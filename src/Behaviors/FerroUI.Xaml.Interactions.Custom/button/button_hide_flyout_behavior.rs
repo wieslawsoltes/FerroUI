@@ -34,7 +34,7 @@ ferro_properties! {
 }
 
 ferroui_base::ferro_overrides! {
-    impl DisposingBehaviorImpl for ButtonHideFlyoutBehavior {
+    ferroui_base::ferro_overrides! { impl DisposingBehaviorImpl for ButtonHideFlyoutBehavior {
         /// Subscribes to [`is_flyout_open`](Self::is_flyout_open) changes.
         ///
         /// Returns a disposable that removes the subscription.
@@ -58,7 +58,7 @@ ferroui_base::ferro_overrides! {
                 },
             )
         }
-    }
+    } }
 }
 
 impl ButtonHideFlyoutBehavior {

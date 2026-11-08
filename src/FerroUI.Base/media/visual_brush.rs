@@ -48,7 +48,7 @@ impl FerroObjectImpl for VisualBrush {
     }
 }
 
-impl BrushImpl for VisualBrush {
+crate::ferro_overrides! { impl BrushImpl for VisualBrush {
     fn factory(_this: &Self) -> Option<ServerBrushFactory> {
         Some(|c| ServerCompositionSimpleContentBrush::new(c))
     }
@@ -98,7 +98,7 @@ impl BrushImpl for VisualBrush {
 
         CompositionRenderDataSceneBrushContentProperties::serialize(writer, content);
     }
-}
+} }
 
 fn is_compositor(key: &Weak<Compositor>, c: &Compositor) -> bool {
     std::ptr::eq(key.as_ptr(), c)

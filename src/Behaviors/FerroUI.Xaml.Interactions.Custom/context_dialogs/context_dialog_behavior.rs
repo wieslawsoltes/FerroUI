@@ -103,7 +103,7 @@ ferroui_base::ferro_overrides! {
 }
 
 ferroui_base::ferro_overrides! {
-    impl AttachedToVisualTreeBehaviorImpl for ContextDialogBehavior {
+    ferroui_base::ferro_overrides! { impl AttachedToVisualTreeBehaviorImpl for ContextDialogBehavior {
         fn on_attached_to_visual_tree_override(this: &Self) -> Rc<dyn IDisposable> {
             let popup = Popup::new();
             popup.set_placement(this.placement());
@@ -140,7 +140,7 @@ ferroui_base::ferro_overrides! {
                 }
             })
         }
-    }
+    } }
 }
 
 impl ContextDialogBehavior {

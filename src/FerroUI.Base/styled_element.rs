@@ -157,7 +157,7 @@ crate::ferro_overrides! { impl FerroObjectImpl for StyledElement {
     }
 } }
 
-impl StyledElementImpl for StyledElement {
+crate::ferro_overrides! { impl StyledElementImpl for StyledElement {
     fn begin_init(this: &Self) {
         this.init_count.set(this.init_count.get() + 1);
     }
@@ -271,7 +271,7 @@ impl StyledElementImpl for StyledElement {
     fn child_index_provider(_this: &Self) -> Option<Rc<dyn IChildIndexProvider>> {
         None
     }
-}
+} }
 
 // The theme variant properties are declared with the theme variant type and
 // owned by this class.

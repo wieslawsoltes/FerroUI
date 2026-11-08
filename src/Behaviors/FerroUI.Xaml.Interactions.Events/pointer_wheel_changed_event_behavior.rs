@@ -27,12 +27,12 @@ ferro_class! {
 
 ferroui_base::ferro_impl_classes!(PointerWheelChangedEventBehavior: FerroObjectImpl, StyledElementImpl);
 
-impl PointerWheelChangedEventBehaviorImpl for PointerWheelChangedEventBehavior {
+ferroui_base::ferro_overrides! { impl PointerWheelChangedEventBehaviorImpl for PointerWheelChangedEventBehavior {
     fn on_pointer_wheel_changed(_this: &Self, _sender: &Interactive, _e: &PointerWheelEventArgs) {}
-}
+} }
 
 ferroui_base::ferro_overrides! {
-    impl StyledElementBehaviorImpl for PointerWheelChangedEventBehavior {
+    ferroui_base::ferro_overrides! { impl StyledElementBehaviorImpl for PointerWheelChangedEventBehavior {
         fn on_attached_to_visual_tree(this: &Self) {
             let Some(associated_object) = this.associated_object_as::<Interactive>() else {
                 return;
@@ -61,7 +61,7 @@ ferroui_base::ferro_overrides! {
                 associated_object.remove_handler(InputElement::pointer_wheel_changed_event(), handler);
             }
         }
-    }
+    } }
 }
 
 impl PointerWheelChangedEventBehavior {

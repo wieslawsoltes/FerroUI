@@ -25,17 +25,17 @@ ferro_class_info!(ToolPinnedControl {
     new: ToolPinnedControl::new
 });
 ferro_impl_classes!(ToolPinnedControl:FerroObjectImpl,VisualImpl,LayoutableImpl,InteractiveImpl,InputElementImpl,TemplatedControlImpl);
-impl StyledElementImpl for ToolPinnedControl {
+ferroui_base::ferro_overrides! { impl StyledElementImpl for ToolPinnedControl {
     fn style_key_override(_this: &Self) -> &'static ferroui_base::TypeInfo {
         Self::TYPE
     }
-}
-impl ControlImpl for ToolPinnedControl {
+} }
+ferroui_base::ferro_overrides! { impl ControlImpl for ToolPinnedControl {
     fn on_create_automation_peer(this: &Self) -> Ref<AutomationPeer> {
         ToolPinnedControlAutomationPeer::new(this).upcast()
     }
-}
-impl ItemsControlImpl for ToolPinnedControl {
+} }
+ferroui_base::ferro_overrides! { impl ItemsControlImpl for ToolPinnedControl {
     fn create_container_for_item_override(
         this: &Self,
         _item: &Option<BoxedValue>,
@@ -64,7 +64,7 @@ impl ItemsControlImpl for ToolPinnedControl {
     ) -> (bool, Option<RecycleKey>) {
         this.needs_container::<ToolPinItemControl>(item)
     }
-}
+} }
 ferro_properties! {impl ToolPinnedControl {
     /// Identifies Orientation.
     pub fn orientation_property()->StyledProperty<Orientation> {FerroProperty::register::<Self,Orientation>("Orientation",Orientation::Vertical)}

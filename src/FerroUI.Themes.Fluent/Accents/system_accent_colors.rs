@@ -34,7 +34,7 @@ ferro_class!(SystemAccentColors: ResourceProvider);
 ferro_impl_classes!(SystemAccentColors: FerroObjectImpl);
 ferro_class_info!(SystemAccentColors { new: SystemAccentColors::new });
 
-impl ResourceProviderImpl for SystemAccentColors {
+ferroui_base::ferro_overrides! { impl ResourceProviderImpl for SystemAccentColors {
     fn has_resources(_this: &Self) -> bool {
         true
     }
@@ -76,7 +76,7 @@ impl ResourceProviderImpl for SystemAccentColors {
 
         this.invalidate_colors.set(true);
     }
-}
+} }
 
 impl SystemAccentColors {
     pub const ACCENT_KEY: &'static str = "SystemAccentColor";

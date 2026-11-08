@@ -39,7 +39,7 @@ ferro_properties! {
     }
 }
 
-impl StyledElementActionImpl for PopupAction {
+ferroui_base::ferro_overrides! { impl StyledElementActionImpl for PopupAction {
     fn execute(this: &Self, sender: Option<&BoxedValue>, _parameter: Option<&BoxedValue>) -> Option<BoxedValue> {
         if !this.is_enabled() {
             return Some(Rc::new(false));
@@ -69,7 +69,7 @@ impl StyledElementActionImpl for PopupAction {
 
         None
     }
-}
+} }
 
 impl PopupAction {
     /// Creates the class data; see [`ferroui_base::FerroObject::construct`].

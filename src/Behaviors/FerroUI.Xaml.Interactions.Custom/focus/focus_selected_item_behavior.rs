@@ -29,7 +29,7 @@ ferroui_base::ferro_impl_classes!(
 );
 
 ferroui_base::ferro_overrides! {
-    impl AttachedToVisualTreeBehaviorImpl for FocusSelectedItemBehavior {
+    ferroui_base::ferro_overrides! { impl AttachedToVisualTreeBehaviorImpl for FocusSelectedItemBehavior {
         fn on_attached_to_visual_tree_override(this: &Self) -> Rc<dyn IDisposable> {
             // Deviation (DEVIATIONS.md, Behaviors): the reference observes the selected item
             // property of a selecting items control on any items control; the selected item is a
@@ -63,7 +63,7 @@ ferroui_base::ferro_overrides! {
                     );
                 })
         }
-    }
+    } }
 }
 
 impl FocusSelectedItemBehavior {

@@ -118,7 +118,7 @@ impl FerroObjectImpl for MaterialRangeSlider {
     }
 }
 
-impl VisualImpl for MaterialRangeSlider {
+ferroui_base::ferro_overrides! { impl VisualImpl for MaterialRangeSlider {
     fn bypass_flow_direction_policies(_: &Self) -> bool {
         true
     }
@@ -126,9 +126,9 @@ impl VisualImpl for MaterialRangeSlider {
         this.cancel_drag();
         Self::parent_on_detached_from_visual_tree(this, e);
     }
-}
+} }
 
-impl TemplatedControlImpl for MaterialRangeSlider {
+ferroui_base::ferro_overrides! { impl TemplatedControlImpl for MaterialRangeSlider {
     fn on_apply_template(this: &Self, e: &TemplateAppliedEventArgs) {
         this.cancel_drag();
         for subscription in this.subscriptions.borrow_mut().drain(..) {
@@ -181,9 +181,9 @@ impl TemplatedControlImpl for MaterialRangeSlider {
         }
         this.synchronize();
     }
-}
+} }
 
-impl InputElementImpl for MaterialRangeSlider {
+ferroui_base::ferro_overrides! { impl InputElementImpl for MaterialRangeSlider {
     fn on_pointer_pressed(this: &Self, e: &PointerPressedEventArgs) {
         Self::parent_on_pointer_pressed(this, e);
         if !this.is_effectively_enabled() || this.is_read_only() || this.drag.borrow().is_some() {
@@ -328,7 +328,7 @@ impl InputElementImpl for MaterialRangeSlider {
         }
         Self::parent_on_pointer_capture_lost(this, e);
     }
-}
+} }
 
 ferro_properties! { impl MaterialRangeSlider {
     pub fn minimum_property() -> StyledProperty<f64> { FerroProperty::register_with::<Self, _>("Minimum", StyledPropertyOptions::new(0.0).validate(|v: &f64| v.is_finite())) }
@@ -685,17 +685,17 @@ impl FerroObjectImpl for MaterialRangeSliderThumb {
         }
     }
 }
-impl VisualImpl for MaterialRangeSliderThumb {
+ferroui_base::ferro_overrides! { impl VisualImpl for MaterialRangeSliderThumb {
     fn bypass_flow_direction_policies(_: &Self) -> bool {
         true
     }
-}
-impl ControlImpl for MaterialRangeSliderThumb {
+} }
+ferroui_base::ferro_overrides! { impl ControlImpl for MaterialRangeSliderThumb {
     fn on_create_automation_peer(this: &Self) -> Ref<AutomationPeer> {
         MaterialRangeSliderThumbAutomationPeer::new(this).upcast()
     }
-}
-impl InputElementImpl for MaterialRangeSliderThumb {
+} }
+ferroui_base::ferro_overrides! { impl InputElementImpl for MaterialRangeSliderThumb {
     fn on_key_down(this: &Self, e: &KeyEventArgs) {
         Self::parent_on_key_down(this, e);
         if e.handled() || !e.key_modifiers.is_empty() {
@@ -717,7 +717,7 @@ impl InputElementImpl for MaterialRangeSliderThumb {
             }
         }
     }
-}
+} }
 ferro_properties! { impl MaterialRangeSliderThumb {
     pub fn handle_thickness_property() -> StyledProperty<f64> { FerroProperty::register_with::<Self, _>("HandleThickness", StyledPropertyOptions::new(HANDLE_WIDTH).validate(|v: &f64| v.is_finite() && *v >= 0.0)) }
     pub fn orientation_property() -> StyledProperty<Orientation> { FerroProperty::register::<Self, _>("Orientation", Orientation::Horizontal) }
@@ -763,14 +763,14 @@ ferro_class_info!(MaterialRangeSliderThumbAutomationPeer {
     interfaces: [Rc<dyn IRangeValueProvider> => MaterialRangeSliderThumbAutomationPeer::provider]
 });
 ferro_impl_classes!(MaterialRangeSliderThumbAutomationPeer: FerroObjectImpl, ControlAutomationPeerImpl, RangeBaseAutomationPeerImpl);
-impl AutomationPeerImpl for MaterialRangeSliderThumbAutomationPeer {
+ferroui_base::ferro_overrides! { impl AutomationPeerImpl for MaterialRangeSliderThumbAutomationPeer {
     fn get_class_name_core(_: &Self) -> String {
         "MaterialRangeSliderThumb".to_owned()
     }
     fn get_automation_control_type_core(_: &Self) -> AutomationControlType {
         AutomationControlType::Slider
     }
-}
+} }
 impl MaterialRangeSliderThumbAutomationPeer {
     pub fn new(owner: &MaterialRangeSliderThumb) -> Ref<Self> {
         instantiate(Self {
@@ -855,7 +855,7 @@ impl MaterialRangeSliderLayout {
         self.owner.borrow().as_ref().and_then(WeakRef::upgrade)
     }
 }
-impl LayoutableImpl for MaterialRangeSliderLayout {
+ferroui_base::ferro_overrides! { impl LayoutableImpl for MaterialRangeSliderLayout {
     fn measure_override(this: &Self, available: Size) -> Size {
         for child in this.children().snapshot().iter() {
             child.measure(Size::new(TARGET_SIZE, TARGET_SIZE));
@@ -912,8 +912,8 @@ impl LayoutableImpl for MaterialRangeSliderLayout {
         }
         size
     }
-}
-impl VisualImpl for MaterialRangeSliderLayout {
+} }
+ferroui_base::ferro_overrides! { impl VisualImpl for MaterialRangeSliderLayout {
     fn bypass_flow_direction_policies(_: &Self) -> bool {
         true
     }
@@ -988,7 +988,7 @@ impl VisualImpl for MaterialRangeSliderLayout {
             }
         }
     }
-}
+} }
 
 #[derive(Clone, Copy, Debug)]
 struct Geometry {

@@ -35,7 +35,7 @@ ferro_properties! {
 }
 
 ferroui_base::ferro_overrides! {
-    impl DisposingBehaviorImpl for BindPointerOverBehavior {
+    ferroui_base::ferro_overrides! { impl DisposingBehaviorImpl for BindPointerOverBehavior {
         fn on_attached_override(this: &Self) -> Rc<dyn IDisposable> {
             let Some(control) = this.associated_object_as::<Control>() else {
                 return DisposableAction::empty();
@@ -58,7 +58,7 @@ ferroui_base::ferro_overrides! {
                 }
             })
         }
-    }
+    } }
 }
 
 impl BindPointerOverBehavior {

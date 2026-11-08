@@ -50,11 +50,11 @@ ferro_properties! {
     }
 }
 
-impl StyledElementImpl for CommitTextBox {
+ferroui_base::ferro_overrides! { impl StyledElementImpl for CommitTextBox {
     fn style_key_override(_this: &Self) -> &'static TypeInfo {
         TextBox::TYPE
     }
-}
+} }
 
 impl FerroObjectImpl for CommitTextBox {
     fn on_property_changed(this: &Self, change: &FerroPropertyChangedEventArgs<'_>) {
@@ -66,7 +66,7 @@ impl FerroObjectImpl for CommitTextBox {
     }
 }
 
-impl InputElementImpl for CommitTextBox {
+ferroui_base::ferro_overrides! { impl InputElementImpl for CommitTextBox {
     fn on_key_up(this: &Self, e: &KeyEventArgs) {
         Self::parent_on_key_up(this, e);
 
@@ -92,7 +92,7 @@ impl InputElementImpl for CommitTextBox {
 
         this.try_commit();
     }
-}
+} }
 
 impl CommitTextBox {
     pub fn construct() -> Self {

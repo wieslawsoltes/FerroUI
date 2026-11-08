@@ -31,7 +31,7 @@ ferro_class_info!(DocumentContentControl {
     new: DocumentContentControl::new
 });
 ferro_impl_classes!(DocumentContentControl:FerroObjectImpl,StyledElementImpl,LayoutableImpl,InteractiveImpl,InputElementImpl,ControlImpl,TemplatedControlImpl);
-impl VisualImpl for DocumentContentControl {
+ferroui_base::ferro_overrides! { impl VisualImpl for DocumentContentControl {
     fn on_attached_to_visual_tree(this: &Self, e: &VisualTreeAttachmentEventArgs) {
         Self::parent_on_attached_to_visual_tree(this, e);
         let weak = this.to_ref().downgrade();
@@ -68,7 +68,7 @@ impl VisualImpl for DocumentContentControl {
             }
         }
     }
-}
+} }
 impl DocumentContentControl {
     /// Constructs original source state for native inheritance.
     pub fn construct() -> Self {

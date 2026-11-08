@@ -22,7 +22,7 @@ impl FerroObjectImpl for PolyLineSegment {
     }
 }
 
-impl PathSegmentImpl for PolyLineSegment {
+crate::ferro_overrides! { impl PathSegmentImpl for PolyLineSegment {
     fn apply_to(this: &Self, ctx: &mut dyn IGeometryContext) {
         let is_stroked = this.is_stroked();
         for point in this.points().iter() {
@@ -38,7 +38,7 @@ impl PathSegmentImpl for PolyLineSegment {
         let points: Vec<String> = points.iter().map(|point| point.to_string()).collect();
         format!("L {}", points.join(" "))
     }
-}
+} }
 
 crate::ferro_properties! { impl PolyLineSegment {
     ferro_property!(pub fn points_property() -> StyledProperty<Option<Points>> {

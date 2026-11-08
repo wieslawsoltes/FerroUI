@@ -72,7 +72,7 @@ impl FerroObjectImpl for CalendarButton {
     }
 }
 
-impl InputElementImpl for CalendarButton {
+ferroui_base::ferro_overrides! { impl InputElementImpl for CalendarButton {
     /// Provides class handling for the pointer pressed event that occurs
     /// when the left mouse button is pressed while the mouse pointer is
     /// over this control.
@@ -108,15 +108,15 @@ impl InputElementImpl for CalendarButton {
             }
         }
     }
-}
+} }
 
-impl TemplatedControlImpl for CalendarButton {
+ferroui_base::ferro_overrides! { impl TemplatedControlImpl for CalendarButton {
     /// Builds the visual tree for the [`CalendarButton`] when a new
     /// template is applied.
     fn on_apply_template(this: &Self, _e: &TemplateAppliedEventArgs) {
         this.set_pseudo_classes();
     }
-}
+} }
 
 impl CalendarButton {
     /// Creates the class data; see [`ferroui_base::FerroObject::construct`].

@@ -111,7 +111,7 @@ ferroui_base::ferro_overrides! {
 }
 
 ferroui_base::ferro_overrides! {
-    impl StyledElementBehaviorImpl for DataTriggerBehavior {
+    ferroui_base::ferro_overrides! { impl StyledElementBehaviorImpl for DataTriggerBehavior {
         fn on_initialized_event(this: &Self) {
             Self::parent_on_initialized_event(this);
 
@@ -132,7 +132,7 @@ ferroui_base::ferro_overrides! {
             this.update_action_subscription(None);
             Self::parent_on_detaching(this);
         }
-    }
+    } }
 }
 
 /// The change as the parameter of the actions (the property changed event args of the reference).

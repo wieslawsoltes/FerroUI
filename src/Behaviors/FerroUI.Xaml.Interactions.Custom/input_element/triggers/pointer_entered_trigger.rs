@@ -24,11 +24,11 @@ ferroui_base::ferro_impl_classes!(
 );
 
 ferroui_base::ferro_overrides! {
-    impl RoutedEventTriggerBaseOfTImpl for PointerEnteredTrigger {
+    ferroui_base::ferro_overrides! { impl RoutedEventTriggerBaseOfTImpl for PointerEnteredTrigger {
         fn routed_event(_this: &Self) -> RoutedEvent {
             InputElement::pointer_entered_event().as_routed_event()
         }
-    }
+    } }
 }
 
 impl PointerEnteredTrigger {

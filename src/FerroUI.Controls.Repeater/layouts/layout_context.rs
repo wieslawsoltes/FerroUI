@@ -71,14 +71,14 @@ ferro_class! {
 ferro_class_info!(LayoutContext {});
 ferro_impl_classes!(LayoutContext: FerroObjectImpl);
 
-impl LayoutContextImpl for LayoutContext {
+ferroui_base::ferro_overrides! { impl LayoutContextImpl for LayoutContext {
     fn layout_state_core(this: &Self) -> Option<BoxedValue> {
         this.host().layout_state()
     }
     fn set_layout_state_core(this: &Self, value: Option<BoxedValue>) {
         this.host().set_layout_state(value);
     }
-}
+} }
 
 impl LayoutContext {
     pub fn construct() -> Self {
@@ -161,7 +161,7 @@ ferro_class_info!(VirtualizingLayoutContext {
 });
 ferro_impl_classes!(VirtualizingLayoutContext: FerroObjectImpl, LayoutContextImpl);
 
-impl VirtualizingLayoutContextImpl for VirtualizingLayoutContext {
+ferroui_base::ferro_overrides! { impl VirtualizingLayoutContextImpl for VirtualizingLayoutContext {
     fn item_count_core(this: &Self) -> i32 {
         this.host().item_count()
     }
@@ -193,7 +193,7 @@ impl VirtualizingLayoutContextImpl for VirtualizingLayoutContext {
     fn set_layout_origin_core(this: &Self, value: Point) {
         this.host().set_layout_origin(value);
     }
-}
+} }
 
 impl VirtualizingLayoutContext {
     pub fn construct() -> Self {
@@ -264,11 +264,11 @@ ferro_class_info!(NonVirtualizingLayoutContext {
     new: NonVirtualizingLayoutContext::new
 });
 ferro_impl_classes!(NonVirtualizingLayoutContext: FerroObjectImpl, LayoutContextImpl);
-impl NonVirtualizingLayoutContextImpl for NonVirtualizingLayoutContext {
+ferroui_base::ferro_overrides! { impl NonVirtualizingLayoutContextImpl for NonVirtualizingLayoutContext {
     fn children_core(this: &Self) -> Vec<Ref<Control>> {
         this.host().children()
     }
-}
+} }
 impl NonVirtualizingLayoutContext {
     pub fn construct() -> Self {
         Self {

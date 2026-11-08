@@ -16,7 +16,7 @@ ferro_class!(GeometryDrawing: Drawing);
 crate::ferro_class_info!(GeometryDrawing { new: GeometryDrawing::new });
 ferro_impl_classes!(GeometryDrawing: FerroObjectImpl);
 
-impl DrawingImpl for GeometryDrawing {
+crate::ferro_overrides! { impl DrawingImpl for GeometryDrawing {
     fn draw_core(this: &Self, context: &mut DrawingContext) {
         if let Some(geometry) = this.geometry() {
             context.draw_geometry(this.brush().as_ref(), this.pen().as_ref(), &geometry);
@@ -32,7 +32,7 @@ impl DrawingImpl for GeometryDrawing {
             None => geometry.get_render_bounds(&ImmutablePen::from_uint32(Colors::BLACK.to_uint32(), 0.0)),
         }
     }
-}
+} }
 
 crate::ferro_properties! { impl GeometryDrawing {
     ferro_property!(

@@ -44,7 +44,7 @@ ferro_properties! {
     }
 }
 
-impl StyledElementActionImpl for CallMethodAsyncAction {
+ferroui_base::ferro_overrides! { impl StyledElementActionImpl for CallMethodAsyncAction {
     /// Executes the action.
     ///
     /// # Panics
@@ -95,7 +95,7 @@ impl StyledElementActionImpl for CallMethodAsyncAction {
 
         Some(Rc::new(true))
     }
-}
+} }
 
 impl CallMethodAsyncAction {
     /// Creates the class data; see [`ferroui_base::FerroObject::construct`].

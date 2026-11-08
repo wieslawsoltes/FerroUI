@@ -51,7 +51,7 @@ ferro_properties! {
 }
 
 ferroui_base::ferro_overrides! {
-    impl StyledElementBehaviorImpl for DialogClosedTrigger {
+    ferroui_base::ferro_overrides! { impl StyledElementBehaviorImpl for DialogClosedTrigger {
         fn on_attached_to_visual_tree(this: &Self) {
             if let Some(window) = this.source_object() {
                 let trigger = this.to_ref().downgrade();
@@ -73,7 +73,7 @@ ferroui_base::ferro_overrides! {
                 subscription.dispose();
             }
         }
-    }
+    } }
 }
 
 impl DialogClosedTrigger {

@@ -132,7 +132,7 @@ ferroui_base::ferro_overrides! { impl FerroObjectImpl for MaterialRipple {
     }
 } }
 
-impl VisualImpl for MaterialRipple {
+ferroui_base::ferro_overrides! { impl VisualImpl for MaterialRipple {
     fn render(this: &Self, context: &mut DrawingContext) {
         let Some(fill) = this.fill() else { return };
         let bounds = Rect::from_size(this.bounds().size());
@@ -189,7 +189,7 @@ impl VisualImpl for MaterialRipple {
         this.cancel();
         Self::parent_on_detached_from_visual_tree(this, event);
     }
-}
+} }
 
 impl MaterialRipple {
     fn static_constructor() {

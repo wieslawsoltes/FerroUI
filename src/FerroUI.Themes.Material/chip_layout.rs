@@ -62,7 +62,7 @@ impl FerroObjectImpl for MaterialChipLayout {
         }
     }
 }
-impl VisualImpl for MaterialChipLayout {
+ferroui_base::ferro_overrides! { impl VisualImpl for MaterialChipLayout {
     fn on_attached_to_visual_tree(this: &Self, event: &VisualTreeAttachmentEventArgs) {
         Self::parent_on_attached_to_visual_tree(this, event);
         let weak = this.to_ref().downgrade();
@@ -84,8 +84,8 @@ impl VisualImpl for MaterialChipLayout {
         }
         Self::parent_on_detached_from_visual_tree(this, event);
     }
-}
-impl LayoutableImpl for MaterialChipLayout {
+} }
+ferroui_base::ferro_overrides! { impl LayoutableImpl for MaterialChipLayout {
     fn measure_override(this: &Self, available: Size) -> Size {
         let children = this.children().snapshot();
         let (start, end, leading_gap, trailing_gap) = this.insets();
@@ -176,7 +176,7 @@ impl LayoutableImpl for MaterialChipLayout {
         }
         final_size
     }
-}
+} }
 ferro_properties! { impl MaterialChipLayout {
     pub fn kind_property() -> StyledProperty<MaterialChipKind> { FerroProperty::register::<MaterialChipLayout, _>("Kind", MaterialChipKind::Assist) }
     pub fn leading_icon_property() -> StyledProperty<Option<BoxedValue>> { FerroProperty::register::<MaterialChipLayout, _>("LeadingIcon", None) }

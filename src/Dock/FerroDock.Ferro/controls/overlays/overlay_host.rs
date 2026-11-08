@@ -580,7 +580,7 @@ struct Entry {
     blocks_input: bool,
     style_key: Option<BoxedValue>,
 }
-impl VisualImpl for OverlayHost {
+ferroui_base::ferro_overrides! { impl VisualImpl for OverlayHost {
     fn on_attached_to_visual_tree(this: &Self, e: &VisualTreeAttachmentEventArgs) {
         Self::parent_on_attached_to_visual_tree(this, e);
         this.attached.set(true);
@@ -613,4 +613,4 @@ impl VisualImpl for OverlayHost {
         this.unsubscribe_layer_changes(layers.snapshot().iter().cloned());
         this.reset_service_layers();
     }
-}
+} }

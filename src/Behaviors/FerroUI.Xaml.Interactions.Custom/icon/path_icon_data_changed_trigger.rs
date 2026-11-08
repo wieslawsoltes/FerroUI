@@ -25,7 +25,7 @@ ferro_class_info!(PathIconDataChangedTrigger { new: PathIconDataChangedTrigger::
 ferroui_base::ferro_impl_classes!(PathIconDataChangedTrigger: FerroObjectImpl, StyledElementImpl, StyledElementBehaviorImpl);
 
 ferroui_base::ferro_overrides! {
-    impl DisposingTriggerImpl for PathIconDataChangedTrigger {
+    ferroui_base::ferro_overrides! { impl DisposingTriggerImpl for PathIconDataChangedTrigger {
         fn on_attached_override(this: &Self) -> Rc<dyn IDisposable> {
             let Some(associated_object) = this.associated_object_as::<PathIcon>() else {
                 return DisposableAction::empty();
@@ -38,7 +38,7 @@ ferroui_base::ferro_overrides! {
                 }
             })
         }
-    }
+    } }
 }
 
 impl PathIconDataChangedTrigger {

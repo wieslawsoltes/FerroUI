@@ -49,7 +49,7 @@ ferro_class_info!(InkToolbarToolButton { new: InkToolbarToolButton::new, markup:
     properties: [ToolKind: InkToolbarTool { get: InkToolbarToolButton::tool_kind }],
 } });
 ferro_impl_classes!(InkToolbarToolButton: FerroObjectImpl, VisualImpl, LayoutableImpl, InteractiveImpl, TemplatedControlImpl, ContentControlImpl, ToggleButtonImpl);
-impl InputElementImpl for InkToolbarToolButton {
+ferroui_base::ferro_overrides! { impl InputElementImpl for InkToolbarToolButton {
     fn on_right_tapped(this: &Self, event: &TappedEventArgs) {
         Self::parent_on_right_tapped(this, event);
         if this.is_effectively_enabled() {
@@ -64,8 +64,8 @@ impl InputElementImpl for InkToolbarToolButton {
             event.set_handled(true);
         }
     }
-}
-impl ButtonImpl for InkToolbarToolButton {
+} }
+ferroui_base::ferro_overrides! { impl ButtonImpl for InkToolbarToolButton {
     fn on_click(this: &Self) {
         let was_checked = this.is_checked() == Some(true);
         let previous = this.permit_flyout.replace(was_checked);
@@ -77,18 +77,18 @@ impl ButtonImpl for InkToolbarToolButton {
             Self::parent_open_flyout(this);
         }
     }
-}
-impl ControlImpl for InkToolbarToolButton {
+} }
+ferroui_base::ferro_overrides! { impl ControlImpl for InkToolbarToolButton {
     fn on_create_automation_peer(this: &Self) -> Ref<ferroui_controls::automation::peers::AutomationPeer> {
         super::InkToolbarToolButtonAutomationPeer::new(this).upcast()
     }
-}
+} }
 
-impl StyledElementImpl for InkToolbarToolButton {
+ferroui_base::ferro_overrides! { impl StyledElementImpl for InkToolbarToolButton {
     fn style_key_override(this: &Self) -> &'static TypeInfo {
         toolbar_style_key(this, RadioButton::TYPE)
     }
-}
+} }
 ferro_properties! { impl InkToolbarToolButton {
     pub fn is_extension_glyph_shown_property() -> StyledProperty<bool> { FerroProperty::register::<InkToolbarToolButton,_>("IsExtensionGlyphShown", true) }
 } }
@@ -199,7 +199,7 @@ impl FerroObjectImpl for InkToolbarPenButton {
         }
     }
 }
-impl InkToolbarPenButtonImpl for InkToolbarPenButton {
+ferroui_base::ferro_overrides! { impl InkToolbarPenButtonImpl for InkToolbarPenButton {
     fn create_ink_drawing_attributes(this: &Self) -> Result<InkDrawingAttributes, InkError> {
         let width = this.determine_stroke_width();
         let attrs = InkDrawingAttributes {
@@ -210,7 +210,7 @@ impl InkToolbarPenButtonImpl for InkToolbarPenButton {
         attrs.validate()?;
         Ok(attrs)
     }
-}
+} }
 ferro_properties! { impl InkToolbarPenButton {
     pub fn palette_property() -> StyledProperty<FerroList<Rc<dyn IBrush>>> { FerroProperty::register::<InkToolbarPenButton,_>("Palette", FerroList::new()) }
     pub fn min_stroke_width_property() -> StyledProperty<f64> { FerroProperty::register_with::<InkToolbarPenButton,_>("MinStrokeWidth", StyledPropertyOptions::new(0.5_f64).coerce(|_,v| if v.is_finite() && v > 0.0 {v} else {0.5})) }
@@ -397,7 +397,7 @@ impl FerroObjectImpl for InkToolbarBallpointPenButton {
         strings::bind_content(this, "InkToolbarBallpointPenButtonName");
     }
 }
-impl InkToolbarPenButtonImpl for InkToolbarBallpointPenButton {
+ferroui_base::ferro_overrides! { impl InkToolbarPenButtonImpl for InkToolbarBallpointPenButton {
     fn create_ink_drawing_attributes(this: &Self) -> Result<InkDrawingAttributes, InkError> {
         let width = this.determine_stroke_width();
         Ok(InkDrawingAttributes {
@@ -406,7 +406,7 @@ impl InkToolbarPenButtonImpl for InkToolbarBallpointPenButton {
             ..InkDrawingAttributes::default()
         })
     }
-}
+} }
 impl InkToolbarBallpointPenButton {
     fn static_constructor() {
         // The stroke widths of the style of WinUI's `InkToolbarBallpointPenButton` (`InkToolBar.xaml`), as
@@ -438,7 +438,7 @@ impl FerroObjectImpl for InkToolbarPencilButton {
         strings::bind_content(this, "InkToolbarPencilButtonName");
     }
 }
-impl InkToolbarPenButtonImpl for InkToolbarPencilButton {
+ferroui_base::ferro_overrides! { impl InkToolbarPenButtonImpl for InkToolbarPencilButton {
     fn create_ink_drawing_attributes(this: &Self) -> Result<InkDrawingAttributes, InkError> {
         let width = this.determine_stroke_width();
         Ok(InkDrawingAttributes {
@@ -447,7 +447,7 @@ impl InkToolbarPenButtonImpl for InkToolbarPencilButton {
             ..InkDrawingAttributes::create_for_pencil()
         })
     }
-}
+} }
 impl InkToolbarPencilButton {
     fn static_constructor() {
         // The stroke widths of the style of WinUI's `InkToolbarPencilButton` (`InkToolBar.xaml`), as
@@ -482,7 +482,7 @@ impl FerroObjectImpl for InkToolbarHighlighterButton {
         this.set_selected_stroke_width(16.0);
     }
 }
-impl InkToolbarPenButtonImpl for InkToolbarHighlighterButton {
+ferroui_base::ferro_overrides! { impl InkToolbarPenButtonImpl for InkToolbarHighlighterButton {
     fn create_ink_drawing_attributes(this: &Self) -> Result<InkDrawingAttributes, InkError> {
         let width = this.determine_stroke_width();
         Ok(InkDrawingAttributes {
@@ -493,7 +493,7 @@ impl InkToolbarPenButtonImpl for InkToolbarHighlighterButton {
             ..InkDrawingAttributes::default()
         })
     }
-}
+} }
 impl InkToolbarHighlighterButton {
     fn static_constructor() {
         // The style of WinUI's highlighter sets 12, 64 and 36; its constructor then sets 16
@@ -522,7 +522,7 @@ ferro_class_info!(InkToolbarCustomPen {
     new: InkToolbarCustomPen::new
 });
 ferro_impl_classes!(InkToolbarCustomPen: FerroObjectImpl);
-impl InkToolbarCustomPenImpl for InkToolbarCustomPen {
+ferroui_base::ferro_overrides! { impl InkToolbarCustomPenImpl for InkToolbarCustomPen {
     fn create_ink_drawing_attributes_core(
         _this: &Self,
         brush: Option<Rc<dyn IBrush>>,
@@ -541,7 +541,7 @@ impl InkToolbarCustomPenImpl for InkToolbarCustomPen {
         attrs.validate()?;
         Ok(attrs)
     }
-}
+} }
 impl InkToolbarCustomPen {
     pub fn construct() -> Self {
         Self {
@@ -574,7 +574,7 @@ impl FerroObjectImpl for InkToolbarCustomPenButton {
         this.set_tool_kind(InkToolbarTool::CustomPen);
     }
 }
-impl InkToolbarPenButtonImpl for InkToolbarCustomPenButton {
+ferroui_base::ferro_overrides! { impl InkToolbarPenButtonImpl for InkToolbarCustomPenButton {
     fn create_ink_drawing_attributes(this: &Self) -> Result<InkDrawingAttributes, InkError> {
         match this.custom_pen() {
             Some(pen) => pen.create_ink_drawing_attributes(
@@ -591,7 +591,7 @@ impl InkToolbarPenButtonImpl for InkToolbarCustomPenButton {
             }
         }
     }
-}
+} }
 ferro_properties! {impl InkToolbarCustomPenButton{
     pub fn custom_pen_property()->StyledProperty<Option<Ref<InkToolbarCustomPen>>>{FerroProperty::register::<InkToolbarCustomPenButton,_>("CustomPen",None)}
     pub fn configuration_content_property()->StyledProperty<Option<Ref<Control>>>{FerroProperty::register::<InkToolbarCustomPenButton,_>("ConfigurationContent",None)}
@@ -727,11 +727,11 @@ pub struct InkToolbarToggleButton {
 ferro_class!(InkToolbarToggleButton:CheckBox);
 ferro_class_info!(InkToolbarToggleButton{new:InkToolbarToggleButton::new,markup:{properties:[ToggleKind:InkToolbarToggle{get:InkToolbarToggleButton::toggle_kind}],}});
 ferro_impl_classes!(InkToolbarToggleButton:FerroObjectImpl,VisualImpl,LayoutableImpl,InteractiveImpl,InputElementImpl,ControlImpl,TemplatedControlImpl,ContentControlImpl,ButtonImpl,ToggleButtonImpl);
-impl StyledElementImpl for InkToolbarToggleButton {
+ferroui_base::ferro_overrides! { impl StyledElementImpl for InkToolbarToggleButton {
     fn style_key_override(this: &Self) -> &'static TypeInfo {
         toolbar_style_key(this, CheckBox::TYPE)
     }
-}
+} }
 impl InkToolbarToggleButton {
     pub fn construct() -> Self {
         Self {
@@ -804,17 +804,17 @@ pub struct InkToolbarMenuButton {
 ferro_class!(InkToolbarMenuButton:ToggleButton);
 ferro_class_info!(InkToolbarMenuButton{new:InkToolbarMenuButton::new,markup:{properties:[MenuKind:InkToolbarMenuKind{get:InkToolbarMenuButton::menu_kind}],}});
 ferro_impl_classes!(InkToolbarMenuButton: FerroObjectImpl, VisualImpl, LayoutableImpl, InteractiveImpl, InputElementImpl, TemplatedControlImpl, ContentControlImpl, ButtonImpl, ToggleButtonImpl);
-impl ControlImpl for InkToolbarMenuButton {
+ferroui_base::ferro_overrides! { impl ControlImpl for InkToolbarMenuButton {
     fn on_create_automation_peer(this: &Self) -> Ref<ferroui_controls::automation::peers::AutomationPeer> {
         super::InkToolbarMenuButtonAutomationPeer::new(this).upcast()
     }
-}
+} }
 
-impl StyledElementImpl for InkToolbarMenuButton {
+ferroui_base::ferro_overrides! { impl StyledElementImpl for InkToolbarMenuButton {
     fn style_key_override(this: &Self) -> &'static TypeInfo {
         toolbar_style_key(this, ToggleButton::TYPE)
     }
-}
+} }
 ferro_properties! {impl InkToolbarMenuButton{pub fn is_extension_glyph_shown_property()->StyledProperty<bool>{FerroProperty::register::<InkToolbarMenuButton,_>("IsExtensionGlyphShown",true)}}}
 impl InkToolbarMenuButton {
     pub fn construct() -> Self {
@@ -851,7 +851,7 @@ ferro_class_info!(InkToolbarStencilButton {
     new: InkToolbarStencilButton::new
 });
 ferro_impl_classes!(InkToolbarStencilButton:StyledElementImpl,VisualImpl,LayoutableImpl,InteractiveImpl,ControlImpl,TemplatedControlImpl,ContentControlImpl);
-impl InputElementImpl for InkToolbarStencilButton {
+ferroui_base::ferro_overrides! { impl InputElementImpl for InkToolbarStencilButton {
     fn on_right_tapped(this: &Self, event: &TappedEventArgs) {
         Self::parent_on_right_tapped(this, event);
         if this.is_effectively_enabled() {
@@ -866,8 +866,8 @@ impl InputElementImpl for InkToolbarStencilButton {
             event.set_handled(true);
         }
     }
-}
-impl ToggleButtonImpl for InkToolbarStencilButton {
+} }
+ferroui_base::ferro_overrides! { impl ToggleButtonImpl for InkToolbarStencilButton {
     fn toggle(this: &Self) {
         // Two choices retain the active stencil when opening configuration. A single choice
         // behaves as a normal toggle, just as the source's one-stencil mode.
@@ -878,8 +878,8 @@ impl ToggleButtonImpl for InkToolbarStencilButton {
         };
         this.set_current_value(ToggleButton::is_checked_property(), Some(checked));
     }
-}
-impl ButtonImpl for InkToolbarStencilButton {
+} }
+ferroui_base::ferro_overrides! { impl ButtonImpl for InkToolbarStencilButton {
     fn on_click(this: &Self) {
         let previous = this.permit_flyout.replace(this.is_checked() == Some(true));
         Self::parent_on_click(this);
@@ -894,7 +894,7 @@ impl ButtonImpl for InkToolbarStencilButton {
             Self::parent_open_flyout(this);
         }
     }
-}
+} }
 impl FerroObjectImpl for InkToolbarStencilButton {
     fn constructed(this: &Self) {
         Self::parent_constructed(this);

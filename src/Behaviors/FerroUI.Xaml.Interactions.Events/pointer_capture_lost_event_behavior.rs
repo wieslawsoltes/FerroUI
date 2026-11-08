@@ -27,12 +27,12 @@ ferro_class! {
 
 ferroui_base::ferro_impl_classes!(PointerCaptureLostEventBehavior: FerroObjectImpl, StyledElementImpl);
 
-impl PointerCaptureLostEventBehaviorImpl for PointerCaptureLostEventBehavior {
+ferroui_base::ferro_overrides! { impl PointerCaptureLostEventBehaviorImpl for PointerCaptureLostEventBehavior {
     fn on_pointer_capture_lost(_this: &Self, _sender: &Interactive, _e: &PointerCaptureLostEventArgs) {}
-}
+} }
 
 ferroui_base::ferro_overrides! {
-    impl StyledElementBehaviorImpl for PointerCaptureLostEventBehavior {
+    ferroui_base::ferro_overrides! { impl StyledElementBehaviorImpl for PointerCaptureLostEventBehavior {
         fn on_attached_to_visual_tree(this: &Self) {
             let Some(associated_object) = this.associated_object_as::<Interactive>() else {
                 return;
@@ -61,7 +61,7 @@ ferroui_base::ferro_overrides! {
                 associated_object.remove_handler(InputElement::pointer_capture_lost_event(), handler);
             }
         }
-    }
+    } }
 }
 
 impl PointerCaptureLostEventBehavior {

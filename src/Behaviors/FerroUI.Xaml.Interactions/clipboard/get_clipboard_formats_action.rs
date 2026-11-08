@@ -45,7 +45,7 @@ ferroui_base::ferro_overrides! {
     }
 }
 
-impl StyledElementActionImpl for GetClipboardFormatsAction {
+ferroui_base::ferro_overrides! { impl StyledElementActionImpl for GetClipboardFormatsAction {
     /// Executes the action: reads the formats of the clipboard in a job of the dispatcher and
     /// executes the command with them.
     ///
@@ -60,7 +60,7 @@ impl StyledElementActionImpl for GetClipboardFormatsAction {
 
         Some(Rc::new(true))
     }
-}
+} }
 
 impl GetClipboardFormatsAction {
     /// Creates the class data; see [`ferroui_base::FerroObject::construct`].

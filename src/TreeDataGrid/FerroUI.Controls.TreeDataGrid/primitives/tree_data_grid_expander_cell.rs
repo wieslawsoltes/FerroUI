@@ -79,7 +79,7 @@ ferroui_base::ferro_properties! { impl TreeDataGridExpanderCell {
     );
 } }
 
-impl TemplatedControlImpl for TreeDataGridExpanderCell {
+ferroui_base::ferro_overrides! { impl TemplatedControlImpl for TreeDataGridExpanderCell {
     fn on_apply_template(this: &Self, e: &TemplateAppliedEventArgs) {
         *this.content_container.borrow_mut() = e.name_scope().find_as::<Decorator>("PART_Content");
         let factory = this.factory.borrow().clone();
@@ -87,9 +87,9 @@ impl TemplatedControlImpl for TreeDataGridExpanderCell {
             this.update_content(&factory);
         }
     }
-}
+} }
 
-impl TreeDataGridCellImpl for TreeDataGridExpanderCell {
+ferroui_base::ferro_overrides! { impl TreeDataGridCellImpl for TreeDataGridExpanderCell {
     fn realize(
         this: &Self,
         factory: &Rc<TreeDataGridElementFactory>,
@@ -144,7 +144,7 @@ impl TreeDataGridCellImpl for TreeDataGridExpanderCell {
         }
         Self::parent_unrealize(this);
     }
-}
+} }
 
 impl TreeDataGridExpanderCell {
     /// Creates the class data; see [`ferroui_base::FerroObject::construct`].

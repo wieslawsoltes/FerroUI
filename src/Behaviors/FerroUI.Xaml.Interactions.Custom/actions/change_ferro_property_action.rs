@@ -54,7 +54,7 @@ ferro_properties! {
     }
 }
 
-impl StyledElementActionImpl for ChangeFerroPropertyAction {
+ferroui_base::ferro_overrides! { impl StyledElementActionImpl for ChangeFerroPropertyAction {
     /// Executes the action.
     ///
     /// # Panics
@@ -77,7 +77,7 @@ impl StyledElementActionImpl for ChangeFerroPropertyAction {
 
         Some(Rc::new(false))
     }
-}
+} }
 
 impl ChangeFerroPropertyAction {
     /// Creates the class data; see [`ferroui_base::FerroObject::construct`].

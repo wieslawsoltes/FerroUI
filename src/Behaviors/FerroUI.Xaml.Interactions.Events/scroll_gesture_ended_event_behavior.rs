@@ -27,12 +27,12 @@ ferro_class! {
 
 ferroui_base::ferro_impl_classes!(ScrollGestureEndedEventBehavior: FerroObjectImpl, StyledElementImpl);
 
-impl ScrollGestureEndedEventBehaviorImpl for ScrollGestureEndedEventBehavior {
+ferroui_base::ferro_overrides! { impl ScrollGestureEndedEventBehaviorImpl for ScrollGestureEndedEventBehavior {
     fn on_scroll_gesture_ended(_this: &Self, _sender: &Interactive, _e: &ScrollGestureEndedEventArgs) {}
-}
+} }
 
 ferroui_base::ferro_overrides! {
-    impl StyledElementBehaviorImpl for ScrollGestureEndedEventBehavior {
+    ferroui_base::ferro_overrides! { impl StyledElementBehaviorImpl for ScrollGestureEndedEventBehavior {
         fn on_attached_to_visual_tree(this: &Self) {
             let Some(associated_object) = this.associated_object_as::<Interactive>() else {
                 return;
@@ -61,7 +61,7 @@ ferroui_base::ferro_overrides! {
                 associated_object.remove_handler(InputElement::scroll_gesture_ended_event(), handler);
             }
         }
-    }
+    } }
 }
 
 impl ScrollGestureEndedEventBehavior {

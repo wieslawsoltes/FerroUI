@@ -65,7 +65,7 @@ ferroui_base::ferro_overrides! {
     }
 }
 
-impl StyledElementActionImpl for CallMethodAction {
+ferroui_base::ferro_overrides! { impl StyledElementActionImpl for CallMethodAction {
     /// Executes the action.
     ///
     /// `sender` is the object that is passed to the action by the behavior. Generally this is the
@@ -122,7 +122,7 @@ impl StyledElementActionImpl for CallMethodAction {
 
         Some(Rc::new(true))
     }
-}
+} }
 
 impl CallMethodAction {
     /// Creates the class data; see [`ferroui_base::FerroObject::construct`].

@@ -32,7 +32,7 @@ ferro_class_info!(NetworkInformationTrigger { new: NetworkInformationTrigger::ne
 ferroui_base::ferro_impl_classes!(NetworkInformationTrigger: FerroObjectImpl);
 
 ferroui_base::ferro_overrides! {
-    impl BehaviorImpl for NetworkInformationTrigger {
+    ferroui_base::ferro_overrides! { impl BehaviorImpl for NetworkInformationTrigger {
         fn on_attached(this: &Self) {
             Self::parent_on_attached(this);
             this.start_monitor();
@@ -42,7 +42,7 @@ ferroui_base::ferro_overrides! {
             this.stop_monitor();
             Self::parent_on_detaching(this);
         }
-    }
+    } }
 }
 
 /// Whether the system has a route to the internet.

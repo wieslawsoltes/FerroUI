@@ -58,11 +58,11 @@ pub struct DocumentTabStrip {
 ferro_class!(DocumentTabStrip:TabStrip);
 ferro_class_info!(DocumentTabStrip {new:DocumentTabStrip::new,interfaces:[Rc<dyn IExternalDockSurface> => DocumentTabStrip::as_external_surface],markup:{attributes:[PseudoClasses(":create",":active")]}});
 ferro_impl_classes!(DocumentTabStrip:LayoutableImpl,InteractiveImpl,InputElementImpl,SelectingItemsControlImpl);
-impl StyledElementImpl for DocumentTabStrip {
+ferroui_base::ferro_overrides! { impl StyledElementImpl for DocumentTabStrip {
     fn style_key_override(_this: &Self) -> &'static ferroui_base::TypeInfo {
         Self::TYPE
     }
-}
+} }
 impl FerroObjectImpl for DocumentTabStrip {
     fn constructed(this: &Self) {
         Self::parent_constructed(this);
@@ -94,12 +94,12 @@ impl FerroObjectImpl for DocumentTabStrip {
         }
     }
 }
-impl ControlImpl for DocumentTabStrip {
+ferroui_base::ferro_overrides! { impl ControlImpl for DocumentTabStrip {
     fn on_create_automation_peer(this: &Self) -> Ref<AutomationPeer> {
         DocumentTabStripAutomationPeer::new(this).upcast()
     }
-}
-impl ItemsControlImpl for DocumentTabStrip {
+} }
+ferroui_base::ferro_overrides! { impl ItemsControlImpl for DocumentTabStrip {
     fn create_container_for_item_override(
         _this: &Self,
         _item: &Option<BoxedValue>,
@@ -115,8 +115,8 @@ impl ItemsControlImpl for DocumentTabStrip {
     ) -> (bool, Option<RecycleKey>) {
         this.needs_container::<DocumentTabStripItem>(item)
     }
-}
-impl TemplatedControlImpl for DocumentTabStrip {
+} }
+ferroui_base::ferro_overrides! { impl TemplatedControlImpl for DocumentTabStrip {
     fn on_apply_template(this: &Self, e: &TemplateAppliedEventArgs) {
         Self::parent_on_apply_template(this, e);
         this.detach_scroll_viewer_wheel();
@@ -136,8 +136,8 @@ impl TemplatedControlImpl for DocumentTabStrip {
         this.attach_template_observables();
         this.attach_to_window();
     }
-}
-impl VisualImpl for DocumentTabStrip {
+} }
+ferroui_base::ferro_overrides! { impl VisualImpl for DocumentTabStrip {
     fn on_attached_to_visual_tree(this: &Self, e: &VisualTreeAttachmentEventArgs) {
         Self::parent_on_attached_to_visual_tree(this, e);
         this.attach_scroll_viewer_wheel();
@@ -150,7 +150,7 @@ impl VisualImpl for DocumentTabStrip {
         this.clear_template_observables();
         this.detach_from_window();
     }
-}
+} }
 impl DocumentTabStrip {
     /// Constructs the native source class state for inheritance.
     pub fn construct() -> Self {

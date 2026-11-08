@@ -52,7 +52,7 @@ ferro_properties! {
     }
 }
 
-impl FocusBehaviorBaseImpl for FocusBehaviorBase {
+ferroui_base::ferro_overrides! { impl FocusBehaviorBaseImpl for FocusBehaviorBase {
     fn focus(this: &Self) -> bool {
         if !this.is_enabled() {
             return false;
@@ -73,7 +73,7 @@ impl FocusBehaviorBaseImpl for FocusBehaviorBase {
 
         true
     }
-}
+} }
 
 impl FocusBehaviorBase {
     /// Creates the class data; see [`ferroui_base::FerroObject::construct`].

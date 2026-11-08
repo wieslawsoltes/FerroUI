@@ -230,7 +230,7 @@ impl RecyclePool {
     }
 }
 
-impl RecyclePoolImpl for RecyclePool {
+ferroui_base::ferro_overrides! { impl RecyclePoolImpl for RecyclePool {
     fn put_element_core(
         this: &Self,
         element: Ref<Control>,
@@ -284,4 +284,4 @@ impl RecyclePoolImpl for RecyclePool {
         }
         Ok(Some(info.element))
     }
-}
+} }

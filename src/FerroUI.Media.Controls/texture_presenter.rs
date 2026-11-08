@@ -67,7 +67,7 @@ impl FerroObjectImpl for TexturePresenter {
 ferro_properties! {impl TexturePresenter {
     pub fn stretch_property()->StyledProperty<Stretch> {FerroProperty::register::<Self,_>("Stretch",Stretch::Uniform)}
 }}
-impl VisualImpl for TexturePresenter {
+ferroui_base::ferro_overrides! { impl VisualImpl for TexturePresenter {
     fn on_attached_to_visual_tree(this: &Self, args: &VisualTreeAttachmentEventArgs) {
         Self::parent_on_attached_to_visual_tree(this, args);
         this.attach();
@@ -76,7 +76,7 @@ impl VisualImpl for TexturePresenter {
         this.release();
         Self::parent_on_detached_from_visual_tree(this, args);
     }
-}
+} }
 impl TexturePresenter {
     pub fn construct() -> Self {
         Self {

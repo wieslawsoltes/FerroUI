@@ -15,7 +15,7 @@ pub(crate) struct RootDockControlAutomationPeer {
 ferro_class!(RootDockControlAutomationPeer:ControlAutomationPeer);
 ferroui_base::ferro_class_info!(RootDockControlAutomationPeer {});
 ferro_impl_classes!(RootDockControlAutomationPeer:FerroObjectImpl,ControlAutomationPeerImpl);
-impl AutomationPeerImpl for RootDockControlAutomationPeer {
+ferroui_base::ferro_overrides! { impl AutomationPeerImpl for RootDockControlAutomationPeer {
     fn get_class_name_core(_this: &Self) -> String {
         "RootDockControl".into()
     }
@@ -113,7 +113,7 @@ impl AutomationPeerImpl for RootDockControlAutomationPeer {
             ),
         ]))
     }
-}
+} }
 impl RootDockControlAutomationPeer {
     pub(crate) fn new(owner: &RootDockControl) -> Ref<Self> {
         instantiate(Self {

@@ -74,7 +74,7 @@ ferroui_base::ferro_overrides! {
 }
 
 ferroui_base::ferro_overrides! {
-    impl StyledElementBehaviorImpl for RenderTargetBitmapBehavior {
+    ferroui_base::ferro_overrides! { impl StyledElementBehaviorImpl for RenderTargetBitmapBehavior {
         fn on_attached_to_visual_tree(this: &Self) {
             Self::parent_on_attached_to_visual_tree(this);
 
@@ -113,7 +113,7 @@ ferroui_base::ferro_overrides! {
                 bitmap.dispose();
             }
         }
-    }
+    } }
 }
 
 impl RenderTargetBitmapBehavior {

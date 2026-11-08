@@ -36,7 +36,7 @@ ferro_impl_classes!(
 
 ferroui_base::ferro_impl_classes!(HeaderedContentControl: FerroObjectImpl);
 
-impl ContentControlImpl for HeaderedContentControl {
+ferroui_base::ferro_overrides! { impl ContentControlImpl for HeaderedContentControl {
     fn register_content_presenter(this: &Self, presenter: &ContentPresenter) -> bool {
         let mut result = Self::parent_register_content_presenter(this, presenter);
 
@@ -47,7 +47,7 @@ impl ContentControlImpl for HeaderedContentControl {
 
         result
     }
-}
+} }
 
 impl HeaderedContentControl {
     /// The named parts expected in the control template, in addition to

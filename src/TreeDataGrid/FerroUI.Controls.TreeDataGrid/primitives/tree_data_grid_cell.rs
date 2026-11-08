@@ -99,7 +99,7 @@ impl FerroObjectImpl for TreeDataGridCell {
     }
 }
 
-impl StyledElementImpl for TreeDataGridCell {
+ferroui_base::ferro_overrides! { impl StyledElementImpl for TreeDataGridCell {
     fn on_attached_to_logical_tree(this: &Self, e: &LogicalTreeAttachmentEventArgs) {
         *this.tree_data_grid.borrow_mut() =
             this.find_logical_ancestor_of_type::<TreeDataGrid>(false).map(|tree_data_grid| tree_data_grid.downgrade());
@@ -110,9 +110,9 @@ impl StyledElementImpl for TreeDataGridCell {
         *this.tree_data_grid.borrow_mut() = None;
         Self::parent_on_detached_from_logical_tree(this, e);
     }
-}
+} }
 
-impl VisualImpl for TreeDataGridCell {
+ferroui_base::ferro_overrides! { impl VisualImpl for TreeDataGridCell {
     fn on_attached_to_visual_tree(this: &Self, e: &VisualTreeAttachmentEventArgs) {
         Self::parent_on_attached_to_visual_tree(this, e);
 
@@ -124,9 +124,9 @@ impl VisualImpl for TreeDataGridCell {
             }
         }
     }
-}
+} }
 
-impl LayoutableImpl for TreeDataGridCell {
+ferroui_base::ferro_overrides! { impl LayoutableImpl for TreeDataGridCell {
     fn measure_override(this: &Self, available_size: Size) -> Size {
         let result = Self::parent_measure_override(this, available_size);
 
@@ -139,9 +139,9 @@ impl LayoutableImpl for TreeDataGridCell {
         this.natural_desired_size.set(None);
         Self::parent_on_measure_invalidated(this);
     }
-}
+} }
 
-impl InputElementImpl for TreeDataGridCell {
+ferroui_base::ferro_overrides! { impl InputElementImpl for TreeDataGridCell {
     fn on_lost_focus(this: &Self, e: &FocusChangedEventArgs) {
         Self::parent_on_lost_focus(this, e);
 
@@ -233,15 +233,15 @@ impl InputElementImpl for TreeDataGridCell {
 
         this.pressed_point.set(INVALID_POINT);
     }
-}
+} }
 
-impl ControlImpl for TreeDataGridCell {
+ferroui_base::ferro_overrides! { impl ControlImpl for TreeDataGridCell {
     fn on_create_automation_peer(this: &Self) -> Ref<AutomationPeer> {
         crate::automation::peers::TreeDataGridCellAutomationPeer::new(this).upcast()
     }
-}
+} }
 
-impl TreeDataGridCellImpl for TreeDataGridCell {
+ferroui_base::ferro_overrides! { impl TreeDataGridCellImpl for TreeDataGridCell {
     fn begin_rebind(_this: &Self) {}
 
     fn end_rebind(_this: &Self, _realized: bool) {}
@@ -289,7 +289,7 @@ impl TreeDataGridCellImpl for TreeDataGridCell {
     fn update_value(_this: &Self) {}
 
     fn on_model_property_changed(_this: &Self, _property_name: &str) {}
-}
+} }
 
 impl INaturalWidthMeasureCache for TreeDataGridCell {
     fn natural_desired_size(&self) -> Option<Size> {

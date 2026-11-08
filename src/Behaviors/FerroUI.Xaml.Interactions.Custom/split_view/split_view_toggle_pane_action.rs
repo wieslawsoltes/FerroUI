@@ -39,7 +39,7 @@ ferro_properties! {
     }
 }
 
-impl StyledElementActionImpl for SplitViewTogglePaneAction {
+ferroui_base::ferro_overrides! { impl StyledElementActionImpl for SplitViewTogglePaneAction {
     fn execute(this: &Self, sender: Option<&BoxedValue>, _parameter: Option<&BoxedValue>) -> Option<BoxedValue> {
         if !this.is_enabled() {
             return Some(Rc::new(false));
@@ -56,7 +56,7 @@ impl StyledElementActionImpl for SplitViewTogglePaneAction {
         split_view.set_is_pane_open(!split_view.is_pane_open());
         Some(Rc::new(true))
     }
-}
+} }
 
 impl SplitViewTogglePaneAction {
     /// Creates the class data; see [`ferroui_base::FerroObject::construct`].

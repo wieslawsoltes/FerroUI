@@ -36,7 +36,7 @@ ferro_properties! {
 }
 
 ferroui_base::ferro_overrides! {
-    impl DisposingBehaviorImpl for FocusBehavior {
+    ferroui_base::ferro_overrides! { impl DisposingBehaviorImpl for FocusBehavior {
         fn on_attached_override(this: &Self) -> Rc<dyn IDisposable> {
             let Some(associated_object) = this.associated_object_as::<Control>() else {
                 return DisposableAction::empty();
@@ -82,7 +82,7 @@ ferroui_base::ferro_overrides! {
                 is_focused_observable_dispose.dispose();
             })
         }
-    }
+    } }
 }
 
 impl FocusBehavior {

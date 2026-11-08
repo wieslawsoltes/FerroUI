@@ -239,7 +239,7 @@ impl FerroObjectImpl for MaterialExtendedFabLayout {
     }
 }
 
-impl VisualImpl for MaterialExtendedFabLayout {
+ferroui_base::ferro_overrides! { impl VisualImpl for MaterialExtendedFabLayout {
     fn on_attached_to_visual_tree(this: &Self, e: &VisualTreeAttachmentEventArgs) {
         Self::parent_on_attached_to_visual_tree(this, e);
         let weak = this.to_ref().downgrade();
@@ -261,9 +261,9 @@ impl VisualImpl for MaterialExtendedFabLayout {
         }
         Self::parent_on_detached_from_visual_tree(this, e);
     }
-}
+} }
 
-impl LayoutableImpl for MaterialExtendedFabLayout {
+ferroui_base::ferro_overrides! { impl LayoutableImpl for MaterialExtendedFabLayout {
     fn measure_override(this: &Self, available: Size) -> Size {
         let metrics = this.size_variant().metrics();
         let children = this.children().snapshot();
@@ -317,7 +317,7 @@ impl LayoutableImpl for MaterialExtendedFabLayout {
         }
         final_size
     }
-}
+} }
 
 ferro_properties! { impl MaterialExtendedFabLayout {
     pub fn is_expanded_property() -> StyledProperty<bool> { FerroProperty::register::<MaterialExtendedFabLayout, _>("IsExpanded", true) }

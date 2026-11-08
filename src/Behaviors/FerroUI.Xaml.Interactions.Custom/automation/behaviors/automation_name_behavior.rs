@@ -29,7 +29,7 @@ ferro_properties! {
 }
 
 ferroui_base::ferro_overrides! {
-    impl StyledElementBehaviorImpl for AutomationNameBehavior {
+    ferroui_base::ferro_overrides! { impl StyledElementBehaviorImpl for AutomationNameBehavior {
         fn on_attached(this: &Self) {
             Self::parent_on_attached(this);
             this.update_name();
@@ -39,7 +39,7 @@ ferroui_base::ferro_overrides! {
             this.set_automation_properties_name(None);
             Self::parent_on_detaching(this);
         }
-    }
+    } }
 }
 
 ferroui_base::ferro_overrides! {

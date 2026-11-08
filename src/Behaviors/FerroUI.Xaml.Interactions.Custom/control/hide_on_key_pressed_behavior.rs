@@ -49,7 +49,7 @@ ferro_properties! {
 }
 
 ferroui_base::ferro_overrides! {
-    impl StyledElementBehaviorImpl for HideOnKeyPressedBehavior {
+    ferroui_base::ferro_overrides! { impl StyledElementBehaviorImpl for HideOnKeyPressedBehavior {
         fn on_attached_to_visual_tree(this: &Self) {
             let Some(associated_object) = this.associated_object_as::<Control>() else {
                 return;
@@ -78,7 +78,7 @@ ferroui_base::ferro_overrides! {
                 associated_object.remove_handler(InputElement::key_down_event(), handler);
             }
         }
-    }
+    } }
 }
 
 impl HideOnKeyPressedBehavior {

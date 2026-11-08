@@ -33,7 +33,7 @@ impl FerroObjectImpl for MdiLayoutPanel {
         }
     }
 }
-impl LayoutableImpl for MdiLayoutPanel {
+ferroui_base::ferro_overrides! { impl LayoutableImpl for MdiLayoutPanel {
     fn measure_override(this: &Self, available: Size) -> Size {
         let children = this.children();
         let mut index = 0;
@@ -60,7 +60,7 @@ impl LayoutableImpl for MdiLayoutPanel {
         manager.arrange(&ListHandle::from_plain(entries), final_size);
         final_size
     }
-}
+} }
 ferro_properties! {impl MdiLayoutPanel{
     /// Identifies the original optional layout manager with the shared classic default.
     pub fn layout_manager_property()->StyledProperty<Option<Rc<dyn IMdiLayoutManager>>>{FerroProperty::register::<MdiLayoutPanel,_>("LayoutManager",Some(ClassicMdiLayoutManager::instance() as Rc<dyn IMdiLayoutManager>))}

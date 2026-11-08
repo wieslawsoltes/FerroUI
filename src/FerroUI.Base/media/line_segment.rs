@@ -15,7 +15,7 @@ ferro_class!(LineSegment: PathSegment);
 crate::ferro_class_info!(LineSegment { new: LineSegment::new });
 ferro_impl_classes!(LineSegment: FerroObjectImpl);
 
-impl PathSegmentImpl for LineSegment {
+crate::ferro_overrides! { impl PathSegmentImpl for LineSegment {
     fn apply_to(this: &Self, ctx: &mut dyn IGeometryContext) {
         ctx.line_to(this.point(), this.is_stroked());
     }
@@ -23,7 +23,7 @@ impl PathSegmentImpl for LineSegment {
     fn to_string(this: &Self) -> String {
         format!("L {}", this.point())
     }
-}
+} }
 
 crate::ferro_properties! { impl LineSegment {
     ferro_property!(pub fn point_property() -> StyledProperty<Point> {

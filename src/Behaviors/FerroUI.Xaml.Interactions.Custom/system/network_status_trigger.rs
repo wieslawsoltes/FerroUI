@@ -68,7 +68,7 @@ ferro_properties! {
 }
 
 ferroui_base::ferro_overrides! {
-    impl StyledElementBehaviorImpl for NetworkStatusTrigger {
+    ferroui_base::ferro_overrides! { impl StyledElementBehaviorImpl for NetworkStatusTrigger {
         fn on_attached_to_visual_tree(this: &Self) {
             Self::parent_on_attached_to_visual_tree(this);
             this.is_listening.set(true);
@@ -78,7 +78,7 @@ ferroui_base::ferro_overrides! {
             Self::parent_on_detached_from_visual_tree(this);
             this.is_listening.set(false);
         }
-    }
+    } }
 }
 
 impl NetworkStatusTrigger {

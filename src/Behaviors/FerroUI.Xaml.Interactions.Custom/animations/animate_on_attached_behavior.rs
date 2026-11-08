@@ -42,7 +42,7 @@ ferro_properties! {
 }
 
 ferroui_base::ferro_overrides! {
-    impl AttachedToVisualTreeBehaviorImpl for AnimateOnAttachedBehavior {
+    ferroui_base::ferro_overrides! { impl AttachedToVisualTreeBehaviorImpl for AnimateOnAttachedBehavior {
         fn on_attached_to_visual_tree_override(this: &Self) -> Rc<dyn IDisposable> {
             let Some(associated_object) = this.associated_object_as::<Control>() else {
                 return DisposableAction::empty();
@@ -58,7 +58,7 @@ ferroui_base::ferro_overrides! {
 
             DisposableAction::empty()
         }
-    }
+    } }
 }
 
 impl AnimateOnAttachedBehavior {

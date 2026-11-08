@@ -87,7 +87,7 @@ ferro_properties! {
 }
 
 ferroui_base::ferro_overrides! {
-    impl StyledElementBehaviorImpl for InlineEditBehavior {
+    ferroui_base::ferro_overrides! { impl StyledElementBehaviorImpl for InlineEditBehavior {
         fn on_attached_to_visual_tree(this: &Self) {
             if let Some(display_control) = this.display_control() {
                 let behavior = this.to_ref().downgrade();
@@ -184,7 +184,7 @@ ferroui_base::ferro_overrides! {
                 }
             }
         }
-    }
+    } }
 }
 
 impl InlineEditBehavior {

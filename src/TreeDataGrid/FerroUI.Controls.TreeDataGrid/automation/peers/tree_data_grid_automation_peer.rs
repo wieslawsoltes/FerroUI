@@ -47,9 +47,9 @@ impl FerroObjectImpl for TreeDataGridAutomationPeer {
     }
 }
 
-impl ControlAutomationPeerImpl for TreeDataGridAutomationPeer {}
+ferroui_base::ferro_impl_classes!(TreeDataGridAutomationPeer: ControlAutomationPeerImpl);
 
-impl AutomationPeerImpl for TreeDataGridAutomationPeer {
+ferroui_base::ferro_overrides! { impl AutomationPeerImpl for TreeDataGridAutomationPeer {
     fn get_automation_control_type_core(_this: &Self) -> AutomationControlType {
         AutomationControlType::DataGrid
     }
@@ -63,7 +63,7 @@ impl AutomationPeerImpl for TreeDataGridAutomationPeer {
 
         Self::parent_get_provider_core(this, provider_type)
     }
-}
+} }
 
 /// The handle through which the peer implements [`ISelectionProvider`].
 struct SelectionProviderAdapter(Ref<TreeDataGridAutomationPeer>);

@@ -27,12 +27,12 @@ ferro_class! {
 
 ferroui_base::ferro_impl_classes!(PointerReleasedEventBehavior: FerroObjectImpl, StyledElementImpl);
 
-impl PointerReleasedEventBehaviorImpl for PointerReleasedEventBehavior {
+ferroui_base::ferro_overrides! { impl PointerReleasedEventBehaviorImpl for PointerReleasedEventBehavior {
     fn on_pointer_released(_this: &Self, _sender: &Interactive, _e: &PointerReleasedEventArgs) {}
-}
+} }
 
 ferroui_base::ferro_overrides! {
-    impl StyledElementBehaviorImpl for PointerReleasedEventBehavior {
+    ferroui_base::ferro_overrides! { impl StyledElementBehaviorImpl for PointerReleasedEventBehavior {
         fn on_attached_to_visual_tree(this: &Self) {
             let Some(associated_object) = this.associated_object_as::<Interactive>() else {
                 return;
@@ -61,7 +61,7 @@ ferroui_base::ferro_overrides! {
                 associated_object.remove_handler(InputElement::pointer_released_event(), handler);
             }
         }
-    }
+    } }
 }
 
 impl PointerReleasedEventBehavior {

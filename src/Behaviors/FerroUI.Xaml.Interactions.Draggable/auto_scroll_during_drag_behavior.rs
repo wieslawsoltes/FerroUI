@@ -42,7 +42,7 @@ ferro_properties! {
 }
 
 ferroui_base::ferro_overrides! {
-    impl StyledElementBehaviorImpl for AutoScrollDuringDragBehavior {
+    ferroui_base::ferro_overrides! { impl StyledElementBehaviorImpl for AutoScrollDuringDragBehavior {
         fn on_attached_to_visual_tree(this: &Self) {
             Self::parent_on_attached_to_visual_tree(this);
 
@@ -105,7 +105,7 @@ ferroui_base::ferro_overrides! {
 
             this.handlers.clear();
         }
-    }
+    } }
 }
 
 /// `double.Epsilon` of .NET: the smallest positive value (a subnormal).

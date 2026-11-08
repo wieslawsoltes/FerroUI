@@ -44,7 +44,7 @@ ferro_properties! {
     }
 }
 
-impl StyledElementActionImpl for SetCursorAction {
+ferroui_base::ferro_overrides! { impl StyledElementActionImpl for SetCursorAction {
     fn execute(this: &Self, sender: Option<&BoxedValue>, _parameter: Option<&BoxedValue>) -> Option<BoxedValue> {
         if !this.is_enabled() {
             return Some(Rc::new(false));
@@ -58,7 +58,7 @@ impl StyledElementActionImpl for SetCursorAction {
         control.set_current_value(InputElement::cursor_property(), Some(cursor));
         Some(Rc::new(true))
     }
-}
+} }
 
 impl SetCursorAction {
     /// Creates the class data; see [`ferroui_base::FerroObject::construct`].

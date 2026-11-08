@@ -112,13 +112,13 @@ ferro_properties! {
     }
 }
 
-impl NavigateToActionImpl for NavigateToAction {
+ferroui_base::ferro_overrides! { impl NavigateToActionImpl for NavigateToAction {
     fn resolve_view_model(this: &Self) -> Option<RoutableViewModel> {
         this.view_model_type.resolve()
     }
-}
+} }
 
-impl StyledElementActionImpl for NavigateToAction {
+ferroui_base::ferro_overrides! { impl StyledElementActionImpl for NavigateToAction {
     fn execute(this: &Self, _sender: Option<&BoxedValue>, parameter: Option<&BoxedValue>) -> Option<BoxedValue> {
         if !this.is_enabled() {
             return result(false);
@@ -138,7 +138,7 @@ impl StyledElementActionImpl for NavigateToAction {
         let _ = router.navigate().execute(Some(vm)).subscribe_ignore();
         result(true)
     }
-}
+} }
 
 impl NavigateToAction {
     /// Creates the class data for an action that navigates to view models of `view_model_type`

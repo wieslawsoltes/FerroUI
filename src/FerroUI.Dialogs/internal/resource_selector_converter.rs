@@ -21,7 +21,7 @@ ferro_class_info!(ResourceSelectorConverter {
 
 impl FerroObjectImpl for ResourceSelectorConverter {}
 
-impl ResourceProviderImpl for ResourceSelectorConverter {}
+ferroui_base::ferro_impl_classes!(ResourceSelectorConverter: ResourceProviderImpl);
 
 impl ResourceSelectorConverter {
     pub fn construct() -> Self {

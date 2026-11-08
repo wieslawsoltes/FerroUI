@@ -35,7 +35,7 @@ impl FerroObjectImpl for BitmapCache {
     }
 }
 
-impl CacheModeImpl for BitmapCache {
+crate::ferro_overrides! { impl CacheModeImpl for BitmapCache {
     // We currently only allow visual to be attached to one compositor at a time, so keep it simple for now
     fn get_for_compositor(this: &Self, c: &Rc<Compositor>) -> Rc<CompositionCacheMode> {
         let current = this.current.borrow().clone();
@@ -51,7 +51,7 @@ impl CacheModeImpl for BitmapCache {
             }
         }
     }
-}
+} }
 
 crate::ferro_properties! { impl BitmapCache {
     ferro_property!(

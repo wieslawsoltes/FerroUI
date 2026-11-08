@@ -30,7 +30,7 @@ ferro_impl_classes!(
     ControlImpl
 );
 
-impl VisualImpl for SelectionAdorner {
+ferroui_base::ferro_overrides! { impl VisualImpl for SelectionAdorner {
     /// Renders the selection rectangles.
     fn render(this: &Self, context: &mut DrawingContext) {
         let Some(adorned_element) = AdornerLayer::get_adorned_element(this) else {
@@ -54,7 +54,7 @@ impl VisualImpl for SelectionAdorner {
         context.draw_geometry(Some(&brush), Some(&pen), &bottom_left);
         context.draw_geometry(Some(&brush), Some(&pen), &bottom_right);
     }
-}
+} }
 
 impl SelectionAdorner {
     /// Creates the class data; see [`ferroui_base::FerroObject::construct`].

@@ -17,7 +17,7 @@ pub(crate) struct DragPreviewControlAutomationPeer {
 ferro_class!(DragPreviewControlAutomationPeer:ControlAutomationPeer);
 ferroui_base::ferro_class_info!(DragPreviewControlAutomationPeer {interfaces:[Rc<dyn IValueProvider> => DragPreviewControlAutomationPeer::as_value_provider]});
 ferro_impl_classes!(DragPreviewControlAutomationPeer:FerroObjectImpl,ControlAutomationPeerImpl);
-impl AutomationPeerImpl for DragPreviewControlAutomationPeer {
+ferroui_base::ferro_overrides! { impl AutomationPeerImpl for DragPreviewControlAutomationPeer {
     fn get_class_name_core(_this: &Self) -> String {
         "DragPreviewControl".into()
     }
@@ -48,7 +48,7 @@ impl AutomationPeerImpl for DragPreviewControlAutomationPeer {
             ),
         ]))
     }
-}
+} }
 struct ValueProvider(Ref<DragPreviewControlAutomationPeer>);
 impl IValueProvider for ValueProvider {
     fn peer(&self) -> Ref<AutomationPeer> {

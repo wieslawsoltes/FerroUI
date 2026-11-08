@@ -29,7 +29,7 @@ ferro_class!(PinchGestureRecognizer: GestureRecognizer);
 crate::ferro_class_info!(PinchGestureRecognizer { new: PinchGestureRecognizer::new });
 ferro_impl_classes!(PinchGestureRecognizer: FerroObjectImpl, StyledElementImpl);
 
-impl GestureRecognizerImpl for PinchGestureRecognizer {
+crate::ferro_overrides! { impl GestureRecognizerImpl for PinchGestureRecognizer {
     fn pointer_capture_lost(this: &Self, pointer: &Rc<dyn IPointer>) {
         this.remove_contact(pointer);
     }
@@ -101,7 +101,7 @@ impl GestureRecognizerImpl for PinchGestureRecognizer {
             e.prevent_gesture_recognition();
         }
     }
-}
+} }
 
 impl PinchGestureRecognizer {
     pub fn new() -> Ref<Self> {

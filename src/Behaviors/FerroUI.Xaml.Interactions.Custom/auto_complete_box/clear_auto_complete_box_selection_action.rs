@@ -40,7 +40,7 @@ ferro_properties! {
     }
 }
 
-impl StyledElementActionImpl for ClearAutoCompleteBoxSelectionAction {
+ferroui_base::ferro_overrides! { impl StyledElementActionImpl for ClearAutoCompleteBoxSelectionAction {
     fn execute(this: &Self, sender: Option<&BoxedValue>, _parameter: Option<&BoxedValue>) -> Option<BoxedValue> {
         if !this.is_enabled() {
             return Some(Rc::new(false));
@@ -58,7 +58,7 @@ impl StyledElementActionImpl for ClearAutoCompleteBoxSelectionAction {
 
         None
     }
-}
+} }
 
 impl ClearAutoCompleteBoxSelectionAction {
     /// Creates the class data; see [`ferroui_base::FerroObject::construct`].

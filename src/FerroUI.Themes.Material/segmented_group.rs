@@ -71,18 +71,18 @@ impl FerroObjectImpl for MaterialSegmentedGroup {
         }
     }
 }
-impl VisualImpl for MaterialSegmentedGroup {
+ferroui_base::ferro_overrides! { impl VisualImpl for MaterialSegmentedGroup {
     fn on_attached_to_visual_tree(this: &Self, event: &VisualTreeAttachmentEventArgs) {
         Self::parent_on_attached_to_visual_tree(this, event);
         this.refresh(None);
     }
-}
-impl ControlImpl for MaterialSegmentedGroup {
+} }
+ferroui_base::ferro_overrides! { impl ControlImpl for MaterialSegmentedGroup {
     fn on_create_automation_peer(this: &Self) -> Ref<AutomationPeer> {
         MaterialSegmentedGroupAutomationPeer::new(this).upcast()
     }
-}
-impl PanelImpl for MaterialSegmentedGroup {
+} }
+ferroui_base::ferro_overrides! { impl PanelImpl for MaterialSegmentedGroup {
     fn children_changed(this: &Self, event: &NotifyCollectionChangedEventArgs<'_, Ref<Control>>) {
         for child in event.new_items {
             this.validate_child(child);
@@ -98,8 +98,8 @@ impl PanelImpl for MaterialSegmentedGroup {
         }
         this.refresh(None);
     }
-}
-impl InputElementImpl for MaterialSegmentedGroup {
+} }
+ferroui_base::ferro_overrides! { impl InputElementImpl for MaterialSegmentedGroup {
     fn on_key_down(this: &Self, event: &KeyEventArgs) {
         Self::parent_on_key_down(this, event);
         if event.handled() {
@@ -157,8 +157,8 @@ impl InputElementImpl for MaterialSegmentedGroup {
             event.set_handled(true);
         }
     }
-}
-impl LayoutableImpl for MaterialSegmentedGroup {
+} }
+ferroui_base::ferro_overrides! { impl LayoutableImpl for MaterialSegmentedGroup {
     fn measure_override(this: &Self, available: Size) -> Size {
         this.refresh(None);
         let children = this.visible_children();
@@ -197,7 +197,7 @@ impl LayoutableImpl for MaterialSegmentedGroup {
         }
         final_size
     }
-}
+} }
 ferro_properties! { impl MaterialSegmentedGroup {
     pub fn is_multi_select_property() -> StyledProperty<bool> {
         FerroProperty::register::<MaterialSegmentedGroup, _>("IsMultiSelect", false)
@@ -484,7 +484,7 @@ ferro_class_info!(MaterialSegmentedGroupAutomationPeer {
     interfaces: [Rc<dyn ISelectionProvider> => MaterialSegmentedGroupAutomationPeer::provider]
 });
 ferro_impl_classes!(MaterialSegmentedGroupAutomationPeer: FerroObjectImpl, ControlAutomationPeerImpl);
-impl AutomationPeerImpl for MaterialSegmentedGroupAutomationPeer {
+ferroui_base::ferro_overrides! { impl AutomationPeerImpl for MaterialSegmentedGroupAutomationPeer {
     fn get_automation_control_type_core(_: &Self) -> AutomationControlType {
         AutomationControlType::Group
     }
@@ -497,7 +497,7 @@ impl AutomationPeerImpl for MaterialSegmentedGroupAutomationPeer {
     fn get_class_name_core(_: &Self) -> String {
         "MaterialSegmentedGroup".into()
     }
-}
+} }
 impl MaterialSegmentedGroupAutomationPeer {
     pub fn new(owner: &MaterialSegmentedGroup) -> Ref<Self> {
         instantiate(Self {

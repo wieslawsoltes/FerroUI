@@ -32,7 +32,7 @@ ferro_properties! {
 }
 
 ferroui_base::ferro_overrides! {
-    impl StyledElementBehaviorImpl for ThemeVariantTrigger {
+    ferroui_base::ferro_overrides! { impl StyledElementBehaviorImpl for ThemeVariantTrigger {
         fn on_attached(this: &Self) {
             Self::parent_on_attached(this);
             this.evaluate();
@@ -41,7 +41,7 @@ ferroui_base::ferro_overrides! {
         fn on_actual_theme_variant_changed_event(this: &Self) {
             this.evaluate();
         }
-    }
+    } }
 }
 
 ferroui_base::ferro_overrides! {

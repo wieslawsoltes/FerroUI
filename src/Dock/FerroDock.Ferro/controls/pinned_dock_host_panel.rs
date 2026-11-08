@@ -29,7 +29,7 @@ ferro_properties! {impl PinnedDockHostPanel {
     /// Identifies PinnedDockAlignment.
     pub fn pinned_dock_alignment_property()->StyledProperty<Alignment>{FerroProperty::register::<Self,Alignment>("PinnedDockAlignment",Alignment::Unset)}
 }}
-impl LayoutableImpl for PinnedDockHostPanel {
+ferroui_base::ferro_overrides! { impl LayoutableImpl for PinnedDockHostPanel {
     fn measure_override(this: &Self, available: Size) -> Size {
         if this.children().count() == 0 {
             return Size::default();
@@ -101,7 +101,7 @@ impl LayoutableImpl for PinnedDockHostPanel {
         }
         final_size
     }
-}
+} }
 impl PinnedDockHostPanel {
     fn static_constructor() {
         ferroui_base::layout::Layoutable::affects_measure::<Self>(&[

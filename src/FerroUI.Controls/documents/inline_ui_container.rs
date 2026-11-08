@@ -82,7 +82,7 @@ impl FerroObjectImpl for InlineUIContainer {
     }
 }
 
-impl TextElementImpl for InlineUIContainer {
+ferroui_base::ferro_overrides! { impl TextElementImpl for InlineUIContainer {
     fn on_inline_host_changed(
         this: &Self,
         old_value: Option<&Rc<dyn IInlineHost>>,
@@ -107,9 +107,9 @@ impl TextElementImpl for InlineUIContainer {
             }
         }
     }
-}
+} }
 
-impl InlineImpl for InlineUIContainer {
+ferroui_base::ferro_overrides! { impl InlineImpl for InlineUIContainer {
     fn build_text_run(this: &Self, text_runs: &mut Vec<Rc<dyn TextRun>>) {
         // A container without a child contributes no run.
         let Some(child) = this.child() else { return };
@@ -149,7 +149,7 @@ impl InlineImpl for InlineUIContainer {
             string_builder.push('\u{FFFC}');
         }
     }
-}
+} }
 
 ferroui_base::ferro_properties! { impl InlineUIContainer {
     ferro_property!(

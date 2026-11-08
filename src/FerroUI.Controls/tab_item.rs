@@ -39,11 +39,11 @@ ferro_impl_classes!(
     ContentControlImpl
 );
 
-impl ControlImpl for TabItem {
+ferroui_base::ferro_overrides! { impl ControlImpl for TabItem {
     fn on_create_automation_peer(this: &Self) -> Ref<crate::automation::peers::AutomationPeer> {
         crate::automation::peers::ListItemAutomationPeer::new(this).upcast()
     }
-}
+} }
 
 impl FerroObjectImpl for TabItem {
     fn on_property_changed(this: &Self, change: &FerroPropertyChangedEventArgs<'_>) {
@@ -58,7 +58,7 @@ impl FerroObjectImpl for TabItem {
     }
 }
 
-impl InputElementImpl for TabItem {
+ferroui_base::ferro_overrides! { impl InputElementImpl for TabItem {
     fn on_access_key(this: &Self, e: &dyn IRoutedEventArgs) {
         this.focus();
         this.set_current_value(Self::is_selected_property(), true);
@@ -79,7 +79,7 @@ impl InputElementImpl for TabItem {
         Self::parent_on_pointer_released(this, e);
         this.update_selection_from_event(e);
     }
-}
+} }
 
 impl ISelectable for TabItem {
     fn is_selected(&self) -> bool {
@@ -259,14 +259,14 @@ impl TabItem {
     }
 }
 
-impl TemplatedControlImpl for TabItem {
+ferroui_base::ferro_overrides! { impl TemplatedControlImpl for TabItem {
     fn on_apply_template(this: &Self, e: &TemplateAppliedEventArgs) {
         Self::parent_on_apply_template(this, e);
         *this.selection_indicator.borrow_mut() = e.name_scope().find_as("SelectionIndicator")
             .or_else(|| e.name_scope().find_as("PART_SelectedPipe"));
         this.update_selection_indicator();
     }
-}
+} }
 
 impl TabItem {
     fn update_selection_indicator(&self) {

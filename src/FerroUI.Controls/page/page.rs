@@ -92,14 +92,14 @@ impl FerroObjectImpl for Page {
     }
 }
 
-impl ControlImpl for Page {
+ferroui_base::ferro_overrides! { impl ControlImpl for Page {
     fn on_loaded(this: &Self, e: &RoutedEventArgs) {
         Self::parent_on_loaded(this, e);
         this.update_content_safe_area_padding();
     }
-}
+} }
 
-impl PageImpl for Page {
+ferroui_base::ferro_overrides! { impl PageImpl for Page {
     fn on_navigated_to(this: &Self, args: &NavigatedToEventArgs) {
         for (_, handler) in this.navigated_to.snapshot().iter() {
             handler(args);
@@ -121,7 +121,7 @@ impl PageImpl for Page {
     fn update_content_safe_area_padding(_this: &Self) {}
 
     fn update_active_page(_this: &Self) {}
-}
+} }
 
 impl IHeadered for Page {
     fn header(&self) -> Option<BoxedValue> {

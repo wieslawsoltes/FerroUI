@@ -64,7 +64,7 @@ ferro_properties! {
 }
 
 ferroui_base::ferro_overrides! {
-    impl BehaviorImpl for FluidMoveBehavior {
+    ferroui_base::ferro_overrides! { impl BehaviorImpl for FluidMoveBehavior {
         fn on_attached(this: &Self) {
             Self::parent_on_attached(this);
             if let Some(layoutable) = this.associated_object_as::<Layoutable>() {
@@ -85,7 +85,7 @@ ferroui_base::ferro_overrides! {
             }
             Self::parent_on_detaching(this);
         }
-    }
+    } }
 }
 
 impl FluidMoveBehavior {

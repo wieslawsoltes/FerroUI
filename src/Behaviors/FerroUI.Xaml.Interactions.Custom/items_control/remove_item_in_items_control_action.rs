@@ -23,14 +23,14 @@ ferro_class!(RemoveItemInItemsControlAction: StyledElementAction);
 ferro_class_info!(RemoveItemInItemsControlAction { new: RemoveItemInItemsControlAction::new });
 ferroui_base::ferro_impl_classes!(RemoveItemInItemsControlAction: FerroObjectImpl, StyledElementImpl);
 
-impl StyledElementActionImpl for RemoveItemInItemsControlAction {
+ferroui_base::ferro_overrides! { impl StyledElementActionImpl for RemoveItemInItemsControlAction {
     /// Executes the action.
     ///
     /// Returns true if the item was removed; else false.
     fn execute(this: &Self, sender: Option<&BoxedValue>, _parameter: Option<&BoxedValue>) -> Option<BoxedValue> {
         Some(Rc::new(this.execute_core(sender)))
     }
-}
+} }
 
 impl RemoveItemInItemsControlAction {
     /// Creates the class data; see [`ferroui_base::FerroObject::construct`].

@@ -95,7 +95,7 @@ ferroui_base::ferro_overrides! {
 }
 
 ferroui_base::ferro_overrides! {
-    impl StyledElementImpl for AsyncActionGroup {
+    ferroui_base::ferro_overrides! { impl StyledElementImpl for AsyncActionGroup {
         fn on_attached_to_logical_tree(this: &Self, e: &LogicalTreeAttachmentEventArgs) {
             Self::parent_on_attached_to_logical_tree(this, e);
             attach_actions_to_logical_tree(this.actions().as_ref(), this);
@@ -105,10 +105,10 @@ ferroui_base::ferro_overrides! {
             detach_actions_from_logical_tree(this.actions().as_ref(), this);
             Self::parent_on_detached_from_logical_tree(this, e);
         }
-    }
+    } }
 }
 
-impl StyledElementActionImpl for AsyncActionGroup {
+ferroui_base::ferro_overrides! { impl StyledElementActionImpl for AsyncActionGroup {
     /// Executes the child actions and returns the task of their execution ([`ActionTask`]).
     fn execute(this: &Self, sender: Option<&BoxedValue>, parameter: Option<&BoxedValue>) -> Option<BoxedValue> {
         this.actions()?;
@@ -117,7 +117,7 @@ impl StyledElementActionImpl for AsyncActionGroup {
         // task it returns.
         Some(Rc::new(this.execute_async(sender, parameter)))
     }
-}
+} }
 
 /// The task a result of an action is, if it is one (`result is Task task`).
 fn task_of(result: Option<&BoxedValue>) -> Option<ActionTask> {

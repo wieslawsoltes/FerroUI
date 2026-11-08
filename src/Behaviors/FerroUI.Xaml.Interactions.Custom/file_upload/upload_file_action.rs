@@ -51,7 +51,7 @@ ferroui_base::ferro_overrides! {
     }
 }
 
-impl StyledElementActionImpl for UploadFileAction {
+ferroui_base::ferro_overrides! { impl StyledElementActionImpl for UploadFileAction {
     fn execute(this: &Self, sender: Option<&BoxedValue>, _parameter: Option<&BoxedValue>) -> Option<BoxedValue> {
         let is_visual = sender.and_then(object_of).is_some_and(|sender| sender.cast::<Visual>().is_some());
         if !is_visual {
@@ -63,7 +63,7 @@ impl StyledElementActionImpl for UploadFileAction {
 
         Some(Rc::new(true))
     }
-}
+} }
 
 impl UploadFileAction {
     /// Creates the class data; see [`ferroui_base::FerroObject::construct`].

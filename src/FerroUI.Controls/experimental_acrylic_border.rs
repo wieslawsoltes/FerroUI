@@ -46,7 +46,7 @@ impl FerroObjectImpl for ExperimentalAcrylicBorder {
     }
 }
 
-impl VisualImpl for ExperimentalAcrylicBorder {
+ferroui_base::ferro_overrides! { impl VisualImpl for ExperimentalAcrylicBorder {
     fn on_attached_to_visual_tree(this: &Self, e: &VisualTreeAttachmentEventArgs) {
         Self::parent_on_attached_to_visual_tree(this, e);
 
@@ -100,9 +100,9 @@ impl VisualImpl for ExperimentalAcrylicBorder {
 
         v.as_draw_list_visual().clone()
     }
-}
+} }
 
-impl LayoutableImpl for ExperimentalAcrylicBorder {
+ferroui_base::ferro_overrides! { impl LayoutableImpl for ExperimentalAcrylicBorder {
     /// Measures the control.
     fn measure_override(this: &Self, available_size: Size) -> Size {
         let child = this.child();
@@ -114,7 +114,7 @@ impl LayoutableImpl for ExperimentalAcrylicBorder {
         let child = this.child();
         LayoutHelper::arrange_child(child.as_deref().map(|c| -> &Layoutable { c }), final_size, this.padding())
     }
-}
+} }
 
 ferroui_base::ferro_properties! { impl ExperimentalAcrylicBorder {
     ferro_property!(

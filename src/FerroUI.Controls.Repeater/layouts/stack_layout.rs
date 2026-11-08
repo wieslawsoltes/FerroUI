@@ -125,7 +125,7 @@ impl StackLayout {
         }
     }
 }
-impl VirtualizingLayoutImpl for StackLayout {
+ferroui_base::ferro_overrides! { impl VirtualizingLayoutImpl for StackLayout {
     fn initialize_for_context_core(_this: &Self, context: &Ref<VirtualizingLayoutContext>) {
         let state = Self::state(context).unwrap_or_else(|| {
             assert!(
@@ -188,7 +188,7 @@ impl VirtualizingLayoutImpl for StackLayout {
         }
         this.invalidate_measure();
     }
-}
+} }
 struct StackDelegates<'a>(&'a StackLayout);
 impl IFlowLayoutAlgorithmDelegates for StackDelegates<'_> {
     fn algorithm_set_anchor_info(&self, index: i32, offset: f64) {

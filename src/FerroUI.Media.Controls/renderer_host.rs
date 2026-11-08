@@ -109,13 +109,13 @@ ferro_class_info!(RendererHost {
     new: RendererHost::new
 });
 ferro_impl_classes!(RendererHost:StyledElementImpl,LayoutableImpl,InteractiveImpl,InputElementImpl,PanelImpl);
-impl ControlImpl for RendererHost {
+ferroui_base::ferro_overrides! { impl ControlImpl for RendererHost {
     fn on_create_automation_peer(
         this: &Self,
     ) -> Ref<ferroui_controls::automation::peers::AutomationPeer> {
         ferroui_controls::automation::peers::ControlAutomationPeer::new(this).upcast()
     }
-}
+} }
 ferro_properties! {impl RendererHost {
     pub fn schedule_property()->StyledProperty<RenderSchedule>{FerroProperty::register::<Self,_>("Schedule",RenderSchedule::OnInvalidation)}
 }}
@@ -166,7 +166,7 @@ impl FerroObjectImpl for RendererHost {
         }
     }
 }
-impl VisualImpl for RendererHost {
+ferroui_base::ferro_overrides! { impl VisualImpl for RendererHost {
     fn on_attached_to_visual_tree(this: &Self, args: &VisualTreeAttachmentEventArgs) {
         Self::parent_on_attached_to_visual_tree(this, args);
         this.subscribe_context();
@@ -187,7 +187,7 @@ impl VisualImpl for RendererHost {
         }
         Self::parent_on_detached_from_visual_tree(this, args);
     }
-}
+} }
 impl Drop for RendererHost {
     fn drop(&mut self) {
         self.stop();

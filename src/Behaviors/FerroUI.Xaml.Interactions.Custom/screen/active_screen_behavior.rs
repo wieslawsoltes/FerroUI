@@ -43,7 +43,7 @@ ferro_properties! {
 }
 
 ferroui_base::ferro_overrides! {
-    impl AttachedToVisualTreeBehaviorImpl for ActiveScreenBehavior {
+    ferroui_base::ferro_overrides! { impl AttachedToVisualTreeBehaviorImpl for ActiveScreenBehavior {
         fn on_attached_to_visual_tree_override(this: &Self) -> Rc<dyn IDisposable> {
             let Some(top_level) = this.associated_object_as::<TopLevel>() else {
                 return DisposableAction::empty();
@@ -89,7 +89,7 @@ ferroui_base::ferro_overrides! {
                 }
             })
         }
-    }
+    } }
 }
 
 impl ActiveScreenBehavior {

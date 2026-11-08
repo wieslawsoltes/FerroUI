@@ -85,7 +85,7 @@ ferro_class_info!(InkToolbar { new: InkToolbar::new, markup: {
     ],
 } });
 ferro_impl_classes!(InkToolbar:StyledElementImpl,InteractiveImpl);
-impl LayoutableImpl for InkToolbar {
+ferroui_base::ferro_overrides! { impl LayoutableImpl for InkToolbar {
     fn measure_override(this: &Self, available_size: Size) -> Size {
         if this.active_tool().is_none() {
             let first_pen = this
@@ -105,8 +105,8 @@ impl LayoutableImpl for InkToolbar {
         Self::parent_arrange_override(this, final_size.deflate(this.layout_insets()));
         final_size
     }
-}
-impl StackPanelImpl for InkToolbar {
+} }
+ferroui_base::ferro_overrides! { impl StackPanelImpl for InkToolbar {
     fn arrange_child(
         this: &Self,
         child: &Ref<Control>,
@@ -120,8 +120,8 @@ impl StackPanelImpl for InkToolbar {
                 .with_y(rect.y + insets.top),
         );
     }
-}
-impl VisualImpl for InkToolbar {
+} }
+ferroui_base::ferro_overrides! { impl VisualImpl for InkToolbar {
     fn render(this: &Self, context: &mut DrawingContext) {
         this.border_renderer.borrow_mut().render(
             context,
@@ -137,8 +137,8 @@ impl VisualImpl for InkToolbar {
     fn clip_to_bounds_radius(this: &Self) -> Option<CornerRadius> {
         Some(this.corner_radius())
     }
-}
-impl InputElementImpl for InkToolbar {
+} }
+ferroui_base::ferro_overrides! { impl InputElementImpl for InkToolbar {
     fn on_key_down(this: &Self, event: &KeyEventArgs) {
         Self::parent_on_key_down(this, event);
         if event.handled() {
@@ -179,12 +179,12 @@ impl InputElementImpl for InkToolbar {
         }
         event.set_handled(true);
     }
-}
-impl ControlImpl for InkToolbar {
+} }
+ferroui_base::ferro_overrides! { impl ControlImpl for InkToolbar {
     fn on_create_automation_peer(this: &Self) -> Ref<ferroui_controls::automation::peers::AutomationPeer> {
         super::InkToolbarAutomationPeer::new(this).upcast()
     }
-}
+} }
 
 impl FerroObjectImpl for InkToolbar {
     fn constructed(this: &Self) {
@@ -223,7 +223,7 @@ impl FerroObjectImpl for InkToolbar {
         }
     }
 }
-impl PanelImpl for InkToolbar {
+ferroui_base::ferro_overrides! { impl PanelImpl for InkToolbar {
     fn children_changed(this: &Self, e: &NotifyCollectionChangedEventArgs<'_, Ref<Control>>) {
         Self::parent_children_changed(this, e);
         // A visual reorder retains registration, subscriptions and flyouts.
@@ -262,7 +262,7 @@ impl PanelImpl for InkToolbar {
             }
         }
     }
-}
+} }
 ferro_properties! {impl InkToolbar{
     pub fn children_property()->DirectProperty<InkToolbar,Controls>{FerroProperty::register_direct::<InkToolbar,_>("Children",InkToolbar::children,None,Controls::new())}
     pub fn initial_controls_property()->StyledProperty<InkToolbarInitialControls>{FerroProperty::register::<InkToolbar,_>("InitialControls",InkToolbarInitialControls::All)}

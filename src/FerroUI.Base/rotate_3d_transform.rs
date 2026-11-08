@@ -80,7 +80,7 @@ impl FerroObjectImpl for Rotate3DTransform {
     }
 }
 
-impl TransformImpl for Rotate3DTransform {
+crate::ferro_overrides! { impl TransformImpl for Rotate3DTransform {
     fn value(this: &Self) -> Matrix {
         let mut matrix44 = IDENTITY;
         // Copy values first, because it's not guaranteed that values will not
@@ -142,7 +142,7 @@ impl TransformImpl for Rotate3DTransform {
             matrix44[3][3] as f64,
         )
     }
-}
+} }
 
 crate::ferro_properties! { impl Rotate3DTransform {
     ferro_property!(pub fn angle_x_property() -> StyledProperty<f64> {

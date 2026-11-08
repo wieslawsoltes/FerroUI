@@ -187,7 +187,7 @@ ferroui_base::ferro_overrides! {
 }
 
 ferroui_base::ferro_overrides! {
-    impl StyledElementBehaviorImpl for DragDropCommandsBehavior {
+    ferroui_base::ferro_overrides! { impl StyledElementBehaviorImpl for DragDropCommandsBehavior {
         fn on_attached(this: &Self) {
             Self::parent_on_attached(this);
 
@@ -201,10 +201,10 @@ ferroui_base::ferro_overrides! {
 
             Self::parent_on_detaching(this);
         }
-    }
+    } }
 }
 
-impl DragAndDropEventsBehaviorImpl for DragDropCommandsBehavior {
+ferroui_base::ferro_overrides! { impl DragAndDropEventsBehaviorImpl for DragDropCommandsBehavior {
     fn on_drag_enter(this: &Self, _sender: Option<&BoxedValue>, e: &DragEventArgs) {
         this.execute_command(this.drag_enter_command(), e);
     }
@@ -220,7 +220,7 @@ impl DragAndDropEventsBehaviorImpl for DragDropCommandsBehavior {
     fn on_drop(this: &Self, _sender: Option<&BoxedValue>, e: &DragEventArgs) {
         this.execute_command(this.drop_command(), e);
     }
-}
+} }
 
 impl DragDropCommandsBehavior {
     /// Creates the class data; see [`ferroui_base::FerroObject::construct`].

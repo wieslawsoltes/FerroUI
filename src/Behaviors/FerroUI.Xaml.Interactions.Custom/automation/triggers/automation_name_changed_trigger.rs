@@ -29,7 +29,7 @@ ferroui_base::ferro_impl_classes!(
 );
 
 ferroui_base::ferro_overrides! {
-    impl DisposingTriggerImpl for AutomationNameChangedTrigger {
+    ferroui_base::ferro_overrides! { impl DisposingTriggerImpl for AutomationNameChangedTrigger {
         fn on_attached_override(this: &Self) -> Rc<dyn IDisposable> {
             let Some(associated_object) = this.associated_object_as::<Control>() else {
                 return DisposableAction::empty();
@@ -44,7 +44,7 @@ ferroui_base::ferro_overrides! {
                 },
             )
         }
-    }
+    } }
 }
 
 impl AutomationNameChangedTrigger {

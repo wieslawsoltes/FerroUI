@@ -50,7 +50,7 @@ impl FerroObjectImpl for DeferredContentControl {
         }
     }
 }
-impl VisualImpl for DeferredContentControl {
+ferroui_base::ferro_overrides! { impl VisualImpl for DeferredContentControl {
     fn on_attached_to_visual_tree(this: &Self, e: &VisualTreeAttachmentEventArgs) {
         Self::parent_on_attached_to_visual_tree(this, e);
         this.queue_deferred_presentation();
@@ -59,8 +59,8 @@ impl VisualImpl for DeferredContentControl {
         Self::parent_on_detached_from_visual_tree(this, e);
         this.remove_queued_presentation();
     }
-}
-impl TemplatedControlImpl for DeferredContentControl {
+} }
+ferroui_base::ferro_overrides! { impl TemplatedControlImpl for DeferredContentControl {
     fn on_apply_template(this: &Self, e: &TemplateAppliedEventArgs) {
         Self::parent_on_apply_template(this, e);
         let old = this.presenter.borrow().clone();
@@ -77,7 +77,7 @@ impl TemplatedControlImpl for DeferredContentControl {
         this.applied_version.set(-1);
         this.queue_deferred_presentation();
     }
-}
+} }
 impl DeferredContentControl {
     fn static_constructor() {
         TemplatedControl::template_property().override_default_value::<DeferredContentControl>(

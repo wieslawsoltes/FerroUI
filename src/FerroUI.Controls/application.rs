@@ -126,7 +126,7 @@ impl FerroObjectImpl for Application {
     }
 }
 
-impl ApplicationImpl for Application {
+ferroui_base::ferro_overrides! { impl ApplicationImpl for Application {
     fn initialize(_this: &Self) {}
 
     fn register_services(this: &Self) {
@@ -179,7 +179,7 @@ impl ApplicationImpl for Application {
     }
 
     fn on_framework_initialization_completed(_this: &Self) {}
-}
+} }
 
 ferroui_base::ferro_properties! { impl Application {
     ferro_property!(

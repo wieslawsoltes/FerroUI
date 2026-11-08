@@ -48,17 +48,17 @@ ferro_class_info!(InkToolbarStrokeWidthSlider {
     new: InkToolbarStrokeWidthSlider::new
 });
 ferro_impl_classes!(InkToolbarStrokeWidthSlider: VisualImpl, LayoutableImpl, InteractiveImpl, InputElementImpl, TemplatedControlImpl, SliderImpl);
-impl ControlImpl for InkToolbarStrokeWidthSlider {
+ferroui_base::ferro_overrides! { impl ControlImpl for InkToolbarStrokeWidthSlider {
     fn on_create_automation_peer(this: &Self) -> Ref<ferroui_controls::automation::peers::AutomationPeer> {
         super::InkToolbarStrokeWidthSliderAutomationPeer::new(this).upcast()
     }
-}
+} }
 
-impl StyledElementImpl for InkToolbarStrokeWidthSlider {
+ferroui_base::ferro_overrides! { impl StyledElementImpl for InkToolbarStrokeWidthSlider {
     fn style_key_override(this: &Self) -> &'static TypeInfo {
         toolbar_style_key(this, Slider::TYPE)
     }
-}
+} }
 impl FerroObjectImpl for InkToolbarStrokeWidthSlider {
     fn constructed(this: &Self) {
         Self::parent_constructed(this);
@@ -99,7 +99,7 @@ ferro_class_info!(InkToolbarPenConfigurationControl {
     new: InkToolbarPenConfigurationControl::new
 });
 ferro_impl_classes!(InkToolbarPenConfigurationControl:StyledElementImpl,InteractiveImpl,ControlImpl,PanelImpl);
-impl LayoutableImpl for InkToolbarPenConfigurationControl {
+ferroui_base::ferro_overrides! { impl LayoutableImpl for InkToolbarPenConfigurationControl {
     fn measure_override(this: &Self, available_size: Size) -> Size {
         let insets = this.layout_insets();
         Self::parent_measure_override(this, available_size.deflate(insets)).inflate(insets)
@@ -108,8 +108,8 @@ impl LayoutableImpl for InkToolbarPenConfigurationControl {
         Self::parent_arrange_override(this, final_size.deflate(this.layout_insets()));
         final_size
     }
-}
-impl StackPanelImpl for InkToolbarPenConfigurationControl {
+} }
+ferroui_base::ferro_overrides! { impl StackPanelImpl for InkToolbarPenConfigurationControl {
     fn arrange_child(
         this: &Self,
         child: &Ref<Control>,
@@ -123,8 +123,8 @@ impl StackPanelImpl for InkToolbarPenConfigurationControl {
                 .with_y(rect.y + insets.top),
         );
     }
-}
-impl VisualImpl for InkToolbarPenConfigurationControl {
+} }
+ferroui_base::ferro_overrides! { impl VisualImpl for InkToolbarPenConfigurationControl {
     fn on_attached_to_visual_tree(this: &Self, event: &VisualTreeAttachmentEventArgs) {
         Self::parent_on_attached_to_visual_tree(this, event);
         this.start_entrance();
@@ -148,8 +148,8 @@ impl VisualImpl for InkToolbarPenConfigurationControl {
     fn clip_to_bounds_radius(this: &Self) -> Option<CornerRadius> {
         Some(this.corner_radius())
     }
-}
-impl InputElementImpl for InkToolbarPenConfigurationControl {
+} }
+ferroui_base::ferro_overrides! { impl InputElementImpl for InkToolbarPenConfigurationControl {
     fn on_key_down(this: &Self, event: &KeyEventArgs) {
         Self::parent_on_key_down(this, event);
         if event.handled() {
@@ -185,7 +185,7 @@ impl InputElementImpl for InkToolbarPenConfigurationControl {
         }
         event.set_handled(true);
     }
-}
+} }
 impl FerroObjectImpl for InkToolbarPenConfigurationControl {
     fn constructed(this: &Self) {
         Self::parent_constructed(this);
@@ -624,17 +624,17 @@ ferro_class_info!(InkToolbarFlyoutItem {
     new: InkToolbarFlyoutItem::new
 });
 ferro_impl_classes!(InkToolbarFlyoutItem: VisualImpl, LayoutableImpl, InteractiveImpl, InputElementImpl, TemplatedControlImpl, ContentControlImpl, ButtonImpl);
-impl ControlImpl for InkToolbarFlyoutItem {
+ferroui_base::ferro_overrides! { impl ControlImpl for InkToolbarFlyoutItem {
     fn on_create_automation_peer(this: &Self) -> Ref<ferroui_controls::automation::peers::AutomationPeer> {
         super::InkToolbarFlyoutItemAutomationPeer::new(this).upcast()
     }
-}
+} }
 
-impl StyledElementImpl for InkToolbarFlyoutItem {
+ferroui_base::ferro_overrides! { impl StyledElementImpl for InkToolbarFlyoutItem {
     fn style_key_override(this: &Self) -> &'static TypeInfo {
         toolbar_style_key(this, ToggleButton::TYPE)
     }
-}
+} }
 impl FerroObjectImpl for InkToolbarFlyoutItem {
     fn on_property_changed(this: &Self, change: &FerroPropertyChangedEventArgs<'_>) {
         Self::parent_on_property_changed(this, change);
@@ -653,7 +653,7 @@ impl FerroObjectImpl for InkToolbarFlyoutItem {
         }
     }
 }
-impl ToggleButtonImpl for InkToolbarFlyoutItem {
+ferroui_base::ferro_overrides! { impl ToggleButtonImpl for InkToolbarFlyoutItem {
     fn toggle(this: &Self) {
         let value = match this.kind() {
             InkToolbarFlyoutItemKind::Simple => return,
@@ -664,7 +664,7 @@ impl ToggleButtonImpl for InkToolbarFlyoutItem {
         };
         this.set_current_value(ToggleButton::is_checked_property(), Some(value));
     }
-}
+} }
 ferro_properties! {impl InkToolbarFlyoutItem{pub fn kind_property()->StyledProperty<InkToolbarFlyoutItemKind>{FerroProperty::register::<InkToolbarFlyoutItem,_>("Kind",InkToolbarFlyoutItemKind::Simple)}}}
 impl InkToolbarFlyoutItem {
     pub fn construct() -> Self {

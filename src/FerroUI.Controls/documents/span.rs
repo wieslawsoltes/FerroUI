@@ -99,7 +99,7 @@ impl FerroObjectImpl for Span {
     }
 }
 
-impl TextElementImpl for Span {
+ferroui_base::ferro_overrides! { impl TextElementImpl for Span {
     fn on_inline_host_changed(
         this: &Self,
         old_value: Option<&Rc<dyn IInlineHost>>,
@@ -109,9 +109,9 @@ impl TextElementImpl for Span {
 
         this.inlines().set_inline_host(new_value.cloned());
     }
-}
+} }
 
-impl InlineImpl for Span {
+ferroui_base::ferro_overrides! { impl InlineImpl for Span {
     fn build_text_run(this: &Self, text_runs: &mut Vec<Rc<dyn TextRun>>) {
         for inline in this.inlines().snapshot().iter() {
             inline.build_text_run(text_runs);
@@ -133,7 +133,7 @@ impl InlineImpl for Span {
             inline.append_text(string_builder);
         }
     }
-}
+} }
 
 ferroui_base::ferro_properties! { impl Span {
     ferro_property!(

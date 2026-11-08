@@ -31,7 +31,7 @@ ferro_properties! {
 }
 
 ferroui_base::ferro_overrides! {
-    impl StyledElementBehaviorImpl for AnimationCompletedTrigger {
+    ferroui_base::ferro_overrides! { impl StyledElementBehaviorImpl for AnimationCompletedTrigger {
         fn on_attached_to_visual_tree(this: &Self) {
             let Some(associated_object) = this.associated_object_as::<Visual>() else {
                 return;
@@ -50,7 +50,7 @@ ferroui_base::ferro_overrides! {
                 Dispatcher::ui_thread().post_local(move || trigger.execute(None), DispatcherPriority::DEFAULT);
             });
         }
-    }
+    } }
 }
 
 impl AnimationCompletedTrigger {

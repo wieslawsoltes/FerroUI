@@ -48,7 +48,7 @@ impl FerroObjectImpl for MenuFlyout {
     }
 }
 
-impl PopupFlyoutBaseImpl for MenuFlyout {
+ferroui_base::ferro_overrides! { impl PopupFlyoutBaseImpl for MenuFlyout {
     fn create_presenter(this: &Self) -> Ref<Control> {
         let presenter = MenuFlyoutPresenter::new();
         presenter.set_items_source(Some(this.presenter_items_source.clone()));
@@ -76,7 +76,7 @@ impl PopupFlyoutBaseImpl for MenuFlyout {
 
         Self::parent_on_opening(this, args);
     }
-}
+} }
 
 /// The items of a menu flyout as an untyped, notifying list: what the items
 /// collection is to an items control that uses it as its items source.

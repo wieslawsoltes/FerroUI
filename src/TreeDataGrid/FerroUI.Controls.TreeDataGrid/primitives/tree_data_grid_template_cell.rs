@@ -87,7 +87,7 @@ ferroui_base::ferro_properties! { impl TreeDataGridTemplateCell {
     );
 } }
 
-impl StyledElementImpl for TreeDataGridTemplateCell {
+ferroui_base::ferro_overrides! { impl StyledElementImpl for TreeDataGridTemplateCell {
     fn on_attached_to_logical_tree(this: &Self, e: &LogicalTreeAttachmentEventArgs) {
         Self::parent_on_attached_to_logical_tree(this, e);
 
@@ -118,9 +118,9 @@ impl StyledElementImpl for TreeDataGridTemplateCell {
             None => this.clear_content_if_detached(),
         }
     }
-}
+} }
 
-impl VisualImpl for TreeDataGridTemplateCell {
+ferroui_base::ferro_overrides! { impl VisualImpl for TreeDataGridTemplateCell {
     fn on_detached_from_visual_tree(this: &Self, e: &VisualTreeAttachmentEventArgs) {
         Self::parent_on_detached_from_visual_tree(this, e);
 
@@ -129,17 +129,17 @@ impl VisualImpl for TreeDataGridTemplateCell {
         // removed from both trees; ancestor detachment doesn't change either parent.
         this.clear_content_if_detached();
     }
-}
+} }
 
-impl InputElementImpl for TreeDataGridTemplateCell {
+ferroui_base::ferro_overrides! { impl InputElementImpl for TreeDataGridTemplateCell {
     fn on_lost_focus(this: &Self, e: &FocusChangedEventArgs) {
         if this.end_edit_if_focus_lost() {
             Self::parent_on_lost_focus(this, e);
         }
     }
-}
+} }
 
-impl TemplatedControlImpl for TreeDataGridTemplateCell {
+ferroui_base::ferro_overrides! { impl TemplatedControlImpl for TreeDataGridTemplateCell {
     fn on_apply_template(this: &Self, e: &TemplateAppliedEventArgs) {
         Self::parent_on_apply_template(this, e);
 
@@ -169,9 +169,9 @@ impl TemplatedControlImpl for TreeDataGridTemplateCell {
             *this.editing_content_presenter.borrow_mut() = Some((presenter, token));
         }
     }
-}
+} }
 
-impl TreeDataGridCellImpl for TreeDataGridTemplateCell {
+ferroui_base::ferro_overrides! { impl TreeDataGridCellImpl for TreeDataGridTemplateCell {
     fn realize(
         this: &Self,
         factory: &Rc<TreeDataGridElementFactory>,
@@ -188,7 +188,7 @@ impl TreeDataGridCellImpl for TreeDataGridTemplateCell {
         this.set_data_context(None);
         Self::parent_unrealize(this);
     }
-}
+} }
 
 impl TreeDataGridTemplateCell {
     /// Creates the class data; see [`ferroui_base::FerroObject::construct`].

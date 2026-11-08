@@ -122,7 +122,7 @@ ferro_impl_classes!(
 
 ferroui_base::ferro_impl_classes!(Spinner: FerroObjectImpl);
 
-impl SpinnerImpl for Spinner {
+ferroui_base::ferro_overrides! { impl SpinnerImpl for Spinner {
     fn on_valid_spin_direction_changed(_this: &Self, _old_value: ValidSpinDirections, _new_value: ValidSpinDirections) {}
 
     fn on_spin(this: &Self, e: &SpinEventArgs) {
@@ -137,7 +137,7 @@ impl SpinnerImpl for Spinner {
             this.raise_event(e);
         }
     }
-}
+} }
 
 ferroui_base::ferro_properties! { impl Spinner {
     ferro_property!(

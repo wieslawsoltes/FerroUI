@@ -21,12 +21,12 @@ ferro_class_info!(RepeaterAutomationPeer {
     },
 });
 impl FerroObjectImpl for RepeaterAutomationPeer {}
-impl AutomationPeerImpl for RepeaterAutomationPeer {
+ferroui_base::ferro_overrides! { impl AutomationPeerImpl for RepeaterAutomationPeer {
     fn get_automation_control_type_core(_this: &Self) -> AutomationControlType {
         AutomationControlType::Group
     }
-}
-impl ControlAutomationPeerImpl for RepeaterAutomationPeer {
+} }
+ferroui_base::ferro_overrides! { impl ControlAutomationPeerImpl for RepeaterAutomationPeer {
     fn get_children_core(this: &Self) -> Option<Vec<Ref<AutomationPeer>>> {
         let owner = this.owner();
         fn append(peer: Ref<AutomationPeer>, result: &mut Vec<Ref<AutomationPeer>>) {
@@ -48,7 +48,7 @@ impl ControlAutomationPeerImpl for RepeaterAutomationPeer {
         }
         Some(children)
     }
-}
+} }
 impl RepeaterAutomationPeer {
     pub fn construct(owner: &ItemsRepeater) -> Self {
         Self {

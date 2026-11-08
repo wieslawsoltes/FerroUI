@@ -34,7 +34,7 @@ ferro_class_info!(CanvasDragBehavior { new: CanvasDragBehavior::new });
 ferroui_base::ferro_impl_classes!(CanvasDragBehavior: FerroObjectImpl, StyledElementImpl);
 
 ferroui_base::ferro_overrides! {
-    impl StyledElementBehaviorImpl for CanvasDragBehavior {
+    ferroui_base::ferro_overrides! { impl StyledElementBehaviorImpl for CanvasDragBehavior {
         fn on_attached_to_visual_tree(this: &Self) {
             let Some(associated_object) = this.associated_object_as::<Control>() else {
                 return;
@@ -93,7 +93,7 @@ ferroui_base::ferro_overrides! {
         fn on_detached_from_visual_tree(this: &Self) {
             this.handlers.clear();
         }
-    }
+    } }
 }
 
 impl CanvasDragBehavior {

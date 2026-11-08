@@ -25,7 +25,7 @@ ferroui_base::ferro_impl_classes!(
 );
 
 ferroui_base::ferro_overrides! {
-    impl AttachedToVisualTreeBehaviorImpl for ShowOnDoubleTappedBehavior {
+    ferroui_base::ferro_overrides! { impl AttachedToVisualTreeBehaviorImpl for ShowOnDoubleTappedBehavior {
         /// Called when the behavior is attached to the visual tree.
         ///
         /// Returns a disposable that removes the event handler.
@@ -46,7 +46,7 @@ ferroui_base::ferro_overrides! {
                 false,
             ).detach()
         }
-    }
+    } }
 }
 
 impl ShowOnDoubleTappedBehavior {

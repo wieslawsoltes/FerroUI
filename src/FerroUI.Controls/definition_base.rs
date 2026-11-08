@@ -67,7 +67,7 @@ ferro_class! {
 
 ferroui_base::ferro_impl_classes!(DefinitionBase: FerroObjectImpl);
 
-impl DefinitionBaseImpl for DefinitionBase {
+ferroui_base::ferro_overrides! { impl DefinitionBaseImpl for DefinitionBase {
     fn user_size_value_cache(_this: &Self) -> GridLength {
         panic!("DefinitionBase is abstract.")
     }
@@ -79,7 +79,7 @@ impl DefinitionBaseImpl for DefinitionBase {
     fn user_max_size_value_cache(_this: &Self) -> f64 {
         panic!("DefinitionBase is abstract.")
     }
-}
+} }
 
 impl Drop for DefinitionBase {
     fn drop(&mut self) {

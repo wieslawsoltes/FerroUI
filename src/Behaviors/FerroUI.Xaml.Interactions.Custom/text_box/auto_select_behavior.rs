@@ -16,7 +16,7 @@ ferro_class_info!(AutoSelectBehavior { new: AutoSelectBehavior::new });
 ferroui_base::ferro_impl_classes!(AutoSelectBehavior: FerroObjectImpl, StyledElementImpl);
 
 ferroui_base::ferro_overrides! {
-    impl StyledElementBehaviorImpl for AutoSelectBehavior {
+    ferroui_base::ferro_overrides! { impl StyledElementBehaviorImpl for AutoSelectBehavior {
         fn on_loaded(this: &Self) {
             Self::parent_on_loaded(this);
 
@@ -32,7 +32,7 @@ ferroui_base::ferro_overrides! {
                 DispatcherPriority::DEFAULT,
             );
         }
-    }
+    } }
 }
 
 impl AutoSelectBehavior {

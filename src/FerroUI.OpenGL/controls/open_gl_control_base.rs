@@ -81,7 +81,7 @@ ferro_class_info!(OpenGlControlBase {});
 
 ferro_impl_classes!(OpenGlControlBase: StyledElementImpl, LayoutableImpl, InteractiveImpl, InputElementImpl, ControlImpl);
 
-impl OpenGlControlBaseImpl for OpenGlControlBase {
+ferroui_base::ferro_overrides! { impl OpenGlControlBaseImpl for OpenGlControlBase {
     fn on_open_gl_init(_this: &Self, _gl: &GlInterface) {}
 
     fn on_open_gl_deinit(_this: &Self, _gl: &GlInterface) {}
@@ -91,9 +91,9 @@ impl OpenGlControlBaseImpl for OpenGlControlBase {
     fn on_open_gl_render(_this: &Self, _gl: &GlInterface, _fb: i32) {
         panic!("OpenGlControlBase is abstract: 'on_open_gl_render' must be implemented by the deriving class")
     }
-}
+} }
 
-impl VisualImpl for OpenGlControlBase {
+ferroui_base::ferro_overrides! { impl VisualImpl for OpenGlControlBase {
     fn on_detached_from_visual_tree(this: &Self, e: &VisualTreeAttachmentEventArgs) {
         this.do_cleanup();
         Self::parent_on_detached_from_visual_tree(this, e);
@@ -105,7 +105,7 @@ impl VisualImpl for OpenGlControlBase {
         *this.compositor.borrow_mut() = compositor;
         this.request_next_frame_rendering();
     }
-}
+} }
 
 impl FerroObjectImpl for OpenGlControlBase {
     fn on_property_changed(this: &Self, change: &FerroPropertyChangedEventArgs<'_>) {

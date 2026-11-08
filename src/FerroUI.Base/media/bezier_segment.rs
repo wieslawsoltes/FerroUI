@@ -15,7 +15,7 @@ ferro_class!(BezierSegment: PathSegment);
 crate::ferro_class_info!(BezierSegment { new: BezierSegment::new });
 ferro_impl_classes!(BezierSegment: FerroObjectImpl);
 
-impl PathSegmentImpl for BezierSegment {
+crate::ferro_overrides! { impl PathSegmentImpl for BezierSegment {
     fn apply_to(this: &Self, ctx: &mut dyn IGeometryContext) {
         ctx.cubic_bezier_to(this.point1(), this.point2(), this.point3(), this.is_stroked());
     }
@@ -23,7 +23,7 @@ impl PathSegmentImpl for BezierSegment {
     fn to_string(this: &Self) -> String {
         format!("C {} {} {}", this.point1(), this.point2(), this.point3())
     }
-}
+} }
 
 crate::ferro_properties! { impl BezierSegment {
     ferro_property!(pub fn point1_property() -> StyledProperty<Point> {

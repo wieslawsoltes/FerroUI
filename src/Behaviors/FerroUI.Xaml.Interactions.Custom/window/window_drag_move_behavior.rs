@@ -20,7 +20,7 @@ ferro_class_info!(WindowDragMoveBehavior { new: WindowDragMoveBehavior::new });
 ferroui_base::ferro_impl_classes!(WindowDragMoveBehavior: FerroObjectImpl);
 
 ferroui_base::ferro_overrides! {
-    impl BehaviorImpl for WindowDragMoveBehavior {
+    ferroui_base::ferro_overrides! { impl BehaviorImpl for WindowDragMoveBehavior {
         fn on_attached_to_visual_tree(this: &Self) {
             Self::parent_on_attached_to_visual_tree(this);
 
@@ -44,7 +44,7 @@ ferroui_base::ferro_overrides! {
 
             this.remove_pointer_pressed_handler();
         }
-    }
+    } }
 }
 
 impl WindowDragMoveBehavior {

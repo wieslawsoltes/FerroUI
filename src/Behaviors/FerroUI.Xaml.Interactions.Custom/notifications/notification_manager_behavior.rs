@@ -35,7 +35,7 @@ ferro_properties! {
 }
 
 ferroui_base::ferro_overrides! {
-    impl AttachedToVisualTreeBehaviorImpl for NotificationManagerBehavior {
+    ferroui_base::ferro_overrides! { impl AttachedToVisualTreeBehaviorImpl for NotificationManagerBehavior {
         fn on_attached_to_visual_tree_override(this: &Self) -> Rc<dyn IDisposable> {
             let associated_object = this.associated_object_as::<Control>();
             if let Some(top_level) = associated_object.as_ref().and_then(|control| control.cast::<TopLevel>()) {
@@ -57,7 +57,7 @@ ferroui_base::ferro_overrides! {
                 }
             })
         }
-    }
+    } }
 }
 
 impl NotificationManagerBehavior {

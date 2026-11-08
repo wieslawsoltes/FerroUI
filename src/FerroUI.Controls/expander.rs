@@ -72,11 +72,11 @@ ferro_impl_classes!(
     ContentControlImpl
 );
 
-impl ControlImpl for Expander {
+ferroui_base::ferro_overrides! { impl ControlImpl for Expander {
     fn on_create_automation_peer(this: &Self) -> Ref<crate::automation::peers::AutomationPeer> {
         crate::automation::peers::ExpanderAutomationPeer::new(this).upcast()
     }
-}
+} }
 
 impl FerroObjectImpl for Expander {
     fn constructed(this: &Self) {
@@ -102,7 +102,7 @@ impl FerroObjectImpl for Expander {
     }
 }
 
-impl ExpanderImpl for Expander {
+ferroui_base::ferro_overrides! { impl ExpanderImpl for Expander {
     fn on_collapsed(this: &Self, event_args: &RoutedEventArgs) {
         this.raise_event(event_args);
     }
@@ -156,7 +156,7 @@ impl ExpanderImpl for Expander {
 
         value
     }
-}
+} }
 
 impl Expander {
     /// The pseudoclasses set by the class.

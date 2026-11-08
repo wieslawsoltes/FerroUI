@@ -64,7 +64,7 @@ impl FerroObjectImpl for Block {
     }
 }
 
-impl BlockImpl for Block {
+ferroui_base::ferro_overrides! { impl BlockImpl for Block {
     fn text(_this: &Self) -> String {
         String::new()
     }
@@ -74,7 +74,7 @@ impl BlockImpl for Block {
     fn measure_embedded_controls(_this: &Self, _available_size: Size) -> bool {
         false
     }
-}
+} }
 
 ferroui_base::ferro_properties! {
     impl Block {

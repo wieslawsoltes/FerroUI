@@ -24,7 +24,7 @@ ferro_class_info!(ButtonUploadFileBehavior { new: ButtonUploadFileBehavior::new 
 ferroui_base::ferro_impl_classes!(ButtonUploadFileBehavior: FerroObjectImpl, StyledElementImpl);
 
 ferroui_base::ferro_overrides! {
-    impl StyledElementBehaviorImpl for ButtonUploadFileBehavior {
+    ferroui_base::ferro_overrides! { impl StyledElementBehaviorImpl for ButtonUploadFileBehavior {
         fn on_attached_to_visual_tree(this: &Self) {
             Self::parent_on_attached_to_visual_tree(this);
 
@@ -45,7 +45,7 @@ ferroui_base::ferro_overrides! {
 
             this.remove_click_handler();
         }
-    }
+    } }
 }
 
 impl ButtonUploadFileBehavior {

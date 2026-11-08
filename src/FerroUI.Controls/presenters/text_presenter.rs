@@ -165,7 +165,7 @@ impl FerroObjectImpl for TextPresenter {
     }
 }
 
-impl VisualImpl for TextPresenter {
+ferroui_base::ferro_overrides! { impl VisualImpl for TextPresenter {
     /// Renders the `TextPresenter` to a drawing context.
     ///
     /// This member is sealed.
@@ -250,9 +250,9 @@ impl VisualImpl for TextPresenter {
             this.unsubscribe_caret_timer_tick();
         }
     }
-}
+} }
 
-impl LayoutableImpl for TextPresenter {
+ferroui_base::ferro_overrides! { impl LayoutableImpl for TextPresenter {
     fn measure_override(this: &Self, available_size: Size) -> Size {
         this.constraint.set(available_size);
 
@@ -297,9 +297,9 @@ impl LayoutableImpl for TextPresenter {
 
         final_size
     }
-}
+} }
 
-impl TextPresenterImpl for TextPresenter {
+ferroui_base::ferro_overrides! { impl TextPresenterImpl for TextPresenter {
     fn create_text_layout(this: &Self) -> Rc<TextLayout> {
         let caret_index = this.caret_index();
         let preedit_text = this.preedit_text().filter(|preedit_text| !preedit_text.is_empty());
@@ -373,7 +373,7 @@ impl TextPresenterImpl for TextPresenter {
         this.invalidate_visual();
         this.invalidate_measure();
     }
-}
+} }
 
 ferroui_base::ferro_properties! { impl TextPresenter {
     ferro_property!(

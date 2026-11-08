@@ -23,7 +23,7 @@ pub struct GridDockControl {
 ferro_class!(GridDockControl:TemplatedControl);
 ferro_class_info!(GridDockControl{new:GridDockControl::new,markup:{attributes:[TemplatePart("PART_ItemsControl",type(Ref<ItemsControl>))]}});
 ferro_impl_classes!(GridDockControl:FerroObjectImpl,StyledElementImpl,VisualImpl,LayoutableImpl,InteractiveImpl,InputElementImpl,ControlImpl);
-impl TemplatedControlImpl for GridDockControl {
+ferroui_base::ferro_overrides! { impl TemplatedControlImpl for GridDockControl {
     fn on_apply_template(this: &Self, e: &TemplateAppliedEventArgs) {
         Self::parent_on_apply_template(this, e);
         if let Some(items) = e.name_scope().find_as::<ItemsControl>("PART_ItemsControl") {
@@ -34,7 +34,7 @@ impl TemplatedControlImpl for GridDockControl {
             });
         }
     }
-}
+} }
 impl GridDockControl {
     /// Constructs this original source class part for inheritance.
     pub fn construct() -> Self {

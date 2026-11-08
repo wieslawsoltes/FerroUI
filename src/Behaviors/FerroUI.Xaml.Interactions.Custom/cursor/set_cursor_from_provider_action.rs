@@ -45,7 +45,7 @@ ferro_properties! {
     }
 }
 
-impl StyledElementActionImpl for SetCursorFromProviderAction {
+ferroui_base::ferro_overrides! { impl StyledElementActionImpl for SetCursorFromProviderAction {
     fn execute(this: &Self, sender: Option<&BoxedValue>, _parameter: Option<&BoxedValue>) -> Option<BoxedValue> {
         if !this.is_enabled() {
             return Some(Rc::new(false));
@@ -60,7 +60,7 @@ impl StyledElementActionImpl for SetCursorFromProviderAction {
         control.set_current_value(InputElement::cursor_property(), Some(cursor));
         Some(Rc::new(true))
     }
-}
+} }
 
 impl SetCursorFromProviderAction {
     /// Creates the class data; see [`ferroui_base::FerroObject::construct`].

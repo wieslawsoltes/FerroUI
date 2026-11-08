@@ -47,7 +47,7 @@ fn is_element(content: Option<BoxedValue>, element: &Ref<Control>) -> bool {
     content.as_ref().and_then(Control::from_boxed).is_some_and(|content| content.ptr_eq(element))
 }
 
-impl StyledElementActionImpl for RemoveElementAction {
+ferroui_base::ferro_overrides! { impl StyledElementActionImpl for RemoveElementAction {
     fn execute(this: &Self, sender: Option<&BoxedValue>, _parameter: Option<&BoxedValue>) -> Option<BoxedValue> {
         if !this.is_enabled() {
             return Some(Rc::new(false));
@@ -103,7 +103,7 @@ impl StyledElementActionImpl for RemoveElementAction {
 
         Some(Rc::new(false))
     }
-}
+} }
 
 impl RemoveElementAction {
     /// Creates the class data; see [`ferroui_base::FerroObject::construct`].

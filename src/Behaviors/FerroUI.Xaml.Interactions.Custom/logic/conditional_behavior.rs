@@ -66,7 +66,7 @@ ferroui_base::ferro_overrides! {
 }
 
 ferroui_base::ferro_overrides! {
-    impl StyledElementBehaviorImpl for ConditionalBehavior {
+    ferroui_base::ferro_overrides! { impl StyledElementBehaviorImpl for ConditionalBehavior {
         fn on_attached_to_logical_tree_event(this: &Self) {
             Self::parent_on_attached_to_logical_tree_event(this);
             this.attach_actions_to_logical_tree(this.else_actions().as_ref());
@@ -76,7 +76,7 @@ ferroui_base::ferro_overrides! {
             this.detach_actions_from_logical_tree(this.else_actions().as_ref());
             Self::parent_on_detached_from_logical_tree_event(this);
         }
-    }
+    } }
 }
 
 impl ConditionalBehavior {

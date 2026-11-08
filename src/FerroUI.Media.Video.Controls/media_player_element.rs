@@ -144,7 +144,7 @@ impl FerroObjectImpl for MediaPlayerElement {
         }
     }
 }
-impl VisualImpl for MediaPlayerElement {
+ferroui_base::ferro_overrides! { impl VisualImpl for MediaPlayerElement {
     fn on_attached_to_visual_tree(this: &Self, args: &VisualTreeAttachmentEventArgs) {
         Self::parent_on_attached_to_visual_tree(this, args);
         this.subscribe();
@@ -171,7 +171,7 @@ impl VisualImpl for MediaPlayerElement {
         }
         Self::parent_on_detached_from_visual_tree(this, args);
     }
-}
+} }
 impl MediaPlayerElement {
     pub fn construct() -> Self {
         Self {

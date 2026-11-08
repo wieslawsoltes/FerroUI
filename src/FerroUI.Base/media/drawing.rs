@@ -43,7 +43,7 @@ impl FerroObjectImpl for Drawing {
     }
 }
 
-impl DrawingImpl for Drawing {
+crate::ferro_overrides! { impl DrawingImpl for Drawing {
     fn draw_core(_this: &Self, _context: &mut DrawingContext) {
         panic!("Drawing is abstract: 'draw_core' must be implemented by the deriving class")
     }
@@ -51,7 +51,7 @@ impl DrawingImpl for Drawing {
     fn get_bounds(_this: &Self) -> Rect {
         panic!("Drawing is abstract: 'get_bounds' must be implemented by the deriving class")
     }
-}
+} }
 
 impl Drawing {
     /// Creates the class data; see [`FerroObject::construct`].

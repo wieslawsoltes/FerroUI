@@ -26,7 +26,7 @@ ferroui_base::ferro_impl_classes!(
 );
 
 ferroui_base::ferro_overrides! {
-    impl AttachedToVisualTreeBehaviorImpl for ExecuteCommandOnActivatedBehavior {
+    ferroui_base::ferro_overrides! { impl AttachedToVisualTreeBehaviorImpl for ExecuteCommandOnActivatedBehavior {
         fn on_attached_to_visual_tree_override(this: &Self) -> Rc<dyn IDisposable> {
             let lifetime = Application::current().and_then(|application| application.application_lifetime());
             let main_window = lifetime.as_ref().and_then(|lifetime| {
@@ -48,7 +48,7 @@ ferroui_base::ferro_overrides! {
 
             DisposableAction::empty()
         }
-    }
+    } }
 }
 
 impl ExecuteCommandOnActivatedBehavior {

@@ -34,11 +34,11 @@ impl FerroObjectImpl for UnitTestApplication {
     }
 }
 
-impl ApplicationImpl for UnitTestApplication {
+ferroui_base::ferro_overrides! { impl ApplicationImpl for UnitTestApplication {
     fn register_services(this: &Self) {
         this.services().register(this);
     }
-}
+} }
 
 impl TestServices {
     /// Registers the services with the current service locator as the
@@ -268,13 +268,13 @@ mod tests {
     ferro_class!(SampleApplication: Application);
     ferro_impl_classes!(SampleApplication: FerroObjectImpl);
 
-    impl ApplicationImpl for SampleApplication {
+    ferroui_base::ferro_overrides! { impl ApplicationImpl for SampleApplication {
         fn initialize(this: &Self) {
             let is_current = Application::current().and_then(|application| application.cast::<SampleApplication>()).is_some();
             let has_services = FerroLocator::current().get_service::<dyn IPlatformIconLoader>().is_some();
             this.initialized_with_the_services.set(is_current && has_services);
         }
-    }
+    } }
 
     #[test]
     fn an_application_class_starts_as_the_current_application_with_the_test_services() {

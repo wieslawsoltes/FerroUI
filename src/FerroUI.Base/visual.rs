@@ -225,7 +225,7 @@ crate::ferro_overrides! { impl FerroObjectImpl for Visual {
     }
 } }
 
-impl StyledElementImpl for Visual {
+crate::ferro_overrides! { impl StyledElementImpl for Visual {
     fn logical_children_collection_changed(this: &Self, e: &NotifyCollectionChangedEventArgs<'_, Ref<StyledElement>>) {
         Self::parent_logical_children_collection_changed(this, e);
         if let Some(source) = this.presentation_source() {
@@ -244,9 +244,9 @@ impl StyledElementImpl for Visual {
             }
         }
     }
-}
+} }
 
-impl VisualImpl for Visual {
+crate::ferro_overrides! { impl VisualImpl for Visual {
     fn render(_this: &Self, _context: &mut DrawingContext) {}
 
     fn on_attached_to_visual_tree_core(this: &Self, e: &VisualTreeAttachmentEventArgs) {
@@ -630,7 +630,7 @@ impl VisualImpl for Visual {
 
         this.set_has_mirror_transform(this_should_be_mirrored != parent_should_be_mirrored);
     }
-}
+} }
 
 // Deviation (DEVIATIONS.md, Visual tree): the subscriptions to the values of
 // the render-affecting properties are weak events in the managed original (`InvalidatedWeakEvent`): the value does not

@@ -34,11 +34,11 @@ ferro_properties! {
     }
 }
 
-impl StyledElementActionImpl for IncrementViewModelPropertyAction {
+ferroui_base::ferro_overrides! { impl StyledElementActionImpl for IncrementViewModelPropertyAction {
     fn execute(this: &Self, sender: Option<&BoxedValue>, _parameter: Option<&BoxedValue>) -> Option<BoxedValue> {
         Some(Rc::new(this.increment(sender)))
     }
-}
+} }
 
 impl IncrementViewModelPropertyAction {
     /// Creates the class data; see [`ferroui_base::FerroObject::construct`].

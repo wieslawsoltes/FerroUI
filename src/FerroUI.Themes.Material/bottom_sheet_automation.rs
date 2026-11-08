@@ -28,12 +28,12 @@ ferro_class_info!(MaterialBottomSheetAutomationPeer {
 });
 
 impl FerroObjectImpl for MaterialBottomSheetAutomationPeer {}
-impl ControlAutomationPeerImpl for MaterialBottomSheetAutomationPeer {}
-impl AutomationPeerImpl for MaterialBottomSheetAutomationPeer {
+ferroui_base::ferro_impl_classes!(MaterialBottomSheetAutomationPeer: ControlAutomationPeerImpl);
+ferroui_base::ferro_overrides! { impl AutomationPeerImpl for MaterialBottomSheetAutomationPeer {
     fn get_automation_control_type_core(_: &Self) -> AutomationControlType {
         AutomationControlType::Pane
     }
-}
+} }
 
 impl MaterialBottomSheetAutomationPeer {
     pub fn new(owner: &MaterialBottomSheetHost) -> Ref<Self> {

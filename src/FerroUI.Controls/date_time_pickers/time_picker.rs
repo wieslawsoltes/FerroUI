@@ -129,7 +129,7 @@ impl FerroObjectImpl for TimePicker {
     }
 }
 
-impl TemplatedControlImpl for TimePicker {
+ferroui_base::ferro_overrides! { impl TemplatedControlImpl for TimePicker {
     fn on_apply_template(this: &Self, e: &TemplateAppliedEventArgs) {
         let flyout_button = this.flyout_button.borrow().clone();
         if let (Some(flyout_button), Some(token)) = (flyout_button, this.flyout_button_click.take()) {
@@ -213,22 +213,22 @@ impl TemplatedControlImpl for TimePicker {
             bind(TimePickerPresenter::use_seconds_property().as_property(), Self::use_seconds_property().as_property());
         }
     }
-}
+} }
 
-impl ControlImpl for TimePicker {
+ferroui_base::ferro_overrides! { impl ControlImpl for TimePicker {
     fn on_create_automation_peer(this: &Self) -> Ref<crate::automation::peers::AutomationPeer> {
         crate::automation::peers::TimePickerAutomationPeer::new(this).upcast()
     }
-}
+} }
 
-impl TimePickerImpl for TimePicker {
+ferroui_base::ferro_overrides! { impl TimePickerImpl for TimePicker {
     fn on_selected_time_changed(this: &Self, old_time: Option<SignedDuration>, new_time: Option<SignedDuration>) {
         let e = TimePickerSelectedValueChangedEventArgs::new(old_time, new_time);
         for (_, handler) in this.selected_time_changed.snapshot().iter() {
             handler(&e);
         }
     }
-}
+} }
 
 ferro_properties! {
     impl TimePicker {

@@ -20,7 +20,7 @@ crate::ferro_class_info!(ContainerQuery { new: ContainerQuery::new });
 
 impl FerroObjectImpl for ContainerQuery {}
 
-impl StyleBaseImpl for ContainerQuery {
+crate::ferro_overrides! { impl StyleBaseImpl for ContainerQuery {
     fn set_parent(this: &Self, parent: Option<&Ref<StyleBase>>) {
         if parent.is_some_and(|p| p.is::<ControlTheme>()) {
             Self::parent_set_parent(this, parent);
@@ -36,7 +36,7 @@ impl StyleBaseImpl for ContainerQuery {
             None => "ContainerQuery".to_string(),
         }
     }
-}
+} }
 
 impl ContainerQuery {
     /// Creates the class data; see [`FerroObject::construct`](crate::FerroObject::construct).

@@ -35,7 +35,7 @@ impl FerroObjectImpl for Polyline {
     }
 }
 
-impl ShapeImpl for Polyline {
+ferroui_base::ferro_overrides! { impl ShapeImpl for Polyline {
     fn create_defining_geometry(this: &Self) -> Option<Ref<Geometry>> {
         let is_filled = this.fill().is_some();
         let points = this.points();
@@ -50,7 +50,7 @@ impl ShapeImpl for Polyline {
         }
         Some(geometry.upcast())
     }
-}
+} }
 
 ferroui_base::ferro_properties! { impl Polyline {
     ferro_property!(

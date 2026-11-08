@@ -43,9 +43,9 @@ impl FerroObjectImpl for RadioButtonAutomationPeer {
     }
 }
 
-impl ControlAutomationPeerImpl for RadioButtonAutomationPeer {}
+ferroui_base::ferro_impl_classes!(RadioButtonAutomationPeer: ControlAutomationPeerImpl);
 
-impl AutomationPeerImpl for RadioButtonAutomationPeer {
+ferroui_base::ferro_overrides! { impl AutomationPeerImpl for RadioButtonAutomationPeer {
     fn get_class_name_core(_this: &Self) -> String {
         "RadioButton".to_owned()
     }
@@ -53,9 +53,9 @@ impl AutomationPeerImpl for RadioButtonAutomationPeer {
     fn get_automation_control_type_core(_this: &Self) -> AutomationControlType {
         AutomationControlType::RadioButton
     }
-}
+} }
 
-impl RadioButtonAutomationPeerImpl for RadioButtonAutomationPeer {
+ferroui_base::ferro_overrides! { impl RadioButtonAutomationPeerImpl for RadioButtonAutomationPeer {
     fn raise_toggle_state_property_changed_event(this: &Self, old_value: Option<bool>, new_value: Option<bool>) {
         this.raise_property_changed_event(
             SelectionItemPatternIdentifiers::is_selected_property(),
@@ -63,7 +63,7 @@ impl RadioButtonAutomationPeerImpl for RadioButtonAutomationPeer {
             Some(Rc::new(new_value == Some(true)) as BoxedValue),
         );
     }
-}
+} }
 
 impl ISelectionItemProvider for ProviderAdapter<RadioButtonAutomationPeer> {
     fn peer(&self) -> Ref<AutomationPeer> {

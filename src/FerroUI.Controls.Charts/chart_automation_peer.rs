@@ -16,7 +16,7 @@ pub struct ChartAutomationPeer {
 ferro_class!(ChartAutomationPeer: ControlAutomationPeer);
 ferro_class_info!(ChartAutomationPeer {});
 ferro_impl_classes!(ChartAutomationPeer: FerroObjectImpl, ControlAutomationPeerImpl);
-impl AutomationPeerImpl for ChartAutomationPeer {
+ferroui_base::ferro_overrides! { impl AutomationPeerImpl for ChartAutomationPeer {
     fn get_class_name_core(_this: &Self) -> String {
         "Chart".into()
     }
@@ -49,7 +49,7 @@ impl AutomationPeerImpl for ChartAutomationPeer {
             .collect();
         (!titles.is_empty()).then(|| titles.join(", ")).or(name)
     }
-}
+} }
 impl ChartAutomationPeer {
     pub fn construct(chart: &Chart) -> Self {
         Self {

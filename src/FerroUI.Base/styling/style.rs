@@ -19,7 +19,7 @@ crate::ferro_class_info!(Style { new: Style::new });
 
 impl FerroObjectImpl for Style {}
 
-impl StyleBaseImpl for Style {
+crate::ferro_overrides! { impl StyleBaseImpl for Style {
     fn set_parent(this: &Self, parent: Option<&Ref<StyleBase>>) {
         if let Some(parent) = parent {
             let parent_has_selector = parent.downcast_ref::<Style>().is_some_and(|s| s.selector.borrow().is_some());
@@ -46,7 +46,7 @@ impl StyleBaseImpl for Style {
             None => "Style".to_string(),
         }
     }
-}
+} }
 
 impl Style {
     /// Creates the class data; see [`FerroObject::construct`](crate::FerroObject::construct).

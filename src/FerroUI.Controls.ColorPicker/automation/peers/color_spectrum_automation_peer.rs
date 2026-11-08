@@ -35,9 +35,9 @@ impl FerroObjectImpl for ColorSpectrumAutomationPeer {
     }
 }
 
-impl ControlAutomationPeerImpl for ColorSpectrumAutomationPeer {}
+ferroui_base::ferro_impl_classes!(ColorSpectrumAutomationPeer: ControlAutomationPeerImpl);
 
-impl AutomationPeerImpl for ColorSpectrumAutomationPeer {
+ferroui_base::ferro_overrides! { impl AutomationPeerImpl for ColorSpectrumAutomationPeer {
     fn get_automation_control_type_core(_this: &Self) -> AutomationControlType {
         AutomationControlType::Custom
     }
@@ -45,7 +45,7 @@ impl AutomationPeerImpl for ColorSpectrumAutomationPeer {
     fn get_class_name_core(_this: &Self) -> String {
         "ColorSpectrum".to_string()
     }
-}
+} }
 
 /// The handle through which the peer implements [`IValueProvider`] (the
 /// provider adapter of `ferroui-controls` serves the peers of that crate).

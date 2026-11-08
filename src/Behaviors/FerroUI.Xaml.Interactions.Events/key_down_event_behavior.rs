@@ -27,12 +27,12 @@ ferro_class! {
 
 ferroui_base::ferro_impl_classes!(KeyDownEventBehavior: FerroObjectImpl, StyledElementImpl);
 
-impl KeyDownEventBehaviorImpl for KeyDownEventBehavior {
+ferroui_base::ferro_overrides! { impl KeyDownEventBehaviorImpl for KeyDownEventBehavior {
     fn on_key_down(_this: &Self, _sender: &Interactive, _e: &KeyEventArgs) {}
-}
+} }
 
 ferroui_base::ferro_overrides! {
-    impl StyledElementBehaviorImpl for KeyDownEventBehavior {
+    ferroui_base::ferro_overrides! { impl StyledElementBehaviorImpl for KeyDownEventBehavior {
         fn on_attached_to_visual_tree(this: &Self) {
             let Some(associated_object) = this.associated_object_as::<Interactive>() else {
                 return;
@@ -61,7 +61,7 @@ ferroui_base::ferro_overrides! {
                 associated_object.remove_handler(InputElement::key_down_event(), handler);
             }
         }
-    }
+    } }
 }
 
 impl KeyDownEventBehavior {

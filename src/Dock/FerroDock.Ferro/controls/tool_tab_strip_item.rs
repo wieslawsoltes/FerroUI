@@ -43,11 +43,11 @@ ferro_class_info!(ToolTabStripItem {
     new: ToolTabStripItem::new
 });
 ferro_impl_classes!(ToolTabStripItem:LayoutableImpl,InteractiveImpl,InputElementImpl,TemplatedControlImpl,ContentControlImpl);
-impl StyledElementImpl for ToolTabStripItem {
+ferroui_base::ferro_overrides! { impl StyledElementImpl for ToolTabStripItem {
     fn style_key_override(_this: &Self) -> &'static ferroui_base::TypeInfo {
         Self::TYPE
     }
-}
+} }
 impl FerroObjectImpl for ToolTabStripItem {
     fn constructed(this: &Self) {
         Self::parent_constructed(this);
@@ -66,12 +66,12 @@ impl FerroObjectImpl for ToolTabStripItem {
         }
     }
 }
-impl ControlImpl for ToolTabStripItem {
+ferroui_base::ferro_overrides! { impl ControlImpl for ToolTabStripItem {
     fn on_create_automation_peer(this: &Self) -> Ref<AutomationPeer> {
         ToolTabStripItemAutomationPeer::new(this).upcast()
     }
-}
-impl VisualImpl for ToolTabStripItem {
+} }
+ferroui_base::ferro_overrides! { impl VisualImpl for ToolTabStripItem {
     fn on_attached_to_visual_tree(this: &Self, e: &VisualTreeAttachmentEventArgs) {
         Self::parent_on_attached_to_visual_tree(this, e);
         let owner = this.to_ref();
@@ -124,7 +124,7 @@ impl VisualImpl for ToolTabStripItem {
         }
         this.drag_helper.replace(None);
     }
-}
+} }
 ferro_properties! {impl ToolTabStripItem {
 
     /// Identifies TabContextMenu.

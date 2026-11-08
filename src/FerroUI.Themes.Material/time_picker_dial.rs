@@ -143,7 +143,7 @@ impl FerroObjectImpl for MaterialTimePickerDial {
         }
     }
 }
-impl VisualImpl for MaterialTimePickerDial {
+ferroui_base::ferro_overrides! { impl VisualImpl for MaterialTimePickerDial {
     fn bypass_flow_direction_policies(_: &Self) -> bool {
         true
     }
@@ -220,8 +220,8 @@ impl VisualImpl for MaterialTimePickerDial {
             }
         }
     }
-}
-impl InputElementImpl for MaterialTimePickerDial {
+} }
+ferroui_base::ferro_overrides! { impl InputElementImpl for MaterialTimePickerDial {
     fn on_pointer_moved(this: &Self, e: &PointerEventArgs) {
         Self::parent_on_pointer_moved(this, e);
         let point = e.get_position(Some(this));
@@ -273,8 +273,8 @@ impl InputElementImpl for MaterialTimePickerDial {
         this.cancel_interaction();
         Self::parent_on_pointer_capture_lost(this, e);
     }
-}
-impl LayoutableImpl for MaterialTimePickerDial {
+} }
+ferroui_base::ferro_overrides! { impl LayoutableImpl for MaterialTimePickerDial {
     fn measure_override(this: &Self, available: Size) -> Size {
         for child in this.children().snapshot().iter() {
             child.measure(Size::new(48.0, 48.0));
@@ -289,7 +289,7 @@ impl LayoutableImpl for MaterialTimePickerDial {
         }
         size
     }
-}
+} }
 ferro_properties! { impl MaterialTimePickerDial {
     pub fn hand_brush_property() -> StyledProperty<Option<Rc<dyn IBrush>>> { FerroProperty::register::<Self,_>("HandBrush",None) }
     pub fn number_brush_property() -> StyledProperty<Option<Rc<dyn IBrush>>> { FerroProperty::register::<Self,_>("NumberBrush",None) }
@@ -738,19 +738,19 @@ impl FerroObjectImpl for MaterialTimePickerNumber {
         }
     }
 }
-impl ControlImpl for MaterialTimePickerNumber {
+ferroui_base::ferro_overrides! { impl ControlImpl for MaterialTimePickerNumber {
     fn on_create_automation_peer(this: &Self) -> Ref<AutomationPeer> {
         MaterialTimePickerNumberAutomationPeer::new(this).upcast()
     }
-}
-impl ButtonImpl for MaterialTimePickerNumber {
+} }
+ferroui_base::ferro_overrides! { impl ButtonImpl for MaterialTimePickerNumber {
     fn on_click(this: &Self) {
         if this.activate(false) {
             Self::parent_on_click(this);
         }
     }
-}
-impl VisualImpl for MaterialTimePickerNumber {
+} }
+ferroui_base::ferro_overrides! { impl VisualImpl for MaterialTimePickerNumber {
     fn bypass_flow_direction_policies(_: &Self) -> bool {
         true
     }
@@ -769,8 +769,8 @@ impl VisualImpl for MaterialTimePickerNumber {
             dc.pop(opacity);
         }
     }
-}
-impl InputElementImpl for MaterialTimePickerNumber {
+} }
+ferroui_base::ferro_overrides! { impl InputElementImpl for MaterialTimePickerNumber {
     fn on_key_down(this: &Self, e: &KeyEventArgs) {
         if let Some(dial) = this.dial() {
             if e.key == Key::Tab {
@@ -800,7 +800,7 @@ impl InputElementImpl for MaterialTimePickerNumber {
         }
         Self::parent_on_key_down(this, e);
     }
-}
+} }
 impl MaterialTimePickerNumber {
     pub fn construct() -> Self {
         Self {

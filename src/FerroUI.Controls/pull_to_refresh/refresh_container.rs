@@ -124,7 +124,7 @@ impl FerroObjectImpl for RefreshContainer {
     }
 }
 
-impl TemplatedControlImpl for RefreshContainer {
+ferroui_base::ferro_overrides! { impl TemplatedControlImpl for RefreshContainer {
     fn on_apply_template(this: &Self, e: &TemplateAppliedEventArgs) {
         Self::parent_on_apply_template(this, e);
 
@@ -151,7 +151,7 @@ impl TemplatedControlImpl for RefreshContainer {
 
         this.on_pull_direction_changed();
     }
-}
+} }
 
 ferroui_base::ferro_properties! { impl RefreshContainer {
     ferro_property!(

@@ -29,7 +29,7 @@ ferro_class_info!(SelectionOverlayAdorner {
         },
     ] },
 });
-impl VisualImpl for SelectionOverlayAdorner {
+ferroui_base::ferro_overrides! { impl VisualImpl for SelectionOverlayAdorner {
     fn render(this: &Self, context: &mut DrawingContext<'_>) {
         Self::parent_render(this, context);
         if let Some(rect) = this.highlight_rect() {
@@ -38,7 +38,7 @@ impl VisualImpl for SelectionOverlayAdorner {
             });
         }
     }
-}
+} }
 ferroui_base::ferro_thread_local! {
     static PEN: Rc<dyn IPen> = Pen::with_brush(Some(Brushes::yellow()), 2.0).into();
 }

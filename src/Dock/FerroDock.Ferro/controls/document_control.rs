@@ -50,11 +50,11 @@ ferro_class_info!(DocumentControl {
     markup:{attributes:[PseudoClasses(":active")]},
 });
 ferro_impl_classes!(DocumentControl:StyledElementImpl,LayoutableImpl,InteractiveImpl,InputElementImpl,TemplatedControlImpl);
-impl ControlImpl for DocumentControl {
+ferroui_base::ferro_overrides! { impl ControlImpl for DocumentControl {
     fn on_create_automation_peer(this: &Self) -> Ref<AutomationPeer> {
         DocumentControlAutomationPeer::new(this).upcast()
     }
-}
+} }
 ferro_properties! {impl DocumentControl {
     /// Identifies IconTemplate.
     pub fn icon_template_property()->StyledProperty<Option<BoxedValue>> {FerroProperty::register::<Self,Option<BoxedValue>>("IconTemplate",None)}
@@ -75,7 +75,7 @@ ferro_properties! {impl DocumentControl {
     /// Identifies source read-only visible content state.
     pub fn has_visible_dockables_property()->DirectProperty<DocumentControl,bool> {FerroProperty::register_direct::<Self,_>("HasVisibleDockables",|this|this.has_visible_dockables(),None,false)}
 }}
-impl VisualImpl for DocumentControl {
+ferroui_base::ferro_overrides! { impl VisualImpl for DocumentControl {
     fn on_attached_to_visual_tree(this: &Self, e: &VisualTreeAttachmentEventArgs) {
         Self::parent_on_attached_to_visual_tree(this, e);
         let owner = this.to_ref();
@@ -101,7 +101,7 @@ impl VisualImpl for DocumentControl {
         drop(this.data_context_subscription.take());
         this.detach_dock_subscriptions();
     }
-}
+} }
 impl FerroObjectImpl for DocumentControl {
     fn on_property_changed(this: &Self, change: &FerroPropertyChangedEventArgs) {
         Self::parent_on_property_changed(this, change);

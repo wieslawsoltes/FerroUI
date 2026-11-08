@@ -39,9 +39,9 @@ impl FerroObjectImpl for TextBoxAutomationPeer {
     }
 }
 
-impl ControlAutomationPeerImpl for TextBoxAutomationPeer {}
+ferroui_base::ferro_impl_classes!(TextBoxAutomationPeer: ControlAutomationPeerImpl);
 
-impl AutomationPeerImpl for TextBoxAutomationPeer {
+ferroui_base::ferro_overrides! { impl AutomationPeerImpl for TextBoxAutomationPeer {
     fn get_provider_core(this: &Self, provider_type: ValueType) -> Option<BoxedValue> {
         if provider_type == ValueType::of::<Rc<dyn IValueProvider>>() && this.accessible_text_owner().is_none() {
             None
@@ -67,9 +67,9 @@ impl AutomationPeerImpl for TextBoxAutomationPeer {
     fn get_placeholder_text_core(this: &Self) -> Option<String> {
         this.owner().placeholder_text()
     }
-}
+} }
 
-impl TextBoxAutomationPeerImpl for TextBoxAutomationPeer {
+ferroui_base::ferro_overrides! { impl TextBoxAutomationPeerImpl for TextBoxAutomationPeer {
     fn owner_property_changed(this: &Self, e: &FerroPropertyChangedEventArgs<'_>) {
         if e.property() == TextBox::password_char_property().as_property() {
             this.invalidate_children();
@@ -82,7 +82,7 @@ impl TextBoxAutomationPeerImpl for TextBoxAutomationPeer {
             );
         }
     }
-}
+} }
 
 impl IValueProvider for ProviderAdapter<TextBoxAutomationPeer> {
     fn peer(&self) -> Ref<AutomationPeer> {

@@ -23,7 +23,7 @@ pub(crate) struct PinnedDockControlAutomationPeer {
 ferro_class!(PinnedDockControlAutomationPeer:ControlAutomationPeer);
 ferro_class_info!(PinnedDockControlAutomationPeer{interfaces:[Rc<dyn IExpandCollapseProvider> => PinnedDockControlAutomationPeer::as_expand_collapse_provider]});
 ferro_impl_classes!(PinnedDockControlAutomationPeer:FerroObjectImpl,ControlAutomationPeerImpl);
-impl AutomationPeerImpl for PinnedDockControlAutomationPeer {
+ferroui_base::ferro_overrides! { impl AutomationPeerImpl for PinnedDockControlAutomationPeer {
     fn get_class_name_core(_this: &Self) -> String {
         "PinnedDockControl".into()
     }
@@ -95,7 +95,7 @@ impl AutomationPeerImpl for PinnedDockControlAutomationPeer {
             ),
         ]))
     }
-}
+} }
 impl PinnedDockControlAutomationPeer {
     pub(crate) fn new(owner: &PinnedDockControl) -> Ref<Self> {
         instantiate(Self {

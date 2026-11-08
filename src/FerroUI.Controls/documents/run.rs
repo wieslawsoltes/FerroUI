@@ -32,7 +32,7 @@ impl FerroObjectImpl for Run {
     }
 }
 
-impl InlineImpl for Run {
+ferroui_base::ferro_overrides! { impl InlineImpl for Run {
     fn build_text_run(this: &Self, text_runs: &mut Vec<Rc<dyn TextRun>>) {
         let text = this.text().unwrap_or_default();
 
@@ -52,7 +52,7 @@ impl InlineImpl for Run {
 
         string_builder.push_str(&text);
     }
-}
+} }
 
 ferroui_base::ferro_properties! { impl Run {
     ferro_property!(

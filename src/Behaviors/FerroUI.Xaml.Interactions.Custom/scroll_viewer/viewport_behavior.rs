@@ -89,7 +89,7 @@ ferro_properties! {
 }
 
 ferroui_base::ferro_overrides! {
-    impl AttachedToVisualTreeBehaviorImpl for ViewportBehavior {
+    ferroui_base::ferro_overrides! { impl AttachedToVisualTreeBehaviorImpl for ViewportBehavior {
         fn on_attached_to_visual_tree_override(this: &Self) -> Rc<dyn IDisposable> {
             let host_scroll_viewer = this
                 .associated_object_as::<Visual>()
@@ -119,7 +119,7 @@ ferroui_base::ferro_overrides! {
                 }
             })
         }
-    }
+    } }
 }
 
 impl ViewportBehavior {

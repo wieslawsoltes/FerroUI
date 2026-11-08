@@ -52,7 +52,7 @@ impl NewApplication for HeadlessUnitTestApplication {
     }
 }
 
-impl ApplicationImpl for HeadlessUnitTestApplication {}
+ferroui_base::ferro_impl_classes!(HeadlessUnitTestApplication: ApplicationImpl);
 
 impl HeadlessUnitTestApplication {
     pub(crate) fn start(options: Option<FerroHeadlessPlatformOptions>) -> Scope {

@@ -21,7 +21,7 @@ ferro_class_info!(ButtonOpenFilePickerBehavior { new: ButtonOpenFilePickerBehavi
 ferroui_base::ferro_impl_classes!(ButtonOpenFilePickerBehavior: FerroObjectImpl, StyledElementImpl, OpenFilePickerBehaviorBaseImpl);
 
 ferroui_base::ferro_overrides! {
-    impl StyledElementBehaviorImpl for ButtonOpenFilePickerBehavior {
+    ferroui_base::ferro_overrides! { impl StyledElementBehaviorImpl for ButtonOpenFilePickerBehavior {
         fn on_attached_to_visual_tree(this: &Self) {
             Self::parent_on_attached_to_visual_tree(this);
 
@@ -47,7 +47,7 @@ ferroui_base::ferro_overrides! {
                 }
             }
         }
-    }
+    } }
 }
 
 impl ButtonOpenFilePickerBehavior {

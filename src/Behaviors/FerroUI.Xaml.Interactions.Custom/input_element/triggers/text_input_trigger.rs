@@ -43,7 +43,7 @@ ferro_properties! {
 }
 
 ferroui_base::ferro_overrides! {
-    impl RoutedEventTriggerBaseOfTImpl for TextInputTrigger {
+    ferroui_base::ferro_overrides! { impl RoutedEventTriggerBaseOfTImpl for TextInputTrigger {
         fn routed_event(_this: &Self) -> RoutedEvent {
             InputElement::text_input_event().as_routed_event()
         }
@@ -65,7 +65,7 @@ ferroui_base::ferro_overrides! {
                 this.execute(e);
             }
         }
-    }
+    } }
 }
 
 impl TextInputTrigger {

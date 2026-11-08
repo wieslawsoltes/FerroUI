@@ -29,12 +29,12 @@ ferro_class! {
 
 ferroui_base::ferro_impl_classes!(TappedEventBehavior: FerroObjectImpl, StyledElementImpl);
 
-impl TappedEventBehaviorImpl for TappedEventBehavior {
+ferroui_base::ferro_overrides! { impl TappedEventBehaviorImpl for TappedEventBehavior {
     fn on_tapped(_this: &Self, _sender: &Interactive, _e: &dyn IRoutedEventArgs) {}
-}
+} }
 
 ferroui_base::ferro_overrides! {
-    impl StyledElementBehaviorImpl for TappedEventBehavior {
+    ferroui_base::ferro_overrides! { impl StyledElementBehaviorImpl for TappedEventBehavior {
         fn on_attached_to_visual_tree(this: &Self) {
             let Some(associated_object) = this.associated_object_as::<Interactive>() else {
                 return;
@@ -63,7 +63,7 @@ ferroui_base::ferro_overrides! {
                 associated_object.remove_handler(InputElement::tapped_event(), handler);
             }
         }
-    }
+    } }
 }
 
 impl TappedEventBehavior {

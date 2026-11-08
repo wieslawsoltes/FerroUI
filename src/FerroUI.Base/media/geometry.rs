@@ -44,7 +44,7 @@ ferro_class! {
 
 crate::ferro_impl_classes!(Geometry: FerroObjectImpl);
 
-impl GeometryImpl for Geometry {
+crate::ferro_overrides! { impl GeometryImpl for Geometry {
     fn clone_geometry(_this: &Self) -> Ref<Geometry> {
         panic!("Geometry is abstract: 'clone_geometry' must be implemented by the deriving class")
     }
@@ -52,7 +52,7 @@ impl GeometryImpl for Geometry {
     fn create_defining_geometry(_this: &Self) -> Option<Arc<dyn IGeometryImpl>> {
         panic!("Geometry is abstract: 'create_defining_geometry' must be implemented by the deriving class")
     }
-}
+} }
 
 crate::ferro_properties! { impl Geometry {
     ferro_property!(pub fn transform_property() -> StyledProperty<Option<Ref<Transform>>> {
@@ -709,7 +709,7 @@ pub(crate) mod tests {
     ferro_class!(TestGeometry: Geometry);
     ferro_impl_classes!(TestGeometry: FerroObjectImpl);
 
-    impl GeometryImpl for TestGeometry {
+    crate::ferro_overrides! { impl GeometryImpl for TestGeometry {
         fn clone_geometry(this: &Self) -> Ref<Geometry> {
             Self::parent_clone_geometry(this)
         }
@@ -717,7 +717,7 @@ pub(crate) mod tests {
         fn create_defining_geometry(_this: &Self) -> Option<Arc<dyn IGeometryImpl>> {
             Some(MockGeometryImpl::create())
         }
-    }
+    } }
 
     impl TestGeometry {
         ferro_property!(pub fn foo_property() -> StyledProperty<bool> {

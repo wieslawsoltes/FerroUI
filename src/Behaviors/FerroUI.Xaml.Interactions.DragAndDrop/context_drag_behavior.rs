@@ -29,7 +29,7 @@ ferro_properties! {
     }
 }
 
-impl ContextDragBehaviorBaseImpl for ContextDragBehavior {
+ferroui_base::ferro_overrides! { impl ContextDragBehaviorBaseImpl for ContextDragBehavior {
     fn on_before_drag_drop(this: &Self, sender: Option<&BoxedValue>, e: &PointerEventArgs, context: Option<&BoxedValue>) {
         if let Some(handler) = this.handler() {
             handler.before_drag_drop(sender, e, context);
@@ -41,7 +41,7 @@ impl ContextDragBehaviorBaseImpl for ContextDragBehavior {
             handler.after_drag_drop(sender, e, context);
         }
     }
-}
+} }
 
 impl ContextDragBehavior {
     /// Creates the class data; see [`ferroui_base::FerroObject::construct`].

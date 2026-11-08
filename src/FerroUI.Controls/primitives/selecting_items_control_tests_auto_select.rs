@@ -183,7 +183,7 @@ impl FerroObjectImpl for AlwaysSelectedTestSelectorHidingFirstContainers {
     }
 }
 
-impl ItemsControlImpl for AlwaysSelectedTestSelectorHidingFirstContainers {
+ferroui_base::ferro_overrides! { impl ItemsControlImpl for AlwaysSelectedTestSelectorHidingFirstContainers {
     fn prepare_container_for_item_override(
         this: &Self,
         container: &Ref<Control>,
@@ -195,7 +195,7 @@ impl ItemsControlImpl for AlwaysSelectedTestSelectorHidingFirstContainers {
             container.set_is_visible(false);
         }
     }
-}
+} }
 
 impl AlwaysSelectedTestSelectorHidingFirstContainers {
     fn new(hidden_count: i32) -> Ref<Self> {
@@ -234,7 +234,7 @@ impl FerroObjectImpl for AlwaysSelectedTestSelectorDisablingFirstContainers {
     }
 }
 
-impl ItemsControlImpl for AlwaysSelectedTestSelectorDisablingFirstContainers {
+ferroui_base::ferro_overrides! { impl ItemsControlImpl for AlwaysSelectedTestSelectorDisablingFirstContainers {
     fn prepare_container_for_item_override(
         this: &Self,
         container: &Ref<Control>,
@@ -246,7 +246,7 @@ impl ItemsControlImpl for AlwaysSelectedTestSelectorDisablingFirstContainers {
             container.set_is_enabled(false);
         }
     }
-}
+} }
 
 impl AlwaysSelectedTestSelectorDisablingFirstContainers {
     fn new(disabled_count: i32) -> Ref<Self> {

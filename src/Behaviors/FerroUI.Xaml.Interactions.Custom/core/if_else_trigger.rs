@@ -76,13 +76,13 @@ ferroui_base::ferro_overrides! {
 }
 
 ferroui_base::ferro_overrides! {
-    impl StyledElementBehaviorImpl for IfElseTrigger {
+    ferroui_base::ferro_overrides! { impl StyledElementBehaviorImpl for IfElseTrigger {
         fn on_initialized_event(this: &Self) {
             Self::parent_on_initialized_event(this);
 
             this.execute(None);
         }
-    }
+    } }
 }
 
 impl IfElseTrigger {

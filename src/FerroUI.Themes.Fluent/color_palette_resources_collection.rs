@@ -59,7 +59,7 @@ impl FerroObjectImpl for ColorPaletteResourcesCollection {
     }
 }
 
-impl ResourceProviderImpl for ColorPaletteResourcesCollection {
+ferroui_base::ferro_overrides! { impl ResourceProviderImpl for ColorPaletteResourcesCollection {
     fn has_resources(this: &Self) -> bool {
         this.inner.count() > 0
     }
@@ -88,7 +88,7 @@ impl ResourceProviderImpl for ColorPaletteResourcesCollection {
             palette.remove_owner(owner);
         }
     }
-}
+} }
 
 impl ColorPaletteResourcesCollection {
     /// Field initialisation; see [`ResourceProvider::construct`].

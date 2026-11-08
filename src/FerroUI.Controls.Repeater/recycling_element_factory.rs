@@ -139,7 +139,7 @@ impl RecyclingElementFactory {
         })
     }
 }
-impl RecyclingElementFactoryImpl for RecyclingElementFactory {
+ferroui_base::ferro_overrides! { impl RecyclingElementFactoryImpl for RecyclingElementFactory {
     fn on_select_template_key_core(
         this: &Self,
         data: Option<BoxedValue>,
@@ -158,8 +158,8 @@ impl RecyclingElementFactoryImpl for RecyclingElementFactory {
             Ok(key)
         }
     }
-}
-impl ElementFactoryImpl for RecyclingElementFactory {
+} }
+ferroui_base::ferro_overrides! { impl ElementFactoryImpl for RecyclingElementFactory {
     fn get_element_core(
         this: &Self,
         args: &ElementFactoryGetArgs,
@@ -201,7 +201,7 @@ impl ElementFactoryImpl for RecyclingElementFactory {
             .ok_or(ElementFactoryError::MissingRecyclePool)?
             .put_element_with_owner(element, &key, args.parent())
     }
-}
+} }
 fn recycling_element_factory_handle(
     value: Ref<RecyclingElementFactory>,
 ) -> Rc<dyn IElementFactory> {

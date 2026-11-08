@@ -36,7 +36,7 @@ crate::ferro_class_info!(ResourceProvider { interfaces: [Rc<dyn IResourceProvide
 
 impl FerroObjectImpl for ResourceProvider {}
 
-impl ResourceProviderImpl for ResourceProvider {
+crate::ferro_overrides! { impl ResourceProviderImpl for ResourceProvider {
     fn has_resources(_this: &Self) -> bool {
         false
     }
@@ -56,7 +56,7 @@ impl ResourceProviderImpl for ResourceProvider {
             owner.notify_hosted_resources_changed(ResourcesChangedEventArgs::create());
         }
     }
-}
+} }
 
 impl ResourceProvider {
     /// Creates the class data of a provider without an owner.

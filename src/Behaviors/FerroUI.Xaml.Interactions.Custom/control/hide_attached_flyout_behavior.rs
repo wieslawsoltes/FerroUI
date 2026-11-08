@@ -39,7 +39,7 @@ ferro_properties! {
 }
 
 ferroui_base::ferro_overrides! {
-    impl DisposingBehaviorImpl for HideAttachedFlyoutBehavior {
+    ferroui_base::ferro_overrides! { impl DisposingBehaviorImpl for HideAttachedFlyoutBehavior {
         fn on_attached_override(this: &Self) -> Rc<dyn IDisposable> {
             let behavior = this.to_ref().downgrade();
             let this_object: &FerroObject = this;
@@ -59,7 +59,7 @@ ferroui_base::ferro_overrides! {
                 },
             )
         }
-    }
+    } }
 }
 
 impl HideAttachedFlyoutBehavior {

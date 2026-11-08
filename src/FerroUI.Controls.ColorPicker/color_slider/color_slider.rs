@@ -149,13 +149,13 @@ impl FerroObjectImpl for ColorSlider {
     }
 }
 
-impl ColorSliderImpl for ColorSlider {
+ferroui_base::ferro_overrides! { impl ColorSliderImpl for ColorSlider {
     fn on_color_changed(this: &Self, e: &ColorChangedEventArgs) {
         for (_, handler) in this.color_changed.snapshot().iter() {
             handler(e);
         }
     }
-}
+} }
 
 impl ColorSlider {
     /// The pseudo-class of a dark selector thumb.

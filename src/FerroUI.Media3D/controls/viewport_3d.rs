@@ -64,21 +64,21 @@ impl FerroObjectImpl for Viewport3D {
     }
 }
 
-impl LayoutableImpl for Viewport3D {
+ferroui_base::ferro_overrides! { impl LayoutableImpl for Viewport3D {
     fn arrange_override(this: &Self, final_size: Size) -> Size {
         // The viewport of the scene is the arranged area: the camera takes its aspect ratio.
         this.visual.set_viewport(Rect::from_size(final_size));
         final_size
     }
-}
+} }
 
-impl VisualImpl for Viewport3D {
+ferroui_base::ferro_overrides! { impl VisualImpl for Viewport3D {
     fn render(this: &Self, context: &mut DrawingContext) {
         let size = this.bounds().size();
         let scene = this.visual.snapshot();
         context.draw_scene_3d(&scene, Rect::from_size(size));
     }
-}
+} }
 
 ferro_properties! { impl Viewport3D {
     pub fn camera_property() -> StyledProperty<Option<Ref<Camera>>> {

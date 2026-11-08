@@ -14,7 +14,7 @@ ferro_class!(InvokeCommandAction: InvokeCommandActionBase);
 ferro_class_info!(InvokeCommandAction { new: InvokeCommandAction::new });
 ferroui_base::ferro_impl_classes!(InvokeCommandAction: FerroObjectImpl, StyledElementImpl);
 
-impl StyledElementActionImpl for InvokeCommandAction {
+ferroui_base::ferro_overrides! { impl StyledElementActionImpl for InvokeCommandAction {
     /// Executes the action.
     ///
     /// `sender` is the object that is passed to the action by the behavior. Generally this is the
@@ -38,7 +38,7 @@ impl StyledElementActionImpl for InvokeCommandAction {
 
         Some(Rc::new(true))
     }
-}
+} }
 
 impl InvokeCommandAction {
     /// Creates the class data; see [`ferroui_base::FerroObject::construct`].

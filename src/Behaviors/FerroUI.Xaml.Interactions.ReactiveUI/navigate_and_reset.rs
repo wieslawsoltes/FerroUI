@@ -36,7 +36,7 @@ ferro_properties! {
     }
 }
 
-impl StyledElementActionImpl for NavigateAndReset {
+ferroui_base::ferro_overrides! { impl StyledElementActionImpl for NavigateAndReset {
     /// Executes the action.
     ///
     /// `sender` is the sender that triggered the action, `parameter` an optional parameter for
@@ -58,7 +58,7 @@ impl StyledElementActionImpl for NavigateAndReset {
         let _ = router.navigate_and_reset().execute(Some(vm)).subscribe_ignore();
         result(true)
     }
-}
+} }
 
 impl NavigateAndReset {
     /// Creates the class data; see [`ferroui_base::FerroObject::construct`].

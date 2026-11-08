@@ -38,7 +38,7 @@ ferro_properties! {
     }
 }
 
-impl DragAndDropEventsBehaviorImpl for FilesPreviewBehavior {
+ferroui_base::ferro_overrides! { impl DragAndDropEventsBehaviorImpl for FilesPreviewBehavior {
     fn on_drag_enter(this: &Self, _sender: Option<&BoxedValue>, e: &DragEventArgs) {
         this.update_preview(e);
     }
@@ -54,7 +54,7 @@ impl DragAndDropEventsBehaviorImpl for FilesPreviewBehavior {
     fn on_drop(this: &Self, _sender: Option<&BoxedValue>, _e: &DragEventArgs) {
         this.clear_preview();
     }
-}
+} }
 
 impl FilesPreviewBehavior {
     /// Creates the class data; see [`ferroui_base::FerroObject::construct`].

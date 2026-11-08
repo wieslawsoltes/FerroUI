@@ -879,13 +879,13 @@ impl FerroObjectImpl for NavigationView {
     }
 }
 
-impl ControlImpl for NavigationView {
+ferroui_base::ferro_overrides! { impl ControlImpl for NavigationView {
     fn on_create_automation_peer(this: &Self) -> Ref<AutomationPeer> {
         NavigationViewAutomationPeer::new(this).upcast()
     }
-}
+} }
 
-impl LayoutableImpl for NavigationView {
+ferroui_base::ferro_overrides! { impl LayoutableImpl for NavigationView {
     fn apply_template(this: &Self) {
         let template = this.template();
         let applied = this.applied_template.borrow().clone();
@@ -918,9 +918,9 @@ impl LayoutableImpl for NavigationView {
         }
         Self::parent_arrange_override(this, final_size)
     }
-}
+} }
 
-impl InputElementImpl for NavigationView {
+ferroui_base::ferro_overrides! { impl InputElementImpl for NavigationView {
     fn on_key_down(this: &Self, args: &KeyEventArgs) {
         Self::parent_on_key_down(this, args);
         if args.handled() {
@@ -935,9 +935,9 @@ impl InputElementImpl for NavigationView {
             args.set_handled(true);
         }
     }
-}
+} }
 
-impl TemplatedControlImpl for NavigationView {
+ferroui_base::ferro_overrides! { impl TemplatedControlImpl for NavigationView {
     fn on_apply_template(this: &Self, args: &TemplateAppliedEventArgs) {
         this.indicator_animation.clear();
         this.parts.replace(Parts::default()).detach();
@@ -1055,7 +1055,7 @@ impl TemplatedControlImpl for NavigationView {
         this.update_adaptive_layout(this.last_width.get(), true);
         this.update_parts();
     }
-}
+} }
 
 impl NavigationView {
     fn static_constructor() {
@@ -2185,7 +2185,7 @@ impl NavigationView {
     }
 }
 
-impl VisualImpl for NavigationView {
+ferroui_base::ferro_overrides! { impl VisualImpl for NavigationView {
     fn on_attached_to_visual_tree(this: &Self, e: &VisualTreeAttachmentEventArgs) {
         Self::parent_on_attached_to_visual_tree(this, e);
         let weak = this.to_ref().downgrade();
@@ -2201,7 +2201,7 @@ impl VisualImpl for NavigationView {
         this.indicator_animation.clear();
         Self::parent_on_detached_from_visual_tree(this, e);
     }
-}
+} }
 
 impl NavigationView {
     fn update_selection_indicator(&self) {

@@ -73,7 +73,7 @@ impl From<Ref<StyleBase>> for Rc<dyn IAddChild<BoxedValue>> {
 
 impl FerroObjectImpl for StyleBase {}
 
-impl StyleBaseImpl for StyleBase {
+crate::ferro_overrides! { impl StyleBaseImpl for StyleBase {
     fn set_parent(this: &Self, parent: Option<&Ref<StyleBase>>) {
         *this.parent.borrow_mut() = parent.map(Ref::downgrade);
     }
@@ -81,7 +81,7 @@ impl StyleBaseImpl for StyleBase {
     fn to_display_string(this: &Self) -> String {
         this.get_type().name().to_string()
     }
-}
+} }
 
 impl StyleBase {
     /// Creates the class data; see [`FerroObject::construct`].

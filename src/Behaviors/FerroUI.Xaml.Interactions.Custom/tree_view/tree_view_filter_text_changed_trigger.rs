@@ -45,7 +45,7 @@ ferro_properties! {
 }
 
 ferroui_base::ferro_overrides! {
-    impl StyledElementBehaviorImpl for TreeViewFilterTextChangedTrigger {
+    ferroui_base::ferro_overrides! { impl StyledElementBehaviorImpl for TreeViewFilterTextChangedTrigger {
         fn on_attached_to_visual_tree(this: &Self) {
             this.remove_text_changed_handler();
 
@@ -68,7 +68,7 @@ ferroui_base::ferro_overrides! {
         fn on_detached_from_visual_tree(this: &Self) {
             this.remove_text_changed_handler();
         }
-    }
+    } }
 }
 
 impl TreeViewFilterTextChangedTrigger {

@@ -16,7 +16,7 @@ ferro_class!(ArcSegment: PathSegment);
 crate::ferro_class_info!(ArcSegment { new: ArcSegment::new });
 ferro_impl_classes!(ArcSegment: FerroObjectImpl);
 
-impl PathSegmentImpl for ArcSegment {
+crate::ferro_overrides! { impl PathSegmentImpl for ArcSegment {
     fn apply_to(this: &Self, ctx: &mut dyn IGeometryContext) {
         ctx.arc_to(
             this.point(),
@@ -40,7 +40,7 @@ impl PathSegmentImpl for ArcSegment {
             this.point()
         )
     }
-}
+} }
 
 crate::ferro_properties! { impl ArcSegment {
     ferro_property!(pub fn is_large_arc_property() -> StyledProperty<bool> {

@@ -23,7 +23,7 @@ ferro_class!(RemoveItemInListBoxAction: StyledElementAction);
 ferro_class_info!(RemoveItemInListBoxAction { new: RemoveItemInListBoxAction::new });
 ferroui_base::ferro_impl_classes!(RemoveItemInListBoxAction: FerroObjectImpl, StyledElementImpl);
 
-impl StyledElementActionImpl for RemoveItemInListBoxAction {
+ferroui_base::ferro_overrides! { impl StyledElementActionImpl for RemoveItemInListBoxAction {
     fn execute(this: &Self, sender: Option<&BoxedValue>, _parameter: Option<&BoxedValue>) -> Option<BoxedValue> {
         if !this.is_enabled() {
             return Some(Rc::new(false));
@@ -58,7 +58,7 @@ impl StyledElementActionImpl for RemoveItemInListBoxAction {
 
         Some(Rc::new(false))
     }
-}
+} }
 
 impl RemoveItemInListBoxAction {
     /// Creates the class data; see [`ferroui_base::FerroObject::construct`].

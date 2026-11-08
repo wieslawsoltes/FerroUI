@@ -397,7 +397,7 @@ impl FerroObjectImpl for DelayedUniformTabPanel {
         }
     }
 }
-impl VisualImpl for DelayedUniformTabPanel {
+ferroui_base::ferro_overrides! { impl VisualImpl for DelayedUniformTabPanel {
     fn on_attached_to_visual_tree(this: &Self, event: &VisualTreeAttachmentEventArgs) {
         Self::parent_on_attached_to_visual_tree(this, event);
         this.attach_layout_observers();
@@ -408,8 +408,8 @@ impl VisualImpl for DelayedUniformTabPanel {
         this.stop_expansion_timer();
         this.clear_layout_observers();
     }
-}
-impl LayoutableImpl for DelayedUniformTabPanel {
+} }
+ferroui_base::ferro_overrides! { impl LayoutableImpl for DelayedUniformTabPanel {
     fn measure_override(this: &Self, available: Size) -> Size {
         let count = source_children(this.children())
             .filter(|child| child.is_visible())
@@ -503,7 +503,7 @@ impl LayoutableImpl for DelayedUniformTabPanel {
         }
         final_size
     }
-}
+} }
 // Exact System.Math comparisons, including NaN propagation and signed-zero choice.
 fn max(a: f64, b: f64) -> f64 {
     if a.is_nan() {

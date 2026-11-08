@@ -54,7 +54,7 @@ ferroui_base::ferro_overrides! {
     }
 }
 
-impl StyledElementActionImpl for OpenFolderPickerAction {
+ferroui_base::ferro_overrides! { impl StyledElementActionImpl for OpenFolderPickerAction {
     /// Executes the action.
     ///
     /// Returns the task of the picker operation; false when the sender is not a visual.
@@ -69,15 +69,15 @@ impl StyledElementActionImpl for OpenFolderPickerAction {
         });
         Some(Rc::new(task))
     }
-}
+} }
 
-impl OpenFolderPickerActionImpl for OpenFolderPickerAction {
+ferroui_base::ferro_overrides! { impl OpenFolderPickerActionImpl for OpenFolderPickerAction {
     fn on_pick(this: &Self, args: &FolderPickerEventArgs) {
         for (_, handler) in this.pick.snapshot().iter() {
             handler(args);
         }
     }
-}
+} }
 
 impl OpenFolderPickerAction {
     /// Creates the class data; see [`ferroui_base::FerroObject::construct`].

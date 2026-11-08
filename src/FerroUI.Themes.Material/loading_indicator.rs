@@ -46,11 +46,11 @@ ferro_class_info!(MaterialLoadingIndicator {
     new: MaterialLoadingIndicator::new
 });
 ferro_impl_classes!(MaterialLoadingIndicator: StyledElementImpl, InteractiveImpl, InputElementImpl, TemplatedControlImpl);
-impl ControlImpl for MaterialLoadingIndicator {
+ferroui_base::ferro_overrides! { impl ControlImpl for MaterialLoadingIndicator {
     fn on_create_automation_peer(this: &Self) -> Ref<AutomationPeer> {
         ProgressBarAutomationPeer::new(this).upcast()
     }
-}
+} }
 impl FerroObjectImpl for MaterialLoadingIndicator {
     fn on_property_changed(this: &Self, change: &FerroPropertyChangedEventArgs<'_>) {
         Self::parent_on_property_changed(this, change);
@@ -75,15 +75,15 @@ impl FerroObjectImpl for MaterialLoadingIndicator {
         }
     }
 }
-impl LayoutableImpl for MaterialLoadingIndicator {
+ferroui_base::ferro_overrides! { impl LayoutableImpl for MaterialLoadingIndicator {
     fn measure_override(_this: &Self, available: Size) -> Size {
         Size::new(
             48.0_f64.min(available.width),
             48.0_f64.min(available.height),
         )
     }
-}
-impl VisualImpl for MaterialLoadingIndicator {
+} }
+ferroui_base::ferro_overrides! { impl VisualImpl for MaterialLoadingIndicator {
     fn bypass_flow_direction_policies(_this: &Self) -> bool {
         true
     }
@@ -172,7 +172,7 @@ impl VisualImpl for MaterialLoadingIndicator {
         path.dispose();
         dc.draw_geometry(active.as_ref(), None, &geometry.upcast());
     }
-}
+} }
 ferro_properties! {impl MaterialLoadingIndicator {
     pub fn percentage_property()->DirectProperty<MaterialLoadingIndicator,f64>{
         FerroProperty::register_direct::<MaterialLoadingIndicator,_>("Percentage",|o|o.percentage(),Some(|o,value|o.set_percentage(value)),0.0)

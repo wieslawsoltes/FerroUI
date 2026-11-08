@@ -46,7 +46,7 @@ ferro_class! {
 
 ferroui_base::ferro_impl_classes!(ContextDragBehaviorBase: FerroObjectImpl, StyledElementImpl);
 
-impl ContextDragBehaviorBaseImpl for ContextDragBehaviorBase {
+ferroui_base::ferro_overrides! { impl ContextDragBehaviorBaseImpl for ContextDragBehaviorBase {
     fn on_before_drag_drop(
         _this: &Self,
         _sender: Option<&BoxedValue>,
@@ -64,7 +64,7 @@ impl ContextDragBehaviorBaseImpl for ContextDragBehaviorBase {
     ) {
         panic!("ContextDragBehaviorBase is abstract: 'on_after_drag_drop' must be implemented by the deriving class")
     }
-}
+} }
 
 ferro_properties! {
     impl ContextDragBehaviorBase {
@@ -90,7 +90,7 @@ const ALL_ROUTES: RoutingStrategies =
     RoutingStrategies::DIRECT.union(RoutingStrategies::TUNNEL).union(RoutingStrategies::BUBBLE);
 
 ferroui_base::ferro_overrides! {
-    impl StyledElementBehaviorImpl for ContextDragBehaviorBase {
+    ferroui_base::ferro_overrides! { impl StyledElementBehaviorImpl for ContextDragBehaviorBase {
         fn on_attached_to_visual_tree(this: &Self) {
             let Some(associated_object) = this.associated_object_as::<Control>() else {
                 return;
@@ -161,7 +161,7 @@ ferroui_base::ferro_overrides! {
         fn on_detached_from_visual_tree(this: &Self) {
             this.handlers.clear();
         }
-    }
+    } }
 }
 
 /// Not from the reference: the effects a drag allows, from the keyboard modifiers of the press

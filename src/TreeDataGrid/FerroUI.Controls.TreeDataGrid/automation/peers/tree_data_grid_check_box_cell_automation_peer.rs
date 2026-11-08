@@ -24,13 +24,13 @@ ferroui_base::ferro_class_info!(TreeDataGridCheckBoxCellAutomationPeer {
 
 impl FerroObjectImpl for TreeDataGridCheckBoxCellAutomationPeer {}
 
-impl ControlAutomationPeerImpl for TreeDataGridCheckBoxCellAutomationPeer {}
+ferroui_base::ferro_impl_classes!(TreeDataGridCheckBoxCellAutomationPeer: ControlAutomationPeerImpl);
 
-impl AutomationPeerImpl for TreeDataGridCheckBoxCellAutomationPeer {
+ferroui_base::ferro_overrides! { impl AutomationPeerImpl for TreeDataGridCheckBoxCellAutomationPeer {
     fn get_automation_control_type_core(_this: &Self) -> AutomationControlType {
         AutomationControlType::CheckBox
     }
-}
+} }
 
 /// The handle through which the peer implements [`IToggleProvider`].
 struct ToggleProviderAdapter(Ref<TreeDataGridCheckBoxCellAutomationPeer>);

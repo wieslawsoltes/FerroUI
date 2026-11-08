@@ -91,7 +91,7 @@ ferro_properties! {
 }
 
 ferroui_base::ferro_overrides! {
-    impl StyledElementBehaviorImpl for ManagedContextDropBehavior {
+    ferroui_base::ferro_overrides! { impl StyledElementBehaviorImpl for ManagedContextDropBehavior {
         fn on_attached_to_visual_tree(this: &Self) {
             Self::parent_on_attached_to_visual_tree(this);
 
@@ -112,7 +112,7 @@ ferroui_base::ferro_overrides! {
 
             Self::parent_on_detaching(this);
         }
-    }
+    } }
 }
 
 /// The position of the managed drag in the coordinates of `target`

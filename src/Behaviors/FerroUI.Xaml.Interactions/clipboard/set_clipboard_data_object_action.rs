@@ -34,7 +34,7 @@ ferro_properties! {
     }
 }
 
-impl StyledElementActionImpl for SetClipboardDataObjectAction {
+ferroui_base::ferro_overrides! { impl StyledElementActionImpl for SetClipboardDataObjectAction {
     /// Executes the action: places the data transfer on the clipboard in a job of the dispatcher.
     ///
     /// Returns true if the operation is started (the sender is a visual); else false.
@@ -48,7 +48,7 @@ impl StyledElementActionImpl for SetClipboardDataObjectAction {
 
         Some(Rc::new(true))
     }
-}
+} }
 
 impl SetClipboardDataObjectAction {
     /// Creates the class data; see [`ferroui_base::FerroObject::construct`].

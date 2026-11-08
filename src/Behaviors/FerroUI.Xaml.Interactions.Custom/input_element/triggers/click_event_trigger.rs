@@ -139,7 +139,7 @@ ferroui_base::ferro_overrides! {
 }
 
 ferroui_base::ferro_overrides! {
-    impl StyledElementBehaviorImpl for ClickEventTrigger {
+    ferroui_base::ferro_overrides! { impl StyledElementBehaviorImpl for ClickEventTrigger {
         fn on_attached_to_visual_tree(this: &Self) {
             this.set_resolved_source(this.resolve_source_control(), false);
         }
@@ -151,7 +151,7 @@ ferroui_base::ferro_overrides! {
             this.is_pressed.set(false);
             this.owns_pointer_capture.set(false);
         }
-    }
+    } }
 }
 
 impl ClickEventTrigger {

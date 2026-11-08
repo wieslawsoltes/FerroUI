@@ -203,7 +203,7 @@ impl FerroObjectImpl for MaterialAppBar {
     }
 }
 
-impl VisualImpl for MaterialAppBar {
+ferroui_base::ferro_overrides! { impl VisualImpl for MaterialAppBar {
     fn on_attached_to_visual_tree(this: &Self, e: &VisualTreeAttachmentEventArgs) {
         Self::parent_on_attached_to_visual_tree(this, e);
         this.connect_source();
@@ -233,9 +233,9 @@ impl VisualImpl for MaterialAppBar {
         }
         Self::parent_on_detached_from_visual_tree(this, e);
     }
-}
+} }
 
-impl TemplatedControlImpl for MaterialAppBar {
+ferroui_base::ferro_overrides! { impl TemplatedControlImpl for MaterialAppBar {
     fn on_apply_template(this: &Self, e: &TemplateAppliedEventArgs) {
         Self::parent_on_apply_template(this, e);
         let Some(layout) = e
@@ -261,9 +261,9 @@ impl TemplatedControlImpl for MaterialAppBar {
         this.configure_parts();
         this.publish_state();
     }
-}
+} }
 
-impl InputElementImpl for MaterialAppBar {
+ferroui_base::ferro_overrides! { impl InputElementImpl for MaterialAppBar {
     fn on_pointer_pressed(this: &Self, e: &PointerPressedEventArgs) {
         Self::parent_on_pointer_pressed(this, e);
         if e.handled()
@@ -310,7 +310,7 @@ impl InputElementImpl for MaterialAppBar {
         }
         Self::parent_on_pointer_capture_lost(this, e);
     }
-}
+} }
 
 impl MaterialAppBar {
     pub fn construct() -> Self {

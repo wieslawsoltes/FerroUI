@@ -41,7 +41,7 @@ ferro_properties! {
     }
 }
 
-impl StyledElementActionImpl for RequestScreenDetailsAction {
+ferroui_base::ferro_overrides! { impl StyledElementActionImpl for RequestScreenDetailsAction {
     fn execute(this: &Self, sender: Option<&BoxedValue>, _parameter: Option<&BoxedValue>) -> Option<BoxedValue> {
         let Some(visual) = sender.and_then(object_of).and_then(|sender| sender.cast::<Visual>()) else {
             return Some(Rc::new(false));
@@ -54,7 +54,7 @@ impl StyledElementActionImpl for RequestScreenDetailsAction {
 
         Some(Rc::new(true))
     }
-}
+} }
 
 impl RequestScreenDetailsAction {
     /// Creates the class data; see [`ferroui_base::FerroObject::construct`].

@@ -47,7 +47,7 @@ impl FerroObjectImpl for ResizeGripLayer {
     }
 }
 
-impl LayoutableImpl for ResizeGripLayer {
+ferroui_base::ferro_overrides! { impl LayoutableImpl for ResizeGripLayer {
     fn arrange_override(this: &Self, final_size: Size) -> Size {
         let gt = this.grip_thickness.get();
         let w = final_size.width;
@@ -83,7 +83,7 @@ impl LayoutableImpl for ResizeGripLayer {
 
         final_size
     }
-}
+} }
 
 impl ResizeGripLayer {
     pub(crate) fn new() -> Ref<Self> {

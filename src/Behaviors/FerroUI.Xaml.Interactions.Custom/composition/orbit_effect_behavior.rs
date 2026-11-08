@@ -39,7 +39,7 @@ ferro_properties! {
 }
 
 ferroui_base::ferro_overrides! {
-    impl StyledElementBehaviorImpl for OrbitEffectBehavior {
+    ferroui_base::ferro_overrides! { impl StyledElementBehaviorImpl for OrbitEffectBehavior {
         fn on_attached_to_visual_tree(this: &Self) {
             Self::parent_on_attached_to_visual_tree(this);
 
@@ -107,7 +107,7 @@ ferroui_base::ferro_overrides! {
 
             this.is_pressed.set(false);
         }
-    }
+    } }
 }
 
 impl OrbitEffectBehavior {

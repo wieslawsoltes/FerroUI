@@ -136,7 +136,7 @@ impl FlowLayout {
         )
     }
 }
-impl VirtualizingLayoutImpl for FlowLayout {
+ferroui_base::ferro_overrides! { impl VirtualizingLayoutImpl for FlowLayout {
     fn initialize_for_context_core(_this: &Self, context: &Ref<VirtualizingLayoutContext>) {
         let state = Self::state(context).unwrap_or_else(|| {
             assert!(
@@ -195,8 +195,8 @@ impl VirtualizingLayoutImpl for FlowLayout {
         }
         this.invalidate_measure();
     }
-}
-impl FlowLayoutImpl for FlowLayout {
+} }
+ferroui_base::ferro_overrides! { impl FlowLayoutImpl for FlowLayout {
     fn get_measure_size(_this: &Self, _index: i32, available: Size) -> Size {
         available
     }
@@ -336,7 +336,7 @@ impl FlowLayoutImpl for FlowLayout {
             state.on_line_arranged(start, count, size, context);
         }
     }
-}
+} }
 struct FlowDelegates<'a>(&'a FlowLayout);
 impl IFlowLayoutAlgorithmDelegates for FlowDelegates<'_> {
     fn algorithm_set_anchor_info(&self, index: i32, offset: f64) {

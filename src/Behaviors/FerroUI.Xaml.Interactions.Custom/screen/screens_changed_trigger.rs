@@ -51,7 +51,7 @@ ferro_properties! {
 }
 
 ferroui_base::ferro_overrides! {
-    impl AttachedToVisualTreeTriggerBaseImpl for ScreensChangedTrigger {
+    ferroui_base::ferro_overrides! { impl AttachedToVisualTreeTriggerBaseImpl for ScreensChangedTrigger {
         fn on_attached_to_visual_tree_override(this: &Self) -> Rc<dyn IDisposable> {
             this.subscribe(this.get_screens());
 
@@ -62,7 +62,7 @@ ferroui_base::ferro_overrides! {
                 }
             })
         }
-    }
+    } }
 }
 
 ferroui_base::ferro_overrides! {

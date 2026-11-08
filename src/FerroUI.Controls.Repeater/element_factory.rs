@@ -193,7 +193,7 @@ ferro_class_info!(ElementFactory {
     },
 });
 impl FerroObjectImpl for ElementFactory {}
-impl ElementFactoryImpl for ElementFactory {
+ferroui_base::ferro_overrides! { impl ElementFactoryImpl for ElementFactory {
     fn get_element_core(
         _this: &Self,
         _args: &ElementFactoryGetArgs,
@@ -206,7 +206,7 @@ impl ElementFactoryImpl for ElementFactory {
     ) -> Result<(), ElementFactoryError> {
         Err(ElementFactoryError::AbstractMethod("RecycleElementCore"))
     }
-}
+} }
 impl ElementFactory {
     fn static_constructor() {
         ValueTypes::register_interface_object::<Rc<dyn IElementFactory>>(|value| value.as_object());

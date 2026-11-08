@@ -461,7 +461,7 @@ impl TimelineLane {
             .is_some_and(|active| active.id() == pointer.id())
     }
 }
-impl InputElementImpl for TimelineLane {
+ferroui_base::ferro_overrides! { impl InputElementImpl for TimelineLane {
     fn on_pointer_pressed(this: &Self, event: &PointerPressedEventArgs) {
         if !event.properties().is_left_button_pressed {
             return;
@@ -725,8 +725,8 @@ impl InputElementImpl for TimelineLane {
         this.invalidate_visual();
         Self::parent_on_key_down(this, event);
     }
-}
-impl VisualImpl for TimelineLane {
+} }
+ferroui_base::ferro_overrides! { impl VisualImpl for TimelineLane {
     fn render(this: &Self, context: &mut DrawingContext) {
         let bounds = Rect::from_size(this.bounds().size());
         let background = brush(if this.ruler.get() {
@@ -924,7 +924,7 @@ impl VisualImpl for TimelineLane {
         }
         context.pop(clip);
     }
-}
+} }
 
 /// A small native graph of the incoming keyframe easing. Hosts can embed it beside
 /// their own editor; sampling follows the animation engine, including overshoot.
@@ -975,7 +975,7 @@ impl EasingPreview {
         self.easing.borrow().clone()
     }
 }
-impl VisualImpl for EasingPreview {
+ferroui_base::ferro_overrides! { impl VisualImpl for EasingPreview {
     fn render(this: &Self, context: &mut DrawingContext) {
         let bounds = Rect::from_size(this.bounds().size());
         let fill = brush(0xff303138);
@@ -1026,7 +1026,7 @@ impl VisualImpl for EasingPreview {
             );
         }
     }
-}
+} }
 fn brush(color: u32) -> Rc<dyn IBrush> {
     SolidColorBrush::from_uint32(color).into()
 }

@@ -44,7 +44,7 @@ impl FerroObjectImpl for DrawingGroup {
     }
 }
 
-impl DrawingImpl for DrawingGroup {
+crate::ferro_overrides! { impl DrawingImpl for DrawingGroup {
     fn draw_core(this: &Self, context: &mut DrawingContext) {
         // Compute local bounds from children only when the effect bounds
         // are not explicitly set. The effect bounds store content bounds
@@ -133,7 +133,7 @@ impl DrawingImpl for DrawingGroup {
 
         rect
     }
-}
+} }
 
 crate::ferro_properties! { impl DrawingGroup {
     ferro_property!(

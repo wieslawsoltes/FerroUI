@@ -35,7 +35,7 @@ impl FerroObjectImpl for Polygon {
     }
 }
 
-impl ShapeImpl for Polygon {
+ferroui_base::ferro_overrides! { impl ShapeImpl for Polygon {
     fn create_defining_geometry(this: &Self) -> Option<Ref<Geometry>> {
         let points = this.points();
         let geometry = PolylineGeometry::with_points_and_fill_rule(
@@ -49,7 +49,7 @@ impl ShapeImpl for Polygon {
         }
         Some(geometry.upcast())
     }
-}
+} }
 
 ferroui_base::ferro_properties! { impl Polygon {
     ferro_property!(

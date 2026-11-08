@@ -21,7 +21,7 @@ ferro_class_info!(FocusOnPointerMovedBehavior { new: FocusOnPointerMovedBehavior
 ferroui_base::ferro_impl_classes!(FocusOnPointerMovedBehavior: FerroObjectImpl, StyledElementImpl);
 
 ferroui_base::ferro_overrides! {
-    impl StyledElementBehaviorImpl for FocusOnPointerMovedBehavior {
+    ferroui_base::ferro_overrides! { impl StyledElementBehaviorImpl for FocusOnPointerMovedBehavior {
         fn on_attached_to_visual_tree(this: &Self) {
             let Some(associated_object) = this.associated_object_as::<Control>() else {
                 return;
@@ -48,7 +48,7 @@ ferroui_base::ferro_overrides! {
                 associated_object.remove_handler(InputElement::pointer_moved_event(), handler);
             }
         }
-    }
+    } }
 }
 
 impl FocusOnPointerMovedBehavior {

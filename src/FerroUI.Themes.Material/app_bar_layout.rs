@@ -48,7 +48,7 @@ impl MaterialAppBarLayout {
     }
 }
 
-impl LayoutableImpl for MaterialAppBarLayout {
+ferroui_base::ferro_overrides! { impl LayoutableImpl for MaterialAppBarLayout {
     fn measure_override(this: &Self, available: Size) -> Size {
         let Some(owner) = this.owner() else {
             return Size::default();
@@ -172,7 +172,7 @@ impl LayoutableImpl for MaterialAppBarLayout {
         }
         size
     }
-}
+} }
 
 fn title_x(width: f64, title_width: f64, start: f64, end: f64, centered: bool) -> f64 {
     let initial = if centered {

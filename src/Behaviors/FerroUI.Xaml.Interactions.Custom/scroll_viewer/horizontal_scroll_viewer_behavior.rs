@@ -64,7 +64,7 @@ ferro_properties! {
 }
 
 ferroui_base::ferro_overrides! {
-    impl StyledElementBehaviorImpl for HorizontalScrollViewerBehavior {
+    ferroui_base::ferro_overrides! { impl StyledElementBehaviorImpl for HorizontalScrollViewerBehavior {
         fn on_attached(this: &Self) {
             Self::parent_on_attached(this);
 
@@ -93,7 +93,7 @@ ferroui_base::ferro_overrides! {
                 associated_object.remove_handler(InputElement::pointer_wheel_changed_event(), token);
             }
         }
-    }
+    } }
 }
 
 impl HorizontalScrollViewerBehavior {

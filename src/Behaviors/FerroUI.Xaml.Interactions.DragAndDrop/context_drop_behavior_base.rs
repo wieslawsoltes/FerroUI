@@ -39,7 +39,7 @@ ferro_class! {
 
 ferroui_base::ferro_impl_classes!(ContextDropBehaviorBase: FerroObjectImpl, StyledElementImpl);
 
-impl ContextDropBehaviorBaseImpl for ContextDropBehaviorBase {
+ferroui_base::ferro_overrides! { impl ContextDropBehaviorBaseImpl for ContextDropBehaviorBase {
     fn on_enter(
         _this: &Self,
         _sender: Option<&BoxedValue>,
@@ -73,7 +73,7 @@ impl ContextDropBehaviorBaseImpl for ContextDropBehaviorBase {
     ) {
         panic!("ContextDropBehaviorBase is abstract: 'on_drop' must be implemented by the deriving class")
     }
-}
+} }
 
 ferro_properties! {
     impl ContextDropBehaviorBase {
@@ -85,7 +85,7 @@ ferro_properties! {
 }
 
 ferroui_base::ferro_overrides! {
-    impl StyledElementBehaviorImpl for ContextDropBehaviorBase {
+    ferroui_base::ferro_overrides! { impl StyledElementBehaviorImpl for ContextDropBehaviorBase {
         fn on_attached_to_visual_tree(this: &Self) {
             let Some(associated_object) = this.associated_object_as::<Control>() else {
                 return;
@@ -148,7 +148,7 @@ ferroui_base::ferro_overrides! {
             }
             this.handlers.clear();
         }
-    }
+    } }
 }
 
 impl ContextDropBehaviorBase {

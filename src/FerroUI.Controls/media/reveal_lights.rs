@@ -295,7 +295,7 @@ impl RevealPressLight {
     }
 }
 
-impl XamlLightImpl for RevealHoverLight {
+ferroui_base::ferro_overrides! { impl XamlLightImpl for RevealHoverLight {
     fn get_id(_this: &Self) -> String {
         REVEAL_HOVER_LIGHT_ID.to_owned()
     }
@@ -325,7 +325,7 @@ impl XamlLightImpl for RevealHoverLight {
             subscription.dispose();
         }
     }
-}
+} }
 
 impl RevealHoverLight {
     pub fn construct() -> Self {
@@ -816,7 +816,7 @@ ferroui_base::ferro_class_info!(RevealBorderLight {
 });
 ferro_impl_classes!(RevealBorderLight: FerroObjectImpl);
 
-impl XamlLightImpl for RevealBorderLight {
+ferroui_base::ferro_overrides! { impl XamlLightImpl for RevealBorderLight {
     fn get_id(this: &Self) -> String {
         if this.state.borrow().is_light_theme { REVEAL_BORDER_LIGHT_LIGHT_THEME_ID } else { REVEAL_BORDER_LIGHT_DARK_THEME_ID }
             .to_owned()
@@ -859,7 +859,7 @@ impl XamlLightImpl for RevealBorderLight {
             subscription.dispose();
         }
     }
-}
+} }
 
 impl RevealBorderLight {
     pub fn construct() -> Self {
@@ -1155,7 +1155,7 @@ impl FerroObjectImpl for XamlAmbientLight {
     }
 }
 
-impl XamlLightImpl for XamlAmbientLight {
+ferroui_base::ferro_overrides! { impl XamlLightImpl for XamlAmbientLight {
     fn get_id(_this: &Self) -> String {
         XAML_AMBIENT_LIGHT_ID.to_owned()
     }
@@ -1182,7 +1182,7 @@ impl XamlLightImpl for XamlAmbientLight {
             subscription.dispose();
         }
     }
-}
+} }
 
 ferroui_base::ferro_properties! { impl XamlAmbientLight {
     ferro_property!(

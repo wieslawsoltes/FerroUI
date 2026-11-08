@@ -105,13 +105,13 @@ ferro_impl_classes!(
     SelectingItemsControlImpl
 );
 
-impl StyledElementImpl for TestSelectorWithContainers {
+ferroui_base::ferro_overrides! { impl StyledElementImpl for TestSelectorWithContainers {
     fn style_key_override(_this: &Self) -> &'static TypeInfo {
         TestSelector::TYPE
     }
-}
+} }
 
-impl ItemsControlImpl for TestSelectorWithContainers {
+ferroui_base::ferro_overrides! { impl ItemsControlImpl for TestSelectorWithContainers {
     fn create_container_for_item_override(
         _this: &Self,
         _item: &Option<BoxedValue>,
@@ -124,7 +124,7 @@ impl ItemsControlImpl for TestSelectorWithContainers {
     fn needs_container_override(this: &Self, item: &Option<BoxedValue>, _index: i32) -> (bool, Option<RecycleKey>) {
         this.needs_container::<TestContainer>(item)
     }
-}
+} }
 
 impl TestSelectorWithContainers {
     fn new() -> Ref<Self> {

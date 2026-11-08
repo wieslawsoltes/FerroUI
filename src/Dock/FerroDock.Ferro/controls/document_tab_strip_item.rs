@@ -44,11 +44,11 @@ pub struct DocumentTabStripItem {
 ferro_class!(DocumentTabStripItem:TabStripItem);
 ferro_class_info!(DocumentTabStripItem {new:DocumentTabStripItem::new ,markup:{attributes:[PseudoClasses(":active",":ultracompact")]}});
 ferro_impl_classes!(DocumentTabStripItem:LayoutableImpl,InteractiveImpl,InputElementImpl,TemplatedControlImpl,ContentControlImpl);
-impl StyledElementImpl for DocumentTabStripItem {
+ferroui_base::ferro_overrides! { impl StyledElementImpl for DocumentTabStripItem {
     fn style_key_override(_this: &Self) -> &'static ferroui_base::TypeInfo {
         Self::TYPE
     }
-}
+} }
 impl FerroObjectImpl for DocumentTabStripItem {
     fn constructed(this: &Self) {
         Self::parent_constructed(this);
@@ -76,12 +76,12 @@ impl FerroObjectImpl for DocumentTabStripItem {
         }
     }
 }
-impl ControlImpl for DocumentTabStripItem {
+ferroui_base::ferro_overrides! { impl ControlImpl for DocumentTabStripItem {
     fn on_create_automation_peer(this: &Self) -> Ref<AutomationPeer> {
         DocumentTabStripItemAutomationPeer::new(this).upcast()
     }
-}
-impl VisualImpl for DocumentTabStripItem {
+} }
+ferroui_base::ferro_overrides! { impl VisualImpl for DocumentTabStripItem {
     fn on_attached_to_visual_tree(this: &Self, e: &VisualTreeAttachmentEventArgs) {
         Self::parent_on_attached_to_visual_tree(this, e);
         let owner = this.to_ref();
@@ -140,7 +140,7 @@ impl VisualImpl for DocumentTabStripItem {
         }
         this.drag_helper.replace(None);
     }
-}
+} }
 ferro_properties! {impl DocumentTabStripItem {
     /// Identifies IsActive.
     pub fn is_active_property()->StyledProperty<bool> {FerroProperty::register::<Self,bool>("IsActive",false)}

@@ -87,14 +87,14 @@ ferro_impl_classes!(
     ControlImpl
 );
 
-impl PanelImpl for VirtualizingPanel {
+ferroui_base::ferro_overrides! { impl PanelImpl for VirtualizingPanel {
     fn invalidate_measure_on_children_changed(_this: &Self) {
         // Don't invalidate measure when children are added or removed: the
         // panel is responsible for managing its children.
     }
-}
+} }
 
-impl VirtualizingPanelImpl for VirtualizingPanel {
+ferroui_base::ferro_overrides! { impl VirtualizingPanelImpl for VirtualizingPanel {
     fn scroll_into_view(_this: &Self, _index: i32) -> Option<Ref<Control>> {
         panic!("VirtualizingPanel is abstract.")
     }
@@ -123,7 +123,7 @@ impl VirtualizingPanelImpl for VirtualizingPanel {
     fn on_items_control_changed(_this: &Self, _old_value: Option<&Ref<ItemsControl>>) {}
 
     fn on_items_changed(_this: &Self, _items: &Rc<ItemsSourceView>, _e: &ItemsChangedEventArgs<'_>) {}
-}
+} }
 
 impl INavigableContainer for VirtualizingPanel {
     fn get_control(

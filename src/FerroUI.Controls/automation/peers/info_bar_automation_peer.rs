@@ -47,9 +47,9 @@ impl FerroObjectImpl for InfoBarAutomationPeer {
     }
 }
 
-impl ControlAutomationPeerImpl for InfoBarAutomationPeer {}
+ferroui_base::ferro_impl_classes!(InfoBarAutomationPeer: ControlAutomationPeerImpl);
 
-impl AutomationPeerImpl for InfoBarAutomationPeer {
+ferroui_base::ferro_overrides! { impl AutomationPeerImpl for InfoBarAutomationPeer {
     fn get_automation_control_type_core(_this: &Self) -> AutomationControlType {
         AutomationControlType::StatusBar
     }
@@ -76,7 +76,7 @@ impl AutomationPeerImpl for InfoBarAutomationPeer {
             InfoBarSeverity::Informational | InfoBarSeverity::Success => AutomationLiveSetting::Polite,
         }
     }
-}
+} }
 
 impl InfoBarAutomationPeer {
     /// Creates the class data; see [`ferroui_base::FerroObject::construct`].

@@ -56,11 +56,11 @@ pub struct ToolTabStrip {
 ferro_class!(ToolTabStrip:TabStrip);
 ferro_class_info!(ToolTabStrip {new:ToolTabStrip::new,markup:{attributes:[PseudoClasses(":create")]}});
 ferro_impl_classes!(ToolTabStrip:LayoutableImpl,InteractiveImpl,InputElementImpl,SelectingItemsControlImpl);
-impl StyledElementImpl for ToolTabStrip {
+ferroui_base::ferro_overrides! { impl StyledElementImpl for ToolTabStrip {
     fn style_key_override(_this: &Self) -> &'static ferroui_base::TypeInfo {
         Self::TYPE
     }
-}
+} }
 impl FerroObjectImpl for ToolTabStrip {
     fn constructed(this: &Self) {
         Self::parent_constructed(this);
@@ -77,12 +77,12 @@ impl FerroObjectImpl for ToolTabStrip {
         }
     }
 }
-impl ControlImpl for ToolTabStrip {
+ferroui_base::ferro_overrides! { impl ControlImpl for ToolTabStrip {
     fn on_create_automation_peer(this: &Self) -> Ref<AutomationPeer> {
         ToolTabStripAutomationPeer::new(this).upcast()
     }
-}
-impl TemplatedControlImpl for ToolTabStrip {
+} }
+ferroui_base::ferro_overrides! { impl TemplatedControlImpl for ToolTabStrip {
     fn on_apply_template(this: &Self, e: &TemplateAppliedEventArgs) {
         Self::parent_on_apply_template(this, e);
         this.attach_scroll_viewer_wheel(None);
@@ -134,8 +134,8 @@ impl TemplatedControlImpl for ToolTabStrip {
         this.add_template_observable(subscription);
         this.update_borders();
     }
-}
-impl VisualImpl for ToolTabStrip {
+} }
+ferroui_base::ferro_overrides! { impl VisualImpl for ToolTabStrip {
     fn on_detached_from_visual_tree(this: &Self, e: &VisualTreeAttachmentEventArgs) {
         Self::parent_on_detached_from_visual_tree(this, e);
         this.attach_scroll_viewer_wheel(None);
@@ -147,8 +147,8 @@ impl VisualImpl for ToolTabStrip {
         let scroll = this.scroll_viewer.borrow().clone();
         this.attach_scroll_viewer_wheel(scroll.as_deref());
     }
-}
-impl ItemsControlImpl for ToolTabStrip {
+} }
+ferroui_base::ferro_overrides! { impl ItemsControlImpl for ToolTabStrip {
     fn prepare_container_for_item_override(
         this: &Self,
         container: &Ref<Control>,
@@ -194,7 +194,7 @@ impl ItemsControlImpl for ToolTabStrip {
     ) -> (bool, Option<RecycleKey>) {
         this.needs_container::<ToolTabStripItem>(item)
     }
-}
+} }
 impl ToolTabStrip {
     /// Constructs the native source class state for inheritance.
     pub fn construct() -> Self {

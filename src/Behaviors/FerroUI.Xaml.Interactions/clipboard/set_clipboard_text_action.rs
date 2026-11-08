@@ -35,7 +35,7 @@ ferro_properties! {
     }
 }
 
-impl StyledElementActionImpl for SetClipboardTextAction {
+ferroui_base::ferro_overrides! { impl StyledElementActionImpl for SetClipboardTextAction {
     /// Executes the action: places the text on the clipboard in a job of the dispatcher.
     ///
     /// Returns true if the operation is started (the sender is a visual); else false.
@@ -49,7 +49,7 @@ impl StyledElementActionImpl for SetClipboardTextAction {
 
         Some(Rc::new(true))
     }
-}
+} }
 
 impl SetClipboardTextAction {
     /// Creates the class data; see [`ferroui_base::FerroObject::construct`].

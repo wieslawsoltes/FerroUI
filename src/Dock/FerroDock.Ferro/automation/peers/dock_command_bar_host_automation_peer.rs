@@ -16,7 +16,7 @@ pub(crate) struct DockCommandBarHostAutomationPeer {
 ferro_class!(DockCommandBarHostAutomationPeer:ControlAutomationPeer);
 ferroui_base::ferro_class_info!(DockCommandBarHostAutomationPeer {});
 ferro_impl_classes!(DockCommandBarHostAutomationPeer:FerroObjectImpl,ControlAutomationPeerImpl);
-impl AutomationPeerImpl for DockCommandBarHostAutomationPeer {
+ferroui_base::ferro_overrides! { impl AutomationPeerImpl for DockCommandBarHostAutomationPeer {
     fn get_class_name_core(_this: &Self) -> String {
         "DockCommandBarHost".into()
     }
@@ -58,7 +58,7 @@ impl AutomationPeerImpl for DockCommandBarHostAutomationPeer {
             ),
         ]))
     }
-}
+} }
 impl DockCommandBarHostAutomationPeer {
     pub(crate) fn new(owner: &DockCommandBarHost) -> Ref<Self> {
         instantiate(Self {

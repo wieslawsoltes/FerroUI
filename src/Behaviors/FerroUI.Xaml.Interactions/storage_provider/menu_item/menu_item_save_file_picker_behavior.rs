@@ -21,7 +21,7 @@ ferro_class_info!(MenuItemSaveFilePickerBehavior { new: MenuItemSaveFilePickerBe
 ferroui_base::ferro_impl_classes!(MenuItemSaveFilePickerBehavior: FerroObjectImpl, StyledElementImpl, SaveFilePickerBehaviorBaseImpl);
 
 ferroui_base::ferro_overrides! {
-    impl StyledElementBehaviorImpl for MenuItemSaveFilePickerBehavior {
+    ferroui_base::ferro_overrides! { impl StyledElementBehaviorImpl for MenuItemSaveFilePickerBehavior {
         fn on_attached_to_visual_tree(this: &Self) {
             Self::parent_on_attached_to_visual_tree(this);
 
@@ -47,7 +47,7 @@ ferroui_base::ferro_overrides! {
                 }
             }
         }
-    }
+    } }
 }
 
 impl MenuItemSaveFilePickerBehavior {

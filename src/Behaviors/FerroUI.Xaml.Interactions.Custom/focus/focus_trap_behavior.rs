@@ -34,7 +34,7 @@ ferro_properties! {
 }
 
 ferroui_base::ferro_overrides! {
-    impl BehaviorImpl for FocusTrapBehavior {
+    ferroui_base::ferro_overrides! { impl BehaviorImpl for FocusTrapBehavior {
         fn on_attached(this: &Self) {
             Self::parent_on_attached(this);
 
@@ -61,7 +61,7 @@ ferroui_base::ferro_overrides! {
 
             Self::parent_on_detaching(this);
         }
-    }
+    } }
 }
 
 impl FocusTrapBehavior {

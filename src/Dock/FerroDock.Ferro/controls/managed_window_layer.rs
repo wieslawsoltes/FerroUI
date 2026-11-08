@@ -70,7 +70,7 @@ impl FerroObjectImpl for ManagedWindowLayer {
         }
     }
 }
-impl TemplatedControlImpl for ManagedWindowLayer {
+ferroui_base::ferro_overrides! { impl TemplatedControlImpl for ManagedWindowLayer {
     fn on_apply_template(this: &Self, e: &TemplateAppliedEventArgs) {
         Self::parent_on_apply_template(this, e);
         this.overlay_canvas
@@ -78,8 +78,8 @@ impl TemplatedControlImpl for ManagedWindowLayer {
         this.cached_window_content_offset.set(None);
         this.attach_dock(this.dock());
     }
-}
-impl VisualImpl for ManagedWindowLayer {
+} }
+ferroui_base::ferro_overrides! { impl VisualImpl for ManagedWindowLayer {
     fn on_detached_from_visual_tree(this: &Self, e: &VisualTreeAttachmentEventArgs) {
         Self::parent_on_detached_from_visual_tree(this, e);
         this.detach_dock();
@@ -87,7 +87,7 @@ impl VisualImpl for ManagedWindowLayer {
             ManagedWindowRegistry::unregister_layer(&factory, &this.to_ref());
         }
     }
-}
+} }
 ferro_properties! {impl ManagedWindowLayer {
     /// Identifies the original owning Dock property.
     pub fn dock_property()->StyledProperty<Option<Rc<dyn IDock>>>{FerroProperty::register::<Self,_>("Dock",None)}

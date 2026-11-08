@@ -20,7 +20,7 @@ ferro_class!(BreakAction: StyledElementAction);
 ferro_class_info!(BreakAction { new: BreakAction::new });
 ferroui_base::ferro_impl_classes!(BreakAction: FerroObjectImpl, StyledElementImpl);
 
-impl StyledElementActionImpl for BreakAction {
+ferroui_base::ferro_overrides! { impl StyledElementActionImpl for BreakAction {
     fn execute(this: &Self, _sender: Option<&BoxedValue>, _parameter: Option<&BoxedValue>) -> Option<BoxedValue> {
         if !this.is_enabled() {
             return Some(Rc::new(false));
@@ -29,7 +29,7 @@ impl StyledElementActionImpl for BreakAction {
         // Deviation (DEVIATIONS.md, Behaviors): no debugger break (see the type).
         Some(Rc::new(true))
     }
-}
+} }
 
 impl BreakAction {
     /// Creates the class data; see [`ferroui_base::FerroObject::construct`].

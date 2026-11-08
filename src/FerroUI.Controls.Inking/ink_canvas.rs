@@ -80,13 +80,13 @@ impl FerroObjectImpl for InkCanvas {
     }
 }
 
-impl ControlImpl for InkCanvas {
+ferroui_base::ferro_overrides! { impl ControlImpl for InkCanvas {
     fn on_create_automation_peer(this: &Self) -> Ref<ferroui_controls::automation::peers::AutomationPeer> {
         InkCanvasAutomationPeer::new(this).upcast()
     }
-}
+} }
 
-impl LayoutableImpl for InkCanvas {
+ferroui_base::ferro_overrides! { impl LayoutableImpl for InkCanvas {
     fn measure_override(_this: &Self, _available_size: Size) -> Size {
         Size::default()
     }
@@ -96,9 +96,9 @@ impl LayoutableImpl for InkCanvas {
         this.presenter.set_size(final_size);
         final_size
     }
-}
+} }
 
-impl VisualImpl for InkCanvas {
+ferroui_base::ferro_overrides! { impl VisualImpl for InkCanvas {
     fn on_attached_to_visual_tree(this: &Self, e: &VisualTreeAttachmentEventArgs) {
         Self::parent_on_attached_to_visual_tree(this, e);
         if let Some(settings) = this
@@ -151,9 +151,9 @@ impl VisualImpl for InkCanvas {
         this.geometries.borrow_mut().clear();
         Self::parent_on_detached_from_visual_tree(this, e);
     }
-}
+} }
 
-impl InputElementImpl for InkCanvas {
+ferroui_base::ferro_overrides! { impl InputElementImpl for InkCanvas {
     fn on_pointer_pressed(this: &Self, e: &PointerPressedEventArgs) {
         Self::parent_on_pointer_pressed(this, e);
         if e.handled() || !this.is_effectively_enabled() {
@@ -265,7 +265,7 @@ impl InputElementImpl for InkCanvas {
         this.invalidate_visual();
         Self::parent_on_pointer_capture_lost(this, e);
     }
-}
+} }
 
 impl InkCanvas {
     pub fn construct() -> Self {

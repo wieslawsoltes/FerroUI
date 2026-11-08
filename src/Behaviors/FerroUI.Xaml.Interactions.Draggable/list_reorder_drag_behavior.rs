@@ -56,7 +56,7 @@ ferro_properties! {
 }
 
 ferroui_base::ferro_overrides! {
-    impl StyledElementBehaviorImpl for ListReorderDragBehavior {
+    ferroui_base::ferro_overrides! { impl StyledElementBehaviorImpl for ListReorderDragBehavior {
         fn on_attached_to_visual_tree(this: &Self) {
             Self::parent_on_attached_to_visual_tree(this);
 
@@ -118,7 +118,7 @@ ferroui_base::ferro_overrides! {
             Self::parent_on_detached_from_visual_tree(this);
             this.handlers.clear();
         }
-    }
+    } }
 }
 
 /// Not from the reference: the control an [`ITemplate`] built (`Build() is Control`): the value

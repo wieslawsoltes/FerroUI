@@ -46,7 +46,7 @@ impl FerroObjectImpl for ControlAutomationPeer {
     }
 }
 
-impl ControlAutomationPeerImpl for ControlAutomationPeer {
+ferroui_base::ferro_overrides! { impl ControlAutomationPeerImpl for ControlAutomationPeer {
     fn get_children_core(this: &Self) -> Option<Vec<Ref<AutomationPeer>>> {
         let owner = this.owner();
         let children = owner.visual_children_snapshot()?;
@@ -74,9 +74,9 @@ impl ControlAutomationPeerImpl for ControlAutomationPeer {
         // peer whose control is gone has no visual parent (upstream's peer holds the control).
         this.try_owner()?.get_visual_parent()
     }
-}
+} }
 
-impl AutomationPeerImpl for ControlAutomationPeer {
+ferroui_base::ferro_overrides! { impl AutomationPeerImpl for ControlAutomationPeer {
     fn is_element_available_core(this: &Self) -> bool {
         this.try_owner().is_some()
     }
@@ -310,7 +310,7 @@ impl AutomationPeerImpl for ControlAutomationPeer {
             }
         }
     }
-}
+} }
 
 /// The line separator of the platform.
 const NEW_LINE: &str = if cfg!(windows) { "\r\n" } else { "\n" };

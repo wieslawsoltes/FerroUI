@@ -113,7 +113,7 @@ ferro_properties! {
 }
 
 ferroui_base::ferro_overrides! {
-    impl StyledElementBehaviorImpl for AspectRatioBehavior {
+    ferroui_base::ferro_overrides! { impl StyledElementBehaviorImpl for AspectRatioBehavior {
         fn on_attached_to_visual_tree(this: &Self) {
             Self::parent_on_attached_to_visual_tree(this);
             this.stop_observing();
@@ -124,7 +124,7 @@ ferroui_base::ferro_overrides! {
             Self::parent_on_detached_from_visual_tree(this);
             this.stop_observing();
         }
-    }
+    } }
 }
 
 impl AspectRatioBehavior {

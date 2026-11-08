@@ -24,11 +24,11 @@ ferroui_base::ferro_impl_classes!(
 );
 
 ferroui_base::ferro_overrides! {
-    impl RoutedEventTriggerBaseOfTImpl for HoldingGestureTrigger {
+    ferroui_base::ferro_overrides! { impl RoutedEventTriggerBaseOfTImpl for HoldingGestureTrigger {
         fn routed_event(_this: &Self) -> RoutedEvent {
             InputElement::holding_event().as_routed_event()
         }
-    }
+    } }
 }
 
 impl HoldingGestureTrigger {

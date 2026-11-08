@@ -78,14 +78,14 @@ impl FerroObjectImpl for TextElement {
 }
 
 
-impl TextElementImpl for TextElement {
+ferroui_base::ferro_overrides! { impl TextElementImpl for TextElement {
     fn on_inline_host_changed(
         _this: &Self,
         _old_value: Option<&Rc<dyn IInlineHost>>,
         _new_value: Option<&Rc<dyn IInlineHost>>,
     ) {
     }
-}
+} }
 
 ferroui_base::ferro_properties! { impl TextElement {
     ferro_property!(

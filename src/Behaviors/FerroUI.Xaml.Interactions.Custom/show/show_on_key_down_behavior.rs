@@ -43,7 +43,7 @@ ferro_properties! {
 }
 
 ferroui_base::ferro_overrides! {
-    impl AttachedToVisualTreeBehaviorImpl for ShowOnKeyDownBehavior {
+    ferroui_base::ferro_overrides! { impl AttachedToVisualTreeBehaviorImpl for ShowOnKeyDownBehavior {
         /// Called when the behavior is attached to the visual tree.
         ///
         /// Returns a disposable that removes the event handler.
@@ -64,7 +64,7 @@ ferroui_base::ferro_overrides! {
                 false,
             ).detach()
         }
-    }
+    } }
 }
 
 impl ShowOnKeyDownBehavior {

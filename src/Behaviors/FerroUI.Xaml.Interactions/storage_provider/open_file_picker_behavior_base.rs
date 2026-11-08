@@ -59,13 +59,13 @@ ferroui_base::ferro_overrides! {
     }
 }
 
-impl OpenFilePickerBehaviorBaseImpl for OpenFilePickerBehaviorBase {
+ferroui_base::ferro_overrides! { impl OpenFilePickerBehaviorBaseImpl for OpenFilePickerBehaviorBase {
     fn on_pick(this: &Self, args: &FilePickerEventArgs) {
         for (_, handler) in this.pick.snapshot().iter() {
             handler(args);
         }
     }
-}
+} }
 
 impl OpenFilePickerBehaviorBase {
     /// Creates the class data; see [`ferroui_base::FerroObject::construct`].

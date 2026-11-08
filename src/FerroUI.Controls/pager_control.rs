@@ -281,13 +281,13 @@ impl FerroObjectImpl for PagerControl {
     }
 }
 
-impl ControlImpl for PagerControl {
+ferroui_base::ferro_overrides! { impl ControlImpl for PagerControl {
     fn on_create_automation_peer(this: &Self) -> Ref<AutomationPeer> {
         PagerControlAutomationPeer::new(this).upcast()
     }
-}
+} }
 
-impl TemplatedControlImpl for PagerControl {
+ferroui_base::ferro_overrides! { impl TemplatedControlImpl for PagerControl {
     fn on_apply_template(this: &Self, args: &TemplateAppliedEventArgs) {
         Self::parent_on_apply_template(this, args);
         drop(this.template_subscriptions.take());
@@ -402,9 +402,9 @@ impl TemplatedControlImpl for PagerControl {
 
         this.on_selected_page_index_change(-1);
     }
-}
+} }
 
-impl InputElementImpl for PagerControl {
+ferroui_base::ferro_overrides! { impl InputElementImpl for PagerControl {
     // OnRootGridKeyDown: the left and right keys move the focus in their direction, from the
     // element that has it inside the pager (the key down of the root grid of the template bubbles
     // to the control).
@@ -419,7 +419,7 @@ impl InputElementImpl for PagerControl {
             manager.try_move_focus(direction, None);
         }
     }
-}
+} }
 
 #[derive(Clone, Copy)]
 enum NavigationButton {

@@ -71,7 +71,7 @@ impl FerroObjectImpl for ButtonSpinner {
     }
 }
 
-impl InputElementImpl for ButtonSpinner {
+ferroui_base::ferro_overrides! { impl InputElementImpl for ButtonSpinner {
     fn on_pointer_released(this: &Self, e: &PointerReleasedEventArgs) {
         Self::parent_on_pointer_released(this, e);
 
@@ -145,27 +145,27 @@ impl InputElementImpl for ButtonSpinner {
             e.set_handled(true);
         }
     }
-}
+} }
 
-impl TemplatedControlImpl for ButtonSpinner {
+ferroui_base::ferro_overrides! { impl TemplatedControlImpl for ButtonSpinner {
     fn on_apply_template(this: &Self, e: &TemplateAppliedEventArgs) {
         this.set_increase_button(e.name_scope().find_as::<Button>("PART_IncreaseButton"));
         this.set_decrease_button(e.name_scope().find_as::<Button>("PART_DecreaseButton"));
         this.set_button_usage();
     }
-}
+} }
 
-impl SpinnerImpl for ButtonSpinner {
+ferroui_base::ferro_overrides! { impl SpinnerImpl for ButtonSpinner {
     fn on_valid_spin_direction_changed(this: &Self, _old_value: ValidSpinDirections, _new_value: ValidSpinDirections) {
         this.set_button_usage();
     }
-}
+} }
 
-impl ButtonSpinnerImpl for ButtonSpinner {
+ferroui_base::ferro_overrides! { impl ButtonSpinnerImpl for ButtonSpinner {
     fn on_allow_spin_changed(this: &Self, _old_value: bool, _new_value: bool) {
         this.set_button_usage();
     }
-}
+} }
 
 impl ButtonSpinner {
     /// The named parts expected in the control template, in addition to

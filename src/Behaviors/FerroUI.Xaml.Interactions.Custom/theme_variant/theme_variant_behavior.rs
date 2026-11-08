@@ -36,7 +36,7 @@ ferro_properties! {
 }
 
 ferroui_base::ferro_overrides! {
-    impl AttachedToVisualTreeBehaviorImpl for ThemeVariantBehavior {
+    ferroui_base::ferro_overrides! { impl AttachedToVisualTreeBehaviorImpl for ThemeVariantBehavior {
         fn on_attached_to_visual_tree_override(this: &Self) -> Rc<dyn IDisposable> {
             let Some(associated_object) = this.associated_object_as::<ThemeVariantScope>() else {
                 return DisposableAction::empty();
@@ -55,7 +55,7 @@ ferroui_base::ferro_overrides! {
                 }
             })
         }
-    }
+    } }
 }
 
 ferroui_base::ferro_overrides! {

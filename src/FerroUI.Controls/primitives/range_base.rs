@@ -48,7 +48,7 @@ impl FerroObjectImpl for RangeBase {
     }
 }
 
-impl StyledElementImpl for RangeBase {
+ferroui_base::ferro_overrides! { impl StyledElementImpl for RangeBase {
     fn on_initialized(this: &Self) {
         Self::parent_on_initialized(this);
 
@@ -65,7 +65,7 @@ impl StyledElementImpl for RangeBase {
         Self::parent_on_data_context_end_update(this);
         this.is_data_context_changing.set(false);
     }
-}
+} }
 
 ferroui_base::ferro_properties! { impl RangeBase {
     ferro_property!(

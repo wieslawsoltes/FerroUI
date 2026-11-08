@@ -51,14 +51,14 @@ ferro_properties! {
     }
 }
 
-impl StyledElementActionImpl for AddItemToItemsControlAction {
+ferroui_base::ferro_overrides! { impl StyledElementActionImpl for AddItemToItemsControlAction {
     /// Executes the action.
     ///
     /// Returns true if the item was added; else false.
     fn execute(this: &Self, _sender: Option<&BoxedValue>, _parameter: Option<&BoxedValue>) -> Option<BoxedValue> {
         Some(Rc::new(this.execute_core()))
     }
-}
+} }
 
 impl AddItemToItemsControlAction {
     /// Creates the class data; see [`ferroui_base::FerroObject::construct`].

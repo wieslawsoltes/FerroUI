@@ -293,7 +293,7 @@ impl FerroObjectImpl for MaterialSnackbarHost {
     }
 }
 
-impl VisualImpl for MaterialSnackbarHost {
+ferroui_base::ferro_overrides! { impl VisualImpl for MaterialSnackbarHost {
     fn on_attached_to_visual_tree(this: &Self, e: &VisualTreeAttachmentEventArgs) {
         Self::parent_on_attached_to_visual_tree(this, e);
         let weak = this.to_ref().downgrade();
@@ -316,9 +316,9 @@ impl VisualImpl for MaterialSnackbarHost {
         }
         Self::parent_on_detached_from_visual_tree(this, e);
     }
-}
+} }
 
-impl TemplatedControlImpl for MaterialSnackbarHost {
+ferroui_base::ferro_overrides! { impl TemplatedControlImpl for MaterialSnackbarHost {
     fn on_apply_template(this: &Self, e: &TemplateAppliedEventArgs) {
         Self::parent_on_apply_template(this, e);
         if let Some(previous) = this.items.borrow_mut().take() {
@@ -339,7 +339,7 @@ impl TemplatedControlImpl for MaterialSnackbarHost {
         }
         this.update_activity();
     }
-}
+} }
 
 ferro_properties! { impl MaterialSnackbarHost {
     pub fn reduced_motion_property() -> StyledProperty<bool> {
@@ -820,13 +820,13 @@ impl FerroObjectImpl for MaterialSnackbar {
     }
 }
 
-impl ControlImpl for MaterialSnackbar {
+ferroui_base::ferro_overrides! { impl ControlImpl for MaterialSnackbar {
     fn on_create_automation_peer(this: &Self) -> Ref<AutomationPeer> {
         ControlAutomationPeer::new(this).upcast()
     }
-}
+} }
 
-impl TemplatedControlImpl for MaterialSnackbar {
+ferroui_base::ferro_overrides! { impl TemplatedControlImpl for MaterialSnackbar {
     fn on_apply_template(this: &Self, e: &TemplateAppliedEventArgs) {
         Self::parent_on_apply_template(this, e);
         remove_button_handler(this.action_button.borrow_mut().take());
@@ -859,7 +859,7 @@ impl TemplatedControlImpl for MaterialSnackbar {
             *this.dismiss_button.borrow_mut() = Some((button.downgrade(), token));
         }
     }
-}
+} }
 
 ferro_properties! { impl MaterialSnackbar {
     pub fn message_property() -> StyledProperty<String> { FerroProperty::register::<MaterialSnackbar, _>("Message", String::new()) }

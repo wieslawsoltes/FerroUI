@@ -103,7 +103,7 @@ impl FerroObjectImpl for TreeDataGridRow {
     }
 }
 
-impl StyledElementImpl for TreeDataGridRow {
+ferroui_base::ferro_overrides! { impl StyledElementImpl for TreeDataGridRow {
     fn on_attached_to_logical_tree(this: &Self, e: &LogicalTreeAttachmentEventArgs) {
         *this.tree_data_grid.borrow_mut() =
             this.find_logical_ancestor_of_type::<TreeDataGrid>(false).map(|tree_data_grid| tree_data_grid.downgrade());
@@ -114,9 +114,9 @@ impl StyledElementImpl for TreeDataGridRow {
         *this.tree_data_grid.borrow_mut() = None;
         Self::parent_on_detached_from_logical_tree(this, e);
     }
-}
+} }
 
-impl VisualImpl for TreeDataGridRow {
+ferroui_base::ferro_overrides! { impl VisualImpl for TreeDataGridRow {
     fn on_attached_to_visual_tree(this: &Self, e: &VisualTreeAttachmentEventArgs) {
         Self::parent_on_attached_to_visual_tree(this, e);
 
@@ -128,9 +128,9 @@ impl VisualImpl for TreeDataGridRow {
             }
         }
     }
-}
+} }
 
-impl InputElementImpl for TreeDataGridRow {
+ferroui_base::ferro_overrides! { impl InputElementImpl for TreeDataGridRow {
     fn on_pointer_pressed(this: &Self, e: &PointerPressedEventArgs) {
         Self::parent_on_pointer_pressed(this, e);
         if !e.handled() {
@@ -187,15 +187,15 @@ impl InputElementImpl for TreeDataGridRow {
         this.mouse_down_position.set(INVALID_POINT);
         *this.pressed_event_args.borrow_mut() = None;
     }
-}
+} }
 
-impl ControlImpl for TreeDataGridRow {
+ferroui_base::ferro_overrides! { impl ControlImpl for TreeDataGridRow {
     fn on_create_automation_peer(this: &Self) -> Ref<AutomationPeer> {
         crate::automation::peers::TreeDataGridRowAutomationPeer::new(this).upcast()
     }
-}
+} }
 
-impl TemplatedControlImpl for TreeDataGridRow {
+ferroui_base::ferro_overrides! { impl TemplatedControlImpl for TreeDataGridRow {
     fn on_apply_template(this: &Self, e: &TemplateAppliedEventArgs) {
         let old_cells_presenter = this.cells_presenter.borrow_mut().take();
         if let Some(old_cells_presenter) = old_cells_presenter {
@@ -216,15 +216,15 @@ impl TemplatedControlImpl for TreeDataGridRow {
             }
         }
     }
-}
+} }
 
-impl TreeDataGridRowImpl for TreeDataGridRow {
+ferroui_base::ferro_overrides! { impl TreeDataGridRowImpl for TreeDataGridRow {
     fn on_realized(_this: &Self, _row_index: i32) {}
 
     fn on_row_index_changed(_this: &Self, _old_row_index: i32, _new_row_index: i32) {}
 
     fn on_unrealizing(_this: &Self, _row_index: i32, _reason: TreeDataGridRowUnrealizeReason) {}
-}
+} }
 
 impl TreeDataGridRow {
     /// The pseudoclasses set by the class.

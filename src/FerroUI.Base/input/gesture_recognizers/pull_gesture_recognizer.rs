@@ -28,7 +28,7 @@ ferro_class!(PullGestureRecognizer: GestureRecognizer);
 crate::ferro_class_info!(PullGestureRecognizer { new: PullGestureRecognizer::new });
 ferro_impl_classes!(PullGestureRecognizer: FerroObjectImpl, StyledElementImpl);
 
-impl GestureRecognizerImpl for PullGestureRecognizer {
+crate::ferro_overrides! { impl GestureRecognizerImpl for PullGestureRecognizer {
     fn pointer_capture_lost(this: &Self, pointer: &Rc<dyn IPointer>) {
         if this.is_tracking(pointer) {
             this.end_pull();
@@ -111,7 +111,7 @@ impl GestureRecognizerImpl for PullGestureRecognizer {
             this.end_pull();
         }
     }
-}
+} }
 
 crate::ferro_properties! { impl PullGestureRecognizer {
     ferro_property!(

@@ -69,7 +69,7 @@ impl FerroObjectImpl for ManagedFileChooser {
     }
 }
 
-impl StyledElementImpl for ManagedFileChooser {
+ferroui_base::ferro_overrides! { impl StyledElementImpl for ManagedFileChooser {
     fn on_data_context_changed(this: &Self) {
         Self::parent_on_data_context_changed(this);
 
@@ -107,14 +107,14 @@ impl StyledElementImpl for ManagedFileChooser {
         )
         .detach();
     }
-}
+} }
 
-impl TemplatedControlImpl for ManagedFileChooser {
+ferroui_base::ferro_overrides! { impl TemplatedControlImpl for ManagedFileChooser {
     fn on_apply_template(this: &Self, e: &TemplateAppliedEventArgs) {
         *this.quick_links_root.borrow_mut() = Some(e.name_scope().get_as::<Control>("PART_QuickLinks"));
         *this.files_view.borrow_mut() = Some(e.name_scope().get_as::<ListBox>("PART_Files"));
     }
-}
+} }
 
 impl ManagedFileChooser {
     pub fn construct() -> Self {

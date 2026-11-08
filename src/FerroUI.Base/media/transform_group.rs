@@ -102,7 +102,7 @@ impl FerroObjectImpl for TransformGroup {
     }
 }
 
-impl TransformImpl for TransformGroup {
+crate::ferro_overrides! { impl TransformImpl for TransformGroup {
     fn value(this: &Self) -> Matrix {
         if let Some(matrix) = this.last_matrix.get() {
             return matrix;
@@ -117,7 +117,7 @@ impl TransformImpl for TransformGroup {
         this.last_matrix.set(Some(matrix));
         matrix
     }
-}
+} }
 
 crate::ferro_properties! { impl TransformGroup {
     ferro_property!(pub fn children_property() -> StyledProperty<Option<Transforms>> {

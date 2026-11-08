@@ -52,11 +52,11 @@ ferro_class_info!(FramePage {
 });
 ferro_impl_classes!(FramePage: VisualImpl, LayoutableImpl, InteractiveImpl, InputElementImpl, ControlImpl, TemplatedControlImpl, ContentControlImpl);
 
-impl StyledElementImpl for FramePage {
+ferroui_base::ferro_overrides! { impl StyledElementImpl for FramePage {
     fn style_key_override(_this: &Self) -> &'static TypeInfo {
         UserControl::TYPE
     }
-}
+} }
 
 impl FerroObjectImpl for FramePage {
     fn on_property_changed(this: &Self, change: &FerroPropertyChangedEventArgs<'_>) {
@@ -73,11 +73,11 @@ impl FerroObjectImpl for FramePage {
     }
 }
 
-impl FramePageImpl for FramePage {
+ferroui_base::ferro_overrides! { impl FramePageImpl for FramePage {
     fn on_navigating_from(_this: &Self, _args: &NavigatingCancelEventArgs) {}
     fn on_navigated_from(_this: &Self, _args: &NavigationEventArgs) {}
     fn on_navigated_to(_this: &Self, _args: &NavigationEventArgs) {}
-}
+} }
 
 ferro_properties! {
     impl FramePage {

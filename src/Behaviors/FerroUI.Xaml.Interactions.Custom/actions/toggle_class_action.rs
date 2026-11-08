@@ -45,7 +45,7 @@ ferro_properties! {
     }
 }
 
-impl StyledElementActionImpl for ToggleClassAction {
+ferroui_base::ferro_overrides! { impl StyledElementActionImpl for ToggleClassAction {
     fn execute(this: &Self, sender: Option<&BoxedValue>, _parameter: Option<&BoxedValue>) -> Option<BoxedValue> {
         if !this.is_enabled() {
             return Some(Rc::new(false));
@@ -69,7 +69,7 @@ impl StyledElementActionImpl for ToggleClassAction {
 
         Some(Rc::new(true))
     }
-}
+} }
 
 impl ToggleClassAction {
     /// Creates the class data; see [`ferroui_base::FerroObject::construct`].

@@ -33,7 +33,7 @@ ferro_properties! {
 }
 
 ferroui_base::ferro_overrides! {
-    impl StyledElementBehaviorImpl for PointerOverCursorBehavior {
+    ferroui_base::ferro_overrides! { impl StyledElementBehaviorImpl for PointerOverCursorBehavior {
         fn on_attached_to_visual_tree(this: &Self) {
             let Some(associated_object) = this.associated_object_as::<InputElement>() else {
                 return;
@@ -73,7 +73,7 @@ ferroui_base::ferro_overrides! {
                 this.remove_handlers(&associated_object);
             }
         }
-    }
+    } }
 }
 
 impl PointerOverCursorBehavior {

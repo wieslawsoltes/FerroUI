@@ -313,7 +313,7 @@ impl BusyOverlayControl {
         Self::handle(this)
     }
 }
-impl VisualImpl for BusyOverlayControl {
+ferroui_base::ferro_overrides! { impl VisualImpl for BusyOverlayControl {
     fn on_attached_to_visual_tree(this: &Self, e: &VisualTreeAttachmentEventArgs) {
         Self::parent_on_attached_to_visual_tree(this, e);
         this.on_attached_to_visual_tree();
@@ -322,7 +322,7 @@ impl VisualImpl for BusyOverlayControl {
         Self::parent_on_detached_from_visual_tree(this, e);
         this.on_detached_from_visual_tree();
     }
-}
+} }
 struct ControlHandle(Ref<BusyOverlayControl>);
 impl IOverlayContentHost for ControlHandle {
     fn content(&self) -> Option<BoxedValue> {

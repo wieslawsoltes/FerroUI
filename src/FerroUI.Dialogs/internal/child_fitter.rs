@@ -17,7 +17,7 @@ ferro_class_info!(ChildFitter { new: ChildFitter::new });
 
 impl FerroObjectImpl for ChildFitter {}
 
-impl LayoutableImpl for ChildFitter {
+ferroui_base::ferro_overrides! { impl LayoutableImpl for ChildFitter {
     fn measure_override(_this: &Self, _available_size: Size) -> Size {
         Size::new(0.0, 0.0)
     }
@@ -29,7 +29,7 @@ impl LayoutableImpl for ChildFitter {
         Self::parent_arrange_override(this, final_size);
         final_size
     }
-}
+} }
 
 impl ChildFitter {
     pub fn construct() -> Self {

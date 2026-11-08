@@ -59,7 +59,7 @@ impl FerroObjectImpl for ColorPreviewer {
     }
 }
 
-impl TemplatedControlImpl for ColorPreviewer {
+ferroui_base::ferro_overrides! { impl TemplatedControlImpl for ColorPreviewer {
     fn on_apply_template(this: &Self, e: &TemplateAppliedEventArgs) {
         // Remove any existing events present if the control was previously loaded then unloaded
         this.connect_events(false);
@@ -74,15 +74,15 @@ impl TemplatedControlImpl for ColorPreviewer {
 
         Self::parent_on_apply_template(this, e);
     }
-}
+} }
 
-impl ColorPreviewerImpl for ColorPreviewer {
+ferroui_base::ferro_overrides! { impl ColorPreviewerImpl for ColorPreviewer {
     fn on_color_changed(this: &Self, e: &ColorChangedEventArgs) {
         for (_, handler) in this.color_changed.snapshot().iter() {
             handler(e);
         }
     }
-}
+} }
 
 impl ColorPreviewer {
     /// The named parts expected in the control template.

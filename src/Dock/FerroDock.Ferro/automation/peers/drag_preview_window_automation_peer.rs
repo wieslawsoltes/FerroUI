@@ -15,7 +15,7 @@ pub(crate) struct DragPreviewWindowAutomationPeer {
 ferro_class!(DragPreviewWindowAutomationPeer:WindowAutomationPeer);
 ferroui_base::ferro_class_info!(DragPreviewWindowAutomationPeer {});
 ferro_impl_classes!(DragPreviewWindowAutomationPeer:FerroObjectImpl,ControlAutomationPeerImpl);
-impl AutomationPeerImpl for DragPreviewWindowAutomationPeer {
+ferroui_base::ferro_overrides! { impl AutomationPeerImpl for DragPreviewWindowAutomationPeer {
     fn get_class_name_core(_this: &Self) -> String {
         "DragPreviewWindow".into()
     }
@@ -46,7 +46,7 @@ impl AutomationPeerImpl for DragPreviewWindowAutomationPeer {
     fn is_content_element_core(_this: &Self) -> bool {
         false
     }
-}
+} }
 impl DragPreviewWindowAutomationPeer {
     pub(crate) fn new(owner: &DragPreviewWindow) -> Ref<Self> {
         instantiate(Self {

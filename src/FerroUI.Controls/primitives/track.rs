@@ -67,7 +67,7 @@ impl FerroObjectImpl for Track {
     }
 }
 
-impl LayoutableImpl for Track {
+ferroui_base::ferro_overrides! { impl LayoutableImpl for Track {
     fn measure_override(this: &Self, available_size: Size) -> Size {
         let mut desired_size = Size::new(0.0, 0.0);
 
@@ -179,9 +179,9 @@ impl LayoutableImpl for Track {
         this.last_drag.set(Vector::default());
         arrange_size
     }
-}
+} }
 
-impl TrackImpl for Track {
+ferroui_base::ferro_overrides! { impl TrackImpl for Track {
     fn value_from_point(this: &Self, point: Point) -> f64 {
         // Find the distance from the center of the thumb to the given point.
         let val = if this.orientation() == Orientation::Horizontal {
@@ -211,7 +211,7 @@ impl TrackImpl for Track {
             -1.0 * scale * vertical * this.density.get()
         }
     }
-}
+} }
 
 impl Track {
     /// The pseudoclasses set by the class.

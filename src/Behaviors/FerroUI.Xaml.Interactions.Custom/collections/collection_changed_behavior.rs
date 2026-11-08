@@ -88,7 +88,7 @@ ferro_properties! {
 }
 
 ferroui_base::ferro_overrides! {
-    impl DisposingBehaviorImpl for CollectionChangedBehavior {
+    ferroui_base::ferro_overrides! { impl DisposingBehaviorImpl for CollectionChangedBehavior {
         fn on_attached_override(this: &Self) -> Rc<dyn IDisposable> {
             this.observe_collection(this.collection());
 
@@ -99,7 +99,7 @@ ferroui_base::ferro_overrides! {
                 }
             })
         }
-    }
+    } }
 }
 
 ferroui_base::ferro_overrides! {

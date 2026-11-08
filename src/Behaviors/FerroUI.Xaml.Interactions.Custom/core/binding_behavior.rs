@@ -64,7 +64,7 @@ ferro_properties! {
 }
 
 ferroui_base::ferro_overrides! {
-    impl AttachedToVisualTreeBehaviorImpl for BindingBehavior {
+    ferroui_base::ferro_overrides! { impl AttachedToVisualTreeBehaviorImpl for BindingBehavior {
         /// Applies the binding when the behavior is attached to the visual tree.
         ///
         /// Returns a disposable that clears the binding when disposed.
@@ -78,7 +78,7 @@ ferroui_base::ferro_overrides! {
 
             DisposableAction::empty()
         }
-    }
+    } }
 }
 
 impl BindingBehavior {

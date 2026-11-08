@@ -111,7 +111,7 @@ impl FerroObjectImpl for MaterialSearchView {
     }
 }
 
-impl VisualImpl for MaterialSearchView {
+ferroui_base::ferro_overrides! { impl VisualImpl for MaterialSearchView {
     fn on_attached_to_visual_tree(this: &Self, event: &VisualTreeAttachmentEventArgs) {
         Self::parent_on_attached_to_visual_tree(this, event);
         let weak = this.to_ref().downgrade();
@@ -135,9 +135,9 @@ impl VisualImpl for MaterialSearchView {
         this.progress.borrow_mut().finish();
         Self::parent_on_detached_from_visual_tree(this, event);
     }
-}
+} }
 
-impl LayoutableImpl for MaterialSearchView {
+ferroui_base::ferro_overrides! { impl LayoutableImpl for MaterialSearchView {
     fn measure_override(this: &Self, available: Size) -> Size {
         let first = Self::parent_measure_override(this, available);
         // The top level has no arranged bounds during its first measure. Use
@@ -180,9 +180,9 @@ impl LayoutableImpl for MaterialSearchView {
             first
         }
     }
-}
+} }
 
-impl TemplatedControlImpl for MaterialSearchView {
+ferroui_base::ferro_overrides! { impl TemplatedControlImpl for MaterialSearchView {
     fn on_apply_template(this: &Self, event: &TemplateAppliedEventArgs) {
         Self::parent_on_apply_template(this, event);
         drop(this.subscriptions.take());
@@ -235,9 +235,9 @@ impl TemplatedControlImpl for MaterialSearchView {
         }
         this.apply_progress();
     }
-}
+} }
 
-impl InputElementImpl for MaterialSearchView {
+ferroui_base::ferro_overrides! { impl InputElementImpl for MaterialSearchView {
     fn on_got_focus(this: &Self, event: &FocusChangedEventArgs) {
         Self::parent_on_got_focus(this, event);
         if this.expand_on_focus()
@@ -295,7 +295,7 @@ impl InputElementImpl for MaterialSearchView {
             _ => {}
         }
     }
-}
+} }
 
 impl MaterialSearchView {
     pub fn construct() -> Self {

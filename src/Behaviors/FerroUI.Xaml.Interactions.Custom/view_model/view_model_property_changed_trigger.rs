@@ -39,7 +39,7 @@ ferro_properties! {
 }
 
 ferroui_base::ferro_overrides! {
-    impl StyledElementBehaviorImpl for ViewModelPropertyChangedTrigger {
+    ferroui_base::ferro_overrides! { impl StyledElementBehaviorImpl for ViewModelPropertyChangedTrigger {
         fn on_attached(this: &Self) {
             Self::parent_on_attached(this);
 
@@ -76,7 +76,7 @@ ferroui_base::ferro_overrides! {
                 }
             }
         }
-    }
+    } }
 }
 
 impl ViewModelPropertyChangedTrigger {

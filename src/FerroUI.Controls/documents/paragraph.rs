@@ -56,7 +56,7 @@ impl FerroObjectImpl for Paragraph {
     }
 }
 
-impl TextElementImpl for Paragraph {
+ferroui_base::ferro_overrides! { impl TextElementImpl for Paragraph {
     fn on_inline_host_changed(
         this: &Self,
         old_value: Option<&Rc<dyn IInlineHost>>,
@@ -65,9 +65,9 @@ impl TextElementImpl for Paragraph {
         Self::parent_on_inline_host_changed(this, old_value, new_value);
         this.inlines.set_inline_host(new_value.cloned());
     }
-}
+} }
 
-impl BlockImpl for Paragraph {
+ferroui_base::ferro_overrides! { impl BlockImpl for Paragraph {
     fn text(this: &Self) -> String {
         this.inlines.text().unwrap_or_default()
     }
@@ -85,7 +85,7 @@ impl BlockImpl for Paragraph {
         }
         changed
     }
-}
+} }
 
 ferroui_base::ferro_properties! {
     impl Paragraph {

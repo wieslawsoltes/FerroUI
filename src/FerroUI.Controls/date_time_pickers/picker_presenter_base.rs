@@ -38,7 +38,7 @@ ferro_impl_classes!(
     TemplatedControlImpl
 );
 
-impl PickerPresenterBaseImpl for PickerPresenterBase {
+ferroui_base::ferro_overrides! { impl PickerPresenterBaseImpl for PickerPresenterBase {
     fn on_confirmed(this: &Self) {
         for (_, handler) in this.confirmed.snapshot().iter() {
             handler();
@@ -50,7 +50,7 @@ impl PickerPresenterBaseImpl for PickerPresenterBase {
             handler();
         }
     }
-}
+} }
 
 impl PickerPresenterBase {
     /// Creates the class data; see [`ferroui_base::FerroObject::construct`].

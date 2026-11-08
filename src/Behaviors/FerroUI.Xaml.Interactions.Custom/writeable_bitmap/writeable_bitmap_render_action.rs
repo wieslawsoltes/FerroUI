@@ -39,7 +39,7 @@ ferro_properties! {
     }
 }
 
-impl StyledElementActionImpl for WriteableBitmapRenderAction {
+ferroui_base::ferro_overrides! { impl StyledElementActionImpl for WriteableBitmapRenderAction {
     fn execute(this: &Self, _sender: Option<&BoxedValue>, _parameter: Option<&BoxedValue>) -> Option<BoxedValue> {
         if !this.is_enabled() {
             return Some(Rc::new(false));
@@ -52,7 +52,7 @@ impl StyledElementActionImpl for WriteableBitmapRenderAction {
         renderer.render(&bitmap);
         Some(Rc::new(true))
     }
-}
+} }
 
 impl WriteableBitmapRenderAction {
     /// Creates the class data; see [`ferroui_base::FerroObject::construct`].

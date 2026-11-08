@@ -102,13 +102,13 @@ impl FerroObjectImpl for MaskedTextBox {
     }
 }
 
-impl StyledElementImpl for MaskedTextBox {
+ferroui_base::ferro_overrides! { impl StyledElementImpl for MaskedTextBox {
     fn style_key_override(_this: &Self) -> &'static TypeInfo {
         <TextBox as StaticType>::TYPE
     }
-}
+} }
 
-impl InputElementImpl for MaskedTextBox {
+ferroui_base::ferro_overrides! { impl InputElementImpl for MaskedTextBox {
     fn on_got_focus(this: &Self, e: &FocusChangedEventArgs) {
         if this.hide_prompt_on_leave() {
             if let Some(provider) = this.mask_provider() {
@@ -318,9 +318,9 @@ impl InputElementImpl for MaskedTextBox {
 
         Self::parent_on_text_input(this, e);
     }
-}
+} }
 
-impl TextBoxImpl for MaskedTextBox {
+ferroui_base::ferro_overrides! { impl TextBoxImpl for MaskedTextBox {
     fn coerce_text(this: &Self, mut text: Option<String>) -> Option<String> {
         if !this.ignore_text_changes.get() {
             if let Some(provider) = this.mask_provider() {
@@ -338,7 +338,7 @@ impl TextBoxImpl for MaskedTextBox {
 
         Self::parent_coerce_text(this, text)
     }
-}
+} }
 
 ferroui_base::ferro_properties! { impl MaskedTextBox {
     ferro_property!(

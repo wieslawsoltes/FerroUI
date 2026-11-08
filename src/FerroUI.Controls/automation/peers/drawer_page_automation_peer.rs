@@ -35,9 +35,9 @@ impl FerroObjectImpl for DrawerPageAutomationPeer {
     }
 }
 
-impl ControlAutomationPeerImpl for DrawerPageAutomationPeer {}
+ferroui_base::ferro_impl_classes!(DrawerPageAutomationPeer: ControlAutomationPeerImpl);
 
-impl AutomationPeerImpl for DrawerPageAutomationPeer {
+ferroui_base::ferro_overrides! { impl AutomationPeerImpl for DrawerPageAutomationPeer {
     fn get_automation_control_type_core(_this: &Self) -> AutomationControlType {
         AutomationControlType::Pane
     }
@@ -51,7 +51,7 @@ impl AutomationPeerImpl for DrawerPageAutomationPeer {
 
         result
     }
-}
+} }
 
 impl IExpandCollapseProvider for ProviderAdapter<DrawerPageAutomationPeer> {
     fn peer(&self) -> Ref<AutomationPeer> {

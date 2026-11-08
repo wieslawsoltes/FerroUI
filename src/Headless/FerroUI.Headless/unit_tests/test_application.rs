@@ -49,7 +49,7 @@ impl NewApplication for TestApplication {
     }
 }
 
-impl ApplicationImpl for TestApplication {}
+ferroui_base::ferro_impl_classes!(TestApplication: ApplicationImpl);
 
 ferroui_base::ferro_thread_local! {
     /// The isolation of the test assembly whose session runs on this thread: the compilation

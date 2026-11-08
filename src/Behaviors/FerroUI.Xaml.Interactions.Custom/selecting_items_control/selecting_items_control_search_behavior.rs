@@ -98,7 +98,7 @@ ferro_properties! {
 }
 
 ferroui_base::ferro_overrides! {
-    impl StyledElementBehaviorImpl for SelectingItemsControlSearchBehavior {
+    ferroui_base::ferro_overrides! { impl StyledElementBehaviorImpl for SelectingItemsControlSearchBehavior {
         fn on_attached_to_visual_tree(this: &Self) {
             if let Some(search_box) = this.search_box() {
                 this.remove_search_box_handlers();
@@ -126,7 +126,7 @@ ferroui_base::ferro_overrides! {
         fn on_detached_from_visual_tree(this: &Self) {
             this.remove_search_box_handlers();
         }
-    }
+    } }
 }
 
 impl SelectingItemsControlSearchBehavior {

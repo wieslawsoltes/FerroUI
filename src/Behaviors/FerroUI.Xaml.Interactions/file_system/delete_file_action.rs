@@ -26,7 +26,7 @@ ferro_properties! {
     }
 }
 
-impl StyledElementActionImpl for DeleteFileAction {
+ferroui_base::ferro_overrides! { impl StyledElementActionImpl for DeleteFileAction {
     /// Deletes the file. Returns true if it was deleted; else false.
     fn execute(this: &Self, _sender: Option<&BoxedValue>, _parameter: Option<&BoxedValue>) -> Option<BoxedValue> {
         let Some(path) = this.path().filter(|path| !path.is_empty() && std::path::Path::new(path).is_file()) else {
@@ -35,7 +35,7 @@ impl StyledElementActionImpl for DeleteFileAction {
 
         Some(Rc::new(std::fs::remove_file(path).is_ok()))
     }
-}
+} }
 
 impl DeleteFileAction {
     /// Creates the class data; see [`ferroui_base::FerroObject::construct`].

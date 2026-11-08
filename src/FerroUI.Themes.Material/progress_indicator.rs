@@ -80,7 +80,7 @@ impl FerroObjectImpl for MaterialProgressIndicator {
     }
 }
 
-impl LayoutableImpl for MaterialProgressIndicator {
+ferroui_base::ferro_overrides! { impl LayoutableImpl for MaterialProgressIndicator {
     fn measure_override(this: &Self, available: Size) -> Size {
         let thickness = finite_nonnegative(this.stroke_thickness(), 4.0);
         let desired = if this.is_circular() {
@@ -103,9 +103,9 @@ impl LayoutableImpl for MaterialProgressIndicator {
             desired.height.min(available.height),
         )
     }
-}
+} }
 
-impl VisualImpl for MaterialProgressIndicator {
+ferroui_base::ferro_overrides! { impl VisualImpl for MaterialProgressIndicator {
     fn bypass_flow_direction_policies(this: &Self) -> bool {
         this.is_circular()
     }
@@ -154,7 +154,7 @@ impl VisualImpl for MaterialProgressIndicator {
             this.draw_linear(dc, bounds, thickness, gap, phase);
         }
     }
-}
+} }
 
 ferro_properties! { impl MaterialProgressIndicator {
     /// Progress percentage, clamped to 0–100 when rendered.

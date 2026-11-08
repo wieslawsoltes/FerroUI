@@ -20,7 +20,7 @@ ferro_class_info!(SelectAllOnFocusBehavior { new: SelectAllOnFocusBehavior::new 
 ferroui_base::ferro_impl_classes!(SelectAllOnFocusBehavior: FerroObjectImpl);
 
 ferroui_base::ferro_overrides! {
-    impl BehaviorImpl for SelectAllOnFocusBehavior {
+    ferroui_base::ferro_overrides! { impl BehaviorImpl for SelectAllOnFocusBehavior {
         fn on_attached_to_visual_tree(this: &Self) {
             Self::parent_on_attached_to_visual_tree(this);
 
@@ -44,7 +44,7 @@ ferroui_base::ferro_overrides! {
 
             this.remove_got_focus_handler();
         }
-    }
+    } }
 }
 
 impl SelectAllOnFocusBehavior {

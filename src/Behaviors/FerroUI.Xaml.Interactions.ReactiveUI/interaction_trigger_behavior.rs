@@ -139,7 +139,7 @@ ferro_properties! {
 }
 
 ferroui_base::ferro_overrides! {
-    impl StyledElementBehaviorImpl for InteractionTriggerBehavior {
+    ferroui_base::ferro_overrides! { impl StyledElementBehaviorImpl for InteractionTriggerBehavior {
         fn on_attached_to_visual_tree(this: &Self) {
             Self::parent_on_attached_to_visual_tree(this);
 
@@ -163,7 +163,7 @@ ferroui_base::ferro_overrides! {
 
             drop(this.disposable.take());
         }
-    }
+    } }
 }
 
 impl InteractionTriggerBehavior {

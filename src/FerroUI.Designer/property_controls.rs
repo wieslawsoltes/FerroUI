@@ -209,7 +209,7 @@ impl PropertyNumberScrubber {
         }
     }
 }
-impl InputElementImpl for PropertyNumberScrubber {
+ferroui_base::ferro_overrides! { impl InputElementImpl for PropertyNumberScrubber {
     fn on_pointer_pressed(this: &Self, event: &PointerPressedEventArgs) {
         if !event.properties().is_left_button_pressed {
             return;
@@ -294,8 +294,8 @@ impl InputElementImpl for PropertyNumberScrubber {
         }
         event.set_handled(true);
     }
-}
-impl VisualImpl for PropertyNumberScrubber {
+} }
+ferroui_base::ferro_overrides! { impl VisualImpl for PropertyNumberScrubber {
     fn render(this: &Self, context: &mut DrawingContext) {
         let bounds = Rect::new(0.0, 0.0, this.bounds().width, this.bounds().height);
         let clip = context.push_clip(bounds);
@@ -335,7 +335,7 @@ impl VisualImpl for PropertyNumberScrubber {
         );
         context.pop(clip);
     }
-}
+} }
 
 /// Four-component property ordering. The two-value XAML shorthand differs between
 /// thickness (horizontal/vertical) and corner radius (top/bottom).

@@ -192,7 +192,7 @@ pub struct InkToolbarAutomationPeer {
 ferro_class!(InkToolbarAutomationPeer:ControlAutomationPeer);
 ferro_class_info!(InkToolbarAutomationPeer {});
 ferro_impl_classes!(InkToolbarAutomationPeer:FerroObjectImpl,ControlAutomationPeerImpl);
-impl AutomationPeerImpl for InkToolbarAutomationPeer {
+ferroui_base::ferro_overrides! { impl AutomationPeerImpl for InkToolbarAutomationPeer {
     fn get_class_name_core(_this: &Self) -> String {
         "InkToolbar".to_owned()
     }
@@ -200,7 +200,7 @@ impl AutomationPeerImpl for InkToolbarAutomationPeer {
         // As WinUI (`InkToolBarAutomationPeer.cpp`, which matches the peer of WinUI 2).
         AutomationControlType::Pane
     }
-}
+} }
 impl InkToolbarAutomationPeer {
     pub fn construct(owner: &InkToolbar) -> Self {
         Self {
@@ -225,7 +225,7 @@ impl FerroObjectImpl for InkToolbarToolButtonAutomationPeer {
         subscribe_flyout(&this.to_ref().upcast(), &this.owner_button());
     }
 }
-impl AutomationPeerImpl for InkToolbarToolButtonAutomationPeer {
+ferroui_base::ferro_overrides! { impl AutomationPeerImpl for InkToolbarToolButtonAutomationPeer {
     fn get_class_name_core(_this: &Self) -> String {
         "InkToolbarToolButton".to_owned()
     }
@@ -273,7 +273,7 @@ impl AutomationPeerImpl for InkToolbarToolButtonAutomationPeer {
             name
         }
     }
-}
+} }
 impl InkToolbarToolButtonAutomationPeer {
     pub fn construct(owner: &InkToolbarToolButton) -> Self {
         Self {
@@ -368,7 +368,7 @@ impl FerroObjectImpl for InkToolbarMenuButtonAutomationPeer {
         subscribe_flyout(&this.to_ref().upcast(), &this.owner_button());
     }
 }
-impl AutomationPeerImpl for InkToolbarMenuButtonAutomationPeer {
+ferroui_base::ferro_overrides! { impl AutomationPeerImpl for InkToolbarMenuButtonAutomationPeer {
     fn get_class_name_core(_this: &Self) -> String {
         "InkToolbarMenuButton".to_owned()
     }
@@ -415,7 +415,7 @@ impl AutomationPeerImpl for InkToolbarMenuButtonAutomationPeer {
         }
         Self::parent_get_provider_core(this, provider_type)
     }
-}
+} }
 impl InkToolbarMenuButtonAutomationPeer {
     pub fn construct(owner: &InkToolbarMenuButton) -> Self {
         Self {
@@ -466,7 +466,7 @@ pub struct InkToolbarFlyoutItemAutomationPeer {
 ferro_class!(InkToolbarFlyoutItemAutomationPeer:ToggleButtonAutomationPeer);
 ferro_class_info!(InkToolbarFlyoutItemAutomationPeer{interfaces:[Rc<dyn ISelectionItemProvider> => Provider::as_selection_item_provider,Rc<dyn IInvokeProvider> => Provider::as_invoke_provider]});
 ferro_impl_classes!(InkToolbarFlyoutItemAutomationPeer:FerroObjectImpl,ControlAutomationPeerImpl);
-impl AutomationPeerImpl for InkToolbarFlyoutItemAutomationPeer {
+ferroui_base::ferro_overrides! { impl AutomationPeerImpl for InkToolbarFlyoutItemAutomationPeer {
     fn get_class_name_core(_this: &Self) -> String {
         "InkToolbarFlyoutItem".to_owned()
     }
@@ -486,7 +486,7 @@ impl AutomationPeerImpl for InkToolbarFlyoutItemAutomationPeer {
         }
         Self::parent_get_provider_core(this, provider_type)
     }
-}
+} }
 impl InkToolbarFlyoutItemAutomationPeer {
     pub fn construct(owner: &InkToolbarFlyoutItem) -> Self {
         Self {
@@ -588,7 +588,7 @@ pub struct InkToolbarStrokeWidthSliderAutomationPeer {
 ferro_class!(InkToolbarStrokeWidthSliderAutomationPeer:SliderAutomationPeer);
 ferro_class_info!(InkToolbarStrokeWidthSliderAutomationPeer{interfaces:[Rc<dyn IValueProvider> => Provider::as_value_provider]});
 ferro_impl_classes!(InkToolbarStrokeWidthSliderAutomationPeer:FerroObjectImpl,ControlAutomationPeerImpl);
-impl RangeBaseAutomationPeerImpl for InkToolbarStrokeWidthSliderAutomationPeer {
+ferroui_base::ferro_overrides! { impl RangeBaseAutomationPeerImpl for InkToolbarStrokeWidthSliderAutomationPeer {
     fn owner_property_changed(this: &Self, change: &FerroPropertyChangedEventArgs<'_>) {
         Self::parent_owner_property_changed(this, change);
         if change.property() == RangeBase::value_property().as_property() {
@@ -601,8 +601,8 @@ impl RangeBaseAutomationPeerImpl for InkToolbarStrokeWidthSliderAutomationPeer {
             );
         }
     }
-}
-impl AutomationPeerImpl for InkToolbarStrokeWidthSliderAutomationPeer {
+} }
+ferroui_base::ferro_overrides! { impl AutomationPeerImpl for InkToolbarStrokeWidthSliderAutomationPeer {
     fn get_class_name_core(_this: &Self) -> String {
         "InkToolbarStrokeWidthSlider".to_owned()
     }
@@ -613,7 +613,7 @@ impl AutomationPeerImpl for InkToolbarStrokeWidthSliderAutomationPeer {
             .replace("%2!s!", &owner.maximum().to_string());
         append_text(Self::parent_get_name_core(this), range)
     }
-}
+} }
 impl InkToolbarStrokeWidthSliderAutomationPeer {
     pub fn construct(owner: &InkToolbarStrokeWidthSlider) -> Self {
         Self {

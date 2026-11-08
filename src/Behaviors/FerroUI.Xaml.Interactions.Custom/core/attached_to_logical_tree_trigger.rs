@@ -17,11 +17,11 @@ ferro_class_info!(AttachedToLogicalTreeTrigger { new: AttachedToLogicalTreeTrigg
 ferroui_base::ferro_impl_classes!(AttachedToLogicalTreeTrigger: FerroObjectImpl, StyledElementImpl);
 
 ferroui_base::ferro_overrides! {
-    impl StyledElementBehaviorImpl for AttachedToLogicalTreeTrigger {
+    ferroui_base::ferro_overrides! { impl StyledElementBehaviorImpl for AttachedToLogicalTreeTrigger {
         fn on_attached_to_logical_tree_event(this: &Self) {
             this.execute(None);
         }
-    }
+    } }
 }
 
 impl AttachedToLogicalTreeTrigger {

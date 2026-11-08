@@ -40,7 +40,7 @@ ferro_properties! {
     }
 }
 
-impl StyledElementActionImpl for MoveElementToPanelAction {
+ferroui_base::ferro_overrides! { impl StyledElementActionImpl for MoveElementToPanelAction {
     fn execute(this: &Self, sender: Option<&BoxedValue>, _parameter: Option<&BoxedValue>) -> Option<BoxedValue> {
         if !this.is_enabled() {
             return Some(Rc::new(false));
@@ -62,7 +62,7 @@ impl StyledElementActionImpl for MoveElementToPanelAction {
         target.children().add(&element);
         Some(Rc::new(true))
     }
-}
+} }
 
 impl MoveElementToPanelAction {
     /// Creates the class data; see [`ferroui_base::FerroObject::construct`].

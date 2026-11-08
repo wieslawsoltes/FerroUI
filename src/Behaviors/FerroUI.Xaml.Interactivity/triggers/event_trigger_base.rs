@@ -58,7 +58,7 @@ ferro_class_info!(EventTriggerBase {
 
 ferroui_base::ferro_impl_classes!(EventTriggerBase: StyledElementImpl);
 
-impl EventTriggerBaseImpl for EventTriggerBase {
+ferroui_base::ferro_overrides! { impl EventTriggerBaseImpl for EventTriggerBase {
     fn attached_to_visual_tree(this: &Self, _sender: Option<&BoxedValue>, event_args: &BoxedValue) {
         this.on_event(Some(event_args));
     }
@@ -71,7 +71,7 @@ impl EventTriggerBaseImpl for EventTriggerBase {
         let resolved_source = this.resolved_source();
         Interaction::execute_actions(resolved_source.as_ref(), this.actions().as_ref(), event_args);
     }
-}
+} }
 
 ferro_properties! {
     impl EventTriggerBase {
@@ -111,7 +111,7 @@ ferroui_base::ferro_overrides! {
 }
 
 ferroui_base::ferro_overrides! {
-    impl StyledElementBehaviorImpl for EventTriggerBase {
+    ferroui_base::ferro_overrides! { impl StyledElementBehaviorImpl for EventTriggerBase {
         /// Called after the behavior is attached to the associated object.
         fn on_attached(this: &Self) {
             Self::parent_on_attached(this);
@@ -124,7 +124,7 @@ ferroui_base::ferro_overrides! {
             Self::parent_on_detaching(this);
             this.set_resolved_source(this.event_name().as_deref(), None);
         }
-    }
+    } }
 }
 
 /// Whether two sources are the same object (`==` of the reference: reference equality).

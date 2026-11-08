@@ -51,7 +51,7 @@ ferroui_base::ferro_overrides! {
 }
 
 ferroui_base::ferro_overrides! {
-    impl AttachedToVisualTreeBehaviorImpl for FocusControlBehavior {
+    ferroui_base::ferro_overrides! { impl AttachedToVisualTreeBehaviorImpl for FocusControlBehavior {
         fn on_attached_to_visual_tree_override(this: &Self) -> Rc<dyn IDisposable> {
             if this.focus_flag() && this.is_enabled() {
                 this.execute();
@@ -59,7 +59,7 @@ ferroui_base::ferro_overrides! {
 
             DisposableAction::empty()
         }
-    }
+    } }
 }
 
 impl FocusControlBehavior {

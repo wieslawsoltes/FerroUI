@@ -18,9 +18,9 @@ ferroui_base::ferro_class_info!(TreeDataGridCellAutomationPeer {});
 
 impl FerroObjectImpl for TreeDataGridCellAutomationPeer {}
 
-impl ControlAutomationPeerImpl for TreeDataGridCellAutomationPeer {}
+ferroui_base::ferro_impl_classes!(TreeDataGridCellAutomationPeer: ControlAutomationPeerImpl);
 
-impl AutomationPeerImpl for TreeDataGridCellAutomationPeer {
+ferroui_base::ferro_overrides! { impl AutomationPeerImpl for TreeDataGridCellAutomationPeer {
     fn get_automation_control_type_core(_this: &Self) -> AutomationControlType {
         AutomationControlType::Custom
     }
@@ -49,7 +49,7 @@ impl AutomationPeerImpl for TreeDataGridCellAutomationPeer {
         // `Owner.Model?.ToString()`: the text of the value of the cell's model.
         owner.model().and_then(|model| model.value()).map(|value| ValueTypes::to_display_string(Some(&value)))
     }
-}
+} }
 
 impl TreeDataGridCellAutomationPeer {
     /// Creates the class data; see [`ferroui_base::FerroObject::construct`].

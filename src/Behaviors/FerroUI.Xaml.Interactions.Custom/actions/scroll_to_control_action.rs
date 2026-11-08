@@ -37,7 +37,7 @@ ferro_properties! {
     }
 }
 
-impl StyledElementActionImpl for ScrollToControlAction {
+ferroui_base::ferro_overrides! { impl StyledElementActionImpl for ScrollToControlAction {
     fn execute(this: &Self, sender: Option<&BoxedValue>, _parameter: Option<&BoxedValue>) -> Option<BoxedValue> {
         if !this.is_enabled() {
             return Some(Rc::new(false));
@@ -51,7 +51,7 @@ impl StyledElementActionImpl for ScrollToControlAction {
         control.bring_into_view();
         Some(Rc::new(true))
     }
-}
+} }
 
 impl ScrollToControlAction {
     /// Creates the class data; see [`ferroui_base::FerroObject::construct`].

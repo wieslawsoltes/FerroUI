@@ -60,13 +60,13 @@ impl FerroObjectImpl for EmbeddableControlRootAutomationPeer {
     }
 }
 
-impl ControlAutomationPeerImpl for EmbeddableControlRootAutomationPeer {
+ferroui_base::ferro_overrides! { impl ControlAutomationPeerImpl for EmbeddableControlRootAutomationPeer {
     fn get_visual_parent(_this: &Self) -> Option<Ref<Visual>> {
         None
     }
-}
+} }
 
-impl AutomationPeerImpl for EmbeddableControlRootAutomationPeer {}
+ferroui_base::ferro_impl_classes!(EmbeddableControlRootAutomationPeer: AutomationPeerImpl);
 
 impl IEmbeddedRootProvider for ProviderAdapter<EmbeddableControlRootAutomationPeer> {
     fn peer(&self) -> Ref<AutomationPeer> {

@@ -31,7 +31,7 @@ ferro_properties! {
     }
 }
 
-impl StyledElementActionImpl for DeleteDirectoryAction {
+ferroui_base::ferro_overrides! { impl StyledElementActionImpl for DeleteDirectoryAction {
     /// Deletes the directory. Returns true if it was deleted; else false.
     fn execute(this: &Self, _sender: Option<&BoxedValue>, _parameter: Option<&BoxedValue>) -> Option<BoxedValue> {
         let Some(path) = this.path().filter(|path| !path.is_empty() && std::path::Path::new(path).is_dir()) else {
@@ -41,7 +41,7 @@ impl StyledElementActionImpl for DeleteDirectoryAction {
         let result = if this.recursive() { std::fs::remove_dir_all(&path) } else { std::fs::remove_dir(&path) };
         Some(Rc::new(result.is_ok()))
     }
-}
+} }
 
 impl DeleteDirectoryAction {
     /// Creates the class data; see [`ferroui_base::FerroObject::construct`].

@@ -86,7 +86,7 @@ impl FerroObjectImpl for InfoBadge {
     }
 }
 
-impl LayoutableImpl for InfoBadge {
+ferroui_base::ferro_overrides! { impl LayoutableImpl for InfoBadge {
     /// InfoBadge::MeasureOverride: a badge narrower than it is high is as wide as it is high.
     fn measure_override(this: &Self, available_size: Size) -> Size {
         let desired = Self::parent_measure_override(this, available_size);
@@ -96,14 +96,14 @@ impl LayoutableImpl for InfoBadge {
             desired
         }
     }
-}
+} }
 
-impl TemplatedControlImpl for InfoBadge {
+ferroui_base::ferro_overrides! { impl TemplatedControlImpl for InfoBadge {
     fn on_apply_template(this: &Self, args: &TemplateAppliedEventArgs) {
         Self::parent_on_apply_template(this, args);
         this.on_display_kind_properties_changed();
     }
-}
+} }
 
 ferro_properties! { impl InfoBadge {
     ferro_property!(

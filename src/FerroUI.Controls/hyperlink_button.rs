@@ -33,7 +33,7 @@ ferro_impl_classes!(
     ContentControlImpl
 );
 
-impl ButtonImpl for HyperlinkButton {
+ferroui_base::ferro_overrides! { impl ButtonImpl for HyperlinkButton {
     fn on_click(this: &Self) {
         Self::parent_on_click(this);
 
@@ -58,7 +58,7 @@ impl ButtonImpl for HyperlinkButton {
             );
         }
     }
-}
+} }
 
 impl FerroObjectImpl for HyperlinkButton {
     fn on_property_changed(this: &Self, change: &FerroPropertyChangedEventArgs<'_>) {

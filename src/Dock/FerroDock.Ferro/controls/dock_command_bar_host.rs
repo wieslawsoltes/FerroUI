@@ -30,11 +30,11 @@ impl FerroObjectImpl for DockCommandBarHost {
         this.set_current_value(Visual::is_visible_property(), false);
     }
 }
-impl ControlImpl for DockCommandBarHost {
+ferroui_base::ferro_overrides! { impl ControlImpl for DockCommandBarHost {
     fn on_create_automation_peer(this: &Self) -> Ref<AutomationPeer> {
         DockCommandBarHostAutomationPeer::new(this).upcast()
     }
-}
+} }
 ferro_properties! {impl DockCommandBarHost {
     /// Identifies `MenuBars`.
     pub fn menu_bars_property()->StyledProperty<Option<ReadOnlyListHandle<Ref<Control>>>> {FerroProperty::register::<Self,Option<ReadOnlyListHandle<Ref<Control>>>>("MenuBars",None)}

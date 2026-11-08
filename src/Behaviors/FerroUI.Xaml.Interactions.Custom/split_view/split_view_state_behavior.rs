@@ -116,7 +116,7 @@ ferro_properties! {
 }
 
 ferroui_base::ferro_overrides! {
-    impl StyledElementBehaviorImpl for SplitViewStateBehavior {
+    ferroui_base::ferro_overrides! { impl StyledElementBehaviorImpl for SplitViewStateBehavior {
         fn on_attached_to_visual_tree(this: &Self) {
             Self::parent_on_attached_to_visual_tree(this);
 
@@ -129,7 +129,7 @@ ferroui_base::ferro_overrides! {
 
             this.stop_observing();
         }
-    }
+    } }
 }
 
 impl SplitViewStateBehavior {

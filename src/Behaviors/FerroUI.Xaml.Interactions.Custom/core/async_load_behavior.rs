@@ -50,7 +50,7 @@ ferro_properties! {
 }
 
 ferroui_base::ferro_overrides! {
-    impl BehaviorImpl for AsyncLoadBehavior {
+    ferroui_base::ferro_overrides! { impl BehaviorImpl for AsyncLoadBehavior {
         fn on_attached(this: &Self) {
             Self::parent_on_attached(this);
             if let Some(associated_object) = this.associated_object_as::<Control>() {
@@ -68,7 +68,7 @@ ferroui_base::ferro_overrides! {
             this.remove_loaded_handler();
             Self::parent_on_detaching(this);
         }
-    }
+    } }
 }
 
 impl AsyncLoadBehavior {

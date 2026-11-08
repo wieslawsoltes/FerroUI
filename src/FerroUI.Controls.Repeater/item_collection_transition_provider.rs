@@ -82,7 +82,7 @@ ferro_class_info!(ItemCollectionTransitionProvider {
     },
 });
 impl FerroObjectImpl for ItemCollectionTransitionProvider {}
-impl ItemCollectionTransitionProviderImpl for ItemCollectionTransitionProvider {
+ferroui_base::ferro_overrides! { impl ItemCollectionTransitionProviderImpl for ItemCollectionTransitionProvider {
     fn start_transitions_core(_this: &Self, _transitions: Vec<Rc<ItemCollectionTransition>>) {
         panic!("A derived transition provider must override StartTransitions.");
     }
@@ -90,7 +90,7 @@ impl ItemCollectionTransitionProviderImpl for ItemCollectionTransitionProvider {
         panic!("A derived transition provider must override ShouldAnimateCore.");
     }
     fn cancel_transitions_core(_this: &Self, _element: Ref<Control>) {}
-}
+} }
 impl ItemCollectionTransitionProvider {
     pub fn construct() -> Self {
         Self {

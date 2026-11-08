@@ -39,12 +39,12 @@ ferro_impl_classes!(
 );
 ferro_class_info!(ControlHighlightAdorner {});
 
-impl VisualImpl for ControlHighlightAdorner {
+ferroui_base::ferro_overrides! { impl VisualImpl for ControlHighlightAdorner {
     fn render(this: &Self, context: &mut DrawingContext) {
         Self::parent_render(this, context);
         context.draw_rectangle_outline(&this.pen, this.bounds().deflate(2.0), 0.0);
     }
-}
+} }
 
 impl ControlHighlightAdorner {
     /// The static constructor of the original: creates the shared adorner of the layout.

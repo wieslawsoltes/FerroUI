@@ -18,7 +18,7 @@ pub(crate) struct DockControlAutomationPeer {
 ferro_class!(DockControlAutomationPeer:ControlAutomationPeer);
 ferro_class_info!(DockControlAutomationPeer {});
 ferro_impl_classes!(DockControlAutomationPeer:FerroObjectImpl,ControlAutomationPeerImpl);
-impl AutomationPeerImpl for DockControlAutomationPeer {
+ferroui_base::ferro_overrides! { impl AutomationPeerImpl for DockControlAutomationPeer {
     fn get_class_name_core(_this: &Self) -> String {
         "DockControl".into()
     }
@@ -80,7 +80,7 @@ impl AutomationPeerImpl for DockControlAutomationPeer {
             ),
         ]))
     }
-}
+} }
 impl DockControlAutomationPeer {
     pub(crate) fn new(owner: &DockControl) -> Ref<Self> {
         instantiate(Self {

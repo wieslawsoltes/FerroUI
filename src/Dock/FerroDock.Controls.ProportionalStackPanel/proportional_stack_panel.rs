@@ -164,7 +164,7 @@ impl FerroObjectImpl for ProportionalStackPanel {
         }
     }
 }
-impl ProportionalStackPanelImpl for ProportionalStackPanel {
+ferroui_base::ferro_overrides! { impl ProportionalStackPanelImpl for ProportionalStackPanel {
     fn on_assign_proportions(this: &Self, size: Size, splitter_thickness: f64) {
         ProportionManager::new(
             &this.children(),
@@ -201,8 +201,8 @@ impl ProportionalStackPanelImpl for ProportionalStackPanel {
     ) {
         ProportionResizer::new(this, &target, &neighbor, drag_delta, minimum_size).apply_resize();
     }
-}
-impl LayoutableImpl for ProportionalStackPanel {
+} }
+ferroui_base::ferro_overrides! { impl LayoutableImpl for ProportionalStackPanel {
     fn measure_override(this: &Self, constraint: Size) -> Size {
         let mut used_width = 0.0;
         let mut used_height = 0.0;
@@ -364,4 +364,4 @@ impl LayoutableImpl for ProportionalStackPanel {
         }
         size
     }
-}
+} }

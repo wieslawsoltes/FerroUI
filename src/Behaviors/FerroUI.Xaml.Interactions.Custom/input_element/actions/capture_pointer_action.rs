@@ -40,7 +40,7 @@ ferro_properties! {
     }
 }
 
-impl StyledElementActionImpl for CapturePointerAction {
+ferroui_base::ferro_overrides! { impl StyledElementActionImpl for CapturePointerAction {
     /// Executes the action: the pointer of the pointer event args given as the parameter captures
     /// the target control, or the source of the event when no target is set.
     ///
@@ -59,7 +59,7 @@ impl StyledElementActionImpl for CapturePointerAction {
 
         None
     }
-}
+} }
 
 impl CapturePointerAction {
     /// Creates the class data; see [`ferroui_base::FerroObject::construct`].

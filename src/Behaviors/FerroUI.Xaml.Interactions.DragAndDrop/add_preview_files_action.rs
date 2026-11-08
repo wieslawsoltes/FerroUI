@@ -45,11 +45,11 @@ ferro_properties! {
     }
 }
 
-impl StyledElementActionImpl for AddPreviewFilesAction {
+ferroui_base::ferro_overrides! { impl StyledElementActionImpl for AddPreviewFilesAction {
     fn execute(this: &Self, sender: Option<&BoxedValue>, parameter: Option<&BoxedValue>) -> Option<BoxedValue> {
         Some(Rc::new(this.execute_core(sender, parameter)))
     }
-}
+} }
 
 /// Not from the reference: replaces the items of `items_source` with `files` (`IList.Clear` and
 /// `IList.Add` of the reference).

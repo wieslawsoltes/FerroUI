@@ -94,7 +94,7 @@ ferroui_base::ferro_overrides! {
 }
 
 ferroui_base::ferro_overrides! {
-    impl StyledElementBehaviorImpl for RoutedEventTriggerBehavior {
+    ferroui_base::ferro_overrides! { impl StyledElementBehaviorImpl for RoutedEventTriggerBehavior {
         fn on_attached_to_visual_tree(this: &Self) {
             this.is_attached.set(true);
             this.add_handler();
@@ -117,7 +117,7 @@ ferroui_base::ferro_overrides! {
             this.remove_handler();
             Self::parent_on_detaching(this);
         }
-    }
+    } }
 }
 
 impl RoutedEventTriggerBehavior {

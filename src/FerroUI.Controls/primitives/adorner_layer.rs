@@ -55,7 +55,7 @@ impl FerroObjectImpl for AdornerLayer {
     }
 }
 
-impl LayoutableImpl for AdornerLayer {
+ferroui_base::ferro_overrides! { impl LayoutableImpl for AdornerLayer {
     fn measure_override(this: &Self, available_size: Size) -> Size {
         for child in this.children().snapshot().iter() {
             let info = child.get_value(Self::adorned_element_info_property());
@@ -103,7 +103,7 @@ impl LayoutableImpl for AdornerLayer {
 
         final_size
     }
-}
+} }
 
 /// The value the reference uses when the adorned element has no transform
 /// to the layer: the all-zero matrix, which collapses the adorner.

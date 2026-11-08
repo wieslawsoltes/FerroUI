@@ -37,7 +37,7 @@ impl FerroObjectImpl for PathGeometry {
     }
 }
 
-impl GeometryImpl for PathGeometry {
+crate::ferro_overrides! { impl GeometryImpl for PathGeometry {
     fn create_defining_geometry(this: &Self) -> Option<Arc<dyn IGeometryImpl>> {
         let figures = this.figures()?;
 
@@ -53,13 +53,13 @@ impl GeometryImpl for PathGeometry {
         builder.dispose();
         Some(geometry)
     }
-}
+} }
 
-impl StreamGeometryImpl for PathGeometry {
+crate::ferro_overrides! { impl StreamGeometryImpl for PathGeometry {
     fn open_core(this: &Self) -> Box<dyn IGeometryContext> {
         Box::new(PathGeometryContext::new(this.to_ref()))
     }
-}
+} }
 
 crate::ferro_properties! { impl PathGeometry {
     ferro_property!(pub fn figures_property() -> DirectProperty<PathGeometry, Option<PathFigures>> {

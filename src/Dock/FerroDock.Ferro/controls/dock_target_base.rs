@@ -92,11 +92,11 @@ ferro_class_info!(DockTargetBase {
     ]}
 });
 ferro_impl_classes!(DockTargetBase:StyledElementImpl,VisualImpl,LayoutableImpl,InteractiveImpl,InputElementImpl);
-impl DockTargetBaseImpl for DockTargetBase {
+ferroui_base::ferro_overrides! { impl DockTargetBaseImpl for DockTargetBase {
     fn default_dock_operation(_this: &Self) -> DockOperation {
         DockOperation::Window
     }
-}
+} }
 impl FerroObjectImpl for DockTargetBase {
     fn constructed(this: &Self) {
         Self::parent_constructed(this);
@@ -129,12 +129,12 @@ impl FerroObjectImpl for DockTargetBase {
         Self::parent_on_property_changed(this, change);
     }
 }
-impl ControlImpl for DockTargetBase {
+ferroui_base::ferro_overrides! { impl ControlImpl for DockTargetBase {
     fn on_create_automation_peer(this: &Self) -> Ref<AutomationPeer> {
         DockTargetAutomationPeer::new(this).upcast()
     }
-}
-impl TemplatedControlImpl for DockTargetBase {
+} }
+ferroui_base::ferro_overrides! { impl TemplatedControlImpl for DockTargetBase {
     fn on_apply_template(this: &Self, e: &TemplateAppliedEventArgs) {
         Self::parent_on_apply_template(this, e);
         this.applied_template
@@ -145,7 +145,7 @@ impl TemplatedControlImpl for DockTargetBase {
         this.applied_selectors
             .replace(remember_parts(&this.selectors_operations()));
     }
-}
+} }
 ferro_properties! {impl DockTargetBase {
     /// Identifies the source `ShowIndicatorsOnly` styled property.
     pub fn show_indicators_only_property()->StyledProperty<bool> { FerroProperty::register::<DockTargetBase,_>("ShowIndicatorsOnly",false) }

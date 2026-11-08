@@ -21,7 +21,7 @@ ferro_class_info!(MenuItemOpenFolderPickerBehavior { new: MenuItemOpenFolderPick
 ferroui_base::ferro_impl_classes!(MenuItemOpenFolderPickerBehavior: FerroObjectImpl, StyledElementImpl, OpenFolderPickerBehaviorBaseImpl);
 
 ferroui_base::ferro_overrides! {
-    impl StyledElementBehaviorImpl for MenuItemOpenFolderPickerBehavior {
+    ferroui_base::ferro_overrides! { impl StyledElementBehaviorImpl for MenuItemOpenFolderPickerBehavior {
         fn on_attached_to_visual_tree(this: &Self) {
             Self::parent_on_attached_to_visual_tree(this);
 
@@ -47,7 +47,7 @@ ferroui_base::ferro_overrides! {
                 }
             }
         }
-    }
+    } }
 }
 
 impl MenuItemOpenFolderPickerBehavior {

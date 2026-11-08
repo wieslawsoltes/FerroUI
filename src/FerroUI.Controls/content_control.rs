@@ -61,7 +61,7 @@ ferroui_base::ferro_overrides! { impl FerroObjectImpl for ContentControl {
     }
 } }
 
-impl ContentControlImpl for ContentControl {
+ferroui_base::ferro_overrides! { impl ContentControlImpl for ContentControl {
     fn register_content_presenter(this: &Self, presenter: &ContentPresenter) -> bool {
         if presenter.name().as_deref() == Some("PART_ContentPresenter") {
             *this.presenter.borrow_mut() = Some(presenter.to_ref());
@@ -70,7 +70,7 @@ impl ContentControlImpl for ContentControl {
 
         false
     }
-}
+} }
 
 impl IContentPresenterHost for ContentControl {
     fn logical_children(&self) -> &FerroList<Ref<StyledElement>> {

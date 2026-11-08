@@ -67,7 +67,7 @@ ferro_properties! {
     }
 }
 
-impl StyledElementActionImpl for HttpRequestAction {
+ferroui_base::ferro_overrides! { impl StyledElementActionImpl for HttpRequestAction {
     /// Starts the request. Returns true if it is started (the URL is set); else false.
     fn execute(this: &Self, _sender: Option<&BoxedValue>, _parameter: Option<&BoxedValue>) -> Option<BoxedValue> {
         let Some(url) = this.url().filter(|url| !url.is_empty()) else {
@@ -77,7 +77,7 @@ impl StyledElementActionImpl for HttpRequestAction {
         this.make_request(url);
         Some(Rc::new(true))
     }
-}
+} }
 
 impl HttpRequestAction {
     /// Creates the class data; see [`ferroui_base::FerroObject::construct`].

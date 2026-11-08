@@ -56,14 +56,14 @@ ferro_properties! {
     }
 }
 
-impl StyledElementActionImpl for MoveItemInItemsControlAction {
+ferroui_base::ferro_overrides! { impl StyledElementActionImpl for MoveItemInItemsControlAction {
     /// Executes the action.
     ///
     /// Returns true if the item was moved; else false.
     fn execute(this: &Self, sender: Option<&BoxedValue>, _parameter: Option<&BoxedValue>) -> Option<BoxedValue> {
         Some(Rc::new(this.execute_core(sender)))
     }
-}
+} }
 
 impl MoveItemInItemsControlAction {
     /// Creates the class data; see [`ferroui_base::FerroObject::construct`].

@@ -56,7 +56,7 @@ ferroui_base::ferro_impl_classes!(
     AttachedToVisualTreeBehaviorImpl,
 );
 
-impl ExecuteCommandBehaviorBaseImpl for ExecuteCommandBehaviorBase {
+ferroui_base::ferro_overrides! { impl ExecuteCommandBehaviorBaseImpl for ExecuteCommandBehaviorBase {
     fn execute_command(this: &Self) -> bool {
         if !this.is_enabled() {
             return false;
@@ -104,7 +104,7 @@ impl ExecuteCommandBehaviorBaseImpl for ExecuteCommandBehaviorBase {
         command.execute(command_parameter.as_ref());
         true
     }
-}
+} }
 
 ferro_properties! {
     impl ExecuteCommandBehaviorBase {
@@ -194,7 +194,7 @@ ferroui_base::ferro_overrides! {
 }
 
 ferroui_base::ferro_overrides! {
-    impl StyledElementBehaviorImpl for ExecuteCommandBehaviorBase {
+    ferroui_base::ferro_overrides! { impl StyledElementBehaviorImpl for ExecuteCommandBehaviorBase {
         fn on_attached(this: &Self) {
             Self::parent_on_attached(this);
 
@@ -210,7 +210,7 @@ ferroui_base::ferro_overrides! {
 
             Self::parent_on_detaching(this);
         }
-    }
+    } }
 }
 
 impl ExecuteCommandBehaviorBase {

@@ -30,20 +30,20 @@ ferro_class_info!(MaterialTextFieldBorder {
     new: MaterialTextFieldBorder::new
 });
 ferro_impl_classes!(MaterialTextFieldBorder:InteractiveImpl,InputElementImpl,LayoutableImpl,ControlImpl);
-impl StyledElementImpl for MaterialTextFieldBorder {
+ferroui_base::ferro_overrides! { impl StyledElementImpl for MaterialTextFieldBorder {
     fn style_key_override(_this: &Self) -> &'static TypeInfo {
         // Retain Border#BorderElement selectors in TextBox-derived editor themes
         // and application styles. The cutout properties use explicit owners.
         <Border as StaticType>::TYPE
     }
-}
+} }
 impl FerroObjectImpl for MaterialTextFieldBorder {
     fn on_property_changed(this: &Self, change: &FerroPropertyChangedEventArgs<'_>) {
         Self::parent_on_property_changed(this, change);
         this.invalidate_visual();
     }
 }
-impl VisualImpl for MaterialTextFieldBorder {
+ferroui_base::ferro_overrides! { impl VisualImpl for MaterialTextFieldBorder {
     fn render(this: &Self, dc: &mut DrawingContext) {
         let size = this.bounds().size();
         let Some((start, end)) = notch_range(
@@ -95,7 +95,7 @@ impl VisualImpl for MaterialTextFieldBorder {
         );
         dc.pop(state);
     }
-}
+} }
 ferro_properties! {impl MaterialTextFieldBorder {
     pub fn notch_start_property()->StyledProperty<f64>{FerroProperty::register::<MaterialTextFieldBorder,_>("NotchStart",0.0)}
     pub fn notch_width_property()->StyledProperty<f64>{FerroProperty::register::<MaterialTextFieldBorder,_>("NotchWidth",0.0)}

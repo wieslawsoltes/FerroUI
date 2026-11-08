@@ -58,7 +58,7 @@ ferro_class!(ScrollGestureRecognizer: GestureRecognizer);
 crate::ferro_class_info!(ScrollGestureRecognizer { new: ScrollGestureRecognizer::new });
 ferro_impl_classes!(ScrollGestureRecognizer: FerroObjectImpl, StyledElementImpl);
 
-impl GestureRecognizerImpl for ScrollGestureRecognizer {
+crate::ferro_overrides! { impl GestureRecognizerImpl for ScrollGestureRecognizer {
     fn pointer_pressed(this: &Self, e: &PointerPressedEventArgs) {
         let point = e.get_current_point(None);
 
@@ -226,7 +226,7 @@ impl GestureRecognizerImpl for ScrollGestureRecognizer {
             this.request_animation_frame();
         }
     }
-}
+} }
 
 impl ScrollGestureRecognizer {
     /// Pixels per second speed that is considered to be the stop of

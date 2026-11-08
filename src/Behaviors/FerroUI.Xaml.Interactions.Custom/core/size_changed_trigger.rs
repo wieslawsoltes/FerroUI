@@ -24,7 +24,7 @@ ferro_class_info!(SizeChangedTrigger { new: SizeChangedTrigger::new });
 ferroui_base::ferro_impl_classes!(SizeChangedTrigger: FerroObjectImpl, StyledElementImpl, StyledElementBehaviorImpl);
 
 ferroui_base::ferro_overrides! {
-    impl DisposingTriggerImpl for SizeChangedTrigger {
+    ferroui_base::ferro_overrides! { impl DisposingTriggerImpl for SizeChangedTrigger {
         fn on_attached_override(this: &Self) -> Rc<dyn IDisposable> {
             let Some(associated_object) = this.associated_object_as::<Control>() else {
                 return DisposableAction::empty();
@@ -44,7 +44,7 @@ ferroui_base::ferro_overrides! {
                 }
             })
         }
-    }
+    } }
 }
 
 impl SizeChangedTrigger {

@@ -60,7 +60,7 @@ ferroui_base::ferro_overrides! {
     }
 }
 
-impl StyledElementActionImpl for OpenFilePickerAction {
+ferroui_base::ferro_overrides! { impl StyledElementActionImpl for OpenFilePickerAction {
     /// Executes the action.
     ///
     /// Returns the task of the picker operation; false when the sender is not a visual.
@@ -75,15 +75,15 @@ impl StyledElementActionImpl for OpenFilePickerAction {
         });
         Some(Rc::new(task))
     }
-}
+} }
 
-impl OpenFilePickerActionImpl for OpenFilePickerAction {
+ferroui_base::ferro_overrides! { impl OpenFilePickerActionImpl for OpenFilePickerAction {
     fn on_pick(this: &Self, args: &FilePickerEventArgs) {
         for (_, handler) in this.pick.snapshot().iter() {
             handler(args);
         }
     }
-}
+} }
 
 impl OpenFilePickerAction {
     /// Creates the class data; see [`ferroui_base::FerroObject::construct`].

@@ -400,7 +400,7 @@ impl FerroObjectImpl for AcrylicBrush {
     }
 }
 
-impl XamlCompositionBrushBaseImpl for AcrylicBrush {
+crate::ferro_overrides! { impl XamlCompositionBrushBaseImpl for AcrylicBrush {
     fn on_connected(this: &Self) {
         let weak = this.to_ref().downgrade();
         // Called at once with the current state, before the brush counts as
@@ -441,7 +441,7 @@ impl XamlCompositionBrushBaseImpl for AcrylicBrush {
         }
         this.set_composition_brush(None);
     }
-}
+} }
 
 crate::ferro_properties! { impl AcrylicBrush {
     ferro_property!(

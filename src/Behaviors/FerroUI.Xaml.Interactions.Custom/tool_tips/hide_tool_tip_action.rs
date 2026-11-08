@@ -39,7 +39,7 @@ ferro_properties! {
     }
 }
 
-impl StyledElementActionImpl for HideToolTipAction {
+ferroui_base::ferro_overrides! { impl StyledElementActionImpl for HideToolTipAction {
     fn execute(this: &Self, sender: Option<&BoxedValue>, _parameter: Option<&BoxedValue>) -> Option<BoxedValue> {
         if !this.is_enabled() {
             return Some(Rc::new(false));
@@ -53,7 +53,7 @@ impl StyledElementActionImpl for HideToolTipAction {
         ToolTip::set_is_open(&control, false);
         Some(Rc::new(true))
     }
-}
+} }
 
 impl HideToolTipAction {
     /// Creates the class data; see [`ferroui_base::FerroObject::construct`].

@@ -21,7 +21,7 @@ ferro_class_info!(ToggleIsExpandedOnDoubleTappedBehavior { new: ToggleIsExpanded
 ferroui_base::ferro_impl_classes!(ToggleIsExpandedOnDoubleTappedBehavior: FerroObjectImpl, StyledElementImpl);
 
 ferroui_base::ferro_overrides! {
-    impl StyledElementBehaviorImpl for ToggleIsExpandedOnDoubleTappedBehavior {
+    ferroui_base::ferro_overrides! { impl StyledElementBehaviorImpl for ToggleIsExpandedOnDoubleTappedBehavior {
         fn on_attached_to_visual_tree(this: &Self) {
             this.remove_double_tapped_handler();
 
@@ -42,7 +42,7 @@ ferroui_base::ferro_overrides! {
         fn on_detached_from_visual_tree(this: &Self) {
             this.remove_double_tapped_handler();
         }
-    }
+    } }
 }
 
 impl ToggleIsExpandedOnDoubleTappedBehavior {

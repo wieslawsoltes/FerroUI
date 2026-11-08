@@ -87,7 +87,7 @@ impl FerroObjectImpl for TreeDataGridColumnHeadersPresenter {
     }
 }
 
-impl StyledElementImpl for TreeDataGridColumnHeadersPresenter {
+ferroui_base::ferro_overrides! { impl StyledElementImpl for TreeDataGridColumnHeadersPresenter {
     fn on_detached_from_logical_tree(this: &Self, e: &LogicalTreeAttachmentEventArgs) {
         Self::parent_on_detached_from_logical_tree(this, e);
         this.presenter.on_detached_from_logical_tree(this);
@@ -100,9 +100,9 @@ impl StyledElementImpl for TreeDataGridColumnHeadersPresenter {
             .clone();
         Some(provider)
     }
-}
+} }
 
-impl VisualImpl for TreeDataGridColumnHeadersPresenter {
+ferroui_base::ferro_overrides! { impl VisualImpl for TreeDataGridColumnHeadersPresenter {
     fn on_attached_to_visual_tree(this: &Self, e: &VisualTreeAttachmentEventArgs) {
         Self::parent_on_attached_to_visual_tree(this, e);
         this.presenter.on_attached_to_visual_tree(this);
@@ -123,9 +123,9 @@ impl VisualImpl for TreeDataGridColumnHeadersPresenter {
         Self::parent_on_detached_from_visual_tree(this, e);
         this.presenter.on_detached_from_visual_tree(this);
     }
-}
+} }
 
-impl LayoutableImpl for TreeDataGridColumnHeadersPresenter {
+ferroui_base::ferro_overrides! { impl LayoutableImpl for TreeDataGridColumnHeadersPresenter {
     fn measure_override(this: &Self, available_size: Size) -> Size {
         this.presenter.measure_override(this, available_size)
     }
@@ -136,13 +136,13 @@ impl LayoutableImpl for TreeDataGridColumnHeadersPresenter {
         }
         this.presenter.arrange_override(this, final_size)
     }
-}
+} }
 
-impl ControlImpl for TreeDataGridColumnHeadersPresenter {
+ferroui_base::ferro_overrides! { impl ControlImpl for TreeDataGridColumnHeadersPresenter {
     fn on_create_automation_peer(this: &Self) -> Ref<AutomationPeer> {
         crate::automation::peers::TreeDataGridColumnHeadersPresenterAutomationPeer::new(this).upcast()
     }
-}
+} }
 
 impl IFinalMeasureSelector for TreeDataGridColumnHeadersPresenter {
     fn needs_final_measure(&self, element: &Ref<Control>, index: i32) -> bool {

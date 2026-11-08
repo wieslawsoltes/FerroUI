@@ -30,7 +30,7 @@ ferro_properties! {
     }
 }
 
-impl StyledElementActionImpl for LaunchUriAction {
+ferroui_base::ferro_overrides! { impl StyledElementActionImpl for LaunchUriAction {
     fn execute(this: &Self, sender: Option<&BoxedValue>, _parameter: Option<&BoxedValue>) -> Option<BoxedValue> {
         if !this.is_enabled() {
             return Some(Rc::new(false));
@@ -58,7 +58,7 @@ impl StyledElementActionImpl for LaunchUriAction {
 
         Some(Rc::new(false))
     }
-}
+} }
 
 impl LaunchUriAction {
     /// Creates the class data; see [`ferroui_base::FerroObject::construct`].

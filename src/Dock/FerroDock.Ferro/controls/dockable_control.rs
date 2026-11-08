@@ -42,7 +42,7 @@ ferro_properties! {impl DockableControl {
         FerroProperty::register::<Self,TrackingMode>("TrackingMode",TrackingMode::Visible)
     }
 }}
-impl VisualImpl for DockableControl {
+ferroui_base::ferro_overrides! { impl VisualImpl for DockableControl {
     fn on_attached_to_visual_tree(this: &Self, e: &VisualTreeAttachmentEventArgs) {
         Self::parent_on_attached_to_visual_tree(this, e);
         let owner = this.to_ref();
@@ -88,7 +88,7 @@ impl VisualImpl for DockableControl {
         drop(this.bounds_disposable.take());
         drop(this.data_context_disposable.take());
     }
-}
+} }
 impl DockableControl {
     /// Constructs the original panel state for native inheritance.
     pub fn construct() -> Self {

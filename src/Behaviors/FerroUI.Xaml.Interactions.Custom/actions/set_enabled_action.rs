@@ -43,7 +43,7 @@ ferro_properties! {
     }
 }
 
-impl StyledElementActionImpl for SetEnabledAction {
+ferroui_base::ferro_overrides! { impl StyledElementActionImpl for SetEnabledAction {
     fn execute(this: &Self, sender: Option<&BoxedValue>, _parameter: Option<&BoxedValue>) -> Option<BoxedValue> {
         if !this.is_enabled() {
             return Some(Rc::new(false));
@@ -57,7 +57,7 @@ impl StyledElementActionImpl for SetEnabledAction {
         control.set_current_value(InputElement::is_enabled_property(), this.is_enabled_value());
         Some(Rc::new(true))
     }
-}
+} }
 
 impl SetEnabledAction {
     /// Creates the class data; see [`ferroui_base::FerroObject::construct`].

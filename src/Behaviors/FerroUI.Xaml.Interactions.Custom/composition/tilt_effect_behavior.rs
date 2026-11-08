@@ -35,7 +35,7 @@ ferro_properties! {
 }
 
 ferroui_base::ferro_overrides! {
-    impl BehaviorImpl for TiltEffectBehavior {
+    ferroui_base::ferro_overrides! { impl BehaviorImpl for TiltEffectBehavior {
         fn on_attached_to_visual_tree(this: &Self) {
             Self::parent_on_attached_to_visual_tree(this);
 
@@ -88,7 +88,7 @@ ferroui_base::ferro_overrides! {
                 }
             }
         }
-    }
+    } }
 }
 
 impl TiltEffectBehavior {

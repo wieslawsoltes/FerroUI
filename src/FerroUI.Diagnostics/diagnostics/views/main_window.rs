@@ -72,15 +72,15 @@ ferro_impl_classes!(
 );
 ferro_class_info!(MainWindow { new: MainWindow::new });
 
-impl StyledElementImpl for MainWindow {
+ferroui_base::ferro_overrides! { impl StyledElementImpl for MainWindow {
     /// C# `IStyleHost? IStyleHost.StylingParent => null`: the window does
     /// not take the styles of the application it inspects.
     fn styling_parent(_this: &Self) -> Option<StyleHostRef> {
         None
     }
-}
+} }
 
-impl TopLevelImpl for MainWindow {
+ferroui_base::ferro_overrides! { impl TopLevelImpl for MainWindow {
     fn on_closed(this: &Self) {
         Self::parent_on_closed(this);
         drop(this.input_subscription.take());
@@ -103,7 +103,7 @@ impl TopLevelImpl for MainWindow {
             view_model.dispose();
         }
     }
-}
+} }
 
 impl MainWindow {
     /// The URI of the document of the class.

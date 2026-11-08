@@ -287,7 +287,7 @@ impl DialogOverlayControl {
         Self::handle(this)
     }
 }
-impl VisualImpl for DialogOverlayControl {
+ferroui_base::ferro_overrides! { impl VisualImpl for DialogOverlayControl {
     fn on_attached_to_visual_tree(this: &Self, e: &VisualTreeAttachmentEventArgs) {
         Self::parent_on_attached_to_visual_tree(this, e);
         this.on_attached_to_visual_tree();
@@ -296,7 +296,7 @@ impl VisualImpl for DialogOverlayControl {
         Self::parent_on_detached_from_visual_tree(this, e);
         this.on_detached_from_visual_tree();
     }
-}
+} }
 struct ControlHandle(Ref<DialogOverlayControl>);
 impl IOverlayContentHost for ControlHandle {
     fn content(&self) -> Option<BoxedValue> {

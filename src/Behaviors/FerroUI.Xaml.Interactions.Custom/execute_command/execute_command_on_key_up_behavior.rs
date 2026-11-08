@@ -28,7 +28,7 @@ ferroui_base::ferro_impl_classes!(
 );
 
 ferroui_base::ferro_overrides! {
-    impl AttachedToVisualTreeBehaviorImpl for ExecuteCommandOnKeyUpBehavior {
+    ferroui_base::ferro_overrides! { impl AttachedToVisualTreeBehaviorImpl for ExecuteCommandOnKeyUpBehavior {
         fn on_attached_to_visual_tree_override(this: &Self) -> Rc<dyn IDisposable> {
             let control = this.source_control().or_else(|| this.associated_object_as::<Control>());
             let Some(control) = control else {
@@ -55,7 +55,7 @@ ferroui_base::ferro_overrides! {
                 }
             })
         }
-    }
+    } }
 }
 
 impl ExecuteCommandOnKeyUpBehavior {

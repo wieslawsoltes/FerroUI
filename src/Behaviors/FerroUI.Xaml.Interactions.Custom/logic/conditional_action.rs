@@ -75,7 +75,7 @@ ferroui_base::ferro_overrides! {
 }
 
 ferroui_base::ferro_overrides! {
-    impl StyledElementImpl for ConditionalAction {
+    ferroui_base::ferro_overrides! { impl StyledElementImpl for ConditionalAction {
         fn on_attached_to_logical_tree(this: &Self, e: &LogicalTreeAttachmentEventArgs) {
             Self::parent_on_attached_to_logical_tree(this, e);
             attach_actions::attach(this.actions().as_ref(), this);
@@ -87,10 +87,10 @@ ferroui_base::ferro_overrides! {
             attach_actions::detach(this.else_actions().as_ref(), this);
             Self::parent_on_detached_from_logical_tree(this, e);
         }
-    }
+    } }
 }
 
-impl StyledElementActionImpl for ConditionalAction {
+ferroui_base::ferro_overrides! { impl StyledElementActionImpl for ConditionalAction {
     fn execute(this: &Self, sender: Option<&BoxedValue>, parameter: Option<&BoxedValue>) -> Option<BoxedValue> {
         if this.condition() {
             if let Some(actions) = this.actions() {
@@ -102,7 +102,7 @@ impl StyledElementActionImpl for ConditionalAction {
 
         None
     }
-}
+} }
 
 impl ConditionalAction {
     /// Creates the class data; see [`ferroui_base::FerroObject::construct`].

@@ -24,11 +24,11 @@ ferroui_base::ferro_impl_classes!(
 );
 
 ferroui_base::ferro_overrides! {
-    impl RoutedEventTriggerBaseOfTImpl for PinchGestureTrigger {
+    ferroui_base::ferro_overrides! { impl RoutedEventTriggerBaseOfTImpl for PinchGestureTrigger {
         fn routed_event(_this: &Self) -> RoutedEvent {
             InputElement::pinch_event().as_routed_event()
         }
-    }
+    } }
 }
 
 impl PinchGestureTrigger {

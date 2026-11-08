@@ -26,14 +26,14 @@ impl FerroObjectImpl for RotateTransform {
     }
 }
 
-impl TransformImpl for RotateTransform {
+crate::ferro_overrides! { impl TransformImpl for RotateTransform {
     fn value(this: &Self) -> Matrix {
         let (center_x, center_y) = (this.center_x(), this.center_y());
         Matrix::create_translation(-center_x, -center_y)
             * Matrix::create_rotation(Matrix::to_radians(this.angle()))
             * Matrix::create_translation(center_x, center_y)
     }
-}
+} }
 
 crate::ferro_properties! { impl RotateTransform {
     ferro_property!(pub fn angle_property() -> StyledProperty<f64> {

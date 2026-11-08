@@ -25,7 +25,7 @@ ferroui_base::ferro_impl_classes!(
 );
 
 ferroui_base::ferro_overrides! {
-    impl DisposingBehaviorImpl for BindTagToVisualRootDataContextBehavior {
+    ferroui_base::ferro_overrides! { impl DisposingBehaviorImpl for BindTagToVisualRootDataContextBehavior {
         fn on_attached_override(this: &Self) -> Rc<dyn IDisposable> {
             let associated_object = this.associated_object_as::<Control>();
             let visual_root =
@@ -39,7 +39,7 @@ ferroui_base::ferro_overrides! {
 
             DisposableAction::empty()
         }
-    }
+    } }
 }
 
 impl BindTagToVisualRootDataContextBehavior {

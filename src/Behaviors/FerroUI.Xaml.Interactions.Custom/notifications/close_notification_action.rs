@@ -38,7 +38,7 @@ ferro_properties! {
     }
 }
 
-impl StyledElementActionImpl for CloseNotificationAction {
+ferroui_base::ferro_overrides! { impl StyledElementActionImpl for CloseNotificationAction {
     /// Executes the action: `sender` is the associated object, `parameter` an optional parameter.
     ///
     /// Returns true if the notification was closed; otherwise, false.
@@ -54,7 +54,7 @@ impl StyledElementActionImpl for CloseNotificationAction {
         notification_card.close();
         Some(Rc::new(true))
     }
-}
+} }
 
 impl CloseNotificationAction {
     /// Creates the class data; see [`ferroui_base::FerroObject::construct`].

@@ -62,12 +62,12 @@ impl FerroObjectImpl for MdiDocumentControl {
         }
     }
 }
-impl ControlImpl for MdiDocumentControl {
+ferroui_base::ferro_overrides! { impl ControlImpl for MdiDocumentControl {
     fn on_create_automation_peer(this: &Self) -> Ref<AutomationPeer> {
         MdiDocumentControlAutomationPeer::new(this).upcast()
     }
-}
-impl VisualImpl for MdiDocumentControl {
+} }
+ferroui_base::ferro_overrides! { impl VisualImpl for MdiDocumentControl {
     fn on_attached_to_visual_tree(this: &Self, e: &VisualTreeAttachmentEventArgs) {
         Self::parent_on_attached_to_visual_tree(this, e);
         let owner = this.to_ref();
@@ -86,7 +86,7 @@ impl VisualImpl for MdiDocumentControl {
         }
         this.detach_dock_subscriptions();
     }
-}
+} }
 ferro_properties! {impl MdiDocumentControl{
     /// Identifies IconTemplate.
     pub fn icon_template_property()->StyledProperty<Option<BoxedValue>>{FerroProperty::register::<Self,_>("IconTemplate",None)}

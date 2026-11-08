@@ -79,7 +79,7 @@ ferroui_base::ferro_overrides! {
 }
 
 ferroui_base::ferro_overrides! {
-    impl StyledElementImpl for DebounceAction {
+    ferroui_base::ferro_overrides! { impl StyledElementImpl for DebounceAction {
         fn on_attached_to_logical_tree(this: &Self, e: &LogicalTreeAttachmentEventArgs) {
             Self::parent_on_attached_to_logical_tree(this, e);
             attach_actions_to_logical_tree(this.actions().as_ref(), this);
@@ -89,10 +89,10 @@ ferroui_base::ferro_overrides! {
             detach_actions_from_logical_tree(this.actions().as_ref(), this);
             Self::parent_on_detached_from_logical_tree(this, e);
         }
-    }
+    } }
 }
 
-impl StyledElementActionImpl for DebounceAction {
+ferroui_base::ferro_overrides! { impl StyledElementActionImpl for DebounceAction {
     /// Starts (or restarts) the delay; the child actions run with the sender and the parameter
     /// of the last invocation when it elapses. Returns nothing.
     ///
@@ -124,7 +124,7 @@ impl StyledElementActionImpl for DebounceAction {
 
         None
     }
-}
+} }
 
 impl DebounceAction {
     /// Creates the class data; see [`ferroui_base::FerroObject::construct`].

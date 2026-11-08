@@ -26,7 +26,7 @@ ferro_properties! {
     }
 }
 
-impl StyledElementActionImpl for CreateDirectoryAction {
+ferroui_base::ferro_overrides! { impl StyledElementActionImpl for CreateDirectoryAction {
     /// Creates the directory. Returns true if it exists afterwards; else false.
     fn execute(this: &Self, _sender: Option<&BoxedValue>, _parameter: Option<&BoxedValue>) -> Option<BoxedValue> {
         let Some(path) = this.path().filter(|path| !path.is_empty()) else {
@@ -35,7 +35,7 @@ impl StyledElementActionImpl for CreateDirectoryAction {
 
         Some(Rc::new(std::fs::create_dir_all(path).is_ok()))
     }
-}
+} }
 
 impl CreateDirectoryAction {
     /// Creates the class data; see [`ferroui_base::FerroObject::construct`].

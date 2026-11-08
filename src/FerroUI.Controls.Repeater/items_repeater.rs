@@ -233,14 +233,14 @@ impl FerroObjectImpl for ItemsRepeater {
     }
 }
 
-impl PanelImpl for ItemsRepeater {
+ferroui_base::ferro_overrides! { impl PanelImpl for ItemsRepeater {
     fn invalidate_measure_on_children_changed(_this: &Self) {
         // The layout owns realization and invalidation, including mutations
         // performed during its own measure pass.
     }
-}
+} }
 
-impl LayoutableImpl for ItemsRepeater {
+ferroui_base::ferro_overrides! { impl LayoutableImpl for ItemsRepeater {
     fn measure_override(this: &Self, available_size: Size) -> Size {
         let _guard = this.enter_layout();
         if this.effective_layout().is::<StackLayout>() {
@@ -327,9 +327,9 @@ impl LayoutableImpl for ItemsRepeater {
         this.transition_manager().on_owner_arranged();
         arranged
     }
-}
+} }
 
-impl VisualImpl for ItemsRepeater {
+ferroui_base::ferro_overrides! { impl VisualImpl for ItemsRepeater {
     fn on_attached_to_visual_tree(this: &Self, args: &VisualTreeAttachmentEventArgs) {
         Self::parent_on_attached_to_visual_tree(this, args);
         this.viewport_manager.attach(this);
@@ -339,9 +339,9 @@ impl VisualImpl for ItemsRepeater {
         this.viewport_manager.detach(this);
         Self::parent_on_detached_from_visual_tree(this, args);
     }
-}
+} }
 
-impl InputElementImpl for ItemsRepeater {
+ferroui_base::ferro_overrides! { impl InputElementImpl for ItemsRepeater {
     // Deviation (winui-repeater/DEVIATIONS.md, WR-20): the realized children in source order
     // are the tab order (WinUI's `GetChildrenInTabFocusOrder`); recycled children stay out.
     fn children_in_tab_focus_order(this: &Self) -> Option<Vec<Ref<InputElement>>> {
@@ -362,13 +362,13 @@ impl InputElementImpl for ItemsRepeater {
         this.view_manager
             .update_focus(this, args.new_focused_element.as_ref());
     }
-}
+} }
 
-impl ControlImpl for ItemsRepeater {
+ferroui_base::ferro_overrides! { impl ControlImpl for ItemsRepeater {
     fn on_create_automation_peer(this: &Self) -> Ref<ferroui_controls::automation::peers::AutomationPeer> {
         RepeaterAutomationPeer::new(this).upcast()
     }
-}
+} }
 
 ferro_properties! { impl ItemsRepeater {
     pub fn items_source_property() -> StyledProperty<Option<ItemsSource>> {

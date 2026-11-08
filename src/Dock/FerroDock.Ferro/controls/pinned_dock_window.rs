@@ -23,16 +23,16 @@ ferro_class_info!(PinnedDockWindow {
     new: PinnedDockWindow::new
 });
 ferro_impl_classes!(PinnedDockWindow:FerroObjectImpl,VisualImpl,LayoutableImpl,InteractiveImpl,InputElementImpl,TemplatedControlImpl,ContentControlImpl,TopLevelImpl,WindowBaseImpl,WindowImpl);
-impl StyledElementImpl for PinnedDockWindow {
+ferroui_base::ferro_overrides! { impl StyledElementImpl for PinnedDockWindow {
     fn style_key_override(_this: &Self) -> &'static ferroui_base::TypeInfo {
         <Self as ferroui_base::StaticType>::TYPE
     }
-}
-impl ControlImpl for PinnedDockWindow {
+} }
+ferroui_base::ferro_overrides! { impl ControlImpl for PinnedDockWindow {
     fn on_create_automation_peer(this: &Self) -> Ref<AutomationPeer> {
         PinnedDockWindowAutomationPeer::new(this).upcast()
     }
-}
+} }
 impl PinnedDockWindow {
     /// Constructs the original native window base for inheritance.
     pub fn construct() -> Self {

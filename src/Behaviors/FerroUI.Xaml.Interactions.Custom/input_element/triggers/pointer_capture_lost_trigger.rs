@@ -24,11 +24,11 @@ ferroui_base::ferro_impl_classes!(
 );
 
 ferroui_base::ferro_overrides! {
-    impl RoutedEventTriggerBaseOfTImpl for PointerCaptureLostTrigger {
+    ferroui_base::ferro_overrides! { impl RoutedEventTriggerBaseOfTImpl for PointerCaptureLostTrigger {
         fn routed_event(_this: &Self) -> RoutedEvent {
             InputElement::pointer_capture_lost_event().as_routed_event()
         }
-    }
+    } }
 }
 
 impl PointerCaptureLostTrigger {

@@ -41,7 +41,7 @@ impl LinedFlowLayoutItemCollectionTransitionProvider {
         self.animations.active_count()
     }
 }
-impl ItemCollectionTransitionProviderImpl for LinedFlowLayoutItemCollectionTransitionProvider {
+ferroui_base::ferro_overrides! { impl ItemCollectionTransitionProviderImpl for LinedFlowLayoutItemCollectionTransitionProvider {
     fn should_animate_core(_this: &Self, _transition: Rc<ItemCollectionTransition>) -> bool {
         true
     }
@@ -107,4 +107,4 @@ impl ItemCollectionTransitionProviderImpl for LinedFlowLayoutItemCollectionTrans
             this.animations.start(transition, timeline);
         }
     }
-}
+} }

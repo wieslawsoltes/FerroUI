@@ -59,7 +59,7 @@ impl SplitterPreviewAdorner {
         self.background.replace(value);
     }
 }
-impl VisualImpl for SplitterPreviewAdorner {
+ferroui_base::ferro_overrides! { impl VisualImpl for SplitterPreviewAdorner {
     fn render(this: &Self, context: &mut DrawingContext) {
         Self::parent_render(this, context);
         let Some(host) = AdornerLayer::get_adorned_element(this) else {
@@ -87,4 +87,4 @@ impl VisualImpl for SplitterPreviewAdorner {
         };
         context.draw_rectangle(Some(&brush), None, rect, 0.0, 0.0, &BoxShadows::default());
     }
-}
+} }

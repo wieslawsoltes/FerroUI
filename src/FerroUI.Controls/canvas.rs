@@ -29,7 +29,7 @@ ferro_impl_classes!(Canvas: StyledElementImpl, VisualImpl, InteractiveImpl, Inpu
 
 ferroui_base::ferro_impl_classes!(Canvas: FerroObjectImpl);
 
-impl LayoutableImpl for Canvas {
+ferroui_base::ferro_overrides! { impl LayoutableImpl for Canvas {
     fn measure_override(this: &Self, _available_size: Size) -> Size {
         let available_size = Size::new(f64::INFINITY, f64::INFINITY);
 
@@ -47,9 +47,9 @@ impl LayoutableImpl for Canvas {
 
         final_size
     }
-}
+} }
 
-impl CanvasImpl for Canvas {
+ferroui_base::ferro_overrides! { impl CanvasImpl for Canvas {
     fn arrange_child(_this: &Self, child: &Ref<Control>, final_size: Size) {
         let mut x = 0.0;
         let mut y = 0.0;
@@ -77,7 +77,7 @@ impl CanvasImpl for Canvas {
 
         child.arrange(Rect::from_position_size(Point::new(x, y), child.desired_size()));
     }
-}
+} }
 
 ferroui_base::ferro_properties! { impl Canvas {
     ferro_property!(

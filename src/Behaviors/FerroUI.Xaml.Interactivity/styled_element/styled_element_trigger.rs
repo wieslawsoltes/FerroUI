@@ -71,7 +71,7 @@ ferroui_base::ferro_overrides! {
 }
 
 ferroui_base::ferro_overrides! {
-    impl StyledElementBehaviorImpl for StyledElementTrigger {
+    ferroui_base::ferro_overrides! { impl StyledElementBehaviorImpl for StyledElementTrigger {
         fn initialize(this: &Self) {
             Self::parent_initialize(this);
 
@@ -89,7 +89,7 @@ ferroui_base::ferro_overrides! {
 
             Self::parent_detach_behavior_from_logical_tree(this);
         }
-    }
+    } }
 }
 
 impl StyledElementTrigger {

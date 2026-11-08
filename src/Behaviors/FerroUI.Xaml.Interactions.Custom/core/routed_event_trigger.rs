@@ -32,7 +32,7 @@ ferro_class! {
 
 ferroui_base::ferro_impl_classes!(RoutedEventTrigger: FerroObjectImpl, StyledElementImpl, StyledElementBehaviorImpl, DisposingTriggerImpl);
 
-impl RoutedEventTriggerImpl for RoutedEventTrigger {
+ferroui_base::ferro_overrides! { impl RoutedEventTriggerImpl for RoutedEventTrigger {
     fn routed_event(_this: &Self) -> RoutedEvent {
         panic!("RoutedEventTrigger is abstract: 'routed_event' must be implemented by the deriving class")
     }
@@ -44,10 +44,10 @@ impl RoutedEventTriggerImpl for RoutedEventTrigger {
 
         this.execute(e);
     }
-}
+} }
 
 ferroui_base::ferro_overrides! {
-    impl AttachedToVisualTreeTriggerBaseImpl for RoutedEventTrigger {
+    ferroui_base::ferro_overrides! { impl AttachedToVisualTreeTriggerBaseImpl for RoutedEventTrigger {
         fn on_attached_to_visual_tree_override(this: &Self) -> Rc<dyn IDisposable> {
             if let Some(interactive) = this.associated_object_as::<Interactive>() {
                 let disposable = Self::add_disposable_handler(
@@ -62,7 +62,7 @@ ferroui_base::ferro_overrides! {
 
             DisposableAction::empty()
         }
-    }
+    } }
 }
 
 impl RoutedEventTrigger {

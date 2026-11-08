@@ -24,11 +24,11 @@ ferroui_base::ferro_impl_classes!(
 );
 
 ferroui_base::ferro_overrides! {
-    impl RoutedEventTriggerBaseOfTImpl for PointerTouchPadGestureSwipeGestureTrigger {
+    ferroui_base::ferro_overrides! { impl RoutedEventTriggerBaseOfTImpl for PointerTouchPadGestureSwipeGestureTrigger {
         fn routed_event(_this: &Self) -> RoutedEvent {
             InputElement::pointer_touch_pad_gesture_swipe_event().as_routed_event()
         }
-    }
+    } }
 }
 
 impl PointerTouchPadGestureSwipeGestureTrigger {

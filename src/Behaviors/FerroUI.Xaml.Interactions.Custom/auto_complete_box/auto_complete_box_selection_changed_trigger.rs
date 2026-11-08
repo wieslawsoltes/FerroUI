@@ -29,11 +29,11 @@ ferroui_base::ferro_impl_classes!(
 );
 
 ferroui_base::ferro_overrides! {
-    impl RoutedEventTriggerBaseOfTImpl for AutoCompleteBoxSelectionChangedTrigger {
+    ferroui_base::ferro_overrides! { impl RoutedEventTriggerBaseOfTImpl for AutoCompleteBoxSelectionChangedTrigger {
         fn routed_event(_this: &Self) -> RoutedEvent {
             AutoCompleteBox::selection_changed_event().as_routed_event()
         }
-    }
+    } }
 }
 
 impl AutoCompleteBoxSelectionChangedTrigger {

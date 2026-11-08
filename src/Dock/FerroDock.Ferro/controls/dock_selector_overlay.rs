@@ -78,18 +78,18 @@ impl FerroObjectImpl for DockSelectorOverlay {
         }
     }
 }
-impl ControlImpl for DockSelectorOverlay {
+ferroui_base::ferro_overrides! { impl ControlImpl for DockSelectorOverlay {
     fn on_create_automation_peer(this: &Self) -> Ref<AutomationPeer> {
         DockSelectorOverlayAutomationPeer::new(this).upcast()
     }
-}
-impl TemplatedControlImpl for DockSelectorOverlay {
+} }
+ferroui_base::ferro_overrides! { impl TemplatedControlImpl for DockSelectorOverlay {
     fn on_apply_template(this: &Self, e: &TemplateAppliedEventArgs) {
         Self::parent_on_apply_template(this, e);
         this.items_list
             .replace(e.name_scope().find_as::<ListBox>("PART_ItemsList"));
     }
-}
+} }
 ferro_properties! {impl DockSelectorOverlay {
     /// Identifies IsOpen.
     pub fn is_open_property()->StyledProperty<bool> {FerroProperty::register::<Self,bool>("IsOpen",false)}

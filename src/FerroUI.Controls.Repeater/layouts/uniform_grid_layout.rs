@@ -240,7 +240,7 @@ impl UniformGridLayout {
         )
     }
 }
-impl VirtualizingLayoutImpl for UniformGridLayout {
+ferroui_base::ferro_overrides! { impl VirtualizingLayoutImpl for UniformGridLayout {
     fn initialize_for_context_core(_this: &Self, context: &Ref<VirtualizingLayoutContext>) {
         let state = Self::state(context).unwrap_or_else(|| {
             assert!(
@@ -308,7 +308,7 @@ impl VirtualizingLayoutImpl for UniformGridLayout {
         }
         this.invalidate_measure();
     }
-}
+} }
 struct GridDelegates<'a>(&'a UniformGridLayout);
 impl IFlowLayoutAlgorithmDelegates for GridDelegates<'_> {
     fn algorithm_set_anchor_info(&self, index: i32, offset: f64) {

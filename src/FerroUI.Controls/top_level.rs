@@ -140,7 +140,7 @@ impl FerroObjectImpl for TopLevel {
     }
 }
 
-impl StyledElementImpl for TopLevel {
+ferroui_base::ferro_overrides! { impl StyledElementImpl for TopLevel {
     fn is_logical_root(_this: &Self) -> bool {
         true
     }
@@ -154,9 +154,9 @@ impl StyledElementImpl for TopLevel {
     fn is_theme_variant_root(this: &Self) -> bool {
         this.application_theme_host.borrow().is_none()
     }
-}
+} }
 
-impl VisualImpl for TopLevel {
+ferroui_base::ferro_overrides! { impl VisualImpl for TopLevel {
     fn bypass_flow_direction_policies(_this: &Self) -> bool {
         true
     }
@@ -164,9 +164,9 @@ impl VisualImpl for TopLevel {
     fn invalidate_mirror_transform(_this: &Self) {
         // Do nothing because TopLevel shouldn't apply MirrorTransform on himself.
     }
-}
+} }
 
-impl TemplatedControlImpl for TopLevel {
+ferroui_base::ferro_overrides! { impl TemplatedControlImpl for TopLevel {
     fn on_apply_template(this: &Self, e: &TemplateAppliedEventArgs) {
         Self::parent_on_apply_template(this, e);
 
@@ -180,9 +180,9 @@ impl TemplatedControlImpl for TopLevel {
         *this.transparency_fallback_border.borrow_mut() = e.name_scope().find_as::<Border>("PART_TransparencyFallback");
         this.handle_transparency_level_changed(platform_impl.transparency_level());
     }
-}
+} }
 
-impl TopLevelImpl for TopLevel {
+ferroui_base::ferro_overrides! { impl TopLevelImpl for TopLevel {
     fn handle_closed(this: &Self) {
         this.disconnect_system_backdrop();
         let source = this.presentation_source().clone();
@@ -251,7 +251,7 @@ impl TopLevelImpl for TopLevel {
     fn opened_popups(this: &Self) -> Vec<Ref<crate::primitives::Popup>> {
         this.opened_popups.borrow().clone()
     }
-}
+} }
 
 /// Raises a plain event through the dispatcher, the way the reference
 /// implementation sends its event invocations.

@@ -58,7 +58,7 @@ ferro_properties! {
     }
 }
 
-impl StyledElementActionImpl for ChangePropertyAction {
+ferroui_base::ferro_overrides! { impl StyledElementActionImpl for ChangePropertyAction {
     /// Executes the action.
     ///
     /// `sender` is the object that is passed to the action by the behavior. Generally this is the
@@ -73,7 +73,7 @@ impl StyledElementActionImpl for ChangePropertyAction {
     fn execute(this: &Self, sender: Option<&BoxedValue>, _parameter: Option<&BoxedValue>) -> Option<BoxedValue> {
         Some(Rc::new(this.execute_core(sender, false)))
     }
-}
+} }
 
 /// Whether two targets are the same object (`ReferenceEquals`).
 fn same_target(a: &BoxedValue, b: &BoxedValue) -> bool {

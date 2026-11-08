@@ -107,13 +107,13 @@ impl FerroObjectImpl for BrushEditor {
     }
 }
 
-impl StyledElementImpl for BrushEditor {
+ferroui_base::ferro_overrides! { impl StyledElementImpl for BrushEditor {
     fn style_key_override(_this: &Self) -> &'static TypeInfo {
         BrushEditor::TYPE
     }
-}
+} }
 
-impl TemplatedControlImpl for BrushEditor {
+ferroui_base::ferro_overrides! { impl TemplatedControlImpl for BrushEditor {
     fn on_apply_template(this: &Self, e: &TemplateAppliedEventArgs) {
         Self::parent_on_apply_template(this, e);
 
@@ -132,17 +132,17 @@ impl TemplatedControlImpl for BrushEditor {
             *this.clear_button.borrow_mut() = Some((button, token));
         }
     }
-}
+} }
 
-impl InputElementImpl for BrushEditor {
+ferroui_base::ferro_overrides! { impl InputElementImpl for BrushEditor {
     fn on_pointer_pressed(this: &Self, e: &PointerPressedEventArgs) {
         Self::parent_on_pointer_pressed(this, e);
 
         FlyoutBase::show_attached_flyout(this);
     }
-}
+} }
 
-impl VisualImpl for BrushEditor {
+ferroui_base::ferro_overrides! { impl VisualImpl for BrushEditor {
     fn render(this: &Self, context: &mut DrawingContext) {
         Self::parent_render(this, context);
 
@@ -192,7 +192,7 @@ impl VisualImpl for BrushEditor {
 
         context.draw_text(&ft, Point::new(size.width / 2.0 - ft.width() / 2.0, size.height / 2.0 - ft.height() / 2.0));
     }
-}
+} }
 
 impl BrushEditor {
     pub fn construct() -> Self {

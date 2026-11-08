@@ -15,10 +15,10 @@ ferro_class!(ListBoxAutomationPeer: SelectingItemsControlAutomationPeer);
 ferroui_base::ferro_class_info!(ListBoxAutomationPeer {});
 
 impl FerroObjectImpl for ListBoxAutomationPeer {}
-impl AutomationPeerImpl for ListBoxAutomationPeer {}
-impl ControlAutomationPeerImpl for ListBoxAutomationPeer {}
-impl ItemsControlAutomationPeerImpl for ListBoxAutomationPeer {}
-impl SelectingItemsControlAutomationPeerImpl for ListBoxAutomationPeer {}
+ferroui_base::ferro_impl_classes!(ListBoxAutomationPeer: AutomationPeerImpl);
+ferroui_base::ferro_impl_classes!(ListBoxAutomationPeer: ControlAutomationPeerImpl);
+ferroui_base::ferro_impl_classes!(ListBoxAutomationPeer: ItemsControlAutomationPeerImpl);
+ferroui_base::ferro_impl_classes!(ListBoxAutomationPeer: SelectingItemsControlAutomationPeerImpl);
 
 impl ListBoxAutomationPeer {
     /// Creates the class data; see [`ferroui_base::FerroObject::construct`].

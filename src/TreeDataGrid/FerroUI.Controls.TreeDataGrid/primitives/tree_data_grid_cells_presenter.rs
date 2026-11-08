@@ -105,7 +105,7 @@ impl FerroObjectImpl for TreeDataGridCellsPresenter {
     }
 }
 
-impl StyledElementImpl for TreeDataGridCellsPresenter {
+ferroui_base::ferro_overrides! { impl StyledElementImpl for TreeDataGridCellsPresenter {
     fn on_detached_from_logical_tree(this: &Self, e: &LogicalTreeAttachmentEventArgs) {
         Self::parent_on_detached_from_logical_tree(this, e);
         this.presenter.on_detached_from_logical_tree(this);
@@ -118,9 +118,9 @@ impl StyledElementImpl for TreeDataGridCellsPresenter {
             .clone();
         Some(provider)
     }
-}
+} }
 
-impl VisualImpl for TreeDataGridCellsPresenter {
+ferroui_base::ferro_overrides! { impl VisualImpl for TreeDataGridCellsPresenter {
     fn on_attached_to_visual_tree(this: &Self, e: &VisualTreeAttachmentEventArgs) {
         Self::parent_on_attached_to_visual_tree(this, e);
         this.presenter.on_attached_to_visual_tree(this);
@@ -135,9 +135,9 @@ impl VisualImpl for TreeDataGridCellsPresenter {
         Self::parent_on_detached_from_visual_tree(this, e);
         this.presenter.on_detached_from_visual_tree(this);
     }
-}
+} }
 
-impl LayoutableImpl for TreeDataGridCellsPresenter {
+ferroui_base::ferro_overrides! { impl LayoutableImpl for TreeDataGridCellsPresenter {
     fn measure_override(this: &Self, available_size: Size) -> Size {
         if this.row_index.get() == -1 {
             Size::default()
@@ -158,9 +158,9 @@ impl LayoutableImpl for TreeDataGridCellsPresenter {
     fn arrange_override(this: &Self, final_size: Size) -> Size {
         this.presenter.arrange_override(this, final_size)
     }
-}
+} }
 
-impl TreeDataGridCellsPresenterImpl for TreeDataGridCellsPresenter {
+ferroui_base::ferro_overrides! { impl TreeDataGridCellsPresenterImpl for TreeDataGridCellsPresenter {
     fn measure_element(this: &Self, index: i32, element: &Ref<Control>, available_size: Size) -> Size {
         let columns = this.items().expect("the columns of the cells presenter");
         TreeDataGridColumnarPresenterBase::measure_column_element(
@@ -171,7 +171,7 @@ impl TreeDataGridCellsPresenterImpl for TreeDataGridCellsPresenter {
             available_size,
         )
     }
-}
+} }
 
 impl IFinalMeasureSelector for TreeDataGridCellsPresenter {
     fn needs_final_measure(&self, element: &Ref<Control>, index: i32) -> bool {

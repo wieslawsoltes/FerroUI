@@ -46,7 +46,7 @@ ferro_properties! {
     }
 }
 
-impl StyledElementActionImpl for ScreenshotAction {
+ferroui_base::ferro_overrides! { impl StyledElementActionImpl for ScreenshotAction {
     fn execute(this: &Self, sender: Option<&BoxedValue>, _parameter: Option<&BoxedValue>) -> Option<BoxedValue> {
         if !this.is_enabled() {
             return Some(Rc::new(false));
@@ -65,7 +65,7 @@ impl StyledElementActionImpl for ScreenshotAction {
         this.capture_async(target, top_level);
         Some(Rc::new(true))
     }
-}
+} }
 
 impl ScreenshotAction {
     /// Creates the class data; see [`ferroui_base::FerroObject::construct`].

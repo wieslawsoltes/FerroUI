@@ -30,7 +30,7 @@ ferro_properties! {
     }
 }
 
-impl ContextDropBehaviorBaseImpl for ContextDropBehavior {
+ferroui_base::ferro_overrides! { impl ContextDropBehaviorBaseImpl for ContextDropBehavior {
     fn on_enter(
         this: &Self,
         sender: Option<&BoxedValue>,
@@ -72,7 +72,7 @@ impl ContextDropBehaviorBaseImpl for ContextDropBehavior {
             IDropHandler::drop(&*handler, sender, e, source_context, target_context);
         }
     }
-}
+} }
 
 impl ContextDropBehavior {
     /// Creates the class data; see [`ferroui_base::FerroObject::construct`].

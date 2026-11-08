@@ -23,13 +23,13 @@ ferroui_base::ferro_impl_classes!(
 );
 
 ferroui_base::ferro_overrides! {
-    impl AttachedToVisualTreeBehaviorImpl for FocusOnAttachedBehavior {
+    ferroui_base::ferro_overrides! { impl AttachedToVisualTreeBehaviorImpl for FocusOnAttachedBehavior {
         fn on_attached_to_visual_tree_override(this: &Self) -> Rc<dyn IDisposable> {
             this.focus();
 
             DisposableAction::empty()
         }
-    }
+    } }
 }
 
 impl FocusOnAttachedBehavior {

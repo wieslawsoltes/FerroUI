@@ -37,7 +37,7 @@ ferro_properties! {
     }
 }
 
-impl StyledElementActionImpl for DelayAction {
+ferroui_base::ferro_overrides! { impl StyledElementActionImpl for DelayAction {
     fn execute(this: &Self, _sender: Option<&BoxedValue>, _parameter: Option<&BoxedValue>) -> Option<BoxedValue> {
         let duration = this.duration();
         // The longest durations wait forever (`Timeout.InfiniteTimeSpan` of the reference): the
@@ -48,7 +48,7 @@ impl StyledElementActionImpl for DelayAction {
 
         Some(Rc::new(ActionTask::spawn(delay(duration))))
     }
-}
+} }
 
 impl DelayAction {
     /// Creates the class data; see [`ferroui_base::FerroObject::construct`].

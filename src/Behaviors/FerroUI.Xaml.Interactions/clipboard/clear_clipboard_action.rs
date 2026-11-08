@@ -29,7 +29,7 @@ ferro_properties! {
     }
 }
 
-impl StyledElementActionImpl for ClearClipboardAction {
+ferroui_base::ferro_overrides! { impl StyledElementActionImpl for ClearClipboardAction {
     /// Executes the action: clears the clipboard in a job of the dispatcher.
     ///
     /// Returns true if the clearing is started (the sender is a visual); else false.
@@ -43,7 +43,7 @@ impl StyledElementActionImpl for ClearClipboardAction {
 
         Some(Rc::new(true))
     }
-}
+} }
 
 impl ClearClipboardAction {
     /// Creates the class data; see [`ferroui_base::FerroObject::construct`].

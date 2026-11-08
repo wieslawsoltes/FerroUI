@@ -774,7 +774,7 @@ impl PrototypeConnectors {
         this
     }
 }
-impl VisualImpl for PrototypeConnectors {
+ferroui_base::ferro_overrides! { impl VisualImpl for PrototypeConnectors {
     fn render(this: &Self, context: &mut DrawingContext) {
         for (route, overlay) in &this.routes {
             let pen: Rc<dyn IPen> =
@@ -807,7 +807,7 @@ impl VisualImpl for PrototypeConnectors {
             }
         }
     }
-}
+} }
 fn text(value: &str) -> Ref<TextBlock> {
     let text = TextBlock::new();
     text.set_text(Some(value));

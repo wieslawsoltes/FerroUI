@@ -65,7 +65,7 @@ ferroui_base::ferro_overrides! {
     }
 }
 
-impl StyledElementActionImpl for SaveFilePickerAction {
+ferroui_base::ferro_overrides! { impl StyledElementActionImpl for SaveFilePickerAction {
     /// Executes the action.
     ///
     /// Returns the task of the picker operation; false when the sender is not a visual.
@@ -80,15 +80,15 @@ impl StyledElementActionImpl for SaveFilePickerAction {
         });
         Some(Rc::new(task))
     }
-}
+} }
 
-impl SaveFilePickerActionImpl for SaveFilePickerAction {
+ferroui_base::ferro_overrides! { impl SaveFilePickerActionImpl for SaveFilePickerAction {
     fn on_pick(this: &Self, args: &SaveFilePickerEventArgs) {
         for (_, handler) in this.pick.snapshot().iter() {
             handler(args);
         }
     }
-}
+} }
 
 impl SaveFilePickerAction {
     /// Creates the class data; see [`ferroui_base::FerroObject::construct`].

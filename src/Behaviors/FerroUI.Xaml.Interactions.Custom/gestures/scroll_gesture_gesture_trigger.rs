@@ -24,11 +24,11 @@ ferroui_base::ferro_impl_classes!(
 );
 
 ferroui_base::ferro_overrides! {
-    impl RoutedEventTriggerBaseOfTImpl for ScrollGestureGestureTrigger {
+    ferroui_base::ferro_overrides! { impl RoutedEventTriggerBaseOfTImpl for ScrollGestureGestureTrigger {
         fn routed_event(_this: &Self) -> RoutedEvent {
             InputElement::scroll_gesture_event().as_routed_event()
         }
-    }
+    } }
 }
 
 impl ScrollGestureGestureTrigger {

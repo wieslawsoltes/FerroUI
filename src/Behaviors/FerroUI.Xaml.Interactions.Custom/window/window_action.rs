@@ -61,7 +61,7 @@ ferro_properties! {
     }
 }
 
-impl StyledElementActionImpl for WindowAction {
+ferroui_base::ferro_overrides! { impl StyledElementActionImpl for WindowAction {
     fn execute(this: &Self, sender: Option<&BoxedValue>, _parameter: Option<&BoxedValue>) -> Option<BoxedValue> {
         let source = crate::part_c::sender_as::<Control>(sender)?;
 
@@ -98,7 +98,7 @@ impl StyledElementActionImpl for WindowAction {
 
         None
     }
-}
+} }
 
 impl WindowAction {
     /// Creates the class data; see [`ferroui_base::FerroObject::construct`].

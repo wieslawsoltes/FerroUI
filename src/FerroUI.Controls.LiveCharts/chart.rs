@@ -155,15 +155,15 @@ impl FerroObjectImpl for Chart {
     }
 }
 
-impl ControlImpl for Chart {
+ferroui_base::ferro_overrides! { impl ControlImpl for Chart {
     fn on_create_automation_peer(
         this: &Self,
     ) -> Ref<ferroui_controls::automation::peers::AutomationPeer> {
         crate::ChartAutomationPeer::new(this).upcast()
     }
-}
+} }
 
-impl LayoutableImpl for Chart {
+ferroui_base::ferro_overrides! { impl LayoutableImpl for Chart {
     fn measure_override(_this: &Self, available: Size) -> Size {
         Size::new(
             if available.width.is_finite() {
@@ -182,9 +182,9 @@ impl LayoutableImpl for Chart {
         this.invalidate_chart();
         final_size
     }
-}
+} }
 
-impl VisualImpl for Chart {
+ferroui_base::ferro_overrides! { impl VisualImpl for Chart {
     fn render(this: &Self, context: &mut DrawingContext<'_>) {
         let size = this.bounds().size();
         if size.width <= 0.0 || size.height <= 0.0 {
@@ -272,9 +272,9 @@ impl VisualImpl for Chart {
         this.native_scene.borrow_mut().take();
         Self::parent_on_detached_from_visual_tree(this, e);
     }
-}
+} }
 
-impl InputElementImpl for Chart {
+ferroui_base::ferro_overrides! { impl InputElementImpl for Chart {
     fn on_pointer_moved(this: &Self, e: &PointerEventArgs) {
         Self::parent_on_pointer_moved(this, e);
         let position = e.get_position(Some(this));
@@ -455,7 +455,7 @@ impl InputElementImpl for Chart {
             this.clear_hover();
         }
     }
-}
+} }
 
 impl Chart {
     pub fn construct() -> Self {

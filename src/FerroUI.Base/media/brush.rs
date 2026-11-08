@@ -73,7 +73,7 @@ impl FerroObjectImpl for Brush {
     }
 }
 
-impl BrushImpl for Brush {
+crate::ferro_overrides! { impl BrushImpl for Brush {
     fn factory(_this: &Self) -> Option<ServerBrushFactory> {
         None
     }
@@ -115,7 +115,7 @@ impl BrushImpl for Brush {
             transform_get_server(this.relative_transform().as_ref(), Some(c)),
         );
     }
-}
+} }
 
 impl ICompositionRenderResource for Brush {
     fn add_ref_on_compositor(&self, c: &Rc<Compositor>) {

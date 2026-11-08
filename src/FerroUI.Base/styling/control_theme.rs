@@ -17,7 +17,7 @@ crate::ferro_class_info!(ControlTheme { new: ControlTheme::new });
 
 impl FerroObjectImpl for ControlTheme {}
 
-impl StyleBaseImpl for ControlTheme {
+crate::ferro_overrides! { impl StyleBaseImpl for ControlTheme {
     fn set_parent(_this: &Self, _parent: Option<&Ref<StyleBase>>) {
         panic!("ControlThemes cannot be added as a nested style.");
     }
@@ -28,7 +28,7 @@ impl StyleBaseImpl for ControlTheme {
             None => "ControlTheme".to_string(),
         }
     }
-}
+} }
 
 impl ControlTheme {
     /// Creates the class data; see [`FerroObject::construct`](crate::FerroObject::construct).

@@ -98,7 +98,7 @@ impl FerroObjectImpl for CameraPreview {
         }
     }
 }
-impl VisualImpl for CameraPreview {
+ferroui_base::ferro_overrides! { impl VisualImpl for CameraPreview {
     fn on_attached_to_visual_tree(this: &Self, args: &VisualTreeAttachmentEventArgs) {
         Self::parent_on_attached_to_visual_tree(this, args);
         this.subscribe_context();
@@ -119,7 +119,7 @@ impl VisualImpl for CameraPreview {
         }
         Self::parent_on_detached_from_visual_tree(this, args);
     }
-}
+} }
 impl CameraPreview {
     pub fn construct() -> Self {
         Self {

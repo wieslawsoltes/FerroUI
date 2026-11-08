@@ -75,19 +75,19 @@ ferroui_base::ferro_properties! { impl TreeDataGridCheckBoxCell {
     );
 } }
 
-impl InputElementImpl for TreeDataGridCheckBoxCell {
+ferroui_base::ferro_overrides! { impl InputElementImpl for TreeDataGridCheckBoxCell {
     fn on_pointer_pressed(this: &Self, e: &PointerPressedEventArgs) {
         Self::parent_on_pointer_pressed(this, e);
     }
-}
+} }
 
-impl ControlImpl for TreeDataGridCheckBoxCell {
+ferroui_base::ferro_overrides! { impl ControlImpl for TreeDataGridCheckBoxCell {
     fn on_create_automation_peer(this: &Self) -> Ref<AutomationPeer> {
         crate::automation::peers::TreeDataGridCheckBoxCellAutomationPeer::new(this).upcast()
     }
-}
+} }
 
-impl TreeDataGridCellImpl for TreeDataGridCheckBoxCell {
+ferroui_base::ferro_overrides! { impl TreeDataGridCellImpl for TreeDataGridCheckBoxCell {
     fn realize(
         this: &Self,
         factory: &Rc<TreeDataGridElementFactory>,
@@ -125,7 +125,7 @@ impl TreeDataGridCellImpl for TreeDataGridCheckBoxCell {
             }
         }
     }
-}
+} }
 
 impl TreeDataGridCheckBoxCell {
     /// Creates the class data; see [`ferroui_base::FerroObject::construct`].

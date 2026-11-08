@@ -20,7 +20,7 @@ ferroui_base::ferro_class_info!(RightTappedEventTrigger { new: RightTappedEventT
 ferroui_base::ferro_impl_classes!(RightTappedEventTrigger: FerroObjectImpl, StyledElementImpl);
 
 ferroui_base::ferro_overrides! {
-    impl StyledElementBehaviorImpl for RightTappedEventTrigger {
+    ferroui_base::ferro_overrides! { impl StyledElementBehaviorImpl for RightTappedEventTrigger {
         fn on_attached_to_visual_tree(this: &Self) {
             let Some(associated_object) = this.associated_object_as::<Interactive>() else {
                 return;
@@ -49,7 +49,7 @@ ferroui_base::ferro_overrides! {
                 associated_object.remove_handler(InputElement::right_tapped_event(), handler);
             }
         }
-    }
+    } }
 }
 
 impl RightTappedEventTrigger {

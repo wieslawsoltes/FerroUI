@@ -23,16 +23,16 @@ ferro_class_info!(DragPreviewWindow {
     new: DragPreviewWindow::new
 });
 ferro_impl_classes!(DragPreviewWindow:FerroObjectImpl,VisualImpl,LayoutableImpl,InteractiveImpl,InputElementImpl,TemplatedControlImpl,ContentControlImpl,TopLevelImpl,WindowBaseImpl,WindowImpl);
-impl StyledElementImpl for DragPreviewWindow {
+ferroui_base::ferro_overrides! { impl StyledElementImpl for DragPreviewWindow {
     fn style_key_override(_this: &Self) -> &'static ferroui_base::TypeInfo {
         <Self as ferroui_base::StaticType>::TYPE
     }
-}
-impl ControlImpl for DragPreviewWindow {
+} }
+ferroui_base::ferro_overrides! { impl ControlImpl for DragPreviewWindow {
     fn on_create_automation_peer(this: &Self) -> Ref<AutomationPeer> {
         DragPreviewWindowAutomationPeer::new(this).upcast()
     }
-}
+} }
 impl DragPreviewWindow {
     /// Constructs the original native window base for inheritance.
     pub fn construct() -> Self {

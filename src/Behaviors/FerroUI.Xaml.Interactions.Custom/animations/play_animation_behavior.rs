@@ -36,7 +36,7 @@ ferro_properties! {
 }
 
 ferroui_base::ferro_overrides! {
-    impl AttachedToVisualTreeBehaviorImpl for PlayAnimationBehavior {
+    ferroui_base::ferro_overrides! { impl AttachedToVisualTreeBehaviorImpl for PlayAnimationBehavior {
         fn on_attached_to_visual_tree_override(this: &Self) -> Rc<dyn IDisposable> {
             let animation = this.animation();
             let associated_object = this.associated_object_as::<Visual>();
@@ -44,7 +44,7 @@ ferroui_base::ferro_overrides! {
             AnimationRunner::try_run(animation.as_deref(), target);
             DisposableAction::empty()
         }
-    }
+    } }
 }
 
 impl PlayAnimationBehavior {

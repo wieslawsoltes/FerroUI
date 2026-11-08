@@ -300,7 +300,7 @@ impl ConfirmationOverlayControl {
         Self::handle(this)
     }
 }
-impl VisualImpl for ConfirmationOverlayControl {
+ferroui_base::ferro_overrides! { impl VisualImpl for ConfirmationOverlayControl {
     fn on_attached_to_visual_tree(this: &Self, e: &VisualTreeAttachmentEventArgs) {
         Self::parent_on_attached_to_visual_tree(this, e);
         this.on_attached_to_visual_tree();
@@ -309,7 +309,7 @@ impl VisualImpl for ConfirmationOverlayControl {
         Self::parent_on_detached_from_visual_tree(this, e);
         this.on_detached_from_visual_tree();
     }
-}
+} }
 struct ControlHandle(Ref<ConfirmationOverlayControl>);
 impl IOverlayContentHost for ControlHandle {
     fn content(&self) -> Option<BoxedValue> {

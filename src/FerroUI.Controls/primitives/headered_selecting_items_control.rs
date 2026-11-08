@@ -51,7 +51,7 @@ ferro_impl_classes!(
 
 ferroui_base::ferro_impl_classes!(HeaderedSelectingItemsControl: FerroObjectImpl);
 
-impl StyledElementImpl for HeaderedSelectingItemsControl {
+ferroui_base::ferro_overrides! { impl StyledElementImpl for HeaderedSelectingItemsControl {
     fn on_attached_to_logical_tree(this: &Self, e: &LogicalTreeAttachmentEventArgs) {
         Self::parent_on_attached_to_logical_tree(this, e);
 
@@ -60,9 +60,9 @@ impl StyledElementImpl for HeaderedSelectingItemsControl {
             this.prepare_item_container(&parent);
         }
     }
-}
+} }
 
-impl HeaderedSelectingItemsControlImpl for HeaderedSelectingItemsControl {
+ferroui_base::ferro_overrides! { impl HeaderedSelectingItemsControlImpl for HeaderedSelectingItemsControl {
     fn register_content_presenter(this: &Self, presenter: &ContentPresenter) -> bool {
         if presenter.name().as_deref() == Some("PART_HeaderPresenter") {
             *this.header_presenter.borrow_mut() = Some(presenter.to_ref());
@@ -71,7 +71,7 @@ impl HeaderedSelectingItemsControlImpl for HeaderedSelectingItemsControl {
 
         false
     }
-}
+} }
 
 impl IContentPresenterHost for HeaderedSelectingItemsControl {
     fn logical_children(&self) -> &FerroList<Ref<StyledElement>> {

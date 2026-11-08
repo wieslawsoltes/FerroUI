@@ -161,7 +161,7 @@ ferro_impl_classes!(
     TemplatedControlImpl
 );
 
-impl InputElementImpl for GridSplitter {
+ferroui_base::ferro_overrides! { impl InputElementImpl for GridSplitter {
     fn on_pointer_entered(this: &Self, e: &PointerEventArgs) {
         Self::parent_on_pointer_entered(this, e);
 
@@ -217,9 +217,9 @@ impl InputElementImpl for GridSplitter {
             _ => {}
         }
     }
-}
+} }
 
-impl ThumbImpl for GridSplitter {
+ferroui_base::ferro_overrides! { impl ThumbImpl for GridSplitter {
     fn on_drag_started(this: &Self, e: &VectorEventArgs) {
         Self::parent_on_drag_started(this, e);
 
@@ -286,9 +286,9 @@ impl ThumbImpl for GridSplitter {
 
         *this.resize_data.borrow_mut() = None;
     }
-}
+} }
 
-impl GridSplitterImpl for GridSplitter {
+ferroui_base::ferro_overrides! { impl GridSplitterImpl for GridSplitter {
     fn get_parent_grid(this: &Self) -> Option<Ref<Grid>> {
         // When the splitter is used inside an items control with a grid as
         // its items panel, its immediate parent is usually the items control
@@ -314,7 +314,7 @@ impl GridSplitterImpl for GridSplitter {
             _ => this.to_ref().upcast(),
         }
     }
-}
+} }
 
 ferroui_base::ferro_properties! { impl GridSplitter {
     ferro_property!(
@@ -882,7 +882,7 @@ ferro_impl_classes!(
     ControlImpl
 );
 
-impl LayoutableImpl for PreviewAdorner {
+ferroui_base::ferro_overrides! { impl LayoutableImpl for PreviewAdorner {
     fn arrange_override(this: &Self, final_size: Size) -> Size {
         // Adorners always get clipped to the owner control. In this case we
         // want to constrain the size to the splitter size but draw on top
@@ -891,7 +891,7 @@ impl LayoutableImpl for PreviewAdorner {
 
         Self::parent_arrange_override(this, final_size)
     }
-}
+} }
 
 impl PreviewAdorner {
     fn new(preview_control: Option<Ref<Control>>) -> Ref<Self> {

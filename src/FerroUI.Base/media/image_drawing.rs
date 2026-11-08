@@ -15,7 +15,7 @@ ferro_class!(ImageDrawing: Drawing);
 crate::ferro_class_info!(ImageDrawing { new: ImageDrawing::new });
 ferro_impl_classes!(ImageDrawing: FerroObjectImpl);
 
-impl DrawingImpl for ImageDrawing {
+crate::ferro_overrides! { impl DrawingImpl for ImageDrawing {
     fn draw_core(this: &Self, context: &mut DrawingContext) {
         let image_source = this.image_source();
         let rect = this.rect();
@@ -30,7 +30,7 @@ impl DrawingImpl for ImageDrawing {
     fn get_bounds(this: &Self) -> Rect {
         this.rect()
     }
-}
+} }
 
 crate::ferro_properties! { impl ImageDrawing {
     ferro_property!(

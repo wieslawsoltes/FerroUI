@@ -127,7 +127,7 @@ impl Drop for MultiPage {
     }
 }
 
-impl VisualImpl for MultiPage {
+ferroui_base::ferro_overrides! { impl VisualImpl for MultiPage {
     fn on_attached_to_visual_tree(this: &Self, e: &VisualTreeAttachmentEventArgs) {
         Self::parent_on_attached_to_visual_tree(this, e);
 
@@ -144,9 +144,9 @@ impl VisualImpl for MultiPage {
             this.unsubscribe_from_pages(&collection);
         }
     }
-}
+} }
 
-impl PageImpl for MultiPage {
+ferroui_base::ferro_overrides! { impl PageImpl for MultiPage {
     /// Routes no-argument calls to
     /// [`update_active_page_with`](MultiPageImpl::update_active_page_with)
     /// using [`NavigationType::Replace`] as the default. Subclasses must
@@ -154,11 +154,11 @@ impl PageImpl for MultiPage {
     fn update_active_page(this: &Self) {
         this.update_active_page_with(NavigationType::Replace)
     }
-}
+} }
 
-impl MultiPageImpl for MultiPage {
+ferroui_base::ferro_overrides! { impl MultiPageImpl for MultiPage {
     fn update_active_page_with(_this: &Self, _navigation_type: NavigationType) {}
-}
+} }
 
 ferro_properties! {
     impl MultiPage {

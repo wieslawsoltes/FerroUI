@@ -46,11 +46,11 @@ impl FerroObjectImpl for DragPreviewControl {
         }
     }
 }
-impl ControlImpl for DragPreviewControl {
+ferroui_base::ferro_overrides! { impl ControlImpl for DragPreviewControl {
     fn on_create_automation_peer(this: &Self) -> Ref<AutomationPeer> {
         DragPreviewControlAutomationPeer::new(this).upcast()
     }
-}
+} }
 ferro_properties! {impl DragPreviewControl {
     /// Identifies the original `ContentTemplate` styled property.
     pub fn content_template_property()->StyledProperty<Option<Rc<dyn IDataTemplate>>> {FerroProperty::register::<Self,Option<Rc<dyn IDataTemplate>>>("ContentTemplate",None)}

@@ -20,7 +20,7 @@ ferroui_base::ferro_class_info!(PointerEnteredEventTrigger { new: PointerEntered
 ferroui_base::ferro_impl_classes!(PointerEnteredEventTrigger: FerroObjectImpl, StyledElementImpl);
 
 ferroui_base::ferro_overrides! {
-    impl StyledElementBehaviorImpl for PointerEnteredEventTrigger {
+    ferroui_base::ferro_overrides! { impl StyledElementBehaviorImpl for PointerEnteredEventTrigger {
         fn on_attached_to_visual_tree(this: &Self) {
             let Some(associated_object) = this.associated_object_as::<Interactive>() else {
                 return;
@@ -49,7 +49,7 @@ ferroui_base::ferro_overrides! {
                 associated_object.remove_handler(InputElement::pointer_entered_event(), handler);
             }
         }
-    }
+    } }
 }
 
 impl PointerEnteredEventTrigger {

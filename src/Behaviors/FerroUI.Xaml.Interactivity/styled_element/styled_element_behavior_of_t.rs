@@ -20,7 +20,7 @@ ferro_class!(StyledElementBehaviorOfT: StyledElementBehavior);
 ferroui_base::ferro_impl_classes!(StyledElementBehaviorOfT: FerroObjectImpl, StyledElementImpl);
 
 ferroui_base::ferro_overrides! {
-    impl StyledElementBehaviorImpl for StyledElementBehaviorOfT {
+    ferroui_base::ferro_overrides! { impl StyledElementBehaviorImpl for StyledElementBehaviorOfT {
         /// Called after the behavior is attached to the associated object: checks the type of the
         /// associated object.
         fn on_attached(this: &Self) {
@@ -28,7 +28,7 @@ ferroui_base::ferro_overrides! {
 
             check_associated_type(this.associated_object(), this.associated_type);
         }
-    }
+    } }
 }
 
 impl StyledElementBehaviorOfT {

@@ -120,15 +120,15 @@ ferro_impl_classes!(
 );
 ferro_class_info!(PropertyValueEditorView { new: PropertyValueEditorView::new });
 
-impl StyledElementImpl for PropertyValueEditorView {
+ferroui_base::ferro_overrides! { impl StyledElementImpl for PropertyValueEditorView {
     fn on_data_context_changed(this: &Self) {
         Self::parent_on_data_context_changed(this);
 
         this.refresh();
     }
-}
+} }
 
-impl VisualImpl for PropertyValueEditorView {
+ferroui_base::ferro_overrides! { impl VisualImpl for PropertyValueEditorView {
     fn on_attached_to_visual_tree(this: &Self, e: &VisualTreeAttachmentEventArgs) {
         Self::parent_on_attached_to_visual_tree(this, e);
 
@@ -145,7 +145,7 @@ impl VisualImpl for PropertyValueEditorView {
         this.cleanup.clear();
         this.bound.set(false);
     }
-}
+} }
 
 /// `ImplementsInterface<TInterface>(type)`: the type is the contract (by its handle, or its
 /// nullable handle), or a type assignable to it.

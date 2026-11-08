@@ -34,17 +34,17 @@ ferro_class! {
 
 ferroui_base::ferro_impl_classes!(AttachedToVisualTreeTriggerBase: FerroObjectImpl, StyledElementImpl);
 
-impl AttachedToVisualTreeTriggerBaseImpl for AttachedToVisualTreeTriggerBase {
+ferroui_base::ferro_overrides! { impl AttachedToVisualTreeTriggerBaseImpl for AttachedToVisualTreeTriggerBase {
     fn on_attached_to_visual_tree_override(_this: &Self) -> Rc<dyn IDisposable> {
         panic!(
             "AttachedToVisualTreeTriggerBase is abstract: 'on_attached_to_visual_tree_override' must be implemented \
              by the deriving class"
         )
     }
-}
+} }
 
 ferroui_base::ferro_overrides! {
-    impl DisposingTriggerImpl for AttachedToVisualTreeTriggerBase {
+    ferroui_base::ferro_overrides! { impl DisposingTriggerImpl for AttachedToVisualTreeTriggerBase {
         fn on_attached_override(this: &Self) -> Rc<dyn IDisposable> {
             let trigger = this.to_ref().downgrade();
             DisposableAction::create(move || {
@@ -53,11 +53,11 @@ ferroui_base::ferro_overrides! {
                 }
             })
         }
-    }
+    } }
 }
 
 ferroui_base::ferro_overrides! {
-    impl StyledElementBehaviorImpl for AttachedToVisualTreeTriggerBase {
+    ferroui_base::ferro_overrides! { impl StyledElementBehaviorImpl for AttachedToVisualTreeTriggerBase {
         fn on_attached_to_visual_tree(this: &Self) {
             this.on_delayed_dispose();
             let disposable = this.on_attached_to_visual_tree_override();
@@ -67,7 +67,7 @@ ferroui_base::ferro_overrides! {
         fn on_detached_from_visual_tree(this: &Self) {
             this.on_delayed_dispose();
         }
-    }
+    } }
 }
 
 impl AttachedToVisualTreeTriggerBase {

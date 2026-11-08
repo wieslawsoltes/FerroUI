@@ -25,7 +25,7 @@ ferro_class_info!(PopupClosedTrigger { new: PopupClosedTrigger::new });
 ferroui_base::ferro_impl_classes!(PopupClosedTrigger: FerroObjectImpl, StyledElementImpl);
 
 ferroui_base::ferro_overrides! {
-    impl StyledElementBehaviorImpl for PopupClosedTrigger {
+    ferroui_base::ferro_overrides! { impl StyledElementBehaviorImpl for PopupClosedTrigger {
         fn on_attached_to_visual_tree(this: &Self) {
             if let Some(associated_object) = this.associated_object_as::<Popup>() {
                 this.unsubscribe();
@@ -42,7 +42,7 @@ ferroui_base::ferro_overrides! {
         fn on_detached_from_visual_tree(this: &Self) {
             this.unsubscribe();
         }
-    }
+    } }
 }
 
 impl PopupClosedTrigger {

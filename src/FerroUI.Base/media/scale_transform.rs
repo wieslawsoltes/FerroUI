@@ -24,11 +24,11 @@ impl FerroObjectImpl for ScaleTransform {
     }
 }
 
-impl TransformImpl for ScaleTransform {
+crate::ferro_overrides! { impl TransformImpl for ScaleTransform {
     fn value(this: &Self) -> Matrix {
         Matrix::create_scale(this.scale_x(), this.scale_y())
     }
-}
+} }
 
 crate::ferro_properties! { impl ScaleTransform {
     ferro_property!(pub fn scale_x_property() -> StyledProperty<f64> {

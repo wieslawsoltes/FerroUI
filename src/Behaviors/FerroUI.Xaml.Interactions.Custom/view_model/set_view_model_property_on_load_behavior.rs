@@ -33,7 +33,7 @@ ferro_properties! {
 }
 
 ferroui_base::ferro_overrides! {
-    impl StyledElementBehaviorImpl for SetViewModelPropertyOnLoadBehavior {
+    ferroui_base::ferro_overrides! { impl StyledElementBehaviorImpl for SetViewModelPropertyOnLoadBehavior {
         fn on_loaded(this: &Self) {
             Self::parent_on_loaded(this);
 
@@ -50,7 +50,7 @@ ferroui_base::ferro_overrides! {
             PropertyHelper::update_property_value(&target, &property_name, this.value().as_ref(), false)
                 .unwrap_or_else(|error| panic!("{error}"));
         }
-    }
+    } }
 }
 
 impl SetViewModelPropertyOnLoadBehavior {

@@ -32,11 +32,11 @@ crate::ferro_class_info!(Transform { interfaces: [std::rc::Rc<dyn crate::media::
 
 crate::ferro_impl_classes!(Transform: FerroObjectImpl);
 
-impl TransformImpl for Transform {
+crate::ferro_overrides! { impl TransformImpl for Transform {
     fn value(_this: &Self) -> Matrix {
         panic!("Transform is abstract: 'value' must be implemented by the deriving class")
     }
-}
+} }
 
 impl Transform {
     /// Creates the class data; see [`FerroObject::construct`].

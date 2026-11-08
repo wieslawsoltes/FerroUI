@@ -118,7 +118,7 @@ ferroui_base::ferro_overrides! {
 }
 
 ferroui_base::ferro_overrides! {
-    impl StyledElementBehaviorImpl for MultiDataTriggerBehavior {
+    ferroui_base::ferro_overrides! { impl StyledElementBehaviorImpl for MultiDataTriggerBehavior {
         fn on_initialized_event(this: &Self) {
             Self::parent_on_initialized_event(this);
 
@@ -152,7 +152,7 @@ ferroui_base::ferro_overrides! {
 
             this.refresh_condition_subscriptions();
         }
-    }
+    } }
 }
 
 /// The change as the parameter of the actions (the property changed event args of the reference).

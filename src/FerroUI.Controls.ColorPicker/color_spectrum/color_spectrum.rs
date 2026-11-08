@@ -256,7 +256,7 @@ impl FerroObjectImpl for ColorSpectrum {
     }
 }
 
-impl VisualImpl for ColorSpectrum {
+ferroui_base::ferro_overrides! { impl VisualImpl for ColorSpectrum {
     fn on_attached_to_visual_tree(this: &Self, e: &VisualTreeAttachmentEventArgs) {
         Self::parent_on_attached_to_visual_tree(this, e);
 
@@ -278,15 +278,15 @@ impl VisualImpl for ColorSpectrum {
     fn on_detached_from_visual_tree(this: &Self, e: &VisualTreeAttachmentEventArgs) {
         Self::parent_on_detached_from_visual_tree(this, e);
     }
-}
+} }
 
-impl ControlImpl for ColorSpectrum {
+ferroui_base::ferro_overrides! { impl ControlImpl for ColorSpectrum {
     fn on_create_automation_peer(this: &Self) -> Ref<AutomationPeer> {
         ColorSpectrumAutomationPeer::new(this).upcast()
     }
-}
+} }
 
-impl TemplatedControlImpl for ColorSpectrum {
+ferroui_base::ferro_overrides! { impl TemplatedControlImpl for ColorSpectrum {
     fn on_apply_template(this: &Self, e: &TemplateAppliedEventArgs) {
         Self::parent_on_apply_template(this, e);
 
@@ -397,9 +397,9 @@ impl TemplatedControlImpl for ColorSpectrum {
         this.update_ellipse();
         this.update_pseudo_classes();
     }
-}
+} }
 
-impl InputElementImpl for ColorSpectrum {
+ferroui_base::ferro_overrides! { impl InputElementImpl for ColorSpectrum {
     fn on_key_down(this: &Self, e: &KeyEventArgs) {
         let key = e.key;
 
@@ -546,7 +546,7 @@ impl InputElementImpl for ColorSpectrum {
 
         Self::parent_on_pointer_exited(this, e);
     }
-}
+} }
 
 impl ColorSpectrum {
     /// The pseudo-class of a pressed spectrum.

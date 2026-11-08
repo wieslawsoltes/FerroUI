@@ -94,7 +94,7 @@ ferroui_base::ferro_overrides! {
 }
 
 ferroui_base::ferro_overrides! {
-    impl StyledElementBehaviorImpl for BindingTriggerBehavior {
+    ferroui_base::ferro_overrides! { impl StyledElementBehaviorImpl for BindingTriggerBehavior {
         fn on_detaching(this: &Self) {
             Self::parent_on_detaching(this);
 
@@ -110,7 +110,7 @@ ferroui_base::ferro_overrides! {
 
             this.execute(None);
         }
-    }
+    } }
 }
 
 impl BindingTriggerBehavior {

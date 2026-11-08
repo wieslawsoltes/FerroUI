@@ -16,7 +16,7 @@ ferro_class_info!(FocusOnAttachedToVisualTreeBehavior { new: FocusOnAttachedToVi
 ferroui_base::ferro_impl_classes!(FocusOnAttachedToVisualTreeBehavior: FerroObjectImpl, StyledElementImpl);
 
 ferroui_base::ferro_overrides! {
-    impl StyledElementBehaviorImpl for FocusOnAttachedToVisualTreeBehavior {
+    ferroui_base::ferro_overrides! { impl StyledElementBehaviorImpl for FocusOnAttachedToVisualTreeBehavior {
         fn on_attached_to_visual_tree(this: &Self) {
             let behavior = this.to_ref().downgrade();
             Dispatcher::ui_thread().post_local(
@@ -30,7 +30,7 @@ ferroui_base::ferro_overrides! {
                 DispatcherPriority::DEFAULT,
             );
         }
-    }
+    } }
 }
 
 impl FocusOnAttachedToVisualTreeBehavior {

@@ -393,13 +393,13 @@ mod imp {
         }
     }
 
-    impl StyledElementImpl for TrayIconMenuFlyoutPresenter {
+    ferroui_base::ferro_overrides! { impl StyledElementImpl for TrayIconMenuFlyoutPresenter {
         fn style_key_override(_this: &Self) -> &'static TypeInfo {
             <MenuFlyoutPresenter as StaticType>::TYPE
         }
-    }
+    } }
 
-    impl MenuBaseImpl for TrayIconMenuFlyoutPresenter {
+    ferroui_base::ferro_overrides! { impl MenuBaseImpl for TrayIconMenuFlyoutPresenter {
         fn close(this: &Self) {
             // DefaultMenuInteractionHandler calls this
             let host = this.find_logical_ancestor_of_type::<TrayPopupRoot>(false);
@@ -408,9 +408,9 @@ mod imp {
                 host.close();
             }
         }
-    }
+    } }
 
-    impl ItemsControlImpl for TrayIconMenuFlyoutPresenter {
+    ferroui_base::ferro_overrides! { impl ItemsControlImpl for TrayIconMenuFlyoutPresenter {
         fn create_container_for_item_override(
             this: &Self,
             item: &Option<BoxedValue>,
@@ -420,7 +420,7 @@ mod imp {
             create_container_for_native_item(item, index, recycle_key.clone())
                 .unwrap_or_else(|| Self::parent_create_container_for_item_override(this, item, index, recycle_key))
         }
-    }
+    } }
 
     // ---- the window of the menu ----------------------------------------
 
@@ -485,7 +485,7 @@ mod imp {
         }
     }
 
-    impl TopLevelImpl for TrayPopupRoot {
+    ferroui_base::ferro_overrides! { impl TopLevelImpl for TrayPopupRoot {
         fn on_closed(this: &Self) {
             Self::parent_on_closed(this);
             if let Some(deactivated) = this.deactivated.borrow_mut().take() {
@@ -493,9 +493,9 @@ mod imp {
             }
             this.positioner_helper.dispose();
         }
-    }
+    } }
 
-    impl LayoutableImpl for TrayPopupRoot {
+    ferroui_base::ferro_overrides! { impl LayoutableImpl for TrayPopupRoot {
         fn arrange_core(this: &Self, final_rect: Rect) {
             Self::parent_arrange_core(this, final_rect);
 
@@ -509,7 +509,7 @@ mod imp {
                 PopupPositionerConstraintAdjustment::FLIP_X | PopupPositionerConstraintAdjustment::FLIP_Y;
             this.positioner.update(parameters);
         }
-    }
+    } }
 
     struct TrayIconManagedPopupPositionerPopupImplHelper {
         /// The window the helper moves; the reference gives the helper a

@@ -46,7 +46,7 @@ ferro_properties! {
     }
 }
 
-impl StyledElementActionImpl for SetPathIconDataAction {
+ferroui_base::ferro_overrides! { impl StyledElementActionImpl for SetPathIconDataAction {
     fn execute(this: &Self, sender: Option<&BoxedValue>, _parameter: Option<&BoxedValue>) -> Option<BoxedValue> {
         if !this.is_enabled() {
             return Some(Rc::new(false));
@@ -61,7 +61,7 @@ impl StyledElementActionImpl for SetPathIconDataAction {
         target.set_data(this.data());
         Some(Rc::new(true))
     }
-}
+} }
 
 impl SetPathIconDataAction {
     /// Creates the class data; see [`ferroui_base::FerroObject::construct`].

@@ -15,7 +15,7 @@ ferroui_base::ferro_class_info!(ColumnDefinition { new: ColumnDefinition::new })
 
 ferroui_base::ferro_impl_classes!(ColumnDefinition: FerroObjectImpl);
 
-impl DefinitionBaseImpl for ColumnDefinition {
+ferroui_base::ferro_overrides! { impl DefinitionBaseImpl for ColumnDefinition {
     fn user_size_value_cache(this: &Self) -> GridLength {
         this.width()
     }
@@ -27,7 +27,7 @@ impl DefinitionBaseImpl for ColumnDefinition {
     fn user_max_size_value_cache(this: &Self) -> f64 {
         this.max_width()
     }
-}
+} }
 
 ferroui_base::ferro_properties! { impl ColumnDefinition {
     ferro_property!(

@@ -53,12 +53,12 @@ ferroui_base::ferro_overrides! {
 }
 
 ferroui_base::ferro_overrides! {
-    impl AttachedToVisualTreeBehaviorImpl for ScrollViewerOffsetBehavior {
+    ferroui_base::ferro_overrides! { impl AttachedToVisualTreeBehaviorImpl for ScrollViewerOffsetBehavior {
         fn on_attached_to_visual_tree_override(this: &Self) -> Rc<dyn IDisposable> {
             this.set_offset();
             DisposableAction::empty()
         }
-    }
+    } }
 }
 
 impl ScrollViewerOffsetBehavior {

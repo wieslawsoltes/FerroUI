@@ -47,7 +47,7 @@ ferro_class_info!(DragAndDropEventsBehavior {
 
 ferroui_base::ferro_impl_classes!(DragAndDropEventsBehavior: StyledElementImpl);
 
-impl DragAndDropEventsBehaviorImpl for DragAndDropEventsBehavior {
+ferroui_base::ferro_overrides! { impl DragAndDropEventsBehaviorImpl for DragAndDropEventsBehavior {
     fn on_drag_enter(_this: &Self, _sender: Option<&BoxedValue>, _e: &DragEventArgs) {}
 
     fn on_drag_leave(_this: &Self, _sender: Option<&BoxedValue>, _e: &DragEventArgs) {}
@@ -55,7 +55,7 @@ impl DragAndDropEventsBehaviorImpl for DragAndDropEventsBehavior {
     fn on_drag_over(_this: &Self, _sender: Option<&BoxedValue>, _e: &DragEventArgs) {}
 
     fn on_drop(_this: &Self, _sender: Option<&BoxedValue>, _e: &DragEventArgs) {}
-}
+} }
 
 ferro_properties! {
     impl DragAndDropEventsBehavior {
@@ -71,7 +71,7 @@ ferro_properties! {
 }
 
 ferroui_base::ferro_overrides! {
-    impl StyledElementBehaviorImpl for DragAndDropEventsBehavior {
+    ferroui_base::ferro_overrides! { impl StyledElementBehaviorImpl for DragAndDropEventsBehavior {
         fn on_attached_to_visual_tree(this: &Self) {
             let Some(target_control) = this.target_control().or_else(|| this.associated_object_as::<Control>()) else {
                 return;
@@ -87,7 +87,7 @@ ferroui_base::ferro_overrides! {
 
             this.detach_events(&target_control);
         }
-    }
+    } }
 }
 
 ferroui_base::ferro_overrides! {

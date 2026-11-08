@@ -45,7 +45,7 @@ ferro_properties! {
 }
 
 ferroui_base::ferro_overrides! {
-    impl EventTriggerBaseImpl for VisualDebugBehavior {
+    ferroui_base::ferro_overrides! { impl EventTriggerBaseImpl for VisualDebugBehavior {
         fn on_event(this: &Self, event_args: Option<&BoxedValue>) {
             // Execute any associated actions.
             Self::parent_on_event(this, event_args);
@@ -54,7 +54,7 @@ ferroui_base::ferro_overrides! {
                 this.show_highlight(&control);
             }
         }
-    }
+    } }
 }
 
 impl VisualDebugBehavior {

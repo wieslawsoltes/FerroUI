@@ -57,7 +57,7 @@ ferro_properties! {
 }
 
 ferroui_base::ferro_overrides! {
-    impl BehaviorImpl for ParallaxBehavior {
+    ferroui_base::ferro_overrides! { impl BehaviorImpl for ParallaxBehavior {
         fn on_attached_to_visual_tree(this: &Self) {
             Self::parent_on_attached_to_visual_tree(this);
 
@@ -100,7 +100,7 @@ ferroui_base::ferro_overrides! {
             }
             *this.animation.borrow_mut() = None;
         }
-    }
+    } }
 }
 
 impl ParallaxBehavior {

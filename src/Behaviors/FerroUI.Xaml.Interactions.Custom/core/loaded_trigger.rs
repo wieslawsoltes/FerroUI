@@ -18,11 +18,11 @@ ferro_class_info!(LoadedTrigger { new: LoadedTrigger::new });
 ferroui_base::ferro_impl_classes!(LoadedTrigger: FerroObjectImpl, StyledElementImpl);
 
 ferroui_base::ferro_overrides! {
-    impl StyledElementBehaviorImpl for LoadedTrigger {
+    ferroui_base::ferro_overrides! { impl StyledElementBehaviorImpl for LoadedTrigger {
         fn on_loaded(this: &Self) {
             this.execute(None);
         }
-    }
+    } }
 }
 
 impl LoadedTrigger {

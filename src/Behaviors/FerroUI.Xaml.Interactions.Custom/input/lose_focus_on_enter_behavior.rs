@@ -22,7 +22,7 @@ ferro_class_info!(LoseFocusOnEnterBehavior { new: LoseFocusOnEnterBehavior::new 
 ferroui_base::ferro_impl_classes!(LoseFocusOnEnterBehavior: FerroObjectImpl, StyledElementImpl);
 
 ferroui_base::ferro_overrides! {
-    impl StyledElementBehaviorImpl for LoseFocusOnEnterBehavior {
+    ferroui_base::ferro_overrides! { impl StyledElementBehaviorImpl for LoseFocusOnEnterBehavior {
         fn on_attached(this: &Self) {
             Self::parent_on_attached(this);
 
@@ -50,7 +50,7 @@ ferroui_base::ferro_overrides! {
                 }
             }
         }
-    }
+    } }
 }
 
 impl LoseFocusOnEnterBehavior {

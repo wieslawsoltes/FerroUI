@@ -77,15 +77,15 @@ impl FerroObjectImpl for WindowNotificationManager {
     }
 }
 
-impl VisualImpl for WindowNotificationManager {
+ferroui_base::ferro_overrides! { impl VisualImpl for WindowNotificationManager {
     fn on_detached_from_visual_tree(this: &Self, e: &VisualTreeAttachmentEventArgs) {
         Self::parent_on_detached_from_visual_tree(this, e);
 
         this.items().clear();
     }
-}
+} }
 
-impl TemplatedControlImpl for WindowNotificationManager {
+ferroui_base::ferro_overrides! { impl TemplatedControlImpl for WindowNotificationManager {
     fn on_apply_template(this: &Self, e: &TemplateAppliedEventArgs) {
         Self::parent_on_apply_template(this, e);
 
@@ -95,7 +95,7 @@ impl TemplatedControlImpl for WindowNotificationManager {
             *this.items.borrow_mut() = items_control.children();
         }
     }
-}
+} }
 
 ferro_properties! {
     impl WindowNotificationManager {

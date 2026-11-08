@@ -46,7 +46,7 @@ ferro_properties! {
     }
 }
 
-impl StyledElementActionImpl for SetAutomationIdAction {
+ferroui_base::ferro_overrides! { impl StyledElementActionImpl for SetAutomationIdAction {
     fn execute(this: &Self, sender: Option<&BoxedValue>, _parameter: Option<&BoxedValue>) -> Option<BoxedValue> {
         if !this.is_enabled() {
             return Some(Rc::new(false));
@@ -62,7 +62,7 @@ impl StyledElementActionImpl for SetAutomationIdAction {
         AutomationProperties::set_automation_id(&control, this.automation_id().as_deref());
         Some(Rc::new(true))
     }
-}
+} }
 
 impl SetAutomationIdAction {
     /// Creates the class data; see [`ferroui_base::FerroObject::construct`].

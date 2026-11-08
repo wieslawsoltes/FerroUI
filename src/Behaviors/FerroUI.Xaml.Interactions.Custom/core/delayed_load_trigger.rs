@@ -35,7 +35,7 @@ ferro_properties! {
 }
 
 ferroui_base::ferro_overrides! {
-    impl StyledElementBehaviorImpl for DelayedLoadTrigger {
+    ferroui_base::ferro_overrides! { impl StyledElementBehaviorImpl for DelayedLoadTrigger {
         fn on_attached_to_visual_tree(this: &Self) {
             let timer = DispatcherTimer::new();
             timer.set_interval(this.delay());
@@ -54,7 +54,7 @@ ferroui_base::ferro_overrides! {
         fn on_detached_from_visual_tree(this: &Self) {
             this.dispose_timer();
         }
-    }
+    } }
 }
 
 impl DelayedLoadTrigger {

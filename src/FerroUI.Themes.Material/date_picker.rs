@@ -262,12 +262,12 @@ impl FerroObjectImpl for MaterialDatePicker {
         }
     }
 }
-impl ControlImpl for MaterialDatePicker {
+ferroui_base::ferro_overrides! { impl ControlImpl for MaterialDatePicker {
     fn on_create_automation_peer(this: &Self) -> Ref<AutomationPeer> {
         MaterialDatePickerAutomationPeer::new(this).upcast()
     }
-}
-impl VisualImpl for MaterialDatePicker {
+} }
+ferroui_base::ferro_overrides! { impl VisualImpl for MaterialDatePicker {
     fn on_attached_to_visual_tree(this: &Self, e: &VisualTreeAttachmentEventArgs) {
         Self::parent_on_attached_to_visual_tree(this, e);
         let weak = this.to_ref().downgrade();
@@ -293,7 +293,7 @@ impl VisualImpl for MaterialDatePicker {
         }
         Self::parent_on_detached_from_visual_tree(this, e);
     }
-}
+} }
 impl TemplatedControlImpl for MaterialDatePicker {
     fn on_apply_template(this: &Self, e: &TemplateAppliedEventArgs) {
         Self::parent_on_apply_template(this, e);
@@ -1820,7 +1820,7 @@ pub struct MaterialDatePickerAutomationPeer {
 ferro_class!(MaterialDatePickerAutomationPeer:ControlAutomationPeer);
 ferro_class_info!(MaterialDatePickerAutomationPeer{interfaces:[Rc<dyn ISelectionProvider> => MaterialDatePickerAutomationPeer::provider]});
 ferro_impl_classes!(MaterialDatePickerAutomationPeer:FerroObjectImpl,ControlAutomationPeerImpl);
-impl AutomationPeerImpl for MaterialDatePickerAutomationPeer {
+ferroui_base::ferro_overrides! { impl AutomationPeerImpl for MaterialDatePickerAutomationPeer {
     fn get_automation_control_type_core(_: &Self) -> AutomationControlType {
         AutomationControlType::Calendar
     }
@@ -1833,7 +1833,7 @@ impl AutomationPeerImpl for MaterialDatePickerAutomationPeer {
     fn is_content_element_core(_: &Self) -> bool {
         true
     }
-}
+} }
 impl MaterialDatePickerAutomationPeer {
     pub fn new(owner: &MaterialDatePicker) -> Ref<Self> {
         instantiate(Self {

@@ -12,7 +12,7 @@ ferro_class!(GlyphRunDrawing: Drawing);
 crate::ferro_class_info!(GlyphRunDrawing { new: GlyphRunDrawing::new });
 ferro_impl_classes!(GlyphRunDrawing: FerroObjectImpl);
 
-impl DrawingImpl for GlyphRunDrawing {
+crate::ferro_overrides! { impl DrawingImpl for GlyphRunDrawing {
     fn draw_core(this: &Self, context: &mut DrawingContext) {
         let Some(glyph_run) = this.glyph_run() else {
             return;
@@ -24,7 +24,7 @@ impl DrawingImpl for GlyphRunDrawing {
     fn get_bounds(this: &Self) -> Rect {
         this.glyph_run().map(|glyph_run| glyph_run.bounds()).unwrap_or_default()
     }
-}
+} }
 
 crate::ferro_properties! { impl GlyphRunDrawing {
     ferro_property!(

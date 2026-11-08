@@ -52,7 +52,7 @@ impl FerroObjectImpl for TransitionBase {
     }
 }
 
-impl TransitionBaseImpl for TransitionBase {
+crate::ferro_overrides! { impl TransitionBaseImpl for TransitionBase {
     fn apply(
         _this: &Self,
         _control: &Animatable,
@@ -66,7 +66,7 @@ impl TransitionBaseImpl for TransitionBase {
     fn value_type(_this: &Self) -> (TypeId, &'static str) {
         panic!("TransitionBase is abstract: 'value_type' must be implemented by the deriving class")
     }
-}
+} }
 
 crate::ferro_properties! { impl TransitionBase {
     ferro_property!(

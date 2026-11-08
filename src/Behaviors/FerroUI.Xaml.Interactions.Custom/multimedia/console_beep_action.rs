@@ -20,7 +20,7 @@ ferro_class!(ConsoleBeepAction: StyledElementAction);
 ferro_class_info!(ConsoleBeepAction { new: ConsoleBeepAction::new });
 ferroui_base::ferro_impl_classes!(ConsoleBeepAction: FerroObjectImpl, StyledElementImpl);
 
-impl StyledElementActionImpl for ConsoleBeepAction {
+ferroui_base::ferro_overrides! { impl StyledElementActionImpl for ConsoleBeepAction {
     fn execute(this: &Self, _sender: Option<&BoxedValue>, _parameter: Option<&BoxedValue>) -> Option<BoxedValue> {
         if !this.is_enabled() {
             return Some(Rc::new(false));
@@ -32,7 +32,7 @@ impl StyledElementActionImpl for ConsoleBeepAction {
         let beeped = stdout.write_all(b"\x07").and_then(|()| stdout.flush()).is_ok();
         Some(Rc::new(beeped))
     }
-}
+} }
 
 impl ConsoleBeepAction {
     /// Creates the class data; see [`ferroui_base::FerroObject::construct`].

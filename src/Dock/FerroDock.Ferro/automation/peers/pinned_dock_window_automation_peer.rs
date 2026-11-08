@@ -19,7 +19,7 @@ pub(crate) struct PinnedDockWindowAutomationPeer {
 ferro_class!(PinnedDockWindowAutomationPeer:WindowAutomationPeer);
 ferroui_base::ferro_class_info!(PinnedDockWindowAutomationPeer {interfaces:[Rc<dyn IInvokeProvider> => PinnedDockWindowAutomationPeer::as_invoke_provider]});
 ferro_impl_classes!(PinnedDockWindowAutomationPeer:FerroObjectImpl,ControlAutomationPeerImpl);
-impl AutomationPeerImpl for PinnedDockWindowAutomationPeer {
+ferroui_base::ferro_overrides! { impl AutomationPeerImpl for PinnedDockWindowAutomationPeer {
     fn get_class_name_core(_this: &Self) -> String {
         "PinnedDockWindow".into()
     }
@@ -42,7 +42,7 @@ impl AutomationPeerImpl for PinnedDockWindowAutomationPeer {
             ("ShowInTaskbar", Some(Rc::new(owner.show_in_taskbar()))),
         ]))
     }
-}
+} }
 impl PinnedDockWindowAutomationPeer {
     pub(crate) fn new(owner: &PinnedDockWindow) -> Ref<Self> {
         instantiate(Self {

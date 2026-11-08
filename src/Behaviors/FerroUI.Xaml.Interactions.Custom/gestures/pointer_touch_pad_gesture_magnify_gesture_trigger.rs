@@ -24,11 +24,11 @@ ferroui_base::ferro_impl_classes!(
 );
 
 ferroui_base::ferro_overrides! {
-    impl RoutedEventTriggerBaseOfTImpl for PointerTouchPadGestureMagnifyGestureTrigger {
+    ferroui_base::ferro_overrides! { impl RoutedEventTriggerBaseOfTImpl for PointerTouchPadGestureMagnifyGestureTrigger {
         fn routed_event(_this: &Self) -> RoutedEvent {
             InputElement::pointer_touch_pad_gesture_magnify_event().as_routed_event()
         }
-    }
+    } }
 }
 
 impl PointerTouchPadGestureMagnifyGestureTrigger {

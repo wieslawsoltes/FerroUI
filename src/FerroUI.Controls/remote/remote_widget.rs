@@ -81,7 +81,7 @@ impl FerroObjectImpl for RemoteWidget {
     }
 }
 
-impl LayoutableImpl for RemoteWidget {
+ferroui_base::ferro_overrides! { impl LayoutableImpl for RemoteWidget {
     fn arrange_core(this: &Self, final_rect: Rect) {
         if this.mode.get() == SizingMode::Local {
             this.connection.send(Arc::new(ClientViewportAllocatedMessage {
@@ -94,9 +94,9 @@ impl LayoutableImpl for RemoteWidget {
 
         Self::parent_arrange_core(this, final_rect);
     }
-}
+} }
 
-impl VisualImpl for RemoteWidget {
+ferroui_base::ferro_overrides! { impl VisualImpl for RemoteWidget {
     fn render(this: &Self, context: &mut DrawingContext) {
         let last_frame = this.last_frame.borrow().clone();
         let last_frame = last_frame.as_ref().and_then(|frame| frame.downcast_ref::<FrameMessage>());
@@ -148,7 +148,7 @@ impl VisualImpl for RemoteWidget {
         }
         Self::parent_render(this, context);
     }
-}
+} }
 
 impl RemoteWidget {
     /// Field initialisation only.

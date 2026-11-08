@@ -40,12 +40,12 @@ impl FerroObjectImpl for TestScrollable {
     }
 }
 
-impl LayoutableImpl for TestScrollable {
+ferroui_base::ferro_overrides! { impl LayoutableImpl for TestScrollable {
     fn measure_override(this: &Self, available_size: Size) -> Size {
         this.available_size.set(available_size);
         Size::new(150.0, 150.0)
     }
-}
+} }
 
 impl TestScrollable {
     pub fn new() -> Ref<Self> {

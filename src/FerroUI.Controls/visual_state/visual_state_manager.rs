@@ -79,7 +79,7 @@ ferro_class_info!(VisualStateManager {
 
 impl FerroObjectImpl for VisualStateManager {}
 
-impl VisualStateManagerImpl for VisualStateManager {
+ferroui_base::ferro_overrides! { impl VisualStateManagerImpl for VisualStateManager {
     fn go_to_state_core(
         _this: &Self,
         control: &Ref<Control>,
@@ -94,7 +94,7 @@ impl VisualStateManagerImpl for VisualStateManager {
             _ => false,
         }
     }
-}
+} }
 
 ferro_properties! { impl VisualStateManager {
     /// Defines the attached `VisualStateGroups` property: the groups of visual states of an

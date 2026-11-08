@@ -17,9 +17,9 @@ ferro_class!(PersonPictureAutomationPeer: ControlAutomationPeer);
 ferro_class_info!(PersonPictureAutomationPeer { markup: { namespace: "FerroUI.Automation.Peers" } });
 ferroui_base::ferro_impl_classes!(PersonPictureAutomationPeer: FerroObjectImpl);
 
-impl ControlAutomationPeerImpl for PersonPictureAutomationPeer {}
+ferroui_base::ferro_impl_classes!(PersonPictureAutomationPeer: ControlAutomationPeerImpl);
 
-impl AutomationPeerImpl for PersonPictureAutomationPeer {
+ferroui_base::ferro_overrides! { impl AutomationPeerImpl for PersonPictureAutomationPeer {
     fn get_automation_control_type_core(_this: &Self) -> AutomationControlType {
         AutomationControlType::Text
     }
@@ -27,7 +27,7 @@ impl AutomationPeerImpl for PersonPictureAutomationPeer {
     fn get_class_name_core(_this: &Self) -> String {
         "PersonPicture".to_owned()
     }
-}
+} }
 
 impl PersonPictureAutomationPeer {
     /// Creates the class data; see [`ferroui_base::FerroObject::construct`].

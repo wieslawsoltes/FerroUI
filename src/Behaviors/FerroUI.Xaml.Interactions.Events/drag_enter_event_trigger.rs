@@ -22,7 +22,7 @@ ferroui_base::ferro_class_info!(DragEnterEventTrigger { new: DragEnterEventTrigg
 ferroui_base::ferro_impl_classes!(DragEnterEventTrigger: FerroObjectImpl, StyledElementImpl);
 
 ferroui_base::ferro_overrides! {
-    impl StyledElementBehaviorImpl for DragEnterEventTrigger {
+    ferroui_base::ferro_overrides! { impl StyledElementBehaviorImpl for DragEnterEventTrigger {
         fn on_attached_to_visual_tree(this: &Self) {
             let Some(associated_object) = this.associated_object_as::<Interactive>() else {
                 return;
@@ -51,7 +51,7 @@ ferroui_base::ferro_overrides! {
                 associated_object.remove_handler(DragDrop::drag_enter_event(), handler);
             }
         }
-    }
+    } }
 }
 
 impl DragEnterEventTrigger {

@@ -51,7 +51,7 @@ ferro_properties! {
 }
 
 ferroui_base::ferro_overrides! {
-    impl StyledElementBehaviorImpl for DragControlBehavior {
+    ferroui_base::ferro_overrides! { impl StyledElementBehaviorImpl for DragControlBehavior {
         fn on_attached_to_visual_tree(this: &Self) {
             let Some(source) = this.associated_object_as::<Control>() else {
                 return;
@@ -80,7 +80,7 @@ ferroui_base::ferro_overrides! {
             // too; the reference forgets the parent and leaves them.
             this.detach_parent();
         }
-    }
+    } }
 }
 
 impl DragControlBehavior {

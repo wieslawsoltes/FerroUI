@@ -22,7 +22,7 @@ pub(crate) struct HostWindowTitleBarAutomationPeer {
 ferro_class!(HostWindowTitleBarAutomationPeer:ControlAutomationPeer);
 ferro_class_info!(HostWindowTitleBarAutomationPeer{interfaces:[Rc<dyn IInvokeProvider> =>HostWindowTitleBarAutomationPeer::as_invoke_provider]});
 ferro_impl_classes!(HostWindowTitleBarAutomationPeer:FerroObjectImpl,ControlAutomationPeerImpl);
-impl AutomationPeerImpl for HostWindowTitleBarAutomationPeer {
+ferroui_base::ferro_overrides! { impl AutomationPeerImpl for HostWindowTitleBarAutomationPeer {
     fn get_class_name_core(_this: &Self) -> String {
         "HostWindowTitleBar".into()
     }
@@ -50,7 +50,7 @@ impl AutomationPeerImpl for HostWindowTitleBarAutomationPeer {
             ("Visible", Some(Rc::new(this.owner.is_visible()))),
         ]))
     }
-}
+} }
 impl HostWindowTitleBarAutomationPeer {
     pub(crate) fn new(owner: &HostWindowTitleBar) -> Ref<Self> {
         instantiate(Self {

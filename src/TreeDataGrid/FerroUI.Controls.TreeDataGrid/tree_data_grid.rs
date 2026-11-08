@@ -1194,11 +1194,11 @@ impl TreeDataGrid {
     }
 }
 
-impl TreeDataGridImpl for TreeDataGrid {
+ferroui_base::ferro_overrides! { impl TreeDataGridImpl for TreeDataGrid {
     fn create_default_element_factory(_this: &Self) -> Rc<TreeDataGridElementFactory> {
         TreeDataGridElementFactory::new()
     }
-}
+} }
 
 impl FerroObjectImpl for TreeDataGrid {
     fn constructed(this: &Self) {
@@ -1243,7 +1243,7 @@ impl FerroObjectImpl for TreeDataGrid {
     }
 }
 
-impl VisualImpl for TreeDataGrid {
+ferroui_base::ferro_overrides! { impl VisualImpl for TreeDataGrid {
     fn on_attached_to_visual_tree(this: &Self, e: &VisualTreeAttachmentEventArgs) {
         Self::parent_on_attached_to_visual_tree(this, e);
         this.is_attached_to_visual_tree.set(true);
@@ -1272,9 +1272,9 @@ impl VisualImpl for TreeDataGrid {
         this.stop_drag();
         this.release_core_presentation();
     }
-}
+} }
 
-impl TemplatedControlImpl for TreeDataGrid {
+ferroui_base::ferro_overrides! { impl TemplatedControlImpl for TreeDataGrid {
     fn on_apply_template(this: &Self, e: &TemplateAppliedEventArgs) {
         let old_headers = this.column_headers_presenter.borrow_mut().take();
         if let Some(old_headers) = old_headers {
@@ -1323,9 +1323,9 @@ impl TemplatedControlImpl for TreeDataGrid {
                 Some(ScrollSubscriptions { scroll, scroll_token, header_scroll, header_scroll_token });
         }
     }
-}
+} }
 
-impl InputElementImpl for TreeDataGrid {
+ferroui_base::ferro_overrides! { impl InputElementImpl for TreeDataGrid {
     fn on_key_down(this: &Self, e: &KeyEventArgs) {
         Self::parent_on_key_down(this, e);
         if let Some(selection) = this.selection_interaction() {
@@ -1372,10 +1372,10 @@ impl InputElementImpl for TreeDataGrid {
             selection.on_pointer_released(this, e);
         }
     }
-}
+} }
 
-impl ControlImpl for TreeDataGrid {
+ferroui_base::ferro_overrides! { impl ControlImpl for TreeDataGrid {
     fn on_create_automation_peer(this: &Self) -> Ref<AutomationPeer> {
         TreeDataGridAutomationPeer::new(this).upcast()
     }
-}
+} }

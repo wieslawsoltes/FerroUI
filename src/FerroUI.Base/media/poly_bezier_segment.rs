@@ -18,7 +18,7 @@ ferro_class!(PolyBezierSegment: PathSegment);
 crate::ferro_class_info!(PolyBezierSegment { new: PolyBezierSegment::new });
 ferro_impl_classes!(PolyBezierSegment: FerroObjectImpl);
 
-impl PathSegmentImpl for PolyBezierSegment {
+crate::ferro_overrides! { impl PathSegmentImpl for PolyBezierSegment {
     fn apply_to(this: &Self, ctx: &mut dyn IGeometryContext) {
         let is_stroked = this.is_stroked();
         if let Some(points) = this.points() {
@@ -40,7 +40,7 @@ impl PathSegmentImpl for PolyBezierSegment {
             _ => String::new(),
         }
     }
-}
+} }
 
 crate::ferro_properties! { impl PolyBezierSegment {
     ferro_property!(pub fn points_property() -> DirectProperty<PolyBezierSegment, Option<Points>> {

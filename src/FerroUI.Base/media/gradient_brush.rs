@@ -72,7 +72,7 @@ impl FerroObjectImpl for GradientBrush {
     }
 }
 
-impl BrushImpl for GradientBrush {
+crate::ferro_overrides! { impl BrushImpl for GradientBrush {
     fn serialize_changes(this: &Self, c: &Compositor, writer: &mut BatchStreamWriter<'_>) {
         Self::parent_serialize_changes(this, c, writer);
         writer.write(this.spread_method());
@@ -83,13 +83,13 @@ impl BrushImpl for GradientBrush {
             writer.write_value(Some(ImmutableGradientStop::new(stop.offset(), stop.color())));
         }
     }
-}
+} }
 
-impl GradientBrushImpl for GradientBrush {
+crate::ferro_overrides! { impl GradientBrushImpl for GradientBrush {
     fn to_immutable(_this: &Self) -> Rc<dyn IImmutableBrush> {
         panic!("GradientBrush is abstract: 'to_immutable' must be implemented by the deriving class")
     }
-}
+} }
 
 crate::ferro_properties! { impl GradientBrush {
     ferro_property!(pub fn spread_method_property() -> StyledProperty<GradientSpreadMethod> {

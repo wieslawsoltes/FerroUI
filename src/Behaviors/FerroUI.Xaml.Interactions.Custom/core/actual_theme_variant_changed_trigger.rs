@@ -18,12 +18,12 @@ ferro_class_info!(ActualThemeVariantChangedTrigger { new: ActualThemeVariantChan
 ferroui_base::ferro_impl_classes!(ActualThemeVariantChangedTrigger: FerroObjectImpl, StyledElementImpl);
 
 ferroui_base::ferro_overrides! {
-    impl StyledElementBehaviorImpl for ActualThemeVariantChangedTrigger {
+    ferroui_base::ferro_overrides! { impl StyledElementBehaviorImpl for ActualThemeVariantChangedTrigger {
         fn on_actual_theme_variant_changed_event(this: &Self) {
             let trigger: Ref<Self> = this.to_ref();
             Dispatcher::ui_thread().post_local(move || trigger.execute(None), DispatcherPriority::DEFAULT);
         }
-    }
+    } }
 }
 
 impl ActualThemeVariantChangedTrigger {

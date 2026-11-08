@@ -29,11 +29,11 @@ ferro_properties! {
     }
 }
 
-impl StyledElementActionImpl for ToggleViewModelBooleanAction {
+ferroui_base::ferro_overrides! { impl StyledElementActionImpl for ToggleViewModelBooleanAction {
     fn execute(this: &Self, sender: Option<&BoxedValue>, _parameter: Option<&BoxedValue>) -> Option<BoxedValue> {
         Some(Rc::new(this.toggle(sender)))
     }
-}
+} }
 
 impl ToggleViewModelBooleanAction {
     /// Creates the class data; see [`ferroui_base::FerroObject::construct`].

@@ -20,7 +20,7 @@ ferroui_base::ferro_class_info!(LostFocusEventTrigger { new: LostFocusEventTrigg
 ferroui_base::ferro_impl_classes!(LostFocusEventTrigger: FerroObjectImpl, StyledElementImpl);
 
 ferroui_base::ferro_overrides! {
-    impl StyledElementBehaviorImpl for LostFocusEventTrigger {
+    ferroui_base::ferro_overrides! { impl StyledElementBehaviorImpl for LostFocusEventTrigger {
         fn on_attached_to_visual_tree(this: &Self) {
             let Some(associated_object) = this.associated_object_as::<Interactive>() else {
                 return;
@@ -49,7 +49,7 @@ ferroui_base::ferro_overrides! {
                 associated_object.remove_handler(InputElement::lost_focus_event(), handler);
             }
         }
-    }
+    } }
 }
 
 impl LostFocusEventTrigger {

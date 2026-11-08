@@ -47,7 +47,7 @@ ferro_properties! {
     }
 }
 
-impl StyledElementActionImpl for SetThemeVariantAction {
+ferroui_base::ferro_overrides! { impl StyledElementActionImpl for SetThemeVariantAction {
     fn execute(this: &Self, sender: Option<&BoxedValue>, _parameter: Option<&BoxedValue>) -> Option<BoxedValue> {
         if !this.is_enabled() {
             return Some(Rc::new(false));
@@ -63,7 +63,7 @@ impl StyledElementActionImpl for SetThemeVariantAction {
         target.set_current_value(ThemeVariantScope::requested_theme_variant_property(), this.theme_variant());
         Some(Rc::new(true))
     }
-}
+} }
 
 impl SetThemeVariantAction {
     /// Creates the class data; see [`ferroui_base::FerroObject::construct`].

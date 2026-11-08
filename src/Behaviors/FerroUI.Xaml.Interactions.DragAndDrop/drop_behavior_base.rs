@@ -27,7 +27,7 @@ ferro_class!(DropBehaviorBase: InvokeCommandBehaviorBase);
 ferroui_base::ferro_impl_classes!(DropBehaviorBase: FerroObjectImpl, StyledElementImpl);
 
 ferroui_base::ferro_overrides! {
-    impl StyledElementBehaviorImpl for DropBehaviorBase {
+    ferroui_base::ferro_overrides! { impl StyledElementBehaviorImpl for DropBehaviorBase {
         fn on_attached_to_visual_tree(this: &Self) {
             let Some(associated_object) = this.associated_object_as::<Control>() else {
                 return;
@@ -90,7 +90,7 @@ ferroui_base::ferro_overrides! {
             }
             this.handlers.clear();
         }
-    }
+    } }
 }
 
 impl DropBehaviorBase {

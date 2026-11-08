@@ -29,7 +29,7 @@ ferro_properties! {
     }
 }
 
-impl StyledElementActionImpl for NavigateBackAction {
+ferroui_base::ferro_overrides! { impl StyledElementActionImpl for NavigateBackAction {
     /// Executes the action.
     ///
     /// `sender` is the sender that triggered the action, `parameter` an optional parameter for
@@ -50,7 +50,7 @@ impl StyledElementActionImpl for NavigateBackAction {
         let _ = router.navigate_back().execute_default().subscribe_ignore();
         result(true)
     }
-}
+} }
 
 impl NavigateBackAction {
     /// Creates the class data; see [`ferroui_base::FerroObject::construct`].

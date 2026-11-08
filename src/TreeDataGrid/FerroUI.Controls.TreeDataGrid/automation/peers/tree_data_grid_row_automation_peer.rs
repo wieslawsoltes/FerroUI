@@ -38,9 +38,9 @@ ferroui_base::ferro_class_info!(TreeDataGridRowAutomationPeer {
 
 impl FerroObjectImpl for TreeDataGridRowAutomationPeer {}
 
-impl ControlAutomationPeerImpl for TreeDataGridRowAutomationPeer {}
+ferroui_base::ferro_impl_classes!(TreeDataGridRowAutomationPeer: ControlAutomationPeerImpl);
 
-impl AutomationPeerImpl for TreeDataGridRowAutomationPeer {
+ferroui_base::ferro_overrides! { impl AutomationPeerImpl for TreeDataGridRowAutomationPeer {
     fn get_automation_control_type_core(_this: &Self) -> AutomationControlType {
         AutomationControlType::TreeItem
     }
@@ -69,7 +69,7 @@ impl AutomationPeerImpl for TreeDataGridRowAutomationPeer {
 
         Self::parent_get_provider_core(this, provider_type)
     }
-}
+} }
 
 struct ToggleProviderAdapter(Ref<TreeDataGridRowAutomationPeer>);
 

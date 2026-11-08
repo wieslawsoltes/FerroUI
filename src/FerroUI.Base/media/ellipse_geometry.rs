@@ -17,7 +17,7 @@ crate::ferro_class_info!(EllipseGeometry { new: EllipseGeometry::new });
 
 crate::ferro_impl_classes!(EllipseGeometry: FerroObjectImpl);
 
-impl GeometryImpl for EllipseGeometry {
+crate::ferro_overrides! { impl GeometryImpl for EllipseGeometry {
     fn clone_geometry(this: &Self) -> Ref<Geometry> {
         // Note that the ellipse properties are used in two modes:
         //
@@ -59,7 +59,7 @@ impl GeometryImpl for EllipseGeometry {
 
         Some(factory.create_ellipse_geometry(Rect::new(origin_x, origin_y, width, height)))
     }
-}
+} }
 
 crate::ferro_properties! { impl EllipseGeometry {
     ferro_property!(pub fn rect_property() -> StyledProperty<Rect> {

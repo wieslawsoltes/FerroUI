@@ -186,7 +186,7 @@ impl MaterialTextFieldLayout {
     }
 }
 
-impl LayoutableImpl for MaterialTextFieldLayout {
+ferroui_base::ferro_overrides! { impl LayoutableImpl for MaterialTextFieldLayout {
     fn measure_override(this: &Self, available: Size) -> Size {
         use MaterialTextFieldSlot::*;
         let slots = this.slots();
@@ -429,7 +429,7 @@ impl LayoutableImpl for MaterialTextFieldLayout {
         );
         final_size
     }
-}
+} }
 
 fn positive(value: f64) -> f64 {
     if value.is_finite() {

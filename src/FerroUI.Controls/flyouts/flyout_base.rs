@@ -36,7 +36,7 @@ ferro_class! {
 
 ferroui_base::ferro_impl_classes!(FlyoutBase: FerroObjectImpl);
 
-impl FlyoutBaseImpl for FlyoutBase {
+ferroui_base::ferro_overrides! { impl FlyoutBaseImpl for FlyoutBase {
     fn show_at(_this: &Self, _placement_target: &Control) {
         panic!("FlyoutBase is abstract.")
     }
@@ -56,7 +56,7 @@ impl FlyoutBaseImpl for FlyoutBase {
             handler();
         }
     }
-}
+} }
 
 ferroui_base::ferro_properties! { impl FlyoutBase {
     ferro_property!(

@@ -48,7 +48,7 @@ ferro_properties! {
 }
 
 ferroui_base::ferro_overrides! {
-    impl StyledElementBehaviorImpl for WriteableBitmapTimerTrigger {
+    ferroui_base::ferro_overrides! { impl StyledElementBehaviorImpl for WriteableBitmapTimerTrigger {
         fn on_attached(this: &Self) {
             Self::parent_on_attached(this);
 
@@ -60,7 +60,7 @@ ferroui_base::ferro_overrides! {
 
             Self::parent_on_detaching(this);
         }
-    }
+    } }
 }
 
 impl WriteableBitmapTimerTrigger {

@@ -24,11 +24,11 @@ ferroui_base::ferro_impl_classes!(
 );
 
 ferroui_base::ferro_overrides! {
-    impl RoutedEventTriggerBaseOfTImpl for TextInputMethodClientRequestedTrigger {
+    ferroui_base::ferro_overrides! { impl RoutedEventTriggerBaseOfTImpl for TextInputMethodClientRequestedTrigger {
         fn routed_event(_this: &Self) -> RoutedEvent {
             InputElement::text_input_method_client_requested_event().as_routed_event()
         }
-    }
+    } }
 }
 
 impl TextInputMethodClientRequestedTrigger {

@@ -28,7 +28,7 @@ ferro_properties! {
     }
 }
 
-impl StyledElementActionImpl for ClearNavigationStackAction {
+ferroui_base::ferro_overrides! { impl StyledElementActionImpl for ClearNavigationStackAction {
     /// Executes the action.
     ///
     /// `sender` is the sender that triggered the action, `parameter` an optional parameter for
@@ -45,7 +45,7 @@ impl StyledElementActionImpl for ClearNavigationStackAction {
         router.navigation_stack().clear();
         result(true)
     }
-}
+} }
 
 impl ClearNavigationStackAction {
     /// Creates the class data; see [`ferroui_base::FerroObject::construct`].

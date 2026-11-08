@@ -85,7 +85,7 @@ ferro_class! {
 
 ferroui_base::ferro_impl_classes!(Behavior: FerroObjectImpl);
 
-impl BehaviorImpl for Behavior {
+ferroui_base::ferro_overrides! { impl BehaviorImpl for Behavior {
     fn on_attached(_this: &Self) {}
 
     fn on_detaching(_this: &Self) {}
@@ -109,7 +109,7 @@ impl BehaviorImpl for Behavior {
     fn on_resources_changed_event(_this: &Self) {}
 
     fn on_actual_theme_variant_changed_event(_this: &Self) {}
-}
+} }
 
 ferro_properties! {
     impl Behavior {

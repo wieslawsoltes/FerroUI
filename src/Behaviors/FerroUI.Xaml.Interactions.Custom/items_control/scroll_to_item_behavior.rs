@@ -43,7 +43,7 @@ ferro_properties! {
 }
 
 ferroui_base::ferro_overrides! {
-    impl AttachedToVisualTreeBehaviorImpl for ScrollToItemBehavior {
+    ferroui_base::ferro_overrides! { impl AttachedToVisualTreeBehaviorImpl for ScrollToItemBehavior {
         /// Subscribes to the [`item`](Self::item) observable and scrolls to incoming values.
         fn on_attached_to_visual_tree_override(this: &Self) -> Rc<dyn IDisposable> {
             let behavior = this.to_ref().downgrade();
@@ -67,7 +67,7 @@ ferroui_base::ferro_overrides! {
 
             disposable.unwrap_or_else(DisposableAction::empty)
         }
-    }
+    } }
 }
 
 impl ScrollToItemBehavior {

@@ -63,7 +63,7 @@ crate::ferro_class_info!(XamlLight {
 
 crate::ferro_impl_classes!(XamlLight: FerroObjectImpl);
 
-impl XamlLightImpl for XamlLight {
+crate::ferro_overrides! { impl XamlLightImpl for XamlLight {
     fn get_id(_this: &Self) -> String {
         String::new()
     }
@@ -71,7 +71,7 @@ impl XamlLightImpl for XamlLight {
     fn on_connected(_this: &Self, _new_element: &Visual) {}
 
     fn on_disconnected(_this: &Self, _old_element: &Visual) {}
-}
+} }
 
 impl XamlLight {
     /// Creates the class data.

@@ -25,7 +25,7 @@ pub(crate) struct MdiDocumentWindowAutomationPeer {
 ferro_class!(MdiDocumentWindowAutomationPeer:ControlAutomationPeer);
 ferro_class_info!(MdiDocumentWindowAutomationPeer {interfaces:[Rc<dyn IInvokeProvider> => MdiDocumentWindowAutomationPeer::as_invoke_provider]});
 ferro_impl_classes!(MdiDocumentWindowAutomationPeer:FerroObjectImpl,ControlAutomationPeerImpl);
-impl AutomationPeerImpl for MdiDocumentWindowAutomationPeer {
+ferroui_base::ferro_overrides! { impl AutomationPeerImpl for MdiDocumentWindowAutomationPeer {
     fn get_class_name_core(_this: &Self) -> String {
         "MdiDocumentWindow".into()
     }
@@ -75,7 +75,7 @@ impl AutomationPeerImpl for MdiDocumentWindowAutomationPeer {
             ),
         ]))
     }
-}
+} }
 fn enabled(dockable: Option<Rc<dyn IDockable>>, capability: DockCapability) -> bool {
     dockable.is_some_and(|d| {
         DockCapabilityResolver::is_enabled(

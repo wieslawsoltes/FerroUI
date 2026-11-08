@@ -60,7 +60,7 @@ ferro_properties! {
 }
 
 ferroui_base::ferro_overrides! {
-    impl AttachedToVisualTreeTriggerBaseImpl for WindowStateTrigger {
+    ferroui_base::ferro_overrides! { impl AttachedToVisualTreeTriggerBaseImpl for WindowStateTrigger {
         fn on_attached_to_visual_tree_override(this: &Self) -> Rc<dyn IDisposable> {
             let window = match this.window() {
                 Some(window) => Some(window),
@@ -92,7 +92,7 @@ ferroui_base::ferro_overrides! {
                 }
             })
         }
-    }
+    } }
 }
 
 impl WindowStateTrigger {

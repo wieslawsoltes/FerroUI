@@ -73,7 +73,7 @@ impl CanvasGuideOverlay {
     }
 }
 
-impl VisualImpl for CanvasGuideOverlay {
+ferroui_base::ferro_overrides! { impl VisualImpl for CanvasGuideOverlay {
     fn render(this: &Self, context: &mut DrawingContext) {
         let bounds = Rect::from_size(this.bounds().size());
         if bounds.width <= 0.0 || bounds.height <= 0.0 {
@@ -295,7 +295,7 @@ impl VisualImpl for CanvasGuideOverlay {
         }
         context.pop(clip);
     }
-}
+} }
 
 fn brush(color: u32) -> Rc<dyn IBrush> {
     SolidColorBrush::from_uint32(color).into()

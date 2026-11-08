@@ -57,7 +57,7 @@ crate::ferro_class_info!(ResourceDictionary {
 
 impl FerroObjectImpl for ResourceDictionary {}
 
-impl ResourceProviderImpl for ResourceDictionary {
+crate::ferro_overrides! { impl ResourceProviderImpl for ResourceDictionary {
     fn has_resources(this: &Self) -> bool {
         if !this.inner.borrow().is_empty() {
             return true;
@@ -155,7 +155,7 @@ impl ResourceProviderImpl for ResourceDictionary {
             owner.notify_hosted_resources_changed(ResourcesChangedEventArgs::create());
         }
     }
-}
+} }
 
 impl ResourceDictionary {
     fn construct_from(base: ResourceProvider) -> Self {

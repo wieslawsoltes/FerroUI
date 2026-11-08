@@ -123,7 +123,7 @@ impl FerroObjectImpl for WindowBase {
     }
 }
 
-impl LayoutableImpl for WindowBase {
+ferroui_base::ferro_overrides! { impl LayoutableImpl for WindowBase {
     fn measure_core(this: &Self, available_size: Size) -> Size {
         this.apply_styling();
         this.apply_template();
@@ -140,9 +140,9 @@ impl LayoutableImpl for WindowBase {
         let arrange_size = this.arrange_override(constraint);
         this.set_bounds(Rect::from_position_size(final_rect.position(), arrange_size));
     }
-}
+} }
 
-impl TopLevelImpl for WindowBase {
+ferroui_base::ferro_overrides! { impl TopLevelImpl for WindowBase {
     fn on_closed(this: &Self) {
         // Window must manually raise Loaded/Unloaded events as it is a visual root and
         // does not raise the attached/detached visual tree notifications
@@ -192,9 +192,9 @@ impl TopLevelImpl for WindowBase {
             this.renderer().resized(client_size);
         }
     }
-}
+} }
 
-impl WindowBaseImpl for WindowBase {
+ferroui_base::ferro_overrides! { impl WindowBaseImpl for WindowBase {
     fn hide(this: &Self) {
         let _freeze = this.freeze_visibility_change_handling();
 
@@ -244,7 +244,7 @@ impl WindowBaseImpl for WindowBase {
             }
         }
     }
-}
+} }
 
 /// Keeps visibility changes from showing or hiding the window while it is
 /// alive.

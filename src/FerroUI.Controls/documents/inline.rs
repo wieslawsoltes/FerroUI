@@ -63,7 +63,7 @@ impl FerroObjectImpl for Inline {
 }
 
 
-impl InlineImpl for Inline {
+ferroui_base::ferro_overrides! { impl InlineImpl for Inline {
     fn build_text_run(_this: &Self, _text_runs: &mut Vec<Rc<dyn TextRun>>) {
         panic!("Inline is abstract.")
     }
@@ -75,7 +75,7 @@ impl InlineImpl for Inline {
     fn append_text(_this: &Self, _string_builder: &mut String) {
         panic!("Inline is abstract.")
     }
-}
+} }
 
 ferroui_base::ferro_properties! { impl Inline {
     ferro_property!(

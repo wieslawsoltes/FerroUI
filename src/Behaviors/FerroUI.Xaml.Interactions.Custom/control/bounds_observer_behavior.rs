@@ -50,7 +50,7 @@ ferro_properties! {
 }
 
 ferroui_base::ferro_overrides! {
-    impl DisposingBehaviorImpl for BoundsObserverBehavior {
+    ferroui_base::ferro_overrides! { impl DisposingBehaviorImpl for BoundsObserverBehavior {
         fn on_attached_override(this: &Self) -> Rc<dyn IDisposable> {
             if this.associated_object().is_some() {
                 let behavior = this.to_ref().downgrade();
@@ -67,7 +67,7 @@ ferroui_base::ferro_overrides! {
 
             DisposableAction::empty()
         }
-    }
+    } }
 }
 
 impl BoundsObserverBehavior {

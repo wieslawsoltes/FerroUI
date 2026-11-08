@@ -42,13 +42,13 @@ ferro_class! {
 }
 ferro_class_info!(Layout {});
 ferro_impl_classes!(Layout: FerroObjectImpl);
-impl LayoutImpl for Layout {
+ferroui_base::ferro_overrides! { impl LayoutImpl for Layout {
     fn create_default_item_transition_provider(
         _this: &Self,
     ) -> Option<Ref<ItemCollectionTransitionProvider>> {
         None
     }
-}
+} }
 impl Layout {
     pub fn construct() -> Self {
         Self {
@@ -190,7 +190,7 @@ ferro_class_info!(VirtualizingLayout {
     new: VirtualizingLayout::new
 });
 ferro_impl_classes!(VirtualizingLayout: FerroObjectImpl, LayoutImpl);
-impl VirtualizingLayoutImpl for VirtualizingLayout {
+ferroui_base::ferro_overrides! { impl VirtualizingLayoutImpl for VirtualizingLayout {
     fn initialize_for_context_core(_this: &Self, _context: &Ref<VirtualizingLayoutContext>) {}
     fn uninitialize_for_context_core(_this: &Self, _context: &Ref<VirtualizingLayoutContext>) {}
     fn measure_override(
@@ -214,7 +214,7 @@ impl VirtualizingLayoutImpl for VirtualizingLayout {
     ) {
         this.invalidate_measure();
     }
-}
+} }
 impl VirtualizingLayout {
     pub fn construct() -> Self {
         Self {
@@ -242,7 +242,7 @@ ferro_class_info!(NonVirtualizingLayout {
     new: NonVirtualizingLayout::new
 });
 ferro_impl_classes!(NonVirtualizingLayout: FerroObjectImpl, LayoutImpl);
-impl NonVirtualizingLayoutImpl for NonVirtualizingLayout {
+ferroui_base::ferro_overrides! { impl NonVirtualizingLayoutImpl for NonVirtualizingLayout {
     fn initialize_for_context_core(_this: &Self, _context: &Ref<NonVirtualizingLayoutContext>) {}
     fn uninitialize_for_context_core(_this: &Self, _context: &Ref<NonVirtualizingLayoutContext>) {}
     fn measure_override(
@@ -259,7 +259,7 @@ impl NonVirtualizingLayoutImpl for NonVirtualizingLayout {
     ) -> Size {
         panic!("NonVirtualizingLayout is abstract: arrange_override must be overridden");
     }
-}
+} }
 impl NonVirtualizingLayout {
     pub fn construct() -> Self {
         Self {

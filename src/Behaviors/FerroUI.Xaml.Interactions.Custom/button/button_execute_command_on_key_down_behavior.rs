@@ -27,7 +27,7 @@ ferroui_base::ferro_impl_classes!(
 );
 
 ferroui_base::ferro_overrides! {
-    impl AttachedToVisualTreeBehaviorImpl for ButtonExecuteCommandOnKeyDownBehavior {
+    ferroui_base::ferro_overrides! { impl AttachedToVisualTreeBehaviorImpl for ButtonExecuteCommandOnKeyDownBehavior {
         /// Called when the behavior is attached to the visual tree.
         ///
         /// Returns a disposable used to detach the key handler.
@@ -48,7 +48,7 @@ ferroui_base::ferro_overrides! {
 
             DisposableAction::empty()
         }
-    }
+    } }
 }
 
 impl ButtonExecuteCommandOnKeyDownBehavior {

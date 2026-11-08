@@ -33,7 +33,7 @@ impl FerroObjectImpl for GeometryGroup {
     }
 }
 
-impl GeometryImpl for GeometryGroup {
+crate::ferro_overrides! { impl GeometryImpl for GeometryGroup {
     fn clone_geometry(this: &Self) -> Ref<Geometry> {
         let result = GeometryGroup::new();
         result.set_fill_rule(this.fill_rule());
@@ -57,7 +57,7 @@ impl GeometryImpl for GeometryGroup {
 
         Some(factory.create_geometry_group(this.fill_rule(), &children))
     }
-}
+} }
 
 crate::ferro_properties! { impl GeometryGroup {
     ferro_property!(pub fn children_property() -> DirectProperty<GeometryGroup, Option<GeometryCollection>> {

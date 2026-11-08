@@ -24,11 +24,11 @@ ferroui_base::ferro_impl_classes!(
 );
 
 ferroui_base::ferro_overrides! {
-    impl RoutedEventTriggerBaseOfTImpl for GotFocusTrigger {
+    ferroui_base::ferro_overrides! { impl RoutedEventTriggerBaseOfTImpl for GotFocusTrigger {
         fn routed_event(_this: &Self) -> RoutedEvent {
             InputElement::got_focus_event().as_routed_event()
         }
-    }
+    } }
 }
 
 impl GotFocusTrigger {

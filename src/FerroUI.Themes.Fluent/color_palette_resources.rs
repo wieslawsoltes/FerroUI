@@ -90,7 +90,7 @@ impl FerroObjectImpl for ColorPaletteResources {
     }
 }
 
-impl ResourceProviderImpl for ColorPaletteResources {
+ferroui_base::ferro_overrides! { impl ResourceProviderImpl for ColorPaletteResources {
     fn has_resources(this: &Self) -> bool {
         this.has_accent_color.get() || !this.colors.borrow().is_empty()
     }
@@ -110,7 +110,7 @@ impl ResourceProviderImpl for ColorPaletteResources {
             _ => this.colors.borrow().get(key).map(|color| into_markup_value(*color)),
         }
     }
-}
+} }
 
 ferro_properties! {
     impl ColorPaletteResources {

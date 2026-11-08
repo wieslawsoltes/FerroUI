@@ -64,12 +64,12 @@ impl FerroObjectImpl for ToolChromeControl {
         }
     }
 }
-impl ControlImpl for ToolChromeControl {
+ferroui_base::ferro_overrides! { impl ControlImpl for ToolChromeControl {
     fn on_create_automation_peer(this: &Self) -> Ref<AutomationPeer> {
         ToolChromeControlAutomationPeer::new(this).upcast()
     }
-}
-impl VisualImpl for ToolChromeControl {
+} }
+ferroui_base::ferro_overrides! { impl VisualImpl for ToolChromeControl {
     fn on_attached_to_visual_tree(this: &Self, e: &VisualTreeAttachmentEventArgs) {
         Self::parent_on_attached_to_visual_tree(this, e);
         this.attach_to_window();
@@ -82,8 +82,8 @@ impl VisualImpl for ToolChromeControl {
         this.detach_from_window();
         this.menu_lifetime.detach();
     }
-}
-impl TemplatedControlImpl for ToolChromeControl {
+} }
+ferroui_base::ferro_overrides! { impl TemplatedControlImpl for ToolChromeControl {
     fn on_apply_template(this: &Self, e: &TemplateAppliedEventArgs) {
         Self::parent_on_apply_template(this, e);
         this.detach_from_window();
@@ -119,7 +119,7 @@ impl TemplatedControlImpl for ToolChromeControl {
             this.maximize_restore_subscription.replace(Some(subscription));
         }
     }
-}
+} }
 ferro_properties! {impl ToolChromeControl {
     /// Identifies Title, preserving the source public field's TitleProprty spelling.
     pub fn title_proprty()->StyledProperty<Option<String>> {FerroProperty::register::<Self,Option<String>>("Title",None)}

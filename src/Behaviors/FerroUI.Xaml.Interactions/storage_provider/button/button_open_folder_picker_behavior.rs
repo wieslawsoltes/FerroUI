@@ -21,7 +21,7 @@ ferro_class_info!(ButtonOpenFolderPickerBehavior { new: ButtonOpenFolderPickerBe
 ferroui_base::ferro_impl_classes!(ButtonOpenFolderPickerBehavior: FerroObjectImpl, StyledElementImpl, OpenFolderPickerBehaviorBaseImpl);
 
 ferroui_base::ferro_overrides! {
-    impl StyledElementBehaviorImpl for ButtonOpenFolderPickerBehavior {
+    ferroui_base::ferro_overrides! { impl StyledElementBehaviorImpl for ButtonOpenFolderPickerBehavior {
         fn on_attached_to_visual_tree(this: &Self) {
             Self::parent_on_attached_to_visual_tree(this);
 
@@ -47,7 +47,7 @@ ferroui_base::ferro_overrides! {
                 }
             }
         }
-    }
+    } }
 }
 
 impl ButtonOpenFolderPickerBehavior {

@@ -12,8 +12,8 @@ pub struct InkCanvasAutomationPeer {
 ferro_class!(InkCanvasAutomationPeer: ControlAutomationPeer);
 ferroui_base::ferro_class_info!(InkCanvasAutomationPeer {});
 impl FerroObjectImpl for InkCanvasAutomationPeer {}
-impl ControlAutomationPeerImpl for InkCanvasAutomationPeer {}
-impl AutomationPeerImpl for InkCanvasAutomationPeer {
+ferroui_base::ferro_impl_classes!(InkCanvasAutomationPeer: ControlAutomationPeerImpl);
+ferroui_base::ferro_overrides! { impl AutomationPeerImpl for InkCanvasAutomationPeer {
     fn get_class_name_core(_this: &Self) -> String {
         "InkCanvas".into()
     }
@@ -27,7 +27,7 @@ impl AutomationPeerImpl for InkCanvasAutomationPeer {
         let rect = this.visible_bounds();
         rect.width <= 0.0 || rect.height <= 0.0
     }
-}
+} }
 impl InkCanvasAutomationPeer {
     pub fn new(owner: &Control) -> Ref<Self> {
         instantiate(Self {

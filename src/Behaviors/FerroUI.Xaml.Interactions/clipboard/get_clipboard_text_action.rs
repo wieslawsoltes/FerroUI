@@ -40,7 +40,7 @@ ferroui_base::ferro_overrides! {
     }
 }
 
-impl StyledElementActionImpl for GetClipboardTextAction {
+ferroui_base::ferro_overrides! { impl StyledElementActionImpl for GetClipboardTextAction {
     /// Executes the action: reads the text of the clipboard in a job of the dispatcher and
     /// executes the command with it.
     ///
@@ -55,7 +55,7 @@ impl StyledElementActionImpl for GetClipboardTextAction {
 
         Some(Rc::new(true))
     }
-}
+} }
 
 impl GetClipboardTextAction {
     /// Creates the class data; see [`ferroui_base::FerroObject::construct`].

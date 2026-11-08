@@ -217,7 +217,7 @@ impl FerroObjectImpl for DockControl {
         }
     }
 }
-impl ControlImpl for DockControl {
+ferroui_base::ferro_overrides! { impl ControlImpl for DockControl {
     fn on_create_automation_peer(this: &Self) -> Ref<AutomationPeer> {
         DockControlAutomationPeer::new(this).upcast()
     }
@@ -227,8 +227,8 @@ impl ControlImpl for DockControl {
             TopLevel::get_top_level(Some(this)).and_then(|t| t.cast::<Window>()),
         );
     }
-}
-impl TemplatedControlImpl for DockControl {
+} }
+ferroui_base::ferro_overrides! { impl TemplatedControlImpl for DockControl {
     fn on_apply_template(this: &Self, e: &TemplateAppliedEventArgs) {
         Self::parent_on_apply_template(this, e);
         this.content_control
@@ -252,8 +252,8 @@ impl TemplatedControlImpl for DockControl {
         this.update_managed_window_layer(this.layout());
         this.initialize_command_bars();
     }
-}
-impl VisualImpl for DockControl {
+} }
+ferroui_base::ferro_overrides! { impl VisualImpl for DockControl {
     fn on_attached_to_visual_tree(this: &Self, e: &VisualTreeAttachmentEventArgs) {
         Self::parent_on_attached_to_visual_tree(this, e);
         if this.is_initialized.get() {
@@ -299,7 +299,7 @@ impl VisualImpl for DockControl {
         this.detach_external_dock_surface_owners();
         this.notify_root_window_closed(layout);
     }
-}
+} }
 ferro_properties! {impl DockControl {
     /// Identifies Layout.
     pub fn layout_property()->StyledProperty<Option<Rc<dyn IDock>>> {FerroProperty::register::<Self,Option<Rc<dyn IDock>>>("Layout",None)}

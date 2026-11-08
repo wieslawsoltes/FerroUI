@@ -85,7 +85,7 @@ ferro_impl_classes!(
     ControlImpl
 );
 
-impl VisualImpl for ComponentHost {
+ferroui_base::ferro_overrides! { impl VisualImpl for ComponentHost {
     fn on_attached_to_visual_tree(this: &Self, e: &VisualTreeAttachmentEventArgs) {
         Self::parent_on_attached_to_visual_tree(this, e);
         if let Some(pool) = this.pool() {
@@ -101,7 +101,7 @@ impl VisualImpl for ComponentHost {
             None => this.unmount(),
         }
     }
-}
+} }
 
 ferroui_base::ferro_properties! { impl ComponentHost {
     ferro_property!(

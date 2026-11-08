@@ -123,7 +123,7 @@ impl FerroObjectImpl for PersonPicture {
     }
 }
 
-impl ControlImpl for PersonPicture {
+ferroui_base::ferro_overrides! { impl ControlImpl for PersonPicture {
     fn on_create_automation_peer(this: &Self) -> Ref<AutomationPeer> {
         PersonPictureAutomationPeer::new(this).upcast()
     }
@@ -171,9 +171,9 @@ impl ControlImpl for PersonPicture {
             glyph.set_font_size((plate * 0.6).max(1.0));
         }
     }
-}
+} }
 
-impl TemplatedControlImpl for PersonPicture {
+ferroui_base::ferro_overrides! { impl TemplatedControlImpl for PersonPicture {
     fn on_apply_template(this: &Self, args: &TemplateAppliedEventArgs) {
         Self::parent_on_apply_template(this, args);
         let scope = args.name_scope();
@@ -194,7 +194,7 @@ impl TemplatedControlImpl for PersonPicture {
         this.update_badge();
         this.update_if_ready();
     }
-}
+} }
 
 ferroui_base::ferro_properties! { impl PersonPicture {
     ferro_property!(

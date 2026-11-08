@@ -33,12 +33,12 @@ ferroui_base::ferro_impl_classes!(
     StyledElementBehaviorImpl,
 );
 
-impl SelectingItemsControlEventsBehaviorImpl for SelectingItemsControlEventsBehavior {
+ferroui_base::ferro_overrides! { impl SelectingItemsControlEventsBehaviorImpl for SelectingItemsControlEventsBehavior {
     fn on_selection_changed(_this: &Self, _sender: &Interactive, _e: &SelectionChangedEventArgs) {}
-}
+} }
 
 ferroui_base::ferro_overrides! {
-    impl DisposingBehaviorImpl for SelectingItemsControlEventsBehavior {
+    ferroui_base::ferro_overrides! { impl DisposingBehaviorImpl for SelectingItemsControlEventsBehavior {
         fn on_attached_override(this: &Self) -> Rc<dyn IDisposable> {
             let Some(selecting_items_control) = this.associated_object_as::<SelectingItemsControl>() else {
                 return DisposableAction::empty();
@@ -58,7 +58,7 @@ ferroui_base::ferro_overrides! {
                 }
             })
         }
-    }
+    } }
 }
 
 impl SelectingItemsControlEventsBehavior {

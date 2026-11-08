@@ -19,7 +19,7 @@ ferro_class!(FocusNextElementAction: StyledElementAction);
 ferro_class_info!(FocusNextElementAction { new: FocusNextElementAction::new });
 ferroui_base::ferro_impl_classes!(FocusNextElementAction: FerroObjectImpl, StyledElementImpl);
 
-impl StyledElementActionImpl for FocusNextElementAction {
+ferroui_base::ferro_overrides! { impl StyledElementActionImpl for FocusNextElementAction {
     fn execute(_this: &Self, sender: Option<&BoxedValue>, _parameter: Option<&BoxedValue>) -> Option<BoxedValue> {
         let source = control_of(sender)?;
 
@@ -39,7 +39,7 @@ impl StyledElementActionImpl for FocusNextElementAction {
 
         None
     }
-}
+} }
 
 impl FocusNextElementAction {
     /// Creates the class data; see [`ferroui_base::FerroObject::construct`].

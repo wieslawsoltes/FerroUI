@@ -64,13 +64,13 @@ ferroui_base::ferro_overrides! {
     }
 }
 
-impl SaveFilePickerBehaviorBaseImpl for SaveFilePickerBehaviorBase {
+ferroui_base::ferro_overrides! { impl SaveFilePickerBehaviorBaseImpl for SaveFilePickerBehaviorBase {
     fn on_pick(this: &Self, args: &SaveFilePickerEventArgs) {
         for (_, handler) in this.pick.snapshot().iter() {
             handler(args);
         }
     }
-}
+} }
 
 impl SaveFilePickerBehaviorBase {
     /// Creates the class data; see [`ferroui_base::FerroObject::construct`].

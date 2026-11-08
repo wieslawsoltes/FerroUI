@@ -21,11 +21,11 @@ ferro_class_info!(GlobalDockTarget {
     new: GlobalDockTarget::new
 });
 ferro_impl_classes!(GlobalDockTarget:FerroObjectImpl,StyledElementImpl,VisualImpl,LayoutableImpl,InteractiveImpl,InputElementImpl,ControlImpl,TemplatedControlImpl);
-impl DockTargetBaseImpl for GlobalDockTarget {
+ferroui_base::ferro_overrides! { impl DockTargetBaseImpl for GlobalDockTarget {
     fn default_dock_operation(_this: &Self) -> DockOperation {
         DockOperation::None
     }
-}
+} }
 impl GlobalDockTarget {
     /// Constructs the source state for a derived global target.
     pub fn construct() -> Self {

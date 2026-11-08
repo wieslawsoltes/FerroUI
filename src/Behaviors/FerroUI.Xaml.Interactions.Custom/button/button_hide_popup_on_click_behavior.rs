@@ -25,7 +25,7 @@ ferroui_base::ferro_impl_classes!(
 );
 
 ferroui_base::ferro_overrides! {
-    impl AttachedToVisualTreeBehaviorImpl for ButtonHidePopupOnClickBehavior {
+    ferroui_base::ferro_overrides! { impl AttachedToVisualTreeBehaviorImpl for ButtonHidePopupOnClickBehavior {
         fn on_attached_to_visual_tree_override(this: &Self) -> Rc<dyn IDisposable> {
             let Some(button) = this.associated_object_as::<Button>() else {
                 return DisposableAction::empty();
@@ -57,7 +57,7 @@ ferroui_base::ferro_overrides! {
                 }
             })
         }
-    }
+    } }
 }
 
 impl ButtonHidePopupOnClickBehavior {

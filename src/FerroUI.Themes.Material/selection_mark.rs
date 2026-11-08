@@ -62,15 +62,15 @@ impl FerroObjectImpl for MaterialSelectionMark {
         this.invalidate_visual();
     }
 }
-impl LayoutableImpl for MaterialSelectionMark {
+ferroui_base::ferro_overrides! { impl LayoutableImpl for MaterialSelectionMark {
     fn measure_override(_this: &Self, available: Size) -> Size {
         Size::new(
             18.0_f64.min(available.width),
             18.0_f64.min(available.height),
         )
     }
-}
-impl VisualImpl for MaterialSelectionMark {
+} }
+ferroui_base::ferro_overrides! { impl VisualImpl for MaterialSelectionMark {
     fn bypass_flow_direction_policies(_this: &Self) -> bool {
         true
     }
@@ -129,7 +129,7 @@ impl VisualImpl for MaterialSelectionMark {
         ));
         dc.draw_geometry(None, Some(&pen), &geometry.upcast());
     }
-}
+} }
 ferro_properties! {impl MaterialSelectionMark {
     pub fn is_checked_property()->StyledProperty<Option<bool>>{FerroProperty::register::<MaterialSelectionMark,_>("IsChecked",Some(false))}
     pub fn fill_property()->StyledProperty<Option<Rc<dyn IBrush>>>{FerroProperty::register::<MaterialSelectionMark,_>("Fill",None)}

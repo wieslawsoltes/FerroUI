@@ -18,12 +18,12 @@ ferro_class_info!(DataContextChangedTrigger { new: DataContextChangedTrigger::ne
 ferroui_base::ferro_impl_classes!(DataContextChangedTrigger: FerroObjectImpl, StyledElementImpl);
 
 ferroui_base::ferro_overrides! {
-    impl StyledElementBehaviorImpl for DataContextChangedTrigger {
+    ferroui_base::ferro_overrides! { impl StyledElementBehaviorImpl for DataContextChangedTrigger {
         fn on_data_context_changed_event(this: &Self) {
             let trigger: Ref<Self> = this.to_ref();
             Dispatcher::ui_thread().post_local(move || trigger.execute(None), DispatcherPriority::DEFAULT);
         }
-    }
+    } }
 }
 
 impl DataContextChangedTrigger {

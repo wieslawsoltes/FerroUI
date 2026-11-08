@@ -48,7 +48,7 @@ ferro_properties! {
 }
 
 ferroui_base::ferro_overrides! {
-    impl StyledElementBehaviorImpl for WriteableBitmapBehavior {
+    ferroui_base::ferro_overrides! { impl StyledElementBehaviorImpl for WriteableBitmapBehavior {
         fn on_attached_to_visual_tree(this: &Self) {
             let bitmap = WriteableBitmapRef::new(WriteableBitmap::new(
                 PixelSize::new(this.pixel_width(), this.pixel_height()),
@@ -77,7 +77,7 @@ ferroui_base::ferro_overrides! {
             }
             this.set_bitmap(None);
         }
-    }
+    } }
 }
 
 impl WriteableBitmapBehavior {

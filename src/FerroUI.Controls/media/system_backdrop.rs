@@ -332,7 +332,7 @@ fn theme_of(top_level: &TopLevel) -> SystemBackdropTheme {
     }
 }
 
-impl SystemBackdropImpl for SystemBackdrop {
+ferroui_base::ferro_overrides! { impl SystemBackdropImpl for SystemBackdrop {
     fn on_target_connected(this: &Self, connected_target: &Rc<dyn ICompositionSupportsSystemBackdrop>, xaml_root: &TopLevel) {
         if this.configurations.borrow().iter().any(|entry| same_target(&entry.target, connected_target)) {
             return;
@@ -407,7 +407,7 @@ impl SystemBackdropImpl for SystemBackdrop {
         _xaml_root: &TopLevel,
     ) {
     }
-}
+} }
 
 impl SystemBackdrop {
     pub fn construct() -> Self {
@@ -475,7 +475,7 @@ impl FerroObjectImpl for MicaBackdrop {
     }
 }
 
-impl SystemBackdropImpl for MicaBackdrop {
+ferroui_base::ferro_overrides! { impl SystemBackdropImpl for MicaBackdrop {
     fn on_target_connected(this: &Self, connected_target: &Rc<dyn ICompositionSupportsSystemBackdrop>, xaml_root: &TopLevel) {
         Self::parent_on_target_connected(this, connected_target, xaml_root);
         let controller = MicaController::new();
@@ -502,7 +502,7 @@ impl SystemBackdropImpl for MicaBackdrop {
     ) {
         Self::parent_on_default_system_backdrop_configuration_changed(this, target, xaml_root);
     }
-}
+} }
 
 ferroui_base::ferro_properties! { impl MicaBackdrop {
     ferro_property!(
@@ -554,7 +554,7 @@ ferroui_base::ferro_class_info!(DesktopAcrylicBackdrop {
 });
 ferro_impl_classes!(DesktopAcrylicBackdrop: FerroObjectImpl);
 
-impl SystemBackdropImpl for DesktopAcrylicBackdrop {
+ferroui_base::ferro_overrides! { impl SystemBackdropImpl for DesktopAcrylicBackdrop {
     fn on_target_connected(this: &Self, connected_target: &Rc<dyn ICompositionSupportsSystemBackdrop>, xaml_root: &TopLevel) {
         Self::parent_on_target_connected(this, connected_target, xaml_root);
         let controller = DesktopAcrylicController::new();
@@ -580,7 +580,7 @@ impl SystemBackdropImpl for DesktopAcrylicBackdrop {
     ) {
         Self::parent_on_default_system_backdrop_configuration_changed(this, target, xaml_root);
     }
-}
+} }
 
 impl DesktopAcrylicBackdrop {
     pub fn construct() -> Self {

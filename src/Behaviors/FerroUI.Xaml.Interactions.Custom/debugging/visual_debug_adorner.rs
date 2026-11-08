@@ -31,7 +31,7 @@ ferro_impl_classes!(
     ControlImpl
 );
 
-impl VisualImpl for VisualDebugAdorner {
+ferroui_base::ferro_overrides! { impl VisualImpl for VisualDebugAdorner {
     fn render(this: &Self, context: &mut DrawingContext) {
         let _rect = this.adorned_element.bounds();
         let bounds = this.bounds();
@@ -46,7 +46,7 @@ impl VisualImpl for VisualDebugAdorner {
         let overlay_brush: Rc<dyn IBrush> = SolidColorBrush::with_color_and_opacity(this.brush.color(), 0.3).into();
         context.draw_rectangle(Some(&overlay_brush), None, area, 0.0, 0.0, &BoxShadows::default());
     }
-}
+} }
 
 impl VisualDebugAdorner {
     /// Creates the class data; see [`ferroui_base::FerroObject::construct`].

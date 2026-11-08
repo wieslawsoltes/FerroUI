@@ -26,11 +26,11 @@ ferro_class_info!(DockTarget {
     new: DockTarget::new
 });
 ferro_impl_classes!(DockTarget:FerroObjectImpl,StyledElementImpl,VisualImpl,LayoutableImpl,InteractiveImpl,InputElementImpl,ControlImpl,TemplatedControlImpl);
-impl DockTargetBaseImpl for DockTarget {
+ferroui_base::ferro_overrides! { impl DockTargetBaseImpl for DockTarget {
     fn default_dock_operation(_this: &Self) -> DockOperation {
         DockOperation::Window
     }
-}
+} }
 ferro_properties! {impl DockTarget {
     /// Identifies the inherited optional preview-host provider.
     pub fn adorner_host_provider_property()->AttachedProperty<Option<Rc<dyn IDockAdornerHostProvider>>>{FerroProperty::register_attached_with::<DockTarget,Control,_>("AdornerHostProvider",StyledPropertyOptions::new(None).inherits(true))}

@@ -74,7 +74,7 @@ impl FerroObjectImpl for CombinedGeometry {
     }
 }
 
-impl GeometryImpl for CombinedGeometry {
+crate::ferro_overrides! { impl GeometryImpl for CombinedGeometry {
     fn clone_geometry(this: &Self) -> Ref<Geometry> {
         CombinedGeometry::with_mode_and_transform(
             this.geometry_combine_mode(),
@@ -100,7 +100,7 @@ impl GeometryImpl for CombinedGeometry {
 
         g1.or(g2)
     }
-}
+} }
 
 crate::ferro_properties! { impl CombinedGeometry {
     ferro_property!(pub fn geometry1_property() -> StyledProperty<Option<Ref<Geometry>>> {

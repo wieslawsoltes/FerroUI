@@ -64,27 +64,27 @@ impl FerroObjectImpl for MaterialDateCell {
         };
     }
 }
-impl InputElementImpl for MaterialDateCell {
+ferroui_base::ferro_overrides! { impl InputElementImpl for MaterialDateCell {
     fn on_key_down(this: &Self, e: &KeyEventArgs) {
         if this.owner().is_some_and(|owner| owner.cell_key(this, e)) {
             e.set_handled(true);
         }
         Self::parent_on_key_down(this, e);
     }
-}
-impl ButtonImpl for MaterialDateCell {
+} }
+ferroui_base::ferro_overrides! { impl ButtonImpl for MaterialDateCell {
     fn on_click(this: &Self) {
         if this.is_effectively_enabled() {
             this.select();
         }
         Self::parent_on_click(this);
     }
-}
-impl ControlImpl for MaterialDateCell {
+} }
+ferroui_base::ferro_overrides! { impl ControlImpl for MaterialDateCell {
     fn on_create_automation_peer(this: &Self) -> Ref<AutomationPeer> {
         MaterialDateCellAutomationPeer::new(this).upcast()
     }
-}
+} }
 impl MaterialDateCell {
     pub fn construct() -> Self {
         Self {
@@ -208,11 +208,11 @@ ferro_class_info!(MaterialDateCellAutomationPeer {
     interfaces: [Rc<dyn ISelectionItemProvider> => MaterialDateCellAutomationPeer::provider]
 });
 ferro_impl_classes!(MaterialDateCellAutomationPeer: FerroObjectImpl, ControlAutomationPeerImpl);
-impl AutomationPeerImpl for MaterialDateCellAutomationPeer {
+ferroui_base::ferro_overrides! { impl AutomationPeerImpl for MaterialDateCellAutomationPeer {
     fn get_class_name_core(_: &Self) -> String {
         "MaterialDateCell".into()
     }
-}
+} }
 impl MaterialDateCellAutomationPeer {
     pub fn new(owner: &MaterialDateCell) -> Ref<Self> {
         instantiate(Self {
@@ -369,7 +369,7 @@ impl MaterialDateMonthView {
         result
     }
 }
-impl LayoutableImpl for MaterialDateMonthView {
+ferroui_base::ferro_overrides! { impl LayoutableImpl for MaterialDateMonthView {
     fn measure_override(this: &Self, available: Size) -> Size {
         for child in this.children().snapshot().iter() {
             child.measure(Size::new(48.0, 48.0));
@@ -396,8 +396,8 @@ impl LayoutableImpl for MaterialDateMonthView {
         }
         size
     }
-}
-impl VisualImpl for MaterialDateMonthView {
+} }
+ferroui_base::ferro_overrides! { impl VisualImpl for MaterialDateMonthView {
     fn render(this: &Self, dc: &mut DrawingContext) {
         Self::parent_render(this, dc);
         let Some(owner) = this.owner.borrow().as_ref().and_then(WeakRef::upgrade) else {
@@ -408,7 +408,7 @@ impl VisualImpl for MaterialDateMonthView {
             dc.draw_rectangle(brush.as_ref(), None, rect, 0.0, 0.0, &BoxShadows::default());
         }
     }
-}
+} }
 
 struct MonthItem {
     index: i32,
@@ -512,7 +512,7 @@ impl MaterialDateMonthsPanel {
         self.items.borrow().len()
     }
 }
-impl LayoutableImpl for MaterialDateMonthsPanel {
+ferroui_base::ferro_overrides! { impl LayoutableImpl for MaterialDateMonthsPanel {
     fn measure_override(this: &Self, available: Size) -> Size {
         let width = if available.width.is_finite() {
             available.width.max(336.0)
@@ -534,4 +534,4 @@ impl LayoutableImpl for MaterialDateMonthsPanel {
         }
         size
     }
-}
+} }

@@ -43,7 +43,7 @@ ferro_properties! {
     }
 }
 
-impl StyledElementActionImpl for ShowFlyoutAction {
+ferroui_base::ferro_overrides! { impl StyledElementActionImpl for ShowFlyoutAction {
     fn execute(this: &Self, sender: Option<&BoxedValue>, _parameter: Option<&BoxedValue>) -> Option<BoxedValue> {
         if !this.is_enabled() {
             return Some(Rc::new(false));
@@ -62,7 +62,7 @@ impl StyledElementActionImpl for ShowFlyoutAction {
 
         Some(Rc::new(true))
     }
-}
+} }
 
 impl ShowFlyoutAction {
     /// Creates the class data; see [`ferroui_base::FerroObject::construct`].

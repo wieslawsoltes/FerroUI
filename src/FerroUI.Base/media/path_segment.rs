@@ -19,7 +19,7 @@ ferro_class! {
 
 crate::ferro_impl_classes!(PathSegment: FerroObjectImpl);
 
-impl PathSegmentImpl for PathSegment {
+crate::ferro_overrides! { impl PathSegmentImpl for PathSegment {
     fn apply_to(_this: &Self, _ctx: &mut dyn IGeometryContext) {
         panic!("PathSegment is abstract: 'apply_to' must be implemented by the deriving class")
     }
@@ -27,7 +27,7 @@ impl PathSegmentImpl for PathSegment {
     fn to_string(this: &Self) -> String {
         this.get_type().name().to_string()
     }
-}
+} }
 
 crate::ferro_properties! { impl PathSegment {
     ferro_property!(pub fn is_stroked_property() -> StyledProperty<bool> {

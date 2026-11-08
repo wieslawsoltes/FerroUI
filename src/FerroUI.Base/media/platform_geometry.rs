@@ -13,7 +13,7 @@ pub struct PlatformGeometry {
 ferro_class!(PlatformGeometry: Geometry);
 ferro_impl_classes!(PlatformGeometry: FerroObjectImpl);
 
-impl GeometryImpl for PlatformGeometry {
+crate::ferro_overrides! { impl GeometryImpl for PlatformGeometry {
     fn clone_geometry(this: &Self) -> Ref<Geometry> {
         PlatformGeometry::new(this.geometry_impl.clone()).upcast()
     }
@@ -21,7 +21,7 @@ impl GeometryImpl for PlatformGeometry {
     fn create_defining_geometry(this: &Self) -> Option<Arc<dyn IGeometryImpl>> {
         Some(this.geometry_impl.clone())
     }
-}
+} }
 
 impl PlatformGeometry {
     pub fn new(geometry_impl: Arc<dyn IGeometryImpl>) -> Ref<Self> {

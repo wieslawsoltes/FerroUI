@@ -40,7 +40,7 @@ ferro_properties! {
     }
 }
 
-impl StyledElementActionImpl for InvokeButtonClickAction {
+ferroui_base::ferro_overrides! { impl StyledElementActionImpl for InvokeButtonClickAction {
     fn execute(this: &Self, sender: Option<&BoxedValue>, _parameter: Option<&BoxedValue>) -> Option<BoxedValue> {
         if !this.is_enabled() {
             return Some(Rc::new(false));
@@ -56,7 +56,7 @@ impl StyledElementActionImpl for InvokeButtonClickAction {
         let _ = automation_peer.invoke();
         Some(Rc::new(true))
     }
-}
+} }
 
 impl InvokeButtonClickAction {
     /// Creates the class data; see [`ferroui_base::FerroObject::construct`].

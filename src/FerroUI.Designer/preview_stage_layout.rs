@@ -24,7 +24,7 @@ pub(super) struct StageLayoutHost {
 ferro_class!(StageLayoutHost: Grid);
 ferro_impl_classes!(StageLayoutHost: FerroObjectImpl, StyledElementImpl, VisualImpl, InteractiveImpl, InputElementImpl, ControlImpl, PanelImpl);
 
-impl LayoutableImpl for StageLayoutHost {
+ferroui_base::ferro_overrides! { impl LayoutableImpl for StageLayoutHost {
     fn measure_override(this: &Self, _available_size: Size) -> Size {
         let proposal = this.proposal.get();
         let measured = <Grid as LayoutableImpl>::measure_override(
@@ -55,7 +55,7 @@ impl LayoutableImpl for StageLayoutHost {
     fn arrange_override(this: &Self, final_size: Size) -> Size {
         <Grid as LayoutableImpl>::arrange_override(&this.base, final_size)
     }
-}
+} }
 
 impl StageLayoutHost {
     pub(super) fn new(layout: PreviewStageLayout, environment: PreviewEnvironment) -> Ref<Self> {

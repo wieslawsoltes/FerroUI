@@ -189,7 +189,7 @@ crate::ferro_overrides! { impl FerroObjectImpl for InputElement {
     }
 } }
 
-impl VisualImpl for InputElement {
+crate::ferro_overrides! { impl VisualImpl for InputElement {
     fn on_detached_from_visual_tree_core(this: &Self, e: &VisualTreeAttachmentEventArgs) {
         Self::parent_on_detached_from_visual_tree_core(this, e);
 
@@ -213,9 +213,9 @@ impl VisualImpl for InputElement {
         Self::parent_on_attached_to_visual_tree_core(this, e);
         this.update_is_effectively_enabled();
     }
-}
+} }
 
-impl InputElementImpl for InputElement {
+crate::ferro_overrides! { impl InputElementImpl for InputElement {
     fn is_enabled_core(this: &Self) -> bool {
         this.is_enabled()
     }
@@ -319,7 +319,7 @@ impl InputElementImpl for InputElement {
     fn as_hosted_visual_tree_root(_this: &Self) -> Option<&dyn IHostedVisualTreeRoot> {
         None
     }
-}
+} }
 
 /// Declares the `fn name(&self, handler) -> token` method that adds a
 /// handler for a routed event, like a C# event accessor.

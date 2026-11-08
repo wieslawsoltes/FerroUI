@@ -61,7 +61,7 @@ ferro_properties! {
 }
 
 ferroui_base::ferro_overrides! {
-    impl RoutedEventTriggerBaseOfTImpl for KeyTrigger {
+    ferroui_base::ferro_overrides! { impl RoutedEventTriggerBaseOfTImpl for KeyTrigger {
         fn routed_event(this: &Self) -> RoutedEvent {
             if this.event() == FiredOn::KeyDown {
                 InputElement::key_down_event().as_routed_event()
@@ -90,7 +90,7 @@ ferroui_base::ferro_overrides! {
                 this.execute(e);
             }
         }
-    }
+    } }
 }
 
 impl KeyTrigger {

@@ -103,7 +103,7 @@ const ALL_ROUTES: RoutingStrategies =
     RoutingStrategies::DIRECT.union(RoutingStrategies::TUNNEL).union(RoutingStrategies::BUBBLE);
 
 ferroui_base::ferro_overrides! {
-    impl StyledElementBehaviorImpl for ManagedContextDragBehavior {
+    ferroui_base::ferro_overrides! { impl StyledElementBehaviorImpl for ManagedContextDragBehavior {
         fn on_attached_to_visual_tree(this: &Self) {
             let ao = this.associated_object_as::<Control>();
             *this.top_level.borrow_mut() = ao.as_ref().and_then(|ao| {
@@ -169,7 +169,7 @@ ferroui_base::ferro_overrides! {
             this.detach_top_level_handlers();
             *this.top_level.borrow_mut() = None;
         }
-    }
+    } }
 }
 
 /// The effects of a managed drag, from the keyboard modifiers of the press that started it.

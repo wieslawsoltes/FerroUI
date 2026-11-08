@@ -44,7 +44,7 @@ ferro_properties! {
     }
 }
 
-impl StyledElementActionImpl for ShowWarningNotificationAction {
+ferroui_base::ferro_overrides! { impl StyledElementActionImpl for ShowWarningNotificationAction {
     fn execute(this: &Self, _sender: Option<&BoxedValue>, _parameter: Option<&BoxedValue>) -> Option<BoxedValue> {
         if !this.is_enabled() {
             return Some(Rc::new(false));
@@ -65,7 +65,7 @@ impl StyledElementActionImpl for ShowWarningNotificationAction {
         manager.show(notification);
         Some(Rc::new(true))
     }
-}
+} }
 
 impl ShowWarningNotificationAction {
     /// Creates the class data; see [`ferroui_base::FerroObject::construct`].

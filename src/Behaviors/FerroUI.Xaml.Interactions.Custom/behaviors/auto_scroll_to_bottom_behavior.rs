@@ -62,7 +62,7 @@ ferro_properties! {
 }
 
 ferroui_base::ferro_overrides! {
-    impl StyledElementBehaviorImpl for AutoScrollToBottomBehavior {
+    ferroui_base::ferro_overrides! { impl StyledElementBehaviorImpl for AutoScrollToBottomBehavior {
         fn on_attached(this: &Self) {
             Self::parent_on_attached(this);
 
@@ -110,7 +110,7 @@ ferroui_base::ferro_overrides! {
                 items.unsubscribe();
             }
         }
-    }
+    } }
 }
 
 ferroui_base::ferro_overrides! {

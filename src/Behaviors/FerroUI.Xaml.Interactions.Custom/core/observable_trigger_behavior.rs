@@ -48,7 +48,7 @@ ferro_properties! {
 }
 
 ferroui_base::ferro_overrides! {
-    impl StyledElementBehaviorImpl for ObservableTriggerBehavior {
+    ferroui_base::ferro_overrides! { impl StyledElementBehaviorImpl for ObservableTriggerBehavior {
         fn on_attached(this: &Self) {
             Self::parent_on_attached(this);
             this.subscribe();
@@ -61,7 +61,7 @@ ferroui_base::ferro_overrides! {
                 subscription.dispose();
             }
         }
-    }
+    } }
 }
 
 ferroui_base::ferro_overrides! {

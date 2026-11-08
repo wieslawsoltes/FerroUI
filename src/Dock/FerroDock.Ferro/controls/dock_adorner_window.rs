@@ -26,16 +26,16 @@ ferro_class_info!(DockAdornerWindow {
     new: DockAdornerWindow::new
 });
 ferro_impl_classes!(DockAdornerWindow:FerroObjectImpl,VisualImpl,LayoutableImpl,InteractiveImpl,InputElementImpl,TemplatedControlImpl,ContentControlImpl,TopLevelImpl,WindowBaseImpl,WindowImpl);
-impl StyledElementImpl for DockAdornerWindow {
+ferroui_base::ferro_overrides! { impl StyledElementImpl for DockAdornerWindow {
     fn style_key_override(_this: &Self) -> &'static ferroui_base::TypeInfo {
         <Self as ferroui_base::StaticType>::TYPE
     }
-}
-impl ControlImpl for DockAdornerWindow {
+} }
+ferroui_base::ferro_overrides! { impl ControlImpl for DockAdornerWindow {
     fn on_create_automation_peer(this: &Self) -> Ref<AutomationPeer> {
         DockAdornerWindowAutomationPeer::new(this).upcast()
     }
-}
+} }
 ferro_properties! {impl DockAdornerWindow {
     /// Identifies the inherited optional floating-adornment host factory.
     pub fn factory_property()->AttachedProperty<Option<Rc<dyn IDockAdornerWindowFactory>>>{FerroProperty::register_attached_with::<DockAdornerWindow,StyledElement,_>("Factory",StyledPropertyOptions::new(None).inherits(true))}

@@ -37,7 +37,7 @@ impl FerroObjectImpl for DebugOverlayAdorner {
         this.set_is_hit_test_visible(false);
     }
 }
-impl VisualImpl for DebugOverlayAdorner {
+ferroui_base::ferro_overrides! { impl VisualImpl for DebugOverlayAdorner {
     fn render(this: &Self, context: &mut DrawingContext<'_>) {
         Self::parent_render(this, context);
         let Some(root) = AdornerLayer::get_adorned_element(this) else {
@@ -84,7 +84,7 @@ impl VisualImpl for DebugOverlayAdorner {
             }
         }
     }
-}
+} }
 struct AreaStyle {
     pen: Rc<dyn IPen>,
     fill: Rc<dyn IBrush>,

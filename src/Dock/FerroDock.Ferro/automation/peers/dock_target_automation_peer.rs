@@ -17,7 +17,7 @@ pub(crate) struct DockTargetAutomationPeer {
 ferro_class!(DockTargetAutomationPeer:ControlAutomationPeer);
 ferroui_base::ferro_class_info!(DockTargetAutomationPeer {interfaces:[Rc<dyn IInvokeProvider> => DockTargetAutomationPeer::as_invoke_provider]});
 ferro_impl_classes!(DockTargetAutomationPeer:FerroObjectImpl,ControlAutomationPeerImpl);
-impl AutomationPeerImpl for DockTargetAutomationPeer {
+ferroui_base::ferro_overrides! { impl AutomationPeerImpl for DockTargetAutomationPeer {
     fn get_class_name_core(this: &Self) -> String {
         if this.global() {
             "GlobalDockTarget".into()
@@ -69,7 +69,7 @@ impl AutomationPeerImpl for DockTargetAutomationPeer {
     fn is_content_element_core(this: &Self) -> bool {
         this.owner().is_visible()
     }
-}
+} }
 struct InvokeProvider(Ref<DockTargetAutomationPeer>);
 impl IInvokeProvider for InvokeProvider {
     fn peer(&self) -> Ref<AutomationPeer> {

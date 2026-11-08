@@ -36,7 +36,7 @@ ferro_properties! {
     }
 }
 
-impl StyledElementActionImpl for WriteTextToFileAction {
+ferroui_base::ferro_overrides! { impl StyledElementActionImpl for WriteTextToFileAction {
     /// Writes the text (creating the file, or replacing its content unless
     /// [`append`](WriteTextToFileAction::append)). Returns true if it was written; else false.
     fn execute(this: &Self, _sender: Option<&BoxedValue>, _parameter: Option<&BoxedValue>) -> Option<BoxedValue> {
@@ -52,7 +52,7 @@ impl StyledElementActionImpl for WriteTextToFileAction {
         };
         Some(Rc::new(result.is_ok()))
     }
-}
+} }
 
 impl WriteTextToFileAction {
     /// Creates the class data; see [`ferroui_base::FerroObject::construct`].

@@ -24,11 +24,11 @@ impl FerroObjectImpl for SkewTransform {
     }
 }
 
-impl TransformImpl for SkewTransform {
+crate::ferro_overrides! { impl TransformImpl for SkewTransform {
     fn value(this: &Self) -> Matrix {
         Matrix::create_skew(Matrix::to_radians(this.angle_x()), Matrix::to_radians(this.angle_y()))
     }
-}
+} }
 
 crate::ferro_properties! { impl SkewTransform {
     ferro_property!(pub fn angle_x_property() -> StyledProperty<f64> {

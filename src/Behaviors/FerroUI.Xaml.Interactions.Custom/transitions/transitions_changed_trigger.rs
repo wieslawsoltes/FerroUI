@@ -28,7 +28,7 @@ ferroui_base::ferro_impl_classes!(
 );
 
 ferroui_base::ferro_overrides! {
-    impl DisposingTriggerImpl for TransitionsChangedTrigger {
+    ferroui_base::ferro_overrides! { impl DisposingTriggerImpl for TransitionsChangedTrigger {
         fn on_attached_override(this: &Self) -> Rc<dyn IDisposable> {
             let Some(associated_object) = this.associated_object_as::<Control>() else {
                 return DisposableAction::empty();
@@ -42,7 +42,7 @@ ferroui_base::ferro_overrides! {
                 Dispatcher::ui_thread().post_local(move || trigger.execute(None), DispatcherPriority::DEFAULT);
             })
         }
-    }
+    } }
 }
 
 impl TransitionsChangedTrigger {

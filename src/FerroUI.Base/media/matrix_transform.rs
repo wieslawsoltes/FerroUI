@@ -24,11 +24,11 @@ impl FerroObjectImpl for MatrixTransform {
     }
 }
 
-impl TransformImpl for MatrixTransform {
+crate::ferro_overrides! { impl TransformImpl for MatrixTransform {
     fn value(this: &Self) -> Matrix {
         this.matrix()
     }
-}
+} }
 
 crate::ferro_properties! { impl MatrixTransform {
     ferro_property!(pub fn matrix_property() -> StyledProperty<Matrix> {

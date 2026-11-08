@@ -79,7 +79,7 @@ impl FerroObjectImpl for MaterialSegmentedContent {
         }
     }
 }
-impl VisualImpl for MaterialSegmentedContent {
+ferroui_base::ferro_overrides! { impl VisualImpl for MaterialSegmentedContent {
     fn on_attached_to_visual_tree(this: &Self, event: &VisualTreeAttachmentEventArgs) {
         Self::parent_on_attached_to_visual_tree(this, event);
         let weak = this.to_ref().downgrade();
@@ -101,8 +101,8 @@ impl VisualImpl for MaterialSegmentedContent {
         }
         Self::parent_on_detached_from_visual_tree(this, event);
     }
-}
-impl LayoutableImpl for MaterialSegmentedContent {
+} }
+ferroui_base::ferro_overrides! { impl LayoutableImpl for MaterialSegmentedContent {
     fn measure_override(this: &Self, available: Size) -> Size {
         let children = this.children().snapshot();
         if let Some(icon) = children.first() {
@@ -134,7 +134,7 @@ impl LayoutableImpl for MaterialSegmentedContent {
         }
         final_size
     }
-}
+} }
 ferro_properties! { impl MaterialSegmentedContent {
     pub fn is_selected_property() -> StyledProperty<bool> { FerroProperty::register::<MaterialSegmentedContent, _>("IsSelected", false) }
     pub fn motion_scheme_property() -> StyledProperty<MaterialMotionScheme> { FerroProperty::register::<MaterialSegmentedContent, _>("MotionScheme", MaterialMotionScheme::Expressive) }

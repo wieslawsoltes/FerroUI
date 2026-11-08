@@ -213,7 +213,7 @@ impl FerroObjectImpl for ProportionalStackPanelSplitter {
         }
     }
 }
-impl InputElementImpl for ProportionalStackPanelSplitter {
+ferroui_base::ferro_overrides! { impl InputElementImpl for ProportionalStackPanelSplitter {
     fn on_pointer_pressed(this: &Self, e: &PointerPressedEventArgs) {
         Self::parent_on_pointer_pressed(this, e);
         if this.is_resizing_enabled() {
@@ -325,8 +325,8 @@ impl InputElementImpl for ProportionalStackPanelSplitter {
         this.is_moving.set(false);
         this.update_preview_pseudo_class();
     }
-}
-impl LayoutableImpl for ProportionalStackPanelSplitter {
+} }
+ferroui_base::ferro_overrides! { impl LayoutableImpl for ProportionalStackPanelSplitter {
     fn measure_override(this: &Self, _available: Size) -> Size {
         match this.get_panel() {
             Some(panel) => {
@@ -339,8 +339,8 @@ impl LayoutableImpl for ProportionalStackPanelSplitter {
             None => Size::default(),
         }
     }
-}
-impl VisualImpl for ProportionalStackPanelSplitter {
+} }
+ferroui_base::ferro_overrides! { impl VisualImpl for ProportionalStackPanelSplitter {
     fn on_attached_to_visual_tree(this: &Self, e: &VisualTreeAttachmentEventArgs) {
         Self::parent_on_attached_to_visual_tree(this, e);
         if this.get_panel().is_none() {
@@ -349,7 +349,7 @@ impl VisualImpl for ProportionalStackPanelSplitter {
         this.update_visual_state();
         this.update_preview_pseudo_class();
     }
-}
+} }
 
 #[cfg(test)]
 #[path = "splitter_constraints_tests.rs"]

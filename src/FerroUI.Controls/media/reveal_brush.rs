@@ -382,7 +382,7 @@ impl FerroObjectImpl for RevealBrush {
     }
 }
 
-impl XamlCompositionBrushBaseImpl for RevealBrush {
+ferroui_base::ferro_overrides! { impl XamlCompositionBrushBaseImpl for RevealBrush {
     fn on_connected(this: &Self) {
         on_reveal_brush_connected();
         this.state.borrow_mut().is_connected = true;
@@ -438,7 +438,7 @@ impl XamlCompositionBrushBaseImpl for RevealBrush {
             subscription.dispose();
         }
     }
-}
+} }
 
 ferroui_base::ferro_properties! { impl RevealBrush {
     ferro_property!(

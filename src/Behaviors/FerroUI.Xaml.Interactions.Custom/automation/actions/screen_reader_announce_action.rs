@@ -34,7 +34,7 @@ ferro_properties! {
     }
 }
 
-impl StyledElementActionImpl for ScreenReaderAnnounceAction {
+ferroui_base::ferro_overrides! { impl StyledElementActionImpl for ScreenReaderAnnounceAction {
     fn execute(this: &Self, sender: Option<&BoxedValue>, _parameter: Option<&BoxedValue>) -> Option<BoxedValue> {
         let control = sender.and_then(object_of).and_then(|sender| sender.cast::<Control>());
         let has_message = this.message().is_some_and(|message| !message.is_empty());
@@ -48,7 +48,7 @@ impl StyledElementActionImpl for ScreenReaderAnnounceAction {
 
         Some(Rc::new(false))
     }
-}
+} }
 
 impl ScreenReaderAnnounceAction {
     /// Creates the class data; see [`ferroui_base::FerroObject::construct`].

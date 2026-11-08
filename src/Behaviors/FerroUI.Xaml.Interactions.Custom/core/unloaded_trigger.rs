@@ -18,11 +18,11 @@ ferro_class_info!(UnloadedTrigger { new: UnloadedTrigger::new });
 ferroui_base::ferro_impl_classes!(UnloadedTrigger: FerroObjectImpl, StyledElementImpl);
 
 ferroui_base::ferro_overrides! {
-    impl StyledElementBehaviorImpl for UnloadedTrigger {
+    ferroui_base::ferro_overrides! { impl StyledElementBehaviorImpl for UnloadedTrigger {
         fn on_unloaded(this: &Self) {
             this.execute(None);
         }
-    }
+    } }
 }
 
 impl UnloadedTrigger {

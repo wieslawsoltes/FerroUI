@@ -35,7 +35,7 @@ ferro_properties! {
     }
 }
 
-impl StyledElementActionImpl for NavigateAction {
+ferroui_base::ferro_overrides! { impl StyledElementActionImpl for NavigateAction {
     /// Executes the action.
     ///
     /// `sender` is the sender that triggered the action, `parameter` an optional parameter for
@@ -57,7 +57,7 @@ impl StyledElementActionImpl for NavigateAction {
         let _ = router.navigate().execute(Some(vm)).subscribe_ignore();
         result(true)
     }
-}
+} }
 
 impl NavigateAction {
     /// Creates the class data; see [`ferroui_base::FerroObject::construct`].

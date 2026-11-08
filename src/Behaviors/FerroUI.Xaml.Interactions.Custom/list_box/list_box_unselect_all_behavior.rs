@@ -23,7 +23,7 @@ ferroui_base::ferro_impl_classes!(
 );
 
 ferroui_base::ferro_overrides! {
-    impl AttachedToVisualTreeBehaviorImpl for ListBoxUnselectAllBehavior {
+    ferroui_base::ferro_overrides! { impl AttachedToVisualTreeBehaviorImpl for ListBoxUnselectAllBehavior {
         fn on_attached_to_visual_tree_override(this: &Self) -> Rc<dyn IDisposable> {
             if let Some(associated_object) = this.associated_object_as::<ListBox>() {
                 associated_object.unselect_all();
@@ -31,7 +31,7 @@ ferroui_base::ferro_overrides! {
 
             DisposableAction::empty()
         }
-    }
+    } }
 }
 
 impl ListBoxUnselectAllBehavior {

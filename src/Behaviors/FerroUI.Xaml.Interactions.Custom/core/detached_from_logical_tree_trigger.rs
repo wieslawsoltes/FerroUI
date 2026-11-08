@@ -17,11 +17,11 @@ ferro_class_info!(DetachedFromLogicalTreeTrigger { new: DetachedFromLogicalTreeT
 ferroui_base::ferro_impl_classes!(DetachedFromLogicalTreeTrigger: FerroObjectImpl, StyledElementImpl);
 
 ferroui_base::ferro_overrides! {
-    impl StyledElementBehaviorImpl for DetachedFromLogicalTreeTrigger {
+    ferroui_base::ferro_overrides! { impl StyledElementBehaviorImpl for DetachedFromLogicalTreeTrigger {
         fn on_detached_from_logical_tree_event(this: &Self) {
             this.execute(None);
         }
-    }
+    } }
 }
 
 impl DetachedFromLogicalTreeTrigger {

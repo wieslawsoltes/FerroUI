@@ -12,13 +12,13 @@ ferro_class!(UserControlAutomationPeer: ControlAutomationPeer);
 ferroui_base::ferro_class_info!(UserControlAutomationPeer {});
 
 impl FerroObjectImpl for UserControlAutomationPeer {}
-impl ControlAutomationPeerImpl for UserControlAutomationPeer {}
+ferroui_base::ferro_impl_classes!(UserControlAutomationPeer: ControlAutomationPeerImpl);
 
-impl AutomationPeerImpl for UserControlAutomationPeer {
+ferroui_base::ferro_overrides! { impl AutomationPeerImpl for UserControlAutomationPeer {
     fn get_automation_control_type_core(_this: &Self) -> AutomationControlType {
         AutomationControlType::Custom
     }
-}
+} }
 
 impl UserControlAutomationPeer {
     /// Creates the class data; see [`ferroui_base::FerroObject::construct`].

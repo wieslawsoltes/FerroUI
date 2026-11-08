@@ -66,18 +66,18 @@ pub struct PinnedDockControl {
 ferro_class!(PinnedDockControl:TemplatedControl);
 ferro_class_info!(PinnedDockControl {new:PinnedDockControl::new,markup:{attributes:[TemplatePart("PART_PinnedDock",type(Ref<ContentControl>)),TemplatePart("PART_PinnedDockGrid",type(Ref<Grid>)),TemplatePart("PART_PinnedDockSplitter",type(Ref<Thumb>))]}});
 ferro_impl_classes!(PinnedDockControl:FerroObjectImpl,StyledElementImpl,ferroui_base::VisualImpl,InteractiveImpl,InputElementImpl);
-impl ControlImpl for PinnedDockControl {
+ferroui_base::ferro_overrides! { impl ControlImpl for PinnedDockControl {
     fn on_create_automation_peer(this: &Self) -> Ref<AutomationPeer> {
         PinnedDockControlAutomationPeer::new(this).upcast()
     }
-}
-impl LayoutableImpl for PinnedDockControl {
+} }
+ferroui_base::ferro_overrides! { impl LayoutableImpl for PinnedDockControl {
     fn measure_override(this: &Self, size: Size) -> Size {
         this.apply_pinned_dock_size();
         Self::parent_measure_override(this, size)
     }
-}
-impl TemplatedControlImpl for PinnedDockControl {
+} }
+ferroui_base::ferro_overrides! { impl TemplatedControlImpl for PinnedDockControl {
     fn on_apply_template(this: &Self, e: &TemplateAppliedEventArgs) {
         Self::parent_on_apply_template(this, e);
         this.detach_layout_events();
@@ -104,7 +104,7 @@ impl TemplatedControlImpl for PinnedDockControl {
         let detached = this.detached_from_visual_tree(move |_| owner.on_detached());
         this.layout_events.replace(vec![layout, attached, detached]);
     }
-}
+} }
 ferro_properties! {impl PinnedDockControl {
     /// Identifies the source pinned alignment.
     pub fn pinned_dock_alignment_property()->StyledProperty<Alignment> {FerroProperty::register::<Self,Alignment>("PinnedDockAlignment",Alignment::Left)}

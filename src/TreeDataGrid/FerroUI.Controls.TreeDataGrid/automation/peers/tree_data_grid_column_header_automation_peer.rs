@@ -18,9 +18,9 @@ ferroui_base::ferro_class_info!(TreeDataGridColumnHeaderAutomationPeer {});
 
 impl FerroObjectImpl for TreeDataGridColumnHeaderAutomationPeer {}
 
-impl ControlAutomationPeerImpl for TreeDataGridColumnHeaderAutomationPeer {}
+ferroui_base::ferro_impl_classes!(TreeDataGridColumnHeaderAutomationPeer: ControlAutomationPeerImpl);
 
-impl AutomationPeerImpl for TreeDataGridColumnHeaderAutomationPeer {
+ferroui_base::ferro_overrides! { impl AutomationPeerImpl for TreeDataGridColumnHeaderAutomationPeer {
     fn get_automation_control_type_core(_this: &Self) -> AutomationControlType {
         AutomationControlType::HeaderItem
     }
@@ -32,7 +32,7 @@ impl AutomationPeerImpl for TreeDataGridColumnHeaderAutomationPeer {
     fn is_control_element_core(_this: &Self) -> bool {
         true
     }
-}
+} }
 
 impl TreeDataGridColumnHeaderAutomationPeer {
     /// Creates the class data; see [`ferroui_base::FerroObject::construct`].

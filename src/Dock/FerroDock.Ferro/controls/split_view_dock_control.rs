@@ -30,7 +30,7 @@ ferro_class_info!(SplitViewDockControl {
     new: SplitViewDockControl::new
 });
 ferro_impl_classes!(SplitViewDockControl:FerroObjectImpl,StyledElementImpl,VisualImpl,LayoutableImpl,InteractiveImpl,InputElementImpl,ControlImpl);
-impl TemplatedControlImpl for SplitViewDockControl {
+ferroui_base::ferro_overrides! { impl TemplatedControlImpl for SplitViewDockControl {
     fn on_apply_template(this: &Self, e: &TemplateAppliedEventArgs) {
         Self::parent_on_apply_template(this, e);
         let old = this.split_view.borrow().clone();
@@ -60,7 +60,7 @@ impl TemplatedControlImpl for SplitViewDockControl {
             })));
         }
     }
-}
+} }
 struct Changing<'a>(&'a Cell<bool>);
 impl Drop for Changing<'_> {
     fn drop(&mut self) {

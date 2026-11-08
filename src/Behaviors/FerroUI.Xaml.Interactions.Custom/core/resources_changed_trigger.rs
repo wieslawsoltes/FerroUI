@@ -18,12 +18,12 @@ ferro_class_info!(ResourcesChangedTrigger { new: ResourcesChangedTrigger::new })
 ferroui_base::ferro_impl_classes!(ResourcesChangedTrigger: FerroObjectImpl, StyledElementImpl);
 
 ferroui_base::ferro_overrides! {
-    impl StyledElementBehaviorImpl for ResourcesChangedTrigger {
+    ferroui_base::ferro_overrides! { impl StyledElementBehaviorImpl for ResourcesChangedTrigger {
         fn on_resources_changed_event(this: &Self) {
             let trigger: Ref<Self> = this.to_ref();
             Dispatcher::ui_thread().post_local(move || trigger.execute(None), DispatcherPriority::DEFAULT);
         }
-    }
+    } }
 }
 
 impl ResourcesChangedTrigger {

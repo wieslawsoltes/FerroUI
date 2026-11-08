@@ -40,7 +40,7 @@ ferro_properties! {
 }
 
 ferroui_base::ferro_overrides! {
-    impl StyledElementBehaviorImpl for GlobalHotkeyBehavior {
+    ferroui_base::ferro_overrides! { impl StyledElementBehaviorImpl for GlobalHotkeyBehavior {
         fn on_attached_to_visual_tree(this: &Self) {
             this.remove_key_down_handler();
 
@@ -67,7 +67,7 @@ ferroui_base::ferro_overrides! {
         fn on_detached_from_visual_tree(this: &Self) {
             this.remove_key_down_handler();
         }
-    }
+    } }
 }
 
 impl GlobalHotkeyBehavior {

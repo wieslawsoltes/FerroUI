@@ -17,11 +17,11 @@ ferro_class_info!(InitializedTrigger { new: InitializedTrigger::new });
 ferroui_base::ferro_impl_classes!(InitializedTrigger: FerroObjectImpl, StyledElementImpl);
 
 ferroui_base::ferro_overrides! {
-    impl StyledElementBehaviorImpl for InitializedTrigger {
+    ferroui_base::ferro_overrides! { impl StyledElementBehaviorImpl for InitializedTrigger {
         fn on_initialized_event(this: &Self) {
             this.execute(None);
         }
-    }
+    } }
 }
 
 impl InitializedTrigger {

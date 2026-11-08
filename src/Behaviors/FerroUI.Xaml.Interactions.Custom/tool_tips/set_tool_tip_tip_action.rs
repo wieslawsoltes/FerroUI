@@ -45,7 +45,7 @@ ferro_properties! {
     }
 }
 
-impl StyledElementActionImpl for SetToolTipTipAction {
+ferroui_base::ferro_overrides! { impl StyledElementActionImpl for SetToolTipTipAction {
     fn execute(this: &Self, sender: Option<&BoxedValue>, _parameter: Option<&BoxedValue>) -> Option<BoxedValue> {
         if !this.is_enabled() {
             return Some(Rc::new(false));
@@ -59,7 +59,7 @@ impl StyledElementActionImpl for SetToolTipTipAction {
         ToolTip::set_tip(&control, this.tip());
         Some(Rc::new(true))
     }
-}
+} }
 
 impl SetToolTipTipAction {
     /// Creates the class data; see [`ferroui_base::FerroObject::construct`].

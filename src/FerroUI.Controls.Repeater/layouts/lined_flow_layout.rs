@@ -104,13 +104,13 @@ impl FerroObjectImpl for LinedFlowLayout {
         }
     }
 }
-impl LayoutImpl for LinedFlowLayout {
+ferroui_base::ferro_overrides! { impl LayoutImpl for LinedFlowLayout {
     fn create_default_item_transition_provider(
         _this: &Self,
     ) -> Option<Ref<ItemCollectionTransitionProvider>> {
         Some(LinedFlowLayoutItemCollectionTransitionProvider::new().upcast())
     }
-}
+} }
 ferro_properties! { impl LinedFlowLayout {
     pub fn items_justification_property() -> StyledProperty<LinedFlowLayoutItemsJustification> { FerroProperty::register::<LinedFlowLayout, _>("ItemsJustification", LinedFlowLayoutItemsJustification::Start) }
     pub fn items_stretch_property() -> StyledProperty<LinedFlowLayoutItemsStretch> { FerroProperty::register::<LinedFlowLayout, _>("ItemsStretch", LinedFlowLayoutItemsStretch::None) }
@@ -1576,7 +1576,7 @@ impl LinedFlowLayout {
         }
     }
 }
-impl VirtualizingLayoutImpl for LinedFlowLayout {
+ferroui_base::ferro_overrides! { impl VirtualizingLayoutImpl for LinedFlowLayout {
     fn initialize_for_context_core(this: &Self, context: &Ref<VirtualizingLayoutContext>) {
         if let Err(error) = this.try_initialize_for_context(context) {
             panic!("{error}");
@@ -1891,7 +1891,7 @@ impl VirtualizingLayoutImpl for LinedFlowLayout {
         this.unlock_items();
         this.invalidate_layout();
     }
-}
+} }
 impl Drop for LinedFlowLayout {
     fn drop(&mut self) {
         // The dispatcher retains scheduled timers. A weak callback avoids

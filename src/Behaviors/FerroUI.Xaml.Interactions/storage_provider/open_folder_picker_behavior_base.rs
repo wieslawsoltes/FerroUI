@@ -53,13 +53,13 @@ ferroui_base::ferro_overrides! {
     }
 }
 
-impl OpenFolderPickerBehaviorBaseImpl for OpenFolderPickerBehaviorBase {
+ferroui_base::ferro_overrides! { impl OpenFolderPickerBehaviorBaseImpl for OpenFolderPickerBehaviorBase {
     fn on_pick(this: &Self, args: &FolderPickerEventArgs) {
         for (_, handler) in this.pick.snapshot().iter() {
             handler(args);
         }
     }
-}
+} }
 
 impl OpenFolderPickerBehaviorBase {
     /// Creates the class data; see [`ferroui_base::FerroObject::construct`].

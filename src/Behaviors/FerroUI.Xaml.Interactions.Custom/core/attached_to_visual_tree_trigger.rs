@@ -17,11 +17,11 @@ ferro_class_info!(AttachedToVisualTreeTrigger { new: AttachedToVisualTreeTrigger
 ferroui_base::ferro_impl_classes!(AttachedToVisualTreeTrigger: FerroObjectImpl, StyledElementImpl);
 
 ferroui_base::ferro_overrides! {
-    impl StyledElementBehaviorImpl for AttachedToVisualTreeTrigger {
+    ferroui_base::ferro_overrides! { impl StyledElementBehaviorImpl for AttachedToVisualTreeTrigger {
         fn on_attached_to_visual_tree(this: &Self) {
             this.execute(None);
         }
-    }
+    } }
 }
 
 impl AttachedToVisualTreeTrigger {

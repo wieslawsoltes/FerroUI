@@ -102,12 +102,12 @@ impl FerroObjectImpl for MdiDocumentWindow {
         }
     }
 }
-impl ControlImpl for MdiDocumentWindow {
+ferroui_base::ferro_overrides! { impl ControlImpl for MdiDocumentWindow {
     fn on_create_automation_peer(this: &Self) -> Ref<AutomationPeer> {
         MdiDocumentWindowAutomationPeer::new(this).upcast()
     }
-}
-impl VisualImpl for MdiDocumentWindow {
+} }
+ferroui_base::ferro_overrides! { impl VisualImpl for MdiDocumentWindow {
     fn on_attached_to_visual_tree(this: &Self, e: &VisualTreeAttachmentEventArgs) {
         Self::parent_on_attached_to_visual_tree(this, e);
         let owner = this.to_ref();
@@ -159,8 +159,8 @@ impl VisualImpl for MdiDocumentWindow {
             this.remove_handler(InputElement::pointer_capture_lost_event(), sub.lost);
         }
     }
-}
-impl TemplatedControlImpl for MdiDocumentWindow {
+} }
+ferroui_base::ferro_overrides! { impl TemplatedControlImpl for MdiDocumentWindow {
     fn on_apply_template(this: &Self, e: &TemplateAppliedEventArgs) {
         Self::parent_on_apply_template(this, e);
         let border = this.content_border.borrow().clone();
@@ -243,7 +243,7 @@ impl TemplatedControlImpl for MdiDocumentWindow {
             this.attach_resize_handle(e.name_scope().find_as::<Control>(name), direction);
         }
     }
-}
+} }
 ferro_properties! {impl MdiDocumentWindow{
     /// Identifies IconTemplate.
     pub fn icon_template_property()->StyledProperty<Option<BoxedValue>>{FerroProperty::register::<Self,_>("IconTemplate",None)}

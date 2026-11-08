@@ -45,7 +45,7 @@ ferro_properties! {
     }
 }
 
-impl StyledElementActionImpl for RemoveClassAction {
+ferroui_base::ferro_overrides! { impl StyledElementActionImpl for RemoveClassAction {
     fn execute(this: &Self, sender: Option<&BoxedValue>, _parameter: Option<&BoxedValue>) -> Option<BoxedValue> {
         if !this.is_enabled() {
             return Some(Rc::new(false));
@@ -67,7 +67,7 @@ impl StyledElementActionImpl for RemoveClassAction {
 
         Some(Rc::new(true))
     }
-}
+} }
 
 impl RemoveClassAction {
     /// Creates the class data; see [`ferroui_base::FerroObject::construct`].

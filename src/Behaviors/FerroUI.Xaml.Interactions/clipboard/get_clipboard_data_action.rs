@@ -59,7 +59,7 @@ ferroui_base::ferro_overrides! {
     }
 }
 
-impl StyledElementActionImpl for GetClipboardDataAction {
+ferroui_base::ferro_overrides! { impl StyledElementActionImpl for GetClipboardDataAction {
     /// Executes the action: reads the data of the clipboard in a job of the dispatcher and
     /// executes the command with it.
     ///
@@ -74,7 +74,7 @@ impl StyledElementActionImpl for GetClipboardDataAction {
 
         Some(Rc::new(true))
     }
-}
+} }
 
 /// Whether `format` names `expected`, ignoring case.
 fn is_format(format: &str, expected: &str) -> bool {

@@ -29,7 +29,7 @@ ferro_properties! {
 }
 
 ferroui_base::ferro_overrides! {
-    impl StyledElementBehaviorImpl for SetCursorFromProviderBehavior {
+    ferroui_base::ferro_overrides! { impl StyledElementBehaviorImpl for SetCursorFromProviderBehavior {
         fn on_attached_to_visual_tree(this: &Self) {
             if let (Some(associated_object), Some(provider)) =
                 (this.associated_object_as::<InputElement>(), this.provider())
@@ -44,7 +44,7 @@ ferroui_base::ferro_overrides! {
                 associated_object.clear_value(InputElement::cursor_property());
             }
         }
-    }
+    } }
 }
 
 impl SetCursorFromProviderBehavior {

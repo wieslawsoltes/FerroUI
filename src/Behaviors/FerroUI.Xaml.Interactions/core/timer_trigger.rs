@@ -49,7 +49,7 @@ ferro_properties! {
 }
 
 ferroui_base::ferro_overrides! {
-    impl StyledElementBehaviorImpl for TimerTrigger {
+    ferroui_base::ferro_overrides! { impl StyledElementBehaviorImpl for TimerTrigger {
         fn on_attached(this: &Self) {
             Self::parent_on_attached(this);
             this.start_timer();
@@ -59,17 +59,17 @@ ferroui_base::ferro_overrides! {
             this.stop_timer();
             Self::parent_on_detaching(this);
         }
-    }
+    } }
 }
 
 ferroui_base::ferro_overrides! {
-    impl EventTriggerBaseImpl for TimerTrigger {
+    ferroui_base::ferro_overrides! { impl EventTriggerBaseImpl for TimerTrigger {
         /// Restarts the timer.
         fn on_event(this: &Self, _event_args: Option<&BoxedValue>) {
             this.stop_timer();
             this.start_timer();
         }
-    }
+    } }
 }
 
 impl TimerTrigger {

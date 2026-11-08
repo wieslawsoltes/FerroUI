@@ -37,7 +37,7 @@ ferro_properties! {
     }
 }
 
-impl StyledElementActionImpl for ShowContextMenuAction {
+ferroui_base::ferro_overrides! { impl StyledElementActionImpl for ShowContextMenuAction {
     fn execute(this: &Self, sender: Option<&BoxedValue>, _parameter: Option<&BoxedValue>) -> Option<BoxedValue> {
         if !this.is_enabled() {
             return Some(Rc::new(false));
@@ -52,7 +52,7 @@ impl StyledElementActionImpl for ShowContextMenuAction {
         context_menu.open_at(Some(&control));
         Some(Rc::new(true))
     }
-}
+} }
 
 impl ShowContextMenuAction {
     /// Creates the class data; see [`ferroui_base::FerroObject::construct`].

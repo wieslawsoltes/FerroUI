@@ -21,7 +21,7 @@ ferro_class!(BehaviorOfT: Behavior);
 ferroui_base::ferro_impl_classes!(BehaviorOfT: FerroObjectImpl);
 
 ferroui_base::ferro_overrides! {
-    impl BehaviorImpl for BehaviorOfT {
+    ferroui_base::ferro_overrides! { impl BehaviorImpl for BehaviorOfT {
         /// Called after the behavior is attached to the associated object: checks the type of the
         /// associated object.
         fn on_attached(this: &Self) {
@@ -29,7 +29,7 @@ ferroui_base::ferro_overrides! {
 
             check_associated_type(this.associated_object(), this.associated_type);
         }
-    }
+    } }
 }
 
 /// Panics as the reference throws when the associated object is not of the expected type

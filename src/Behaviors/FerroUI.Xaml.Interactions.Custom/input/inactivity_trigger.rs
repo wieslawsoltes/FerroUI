@@ -44,7 +44,7 @@ ferro_properties! {
 }
 
 ferroui_base::ferro_overrides! {
-    impl BehaviorImpl for InactivityTrigger {
+    ferroui_base::ferro_overrides! { impl BehaviorImpl for InactivityTrigger {
         fn on_attached_to_visual_tree(this: &Self) {
             Self::parent_on_attached_to_visual_tree(this);
 
@@ -114,7 +114,7 @@ ferroui_base::ferro_overrides! {
                 }
             }
         }
-    }
+    } }
 }
 
 impl InactivityTrigger {

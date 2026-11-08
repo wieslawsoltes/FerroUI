@@ -107,7 +107,7 @@ ferroui_base::ferro_overrides! {
 }
 
 ferroui_base::ferro_overrides! {
-    impl StyledElementImpl for SwitchCaseBehavior {
+    ferroui_base::ferro_overrides! { impl StyledElementImpl for SwitchCaseBehavior {
         fn on_attached_to_logical_tree(this: &Self, e: &LogicalTreeAttachmentEventArgs) {
             Self::parent_on_attached_to_logical_tree(this, e);
             if let Some(cases) = this.cases() {
@@ -123,16 +123,16 @@ ferroui_base::ferro_overrides! {
             attach_actions::detach(this.default_actions().as_ref(), this);
             Self::parent_on_detached_from_logical_tree(this, e);
         }
-    }
+    } }
 }
 
 ferroui_base::ferro_overrides! {
-    impl StyledElementBehaviorImpl for SwitchCaseBehavior {
+    ferroui_base::ferro_overrides! { impl StyledElementBehaviorImpl for SwitchCaseBehavior {
         fn on_initialized_event(this: &Self) {
             Self::parent_on_initialized_event(this);
             this.execute(None);
         }
-    }
+    } }
 }
 
 impl SwitchCaseBehavior {

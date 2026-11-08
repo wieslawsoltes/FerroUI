@@ -198,7 +198,7 @@ ferro_class_info!(MediaTransportControls {
     new: MediaTransportControls::new
 });
 ferro_impl_classes!(MediaTransportControls:StyledElementImpl,InteractiveImpl,InputElementImpl,ControlImpl,PanelImpl,StackPanelImpl);
-impl LayoutableImpl for MediaTransportControls {
+ferroui_base::ferro_overrides! { impl LayoutableImpl for MediaTransportControls {
     fn measure_override(this: &Self, available: Size) -> Size {
         // Choose compact content from the parent's constraint before measuring.
         // Waiting for Bounds would let an oversized auto row keep itself wide.
@@ -214,8 +214,8 @@ impl LayoutableImpl for MediaTransportControls {
         }
         Self::parent_measure_override(this, available)
     }
-}
-impl VisualImpl for MediaTransportControls {
+} }
+ferroui_base::ferro_overrides! { impl VisualImpl for MediaTransportControls {
     fn on_detached_from_visual_tree(this: &Self, args: &VisualTreeAttachmentEventArgs) {
         this.subscription.borrow_mut().take();
         Self::parent_on_detached_from_visual_tree(this, args);
@@ -224,7 +224,7 @@ impl VisualImpl for MediaTransportControls {
         Self::parent_on_attached_to_visual_tree(this, args);
         this.subscribe();
     }
-}
+} }
 impl FerroObjectImpl for MediaTransportControls {
     fn constructed(this: &Self) {
         Self::parent_constructed(this);

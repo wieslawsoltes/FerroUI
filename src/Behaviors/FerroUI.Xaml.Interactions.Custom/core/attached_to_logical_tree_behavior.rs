@@ -31,17 +31,17 @@ ferro_class! {
 
 ferroui_base::ferro_impl_classes!(AttachedToLogicalTreeBehavior: FerroObjectImpl, StyledElementImpl);
 
-impl AttachedToLogicalTreeBehaviorImpl for AttachedToLogicalTreeBehavior {
+ferroui_base::ferro_overrides! { impl AttachedToLogicalTreeBehaviorImpl for AttachedToLogicalTreeBehavior {
     fn on_attached_to_logical_tree_override(_this: &Self) -> Rc<dyn IDisposable> {
         panic!(
             "AttachedToLogicalTreeBehavior is abstract: 'on_attached_to_logical_tree_override' must be implemented by \
              the deriving class"
         )
     }
-}
+} }
 
 ferroui_base::ferro_overrides! {
-    impl DisposingBehaviorImpl for AttachedToLogicalTreeBehavior {
+    ferroui_base::ferro_overrides! { impl DisposingBehaviorImpl for AttachedToLogicalTreeBehavior {
         fn on_attached_override(this: &Self) -> Rc<dyn IDisposable> {
             let behavior = this.to_ref().downgrade();
             DisposableAction::create(move || {
@@ -50,16 +50,16 @@ ferroui_base::ferro_overrides! {
                 }
             })
         }
-    }
+    } }
 }
 
 ferroui_base::ferro_overrides! {
-    impl StyledElementBehaviorImpl for AttachedToLogicalTreeBehavior {
+    ferroui_base::ferro_overrides! { impl StyledElementBehaviorImpl for AttachedToLogicalTreeBehavior {
         fn on_attached_to_logical_tree_event(this: &Self) {
             let disposable = this.on_attached_to_logical_tree_override();
             *this.disposable.borrow_mut() = Some(disposable);
         }
-    }
+    } }
 }
 
 impl AttachedToLogicalTreeBehavior {

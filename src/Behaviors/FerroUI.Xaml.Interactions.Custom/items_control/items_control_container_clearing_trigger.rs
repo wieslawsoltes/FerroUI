@@ -25,7 +25,7 @@ ferro_class_info!(ItemsControlContainerClearingTrigger { new: ItemsControlContai
 ferroui_base::ferro_impl_classes!(ItemsControlContainerClearingTrigger: FerroObjectImpl, StyledElementImpl);
 
 ferroui_base::ferro_overrides! {
-    impl StyledElementBehaviorImpl for ItemsControlContainerClearingTrigger {
+    ferroui_base::ferro_overrides! { impl StyledElementBehaviorImpl for ItemsControlContainerClearingTrigger {
         fn on_attached_to_visual_tree(this: &Self) {
             if let Some(associated_object) = this.associated_object_as::<ItemsControl>() {
                 let trigger = this.to_ref().downgrade();
@@ -47,7 +47,7 @@ ferroui_base::ferro_overrides! {
                 subscription.dispose();
             }
         }
-    }
+    } }
 }
 
 impl ItemsControlContainerClearingTrigger {

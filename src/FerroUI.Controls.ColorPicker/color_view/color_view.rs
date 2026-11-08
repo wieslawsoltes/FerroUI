@@ -117,7 +117,7 @@ impl FerroObjectImpl for ColorView {
     }
 }
 
-impl TemplatedControlImpl for ColorView {
+ferroui_base::ferro_overrides! { impl TemplatedControlImpl for ColorView {
     fn on_apply_template(this: &Self, e: &TemplateAppliedEventArgs) {
         let disposables = std::mem::take(&mut *this.hex_text_box_disposables.borrow_mut());
         for disposable in disposables {
@@ -153,9 +153,9 @@ impl TemplatedControlImpl for ColorView {
 
         Self::parent_on_apply_template(this, e);
     }
-}
+} }
 
-impl ColorViewImpl for ColorView {
+ferroui_base::ferro_overrides! { impl ColorViewImpl for ColorView {
     fn validate_selection(_this: &Self) {
         // Obsolete: no-op. Will be removed in a future release.
     }
@@ -181,7 +181,7 @@ impl ColorViewImpl for ColorView {
 
         value
     }
-}
+} }
 
 impl ColorView {
     /// The named parts expected in the control template.

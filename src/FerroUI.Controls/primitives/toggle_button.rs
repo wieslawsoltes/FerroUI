@@ -46,11 +46,11 @@ ferro_impl_classes!(
     ContentControlImpl
 );
 
-impl ControlImpl for ToggleButton {
+ferroui_base::ferro_overrides! { impl ControlImpl for ToggleButton {
     fn on_create_automation_peer(this: &Self) -> Ref<crate::automation::peers::AutomationPeer> {
         crate::automation::peers::ToggleButtonAutomationPeer::new(this).upcast()
     }
-}
+} }
 
 impl FerroObjectImpl for ToggleButton {
     fn constructed(this: &Self) {
@@ -69,7 +69,7 @@ impl FerroObjectImpl for ToggleButton {
     }
 }
 
-impl ButtonImpl for ToggleButton {
+ferroui_base::ferro_overrides! { impl ButtonImpl for ToggleButton {
     fn on_click(this: &Self) {
         if !this.is_effectively_enabled() {
             return;
@@ -78,9 +78,9 @@ impl ButtonImpl for ToggleButton {
         this.toggle();
         Self::parent_on_click(this);
     }
-}
+} }
 
-impl ToggleButtonImpl for ToggleButton {
+ferroui_base::ferro_overrides! { impl ToggleButtonImpl for ToggleButton {
     fn toggle(this: &Self) {
         let new_value = match this.is_checked() {
             Some(true) => {
@@ -100,7 +100,7 @@ impl ToggleButtonImpl for ToggleButton {
     fn on_is_checked_changed(this: &Self, e: &RoutedEventArgs) {
         this.raise_event(e);
     }
-}
+} }
 
 impl ToggleButton {
     /// The pseudoclasses set by the class.

@@ -89,7 +89,7 @@ ferro_properties! {
 }
 
 ferroui_base::ferro_overrides! {
-    impl BehaviorImpl for FileSystemWatcherTrigger {
+    ferroui_base::ferro_overrides! { impl BehaviorImpl for FileSystemWatcherTrigger {
         fn on_attached(this: &Self) {
             Self::parent_on_attached(this);
             this.start_watcher();
@@ -99,7 +99,7 @@ ferroui_base::ferro_overrides! {
             this.stop_watcher();
             Self::parent_on_detaching(this);
         }
-    }
+    } }
 }
 
 ferroui_base::ferro_overrides! {

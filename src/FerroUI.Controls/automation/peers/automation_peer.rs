@@ -157,7 +157,7 @@ fn abstract_member(name: &str) -> ! {
 
 impl FerroObjectImpl for AutomationPeer {}
 
-impl AutomationPeerImpl for AutomationPeer {
+ferroui_base::ferro_overrides! { impl AutomationPeerImpl for AutomationPeer {
     fn get_localized_control_type_core(this: &Self) -> String {
         let control_type = this.get_automation_control_type();
 
@@ -347,7 +347,7 @@ impl AutomationPeerImpl for AutomationPeer {
     fn is_element_available_core(_this: &Self) -> bool {
         true
     }
-}
+} }
 
 impl AutomationPeer {
     /// Creates the class data; see [`ferroui_base::FerroObject::construct`].

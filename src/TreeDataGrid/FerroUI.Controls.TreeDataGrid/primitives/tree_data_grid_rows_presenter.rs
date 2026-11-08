@@ -120,7 +120,7 @@ impl FerroObjectImpl for TreeDataGridRowsPresenter {
     }
 }
 
-impl StyledElementImpl for TreeDataGridRowsPresenter {
+ferroui_base::ferro_overrides! { impl StyledElementImpl for TreeDataGridRowsPresenter {
     fn on_detached_from_logical_tree(this: &Self, e: &LogicalTreeAttachmentEventArgs) {
         Self::parent_on_detached_from_logical_tree(this, e);
         this.presenter.on_detached_from_logical_tree(this);
@@ -133,9 +133,9 @@ impl StyledElementImpl for TreeDataGridRowsPresenter {
             .clone();
         Some(provider)
     }
-}
+} }
 
-impl VisualImpl for TreeDataGridRowsPresenter {
+ferroui_base::ferro_overrides! { impl VisualImpl for TreeDataGridRowsPresenter {
     fn on_attached_to_visual_tree(this: &Self, e: &VisualTreeAttachmentEventArgs) {
         Self::parent_on_attached_to_visual_tree(this, e);
         this.presenter.on_attached_to_visual_tree(this);
@@ -156,9 +156,9 @@ impl VisualImpl for TreeDataGridRowsPresenter {
         Self::parent_on_detached_from_visual_tree(this, e);
         this.presenter.on_detached_from_visual_tree(this);
     }
-}
+} }
 
-impl LayoutableImpl for TreeDataGridRowsPresenter {
+ferroui_base::ferro_overrides! { impl LayoutableImpl for TreeDataGridRowsPresenter {
     fn measure_override(this: &Self, available_size: Size) -> Size {
         let columns = this.columns();
         let batch = columns.as_deref().and_then(|columns| columns.as_layout_batch());
@@ -217,7 +217,7 @@ impl LayoutableImpl for TreeDataGridRowsPresenter {
         }
         this.presenter.arrange_override(this, final_size)
     }
-}
+} }
 
 impl TreeDataGridPresenterHooks for TreeDataGridRowsPresenter {
     type Item = RowRef;

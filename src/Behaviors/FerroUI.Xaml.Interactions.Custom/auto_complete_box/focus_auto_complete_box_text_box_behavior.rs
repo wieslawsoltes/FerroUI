@@ -26,7 +26,7 @@ ferroui_base::ferro_impl_classes!(
 );
 
 ferroui_base::ferro_overrides! {
-    impl AttachedToVisualTreeBehaviorImpl for FocusAutoCompleteBoxTextBoxBehavior {
+    ferroui_base::ferro_overrides! { impl AttachedToVisualTreeBehaviorImpl for FocusAutoCompleteBoxTextBoxBehavior {
         fn on_attached_to_visual_tree_override(this: &Self) -> Rc<dyn IDisposable> {
             let Some(associated_object) = this.associated_object_as::<AutoCompleteBox>() else {
                 return DisposableAction::empty();
@@ -49,7 +49,7 @@ ferroui_base::ferro_overrides! {
                 }
             })
         }
-    }
+    } }
 }
 
 impl FocusAutoCompleteBoxTextBoxBehavior {

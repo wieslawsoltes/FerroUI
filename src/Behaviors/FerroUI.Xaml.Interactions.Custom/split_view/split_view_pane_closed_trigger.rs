@@ -23,7 +23,7 @@ ferro_class_info!(SplitViewPaneClosedTrigger { new: SplitViewPaneClosedTrigger::
 ferroui_base::ferro_impl_classes!(SplitViewPaneClosedTrigger: FerroObjectImpl, StyledElementImpl);
 
 ferroui_base::ferro_overrides! {
-    impl StyledElementBehaviorImpl for SplitViewPaneClosedTrigger {
+    ferroui_base::ferro_overrides! { impl StyledElementBehaviorImpl for SplitViewPaneClosedTrigger {
         fn on_attached_to_visual_tree(this: &Self) {
             if let Some(associated_object) = this.associated_object_as::<SplitView>() {
                 let trigger = this.to_ref().downgrade();
@@ -40,7 +40,7 @@ ferroui_base::ferro_overrides! {
         fn on_detached_from_visual_tree(this: &Self) {
             this.remove_handler();
         }
-    }
+    } }
 }
 
 impl SplitViewPaneClosedTrigger {

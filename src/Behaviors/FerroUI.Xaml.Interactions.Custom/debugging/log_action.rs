@@ -79,7 +79,7 @@ ferro_properties! {
     }
 }
 
-impl StyledElementActionImpl for LogAction {
+ferroui_base::ferro_overrides! { impl StyledElementActionImpl for LogAction {
     fn execute(this: &Self, _sender: Option<&BoxedValue>, _parameter: Option<&BoxedValue>) -> Option<BoxedValue> {
         if !this.is_enabled() {
             return None;
@@ -120,7 +120,7 @@ impl StyledElementActionImpl for LogAction {
 
         Some(Rc::new(true))
     }
-}
+} }
 
 impl LogAction {
     /// Creates the class data; see [`ferroui_base::FerroObject::construct`].

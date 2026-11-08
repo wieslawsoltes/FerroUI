@@ -22,7 +22,7 @@ ferro_class_info!(TextBoxSelectAllOnGotFocusBehavior { new: TextBoxSelectAllOnGo
 ferroui_base::ferro_impl_classes!(TextBoxSelectAllOnGotFocusBehavior: FerroObjectImpl, StyledElementImpl);
 
 ferroui_base::ferro_overrides! {
-    impl StyledElementBehaviorImpl for TextBoxSelectAllOnGotFocusBehavior {
+    ferroui_base::ferro_overrides! { impl StyledElementBehaviorImpl for TextBoxSelectAllOnGotFocusBehavior {
         fn on_attached_to_visual_tree(this: &Self) {
             if let Some(associated_object) = this.associated_object_as::<TextBox>() {
                 this.remove_handler();
@@ -44,7 +44,7 @@ ferroui_base::ferro_overrides! {
         fn on_detached_from_visual_tree(this: &Self) {
             this.remove_handler();
         }
-    }
+    } }
 }
 
 impl TextBoxSelectAllOnGotFocusBehavior {

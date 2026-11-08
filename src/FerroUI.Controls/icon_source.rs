@@ -84,7 +84,7 @@ impl FerroObjectImpl for IconSource {
     }
 }
 
-impl IconSourceImpl for IconSource {
+ferroui_base::ferro_overrides! { impl IconSourceImpl for IconSource {
     // IconSource::CreateIconElementCoreImpl: "an abstract base type", E_NOTIMPL.
     fn create_icon_element_core(_this: &Self) -> Option<Ref<IconElement>> {
         None
@@ -97,7 +97,7 @@ impl IconSourceImpl for IconSource {
         (property == Self::foreground_property().as_property())
             .then(|| TemplatedControl::foreground_property().as_property())
     }
-}
+} }
 
 ferro_properties! { impl IconSource {
     /// Defines the `Foreground` property: the foreground of the icons. Unset (`None`, the
@@ -148,7 +148,7 @@ ferro_class!(FontIconSource: IconSource);
 ferro_class_info!(FontIconSource { new: FontIconSource::new, markup: { namespace: "FerroUI.Controls" } });
 ferro_impl_classes!(FontIconSource: FerroObjectImpl);
 
-impl IconSourceImpl for FontIconSource {
+ferroui_base::ferro_overrides! { impl IconSourceImpl for FontIconSource {
     // FontIconSource::CreateIconElementCoreImpl: the font family only when the source has one.
     fn create_icon_element_core(this: &Self) -> Option<Ref<IconElement>> {
         let icon = FontIcon::new();
@@ -198,7 +198,7 @@ impl IconSourceImpl for FontIconSource {
             .find_map(|(source, target)| (*source == property).then_some(*target))
             .or_else(|| Self::parent_get_icon_element_property_core(this, property))
     }
-}
+} }
 
 ferro_properties! { impl FontIconSource {
     /// Defines the `Glyph` property.
@@ -286,7 +286,7 @@ pub struct SymbolIconSource {
 ferro_class!(SymbolIconSource: IconSource);
 ferro_class_info!(SymbolIconSource { new: SymbolIconSource::new, markup: { namespace: "FerroUI.Controls" } });
 ferro_impl_classes!(SymbolIconSource: FerroObjectImpl);
-impl IconSourceImpl for SymbolIconSource {
+ferroui_base::ferro_overrides! { impl IconSourceImpl for SymbolIconSource {
     fn create_icon_element_core(this: &Self) -> Option<Ref<IconElement>> {
         Some(SymbolIcon::with_symbol(this.symbol()).upcast())
     }
@@ -300,7 +300,7 @@ impl IconSourceImpl for SymbolIconSource {
             Self::parent_get_icon_element_property_core(this, property)
         }
     }
-}
+} }
 ferro_properties! { impl SymbolIconSource {
     /// Defines the `Symbol` property: `Emoji` by default, as `SymbolIcon`.
     pub fn symbol_property() -> StyledProperty<Symbol> {
@@ -333,7 +333,7 @@ pub struct PathIconSource {
 ferro_class!(PathIconSource: IconSource);
 ferro_class_info!(PathIconSource { new: PathIconSource::new, markup: { namespace: "FerroUI.Controls" } });
 ferro_impl_classes!(PathIconSource: FerroObjectImpl);
-impl IconSourceImpl for PathIconSource {
+ferroui_base::ferro_overrides! { impl IconSourceImpl for PathIconSource {
     fn create_icon_element_core(this: &Self) -> Option<Ref<IconElement>> {
         let icon = PathIcon::new();
         icon.set_data(this.data());
@@ -349,7 +349,7 @@ impl IconSourceImpl for PathIconSource {
             Self::parent_get_icon_element_property_core(this, property)
         }
     }
-}
+} }
 ferro_properties! { impl PathIconSource {
     /// Defines the `Data` property.
     pub fn data_property() -> StyledProperty<Option<Ref<Geometry>>> {

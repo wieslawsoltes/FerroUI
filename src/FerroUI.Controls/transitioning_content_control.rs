@@ -55,14 +55,14 @@ impl FerroObjectImpl for TransitioningContentControl {
     }
 }
 
-impl VisualImpl for TransitioningContentControl {
+ferroui_base::ferro_overrides! { impl VisualImpl for TransitioningContentControl {
     fn on_attached_to_visual_tree(this: &Self, e: &VisualTreeAttachmentEventArgs) {
         Self::parent_on_attached_to_visual_tree(this, e);
         this.update_content(false);
     }
-}
+} }
 
-impl LayoutableImpl for TransitioningContentControl {
+ferroui_base::ferro_overrides! { impl LayoutableImpl for TransitioningContentControl {
     fn arrange_override(this: &Self, final_size: Size) -> Size {
         let result = Self::parent_arrange_override(this, final_size);
 
@@ -123,9 +123,9 @@ impl LayoutableImpl for TransitioningContentControl {
 
         result
     }
-}
+} }
 
-impl ContentControlImpl for TransitioningContentControl {
+ferroui_base::ferro_overrides! { impl ContentControlImpl for TransitioningContentControl {
     fn register_content_presenter(this: &Self, presenter: &ContentPresenter) -> bool {
         if Self::parent_register_content_presenter(this, presenter) {
             return true;
@@ -140,7 +140,7 @@ impl ContentControlImpl for TransitioningContentControl {
 
         false
     }
-}
+} }
 
 /// Suspends once: the rest of the asynchronous method runs from a job of its
 /// scheduler.

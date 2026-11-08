@@ -28,12 +28,12 @@ ferro_class! {
 
 ferroui_base::ferro_impl_classes!(TextInputMethodClientRequestedEventBehavior: FerroObjectImpl, StyledElementImpl);
 
-impl TextInputMethodClientRequestedEventBehaviorImpl for TextInputMethodClientRequestedEventBehavior {
+ferroui_base::ferro_overrides! { impl TextInputMethodClientRequestedEventBehaviorImpl for TextInputMethodClientRequestedEventBehavior {
     fn on_text_input_method_client_requested(_this: &Self, _sender: &Interactive, _e: &TextInputMethodClientRequestedEventArgs) {}
-}
+} }
 
 ferroui_base::ferro_overrides! {
-    impl StyledElementBehaviorImpl for TextInputMethodClientRequestedEventBehavior {
+    ferroui_base::ferro_overrides! { impl StyledElementBehaviorImpl for TextInputMethodClientRequestedEventBehavior {
         fn on_attached_to_visual_tree(this: &Self) {
             let Some(associated_object) = this.associated_object_as::<Interactive>() else {
                 return;
@@ -62,7 +62,7 @@ ferroui_base::ferro_overrides! {
                 associated_object.remove_handler(InputElement::text_input_method_client_requested_event(), handler);
             }
         }
-    }
+    } }
 }
 
 impl TextInputMethodClientRequestedEventBehavior {

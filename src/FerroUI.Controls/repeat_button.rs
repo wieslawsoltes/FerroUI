@@ -46,7 +46,7 @@ impl FerroObjectImpl for RepeatButton {
     }
 }
 
-impl InputElementImpl for RepeatButton {
+ferroui_base::ferro_overrides! { impl InputElementImpl for RepeatButton {
     fn on_key_down(this: &Self, e: &KeyEventArgs) {
         Self::parent_on_key_down(this, e);
 
@@ -76,7 +76,7 @@ impl InputElementImpl for RepeatButton {
             this.stop_timer();
         }
     }
-}
+} }
 
 ferroui_base::ferro_properties! { impl RepeatButton {
     ferro_property!(

@@ -24,11 +24,11 @@ ferroui_base::ferro_impl_classes!(
 );
 
 ferroui_base::ferro_overrides! {
-    impl RoutedEventTriggerBaseOfTImpl for TappedGestureTrigger {
+    ferroui_base::ferro_overrides! { impl RoutedEventTriggerBaseOfTImpl for TappedGestureTrigger {
         fn routed_event(_this: &Self) -> RoutedEvent {
             InputElement::tapped_event().as_routed_event()
         }
-    }
+    } }
 }
 
 impl TappedGestureTrigger {

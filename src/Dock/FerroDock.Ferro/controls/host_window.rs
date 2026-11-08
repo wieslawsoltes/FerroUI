@@ -98,11 +98,11 @@ ferro_class_info!(HostWindow {
     }
 });
 ferro_impl_classes!(HostWindow:VisualImpl,LayoutableImpl,InteractiveImpl,TemplatedControlImpl,ContentControlImpl,WindowBaseImpl);
-impl StyledElementImpl for HostWindow {
+ferroui_base::ferro_overrides! { impl StyledElementImpl for HostWindow {
     fn style_key_override(_this: &Self) -> &'static ferroui_base::TypeInfo {
         Self::TYPE
     }
-}
+} }
 impl FerroObjectImpl for HostWindow {
     fn constructed(this: &Self) {
         Self::parent_constructed(this);
@@ -166,12 +166,12 @@ impl FerroObjectImpl for HostWindow {
         }
     }
 }
-impl ControlImpl for HostWindow {
+ferroui_base::ferro_overrides! { impl ControlImpl for HostWindow {
     fn on_create_automation_peer(this: &Self) -> Ref<AutomationPeer> {
         HostWindowAutomationPeer::new(this).upcast()
     }
-}
-impl InputElementImpl for HostWindow {
+} }
+ferroui_base::ferro_overrides! { impl InputElementImpl for HostWindow {
     fn on_pointer_pressed(this: &Self, e: &PointerPressedEventArgs) {
         Self::parent_on_pointer_pressed(this, e);
         if e.handled() {
@@ -213,8 +213,8 @@ impl InputElementImpl for HostWindow {
             this.end_window_drag(e);
         }
     }
-}
-impl TopLevelImpl for HostWindow {
+} }
+ferroui_base::ferro_overrides! { impl TopLevelImpl for HostWindow {
     fn on_opened(this: &Self) {
         Self::parent_on_opened(this);
         if let Some(hosts) = this
@@ -297,8 +297,8 @@ impl TopLevelImpl for HostWindow {
             }
         }
     }
-}
-impl WindowImpl for HostWindow {
+} }
+ferroui_base::ferro_overrides! { impl WindowImpl for HostWindow {
     fn on_closing(this: &Self, e: &WindowClosingEventArgs) {
         Self::parent_on_closing(this, e);
         if e.cancel() {
@@ -333,7 +333,7 @@ impl WindowImpl for HostWindow {
             }
         }
     }
-}
+} }
 ferro_properties! {impl HostWindow {
     /// Identifies IsToolWindow.
     pub fn is_tool_window_property()->StyledProperty<bool> {FerroProperty::register::<Self,bool>("IsToolWindow",false)}

@@ -665,7 +665,7 @@ impl Default for DesignSurface {
     }
 }
 
-impl InputElementImpl for DesignSurface {
+ferroui_base::ferro_overrides! { impl InputElementImpl for DesignSurface {
     fn on_pointer_pressed(this: &Self, event: &PointerPressedEventArgs) {
         this.track_cursor(event.get_position(Some(this)));
         if !event.properties().is_left_button_pressed {
@@ -1023,8 +1023,8 @@ impl InputElementImpl for DesignSurface {
         }
         Self::parent_on_key_down(this, event);
     }
-}
-impl VisualImpl for DesignSurface {
+} }
+ferroui_base::ferro_overrides! { impl VisualImpl for DesignSurface {
     fn render(this: &Self, context: &mut DrawingContext) {
         if this.interactive.get() {
             return;
@@ -1270,7 +1270,7 @@ impl VisualImpl for DesignSurface {
             }
         }
     }
-}
+} }
 fn resize(before: Rect, dx: f64, dy: f64, handle: u8) -> Rect {
     let mut x = before.x;
     let mut y = before.y;

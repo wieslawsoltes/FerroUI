@@ -47,7 +47,7 @@ ferro_properties! {
     }
 }
 
-impl StyledElementActionImpl for BeginAnimationAction {
+ferroui_base::ferro_overrides! { impl StyledElementActionImpl for BeginAnimationAction {
     fn execute(this: &Self, sender: Option<&BoxedValue>, _parameter: Option<&BoxedValue>) -> Option<BoxedValue> {
         if !this.is_enabled() {
             return Some(Rc::new(false));
@@ -58,7 +58,7 @@ impl StyledElementActionImpl for BeginAnimationAction {
         let target: Option<&Animatable> = control.as_deref().map(crate::part_c::as_animatable);
         Some(Rc::new(AnimationRunner::try_run(animation.as_deref(), target)))
     }
-}
+} }
 
 impl BeginAnimationAction {
     /// Creates the class data; see [`ferroui_base::FerroObject::construct`].
