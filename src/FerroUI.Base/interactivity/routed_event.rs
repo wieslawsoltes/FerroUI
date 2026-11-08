@@ -370,15 +370,20 @@ macro_rules! ferro_routed_event {
         $(#[$meta])*
         #[inline]
         $vis fn $name() -> &'static $ty {
+            // One untyped cell type for every routed event: the code that reads and sets the
+            // variable is shared by all of them (#569).
             $crate::ferro_thread_local! {
-                static CELL: ::std::cell::Cell<::std::option::Option<&'static $ty>> =
-                    const { ::std::cell::Cell::new(::std::option::Option::None) };
+                static CELL: $crate::ferro_thread_local::StaticRefCell =
+                    const { $crate::ferro_thread_local::StaticRefCell::new(::std::ptr::null()) };
             }
-            match CELL.get() {
+            // SAFETY: `CELL` is set only below, with a reference of the type of this function.
+            let stored: ::std::option::Option<&'static $ty> =
+                unsafe { $crate::ferro_thread_local::get_static_ref(&CELL) };
+            match stored {
                 ::std::option::Option::Some(routed_event) => routed_event,
                 ::std::option::Option::None => {
                     let routed_event: &'static $ty = $body;
-                    CELL.set(::std::option::Option::Some(routed_event));
+                    $crate::ferro_thread_local::set_static_ref::<$ty>(&CELL, routed_event);
                     routed_event
                 }
             }

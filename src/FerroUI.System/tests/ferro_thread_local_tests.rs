@@ -346,3 +346,58 @@ fn a_variable_is_a_constant_as_with_the_standard_library() {
     add(&Owner::COUNT, 3);
     assert_eq!(Owner::COUNT.get(), 5);
 }
+
+#[test]
+fn the_first_use_on_two_threads_at_once_creates_a_value_on_each() {
+    // The first use of a variable on a thread goes through the shared, untyped slow path of
+    // the table (#569): two threads that use it for the first time together each get their
+    // own value, from one run of the initialiser each.
+    use std::sync::{Arc, Barrier};
+    static RUNS: AtomicUsize = AtomicUsize::new(0);
+    fn create() -> RefCell<String> {
+        RUNS.fetch_add(1, Ordering::SeqCst);
+        RefCell::new(String::from("first"))
+    }
+    crate::__ferro_thread_local_table! {
+        static TEXT: RefCell<String> = create();
+        static OTHER: Cell<u32> = const { Cell::new(1) };
+    }
+
+    let barrier = Arc::new(Barrier::new(2));
+    let threads: Vec<_> = ["a", "b"]
+        .into_iter()
+        .map(|name| {
+            let barrier = barrier.clone();
+            thread::spawn(move || {
+                barrier.wait();
+                TEXT.with_borrow_mut(|text| text.push_str(name));
+                OTHER.set(OTHER.get() + 1);
+                (TEXT.with_borrow(Clone::clone), OTHER.get())
+            })
+        })
+        .collect();
+    let mut results: Vec<_> = threads.into_iter().map(|thread| thread.join().unwrap()).collect();
+    results.sort();
+    assert_eq!(results, vec![(String::from("firsta"), 2), (String::from("firstb"), 2)]);
+    assert_eq!(RUNS.load(Ordering::SeqCst), 2);
+}
+
+#[test]
+fn a_static_reference_is_kept_per_thread() {
+    use crate::ferro_thread_local::{get_static_ref, set_static_ref, StaticRefCell};
+    crate::ferro_thread_local! {
+        static SLOT: StaticRefCell = const { StaticRefCell::new(std::ptr::null()) };
+    }
+    static VALUE: u64 = 42;
+
+    thread::spawn(|| {
+        // SAFETY (all reads): `SLOT` is set only with a `&'static u64`.
+        assert_eq!(unsafe { get_static_ref::<u64>(&SLOT) }, None);
+        set_static_ref(&SLOT, &VALUE);
+        assert_eq!(unsafe { get_static_ref::<u64>(&SLOT) }, Some(&42));
+        assert!(std::ptr::eq(unsafe { get_static_ref::<u64>(&SLOT) }.unwrap(), &VALUE));
+    })
+    .join()
+    .unwrap();
+    thread::spawn(|| assert_eq!(unsafe { get_static_ref::<u64>(&SLOT) }, None)).join().unwrap();
+}

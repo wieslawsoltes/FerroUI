@@ -56,6 +56,37 @@ pub use table::{AccessError, LocalKey};
 #[cfg(not(any(target_os = "android", ferro_tls_table)))]
 pub use std::thread::{AccessError, LocalKey};
 
+/// A thread-local reference to a `'static` value, kept untyped: the type of the variable a
+/// declaration macro of the workspace keeps per declared item (a routed event, a property) for
+/// the definition it makes on the first use on a thread.
+///
+/// The code that reads and sets a thread-local variable (`LocalKey::with` and `LocalKey::set`,
+/// and on Android the slow path of the table) is generic over the type of the variable. A cell
+/// of `Option<&'static T>` per declared type `T` instantiates it once per type; every variable
+/// of this one type shares it (#569). [`get_static_ref`] and [`set_static_ref`] are the typed
+/// edge.
+#[doc(hidden)]
+pub type StaticRefCell = std::cell::Cell<*const ()>;
+
+/// The reference that [`set_static_ref`] stored in `key` on this thread; `None` until it is set.
+///
+/// # Safety
+///
+/// `key` is set only by [`set_static_ref`] with the same `T`.
+#[doc(hidden)]
+#[inline]
+pub unsafe fn get_static_ref<T>(key: &'static LocalKey<StaticRefCell>) -> Option<&'static T> {
+    // SAFETY: by the contract of the caller the pointer is null or was a `&'static T`.
+    unsafe { key.get().cast::<T>().as_ref() }
+}
+
+/// Stores `value` in `key` for this thread, for [`get_static_ref`] with the same `T`.
+#[doc(hidden)]
+#[inline]
+pub fn set_static_ref<T>(key: &'static LocalKey<StaticRefCell>, value: &'static T) {
+    key.set(std::ptr::from_ref(value).cast());
+}
+
 /// Declares thread-local variables: `std::thread_local!` on targets with
 /// thread-local statics, a slot of the table of the thread on Android (see
 /// [the module](mod@crate::ferro_thread_local)).

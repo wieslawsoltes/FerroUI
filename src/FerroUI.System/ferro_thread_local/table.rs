@@ -36,26 +36,28 @@ impl<T: 'static> KeyState<T> {
     pub const fn new(init: fn() -> T) -> Self {
         Self { index: AtomicUsize::new(0), init }
     }
+}
 
-    /// The index of the variable in the table of every thread.
-    #[inline]
-    fn index(&'static self) -> usize {
-        let index = self.index.load(Ordering::Relaxed);
-        if index != 0 {
-            return index - 1;
-        }
-        self.assign_index()
+/// The index in the table of every thread of the variable whose number is kept in `index`
+/// (the index plus one; zero until it is assigned). Not generic: one function for every
+/// variable.
+#[inline]
+fn index_of(index: &AtomicUsize) -> usize {
+    let assigned = index.load(Ordering::Relaxed);
+    if assigned != 0 {
+        return assigned - 1;
     }
+    assign_index(index)
+}
 
-    #[cold]
-    fn assign_index(&'static self) -> usize {
-        let candidate = NEXT_INDEX.fetch_add(1, Ordering::Relaxed);
-        // Another thread may have assigned one in the meantime; its number
-        // wins and the candidate stays unused.
-        match self.index.compare_exchange(0, candidate, Ordering::Relaxed, Ordering::Relaxed) {
-            Ok(_) => candidate - 1,
-            Err(assigned) => assigned - 1,
-        }
+#[cold]
+fn assign_index(index: &AtomicUsize) -> usize {
+    let candidate = NEXT_INDEX.fetch_add(1, Ordering::Relaxed);
+    // Another thread may have assigned one in the meantime; its number
+    // wins and the candidate stays unused.
+    match index.compare_exchange(0, candidate, Ordering::Relaxed, Ordering::Relaxed) {
+        Ok(_) => candidate - 1,
+        Err(assigned) => assigned - 1,
     }
 }
 
@@ -118,42 +120,17 @@ impl<T: 'static> LocalKey<T> {
     }
 
     /// `get_or_create` when the value does not exist yet on this thread, or
-    /// was destroyed.
+    /// was destroyed. Only the making of the boxed value is typed; the rest is
+    /// [`get_or_create_slot`], one function for every variable (#569).
     #[cold]
     #[inline(never)]
     fn get_or_create_slow(&'static self, state: &'static KeyState<T>, provided: Option<&mut Option<T>>) -> *const T {
-        let index = state.index();
-        // SAFETY: the table belongs to this thread and outlives every call made on it
-        // (it is freed by the destructor of the key, after the last value).
-        let Some(table) = (unsafe { current_table() }) else {
-            return ptr::null();
+        let mut provided = provided;
+        let mut make = || -> *mut u8 {
+            let value = provided.take().and_then(Option::take).unwrap_or_else(state.init);
+            Box::into_raw(Box::new(value)).cast()
         };
-        match table.lookup(index) {
-            Lookup::Alive(value) => return value.cast_const().cast(),
-            Lookup::Destroyed => return ptr::null(),
-            Lookup::Empty => {}
-        }
-        // No borrow of the table is held while the initialiser runs: it may use other
-        // variables, which may grow the table.
-        let value = provided.and_then(Option::take).unwrap_or_else(state.init);
-        let value = Box::into_raw(Box::new(value));
-        let slot = Slot { value: value.cast(), free: free_value::<T>, needs_drop: needs_drop::<T>() };
-        match table.store(index, slot) {
-            Stored::New => value,
-            Stored::Replaced(previous) => {
-                // The initialiser used the variable itself, which created a value; the
-                // one returned last wins, as with `thread_local!`. Nobody can hold a
-                // reference to the previous one: the `with` that created it has returned.
-                // SAFETY: the slot was taken out of the table, so this is its only owner.
-                unsafe { (previous.free)(previous.value) };
-                value
-            }
-            Stored::Refused => {
-                // SAFETY: the value was not stored.
-                unsafe { free_value::<T>(value.cast()) };
-                ptr::null()
-            }
-        }
+        get_or_create_slot(&state.index, &mut make, free_value::<T>, needs_drop::<T>()).cast_const().cast()
     }
 
     /// Calls `f` with a reference to the value of this thread, creating the
@@ -284,6 +261,51 @@ impl<T: 'static> LocalKey<RefCell<T>> {
     /// Replaces the value, returning the previous one.
     pub fn replace(&'static self, value: T) -> T {
         self.with(|cell| cell.replace(value))
+    }
+}
+
+/// The slow path of every variable's first use on a thread: the value of the variable whose
+/// number is kept in `index`, created by `make` (a boxed value, which `free` drops) when the
+/// thread has none yet; null when the variable was destroyed on this thread.
+///
+/// No borrow of the table is held while `make` runs (the initialiser): it may use other
+/// variables, which may grow the table, and its own (the value it returns then replaces the one
+/// the inner use stored, as with `thread_local!`).
+#[inline(never)]
+fn get_or_create_slot(
+    index: &AtomicUsize,
+    make: &mut dyn FnMut() -> *mut u8,
+    free: unsafe fn(*mut u8),
+    needs_drop: bool,
+) -> *mut u8 {
+    let index = index_of(index);
+    // SAFETY: the table belongs to this thread and outlives every call made on it
+    // (it is freed by the destructor of the key, after the last value).
+    let Some(table) = (unsafe { current_table() }) else {
+        return ptr::null_mut();
+    };
+    match table.lookup(index) {
+        Lookup::Alive(value) => return value,
+        Lookup::Destroyed => return ptr::null_mut(),
+        Lookup::Empty => {}
+    }
+    let value = make();
+    let slot = Slot { value, free, needs_drop };
+    match table.store(index, slot) {
+        Stored::New => value,
+        Stored::Replaced(previous) => {
+            // The initialiser used the variable itself, which created a value; the
+            // one returned last wins, as with `thread_local!`. Nobody can hold a
+            // reference to the previous one: the `with` that created it has returned.
+            // SAFETY: the slot was taken out of the table, so this is its only owner.
+            unsafe { (previous.free)(previous.value) };
+            value
+        }
+        Stored::Refused => {
+            // SAFETY: the value was not stored.
+            unsafe { free(value) };
+            ptr::null_mut()
+        }
     }
 }
 
