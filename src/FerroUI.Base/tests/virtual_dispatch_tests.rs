@@ -345,3 +345,22 @@ fn slot_is_not_taken_from_a_base_class_that_has_no_such_member() {
     assert!(!__forwards_to_parent::<DispatchRoot, DispatchRootVTable>(Some(&[]), "visit"));
     assert!(__forwards_to_parent::<DispatchRoot, FerroObjectVTable>(Some(&[]), "constructed"));
 }
+
+#[test]
+fn a_subclass_that_overrides_nothing_dispatches_through_the_slots_of_its_base() {
+    // Level 2 overrides nothing and states it: every slot is the one of its base, so a call
+    // reaches the implementation of level 1 without a function of level 2 in between (#569).
+    assert_eq!(slots::<DispatchLevel1>(), slots::<DispatchLevel2>());
+    let level2 = DispatchLevel2::new();
+    take_log();
+    assert_eq!(2, level2.visit(0));
+    assert_eq!(vec!["root", "l1"], take_log());
+
+    // The table is still the class's own: its root part holds the runtime type of the class,
+    // which `get_type` reads, so it cannot be the table of the base.
+    assert!(!std::ptr::eq(<DispatchLevel1 as ObjectType>::vtable(), <DispatchLevel2 as ObjectType>::vtable()));
+    let type_of_level2 = <DispatchLevel2 as StaticType>::TYPE;
+    assert!(std::ptr::eq(<DispatchLevel2 as ObjectType>::vtable().base.type_info, type_of_level2));
+    assert!(std::ptr::eq(level2.get_type(), type_of_level2));
+    assert!(level2.is::<DispatchLevel1>());
+}
