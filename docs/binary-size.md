@@ -815,6 +815,80 @@ The ControlCatalog page tour (127 pages) and the trimmed samples (HelloWorld, Re
 VirtualizationDemo, BehaviorsGallery) ran with no conversion or registration error and the same
 binding messages as main; the `dist` build of hello world smoke-runs cleanly.
 
+### 4.18 Closures, drops, thread locals and class vtables (#569, part 2)
+
+Sections 4.8 and 4.9 made the class tables constants and removed the closures of type metadata.
+What was left of the families of #569 in hello world (`release`, macOS, before this change):
+
+| Family | Size | Instances |
+|---|---:|---:|
+| `FnOnce::call_once` (closures coerced to functions, slots of class tables among them) | 0.484 MB | 6,348 |
+| `FnOnce::call_once{{vtable.shim}}` | 0.395 MB | 2,392 |
+| `Rc<_>::drop_slow` | 0.413 MB | 2,236 |
+| `AnonymousDisposable<_>::dispose` | 0.099 MB | 513 |
+| `LocalKey<_>::with`, `LocalKey<_>::initialize_with` | TBD | TBD |
+
+**Class implementations state their overrides.** A class implements the `Impl` trait of each
+ancestor that introduces virtual members. Written as a plain `impl` block, it states nothing about
+what it overrides, so the table of the class has a forwarding function for every member of the
+trait the block does not define: a function per class and member, which calls the slot of the
+parent's table (design 01 of the performance designs, "What is left"). Written with
+`ferro_overrides!` (or `ferro_impl_classes!` for an empty block), the member takes the slot of the
+parent's table itself (section 4.8), and the forwarding function is not referenced. 1,624 plain
+blocks of the workspace are now written with the macros (1,543 with `ferro_overrides!`, 81 with
+`ferro_impl_classes!`; 79 in `ferroui-base` and 658 in `ferroui-controls`). The functions are
+unchanged; only the first and the last line of each block change, and a call of a member that is
+not overridden reaches the implementation without the forwarding calls in between. Left as they
+are: blocks with a documentation comment or an attribute other than `#[cfg]` on the `impl`, blocks
+inside a macro, a block that names its trait by a path, blocks of functions with generics or
+`where` clauses, and the backend `GeometryImpl` traits of Skia and Vello, which are other traits
+of the same name.
+
+Two parts of the direction of #569 are not done. A subclass that overrides nothing cannot share its
+base's table: the root part of every table holds the runtime type of its class
+(`FerroObjectVTable::type_info`, which `get_type` and `is::<T>()` read), so the tables of a class
+and of its base always differ in that slot. A virtual member that no class overrides is an
+ordinary method only when its port says so (porting guide, "Binary size", rule 6); that is a
+decision per member, not a change of the macro.
+
+**One disposable type for every action.** `Disposable::create` and `create_with_state` of
+`ferroui-base` made an `AnonymousDisposable<F>` per closure type: its `dispose`, its table of
+`IDisposable` and the release of its `Rc` were functions per closure. The adapter now holds a
+`Box<dyn FnOnce()>`, as the one of `ferroui-reactive` does, so those exist once; what stays per
+closure is the closure's own call and drop. The action still runs once, on the first `dispose`,
+and a disposable dropped without being disposed drops its action without running it. A capturing
+action costs one more allocation, when the disposable is made.
+
+**Thread locals share their first use.** `ferro_thread_local!` is `std::thread_local!` on every
+target with thread-local statics. Its `LocalKey` is the standard library's, which only the standard
+library can build, so the accessor of a variable cannot be replaced there without changing the
+type every declaration has. Two parts change:
+- the routed event accessors of `ferro_routed_event!` keep their definition in one untyped cell
+  type, `ferro_thread_local::StaticRefCell`, with the typed edge `get_static_ref` and
+  `set_static_ref`. `LocalKey::with` and `LocalKey::set` were instantiated per event argument
+  type; they now exist once per crate. The property accessors of `ferro_property!` have the same
+  pattern and gain the same way; they belong to the property core (#576) and are left to it;
+- on Android, the table of thread locals creates the value of a variable through one untyped slow
+  path (`get_or_create_slot`): the lookup, the store and the order of destruction are shared, and
+  only the making of the boxed value is per type. The fast path (an index, the key, the slot) is
+  inlined as before. Destruction order, `const` initialisers, the replacement of a value an
+  initialiser stored for its own variable and the errors after destruction are unchanged.
+
+**Not done.** `Rc<_>::drop_slow` is instantiated per type held by an `Rc` that is dropped typed.
+The largest generic holder of `Rc`s in every application, `HandlerList<F>`, is on the path of every
+event, and erasing its handler type is not a local change; it is left. The 87 instances of
+`hashbrown::RawTable<_>::reserve_rehash` belong to maps of different key and value types in
+different modules; sharing one map between them would erase their values behind casts across
+those modules, which is not contained either.
+
+| `samples/HelloWorld`, macOS ARM64 | before | after | Change |
+|---|---:|---:|---:|
+| `release` executable | TBD | TBD | TBD |
+| `dist` executable | TBD | TBD | TBD |
+| `FnOnce::call_once` (instances) | TBD | TBD | TBD |
+| `AnonymousDisposable<_>::dispose` (instances) | 513 | TBD | TBD |
+| `LocalKey<_>::with` and `initialize_with` (instances) | TBD | TBD | TBD |
+
 ## 5. What an executable is made of
 
 ### 5.1 Sections (macOS, release, unstripped)

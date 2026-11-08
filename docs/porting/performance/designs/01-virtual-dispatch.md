@@ -153,12 +153,11 @@ block passed through six and now passes through two (`Layoutable` and `Visual` i
 ## What is left
 
 - **Implementations with overrides, written as plain `impl` blocks**: 919 in the workspace by a
-  scan, 201 of them of `FerroObjectImpl`. Each keeps a forwarding function for every member it
-  does not override. Wrapping one in `ferro_overrides!` is two lines and cannot change what it
-  does; which to wrap next should follow the profile and the ten most called members of design 09
-  (`StyledElement::styling_parent`, the members of `StyledElementImpl`, `VisualImpl`,
-  `LayoutableImpl` and `InputElementImpl` of the base classes first, since every control passes
-  through them).
+  scan, 201 of them of `FerroObjectImpl`, when this design landed. #569 wrapped 1,624 plain blocks
+  of the workspace in `ferro_overrides!` (`ferro_impl_classes!` for the empty ones;
+  [binary-size.md](../../../binary-size.md), section 4.18). Left as they are: blocks with a
+  documentation comment or an attribute other than `#[cfg]` on the `impl`, blocks inside a macro,
+  blocks that name their trait by a path and blocks of functions with generics or `where` clauses.
 - **The base call itself** (`parent_<member>`) still reads the table of the base class and calls
   through it, where upstream's `base.Member()` is a direct call; see design 02, "Left for a
   profile".
