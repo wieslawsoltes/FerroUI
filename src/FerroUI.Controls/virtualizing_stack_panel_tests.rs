@@ -812,9 +812,22 @@ fn clipped_layout_rotation_realizes_and_scrolls_visible_list_rows(angle: f64) {
     let host = LayoutTransformControl::new();
     host.set_layout_transform(Some(RotateTransform::with_angle(angle).into()));
     host.set_child(clipped);
+    let row_template: Rc<dyn IControlTemplate> = FuncControlTemplate::for_type::<ListBoxItem>(|_, scope| {
+        let presenter = ContentPresenter::new();
+        presenter.set_name(Some("PART_ContentPresenter".to_string()));
+        presenter.set_width(100.0);
+        presenter.set_height(10.0);
+        for property in [
+            ContentControl::content_property().as_property(),
+            ContentControl::content_template_property().as_property(),
+        ] {
+            presenter.bind_binding(property, &TemplateBinding::new(property));
+        }
+        presenter.register_in_name_scope(&**scope).upcast()
+    });
     let style = Style::with_setters(
         Selectors::of_type::<ListBoxItem>(),
-        [Setter::new(TemplatedControl::template_property(), Some(list_box_item_template()))],
+        [Setter::new(TemplatedControl::template_property(), Some(row_template))],
     );
     let root = create_root(Some(host.clone().upcast()), Some(Size::new(300.0, 100.0)), &[style]);
     root.execute_initial_layout_pass();
