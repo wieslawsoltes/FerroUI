@@ -112,6 +112,9 @@ struct Runtime {
     /// The native sequence owning a deferred cancellation or end callback.
     manipulation_id: i32,
     manipulation_generation: u64,
+    /// Last native selection/section pair, readable inside machine callbacks.
+    settled_index: i32,
+    settled_offset: f64,
     /// WinUI's `m_isDirectManipulationInProgress`: the neighbours are shown while it is set.
     is_direct_manipulation_in_progress: bool,
     pivot_drag_direction: PivotAnimationDirection,
@@ -132,6 +135,8 @@ impl Default for Runtime {
             in_manipulation: false,
             manipulation_id: 0,
             manipulation_generation: 0,
+            settled_index: -1,
+            settled_offset: 0.0,
             is_direct_manipulation_in_progress: false,
             pivot_drag_direction: PivotAnimationDirection::Center,
             keyboard_focus_to_next_pivot_item_pending: false,
@@ -689,37 +694,28 @@ impl Pivot {
         else {
             return false;
         };
-        let id = self.runtime.borrow().manipulation_id;
-        let generation = self.runtime.borrow().manipulation_generation;
-        if !self.runtime.borrow().in_manipulation {
+        let (id, generation, in_manipulation, cached) = {
+            let runtime = self.runtime.borrow();
+            (
+                runtime.manipulation_id,
+                runtime.manipulation_generation,
+                runtime.in_manipulation,
+                (runtime.settled_index, runtime.settled_offset),
+            )
+        };
+        if !in_manipulation {
             // A pre-threshold contact has no displaced section to restore.
             return recognizer.cancel();
         }
-        let offset = match self.machine.try_borrow() {
-            Ok(machine) => machine.static_viewport_offset(),
-            Err(_) => {
-                // Selection callbacks may request cancellation from inside a
-                // state transition. Use the same reentrancy rule as with_machine.
-                let weak = self.to_ref().downgrade();
-                Dispatcher::ui_thread().post_local(
-                    move || {
-                        if let Some(this) = weak.upgrade() {
-                            let current = {
-                                let runtime = this.runtime.borrow();
-                                runtime.manipulation_id == id && runtime.manipulation_generation == generation
-                            };
-                            if current {
-                                this.cancel_manipulation();
-                            }
-                        }
-                    },
-                    DispatcherPriority::INPUT,
-                );
-                return true;
-            }
-        };
+        let (index, offset) = self.machine.try_borrow()
+            .map(|machine| (machine.current_index(), machine.static_viewport_offset()))
+            .unwrap_or(cached);
         let viewer = self.parts.borrow().scroll_viewer.clone();
-        if self.runtime.borrow().in_manipulation {
+        // Restore before ending the recognizer, including within a machine
+        // callback: capture loss can snap synchronously, so deferred rollback
+        // is too late. A newer public selection must not be rewound to an old
+        // cached section; its native selection transition remains authoritative.
+        if index == self.selected_index() {
             if let Some(presenter) = viewer.and_then(|viewer| viewer.scroll_content_presenter()) {
                 let mut position = presenter.offset();
                 position.x = offset;
@@ -885,7 +881,15 @@ impl Pivot {
 
     /// The layout element is arranged at the section the viewport rests on.
     fn sync_layout_offset(&self) {
-        let offset = self.machine.borrow().static_viewport_offset();
+        let (index, offset) = {
+            let machine = self.machine.borrow();
+            (machine.current_index(), machine.static_viewport_offset())
+        };
+        {
+            let mut runtime = self.runtime.borrow_mut();
+            runtime.settled_index = index;
+            runtime.settled_offset = offset;
+        }
         if let Some(panel) = self.parts.borrow().panel.clone() {
             panel.set_section_offset(offset);
         }
