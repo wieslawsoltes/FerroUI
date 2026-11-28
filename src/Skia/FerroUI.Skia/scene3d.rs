@@ -855,7 +855,7 @@ mod ganesh_vk {
         for model in &scene.models {
             for layer in model.front.iter().chain(&model.back) {
                 let brush = MaterialBrush::of_with(layer.brush.as_ref(), ferroui_base::Rect::default(), &sampling);
-                let bitmap = brush.texture().and_then(|texture| texture.bitmap()).filter(|bitmap| is_frame(bitmap));
+                let bitmap = brush.texture().and_then(|texture| texture.bitmap()).filter(|&bitmap| is_frame(&**bitmap));
                 if let Some(bitmap) = bitmap {
                     if !frames.iter().any(|known| Arc::ptr_eq(known, bitmap)) {
                         frames.push(bitmap.clone());
