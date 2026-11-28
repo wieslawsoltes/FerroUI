@@ -411,6 +411,22 @@ jobs:
         with:
           save-if: ${{ github.ref == 'refs/heads/main' }}
           cache-on-failure: true
+      # The test binaries of the workspace no longer fit on the disk of the image: three full
+      # runs of 2026-11-28 ended with "No space left on device" while linking. The image keeps
+      # the Android SDK and several versions of Xcode that no step of this job uses; only the
+      # selected Xcode stays. The sizes before and after are printed.
+      - name: Free disk space
+        if: github.event_name != 'pull_request'
+        run: |
+          df -h /
+          selected="$(cd "$(xcode-select -p)/../.." && pwd -P)"
+          for app in /Applications/Xcode*.app; do
+            [ -L "$app" ] && continue
+            if [ "$(cd "$app" && pwd -P)" != "$selected" ]; then sudo rm -rf "$app"; fi
+          done
+          xcode-select -p
+          sudo rm -rf "$HOME/Library/Android" "$HOME/hostedtoolcache/CodeQL" /usr/local/share/dotnet
+          df -h /
       - name: Test the native platform
         if: github.event_name == 'pull_request'
         run: |
