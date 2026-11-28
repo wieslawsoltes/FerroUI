@@ -14,16 +14,58 @@ use ferroui_base::data::TemplateBinding;
 use ferroui_base::input::{InputElement, Key, KeyEventArgs, KeyModifiers};
 use ferroui_base::layout::Orientation;
 use ferroui_base::threading::Dispatcher;
-use ferroui_base::Ref;
+use ferroui_base::{FerroObjectExtensions, Ref};
 use std::cell::RefCell;
 use std::rc::Rc;
 
 const WIDTH: f64 = 400.0;
 
 fn scroll_viewer_template() -> Rc<dyn IControlTemplate> {
+    use ferroui_base::input::gesture_recognizers::ScrollGestureRecognizer;
+
     FuncControlTemplate::for_type::<ScrollViewer>(|_, scope| {
         let presenter = ScrollContentPresenter::new();
         presenter.set_name(Some("PART_ContentPresenter".to_string()));
+        // Scroll gestures and snap/inertia bindings belong to the production
+        // ScrollViewer template, not to ScrollContentPresenter's constructor.
+        // Keep these native parts in this reduced template so pointer tests
+        // exercise the same held-pan, release and cancellation paths.
+        for property in [
+            ScrollContentPresenter::horizontal_snap_points_type_property().as_property(),
+            ScrollContentPresenter::vertical_snap_points_type_property().as_property(),
+            ScrollContentPresenter::horizontal_snap_points_alignment_property().as_property(),
+            ScrollContentPresenter::vertical_snap_points_alignment_property().as_property(),
+            ScrollViewer::is_scroll_inertia_enabled_property().as_property(),
+        ] {
+            presenter.bind_binding(property, &TemplateBinding::new(property));
+        }
+        let recognizer = ScrollGestureRecognizer::new();
+        let object: &ferroui_base::FerroObject = &presenter;
+        recognizer.bind_direct(
+            ScrollGestureRecognizer::can_horizontally_scroll_property(),
+            object.get_observable(ScrollContentPresenter::can_horizontally_scroll_property()),
+        );
+        recognizer.bind_direct(
+            ScrollGestureRecognizer::can_vertically_scroll_property(),
+            object.get_observable(ScrollContentPresenter::can_vertically_scroll_property()),
+        );
+        recognizer.bind_direct(
+            ScrollGestureRecognizer::is_scroll_inertia_enabled_property(),
+            object.get_observable(ScrollViewer::is_scroll_inertia_enabled_property()),
+        );
+        recognizer.bind_direct(
+            ScrollGestureRecognizer::offset_property(),
+            object.get_observable_with(ScrollContentPresenter::offset_property(), Some),
+        );
+        recognizer.bind_direct(
+            ScrollGestureRecognizer::viewport_property(),
+            object.get_observable_with(ScrollContentPresenter::viewport_property(), Some),
+        );
+        recognizer.bind_direct(
+            ScrollGestureRecognizer::extent_property(),
+            object.get_observable_with(ScrollContentPresenter::extent_property(), Some),
+        );
+        presenter.gesture_recognizers().add(&recognizer);
         let panel = Panel::new();
         panel.children().add(presenter.register_in_name_scope(&**scope));
         panel.upcast()
@@ -143,6 +185,9 @@ fn cancel_manipulation_retires_held_pan_and_released_inertia_without_changing_se
             .into_iter()
             .find_map(|recognizer| recognizer.cast::<ScrollGestureRecognizer>())
             .unwrap();
+        assert!(recognizer.can_horizontally_scroll());
+        assert!(recognizer.is_scroll_inertia_enabled());
+        assert_eq!(presenter.horizontal_snap_points_type(), viewer.horizontal_snap_points_type());
         let initial = viewer.offset();
         let pointer = Pointer::new(Pointer::get_next_free_id(), PointerType::Touch, true);
         let input: Rc<dyn IPointer> = pointer.clone();
@@ -231,6 +276,7 @@ fn cancel_manipulation_retires_held_pan_and_released_inertia_without_changing_se
             viewer.is_scroll_inertia_enabled(),
             "caller configuration survives cancellation"
         );
+        assert!(recognizer.is_scroll_inertia_enabled());
     }
 }
 
