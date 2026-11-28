@@ -12,7 +12,7 @@ use super::pivot_state_machine::{PivotCollectionChange, PivotStateMachine, Pivot
 use super::{PivotHeaderItem, PivotHeaderPanel, PivotItem, PivotItemEventArgs, PivotPanel};
 use crate::generators::RecycleKey;
 use crate::hosting::ElementCompositionPreview;
-use crate::presenters::ItemsPresenter;
+use crate::presenters::{ItemsPresenter, ScrollContentPresenter};
 use crate::primitives::{
     SelectingItemsControl, SelectingItemsControlImpl, SnapPointsType, TemplateAppliedEventArgs, TemplatedControlImpl,
     TemplatedControlImplExt,
@@ -673,6 +673,43 @@ impl Pivot {
 
     pub fn set_is_locked(&self, value: bool) {
         self.set_value(Self::is_locked_property(), value)
+    }
+
+    /// Cancels a held pan or released scroll inertia, restoring the native
+    /// settled section without replacing selection bindings or viewport settings.
+    pub fn cancel_manipulation(&self) -> bool {
+        let Some(recognizer) = self
+            .scroll_gesture_recognizer()
+            .filter(|recognizer| recognizer.is_active())
+        else {
+            return false;
+        };
+        let offset = match self.machine.try_borrow() {
+            Ok(machine) => machine.static_viewport_offset(),
+            Err(_) => {
+                // Selection callbacks may request cancellation from inside a
+                // state transition. Use the same reentrancy rule as with_machine.
+                let weak = self.to_ref().downgrade();
+                Dispatcher::ui_thread().post_local(
+                    move || {
+                        if let Some(this) = weak.upgrade() {
+                            this.cancel_manipulation();
+                        }
+                    },
+                    DispatcherPriority::INPUT,
+                );
+                return true;
+            }
+        };
+        let viewer = self.parts.borrow().scroll_viewer.clone();
+        if self.runtime.borrow().in_manipulation {
+            if let Some(presenter) = viewer.and_then(|viewer| viewer.scroll_content_presenter()) {
+                let mut position = presenter.offset();
+                position.x = offset;
+                presenter.set_current_value(ScrollContentPresenter::offset_property(), position);
+            }
+        }
+        recognizer.cancel()
     }
 
     pub fn is_header_items_carousel_enabled(&self) -> bool {
@@ -1753,8 +1790,7 @@ impl PivotStateMachineCallbacks for Pivot {
     }
 
     fn cancel_manipulation_animations(&self) {
-        // FerroUI's scroll gestures cannot be cancelled from outside: the manipulation ends with
-        // its gesture, and the deferred offset is set then.
+        self.cancel_manipulation();
     }
 
     /// WinUI's `UpdateScrollViewerDragDirection`: with two items the other one moves to the side

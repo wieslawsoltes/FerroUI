@@ -105,6 +105,115 @@ fn settle(root: &TestRoot) {
 }
 
 #[test]
+fn cancel_manipulation_retires_held_pan_and_released_inertia_without_changing_selection() {
+    use ferroui_base::Point;
+    use ferroui_base::input::gesture_recognizers::ScrollGestureRecognizer;
+    use ferroui_base::input::{
+        IPointer, MouseButton, Pointer, PointerEventArgs, PointerPointProperties,
+        PointerPressedEventArgs, PointerReleasedEventArgs, PointerType,
+    };
+
+    for released in [false, true] {
+        let _scope = test_scope();
+        let (pivot, root, _items) = pivot(3);
+        let viewer = pivot
+            .get_template_descendants()
+            .into_iter()
+            .find(|part| part.has_name("ScrollViewer"))
+            .unwrap()
+            .cast::<ScrollViewer>()
+            .unwrap();
+        viewer.set_is_scroll_inertia_enabled(true);
+        settle(&root);
+        let presenter = viewer.scroll_content_presenter().unwrap();
+        let recognizer = presenter
+            .gesture_recognizers()
+            .to_vec()
+            .into_iter()
+            .find_map(|recognizer| recognizer.cast::<ScrollGestureRecognizer>())
+            .unwrap();
+        let initial = viewer.offset();
+        let pointer = Pointer::new(Pointer::get_next_free_id(), PointerType::Touch, true);
+        let input: Rc<dyn IPointer> = pointer.clone();
+        input.capture(Some(&presenter.clone().upcast::<InputElement>()));
+        presenter.raise_event(&PointerPressedEventArgs::new(
+            &presenter,
+            input.clone(),
+            &root,
+            Point::new(300.0, 150.0),
+            10,
+            PointerPointProperties {
+                is_left_button_pressed: true,
+                ..Default::default()
+            },
+            KeyModifiers::NONE,
+            1,
+        ));
+        for (index, x) in [270.0, 240.0, 210.0, 180.0].into_iter().enumerate() {
+            let args = PointerEventArgs::new(
+                Some(InputElement::pointer_moved_event()),
+                &presenter,
+                input.clone(),
+                Some(&root),
+                Point::new(x, 150.0),
+                20 + index as u64 * 10,
+                PointerPointProperties {
+                    is_left_button_pressed: true,
+                    ..Default::default()
+                },
+                KeyModifiers::NONE,
+            );
+            if let Some(captured) = pointer.captured_gesture_recognizer() {
+                captured.pointer_moved_for_testing(&args);
+            } else {
+                presenter.raise_event(&args);
+            }
+        }
+        assert!(recognizer.is_active());
+        assert!(
+            viewer.offset().x > initial.x + 50.0,
+            "the native viewport actually panned"
+        );
+        let release = PointerReleasedEventArgs::new(
+            &presenter,
+            input.clone(),
+            &root,
+            Point::new(180.0, 150.0),
+            60,
+            PointerPointProperties::default(),
+            KeyModifiers::NONE,
+            MouseButton::Left,
+        );
+        if released {
+            pointer
+                .captured_gesture_recognizer()
+                .unwrap()
+                .pointer_released_for_testing(&release);
+            input.capture(None);
+            assert!(
+                recognizer.is_active(),
+                "native inertia continues after pointer release"
+            );
+        }
+        assert!(pivot.cancel_manipulation());
+        assert!(!recognizer.is_active());
+        if !released {
+            presenter.raise_event(&release);
+            input.capture(None);
+        }
+        settle(&root);
+        assert_eq!(pivot.selected_index(), 0);
+        assert!((viewer.offset().x - initial.x).abs() < 1e-8);
+        assert_eq!(pivot.machine_state(), PivotState::Idle);
+        assert!(!pivot.cancel_manipulation(), "cancellation is idempotent");
+        assert!(
+            viewer.is_scroll_inertia_enabled(),
+            "caller configuration survives cancellation"
+        );
+    }
+}
+
+#[test]
 fn the_defaults_are_winui_s() {
     let _scope = test_scope();
     let pivot = Pivot::new();

@@ -4079,6 +4079,9 @@ use gesture_recognizers::{
     PinchGestureRecognizer, PullGestureRecognizer, ScrollGestureRecognizer, SwipeGestureRecognizer,
 };
 
+#[path = "gesture_orientation_tests.rs"]
+mod gesture_orientation_tests;
+
 /// Raises touch pointer events directly on elements.
 struct TouchTestHelper {
     pointer: Rc<Pointer>,
