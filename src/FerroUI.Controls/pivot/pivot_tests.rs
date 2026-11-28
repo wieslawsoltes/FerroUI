@@ -268,17 +268,27 @@ fn deferred_cancellation_does_not_abort_a_new_native_contact() {
     press(&first, 10);
     move_to(&first, 270.0, 20);
     assert!(recognizer.is_active());
-    pivot.during_transition_for_tests(|| assert!(pivot.cancel_manipulation()));
-    // The first sequence ends before the posted application callback runs.
-    // A new real native press must own the recognizer after that point.
-    assert!(recognizer.cancel());
+    pivot.during_transition_for_tests(|| {
+        // Match a shell cancellation from a synchronous application callback:
+        // the old move and Pivot abort defer their machine work, then the
+        // generic recognizer scan/capture loss ends the native gesture now.
+        move_to(&first, 250.0, 25);
+        assert!(pivot.cancel_manipulation());
+        assert!(recognizer.cancel());
+    });
+    assert!(!recognizer.is_active());
+    // The first sequence ended before its queued view-changing/final-view
+    // work ran. A new native press must own that state from this point on.
     let second = Pointer::new(Pointer::get_next_free_id(), PointerType::Touch, true);
     press(&second, 30);
     move_to(&second, 240.0, 40);
     assert!(second.captured_gesture_recognizer().is_some());
+    let successor_offset = viewer.offset().x;
     Dispatcher::ui_thread().run_jobs(None);
     assert!(recognizer.is_active(), "an old deferred cancellation cannot consume a new gesture");
     assert!(second.captured_gesture_recognizer().is_some());
+    assert!((viewer.offset().x - successor_offset).abs() < 1e-8, "queued old view updates cannot move the new viewport");
+    assert_eq!(pivot.selected_index(), 0);
     let before = viewer.offset().x;
     move_to(&second, 210.0, 50);
     assert!(viewer.offset().x > before, "new native movement still reaches the viewport");

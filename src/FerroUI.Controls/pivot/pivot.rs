@@ -111,6 +111,7 @@ struct Runtime {
     in_manipulation: bool,
     /// The native sequence owning a deferred cancellation or end callback.
     manipulation_id: i32,
+    manipulation_generation: u64,
     /// WinUI's `m_isDirectManipulationInProgress`: the neighbours are shown while it is set.
     is_direct_manipulation_in_progress: bool,
     pivot_drag_direction: PivotAnimationDirection,
@@ -130,6 +131,7 @@ impl Default for Runtime {
             current_pivot_item: None,
             in_manipulation: false,
             manipulation_id: 0,
+            manipulation_generation: 0,
             is_direct_manipulation_in_progress: false,
             pivot_drag_direction: PivotAnimationDirection::Center,
             keyboard_focus_to_next_pivot_item_pending: false,
@@ -688,6 +690,7 @@ impl Pivot {
             return false;
         };
         let id = self.runtime.borrow().manipulation_id;
+        let generation = self.runtime.borrow().manipulation_generation;
         if !self.runtime.borrow().in_manipulation {
             // A pre-threshold contact has no displaced section to restore.
             return recognizer.cancel();
@@ -701,7 +704,11 @@ impl Pivot {
                 Dispatcher::ui_thread().post_local(
                     move || {
                         if let Some(this) = weak.upgrade() {
-                            if this.runtime.borrow().manipulation_id == id {
+                            let current = {
+                                let runtime = this.runtime.borrow();
+                                runtime.manipulation_id == id && runtime.manipulation_generation == generation
+                            };
+                            if current {
                                 this.cancel_manipulation();
                             }
                         }
@@ -721,7 +728,11 @@ impl Pivot {
         }
         // Restoring the offset raises property notifications. A callback can
         // already have ended this sequence and started another one.
-        if self.runtime.borrow().manipulation_id == id {
+        let current = {
+            let runtime = self.runtime.borrow();
+            runtime.manipulation_id == id && runtime.manipulation_generation == generation
+        };
+        if current {
             recognizer.cancel();
         }
         true
@@ -998,7 +1009,14 @@ impl Pivot {
         }
         let offset = self.scroll_offset();
         let section_offset = self.runtime.borrow().section_offset;
-        self.with_machine(move |machine, cb| machine.view_changed_event(cb, false, offset, offset, section_offset));
+        let generation = self.runtime.borrow().manipulation_generation;
+        let weak = self.to_ref().downgrade();
+        self.with_machine(move |machine, cb| {
+            let Some(this) = weak.upgrade() else { return };
+            if this.runtime.borrow().manipulation_generation == generation {
+                machine.view_changed_event(cb, false, offset, offset, section_offset);
+            }
+        });
     }
 
     fn scroll_offset(&self) -> f64 {
@@ -1014,6 +1032,7 @@ impl Pivot {
             let mut runtime = self.runtime.borrow_mut();
             runtime.in_manipulation = true;
             runtime.manipulation_id = e.id();
+            runtime.manipulation_generation = runtime.manipulation_generation.wrapping_add(1);
             runtime.is_direct_manipulation_in_progress = true;
         }
         let direction = self.runtime.borrow().pivot_drag_direction;
@@ -1035,9 +1054,19 @@ impl Pivot {
         }
         let offset = self.scroll_offset();
         let section_offset = self.runtime.borrow().section_offset;
+        let generation = self.runtime.borrow().manipulation_generation;
+        let weak = self.to_ref().downgrade();
         self.with_machine(move |machine, cb| {
+            let Some(this) = weak.upgrade() else { return };
+            if this.runtime.borrow().manipulation_generation != generation {
+                return;
+            }
             machine.view_changed_event(cb, true, offset, offset, section_offset);
-            machine.final_view_event(cb);
+            // View changes can raise application callbacks that start another
+            // native sequence before this closure finishes.
+            if this.runtime.borrow().manipulation_generation == generation {
+                machine.final_view_event(cb);
+            }
         });
         if !self.runtime.borrow().in_manipulation {
             let direction = self.runtime.borrow().pivot_drag_direction;
