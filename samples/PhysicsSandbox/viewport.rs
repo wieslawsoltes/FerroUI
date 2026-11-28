@@ -435,23 +435,30 @@ impl PhysicsViewport {
         dc.fill_rectangle(&self.palette.hud_bg, rect, 8.0);
         dc.draw_rectangle_outline(&self.palette.hud_border, rect, 8.0);
 
-        let title = format!("{}  ·  {:.0} FPS", sim.scene.title(), sim.telemetry.fps);
-        draw_label(
+        let scene_title = if sim.blueprint_driven {
+            "Parametric preview"
+        } else {
+            sim.scene.title()
+        };
+        let title = format!("{scene_title}  ·  {:.0} FPS", sim.telemetry.fps);
+        draw_hud_label(
             dc,
             &title,
             Point::new(x + 10.0, y + 7.0),
             12.0,
+            card_w - 20.0,
             &self.palette.hud_text,
         );
         let sub = format!(
             "{}  ·  {:.2} ms",
             sim.telemetry.backend_label, sim.telemetry.step_ms
         );
-        draw_label(
+        draw_hud_label(
             dc,
             &sub,
             Point::new(x + 10.0, y + 23.0),
             10.0,
+            card_w - 20.0,
             &self.palette.hud_accent,
         );
 
@@ -1214,6 +1221,29 @@ fn draw_label(
         size,
         Some(brush.clone()),
     );
+    dc.draw_text(&ft, origin);
+}
+
+/// Keep variable scene/backend names inside the fixed telemetry plate. The
+/// existing text renderer supplies single-line word ellipsis for long labels.
+fn draw_hud_label(
+    dc: &mut DrawingContext,
+    text: &str,
+    origin: Point,
+    size: f64,
+    width: f64,
+    brush: &Rc<dyn IBrush>,
+) {
+    let ft = FormattedText::new(
+        text,
+        locale!("en-US"),
+        FlowDirection::LeftToRight,
+        Typeface::default(),
+        size,
+        Some(brush.clone()),
+    );
+    ft.set_max_text_width(width);
+    ft.set_max_line_count(1);
     dc.draw_text(&ft, origin);
 }
 

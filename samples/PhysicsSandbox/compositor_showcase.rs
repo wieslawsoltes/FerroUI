@@ -590,7 +590,7 @@ pub fn compositor_shader_showcase() -> Element {
         .margin((24.0, 24.0, 24.0, 12.0))
         .spacing(12.0)
         .child(page_header(
-            "Motion workspace",
+            "Composition & effects",
             "A live project board. Edit its controls, drag a card, and compare spring, rigid-body, and harmonic motion.",
         ))
         .child(mode_row)

@@ -551,6 +551,17 @@ mod tests {
             let rows = results(&state, "", false);
             assert!(!rows.iter().any(|row| row.type_id == "params.slider"));
             assert!(rows.iter().any(|row| row.type_id == "math.add"));
+            let addition = state.registry.get("math.add").unwrap();
+            // Numeric outputs may feed a text input; a text output cannot feed
+            // the numeric inputs of Addition. Input-grip search reverses flow.
+            assert!(
+                compatible_port(&PortType::String, PortDirection::Input, addition.as_ref())
+                    .is_some()
+            );
+            assert!(
+                compatible_port(&PortType::String, PortDirection::Output, addition.as_ref())
+                    .is_none()
+            );
             place_component(&state, "math.add", [300.0, 50.0]);
             assert!(state.active_wire.borrow().is_none());
             let mut graph = state.graph.borrow_mut();

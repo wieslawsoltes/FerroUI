@@ -4,7 +4,7 @@
 //! grid and selection geometry. Command bars, menus, search, inspectors and inline
 //! input controls inherit the application's stock control themes.
 
-use crate::canvas::{VisualGraphState, WireBackdropLayer};
+use crate::canvas::{GraphMinimap, VisualGraphState, WireBackdropLayer};
 use crate::editor_commands::{
     command_toolbar, component_ribbon, menu_bar, native_context_menu, EditorCommand,
 };
@@ -36,6 +36,7 @@ pub fn node_graph_editor(
     let state = VisualGraphState::new(graph, registry, on_evaluated);
     let inspector_open = signal(false);
     let inspector_focus_name = signal(false);
+    let workspace_height = signal(0.0);
     let fitted = Rc::new(Cell::new(false));
     let initial_ticks = Rc::new(Cell::new(0u8));
     let timer = DispatcherTimer::new();
@@ -125,8 +126,32 @@ pub fn node_graph_editor(
             move |(id, _)| build_node_visual(build.clone(), id),
         ));
     let wheel = state.clone();
+    let viewport_resize = state.clone();
+    let minimap_state = state.clone();
+    let minimap_visible = signal(true);
+    let minimap = El::<GraphMinimap>::new()
+        .name("GraphMinimap")
+        .width(166.0)
+        .height(102.0)
+        .margin(12.0)
+        .horizontal_alignment(HorizontalAlignment::Right)
+        .vertical_alignment(VerticalAlignment::Bottom)
+        .is_visible(move || minimap_visible.get())
+        .tool_tip_tip("Drag to navigate the definition")
+        .with(move |map| map.bind(minimap_state.clone()));
     let viewport = grid()
+        .name("GraphViewport")
         .clip_to_bounds(true)
+        .on_size_changed(move |event| {
+            let size = event.new_size();
+            minimap_visible.set_if_changed(size.width > 340.0 && size.height > 220.0);
+            if inspector_open.get_untracked() {
+                viewport_resize.fit_selection();
+            }
+            // The minimap can move without changing its own size. Its viewport
+            // outline still depends on the graph viewport's new dimensions.
+            viewport_resize.invalidate_wires();
+        })
         .on_pointer_wheel_changed(move |event| {
             if event.handled() {
                 return;
@@ -143,6 +168,7 @@ pub fn node_graph_editor(
         })
         .child(wire_layer)
         .child(world_canvas)
+        .child(minimap)
         .child(search_overlay(&state));
 
     let keyboard = state.clone();
@@ -190,12 +216,21 @@ pub fn node_graph_editor(
                 .child(component_ribbon(&state)),
         )
         .child(status_bar(&state))
-        .child(selection_inspector(
-            &state,
-            inspector_open,
-            inspector_focus_name,
-        ))
-        .child(viewport)
+        .child(
+            dock_panel()
+                .name("GraphWorkspace")
+                .clip_to_bounds(true)
+                .on_size_changed(move |event| {
+                    workspace_height.set_if_changed(event.new_size().height)
+                })
+                .child(selection_inspector(
+                    &state,
+                    inspector_open,
+                    inspector_focus_name,
+                    workspace_height,
+                ))
+                .child(viewport),
+        )
         .into()
 }
 

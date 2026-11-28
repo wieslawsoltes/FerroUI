@@ -13,13 +13,23 @@ pub(crate) fn selection_inspector(
     state: &VisualGraphState,
     open: Signal<bool>,
     focus_name: Signal<bool>,
+    workspace_height: Signal<f64>,
 ) -> Element {
     let state = state.clone();
     expander().dock_panel_dock(Dock::Bottom).header("Selection properties")
+        .name("GraphSelectionProperties")
         .is_visible(move || open.get()).is_expanded(open.two_way())
         .horizontal_alignment(HorizontalAlignment::Stretch)
         .horizontal_content_alignment(HorizontalAlignment::Stretch)
-        .content(scroll_viewer().max_height(220.0).content(dynamic(move || {
+        // Bound the entire native control, including its themed header, padding,
+        // and border. The measured workspace already excludes the toolbar/status.
+        // Its inner ScrollViewer receives the remaining constrained space without
+        // guessing or overriding the theme's metrics.
+        .max_height(move || {
+            let height = workspace_height.get();
+            (height * 0.6).min((height - 128.0).max(0.0)).min(300.0)
+        })
+        .content(scroll_viewer().name("GraphSelectionPropertiesScroll").content(dynamic(move || {
             // Collapsed properties must not format live output on every solution.
             if !open.get() { return Element::Empty; }
             state.selection_rev.get();

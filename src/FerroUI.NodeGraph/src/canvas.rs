@@ -22,7 +22,7 @@ use ferroui_base::layout::LayoutableImpl;
 use ferroui_base::media::immutable::{ImmutableDashStyle, ImmutablePen, ImmutableSolidColorBrush};
 use ferroui_base::media::{
     BoxShadows, DrawingContext, FlowDirection, FormattedText, IBrush, IImmutableBrush, IPen,
-    MatrixTransform, PenLineCap, StreamGeometry, Typeface,
+    MatrixTransform, PenLineCap, StreamGeometry, TextTrimming, Typeface,
 };
 use ferroui_base::platform::IGeometryContext;
 use ferroui_base::styling::ThemeVariant;
@@ -63,6 +63,7 @@ pub struct VisualGraphState {
     pub node_visuals: Rc<RefCell<FxHashMap<NodeId, WeakRef<Visual>>>>,
     pub world_transform: Rc<RefCell<Option<Ref<MatrixTransform>>>>,
     pub wire_layer: Rc<RefCell<Option<WeakRef<WireBackdropLayer>>>>,
+    pub minimap: Rc<RefCell<Option<WeakRef<GraphMinimap>>>>,
     pub active_wire: Rc<RefCell<Option<ActiveWireDrag>>>,
     pub marquee: Rc<RefCell<Option<(Point, Point)>>>,
     pub hover_port: Rc<RefCell<Option<(NodeId, PortDirection, usize, Point)>>>,
@@ -103,6 +104,7 @@ impl VisualGraphState {
             node_visuals: Rc::new(RefCell::new(FxHashMap::default())),
             world_transform: Rc::new(RefCell::new(None)),
             wire_layer: Rc::new(RefCell::new(None)),
+            minimap: Rc::new(RefCell::new(None)),
             active_wire: Rc::new(RefCell::new(None)),
             marquee: Rc::new(RefCell::new(None)),
             hover_port: Rc::new(RefCell::new(None)),
@@ -143,6 +145,14 @@ impl VisualGraphState {
             if let Some(layer) = weak.upgrade() {
                 layer.invalidate_visual();
             }
+        }
+        if let Some(map) = self
+            .minimap
+            .borrow()
+            .as_ref()
+            .and_then(|weak| weak.upgrade())
+        {
+            map.invalidate_visual();
         }
     }
 
@@ -747,8 +757,12 @@ fn frame_bounds(graph: &mut NodeGraph, bounds: [f64; 4], width: f64, height: f64
     let [x0, y0, x1, y1] = bounds;
     let content_width = (x1 - x0).max(120.0);
     let content_height = (y1 - y0).max(100.0);
-    let zoom = ((width - 96.0) / content_width)
-        .min((height - 96.0) / content_height)
+    // Preserve the desktop's 48px margins while keeping a compact inspector's
+    // shallow viewport useful: a fixed 96px allowance consumes most of 128px.
+    let horizontal_padding = 96.0_f64.min(width * 0.2);
+    let vertical_padding = 96.0_f64.min(height * 0.2);
+    let zoom = ((width - horizontal_padding) / content_width)
+        .min((height - vertical_padding) / content_height)
         .clamp(0.25, 1.35);
     graph.camera_zoom = zoom;
     graph.camera_pan = [
@@ -825,7 +839,6 @@ enum BackdropDrag {
         original_wires: FxHashSet<WireId>,
         mode: SelectionMode,
     },
-    Minimap,
 }
 
 struct ThemeBrushes {
@@ -848,14 +861,9 @@ struct ThemeBrushes {
     window_border: Rc<dyn IPen>,
     crossing_fill: Rc<dyn IBrush>,
     crossing_border: Rc<dyn IPen>,
-    minimap_bg: Rc<dyn IBrush>,
-    minimap_border: Rc<dyn IPen>,
-    minimap_view: Rc<dyn IPen>,
     text_accent: Rc<dyn IBrush>,
     snap_ok_pen: Rc<dyn IPen>,
     snap_bad_pen: Rc<dyn IPen>,
-    node_dot: Rc<dyn IBrush>,
-    node_dot_sel: Rc<dyn IBrush>,
     badge_bg: Rc<dyn IBrush>,
     badge_text: Rc<dyn IBrush>,
 }
@@ -903,14 +911,9 @@ impl ThemeBrushes {
             window_border: pen(colors.accent, 1.2),
             crossing_fill: brush(with_alpha(colors.accent, 28)),
             crossing_border: dashed(colors.accent, 1.2, &[5.0, 3.5]),
-            minimap_bg: brush(colors.panel),
-            minimap_border: pen(colors.stroke, 1.0),
-            minimap_view: pen(colors.accent, 1.2),
             text_accent: brush(colors.text),
             snap_ok_pen: pen(colors.accent, 2.2),
             snap_bad_pen: pen(colors.critical, 2.2),
-            node_dot: brush(colors.secondary),
-            node_dot_sel: brush(colors.accent),
             badge_bg: brush(colors.accent),
             badge_text: brush(colors.accent_text),
         }
@@ -969,16 +972,6 @@ impl WireBackdropLayer {
         self.invalidate_visual();
     }
 
-    fn minimap_rect(&self) -> Rect {
-        let b = self.bounds();
-        Rect::new(
-            (b.width - 178.0).max(8.0),
-            (b.height - 114.0).max(8.0),
-            166.0,
-            102.0,
-        )
-    }
-
     fn hit_test_wire_screen(&self, st: &VisualGraphState, screen_pt: Point) -> Option<WireId> {
         let g = st.graph.borrow();
         let mut closest = 10.0 * 10.0;
@@ -1002,30 +995,6 @@ impl WireBackdropLayer {
             }
         }
         hit
-    }
-
-    fn jump_minimap(&self, st: &VisualGraphState, screen_pt: Point) {
-        let mm = self.minimap_rect();
-        let b = self.bounds();
-        let mut g = st.graph.borrow_mut();
-        let Some([min_x, min_y, max_x, max_y]) = g.content_bounds() else {
-            return;
-        };
-        let pad = 120.0;
-        let bx0 = min_x - pad;
-        let by0 = min_y - pad;
-        let bw = (max_x - min_x + pad * 2.0).max(220.0);
-        let bh = (max_y - min_y + pad * 2.0).max(160.0);
-        let nx = ((screen_pt.x - mm.x) / mm.width).clamp(0.0, 1.0);
-        let ny = ((screen_pt.y - mm.y) / mm.height).clamp(0.0, 1.0);
-        let cx = bx0 + nx * bw;
-        let cy = by0 + ny * bh;
-        g.camera_pan = [
-            b.width * 0.5 - cx * g.camera_zoom,
-            b.height * 0.5 - cy * g.camera_zoom,
-        ];
-        drop(g);
-        st.sync_camera_transform();
     }
 }
 
@@ -1055,12 +1024,6 @@ impl InputElementImpl for WireBackdropLayer {
                 moved: false,
                 context_on_click: props.is_right_button_pressed,
             };
-            return;
-        }
-        let bounds = this.bounds();
-        if bounds.width > 340.0 && bounds.height > 220.0 && this.minimap_rect().contains(pt) {
-            *this.drag.borrow_mut() = BackdropDrag::Minimap;
-            this.jump_minimap(&st, pt);
             return;
         }
         let mode = SelectionMode::from_modifiers(e.key_modifiers());
@@ -1122,7 +1085,6 @@ impl InputElementImpl for WireBackdropLayer {
         let drag = this.drag.borrow().clone();
         match drag {
             BackdropDrag::Idle => {}
-            BackdropDrag::Minimap => this.jump_minimap(&st, pt),
             BackdropDrag::Panning {
                 start_screen,
                 start_pan,
@@ -1443,7 +1405,20 @@ impl VisualImpl for WireBackdropLayer {
             }
             if any {
                 let pad_x = 18.0 * z;
-                let pad_top = 28.0 * z;
+                let caption = FormattedText::new(
+                    &group.title,
+                    locale!("en-US"),
+                    FlowDirection::LeftToRight,
+                    Typeface::default(),
+                    (12.0 * z).clamp(9.5, 16.0),
+                    Some(pal.text_accent.clone()),
+                );
+                caption.set_max_text_width(((max_x - min_x) + pad_x * 2.0 - 24.0).max(1.0));
+                caption.set_max_line_count(1);
+                caption.set_trimming(<dyn TextTrimming>::character_ellipsis());
+                // The font retains a readable minimum at low zoom; reserve its real
+                // measured height so the heading cannot collide with the top row.
+                let pad_top = (28.0 * z).max(caption.height() + 12.0);
                 let pad_bot = 16.0 * z;
                 let rect = Rect::new(
                     min_x - pad_x,
@@ -1467,21 +1442,20 @@ impl VisualImpl for WireBackdropLayer {
                     14.0,
                     &BoxShadows::default(),
                 );
-                let caption = FormattedText::new(
-                    &group.title,
-                    locale!("en-US"),
-                    FlowDirection::LeftToRight,
-                    Typeface::default(),
-                    (12.0 * z).clamp(9.5, 16.0),
-                    Some(pal.text_accent.clone()),
-                );
                 // Follow the top row rather than a lower member extending the group's left edge.
                 let caption_left = rect.x + 12.0;
                 let caption_right =
                     (rect.x + rect.width - 12.0 - caption.width()).max(caption_left);
                 let caption_x =
                     (caption_anchor_x - pad_x + 12.0).clamp(caption_left, caption_right);
-                dc.draw_text(&caption, Point::new(caption_x, rect.y + 6.0));
+                let clip = dc.push_clip(Rect::new(
+                    rect.x + 12.0,
+                    rect.y,
+                    (rect.width - 24.0).max(0.0),
+                    pad_top,
+                ));
+                dc.scope(clip)
+                    .draw_text(&caption, Point::new(caption_x, rect.y + 6.0));
             }
         }
         drop(node_vis_map);
@@ -1600,51 +1574,289 @@ impl VisualImpl for WireBackdropLayer {
                     &BoxShadows::default(),
                 );
             }
-        }
-
-        // Interactive minimap
-        if w > 340.0 && h > 220.0 {
-            let mm = this.minimap_rect();
-            dc.draw_rectangle(
-                Some(&pal.minimap_bg),
-                Some(&pal.minimap_border),
-                mm,
-                7.0,
-                7.0,
-                &BoxShadows::default(),
-            );
-            if let Some([min_x, min_y, max_x, max_y]) = g.content_bounds() {
-                let pad = 120.0;
-                let bx0 = min_x - pad;
-                let by0 = min_y - pad;
-                let bw = (max_x - min_x + pad * 2.0).max(220.0);
-                let bh = (max_y - min_y + pad * 2.0).max(160.0);
-                let sx = mm.width / bw;
-                let sy = mm.height / bh;
-                for n in g.nodes.values() {
-                    let nx = mm.x + (n.position[0] - bx0) * sx;
-                    let ny = mm.y + (n.position[1] - by0) * sy;
-                    let nw = (n.size[0] * sx).max(4.0);
-                    let nh = (n.size[1] * sy).max(3.0);
-                    let br = if g.selected_nodes.contains(&n.id) {
-                        &pal.node_dot_sel
-                    } else {
-                        &pal.node_dot
-                    };
-                    dc.fill_rectangle(br, Rect::new(nx, ny, nw, nh), 1.5);
-                }
-                let vx0 = (-g.camera_pan[0]) / z;
-                let vy0 = (-g.camera_pan[1]) / z;
-                let rx = (mm.x + (vx0 - bx0) * sx).clamp(mm.x, mm.x + mm.width - 8.0);
-                let ry = (mm.y + (vy0 - by0) * sy).clamp(mm.y, mm.y + mm.height - 8.0);
-                let rw = ((w / z) * sx).clamp(8.0, mm.x + mm.width - rx);
-                let rh = ((h / z) * sy).clamp(8.0, mm.y + mm.height - ry);
-                dc.draw_rectangle_outline(&pal.minimap_view, Rect::new(rx, ry, rw, rh), 2.0);
-            }
-        }
+        };
 
         // Port and component descriptions use the native WinUI ToolTip controls.
         // Zoom, selection, and solution information live in the editor's stock status bar.
+    }
+}
+
+/// Navigation surface placed above the transformed node canvas. Its bounded control
+/// owns hit testing and capture, so nodes underneath can never cover or steal it.
+#[repr(C)]
+pub struct GraphMinimap {
+    base: Control,
+    state: RefCell<Option<VisualGraphState>>,
+    drag: RefCell<Option<(i32, [f64; 2])>>,
+    palette: RefCell<Option<(NodePalette, MinimapBrushes)>>,
+}
+
+struct MinimapBrushes {
+    background: Rc<dyn IBrush>,
+    border: Rc<dyn IPen>,
+    viewport: Rc<dyn IPen>,
+    node: Rc<dyn IBrush>,
+    selected: Rc<dyn IBrush>,
+}
+
+impl MinimapBrushes {
+    fn new(colors: NodePalette) -> Self {
+        Self {
+            background: Rc::new(ImmutableSolidColorBrush::from_uint32(colors.panel)),
+            border: Rc::new(ImmutablePen::from_uint32(colors.stroke, 1.0)),
+            viewport: Rc::new(ImmutablePen::from_uint32(colors.accent, 1.2)),
+            node: Rc::new(ImmutableSolidColorBrush::from_uint32(colors.secondary)),
+            selected: Rc::new(ImmutableSolidColorBrush::from_uint32(colors.accent)),
+        }
+    }
+}
+
+ferro_class!(GraphMinimap: Control);
+ferro_impl_classes!(
+    GraphMinimap: FerroObjectImpl,
+    StyledElementImpl,
+    LayoutableImpl,
+    InteractiveImpl,
+    ControlImpl
+);
+ferro_class_info!(GraphMinimap {
+    new: GraphMinimap::new
+});
+
+impl ViewClass for GraphMinimap {
+    fn create() -> Ref<Self> {
+        Self::new()
+    }
+}
+
+impl GraphMinimap {
+    pub fn construct() -> Self {
+        Self {
+            base: Control::construct(),
+            state: RefCell::new(None),
+            drag: RefCell::new(None),
+            palette: RefCell::new(None),
+        }
+    }
+
+    pub fn new() -> Ref<Self> {
+        let this = instantiate(Self::construct());
+        this.set_clip_to_bounds(true);
+        this.set_focusable(true);
+        this
+    }
+
+    pub fn bind(&self, state: VisualGraphState) {
+        *state.minimap.borrow_mut() = Some(self.to_ref().downgrade());
+        *self.state.borrow_mut() = Some(state);
+        self.invalidate_visual();
+    }
+
+    fn map_rect(&self) -> Rect {
+        let bounds = self.bounds();
+        Rect::new(
+            1.0,
+            1.0,
+            (bounds.width - 2.0).max(1.0),
+            (bounds.height - 2.0).max(1.0),
+        )
+    }
+
+    fn jump(&self, state: &VisualGraphState, point: Point) {
+        let [width, height] = state.viewport_size();
+        if width <= 0.0 || height <= 0.0 {
+            return;
+        }
+        let rect = self.map_rect();
+        let mut graph = state.graph.borrow_mut();
+        let Some([x, y, w, h]) = minimap_world_bounds(&graph) else {
+            return;
+        };
+        let world_x = x + ((point.x - rect.x) / rect.width).clamp(0.0, 1.0) * w;
+        let world_y = y + ((point.y - rect.y) / rect.height).clamp(0.0, 1.0) * h;
+        graph.camera_pan = [
+            width * 0.5 - world_x * graph.camera_zoom,
+            height * 0.5 - world_y * graph.camera_zoom,
+        ];
+        drop(graph);
+        state.sync_camera_transform();
+    }
+
+    fn focus_canvas(state: &VisualGraphState) {
+        if let Some(layer) = state
+            .wire_layer
+            .borrow()
+            .as_ref()
+            .and_then(|weak| weak.upgrade())
+        {
+            layer.focus();
+        }
+    }
+}
+
+impl InputElementImpl for GraphMinimap {
+    fn on_pointer_pressed(this: &Self, event: &PointerPressedEventArgs) {
+        if event.handled() || !event.properties().is_left_button_pressed {
+            return;
+        }
+        let Some(state) = this.state.borrow().clone() else {
+            return;
+        };
+        state.cancel_interaction();
+        this.focus();
+        *this.drag.borrow_mut() = Some((event.pointer().id(), state.graph.borrow().camera_pan));
+        let input: Ref<InputElement> = this.to_ref().upcast();
+        event.pointer().capture(Some(&input));
+        *state.captured_pointer.borrow_mut() = Some(event.pointer().clone());
+        this.jump(&state, event.get_position(Some(this)));
+        event.set_handled(true);
+    }
+
+    fn on_pointer_moved(this: &Self, event: &PointerEventArgs) {
+        if !this
+            .drag
+            .borrow()
+            .is_some_and(|(id, _)| id == event.pointer().id())
+        {
+            return;
+        }
+        if let Some(state) = this.state.borrow().clone() {
+            this.jump(&state, event.get_position(Some(this)));
+            event.set_handled(true);
+        }
+    }
+
+    fn on_pointer_released(this: &Self, event: &PointerReleasedEventArgs) {
+        if event.initial_press_mouse_button() != ferroui_base::input::MouseButton::Left
+            || !this
+                .drag
+                .borrow()
+                .is_some_and(|(id, _)| id == event.pointer().id())
+        {
+            return;
+        }
+        this.drag.borrow_mut().take();
+        if let Some(state) = this.state.borrow().clone() {
+            state.captured_pointer.borrow_mut().take();
+            event.pointer().capture(None);
+            Self::focus_canvas(&state);
+        }
+        event.set_handled(true);
+    }
+
+    fn on_pointer_capture_lost(this: &Self, _event: &PointerCaptureLostEventArgs) {
+        let original = this.drag.borrow_mut().take();
+        if let (Some((_, pan)), Some(state)) = (original, this.state.borrow().clone()) {
+            state.captured_pointer.borrow_mut().take();
+            state.graph.borrow_mut().camera_pan = pan;
+            state.sync_camera_transform();
+        }
+    }
+
+    fn on_pointer_wheel_changed(this: &Self, event: &PointerWheelEventArgs) {
+        if event.handled() {
+            return;
+        }
+        if let Some(state) = this.state.borrow().clone() {
+            let [width, height] = state.viewport_size();
+            state.zoom_at(Point::new(width * 0.5, height * 0.5), event.delta().y);
+            event.set_handled(true);
+        }
+    }
+
+    fn on_key_down(this: &Self, event: &KeyEventArgs) {
+        if event.handled() {
+            return;
+        }
+        let Some(state) = this.state.borrow().clone() else {
+            return;
+        };
+        if event.key == Key::Escape {
+            state.cancel_interaction();
+            Self::focus_canvas(&state);
+            event.set_handled(true);
+        } else if let Some(layer) = state
+            .wire_layer
+            .borrow()
+            .as_ref()
+            .and_then(|weak| weak.upgrade())
+        {
+            <WireBackdropLayer as InputElementImpl>::on_key_down(&layer, event);
+        };
+    }
+}
+
+fn minimap_world_bounds(graph: &NodeGraph) -> Option<[f64; 4]> {
+    let [x0, y0, x1, y1] = graph.content_bounds()?;
+    let pad = 120.0;
+    Some([
+        x0 - pad,
+        y0 - pad,
+        (x1 - x0 + pad * 2.0).max(220.0),
+        (y1 - y0 + pad * 2.0).max(160.0),
+    ])
+}
+
+impl VisualImpl for GraphMinimap {
+    fn render(this: &Self, context: &mut DrawingContext) {
+        if this.bounds().width < 10.0 || this.bounds().height < 10.0 {
+            return;
+        }
+        let Some(state) = this.state.borrow().clone() else {
+            return;
+        };
+        let rect = this.map_rect();
+        let colors = NodePalette::from_theme();
+        let mut palette = this.palette.borrow_mut();
+        if palette
+            .as_ref()
+            .is_none_or(|(previous, _)| *previous != colors)
+        {
+            *palette = Some((colors, MinimapBrushes::new(colors)));
+        }
+        let brushes = &palette.as_ref().unwrap().1;
+        context.draw_rectangle(
+            Some(&brushes.background),
+            Some(&brushes.border),
+            rect,
+            7.0,
+            7.0,
+            &BoxShadows::default(),
+        );
+        let clip = context.push_clip(rect);
+        let mut context = context.scope(clip);
+        let graph = state.graph.borrow();
+        let Some([x, y, width, height]) = minimap_world_bounds(&graph) else {
+            return;
+        };
+        let sx = rect.width / width;
+        let sy = rect.height / height;
+        for node in graph.nodes.values() {
+            let brush = if graph.selected_nodes.contains(&node.id) {
+                &brushes.selected
+            } else {
+                &brushes.node
+            };
+            context.fill_rectangle(
+                brush,
+                Rect::new(
+                    rect.x + (node.position[0] - x) * sx,
+                    rect.y + (node.position[1] - y) * sy,
+                    (node.size[0] * sx).max(4.0),
+                    (node.size[1] * sy).max(3.0),
+                ),
+                1.5,
+            );
+        }
+        let zoom = graph.camera_zoom.max(0.1);
+        let [viewport_width, viewport_height] = state.viewport_size();
+        let left = (rect.x + (-graph.camera_pan[0] / zoom - x) * sx)
+            .clamp(rect.x, rect.x + rect.width - 8.0);
+        let top = (rect.y + (-graph.camera_pan[1] / zoom - y) * sy)
+            .clamp(rect.y, rect.y + rect.height - 8.0);
+        let width = (viewport_width / zoom * sx).clamp(8.0, rect.x + rect.width - left);
+        let height = (viewport_height / zoom * sy).clamp(8.0, rect.y + rect.height - top);
+        context.draw_rectangle_outline(&brushes.viewport, Rect::new(left, top, width, height), 2.0);
     }
 }
 
@@ -1813,6 +2025,82 @@ mod interaction_tests {
             TestServices::styled_window().with_render_interface(renderer),
         );
         (app, text)
+    }
+
+    #[test]
+    fn minimap_owns_navigation_capture_and_escape_restores_pan_without_editing_nodes() {
+        use ferroui_base::input::{MouseButton, Pointer, PointerPointProperties, PointerType};
+        use ferroui_base::Size;
+        let _app = app();
+        let owner = Owner::new_root();
+        owner.with(|| {
+            let registry = Rc::new(NodeRegistry::with_standard_library());
+            let mut graph = NodeGraph::new("Map");
+            let node = graph.add_node(&registry, "math.add", 100.0, 50.0).unwrap();
+            graph.selected_nodes.insert(node);
+            let original_pan = graph.camera_pan;
+            let state =
+                VisualGraphState::new(Rc::new(RefCell::new(graph)), registry, Rc::new(|_| {}));
+            let canvas = WireBackdropLayer::new();
+            canvas.bind(state.clone());
+            canvas.measure(Size::new(800.0, 600.0));
+            canvas.arrange(Rect::new(0.0, 0.0, 800.0, 600.0));
+            let minimap = GraphMinimap::new();
+            minimap.bind(state.clone());
+            minimap.measure(Size::new(166.0, 102.0));
+            minimap.arrange(Rect::new(0.0, 0.0, 166.0, 102.0));
+            let pointer = Pointer::new(Pointer::get_next_free_id(), PointerType::Mouse, true);
+            let center = Point::new(83.0, 51.0);
+            let press = || {
+                let event = PointerPressedEventArgs::new(
+                    minimap.clone(),
+                    pointer.clone(),
+                    &minimap,
+                    center,
+                    0,
+                    PointerPointProperties {
+                        is_left_button_pressed: true,
+                        ..PointerPointProperties::default()
+                    },
+                    KeyModifiers::empty(),
+                    1,
+                );
+                <GraphMinimap as InputElementImpl>::on_pointer_pressed(&minimap, &event);
+                assert!(event.handled());
+                assert_eq!(
+                    pointer.captured(),
+                    Some(minimap.clone().upcast::<InputElement>())
+                );
+                assert_ne!(state.graph.borrow().camera_pan, original_pan);
+            };
+            press();
+            let mut escape = KeyEventArgs::new();
+            escape.key = Key::Escape;
+            <GraphMinimap as InputElementImpl>::on_key_down(&minimap, &escape);
+            assert!(escape.handled());
+            assert!(pointer.captured().is_none());
+            assert_eq!(state.graph.borrow().camera_pan, original_pan);
+            press();
+            let final_pan = state.graph.borrow().camera_pan;
+            let release = PointerReleasedEventArgs::new(
+                minimap.clone(),
+                pointer.clone(),
+                &minimap,
+                center,
+                1,
+                PointerPointProperties::default(),
+                KeyModifiers::empty(),
+                MouseButton::Left,
+            );
+            <GraphMinimap as InputElementImpl>::on_pointer_released(&minimap, &release);
+            assert!(pointer.captured().is_none());
+            let graph = state.graph.borrow();
+            assert_eq!(graph.camera_pan, final_pan);
+            assert_eq!(graph.nodes[&node].position, [100.0, 50.0]);
+            assert_eq!(graph.selected_nodes, [node].into_iter().collect());
+            assert!(!graph.can_undo());
+        });
+        owner.dispose();
     }
 
     #[test]
@@ -2084,5 +2372,33 @@ mod interaction_tests {
         let right = bounds[2] * graph.camera_zoom + graph.camera_pan[0];
         let bottom = bounds[3] * graph.camera_zoom + graph.camera_pan[1];
         assert!(left >= 0.0 && top >= 0.0 && right <= 800.0 && bottom <= 600.0);
+    }
+
+    #[test]
+    fn compact_selection_framing_preserves_readable_parameter_scale() {
+        let mut graph = NodeGraph::new("Compact framing");
+        let bounds = [500.0, 700.0, 736.0, 760.0];
+        frame_bounds(&mut graph, bounds, 736.0, 128.0);
+        assert!(
+            graph.camera_zoom >= 1.0,
+            "the selected parameter remains readable"
+        );
+        let left = bounds[0] * graph.camera_zoom + graph.camera_pan[0];
+        let top = bounds[1] * graph.camera_zoom + graph.camera_pan[1];
+        let right = bounds[2] * graph.camera_zoom + graph.camera_pan[0];
+        let bottom = bounds[3] * graph.camera_zoom + graph.camera_pan[1];
+        assert!(left >= 0.0 && top >= 0.0 && right <= 736.0 && bottom <= 128.0);
+
+        let bounds = [0.0, 0.0, 700.0, 500.0];
+        frame_bounds(&mut graph, bounds, 800.0, 600.0);
+        let desktop_zoom = ((800.0_f64 - 96.0) / 700.0).min((600.0 - 96.0) / 500.0);
+        assert_eq!(graph.camera_zoom, desktop_zoom);
+        assert_eq!(
+            graph.camera_pan,
+            [
+                (800.0 - 700.0 * desktop_zoom) * 0.5,
+                (600.0 - 500.0 * desktop_zoom) * 0.5
+            ]
+        );
     }
 }
