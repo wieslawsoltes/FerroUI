@@ -4,39 +4,102 @@
 engine built from **real FerroUI UI Visuals**, designed to build **anything** — parametric
 CAD/geometry, live physics simulations, procedural UI, audio/DSP, shaders, or data pipelines.
 
-## Key Capabilities
+## Native editor controls
 
-- **Built from Real FerroUI UI Visuals & Stock Theme (`feature = "ferroui"`)**:
-  - Uses the host application's **stock current FerroUI theme** (Light or Dark `ThemeVariant`) automatically with zero custom theme overrides — all `Button`, `Slider`, `TextBox`, `TextBlock`, and `Border` controls inherit stock styling natively, while vector grid/wire layers and custom widgets (`GraphMapperControl`, `MdSliderControl`) adapt automatically to `actual_theme_variant()`.
-  - Every node on the canvas is a genuine FerroUI control tree (`Border`, `Slider`, `TextBox`,
-    `Button`, `StackPanel`, `DockPanel`, `GraphMapperControl`, `MdSliderControl`) keyed via
-    `for_each` inside a GPU-transformed `Canvas` (`MatrixTransform` — zero layout passes while
-    panning or zooming!).
-  - `WireBackdropLayer` renders the adaptive infinite Grasshopper grid, colored node groups,
-    **Fancy Bezier Wires** (Empty dashed amber, Item single line, List double line, DataTree
-    dashed double line, Selected emerald glow), marquee selection, live port DataTree tooltips,
-    and an interactive minimap — querying each real port socket's exact screen position via
-    `Visual::translate_point`!
-  - **Floating Rhino Grasshopper Overlays**: Double-click / `Space` **Quick-Search Popup** with
-    fuzzy search, **Multi-Select Align & Distribute Bar**, and right-click / `⋯` **Node Context
-    Menu** (Enable/Disable, Lacing mode, Wire Display `Default`/`Faint`/`Hidden`, Duplicate, Delete).
-  - Double-click any wire to insert an inline **Relay**; `Shift`-drag to connect multiple wires to
-    one input; `Alt`-click or right-click a socket/wire to disconnect; `🔒 Lock Solver` pauses
-    evaluation while making batch edits.
-- **True Grasshopper DataTrees (`DataTree` & `DataPath`)**: hierarchical `{0;1;2}` branches with
-  **`PathMapper`** (`{A;B}(i) -> {B;A}`), `Flatten`, `Graft`, `Reverse`, `Simplify`, `FlipMatrix`,
-  `ShiftPaths`, `Entwine`, `Weave`, `Dispatch`, `PartitionList`, `SortList`, per-port modifiers
-  (`F/G/R/S`), and automatic `LongestList` / `ShortestList` / `CrossReference` lacing.
-- **65+ Built-in Components & Reusable Clusters**: `Params` (`NumberSlider`, `IntSlider`,
-  `BoolToggle`, `Button`, `GraphMapper`, `MdSlider`, `ValueList`, `ParamViewer`, `Panel`,
-  `ColorSwatch`, `Domain`, `Relay`, `Scribble`, `Time`), `Math` (live editable `Expression`
-  formula boxes, `Bounds`, `MassAddition`, `Average`), `Logic`, `Sets`, `Vector / Geometry`
-  (`RectGrid`, `CirclePoints`, `LineDivide`, `PointAttractor`, `SineWave`, `Spiral`, `ColorHsv`),
-  plus `ClusterComponent` sub-graphs and zero-dependency JSON save/load.
-- **Parametric Physics Bridge (`feature = "physics"`)**: compiles directly into live
-  `ferroui-physics` worlds with 5 templates (**Attractor & GraphMapper**, **Pyramid & Pendulum**,
-  **Keplerian Solar System**, **Bridge & Rain**, **Cloth & Jelly Tunnel**) wired into
-  `samples/PhysicsSandbox` under the **🧩 Node Graph** tab.
+The visual editor uses the application's default control themes. Motion Studio supplies the built-in
+WinUI 3 theme; no local Button, ToggleButton, Slider, NumberBox, TextBox, ComboBox, ListBox, menu, or
+command-bar styles replace it. Native controls retain their default fonts, padding, borders, focus
+indicators, pressed states, selection appearance, and accessibility behavior.
+The library exports the native controls it constructs as theme roots, so applications using
+trimmed themes retain their templates automatically. Toolbar icons are stock PathIcon controls
+with vector content and do not require Windows-only symbol fonts.
+
+Graph-specific geometry—capsules, sockets, groups, wires, selection rectangles, grid, minimap, and
+mapper plots—resolves semantic theme resources. Selection follows the application accent; errors
+and warnings use the theme's critical/caution colors. Color parameters and user-authored group
+colors remain document data.
+
+The editor is organized into native **Definition / Edit / View / Solution** menus, an icon command
+bar with automatic overflow, and a component ribbon. The ribbon collapses into a **Components**
+menu when a split pane becomes narrow. The selection inspector is optional, keeping the canvas
+available for editing. The command model is shared by menus, toolbar, and canvas shortcuts.
+New definitions hide per-component timings until **View → Component timings** is enabled.
+
+### Search and navigation
+
+Double-click blank canvas or press **F4** to search the component registry. Name, nickname, category,
+type identifier, and description contribute to matching. The search TextBox remains mounted as
+results update, preserving caret and focus. Arrow keys select results; Enter places a component;
+Escape cancels. The native popup can extend beyond a small graph pane and constrains itself to the
+window. A scrollable body keeps its actions reachable at small heights.
+
+**F3** or **Ctrl/Cmd+F** finds existing components by custom name, nickname, identifier, text, or
+error message. Choosing a match selects and frames that component. Search opened with Space during
+a wire gesture preserves the source grip; the new component connects through its first compatible
+parameter in the same undo transaction.
+
+| Interaction | Behavior |
+| --- | --- |
+| Right or middle drag | Pan after a movement threshold |
+| Mouse wheel / trackpad | Proportional zoom anchored at the pointer |
+| Right or middle click; Space | Native canvas or selected-component context menu |
+| Left drag on blank canvas | Directional marquee: left-to-right containment, right-to-left crossing |
+| Shift / Ctrl / Ctrl+Shift selection | Add / remove / toggle, relative to the gesture's original selection |
+| Shift-wire | Append another source to an input |
+| Ctrl-wire | Remove only the traced connection |
+| Right-click a socket | Open its component context menu without changing connections |
+| Alt+left-click an input | Disconnect its sources as one undo transaction |
+| Double-click wire | Insert a relay |
+| F / Shift+F / Ctrl+0 | Fit definition / fit selection / actual size |
+| Ctrl/Cmd+C, V, D | Copy selection, paste, duplicate |
+| Ctrl/Cmd+Z, Y; Ctrl/Cmd+Shift+Z | Undo / redo |
+| Ctrl/Cmd+G, E, Q | Group / enable selection / toggle preview flags |
+| F5 | Recompute once, including when live evaluation is paused |
+| Escape | Cancel active canvas, wire, marquee, or custom-widget gesture and release capture |
+
+Canvas shortcuts run when the canvas owns focus. TextBox editing retains its native shortcuts.
+The interaction conventions follow [Grasshopper's documented canvas gestures](https://www.grasshopper3d.com/forum/topics/what-hotkeys-and-shortcuts-are-available-in-grasshopper),
+with native FerroUI menus replacing its wheel-menu presentation.
+
+### Selection, parameters, and editing
+
+The native context menu exposes enable/preview flags, explicit data-matching choices, incoming-wire
+display modes, and **every input/output parameter's** Flatten, Graft, Reverse, and Simplify modifiers.
+Input menus can disconnect their sources. Alignment/distribution commands enable only when the
+selection contains enough components. Selection properties support custom names, data matching,
+output selection, and bounded data-tree inspection.
+
+Numeric parameters combine a stock Slider with NumberBox precision entry. Boolean and list inputs
+use stock ToggleButton and ComboBox controls. Graph mapper and XY controls accept arrow keys, Shift
+for fine steps, and Home/End; Space changes the active mapper handle. Escape restores a custom
+widget's gesture-start values and releases its capture. Node dragging and text/numeric editing
+coalesce undo transactions instead of adding a checkpoint for every pointer event or keystroke.
+Panels use a native multiline TextBox: enter literal text while unconnected, or select/copy the
+incoming data when connected. Connecting a panel preserves its saved literal for later reuse.
+Panels and parameter viewers constrain their output and scroll inside the node.
+
+Copy/paste uses the actual platform clipboard. A selection fragment contains definitions, internal
+connections, wire display, and selected group membership, excluding evaluation caches and external
+connections. Paste validates before mutation, remaps all IDs, preserves destination settings, and
+creates one undo transaction. Failed clipboard or definition operations report their error without
+partially modifying the document.
+
+Preview flags are host-facing metadata. The editor notifies its evaluation callback when they
+change; Motion Studio honors the Scene Output flag to show or hide its compiled simulation preview.
+Changing preview visibility does not change the definition's evaluated data.
+
+## Engine capabilities
+
+- Hierarchical `DataTree` / `DataPath` branches, per-port modifiers, PathMapper, and automatic
+  LongestList / ShortestList / CrossReference data matching.
+- Incremental topological evaluation, reusable clusters, clock-dependent components, expressions,
+  error propagation, and per-component timings.
+- Extensible component registry covering parameters, math, logic, sets, vectors, geometry, and
+  optional physics components; complete checked JSON definition serialization.
+- Real FerroUI node trees keyed inside a MatrixTransform canvas. Wires resolve mounted socket
+  positions, while pan/zoom transform the graph without relaying out each component.
+- Optional physics integration with five complete templates: Attractor field, Pyramid & pendulum,
+  Orbital system, Suspension bridge, and Wind tunnel.
 
 ## Evaluation and integration
 
@@ -65,7 +128,7 @@ should be filtered or reduced in the component consuming them.
 
 ## Saving and restoring definitions
 
-The editor's **Copy JSON** command places the serialized definition on the platform clipboard and
+The editor's **Definition → Copy definition as JSON** command places the serialized definition on the platform clipboard and
 reports success only after the clipboard operation completes. Applications can use the same
 checked serializer directly:
 

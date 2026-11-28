@@ -4,6 +4,9 @@ A WinUI 3 desktop sample for building useful interfaces with physical motion, co
 parametric graphs, and interactive 2D simulation. The navigation shell, inspectors, forms, buttons,
 toggles, sliders, and split panes use FerroUI controls and the built-in WinUI theme. Light and dark
 variants share semantic resources; the simulation canvas uses its own high-contrast plotting palette.
+Native controls use the default WinUI styles and metrics without local paint, font, border, padding,
+or corner overrides. Stock GroupBox and ListBoxItem controls provide grouping and list surfaces.
+Named typography comes from the built-in WinUI TextBlock themes.
 
 ## Run
 
@@ -39,8 +42,19 @@ simulation running. Pause, live preview, explicit apply, and restart are separat
 solutions retain the last valid scene and report their status.
 Selecting the active page or template again preserves its edits. Graph previews do not allocate
 playback snapshots for a timeline they do not expose.
-Wide windows use a resizable split view. Compact windows switch between **Edit graph** and
-**View simulation**, preserving both views and giving each a usable canvas.
+The editor opens with a full-width canvas at a readable scale. **Show simulation** docks its live
+result into a resizable split view. Compact windows switch between **Edit graph** and **Simulation**,
+preserving both views. Template selection uses a stock ComboBox; simulation controls stay with the
+simulation pane. `FERROUI_GRAPH_VIEW=preview` opens the simulation immediately.
+`FERROUI_GRAPH_TEMPLATE=attractor`, `pendulum`, `orbit`, `bridge`, or `wind` selects its initial
+definition for a repeatable capture or focused development session.
+
+The editor provides native command menus, an overflowing CommandBar, a category ribbon that collapses
+when needed, and native component/parameter context menus. Double-click or F4 opens component search;
+F3 or Ctrl/Cmd+F finds an existing node. Search preserves typing focus, supports arrow/Enter/Escape
+navigation, and can insert a compatible component while wiring. Copy/paste remaps node/wire/group IDs
+in one undo transaction. Fit selection, precise NumberBox input, all-port data modifiers, and an
+optional selection inspector are documented in [the node editor guide](../../docs/nodegraph.md).
 
 ## Simulation lab
 
@@ -87,13 +101,18 @@ headless platform. It is intended for visual review and reproducible sample capt
 ```sh
 cargo run -p physics-sandbox --no-default-features --features preview --bin physics-studio-preview -- ui light workspace-light.png 1280 800
 cargo run -p physics-sandbox --no-default-features --features preview --bin physics-studio-preview -- nodegraph dark graph-dark.png 1440 900
+FERROUI_PHYSICS_CPU_ONLY=1 cargo run -p physics-sandbox --no-default-features --features preview --bin physics-studio-preview -- nodegraph light graph-search.png 1280 800 search
 ```
 
-Arguments are `page theme output.png width height`; defaults are `home light physics-studio.png 1280 800`.
+Arguments are `page theme output.png width height [scenario]`; defaults are `home light physics-studio.png 1280 800`.
 Use the startup keys in the tables. For `ui`, `FERROUI_UI_SAMPLE=inbox`, `details`, or `workspace`
 selects an interaction directly (the default is the floating inspector). The renderer backend still needs its normal build prerequisites;
 the preview does not need an X11 or Wayland session.
-`FERROUI_GRAPH_VIEW=preview` selects the simulation view for a compact node-graph capture.
+`FERROUI_GRAPH_VIEW=preview` docks the simulation in a wide node-graph capture and selects it in a
+compact capture. The optional final argument `search`, `find`, `context`, `insert`, or `lifecycle`
+drives real keyboard input and checks control identity, focus, selection, insertion, and popup
+lifecycle before saving the rendered frame. An interaction failure exits with an error. These
+scenarios use the stock popup controls in the headless window's overlay host.
 
 ## Validate
 
