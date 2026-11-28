@@ -115,7 +115,7 @@ pub(super) fn build() -> Element {
         .height(ROW_HEIGHT as f64 * ROW_COUNT as f64 + 32.0)
         .clip_to_bounds(true);
     for (index, (title, detail)) in TASKS.into_iter().enumerate() {
-        let row_ref = NodeRef::<Border>::new();
+        let row_ref = NodeRef::<ferroui_controls::ListBoxItem>::new();
         let transforms = transforms.clone();
         let press_x = xs.clone();
         let move_x = xs.clone();
@@ -130,16 +130,16 @@ pub(super) fn build() -> Element {
         let release_tracker = tracker.clone();
         let archive_release = archive.clone();
         let archive_click = archive.clone();
-        let row = surface()
+        let row = list_box_item()
             .canvas_left(16.0)
             .canvas_top(16.0 + index as f64 * ROW_HEIGHT as f64)
             .width(move || width.get())
             .height(80.0)
-            .padding((16.0, 12.0, 16.0, 12.0))
+            .horizontal_content_alignment(HorizontalAlignment::Stretch)
             .is_visible(move || !hidden.get()[index])
             .is_hit_test_visible(move || !archived.get()[index])
             .node_ref(row_ref)
-            .with(move |b: &Ref<Border>| {
+            .with(move |b: &Ref<ferroui_controls::ListBoxItem>| {
                 let transform = MatrixTransform::with_matrix(Matrix::IDENTITY);
                 b.set_render_transform(Some((&transform).into()));
                 transforms.borrow_mut()[index] = Some(transform);
@@ -200,7 +200,7 @@ pub(super) fn build() -> Element {
                     cancel_x.borrow_mut()[index].set_target(0.0);
                 }
             })
-            .child(
+            .content(
                 dock_panel()
                     .child(
                         button()
@@ -213,13 +213,11 @@ pub(super) fn build() -> Element {
                     .child(
                         stack_panel()
                             .spacing(4.0)
-                            .child(
-                                text_block()
-                                    .text(title)
-                                    .font_size(14.0)
-                                    .font_weight(FontWeight::SemiBold),
-                            )
-                            .child(subtle_text().text(detail).font_size(12.0)),
+                            .child(text_block().text(title).dynamic_resource(
+                                ferroui_base::StyledElement::theme_property(),
+                                "BodyStrongTextBlockStyle",
+                            ))
+                            .child(subtle_text().text(detail)),
                     ),
             );
         rows = rows.child(row);
@@ -242,8 +240,10 @@ pub(super) fn build() -> Element {
                         archived.get().iter().filter(|&&a| !a).count()
                     )
                 })
-                .font_size(16.0)
-                .font_weight(FontWeight::SemiBold)
+                .dynamic_resource(
+                    ferroui_base::StyledElement::theme_property(),
+                    "BodyStrongTextBlockStyle",
+                )
                 .vertical_alignment(VerticalAlignment::Center),
         )
         .child(
@@ -307,12 +307,10 @@ pub(super) fn build() -> Element {
                                 .horizontal_alignment(HorizontalAlignment::Center)
                                 .vertical_alignment(VerticalAlignment::Center)
                                 .spacing(12.0)
-                                .child(
-                                    text_block()
-                                        .text("You’re all caught up")
-                                        .font_size(24.0)
-                                        .font_weight(FontWeight::SemiBold),
-                                )
+                                .child(text_block().text("You’re all caught up").dynamic_resource(
+                                    ferroui_base::StyledElement::theme_property(),
+                                    "BodyStrongTextBlockStyle",
+                                ))
                                 .child(
                                     subtle_text().text("Your archived tasks are one Undo away."),
                                 ),

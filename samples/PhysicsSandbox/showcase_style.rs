@@ -1,6 +1,6 @@
-//! Shared Fluent surfaces that follow the app's theme without rebuilding state.
+//! Shared layout and native WinUI typography without local control style overrides.
 
-use ferroui_base::media::{FontWeight, TextWrapping};
+use ferroui_base::media::TextWrapping;
 use ferroui_controls::primitives::ToggleButton;
 use ferroui_controls::{Border, Button, TextBlock};
 use ferroui_view::prelude::*;
@@ -27,37 +27,19 @@ pub(crate) fn selection_button<T: Copy + PartialEq + 'static>(
 
 pub(crate) fn surface() -> El<Border> {
     border()
-        .corner_radius(8.0)
-        .border_thickness(1.0)
-        .dynamic_resource(
-            Border::background_property(),
-            "CardBackgroundFillColorDefaultBrush",
-        )
-        .dynamic_resource(
-            Border::border_brush_property(),
-            "CardStrokeColorDefaultBrush",
-        )
 }
 
 pub(crate) fn subtle_text() -> El<TextBlock> {
-    text_block()
-        .font_size(14.0)
-        .text_wrapping(TextWrapping::Wrap)
-        .dynamic_resource(
-            TextBlock::foreground_property(),
-            "TextFillColorSecondaryBrush",
-        )
+    text_block().text_wrapping(TextWrapping::Wrap)
 }
 
 pub(crate) fn page_header(title: &'static str, description: &'static str) -> Element {
     stack_panel()
         .spacing(6.0)
-        .child(
-            text_block()
-                .text(title)
-                .font_size(24.0)
-                .font_weight(FontWeight::SemiBold),
-        )
+        .child(text_block().text(title).dynamic_resource(
+            ferroui_base::StyledElement::theme_property(),
+            "TitleTextBlockStyle",
+        ))
         .child(subtle_text().text(description))
         .into()
 }

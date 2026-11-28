@@ -16,9 +16,8 @@ use catalog::{build_home_page, StudioPage};
 use crate::icons::{icon_label, icon_view, nav_icon, Icons};
 use crate::scenes::{SandboxEngine, SceneKind};
 use ferroui_base::layout::{HorizontalAlignment, Orientation, VerticalAlignment};
-use ferroui_base::media::FontWeight;
 use ferroui_base::styling::ThemeVariant;
-use ferroui_base::{BoxedValue, Ref, Thickness};
+use ferroui_base::{BoxedValue, Ref};
 use ferroui_controls::{
     Application, Control, NavigationView, NavigationViewBackButtonVisible, NavigationViewItem,
     NavigationViewItemHeader, NavigationViewPaneDisplayMode,
@@ -93,36 +92,24 @@ pub fn physics_sandbox() -> Element {
             .spacing(10.0)
             .vertical_alignment(VerticalAlignment::Center)
             .child(
-                border()
-                    .width(28.0)
-                    .height(28.0)
-                    .corner_radius(7.0)
-                    .dynamic_resource(
-                        ferroui_controls::Border::background_property(),
-                        "AccentFillColorDefaultBrush",
-                    )
-                    .child(
-                        border()
-                            .horizontal_alignment(HorizontalAlignment::Center)
-                            .vertical_alignment(VerticalAlignment::Center)
-                            .child(icon_view(Icons::LIGHTNING, 16.0)),
-                    ),
+                border().width(28.0).height(28.0).child(
+                    border()
+                        .horizontal_alignment(HorizontalAlignment::Center)
+                        .vertical_alignment(VerticalAlignment::Center)
+                        .child(icon_view(Icons::LIGHTNING, 16.0)),
+                ),
             )
             .child(
                 stack_panel()
                     .spacing(0.0)
-                    .child(
-                        text_block()
-                            .text("Motion Studio")
-                            .font_size(13.5)
-                            .font_weight(FontWeight::SemiBold),
-                    )
-                    .child(
-                        text_block()
-                            .text("Physics · Interfaces · Workflows")
-                            .font_size(10.0)
-                            .opacity(0.68),
-                    ),
+                    .child(text_block().text("Motion Studio").dynamic_resource(
+                        ferroui_base::StyledElement::theme_property(),
+                        "BodyStrongTextBlockStyle",
+                    ))
+                    .child(text_block().text("Physics · Interfaces").dynamic_resource(
+                        ferroui_base::StyledElement::theme_property(),
+                        "CaptionTextBlockStyle",
+                    )),
             ),
     );
 
@@ -132,7 +119,6 @@ pub fn physics_sandbox() -> Element {
         .child(
             button()
                 .horizontal_alignment(HorizontalAlignment::Stretch)
-                .padding((10.0, 6.0, 10.0, 6.0))
                 .content(dynamic(move || {
                     if is_dark_theme.get() {
                         icon_label(Icons::THEME, "Switch to Light Theme", 14.0)
@@ -153,28 +139,30 @@ pub fn physics_sandbox() -> Element {
                 }),
         );
 
-    let page_content = border()
-        .dynamic_resource(
-            ferroui_controls::Border::background_property(),
-            "LayerFillColorDefaultBrush",
-        )
-        .clip_to_bounds(true)
-        .child(dynamic(move || match active_page.get() {
-            StudioPage::Home => build_home_page(gpu_available, nav_to_home.clone()),
-            StudioPage::CompositorShaders => compositor_showcase::compositor_shader_showcase(),
-            StudioPage::LiveUiTree => live_ui_tree::live_ui_tree_showcase(),
-            StudioPage::NodeGraph => node_graph_studio::node_graph_physics_studio(),
-            StudioPage::Scene(_) => workspace::scene_workspace(engine.clone()),
-        }));
+    let page_content =
+        border()
+            .clip_to_bounds(true)
+            .child(dynamic(move || match active_page.get() {
+                StudioPage::Home => build_home_page(gpu_available, nav_to_home.clone()),
+                StudioPage::CompositorShaders => compositor_showcase::compositor_shader_showcase(),
+                StudioPage::LiveUiTree => live_ui_tree::live_ui_tree_showcase(),
+                StudioPage::NodeGraph => node_graph_studio::node_graph_physics_studio(),
+                StudioPage::Scene(_) => workspace::scene_workspace(engine.clone()),
+            }));
 
     navigation_view()
         .node_ref(nav_ref)
         .pane_display_mode(NavigationViewPaneDisplayMode::Auto)
-        .compact_mode_threshold_width(680.0)
+        // Use the stock minimal overlay pane below the expanded breakpoint.
+        // This reserves the compact workspace for its content without theme overrides.
+        .compact_mode_threshold_width(980.0)
         .expanded_mode_threshold_width(980.0)
         .open_pane_length(248.0)
         .is_settings_visible(false)
         .is_back_button_visible(NavigationViewBackButtonVisible::Collapsed)
+        // The native header reserves the toggle-button row in minimal mode.
+        // Expanded workspaces retain their own page headers.
+        .header(move || active_page.get().title())
         .always_show_header(false)
         .pane_header(pane_header)
         .pane_footer(pane_footer)
@@ -184,12 +172,6 @@ pub fn physics_sandbox() -> Element {
         })
         .with(move |nav: &Ref<NavigationView>| {
             pane_open.set_if_changed(nav.is_pane_open());
-            // Leave the labels beyond the icon-only compact pane. Its stock
-            // tooltip and automation name still use the item's full content.
-            nav.resources().add(
-                "NavigationViewCompactItemContentPresenterMargin",
-                Some(Rc::new(Thickness::new(8.0, 0.0, 0.0, 0.0)) as BoxedValue),
-            );
             let mut entries = nav_entries_setup.borrow_mut();
             let add_header = |title: &str| {
                 let hdr = NavigationViewItemHeader::new();

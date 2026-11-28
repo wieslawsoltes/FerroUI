@@ -160,8 +160,8 @@ pub(super) fn build() -> Element {
 
     let mount = controller.clone();
     let panel = surface()
-        // A floating inspector can cover the document; keep its controls opaque
-        // while ordinary surfaces retain the theme's translucent card treatment.
+        // This floating layout surface occludes the document; its child controls
+        // retain their unmodified WinUI themes.
         .dynamic_resource(
             Border::background_property(),
             "SolidBackgroundFillColorQuarternaryBrush",
@@ -199,11 +199,14 @@ pub(super) fn build() -> Element {
         );
 
     let extent_changed = extent.clone();
-    let preview = surface().padding(24.0).max_width(420.0)
+    // The document is the editable appearance target, not custom control chrome.
+    let preview = surface()
+        .dynamic_resource(Border::background_property(), "SolidBackgroundFillColorSecondaryBrush")
+        .padding(24.0).max_width(420.0)
         .horizontal_alignment(HorizontalAlignment::Center).vertical_alignment(VerticalAlignment::Center)
         .opacity(move || opacity.get() / 100.0).corner_radius(move || radius.get())
         .child(stack_panel().spacing(12.0)
-            .child(text_block().text(move || name.get().unwrap_or_default()).font_size(24.0).font_weight(FontWeight::SemiBold).text_wrapping(TextWrapping::Wrap))
+            .child(text_block().text(move || name.get().unwrap_or_default()).dynamic_resource(ferroui_base::StyledElement::theme_property(), "TitleTextBlockStyle").text_wrapping(TextWrapping::Wrap))
             .child(subtle_text().text("A live document preview. Edit its title, opacity, and corners using the floating inspector."))
             .child(progress_bar().minimum(0.0).maximum(100.0).value(72.0))
             .child(subtle_text().text("Review progress · 72%")));

@@ -5,12 +5,12 @@
 
 use crate::icons::{icon_label, Icons};
 use crate::scenes::SandboxEngine;
-use crate::showcase_style::{page_header, selection_button, subtle_text, surface};
+use crate::showcase_style::{selection_button, subtle_text, surface};
 use crate::viewport::PhysicsViewport;
 use ferroui_base::layout::{HorizontalAlignment, VerticalAlignment};
-use ferroui_base::media::FontWeight;
+use ferroui_base::media::TextWrapping;
 use ferroui_base::threading::DispatcherTimer;
-use ferroui_controls::{Dock, GridResizeBehavior, GridResizeDirection};
+use ferroui_controls::{Dock, GridResizeBehavior, GridResizeDirection, ItemsSource};
 use ferroui_nodegraph::prelude::*;
 use ferroui_physics::Vec2;
 use ferroui_view::prelude::*;
@@ -82,10 +82,17 @@ fn template_name(template: PhysicsGraphTemplate) -> &'static str {
 
 pub fn node_graph_physics_studio() -> Element {
     let registry = Rc::new(NodeRegistry::with_standard_library());
-    let active_template = signal(PhysicsGraphTemplate::AttractorGraphMapper);
+    let active_template = signal(match std::env::var("FERROUI_GRAPH_TEMPLATE").as_deref() {
+        Ok("pendulum") => PhysicsGraphTemplate::PyramidPendulum,
+        Ok("orbit") => PhysicsGraphTemplate::KeplerianSolarSystem,
+        Ok("bridge") => PhysicsGraphTemplate::SuspensionBridgeRain,
+        Ok("wind") => PhysicsGraphTemplate::ClothJellyWindTunnel,
+        _ => PhysicsGraphTemplate::AttractorGraphMapper,
+    });
     let live = signal(Some(true));
     let paused = signal(false);
     let pending = signal(false);
+    let preview_visible = signal(true);
     let summary = signal(String::from("Preparing preview…"));
     let status = signal(String::from(
         "Edit a parameter or connect two ports. The preview follows valid graph changes.",
@@ -104,6 +111,9 @@ pub fn node_graph_physics_studio() -> Element {
     let on_evaluated: Rc<dyn Fn(&NodeGraph)> = {
         let queue = queue.clone();
         Rc::new(move |graph| {
+            preview_visible.set_if_changed(graph.nodes.values().any(|node| {
+                node.type_id == "physics.scene_output" && !node.disabled && node.preview
+            }));
             let errors = graph
                 .nodes
                 .values()
@@ -184,32 +194,56 @@ pub fn node_graph_physics_studio() -> Element {
     let stop = timer.clone();
     on_cleanup(move || timer.stop());
 
-    let mut templates = wrap_panel().item_spacing(8.0).line_spacing(8.0);
-    for template in PhysicsGraphTemplate::ALL {
+    let template_index = signal(
+        PhysicsGraphTemplate::ALL
+            .iter()
+            .position(|template| *template == active_template.get_untracked())
+            .unwrap_or(0) as i32,
+    );
+    // Editing starts at a readable scale. Dock the live result explicitly when
+    // comparing the definition with its simulation; compact layouts use a tab.
+    let show_preview = signal(std::env::var("FERROUI_GRAPH_VIEW").as_deref() == Ok("preview"));
+    {
         let graph = graph.clone();
         let registry = registry.clone();
         let engine = engine.clone();
         let queue = queue.clone();
         let evaluated = on_evaluated.clone();
-        templates = templates.child(
-            selection_button(active_template, template, move || {
-                let mut next = template.build(&registry);
-                evaluate_graph(&mut next, &registry, 0.0);
-                evaluated(&next);
-                queue
-                    .borrow_mut()
-                    .apply(&mut engine.borrow_mut(), paused.get_untracked());
-                pending.set(false);
-                status.set(format!(
-                    "{} loaded. Edit its parameters to explore the result.",
-                    template_name(template)
-                ));
-                *graph.borrow_mut() = next;
-                editor_version.update(|version| *version = version.wrapping_add(1));
-            })
-            .content(template_name(template)),
-        );
+        effect(move || {
+            let index = template_index.get();
+            let Some(template) = PhysicsGraphTemplate::ALL
+                .get(index.max(0) as usize)
+                .copied()
+            else {
+                return;
+            };
+            if index < 0 || template == active_template.get_untracked() {
+                return;
+            }
+            active_template.set(template);
+            let mut next = template.build(&registry);
+            evaluate_graph(&mut next, &registry, 0.0);
+            evaluated(&next);
+            queue
+                .borrow_mut()
+                .apply(&mut engine.borrow_mut(), paused.get_untracked());
+            pending.set(false);
+            status.set(format!(
+                "{} loaded. Edit its parameters to explore the result.",
+                template_name(template)
+            ));
+            *graph.borrow_mut() = next;
+            editor_version.update(|version| *version = version.wrapping_add(1));
+        });
     }
+    let templates = combo_box()
+        .name("GraphTemplateSelector")
+        .width(220.0)
+        .items_source(ItemsSource::from_strs(
+            PhysicsGraphTemplate::ALL.into_iter().map(template_name),
+        ))
+        .selected_index(template_index.two_way())
+        .tool_tip_tip("Example definition");
     let apply_queue = queue.clone();
     let apply_engine = engine.clone();
     let reset_queue = queue.clone();
@@ -277,42 +311,44 @@ pub fn node_graph_physics_studio() -> Element {
                         .world
                         .apply_explosion(Vec2::new(8.0, 5.5), 6.5, 16.0);
                 }),
-        )
-        .child(
-            selection_button(compact_preview, false, || {})
-                .is_visible(move || !wide.get())
-                .content(icon_label(Icons::NODE_GRAPH, "Edit graph", 16.0)),
-        )
-        .child(
-            selection_button(compact_preview, true, || {})
-                .is_visible(move || !wide.get())
-                .content(icon_label(Icons::CUBE, "View simulation", 16.0)),
         );
 
     let preview_engine = engine.clone();
     let preview = surface()
-        .grid_column(move || if wide.get() { 2 } else { 0 })
+        .grid_column(move || {
+            if wide.get() && show_preview.get() {
+                2
+            } else {
+                0
+            }
+        })
         .grid_row(0)
-        .is_visible(move || wide.get() || compact_preview.get())
+        .is_visible(move || {
+            if wide.get() {
+                show_preview.get()
+            } else {
+                compact_preview.get()
+            }
+        })
         .clip_to_bounds(true)
         .child(
             dock_panel()
                 .child(
                     stack_panel()
                         .dock_panel_dock(Dock::Top)
-                        .spacing(4.0)
-                        .margin(16.0)
-                        .child(
-                            text_block()
-                                .text("Live preview")
-                                .font_size(16.0)
-                                .font_weight(FontWeight::SemiBold),
-                        )
-                        .child(subtle_text().text(move || summary.get()).font_size(12.0)),
+                        .spacing(8.0)
+                        .margin(8.0)
+                        .child(text_block().text("Simulation"))
+                        .child(controls)
+                        .child(subtle_text().text(move || summary.get())),
                 )
-                .child(El::<PhysicsViewport>::new().with(move |viewport| {
-                    viewport.bind_engine(preview_engine.clone(), Rc::new(|_| {}));
-                })),
+                .child(grid()
+                    .child(El::<PhysicsViewport>::new().is_visible(move || preview_visible.get()).with(move |viewport| {
+                        viewport.bind_engine(preview_engine.clone(), Rc::new(|_| {}));
+                    }))
+                    .child(text_block().is_visible(move || !preview_visible.get()).text("Scene Output preview is hidden. Enable its Preview flag to show the simulation.")
+                        .text_wrapping(TextWrapping::Wrap).horizontal_alignment(HorizontalAlignment::Center)
+                        .vertical_alignment(VerticalAlignment::Center).margin(24.0))),
         );
     let editor_graph = graph.clone();
     let editor_registry = registry.clone();
@@ -323,7 +359,7 @@ pub fn node_graph_physics_studio() -> Element {
         .is_visible(move || wide.get() || !compact_preview.get())
         .clip_to_bounds(true)
         .child(dynamic(move || {
-            let _ = editor_version.get();
+            editor_version.get();
             node_graph_editor(
                 editor_graph.clone(),
                 editor_registry.clone(),
@@ -332,7 +368,7 @@ pub fn node_graph_physics_studio() -> Element {
         }));
     let split = grid()
         .set(GridDefinitionsText::columns_property(), move || {
-            if wide.get() {
+            if wide.get() && show_preview.get() {
                 "3*,8,2*"
             } else {
                 "*"
@@ -342,23 +378,64 @@ pub fn node_graph_physics_studio() -> Element {
         .child(editor)
         .child(
             grid_splitter()
-                .grid_column(move || if wide.get() { 1 } else { 0 })
+                .grid_column(move || {
+                    if wide.get() && show_preview.get() {
+                        1
+                    } else {
+                        0
+                    }
+                })
                 .grid_row(0)
-                .is_visible(move || wide.get())
+                .is_visible(move || wide.get() && show_preview.get())
                 .horizontal_alignment(HorizontalAlignment::Stretch)
                 .vertical_alignment(VerticalAlignment::Stretch)
                 .resize_direction(GridResizeDirection::Columns)
                 .resize_behavior(GridResizeBehavior::PreviousAndNext),
         )
         .child(preview);
-
-    dock_panel().margin(24.0).clip_to_bounds(true)
-        .on_loaded(move |_| start.start()).on_unloaded(move |_| stop.stop())
+    dock_panel()
+        .margin(12.0)
+        .clip_to_bounds(true)
+        .on_loaded(move |_| start.start())
+        .on_unloaded(move |_| stop.stop())
         .on_size_changed(move |e| wide.set_if_changed(e.new_size().width >= 980.0))
-        .child(stack_panel().dock_panel_dock(Dock::Top).spacing(12.0).margin((0.0, 0.0, 0.0, 16.0))
-            .child(page_header("Parametric workspace", "Build a scene from connected components. Start with a template, edit its inputs, and inspect the live simulation."))
-            .child(templates).child(controls))
-        .child(subtle_text().dock_panel_dock(Dock::Bottom).margin((0.0, 12.0, 0.0, 0.0)).text(move || status.get()))
+        .child(
+            wrap_panel()
+                .dock_panel_dock(Dock::Top)
+                .item_spacing(8.0)
+                .line_spacing(8.0)
+                .margin((0.0, 0.0, 0.0, 8.0))
+                .child(
+                    text_block()
+                        .text("Example")
+                        .vertical_alignment(VerticalAlignment::Center),
+                )
+                .child(templates)
+                .child(
+                    check_box()
+                        .content("Show simulation")
+                        .is_visible(move || wide.get())
+                        .is_checked(move || Some(show_preview.get()))
+                        .on_click(move |_| show_preview.update(|value| *value = !*value)),
+                )
+                .child(
+                    selection_button(compact_preview, false, || {})
+                        .is_visible(move || !wide.get())
+                        .content("Edit graph"),
+                )
+                .child(
+                    selection_button(compact_preview, true, || {})
+                        .is_visible(move || !wide.get())
+                        .content("Simulation"),
+                ),
+        )
+        .child(
+            subtle_text()
+                .dock_panel_dock(Dock::Bottom)
+                .margin((0.0, 8.0, 0.0, 0.0))
+                .text(move || status.get())
+                .text_wrapping(TextWrapping::Wrap),
+        )
         .child(split)
         .into()
 }

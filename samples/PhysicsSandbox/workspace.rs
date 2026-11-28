@@ -2,27 +2,16 @@
 
 use crate::icons::{icon_label, Icons};
 use crate::scenes::{SandboxEngine, SceneKind, SolverProfile, SpringPreset, ToolMode};
-use crate::showcase_style::{subtle_text, surface};
+use crate::showcase_style::subtle_text;
 use crate::viewport::PhysicsViewport;
 use ferroui_base::layout::HorizontalAlignment;
-use ferroui_base::media::FontWeight;
-use ferroui_controls::{Border, Dock, Slider};
+use ferroui_controls::{Dock, GroupBox, Slider};
 use ferroui_view::prelude::*;
 use std::cell::RefCell;
 use std::rc::Rc;
 
-fn inspector_card(title: &'static str, body: impl IntoElement) -> El<Border> {
-    surface().padding(16.0).child(
-        stack_panel()
-            .spacing(12.0)
-            .child(
-                text_block()
-                    .text(title)
-                    .font_size(16.0)
-                    .font_weight(FontWeight::SemiBold),
-            )
-            .child(body),
-    )
+fn inspector_card(title: &'static str, body: impl IntoElement) -> El<GroupBox> {
+    group_box().header(title).content(body)
 }
 
 fn history_slider(
@@ -106,7 +95,6 @@ pub(crate) fn scene_workspace(engine: Rc<RefCell<SandboxEngine>>) -> Element {
         .line_spacing(8.0)
         .child(
             button()
-                .padding((8.0, 5.0, 8.0, 5.0))
                 .content(icon_label(Icons::STEP_BACK, "Back", 14.0))
                 .is_visible(scene.supports_history())
                 .on_click(move |_| {
@@ -116,8 +104,6 @@ pub(crate) fn scene_workspace(engine: Rc<RefCell<SandboxEngine>>) -> Element {
         )
         .child(
             button()
-                .padding((10.0, 5.0, 10.0, 5.0))
-                .class("accent")
                 .content(dynamic(move || {
                     if paused.get() {
                         icon_label(Icons::PLAY, "Play", 14.0)
@@ -133,7 +119,6 @@ pub(crate) fn scene_workspace(engine: Rc<RefCell<SandboxEngine>>) -> Element {
         )
         .child(
             button()
-                .padding((8.0, 5.0, 8.0, 5.0))
                 .content(icon_label(Icons::STEP_FWD, "Step", 14.0))
                 .is_enabled(move || paused.get())
                 .on_click(move |_| {
@@ -145,7 +130,6 @@ pub(crate) fn scene_workspace(engine: Rc<RefCell<SandboxEngine>>) -> Element {
         )
         .child(
             button()
-                .padding((10.0, 5.0, 10.0, 5.0))
                 .content(icon_label(Icons::RESET, "Reset", 14.0))
                 .on_click(move |_| {
                     let sc = active_scene.get_untracked();
@@ -155,7 +139,6 @@ pub(crate) fn scene_workspace(engine: Rc<RefCell<SandboxEngine>>) -> Element {
         )
         .child(
             button()
-                .padding((10.0, 5.0, 10.0, 5.0))
                 .content(icon_label(
                     Icons::SPARKLE,
                     if scene == SceneKind::ClothSoftBody {
@@ -192,8 +175,6 @@ pub(crate) fn scene_workspace(engine: Rc<RefCell<SandboxEngine>>) -> Element {
         tools_row = tools_row.child(
             toggle_button()
                 .is_checked(move || Some(active_tool.get() == tool))
-                .padding((10.0, 6.0, 10.0, 6.0))
-                .font_size(14.0)
                 .content(icon_label(ic, tool.label(), 13.0))
                 .on_click(move |_| {
                     eng.borrow_mut().tool = tool;
@@ -205,20 +186,13 @@ pub(crate) fn scene_workspace(engine: Rc<RefCell<SandboxEngine>>) -> Element {
     let scene_header = border()
         .dock_panel_dock(Dock::Top)
         .padding((24.0, 20.0, 24.0, 16.0))
-        .dynamic_resource(
-            Border::border_brush_property(),
-            "CardStrokeColorDefaultBrush",
-        )
-        .border_thickness((0.0, 0.0, 0.0, 1.0))
         .child(
             stack_panel()
                 .spacing(12.0)
-                .child(
-                    text_block()
-                        .text(scene.title())
-                        .font_size(24.0)
-                        .font_weight(FontWeight::SemiBold),
-                )
+                .child(text_block().text(scene.title()).dynamic_resource(
+                    ferroui_base::StyledElement::theme_property(),
+                    "TitleTextBlockStyle",
+                ))
                 .child(subtle_text().text(scene.hint()))
                 .child(
                     transport.child(
@@ -245,8 +219,6 @@ pub(crate) fn scene_workspace(engine: Rc<RefCell<SandboxEngine>>) -> Element {
         pcount_row = pcount_row.child(
             toggle_button()
                 .is_checked(move || Some(active_pcount.get() == count))
-                .padding((10.0, 6.0, 10.0, 6.0))
-                .font_size(12.0)
                 .content(label)
                 .on_click(move |_| {
                     eng.borrow_mut().set_particle_count(count);
@@ -260,8 +232,6 @@ pub(crate) fn scene_workspace(engine: Rc<RefCell<SandboxEngine>>) -> Element {
         solver_row = solver_row.child(
             toggle_button()
                 .is_checked(move || Some(active_solver.get() == prof))
-                .padding((10.0, 6.0, 10.0, 6.0))
-                .font_size(12.0)
                 .content(prof.label())
                 .on_click(move |_| {
                     eng.borrow_mut().set_solver_profile(prof);
@@ -293,7 +263,7 @@ pub(crate) fn scene_workspace(engine: Rc<RefCell<SandboxEngine>>) -> Element {
                         prefer_gpu.set(next);
                     }),
             )
-            .child(text_block().text("Particle count").font_size(14.0))
+            .child(text_block().text("Particle count"))
             .child(pcount_row),
     )
     .is_visible(scene == SceneKind::GpuParticles);
@@ -314,11 +284,7 @@ pub(crate) fn scene_workspace(engine: Rc<RefCell<SandboxEngine>>) -> Element {
                     .child(history_slider(engine.clone(), paused, timeline))
                     .child(subtle_text().text("Pause to scrub recorded body motion.")),
             )
-            .child(
-                text_block()
-                    .text(move || format!("Speed  {:.2}×", time_scale.get()))
-                    .font_size(14.0),
-            )
+            .child(text_block().text(move || format!("Speed  {:.2}×", time_scale.get())))
             .child(
                 slider()
                     .minimum(0.1)
@@ -335,11 +301,7 @@ pub(crate) fn scene_workspace(engine: Rc<RefCell<SandboxEngine>>) -> Element {
                 stack_panel()
                     .spacing(6.0)
                     .is_visible(scene != SceneKind::LaserGravity)
-                    .child(
-                        text_block()
-                            .text(move || format!("Gravity  {:.1} m/s²", gravity.get()))
-                            .font_size(14.0),
-                    )
+                    .child(text_block().text(move || format!("Gravity  {:.1} m/s²", gravity.get())))
                     .child(
                         slider()
                             .minimum(-15.0)
@@ -360,7 +322,6 @@ pub(crate) fn scene_workspace(engine: Rc<RefCell<SandboxEngine>>) -> Element {
                             restitution.get()
                         )
                     })
-                    .font_size(13.0)
                     .is_visible(scene.supports_body_tools() || scene == SceneKind::GpuParticles),
             )
             .child(
@@ -377,11 +338,7 @@ pub(crate) fn scene_workspace(engine: Rc<RefCell<SandboxEngine>>) -> Element {
                         scene,
                         SceneKind::GpuParticles | SceneKind::ClothSoftBody
                     ))
-                    .child(
-                        text_block()
-                            .text(move || format!("Wind  {:.1} m/s²", wind_x.get()))
-                            .font_size(14.0),
-                    )
+                    .child(text_block().text(move || format!("Wind  {:.1} m/s²", wind_x.get())))
                     .child(
                         slider()
                             .minimum(-12.0)
@@ -398,8 +355,6 @@ pub(crate) fn scene_workspace(engine: Rc<RefCell<SandboxEngine>>) -> Element {
         preset_wrap = preset_wrap.child(
             toggle_button()
                 .is_checked(move || Some(active_preset.get() == preset))
-                .padding((10.0, 6.0, 10.0, 6.0))
-                .font_size(12.0)
                 .content(preset.label())
                 .on_click(move |_| {
                     eng.borrow_mut().set_spring_preset(preset);
@@ -415,7 +370,6 @@ pub(crate) fn scene_workspace(engine: Rc<RefCell<SandboxEngine>>) -> Element {
             let eng = engine.clone();
             check_box()
                 .is_checked(move || Some(sig.get()))
-                .font_size(14.0)
                 .content(label)
                 .on_click(move |_| {
                     let next = !sig.get_untracked();
@@ -456,11 +410,6 @@ pub(crate) fn scene_workspace(engine: Rc<RefCell<SandboxEngine>>) -> Element {
         .dock_panel_dock(Dock::Right)
         .width(288.0)
         .is_visible(move || controls_open.get())
-        .dynamic_resource(
-            Border::border_brush_property(),
-            "CardStrokeColorDefaultBrush",
-        )
-        .border_thickness((1.0, 0.0, 0.0, 0.0))
         .padding(12.0)
         .child(
             scroll_viewer().content(
@@ -477,11 +426,6 @@ pub(crate) fn scene_workspace(engine: Rc<RefCell<SandboxEngine>>) -> Element {
 
     let status_bar = border()
         .dock_panel_dock(Dock::Bottom)
-        .dynamic_resource(
-            Border::border_brush_property(),
-            "CardStrokeColorDefaultBrush",
-        )
-        .border_thickness((0.0, 1.0, 0.0, 0.0))
         .padding((16.0, 6.0, 16.0, 6.0))
         .child(
             wrap_panel()
@@ -490,27 +434,14 @@ pub(crate) fn scene_workspace(engine: Rc<RefCell<SandboxEngine>>) -> Element {
                 .child(
                     text_block()
                         .text(move || telemetry_backend.get())
-                        .font_size(12.0)
-                        .font_weight(FontWeight::SemiBold),
+                        .dynamic_resource(
+                            ferroui_base::StyledElement::theme_property(),
+                            "BodyStrongTextBlockStyle",
+                        ),
                 )
-                .child(
-                    text_block()
-                        .text(move || format!("Step {:.2} ms", telemetry_step_ms.get()))
-                        .font_size(12.0)
-                        .opacity(0.85),
-                )
-                .child(
-                    text_block()
-                        .text(move || telemetry_breakdown.get())
-                        .font_size(12.0)
-                        .opacity(0.72),
-                )
-                .child(
-                    text_block()
-                        .text(move || telemetry_entities.get())
-                        .font_size(12.0)
-                        .opacity(0.8),
-                ),
+                .child(text_block().text(move || format!("Step {:.2} ms", telemetry_step_ms.get())))
+                .child(text_block().text(move || telemetry_breakdown.get()))
+                .child(text_block().text(move || telemetry_entities.get())),
         );
 
     let eng_vp = engine.clone();

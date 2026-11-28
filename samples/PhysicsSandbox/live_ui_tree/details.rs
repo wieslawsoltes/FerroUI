@@ -151,13 +151,9 @@ pub(super) fn build() -> Element {
             stack_panel()
                 .spacing(8.0)
                 .child(
-                    border()
-                        .height(4.0)
+                    separator()
                         .width(40.0)
-                        .corner_radius(2.0)
-                        .opacity(0.35)
-                        .horizontal_alignment(HorizontalAlignment::Center)
-                        .background("#808080"),
+                        .horizontal_alignment(HorizontalAlignment::Center),
                 )
                 .child(icon_label(Icons::SLIDER, "Task details", 16.0)),
         );
@@ -166,8 +162,8 @@ pub(super) fn build() -> Element {
     let collapse = scroll.clone();
     let collapsed_selection = selected.clone();
     let sheet = surface()
-        // The moving sheet overlaps live content; a translucent card fill would show
-        // the task overview through its labels and controls while expanded or dragged.
+        // This overlay layout surface occludes the document. Child controls
+        // retain their default WinUI themes.
         .dynamic_resource(
             Border::background_property(),
             "SolidBackgroundFillColorQuarternaryBrush",
@@ -216,12 +212,7 @@ pub(super) fn build() -> Element {
                                 .value(estimate.two_way()),
                         )
                         .child(subtle_text().text("Notes"))
-                        .child(
-                            text_box()
-                                .text(notes.two_way())
-                                .accepts_return(true)
-                                .min_height(64.0),
-                        )
+                        .child(text_box().text(notes.two_way()).accepts_return(true))
                         .child(
                             button()
                                 .content("Done")
@@ -250,8 +241,10 @@ pub(super) fn build() -> Element {
         .child(
             text_block()
                 .text(move || title.get().unwrap_or_default())
-                .font_size(24.0)
-                .font_weight(FontWeight::SemiBold)
+                .dynamic_resource(
+                    ferroui_base::StyledElement::theme_property(),
+                    "TitleTextBlockStyle",
+                )
                 .text_wrapping(TextWrapping::Wrap),
         )
         .child(subtle_text().text(move || {

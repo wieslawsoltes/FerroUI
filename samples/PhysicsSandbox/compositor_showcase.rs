@@ -1,12 +1,11 @@
 //! A Fluent project board with compositor-driven motion and editable stock controls.
 
-use crate::icons::{icon_label, icon_view, Icons};
+use crate::icons::{icon_label, Icons};
 use crate::showcase_style::{page_header, subtle_text, surface};
 use ferroui_base::input::InputElement;
-use ferroui_base::layout::{HorizontalAlignment, Orientation, VerticalAlignment};
+use ferroui_base::layout::{Orientation, VerticalAlignment};
 use ferroui_base::media::effects::{IImmutableEffect, ImmutableCustomEffect};
-use ferroui_base::media::immutable::ImmutableSolidColorBrush;
-use ferroui_base::media::{Color, FontWeight, IBrush, TextWrapping};
+use ferroui_base::media::Color;
 use ferroui_base::rendering::composition::{
     CompositionSimulationHandle, Compositor, HarmonicWaveSimulation, SimulationEffectUpdate,
     SimulationTarget,
@@ -24,10 +23,6 @@ use std::cell::{Cell, RefCell};
 use std::rc::Rc;
 use std::sync::Arc;
 use std::time::Instant;
-
-fn solid(argb: u32) -> Option<Rc<dyn IBrush>> {
-    Some(Rc::new(ImmutableSolidColorBrush::from_uint32(argb)) as Rc<dyn IBrush>)
-}
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 enum ShowcaseMode {
@@ -93,69 +88,55 @@ impl ShowcaseSpring {
 struct CardSpec {
     title: &'static str,
     subtitle: &'static str,
-    badge: &'static str,
     metric: &'static str,
     icon: &'static str,
-    accent_argb: u32,
     accent_color: Color,
 }
 
-const CARD_W: f64 = 264.0;
-const CARD_H: f64 = 208.0;
+const CARD_W: f64 = 288.0;
+const CARD_H: f64 = 288.0;
 
 const CARDS: [CardSpec; 6] = [
     CardSpec {
         title: "Design review",
         subtitle: "Review the navigation flow and approve the interaction details.",
-        badge: "REVIEW",
         metric: "Ready for feedback",
         icon: Icons::SPARKLE,
-        accent_argb: 0xFF0078D4,
         accent_color: Color::from_argb(255, 14, 165, 233),
     },
     CardSpec {
         title: "Release checklist",
         subtitle: "Track completion while the card remains fully interactive.",
-        badge: "CHECKLIST",
         metric: "Review in progress",
         icon: Icons::TARGET,
-        accent_argb: 0xFF0078D4,
         accent_color: Color::from_argb(255, 0, 120, 212),
     },
     CardSpec {
         title: "Motion guidelines",
         subtitle: "Tune a gentle accent without distracting from the content.",
-        badge: "DESIGN",
         metric: "Draft guidelines",
         icon: Icons::BLUR,
-        accent_argb: 0xFF0078D4,
         accent_color: Color::from_argb(255, 0, 120, 212),
     },
     CardSpec {
         title: "Prototype session",
         subtitle: "Keep a working note alongside the project board.",
-        badge: "NOTES",
         metric: "Local workspace",
         icon: Icons::LAYERS,
-        accent_argb: 0xFF0078D4,
         accent_color: Color::from_argb(255, 0, 120, 212),
     },
     CardSpec {
         title: "Team readiness",
         subtitle: "Keep the handoff status with the project notes.",
-        badge: "STATUS",
         metric: "Ready to review",
         icon: Icons::WAVE,
-        accent_argb: 0xFF0078D4,
         accent_color: Color::from_argb(255, 0, 120, 212),
     },
     CardSpec {
         title: "Export package",
         subtitle: "Include the review notes with the final package.",
-        badge: "PACKAGE",
         metric: "Package options",
         icon: Icons::CURSOR,
-        accent_argb: 0xFF0078D4,
         accent_color: Color::from_argb(255, 0, 120, 212),
     },
 ];
@@ -477,8 +458,6 @@ pub fn compositor_shader_showcase() -> Element {
         .child(
             text_block()
                 .text("Response")
-                .font_size(11.0)
-                .opacity(0.72)
                 .vertical_alignment(VerticalAlignment::Center)
                 .margin((0.0, 0.0, 3.0, 0.0)),
         );
@@ -509,8 +488,6 @@ pub fn compositor_shader_showcase() -> Element {
                 .child(
                     text_block()
                         .text(move || format!("Glow {:.0}%", shader_intensity.get() * 100.0))
-                        .font_size(11.0)
-                        .opacity(0.8)
                         .width(64.0)
                         .vertical_alignment(VerticalAlignment::Center),
                 )
@@ -531,8 +508,6 @@ pub fn compositor_shader_showcase() -> Element {
                 .child(
                     text_block()
                         .text(move || format!("Refract {:.0}%", shader_distortion.get() * 100.0))
-                        .font_size(11.0)
-                        .opacity(0.8)
                         .width(74.0)
                         .vertical_alignment(VerticalAlignment::Center),
                 )
@@ -558,7 +533,6 @@ pub fn compositor_shader_showcase() -> Element {
         .line_spacing(8.0)
         .child(
             button()
-                .padding((11.0, 6.0, 11.0, 6.0))
                 .content(icon_label(Icons::LIGHTNING, "Impulse", 14.0))
                 .is_enabled(move || active_mode.get() != ShowcaseMode::HarmonicWave)
                 .on_click(move |_| {
@@ -593,7 +567,6 @@ pub fn compositor_shader_showcase() -> Element {
         )
         .child(
             button()
-                .padding((10.0, 6.0, 10.0, 6.0))
                 .content(icon_label(Icons::RESET, "Restore layout", 14.0))
                 .is_enabled(move || active_mode.get() != ShowcaseMode::HarmonicWave)
                 .on_click(move |_| {
@@ -604,7 +577,6 @@ pub fn compositor_shader_showcase() -> Element {
         )
         .child(
             button()
-                .padding((10.0, 6.0, 10.0, 6.0))
                 .content(dynamic(move || {
                     if sim_paused.get() {
                         icon_label(Icons::PLAY, "Resume", 14.0)
@@ -633,7 +605,7 @@ pub fn compositor_shader_showcase() -> Element {
         .child(expander().header("Motion and appearance").content(
             stack_panel().spacing(12.0).margin(12.0)
                 .child(action_row).child(shader_row).child(tuning_row)
-                .child(subtle_text().text(move || telemetry_line.get()).font_size(12.0)),
+                .child(subtle_text().text(move || telemetry_line.get())),
         ));
 
     // -------------------------------------------------------------------------
@@ -668,7 +640,6 @@ pub fn compositor_shader_showcase() -> Element {
         let lt_d = last_t.clone();
         let lt_m = last_t.clone();
 
-        let badge_bg = (spec.accent_argb & 0x00FF_FFFF) | 0x2600_0000;
         let pulse_count = signal(0u32);
 
         let card_el = surface()
@@ -676,9 +647,6 @@ pub fn compositor_shader_showcase() -> Element {
             .canvas_top(move || positions.get()[idx].y as f64)
             .width(CARD_W)
             .height(CARD_H)
-            .border_thickness(1.0)
-            .corner_radius(8.0)
-            .padding(14.0)
             .node_ref(card_ref)
             .with(move |b: &Ref<Border>| {
                 let vis: Ref<Visual> = b.clone().upcast();
@@ -737,69 +705,20 @@ pub fn compositor_shader_showcase() -> Element {
                 }
             })
             .child(
-                dock_panel()
-                    .child(
-                        dock_panel()
-                            .dock_panel_dock(Dock::Top)
+                group_box()
+                    .header(icon_label(spec.icon, spec.title, 16.0))
+                    .content(
+                        stack_panel()
+                            .spacing(12.0)
+                            .child(subtle_text().text(spec.subtitle))
+                            .child(card_control(idx, sim_paused, active_handle.clone()))
                             .child(
-                                border()
-                                    .dock_panel_dock(Dock::Right)
-                                    .background(solid(badge_bg))
-                                    .corner_radius(4.0)
-                                    .padding((6.0, 2.0, 6.0, 2.0))
-                                    .vertical_alignment(VerticalAlignment::Center)
-                                    .child(
-                                        text_block()
-                                            .text(spec.badge)
-                                            .font_size(9.5)
-                                            .foreground(solid(spec.accent_argb)),
-                                    ),
-                            )
-                            .child(
-                                stack_panel()
-                                    .orientation(Orientation::Horizontal)
-                                    .spacing(8.0)
-                                    .vertical_alignment(VerticalAlignment::Center)
-                                    .child(
-                                        border()
-                                            .width(28.0)
-                                            .height(28.0)
-                                            .corner_radius(6.0)
-                                            .background(solid(badge_bg))
-                                            .child(
-                                                border()
-                                                    .horizontal_alignment(
-                                                        HorizontalAlignment::Center,
-                                                    )
-                                                    .vertical_alignment(VerticalAlignment::Center)
-                                                    .child(icon_view(spec.icon, 15.0)),
-                                            ),
-                                    )
-                                    .child(
-                                        text_block()
-                                            .text(spec.title)
-                                            .max_width(130.0)
-                                            .text_wrapping(TextWrapping::Wrap)
-                                            .font_size(14.0)
-                                            .font_weight(FontWeight::SemiBold)
-                                            .vertical_alignment(VerticalAlignment::Center),
-                                    ),
-                            ),
-                    )
-                    .child(
-                        dock_panel()
-                            .dock_panel_dock(Dock::Bottom)
-                            .margin((0.0, 8.0, 0.0, 0.0))
-                            .child(
-                                stack_panel()
-                                    .dock_panel_dock(Dock::Right)
-                                    .orientation(Orientation::Horizontal)
-                                    .spacing(5.0)
+                                wrap_panel()
+                                    .item_spacing(8.0)
+                                    .line_spacing(8.0)
                                     .child(
                                         button()
-                                            .padding((8.0, 4.0, 8.0, 4.0))
-                                            .font_size(11.0)
-                                            .content(icon_label(Icons::TARGET, "Focus", 12.0))
+                                            .content(icon_label(Icons::TARGET, "Focus", 16.0))
                                             .is_enabled(move || {
                                                 active_mode.get() != ShowcaseMode::HarmonicWave
                                             })
@@ -819,9 +738,7 @@ pub fn compositor_shader_showcase() -> Element {
                                     )
                                     .child(
                                         button()
-                                            .padding((8.0, 4.0, 8.0, 4.0))
-                                            .font_size(11.0)
-                                            .content(icon_label(Icons::LIGHTNING, "Nudge", 12.0))
+                                            .content(icon_label(Icons::LIGHTNING, "Nudge", 16.0))
                                             .is_enabled(move || {
                                                 active_mode.get() != ShowcaseMode::HarmonicWave
                                             })
@@ -842,25 +759,19 @@ pub fn compositor_shader_showcase() -> Element {
                             )
                             .child(
                                 text_block()
+                                    .dynamic_resource(
+                                        ferroui_base::StyledElement::theme_property(),
+                                        "CaptionTextBlockStyle",
+                                    )
                                     .text(move || {
-                                        let c = pulse_count.get();
-                                        if c == 0 {
+                                        let count = pulse_count.get();
+                                        if count == 0 {
                                             spec.metric.to_string()
                                         } else {
-                                            format!("{} · {}×", spec.metric, c)
+                                            format!("{} · {}×", spec.metric, count)
                                         }
-                                    })
-                                    .font_size(10.5)
-                                    .opacity(0.68)
-                                    .vertical_alignment(VerticalAlignment::Center),
+                                    }),
                             ),
-                    )
-                    .child(
-                        stack_panel()
-                            .spacing(8.0)
-                            .margin((0.0, 10.0, 0.0, 0.0))
-                            .child(subtle_text().text(spec.subtitle).font_size(12.0))
-                            .child(card_control(idx, sim_paused, active_handle.clone())),
                     ),
             );
 
@@ -982,7 +893,7 @@ mod tests {
 
     #[test]
     fn project_board_wraps_without_overlapping_cards() {
-        for (width, columns) in [(400.0, 1), (640.0, 2), (1024.0, 3)] {
+        for (width, columns) in [(400.0, 1), (720.0, 2), (1100.0, 3)] {
             let (points, height) = board_layout(width);
             for (i, point) in points.iter().enumerate() {
                 assert!(point.x as f64 + CARD_W <= width);

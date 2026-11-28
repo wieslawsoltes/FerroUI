@@ -65,7 +65,7 @@ pub(super) fn build() -> Element {
             let id = Rc::new(Cell::new(None::<SpringVisualId>));
             let press_id = id.clone();
             let form_id = approval_id.clone();
-            row = row.child(button().width(72.0).height(40.0).content(digit)
+            row = row.child(button().width(72.0).content(digit)
                 .with(move |button| {
                     let visual: Ref<Visual> = button.clone().upcast();
                     id.set(Some(mount.borrow_mut().attach(&visual, SpringConfig::snappy())));
@@ -108,7 +108,6 @@ pub(super) fn build() -> Element {
         .canvas_top(16.0)
         .width(288.0)
         .height(392.0)
-        .padding(16.0)
         // Physics owns this wrapper's transform. The validation spring owns the
         // inner form, so the two animation systems cannot overwrite each other.
         .child(
@@ -122,40 +121,41 @@ pub(super) fn build() -> Element {
                     ));
                 })
                 .child(
-                    stack_panel()
-                        .spacing(12.0)
-                        .child(
-                            text_block()
-                                .text("Approve review")
-                                .font_size(20.0)
-                                .font_weight(FontWeight::SemiBold),
-                        )
-                        .child(subtle_text().text("Sample approval code: 1234"))
-                        .child(
-                            text_block()
-                                .text(move || {
-                                    if approved.get() {
-                                        "Approved".to_owned()
-                                    } else {
-                                        (0..4)
-                                            .map(|i| if i < pin.get().len() { '●' } else { '○' })
-                                            .collect::<String>()
-                                    }
-                                })
-                                .font_size(24.0),
-                        )
-                        .child(keypad)
-                        .child(
-                            subtle_text()
-                                .text(move || {
-                                    if invalid.get() {
-                                        "Try again with 1234."
-                                    } else {
-                                        "Local interaction sample"
-                                    }
-                                })
-                                .font_size(12.0),
-                        ),
+                    group_box().header("Approve review").content(
+                        stack_panel()
+                            .spacing(12.0)
+                            .child(subtle_text().text("Sample approval code: 1234"))
+                            .child(
+                                text_block()
+                                    .dynamic_resource(
+                                        StyledElement::theme_property(),
+                                        "SubtitleTextBlockStyle",
+                                    )
+                                    .text(move || {
+                                        if approved.get() {
+                                            "Approved".to_owned()
+                                        } else {
+                                            (0..4)
+                                                .map(|i| {
+                                                    if i < pin.get().len() {
+                                                        '●'
+                                                    } else {
+                                                        '○'
+                                                    }
+                                                })
+                                                .collect::<String>()
+                                        }
+                                    }),
+                            )
+                            .child(keypad)
+                            .child(subtle_text().text(move || {
+                                if invalid.get() {
+                                    "Try again with 1234."
+                                } else {
+                                    "Local interaction sample"
+                                }
+                            })),
+                    ),
                 ),
         );
 
@@ -170,44 +170,56 @@ pub(super) fn build() -> Element {
             }
         })
         .height(184.0)
-        .padding(20.0)
         .child(
-            stack_panel()
-                .spacing(12.0)
-                .child(
-                    text_block()
-                        .text("Review package")
-                        .font_size(20.0)
-                        .font_weight(FontWeight::SemiBold),
-                )
-                .child(subtle_text().text("Navigation changes, keyboard flow, and visual polish."))
-                .child(progress_bar().minimum(0.0).maximum(100.0).value(move || {
-                    if approved.get() {
-                        100.0
-                    } else {
-                        75.0
+            group_box().header("Review package").content(
+                stack_panel()
+                    .spacing(12.0)
+                    .child(
+                        subtle_text().text("Navigation changes, keyboard flow, and visual polish."),
+                    )
+                    .child(progress_bar().minimum(0.0).maximum(100.0).value(move || {
+                        if approved.get() {
+                            100.0
+                        } else {
+                            75.0
+                        }
+                    }))
+                    .child(subtle_text().text(move || {
+                        if approved.get() {
+                            "All review steps complete"
+                        } else {
+                            "3 of 4 review steps complete"
+                        }
+                    })),
+            ),
+        );
+    let activity = surface()
+        .canvas_left(move || if width.get() >= 650.0 { 320.0 } else { 16.0 })
+        .canvas_top(move || if width.get() >= 650.0 { 216.0 } else { 624.0 })
+        .width(move || {
+            if width.get() >= 650.0 {
+                (width.get() - 336.0).max(280.0)
+            } else {
+                (width.get() - 32.0).max(280.0)
+            }
+        })
+        .height(192.0)
+        .child(
+            group_box()
+                .header(move || active_command.get())
+                .content(subtle_text().text(move || match active_command.get() {
+                    "Activity" => {
+                        if approved.get() {
+                            "Review approved. All checks are complete."
+                        } else {
+                            "Waiting for the final review approval."
+                        }
                     }
-                }))
-                .child(subtle_text().text(move || {
-                    if approved.get() {
-                        "All review steps complete"
-                    } else {
-                        "3 of 4 review steps complete"
-                    }
+                    "Notes" => "Use clear labels, visible focus, and motion that explains a state change.",
+                    "Settings" => "This workspace follows the application theme. Gravity is an optional interaction experiment.",
+                    _ => "Use the magnetic command bar below to switch this panel. Its controls remain usable while cards move.",
                 })),
         );
-    let activity = surface().canvas_left(move || if width.get() >= 650.0 { 320.0 } else { 16.0 })
-        .canvas_top(move || if width.get() >= 650.0 { 216.0 } else { 624.0 })
-        .width(move || if width.get() >= 650.0 { (width.get() - 336.0).max(280.0) } else { (width.get() - 32.0).max(280.0) })
-        .height(192.0).padding(20.0)
-        .child(stack_panel().spacing(12.0)
-            .child(text_block().text(move || active_command.get()).font_size(20.0).font_weight(FontWeight::SemiBold))
-            .child(subtle_text().text(move || match active_command.get() {
-                "Activity" => if approved.get() { "Review approved. All checks are complete." } else { "Waiting for the final review approval." },
-                "Notes" => "Use clear labels, visible focus, and motion that explains a state change.",
-                "Settings" => "This workspace follows the application theme. Gravity is an optional interaction experiment.",
-                _ => "Use the magnetic command bar below to switch this panel. Its controls remain usable while cards move.",
-            })));
 
     let attach: Rc<dyn Fn()> = {
         let host = host.clone();

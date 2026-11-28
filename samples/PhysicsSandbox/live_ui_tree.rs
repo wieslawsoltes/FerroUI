@@ -12,7 +12,7 @@ use crate::icons::{icon_label, Icons};
 use crate::showcase_style::{page_header, selection_button, subtle_text, surface};
 use ferroui_base::input::InputElement;
 use ferroui_base::layout::{HorizontalAlignment, Orientation, VerticalAlignment};
-use ferroui_base::media::{FontWeight, MatrixTransform, TextWrapping};
+use ferroui_base::media::{MatrixTransform, TextWrapping};
 use ferroui_base::threading::DispatcherTimer;
 use ferroui_base::{Matrix, Rect, Ref, StyledElement, Visual};
 use ferroui_controls::{Border, Canvas, Dock, StackPanel};
