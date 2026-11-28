@@ -730,12 +730,11 @@ impl ValueStore {
 
     /// The value of a styled property: the effective value, else the inherited
     /// value, else the default value.
-    // Pinned: with `#[inline]` alone, the one shared instance per type became a call of its own in
-    // the fat-LTO dist build once the typed routes of the codec added callers (+15 instructions per
-    // read of an unset or local value, #1015). The cold parts (`inherited_or_default`, the
-    // metadata default) are out of line, so the inlined read is the find, the cast and the
-    // single default.
-    #[inline(always)]
+    // Small enough to be inlined into every accessor, and the accessors into their callers, as
+    // in v0.5.0: the cold parts are out of line (`inherited_or_default`, the metadata default of
+    // `StyledProperty::default_for`). Forced inline, it made the accessors too large to be
+    // inlined themselves in the fat-LTO dist build (#1506).
+    #[inline]
     pub fn get_value<T: StyledValue>(&self, owner: &FerroObject, property: &'static StyledProperty<T>) -> T {
         // <!> Performance critical method.
         {

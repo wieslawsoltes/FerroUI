@@ -632,8 +632,7 @@ impl FerroObject {
     }
 
     /// Gets a property value.
-    // Pinned with `ValueStore::get_value`: no caller depends on the inliner's budget.
-    #[inline(always)]
+    #[inline]
     pub fn get_value<T: crate::StyledValue>(&self, property: &'static StyledProperty<T>) -> T {
         self.values.get_value(self, property)
     }
