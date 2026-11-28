@@ -145,7 +145,7 @@ pub(super) fn build() -> Element {
                 transforms.borrow_mut()[index] = Some(transform);
             })
             .on_pointer_pressed(move |e| {
-                if e.handled() {
+                if e.handled() || !e.get_current_point(None).properties.is_left_button_pressed {
                     return;
                 }
                 if let Some(row) = row_ref.get_untracked() {

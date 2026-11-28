@@ -43,17 +43,21 @@ impl PreviewQueue {
         }
     }
 
-    fn apply(&mut self, engine: &mut SandboxEngine, paused: bool) -> bool {
-        let Some(payload) = self.pending.take() else {
-            return false;
-        };
-        let Some(blueprint) = payload.downcast_ref::<CompiledPhysicsBlueprint>() else {
-            return false;
-        };
+    fn apply(&mut self, engine: &mut SandboxEngine, paused: bool) -> Option<String> {
+        let payload = self.pending.take()?;
+        let blueprint = payload.downcast_ref::<CompiledPhysicsBlueprint>()?;
         engine.load_from_blueprint(blueprint);
         engine.paused = paused;
+        let summary = format!(
+            "{} bodies · {} joints · {} fields · {} soft bodies · {} cloths",
+            blueprint.bodies.len(),
+            blueprint.joints.len(),
+            blueprint.force_fields.len(),
+            blueprint.soft_bodies.len(),
+            blueprint.cloths.len()
+        );
         self.applied = Some(payload);
-        true
+        Some(summary)
     }
 }
 
@@ -100,6 +104,15 @@ pub fn node_graph_physics_studio() -> Element {
     let editor_version = signal(0u64);
     let wide = signal(true);
     let compact_preview = signal(std::env::var("FERROUI_GRAPH_VIEW").as_deref() == Ok("preview"));
+    let show_preview = signal(std::env::var("FERROUI_GRAPH_VIEW").as_deref() == Ok("preview"));
+    let preview_active = memo(move |_| {
+        preview_visible.get()
+            && if wide.get() {
+                show_preview.get()
+            } else {
+                compact_preview.get()
+            }
+    });
     let graph = Rc::new(RefCell::new(
         active_template.get_untracked().build(&registry),
     ));
@@ -133,23 +146,15 @@ pub fn node_graph_physics_studio() -> Element {
                 status.set("Connect a Scene Output node to generate a physics preview.".into());
                 return;
             };
-            if let Some(blueprint) = payload.downcast_ref::<CompiledPhysicsBlueprint>() {
-                summary.set_if_changed(format!(
-                    "{} bodies · {} joints · {} fields · {} soft bodies · {} cloths",
-                    blueprint.bodies.len(),
-                    blueprint.joints.len(),
-                    blueprint.force_fields.len(),
-                    blueprint.soft_bodies.len(),
-                    blueprint.cloths.len()
-                ));
-            }
             let changed = queue.borrow_mut().stage(payload);
             pending.set(changed);
             if changed {
-                status.set(if live.get_untracked() == Some(true) {
-                    "Updating the preview…".into()
-                } else {
+                status.set(if live.get_untracked() != Some(true) {
                     "Changes are ready. Choose Apply changes to rebuild the preview.".into()
+                } else if !preview_active.get_untracked() {
+                    "Preview changes are ready. Show the simulation to apply them.".into()
+                } else {
+                    "Updating the preview…".into()
                 });
             } else {
                 status.set("Preview is up to date.".into());
@@ -160,9 +165,12 @@ pub fn node_graph_physics_studio() -> Element {
         let mut graph = graph.borrow_mut();
         evaluate_graph(&mut graph, &registry, 0.0);
         on_evaluated(&graph);
-        queue
+        if let Some(applied_summary) = queue
             .borrow_mut()
-            .apply(&mut engine.borrow_mut(), paused.get_untracked());
+            .apply(&mut engine.borrow_mut(), paused.get_untracked())
+        {
+            summary.set(applied_summary);
+        }
         pending.set(false);
         status.set(
             "Edit a parameter or connect two ports. The preview follows valid graph changes."
@@ -178,13 +186,17 @@ pub fn node_graph_physics_studio() -> Element {
         let queue = queue.clone();
         let engine = engine.clone();
         timer.tick(move |_| {
-            if live.get_untracked() != Some(true) || !pending.get_untracked() {
+            if live.get_untracked() != Some(true)
+                || !pending.get_untracked()
+                || !preview_active.get_untracked()
+            {
                 return;
             }
-            if queue
+            if let Some(applied_summary) = queue
                 .borrow_mut()
                 .apply(&mut engine.borrow_mut(), paused.get_untracked())
             {
+                summary.set_if_changed(applied_summary);
                 pending.set(false);
                 status.set("Preview is up to date.".into());
             }
@@ -202,7 +214,6 @@ pub fn node_graph_physics_studio() -> Element {
     );
     // Editing starts at a readable scale. Dock the live result explicitly when
     // comparing the definition with its simulation; compact layouts use a tab.
-    let show_preview = signal(std::env::var("FERROUI_GRAPH_VIEW").as_deref() == Ok("preview"));
     {
         let graph = graph.clone();
         let registry = registry.clone();
@@ -224,9 +235,12 @@ pub fn node_graph_physics_studio() -> Element {
             let mut next = template.build(&registry);
             evaluate_graph(&mut next, &registry, 0.0);
             evaluated(&next);
-            queue
+            if let Some(applied_summary) = queue
                 .borrow_mut()
-                .apply(&mut engine.borrow_mut(), paused.get_untracked());
+                .apply(&mut engine.borrow_mut(), paused.get_untracked())
+            {
+                summary.set_if_changed(applied_summary);
+            }
             pending.set(false);
             status.set(format!(
                 "{} loaded. Edit its parameters to explore the result.",
@@ -264,10 +278,11 @@ pub fn node_graph_physics_studio() -> Element {
                 .content("Apply changes")
                 .is_enabled(move || pending.get())
                 .on_click(move |_| {
-                    if apply_queue
+                    if let Some(applied_summary) = apply_queue
                         .borrow_mut()
                         .apply(&mut apply_engine.borrow_mut(), paused.get_untracked())
                     {
+                        summary.set_if_changed(applied_summary);
                         pending.set(false);
                         status.set("Changes applied to the preview.".into());
                     }
@@ -455,7 +470,7 @@ mod tests {
         assert!(queue.pending.is_none());
         assert!(queue.stage(Arc::new(CompiledPhysicsBlueprint::default())));
         let mut engine = SandboxEngine::new_cpu();
-        assert!(queue.apply(&mut engine, false));
+        assert!(queue.apply(&mut engine, false).is_some());
         for _ in 0..3 {
             engine.step(1.0 / 60.0);
         }
@@ -463,5 +478,43 @@ mod tests {
             engine.history.is_empty(),
             "graph previews must not allocate hidden playback snapshots"
         );
+    }
+
+    #[test]
+    fn staging_changes_preserves_the_running_scene_until_apply_and_reports_applied_counts() {
+        let first: ScenePayload = Arc::new(CompiledPhysicsBlueprint::default());
+        let mut next = CompiledPhysicsBlueprint::default();
+        next.soft_bodies
+            .push(ferroui_nodegraph::physics_nodes::SoftBodySpec {
+                center: Vec2::new(5.0, 4.0),
+                radius: 0.75,
+                ring_points: 8,
+                pressure: 12.0,
+                color: 0xFF00_78D4,
+            });
+        let next: ScenePayload = Arc::new(next);
+        let mut queue = PreviewQueue::default();
+        let mut engine = SandboxEngine::new_cpu();
+        queue.stage(first.clone());
+        assert_eq!(
+            queue.apply(&mut engine, false).as_deref(),
+            Some("0 bodies · 0 joints · 0 fields · 0 soft bodies · 0 cloths")
+        );
+        engine.step(1.0 / 60.0);
+        let running_time = engine.sim_time;
+
+        assert!(queue.stage(next));
+        assert!(Arc::ptr_eq(queue.applied.as_ref().unwrap(), &first));
+        assert!(engine.soft_bodies.is_empty());
+        assert_eq!(engine.sim_time, running_time);
+
+        assert_eq!(
+            queue.apply(&mut engine, true).as_deref(),
+            Some("0 bodies · 0 joints · 0 fields · 1 soft bodies · 0 cloths")
+        );
+        assert!(engine.paused);
+        assert_eq!(engine.soft_bodies.len(), 1);
+        assert_eq!(engine.sim_time, 0.0);
+        assert!(queue.pending.is_none());
     }
 }

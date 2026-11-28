@@ -5,6 +5,14 @@ use ferroui_controls::primitives::ToggleButton;
 use ferroui_controls::{Border, Button, TextBlock};
 use ferroui_view::prelude::*;
 
+/// The shell owns the page title in compact navigation; standalone workspaces
+/// and expanded navigation keep the same heading in their page content.
+#[derive(Clone, Copy)]
+pub(crate) struct ShellPageHeader {
+    pub visible: Signal<bool>,
+    pub title: Memo<&'static str>,
+}
+
 /// A stock toggle used for exclusive selection: selecting it again preserves the current page.
 pub(crate) fn selection_button<T: Copy + PartialEq + 'static>(
     selected: Signal<T>,
@@ -33,13 +41,23 @@ pub(crate) fn subtle_text() -> El<TextBlock> {
     text_block().text_wrapping(TextWrapping::Wrap)
 }
 
+pub(crate) fn page_title(title: &'static str) -> El<TextBlock> {
+    let shell = use_context::<ShellPageHeader>();
+    text_block()
+        .text(title)
+        .is_visible(move || {
+            shell.is_none_or(|header| !header.visible.get() || header.title.get() != title)
+        })
+        .dynamic_resource(
+            ferroui_base::StyledElement::theme_property(),
+            "TitleTextBlockStyle",
+        )
+}
+
 pub(crate) fn page_header(title: &'static str, description: &'static str) -> Element {
     stack_panel()
         .spacing(6.0)
-        .child(text_block().text(title).dynamic_resource(
-            ferroui_base::StyledElement::theme_property(),
-            "TitleTextBlockStyle",
-        ))
+        .child(page_title(title))
         .child(subtle_text().text(description))
         .into()
 }

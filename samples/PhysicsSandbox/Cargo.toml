@@ -55,6 +55,10 @@ ferroui-direct2d = { workspace = true, optional = true }
 [build-dependencies]
 ferroui-build = { workspace = true }
 
+[dev-dependencies]
+ferroui-base = { workspace = true, features = ["testing"] }
+ferroui-controls = { workspace = true, features = ["testing"] }
+
 [[bin]]
 name = "physics-studio-preview"
 path = "preview.rs"

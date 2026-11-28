@@ -75,13 +75,10 @@ pub(super) fn build() -> Element {
         .enumerate()
     {
         position_buttons = position_buttons.child(
-            toggle_button()
-                .content(label)
-                .is_checked(move || Some(selected_corner.get() == index))
-                .on_click(move |_| {
-                    selected_corner.set(index);
-                    status.set(format!("Inspector moved to {}.", label.to_lowercase()));
-                }),
+            selection_button(selected_corner, index, move || {
+                status.set(format!("Inspector moved to {}.", label.to_lowercase()));
+            })
+            .content(label),
         );
     }
     let mut size_buttons = stack_panel()
@@ -90,13 +87,10 @@ pub(super) fn build() -> Element {
     for (index, label, scale) in [(0, "Compact", 0.88), (1, "Normal", 1.0), (2, "Large", 1.12)] {
         let spring = size_spring.clone();
         size_buttons = size_buttons.child(
-            toggle_button()
-                .content(label)
-                .is_checked(move || Some(size_mode.get() == index))
-                .on_click(move |_| {
-                    size_mode.set(index);
-                    spring.borrow_mut().set_target(scale);
-                }),
+            selection_button(size_mode, index, move || {
+                spring.borrow_mut().set_target(scale);
+            })
+            .content(label),
         );
     }
 
@@ -109,7 +103,7 @@ pub(super) fn build() -> Element {
         .padding((12.0, 8.0, 12.0, 8.0))
         .node_ref(drag_handle)
         .on_pointer_pressed(move |e| {
-            if e.handled() {
+            if e.handled() || !e.get_current_point(None).properties.is_left_button_pressed {
                 return;
             }
             if let Some(handle) = drag_handle.get_untracked() {
@@ -145,7 +139,12 @@ pub(super) fn build() -> Element {
         })
         .on_pointer_released(move |e| {
             if let Some(p) = up.borrow_mut().as_mut() {
+                if !p.card.is_dragging {
+                    return;
+                }
                 p.end_drag();
+            } else {
+                return;
             }
             e.pointer().capture(None);
             e.set_handled(true);

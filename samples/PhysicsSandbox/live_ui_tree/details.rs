@@ -95,7 +95,7 @@ pub(super) fn build() -> Element {
         .padding((16.0, 12.0, 16.0, 12.0))
         .node_ref(handle_ref)
         .on_pointer_pressed(move |e| {
-            if e.handled() {
+            if e.handled() || !e.get_current_point(None).properties.is_left_button_pressed {
                 return;
             }
             if let Some(handle) = handle_ref.get_untracked() {

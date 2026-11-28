@@ -292,22 +292,19 @@ pub(super) fn build() -> Element {
         let id = Rc::new(Cell::new(None::<SpringVisualId>));
         let clicked_id = id.clone();
         commands = commands.child(
-            toggle_button()
-                .content(label)
-                .is_checked(move || Some(active_command.get() == label))
-                .with(move |button| {
-                    let visual: Ref<Visual> = button.clone().upcast();
-                    let mut driver = mount.borrow_mut();
-                    let sid = driver.attach(&visual, SpringConfig::gentle());
-                    driver.configure_magnetic_hover(sid, 100.0, 5.0, 0.04);
-                    id.set(Some(sid));
-                })
-                .on_click(move |_| {
-                    active_command.set(label);
-                    if let Some(id) = clicked_id.get() {
-                        animate.borrow_mut().impulse_pop(id, 1.8);
-                    }
-                }),
+            selection_button(active_command, label, move || {
+                if let Some(id) = clicked_id.get() {
+                    animate.borrow_mut().impulse_pop(id, 1.8);
+                }
+            })
+            .content(label)
+            .with(move |button| {
+                let visual: Ref<Visual> = button.clone().upcast();
+                let mut driver = mount.borrow_mut();
+                let sid = driver.attach(&visual, SpringConfig::gentle());
+                driver.configure_magnetic_hover(sid, 100.0, 5.0, 0.04);
+                id.set(Some(sid));
+            }),
         );
     }
     let hover = dock_springs.clone();

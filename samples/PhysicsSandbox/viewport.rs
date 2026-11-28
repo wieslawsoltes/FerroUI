@@ -18,6 +18,7 @@ use ferroui_base::media::{
     Typeface,
 };
 use ferroui_base::platform::IGeometryContext;
+use ferroui_base::reactive::Subscription;
 use ferroui_base::threading::DispatcherTimer;
 use ferroui_base::utilities::locale;
 use ferroui_base::{
@@ -131,6 +132,8 @@ pub struct PhysicsViewport {
     base: Control,
     engine: RefCell<Option<Rc<RefCell<SandboxEngine>>>>,
     timer: Rc<DispatcherTimer>,
+    attached: Cell<bool>,
+    visibility_subscription: RefCell<Option<Subscription>>,
     last_tick: Cell<Instant>,
     last_telemetry: Cell<Instant>,
     on_tick: RefCell<Option<Rc<dyn Fn(&SandboxEngine)>>>,
@@ -198,15 +201,13 @@ impl InputElementImpl for PhysicsViewport {
 impl VisualImpl for PhysicsViewport {
     fn on_attached_to_visual_tree(this: &Self, e: &VisualTreeAttachmentEventArgs) {
         Self::parent_on_attached_to_visual_tree(this, e);
-        this.last_tick.set(Instant::now());
-        this.timer.start();
+        this.attached.set(true);
+        this.update_clock();
     }
 
     fn on_detached_from_visual_tree(this: &Self, e: &VisualTreeAttachmentEventArgs) {
-        this.timer.stop();
-        if let Some(engine) = this.engine.borrow().as_ref() {
-            engine.borrow_mut().on_pointer_released();
-        }
+        this.attached.set(false);
+        this.update_clock();
         Self::parent_on_detached_from_visual_tree(this, e);
     }
 
@@ -312,6 +313,8 @@ impl PhysicsViewport {
             // Binding supplies the engine. Never allocate an unused world/GPU adapter here.
             engine: RefCell::new(None),
             timer: DispatcherTimer::new(),
+            attached: Cell::new(false),
+            visibility_subscription: RefCell::new(None),
             last_tick: Cell::new(Instant::now()),
             last_telemetry: Cell::new(Instant::now()),
             on_tick: RefCell::new(None),
@@ -348,6 +351,13 @@ impl PhysicsViewport {
 
         this.timer.set_interval(Duration::from_secs_f64(1.0 / 60.0));
         let weak = this.downgrade();
+        *this.visibility_subscription.borrow_mut() =
+            Some(this.is_effectively_visible_changed(move || {
+                if let Some(viewport) = weak.upgrade() {
+                    viewport.update_clock();
+                }
+            }));
+        let weak = this.downgrade();
         this.timer.tick(move |_| {
             let Some(vp) = weak.upgrade() else {
                 return;
@@ -383,7 +393,33 @@ impl PhysicsViewport {
     ) {
         *self.engine.borrow_mut() = Some(engine);
         *self.on_tick.borrow_mut() = Some(on_tick);
+        self.update_clock();
         self.invalidate_visual();
+    }
+
+    /// An attached but hidden preview must not keep advancing a world in the background.
+    /// Resume from the same state without feeding the time spent hidden into fixed-step catch-up.
+    fn update_clock(&self) {
+        if self.attached.get() && self.is_effectively_visible() && self.engine.borrow().is_some() {
+            if !self.timer.is_enabled() {
+                self.release_interaction();
+                self.last_tick.set(Instant::now());
+                self.timer.start();
+            }
+        } else {
+            self.timer.stop();
+            self.release_interaction();
+        }
+    }
+
+    fn release_interaction(&self) {
+        if let Some(engine) = self.engine.borrow().as_ref() {
+            // Telemetry callbacks may hide their own viewport while reading this world.
+            // Its clock is already stopped; if borrowed, release before the next resume.
+            if let Ok(mut simulation) = engine.try_borrow_mut() {
+                simulation.on_pointer_released();
+            }
+        }
     }
 
     fn screen_to_world(&self, pt: Point) -> Vec2 {
@@ -1223,4 +1259,69 @@ fn viewport_transform(width: f64, height: f64) -> (f64, f64, f64) {
     let ox = (width - WORLD_WIDTH as f64 * scale) * 0.5;
     let oy = (height - WORLD_HEIGHT as f64 * scale) * 0.5;
     (scale, ox, oy)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use ferroui_base::media::text_formatting::testing::TextTestScope;
+    use ferroui_base::platform::IPlatformRenderInterface;
+    use ferroui_base::{FerroLocator, LocatorExtensions};
+    use ferroui_controls::testing::{TestServices, UnitTestApplication};
+    use ferroui_controls::{Border, Window};
+
+    #[test]
+    fn hidden_preview_suspends_its_clock_and_detached_visibility_cannot_restart_it() {
+        let _text = TextTestScope::new();
+        let render = FerroLocator::current()
+            .get_service::<dyn IPlatformRenderInterface>()
+            .expect("text test render services");
+        let _app =
+            UnitTestApplication::start(TestServices::styled_window().with_render_interface(render));
+        let engine = Rc::new(RefCell::new(SandboxEngine::new_cpu()));
+        engine.borrow_mut().paused = true;
+        let viewport = PhysicsViewport::new();
+        viewport.bind_engine(engine.clone(), Rc::new(|_| {}));
+        assert!(!viewport.timer.is_enabled());
+
+        let parent = Border::new();
+        parent.set_is_visible(false);
+        parent.set_child(viewport.clone());
+        let window = Window::new();
+        window.set_content(Some(Control::boxed(&parent)));
+        window.show();
+        assert!(viewport.attached.get());
+        assert!(!viewport.timer.is_enabled());
+
+        parent.set_is_visible(true);
+        assert!(viewport.timer.is_enabled());
+        {
+            let _telemetry_read = engine.borrow();
+            parent.set_is_visible(false);
+        }
+        assert!(!viewport.timer.is_enabled());
+        viewport
+            .last_tick
+            .set(Instant::now() - Duration::from_secs(30));
+        let resumed_at = Instant::now();
+        parent.set_is_visible(true);
+        assert!(viewport.timer.is_enabled());
+        assert!(viewport.last_tick.get() >= resumed_at);
+        assert!(
+            engine.borrow().paused,
+            "visibility must preserve the user's pause state"
+        );
+
+        viewport.set_is_visible(false);
+        assert!(!viewport.timer.is_enabled());
+        viewport.set_is_visible(true);
+        assert!(viewport.timer.is_enabled());
+        window.set_content(None);
+        assert!(!viewport.attached.get());
+        assert!(!viewport.timer.is_enabled());
+        parent.set_is_visible(false);
+        parent.set_is_visible(true);
+        assert!(!viewport.timer.is_enabled());
+        window.close();
+    }
 }

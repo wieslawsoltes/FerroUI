@@ -15,12 +15,14 @@ use catalog::{build_home_page, StudioPage};
 
 use crate::icons::{icon_label, icon_view, nav_icon, Icons};
 use crate::scenes::{SandboxEngine, SceneKind};
+use crate::showcase_style::ShellPageHeader;
 use ferroui_base::layout::{HorizontalAlignment, Orientation, VerticalAlignment};
 use ferroui_base::styling::ThemeVariant;
 use ferroui_base::{BoxedValue, Ref};
 use ferroui_controls::{
-    Application, Control, NavigationView, NavigationViewBackButtonVisible, NavigationViewItem,
-    NavigationViewItemHeader, NavigationViewPaneDisplayMode,
+    Application, Control, NavigationView, NavigationViewBackButtonVisible,
+    NavigationViewDisplayMode, NavigationViewItem, NavigationViewItemHeader,
+    NavigationViewPaneDisplayMode,
 };
 use ferroui_view::prelude::*;
 use std::cell::RefCell;
@@ -37,6 +39,11 @@ pub fn physics_sandbox() -> Element {
         engine.borrow_mut().load_scene(kind);
     }
     let active_page = signal(initial_page);
+    let compact_header_visible = signal(true);
+    provide_context(ShellPageHeader {
+        visible: compact_header_visible,
+        title: memo(move |_| active_page.get().title()),
+    });
     let pane_open = signal(true);
     let is_dark_theme = signal(
         Application::current()
@@ -170,8 +177,13 @@ pub fn physics_sandbox() -> Element {
         .on_changed(NavigationView::is_pane_open_property(), move |open| {
             pane_open.set_if_changed(*open);
         })
+        .on_changed(NavigationView::display_mode_property(), move |mode| {
+            compact_header_visible.set_if_changed(*mode != NavigationViewDisplayMode::Expanded);
+        })
         .with(move |nav: &Ref<NavigationView>| {
             pane_open.set_if_changed(nav.is_pane_open());
+            compact_header_visible
+                .set_if_changed(nav.display_mode() != NavigationViewDisplayMode::Expanded);
             let mut entries = nav_entries_setup.borrow_mut();
             let add_header = |title: &str| {
                 let hdr = NavigationViewItemHeader::new();

@@ -2,7 +2,7 @@
 
 use crate::icons::{icon_label, Icons};
 use crate::scenes::{SandboxEngine, SceneKind, SolverProfile, SpringPreset, ToolMode};
-use crate::showcase_style::subtle_text;
+use crate::showcase_style::{page_title, selection_button, subtle_text};
 use crate::viewport::PhysicsViewport;
 use ferroui_base::layout::HorizontalAlignment;
 use ferroui_controls::{Dock, GroupBox, Slider};
@@ -173,13 +173,10 @@ pub(crate) fn scene_workspace(engine: Rc<RefCell<SandboxEngine>>) -> Element {
         }
         let eng = engine.clone();
         tools_row = tools_row.child(
-            toggle_button()
-                .is_checked(move || Some(active_tool.get() == tool))
-                .content(icon_label(ic, tool.label(), 13.0))
-                .on_click(move |_| {
-                    eng.borrow_mut().tool = tool;
-                    active_tool.set(tool);
-                }),
+            selection_button(active_tool, tool, move || {
+                eng.borrow_mut().tool = tool;
+            })
+            .content(icon_label(ic, tool.label(), 13.0)),
         );
     }
 
@@ -189,10 +186,7 @@ pub(crate) fn scene_workspace(engine: Rc<RefCell<SandboxEngine>>) -> Element {
         .child(
             stack_panel()
                 .spacing(12.0)
-                .child(text_block().text(scene.title()).dynamic_resource(
-                    ferroui_base::StyledElement::theme_property(),
-                    "TitleTextBlockStyle",
-                ))
+                .child(page_title(scene.title()))
                 .child(subtle_text().text(scene.hint()))
                 .child(
                     transport.child(
@@ -217,26 +211,20 @@ pub(crate) fn scene_workspace(engine: Rc<RefCell<SandboxEngine>>) -> Element {
         let eng = engine.clone();
         let label = format!("{}K", count / 1024);
         pcount_row = pcount_row.child(
-            toggle_button()
-                .is_checked(move || Some(active_pcount.get() == count))
-                .content(label)
-                .on_click(move |_| {
-                    eng.borrow_mut().set_particle_count(count);
-                    active_pcount.set(count);
-                }),
+            selection_button(active_pcount, count, move || {
+                eng.borrow_mut().set_particle_count(count);
+            })
+            .content(label),
         );
     }
     let mut solver_row = wrap_panel().item_spacing(6.0).line_spacing(6.0);
     for prof in SolverProfile::ALL {
         let eng = engine.clone();
         solver_row = solver_row.child(
-            toggle_button()
-                .is_checked(move || Some(active_solver.get() == prof))
-                .content(prof.label())
-                .on_click(move |_| {
-                    eng.borrow_mut().set_solver_profile(prof);
-                    active_solver.set(prof);
-                }),
+            selection_button(active_solver, prof, move || {
+                eng.borrow_mut().set_solver_profile(prof);
+            })
+            .content(prof.label()),
         );
     }
 
@@ -353,13 +341,10 @@ pub(crate) fn scene_workspace(engine: Rc<RefCell<SandboxEngine>>) -> Element {
     for preset in SpringPreset::ALL {
         let eng = engine.clone();
         preset_wrap = preset_wrap.child(
-            toggle_button()
-                .is_checked(move || Some(active_preset.get() == preset))
-                .content(preset.label())
-                .on_click(move |_| {
-                    eng.borrow_mut().set_spring_preset(preset);
-                    active_preset.set(preset);
-                }),
+            selection_button(active_preset, preset, move || {
+                eng.borrow_mut().set_spring_preset(preset);
+            })
+            .content(preset.label()),
         );
     }
     let spring_card =

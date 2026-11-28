@@ -1,7 +1,7 @@
 //! A Fluent project board with compositor-driven motion and editable stock controls.
 
 use crate::icons::{icon_label, Icons};
-use crate::showcase_style::{page_header, subtle_text, surface};
+use crate::showcase_style::{page_header, selection_button, subtle_text, surface};
 use ferroui_base::input::InputElement;
 use ferroui_base::layout::{Orientation, VerticalAlignment};
 use ferroui_base::media::effects::{IImmutableEffect, ImmutableCustomEffect};
@@ -402,13 +402,11 @@ pub fn compositor_shader_showcase() -> Element {
     for mode in ShowcaseMode::ALL {
         let install = install_mode.clone();
         mode_row = mode_row.child(
-            toggle_button()
-                .is_checked(move || Some(active_mode.get() == mode))
-                .content(icon_label(mode.icon(), mode.label(), 14.0))
-                .on_click(move |_| {
-                    active_mode.set(mode);
-                    install(mode);
-                }),
+            selection_button(active_mode, mode, move || install(mode)).content(icon_label(
+                mode.icon(),
+                mode.label(),
+                14.0,
+            )),
         );
     }
 
@@ -436,18 +434,15 @@ pub fn compositor_shader_showcase() -> Element {
         let pctrl = physics_ctrl.clone();
         let ah = active_handle.clone();
         shader_row = shader_row.child(
-            toggle_button()
-                .is_checked(move || Some(shader_mode.get() == sm))
-                .content(icon_label(ic, lbl, 13.0))
-                .on_click(move |_| {
-                    shader_mode.set(sm);
-                    if let Some(ctrl) = pctrl.borrow().as_ref() {
-                        ctrl.set_shader_mode(sm);
-                    }
-                    if let Some(h) = ah.borrow().as_ref() {
-                        h.wake();
-                    }
-                }),
+            selection_button(shader_mode, sm, move || {
+                if let Some(ctrl) = pctrl.borrow().as_ref() {
+                    ctrl.set_shader_mode(sm);
+                }
+                if let Some(h) = ah.borrow().as_ref() {
+                    h.wake();
+                }
+            })
+            .content(icon_label(ic, lbl, 13.0)),
         );
     }
 
@@ -464,15 +459,12 @@ pub fn compositor_shader_showcase() -> Element {
     for sp in ShowcaseSpring::ALL {
         let pctrl = physics_ctrl.clone();
         spring_row = spring_row.child(
-            toggle_button()
-                .is_checked(move || Some(spring_preset.get() == sp))
-                .content(sp.label())
-                .on_click(move |_| {
-                    spring_preset.set(sp);
-                    if let Some(ctrl) = pctrl.borrow().as_ref() {
-                        ctrl.set_spring_config(sp.config());
-                    }
-                }),
+            selection_button(spring_preset, sp, move || {
+                if let Some(ctrl) = pctrl.borrow().as_ref() {
+                    ctrl.set_spring_config(sp.config());
+                }
+            })
+            .content(sp.label()),
         );
     }
 
