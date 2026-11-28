@@ -109,6 +109,8 @@ struct Runtime {
     current_pivot_item: Option<WeakRef<PivotItem>>,
     /// Between the first scroll gesture of a manipulation and its end.
     in_manipulation: bool,
+    /// The native sequence owning a deferred cancellation or end callback.
+    manipulation_id: i32,
     /// WinUI's `m_isDirectManipulationInProgress`: the neighbours are shown while it is set.
     is_direct_manipulation_in_progress: bool,
     pivot_drag_direction: PivotAnimationDirection,
@@ -127,6 +129,7 @@ impl Default for Runtime {
             previous_selected_index: -1,
             current_pivot_item: None,
             in_manipulation: false,
+            manipulation_id: 0,
             is_direct_manipulation_in_progress: false,
             pivot_drag_direction: PivotAnimationDirection::Center,
             keyboard_focus_to_next_pivot_item_pending: false,
@@ -684,6 +687,11 @@ impl Pivot {
         else {
             return false;
         };
+        let id = self.runtime.borrow().manipulation_id;
+        if !self.runtime.borrow().in_manipulation {
+            // A pre-threshold contact has no displaced section to restore.
+            return recognizer.cancel();
+        }
         let offset = match self.machine.try_borrow() {
             Ok(machine) => machine.static_viewport_offset(),
             Err(_) => {
@@ -693,7 +701,9 @@ impl Pivot {
                 Dispatcher::ui_thread().post_local(
                     move || {
                         if let Some(this) = weak.upgrade() {
-                            this.cancel_manipulation();
+                            if this.runtime.borrow().manipulation_id == id {
+                                this.cancel_manipulation();
+                            }
                         }
                     },
                     DispatcherPriority::INPUT,
@@ -709,7 +719,12 @@ impl Pivot {
                 presenter.set_current_value(ScrollContentPresenter::offset_property(), position);
             }
         }
-        recognizer.cancel()
+        // Restoring the offset raises property notifications. A callback can
+        // already have ended this sequence and started another one.
+        if self.runtime.borrow().manipulation_id == id {
+            recognizer.cancel();
+        }
+        true
     }
 
     pub fn is_header_items_carousel_enabled(&self) -> bool {
@@ -795,6 +810,13 @@ impl Pivot {
     #[cfg(test)]
     pub(crate) fn panel_part(&self) -> Option<Ref<PivotPanel>> {
         self.parts.borrow().panel.clone()
+    }
+
+    /// Delivers an application callback under the state transition's borrow.
+    #[cfg(test)]
+    pub(crate) fn during_transition_for_tests(&self, callback: impl FnOnce()) {
+        let _machine = self.machine.borrow_mut();
+        callback();
     }
 
     /// The headers, for the tests.
@@ -984,13 +1006,14 @@ impl Pivot {
     }
 
     /// The first scroll gesture of a manipulation (WinUI's `DirectManipulationStarted`).
-    fn on_scroll_gesture(&self, _e: &ScrollGestureEventArgs) {
+    fn on_scroll_gesture(&self, e: &ScrollGestureEventArgs) {
         if self.runtime.borrow().in_manipulation {
             return;
         }
         {
             let mut runtime = self.runtime.borrow_mut();
             runtime.in_manipulation = true;
+            runtime.manipulation_id = e.id();
             runtime.is_direct_manipulation_in_progress = true;
         }
         let direction = self.runtime.borrow().pivot_drag_direction;
@@ -1000,20 +1023,26 @@ impl Pivot {
     /// The manipulation and its inertia ended, the scroll viewer snapped to a section: the view
     /// is final (WinUI's last `ViewChanging` of the inertia, then `ViewChanged` and
     /// `DirectManipulationCompleted`).
-    fn on_scroll_gesture_ended(&self, _e: &ScrollGestureEndedEventArgs) {
-        if !self.runtime.borrow().in_manipulation {
-            return;
+    fn on_scroll_gesture_ended(&self, e: &ScrollGestureEndedEventArgs) {
+        {
+            let mut runtime = self.runtime.borrow_mut();
+            if !runtime.in_manipulation || runtime.manipulation_id != e.id() {
+                return;
+            }
+            runtime.in_manipulation = false;
+            runtime.manipulation_id = 0;
+            runtime.is_direct_manipulation_in_progress = false;
         }
-        self.runtime.borrow_mut().in_manipulation = false;
         let offset = self.scroll_offset();
         let section_offset = self.runtime.borrow().section_offset;
         self.with_machine(move |machine, cb| {
             machine.view_changed_event(cb, true, offset, offset, section_offset);
             machine.final_view_event(cb);
         });
-        self.runtime.borrow_mut().is_direct_manipulation_in_progress = false;
-        let direction = self.runtime.borrow().pivot_drag_direction;
-        self.update_visible_content(self.selected_index(), direction);
+        if !self.runtime.borrow().in_manipulation {
+            let direction = self.runtime.borrow().pivot_drag_direction;
+            self.update_visible_content(self.selected_index(), direction);
+        }
     }
 
     /// WinUI's `UpdateVisibleContent`: the selected item is shown; while a manipulation runs its
