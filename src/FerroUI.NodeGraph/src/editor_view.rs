@@ -5,13 +5,16 @@
 //! input controls inherit the application's stock control themes.
 
 use crate::canvas::{VisualGraphState, WireBackdropLayer};
-use crate::editor_commands::{command_toolbar, component_ribbon, menu_bar, native_context_menu};
+use crate::editor_commands::{
+    command_toolbar, component_ribbon, menu_bar, native_context_menu, EditorCommand,
+};
 use crate::editor_inspector::{selection_inspector, status_bar};
 use crate::editor_search::search_overlay;
 use crate::eval::evaluate_graph;
 use crate::graph::NodeGraph;
 use crate::node::NodeRegistry;
 use crate::node_visual::build_node_visual;
+use ferroui_base::input::{Key, KeyModifiers};
 use ferroui_base::layout::{HorizontalAlignment, VerticalAlignment};
 use ferroui_base::media::MatrixTransform;
 use ferroui_base::threading::DispatcherTimer;
@@ -32,6 +35,7 @@ pub fn node_graph_editor(
     let _ = evaluate_graph(&mut graph.borrow_mut(), &registry, 0.0);
     let state = VisualGraphState::new(graph, registry, on_evaluated);
     let inspector_open = signal(false);
+    let inspector_focus_name = signal(false);
     let fitted = Rc::new(Cell::new(false));
     let initial_ticks = Rc::new(Cell::new(0u8));
     let timer = DispatcherTimer::new();
@@ -141,10 +145,32 @@ pub fn node_graph_editor(
         .child(world_canvas)
         .child(search_overlay(&state));
 
+    let keyboard = state.clone();
     dock_panel()
         .name("NodeGraphEditor")
         .clip_to_bounds(true)
         .horizontal_alignment(HorizontalAlignment::Stretch)
+        .on_key_down(move |event| {
+            if event.handled() {
+                return;
+            }
+            if event.key == Key::F2 && event.key_modifiers == KeyModifiers::NONE {
+                keyboard.cancel_interaction();
+                if keyboard.graph.borrow().selected_nodes.len() == 1 {
+                    inspector_open.set(true);
+                    inspector_focus_name.set(true);
+                    event.set_handled(true);
+                }
+                return;
+            }
+            if let Some(
+                command @ (EditorCommand::Search | EditorCommand::Find | EditorCommand::Recompute),
+            ) = EditorCommand::from_key(event.key, event.key_modifiers)
+            {
+                command.run(&keyboard);
+                event.set_handled(true);
+            }
+        })
         .on_loaded(move |_| start.start())
         .on_unloaded(move |_| stop.stop())
         .child(
@@ -164,7 +190,11 @@ pub fn node_graph_editor(
                 .child(component_ribbon(&state)),
         )
         .child(status_bar(&state))
-        .child(selection_inspector(&state, inspector_open))
+        .child(selection_inspector(
+            &state,
+            inspector_open,
+            inspector_focus_name,
+        ))
         .child(viewport)
         .into()
 }

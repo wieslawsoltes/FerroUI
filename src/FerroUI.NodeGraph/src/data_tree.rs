@@ -209,6 +209,7 @@ impl Value {
     }
 
     /// Compact single-line formatting for Panel nodes and port hover tooltips.
+    /// Text payloads are bounded without copying their complete contents.
     pub fn short_summary(&self) -> String {
         match self {
             Self::Null => "<null>".into(),
@@ -230,15 +231,50 @@ impl Value {
             Self::Vec2([x, y]) => format!("({x:.2}, {y:.2})"),
             Self::Vec3([x, y, z]) => format!("({x:.2}, {y:.2}, {z:.2})"),
             Self::Color(c) => format!("#{:06X}", c & 0x00FF_FFFF),
-            Self::String(s) => s.clone(),
+            Self::String(s) => summarize_text(s),
             Self::Domain(a, b) => format!("{a:.2} To {b:.2}"),
             Self::Curve(pts) => format!("Curve({} pts)", pts.len()),
             Self::Mesh { vertices, indices } => {
                 format!("Mesh({}v, {}f)", vertices.len(), indices.len())
             }
-            Self::Custom(p) => p.summary.clone(),
+            Self::Custom(p) => summarize_text(&p.summary),
         }
     }
+}
+
+fn summarize_text(text: &str) -> String {
+    const LIMIT: usize = 256;
+    let mut summary = String::with_capacity(text.len().min(LIMIT * 4));
+    let mut characters = text.chars();
+    for character in characters.by_ref().take(LIMIT) {
+        summary.push(
+            if character.is_control() || matches!(character, '\u{2028}' | '\u{2029}') {
+                ' '
+            } else {
+                character
+            },
+        );
+    }
+    if characters.next().is_some() {
+        summary.push('…');
+    }
+    summary
+}
+
+fn summarize_path(path: &DataPath) -> String {
+    use std::fmt::Write;
+    let mut summary = String::from("{");
+    for (index, segment) in path.0.iter().take(16).enumerate() {
+        if index > 0 {
+            summary.push(';');
+        }
+        let _ = write!(summary, "{segment}");
+    }
+    if path.0.len() > 16 {
+        summary.push_str(";…");
+    }
+    summary.push('}');
+    summary
 }
 
 /// Rhino Grasshopper-style hierarchical DataTree (`{path} -> [item0, item1, ...]`).
@@ -459,19 +495,20 @@ impl DataTree {
             return "Empty tree (0 branches)".into();
         }
         let mut lines = Vec::new();
+        let item_count = self.item_count();
         lines.push(format!(
             "Data: {} branch{}, {} item{}",
             self.branches.len(),
             if self.branches.len() == 1 { "" } else { "es" },
-            self.item_count(),
-            if self.item_count() == 1 { "" } else { "s" }
+            item_count,
+            if item_count == 1 { "" } else { "s" }
         ));
         for (idx, (p, items)) in self.branches.iter().enumerate() {
             if idx >= max_branches {
                 lines.push(format!("… +{} more branches", self.branches.len() - idx));
                 break;
             }
-            lines.push(format!("{p}  (N = {})", items.len()));
+            lines.push(format!("{}  (N = {})", summarize_path(p), items.len()));
         }
         lines.join("\n")
     }
@@ -509,18 +546,27 @@ impl DataTree {
 
     /// Renders a Grasshopper Panel-style text view of branches & items (capped for snappy UI).
     pub fn format_panel(&self, max_lines: usize) -> String {
-        if self.is_empty() {
+        if max_lines == 0 {
+            return String::new();
+        }
+        let total = self.item_count();
+        if total == 0 {
             return "<empty>".into();
         }
         let mut lines = Vec::new();
-        for (path, items) in &self.branches {
+        let mut truncated = false;
+        'branches: for (path, items) in &self.branches {
             if self.branches.len() > 1 || items.len() > 1 {
-                lines.push(format!("{path} (N={})", items.len()));
+                if lines.len() == max_lines {
+                    truncated = true;
+                    break;
+                }
+                lines.push(format!("{} (N={})", summarize_path(path), items.len()));
             }
             for (i, item) in items.iter().enumerate() {
-                if lines.len() >= max_lines {
-                    lines.push(format!("… ({} total items)", self.item_count()));
-                    return lines.join("\n");
+                if lines.len() == max_lines {
+                    truncated = true;
+                    break 'branches;
                 }
                 if self.branches.len() == 1 && items.len() == 1 {
                     lines.push(item.short_summary());
@@ -529,7 +575,50 @@ impl DataTree {
                 }
             }
         }
+        if truncated {
+            lines.pop();
+            lines.push(format!("… ({total} total items)"));
+        }
         lines.join("\n")
+    }
+}
+
+#[cfg(test)]
+mod display_tests {
+    use super::*;
+
+    #[test]
+    fn panel_limits_include_empty_branches_and_truncation_marker() {
+        let mut tree = DataTree::new();
+        for branch in 0..10_000 {
+            tree.insert_branch(DataPath::from_slice(&[branch]), Vec::new());
+        }
+        tree.push(DataPath::from_slice(&[10_000]), Value::Int(42));
+        let panel = tree.format_panel(6);
+        assert_eq!(panel.lines().count(), 6);
+        assert!(panel.ends_with("… (1 total items)"));
+        assert_eq!(tree.format_panel(0), "");
+        assert_eq!(DataTree::single(Value::Int(42)).format_panel(1), "42");
+    }
+
+    #[test]
+    fn display_text_and_paths_are_bounded_without_changing_data() {
+        let text = format!("first\nline\t{}", "界🙂".repeat(10_000));
+        let value = Value::String(text.clone());
+        let summary = value.short_summary();
+        assert_eq!(summary.chars().count(), 257);
+        assert!(summary.starts_with("first line "));
+        assert!(summary.ends_with('…'));
+        assert_eq!(value.as_float(), None);
+        assert!(matches!(&value, Value::String(original) if original == &text));
+        let mut tree = DataTree::new();
+        let path = DataPath::from_slice(&vec![123; 10_000]);
+        tree.insert_branch(path.clone(), vec![value, Value::Int(1)]);
+        let panel = tree.format_panel(6);
+        assert!(panel.len() < 1400);
+        assert!(tree.format_param_viewer(6).len() < 160);
+        assert_eq!(tree.branches()[&path].len(), 2);
+        assert_eq!(path.0.len(), 10_000);
     }
 }
 

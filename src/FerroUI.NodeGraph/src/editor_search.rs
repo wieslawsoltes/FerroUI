@@ -1,7 +1,8 @@
 //! Stable, keyboard-driven component search and definition navigation.
 
 use crate::canvas::VisualGraphState;
-use crate::types::{NodeId, NodeState, ParamWidget, PortDirection};
+use crate::node::NodeComponent;
+use crate::types::{NodeId, NodeState, ParamWidget, PortDirection, PortType};
 use ferroui_base::input::Key;
 use ferroui_base::layout::{HorizontalAlignment, VerticalAlignment};
 use ferroui_base::media::TextWrapping;
@@ -20,10 +21,32 @@ struct SearchResult {
 
 fn results(state: &VisualGraphState, query: &str, find: bool) -> Vec<SearchResult> {
     if !find {
+        let connection = state.active_wire.borrow().as_ref().and_then(|drag| {
+            if drag.remove_wire {
+                return None;
+            }
+            let graph = state.graph.borrow();
+            let source = state
+                .registry
+                .get(&graph.nodes.get(&drag.from_node)?.type_id)?;
+            let ports = if drag.from_dir == PortDirection::Output {
+                source.outputs()
+            } else {
+                source.inputs()
+            };
+            Some((ports.get(drag.from_port)?.port_type.clone(), drag.from_dir))
+        });
         return state
             .registry
             .search(query)
             .into_iter()
+            .filter(|meta| {
+                connection.as_ref().is_none_or(|(source_type, direction)| {
+                    state.registry.get(&meta.type_id).is_some_and(|component| {
+                        compatible_port(source_type, *direction, component.as_ref()).is_some()
+                    })
+                })
+            })
             .map(|meta| SearchResult {
                 label: format!("{}  ·  {}", meta.display_name, meta.category.label()),
                 description: meta.description,
@@ -74,6 +97,25 @@ fn results(state: &VisualGraphState, query: &str, find: bool) -> Vec<SearchResul
     rows
 }
 
+fn compatible_port(
+    source_type: &PortType,
+    direction: PortDirection,
+    component: &dyn NodeComponent,
+) -> Option<usize> {
+    let ports = if direction == PortDirection::Output {
+        component.inputs()
+    } else {
+        component.outputs()
+    };
+    ports.iter().position(|port| {
+        if direction == PortDirection::Output {
+            source_type.is_compatible_with(&port.port_type)
+        } else {
+            port.port_type.is_compatible_with(source_type)
+        }
+    })
+}
+
 /// Places a component and, when search was opened from an active grip, connects
 /// its first compatible parameter in the same undo transaction.
 pub(crate) fn place_component(state: &VisualGraphState, type_id: &str, point: [f64; 2]) {
@@ -104,18 +146,7 @@ pub(crate) fn place_component(state: &VisualGraphState, type_id: &str, point: [f
                     ports.get(drag.from_port).map(|p| p.port_type.clone())
                 });
             if let Some(source_type) = source_type {
-                let ports = if drag.from_dir == PortDirection::Output {
-                    component.inputs()
-                } else {
-                    component.outputs()
-                };
-                let compatible = ports.iter().position(|p| {
-                    if drag.from_dir == PortDirection::Output {
-                        source_type.is_compatible_with(&p.port_type)
-                    } else {
-                        p.port_type.is_compatible_with(&source_type)
-                    }
-                });
+                let compatible = compatible_port(&source_type, drag.from_dir, component.as_ref());
                 if let Some(index) = compatible {
                     if drag.from_dir == PortDirection::Output {
                         let _ = graph.connect(
@@ -189,6 +220,12 @@ pub(crate) fn search_overlay(state: &VisualGraphState) -> Element {
                 return Element::Empty;
             };
             let find = state.search_find.get();
+            let wiring = !find
+                && state
+                    .active_wire
+                    .borrow()
+                    .as_ref()
+                    .is_some_and(|drag| !drag.remove_wire);
             let query = signal(String::new());
             let selected = signal(0i32);
             let state_results = state.clone();
@@ -220,7 +257,16 @@ pub(crate) fn search_overlay(state: &VisualGraphState) -> Element {
                 let rows = matches.get();
                 rows.get(selected.get().max(0) as usize)
                     .map(|r| r.description.clone())
-                    .unwrap_or_else(|| "No matching components".into())
+                    .unwrap_or_else(|| {
+                        if find {
+                            "No components in this definition match your search."
+                        } else if wiring {
+                            "No compatible components match. Escape cancels the connection."
+                        } else {
+                            "No matching components. Try a name, nickname, or category."
+                        }
+                        .into()
+                    })
             });
             let presenter = flyout_presenter()
                 .name("GraphSearchPresenter")
@@ -245,6 +291,8 @@ pub(crate) fn search_overlay(state: &VisualGraphState) -> Element {
                                         text_block()
                                             .text(if find {
                                                 "Find in definition"
+                                            } else if wiring {
+                                                "Add a compatible component"
                                             } else {
                                                 "Add component"
                                             })
@@ -279,6 +327,16 @@ pub(crate) fn search_overlay(state: &VisualGraphState) -> Element {
                                             Key::Up => {
                                                 if count > 0 {
                                                     selected.update(|i| *i = (*i - 1).max(0));
+                                                }
+                                                e.set_handled(true);
+                                            }
+                                            Key::PageDown | Key::PageUp => {
+                                                if count > 0 {
+                                                    let step =
+                                                        if e.key == Key::PageDown { 8 } else { -8 };
+                                                    selected.update(|i| {
+                                                        *i = (*i + step).clamp(0, count - 1)
+                                                    });
                                                 }
                                                 e.set_handled(true);
                                             }
@@ -463,6 +521,48 @@ mod tests {
                 Some(id)
             );
             assert!(results(&state, "nonexistent member", true).is_empty());
+        });
+        owner.dispose();
+    }
+
+    #[test]
+    fn wire_search_only_offers_compatible_components_and_inserts_atomically() {
+        use crate::canvas::ActiveWireDrag;
+        use ferroui_base::Point;
+
+        let owner = Owner::new_root();
+        owner.with(|| {
+            let registry = Rc::new(NodeRegistry::with_standard_library());
+            let mut graph = NodeGraph::new("Compatible search");
+            let source = graph
+                .add_node(&registry, "params.slider", 0.0, 0.0)
+                .unwrap();
+            let state =
+                VisualGraphState::new(Rc::new(RefCell::new(graph)), registry, Rc::new(|_| {}));
+            *state.active_wire.borrow_mut() = Some(ActiveWireDrag {
+                from_node: source,
+                from_port: 0,
+                from_dir: PortDirection::Output,
+                cursor_screen: Point::default(),
+                multi_wire: false,
+                remove_wire: false,
+                snap_target: None,
+            });
+            let rows = results(&state, "", false);
+            assert!(!rows.iter().any(|row| row.type_id == "params.slider"));
+            assert!(rows.iter().any(|row| row.type_id == "math.add"));
+            place_component(&state, "math.add", [300.0, 50.0]);
+            assert!(state.active_wire.borrow().is_none());
+            let mut graph = state.graph.borrow_mut();
+            let target = *graph.selected_nodes.iter().next().unwrap();
+            assert!(graph
+                .wires
+                .values()
+                .any(|wire| wire.from_node == source && wire.to_node == target));
+            assert!(graph.undo());
+            assert_eq!(graph.nodes.len(), 1);
+            assert!(graph.wires.is_empty());
+            assert!(!graph.can_undo());
         });
         owner.dispose();
     }

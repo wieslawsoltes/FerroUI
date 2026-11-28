@@ -634,7 +634,7 @@ impl VisualGraphState {
                             graph.push_undo_checkpoint();
                             graph.disconnect_wire(id);
                         }
-                        self.reevaluate_and_notify();
+                        self.notify_topology_changed();
                         self.status_msg.set("Connection removed".into());
                     } else {
                         self.status_msg
@@ -668,7 +668,7 @@ impl VisualGraphState {
                     g.connect(src_n, src_p, dst_n, dst_p, multi).is_ok()
                 };
                 if ok {
-                    self.reevaluate_and_notify();
+                    self.notify_topology_changed();
                     self.status_msg.set(
                         if multi {
                             "Connection added"
@@ -817,6 +817,7 @@ enum BackdropDrag {
         start_screen: Point,
         start_pan: [f64; 2],
         moved: bool,
+        context_on_click: bool,
     },
     Marquee {
         start_screen: Point,
@@ -922,6 +923,7 @@ pub struct WireBackdropLayer {
     state: RefCell<Option<VisualGraphState>>,
     drag: RefCell<BackdropDrag>,
     palette: RefCell<Option<(NodePalette, ThemeBrushes)>>,
+    wire_geometry: RefCell<FxHashMap<WireId, (Point, Point, Ref<StreamGeometry>)>>,
 }
 
 ferro_class!(WireBackdropLayer: Control);
@@ -949,6 +951,7 @@ impl WireBackdropLayer {
             state: RefCell::new(None),
             drag: RefCell::new(BackdropDrag::Idle),
             palette: RefCell::new(None),
+            wire_geometry: RefCell::new(FxHashMap::default()),
         }
     }
 
@@ -960,6 +963,7 @@ impl WireBackdropLayer {
     }
 
     pub fn bind(&self, state: VisualGraphState) {
+        self.wire_geometry.borrow_mut().clear();
         *state.wire_layer.borrow_mut() = Some(self.to_ref().downgrade());
         *self.state.borrow_mut() = Some(state);
         self.invalidate_visual();
@@ -977,8 +981,12 @@ impl WireBackdropLayer {
 
     fn hit_test_wire_screen(&self, st: &VisualGraphState, screen_pt: Point) -> Option<WireId> {
         let g = st.graph.borrow();
-        let thresh2 = 10.0 * 10.0;
-        for (_, w) in &g.wires {
+        let mut closest = 10.0 * 10.0;
+        let mut hit = None;
+        for w in g.wires.values() {
+            if w.display == WireDisplay::Hidden {
+                continue;
+            }
             let Some(p0) =
                 st.port_screen_pos(self, w.from_node, PortDirection::Output, w.from_port)
             else {
@@ -988,26 +996,12 @@ impl WireBackdropLayer {
             else {
                 continue;
             };
-            let dx = ((p3.x - p0.x).abs() * 0.48).clamp(32.0, 180.0);
-            let p1 = Point::new(p0.x + dx, p0.y);
-            let p2 = Point::new(p3.x - dx, p3.y);
-            for step in 0..=18 {
-                let t = step as f64 / 18.0;
-                let u = 1.0 - t;
-                let bx = u * u * u * p0.x
-                    + 3.0 * u * u * t * p1.x
-                    + 3.0 * u * t * t * p2.x
-                    + t * t * t * p3.x;
-                let by = u * u * u * p0.y
-                    + 3.0 * u * u * t * p1.y
-                    + 3.0 * u * t * t * p2.y
-                    + t * t * t * p3.y;
-                if (bx - screen_pt.x).powi(2) + (by - screen_pt.y).powi(2) <= thresh2 {
-                    return Some(w.id);
-                }
+            if let Some(distance) = wire_distance_squared(screen_pt, p0, p3, closest) {
+                closest = distance;
+                hit = Some(w.id);
             }
         }
-        None
+        hit
     }
 
     fn jump_minimap(&self, st: &VisualGraphState, screen_pt: Point) {
@@ -1059,6 +1053,7 @@ impl InputElementImpl for WireBackdropLayer {
                 start_screen: pt,
                 start_pan: st.graph.borrow().camera_pan,
                 moved: false,
+                context_on_click: props.is_right_button_pressed,
             };
             return;
         }
@@ -1132,6 +1127,7 @@ impl InputElementImpl for WireBackdropLayer {
                 start_screen,
                 start_pan,
                 moved,
+                context_on_click,
             } => {
                 let distance_squared =
                     (pt.x - start_screen.x).powi(2) + (pt.y - start_screen.y).powi(2);
@@ -1142,6 +1138,7 @@ impl InputElementImpl for WireBackdropLayer {
                     start_screen,
                     start_pan,
                     moved: true,
+                    context_on_click,
                 };
                 {
                     let mut graph = st.graph.borrow_mut();
@@ -1199,7 +1196,14 @@ impl InputElementImpl for WireBackdropLayer {
             return;
         };
         st.marquee.borrow_mut().take();
-        if matches!(drag, BackdropDrag::Panning { moved: false, .. }) {
+        if matches!(
+            drag,
+            BackdropDrag::Panning {
+                moved: false,
+                context_on_click: true,
+                ..
+            }
+        ) {
             let point = e.get_position(Some(this));
             if let Some(id) = this.hit_test_wire_screen(&st, point) {
                 {
@@ -1244,9 +1248,6 @@ impl InputElementImpl for WireBackdropLayer {
         let Some(st) = this.state.borrow().clone() else {
             return;
         };
-        let cmd = e.key_modifiers.contains(KeyModifiers::CONTROL)
-            || e.key_modifiers.contains(KeyModifiers::META);
-        let shift = e.key_modifiers.contains(KeyModifiers::SHIFT);
         if e.key == Key::Escape {
             let drag = std::mem::replace(&mut *this.drag.borrow_mut(), BackdropDrag::Idle);
             match drag {
@@ -1291,27 +1292,7 @@ impl InputElementImpl for WireBackdropLayer {
             e.set_handled(true);
             return;
         }
-        let command = match e.key {
-            Key::F4 => Some(EditorCommand::Search),
-            Key::F3 => Some(EditorCommand::Find),
-            Key::Delete | Key::Back => Some(EditorCommand::Delete),
-            Key::Z if cmd && shift => Some(EditorCommand::Redo),
-            Key::Z if cmd => Some(EditorCommand::Undo),
-            Key::Y if cmd => Some(EditorCommand::Redo),
-            Key::A if cmd => Some(EditorCommand::SelectAll),
-            Key::C if cmd => Some(EditorCommand::Copy),
-            Key::V if cmd => Some(EditorCommand::Paste),
-            Key::D if cmd => Some(EditorCommand::Duplicate),
-            Key::G if cmd => Some(EditorCommand::Group),
-            Key::E if cmd => Some(EditorCommand::Enabled),
-            Key::Q if cmd => Some(EditorCommand::Preview),
-            Key::F if cmd => Some(EditorCommand::Find),
-            Key::F if shift => Some(EditorCommand::FitSelection),
-            Key::F | Key::Home => Some(EditorCommand::FitAll),
-            Key::D0 | Key::NumPad0 if cmd => Some(EditorCommand::ActualSize),
-            Key::F5 => Some(EditorCommand::Recompute),
-            _ => None,
-        };
+        let command = EditorCommand::from_key(e.key, e.key_modifiers);
         let handled = command.is_some();
         if let Some(command) = command {
             command.run(&st);
@@ -1369,7 +1350,8 @@ impl VisualImpl for WireBackdropLayer {
         // Drafting canvas and adaptive grid
         dc.fill_rectangle(&pal.bg, Rect::new(0.0, 0.0, w, h), 0.0);
         let z = g.camera_zoom.clamp(0.25, 2.8);
-        let minor = 24.0 * z;
+        // Match the model's 20-unit snapping interval at every zoom level.
+        let minor = 20.0 * z;
         let major = minor * 5.0;
         if minor >= 9.0 {
             let mut x = g.camera_pan[0].rem_euclid(minor);
@@ -1505,6 +1487,8 @@ impl VisualImpl for WireBackdropLayer {
         drop(node_vis_map);
 
         // Connections anchor to the measured native port visuals.
+        let mut wire_geometry = this.wire_geometry.borrow_mut();
+        wire_geometry.retain(|id, _| g.wires.contains_key(id));
         for wire in g.wires.values() {
             if wire.display == WireDisplay::Hidden {
                 continue;
@@ -1528,18 +1512,24 @@ impl VisualImpl for WireBackdropLayer {
                 .and_then(|n| n.output_tree(wire.from_port))
                 .map(|t| t.wire_data_kind())
                 .unwrap_or(WireDataKind::Empty);
+            let cached = wire_geometry
+                .entry(wire.id)
+                .or_insert_with(|| (p0, p3, create_wire_geometry(p0, p3)));
+            if cached.0 != p0 || cached.1 != p3 {
+                *cached = (p0, p3, create_wire_geometry(p0, p3));
+            }
 
             draw_fancy_wire(
                 &mut dc,
                 pal,
-                p0,
-                p3,
+                &cached.2,
                 data_kind,
                 g.fancy_wires,
                 wire.display == WireDisplay::Faint,
                 is_sel,
             );
         }
+        drop(wire_geometry);
 
         // Live wiring preview, target halo, and operation badge
         if let Some(drag) = st.active_wire.borrow().as_ref() {
@@ -1658,10 +1648,88 @@ impl VisualImpl for WireBackdropLayer {
     }
 }
 
-fn draw_bezier(dc: &mut DrawingContext, pen: &Rc<dyn IPen>, p0: Point, p3: Point) {
+fn wire_control_points(p0: Point, p3: Point) -> [Point; 4] {
     let dx = ((p3.x - p0.x).abs() * 0.48).clamp(32.0, 180.0);
-    let p1 = Point::new(p0.x + dx, p0.y);
-    let p2 = Point::new(p3.x - dx, p3.y);
+    [
+        p0,
+        Point::new(p0.x + dx, p0.y),
+        Point::new(p3.x - dx, p3.y),
+        p3,
+    ]
+}
+
+fn segment_distance_squared(point: Point, start: Point, end: Point) -> f64 {
+    let dx = end.x - start.x;
+    let dy = end.y - start.y;
+    let length_squared = dx * dx + dy * dy;
+    let t = if length_squared > 0.0 {
+        (((point.x - start.x) * dx + (point.y - start.y) * dy) / length_squared).clamp(0.0, 1.0)
+    } else {
+        0.0
+    };
+    (point.x - start.x - t * dx).powi(2) + (point.y - start.y - t * dy).powi(2)
+}
+
+/// Distance to the rendered curve within a bounded hit radius. Adaptive subdivision
+/// follows the entire curve rather than isolated samples, so long connections have
+/// no unselectable gaps. Convex-hull rejection avoids subdividing distant wires.
+fn wire_distance_squared(
+    point: Point,
+    start: Point,
+    end: Point,
+    radius_squared: f64,
+) -> Option<f64> {
+    fn visit(point: Point, curve: [Point; 4], best: &mut f64, hit: &mut bool, depth: u8) {
+        let min_x = curve.iter().map(|p| p.x).fold(f64::INFINITY, f64::min);
+        let max_x = curve.iter().map(|p| p.x).fold(f64::NEG_INFINITY, f64::max);
+        let min_y = curve.iter().map(|p| p.y).fold(f64::INFINITY, f64::min);
+        let max_y = curve.iter().map(|p| p.y).fold(f64::NEG_INFINITY, f64::max);
+        let dx = (min_x - point.x).max(0.0).max(point.x - max_x);
+        let dy = (min_y - point.y).max(0.0).max(point.y - max_y);
+        if dx * dx + dy * dy > *best {
+            return;
+        }
+        let [p0, p1, p2, p3] = curve;
+        if depth == 12
+            || (segment_distance_squared(p1, p0, p3) <= 0.25
+                && segment_distance_squared(p2, p0, p3) <= 0.25)
+        {
+            let distance = segment_distance_squared(point, p0, p3);
+            if distance <= *best {
+                *best = distance;
+                *hit = true;
+            }
+            return;
+        }
+        let midpoint = |a: Point, b: Point| Point::new((a.x + b.x) * 0.5, (a.y + b.y) * 0.5);
+        let p01 = midpoint(p0, p1);
+        let p12 = midpoint(p1, p2);
+        let p23 = midpoint(p2, p3);
+        let p012 = midpoint(p01, p12);
+        let p123 = midpoint(p12, p23);
+        let middle = midpoint(p012, p123);
+        visit(point, [p0, p01, p012, middle], best, hit, depth + 1);
+        visit(point, [middle, p123, p23, p3], best, hit, depth + 1);
+    }
+    let mut best = radius_squared;
+    let mut hit = false;
+    visit(
+        point,
+        wire_control_points(start, end),
+        &mut best,
+        &mut hit,
+        0,
+    );
+    hit.then_some(best)
+}
+
+fn draw_bezier(dc: &mut DrawingContext, pen: &Rc<dyn IPen>, p0: Point, p3: Point) {
+    let geom = create_wire_geometry(p0, p3);
+    dc.draw_geometry(None, Some(pen), &geom.upcast());
+}
+
+fn create_wire_geometry(p0: Point, p3: Point) -> Ref<StreamGeometry> {
+    let [p0, p1, p2, p3] = wire_control_points(p0, p3);
     let geom = StreamGeometry::new();
     {
         let mut ctx = geom.open();
@@ -1670,45 +1738,45 @@ fn draw_bezier(dc: &mut DrawingContext, pen: &Rc<dyn IPen>, p0: Point, p3: Point
         ctx.end_figure(false);
         ctx.dispose();
     }
-    dc.draw_geometry(None, Some(pen), &geom.upcast());
+    geom
 }
 
-#[allow(clippy::too_many_arguments)]
 fn draw_fancy_wire(
     dc: &mut DrawingContext,
     pal: &ThemeBrushes,
-    p0: Point,
-    p3: Point,
+    geometry: &Ref<StreamGeometry>,
     kind: WireDataKind,
     fancy: bool,
     faint: bool,
     selected: bool,
 ) {
-    if faint {
-        draw_bezier(dc, &pal.wire_faint, p0, p3);
+    let geometry = geometry.upcast_ref();
+    let mut draw = |pen: &Rc<dyn IPen>| dc.draw_geometry(None, Some(pen), geometry);
+    if faint && !selected {
+        draw(&pal.wire_faint);
         return;
     }
     if selected {
-        draw_bezier(dc, &pal.wire_selected, p0, p3);
+        draw(&pal.wire_selected);
         if fancy && matches!(kind, WireDataKind::List | WireDataKind::Tree) {
-            draw_bezier(dc, &pal.wire_selected_inner, p0, p3);
+            draw(&pal.wire_selected_inner);
         }
         return;
     }
     if !fancy {
-        draw_bezier(dc, &pal.wire_item, p0, p3);
+        draw(&pal.wire_item);
         return;
     }
     match kind {
-        WireDataKind::Empty => draw_bezier(dc, &pal.wire_empty, p0, p3),
-        WireDataKind::Item => draw_bezier(dc, &pal.wire_item, p0, p3),
+        WireDataKind::Empty => draw(&pal.wire_empty),
+        WireDataKind::Item => draw(&pal.wire_item),
         WireDataKind::List => {
-            draw_bezier(dc, &pal.wire_list_outer, p0, p3);
-            draw_bezier(dc, &pal.wire_list_inner, p0, p3);
+            draw(&pal.wire_list_outer);
+            draw(&pal.wire_list_inner);
         }
         WireDataKind::Tree => {
-            draw_bezier(dc, &pal.wire_tree_outer, p0, p3);
-            draw_bezier(dc, &pal.wire_tree_inner, p0, p3);
+            draw(&pal.wire_tree_outer);
+            draw(&pal.wire_tree_inner);
         }
     }
 }
@@ -1728,6 +1796,192 @@ fn draw_text(dc: &mut DrawingContext, text: &str, pos: Point, size: f64, brush: 
 #[cfg(test)]
 mod interaction_tests {
     use super::*;
+
+    fn app() -> (
+        ferroui_controls::testing::UnitTestApplicationScope,
+        ferroui_base::media::text_formatting::testing::TextTestScope,
+    ) {
+        use ferroui_base::media::text_formatting::testing::TextTestScope;
+        use ferroui_base::platform::IPlatformRenderInterface;
+        use ferroui_base::{FerroLocator, LocatorExtensions};
+        use ferroui_controls::testing::{TestServices, UnitTestApplication};
+        let text = TextTestScope::new();
+        let renderer = FerroLocator::current()
+            .get_service::<dyn IPlatformRenderInterface>()
+            .unwrap();
+        let app = UnitTestApplication::start(
+            TestServices::styled_window().with_render_interface(renderer),
+        );
+        (app, text)
+    }
+
+    #[test]
+    fn continuous_wire_picking_has_no_long_curve_gaps_and_respects_hit_radius() {
+        let start = Point::new(0.0, 0.0);
+        let end = Point::new(10_000.0, 0.0);
+        assert_eq!(
+            wire_distance_squared(Point::new(1_535.0, 3.0), start, end, 100.0),
+            Some(9.0)
+        );
+        assert!(wire_distance_squared(Point::new(1_535.0, 10.1), start, end, 100.0).is_none());
+        let curve = wire_control_points(Point::new(600.0, 20.0), Point::new(20.0, 500.0));
+        for t in [0.02_f64, 0.173, 0.39, 0.724, 0.99] {
+            let u = 1.0 - t;
+            let point = Point::new(
+                u.powi(3) * curve[0].x
+                    + 3.0 * u * u * t * curve[1].x
+                    + 3.0 * u * t * t * curve[2].x
+                    + t.powi(3) * curve[3].x,
+                u.powi(3) * curve[0].y
+                    + 3.0 * u * u * t * curve[1].y
+                    + 3.0 * u * t * t * curve[2].y
+                    + t.powi(3) * curve[3].y,
+            );
+            assert!(wire_distance_squared(point, curve[0], curve[3], 1.0).unwrap() < 0.25);
+        }
+    }
+
+    #[test]
+    fn canvas_picking_ignores_hidden_wires_and_chooses_nearest_visible_connection() {
+        let _app = app();
+        let owner = Owner::new_root();
+        owner.with(|| {
+            let registry = Rc::new(NodeRegistry::with_standard_library());
+            let mut graph = NodeGraph::new("Pick");
+            graph.camera_pan = [0.0, 0.0];
+            let mut wire_at = |y| {
+                let a = graph.add_node(&registry, "params.panel", 0.0, y).unwrap();
+                let b = graph
+                    .add_node(&registry, "params.panel", 2_000.0, y)
+                    .unwrap();
+                graph.nodes.get_mut(&a).unwrap().size = [100.0, 40.0];
+                graph.nodes.get_mut(&b).unwrap().size = [100.0, 40.0];
+                graph.connect(a, 0, b, 0, false).unwrap()
+            };
+            let farther = wire_at(0.0);
+            let nearer = wire_at(5.0);
+            let state =
+                VisualGraphState::new(Rc::new(RefCell::new(graph)), registry, Rc::new(|_| {}));
+            let layer = WireBackdropLayer::new();
+            layer.bind(state.clone());
+            let point = Point::new(1_035.0, 25.0);
+            assert_eq!(layer.hit_test_wire_screen(&state, point), Some(nearer));
+            state
+                .graph
+                .borrow_mut()
+                .wires
+                .get_mut(&nearer)
+                .unwrap()
+                .display = WireDisplay::Hidden;
+            assert_eq!(layer.hit_test_wire_screen(&state, point), Some(farther));
+            state
+                .graph
+                .borrow_mut()
+                .wires
+                .get_mut(&farther)
+                .unwrap()
+                .display = WireDisplay::Hidden;
+            assert_eq!(layer.hit_test_wire_screen(&state, point), None);
+        });
+        owner.dispose();
+    }
+
+    #[test]
+    fn wire_gestures_publish_topology_and_no_op_reconnects_keep_one_undo() {
+        let _app = app();
+        let owner = Owner::new_root();
+        owner.with(|| {
+            let registry = Rc::new(NodeRegistry::with_standard_library());
+            let mut graph = NodeGraph::new("Connect");
+            graph.camera_pan = [0.0, 0.0];
+            let source = graph.add_node(&registry, "params.panel", 0.0, 0.0).unwrap();
+            let target = graph
+                .add_node(&registry, "params.panel", 400.0, 0.0)
+                .unwrap();
+            let point = Point::new(400.0, graph.nodes[&target].size[1] * 0.5);
+            let state =
+                VisualGraphState::new(Rc::new(RefCell::new(graph)), registry, Rc::new(|_| {}));
+            let layer = WireBackdropLayer::new();
+            layer.bind(state.clone());
+            let wire = |remove_wire| ActiveWireDrag {
+                from_node: source,
+                from_port: 0,
+                from_dir: PortDirection::Output,
+                cursor_screen: point,
+                multi_wire: false,
+                remove_wire,
+                snap_target: None,
+            };
+            *state.active_wire.borrow_mut() = Some(wire(false));
+            state.finish_wire_drag(point, false);
+            assert_eq!(state.topology_rev.get_untracked(), 1);
+            assert_eq!(state.graph.borrow().wires.len(), 1);
+            *state.active_wire.borrow_mut() = Some(wire(false));
+            state.finish_wire_drag(point, false);
+            assert_eq!(state.topology_rev.get_untracked(), 1);
+            assert!(state.graph.borrow_mut().undo());
+            assert!(!state.graph.borrow().can_undo());
+            assert!(state.graph.borrow_mut().redo());
+            *state.active_wire.borrow_mut() = Some(wire(true));
+            state.finish_wire_drag(point, false);
+            assert_eq!(state.topology_rev.get_untracked(), 2);
+            assert!(state.graph.borrow().wires.is_empty());
+        });
+        owner.dispose();
+    }
+
+    #[test]
+    fn middle_button_click_does_not_open_the_right_click_menu() {
+        use ferroui_base::input::{MouseButton, Pointer, PointerPointProperties, PointerType};
+        let _app = app();
+        let owner = Owner::new_root();
+        owner.with(|| {
+            let state = VisualGraphState::new(
+                Rc::new(RefCell::new(NodeGraph::new("Pan"))),
+                Rc::new(NodeRegistry::with_standard_library()),
+                Rc::new(|_| {}),
+            );
+            let layer = WireBackdropLayer::new();
+            layer.bind(state.clone());
+            let pointer = Pointer::new(Pointer::get_next_free_id(), PointerType::Mouse, true);
+            let point = Point::new(20.0, 20.0);
+            for middle in [true, false] {
+                let press = PointerPressedEventArgs::new(
+                    layer.clone(),
+                    pointer.clone(),
+                    &layer,
+                    point,
+                    0,
+                    PointerPointProperties {
+                        is_middle_button_pressed: middle,
+                        is_right_button_pressed: !middle,
+                        ..PointerPointProperties::default()
+                    },
+                    KeyModifiers::empty(),
+                    1,
+                );
+                <WireBackdropLayer as InputElementImpl>::on_pointer_pressed(&layer, &press);
+                let release = PointerReleasedEventArgs::new(
+                    layer.clone(),
+                    pointer.clone(),
+                    &layer,
+                    point,
+                    1,
+                    PointerPointProperties::default(),
+                    KeyModifiers::empty(),
+                    if middle {
+                        MouseButton::Middle
+                    } else {
+                        MouseButton::Right
+                    },
+                );
+                <WireBackdropLayer as InputElementImpl>::on_pointer_released(&layer, &release);
+                assert_eq!(state.canvas_context_menu.get_untracked().is_some(), !middle);
+                assert!(pointer.captured().is_none());
+            }
+        });
+        owner.dispose();
+    }
 
     #[test]
     fn marquee_modifier_operations_are_applied_to_the_original_selection() {

@@ -10,6 +10,7 @@ fn main() {
         .type_system(ferroui_build::TypeSystem::Model)
         .theme_roots(&[
             "Button",
+            "CheckBox",
             "ComboBox",
             "CommandBar",
             "CommandBarButton",

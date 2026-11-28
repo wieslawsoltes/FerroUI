@@ -7,7 +7,7 @@ use crate::canvas::{ActiveWireDrag, VisualGraphState, WireBackdropLayer};
 use crate::theme::theme_brush;
 use crate::types::{NodeId, NodeKind, NodeState, ParamWidget, PortDirection, PortSpec};
 use crate::widgets::{GraphMapperControl, MdSliderControl};
-use ferroui_base::input::{InputElement, InputElementImpl, KeyModifiers};
+use ferroui_base::input::{IPointer, InputElement, InputElementImpl, KeyModifiers, MouseButton};
 use ferroui_base::layout::{HorizontalAlignment, Orientation, VerticalAlignment};
 use ferroui_base::media::immutable::ImmutableSolidColorBrush;
 use ferroui_base::media::IBrush;
@@ -22,6 +22,13 @@ const SWATCH_COLORS: [u32; 8] = [
     0xFF38BDF8, 0xFF34D399, 0xFFA78BFA, 0xFFF472B6, 0xFFFBBF24, 0xFFFB923C, 0xFFFB7185, 0xFF2DD4BF,
 ];
 
+struct NodeDrag {
+    start: Point,
+    originals: Vec<(NodeId, [f64; 2])>,
+    pointer: Rc<dyn IPointer>,
+    moved: bool,
+}
+
 fn solid_brush(argb: u32) -> Option<Rc<dyn IBrush>> {
     Some(Rc::new(ImmutableSolidColorBrush::from_uint32(argb)) as Rc<dyn IBrush>)
 }
@@ -35,6 +42,51 @@ fn focus_canvas(state: &VisualGraphState) {
     if let Some(layer) = layer {
         layer.focus();
     }
+}
+
+/// Pointer edits preview live, then record one completed change. Restoring the
+/// original value on Escape or capture loss leaves both undo and redo intact.
+fn widget_transaction(
+    state: &VisualGraphState,
+    nid: NodeId,
+    active_pointer: Rc<dyn Fn() -> Option<Rc<dyn IPointer>>>,
+) -> (Rc<dyn Fn()>, Rc<dyn Fn()>) {
+    let original = Rc::new(RefCell::new(None));
+    let registered_pointer = Rc::new(RefCell::new(None));
+    let started = original.clone();
+    let registration = registered_pointer.clone();
+    let begin_state = state.clone();
+    let begin = Rc::new(move || {
+        *started.borrow_mut() = begin_state
+            .graph
+            .borrow()
+            .nodes
+            .get(&nid)
+            .map(|node| node.widget.clone());
+        if let Some(pointer) = active_pointer() {
+            *begin_state.captured_pointer.borrow_mut() = Some(pointer.clone());
+            *registration.borrow_mut() = Some(pointer);
+        }
+    });
+    let end_state = state.clone();
+    let complete = Rc::new(move || {
+        if let Some(registered) = registered_pointer.borrow_mut().take() {
+            end_state
+                .captured_pointer
+                .borrow_mut()
+                .take_if(|pointer| Rc::ptr_eq(pointer, &registered));
+        }
+        let value = original.borrow_mut().take();
+        if let Some(value) = value {
+            let changed = end_state.graph.borrow_mut().record_widget(nid, value);
+            if changed && end_state.eval_rev.is_alive() {
+                end_state
+                    .eval_rev
+                    .update(|revision| *revision = revision.wrapping_add(1));
+            }
+        }
+    });
+    (begin, complete)
 }
 
 /// Builds a compact, theme-aligned graph node with native inline controls.
@@ -61,9 +113,7 @@ pub fn build_node_visual(state: VisualGraphState, nid: NodeId) -> Element {
     let outputs = comp.outputs();
 
     let node_ref = NodeRef::<Border>::new();
-    let drag_state: Rc<RefCell<Option<(Point, Vec<(NodeId, [f64; 2])>)>>> =
-        Rc::new(RefCell::new(None));
-    let drag_checkpoint = Rc::new(Cell::new(false));
+    let drag_state: Rc<RefCell<Option<NodeDrag>>> = Rc::new(RefCell::new(None));
 
     // Left Input Port Nub Column
     let mut left_ports = stack_panel()
@@ -211,8 +261,6 @@ pub fn build_node_visual(state: VisualGraphState, nid: NodeId) -> Element {
     let ds_r = drag_state.clone();
     let ds_cancel = drag_state.clone();
     let st_cancel = state.clone();
-    let checkpoint_press = drag_checkpoint.clone();
-    let checkpoint_move = drag_checkpoint;
 
     let tooltip_state = state.clone();
     let node_description = format!("{}\n{}", comp.display_name(), comp.description());
@@ -330,42 +378,45 @@ pub fn build_node_visual(state: VisualGraphState, nid: NodeId) -> Element {
                 e.pointer().capture(Some(&input));
                 *st_p.captured_pointer.borrow_mut() = Some(e.pointer().clone());
             }
-            checkpoint_press.set(false);
-            let start_pt = e.get_position(None);
-            *ds_p.borrow_mut() = Some((start_pt, originals));
+            *ds_p.borrow_mut() = Some(NodeDrag {
+                start: e.get_position(None),
+                originals,
+                pointer: e.pointer().clone(),
+                moved: false,
+            });
         })
         .on_pointer_moved(move |e| {
-            let Some((start_pt, ref originals)) = *ds_m.borrow() else {
+            let mut drag = ds_m.borrow_mut();
+            let Some(drag) = drag.as_mut() else {
+                return;
+            };
+            if !Rc::ptr_eq(&drag.pointer, e.pointer()) {
                 return;
             };
             e.set_handled(true);
             let cur = e.get_position(None);
-            if !checkpoint_move.get() && (cur.x - start_pt.x).hypot(cur.y - start_pt.y) < 3.0 {
+            if !drag.moved && (cur.x - drag.start.x).hypot(cur.y - drag.start.y) < 3.0 {
                 return;
             }
             let z = st_mv.graph.borrow().camera_zoom.max(0.1);
-            let dx = (cur.x - start_pt.x) / z;
-            let dy = (cur.y - start_pt.y) / z;
-            let started_drag = !checkpoint_move.replace(true);
+            let mut dx = (cur.x - drag.start.x) / z;
+            let mut dy = (cur.y - drag.start.y) / z;
+            drag.moved = true;
 
             {
                 let mut g = st_mv.graph.borrow_mut();
-                if started_drag {
-                    g.push_undo_checkpoint();
+                if g.snap_to_grid {
+                    // Snap the grabbed node, then translate the whole selection by
+                    // that delta. Rounding each node separately distorts its layout.
+                    if let Some((_, anchor)) = drag.originals.iter().find(|(id, _)| *id == nid) {
+                        dx = ((anchor[0] + dx) / 20.0).round() * 20.0 - anchor[0];
+                        dy = ((anchor[1] + dy) / 20.0).round() * 20.0 - anchor[1];
+                    }
                 }
-                let snap = g.snap_to_grid;
                 let visuals = st_mv.node_visuals.borrow();
-                for &(id, orig) in originals {
-                    let nx = if snap {
-                        ((orig[0] + dx) / 20.0).round() * 20.0
-                    } else {
-                        orig[0] + dx
-                    };
-                    let ny = if snap {
-                        ((orig[1] + dy) / 20.0).round() * 20.0
-                    } else {
-                        orig[1] + dy
-                    };
+                for &(id, orig) in &drag.originals {
+                    let nx = orig[0] + dx;
+                    let ny = orig[1] + dy;
                     if let Some(n) = g.nodes.get_mut(&id) {
                         n.position = [nx, ny];
                     }
@@ -383,25 +434,50 @@ pub fn build_node_visual(state: VisualGraphState, nid: NodeId) -> Element {
                     }
                 }
             }
-            if started_drag && st_mv.eval_rev.is_alive() {
-                st_mv
-                    .eval_rev
-                    .update(|revision| *revision = revision.wrapping_add(1));
-            }
             st_mv.invalidate_wires();
         })
         .on_pointer_released(move |e| {
-            if ds_r.borrow_mut().take().is_some() {
+            if e.initial_press_mouse_button() != MouseButton::Left
+                || e.properties().is_left_button_pressed
+            {
+                return;
+            }
+            let drag = ds_r
+                .borrow_mut()
+                .take_if(|drag| Rc::ptr_eq(&drag.pointer, e.pointer()));
+            if let Some(drag) = drag {
                 e.set_handled(true);
+                let changed = st_r.graph.borrow_mut().record_move(&drag.originals);
                 st_r.captured_pointer.borrow_mut().take();
                 e.pointer().capture(None);
+                if changed && st_r.eval_rev.is_alive() {
+                    st_r.eval_rev
+                        .update(|revision| *revision = revision.wrapping_add(1));
+                }
                 st_r.invalidate_wires();
             }
         })
-        .on_pointer_capture_lost(move |_| {
-            ds_cancel.borrow_mut().take();
-            st_cancel.captured_pointer.borrow_mut().take();
-            st_cancel.invalidate_wires();
+        .on_pointer_capture_lost(move |e| {
+            let drag = ds_cancel
+                .borrow_mut()
+                .take_if(|drag| Rc::ptr_eq(&drag.pointer, e.pointer()));
+            if let Some(drag) = drag {
+                // Escape and stolen capture cancel the live preview. Successful
+                // release consumes the drag first, so its final positions survive.
+                {
+                    let mut graph = st_cancel.graph.borrow_mut();
+                    for (id, position) in drag.originals {
+                        if let Some(node) = graph.nodes.get_mut(&id) {
+                            node.position = position;
+                        }
+                    }
+                }
+                st_cancel
+                    .captured_pointer
+                    .borrow_mut()
+                    .take_if(|pointer| Rc::ptr_eq(pointer, e.pointer()));
+                st_cancel.sync_all_node_positions();
+            }
         })
         .child(
             stack_panel()
@@ -767,7 +843,11 @@ fn build_node_center(
                 }
                 // Native Slider input snaps to StepFrequency. NumberBox entry keeps
                 // its precision; its SmallChange only controls keyboard/spin nudges.
-                let next = if integer { raw.round() } else { raw }.clamp(min, max);
+                let next = if integer && min.ceil() <= max.floor() {
+                    raw.round().clamp(min.ceil(), max.floor())
+                } else {
+                    raw.clamp(min, max)
+                };
                 let changed = {
                     let mut graph = st.graph.borrow_mut();
                     let previous = graph.nodes.get(&nid).and_then(|node| match node.widget {
@@ -898,13 +978,19 @@ fn build_node_center(
             let st = state.clone();
             let available = colors.clone();
             effect(move || {
-                let Some(next) = available.get(selected.get().max(0) as usize).copied() else {
+                let index = selected.get();
+                // Native selectors can temporarily clear selection while their items
+                // are detached or refreshed. That must not change the saved swatch.
+                let Ok(index) = usize::try_from(index) else {
+                    return;
+                };
+                let Some(next) = available.get(index).copied() else {
                     return;
                 };
                 color.set_if_changed(next);
                 let changed = {
                     let mut graph = st.graph.borrow_mut();
-                    if graph.nodes.get(&nid).is_some_and(
+                    if graph.nodes.get(&nid).is_none_or(
                         |node| matches!(node.widget, ParamWidget::Color { argb } if argb == next),
                     ) {
                         false
@@ -1195,7 +1281,7 @@ fn build_node_center(
                         ParamWidget::ValueList { selected, .. } => Some(*selected),
                         _ => None,
                     });
-                    if previous == Some(next) {
+                    if previous.is_none_or(|previous| previous == next) {
                         false
                     } else {
                         graph.push_undo_checkpoint();
@@ -1251,8 +1337,10 @@ fn build_node_center(
                         .node_ref(gm_ref)
                         .tool_tip_tip(Some(Rc::new("Drag a handle or use arrow keys. Shift adjusts precisely; Space selects the other handle.".to_string()) as BoxedValue))
                         .with(move |ctrl| {
-                            let undo = st_gm.clone();
-                            ctrl.on_edit_started(Rc::new(move || undo.graph.borrow_mut().push_undo_checkpoint()));
+                            let weak = ctrl.downgrade();
+                            let (begin, complete) = widget_transaction(&st_gm, nid, Rc::new(move || weak.upgrade().and_then(|ctrl| ctrl.active_pointer())));
+                            ctrl.on_edit_started(begin);
+                            ctrl.on_edit_completed(complete);
                             let st_cb = st_gm.clone();
                             ctrl.configure(
                                 init_curve,
@@ -1315,8 +1403,10 @@ fn build_node_center(
                         .node_ref(md_ref)
                         .tool_tip_tip(Some(Rc::new("Drag the point or use arrow keys. Shift adjusts precisely; Home and End select the corners.".to_string()) as BoxedValue))
                         .with(move |ctrl| {
-                            let undo = st_md.clone();
-                            ctrl.on_edit_started(Rc::new(move || undo.graph.borrow_mut().push_undo_checkpoint()));
+                            let weak = ctrl.downgrade();
+                            let (begin, complete) = widget_transaction(&st_md, nid, Rc::new(move || weak.upgrade().and_then(|ctrl| ctrl.active_pointer())));
+                            ctrl.on_edit_started(begin);
+                            ctrl.on_edit_completed(complete);
                             let st_cb = st_md.clone();
                             ctrl.configure(
                                 init_x,
@@ -1403,17 +1493,19 @@ fn build_node_center(
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::editor_commands::EditorCommand;
     use crate::graph::NodeGraph;
     use crate::node::NodeRegistry;
     use ferroui_base::input::{
         IPointer, InputElementImpl, Key, KeyEventArgs, KeyboardDevice, NavigationMethod, Pointer,
-        PointerPointProperties, PointerPressedEventArgs, PointerType,
+        PointerEventArgs, PointerPointProperties, PointerPressedEventArgs,
+        PointerReleasedEventArgs, PointerType,
     };
     use ferroui_base::media::text_formatting::testing::TextTestScope;
     use ferroui_base::platform::IPlatformRenderInterface;
     use ferroui_base::{FerroLocator, LocatorExtensions};
     use ferroui_controls::testing::{TestServices, UnitTestApplication, UnitTestApplicationScope};
-    use ferroui_controls::{NumberBox, Slider};
+    use ferroui_controls::{ComboBox, NumberBox, Slider};
 
     struct App {
         _app: UnitTestApplicationScope,
@@ -1515,6 +1607,72 @@ mod tests {
     }
 
     #[test]
+    fn selector_deselection_does_not_edit_saved_parameters_or_create_history() {
+        let _app = app();
+        let owner = Owner::new_root();
+        owner.with(|| {
+            let state = state();
+            let (color, list) = {
+                let mut graph = state.graph.borrow_mut();
+                let color = graph
+                    .add_node(&state.registry, "params.color", 0.0, 0.0)
+                    .unwrap();
+                let list = graph
+                    .add_node(&state.registry, "params.value_list", 0.0, 100.0)
+                    .unwrap();
+                graph.nodes.get_mut(&color).unwrap().widget = ParamWidget::Color {
+                    argb: SWATCH_COLORS[2],
+                };
+                graph.nodes.get_mut(&list).unwrap().widget = ParamWidget::ValueList {
+                    options: vec![("First".into(), 1.0), ("Second".into(), 2.0)],
+                    selected: 1,
+                };
+                (color, list)
+            };
+            let color_view = build_node_visual(state.clone(), color).mount();
+            let list_view = build_node_visual(state.clone(), list).mount();
+            let color_selector = color_view
+                .find_descendant_of_type::<ComboBox>(false)
+                .unwrap();
+            let list_selector = list_view
+                .find_descendant_of_type::<ComboBox>(false)
+                .unwrap();
+            assert_eq!(color_selector.selected_index(), 2);
+            assert_eq!(list_selector.selected_index(), 1);
+            assert!(!state.graph.borrow().can_undo());
+            color_selector.set_selected_index(-1);
+            list_selector.set_selected_index(-1);
+            assert_eq!(
+                state.graph.borrow().nodes[&color].widget,
+                ParamWidget::Color {
+                    argb: SWATCH_COLORS[2]
+                }
+            );
+            assert!(matches!(
+                state.graph.borrow().nodes[&list].widget,
+                ParamWidget::ValueList { selected: 1, .. }
+            ));
+            assert!(!state.graph.borrow().can_undo());
+            color_selector.set_selected_index(0);
+            assert_eq!(
+                state.graph.borrow().nodes[&color].widget,
+                ParamWidget::Color {
+                    argb: SWATCH_COLORS[0]
+                }
+            );
+            assert!(state.graph.borrow_mut().undo());
+            assert_eq!(
+                state.graph.borrow().nodes[&color].widget,
+                ParamWidget::Color {
+                    argb: SWATCH_COLORS[2]
+                }
+            );
+            assert!(!state.graph.borrow().can_undo());
+        });
+        owner.dispose();
+    }
+
+    #[test]
     fn native_slider_snaps_user_input_without_snapping_its_initial_value() {
         let _app = app();
         let owner = Owner::new_root();
@@ -1535,6 +1693,359 @@ mod tests {
             assert!(state.graph.borrow_mut().undo());
             assert_eq!(range_value(&state, id), 7.2);
             assert!(!state.graph.borrow().can_undo());
+        });
+        owner.dispose();
+    }
+
+    #[test]
+    fn integer_parameter_edits_respect_integer_values_inside_fractional_bounds() {
+        let _app = app();
+        let owner = Owner::new_root();
+        owner.with(|| {
+            let state = state();
+            let id = add_range(&state);
+            state.graph.borrow_mut().nodes.get_mut(&id).unwrap().widget = ParamWidget::Slider {
+                value: 3.0,
+                min: 2.5,
+                max: 6.5,
+                step: 1.0,
+                integer: true,
+            };
+            let mounted = build_node_visual(state.clone(), id).mount();
+            let number = mounted.find_descendant_of_type::<NumberBox>(false).unwrap();
+            let slider = mounted.find_descendant_of_type::<Slider>(false).unwrap();
+            assert!(!state.graph.borrow().can_undo());
+            number.set_numeric_value(6.5);
+            assert_eq!(range_value(&state, id), 6.0);
+            assert_eq!(number.value(), 6.0);
+            assert_eq!(slider.value(), 6.0);
+            number.set_numeric_value(2.5);
+            assert_eq!(range_value(&state, id), 3.0);
+            assert_eq!(number.value(), 3.0);
+            number.set_numeric_value(4.5);
+            assert_eq!(range_value(&state, id), 5.0);
+            assert!(state.graph.borrow_mut().undo());
+            assert_eq!(range_value(&state, id), 3.0);
+            assert!(!state.graph.borrow().can_undo());
+        });
+        owner.dispose();
+    }
+
+    #[test]
+    fn node_drag_cancellation_and_round_trip_preserve_redo_and_commit_only_completed_moves() {
+        let _app = app();
+        let owner = Owner::new_root();
+        owner.with(|| {
+            let state = state();
+            let id = add_range(&state);
+            {
+                let mut graph = state.graph.borrow_mut();
+                graph.push_undo_checkpoint();
+                graph.nodes.get_mut(&id).unwrap().position = [10.0, 20.0];
+                assert!(graph.undo());
+            }
+            let mounted = build_node_visual(state.clone(), id).mount();
+            let pointer = Pointer::new(Pointer::get_next_free_id(), PointerType::Mouse, true);
+            let press = || {
+                mounted.raise_event(&PointerPressedEventArgs::new(
+                    mounted.clone(),
+                    pointer.clone(),
+                    &mounted,
+                    Point::new(20.0, 20.0),
+                    1,
+                    PointerPointProperties {
+                        is_left_button_pressed: true,
+                        ..PointerPointProperties::default()
+                    },
+                    KeyModifiers::empty(),
+                    1,
+                ));
+            };
+            let move_to = |point| {
+                mounted.raise_event(&PointerEventArgs::new(
+                    Some(InputElement::pointer_moved_event()),
+                    mounted.clone(),
+                    pointer.clone(),
+                    Some(&mounted),
+                    point,
+                    2,
+                    PointerPointProperties {
+                        is_left_button_pressed: true,
+                        ..PointerPointProperties::default()
+                    },
+                    KeyModifiers::empty(),
+                ));
+            };
+            let release = |button| {
+                mounted.raise_event(&PointerReleasedEventArgs::new(
+                    mounted.clone(),
+                    pointer.clone(),
+                    &mounted,
+                    Point::new(50.0, 60.0),
+                    3,
+                    PointerPointProperties {
+                        is_left_button_pressed: button != MouseButton::Left,
+                        ..PointerPointProperties::default()
+                    },
+                    KeyModifiers::empty(),
+                    button,
+                ));
+            };
+
+            press();
+            move_to(Point::new(50.0, 60.0));
+            assert_eq!(state.graph.borrow().nodes[&id].position, [30.0, 40.0]);
+            assert!(
+                !state.graph.borrow().can_undo(),
+                "live movement is not committed history"
+            );
+            state.cancel_interaction();
+            assert_eq!(state.graph.borrow().nodes[&id].position, [0.0, 0.0]);
+            assert_eq!(Canvas::get_left(&mounted), 0.0);
+            assert_eq!(Canvas::get_top(&mounted), 0.0);
+            assert!(state.graph.borrow().can_redo());
+            assert!(!state.graph.borrow().can_undo());
+
+            press();
+            move_to(Point::new(50.0, 60.0));
+            move_to(Point::new(20.0, 20.0));
+            release(MouseButton::Left);
+            assert_eq!(state.graph.borrow().nodes[&id].position, [0.0, 0.0]);
+            assert!(
+                state.graph.borrow().can_redo(),
+                "returning to the original position preserves redo"
+            );
+            assert!(!state.graph.borrow().can_undo());
+
+            press();
+            move_to(Point::new(50.0, 60.0));
+            release(MouseButton::Right);
+            assert!(
+                pointer.captured().is_some(),
+                "another button release must not commit the move"
+            );
+            release(MouseButton::Left);
+            assert!(pointer.captured().is_none());
+            assert_eq!(state.graph.borrow().nodes[&id].position, [30.0, 40.0]);
+            assert!(state.graph.borrow().can_undo());
+            assert!(!state.graph.borrow().can_redo());
+            assert!(state.graph.borrow_mut().undo());
+            assert_eq!(state.graph.borrow().nodes[&id].position, [0.0, 0.0]);
+            assert!(!state.graph.borrow().can_undo());
+        });
+        owner.dispose();
+    }
+
+    #[test]
+    fn mapper_and_xy_canceled_edits_preserve_redo_and_completed_edits_are_single_transactions() {
+        let _app = app();
+        let owner = Owner::new_root();
+        owner.with(|| {
+            for type_id in ["params.graph_mapper", "params.md_slider"] {
+                let state = state();
+                let id = {
+                    let mut graph = state.graph.borrow_mut();
+                    let id = graph.add_node(&state.registry, type_id, 0.0, 0.0).unwrap();
+                    graph.push_undo_checkpoint();
+                    graph.nodes.get_mut(&id).unwrap().position = [25.0, 25.0];
+                    assert!(graph.undo());
+                    id
+                };
+                let original = state.graph.borrow().nodes[&id].widget.clone();
+                let mounted = build_node_visual(state.clone(), id).mount();
+                let widget: Ref<Control> = if type_id == "params.graph_mapper" {
+                    mounted
+                        .find_descendant_of_type::<GraphMapperControl>(false)
+                        .unwrap()
+                        .upcast()
+                } else {
+                    mounted
+                        .find_descendant_of_type::<MdSliderControl>(false)
+                        .unwrap()
+                        .upcast()
+                };
+                let pointer = Pointer::new(Pointer::get_next_free_id(), PointerType::Mouse, true);
+                let press = || {
+                    widget.raise_event(&PointerPressedEventArgs::new(
+                        widget.clone(),
+                        pointer.clone(),
+                        &mounted,
+                        Point::default(),
+                        1,
+                        PointerPointProperties {
+                            is_left_button_pressed: true,
+                            ..PointerPointProperties::default()
+                        },
+                        KeyModifiers::empty(),
+                        1,
+                    ))
+                };
+                press();
+                assert_ne!(state.graph.borrow().nodes[&id].widget, original);
+                assert!(
+                    !state.graph.borrow().can_undo(),
+                    "a live widget preview does not commit history"
+                );
+                assert!(state.graph.borrow().can_redo());
+                let mut escape = KeyEventArgs::new();
+                escape.key = Key::Escape;
+                escape.set_routed_event(Some(InputElement::key_down_event()));
+                escape.set_source(widget.clone());
+                widget.raise_event(&escape);
+                assert!(escape.handled());
+                assert_eq!(state.graph.borrow().nodes[&id].widget, original);
+                assert!(pointer.captured().is_none());
+                assert!(!state.graph.borrow().can_undo());
+                assert!(state.graph.borrow().can_redo());
+
+                press();
+                widget.raise_event(&PointerReleasedEventArgs::new(
+                    widget.clone(),
+                    pointer.clone(),
+                    &mounted,
+                    Point::default(),
+                    2,
+                    PointerPointProperties::default(),
+                    KeyModifiers::empty(),
+                    MouseButton::Left,
+                ));
+                assert!(state.graph.borrow().can_undo());
+                assert!(!state.graph.borrow().can_redo());
+                assert!(state.graph.borrow_mut().undo());
+                assert_eq!(state.graph.borrow().nodes[&id].widget, original);
+                assert!(!state.graph.borrow().can_undo());
+            }
+        });
+        owner.dispose();
+    }
+
+    #[test]
+    fn snapped_selection_drag_preserves_relative_positions() {
+        let _app = app();
+        let owner = Owner::new_root();
+        owner.with(|| {
+            let state = state();
+            let first = add_range(&state);
+            let second = {
+                let mut graph = state.graph.borrow_mut();
+                let second = graph
+                    .add_node(&state.registry, "params.panel", 15.0, 35.0)
+                    .unwrap();
+                graph.snap_to_grid = true;
+                graph.selected_nodes.extend([first, second]);
+                second
+            };
+            let mounted = build_node_visual(state.clone(), first).mount();
+            let pointer = Pointer::new(Pointer::get_next_free_id(), PointerType::Mouse, true);
+            mounted.raise_event(&PointerPressedEventArgs::new(
+                mounted.clone(),
+                pointer.clone(),
+                &mounted,
+                Point::new(20.0, 20.0),
+                1,
+                PointerPointProperties {
+                    is_left_button_pressed: true,
+                    ..PointerPointProperties::default()
+                },
+                KeyModifiers::empty(),
+                1,
+            ));
+            mounted.raise_event(&PointerEventArgs::new(
+                Some(InputElement::pointer_moved_event()),
+                mounted.clone(),
+                pointer.clone(),
+                Some(&mounted),
+                Point::new(51.0, 63.0),
+                2,
+                PointerPointProperties {
+                    is_left_button_pressed: true,
+                    ..PointerPointProperties::default()
+                },
+                KeyModifiers::empty(),
+            ));
+            assert_eq!(state.graph.borrow().nodes[&first].position, [40.0, 40.0]);
+            assert_eq!(state.graph.borrow().nodes[&second].position, [55.0, 75.0]);
+            state.cancel_interaction();
+            assert_eq!(state.graph.borrow().nodes[&first].position, [0.0, 0.0]);
+            assert_eq!(state.graph.borrow().nodes[&second].position, [15.0, 35.0]);
+            assert!(!state.graph.borrow().can_undo());
+        });
+        owner.dispose();
+    }
+
+    #[test]
+    fn undo_during_node_or_widget_drag_cancels_capture_before_restoring_history() {
+        let _app = app();
+        let owner = Owner::new_root();
+        owner.with(|| {
+            for type_id in ["params.slider", "params.graph_mapper", "params.md_slider"] {
+                let state = state();
+                let (id, original_widget) = {
+                    let mut graph = state.graph.borrow_mut();
+                    let id = graph.add_node(&state.registry, type_id, 0.0, 0.0).unwrap();
+                    let original = graph.nodes[&id].widget.clone();
+                    graph.push_undo_checkpoint();
+                    let node = graph.nodes.get_mut(&id).unwrap();
+                    match &mut node.widget {
+                        ParamWidget::GraphMapper { p1, .. } => *p1 = [0.4, 0.6],
+                        ParamWidget::MdSlider { x, y } => {
+                            *x = 0.4;
+                            *y = 0.6;
+                        }
+                        _ => node.position = [25.0, 25.0],
+                    }
+                    (id, original)
+                };
+                let mounted = build_node_visual(state.clone(), id).mount();
+                let target: Ref<Control> = match type_id {
+                    "params.graph_mapper" => mounted
+                        .find_descendant_of_type::<GraphMapperControl>(false)
+                        .unwrap()
+                        .upcast(),
+                    "params.md_slider" => mounted
+                        .find_descendant_of_type::<MdSliderControl>(false)
+                        .unwrap()
+                        .upcast(),
+                    _ => mounted.clone(),
+                };
+                let pointer = Pointer::new(Pointer::get_next_free_id(), PointerType::Mouse, true);
+                target.raise_event(&PointerPressedEventArgs::new(
+                    target.clone(),
+                    pointer.clone(),
+                    &mounted,
+                    Point::new(20.0, 20.0),
+                    1,
+                    PointerPointProperties {
+                        is_left_button_pressed: true,
+                        ..PointerPointProperties::default()
+                    },
+                    KeyModifiers::empty(),
+                    1,
+                ));
+                target.raise_event(&PointerEventArgs::new(
+                    Some(InputElement::pointer_moved_event()),
+                    target.clone(),
+                    pointer.clone(),
+                    Some(&mounted),
+                    Point::new(50.0, 60.0),
+                    2,
+                    PointerPointProperties {
+                        is_left_button_pressed: true,
+                        ..PointerPointProperties::default()
+                    },
+                    KeyModifiers::empty(),
+                ));
+                assert!(pointer.captured().is_some());
+                assert!(state.captured_pointer.borrow().is_some());
+                EditorCommand::Undo.run(&state);
+                assert!(pointer.captured().is_none());
+                assert!(state.captured_pointer.borrow().is_none());
+                let graph = state.graph.borrow();
+                assert_eq!(graph.nodes[&id].position, [0.0, 0.0]);
+                assert_eq!(graph.nodes[&id].widget, original_widget);
+                assert!(!graph.can_undo());
+                assert!(graph.can_redo());
+            }
         });
         owner.dispose();
     }

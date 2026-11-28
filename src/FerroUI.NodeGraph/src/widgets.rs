@@ -5,7 +5,7 @@
 use crate::theme::NodePalette;
 use crate::types::GraphCurveKind;
 use ferroui_base::input::{
-    IPointer, InputElement, InputElementImpl, Key, KeyEventArgs, KeyModifiers,
+    IPointer, InputElement, InputElementImpl, Key, KeyEventArgs, KeyModifiers, MouseButton,
     PointerCaptureLostEventArgs, PointerEventArgs, PointerPressedEventArgs,
     PointerReleasedEventArgs,
 };
@@ -97,6 +97,21 @@ fn release_capture(captured: &RefCell<Option<Rc<dyn IPointer>>>) {
     }
 }
 
+fn owns_pointer(captured: &RefCell<Option<Rc<dyn IPointer>>>, pointer: &Rc<dyn IPointer>) -> bool {
+    captured
+        .borrow()
+        .as_ref()
+        .is_some_and(|active| Rc::ptr_eq(active, pointer))
+}
+
+#[derive(Clone, Copy, PartialEq)]
+struct MapperDrawingKey {
+    size: [f64; 2],
+    curve: GraphCurveKind,
+    p1: [f64; 2],
+    p2: [f64; 2],
+}
+
 // =============================================================================
 // 1. Interactive Graph Mapper Control
 // =============================================================================
@@ -109,11 +124,14 @@ pub struct GraphMapperControl {
     p2: Cell<[f64; 2]>,
     dragging_handle: Cell<Option<u8>>,
     drag_start: Cell<Option<([f64; 2], [f64; 2])>>,
+    drag_edited: Cell<bool>,
     captured_pointer: RefCell<Option<Rc<dyn IPointer>>>,
     on_changed: RefCell<Option<Rc<dyn Fn(GraphCurveKind, [f64; 2], [f64; 2])>>>,
     on_edit_started: RefCell<Option<Rc<dyn Fn()>>>,
+    on_edit_completed: RefCell<Option<Rc<dyn Fn()>>>,
     selected_handle: Cell<u8>,
     paint: RefCell<Option<WidgetPaint>>,
+    drawing: RefCell<Option<(MapperDrawingKey, Ref<StreamGeometry>)>>,
 }
 
 ferro_class!(GraphMapperControl: Control);
@@ -143,11 +161,14 @@ impl GraphMapperControl {
             p2: Cell::new([0.75, 0.20]),
             dragging_handle: Cell::new(None),
             drag_start: Cell::new(None),
+            drag_edited: Cell::new(false),
             captured_pointer: RefCell::new(None),
             on_changed: RefCell::new(None),
             on_edit_started: RefCell::new(None),
+            on_edit_completed: RefCell::new(None),
             selected_handle: Cell::new(1),
             paint: RefCell::new(None),
+            drawing: RefCell::new(None),
         }
     }
 
@@ -182,26 +203,75 @@ impl GraphMapperControl {
         *self.on_edit_started.borrow_mut() = Some(callback);
     }
 
+    /// Completes a pointer gesture or keyboard adjustment after its final value is
+    /// published. Canceled gestures publish their original value before completion.
+    pub fn on_edit_completed(&self, callback: Rc<dyn Fn()>) {
+        *self.on_edit_completed.borrow_mut() = Some(callback);
+    }
+
+    pub(crate) fn active_pointer(&self) -> Option<Rc<dyn IPointer>> {
+        self.captured_pointer.borrow().clone()
+    }
+
     fn begin_edit(&self) {
-        if let Some(callback) = self.on_edit_started.borrow().as_ref() {
+        let callback = self.on_edit_started.borrow().clone();
+        if let Some(callback) = callback {
             callback();
         }
     }
 
-    fn cancel_drag(&self) -> bool {
+    fn notify_changed(&self) {
+        let callback = self.on_changed.borrow().clone();
+        if let Some(callback) = callback {
+            callback(self.curve.get(), self.p1.get(), self.p2.get());
+        }
+    }
+
+    fn complete_edit(&self) {
+        let callback = self.on_edit_completed.borrow().clone();
+        if let Some(callback) = callback {
+            callback();
+        }
+    }
+
+    fn update_handle(&self, selected: u8, next: [f64; 2]) {
+        let handle = if selected == 1 { &self.p1 } else { &self.p2 };
+        if handle.get() == next {
+            return;
+        }
+        // Capture and selection alone do not edit the definition. The first actual
+        // value change starts the undo transaction, including keyboard input mid-drag.
+        if self.drag_start.get().is_none() || !self.drag_edited.replace(true) {
+            self.begin_edit();
+        }
+        handle.set(next);
+        self.notify_changed();
+        self.invalidate_visual();
+        if self.drag_start.get().is_none() {
+            self.complete_edit();
+        }
+    }
+
+    fn cancel_drag(&self, release: bool) -> bool {
         let start = self.drag_start.take();
         self.dragging_handle.set(None);
-        release_capture(&self.captured_pointer);
+        let edited = self.drag_edited.replace(false);
+        if release {
+            release_capture(&self.captured_pointer);
+        } else {
+            self.captured_pointer.borrow_mut().take();
+        }
         let Some((first, second)) = start else {
             return false;
         };
         if self.p1.get() != first || self.p2.get() != second {
             self.p1.set(first);
             self.p2.set(second);
-            if let Some(callback) = self.on_changed.borrow().as_ref() {
-                callback(self.curve.get(), first, second);
-            }
+            self.notify_changed();
             self.invalidate_visual();
+        }
+        if edited {
+            self.complete_edit();
         }
         true
     }
@@ -227,11 +297,48 @@ impl GraphMapperControl {
             (1.0 - (pt.y - pad) / h).clamp(0.0, 1.0),
         ]
     }
+
+    fn curve_drawing(&self) -> Ref<StreamGeometry> {
+        let bounds = self.bounds();
+        let key = MapperDrawingKey {
+            size: [bounds.width, bounds.height],
+            curve: self.curve.get(),
+            p1: self.p1.get(),
+            p2: self.p2.get(),
+        };
+        if let Some((cached, geometry)) = self.drawing.borrow().as_ref() {
+            if *cached == key {
+                return geometry.clone();
+            }
+        }
+        let geometry = StreamGeometry::new();
+        {
+            let mut context = geometry.open();
+            for step in 0..=40 {
+                let x = step as f64 / 40.0;
+                let point = self.norm_to_px([x, key.curve.evaluate(x, key.p1, key.p2)]);
+                if step == 0 {
+                    context.begin_figure(point, false);
+                } else {
+                    context.line_to(point, true);
+                }
+            }
+            context.end_figure(false);
+            context.dispose();
+        }
+        *self.drawing.borrow_mut() = Some((key, geometry.clone()));
+        geometry
+    }
 }
 
 impl InputElementImpl for GraphMapperControl {
     fn on_pointer_pressed(this: &Self, e: &PointerPressedEventArgs) {
-        if !e.properties().is_left_button_pressed {
+        if e.handled()
+            || !e.properties().is_left_button_pressed
+            || e.properties().is_right_button_pressed
+            || e.properties().is_middle_button_pressed
+            || this.dragging_handle.get().is_some()
+        {
             return;
         }
         e.set_handled(true);
@@ -240,6 +347,7 @@ impl InputElementImpl for GraphMapperControl {
         e.pointer().capture(Some(&input));
         *this.captured_pointer.borrow_mut() = Some(e.pointer().clone());
         this.drag_start.set(Some((this.p1.get(), this.p2.get())));
+        this.drag_edited.set(false);
         let pt = e.get_position(Some(this));
         let h1 = this.norm_to_px(this.p1.get());
         let h2 = this.norm_to_px(this.p2.get());
@@ -248,47 +356,43 @@ impl InputElementImpl for GraphMapperControl {
         let pick = if d1 <= d2 { 1 } else { 2 };
         this.dragging_handle.set(Some(pick));
         this.selected_handle.set(pick);
-        this.begin_edit();
-        let n = this.px_to_norm(pt);
-        if pick == 1 {
-            this.p1.set(n);
-        } else {
-            this.p2.set(n);
-        }
-        if let Some(cb) = this.on_changed.borrow().as_ref() {
-            cb(this.curve.get(), this.p1.get(), this.p2.get());
-        }
+        this.update_handle(pick, this.px_to_norm(pt));
         this.invalidate_visual();
     }
 
     fn on_pointer_moved(this: &Self, e: &PointerEventArgs) {
+        if !owns_pointer(&this.captured_pointer, e.pointer()) {
+            return;
+        }
         if let Some(pick) = this.dragging_handle.get() {
             e.set_handled(true);
-            let n = this.px_to_norm(e.get_position(Some(this)));
-            if pick == 1 {
-                this.p1.set(n);
-            } else {
-                this.p2.set(n);
-            }
-            if let Some(cb) = this.on_changed.borrow().as_ref() {
-                cb(this.curve.get(), this.p1.get(), this.p2.get());
-            }
-            this.invalidate_visual();
+            this.update_handle(pick, this.px_to_norm(e.get_position(Some(this))));
         }
     }
 
     fn on_pointer_released(this: &Self, e: &PointerReleasedEventArgs) {
+        if e.initial_press_mouse_button() != MouseButton::Left
+            || e.properties().is_left_button_pressed
+            || !owns_pointer(&this.captured_pointer, e.pointer())
+        {
+            return;
+        }
         if this.dragging_handle.take().is_some() {
             e.set_handled(true);
             this.drag_start.set(None);
+            let edited = this.drag_edited.replace(false);
             release_capture(&this.captured_pointer);
+            if edited {
+                this.complete_edit();
+            }
         }
     }
 
-    fn on_pointer_capture_lost(this: &Self, _e: &PointerCaptureLostEventArgs) {
-        this.dragging_handle.set(None);
-        this.drag_start.set(None);
-        this.captured_pointer.borrow_mut().take();
+    fn on_pointer_capture_lost(this: &Self, e: &PointerCaptureLostEventArgs) {
+        if !owns_pointer(&this.captured_pointer, e.pointer()) {
+            return;
+        }
+        this.cancel_drag(false);
     }
 
     fn on_key_down(this: &Self, e: &KeyEventArgs) {
@@ -296,7 +400,7 @@ impl InputElementImpl for GraphMapperControl {
             return;
         }
         if e.key == Key::Escape {
-            if this.cancel_drag() {
+            if this.cancel_drag(true) {
                 e.set_handled(true);
             }
             return;
@@ -321,16 +425,7 @@ impl InputElementImpl for GraphMapperControl {
             return;
         };
         e.set_handled(true);
-        if next != handle.get() {
-            if this.drag_start.get().is_none() {
-                this.begin_edit();
-            }
-            handle.set(next);
-            if let Some(callback) = this.on_changed.borrow().as_ref() {
-                callback(this.curve.get(), this.p1.get(), this.p2.get());
-            }
-            this.invalidate_visual();
-        }
+        this.update_handle(this.selected_handle.get(), next);
     }
 }
 
@@ -366,23 +461,8 @@ impl VisualImpl for GraphMapperControl {
         let p1 = this.p1.get();
         let p2 = this.p2.get();
 
-        // Sampled smooth curve
-        let geom = StreamGeometry::new();
-        {
-            let mut ctx = geom.open();
-            for step in 0..=40 {
-                let x = step as f64 / 40.0;
-                let y = curve.evaluate(x, p1, p2);
-                let pt = this.norm_to_px([x, y]);
-                if step == 0 {
-                    ctx.begin_figure(pt, false);
-                } else {
-                    ctx.line_to(pt, true);
-                }
-            }
-            ctx.end_figure(false);
-            ctx.dispose();
-        }
+        // Repainting an unchanged definition reuses the sampled curve and geometry.
+        let geom = this.curve_drawing();
         dc.draw_geometry(None, Some(curve_pen), &geom.upcast());
 
         let hp1 = this.norm_to_px(p1);
@@ -416,9 +496,11 @@ pub struct MdSliderControl {
     pos: Cell<[f64; 2]>,
     dragging: Cell<bool>,
     drag_start: Cell<Option<[f64; 2]>>,
+    drag_edited: Cell<bool>,
     captured_pointer: RefCell<Option<Rc<dyn IPointer>>>,
     on_changed: RefCell<Option<Rc<dyn Fn(f64, f64)>>>,
     on_edit_started: RefCell<Option<Rc<dyn Fn()>>>,
+    on_edit_completed: RefCell<Option<Rc<dyn Fn()>>>,
     paint: RefCell<Option<WidgetPaint>>,
 }
 
@@ -447,9 +529,11 @@ impl MdSliderControl {
             pos: Cell::new([0.5, 0.5]),
             dragging: Cell::new(false),
             drag_start: Cell::new(None),
+            drag_edited: Cell::new(false),
             captured_pointer: RefCell::new(None),
             on_changed: RefCell::new(None),
             on_edit_started: RefCell::new(None),
+            on_edit_completed: RefCell::new(None),
             paint: RefCell::new(None),
         }
     }
@@ -472,25 +556,71 @@ impl MdSliderControl {
         *self.on_edit_started.borrow_mut() = Some(callback);
     }
 
+    /// Completes an edit after its final value (or restored cancellation value).
+    pub fn on_edit_completed(&self, callback: Rc<dyn Fn()>) {
+        *self.on_edit_completed.borrow_mut() = Some(callback);
+    }
+
+    pub(crate) fn active_pointer(&self) -> Option<Rc<dyn IPointer>> {
+        self.captured_pointer.borrow().clone()
+    }
+
     fn begin_edit(&self) {
-        if let Some(callback) = self.on_edit_started.borrow().as_ref() {
+        let callback = self.on_edit_started.borrow().clone();
+        if let Some(callback) = callback {
             callback();
         }
     }
 
-    fn cancel_drag(&self) -> bool {
+    fn notify_changed(&self) {
+        let callback = self.on_changed.borrow().clone();
+        if let Some(callback) = callback {
+            let [x, y] = self.pos.get();
+            callback(x, y);
+        }
+    }
+
+    fn complete_edit(&self) {
+        let callback = self.on_edit_completed.borrow().clone();
+        if let Some(callback) = callback {
+            callback();
+        }
+    }
+
+    fn update_position(&self, next: [f64; 2]) {
+        if self.pos.get() == next {
+            return;
+        }
+        if self.drag_start.get().is_none() || !self.drag_edited.replace(true) {
+            self.begin_edit();
+        }
+        self.pos.set(next);
+        self.notify_changed();
+        self.invalidate_visual();
+        if self.drag_start.get().is_none() {
+            self.complete_edit();
+        }
+    }
+
+    fn cancel_drag(&self, release: bool) -> bool {
         let start = self.drag_start.take();
         self.dragging.set(false);
-        release_capture(&self.captured_pointer);
+        let edited = self.drag_edited.replace(false);
+        if release {
+            release_capture(&self.captured_pointer);
+        } else {
+            self.captured_pointer.borrow_mut().take();
+        }
         let Some(start) = start else {
             return false;
         };
         if self.pos.get() != start {
             self.pos.set(start);
-            if let Some(callback) = self.on_changed.borrow().as_ref() {
-                callback(start[0], start[1]);
-            }
+            self.notify_changed();
             self.invalidate_visual();
+        }
+        if edited {
+            self.complete_edit();
         }
         true
     }
@@ -502,17 +632,18 @@ impl MdSliderControl {
         let h = (b.height - pad * 2.0).max(1.0);
         let nx = ((pt.x - pad) / w).clamp(0.0, 1.0);
         let ny = ((pt.y - pad) / h).clamp(0.0, 1.0);
-        self.pos.set([nx, ny]);
-        if let Some(cb) = self.on_changed.borrow().as_ref() {
-            cb(nx, ny);
-        }
-        self.invalidate_visual();
+        self.update_position([nx, ny]);
     }
 }
 
 impl InputElementImpl for MdSliderControl {
     fn on_pointer_pressed(this: &Self, e: &PointerPressedEventArgs) {
-        if !e.properties().is_left_button_pressed {
+        if e.handled()
+            || !e.properties().is_left_button_pressed
+            || e.properties().is_right_button_pressed
+            || e.properties().is_middle_button_pressed
+            || this.dragging.get()
+        {
             return;
         }
         e.set_handled(true);
@@ -521,30 +652,41 @@ impl InputElementImpl for MdSliderControl {
         e.pointer().capture(Some(&input));
         *this.captured_pointer.borrow_mut() = Some(e.pointer().clone());
         this.drag_start.set(Some(this.pos.get()));
+        this.drag_edited.set(false);
         this.dragging.set(true);
-        this.begin_edit();
         this.update_from_px(e.get_position(Some(this)));
     }
 
     fn on_pointer_moved(this: &Self, e: &PointerEventArgs) {
-        if this.dragging.get() {
+        if this.dragging.get() && owns_pointer(&this.captured_pointer, e.pointer()) {
             e.set_handled(true);
             this.update_from_px(e.get_position(Some(this)));
         }
     }
 
     fn on_pointer_released(this: &Self, e: &PointerReleasedEventArgs) {
+        if e.initial_press_mouse_button() != MouseButton::Left
+            || e.properties().is_left_button_pressed
+            || !owns_pointer(&this.captured_pointer, e.pointer())
+        {
+            return;
+        }
         if this.dragging.replace(false) {
             e.set_handled(true);
             this.drag_start.set(None);
+            let edited = this.drag_edited.replace(false);
             release_capture(&this.captured_pointer);
+            if edited {
+                this.complete_edit();
+            }
         }
     }
 
-    fn on_pointer_capture_lost(this: &Self, _e: &PointerCaptureLostEventArgs) {
-        this.dragging.set(false);
-        this.drag_start.set(None);
-        this.captured_pointer.borrow_mut().take();
+    fn on_pointer_capture_lost(this: &Self, e: &PointerCaptureLostEventArgs) {
+        if !owns_pointer(&this.captured_pointer, e.pointer()) {
+            return;
+        }
+        this.cancel_drag(false);
     }
 
     fn on_key_down(this: &Self, e: &KeyEventArgs) {
@@ -552,7 +694,7 @@ impl InputElementImpl for MdSliderControl {
             return;
         }
         if e.key == Key::Escape {
-            if this.cancel_drag() {
+            if this.cancel_drag(true) {
                 e.set_handled(true);
             }
             return;
@@ -561,16 +703,7 @@ impl InputElementImpl for MdSliderControl {
             return;
         };
         e.set_handled(true);
-        if next != this.pos.get() {
-            if this.drag_start.get().is_none() {
-                this.begin_edit();
-            }
-            this.pos.set(next);
-            if let Some(callback) = this.on_changed.borrow().as_ref() {
-                callback(next[0], next[1]);
-            }
-            this.invalidate_visual();
-        }
+        this.update_position(next);
     }
 }
 
@@ -620,6 +753,7 @@ impl VisualImpl for MdSliderControl {
 mod tests {
     use super::*;
     use ferroui_base::input::{PointerPointProperties, PointerType};
+    use ferroui_base::media::text_formatting::testing::TextTestScope;
     use std::any::Any;
 
     #[derive(Default)]
@@ -669,6 +803,215 @@ mod tests {
         event.key = key;
         event.key_modifiers = modifiers;
         event
+    }
+
+    fn moved(control: &Control, pointer: Rc<dyn IPointer>) -> PointerEventArgs {
+        PointerEventArgs::new(
+            Some(InputElement::pointer_moved_event()),
+            control.to_ref(),
+            pointer,
+            Some(control),
+            Point::default(),
+            2,
+            PointerPointProperties {
+                is_left_button_pressed: true,
+                ..PointerPointProperties::default()
+            },
+            KeyModifiers::empty(),
+        )
+    }
+
+    fn released(
+        control: &Control,
+        pointer: Rc<dyn IPointer>,
+        button: MouseButton,
+    ) -> PointerReleasedEventArgs {
+        PointerReleasedEventArgs::new(
+            control.to_ref(),
+            pointer,
+            control,
+            Point::default(),
+            3,
+            PointerPointProperties::default(),
+            KeyModifiers::empty(),
+            button,
+        )
+    }
+
+    #[test]
+    fn unchanged_pointer_gestures_do_not_start_history_or_publish_changes() {
+        let mapper = GraphMapperControl::new();
+        let xy = MdSliderControl::new();
+        // Unattached controls receive the origin in local coordinates. These are
+        // exactly the values represented by that corner, including clamping.
+        let edits = Rc::new(Cell::new(0));
+        let changes = Rc::new(Cell::new(0));
+        let count = edits.clone();
+        mapper.on_edit_started(Rc::new(move || count.set(count.get() + 1)));
+        let count = edits.clone();
+        xy.on_edit_started(Rc::new(move || count.set(count.get() + 1)));
+        let count = changes.clone();
+        mapper.configure(
+            GraphCurveKind::Bezier,
+            [0.0, 1.0],
+            [1.0, 0.0],
+            Rc::new(move |_, _, _| count.set(count.get() + 1)),
+        );
+        let count = changes.clone();
+        xy.configure(0.0, 0.0, Rc::new(move |_, _| count.set(count.get() + 1)));
+        let first: Rc<dyn IPointer> = Rc::new(CapturingPointer::default());
+        let second: Rc<dyn IPointer> = Rc::new(CapturingPointer::default());
+        <GraphMapperControl as InputElementImpl>::on_pointer_pressed(
+            &mapper,
+            &press(&mapper, first.clone()),
+        );
+        <MdSliderControl as InputElementImpl>::on_pointer_pressed(&xy, &press(&xy, second.clone()));
+        for _ in 0..3 {
+            <GraphMapperControl as InputElementImpl>::on_pointer_moved(
+                &mapper,
+                &moved(&mapper, first.clone()),
+            );
+            <MdSliderControl as InputElementImpl>::on_pointer_moved(
+                &xy,
+                &moved(&xy, second.clone()),
+            );
+        }
+        assert_eq!(edits.get(), 0);
+        assert_eq!(changes.get(), 0);
+        let right = key(Key::Right, KeyModifiers::empty());
+        <GraphMapperControl as InputElementImpl>::on_key_down(&mapper, &right);
+        <MdSliderControl as InputElementImpl>::on_key_down(
+            &xy,
+            &key(Key::Right, KeyModifiers::empty()),
+        );
+        assert_eq!(
+            edits.get(),
+            2,
+            "keyboard input starts each unchanged gesture lazily"
+        );
+        assert_eq!(changes.get(), 2);
+    }
+
+    #[test]
+    fn widget_drag_ignores_foreign_pointers_and_non_left_releases() {
+        let mapper = GraphMapperControl::new();
+        let xy = MdSliderControl::new();
+        let first: Rc<dyn IPointer> = Rc::new(CapturingPointer::default());
+        let second: Rc<dyn IPointer> = Rc::new(CapturingPointer::default());
+        <GraphMapperControl as InputElementImpl>::on_pointer_pressed(
+            &mapper,
+            &press(&mapper, first.clone()),
+        );
+        <MdSliderControl as InputElementImpl>::on_pointer_pressed(&xy, &press(&xy, first.clone()));
+        <GraphMapperControl as InputElementImpl>::on_key_down(
+            &mapper,
+            &key(Key::Right, KeyModifiers::empty()),
+        );
+        <MdSliderControl as InputElementImpl>::on_key_down(
+            &xy,
+            &key(Key::Right, KeyModifiers::empty()),
+        );
+        let before_mapper = (mapper.p1.get(), mapper.p2.get());
+        let before_xy = xy.pos.get();
+        <GraphMapperControl as InputElementImpl>::on_pointer_moved(
+            &mapper,
+            &moved(&mapper, second.clone()),
+        );
+        <MdSliderControl as InputElementImpl>::on_pointer_moved(&xy, &moved(&xy, second.clone()));
+        assert_eq!((mapper.p1.get(), mapper.p2.get()), before_mapper);
+        assert_eq!(xy.pos.get(), before_xy);
+        for (pointer, button) in [
+            (first.clone(), MouseButton::Right),
+            (second, MouseButton::Left),
+        ] {
+            <GraphMapperControl as InputElementImpl>::on_pointer_released(
+                &mapper,
+                &released(&mapper, pointer.clone(), button),
+            );
+            <MdSliderControl as InputElementImpl>::on_pointer_released(
+                &xy,
+                &released(&xy, pointer, button),
+            );
+            assert!(mapper.dragging_handle.get().is_some());
+            assert!(xy.dragging.get());
+        }
+        <GraphMapperControl as InputElementImpl>::on_pointer_released(
+            &mapper,
+            &released(&mapper, first.clone(), MouseButton::Left),
+        );
+        <MdSliderControl as InputElementImpl>::on_pointer_released(
+            &xy,
+            &released(&xy, first, MouseButton::Left),
+        );
+        assert!(mapper.dragging_handle.get().is_none());
+        assert!(!xy.dragging.get());
+    }
+
+    #[test]
+    fn widget_callbacks_can_replace_themselves_reentrantly() {
+        let mapper = GraphMapperControl::new();
+        let weak = mapper.downgrade();
+        mapper.on_edit_started(Rc::new(move || {
+            weak.upgrade().unwrap().on_edit_started(Rc::new(|| {}));
+        }));
+        let weak = mapper.downgrade();
+        mapper.configure(
+            GraphCurveKind::Bezier,
+            [0.25, 0.75],
+            [0.75, 0.25],
+            Rc::new(move |curve, first, second| {
+                weak.upgrade()
+                    .unwrap()
+                    .configure(curve, first, second, Rc::new(|_, _, _| {}));
+            }),
+        );
+        <GraphMapperControl as InputElementImpl>::on_key_down(
+            &mapper,
+            &key(Key::Right, KeyModifiers::empty()),
+        );
+        assert_eq!(mapper.p1.get(), [0.26, 0.75]);
+
+        let xy = MdSliderControl::new();
+        let weak = xy.downgrade();
+        xy.on_edit_started(Rc::new(move || {
+            weak.upgrade().unwrap().on_edit_started(Rc::new(|| {}));
+        }));
+        let weak = xy.downgrade();
+        xy.configure(
+            0.5,
+            0.5,
+            Rc::new(move |x, y| {
+                weak.upgrade().unwrap().configure(x, y, Rc::new(|_, _| {}));
+            }),
+        );
+        <MdSliderControl as InputElementImpl>::on_key_down(
+            &xy,
+            &key(Key::Right, KeyModifiers::empty()),
+        );
+        assert_eq!(xy.pos.get(), [0.51, 0.5]);
+    }
+
+    #[test]
+    fn mapper_reuses_geometry_until_curve_parameters_or_bounds_change() {
+        let _text = TextTestScope::new();
+        let mapper = GraphMapperControl::new();
+        mapper.set_bounds(Rect::new(0.0, 0.0, 138.0, 92.0));
+        let original = mapper.curve_drawing();
+        assert!(original.ptr_eq(&mapper.curve_drawing()));
+        mapper.selected_handle.set(2);
+        assert!(
+            original.ptr_eq(&mapper.curve_drawing()),
+            "handle selection only changes paint"
+        );
+        mapper.p1.set([0.5, 0.5]);
+        let changed = mapper.curve_drawing();
+        assert!(!original.ptr_eq(&changed));
+        assert!(changed.ptr_eq(&mapper.curve_drawing()));
+        mapper.set_bounds(Rect::new(0.0, 0.0, 200.0, 150.0));
+        let resized = mapper.curve_drawing();
+        assert!(!changed.ptr_eq(&resized));
+        mapper.set_curve(GraphCurveKind::Sine);
+        assert!(!resized.ptr_eq(&mapper.curve_drawing()));
     }
 
     #[test]

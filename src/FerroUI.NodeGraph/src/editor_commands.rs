@@ -41,6 +41,39 @@ pub(crate) enum EditorCommand {
 }
 
 impl EditorCommand {
+    /// Shared accelerator dispatch. Native text controls keep their own editing
+    /// commands; the editor only promotes navigation/solution commands from them.
+    pub(crate) fn from_key(key: Key, modifiers: KeyModifiers) -> Option<Self> {
+        if modifiers.contains(KeyModifiers::ALT) {
+            return None;
+        }
+        let primary =
+            modifiers.contains(KeyModifiers::CONTROL) || modifiers.contains(KeyModifiers::META);
+        let shift = modifiers.contains(KeyModifiers::SHIFT);
+        match key {
+            Key::F4 if !primary => Some(Self::Search),
+            Key::F3 if !primary => Some(Self::Find),
+            Key::F5 if !primary => Some(Self::Recompute),
+            Key::Delete | Key::Back if !primary => Some(Self::Delete),
+            Key::Z if primary && shift => Some(Self::Redo),
+            Key::Z if primary => Some(Self::Undo),
+            Key::Y if primary => Some(Self::Redo),
+            Key::A if primary => Some(Self::SelectAll),
+            Key::C if primary => Some(Self::Copy),
+            Key::V if primary => Some(Self::Paste),
+            Key::D if primary => Some(Self::Duplicate),
+            Key::G if primary && shift => Some(Self::Ungroup),
+            Key::G if primary => Some(Self::Group),
+            Key::E if primary => Some(Self::Enabled),
+            Key::Q if primary => Some(Self::Preview),
+            Key::F if primary => Some(Self::Find),
+            Key::F if shift => Some(Self::FitSelection),
+            Key::F | Key::Home if !primary => Some(Self::FitAll),
+            Key::D0 | Key::NumPad0 if primary => Some(Self::ActualSize),
+            _ => None,
+        }
+    }
+
     pub(crate) fn enabled(self, state: &VisualGraphState) -> bool {
         state.topology_rev.get();
         state.eval_rev.get();
@@ -99,6 +132,12 @@ impl EditorCommand {
     }
 
     pub(crate) fn run(self, state: &VisualGraphState) {
+        // Roll back transient pointer edits before applying history or mutating
+        // the graph. Otherwise disposing a captured old visual after Undo could
+        // restore its pre-drag value over the newly restored document.
+        if !matches!(self, Self::Search) {
+            state.cancel_interaction();
+        }
         if !self.enabled(state) {
             return;
         }
@@ -252,23 +291,29 @@ impl EditorCommand {
     }
 
     fn gesture(self) -> Option<KeyGesture> {
+        let primary = if cfg!(target_os = "macos") {
+            KeyModifiers::META
+        } else {
+            KeyModifiers::CONTROL
+        };
         let (key, modifiers) = match self {
-            Self::Undo => (Key::Z, KeyModifiers::CONTROL),
-            Self::Redo => (Key::Y, KeyModifiers::CONTROL),
-            Self::Copy => (Key::C, KeyModifiers::CONTROL),
-            Self::Paste => (Key::V, KeyModifiers::CONTROL),
-            Self::Duplicate => (Key::D, KeyModifiers::CONTROL),
+            Self::Undo => (Key::Z, primary),
+            Self::Redo => (Key::Z, primary | KeyModifiers::SHIFT),
+            Self::Copy => (Key::C, primary),
+            Self::Paste => (Key::V, primary),
+            Self::Duplicate => (Key::D, primary),
             Self::Delete => (Key::Delete, KeyModifiers::NONE),
-            Self::SelectAll => (Key::A, KeyModifiers::CONTROL),
-            Self::Group => (Key::G, KeyModifiers::CONTROL),
+            Self::SelectAll => (Key::A, primary),
+            Self::Group => (Key::G, primary),
+            Self::Ungroup => (Key::G, primary | KeyModifiers::SHIFT),
             Self::FitAll => (Key::F, KeyModifiers::NONE),
             Self::FitSelection => (Key::F, KeyModifiers::SHIFT),
-            Self::ActualSize => (Key::D0, KeyModifiers::CONTROL),
+            Self::ActualSize => (Key::D0, primary),
             Self::Search => (Key::F4, KeyModifiers::NONE),
             Self::Find => (Key::F3, KeyModifiers::NONE),
             Self::Recompute => (Key::F5, KeyModifiers::NONE),
-            Self::Enabled => (Key::E, KeyModifiers::CONTROL),
-            Self::Preview => (Key::Q, KeyModifiers::CONTROL),
+            Self::Enabled => (Key::E, primary),
+            Self::Preview => (Key::Q, primary),
             _ => return None,
         };
         Some(KeyGesture::new(key, modifiers))

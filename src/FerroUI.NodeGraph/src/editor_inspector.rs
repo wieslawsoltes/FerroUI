@@ -1,22 +1,30 @@
 //! Optional native-control selection inspector and a compact live status line.
 
 use crate::canvas::VisualGraphState;
-use crate::types::{DataMatching, NodeState};
+use crate::graph::NodeGraph;
+use crate::types::{DataMatching, NodeId, NodeState, ParamWidget};
+use ferroui_base::input::Key;
 use ferroui_base::layout::{HorizontalAlignment, VerticalAlignment};
 use ferroui_base::media::TextWrapping;
-use ferroui_controls::{Dock, ItemsSource};
+use ferroui_controls::{Control, Dock, ItemsSource, TextBox};
 use ferroui_view::prelude::*;
 
-pub(crate) fn selection_inspector(state: &VisualGraphState, open: Signal<bool>) -> Element {
+pub(crate) fn selection_inspector(
+    state: &VisualGraphState,
+    open: Signal<bool>,
+    focus_name: Signal<bool>,
+) -> Element {
     let state = state.clone();
     expander().dock_panel_dock(Dock::Bottom).header("Selection properties")
         .is_visible(move || open.get()).is_expanded(open.two_way())
         .horizontal_alignment(HorizontalAlignment::Stretch)
         .horizontal_content_alignment(HorizontalAlignment::Stretch)
         .content(scroll_viewer().max_height(220.0).content(dynamic(move || {
+            // Collapsed properties must not format live output on every solution.
+            if !open.get() { return Element::Empty; }
             state.selection_rev.get();
             state.history_rev.get();
-            let (id, title, matching, outputs, component_name) = {
+            let (id, title, matching, outputs, component_name, widget) = {
                 let graph = state.graph.borrow();
                 if graph.selected_nodes.len() != 1 {
                     return text_block().text(if graph.selected_nodes.is_empty() {
@@ -29,16 +37,19 @@ pub(crate) fn selection_inspector(state: &VisualGraphState, open: Signal<bool>) 
                 let component = state.registry.get(&node.type_id);
                 (id, node.custom_title.clone().unwrap_or_default(), node.matching,
                     component.map(|c| c.outputs().iter().map(|p| p.name.clone()).collect::<Vec<_>>()).unwrap_or_default(),
-                    component.map(|c| c.display_name().to_owned()).unwrap_or_else(|| node.type_id.clone()))
+                    component.map(|c| c.display_name().to_owned()).unwrap_or_else(|| node.type_id.clone()), node.widget.clone())
             };
             let title_edit = signal(title.clone());
             let selected_output = signal(0i32);
             let matching_index = signal(match matching { DataMatching::LongestList => 0, DataMatching::ShortestList => 1, DataMatching::CrossReference => 2 });
             let rename = state.clone();
+            let rename_key = state.clone();
+            let original_title = title.clone();
             let matching_state = state.clone();
             let last_matching = std::cell::Cell::new(matching_index.get_untracked());
             effect(move || {
                 let next = matching_index.get();
+                if !(0..=2).contains(&next) { return; }
                 if last_matching.replace(next) == next { return; }
                 {
                     let mut graph = matching_state.graph.borrow_mut();
@@ -49,6 +60,19 @@ pub(crate) fn selection_inspector(state: &VisualGraphState, open: Signal<bool>) 
                     graph.mark_dirty(id);
                 }
                 matching_state.reevaluate_and_notify();
+            });
+            let matching_from_model = state.clone();
+            effect(move || {
+                matching_from_model.eval_rev.get();
+                let next = {
+                    let graph = matching_from_model.graph.borrow();
+                    graph.nodes.get(&id).map(|node| match node.matching {
+                        DataMatching::LongestList => 0,
+                        DataMatching::ShortestList => 1,
+                        DataMatching::CrossReference => 2,
+                    })
+                };
+                if let Some(next) = next { matching_index.set_if_changed(next); }
             });
             let output_state = state.clone();
             let output_summary = move || {
@@ -61,20 +85,48 @@ pub(crate) fn selection_inspector(state: &VisualGraphState, open: Signal<bool>) 
             stack_panel().spacing(8.0)
                 .child(wrap_panel().item_spacing(8.0).line_spacing(8.0)
                     .child(text_block().text(format!("{component_name} · {id}")).vertical_alignment(VerticalAlignment::Center))
-                    .child(text_box().width(190.0).placeholder_text("Custom name").text(title_edit.two_way()))
-                    .child(button().content("Rename").is_enabled(move || title_edit.get() != title).on_click(move |_| {
-                        {
-                            let mut graph = rename.graph.borrow_mut();
-                            let next = title_edit.get_untracked().trim().to_owned();
-                            let next = if next.is_empty() { None } else { Some(next) };
-                            if graph.nodes.get(&id).is_none_or(|node| node.custom_title == next) { return; }
-                            graph.push_undo_checkpoint();
-                            if let Some(node) = graph.nodes.get_mut(&id) { node.custom_title = next; }
-                        }
-                        rename.notify_history_restored();
+                    .child(text_box().name("GraphSelectionName").width(190.0).placeholder_text("Custom name").text(title_edit.two_way())
+                        .with(move |control| {
+                            let weak = control.downgrade();
+                            effect(move || {
+                                if focus_name.get() {
+                                    if let Some(control) = weak.upgrade() {
+                                        if control.focus() {
+                                            control.select_all();
+                                            focus_name.set(false);
+                                        }
+                                    }
+                                }
+                            });
+                        })
+                        .on(Control::loaded_event(), move |sender, _| {
+                            if focus_name.get_untracked() {
+                                if let Some(control) = sender.to_ref().cast::<TextBox>() {
+                                    if control.focus() {
+                                        control.select_all();
+                                        focus_name.set(false);
+                                    }
+                                }
+                            }
+                        })
+                        .on_key_down(move |event| match event.key {
+                            Key::Return => {
+                                rename_component(&rename_key, id, &title_edit.get_untracked());
+                                event.set_handled(true);
+                            }
+                            Key::Escape => {
+                                title_edit.set(original_title.clone());
+                                focus_graph(&rename_key);
+                                event.set_handled(true);
+                            }
+                            _ => {}
+                        }))
+                    .child(button().content("Rename").is_enabled(move || title_edit.get().trim() != title.trim()).on_click(move |_| {
+                        rename_component(&rename, id, &title_edit.get_untracked());
                     }))
-                    .child(combo_box().width(160.0).items_source(ItemsSource::from_strs(["Longest list", "Shortest list", "Cross reference"]))
+                    .child(combo_box().name("GraphDataMatching").width(160.0).items_source(ItemsSource::from_strs(["Longest list", "Shortest list", "Cross reference"]))
                         .selected_index(matching_index.two_way()).tool_tip_tip("Data matching")))
+                .child(slider_properties(&state, id, &widget))
                 .child(wrap_panel().item_spacing(8.0).line_spacing(8.0)
                     .child(text_block().text("Output").vertical_alignment(VerticalAlignment::Center))
                     .child(combo_box().width(180.0).items_source(ItemsSource::from_values(outputs)).selected_index(selected_output.two_way()))
@@ -84,8 +136,189 @@ pub(crate) fn selection_inspector(state: &VisualGraphState, open: Signal<bool>) 
         }))).into()
 }
 
+fn rename_component(state: &VisualGraphState, id: NodeId, title: &str) {
+    let changed = {
+        let mut graph = state.graph.borrow_mut();
+        let title = title.trim();
+        let next = (!title.is_empty()).then(|| title.to_owned());
+        if graph
+            .nodes
+            .get(&id)
+            .is_none_or(|node| node.custom_title == next)
+        {
+            false
+        } else {
+            graph.push_undo_checkpoint();
+            graph.nodes.get_mut(&id).unwrap().custom_title = next;
+            true
+        }
+    };
+    if changed {
+        state.notify_history_restored();
+    }
+    focus_graph(state);
+}
+
+fn focus_graph(state: &VisualGraphState) {
+    let layer = state
+        .wire_layer
+        .borrow()
+        .as_ref()
+        .and_then(|weak| weak.upgrade());
+    if let Some(layer) = layer {
+        layer.focus();
+    }
+}
+
+#[derive(Clone, Copy, Debug, PartialEq)]
+struct SliderSettings {
+    min: f64,
+    max: f64,
+    step: f64,
+    integer: bool,
+}
+
+impl SliderSettings {
+    fn error(self) -> Option<&'static str> {
+        if !self.min.is_finite() || !self.max.is_finite() || !self.step.is_finite() {
+            Some("Minimum, maximum, and step must be finite numbers.")
+        } else if self.min > self.max {
+            Some("Minimum must be less than or equal to maximum.")
+        } else if self.step < 0.0 {
+            Some("Step must be positive, or zero for automatic increments.")
+        } else if self.integer && self.min.ceil() > self.max.floor() {
+            Some("The range must contain at least one integer.")
+        } else {
+            None
+        }
+    }
+}
+
+/// Apply the complete range as one edit. Typing draft bounds must not repeatedly
+/// clamp the live value, destroy precision, or leave an invalid intermediate range.
+fn apply_slider_settings(
+    graph: &mut NodeGraph,
+    id: NodeId,
+    settings: SliderSettings,
+) -> Result<bool, &'static str> {
+    if let Some(error) = settings.error() {
+        return Err(error);
+    }
+    let Some(node) = graph.nodes.get(&id) else {
+        return Ok(false);
+    };
+    let ParamWidget::Slider { value, .. } = node.widget else {
+        return Ok(false);
+    };
+    if !value.is_finite() {
+        return Err("The current parameter value must be finite.");
+    }
+    let value = if settings.integer {
+        value
+            .round()
+            .clamp(settings.min.ceil(), settings.max.floor())
+    } else {
+        value.clamp(settings.min, settings.max)
+    };
+    let widget = ParamWidget::Slider {
+        value,
+        min: settings.min,
+        max: settings.max,
+        step: settings.step,
+        integer: settings.integer,
+    };
+    if node.widget == widget {
+        return Ok(false);
+    }
+    graph.push_undo_checkpoint();
+    graph.nodes.get_mut(&id).unwrap().widget = widget;
+    graph.mark_dirty(id);
+    Ok(true)
+}
+
+fn slider_properties(state: &VisualGraphState, id: NodeId, widget: &ParamWidget) -> Element {
+    let ParamWidget::Slider {
+        min,
+        max,
+        step,
+        integer,
+        ..
+    } = *widget
+    else {
+        return Element::Empty;
+    };
+    let original = SliderSettings {
+        min,
+        max,
+        step,
+        integer,
+    };
+    let min = signal(min);
+    let max = signal(max);
+    let step = signal(step);
+    let integer = signal(Some(integer));
+    let settings = memo(move |_| SliderSettings {
+        min: min.get(),
+        max: max.get(),
+        step: step.get(),
+        integer: integer.get() == Some(true),
+    });
+    let validation = memo(move |_| settings.get().error());
+    let state = state.clone();
+    stack_panel().spacing(4.0)
+        .child(wrap_panel().item_spacing(8.0).line_spacing(8.0)
+            .child(number_box().name("GraphParameterMinimum").header("Minimum").width(132.0).value(min.two_way()))
+            .child(number_box().name("GraphParameterMaximum").header("Maximum").width(132.0).value(max.two_way()))
+            .child(number_box().name("GraphParameterStep").header("Step").width(132.0).value(step.two_way())
+                .tool_tip_tip("Zero uses an automatic increment. Number entry retains its precision."))
+            .child(check_box().name("GraphParameterInteger").content("Integer values")
+                .vertical_alignment(VerticalAlignment::Bottom).is_checked(integer.two_way()))
+            .child(button().name("GraphParameterApply").content("Apply range")
+                .vertical_alignment(VerticalAlignment::Bottom)
+                .is_enabled(move || validation.get().is_none() && settings.get() != original)
+                .on_click(move |_| {
+                    let result = apply_slider_settings(&mut state.graph.borrow_mut(), id, settings.get_untracked());
+                    match result {
+                        Ok(true) => {
+                            state.notify_history_restored();
+                            state.status_msg.set("Parameter range updated · Undo restores its previous value and range".into());
+                        }
+                        Err(error) => state.status_msg.set(error.into()),
+                        Ok(false) => {}
+                    }
+                })))
+        .child(text_block().name("GraphParameterValidation")
+            .is_visible(move || validation.get().is_some())
+            .text(move || validation.get().unwrap_or_default())
+            .text_wrapping(TextWrapping::Wrap))
+        .into()
+}
+
 pub(crate) fn status_bar(state: &VisualGraphState) -> Element {
     let statistics = state.clone();
+    let solution = state.clone();
+    let solution_status = memo(move |_| {
+        solution.topology_rev.get();
+        solution.eval_rev.get();
+        let graph = solution.graph.borrow();
+        let (errors, warnings) = graph
+            .nodes
+            .values()
+            .fold((0, 0), |(errors, warnings), node| match node.state {
+                NodeState::Error(_) => (errors + 1, warnings),
+                NodeState::Warning(_) => (errors, warnings + 1),
+                _ => (errors, warnings),
+            });
+        if graph.solution_locked {
+            "Paused".to_owned()
+        } else if errors > 0 {
+            format!("{errors} errors")
+        } else if warnings > 0 {
+            format!("{warnings} warnings")
+        } else {
+            "Ready".to_owned()
+        }
+    });
     let status = state.status_msg;
     dock_panel()
         .dock_panel_dock(Dock::Bottom)
@@ -97,29 +330,10 @@ pub(crate) fn status_bar(state: &VisualGraphState) -> Element {
                 .margin((12.0, 0.0, 0.0, 0.0))
                 .text(move || {
                     statistics.topology_rev.get();
-                    statistics.eval_rev.get();
                     statistics.selection_rev.get();
                     statistics.camera_rev.get();
                     let graph = statistics.graph.borrow();
-                    let errors = graph
-                        .nodes
-                        .values()
-                        .filter(|n| matches!(n.state, NodeState::Error(_)))
-                        .count();
-                    let warnings = graph
-                        .nodes
-                        .values()
-                        .filter(|n| matches!(n.state, NodeState::Warning(_)))
-                        .count();
-                    let state = if graph.solution_locked {
-                        "Paused".to_owned()
-                    } else if errors > 0 {
-                        format!("{errors} errors")
-                    } else if warnings > 0 {
-                        format!("{warnings} warnings")
-                    } else {
-                        "Ready".to_owned()
-                    };
+                    let state = solution_status.get();
                     format!(
                         "{state} · {}/{} selected · {:.0}%",
                         graph.selected_nodes.len(),
@@ -134,4 +348,94 @@ pub(crate) fn status_bar(state: &VisualGraphState) -> Element {
                 .tool_tip_tip(move || status.get()),
         )
         .into()
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::NodeRegistry;
+
+    #[test]
+    fn slider_range_is_validated_and_committed_as_one_undoable_edit() {
+        let registry = NodeRegistry::with_standard_library();
+        let mut graph = NodeGraph::new("Range editing");
+        let id = graph
+            .add_node(&registry, "params.slider", 0.0, 0.0)
+            .unwrap();
+        graph.configure_slider(id, "Length", 7.260_000_000_1, 0.0, 10.0, 0.1, false);
+        let original = graph.nodes[&id].widget.clone();
+        let settings = SliderSettings {
+            min: 2.5,
+            max: 6.5,
+            step: 0.0,
+            integer: true,
+        };
+        assert!(apply_slider_settings(&mut graph, id, settings).unwrap());
+        assert!(matches!(
+            graph.nodes[&id].widget,
+            ParamWidget::Slider {
+                value: 6.0,
+                integer: true,
+                ..
+            }
+        ));
+        assert!(!apply_slider_settings(&mut graph, id, settings).unwrap());
+        assert!(graph.undo());
+        assert_eq!(graph.nodes[&id].widget, original);
+        assert!(!graph.can_undo());
+        assert!(graph.can_redo());
+        for invalid in [
+            SliderSettings {
+                min: 2.1,
+                max: 2.9,
+                ..settings
+            },
+            SliderSettings {
+                min: 8.0,
+                max: 2.0,
+                ..settings
+            },
+            SliderSettings {
+                step: -0.1,
+                ..settings
+            },
+            SliderSettings {
+                max: f64::INFINITY,
+                ..settings
+            },
+            SliderSettings {
+                min: f64::NAN,
+                ..settings
+            },
+        ] {
+            assert!(apply_slider_settings(&mut graph, id, invalid).is_err());
+            assert_eq!(graph.nodes[&id].widget, original);
+            assert!(graph.can_redo());
+        }
+    }
+
+    #[test]
+    fn changing_slider_step_preserves_precise_in_range_values() {
+        let registry = NodeRegistry::with_standard_library();
+        let mut graph = NodeGraph::new("Range precision");
+        let id = graph
+            .add_node(&registry, "params.slider", 0.0, 0.0)
+            .unwrap();
+        let value = 7.260_000_000_1;
+        graph.configure_slider(id, "Length", value, 0.0, 10.0, 0.1, false);
+        assert!(apply_slider_settings(
+            &mut graph,
+            id,
+            SliderSettings {
+                min: 2.5,
+                max: 12.0,
+                step: 0.2,
+                integer: false,
+            }
+        )
+        .unwrap());
+        assert!(
+            matches!(graph.nodes[&id].widget, ParamWidget::Slider { value: actual, .. } if actual == value)
+        );
+    }
 }

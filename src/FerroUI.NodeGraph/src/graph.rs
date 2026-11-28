@@ -191,11 +191,54 @@ impl NodeGraph {
 
     /// Saves a checkpoint on the undo stack before a mutating user gesture.
     pub fn push_undo_checkpoint(&mut self) {
-        self.undo_stack.push(self.snapshot());
+        self.push_snapshot(self.snapshot());
+    }
+
+    fn push_snapshot(&mut self, snapshot: GraphSnapshot) {
+        self.undo_stack.push(snapshot);
         if self.undo_stack.len() > 64 {
             self.undo_stack.remove(0);
         }
         self.redo_stack.clear();
+    }
+
+    /// Records a completed move after its live preview, leaving canceled and round-trip
+    /// gestures out of history. The snapshot contains the original positions, not the
+    /// already-previewed final positions; transient evaluation caches are excluded.
+    pub(crate) fn record_move(&mut self, originals: &[(NodeId, [f64; 2])]) -> bool {
+        if !originals.iter().any(|(id, original)| {
+            self.nodes
+                .get(id)
+                .is_some_and(|node| node.position != *original)
+        }) {
+            return false;
+        }
+        let mut snapshot = self.snapshot();
+        for (id, original) in originals {
+            if let Some(node) = snapshot.nodes.get_mut(id) {
+                node.position = *original;
+            }
+        }
+        self.push_snapshot(snapshot);
+        self.generation = self.generation.wrapping_add(1);
+        true
+    }
+
+    /// Commits a live widget gesture only if its final value differs from its start.
+    /// Dropping or canceling a preview never consumes the redo branch.
+    pub(crate) fn record_widget(&mut self, id: NodeId, original: ParamWidget) -> bool {
+        if self
+            .nodes
+            .get(&id)
+            .is_none_or(|node| node.widget == original)
+        {
+            return false;
+        }
+        let mut snapshot = self.snapshot();
+        snapshot.nodes.get_mut(&id).unwrap().widget = original;
+        self.push_snapshot(snapshot);
+        self.generation = self.generation.wrapping_add(1);
+        true
     }
 
     pub fn can_undo(&self) -> bool {
@@ -895,11 +938,34 @@ impl NodeGraph {
         registry: &NodeRegistry,
     ) -> Option<NodeId> {
         let orig = self.wires.get(&wire_id).cloned()?;
+        let component = registry.get("params.relay")?;
+        if !x.is_finite()
+            || !y.is_finite()
+            || component.inputs().is_empty()
+            || component.outputs().is_empty()
+            || !self
+                .nodes
+                .get(&orig.from_node)
+                .is_some_and(|n| orig.from_port < n.output_modifiers.len())
+            || !self
+                .nodes
+                .get(&orig.to_node)
+                .is_some_and(|n| orig.to_port < n.input_modifiers.len())
+            || self.is_reachable(orig.to_node, orig.from_node)
+        {
+            return None;
+        }
         self.push_undo_checkpoint();
         let relay = self.add_node(registry, "params.relay", x - 28.0, y - 14.0)?;
         self.disconnect_wire(wire_id);
-        let _ = self.connect(orig.from_node, orig.from_port, relay, 0, true);
-        let _ = self.connect(relay, 0, orig.to_node, orig.to_port, true);
+        let first = self
+            .connect(orig.from_node, orig.from_port, relay, 0, true)
+            .unwrap();
+        let second = self
+            .connect(relay, 0, orig.to_node, orig.to_port, true)
+            .unwrap();
+        self.wires.get_mut(&first).unwrap().display = orig.display;
+        self.wires.get_mut(&second).unwrap().display = orig.display;
         self.selected_nodes.clear();
         self.selected_nodes.insert(relay);
         Some(relay)
@@ -917,19 +983,43 @@ impl NodeGraph {
         if old_node == new_node && old_port == new_port {
             return 0;
         }
-        let sources: Vec<(WireId, NodeId, usize)> = self
+        if !self
+            .nodes
+            .get(&new_node)
+            .is_some_and(|node| new_port < node.input_modifiers.len())
+        {
+            return 0;
+        }
+        let sources: Vec<(WireId, NodeId, usize, WireDisplay)> = self
             .wires
             .values()
             .filter(|w| w.to_node == old_node && w.to_port == old_port)
-            .map(|w| (w.id, w.from_node, w.from_port))
+            .filter(|w| {
+                w.from_node != new_node
+                    && !self.is_reachable(new_node, w.from_node)
+                    && self
+                        .nodes
+                        .get(&w.from_node)
+                        .is_some_and(|node| w.from_port < node.output_modifiers.len())
+            })
+            .map(|w| (w.id, w.from_node, w.from_port, w.display))
             .collect();
         if sources.is_empty() {
             return 0;
         }
         self.push_undo_checkpoint();
         let mut moved = 0;
-        for (wid, fn_id, fp) in sources {
-            if self.connect(fn_id, fp, new_node, new_port, true).is_ok() {
+        for (wid, fn_id, fp, display) in sources {
+            let existing = self.wires.values().any(|wire| {
+                wire.from_node == fn_id
+                    && wire.from_port == fp
+                    && wire.to_node == new_node
+                    && wire.to_port == new_port
+            });
+            if let Ok(new_wire) = self.connect(fn_id, fp, new_node, new_port, true) {
+                if !existing {
+                    self.wires.get_mut(&new_wire).unwrap().display = display;
+                }
                 self.disconnect_wire(wid);
                 moved += 1;
             }
@@ -955,117 +1045,98 @@ impl NodeGraph {
         self.generation += 1;
     }
 
-    /// Aligns or evenly distributes all currently selected nodes (Grasshopper multi-select align!).
+    /// Aligns selected bounds or distributes equal clear gaps between differently sized nodes.
+    /// Already-satisfied arrangements leave both undo and redo history untouched.
     pub fn align_selection(&mut self, mode: AlignMode) -> bool {
-        if self.selected_nodes.len() < 2
-            || (matches!(
-                mode,
-                AlignMode::DistributeHorizontal | AlignMode::DistributeVertical
-            ) && self.selected_nodes.len() < 3)
-        {
+        let mut positions: Vec<_> = self
+            .nodes
+            .values()
+            .filter(|node| self.selected_nodes.contains(&node.id))
+            .map(|node| (node.id, node.position, node.size))
+            .collect();
+        let distributing = matches!(
+            mode,
+            AlignMode::DistributeHorizontal | AlignMode::DistributeVertical
+        );
+        if positions.len() < if distributing { 3 } else { 2 } {
+            return false;
+        }
+        let axis = match mode {
+            AlignMode::Top
+            | AlignMode::Bottom
+            | AlignMode::CenterVertical
+            | AlignMode::DistributeVertical => 1,
+            _ => 0,
+        };
+        match mode {
+            AlignMode::Left | AlignMode::Top => {
+                let target = positions
+                    .iter()
+                    .map(|(_, position, _)| position[axis])
+                    .fold(f64::INFINITY, f64::min);
+                for (_, position, _) in &mut positions {
+                    position[axis] = target;
+                }
+            }
+            AlignMode::Right | AlignMode::Bottom => {
+                let target = positions
+                    .iter()
+                    .map(|(_, position, size)| position[axis] + size[axis])
+                    .fold(f64::NEG_INFINITY, f64::max);
+                for (_, position, size) in &mut positions {
+                    position[axis] = target - size[axis];
+                }
+            }
+            AlignMode::CenterHorizontal | AlignMode::CenterVertical => {
+                let center = positions
+                    .iter()
+                    .map(|(_, position, size)| position[axis] + size[axis] * 0.5)
+                    .sum::<f64>()
+                    / positions.len() as f64;
+                for (_, position, size) in &mut positions {
+                    position[axis] = center - size[axis] * 0.5;
+                }
+            }
+            AlignMode::DistributeHorizontal | AlignMode::DistributeVertical => {
+                positions.sort_by(|a, b| a.1[axis].total_cmp(&b.1[axis]));
+                let last = positions.last().unwrap();
+                let start = positions[0].1[axis];
+                let end = last.1[axis] + last.2[axis];
+                let total_size = positions.iter().map(|(_, _, size)| size[axis]).sum::<f64>();
+                let gap = (end - start - total_size) / (positions.len() - 1) as f64;
+                let mut cursor = start;
+                let count = positions.len();
+                for (index, (_, position, size)) in positions.iter_mut().enumerate() {
+                    // Keep the original endpoints exact; repeated commands must not drift.
+                    if index != 0 && index != count - 1 {
+                        position[axis] = cursor;
+                    }
+                    cursor += size[axis] + gap;
+                }
+            }
+        }
+        let updates: Vec<_> = positions
+            .into_iter()
+            .map(|(id, position, _)| (id, position))
+            .collect();
+        self.apply_positions(&updates)
+    }
+
+    fn apply_positions(&mut self, positions: &[(NodeId, [f64; 2])]) -> bool {
+        if !positions.iter().any(|(id, position)| {
+            self.nodes
+                .get(id)
+                .is_some_and(|node| node.position != *position)
+        }) {
             return false;
         }
         self.push_undo_checkpoint();
-        let mut ids: Vec<NodeId> = self.selected_nodes.iter().copied().collect();
-        match mode {
-            AlignMode::Left => {
-                let target = ids
-                    .iter()
-                    .filter_map(|id| self.nodes.get(id).map(|n| n.position[0]))
-                    .fold(f64::INFINITY, f64::min);
-                for id in ids {
-                    if let Some(n) = self.nodes.get_mut(&id) {
-                        n.position[0] = target;
-                    }
-                }
-            }
-            AlignMode::Right => {
-                let target = ids
-                    .iter()
-                    .filter_map(|id| self.nodes.get(id).map(|n| n.position[0] + n.size[0]))
-                    .fold(f64::NEG_INFINITY, f64::max);
-                for id in ids {
-                    if let Some(n) = self.nodes.get_mut(&id) {
-                        n.position[0] = target - n.size[0];
-                    }
-                }
-            }
-            AlignMode::Top => {
-                let target = ids
-                    .iter()
-                    .filter_map(|id| self.nodes.get(id).map(|n| n.position[1]))
-                    .fold(f64::INFINITY, f64::min);
-                for id in ids {
-                    if let Some(n) = self.nodes.get_mut(&id) {
-                        n.position[1] = target;
-                    }
-                }
-            }
-            AlignMode::Bottom => {
-                let target = ids
-                    .iter()
-                    .filter_map(|id| self.nodes.get(id).map(|n| n.position[1] + n.size[1]))
-                    .fold(f64::NEG_INFINITY, f64::max);
-                for id in ids {
-                    if let Some(n) = self.nodes.get_mut(&id) {
-                        n.position[1] = target - n.size[1];
-                    }
-                }
-            }
-            AlignMode::CenterHorizontal => {
-                let sum: f64 = ids
-                    .iter()
-                    .filter_map(|id| self.nodes.get(id).map(|n| n.position[0] + n.size[0] * 0.5))
-                    .sum();
-                let mid = sum / ids.len() as f64;
-                for id in ids {
-                    if let Some(n) = self.nodes.get_mut(&id) {
-                        n.position[0] = mid - n.size[0] * 0.5;
-                    }
-                }
-            }
-            AlignMode::CenterVertical => {
-                let sum: f64 = ids
-                    .iter()
-                    .filter_map(|id| self.nodes.get(id).map(|n| n.position[1] + n.size[1] * 0.5))
-                    .sum();
-                let mid = sum / ids.len() as f64;
-                for id in ids {
-                    if let Some(n) = self.nodes.get_mut(&id) {
-                        n.position[1] = mid - n.size[1] * 0.5;
-                    }
-                }
-            }
-            AlignMode::DistributeHorizontal => {
-                if ids.len() < 3 {
-                    return false;
-                }
-                ids.sort_by(|a, b| self.nodes[a].position[0].total_cmp(&self.nodes[b].position[0]));
-                let x0 = self.nodes[&ids[0]].position[0];
-                let x1 = self.nodes[&ids[ids.len() - 1]].position[0];
-                let step = (x1 - x0) / (ids.len() - 1) as f64;
-                for (i, id) in ids.into_iter().enumerate() {
-                    if let Some(n) = self.nodes.get_mut(&id) {
-                        n.position[0] = x0 + step * i as f64;
-                    }
-                }
-            }
-            AlignMode::DistributeVertical => {
-                if ids.len() < 3 {
-                    return false;
-                }
-                ids.sort_by(|a, b| self.nodes[a].position[1].total_cmp(&self.nodes[b].position[1]));
-                let y0 = self.nodes[&ids[0]].position[1];
-                let y1 = self.nodes[&ids[ids.len() - 1]].position[1];
-                let step = (y1 - y0) / (ids.len() - 1) as f64;
-                for (i, id) in ids.into_iter().enumerate() {
-                    if let Some(n) = self.nodes.get_mut(&id) {
-                        n.position[1] = y0 + step * i as f64;
-                    }
-                }
+        for (id, position) in positions {
+            if let Some(node) = self.nodes.get_mut(id) {
+                node.position = *position;
             }
         }
-        self.generation += 1;
+        self.generation = self.generation.wrapping_add(1);
         true
     }
 
@@ -1074,8 +1145,6 @@ impl NodeGraph {
         if self.nodes.is_empty() {
             return;
         }
-        self.push_undo_checkpoint();
-
         let mut in_deg: FxHashMap<NodeId, usize> = self.nodes.keys().map(|&id| (id, 0)).collect();
         let mut adj: FxHashMap<NodeId, Vec<NodeId>> = FxHashMap::default();
         for w in self.wires.values() {
@@ -1113,20 +1182,21 @@ impl NodeGraph {
             columns[c].push(id);
         }
 
+        let mut positions = Vec::with_capacity(self.nodes.len());
         let mut x = 50.0;
         for col in columns {
             let mut y = 50.0;
             let mut max_w = 160.0_f64;
             for id in col {
-                if let Some(n) = self.nodes.get_mut(&id) {
-                    n.position = [x, y];
+                if let Some(n) = self.nodes.get(&id) {
+                    positions.push((id, [x, y]));
                     y += n.size[1] + 34.0;
                     max_w = max_w.max(n.size[0]);
                 }
             }
             x += max_w + 86.0;
         }
-        self.generation += 1;
+        self.apply_positions(&positions);
     }
 
     /// Computes axis-aligned bounding box `[min_x, min_y, max_x, max_y]` of all nodes in canvas space.
@@ -1194,6 +1264,102 @@ impl NodeGraph {
 #[cfg(test)]
 mod fragment_tests {
     use super::*;
+
+    #[test]
+    fn completed_moves_store_original_positions_and_no_ops_preserve_redo() {
+        let registry = NodeRegistry::with_standard_library();
+        let mut graph = NodeGraph::new("Move");
+        let id = graph.add_node(&registry, "math.add", 10.0, 20.0).unwrap();
+        let originals = [(id, [10.0, 20.0])];
+        assert!(!graph.record_move(&originals));
+        assert!(!graph.can_undo());
+        graph.nodes.get_mut(&id).unwrap().position = [45.0, 65.0];
+        assert!(graph.record_move(&originals));
+        assert!(graph.undo());
+        assert_eq!(graph.nodes[&id].position, [10.0, 20.0]);
+        assert!(!graph.record_move(&originals));
+        assert!(graph.can_redo());
+        assert!(graph.redo());
+        assert_eq!(graph.nodes[&id].position, [45.0, 65.0]);
+        assert!(graph.undo());
+        assert!(!graph.can_undo());
+    }
+
+    #[test]
+    fn alignment_and_layout_no_ops_preserve_history_and_distribute_clear_gaps() {
+        let registry = NodeRegistry::with_standard_library();
+        let mut graph = NodeGraph::new("Arrange");
+        let a = graph.add_node(&registry, "math.add", 10.0, 0.0).unwrap();
+        let b = graph.add_node(&registry, "math.add", 180.0, 60.0).unwrap();
+        let c = graph.add_node(&registry, "math.add", 300.0, 120.0).unwrap();
+        graph.nodes.get_mut(&a).unwrap().size = [100.0, 20.0];
+        graph.nodes.get_mut(&b).unwrap().size = [180.0, 30.0];
+        graph.nodes.get_mut(&c).unwrap().size = [50.0, 40.0];
+        graph.selected_nodes.extend([a, b, c, NodeId(999)]);
+        assert!(graph.align_selection(AlignMode::DistributeHorizontal));
+        assert_eq!(graph.nodes[&a].position[0], 10.0);
+        assert_eq!(graph.nodes[&b].position[0], 115.0);
+        assert_eq!(graph.nodes[&c].position[0], 300.0);
+        assert!(!graph.align_selection(AlignMode::DistributeHorizontal));
+        assert!(graph.undo());
+        assert!(!graph.can_undo());
+        graph.selected_nodes = [a, NodeId(999)].into_iter().collect();
+        assert!(!graph.align_selection(AlignMode::Left));
+        assert!(graph.can_redo());
+
+        graph.auto_layout();
+        let positions: Vec<_> = graph.nodes.values().map(|node| node.position).collect();
+        graph.auto_layout();
+        assert!(graph.undo());
+        assert_ne!(
+            graph
+                .nodes
+                .values()
+                .map(|node| node.position)
+                .collect::<Vec<_>>(),
+            positions
+        );
+        assert!(!graph.can_undo());
+        assert!(graph.redo());
+        graph.auto_layout();
+        assert!(graph.undo());
+        assert!(!graph.can_undo());
+    }
+
+    #[test]
+    fn relay_and_rewire_preserve_display_and_rejections_preserve_history() {
+        let registry = NodeRegistry::with_standard_library();
+        let mut graph = NodeGraph::new("Relay");
+        let a = graph.add_node(&registry, "math.add", 0.0, 0.0).unwrap();
+        let b = graph.add_node(&registry, "math.add", 400.0, 0.0).unwrap();
+        let c = graph.add_node(&registry, "math.add", 400.0, 150.0).unwrap();
+        let wire = graph.connect(a, 0, b, 0, true).unwrap();
+        graph.wires.get_mut(&wire).unwrap().display = WireDisplay::Faint;
+        assert!(graph
+            .insert_relay_on_wire(wire, 200.0, 10.0, &NodeRegistry::new())
+            .is_none());
+        assert_eq!(graph.rewire_input(b, 0, a, 0), 0);
+        assert_eq!(graph.rewire_input(b, 0, c, 999), 0);
+        assert!(!graph.can_undo());
+        assert_eq!(graph.rewire_input(b, 0, c, 0), 1);
+        let moved = graph.wires.values().next().unwrap();
+        assert_eq!((moved.to_node, moved.display), (c, WireDisplay::Faint));
+        assert!(graph.undo());
+        assert!(!graph.can_undo());
+        let relay = graph
+            .insert_relay_on_wire(wire, 200.0, 10.0, &registry)
+            .unwrap();
+        assert!(graph
+            .wires
+            .values()
+            .all(|wire| wire.display == WireDisplay::Faint));
+        assert!(graph.wires.values().any(|wire| wire.to_node == relay));
+        assert!(graph.wires.values().any(|wire| wire.from_node == relay));
+        assert!(graph.undo());
+        assert_eq!(graph.wires.len(), 1);
+        assert_eq!(graph.wires[&wire].display, WireDisplay::Faint);
+        assert!(!graph.can_undo());
+    }
 
     #[test]
     fn copy_paste_remaps_internal_wires_groups_and_preserves_definition_properties() {
