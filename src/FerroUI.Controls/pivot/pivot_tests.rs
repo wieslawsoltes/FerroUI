@@ -113,9 +113,20 @@ fn cancel_manipulation_retires_held_pan_and_released_inertia_without_changing_se
         PointerPressedEventArgs, PointerReleasedEventArgs, PointerType,
     };
 
-    for released in [false, true] {
+    for (released, borrowed, selected_index) in [
+        (false, false, 0),
+        (true, false, 0),
+        (false, true, 0),
+        (false, true, 1),
+    ] {
         let _scope = test_scope();
         let (pivot, root, _items) = pivot(3);
+        if selected_index != 0 {
+            pivot.set_selected_index(selected_index);
+            settle(&root);
+        }
+        assert_eq!(pivot.selected_index(), selected_index);
+        assert_eq!(pivot.machine_state(), PivotState::Idle);
         let viewer = pivot
             .get_template_descendants()
             .into_iter()
@@ -149,7 +160,7 @@ fn cancel_manipulation_retires_held_pan_and_released_inertia_without_changing_se
             KeyModifiers::NONE,
             1,
         ));
-        for (index, x) in [270.0, 240.0, 210.0, 180.0].into_iter().enumerate() {
+        for (index, x) in [240.0, 180.0, 120.0, 60.0].into_iter().enumerate() {
             let args = PointerEventArgs::new(
                 Some(InputElement::pointer_moved_event()),
                 &presenter,
@@ -171,14 +182,14 @@ fn cancel_manipulation_retires_held_pan_and_released_inertia_without_changing_se
         }
         assert!(recognizer.is_active());
         assert!(
-            viewer.offset().x > initial.x + 50.0,
-            "the native viewport actually panned"
+            viewer.offset().x > initial.x + WIDTH / 2.0,
+            "the held native viewport crossed the page-commit threshold"
         );
         let release = PointerReleasedEventArgs::new(
             &presenter,
             input.clone(),
             &root,
-            Point::new(180.0, 150.0),
+            Point::new(60.0, 150.0),
             60,
             PointerPointProperties::default(),
             KeyModifiers::NONE,
@@ -195,14 +206,24 @@ fn cancel_manipulation_retires_held_pan_and_released_inertia_without_changing_se
                 "native inertia continues after pointer release"
             );
         }
-        assert!(pivot.cancel_manipulation());
+        if borrowed {
+            // The shell also cancels generic recognizers/capture during the
+            // application callback. Rollback must happen before that end can
+            // snap beyond half a page; there is no successor to hide a commit.
+            pivot.during_transition_for_tests(|| {
+                assert!(pivot.cancel_manipulation());
+                recognizer.cancel();
+            });
+        } else {
+            assert!(pivot.cancel_manipulation());
+        }
         assert!(!recognizer.is_active());
         if !released {
             presenter.raise_event(&release);
             input.capture(None);
         }
         settle(&root);
-        assert_eq!(pivot.selected_index(), 0);
+        assert_eq!(pivot.selected_index(), selected_index, "cancellation retains the current legitimate selection");
         assert!((viewer.offset().x - initial.x).abs() < 1e-8);
         assert_eq!(pivot.machine_state(), PivotState::Idle);
         assert!(!pivot.cancel_manipulation(), "cancellation is idempotent");
@@ -270,11 +291,11 @@ fn deferred_cancellation_does_not_abort_a_new_native_contact() {
     assert!(recognizer.is_active());
     pivot.during_transition_for_tests(|| {
         // Match a shell cancellation from a synchronous application callback:
-        // the old move and Pivot abort defer their machine work, then the
-        // generic recognizer scan/capture loss ends the native gesture now.
+        // the old move and final-view work defer while native cancellation
+        // already restores and retires the recognizer synchronously.
         move_to(&first, 250.0, 25);
         assert!(pivot.cancel_manipulation());
-        assert!(recognizer.cancel());
+        assert!(!recognizer.cancel(), "the later generic scan is already harmless");
     });
     assert!(!recognizer.is_active());
     // The first sequence ended before its queued view-changing/final-view
