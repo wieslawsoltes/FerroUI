@@ -10,6 +10,8 @@ homepage.workspace = true
 readme.workspace = true
 keywords = ["node-graph", "grasshopper", "parametric", "visual-programming", "gui"]
 categories = ["gui", "visualization", "development-tools"]
+build = "build.rs"
+links = "ferroui_nodegraph_xaml"
 
 autotests = false
 autobenches = false
@@ -27,10 +29,17 @@ ferroui-controls = { workspace = true, optional = true }
 ferroui-view = { workspace = true, optional = true }
 ferroui-physics = { workspace = true, optional = true }
 
+[build-dependencies]
+ferroui-build = { workspace = true, optional = true }
+
+[dev-dependencies]
+ferroui-base = { workspace = true, features = ["testing"] }
+ferroui-controls = { workspace = true, features = ["testing"] }
+
 [features]
 default = ["ferroui"]
 # Interactive hardware-rendered Grasshopper-style FerroUI canvas control & editor view.
-ferroui = ["dep:ferroui-base", "dep:ferroui-controls", "dep:ferroui-view"]
+ferroui = ["dep:ferroui-base", "dep:ferroui-controls", "dep:ferroui-view", "dep:ferroui-build"]
 # Built-in parametric physics node library targeting ferroui-physics worlds.
 physics = ["dep:ferroui-physics"]
 

@@ -1,23 +1,21 @@
-//! **Rhino Grasshopper Visual-Tree Coordinator & Hardware Vector Wire/Grid Layer**.
+//! Graph interaction coordinator and themed wire/grid drawing layer.
 //!
-//! Automatically adapts to FerroUI's stock current application theme (`ThemeVariant`)
-//! with zero custom theme overrides:
-//! - Adaptive drafting grid + origin crosshair rendered cleanly over the stock surface
-//! - Node Groups measured directly from mounted real node visuals
-//! - **Signature Grasshopper Fancy Wires**: single Item wire, double-line List wire,
-//!   dashed double-line DataTree wire, selected wires, orange Empty wire
-//! - **Rhino Window vs Crossing Marquee** (left→right Blue Window Select, right→left Green Crossing Select!)
-//! - Magnetic port snap halo + `+` Shift multi-wire badge, interactive minimap, and DataTree tooltips!
+//! Uses the current application's semantic resources, native tooltips, anchored zoom,
+//! directional window/crossing selection, and an interactive minimap. Item, list, and
+//! tree connections retain distinct line patterns without imposing a custom control theme.
 
+use crate::editor_commands::EditorCommand;
 use crate::eval::evaluate_graph;
 use crate::graph::{NodeGraph, NodeInstance};
 use crate::node::NodeRegistry;
-use crate::serialization::try_graph_to_json;
+use crate::serialization::{graph_from_json, try_graph_to_json};
+use crate::theme::NodePalette;
 use crate::types::{NodeId, PortDirection, WireDataKind, WireDisplay, WireId};
 use ferroui_base::input::platform::ClipboardExtensions;
 use ferroui_base::input::{
-    InputElement, InputElementImpl, Key, KeyEventArgs, KeyModifiers, PointerEventArgs,
-    PointerPressedEventArgs, PointerReleasedEventArgs, PointerWheelEventArgs,
+    IPointer, InputElement, InputElementImpl, Key, KeyEventArgs, KeyModifiers,
+    PointerCaptureLostEventArgs, PointerEventArgs, PointerPressedEventArgs,
+    PointerReleasedEventArgs, PointerWheelEventArgs,
 };
 use ferroui_base::interactivity::InteractiveImpl;
 use ferroui_base::layout::LayoutableImpl;
@@ -37,8 +35,8 @@ use ferroui_base::{
 use ferroui_controls::{Application, Control, ControlImpl, TopLevel};
 use ferroui_view::prelude::*;
 use ferroui_view::ViewClass;
-use rustc_hash::FxHashMap;
-use std::cell::RefCell;
+use rustc_hash::{FxHashMap, FxHashSet};
+use std::cell::{Cell, RefCell};
 use std::rc::Rc;
 use std::time::Instant;
 
@@ -50,6 +48,8 @@ pub struct ActiveWireDrag {
     pub from_dir: PortDirection,
     pub cursor_screen: Point,
     pub multi_wire: bool,
+    /// Ctrl-drag removes only the traced connection; other sources remain connected.
+    pub remove_wire: bool,
     pub snap_target: Option<(NodeId, usize, PortDirection, Point, bool)>,
 }
 
@@ -72,11 +72,16 @@ pub struct VisualGraphState {
     pub history_rev: Signal<u32>,
     pub eval_rev: Signal<u64>,
     pub selection_rev: Signal<u64>,
+    pub camera_rev: Signal<u64>,
     /// Tracks whether the host application's stock `ThemeVariant` is currently dark.
     pub is_dark_theme: Signal<bool>,
     pub quick_search: Signal<Option<(Point, [f64; 2])>>,
+    pub search_find: Signal<bool>,
     pub context_menu: Signal<Option<(NodeId, Point)>>,
+    pub canvas_context_menu: Signal<Option<Point>>,
     pub status_msg: Signal<String>,
+    pub last_pointer: Rc<Cell<Option<Point>>>,
+    pub captured_pointer: Rc<RefCell<Option<Rc<dyn IPointer>>>>,
     /// Monotonic clock shared by all views of this editor instance.
     pub solution_clock: Rc<Instant>,
 }
@@ -106,12 +111,15 @@ impl VisualGraphState {
             history_rev: signal(0),
             eval_rev: signal(0),
             selection_rev: signal(0),
+            camera_rev: signal(0),
             is_dark_theme: signal(init_dark),
             quick_search: signal(None),
+            search_find: signal(false),
             context_menu: signal(None),
-            status_msg: signal(String::from(
-                "Double-click / Space = Search · Double-click wire = Relay · Shift-wire = Multi-input · Right-drag = Pan · Wheel = Zoom",
-            )),
+            canvas_context_menu: signal(None),
+            last_pointer: Rc::new(Cell::new(None)),
+            captured_pointer: Rc::new(RefCell::new(None)),
+            status_msg: signal(String::from("F4 Add component · F3 Find · Space Commands")),
         }
     }
 
@@ -122,6 +130,10 @@ impl VisualGraphState {
         };
         if let Some(tf) = self.world_transform.borrow().as_ref() {
             tf.set_matrix(Matrix::create_scale(z, z) * Matrix::create_translation(pan[0], pan[1]));
+        }
+        if self.camera_rev.is_alive() {
+            self.camera_rev
+                .update(|value| *value = value.wrapping_add(1));
         }
         self.invalidate_wires();
     }
@@ -229,6 +241,182 @@ impl VisualGraphState {
         }));
     }
 
+    /// Copies an independent fragment, preserving definitions, internal wires, and groups.
+    pub fn copy_selection_to_clipboard(&self) {
+        let Some(fragment) = self.graph.borrow().selection_fragment() else {
+            self.status_msg.set("Select components to copy".into());
+            return;
+        };
+        let count = fragment.nodes.len();
+        let json = match try_graph_to_json(&fragment) {
+            Ok(json) => json,
+            Err(error) => {
+                self.status_msg
+                    .set(format!("Cannot copy selection: {error}"));
+                return;
+            }
+        };
+        let clipboard = self
+            .wire_layer
+            .borrow()
+            .as_ref()
+            .and_then(|weak| weak.upgrade())
+            .and_then(|layer| TopLevel::get_top_level(Some(&layer)))
+            .and_then(|top_level| top_level.clipboard());
+        let Some(clipboard) = clipboard else {
+            self.status_msg
+                .set("Clipboard is unavailable on this platform".into());
+            return;
+        };
+        let status = self.status_msg;
+        drop(Dispatcher::ui_thread().spawn_local(async move {
+            let message = match clipboard.set_text_async(Some(&json)).await {
+                Ok(()) => format!("Copied {count} component(s) and their internal connections"),
+                Err(error) => format!("Could not copy selection: {error}"),
+            };
+            if status.is_alive() {
+                status.set(message);
+            }
+        }));
+    }
+
+    /// Pastes validated graph JSON at the pointer without replacing the current document.
+    pub fn paste_from_clipboard(&self) {
+        let clipboard = self
+            .wire_layer
+            .borrow()
+            .as_ref()
+            .and_then(|weak| weak.upgrade())
+            .and_then(|layer| TopLevel::get_top_level(Some(&layer)))
+            .and_then(|top_level| top_level.clipboard());
+        let Some(clipboard) = clipboard else {
+            self.status_msg
+                .set("Clipboard is unavailable on this platform".into());
+            return;
+        };
+        let position = self.screen_to_canvas(self.insertion_point());
+        let state = self.clone();
+        drop(Dispatcher::ui_thread().spawn_local(async move {
+            let result = clipboard.try_get_text_async().await;
+            if !state.status_msg.is_alive() {
+                return;
+            }
+            let json = match result {
+                Ok(Some(json)) if !json.trim().is_empty() => json,
+                Ok(_) => {
+                    state
+                        .status_msg
+                        .set("The clipboard does not contain a graph definition".into());
+                    return;
+                }
+                Err(error) => {
+                    state
+                        .status_msg
+                        .set(format!("Could not read clipboard: {error}"));
+                    return;
+                }
+            };
+            let fragment = match graph_from_json(&json, &state.registry) {
+                Ok(fragment) => fragment,
+                Err(error) => {
+                    state.status_msg.set(format!("Cannot paste graph: {error}"));
+                    return;
+                }
+            };
+            let result = state.graph.borrow_mut().paste_fragment(&fragment, position);
+            match result {
+                Ok(ids) if !ids.is_empty() => {
+                    state.notify_topology_changed();
+                    state.notify_selection_changed();
+                    state
+                        .status_msg
+                        .set(format!("Pasted {} component(s)", ids.len()));
+                }
+                Ok(_) => state
+                    .status_msg
+                    .set("The clipboard graph has no components".into()),
+                Err(error) => state.status_msg.set(format!("Cannot paste graph: {error}")),
+            }
+        }));
+    }
+
+    pub fn viewport_size(&self) -> [f64; 2] {
+        self.wire_layer
+            .borrow()
+            .as_ref()
+            .and_then(|weak| weak.upgrade())
+            .map(|layer| [layer.bounds().width, layer.bounds().height])
+            .unwrap_or([0.0, 0.0])
+    }
+
+    pub fn insertion_point(&self) -> Point {
+        let [width, height] = self.viewport_size();
+        self.last_pointer
+            .get()
+            .filter(|point| {
+                point.x >= 0.0 && point.y >= 0.0 && point.x <= width && point.y <= height
+            })
+            .unwrap_or(Point::new(width * 0.5, height * 0.5))
+    }
+
+    pub fn open_search_at_pointer(&self) {
+        // Search takes over the gesture. Preserve its source grip while releasing
+        // capture, whose synchronous lost-capture handler normally cancels wiring.
+        let wire = self.active_wire.borrow_mut().take();
+        self.release_pointer_capture();
+        *self.active_wire.borrow_mut() = wire;
+        let point = self.insertion_point();
+        batch(|| {
+            self.context_menu.set(None);
+            self.canvas_context_menu.set(None);
+            self.search_find.set(false);
+            self.quick_search
+                .set(Some((point, self.screen_to_canvas(point))));
+        });
+    }
+
+    pub fn open_find_at_pointer(&self) {
+        self.active_wire.borrow_mut().take();
+        self.release_pointer_capture();
+        let point = self.insertion_point();
+        batch(|| {
+            self.context_menu.set(None);
+            self.canvas_context_menu.set(None);
+            self.search_find.set(true);
+            self.quick_search
+                .set(Some((point, self.screen_to_canvas(point))));
+        });
+    }
+
+    pub fn select_all(&self) {
+        {
+            let mut graph = self.graph.borrow_mut();
+            graph.selected_nodes = graph.nodes.keys().copied().collect();
+            graph.selected_wires.clear();
+        }
+        self.notify_selection_changed();
+    }
+
+    pub fn cancel_interaction(&self) {
+        // Taking the pointer before releasing avoids a reentrant RefCell borrow when
+        // capture-lost handlers clear the same registration synchronously.
+        self.release_pointer_capture();
+        self.quick_search.set(None);
+        self.context_menu.set(None);
+        self.canvas_context_menu.set(None);
+        self.active_wire.borrow_mut().take();
+        self.marquee.borrow_mut().take();
+        self.hover_port.borrow_mut().take();
+        self.invalidate_wires();
+    }
+
+    pub fn release_pointer_capture(&self) {
+        let pointer = self.captured_pointer.borrow_mut().take();
+        if let Some(pointer) = pointer {
+            pointer.capture(None);
+        }
+    }
+
     pub fn sync_all_node_positions(&self) {
         let g = self.graph.borrow();
         let visuals = self.node_visuals.borrow();
@@ -279,17 +467,44 @@ impl VisualGraphState {
         }
     }
 
-    pub fn zoom_at(&self, screen_pt: Point, wheel_dy: f64) {
-        let factor = if wheel_dy > 0.0 {
-            1.12
-        } else if wheel_dy < 0.0 {
-            1.0 / 1.12
-        } else {
-            1.0
+    pub fn fit_selection(&self) {
+        self.sync_measured_node_sizes();
+        let [width, height] = self.viewport_size();
+        let bounds = {
+            let graph = self.graph.borrow();
+            selection_bounds(&graph)
         };
+        let Some(bounds) = bounds else {
+            self.fit_view();
+            return;
+        };
+        if width > 120.0 && height > 100.0 {
+            frame_bounds(&mut self.graph.borrow_mut(), bounds, width, height);
+            self.sync_camera_transform();
+        }
+    }
+
+    pub fn reset_zoom(&self) {
+        let [width, height] = self.viewport_size();
+        let point = Point::new(width * 0.5, height * 0.5);
+        let world = self.screen_to_canvas(point);
+        {
+            let mut graph = self.graph.borrow_mut();
+            graph.camera_zoom = 1.0;
+            graph.camera_pan = [point.x - world[0], point.y - world[1]];
+        }
+        self.sync_camera_transform();
+    }
+
+    pub fn zoom_at(&self, screen_pt: Point, wheel_dy: f64) {
+        if !wheel_dy.is_finite() || wheel_dy == 0.0 {
+            return;
+        }
+        // Preserve fractional trackpad deltas; one wheel notch remains a 12% zoom.
+        let factor = 1.12_f64.powf(wheel_dy.clamp(-20.0, 20.0));
         {
             let mut g = self.graph.borrow_mut();
-            let old_z = g.camera_zoom;
+            let old_z = g.camera_zoom.max(0.1);
             let new_z = (old_z * factor).clamp(0.25, 2.5);
             let wx = (screen_pt.x - g.camera_pan[0]) / old_z;
             let wy = (screen_pt.y - g.camera_pan[1]) / old_z;
@@ -339,6 +554,17 @@ impl VisualGraphState {
             PortDirection::Output => PortDirection::Input,
             PortDirection::Input => PortDirection::Output,
         };
+        let source_type = g
+            .nodes
+            .get(&from_node)
+            .and_then(|node| self.registry.get(&node.type_id))
+            .and_then(|component| {
+                let ports = match from_dir {
+                    PortDirection::Input => component.inputs(),
+                    PortDirection::Output => component.outputs(),
+                };
+                ports.get(from_port).map(|port| port.port_type.clone())
+            })?;
 
         let mut best: Option<(f64, NodeId, usize, Point, bool)> = None;
         let max_d2 = 26.0 * 26.0;
@@ -350,11 +576,11 @@ impl VisualGraphState {
             let Some(comp) = self.registry.get(&node.type_id) else {
                 continue;
             };
-            let count = match want_dir {
-                PortDirection::Input => comp.inputs().len(),
-                PortDirection::Output => comp.outputs().len(),
+            let ports = match want_dir {
+                PortDirection::Input => comp.inputs(),
+                PortDirection::Output => comp.outputs(),
             };
-            for pidx in 0..count {
+            for (pidx, port) in ports.iter().enumerate() {
                 let Some(sp) = self.port_screen_pos(&layer, nid, want_dir, pidx) else {
                     continue;
                 };
@@ -364,8 +590,11 @@ impl VisualGraphState {
                         PortDirection::Output => (from_node, nid),
                         PortDirection::Input => (nid, from_node),
                     };
-                    let compatible = !g.is_reachable(dst_n, src_n);
-                    let _ = from_port;
+                    let types_match = match from_dir {
+                        PortDirection::Output => source_type.is_compatible_with(&port.port_type),
+                        PortDirection::Input => port.port_type.is_compatible_with(&source_type),
+                    };
+                    let compatible = types_match && !g.is_reachable(dst_n, src_n);
                     best = Some((d2, nid, pidx, sp, compatible));
                 }
             }
@@ -381,20 +610,79 @@ impl VisualGraphState {
         let multi = drag.multi_wire || shift;
         let snap = self.find_snap_socket(screen_pt, drag.from_node, drag.from_port, drag.from_dir);
         if let Some((hit_node, hit_port, _dir, _pt, compatible)) = snap {
-            if compatible {
+            if compatible || drag.remove_wire {
                 let (src_n, src_p, dst_n, dst_p) = match drag.from_dir {
                     PortDirection::Output => (drag.from_node, drag.from_port, hit_node, hit_port),
                     PortDirection::Input => (hit_node, hit_port, drag.from_node, drag.from_port),
                 };
+                if drag.remove_wire {
+                    let id = self
+                        .graph
+                        .borrow()
+                        .wires
+                        .values()
+                        .find(|wire| {
+                            wire.from_node == src_n
+                                && wire.from_port == src_p
+                                && wire.to_node == dst_n
+                                && wire.to_port == dst_p
+                        })
+                        .map(|wire| wire.id);
+                    if let Some(id) = id {
+                        {
+                            let mut graph = self.graph.borrow_mut();
+                            graph.push_undo_checkpoint();
+                            graph.disconnect_wire(id);
+                        }
+                        self.reevaluate_and_notify();
+                        self.status_msg.set("Connection removed".into());
+                    } else {
+                        self.status_msg
+                            .set("No connection joins those ports".into());
+                        self.invalidate_wires();
+                    }
+                    return;
+                }
                 let ok = {
                     let mut g = self.graph.borrow_mut();
+                    let existing = g.wires.values().any(|wire| {
+                        wire.from_node == src_n
+                            && wire.from_port == src_p
+                            && wire.to_node == dst_n
+                            && wire.to_port == dst_p
+                    });
+                    let replaces = !multi
+                        && g.wires.values().any(|wire| {
+                            wire.to_node == dst_n
+                                && wire.to_port == dst_p
+                                && (wire.from_node != src_n || wire.from_port != src_p)
+                        });
+                    if existing && !replaces {
+                        drop(g);
+                        self.status_msg
+                            .set("Those ports are already connected".into());
+                        self.invalidate_wires();
+                        return;
+                    }
                     g.push_undo_checkpoint();
                     g.connect(src_n, src_p, dst_n, dst_p, multi).is_ok()
                 };
                 if ok {
                     self.reevaluate_and_notify();
+                    self.status_msg.set(
+                        if multi {
+                            "Connection added"
+                        } else {
+                            "Connection updated"
+                        }
+                        .into(),
+                    );
                     return;
                 }
+            } else {
+                self.status_msg.set(
+                    "Connection rejected: incompatible parameters or a dependency cycle".into(),
+                );
             }
         }
         self.invalidate_wires();
@@ -429,8 +717,97 @@ fn fallback_port_canvas(
     }
 }
 
+fn selection_bounds(graph: &NodeGraph) -> Option<[f64; 4]> {
+    let mut bounds: Option<[f64; 4]> = None;
+    for node in graph
+        .nodes
+        .values()
+        .filter(|node| graph.selected_nodes.contains(&node.id))
+    {
+        let value = [
+            node.position[0],
+            node.position[1],
+            node.position[0] + node.size[0],
+            node.position[1] + node.size[1],
+        ];
+        bounds = Some(match bounds {
+            Some(old) => [
+                old[0].min(value[0]),
+                old[1].min(value[1]),
+                old[2].max(value[2]),
+                old[3].max(value[3]),
+            ],
+            None => value,
+        });
+    }
+    bounds
+}
+
+fn frame_bounds(graph: &mut NodeGraph, bounds: [f64; 4], width: f64, height: f64) {
+    let [x0, y0, x1, y1] = bounds;
+    let content_width = (x1 - x0).max(120.0);
+    let content_height = (y1 - y0).max(100.0);
+    let zoom = ((width - 96.0) / content_width)
+        .min((height - 96.0) / content_height)
+        .clamp(0.25, 1.35);
+    graph.camera_zoom = zoom;
+    graph.camera_pan = [
+        (width - content_width * zoom) * 0.5 - x0 * zoom,
+        (height - content_height * zoom) * 0.5 - y0 * zoom,
+    ];
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+enum SelectionMode {
+    Replace,
+    Add,
+    Remove,
+    Toggle,
+}
+
+impl SelectionMode {
+    fn from_modifiers(modifiers: KeyModifiers) -> Self {
+        let control =
+            modifiers.contains(KeyModifiers::CONTROL) || modifiers.contains(KeyModifiers::META);
+        match (modifiers.contains(KeyModifiers::SHIFT), control) {
+            (false, false) => Self::Replace,
+            (true, false) => Self::Add,
+            (false, true) => Self::Remove,
+            (true, true) => Self::Toggle,
+        }
+    }
+
+    fn apply<T: Copy + Eq + std::hash::Hash>(
+        self,
+        original: &FxHashSet<T>,
+        hits: impl IntoIterator<Item = T>,
+    ) -> FxHashSet<T> {
+        let mut result = if self == Self::Replace {
+            FxHashSet::default()
+        } else {
+            original.clone()
+        };
+        for id in hits {
+            match self {
+                Self::Replace | Self::Add => {
+                    result.insert(id);
+                }
+                Self::Remove => {
+                    result.remove(&id);
+                }
+                Self::Toggle => {
+                    if !result.remove(&id) {
+                        result.insert(id);
+                    }
+                }
+            }
+        }
+        result
+    }
+}
+
 // =============================================================================
-// Authentic Rhino Grasshopper Vector Wire, Grid, Group & Minimap Backdrop
+// Themed wire, grid, group, and minimap backdrop
 // =============================================================================
 
 #[derive(Clone, Debug)]
@@ -439,9 +816,13 @@ enum BackdropDrag {
     Panning {
         start_screen: Point,
         start_pan: [f64; 2],
+        moved: bool,
     },
     Marquee {
         start_screen: Point,
+        original_nodes: FxHashSet<NodeId>,
+        original_wires: FxHashSet<WireId>,
+        mode: SelectionMode,
     },
     Minimap,
 }
@@ -469,170 +850,68 @@ struct ThemeBrushes {
     minimap_bg: Rc<dyn IBrush>,
     minimap_border: Rc<dyn IPen>,
     minimap_view: Rc<dyn IPen>,
-    text_muted: Rc<dyn IBrush>,
     text_accent: Rc<dyn IBrush>,
-    text_primary: Rc<dyn IBrush>,
-    tooltip_bg: Rc<dyn IBrush>,
-    tooltip_border: Rc<dyn IPen>,
     snap_ok_pen: Rc<dyn IPen>,
     snap_bad_pen: Rc<dyn IPen>,
     node_dot: Rc<dyn IBrush>,
     node_dot_sel: Rc<dyn IBrush>,
     badge_bg: Rc<dyn IBrush>,
+    badge_text: Rc<dyn IBrush>,
 }
 
 impl ThemeBrushes {
-    /// Neutral vector strokes/grid brushes for stock Light `ThemeVariant`.
-    fn stock_light() -> Self {
-        let dashed_tree = Rc::new(ImmutableDashStyle::new(Some(&[5.0, 3.5]), 0.0));
-        let dashed_empty = Rc::new(ImmutableDashStyle::new(Some(&[4.0, 3.5]), 0.0));
-        let dashed_cross = Rc::new(ImmutableDashStyle::new(Some(&[5.0, 3.5]), 0.0));
-        let empty_br: Rc<dyn IImmutableBrush> =
-            Rc::new(ImmutableSolidColorBrush::from_uint32(0xFFE07A00));
-        let tree_outer_br: Rc<dyn IImmutableBrush> =
-            Rc::new(ImmutableSolidColorBrush::from_uint32(0xFF3A3A3A));
-        let tree_inner_br: Rc<dyn IImmutableBrush> =
-            Rc::new(ImmutableSolidColorBrush::from_uint32(0xFFF3F3F3));
-        let cross_br: Rc<dyn IImmutableBrush> =
-            Rc::new(ImmutableSolidColorBrush::from_uint32(0xFF16A34A));
+    /// Cache vector primitives from the application's current semantic theme resources.
+    fn from_palette(colors: NodePalette) -> Self {
+        let brush =
+            |color| -> Rc<dyn IBrush> { Rc::new(ImmutableSolidColorBrush::from_uint32(color)) };
+        let pen =
+            |color, width| -> Rc<dyn IPen> { Rc::new(ImmutablePen::from_uint32(color, width)) };
+        let dashed = |color, width, pattern: &[f64]| -> Rc<dyn IPen> {
+            let color: Rc<dyn IImmutableBrush> =
+                Rc::new(ImmutableSolidColorBrush::from_uint32(color));
+            Rc::new(ImmutablePen::new(
+                Some(color),
+                width,
+                Some(Rc::new(ImmutableDashStyle::new(Some(pattern), 0.0))),
+                PenLineCap::Round,
+                Default::default(),
+                4.0,
+            ))
+        };
+        let with_alpha = |color: u32, alpha: u32| (color & 0x00ff_ffff) | (alpha << 24);
         Self {
-            bg: Rc::new(ImmutableSolidColorBrush::from_uint32(0x00000000)),
-            minor_grid: Rc::new(ImmutablePen::from_uint32(0x14000000, 1.0)),
-            major_grid: Rc::new(ImmutablePen::from_uint32(0x24000000, 1.0)),
-            origin_pen: Rc::new(ImmutablePen::from_uint32(0x3C000000, 1.4)),
-            wire_empty: Rc::new(ImmutablePen::new(
-                Some(empty_br),
-                1.9,
-                Some(dashed_empty),
-                PenLineCap::Round,
-                Default::default(),
-                4.0,
-            )),
-            wire_item: Rc::new(ImmutablePen::from_uint32(0xCC3A3A3A, 2.0)),
-            wire_list_outer: Rc::new(ImmutablePen::from_uint32(0xDD343434, 4.6)),
-            wire_list_inner: Rc::new(ImmutablePen::from_uint32(0xFFF3F3F3, 1.8)),
-            wire_tree_outer: Rc::new(ImmutablePen::new(
-                Some(tree_outer_br),
-                5.0,
-                Some(dashed_tree.clone()),
-                PenLineCap::Round,
-                Default::default(),
-                4.0,
-            )),
-            wire_tree_inner: Rc::new(ImmutablePen::new(
-                Some(tree_inner_br),
-                1.8,
-                Some(dashed_tree),
-                PenLineCap::Round,
-                Default::default(),
-                4.0,
-            )),
-            wire_selected: Rc::new(ImmutablePen::from_uint32(0xFF16A34A, 3.6)),
-            wire_selected_inner: Rc::new(ImmutablePen::from_uint32(0xFFDCFCE7, 1.3)),
-            wire_faint: Rc::new(ImmutablePen::from_uint32(0x44484848, 1.2)),
-            wire_preview_ok: Rc::new(ImmutablePen::from_uint32(0xFF16A34A, 2.8)),
-            wire_preview_bad: Rc::new(ImmutablePen::from_uint32(0xFFDC2626, 2.8)),
-            window_fill: Rc::new(ImmutableSolidColorBrush::from_uint32(0x220078D4)),
-            window_border: Rc::new(ImmutablePen::from_uint32(0xCC0078D4, 1.4)),
-            crossing_fill: Rc::new(ImmutableSolidColorBrush::from_uint32(0x2216A34A)),
-            crossing_border: Rc::new(ImmutablePen::new(
-                Some(cross_br),
-                1.5,
-                Some(dashed_cross),
-                PenLineCap::Round,
-                Default::default(),
-                4.0,
-            )),
-            minimap_bg: Rc::new(ImmutableSolidColorBrush::from_uint32(0xDCF3F3F3)),
-            minimap_border: Rc::new(ImmutablePen::from_uint32(0x38000000, 1.0)),
-            minimap_view: Rc::new(ImmutablePen::from_uint32(0xFF0078D4, 1.5)),
-            text_muted: Rc::new(ImmutableSolidColorBrush::from_uint32(0xFF5A5A5A)),
-            text_accent: Rc::new(ImmutableSolidColorBrush::from_uint32(0xFF1F1F1F)),
-            text_primary: Rc::new(ImmutableSolidColorBrush::from_uint32(0xFF1A1A1A)),
-            tooltip_bg: Rc::new(ImmutableSolidColorBrush::from_uint32(0xF5FFFFFF)),
-            tooltip_border: Rc::new(ImmutablePen::from_uint32(0x38000000, 1.0)),
-            snap_ok_pen: Rc::new(ImmutablePen::from_uint32(0xFF16A34A, 2.6)),
-            snap_bad_pen: Rc::new(ImmutablePen::from_uint32(0xFFDC2626, 2.6)),
-            node_dot: Rc::new(ImmutableSolidColorBrush::from_uint32(0xFF666666)),
-            node_dot_sel: Rc::new(ImmutableSolidColorBrush::from_uint32(0xFF16A34A)),
-            badge_bg: Rc::new(ImmutableSolidColorBrush::from_uint32(0xFF16A34A)),
-        }
-    }
-
-    /// Neutral vector strokes/grid brushes for stock Dark `ThemeVariant`.
-    fn stock_dark() -> Self {
-        let dashed_tree = Rc::new(ImmutableDashStyle::new(Some(&[5.0, 3.5]), 0.0));
-        let dashed_empty = Rc::new(ImmutableDashStyle::new(Some(&[4.0, 3.5]), 0.0));
-        let dashed_cross = Rc::new(ImmutableDashStyle::new(Some(&[5.0, 3.5]), 0.0));
-        let empty_br: Rc<dyn IImmutableBrush> =
-            Rc::new(ImmutableSolidColorBrush::from_uint32(0xCCF59E0B));
-        let tree_outer_br: Rc<dyn IImmutableBrush> =
-            Rc::new(ImmutableSolidColorBrush::from_uint32(0xDD93C5FD));
-        let tree_inner_br: Rc<dyn IImmutableBrush> =
-            Rc::new(ImmutableSolidColorBrush::from_uint32(0xFF202020));
-        let cross_br: Rc<dyn IImmutableBrush> =
-            Rc::new(ImmutableSolidColorBrush::from_uint32(0xFF34D399));
-        Self {
-            bg: Rc::new(ImmutableSolidColorBrush::from_uint32(0x00000000)),
-            minor_grid: Rc::new(ImmutablePen::from_uint32(0x10FFFFFF, 1.0)),
-            major_grid: Rc::new(ImmutablePen::from_uint32(0x1FFFFFFF, 1.0)),
-            origin_pen: Rc::new(ImmutablePen::from_uint32(0x34FFFFFF, 1.4)),
-            wire_empty: Rc::new(ImmutablePen::new(
-                Some(empty_br),
-                1.8,
-                Some(dashed_empty),
-                PenLineCap::Round,
-                Default::default(),
-                4.0,
-            )),
-            wire_item: Rc::new(ImmutablePen::from_uint32(0xCCA8A8A8, 2.2)),
-            wire_list_outer: Rc::new(ImmutablePen::from_uint32(0xDD60CDFF, 4.8)),
-            wire_list_inner: Rc::new(ImmutablePen::from_uint32(0xFF202020, 1.9)),
-            wire_tree_outer: Rc::new(ImmutablePen::new(
-                Some(tree_outer_br),
-                5.0,
-                Some(dashed_tree.clone()),
-                PenLineCap::Round,
-                Default::default(),
-                4.0,
-            )),
-            wire_tree_inner: Rc::new(ImmutablePen::new(
-                Some(tree_inner_br),
-                1.9,
-                Some(dashed_tree),
-                PenLineCap::Round,
-                Default::default(),
-                4.0,
-            )),
-            wire_selected: Rc::new(ImmutablePen::from_uint32(0xFF22C55E, 3.6)),
-            wire_selected_inner: Rc::new(ImmutablePen::from_uint32(0xFF202020, 1.3)),
-            wire_faint: Rc::new(ImmutablePen::from_uint32(0x44A8A8A8, 1.2)),
-            wire_preview_ok: Rc::new(ImmutablePen::from_uint32(0xFF34D399, 2.8)),
-            wire_preview_bad: Rc::new(ImmutablePen::from_uint32(0xFFF43F5E, 2.8)),
-            window_fill: Rc::new(ImmutableSolidColorBrush::from_uint32(0x2260CDFF)),
-            window_border: Rc::new(ImmutablePen::from_uint32(0xCC60CDFF, 1.4)),
-            crossing_fill: Rc::new(ImmutableSolidColorBrush::from_uint32(0x2234D399)),
-            crossing_border: Rc::new(ImmutablePen::new(
-                Some(cross_br),
-                1.5,
-                Some(dashed_cross),
-                PenLineCap::Round,
-                Default::default(),
-                4.0,
-            )),
-            minimap_bg: Rc::new(ImmutableSolidColorBrush::from_uint32(0xDC242424)),
-            minimap_border: Rc::new(ImmutablePen::from_uint32(0x2EFFFFFF, 1.0)),
-            minimap_view: Rc::new(ImmutablePen::from_uint32(0xCC60CDFF, 1.5)),
-            text_muted: Rc::new(ImmutableSolidColorBrush::from_uint32(0xFFB4B4B4)),
-            text_accent: Rc::new(ImmutableSolidColorBrush::from_uint32(0xFF60CDFF)),
-            text_primary: Rc::new(ImmutableSolidColorBrush::from_uint32(0xFFF3F3F3)),
-            tooltip_bg: Rc::new(ImmutableSolidColorBrush::from_uint32(0xF02B2B2B)),
-            tooltip_border: Rc::new(ImmutablePen::from_uint32(0x38FFFFFF, 1.0)),
-            snap_ok_pen: Rc::new(ImmutablePen::from_uint32(0xFF10B981, 2.6)),
-            snap_bad_pen: Rc::new(ImmutablePen::from_uint32(0xFFF43F5E, 2.6)),
-            node_dot: Rc::new(ImmutableSolidColorBrush::from_uint32(0xFF888888)),
-            node_dot_sel: Rc::new(ImmutableSolidColorBrush::from_uint32(0xFF22C55E)),
-            badge_bg: Rc::new(ImmutableSolidColorBrush::from_uint32(0xFF10B981)),
+            bg: brush(colors.surface),
+            minor_grid: pen(
+                with_alpha(colors.grid, ((colors.grid >> 24) / 2).max(5)),
+                1.0,
+            ),
+            major_grid: pen(colors.grid, 1.0),
+            origin_pen: pen(colors.stroke, 1.0),
+            wire_empty: dashed(colors.caution, 1.8, &[4.0, 3.5]),
+            wire_item: pen(colors.secondary, 1.8),
+            wire_list_outer: pen(colors.secondary, 4.4),
+            wire_list_inner: pen(colors.surface, 1.6),
+            wire_tree_outer: dashed(colors.secondary, 4.4, &[5.0, 3.5]),
+            wire_tree_inner: dashed(colors.surface, 1.6, &[5.0, 3.5]),
+            wire_selected: pen(colors.accent, 3.2),
+            wire_selected_inner: pen(colors.surface, 1.2),
+            wire_faint: pen(with_alpha(colors.secondary, 70), 1.2),
+            wire_preview_ok: pen(colors.accent, 2.4),
+            wire_preview_bad: pen(colors.critical, 2.4),
+            window_fill: brush(with_alpha(colors.accent, 28)),
+            window_border: pen(colors.accent, 1.2),
+            crossing_fill: brush(with_alpha(colors.accent, 28)),
+            crossing_border: dashed(colors.accent, 1.2, &[5.0, 3.5]),
+            minimap_bg: brush(colors.panel),
+            minimap_border: pen(colors.stroke, 1.0),
+            minimap_view: pen(colors.accent, 1.2),
+            text_accent: brush(colors.text),
+            snap_ok_pen: pen(colors.accent, 2.2),
+            snap_bad_pen: pen(colors.critical, 2.2),
+            node_dot: brush(colors.secondary),
+            node_dot_sel: brush(colors.accent),
+            badge_bg: brush(colors.accent),
+            badge_text: brush(colors.accent_text),
         }
     }
 }
@@ -642,8 +921,7 @@ pub struct WireBackdropLayer {
     base: Control,
     state: RefCell<Option<VisualGraphState>>,
     drag: RefCell<BackdropDrag>,
-    light: ThemeBrushes,
-    dark: ThemeBrushes,
+    palette: RefCell<Option<(NodePalette, ThemeBrushes)>>,
 }
 
 ferro_class!(WireBackdropLayer: Control);
@@ -670,8 +948,7 @@ impl WireBackdropLayer {
             base: Control::construct(),
             state: RefCell::new(None),
             drag: RefCell::new(BackdropDrag::Idle),
-            light: ThemeBrushes::stock_light(),
-            dark: ThemeBrushes::stock_dark(),
+            palette: RefCell::new(None),
         }
     }
 
@@ -760,98 +1037,84 @@ impl WireBackdropLayer {
 
 impl InputElementImpl for WireBackdropLayer {
     fn on_pointer_pressed(this: &Self, e: &PointerPressedEventArgs) {
+        if e.handled() {
+            return;
+        }
         this.focus();
         let Some(st) = this.state.borrow().clone() else {
             return;
         };
         st.quick_search.set(None);
         st.context_menu.set(None);
-
+        st.canvas_context_menu.set(None);
+        let pt = e.get_position(Some(this));
+        st.last_pointer.set(Some(pt));
+        let props = e.properties();
         let input: Ref<InputElement> = this.to_ref().upcast();
         e.pointer().capture(Some(&input));
-
-        let pt = e.get_position(Some(this));
-        let props = e.properties();
-        let mods = e.key_modifiers();
-        let is_right = props.is_right_button_pressed;
-        let is_middle = props.is_middle_button_pressed;
-        let alt = mods.contains(KeyModifiers::ALT);
-        let shift = mods.contains(KeyModifiers::SHIFT);
-
-        let mm = this.minimap_rect();
-        if !is_right && mm.contains(pt) && this.bounds().width > 340.0 {
+        *st.captured_pointer.borrow_mut() = Some(e.pointer().clone());
+        e.set_handled(true);
+        if props.is_right_button_pressed || props.is_middle_button_pressed {
+            *this.drag.borrow_mut() = BackdropDrag::Panning {
+                start_screen: pt,
+                start_pan: st.graph.borrow().camera_pan,
+                moved: false,
+            };
+            return;
+        }
+        let bounds = this.bounds();
+        if bounds.width > 340.0 && bounds.height > 220.0 && this.minimap_rect().contains(pt) {
             *this.drag.borrow_mut() = BackdropDrag::Minimap;
             this.jump_minimap(&st, pt);
             return;
         }
-
-        if is_right {
-            if let Some(wid) = this.hit_test_wire_screen(&st, pt) {
-                {
-                    let mut g = st.graph.borrow_mut();
-                    g.push_undo_checkpoint();
-                    g.disconnect_wire(wid);
-                }
-                st.reevaluate_and_notify();
-                return;
-            }
-            let start_pan = st.graph.borrow().camera_pan;
-            *this.drag.borrow_mut() = BackdropDrag::Panning {
-                start_screen: pt,
-                start_pan,
-            };
-            return;
-        }
-
-        if is_middle || alt {
-            let start_pan = st.graph.borrow().camera_pan;
-            *this.drag.borrow_mut() = BackdropDrag::Panning {
-                start_screen: pt,
-                start_pan,
-            };
-            return;
-        }
-
-        // Click or double-click wire (double-click drops inline Grasshopper Relay!)
+        let mode = SelectionMode::from_modifiers(e.key_modifiers());
         if let Some(wid) = this.hit_test_wire_screen(&st, pt) {
-            if e.click_count() >= 2 {
+            if e.click_count() >= 2 && mode == SelectionMode::Replace {
                 let c = st.screen_to_canvas(pt);
-                if st
+                let inserted = st
                     .graph
                     .borrow_mut()
                     .insert_relay_on_wire(wid, c[0], c[1], &st.registry)
-                    .is_some()
-                {
+                    .is_some();
+                if inserted {
                     st.notify_topology_changed();
-                    st.status_msg
-                        .set("Inserted Grasshopper Relay node inline on wire.".into());
+                    st.notify_selection_changed();
+                    st.status_msg.set("Relay inserted on connection".into());
                 }
                 return;
             }
             {
-                let mut g = st.graph.borrow_mut();
-                g.selected_nodes.clear();
-                g.selected_wires.clear();
-                g.selected_wires.insert(wid);
+                let mut graph = st.graph.borrow_mut();
+                if mode == SelectionMode::Replace {
+                    graph.selected_nodes.clear();
+                }
+                graph.selected_wires = mode.apply(&graph.selected_wires, [wid]);
             }
             st.notify_selection_changed();
             return;
         }
-
         if e.click_count() >= 2 {
-            let c = st.screen_to_canvas(pt);
-            st.quick_search.set(Some((pt, c)));
+            st.open_search_at_pointer();
             return;
         }
-
-        if !shift {
-            let mut g = st.graph.borrow_mut();
-            g.selected_nodes.clear();
-            g.selected_wires.clear();
-        }
+        let (original_nodes, original_wires) = {
+            let mut graph = st.graph.borrow_mut();
+            let original = (graph.selected_nodes.clone(), graph.selected_wires.clone());
+            if mode == SelectionMode::Replace {
+                graph.selected_nodes.clear();
+                graph.selected_wires.clear();
+            }
+            original
+        };
         st.notify_selection_changed();
         *st.marquee.borrow_mut() = Some((pt, pt));
-        *this.drag.borrow_mut() = BackdropDrag::Marquee { start_screen: pt };
+        *this.drag.borrow_mut() = BackdropDrag::Marquee {
+            start_screen: pt,
+            original_nodes,
+            original_wires,
+            mode,
+        };
         this.invalidate_visual();
     }
 
@@ -860,53 +1123,65 @@ impl InputElementImpl for WireBackdropLayer {
             return;
         };
         let pt = e.get_position(Some(this));
-        match this.drag.borrow().clone() {
+        st.last_pointer.set(Some(pt));
+        let drag = this.drag.borrow().clone();
+        match drag {
             BackdropDrag::Idle => {}
             BackdropDrag::Minimap => this.jump_minimap(&st, pt),
             BackdropDrag::Panning {
                 start_screen,
                 start_pan,
+                moved,
             } => {
+                let distance_squared =
+                    (pt.x - start_screen.x).powi(2) + (pt.y - start_screen.y).powi(2);
+                if !moved && distance_squared < 9.0 {
+                    return;
+                }
+                *this.drag.borrow_mut() = BackdropDrag::Panning {
+                    start_screen,
+                    start_pan,
+                    moved: true,
+                };
                 {
-                    let mut g = st.graph.borrow_mut();
-                    g.camera_pan = [
-                        start_pan[0] + (pt.x - start_screen.x),
-                        start_pan[1] + (pt.y - start_screen.y),
+                    let mut graph = st.graph.borrow_mut();
+                    graph.camera_pan = [
+                        start_pan[0] + pt.x - start_screen.x,
+                        start_pan[1] + pt.y - start_screen.y,
                     ];
                 }
                 st.sync_camera_transform();
             }
-            BackdropDrag::Marquee { start_screen } => {
+            BackdropDrag::Marquee {
+                start_screen,
+                original_nodes,
+                original_wires,
+                mode,
+            } => {
                 *st.marquee.borrow_mut() = Some((start_screen, pt));
-                let crossing = pt.x < start_screen.x; // Rhino CAD convention: Right→Left = Crossing!
+                let crossing = pt.x < start_screen.x;
                 let c0 = st.screen_to_canvas(start_screen);
                 let c1 = st.screen_to_canvas(pt);
-                let x0 = c0[0].min(c1[0]);
-                let y0 = c0[1].min(c1[1]);
-                let x1 = c0[0].max(c1[0]);
-                let y1 = c0[1].max(c1[1]);
+                let rect = [
+                    c0[0].min(c1[0]),
+                    c0[1].min(c1[1]),
+                    c0[0].max(c1[0]),
+                    c0[1].max(c1[1]),
+                ];
                 {
-                    let mut g = st.graph.borrow_mut();
-                    g.selected_nodes.clear();
-                    let hits: Vec<NodeId> = g
+                    let mut graph = st.graph.borrow_mut();
+                    let hits: Vec<_> = graph
                         .nodes
                         .values()
-                        .filter(|n| {
-                            let nx0 = n.position[0];
-                            let ny0 = n.position[1];
-                            let nx1 = nx0 + n.size[0];
-                            let ny1 = ny0 + n.size[1];
-                            if crossing {
-                                nx1 >= x0 && nx0 <= x1 && ny1 >= y0 && ny0 <= y1
-                            } else {
-                                nx0 >= x0 && nx1 <= x1 && ny0 >= y0 && ny1 <= y1
-                            }
-                        })
-                        .map(|n| n.id)
+                        .filter(|node| marquee_hits(node, rect, crossing))
+                        .map(|node| node.id)
                         .collect();
-                    for id in hits {
-                        g.selected_nodes.insert(id);
-                    }
+                    graph.selected_nodes = mode.apply(&original_nodes, hits);
+                    graph.selected_wires = if mode == SelectionMode::Replace {
+                        FxHashSet::default()
+                    } else {
+                        original_wires
+                    };
                 }
                 st.notify_selection_changed();
             }
@@ -914,106 +1189,149 @@ impl InputElementImpl for WireBackdropLayer {
     }
 
     fn on_pointer_released(this: &Self, e: &PointerReleasedEventArgs) {
+        // Clear drag before releasing capture: capture-lost may run synchronously.
+        let drag = std::mem::replace(&mut *this.drag.borrow_mut(), BackdropDrag::Idle);
+        if let Some(st) = this.state.borrow().as_ref() {
+            st.captured_pointer.borrow_mut().take();
+        }
         e.pointer().capture(None);
+        let Some(st) = this.state.borrow().clone() else {
+            return;
+        };
+        st.marquee.borrow_mut().take();
+        if matches!(drag, BackdropDrag::Panning { moved: false, .. }) {
+            let point = e.get_position(Some(this));
+            if let Some(id) = this.hit_test_wire_screen(&st, point) {
+                {
+                    let mut graph = st.graph.borrow_mut();
+                    if !graph.selected_wires.contains(&id) {
+                        graph.selected_nodes.clear();
+                        graph.selected_wires.clear();
+                        graph.selected_wires.insert(id);
+                    }
+                }
+                st.notify_selection_changed();
+            }
+            st.canvas_context_menu.set(Some(point));
+        }
+        st.invalidate_wires();
+        e.set_handled(true);
+    }
+
+    fn on_pointer_capture_lost(this: &Self, _e: &PointerCaptureLostEventArgs) {
         *this.drag.borrow_mut() = BackdropDrag::Idle;
         if let Some(st) = this.state.borrow().as_ref() {
-            if st.marquee.borrow_mut().take().is_some() {
-                this.invalidate_visual();
-            }
+            st.captured_pointer.borrow_mut().take();
+            st.marquee.borrow_mut().take();
+            st.active_wire.borrow_mut().take();
+            st.invalidate_wires();
         }
     }
 
     fn on_pointer_wheel_changed(this: &Self, e: &PointerWheelEventArgs) {
         if let Some(st) = this.state.borrow().as_ref() {
-            st.zoom_at(e.get_position(Some(this)), e.delta().y);
+            let point = e.get_position(Some(this));
+            st.last_pointer.set(Some(point));
+            st.zoom_at(point, e.delta().y);
             e.set_handled(true);
         }
     }
 
     fn on_key_down(this: &Self, e: &KeyEventArgs) {
+        if e.handled() {
+            return;
+        }
         let Some(st) = this.state.borrow().clone() else {
             return;
         };
         let cmd = e.key_modifiers.contains(KeyModifiers::CONTROL)
             || e.key_modifiers.contains(KeyModifiers::META);
         let shift = e.key_modifiers.contains(KeyModifiers::SHIFT);
-
-        match e.key {
-            Key::Space => {
-                let b = this.bounds();
-                let center = Point::new(b.width * 0.5 - 124.0, b.height * 0.34);
-                st.quick_search
-                    .set(Some((center, st.screen_to_canvas(center))));
-                e.set_handled(true);
-            }
-            Key::Escape => {
-                st.quick_search.set(None);
-                st.context_menu.set(None);
-                e.set_handled(true);
-            }
-            Key::Delete | Key::Back => {
-                if st.graph.borrow_mut().delete_selection() {
-                    st.notify_topology_changed();
+        if e.key == Key::Escape {
+            let drag = std::mem::replace(&mut *this.drag.borrow_mut(), BackdropDrag::Idle);
+            match drag {
+                BackdropDrag::Marquee {
+                    original_nodes,
+                    original_wires,
+                    ..
+                } => {
+                    {
+                        let mut graph = st.graph.borrow_mut();
+                        graph.selected_nodes = original_nodes;
+                        graph.selected_wires = original_wires;
+                    }
                     st.notify_selection_changed();
-                    e.set_handled(true);
                 }
-            }
-            Key::Z if cmd && shift => {
-                if st.graph.borrow_mut().redo() {
-                    st.notify_history_restored();
-                    st.sync_all_node_positions();
-                    e.set_handled(true);
+                BackdropDrag::Panning { start_pan, .. } => {
+                    st.graph.borrow_mut().camera_pan = start_pan;
+                    st.sync_camera_transform();
                 }
+                _ => {}
             }
-            Key::Z if cmd => {
-                if st.graph.borrow_mut().undo() {
-                    st.notify_history_restored();
-                    st.sync_all_node_positions();
-                    e.set_handled(true);
-                }
-            }
-            Key::Y if cmd => {
-                if st.graph.borrow_mut().redo() {
-                    st.notify_history_restored();
-                    st.sync_all_node_positions();
-                    e.set_handled(true);
-                }
-            }
-            Key::D if cmd => {
-                if !st.graph.borrow_mut().duplicate_selection().is_empty() {
-                    st.notify_topology_changed();
-                    st.notify_selection_changed();
-                    e.set_handled(true);
-                }
-            }
-            Key::G if cmd => {
-                if st
-                    .graph
-                    .borrow_mut()
-                    .group_selection("Group", 0x337C3AED)
-                    .is_some()
-                {
-                    st.invalidate_wires();
-                    e.set_handled(true);
-                }
-            }
-            Key::E if cmd => {
-                st.graph.borrow_mut().toggle_disable_selection();
-                st.reevaluate_and_notify();
-                e.set_handled(true);
-            }
-            Key::F => {
-                st.fit_view();
-                e.set_handled(true);
-            }
-            Key::L => {
-                st.graph.borrow_mut().auto_layout();
-                st.sync_all_node_positions();
-                st.fit_view();
-                e.set_handled(true);
-            }
-            _ => {}
+            st.cancel_interaction();
+            e.set_handled(true);
+            return;
         }
+        if e.key == Key::Space {
+            let wiring = st.active_wire.borrow().is_some();
+            if wiring {
+                st.open_search_at_pointer();
+            } else {
+                let selected = {
+                    let graph = st.graph.borrow();
+                    (graph.selected_nodes.len() == 1)
+                        .then(|| *graph.selected_nodes.iter().next().unwrap())
+                };
+                if let Some(id) = selected {
+                    st.context_menu.set(Some((id, st.insertion_point())));
+                } else {
+                    st.canvas_context_menu.set(Some(st.insertion_point()));
+                }
+            }
+            e.set_handled(true);
+            return;
+        }
+        let command = match e.key {
+            Key::F4 => Some(EditorCommand::Search),
+            Key::F3 => Some(EditorCommand::Find),
+            Key::Delete | Key::Back => Some(EditorCommand::Delete),
+            Key::Z if cmd && shift => Some(EditorCommand::Redo),
+            Key::Z if cmd => Some(EditorCommand::Undo),
+            Key::Y if cmd => Some(EditorCommand::Redo),
+            Key::A if cmd => Some(EditorCommand::SelectAll),
+            Key::C if cmd => Some(EditorCommand::Copy),
+            Key::V if cmd => Some(EditorCommand::Paste),
+            Key::D if cmd => Some(EditorCommand::Duplicate),
+            Key::G if cmd => Some(EditorCommand::Group),
+            Key::E if cmd => Some(EditorCommand::Enabled),
+            Key::Q if cmd => Some(EditorCommand::Preview),
+            Key::F if cmd => Some(EditorCommand::Find),
+            Key::F if shift => Some(EditorCommand::FitSelection),
+            Key::F | Key::Home => Some(EditorCommand::FitAll),
+            Key::D0 | Key::NumPad0 if cmd => Some(EditorCommand::ActualSize),
+            Key::F5 => Some(EditorCommand::Recompute),
+            _ => None,
+        };
+        let handled = command.is_some();
+        if let Some(command) = command {
+            command.run(&st);
+        }
+        if handled {
+            e.set_handled(true);
+        }
+    }
+}
+
+fn marquee_hits(node: &NodeInstance, bounds: [f64; 4], crossing: bool) -> bool {
+    let [x0, y0, x1, y1] = bounds;
+    let nx0 = node.position[0];
+    let ny0 = node.position[1];
+    let nx1 = nx0 + node.size[0];
+    let ny1 = ny0 + node.size[1];
+    if crossing {
+        nx1 >= x0 && nx0 <= x1 && ny1 >= y0 && ny0 <= y1
+    } else {
+        nx0 >= x0 && nx1 <= x1 && ny0 >= y0 && ny1 <= y1
     }
 }
 
@@ -1038,9 +1356,17 @@ impl VisualImpl for WireBackdropLayer {
             st.is_dark_theme.set(is_dark);
         }
         let g = st.graph.borrow();
-        let pal = if is_dark { &this.dark } else { &this.light };
+        let colors = NodePalette::from_theme();
+        let mut palette = this.palette.borrow_mut();
+        if palette
+            .as_ref()
+            .is_none_or(|(previous, _)| *previous != colors)
+        {
+            *palette = Some((colors, ThemeBrushes::from_palette(colors)));
+        }
+        let pal = &palette.as_ref().unwrap().1;
 
-        // 1. Rhino Grasshopper Drafting Canvas & Adaptive Grid
+        // Drafting canvas and adaptive grid
         dc.fill_rectangle(&pal.bg, Rect::new(0.0, 0.0, w, h), 0.0);
         let z = g.camera_zoom.clamp(0.25, 2.8);
         let minor = 24.0 * z;
@@ -1083,13 +1409,14 @@ impl VisualImpl for WireBackdropLayer {
             );
         }
 
-        // 2. Authentic Rhino Grasshopper Pastel Group Envelopes
+        // Authored group colors remain document data, independent of control styling.
         let node_vis_map = st.node_visuals.borrow();
         for group in g.groups.values() {
             let mut min_x = f64::INFINITY;
             let mut min_y = f64::INFINITY;
             let mut max_x = f64::NEG_INFINITY;
             let mut max_y = f64::NEG_INFINITY;
+            let mut caption_anchor_x = f64::INFINITY;
             let mut any = false;
             for nid in &group.members {
                 if let Some(weak) = node_vis_map.get(nid) {
@@ -1100,6 +1427,11 @@ impl VisualImpl for WireBackdropLayer {
                                 vis.translate_point(Point::new(0.0, 0.0), this),
                                 vis.translate_point(Point::new(nb.width, nb.height), this),
                             ) {
+                                if tl.y < min_y {
+                                    caption_anchor_x = tl.x;
+                                } else if tl.y == min_y {
+                                    caption_anchor_x = caption_anchor_x.min(tl.x);
+                                }
                                 min_x = min_x.min(tl.x);
                                 min_y = min_y.min(tl.y);
                                 max_x = max_x.max(br.x);
@@ -1115,6 +1447,11 @@ impl VisualImpl for WireBackdropLayer {
                     let sy0 = n.position[1] * z + g.camera_pan[1];
                     let sx1 = (n.position[0] + n.size[0]) * z + g.camera_pan[0];
                     let sy1 = (n.position[1] + n.size[1]) * z + g.camera_pan[1];
+                    if sy0 < min_y {
+                        caption_anchor_x = sx0;
+                    } else if sy0 == min_y {
+                        caption_anchor_x = caption_anchor_x.min(sx0);
+                    }
                     min_x = min_x.min(sx0);
                     min_y = min_y.min(sy0);
                     max_x = max_x.max(sx1);
@@ -1148,18 +1485,26 @@ impl VisualImpl for WireBackdropLayer {
                     14.0,
                     &BoxShadows::default(),
                 );
-                draw_text(
-                    &mut dc,
+                let caption = FormattedText::new(
                     &group.title,
-                    Point::new(rect.x + 12.0, rect.y + 6.0),
+                    locale!("en-US"),
+                    FlowDirection::LeftToRight,
+                    Typeface::default(),
                     (12.0 * z).clamp(9.5, 16.0),
-                    &pal.text_accent,
+                    Some(pal.text_accent.clone()),
                 );
+                // Follow the top row rather than a lower member extending the group's left edge.
+                let caption_left = rect.x + 12.0;
+                let caption_right =
+                    (rect.x + rect.width - 12.0 - caption.width()).max(caption_left);
+                let caption_x =
+                    (caption_anchor_x - pad_x + 12.0).clamp(caption_left, caption_right);
+                dc.draw_text(&caption, Point::new(caption_x, rect.y + 6.0));
             }
         }
         drop(node_vis_map);
 
-        // 3. Signature Grasshopper Fancy Bezier Wires anchored to real FerroUI port sockets!
+        // Connections anchor to the measured native port visuals.
         for wire in g.wires.values() {
             if wire.display == WireDisplay::Hidden {
                 continue;
@@ -1196,7 +1541,7 @@ impl VisualImpl for WireBackdropLayer {
             );
         }
 
-        // 4. Live Drag-to-Wire Preview + Magnetic Target Halo + Shift `+` Badge
+        // Live wiring preview, target halo, and operation badge
         if let Some(drag) = st.active_wire.borrow().as_ref() {
             if let Some(anchor) =
                 st.port_screen_pos(this, drag.from_node, drag.from_dir, drag.from_port)
@@ -1223,21 +1568,21 @@ impl VisualImpl for WireBackdropLayer {
                     };
                     dc.draw_ellipse_at(None, Some(ring), sp, 9.5, 9.5);
                 }
-                if drag.multi_wire {
+                if drag.multi_wire || drag.remove_wire {
                     let badge = Rect::new(end_pt.x + 10.0, end_pt.y - 10.0, 18.0, 18.0);
                     dc.fill_rectangle(&pal.badge_bg, badge, 9.0);
                     draw_text(
                         &mut dc,
-                        "+",
+                        if drag.remove_wire { "−" } else { "+" },
                         Point::new(badge.x + 5.0, badge.y + 1.0),
                         12.0,
-                        &this.dark.text_primary,
+                        &pal.badge_text,
                     );
                 }
             }
         }
 
-        // 5. Authentic Rhino Window (Blue, L→R) vs Crossing (Green Dashed, R→L) Marquee!
+        // Solid window versus dashed crossing selection, both in the current accent color.
         if let Some((s0, s1)) = *st.marquee.borrow() {
             let crossing = s1.x < s0.x;
             let rect = Rect::new(
@@ -1267,7 +1612,7 @@ impl VisualImpl for WireBackdropLayer {
             }
         }
 
-        // 6. Interactive Minimap (bottom-right)
+        // Interactive minimap
         if w > 340.0 && h > 220.0 {
             let mm = this.minimap_rect();
             dc.draw_rectangle(
@@ -1308,90 +1653,8 @@ impl VisualImpl for WireBackdropLayer {
             }
         }
 
-        // 7. Crisp Grasshopper Port Hover DataTree Tooltip
-        if let Some((nid, dir, pidx, spt)) = *st.hover_port.borrow() {
-            if let Some(node) = g.nodes.get(&nid) {
-                if let Some(comp) = st.registry.get(&node.type_id) {
-                    let spec = match dir {
-                        PortDirection::Input => comp.inputs().get(pidx).cloned(),
-                        PortDirection::Output => comp.outputs().get(pidx).cloned(),
-                    };
-                    if let Some(spec) = spec {
-                        let detail = match dir {
-                            PortDirection::Output => node
-                                .output_tree(pidx)
-                                .map(|t| {
-                                    format!(
-                                        "{} br · {} items · {}",
-                                        t.branch_count(),
-                                        t.item_count(),
-                                        t.format_panel(1)
-                                    )
-                                })
-                                .unwrap_or_else(|| "Empty parameter".into()),
-                            PortDirection::Input => {
-                                let wcnt = g.incoming_wires(nid, pidx).len();
-                                let m = node
-                                    .input_modifiers
-                                    .get(pidx)
-                                    .map(|x| x.badge())
-                                    .unwrap_or_default();
-                                if m.is_empty() {
-                                    format!(
-                                        "{wcnt} source(s) · default {}",
-                                        spec.default_value.short_summary()
-                                    )
-                                } else {
-                                    format!("{wcnt} source(s) · modifier [{m}]")
-                                }
-                            }
-                        };
-                        let tx = (spt.x + 14.0).min(w - 262.0).max(8.0);
-                        let ty = (spt.y - 48.0).clamp(8.0, h - 58.0);
-                        dc.draw_rectangle(
-                            Some(&pal.tooltip_bg),
-                            Some(&pal.tooltip_border),
-                            Rect::new(tx, ty, 252.0, 44.0),
-                            5.0,
-                            5.0,
-                            &BoxShadows::default(),
-                        );
-                        draw_text(
-                            &mut dc,
-                            &format!(
-                                "{} ({}) · {}",
-                                spec.name,
-                                spec.nickname,
-                                spec.port_type.label()
-                            ),
-                            Point::new(tx + 8.0, ty + 5.0),
-                            10.5,
-                            &pal.text_accent,
-                        );
-                        let short: String = detail.chars().take(38).collect();
-                        draw_text(
-                            &mut dc,
-                            &short,
-                            Point::new(tx + 8.0, ty + 22.0),
-                            10.0,
-                            &pal.text_primary,
-                        );
-                    }
-                }
-            }
-        }
-
-        // 8. Subtle bottom-left status watermark
-        draw_text(
-            &mut dc,
-            &format!(
-                "{:.0}% · Double-click / Space Search · Double-click Wire = Relay · L→R Window / R→L Crossing Select · Right-drag Pan · Wheel Zoom",
-                z * 100.0
-            ),
-            Point::new(12.0, h - 20.0),
-            10.0,
-            &pal.text_muted,
-        );
+        // Port and component descriptions use the native WinUI ToolTip controls.
+        // Zoom, selection, and solution information live in the editor's stock status bar.
     }
 }
 
@@ -1460,4 +1723,112 @@ fn draw_text(dc: &mut DrawingContext, text: &str, pos: Point, size: f64, brush: 
         Some(brush.clone()),
     );
     dc.draw_text(&ft, pos);
+}
+
+#[cfg(test)]
+mod interaction_tests {
+    use super::*;
+
+    #[test]
+    fn marquee_modifier_operations_are_applied_to_the_original_selection() {
+        let original: FxHashSet<_> = [NodeId(1), NodeId(2)].into_iter().collect();
+        let hits = [NodeId(2), NodeId(3)];
+        assert_eq!(
+            SelectionMode::Replace.apply(&original, hits),
+            [NodeId(2), NodeId(3)].into_iter().collect()
+        );
+        assert_eq!(
+            SelectionMode::Add.apply(&original, hits),
+            [NodeId(1), NodeId(2), NodeId(3)].into_iter().collect()
+        );
+        assert_eq!(
+            SelectionMode::Remove.apply(&original, hits),
+            [NodeId(1)].into_iter().collect()
+        );
+        assert_eq!(
+            SelectionMode::Toggle.apply(&original, hits),
+            [NodeId(1), NodeId(3)].into_iter().collect()
+        );
+        // Moving the rectangle away from a hit must restore that node's starting state.
+        assert_eq!(
+            SelectionMode::Toggle.apply(&original, [NodeId(3)]),
+            [NodeId(1), NodeId(2), NodeId(3)].into_iter().collect()
+        );
+        assert_eq!(SelectionMode::Remove.apply(&original, []), original);
+        assert_eq!(
+            SelectionMode::from_modifiers(KeyModifiers::SHIFT),
+            SelectionMode::Add
+        );
+        assert_eq!(
+            SelectionMode::from_modifiers(KeyModifiers::CONTROL),
+            SelectionMode::Remove
+        );
+        assert_eq!(
+            SelectionMode::from_modifiers(KeyModifiers::CONTROL | KeyModifiers::SHIFT),
+            SelectionMode::Toggle
+        );
+    }
+
+    #[test]
+    fn crossing_marquee_intersects_while_window_marquee_requires_containment() {
+        let registry = NodeRegistry::with_standard_library();
+        let mut graph = NodeGraph::new("Marquee");
+        let id = graph.add_node(&registry, "math.add", 20.0, 30.0).unwrap();
+        graph.nodes.get_mut(&id).unwrap().size = [80.0, 50.0];
+        let node = &graph.nodes[&id];
+        assert!(marquee_hits(node, [10.0, 20.0, 110.0, 90.0], false));
+        assert!(!marquee_hits(node, [10.0, 20.0, 60.0, 60.0], false));
+        assert!(marquee_hits(node, [10.0, 20.0, 60.0, 60.0], true));
+        assert!(!marquee_hits(node, [110.0, 90.0, 150.0, 130.0], true));
+    }
+
+    #[test]
+    fn fractional_zoom_keeps_the_pointer_world_position_and_composes_across_events() {
+        let owner = Owner::new_root();
+        owner.with(|| {
+            let registry = Rc::new(NodeRegistry::with_standard_library());
+            let make_state = || {
+                let graph = Rc::new(RefCell::new(NodeGraph::new("Zoom")));
+                graph.borrow_mut().camera_pan = [37.0, -24.0];
+                VisualGraphState::new(graph, registry.clone(), Rc::new(|_| {}))
+            };
+            let first = make_state();
+            let second = make_state();
+            let point = Point::new(320.0, 250.0);
+            let before = first.screen_to_canvas(point);
+            first.zoom_at(point, 0.25);
+            let after = first.screen_to_canvas(point);
+            assert!((before[0] - after[0]).abs() < 1e-10);
+            assert!((before[1] - after[1]).abs() < 1e-10);
+            first.zoom_at(point, 0.25);
+            second.zoom_at(point, 0.5);
+            assert!(
+                (first.graph.borrow().camera_zoom - second.graph.borrow().camera_zoom).abs()
+                    < 1e-12
+            );
+            let old = first.graph.borrow().camera_zoom;
+            first.zoom_at(point, f64::NAN);
+            assert_eq!(first.graph.borrow().camera_zoom, old);
+        });
+        owner.dispose();
+    }
+
+    #[test]
+    fn framing_selection_ignores_distant_unselected_nodes() {
+        let registry = NodeRegistry::with_standard_library();
+        let mut graph = NodeGraph::new("Fit");
+        let selected = graph.add_node(&registry, "math.add", 20.0, 30.0).unwrap();
+        graph
+            .add_node(&registry, "math.mul", 100_000.0, 100_000.0)
+            .unwrap();
+        graph.selected_nodes.insert(selected);
+        let bounds = selection_bounds(&graph).unwrap();
+        frame_bounds(&mut graph, bounds, 800.0, 600.0);
+        assert!(graph.camera_zoom >= 1.0);
+        let left = bounds[0] * graph.camera_zoom + graph.camera_pan[0];
+        let top = bounds[1] * graph.camera_zoom + graph.camera_pan[1];
+        let right = bounds[2] * graph.camera_zoom + graph.camera_pan[0];
+        let bottom = bounds[3] * graph.camera_zoom + graph.camera_pan[1];
+        assert!(left >= 0.0 && top >= 0.0 && right <= 800.0 && bottom <= 600.0);
+    }
 }

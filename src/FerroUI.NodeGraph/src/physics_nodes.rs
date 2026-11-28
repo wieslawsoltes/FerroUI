@@ -739,9 +739,9 @@ fn build_attractor_graph_mapper(reg: &NodeRegistry) -> NodeGraph {
     let md = g.add_node(reg, "params.md_slider", 30.0, 30.0).unwrap();
     let s_cols = g.add_node(reg, "params.int_slider", 30.0, 210.0).unwrap();
     g.configure_slider(s_cols, "Cols", 8.0, 4.0, 12.0, 1.0, true);
-    let s_rows = g.add_node(reg, "params.int_slider", 30.0, 272.0).unwrap();
+    let s_rows = g.add_node(reg, "params.int_slider", 30.0, 282.0).unwrap();
     g.configure_slider(s_rows, "Rows", 4.0, 2.0, 7.0, 1.0, true);
-    let s_rad = g.add_node(reg, "params.slider", 30.0, 334.0).unwrap();
+    let s_rad = g.add_node(reg, "params.slider", 30.0, 354.0).unwrap();
     g.configure_slider(s_rad, "Range", 7.2, 2.5, 13.0, 0.2, false);
 
     // Map MD Slider [0..1]x[0..1] into arena [2..14] x [1.5..8.5]

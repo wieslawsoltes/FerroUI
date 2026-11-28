@@ -1,22 +1,21 @@
-//! **Rhino Grasshopper Real FerroUI Visual-Tree Node Capsules (`build_node_visual`)**.
+//! Compact graph capsules built from the host application's stock controls.
 //!
-//! Styled cleanly with FerroUI's **stock current application theme** (no custom theme!):
-//! - Standard components are compact **3-part horizontal capsules** (`[Inputs | Center Pill | Outputs]`)
-//!   with protruding port nubs.
-//! - Stock FerroUI controls (`Slider`, `Button`, `TextBox`, `TextBlock`, `Border`) inherit the
-//!   host application's active theme automatically, adapting to Light or Dark `ThemeVariant`.
+//! Node shells and sockets use semantic theme resources. Inline buttons, toggles, sliders,
+//! text boxes, and selectors retain their native template, typography, and interaction states.
 
-use crate::canvas::{ActiveWireDrag, VisualGraphState};
+use crate::canvas::{ActiveWireDrag, VisualGraphState, WireBackdropLayer};
+use crate::theme::theme_brush;
 use crate::types::{NodeId, NodeKind, NodeState, ParamWidget, PortDirection, PortSpec};
 use crate::widgets::{GraphMapperControl, MdSliderControl};
-use ferroui_base::input::{InputElement, KeyModifiers};
+use ferroui_base::input::{InputElement, InputElementImpl, KeyModifiers};
 use ferroui_base::layout::{HorizontalAlignment, Orientation, VerticalAlignment};
 use ferroui_base::media::immutable::ImmutableSolidColorBrush;
 use ferroui_base::media::IBrush;
-use ferroui_base::{Point, Ref, Visual};
-use ferroui_controls::{Border, Canvas, Dock};
+use ferroui_base::{BoxedValue, Point, Ref, Visual};
+use ferroui_controls::primitives::ScrollBarVisibility;
+use ferroui_controls::{Border, Canvas, Control, Dock, TextBox, ToolTip};
 use ferroui_view::prelude::*;
-use std::cell::RefCell;
+use std::cell::{Cell, RefCell};
 use std::rc::Rc;
 
 const SWATCH_COLORS: [u32; 8] = [
@@ -27,14 +26,30 @@ fn solid_brush(argb: u32) -> Option<Rc<dyn IBrush>> {
     Some(Rc::new(ImmutableSolidColorBrush::from_uint32(argb)) as Rc<dyn IBrush>)
 }
 
-/// Builds a complete, authentic Rhino Grasshopper FerroUI Visual tree for node `nid`.
+fn focus_canvas(state: &VisualGraphState) {
+    let layer = state
+        .wire_layer
+        .borrow()
+        .as_ref()
+        .and_then(|weak| weak.upgrade());
+    if let Some(layer) = layer {
+        layer.focus();
+    }
+}
+
+/// Builds a compact, theme-aligned graph node with native inline controls.
 pub fn build_node_visual(state: VisualGraphState, nid: NodeId) -> Element {
     let (type_id, init_pos, init_title, init_widget) = {
         let g = state.graph.borrow();
         let Some(n) = g.nodes.get(&nid) else {
             return Element::Empty;
         };
-        (n.type_id.clone(), n.position, n.custom_title.clone(), n.widget.clone())
+        (
+            n.type_id.clone(),
+            n.position,
+            n.custom_title.clone(),
+            n.widget.clone(),
+        )
     };
     let Some(comp) = state.registry.get(&type_id).cloned() else {
         return Element::Empty;
@@ -42,27 +57,44 @@ pub fn build_node_visual(state: VisualGraphState, nid: NodeId) -> Element {
 
     let kind = comp.kind();
     let title = init_title.unwrap_or_else(|| comp.nickname().to_string());
-    let accent_argb = comp.category().accent_argb();
     let inputs = comp.inputs();
     let outputs = comp.outputs();
 
     let node_ref = NodeRef::<Border>::new();
-    let drag_state: Rc<RefCell<Option<(Point, Vec<(NodeId, [f64; 2])>)>>> = Rc::new(RefCell::new(None));
+    let drag_state: Rc<RefCell<Option<(Point, Vec<(NodeId, [f64; 2])>)>>> =
+        Rc::new(RefCell::new(None));
+    let drag_checkpoint = Rc::new(Cell::new(false));
 
     // Left Input Port Nub Column
-    let mut left_ports = stack_panel().spacing(4.0).vertical_alignment(VerticalAlignment::Center);
+    let mut left_ports = stack_panel()
+        .spacing(0.0)
+        .vertical_alignment(VerticalAlignment::Center);
     for (pidx, spec) in inputs.iter().enumerate() {
-        left_ports = left_ports.child(build_port_row(&state, nid, pidx, PortDirection::Input, spec));
+        left_ports = left_ports.child(build_port_row(
+            &state,
+            nid,
+            pidx,
+            PortDirection::Input,
+            spec,
+        ));
     }
 
     // Right Output Port Nub Column
-    let mut right_ports = stack_panel().spacing(4.0).vertical_alignment(VerticalAlignment::Center);
+    let mut right_ports = stack_panel()
+        .spacing(0.0)
+        .vertical_alignment(VerticalAlignment::Center);
     for (pidx, spec) in outputs.iter().enumerate() {
-        right_ports = right_ports.child(build_port_row(&state, nid, pidx, PortDirection::Output, spec));
+        right_ports = right_ports.child(build_port_row(
+            &state,
+            nid,
+            pidx,
+            PortDirection::Output,
+            spec,
+        ));
     }
 
     // Center Real FerroUI Body
-    let center_body = build_node_center(&state, nid, kind, &title, accent_argb, init_widget);
+    let center_body = build_node_center(&state, nid, kind, &title, init_widget);
 
     // Authentic Grasshopper compact horizontal 3-part capsule layout!
     let inner_layout: Element = match kind {
@@ -71,122 +103,104 @@ pub fn build_node_visual(state: VisualGraphState, nid: NodeId) -> Element {
             .spacing(6.0)
             .vertical_alignment(VerticalAlignment::Center)
             .child(left_ports)
-            .child(text_block().text("●").font_size(9.0).foreground("#28B838"))
+            .child(text_block().text("•"))
             .child(right_ports)
             .into(),
         NodeKind::Scribble => center_body,
         _ => {
             let mut row = dock_panel();
             if !inputs.is_empty() {
-                row = row.child(left_ports.dock_panel_dock(Dock::Left).margin((-10.0, 0.0, 5.0, 0.0)));
+                row = row.child(
+                    left_ports
+                        .dock_panel_dock(Dock::Left)
+                        .margin((-10.0, 0.0, 5.0, 0.0)),
+                );
             }
             if !outputs.is_empty() {
-                row = row.child(right_ports.dock_panel_dock(Dock::Right).margin((5.0, 0.0, -10.0, 0.0)));
+                row = row.child(
+                    right_ports
+                        .dock_panel_dock(Dock::Right)
+                        .margin((5.0, 0.0, -10.0, 0.0)),
+                );
             }
             row.child(center_body).into()
         }
     };
 
-    // Stock-theme adaptive capsule surfaces (follows host Light/Dark ThemeVariant with semantic states)
+    // These are graph primitives, not restyled buttons. Their semantic resources
+    // track selection/evaluation state while embedded controls keep the native theme.
     let st_bg = state.clone();
     let capsule_bg = move || -> Option<Rc<dyn IBrush>> {
-        let _ = st_bg.selection_rev.get();
-        let _ = st_bg.eval_rev.get();
-        let dark = st_bg.is_dark_theme.get();
-        let g = st_bg.graph.borrow();
-        let sel = g.selected_nodes.contains(&nid);
-        let st = g.nodes.get(&nid).map(|n| n.state.clone()).unwrap_or_default();
-
+        st_bg.eval_rev.get();
+        st_bg.is_dark_theme.get();
         if kind == NodeKind::Scribble {
             return None;
         }
-        let argb = if dark {
-            if sel {
-                0xFF1F3628
-            } else {
-                match st {
-                    NodeState::Error(_) => 0xFF3A1D22,
-                    NodeState::Warning(_) => 0xFF362A16,
-                    NodeState::Disabled => 0xFF202020,
-                    NodeState::Normal => 0xFF2B2B2B,
-                }
-            }
-        } else if sel {
-            0xFFD9F3DC
-        } else {
-            match st {
-                NodeState::Error(_) => 0xFFFDE2E2,
-                NodeState::Warning(_) => 0xFFFEF3C7,
-                NodeState::Disabled => 0xFFE5E5E5,
-                NodeState::Normal => 0xFFF6F6F6,
-            }
-        };
-        solid_brush(argb)
+        let graph = st_bg.graph.borrow();
+        let status = graph.nodes.get(&nid).map(|node| &node.state);
+        theme_brush(match status {
+            Some(NodeState::Error(_)) => "SystemFillColorCriticalBackgroundBrush",
+            Some(NodeState::Warning(_)) => "SystemFillColorCautionBackgroundBrush",
+            _ => "SolidBackgroundFillColorSecondaryBrush",
+        })
     };
-
     let st_bd = state.clone();
     let capsule_border = move || -> Option<Rc<dyn IBrush>> {
-        let _ = st_bd.selection_rev.get();
-        let _ = st_bd.eval_rev.get();
-        let dark = st_bd.is_dark_theme.get();
-        let g = st_bd.graph.borrow();
-        let sel = g.selected_nodes.contains(&nid);
-        let st = g.nodes.get(&nid).map(|n| n.state.clone()).unwrap_or_default();
-        let argb = if sel {
-            0xFF22C55E
+        st_bd.selection_rev.get();
+        st_bd.eval_rev.get();
+        st_bd.is_dark_theme.get();
+        let graph = st_bd.graph.borrow();
+        theme_brush(if graph.selected_nodes.contains(&nid) {
+            "AccentFillColorDefaultBrush"
         } else {
-            match st {
-                NodeState::Error(_) => 0xFFDC2626,
-                NodeState::Warning(_) => 0xFFD97706,
-                _ => if dark { 0x33FFFFFF } else { 0x33000000 },
+            match graph.nodes.get(&nid).map(|node| &node.state) {
+                Some(NodeState::Error(_)) => "SystemFillColorCriticalBrush",
+                Some(NodeState::Warning(_)) => "SystemFillColorCautionBrush",
+                _ => "ControlStrongStrokeColorDefaultBrush",
             }
-        };
-        solid_brush(argb)
+        })
     };
 
     let st_op = state.clone();
     let node_opacity = move || -> f64 {
         let _ = st_op.eval_rev.get();
-        if st_op.graph.borrow().nodes.get(&nid).is_some_and(|n| n.disabled) { 0.45 } else { 1.0 }
+        if st_op
+            .graph
+            .borrow()
+            .nodes
+            .get(&nid)
+            .is_some_and(|n| n.disabled)
+        {
+            0.45
+        } else {
+            1.0
+        }
     };
 
-    // Compact Profiler Pill directly beneath the capsule
-    let st_prof = state.clone();
-    let profiler_pill = border()
+    let profiler_pill = text_block()
         .horizontal_alignment(HorizontalAlignment::Center)
-        .background(move || {
-            if st_prof.is_dark_theme.get() {
-                solid_brush(0xCC202020)
-            } else {
-                solid_brush(0xCCECECEC)
-            }
-        })
-        .corner_radius(3.0)
-        .padding((5.0, 1.0, 5.0, 1.0))
         .margin((0.0, 2.0, 0.0, 0.0))
         .is_visible({
-            let st_pv = state.clone();
+            let state = state.clone();
             move || {
-                let _ = st_pv.eval_rev.get();
-                st_pv.graph.borrow().show_profiler && !matches!(kind, NodeKind::Relay | NodeKind::Scribble)
+                state.eval_rev.get();
+                state.graph.borrow().show_profiler
+                    && !matches!(kind, NodeKind::Relay | NodeKind::Scribble)
             }
         })
-        .child(
-            text_block()
-                .font_size(8.5)
-                .text({
-                    let st_pt = state.clone();
-                    move || {
-                        let _ = st_pt.eval_rev.get();
-                        let us = st_pt.graph.borrow().nodes.get(&nid).map(|n| n.eval_us).unwrap_or(0);
-                        if us >= 1000 {
-                            format!("{:.2} ms", us as f64 / 1000.0)
-                        } else {
-                            format!("{us} µs")
-                        }
-                    }
-                }),
-        );
+        .text({
+            let state = state.clone();
+            move || {
+                state.eval_rev.get();
+                let graph = state.graph.borrow();
+                let us = graph.nodes.get(&nid).map(|node| node.eval_us).unwrap_or(0);
+                if us >= 1000 {
+                    format!("{:.2} ms", us as f64 / 1000.0)
+                } else {
+                    format!("{us} µs")
+                }
+            }
+        });
 
     let st_m = state.clone();
     let st_p = state.clone();
@@ -195,7 +209,13 @@ pub fn build_node_visual(state: VisualGraphState, nid: NodeId) -> Element {
     let ds_p = drag_state.clone();
     let ds_m = drag_state.clone();
     let ds_r = drag_state.clone();
+    let ds_cancel = drag_state.clone();
+    let st_cancel = state.clone();
+    let checkpoint_press = drag_checkpoint.clone();
+    let checkpoint_move = drag_checkpoint;
 
+    let tooltip_state = state.clone();
+    let node_description = format!("{}\n{}", comp.display_name(), comp.description());
     let capsule = border()
         .background(capsule_bg)
         .border_brush(capsule_border)
@@ -208,6 +228,17 @@ pub fn build_node_visual(state: VisualGraphState, nid: NodeId) -> Element {
             _ => (6.0, 4.0, 6.0, 4.0),
         })
         .opacity(node_opacity)
+        .tool_tip_tip(move || {
+            tooltip_state.eval_rev.get();
+            let graph = tooltip_state.graph.borrow();
+            let suffix = match graph.nodes.get(&nid).map(|node| &node.state) {
+                Some(NodeState::Error(message)) => format!("\nError: {message}"),
+                Some(NodeState::Warning(message)) => format!("\nWarning: {message}"),
+                Some(NodeState::Disabled) => "\nEvaluation disabled".into(),
+                _ => String::new(),
+            };
+            Some(Rc::new(format!("{node_description}{suffix}")) as BoxedValue)
+        })
         .child(inner_layout);
 
     border()
@@ -223,17 +254,34 @@ pub fn build_node_visual(state: VisualGraphState, nid: NodeId) -> Element {
             if e.handled() {
                 return;
             }
-            e.set_handled(true);
-            st_p.quick_search.set(None);
-
-            if e.properties().is_right_button_pressed {
-                let pt = st_p
+            if e.properties().is_middle_button_pressed {
+                let layer = st_p
                     .wire_layer
                     .borrow()
                     .as_ref()
-                    .and_then(|w| w.upgrade())
-                    .map(|layer| e.get_position(Some(&layer)))
-                    .unwrap_or_else(|| e.get_position(None));
+                    .and_then(|weak| weak.upgrade());
+                if let Some(layer) = layer {
+                    <WireBackdropLayer as InputElementImpl>::on_pointer_pressed(&layer, e);
+                }
+                return;
+            }
+            if !e.properties().is_left_button_pressed && !e.properties().is_right_button_pressed {
+                return;
+            }
+            e.set_handled(true);
+            focus_canvas(&st_p);
+            st_p.quick_search.set(None);
+
+            let pt = st_p
+                .wire_layer
+                .borrow()
+                .as_ref()
+                .and_then(|w| w.upgrade())
+                .map(|layer| e.get_position(Some(&layer)))
+                .unwrap_or_else(|| e.get_position(None));
+            st_p.last_pointer.set(Some(pt));
+
+            if e.properties().is_right_button_pressed {
                 {
                     let mut g = st_p.graph.borrow_mut();
                     if !g.selected_nodes.contains(&nid) {
@@ -247,31 +295,42 @@ pub fn build_node_visual(state: VisualGraphState, nid: NodeId) -> Element {
             }
 
             st_p.context_menu.set(None);
-            if let Some(b) = node_ref.get_untracked() {
-                let input: Ref<InputElement> = b.upcast();
-                e.pointer().capture(Some(&input));
-            }
             let shift = e.key_modifiers().contains(KeyModifiers::SHIFT);
+            let control = e.key_modifiers().contains(KeyModifiers::CONTROL);
             let originals = {
                 let mut g = st_p.graph.borrow_mut();
                 g.selected_wires.clear();
-                if shift {
-                    if g.selected_nodes.contains(&nid) {
-                        g.selected_nodes.remove(&nid);
-                    } else {
+                if shift && control {
+                    if !g.selected_nodes.remove(&nid) {
                         g.selected_nodes.insert(nid);
                     }
+                } else if control {
+                    g.selected_nodes.remove(&nid);
+                } else if shift {
+                    g.selected_nodes.insert(nid);
                 } else if !g.selected_nodes.contains(&nid) {
                     g.selected_nodes.clear();
                     g.selected_nodes.insert(nid);
                 }
-                g.push_undo_checkpoint();
-                g.selected_nodes
-                    .iter()
-                    .filter_map(|id| g.nodes.get(id).map(|n| (*id, n.position)))
-                    .collect::<Vec<_>>()
+                if g.selected_nodes.contains(&nid) {
+                    g.selected_nodes
+                        .iter()
+                        .filter_map(|id| g.nodes.get(id).map(|n| (*id, n.position)))
+                        .collect::<Vec<_>>()
+                } else {
+                    Vec::new()
+                }
             };
             st_p.notify_selection_changed();
+            if originals.is_empty() {
+                return;
+            }
+            if let Some(b) = node_ref.get_untracked() {
+                let input: Ref<InputElement> = b.upcast();
+                e.pointer().capture(Some(&input));
+                *st_p.captured_pointer.borrow_mut() = Some(e.pointer().clone());
+            }
+            checkpoint_press.set(false);
             let start_pt = e.get_position(None);
             *ds_p.borrow_mut() = Some((start_pt, originals));
         })
@@ -281,17 +340,32 @@ pub fn build_node_visual(state: VisualGraphState, nid: NodeId) -> Element {
             };
             e.set_handled(true);
             let cur = e.get_position(None);
+            if !checkpoint_move.get() && (cur.x - start_pt.x).hypot(cur.y - start_pt.y) < 3.0 {
+                return;
+            }
             let z = st_mv.graph.borrow().camera_zoom.max(0.1);
             let dx = (cur.x - start_pt.x) / z;
             let dy = (cur.y - start_pt.y) / z;
+            let started_drag = !checkpoint_move.replace(true);
 
             {
                 let mut g = st_mv.graph.borrow_mut();
+                if started_drag {
+                    g.push_undo_checkpoint();
+                }
                 let snap = g.snap_to_grid;
                 let visuals = st_mv.node_visuals.borrow();
                 for &(id, orig) in originals {
-                    let nx = if snap { ((orig[0] + dx) / 20.0).round() * 20.0 } else { orig[0] + dx };
-                    let ny = if snap { ((orig[1] + dy) / 20.0).round() * 20.0 } else { orig[1] + dy };
+                    let nx = if snap {
+                        ((orig[0] + dx) / 20.0).round() * 20.0
+                    } else {
+                        orig[0] + dx
+                    };
+                    let ny = if snap {
+                        ((orig[1] + dy) / 20.0).round() * 20.0
+                    } else {
+                        orig[1] + dy
+                    };
                     if let Some(n) = g.nodes.get_mut(&id) {
                         n.position = [nx, ny];
                     }
@@ -309,16 +383,32 @@ pub fn build_node_visual(state: VisualGraphState, nid: NodeId) -> Element {
                     }
                 }
             }
+            if started_drag && st_mv.eval_rev.is_alive() {
+                st_mv
+                    .eval_rev
+                    .update(|revision| *revision = revision.wrapping_add(1));
+            }
             st_mv.invalidate_wires();
         })
         .on_pointer_released(move |e| {
             if ds_r.borrow_mut().take().is_some() {
                 e.set_handled(true);
+                st_r.captured_pointer.borrow_mut().take();
                 e.pointer().capture(None);
                 st_r.invalidate_wires();
             }
         })
-        .child(stack_panel().spacing(0.0).child(capsule).child(profiler_pill))
+        .on_pointer_capture_lost(move |_| {
+            ds_cancel.borrow_mut().take();
+            st_cancel.captured_pointer.borrow_mut().take();
+            st_cancel.invalidate_wires();
+        })
+        .child(
+            stack_panel()
+                .spacing(0.0)
+                .child(capsule)
+                .child(profiler_pill),
+        )
         .into()
 }
 
@@ -338,36 +428,29 @@ fn build_port_row(
     let st_en = state.clone();
     let st_ex = state.clone();
     let st_sk = state.clone();
-    let port_color = spec.port_type.color_argb();
+    let st_cancel = state.clone();
 
-    // Port socket bead: semantic port color (or selection green) with stock-adaptive border ring
     let socket = border()
-        .width(11.0)
-        .height(11.0)
-        .corner_radius(5.5)
+        .width(10.0)
+        .height(10.0)
+        .corner_radius(5.0)
         .background(move || {
-            let _ = st_sk.selection_rev.get();
-            if st_sk.graph.borrow().selected_nodes.contains(&nid) {
-                solid_brush(0xFF22C55E)
+            st_sk.selection_rev.get();
+            st_sk.is_dark_theme.get();
+            theme_brush(if st_sk.graph.borrow().selected_nodes.contains(&nid) {
+                "AccentFillColorDefaultBrush"
             } else {
-                solid_brush(port_color)
-            }
+                "ControlStrongFillColorDefaultBrush"
+            })
         })
-        .border_brush({
-            let st_sb = state.clone();
-            move || {
-                if st_sb.is_dark_theme.get() {
-                    solid_brush(0xFF181818)
-                } else {
-                    solid_brush(0xFF2C2C2C)
-                }
-            }
-        })
-        .border_thickness(1.6)
+        .dynamic_resource(Border::border_brush_property(), "TextFillColorPrimaryBrush")
+        .border_thickness(1.0)
         .node_ref(sock_ref)
         .with(move |b: &Ref<Border>| {
             let vis: Ref<Visual> = b.clone().upcast();
-            st_m.socket_visuals.borrow_mut().insert((nid, dir, pidx), vis.downgrade());
+            st_m.socket_visuals
+                .borrow_mut()
+                .insert((nid, dir, pidx), vis.downgrade());
             st_m.invalidate_wires();
         })
         .on_pointer_entered(move |e| {
@@ -386,23 +469,39 @@ fn build_port_row(
             st_ex.invalidate_wires();
         })
         .on_pointer_pressed(move |e| {
-            e.set_handled(true);
-            if (e.properties().is_right_button_pressed || e.key_modifiers().contains(KeyModifiers::ALT))
-                && dir == PortDirection::Input
+            let buttons = e.properties();
+            if e.handled()
+                || !buttons.is_left_button_pressed
+                || buttons.is_right_button_pressed
+                || buttons.is_middle_button_pressed
             {
+                // Context menus and canvas panning are handled by the node shell.
+                return;
+            }
+            e.set_handled(true);
+            focus_canvas(&st_p);
+            if e.key_modifiers().contains(KeyModifiers::ALT) && dir == PortDirection::Input {
                 let removed = {
                     let mut g = st_p.graph.borrow_mut();
-                    g.push_undo_checkpoint();
-                    g.disconnect_input_port(nid, pidx)
+                    if g.wires
+                        .values()
+                        .any(|wire| wire.to_node == nid && wire.to_port == pidx)
+                    {
+                        g.push_undo_checkpoint();
+                        g.disconnect_input_port(nid, pidx)
+                    } else {
+                        0
+                    }
                 };
                 if removed > 0 {
-                    st_p.reevaluate_and_notify();
+                    st_p.notify_topology_changed();
                 }
                 return;
             }
             if let Some(b) = sock_ref.get_untracked() {
                 let input: Ref<InputElement> = b.upcast();
                 e.pointer().capture(Some(&input));
+                *st_p.captured_pointer.borrow_mut() = Some(e.pointer().clone());
             }
             let spt = st_p
                 .wire_layer
@@ -411,12 +510,14 @@ fn build_port_row(
                 .and_then(|w| w.upgrade())
                 .map(|l| e.get_position(Some(&l)))
                 .unwrap_or_else(|| e.get_position(None));
+            st_p.last_pointer.set(Some(spt));
             *st_p.active_wire.borrow_mut() = Some(ActiveWireDrag {
                 from_node: nid,
                 from_port: pidx,
                 from_dir: dir,
                 cursor_screen: spt,
                 multi_wire: e.key_modifiers().contains(KeyModifiers::SHIFT),
+                remove_wire: e.key_modifiers().contains(KeyModifiers::CONTROL),
                 snap_target: None,
             });
             st_p.invalidate_wires();
@@ -434,17 +535,18 @@ fn build_port_row(
                 .map(|l| e.get_position(Some(&l)))
                 .unwrap_or_else(|| e.get_position(None));
             let snap = st_mv.find_snap_socket(spt, nid, pidx, dir);
+            st_mv.last_pointer.set(Some(spt));
             if let Some(drag) = st_mv.active_wire.borrow_mut().as_mut() {
                 drag.cursor_screen = spt;
                 drag.snap_target = snap;
-                drag.multi_wire = drag.multi_wire || e.key_modifiers().contains(KeyModifiers::SHIFT);
+                drag.multi_wire = e.key_modifiers().contains(KeyModifiers::SHIFT);
+                drag.remove_wire = e.key_modifiers().contains(KeyModifiers::CONTROL);
             }
             st_mv.invalidate_wires();
         })
         .on_pointer_released(move |e| {
             if st_r.active_wire.borrow().is_some() {
                 e.set_handled(true);
-                e.pointer().capture(None);
                 let spt = st_r
                     .wire_layer
                     .borrow()
@@ -452,10 +554,31 @@ fn build_port_row(
                     .and_then(|w| w.upgrade())
                     .map(|l| e.get_position(Some(&l)))
                     .unwrap_or_else(|| e.get_position(None));
+                if let Some(drag) = st_r.active_wire.borrow_mut().as_mut() {
+                    drag.remove_wire = e.key_modifiers().contains(KeyModifiers::CONTROL);
+                }
                 st_r.finish_wire_drag(spt, e.key_modifiers().contains(KeyModifiers::SHIFT));
+                st_r.captured_pointer.borrow_mut().take();
+                e.pointer().capture(None);
             }
+        })
+        .on_pointer_capture_lost(move |_| {
+            st_cancel.active_wire.borrow_mut().take();
+            st_cancel.captured_pointer.borrow_mut().take();
+            st_cancel.invalidate_wires();
         });
 
+    let tooltip = format!(
+        "{}\n{} · {:?}{}\nDrag to connect · Shift adds · Ctrl disconnects",
+        spec.name,
+        spec.port_type.label(),
+        spec.access,
+        if spec.optional {
+            " · Optional"
+        } else {
+            " · Required"
+        }
+    );
     let nick = spec.nickname.clone();
     let st_l = state.clone();
     let label = text_block()
@@ -470,30 +593,124 @@ fn build_port_row(
                     .and_then(|n| n.input_modifiers.get(pidx))
                     .map(|m| {
                         let mut s = String::new();
-                        if m.flatten { s.push('↓'); }
-                        if m.graft { s.push('↑'); }
-                        if m.reverse { s.push('⇄'); }
-                        if m.simplify { s.push('∗'); }
+                        if m.flatten {
+                            s.push('↓');
+                        }
+                        if m.graft {
+                            s.push('↑');
+                        }
+                        if m.reverse {
+                            s.push('⇄');
+                        }
+                        if m.simplify {
+                            s.push('∗');
+                        }
                         s
                     })
                     .unwrap_or_default();
-                if badge.is_empty() { nick.clone() } else { format!("{nick}{badge}") }
+                if badge.is_empty() {
+                    nick.clone()
+                } else {
+                    format!("{nick}{badge}")
+                }
             } else {
                 nick.clone()
             }
         })
-        .font_size(10.0)
         .vertical_alignment(VerticalAlignment::Center);
 
+    let initial_tooltip = tooltip.clone();
+    let tooltip_state = state.clone();
+    let default_value = spec.default_value.short_summary();
     let mut row = stack_panel()
         .orientation(Orientation::Horizontal)
         .spacing(4.0)
+        .tool_tip_tip(Some(Rc::new(initial_tooltip) as BoxedValue))
+        .on(ToolTip::tool_tip_opening_event(), move |row, _| {
+            // Materialize values only when this tooltip opens, not for every port on each solution.
+            let graph = tooltip_state.graph.borrow();
+            let data = if dir == PortDirection::Output {
+                graph
+                    .nodes
+                    .get(&nid)
+                    .and_then(|node| node.output_tree(pidx))
+                    .map(|tree| tree.format_panel(6))
+                    .unwrap_or_else(|| "No data".into())
+            } else {
+                let sources = graph.incoming_wires(nid, pidx);
+                if sources.is_empty() {
+                    format!("Default: {default_value}")
+                } else {
+                    let mut lines = vec![format!("{} source(s)", sources.len())];
+                    for source in sources.iter().take(3) {
+                        if let Some(tree) = graph
+                            .nodes
+                            .get(&source.from_node)
+                            .and_then(|node| node.output_tree(source.from_port))
+                        {
+                            lines.push(tree.format_panel(4));
+                        }
+                    }
+                    lines.join("\n")
+                }
+            };
+            if let Some(control) = row.to_ref().cast::<Control>() {
+                ToolTip::set_tip(
+                    &control,
+                    Some(Rc::new(format!("{tooltip}\n\n{data}")) as BoxedValue),
+                );
+            }
+        })
         .vertical_alignment(VerticalAlignment::Center);
     match dir {
         PortDirection::Input => row = row.child(socket).child(label),
-        PortDirection::Output => row = row.horizontal_alignment(HorizontalAlignment::Right).child(label).child(socket),
+        PortDirection::Output => {
+            row = row
+                .horizontal_alignment(HorizontalAlignment::Right)
+                .child(label)
+                .child(socket)
+        }
     }
     row.into()
+}
+
+/// Reuse the viewer's evaluated path/length metadata instead of cloning its incoming
+/// trees. Geometry payload size does not affect the inspector, and input modifiers
+/// are already reflected in the cached results.
+fn param_viewer_summary(node: &crate::graph::NodeInstance, max_branches: usize) -> String {
+    let (Some(paths), Some(lengths)) = (node.output_tree(0), node.output_tree(1)) else {
+        return "Empty tree (0 branches)".into();
+    };
+    let count = paths.item_count();
+    if count == 0 {
+        return "Empty tree (0 branches)".into();
+    }
+    let lengths = || {
+        lengths
+            .branches()
+            .values()
+            .flatten()
+            .map(|value| value.as_int().unwrap_or(0).max(0) as u64)
+    };
+    let items: u64 = lengths().sum();
+    let mut lines = vec![format!(
+        "Data: {count} branch{}, {items} item{}",
+        if count == 1 { "" } else { "es" },
+        if items == 1 { "" } else { "s" }
+    )];
+    for (path, length) in paths
+        .branches()
+        .values()
+        .flatten()
+        .zip(lengths())
+        .take(max_branches)
+    {
+        lines.push(format!("{}  (N = {length})", path.short_summary()));
+    }
+    if count > max_branches {
+        lines.push(format!("… +{} more branches", count - max_branches));
+    }
+    lines.join("\n")
 }
 
 /// Builds the center FerroUI control for every [`NodeKind`] using the stock current theme.
@@ -502,83 +719,110 @@ fn build_node_center(
     nid: NodeId,
     kind: NodeKind,
     title: &str,
-    accent_argb: u32,
     init_widget: ParamWidget,
 ) -> Element {
     match kind {
         NodeKind::NumberSlider => {
             let (init_v, min, max, step, integer) = match init_widget {
-                ParamWidget::Slider { value, min, max, step, integer } => (value, min, max, step, integer),
+                ParamWidget::Slider {
+                    value,
+                    min,
+                    max,
+                    step,
+                    integer,
+                } => (value, min, max, step, integer),
                 _ => (5.0, 0.0, 10.0, 0.1, false),
             };
-            let val_sig = signal(init_v);
-            let st_s = state.clone();
-            let st_vb = state.clone();
+            let increment = if step.is_finite() && step > 0.0 {
+                if integer {
+                    step.round().max(1.0)
+                } else {
+                    step
+                }
+            } else if integer {
+                1.0
+            } else {
+                0.1
+            };
+            let value = signal(init_v);
+            let editing = Rc::new(Cell::new(false));
+            let st = state.clone();
+            let transaction = editing.clone();
+            effect(move || {
+                let raw = value.get();
+                if !raw.is_finite() {
+                    return;
+                }
+                // Mounting or rebuilding a control must never edit the document. An
+                // existing value may intentionally lie between the slider's steps.
+                let previous = st.graph.borrow().nodes.get(&nid).and_then(|node| {
+                    if let ParamWidget::Slider { value, .. } = node.widget {
+                        Some(value)
+                    } else {
+                        None
+                    }
+                });
+                if previous.is_none_or(|previous| previous == raw) {
+                    return;
+                }
+                // Native Slider input snaps to StepFrequency. NumberBox entry keeps
+                // its precision; its SmallChange only controls keyboard/spin nudges.
+                let next = if integer { raw.round() } else { raw }.clamp(min, max);
+                let changed = {
+                    let mut graph = st.graph.borrow_mut();
+                    let previous = graph.nodes.get(&nid).and_then(|node| match node.widget {
+                        ParamWidget::Slider { value, .. } => Some(value),
+                        _ => None,
+                    });
+                    if previous.is_none_or(|previous| previous == next) {
+                        false
+                    } else {
+                        if !transaction.replace(true) {
+                            graph.push_undo_checkpoint();
+                        }
+                        if let Some(node) = graph.nodes.get_mut(&nid) {
+                            if let ParamWidget::Slider { ref mut value, .. } = node.widget {
+                                *value = next;
+                            }
+                        }
+                        graph.mark_dirty(nid);
+                        true
+                    }
+                };
+                value.set_if_changed(next);
+                if changed {
+                    st.reevaluate_and_notify();
+                }
+            });
+            let slider_focus = editing.clone();
+            let slider_capture = editing.clone();
+            let number_focus = editing;
             stack_panel()
-                .orientation(Orientation::Horizontal)
-                .spacing(7.0)
-                .vertical_alignment(VerticalAlignment::Center)
+                .spacing(2.0)
+                .child(text_block().text(title.to_string()))
                 .child(
-                    text_block()
-                        .text(title.to_string())
-                        .font_size(10.5)
-                        .vertical_alignment(VerticalAlignment::Center),
-                )
-                .child(
-                    slider()
-                        .width(106.0)
-                        .minimum(min)
-                        .maximum(max)
-                        .value(val_sig.two_way())
-                        .on_changed(ferroui_controls::primitives::RangeBase::value_property(), move |v| {
-                            let mut val = *v;
-                            if step > 0.0 {
-                                val = ((val - min) / step).round() * step + min;
-                            }
-                            if integer {
-                                val = val.round();
-                            }
-                            val = val.clamp(min, max);
-                            let mut changed = false;
-                            {
-                                let mut g = st_s.graph.borrow_mut();
-                                if let Some(n) = g.nodes.get_mut(&nid) {
-                                    if let ParamWidget::Slider { ref mut value, .. } = n.widget {
-                                        if (*value - val).abs() > 1e-6 {
-                                            *value = val;
-                                            changed = true;
-                                        }
-                                    }
-                                }
-                                if changed {
-                                    g.mark_dirty(nid);
-                                }
-                            }
-                            if changed {
-                                st_s.reevaluate_and_notify();
-                            }
-                        }),
-                )
-                .child(
-                    border()
-                        .background(move || {
-                            if st_vb.is_dark_theme.get() {
-                                solid_brush(0x28000000)
-                            } else {
-                                solid_brush(0x14000000)
-                            }
-                        })
-                        .border_brush(solid_brush(0x40888888))
-                        .border_thickness(1.0)
-                        .corner_radius(3.0)
-                        .padding((5.0, 1.0, 5.0, 1.0))
+                    stack_panel()
+                        .orientation(Orientation::Horizontal)
+                        .spacing(8.0)
                         .child(
-                            text_block()
-                                .font_size(10.5)
-                                .text(move || {
-                                    let v = val_sig.get();
-                                    if integer { format!("{:.0}", v.round()) } else { format!("{v:.2}") }
-                                }),
+                            slider()
+                                .width(112.0)
+                                .minimum(min)
+                                .maximum(max)
+                                .step_frequency(increment)
+                                .small_change(increment)
+                                .value(value.two_way())
+                                .on_lost_focus(move |_| slider_focus.set(false))
+                                .on_pointer_capture_lost(move |_| slider_capture.set(false)),
+                        )
+                        .child(
+                            number_box()
+                                .width(86.0)
+                                .minimum(min)
+                                .maximum(max)
+                                .small_change(increment)
+                                .value(value.two_way())
+                                .on_lost_focus(move |_| number_focus.set(false)),
                         ),
                 )
                 .into()
@@ -592,11 +836,14 @@ fn build_node_center(
                 .orientation(Orientation::Horizontal)
                 .spacing(6.0)
                 .vertical_alignment(VerticalAlignment::Center)
-                .child(text_block().text(title.to_string()).font_size(10.5).vertical_alignment(VerticalAlignment::Center))
                 .child(
-                    button()
-                        .padding((8.0, 2.0, 8.0, 2.0))
-                        .font_size(10.5)
+                    text_block()
+                        .text(title.to_string())
+                        .vertical_alignment(VerticalAlignment::Center),
+                )
+                .child(
+                    toggle_button()
+                        .is_checked(move || Some(sig.get()))
                         .content(move || if sig.get() { "True" } else { "False" })
                         .on_click(move |_| {
                             let next = !sig.get_untracked();
@@ -618,8 +865,6 @@ fn build_node_center(
         NodeKind::MomentaryButton => {
             let st_b = state.clone();
             button()
-                .padding((10.0, 4.0, 10.0, 4.0))
-                .font_size(10.5)
                 .content(title.to_string())
                 .on_click(move |_| {
                     {
@@ -635,39 +880,69 @@ fn build_node_center(
         }
 
         NodeKind::ColorSwatch => {
-            let init_c = match init_widget {
+            let initial = match init_widget {
                 ParamWidget::Color { argb } => argb,
-                _ => 0xFF38BDF8,
+                _ => SWATCH_COLORS[0],
             };
-            let col_sig = signal(init_c);
-            let mut row = stack_panel().orientation(Orientation::Horizontal).spacing(3.0);
-            for &c in &SWATCH_COLORS[..5] {
-                let st_c = state.clone();
-                row = row.child(
-                    button()
-                        .width(16.0)
-                        .height(16.0)
-                        .corner_radius(8.0)
-                        .background(solid_brush(c))
-                        .content("")
-                        .on_click(move |_| {
-                            col_sig.set(c);
-                            {
-                                let mut g = st_c.graph.borrow_mut();
-                                g.push_undo_checkpoint();
-                                if let Some(n) = g.nodes.get_mut(&nid) {
-                                    n.widget = ParamWidget::Color { argb: c };
-                                }
-                                g.mark_dirty(nid);
-                            }
-                            st_c.reevaluate_and_notify();
-                        }),
-                );
+            let mut colors = SWATCH_COLORS.to_vec();
+            if !colors.contains(&initial) {
+                colors.insert(0, initial);
+            }
+            let selected = signal(
+                colors
+                    .iter()
+                    .position(|color| *color == initial)
+                    .unwrap_or(0) as i32,
+            );
+            let color = signal(initial);
+            let st = state.clone();
+            let available = colors.clone();
+            effect(move || {
+                let Some(next) = available.get(selected.get().max(0) as usize).copied() else {
+                    return;
+                };
+                color.set_if_changed(next);
+                let changed = {
+                    let mut graph = st.graph.borrow_mut();
+                    if graph.nodes.get(&nid).is_some_and(
+                        |node| matches!(node.widget, ParamWidget::Color { argb } if argb == next),
+                    ) {
+                        false
+                    } else {
+                        graph.push_undo_checkpoint();
+                        if let Some(node) = graph.nodes.get_mut(&nid) {
+                            node.widget = ParamWidget::Color { argb: next };
+                        }
+                        graph.mark_dirty(nid);
+                        true
+                    }
+                };
+                if changed {
+                    st.reevaluate_and_notify();
+                }
+            });
+            let mut choices = combo_box()
+                .min_width(138.0)
+                .selected_index(selected.two_way());
+            for value in colors {
+                choices = choices.child(combo_box_item().content(format!("#{value:08X}")));
             }
             stack_panel()
                 .spacing(4.0)
-                .child(border().height(16.0).corner_radius(4.0).background(move || solid_brush(col_sig.get())))
-                .child(row)
+                .child(text_block().text(title.to_string()))
+                .child(
+                    stack_panel()
+                        .orientation(Orientation::Horizontal)
+                        .spacing(8.0)
+                        .child(
+                            border()
+                                .width(24.0)
+                                .height(24.0)
+                                .vertical_alignment(VerticalAlignment::Center)
+                                .background(move || solid_brush(color.get())),
+                        )
+                        .child(choices),
+                )
                 .into()
         }
 
@@ -677,18 +952,25 @@ fn build_node_center(
                 _ => "sqrt(x / max(y, 0.5))".into(),
             };
             let txt_sig = signal(init_txt);
+            let editing = Rc::new(Cell::new(false));
+            let transaction = editing.clone();
             let st_e = state.clone();
             effect(move || {
                 let expr = txt_sig.get();
                 let mut changed = false;
                 {
                     let mut g = st_e.graph.borrow_mut();
-                    if let Some(n) = g.nodes.get_mut(&nid) {
-                        let same = matches!(&n.widget, ParamWidget::Text { text } if *text == expr);
-                        if !same {
-                            n.widget = ParamWidget::Text { text: expr };
-                            changed = true;
+                    let same = g.nodes.get(&nid).is_none_or(
+                        |n| matches!(&n.widget, ParamWidget::Text { text } if *text == expr),
+                    );
+                    if !same {
+                        if !transaction.replace(true) {
+                            g.push_undo_checkpoint();
                         }
+                        if let Some(n) = g.nodes.get_mut(&nid) {
+                            n.widget = ParamWidget::Text { text: expr };
+                        }
+                        changed = true;
                     }
                     if changed {
                         g.mark_dirty(nid);
@@ -701,18 +983,28 @@ fn build_node_center(
             stack_panel()
                 .width(152.0)
                 .spacing(3.0)
-                .child(text_block().text(title.to_string()).font_size(10.0))
-                .child(text_box().text(txt_sig.two_way()).font_size(10.5))
+                .child(text_block().text(title.to_string()))
+                .child(
+                    text_box()
+                        .text(txt_sig.two_way())
+                        .on_lost_focus(move |_| editing.set(false)),
+                )
                 .into()
         }
 
         NodeKind::PathMapper => {
             let (init_s, init_t) = match init_widget {
-                ParamWidget::PathMapper { source_mask, target_mask } => (source_mask, target_mask),
+                ParamWidget::PathMapper {
+                    source_mask,
+                    target_mask,
+                } => (source_mask, target_mask),
                 _ => ("{A;B}(i)".into(), "{B;A}".into()),
             };
             let src_sig = signal(init_s);
             let tgt_sig = signal(init_t);
+            let editing = Rc::new(Cell::new(false));
+            let transaction = editing.clone();
+            let source_focus = editing.clone();
             let st_pm = state.clone();
             effect(move || {
                 let s = src_sig.get();
@@ -720,12 +1012,18 @@ fn build_node_center(
                 let mut changed = false;
                 {
                     let mut g = st_pm.graph.borrow_mut();
-                    if let Some(n) = g.nodes.get_mut(&nid) {
-                        let same = matches!(&n.widget, ParamWidget::PathMapper { source_mask, target_mask } if *source_mask == s && *target_mask == t);
-                        if !same {
-                            n.widget = ParamWidget::PathMapper { source_mask: s, target_mask: t };
-                            changed = true;
+                    let same = g.nodes.get(&nid).is_none_or(|n| matches!(&n.widget, ParamWidget::PathMapper { source_mask, target_mask } if *source_mask == s && *target_mask == t));
+                    if !same {
+                        if !transaction.replace(true) {
+                            g.push_undo_checkpoint();
                         }
+                        if let Some(n) = g.nodes.get_mut(&nid) {
+                            n.widget = ParamWidget::PathMapper {
+                                source_mask: s,
+                                target_mask: t,
+                            };
+                        }
+                        changed = true;
                     }
                     if changed {
                         g.mark_dirty(nid);
@@ -738,103 +1036,206 @@ fn build_node_center(
             stack_panel()
                 .width(142.0)
                 .spacing(3.0)
-                .child(text_box().text(src_sig.two_way()).font_size(10.0))
-                .child(text_block().text("↓  Path Map").font_size(9.0).horizontal_alignment(HorizontalAlignment::Center))
-                .child(text_box().text(tgt_sig.two_way()).font_size(10.0))
+                .child(
+                    text_box()
+                        .text(src_sig.two_way())
+                        .on_lost_focus(move |_| source_focus.set(false)),
+                )
+                .child(
+                    text_block()
+                        .text("↓  Path Map")
+                        .horizontal_alignment(HorizontalAlignment::Center),
+                )
+                .child(
+                    text_box()
+                        .text(tgt_sig.two_way())
+                        .on_lost_focus(move |_| editing.set(false)),
+                )
                 .into()
         }
 
         NodeKind::Panel => {
-            let st_pn = state.clone();
+            let literal = signal(match init_widget {
+                ParamWidget::Text { text } => text,
+                _ => String::new(),
+            });
+            let st_connections = state.clone();
+            let connected = memo(move |_| {
+                st_connections.topology_rev.get();
+                st_connections
+                    .graph
+                    .borrow()
+                    .wires
+                    .values()
+                    .any(|wire| wire.to_node == nid && wire.to_port == 0)
+            });
+            let st_output = state.clone();
+            let display = memo(move |_| {
+                if !connected.get() {
+                    // Editing a literal must not rewrite the text or move the caret on
+                    // unrelated solution updates. Keep the same native TextBox mounted.
+                    return literal.get();
+                }
+                st_output.eval_rev.get();
+                st_output
+                    .graph
+                    .borrow()
+                    .nodes
+                    .get(&nid)
+                    .and_then(|node| node.output_tree(0))
+                    .map(|tree| tree.format_panel(12))
+                    .unwrap_or_default()
+            });
+            let editing = Rc::new(Cell::new(false));
+            let transaction = editing.clone();
+            let st_edit = state.clone();
             stack_panel()
-                .width(172.0)
+                .width(196.0)
                 .spacing(3.0)
-                .child(text_block().text(title.to_string()).font_size(10.0))
+                .child(text_block().text(title.to_string()))
                 .child(
-                    text_block()
-                        .min_height(56.0)
-                        .font_size(10.0)
-                        .text(move || {
-                            let _ = st_pn.eval_rev.get();
-                            st_pn
-                                .graph
-                                .borrow()
-                                .nodes
-                                .get(&nid)
-                                .and_then(|n| n.output_tree(0))
-                                .map(|t| t.format_panel(6))
-                                .unwrap_or_else(|| "Empty parameter".into())
-                        }),
+                    text_box()
+                        .height(112.0)
+                        .accepts_return(true)
+                        .is_read_only(move || connected.get())
+                        .placeholder_text("Enter text or connect data")
+                        .scroll_viewer_horizontal_scroll_bar_visibility(ScrollBarVisibility::Auto)
+                        .scroll_viewer_vertical_scroll_bar_visibility(ScrollBarVisibility::Auto)
+                        .text(move || display.get())
+                        .on_changed(TextBox::text_property(), move |value: &Option<String>| {
+                            // Output refreshes are display-only: the saved literal survives
+                            // connecting an input, even when the incoming tree is empty.
+                            if connected.get_untracked() {
+                                return;
+                            }
+                            let next = value.clone().unwrap_or_default();
+                            let changed = {
+                                let mut graph = st_edit.graph.borrow_mut();
+                                let same = graph.nodes.get(&nid).is_none_or(|node| {
+                                    matches!(&node.widget, ParamWidget::Text { text } if text == &next)
+                                });
+                                if same {
+                                    false
+                                } else {
+                                    if !transaction.replace(true) {
+                                        graph.push_undo_checkpoint();
+                                    }
+                                    if let Some(node) = graph.nodes.get_mut(&nid) {
+                                        node.widget = ParamWidget::Text { text: next.clone() };
+                                    }
+                                    graph.mark_dirty(nid);
+                                    true
+                                }
+                            };
+                            if changed {
+                                literal.set_if_changed(next);
+                                st_edit.reevaluate_and_notify();
+                            }
+                        })
+                        .on_lost_focus(move |_| editing.set(false)),
                 )
                 .into()
         }
 
         NodeKind::ParamViewer => {
             let st_pv = state.clone();
+            let summary = memo(move |_| {
+                st_pv.eval_rev.get();
+                let graph = st_pv.graph.borrow();
+                graph
+                    .nodes
+                    .get(&nid)
+                    .map(|node| param_viewer_summary(node, 12))
+                    .unwrap_or_default()
+            });
             stack_panel()
-                .width(156.0)
+                .width(196.0)
                 .spacing(3.0)
-                .child(text_block().text("Param Viewer").font_size(10.0))
+                .child(text_block().text(title.to_string()))
                 .child(
-                    text_block()
-                        .min_height(52.0)
-                        .font_size(9.5)
-                        .text(move || {
-                            let _ = st_pv.eval_rev.get();
-                            let g = st_pv.graph.borrow();
-                            let mut merged = crate::data_tree::DataTree::new();
-                            for w in g.wires.values() {
-                                if w.to_node == nid && w.to_port == 0 {
-                                    if let Some(src) = g.nodes.get(&w.from_node).and_then(|n| n.output_tree(w.from_port)) {
-                                        merged.merge_from(src);
-                                    }
-                                }
-                            }
-                            merged.format_param_viewer(6)
-                        }),
+                    text_box()
+                        .height(112.0)
+                        .accepts_return(true)
+                        .is_read_only(true)
+                        .scroll_viewer_horizontal_scroll_bar_visibility(ScrollBarVisibility::Auto)
+                        .scroll_viewer_vertical_scroll_bar_visibility(ScrollBarVisibility::Auto)
+                        .text(move || summary.get()),
                 )
                 .into()
         }
 
         NodeKind::ValueList => {
-            let (options, init_sel) = match init_widget {
+            let (options, initial) = match init_widget {
                 ParamWidget::ValueList { options, selected } => (options, selected),
-                _ => (vec![("Low".into(), 3.0), ("Med".into(), 6.0), ("High".into(), 10.0)], 1),
+                _ => (
+                    vec![
+                        ("Low".into(), 3.0),
+                        ("Med".into(), 6.0),
+                        ("High".into(), 10.0),
+                    ],
+                    1,
+                ),
             };
-            let sel_sig = signal(init_sel);
-            let mut row = stack_panel().orientation(Orientation::Horizontal).spacing(3.0);
-            for (idx, (label, _val)) in options.into_iter().enumerate() {
-                let st_v = state.clone();
-                row = row.child(
-                    button()
-                        .padding((7.0, 3.0, 7.0, 3.0))
-                        .border_brush(move || if sel_sig.get() == idx { solid_brush(0xFF22C55E) } else { None })
-                        .border_thickness(move || if sel_sig.get() == idx { 1.5 } else { 1.0 })
-                        .font_size(10.0)
-                        .content(label)
-                        .on_click(move |_| {
-                            sel_sig.set(idx);
+            let count = options.len();
+            let selected = signal(if count == 0 {
+                -1
+            } else {
+                initial.min(count - 1) as i32
+            });
+            let st = state.clone();
+            effect(move || {
+                let next = selected.get();
+                if next < 0 || next as usize >= count {
+                    return;
+                }
+                let next = next as usize;
+                let changed = {
+                    let mut graph = st.graph.borrow_mut();
+                    let previous = graph.nodes.get(&nid).and_then(|node| match &node.widget {
+                        ParamWidget::ValueList { selected, .. } => Some(*selected),
+                        _ => None,
+                    });
+                    if previous == Some(next) {
+                        false
+                    } else {
+                        graph.push_undo_checkpoint();
+                        if let Some(node) = graph.nodes.get_mut(&nid) {
+                            if let ParamWidget::ValueList {
+                                ref mut selected, ..
+                            } = node.widget
                             {
-                                let mut g = st_v.graph.borrow_mut();
-                                g.push_undo_checkpoint();
-                                if let Some(n) = g.nodes.get_mut(&nid) {
-                                    if let ParamWidget::ValueList { ref mut selected, .. } = n.widget {
-                                        *selected = idx;
-                                    }
-                                }
-                                g.mark_dirty(nid);
+                                *selected = next;
                             }
-                            st_v.reevaluate_and_notify();
-                        }),
-                );
+                        }
+                        graph.mark_dirty(nid);
+                        true
+                    }
+                };
+                if changed {
+                    st.reevaluate_and_notify();
+                }
+            });
+            let mut choices = combo_box()
+                .min_width(144.0)
+                .selected_index(selected.two_way());
+            for (label, _) in options {
+                choices = choices.child(combo_box_item().content(label));
             }
-            row.into()
+            stack_panel()
+                .spacing(2.0)
+                .child(text_block().text(title.to_string()))
+                .child(choices)
+                .into()
         }
 
         NodeKind::GraphMapper => {
             let (init_curve, init_p1, init_p2) = match init_widget {
                 ParamWidget::GraphMapper { curve, p1, p2 } => (curve, p1, p2),
-                _ => (crate::types::GraphCurveKind::Bezier, [0.25, 0.80], [0.75, 0.20]),
+                _ => (
+                    crate::types::GraphCurveKind::Bezier,
+                    [0.25, 0.80],
+                    [0.75, 0.20],
+                ),
             };
             let curve_sig = signal(init_curve);
             let gm_ref = NodeRef::<GraphMapperControl>::new();
@@ -848,7 +1249,10 @@ fn build_node_center(
                         .width(138.0)
                         .height(92.0)
                         .node_ref(gm_ref)
+                        .tool_tip_tip(Some(Rc::new("Drag a handle or use arrow keys. Shift adjusts precisely; Space selects the other handle.".to_string()) as BoxedValue))
                         .with(move |ctrl| {
+                            let undo = st_gm.clone();
+                            ctrl.on_edit_started(Rc::new(move || undo.graph.borrow_mut().push_undo_checkpoint()));
                             let st_cb = st_gm.clone();
                             ctrl.configure(
                                 init_curve,
@@ -870,8 +1274,6 @@ fn build_node_center(
                 .child(
                     button()
                         .horizontal_alignment(HorizontalAlignment::Stretch)
-                        .padding((6.0, 2.0, 6.0, 2.0))
-                        .font_size(9.5)
                         .content(move || format!("{} ↻", curve_sig.get().label()))
                         .on_click(move |_| {
                             let next = curve_sig.get_untracked().next();
@@ -881,6 +1283,7 @@ fn build_node_center(
                             }
                             {
                                 let mut g = st_btn.graph.borrow_mut();
+                                g.push_undo_checkpoint();
                                 if let Some(n) = g.nodes.get_mut(&nid) {
                                     if let ParamWidget::GraphMapper { ref mut curve, .. } = n.widget {
                                         *curve = next;
@@ -910,7 +1313,10 @@ fn build_node_center(
                         .width(108.0)
                         .height(92.0)
                         .node_ref(md_ref)
+                        .tool_tip_tip(Some(Rc::new("Drag the point or use arrow keys. Shift adjusts precisely; Home and End select the corners.".to_string()) as BoxedValue))
                         .with(move |ctrl| {
+                            let undo = st_md.clone();
+                            ctrl.on_edit_started(Rc::new(move || undo.graph.borrow_mut().push_undo_checkpoint()));
                             let st_cb = st_md.clone();
                             ctrl.configure(
                                 init_x,
@@ -932,10 +1338,9 @@ fn build_node_center(
                 .child(
                     text_block()
                         .horizontal_alignment(HorizontalAlignment::Center)
-                        .font_size(9.5)
                         .text(move || {
                             let (x, y) = xy_sig.get();
-                            format!("({x:.2}, {y:.2})")
+                            format!("({x:.3}, {y:.3})")
                         }),
                 )
                 .into()
@@ -947,48 +1352,417 @@ fn build_node_center(
                 _ => "Parametric Note".into(),
             };
             let sig = signal(init_txt);
+            let editing = Rc::new(Cell::new(false));
+            let transaction = editing.clone();
             let st_sc = state.clone();
             effect(move || {
                 let txt = sig.get();
-                let mut g = st_sc.graph.borrow_mut();
-                if let Some(n) = g.nodes.get_mut(&nid) {
-                    n.widget = ParamWidget::Text { text: txt };
+                let changed = {
+                    let mut g = st_sc.graph.borrow_mut();
+                    let same = g.nodes.get(&nid).is_none_or(
+                        |n| matches!(&n.widget, ParamWidget::Text { text } if *text == txt),
+                    );
+                    if !same {
+                        if !transaction.replace(true) {
+                            g.push_undo_checkpoint();
+                        }
+                        if let Some(n) = g.nodes.get_mut(&nid) {
+                            n.widget = ParamWidget::Text { text: txt };
+                        }
+                    }
+                    !same
+                };
+                // Annotation edits alter history without needing a graph solution.
+                // Notify after releasing the graph so command-state bindings can read it.
+                if changed && st_sc.eval_rev.is_alive() {
+                    st_sc
+                        .eval_rev
+                        .update(|revision| *revision = revision.wrapping_add(1));
                 }
             });
-            text_box().width(190.0).font_size(14.0).text(sig.two_way()).into()
+            text_box()
+                .width(190.0)
+                .text(sig.two_way())
+                .on_lost_focus(move |_| editing.set(false))
+                .into()
         }
 
         NodeKind::Relay => Element::Empty,
 
-        NodeKind::Component => {
-            let st_cc = state.clone();
-            border()
-                .min_width(54.0)
-                .min_height(34.0)
-                .background(move || {
-                    let _ = st_cc.selection_rev.get();
-                    let dark = st_cc.is_dark_theme.get();
-                    if st_cc.graph.borrow().selected_nodes.contains(&nid) {
-                        solid_brush(0x2822C55E)
-                    } else if dark {
-                        solid_brush(0x28000000)
-                    } else {
-                        solid_brush(0x14000000)
-                    }
-                })
-                .border_brush(solid_brush(accent_argb))
-                .border_thickness((0.0, 2.5, 0.0, 0.0))
-                .corner_radius(4.0)
-                .padding((8.0, 5.0, 8.0, 5.0))
-                .vertical_alignment(VerticalAlignment::Stretch)
-                .child(
-                    text_block()
-                        .text(title.to_string())
-                        .font_size(10.5)
-                        .horizontal_alignment(HorizontalAlignment::Center)
-                        .vertical_alignment(VerticalAlignment::Center),
-                )
-                .into()
+        NodeKind::Component => text_block()
+            .text(title.to_string())
+            .min_width(44.0)
+            .min_height(28.0)
+            .margin((8.0, 0.0, 8.0, 0.0))
+            .horizontal_alignment(HorizontalAlignment::Center)
+            .vertical_alignment(VerticalAlignment::Center)
+            .into(),
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::graph::NodeGraph;
+    use crate::node::NodeRegistry;
+    use ferroui_base::input::{
+        IPointer, InputElementImpl, Key, KeyEventArgs, KeyboardDevice, NavigationMethod, Pointer,
+        PointerPointProperties, PointerPressedEventArgs, PointerType,
+    };
+    use ferroui_base::media::text_formatting::testing::TextTestScope;
+    use ferroui_base::platform::IPlatformRenderInterface;
+    use ferroui_base::{FerroLocator, LocatorExtensions};
+    use ferroui_controls::testing::{TestServices, UnitTestApplication, UnitTestApplicationScope};
+    use ferroui_controls::{NumberBox, Slider};
+
+    struct App {
+        _app: UnitTestApplicationScope,
+        _text: TextTestScope,
+    }
+
+    fn app() -> App {
+        let text = TextTestScope::new();
+        let render_interface = FerroLocator::current()
+            .get_service::<dyn IPlatformRenderInterface>()
+            .expect("the text services have a render interface");
+        let app = UnitTestApplication::start(
+            TestServices::styled_window().with_render_interface(render_interface),
+        );
+        App {
+            _app: app,
+            _text: text,
         }
+    }
+
+    fn state() -> VisualGraphState {
+        VisualGraphState::new(
+            Rc::new(RefCell::new(NodeGraph::new("Native widgets"))),
+            Rc::new(NodeRegistry::with_standard_library()),
+            Rc::new(|_| {}),
+        )
+    }
+
+    fn add_range(state: &VisualGraphState) -> NodeId {
+        let mut graph = state.graph.borrow_mut();
+        let id = graph
+            .add_node(&state.registry, "params.slider", 0.0, 0.0)
+            .unwrap();
+        graph.nodes.get_mut(&id).unwrap().widget = ParamWidget::Slider {
+            value: 7.2,
+            min: 2.5,
+            max: 13.0,
+            step: 0.2,
+            integer: false,
+        };
+        id
+    }
+
+    fn range_value(state: &VisualGraphState, id: NodeId) -> f64 {
+        match state.graph.borrow().nodes[&id].widget {
+            ParamWidget::Slider { value, .. } => value,
+            _ => panic!("expected a numeric slider"),
+        }
+    }
+
+    fn panel_literal(state: &VisualGraphState, id: NodeId) -> String {
+        match &state.graph.borrow().nodes[&id].widget {
+            ParamWidget::Text { text } => text.clone(),
+            _ => panic!("expected a text panel"),
+        }
+    }
+
+    #[test]
+    fn numeric_node_mount_and_rebuild_preserve_value_and_number_box_precision() {
+        let _app = app();
+        let owner = Owner::new_root();
+        owner.with(|| {
+            let state = state();
+            let id = add_range(&state);
+            let first_owner = Owner::new();
+            let first = first_owner.with(|| build_node_visual(state.clone(), id).mount());
+            assert_eq!(range_value(&state, id), 7.2);
+            assert_eq!(
+                first
+                    .find_descendant_of_type::<Slider>(false)
+                    .unwrap()
+                    .value(),
+                7.2
+            );
+            assert!(!state.graph.borrow().can_undo());
+            first_owner.dispose();
+
+            let rebuilt = build_node_visual(state.clone(), id).mount();
+            let number = rebuilt.find_descendant_of_type::<NumberBox>(false).unwrap();
+            let slider = rebuilt.find_descendant_of_type::<Slider>(false).unwrap();
+            assert_eq!(number.value(), 7.2);
+            assert_eq!(range_value(&state, id), 7.2);
+            assert!(!state.graph.borrow().can_undo());
+
+            number.set_numeric_value(7.24);
+            number.set_numeric_value(7.26);
+            number.set_numeric_value(7.260_000_000_1);
+            assert_eq!(range_value(&state, id), 7.260_000_000_1);
+            assert_eq!(slider.value(), 7.260_000_000_1);
+            assert!(state.graph.borrow().can_undo());
+            assert!(state.graph.borrow_mut().undo());
+            assert_eq!(range_value(&state, id), 7.2);
+            assert!(
+                !state.graph.borrow().can_undo(),
+                "one edit session is one undo"
+            );
+        });
+        owner.dispose();
+    }
+
+    #[test]
+    fn native_slider_snaps_user_input_without_snapping_its_initial_value() {
+        let _app = app();
+        let owner = Owner::new_root();
+        owner.with(|| {
+            let state = state();
+            let id = add_range(&state);
+            let mounted = build_node_visual(state.clone(), id).mount();
+            let slider = mounted.find_descendant_of_type::<Slider>(false).unwrap();
+            assert_eq!(slider.value(), 7.2);
+            assert!(!state.graph.borrow().can_undo());
+            for expected in [7.5, 7.7] {
+                let mut event = KeyEventArgs::new();
+                event.key = Key::Right;
+                <Slider as InputElementImpl>::on_key_down(&slider, &event);
+                assert!(event.handled());
+                assert!((range_value(&state, id) - expected).abs() < 1e-9);
+            }
+            assert!(state.graph.borrow_mut().undo());
+            assert_eq!(range_value(&state, id), 7.2);
+            assert!(!state.graph.borrow().can_undo());
+        });
+        owner.dispose();
+    }
+
+    #[test]
+    fn panel_keeps_literal_native_focus_and_control_identity_across_solutions_and_wires() {
+        let _app = app();
+        let owner = Owner::new_root();
+        owner.with(|| {
+            let state = state();
+            let (id, source) = {
+                let mut graph = state.graph.borrow_mut();
+                let id = graph
+                    .add_node(&state.registry, "params.panel", 0.0, 0.0)
+                    .unwrap();
+                let source = graph
+                    .add_node(&state.registry, "params.panel", -300.0, 0.0)
+                    .unwrap();
+                graph.nodes.get_mut(&id).unwrap().widget = ParamWidget::Text {
+                    text: "Initial literal".into(),
+                };
+                graph.nodes.get_mut(&source).unwrap().widget = ParamWidget::Text {
+                    text: "Remote output".into(),
+                };
+                (id, source)
+            };
+            state.reevaluate_and_notify();
+            let mounted = build_node_visual(state.clone(), id).mount();
+            let text = mounted.find_descendant_of_type::<TextBox>(false).unwrap();
+            assert_eq!(text.text().as_deref(), Some("Initial literal"));
+            assert!(!text.is_read_only());
+            assert!(!state.graph.borrow().can_undo());
+
+            let keyboard = KeyboardDevice::new();
+            let input: Ref<InputElement> = text.clone().upcast();
+            keyboard.set_focused_element(
+                Some(&input),
+                NavigationMethod::Tab,
+                KeyModifiers::empty(),
+            );
+            assert!(text.is_focused());
+            text.set_text(Some("Local value"));
+            text.set_text(Some("Local values"));
+            text.set_caret_index(5);
+            text.set_selection_start(1);
+            text.set_selection_end(5);
+            let selection = (
+                text.caret_index(),
+                text.selection_start(),
+                text.selection_end(),
+            );
+            state.reevaluate_and_notify();
+            state.reevaluate_and_notify();
+            assert_eq!(text.text().as_deref(), Some("Local values"));
+            assert_eq!(
+                (
+                    text.caret_index(),
+                    text.selection_start(),
+                    text.selection_end()
+                ),
+                selection
+            );
+            assert!(text.is_focused());
+
+            let wire = state
+                .graph
+                .borrow_mut()
+                .connect(source, 0, id, 0, false)
+                .unwrap();
+            state.notify_topology_changed();
+            assert!(text.is_read_only());
+            assert_eq!(text.text().as_deref(), Some("Remote output"));
+            assert_eq!(panel_literal(&state, id), "Local values");
+            assert!(text.is_focused());
+            assert!(text.ptr_eq(&mounted.find_descendant_of_type::<TextBox>(false).unwrap()));
+
+            state.graph.borrow_mut().disconnect_wire(wire);
+            state.notify_topology_changed();
+            assert!(!text.is_read_only());
+            assert_eq!(text.text().as_deref(), Some("Local values"));
+            assert_eq!(panel_literal(&state, id), "Local values");
+            assert!(text.is_focused());
+            assert_eq!(keyboard.focused_element(), Some(input));
+            assert!(text.ptr_eq(&mounted.find_descendant_of_type::<TextBox>(false).unwrap()));
+            keyboard.set_focused_element(
+                None,
+                NavigationMethod::Unspecified,
+                KeyModifiers::empty(),
+            );
+            assert!(state.graph.borrow_mut().undo());
+            assert_eq!(panel_literal(&state, id), "Initial literal");
+            assert!(
+                !state.graph.borrow().can_undo(),
+                "display refreshes do not create undo"
+            );
+        });
+        owner.dispose();
+    }
+
+    #[test]
+    fn socket_context_and_middle_pan_preserve_wires_and_alt_left_publishes_topology() {
+        let _app = app();
+        let owner = Owner::new_root();
+        owner.with(|| {
+            let state = state();
+            let (id, source) = {
+                let mut graph = state.graph.borrow_mut();
+                let id = graph
+                    .add_node(&state.registry, "params.panel", 200.0, 100.0)
+                    .unwrap();
+                graph.nodes.get_mut(&id).unwrap().widget = ParamWidget::Text {
+                    text: "Saved literal".into(),
+                };
+                let first = graph
+                    .add_node(&state.registry, "params.panel", 0.0, 0.0)
+                    .unwrap();
+                let second = graph
+                    .add_node(&state.registry, "params.panel", 0.0, 200.0)
+                    .unwrap();
+                graph.connect(first, 0, id, 0, true).unwrap();
+                graph.connect(second, 0, id, 0, true).unwrap();
+                (id, first)
+            };
+            state.reevaluate_and_notify();
+            let layer = WireBackdropLayer::new();
+            layer.bind(state.clone());
+            let mounted = build_node_visual(state.clone(), id).mount();
+            let text = mounted.find_descendant_of_type::<TextBox>(false).unwrap();
+            let socket = state.socket_visuals.borrow()[&(id, PortDirection::Input, 0)]
+                .upgrade()
+                .unwrap()
+                .cast::<Control>()
+                .unwrap();
+            let pointer = Pointer::new(Pointer::get_next_free_id(), PointerType::Mouse, true);
+            let press = |target: &Ref<Control>, properties, modifiers| {
+                let event = PointerPressedEventArgs::new(
+                    target.clone(),
+                    pointer.clone(),
+                    &mounted,
+                    Point::new(10.0, 10.0),
+                    1,
+                    properties,
+                    modifiers,
+                    1,
+                );
+                target.raise_event(&event);
+                event
+            };
+            assert!(text.is_read_only());
+
+            let right = press(
+                &socket,
+                PointerPointProperties {
+                    is_right_button_pressed: true,
+                    ..PointerPointProperties::default()
+                },
+                KeyModifiers::empty(),
+            );
+            assert!(right.handled());
+            assert_eq!(
+                state.context_menu.get_untracked().map(|(node, _)| node),
+                Some(id)
+            );
+            assert_eq!(state.graph.borrow().wires.len(), 2);
+            assert!(!state.graph.borrow().can_undo());
+            assert!(state.active_wire.borrow().is_none());
+            assert!(pointer.captured().is_none());
+
+            {
+                let mut graph = state.graph.borrow_mut();
+                graph.selected_nodes.clear();
+                graph.selected_nodes.insert(source);
+            }
+            let pan_target: Ref<InputElement> = layer.clone().upcast();
+            for target in [&socket, &mounted] {
+                let middle = press(
+                    target,
+                    PointerPointProperties {
+                        is_middle_button_pressed: true,
+                        ..PointerPointProperties::default()
+                    },
+                    KeyModifiers::empty(),
+                );
+                assert!(middle.handled());
+                assert_eq!(pointer.captured(), Some(pan_target.clone()));
+                assert!(state.active_wire.borrow().is_none());
+                let graph = state.graph.borrow();
+                assert_eq!(graph.wires.len(), 2);
+                assert_eq!(graph.nodes[&id].position, [200.0, 100.0]);
+                assert_eq!(graph.selected_nodes.len(), 1);
+                assert!(graph.selected_nodes.contains(&source));
+                assert!(!graph.can_undo());
+                drop(graph);
+                state.cancel_interaction();
+                assert!(pointer.captured().is_none());
+            }
+
+            let left = PointerPointProperties {
+                is_left_button_pressed: true,
+                ..PointerPointProperties::default()
+            };
+            assert!(press(&socket, left, KeyModifiers::empty()).handled());
+            assert_eq!(
+                state
+                    .active_wire
+                    .borrow()
+                    .as_ref()
+                    .map(|wire| wire.from_node),
+                Some(id)
+            );
+            let wire_target: Ref<InputElement> = socket.clone().upcast();
+            assert_eq!(pointer.captured(), Some(wire_target));
+            state.cancel_interaction();
+            assert_eq!(state.graph.borrow().wires.len(), 2);
+            assert!(!state.graph.borrow().can_undo());
+
+            let revision = state.topology_rev.get_untracked();
+            assert!(press(&socket, left, KeyModifiers::ALT).handled());
+            assert!(state.graph.borrow().wires.is_empty());
+            assert!(state.topology_rev.get_untracked() > revision);
+            assert!(!text.is_read_only());
+            assert_eq!(text.text().as_deref(), Some("Saved literal"));
+            assert!(state.active_wire.borrow().is_none());
+            assert!(pointer.captured().is_none());
+            assert!(state.graph.borrow_mut().undo());
+            assert_eq!(state.graph.borrow().wires.len(), 2);
+            assert!(!state.graph.borrow().can_undo());
+        });
+        owner.dispose();
     }
 }

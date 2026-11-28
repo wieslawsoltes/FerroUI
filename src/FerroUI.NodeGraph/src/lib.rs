@@ -31,9 +31,17 @@ pub mod physics_nodes;
 #[cfg(feature = "ferroui")]
 pub mod canvas;
 #[cfg(feature = "ferroui")]
+mod editor_commands;
+#[cfg(feature = "ferroui")]
+mod editor_inspector;
+#[cfg(feature = "ferroui")]
+mod editor_search;
+#[cfg(feature = "ferroui")]
 pub mod editor_view;
 #[cfg(feature = "ferroui")]
 pub mod node_visual;
+#[cfg(feature = "ferroui")]
+mod theme;
 #[cfg(feature = "ferroui")]
 pub mod widgets;
 

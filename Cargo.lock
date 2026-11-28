@@ -2816,6 +2816,7 @@ name = "ferroui-nodegraph"
 version = "0.6.0-preview.1"
 dependencies = [
  "ferroui-base",
+ "ferroui-build",
  "ferroui-controls",
  "ferroui-physics",
  "ferroui-view",

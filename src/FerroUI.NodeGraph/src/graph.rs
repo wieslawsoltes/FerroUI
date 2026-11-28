@@ -145,7 +145,7 @@ impl NodeGraph {
             camera_pan: [40.0, 40.0],
             camera_zoom: 1.0,
             fancy_wires: true,
-            show_profiler: true,
+            show_profiler: false,
             snap_to_grid: false,
             solution_locked: false,
             generation: 0,
@@ -645,58 +645,230 @@ impl NodeGraph {
         true
     }
 
-    /// Duplicates all selected nodes (and internal wires between them) offset by `(40, 40)`.
-    pub fn duplicate_selection(&mut self) -> Vec<NodeId> {
+    /// Copies selected definitions and their internal connections without evaluation caches.
+    /// Group membership is restricted to the copied nodes; external connections are excluded.
+    pub fn selection_fragment(&self) -> Option<Self> {
         if self.selected_nodes.is_empty() {
-            return Vec::new();
+            return None;
         }
-        self.push_undo_checkpoint();
-        let mut remap: FxHashMap<NodeId, NodeId> = FxHashMap::default();
-        let old_ids: Vec<NodeId> = self
+        let mut fragment = Self::new(format!("{} — selection", self.name));
+        fragment.nodes = self
             .nodes
-            .keys()
-            .copied()
-            .filter(|id| self.selected_nodes.contains(id))
+            .iter()
+            .filter(|(id, _)| self.selected_nodes.contains(id))
+            .map(|(&id, node)| (id, node.clone_definition()))
             .collect();
-        let mut new_ids = Vec::with_capacity(old_ids.len());
-
-        for old_id in &old_ids {
-            if let Some(orig) = self.nodes.get(old_id).map(NodeInstance::clone_definition) {
-                let nid = NodeId(self.next_node_id);
-                self.next_node_id += 1;
-                let mut copy = orig;
-                copy.id = nid;
-                copy.position[0] += 44.0;
-                copy.position[1] += 44.0;
-                copy.dirty = true;
-                self.nodes.insert(nid, copy);
-                remap.insert(*old_id, nid);
-                new_ids.push(nid);
+        if fragment.nodes.is_empty() {
+            return None;
+        }
+        fragment.wires = self
+            .wires
+            .iter()
+            .filter(|(_, wire)| {
+                fragment.nodes.contains_key(&wire.from_node)
+                    && fragment.nodes.contains_key(&wire.to_node)
+            })
+            .map(|(&id, wire)| (id, wire.clone()))
+            .collect();
+        for (&id, group) in &self.groups {
+            let members: Vec<_> = group
+                .members
+                .iter()
+                .copied()
+                .filter(|id| fragment.nodes.contains_key(id))
+                .collect();
+            if !members.is_empty() {
+                fragment.groups.insert(
+                    id,
+                    NodeGroup {
+                        id,
+                        title: group.title.clone(),
+                        color_argb: group.color_argb,
+                        members,
+                    },
+                );
             }
         }
-
-        let internal_wires: Vec<Wire> = self
+        fragment.next_node_id = fragment
+            .nodes
+            .keys()
+            .map(|id| id.0)
+            .max()?
+            .saturating_add(1);
+        fragment.next_wire_id = fragment
             .wires
-            .values()
-            .filter(|w| remap.contains_key(&w.from_node) && remap.contains_key(&w.to_node))
-            .cloned()
+            .keys()
+            .map(|id| id.0)
+            .max()
+            .unwrap_or(0)
+            .saturating_add(1);
+        fragment.next_group_id = fragment
+            .groups
+            .keys()
+            .map(|id| id.0)
+            .max()
+            .unwrap_or(0)
+            .saturating_add(1);
+        Some(fragment)
+    }
+
+    /// Inserts a fragment as one undoable operation, remapping every node, wire, and group ID.
+    /// `position` is the top-left of the inserted selection in canvas coordinates.
+    /// Validation completes before the document or its history is changed.
+    pub fn paste_fragment(
+        &mut self,
+        fragment: &Self,
+        position: [f64; 2],
+    ) -> Result<Vec<NodeId>, String> {
+        if fragment.nodes.is_empty() {
+            return Ok(Vec::new());
+        }
+        if position.iter().any(|value| !value.is_finite()) {
+            return Err("Paste position must be finite".into());
+        }
+        for (&id, node) in &fragment.nodes {
+            if id != node.id
+                || node.position.iter().any(|value| !value.is_finite())
+                || node
+                    .size
+                    .iter()
+                    .any(|value| !value.is_finite() || *value <= 0.0)
+            {
+                return Err("Fragment contains an invalid node".into());
+            }
+        }
+        let mut indegree: FxHashMap<NodeId, usize> =
+            fragment.nodes.keys().map(|&id| (id, 0)).collect();
+        let mut outgoing: FxHashMap<NodeId, Vec<NodeId>> = FxHashMap::default();
+        for (&id, wire) in &fragment.wires {
+            let (Some(source), Some(target)) = (
+                fragment.nodes.get(&wire.from_node),
+                fragment.nodes.get(&wire.to_node),
+            ) else {
+                return Err("Fragment contains an external connection".into());
+            };
+            if id != wire.id
+                || wire.from_port >= source.output_modifiers.len()
+                || wire.to_port >= target.input_modifiers.len()
+            {
+                return Err("Fragment contains an invalid connection".into());
+            }
+            *indegree.get_mut(&wire.to_node).unwrap() += 1;
+            outgoing
+                .entry(wire.from_node)
+                .or_default()
+                .push(wire.to_node);
+        }
+        // Validate a large pasted graph in O(nodes + wires), independently of the destination.
+        let mut ready: VecDeque<NodeId> = indegree
+            .iter()
+            .filter_map(|(&id, &count)| (count == 0).then_some(id))
             .collect();
-        for w in internal_wires {
-            let _ = self.connect(
-                remap[&w.from_node],
-                w.from_port,
-                remap[&w.to_node],
-                w.to_port,
-                true,
+        let mut visited = 0usize;
+        while let Some(id) = ready.pop_front() {
+            visited += 1;
+            for child in outgoing.get(&id).into_iter().flatten() {
+                let count = indegree.get_mut(child).unwrap();
+                *count -= 1;
+                if *count == 0 {
+                    ready.push_back(*child);
+                }
+            }
+        }
+        if visited != fragment.nodes.len() {
+            return Err("Fragment contains cyclic connections".into());
+        }
+        if fragment.groups.iter().any(|(&id, group)| {
+            id != group.id
+                || group
+                    .members
+                    .iter()
+                    .any(|member| !fragment.nodes.contains_key(member))
+        }) {
+            return Err("Fragment contains invalid group membership".into());
+        }
+        let next_id = |start: u32, count: usize| {
+            u32::try_from(count)
+                .ok()
+                .and_then(|count| start.checked_add(count))
+                .ok_or_else(|| "Document identifier capacity exceeded".to_string())
+        };
+        let next_node_id = next_id(self.next_node_id, fragment.nodes.len())?;
+        let next_wire_id = next_id(self.next_wire_id, fragment.wires.len())?;
+        let next_group_id = next_id(self.next_group_id, fragment.groups.len())?;
+        let [min_x, min_y, _, _] = fragment.content_bounds().unwrap();
+        let mut remap = FxHashMap::default();
+        let mut nodes = Vec::with_capacity(fragment.nodes.len());
+        for (index, (&id, node)) in fragment.nodes.iter().enumerate() {
+            let nid = NodeId(self.next_node_id + index as u32);
+            let mut copy = node.clone_definition();
+            copy.id = nid;
+            copy.position = [
+                position[0] + (node.position[0] - min_x),
+                position[1] + (node.position[1] - min_y),
+            ];
+            if copy.position.iter().any(|value| !value.is_finite()) {
+                return Err("Fragment coordinates exceed the canvas range".into());
+            }
+            remap.insert(id, nid);
+            nodes.push(copy);
+        }
+        self.push_undo_checkpoint();
+        let new_ids: Vec<_> = nodes.iter().map(|node| node.id).collect();
+        for node in nodes {
+            self.nodes.insert(node.id, node);
+        }
+        for wire in fragment.wires.values() {
+            let id = WireId(self.next_wire_id);
+            self.next_wire_id += 1;
+            self.wires.insert(
+                id,
+                Wire {
+                    id,
+                    from_node: remap[&wire.from_node],
+                    from_port: wire.from_port,
+                    to_node: remap[&wire.to_node],
+                    to_port: wire.to_port,
+                    display: wire.display,
+                },
             );
         }
-
-        self.selected_nodes.clear();
-        for &nid in &new_ids {
-            self.selected_nodes.insert(nid);
+        for group in fragment.groups.values() {
+            let id = GroupId(self.next_group_id);
+            self.next_group_id += 1;
+            self.groups.insert(
+                id,
+                NodeGroup {
+                    id,
+                    title: group.title.clone(),
+                    color_argb: group.color_argb,
+                    members: group
+                        .members
+                        .iter()
+                        .filter_map(|id| remap.get(id).copied())
+                        .collect(),
+                },
+            );
         }
-        self.generation += 1;
-        new_ids
+        self.next_node_id = next_node_id;
+        self.next_wire_id = next_wire_id;
+        self.next_group_id = next_group_id;
+        self.selected_nodes = new_ids.iter().copied().collect();
+        self.selected_wires.clear();
+        self.generation = self.generation.wrapping_add(1);
+        Ok(new_ids)
+    }
+
+    /// Duplicates the selected definitions, internal wires, and groups with a small offset.
+    pub fn duplicate_selection(&mut self) -> Vec<NodeId> {
+        let Some(fragment) = self.selection_fragment() else {
+            return Vec::new();
+        };
+        let Some([x, y, _, _]) = fragment.content_bounds() else {
+            return Vec::new();
+        };
+        self.paste_fragment(&fragment, [x + 44.0, y + 44.0])
+            .unwrap_or_default()
     }
 
     /// Toggles `disabled` flag on all selected nodes (`Ctrl+E` in Grasshopper).
@@ -767,6 +939,13 @@ impl NodeGraph {
 
     /// Sets Grasshopper wire display style (`Default`, `Faint`, `Hidden`) on all incoming wires of `node`.
     pub fn set_node_wire_display(&mut self, node: NodeId, display: WireDisplay) {
+        if !self
+            .wires
+            .values()
+            .any(|wire| wire.to_node == node && wire.display != display)
+        {
+            return;
+        }
         self.push_undo_checkpoint();
         for w in self.wires.values_mut() {
             if w.to_node == node {
@@ -778,7 +957,12 @@ impl NodeGraph {
 
     /// Aligns or evenly distributes all currently selected nodes (Grasshopper multi-select align!).
     pub fn align_selection(&mut self, mode: AlignMode) -> bool {
-        if self.selected_nodes.len() < 2 {
+        if self.selected_nodes.len() < 2
+            || (matches!(
+                mode,
+                AlignMode::DistributeHorizontal | AlignMode::DistributeVertical
+            ) && self.selected_nodes.len() < 3)
+        {
             return false;
         }
         self.push_undo_checkpoint();
@@ -1004,5 +1188,122 @@ impl NodeGraph {
         } else {
             None
         }
+    }
+}
+
+#[cfg(test)]
+mod fragment_tests {
+    use super::*;
+
+    #[test]
+    fn copy_paste_remaps_internal_wires_groups_and_preserves_definition_properties() {
+        let registry = NodeRegistry::with_standard_library();
+        let mut source = NodeGraph::new("Source");
+        let slider = source
+            .add_node(&registry, "params.slider", 10.0, 20.0)
+            .unwrap();
+        let sum = source.add_node(&registry, "math.add", 250.0, 40.0).unwrap();
+        let external = source.add_node(&registry, "math.mul", 450.0, 40.0).unwrap();
+        source.configure_slider(slider, "Input value", 7.0, 0.0, 10.0, 1.0, true);
+        source.set_input_default(sum, 1, Value::Float(12.0));
+        let internal = source.connect(slider, 0, sum, 0, false).unwrap();
+        source.wires.get_mut(&internal).unwrap().display = WireDisplay::Faint;
+        source.connect(sum, 0, external, 0, false).unwrap();
+        source.create_group("Calculation", 0xff123456, vec![slider, sum, external]);
+        source.nodes.get_mut(&sum).unwrap().cached_outputs =
+            vec![DataTree::from_list(vec![Value::Float(19.0)])];
+        source.selected_nodes.extend([slider, sum]);
+        let fragment = source.selection_fragment().unwrap();
+        assert_eq!(fragment.nodes.len(), 2);
+        assert_eq!(fragment.wires.len(), 1);
+        assert_eq!(
+            fragment.groups.values().next().unwrap().members,
+            vec![slider, sum]
+        );
+        assert!(fragment.nodes[&sum].cached_outputs[0].is_empty());
+
+        let json = crate::serialization::try_graph_to_json(&fragment).unwrap();
+        let fragment = crate::serialization::graph_from_json(&json, &registry).unwrap();
+        let mut target = NodeGraph::new("Target");
+        let existing = target
+            .add_node(&registry, "params.slider", -100.0, -100.0)
+            .unwrap();
+        let pasted = target.paste_fragment(&fragment, [500.0, 600.0]).unwrap();
+        assert_eq!(pasted.len(), 2);
+        assert!(!pasted.contains(&existing));
+        assert_eq!(target.nodes[&existing].position, [-100.0, -100.0]);
+        assert_eq!(target.nodes[&pasted[0]].position, [500.0, 600.0]);
+        assert_eq!(target.nodes[&pasted[1]].position, [740.0, 620.0]);
+        assert_eq!(
+            target.nodes[&pasted[0]].custom_title.as_deref(),
+            Some("Input value")
+        );
+        assert_eq!(
+            target.nodes[&pasted[1]].input_defaults[1]
+                .as_ref()
+                .and_then(Value::as_float),
+            Some(12.0)
+        );
+        let wire = target.wires.values().next().unwrap();
+        assert_eq!(
+            (wire.from_node, wire.to_node, wire.display),
+            (pasted[0], pasted[1], WireDisplay::Faint)
+        );
+        let group = target.groups.values().next().unwrap();
+        assert_eq!(group.members, pasted);
+        assert_eq!(group.title, "Calculation");
+        assert_eq!(target.selected_nodes.len(), 2);
+        assert!(target.undo());
+        assert_eq!(target.nodes.len(), 1);
+        assert!(target.wires.is_empty());
+        assert!(target.groups.is_empty());
+        assert!(!target.can_undo());
+        assert!(target.redo());
+        assert_eq!(target.nodes.len(), 3);
+        assert_eq!(target.wires.len(), 1);
+        assert_eq!(target.groups.len(), 1);
+    }
+
+    #[test]
+    fn malformed_paste_is_atomic_and_does_not_consume_undo_history() {
+        let registry = NodeRegistry::with_standard_library();
+        let mut fragment = NodeGraph::new("Invalid");
+        let first = fragment.add_node(&registry, "math.add", 0.0, 0.0).unwrap();
+        let second = fragment
+            .add_node(&registry, "math.mul", 100.0, 0.0)
+            .unwrap();
+        let wire = fragment.connect(first, 0, second, 0, false).unwrap();
+        fragment.wires.get_mut(&wire).unwrap().from_node = NodeId(1000);
+        let mut target = NodeGraph::new("Unchanged");
+        assert!(target.paste_fragment(&fragment, [0.0, 0.0]).is_err());
+        assert!(target.nodes.is_empty());
+        assert!(!target.can_undo());
+        assert_eq!(target.next_node_id, 1);
+        fragment.wires.get_mut(&wire).unwrap().from_node = first;
+        assert!(target.paste_fragment(&fragment, [f64::NAN, 0.0]).is_err());
+        assert!(!target.can_undo());
+        fragment.nodes.get_mut(&second).unwrap().position[0] = f64::INFINITY;
+        assert!(target.paste_fragment(&fragment, [0.0, 0.0]).is_err());
+        assert!(target.nodes.is_empty());
+    }
+
+    #[test]
+    fn duplicate_selection_retains_wire_display_and_group_membership() {
+        let registry = NodeRegistry::with_standard_library();
+        let mut graph = NodeGraph::new("Duplicate");
+        let first = graph.add_node(&registry, "math.add", 0.0, 0.0).unwrap();
+        let second = graph.add_node(&registry, "math.mul", 100.0, 0.0).unwrap();
+        let wire = graph.connect(first, 0, second, 0, false).unwrap();
+        graph.wires.get_mut(&wire).unwrap().display = WireDisplay::Hidden;
+        graph.create_group("Pair", 0xff123456, vec![first, second]);
+        graph.selected_nodes.extend([first, second]);
+        let duplicates = graph.duplicate_selection();
+        assert_eq!(duplicates.len(), 2);
+        assert_eq!(graph.nodes[&duplicates[0]].position, [44.0, 44.0]);
+        assert_eq!(graph.groups.values().last().unwrap().members, duplicates);
+        assert_eq!(
+            graph.wires.values().last().unwrap().display,
+            WireDisplay::Hidden
+        );
     }
 }
