@@ -1,8 +1,9 @@
 # FerroUI NodeGraph (`ferroui-nodegraph`)
 
-`ferroui-nodegraph` is a standalone, **Rhino Grasshopper-style** parametric visual node programming
-engine built from **real FerroUI UI Visuals**, designed to build **anything** — parametric
-CAD/geometry, live physics simulations, procedural UI, audio/DSP, shaders, or data pipelines.
+`ferroui-nodegraph` is a standalone parametric graph and data-tree evaluation engine with an optional
+FerroUI visual editor and physics component library. Its Grasshopper-style editing model combines
+typed ports, branched data, lacing, reusable clusters, and native inline controls. Applications can
+register their own components and consume evaluated outputs through the editor's callback.
 
 ## Native editor controls
 
@@ -29,20 +30,21 @@ New definitions hide per-component timings until **View → Component timings** 
 
 Double-click blank canvas or press **F4** to search the component registry. Name, nickname, category,
 type identifier, and description contribute to matching. The search TextBox remains mounted as
-results update, preserving caret and focus. Arrow keys select results; Enter places a component;
+results update, preserving caret and focus. Arrow keys select results, Page Up/Down advances eight
+results, and Enter places a component;
 Escape cancels. The native popup can extend beyond a small graph pane and constrains itself to the
 window. A scrollable body keeps its actions reachable at small heights.
 
 **F3** or **Ctrl/Cmd+F** finds existing components by custom name, nickname, identifier, text, or
 error message. Choosing a match selects and frames that component. Search opened with Space during
-a wire gesture preserves the source grip; the new component connects through its first compatible
-parameter in the same undo transaction.
+a wire gesture preserves the source grip and filters the list to compatible components. The new
+component connects through its first compatible parameter in the same undo transaction.
 
 | Interaction | Behavior |
 | --- | --- |
 | Right or middle drag | Pan after a movement threshold |
 | Mouse wheel / trackpad | Proportional zoom anchored at the pointer |
-| Right or middle click; Space | Native canvas or selected-component context menu |
+| Right click; Space | Native canvas or selected-component context menu |
 | Left drag on blank canvas | Directional marquee: left-to-right containment, right-to-left crossing |
 | Shift / Ctrl / Ctrl+Shift selection | Add / remove / toggle, relative to the gesture's original selection |
 | Shift-wire | Append another source to an input |
@@ -54,10 +56,14 @@ parameter in the same undo transaction.
 | Ctrl/Cmd+C, V, D | Copy selection, paste, duplicate |
 | Ctrl/Cmd+Z, Y; Ctrl/Cmd+Shift+Z | Undo / redo |
 | Ctrl/Cmd+G, E, Q | Group / enable selection / toggle preview flags |
+| Ctrl/Cmd+Shift+G | Ungroup selection |
+| F2 | Open selection properties and focus the component's custom name |
 | F5 | Recompute once, including when live evaluation is paused |
 | Escape | Cancel active canvas, wire, marquee, or custom-widget gesture and release capture |
 
-Canvas shortcuts run when the canvas owns focus. TextBox editing retains its native shortcuts.
+Canvas editing shortcuts run when the canvas owns focus. Search, Find, Recompute, and F2 properties
+also work when a native editor control leaves the key unhandled. TextBox editing retains its native
+undo, selection, and clipboard shortcuts. Menu accelerator labels use Command on macOS.
 The interaction conventions follow [Grasshopper's documented canvas gestures](https://www.grasshopper3d.com/forum/topics/what-hotkeys-and-shortcuts-are-available-in-grasshopper),
 with native FerroUI menus replacing its wheel-menu presentation.
 
@@ -67,16 +73,39 @@ The native context menu exposes enable/preview flags, explicit data-matching cho
 display modes, and **every input/output parameter's** Flatten, Graft, Reverse, and Simplify modifiers.
 Input menus can disconnect their sources. Alignment/distribution commands enable only when the
 selection contains enough components. Selection properties support custom names, data matching,
-output selection, and bounded data-tree inspection.
+output selection, and bounded data-tree inspection. Enter commits a custom name; Escape restores its
+draft. Both return keyboard focus to the graph.
+
+Numeric selection properties expose **Minimum**, **Maximum**, **Step**, and **Integer values** through
+stock NumberBox and CheckBox controls. **Apply range** validates the entire draft before making one
+undoable edit. A zero step selects automatic increments. Integer ranges must contain an integer;
+their values clamp to the integer bounds. Changing a step preserves an in-range decimal value.
+Undo restores both the prior range and the prior value. The property form scrolls within a bounded
+dock so a short window retains editing space; opening it keeps the selected component in view.
+A collapsed inspector does no live output formatting.
 
 Numeric parameters combine a stock Slider with NumberBox precision entry. Boolean and list inputs
 use stock ToggleButton and ComboBox controls. Graph mapper and XY controls accept arrow keys, Shift
 for fine steps, and Home/End; Space changes the active mapper handle. Escape restores a custom
-widget's gesture-start values and releases its capture. Node dragging and text/numeric editing
-coalesce undo transactions instead of adding a checkpoint for every pointer event or keystroke.
+widget's gesture-start values and releases its capture. Node moves and mapper/XY edits record history
+only on successful completion; canceled, unchanged, and round-trip gestures preserve redo. Commands
+cancel active pointer edits before changing history. Text/numeric editing coalesces undo transactions
+instead of adding a checkpoint for every keystroke.
 Panels use a native multiline TextBox: enter literal text while unconnected, or select/copy the
 incoming data when connected. Connecting a panel preserves its saved literal for later reuse.
-Panels and parameter viewers constrain their output and scroll inside the node.
+Panels and parameter viewers constrain their output and scroll inside the node. Display summaries
+show up to 256 Unicode characters or 16 path segments, followed by an ellipsis when truncated,
+without altering stored values. Empty branch headers and the truncation marker count toward a
+panel's line budget.
+
+Wire picking follows the complete cubic curve, selects the nearest visible connection at crossings,
+and ignores hidden connections. Retained geometry is reused until measured endpoints change.
+The minimap is a separate overlay above node visuals, with its own navigation capture; Escape
+restores its starting pan. Group captions reserve measured text height at low zoom. Fit selection
+uses adaptive margins to keep selected components readable in shallow viewports.
+The visible 20-unit grid matches snapping; moving a snapped selection preserves its relative layout.
+Distribution creates equal clear gaps between differently sized components. Repeating an already
+satisfied alignment or layout command does not add an undo entry.
 
 Copy/paste uses the actual platform clipboard. A selection fragment contains definitions, internal
 connections, wire display, and selected group membership, excluding evaluation caches and external

@@ -55,6 +55,9 @@ F3 or Ctrl/Cmd+F finds an existing node. Search preserves typing focus, supports
 navigation, and can insert a compatible component while wiring. Copy/paste remaps node/wire/group IDs
 in one undo transaction. Fit selection, precise NumberBox input, all-port data modifiers, and an
 optional selection inspector are documented in [the node editor guide](../../docs/nodegraph.md).
+F2 opens the selected component's properties and focuses its custom name. Numeric properties expose
+validated minimum/maximum/step/integer drafts with one **Apply range** transaction. Search from an
+active wire shows compatible components, and canceled node or mapper/XY gestures preserve redo.
 
 ## Simulation lab
 
@@ -87,6 +90,9 @@ recorded state. Rewinding keeps the currently selected solver settings and relea
 - The viewport receives its engine through binding. It does not create a second world or GPU device.
 - Timers start when a page is attached and stop when it is detached. Capture cancellation releases
   drag state. Compositor simulations unregister on unload.
+- Hidden simulation viewports suspend their clock and resume without catching up hidden time. Graph
+  outputs stay pending while their preview is hidden; the next visible preview applies the latest
+  pending scene when Live preview is enabled. Statistics describe the scene that is actually applied.
 - Inspectors refresh at 10 Hz while simulation and drawing retain the frame cadence. The graph
   preview coalesces updates at 20 Hz. These limits avoid repeatedly relaying out text on every frame.
 - GPU particle computation currently reads results back for the retained drawing canvas. Performance
@@ -102,6 +108,7 @@ headless platform. It is intended for visual review and reproducible sample capt
 cargo run -p physics-sandbox --no-default-features --features preview --bin physics-studio-preview -- ui light workspace-light.png 1280 800
 cargo run -p physics-sandbox --no-default-features --features preview --bin physics-studio-preview -- nodegraph dark graph-dark.png 1440 900
 FERROUI_PHYSICS_CPU_ONLY=1 cargo run -p physics-sandbox --no-default-features --features preview --bin physics-studio-preview -- nodegraph light graph-search.png 1280 800 search
+FERROUI_PHYSICS_CPU_ONLY=1 cargo run -p physics-sandbox --no-default-features --features preview --bin physics-studio-preview -- nodegraph dark graph-properties.png 1280 800 properties
 ```
 
 Arguments are `page theme output.png width height [scenario]`; defaults are `home light physics-studio.png 1280 800`.
@@ -109,10 +116,12 @@ Use the startup keys in the tables. For `ui`, `FERROUI_UI_SAMPLE=inbox`, `detail
 selects an interaction directly (the default is the floating inspector). The renderer backend still needs its normal build prerequisites;
 the preview does not need an X11 or Wayland session.
 `FERROUI_GRAPH_VIEW=preview` docks the simulation in a wide node-graph capture and selects it in a
-compact capture. The optional final argument `search`, `find`, `context`, `insert`, or `lifecycle`
+compact capture. The optional final argument `search`, `find`, `context`, `insert`, `lifecycle`, or `properties`
 drives real keyboard input and checks control identity, focus, selection, insertion, and popup
 lifecycle before saving the rendered frame. An interaction failure exits with an error. These
 scenarios use the stock popup controls in the headless window's overlay host.
+The properties scenario checks F2 focus, rename, Find from a native text field, invalid integer-range
+rejection, keyboard Apply, and range restoration through Undo/Redo.
 
 ## Validate
 

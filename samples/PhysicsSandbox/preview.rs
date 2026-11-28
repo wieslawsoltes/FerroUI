@@ -1,13 +1,15 @@
 //! Reproducible headless captures of the actual WinUI 3 sample, rendered by Skia.
 //! `cargo run -p physics-sandbox --no-default-features --features preview --bin physics-studio-preview -- ui dark preview.png 1280 800`
-//! Optional final argument: `search`, `find`, `context`, `insert`, or `lifecycle` on the `nodegraph` page.
+//! Optional final argument: `search`, `find`, `context`, `insert`, `lifecycle`, or `properties` on the `nodegraph` page.
 
 use ferroui_base::input::{Key, PhysicalKey, RawInputModifiers};
 use ferroui_base::media::imaging::{IBitmap, PngBitmapEncoderOptions};
 use ferroui_base::styling::ThemeVariant;
 use ferroui_base::threading::{Dispatcher, DispatcherFrame, DispatcherPriority, DispatcherTimer};
 use ferroui_base::Ref;
-use ferroui_controls::{AppBuilder, Application, Canvas, Control, ListBox, TextBox, Window};
+use ferroui_controls::{
+    AppBuilder, Application, Canvas, CheckBox, Control, ListBox, NumberBox, TextBox, Window,
+};
 use ferroui_headless::{
     FerroHeadlessPlatform, FerroHeadlessPlatformExtensions, FerroHeadlessPlatformOptions,
     HeadlessWindowExtensions,
@@ -27,6 +29,7 @@ enum Scenario {
     Context,
     Insert,
     Lifecycle,
+    Properties,
 }
 
 impl Scenario {
@@ -37,8 +40,9 @@ impl Scenario {
             "context" => Ok(Self::Context),
             "insert" => Ok(Self::Insert),
             "lifecycle" => Ok(Self::Lifecycle),
+            "properties" => Ok(Self::Properties),
             _ => Err(format!(
-                "unknown preview scenario '{value}'; expected search, find, context, insert, or lifecycle"
+                "unknown preview scenario '{value}'; expected search, find, context, insert, lifecycle, or properties"
             )
             .into()),
         }
@@ -71,8 +75,12 @@ fn require_control(window: &Window, name: &str) -> Result<Ref<Control>, Box<dyn 
 }
 
 fn press(window: &Window, key: Key) {
-    window.key_press(key, RawInputModifiers::NONE, PhysicalKey::None, None);
-    window.key_release(key, RawInputModifiers::NONE, PhysicalKey::None, None);
+    press_with_modifiers(window, key, RawInputModifiers::NONE);
+}
+
+fn press_with_modifiers(window: &Window, key: Key, modifiers: RawInputModifiers) {
+    window.key_press(key, modifiers, PhysicalKey::None, None);
+    window.key_release(key, modifiers, PhysicalKey::None, None);
 }
 
 fn search_input(window: &Window) -> Result<Ref<TextBox>, Box<dyn Error>> {
@@ -158,12 +166,20 @@ fn run_scenario(window: &Window, scenario: Scenario) -> Result<(), Box<dyn Error
         })
         .ok_or("preview scenario could not find the transformed graph node canvas")?;
     let initial_count = nodes.children().count();
+    if matches!(scenario, Scenario::Properties) {
+        run_properties_scenario(window, &canvas)?;
+        if nodes.children().count() != initial_count {
+            return Err("editing properties or restoring history changed the node count".into());
+        }
+        return Ok(());
+    }
     press(
         window,
         match scenario {
             Scenario::Find => Key::F3,
             Scenario::Context => Key::Space,
             Scenario::Search | Scenario::Insert | Scenario::Lifecycle => Key::F4,
+            Scenario::Properties => unreachable!(),
         },
     );
     pump(100);
@@ -225,6 +241,100 @@ fn run_scenario(window: &Window, scenario: Scenario) -> Result<(), Box<dyn Error
         if nodes.children().count() != initial_count {
             return Err("search cancellation or Find changed the graph's node count".into());
         }
+    }
+    Ok(())
+}
+
+fn parameter_number(window: &Window, name: &str) -> Result<Ref<NumberBox>, Box<dyn Error>> {
+    require_control(window, name)?
+        .cast::<NumberBox>()
+        .ok_or_else(|| format!("{name} is not a native NumberBox").into())
+}
+
+fn run_properties_scenario(window: &Window, canvas: &Control) -> Result<(), Box<dyn Error>> {
+    press(window, Key::F3);
+    pump(80);
+    verify_search_query(window)?;
+    press(window, Key::Return);
+    pump(100);
+    press(window, Key::F2);
+    pump(100);
+    let name = require_control(window, "GraphSelectionName")?
+        .cast::<TextBox>()
+        .ok_or("selection name is not a TextBox")?;
+    if !name.is_focused() {
+        return Err("F2 did not focus the selected component name".into());
+    }
+    window.key_text_input("Inspected parameter");
+    press(window, Key::Return);
+    pump(100);
+    if !canvas.is_focused() {
+        return Err("Rename did not restore graph keyboard focus".into());
+    }
+    press(window, Key::F2);
+    pump(60);
+    press_with_modifiers(window, Key::F, RawInputModifiers::CONTROL);
+    pump(80);
+    search_input(window)?;
+    window.key_text_input("Inspected parameter");
+    pump(50);
+    press(window, Key::Return);
+    pump(80);
+    require_dismissed(window, canvas, "Find from the properties TextBox")?;
+
+    let minimum = parameter_number(window, "GraphParameterMinimum")?;
+    let maximum = parameter_number(window, "GraphParameterMaximum")?;
+    let step = parameter_number(window, "GraphParameterStep")?;
+    let original_min = minimum.value();
+    let original_max = maximum.value();
+    minimum.set_numeric_value(2.1);
+    maximum.set_numeric_value(2.9);
+    step.set_numeric_value(0.2);
+    require_control(window, "GraphParameterInteger")?
+        .cast::<CheckBox>()
+        .ok_or("integer mode is not a native CheckBox")?
+        .set_is_checked(Some(true));
+    pump(60);
+    let apply = require_control(window, "GraphParameterApply")?;
+    if apply.is_enabled() || !require_control(window, "GraphParameterValidation")?.is_visible() {
+        return Err("an integer range with no integers was not rejected".into());
+    }
+    minimum.set_numeric_value(2.5);
+    maximum.set_numeric_value(6.5);
+    pump(60);
+    if !apply.is_enabled() {
+        return Err("a valid draft parameter range could not be applied".into());
+    }
+    apply.bring_into_view();
+    if !apply.focus() {
+        return Err("Apply range could not receive keyboard focus".into());
+    }
+    press(window, Key::Space);
+    pump(120);
+    if require_control(window, "GraphParameterApply")?.is_enabled() {
+        return Err("applying the range did not synchronize its draft controls".into());
+    }
+    canvas.focus();
+    press_with_modifiers(window, Key::Z, RawInputModifiers::CONTROL);
+    pump(100);
+    if parameter_number(window, "GraphParameterMinimum")?.value() != original_min
+        || parameter_number(window, "GraphParameterMaximum")?.value() != original_max
+    {
+        return Err("Undo did not restore the original parameter range".into());
+    }
+    press_with_modifiers(
+        window,
+        Key::Z,
+        RawInputModifiers::CONTROL | RawInputModifiers::SHIFT,
+    );
+    pump(100);
+    if parameter_number(window, "GraphParameterMinimum")?.value() != 2.5
+        || parameter_number(window, "GraphParameterMaximum")?.value() != 6.5
+    {
+        return Err("Redo did not restore the applied parameter range".into());
+    }
+    if canvas.bounds().height < 120.0 {
+        return Err("the properties pane left less than 120 DIPs of editing canvas".into());
     }
     Ok(())
 }
