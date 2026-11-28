@@ -53,3 +53,7 @@ features = ["ferroui", "physics"]
 name = "evaluation"
 path = "benches/evaluation.rs"
 harness = false
+
+[[example]]
+name = "hosted_pipeline"
+path = "examples/hosted_pipeline.rs"

@@ -5,6 +5,7 @@
 //! tree connections retain distinct line patterns without imposing a custom control theme.
 
 use crate::editor_commands::EditorCommand;
+use crate::editor_dialogs::EditorDialog;
 use crate::eval::evaluate_graph;
 use crate::graph::{NodeGraph, NodeInstance};
 use crate::node::NodeRegistry;
@@ -78,6 +79,7 @@ pub struct VisualGraphState {
     pub is_dark_theme: Signal<bool>,
     pub quick_search: Signal<Option<(Point, [f64; 2])>>,
     pub search_find: Signal<bool>,
+    pub(crate) editor_dialog: Signal<Option<EditorDialog>>,
     pub context_menu: Signal<Option<(NodeId, Point)>>,
     pub canvas_context_menu: Signal<Option<Point>>,
     pub status_msg: Signal<String>,
@@ -117,6 +119,7 @@ impl VisualGraphState {
             is_dark_theme: signal(init_dark),
             quick_search: signal(None),
             search_find: signal(false),
+            editor_dialog: signal(None),
             context_menu: signal(None),
             canvas_context_menu: signal(None),
             last_pointer: Rc::new(Cell::new(None)),

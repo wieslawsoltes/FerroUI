@@ -1,14 +1,14 @@
 //! **FerroUI NodeGraph** (`ferroui-nodegraph`) — A Rhino Grasshopper-inspired parametric visual
 //! programming engine and interactive hardware-accelerated FerroUI canvas control.
 //!
-//! Designed to build **anything** — parametric CAD/geometry, live physics simulations, procedural
-//! UI, audio/DSP, shaders, or data pipelines:
+//! Reusable graph evaluation for parametric geometry, data processing, application rules,
+//! and physics, with a headless host API and an optional native-control editor:
 //! - True **Grasshopper DataTrees** (`{0;1;2}`) with `Flatten`, `Graft`, `Reverse`, `Simplify`,
 //!   `FlipMatrix`, and automatic `LongestList` / `ShortestList` / `CrossReference` lacing
 //! - Extensible [`NodeComponent`] trait + [`NodeRegistry`] with fuzzy search and reusable
 //!   [`ClusterComponent`] sub-graphs
 //! - Incremental dirty-propagating topological DAG evaluator with microsecond per-node profiling
-//! - 45+ built-in standard library nodes + recursive-descent math expression parser
+//! - Built-in math, text, analysis, geometry, tree, and parameter components + expression parser
 //! - Zero-dependency JSON serialization (`graph_to_json` / `graph_from_json`)
 //! - Optional `ferroui` feature: interactive [`WireBackdropLayer`] control + [`node_graph_editor`] view
 //!   with Fancy Wires, inline sliders/toggles/panels, colored groups, marquee selection, minimap,
@@ -16,14 +16,19 @@
 //! - Optional `physics` feature: parametric physics node library compiling directly into live
 //!   `ferroui-physics` worlds!
 
+pub mod analysis_nodes;
 pub mod cluster;
 pub mod data_tree;
 pub mod eval;
+pub mod examples;
 pub mod graph;
 pub mod node;
+pub mod runtime;
 pub mod serialization;
 pub mod stdlib;
+pub mod text_nodes;
 pub mod types;
+pub mod validation;
 
 #[cfg(feature = "physics")]
 pub mod physics_nodes;
@@ -32,6 +37,10 @@ pub mod physics_nodes;
 pub mod canvas;
 #[cfg(feature = "ferroui")]
 mod editor_commands;
+#[cfg(feature = "ferroui")]
+mod editor_dialogs;
+#[cfg(feature = "ferroui")]
+mod editor_inputs;
 #[cfg(feature = "ferroui")]
 mod editor_inspector;
 #[cfg(feature = "ferroui")]
@@ -49,19 +58,31 @@ pub mod widgets;
 mod tests;
 
 pub mod prelude {
+    pub use crate::analysis_nodes::register_analysis_nodes;
     pub use crate::cluster::{
         cluster_port, ClusterComponent, ClusterInputBinding, ClusterOutputBinding,
     };
     pub use crate::data_tree::{lace_item_inputs, DataPath, DataTree, Value};
     pub use crate::eval::{evaluate_graph, topological_order, EvalReport};
+    pub use crate::examples::{
+        GraphExample, GraphExampleKind, GraphExampleOutput, GraphPreviewKind,
+    };
     pub use crate::graph::{NodeGraph, NodeGroup, NodeInstance, Wire};
     pub use crate::node::{ComponentMeta, EvalContext, FnComponent, NodeComponent, NodeRegistry};
+    pub use crate::runtime::{
+        data_trees_equal, values_equal, GraphPort, GraphRuntime, GraphRuntimeError,
+    };
     pub use crate::serialization::{graph_from_json, graph_to_json, try_graph_to_json};
     pub use crate::stdlib::{eval_math_expression, register_standard_nodes};
+    pub use crate::text_nodes::register_text_nodes;
     pub use crate::types::{
         AlignMode, DataMatching, GraphCurveKind, GroupId, NodeCategory, NodeId, NodeKind,
         NodeState, ParamAccess, ParamModifier, ParamWidget, PortDirection, PortSpec, PortType,
         WireDataKind, WireDisplay, WireId,
+    };
+    pub use crate::validation::{
+        coerce_port_value, validate_graph, value_as_text, GraphDiagnostic, GraphDiagnosticCode,
+        GraphValidationReport,
     };
 
     #[cfg(feature = "physics")]

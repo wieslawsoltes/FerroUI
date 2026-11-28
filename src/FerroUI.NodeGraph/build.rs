@@ -15,6 +15,7 @@ fn main() {
             "CommandBar",
             "CommandBarButton",
             "ContextMenu",
+            "ContentDialog",
             "Expander",
             "FlyoutPresenter",
             "ListBox",

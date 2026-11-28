@@ -43,6 +43,8 @@ pub fn register_standard_nodes(r: &mut NodeRegistry) {
     register_logic(r);
     register_sets(r);
     register_vectors_geometry(r);
+    crate::text_nodes::register_text_nodes(r);
+    crate::analysis_nodes::register_analysis_nodes(r);
 }
 
 fn register_params(r: &mut NodeRegistry) {

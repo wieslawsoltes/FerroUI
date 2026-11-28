@@ -169,7 +169,8 @@ pub fn node_graph_editor(
         .child(wire_layer)
         .child(world_canvas)
         .child(minimap)
-        .child(search_overlay(&state));
+        .child(search_overlay(&state))
+        .child(crate::editor_dialogs::dialog_host(&state));
 
     let keyboard = state.clone();
     dock_panel()
@@ -190,7 +191,11 @@ pub fn node_graph_editor(
                 return;
             }
             if let Some(
-                command @ (EditorCommand::Search | EditorCommand::Find | EditorCommand::Recompute),
+                command @ (EditorCommand::Search
+                | EditorCommand::Find
+                | EditorCommand::Recompute
+                | EditorCommand::Diagnostics
+                | EditorCommand::InsertDefinition),
             ) = EditorCommand::from_key(event.key, event.key_modifiers)
             {
                 command.run(&keyboard);

@@ -622,8 +622,21 @@ mod display_tests {
     }
 }
 
+/// Chooses the input whose paths own the laced output. The first input wins ties,
+/// so scalar/default inputs cannot replace the source tree's branch addresses.
+pub(crate) fn lacing_path_owner(inputs: &[DataTree]) -> Option<&DataTree> {
+    inputs.iter().reduce(|owner, candidate| {
+        if candidate.branch_count() > owner.branch_count() {
+            candidate
+        } else {
+            owner
+        }
+    })
+}
+
 /// Runs Grasshopper item-level lacing over multiple input `DataTree`s, invoking `f` for each
-/// matched tuple of items and placing outputs into aligned branches.
+/// matched tuple of items and placing outputs into aligned branches. The input with the most
+/// branches supplies output paths; the first such input wins ties.
 pub fn lace_item_inputs(
     inputs: &[DataTree],
     matching: DataMatching,
@@ -642,13 +655,12 @@ pub fn lace_item_inputs(
     }
 
     // Determine branch count (longest branch count, repeating last branch of shorter trees)
-    let max_branches = inputs.iter().map(|t| t.branch_count()).max().unwrap_or(0);
+    let primary_tree = lacing_path_owner(inputs).unwrap();
+    let max_branches = primary_tree.branch_count();
     if max_branches == 0 {
         return Ok(outputs);
     }
 
-    // Pick branch paths from the tree with the most branches
-    let primary_tree = inputs.iter().max_by_key(|t| t.branch_count()).unwrap();
     let primary_paths: Vec<DataPath> = primary_tree.branches.keys().cloned().collect();
 
     for b_idx in 0..max_branches {
@@ -740,6 +752,52 @@ pub fn lace_item_inputs(
     }
 
     Ok(outputs)
+}
+
+#[cfg(test)]
+mod lacing_tests {
+    use super::*;
+
+    #[test]
+    fn scalar_defaults_do_not_replace_source_paths_in_any_lacing_mode() {
+        let path = DataPath::from_slice(&[7, 3]);
+        let mut source = DataTree::new();
+        source.insert_branch(path.clone(), vec![Value::Int(3), Value::Int(5)]);
+        let scalar = DataTree::single(Value::Int(2));
+        for (matching, expected_count) in [
+            (DataMatching::LongestList, 2),
+            (DataMatching::ShortestList, 1),
+            (DataMatching::CrossReference, 2),
+        ] {
+            let result = lace_item_inputs(
+                &[source.clone(), scalar.clone()],
+                matching,
+                |items| {
+                    Ok(vec![Value::Int(
+                        items[0].as_int().unwrap() + items[1].as_int().unwrap(),
+                    )])
+                },
+                1,
+            )
+            .unwrap();
+            assert_eq!(result[0].branches().keys().collect::<Vec<_>>(), [&path]);
+            assert_eq!(result[0].branches()[&path].len(), expected_count);
+            assert_eq!(result[0].first_item().unwrap().as_int(), Some(5));
+        }
+        let mut two_branches = source.clone();
+        two_branches.insert_branch(DataPath::from_slice(&[9]), vec![Value::Int(7)]);
+        let result = lace_item_inputs(
+            &[scalar, two_branches.clone()],
+            DataMatching::LongestList,
+            |items| Ok(vec![items[1].clone()]),
+            1,
+        )
+        .unwrap();
+        assert_eq!(
+            result[0].branches().keys().collect::<Vec<_>>(),
+            two_branches.branches().keys().collect::<Vec<_>>()
+        );
+    }
 }
 
 enum TargetToken {

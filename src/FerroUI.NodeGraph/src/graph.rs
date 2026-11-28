@@ -354,6 +354,9 @@ impl NodeGraph {
     }
 
     /// Convenience builder for programmatic/template graph construction: sets slider parameters.
+    /// Configures a numeric parameter without adding editor undo history.
+    /// Invalid configuration leaves the parameter unchanged; use
+    /// [`Self::try_configure_slider`] when the caller needs an error explanation.
     pub fn configure_slider(
         &mut self,
         id: NodeId,
@@ -364,26 +367,65 @@ impl NodeGraph {
         step: f64,
         integer: bool,
     ) {
-        if !min.is_finite()
-            || !max.is_finite()
-            || !step.is_finite()
-            || !value.is_finite()
-            || min > max
-            || step < 0.0
+        let _ = self.try_configure_slider(id, title, value, min, max, step, integer);
+    }
+
+    /// Validates a complete numeric parameter configuration before changing it.
+    /// Integer values round and clamp to `ceil(min)..=floor(max)`; an interval
+    /// containing no integer is rejected. Finite decimal values retain precision.
+    /// Returns whether the normalized widget or title changed. Configuration does
+    /// not create an undo checkpoint, and an unchanged configuration stays clean.
+    pub fn try_configure_slider(
+        &mut self,
+        id: NodeId,
+        title: impl Into<String>,
+        value: f64,
+        min: f64,
+        max: f64,
+        step: f64,
+        integer: bool,
+    ) -> Result<bool, String> {
+        if [value, min, max, step]
+            .iter()
+            .any(|number| !number.is_finite())
         {
-            return;
+            return Err("Parameter value, bounds, and step must be finite".into());
         }
-        if let Some(n) = self.nodes.get_mut(&id) {
-            n.custom_title = Some(title.into());
-            n.widget = ParamWidget::Slider {
-                value: value.clamp(min, max),
-                min,
-                max,
-                step,
-                integer,
-            };
-            self.mark_dirty(id);
+        if min > max {
+            return Err("Parameter minimum must not exceed its maximum".into());
         }
+        if step < 0.0 {
+            return Err("Parameter step must be nonnegative".into());
+        }
+        let value = if integer {
+            let lower = min.ceil();
+            let upper = max.floor();
+            if lower > upper {
+                return Err("An integer parameter range must contain at least one integer".into());
+            }
+            value.round().clamp(lower, upper)
+        } else {
+            value.clamp(min, max)
+        };
+        let widget = ParamWidget::Slider {
+            value,
+            min,
+            max,
+            step,
+            integer,
+        };
+        let node = self
+            .nodes
+            .get_mut(&id)
+            .ok_or_else(|| format!("Unknown parameter node {id}"))?;
+        let title = title.into();
+        if node.widget == widget && node.custom_title.as_deref() == Some(title.as_str()) {
+            return Ok(false);
+        }
+        node.custom_title = Some(title);
+        node.widget = widget;
+        self.mark_dirty(id);
+        Ok(true)
     }
 
     pub fn configure_toggle(&mut self, id: NodeId, title: impl Into<String>, value: bool) {
@@ -1258,6 +1300,82 @@ impl NodeGraph {
         } else {
             None
         }
+    }
+}
+
+#[cfg(test)]
+mod parameter_tests {
+    use super::*;
+
+    #[test]
+    fn integer_configuration_normalizes_fractional_bounds_and_ignores_noop_updates() {
+        let registry = NodeRegistry::with_standard_library();
+        let mut graph = NodeGraph::new("Integer configuration");
+        let id = graph
+            .add_node(&registry, "params.int_slider", 0.0, 0.0)
+            .unwrap();
+        assert!(graph
+            .try_configure_slider(id, "Count", 6.5, 2.5, 6.5, 0.2, true)
+            .unwrap());
+        assert!(matches!(
+            graph.nodes[&id].widget,
+            ParamWidget::Slider {
+                value: 6.0,
+                min: 2.5,
+                max: 6.5,
+                integer: true,
+                ..
+            }
+        ));
+        assert!(crate::validation::validate_graph(&graph, &registry).is_valid());
+        crate::eval::evaluate_graph(&mut graph, &registry, 0.0);
+        assert_eq!(
+            graph.nodes[&id]
+                .output_tree(0)
+                .unwrap()
+                .first_item()
+                .unwrap()
+                .as_int(),
+            Some(6)
+        );
+        let generation = graph.generation;
+        assert!(!graph
+            .try_configure_slider(id, "Count", 6.4, 2.5, 6.5, 0.2, true)
+            .unwrap());
+        assert_eq!(graph.generation, generation);
+        assert!(!graph.nodes[&id].dirty);
+        assert!(!graph.can_undo());
+        graph.configure_slider(id, "Count", 0.0, 2.5, 6.5, 0.2, true);
+        assert!(matches!(
+            graph.nodes[&id].widget,
+            ParamWidget::Slider { value: 3.0, .. }
+        ));
+    }
+
+    #[test]
+    fn invalid_parameter_configuration_is_atomic_and_decimal_precision_is_retained() {
+        let registry = NodeRegistry::with_standard_library();
+        let mut graph = NodeGraph::new("Validated configuration");
+        let id = graph
+            .add_node(&registry, "params.slider", 0.0, 0.0)
+            .unwrap();
+        let precise = 1.234_567_890_123_456_7;
+        graph
+            .try_configure_slider(id, "Precise", precise, 0.0, 2.0, 0.1, false)
+            .unwrap();
+        let widget = graph.nodes[&id].widget.clone();
+        let generation = graph.generation;
+        assert!(graph
+            .try_configure_slider(id, "Invalid integer", 2.5, 2.1, 2.9, 1.0, true)
+            .is_err());
+        graph.configure_slider(id, "Invalid float", f64::INFINITY, 0.0, 10.0, 1.0, false);
+        assert_eq!(graph.nodes[&id].widget, widget);
+        assert_eq!(graph.nodes[&id].custom_title.as_deref(), Some("Precise"));
+        assert_eq!(graph.generation, generation);
+        assert!(
+            matches!(graph.nodes[&id].widget, ParamWidget::Slider { value, .. } if value == precise)
+        );
+        assert!(!graph.can_undo());
     }
 }
 

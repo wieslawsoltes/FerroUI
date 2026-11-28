@@ -16,6 +16,7 @@ pub(crate) fn selection_inspector(
     workspace_height: Signal<f64>,
 ) -> Element {
     let state = state.clone();
+    let defaults_open = signal(false);
     expander().dock_panel_dock(Dock::Bottom).header("Selection properties")
         .name("GraphSelectionProperties")
         .is_visible(move || open.get()).is_expanded(open.two_way())
@@ -137,11 +138,12 @@ pub(crate) fn selection_inspector(
                     .child(combo_box().name("GraphDataMatching").width(160.0).items_source(ItemsSource::from_strs(["Longest list", "Shortest list", "Cross reference"]))
                         .selected_index(matching_index.two_way()).tool_tip_tip("Data matching")))
                 .child(slider_properties(&state, id, &widget))
+                .child(crate::editor_inputs::input_defaults(&state, id, defaults_open))
                 .child(wrap_panel().item_spacing(8.0).line_spacing(8.0)
                     .child(text_block().text("Output").vertical_alignment(VerticalAlignment::Center))
                     .child(combo_box().width(180.0).items_source(ItemsSource::from_values(outputs)).selected_index(selected_output.two_way()))
                     .child(text_block().text("Right-click a component to edit every input/output modifier.").text_wrapping(TextWrapping::Wrap)))
-                .child(text_box().is_read_only(true).accepts_return(true).text(output_summary).max_height(120.0))
+                .child(text_box().name("GraphSelectionOutput").is_read_only(true).accepts_return(true).text(output_summary).max_height(120.0))
                 .into()
         }))).into()
 }
@@ -169,7 +171,7 @@ fn rename_component(state: &VisualGraphState, id: NodeId, title: &str) {
     focus_graph(state);
 }
 
-fn focus_graph(state: &VisualGraphState) {
+pub(crate) fn focus_graph(state: &VisualGraphState) {
     let layer = state
         .wire_layer
         .borrow()
@@ -291,6 +293,7 @@ fn slider_properties(state: &VisualGraphState, id: NodeId, widget: &ParamWidget)
                     match result {
                         Ok(true) => {
                             state.notify_history_restored();
+                            focus_graph(&state);
                             state.status_msg.set("Parameter range updated · Undo restores its previous value and range".into());
                         }
                         Err(error) => state.status_msg.set(error.into()),

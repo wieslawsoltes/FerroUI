@@ -3,7 +3,8 @@
 `ferroui-nodegraph` is a standalone parametric graph and data-tree evaluation engine with an optional
 FerroUI visual editor and physics component library. Its Grasshopper-style editing model combines
 typed ports, branched data, lacing, reusable clusters, and native inline controls. Applications can
-register their own components and consume evaluated outputs through the editor's callback.
+register their own components, consume evaluated outputs through the editor's callback, or use
+`GraphRuntime` for named input/output bindings and synchronous execution without a UI.
 
 ## Native editor controls
 
@@ -54,16 +55,19 @@ component connects through its first compatible parameter in the same undo trans
 | Double-click wire | Insert a relay |
 | F / Shift+F / Ctrl+0 | Fit definition / fit selection / actual size |
 | Ctrl/Cmd+C, V, D | Copy selection, paste, duplicate |
+| Ctrl/Cmd+Shift+V | Open the native JSON definition insertion dialog |
 | Ctrl/Cmd+Z, Y; Ctrl/Cmd+Shift+Z | Undo / redo |
 | Ctrl/Cmd+G, E, Q | Group / enable selection / toggle preview flags |
 | Ctrl/Cmd+Shift+G | Ungroup selection |
 | F2 | Open selection properties and focus the component's custom name |
 | F5 | Recompute once, including when live evaluation is paused |
+| F8 | Open definition diagnostics and navigate to an affected component |
 | Escape | Cancel active canvas, wire, marquee, or custom-widget gesture and release capture |
 
-Canvas editing shortcuts run when the canvas owns focus. Search, Find, Recompute, and F2 properties
-also work when a native editor control leaves the key unhandled. TextBox editing retains its native
-undo, selection, and clipboard shortcuts. Menu accelerator labels use Command on macOS.
+Canvas editing shortcuts run when the canvas owns focus. Search, Find, Recompute, Diagnostics,
+definition insertion, and F2 properties also work when a native editor control leaves the key
+unhandled. TextBox editing retains its native undo, selection, and clipboard shortcuts. Menu
+accelerator labels use Command on macOS.
 The interaction conventions follow [Grasshopper's documented canvas gestures](https://www.grasshopper3d.com/forum/topics/what-hotkeys-and-shortcuts-are-available-in-grasshopper),
 with native FerroUI menus replacing its wheel-menu presentation.
 
@@ -83,6 +87,14 @@ their values clamp to the integer bounds. Changing a step preserves an in-range 
 Undo restores both the prior range and the prior value. The property form scrolls within a bounded
 dock so a short window retains editing space; opening it keeps the selected component in view.
 A collapsed inspector does no live output formatting.
+
+The **Input defaults** section edits each component input independently. Numbers use NumberBox;
+booleans use CheckBox; text, signed 64-bit integers, points, domains, and hexadecimal colors use
+typed TextBox drafts. An `Any` input also exposes a native type selector. Point/domain coordinates
+are comma-separated; colors accept `#RRGGBB` or `#AARRGGBB`. **Apply** validates before recording one
+undoable edit, and **Reset** restores the component's built-in default. Invalid or unchanged drafts
+do not consume history. A connected input retains its saved default for use after disconnection;
+collection geometry and custom payloads are supplied through compatible components or host bindings.
 
 Numeric parameters combine a stock Slider with NumberBox precision entry. Boolean and list inputs
 use stock ToggleButton and ComboBox controls. Graph mapper and XY controls accept arrow keys, Shift
@@ -117,14 +129,29 @@ Preview flags are host-facing metadata. The editor notifies its evaluation callb
 change; Motion Studio honors the Scene Output flag to show or hide its compiled simulation preview.
 Changing preview visibility does not change the definition's evaluated data.
 
+### Definition insertion and diagnostics
+
+**Definition → Insert definition from JSON…** or **Ctrl/Cmd+Shift+V** opens a native ContentDialog.
+Paste a complete saved definition or selection fragment. Parsing and structural validation finish
+before the graph is changed; successful insertion remaps identifiers, selects the inserted
+components, and creates one undo transaction. An invalid or empty definition leaves the existing
+graph and history intact and displays the error in the dialog.
+
+**Solution → Definition diagnostics…** or **F8** combines structural errors with current component
+errors and warnings. **Go to component** selects and frames a diagnostic's existing node;
+**Recompute** refreshes evaluation while keeping the dialog open. Structural validation is separate
+from execution, so a paused definition can be checked before running its components.
+
 ## Engine capabilities
 
 - Hierarchical `DataTree` / `DataPath` branches, per-port modifiers, PathMapper, and automatic
   LongestList / ShortestList / CrossReference data matching.
 - Incremental topological evaluation, reusable clusters, clock-dependent components, expressions,
   error propagation, and per-component timings.
-- Extensible component registry covering parameters, math, logic, sets, vectors, geometry, and
-  optional physics components; complete checked JSON definition serialization.
+- Extensible component registry covering parameters, math, logic, sets, vectors, geometry, text,
+  numeric analysis, and optional physics components; complete checked JSON definition serialization.
+- Named host bindings, atomic typed input batches, freshness-checked outputs, and structural
+  diagnostics through a UI-independent runtime.
 - Real FerroUI node trees keyed inside a MatrixTransform canvas. Wires resolve mounted socket
   positions, while pan/zoom transform the graph without relaying out each component.
 - Optional physics integration with five complete templates: Attractor field, Pyramid & pendulum,
@@ -137,8 +164,15 @@ consumers in deterministic topological order. `configure_slider`, `configure_tog
 `configure_text`, `configure_color`, and the input configuration methods invalidate downstream
 results. When changing public node fields directly, call `graph.mark_dirty(node_id)` afterwards.
 
-`params.time` and expressions containing the variable `t` update whenever the caller supplies a
-new solution time. Custom components can override `NodeComponent::is_time_dependent` for the same
+`try_configure_slider(id, title, value, min, max, step, integer) -> Result<bool, String>` reports
+configuration errors and whether the normalized widget/title changed. It validates the complete
+configuration before mutation. Integer values round and clamp to `ceil(min)..=floor(max)`; ranges
+containing no integer are rejected. Decimal values retain their precision. Setup creates no undo
+checkpoint, and an unchanged configuration does not mark the graph dirty. The existing
+`configure_slider` method delegates to it and leaves invalid requests unchanged.
+
+`params.time` and expressions containing the variable `t` are reevaluated on each solution using
+the caller-supplied time. Custom components can override `NodeComponent::is_time_dependent` for the same
 behavior. Time dependence propagates through reusable clusters. The interactive editor uses a
 monotonic clock and updates active clock-driven definitions at approximately 30 Hz; static graphs
 only evaluate after edits. Locking the solution pauses evaluation. Momentary buttons produce a
@@ -154,6 +188,140 @@ inputs to actual input ports with `ClusterInputBinding`; invalid bindings return
 `CrossReference` lacing streams its Cartesian product using temporary storage proportional to the
 input count. The output itself still grows with the number of combinations, so large products
 should be filtered or reduced in the component consuming them.
+
+Item lacing takes output paths from the input with the most branches; the first such input wins
+ties. A later scalar/default input therefore does not replace the first input's branch addresses.
+
+### Headless host integration
+
+Use `default-features = false` when embedding the engine without the visual editor. `GraphRuntime`
+requires no GUI initialization. It owns a `NodeGraph` and an `Arc<NodeRegistry>`:
+
+```rust
+use ferroui_nodegraph::prelude::*;
+use std::sync::Arc;
+
+fn main() -> Result<(), Box<dyn std::error::Error>> {
+    let registry = Arc::new(NodeRegistry::with_standard_library());
+    let mut graph = NodeGraph::new("Measurement service");
+    let stats = graph.add_node(&registry, "analysis.statistics", 0.0, 0.0).unwrap();
+    let mut runtime = GraphRuntime::new(graph, registry)?;
+    runtime.bind_input("measurements", stats, 0)?;
+    runtime.bind_output("mean", stats, 2)?;
+
+    let mut values = DataTree::new();
+    values.insert_branch(
+        DataPath::from_slice(&[0, 11]),
+        vec![Value::Int(20), Value::Int(22), Value::Int(24)],
+    );
+    assert!(runtime.set_input("measurements", values.clone())?);
+    assert_eq!(runtime.evaluate(0.0)?.errors, 0);
+    assert_eq!(runtime.output("mean")?.first_item().and_then(Value::as_float), Some(22.0));
+    assert!(!runtime.set_input("measurements", values)?);
+    assert_eq!(runtime.evaluate(0.0)?.evaluated_nodes, 0);
+    Ok(())
+}
+```
+
+Input bindings target existing **unwired** input ports; two names cannot target the same input.
+Output names can expose the same output port. Binding alone keeps the document's normal fallback
+until an override is supplied. `set_inputs` accepts an iterable of `(name, DataTree)` pairs and
+returns the number of changed bindings. It validates the entire batch before committing anything;
+unknown or duplicate names, incompatible values, and non-finite numbers reject the whole batch.
+Paths, insertion order, empty branches, and item order survive host normalization.
+
+Changed inputs invalidate only their dependent subgraphs. Equal normalized values are no-ops;
+custom payloads compare their tag, summary, and shared `Arc` identity. Supply a new payload object
+when its application data changes. `clear_input`, `clear_inputs`, and `unbind_input` remove
+overrides so the next solution uses document defaults again. Host data does not enter editor undo
+history or overwrite those defaults.
+
+`output(name)` rejects unevaluated, invalidated, or failed source results. Unaffected outputs remain
+readable after another input changes. `evaluate(time_secs)` executes once at a finite time even
+when the document's live-solution lock is set, and restores that flag afterward. Time-dependent
+components still run on each explicit solution. Component failures remain in `EvalReport` and
+node states; a failed component's named output returns `GraphRuntimeError::FailedOutput`.
+
+Use `replace_graph` or `edit_graph` for validated definition changes. Existing bindings and host
+values must also remain valid before replacement commits. A failed edit preserves the previous
+definition and outputs; a successful replacement requires reevaluation. `edit_graph` starts from
+a cache-free definition copy, excluding editor selection and undo/redo history. Bindings and host
+overrides are session data: recreate bindings against the restored graph when loading a definition.
+
+The complete [hosted pipeline example](../src/FerroUI.NodeGraph/examples/hosted_pipeline.rs)
+adds two sensor branches, statistics, Celsius-to-Fahrenheit conversion, atomic rejection, and
+fallback restoration:
+
+```sh
+cargo run -p ferroui-nodegraph --no-default-features --example hosted_pipeline
+```
+
+### Structural validation and typed conversion
+
+`validate_graph(&graph, &registry) -> GraphValidationReport` does not execute components. Its
+deterministically ordered diagnostics cover unknown components, inconsistent node/wire identifiers,
+port storage, defaults, numeric widget configuration, invalid layout, missing endpoints, invalid
+port indices, incompatible connections, duplicate connections, and cyclic dependencies. Each
+`GraphDiagnostic` has a machine-readable `code`, a `message`, and optional `node`/`wire` targets.
+All structural diagnostics are errors; `report.is_valid()` tests for an empty report. Disconnected
+inputs are valid structure. Required-input and component-specific failures belong to evaluation.
+
+`coerce_port_value(&value, &port_type)` provides explicit finite conversion for hosts and editors.
+`value_as_text` is shared with text components and preserves complete strings and numeric precision;
+it does not use truncated display summaries. Custom ports require an exact payload tag, with the
+consumer responsible for downcasting its application object. `values_equal` and `data_trees_equal`
+support no-op detection without callbacks into opaque payloads.
+
+## Text and analysis components
+
+`NodeRegistry::with_standard_library()` includes these **14 text/analysis components**.
+Applications can also call `register_text_nodes` and `register_analysis_nodes` separately.
+
+| Type identifier | Operation |
+| --- | --- |
+| `text.split` | Split literal delimiters; retain empty fields. An empty delimiter splits Unicode scalar values. |
+| `text.lines` | Split LF, CRLF, or CR line endings without inventing a final empty line after a trailing newline. |
+| `text.trim` | Trim leading/trailing Unicode whitespace. |
+| `text.uppercase` | Convert Unicode text to uppercase. |
+| `text.lowercase` | Convert Unicode text to lowercase. |
+| `text.replace` | Replace literal occurrences using normal item lacing. |
+| `text.join` | Join each branch independently with a scalar or branch-matched separator. |
+| `text.to_number` | Parse finite decimal/scientific notation; invalid input produces an error. |
+| `text.format_number` | Format finite numbers with 0–32 fixed decimal places. |
+| `text.length` | Count Unicode scalar values; combining marks count separately. |
+| `text.contains` | Test case-sensitive literal containment. |
+| `analysis.statistics` | Per-branch count, compensated sum, mean, minimum, maximum, and population standard deviation. |
+| `analysis.moving_average` | Trailing average with partial windows at the start; a positive integer window per branch or broadcast. |
+| `analysis.normalize` | Map each branch to `[0,1]` and expose its original domain; constant branches map to zero. |
+
+Ordinary text operations use the selected item-lacing mode. Split and Lines create a child branch
+for each matched source item; Join reduces each branch without flattening it. Analysis operations
+preserve branch paths. Empty statistical branches produce zero count/sum and empty remaining
+statistics; normalization and moving averages preserve empty branches. Nonnumeric/non-finite
+analysis input and unrepresentable aggregate results produce errors rather than fabricated zeros.
+
+## Reusable general-purpose examples
+
+`GraphExampleKind::ALL` contains five complete definitions, independent of physics and the UI:
+
+| Kind / startup key | Workflow |
+| --- | --- |
+| `DataAnalysis` / `analysis` | Parse measurements, compute statistics, smooth noise, and normalize values. |
+| `TextLabels` / `text` | Split labels, trim whitespace, replace a prefix, and compose a report. |
+| `GeometryPattern` / `geometry` | Sample an editable radial expression into a closed pattern with aligned angles and radii. |
+| `SignalStudy` / `signal` | Sample an expression, compare a moving average, and inspect signal statistics. |
+| `DecisionRules` / `rules` | Compare measurements with a threshold and route classified streams. |
+
+`kind.build(&registry) -> Result<GraphExample, String>` returns a fresh `graph` plus named `outputs`.
+Each `GraphExampleOutput` identifies a node/output port and a `GraphPreviewKind` presentation hint
+(`Values`, `Line`, or `ClosedCurve`); the hint does not change evaluation. Missing registry
+components are reported explicitly. Build the graph for `node_graph_editor`, bind its named outputs
+in `GraphRuntime`, or present the evaluated trees in an application's own UI.
+
+Motion Studio's **Data & geometry** workspace hosts this catalog with native example/output
+selectors, editable graphs, selectable data, and plotted numeric/point results. The existing
+physics workspace retains its five simulation definitions. See the
+[sample README](../samples/PhysicsSandbox/README.md) for startup and capture commands.
 
 ## Saving and restoring definitions
 

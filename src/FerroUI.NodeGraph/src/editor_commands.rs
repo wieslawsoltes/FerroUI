@@ -1,6 +1,7 @@
 //! Shared editor commands rendered by the application's native menus and command bar.
 
 use crate::canvas::VisualGraphState;
+use crate::editor_dialogs::EditorDialog;
 use crate::editor_search::place_component;
 use crate::theme::NodePalette;
 use crate::types::{AlignMode, DataMatching, NodeId, PortDirection, WireDisplay};
@@ -32,6 +33,8 @@ pub(crate) enum EditorCommand {
     Live,
     Recompute,
     CopyDefinition,
+    InsertDefinition,
+    Diagnostics,
     FancyWires,
     Profiler,
     Snap,
@@ -54,12 +57,14 @@ impl EditorCommand {
             Key::F4 if !primary => Some(Self::Search),
             Key::F3 if !primary => Some(Self::Find),
             Key::F5 if !primary => Some(Self::Recompute),
+            Key::F8 if !primary => Some(Self::Diagnostics),
             Key::Delete | Key::Back if !primary => Some(Self::Delete),
             Key::Z if primary && shift => Some(Self::Redo),
             Key::Z if primary => Some(Self::Undo),
             Key::Y if primary => Some(Self::Redo),
             Key::A if primary => Some(Self::SelectAll),
             Key::C if primary => Some(Self::Copy),
+            Key::V if primary && shift => Some(Self::InsertDefinition),
             Key::V if primary => Some(Self::Paste),
             Key::D if primary => Some(Self::Duplicate),
             Key::G if primary && shift => Some(Self::Ungroup),
@@ -159,6 +164,12 @@ impl EditorCommand {
             Self::Copy => state.copy_selection_to_clipboard(),
             Self::Paste => state.paste_from_clipboard(),
             Self::CopyDefinition => state.copy_definition_to_clipboard(),
+            Self::InsertDefinition => state
+                .editor_dialog
+                .set_if_changed(Some(EditorDialog::InsertDefinition)),
+            Self::Diagnostics => state
+                .editor_dialog
+                .set_if_changed(Some(EditorDialog::Diagnostics)),
             Self::Duplicate => {
                 let changed = !state.graph.borrow_mut().duplicate_selection().is_empty();
                 if changed {
@@ -312,6 +323,8 @@ impl EditorCommand {
             Self::Search => (Key::F4, KeyModifiers::NONE),
             Self::Find => (Key::F3, KeyModifiers::NONE),
             Self::Recompute => (Key::F5, KeyModifiers::NONE),
+            Self::Diagnostics => (Key::F8, KeyModifiers::NONE),
+            Self::InsertDefinition => (Key::V, primary | KeyModifiers::SHIFT),
             Self::Enabled => (Key::E, primary),
             Self::Preview => (Key::Q, primary),
             _ => return None,
@@ -434,6 +447,11 @@ pub(crate) fn menu_bar(state: &VisualGraphState, inspector_open: Signal<bool>) -
         .header("Solution")
         .child(command_item(state, EditorCommand::Live, "Live evaluation"))
         .child(command_item(state, EditorCommand::Recompute, "Recompute"))
+        .child(command_item(
+            state,
+            EditorCommand::Diagnostics,
+            "Definition diagnostics…",
+        ))
         .child(separator())
         .child(command_item(
             state,
@@ -446,11 +464,20 @@ pub(crate) fn menu_bar(state: &VisualGraphState, inspector_open: Signal<bool>) -
             "Selected component previews",
         ));
     menu()
-        .child(menu_item().header("Definition").child(command_item(
-            state,
-            EditorCommand::CopyDefinition,
-            "Copy definition as JSON",
-        )))
+        .child(
+            menu_item()
+                .header("Definition")
+                .child(command_item(
+                    state,
+                    EditorCommand::CopyDefinition,
+                    "Copy definition as JSON",
+                ))
+                .child(command_item(
+                    state,
+                    EditorCommand::InsertDefinition,
+                    "Insert definition from JSON…",
+                )),
+        )
         .child(edit)
         .child(view)
         .child(solution)
