@@ -13,6 +13,7 @@ pub(crate) enum StudioPage {
     CompositorShaders,
     LiveUiTree,
     NodeGraph,
+    DataGraph,
     Scene(SceneKind),
 }
 
@@ -22,6 +23,7 @@ impl StudioPage {
             "compositor" => Self::CompositorShaders,
             "ui" => Self::LiveUiTree,
             "nodegraph" => Self::NodeGraph,
+            "data" | "datagraph" => Self::DataGraph,
             key => SceneKind::ALL
                 .into_iter()
                 .find(|scene| scene.key() == key)
@@ -36,6 +38,7 @@ impl StudioPage {
             Self::CompositorShaders => "Composition & effects",
             Self::LiveUiTree => "Interactive workspace",
             Self::NodeGraph => "Parametric workspace",
+            Self::DataGraph => "Data & geometry",
             Self::Scene(kind) => kind.title(),
         }
     }
@@ -46,6 +49,7 @@ impl StudioPage {
             Self::CompositorShaders => Icons::SPARKLE,
             Self::LiveUiTree => Icons::LAYERS,
             Self::NodeGraph => Icons::NODE_GRAPH,
+            Self::DataGraph => Icons::NODE_GRAPH,
             Self::Scene(SceneKind::Playground) => Icons::CUBE,
             Self::Scene(SceneKind::GpuParticles) => Icons::WATER,
             Self::Scene(SceneKind::ClothSoftBody) => Icons::CLOTH,
@@ -106,7 +110,7 @@ pub(crate) fn build_home_page(gpu_available: bool, navigate: Rc<dyn Fn(StudioPag
         .spacing(16.0)
         .child(crate::showcase_style::page_header(
             "Build interfaces that feel alive.",
-            "Explore purposeful motion, direct manipulation, and physical simulation with the built-in WinUI controls.",
+            "Explore visual programming, purposeful motion, and physical simulation with the built-in WinUI controls.",
         ))
         .child(
             wrap_panel()
@@ -148,10 +152,18 @@ pub(crate) fn build_home_page(gpu_available: bool, navigate: Rc<dyn Fn(StudioPag
             StudioPage::CompositorShaders,
             "Compare motion and visual effects on real workspace cards, then tune the response.",
             navigate.clone(),
+        ));
+    let definitions = wrap_panel()
+        .item_spacing(12.0)
+        .line_spacing(12.0)
+        .child(gallery_card(
+            StudioPage::DataGraph,
+            "Analyze measurements, process labels, sample signals, generate geometry, and apply decision rules.",
+            navigate.clone(),
         ))
         .child(gallery_card(
             StudioPage::NodeGraph,
-            "Connect parameters to simulation, inspect the graph, and explore complete presets.",
+            "Connect parameters to physics simulation and inspect five complete live definitions.",
             navigate.clone(),
         ));
 
@@ -175,6 +187,11 @@ pub(crate) fn build_home_page(gpu_available: bool, navigate: Rc<dyn Fn(StudioPag
                     "Practical interactions composed from FerroUI controls and the WinUI 3 theme.",
                 ))
                 .child(interfaces)
+                .child(section_title(
+                    "Visual programming",
+                    "One reusable graph engine for data, geometry, rules, and simulation.",
+                ))
+                .child(definitions)
                 .child(section_title(
                     "Simulation lab",
                     "Eight focused experiments. Select a scene to see its controls and tools.",

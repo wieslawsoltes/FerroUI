@@ -1,7 +1,7 @@
 # FerroUI Motion Studio
 
 A WinUI 3 desktop sample for building useful interfaces with physical motion, compositor effects,
-parametric graphs, and interactive 2D simulation. The navigation shell, inspectors, forms, buttons,
+general-purpose data and geometry graphs, and interactive 2D simulation. The navigation shell, inspectors, forms, buttons,
 toggles, sliders, and split panes use FerroUI controls and the built-in WinUI theme. Light and dark
 variants share semantic resources; the simulation canvas uses its own high-contrast plotting palette.
 Native controls use the default WinUI styles and metrics without local paint, font, border, padding,
@@ -24,18 +24,56 @@ cargo run --profile fast-release -p physics-sandbox --no-default-features --feat
 `FERROUI_START_PAGE` selects a workspace directly. `FERROUI_PHYSICS_CPU_ONLY=1` skips GPU adapter
 creation for repeatable CPU runs. `FERROUI_SMOKE_EXIT_MS=1800` closes the desktop sample after launch.
 
-## Interface workspaces
+## Workspaces
 
 | Startup key | Workspace | What to try |
 | --- | --- | --- |
 | `home` | Overview | Open a task-oriented entry point or choose a simulation from the catalog. |
 | `ui` | Interactive workspace | Move the floating inspector while editing a document; archive and undo tasks; reveal a details drawer and edit its task; validate workspace actions. |
 | `compositor` | Composition & effects | Edit real workspace cards, compare spring, rigid-body and harmonic motion, and opt into effect tuning. |
+| `data` | Data & geometry | Process text, analyze measurements, sample signals, generate a radial pattern, and classify data with reusable graph components. |
 | `nodegraph` | Parametric workspace | Load a complete graph preset, edit its parameters, connect ports, and inspect the live simulation in a resizable split view. |
 
 The interface examples keep motion attached to a task. A floating inspector still edits the document;
 a swipe changes the inbox; a drawer exposes usable controls. Stock controls retain their normal focus,
 keyboard, pressed, checked, and disabled behavior. Physics transforms move the existing control tree.
+
+## Data & geometry
+
+This workspace uses the same node editor with five complete definitions that do not require the
+physics component library. **Show results** docks the output inspector beside the graph in a wide
+window. Compact windows switch between **Edit graph** and **Results**. The output selector exposes
+named results; native TextBox controls preserve selectable/copyable data, and plots display the
+evaluated numeric or point branches. Closed patterns retain equal x/y scale. Composed text retains
+its line breaks.
+
+| Template key | Example | Useful result and interaction |
+| --- | --- | --- |
+| `analysis` | Measurement analysis | Edit the measurement panel and smoothing window; inspect the original series, moving average, normalized values, count, sum, mean, minimum, maximum, and population deviation. |
+| `text` | Text & label processing | Split, trim, replace a prefix, and join labels into a multiline report. Select Replace and press F2 to edit its Input defaults. |
+| `geometry` | Radial pattern | Change sample count, amplitude, lobes, and rotation; inspect the closed pattern, radii, and tangent vectors. |
+| `signal` | Signal sampling | Edit the mathematical expression and its frequency/amplitude inputs; compare the original and smoothed signals and their statistics. |
+| `rules` | Threshold classification | Adjust a threshold, inspect classification labels, and route measurements into separate Review and Pass streams. |
+
+`FERROUI_START_PAGE=data` opens this workspace (`datagraph` is an alias).
+`FERROUI_DATA_GRAPH_TEMPLATE=analysis`, `text`, `geometry`, `signal`, or `rules` chooses the initial
+definition. `FERROUI_DATA_GRAPH_VIEW=results` opens the result pane immediately. Each example retains
+its own graph instance and undo history when switching away and back; selecting the active example
+again does nothing. Late callbacks from an old editor remain attached to that old document.
+
+Results do no data formatting or point extraction while hidden. Showing the pane reads the latest
+evaluated graph. Display limits bound text and plotted points without modifying graph data, and the
+plot uses the active theme's semantic brushes and reuses geometry until values or bounds change.
+
+The public `GraphExampleKind` catalog in `ferroui-nodegraph` supplies these ordinary graphs and their
+named output descriptors for reuse in other applications. The separate `hosted_pipeline` example
+demonstrates named host inputs and outputs without the UI or physics features:
+
+```sh
+cargo run -p ferroui-nodegraph --no-default-features --example hosted_pipeline
+```
+
+## Parametric physics workspace
 
 The parametric preview coalesces rapid changes. An unchanged immutable scene output leaves the current
 simulation running. Pause, live preview, explicit apply, and restart are separate actions. Invalid graph
@@ -49,6 +87,8 @@ simulation pane. `FERROUI_GRAPH_VIEW=preview` opens the simulation immediately.
 `FERROUI_GRAPH_TEMPLATE=attractor`, `pendulum`, `orbit`, `bridge`, or `wind` selects its initial
 definition for a repeatable capture or focused development session.
 
+## Shared graph editor
+
 The editor provides native command menus, an overflowing CommandBar, a category ribbon that collapses
 when needed, and native component/parameter context menus. Double-click or F4 opens component search;
 F3 or Ctrl/Cmd+F finds an existing node. Search preserves typing focus, supports arrow/Enter/Escape
@@ -58,6 +98,15 @@ optional selection inspector are documented in [the node editor guide](../../doc
 F2 opens the selected component's properties and focuses its custom name. Numeric properties expose
 validated minimum/maximum/step/integer drafts with one **Apply range** transaction. Search from an
 active wire shows compatible components, and canceled node or mapper/XY gestures preserve redo.
+The **Input defaults** section edits unconnected values through native controls, including exact
+integer text entry. Apply and Reset each form an undoable edit; connected inputs explain that their
+saved defaults will be used after disconnection.
+
+**Definition → Insert definition from JSON**, or **Ctrl/Cmd+Shift+V**, validates a portable definition
+before inserting it as one undo transaction. Invalid JSON leaves the graph intact and keeps the
+native dialog open with its validation message. **Solution → Diagnostics**, or **F8**, lists structural
+and evaluation issues. Recompute refreshes the list; choosing an issue frames its component in the
+graph.
 
 ## Simulation lab
 
@@ -109,6 +158,11 @@ cargo run -p physics-sandbox --no-default-features --features preview --bin phys
 cargo run -p physics-sandbox --no-default-features --features preview --bin physics-studio-preview -- nodegraph dark graph-dark.png 1440 900
 FERROUI_PHYSICS_CPU_ONLY=1 cargo run -p physics-sandbox --no-default-features --features preview --bin physics-studio-preview -- nodegraph light graph-search.png 1280 800 search
 FERROUI_PHYSICS_CPU_ONLY=1 cargo run -p physics-sandbox --no-default-features --features preview --bin physics-studio-preview -- nodegraph dark graph-properties.png 1280 800 properties
+FERROUI_PHYSICS_CPU_ONLY=1 cargo run -p physics-sandbox --no-default-features --features preview --bin physics-studio-preview -- nodegraph light graph-defaults.png 1280 800 defaults
+FERROUI_PHYSICS_CPU_ONLY=1 cargo run -p physics-sandbox --no-default-features --features preview --bin physics-studio-preview -- nodegraph dark graph-import.png 1280 800 import
+FERROUI_PHYSICS_CPU_ONLY=1 cargo run -p physics-sandbox --no-default-features --features preview --bin physics-studio-preview -- nodegraph light graph-diagnostics.png 1280 800 diagnostics
+FERROUI_PHYSICS_CPU_ONLY=1 FERROUI_DATA_GRAPH_VIEW=results cargo run -p physics-sandbox --no-default-features --features preview --bin physics-studio-preview -- data dark graph-outputs.png 1600 1000 outputs
+FERROUI_PHYSICS_CPU_ONLY=1 FERROUI_DATA_GRAPH_TEMPLATE=geometry FERROUI_DATA_GRAPH_VIEW=results cargo run -p physics-sandbox --no-default-features --features preview --bin physics-studio-preview -- data light radial-pattern.png 1600 1000
 ```
 
 Arguments are `page theme output.png width height [scenario]`; defaults are `home light physics-studio.png 1280 800`.
@@ -116,12 +170,19 @@ Use the startup keys in the tables. For `ui`, `FERROUI_UI_SAMPLE=inbox`, `detail
 selects an interaction directly (the default is the floating inspector). The renderer backend still needs its normal build prerequisites;
 the preview does not need an X11 or Wayland session.
 `FERROUI_GRAPH_VIEW=preview` docks the simulation in a wide node-graph capture and selects it in a
-compact capture. The optional final argument `search`, `find`, `context`, `insert`, `lifecycle`, or `properties`
-drives real keyboard input and checks control identity, focus, selection, insertion, and popup
-lifecycle before saving the rendered frame. An interaction failure exits with an error. These
-scenarios use the stock popup controls in the headless window's overlay host.
-The properties scenario checks F2 focus, rename, Find from a native text field, invalid integer-range
-rejection, keyboard Apply, and range restoration through Undo/Redo.
+compact capture. `FERROUI_DATA_GRAPH_VIEW=results` similarly opens the named outputs for `data`.
+The optional final argument drives real keyboard/control input and asserts behavior before saving
+the frame; an interaction failure exits with an error. Use the default `nodegraph` definition for
+editor scenarios and the `data` page with `FERROUI_DATA_GRAPH_VIEW=results` for `outputs`.
+
+| Scenario | What it verifies |
+| --- | --- |
+| `search`, `find`, `context`, `insert`, `lifecycle` | Native control identity, keyboard focus/selection, component insertion, context commands, and popup replacement/lifetime. |
+| `properties` | F2 name focus, rename, Find from a native TextBox, invalid integer-range rejection, keyboard Apply, Undo/Redo, and preserved canvas height. |
+| `defaults` | Addition input precision, evaluated output, Apply, Reset, and input-default restoration through Undo/Redo. |
+| `import` | Invalid JSON rejection, valid definition insertion as one Undo transaction, Redo, and focus restoration. |
+| `diagnostics` | A navigable expression error, Recompute while the dialog remains open, and navigation back to the component. |
+| `outputs` | All five examples and every named result remain usable through the native ComboBox and TextBox controls. |
 
 ## Validate
 
@@ -145,7 +206,9 @@ use without changing test assertions.
 | Scene controls and shared visual language | `workspace.rs`, `showcase_style.rs`, `icons.rs` |
 | Simulation and drawing | `scenes.rs`, `scenes/`, `viewport.rs` |
 | Practical control interactions | `live_ui_tree.rs`, `live_ui_tree/` |
-| Composition and graph workspaces | `compositor_showcase.rs`, `node_graph_studio.rs` |
+| Composition and physics graph workspaces | `compositor_showcase.rs`, `node_graph_studio.rs` |
+| General graph workspace and result plot | `data_graph_studio.rs`, `data_graph_studio/plot.rs` |
+| Reusable general graph definitions | `../../src/FerroUI.NodeGraph/src/examples.rs` |
 | Reproducible visual capture | `preview.rs` |
 
 Engine architecture and API details: [physics](../../docs/physics.md) and [node graphs](../../docs/nodegraph.md).

@@ -3,6 +3,7 @@
 
 mod catalog;
 pub mod compositor_showcase;
+pub mod data_graph_studio;
 pub mod icons;
 pub mod live_ui_tree;
 pub mod node_graph_studio;
@@ -113,10 +114,14 @@ pub fn physics_sandbox() -> Element {
                         ferroui_base::StyledElement::theme_property(),
                         "BodyStrongTextBlockStyle",
                     ))
-                    .child(text_block().text("Physics · Interfaces").dynamic_resource(
-                        ferroui_base::StyledElement::theme_property(),
-                        "CaptionTextBlockStyle",
-                    )),
+                    .child(
+                        text_block()
+                            .text("Interfaces · Data · Physics")
+                            .dynamic_resource(
+                                ferroui_base::StyledElement::theme_property(),
+                                "CaptionTextBlockStyle",
+                            ),
+                    ),
             ),
     );
 
@@ -154,6 +159,7 @@ pub fn physics_sandbox() -> Element {
                 StudioPage::CompositorShaders => compositor_showcase::compositor_shader_showcase(),
                 StudioPage::LiveUiTree => live_ui_tree::live_ui_tree_showcase(),
                 StudioPage::NodeGraph => node_graph_studio::node_graph_physics_studio(),
+                StudioPage::DataGraph => data_graph_studio::data_graph_studio(),
                 StudioPage::Scene(_) => workspace::scene_workspace(engine.clone()),
             }));
 
@@ -208,6 +214,7 @@ pub fn physics_sandbox() -> Element {
             let _ = add_item(StudioPage::LiveUiTree);
 
             add_header("Visual programming");
+            let _ = add_item(StudioPage::DataGraph);
             let _ = add_item(StudioPage::NodeGraph);
 
             add_header("Simulation lab");

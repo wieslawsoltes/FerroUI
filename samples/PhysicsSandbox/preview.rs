@@ -1,6 +1,6 @@
 //! Reproducible headless captures of the actual WinUI 3 sample, rendered by Skia.
 //! `cargo run -p physics-sandbox --no-default-features --features preview --bin physics-studio-preview -- ui dark preview.png 1280 800`
-//! Optional final argument: `search`, `find`, `context`, `insert`, `lifecycle`, or `properties` on the `nodegraph` page.
+//! Optional final argument exercises editor input, dialogs, or the data workspace.
 
 use ferroui_base::input::{Key, PhysicalKey, RawInputModifiers};
 use ferroui_base::media::imaging::{IBitmap, PngBitmapEncoderOptions};
@@ -8,7 +8,8 @@ use ferroui_base::styling::ThemeVariant;
 use ferroui_base::threading::{Dispatcher, DispatcherFrame, DispatcherPriority, DispatcherTimer};
 use ferroui_base::Ref;
 use ferroui_controls::{
-    AppBuilder, Application, Canvas, CheckBox, Control, ListBox, NumberBox, TextBox, Window,
+    AppBuilder, Application, Canvas, CheckBox, ComboBox, ContentDialog, Control, Expander, ListBox,
+    NumberBox, TextBox, Window,
 };
 use ferroui_headless::{
     FerroHeadlessPlatform, FerroHeadlessPlatformExtensions, FerroHeadlessPlatformOptions,
@@ -30,6 +31,10 @@ enum Scenario {
     Insert,
     Lifecycle,
     Properties,
+    Defaults,
+    Import,
+    Diagnostics,
+    Outputs,
 }
 
 impl Scenario {
@@ -41,8 +46,12 @@ impl Scenario {
             "insert" => Ok(Self::Insert),
             "lifecycle" => Ok(Self::Lifecycle),
             "properties" => Ok(Self::Properties),
+            "defaults" => Ok(Self::Defaults),
+            "import" => Ok(Self::Import),
+            "diagnostics" => Ok(Self::Diagnostics),
+            "outputs" => Ok(Self::Outputs),
             _ => Err(format!(
-                "unknown preview scenario '{value}'; expected search, find, context, insert, lifecycle, or properties"
+                "unknown preview scenario '{value}'; expected search, find, context, insert, lifecycle, properties, defaults, import, diagnostics, or outputs"
             )
             .into()),
         }
@@ -153,6 +162,9 @@ fn require_dismissed(
 }
 
 fn run_scenario(window: &Window, scenario: Scenario) -> Result<(), Box<dyn Error>> {
+    if matches!(scenario, Scenario::Outputs) {
+        return run_outputs_scenario(window);
+    }
     let canvas = require_control(window, "GraphCanvas")?;
     if !canvas.focus() || !canvas.is_focused() {
         return Err("GraphCanvas could not take keyboard focus; show the Edit graph view".into());
@@ -166,6 +178,27 @@ fn run_scenario(window: &Window, scenario: Scenario) -> Result<(), Box<dyn Error
         })
         .ok_or("preview scenario could not find the transformed graph node canvas")?;
     let initial_count = nodes.children().count();
+    match scenario {
+        Scenario::Defaults => {
+            run_defaults_scenario(window, &canvas)?;
+            if nodes.children().count() != initial_count + 1 {
+                return Err(
+                    "the input-default workflow changed an unexpected number of components".into(),
+                );
+            }
+            return Ok(());
+        }
+        Scenario::Import | Scenario::Diagnostics => {
+            run_import_scenario(
+                window,
+                &canvas,
+                &nodes,
+                matches!(scenario, Scenario::Diagnostics),
+            )?;
+            return Ok(());
+        }
+        _ => {}
+    }
     if matches!(scenario, Scenario::Properties) {
         run_properties_scenario(window, &canvas)?;
         if nodes.children().count() != initial_count {
@@ -179,7 +212,11 @@ fn run_scenario(window: &Window, scenario: Scenario) -> Result<(), Box<dyn Error
             Scenario::Find => Key::F3,
             Scenario::Context => Key::Space,
             Scenario::Search | Scenario::Insert | Scenario::Lifecycle => Key::F4,
-            Scenario::Properties => unreachable!(),
+            Scenario::Properties
+            | Scenario::Defaults
+            | Scenario::Import
+            | Scenario::Diagnostics
+            | Scenario::Outputs => unreachable!(),
         },
     );
     pump(100);
@@ -251,6 +288,245 @@ fn parameter_number(window: &Window, name: &str) -> Result<Ref<NumberBox>, Box<d
         .ok_or_else(|| format!("{name} is not a native NumberBox").into())
 }
 
+fn activate(window: &Window, control: &Control) -> Result<(), Box<dyn Error>> {
+    control.bring_into_view();
+    if !control.is_enabled() || !control.focus() {
+        return Err(format!(
+            "control {:?} could not receive keyboard activation",
+            control.name()
+        )
+        .into());
+    }
+    press(window, Key::Space);
+    pump(120);
+    Ok(())
+}
+
+fn run_defaults_scenario(window: &Window, canvas: &Control) -> Result<(), Box<dyn Error>> {
+    press(window, Key::F4);
+    pump(80);
+    search_input(window)?;
+    window.key_text_input("Addition");
+    pump(60);
+    press(window, Key::Return);
+    pump(100);
+    press(window, Key::F2);
+    pump(100);
+    require_control(window, "GraphInputDefaults")?
+        .cast::<Expander>()
+        .ok_or("Input defaults is not a native Expander")?
+        .set_is_expanded(true);
+    pump(80);
+    let original = parameter_number(window, "GraphInputValue0")?.value();
+    parameter_number(window, "GraphInputValue0")?.set_numeric_value(7.125);
+    pump(60);
+    activate(window, &*require_control(window, "GraphInputApply0")?)?;
+    if parameter_number(window, "GraphInputValue0")?.value() != 7.125 {
+        return Err("Apply did not retain the precise input default".into());
+    }
+    let output = require_control(window, "GraphSelectionOutput")?
+        .cast::<TextBox>()
+        .ok_or("Selection output is not a native TextBox")?
+        .text()
+        .unwrap_or_default();
+    if !output.contains("8.125") {
+        return Err(
+            format!("changing the input default did not evaluate Addition: {output}").into(),
+        );
+    }
+    if !canvas.is_focused() {
+        return Err(
+            "Apply did not restore keyboard focus after rebuilding the input editor".into(),
+        );
+    }
+    press_with_modifiers(window, Key::Z, RawInputModifiers::CONTROL);
+    pump(100);
+    if parameter_number(window, "GraphInputValue0")?.value() != original {
+        return Err("Undo did not restore the built-in default".into());
+    }
+    press_with_modifiers(
+        window,
+        Key::Z,
+        RawInputModifiers::CONTROL | RawInputModifiers::SHIFT,
+    );
+    pump(100);
+    if parameter_number(window, "GraphInputValue0")?.value() != 7.125 {
+        return Err("Redo did not restore the explicit input default".into());
+    }
+    activate(window, &*require_control(window, "GraphInputReset0")?)?;
+    if parameter_number(window, "GraphInputValue0")?.value() != original {
+        return Err("Reset did not restore the built-in default".into());
+    }
+    if !canvas.is_focused() {
+        return Err(
+            "Reset did not restore keyboard focus after rebuilding the input editor".into(),
+        );
+    }
+    press_with_modifiers(window, Key::Z, RawInputModifiers::CONTROL);
+    pump(100);
+    if parameter_number(window, "GraphInputValue0")?.value() != 7.125 {
+        return Err("Undo did not restore the value before Reset".into());
+    }
+    Ok(())
+}
+
+fn require_dialog(window: &Window, name: &str) -> Result<Ref<ContentDialog>, Box<dyn Error>> {
+    let dialog = require_control(window, name)?
+        .cast::<ContentDialog>()
+        .ok_or("The editor overlay is not a native ContentDialog")?;
+    if !dialog.is_open() {
+        return Err("The editor dialog is not open".into());
+    }
+    Ok(dialog)
+}
+
+fn dialog_button(dialog: &ContentDialog, name: &str) -> Result<Ref<Control>, Box<dyn Error>> {
+    dialog
+        .find_descendant_of_type_where::<Control>(false, |control| {
+            control.name().as_deref() == Some(name)
+        })
+        .ok_or_else(|| format!("native dialog part {name} is missing").into())
+}
+
+fn run_import_scenario(
+    window: &Window,
+    canvas: &Control,
+    nodes: &Canvas,
+    diagnostics: bool,
+) -> Result<(), Box<dyn Error>> {
+    use ferroui_nodegraph::{try_graph_to_json, NodeGraph, NodeRegistry};
+    let original_count = nodes.children().count();
+    press_with_modifiers(
+        window,
+        Key::V,
+        RawInputModifiers::CONTROL | RawInputModifiers::SHIFT,
+    );
+    pump(200);
+    let dialog = require_dialog(window, "GraphImportDialog")?;
+    let input = require_control(window, "GraphImportJson")?
+        .cast::<TextBox>()
+        .ok_or("JSON input is not a native TextBox")?;
+    input.set_text(Some("{ invalid"));
+    pump(40);
+    activate(window, &*dialog_button(&dialog, "PrimaryButton")?)?;
+    if !dialog.is_open()
+        || nodes.children().count() != original_count
+        || !require_control(window, "GraphImportError")?.is_visible()
+    {
+        return Err("invalid JSON changed the graph or closed its validation dialog".into());
+    }
+    let registry = NodeRegistry::with_standard_library();
+    let mut source = NodeGraph::new("Portable expression");
+    let expression = source
+        .add_node(&registry, "math.expression", 0.0, 0.0)
+        .ok_or("Expression component missing")?;
+    source.configure_text(expression, "Review expression", "sin(");
+    let json = try_graph_to_json(&source)?;
+    input.set_text(Some(&json));
+    pump(40);
+    activate(window, &*dialog_button(&dialog, "PrimaryButton")?)?;
+    pump(160);
+    if dialog.is_open() || nodes.children().count() != original_count + 1 || !canvas.is_focused() {
+        return Err("valid definition insertion failed or did not restore canvas focus".into());
+    }
+    press_with_modifiers(window, Key::Z, RawInputModifiers::CONTROL);
+    pump(100);
+    if nodes.children().count() != original_count {
+        return Err("definition insertion was not one Undo transaction".into());
+    }
+    press_with_modifiers(
+        window,
+        Key::Z,
+        RawInputModifiers::CONTROL | RawInputModifiers::SHIFT,
+    );
+    pump(100);
+    if nodes.children().count() != original_count + 1 {
+        return Err("Redo did not restore the inserted definition".into());
+    }
+    if diagnostics {
+        press(window, Key::F8);
+        pump(200);
+        let dialog = require_dialog(window, "GraphDiagnosticsDialog")?;
+        let list = require_control(window, "GraphDiagnosticsList")?
+            .cast::<ListBox>()
+            .ok_or("Diagnostics is not a native ListBox")?;
+        if list.item_count() == 0 || !dialog.is_primary_button_enabled() {
+            return Err("the invalid expression did not produce a navigable diagnostic".into());
+        }
+        activate(window, &*dialog_button(&dialog, "SecondaryButton")?)?;
+        if !dialog.is_open() || list.item_count() == 0 {
+            return Err("diagnostics Recompute closed the dialog or lost the error".into());
+        }
+        activate(window, &*dialog_button(&dialog, "PrimaryButton")?)?;
+        pump(160);
+        if dialog.is_open() || !canvas.is_focused() {
+            return Err(
+                "diagnostic navigation did not close the dialog and focus the graph".into(),
+            );
+        }
+        press(window, Key::F8);
+        pump(200);
+        require_dialog(window, "GraphDiagnosticsDialog")?;
+    } else {
+        press_with_modifiers(
+            window,
+            Key::V,
+            RawInputModifiers::CONTROL | RawInputModifiers::SHIFT,
+        );
+        pump(200);
+        require_dialog(window, "GraphImportDialog")?;
+        require_control(window, "GraphImportJson")?
+            .cast::<TextBox>()
+            .unwrap()
+            .set_text(Some(&json));
+        pump(80);
+    }
+    Ok(())
+}
+
+fn run_outputs_scenario(window: &Window) -> Result<(), Box<dyn Error>> {
+    let templates = require_control(window, "DataGraphTemplateSelector")?
+        .cast::<ComboBox>()
+        .ok_or("The example selector is not a native ComboBox")?;
+    if templates.item_count() != 5 {
+        return Err("The data workspace does not expose all five examples".into());
+    }
+    for example in 0..5 {
+        templates.set_selected_index(example);
+        pump(150);
+        let selector = require_control(window, "DataGraphOutputSelector")?
+            .cast::<ComboBox>()
+            .ok_or("The result selector is not a native ComboBox")?;
+        if selector.item_count() == 0 {
+            return Err(format!("example {example} has no named outputs").into());
+        }
+        for index in 0..selector.item_count() {
+            selector.set_selected_index(index as i32);
+            pump(30);
+            let output = require_control(window, "DataGraphOutputValues")?
+                .cast::<TextBox>()
+                .ok_or("Result data is not a native TextBox")?;
+            let text = output.text().unwrap_or_default();
+            if text.is_empty()
+                || text.starts_with("Error:")
+                || text.contains("result component was removed")
+            {
+                return Err(
+                    format!("example {example}, output {index} is not usable: {text}").into(),
+                );
+            }
+        }
+    }
+    templates.set_selected_index(0);
+    pump(120);
+    require_control(window, "DataGraphOutputSelector")?
+        .cast::<ComboBox>()
+        .unwrap()
+        .set_selected_index(0);
+    pump(60);
+    Ok(())
+}
+
 fn run_properties_scenario(window: &Window, canvas: &Control) -> Result<(), Box<dyn Error>> {
     press(window, Key::F3);
     pump(80);
@@ -314,7 +590,9 @@ fn run_properties_scenario(window: &Window, canvas: &Control) -> Result<(), Box<
     if require_control(window, "GraphParameterApply")?.is_enabled() {
         return Err("applying the range did not synchronize its draft controls".into());
     }
-    canvas.focus();
+    if !canvas.is_focused() {
+        return Err("Apply range did not restore canvas keyboard focus".into());
+    }
     press_with_modifiers(window, Key::Z, RawInputModifiers::CONTROL);
     pump(100);
     if parameter_number(window, "GraphParameterMinimum")?.value() != original_min
@@ -360,8 +638,8 @@ fn main() -> Result<(), Box<dyn Error>> {
     if args.len() > 6 {
         return Err("expected page theme output.png width height [scenario]".into());
     }
-    if scenario.is_some() && page != "nodegraph" {
-        return Err("editor preview scenarios require the nodegraph page".into());
+    if scenario.is_some() && !matches!(page, "nodegraph" | "data" | "datagraph") {
+        return Err("editor preview scenarios require the nodegraph or data page".into());
     }
     if !(width.is_finite() && height.is_finite() && width >= 320.0 && height >= 320.0) {
         return Err("preview dimensions must be finite and at least 320 DIPs".into());
