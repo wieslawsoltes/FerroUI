@@ -27,6 +27,10 @@ mod window_frame;
 pub mod gl_context_gpu;
 #[cfg(any(target_os = "linux", windows))]
 pub mod gl_external_objects;
+#[cfg(target_os = "linux")]
+pub mod dma_buf_external_objects;
+#[cfg(windows)]
+pub mod d3d12_external_objects;
 #[cfg(any(target_os = "linux", windows))]
 pub mod window_surface;
 
@@ -101,7 +105,7 @@ pub fn create_gpu(graphics_context: &Rc<dyn IPlatformGraphicsContext>) -> Option
 
 #[cfg(all(test, feature = "hybrid"))]
 mod layer_tests;
-#[cfg(all(test, feature = "hybrid"))]
+#[cfg(test)]
 mod effect_pass_tests;
 #[cfg(test)]
 mod effect_route_tests;
