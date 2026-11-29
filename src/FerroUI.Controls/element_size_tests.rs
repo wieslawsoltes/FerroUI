@@ -43,7 +43,7 @@ fn the_common_elements_fit_their_blocks() {
     // The layers below a control leave the room the common classes need in a block of 1,024.
     assert!(block_of::<InputElement>() <= 816, "InputElement: {}", size_of::<InputElement>());
 
-    let in_1024: [(&str, usize); 39] = [
+    let in_1024: [(&str, usize); 43] = [
         ("Control", block_of::<Control>()),
         ("TemplatedControl", block_of::<TemplatedControl>()),
         ("Decorator", block_of::<Decorator>()),
@@ -83,21 +83,13 @@ fn the_common_elements_fit_their_blocks() {
         ("ScrollContentPresenter", block_of::<ScrollContentPresenter>()),
         ("TextPresenter", block_of::<TextPresenter>()),
         ("TextBox", block_of::<TextBox>()),
+        ("VirtualizingStackPanel", block_of::<VirtualizingStackPanel>()),
+        ("ListBox", block_of::<ListBox>()),
+        ("ComboBox", block_of::<ComboBox>()),
+        ("MenuItem", block_of::<MenuItem>()),
     ];
     for (name, block) in in_1024 {
         assert!(block <= 1_024, "{name} asks for {block} bytes, more than a block of 1,024");
-    }
-
-    // Not there yet (#1503): the selecting item controls and the virtualizing panel, each in the
-    // block it is in.
-    let larger: [(&str, usize, usize); 4] = [
-        ("VirtualizingStackPanel", block_of::<VirtualizingStackPanel>(), 1_280),
-        ("ListBox", block_of::<ListBox>(), 1_536),
-        ("ComboBox", block_of::<ComboBox>(), 1_792),
-        ("MenuItem", block_of::<MenuItem>(), 1_792),
-    ];
-    for (name, block, limit) in larger {
-        assert!(block <= limit, "{name} asks for {block} bytes, more than a block of {limit}");
     }
 }
 
