@@ -15,7 +15,7 @@ pub struct Request {
 }
 
 #[derive(Debug, PartialEq, Eq, Serialize)]
-pub struct Comparison {
+pub struct SourceComparison {
     /// Path relative to the Git worktree containing the authored file.
     pub path: String,
     pub reference: String,
@@ -25,7 +25,7 @@ pub struct Comparison {
     pub current: String,
 }
 
-pub fn compare(request: Request) -> Result<Comparison> {
+pub fn compare(request: Request) -> Result<SourceComparison> {
     let reference = request.reference.trim();
     require(
         !reference.is_empty() && reference.len() <= 512 && !reference.chars().any(char::is_control),
@@ -60,7 +60,7 @@ pub fn compare(request: Request) -> Result<Comparison> {
         .map(String::from_utf8)
         .transpose()
         .map_err(|_| ProjectError("The Git source must be UTF-8".into()))?;
-    Ok(Comparison {
+    Ok(SourceComparison {
         path,
         reference: reference.into(),
         commit,

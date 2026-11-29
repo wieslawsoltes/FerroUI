@@ -10,7 +10,7 @@ use ferroui_controls::{
 };
 use ferroui_designer_project::{
     file_path,
-    source_comparison::{compare, Comparison, Request},
+    source_comparison::{compare, Request, SourceComparison},
 };
 use ferroui_markup_xaml::FromXamlObject;
 use ferroui_markup_xaml_loader::FerroRuntimeXamlLoader;
@@ -67,7 +67,7 @@ impl DesignerWorkspace {
         id: PreviewStageId,
         epoch: u64,
         reference: String,
-    ) -> Result<Comparison, String> {
+    ) -> Result<SourceComparison, String> {
         compare(self.stage_source_comparison_request(id, epoch, reference)?)
             .map_err(|error| error.to_string())
     }
@@ -76,7 +76,7 @@ impl DesignerWorkspace {
         self: &Rc<Self>,
         id: PreviewStageId,
         epoch: u64,
-        initial: Option<&Comparison>,
+        initial: Option<&SourceComparison>,
     ) -> Result<(), String> {
         self.accepted_preview_stage(id, epoch)?;
         if cfg!(target_arch = "wasm32") {
@@ -196,7 +196,7 @@ fn start(workspace: &Rc<DesignerWorkspace>, root: &Ref<Control>, id: PreviewStag
     );
 }
 
-fn present(root: &Ref<Control>, comparison: &Comparison) {
+fn present(root: &Ref<Control>, comparison: &SourceComparison) {
     let short = &comparison.commit[..8];
     let title = if comparison.previous.is_some() {
         format!("Git source · {short}")
