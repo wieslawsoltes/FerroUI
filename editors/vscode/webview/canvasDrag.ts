@@ -1,7 +1,7 @@
 import type { DragGesture, DropTarget, FrameTarget, FromDesigner, PlacementResult } from '../src/protocol';
 import { Artboard } from './artboard';
 import { element } from './dom';
-import { cancelDragOnEscape, DragSource, finishDrop, matchDrag } from './drag';
+import { cancelDragOnEscape, DragSource, finishDrop, matchDrag, matchesPointer } from './drag';
 import { sameSnap, snapInput, type SnapCapture } from './snapFeedback';
 
 export class CanvasDrag {
@@ -31,13 +31,15 @@ export class CanvasDrag {
         board.addEventListener('pointerdown', () => this.cancelGesture(), true);
         cancelDragOnEscape(() => this.cancelGesture());
         artboard.surface.addEventListener('pointermove', event => {
+            const gesture = this.gesture;
+            if (!gesture || !matchesPointer(gesture, event)) return;
             if (!(event.buttons & 1)) {
-                if (this.gesture) send({ type: 'endDrag', id: this.gesture.id, reason: 'release' });
+                send({ type: 'endDrag', id: gesture.id, reason: 'release' });
                 this.clearHint();
                 return;
             }
             const point = pointerPosition(artboard, event);
-            if (!canDrag() || !this.frame || !matchDrag(this.frame, this.gesture)) return;
+            if (!canDrag() || !this.frame || !matchDrag(this.frame, gesture)) return;
             if (!this.validateSnap()) return;
             if (!point) {
                 this.clearHint();
@@ -50,12 +52,18 @@ export class CanvasDrag {
             if (key !== this.requested) {
                 this.requested = key;
                 const snap = snapInput(this.snapBasis, event.altKey);
-                this.queued = { id: this.gesture.id, frame: this.frame, target: { type: 'canvas', ...point, snap }, sequence: ++this.sequence };
+                this.queued = { id: gesture.id, frame: this.frame, target: { type: 'canvas', ...point, snap }, sequence: ++this.sequence };
                 this.timer ??= setTimeout(() => this.flush(), 55);
             }
         });
-        artboard.surface.addEventListener('pointerleave', () => this.clearHint());
+        artboard.surface.addEventListener('pointerleave', event => {
+            if (matchesPointer(this.gesture, event)) this.clearHint();
+        });
+        artboard.surface.addEventListener('pointercancel', event => {
+            if (matchesPointer(this.gesture, event)) this.cancelGesture();
+        });
         artboard.surface.addEventListener('pointerup', event => {
+            if (this.gesture && !matchesPointer(this.gesture, event)) return;
             const point = pointerPosition(artboard, event);
             if (event.button === 0 && canDrag() && point) {
                 this.source.startIfMoved(event);

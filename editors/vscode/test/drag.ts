@@ -15,7 +15,7 @@ export async function verifyDrag(panel: DesignerPanel): Promise<void> {
     const begin = async (origin: DragOrigin) => {
         assert.notEqual(panel.currentToken, undefined);
         const frame = { session: panel.session, token: panel.currentToken! };
-        const gesture = { id: randomUUID(), frame, origin };
+        const gesture = { id: randomUUID(), frame, origin, pointerId: 1, pointerType: 'mouse' };
         await drag.receive(panel, { type: 'beginDrag', gesture });
         assert.equal(active, gesture);
         return gesture;
@@ -80,7 +80,7 @@ export async function verifyRsxImageDrag(panel: DesignerPanel): Promise<void> {
     assert.ok(parent && token !== undefined);
     const origin = { type: 'image', source: 'Assets/Preview%20Image.png', asset: 'Assets/Preview Image.png' } as const;
     const frame = { session: panel.session, token };
-    const gesture = { id: randomUUID(), frame, origin };
+    const gesture = { id: randomUUID(), frame, origin, pointerId: 2, pointerType: 'pen' };
     let active: DragGesture | undefined;
     const drag = new DesignerDrag(update => { active = update.gesture; }, candidate => candidate === origin,
         async (_panel, asset) => { assert.equal(asset, origin); });

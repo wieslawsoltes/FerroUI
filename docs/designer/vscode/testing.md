@@ -100,6 +100,8 @@ The **Visual designer** workflow runs these routes with the installed VSIX on bo
 
 The runner scrolls the sidebar to expose the source dock before dragging from Assets and when returning to Toolbox. When a drag fails, the run reports the route, the stage of the gesture, and the mouse input each view received. A failed cancellation also reports which of the source view, landing view, and workbench received Escape. The language, preview, and configured runtime checks still run for that VS Code version. Any failed gesture keeps the installed check failed.
 
+The full renderer check also holds a mouse drag and separately sends a pen move and release over the canvas and Outline. It checks that the source and landing hint stay intact, then verifies that the original mouse release commits one edit and that Undo restores the original source. Use a physical device to check its input routing through the desktop.
+
 For a Windows desktop-input run, also set `FERROUI_TEST_INSTALLED_WINDOWS_POINTER=1` and run the installed check from a signed-in, unlocked Windows desktop. Keep the isolated VS Code test window foreground while the suite runs. It checks the screen coordinate mapping and sends the drag and cancellation through Windows. The source and landing views must receive trusted mouse events with the button held. [Windows SendInput](https://learn.microsoft.com/en-us/windows/win32/api/winuser/nf-winuser-sendinput)
 
 ### Check keyboard editing in Timeline

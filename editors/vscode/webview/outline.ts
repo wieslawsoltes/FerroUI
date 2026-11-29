@@ -1,7 +1,7 @@
 import { filterOutline } from '../src/outlineFilter';
 import type { DragGesture, FromOutline, OutlineMode, OutlinePosition, OutlineRow, OutlineState, ToOutline } from '../src/protocol';
 import { create, element } from './dom';
-import { cancelDragOnEscape, DragSource, finishDrop, matchDrag } from './drag';
+import { cancelDragOnEscape, DragSource, finishDrop, matchDrag, matchesPointer } from './drag';
 
 interface OutlineSettings { mode?: OutlineMode; filter?: string }
 declare function acquireVsCodeApi(): {
@@ -150,20 +150,21 @@ tree.addEventListener('keydown', event => {
 });
 
 tree.addEventListener('pointermove', event => {
+    if (!drag || !matchesPointer(drag, event)) return;
     if (!(event.buttons & 1)) {
-        if (drag) vscode.postMessage({ type: 'endDrag', id: drag.id, reason: 'release' });
+        vscode.postMessage({ type: 'endDrag', id: drag.id, reason: 'release' });
         clearDrop();
         return;
     }
-    if (!drag) return;
     dropPoint = { x: event.clientX, y: event.clientY };
     refreshDrop();
 });
 window.addEventListener('scroll', updateDropMarker);
 window.addEventListener('resize', refreshDrop);
-tree.addEventListener('pointerleave', clearDrop);
-tree.addEventListener('pointercancel', clearDrop);
+tree.addEventListener('pointerleave', event => { if (matchesPointer(drag, event)) clearDrop(); });
+tree.addEventListener('pointercancel', event => { if (matchesPointer(drag, event)) cancelDrop(); });
 tree.addEventListener('pointerup', event => {
+    if (!matchesPointer(drag, event)) return;
     const target = dropTarget({ x: event.clientX, y: event.clientY });
     if (target && event.button === 0) finishDrop(state.frame, drag, { type: 'outline', node: target.node, position: target.position }, vscode.postMessage);
     clearDrop();

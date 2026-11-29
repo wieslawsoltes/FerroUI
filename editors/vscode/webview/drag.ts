@@ -1,9 +1,8 @@
-import type { DragGesture, DragMessage, DragOrigin, DropTarget, FrameTarget } from '../src/protocol';
+import type { DragGesture, DragMessage, DragOrigin, DragPointer, DropTarget, FrameTarget } from '../src/protocol';
 
 type Send = (message: DragMessage) => void;
 
-interface Press {
-    id: number;
+interface Press extends DragPointer {
     x: number;
     y: number;
     frame: FrameTarget;
@@ -20,8 +19,8 @@ export class DragSource {
     constructor(root: HTMLElement, candidate: (event: PointerEvent) => { frame: FrameTarget; origin: DragOrigin } | undefined,
         private readonly send: Send, private readonly started: (gesture: DragGesture) => void = () => {}) {
         root.addEventListener('pointerdown', event => {
-            this.suppressClick = false;
             if (!event.isPrimary || event.button !== 0) return;
+            this.suppressClick = false;
             this.cancel();
             const item = candidate(event);
             if (!item) return;
@@ -32,18 +31,19 @@ export class DragSource {
                     event.target.closest<HTMLElement>('button, [tabindex]')?.focus({ preventScroll: true });
                 }
             }
-            this.press = { ...item, id: event.pointerId, x: event.clientX, y: event.clientY };
+            this.press = {
+                ...item, pointerId: event.pointerId, pointerType: event.pointerType, x: event.clientX, y: event.clientY,
+            };
         });
         const move = (event: PointerEvent) => {
-            const press = this.press;
-            if (!press || event.pointerId !== press.id) return;
+            if (!matchesPointer(this.press, event)) return;
             if (!(event.buttons & 1)) { this.finish('release'); return; }
             this.startIfMoved(event);
         };
         window.addEventListener('pointermove', move);
         root.addEventListener('pointerleave', move);
-        window.addEventListener('pointerup', event => { if (event.isPrimary) this.finish('release'); });
-        window.addEventListener('pointercancel', () => this.cancel());
+        window.addEventListener('pointerup', event => { if (matchesPointer(this.press, event)) this.finish('release'); });
+        window.addEventListener('pointercancel', event => { if (matchesPointer(this.press, event)) this.cancel(); });
         window.addEventListener('blur', () => { if (!this.active) this.clear(); });
         window.addEventListener('keydown', event => { if (event.key === 'Escape') this.cancel(); });
         root.addEventListener('click', event => {
@@ -58,8 +58,9 @@ export class DragSource {
     // An in-view drop can receive a final position before the next move sample.
     startIfMoved(event: PointerEvent): void {
         const press = this.press;
-        if (!press || event.pointerId !== press.id || this.active || Math.hypot(event.clientX - press.x, event.clientY - press.y) < 5) return;
-        const gesture = { id: crypto.randomUUID(), frame: press.frame, origin: press.origin };
+        if (!press || !matchesPointer(press, event) || this.active || Math.hypot(event.clientX - press.x, event.clientY - press.y) < 5) return;
+        const { frame, origin, pointerId, pointerType } = press;
+        const gesture = { id: crypto.randomUUID(), frame, origin, pointerId, pointerType };
         this.active = gesture;
         this.suppressClick = true;
         document.body.classList.add('drag-source');
@@ -78,6 +79,10 @@ export class DragSource {
         if (this.active) this.send({ type: 'endDrag', id: this.active.id, reason });
         this.clear();
     }
+}
+
+export function matchesPointer(owner: DragPointer | undefined, event: PointerEvent): boolean {
+    return owner?.pointerId === event.pointerId && owner.pointerType === event.pointerType;
 }
 
 export function matchDrag(frame: FrameTarget | undefined, gesture: DragGesture | undefined): gesture is DragGesture {

@@ -9,6 +9,7 @@ import { windowsPointer } from './installedWindowsPointer';
 import { until } from './wait';
 import { openWorkbench, visibleFrame } from './workbench';
 import { drag, observeEscape, point, rendererPointer, type WorkbenchPointer } from './workbenchMouse';
+import { releasePenIn } from './workbenchPen';
 import { choosePlacementItem } from './workbenchPlacement';
 
 export async function verifyInstalledGestures(workspace: vscode.WorkspaceFolder, profile: string, mode: 'full' | 'placement'): Promise<void> {
@@ -25,7 +26,7 @@ export async function verifyInstalledGestures(workspace: vscode.WorkspaceFolder,
         if (full) await verifyInstalledOutlineScroll(workbench.page, workspace, pointer);
         for (const name of ['PlacementWorkbench.xaml', 'placement_workbench.rs']) {
             const uri = vscode.Uri.joinPath(workspace.uri, name);
-            try { await verifyPlacement(workbench.page, await vscode.workspace.openTextDocument(uri), pointer, full); }
+            try { await verifyPlacement(workbench.page, await vscode.workspace.openTextDocument(uri), pointer, full, full && !native); }
             catch (error) { throw new Error('Installed placement failed for ' + name + '\n' + String(error), { cause: error }); }
             const tabs = vscode.window.tabGroups.all.flatMap(group => group.tabs).filter(tab => tab.label.endsWith(name));
             await vscode.window.tabGroups.close(tabs);
@@ -42,7 +43,8 @@ export async function verifyInstalledGestures(workspace: vscode.WorkspaceFolder,
     }
 }
 
-async function verifyPlacement(page: Page, document: vscode.TextDocument, pointer: WorkbenchPointer, full: boolean): Promise<void> {
+async function verifyPlacement(page: Page, document: vscode.TextDocument, pointer: WorkbenchPointer, full: boolean,
+    mixedPointers: boolean): Promise<void> {
     const original = document.getText();
     const editor = await vscode.window.showTextDocument(document, { viewColumn: vscode.ViewColumn.One, preview: false });
     const rust = document.languageId === 'rust';
@@ -82,6 +84,19 @@ async function verifyPlacement(page: Page, document: vscode.TextDocument, pointe
         await until(() => textBox.isEnabled());
     }
 
+    async function verifyPointerOwnership(route: string, destination: Frame, marker: Locator, landing: typeof canvasTarget,
+        penTarget = landing): Promise<void> {
+        const revision = document.version;
+        await drag(pointer, toolboxOrigin, landing, toolbox, destination, marker, { route, hold: async () => {
+            await releasePenIn(page, destination, await penTarget());
+            await delay(350);
+            assert.equal(document.version, revision, `${route} accepted a drop from a different pointer`);
+            assert.equal(document.getText(), original);
+            assert.ok(await marker.isVisible(), `${route} lost the active mouse landing hint`);
+        } });
+        await verifyAndUndo(verifyInsertion);
+    }
+
     await drag(pointer, toolboxOrigin, canvasTarget, toolbox, canvas, hint, { route: 'Toolbox to canvas' });
     await verifyAndUndo(verifyInsertion);
     async function verifyCancellation(route: string, destination: Frame, marker: Locator, landing: typeof canvasTarget,
@@ -109,6 +124,8 @@ async function verifyPlacement(page: Page, document: vscode.TextDocument, pointe
             await vscode.window.showTextDocument(document, { viewColumn: vscode.ViewColumn.One });
         });
     }
+    if (mixedPointers) await verifyPointerOwnership('Independent pen release over canvas', canvas, hint, canvasTarget,
+        () => point(image, .25, .24));
 
     await vscode.commands.executeCommand('ferroui.showOutline');
     const outline = await visibleFrame(page, '#outline-tree');
@@ -125,6 +142,7 @@ async function verifyPlacement(page: Page, document: vscode.TextDocument, pointe
     if (full) {
         await verifyCancellation('Cancel from Outline keyboard focus', outline, inside, outlineTarget, () => search.focus());
     }
+    if (mixedPointers) await verifyPointerOwnership('Independent pen release over Outline', outline, inside, outlineTarget);
 
     await search.fill('');
     const selectGroup = async () => {

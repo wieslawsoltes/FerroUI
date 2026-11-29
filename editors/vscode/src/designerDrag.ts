@@ -18,6 +18,7 @@ export class DesignerDrag {
         if (message.type === 'beginDrag') {
             const gesture = message.gesture;
             if (!gesture || !/^[a-f0-9-]{36}$/.test(gesture.id) || !panel.canUse(gesture.frame)) return;
+            if (!Number.isSafeInteger(gesture.pointerId) || typeof gesture.pointerType !== 'string') return;
             const origin = gesture.origin;
             const movable = (id: number) => panel.nodes.some(node => node.id === id && node.canMove);
             if (!origin || !(origin.type === 'asset' ? panel.assets.some(asset => asset.id === origin.control)
