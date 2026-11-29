@@ -136,8 +136,7 @@
       "Version": 1
     },
     "ferroui-markup-syntax": {
-      "ExpressionParseException": 1,
-      "NumberStyles": 1
+      "ExpressionParseException": 1
     },
     "ferroui-markup-xaml": {
       "XamlLoadException": 1
