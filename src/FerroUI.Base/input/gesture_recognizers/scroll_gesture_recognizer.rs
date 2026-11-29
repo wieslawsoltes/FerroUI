@@ -528,8 +528,8 @@ mod inertia_tests {
 
     #[test]
     fn scroll_inertia_two_axis_viewports_coast_along_either_axis() {
+        let _scope = Dispatcher::unit_test_scope();
         for velocity in [Vector::new(600.0, 0.0), Vector::new(0.0, 600.0), Vector::new(600.0, 600.0)] {
-            let _scope = Dispatcher::unit_test_scope();
             let (recognizer, _target, ended) = running_inertia(true, true, velocity);
             recognizer.inertia_tick();
             assert_eq!(ended.get(), 0, "A stationary second axis must not cancel {velocity:?}");
@@ -544,13 +544,13 @@ mod inertia_tests {
 
     #[test]
     fn scroll_inertia_finishes_without_an_edge_or_unhandled_event() {
+        let _scope = Dispatcher::unit_test_scope();
         for (horizontal, vertical, velocity) in [
             (true, true, Vector::new(1.0, 2.0)),
             (true, false, Vector::new(1.0, 600.0)),
             (false, true, Vector::new(600.0, 1.0)),
             (false, false, Vector::new(600.0, 600.0)),
         ] {
-            let _scope = Dispatcher::unit_test_scope();
             let (recognizer, _target, ended) = running_inertia(horizontal, vertical, velocity);
             recognizer.inertia_tick();
             assert_eq!(ended.get(), 1, "Inactive or slow axes must release the animation clock");
