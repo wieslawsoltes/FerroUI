@@ -1,4 +1,3 @@
-use super::MAX_PNG_BYTES;
 use crate::{require, ProjectError, Result};
 use serde::Serialize;
 use std::io::Read;
@@ -16,8 +15,8 @@ pub struct Repository {
 
 impl Repository {
     pub fn open(workspace: &Path, reference: Option<&str>) -> Result<Option<Self>> {
-        let root = match text(workspace, &["rev-parse", "--show-toplevel"]) {
-            Ok(root) => Path::new(&root).canonicalize()?,
+        let root = match worktree(workspace) {
+            Ok(root) => root,
             Err(_) if reference.is_none() => return Ok(None),
             Err(error) => {
                 return Err(ProjectError(format!(
@@ -48,67 +47,88 @@ impl Repository {
         self.ancestor.as_deref()
     }
 
-    pub fn baseline(&self, path: &Path) -> Result<Option<Vec<u8>>> {
+    pub(crate) fn baseline_blob(&self, path: &Path, limit: u64) -> Result<Option<Vec<u8>>> {
         let ancestor = self
             .ancestor()
             .ok_or_else(|| ProjectError("Choose a Git review reference".into()))?;
-        let relative = path.strip_prefix(&self.root).map_err(|_| {
-            ProjectError("Git baselines must belong to the selected worktree".into())
-        })?;
-        let relative = relative
-            .to_str()
-            .ok_or_else(|| ProjectError("Use a UTF-8 baseline path".into()))?;
-        let relative = if cfg!(windows) {
-            relative.replace('\\', "/")
-        } else {
-            relative.to_owned()
-        };
-        let entry = bytes(
+        blob(
             &self.root,
-            &[
-                "--literal-pathspecs",
-                "ls-tree",
-                "-z",
-                ancestor,
-                "--",
-                &relative,
-            ],
-            32 * 1024,
-        )?;
-        if entry.is_empty() {
-            return Ok(None);
-        }
-        let separator = entry
-            .iter()
-            .position(|byte| *byte == b'\t')
-            .ok_or_else(|| ProjectError("Git returned an invalid baseline path".into()))?;
-        let (metadata, filename) = entry.split_at(separator);
-        require(
-            filename[1..].strip_suffix(&[0]) == Some(relative.as_bytes()),
-            "Git returned an unexpected baseline path",
-        )?;
-        let metadata =
-            std::str::from_utf8(metadata).map_err(|error| ProjectError(error.to_string()))?;
-        let mut fields = metadata.split_ascii_whitespace();
-        let mode = fields.next();
-        let kind = fields.next();
-        let oid = fields.next();
-        require(
-            matches!(mode, Some("100644" | "100755"))
-                && kind == Some("blob")
-                && oid.is_some_and(object_id),
-            "Git baseline must be a regular PNG file",
-        )?;
-        bytes(
-            &self.root,
-            &["cat-file", "blob", oid.expect("validated Git object")],
-            MAX_PNG_BYTES,
+            ancestor,
+            &relative_path(&self.root, path)?,
+            limit,
         )
-        .map(Some)
     }
 }
 
-fn commit(directory: &Path, name: &str) -> Result<String> {
+pub(crate) fn worktree(directory: &Path) -> Result<PathBuf> {
+    Ok(Path::new(&text(directory, &["rev-parse", "--show-toplevel"])?).canonicalize()?)
+}
+
+pub(crate) fn relative_path(root: &Path, path: &Path) -> Result<String> {
+    let relative = path
+        .strip_prefix(root)
+        .map_err(|_| ProjectError("The file must belong to the selected Git worktree".into()))?;
+    let relative = relative
+        .to_str()
+        .ok_or_else(|| ProjectError("Use a UTF-8 Git path".into()))?;
+    Ok(if cfg!(windows) {
+        relative.replace('\\', "/")
+    } else {
+        relative.to_owned()
+    })
+}
+
+pub(crate) fn blob(
+    root: &Path,
+    commit: &str,
+    relative: &str,
+    limit: u64,
+) -> Result<Option<Vec<u8>>> {
+    let entry = bytes(
+        root,
+        &[
+            "--literal-pathspecs",
+            "ls-tree",
+            "-z",
+            commit,
+            "--",
+            relative,
+        ],
+        32 * 1024,
+    )?;
+    if entry.is_empty() {
+        return Ok(None);
+    }
+    let separator = entry
+        .iter()
+        .position(|byte| *byte == b'\t')
+        .ok_or_else(|| ProjectError("Git returned an invalid file path".into()))?;
+    let (metadata, filename) = entry.split_at(separator);
+    require(
+        filename[1..].strip_suffix(&[0]) == Some(relative.as_bytes()),
+        "Git returned an unexpected file path",
+    )?;
+    let metadata =
+        std::str::from_utf8(metadata).map_err(|error| ProjectError(error.to_string()))?;
+    let mut fields = metadata.split_ascii_whitespace();
+    let mode = fields.next();
+    let kind = fields.next();
+    let oid = fields.next();
+    require(
+        matches!(mode, Some("100644" | "100755"))
+            && kind == Some("blob")
+            && oid.is_some_and(object_id),
+        "Git comparison requires a regular file",
+    )?;
+    bytes(
+        root,
+        &["cat-file", "blob", oid.expect("validated Git object")],
+        limit,
+    )
+    .map(Some)
+}
+
+pub(crate) fn commit(directory: &Path, name: &str) -> Result<String> {
     let id = text(
         directory,
         &[
@@ -157,7 +177,7 @@ fn bytes(directory: &Path, args: &[&str], limit: u64) -> Result<Vec<u8>> {
     reading?;
     require(
         output.len() as u64 <= limit,
-        "Git baseline exceeds its size limit",
+        "Git output exceeds its size limit",
     )?;
     require(
         status.success(),

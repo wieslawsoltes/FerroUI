@@ -1,4 +1,5 @@
 use super::*;
+use crate::source_comparison::{compare, Request};
 use std::process::Command;
 use std::sync::atomic::{AtomicU64, Ordering};
 
@@ -26,6 +27,8 @@ impl Fixture {
                 "user.email=tests@example.invalid",
                 "-c",
                 "commit.gpgSign=false",
+                "-c",
+                "core.autocrlf=false",
             ])
             .args(args)
             .output()
@@ -68,6 +71,52 @@ fn compares_at_the_fork_without_switching_the_checkout() {
     assert_eq!(repo.baseline(&root.join("new.png")).unwrap(), None);
     assert_eq!(fs::read(&baseline).unwrap(), b"feature working file");
     assert!(Repository::open(root, Some("--help")).is_err());
+}
+
+#[test]
+fn compares_an_authored_draft_at_an_exact_git_reference() {
+    let fixture = Fixture::new();
+    let root = &fixture.0;
+    let workspace = root.join("UI");
+    fs::create_dir(&workspace).unwrap();
+    let path = workspace.join("View [A].xaml");
+    let original = "\u{feff}<TextBlock Text='🧭'/>\r\n";
+    let committed = "<TextBlock Text='Committed on main'/>\r\n";
+    let draft = "<TextBlock Text='Open draft'/>\r\n";
+    fixture.git(&["init", "-q", "--initial-branch=main"]);
+    fs::write(&path, original).unwrap();
+    fixture.git(&["add", "--", "UI"]);
+    fixture.git(&["commit", "-qm", "first view"]);
+    fixture.git(&["tag", "first-view"]);
+    fixture.git(&["branch", "work"]);
+    fs::write(&path, committed).unwrap();
+    fixture.git(&["add", "--", "UI"]);
+    fixture.git(&["commit", "-qm", "change view on main"]);
+    fixture.git(&["switch", "-q", "work"]);
+
+    let review = |file: &Path, reference: &str, current: &str| compare(Request {
+        workspace: workspace.clone(),
+        path: file.into(),
+        reference: reference.into(),
+        current: current.into(),
+    });
+    let first = review(&path, "first-view", draft).unwrap();
+    let trunk = review(&path, "main", draft).unwrap();
+    assert_eq!(first.path, "UI/View [A].xaml");
+    assert_eq!(first.previous.as_deref(), Some(original));
+    assert_eq!(trunk.previous.as_deref(), Some(committed));
+    assert_eq!(trunk.current, draft);
+    assert_ne!(trunk.commit, first.commit);
+    assert_eq!(fs::read_to_string(&path).unwrap(), original);
+
+    let added = workspace.join("New.rs");
+    fs::write(&added, "fn new_view() { rsx! { Button {} } }").unwrap();
+    assert_eq!(review(&added, "HEAD", "// new view").unwrap().previous, None);
+    let outside = root.join("Outside.xaml");
+    fs::write(&outside, draft).unwrap();
+    assert!(review(&outside, "HEAD", draft).is_err());
+    assert!(review(&path, "--help", draft).is_err());
+    assert!(review(&path, "HEAD", &"a".repeat(1024 * 1024 + 1)).is_err());
 }
 
 #[test]

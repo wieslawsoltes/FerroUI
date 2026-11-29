@@ -12,6 +12,8 @@ Save candidates are reserved with exclusive creation and bounded collision retri
 
 `file_uri`, `file_path` and `resolve_uri` preserve UTF-8 paths and percent escapes; `ProjectWorkspace::resolve_path` maps native `ferres://assembly/path` resources into discovered project roots.
 
+`source_comparison::compare` pairs an authored XAML or Rust buffer with the UTF-8 Git blob at an exact local revision. It resolves the owning worktree from the canonical source path and bounds each side to 1 MiB. Studio and VS Code supply their active draft text and share the Git reader used by scenario baseline review.
+
 `BuildTask::cargo` creates reviewable, shell-free Check, Build or Run commands, validates binary targets and supports release configuration. Starting a task is an explicit host action and executes project build scripts with the host's privileges. Polling is nonblocking, stdout/stderr are independently captured with a bounded one-MiB queue, and cancellation terminates the owned process group on Unix or process tree on Windows. Dropping a running handle cancels it.
 
 ## Resource and task integration

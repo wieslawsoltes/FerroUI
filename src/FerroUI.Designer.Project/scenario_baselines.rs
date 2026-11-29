@@ -4,15 +4,19 @@ use std::fs::{self, File, OpenOptions};
 use std::io::{self, Read};
 use std::path::{Path, PathBuf};
 
-#[path = "scenario_baselines/git.rs"]
-mod git;
-pub use git::Repository;
+pub use crate::git_review::Repository;
 
 #[cfg(test)]
 #[path = "scenario_baselines/tests.rs"]
 mod tests;
 
 const MAX_PNG_BYTES: u64 = 16 * 1024 * 1024;
+
+impl Repository {
+    pub fn baseline(&self, path: &Path) -> Result<Option<Vec<u8>>> {
+        self.baseline_blob(path, MAX_PNG_BYTES)
+    }
+}
 
 /// Resolve an existing baseline or a destination that has yet to be created.
 pub fn destination(base: &Path, workspace: &Path, name: &str) -> Result<PathBuf> {

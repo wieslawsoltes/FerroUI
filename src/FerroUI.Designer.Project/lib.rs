@@ -11,10 +11,12 @@ mod tasks;
 mod toolbox;
 mod uri;
 mod workspace;
+mod git_review;
 pub mod project_templates;
 pub mod design_handoff;
 pub mod scenario_baselines;
 pub mod scenario_process;
+pub mod source_comparison;
 pub mod toolchain;
 
 pub use discovery::{CargoTarget, DocumentEntry, DocumentKind, ProjectDescriptor, Solution, workspace_documents};
