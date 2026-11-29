@@ -10,8 +10,8 @@ use ferroui_base::media::IBrush;
 use ferroui_base::{BoxedValue, Ref};
 use ferroui_controls::primitives::TemplatedControl;
 use ferroui_controls::{
-    Border, Control, DrawerPage, NavigationView, NavigationViewBackButtonVisible, NavigationViewItem,
-    NavigationViewPaneDisplayMode, Panel, SplitView, SplitViewDisplayMode, TextBlock, Window,
+    Border, ContentControl, Control, DrawerPage, NavigationView, NavigationViewBackButtonVisible,
+    NavigationViewItem, NavigationViewPaneDisplayMode, Panel, SplitView, SplitViewDisplayMode, TextBlock, Window,
 };
 use std::rc::Rc;
 
@@ -188,7 +188,16 @@ fn a_closed_navigation_pane_resizes_its_items_when_switching_from_minimal_to_com
         .cast::<SplitView>()
         .expect("a split view");
     let pane = Pane::of(&split);
-    let title = part(&navigation, "PaneTitleTextBlock");
+    // Hiding the toggle reparents the title into this presenter's content, outside
+    // the NavigationView's template-descendant lookup.
+    let title = part(&navigation, "PaneTitlePresenter")
+        .cast::<ContentControl>()
+        .expect("the pane title presenter")
+        .content()
+        .as_ref()
+        .and_then(Control::from_boxed)
+        .and_then(|control| control.cast::<TextBlock>())
+        .expect("the title reparented into the pane title presenter");
     let list = part(&navigation, "PaneContentGrid");
     let mut steps = Steps {
         clock,
