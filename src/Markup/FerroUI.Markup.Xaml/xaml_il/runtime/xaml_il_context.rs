@@ -28,6 +28,7 @@ use ferroui_base::BoxedValue;
 use crate::converters::ITypeDescriptorContext;
 use crate::{IProvideValueTarget, IRootObjectProvider, IUriContext, ServiceProviderExtensions};
 
+use super::xaml_il_runtime_helpers::DeferredCapture;
 use super::{
     IFerroXamlIlEagerParentStackProvider, IFerroXamlIlParentStackProvider, XamlIlRuntimeHelpers,
 };
@@ -181,8 +182,11 @@ pub struct XamlIlContext {
     last_parent_id: Cell<u64>,
     /// The pops of the parent stack so far.
     pops: Cell<u64>,
-    /// Counts the changes of the services of the context that are not on its parent stack: a
-    /// scoped static provider added or removed, the inner service provider set.
+    /// Counts the changes of the context that are not on its parent stack: a scoped static
+    /// provider added or removed, the inner service provider, the root object, an extension. With
+    /// the ids of the stack and its pops it is the one record of what changed: the place of a
+    /// dynamic resource (`for_stack`) and the capture of deferred content
+    /// (`capture_generation`) are both keyed on them.
     services_generation: Cell<u64>,
     /// The nearest context above this one through the parent service provider, found once
     /// (the parent service provider does not change): its stack is part of the parents of this
@@ -190,6 +194,10 @@ pub struct XamlIlContext {
     outer_context: OnceCell<Option<Weak<XamlIlContext>>>,
     /// What [`for_stack`](Self::for_stack) computed, by type, with the stack it was computed at.
     stack_cache: RefCell<Vec<(TypeId, StackKey, Rc<dyn Any>)>>,
+    /// The last capture of deferred content declared in the context, with the
+    /// [`capture_generation`](Self::capture_generation) it was taken at: what the next
+    /// declaration takes while the generation is the same (#1519).
+    deferred_capture: RefCell<Option<(u64, DeferredCapture)>>,
 }
 
 /// The kinds of values [`XamlIlContext::for_stack`] keeps, each with the parents it looks at.
@@ -241,6 +249,7 @@ impl XamlIlContext {
             services_generation: Cell::new(0),
             outer_context: OnceCell::new(),
             stack_cache: RefCell::new(Vec::new()),
+            deferred_capture: RefCell::new(None),
         })
     }
 
@@ -257,9 +266,9 @@ impl XamlIlContext {
     }
 
     /// A count that grows with every change of the parent stack or the services of this context
-    /// or of a context above it.
+    /// ([`capture_generation`](Self::capture_generation)) or of a context above it.
     fn change_count(&self) -> u64 {
-        self.last_parent_id.get() + self.pops.get() + self.services_generation.get() + self.outer_change_count()
+        self.capture_generation() + self.outer_change_count()
     }
 
     fn outer_change_count(&self) -> u64 {
@@ -353,6 +362,7 @@ impl XamlIlContext {
     pub fn set_root_object(&self, value: MarkupValue) {
         #[cfg(all(feature = "hot-reload", debug_assertions))]
         crate::reload_events::initialize(self, &value);
+        self.services_changed();
         *self.root_object.borrow_mut() = value;
     }
 
@@ -489,9 +499,46 @@ impl XamlIlContext {
     }
 
     pub fn set_extension<T: 'static>(&self, extension: Rc<T>) {
+        self.services_changed();
         self.extensions
             .borrow_mut()
             .insert(TypeId::of::<T>(), extension);
+    }
+
+    /// The generation of what deferred content declared in the context captures (#1519): its
+    /// parent stack, its root object and the services that are not on the stack. It changes with
+    /// every push or pop of a parent and every change of the root object, the inner service
+    /// provider, a scoped static provider or an extension: the ids of the stack, its pops and
+    /// [`services_generation`](Self::services_changed) only grow, so equal generations mean an
+    /// equal capture.
+    ///
+    /// Unlike the place of a dynamic resource ([`for_stack`](Self::for_stack)), the capture does
+    /// not count the changes of a context above this one. The capture keeps the parent service
+    /// provider itself, which is fixed when the context is created, and reads through it when the
+    /// deferred content is built: what that provider answers then is not part of the capture.
+    #[inline]
+    pub(crate) fn capture_generation(&self) -> u64 {
+        self.last_parent_id.get() + self.pops.get() + self.services_generation.get()
+    }
+
+    /// The capture of deferred content declared in the context now: its parent stack, root
+    /// object and name scope, as
+    /// [`XamlIlRuntimeHelpers::try_deferred_transformation_factory_for`] takes them with the
+    /// context as the provider. Declarations made while the generation stays the same share one
+    /// capture (#1519); the first one after a change takes it again. The parent service provider
+    /// is fixed when the context is created; what it answers belongs to a build that is
+    /// suspended while this one runs.
+    pub(crate) fn deferred_capture(self: &Rc<Self>) -> Result<DeferredCapture, crate::XamlLoadError> {
+        let generation = self.capture_generation();
+        if let Some((taken_at, capture)) = &*self.deferred_capture.borrow() {
+            if *taken_at == generation {
+                return Ok(capture.clone());
+            }
+        }
+        let provider: Rc<dyn IServiceProvider> = self.clone();
+        let capture = DeferredCapture::capture(&provider)?;
+        *self.deferred_capture.borrow_mut() = Some((generation, capture.clone()));
+        Ok(capture)
     }
 
     /// This context as a service provider handle.
