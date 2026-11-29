@@ -17,7 +17,7 @@
 //! parent service provider.
 
 use std::any::{Any, TypeId};
-use std::cell::RefCell;
+use std::cell::{Cell, RefCell};
 use std::collections::HashMap;
 use std::rc::{Rc, Weak};
 
@@ -28,6 +28,7 @@ use ferroui_base::BoxedValue;
 use crate::converters::ITypeDescriptorContext;
 use crate::{IProvideValueTarget, IRootObjectProvider, IUriContext, ServiceProviderExtensions};
 
+use super::xaml_il_runtime_helpers::DeferredCapture;
 use super::{
     IFerroXamlIlEagerParentStackProvider, IFerroXamlIlParentStackProvider, XamlIlRuntimeHelpers,
 };
@@ -138,6 +139,7 @@ pub struct XamlStaticProviderScope {
 impl Drop for XamlStaticProviderScope {
     fn drop(&mut self) {
         if let Some(context) = self.context.upgrade() {
+            context.capture_changed();
             let mut providers = context.scoped_static_providers.borrow_mut();
             if let Some(index) = providers
                 .iter()
@@ -171,6 +173,13 @@ pub struct XamlIlContext {
     target_property: RefCell<MarkupValue>,
     base_uri: RefCell<Option<url::Url>>,
     extensions: RefCell<HashMap<TypeId, Rc<dyn Any>>>,
+    /// Counts the changes of what deferred content declared in the context captures: a push or
+    /// a pop of a parent, the root object, the inner service provider, a scoped static
+    /// provider, an extension (#1519).
+    capture_generation: Cell<u64>,
+    /// The last capture of deferred content declared in the context, with the generation it was
+    /// taken at: what the next declaration takes while the generation is the same.
+    deferred_capture: RefCell<Option<(u64, DeferredCapture)>>,
 }
 
 impl XamlIlContext {
@@ -203,6 +212,8 @@ impl XamlIlContext {
                 None
             }),
             extensions: RefCell::new(HashMap::new()),
+            capture_generation: Cell::new(0),
+            deferred_capture: RefCell::new(None),
         })
     }
 
@@ -217,6 +228,7 @@ impl XamlIlContext {
         provider: Rc<dyn IStaticServiceProvider>,
     ) -> XamlStaticProviderScope {
         let token = Rc::new(());
+        self.capture_changed();
         self.scoped_static_providers
             .borrow_mut()
             .push(ScopedStaticProvider {
@@ -237,6 +249,7 @@ impl XamlIlContext {
     pub fn set_root_object(&self, value: MarkupValue) {
         #[cfg(all(feature = "hot-reload", debug_assertions))]
         crate::reload_events::initialize(self, &value);
+        self.capture_changed();
         *self.root_object.borrow_mut() = value;
     }
 
@@ -264,6 +277,7 @@ impl XamlIlContext {
     /// `PushParent`: adds an object to the parent stack and makes it the
     /// provide-value target object.
     pub fn push_parent(&self, value: MarkupValue) {
+        self.capture_changed();
         if let Some(object) = &value {
             Rc::make_mut(&mut *self.direct_parents.borrow_mut()).push(object.clone());
         }
@@ -276,6 +290,7 @@ impl XamlIlContext {
     /// `PopParent`: removes the last object from the parent stack; the
     /// provide-value target object becomes the new last object (or null).
     pub fn pop_parent(&self) {
+        self.capture_changed();
         let last = {
             let mut parents = self.parents.borrow_mut();
             if let Some(Some(_)) = parents.pop() {
@@ -319,6 +334,7 @@ impl XamlIlContext {
     }
 
     pub fn set_inner_service_provider(&self, value: Option<Rc<dyn IServiceProvider>>) {
+        self.capture_changed();
         *self.inner_service_provider.borrow_mut() = value;
     }
 
@@ -367,9 +383,45 @@ impl XamlIlContext {
     }
 
     pub fn set_extension<T: 'static>(&self, extension: Rc<T>) {
+        self.capture_changed();
         self.extensions
             .borrow_mut()
             .insert(TypeId::of::<T>(), extension);
+    }
+
+    /// Something deferred content declared in the context captures may have changed.
+    #[inline]
+    fn capture_changed(&self) {
+        self.capture_generation.set(self.capture_generation.get().wrapping_add(1));
+    }
+
+    /// The generation of what deferred content declared in the context captures: it changes
+    /// with every push or pop of a parent and every change of the root object, the inner
+    /// service provider, a scoped static provider or an extension. Equal generations mean an
+    /// equal capture.
+    #[inline]
+    pub(crate) fn capture_generation(&self) -> u64 {
+        self.capture_generation.get()
+    }
+
+    /// The capture of deferred content declared in the context now: its parent stack, root
+    /// object and name scope, as
+    /// [`XamlIlRuntimeHelpers::try_deferred_transformation_factory_for`] takes them with the
+    /// context as the provider. Declarations made while the generation stays the same share one
+    /// capture (#1519); the first one after a change takes it again. The parent service provider
+    /// is fixed when the context is created; what it answers belongs to a build that is
+    /// suspended while this one runs.
+    pub(crate) fn deferred_capture(self: &Rc<Self>) -> Result<DeferredCapture, crate::XamlLoadError> {
+        let generation = self.capture_generation.get();
+        if let Some((taken_at, capture)) = &*self.deferred_capture.borrow() {
+            if *taken_at == generation {
+                return Ok(capture.clone());
+            }
+        }
+        let provider: Rc<dyn IServiceProvider> = self.clone();
+        let capture = DeferredCapture::capture(&provider)?;
+        *self.deferred_capture.borrow_mut() = Some((generation, capture.clone()));
+        Ok(capture)
     }
 
     /// This context as a service provider handle.
