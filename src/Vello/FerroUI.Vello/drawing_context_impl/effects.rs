@@ -1819,7 +1819,7 @@ impl ferroui_base::platform::IDrawingContextImplWithLayerEffects for DrawingCont
             #[cfg(any(feature = "hybrid", feature = "gpu"))]
             if let Some(layer) = self.device_layer(Some(bounds)) {
                 if !crate::gpu::effect_passes::holds_lights(&layer.device, lighting.lights.len()) {
-                    return false;
+                    break 'entered None;
                 }
                 break 'entered Some((self.enter_device_scene(&layer), Some(layer), None));
             }
@@ -1837,9 +1837,12 @@ impl ferroui_base::platform::IDrawingContextImplWithLayerEffects for DrawingCont
             }
             None
         };
+        let lights = lighting.lights.len() as u64;
         let Some((outer, device, web_gl)) = entered else {
+            crate::perf::count(crate::perf::Phase::LightingLeftToCompositor, lights);
             return false;
         };
+        crate::perf::count(crate::perf::Phase::LightingOnDevice, lights);
         let scene_to_local = self.device_transform().inverse();
         self.color_matrix_stack.push(ColorMatrixFrame {
             outer,
@@ -1964,7 +1967,7 @@ impl ferroui_base::platform::IDrawingContextImplWithLayerEffects for DrawingCont
     /// On the WebGL2 context of the canvas, by the lighting fill program.
     #[cfg(all(feature = "hybrid-webgl", not(any(feature = "hybrid", feature = "gpu"))))]
     fn draw_lighting(&mut self, rect: Rect, lighting: &ferroui_base::platform::LightingParameters) -> bool {
-        self.draw_lighting_on_web_gl(rect, lighting)
+        count_lighting(self.draw_lighting_on_web_gl(rect, lighting), lighting)
     }
 
     /// In a GPU mode, the lights are evaluated per pixel by a render pass of
@@ -1974,6 +1977,16 @@ impl ferroui_base::platform::IDrawingContextImplWithLayerEffects for DrawingCont
     /// compositor's light map.
     #[cfg(any(feature = "hybrid", feature = "gpu"))]
     fn draw_lighting(&mut self, rect: Rect, lighting: &ferroui_base::platform::LightingParameters) -> bool {
+        let drawn = self.draw_lighting_on_device(rect, lighting);
+        count_lighting(drawn, lighting)
+    }
+}
+
+/// Scene lighting on the device or the WebGL2 context of the canvas, for the counting
+/// [`draw_lighting`](ferroui_base::platform::IDrawingContextImplWithLayerEffects::draw_lighting).
+impl DrawingContextImpl {
+    #[cfg(any(feature = "hybrid", feature = "gpu"))]
+    fn draw_lighting_on_device(&mut self, rect: Rect, lighting: &ferroui_base::platform::LightingParameters) -> bool {
         #[cfg(feature = "hybrid-webgl")]
         if self.scene().web_gl_gpu().is_some() {
             return self.draw_lighting_on_web_gl(rect, lighting);
@@ -2025,4 +2038,13 @@ impl ferroui_base::platform::IDrawingContextImplWithLayerEffects for DrawingCont
         self.sink().fill(&rect_path(rect), peniko::Fill::NonZero, transform, &paint, blend_mode, anti_alias);
         true
     }
+}
+
+/// Counts scene lighting a drawing context evaluated, or left to the compositor's light map
+/// (`perf`, #1158), and passes the answer on.
+#[cfg(any(feature = "hybrid", feature = "gpu", feature = "hybrid-webgl"))]
+fn count_lighting(drawn: bool, lighting: &LightingParameters) -> bool {
+    let phase = if drawn { crate::perf::Phase::LightingOnDevice } else { crate::perf::Phase::LightingLeftToCompositor };
+    crate::perf::count(phase, lighting.lights.len() as u64);
+    drawn
 }

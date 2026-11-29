@@ -41,7 +41,14 @@ impl ApplicationImpl for App {
             window.set_title(Some("FerroUI shadow scene".to_string()));
             window.set_width(1060.0);
             window.set_height(720.0);
-            window.set_content(Some(Control::boxed(scene::create(std::env::var_os("FERROUI_SHADOW_SCENE_STILL").is_none()))));
+            let animate = std::env::var_os("FERROUI_SHADOW_SCENE_STILL").is_none();
+            // `FERROUI_SHADOW_SCENE_LIGHTS` draws the lit boxes of #1158 instead of the shadows.
+            let view = if std::env::var_os("FERROUI_SHADOW_SCENE_LIGHTS").is_some() {
+                scene::create_lit(animate)
+            } else {
+                scene::create(animate)
+            };
+            window.set_content(Some(Control::boxed(view)));
             desktop.set_main_window(Some(window.clone()));
             // Closes the window once the report is written.
             let closing = window.clone();
