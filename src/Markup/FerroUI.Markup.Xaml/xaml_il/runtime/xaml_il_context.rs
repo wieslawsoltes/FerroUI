@@ -258,8 +258,16 @@ impl XamlIlContext {
     /// own type with itself, and a provider that is not a context but forwards to one is not
     /// taken for it.
     pub(crate) fn of(service_provider: &Rc<dyn IServiceProvider>) -> Option<Rc<XamlIlContext>> {
-        let context = service_provider.get_service_of::<Rc<XamlIlContext>>()?;
+        let context = Self::answered_by(&**service_provider)?;
         std::ptr::addr_eq(Rc::as_ptr(&context), Rc::as_ptr(service_provider)).then_some(context)
+    }
+
+    /// The context a service provider answers the service of the context type with: the
+    /// provider itself when it is a context, or the context it forwards to. One function for
+    /// [`of`](Self::of) and the context above this one.
+    #[inline(never)]
+    fn answered_by(service_provider: &dyn IServiceProvider) -> Option<Rc<XamlIlContext>> {
+        service_provider.get_service_of::<Rc<XamlIlContext>>()
     }
 
     fn services_changed(&self) {
@@ -276,7 +284,7 @@ impl XamlIlContext {
         self.outer_context
             .get_or_init(|| {
                 let parent = self.parent_service_provider.as_ref()?;
-                Some(Rc::downgrade(&parent.get_service_of::<Rc<XamlIlContext>>()?))
+                Some(Rc::downgrade(&Self::answered_by(&**parent)?))
             })
             .as_ref()
             .and_then(Weak::upgrade)
@@ -297,15 +305,33 @@ impl XamlIlContext {
         looks_at: fn(&BoxedValue) -> bool,
         compute: impl FnOnce() -> T,
     ) -> Rc<T> {
+        let mut compute = Some(compute);
+        let value = self.kept_for_stack(kind, looks_at, TypeId::of::<T>(), &mut || {
+            Rc::new(compute.take().expect("a value is computed once")()) as Rc<dyn Any>
+        });
+        value.downcast::<T>().ok().expect("the value of a kind has the type it was asked with")
+    }
+
+    /// The value of `kind` for the current stack ([`stack_key`](Self::stack_key)) when it was
+    /// kept with the type `type_id`, or else the one `compute` makes, then kept. Not generic:
+    /// one function for every kind.
+    #[inline(never)]
+    fn kept_for_stack(
+        &self,
+        kind: usize,
+        looks_at: fn(&BoxedValue) -> bool,
+        type_id: TypeId,
+        compute: &mut dyn FnMut() -> Rc<dyn Any>,
+    ) -> Rc<dyn Any> {
         let key = self.stack_key(kind, looks_at);
         let kept = self.stack_values.borrow()[kind]
             .as_ref()
-            .filter(|(at, _)| *at == key)
+            .filter(|(at, value)| *at == key && (**value).type_id() == type_id)
             .map(|(_, value)| value.clone());
-        if let Some(value) = kept.and_then(|value| value.downcast::<T>().ok()) {
+        if let Some(value) = kept {
             return value;
         }
-        let value = Rc::new(compute());
+        let value = compute();
         self.stack_values.borrow_mut()[kind] = Some((key, value.clone()));
         value
     }
@@ -313,7 +339,6 @@ impl XamlIlContext {
     /// The stack a value of `kind` of [`for_stack`](Self::for_stack) is kept for: the nearest
     /// entry `looks_at` takes, the services and the changes of the context above. Not generic,
     /// so that the walk is one function for every kind.
-    #[inline(never)]
     fn stack_key(&self, kind: usize, looks_at: fn(&BoxedValue) -> bool) -> StackKey {
         let entry = {
             let ids = self.parent_ids.borrow();
