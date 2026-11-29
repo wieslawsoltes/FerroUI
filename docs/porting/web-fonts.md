@@ -480,41 +480,58 @@ The shaper of the backend then shapes one text in each family. The check passes 
 
 The browser runs the same check as a module, through `browser-check.mjs` in headless Chrome.
 
-Run on `main` `93e6ae24d` with the check on top (`b2d51b64b`), 2026-11-29:
+CI runs the check in `ci.yml`:
+
+- the macOS job, with Skia and Vello, in the pull-request part and in the workspace part;
+- the Linux job, with Skia and Vello;
+- the Windows job, with Skia, Vello and Direct2D, where its Skia backend is built.
+
+Each run prints `WEBFONTS <backend> PASS|FAIL <check>: <evidence>` lines. The iOS and Android
+workflows run nothing on a simulator or emulator, so those runs are local.
+
+Results with Direct2D's variable instances (#1514), 2026-11-29:
 
 | Platform | Skia | Vello | Direct2D |
 |---|---|---|---|
-| macOS | not run (needs a Skia build) | pass | - |
-| Linux VM (Ubuntu 24.04 ARM64) | pass | pass | - |
-| Windows VM (Windows 11 ARM64) | pass | pass | fail: variable face |
-| Browser (headless Chrome) | not run (needs a Skia build) | pass | - |
-| iOS simulator | not run (needs a Skia build) | - | - |
-| Android emulator | not run (needs a Skia build) | - | - |
+| macOS (CI, macOS 15 runner; Vello also locally) | pass | pass | - |
+| Linux (VM: Ubuntu 24.04 ARM64; CI: x86-64) | pass | pass | - |
+| Windows (VM: Windows 11 ARM64; CI: x86-64) | pass | pass | pass |
+| Browser (headless Chrome) | not run | pass | - |
+| iOS simulator (iOS 26.4) | not run | pass | - |
+| Android emulator (Android 16) | not run | pass | - |
 
-On every platform where the check ran, the WOFF2 face and the fallback shape the text as Inter
-does, with 20 glyphs and an advance of 171.75 at 16 px. The variable face reports `wght` 700, and
-its advance is 170.84 at 400 and 178.08 at 700.
+On every platform and backend:
+
+- the WOFF2 face and the fallback shape the text as Inter does, with 20 glyphs and an advance of
+  171.75 at 16 px;
+- the variable face reports `wght` 700, and its advance is 170.84 at 400 and 178.08 at 700
+  (178.09 on Direct2D).
 
 The control texts differ from Inter:
 
-- macOS: the default family is Helvetica, with an advance of 160.98;
-- Linux: the default family is Noto Sans, with an advance of 172.37;
-- Windows: the default family is Segoe UI on Skia and Direct2D (161.16) and Arial on Vello
-  (160.98);
-- browser: the module has no system fonts, so an application there sets its default family
-  through the font manager options.
+| Platform | Default family | Advance |
+|---|---|---|
+| macOS and iOS | Helvetica | 160.98 |
+| Linux VM | Noto Sans | 172.37 |
+| Linux CI | DejaVu Sans | 183.91 |
+| Windows, Skia and Direct2D | Segoe UI | 161.16 |
+| Windows, Vello | Arial | 160.98 |
+| Android | Roboto Flex | 161.73 |
+| Browser | none: the module has no system fonts | - |
 
-On Direct2D the WOFF2 face, the fallback and the control pass, but the variable face fails:
+In the browser an application sets its default family through the font manager options.
 
-- at 700 the text has the advances of 400 (170.84), and no `wght` value is reported;
-- the Direct2D typeface does not implement `IPlatformTypeface::with_variation_settings` or
-  `variation_settings`, so the collection cannot make the 700 instance, even though
-  `FontManager::create_variable_typeface_from_stream` can make one from a stream;
-- the face has a `wght` axis, so the collection adds no simulated bold either;
-- a bold run in a variable web font is therefore drawn at the default instance on Direct2D.
+Before #1514, Direct2D failed the variable face. At 700 the text had the advances of 400, because
+the Direct2D typeface made no instances of its variation space, and the face's `wght` axis also
+ruled out a simulated bold. The same gap kept the optical size from being applied on Direct2D.
 
-"Not run" means that no existing Skia build matches the dependency graph of the check. Running it
-would need a Skia compile, or Skia binaries that have not been downloaded.
+"Not run" is for Skia where no CI job runs the check and no local Skia build matches it:
+
+- the browser (the Emscripten Skia build predates the current bindings);
+- the iOS simulator (no Skia build for the simulator);
+- the Android emulator (the Android Skia builds predate the current bindings).
+
+Local Skia builds are not made for this check.
 
 ## 12. Deliberately not supported
 
