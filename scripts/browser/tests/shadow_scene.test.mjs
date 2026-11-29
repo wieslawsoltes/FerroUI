@@ -7,6 +7,10 @@
 // FERROUI_BROWSER_ANGLE=metal (or another ANGLE back end) draws WebGL on the GPU of the machine;
 // the default is SwiftShader, the software rasteriser of CI runners.
 //
+// FERROUI_SCENE=lights runs the lit boxes of #1158 instead: twelve point and spot lights and an
+// ambient light, more than the uniform block of the lighting programs holds. Its guard is that
+// the WebGL2 route evaluates the lighting itself and leaves none to the compositor's light map.
+//
 // - pixels: the still scene drawn by the WebGL2 route (`RenderingMode=WebGL2`) and by the CPU mode
 //   (`Software2D`), compared with the error of the render tests of the backend: the root mean
 //   square of the difference of every channel, over the whole picture, at most 0.022
@@ -22,9 +26,11 @@ if (!site) { console.error("usage: node shadow_scene.test.mjs <site directory>")
 const WIDTH = 1120;
 const HEIGHT = 700;
 const ALLOWED_ERROR = 0.022;
+const LIGHTS = process.env.FERROUI_SCENE === "lights";
+const SCENE = LIGHTS ? "&Scene=lights" : "";
 
 async function scene(query) {
-    const page = await open(site, { query: `?Renderer=Vello&${query}`, width: WIDTH, height: HEIGHT });
+    const page = await open(site, { query: `?Renderer=Vello&${query}${SCENE}`, width: WIDTH, height: HEIGHT });
     try {
         await page.waitForView();
         await page.waitFor("globalThis.shadowScene && globalThis.shadowScene.shadowSceneReport() !== ''", 180000);
@@ -48,6 +54,22 @@ function shadowsOnCpu(report) {
     return Number(match[1]);
 }
 
+function lighting(report) {
+    const match = /lighting evaluated by the context: (\d+) \(lights (\d+)\); left to the compositor's light map: (\d+)/.exec(report);
+    assert(match, `no lighting line in the report:\n${report}`);
+    return { evaluated: Number(match[1]), lights: Number(match[2]), left: Number(match[3]) };
+}
+
+// The guard of the scene: no shadow on the CPU, and with the lights none left to the compositor.
+function guard(report, label) {
+    assert(shadowsOnCpu(report) === 0, `${label}: a shadow was drawn by the CPU in the WebGL2 route`);
+    if (LIGHTS) {
+        const lit = lighting(report);
+        assert(lit.left === 0, `${label}: ${lit.left} lighting draws were left to the compositor's light map`);
+        assert(lit.evaluated > 0, `${label}: no lighting was evaluated by the context`);
+    }
+}
+
 function error(a, b) {
     assert(a.width === b.width && a.height === b.height, "the two pictures differ in size");
     let squares = 0; let max = 0; let over = 0;
@@ -65,12 +87,13 @@ function error(a, b) {
 }
 
 await run([
-    ["the WebGL2 route draws the shadows of the CPU mode, and none on the CPU", async () => {
+    [LIGHTS ? "the WebGL2 route lights the boxes as the CPU mode does, and evaluates the lights itself" : "the WebGL2 route draws the shadows of the CPU mode, and none on the CPU", async () => {
         const webgl = await scene("RenderingMode=WebGL2");
         const cpu = await scene("RenderingMode=Software2D");
         const difference = error(webgl.shot, cpu.shot);
         console.log(`  pictures: error ${difference.rms.toFixed(4)} (allowed ${ALLOWED_ERROR}), largest channel difference ${difference.max}, ${(difference.over * 100).toFixed(2)} % of the pixels more than 8 of 255 apart`);
         console.log(`  WebGL2: shadows on the CPU ${shadowsOnCpu(webgl.report)}; CPU mode: ${shadowsOnCpu(cpu.report)} (not a GPU mode)`);
+        // A still page draws no frame in the counted ticks: the lighting guard is in the moving run.
         assert(shadowsOnCpu(webgl.report) === 0, "a shadow was drawn by the CPU in the WebGL2 route");
         assert(difference.rms <= ALLOWED_ERROR, `the WebGL2 picture is ${difference.rms} from the CPU mode`);
     }],
@@ -79,7 +102,11 @@ await run([
             const { report } = await scene(`RenderingMode=${mode}&Animate=true`);
             const times = frameTimes(report);
             console.log(`  ${mode}: ${times.frames} frames, median ${times.median} ms, p95 ${times.p95} ms, max ${times.max} ms; shadows on the CPU ${shadowsOnCpu(report)}`);
-            if (mode === "WebGL2") assert(shadowsOnCpu(report) === 0, "a shadow was drawn by the CPU in the WebGL2 route");
+            if (LIGHTS) {
+                const lit = lighting(report);
+                console.log(`    lighting evaluated ${lit.evaluated}, left to the compositor ${lit.left}`);
+            }
+            if (mode === "WebGL2") guard(report, "WebGL2, moving");
         }
     }],
 ]);
