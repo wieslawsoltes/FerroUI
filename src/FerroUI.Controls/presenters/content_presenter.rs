@@ -14,7 +14,7 @@ use ferroui_base::media::{
     BackgroundSizing, BoxShadows, DrawingContext, FontFamily, FontStretch, FontStyle, FontWeight, IBrush,
     TextAlignment, TextTrimming, TextWrapping,
 };
-use ferroui_base::utilities::MathUtilities;
+use ferroui_base::utilities::{MathUtilities, OptionCell};
 use ferroui_base::{
     ferro_class, ferro_impl_classes, ferro_property, instantiate, BoxedValue, CornerRadius, DirectProperty,
     FerroObject, FerroObjectImpl, FerroObjectImplExt, FerroProperty, FerroPropertyChangedEventArgs, Point, Rect, Ref,
@@ -30,14 +30,14 @@ pub struct ContentPresenter {
     base: Control,
     child: RefCell<Option<Ref<Control>>>,
     created_child: Cell<bool>,
-    recycling_data_template: RefCell<Option<Rc<dyn IDataTemplate>>>,
+    recycling_data_template: OptionCell<Rc<dyn IDataTemplate>>,
     /// The data context to use for the next child update instead of the one
     /// derived from the content, when set.
-    override_data_context: RefCell<Option<Option<BoxedValue>>>,
+    override_data_context: OptionCell<Option<BoxedValue>>,
     // Not upstream (section 9.107): without the tag of an option, as the sizes of a layoutable.
     layout_thickness: ferroui_base::utilities::AbsentCell<Thickness>,
     scale: Cell<f64>,
-    host: RefCell<Option<WeakRef<FerroObject>>>,
+    host: OptionCell<WeakRef<FerroObject>>,
     border_renderer: LazyBorderRenderHelper,
 }
 
@@ -89,7 +89,7 @@ ferroui_base::ferro_overrides! { impl FerroObjectImpl for ContentPresenter {
 impl StyledElementImpl for ContentPresenter {
     fn on_attached_to_logical_tree(this: &Self, e: &LogicalTreeAttachmentEventArgs) {
         Self::parent_on_attached_to_logical_tree(this, e);
-        *this.recycling_data_template.borrow_mut() = None;
+        this.recycling_data_template.set(None);
         this.created_child.set(false);
         this.invalidate_measure();
     }
@@ -325,11 +325,11 @@ impl ContentPresenter {
             base: Control::construct(),
             child: RefCell::new(None),
             created_child: Cell::new(false),
-            recycling_data_template: RefCell::new(None),
-            override_data_context: RefCell::new(None),
+            recycling_data_template: OptionCell::new(),
+            override_data_context: OptionCell::new(),
             layout_thickness: ferroui_base::utilities::AbsentCell::new(),
             scale: Cell::new(0.0),
-            host: RefCell::new(None),
+            host: OptionCell::new(),
             border_renderer: LazyBorderRenderHelper::default(),
         }
     }
@@ -567,14 +567,14 @@ impl ContentPresenter {
 
     /// The host content control.
     pub fn host(&self) -> Option<Ref<FerroObject>> {
-        self.host.borrow().as_ref().and_then(WeakRef::upgrade)
+        self.host.upgrade()
     }
 
     /// Sets the content and the data context of the presenter at once: the
     /// child is created with `data_context` instead of the data context
     /// derived from the content.
     pub fn set_content_with_data_context(&self, content: Option<BoxedValue>, data_context: Option<BoxedValue>) {
-        *self.override_data_context.borrow_mut() = Some(data_context.clone());
+        self.override_data_context.set(Some(data_context.clone()));
 
         // If Content didn't change, `update_child` wasn't called and the
         // override wasn't consumed. Apply the data context directly. The
@@ -583,9 +583,9 @@ impl ContentPresenter {
 
         impl Drop for Finally<'_> {
             fn drop(&mut self) {
-                let is_set = self.0.override_data_context.borrow().is_some();
+                let is_set = self.0.override_data_context.is_some();
                 if is_set {
-                    *self.0.override_data_context.borrow_mut() = None;
+                    self.0.override_data_context.set(None);
                     self.0.set_data_context(self.1.take());
                 }
             }
@@ -627,7 +627,7 @@ impl ContentPresenter {
 
         // Consume the override immediately so any reentrant/cascading calls
         // to `update_child` don't incorrectly apply the stale override.
-        let override_data_context = self.override_data_context.borrow_mut().take();
+        let override_data_context = self.override_data_context.take();
 
         // Set the data context: use the caller-provided override if set,
         // otherwise set to content when a template is present or content
@@ -726,18 +726,18 @@ impl ContentPresenter {
             };
 
             if let Some(rdt) = data_template.as_recycling_data_template() {
-                let is_same = self.recycling_data_template.borrow().as_ref().is_some_and(|current| {
-                    std::ptr::addr_eq(Rc::as_ptr(current), Rc::as_ptr(&data_template))
+                let is_same = self.recycling_data_template.with(|current| {
+                    current.is_some_and(|current| std::ptr::addr_eq(Rc::as_ptr(current), Rc::as_ptr(&data_template)))
                 });
                 let to_recycle = if is_same { old_child.cloned() } else { None };
                 new_child = rdt.build_with_existing(content, to_recycle);
-                *self.recycling_data_template.borrow_mut() = Some(data_template.clone());
+                self.recycling_data_template.set(Some(data_template.clone()));
             } else {
                 new_child = data_template.build(&content.cloned());
-                *self.recycling_data_template.borrow_mut() = None;
+                self.recycling_data_template.set(None);
             }
         } else {
-            *self.recycling_data_template.borrow_mut() = None;
+            self.recycling_data_template.set(None);
         }
 
         new_child
@@ -822,7 +822,7 @@ impl ContentPresenter {
             });
             child.set_inheritance_parent(child.parent().map(Ref::upcast::<FerroObject>));
             self.set_child(None);
-            *self.recycling_data_template.borrow_mut() = None;
+            self.recycling_data_template.set(None);
         }
 
         self.update_pseudo_classes();
@@ -838,7 +838,7 @@ impl ContentPresenter {
         let registered = new_value.as_ref().is_some_and(|parent| {
             as_content_presenter_host(parent).is_some_and(|host| host.register_content_presenter(self))
         });
-        *self.host.borrow_mut() = if registered { new_value.as_ref().map(Ref::downgrade) } else { None };
+        self.host.set(if registered { new_value.as_ref().map(Ref::downgrade) } else { None });
     }
 }
 

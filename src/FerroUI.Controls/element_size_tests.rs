@@ -43,7 +43,7 @@ fn the_common_elements_fit_their_blocks() {
     // The layers below a control leave the room the common classes need in a block of 1,024.
     assert!(block_of::<InputElement>() <= 816, "InputElement: {}", size_of::<InputElement>());
 
-    let in_1024: [(&str, usize); 35] = [
+    let in_1024: [(&str, usize); 39] = [
         ("Control", block_of::<Control>()),
         ("TemplatedControl", block_of::<TemplatedControl>()),
         ("Decorator", block_of::<Decorator>()),
@@ -79,19 +79,19 @@ fn the_common_elements_fit_their_blocks() {
         ("Rectangle", block_of::<Rectangle>()),
         ("Path", block_of::<Path>()),
         ("TabItem", block_of::<TabItem>()),
+        ("ScrollViewer", block_of::<ScrollViewer>()),
+        ("ScrollContentPresenter", block_of::<ScrollContentPresenter>()),
+        ("TextPresenter", block_of::<TextPresenter>()),
+        ("TextBox", block_of::<TextBox>()),
     ];
     for (name, block) in in_1024 {
         assert!(block <= 1_024, "{name} asks for {block} bytes, more than a block of 1,024");
     }
 
-    // Not there yet (#1503): the scrolling and text editing parts of a template and the selecting
-    // item controls, each in the block it is in.
-    let larger: [(&str, usize, usize); 8] = [
-        ("ScrollViewer", block_of::<ScrollViewer>(), 1_280),
-        ("TextPresenter", block_of::<TextPresenter>(), 1_280),
+    // Not there yet (#1503): the selecting item controls and the virtualizing panel, each in the
+    // block it is in.
+    let larger: [(&str, usize, usize); 4] = [
         ("VirtualizingStackPanel", block_of::<VirtualizingStackPanel>(), 1_280),
-        ("TextBox", block_of::<TextBox>(), 1_536),
-        ("ScrollContentPresenter", block_of::<ScrollContentPresenter>(), 1_536),
         ("ListBox", block_of::<ListBox>(), 1_536),
         ("ComboBox", block_of::<ComboBox>(), 1_792),
         ("MenuItem", block_of::<MenuItem>(), 1_792),
