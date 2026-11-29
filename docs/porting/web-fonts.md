@@ -440,7 +440,7 @@ Each step is one draft pull request, stacked on the one below.
 
 ## 11. What must be measured
 
-Nothing below has been measured yet.
+Only the platform check in section 11.1 has been run. Nothing else below has been measured yet.
 
 - **Size:** hello world, gallery and catalog, release stripped and `__text`, before and after
   each part that touches `ferroui-base` or a backend. Any growth without the crate drops the
@@ -459,6 +459,62 @@ Nothing below has been measured yet.
 - **Browser:** the `fetch()` credentials and CORS behaviour, Content Security Policy behaviour,
   reuse of preloaded responses, and cache hits on a second load.
 - **Platforms:** macOS, Windows VM, Linux VM, iOS simulator, Android emulator, browser.
+
+### 11.1 The platform check
+
+`tests/FerroUI.WebFonts.Platforms` checks that a declared web font draws the text on a platform
+and backend. A `WebFontCollection` over the font manager of the backend declares three families:
+
+- a WOFF2 face (Inter, encoded at run time with the encoder of the WOFF2 decoder tests);
+- a variable face (Inter Variable, `font-weight: 100 900`);
+- a family whose first source is missing and whose second source is Inter.
+
+The shaper of the backend then shapes one text in each family. The check passes when:
+
+- the WOFF2 face and the fallback family each shape the text with the glyphs and advances of
+  Inter loaded directly through the same backend;
+- the variable face at weight 700 has no simulated bold and is wider than at 400;
+- a family that no style sheet declares gets no face;
+- the default family of the backend, where the backend has system fonts, shapes the text
+  differently.
+
+The browser runs the same check as a module, through `browser-check.mjs` in headless Chrome.
+
+Run on `main` `93e6ae24d` with the check on top (`b2d51b64b`), 2026-11-29:
+
+| Platform | Skia | Vello | Direct2D |
+|---|---|---|---|
+| macOS | not run (needs a Skia build) | pass | - |
+| Linux VM (Ubuntu 24.04 ARM64) | pass | pass | - |
+| Windows VM (Windows 11 ARM64) | pass | pass | fail: variable face |
+| Browser (headless Chrome) | not run (needs a Skia build) | pass | - |
+| iOS simulator | not run (needs a Skia build) | - | - |
+| Android emulator | not run (needs a Skia build) | - | - |
+
+On every platform where the check ran, the WOFF2 face and the fallback shape the text as Inter
+does, with 20 glyphs and an advance of 171.75 at 16 px. The variable face reports `wght` 700, and
+its advance is 170.84 at 400 and 178.08 at 700.
+
+The control texts differ from Inter:
+
+- macOS: the default family is Helvetica, with an advance of 160.98;
+- Linux: the default family is Noto Sans, with an advance of 172.37;
+- Windows: the default family is Segoe UI on Skia and Direct2D (161.16) and Arial on Vello
+  (160.98);
+- browser: the module has no system fonts, so an application there sets its default family
+  through the font manager options.
+
+On Direct2D the WOFF2 face, the fallback and the control pass, but the variable face fails:
+
+- at 700 the text has the advances of 400 (170.84), and no `wght` value is reported;
+- the Direct2D typeface does not implement `IPlatformTypeface::with_variation_settings` or
+  `variation_settings`, so the collection cannot make the 700 instance, even though
+  `FontManager::create_variable_typeface_from_stream` can make one from a stream;
+- the face has a `wght` axis, so the collection adds no simulated bold either;
+- a bold run in a variable web font is therefore drawn at the default instance on Direct2D.
+
+"Not run" means that no existing Skia build matches the dependency graph of the check. Running it
+would need a Skia compile, or Skia binaries that have not been downloaded.
 
 ## 12. Deliberately not supported
 
