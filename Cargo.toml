@@ -6,7 +6,7 @@ resolver = "2"
 # this workspace or its lock file (tests/FerroUI.TreeDataGrid.GpuiComparison/README.md).
 # `benchmarks/comparison` holds the framework comparison's own FerroUI application (a submodule)
 # and a manifest that builds it from this checkout (benchmarks/comparison/README.md).
-exclude = ["components/FerroBoard", "external/rust-skia-bindings", "tests/FerroUI.TreeDataGrid.GpuiComparison", "tests/FerroUI.Text.Comparison", "benchmarks/comparison"]
+exclude = ["components/FerroBoard", "components/FerroRibbon", "external/rust-skia-bindings", "tests/FerroUI.TreeDataGrid.GpuiComparison", "tests/FerroUI.Text.Comparison", "benchmarks/comparison"]
 members = [
     "src/Windows/FerroUI.Direct2D",
     "tests/FerroUI.ResourceBenchmarks",
@@ -78,6 +78,8 @@ members = [
     "src/Dock/FerroDock.Serializer.SystemTextJson.Generators.Rust",
     "src/Dock/FerroDock.Serializer.SystemTextJson.ReactiveUI",
     "src/Dock/FerroDock.Settings",
+    "tests/FerroUI.Controls.DefaultNamespace.Tests",
+    "tests/FerroUI.Controls.ItemsView.DefaultNamespace.Tests",
     "tests/Dock/FerroDock.Markup.Tests",
     "tests/Dock/FerroDock.Serializer.Generated.Tests",
     "tests/Dock/FerroDock.Settings.Markup.Tests",
@@ -106,6 +108,10 @@ members = [
     "src/FerroUI.Ident.Macros",
     "src/FerroUI.Base",
     "src/FerroUI.Controls",
+    "src/FerroUI.Edit.Core",
+    "src/FerroUI.Edit",
+    "src/FerroUI.TextMate",
+    "src/FerroUI.TextMate.Grammars",
     "src/FerroUI.View",
     "src/FerroUI.View.Macros",
     "src/FerroUI.View.Syntax",
@@ -114,11 +120,17 @@ members = [
     # An Osprey Native host on FerroUI (docs/osprey-native-host.md).
     "src/FerroUI.OspreyNative",
     "src/FerroUI.Controls.ColorPicker",
+    "src/FerroUI.Controls.ItemsView",
     "src/FerroUI.Controls.Charts",
     "src/FerroUI.LiveCharts",
     "src/FerroUI.Controls.LiveCharts",
     "src/FerroUI.Controls.Repeater",
     "src/FerroUI.Controls.Inking",
+    "src/FerroUI.Controls.SplitMenu",
+    "src/FerroUI.Controls.PasswordBox",
+    "src/FerroUI.Controls.TeachingTip",
+    "src/FerroUI.Controls.FlipView",
+    "src/FerroUI.Controls.Icons",
     "src/TreeDataGrid/FerroUI.TreeDataGrid.Core",
     "src/TreeDataGrid/FerroUI.Controls.TreeDataGrid",
     "src/StaticViewLocator/FerroUI.StaticViewLocator",
@@ -148,6 +160,8 @@ members = [
     "src/Linux/FerroUI.LinuxFramebuffer",
     "src/Windows/FerroUI.WinUI",
     "src/FerroUI.Fonts.Inter",
+    "src/FerroUI.Fonts.Web.Core",
+    "src/FerroUI.Fonts.Web",
     "src/FerroUI.Dialogs",
     "src/FerroUI.Diagnostics",
     "src/FerroUI.Inspect",
@@ -203,6 +217,7 @@ members = [
     "tests/FerroUI.IntegrationTests.Win32",
     "tests/FerroUI.DesignerSupport.Tests",
     "tests/FerroUI.StaticViewLocator.Tests",
+    "tests/FerroUI.WebFonts.Platforms",
     "samples/HelloWorld",
     "samples/GauntletBenchmark",
     "samples/ProTranslateDemo",
@@ -259,6 +274,8 @@ members = [
     "samples/ReactiveUIExample",
     "samples/StaticViewLocatorDemo",
     "samples/TextTestApp",
+    "samples/EditorDemo",
+    "samples/EditorDemo.Browser",
     "samples/Sandbox",
     "samples/AppWithoutLifetime",
     "samples/IntegrationTestApp",
@@ -308,9 +325,9 @@ ferroui-media-video-apple = { version = "=0.6.0-preview.1", path = "src/FerroUI.
 ferroui-media-camera-apple = { version = "=0.6.0-preview.1", path = "src/FerroUI.Media.Camera.Apple" }
 ferroui-media-controls = { version = "=0.6.0-preview.1", path = "src/FerroUI.Media.Controls" }
 ferroui-media-apple = { version = "=0.6.0-preview.1", path = "src/FerroUI.Media.Apple" }
-ferroui-media-browser = { version = "=0.6.0-preview.1", path = "src/FerroUI.Media.Browser" }
-ferroui-media-video-browser = { version = "=0.6.0-preview.1", path = "src/FerroUI.Media.Video.Browser" }
-ferroui-media-camera-browser = { version = "=0.6.0-preview.1", path = "src/FerroUI.Media.Camera.Browser" }
+ferroui-media-browser = { version = "=0.6.0-preview.1", path = "src/FerroUI.Media.Browser", default-features = false }
+ferroui-media-video-browser = { version = "=0.6.0-preview.1", path = "src/FerroUI.Media.Video.Browser", default-features = false }
+ferroui-media-camera-browser = { version = "=0.6.0-preview.1", path = "src/FerroUI.Media.Camera.Browser", default-features = false }
 ferroui-media = { version = "=0.6.0-preview.1", path = "src/FerroUI.Media" }
 ferroui-media3d = { version = "=0.6.0-preview.1", path = "src/FerroUI.Media3D" }
 ferroui-render3d = { version = "=0.6.0-preview.1", path = "src/FerroUI.Rendering3D" }
@@ -378,7 +395,13 @@ ferroui-controls-charts = { version = "=0.6.0-preview.1", path = "src/FerroUI.Co
 ferroui-livecharts = { version = "=0.6.0-preview.1", path = "src/FerroUI.LiveCharts" }
 ferroui-controls-livecharts = { version = "=0.6.0-preview.1", path = "src/FerroUI.Controls.LiveCharts" }
 ferroui-controls-repeater = { version = "=0.6.0-preview.1", path = "src/FerroUI.Controls.Repeater" }
+ferroui-controls-items-view = { version = "=0.6.0-preview.1", path = "src/FerroUI.Controls.ItemsView" }
 ferroui-controls-inking = { version = "=0.6.0-preview.1", path = "src/FerroUI.Controls.Inking" }
+ferroui-controls-split-menu = { version = "=0.6.0-preview.1", path = "src/FerroUI.Controls.SplitMenu" }
+ferroui-controls-password-box = { version = "=0.6.0-preview.1", path = "src/FerroUI.Controls.PasswordBox" }
+ferroui-controls-teaching-tip = { version = "=0.6.0-preview.1", path = "src/FerroUI.Controls.TeachingTip" }
+ferroui-controls-flip-view = { version = "=0.6.0-preview.1", path = "src/FerroUI.Controls.FlipView" }
+ferroui-controls-icons = { version = "=0.6.0-preview.1", path = "src/FerroUI.Controls.Icons" }
 ferroui-treedatagrid-core = { version = "=0.6.0-preview.1", path = "src/TreeDataGrid/FerroUI.TreeDataGrid.Core" }
 ferroui-controls-treedatagrid = { version = "=0.6.0-preview.1", path = "src/TreeDataGrid/FerroUI.Controls.TreeDataGrid" }
 ferroui-static-view-locator = { version = "=0.6.0-preview.1", path = "src/StaticViewLocator/FerroUI.StaticViewLocator" }
@@ -388,6 +411,10 @@ ferroui-markup-syntax = { version = "=0.6.0-preview.1", path = "src/Markup/Ferro
 ferroui-markup = { version = "=0.6.0-preview.1", path = "src/Markup/FerroUI.Markup" }
 ferroui-markup-xaml = { version = "=0.6.0-preview.1", path = "src/Markup/FerroUI.Markup.Xaml" }
 ferroui-markup-xaml-winui = { version = "=0.6.0-preview.1", path = "src/Markup/FerroUI.Markup.Xaml.WinUI" }
+ferroui-edit-core = { version = "=0.6.0-preview.1", path = "src/FerroUI.Edit.Core" }
+ferroui-edit = { version = "=0.6.0-preview.1", path = "src/FerroUI.Edit" }
+ferroui-textmate = { version = "=0.6.0-preview.1", path = "src/FerroUI.TextMate" }
+ferroui-textmate-grammars = { version = "=0.6.0-preview.1", path = "src/FerroUI.TextMate.Grammars", default-features = false }
 # Without the default features: the default is the run-time back end, which links the XAML runtime library
 # and the controls, and the build tool (`ferroui-build`) takes the compiler alone. Every crate that loads
 # markup at run time states the `runtime` feature.
@@ -408,7 +435,7 @@ ferroui-wayland = { version = "=0.6.0-preview.1", path = "src/FerroUI.Wayland" }
 ferroui-ios = { version = "=0.6.0-preview.1", path = "src/iOS/FerroUI.iOS", default-features = false }
 ferroui-freedesktop = { version = "=0.6.0-preview.1", path = "src/FerroUI.FreeDesktop" }
 ferroui-android = { version = "=0.6.0-preview.1", path = "src/Android/FerroUI.Android" }
-ferroui-browser = { version = "=0.6.0-preview.1", path = "src/Browser/FerroUI.Browser" }
+ferroui-browser = { version = "=0.6.0-preview.1", path = "src/Browser/FerroUI.Browser", default-features = false }
 ferroui-headless = { version = "=0.6.0-preview.1", path = "src/Headless/FerroUI.Headless" }
 ferroui-headless-vnc = { version = "=0.6.0-preview.1", path = "src/Headless/FerroUI.Headless.Vnc" }
 # Reserved names: empty placeholders until the ports exist (docs/release.md, section 2.2).
@@ -417,6 +444,8 @@ ferroui-vulkan = { version = "=0.6.0-preview.1", path = "src/FerroUI.Vulkan" }
 ferroui-linuxframebuffer = { version = "=0.6.0-preview.1", path = "src/Linux/FerroUI.LinuxFramebuffer" }
 ferroui-winui = { version = "=0.6.0-preview.1", path = "src/Windows/FerroUI.WinUI" }
 ferroui-fonts-inter = { version = "=0.6.0-preview.1", path = "src/FerroUI.Fonts.Inter" }
+ferroui-fonts-web-core = { version = "=0.6.0-preview.1", path = "src/FerroUI.Fonts.Web.Core" }
+ferroui-fonts-web = { version = "=0.6.0-preview.1", path = "src/FerroUI.Fonts.Web" }
 ferroui-dialogs = { version = "=0.6.0-preview.1", path = "src/FerroUI.Dialogs" }
 ferroui-diagnostics = { version = "=0.6.0-preview.1", path = "src/FerroUI.Diagnostics" }
 ferroui-xaml-interactivity = { version = "=0.6.0-preview.1", path = "src/Behaviors/FerroUI.Xaml.Interactivity" }
@@ -455,6 +484,8 @@ encoding_rs = { version = "=0.8.42", default-features = false }
 icu_segmenter = { version = "2.4", default-features = false, features = ["compiled_data"] }
 icu_locale_core = "2.4"
 icu_properties = "2.4"
+icu_casemap = { version = "2.4", default-features = false, features = ["compiled_data"] }
+icu_normalizer = { version = "2.4", default-features = false, features = ["compiled_data"] }
 icu_locale = "2.4"
 icu_decimal = { version = "2.4", features = ["alloc"] }
 icu_calendar = { version = "2.4", default-features = false, features = ["compiled_data"] }
@@ -524,6 +555,11 @@ vello_cpu = { version = "=0.3.0", default-features = false, features = ["std", "
 linesweeper = { version = "=0.5.0" }
 png = { version = "=0.18.1" }
 skrifa = { version = "=0.44.0" }
+# Pinned in step with `skrifa` 0.44, which links this version. Only `ferroui-fonts-web-core` names
+# it, and only there is its feature `experimental_traverse` on: the walk of the sanitizer.
+# Moving this pin means auditing the fields listed in `[package.metadata.read-fonts-guards]` of
+# that crate: a test fails until the list says it was done.
+read-fonts = { version = "=0.41.0", default-features = false, features = ["std", "experimental_traverse"] }
 glifo = { version = "=0.4.0", default-features = false, features = ["std"] }
 fontique = { version = "=0.12.0" }
 # The codecs of the Vello render backend beside PNG (vello-backend.md, section 1.4), one crate a
@@ -565,6 +601,10 @@ sysinfo = { version = "0.37", default-features = false, features = ["disk"] }
 # zlib streams of the Tight encoding (pure Rust, `miniz_oxide`), DES of the VNC password challenge and
 # the random bytes of the challenge.
 flate2 = { version = "1.1", default-features = false, features = ["rust_backend"] }
+# The Brotli decoder of WOFF2, only behind the feature `woff2` of `ferroui-fonts-web`. An exact
+# version (owner decision); `std` alone, for its allocator: its `unsafe`, `ffi-api` and `seccomp`
+# features stay off.
+brotli-decompressor = { version = "=5.0.3", default-features = false, features = ["std"] }
 des = { version = "0.9" }
 getrandom = { version = "0.4" }
 
@@ -649,6 +689,24 @@ opt-level = "z"
 opt-level = "z"
 
 [profile.dist.package.ferroui-themes-material]
+opt-level = "z"
+
+# Cold framework code: file and message dialogs, the remote protocol of the designer and of remote
+# viewing, the headless platform and its VNC server, and DevTools run on demand, never on the path of
+# a frame of an ordinary application (#581, docs/binary-size.md).
+[profile.dist.package.ferroui-dialogs]
+opt-level = "z"
+
+[profile.dist.package.ferroui-remote-protocol]
+opt-level = "z"
+
+[profile.dist.package.ferroui-headless]
+opt-level = "z"
+
+[profile.dist.package.ferroui-headless-vnc]
+opt-level = "z"
+
+[profile.dist.package.ferroui-diagnostics]
 opt-level = "z"
 
 # The WebAssembly module of the browser (scripts/build-browser.sh): optimised for size, because the

@@ -14,6 +14,9 @@
 //! | a `TransformOperations` handle or transform text | `Option<Rc<dyn ITransform>>` |
 //! | `&str`                        | `Option<BoxedValue>` (text content)|
 //!
+//! The short typed values (`rgb`, `ctrl`, `translate`, `shadow`, `blur`, `linear_gradient`, and
+//! the lengths of a grid) add their conversions beside their types.
+//!
 //! Malformed color and transform literals panic with the source text.
 //!
 //! The brush of a color is one object for every element that names the

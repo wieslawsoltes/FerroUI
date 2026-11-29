@@ -61,6 +61,13 @@ name = "live_inspector"
 path = "examples/live_inspector/main.rs"
 required-features = ["inspector-example"]
 
+# The scene of many box shadows of #1139, drawn by Vello without Skia
+# (scripts/build-browser.sh shadow_scene --features vello --no-default-features).
+[[example]]
+name = "shadow_scene"
+path = "examples/shadow_scene/main.rs"
+required-features = ["vello"]
+
 # A page of the threaded build (scripts/build-browser.sh render_worker_clear --threads).
 [[example]]
 name = "render_worker_clear"

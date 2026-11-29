@@ -2,8 +2,8 @@
 # Builds a browser application and assembles its site.
 #
 #   scripts/build-browser.sh <application> [--debug | --debug-symbols] [--out <directory>] [--threads | --both]
-#                            [--features <list>] [--webapp-prebuilt | --reuse-webapp]
-#                            [--editor-messages <file>]
+#                            [--features <list>] [--no-default-features]
+#                            [--webapp-prebuilt | --reuse-webapp] [--editor-messages <file>]
 #
 # <application> is either an example of the browser crate (src/Browser/FerroUI.Browser/examples/
 # <application>, with its host page in wwwroot/) or a binary package of the workspace with its host
@@ -43,6 +43,8 @@
 # which a page then chooses with `?Renderer=Vello`. The site of such a module is written next to the
 # site without the features: target/browser-<list>/<application> (browser-threads-<list> with
 # --threads, browser-both-<list> with --both; a comma of the list becomes a hyphen).
+# --no-default-features leaves out the default features of the package (cargo's option): with
+# `--features vello` the browser crate's examples are built with Vello alone, without Skia (#1226).
 #
 # Needs: the Emscripten SDK activated in the shell (emsdk 6.0.10: `source emsdk_env.sh`), the Rust
 # target wasm32-unknown-emscripten, the wasm-bindgen command-line tool of the version of the
@@ -91,6 +93,7 @@ WEBAPP_PREBUILT=""
 REUSE_WEBAPP=""
 EDITOR_MESSAGES=""
 DEBUG_SYMBOLS=""
+NO_DEFAULT_FEATURES=""
 while [ $# -gt 0 ]; do
   case "$1" in
     --debug) PROFILE="debug";;
@@ -99,6 +102,7 @@ while [ $# -gt 0 ]; do
     --threads) THREADS="1";;
     --both) BOTH="1";;
     --features) shift; FEATURES="$1";;
+    --no-default-features) NO_DEFAULT_FEATURES="1";;
     --webapp-prebuilt) WEBAPP_PREBUILT="1";;
     --reuse-webapp) REUSE_WEBAPP="1";;
     --editor-messages) shift; EDITOR_MESSAGES="$1";;
@@ -108,7 +112,7 @@ while [ $# -gt 0 ]; do
   shift
 done
 if [ -z "$APPLICATION" ]; then
-  echo "usage: scripts/build-browser.sh <application> [--debug | --debug-symbols] [--out <directory>] [--threads | --both] [--features <list>] [--webapp-prebuilt | --reuse-webapp] [--editor-messages <file>]" >&2
+  echo "usage: scripts/build-browser.sh <application> [--debug | --debug-symbols] [--out <directory>] [--threads | --both] [--features <list>] [--no-default-features] [--webapp-prebuilt | --reuse-webapp] [--editor-messages <file>]" >&2
   exit 2
 fi
 case "$FEATURES" in
@@ -160,6 +164,7 @@ if [ -n "$BOTH" ]; then
   if [ -n "$DEBUG_SYMBOLS" ]; then MODE+=(--debug-symbols)
   elif [ "$PROFILE" = "debug" ]; then MODE+=(--debug); fi
   [ -n "$FEATURES" ] && MODE+=(--features "$FEATURES")
+  [ -n "$NO_DEFAULT_FEATURES" ] && MODE+=(--no-default-features)
   "$0" "$APPLICATION" ${MODE[@]+"${MODE[@]}"}
   "$0" "$APPLICATION" ${MODE[@]+"${MODE[@]}"} --threads
   echo "== site with both modules"
@@ -223,14 +228,31 @@ command -v em++ >/dev/null || { echo "em++ (the linker of the target) is not on 
 command -v wasm-bindgen >/dev/null || { echo "wasm-bindgen is not on PATH" >&2; exit 1; }
 [ -d "$WWWROOT" ] || { echo "no host page at $WWWROOT" >&2; exit 1; }
 
+# Current Windows SDKs ship native executables. cc-rs otherwise selects the
+# older batch wrappers when compiling HarfBuzz and other C/C++ dependencies.
+case "$OSTYPE" in
+  msys*|cygwin*)
+    if command -v emcc.exe >/dev/null && command -v em++.exe >/dev/null && command -v emar.exe >/dev/null; then
+      export CC_wasm32_unknown_emscripten="${CC_wasm32_unknown_emscripten:-$(cygpath -m "$(command -v emcc.exe)")}"
+      export CXX_wasm32_unknown_emscripten="${CXX_wasm32_unknown_emscripten:-$(cygpath -m "$(command -v em++.exe)")}"
+      export AR_wasm32_unknown_emscripten="${AR_wasm32_unknown_emscripten:-$(cygpath -m "$(command -v emar.exe)")}"
+    fi
+    ;;
+esac
+
 # The output directory is deleted before it is written: refuse anything that is not a directory of
 # its own below the repository or the cargo target directory.
 # The real path of a directory that may not exist yet (nothing is created).
 abspath() {
-  node -e 'const fs = require("fs"), path = require("path");
+  local absolute
+  absolute="$(node -e 'const fs = require("fs"), path = require("path");
     let p = path.resolve(process.argv[1]), rest = [];
     while (!fs.existsSync(p) && path.dirname(p) !== p) { rest.unshift(path.basename(p)); p = path.dirname(p); }
-    console.log(path.join(fs.realpathSync(p), ...rest));' "$1"
+    console.log(path.join(fs.realpathSync(p), ...rest));' "$1")" || return
+  case "$OSTYPE" in
+    msys*|cygwin*) cygpath -u "$absolute" ;;
+    *) printf '%s\n' "$absolute" ;;
+  esac
 }
 [ -n "$OUT" ] || { echo "the output directory is empty" >&2; exit 2; }
 TARGET_REAL="$(abspath "$TARGET_DIR")"
@@ -309,6 +331,7 @@ echo "== WebAssembly module ($PROFILE${THREADS:+, threads}${DEBUG_SYMBOLS:+, DWA
 FLAGS=()
 [ "$PROFILE" = "browser" ] && FLAGS+=(--profile browser)
 [ -n "$FEATURES" ] && FLAGS+=(--features "$FEATURES")
+[ -n "$NO_DEFAULT_FEATURES" ] && FLAGS+=(--no-default-features)
 if [ -n "$THREADS" ]; then
   # The standard library that ships with a toolchain is built without atomics and cannot be linked
   # into a module with shared memory: it is rebuilt from rust-src with the flags of the build.

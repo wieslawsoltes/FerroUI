@@ -656,7 +656,7 @@ fn a_confined_compositor_keeps_what_renders_on_the_render_thread() {
     root.set_size(Vector::new(200.0, 150.0));
     target.set_size(Size::new(200.0, 150.0));
     MediaContext::instance().immediate_render_requested(&confined.compositor);
-    // The background loop can also request frames for batches that miss a tick.
+    // The background loop can also request a frame for a batch that misses a tick.
     assert!(confined.render_loop.frames_requested_out_of_turn() > before_resize, "resize requests a frame");
 
     // The job of the render thread has answered the first request.

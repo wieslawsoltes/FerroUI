@@ -99,9 +99,27 @@ pub(crate) mod support {
     use ferroui_base::Ref;
     use std::rc::Rc;
 
-    /// The unit test application of a test (the headless test attribute of the reference).
-    pub fn start() -> UnitTestApplicationScope {
-        UnitTestApplication::start(TestServices::styled_window())
+    /// A test of this binary: its unit test application, and its turn. The application is
+    /// disposed of before the turn passes to the next test (the fields drop in this order).
+    pub struct TestScope {
+        _app: UnitTestApplicationScope,
+        _turn: std::sync::MutexGuard<'static, ()>,
+    }
+
+    /// The unit test application of a test (the headless test attribute of the reference), once
+    /// no other test of the binary runs.
+    ///
+    /// The tests take turns (#996): the value types of the framework are registered process-wide,
+    /// and a thread runs the registrations other threads made the next time it looks a type up.
+    /// While another test registered types, the reads that
+    /// `generated_resolver_covers_all_paths_without_allocating_or_constructing_during_match`
+    /// counts ran those registrations on its thread and counted their allocations
+    /// (`ValueTypes::reference_object`, `apply_global`): the work of the other test, not of the
+    /// match. With one test at a time the count is the match's own.
+    pub fn start() -> TestScope {
+        static TURN: std::sync::Mutex<()> = std::sync::Mutex::new(());
+        let turn = TURN.lock().unwrap_or_else(std::sync::PoisonError::into_inner);
+        TestScope { _app: UnitTestApplication::start(TestServices::styled_window()), _turn: turn }
     }
 
     /// A view model as the value of a property: the view model itself, shared.
