@@ -2021,6 +2021,7 @@
         },
         "ferroui.rsx.completion": {
           "type": "boolean",
+          "scope": "resource",
           "default": true,
           "description": "Offer FerroUI property names at mapped RSX fields alongside Rust completions."
         },
@@ -2032,6 +2033,7 @@
         },
         "ferroui.rsx.inlayHints": {
           "type": "boolean",
+          "scope": "resource",
           "default": false,
           "description": "Show FerroUI types at RSX fields whose values can be edited in the designer."
         },

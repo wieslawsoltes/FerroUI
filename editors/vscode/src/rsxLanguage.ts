@@ -9,17 +9,23 @@ const rust = { language: 'rust', scheme: 'file' };
 
 export class RsxLanguage implements vscode.Disposable {
     private readonly subscriptions: vscode.Disposable[];
+    private readonly inlayChanges = new vscode.EventEmitter<void>();
     private drafts = new WeakMap<vscode.TextDocument, { version: number; project?: BuiltProject; value: Promise<RsxLanguageDocument | undefined> }>();
     private client?: Promise<NativePreview>;
 
     constructor(private readonly context: vscode.ExtensionContext, private readonly output: vscode.OutputChannel,
         private readonly projects: BuiltProjects) {
         this.subscriptions = [
+            this.inlayChanges,
             vscode.languages.registerCompletionItemProvider(rust, { provideCompletionItems: this.complete.bind(this) }),
             vscode.languages.registerHoverProvider(rust, { provideHover: this.hover.bind(this) }),
-            vscode.languages.registerInlayHintsProvider(rust, { provideInlayHints: this.inlays.bind(this) }),
+            vscode.languages.registerInlayHintsProvider(rust, {
+                onDidChangeInlayHints: this.inlayChanges.event, provideInlayHints: this.inlays.bind(this),
+            }),
             vscode.workspace.onDidChangeConfiguration(change => {
-                if (change.affectsConfiguration('ferroui.preview.path')) this.reset();
+                const helperChanged = change.affectsConfiguration('ferroui.preview.path');
+                if (helperChanged) this.reset();
+                if (helperChanged || change.affectsConfiguration('ferroui.rsx.inlayHints')) this.inlayChanges.fire();
             }),
         ];
     }

@@ -645,8 +645,8 @@ Commands are under **FerroUI** in the Command Palette. Some actions also appear 
 | `ferroui.preview.path` | Empty | Supply an absolute path to a custom `ferroui-designer-preview` binary. The extension uses the bundled or PATH executable by default. |
 | `ferroui.languageServer.path` | Empty | Supply an absolute path to a custom `ferroui-xaml-lsp`. The extension uses the bundled or PATH executable by default. |
 | `ferroui.types` | `[]` | Add or override XAML metadata in the selected workspace. |
-| `ferroui.rsx.completion` | `true` | Control supplemental FerroUI property completion inside mapped Rust spans. |
-| `ferroui.rsx.inlayHints` | `false` | Display types on mapped RSX fields. |
+| `ferroui.rsx.completion` | `true` | Control supplemental FerroUI property completion inside mapped Rust spans. Set it per folder in a multi-root workspace. |
+| `ferroui.rsx.inlayHints` | `false` | Display types on mapped RSX fields. Set it per folder in a multi-root workspace and see open editors update immediately. |
 | `ferroui.hostedPreview.assembly` | Empty | Name the application’s markup assembly when its name differs from the selected Cargo package. |
 | `ferroui.hotReload.targets` | `[]` | Offer chosen Cargo binaries and set their package, manifest, features, and arguments. An empty list discovers targets from Cargo. |
 | `ferroui.iosSimulator.apps` | `[]` | Set launch profiles for iOS simulator bundles with an opted-in app inspector. A profile can install the built app before launch. |

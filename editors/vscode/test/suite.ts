@@ -33,6 +33,7 @@ import { verifyDesktopLldbConfiguration } from './desktopLldb';
 import { verifyBrowserRustDebug } from './browserRustDebugMcp';
 import { verifyCargoBuildSlots, verifyProcessShutdown, verifyReloadHistory, verifyReloadWatchBoundary } from './reloadProcess';
 import { verifyRsxRecovery } from './rsxRecovery';
+import { verifyRsxSettings } from './rsxSettings';
 import { verifyTimelineViewport } from './timelineViewport';
 import { verifyStageFrames } from './stageFrames';
 import { verifyNativePrototype } from './prototypeNative';
@@ -93,6 +94,7 @@ export async function run(): Promise<void> {
     verifyDesktopLldbConfiguration();
     await verifyBrowserBuildTarget(workspace);
     await verifyRsxRecovery(workspace);
+    await verifyRsxSettings([await vscode.workspace.openTextDocument(vscode.Uri.joinPath(workspace, 'views.rs'))]);
     verifyTimelineViewport();
     await verifyStageFrames();
     await verifyProcessShutdown();
