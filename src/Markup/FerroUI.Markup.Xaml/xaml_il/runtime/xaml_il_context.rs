@@ -192,8 +192,9 @@ pub struct XamlIlContext {
     /// (the parent service provider does not change): its stack is part of the parents of this
     /// one.
     outer_context: OnceCell<Option<Weak<XamlIlContext>>>,
-    /// What [`for_stack`](Self::for_stack) computed, by type, with the stack it was computed at.
-    stack_cache: RefCell<Vec<(TypeId, StackKey, Rc<dyn Any>)>>,
+    /// What [`for_stack`](Self::for_stack) computed last for each kind, with the stack it was
+    /// computed at.
+    stack_values: RefCell<[Option<(StackKey, Rc<dyn Any>)>; STACK_KINDS]>,
     /// The last capture of deferred content declared in the context, with the
     /// [`capture_generation`](Self::capture_generation) it was taken at: what the next
     /// declaration takes while the generation is the same (#1519).
@@ -248,7 +249,7 @@ impl XamlIlContext {
             pops: Cell::new(0),
             services_generation: Cell::new(0),
             outer_context: OnceCell::new(),
-            stack_cache: RefCell::new(Vec::new()),
+            stack_values: RefCell::default(),
             deferred_capture: RefCell::new(None),
         })
     }
@@ -293,9 +294,27 @@ impl XamlIlContext {
     pub(crate) fn for_stack<T: 'static>(
         &self,
         kind: usize,
-        looks_at: impl Fn(&BoxedValue) -> bool,
+        looks_at: fn(&BoxedValue) -> bool,
         compute: impl FnOnce() -> T,
     ) -> Rc<T> {
+        let key = self.stack_key(kind, looks_at);
+        let kept = self.stack_values.borrow()[kind]
+            .as_ref()
+            .filter(|(at, _)| *at == key)
+            .map(|(_, value)| value.clone());
+        if let Some(value) = kept.and_then(|value| value.downcast::<T>().ok()) {
+            return value;
+        }
+        let value = Rc::new(compute());
+        self.stack_values.borrow_mut()[kind] = Some((key, value.clone()));
+        value
+    }
+
+    /// The stack a value of `kind` of [`for_stack`](Self::for_stack) is kept for: the nearest
+    /// entry `looks_at` takes, the services and the changes of the context above. Not generic,
+    /// so that the walk is one function for every kind.
+    #[inline(never)]
+    fn stack_key(&self, kind: usize, looks_at: fn(&BoxedValue) -> bool) -> StackKey {
         let entry = {
             let ids = self.parent_ids.borrow();
             let parents = self.parents.borrow();
@@ -305,29 +324,14 @@ impl XamlIlContext {
                 .find(|((_, kinds), parent)| {
                     let known = kinds[kind].get();
                     known.unwrap_or_else(|| {
-                        let answer = parent.as_ref().is_some_and(&looks_at);
+                        let answer = parent.as_ref().is_some_and(looks_at);
                         kinds[kind].set(Some(answer));
                         answer
                     })
                 })
                 .map_or(0, |((id, _), _)| *id)
         };
-        let key = StackKey { entry, services: self.services_generation.get(), outer: self.outer_change_count() };
-        let type_id = TypeId::of::<T>();
-        let cached = self
-            .stack_cache
-            .borrow()
-            .iter()
-            .find(|(id, at, _)| *id == type_id && *at == key)
-            .map(|(_, _, value)| value.clone());
-        if let Some(value) = cached.and_then(|value| value.downcast::<T>().ok()) {
-            return value;
-        }
-        let value = Rc::new(compute());
-        let mut cache = self.stack_cache.borrow_mut();
-        cache.retain(|(id, _, _)| *id != type_id);
-        cache.push((type_id, key, value.clone() as Rc<dyn Any>));
-        value
+        StackKey { entry, services: self.services_generation.get(), outer: self.outer_change_count() }
     }
 
     pub fn definition(&self) -> XamlIlContextDefinition {
