@@ -2,7 +2,7 @@
 # Builds a browser application and assembles its site.
 #
 #   scripts/build-browser.sh <application> [--debug] [--out <directory>] [--threads | --both]
-#                            [--features <list>] [--webapp-prebuilt]
+#                            [--features <list>] [--no-default-features] [--webapp-prebuilt]
 #
 # <application> is either an example of the browser crate (src/Browser/FerroUI.Browser/examples/
 # <application>, with its host page in wwwroot/) or a binary package of the workspace with its host
@@ -39,6 +39,8 @@
 # which a page then chooses with `?Renderer=Vello`. The site of such a module is written next to the
 # site without the features: target/browser-<list>/<application> (browser-threads-<list> with
 # --threads, browser-both-<list> with --both; a comma of the list becomes a hyphen).
+# --no-default-features leaves out the default features of the package (cargo's option): with
+# `--features vello` the browser crate's examples are built with Vello alone, without Skia (#1226).
 #
 # Needs: the Emscripten SDK activated in the shell (emsdk 6.0.10: `source emsdk_env.sh`), the Rust
 # target wasm32-unknown-emscripten, the wasm-bindgen command-line tool of the version of the
@@ -84,6 +86,7 @@ THREADS=""
 BOTH=""
 FEATURES=""
 WEBAPP_PREBUILT=""
+NO_DEFAULT_FEATURES=""
 while [ $# -gt 0 ]; do
   case "$1" in
     --debug) PROFILE="debug";;
@@ -91,6 +94,7 @@ while [ $# -gt 0 ]; do
     --threads) THREADS="1";;
     --both) BOTH="1";;
     --features) shift; FEATURES="$1";;
+    --no-default-features) NO_DEFAULT_FEATURES="1";;
     --webapp-prebuilt) WEBAPP_PREBUILT="1";;
     -*) echo "unknown option: $1" >&2; exit 2;;
     *) APPLICATION="$1";;
@@ -98,7 +102,7 @@ while [ $# -gt 0 ]; do
   shift
 done
 if [ -z "$APPLICATION" ]; then
-  echo "usage: scripts/build-browser.sh <application> [--debug] [--out <directory>] [--threads | --both] [--features <list>] [--webapp-prebuilt]" >&2
+  echo "usage: scripts/build-browser.sh <application> [--debug] [--out <directory>] [--threads | --both] [--features <list>] [--no-default-features] [--webapp-prebuilt]" >&2
   exit 2
 fi
 case "$FEATURES" in
@@ -136,6 +140,7 @@ if [ -n "$BOTH" ]; then
   fi
   [ "$PROFILE" = "debug" ] && MODE+=(--debug)
   [ -n "$FEATURES" ] && MODE+=(--features "$FEATURES")
+  [ -n "$NO_DEFAULT_FEATURES" ] && MODE+=(--no-default-features)
   "$0" "$APPLICATION" ${MODE[@]+"${MODE[@]}"}
   "$0" "$APPLICATION" ${MODE[@]+"${MODE[@]}"} --threads
   echo "== site with both modules"
@@ -306,6 +311,7 @@ echo "== WebAssembly module ($PROFILE${THREADS:+, threads})"
 FLAGS=()
 [ "$PROFILE" = "browser" ] && FLAGS+=(--profile browser)
 [ -n "$FEATURES" ] && FLAGS+=(--features "$FEATURES")
+[ -n "$NO_DEFAULT_FEATURES" ] && FLAGS+=(--no-default-features)
 if [ -n "$THREADS" ]; then
   # The standard library that ships with a toolchain is built without atomics and cannot be linked
   # into a module with shared memory: it is rebuilt from rust-src with the flags of the build.
