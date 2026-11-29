@@ -8378,6 +8378,23 @@ and services of the context:
   whose stack is part of its parents. The capture does not need them: it keeps the parent
   service provider and reads through it when the deferred content is built.
 
+**Code size.** The first version added 6.9 KB of `__text` to every application with compiled markup:
+three generic walks of the parents for the anchor in their own function, a second copy of the walk
+for the theme variant, and the cache of `for_stack` instantiated per kind. Now:
+
+- the anchor is found in one walk, which keeps the nearest element, resource provider and resource
+  host. Each parent is asked only for what can still be the anchor: a resource provider until one
+  is found, a host while there is neither. A walk that asked every parent for all three kept the
+  code smaller (2.7 KB in all) but gave back three of the four points of instructions of
+  `first_window`;
+- `StaticResourceExtension::walk_parents` is the one walk for the anchor, the theme variant
+  providers and the dictionary variant of a static resource;
+- the keeping of a value of `for_stack` is one non-generic function with a slot per kind; the
+  generic part only boxes and downcasts.
+
+That is 3.4 KB of `__text` against #1519 in the dist HelloWorld and TodoMvc of the Vello backend
+(9,943,548 to 9,946,936 bytes for HelloWorld), from 6.9 KB.
+
 A key on every push would not do: each setter of a control theme is pushed before its
 `ProvideValue` and popped after it, and the elements of a template are each pushed on the one
 before. With only the top entry skipped, the variant part was still computed 319 times for the 696
@@ -8394,8 +8411,9 @@ looks at, it is computed 75 times; the anchor part is computed 242 times.
   - none of the other 15 lines moved beyond its tolerance; the largest change in instructions is
     +0.65 %.
 - The same gate against #1519 (one deferred capture for the packed rows), which this change lands
-  on: `first_window` 3.253 to 3.106 ms (-4.5 %), -4.26 % instructions; `init_winui_theme` -0.04 %
-  instructions; none of the 17 lines beyond its tolerance.
+  on, with the smaller code: `first_window` -4.41 % instructions (3.451 to 3.091 ms, on a machine
+  that also ran a virtual machine and other builds); `init_winui_theme` +0.07 % instructions; none
+  of the 17 lines beyond its tolerance. Before the code was made smaller: -4.26 % and -0.04 %.
 - The first window of the WinUI theme (`set_content` and `show` of a window of 16 controls),
   7 alternating launches each: the medians moved within the noise of the launches, from -1.2 % to
   +0.4 % in one series of 7 and from -0.2 % to +5.0 % in another. The time is too short against
