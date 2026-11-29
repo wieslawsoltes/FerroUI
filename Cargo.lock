@@ -1634,6 +1634,7 @@ dependencies = [
  "ferroui-skia",
  "ferroui-themes-fluent",
  "ferroui-themes-simple",
+ "ferroui-themes-winui",
  "ferroui-view",
  "skia-safe",
 ]
