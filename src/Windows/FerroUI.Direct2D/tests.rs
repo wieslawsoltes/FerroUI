@@ -2073,13 +2073,14 @@ fn text_advance(face: Rc<dyn ferroui_base::media::IPlatformTypeface>, text: &str
         &ReadOnlyMemory::from_str(text),
         &TextShaperOptions::with_all(face, 16., 0, None, 0., 0., None),
     );
-    out.glyph_infos().iter().map(|info| info.glyph_advance).sum()
+    let advance = out.glyph_infos().iter().map(|info| info.glyph_advance).sum();
+    advance
 }
 
 #[test]
 fn a_variable_typeface_makes_instances_of_its_variation_space() {
     use ferroui_base::media::fonts::OpenTypeTag;
-    use ferroui_base::media::{FontVariation, FontVariationSettings, IPlatformTypeface};
+    use ferroui_base::media::{FontVariation, FontVariationSettings};
     let wght = OpenTypeTag::parse("wght");
     let opsz = OpenTypeTag::parse("opsz");
     let at = |tag, value| FontVariationSettings::new([FontVariation::new(tag, value)]);
