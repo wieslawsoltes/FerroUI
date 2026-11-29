@@ -28,6 +28,12 @@ name = "physics-step-throughput"
 path = "benches/step_throughput.rs"
 harness = false
 
+[[bench]]
+name = "physics-visual-integration"
+path = "benches/visual_integration.rs"
+harness = false
+required-features = ["ferroui"]
+
 [dependencies]
 smallvec.workspace = true
 rustc-hash.workspace = true

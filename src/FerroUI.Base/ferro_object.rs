@@ -14,6 +14,10 @@ use std::fmt;
 use std::rc::{Rc, Weak};
 use std::sync::Arc;
 
+#[cfg(test)]
+#[path = "tests/current_value_restore_tests.rs"]
+mod current_value_restore_tests;
+
 /// The object-owned data slots of an object (`FerroObject::instance_data`), kept in the part of
 /// its value store that is allocated on first use, so an object without data pays nothing.
 /// A few slots at most (one per library that keeps data on an object), so a list searched in
@@ -764,6 +768,28 @@ impl FerroObject {
             Some(ValueMarker::DoNothing) => {}
             None => self.values.set_current_value(self, property, value),
         }
+    }
+
+    /// Releases a temporary [`set_current_value`](Self::set_current_value) override
+    /// and restores the property's live value source without removing bindings.
+    ///
+    /// At local priority, SetCurrentValue replaces the local input itself, so
+    /// `previous_local_value` restores the input captured before the override.
+    /// At every other priority this argument is ignored: active animation and
+    /// style entries, inheritance, or the default supply the restored value.
+    /// A local input updated underneath an animation is retained. No stale
+    /// captured animation or style value is published during restoration.
+    ///
+    /// Callers must first verify that they still own the temporary effective
+    /// value; this method does not identify its owner. To restore an intentional
+    /// current-value override that preceded the temporary one, use
+    /// `set_current_value` with that earlier value instead.
+    pub fn restore_current_value<T: crate::StyledValue>(
+        &self,
+        property: &'static StyledProperty<T>,
+        previous_local_value: T,
+    ) {
+        self.values.restore_current_value(self, property, previous_local_value);
     }
 
     /// Binds a property to a binding. Returns the binding expression which

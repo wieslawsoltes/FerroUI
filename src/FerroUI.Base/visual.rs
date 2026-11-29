@@ -876,9 +876,7 @@ impl VisualImpl for Visual {
 
         if !comp.has_simulation_effect_override() {
             let effect = if inputs.has_effect { this.effect() } else { None };
-            if !crate::media::EffectExtensions::effect_equals(comp.effect().as_deref(), effect.as_deref()) {
-                comp.set_effect(effect.as_ref().map(crate::media::EffectExtensions::to_immutable));
-            }
+            comp.restore_unowned_simulation_effect(effect);
         }
 
         comp.set_render_options(this.render_options());
@@ -1084,6 +1082,26 @@ crate::ferro_properties! { impl Visual {
 } }
 
 impl Visual {
+    /// Refreshes only the restored simulation fields from their current UI
+    /// sources. Unclaimed composition properties and other owners stay untouched.
+    pub(crate) fn update_simulation_restore_patch(
+        &self,
+        patch: &mut crate::rendering::composition::SimulationVisualPatch,
+    ) {
+        use crate::rendering::composition::SimulationEffectUpdate;
+        if patch.offset.is_some() { patch.offset = Some(self.composition_offset(false)); }
+        if patch.translation.is_some() {
+            if let Some(translation) = self.composition_translation() { patch.translation = Some(translation); }
+        }
+        if patch.opacity.is_some() { patch.opacity = Some(self.opacity() as f32); }
+        if !matches!(patch.effect, SimulationEffectUpdate::Keep) {
+            patch.effect = self.effect().as_ref()
+                .map(crate::media::EffectExtensions::to_immutable)
+                .map_or(SimulationEffectUpdate::Clear, SimulationEffectUpdate::Set);
+        }
+        self.update_simulation_facade_restore_patch(patch);
+    }
+
     /// The styled values [`Self::synchronize_composition_properties`] reads, kept while the value
     /// store of the visual is unchanged (none of the properties inherits).
     fn composition_styled_inputs(&self) -> CompositionStyledInputs {

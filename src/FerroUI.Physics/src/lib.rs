@@ -106,7 +106,7 @@ pub mod prelude {
     #[cfg(feature = "ferroui")]
     pub use crate::ferroui_bridge::{
         start_ui_physics_timer, DraggableVisual, SpringVisualId, VisualBodyOptions,
-        VisualPhysicsHost, VisualSpringDriver, VisualSyncStats,
+        VisualPhysicsHost, VisualSpringDriver, VisualSyncStats, VisualTreeSyncStats,
     };
 
     #[cfg(feature = "ferroui")]

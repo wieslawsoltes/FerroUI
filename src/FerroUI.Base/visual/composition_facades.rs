@@ -304,6 +304,27 @@ impl Visual {
         ))
     }
 
+    pub(super) fn update_simulation_facade_restore_patch(
+        &self,
+        patch: &mut crate::rendering::composition::SimulationVisualPatch,
+    ) {
+        let Some((rotation, rotation_axis, scale, center_point)) = self.read_composition_extras(|extras| {
+            let facades = &extras.facades;
+            (facades.rotation, facades.rotation_axis, facades.scale, facades.center_point)
+        }) else { return };
+        if patch.rotation_angle.is_some() && (rotation.is_some() || rotation_axis.is_some()) {
+            patch.rotation_angle = Some(rotation_to_composition(
+                rotation.unwrap_or(0.0), rotation_axis.unwrap_or(Vector3::UNIT_Z),
+            ).0);
+        }
+        if patch.scale.is_some() {
+            if let Some(scale) = scale { patch.scale = Some(scale.into()); }
+        }
+        if patch.center_point.is_some() {
+            if let Some(center_point) = center_point { patch.center_point = Some(center_point.into()); }
+        }
+    }
+
     /// Writes the facades that were set to the composition visual of the element (the
     /// `TransformMatrix` facade is combined with the render transform by the caller).
     pub(super) fn synchronize_composition_facades(&self, comp: &Rc<CompositionVisual>) {

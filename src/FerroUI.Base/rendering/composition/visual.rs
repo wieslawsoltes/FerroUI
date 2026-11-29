@@ -73,11 +73,11 @@ pub struct CompositionVisual {
     pub(super) custom_hit_test_count_in_sub_tree: Cell<i32>,
     /// True while a registered [`ICompositionSimulation`](super::ICompositionSimulation)
     /// owns this visual's composition-layer effect so UI repaints do not clobber it.
-    simulation_effect_override: Cell<bool>,
+    pub(super) simulation_effect_override: Cell<bool>,
     /// Only the explicitly simulated fields are protected from framework synchronization.
-    simulation_property_overrides: Cell<u8>,
+    pub(super) simulation_property_overrides: Cell<u8>,
     /// Allocated only for UI visuals claimed by a simulation, never on ordinary visuals.
-    simulation_property_baselines: OptionCell<Box<super::SimulationVisualPatch>>,
+    pub(super) simulation_property_baselines: OptionCell<Box<super::simulation_lease::SimulationPropertyState>>,
     tag: RefCell<Option<Rc<dyn Any>>>,
     readback: Arc<VisualReadback>,
 }
@@ -198,40 +198,9 @@ impl CompositionVisual {
     /// Claims only supplied UI visual properties. Capture each handoff value on its first
     /// write, so adding another property later does not restore an obsolete baseline.
     pub(crate) fn claim_simulation_property_overrides(&self, patch: &super::SimulationVisualPatch) {
-        let requested = (u8::from(patch.offset.is_some()) * Self::SIMULATION_OFFSET)
-            | (u8::from(patch.translation.is_some()) * Self::SIMULATION_TRANSLATION)
-            | (u8::from(patch.rotation_angle.is_some()) * Self::SIMULATION_ROTATION)
-            | (u8::from(patch.scale.is_some()) * Self::SIMULATION_SCALE)
-            | (u8::from(patch.center_point.is_some()) * Self::SIMULATION_CENTER)
-            | (u8::from(patch.opacity.is_some()) * Self::SIMULATION_OPACITY);
-        let existing = self.simulation_property_overrides.get();
-        if requested & !existing == 0 { return; }
-        // Property getters cannot invoke callbacks, so take/modify/set needs no borrow flag.
-        let mut saved = self.simulation_property_baselines.take()
-            .unwrap_or_else(|| Box::new(super::SimulationVisualPatch::new()));
-        macro_rules! capture {
-            ($field:ident, $getter:ident) => {
-                if patch.$field.is_some() && saved.$field.is_none() {
-                    saved.$field = Some(self.$getter());
-                }
-            };
-        }
-        capture!(offset, offset);
-        capture!(translation, translation);
-        capture!(rotation_angle, rotation_angle);
-        capture!(scale, scale);
-        capture!(center_point, center_point);
-        capture!(opacity, opacity);
-        self.simulation_property_baselines.set(Some(saved));
-        self.simulation_property_overrides.set(existing | requested);
-    }
-
-    /// Releases UI simulation ownership, returning only the fields that were claimed.
-    /// The caller restores these handoff values and then synchronizes current layout/facades.
-    /// Effect ownership is independent and is released by `SimulationEffectUpdate::Clear`.
-    pub(crate) fn take_simulation_property_overrides(&self) -> Option<Box<super::SimulationVisualPatch>> {
-        self.simulation_property_overrides.set(0);
-        self.simulation_property_baselines.take()
+        // The unleased compatibility API is one owner; independent simulations
+        // use SimulationVisualLease to avoid releasing each other's fields.
+        self.claim_simulation_properties(patch, 0);
     }
 
     fn initialize_defaults(&self) {

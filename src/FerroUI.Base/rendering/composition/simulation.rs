@@ -18,12 +18,10 @@
 //! - [`HarmonicWaveSimulation`] ships as a built-in, zero-physics reference mode
 //!   demonstrating multi-mode extensibility directly inside `ferroui-base`.
 
-use super::{CompositionVisual, Compositor, ElementComposition};
+use super::{CompositionVisual, Compositor, ElementComposition, SimulationVisualLease};
 use crate::animation::SignedDuration;
-use crate::media::effects::{
-    CustomEffect, EffectExtensions, IImmutableEffect, ImmutableCustomEffect,
-};
 use crate::media::MediaContext;
+use crate::media::effects::{CustomEffect, EffectExtensions, IImmutableEffect, ImmutableCustomEffect};
 use crate::{FerroLocator, LocatorExtensions, Ref, Vector, Vector3D, Visual};
 use std::cell::{Cell, RefCell};
 use std::fmt;
@@ -244,6 +242,42 @@ impl SimulationVisualPatch {
 
     /// Applies this patch directly to a [`CompositionVisual`].
     pub fn apply_to_composition_visual(&self, target: &CompositionVisual) {
+        let effect = self.prepare_effect_update(target);
+        self.apply_prepared_to_composition_visual(target, &effect);
+    }
+
+    /// Structural effect equality is application code and can reenter another
+    /// simulation. Evaluate it before claiming any fields, and do not reuse its
+    /// answer if that callback replaced the effect it compared.
+    pub(super) fn prepare_effect_update(&self, target: &CompositionVisual) -> SimulationEffectUpdate {
+        let SimulationEffectUpdate::Set(effect) = &self.effect else {
+            return self.effect.clone();
+        };
+        let current = target.effect();
+        if current.as_ref().is_some_and(|current| Arc::ptr_eq(current, effect)) {
+            return SimulationEffectUpdate::Keep;
+        }
+        let equal = EffectExtensions::effect_equals(current.as_deref(), Some(effect.as_ref()));
+        let after = target.effect();
+        let unchanged = match (&current, &after) {
+            (Some(before), Some(after)) => Arc::ptr_eq(before, after),
+            (None, None) => true,
+            _ => false,
+        };
+        if (equal && unchanged) || after.as_ref().is_some_and(|after| Arc::ptr_eq(after, effect)) {
+            SimulationEffectUpdate::Keep
+        } else {
+            SimulationEffectUpdate::Set(effect.clone())
+        }
+    }
+
+    /// All effect callbacks have finished. The generated composition setters
+    /// compare effect identity, so claim/write/record can now run together.
+    pub(super) fn apply_prepared_to_composition_visual(
+        &self,
+        target: &CompositionVisual,
+        effect: &SimulationEffectUpdate,
+    ) {
         if let Some(center) = self.center_point {
             if target.center_point() != center {
                 target.set_center_point(center);
@@ -274,7 +308,7 @@ impl SimulationVisualPatch {
                 target.set_opacity(opacity);
             }
         }
-        match &self.effect {
+        match effect {
             SimulationEffectUpdate::Keep => {}
             SimulationEffectUpdate::Clear => {
                 if target.effect().is_some() {
@@ -282,10 +316,7 @@ impl SimulationVisualPatch {
                 }
             }
             SimulationEffectUpdate::Set(effect) => {
-                let current = target.effect();
-                if !EffectExtensions::effect_equals(current.as_deref(), Some(effect.as_ref())) {
-                    target.set_effect(Some(effect.clone()));
-                }
+                target.set_effect(Some(effect.clone()));
             }
         }
     }
@@ -308,70 +339,25 @@ impl SimulationVisualPatch {
             return false;
         };
 
-        // Claim only fields this patch supplies. Unrelated layout/facade updates
-        // still synchronize normally while claimed values survive control repaints.
-        comp.claim_simulation_property_overrides(self);
-
-        // Write transforms straight to the compositor visual (zero layout passes).
-        if let Some(center) = self.center_point {
-            if comp.center_point() != center {
-                comp.set_center_point(center);
+        let mut applied = self.clone();
+        if matches!(applied.effect, SimulationEffectUpdate::Clear) {
+            let had_override = comp.has_simulation_effect_override();
+            comp.restore_simulation_properties(0, CompositionVisual::SIMULATION_EFFECT, Some(visual));
+            if !had_override {
+                comp.restore_unowned_simulation_effect(visual.effect());
             }
-        }
-        if let Some(offset) = self.offset {
-            if comp.offset() != offset {
-                comp.set_offset(offset);
-            }
-        }
-        if let Some(translation) = self.translation {
-            if comp.translation() != translation {
-                comp.set_translation(translation);
-            }
-        }
-        if let Some(angle) = self.rotation_angle {
-            if (comp.rotation_angle() - angle).abs() > 1e-6 {
-                comp.set_rotation_angle(angle);
-            }
-        }
-        if let Some(scale) = self.scale {
-            if comp.scale() != scale {
-                comp.set_scale(scale);
-            }
-        }
-        if let Some(opacity) = self.opacity {
-            if (comp.opacity() - opacity).abs() > 1e-5 {
-                comp.set_opacity(opacity);
-            }
+            applied.effect = SimulationEffectUpdate::Keep;
         }
 
-        // Write effect / GPU shader straight to CompositionVisual with ZERO UI-thread
-        // draw-list re-recording and ZERO property-store allocations. `simulation_effect_override`
-        // ensures unrelated control repaints (hover/focus/click) never clobber the live shader.
-        match &self.effect {
-            SimulationEffectUpdate::Keep => {}
-            SimulationEffectUpdate::Clear => {
-                comp.set_simulation_effect_override(false);
-                let base_effect = visual.effect().as_ref().map(EffectExtensions::to_immutable);
-                let current_comp = comp.effect();
-                let same = match (current_comp.as_deref(), base_effect.as_deref()) {
-                    (None, None) => true,
-                    (Some(a), Some(b)) => a.equals(Some(b)),
-                    _ => false,
-                };
-                if !same {
-                    comp.set_effect(base_effect);
-                }
-            }
-            SimulationEffectUpdate::Set(effect) => {
-                comp.set_simulation_effect_override(true);
-                let current_comp = comp.effect();
-                if !EffectExtensions::effect_equals(current_comp.as_deref(), Some(effect.as_ref()))
-                {
-                    comp.set_effect(Some(effect.clone()));
-                }
-            }
+        // Equal values still transfer ownership. Prepare user effect callbacks
+        // first, then claim/write/record only the supplied fields together.
+        let effect = applied.prepare_effect_update(&comp);
+        if comp.is_disposed() {
+            return false;
         }
-
+        comp.claim_simulation_property_overrides(&applied);
+        applied.apply_prepared_to_composition_visual(&comp, &effect);
+        comp.record_simulation_properties(&applied, 0);
         true
     }
 }
@@ -439,21 +425,20 @@ impl SimulationTarget {
         }
     }
 
-    /// Releases UI-tree property ownership, restoring the previous handoff values
-    /// and current styled/facade values. Pure composition targets reset to identity.
-    /// `clear_effect` also releases an effect override on a UI target.
+    /// Releases properties written by the unleased UI patch API, restoring handoff
+    /// and current styled/facade values only when not subsequently replaced.
+    /// Independent [`SimulationVisualLease`] ownership is left intact. Pure
+    /// composition targets retain their explicit identity-reset semantics.
+    /// `clear_effect` also releases the unleased effect override on a UI target.
     pub fn reset_to_identity(&self, clear_effect: bool) {
         if let Self::Visual(visual) = self {
             if let Some(comp) = ElementComposition::get_element_visual(visual) {
-                if let Some(saved) = comp.take_simulation_property_overrides() {
-                    saved.apply_to_composition_visual(&comp);
-                }
-                if clear_effect {
-                    SimulationVisualPatch::new()
-                        .without_effect()
-                        .apply_to_visual(visual);
-                }
-                visual.synchronize_composition_properties();
+                let mask = if clear_effect {
+                    CompositionVisual::SIMULATION_ALL
+                } else {
+                    CompositionVisual::SIMULATION_ALL & !CompositionVisual::SIMULATION_EFFECT
+                };
+                comp.restore_simulation_properties(0, mask, Some(visual));
             }
             return;
         }
@@ -502,6 +487,23 @@ impl<'a> CompositionSimulationContext<'a> {
     #[inline]
     pub fn apply(&mut self, target: &SimulationTarget, patch: &SimulationVisualPatch) -> bool {
         if target.apply(patch) {
+            self.applied_updates += 1;
+            true
+        } else {
+            false
+        }
+    }
+
+    /// Applies a reversible per-property patch and records the update. Keep the
+    /// lease with the simulation entry and release it when that entry detaches.
+    #[inline]
+    pub fn apply_leased(
+        &mut self,
+        lease: &mut SimulationVisualLease,
+        target: &SimulationTarget,
+        patch: &SimulationVisualPatch,
+    ) -> bool {
+        if lease.apply(target, patch) {
             self.applied_updates += 1;
             true
         } else {
@@ -563,7 +565,7 @@ pub trait ICompositionSimulation: 'static {
 
 struct RegisteredSimulation {
     id: SimulationId,
-    mode: SimulationMode,
+    mode: Cell<SimulationMode>,
     paused: Cell<bool>,
     awake: Cell<bool>,
     registered: Cell<bool>,
@@ -572,10 +574,24 @@ struct RegisteredSimulation {
 }
 
 impl RegisteredSimulation {
+    fn reported_mode(&self) -> SimulationMode {
+        // Query outside both registry and callback borrows. A mode provider may
+        // inspect its own handle, unregister itself, or query other simulations.
+        // A nested query while its callback is on the stack uses the last mode.
+        let simulation = self.simulation.borrow_mut().take();
+        let running = RunningSimulation {
+            entry: self,
+            simulation,
+        };
+        if let Some(simulation) = running.simulation.as_ref() {
+            self.mode.set(simulation.mode());
+        }
+        self.mode.get()
+    }
+
     fn wake(&self) {
         self.awake.set(true);
-        self.wake_version
-            .set(self.wake_version.get().wrapping_add(1));
+        self.wake_version.set(self.wake_version.get().wrapping_add(1));
     }
 
     fn detach(&self) {
@@ -631,10 +647,15 @@ impl CompositionSimulationHandle {
         self.id
     }
 
-    /// The simulation's reported [`SimulationMode`].
+    /// The simulation's current reported [`SimulationMode`]. During its own
+    /// callback, returns the last observed mode; after unregistration, the
+    /// registration mode is returned.
     #[inline]
     pub fn mode(&self) -> SimulationMode {
-        self.mode
+        self.compositor
+            .upgrade()
+            .and_then(|compositor| compositor.simulations().mode(self.id))
+            .unwrap_or(self.mode)
     }
 
     /// Returns `true` if this simulation is still registered on its compositor.
@@ -664,9 +685,7 @@ impl CompositionSimulationHandle {
     /// Sets the paused state of this simulation.
     pub fn set_paused(&self, paused: bool) {
         if let Some(compositor) = self.compositor.upgrade() {
-            compositor
-                .simulations()
-                .set_paused(&compositor, self.id, paused);
+            compositor.simulations().set_paused(&compositor, self.id, paused);
         }
     }
 
@@ -740,17 +759,15 @@ impl CompositionSimulationHost {
         let mode = simulation.mode();
         simulation.on_attached(compositor);
 
-        self.entries
-            .borrow_mut()
-            .push(Rc::new(RegisteredSimulation {
-                id,
-                mode,
-                paused: Cell::new(false),
-                awake: Cell::new(true),
-                registered: Cell::new(true),
-                wake_version: Cell::new(0),
-                simulation: RefCell::new(Some(simulation)),
-            }));
+        self.entries.borrow_mut().push(Rc::new(RegisteredSimulation {
+            id,
+            mode: Cell::new(mode),
+            paused: Cell::new(false),
+            awake: Cell::new(true),
+            registered: Cell::new(true),
+            wake_version: Cell::new(0),
+            simulation: RefCell::new(Some(simulation)),
+        }));
         self.ensure_frame_scheduled(compositor);
 
         CompositionSimulationHandle {
@@ -764,10 +781,7 @@ impl CompositionSimulationHost {
     pub(crate) fn unregister(&self, id: SimulationId) {
         let removed = {
             let mut entries = self.entries.borrow_mut();
-            entries
-                .iter()
-                .position(|e| e.id == id)
-                .map(|idx| entries.remove(idx))
+            entries.iter().position(|e| e.id == id).map(|idx| entries.remove(idx))
         };
         if let Some(entry) = removed {
             entry.detach();
@@ -790,12 +804,17 @@ impl CompositionSimulationHost {
         self.entries.borrow().len()
     }
 
+    fn mode(&self, id: SimulationId) -> Option<SimulationMode> {
+        let entry = self.entries.borrow().iter().find(|entry| entry.id == id).cloned()?;
+        Some(entry.reported_mode())
+    }
+
     pub(crate) fn active_modes(&self) -> Vec<SimulationMode> {
-        self.entries
-            .borrow()
+        let entries = self.entries.borrow().clone();
+        entries
             .iter()
-            .filter(|e| !e.paused.get())
-            .map(|e| e.mode)
+            .filter(|e| e.registered.get() && !e.paused.get())
+            .map(|e| e.reported_mode())
             .collect()
     }
 
@@ -840,10 +859,7 @@ impl CompositionSimulationHost {
     }
 
     pub(crate) fn has_awake_simulations(&self) -> bool {
-        self.entries
-            .borrow()
-            .iter()
-            .any(|e| !e.paused.get() && e.awake.get())
+        self.entries.borrow().iter().any(|e| !e.paused.get() && e.awake.get())
     }
 
     /// Manually steps all non-paused awake simulations by `dt_seconds`.
@@ -892,11 +908,14 @@ impl CompositionSimulationHost {
                 .as_mut()
                 .expect("registered simulation")
                 .step(&mut ctx);
+            entry
+                .mode
+                .set(running.simulation.as_ref().expect("running simulation").mode());
             total_updates += ctx.applied_updates();
             // A wake issued from inside step must survive an Idle return value.
-            entry.awake.set(
-                result == SimulationStepResult::Active || entry.wake_version.get() != wake_version,
-            );
+            entry
+                .awake
+                .set(result == SimulationStepResult::Active || entry.wake_version.get() != wake_version);
         }
         frame_entries.clear();
         *self.frame_entries.borrow_mut() = frame_entries;
@@ -985,6 +1004,7 @@ pub type HarmonicEffectDriver = Box<dyn Fn(usize, f32, f32, f32) -> SimulationEf
 pub struct HarmonicWaveSimulation {
     name: String,
     targets: Vec<SimulationTarget>,
+    leases: Vec<SimulationVisualLease>,
     amplitude_y: f64,
     amplitude_x: f64,
     tilt_radians: f32,
@@ -998,9 +1018,11 @@ pub struct HarmonicWaveSimulation {
 impl HarmonicWaveSimulation {
     /// Creates a harmonic wave simulation targeting `targets`.
     pub fn new(name: impl Into<String>, targets: Vec<SimulationTarget>) -> Self {
+        let leases = targets.iter().map(|_| SimulationVisualLease::new()).collect();
         Self {
             name: name.into(),
             targets,
+            leases,
             amplitude_y: 26.0,
             amplitude_x: 10.0,
             tilt_radians: 0.08,
@@ -1054,8 +1076,8 @@ impl ICompositionSimulation for HarmonicWaveSimulation {
     }
 
     fn on_detached(&mut self) {
-        for target in &self.targets {
-            target.reset_to_identity(true);
+        for lease in &mut self.leases {
+            lease.release();
         }
     }
 
@@ -1066,7 +1088,7 @@ impl ICompositionSimulation for HarmonicWaveSimulation {
         self.time += ctx.frame().dt;
         let omega = std::f64::consts::TAU * self.frequency_hz;
 
-        for (idx, target) in self.targets.iter().enumerate() {
+        for (idx, (target, lease)) in self.targets.iter().zip(&mut self.leases).enumerate() {
             let phase = self.time * omega + idx as f64 * self.phase_step;
             let s = phase.sin();
             let c = phase.cos();
@@ -1093,7 +1115,7 @@ impl ICompositionSimulation for HarmonicWaveSimulation {
                 patch.effect = driver(idx, phase as f32, vel_norm, energy);
             }
 
-            ctx.apply(target, &patch);
+            ctx.apply_leased(lease, target, &patch);
         }
 
         SimulationStepResult::Active
@@ -1132,8 +1154,7 @@ mod tests {
                 .with_rotation_angle(n as f32 * 0.1)
                 .with_scale_2d(1.0 + n as f64 * 0.05, 1.0);
             if self.apply_blur {
-                let blur: Arc<dyn IImmutableEffect> =
-                    Arc::new(ImmutableBlurEffect::new(n as f64 * 2.0));
+                let blur: Arc<dyn IImmutableEffect> = Arc::new(ImmutableBlurEffect::new(n as f64 * 2.0));
                 patch = patch.with_effect(blur);
             }
             ctx.apply(&self.target, &patch);
@@ -1168,25 +1189,13 @@ mod tests {
         );
         assert!(handle.is_registered());
 
-        assert_eq!(
-            compositor.step_simulations(1.0 / 60.0),
-            SimulationStepResult::Active
-        );
-        assert_eq!(
-            compositor.step_simulations(1.0 / 60.0),
-            SimulationStepResult::Active
-        );
-        assert_eq!(
-            compositor.step_simulations(1.0 / 60.0),
-            SimulationStepResult::Idle
-        );
+        assert_eq!(compositor.step_simulations(1.0 / 60.0), SimulationStepResult::Active);
+        assert_eq!(compositor.step_simulations(1.0 / 60.0), SimulationStepResult::Active);
+        assert_eq!(compositor.step_simulations(1.0 / 60.0), SimulationStepResult::Idle);
         assert_eq!(steps.get(), 3);
 
         // Idle simulation does not step again until woken.
-        assert_eq!(
-            compositor.step_simulations(1.0 / 60.0),
-            SimulationStepResult::Idle
-        );
+        assert_eq!(compositor.step_simulations(1.0 / 60.0), SimulationStepResult::Idle);
         assert_eq!(steps.get(), 3);
 
         assert!((visual.translation().x - 36.0).abs() < 1e-6);
@@ -1196,10 +1205,7 @@ mod tests {
 
         // Waking resumes stepping immediately.
         handle.wake();
-        assert_eq!(
-            compositor.step_simulations(1.0 / 60.0),
-            SimulationStepResult::Idle
-        );
+        assert_eq!(compositor.step_simulations(1.0 / 60.0), SimulationStepResult::Idle);
         assert_eq!(steps.get(), 4);
 
         // Dropping the handle unregisters cleanly.
@@ -1235,10 +1241,7 @@ mod tests {
         assert!(modes.contains(&SimulationMode::Harmonic));
         assert!(modes.contains(&SimulationMode::Physics));
 
-        assert_eq!(
-            compositor.step_simulations(0.016),
-            SimulationStepResult::Active
-        );
+        assert_eq!(compositor.step_simulations(0.016), SimulationStepResult::Active);
         assert!(v1.translation().x.abs() > 0.0 || v1.translation().y.abs() > 0.0);
         assert!((v1.center_point().x - 50.0).abs() < 1e-6);
         assert_eq!(steps.get(), 1);
@@ -1246,10 +1249,7 @@ mod tests {
         // Pausing one mode leaves the other mode running.
         physics_handle.pause();
         assert!(physics_handle.is_paused());
-        assert_eq!(
-            compositor.step_simulations(0.016),
-            SimulationStepResult::Active
-        );
+        assert_eq!(compositor.step_simulations(0.016), SimulationStepResult::Active);
         assert_eq!(steps.get(), 1);
 
         drop(harmonic_handle);
@@ -1318,10 +1318,7 @@ mod tests {
             }),
             detached: detached.clone(),
         }));
-        assert_eq!(
-            test.compositor.step_simulations(0.016),
-            SimulationStepResult::Idle
-        );
+        assert_eq!(test.compositor.step_simulations(0.016), SimulationStepResult::Idle);
         assert_eq!(test.compositor.simulation_count(), 0);
         assert_eq!(detached.get(), 1);
         test.compositor.step_simulations(0.016);
@@ -1352,10 +1349,7 @@ mod tests {
             }),
             detached: Rc::new(Cell::new(0)),
         }));
-        assert_eq!(
-            test.compositor.step_simulations(0.016),
-            SimulationStepResult::Idle
-        );
+        assert_eq!(test.compositor.step_simulations(0.016), SimulationStepResult::Idle);
         assert_eq!(steps.get(), 0);
         other.borrow().as_ref().unwrap().resume();
         test.compositor.step_simulations(0.016);
@@ -1381,14 +1375,8 @@ mod tests {
             }),
             detached: Rc::new(Cell::new(0)),
         }));
-        assert_eq!(
-            test.compositor.step_simulations(0.016),
-            SimulationStepResult::Active
-        );
-        assert_eq!(
-            test.compositor.step_simulations(0.016),
-            SimulationStepResult::Idle
-        );
+        assert_eq!(test.compositor.step_simulations(0.016), SimulationStepResult::Active);
+        assert_eq!(test.compositor.step_simulations(0.016), SimulationStepResult::Idle);
         assert_eq!(steps.get(), 2);
         handle.borrow_mut().take();
     }
