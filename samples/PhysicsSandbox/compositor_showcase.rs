@@ -247,13 +247,14 @@ pub fn compositor_shader_showcase() -> Element {
                     if let Some(ctrl) = pctrl.borrow().as_ref() {
                         let t = ctrl.telemetry();
                         telemetry_line.set_if_changed(format!(
-                            "{}  ·  Active cards: {}/{}  ·  Peak: {:.0} px/s  ·  Ripples: {}  ·  Collisions: {}",
+                            "{}  ·  Attached: {}/{}  ·  Moving: {}  ·  Updates: {}  ·  Peak: {:.0} px/s  ·  Ripples: {}",
                             m.label(),
-                            t.awake_bodies,
+                            t.attached_visuals,
                             t.bound_visuals,
+                            t.awake_bodies,
+                            t.applied_updates,
                             t.peak_speed_px,
                             t.active_ripples,
-                            t.total_collisions,
                         ));
                     } else {
                         telemetry_line.set_if_changed(format!(
@@ -597,7 +598,7 @@ pub fn compositor_shader_showcase() -> Element {
         .child(expander().header("Motion and appearance").content(
             stack_panel().spacing(12.0).margin(12.0)
                 .child(action_row).child(shader_row).child(tuning_row)
-                .child(subtle_text().text(move || telemetry_line.get())),
+                .child(subtle_text().name("CompositionTelemetry").text(move || telemetry_line.get())),
         ));
 
     // -------------------------------------------------------------------------
@@ -635,6 +636,7 @@ pub fn compositor_shader_showcase() -> Element {
         let pulse_count = signal(0u32);
 
         let card_el = surface()
+            .name(format!("CompositionCard{idx}"))
             .canvas_left(move || positions.get()[idx].x as f64)
             .canvas_top(move || positions.get()[idx].y as f64)
             .width(CARD_W)
@@ -645,7 +647,10 @@ pub fn compositor_shader_showcase() -> Element {
                 targets_mount.borrow_mut().push(vis.downgrade());
             })
             .on_pointer_pressed(move |e| {
-                if e.handled() || active_mode.get_untracked() == ShowcaseMode::HarmonicWave {
+                if e.handled()
+                    || !e.get_current_point(None).properties.is_left_button_pressed
+                    || active_mode.get_untracked() == ShowcaseMode::HarmonicWave
+                {
                     return;
                 }
                 e.set_handled(true);
@@ -692,7 +697,7 @@ pub fn compositor_shader_showcase() -> Element {
             .on_pointer_capture_lost(move |_| {
                 if drag_lost.replace(false) {
                     if let Some(ctrl) = pctrl_lost.borrow().as_ref() {
-                        ctrl.end_drag(idx);
+                        ctrl.cancel_drag(idx);
                     }
                 }
             })
@@ -789,10 +794,21 @@ pub fn compositor_shader_showcase() -> Element {
                 size.width.max(CARD_W + 48.0) as f32,
                 content_height.get_untracked() as f32,
             ));
-            if changed {
-                install_resize(active_mode.get_untracked());
-            } else if let Some(ctrl) = physics_ctrl.borrow().as_ref() {
+            if let Some(ctrl) = physics_ctrl.borrow().as_ref() {
                 ctrl.set_arena_size(size.width as f32, content_height.get_untracked() as f32);
+                if changed {
+                    // Responsive reflow keeps the controller and every control
+                    // alive, preserving motion, pointer state and editable content.
+                    for (index, origin) in next.into_iter().enumerate() {
+                        ctrl.update_visual_layout(
+                            index,
+                            origin + Vec2::new(CARD_W as f32 * 0.5, CARD_H as f32 * 0.5),
+                            Vec2::new(CARD_W as f32, CARD_H as f32),
+                        );
+                    }
+                }
+            } else if changed {
+                install_resize(active_mode.get_untracked());
             }
         })
         .child(scroll_viewer().content(stage));
@@ -811,8 +827,8 @@ pub fn compositor_shader_showcase() -> Element {
         })
         .on_unloaded(move |_| {
             unmount_state.set(false);
-            // Unregister before the visual tree is released: simulations own
-            // their active targets, while the page only retains weak handles.
+            // Unregister before releasing the page. The simulation and page
+            // retain only weak visual targets; active property leases restore here.
             *handle_unloaded.borrow_mut() = None;
             *ctrl_unloaded.borrow_mut() = None;
             *subscription_unloaded.borrow_mut() = None;

@@ -5,7 +5,9 @@
 
 mod details;
 mod floating_panel;
+mod fulfillment;
 mod inbox;
+mod notifications;
 mod workspace;
 
 use crate::icons::{icon_label, Icons};
@@ -24,6 +26,8 @@ use std::time::{Duration, Instant};
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 enum Interaction {
+    Fulfillment,
+    Notifications,
     FloatingPanel,
     Inbox,
     Details,
@@ -33,24 +37,40 @@ enum Interaction {
 /// A cohesive set of reusable, keyboard-accessible application interactions.
 pub fn live_ui_tree_showcase() -> Element {
     let selected = signal(match std::env::var("FERROUI_UI_SAMPLE").as_deref() {
+        Ok("dispatch") => Interaction::Fulfillment,
+        Ok("notifications") => Interaction::Notifications,
         Ok("inbox") => Interaction::Inbox,
         Ok("details") => Interaction::Details,
         Ok("workspace") => Interaction::Workspace,
-        _ => Interaction::FloatingPanel,
+        Ok("inspector") => Interaction::FloatingPanel,
+        _ => Interaction::Fulfillment,
     });
     let mut tabs = wrap_panel().item_spacing(8.0).line_spacing(8.0);
     for (page, label, icon) in [
+        (Interaction::Fulfillment, "Dispatch queue", Icons::VEHICLE),
+        (Interaction::Notifications, "Notifications", Icons::LAYERS),
         (
             Interaction::FloatingPanel,
-            "Floating inspector",
+            "Document inspector",
             Icons::UI_MOTION,
         ),
         (Interaction::Inbox, "Task inbox", Icons::LAYERS),
         (Interaction::Details, "Details drawer", Icons::SLIDER),
         (Interaction::Workspace, "Workspace actions", Icons::PERSON),
     ] {
-        tabs = tabs
-            .child(selection_button(selected, page, || {}).content(icon_label(icon, label, 16.0)));
+        let key = match page {
+            Interaction::Fulfillment => "Dispatch",
+            Interaction::Notifications => "Notifications",
+            Interaction::FloatingPanel => "Inspector",
+            Interaction::Inbox => "Inbox",
+            Interaction::Details => "Details",
+            Interaction::Workspace => "Workspace",
+        };
+        tabs = tabs.child(
+            selection_button(selected, page, || {})
+                .name(format!("InteractionTab{key}"))
+                .content(icon_label(icon, label, 16.0)),
+        );
     }
     dock_panel()
         .clip_to_bounds(true)
@@ -61,11 +81,13 @@ pub fn live_ui_tree_showcase() -> Element {
                 .spacing(16.0)
                 .child(page_header(
                     "Interactive workspace",
-                    "Use motion where it helps: position an inspector, triage tasks, reveal details, and confirm an action.",
+                    "Pack orders, resolve notifications, and edit a document with controls that stay responsive through motion and layout changes.",
                 ))
                 .child(tabs),
         )
         .child(dynamic(move || match selected.get() {
+            Interaction::Fulfillment => fulfillment::build(),
+            Interaction::Notifications => notifications::build(),
             Interaction::FloatingPanel => floating_panel::build(),
             Interaction::Inbox => inbox::build(),
             Interaction::Details => details::build(),

@@ -1,6 +1,6 @@
 //! Reproducible headless captures of the actual WinUI 3 sample, rendered by Skia.
 //! `cargo run -p physics-sandbox --no-default-features --features preview --bin physics-studio-preview -- ui dark preview.png 1280 800`
-//! Optional final argument exercises editor input, dialogs, or the data workspace.
+//! Optional final argument exercises editor input, dialogs, data, or live UI trees.
 
 use ferroui_base::input::{Key, PhysicalKey, RawInputModifiers};
 use ferroui_base::media::imaging::{IBitmap, PngBitmapEncoderOptions};
@@ -21,6 +21,7 @@ use std::error::Error;
 use std::time::Duration;
 
 mod preview_ribbon;
+mod preview_tree;
 
 ferroui_markup_xaml::include_compiled_xaml!();
 use compiled_markup::THEME_PARTS_FERROUI_THEMES_WINUI_WINUITHEME as THEME_PARTS;
@@ -40,6 +41,10 @@ enum Scenario {
     Ribbon,
     RibbonSearch,
     RibbonLayout,
+    TreeDispatch,
+    TreeNotifications,
+    TreeInspector,
+    TreeLifecycle,
 }
 
 impl Scenario {
@@ -58,8 +63,12 @@ impl Scenario {
             "ribbon" => Ok(Self::Ribbon),
             "ribbon-search" => Ok(Self::RibbonSearch),
             "ribbon-layout" => Ok(Self::RibbonLayout),
+            "tree-dispatch" => Ok(Self::TreeDispatch),
+            "tree-notifications" => Ok(Self::TreeNotifications),
+            "tree-inspector" => Ok(Self::TreeInspector),
+            "tree-lifecycle" => Ok(Self::TreeLifecycle),
             _ => Err(format!(
-                "unknown preview scenario '{value}'; expected search, find, context, insert, lifecycle, properties, defaults, import, diagnostics, outputs, ribbon, ribbon-search, or ribbon-layout"
+                "unknown preview scenario '{value}'; expected an editor scenario or tree-dispatch, tree-notifications, tree-inspector, tree-lifecycle"
             )
             .into()),
         }
@@ -170,6 +179,13 @@ fn require_dismissed(
 }
 
 fn run_scenario(window: &Window, scenario: Scenario) -> Result<(), Box<dyn Error>> {
+    match scenario {
+        Scenario::TreeDispatch => return preview_tree::dispatch(window),
+        Scenario::TreeNotifications => return preview_tree::notifications(window),
+        Scenario::TreeInspector => return preview_tree::inspector(window),
+        Scenario::TreeLifecycle => return preview_tree::lifecycle(window),
+        _ => {}
+    }
     if matches!(scenario, Scenario::Outputs) {
         return run_outputs_scenario(window);
     }
@@ -230,7 +246,11 @@ fn run_scenario(window: &Window, scenario: Scenario) -> Result<(), Box<dyn Error
             | Scenario::Outputs
             | Scenario::Ribbon
             | Scenario::RibbonSearch
-            | Scenario::RibbonLayout => unreachable!(),
+            | Scenario::RibbonLayout
+            | Scenario::TreeDispatch
+            | Scenario::TreeNotifications
+            | Scenario::TreeInspector
+            | Scenario::TreeLifecycle => unreachable!(),
         },
     );
     pump(100);
@@ -652,8 +672,20 @@ fn main() -> Result<(), Box<dyn Error>> {
     if args.len() > 6 {
         return Err("expected page theme output.png width height [scenario]".into());
     }
-    if scenario.is_some() && !matches!(page, "nodegraph" | "data" | "datagraph") {
-        return Err("editor preview scenarios require the nodegraph or data page".into());
+    if let Some(scenario) = scenario {
+        let tree = matches!(
+            scenario,
+            Scenario::TreeDispatch
+                | Scenario::TreeNotifications
+                | Scenario::TreeInspector
+                | Scenario::TreeLifecycle
+        );
+        if tree && page != "ui" {
+            return Err("tree preview scenarios require the ui page".into());
+        }
+        if !tree && !matches!(page, "nodegraph" | "data" | "datagraph") {
+            return Err("editor preview scenarios require the nodegraph or data page".into());
+        }
     }
     if !(width.is_finite() && height.is_finite() && width >= 320.0 && height >= 320.0) {
         return Err("preview dimensions must be finite and at least 320 DIPs".into());
@@ -668,6 +700,7 @@ fn main() -> Result<(), Box<dyn Error>> {
         .use_headless(FerroHeadlessPlatformOptions {
             use_headless_drawing: false,
             should_render_on_ui_thread: true,
+            use_shared_mouse_device: Some(true),
             overlay_popups: true,
             ..Default::default()
         })
@@ -698,10 +731,26 @@ fn main() -> Result<(), Box<dyn Error>> {
         let scenario_result = scenario.map(|scenario| {
             let result = run_scenario(&window, scenario);
             if result.is_ok() {
-                println!("Verified editor scenario: {scenario:?}");
+                println!("Verified workspace scenario: {scenario:?}");
             }
             result
         });
+        if scenario_result.as_ref().is_some_and(Result::is_ok)
+            && matches!(
+                scenario,
+                Some(
+                    Scenario::TreeDispatch
+                        | Scenario::TreeNotifications
+                        | Scenario::TreeInspector
+                        | Scenario::TreeLifecycle
+                )
+            )
+        {
+            // Successful UI workflows finish with their final reflow settled.
+            // Failed assertions retain the immediate frame for diagnosis.
+            pump(1200);
+            FerroHeadlessPlatform::force_render_timer_tick(1);
+        }
         let frame = window
             .get_last_rendered_frame()
             .ok_or("renderer produced no frame")?;

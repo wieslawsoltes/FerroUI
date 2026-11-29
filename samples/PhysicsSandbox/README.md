@@ -31,14 +31,55 @@ creation for repeatable CPU runs. `FERROUI_SMOKE_EXIT_MS=1800` closes the deskto
 | Startup key | Workspace | What to try |
 | --- | --- | --- |
 | `home` | Overview | Open a task-oriented entry point or choose a simulation from the catalog. |
-| `ui` | Interactive workspace | Move the floating inspector while editing a document; archive and undo tasks; reveal a details drawer and edit its task; validate workspace actions. |
-| `compositor` | Composition & effects | Edit real workspace cards, compare spring, rigid-body and harmonic motion, and opt into effect tuning. |
+| `ui` | Interactive workspace | Pack and prioritize a live dispatch queue, act on notifications, dock a document inspector, or explore the inbox, drawer and approval patterns. |
+| `compositor` | Composition & effects | Edit real workspace cards, compare spring, rigid-body and harmonic motion, resize the board without replacing its controls, and opt into effect tuning. |
 | `data` | Data & geometry | Process text, analyze measurements, sample signals, generate a radial pattern, and classify data with reusable graph components. |
 | `nodegraph` | Parametric workspace | Load a complete graph preset, edit its parameters, connect ports, and inspect the live simulation in a resizable split view. |
 
 The interface examples keep motion attached to a task. A floating inspector still edits the document;
 a swipe changes the inbox; a drawer exposes usable controls. Stock controls retain their normal focus,
 keyboard, pressed, checked, and disabled behavior. Physics transforms move the existing control tree.
+
+## Live UI workflows
+
+The Interactive workspace opens **Dispatch queue** by default. Set `FERROUI_START_PAGE=ui` and
+`FERROUI_UI_SAMPLE` to choose one of its pages directly:
+
+| `FERROUI_UI_SAMPLE` | Workflow | What to try |
+| --- | --- | --- |
+| `dispatch` | Dispatch queue, the default | Enter a packing note, move express orders first, filter the queue, receive an order, ship it, and undo the shipment. Drag a row's heading for a spring-supported pickup while its native controls remain usable. |
+| `notifications` | Notification center | Retry the interrupted local export, inspect its report, confirm a packaging note, dismiss notifications, undo a dismissal, or clear only notifications whose actions have been read. Run another report to insert a new notice. |
+| `inspector` | Document inspector | Edit a document's title and appearance, drag the header to a dock, use arrow keys on the focused header, cancel a drag with Escape, resize the window, and close/reopen the inspector with its settings intact. |
+| `inbox` | Task inbox | Swipe or archive a task, undo it, and restore the complete inbox. |
+| `details` | Details drawer | Reveal and edit task details using stock controls. |
+| `workspace` | Workspace actions | Enter a review code and inspect approval and validation feedback. |
+
+The first three workflows exercise actual tree changes. Dispatch and notification lists key their
+controls by stable record ID, so reordering retains editable controls and their focus. Filtering,
+shipping, and dismissal remove the corresponding logical and visual children; undo creates a new
+visual while restoring the record's saved content and action state. The notification center uses
+native WinUI InfoBars; retry updates the existing notice instead of replacing the control. Reports
+and confirmations are local sample operations, with their results available in a selectable TextBox.
+
+Dispatch uses a rooted `VisualPhysicsHost` and `sync_logical_subtree` to reconcile the current order
+wrappers after collection changes. It retries items whose first layout has not completed. Each
+wrapper's rigid body and its inner reflow spring own separate transforms, avoiding competing writes
+to the same visual. Layout changes retain surviving body handles; removal releases the old binding
+even if another owner still holds the visual. The compositor workspace similarly updates each
+binding's layout home and collider on responsive reflow, preserving the controller and motion state.
+
+The dispatch, notification, and document-inspector clocks start on interaction or layout changes,
+run while motion or reconciliation is active, and stop when settled. They stop again on unload and
+owner cleanup. Closing the inspector releases pointer capture and its transform binding; cancellation
+returns to the prior dock without interpreting capture loss as a throw. **Motion diagnostics** is a
+native, initially collapsed Expander exposing binding counts, transform activity, or clock/frame state
+without taking space from the main workflow. The task buttons provide keyboard alternatives to dragging.
+
+Actual Skia headless captures: [dispatch queue, light](../../docs/images/physics/dispatch-light.png),
+[notifications, dark](../../docs/images/physics/notifications-dark.png), and
+[document inspector, light](../../docs/images/physics/inspector-light.png).
+
+![Dispatch queue with native WinUI controls](../../docs/images/physics/dispatch-light.png)
 
 ## Data & geometry
 
@@ -179,6 +220,10 @@ headless platform. It is intended for visual review and reproducible sample capt
 
 ```sh
 cargo run -p physics-sandbox --no-default-features --features preview --bin physics-studio-preview -- ui light workspace-light.png 1280 800
+FERROUI_PHYSICS_CPU_ONLY=1 cargo run -p physics-sandbox --no-default-features --features preview --bin physics-studio-preview -- ui dark dispatch-flow.png 1280 800 tree-dispatch
+FERROUI_PHYSICS_CPU_ONLY=1 cargo run -p physics-sandbox --no-default-features --features preview --bin physics-studio-preview -- ui light notifications-flow.png 1280 800 tree-notifications
+FERROUI_PHYSICS_CPU_ONLY=1 cargo run -p physics-sandbox --no-default-features --features preview --bin physics-studio-preview -- ui dark inspector-compact.png 760 800 tree-inspector
+FERROUI_PHYSICS_CPU_ONLY=1 cargo run -p physics-sandbox --no-default-features --features preview --bin physics-studio-preview -- ui light tree-lifecycle.png 1280 800 tree-lifecycle
 cargo run -p physics-sandbox --no-default-features --features preview --bin physics-studio-preview -- nodegraph dark graph-dark.png 1440 900
 FERROUI_PHYSICS_CPU_ONLY=1 cargo run -p physics-sandbox --no-default-features --features preview --bin physics-studio-preview -- nodegraph light graph-search.png 1280 800 search
 FERROUI_PHYSICS_CPU_ONLY=1 cargo run -p physics-sandbox --no-default-features --features preview --bin physics-studio-preview -- nodegraph dark graph-properties.png 1280 800 properties
@@ -193,14 +238,18 @@ FERROUI_PHYSICS_CPU_ONLY=1 FERROUI_DATA_GRAPH_TEMPLATE=geometry FERROUI_DATA_GRA
 ```
 
 Arguments are `page theme output.png width height [scenario]`; defaults are `home light physics-studio.png 1280 800`.
-Use the startup keys in the tables. For `ui`, `FERROUI_UI_SAMPLE=inbox`, `details`, or `workspace`
-selects an interaction directly (the default is the floating inspector). The renderer backend still needs its normal build prerequisites;
+Use the startup keys in the tables. For `ui`, `FERROUI_UI_SAMPLE=dispatch`, `notifications`, `inspector`,
+`inbox`, `details`, or `workspace` selects an interaction directly (the default is Dispatch queue).
+The renderer backend still needs its normal build prerequisites;
 the preview does not need an X11 or Wayland session.
 `FERROUI_GRAPH_VIEW=preview` docks the simulation in a wide node-graph capture and selects it in a
 compact capture. `FERROUI_DATA_GRAPH_VIEW=results` similarly opens the named outputs for `data`.
 The optional final argument drives real keyboard/control input and asserts behavior before saving
 the frame; an interaction failure exits with an error. Use the default `nodegraph` definition for
 editor scenarios and the `data` page with `FERROUI_DATA_GRAPH_VIEW=results` for `outputs`.
+The `tree-*` scenarios require the `ui` page and select their workspace tabs themselves. They expand
+the native diagnostics controls before checking their visible labels. A failing interaction still
+writes its rendered frame for diagnosis.
 
 | Scenario | What it verifies |
 | --- | --- |
@@ -213,6 +262,10 @@ editor scenarios and the `data` page with `FERROUI_DATA_GRAPH_VIEW=results` for 
 | `ribbon` | Native compact/adaptive Ribbon, linked Quick Access Undo/Redo, shortcuts from a ribbon tab, category-menu insertion, contextual Selection visibility, stable control identity, F10/Escape KeyTips, and Ctrl+F1 canvas-space recovery. |
 | `ribbon-search` | Alt+Q focus, stable native typing, component and command execution, one-step Undo/Redo, cancellation, and reopening the result popup. |
 | `ribbon-layout` | Right/bottom inspector docking and canvas bounds across a live resize, preserving the same pending name edit, focused TextBox, and Ribbon instance. |
+| `tree-dispatch` | Real keyboard input and focus before/after keyed reorder; the same TextBox instance survives priority changes; shipment removes its visual and releases its transform; undo restores the saved note in a new control; filtering, insertion, move-first and live resize keep binding counts consistent; pointer movement, release and capture loss wake a clock that stopped during a stationary drag. |
+| `tree-notifications` | Native InfoBar identity through retry, updated severity and report output, real removal/reinsertion, read-state restoration, selective clear-read behavior, idle clock shutdown and wake on a new notice. |
+| `tree-inspector` | Close/reopen releases the old transform and retains document settings; keyboard docking, real pointer capture, Escape cancellation, idle clock shutdown and resize containment. |
+| `tree-lifecycle` | Combines the three workflows, retains an external reference to a removed page to check that its clock stops, and repeats navigation while entrance/reflow motion is active. |
 
 ## Validate
 
@@ -239,10 +292,12 @@ to the published `ferroui-nodegraph` crate.
 | Scene controls and shared visual language | `workspace.rs`, `showcase_style.rs`, `icons.rs` |
 | Simulation and drawing | `scenes.rs`, `scenes/`, `viewport.rs` |
 | Practical control interactions | `live_ui_tree.rs`, `live_ui_tree/` |
+| Live collection and notification workflows | `live_ui_tree/fulfillment.rs`, `live_ui_tree/notifications.rs` |
+| Dockable document tool | `live_ui_tree/floating_panel.rs` |
 | Composition and physics graph workspaces | `compositor_showcase.rs`, `node_graph_studio.rs` |
 | General graph workspace and result plot | `data_graph_studio.rs`, `data_graph_studio/plot.rs` |
 | Native graph ribbon and shared command bindings | `graph_ribbon.rs`, `graph_ribbon/commands.rs`, `graph_ribbon/catalog.rs` |
 | Reusable general graph definitions | `../../src/FerroUI.NodeGraph/src/examples.rs` |
-| Reproducible visual capture | `preview.rs`, `preview_ribbon.rs` |
+| Reproducible visual capture and interaction checks | `preview.rs`, `preview_ribbon.rs`, `preview_tree.rs` |
 
 Engine architecture and API details: [physics](../../docs/physics.md) and [node graphs](../../docs/nodegraph.md).
