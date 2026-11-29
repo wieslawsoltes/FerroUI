@@ -12,6 +12,7 @@ import { asRange, sourceOf } from '../src/textDocument';
 import type { CurvePoint, TimelineProgram } from '../src/timelineProtocol';
 import { isInside } from '../src/workspacePaths';
 import { verifyHostedPreview } from './hostedPreview';
+import { verifyInstalledGestures } from './installedGestures';
 import { verifyInstalledRuntime } from './installedRuntime';
 import { reviewStateSource } from './rsxStatesMcp';
 import { until } from './wait';
@@ -51,6 +52,8 @@ export async function run(): Promise<void> {
     const document = await vscode.workspace.openTextDocument(vscode.Uri.joinPath(workspace.uri, 'SettingsView.xaml'));
     assert.equal(document.languageId, 'ferroui-xaml');
     await extension.activate();
+    const gestureProfile = process.env.FERROUI_TEST_INSTALLED_GESTURE_PROFILE;
+    if (gestureProfile) await verifyInstalledGestures(workspace, gestureProfile);
     await vscode.window.showTextDocument(document);
     await vscode.commands.executeCommand('ferroui.openDesigner');
     await until(() => vscode.window.tabGroups.all.some(group => group.tabs.some(tab => tab.label === 'Design · SettingsView.xaml')));

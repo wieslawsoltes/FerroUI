@@ -8,7 +8,7 @@ const [host] = await Promise.all([
         bundle: true,
         platform: 'node',
         target: 'node20',
-        external: ['vscode'],
+        external: ['vscode', 'playwright-core'],
         metafile: true,
         sourcemap: true,
     }),

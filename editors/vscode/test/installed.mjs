@@ -16,6 +16,7 @@ const vsix = resolve(vsixPath);
 const manifest = JSON.parse(await readFile(join(extension, 'package.json'), 'utf8'));
 const minimum = manifest.engines.vscode.replace(/^\^/, '');
 const runtimeEnabled = process.env.FERROUI_TEST_INSTALLED_RUNTIME === '1';
+const gesturesEnabled = process.env.FERROUI_TEST_INSTALLED_GESTURES === '1';
 const debuggerPath = process.env.FERROUI_TEST_INSTALLED_LLDB_DAP ? resolve(process.env.FERROUI_TEST_INSTALLED_LLDB_DAP) : undefined;
 if (debuggerPath) {
     if (!runtimeEnabled) throw new Error('Set FERROUI_TEST_INSTALLED_RUNTIME=1 to run installed debugger acceptance.');
@@ -36,9 +37,16 @@ for (const [version, supplied] of [[minimum, process.env.FERROUI_TEST_VSCODE_MIN
         const extensions = join(sandbox, 'extensions');
         const driver = join(sandbox, 'driver');
         const args = ['--user-data-dir', profile, '--extensions-dir', extensions];
+        const rendererArgs = gesturesEnabled ? [
+            '--remote-debugging-port=0', '--remote-debugging-address=127.0.0.1',
+            '--disable-renderer-backgrounding', '--disable-background-timer-throttling',
+        ] : [];
         await mkdir(join(profile, 'User'), { recursive: true });
         await mkdir(driver);
         await cp(join(extension, 'test/fixtures'), workspace, { recursive: true });
+        if (gesturesEnabled) {
+            await cp(join(toolkit, 'docs/designer/samples/scenarios/Baselines/status.png'), join(workspace, 'PlacementBadge.png'));
+        }
         if (runtimeEnabled) runtime = await prepareInstalledRuntime(workspace, sandbox, toolkit, Boolean(debuggerPath));
         const contributes = debuggerPath ? {
             breakpoints: [{ language: 'rust' }],
@@ -50,15 +58,19 @@ for (const [version, supplied] of [[minimum, process.env.FERROUI_TEST_VSCODE_MIN
             version: '0.0.0', engines: { vscode: manifest.engines.vscode }, contributes, ...activation }));
         await writeFile(join(profile, 'User/settings.json'), JSON.stringify({
             'workbench.startupEditor': 'none', 'telemetry.telemetryLevel': 'off', ...runtime?.settings,
+            ...(gesturesEnabled ? {
+                'chat.disableAIFeatures': true, 'window.zoomLevel': -1, 'window.newWindowDimensions': 'maximized',
+            } : {}),
         }));
         await installVsix(executable, [...args, '--install-extension', vsix]);
         await runTests({ vscodeExecutablePath: executable, extensionDevelopmentPath: driver,
             extensionTestsPath: join(extension, 'dist/installed-test.js'),
             extensionTestsEnv: {
                 FERROUI_TEST_INSTALLED_ROOT: extensions, ...runtime?.environment,
+                ...(gesturesEnabled ? { FERROUI_TEST_INSTALLED_GESTURE_PROFILE: profile } : {}),
                 FERROUI_TEST_HOSTED_SOURCE: process.env.FERROUI_TEST_HOSTED_SOURCE ?? join(toolkit, 'samples/TodoWorkbench'),
             },
-            launchArgs: [workspace, ...args, '--skip-welcome', '--skip-release-notes', '--disable-workspace-trust'] });
+            launchArgs: [workspace, ...args, ...rendererArgs, '--skip-welcome', '--skip-release-notes', '--disable-workspace-trust'] });
     } catch (error) {
         failedVersions.add(version);
         console.error(`The installed VS Code ${version} check failed.`, error);
