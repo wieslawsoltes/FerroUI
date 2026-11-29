@@ -91,6 +91,10 @@ export async function run(): Promise<void> {
         const snapshot = await native.render(source, { width: 800, height: 520, dark: false }, 1);
         assert.ok(snapshot.image?.png, snapshot.renderError ?? undefined);
         assert.equal(Buffer.from(snapshot.image.png, 'base64').subarray(1, 4).toString(), 'PNG');
+        const entryFocus = await native.canvasKeyboard(1, 16, { kind: 'focus' });
+        assert.equal(entryFocus.focus?.role, 'Edit');
+        const saveFocus = await native.canvasKeyboard(16, 17, { kind: 'key', key: 'Tab' });
+        assert.deepEqual(saveFocus.focus, { name: 'Save changes', role: 'Button' });
         const spacingSource = { ...source,
             source: '<StackPanel xmlns="https://github.com/ferroui" Spacing="12"><TextBlock Text="First"/><TextBlock Text="Second"/></StackPanel>' };
         const spacing = await native.render(spacingSource, { width: 640, height: 420, dark: false }, 18);
