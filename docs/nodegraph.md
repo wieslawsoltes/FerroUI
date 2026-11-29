@@ -21,11 +21,139 @@ mapper plots—resolves semantic theme resources. Selection follows the applicat
 and warnings use the theme's critical/caution colors. Color parameters and user-authored group
 colors remain document data.
 
-The editor is organized into native **Definition / Edit / View / Solution** menus, an icon command
-bar with automatic overflow, and a component ribbon. The ribbon collapses into a **Components**
-menu when a split pane becomes narrow. The selection inspector is optional, keeping the canvas
-available for editing. The command model is shared by menus, toolbar, and canvas shortcuts.
-New definitions hide per-component timings until **View → Component timings** is enabled.
+The default `node_graph_editor` retains native **Definition / Edit / View / Solution** menus, an
+icon command bar with automatic overflow, and a component strip. The component strip collapses into
+a **Components** menu when a split pane becomes narrow. Applications can replace this top command
+area through `node_graph_editor_with_chrome`; the canvas, context menus, search, dialogs, and
+optional selection inspector keep their shared behavior and command model.
+New definitions hide per-component timings until **View → Component timings** is enabled in the
+default editor, or **View → Display → Profiler** in Motion Studio.
+
+### Motion Studio ribbon
+
+Motion Studio's graph workspaces use the native [FerroRibbon](../components/FerroRibbon/README.md)
+control from the repository. Its built-in resource dictionary is merged after the application's
+WinUI theme, with no local control styles, templates, or brush overrides. The integration lives in
+the [sample ribbon adapter](../samples/PhysicsSandbox/graph_ribbon.rs); the published NodeGraph
+package remains independent of FerroRibbon.
+
+| Tab | Commands |
+| --- | --- |
+| **Home** | Undo/redo, clipboard, find/select all, definition export/insertion, live solve, recompute, and diagnostics |
+| **Components** | Component search and registry-driven category menus |
+| **View** | Fit/actual size, automatic layout, snapping, data wires, profiler, and properties visibility |
+| **Selection** | Properties, enable/preview, group/ungroup, alignment/distribution menus, and delete |
+
+The contextual **Selection** tab appears for selected components or connections and preserves the
+current tab. Commands use the same availability and checked state as the editor; alignment requires
+at least two selected components, and distribution requires three. The Quick Access Toolbar starts
+with **Undo**, **Redo**, **Recompute**, and **Find**. Its linked controls share the original command
+state, including changes made through context menus or keyboard shortcuts.
+
+**Alt+Q** focuses native ribbon search, which indexes graph commands and component names, categories,
+nicknames, type identifiers, and descriptions. Component results insert at the editor's current
+canvas insertion point. **Alt** or **F10** displays KeyTips; **Ctrl+F1** collapses or expands the
+ribbon. Display options remain available through the ribbon's native controls. The initial layout
+uses **Simplified** mode with **Compact** density, adaptive group/tab overflow, and a search field
+that narrows with the editor pane.
+
+The ribbon is created once per editor instance. Selection, evaluation, and resize updates change
+its command state and layout while retaining control identity, keyboard focus, and Quick Access
+customizations for that instance. Ribbon search and flyouts close when the editor is disposed.
+Graph accelerators remain routed by NodeGraph, preserving native TextBox undo and clipboard
+behavior alongside ribbon KeyTips and search.
+
+### Application-provided command chrome
+
+With the `ferroui` feature enabled, `node_graph_editor_with_chrome` accepts the same graph, registry,
+and evaluation callback as `node_graph_editor`, followed by an
+`Rc<dyn Fn(GraphEditorContext) -> Element>` factory. For example, this complete factory mounts a
+small toolbar made from default controls:
+
+```rust
+use ferroui_nodegraph::{
+    node_graph_editor_with_chrome, GraphEditorCommand, GraphEditorContext, NodeGraph, NodeRegistry,
+};
+use ferroui_view::prelude::*;
+use std::{cell::RefCell, rc::Rc};
+
+pub fn editor_with_toolbar(
+    graph: Rc<RefCell<NodeGraph>>,
+    registry: Rc<NodeRegistry>,
+    on_evaluated: Rc<dyn Fn(&NodeGraph)>,
+) -> Element {
+    node_graph_editor_with_chrome(
+        graph,
+        registry,
+        on_evaluated,
+        Rc::new(|editor: GraphEditorContext| {
+            let undo_state = editor.clone();
+            let undo_action = editor.clone();
+            let add_action = editor.clone();
+            let properties_action = editor.clone();
+            wrap_panel()
+                .margin(8.0)
+                .item_spacing(8.0)
+                .line_spacing(8.0)
+                .child(
+                    button()
+                        .content("Undo")
+                        .is_enabled(move || undo_state.can_execute(GraphEditorCommand::Undo))
+                        .on_click(move |_| {
+                            undo_action.execute(GraphEditorCommand::Undo);
+                        }),
+                )
+                .child(button().content("Add component…").on_click(move |_| {
+                    add_action.open_component_search();
+                }))
+                .child(button().content("Properties").on_click(move |_| {
+                    properties_action.toggle_properties();
+                }))
+                .into_element()
+        }),
+    )
+}
+```
+
+Call this helper from a normal FerroUI view factory with an active reactive owner. The chrome
+factory runs once with dependency tracking suspended. Read context state inside view bindings or
+`effect` to update existing controls reactively. Direct reads during initial construction do not
+subscribe an enclosing document view to later graph changes.
+
+`GraphEditorCommand` exposes the editor's history, clipboard, selection, layout, viewport, solution,
+and dialog actions, including `Align(AlignMode)`. `execute(command)` uses the same command and undo
+path as default menus, context menus, and canvas shortcuts. It checks availability before acting
+and restores canvas focus after canvas commands; search and dialogs keep their own focus. Its
+`bool` result reports whether the action was accepted. Clipboard and dialog results are reported
+through the editor UI when those operations finish.
+Actions batch reactive updates so a document replacement observes the completed operation. A host
+evaluation callback can also dispose the editor synchronously: a committed edit still returns
+`true`, and its continuation skips updates to the retired UI. If capture cancellation disposes the
+editor before the requested action starts, the action returns `false`.
+
+| Context API | Host use |
+| --- | --- |
+| `can_execute(command)`, `is_checked(command)` | Reactive enabled state and optional toggle state |
+| `selection_count()`, `selection_has_nodes()`, `selected_wire_count()` | Contextual command and tab availability |
+| `selection_title()`, `selection_summary()` | Selection labels and descriptions |
+| `node_count()`, `wire_count()`, `status_text()` | Document and operation status |
+| `registry()` | Immutable `Rc<NodeRegistry>` for component metadata, categories, and descriptions |
+| `add_component(type_id)`, `open_component_search()` | Shared insertion and component search |
+| `show_properties()`, `toggle_properties()`, `properties_open()` | The shared selection inspector and its reactive visibility |
+| `available_size()` | Reactive editor width/height in device-independent units; zero before layout |
+| `focus_canvas()`, `is_alive()` | Focus restoration and lifetime checks for host callbacks |
+
+`add_component` uses the last valid canvas pointer position, or the viewport center before a
+pointer position is recorded. It cancels transient gestures before recording history. An active
+wire connects through the first compatible port in the same undo transaction. An unknown component
+identifier leaves the document and history intact. `open_component_search` opens the same search
+as **F4**. **F2** and host properties commands operate the same inspector.
+
+Each context has an immutable editor/document identity. Clones retain that identity and expose no
+mutable canvas internals. After the reactive owner is disposed, actions return `false` and reactive
+accessors return neutral values; the immutable registry remains available. A retained callback
+cannot target a subsequently opened document. Use `on_cleanup` for host-owned popups and other
+resources, and check `is_alive()` before unrelated deferred host work.
 
 ### Search and navigation
 
@@ -84,9 +212,13 @@ Numeric selection properties expose **Minimum**, **Maximum**, **Step**, and **In
 stock NumberBox and CheckBox controls. **Apply range** validates the entire draft before making one
 undoable edit. A zero step selects automatic increments. Integer ranges must contain an integer;
 their values clamp to the integer bounds. Changing a step preserves an in-range decimal value.
-Undo restores both the prior range and the prior value. The property form scrolls within a bounded
-dock so a short window retains editing space; opening it keeps the selected component in view.
-A collapsed inspector does no live output formatting.
+Undo restores both the prior range and the prior value. At a graph workspace width of at least
+**980 device-independent units**, the inspector docks on the **right at 340 units wide**. In
+narrower panes it docks below the canvas, capped at 300 units high and 60% of workspace height,
+reserving at least **128 units for the canvas** whenever the workspace height permits. Its native
+vertical ScrollViewer keeps the property form reachable. Changing the dock preserves mounted
+controls and draft values; opening it keeps the selected component in view. A collapsed inspector
+does no live output formatting.
 
 The **Input defaults** section edits each component input independently. Numbers use NumberBox;
 booleans use CheckBox; text, signed 64-bit integers, points, domains, and hexadecimal colors use
@@ -131,14 +263,16 @@ Changing preview visibility does not change the definition's evaluated data.
 
 ### Definition insertion and diagnostics
 
-**Definition → Insert definition from JSON…** or **Ctrl/Cmd+Shift+V** opens a native ContentDialog.
+**Definition → Insert definition from JSON…** in the default editor, **Home → Definition → Insert
+definition** in Motion Studio, or **Ctrl/Cmd+Shift+V** opens a native ContentDialog.
 Paste a complete saved definition or selection fragment. Parsing and structural validation finish
 before the graph is changed; successful insertion remaps identifiers, selects the inserted
 components, and creates one undo transaction. An invalid or empty definition leaves the existing
 graph and history intact and displays the error in the dialog.
 
-**Solution → Definition diagnostics…** or **F8** combines structural errors with current component
-errors and warnings. **Go to component** selects and frames a diagnostic's existing node;
+**Solution → Definition diagnostics…** in the default editor, **Home → Solution → Diagnostics** in
+Motion Studio, or **F8** combines structural errors with current component errors and warnings.
+**Go to component** selects and frames a diagnostic's existing node;
 **Recompute** refreshes evaluation while keeping the dialog open. Structural validation is separate
 from execution, so a paused definition can be checked before running its components.
 

@@ -126,26 +126,36 @@ fn insert_dialog(state: &VisualGraphState, available_height: f64) -> Ref<Content
         ).into_element().mount().cast::<ContentDialog>().expect("native import dialog");
     dialog
         .primary_button_click(move |event| {
-            let result = insert_definition(
-                &mut action.graph.borrow_mut(),
-                &action.registry,
-                &json.get_untracked(),
-                position,
-            );
-            match result {
-                Ok(count) => {
-                    action.notify_topology_changed();
-                    action.notify_selection_changed();
-                    action.fit_selection();
-                    action.status_msg.set(format!(
-                        "Inserted {count} component(s) · Undo removes this insertion"
-                    ));
+            batch(|| {
+                if !action.is_alive() || !json.is_alive() {
+                    return;
                 }
-                Err(message) => {
-                    error.set(message);
-                    event.set_cancel(true);
+                let result = insert_definition(
+                    &mut action.graph.borrow_mut(),
+                    &action.registry,
+                    &json.get_untracked(),
+                    position,
+                );
+                match result {
+                    Ok(count) => {
+                        action.notify_topology_changed();
+                        if !action.is_alive() {
+                            return;
+                        }
+                        action.notify_selection_changed();
+                        action.fit_selection();
+                        if action.is_alive() {
+                            action.status_msg.set(format!(
+                                "Inserted {count} component(s) · Undo removes this insertion"
+                            ));
+                        }
+                    }
+                    Err(message) => {
+                        error.set(message);
+                        event.set_cancel(true);
+                    }
                 }
-            }
+            });
         })
         .detach();
     dialog

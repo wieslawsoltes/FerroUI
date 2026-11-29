@@ -40,6 +40,8 @@ mod editor_commands;
 #[cfg(feature = "ferroui")]
 mod editor_dialogs;
 #[cfg(feature = "ferroui")]
+pub mod editor_host;
+#[cfg(feature = "ferroui")]
 mod editor_inputs;
 #[cfg(feature = "ferroui")]
 mod editor_inspector;
@@ -95,7 +97,9 @@ pub mod prelude {
     #[cfg(feature = "ferroui")]
     pub use crate::canvas::{ActiveWireDrag, VisualGraphState, WireBackdropLayer};
     #[cfg(feature = "ferroui")]
-    pub use crate::editor_view::node_graph_editor;
+    pub use crate::editor_host::{GraphEditorCommand, GraphEditorContext};
+    #[cfg(feature = "ferroui")]
+    pub use crate::editor_view::{node_graph_editor, node_graph_editor_with_chrome};
     #[cfg(feature = "ferroui")]
     pub use crate::node_visual::build_node_visual;
     #[cfg(feature = "ferroui")]

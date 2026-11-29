@@ -118,16 +118,23 @@ fn compatible_port(
 
 /// Places a component and, when search was opened from an active grip, connects
 /// its first compatible parameter in the same undo transaction.
-pub(crate) fn place_component(state: &VisualGraphState, type_id: &str, point: [f64; 2]) {
+pub(crate) fn place_component(state: &VisualGraphState, type_id: &str, point: [f64; 2]) -> bool {
+    batch(|| place_component_in_batch(state, type_id, point))
+}
+
+fn place_component_in_batch(state: &VisualGraphState, type_id: &str, point: [f64; 2]) -> bool {
+    if !state.is_alive() {
+        return false;
+    }
     let Some(component) = state.registry.get(type_id) else {
-        return;
+        return false;
     };
     let drag = state.active_wire.borrow_mut().take();
     let added = {
         let mut graph = state.graph.borrow_mut();
         graph.push_undo_checkpoint();
         let Some(id) = graph.add_node(&state.registry, type_id, point[0], point[1]) else {
-            return;
+            return false;
         };
         graph.selected_nodes.clear();
         graph.selected_wires.clear();
@@ -171,14 +178,22 @@ pub(crate) fn place_component(state: &VisualGraphState, type_id: &str, point: [f
         id
     };
     state.notify_topology_changed();
-    state.notify_selection_changed();
-    state
-        .status_msg
-        .set(format!("Added {} · {added}", component.display_name()));
+    // Evaluation notifies application code, which can dispose this editor before
+    // insertion returns. The edit is committed; its retired UI needs no updates.
+    if state.is_alive() {
+        state.notify_selection_changed();
+        state
+            .status_msg
+            .set(format!("Added {} · {added}", component.display_name()));
+    }
+    true
 }
 
 fn dismiss(state: &VisualGraphState) {
     state.cancel_interaction();
+    if !state.is_alive() {
+        return;
+    }
     if let Some(layer) = state
         .wire_layer
         .borrow()
@@ -190,6 +205,13 @@ fn dismiss(state: &VisualGraphState) {
 }
 
 fn choose(state: &VisualGraphState, row: &SearchResult, point: [f64; 2]) {
+    batch(|| choose_in_batch(state, row, point));
+}
+
+fn choose_in_batch(state: &VisualGraphState, row: &SearchResult, point: [f64; 2]) {
+    if !state.is_alive() {
+        return;
+    }
     if let Some(id) = row.node_id {
         {
             let mut graph = state.graph.borrow_mut();
@@ -202,9 +224,14 @@ fn choose(state: &VisualGraphState, row: &SearchResult, point: [f64; 2]) {
         }
         state.notify_selection_changed();
         state.fit_selection();
-        state.status_msg.set(format!("Found {}", row.label));
+        if state.is_alive() {
+            state.status_msg.set(format!("Found {}", row.label));
+        }
     } else {
         place_component(state, &row.type_id, point);
+    }
+    if !state.is_alive() {
+        return;
     }
     state.quick_search.set(None);
     if let Some(layer) = state.wire_layer.borrow().as_ref().and_then(|w| w.upgrade()) {

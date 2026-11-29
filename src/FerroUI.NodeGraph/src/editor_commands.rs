@@ -13,8 +13,13 @@ use ferroui_controls::{
 };
 use ferroui_view::prelude::*;
 
-#[derive(Clone, Copy, Debug)]
-pub(crate) enum EditorCommand {
+/// Actions shared by the editor's keyboard, menus, and application-provided chrome.
+///
+/// Execute these through [`crate::GraphEditorContext`] so application controls use
+/// the same availability, gesture cancellation, undo, and focus behavior.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[non_exhaustive]
+pub enum EditorCommand {
     Undo,
     Redo,
     Copy,
@@ -80,6 +85,9 @@ impl EditorCommand {
     }
 
     pub(crate) fn enabled(self, state: &VisualGraphState) -> bool {
+        if !state.is_alive() {
+            return false;
+        }
         state.topology_rev.get();
         state.eval_rev.get();
         state.selection_rev.get();
@@ -111,7 +119,10 @@ impl EditorCommand {
         }
     }
 
-    fn checked(self, state: &VisualGraphState) -> Option<bool> {
+    pub(crate) fn checked(self, state: &VisualGraphState) -> Option<bool> {
+        if !state.is_alive() {
+            return None;
+        }
         state.eval_rev.get();
         state.selection_rev.get();
         let graph = state.graph.borrow();
@@ -121,30 +132,44 @@ impl EditorCommand {
             Self::Profiler => Some(graph.show_profiler),
             Self::Snap => Some(graph.snap_to_grid),
             Self::Enabled => Some(
-                graph
-                    .selected_nodes
-                    .iter()
-                    .all(|id| graph.nodes.get(id).is_some_and(|n| !n.disabled)),
+                !graph.selected_nodes.is_empty()
+                    && graph
+                        .selected_nodes
+                        .iter()
+                        .all(|id| graph.nodes.get(id).is_some_and(|n| !n.disabled)),
             ),
             Self::Preview => Some(
-                graph
-                    .selected_nodes
-                    .iter()
-                    .all(|id| graph.nodes.get(id).is_some_and(|n| n.preview)),
+                !graph.selected_nodes.is_empty()
+                    && graph
+                        .selected_nodes
+                        .iter()
+                        .all(|id| graph.nodes.get(id).is_some_and(|n| n.preview)),
             ),
             _ => None,
         }
     }
 
-    pub(crate) fn run(self, state: &VisualGraphState) {
+    pub(crate) fn run(self, state: &VisualGraphState) -> bool {
+        // Menus and shortcuts share the same transaction boundary as host chrome.
+        // A reactive document switch observes the completed command, not an
+        // intermediate topology/evaluation notification.
+        batch(|| self.run_in_batch(state))
+    }
+
+    fn run_in_batch(self, state: &VisualGraphState) -> bool {
+        if !state.is_alive() {
+            return false;
+        }
         // Roll back transient pointer edits before applying history or mutating
         // the graph. Otherwise disposing a captured old visual after Undo could
         // restore its pre-drag value over the newly restored document.
         if !matches!(self, Self::Search) {
             state.cancel_interaction();
         }
+        // Capture-lost handlers may evaluate their rollback and let the host
+        // synchronously dispose the editor before command dispatch resumes.
         if !self.enabled(state) {
-            return;
+            return false;
         }
         match self {
             Self::Undo | Self::Redo => {
@@ -158,7 +183,9 @@ impl EditorCommand {
                 };
                 if changed {
                     state.notify_history_restored();
-                    state.sync_all_node_positions();
+                    if state.is_alive() {
+                        state.sync_all_node_positions();
+                    }
                 }
             }
             Self::Copy => state.copy_selection_to_clipboard(),
@@ -228,7 +255,12 @@ impl EditorCommand {
             Self::FitAll => state.fit_view(),
             Self::FitSelection => state.fit_selection(),
             Self::ActualSize => state.reset_zoom(),
-            Self::Search => state.open_search_at_pointer(),
+            Self::Search => {
+                state.open_search_at_pointer();
+                if !state.is_alive() {
+                    return false;
+                }
+            }
             Self::Find => state.open_find_at_pointer(),
             Self::Live => {
                 let enabled = {
@@ -253,8 +285,12 @@ impl EditorCommand {
                     locked
                 };
                 state.reevaluate_and_notify();
+                // Restore the document's paused state even if the host retired
+                // the editor during evaluation, without touching disposed UI.
                 state.graph.borrow_mut().solution_locked = was_locked;
-                state.eval_rev.update(|r| *r = r.wrapping_add(1));
+                if state.is_alive() {
+                    state.eval_rev.update(|r| *r = r.wrapping_add(1));
+                }
             }
             Self::FancyWires | Self::Profiler | Self::Snap => {
                 {
@@ -299,6 +335,7 @@ impl EditorCommand {
                 }
             }
         }
+        true
     }
 
     fn gesture(self) -> Option<KeyGesture> {
@@ -546,7 +583,9 @@ pub(crate) fn command_toolbar(state: &VisualGraphState) -> Element {
                     .is_enabled(move || command.enabled(&enabled))
                     .on_click(move |_| {
                         command.run(&action);
-                        if !matches!(command, EditorCommand::Search | EditorCommand::Find) {
+                        if action.is_alive()
+                            && !matches!(command, EditorCommand::Search | EditorCommand::Find)
+                        {
                             if let Some(layer) = action
                                 .wire_layer
                                 .borrow()
@@ -578,7 +617,9 @@ pub(crate) fn command_toolbar(state: &VisualGraphState) -> Element {
                     .is_enabled(move || command.enabled(&enabled))
                     .on_click(move |_| {
                         command.run(&action);
-                        if !matches!(command, EditorCommand::Search | EditorCommand::Find) {
+                        if action.is_alive()
+                            && !matches!(command, EditorCommand::Search | EditorCommand::Find)
+                        {
                             if let Some(layer) = action
                                 .wire_layer
                                 .borrow()

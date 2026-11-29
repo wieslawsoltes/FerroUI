@@ -7,7 +7,7 @@ use crate::node::NodeRegistry;
 use crate::runtime::values_equal;
 use crate::types::{NodeId, PortSpec, PortType};
 use crate::validation::coerce_port_value;
-use ferroui_base::layout::VerticalAlignment;
+use ferroui_base::layout::{HorizontalAlignment, VerticalAlignment};
 use ferroui_base::media::TextWrapping;
 use ferroui_controls::ItemsSource;
 use ferroui_view::prelude::*;
@@ -195,27 +195,40 @@ fn apply_default(
 }
 
 fn commit_default(state: &VisualGraphState, id: NodeId, port: usize, value: Option<Value>) {
-    state.cancel_interaction();
-    let result = apply_default(
-        &mut state.graph.borrow_mut(),
-        &state.registry,
-        id,
-        port,
-        value,
-    );
-    match result {
-        Ok(true) => {
-            state.notify_history_restored();
-            // Applying rebuilds this inspector, including the focused button.
-            // Return keyboard commands to the stable canvas after that rebuild.
-            crate::editor_inspector::focus_graph(state);
-            state
-                .status_msg
-                .set("Input default updated · Undo restores the previous value".into());
+    batch(|| {
+        if !state.is_alive() {
+            return;
         }
-        Ok(false) => {}
-        Err(error) => state.status_msg.set(error),
-    }
+        state.cancel_interaction();
+        if !state.is_alive() {
+            return;
+        }
+        let result = apply_default(
+            &mut state.graph.borrow_mut(),
+            &state.registry,
+            id,
+            port,
+            value,
+        );
+        match result {
+            Ok(true) => {
+                state.notify_history_restored();
+                if !state.is_alive() {
+                    return;
+                }
+                // Move focus to the stable canvas before this transaction's
+                // inspector rebuild removes the focused Apply button.
+                crate::editor_inspector::focus_graph(state);
+                if state.is_alive() {
+                    state
+                        .status_msg
+                        .set("Input default updated · Undo restores the previous value".into());
+                }
+            }
+            Ok(false) => {}
+            Err(error) => state.status_msg.set(error),
+        }
+    });
 }
 
 fn input_row(
@@ -273,13 +286,15 @@ fn input_row(
         text_box()
             .is_read_only(true)
             .text(editable_text(effective))
+            .text_wrapping(TextWrapping::Wrap)
+            .max_height(120.0)
             .tool_tip_tip("Connect a component that produces this data type.")
             .into()
     } else {
         dynamic(move || match kind.get() {
             DraftKind::Number => number_box()
                 .name(control_name.clone())
-                .width(200.0)
+                .horizontal_alignment(HorizontalAlignment::Stretch)
                 .value(number.two_way())
                 .into_element(),
             DraftKind::Boolean => check_box()
@@ -289,7 +304,10 @@ fn input_row(
                 .into_element(),
             kind => text_box()
                 .name(control_name.clone())
-                .width(260.0)
+                .horizontal_alignment(HorizontalAlignment::Stretch)
+                .accepts_return(kind == DraftKind::Text)
+                .text_wrapping(TextWrapping::Wrap)
+                .max_height(120.0)
                 .text(text.two_way())
                 .placeholder_text(kind.hint())
                 .tool_tip_tip(kind.hint())
@@ -298,22 +316,25 @@ fn input_row(
     };
     stack_panel()
         .spacing(4.0)
-        .child(text_block().text(heading))
+        .max_width(360.0)
+        .horizontal_alignment(HorizontalAlignment::Stretch)
+        .child(text_block().text(heading).text_wrapping(TextWrapping::Wrap))
+        .child(
+            combo_box()
+                .is_visible(spec.port_type == PortType::Any && can_edit)
+                .width(132.0)
+                .horizontal_alignment(HorizontalAlignment::Left)
+                .items_source(ItemsSource::from_strs(
+                    DraftKind::EDITABLE.map(DraftKind::label),
+                ))
+                .selected_index(kind_index.two_way())
+                .tool_tip_tip("Default value type"),
+        )
+        .child(value_editor)
         .child(
             wrap_panel()
                 .item_spacing(8.0)
                 .line_spacing(8.0)
-                .child(
-                    combo_box()
-                        .is_visible(spec.port_type == PortType::Any && can_edit)
-                        .width(132.0)
-                        .items_source(ItemsSource::from_strs(
-                            DraftKind::EDITABLE.map(DraftKind::label),
-                        ))
-                        .selected_index(kind_index.two_way())
-                        .tool_tip_tip("Default value type"),
-                )
-                .child(value_editor)
                 .child(
                     button()
                         .name(format!("GraphInputApply{port}"))
@@ -401,6 +422,8 @@ pub(crate) fn input_defaults(
             .name("GraphInputDefaults")
             .header("Input defaults")
             .is_expanded(expanded.two_way())
+            .horizontal_alignment(HorizontalAlignment::Stretch)
+            .horizontal_content_alignment(HorizontalAlignment::Stretch)
             .content(content)
             .into()
     })

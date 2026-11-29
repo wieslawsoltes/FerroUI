@@ -6,31 +6,48 @@ use crate::types::{DataMatching, NodeId, NodeState, ParamWidget};
 use ferroui_base::input::Key;
 use ferroui_base::layout::{HorizontalAlignment, VerticalAlignment};
 use ferroui_base::media::TextWrapping;
+use ferroui_controls::primitives::ScrollBarVisibility;
 use ferroui_controls::{Control, Dock, ItemsSource, TextBox};
 use ferroui_view::prelude::*;
+
+const SIDE_INSPECTOR_MIN_WORKSPACE_WIDTH: f64 = 980.0;
+const SIDE_INSPECTOR_WIDTH: f64 = 340.0;
 
 pub(crate) fn selection_inspector(
     state: &VisualGraphState,
     open: Signal<bool>,
     focus_name: Signal<bool>,
     workspace_height: Signal<f64>,
+    workspace_width: Signal<f64>,
 ) -> Element {
     let state = state.clone();
     let defaults_open = signal(false);
-    expander().dock_panel_dock(Dock::Bottom).header("Selection properties")
+    expander()
+        .dock_panel_dock(move || if workspace_width.get() >= SIDE_INSPECTOR_MIN_WORKSPACE_WIDTH { Dock::Right } else { Dock::Bottom })
+        .width(move || if workspace_width.get() >= SIDE_INSPECTOR_MIN_WORKSPACE_WIDTH { SIDE_INSPECTOR_WIDTH } else { f64::NAN })
+        .header("Selection properties")
         .name("GraphSelectionProperties")
         .is_visible(move || open.get()).is_expanded(open.two_way())
         .horizontal_alignment(HorizontalAlignment::Stretch)
+        .vertical_alignment(VerticalAlignment::Stretch)
         .horizontal_content_alignment(HorizontalAlignment::Stretch)
+        .vertical_content_alignment(VerticalAlignment::Stretch)
         // Bound the entire native control, including its themed header, padding,
         // and border. The measured workspace already excludes the toolbar/status.
-        // Its inner ScrollViewer receives the remaining constrained space without
-        // guessing or overriding the theme's metrics.
+        // Wide workspaces use a full-height side inspector; narrow ones retain a
+        // bottom dock that leaves at least 128 DIPs for the canvas. Resizing changes
+        // layout properties rather than replacing the form and losing its drafts.
         .max_height(move || {
             let height = workspace_height.get();
-            (height * 0.6).min((height - 128.0).max(0.0)).min(300.0)
+            if workspace_width.get() >= SIDE_INSPECTOR_MIN_WORKSPACE_WIDTH {
+                height.max(0.0)
+            } else {
+                (height * 0.6).min((height - 128.0).max(0.0)).min(300.0)
+            }
         })
-        .content(scroll_viewer().name("GraphSelectionPropertiesScroll").content(dynamic(move || {
+        .content(scroll_viewer().name("GraphSelectionPropertiesScroll")
+            .horizontal_scroll_bar_visibility(ScrollBarVisibility::Disabled)
+            .content(dynamic(move || {
             // Collapsed properties must not format live output on every solution.
             if !open.get() { return Element::Empty; }
             state.selection_rev.get();
@@ -40,7 +57,7 @@ pub(crate) fn selection_inspector(
                 if graph.selected_nodes.len() != 1 {
                     return text_block().text(if graph.selected_nodes.is_empty() {
                         "Select a component to inspect its properties.".into()
-                    } else { format!("{} components selected. Use Edit → Align and distribute, or the context menu for selection commands.", graph.selected_nodes.len()) })
+                    } else { format!("{} components selected. Use selection commands to group, align, distribute, or change their enabled and preview state.", graph.selected_nodes.len()) })
                         .text_wrapping(TextWrapping::Wrap).into();
                 }
                 let id = *graph.selected_nodes.iter().next().unwrap();
@@ -94,9 +111,12 @@ pub(crate) fn selection_inspector(
                 node.output_tree(selected_output.get().max(0) as usize).map_or_else(|| format!("{status}No output data"), |tree| format!("{status}{} branches · {} items\n{}", tree.branch_count(), tree.item_count(), tree.format_panel(6)))
             };
             stack_panel().spacing(8.0)
+                .child(text_block().text(format!("{component_name} · {id}")).text_wrapping(TextWrapping::Wrap))
                 .child(wrap_panel().item_spacing(8.0).line_spacing(8.0)
-                    .child(text_block().text(format!("{component_name} · {id}")).vertical_alignment(VerticalAlignment::Center))
-                    .child(text_box().name("GraphSelectionName").width(190.0).placeholder_text("Custom name").text(title_edit.two_way())
+                    .child(stack_panel().spacing(4.0)
+                        .child(text_block().text("Custom name"))
+                        .child(wrap_panel().item_spacing(8.0).line_spacing(8.0)
+                    .child(text_box().name("GraphSelectionName").width(190.0).placeholder_text("Use component name").text(title_edit.two_way())
                         .with(move |control| {
                             let weak = control.downgrade();
                             effect(move || {
@@ -134,15 +154,17 @@ pub(crate) fn selection_inspector(
                         }))
                     .child(button().content("Rename").is_enabled(move || title_edit.get().trim() != title.trim()).on_click(move |_| {
                         rename_component(&rename, id, &title_edit.get_untracked());
-                    }))
-                    .child(combo_box().name("GraphDataMatching").width(160.0).items_source(ItemsSource::from_strs(["Longest list", "Shortest list", "Cross reference"]))
-                        .selected_index(matching_index.two_way()).tool_tip_tip("Data matching")))
+                    }))))
+                    .child(stack_panel().spacing(4.0)
+                        .child(text_block().text("Data matching"))
+                        .child(combo_box().name("GraphDataMatching").width(180.0).items_source(ItemsSource::from_strs(["Longest list", "Shortest list", "Cross reference"]))
+                            .selected_index(matching_index.two_way()).tool_tip_tip("How this component combines its input items."))))
                 .child(slider_properties(&state, id, &widget))
                 .child(crate::editor_inputs::input_defaults(&state, id, defaults_open))
                 .child(wrap_panel().item_spacing(8.0).line_spacing(8.0)
                     .child(text_block().text("Output").vertical_alignment(VerticalAlignment::Center))
-                    .child(combo_box().width(180.0).items_source(ItemsSource::from_values(outputs)).selected_index(selected_output.two_way()))
-                    .child(text_block().text("Right-click a component to edit every input/output modifier.").text_wrapping(TextWrapping::Wrap)))
+                    .child(combo_box().width(180.0).items_source(ItemsSource::from_values(outputs)).selected_index(selected_output.two_way())
+                        .tool_tip_tip("Inspect evaluated output data. The component context menu exposes every input/output modifier.")))
                 .child(text_box().name("GraphSelectionOutput").is_read_only(true).accepts_return(true).text(output_summary).max_height(120.0))
                 .into()
         }))).into()
@@ -289,16 +311,26 @@ fn slider_properties(state: &VisualGraphState, id: NodeId, widget: &ParamWidget)
                 .vertical_alignment(VerticalAlignment::Bottom)
                 .is_enabled(move || validation.get().is_none() && settings.get() != original)
                 .on_click(move |_| {
-                    let result = apply_slider_settings(&mut state.graph.borrow_mut(), id, settings.get_untracked());
-                    match result {
-                        Ok(true) => {
-                            state.notify_history_restored();
-                            focus_graph(&state);
-                            state.status_msg.set("Parameter range updated · Undo restores its previous value and range".into());
+                    batch(|| {
+                        if !state.is_alive() {
+                            return;
                         }
-                        Err(error) => state.status_msg.set(error.into()),
-                        Ok(false) => {}
-                    }
+                        let result = apply_slider_settings(&mut state.graph.borrow_mut(), id, settings.get_untracked());
+                        match result {
+                            Ok(true) => {
+                                state.notify_history_restored();
+                                if !state.is_alive() {
+                                    return;
+                                }
+                                focus_graph(&state);
+                                if state.is_alive() {
+                                    state.status_msg.set("Parameter range updated · Undo restores its previous value and range".into());
+                                }
+                            }
+                            Err(error) => state.status_msg.set(error.into()),
+                            Ok(false) => {}
+                        }
+                    });
                 })))
         .child(text_block().name("GraphParameterValidation")
             .is_visible(move || validation.get().is_some())

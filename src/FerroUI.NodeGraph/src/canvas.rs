@@ -128,6 +128,12 @@ impl VisualGraphState {
         }
     }
 
+    /// Shared editor lifetime check for callbacks that can outlive, or dispose,
+    /// the reactive owner. The first and last signals also cover partial teardown.
+    pub(crate) fn is_alive(&self) -> bool {
+        self.topology_rev.is_alive() && self.status_msg.is_alive()
+    }
+
     pub fn sync_camera_transform(&self) {
         let (pan, z) = {
             let g = self.graph.borrow();
@@ -144,6 +150,9 @@ impl VisualGraphState {
     }
 
     pub fn invalidate_wires(&self) {
+        if !self.is_alive() {
+            return;
+        }
         if let Some(weak) = self.wire_layer.borrow().as_ref() {
             if let Some(layer) = weak.upgrade() {
                 layer.invalidate_visual();
@@ -160,28 +169,34 @@ impl VisualGraphState {
     }
 
     pub fn notify_topology_changed(&self) {
-        {
-            let graph = self.graph.borrow();
-            self.node_visuals
-                .borrow_mut()
-                .retain(|id, _| graph.nodes.contains_key(id));
-            self.socket_visuals
-                .borrow_mut()
-                .retain(|(id, _, _), _| graph.nodes.contains_key(id));
-        }
-        if self.topology_rev.is_alive() {
+        batch(|| {
+            if !self.is_alive() {
+                return;
+            }
+            {
+                let graph = self.graph.borrow();
+                self.node_visuals
+                    .borrow_mut()
+                    .retain(|id, _| graph.nodes.contains_key(id));
+                self.socket_visuals
+                    .borrow_mut()
+                    .retain(|(id, _, _), _| graph.nodes.contains_key(id));
+            }
             self.topology_rev.update(|v| *v = v.wrapping_add(1));
-        }
-        self.reevaluate_and_notify();
+            self.reevaluate_and_notify();
+        });
     }
 
     pub fn notify_history_restored(&self) {
-        if self.history_rev.is_alive() {
+        batch(|| {
+            if !self.is_alive() {
+                return;
+            }
             self.history_rev
                 .update(|revision| *revision = revision.wrapping_add(1));
-        }
-        self.notify_topology_changed();
-        self.notify_selection_changed();
+            self.notify_topology_changed();
+            self.notify_selection_changed();
+        });
     }
 
     pub fn notify_selection_changed(&self) {
@@ -197,18 +212,27 @@ impl VisualGraphState {
 
     /// Evaluates with an explicit clock value for externally driven editors.
     pub fn reevaluate_at(&self, time_secs: f64) {
-        {
-            let mut g = self.graph.borrow_mut();
-            let _ = evaluate_graph(&mut g, &self.registry, time_secs);
-        }
-        if self.eval_rev.is_alive() {
+        batch(|| {
+            if !self.is_alive() {
+                return;
+            }
+            {
+                let mut g = self.graph.borrow_mut();
+                let _ = evaluate_graph(&mut g, &self.registry, time_secs);
+            }
+            if !self.is_alive() {
+                return;
+            }
             self.eval_rev.update(|v| *v = v.wrapping_add(1));
-        }
-        (self.on_evaluated)(&self.graph.borrow());
-        self.invalidate_wires();
+            (self.on_evaluated)(&self.graph.borrow());
+            self.invalidate_wires();
+        });
     }
 
     pub fn needs_clock_tick(&self) -> bool {
+        if !self.is_alive() {
+            return false;
+        }
         let graph = self.graph.borrow();
         !graph.solution_locked
             && graph.nodes.values().any(|node| {
@@ -339,11 +363,16 @@ impl VisualGraphState {
             let result = state.graph.borrow_mut().paste_fragment(&fragment, position);
             match result {
                 Ok(ids) if !ids.is_empty() => {
-                    state.notify_topology_changed();
-                    state.notify_selection_changed();
-                    state
-                        .status_msg
-                        .set(format!("Pasted {} component(s)", ids.len()));
+                    batch(|| {
+                        state.notify_topology_changed();
+                        if !state.is_alive() {
+                            return;
+                        }
+                        state.notify_selection_changed();
+                        state
+                            .status_msg
+                            .set(format!("Pasted {} component(s)", ids.len()));
+                    });
                 }
                 Ok(_) => state
                     .status_msg
@@ -373,13 +402,19 @@ impl VisualGraphState {
     }
 
     pub fn open_search_at_pointer(&self) {
-        // Search takes over the gesture. Preserve its source grip while releasing
-        // capture, whose synchronous lost-capture handler normally cancels wiring.
-        let wire = self.active_wire.borrow_mut().take();
-        self.release_pointer_capture();
-        *self.active_wire.borrow_mut() = wire;
-        let point = self.insertion_point();
         batch(|| {
+            if !self.is_alive() {
+                return;
+            }
+            // Search takes over the gesture. Preserve its source grip while
+            // releasing capture, whose handler can also retire this editor.
+            let wire = self.active_wire.borrow_mut().take();
+            self.release_pointer_capture();
+            if !self.is_alive() {
+                return;
+            }
+            *self.active_wire.borrow_mut() = wire;
+            let point = self.insertion_point();
             self.context_menu.set(None);
             self.canvas_context_menu.set(None);
             self.search_find.set(false);
@@ -389,10 +424,16 @@ impl VisualGraphState {
     }
 
     pub fn open_find_at_pointer(&self) {
-        self.active_wire.borrow_mut().take();
-        self.release_pointer_capture();
-        let point = self.insertion_point();
         batch(|| {
+            if !self.is_alive() {
+                return;
+            }
+            self.active_wire.borrow_mut().take();
+            self.release_pointer_capture();
+            if !self.is_alive() {
+                return;
+            }
+            let point = self.insertion_point();
             self.context_menu.set(None);
             self.canvas_context_menu.set(None);
             self.search_find.set(true);
@@ -411,16 +452,22 @@ impl VisualGraphState {
     }
 
     pub fn cancel_interaction(&self) {
-        // Taking the pointer before releasing avoids a reentrant RefCell borrow when
-        // capture-lost handlers clear the same registration synchronously.
-        self.release_pointer_capture();
-        self.quick_search.set(None);
-        self.context_menu.set(None);
-        self.canvas_context_menu.set(None);
-        self.active_wire.borrow_mut().take();
-        self.marquee.borrow_mut().take();
-        self.hover_port.borrow_mut().take();
-        self.invalidate_wires();
+        batch(|| {
+            // Taking the pointer before releasing avoids a reentrant RefCell
+            // borrow. A capture-lost rollback can evaluate and dispose the owner,
+            // so only nonreactive cleanup is unconditional after that boundary.
+            self.release_pointer_capture();
+            self.active_wire.borrow_mut().take();
+            self.marquee.borrow_mut().take();
+            self.hover_port.borrow_mut().take();
+            if !self.is_alive() {
+                return;
+            }
+            self.quick_search.set(None);
+            self.context_menu.set(None);
+            self.canvas_context_menu.set(None);
+            self.invalidate_wires();
+        });
     }
 
     pub fn release_pointer_capture(&self) {
