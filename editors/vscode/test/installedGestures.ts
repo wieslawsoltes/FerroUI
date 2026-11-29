@@ -2,6 +2,7 @@ import { strict as assert } from 'node:assert';
 import { setTimeout as delay } from 'node:timers/promises';
 import * as vscode from 'vscode';
 import type { Page } from 'playwright-core';
+import { verifyInstalledOutlineScroll } from './installedOutlineScroll';
 import { verifyInstalledStageKeyboard } from './installedStageKeyboard';
 import { until } from './wait';
 import { openWorkbench, visibleFrame } from './workbench';
@@ -11,6 +12,7 @@ import { choosePlacementItem } from './workbenchPlacement';
 export async function verifyInstalledGestures(workspace: vscode.WorkspaceFolder, profile: string): Promise<void> {
     const workbench = await openWorkbench(profile);
     try {
+        await verifyInstalledOutlineScroll(workbench.page, workspace);
         for (const name of ['PlacementWorkbench.xaml', 'placement_workbench.rs']) {
             const uri = vscode.Uri.joinPath(workspace.uri, name);
             try { await verifyPlacement(workbench.page, await vscode.workspace.openTextDocument(uri)); }

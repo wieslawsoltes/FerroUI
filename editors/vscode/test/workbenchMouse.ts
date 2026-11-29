@@ -33,7 +33,7 @@ async function heldPointer(frame: Frame): Promise<boolean> {
 }
 
 export async function drag(page: Page, from: Point, target: () => Promise<Point>,
-    source: Frame, destination: Frame, marker: Locator, cancel = false): Promise<void> {
+    source: Frame, destination: Frame, marker: Locator, cancel = false, hold?: () => Promise<void>): Promise<void> {
     await Promise.all([observe(source, 'pointerdown'), observe(destination, 'pointermove')]);
     await page.mouse.move(from.x, from.y);
     await page.mouse.down();
@@ -51,6 +51,7 @@ export async function drag(page: Page, from: Point, target: () => Promise<Point>
         }
         assert.ok(await heldPointer(source), 'The source received a trusted mouse press.');
         assert.ok(await heldPointer(destination), 'The landing view received motion with the mouse button held.');
+        await hold?.();
         if (cancel) await page.keyboard.press('Escape');
     } finally { await page.mouse.up(); }
 }

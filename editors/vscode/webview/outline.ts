@@ -34,7 +34,7 @@ let drag: DragGesture | undefined;
 let dropPoint: { x: number; y: number } | undefined;
 let marker: HTMLLIElement | undefined;
 let expansion: ReturnType<typeof setTimeout> | undefined;
-let hoverScroll = 0;
+let hoverScroll: number | undefined;
 let error: string | undefined;
 
 const dragSource = new DragSource(tree, event => {
@@ -90,7 +90,7 @@ window.addEventListener('message', ({ data }: MessageEvent<ToOutline>) => {
         if (picked) expandTo(state.selected);
         renderStructure();
         syncRows();
-        updateDropMarker();
+        refreshDrop();
         if (picked && state.selected !== undefined && !drag) elements.get(state.selected)?.scrollIntoView({ block: 'nearest' });
     } else error = data.error;
     updateStatus();
@@ -152,14 +152,12 @@ tree.addEventListener('pointermove', event => {
     }
     if (!drag) return;
     dropPoint = { x: event.clientX, y: event.clientY };
-    if (!updateDropMarker()) return;
-    cancelAnimationFrame(hoverScroll);
-    const step = event.clientY < header.getBoundingClientRect().bottom + 24 ? -18 : event.clientY > innerHeight - 24 ? 18 : 0;
-    if (step) hoverScroll = requestAnimationFrame(() => window.scrollBy(0, step));
+    refreshDrop();
 });
 window.addEventListener('scroll', updateDropMarker);
-window.addEventListener('resize', updateDropMarker);
+window.addEventListener('resize', refreshDrop);
 tree.addEventListener('pointerleave', clearDrop);
+tree.addEventListener('pointercancel', clearDrop);
 tree.addEventListener('pointerup', event => {
     const target = dropTarget({ x: event.clientX, y: event.clientY });
     if (target && event.button === 0) finishDrop(state.frame, drag, { type: 'outline', node: target.node, position: target.position }, vscode.postMessage);
@@ -350,11 +348,34 @@ function dropTarget({ x, y }: { x: number; y: number }) {
     return { id: row.id, node: row.source, position, item };
 }
 
-function updateDropMarker(): boolean {
-    if (!dropPoint) return false;
+function refreshDrop(): void {
+    updateDropMarker();
+    if (dropPoint) hoverScroll ??= requestAnimationFrame(scrollAtEdge);
+}
+
+function scrollAtEdge(now: number, previous = now - 16): void {
+    hoverScroll = undefined;
+    if (!dropPoint || !matchDrag(state.frame, drag) || state.mode !== 'source') return;
+    if (dropPoint.x < 0 || dropPoint.x >= innerWidth) return;
+    const top = header.getBoundingClientRect().bottom;
+    const above = dropPoint.y - top;
+    const below = innerHeight - dropPoint.y;
+    const edge = Math.min(28, (innerHeight - top) / 3);
+    const distance = Math.min(above, below);
+    if (distance < 0 || distance >= edge) return;
+    const elapsed = Math.min(now - previous, 32);
+    const maxSpeed = .65; // CSS pixels per millisecond
+    const pixels = Math.max(1, Math.round(elapsed * maxSpeed * (1 - distance / edge)));
+    const before = window.scrollY;
+    window.scrollBy({ top: above < below ? -pixels : pixels, behavior: 'instant' });
+    if (window.scrollY !== before) hoverScroll = requestAnimationFrame(time => scrollAtEdge(time, now));
+}
+
+function updateDropMarker(): void {
+    if (!dropPoint) return;
     const target = dropTarget(dropPoint);
-    if (!target) { clearMarker(); return false; }
-    if (marker === target.item && marker.dataset.drop === target.position) return true;
+    if (!target) { clearMarker(); return; }
+    if (marker === target.item && marker.dataset.drop === target.position) return;
     clearMarker();
     marker = target.item;
     marker.dataset.drop = target.position;
@@ -362,14 +383,15 @@ function updateDropMarker(): boolean {
         expansion = setTimeout(() => {
             collapsedRows().delete(target.id);
             renderStructure();
-            updateDropMarker();
+            refreshDrop();
         }, 480);
     }
-    return true;
 }
 
 function clearDrop(): void {
     dropPoint = undefined;
+    if (hoverScroll !== undefined) cancelAnimationFrame(hoverScroll);
+    hoverScroll = undefined;
     clearMarker();
 }
 
@@ -377,5 +399,4 @@ function clearMarker(): void {
     if (marker) delete marker.dataset.drop;
     marker = undefined;
     clearTimeout(expansion);
-    cancelAnimationFrame(hoverScroll);
 }
