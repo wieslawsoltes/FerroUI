@@ -23,7 +23,7 @@ required-features = ["vello"]
 
 [dependencies]
 ferroui-base.workspace = true
-ferroui-fonts-web = { workspace = true, features = ["woff2"] }
+ferroui-fonts-web.workspace = true
 # The WOFF2 encoder of the tests of the decoder makes the WOFF2 face from the TTF of Inter.
 ferroui-fonts-web-core = { workspace = true, features = ["testing"] }
 ferroui-harfbuzz = { workspace = true, optional = true }
@@ -36,8 +36,10 @@ wasm-bindgen.workspace = true
 [target.'cfg(windows)'.dependencies]
 ferroui-direct2d = { workspace = true, optional = true }
 
+# A backend feature turns on WOFF2 of the web fonts too. No feature by default: the run of the
+# workspace in CI then builds the crate without changing the features of the web fonts it tests.
 [features]
 default = []
-skia = ["dep:ferroui-skia", "dep:ferroui-harfbuzz"]
-vello = ["dep:ferroui-vello", "dep:ferroui-harfbuzz"]
-direct2d = ["dep:ferroui-direct2d"]
+skia = ["dep:ferroui-skia", "dep:ferroui-harfbuzz", "ferroui-fonts-web/woff2"]
+vello = ["dep:ferroui-vello", "dep:ferroui-harfbuzz", "ferroui-fonts-web/woff2"]
+direct2d = ["dep:ferroui-direct2d", "ferroui-fonts-web/woff2"]
