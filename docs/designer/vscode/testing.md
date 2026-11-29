@@ -70,6 +70,21 @@ In the **Visual designer** workflow, enable **Run installed VSIX smoke tests** a
 
 Install the artifact in a **Remote–SSH** window connected to an ARM64 Linux workspace. Open XAML and RSX files, check symbols and native preview frames, and make and undo a source edit through editor MCP. Launch a Cargo app from **App Sessions**, open its **Live App** editor, and verify that its inspector stays associated with the remote application. [Open a remote workspace](README.md#open-a-remote-workspace)
 
+### Check placement across designer views
+
+Copy [SettingsView.xaml](../../../editors/vscode/test/fixtures/SettingsView.xaml), [views.rs](../../../editors/vscode/test/fixtures/views.rs), and [status.png](../samples/scenarios/Baselines/status.png) into a temporary workspace. With the installed extension, open **Design** for each source and choose **Select** mode. For Rust, select the `rsx!` invocation in `workspace_settings`. Open **Toolbox** and **Outline** and set Outline to **Source**.
+
+| Gesture | Expected result |
+| --- | --- |
+| Drag a Toolbox TextBox between two controls on the canvas. | The native insertion hint identifies the gap. Releasing adds one TextBox at that position. |
+| Drag the same Toolbox control onto the center of the StackPanel in Outline. | The landing marker shows an inside drop. Releasing adds one child to the StackPanel. |
+| Select two sibling controls in Outline in reverse order, then drag the selection to another position on the canvas. | Both controls move together and keep their authored order. |
+| Drag an authored control from the canvas onto a different position in Outline. | Source reflects the marked Outline position. |
+| Open **Assets** and drag the PNG onto the canvas. | XAML adds an Image with a relative URI. Mapped Rust adds an Image with `embedded_image` and `include_bytes!`. |
+| Start a Toolbox drag, wait for a landing hint, then press Escape and release. | The source buffer stays unchanged. |
+
+After each completed drop, focus the source editor and Undo once. Check that the original source is restored, including surrounding Rust. Record the VS Code version, package platform, and input device for each run. [Arrange controls and choose placements](authoring.md#arrange-controls-on-the-canvas-and-in-outline)
+
 ## Compare native preview performance
 
 Extract the `extension/bin` directories from the baseline and candidate VSIX packages for the same platform. On macOS and Linux, make both helpers executable if the archive tool removed those permissions. From `editors/vscode`, run the paired benchmark with the two directories.
