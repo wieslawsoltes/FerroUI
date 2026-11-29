@@ -1,0 +1,22 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>FerroUI - web fonts check</title>
+    <meta charset="UTF-8">
+</head>
+<body>
+<pre id="out"></pre>
+<script type="module">
+// Runs the check (main.rs) and keeps its lines for browser-check.mjs.
+import createModule from "./web-fonts-check.js";
+const out = document.getElementById("out");
+globalThis.webFontsReport = [];
+const print = (line) => { globalThis.webFontsReport.push(line); out.textContent += line + "\n"; };
+try {
+    await createModule({ print, printErr: print });
+} catch (error) {
+    print(`WEBFONTS ERROR ${error}`);
+}
+</script>
+</body>
+</html>

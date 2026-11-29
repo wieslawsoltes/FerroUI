@@ -1,0 +1,40 @@
+[package]
+name = "ferroui-web-fonts-platform-tests"
+description = "The check that a declared web font draws the text on each platform and backend (#1205)"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+publish = false
+
+# The check itself, and its tests for the backends of the host:
+#   cargo test -p ferroui-web-fonts-platform-tests --features skia     (or vello; direct2d on Windows)
+[lib]
+path = "check.rs"
+
+# The check as a program, which prints its outcomes: in the browser (Vello alone) it is built for
+# wasm32-unknown-emscripten and run in the page of wwwroot/ (browser-check.mjs runs it in headless
+# Chrome).
+[[bin]]
+name = "web-fonts-check"
+path = "main.rs"
+required-features = ["vello"]
+
+[dependencies]
+ferroui-base.workspace = true
+ferroui-fonts-web = { workspace = true, features = ["woff2"] }
+# The WOFF2 encoder of the tests of the decoder makes the WOFF2 face from the TTF of Inter.
+ferroui-fonts-web-core = { workspace = true, features = ["testing"] }
+ferroui-harfbuzz = { workspace = true, optional = true }
+ferroui-skia = { workspace = true, optional = true }
+ferroui-vello = { workspace = true, optional = true }
+
+[target.'cfg(windows)'.dependencies]
+ferroui-direct2d = { workspace = true, optional = true }
+
+[features]
+default = []
+skia = ["dep:ferroui-skia", "dep:ferroui-harfbuzz"]
+vello = ["dep:ferroui-vello", "dep:ferroui-harfbuzz"]
+direct2d = ["dep:ferroui-direct2d"]
