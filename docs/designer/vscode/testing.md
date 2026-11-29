@@ -72,26 +72,26 @@ Install the artifact in a **Remote–SSH** window connected to an ARM64 Linux wo
 
 ### Check placement across designer views
 
-Copy [SettingsView.xaml](../../../editors/vscode/test/fixtures/SettingsView.xaml), [views.rs](../../../editors/vscode/test/fixtures/views.rs), and [status.png](../samples/scenarios/Baselines/status.png) into a temporary workspace. With the installed extension, open **Design** for each source and choose **Select** mode. For Rust, select the `rsx!` invocation in `workspace_settings`. Open **Toolbox** and **Outline** and set Outline to **Source**.
+Copy [PlacementWorkbench.xaml](../../../editors/vscode/test/fixtures/PlacementWorkbench.xaml) and [placement_workbench.rs](../../../editors/vscode/test/fixtures/placement_workbench.rs) into a temporary workspace. Copy [status.png](../samples/scenarios/Baselines/status.png) there as `PlacementBadge.png`. Open **Design** for each source and choose **Select** mode. Open **Toolbox** and **Outline** and set Outline to **Source**. Use the **Resolved** panel as the destination.
 
 | Gesture | Expected result |
 | --- | --- |
 | Drag a Toolbox TextBox between two controls on the canvas. | The native insertion hint identifies the gap. Releasing adds one TextBox at that position. |
 | Drag the same Toolbox control onto the center of the StackPanel in Outline. | The landing marker shows an inside drop. Releasing adds one child to the StackPanel. |
-| Select two sibling controls in Outline in reverse order, then drag the selection to another position on the canvas. | Both controls move together and keep their authored order. |
+| Select **Second**, then add **First** to the selection in Outline. Drag the group to **Resolved** on the canvas. | Both controls move together and keep their authored order. |
 | Drag an authored control from the canvas onto a different position in Outline. | Source reflects the marked Outline position. |
 | Open **Assets** and drag the PNG onto the canvas. | XAML adds an Image with a relative URI. Mapped Rust adds an Image with `embedded_image` and `include_bytes!`. |
 | Start a Toolbox drag, wait for a landing hint, then press Escape and release. | The source buffer stays unchanged. |
 
-After each completed drop, focus the source editor and Undo once. Check that the original source is restored, including surrounding Rust. Record the VS Code version, package platform, and input device for each run. [Arrange controls and choose placements](authoring.md#arrange-controls-on-the-canvas-and-in-outline)
+After each completed drop, focus the source editor and Undo once. Check that the original source is restored, including surrounding Rust. Record the VS Code version, package platform, and input method for each run. Include a desktop mouse run to cover window-system routing between the docks and editor. [Arrange controls and choose placements](authoring.md#arrange-controls-on-the-canvas-and-in-outline)
 
 The **Visual designer** workflow runs these routes with the installed VSIX on both VS Code versions. Set `FERROUI_TEST_INSTALLED_GESTURES=1` to include the placement and Stages keyboard checks when running the installed-package check locally. The runner opens XAML and Rust fixtures in its temporary workbench, keeps the mouse button held across webviews, and waits for the landing marker before dropping. It checks the destination picker for control insertion, grouped moves, and raster insertion. It also checks one Undo per edit, Escape cancellation, and rejection when the source changes with the picker open. [Place or move controls without dragging](authoring.md#place-or-move-controls-without-dragging)
 
 ### Check spoken focus in Stages
 
-Turn on the desktop screen reader and open **Stages** for `SettingsView.xaml`. Wait for the Desktop stage to render. Choose **Interact with Desktop** and then **Keyboard input for Desktop**. The screen reader reports the native text field. Press Tab to hear **Save changes**, with its Button role. Shift+Tab returns to the text field.
+Turn on the desktop screen reader and open **Stages** for [SettingsView.xaml](../../../editors/vscode/test/fixtures/SettingsView.xaml). Wait for the Desktop stage to render. Choose **Interact with Desktop** and then **Keyboard input for Desktop**. The screen reader reports the native text field. Press Tab to hear **Save changes**, with its Button role. Shift+Tab returns to the text field.
 
-Press Escape to return focus to **Keyboard input for Desktop**. Repeat the check for the `workspace_settings` invocation in `views.rs` and confirm that both source buffers stay unchanged. [Use the keyboard in a stage](motion.md#use-the-keyboard-in-a-stage)
+Press Escape to return focus to **Keyboard input for Desktop**. Repeat the check for the `workspace_settings` invocation in [views.rs](../../../editors/vscode/test/fixtures/views.rs) and confirm that both source buffers stay unchanged. [Use the keyboard in a stage](motion.md#use-the-keyboard-in-a-stage)
 
 The installed-package keyboard check verifies forward and reverse native focus and toolbar focus on Escape. On macOS it also checks the update to the live status region. Follow the steps above with VoiceOver, NVDA, or Orca to verify what the screen reader speaks on its platform.
 
