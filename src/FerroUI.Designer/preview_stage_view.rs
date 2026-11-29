@@ -80,6 +80,10 @@ pub enum PreviewStageAction {
         stage: PreviewStageId,
         epoch: u64,
     },
+    CompareSource {
+        stage: PreviewStageId,
+        epoch: u64,
+    },
     Focus {
         stage: PreviewStageId,
         epoch: u64,
@@ -789,6 +793,13 @@ impl PreviewStageView {
                 },
             ),
             (
+                "Compare source with Git…",
+                PreviewStageAction::CompareSource {
+                    stage: info.id,
+                    epoch: info.epoch,
+                },
+            ),
+            (
                 "Add interaction…",
                 PreviewStageAction::AddInteraction {
                     stage: info.id,
@@ -831,8 +842,15 @@ impl PreviewStageView {
                 },
             ),
         ] {
+            let source_comparison = matches!(action, PreviewStageAction::CompareSource { .. });
+            if cfg!(target_arch = "wasm32") && source_comparison {
+                continue;
+            }
             let item = MenuItem::new();
             item.set_header(Some(Rc::new(label.to_owned())));
+            if source_comparison {
+                item.set_icon(Some(Control::boxed(crate::icons::vector_icon(crate::icons::SOURCE, 14.0))));
+            }
             let weak = Rc::downgrade(self);
             let anchor = options_button.downgrade();
             let retired = retired.clone();

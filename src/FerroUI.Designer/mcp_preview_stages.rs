@@ -18,6 +18,7 @@ pub(super) fn handles(name: &str) -> bool {
             | "designer_preview_matrix"
             | "designer_preview_image"
             | "designer_preview_stage_checks"
+            | "designer_preview_stage_source_compare"
             | "designer_preview_stage_states"
             | "designer_preview_stage_fixtures"
             | "designer_preview_stage_input"
@@ -231,6 +232,12 @@ pub(super) fn tools() -> Vec<Value> {
             s::object(json!({"stage":s::id(),"expected_model":bounded_string(16)}), &["stage","expected_model"]), false,
         ),
         s::tool(
+            "designer_preview_stage_source_compare",
+            "Compare the whole authored file for one stage with an exact local Git branch, tag, or commit. Includes the current unsaved draft and defaults to HEAD. Set open to show the source comparison with allow_property_writes.",
+            s::object(json!({"stage":s::id(),"expected_epoch":s::id(),"expected_model":bounded_string(16),
+                "reference":bounded_string(512),"open":{"type":"boolean"}}), &["stage","expected_epoch","expected_model"]), false,
+        ),
+        s::tool(
             "designer_preview_stage_states",
             "Read the authored state choices and owner anchors for one current stage. Update the stage's configuration to select states or change its design data flag.",
             s::object(json!({"stage":s::id(),"expected_model":bounded_string(16)}), &["stage","expected_model"]), false,
@@ -269,7 +276,8 @@ fn report(workspace: &DesignerWorkspace, args: &Value) -> Result<Value, String> 
         .collect::<Vec<_>>();
     let mut value = json!({"model":workspace.preview_stage_model(),"epoch":workspace.preview_stage_epoch(),
         "available_themes":PreviewTheme::available(),
-        "text_environment":true, "pointer_input":true, "camera_zooms":PREVIEW_STAGE_ZOOM_LEVELS,
+        "text_environment":true, "pointer_input":true, "source_comparison":!cfg!(target_arch = "wasm32"),
+        "camera_zooms":PREVIEW_STAGE_ZOOM_LEVELS,
         "visible":workspace.preview_stages_visible(),"stages":stages,"manifest":workspace.preview_stage_set(),
         "active_source_uri":workspace.session().borrow().document_uri()});
     if let Some(stage) = args["stage"].as_u64() {
@@ -356,6 +364,20 @@ pub(super) fn call(
         let stage = workspace.preview_stage(id).ok_or("The preview stage was removed")?;
         return Ok(json!({"stage":id,"epoch":stage.epoch,"uri":stage.configuration.source_uri,
             "findings":workspace.preview_stage_checks(id)?, "accessibility":workspace.preview_stage_accessibility(id)?}));
+    }
+    if name == "designer_preview_stage_source_compare" {
+        let open = args["open"].as_bool().unwrap_or(false);
+        if open && !permissions.allow_property_writes {
+            return Err("Opening the stage source comparison requires allow_property_writes".into());
+        }
+        let id = integer(args, "stage")?;
+        let epoch = integer(args, "expected_epoch")?;
+        let reference = args["reference"].as_str().unwrap_or("HEAD").to_owned();
+        let comparison = workspace.compare_stage_source(id, epoch, reference)?;
+        if open {
+            workspace.show_stage_source_comparison(id, epoch, Some(&comparison))?;
+        }
+        return Ok(json!({"stage":id,"epoch":epoch,"comparison":comparison}));
     }
     if name == "designer_preview_stage_states" {
         let id = integer(args, "stage")?;

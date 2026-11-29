@@ -29,8 +29,7 @@ pub(super) fn text(value: &str) -> Ref<TextBlock> {
     label
 }
 
-pub(super) const SOURCE: &str =
-    "F1 M1 2H15V14H1Z M2.5 4V12.5H13.5V4Z M5 7H11V8.4H5Z M5 10H9V11.4H5Z";
+pub(super) use crate::icons::SOURCE;
 pub(super) const COPY: &str = "F1 M5 1H15V11H13.5V2.5H5Z M1 5H11V15H1Z M2.5 6.5V13.5H9.5V6.5Z";
 pub(super) const RESET: &str =
     "F1 M1 2L2.2 3.2A6 6 0 1 1 4.2 13.8L5 12.4A4.4 4.4 0 1 0 3.4 4.4L5 6H1Z";

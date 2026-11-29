@@ -901,6 +901,117 @@ impl Drop for Files {
 }
 
 #[test]
+fn studio_mcp_compares_stage_sources_and_preserves_draft_history() {
+    use crate::{PreviewEnvironment, PreviewStageConfiguration};
+    use ferroui_controls::TextBox;
+    use std::process::Command;
+
+    let _app = UnitTestApplication::start(TestServices::styled_window());
+    let files = Files::new();
+    let sources = [
+        (
+            "Draft [A].xaml",
+            "<Button xmlns='https://github.com/ferroui' Content='Ready'/>",
+            "<Button",
+        ),
+        (
+            "view.rs",
+            "// Keep Rust 🧭\nfn view() { let _ = rsx! { Button { \"Ready\" } }; }",
+            "// Keep Rust 🧭\nfn view() {",
+        ),
+    ];
+    let git = |args: &[&str]| {
+        let output = Command::new("git")
+            .current_dir(&files.0)
+            .args([
+                "-c",
+                "user.name=FerroUI Test",
+                "-c",
+                "user.email=tests@example.invalid",
+                "-c",
+                "commit.gpgSign=false",
+                "-c",
+                "core.autocrlf=false",
+            ])
+            .args(args)
+            .output()
+            .unwrap();
+        assert!(
+            output.status.success(),
+            "{}",
+            String::from_utf8_lossy(&output.stderr)
+        );
+        String::from_utf8(output.stdout).unwrap().trim().to_owned()
+    };
+    git(&["init", "-q"]);
+    for (name, source, _) in sources {
+        files.write(name, source);
+    }
+    git(&["add", "--", "Draft [A].xaml", "view.rs"]);
+    git(&["commit", "-qm", "Original stage sources"]);
+    let commit = git(&["rev-parse", "HEAD"]);
+    for (name, source, draft) in sources {
+        let uri = ferroui_designer_project::file_uri(files.0.join(name)).unwrap();
+        let workspace = DesignerWorkspace::with_uri(source, uri.clone()).unwrap();
+        let provider = DesignerMcp::with_workspace(&workspace);
+        let id = workspace
+            .add_preview_stage(PreviewStageConfiguration::new(
+                "Draft",
+                uri,
+                PreviewEnvironment::default(),
+            ))
+            .unwrap();
+        workspace
+            .control()
+            .get_control::<TextBox>("Source")
+            .set_text(Some(draft));
+        let epoch = workspace.preview_stage(id).unwrap().epoch;
+        let session = workspace.session();
+        let (revision, authored, can_undo, can_redo) = {
+            let session = session.borrow();
+            (
+                session.document().revision(),
+                session.authored_source().to_owned(),
+                session.can_undo(),
+                session.can_redo(),
+            )
+        };
+        let model = workspace.preview_stage_model();
+        let args = json!({"stage":id,"expected_epoch":epoch,"expected_model":model});
+        let tool = "designer_preview_stage_source_compare";
+        let result = provider.call(tool, &args, Permissions::default()).unwrap();
+        assert_eq!(
+            result["comparison"],
+            json!({"path":name,"reference":"HEAD","commit":commit,"previous":source,"current":draft})
+        );
+        let mut stale = args.clone();
+        stale["expected_epoch"] = json!(epoch + 1);
+        assert!(provider.call(tool, &stale, Permissions::default()).is_err());
+        let mut open = args;
+        open["open"] = json!(true);
+        assert!(provider
+            .call(tool, &open, Permissions::default())
+            .unwrap_err()
+            .contains("allow_property_writes"));
+        assert_eq!(provider.call(tool, &open, write()).unwrap(), result);
+        assert_eq!(workspace.preview_stage_model(), model);
+        assert_eq!(session.borrow().document().revision(), revision);
+        assert_eq!(session.borrow().authored_source(), authored);
+        assert_eq!(session.borrow().can_undo(), can_undo);
+        assert_eq!(session.borrow().can_redo(), can_redo);
+        assert_eq!(
+            workspace
+                .control()
+                .get_control::<TextBox>("Source")
+                .text()
+                .as_deref(),
+            Some(draft)
+        );
+    }
+    assert_eq!(git(&["status", "--porcelain"]), "");
+}
+
+#[test]
 fn workspace_catalog_is_optional_weak_and_reentrant_calls_fail_without_panicking() {
     let _app = UnitTestApplication::start(TestServices::styled_window());
     let workspace =

@@ -13,6 +13,8 @@ use std::collections::{BTreeMap, BTreeSet};
 
 #[path = "workspace_stage_checks.rs"]
 mod checks;
+#[path = "workspace_stage_source_comparison.rs"]
+mod source_comparison;
 
 pub(super) struct PreviewStagesUi {
     pub(super) board: RefCell<PreviewStageBoard>,
@@ -551,7 +553,7 @@ impl DesignerWorkspace {
         action: PreviewStageAction,
         anchor: &Control,
     ) -> Result<(), String> {
-        if !matches!(action, PreviewStageAction::Pointer { .. }) {
+        if !matches!(action, PreviewStageAction::Pointer { .. } | PreviewStageAction::CompareSource { .. }) {
             self.sync_preview_stage_sources()?;
         }
         match action {
@@ -619,6 +621,7 @@ impl DesignerWorkspace {
                 let info = self.accepted_preview_stage(stage, epoch)?;
                 self.show_preview_stage_checks(&info, anchor)
             }
+            PreviewStageAction::CompareSource { stage, epoch } => self.show_stage_source_comparison(stage, epoch, None),
             PreviewStageAction::Focus { stage, epoch } => {
                 self.accepted_preview_stage(stage, epoch)?;
                 self.set_active_preview_stage(stage)?;

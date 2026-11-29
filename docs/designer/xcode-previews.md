@@ -236,6 +236,12 @@ a set does not rerun an external generator or require a special matrix runtime.
 
 VS Code exposes the same matrix planner from a card’s **More Actions** menu. Its editor MCP tools can plan the configurations and apply them against the accepted stage and board epochs. [Compare stages in VS Code](vscode/motion.md#build-a-comparison-from-one-stage)
 
+## Compare a stage's source with Git
+
+Open a card's **…** menu and choose **Compare source with Git**. Studio shows the file at `HEAD` next to the active XAML or Rust draft. To choose another local branch, tag, or commit, enter it in **Git reference** and select **Compare stage source**. Both panes are read-only and include the full authored file. A newly added file has an empty Git pane. If the stage has changed, reopen the comparison from that card.
+
+The same read is available through `designer_preview_stage_source_compare` with the current model, stage ID and epoch. Pass `open` with `allow_property_writes` to show the comparison window. [MCP arguments](vscode/reference.md#compare-a-stages-source-with-git)
+
 ## Save a native preview image
 
 Choose a card's **… → Save preview image…** to capture its native frame at one pixel per
@@ -477,6 +483,7 @@ The MCP tools expose the same workspace board and native graphs:
 | `designer_preview_stage_input` | Focus or send keyboard input to a visible Live stage. Supply `stage`, `expected_model` and `expected_epoch` from the latest board. Returns the focused control's accessible name and role, or `null`. |
 | `designer_preview_stage_pointer` | Send a native pointer contact to a visible Live stage. Supply `stage`, `expected_model`, `expected_epoch` and an `input` with a contact ID, phase, device, and normalized coordinates. Press inside the artboard and continue with the same ID. See [pointer contact arguments](vscode/reference.md#send-pointer-contacts-to-a-stage). |
 | `designer_preview_stage_checks` | Read layout, text clipping and contrast findings, the native accessibility tree, and Tab order. Supply `stage` and `expected_model`. Authored locations are byte spans. |
+| `designer_preview_stage_source_compare` | Read the authored draft and the file at an exact local Git revision. Supply `stage`, `expected_model`, and `expected_epoch`. Pass `reference` to choose a revision or use `HEAD`. [Source comparison](#compare-a-stages-source-with-git) |
 | `designer_preview_matrix` | Plan the exact combinations and return their configurations, count, available capacity and current model without adding native stages. |
 | `designer_preview_image` | Read a current accepted native stage as a PNG with source, graph and size metadata, using `expected_model` from the latest read. Accepts bounded pixel density; does not refresh the stage, apply drafts or write files. |
 
