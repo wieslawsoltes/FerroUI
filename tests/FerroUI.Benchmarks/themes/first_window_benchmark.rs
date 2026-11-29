@@ -22,7 +22,11 @@ pub struct FirstWindowBenchmark {
 
 impl FirstWindowBenchmark {
     pub fn new() -> Self {
-        Self { _app: UnitTestApplication::start(TestServices::default()) }
+        // The services of a styled window, without a theme of their own: the theme is the one
+        // each operation adds.
+        let mut services = TestServices::styled_window();
+        services.theme = None;
+        Self { _app: UnitTestApplication::start(services) }
     }
 
     pub fn first_window(&self) {
