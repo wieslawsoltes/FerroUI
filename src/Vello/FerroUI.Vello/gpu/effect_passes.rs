@@ -40,15 +40,16 @@
 #![cfg_attr(not(feature = "hybrid"), allow(dead_code))]
 
 use super::{VelloDeviceTexture, VelloTextureAlpha, VelloWgpuDevice};
+// The uniform blocks of the passes, written once for this route and the WebGL2 one.
+pub(crate) use crate::effect_uniforms::LightingOutput;
+use crate::effect_uniforms::{self as blocks, MAX_LIGHTS};
 use ferroui_base::logging::{LogEventLevel, Logger};
 use ferroui_base::media::effects::{
-    EffectImage, EffectImageWeak, ImmutableCustomEffect, ShaderUniformType, ShaderUniformValue, MAX_SHADER_CHILDREN,
+    EffectImage, EffectImageWeak, ImmutableCustomEffect, ShaderUniformType, MAX_SHADER_CHILDREN,
     SHADER_WGSL_CHILDREN_BINDING, SHADER_WGSL_CONTENT_BINDING, SHADER_WGSL_PASS_BINDING, SHADER_WGSL_UNIFORMS_BINDING,
 };
 use ferroui_base::media::{ColorMatrix, ColorMatrixAlphaMode, ConvolveMatrix};
 use ferroui_base::platform::{LightingParameters, PixelOperation};
-use ferroui_base::rendering::composition::effects::BlendEffectMode;
-use ferroui_base::rendering::composition::server::{LightSource, LIGHT_MAP_MAX_SCALE};
 use std::any::TypeId;
 use std::cell::{Cell, RefCell};
 use std::collections::HashMap;
@@ -56,16 +57,8 @@ use std::mem::ManuallyDrop;
 use std::rc::Rc;
 use std::sync::{Arc, Weak};
 
-/// The most point and spot lights the pass evaluates.
-const MAX_LIGHTS: usize = LightingParameters::MAX_LIGHTS;
-
-const _: () = assert!(MAX_LIGHTS == 8, "the array of lights of the WGSL program has 8 elements");
-
-/// Floats of a light in the uniform block: 10 `vec4<f32>`.
-const LIGHT_FLOATS: usize = 40;
-/// Floats of the uniform block before the lights: 6 `vec4<f32>`.
-const HEAD_FLOATS: usize = 24;
-const UNIFORM_BYTES: u64 = ((HEAD_FLOATS + LIGHT_FLOATS * MAX_LIGHTS) * 4) as u64;
+/// The bytes of the uniform block of the lighting pass.
+const UNIFORM_BYTES: u64 = (blocks::LIGHTING_FLOATS * 4) as u64;
 
 /// The light math of the lighting passes: the uniforms, the vertex stage
 /// and `light_at`, followed by the fragment stage of a pass.
@@ -236,80 +229,6 @@ fn fs_main(@builtin(position) fragment: vec4<f32>) -> @location(0) vec4<f32> {
 }
 "#;
 
-/// What the lighting pass writes.
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-#[allow(dead_code)]
-pub(crate) enum LightingOutput {
-    /// The light clamped to 0..1, opaque.
-    Light,
-    /// The light clamped to 0..`scale`, over it.
-    Factors { scale_bits: u32 },
-}
-
-/// The uniform block of the lighting pass.
-fn uniforms(lighting: &LightingParameters, output: LightingOutput, origin: (u32, u32), to_local: kurbo::Affine) -> Vec<f32> {
-    let mut floats = vec![0f32; HEAD_FLOATS + LIGHT_FLOATS * MAX_LIGHTS];
-    let constant = lighting.constant;
-    let material = lighting.material;
-    let (mode, scale) = match output {
-        LightingOutput::Light => (0.0, 1.0),
-        LightingOutput::Factors { scale_bits } => (1.0, f32::from_bits(scale_bits)),
-    };
-    let [a, b, c, d, e, f] = to_local.as_coeffs();
-    floats[0..4].copy_from_slice(&[constant.r as f32, constant.g as f32, constant.b as f32, 0.0]);
-    floats[4..8].copy_from_slice(&[material.ambient as f32, material.diffuse as f32, material.specular as f32, material.shine as f32]);
-    floats[8..12].copy_from_slice(&[mode, scale, lighting.lights.len().min(MAX_LIGHTS) as f32, 0.0]);
-    floats[12..16].copy_from_slice(&[origin.0 as f32, origin.1 as f32, 0.0, 0.0]);
-    // x' = a x + c y + e, y' = b x + d y + f
-    floats[16..20].copy_from_slice(&[a as f32, c as f32, e as f32, 0.0]);
-    floats[20..24].copy_from_slice(&[b as f32, d as f32, f as f32, 0.0]);
-    let max_cutoff = |value: f64| -> [f32; 2] {
-        if value.is_nan() || value >= f64::from(f32::MAX) {
-            [0.0, 0.0]
-        } else if value <= -f64::from(f32::MAX) {
-            [-f32::MAX, 1.0]
-        } else {
-            [value as f32, 1.0]
-        }
-    };
-    for (index, light) in lighting.lights.iter().take(MAX_LIGHTS).enumerate() {
-        let at = HEAD_FLOATS + index * LIGHT_FLOATS;
-        let slot = |field: usize| at + field * 4;
-        let m = light.to_light_space;
-        floats[slot(7)..slot(7) + 3].copy_from_slice(&[m.m11 as f32, m.m21 as f32, m.m31 as f32]);
-        floats[slot(8)..slot(8) + 3].copy_from_slice(&[m.m12 as f32, m.m22 as f32, m.m32 as f32]);
-        floats[slot(9)..slot(9) + 3].copy_from_slice(&[m.m13 as f32, m.m23 as f32, m.m33 as f32]);
-        let (attenuation, position) = match light.source {
-            LightSource::Point { color, position, attenuation } => {
-                floats[slot(0)] = 1.0;
-                floats[slot(1)..slot(1) + 3].copy_from_slice(&[color.r as f32, color.g as f32, color.b as f32]);
-                (attenuation, position)
-            }
-            LightSource::Spot { inner_color, outer_color, position, direction, inner_cone_angle, outer_cone_angle, attenuation } => {
-                let outer = outer_cone_angle.clamp(0.0, std::f64::consts::PI);
-                let inner = inner_cone_angle.clamp(0.0, outer);
-                floats[slot(0)..slot(0) + 3].copy_from_slice(&[2.0, inner.cos() as f32, outer.cos() as f32]);
-                floats[slot(1)..slot(1) + 3].copy_from_slice(&[inner_color.r as f32, inner_color.g as f32, inner_color.b as f32]);
-                floats[slot(2)..slot(2) + 3].copy_from_slice(&[outer_color.r as f32, outer_color.g as f32, outer_color.b as f32]);
-                floats[slot(4)..slot(4) + 3].copy_from_slice(&[direction.x as f32, direction.y as f32, direction.z as f32]);
-                (attenuation, position)
-            }
-            // The parameters list only point and spot lights.
-            LightSource::Ambient { .. } | LightSource::Distant { .. } => continue,
-        };
-        floats[slot(3)..slot(3) + 3].copy_from_slice(&[position.x as f32, position.y as f32, position.z as f32]);
-        let min_cutoff = attenuation.min_cutoff.clamp(-f64::from(f32::MAX), f64::from(f32::MAX));
-        floats[slot(5)..slot(5) + 4].copy_from_slice(&[
-            attenuation.constant as f32,
-            attenuation.linear as f32,
-            attenuation.quadratic as f32,
-            min_cutoff as f32,
-        ]);
-        floats[slot(6)..slot(6) + 2].copy_from_slice(&max_cutoff(attenuation.max_cutoff));
-    }
-    floats
-}
-
 /// The compiled lighting pipeline of a device.
 struct Pipeline {
     device: Weak<VelloWgpuDevice>,
@@ -447,7 +366,7 @@ pub(crate) fn lighting_texture(
     // by a fraction of a pixel covers one pixel more or less, and takes the
     // same texture (the scene paints the part the area covers).
     let (width, height) = (width.div_ceil(32) * 32, height.div_ceil(32) * 32);
-    let floats = uniforms(lighting, output, origin, to_local);
+    let floats = blocks::lighting(lighting, output, origin, to_local);
     let bytes: Vec<u8> = floats.iter().flat_map(|value| value.to_ne_bytes()).collect();
     with_pipeline(device, |pipeline| {
         POOL.with(|pool| {
@@ -555,6 +474,69 @@ fn fs_main(@builtin(position) fragment: vec4<f32>) -> @location(0) vec4<f32> {
 }
 "#;
 
+/// The BT.1886 reference curve of Rec. 709 video turned into sRGB values (the curve of the Skia
+/// backend's colour filter, `leased_gpu_bitmap.rs`).
+const REC709_TO_SRGB_WGSL: &str = r#"
+fn rec709_to_srgb(c: vec3<f32>) -> vec3<f32> {
+    let v = pow(max(c, vec3<f32>(0.0)), vec3<f32>(2.4));
+    let low = 12.92 * v;
+    let high = 1.055 * pow(v, vec3<f32>(1.0 / 2.4)) - 0.055;
+    return select(high, low, v < vec3<f32>(0.0031308));
+}
+"#;
+
+/// A frame of NV12 in two textures of the device (`Nv12Conversion`, #575): the luma plane and the
+/// chroma plane at half the size, its samples beside the left luma column and between the rows
+/// (the siting of Rec. 709 video), read bilinearly by texel; the BT.709 matrix in full or limited
+/// range; then the curve of `FrameConversion`. The result is opaque.
+const NV12_CONVERSION_WGSL: &str = r#"
+struct Params {
+    // x: 1 for limited range, y: 1 when the first row is the bottom one.
+    mode: vec4<f32>,
+    // x, y: the size of the luma plane in pixels; z, w: that of the chroma plane.
+    size: vec4<f32>,
+}
+
+@group(0) @binding(0) var<uniform> params: Params;
+@group(0) @binding(1) var luma: texture_2d<f32>;
+@group(0) @binding(2) var chroma: texture_2d<f32>;
+
+fn chroma_texel(texel: vec2<i32>) -> vec2<f32> {
+    let last = vec2<i32>(params.size.zw) - vec2<i32>(1);
+    return textureLoad(chroma, clamp(texel, vec2<i32>(0), last), 0).rg;
+}
+
+fn chroma_at(pixel: vec2<i32>) -> vec2<f32> {
+    let place = vec2<f32>(f32(pixel.x) * 0.5, (f32(pixel.y) + 0.5) * 0.5 - 0.5);
+    let base = floor(place);
+    let t = place - base;
+    let texel = vec2<i32>(base);
+    let top = mix(chroma_texel(texel), chroma_texel(texel + vec2<i32>(1, 0)), t.x);
+    let bottom = mix(chroma_texel(texel + vec2<i32>(0, 1)), chroma_texel(texel + vec2<i32>(1, 1)), t.x);
+    return mix(top, bottom, t.y);
+}
+
+@fragment
+fn fs_main(@builtin(position) fragment: vec4<f32>) -> @location(0) vec4<f32> {
+    let pixel = vec2<i32>(floor(fragment.xy));
+    if (f32(pixel.x) >= params.size.x || f32(pixel.y) >= params.size.y) {
+        return vec4<f32>(0.0);
+    }
+    var source = pixel;
+    if (params.mode.y > 0.5) {
+        source.y = i32(params.size.y) - 1 - pixel.y;
+    }
+    var y = textureLoad(luma, source, 0).r;
+    var c = chroma_at(source) - vec2<f32>(128.0 / 255.0);
+    if (params.mode.x > 0.5) {
+        y = (y - 16.0 / 255.0) * (255.0 / 219.0);
+        c = c * (255.0 / 224.0);
+    }
+    let rgb = vec3<f32>(y + 1.5748 * c.y, y - 0.1873 * c.x - 0.4681 * c.y, y + 1.8556 * c.x);
+    return vec4<f32>(rec709_to_srgb(clamp(rgb, vec3<f32>(0.0), vec3<f32>(1.0))), 1.0);
+}
+"#;
+
 /// A frame of a producer (a video or a camera) as premultiplied RGBA of the canvas
 /// (`FrameConversion`): read in whatever format its storage has (BGRA or RGBA), turned upright when
 /// its first row is the bottom one, made opaque when the frame is, and, for full-range Rec. 709
@@ -571,13 +553,6 @@ struct Params {
 
 @group(0) @binding(0) var<uniform> params: Params;
 @group(0) @binding(1) var frame: texture_2d<f32>;
-
-fn rec709_to_srgb(c: vec3<f32>) -> vec3<f32> {
-    let v = pow(max(c, vec3<f32>(0.0)), vec3<f32>(2.4));
-    let low = 12.92 * v;
-    let high = 1.055 * pow(v, vec3<f32>(1.0 / 2.4)) - 0.055;
-    return select(high, low, v < vec3<f32>(0.0031308));
-}
 
 @fragment
 fn fs_main(@builtin(position) fragment: vec4<f32>) -> @location(0) vec4<f32> {
@@ -771,6 +746,55 @@ fn fs_main(@builtin(position) fragment: vec4<f32>) -> @location(0) vec4<f32> {
 /// the kernel as a correlation (the weight of row `i`, column `j` at
 /// `i * width + j`), the sum times the gain plus the bias, the colours
 /// un-premultiplied and the alpha kept, or the four channels convolved.
+/// A multiply layer of factors: each colour channel of the content times the factor of its point,
+/// sampled bilinearly between the centres of the samples (`MultiplyLayerFactors::factor_at`),
+/// clamped to the alpha; a pixel outside the unit square of the factors is cleared.
+const MULTIPLY_FACTORS_WGSL: &str = r#"
+struct Params {
+    // The rows of the transform from the pixels of the area to the unit square of the factors.
+    row_u: vec4<f32>,
+    row_v: vec4<f32>,
+    // x, y: the size of the samples; z: what a sample of 1 stands for.
+    samples: vec4<f32>,
+    // x, y: the size of the area in pixels.
+    extent: vec4<f32>,
+}
+
+@group(0) @binding(0) var<uniform> params: Params;
+@group(0) @binding(1) var content: texture_2d<f32>;
+@group(0) @binding(2) var factors: texture_2d<f32>;
+
+fn sample(p: vec2<i32>) -> vec3<f32> {
+    return textureLoad(factors, p, 0).rgb;
+}
+
+@fragment
+fn fs_main(@builtin(position) fragment: vec4<f32>) -> @location(0) vec4<f32> {
+    let pixel = vec2<i32>(floor(fragment.xy));
+    if (f32(pixel.x) >= params.extent.x || f32(pixel.y) >= params.extent.y) {
+        return vec4<f32>(0.0);
+    }
+    let c = textureLoad(content, pixel, 0);
+    if (c.a <= 0.0) {
+        return vec4<f32>(0.0);
+    }
+    let at = vec3<f32>(vec2<f32>(pixel) + 0.5, 1.0);
+    let unit = vec2<f32>(dot(params.row_u.xyz, at), dot(params.row_v.xyz, at));
+    if (any(unit < vec2<f32>(0.0)) || any(unit > vec2<f32>(1.0))) {
+        return vec4<f32>(0.0);
+    }
+    let size = params.samples.xy;
+    let p = clamp(unit * size - 0.5, vec2<f32>(0.0), size - 1.0);
+    let a = vec2<i32>(floor(p));
+    let b = min(a + vec2<i32>(1), vec2<i32>(size) - vec2<i32>(1));
+    let f = p - vec2<f32>(a);
+    let top = mix(sample(a), sample(vec2<i32>(b.x, a.y)), f.x);
+    let bottom = mix(sample(vec2<i32>(a.x, b.y)), sample(b), f.x);
+    let factor = mix(top, bottom, f.y) * params.samples.z;
+    return vec4<f32>(min(c.rgb * factor, vec3<f32>(c.a)), c.a);
+}
+"#;
+
 const CONVOLUTION_WGSL: &str = r#"
 struct Params {
     weights: array<vec4<f32>, 7>,
@@ -851,6 +875,8 @@ enum LayerProgram {
     PixelOperation,
     Convolution,
     FrameConversion,
+    Nv12Conversion,
+    MultiplyFactors,
 }
 
 impl LayerProgram {
@@ -861,6 +887,8 @@ impl LayerProgram {
             LayerProgram::PixelOperation => "FerroUI pixel operation",
             LayerProgram::Convolution => "FerroUI convolution",
             LayerProgram::FrameConversion => "FerroUI frame conversion",
+            LayerProgram::Nv12Conversion => "FerroUI NV12 conversion",
+            LayerProgram::MultiplyFactors => "FerroUI multiply factors",
         }
     }
 
@@ -871,14 +899,18 @@ impl LayerProgram {
             LayerProgram::LightMultiply => format!("{LIGHT_COMMON_WGSL}{LIGHT_MULTIPLY_FRAGMENT_WGSL}"),
             LayerProgram::PixelOperation => format!("{LAYER_VERTEX_WGSL}{PIXEL_OPERATION_WGSL}"),
             LayerProgram::Convolution => format!("{LAYER_VERTEX_WGSL}{CONVOLUTION_WGSL}"),
-            LayerProgram::FrameConversion => format!("{LAYER_VERTEX_WGSL}{FRAME_CONVERSION_WGSL}"),
+            LayerProgram::FrameConversion => {
+                format!("{LAYER_VERTEX_WGSL}{REC709_TO_SRGB_WGSL}{FRAME_CONVERSION_WGSL}")
+            }
+            LayerProgram::Nv12Conversion => format!("{LAYER_VERTEX_WGSL}{REC709_TO_SRGB_WGSL}{NV12_CONVERSION_WGSL}"),
+            LayerProgram::MultiplyFactors => format!("{LAYER_VERTEX_WGSL}{MULTIPLY_FACTORS_WGSL}"),
         }
     }
 
     /// The textures the program reads.
     fn inputs(self) -> usize {
         match self {
-            LayerProgram::PixelOperation => 2,
+            LayerProgram::PixelOperation | LayerProgram::Nv12Conversion | LayerProgram::MultiplyFactors => 2,
             _ => 1,
         }
     }
@@ -886,11 +918,12 @@ impl LayerProgram {
     /// The floats of the uniform block.
     fn uniform_floats(self) -> usize {
         match self {
-            LayerProgram::ColorMatrix => 6 * 4,
-            LayerProgram::LightMultiply => HEAD_FLOATS + LIGHT_FLOATS * MAX_LIGHTS,
-            LayerProgram::PixelOperation => 6 * 4,
-            LayerProgram::FrameConversion => 2 * 4,
-            LayerProgram::Convolution => 10 * 4,
+            LayerProgram::ColorMatrix => blocks::COLOR_MATRIX_FLOATS,
+            LayerProgram::LightMultiply => blocks::LIGHTING_FLOATS,
+            LayerProgram::PixelOperation => blocks::PIXEL_OPERATION_FLOATS,
+            LayerProgram::FrameConversion | LayerProgram::Nv12Conversion => 2 * 4,
+            LayerProgram::Convolution => blocks::CONVOLUTION_FLOATS,
+            LayerProgram::MultiplyFactors => blocks::MULTIPLY_FACTORS_FLOATS,
         }
     }
 }
@@ -1077,10 +1110,11 @@ fn run_layer_pass(
     inputs: &[&Arc<VelloDeviceTexture>],
 ) -> Option<Arc<VelloDeviceTexture>> {
     let first = inputs.first()?;
-    if inputs.len() != program.inputs()
-        || uniforms.len() != program.uniform_floats()
-        || inputs.iter().any(|input| input.width() != first.width() || input.height() != first.height())
-    {
+    // The chroma plane of NV12 and the factors of a multiply layer are inputs with a size of
+    // their own.
+    let same_size = matches!(program, LayerProgram::Nv12Conversion | LayerProgram::MultiplyFactors)
+        || inputs.iter().all(|input| input.width() == first.width() && input.height() == first.height());
+    if inputs.len() != program.inputs() || uniforms.len() != program.uniform_floats() || !same_size {
         return None;
     }
     let output = pooled_texture(device, first.width(), first.height());
@@ -1131,7 +1165,7 @@ fn run_layer_pass(
             pass.draw(0..3, 0..1);
         }
         device.queue().submit(Some(encoder.finish()));
-        if program == LayerProgram::FrameConversion {
+        if matches!(program, LayerProgram::FrameConversion | LayerProgram::Nv12Conversion) {
             // Each frame of a producer is converted once: its bind group would only keep the
             // frame's storage alive.
             pipeline.bind_groups.remove(index);
@@ -1163,6 +1197,30 @@ pub(crate) fn frame_conversion_texture(
     run_layer_pass(device, LayerProgram::FrameConversion, &floats, &[frame])
 }
 
+/// A frame of NV12 (`luma` and `chroma` wrap a producer's storage) as a texture of the pool of its
+/// size, in opaque RGBA: see [`NV12_CONVERSION_WGSL`]. As for
+/// [`frame_conversion_texture`], the storage is no longer read once the queue has done the pass.
+pub(crate) fn nv12_conversion_texture(
+    device: &Arc<VelloWgpuDevice>,
+    luma: &Arc<VelloDeviceTexture>,
+    chroma: &Arc<VelloDeviceTexture>,
+    limited_range: bool,
+    bottom_up: bool,
+) -> Option<Arc<VelloDeviceTexture>> {
+    let flag = |value: bool| if value { 1.0 } else { 0.0 };
+    let floats = [
+        flag(limited_range),
+        flag(bottom_up),
+        0.0,
+        0.0,
+        luma.width() as f32,
+        luma.height() as f32,
+        chroma.width() as f32,
+        chroma.height() as f32,
+    ];
+    run_layer_pass(device, LayerProgram::Nv12Conversion, &floats, &[luma, chroma])
+}
+
 /// `content` through `matrix` in `alpha_mode`.
 pub(crate) fn color_matrix_texture(
     device: &Arc<VelloWgpuDevice>,
@@ -1171,12 +1229,7 @@ pub(crate) fn color_matrix_texture(
     matrix: &ColorMatrix,
     alpha_mode: ColorMatrixAlphaMode,
 ) -> Option<Arc<VelloDeviceTexture>> {
-    let mut floats = Vec::with_capacity(LayerProgram::ColorMatrix.uniform_floats());
-    for row in matrix.rows {
-        floats.extend_from_slice(&row);
-    }
-    let as_it_is = if alpha_mode == ColorMatrixAlphaMode::Straight { 1.0 } else { 0.0 };
-    floats.extend_from_slice(&[as_it_is, area.width as f32, area.height as f32, 0.0]);
+    let floats = blocks::color_matrix(matrix, alpha_mode, (area.width, area.height));
     run_layer_pass(device, LayerProgram::ColorMatrix, &floats, &[content])
 }
 
@@ -1190,13 +1243,7 @@ pub(crate) fn light_multiply_texture(
     lighting: &LightingParameters,
     to_local: kurbo::Affine,
 ) -> Option<Arc<VelloDeviceTexture>> {
-    if lighting.lights.len() > MAX_LIGHTS {
-        return None;
-    }
-    let scale = LIGHT_MAP_MAX_SCALE as f32;
-    let mut floats = uniforms(lighting, LightingOutput::Factors { scale_bits: scale.to_bits() }, (0, 0), to_local);
-    floats[14] = area.width as f32;
-    floats[15] = area.height as f32;
+    let floats = blocks::light_multiply(lighting, (area.width, area.height), to_local)?;
     run_layer_pass(device, LayerProgram::LightMultiply, &floats, &[content])
 }
 
@@ -1211,51 +1258,49 @@ pub(crate) fn pixel_operation_texture(
     operation: &PixelOperation,
     to_local: kurbo::Affine,
 ) -> Option<Arc<VelloDeviceTexture>> {
-    let (kind, mode, k, grid, cells) = match *operation {
-        PixelOperation::Blend { mode, noise_grid, noise_size } => {
-            if mode == BlendEffectMode::Dissolve && (noise_grid.width <= 0.0 || noise_grid.height <= 0.0) {
-                return None;
-            }
-            let grid = [noise_grid.x as f32, noise_grid.y as f32, noise_grid.width as f32, noise_grid.height as f32];
-            let cells = [noise_size.width.max(1) as f32, noise_size.height.max(1) as f32, 0.0, 0.0];
-            (0.0, mode as i32 as f32, [0.0; 4], grid, cells)
-        }
-        PixelOperation::Arithmetic { k } => (1.0, 0.0, k, [0.0; 4], [0.0; 4]),
-        PixelOperation::MaskInvert => (2.0, 0.0, [0.0; 4], [0.0; 4], [0.0; 4]),
-        #[allow(unreachable_patterns)]
-        _ => return None,
-    };
-    let [a, b, c, d, e, f] = to_local.as_coeffs();
-    let mut floats = Vec::with_capacity(LayerProgram::PixelOperation.uniform_floats());
-    floats.extend_from_slice(&[kind, mode, area.width as f32, area.height as f32]);
-    floats.extend_from_slice(&k);
-    floats.extend_from_slice(&grid);
-    floats.extend_from_slice(&cells);
-    // x' = a x + c y + e, y' = b x + d y + f
-    floats.extend_from_slice(&[a as f32, c as f32, e as f32, 0.0]);
-    floats.extend_from_slice(&[b as f32, d as f32, f as f32, 0.0]);
+    let floats = blocks::pixel_operation(operation, (area.width, area.height), to_local)?;
     run_layer_pass(device, LayerProgram::PixelOperation, &floats, &[destination, source])
 }
 
 /// `content` convolved with `convolution`.
+/// `content` multiplied by `factors`, whose samples are uploaded into a texture of the pool for
+/// the pass. `to_unit` maps the pixels of the area to the unit square of the factors.
+pub(crate) fn multiply_factors_texture(
+    device: &Arc<VelloWgpuDevice>,
+    content: &Arc<VelloDeviceTexture>,
+    area: LayerArea,
+    factors: &ferroui_base::platform::MultiplyLayerFactors,
+    to_unit: kurbo::Affine,
+) -> Option<Arc<VelloDeviceTexture>> {
+    let (width, height, samples, scale) = blocks::factor_samples(factors);
+    let largest = device.device().limits().max_texture_dimension_2d;
+    if width > largest || height > largest {
+        return None;
+    }
+    let (texture_width, texture_height) = pooled_size(device, width, height);
+    let texture = pooled_texture(device, texture_width, texture_height);
+    device.queue().write_texture(
+        wgpu::TexelCopyTextureInfo {
+            texture: texture.texture(),
+            mip_level: 0,
+            origin: wgpu::Origin3d::ZERO,
+            aspect: wgpu::TextureAspect::All,
+        },
+        &samples[..width as usize * height as usize * 4],
+        wgpu::TexelCopyBufferLayout { offset: 0, bytes_per_row: Some(width * 4), rows_per_image: Some(height) },
+        wgpu::Extent3d { width, height, depth_or_array_layers: 1 },
+    );
+    let floats = blocks::multiply_factors((width, height, scale), to_unit, (area.width, area.height));
+    run_layer_pass(device, LayerProgram::MultiplyFactors, &floats, &[content, &texture])
+}
+
 pub(crate) fn convolution_texture(
     device: &Arc<VelloWgpuDevice>,
     content: &Arc<VelloDeviceTexture>,
     area: LayerArea,
     convolution: &ConvolveMatrix,
 ) -> Option<Arc<VelloDeviceTexture>> {
-    let mut floats = vec![0.0f32; LayerProgram::Convolution.uniform_floats()];
-    for (slot, weight) in floats.iter_mut().zip(convolution.correlation_kernel()) {
-        *slot = weight;
-    }
-    let (target_x, target_y) = convolution.target();
-    let columns = convolution.kernel_width.clamp(1, ConvolveMatrix::MAX_SIDE);
-    let rows = convolution.kernel_height.clamp(1, ConvolveMatrix::MAX_SIDE);
-    floats[28..32].copy_from_slice(&[columns as f32, rows as f32, target_x as f32, target_y as f32]);
-    let keep_alpha = if convolution.preserve_alpha { 1.0 } else { 0.0 };
-    let repeat_edges = if convolution.clamp_edges { 1.0 } else { 0.0 };
-    floats[32..36].copy_from_slice(&[convolution.gain(), convolution.bias, keep_alpha, repeat_edges]);
-    floats[36..40].copy_from_slice(&[area.width as f32, area.height as f32, 0.0, 0.0]);
+    let floats = blocks::convolution(convolution, (area.width, area.height));
     run_layer_pass(device, LayerProgram::Convolution, &floats, &[content])
 }
 
@@ -1533,34 +1578,6 @@ pub(crate) struct ShaderArea {
     pub(crate) scale: f32,
 }
 
-/// Writes the uniforms of `effect` in `shader` into `block` at `offsets`
-/// (the layout of its module); `false` when they do not match it.
-fn fill_uniform_block(block: &mut [u8], offsets: &[u32], effect: &ImmutableCustomEffect, shader: ShaderArea) -> bool {
-    let mut index = 0;
-    let mut complete = true;
-    effect.for_each_shader_uniform(shader.size, shader.scale, &mut |_, value| {
-        let Some(&offset) = offsets.get(index) else {
-            complete = false;
-            return;
-        };
-        index += 1;
-        let at = offset as usize;
-        let mut put = |at: usize, bytes: [u8; 4]| match block.get_mut(at..at + 4) {
-            Some(slot) => slot.copy_from_slice(&bytes),
-            None => complete = false,
-        };
-        match value {
-            ShaderUniformValue::Int(value) => put(at, value.to_ne_bytes()),
-            other => {
-                for (component, value) in other.floats().iter().enumerate() {
-                    put(at + component * 4, value.to_ne_bytes());
-                }
-            }
-        }
-    });
-    complete && index == offsets.len()
-}
-
 /// The shader of `effect` over `content` (a texture of the pool holding the
 /// part `area` of the area of the effect, `shader`) into a texture of the
 /// pool of the same size: the program compiled once per device and type,
@@ -1606,7 +1623,8 @@ pub(crate) fn shader_effect_texture(
         let mut block = std::mem::take(&mut pipeline.block);
         block.clear();
         block.resize(module.size, 0);
-        let complete = fill_uniform_block(&mut block, &module.offsets, effect, shader);
+        let (size, scale) = (shader.size, shader.scale);
+        let complete = crate::effect_uniforms::fill_shader_uniforms(&mut block, &module.offsets, effect, size, scale);
         if complete {
             device.queue().write_buffer(&pipeline.uniforms, 0, &block);
         }

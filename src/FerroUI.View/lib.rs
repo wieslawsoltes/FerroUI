@@ -26,7 +26,9 @@
 //!   ([`error_boundary()`]), and navigation between views ([`router()`],
 //!   [`route`], [`use_router`]).
 //! - With the feature `desktop`: [`launch`] runs an application whose main
-//!   window is an element.
+//!   window is an element, rendered by Skia. With `vello-gpu` (or `vello`,
+//!   `vello-hybrid`) instead, the same entry points render with Vello and Skia
+//!   is not linked.
 //!
 //! # Typed forms first
 //!
@@ -90,7 +92,7 @@ mod theme;
 mod values;
 pub mod xaml;
 
-#[cfg(feature = "desktop")]
+#[cfg(feature = "desktop-platform")]
 mod app;
 
 /// The generated builders (see the module documentation).
@@ -133,7 +135,7 @@ pub use style::{
     TypedSelector,
 };
 pub use inspect::{inspector, mounted_trees, InstanceKind, InstanceNode, MountedTree, PropertyInfo};
-#[cfg(feature = "desktop")]
+#[cfg(feature = "desktop-platform")]
 pub use inspect::{attach_inspector, open_inspector};
 pub use model_binding::{BindableTo, ModelBinding, ModelProperty, ReadOnlyModelProperty};
 pub use mount::{view_stats, ViewStats};
@@ -162,7 +164,7 @@ pub use reactive::{
     batch, effect, memo, on_cleanup, provide_context, signal, untrack, use_context, Memo, Owner, Signal, TwoWay,
 };
 
-#[cfg(feature = "desktop")]
+#[cfg(feature = "desktop-platform")]
 pub use app::{launch, launch_themed, launch_with, mount_window, open_window};
 
 pub use ferroui_view_macros::{component, path, rsx, Route, ViewModel};
@@ -223,7 +225,7 @@ pub mod prelude {
         error_boundary, route, router, sleep, suspense, try_use_router, use_future, use_router, AsyncState, ErrorInfo, RouteDef,
         RouteMatch, Router,
     };
-    #[cfg(feature = "desktop")]
+    #[cfg(feature = "desktop-platform")]
     pub use crate::{launch, launch_themed, launch_with, mount_window, open_window};
 }
 

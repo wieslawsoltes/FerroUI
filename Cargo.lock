@@ -2046,6 +2046,7 @@ dependencies = [
  "ferroui-native",
  "ferroui-quartz",
  "ferroui-skia",
+ "ferroui-vello",
  "ferroui-win32",
  "ferroui-x11",
 ]
@@ -2625,6 +2626,7 @@ dependencies = [
  "cc",
  "ferroui-base",
  "ferroui-media",
+ "ferroui-media-controls",
  "ferroui-media-opengl",
  "ferroui-opengl",
  "pkg-config",
@@ -2761,6 +2763,7 @@ dependencies = [
  "ferroui-base",
  "ferroui-direct2d",
  "ferroui-media",
+ "ferroui-media-controls",
  "ferroui-media-opengl",
  "ferroui-opengl",
  "ferroui-win32",
@@ -3345,6 +3348,7 @@ dependencies = [
 name = "ferroui-vello"
 version = "0.6.0-preview.1"
 dependencies = [
+ "ash",
  "ferroui-base",
  "ferroui-build",
  "ferroui-controls",
@@ -3373,6 +3377,7 @@ dependencies = [
  "wasm-bindgen",
  "web-sys",
  "wgpu",
+ "windows 0.62.2",
  "x11-dl",
  "zune-bmp",
  "zune-core",
