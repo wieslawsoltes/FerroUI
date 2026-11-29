@@ -12,7 +12,10 @@ pub struct BodyHandle {
 }
 
 impl BodyHandle {
-    pub const INVALID: Self = Self { index: u32::MAX, generation: 0 };
+    pub const INVALID: Self = Self {
+        index: u32::MAX,
+        generation: 0,
+    };
 
     #[inline]
     pub const fn index(self) -> usize {
@@ -64,6 +67,9 @@ pub struct RigidBody {
     // Mass properties
     pub mass: f32,
     pub inv_mass: f32,
+    /// Shape-space center of mass. `position` remains the shape/joint-anchor origin.
+    pub local_center_of_mass: Vec2,
+    /// Moment of inertia about the center of mass.
     pub inertia: f32,
     pub inv_inertia: f32,
 
@@ -89,15 +95,28 @@ pub struct RigidBody {
 impl RigidBody {
     #[inline]
     pub fn transform(&self) -> Transform2D {
-        Transform2D { position: self.position, rotation: self.rotation }
+        Transform2D {
+            position: self.position,
+            rotation: self.rotation,
+        }
+    }
+
+    /// World-space center of mass; linear velocity and forces act at this point.
+    #[inline]
+    pub fn world_center_of_mass(&self) -> Vec2 {
+        self.transform().transform_point(self.local_center_of_mass)
     }
 
     /// Interpolated transform between the previous and current physics tick (`alpha` in `0..=1`).
     #[inline]
     pub fn interpolated_transform(&self, alpha: f32) -> Transform2D {
+        let rotation = self.prev_rotation.nlerp(self.rotation, alpha);
+        let previous_center =
+            self.prev_position + self.prev_rotation.rotate(self.local_center_of_mass);
+        let center = previous_center.lerp(self.world_center_of_mass(), alpha);
         Transform2D {
-            position: self.prev_position.lerp(self.position, alpha),
-            rotation: self.prev_rotation.nlerp(self.rotation, alpha),
+            position: center - rotation.rotate(self.local_center_of_mass),
+            rotation,
         }
     }
 
@@ -138,7 +157,7 @@ impl RigidBody {
     /// Applies a continuous force at the center of mass.
     #[inline]
     pub fn apply_force(&mut self, force: Vec2) {
-        if self.is_dynamic() {
+        if force != Vec2::ZERO && self.is_dynamic() {
             self.wake_up();
             self.force += force;
         }
@@ -147,17 +166,17 @@ impl RigidBody {
     /// Applies a continuous force at a world-space point, producing both linear force and torque.
     #[inline]
     pub fn apply_force_at_point(&mut self, force: Vec2, world_point: Vec2) {
-        if self.is_dynamic() {
+        if force != Vec2::ZERO && self.is_dynamic() {
             self.wake_up();
             self.force += force;
-            self.torque += (world_point - self.position).cross(force);
+            self.torque += (world_point - self.world_center_of_mass()).cross(force);
         }
     }
 
     /// Applies a continuous rotational torque.
     #[inline]
     pub fn apply_torque(&mut self, torque: f32) {
-        if self.is_dynamic() && !self.fixed_rotation {
+        if torque != 0.0 && self.is_dynamic() && !self.fixed_rotation {
             self.wake_up();
             self.torque += torque;
         }
@@ -166,7 +185,7 @@ impl RigidBody {
     /// Applies an instantaneous linear impulse at the center of mass.
     #[inline]
     pub fn apply_impulse(&mut self, impulse: Vec2) {
-        if self.is_dynamic() {
+        if impulse != Vec2::ZERO && self.is_dynamic() {
             self.wake_up();
             self.linear_velocity += impulse * self.inv_mass;
         }
@@ -175,17 +194,18 @@ impl RigidBody {
     /// Applies an instantaneous impulse at a world-space point.
     #[inline]
     pub fn apply_impulse_at_point(&mut self, impulse: Vec2, world_point: Vec2) {
-        if self.is_dynamic() {
+        if impulse != Vec2::ZERO && self.is_dynamic() {
             self.wake_up();
             self.linear_velocity += impulse * self.inv_mass;
-            self.angular_velocity += (world_point - self.position).cross(impulse) * self.inv_inertia;
+            self.angular_velocity +=
+                (world_point - self.world_center_of_mass()).cross(impulse) * self.inv_inertia;
         }
     }
 
     /// Applies an instantaneous angular impulse.
     #[inline]
     pub fn apply_angular_impulse(&mut self, impulse: f32) {
-        if self.is_dynamic() && !self.fixed_rotation {
+        if impulse != 0.0 && self.is_dynamic() && !self.fixed_rotation {
             self.wake_up();
             self.angular_velocity += impulse * self.inv_inertia;
         }
@@ -194,7 +214,7 @@ impl RigidBody {
     /// Velocity of a world-space point attached to this rigid body.
     #[inline]
     pub fn velocity_at_world_point(&self, world_point: Vec2) -> Vec2 {
-        let r = world_point - self.position;
+        let r = world_point - self.world_center_of_mass();
         self.linear_velocity + Vec2::cross_scalar_left(self.angular_velocity, r)
     }
 
@@ -227,6 +247,17 @@ impl RigidBody {
 
     /// Recomputes mass & inertia from the current shape, density, and body type.
     pub fn recompute_mass_properties(&mut self) {
+        if self.fixed_rotation {
+            self.angular_velocity = 0.0;
+        }
+        let props = self
+            .shape
+            .compute_centered_mass_properties(self.material.density);
+        let old_center = self.world_center_of_mass();
+        self.local_center_of_mass = props.center_of_mass;
+        // Preserve the velocity field when changing shape/density or body type.
+        let center_delta = self.world_center_of_mass() - old_center;
+        self.linear_velocity += Vec2::cross_scalar_left(self.angular_velocity, center_delta);
         if self.body_type != BodyType::Dynamic {
             self.mass = 0.0;
             self.inv_mass = 0.0;
@@ -234,15 +265,18 @@ impl RigidBody {
             self.inv_inertia = 0.0;
             return;
         }
-        let props = self.shape.compute_mass_properties(self.material.density);
-        if props.mass > 1e-6 {
+        if props.mass > 0.0 && props.mass.is_finite() && props.mass.recip().is_finite() {
             self.mass = props.mass;
             self.inv_mass = 1.0 / props.mass;
         } else {
             self.mass = 1.0;
             self.inv_mass = 1.0;
         }
-        if self.fixed_rotation || props.inertia <= 1e-6 {
+        if self.fixed_rotation
+            || props.inertia <= 0.0
+            || !props.inertia.is_finite()
+            || !props.inertia.recip().is_finite()
+        {
             self.inertia = 0.0;
             self.inv_inertia = 0.0;
         } else {
@@ -407,7 +441,11 @@ impl BodyBuilder {
 
     #[inline]
     pub fn mass(mut self, mass: f32) -> Self {
-        self.mass_override = Some(mass.max(1e-5));
+        self.mass_override = Some(if mass.is_finite() && mass > 0.0 {
+            mass.max(f32::MIN_POSITIVE)
+        } else {
+            1.0
+        });
         self
     }
 
@@ -419,7 +457,10 @@ impl BodyBuilder {
 
     pub(crate) fn build(self, handle: BodyHandle) -> RigidBody {
         let rot = Rot2::from_radians(self.angle);
-        let transform = Transform2D { position: self.position, rotation: rot };
+        let transform = Transform2D {
+            position: self.position,
+            rotation: rot,
+        };
         let aabb = self.shape.compute_aabb(transform);
         let mut body = RigidBody {
             handle,
@@ -438,6 +479,7 @@ impl BodyBuilder {
             torque: 0.0,
             mass: 0.0,
             inv_mass: 0.0,
+            local_center_of_mass: Vec2::ZERO,
             inertia: 0.0,
             inv_inertia: 0.0,
             linear_damping: self.linear_damping,
@@ -454,14 +496,21 @@ impl BodyBuilder {
             user_data: self.user_data,
         };
         body.recompute_mass_properties();
+        // Builder velocities describe the requested COM velocity, not the
+        // velocity of the shape origin used before mass properties were known.
+        body.linear_velocity = self.linear_velocity;
         if let Some(m) = self.mass_override {
-            if body.is_dynamic() && body.mass > 1e-6 {
+            if body.is_dynamic() && body.mass > 0.0 {
                 let ratio = m / body.mass;
                 body.mass = m;
                 body.inv_mass = 1.0 / m;
                 if !body.fixed_rotation {
                     body.inertia *= ratio;
-                    body.inv_inertia = if body.inertia > 1e-6 { 1.0 / body.inertia } else { 0.0 };
+                    body.inv_inertia = if body.inertia > 0.0 && body.inertia.recip().is_finite() {
+                        body.inertia.recip()
+                    } else {
+                        0.0
+                    };
                 }
             }
         }

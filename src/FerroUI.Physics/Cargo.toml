@@ -23,17 +23,28 @@ name = "physics-step-allocations"
 path = "benches/step_allocations.rs"
 harness = false
 
+[[bench]]
+name = "physics-step-throughput"
+path = "benches/step_throughput.rs"
+harness = false
+
 [dependencies]
 smallvec.workspace = true
 rustc-hash.workspace = true
 wgpu = { workspace = true, optional = true }
 ferroui-base = { workspace = true, optional = true }
 
-[target.'cfg(target_os = "linux")'.dependencies]
+[target.'cfg(any(target_os = "linux", target_os = "android"))'.dependencies]
 wgpu = { workspace = true, optional = true, features = ["vulkan", "gles"] }
 
 [target.'cfg(windows)'.dependencies]
 wgpu = { workspace = true, optional = true, features = ["dx12", "gles"] }
+
+[target.'cfg(all(target_arch = "wasm32", not(target_os = "emscripten")))'.dependencies]
+wgpu = { workspace = true, optional = true, features = ["webgpu"] }
+
+[target.'cfg(all(target_arch = "wasm32", target_os = "unknown"))'.dependencies]
+web-time.workspace = true
 
 [features]
 default = ["simd"]
@@ -52,3 +63,7 @@ group = "core"
 
 [package.metadata.docs.rs]
 features = ["simd", "gpu", "ferroui"]
+
+[[example]]
+name = "physics-engine-workbench"
+path = "examples/engine_workbench.rs"

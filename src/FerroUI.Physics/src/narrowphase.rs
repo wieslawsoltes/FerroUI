@@ -94,29 +94,20 @@ pub fn collide_shapes(
         )
         .map(flip_manifold),
         (
-            Shape2D::Circle { radius: ra },
+            Shape2D::Circle { radius },
             Shape2D::Capsule {
                 half_height,
-                radius: rb,
+                radius: cap_radius,
             },
-        ) => {
-            let p0 = tf_b.transform_point(Vec2::new(0.0, -*half_height));
-            let p1 = tf_b.transform_point(Vec2::new(0.0, *half_height));
-            let closest = closest_point_on_segment(tf_a.position, p0, p1);
-            collide_circle_circle(tf_a.position, *ra, closest, *rb)
-        }
+        ) => collide_circle_capsule(tf_a.position, *radius, *half_height, *cap_radius, tf_b),
         (
             Shape2D::Capsule {
                 half_height,
-                radius: ra,
+                radius: cap_radius,
             },
-            Shape2D::Circle { radius: rb },
-        ) => {
-            let p0 = tf_a.transform_point(Vec2::new(0.0, -*half_height));
-            let p1 = tf_a.transform_point(Vec2::new(0.0, *half_height));
-            let closest = closest_point_on_segment(tf_b.position, p0, p1);
-            collide_circle_circle(closest, *ra, tf_b.position, *rb)
-        }
+            Shape2D::Circle { radius },
+        ) => collide_circle_capsule(tf_b.position, *radius, *half_height, *cap_radius, tf_a)
+            .map(flip_manifold),
         (
             Shape2D::Capsule {
                 half_height: ha,
@@ -126,14 +117,7 @@ pub fn collide_shapes(
                 half_height: hb,
                 radius: rb,
             },
-        ) => {
-            let a0 = tf_a.transform_point(Vec2::new(0.0, -*ha));
-            let a1 = tf_a.transform_point(Vec2::new(0.0, *ha));
-            let b0 = tf_b.transform_point(Vec2::new(0.0, -*hb));
-            let b1 = tf_b.transform_point(Vec2::new(0.0, *hb));
-            let (ca, cb) = closest_points_between_segments(a0, a1, b0, b1);
-            collide_circle_circle(ca, *ra, cb, *rb)
-        }
+        ) => collide_capsule_capsule(*ha, *ra, tf_a, *hb, *rb, tf_b),
         (Shape2D::Box { half_extents: ha }, Shape2D::Box { half_extents: hb }) => {
             let pa = ConvexPolygon::rectangle(ha.x, ha.y);
             let pb = ConvexPolygon::rectangle(hb.x, hb.y);
@@ -179,7 +163,6 @@ pub fn collide_shapes(
             },
         ) => collide_capsule_polygon(*half_height, *radius, tf_b, poly, tf_a).map(flip_manifold),
         (Shape2D::Segment { a, b }, other) => {
-            // Treat segment as thin capsule with minimal thickness for robust contact generation
             let wa = tf_a.transform_point(*a);
             let wb = tf_a.transform_point(*b);
             collide_segment_general(wa, wb, other, tf_b)
@@ -234,7 +217,7 @@ fn collide_circle_circle(pos_a: Vec2, ra: f32, pos_b: Vec2, rb: f32) -> Option<C
     let delta = pos_b - pos_a;
     let dist_sq = delta.length_squared();
     let r_sum = ra + rb;
-    if dist_sq >= r_sum * r_sum {
+    if dist_sq > r_sum * r_sum {
         return None;
     }
     let dist = dist_sq.sqrt();
@@ -252,6 +235,97 @@ fn collide_circle_circle(pos_a: Vec2, ra: f32, pos_b: Vec2, rb: f32) -> Option<C
         depth,
         FeatureId::default(),
     ))
+}
+
+/// A circle whose center lies on the capsule core must leave through its side,
+/// not travel along the core by an insufficient radius-only penetration depth.
+fn collide_circle_capsule(
+    circle_pos: Vec2,
+    circle_radius: f32,
+    half_height: f32,
+    radius: f32,
+    tf: Transform2D,
+) -> Option<ContactManifold> {
+    let p0 = tf.transform_point(Vec2::new(0.0, -half_height));
+    let p1 = tf.transform_point(Vec2::new(0.0, half_height));
+    let closest = closest_point_on_segment(circle_pos, p0, p1);
+    if closest.distance_squared(circle_pos) > 1e-12 {
+        return collide_circle_circle(circle_pos, circle_radius, closest, radius);
+    }
+    let normal = -tf.transform_vector(Vec2::X);
+    Some(make_single_manifold(
+        normal,
+        circle_pos + normal * (0.5 * (circle_radius - radius)),
+        circle_radius + radius,
+        FeatureId::default(),
+    ))
+}
+
+fn collide_capsule_capsule(
+    ha: f32,
+    ra: f32,
+    ta: Transform2D,
+    hb: f32,
+    rb: f32,
+    tb: Transform2D,
+) -> Option<ContactManifold> {
+    if ha == 0.0 {
+        return collide_circle_capsule(ta.position, ra, hb, rb, tb);
+    }
+    if hb == 0.0 {
+        return collide_circle_capsule(tb.position, rb, ha, ra, ta).map(flip_manifold);
+    }
+    let a0 = ta.transform_point(Vec2::new(0.0, -ha));
+    let a1 = ta.transform_point(Vec2::new(0.0, ha));
+    let b0 = tb.transform_point(Vec2::new(0.0, -hb));
+    let b1 = tb.transform_point(Vec2::new(0.0, hb));
+    let (ca, cb) = closest_points_between_segments(a0, a1, b0, b1);
+    if ca.distance_squared(cb) <= 1e-12 {
+        return gjk_epa_fallback(
+            &Shape2D::Capsule {
+                half_height: ha,
+                radius: ra,
+            },
+            ta,
+            &Shape2D::Capsule {
+                half_height: hb,
+                radius: rb,
+            },
+            tb,
+        );
+    }
+    let mut manifold = collide_circle_circle(ca, ra, cb, rb)?;
+    let axis_a = ta.transform_vector(Vec2::Y);
+    let axis_b = tb.transform_vector(Vec2::Y);
+    // Parallel side contacts have a line of equally close witnesses. Keep both
+    // ends of its overlap to avoid artificial torque from a single cap contact.
+    if ha > 1e-6 && hb > 1e-6 && axis_a.cross(axis_b).abs() <= 1e-6 {
+        let t0 = (b0 - a0).dot(axis_a);
+        let t1 = (b1 - a0).dot(axis_a);
+        let lo = t0.min(t1).max(0.0);
+        let hi = t0.max(t1).min(2.0 * ha);
+        if hi - lo > 1e-5 {
+            manifold.points.clear();
+            for (index, t) in [lo, hi].into_iter().enumerate() {
+                let pa = a0 + axis_a * t;
+                let pb = closest_point_on_segment(pa, b0, b1);
+                let distance = pa.distance(pb);
+                if distance <= ra + rb {
+                    manifold.points.push(ContactPoint {
+                        position: (pa + pb + manifold.normal * (ra - rb)) * 0.5,
+                        depth: (ra + rb - distance).max(0.0),
+                        feature_id: FeatureId {
+                            vertex: index as u8,
+                            ..Default::default()
+                        },
+                        normal_impulse: 0.0,
+                        tangent_impulse: 0.0,
+                    });
+                }
+            }
+        }
+    }
+    Some(manifold)
 }
 
 /// Circle (A) vs Oriented Box (B) exact closest-point contact.
@@ -536,10 +610,35 @@ fn find_max_separation(
 ) -> (f32, usize) {
     let mut max_sep = f32::NEG_INFINITY;
     let mut best_edge = 0usize;
+    let mut support_index = 0usize;
     for i in 0..poly_a.vertices.len() {
         let n_world = tf_a.transform_vector(poly_a.normals[i]);
         let v_world = tf_a.transform_point(poly_a.vertices[i]);
-        let support_b = tf_b.transform_point(poly_b.support(tf_b.inv_transform_vector(-n_world)));
+        let direction = tf_b.inv_transform_vector(-n_world);
+        let mut best_dot = poly_b.vertices[support_index].dot(direction);
+        if i == 0 {
+            for (index, vertex) in poly_b.vertices.iter().enumerate().skip(1) {
+                let dot = vertex.dot(direction);
+                if dot > best_dot {
+                    best_dot = dot;
+                    support_index = index;
+                }
+            }
+        } else {
+            // CCW face normals rotate monotonically. The support vertex of a
+            // convex CCW polygon advances in the same order, amortizing SAT
+            // support search to a single traversal instead of N×M dot products.
+            for _ in 0..poly_b.vertices.len() {
+                let next = (support_index + 1) % poly_b.vertices.len();
+                let dot = poly_b.vertices[next].dot(direction);
+                if dot <= best_dot {
+                    break;
+                }
+                best_dot = dot;
+                support_index = next;
+            }
+        }
+        let support_b = tf_b.transform_point(poly_b.vertices[support_index]);
         let sep = (support_b - v_world).dot(n_world);
         if sep > max_sep {
             max_sep = sep;
@@ -592,7 +691,7 @@ fn clip_segment_to_line(
     }
 }
 
-/// Capsule (A) vs Box (B) by sampling endpoints and closest segment-to-box point.
+/// Capsule (A) vs Box (B), using valid endpoint/face features or full convex penetration.
 fn collide_capsule_box(
     half_height: f32,
     radius: f32,
@@ -600,42 +699,24 @@ fn collide_capsule_box(
     half_extents: Vec2,
     box_tf: Transform2D,
 ) -> Option<ContactManifold> {
+    if half_height == 0.0 {
+        return collide_circle_box(cap_tf.position, radius, half_extents, box_tf);
+    }
     let p0 = cap_tf.transform_point(Vec2::new(0.0, -half_height));
     let p1 = cap_tf.transform_point(Vec2::new(0.0, half_height));
     let m0 = collide_circle_box(p0, radius, half_extents, box_tf);
     let m1 = collide_circle_box(p1, radius, half_extents, box_tf);
-
-    match (m0, m1) {
-        (Some(mut a), Some(b)) => {
-            if a.normal.dot(b.normal) > 0.85 {
-                let mut pt_b = b.points[0];
-                pt_b.feature_id.vertex = 1;
-                a.points.push(pt_b);
-                Some(a)
-            } else if a.points[0].depth >= b.points[0].depth {
-                Some(a)
-            } else {
-                Some(b)
-            }
-        }
-        (Some(a), None) => Some(a),
-        (None, Some(b)) => Some(b),
-        (None, None) => {
-            // Check midpoint & closest point to box center in case box edge cuts capsule middle
-            let mid = closest_point_on_segment(box_tf.position, p0, p1);
-            collide_circle_box(mid, radius, half_extents, box_tf).or_else(|| {
-                gjk_epa_fallback(
-                    &Shape2D::Capsule {
-                        half_height,
-                        radius,
-                    },
-                    cap_tf,
-                    &Shape2D::Box { half_extents },
-                    box_tf,
-                )
-            })
-        }
-    }
+    capsule_endpoint_manifold(m0, m1, p1 - p0).or_else(|| {
+        gjk_epa_fallback(
+            &Shape2D::Capsule {
+                half_height,
+                radius,
+            },
+            cap_tf,
+            &Shape2D::Box { half_extents },
+            box_tf,
+        )
+    })
 }
 
 fn collide_capsule_polygon(
@@ -645,34 +726,50 @@ fn collide_capsule_polygon(
     poly: &ConvexPolygon,
     poly_tf: Transform2D,
 ) -> Option<ContactManifold> {
+    if half_height == 0.0 {
+        return collide_circle_polygon(cap_tf.position, radius, poly, poly_tf);
+    }
     let p0 = cap_tf.transform_point(Vec2::new(0.0, -half_height));
     let p1 = cap_tf.transform_point(Vec2::new(0.0, half_height));
     let m0 = collide_circle_polygon(p0, radius, poly, poly_tf);
     let m1 = collide_circle_polygon(p1, radius, poly, poly_tf);
-    match (m0, m1) {
-        (Some(mut a), Some(b)) => {
-            if a.normal.dot(b.normal) > 0.85 {
-                let mut pt_b = b.points[0];
-                pt_b.feature_id.vertex = 1;
-                a.points.push(pt_b);
-                Some(a)
-            } else if a.points[0].depth >= b.points[0].depth {
-                Some(a)
-            } else {
-                Some(b)
-            }
-        }
-        (Some(a), None) => Some(a),
-        (None, Some(b)) => Some(b),
-        (None, None) => gjk_epa_fallback(
-            &Shape2D::Capsule {
-                half_height,
-                radius,
+    capsule_endpoint_manifold(m0, m1, p1 - p0).or_else(|| {
+        let capsule = Shape2D::Capsule {
+            half_height,
+            radius,
+        };
+        gjk_epa_support(
+            |dir| {
+                let a = capsule.support_world(cap_tf, dir);
+                let b = poly_tf.transform_point(poly.support(poly_tf.inv_transform_vector(-dir)));
+                (a - b, a, b)
             },
-            cap_tf,
-            &Shape2D::Polygon(poly.clone()),
-            poly_tf,
-        ),
+            poly_tf.position - cap_tf.position,
+        )
+    })
+}
+
+fn capsule_endpoint_manifold(
+    first: Option<ContactManifold>,
+    second: Option<ContactManifold>,
+    axis: Vec2,
+) -> Option<ContactManifold> {
+    match (first, second) {
+        (Some(mut a), Some(b)) if a.normal.dot(b.normal) > 0.999999 => {
+            let mut point = b.points[0];
+            point.feature_id.vertex = 1;
+            a.points.push(point);
+            Some(a)
+        }
+        // An endpoint circle is a valid capsule support feature only when the
+        // core extends away from its contact normal. Otherwise it understates
+        // penetration of the complete capsule (including a core crossing a wall).
+        (Some(a), None) if a.normal.dot(axis) <= 0.0 => Some(a),
+        (None, Some(mut b)) if b.normal.dot(axis) >= 0.0 => {
+            b.points[0].feature_id.vertex = 1;
+            Some(b)
+        }
+        _ => None,
     }
 }
 
@@ -685,30 +782,32 @@ fn collide_segment_general(
     let mid = (wa + wb) * 0.5;
     let dir = wb - wa;
     let len = dir.length();
-    if len < 1e-6 {
-        return None;
+    if len == 0.0 {
+        return collide_shapes(
+            BodyHandle::INVALID,
+            &Shape2D::Circle { radius: 0.0 },
+            Transform2D::from_position(wa),
+            BodyHandle::INVALID,
+            other,
+            other_tf,
+        );
     }
     let angle = dir.y.atan2(dir.x) - std::f32::consts::FRAC_PI_2;
     let seg_tf = Transform2D::new(mid, angle);
-    let thin_capsule = Shape2D::Capsule {
+    let segment_capsule = Shape2D::Capsule {
         half_height: len * 0.5,
-        radius: 0.015,
+        radius: 0.0,
     };
     match other {
         Shape2D::Box { half_extents } => {
-            collide_capsule_box(len * 0.5, 0.015, seg_tf, *half_extents, other_tf)
+            collide_capsule_box(len * 0.5, 0.0, seg_tf, *half_extents, other_tf)
         }
-        Shape2D::Polygon(poly) => collide_capsule_polygon(len * 0.5, 0.015, seg_tf, poly, other_tf),
+        Shape2D::Polygon(poly) => collide_capsule_polygon(len * 0.5, 0.0, seg_tf, poly, other_tf),
         Shape2D::Capsule {
             half_height,
             radius,
-        } => {
-            let b0 = other_tf.transform_point(Vec2::new(0.0, -*half_height));
-            let b1 = other_tf.transform_point(Vec2::new(0.0, *half_height));
-            let (ca, cb) = closest_points_between_segments(wa, wb, b0, b1);
-            collide_circle_circle(ca, 0.015, cb, *radius)
-        }
-        _ => gjk_epa_fallback(&thin_capsule, seg_tf, other, other_tf),
+        } => collide_capsule_capsule(len * 0.5, 0.0, seg_tf, *half_height, *radius, other_tf),
+        _ => gjk_epa_fallback(&segment_capsule, seg_tf, other, other_tf),
     }
 }
 
@@ -719,13 +818,20 @@ pub fn gjk_epa_fallback(
     shape_b: &Shape2D,
     tf_b: Transform2D,
 ) -> Option<ContactManifold> {
-    let support = |dir: Vec2| -> (Vec2, Vec2, Vec2) {
-        let sa = shape_a.support_world(tf_a, dir);
-        let sb = shape_b.support_world(tf_b, -dir);
-        (sa - sb, sa, sb)
-    };
+    gjk_epa_support(
+        |dir| {
+            let sa = shape_a.support_world(tf_a, dir);
+            let sb = shape_b.support_world(tf_b, -dir);
+            (sa - sb, sa, sb)
+        },
+        tf_b.position - tf_a.position,
+    )
+}
 
-    let mut dir = tf_b.position - tf_a.position;
+fn gjk_epa_support(
+    support: impl Fn(Vec2) -> (Vec2, Vec2, Vec2),
+    mut dir: Vec2,
+) -> Option<ContactManifold> {
     if dir.length_squared() < 1e-8 {
         dir = Vec2::X;
     }
@@ -757,13 +863,13 @@ pub fn gjk_epa_fallback(
     }
 
     // Ensure CCW winding for EPA polytope
-    let mut poly: Vec<(Vec2, Vec2, Vec2)> = simplex.into_iter().collect();
+    let mut poly: SmallVec<[(Vec2, Vec2, Vec2); 32]> = simplex.into_iter().collect();
     let cross = (poly[1].0 - poly[0].0).cross(poly[2].0 - poly[0].0);
     if cross < 0.0 {
         poly.swap(1, 2);
     }
 
-    for _ in 0..24 {
+    for _ in 0..32 {
         let mut best_dist = f32::INFINITY;
         let mut best_normal = Vec2::Y;
         let mut best_idx = 0usize;
@@ -772,6 +878,9 @@ pub fn gjk_epa_fallback(
             let a = poly[i].0;
             let b = poly[(i + 1) % poly.len()].0;
             let e = b - a;
+            if e.length_squared() < 1e-20 {
+                continue;
+            }
             let n = e.perp_cw().normalize_or_zero();
             let d = n.dot(a);
             if d < best_dist {
@@ -781,12 +890,17 @@ pub fn gjk_epa_fallback(
             }
         }
 
+        if !best_dist.is_finite() {
+            return None;
+        }
         let sup = support(best_normal);
         let s_dist = sup.0.dot(best_normal);
         if (s_dist - best_dist) < 1e-4 || poly.len() >= 32 {
             let a = poly[best_idx];
             let b = poly[(best_idx + 1) % poly.len()];
-            let contact_pos = (a.1 + b.1 + a.2 + b.2) * 0.25;
+            let edge = b.0 - a.0;
+            let weight = (-a.0.dot(edge) / edge.length_squared().max(1e-20)).clamp(0.0, 1.0);
+            let contact_pos = (a.1.lerp(b.1, weight) + a.2.lerp(b.2, weight)) * 0.5;
             return Some(make_single_manifold(
                 best_normal,
                 contact_pos,
@@ -894,8 +1008,42 @@ pub fn closest_points_between_segments(a0: Vec2, a1: Vec2, b0: Vec2, b1: Vec2) -
     (a0 + d1 * s, b0 + d2 * t)
 }
 
-/// Closest point to the origin on the current Minkowski simplex.
-fn reduce_distance_simplex(simplex: &mut SmallVec<[Vec2; 3]>) -> Vec2 {
+/// Closest surface witnesses between two convex shapes. Overlapping shapes have
+/// zero distance and coincident witnesses; a penetration normal requires a contact manifold.
+#[derive(Clone, Copy, Debug)]
+pub struct ShapeDistance {
+    pub distance: f32,
+    /// Unit direction from A toward B when separated, zero when overlapping.
+    pub normal: Vec2,
+    pub point_a: Vec2,
+    pub point_b: Vec2,
+}
+
+#[derive(Clone, Copy)]
+struct DistanceVertex {
+    difference: Vec2,
+    point_a: Vec2,
+    point_b: Vec2,
+}
+
+impl DistanceVertex {
+    fn blend(self, other: Self, t: f64) -> Self {
+        let blend = |a: Vec2, b: Vec2| {
+            Vec2::new(
+                (a.x as f64 + (b.x as f64 - a.x as f64) * t) as f32,
+                (a.y as f64 + (b.y as f64 - a.y as f64) * t) as f32,
+            )
+        };
+        Self {
+            difference: blend(self.difference, other.difference),
+            point_a: blend(self.point_a, other.point_a),
+            point_b: blend(self.point_b, other.point_b),
+        }
+    }
+}
+
+/// Reduces the distance simplex and preserves its barycentric surface witnesses.
+fn reduce_distance_simplex(simplex: &mut SmallVec<[DistanceVertex; 3]>) -> DistanceVertex {
     if simplex.len() == 1 {
         return simplex[0];
     }
@@ -903,31 +1051,48 @@ fn reduce_distance_simplex(simplex: &mut SmallVec<[Vec2; 3]>) -> Vec2 {
         let a = simplex[0];
         let b = simplex[1];
         let c = simplex[2];
-        let area = (b - a).cross(c - a);
-        let ab = (b - a).cross(-a);
-        let bc = (c - b).cross(-b);
-        let ca = (a - c).cross(-c);
-        if area.abs() > 1e-12
-            && ((ab >= 0.0 && bc >= 0.0 && ca >= 0.0) || (ab <= 0.0 && bc <= 0.0 && ca <= 0.0))
+        let area = (b.difference - a.difference).cross(c.difference - a.difference);
+        let wa = b.difference.cross(c.difference);
+        let wb = c.difference.cross(a.difference);
+        let wc = a.difference.cross(b.difference);
+        if area.abs() > 1e-20
+            && ((wa >= 0.0 && wb >= 0.0 && wc >= 0.0) || (wa <= 0.0 && wb <= 0.0 && wc <= 0.0))
         {
-            return Vec2::ZERO;
+            let wa = wa / area;
+            let wb = wb / area;
+            let wc = wc / area;
+            let point_a = a.point_a * wa + b.point_a * wb + c.point_a * wc;
+            let point_b = a.point_b * wa + b.point_b * wb + c.point_b * wc;
+            let point = (point_a + point_b) * 0.5;
+            return DistanceVertex {
+                difference: Vec2::ZERO,
+                point_a: point,
+                point_b: point,
+            };
         }
     }
 
     let count = simplex.len();
-    let mut best = Vec2::ZERO;
+    let mut best = simplex[0];
     let mut best_d2 = f32::INFINITY;
-    let mut best_a = Vec2::ZERO;
-    let mut best_b = Vec2::ZERO;
+    let mut best_a = simplex[0];
+    let mut best_b = simplex[1];
     let mut best_t = 0.0;
     let edges = if count == 2 { 1 } else { 3 };
     for i in 0..edges {
         let a = simplex[i];
         let b = simplex[(i + 1) % count];
-        let edge = b - a;
-        let t = (-a.dot(edge) / edge.length_squared().max(1e-20)).clamp(0.0, 1.0);
-        let closest = a + edge * t;
-        let d2 = closest.length_squared();
+        // Near contact, a tiny tangential rounding residual can tilt the normal
+        // enough to lose the separating plane over a long face. Compute the
+        // barycentric projection before rounding back to the public f32 vectors.
+        let edge_x = b.difference.x as f64 - a.difference.x as f64;
+        let edge_y = b.difference.y as f64 - a.difference.y as f64;
+        let edge_length_squared = edge_x * edge_x + edge_y * edge_y;
+        let t = (-(a.difference.x as f64 * edge_x + a.difference.y as f64 * edge_y)
+            / edge_length_squared.max(1e-60))
+        .clamp(0.0, 1.0);
+        let closest = a.blend(b, t);
+        let d2 = closest.difference.length_squared();
         if d2 < best_d2 {
             best_d2 = d2;
             best = closest;
@@ -946,43 +1111,493 @@ fn reduce_distance_simplex(simplex: &mut SmallVec<[Vec2; 3]>) -> Vec2 {
     best
 }
 
-/// GJK distance direction for two convex shapes. The final support projection
-/// along this direction is a conservative separating-plane distance.
-fn convex_distance_vector(a: &Shape2D, ta: Transform2D, b: &Shape2D, tb: Transform2D) -> Vec2 {
-    let support = |direction| a.support_world(ta, direction) - b.support_world(tb, -direction);
-    let mut direction = tb.position - ta.position;
+fn finite_transform(transform: Transform2D) -> bool {
+    transform.position.x.is_finite()
+        && transform.position.y.is_finite()
+        && transform.rotation.sin.is_finite()
+        && transform.rotation.cos.is_finite()
+}
+
+/// Computes convex separation and closest surface witnesses with allocation-free GJK.
+/// Returns `None` for non-finite geometry/transforms. The normal is zero for touching
+/// or overlapping shapes; use [`collide_shapes`] for penetration and depenetration.
+pub fn shape_distance(
+    shape_a: &Shape2D,
+    tf_a: Transform2D,
+    shape_b: &Shape2D,
+    tf_b: Transform2D,
+) -> Option<ShapeDistance> {
+    shape_distance_with_normal(shape_a, tf_a, shape_b, tf_b).map(|result| result.0)
+}
+
+fn shape_distance_with_normal(
+    shape_a: &Shape2D,
+    tf_a: Transform2D,
+    shape_b: &Shape2D,
+    tf_b: Transform2D,
+) -> Option<(ShapeDistance, Vec2)> {
+    if !finite_transform(tf_a)
+        || !finite_transform(tf_b)
+        || !shape_a.bounding_radius().is_finite()
+        || !shape_b.bounding_radius().is_finite()
+    {
+        return None;
+    }
+    // Solve against the finite convex cores, then add their round skins to the
+    // witnesses. Iterating on a circle/capsule's curved support map loses both
+    // distance and normal accuracy near a face contact: two almost coincident
+    // rounded support points can converge before the true closest face does.
+    let radius_a = distance_skin_radius(shape_a);
+    let radius_b = distance_skin_radius(shape_b);
+    let support = |direction| {
+        let point_a = distance_core_support(shape_a, tf_a, direction);
+        let point_b = distance_core_support(shape_b, tf_b, -direction);
+        DistanceVertex {
+            difference: point_a - point_b,
+            point_a,
+            point_b,
+        }
+    };
+    let mut direction = tf_b.position - tf_a.position;
     if direction.length_squared() < 1e-12 {
         direction = Vec2::X;
     }
-    let mut simplex = SmallVec::<[Vec2; 3]>::new();
+    let mut simplex = SmallVec::<[DistanceVertex; 3]>::new();
     let mut closest = support(direction);
     simplex.push(closest);
+    let mut last_normal = direction.normalize_or_zero();
     for _ in 0..32 {
-        let distance_squared = closest.length_squared();
-        if distance_squared < 1e-12 {
-            return Vec2::ZERO;
+        let distance_squared = closest.difference.length_squared();
+        if distance_squared < 1e-14 {
+            break;
         }
-        let next = support(-closest);
-        if distance_squared - closest.dot(next) <= 1e-6 * distance_squared.max(1e-6)
+        last_normal = -closest.difference / distance_squared.sqrt();
+        let next = support(-closest.difference);
+        if distance_squared - closest.difference.dot(next.difference)
+            <= 1e-7 * distance_squared.max(1e-8)
             || simplex
                 .iter()
-                .any(|point| point.distance_squared(next) < 1e-14)
+                .any(|point| point.difference.distance_squared(next.difference) < 1e-16)
         {
             break;
         }
         simplex.push(next);
         closest = reduce_distance_simplex(&mut simplex);
     }
-    closest
+    let core_distance = closest.difference.length();
+    if !core_distance.is_finite() {
+        return None;
+    }
+    let normal = if core_distance > 1e-7 {
+        -closest.difference / core_distance
+    } else {
+        last_normal
+    };
+    let point_a = closest.point_a + normal * radius_a;
+    let point_b = closest.point_b - normal * radius_b;
+    let distance = (core_distance - radius_a - radius_b).max(0.0);
+    if distance < 1e-7 {
+        // Choose a point inside both skins, including containment (where the
+        // midpoint of the two outer surface witnesses can lie outside one shape).
+        let overlap_start = (core_distance - radius_b).max(0.0);
+        let overlap_end = radius_a.min(core_distance);
+        let point = closest.point_a + normal * (0.5 * (overlap_start + overlap_end));
+        Some((
+            ShapeDistance {
+                distance: 0.0,
+                normal: Vec2::ZERO,
+                point_a: point,
+                point_b: point,
+            },
+            normal,
+        ))
+    } else {
+        Some((
+            ShapeDistance {
+                distance,
+                normal,
+                point_a,
+                point_b,
+            },
+            normal,
+        ))
+    }
 }
 
-/// Swept CCD by conservative advancement of convex separating planes.
-///
-/// Returns a normalized time of impact in `[0, 1]`. Unlike discrete sampling,
-/// arbitrarily long translations cannot skip a thin obstacle. Initially
-/// overlapping shapes are left to the discrete contact solver. Rotation follows
-/// the shortest arc between the two transforms; full revolutions must be split
-/// into smaller simulation steps.
+fn distance_skin_radius(shape: &Shape2D) -> f32 {
+    match shape {
+        Shape2D::Circle { radius } | Shape2D::Capsule { radius, .. } => *radius,
+        _ => 0.0,
+    }
+}
+
+fn distance_core_support(shape: &Shape2D, transform: Transform2D, direction: Vec2) -> Vec2 {
+    match shape {
+        Shape2D::Circle { .. } => transform.position,
+        Shape2D::Capsule { half_height, .. } => {
+            let local = transform.inv_transform_vector(direction);
+            transform.transform_point(Vec2::new(
+                0.0,
+                if local.y >= 0.0 {
+                    *half_height
+                } else {
+                    -*half_height
+                },
+            ))
+        }
+        _ => shape.support_world(transform, direction),
+    }
+}
+
+/// Whether a sweep reached a contact or conservatively exhausted its numeric budget.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum SweepStatus {
+    Impact,
+    /// `fraction` is the last safe time, not a proven contact. Do not integrate
+    /// the remaining motion unchecked; a host can diagnose or subdivide it.
+    ConservativeLimit,
+}
+
+/// Conservative impact witnesses for two moving convex shapes.
+#[derive(Clone, Copy, Debug)]
+pub struct SweepHit {
+    /// Fraction of the complete pair of sweeps in `[0, 1]`.
+    pub fraction: f32,
+    /// Unit contact direction from shape A toward shape B.
+    pub normal: Vec2,
+    /// Midpoint of the two closest surface witnesses at the impact fraction.
+    pub point: Vec2,
+    pub status: SweepStatus,
+}
+
+/// Motion of a convex shape about an arbitrary local center. Unlike endpoint
+/// rotations, the angular displacement is unwrapped and can represent full turns.
+#[derive(Clone, Copy, Debug)]
+pub struct ShapeSweep {
+    pub start: Transform2D,
+    /// World-space displacement of `local_center` across the sweep.
+    pub linear_displacement: Vec2,
+    /// Signed angular displacement in radians, without shortest-arc wrapping.
+    pub angular_displacement: f32,
+    pub local_center: Vec2,
+}
+
+impl ShapeSweep {
+    /// Endpoint convenience form: linear origin motion and shortest-arc rotation.
+    pub fn between(start: Transform2D, end: Transform2D) -> Self {
+        Self {
+            start,
+            linear_displacement: end.position - start.position,
+            angular_displacement: sweep_angle(start, end),
+            local_center: Vec2::ZERO,
+        }
+    }
+
+    /// Evaluates the pose at a normalized fraction of this motion.
+    pub fn transform_at(&self, fraction: f32) -> Transform2D {
+        if fraction == 0.0 {
+            return self.start;
+        }
+        if self.angular_displacement == 0.0 {
+            return Transform2D {
+                position: self.start.position + self.linear_displacement * fraction,
+                rotation: self.start.rotation,
+            };
+        }
+        let mut transform = Transform2D::new(
+            self.start.transform_point(self.local_center) + self.linear_displacement * fraction,
+            self.start.rotation.radians() + self.angular_displacement * fraction,
+        );
+        transform.position -= transform.transform_vector(self.local_center);
+        transform
+    }
+
+    fn is_finite(&self) -> bool {
+        finite_transform(self.start)
+            && self.linear_displacement.x.is_finite()
+            && self.linear_displacement.y.is_finite()
+            && self.angular_displacement.is_finite()
+            && self.local_center.x.is_finite()
+            && self.local_center.y.is_finite()
+    }
+}
+
+/// Sweeps two convex shapes with center-aware translation and unwrapped angular
+/// motion, preserving offset centers of mass and complete revolutions.
+/// Initially penetrating shapes are left to the discrete solver. Departing
+/// rotational contacts are advanced within the contact tolerance before searching
+/// for re-entry. Exhausted/no-progress casts return [`SweepStatus::ConservativeLimit`].
+pub fn swept_contact_motion(
+    shape_a: &Shape2D,
+    motion_a: ShapeSweep,
+    shape_b: &Shape2D,
+    motion_b: ShapeSweep,
+) -> Option<SweepHit> {
+    const CONTACT_TOLERANCE: f32 = 1e-5;
+    const CLOSING_TOLERANCE: f32 = 1e-8;
+    if !motion_a.is_finite() || !motion_b.is_finite() {
+        return None;
+    }
+    let displacement = motion_a.linear_displacement - motion_b.linear_displacement;
+    let angular_bound = motion_a.angular_displacement.abs()
+        * angular_support_radius(shape_a, motion_a.local_center)
+        + motion_b.angular_displacement.abs()
+            * angular_support_radius(shape_b, motion_b.local_center);
+    let speed_bound = displacement.x.hypot(displacement.y) + angular_bound;
+    if !speed_bound.is_finite() || speed_bound < 1e-8 {
+        return None;
+    }
+
+    let mut time = 0.0_f32;
+    let (mut distance, mut last_normal) =
+        shape_distance_with_normal(shape_a, motion_a.start, shape_b, motion_b.start)?;
+    if distance.distance <= CONTACT_TOLERANCE {
+        let manifold = collide_shapes(
+            BodyHandle::INVALID,
+            shape_a,
+            motion_a.start,
+            BodyHandle::INVALID,
+            shape_b,
+            motion_b.start,
+        );
+        if manifold
+            .as_ref()
+            .is_some_and(|m| m.points.iter().any(|p| p.depth > CONTACT_TOLERANCE))
+        {
+            return None;
+        }
+        let (normal, point, closing) = sweep_contact_frame(
+            &distance,
+            manifold.as_ref(),
+            motion_a,
+            motion_b,
+            time,
+            last_normal,
+        );
+        last_normal = normal;
+        if closing > CLOSING_TOLERANCE {
+            return Some(SweepHit {
+                fraction: time,
+                normal,
+                point,
+                status: SweepStatus::Impact,
+            });
+        }
+        if angular_bound == 0.0 {
+            return None;
+        }
+
+        // A nonclosing touch does not exclude a later rotational collision.
+        // Limit each probe by the global geometric speed bound, so its entire
+        // interval moves by at most half the contact tolerance. A transient
+        // collision between probes cannot penetrate beyond that tolerance.
+        let probe_step = 0.5 * CONTACT_TOLERANCE / speed_bound;
+        let mut departed = false;
+        for _ in 0..64 {
+            let next = (time + probe_step).min(1.0);
+            if next <= time {
+                break;
+            }
+            let ta = motion_a.transform_at(next);
+            let tb = motion_b.transform_at(next);
+            let next_distance = shape_distance(shape_a, ta, shape_b, tb)?;
+            if next_distance.distance > CONTACT_TOLERANCE {
+                time = next;
+                distance = next_distance;
+                last_normal = distance.normal;
+                departed = true;
+                break;
+            }
+            let contact = collide_shapes(
+                BodyHandle::INVALID,
+                shape_a,
+                ta,
+                BodyHandle::INVALID,
+                shape_b,
+                tb,
+            );
+            let (normal, point, closing) = sweep_contact_frame(
+                &next_distance,
+                contact.as_ref(),
+                motion_a,
+                motion_b,
+                next,
+                last_normal,
+            );
+            if closing > CLOSING_TOLERANCE
+                || contact
+                    .as_ref()
+                    .is_some_and(|m| m.points.iter().any(|p| p.depth > CONTACT_TOLERANCE))
+            {
+                return Some(SweepHit {
+                    fraction: time,
+                    normal,
+                    point,
+                    status: SweepStatus::Impact,
+                });
+            }
+            time = next;
+            distance = next_distance;
+            last_normal = normal;
+            if time == 1.0 {
+                return None;
+            }
+        }
+        if !departed {
+            return Some(SweepHit {
+                fraction: time,
+                normal: last_normal,
+                point: (distance.point_a + distance.point_b) * 0.5,
+                status: SweepStatus::ConservativeLimit,
+            });
+        }
+    }
+
+    let mut last_hit = SweepHit {
+        fraction: time,
+        normal: last_normal,
+        point: (distance.point_a + distance.point_b) * 0.5,
+        status: SweepStatus::ConservativeLimit,
+    };
+    for iteration in 0..128 {
+        let transform_a = motion_a.transform_at(time);
+        let transform_b = motion_b.transform_at(time);
+        if iteration > 0 {
+            distance = shape_distance(shape_a, transform_a, shape_b, transform_b)?;
+        }
+        if distance.normal.length_squared() > 0.5 {
+            last_normal = distance.normal;
+        }
+        last_hit = SweepHit {
+            fraction: time,
+            normal: last_normal,
+            point: (distance.point_a + distance.point_b) * 0.5,
+            status: SweepStatus::ConservativeLimit,
+        };
+        if distance.distance <= CONTACT_TOLERANCE {
+            last_hit.status = SweepStatus::Impact;
+            return Some(last_hit);
+        }
+        let support_a = shape_a.support_world(transform_a, last_normal);
+        let support_b = shape_b.support_world(transform_b, -last_normal);
+        let separation = (support_b - support_a).dot(last_normal);
+        let closing_bound = displacement.dot(last_normal) + angular_bound;
+        if closing_bound <= CLOSING_TOLERANCE {
+            return None;
+        }
+        // The witness distance is an upper bound; this supporting plane is a
+        // lower bound. A positive plane gap still permits conservative progress
+        // when only the lower bound is within the contact tolerance.
+        if separation <= 0.0 {
+            return Some(last_hit);
+        }
+        let next = time + separation / closing_bound;
+        if next > 1.0 + 1e-6 {
+            return None;
+        }
+        if next <= time {
+            return Some(last_hit);
+        }
+        time = next.min(1.0);
+    }
+    Some(last_hit)
+}
+
+// The round Minkowski skin does not rotate. In particular, a circle spinning
+// about its own center has no geometric angular motion and cannot create a TOI.
+fn angular_support_radius(shape: &Shape2D, local_center: Vec2) -> f32 {
+    match shape {
+        Shape2D::Circle { .. } => local_center.x.hypot(local_center.y),
+        Shape2D::Capsule { half_height, .. } => local_center
+            .x
+            .hypot(local_center.y - half_height)
+            .max(local_center.x.hypot(local_center.y + half_height)),
+        _ => shape.bounding_radius_about(local_center),
+    }
+}
+
+fn sweep_contact_frame(
+    distance: &ShapeDistance,
+    manifold: Option<&ContactManifold>,
+    motion_a: ShapeSweep,
+    motion_b: ShapeSweep,
+    fraction: f32,
+    fallback_normal: Vec2,
+) -> (Vec2, Vec2, f32) {
+    let mut normal = manifold.map_or(fallback_normal, |m| m.normal);
+    if normal.length_squared() < 0.5 {
+        normal = distance.normal;
+    }
+    if normal.length_squared() < 0.5 {
+        normal = fallback_normal;
+    }
+    if normal.length_squared() < 0.5 {
+        normal = (motion_b.start.position - motion_a.start.position).normalize_or_zero();
+    }
+    if normal.length_squared() < 0.5 {
+        normal = Vec2::X;
+    }
+    let center_a = motion_a.start.transform_point(motion_a.local_center)
+        + motion_a.linear_displacement * fraction;
+    let center_b = motion_b.start.transform_point(motion_b.local_center)
+        + motion_b.linear_displacement * fraction;
+    let closing_at = |point| {
+        let velocity_a = motion_a.linear_displacement
+            + Vec2::cross_scalar_left(motion_a.angular_displacement, point - center_a);
+        let velocity_b = motion_b.linear_displacement
+            + Vec2::cross_scalar_left(motion_b.angular_displacement, point - center_b);
+        (velocity_a - velocity_b).dot(normal)
+    };
+    let mut point = manifold
+        .and_then(|m| m.points.first())
+        .map_or((distance.point_a + distance.point_b) * 0.5, |p| p.position);
+    let mut closing = closing_at(point);
+    if let Some(manifold) = manifold {
+        // A face can have one departing end and one closing end. Use the active
+        // witness rather than averaging their velocities to zero.
+        for contact in &manifold.points {
+            let candidate = closing_at(contact.position);
+            if candidate > closing {
+                point = contact.position;
+                closing = candidate;
+            }
+        }
+    }
+    (normal, point, closing)
+}
+
+/// Sweeps both shapes using linear origin motion and shortest-arc rotations.
+/// Use [`swept_contact_motion`] for offset centers of mass or full revolutions.
+pub fn swept_contact_relative(
+    shape_a: &Shape2D,
+    start_a: Transform2D,
+    end_a: Transform2D,
+    shape_b: &Shape2D,
+    start_b: Transform2D,
+    end_b: Transform2D,
+) -> Option<SweepHit> {
+    swept_contact_motion(
+        shape_a,
+        ShapeSweep::between(start_a, end_a),
+        shape_b,
+        ShapeSweep::between(start_b, end_b),
+    )
+}
+
+/// Normalized conservative time of impact for two moving convex shapes.
+pub fn swept_toi_relative(
+    shape_a: &Shape2D,
+    start_a: Transform2D,
+    end_a: Transform2D,
+    shape_b: &Shape2D,
+    start_b: Transform2D,
+    end_b: Transform2D,
+) -> Option<f32> {
+    swept_contact_relative(shape_a, start_a, end_a, shape_b, start_b, end_b).map(|hit| hit.fraction)
+}
+
+/// Swept CCD against a stationary convex shape. See [`swept_toi_relative`] for
+/// moving targets and [`swept_contact_relative`] for contact witnesses.
 pub fn swept_toi(
     shape_a: &Shape2D,
     tf_a0: Transform2D,
@@ -990,76 +1605,15 @@ pub fn swept_toi(
     shape_b: &Shape2D,
     tf_b: Transform2D,
 ) -> Option<f32> {
-    let displacement = tf_a1.position - tf_a0.position;
-    let angle0 = tf_a0.rotation.radians();
-    let delta_angle = (tf_a1.rotation.radians() - angle0 + std::f32::consts::PI)
-        .rem_euclid(std::f32::consts::TAU)
-        - std::f32::consts::PI;
-    let angular_bound = delta_angle.abs() * shape_a.bounding_radius();
-    if !displacement.x.is_finite()
-        || !displacement.y.is_finite()
-        || !angular_bound.is_finite()
-        || displacement.length_squared() + angular_bound * angular_bound < 1e-16
-    {
-        return None;
-    }
-    if collide_shapes(
-        BodyHandle::INVALID,
-        shape_a,
-        tf_a0,
-        BodyHandle::INVALID,
-        shape_b,
-        tf_b,
-    )
-    .is_some()
-    {
-        return None;
-    }
-
-    let mut time = 0.0_f32;
-    for _ in 0..64 {
-        let transform = Transform2D::new(
-            tf_a0.position + displacement * time,
-            angle0 + delta_angle * time,
-        );
-        let closest = convex_distance_vector(shape_a, transform, shape_b, tf_b);
-        let distance = closest.length();
-        if distance < 1e-6 {
-            return Some(time);
-        }
-        let normal = closest / distance;
-        let support_a = shape_a.support_world(transform, -normal);
-        let support_b = shape_b.support_world(tf_b, normal);
-        let separation = (support_a - support_b).dot(normal);
-        let closing_bound = -displacement.dot(normal) + angular_bound;
-        if closing_bound <= 1e-8 {
-            return None;
-        }
-        if separation <= 1e-5 {
-            return Some(time);
-        }
-        let next = time + separation / closing_bound;
-        if next > 1.0 {
-            return None;
-        }
-        if next <= time {
-            return Some(time);
-        }
-        time = next;
-    }
-    // A nearly tangent/rotating sweep can converge slowly. Keep the last safe
-    // time instead of allowing unresolved motion to tunnel through a collider.
-    Some(time)
+    swept_toi_relative(shape_a, tf_a0, tf_a1, shape_b, tf_b, tf_b)
 }
 
-/// Matches the shortest-arc interpolation used by the conservative CCD bound.
-pub(crate) fn interpolate_sweep(start: Transform2D, end: Transform2D, time: f32) -> Transform2D {
-    let angle = start.rotation.radians();
-    let delta = (end.rotation.radians() - angle + std::f32::consts::PI)
+fn sweep_angle(start: Transform2D, end: Transform2D) -> f32 {
+    (end.rotation.radians() - start.rotation.radians() + std::f32::consts::PI)
         .rem_euclid(std::f32::consts::TAU)
-        - std::f32::consts::PI;
-    Transform2D::new(
-        start.position.lerp(end.position, time),
-        angle + delta * time,
-    )
+        - std::f32::consts::PI
 }
+
+#[cfg(test)]
+#[path = "collision_regression_tests.rs"]
+mod collision_regression_tests;

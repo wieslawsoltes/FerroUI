@@ -100,8 +100,10 @@ pub struct Joint {
     pub body_b: BodyHandle,
     pub kind: JointKind,
     pub collide_connected: bool,
-    /// Optional impulse/force threshold above which the joint snaps (destructible structures!).
+    /// Optional reaction-force threshold in newtons, evaluated after each substep's velocity solve.
     pub break_force: Option<f32>,
+    /// Optional reaction-torque threshold in newton-metres, evaluated after each substep's velocity solve.
+    pub break_torque: Option<f32>,
     pub broken: bool,
     // Warm-start / diagnostic accumulated impulses
     pub(crate) impulse_linear: Vec2,
@@ -273,7 +275,7 @@ impl Joint {
                 target,
                 frequency_hz: 6.0,
                 damping_ratio: 0.85,
-                max_force: max_force.max(1.0),
+                max_force: max_force.max(0.0),
             },
         )
     }
@@ -286,6 +288,7 @@ impl Joint {
             kind,
             collide_connected: false,
             break_force: None,
+            break_torque: None,
             broken: false,
             impulse_linear: Vec2::ZERO,
             impulse_angular: 0.0,
@@ -300,8 +303,39 @@ impl Joint {
     }
 
     pub fn with_break_force(mut self, max_force: f32) -> Self {
-        self.break_force = Some(max_force.max(1.0));
+        self.break_force = Some(max_force.max(0.0));
         self
+    }
+
+    pub fn with_break_torque(mut self, max_torque: f32) -> Self {
+        self.break_torque = Some(max_torque.max(0.0));
+        self
+    }
+
+    /// Accumulated world-space constraint force on body B (body A for a target joint).
+    /// Pass the inverse **substep** duration used by the most recent solve.
+    pub fn reaction_force(&self, inverse_dt: f32) -> Vec2 {
+        if inverse_dt.is_finite() && inverse_dt > 0.0 {
+            self.impulse_linear * inverse_dt
+        } else {
+            Vec2::ZERO
+        }
+    }
+
+    /// Accumulated pure constraint torque on body B, including angular motors and limits.
+    /// This excludes the moment of [`Self::reaction_force`] about the body centre.
+    /// Pass the inverse **substep** duration used by the most recent solve.
+    pub fn reaction_torque(&self, inverse_dt: f32) -> f32 {
+        if !inverse_dt.is_finite() || inverse_dt <= 0.0 {
+            return 0.0;
+        }
+        let impulse = match self.kind {
+            JointKind::Revolute { .. } => self.impulse_motor + self.impulse_limit,
+            JointKind::Wheel { .. } => self.impulse_motor,
+            JointKind::Weld { .. } | JointKind::Prismatic { .. } => self.impulse_angular,
+            _ => 0.0,
+        };
+        impulse * inverse_dt
     }
 
     pub fn with_motor(mut self, speed: f32, max_effort: f32) -> Self {
@@ -338,6 +372,10 @@ impl Joint {
     }
 
     pub fn with_limits(mut self, lower: f32, upper: f32) -> Self {
+        if !lower.is_finite() || !upper.is_finite() {
+            return self;
+        }
+        let (lower, upper) = (lower.min(upper), lower.max(upper));
         match &mut self.kind {
             JointKind::Revolute {
                 enable_limit,
@@ -442,7 +480,7 @@ pub(crate) fn solve_joint_velocity(
     b: Option<&mut RigidBody>,
     dt: f32,
 ) {
-    if joint.broken {
+    if joint.broken || !dt.is_finite() || dt <= 0.0 {
         return;
     }
 
@@ -457,8 +495,8 @@ pub(crate) fn solve_joint_velocity(
             if !a.is_dynamic() {
                 return;
             }
-            let r = a.rotation.rotate(local_anchor_a);
-            let p = a.position + r;
+            let r = a.rotation.rotate(local_anchor_a - a.local_center_of_mass);
+            let p = a.world_center_of_mass() + r;
             let k11 = a.inv_mass + a.inv_inertia * r.y * r.y;
             let k12 = -a.inv_inertia * r.x * r.y;
             let k22 = a.inv_mass + a.inv_inertia * r.x * r.x;
@@ -496,35 +534,41 @@ pub(crate) fn solve_joint_velocity(
             damping_ratio,
         } => {
             let Some(b) = b else { return };
-            let ra = a.rotation.rotate(local_anchor_a);
-            let rb = b.rotation.rotate(local_anchor_b);
-            let pa = a.position + ra;
-            let pb = b.position + rb;
-            let (axis, dist) = (pb - pa).normalize_with_length();
-            if dist < 1e-6 {
-                return;
-            }
-            let rxa = ra.cross(axis);
-            let rxb = rb.cross(axis);
-            let inv_eff =
-                a.inv_mass + b.inv_mass + a.inv_inertia * rxa * rxa + b.inv_inertia * rxb * rxb;
-            if inv_eff <= 1e-8 {
-                return;
-            }
-            let eff_m = 1.0 / inv_eff;
-            let (gamma, bias_rate) = soft_constraint_params(frequency_hz, damping_ratio, eff_m, dt);
+            let ra = a.rotation.rotate(local_anchor_a - a.local_center_of_mass);
+            let rb = b.rotation.rotate(local_anchor_b - b.local_center_of_mass);
+            let pa = a.world_center_of_mass() + ra;
+            let pb = b.world_center_of_mass() + rb;
+            if rest_length <= 0.0 {
+                solve_point_constraint(joint, a, b, ra, rb, dt, frequency_hz, damping_ratio);
+            } else {
+                let (mut axis, dist) = (pb - pa).normalize_with_length();
+                if dist < 1e-6 {
+                    // At coincident anchors the radial gradient has no unique direction.
+                    // A deterministic axis lets a nonzero-rest-length rod recover.
+                    axis = Vec2::X;
+                }
+                let rxa = ra.cross(axis);
+                let rxb = rb.cross(axis);
+                let inv_eff =
+                    a.inv_mass + b.inv_mass + a.inv_inertia * rxa * rxa + b.inv_inertia * rxb * rxb;
+                if inv_eff <= 1e-8 {
+                    return;
+                }
+                let eff_m = 1.0 / inv_eff;
+                let (gamma, bias_rate) =
+                    soft_constraint_params(frequency_hz, damping_ratio, eff_m, dt);
 
-            let va = a.linear_velocity + Vec2::cross_scalar_left(a.angular_velocity, ra);
-            let vb = b.linear_velocity + Vec2::cross_scalar_left(b.angular_velocity, rb);
-            let c_dot = (vb - va).dot(axis);
-            let c = dist - rest_length;
+                let va = a.linear_velocity + Vec2::cross_scalar_left(a.angular_velocity, ra);
+                let vb = b.linear_velocity + Vec2::cross_scalar_left(b.angular_velocity, rb);
+                let c_dot = (vb - va).dot(axis);
+                let c = dist - rest_length;
 
-            let lambda = -(c_dot + c * bias_rate + gamma * joint.impulse_linear.dot(axis))
-                / (inv_eff + gamma);
-            let p = axis * lambda;
-            apply_pair_impulse(a, b, ra, rb, p);
-            joint.impulse_linear += p;
-            check_break(joint, joint.impulse_linear.length() / dt.max(1e-5));
+                let lambda = -(c_dot + c * bias_rate + gamma * joint.impulse_linear.dot(axis))
+                    / (inv_eff + gamma);
+                let p = axis * lambda;
+                apply_pair_impulse(a, b, ra, rb, p);
+                joint.impulse_linear += p;
+            }
         }
         JointKind::Rope {
             local_anchor_a,
@@ -532,31 +576,43 @@ pub(crate) fn solve_joint_velocity(
             max_length,
         } => {
             let Some(b) = b else { return };
-            let ra = a.rotation.rotate(local_anchor_a);
-            let rb = b.rotation.rotate(local_anchor_b);
-            let pa = a.position + ra;
-            let pb = b.position + rb;
-            let (axis, dist) = (pb - pa).normalize_with_length();
-            let c = dist - max_length;
-            if c <= 0.0 || dist < 1e-6 {
-                return;
+            let ra = a.rotation.rotate(local_anchor_a - a.local_center_of_mass);
+            let rb = b.rotation.rotate(local_anchor_b - b.local_center_of_mass);
+            let pa = a.world_center_of_mass() + ra;
+            let pb = b.world_center_of_mass() + rb;
+            if max_length <= 0.0 {
+                solve_point_constraint(joint, a, b, ra, rb, dt, 0.0, 0.0);
+            } else {
+                let (mut axis, dist) = (pb - pa).normalize_with_length();
+                let c = dist - max_length;
+                if dist < 1e-6 {
+                    let relative = b.velocity_at_world_point(pb) - a.velocity_at_world_point(pa);
+                    axis = relative.normalize_or_zero();
+                    if axis.length_squared() == 0.0 {
+                        axis = Vec2::X;
+                    }
+                }
+                let rxa = ra.cross(axis);
+                let rxb = rb.cross(axis);
+                let inv_eff =
+                    a.inv_mass + b.inv_mass + a.inv_inertia * rxa * rxa + b.inv_inertia * rxb * rxb;
+                if inv_eff <= 1e-8 {
+                    return;
+                }
+                let va = a.linear_velocity + Vec2::cross_scalar_left(a.angular_velocity, ra);
+                let vb = b.linear_velocity + Vec2::cross_scalar_left(b.angular_velocity, rb);
+                let c_dot = (vb - va).dot(axis);
+                // Slack permits outward motion only until the rope would become taut.
+                // Project the accumulated impulse, so later iterations can release
+                // excessive tension without ever turning the rope into a strut.
+                let max_speed = if c > 0.0 { -0.3 * c / dt } else { -c / dt };
+                let old = joint.impulse_linear.dot(axis);
+                let free_speed = c_dot - inv_eff * old;
+                let accumulated = ((max_speed - free_speed) / inv_eff).min(0.0);
+                let p = axis * (accumulated - old);
+                apply_pair_impulse(a, b, ra, rb, p);
+                joint.impulse_linear = axis * accumulated;
             }
-            let rxa = ra.cross(axis);
-            let rxb = rb.cross(axis);
-            let inv_eff =
-                a.inv_mass + b.inv_mass + a.inv_inertia * rxa * rxa + b.inv_inertia * rxb * rxb;
-            if inv_eff <= 1e-8 {
-                return;
-            }
-            let va = a.linear_velocity + Vec2::cross_scalar_left(a.angular_velocity, ra);
-            let vb = b.linear_velocity + Vec2::cross_scalar_left(b.angular_velocity, rb);
-            let c_dot = (vb - va).dot(axis);
-            let bias = 0.3 * c / dt.max(1e-5);
-            let lambda = (-(c_dot + bias) / inv_eff).min(0.0);
-            let p = axis * lambda;
-            apply_pair_impulse(a, b, ra, rb, p);
-            joint.impulse_linear += p;
-            check_break(joint, joint.impulse_linear.length() / dt.max(1e-5));
         }
         JointKind::Revolute {
             local_anchor_a,
@@ -570,8 +626,8 @@ pub(crate) fn solve_joint_velocity(
             max_motor_torque,
         } => {
             let Some(b) = b else { return };
-            let ra = a.rotation.rotate(local_anchor_a);
-            let rb = b.rotation.rotate(local_anchor_b);
+            let ra = a.rotation.rotate(local_anchor_a - a.local_center_of_mass);
+            let rb = b.rotation.rotate(local_anchor_b - b.local_center_of_mass);
 
             // 1. Point-to-point 2-DOF constraint
             let k11 =
@@ -583,7 +639,7 @@ pub(crate) fn solve_joint_velocity(
 
             let va = a.linear_velocity + Vec2::cross_scalar_left(a.angular_velocity, ra);
             let vb = b.linear_velocity + Vec2::cross_scalar_left(b.angular_velocity, rb);
-            let c = (b.position + rb) - (a.position + ra);
+            let c = (b.world_center_of_mass() + rb) - (a.world_center_of_mass() + ra);
             let bias = c * (0.25 / dt.max(1e-5));
             let impulse = mat.solve(-(vb - va + bias));
             apply_pair_impulse(a, b, ra, rb, impulse);
@@ -605,26 +661,21 @@ pub(crate) fn solve_joint_velocity(
                 // 3. Optional angular limit
                 if enable_limit {
                     let angle = b.angle - a.angle - reference_angle;
-                    if angle < lower_angle {
-                        let c_ang = angle - lower_angle;
-                        let c_dot = b.angular_velocity - a.angular_velocity;
-                        let bias = 0.25 * c_ang / dt.max(1e-5);
-                        let imp = (-(c_dot + bias) / inv_i_sum).max(0.0);
-                        a.angular_velocity -= a.inv_inertia * imp;
-                        b.angular_velocity += b.inv_inertia * imp;
-                        joint.impulse_limit = imp;
-                    } else if angle > upper_angle {
-                        let c_ang = angle - upper_angle;
-                        let c_dot = b.angular_velocity - a.angular_velocity;
-                        let bias = 0.25 * c_ang / dt.max(1e-5);
-                        let imp = (-(c_dot + bias) / inv_i_sum).min(0.0);
-                        a.angular_velocity -= a.inv_inertia * imp;
-                        b.angular_velocity += b.inv_inertia * imp;
-                        joint.impulse_limit = imp;
-                    }
+                    let old = joint.impulse_limit;
+                    joint.impulse_limit = limit_impulse(
+                        angle,
+                        lower_angle,
+                        upper_angle,
+                        b.angular_velocity - a.angular_velocity,
+                        inv_i_sum,
+                        old,
+                        dt,
+                    );
+                    let impulse = joint.impulse_limit - old;
+                    a.angular_velocity -= a.inv_inertia * impulse;
+                    b.angular_velocity += b.inv_inertia * impulse;
                 }
             }
-            check_break(joint, joint.impulse_linear.length() / dt.max(1e-5));
         }
         JointKind::Weld {
             local_anchor_a,
@@ -634,8 +685,8 @@ pub(crate) fn solve_joint_velocity(
             damping_ratio,
         } => {
             let Some(b) = b else { return };
-            let ra = a.rotation.rotate(local_anchor_a);
-            let rb = b.rotation.rotate(local_anchor_b);
+            let ra = a.rotation.rotate(local_anchor_a - a.local_center_of_mass);
+            let rb = b.rotation.rotate(local_anchor_b - b.local_center_of_mass);
 
             let k11 =
                 a.inv_mass + b.inv_mass + a.inv_inertia * ra.y * ra.y + b.inv_inertia * rb.y * rb.y;
@@ -646,7 +697,7 @@ pub(crate) fn solve_joint_velocity(
 
             let va = a.linear_velocity + Vec2::cross_scalar_left(a.angular_velocity, ra);
             let vb = b.linear_velocity + Vec2::cross_scalar_left(b.angular_velocity, rb);
-            let c = (b.position + rb) - (a.position + ra);
+            let c = (b.world_center_of_mass() + rb) - (a.world_center_of_mass() + ra);
             let bias = c * (0.25 / dt.max(1e-5));
             let impulse = mat.solve(-(vb - va + bias));
             apply_pair_impulse(a, b, ra, rb, impulse);
@@ -665,7 +716,6 @@ pub(crate) fn solve_joint_velocity(
                 b.angular_velocity += b.inv_inertia * ang_imp;
                 joint.impulse_angular += ang_imp;
             }
-            check_break(joint, joint.impulse_linear.length() / dt.max(1e-5));
         }
         JointKind::Prismatic {
             local_anchor_a,
@@ -680,16 +730,13 @@ pub(crate) fn solve_joint_velocity(
             max_motor_force,
         } => {
             let Some(b) = b else { return };
-            let ra = a.rotation.rotate(local_anchor_a);
-            let rb = b.rotation.rotate(local_anchor_b);
-            let d = (b.position + rb) - (a.position + ra);
+            let ra = a.rotation.rotate(local_anchor_a - a.local_center_of_mass);
+            let rb = b.rotation.rotate(local_anchor_b - b.local_center_of_mass);
+            let d = (b.world_center_of_mass() + rb) - (a.world_center_of_mass() + ra);
             let axis = a.rotation.rotate(local_axis_a).normalize_or_zero();
             let perp = axis.perp();
 
-            let va = a.linear_velocity + Vec2::cross_scalar_left(a.angular_velocity, ra);
-            let vb = b.linear_velocity + Vec2::cross_scalar_left(b.angular_velocity, rb);
-
-            // 1. Constrain motion perpendicular to axis
+            // 1. Constrain motion perpendicular to the axis attached to body A.
             let rxa_p = (d + ra).cross(perp);
             let rxb_p = rb.cross(perp);
             let inv_eff_p = a.inv_mass
@@ -698,9 +745,9 @@ pub(crate) fn solve_joint_velocity(
                 + b.inv_inertia * rxb_p * rxb_p;
             if inv_eff_p > 1e-8 {
                 let c_p = d.dot(perp);
-                let c_dot_p = (vb - va).dot(perp);
+                let c_dot_p = axis_velocity(a, b, perp, rxa_p, rxb_p);
                 let lambda = -(c_dot_p + 0.25 * c_p / dt.max(1e-5)) / inv_eff_p;
-                apply_pair_impulse(a, b, ra, rb, perp * lambda);
+                apply_axis_impulse(a, b, perp, rxa_p, rxb_p, lambda);
                 joint.impulse_linear += perp * lambda;
             }
 
@@ -712,7 +759,7 @@ pub(crate) fn solve_joint_velocity(
                 let ang_imp = -(c_dot + 0.25 * c_ang / dt.max(1e-5)) / inv_i_sum;
                 a.angular_velocity -= a.inv_inertia * ang_imp;
                 b.angular_velocity += b.inv_inertia * ang_imp;
-                joint.impulse_angular = ang_imp;
+                joint.impulse_angular += ang_imp;
             }
 
             // 3. Linear motor & translation limits along axis
@@ -724,31 +771,30 @@ pub(crate) fn solve_joint_velocity(
                 + b.inv_inertia * rxb_a * rxb_a;
             if inv_eff_a > 1e-8 {
                 if enable_motor {
-                    let va2 = a.linear_velocity + Vec2::cross_scalar_left(a.angular_velocity, ra);
-                    let vb2 = b.linear_velocity + Vec2::cross_scalar_left(b.angular_velocity, rb);
-                    let c_dot = (vb2 - va2).dot(axis) - motor_speed;
+                    let c_dot = axis_velocity(a, b, axis, rxa_a, rxb_a) - motor_speed;
                     let max_imp = max_motor_force.max(0.0) * dt;
                     let old = joint.impulse_motor;
                     joint.impulse_motor = (old - c_dot / inv_eff_a).clamp(-max_imp, max_imp);
                     let imp = joint.impulse_motor - old;
-                    apply_pair_impulse(a, b, ra, rb, axis * imp);
+                    apply_axis_impulse(a, b, axis, rxa_a, rxb_a, imp);
+                    joint.impulse_linear += axis * imp;
                 }
                 if enable_limit {
                     let translation = d.dot(axis);
-                    let va2 = a.linear_velocity + Vec2::cross_scalar_left(a.angular_velocity, ra);
-                    let vb2 = b.linear_velocity + Vec2::cross_scalar_left(b.angular_velocity, rb);
-                    let c_dot = (vb2 - va2).dot(axis);
-                    if translation < lower_translation {
-                        let bias = 0.25 * (translation - lower_translation) / dt.max(1e-5);
-                        let imp = (-(c_dot + bias) / inv_eff_a).max(0.0);
-                        apply_pair_impulse(a, b, ra, rb, axis * imp);
-                        joint.impulse_limit = imp;
-                    } else if translation > upper_translation {
-                        let bias = 0.25 * (translation - upper_translation) / dt.max(1e-5);
-                        let imp = (-(c_dot + bias) / inv_eff_a).min(0.0);
-                        apply_pair_impulse(a, b, ra, rb, axis * imp);
-                        joint.impulse_limit = imp;
-                    }
+                    let c_dot = axis_velocity(a, b, axis, rxa_a, rxb_a);
+                    let old = joint.impulse_limit;
+                    joint.impulse_limit = limit_impulse(
+                        translation,
+                        lower_translation,
+                        upper_translation,
+                        c_dot,
+                        inv_eff_a,
+                        old,
+                        dt,
+                    );
+                    let impulse = joint.impulse_limit - old;
+                    apply_axis_impulse(a, b, axis, rxa_a, rxb_a, impulse);
+                    joint.impulse_linear += axis * impulse;
                 }
             }
         }
@@ -763,9 +809,9 @@ pub(crate) fn solve_joint_velocity(
             max_motor_torque,
         } => {
             let Some(b) = b else { return };
-            let ra = a.rotation.rotate(local_anchor_a);
-            let rb = b.rotation.rotate(local_anchor_b);
-            let d = (b.position + rb) - (a.position + ra);
+            let ra = a.rotation.rotate(local_anchor_a - a.local_center_of_mass);
+            let rb = b.rotation.rotate(local_anchor_b - b.local_center_of_mass);
+            let d = (b.world_center_of_mass() + rb) - (a.world_center_of_mass() + ra);
             let axis = a.rotation.rotate(local_axis_a).normalize_or_zero();
             let perp = axis.perp();
 
@@ -777,12 +823,11 @@ pub(crate) fn solve_joint_velocity(
                 + a.inv_inertia * rxa_p * rxa_p
                 + b.inv_inertia * rxb_p * rxb_p;
             if inv_eff_p > 1e-8 {
-                let va = a.linear_velocity + Vec2::cross_scalar_left(a.angular_velocity, ra);
-                let vb = b.linear_velocity + Vec2::cross_scalar_left(b.angular_velocity, rb);
                 let c_p = d.dot(perp);
-                let c_dot_p = (vb - va).dot(perp);
+                let c_dot_p = axis_velocity(a, b, perp, rxa_p, rxb_p);
                 let lambda = -(c_dot_p + 0.3 * c_p / dt.max(1e-5)) / inv_eff_p;
-                apply_pair_impulse(a, b, ra, rb, perp * lambda);
+                apply_axis_impulse(a, b, perp, rxa_p, rxb_p, lambda);
+                joint.impulse_linear += perp * lambda;
             }
 
             // 2. Suspension spring along `axis`
@@ -795,13 +840,11 @@ pub(crate) fn solve_joint_velocity(
             if inv_eff_s > 1e-8 {
                 let (gamma, bias_rate) =
                     soft_constraint_params(frequency_hz, damping_ratio, 1.0 / inv_eff_s, dt);
-                let va = a.linear_velocity + Vec2::cross_scalar_left(a.angular_velocity, ra);
-                let vb = b.linear_velocity + Vec2::cross_scalar_left(b.angular_velocity, rb);
                 let c_s = d.dot(axis);
-                let c_dot_s = (vb - va).dot(axis);
+                let c_dot_s = axis_velocity(a, b, axis, rxa_s, rxb_s);
                 let lambda = -(c_dot_s + c_s * bias_rate + gamma * joint.impulse_linear.dot(axis))
                     / (inv_eff_s + gamma);
-                apply_pair_impulse(a, b, ra, rb, axis * lambda);
+                apply_axis_impulse(a, b, axis, rxa_s, rxb_s, lambda);
                 joint.impulse_linear += axis * lambda;
             }
 
@@ -820,6 +863,55 @@ pub(crate) fn solve_joint_velocity(
     }
 }
 
+/// Evaluates break thresholds after the substep's velocity iterations finish.
+/// Intermediate linear/angular iterations can temporarily overshoot the final load.
+/// Keep the breaking impulses available for diagnostics in later substeps.
+pub(crate) fn finalize_joint_velocity(joint: &mut Joint, dt: f32) {
+    if joint.broken || !dt.is_finite() || dt <= 0.0 {
+        return;
+    }
+    let inverse_dt = dt.recip();
+    if joint
+        .break_force
+        .is_some_and(|limit| joint.reaction_force(inverse_dt).length() > limit)
+        || joint
+            .break_torque
+            .is_some_and(|limit| joint.reaction_torque(inverse_dt).abs() > limit)
+    {
+        joint.broken = true;
+    }
+}
+
+#[allow(clippy::too_many_arguments)]
+fn solve_point_constraint(
+    joint: &mut Joint,
+    a: &mut RigidBody,
+    b: &mut RigidBody,
+    ra: Vec2,
+    rb: Vec2,
+    dt: f32,
+    frequency: f32,
+    damping: f32,
+) {
+    let k11 = a.inv_mass + b.inv_mass + a.inv_inertia * ra.y * ra.y + b.inv_inertia * rb.y * rb.y;
+    let k12 = -a.inv_inertia * ra.x * ra.y - b.inv_inertia * rb.x * rb.y;
+    let k22 = a.inv_mass + b.inv_mass + a.inv_inertia * ra.x * ra.x + b.inv_inertia * rb.x * rb.x;
+    let effective_mass = if k11 + k22 > 1e-8 {
+        2.0 / (k11 + k22)
+    } else {
+        0.0
+    };
+    let (gamma, bias_rate) = soft_constraint_params(frequency, damping, effective_mass, dt);
+    let mass = Mat2::from_cols(Vec2::new(k11 + gamma, k12), Vec2::new(k12, k22 + gamma));
+    let velocity = b.linear_velocity + Vec2::cross_scalar_left(b.angular_velocity, rb)
+        - a.linear_velocity
+        - Vec2::cross_scalar_left(a.angular_velocity, ra);
+    let error = b.world_center_of_mass() + rb - a.world_center_of_mass() - ra;
+    let impulse = mass.solve(-(velocity + error * bias_rate + joint.impulse_linear * gamma));
+    apply_pair_impulse(a, b, ra, rb, impulse);
+    joint.impulse_linear += impulse;
+}
+
 #[inline]
 fn apply_pair_impulse(a: &mut RigidBody, b: &mut RigidBody, ra: Vec2, rb: Vec2, impulse: Vec2) {
     a.linear_velocity -= impulse * a.inv_mass;
@@ -828,11 +920,62 @@ fn apply_pair_impulse(a: &mut RigidBody, b: &mut RigidBody, ra: Vec2, rb: Vec2, 
     b.angular_velocity += rb.cross(impulse) * b.inv_inertia;
 }
 
+/// Scalar Jacobian for an axis that rotates with body A. The displacement
+/// contribution belongs to both velocity evaluation and angular impulse application.
 #[inline]
-fn check_break(joint: &mut Joint, reaction_force: f32) {
-    if let Some(limit) = joint.break_force {
-        if reaction_force > limit {
-            joint.broken = true;
-        }
-    }
+fn axis_velocity(a: &RigidBody, b: &RigidBody, axis: Vec2, lever_a: f32, lever_b: f32) -> f32 {
+    (b.linear_velocity - a.linear_velocity).dot(axis) + b.angular_velocity * lever_b
+        - a.angular_velocity * lever_a
 }
+
+#[inline]
+fn apply_axis_impulse(
+    a: &mut RigidBody,
+    b: &mut RigidBody,
+    axis: Vec2,
+    lever_a: f32,
+    lever_b: f32,
+    impulse: f32,
+) {
+    let linear = axis * impulse;
+    a.linear_velocity -= linear * a.inv_mass;
+    a.angular_velocity -= lever_a * impulse * a.inv_inertia;
+    b.linear_velocity += linear * b.inv_mass;
+    b.angular_velocity += lever_b * impulse * b.inv_inertia;
+}
+
+/// Projects the free relative speed into the interval allowed by both limits.
+/// Interior bounds are predictive; penetrated bounds use gradual stabilization.
+/// Removing the old impulse before projection permits proper unilateral release.
+#[inline]
+fn limit_impulse(
+    coordinate: f32,
+    lower: f32,
+    upper: f32,
+    speed: f32,
+    inverse_mass: f32,
+    old_impulse: f32,
+    dt: f32,
+) -> f32 {
+    if !lower.is_finite() || !upper.is_finite() {
+        return 0.0;
+    }
+    let (lower, upper) = (lower.min(upper), lower.max(upper));
+    let lower_error = lower - coordinate;
+    let upper_error = upper - coordinate;
+    let (min_speed, max_speed) = if lower == upper {
+        let speed = 0.25 * lower_error / dt;
+        (speed, speed)
+    } else {
+        (
+            lower_error * if lower_error > 0.0 { 0.25 } else { 1.0 } / dt,
+            upper_error * if upper_error < 0.0 { 0.25 } else { 1.0 } / dt,
+        )
+    };
+    let free_speed = speed - inverse_mass * old_impulse;
+    (free_speed.clamp(min_speed, max_speed) - free_speed) / inverse_mass
+}
+
+#[cfg(test)]
+#[path = "constraint_tests.rs"]
+mod tests;

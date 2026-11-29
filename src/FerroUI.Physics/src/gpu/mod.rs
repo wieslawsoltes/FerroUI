@@ -4,16 +4,21 @@
 //! - [`GpuPhysicsContext`]: manages the `wgpu::Device`, `wgpu::Queue`, and adapter capabilities.
 //! - [`GpuParticleSolver`]: executes the 3-pass atomic spatial-hash particle solver entirely on
 //!   the GPU (`clear_grid` -> `integrate_and_hash` -> `resolve_collisions`) with double-buffered
-//!   storage buffers and zero per-frame pipeline or buffer allocations.
+//!   storage buffers. Pipelines and buffers are reused until capacity grows.
 
+mod limits;
 pub mod shaders;
+#[cfg(test)]
+mod tests;
 
+use crate::clock::Instant;
 use crate::particles::{GpuParticle, ParticleConfig, ParticleObstacle, ParticleStepStats};
-use shaders::{GPU_GRID_BUCKETS, PARTICLE_PHYSICS_WGSL, RIGID_INTEGRATE_WGSL, WORKGROUP_SIZE};
+use limits::{buffer_capacity, record_limit, supports_compute, workgroups};
+use shaders::{GPU_GRID_BUCKETS, PARTICLE_PHYSICS_WGSL, RIGID_INTEGRATE_WGSL};
+#[cfg(not(target_arch = "wasm32"))]
 use std::future::Future;
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::Arc;
-use std::time::Instant;
 
 /// Metadata describing the active GPU compute device.
 #[derive(Clone, Debug)]
@@ -32,15 +37,31 @@ pub struct GpuPhysicsContext {
 impl GpuPhysicsContext {
     /// Initializes a headless `wgpu` compute device on the fastest available hardware GPU
     /// (Apple Metal, Vulkan, DX12). Returns `None` if no compatible GPU adapter is present.
+    /// Browser hosts must use [`Self::try_new_async`] because blocking the
+    /// JavaScript event loop would prevent adapter/device promises from settling.
     pub fn try_new() -> Option<Self> {
+        #[cfg(target_arch = "wasm32")]
+        {
+            None
+        }
+        #[cfg(not(target_arch = "wasm32"))]
+        {
+            block_on(Self::try_new_async())
+        }
+    }
+
+    /// Initializes a compute device without blocking its host event loop.
+    pub async fn try_new_async() -> Option<Self> {
         let instance = wgpu::Instance::new(wgpu::InstanceDescriptor::new_without_display_handle());
-        let adapter = block_on(instance.request_adapter(&wgpu::RequestAdapterOptions {
-            power_preference: wgpu::PowerPreference::HighPerformance,
-            force_fallback_adapter: false,
-            compatible_surface: None,
-            ..wgpu::RequestAdapterOptions::default()
-        }))
-        .ok()?;
+        let adapter = instance
+            .request_adapter(&wgpu::RequestAdapterOptions {
+                power_preference: wgpu::PowerPreference::HighPerformance,
+                force_fallback_adapter: false,
+                compatible_surface: None,
+                ..wgpu::RequestAdapterOptions::default()
+            })
+            .await
+            .ok()?;
 
         let adapter_info = adapter.get_info();
         let info = GpuDeviceInfo {
@@ -54,7 +75,7 @@ impl GpuPhysicsContext {
             required_limits: wgpu::Limits::default(),
             ..wgpu::DeviceDescriptor::default()
         };
-        let (device, queue) = block_on(adapter.request_device(&descriptor)).ok()?;
+        let (device, queue) = adapter.request_device(&descriptor).await.ok()?;
         Some(Self {
             device,
             queue,
@@ -93,7 +114,7 @@ struct SimUniforms {
     cell_size_inv: f32,
 }
 
-const MAX_GPU_OBSTACLES: usize = 64;
+const INITIAL_GPU_OBSTACLES: usize = 64;
 
 /// GPU-accelerated spatial-hash particle solver executing natively on Metal/Vulkan/DX12 via `wgpu`.
 pub struct GpuParticleSolver {
@@ -105,6 +126,10 @@ pub struct GpuParticleSolver {
     uniform_buffer: wgpu::Buffer,
     cell_head_buffer: wgpu::Buffer,
     obstacle_buffer: wgpu::Buffer,
+    obstacle_capacity: usize,
+    max_obstacles: usize,
+    max_particles: usize,
+    max_workgroups: u32,
 
     // Ping-pong particle storage buffers + linked-list next buffer + readback staging buffer
     capacity: usize,
@@ -118,17 +143,49 @@ pub struct GpuParticleSolver {
     ping_a_is_input: bool,
     last_stats: ParticleStepStats,
     backend_label: &'static str,
+    readback_ready: Arc<AtomicBool>,
 }
 
 impl GpuParticleSolver {
     /// Creates a new GPU particle solver with initial buffer capacity `initial_capacity`.
     pub fn try_new(initial_capacity: usize) -> Option<Self> {
         let ctx = GpuPhysicsContext::try_new()?;
-        Some(Self::with_context(ctx, initial_capacity))
+        Self::try_with_context(ctx, initial_capacity)
     }
 
+    pub async fn try_new_async(initial_capacity: usize) -> Option<Self> {
+        let ctx = GpuPhysicsContext::try_new_async().await?;
+        Self::try_with_context(ctx, initial_capacity)
+    }
+
+    /// Creates a solver on an existing compute device.
+    ///
+    /// Panics if its compute/storage limits or the requested capacity are
+    /// unsupported. Use [`Self::try_with_context`] for fallible initialization.
     pub fn with_context(ctx: GpuPhysicsContext, initial_capacity: usize) -> Self {
-        let cap = initial_capacity.max(256);
+        Self::try_with_context(ctx, initial_capacity)
+            .expect("device limits or initial capacity do not support the GPU particle solver")
+    }
+
+    /// Rejects unsupported device limits or capacities before GPU allocation.
+    pub fn try_with_context(ctx: GpuPhysicsContext, initial_capacity: usize) -> Option<Self> {
+        let limits = ctx.device.limits();
+        let max_workgroups = limits.max_compute_workgroups_per_dimension;
+        // Hash-chain links use signed 32-bit indices with -1 as the sentinel.
+        let max_particles =
+            record_limit(&limits, std::mem::size_of::<GpuParticle>(), true).min(i32::MAX as usize);
+        let max_obstacles = record_limit(&limits, std::mem::size_of::<ParticleObstacle>(), false);
+        if !supports_compute(&limits, 5, std::mem::size_of::<SimUniforms>())
+            || record_limit(&limits, std::mem::size_of::<i32>(), false) < GPU_GRID_BUCKETS as usize
+            || workgroups(GPU_GRID_BUCKETS as usize, max_workgroups).is_none()
+            || max_particles == 0
+            || max_obstacles == 0
+            || initial_capacity > max_particles
+        {
+            return None;
+        }
+        let cap = initial_capacity.max(256).min(max_particles);
+        let obstacle_capacity = INITIAL_GPU_OBSTACLES.min(max_obstacles);
         let shader = ctx
             .device
             .create_shader_module(wgpu::ShaderModuleDescriptor {
@@ -190,7 +247,7 @@ impl GpuParticleSolver {
 
         let obstacle_buffer = ctx.device.create_buffer(&wgpu::BufferDescriptor {
             label: Some("physics obstacles"),
-            size: (MAX_GPU_OBSTACLES * std::mem::size_of::<ParticleObstacle>()) as u64,
+            size: (obstacle_capacity * std::mem::size_of::<ParticleObstacle>()) as u64,
             usage: wgpu::BufferUsages::STORAGE | wgpu::BufferUsages::COPY_DST,
             mapped_at_creation: false,
         });
@@ -227,7 +284,7 @@ impl GpuParticleSolver {
             _ => "GPU Compute (wgpu)",
         };
 
-        Self {
+        Some(Self {
             ctx,
             clear_pipeline,
             integrate_pipeline,
@@ -236,6 +293,10 @@ impl GpuParticleSolver {
             uniform_buffer,
             cell_head_buffer,
             obstacle_buffer,
+            obstacle_capacity,
+            max_obstacles,
+            max_particles,
+            max_workgroups,
             capacity: cap,
             count: 0,
             particles_a,
@@ -247,7 +308,8 @@ impl GpuParticleSolver {
             ping_a_is_input: true,
             last_stats: ParticleStepStats::default(),
             backend_label,
-        }
+            readback_ready: Arc::new(AtomicBool::new(false)),
+        })
     }
 
     pub fn device_info(&self) -> &GpuDeviceInfo {
@@ -258,15 +320,88 @@ impl GpuParticleSolver {
         self.count
     }
 
+    /// Largest resident particle set supported by this device and shader layout.
+    pub fn max_particle_count(&self) -> usize {
+        self.max_particles
+    }
+
+    /// Largest obstacle set supported by this device's storage binding limit.
+    pub fn max_obstacle_count(&self) -> usize {
+        self.max_obstacles
+    }
+
     pub fn last_stats(&self) -> ParticleStepStats {
         self.last_stats
     }
 
+    /// Context shared by compute and any application rendering/copy passes.
+    pub fn context(&self) -> &GpuPhysicsContext {
+        &self.ctx
+    }
+
+    /// Latest GPU-resident states, suitable for a storage-buffer render binding
+    /// or a host-managed asynchronous copy. Only [`Self::particle_count`] records
+    /// are valid. The active buffer can change after every step or upload, so
+    /// obtain it again before encoding the consuming pass on the same queue.
+    pub fn particle_buffer(&self) -> &wgpu::Buffer {
+        if self.ping_a_is_input {
+            &self.particles_a
+        } else {
+            &self.particles_b
+        }
+    }
+
+    fn reserve_obstacles(&mut self, capacity: usize) {
+        if capacity <= self.obstacle_capacity {
+            return;
+        }
+        let obstacle_buffer = self.ctx.device.create_buffer(&wgpu::BufferDescriptor {
+            label: Some("physics obstacles"),
+            size: (capacity * std::mem::size_of::<ParticleObstacle>()) as u64,
+            usage: wgpu::BufferUsages::STORAGE | wgpu::BufferUsages::COPY_DST,
+            mapped_at_creation: false,
+        });
+        let bind_group_a_to_b = create_bind_group(
+            &self.ctx.device,
+            &self.bind_group_layout,
+            &self.uniform_buffer,
+            &self.particles_a,
+            &self.particles_b,
+            &self.cell_head_buffer,
+            &self.next_buffer,
+            &obstacle_buffer,
+        );
+        let bind_group_b_to_a = create_bind_group(
+            &self.ctx.device,
+            &self.bind_group_layout,
+            &self.uniform_buffer,
+            &self.particles_b,
+            &self.particles_a,
+            &self.cell_head_buffer,
+            &self.next_buffer,
+            &obstacle_buffer,
+        );
+        self.obstacle_buffer = obstacle_buffer;
+        self.obstacle_capacity = capacity;
+        self.bind_group_a_to_b = bind_group_a_to_b;
+        self.bind_group_b_to_a = bind_group_b_to_a;
+    }
+
     /// Uploads a fresh set of particles to GPU memory, resizing buffers only if capacity grows.
+    /// Requests exceeding [`Self::max_particle_count`] leave resident state unchanged.
+    /// Use [`Self::try_upload_particles`] when the caller needs the rejection result.
     pub fn upload_particles(&mut self, particles: &[GpuParticle]) {
-        self.count = particles.len();
-        if self.count > self.capacity {
-            let new_cap = self.count.next_power_of_two().max(256);
+        self.try_upload_particles(particles);
+    }
+
+    /// Uploads particles, rejecting device storage/dispatch limits before any
+    /// resident state changes. An empty upload clears the initialized record set.
+    pub fn try_upload_particles(&mut self, particles: &[GpuParticle]) -> bool {
+        let Some(new_cap) = buffer_capacity(particles.len(), self.capacity, self.max_particles)
+        else {
+            return false;
+        };
+        if new_cap > self.capacity {
             let (pa, pb, nb, rb) = create_particle_buffers(&self.ctx.device, new_cap);
             self.bind_group_a_to_b = create_bind_group(
                 &self.ctx.device,
@@ -294,41 +429,79 @@ impl GpuParticleSolver {
             self.readback_buffer = rb;
             self.capacity = new_cap;
         }
+        self.count = particles.len();
         self.ping_a_is_input = true;
         if !particles.is_empty() {
             self.ctx
                 .queue
                 .write_buffer(&self.particles_a, 0, slice_as_bytes(particles));
         }
+        true
     }
 
-    /// Dispatches all substeps of the 3-pass spatial-hash compute pipeline on the GPU and reads
-    /// back the updated particle states into `out_particles`.
-    pub fn step_and_readback(
+    /// Submits all substeps without mapping or waiting for GPU completion.
+    /// Consume [`Self::particle_buffer`] directly from a rendering pass to avoid
+    /// a GPU-to-CPU round trip. `step_us` measures CPU submission time only.
+    /// Invalid time, configuration, or obstacles leave resident state unchanged.
+    pub fn step_gpu(
         &mut self,
         config: &ParticleConfig,
         obstacles: &[ParticleObstacle],
         dt: f32,
-        out_particles: &mut Vec<GpuParticle>,
     ) -> ParticleStepStats {
         let start = Instant::now();
-        if dt <= 0.0 || !dt.is_finite() {
-            return self.last_stats;
+        if let Some(encoder) = self.encode_step(config, obstacles, dt) {
+            self.ctx.queue.submit(Some(encoder.finish()));
+            self.record_stats(start);
         }
-        if self.count == 0 {
-            out_particles.clear();
-            return ParticleStepStats {
+        self.last_stats
+    }
+
+    fn record_stats(&mut self, start: Instant) {
+        self.last_stats = ParticleStepStats {
+            step_us: start.elapsed().as_micros() as u64,
+            particle_count: self.count,
+            backend_name: self.backend_label,
+            is_gpu: true,
+        };
+    }
+
+    fn encode_step(
+        &mut self,
+        config: &ParticleConfig,
+        obstacles: &[ParticleObstacle],
+        dt: f32,
+    ) -> Option<wgpu::CommandEncoder> {
+        let substeps = config.substeps.max(1);
+        let sub_dt = dt / substeps as f32;
+        let particle_groups = workgroups(self.count, self.max_workgroups);
+        let grid_groups = workgroups(GPU_GRID_BUCKETS as usize, self.max_workgroups);
+        let obstacle_capacity =
+            buffer_capacity(obstacles.len(), self.obstacle_capacity, self.max_obstacles);
+        if self.count == 0
+            || dt <= 0.0
+            || !dt.is_finite()
+            || sub_dt <= 0.0
+            || particle_groups.is_none()
+            || grid_groups.is_none()
+            || obstacle_capacity.is_none()
+            || config.validate().is_err()
+            || obstacles.iter().any(|obstacle| !obstacle.is_valid())
+        {
+            self.last_stats = ParticleStepStats {
                 step_us: 0,
-                particle_count: 0,
+                particle_count: self.count,
                 backend_name: self.backend_label,
                 is_gpu: true,
             };
+            return None;
         }
 
-        let substeps = config.substeps.max(1);
-        let sub_dt = dt / substeps as f32;
         let damp = config.damping.powf(1.0 / substeps as f32);
-        let obs_count = obstacles.len().min(MAX_GPU_OBSTACLES);
+        let obs_count = obstacles.len();
+        let particle_groups = particle_groups?;
+        let grid_groups = grid_groups?;
+        self.reserve_obstacles(obstacle_capacity?);
         if obs_count > 0 {
             self.ctx.queue.write_buffer(
                 &self.obstacle_buffer,
@@ -359,9 +532,6 @@ impl GpuParticleSolver {
         self.ctx
             .queue
             .write_buffer(&self.uniform_buffer, 0, struct_as_bytes(&uniforms));
-
-        let grid_groups = (GPU_GRID_BUCKETS + WORKGROUP_SIZE - 1) / WORKGROUP_SIZE;
-        let particle_groups = (self.count as u32 + WORKGROUP_SIZE - 1) / WORKGROUP_SIZE;
 
         let mut encoder = self
             .ctx
@@ -395,47 +565,105 @@ impl GpuParticleSolver {
             self.ping_a_is_input = !self.ping_a_is_input;
         }
 
-        // Copy latest output buffer to readback staging buffer
-        let latest_buf = if self.ping_a_is_input {
-            &self.particles_a
-        } else {
-            &self.particles_b
-        };
-        let byte_size = (self.count * std::mem::size_of::<GpuParticle>()) as u64;
-        encoder.copy_buffer_to_buffer(latest_buf, 0, &self.readback_buffer, 0, byte_size);
+        Some(encoder)
+    }
 
+    /// Copies current resident states to a reusable CPU destination, without
+    /// advancing simulation. Returns false on mapping/device failure and clears
+    /// the destination so an earlier frame cannot be mistaken for a fresh one.
+    /// This blocking convenience is for native targets. Browser hosts can map a
+    /// staging copy of [`Self::particle_buffer`] through their event loop.
+    pub fn readback_particles(&mut self, out_particles: &mut Vec<GpuParticle>) -> bool {
+        if self.count == 0 {
+            out_particles.clear();
+            return true;
+        }
+        if cfg!(target_arch = "wasm32") {
+            out_particles.clear();
+            return false;
+        }
+        let mut encoder = self
+            .ctx
+            .device
+            .create_command_encoder(&wgpu::CommandEncoderDescriptor {
+                label: Some("physics particle readback"),
+            });
+        self.encode_readback(&mut encoder);
         self.ctx.queue.submit(Some(encoder.finish()));
+        self.map_particles(out_particles)
+    }
 
-        // Map readback buffer synchronously
+    fn encode_readback(&self, encoder: &mut wgpu::CommandEncoder) {
+        let byte_size = (self.count * std::mem::size_of::<GpuParticle>()) as u64;
+        encoder.copy_buffer_to_buffer(
+            self.particle_buffer(),
+            0,
+            &self.readback_buffer,
+            0,
+            byte_size,
+        );
+    }
+
+    fn map_particles(&mut self, out_particles: &mut Vec<GpuParticle>) -> bool {
+        let byte_size = (self.count * std::mem::size_of::<GpuParticle>()) as u64;
         let slice = self.readback_buffer.slice(0..byte_size);
-        let mapped = Arc::new(AtomicBool::new(false));
-        let mapped_flag = Arc::clone(&mapped);
+        self.readback_ready.store(false, Ordering::Release);
+        let mapped_flag = Arc::clone(&self.readback_ready);
         slice.map_async(wgpu::MapMode::Read, move |res| {
-            mapped_flag.store(res.is_ok(), Ordering::SeqCst);
+            mapped_flag.store(res.is_ok(), Ordering::Release);
         });
-        let _ = self.ctx.device.poll(wgpu::PollType::wait_indefinitely());
-
-        if mapped.load(Ordering::SeqCst) {
+        let polled = self
+            .ctx
+            .device
+            .poll(wgpu::PollType::wait_indefinitely())
+            .is_ok();
+        let mut copied = false;
+        if polled && self.readback_ready.load(Ordering::Acquire) {
             if let Ok(data) = slice.get_mapped_range() {
                 out_particles.resize(self.count, GpuParticle::default());
-                // SAFETY: GpuParticle is #[repr(C)] plain old data matching WGSL Particle (32 bytes).
+                // SAFETY: GpuParticle consists entirely of initialized f32 fields
+                // with the same 32-byte record layout as the WGSL Particle.
                 let dst_bytes = unsafe {
                     std::slice::from_raw_parts_mut(
                         out_particles.as_mut_ptr() as *mut u8,
-                        self.count * std::mem::size_of::<GpuParticle>(),
+                        byte_size as usize,
                     )
                 };
                 dst_bytes.copy_from_slice(&data[..dst_bytes.len()]);
+                copied = true;
             }
-            self.readback_buffer.unmap();
         }
+        self.readback_buffer.unmap();
+        if !copied {
+            out_particles.clear();
+        }
+        copied
+    }
 
-        self.last_stats = ParticleStepStats {
-            step_us: start.elapsed().as_micros() as u64,
-            particle_count: self.count,
-            backend_name: self.backend_label,
-            is_gpu: true,
-        };
+    /// Native convenience that submits simulation, waits, and reads the current
+    /// states. GPU-rendered or browser applications should use [`Self::step_gpu`]
+    /// and consume the resident buffer instead. `step_us` includes readback.
+    pub fn step_and_readback(
+        &mut self,
+        config: &ParticleConfig,
+        obstacles: &[ParticleObstacle],
+        dt: f32,
+        out_particles: &mut Vec<GpuParticle>,
+    ) -> ParticleStepStats {
+        let start = Instant::now();
+        // This helper cannot wait on the browser event loop. Leave both
+        // simulation and the last successful host snapshot untouched there.
+        if cfg!(target_arch = "wasm32") {
+            return self.last_stats;
+        }
+        if let Some(mut encoder) = self.encode_step(config, obstacles, dt) {
+            self.encode_readback(&mut encoder);
+            self.ctx.queue.submit(Some(encoder.finish()));
+            self.map_particles(out_particles);
+            self.record_stats(start);
+        } else if self.count == 0 {
+            out_particles.clear();
+        }
         self.last_stats
     }
 }
@@ -541,6 +769,7 @@ fn struct_as_bytes<T>(value: &T) -> &[u8] {
     unsafe { std::slice::from_raw_parts(value as *const T as *const u8, std::mem::size_of::<T>()) }
 }
 
+#[cfg(not(target_arch = "wasm32"))]
 fn block_on<F: Future>(future: F) -> F::Output {
     struct ThreadWake(std::thread::Thread);
     impl std::task::Wake for ThreadWake {
@@ -602,21 +831,47 @@ pub struct GpuRigidBatchIntegrator {
     bgl: wgpu::BindGroupLayout,
     uniform_buffer: wgpu::Buffer,
     capacity: usize,
+    count: usize,
+    max_bodies: usize,
+    max_workgroups: u32,
     body_buf: wgpu::Buffer,
     radii_buf: wgpu::Buffer,
     aabb_buf: wgpu::Buffer,
     body_rb: wgpu::Buffer,
     aabb_rb: wgpu::Buffer,
     bind_group: wgpu::BindGroup,
+    body_readback_ready: Arc<AtomicBool>,
+    aabb_readback_ready: Arc<AtomicBool>,
 }
 
 impl GpuRigidBatchIntegrator {
     pub fn try_new() -> Option<Self> {
         let ctx = GpuPhysicsContext::try_new()?;
-        Some(Self::with_context(ctx))
+        Self::try_with_context(ctx)
     }
 
+    pub async fn try_new_async() -> Option<Self> {
+        let ctx = GpuPhysicsContext::try_new_async().await?;
+        Self::try_with_context(ctx)
+    }
+
+    /// Creates an integrator on an existing compute device.
+    ///
+    /// Panics if its compute/storage limits are unsupported. Use
+    /// [`Self::try_with_context`] for fallible initialization.
     pub fn with_context(ctx: GpuPhysicsContext) -> Self {
+        Self::try_with_context(ctx)
+            .expect("device limits do not support the GPU rigid batch integrator")
+    }
+
+    /// Rejects unsupported device limits before constructing GPU resources.
+    pub fn try_with_context(ctx: GpuPhysicsContext) -> Option<Self> {
+        let limits = ctx.device.limits();
+        let max_bodies = record_limit(&limits, std::mem::size_of::<GpuRigidBodyRecord>(), true);
+        let max_workgroups = limits.max_compute_workgroups_per_dimension;
+        if !supports_compute(&limits, 3, std::mem::size_of::<RigidUniforms>()) || max_bodies == 0 {
+            return None;
+        }
         let shader = ctx
             .device
             .create_shader_module(wgpu::ShaderModuleDescriptor {
@@ -657,39 +912,72 @@ impl GpuRigidBatchIntegrator {
             usage: wgpu::BufferUsages::UNIFORM | wgpu::BufferUsages::COPY_DST,
             mapped_at_creation: false,
         });
-        let initial_cap = 256usize;
+        let initial_cap = 256usize.min(max_bodies);
         let (body_buf, radii_buf, aabb_buf, body_rb, aabb_rb, bind_group) =
             create_rigid_buffers(&ctx.device, &bgl, &uniform_buffer, initial_cap);
-        Self {
+        Some(Self {
             ctx,
             pipeline,
             bgl,
             uniform_buffer,
             capacity: initial_cap,
+            count: 0,
+            max_bodies,
+            max_workgroups,
             body_buf,
             radii_buf,
             aabb_buf,
             body_rb,
             aabb_rb,
             bind_group,
-        }
+            body_readback_ready: Arc::new(AtomicBool::new(false)),
+            aabb_readback_ready: Arc::new(AtomicBool::new(false)),
+        })
     }
 
-    /// Integrates `bodies` on the GPU for `dt` seconds under `gravity` and writes back updated
-    /// body states and computed world-space AABBs.
-    pub fn integrate_batch(
-        &mut self,
-        bodies: &mut [GpuRigidBodyRecord],
-        radii: &[f32],
-        gravity: [f32; 2],
-        dt: f32,
-    ) -> Vec<GpuAabbRecord> {
+    /// Compute context for host rendering or asynchronous staging copies.
+    pub fn context(&self) -> &GpuPhysicsContext {
+        &self.ctx
+    }
+
+    /// Number of initialized resident body records.
+    pub fn body_count(&self) -> usize {
+        self.count
+    }
+
+    /// Largest resident batch supported by this device's storage/dispatch limits.
+    pub fn max_body_count(&self) -> usize {
+        self.max_bodies
+    }
+
+    /// Latest body records. Obtain again after an upload that may grow buffers.
+    /// Submit consuming render/copy passes to this context's queue after stepping.
+    pub fn body_buffer(&self) -> &wgpu::Buffer {
+        &self.body_buf
+    }
+
+    /// Conservative radius-based AABBs from the last successful step. Uploads
+    /// initialize body/radius data; step once before consuming their AABBs.
+    pub fn aabb_buffer(&self) -> &wgpu::Buffer {
+        &self.aabb_buf
+    }
+
+    /// Uploads the shared body/radius prefix, retaining storage while it fits.
+    /// Invalid radii or device-limit violations reject the upload without
+    /// changing the resident body set.
+    /// Forces in uploaded dynamic records are consumed by the first GPU step.
+    pub fn upload_bodies(&mut self, bodies: &[GpuRigidBodyRecord], radii: &[f32]) -> bool {
         let n = bodies.len().min(radii.len());
-        if n == 0 || dt <= 0.0 || !dt.is_finite() {
-            return Vec::new();
+        let Some(new_cap) = buffer_capacity(n, self.capacity, self.max_bodies) else {
+            return false;
+        };
+        if radii[..n]
+            .iter()
+            .any(|radius| !radius.is_finite() || *radius < 0.0)
+        {
+            return false;
         }
-        if n > self.capacity {
-            let new_cap = n.next_power_of_two().max(256);
+        if new_cap > self.capacity {
             let (bb, rb, ab, brb, arb, bg) =
                 create_rigid_buffers(&self.ctx.device, &self.bgl, &self.uniform_buffer, new_cap);
             self.body_buf = bb;
@@ -700,24 +988,48 @@ impl GpuRigidBatchIntegrator {
             self.bind_group = bg;
             self.capacity = new_cap;
         }
-        let body_bytes = (n * std::mem::size_of::<GpuRigidBodyRecord>()) as u64;
-        let aabb_bytes = (n * std::mem::size_of::<GpuAabbRecord>()) as u64;
+        self.count = n;
+        if n != 0 {
+            self.ctx
+                .queue
+                .write_buffer(&self.body_buf, 0, slice_as_bytes(&bodies[..n]));
+            self.ctx
+                .queue
+                .write_buffer(&self.radii_buf, 0, slice_as_bytes(&radii[..n]));
+        }
+        true
+    }
 
+    fn valid_step(gravity: [f32; 2], dt: f32) -> bool {
+        dt > 0.0 && dt.is_finite() && gravity.iter().all(|value| value.is_finite())
+    }
+
+    /// Advances resident bodies and AABBs without uploading or waiting for any
+    /// readback. Invalid gravity/time leaves buffers unchanged and returns false.
+    /// This is the nonblocking path for both native and browser rendering hosts.
+    pub fn step_gpu(&mut self, gravity: [f32; 2], dt: f32) -> bool {
+        if !Self::valid_step(gravity, dt) {
+            return false;
+        }
+        if self.count != 0 {
+            let Some(encoder) = self.encode_step(gravity, dt) else {
+                return false;
+            };
+            self.ctx.queue.submit(Some(encoder.finish()));
+        }
+        true
+    }
+
+    fn encode_step(&self, gravity: [f32; 2], dt: f32) -> Option<wgpu::CommandEncoder> {
+        let groups = workgroups(self.count, self.max_workgroups)?;
         let uniforms = RigidUniforms {
             gravity,
             dt,
-            body_count: n as u32,
+            body_count: self.count as u32,
         };
         self.ctx
             .queue
             .write_buffer(&self.uniform_buffer, 0, struct_as_bytes(&uniforms));
-        self.ctx
-            .queue
-            .write_buffer(&self.body_buf, 0, slice_as_bytes(&bodies[..n]));
-        self.ctx
-            .queue
-            .write_buffer(&self.radii_buf, 0, slice_as_bytes(&radii[..n]));
-
         let mut encoder = self
             .ctx
             .device
@@ -731,17 +1043,113 @@ impl GpuRigidBatchIntegrator {
             });
             pass.set_pipeline(&self.pipeline);
             pass.set_bind_group(0, &self.bind_group, &[]);
-            let groups = (n as u32 + WORKGROUP_SIZE - 1) / WORKGROUP_SIZE;
             pass.dispatch_workgroups(groups, 1, 1);
         }
+        Some(encoder)
+    }
+
+    fn encode_readback(&self, encoder: &mut wgpu::CommandEncoder) {
+        let body_bytes = (self.count * std::mem::size_of::<GpuRigidBodyRecord>()) as u64;
+        let aabb_bytes = (self.count * std::mem::size_of::<GpuAabbRecord>()) as u64;
         encoder.copy_buffer_to_buffer(&self.body_buf, 0, &self.body_rb, 0, body_bytes);
         encoder.copy_buffer_to_buffer(&self.aabb_buf, 0, &self.aabb_rb, 0, aabb_bytes);
-        self.ctx.queue.submit(Some(encoder.finish()));
+    }
 
-        let body_done = Arc::new(AtomicBool::new(false));
-        let aabb_done = Arc::new(AtomicBool::new(false));
-        let bd = Arc::clone(&body_done);
-        let ad = Arc::clone(&aabb_done);
+    /// Native-only readback of the latest resident state without stepping. Both
+    /// output allocations are reused; failure clears both outputs rather than
+    /// presenting a stale or partially copied frame. Browser hosts can make an
+    /// asynchronous staging copy through body_buffer/aabb_buffer and context().
+    pub fn readback_bodies(
+        &mut self,
+        bodies: &mut Vec<GpuRigidBodyRecord>,
+        aabbs: &mut Vec<GpuAabbRecord>,
+    ) -> bool {
+        if self.count == 0 {
+            bodies.clear();
+            aabbs.clear();
+            return true;
+        }
+        if cfg!(target_arch = "wasm32") {
+            bodies.clear();
+            aabbs.clear();
+            return false;
+        }
+        let mut encoder = self
+            .ctx
+            .device
+            .create_command_encoder(&wgpu::CommandEncoderDescriptor {
+                label: Some("rigid readback encoder"),
+            });
+        self.encode_readback(&mut encoder);
+        self.ctx.queue.submit(Some(encoder.finish()));
+        bodies.resize(self.count, GpuRigidBodyRecord::default());
+        if self.map_readback(bodies, aabbs) {
+            true
+        } else {
+            bodies.clear();
+            false
+        }
+    }
+
+    /// Integrates `bodies` on the GPU for `dt` seconds under `gravity` and writes
+    /// back body states and conservative world-space AABBs. For repeated CPU
+    /// consumption prefer [`Self::integrate_batch_into`] to reuse the output.
+    pub fn integrate_batch(
+        &mut self,
+        bodies: &mut [GpuRigidBodyRecord],
+        radii: &[f32],
+        gravity: [f32; 2],
+        dt: f32,
+    ) -> Vec<GpuAabbRecord> {
+        let mut aabbs = Vec::new();
+        self.integrate_batch_into(bodies, radii, gravity, dt, &mut aabbs);
+        aabbs
+    }
+
+    /// Native convenience that uploads, integrates, and copies the shared
+    /// body/radius prefix with one queue submission. Mapping both results
+    /// succeeds before mutating host bodies; failure clears the AABB output.
+    pub fn integrate_batch_into(
+        &mut self,
+        bodies: &mut [GpuRigidBodyRecord],
+        radii: &[f32],
+        gravity: [f32; 2],
+        dt: f32,
+        aabbs: &mut Vec<GpuAabbRecord>,
+    ) -> bool {
+        if bodies.is_empty() || radii.is_empty() {
+            self.count = 0;
+            aabbs.clear();
+            return true;
+        }
+        if cfg!(target_arch = "wasm32")
+            || !Self::valid_step(gravity, dt)
+            || !self.upload_bodies(bodies, radii)
+        {
+            aabbs.clear();
+            return false;
+        }
+        let Some(mut encoder) = self.encode_step(gravity, dt) else {
+            aabbs.clear();
+            return false;
+        };
+        self.encode_readback(&mut encoder);
+        self.ctx.queue.submit(Some(encoder.finish()));
+        self.map_readback(bodies, aabbs)
+    }
+
+    fn map_readback(
+        &mut self,
+        bodies: &mut [GpuRigidBodyRecord],
+        aabbs: &mut Vec<GpuAabbRecord>,
+    ) -> bool {
+        let n = self.count;
+        let body_bytes = (n * std::mem::size_of::<GpuRigidBodyRecord>()) as u64;
+        let aabb_bytes = (n * std::mem::size_of::<GpuAabbRecord>()) as u64;
+        self.body_readback_ready.store(false, Ordering::Release);
+        self.aabb_readback_ready.store(false, Ordering::Release);
+        let bd = Arc::clone(&self.body_readback_ready);
+        let ad = Arc::clone(&self.aabb_readback_ready);
         self.body_rb
             .slice(0..body_bytes)
             .map_async(wgpu::MapMode::Read, move |r| {
@@ -752,37 +1160,47 @@ impl GpuRigidBatchIntegrator {
             .map_async(wgpu::MapMode::Read, move |r| {
                 ad.store(r.is_ok(), Ordering::SeqCst)
             });
-        let _ = self.ctx.device.poll(wgpu::PollType::wait_indefinitely());
-
-        if body_done.load(Ordering::SeqCst) {
-            if let Ok(view) = self.body_rb.slice(0..body_bytes).get_mapped_range() {
-                // SAFETY: GpuRigidBodyRecord is #[repr(C)] POD matching WGSL GpuRigidBody.
-                let dst = unsafe {
+        let polled = self
+            .ctx
+            .device
+            .poll(wgpu::PollType::wait_indefinitely())
+            .is_ok();
+        let mut copied = false;
+        if polled
+            && self.body_readback_ready.load(Ordering::Acquire)
+            && self.aabb_readback_ready.load(Ordering::Acquire)
+        {
+            // Acquire both mappings before mutating either host output.
+            if let (Ok(body_view), Ok(aabb_view)) = (
+                self.body_rb.slice(0..body_bytes).get_mapped_range(),
+                self.aabb_rb.slice(0..aabb_bytes).get_mapped_range(),
+            ) {
+                aabbs.resize(n, GpuAabbRecord::default());
+                // SAFETY: these repr(C) records consist only of f32 fields with
+                // exactly the corresponding WGSL storage-buffer layout.
+                let body_dst = unsafe {
                     std::slice::from_raw_parts_mut(
-                        bodies.as_mut_ptr() as *mut u8,
+                        bodies.as_mut_ptr().cast::<u8>(),
                         body_bytes as usize,
                     )
                 };
-                dst.copy_from_slice(&view[..dst.len()]);
-            }
-            self.body_rb.unmap();
-        }
-
-        let mut aabbs = vec![GpuAabbRecord::default(); n];
-        if aabb_done.load(Ordering::SeqCst) {
-            if let Ok(view) = self.aabb_rb.slice(0..aabb_bytes).get_mapped_range() {
-                // SAFETY: GpuAabbRecord is #[repr(C)] POD matching WGSL GpuAabb.
-                let dst = unsafe {
+                let aabb_dst = unsafe {
                     std::slice::from_raw_parts_mut(
-                        aabbs.as_mut_ptr() as *mut u8,
+                        aabbs.as_mut_ptr().cast::<u8>(),
                         aabb_bytes as usize,
                     )
                 };
-                dst.copy_from_slice(&view[..dst.len()]);
+                body_dst.copy_from_slice(&body_view[..body_dst.len()]);
+                aabb_dst.copy_from_slice(&aabb_view[..aabb_dst.len()]);
+                copied = true;
             }
-            self.aabb_rb.unmap();
         }
-        aabbs
+        self.body_rb.unmap();
+        self.aabb_rb.unmap();
+        if !copied {
+            aabbs.clear();
+        }
+        copied
     }
 }
 

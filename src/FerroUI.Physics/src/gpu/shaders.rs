@@ -11,9 +11,9 @@ pub const GPU_GRID_BUCKETS: u32 = 16384;
 /// Multi-pass GPU particle physics shader with lock-free atomic O(N) spatial hashing:
 /// - `clear_grid`: resets `cell_head` linked-list heads to `-1`.
 /// - `integrate_and_hash`: symplectic Euler integration, pointer attractor/repulsor force field,
-///   obstacle collisions, world-box collisions, and atomic linked-list insertion into spatial buckets.
+///   and atomic linked-list insertion into spatial buckets.
 /// - `resolve_collisions`: 3x3 neighborhood spatial-hash lookup computing elastic repulsion,
-///   viscosity smoothing, density accumulation, and boundary clamping into double-buffered output.
+///   post-impulse viscosity, density, obstacle/boundary projection, and double-buffered output.
 pub const PARTICLE_PHYSICS_WGSL: &str = r#"
 struct SimUniforms {
     bounds_min: vec2<f32>,
@@ -94,41 +94,6 @@ fn integrate_and_hash(@builtin(global_invocation_id) gid: vec3<u32>) {
     p.vel = (p.vel + params.gravity * params.dt) * params.damping;
     p.pos = p.pos + p.vel * params.dt;
 
-    // Obstacle collisions
-    for (var k: u32 = 0u; k < params.obstacle_count; k = k + 1u) {
-        let obs = obstacles[k];
-        let d = p.pos - obs.center;
-        let r_sum = params.radius + obs.radius;
-        let d2 = dot(d, d);
-        if (d2 < r_sum * r_sum && d2 > 0.000001) {
-            let dist = sqrt(d2);
-            let n = d / dist;
-            p.pos = obs.center + n * r_sum;
-            let vn = dot(p.vel, n);
-            if (vn < 0.0) {
-                p.vel = p.vel - n * ((1.0 + obs.restitution) * vn);
-            }
-        }
-    }
-
-    // Clamp to simulation bounds
-    let min_p = params.bounds_min + vec2<f32>(params.radius, params.radius);
-    let max_p = params.bounds_max - vec2<f32>(params.radius, params.radius);
-    if (p.pos.x < min_p.x) {
-        p.pos.x = min_p.x;
-        if (p.vel.x < 0.0) { p.vel.x = -p.vel.x * params.restitution; }
-    } else if (p.pos.x > max_p.x) {
-        p.pos.x = max_p.x;
-        if (p.vel.x > 0.0) { p.vel.x = -p.vel.x * params.restitution; }
-    }
-    if (p.pos.y < min_p.y) {
-        p.pos.y = min_p.y;
-        if (p.vel.y < 0.0) { p.vel.y = -p.vel.y * params.restitution; }
-    } else if (p.pos.y > max_p.y) {
-        p.pos.y = max_p.y;
-        if (p.vel.y > 0.0) { p.vel.y = -p.vel.y * params.restitution; }
-    }
-
     particles_in[idx] = p;
 
     // Insert into lock-free atomic spatial hash linked list
@@ -181,10 +146,13 @@ fn resolve_collisions(@builtin(global_invocation_id) gid: vec3<u32>) {
 
                         let rv = p.vel - other.vel;
                         let vn = dot(rv, n);
+                        var post_collision_rv = rv;
                         if (vn < 0.0) {
-                            vel_corr = vel_corr - n * ((1.0 + params.restitution) * vn * 0.5);
+                            let normal_change = n * ((1.0 + params.restitution) * vn);
+                            vel_corr = vel_corr - normal_change * 0.5;
+                            post_collision_rv = post_collision_rv - normal_change;
                         }
-                        vel_corr = vel_corr - rv * params.viscosity;
+                        vel_corr = vel_corr - post_collision_rv * params.viscosity;
                         density = density + (1.0 - d / min_dist);
                     }
                 }
@@ -198,10 +166,42 @@ fn resolve_collisions(@builtin(global_invocation_id) gid: vec3<u32>) {
     p.vel = p.vel + vel_corr;
     p.density = density;
 
-    // Final world bounds enforcement
+    // Project contacts last: pair corrections must not leave particles inside
+    // a solid obstacle or clamped against a wall with an outward velocity.
+    // Obstacle collisions
+    for (var k: u32 = 0u; k < params.obstacle_count; k = k + 1u) {
+        let obs = obstacles[k];
+        let d = p.pos - obs.center;
+        let r_sum = params.radius + obs.radius;
+        let d2 = dot(d, d);
+        if (d2 < r_sum * r_sum) {
+            let dist = sqrt(d2);
+            let n = select(vec2<f32>(1.0, 0.0), d / max(dist, 0.00001), dist > 0.00001);
+            p.pos = obs.center + n * r_sum;
+            let vn = dot(p.vel, n);
+            if (vn < 0.0) {
+                p.vel = p.vel - n * ((1.0 + obs.restitution) * vn);
+            }
+        }
+    }
+
+    // Clamp to simulation bounds
     let min_p = params.bounds_min + vec2<f32>(params.radius, params.radius);
     let max_p = params.bounds_max - vec2<f32>(params.radius, params.radius);
-    p.pos = clamp(p.pos, min_p, max_p);
+    if (p.pos.x < min_p.x) {
+        p.pos.x = min_p.x;
+        if (p.vel.x < 0.0) { p.vel.x = -p.vel.x * params.restitution; }
+    } else if (p.pos.x > max_p.x) {
+        p.pos.x = max_p.x;
+        if (p.vel.x > 0.0) { p.vel.x = -p.vel.x * params.restitution; }
+    }
+    if (p.pos.y < min_p.y) {
+        p.pos.y = min_p.y;
+        if (p.vel.y < 0.0) { p.vel.y = -p.vel.y * params.restitution; }
+    } else if (p.pos.y > max_p.y) {
+        p.pos.y = max_p.y;
+        if (p.vel.y > 0.0) { p.vel.y = -p.vel.y * params.restitution; }
+    }
 
     particles_out[idx] = p;
 }

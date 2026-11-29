@@ -585,6 +585,8 @@ wasm-bindgen = "=0.2.129"
 # of `wasm-bindgen`; the Vello backend names them behind its feature `hybrid-webgl`.
 js-sys = "=0.3.106"
 web-sys = "=0.3.106"
+# Browser-backed monotonic profiling clock for physics on wasm32-unknown-unknown.
+web-time = "=1.1.0"
 roxmltree = "0.20"
 harfbuzz-sys = { version = "0.8", default-features = false, features = ["bundled"] }
 rust_decimal = { version = "1.43", default-features = false }

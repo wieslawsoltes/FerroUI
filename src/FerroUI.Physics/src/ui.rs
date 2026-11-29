@@ -12,6 +12,9 @@ use crate::math::{Vec2, Vec3};
 use std::collections::VecDeque;
 use std::f32::consts::TAU;
 
+#[cfg(test)]
+mod tests;
+
 /// Parameters for a damped harmonic spring (`m * x'' + c * x' + k * (x - target) = 0`).
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct SpringConfig {
@@ -83,8 +86,8 @@ impl SpringConfig {
 
     #[inline]
     pub fn damping_ratio(self) -> f32 {
-        let denom = 2.0 * (self.stiffness * self.mass).max(1e-8).sqrt();
-        self.damping / denom
+        let denom = 2.0 * (self.stiffness as f64 * self.mass as f64).max(1e-8).sqrt();
+        (self.damping as f64 / denom) as f32
     }
 }
 
@@ -134,24 +137,33 @@ impl Spring1D {
     /// Advances the spring by `dt` seconds using the exact closed-form ODE solution.
     /// Unconditionally stable for any `dt >= 0`.
     pub fn step(&mut self, dt: f32) -> f32 {
-        if dt <= 0.0 || !dt.is_finite() {
+        if dt <= 0.0
+            || !dt.is_finite()
+            || !self.config.mass.is_finite()
+            || !self.config.stiffness.is_finite()
+            || !self.config.damping.is_finite()
+        {
             return self.value;
         }
-        let m = self.config.mass.max(1e-5);
-        let k = self.config.stiffness.max(0.0);
-        let c = self.config.damping.max(0.0);
+        // Evaluate the closed form in f64. Finite f32 inputs can overflow k*m,
+        // zeta*zeta, or c2*dt long before the physical result overflows; e.g.
+        // a heavily damped spring should stay near rest, not become NaN.
+        let m = self.config.mass.max(1e-5) as f64;
+        let k = self.config.stiffness.max(0.0) as f64;
+        let c = self.config.damping.max(0.0) as f64;
+        let dt = dt as f64;
 
-        let x0 = self.value - self.target;
-        let v0 = self.velocity;
+        let x0 = self.value as f64 - self.target as f64;
+        let v0 = self.velocity as f64;
 
-        if k <= 1e-8 {
+        if k == 0.0 {
             let drag = c / m;
-            if drag > 1e-8 {
+            if drag > 0.0 {
                 let exponent = -drag * dt;
-                self.value += v0 * (-exponent.exp_m1() / drag);
-                self.velocity = v0 * exponent.exp();
+                self.value = (self.value as f64 + v0 * (-exponent.exp_m1() / drag)) as f32;
+                self.velocity = (v0 * exponent.exp()) as f32;
             } else {
-                self.value += v0 * dt;
+                self.value = (self.value as f64 + v0 * dt) as f32;
             }
             return self.value;
         }
@@ -159,30 +171,30 @@ impl Spring1D {
         let omega0 = (k / m).sqrt();
         let zeta = c / (2.0 * (k * m).sqrt());
 
-        let (x_new, v_new) = if zeta < 1.0 - 1e-4 {
+        let (x_new, v_new) = if zeta < 1.0 {
             // Underdamped
             let omega_d = omega0 * (1.0 - zeta * zeta).sqrt();
             let decay = (-zeta * omega0 * dt).exp();
             let (sin_wd, cos_wd) = (omega_d * dt).sin_cos();
-            let c1 = x0;
-            let c2 = (v0 + zeta * omega0 * x0) / omega_d;
-            let x = decay * (c1 * cos_wd + c2 * sin_wd);
-            let v = decay
-                * ((c2 * omega_d - c1 * zeta * omega0) * cos_wd
-                    - (c1 * omega_d + c2 * zeta * omega0) * sin_wd);
+            let alpha = zeta * omega0;
+            let sine_factor = sin_wd / omega_d;
+            let x = decay * (x0 * cos_wd + (v0 + alpha * x0) * sine_factor);
+            let v = decay * (v0 * cos_wd - (alpha * v0 + omega0 * omega0 * x0) * sine_factor);
             (x, v)
-        } else if zeta > 1.0 + 1e-4 {
+        } else if zeta > 1.0 {
             // Overdamped
             let root = (zeta * zeta - 1.0).sqrt();
             // Rationalized slow root avoids cancellation for heavy damping.
             let r1 = -omega0 / (zeta + root);
             let r2 = -omega0 * (zeta + root);
-            let c2 = (v0 - r1 * x0) / (r2 - r1);
-            let c1 = x0 - c2;
             let e1 = (r1 * dt).exp();
             let e2 = (r2 * dt).exp();
-            let x = c1 * e1 + c2 * e2;
-            let v = c1 * r1 * e1 + c2 * r2 * e2;
+            // (exp(r1*t) - exp(r2*t)) / (r1-r2), evaluated without
+            // subtracting nearly equal exponentials or huge modal coefficients.
+            let gap = r1 - r2;
+            let difference = e1 * -(-gap * dt).exp_m1() / gap;
+            let x = x0 * e1 + (v0 - r1 * x0) * difference;
+            let v = v0 * e2 + r1 * (v0 - r2 * x0) * difference;
             (x, v)
         } else {
             // Critically damped
@@ -190,12 +202,12 @@ impl Spring1D {
             let c1 = x0;
             let c2 = v0 + omega0 * x0;
             let x = decay * (c1 + c2 * dt);
-            let v = decay * (c2 - omega0 * (c1 + c2 * dt));
+            let v = decay * (v0 - omega0 * c2 * dt);
             (x, v)
         };
 
-        self.value = self.target + x_new;
-        self.velocity = v_new;
+        self.value = (self.target as f64 + x_new) as f32;
+        self.velocity = v_new as f32;
 
         if self.is_settled() {
             self.value = self.target;
@@ -354,10 +366,28 @@ impl InertiaScroller {
     /// `f(x, d, c) = (1 - 1 / (x * c / d + 1)) * d`.
     #[inline]
     pub fn rubber_band(offset: f32, dimension: f32, coeff: f32) -> f32 {
-        let sign = offset.signum();
-        let x = offset.abs();
-        let d = dimension.max(1.0);
-        sign * (1.0 - 1.0 / (x * coeff / d + 1.0)) * d
+        let x = offset as f64;
+        let d = dimension.max(1.0) as f64;
+        let c = coeff.max(0.0) as f64;
+        if x.is_infinite() || c.is_infinite() {
+            return if x == 0.0 || c == 0.0 {
+                0.0
+            } else {
+                (x.signum() * d) as f32
+            };
+        }
+        // Rational form avoids losing small drags in 1 - 1/(1 + epsilon).
+        (x * c / (1.0 + x.abs() * c / d)) as f32
+    }
+
+    fn uncompressed_overscroll(&self, offset: f32) -> f32 {
+        let d = self.viewport_extent.max(1.0) as f64;
+        let c = self.rubber_band_coeff.max(0.0) as f64;
+        if c == 0.0 {
+            return offset;
+        }
+        let y = (offset as f64).abs().min(d * (1.0 - f32::EPSILON as f64));
+        (offset.signum() as f64 * y * d / (c * (d - y))) as f32
     }
 
     /// Predicts where the scroller will naturally come to rest given current position and velocity.
@@ -371,7 +401,15 @@ impl InertiaScroller {
         self.is_dragging = true;
         self.velocity = 0.0;
         self.snap_target = None;
-        self.drag_raw_position = self.position;
+        // Regrab the same elastic displacement rather than compressing an
+        // already compressed coordinate on the first move of the new gesture.
+        self.drag_raw_position = if self.position < self.min_bound {
+            self.min_bound + self.uncompressed_overscroll(self.position - self.min_bound)
+        } else if self.position > self.max_bound {
+            self.max_bound + self.uncompressed_overscroll(self.position - self.max_bound)
+        } else {
+            self.position
+        };
     }
 
     /// Animates to an explicit position using the configured snap spring.
@@ -442,10 +480,11 @@ impl InertiaScroller {
             let projected = self
                 .projected_rest_position()
                 .clamp(self.min_bound, self.max_bound);
-            if let Some(&nearest) = self
+            if let Some(nearest) = self
                 .detents
                 .iter()
                 .filter(|value| value.is_finite())
+                .map(|value| value.clamp(self.min_bound, self.max_bound))
                 .min_by(|a, b| (*a - projected).abs().total_cmp(&(*b - projected).abs()))
             {
                 self.snap_target = Some(nearest.clamp(self.min_bound, self.max_bound));
@@ -513,9 +552,13 @@ impl MagneticSnap {
     /// Selects the best anchor for a released object at `position` with `velocity`.
     pub fn choose_anchor(&self, position: Vec2, velocity: Vec2) -> Option<(usize, Vec2)> {
         let projected = position + velocity * self.velocity_projection;
+        if !projected.x.is_finite() || !projected.y.is_finite() {
+            return None;
+        }
         self.anchors
             .iter()
             .enumerate()
+            .filter(|(_, anchor)| anchor.x.is_finite() && anchor.y.is_finite())
             .min_by(|(_, a), (_, b)| {
                 a.distance_squared(projected)
                     .total_cmp(&b.distance_squared(projected))
@@ -541,7 +584,11 @@ impl GestureTracker {
     pub fn new(window_secs: f64) -> Self {
         Self {
             samples: VecDeque::with_capacity(16),
-            window_secs: window_secs.max(0.01),
+            window_secs: if window_secs.is_finite() {
+                window_secs.max(0.01)
+            } else {
+                0.08
+            },
         }
     }
 
@@ -550,9 +597,22 @@ impl GestureTracker {
     }
 
     pub fn push(&mut self, time_secs: f64, position: Vec2) {
+        if !time_secs.is_finite() || !position.x.is_finite() || !position.y.is_finite() {
+            return;
+        }
+        if let Some(&(last_time, _)) = self.samples.back() {
+            if time_secs < last_time {
+                // Input clocks may restart when a host reconnects or changes
+                // its event source. Never estimate a fling across clock epochs.
+                self.samples.clear();
+            } else if time_secs == last_time {
+                self.samples.back_mut().unwrap().1 = position;
+                return;
+            }
+        }
         self.samples.push_back((time_secs, position));
         while let Some(&(t0, _)) = self.samples.front() {
-            if time_secs - t0 > self.window_secs && self.samples.len() > 2 {
+            if time_secs - t0 > self.window_secs && self.samples.len() > 1 {
                 self.samples.pop_front();
             } else {
                 break;

@@ -2,13 +2,16 @@
 //! narrowphase + warm-starting, CCD anti-tunneling, SIMD velocity integration, spatial queries,
 //! collision events, and real-time step profiling telemetry.
 
-use crate::body::{BodyBuilder, BodyHandle, BodyType, RigidBody};
+use crate::body::{BodyBuilder, BodyHandle, RigidBody};
 use crate::broadphase::DynamicBvh;
+use crate::clock::Instant;
+use crate::islands::IslandScratch;
 use crate::joints::{Joint, JointHandle, JointKind};
 use crate::material::{CollisionFilter, PhysicsMaterial};
 use crate::math::{Aabb2, Ray2, Rot2, Transform2D, Vec2};
 use crate::narrowphase::{
-    closest_point_on_segment, collide_shapes, interpolate_sweep, swept_toi, ContactManifold,
+    closest_point_on_segment, collide_shapes, swept_contact_motion, swept_contact_relative,
+    ContactManifold, ShapeSweep, SweepStatus,
 };
 use crate::queries::{
     raycast_shape, ClosestPointHit, CollisionEvent, ForceField, RayHit, ShapeCastHit, TriggerEvent,
@@ -17,7 +20,6 @@ use crate::shapes::Shape2D;
 use crate::simd::{integrate_rigid_velocities_soa, SimdBackend};
 use crate::solver::{solve_constraints, SolverConfig, SolverScratch, WarmStartCache};
 use rustc_hash::FxHashSet;
-use std::time::Instant;
 
 /// Per-step performance and diagnostic telemetry returned by [`PhysicsWorld::step`].
 #[derive(Clone, Copy, Debug, Default)]
@@ -35,6 +37,10 @@ pub struct StepStats {
     pub active_joints: usize,
     pub broadphase_pairs: usize,
     pub ccd_events: usize,
+    /// Substeps stopped by the CCD event budget or a conservative numeric limit.
+    pub ccd_clamped_substeps: usize,
+    /// Time left unadvanced to avoid unchecked tunneling after CCD budget exhaustion.
+    pub ccd_unadvanced_seconds: f32,
     pub simd_backend: Option<SimdBackend>,
 }
 
@@ -55,6 +61,9 @@ pub(crate) struct WorldSnapshotState {
     warm_start: WarmStartCache,
     contact_pairs: FxHashSet<(BodyHandle, BodyHandle)>,
     sensor_pairs: FxHashSet<(BodyHandle, BodyHandle)>,
+    edited_bodies: Vec<bool>,
+    edited_joints: Vec<JointHandle>,
+    previous_sub_dt: f32,
 }
 
 /// Complete 2D rigid-body physics world suitable for games, UI interactions, robotics, and tools.
@@ -80,6 +89,10 @@ pub struct PhysicsWorld {
     manifolds: Vec<ContactManifold>,
     warm_start: WarmStartCache,
     solver_scratch: SolverScratch,
+    islands: IslandScratch,
+    edited_bodies: Vec<bool>,
+    edited_joints: Vec<JointHandle>,
+    previous_sub_dt: f32,
     queries_dirty: bool,
 
     prev_contact_pairs: FxHashSet<(BodyHandle, BodyHandle)>,
@@ -90,8 +103,8 @@ pub struct PhysicsWorld {
     trigger_events: Vec<TriggerEvent>,
 
     // Reusable CCD scratch buffers (zero per-step heap allocations)
-    ccd_bullets: Vec<(usize, Transform2D, Transform2D)>,
-    ccd_candidates: Vec<usize>,
+    ccd_bullets: Vec<usize>,
+    ccd_sweeps: Vec<Option<ShapeSweep>>,
 
     // Reusable SoA scratch buffers for SIMD velocity integration
     soa_indices: Vec<usize>,
@@ -132,6 +145,10 @@ impl PhysicsWorld {
             manifolds: Vec::with_capacity(128),
             warm_start: WarmStartCache::default(),
             solver_scratch: SolverScratch::default(),
+            islands: IslandScratch::default(),
+            edited_bodies: Vec::new(),
+            edited_joints: Vec::new(),
+            previous_sub_dt: 0.0,
             queries_dirty: false,
             prev_contact_pairs: FxHashSet::default(),
             curr_contact_pairs: FxHashSet::default(),
@@ -140,7 +157,7 @@ impl PhysicsWorld {
             collision_events: Vec::new(),
             trigger_events: Vec::new(),
             ccd_bullets: Vec::new(),
-            ccd_candidates: Vec::new(),
+            ccd_sweeps: Vec::new(),
             soa_indices: Vec::new(),
             soa_vx: Vec::new(),
             soa_vy: Vec::new(),
@@ -190,7 +207,9 @@ impl PhysicsWorld {
         self.collision_events.clear();
         self.trigger_events.clear();
         self.ccd_bullets.clear();
-        self.ccd_candidates.clear();
+        self.edited_bodies.fill(false);
+        self.edited_joints.clear();
+        self.previous_sub_dt = 0.0;
         self.queries_dirty = false;
         self.last_stats = StepStats::default();
     }
@@ -210,7 +229,33 @@ impl PhysicsWorld {
         let mut body = builder.build(handle);
         let proxy = self.bvh.insert(index as usize, body.aabb);
         body.bvh_proxy = Some(proxy);
+        if !body.is_dynamic() && !body.is_sensor {
+            let bodies = &mut self.bodies;
+            self.bvh.query_aabb(body.aabb, |other| {
+                let Some(other) = bodies.get_mut(other).and_then(Option::as_mut) else {
+                    return;
+                };
+                if other.is_dynamic()
+                    && other.is_sleeping
+                    && !other.is_sensor
+                    && body.filter.should_collide(other.filter)
+                    && collide_shapes(
+                        body.handle,
+                        &body.shape,
+                        body.transform(),
+                        other.handle,
+                        &other.shape,
+                        other.transform(),
+                    )
+                    .is_some()
+                {
+                    other.wake_up();
+                }
+            });
+        }
         self.bodies[index as usize] = Some(body);
+        self.edited_bodies.resize(self.bodies.len(), false);
+        self.edited_bodies[index as usize] = false;
         handle
     }
 
@@ -226,6 +271,7 @@ impl PhysicsWorld {
         if !matches {
             return false;
         }
+        self.wake_neighbours(handle);
         if let Some(body) = self.bodies[idx].take() {
             if let Some(proxy) = body.bvh_proxy {
                 self.bvh.remove(proxy);
@@ -260,6 +306,21 @@ impl PhysicsWorld {
 
     #[inline]
     pub fn body_mut(&mut self, handle: BodyHandle) -> Option<&mut RigidBody> {
+        let dynamic = self.body(handle)?.is_dynamic();
+        self.edited_bodies[handle.index()] = true;
+        if !dynamic {
+            self.wake_neighbours(handle);
+        }
+        let body = self.body_mut_untracked(handle)?;
+        if body.is_dynamic() {
+            body.wake_up();
+        }
+        Some(body)
+    }
+
+    /// Snapshot restoration restores sleep state explicitly and must not wake
+    /// earlier bodies again while applying later inspector summaries.
+    pub(crate) fn body_mut_untracked(&mut self, handle: BodyHandle) -> Option<&mut RigidBody> {
         self.queries_dirty = true;
         self.bodies
             .get_mut(handle.index())?
@@ -275,6 +336,10 @@ impl PhysicsWorld {
     /// Mutably iterates over all live rigid bodies.
     pub fn bodies_mut(&mut self) -> impl Iterator<Item = &mut RigidBody> {
         self.queries_dirty = true;
+        self.edited_bodies.fill(true);
+        for body in self.bodies.iter_mut().flatten().filter(|b| b.is_dynamic()) {
+            body.wake_up();
+        }
         self.bodies.iter_mut().filter_map(|s| s.as_mut())
     }
 
@@ -317,6 +382,18 @@ impl PhysicsWorld {
         if !matches {
             return false;
         }
+        if let Some(joint) = &self.joints[idx] {
+            for handle in [joint.body_a, joint.body_b] {
+                if let Some(body) = self
+                    .bodies
+                    .get_mut(handle.index())
+                    .and_then(Option::as_mut)
+                    .filter(|b| b.handle == handle)
+                {
+                    body.wake_up();
+                }
+            }
+        }
         self.joints[idx] = None;
         self.joint_generations[idx] = self.joint_generations[idx].wrapping_add(1).max(1);
         self.free_joint_slots.push(handle.index);
@@ -333,6 +410,24 @@ impl PhysicsWorld {
 
     #[inline]
     pub fn joint_mut(&mut self, handle: JointHandle) -> Option<&mut Joint> {
+        let joint = self.joint(handle)?;
+        for handle in [joint.body_a, joint.body_b] {
+            if let Some(body) = self
+                .bodies
+                .get_mut(handle.index())
+                .and_then(Option::as_mut)
+                .filter(|b| b.handle == handle)
+            {
+                body.wake_up();
+            }
+        }
+        if !self.edited_joints.contains(&handle) {
+            self.edited_joints.push(handle);
+        }
+        self.joint_mut_untracked(handle)
+    }
+
+    pub(crate) fn joint_mut_untracked(&mut self, handle: JointHandle) -> Option<&mut Joint> {
         self.joints
             .get_mut(handle.index as usize)?
             .as_mut()
@@ -370,11 +465,13 @@ impl PhysicsWorld {
     pub fn add_force_field(&mut self, field: ForceField) -> usize {
         let id = self.force_fields.len();
         self.force_fields.push(field);
+        self.wake_all();
         id
     }
 
     pub fn clear_force_fields(&mut self) {
         self.force_fields.clear();
+        self.wake_all();
     }
 
     pub fn force_fields(&self) -> &[ForceField] {
@@ -388,7 +485,7 @@ impl PhysicsWorld {
             if !body.is_dynamic() {
                 continue;
             }
-            let delta = body.position - center;
+            let delta = body.world_center_of_mass() - center;
             let d2 = delta.length_squared();
             if d2 < r2 {
                 let dist = d2.sqrt();
@@ -437,21 +534,65 @@ impl PhysicsWorld {
         if dt <= 0.0 || !dt.is_finite() {
             return self.last_stats;
         }
+        let substeps = self.config.substeps.max(1);
+        let sub_dt = dt / substeps as f32;
+        if sub_dt <= 0.0 {
+            return self.last_stats;
+        }
+
+        // Mutable joint access may replace either endpoint. Wake the resulting
+        // endpoints as well as the old ones before building the island graph.
+        for handle in &self.edited_joints {
+            if let Some(joint) = self
+                .joints
+                .get(handle.index as usize)
+                .and_then(Option::as_ref)
+                .filter(|j| j.handle == *handle)
+            {
+                for handle in [joint.body_a, joint.body_b] {
+                    if let Some(body) = self
+                        .bodies
+                        .get_mut(handle.index())
+                        .and_then(Option::as_mut)
+                        .filter(|b| b.handle == handle && b.is_dynamic())
+                    {
+                        body.wake_up();
+                    }
+                }
+            }
+        }
+
+        let sleep_enabled = self
+            .bodies
+            .iter()
+            .flatten()
+            .any(|body| body.is_dynamic() && body.can_sleep);
+        if sleep_enabled {
+            self.islands.rebuild(
+                &self.bodies,
+                &self.manifolds,
+                &self.joints,
+                &self.edited_bodies,
+            );
+            self.islands.wake(&mut self.bodies);
+        }
 
         // Snapshot previous transforms for smooth render interpolation
         for body in self.bodies.iter_mut().filter_map(|s| s.as_mut()) {
             body.prev_position = body.position;
             body.prev_rotation = body.rotation;
+            if body.fixed_rotation {
+                body.angular_velocity = 0.0;
+            }
         }
-
-        let substeps = self.config.substeps.max(1);
-        let sub_dt = dt / substeps as f32;
 
         let mut broadphase_us = 0u64;
         let mut narrowphase_us = 0u64;
         let mut solver_us = 0u64;
         let mut integrate_us = 0u64;
         let mut ccd_events = 0usize;
+        let mut ccd_clamped_substeps = 0usize;
+        let mut ccd_unadvanced_seconds = 0.0;
         self.collision_events.clear();
         self.trigger_events.clear();
 
@@ -468,7 +609,16 @@ impl PhysicsWorld {
 
             // 3. Narrowphase (exact manifolds + warm-start lookup)
             let t_np = Instant::now();
-            self.run_narrowphase();
+            self.run_narrowphase(sub_dt);
+            if sleep_enabled {
+                self.islands.rebuild(
+                    &self.bodies,
+                    &self.manifolds,
+                    &self.joints,
+                    &self.edited_bodies,
+                );
+                self.islands.wake(&mut self.bodies);
+            }
             // Observe before impulses change closing velocity, and at every
             // substep so brief impacts/trigger crossings are not lost.
             self.emit_events(substep + 1 == substeps);
@@ -485,11 +635,15 @@ impl PhysicsWorld {
                 &mut self.solver_scratch,
             );
             self.warm_start.store_from(&self.manifolds);
+            self.previous_sub_dt = sub_dt;
             solver_us += t_sol.elapsed().as_micros() as u64;
 
             // 5. Integrate positions + optional CCD anti-tunneling
             let t_pos = Instant::now();
-            ccd_events += self.integrate_positions_and_ccd(sub_dt);
+            let (events, unadvanced) = self.integrate_positions_and_ccd(sub_dt, sleep_enabled);
+            ccd_events += events;
+            ccd_clamped_substeps += usize::from(unadvanced > 0.0);
+            ccd_unadvanced_seconds += unadvanced;
             integrate_us += t_pos.elapsed().as_micros() as u64;
         }
 
@@ -500,12 +654,26 @@ impl PhysicsWorld {
         }
 
         // Update sleeping state
-        self.update_sleeping(dt);
+        if sleep_enabled {
+            self.update_sleeping(dt);
+        }
+        self.edited_bodies.fill(false);
+        self.edited_joints.clear();
 
         // Queries run between frames must see the final integrated positions, not
         // the broadphase from the beginning of the final substep.
-        self.queries_dirty = true;
-        self.synchronize_queries();
+        for body in self
+            .bodies
+            .iter_mut()
+            .flatten()
+            .filter(|body| !body.is_static())
+        {
+            body.aabb = body.shape.compute_aabb(body.transform());
+            if let Some(proxy) = body.bvh_proxy {
+                self.bvh.update(proxy, body.aabb, Vec2::ZERO);
+            }
+        }
+        self.queries_dirty = false;
 
         // Collect telemetry
         let mut total_bodies = 0;
@@ -542,6 +710,8 @@ impl PhysicsWorld {
             active_joints,
             broadphase_pairs: self.broadphase_pairs.len(),
             ccd_events,
+            ccd_clamped_substeps,
+            ccd_unadvanced_seconds,
             simd_backend: Some(SimdBackend::active()),
         };
         self.last_stats
@@ -613,25 +783,44 @@ impl PhysicsWorld {
 
     fn update_broadphase(&mut self, dt: f32) {
         self.active_proxies.clear();
+        let refresh_static = self.queries_dirty;
         for body in self.bodies.iter_mut().filter_map(|s| s.as_mut()) {
-            let tight = body.shape.compute_aabb(body.transform());
-            body.aabb = tight;
             if let Some(proxy) = body.bvh_proxy {
-                self.bvh.update(proxy, tight, body.linear_velocity * dt);
-                self.active_proxies.push(proxy);
+                if refresh_static || !body.is_static() {
+                    let tight = body.shape.compute_aabb(body.transform());
+                    body.aabb = tight;
+                    self.bvh.update(proxy, tight, body.linear_velocity * dt);
+                }
+                // A static/kinematic solid only needs to be visited by a
+                // dynamic body. Sensors still query static/kinematic geometry.
+                if body.is_dynamic() || body.is_sensor {
+                    self.active_proxies.push(proxy);
+                }
             }
         }
-        self.bvh
-            .collect_pairs(&self.active_proxies, &mut self.broadphase_pairs);
-        // BVH rotations/rebuilds must not change sequential-impulse ordering.
-        // This also keeps rollback results independent of the rebuilt tree shape.
-        self.broadphase_pairs.sort_unstable();
+        let bodies = &self.bodies;
+        self.bvh.collect_pairs_filtered(
+            &self.active_proxies,
+            &mut self.broadphase_pairs,
+            |a, b| {
+                let (Some(a), Some(b)) = (&bodies[a], &bodies[b]) else {
+                    return false;
+                };
+                // Two querying proxies encounter each other in both directions.
+                // Emit only their ordered visit; an inactive lower-index solid
+                // still needs the visit initiated by its dynamic/sensor neighbor.
+                if a.handle.index() > b.handle.index() && (b.is_dynamic() || b.is_sensor) {
+                    return false;
+                }
+                (a.is_dynamic() || b.is_dynamic() || a.is_sensor || b.is_sensor)
+                    && a.filter.should_collide(b.filter)
+                    && a.aabb.intersects(b.aabb)
+            },
+        );
         self.queries_dirty = false;
     }
 
-    fn run_narrowphase(&mut self) {
-        self.manifolds.clear();
-
+    fn refresh_ignored_pairs(&mut self) {
         // Build non-colliding joint pair exclusion set using reusable scratch hashset
         self.ignored_pairs.clear();
         for joint in self.joints.iter().filter_map(|j| j.as_ref()) {
@@ -640,6 +829,12 @@ impl PhysicsWorld {
                 self.ignored_pairs.insert(pair);
             }
         }
+    }
+
+    fn run_narrowphase(&mut self, dt: f32) {
+        self.manifolds.clear();
+
+        self.refresh_ignored_pairs();
         let has_ignored = !self.ignored_pairs.is_empty();
 
         for &(idx_a, idx_b) in &self.broadphase_pairs {
@@ -679,173 +874,220 @@ impl PhysicsWorld {
             }
         }
 
-        // Wake sleeping bodies touched by moving bodies
-        for m in &self.manifolds {
-            if m.is_sensor {
-                continue;
-            }
-            let wake_a = self.bodies[m.body_b.index()].as_ref().is_some_and(|b| {
-                !b.is_sleeping
-                    && (b.linear_velocity.length_squared() > 0.04
-                        || b.angular_velocity.abs() > 0.2
-                        || b.is_kinematic()
-                            && (b.linear_velocity.length_squared() > 1e-8
-                                || b.angular_velocity.abs() > 1e-4))
-            });
-            let wake_b = self.bodies[m.body_a.index()].as_ref().is_some_and(|a| {
-                !a.is_sleeping
-                    && (a.linear_velocity.length_squared() > 0.04
-                        || a.angular_velocity.abs() > 0.2
-                        || a.is_kinematic()
-                            && (a.linear_velocity.length_squared() > 1e-8
-                                || a.angular_velocity.abs() > 1e-4))
-            });
-            if wake_a {
-                if let Some(a) = self.bodies[m.body_a.index()].as_mut() {
-                    a.wake_up();
-                }
-            }
-            if wake_b {
-                if let Some(b) = self.bodies[m.body_b.index()].as_mut() {
-                    b.wake_up();
-                }
-            }
-        }
-
-        self.warm_start
-            .apply_to(&mut self.manifolds, self.config.warm_start_factor);
+        self.warm_start.apply_to(
+            &mut self.manifolds,
+            self.config.warm_start_factor
+                * if self.previous_sub_dt > 0.0 {
+                    dt / self.previous_sub_dt
+                } else {
+                    1.0
+                },
+        );
     }
 
-    fn integrate_positions_and_ccd(&mut self, dt: f32) -> usize {
-        let mut ccd_hits = 0usize;
-
-        // Collect fast bullet indices first into reusable scratch buffer (zero allocs/step)
+    fn integrate_positions_and_ccd(&mut self, dt: f32, sleep_enabled: bool) -> (usize, f32) {
         self.ccd_bullets.clear();
-        for (idx, slot) in self.bodies.iter_mut().enumerate() {
-            let Some(body) = slot.as_mut() else { continue };
-            if body.body_type == BodyType::Static || body.is_sleeping {
-                continue;
+        if self.config.enable_ccd {
+            self.ccd_bullets
+                .extend(self.bodies.iter().enumerate().filter_map(|(i, body)| {
+                    body.as_ref()
+                        .filter(|b| b.is_dynamic() && b.is_bullet && !b.is_sensor)
+                        .map(|_| i)
+                }));
+        }
+        if self.ccd_bullets.is_empty() {
+            for body in self.bodies.iter_mut().flatten() {
+                advance_body(body, dt);
             }
-            let tf0 = body.transform();
-            let new_pos = body.position + body.linear_velocity * dt;
-            let new_angle = body.angle + body.angular_velocity * dt;
-            let tf1 = Transform2D::new(new_pos, new_angle);
-
-            let travel = (new_pos - body.position).length();
-            if self.config.enable_ccd
-                && body.is_bullet
-                && body.is_dynamic()
-                && !body.is_sensor
-                && travel > body.shape.bounding_radius() * 0.5
-            {
-                self.ccd_bullets.push((idx, tf0, tf1));
-            } else {
-                body.position = new_pos;
-                body.angle = new_angle;
-                body.rotation = Rot2::from_radians(new_angle);
-            }
+            return (0, 0.0);
         }
 
-        // Resolve CCD bullets against candidate obstacles in the BVH
-        for b_i in 0..self.ccd_bullets.len() {
-            let (idx, tf0, tf1) = self.ccd_bullets[b_i];
-            let (shape_a, filter_a, handle_a) = match self.bodies[idx].as_ref() {
-                Some(b) => (b.shape.clone(), b.filter, b.handle),
-                None => continue,
+        // A joint may have broken during velocity solving after narrowphase.
+        // Its endpoints must participate in this substep's CCD immediately.
+        self.refresh_ignored_pairs();
+
+        // Advance the world to successive, globally earliest impact times. Both
+        // participants keep their actual motion; a moving obstacle is never
+        // frozen at a different body's end-of-step pose. A finite budget leaves
+        // the world at the last safe time rather than integrating unchecked.
+        let mut remaining = dt;
+        let mut events = 0;
+        self.ccd_sweeps.resize(self.bodies.len(), None);
+        for _ in 0..128 {
+            for (index, slot) in self.bodies.iter().enumerate() {
+                self.ccd_sweeps[index] = slot.as_ref().map(|body| body_sweep(body, remaining));
+            }
+            for body in self.bodies.iter().flatten() {
+                let motion = self.ccd_sweeps[body.handle.index()].unwrap();
+                if let Some(proxy) = body.bvh_proxy {
+                    self.bvh
+                        .update(proxy, swept_bounds(&body.shape, motion), Vec2::ZERO);
+                }
+            }
+            let mut best: Option<(usize, usize, crate::narrowphase::SweepHit)> = None;
+            for &index in &self.ccd_bullets {
+                let Some(a) = self.bodies[index].as_ref() else {
+                    continue;
+                };
+                let motion_a = self.ccd_sweeps[index].unwrap();
+                let bounds = swept_bounds(&a.shape, motion_a);
+                let bodies = &self.bodies;
+                let sweeps = &self.ccd_sweeps;
+                let ignored = &self.ignored_pairs;
+                self.bvh.query_aabb(bounds, |other| {
+                    if other == index {
+                        return;
+                    }
+                    let Some(b) = bodies[other].as_ref() else {
+                        return;
+                    };
+                    if b.is_sensor
+                        || !a.filter.should_collide(b.filter)
+                        || ignored.contains(&ordered_pair(a.handle, b.handle))
+                    {
+                        return;
+                    }
+                    // Two bullets only need one ordered sweep.
+                    if b.is_dynamic() && b.is_bullet && other < index {
+                        return;
+                    }
+                    let motion_b = sweeps[other].unwrap();
+                    let Some(hit) = swept_contact_motion(&a.shape, motion_a, &b.shape, motion_b)
+                    else {
+                        return;
+                    };
+                    if best.as_ref().is_none_or(|&(old_a, old_b, old)| {
+                        hit.fraction < old.fraction
+                            || hit.fraction == old.fraction
+                                && (index.min(other), index.max(other))
+                                    < (old_a.min(old_b), old_a.max(old_b))
+                    }) {
+                        best = Some((index, other, hit));
+                    }
+                });
+            }
+            let Some((index_a, index_b, hit)) = best else {
+                for body in self.bodies.iter_mut().flatten() {
+                    advance_body(body, remaining);
+                }
+                return (events, 0.0);
             };
-            let sweep_aabb = shape_a.compute_aabb(tf0).union(shape_a.compute_aabb(tf1));
-            self.ccd_candidates.clear();
-            let candidates = &mut self.ccd_candidates;
-            self.bvh.query_aabb(sweep_aabb, |other_idx| {
-                if other_idx != idx {
-                    candidates.push(other_idx);
-                }
-            });
-
-            let mut min_toi = 1.0_f32;
-            let mut hit_other: Option<usize> = None;
-            for &other_idx in &self.ccd_candidates {
-                let Some(other) = self.bodies[other_idx].as_ref() else {
-                    continue;
+            let elapsed = remaining * hit.fraction;
+            for body in self.bodies.iter_mut().flatten() {
+                advance_body(body, elapsed);
+            }
+            remaining -= elapsed;
+            if hit.status == SweepStatus::ConservativeLimit {
+                return (events, remaining);
+            }
+            let (Some(a), Some(b)) =
+                crate::solver::get_pair_mut(&mut self.bodies, index_a, index_b)
+            else {
+                break;
+            };
+            let ra = hit.point - a.world_center_of_mass();
+            let rb = hit.point - b.world_center_of_mass();
+            let relative =
+                b.velocity_at_world_point(hit.point) - a.velocity_at_world_point(hit.point);
+            let vn = relative.dot(hit.normal);
+            let normal_mass = a.inv_mass
+                + b.inv_mass
+                + a.inv_inertia * ra.cross(hit.normal).powi(2)
+                + b.inv_inertia * rb.cross(hit.normal).powi(2);
+            if normal_mass > 1e-8 && vn < 0.0 {
+                let restitution = if -vn >= self.config.restitution_threshold {
+                    PhysicsMaterial::combine_restitution(a.material, b.material)
+                } else {
+                    0.0
                 };
-                if other.is_sensor
-                    || !filter_a.should_collide(other.filter)
-                    || self
-                        .ignored_pairs
-                        .contains(&ordered_pair(handle_a, other.handle))
-                {
-                    continue;
+                let normal_impulse = -(1.0 + restitution) * vn / normal_mass;
+                let impulse = hit.normal * normal_impulse;
+                a.apply_impulse_at_point(-impulse, hit.point);
+                b.apply_impulse_at_point(impulse, hit.point);
+                let tangent = hit.normal.perp();
+                let tangent_mass = a.inv_mass
+                    + b.inv_mass
+                    + a.inv_inertia * ra.cross(tangent).powi(2)
+                    + b.inv_inertia * rb.cross(tangent).powi(2);
+                if tangent_mass > 1e-8 {
+                    let vt = (b.velocity_at_world_point(hit.point)
+                        - a.velocity_at_world_point(hit.point))
+                    .dot(tangent);
+                    let friction_limit = PhysicsMaterial::combine_friction(a.material, b.material)
+                        .max(0.0)
+                        * normal_impulse;
+                    let tangent_impulse =
+                        tangent * (-vt / tangent_mass).clamp(-friction_limit, friction_limit);
+                    a.apply_impulse_at_point(-tangent_impulse, hit.point);
+                    b.apply_impulse_at_point(tangent_impulse, hit.point);
                 }
-                if let Some(toi) = swept_toi(&shape_a, tf0, tf1, &other.shape, other.transform()) {
-                    if toi < min_toi {
-                        min_toi = toi;
-                        hit_other = Some(other_idx);
-                    }
+                let pair = ordered_pair(a.handle, b.handle);
+                if self.prev_contact_pairs.insert(pair) {
+                    self.collision_events.push(CollisionEvent::Started {
+                        body_a: a.handle,
+                        body_b: b.handle,
+                        normal: hit.normal,
+                        point: hit.point,
+                        impact_speed: -vn,
+                    });
                 }
             }
-
-            if let Some(other_idx) = hit_other {
-                ccd_hits += 1;
-                let impact_tf = interpolate_sweep(tf0, tf1, min_toi);
-                // Place bullet at impact TOI and reflect/impulse off obstacle normal
-                let (other_shape, other_tf, other_rest) = match self.bodies[other_idx].as_ref() {
-                    Some(o) => (o.shape.clone(), o.transform(), o.material.restitution),
-                    None => continue,
-                };
-                if let Some(body) = self.bodies[idx].as_mut() {
-                    body.position = impact_tf.position;
-                    body.angle = impact_tf.rotation.radians();
-                    body.rotation = impact_tf.rotation;
-
-                    // Probe a small world-space distance beyond contact. A fixed
-                    // fraction of a long sweep can jump entirely through a wall.
-                    let probe_fraction = 1e-4 / (tf1.position - tf0.position).length().max(1e-4);
-                    let slightly_past =
-                        interpolate_sweep(tf0, tf1, (min_toi + probe_fraction).min(1.0));
-                    if let Some(m) = collide_shapes(
-                        body.handle,
-                        &body.shape,
-                        slightly_past,
-                        BodyHandle::INVALID,
-                        &other_shape,
-                        other_tf,
-                    ) {
-                        let vn = body.linear_velocity.dot(m.normal);
-                        if vn > 0.0 {
-                            let e = body.material.restitution.max(other_rest);
-                            body.linear_velocity -= m.normal * ((1.0 + e) * vn);
-                        }
-                    }
-                }
-            } else if let Some(body) = self.bodies[idx].as_mut() {
-                body.position = tf1.position;
-                body.angle = tf1.rotation.radians();
-                body.rotation = tf1.rotation;
+            events += 1;
+            // An impact can wake an entire constrained assembly during the
+            // remaining CCD interval, including joints to a sleeping body.
+            if sleep_enabled {
+                self.islands.rebuild(
+                    &self.bodies,
+                    &self.manifolds,
+                    &self.joints,
+                    &self.edited_bodies,
+                );
+                self.islands.wake(&mut self.bodies);
+            }
+            if remaining <= 0.0 {
+                return (events, 0.0);
             }
         }
-
-        ccd_hits
+        (events, remaining)
     }
 
     fn update_sleeping(&mut self, dt: f32) {
-        let lin_sq = self.config.sleep_linear_threshold * self.config.sleep_linear_threshold;
-        let ang_thr = self.config.sleep_angular_threshold;
-        let time_thr = self.config.sleep_time_threshold;
+        self.islands.sleep(
+            &mut self.bodies,
+            dt,
+            self.config.sleep_linear_threshold,
+            self.config.sleep_angular_threshold,
+            self.config.sleep_time_threshold,
+        );
+    }
 
-        for body in self.bodies.iter_mut().filter_map(|s| s.as_mut()) {
-            if !body.is_dynamic() || !body.can_sleep {
-                continue;
-            }
-            if body.linear_velocity.length_squared() < lin_sq
-                && body.angular_velocity.abs() < ang_thr
-            {
-                body.sleep_time += dt;
-                if body.sleep_time >= time_thr {
-                    body.put_to_sleep();
-                }
+    fn wake_neighbours(&mut self, handle: BodyHandle) {
+        let contacts = self
+            .manifolds
+            .iter()
+            .filter(|m| !m.is_sensor)
+            .map(|m| (m.body_a, m.body_b));
+        let joints = self
+            .joints
+            .iter()
+            .flatten()
+            .filter(|j| !j.broken)
+            .map(|j| (j.body_a, j.body_b));
+        for (a, b) in contacts.chain(joints) {
+            let other = if a == handle {
+                b
+            } else if b == handle {
+                a
             } else {
-                body.sleep_time = 0.0;
-                body.is_sleeping = false;
+                continue;
+            };
+            if let Some(body) = self
+                .bodies
+                .get_mut(other.index())
+                .and_then(Option::as_mut)
+                .filter(|b| b.handle == other && b.is_dynamic())
+            {
+                body.wake_up();
             }
         }
     }
@@ -959,6 +1201,9 @@ impl PhysicsWorld {
             warm_start: self.warm_start.clone(),
             contact_pairs: self.prev_contact_pairs.clone(),
             sensor_pairs: self.prev_sensor_pairs.clone(),
+            edited_bodies: self.edited_bodies.clone(),
+            edited_joints: self.edited_joints.clone(),
+            previous_sub_dt: self.previous_sub_dt,
         }
     }
 
@@ -976,13 +1221,15 @@ impl PhysicsWorld {
         self.warm_start.clone_from(&state.warm_start);
         self.prev_contact_pairs.clone_from(&state.contact_pairs);
         self.prev_sensor_pairs.clone_from(&state.sensor_pairs);
+        self.edited_bodies.clone_from(&state.edited_bodies);
+        self.edited_joints.clone_from(&state.edited_joints);
+        self.previous_sub_dt = state.previous_sub_dt;
         self.curr_contact_pairs.clear();
         self.curr_sensor_pairs.clear();
         self.active_proxies.clear();
         self.broadphase_pairs.clear();
         self.ignored_pairs.clear();
         self.ccd_bullets.clear();
-        self.ccd_candidates.clear();
         self.collision_events.clear();
         self.trigger_events.clear();
         self.bvh.clear();
@@ -1038,55 +1285,123 @@ impl PhysicsWorld {
 
     /// Returns all bodies containing `world_point` matching `filter`.
     pub fn point_query(&mut self, world_point: Vec2, filter: CollisionFilter) -> Vec<BodyHandle> {
-        self.synchronize_queries();
-        let query_aabb = Aabb2::from_center_half_extents(world_point, Vec2::splat(1e-3));
-        let mut candidates = Vec::new();
-        self.bvh.query_aabb(query_aabb, |idx| candidates.push(idx));
-
         let mut hits = Vec::new();
-        for idx in candidates {
-            if let Some(body) = self.bodies.get(idx).and_then(|s| s.as_ref()) {
-                if filter.should_collide(body.filter)
-                    && body.shape.contains_point(body.transform(), world_point)
-                {
-                    hits.push(body.handle);
-                }
-            }
-        }
+        self.point_query_into(world_point, filter, &mut hits);
         hits
     }
 
-    /// Picks the top-most dynamic (or any) body at `world_point`.
+    /// Replaces `hits`, retaining its capacity for repeated queries.
+    pub fn point_query_into(
+        &mut self,
+        world_point: Vec2,
+        filter: CollisionFilter,
+        hits: &mut Vec<BodyHandle>,
+    ) {
+        hits.clear();
+        self.point_query_visit(world_point, filter, |handle| hits.push(handle));
+    }
+
+    /// Visits exact point hits without allocating an intermediate result list.
+    pub fn point_query_visit(
+        &mut self,
+        world_point: Vec2,
+        filter: CollisionFilter,
+        mut visit: impl FnMut(BodyHandle),
+    ) {
+        if !finite_vec(world_point) {
+            return;
+        }
+        self.synchronize_queries();
+        let bodies = &self.bodies;
+        let region = Aabb2::from_center_half_extents(world_point, Vec2::splat(1e-3));
+        self.bvh.query_aabb(region, |index| {
+            let Some(body) = bodies.get(index).and_then(Option::as_ref) else {
+                return;
+            };
+            if filter.should_collide(body.filter)
+                && body.shape.contains_point(body.transform(), world_point)
+            {
+                visit(body.handle);
+            }
+        });
+    }
+
+    /// Picks the first matching body in spatial traversal order.
     pub fn pick_body(&mut self, world_point: Vec2, dynamic_only: bool) -> Option<BodyHandle> {
-        let hits = self.point_query(world_point, CollisionFilter::ALL);
-        for handle in hits {
-            if let Some(b) = self.body(handle) {
-                if !dynamic_only || b.is_dynamic() {
-                    return Some(handle);
-                }
-            }
+        if !finite_vec(world_point) {
+            return None;
         }
-        None
+        self.synchronize_queries();
+        let bodies = &self.bodies;
+        let mut hit = None;
+        let region = Aabb2::from_center_half_extents(world_point, Vec2::splat(1e-3));
+        self.bvh.query_aabb(region, |index| {
+            if hit.is_some() {
+                return;
+            }
+            let Some(body) = bodies.get(index).and_then(Option::as_ref) else {
+                return;
+            };
+            if (!dynamic_only || body.is_dynamic())
+                && CollisionFilter::ALL.should_collide(body.filter)
+                && body.shape.contains_point(body.transform(), world_point)
+            {
+                hit = Some(body.handle);
+            }
+        });
+        hit
     }
 
-    /// Queries all bodies whose AABB intersects `region`.
+    /// Queries all bodies whose tight AABB intersects `region`.
     pub fn aabb_query(&mut self, region: Aabb2, filter: CollisionFilter) -> Vec<BodyHandle> {
-        self.synchronize_queries();
-        let mut candidates = Vec::new();
-        self.bvh.query_aabb(region, |idx| candidates.push(idx));
         let mut hits = Vec::new();
-        for idx in candidates {
-            if let Some(body) = self.bodies.get(idx).and_then(|s| s.as_ref()) {
-                if filter.should_collide(body.filter) && body.aabb.intersects(region) {
-                    hits.push(body.handle);
-                }
-            }
-        }
+        self.aabb_query_into(region, filter, &mut hits);
         hits
     }
 
-    /// Sweeps `shape` from `start_tf` along unit `direction` up to `max_distance` and returns
-    /// the closest solid impact.
+    /// Replaces `hits`, retaining its capacity for repeated queries.
+    pub fn aabb_query_into(
+        &mut self,
+        region: Aabb2,
+        filter: CollisionFilter,
+        hits: &mut Vec<BodyHandle>,
+    ) {
+        hits.clear();
+        self.aabb_query_visit(region, filter, |handle| hits.push(handle));
+    }
+
+    /// Visits tight AABB hits directly. Query callbacks receive stable handles;
+    /// collect them when the caller needs to mutate the world afterward.
+    pub fn aabb_query_visit(
+        &mut self,
+        region: Aabb2,
+        filter: CollisionFilter,
+        mut visit: impl FnMut(BodyHandle),
+    ) {
+        if !finite_vec(region.min)
+            || !finite_vec(region.max)
+            || region.min.x > region.max.x
+            || region.min.y > region.max.y
+        {
+            return;
+        }
+        self.synchronize_queries();
+        let bodies = &self.bodies;
+        self.bvh.query_aabb(region, |index| {
+            let Some(body) = bodies.get(index).and_then(Option::as_ref) else {
+                return;
+            };
+            if filter.should_collide(body.filter) && body.aabb.intersects(region) {
+                visit(body.handle);
+            }
+        });
+    }
+
+    /// Sweeps `shape` along `direction` up to `max_distance` and returns the
+    /// nearest safe stopping point, including an impact exactly at the endpoint.
+    /// Inspect the returned status for a contact versus a conservative numeric limit.
+    /// Initial overlaps block only motion into the obstacle. Equal-distance
+    /// hits use handle order, independent of BVH rotations.
     pub fn shape_cast(
         &mut self,
         shape: &Shape2D,
@@ -1096,176 +1411,135 @@ impl PhysicsWorld {
         filter: CollisionFilter,
         ignore_body: Option<BodyHandle>,
     ) -> Option<ShapeCastHit> {
-        self.synchronize_queries();
+        if !max_distance.is_finite()
+            || max_distance <= 0.0
+            || !finite_vec(direction)
+            || !finite_vec(start_tf.position)
+        {
+            return None;
+        }
         let dir = direction.normalize_or_zero();
-        if !max_distance.is_finite() || max_distance <= 0.0 || dir.length_squared() < 0.5 {
+        if dir.length_squared() < 0.5 {
             return None;
         }
         let end_tf = Transform2D {
             position: start_tf.position + dir * max_distance,
             rotation: start_tf.rotation,
         };
-        let sweep_aabb = shape
-            .compute_aabb(start_tf)
-            .union(shape.compute_aabb(end_tf))
-            .expanded(0.05);
-
-        let mut candidates = Vec::new();
-        self.bvh.query_aabb(sweep_aabb, |idx| candidates.push(idx));
-
+        if !finite_vec(end_tf.position) {
+            return None;
+        }
+        self.synchronize_queries();
+        let bounds = shape.compute_aabb(start_tf).expanded(1e-4);
+        let bodies = &self.bodies;
         let mut best: Option<ShapeCastHit> = None;
-        let mut best_toi = max_distance;
-
-        for idx in candidates {
-            let Some(body) = self.bodies.get(idx).and_then(|s| s.as_ref()) else {
-                continue;
-            };
-            if body.is_sensor
-                || Some(body.handle) == ignore_body
-                || !filter.should_collide(body.filter)
-            {
-                continue;
-            }
-            let body_tf = body.transform();
-            // Already overlapping at t = 0
-            if let Some(m) = collide_shapes(
-                BodyHandle::INVALID,
-                shape,
-                start_tf,
-                body.handle,
-                &body.shape,
-                body_tf,
-            ) {
-                let pt = m.points.first().map_or(start_tf.position, |p| p.position);
-                // Normal points from cast shape -> hit body; outward from hit body is -m.normal
-                let outward = -m.normal;
-                if outward.dot(dir) < 0.0 {
-                    return Some(ShapeCastHit {
-                        body: body.handle,
-                        toi: 0.0,
-                        point: pt,
-                        normal: outward,
-                    });
+        self.bvh
+            .query_swept_aabb(bounds, dir, max_distance, |index, limit| {
+                let Some(body) = bodies.get(index).and_then(Option::as_ref) else {
+                    return limit;
+                };
+                if body.is_sensor
+                    || Some(body.handle) == ignore_body
+                    || !filter.should_collide(body.filter)
+                {
+                    return limit;
                 }
-                continue;
-            }
-
-            let cur_end = Transform2D {
-                position: start_tf.position + dir * best_toi,
-                rotation: start_tf.rotation,
-            };
-            let frac = swept_toi(shape, start_tf, cur_end, &body.shape, body_tf).or_else(|| {
-                // Fine linear sweep for short casts (< 0.5 * bounding_radius)
-                let steps = 8;
-                let mut prev = 0.0_f32;
-                for s in 1..=steps {
-                    let t = s as f32 / steps as f32;
-                    let tf_t = start_tf.interpolate(cur_end, t);
-                    if collide_shapes(
-                        BodyHandle::INVALID,
-                        shape,
-                        tf_t,
-                        body.handle,
-                        &body.shape,
-                        body_tf,
-                    )
-                    .is_some()
-                    {
-                        let mut lo = prev;
-                        let mut hi = t;
-                        for _ in 0..6 {
-                            let mid = 0.5 * (lo + hi);
-                            if collide_shapes(
-                                BodyHandle::INVALID,
-                                shape,
-                                start_tf.interpolate(cur_end, mid),
-                                body.handle,
-                                &body.shape,
-                                body_tf,
-                            )
-                            .is_some()
-                            {
-                                hi = mid;
-                            } else {
-                                lo = mid;
-                            }
-                        }
-                        return Some(lo);
-                    }
-                    prev = t;
-                }
-                None
-            });
-
-            if let Some(t_frac) = frac {
-                let hit_dist = t_frac * best_toi;
-                let probe_fraction = 1e-4 / best_toi.max(1e-4);
-                let probe = start_tf.interpolate(cur_end, (t_frac + probe_fraction).min(1.0));
-                if let Some(m) = collide_shapes(
+                if let Some(contact) = collide_shapes(
                     BodyHandle::INVALID,
                     shape,
-                    probe,
+                    start_tf,
                     body.handle,
                     &body.shape,
-                    body_tf,
+                    body.transform(),
                 ) {
-                    if hit_dist < best_toi {
-                        best_toi = hit_dist;
-                        let pt = m
-                            .points
-                            .first()
-                            .map_or(start_tf.position + dir * hit_dist, |p| p.position);
+                    if contact.normal.dot(dir) > 1e-6
+                        && best.is_none_or(|old| old.toi > 0.0 || body.handle < old.body)
+                    {
                         best = Some(ShapeCastHit {
                             body: body.handle,
-                            toi: hit_dist,
-                            point: pt,
-                            normal: -m.normal,
+                            toi: 0.0,
+                            point: contact
+                                .points
+                                .first()
+                                .map_or(start_tf.position, |p| p.position),
+                            normal: -contact.normal,
+                            status: SweepStatus::Impact,
                         });
                     }
+                    return best.map_or(limit, |hit| hit.toi);
                 }
-            }
-        }
+                let end = Transform2D {
+                    position: start_tf.position + dir * limit,
+                    rotation: start_tf.rotation,
+                };
+                let Some(hit) = swept_contact_relative(
+                    shape,
+                    start_tf,
+                    end,
+                    &body.shape,
+                    body.transform(),
+                    body.transform(),
+                ) else {
+                    return limit;
+                };
+                if hit.fraction == 0.0 && hit.normal.dot(dir) <= 1e-6 {
+                    return limit;
+                }
+                let distance = hit.fraction * limit;
+                if best.is_none_or(|old| {
+                    distance < old.toi || distance == old.toi && body.handle < old.body
+                }) {
+                    best = Some(ShapeCastHit {
+                        body: body.handle,
+                        toi: distance,
+                        point: hit.point,
+                        normal: -hit.normal,
+                        status: hit.status,
+                    });
+                }
+                best.map_or(limit, |hit| hit.toi)
+            });
         best
     }
 
-    /// Finds the nearest surface point on any solid body within `max_radius` of `query_point`.
+    /// Projects `query_point` onto the nearest solid shape within `max_radius`.
+    /// A point inside a solid projects to itself at distance zero. The search
+    /// radius is inclusive; equal-distance hits use stable handle order.
     pub fn closest_point(
         &mut self,
         query_point: Vec2,
         max_radius: f32,
         filter: CollisionFilter,
     ) -> Option<ClosestPointHit> {
-        if !max_radius.is_finite() || max_radius < 0.0 {
+        if !max_radius.is_finite() || max_radius < 0.0 || !finite_vec(query_point) {
             return None;
         }
         self.synchronize_queries();
-        let region =
-            Aabb2::from_center_half_extents(query_point, Vec2::splat(max_radius.max(0.01)));
-        let mut candidates = Vec::new();
-        self.bvh.query_aabb(region, |idx| candidates.push(idx));
-
+        let region = Aabb2::from_center_half_extents(query_point, Vec2::splat(max_radius));
+        let bodies = &self.bodies;
         let mut best: Option<ClosestPointHit> = None;
-        let mut best_d2 = max_radius * max_radius;
-
-        for idx in candidates {
-            let Some(body) = self.bodies.get(idx).and_then(|s| s.as_ref()) else {
-                continue;
+        let mut best_distance = max_radius;
+        self.bvh.query_aabb(region, |index| {
+            let Some(body) = bodies.get(index).and_then(Option::as_ref) else {
+                return;
             };
             if body.is_sensor || !filter.should_collide(body.filter) {
-                continue;
+                return;
             }
-            let tf = body.transform();
-            let closest = closest_point_on_shape(&body.shape, tf, query_point);
-            let d2 = closest.distance_squared(query_point);
-            if d2 < best_d2 {
-                best_d2 = d2;
+            let point = closest_point_on_shape(&body.shape, body.transform(), query_point);
+            let delta = point - query_point;
+            let distance = delta.x.hypot(delta.y);
+            if distance <= best_distance
+                && best.is_none_or(|old| distance < old.distance || body.handle < old.body)
+            {
+                best_distance = distance;
                 best = Some(ClosestPointHit {
                     body: body.handle,
-                    point: closest,
-                    distance: d2.sqrt(),
+                    point,
+                    distance,
                 });
             }
-        }
+        });
         best
     }
 }
@@ -1328,5 +1602,65 @@ fn ordered_pair(a: BodyHandle, b: BodyHandle) -> (BodyHandle, BodyHandle) {
         (a, b)
     } else {
         (b, a)
+    }
+}
+
+#[inline]
+fn finite_vec(value: Vec2) -> bool {
+    value.x.is_finite() && value.y.is_finite()
+}
+
+fn predicted_transform(body: &RigidBody, dt: f32) -> Transform2D {
+    if body.is_static() || body.is_sleeping {
+        return body.transform();
+    }
+    let rotation = Rot2::from_radians(body.angle + body.angular_velocity * dt);
+    let center = body.world_center_of_mass() + body.linear_velocity * dt;
+    Transform2D {
+        position: center - rotation.rotate(body.local_center_of_mass),
+        rotation,
+    }
+}
+
+fn advance_body(body: &mut RigidBody, dt: f32) {
+    if body.is_static() || body.is_sleeping {
+        return;
+    }
+    let transform = predicted_transform(body, dt);
+    body.position = transform.position;
+    body.rotation = transform.rotation;
+    body.angle += body.angular_velocity * dt;
+}
+
+fn body_sweep(body: &RigidBody, dt: f32) -> ShapeSweep {
+    let moving = !body.is_static() && !body.is_sleeping;
+    ShapeSweep {
+        start: body.transform(),
+        linear_displacement: if moving {
+            body.linear_velocity * dt
+        } else {
+            Vec2::ZERO
+        },
+        angular_displacement: if moving {
+            body.angular_velocity * dt
+        } else {
+            0.0
+        },
+        local_center: body.local_center_of_mass,
+    }
+}
+
+fn swept_bounds(shape: &Shape2D, motion: ShapeSweep) -> Aabb2 {
+    if motion.angular_displacement == 0.0 {
+        shape
+            .compute_aabb(motion.start)
+            .union(shape.compute_aabb(motion.transform_at(1.0)))
+    } else {
+        let center = motion.start.transform_point(motion.local_center);
+        let radius = Vec2::splat(shape.bounding_radius_about(motion.local_center));
+        Aabb2::from_center_half_extents(center, radius).union(Aabb2::from_center_half_extents(
+            center + motion.linear_displacement,
+            radius,
+        ))
     }
 }

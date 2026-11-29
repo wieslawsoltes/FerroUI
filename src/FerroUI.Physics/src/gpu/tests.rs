@@ -1,0 +1,315 @@
+use super::*;
+use crate::math::{Aabb2, Vec2};
+
+fn config() -> ParticleConfig {
+    ParticleConfig {
+        gravity: Vec2::ZERO,
+        bounds: Aabb2::new(Vec2::new(-10.0, -10.0), Vec2::new(10.0, 10.0)),
+        particle_radius: 0.1,
+        damping: 1.0,
+        substeps: 1,
+        ..ParticleConfig::default()
+    }
+}
+
+#[test]
+fn gpu_resident_steps_preserve_ping_pong_state_until_explicit_readback() {
+    let Some(mut solver) = GpuParticleSolver::try_new(1) else {
+        eprintln!("GPU resident-step test skipped: no compatible adapter");
+        return;
+    };
+    assert!(solver.try_upload_particles(&[GpuParticle {
+        vel: [3.0, -1.0],
+        ..Default::default()
+    }]));
+    assert!(solver.max_particle_count() >= solver.particle_count());
+    assert!(solver.max_obstacle_count() >= INITIAL_GPU_OBSTACLES);
+    let context = solver.context();
+    assert!(GpuParticleSolver::try_with_context(
+        GpuPhysicsContext::from_existing(
+            context.device.clone(),
+            context.queue.clone(),
+            context.info.clone(),
+        ),
+        usize::MAX,
+    )
+    .is_none());
+    for _ in 0..3 {
+        assert!(solver.step_gpu(&config(), &[], 0.1).is_gpu);
+        assert_eq!(solver.particle_count(), 1);
+        assert!(solver.particle_buffer().size() >= std::mem::size_of::<GpuParticle>() as u64);
+    }
+    let mut out = Vec::new();
+    assert!(solver.readback_particles(&mut out));
+    assert!((out[0].pos[0] - 0.9).abs() < 1e-5);
+    assert!((out[0].pos[1] + 0.3).abs() < 1e-5);
+    let previous = out.clone();
+    let mut invalid = config();
+    invalid.particle_radius = 20.0;
+    solver.step_gpu(&invalid, &[], 1.0);
+    assert!(solver.readback_particles(&mut out));
+    assert_eq!(out, previous);
+
+    let mut underflow = config();
+    underflow.substeps = 2;
+    underflow.damping = 0.5;
+    let stats = solver.step_gpu(&underflow, &[], f32::from_bits(1));
+    assert_eq!(stats.step_us, 0);
+    assert!(solver.readback_particles(&mut out));
+    assert_eq!(out, previous);
+
+    solver.upload_particles(&[]);
+    assert!(solver.readback_particles(&mut out));
+    assert!(out.is_empty());
+}
+
+#[test]
+fn gpu_handles_obstacles_beyond_the_original_fixed_capacity_and_coincident_centers() {
+    let Some(mut solver) = GpuParticleSolver::try_new(1) else {
+        eprintln!("GPU obstacle test skipped: no compatible adapter");
+        return;
+    };
+    let mut obstacles = vec![
+        ParticleObstacle {
+            center: [100.0, 100.0],
+            radius: 1.0,
+            restitution: 0.0,
+        };
+        129
+    ];
+    obstacles[128].center = [0.0, 0.0];
+    solver.upload_particles(&[GpuParticle::default()]);
+    let mut out = Vec::new();
+    solver.step_and_readback(&config(), &obstacles, 1.0 / 60.0, &mut out);
+    assert_eq!(out.len(), 1);
+    assert!((out[0].pos[0] - 1.1).abs() < 1e-5);
+    assert_eq!(out[0].pos[1], 0.0);
+}
+
+#[test]
+fn gpu_pair_correction_keeps_particles_outside_solid_obstacles() {
+    let Some(mut solver) = GpuParticleSolver::try_new(2) else {
+        eprintln!("GPU final obstacle projection test skipped: no compatible adapter");
+        return;
+    };
+    let mut config = config();
+    config.stiffness = 1.0;
+    solver.upload_particles(&[
+        GpuParticle {
+            pos: [0.91, 0.0],
+            ..Default::default()
+        },
+        GpuParticle {
+            pos: [1.01, 0.0],
+            ..Default::default()
+        },
+    ]);
+    let obstacle = ParticleObstacle {
+        center: [0.0, 0.0],
+        radius: 0.8,
+        restitution: 0.0,
+    };
+    let mut out = Vec::new();
+    solver.step_and_readback(&config, &[obstacle], 0.01, &mut out);
+    assert_eq!(out.len(), 2);
+    assert!(out.iter().all(|particle| particle.pos[0] >= 0.9 - 1e-6));
+}
+
+#[test]
+fn gpu_viscosity_preserves_rest_after_an_inelastic_pair_collision() {
+    let Some(mut solver) = GpuParticleSolver::try_new(2) else {
+        eprintln!("GPU pair dissipation test skipped: no compatible adapter");
+        return;
+    };
+    let mut config = config();
+    config.stiffness = 0.0;
+    config.restitution = 0.0;
+    config.viscosity = 0.25;
+    solver.upload_particles(&[
+        GpuParticle {
+            pos: [-0.05, 0.0],
+            vel: [1.0, 0.0],
+            ..Default::default()
+        },
+        GpuParticle {
+            pos: [0.05, 0.0],
+            vel: [-1.0, 0.0],
+            ..Default::default()
+        },
+    ]);
+    let mut out = Vec::new();
+    solver.step_and_readback(&config, &[], 0.01, &mut out);
+    assert_eq!(out.len(), 2);
+    assert!(out
+        .iter()
+        .all(|particle| particle.vel.iter().all(|velocity| velocity.abs() < 1e-6)));
+}
+
+#[test]
+fn gpu_rigid_readback_reuses_output_and_rejects_invalid_input_atomically() {
+    let Some(mut integrator) = GpuRigidBatchIntegrator::try_new() else {
+        eprintln!("GPU retained AABB output test skipped: no compatible adapter");
+        return;
+    };
+    let mut bodies = vec![
+        GpuRigidBodyRecord {
+            vel: [2.0, 0.0],
+            inv_mass: 1.0,
+            gravity_scale: 1.0,
+            ..Default::default()
+        };
+        17
+    ];
+    let mut aabbs = Vec::with_capacity(32);
+    let pointer = aabbs.as_ptr();
+    for _ in 0..2 {
+        assert!(integrator.integrate_batch_into(
+            &mut bodies,
+            &[0.5; 17],
+            [0.0, 0.0],
+            0.1,
+            &mut aabbs
+        ));
+        assert_eq!(aabbs.as_ptr(), pointer);
+        assert_eq!(aabbs.len(), 17);
+    }
+    assert!((bodies[0].pos[0] - 0.4).abs() < 1e-6);
+    assert!((aabbs[0].min_xy[0] + 0.1).abs() < 1e-6);
+    let previous = bodies.clone();
+    assert!(!integrator.integrate_batch_into(
+        &mut bodies,
+        &[f32::NAN; 17],
+        [0.0, 0.0],
+        0.1,
+        &mut aabbs
+    ));
+    assert_eq!(bodies, previous);
+    assert!(aabbs.is_empty());
+}
+
+#[test]
+fn gpu_rigid_resident_steps_consume_force_once_and_preserve_static_records() {
+    let Some(mut integrator) = GpuRigidBatchIntegrator::try_new() else {
+        eprintln!("GPU rigid resident-step test skipped: no compatible adapter");
+        return;
+    };
+    let input = [
+        GpuRigidBodyRecord {
+            vel: [2.0, 0.0],
+            force: [10.0, 0.0],
+            inv_mass: 1.0,
+            gravity_scale: 1.0,
+            ..Default::default()
+        },
+        GpuRigidBodyRecord {
+            pos: [5.0, 6.0],
+            vel: [9.0, 9.0],
+            ..Default::default()
+        },
+    ];
+    assert!(integrator.upload_bodies(&input, &[0.5, 1.0]));
+    assert_eq!(integrator.body_count(), 2);
+    assert!(integrator.max_body_count() >= integrator.body_count());
+    for _ in 0..3 {
+        assert!(integrator.step_gpu([0.0, 0.0], 0.1));
+    }
+    assert!(
+        integrator.body_buffer().size() >= 2 * std::mem::size_of::<GpuRigidBodyRecord>() as u64
+    );
+    assert!(integrator.aabb_buffer().size() >= 2 * std::mem::size_of::<GpuAabbRecord>() as u64);
+    let mut bodies = Vec::with_capacity(2);
+    let mut aabbs = Vec::with_capacity(2);
+    assert!(integrator.readback_bodies(&mut bodies, &mut aabbs));
+    assert!((bodies[0].pos[0] - 0.9).abs() < 1e-5);
+    assert_eq!(bodies[0].vel, [3.0, 0.0]);
+    assert_eq!(bodies[0].force, [0.0, 0.0]);
+    assert_eq!(bodies[1], input[1]);
+    assert!((aabbs[0].min_xy[0] - 0.4).abs() < 1e-5);
+    assert_eq!(aabbs[1].min_xy, [4.0, 5.0]);
+    let previous = bodies.clone();
+    assert!(!integrator.step_gpu([0.0, 0.0], f32::NAN));
+    assert!(!integrator.upload_bodies(&input, &[f32::NAN, 1.0]));
+    assert!(integrator.readback_bodies(&mut bodies, &mut aabbs));
+    assert_eq!(bodies, previous);
+    assert!(integrator.upload_bodies(&[], &[]));
+    assert!(integrator.readback_bodies(&mut bodies, &mut aabbs));
+    assert!(bodies.is_empty() && aabbs.is_empty());
+}
+
+#[test]
+fn gpu_capacity_growth_clamps_to_binding_limit_without_rejecting_valid_records() {
+    let limits = wgpu::Limits::default();
+    let stride = std::mem::size_of::<GpuRigidBodyRecord>();
+    let maximum = record_limit(&limits, stride, true);
+    assert_eq!(maximum, 2_796_202);
+    // The next power of two would allocate a 192 MiB binding on a 128 MiB
+    // device. The requested 96 MiB batch is valid and must remain usable.
+    let capacity = buffer_capacity(2_097_153, 256, maximum).unwrap();
+    assert_eq!(capacity, maximum);
+    assert!(capacity as u64 * stride as u64 <= limits.max_storage_buffer_binding_size);
+    assert_eq!(buffer_capacity(maximum + 1, 256, maximum), None);
+    assert_eq!(buffer_capacity(17, 256, maximum), Some(256));
+}
+
+#[test]
+fn gpu_capacity_respects_both_allocation_and_binding_limits() {
+    let mut limits = wgpu::Limits {
+        max_buffer_size: 1_000,
+        max_storage_buffer_binding_size: 4_096,
+        ..Default::default()
+    };
+    let stride = std::mem::size_of::<GpuRigidBodyRecord>();
+    assert_eq!(record_limit(&limits, stride, true), 20);
+    limits.max_buffer_size = 4_096;
+    limits.max_storage_buffer_binding_size = 1_000;
+    assert_eq!(record_limit(&limits, stride, true), 20);
+    assert_eq!(buffer_capacity(1, 0, 20), Some(20));
+    assert_eq!(buffer_capacity(21, 0, 20), None);
+    assert_eq!(buffer_capacity(0, 0, 0), Some(0));
+    assert_eq!(buffer_capacity(1, 0, 0), None);
+    assert_eq!(buffer_capacity(usize::MAX, 0, 20), None);
+    assert_eq!(buffer_capacity(usize::MAX, 0, usize::MAX), Some(usize::MAX));
+}
+
+#[test]
+fn gpu_dispatch_limits_reject_counts_without_integer_overflow() {
+    let limits = wgpu::Limits {
+        max_compute_workgroups_per_dimension: 2,
+        ..Default::default()
+    };
+    let maximum = record_limit(&limits, std::mem::size_of::<GpuParticle>(), true);
+    assert_eq!(maximum, 128);
+    assert_eq!(buffer_capacity(65, 64, maximum), Some(128));
+    assert_eq!(buffer_capacity(129, 64, maximum), None);
+    assert_eq!(workgroups(0, 2), Some(0));
+    assert_eq!(workgroups(64, 2), Some(1));
+    assert_eq!(workgroups(65, 2), Some(2));
+    assert_eq!(workgroups(128, 2), Some(2));
+    assert_eq!(workgroups(129, 2), None);
+    assert_eq!(workgroups(usize::MAX, 2), None);
+    assert_eq!(workgroups(u32::MAX as usize, u32::MAX), Some(67_108_864));
+    let default = wgpu::Limits::default();
+    assert_eq!(
+        record_limit(&default, std::mem::size_of::<GpuParticle>(), true),
+        4_194_240
+    );
+    assert_eq!(
+        workgroups(4_194_241, default.max_compute_workgroups_per_dimension),
+        None
+    );
+}
+
+#[test]
+fn gpu_compute_requirements_reject_underspecified_devices() {
+    let mut limits = wgpu::Limits::default();
+    let uniform_bytes = std::mem::size_of::<SimUniforms>();
+    assert!(supports_compute(&limits, 5, uniform_bytes));
+    limits.max_storage_buffers_per_shader_stage = 4;
+    assert!(!supports_compute(&limits, 5, uniform_bytes));
+    limits.max_storage_buffers_per_shader_stage = 5;
+    limits.max_compute_workgroup_size_x = 63;
+    assert!(!supports_compute(&limits, 5, uniform_bytes));
+    limits.max_compute_workgroup_size_x = 64;
+    limits.max_uniform_buffer_binding_size = uniform_bytes as u64 - 1;
+    assert!(!supports_compute(&limits, 5, uniform_bytes));
+}

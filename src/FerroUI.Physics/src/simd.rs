@@ -3,8 +3,13 @@
 //!
 //! Automatically selects:
 //! - **ARM NEON** (`128-bit`, 4x `f32`) on `aarch64` (Apple Silicon, ARM64 Linux/Android/Windows)
-//! - **AVX2 + FMA** (`256-bit`, 8x `f32`) or **SSE2** (`128-bit`, 4x `f32`) on `x86_64`
+//! - **AVX2** (`256-bit`, 8x `f32`) or **SSE2** (`128-bit`, 4x `f32`) on `x86_64`
 //! - **Auto-vectorized scalar** fallback on all other targets (e.g., WebAssembly)
+
+#[cfg(test)]
+mod tests;
+#[cfg(all(feature = "simd", target_arch = "x86_64"))]
+mod x86;
 
 /// Active hardware SIMD acceleration backend detected on this CPU.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -145,7 +150,69 @@ pub fn integrate_rigid_velocities_soa(
         return;
     }
 
+    #[cfg(all(feature = "simd", target_arch = "x86_64"))]
+    {
+        // SAFETY: runtime dispatch verifies AVX2; SSE2 is mandatory on x86_64.
+        // Every input is bounded to the same shared prefix.
+        unsafe {
+            let kernel = if std::arch::is_x86_feature_detected!("avx2") {
+                x86::integrate_rigid_avx2
+            } else {
+                x86::integrate_rigid_sse2
+            };
+            kernel(
+                &mut vx[..n],
+                &mut vy[..n],
+                &fx[..n],
+                &fy[..n],
+                &inv_mass[..n],
+                &gravity_scale[..n],
+                &damping[..n],
+                gx,
+                gy,
+                dt,
+            );
+        }
+        return;
+    }
+
     #[allow(unreachable_code)]
+    integrate_rigid_velocities_scalar(
+        &mut vx[..n],
+        &mut vy[..n],
+        &fx[..n],
+        &fy[..n],
+        &inv_mass[..n],
+        &gravity_scale[..n],
+        &damping[..n],
+        gx,
+        gy,
+        dt,
+    );
+}
+
+/// Portable reference kernel. Entries with nonpositive inverse mass retain
+/// their exact velocity, including kinematic velocities supplied by a host.
+pub fn integrate_rigid_velocities_scalar(
+    vx: &mut [f32],
+    vy: &mut [f32],
+    fx: &[f32],
+    fy: &[f32],
+    inv_mass: &[f32],
+    gravity_scale: &[f32],
+    damping: &[f32],
+    gx: f32,
+    gy: f32,
+    dt: f32,
+) {
+    let n = vx
+        .len()
+        .min(vy.len())
+        .min(fx.len())
+        .min(fy.len())
+        .min(inv_mass.len())
+        .min(gravity_scale.len())
+        .min(damping.len());
     for i in 0..n {
         let im = inv_mass[i];
         if im > 0.0 {
@@ -170,7 +237,9 @@ pub fn apply_radial_field_soa(
     dt: f32,
 ) {
     let n = px.len().min(py.len()).min(vx.len()).min(vy.len());
+    #[cfg(all(feature = "simd", any(target_arch = "aarch64", target_arch = "x86_64")))]
     let r2_max = radius * radius;
+    #[cfg(all(feature = "simd", any(target_arch = "aarch64", target_arch = "x86_64")))]
     let strength_dt = strength * dt;
 
     #[cfg(all(feature = "simd", target_arch = "aarch64"))]
@@ -191,7 +260,59 @@ pub fn apply_radial_field_soa(
         return;
     }
 
+    #[cfg(all(feature = "simd", target_arch = "x86_64"))]
+    {
+        // SAFETY: runtime dispatch verifies AVX2; SSE2 is mandatory on x86_64.
+        unsafe {
+            let kernel = if std::arch::is_x86_feature_detected!("avx2") {
+                x86::apply_radial_avx2
+            } else {
+                x86::apply_radial_sse2
+            };
+            kernel(
+                &px[..n],
+                &py[..n],
+                &mut vx[..n],
+                &mut vy[..n],
+                cx,
+                cy,
+                strength_dt,
+                r2_max,
+            );
+        }
+        return;
+    }
+
     #[allow(unreachable_code)]
+    apply_radial_field_scalar(
+        &px[..n],
+        &py[..n],
+        &mut vx[..n],
+        &mut vy[..n],
+        cx,
+        cy,
+        strength,
+        radius,
+        dt,
+    );
+}
+
+/// Portable radial-field reference kernel, with the same finite-distance
+/// threshold and open radius boundary as the hardware kernels.
+pub fn apply_radial_field_scalar(
+    px: &[f32],
+    py: &[f32],
+    vx: &mut [f32],
+    vy: &mut [f32],
+    cx: f32,
+    cy: f32,
+    strength: f32,
+    radius: f32,
+    dt: f32,
+) {
+    let n = px.len().min(py.len()).min(vx.len()).min(vy.len());
+    let r2_max = radius * radius;
+    let strength_dt = strength * dt;
     for i in 0..n {
         let dx = cx - px[i];
         let dy = cy - py[i];
@@ -389,8 +510,12 @@ unsafe fn apply_radial_field_neon(
 
         let cur_vx = vld1q_f32(vx.as_ptr().add(i));
         let cur_vy = vld1q_f32(vy.as_ptr().add(i));
-        vst1q_f32(vx.as_mut_ptr().add(i), vfmaq_f32(cur_vx, dx, scale));
-        vst1q_f32(vy.as_mut_ptr().add(i), vfmaq_f32(cur_vy, dy, scale));
+        // Mask the result as well: an inactive displacement can overflow to
+        // infinity, for which multiplying by a zero scale still produces NaN.
+        let next_vx = vbslq_f32(active, vfmaq_f32(cur_vx, dx, scale), cur_vx);
+        let next_vy = vbslq_f32(active, vfmaq_f32(cur_vy, dy, scale), cur_vy);
+        vst1q_f32(vx.as_mut_ptr().add(i), next_vx);
+        vst1q_f32(vy.as_mut_ptr().add(i), next_vy);
     }
 
     for i in (chunks * 4)..n {

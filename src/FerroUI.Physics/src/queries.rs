@@ -4,6 +4,7 @@
 use crate::body::{BodyHandle, RigidBody};
 use crate::material::CollisionFilter;
 use crate::math::{Aabb2, Ray2, Transform2D, Vec2};
+use crate::narrowphase::SweepStatus;
 use crate::shapes::Shape2D;
 
 /// Result of a raycast hitting a rigid body.
@@ -18,16 +19,19 @@ pub struct RayHit {
     pub normal: Vec2,
 }
 
-/// Result of a swept [`Shape2D`] cast hitting a rigid body.
+/// Result of a swept [`Shape2D`] cast. Inspect `status` to distinguish a
+/// contact from a conservative numeric stopping bound.
 #[derive(Clone, Copy, Debug)]
 pub struct ShapeCastHit {
     pub body: BodyHandle,
-    /// Distance traveled along the cast direction before first impact (`0.0..=max_toi`).
+    /// Safe distance traveled along the cast direction (`0.0..=max_toi`).
     pub toi: f32,
     /// Approximate world-space impact point.
     pub point: Vec2,
     /// Outward surface normal of the hit body pointing toward the cast shape.
     pub normal: Vec2,
+    /// Whether the cast reached contact or exhausted its numeric progress budget.
+    pub status: SweepStatus,
 }
 
 /// Result of a nearest-point query against rigid bodies.
@@ -41,31 +45,74 @@ pub struct ClosestPointHit {
 /// Lifecycle collision event emitted between two solid bodies.
 #[derive(Clone, Copy, Debug)]
 pub enum CollisionEvent {
-    Started { body_a: BodyHandle, body_b: BodyHandle, normal: Vec2, point: Vec2, impact_speed: f32 },
-    Persisted { body_a: BodyHandle, body_b: BodyHandle, normal: Vec2, point: Vec2 },
-    Ended { body_a: BodyHandle, body_b: BodyHandle },
+    Started {
+        body_a: BodyHandle,
+        body_b: BodyHandle,
+        normal: Vec2,
+        point: Vec2,
+        impact_speed: f32,
+    },
+    Persisted {
+        body_a: BodyHandle,
+        body_b: BodyHandle,
+        normal: Vec2,
+        point: Vec2,
+    },
+    Ended {
+        body_a: BodyHandle,
+        body_b: BodyHandle,
+    },
 }
 
 /// Sensor / trigger overlap event emitted when at least one colliding body has `is_sensor = true`.
 #[derive(Clone, Copy, Debug)]
 pub enum TriggerEvent {
-    Entered { sensor: BodyHandle, other: BodyHandle },
-    Exited { sensor: BodyHandle, other: BodyHandle },
+    Entered {
+        sensor: BodyHandle,
+        other: BodyHandle,
+    },
+    Exited {
+        sensor: BodyHandle,
+        other: BodyHandle,
+    },
 }
 
 /// Programmable spatial force field applied to dynamic bodies each substep.
 #[derive(Clone, Debug)]
 pub enum ForceField {
     /// Radial point gravity/magnet (`strength > 0` attracts toward `center`, `< 0` repels).
-    Radial { center: Vec2, strength: f32, radius: f32, falloff_power: f32 },
+    Radial {
+        center: Vec2,
+        strength: f32,
+        radius: f32,
+        falloff_power: f32,
+    },
     /// True inverse-square Newtonian orbital gravity (`a = mu / max(r, min_radius)^2`) for stable Keplerian orbits.
-    NewtonianGravity { center: Vec2, mu: f32, min_radius: f32, max_radius: f32 },
+    NewtonianGravity {
+        center: Vec2,
+        mu: f32,
+        min_radius: f32,
+        max_radius: f32,
+    },
     /// Swirl/vortex around `center` combining tangential spin and inward pull.
-    Vortex { center: Vec2, tangent_strength: f32, inward_strength: f32, radius: f32 },
+    Vortex {
+        center: Vec2,
+        tangent_strength: f32,
+        inward_strength: f32,
+        radius: f32,
+    },
     /// Uniform directional wind/thrust inside an optional AABB (`None` = global).
-    Wind { acceleration: Vec2, region: Option<Aabb2> },
+    Wind {
+        acceleration: Vec2,
+        region: Option<Aabb2>,
+    },
     /// Fluid buoyancy zone applying Archimedes lift + linear/angular drag to bodies inside `region`.
-    Buoyancy { region: Aabb2, fluid_density: f32, linear_drag: f32, angular_drag: f32 },
+    Buoyancy {
+        region: Aabb2,
+        fluid_density: f32,
+        linear_drag: f32,
+        angular_drag: f32,
+    },
 }
 
 impl ForceField {
@@ -73,9 +120,15 @@ impl ForceField {
         if !body.is_dynamic() || body.is_sleeping {
             return;
         }
+        let position = body.world_center_of_mass();
         match *self {
-            Self::Radial { center, strength, radius, falloff_power } => {
-                let delta = center - body.position;
+            Self::Radial {
+                center,
+                strength,
+                radius,
+                falloff_power,
+            } => {
+                let delta = center - position;
                 let dist = delta.length();
                 if dist > 1e-4 && dist < radius {
                     let norm = delta * (1.0 / dist);
@@ -83,8 +136,13 @@ impl ForceField {
                     body.force += norm * (strength * falloff * body.mass);
                 }
             }
-            Self::NewtonianGravity { center, mu, min_radius, max_radius } => {
-                let delta = center - body.position;
+            Self::NewtonianGravity {
+                center,
+                mu,
+                min_radius,
+                max_radius,
+            } => {
+                let delta = center - position;
                 let dist = delta.length();
                 if dist > 1e-4 && dist < max_radius {
                     let norm = delta * (1.0 / dist);
@@ -93,8 +151,13 @@ impl ForceField {
                     body.force += norm * (accel * body.mass);
                 }
             }
-            Self::Vortex { center, tangent_strength, inward_strength, radius } => {
-                let delta = center - body.position;
+            Self::Vortex {
+                center,
+                tangent_strength,
+                inward_strength,
+                radius,
+            } => {
+                let delta = center - position;
                 let dist = delta.length();
                 if dist > 1e-4 && dist < radius {
                     let inward = delta * (1.0 / dist);
@@ -104,12 +167,20 @@ impl ForceField {
                     body.force += accel * body.mass;
                 }
             }
-            Self::Wind { acceleration, region } => {
-                if region.map_or(true, |r| r.contains_point(body.position)) {
+            Self::Wind {
+                acceleration,
+                region,
+            } => {
+                if region.map_or(true, |r| r.contains_point(position)) {
                     body.force += acceleration * body.mass;
                 }
             }
-            Self::Buoyancy { region, fluid_density, linear_drag, angular_drag } => {
+            Self::Buoyancy {
+                region,
+                fluid_density,
+                linear_drag,
+                angular_drag,
+            } => {
                 if !body.aabb.intersects(region) {
                     return;
                 }
@@ -133,18 +204,35 @@ impl ForceField {
 }
 
 /// Exact analytical raycast against any [`Shape2D`] at `transform`.
+/// Solid-shape rays starting inside or on the surface report no entry hit.
 pub fn raycast_shape(
     shape: &Shape2D,
     transform: Transform2D,
     ray: Ray2,
     max_toi: f32,
 ) -> Option<(f32, Vec2)> {
+    if max_toi.is_nan()
+        || max_toi < 0.0
+        || !ray.origin.x.is_finite()
+        || !ray.origin.y.is_finite()
+        || !ray.direction.x.is_finite()
+        || !ray.direction.y.is_finite()
+        || ray.direction.length_squared() < 1e-12
+    {
+        return None;
+    }
     let local_origin = transform.inv_transform_point(ray.origin);
     let local_dir = transform.inv_transform_vector(ray.direction);
 
     let (toi, local_normal) = match shape {
         Shape2D::Circle { radius } => raycast_circle(local_origin, local_dir, *radius, max_toi)?,
-        Shape2D::Box { half_extents } => raycast_aabb(local_origin, local_dir, -*half_extents, *half_extents, max_toi)?,
+        Shape2D::Box { half_extents } => raycast_aabb(
+            local_origin,
+            local_dir,
+            -*half_extents,
+            *half_extents,
+            max_toi,
+        )?,
         Shape2D::Polygon(poly) => {
             let mut t_enter = 0.0_f32;
             let mut t_exit = max_toi;
@@ -181,11 +269,27 @@ pub fn raycast_shape(
                 return None;
             }
         }
-        Shape2D::Capsule { half_height, radius } => {
+        Shape2D::Capsule {
+            half_height,
+            radius,
+        } => {
+            // A capsule is one solid union. Testing its parts independently
+            // from an interior origin can report an internal disk/slab seam.
+            let axis_y = local_origin.y.clamp(-*half_height, *half_height);
+            if Vec2::new(local_origin.x, local_origin.y - axis_y).length_squared()
+                <= radius * radius
+            {
+                return None;
+            }
             // Test top disk, bottom disk, and center slab
             let mut best: Option<(f32, Vec2)> = None;
             for cy in [-*half_height, *half_height] {
-                if let Some(hit) = raycast_circle(local_origin - Vec2::new(0.0, cy), local_dir, *radius, max_toi) {
+                if let Some(hit) = raycast_circle(
+                    local_origin - Vec2::new(0.0, cy),
+                    local_dir,
+                    *radius,
+                    max_toi,
+                ) {
                     if best.map_or(true, |b| hit.0 < b.0) {
                         best = Some(hit);
                     }
@@ -226,7 +330,10 @@ pub fn raycast_shape(
         }
     };
 
-    Some((toi, transform.transform_vector(local_normal).normalize_or_zero()))
+    Some((
+        toi,
+        transform.transform_vector(local_normal).normalize_or_zero(),
+    ))
 }
 
 fn raycast_circle(origin: Vec2, dir: Vec2, radius: f32, max_toi: f32) -> Option<(f32, Vec2)> {
@@ -248,7 +355,13 @@ fn raycast_circle(origin: Vec2, dir: Vec2, radius: f32, max_toi: f32) -> Option<
     }
 }
 
-fn raycast_aabb(origin: Vec2, dir: Vec2, min: Vec2, max: Vec2, max_toi: f32) -> Option<(f32, Vec2)> {
+fn raycast_aabb(
+    origin: Vec2,
+    dir: Vec2,
+    min: Vec2,
+    max: Vec2,
+    max_toi: f32,
+) -> Option<(f32, Vec2)> {
     let mut tmin = 0.0_f32;
     let mut tmax = max_toi;
     let mut normal = Vec2::ZERO;

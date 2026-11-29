@@ -91,12 +91,6 @@ impl DynamicBvh {
         if proxy_id >= self.nodes.len() || !self.nodes[proxy_id].alive {
             return false;
         }
-        if self.nodes[proxy_id].aabb.contains_aabb(tight_aabb) {
-            return false;
-        }
-
-        self.remove_leaf(proxy_id);
-
         let mut fat = tight_aabb.expanded(FAT_AABB_MARGIN);
         let d = displacement * VELOCITY_PREDICTION_MULTIPLIER;
         if d.x < 0.0 {
@@ -110,6 +104,19 @@ impl DynamicBvh {
             fat.max.y += d.y;
         }
 
+        let previous = self.nodes[proxy_id].aabb;
+        if previous.contains_aabb(tight_aabb) {
+            // Large velocity predictions and CCD sweeps must not permanently
+            // inflate a proxy once its body stops. Keep a generous hysteresis
+            // so ordinary movement inside the fat bounds remains inexpensive.
+            let retained = previous.extents();
+            let desired = fat.extents() * 2.0 + Vec2::splat(4.0 * FAT_AABB_MARGIN);
+            if retained.x <= desired.x && retained.y <= desired.y {
+                return false;
+            }
+        }
+
+        self.remove_leaf(proxy_id);
         self.nodes[proxy_id].aabb = fat;
         self.insert_leaf(proxy_id);
         true
@@ -174,6 +181,47 @@ impl DynamicBvh {
         }
     }
 
+    /// Generates unique, ordered pairs with at least one proxy in `active_proxies`.
+    /// The predicate can reject static/static, layers or tight bounds before
+    /// writing a pair. Unlike `collect_pairs`, an inactive lower-index leaf is
+    /// still considered. Storage and the traversal stack are retained.
+    pub fn collect_pairs_filtered(
+        &mut self,
+        active_proxies: &[usize],
+        out_pairs: &mut Vec<(usize, usize)>,
+        mut include: impl FnMut(usize, usize) -> bool,
+    ) {
+        out_pairs.clear();
+        if self.root == NULL_NODE {
+            return;
+        }
+        for &proxy in active_proxies {
+            let Some(leaf) = self.nodes.get(proxy).filter(|n| n.alive) else {
+                continue;
+            };
+            let (bounds, a) = (leaf.aabb, leaf.user_index);
+            self.query_stack.clear();
+            self.query_stack.push(self.root);
+            while let Some(id) = self.query_stack.pop() {
+                let node = &self.nodes[id];
+                if !node.aabb.intersects(bounds) {
+                    continue;
+                }
+                if node.is_leaf() {
+                    let b = node.user_index;
+                    if a != b && include(a, b) {
+                        out_pairs.push((a.min(b), a.max(b)));
+                    }
+                } else {
+                    self.query_stack.push(node.left);
+                    self.query_stack.push(node.right);
+                }
+            }
+        }
+        out_pairs.sort_unstable();
+        out_pairs.dedup();
+    }
+
     /// Traverses the BVH along `ray` up to `max_toi`, invoking `callback(user_index, max_toi)`
     /// which returns an updated (tighter) `max_toi` when a closer hit is found.
     pub fn query_ray(
@@ -227,6 +275,63 @@ impl DynamicBvh {
                     (None, Some(_)) => stack.push(node.right),
                     (None, None) => {}
                 }
+            }
+        }
+    }
+
+    /// Traverses a translating AABB from near to far, clipping traversal when
+    /// `callback(user_index, max_distance)` reports a closer exact shape hit.
+    /// The direction is normalized; `max_distance` is measured in world units.
+    /// Zero-distance leaves are still visited so the caller can resolve ties.
+    pub fn query_swept_aabb(
+        &mut self,
+        start: Aabb2,
+        direction: Vec2,
+        mut max_distance: f32,
+        mut callback: impl FnMut(usize, f32) -> f32,
+    ) {
+        if self.root == NULL_NODE {
+            return;
+        }
+        let ray = Ray2::new(start.center(), direction);
+        let inv_direction = ray.inv_direction();
+        let half = start.half_extents();
+        let entry = |bounds: Aabb2, limit| {
+            Aabb2::new(bounds.min - half, bounds.max + half).ray_intersect(
+                ray.origin,
+                inv_direction,
+                limit,
+            )
+        };
+        self.query_stack.clear();
+        self.query_stack.push(self.root);
+        while let Some(id) = self.query_stack.pop() {
+            let node = &self.nodes[id];
+            if entry(node.aabb, max_distance).is_none() {
+                continue;
+            }
+            if node.is_leaf() {
+                max_distance = max_distance
+                    .min(callback(node.user_index, max_distance))
+                    .max(0.0);
+                continue;
+            }
+            match (
+                entry(self.nodes[node.left].aabb, max_distance),
+                entry(self.nodes[node.right].aabb, max_distance),
+            ) {
+                (Some(left), Some(right)) => {
+                    let (near, far) = if left <= right {
+                        (node.left, node.right)
+                    } else {
+                        (node.right, node.left)
+                    };
+                    self.query_stack.push(far);
+                    self.query_stack.push(near);
+                }
+                (Some(_), None) => self.query_stack.push(node.left),
+                (None, Some(_)) => self.query_stack.push(node.right),
+                (None, None) => {}
             }
         }
     }
@@ -452,8 +557,20 @@ impl DynamicBvh {
 pub struct SpatialHashGrid {
     cell_size: f32,
     inv_cell_size: f32,
-    cells: FxHashMap<(i32, i32), Vec<u32>>,
-    spare_buckets: Vec<Vec<u32>>,
+    cells: FxHashMap<(i32, i32), GridCell>,
+    entries: Vec<GridEntry>,
+}
+
+#[derive(Clone, Copy, Debug)]
+struct GridCell {
+    head: usize,
+    tail: usize,
+}
+
+#[derive(Clone, Copy, Debug)]
+struct GridEntry {
+    id: u32,
+    next: usize,
 }
 
 impl SpatialHashGrid {
@@ -463,7 +580,7 @@ impl SpatialHashGrid {
             cell_size: cs,
             inv_cell_size: 1.0 / cs,
             cells: FxHashMap::default(),
-            spare_buckets: Vec::new(),
+            entries: Vec::new(),
         }
     }
 
@@ -472,13 +589,10 @@ impl SpatialHashGrid {
     }
 
     pub fn clear(&mut self) {
-        // Recycle storage without retaining every coordinate ever visited. A
-        // moving fluid otherwise grows this map indefinitely and clear becomes
-        // proportional to its entire history instead of the current population.
-        for (_, mut bucket) in self.cells.drain() {
-            bucket.clear();
-            self.spare_buckets.push(bucket);
-        }
+        // Retain population-sized storage without retaining historical cells
+        // or reallocating per-cell vectors as particles redistribute.
+        self.cells.clear();
+        self.entries.clear();
     }
 
     #[inline]
@@ -492,10 +606,24 @@ impl SpatialHashGrid {
     #[inline]
     pub fn insert_point(&mut self, id: u32, x: f32, y: f32) {
         let key = self.cell_coord(x, y);
-        self.cells
-            .entry(key)
-            .or_insert_with(|| self.spare_buckets.pop().unwrap_or_default())
-            .push(id);
+        let index = self.entries.len();
+        self.entries.push(GridEntry {
+            id,
+            next: usize::MAX,
+        });
+        match self.cells.entry(key) {
+            std::collections::hash_map::Entry::Occupied(mut entry) => {
+                let cell = entry.get_mut();
+                self.entries[cell.tail].next = index;
+                cell.tail = index;
+            }
+            std::collections::hash_map::Entry::Vacant(entry) => {
+                entry.insert(GridCell {
+                    head: index,
+                    tail: index,
+                });
+            }
+        }
     }
 
     #[inline]
@@ -503,12 +631,22 @@ impl SpatialHashGrid {
         let (cx, cy) = self.cell_coord(x, y);
         for dy in -1..=1 {
             for dx in -1..=1 {
-                if let Some(bucket) = self.cells.get(&(cx + dx, cy + dy)) {
-                    for &id in bucket {
-                        f(id);
+                let (Some(x), Some(y)) = (cx.checked_add(dx), cy.checked_add(dy)) else {
+                    continue;
+                };
+                if let Some(cell) = self.cells.get(&(x, y)) {
+                    let mut index = cell.head;
+                    while index != usize::MAX {
+                        let entry = &self.entries[index];
+                        f(entry.id);
+                        index = entry.next;
                     }
                 }
             }
         }
     }
 }
+
+#[cfg(test)]
+#[path = "broadphase/grid_tests.rs"]
+mod grid_tests;

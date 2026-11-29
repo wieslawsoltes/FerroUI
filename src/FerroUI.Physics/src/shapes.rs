@@ -4,10 +4,15 @@ use crate::math::{Aabb2, Transform2D, Vec2};
 use smallvec::SmallVec;
 use std::f32::consts::PI;
 
-/// Maximum vertices stored inline for a convex polygon (avoids heap allocation).
+/// Number of convex-polygon vertices stored inline without allocation.
 pub const MAX_POLYGON_VERTICES: usize = 8;
 
-/// Computed mass, rotational inertia about the local origin, and centroid of a shape.
+/// Largest supported hull: contact feature identifiers encode vertex indices in one byte.
+pub const MAX_CONVEX_POLYGON_VERTICES: usize = 256;
+
+/// Computed mass, rotational inertia, and local centroid of a shape.
+/// Inertia is about the local origin for `compute_mass_properties`, or the
+/// centroid for `compute_centered_mass_properties`.
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct MassProperties {
     pub mass: f32,
@@ -35,25 +40,36 @@ pub struct ConvexPolygon {
 
 impl ConvexPolygon {
     /// Constructs a convex polygon from an arbitrary point cloud using Andrew's monotone chain
-    /// convex hull algorithm, centering around the polygon centroid if requested.
+    /// convex hull algorithm. All hull vertices are retained; this never silently
+    /// simplifies collision geometry. Returns `None` for non-finite/degenerate
+    /// input or hulls exceeding [`MAX_CONVEX_POLYGON_VERTICES`].
     pub fn from_points(points: &[Vec2]) -> Option<Self> {
         if points.len() < 3 || points.iter().any(|p| !p.x.is_finite() || !p.y.is_finite()) {
             return None;
         }
-        let mut pts: Vec<Vec2> = points.to_vec();
-        pts.sort_by(|a, b| a.x.total_cmp(&b.x).then_with(|| a.y.total_cmp(&b.y)));
-        pts.dedup_by(|a, b| a.distance_squared(*b) < 1e-8);
+        let mut pts = SmallVec::<[Vec2; MAX_POLYGON_VERTICES]>::from_slice(points);
+        // Signed zero is the same geometric coordinate. Ordering -0 before +0
+        // can otherwise put an interior point before the true lexicographic
+        // extreme and remove a hull corner during monotone-chain construction.
+        pts.sort_by(|a, b| {
+            if a.x == b.x {
+                a.y.total_cmp(&b.y)
+            } else {
+                a.x.total_cmp(&b.x)
+            }
+        });
+        pts.dedup_by(|a, b| a.x == b.x && a.y == b.y);
         if pts.len() < 3 {
             return None;
         }
 
-        let mut hull: Vec<Vec2> = Vec::with_capacity(pts.len() * 2);
+        let mut hull = SmallVec::<[Vec2; 16]>::with_capacity(pts.len() * 2);
         // Lower hull
         for &p in &pts {
             while hull.len() >= 2 {
                 let a = hull[hull.len() - 2];
                 let b = hull[hull.len() - 1];
-                if (b - a).cross(p - a) <= 1e-6 {
+                if orientation(a, b, p) <= 0.0 {
                     hull.pop();
                 } else {
                     break;
@@ -67,7 +83,7 @@ impl ConvexPolygon {
             while hull.len() >= lower_len {
                 let a = hull[hull.len() - 2];
                 let b = hull[hull.len() - 1];
-                if (b - a).cross(p - a) <= 1e-6 {
+                if orientation(a, b, p) <= 0.0 {
                     hull.pop();
                 } else {
                     break;
@@ -79,21 +95,15 @@ impl ConvexPolygon {
         if hull.len() < 3 {
             return None;
         }
-        // Clamp to MAX_POLYGON_VERTICES by uniform decimation if needed
-        if hull.len() > MAX_POLYGON_VERTICES {
-            let step = hull.len() as f32 / MAX_POLYGON_VERTICES as f32;
-            let mut decimated = Vec::with_capacity(MAX_POLYGON_VERTICES);
-            for i in 0..MAX_POLYGON_VERTICES {
-                decimated.push(hull[((i as f32) * step) as usize % hull.len()]);
-            }
-            hull = decimated;
+        if hull.len() > MAX_CONVEX_POLYGON_VERTICES {
+            return None;
         }
         Some(Self::from_ccw_unchecked(hull))
     }
 
-    /// Creates a regular convex polygon with `sides` in `3..=8` and circumradius `radius`.
+    /// Creates a regular convex polygon with `sides` in `3..=256` and circumradius `radius`.
     pub fn regular(sides: usize, radius: f32) -> Self {
-        let n = sides.clamp(3, MAX_POLYGON_VERTICES);
+        let n = sides.clamp(3, MAX_CONVEX_POLYGON_VERTICES);
         let r = radius.max(1e-3);
         let mut verts = SmallVec::<[Vec2; MAX_POLYGON_VERTICES]>::new();
         for i in 0..n {
@@ -108,31 +118,43 @@ impl ConvexPolygon {
     pub fn rectangle(half_width: f32, half_height: f32) -> Self {
         let hx = half_width.max(1e-3);
         let hy = half_height.max(1e-3);
-        Self::from_ccw_unchecked([
-            Vec2::new(-hx, -hy),
-            Vec2::new(hx, -hy),
-            Vec2::new(hx, hy),
-            Vec2::new(-hx, hy),
-        ])
+        Self {
+            vertices: SmallVec::from_slice(&[
+                Vec2::new(-hx, -hy),
+                Vec2::new(hx, -hy),
+                Vec2::new(hx, hy),
+                Vec2::new(-hx, hy),
+            ]),
+            normals: SmallVec::from_slice(&[
+                Vec2::new(0.0, -1.0),
+                Vec2::X,
+                Vec2::Y,
+                Vec2::new(-1.0, 0.0),
+            ]),
+            radius: Vec2::new(hx, hy).length(),
+        }
     }
 
     fn from_ccw_unchecked(verts: impl IntoIterator<Item = Vec2>) -> Self {
         let vertices: SmallVec<[Vec2; MAX_POLYGON_VERTICES]> = verts.into_iter().collect();
         let n = vertices.len();
         let mut normals = SmallVec::with_capacity(n);
-        let mut max_r2 = 0.0_f32;
+        let mut radius = 0.0_f64;
         for i in 0..n {
             let a = vertices[i];
             let b = vertices[(i + 1) % n];
-            let edge = b - a;
-            // Outward normal for CCW winding is (edge.y, -edge.x)
-            normals.push(edge.perp_cw().normalize_or_zero());
-            max_r2 = max_r2.max(a.length_squared());
+            let dx = b.x as f64 - a.x as f64;
+            let dy = b.y as f64 - a.y as f64;
+            let length = dx.hypot(dy);
+            // The hull is strictly convex; f64 normalization keeps tiny valid
+            // edges unit-length instead of treating them as zero vectors.
+            normals.push(Vec2::new((dy / length) as f32, (-dx / length) as f32));
+            radius = radius.max((a.x as f64).hypot(a.y as f64));
         }
         Self {
             vertices,
             normals,
-            radius: max_r2.sqrt(),
+            radius: radius as f32,
         }
     }
 
@@ -222,6 +244,38 @@ impl Shape2D {
         }
     }
 
+    /// Exact enclosing radius about an arbitrary local point, including a
+    /// body's center of mass. Used to bound angular motion without inflating
+    /// the bound by a potentially distant modeling origin.
+    pub fn bounding_radius_about(&self, local_point: Vec2) -> f32 {
+        if local_point == Vec2::ZERO {
+            return self.bounding_radius();
+        }
+        let distance = |point: Vec2| {
+            (point.x as f64 - local_point.x as f64).hypot(point.y as f64 - local_point.y as f64)
+                as f32
+        };
+        match self {
+            Self::Circle { radius } => distance(Vec2::ZERO) + *radius,
+            Self::Box { half_extents } => {
+                (local_point.x.abs() + half_extents.x).hypot(local_point.y.abs() + half_extents.y)
+            }
+            Self::Capsule {
+                half_height,
+                radius,
+            } => {
+                distance(Vec2::new(0.0, -*half_height)).max(distance(Vec2::new(0.0, *half_height)))
+                    + *radius
+            }
+            Self::Polygon(polygon) => polygon
+                .vertices
+                .iter()
+                .map(|point| distance(*point))
+                .fold(0.0_f32, f32::max),
+            Self::Segment { a, b } => distance(*a).max(distance(*b)),
+        }
+    }
+
     /// Computes exact world-space AABB for this shape under `transform`.
     pub fn compute_aabb(&self, transform: Transform2D) -> Aabb2 {
         match self {
@@ -266,7 +320,7 @@ impl Shape2D {
 
     /// Computes exact mass, moment of inertia, and centroid for uniform `density`.
     pub fn compute_mass_properties(&self, density: f32) -> MassProperties {
-        if density <= 0.0 {
+        if !density.is_finite() || density <= 0.0 {
             return MassProperties::ZERO;
         }
         match self {
@@ -320,48 +374,22 @@ impl Shape2D {
                     area,
                 }
             }
-            Self::Polygon(poly) => {
-                let mut area2 = 0.0_f32;
-                let mut centroid = Vec2::ZERO;
-                let mut inertia_num = 0.0_f32;
-                let n = poly.vertices.len();
-                for i in 0..n {
-                    let p1 = poly.vertices[i];
-                    let p2 = poly.vertices[(i + 1) % n];
-                    let cross = p1.cross(p2);
-                    area2 += cross;
-                    centroid += (p1 + p2) * cross;
-                    let intx2 = p1.x * p1.x + p2.x * p1.x + p2.x * p2.x;
-                    let inty2 = p1.y * p1.y + p2.y * p1.y + p2.y * p2.y;
-                    inertia_num += cross * (intx2 + inty2);
-                }
-                let area = (0.5 * area2).abs().max(1e-6);
-                let center_of_mass = if area2.abs() > 1e-6 {
-                    centroid / (3.0 * area2)
-                } else {
-                    Vec2::ZERO
-                };
-                let mass = density * area;
-                let inertia = (density * inertia_num.abs() / 12.0).max(1e-4 * mass);
-                MassProperties {
-                    mass,
-                    inertia,
-                    center_of_mass,
-                    area,
-                }
-            }
-            Self::Segment { a, b } => {
-                let len = a.distance(*b).max(1e-3);
-                let mass = density * len * 0.05;
-                let center_of_mass = (*a + *b) * 0.5;
-                let inertia = mass * (len * len / 12.0 + center_of_mass.length_squared());
-                MassProperties {
-                    mass,
-                    inertia,
-                    center_of_mass,
-                    area: len * 0.05,
-                }
-            }
+            Self::Polygon(poly) => polygon_mass_properties(poly, density, false),
+            Self::Segment { a, b } => segment_mass_properties(*a, *b, density, false),
+        }
+    }
+
+    /// Computes mass properties with inertia about the centroid, retaining the
+    /// centroid in local coordinates. Polygon integration uses translated f64
+    /// coordinates; it does not subtract a rounded f32 parallel-axis term.
+    pub fn compute_centered_mass_properties(&self, density: f32) -> MassProperties {
+        if !density.is_finite() || density <= 0.0 {
+            return MassProperties::ZERO;
+        }
+        match self {
+            Self::Polygon(poly) => polygon_mass_properties(poly, density, true),
+            Self::Segment { a, b } => segment_mass_properties(*a, *b, density, true),
+            _ => self.compute_mass_properties(density),
         }
     }
 
@@ -458,5 +486,72 @@ impl Shape2D {
             Self::Polygon(p) => Some(p.vertices.clone()),
             _ => None,
         }
+    }
+}
+
+/// f64 orientation avoids scale-dependent hull erosion from a fixed area epsilon.
+fn orientation(a: Vec2, b: Vec2, c: Vec2) -> f64 {
+    (b.x as f64 - a.x as f64) * (c.y as f64 - a.y as f64)
+        - (b.y as f64 - a.y as f64) * (c.x as f64 - a.x as f64)
+}
+
+fn polygon_mass_properties(poly: &ConvexPolygon, density: f32, centered: bool) -> MassProperties {
+    let Some(origin) = poly.vertices.first() else {
+        return MassProperties::ZERO;
+    };
+    let mut area2 = 0.0_f64;
+    let mut centroid_x = 0.0_f64;
+    let mut centroid_y = 0.0_f64;
+    let mut inertia = 0.0_f64;
+    for i in 0..poly.vertices.len() {
+        let a = poly.vertices[i];
+        let b = poly.vertices[(i + 1) % poly.vertices.len()];
+        let ax = a.x as f64 - origin.x as f64;
+        let ay = a.y as f64 - origin.y as f64;
+        let bx = b.x as f64 - origin.x as f64;
+        let by = b.y as f64 - origin.y as f64;
+        let cross = ax * by - ay * bx;
+        area2 += cross;
+        centroid_x += (ax + bx) * cross;
+        centroid_y += (ay + by) * cross;
+        inertia += cross * (ax * ax + ax * bx + bx * bx + ay * ay + ay * by + by * by);
+    }
+    if !area2.is_finite() || area2 == 0.0 {
+        return MassProperties::ZERO;
+    }
+    let area = area2.abs() * 0.5;
+    let mass = area * density as f64;
+    let cx = centroid_x / (3.0 * area2);
+    let cy = centroid_y / (3.0 * area2);
+    let center_x = cx + origin.x as f64;
+    let center_y = cy + origin.y as f64;
+    let centroidal = (inertia.abs() * density as f64 / 12.0 - mass * (cx * cx + cy * cy)).max(0.0);
+    let inertia = if centered {
+        centroidal
+    } else {
+        centroidal + mass * (center_x * center_x + center_y * center_y)
+    };
+    MassProperties {
+        mass: mass as f32,
+        inertia: inertia as f32,
+        center_of_mass: Vec2::new(center_x as f32, center_y as f32),
+        area: area as f32,
+    }
+}
+
+fn segment_mass_properties(a: Vec2, b: Vec2, density: f32, centered: bool) -> MassProperties {
+    let dx = b.x as f64 - a.x as f64;
+    let dy = b.y as f64 - a.y as f64;
+    let length = dx.hypot(dy).max(1e-3);
+    let area = length * 0.05;
+    let mass = area * density as f64;
+    let cx = (a.x as f64 + b.x as f64) * 0.5;
+    let cy = (a.y as f64 + b.y as f64) * 0.5;
+    let inertia = mass * (length * length / 12.0 + if centered { 0.0 } else { cx * cx + cy * cy });
+    MassProperties {
+        mass: mass as f32,
+        inertia: inertia as f32,
+        center_of_mass: Vec2::new(cx as f32, cy as f32),
+        area: area as f32,
     }
 }

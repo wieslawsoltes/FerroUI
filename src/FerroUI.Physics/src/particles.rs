@@ -2,9 +2,12 @@
 //! layout for both CPU SIMD execution and `wgpu` GPU compute shaders.
 
 use crate::broadphase::SpatialHashGrid;
+use crate::clock::Instant;
 use crate::math::{Aabb2, Vec2};
 use crate::simd::{apply_radial_field_soa, integrate_particles_soa, SimdBackend};
-use std::time::Instant;
+
+#[cfg(test)]
+mod tests;
 
 /// GPU-compatible 32-byte particle state (`pos`, `vel`, `color_hint`, `density`, `pad`).
 #[repr(C)]
@@ -27,6 +30,41 @@ pub struct ParticleObstacle {
     pub radius: f32,
     pub restitution: f32,
 }
+
+impl ParticleObstacle {
+    /// Whether this obstacle can be used without introducing non-finite state.
+    pub fn is_valid(&self) -> bool {
+        self.center.iter().all(|value| value.is_finite())
+            && self.radius.is_finite()
+            && self.radius >= 0.0
+            && self.restitution.is_finite()
+            && (0.0..=1.0).contains(&self.restitution)
+    }
+}
+
+/// A rejected particle configuration. Stepping leaves particles unchanged when
+/// validation fails; applications can report the specific field before stepping.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[non_exhaustive]
+pub enum ParticleConfigError {
+    NonFinite(&'static str),
+    OutOfRange(&'static str),
+    BoundsTooSmall,
+}
+
+impl std::fmt::Display for ParticleConfigError {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        match self {
+            Self::NonFinite(field) => write!(f, "{field} must be finite"),
+            Self::OutOfRange(field) => write!(f, "{field} is outside its supported range"),
+            Self::BoundsTooSmall => {
+                f.write_str("particle bounds must contain a particle diameter on each axis")
+            }
+        }
+    }
+}
+
+impl std::error::Error for ParticleConfigError {}
 
 /// Simulation parameters for [`ParticleSystem`] (shared between CPU SIMD and GPU compute).
 #[derive(Clone, Copy, Debug)]
@@ -66,6 +104,57 @@ impl Default for ParticleConfig {
     }
 }
 
+impl ParticleConfig {
+    /// Validates the shared CPU/GPU physical parameters. Damping, restitution,
+    /// and stiffness are in `0..=1`, viscosity in `0..=0.5`, particle radius is
+    /// positive, and pointer radius is nonnegative. Zero substeps means one.
+    pub fn validate(&self) -> Result<(), ParticleConfigError> {
+        for (name, value) in [
+            ("bounds.min.x", self.bounds.min.x),
+            ("bounds.min.y", self.bounds.min.y),
+            ("bounds.max.x", self.bounds.max.x),
+            ("bounds.max.y", self.bounds.max.y),
+            ("gravity.x", self.gravity.x),
+            ("gravity.y", self.gravity.y),
+            ("particle_radius", self.particle_radius),
+            ("damping", self.damping),
+            ("restitution", self.restitution),
+            ("stiffness", self.stiffness),
+            ("viscosity", self.viscosity),
+            ("pointer_center.x", self.pointer_center.x),
+            ("pointer_center.y", self.pointer_center.y),
+            ("pointer_strength", self.pointer_strength),
+            ("pointer_radius", self.pointer_radius),
+        ] {
+            if !value.is_finite() {
+                return Err(ParticleConfigError::NonFinite(name));
+            }
+        }
+        for (name, valid) in [
+            (
+                "particle_radius",
+                self.particle_radius > 0.0 && (self.particle_radius * 2.0).is_finite(),
+            ),
+            ("damping", (0.0..=1.0).contains(&self.damping)),
+            ("restitution", (0.0..=1.0).contains(&self.restitution)),
+            ("stiffness", (0.0..=1.0).contains(&self.stiffness)),
+            ("viscosity", (0.0..=0.5).contains(&self.viscosity)),
+            ("pointer_radius", self.pointer_radius >= 0.0),
+        ] {
+            if !valid {
+                return Err(ParticleConfigError::OutOfRange(name));
+            }
+        }
+        let diameter = self.particle_radius as f64 * 2.0;
+        if (self.bounds.max.x as f64 - self.bounds.min.x as f64) < diameter
+            || (self.bounds.max.y as f64 - self.bounds.min.y as f64) < diameter
+        {
+            return Err(ParticleConfigError::BoundsTooSmall);
+        }
+        Ok(())
+    }
+}
+
 /// Performance telemetry for a particle step.
 #[derive(Clone, Copy, Debug, Default)]
 pub struct ParticleStepStats {
@@ -86,7 +175,6 @@ pub struct ParticleSystem {
     pub density: Vec<f32>,
     pub obstacles: Vec<ParticleObstacle>,
     grid: SpatialHashGrid,
-    neighbors: Vec<u32>,
     last_stats: ParticleStepStats,
 }
 
@@ -103,7 +191,6 @@ impl ParticleSystem {
             density: Vec::new(),
             obstacles: Vec::new(),
             grid: SpatialHashGrid::new(cell_size),
-            neighbors: Vec::with_capacity(32),
             last_stats: ParticleStepStats::default(),
         }
     }
@@ -124,7 +211,6 @@ impl ParticleSystem {
         self.color_hint.clear();
         self.density.clear();
         self.grid.clear();
-        self.neighbors.clear();
         self.last_stats = ParticleStepStats::default();
     }
 
@@ -148,7 +234,15 @@ impl ParticleSystem {
 
     /// Spawns a neat dam-break grid of `count` particles inside `region`.
     pub fn spawn_grid(&mut self, region: Aabb2, count: usize) {
-        if count == 0 {
+        if count == 0
+            || self.config.validate().is_err()
+            || !region.min.x.is_finite()
+            || !region.min.y.is_finite()
+            || !region.max.x.is_finite()
+            || !region.max.y.is_finite()
+            || region.max.x - region.min.x < self.config.particle_radius * 2.0
+            || region.max.y - region.min.y < self.config.particle_radius * 2.0
+        {
             return;
         }
         let spacing = self.config.particle_radius * 2.05;
@@ -216,7 +310,15 @@ impl ParticleSystem {
     pub fn step_cpu(&mut self, dt: f32) -> ParticleStepStats {
         let start = Instant::now();
         let n = self.len();
-        if n == 0 || dt <= 0.0 || !dt.is_finite() {
+        let substeps = self.config.substeps.max(1);
+        let sub_dt = dt / substeps as f32;
+        if n == 0
+            || dt <= 0.0
+            || !dt.is_finite()
+            || sub_dt <= 0.0
+            || self.config.validate().is_err()
+            || self.obstacles.iter().any(|obstacle| !obstacle.is_valid())
+        {
             self.last_stats = ParticleStepStats {
                 step_us: 0,
                 particle_count: n,
@@ -226,8 +328,6 @@ impl ParticleSystem {
             return self.last_stats;
         }
 
-        let substeps = self.config.substeps.max(1);
-        let sub_dt = dt / substeps as f32;
         let r = self.config.particle_radius;
         let min_dist = 2.0 * r;
         let min_dist_sq = min_dist * min_dist;
@@ -285,24 +385,32 @@ impl ParticleSystem {
             }
 
             // 4. Neighbor collision & viscosity pass
-            let neighbors = &mut self.neighbors;
+            let Self {
+                grid,
+                px,
+                py,
+                vx,
+                vy,
+                density,
+                obstacles,
+                ..
+            } = self;
             for i in 0..n {
-                neighbors.clear();
-                self.grid.query_neighbors(self.px[i], self.py[i], |j| {
-                    if (j as usize) > i {
-                        neighbors.push(j);
-                    }
-                });
+                let mut xi = px[i];
+                let mut yi = py[i];
+                let mut vxi = vx[i];
+                let mut vyi = vy[i];
 
-                let mut xi = self.px[i];
-                let mut yi = self.py[i];
-                let mut vxi = self.vx[i];
-                let mut vyi = self.vy[i];
-
-                for &ju in neighbors.iter() {
+                // Query coordinates are sampled before any pair correction.
+                // The fixed grid yields the same sequential pair order without
+                // copying neighbors into a growing scratch buffer first.
+                grid.query_neighbors(xi, yi, |ju| {
                     let j = ju as usize;
-                    let dx = self.px[j] - xi;
-                    let dy = self.py[j] - yi;
+                    if j <= i {
+                        return;
+                    }
+                    let dx = px[j] - xi;
+                    let dy = py[j] - yi;
                     let d2 = dx * dx + dy * dy;
                     if d2 < min_dist_sq {
                         let d = d2.sqrt();
@@ -318,43 +426,49 @@ impl ParticleSystem {
                         // Positional push apart
                         xi -= nx * overlap;
                         yi -= ny * overlap;
-                        self.px[j] += nx * overlap;
-                        self.py[j] += ny * overlap;
+                        px[j] += nx * overlap;
+                        py[j] += ny * overlap;
 
                         // Relative normal impulse + viscosity smoothing
-                        let rvx = self.vx[j] - vxi;
-                        let rvy = self.vy[j] - vyi;
+                        let rvx = vx[j] - vxi;
+                        let rvy = vy[j] - vyi;
                         let vn = rvx * nx + rvy * ny;
                         if vn < 0.0 {
                             let imp = -(1.0 + rest) * vn * 0.5;
                             vxi -= nx * imp;
                             vyi -= ny * imp;
-                            self.vx[j] += nx * imp;
-                            self.vy[j] += ny * imp;
+                            vx[j] += nx * imp;
+                            vy[j] += ny * imp;
                         }
                         if visc > 0.0 {
-                            let dvx = rvx * visc;
-                            let dvy = rvy * visc;
+                            // Smooth the post-impulse velocities. Using the
+                            // incoming velocity injects energy into a fully
+                            // inelastic pair that already reached rest.
+                            let dvx = (vx[j] - vxi) * visc;
+                            let dvy = (vy[j] - vyi) * visc;
                             vxi += dvx;
                             vyi += dvy;
-                            self.vx[j] -= dvx;
-                            self.vy[j] -= dvy;
+                            vx[j] -= dvx;
+                            vy[j] -= dvy;
                         }
-                        self.density[i] += 1.0 - d * (1.0 / min_dist);
-                        self.density[j] += 1.0 - d * (1.0 / min_dist);
+                        density[i] += 1.0 - d * (1.0 / min_dist);
+                        density[j] += 1.0 - d * (1.0 / min_dist);
                     }
-                }
+                });
 
                 // Obstacles
-                for obs in &self.obstacles {
+                for obs in obstacles.iter() {
                     let dx = xi - obs.center[0];
                     let dy = yi - obs.center[1];
                     let r_sum = r + obs.radius;
                     let d2 = dx * dx + dy * dy;
-                    if d2 < r_sum * r_sum && d2 > 1e-10 {
+                    if d2 < r_sum * r_sum {
                         let d = d2.sqrt();
-                        let nx = dx / d;
-                        let ny = dy / d;
+                        let (nx, ny) = if d > 1e-5 {
+                            (dx / d, dy / d)
+                        } else {
+                            (1.0, 0.0)
+                        };
                         xi = obs.center[0] + nx * r_sum;
                         yi = obs.center[1] + ny * r_sum;
                         let vn = vxi * nx + vyi * ny;
@@ -389,10 +503,10 @@ impl ParticleSystem {
                     }
                 }
 
-                self.px[i] = xi;
-                self.py[i] = yi;
-                self.vx[i] = vxi;
-                self.vy[i] = vyi;
+                px[i] = xi;
+                py[i] = yi;
+                vx[i] = vxi;
+                vy[i] = vyi;
             }
         }
 

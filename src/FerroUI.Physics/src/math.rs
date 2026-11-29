@@ -490,11 +490,20 @@ impl Rot2 {
     /// Shortest-arc spherical linear interpolation between two 2D rotations.
     #[inline]
     pub fn nlerp(self, other: Self, t: f32) -> Self {
-        let dot = self.cos * other.cos + self.sin * other.sin;
-        let sign = if dot < 0.0 { -1.0 } else { 1.0 };
-        let c = self.cos + (other.cos * sign - self.cos) * t;
-        let s = self.sin + (other.sin * sign - self.sin) * t;
-        Self { cos: c, sin: s }.normalized()
+        // Unlike unit quaternions, (cos(theta), sin(theta)) and its negation
+        // are different 2D rotations. Hemisphere flipping would replace the
+        // requested endpoint by its opposite whenever the angle exceeds 90°.
+        let c = self.cos + (other.cos - self.cos) * t;
+        let s = self.sin + (other.sin - self.sin) * t;
+        if c * c + s * s <= 1e-12 {
+            // The straight chord through antipodal unit vectors reaches zero
+            // at its midpoint. Resolve that singularity along a shortest arc.
+            let cross = self.cos * other.sin - self.sin * other.cos;
+            let dot = self.cos * other.cos + self.sin * other.sin;
+            Self::from_radians(self.radians() + cross.atan2(dot) * t)
+        } else {
+            Self { cos: c, sin: s }.normalized()
+        }
     }
 }
 
@@ -760,5 +769,37 @@ impl Ray2 {
                 f32::INFINITY
             },
         )
+    }
+}
+
+#[cfg(test)]
+mod rotation_regression_tests {
+    use super::*;
+
+    #[test]
+    fn nlerp_preserves_large_angle_endpoints() {
+        let start = Rot2::IDENTITY;
+        for degrees in [120.0_f32, 180.0, -120.0, -180.0] {
+            let end = Rot2::from_radians(degrees.to_radians());
+            assert!(start.nlerp(end, 0.0).rotate(Vec2::X).distance(Vec2::X) < 1e-6);
+            assert!(
+                start
+                    .nlerp(end, 1.0)
+                    .rotate(Vec2::X)
+                    .distance(end.rotate(Vec2::X))
+                    < 1e-6
+            );
+            let middle = start.nlerp(end, 0.5).rotate(Vec2::X);
+            assert!(middle.is_finite());
+            assert!((middle.length() - 1.0).abs() < 1e-6);
+            assert!((middle.x - (degrees.to_radians() * 0.5).cos()).abs() < 1e-5);
+        }
+    }
+
+    #[test]
+    fn nlerp_crosses_the_angle_wrap_along_the_short_arc() {
+        let start = Rot2::from_radians(350.0_f32.to_radians());
+        let end = Rot2::from_radians(10.0_f32.to_radians());
+        assert!(start.nlerp(end, 0.5).rotate(Vec2::X).distance(Vec2::X) < 1e-6);
     }
 }

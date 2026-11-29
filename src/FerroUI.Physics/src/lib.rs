@@ -18,17 +18,20 @@
 //!   Impulse / Soft-Step solver with warm-starting, Coulomb friction, positional stabilization,
 //!   sleeping, deterministic [`FixedTimestep`], and breakable `Distance`, `Spring`, `Revolute`,
 //!   `Prismatic`, `Weld`, `Wheel`, `Rope`, and `Target` joints.
-//! - **GPU Compute Particles** ([`particles`], [`gpu`]): Lock-free atomic O(N) spatial-hash GPU
-//!   compute particle solver written in WGSL and executed on Metal, Vulkan, DX12, and WebGPU via
-//!   `wgpu`, paired with an identical CPU SIMD fallback.
+//! - **GPU Compute Particles** ([`particles`], [`gpu`]): Atomic spatial-hash GPU particle
+//!   solver written in WGSL and executed on Metal, Vulkan, DX12, and WebGPU via `wgpu`, paired
+//!   with a CPU SIMD solver sharing physical parameters and layouts. Hash construction is
+//!   O(N); neighbor work depends on local density and can approach O(N²).
 //! - **UI Animation & Interaction Physics** ([`ui`]): Exact closed-form analytical harmonic
 //!   springs (`Spring1D`, `Spring2D`, `Spring3D`), iOS/macOS-style `InertiaScroller` with
 //!   rubber-banding & detents, `MagneticSnap`, `GestureTracker`, and `DraggableCard`.
 
 pub mod body;
 pub mod broadphase;
+mod clock;
 pub mod controller;
 pub mod fracture;
+mod islands;
 pub mod joints;
 pub mod material;
 pub mod math;
@@ -69,14 +72,19 @@ pub mod prelude {
     pub use crate::joints::{Joint, JointHandle, JointKind};
     pub use crate::material::{CollisionFilter, CombineMode, PhysicsMaterial};
     pub use crate::math::{Aabb2, Mat2, Ray2, Rot2, Transform2D, Vec2, Vec3};
+    pub use crate::narrowphase::{
+        shape_distance, swept_contact_motion, swept_contact_relative, swept_toi_relative,
+        ShapeDistance, ShapeSweep, SweepHit, SweepStatus,
+    };
     pub use crate::narrowphase::{ContactManifold, ContactPoint, FeatureId};
     pub use crate::particles::{
-        GpuParticle, ParticleConfig, ParticleObstacle, ParticleStepStats, ParticleSystem,
+        GpuParticle, ParticleConfig, ParticleConfigError, ParticleObstacle, ParticleStepStats,
+        ParticleSystem,
     };
     pub use crate::queries::{
         ClosestPointHit, CollisionEvent, ForceField, RayHit, ShapeCastHit, TriggerEvent,
     };
-    pub use crate::shapes::{ConvexPolygon, MassProperties, Shape2D};
+    pub use crate::shapes::{ConvexPolygon, MassProperties, Shape2D, MAX_CONVEX_POLYGON_VERTICES};
     pub use crate::simd::SimdBackend;
     pub use crate::snapshot::{BodySnapshot, WorldHistory, WorldSnapshot};
     pub use crate::softbody::{ClothMesh, DistanceConstraint, SoftBody2D, SoftNode};
@@ -113,13 +121,18 @@ pub use fracture::fracture_body;
 pub use joints::{Joint, JointHandle, JointKind};
 pub use material::{CollisionFilter, PhysicsMaterial};
 pub use math::{Aabb2, Ray2, Rot2, Transform2D, Vec2, Vec3};
+pub use narrowphase::{
+    shape_distance, swept_contact_motion, swept_contact_relative, swept_toi_relative,
+    ShapeDistance, ShapeSweep, SweepHit, SweepStatus,
+};
 pub use particles::{
-    GpuParticle, ParticleConfig, ParticleObstacle, ParticleStepStats, ParticleSystem,
+    GpuParticle, ParticleConfig, ParticleConfigError, ParticleObstacle, ParticleStepStats,
+    ParticleSystem,
 };
 pub use queries::{
     ClosestPointHit, CollisionEvent, ForceField, RayHit, ShapeCastHit, TriggerEvent,
 };
-pub use shapes::{ConvexPolygon, Shape2D};
+pub use shapes::{ConvexPolygon, Shape2D, MAX_CONVEX_POLYGON_VERTICES};
 pub use simd::SimdBackend;
 pub use snapshot::{WorldHistory, WorldSnapshot};
 pub use softbody::{ClothMesh, SoftBody2D};
@@ -131,3 +144,6 @@ mod tests;
 
 #[cfg(test)]
 mod regression_tests;
+
+#[cfg(test)]
+mod engine_regression_tests;

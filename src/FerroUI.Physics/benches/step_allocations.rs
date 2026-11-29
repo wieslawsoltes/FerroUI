@@ -88,11 +88,55 @@ fn particles() {
     });
 }
 
+fn soft_body() {
+    let mut body = SoftBody2D::circle_blob(
+        Vec2::new(5.0, 5.0),
+        1.5,
+        32,
+        1.05,
+        1e-6,
+        Aabb2::new(Vec2::ZERO, Vec2::new(12.0, 10.0)),
+        0xff4080ff,
+    );
+    for _ in 0..60 {
+        body.step(1.0 / 60.0, Vec2::new(0.0, 9.81), &[]);
+    }
+    measure("32-node soft body", 240, || {
+        body.step(1.0 / 60.0, Vec2::new(0.0, 9.81), &[])
+    });
+}
+
+fn shape_queries() {
+    let mut world = PhysicsWorld::new(Vec2::ZERO);
+    for y in 0..16 {
+        for x in 0..16 {
+            world.add_body(
+                BodyBuilder::static_body(Shape2D::rect(0.6, 0.6))
+                    .position((x as f32 * 2.0, y as f32 * 2.0)),
+            );
+        }
+    }
+    let shape = Shape2D::circle(0.2);
+    let start = Transform2D::new(Vec2::new(-3.0, 0.0), 0.0);
+    for _ in 0..16 {
+        black_box_query(&mut world, &shape, start);
+    }
+    measure("512 shape casts", 512, || {
+        black_box_query(&mut world, &shape, start)
+    });
+}
+
+fn black_box_query(world: &mut PhysicsWorld, shape: &Shape2D, start: Transform2D) {
+    std::hint::black_box(world.shape_cast(shape, start, Vec2::X, 40.0, CollisionFilter::ALL, None));
+}
+
 fn main() {
     println!("Backend: {}", SimdBackend::active().name());
     for round in 1..=5 {
         println!("Round {round}");
         rigid_bodies();
         particles();
+        soft_body();
+        shape_queries();
     }
 }

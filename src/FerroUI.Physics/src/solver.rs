@@ -2,7 +2,7 @@
 //! split/Baumgarte positional stabilization, sleeping, and fixed-timestep accumulator.
 
 use crate::body::{BodyHandle, RigidBody};
-use crate::joints::{solve_joint_velocity, Joint};
+use crate::joints::{finalize_joint_velocity, solve_joint_velocity, Joint};
 use crate::math::Vec2;
 use crate::narrowphase::{ContactManifold, FeatureId};
 use rustc_hash::FxHashMap;
@@ -173,7 +173,7 @@ pub(crate) fn solve_constraints(
     let prepared = &mut scratch.prepared;
     prepared.clear();
 
-    // 1. Prepare contact constraints & apply warm-start impulses
+    // 1. Prepare every contact from the incoming velocities, before any warm start.
     for (manifold_index, m) in manifolds.iter_mut().enumerate() {
         if m.is_sensor || m.points.is_empty() {
             continue;
@@ -195,11 +195,13 @@ pub(crate) fn solve_constraints(
 
         let normal = m.normal;
         let tangent = normal.perp();
-        let mut pts = smallvec::SmallVec::new();
+        let mut pts: smallvec::SmallVec<[PreparedPoint; 2]> = smallvec::SmallVec::new();
+        let center_a = a.world_center_of_mass();
+        let center_b = b.world_center_of_mass();
 
         for pt in &m.points {
-            let ra = pt.position - a.position;
-            let rb = pt.position - b.position;
+            let ra = pt.position - center_a;
+            let rb = pt.position - center_b;
 
             let rxa_n = ra.cross(normal);
             let rxb_n = rb.cross(normal);
@@ -227,13 +229,6 @@ pub(crate) fn solve_constraints(
                 0.0
             };
 
-            // Warm start
-            let warm = normal * pt.normal_impulse + tangent * pt.tangent_impulse;
-            a.linear_velocity -= warm * a.inv_mass;
-            a.angular_velocity -= ra.cross(warm) * a.inv_inertia;
-            b.linear_velocity += warm * b.inv_mass;
-            b.angular_velocity += rb.cross(warm) * b.inv_inertia;
-
             pts.push(PreparedPoint {
                 ra,
                 rb,
@@ -249,17 +244,42 @@ pub(crate) fn solve_constraints(
             idx_b,
             normal,
             tangent,
-            friction: m.friction,
+            friction: m.friction.max(0.0),
             initial_separation: (b.position - a.position).dot(normal),
             penetration_depth: m.points.iter().map(|p| p.depth).fold(0.0_f32, f32::max),
             points: pts,
         });
     }
 
+    // Warm-start only after all restitution biases have been captured. Bodies
+    // can occur in several manifolds, e.g. a box landing across two floor tiles;
+    // one cached impulse must not alter another manifold's incoming impact speed.
+    for constraint in prepared.iter() {
+        let manifold = &mut manifolds[constraint.manifold_index];
+        let (Some(a), Some(b)) = get_pair_mut(bodies, constraint.idx_a, constraint.idx_b) else {
+            continue;
+        };
+        for (point, prepared_point) in manifold.points.iter_mut().zip(constraint.points.iter()) {
+            point.normal_impulse = point.normal_impulse.max(0.0);
+            let limit = constraint.friction * point.normal_impulse;
+            point.tangent_impulse = point.tangent_impulse.clamp(-limit, limit);
+            let warm = constraint.normal * point.normal_impulse
+                + constraint.tangent * point.tangent_impulse;
+            a.linear_velocity -= warm * a.inv_mass;
+            a.angular_velocity -= prepared_point.ra.cross(warm) * a.inv_inertia;
+            b.linear_velocity += warm * b.inv_mass;
+            b.angular_velocity += prepared_point.rb.cross(warm) * b.inv_inertia;
+        }
+    }
+
     // 2. Iterative velocity solver (joints + contacts)
     // Joint impulses accumulate within a substep. Their limits are budgets for
     // the entire substep, never a fresh force/torque allowance per iteration.
-    for joint in joints.iter_mut().filter_map(Option::as_mut) {
+    for joint in joints
+        .iter_mut()
+        .filter_map(Option::as_mut)
+        .filter(|joint| !joint.broken)
+    {
         joint.impulse_linear = Vec2::ZERO;
         joint.impulse_angular = 0.0;
         joint.impulse_motor = 0.0;
@@ -278,13 +298,19 @@ pub(crate) fn solve_constraints(
             }
             if joint.body_b == BodyHandle::INVALID {
                 if let Some(a) = bodies[idx_a].as_mut().filter(|a| a.handle == joint.body_a) {
-                    solve_joint_velocity(joint, a, None, dt);
+                    if a.is_dynamic() && !a.is_sleeping {
+                        solve_joint_velocity(joint, a, None, dt);
+                    }
                 }
             } else {
                 let idx_b = joint.body_b.index();
                 if idx_b < bodies.len() && idx_a != idx_b {
                     if let (Some(a), Some(b)) = get_pair_mut(bodies, idx_a, idx_b) {
-                        if a.handle == joint.body_a && b.handle == joint.body_b {
+                        if a.handle == joint.body_a
+                            && b.handle == joint.body_b
+                            && (a.is_dynamic() && !a.is_sleeping
+                                || b.is_dynamic() && !b.is_sleeping)
+                        {
                             solve_joint_velocity(joint, a, Some(b), dt);
                         }
                     }
@@ -334,6 +360,13 @@ pub(crate) fn solve_constraints(
                 b.angular_velocity += pp.rb.cross(imp_n) * b.inv_inertia;
             }
         }
+    }
+
+    // Break only from the final accumulated reactions. In a coupled constraint,
+    // early linear/angular impulses may cancel as the velocity solve converges.
+    // Finalize before CCD so a broken joint releases its collision exclusion.
+    for joint in joints.iter_mut().flatten() {
+        finalize_joint_velocity(joint, dt);
     }
 
     // 3. Direct positional stabilization (eliminates residual overlap without injecting phantom bounce velocity)
@@ -440,3 +473,7 @@ impl FixedTimestep {
         self.accumulator = 0.0;
     }
 }
+
+#[cfg(test)]
+#[path = "solver_regression_tests.rs"]
+mod regression_tests;

@@ -60,7 +60,7 @@ impl WorldSnapshot {
     pub fn restore(&self, world: &mut PhysicsWorld) {
         world.restore_snapshot_state(&self.state);
         for snap in &self.bodies {
-            if let Some(b) = world.body_mut(snap.handle) {
+            if let Some(b) = world.body_mut_untracked(snap.handle) {
                 b.position = snap.position;
                 b.prev_position = snap.position;
                 b.angle = snap.angle;
@@ -74,7 +74,7 @@ impl WorldSnapshot {
             }
         }
         for &(jh, broken) in &self.joint_broken {
-            if let Some(j) = world.joint_mut(jh) {
+            if let Some(j) = world.joint_mut_untracked(jh) {
                 j.broken = broken;
             }
         }
