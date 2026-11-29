@@ -94,6 +94,8 @@ For a Windows desktop-input run, also set `FERROUI_TEST_INSTALLED_WINDOWS_POINTE
 
 Open **Timeline** for [ClipSequence.xaml](../samples/ClipSequence.xaml) or the `forecast` invocation in [animation_view.rs](../../../editors/vscode/test/fixtures/animation_view.rs). Focus the playhead and press Home, then Right. The position advances by one frame and its accessible value reports seconds. With a desktop screen reader, also try its increment and decrement actions.
 
+If Orca uses the arrows to browse the panel, press **Orca Modifier+A** and wait for the focus-mode announcement. Right advances the playhead and Orca reads the current and total seconds. Tab to an **Opacity** key to hear which key has focus. [Orca focus mode](https://help.gnome.org/orca/commands_reading.html#browse-and-focus-modes)
+
 Focus the final **Opacity** key and press Enter. Focus moves to its time field. Change **Value** to `0.9` and press Enter. The source changes and focus stays in the keyframe editor. Escape returns focus to the key. If a source edit removes the open key, the draft closes and focus returns to its target. The installed check verifies these behaviors in both languages and checks that Undo restores the original source. [Edit an animation](motion.md#edit-an-animation)
 
 ### Check spoken focus in Stages
