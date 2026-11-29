@@ -1516,16 +1516,17 @@ fn parity_writable_inputs_keep_declared_bytes_and_skip_unchanged_uploads() {
             lock.with_data(&mut |bytes| bytes.copy_from_slice(&expected));
             lock.dispose();
             let version = bitmap.version();
-            let transfers = statistics();
+            // The reads of this thread: the native counter counts those of the tests beside it.
+            let transfers = crate::bitmap::thread_readbacks();
             let lock = bitmap.lock();
             assert_eq!(lock.format(), format);
             assert_eq!(lock.alpha_format(), actual_alpha);
             lock.with_data(&mut |bytes| assert_eq!(bytes, expected));
             lock.dispose();
             assert_eq!(bitmap.version(), version);
-            let after = statistics();
             assert_eq!(
-                after[4], transfers[4],
+                crate::bitmap::thread_readbacks(),
+                transfers,
                 "canonical locks must not read GPU pixels"
             );
             assert_eq!(

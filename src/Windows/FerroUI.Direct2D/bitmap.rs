@@ -200,8 +200,11 @@ impl Bitmap {
     /// The pixels, or `None` when the bitmap has no surface or the device could not read them.
     fn read_pixels(&self) -> Option<Vec<u8>> {
         let mut bytes = vec![0; self.byte_length()];
-        let read =
-            self.context(|p| unsafe { ffi::d2_read_pixels(p, bytes.as_mut_ptr(), bytes.len()) });
+        let read = self.context(|p| {
+            #[cfg(test)]
+            THREAD_READBACKS.with(|count| count.set(count.get() + 1));
+            unsafe { ffi::d2_read_pixels(p, bytes.as_mut_ptr(), bytes.len()) }
+        });
         (read != 0).then_some(bytes)
     }
     /// The pixels as premultiplied BGRA, transparent black when they cannot be read.
@@ -522,4 +525,19 @@ impl Drop for BitmapLock {
     fn drop(&mut self) {
         self.dispose()
     }
+}
+
+#[cfg(test)]
+ferroui_base::ferro_thread_local! {
+    /// The reads of GPU pixels made on this thread (`d2_read_pixels`, whose only caller is
+    /// [`Bitmap::read_pixels`]). The native counter of them (`statistics()[4]`) is process-wide,
+    /// and the tests of the crate run side by side: a test that checks that it reads no pixels
+    /// compares this one, which counts its own work only.
+    static THREAD_READBACKS: Cell<u64> = const { Cell::new(0) };
+}
+
+/// The reads of GPU pixels made on the calling thread so far ([`THREAD_READBACKS`]).
+#[cfg(test)]
+pub(crate) fn thread_readbacks() -> u64 {
+    THREAD_READBACKS.with(Cell::get)
 }
