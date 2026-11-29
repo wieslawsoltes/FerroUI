@@ -1,9 +1,20 @@
 import { strict as assert } from 'node:assert';
-import type { Frame, Locator, Page } from 'playwright-core';
+import type { Frame, Locator, Mouse, Page } from 'playwright-core';
 
 interface Point { x: number; y: number }
 interface PointerObserver { controller: AbortController; held: boolean }
 type ObservedWindow = Window & { ferrouiTestPointer?: PointerObserver };
+
+export type WorkbenchPointer = Pick<Mouse, 'move' | 'down' | 'up'> & { escape(): Promise<void> };
+
+export function rendererPointer(page: Page): WorkbenchPointer {
+    return {
+        move: (x, y, options) => page.mouse.move(x, y, options),
+        down: () => page.mouse.down(),
+        up: () => page.mouse.up(),
+        escape: () => page.keyboard.press('Escape'),
+    };
+}
 
 export async function point(locator: Locator, x = .5, y = .5): Promise<Point> {
     await locator.scrollIntoViewIfNeeded({ timeout: 6_000 });
@@ -32,26 +43,26 @@ async function heldPointer(frame: Frame): Promise<boolean> {
     });
 }
 
-export async function drag(page: Page, from: Point, target: () => Promise<Point>,
+export async function drag(pointer: WorkbenchPointer, from: Point, target: () => Promise<Point>,
     source: Frame, destination: Frame, marker: Locator, cancel = false, hold?: () => Promise<void>): Promise<void> {
     await Promise.all([observe(source, 'pointerdown'), observe(destination, 'pointermove')]);
-    await page.mouse.move(from.x, from.y);
-    await page.mouse.down();
+    await pointer.move(from.x, from.y);
+    await pointer.down();
     try {
-        await page.mouse.move(from.x + 7, from.y);
+        await pointer.move(from.x + 7, from.y);
         await source.locator('body.drag-source').waitFor({ state: 'attached', timeout: 5_000 });
         const initial = await target();
-        await page.mouse.move(initial.x, initial.y, { steps: 8 });
+        await pointer.move(initial.x, initial.y, { steps: 8 });
         try { await marker.waitFor({ state: 'visible', timeout: 2_000 }); }
         catch {
             // Scrolling a compact dock can shift the landing row after the source takes focus.
             const settled = await target();
-            await page.mouse.move(settled.x + 1, settled.y);
+            await pointer.move(settled.x + 1, settled.y);
             await marker.waitFor({ state: 'visible', timeout: 6_000 });
         }
         assert.ok(await heldPointer(source), 'The source received a trusted mouse press.');
         assert.ok(await heldPointer(destination), 'The landing view received motion with the mouse button held.');
         await hold?.();
-        if (cancel) await page.keyboard.press('Escape');
-    } finally { await page.mouse.up(); }
+        if (cancel) await pointer.escape();
+    } finally { await pointer.up(); }
 }

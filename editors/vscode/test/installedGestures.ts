@@ -5,18 +5,26 @@ import type { Page } from 'playwright-core';
 import { verifyInstalledOutlineScroll } from './installedOutlineScroll';
 import { verifyInstalledStageKeyboard } from './installedStageKeyboard';
 import { verifyInstalledTimelineKeyboard } from './installedTimelineKeyboard';
+import { windowsPointer } from './installedWindowsPointer';
 import { until } from './wait';
 import { openWorkbench, visibleFrame } from './workbench';
-import { drag, point } from './workbenchMouse';
+import { drag, point, rendererPointer, type WorkbenchPointer } from './workbenchMouse';
 import { choosePlacementItem } from './workbenchPlacement';
 
 export async function verifyInstalledGestures(workspace: vscode.WorkspaceFolder, profile: string): Promise<void> {
     const workbench = await openWorkbench(profile);
+    const script = process.env.FERROUI_TEST_WINDOWS_POINTER_SCRIPT;
+    let native: Awaited<ReturnType<typeof windowsPointer>> | undefined;
     try {
-        await verifyInstalledOutlineScroll(workbench.page, workspace);
+        if (script) {
+            native = await windowsPointer(workbench.page, await workbench.processId(), script);
+            console.log('Installed gestures are using Windows desktop mouse and keyboard events.');
+        }
+        const pointer = native ?? rendererPointer(workbench.page);
+        await verifyInstalledOutlineScroll(workbench.page, workspace, pointer);
         for (const name of ['PlacementWorkbench.xaml', 'placement_workbench.rs']) {
             const uri = vscode.Uri.joinPath(workspace.uri, name);
-            try { await verifyPlacement(workbench.page, await vscode.workspace.openTextDocument(uri)); }
+            try { await verifyPlacement(workbench.page, await vscode.workspace.openTextDocument(uri), pointer); }
             catch (error) { throw new Error('Installed placement failed for ' + name + '\n' + String(error), { cause: error }); }
             const tabs = vscode.window.tabGroups.all.flatMap(group => group.tabs).filter(tab => tab.label.endsWith(name));
             await vscode.window.tabGroups.close(tabs);
@@ -24,10 +32,13 @@ export async function verifyInstalledGestures(workspace: vscode.WorkspaceFolder,
         }
         await verifyInstalledStageKeyboard(workbench.page, workspace);
         await verifyInstalledTimelineKeyboard(workbench.page, workspace);
-    } finally { await workbench.close(); }
+    } finally {
+        try { await native?.close(); }
+        finally { await workbench.close(); }
+    }
 }
 
-async function verifyPlacement(page: Page, document: vscode.TextDocument): Promise<void> {
+async function verifyPlacement(page: Page, document: vscode.TextDocument, pointer: WorkbenchPointer): Promise<void> {
     const original = document.getText();
     const editor = await vscode.window.showTextDocument(document, { viewColumn: vscode.ViewColumn.One, preview: false });
     const rust = document.languageId === 'rust';
@@ -66,10 +77,10 @@ async function verifyPlacement(page: Page, document: vscode.TextDocument): Promi
         await until(() => textBox.isEnabled());
     }
 
-    await drag(page, await point(textBox), canvasTarget, toolbox, canvas, hint);
+    await drag(pointer, await point(textBox), canvasTarget, toolbox, canvas, hint);
     await verifyAndUndo(verifyInsertion);
     const revision = document.version;
-    await drag(page, await point(textBox), canvasTarget, toolbox, canvas, hint, true);
+    await drag(pointer, await point(textBox), canvasTarget, toolbox, canvas, hint, true);
     await hint.waitFor({ state: 'hidden' });
     await delay(350);
     assert.equal(document.version, revision);
@@ -85,7 +96,7 @@ async function verifyPlacement(page: Page, document: vscode.TextDocument): Promi
     const inside = target.and(outline.locator('[data-drop=inside]'));
     const outlineTarget = () => point(target);
     await search.fill('Resolved');
-    await drag(page, await point(textBox), outlineTarget, toolbox, outline, inside);
+    await drag(pointer, await point(textBox), outlineTarget, toolbox, outline, inside);
     await verifyAndUndo(verifyInsertion);
 
     const chooseControl = toolbox.getByRole('button', { name: 'Choose control placement', exact: true });
@@ -98,7 +109,7 @@ async function verifyPlacement(page: Page, document: vscode.TextDocument): Promi
     await search.fill('');
     await row('Second').click();
     await row('First').click({ modifiers: [process.platform === 'darwin' ? 'Meta' : 'Control'] });
-    await drag(page, await point(row('Second')), canvasTarget, outline, canvas, hint);
+    await drag(pointer, await point(row('Second')), canvasTarget, outline, canvas, hint);
     const verifyGroup = (source: string) => {
         const section = targetSection(source);
         const first = section.indexOf('First request');
@@ -121,7 +132,7 @@ async function verifyPlacement(page: Page, document: vscode.TextDocument): Promi
     await verifyAndUndo(verifyGroup);
 
     await search.fill('Resolved');
-    await drag(page, await point(image, .25, .067), outlineTarget, canvas, outline, inside);
+    await drag(pointer, await point(image, .25, .067), outlineTarget, canvas, outline, inside);
     await verifyAndUndo(source => {
         const section = targetSection(source);
         assert.ok(section.includes('First request'), source);
@@ -132,7 +143,7 @@ async function verifyPlacement(page: Page, document: vscode.TextDocument): Promi
     await vscode.commands.executeCommand('ferroui.showAssets');
     const assets = await visibleFrame(page, '#project-asset-list');
     const badge = assets.getByRole('button', { name: /PlacementBadge\.png/ });
-    await drag(page, await point(badge), canvasTarget, assets, canvas, hint);
+    await drag(pointer, await point(badge), canvasTarget, assets, canvas, hint);
     const verifyImage = (source: string) => assert.match(targetSection(source), rust
         ? /include_bytes!\("PlacementBadge\.png"\)/ : /<Image[^>]*Source="PlacementBadge\.png"/);
     await verifyAndUndo(verifyImage);

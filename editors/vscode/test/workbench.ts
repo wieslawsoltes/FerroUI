@@ -18,7 +18,19 @@ export async function openWorkbench(profile: string) {
         await browser.close();
         throw new Error('VS Code did not expose the isolated workbench.');
     }
-    return { page, close: () => browser.close() };
+    return {
+        page,
+        close: () => browser.close(),
+        async processId(): Promise<number> {
+            const session = await browser.newBrowserCDPSession();
+            try {
+                const { processInfo } = await session.send('SystemInfo.getProcessInfo');
+                const process = processInfo.find(item => item.type === 'browser');
+                assert.ok(process, 'Find the isolated VS Code browser process.');
+                return process.id;
+            } finally { await session.detach(); }
+        },
+    };
 }
 
 export async function visibleFrame(page: Page, selector: string): Promise<Frame> {

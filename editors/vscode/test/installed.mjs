@@ -17,6 +17,10 @@ const manifest = JSON.parse(await readFile(join(extension, 'package.json'), 'utf
 const minimum = manifest.engines.vscode.replace(/^\^/, '');
 const runtimeEnabled = process.env.FERROUI_TEST_INSTALLED_RUNTIME === '1';
 const gesturesEnabled = process.env.FERROUI_TEST_INSTALLED_GESTURES === '1';
+const windowsPointer = process.env.FERROUI_TEST_INSTALLED_WINDOWS_POINTER === '1';
+if (windowsPointer && (process.platform !== 'win32' || !gesturesEnabled)) {
+    throw new Error('Windows desktop input requires Windows and FERROUI_TEST_INSTALLED_GESTURES=1.');
+}
 const debuggerPath = process.env.FERROUI_TEST_INSTALLED_LLDB_DAP ? resolve(process.env.FERROUI_TEST_INSTALLED_LLDB_DAP) : undefined;
 if (debuggerPath) {
     if (!runtimeEnabled) throw new Error('Set FERROUI_TEST_INSTALLED_RUNTIME=1 to run installed debugger acceptance.');
@@ -69,6 +73,7 @@ for (const [version, supplied] of [[minimum, process.env.FERROUI_TEST_VSCODE_MIN
             extensionTestsEnv: {
                 FERROUI_TEST_INSTALLED_ROOT: extensions, ...runtime?.environment,
                 ...(gesturesEnabled ? { FERROUI_TEST_INSTALLED_GESTURE_PROFILE: profile } : {}),
+                ...(windowsPointer ? { FERROUI_TEST_WINDOWS_POINTER_SCRIPT: join(extension, 'test/windowsPointer/run.ps1') } : {}),
                 FERROUI_TEST_HOSTED_SOURCE: process.env.FERROUI_TEST_HOSTED_SOURCE ?? join(toolkit, 'samples/TodoWorkbench'),
             },
             launchArgs: [workspace, ...args, ...rendererArgs, '--skip-welcome', '--skip-release-notes', '--disable-workspace-trust'] });

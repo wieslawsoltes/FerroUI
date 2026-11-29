@@ -4,11 +4,11 @@ import * as vscode from 'vscode';
 import type { Frame, Page } from 'playwright-core';
 import { until } from './wait';
 import { visibleFrame } from './workbench';
-import { drag, point } from './workbenchMouse';
+import { drag, point, type WorkbenchPointer } from './workbenchMouse';
 
 const rowCount = 120;
 
-export async function verifyInstalledOutlineScroll(page: Page, workspace: vscode.WorkspaceFolder): Promise<void> {
+export async function verifyInstalledOutlineScroll(page: Page, workspace: vscode.WorkspaceFolder, pointer: WorkbenchPointer): Promise<void> {
     for (const name of ['OutlineScrolling.xaml', 'outline_scrolling.rs']) {
         const rust = name.endsWith('.rs');
         const source = longOutline(rust);
@@ -47,25 +47,25 @@ export async function verifyInstalledOutlineScroll(page: Page, workspace: vscode
 
         await outline.evaluate(() => window.scrollTo(0, 0));
         let destination: string | undefined;
-        await drag(page, await sourcePoint(), bottom, toolbox, outline, marker, false, async () => {
+        await drag(pointer, await sourcePoint(), bottom, toolbox, outline, marker, false, async () => {
             const initial = await marker.textContent();
             await scroll(1, 192);
             await until(async () => (await marker.textContent()) !== initial);
             const { client } = await bottom();
             await until(() => marker.evaluate((row, point) => row.ownerDocument.elementFromPoint(point.x, point.y)?.closest('li') === row, client));
             const top = await outlinePoint(outline, 'top');
-            await page.mouse.move(top.x, top.y);
+            await pointer.move(top.x, top.y);
             await scroll(-1);
             const lower = await bottom();
-            await page.mouse.move(lower.x, lower.y);
+            await pointer.move(lower.x, lower.y);
             await scroll(1);
             const middle = await outlinePoint(outline, 'middle');
-            await page.mouse.move(middle.x, middle.y);
+            await pointer.move(middle.x, middle.y);
             destination = (await marker.locator('.outline-name').textContent()) ?? undefined;
             assert.ok(destination, 'A row is marked after moving away from the edge.');
             const row = outline.getByRole('treeitem').filter({ has: outline.getByText(destination, { exact: true }) });
             const center = await point(row);
-            await page.mouse.move(center.x, center.y);
+            await pointer.move(center.x, center.y);
             await row.and(outline.locator('[data-drop=inside]')).waitFor({ state: 'visible' });
         });
         await until(() => document.getText() !== source);
@@ -82,7 +82,7 @@ export async function verifyInstalledOutlineScroll(page: Page, workspace: vscode
 
         await outline.evaluate(() => window.scrollTo(0, 0));
         const revision = document.version;
-        await drag(page, await sourcePoint(), bottom, toolbox, outline, marker, true, () => scroll(1));
+        await drag(pointer, await sourcePoint(), bottom, toolbox, outline, marker, true, () => scroll(1));
         await marker.waitFor({ state: 'hidden' });
         const stopped = await scrollY();
         await delay(250);
@@ -96,7 +96,7 @@ export async function verifyInstalledOutlineScroll(page: Page, workspace: vscode
         intervening.replace(uri, new vscode.Range(document.positionAt(0), document.positionAt(source.length)), revised);
         const revisedRow = outline.getByText('RevisedRow', { exact: true });
         let revisedVersion: number | undefined;
-        await drag(page, await sourcePoint(), bottom, toolbox, outline, marker, false, async () => {
+        await drag(pointer, await sourcePoint(), bottom, toolbox, outline, marker, false, async () => {
             await scroll(1);
             assert.ok(await vscode.workspace.applyEdit(intervening));
             revisedVersion = document.version;
