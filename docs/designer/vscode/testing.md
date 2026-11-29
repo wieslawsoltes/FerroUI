@@ -70,6 +70,8 @@ In **Visual designer**, choose the runner that matches the package. Set **Replay
 
 The full replay covers installed previews, source operations, cross-view placement, and keyboard editing using the bundled native helpers. Choose `placement` for a retained package that predates the destination picker or the current Outline, Stages, and Timeline checks. This mode exercises the five original mouse routes, exact Undo, and Escape in both XAML and Rust while still running the installed preview checks. Set `FERROUI_TEST_INSTALLED_GESTURES=placement` to use the same mode locally.
 
+To check a change to the editor or its webviews, select **Package the current editor with the replay’s native helpers**. The job builds an installable VSIX from the selected branch and copies its two native executables from the retained archive. The summary records both revisions and both package hashes. Use this mode for editor changes that work with the retained helpers. Use a fresh build from one revision for release verification.
+
 Select **Use Windows desktop input for installed designer gestures** when the Windows runner has an interactive desktop. Use **Run installed VSIX smoke tests** with the replay field empty to build a fresh package and run the app-hosted, hot reload, and LLDB checks.
 
 ### Validate a Linux ARM64 workspace package

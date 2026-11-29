@@ -34,6 +34,10 @@ on:
         description: Replay the VSIX from this completed Visual designer run ID
         type: string
         default: ''
+      installed-vsix-repackage-editor:
+        description: Package the current editor with the replay's native helpers
+        type: boolean
+        default: false
       installed-vsix-replay-checks:
         description: Replay the full workbench suite or the original mouse placement routes
         type: choice
@@ -320,39 +324,66 @@ jobs:
           sudo apt-get update
           sudo apt-get install -y --no-install-recommends xvfb xauth libgtk-3-0t64 libnss3 libasound2t64 \
             libfontconfig1 libfreetype6 fonts-dejavu-core libgl1 libegl1 libxtst6 libxkbcommon0
+      - name: Build the editor and installed workbench tests
+        shell: bash
+        working-directory: editors/vscode
+        run: |
+          npm ci
+          npm run check
+          npm run build
+      - name: Package the current editor with retained native helpers
+        if: inputs.installed-vsix-repackage-editor
+        shell: bash
+        working-directory: editors/vscode
+        env:
+          RETAINED_VSIX: ${{ runner.temp }}/ferroui-package/ferroui-designer.vsix
+          CANDIDATE_VSIX: ${{ runner.temp }}/ferroui-package/editor-candidate.vsix
+        run: |
+          python_bin=python3
+          if [[ "$RUNNER_OS" == Windows ]]; then python_bin=python; fi
+          target=$(node -p 'process.platform + "-" + process.arch')
+          helpers="$RUNNER_TEMP/ferroui-replay-helpers"
+          "$python_bin" test/stage_vsix_helpers.py "$RETAINED_VSIX" "$helpers" "$target"
+          npm run package:platform -- "$helpers" "$CANDIDATE_VSIX"
       - name: Record the replayed package
+        id: test-package
         shell: bash
         env:
-          FERROUI_VSIX: ${{ runner.temp }}/ferroui-package/ferroui-designer.vsix
+          RETAINED_VSIX: ${{ runner.temp }}/ferroui-package/ferroui-designer.vsix
+          CANDIDATE_VSIX: ${{ inputs.installed-vsix-repackage-editor && format('{0}/ferroui-package/editor-candidate.vsix', runner.temp) || '' }}
           PACKAGE_RUN: ${{ inputs.installed-vsix-artifact-run }}
           PACKAGE_SHA: ${{ steps.package-source.outputs.sha }}
         run: |
           node --input-type=module <<'JS'
           import { createHash } from 'node:crypto';
           import { appendFile, readFile } from 'node:fs/promises';
-          const { FERROUI_VSIX, PACKAGE_RUN, PACKAGE_SHA, GITHUB_SHA, GITHUB_STEP_SUMMARY } = process.env;
-          const digest = createHash('sha256').update(await readFile(FERROUI_VSIX)).digest('hex');
+          const { RETAINED_VSIX, CANDIDATE_VSIX, PACKAGE_RUN, PACKAGE_SHA, GITHUB_SHA, GITHUB_STEP_SUMMARY, GITHUB_OUTPUT } = process.env;
+          const digest = async path => createHash('sha256').update(await readFile(path)).digest('hex');
+          const retainedDigest = await digest(RETAINED_VSIX);
+          const testedVsix = CANDIDATE_VSIX || RETAINED_VSIX;
+          const testedDigest = CANDIDATE_VSIX ? await digest(CANDIDATE_VSIX) : retainedDigest;
           await appendFile(GITHUB_STEP_SUMMARY, [
             '## Installed VSIX replay',
             '',
             '| Evidence | Value |',
             '| --- | --- |',
+            `| Mode | ${CANDIDATE_VSIX ? 'Current editor with retained native helpers' : 'Unchanged retained package'} |`,
             `| Package run | ${PACKAGE_RUN} |`,
-            `| Package revision | ${PACKAGE_SHA} |`,
+            `| Native helper revision | ${PACKAGE_SHA} |`,
+            `| Editor revision | ${CANDIDATE_VSIX ? GITHUB_SHA : PACKAGE_SHA} |`,
             `| Test revision | ${GITHUB_SHA} |`,
-            `| VSIX SHA-256 | ${digest} |`,
+            `| Retained VSIX SHA-256 | ${retainedDigest} |`,
+            `| Tested VSIX SHA-256 | ${testedDigest} |`,
             '',
-          ].join('\n'));
+          ].join('\n') + '\n');
+          await appendFile(GITHUB_OUTPUT, `path=${testedVsix}\n`);
           JS
       - name: Check the installed package in minimum and stable VS Code
         shell: bash
         working-directory: editors/vscode
         env:
-          FERROUI_VSIX: ${{ runner.temp }}/ferroui-package/ferroui-designer.vsix
+          FERROUI_VSIX: ${{ steps.test-package.outputs.path }}
         run: |
-          npm ci
-          npm run check
-          npm run build
           if [[ "$RUNNER_OS" == Linux ]]; then
             xvfb-run -a npm run test:vsix -- "$FERROUI_VSIX"
           else
