@@ -31,6 +31,7 @@ export class TimelineKeyframeEditor {
     });
     private readonly apply = element<HTMLButtonElement>('keyframe-apply');
     private readonly seekButton = element<HTMLButtonElement>('keyframe-seek');
+    private readonly closeButton = element<HTMLButtonElement>('keyframe-close');
     private readonly feedback = element('keyframe-feedback');
     private selected?: SelectedKeyframe;
     private frame?: FrameTarget;
@@ -41,6 +42,13 @@ export class TimelineKeyframeEditor {
     private request = 0;
 
     get applying(): boolean { return Boolean(this.pending?.apply); }
+
+    get focusedKey(): KeyframeLocation | undefined {
+        const key = this.selected;
+        if (key && this.section.contains(document.activeElement)) {
+            return { target: key.target, property: key.property, time: key.keyframe.time };
+        }
+    }
 
     constructor(private readonly send: (request: TimelineKeyframeRequest) => void,
         private readonly seek: ((frame: FrameTarget, program: number, time: number) => void) | undefined,
@@ -65,7 +73,7 @@ export class TimelineKeyframeEditor {
             const key = this.selected;
             if (key && this.frame) this.seek?.(this.frame, key.program, key.keyframe.time);
         };
-        element('keyframe-close').onclick = () => { this.close(); this.restoreFocus(); };
+        this.closeButton.onclick = () => { this.close(); this.restoreFocus(); };
         this.section.addEventListener('keydown', event => {
             if (event.key === 'Escape') { event.stopPropagation(); this.close(); this.restoreFocus(); }
         });
@@ -142,6 +150,10 @@ export class TimelineKeyframeEditor {
         this.applyFocus = undefined;
         this.selected = this.frame = undefined;
         this.section.hidden = true;
+    }
+
+    closeStale(version: number | undefined): void {
+        if (this.selected && version !== undefined && version > this.selected.version && !this.applying) this.close();
     }
 
     keepVisible(visible: (key: KeyframeLocation) => boolean): void {
@@ -221,6 +233,10 @@ export class TimelineKeyframeEditor {
 
     private enable(): void {
         const disabled = !this.frame || Boolean(this.pending?.apply);
+        const active = document.activeElement;
+        if (!this.frame && document.hasFocus() && (active === this.seekButton || this.fields.contains(active))) {
+            this.closeButton.focus({ preventScroll: true });
+        }
         this.fields.disabled = this.seekButton.disabled = disabled;
         this.components.enable(!disabled);
         if (disabled) this.curve.cancel();

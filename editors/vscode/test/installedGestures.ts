@@ -4,6 +4,7 @@ import * as vscode from 'vscode';
 import type { Page } from 'playwright-core';
 import { verifyInstalledOutlineScroll } from './installedOutlineScroll';
 import { verifyInstalledStageKeyboard } from './installedStageKeyboard';
+import { verifyInstalledTimelineKeyboard } from './installedTimelineKeyboard';
 import { until } from './wait';
 import { openWorkbench, visibleFrame } from './workbench';
 import { drag, point } from './workbenchMouse';
@@ -22,6 +23,7 @@ export async function verifyInstalledGestures(workspace: vscode.WorkspaceFolder,
             console.log('Installed mouse and destination-picker placement, exact Undo and Escape passed for ' + name);
         }
         await verifyInstalledStageKeyboard(workbench.page, workspace);
+        await verifyInstalledTimelineKeyboard(workbench.page, workspace);
     } finally { await workbench.close(); }
 }
 

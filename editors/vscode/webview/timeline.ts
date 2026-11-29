@@ -295,7 +295,8 @@ function positionFor(selected: TimelineProgram | undefined) {
 
 function showTracks(): void {
     const previous = owner;
-    preserveTrackFocus(tracks, trackFocusFallbacks, () => {
+    preserveTimelineFocus(() => {
+        keyframeEditor.closeStale(model.documentVersion);
         renderTracks();
         const selected = current();
         return Boolean(selected && previous?.session === owner?.session && matchesProgram(previous?.program, selected));
@@ -460,11 +461,18 @@ function renderTracks(): void {
 }
 
 function updateTrackVisibility(): void {
-    preserveTrackFocus(tracks, trackFocusFallbacks, () => {
+    preserveTimelineFocus(() => {
         layoutTracks(false);
         showKeySelection();
         showPosition();
     });
+}
+
+function preserveTimelineFocus(update: () => boolean | void): void {
+    const key = keyframeEditor.focusedKey;
+    const id = key && keyframeId(key);
+    const anchor = id ? renderedKeys.find(item => keyframeId(item.key) === id)?.button : undefined;
+    preserveTrackFocus(tracks, trackFocusFallbacks, update, anchor);
 }
 
 function layoutTracks(newProgram: boolean): void {

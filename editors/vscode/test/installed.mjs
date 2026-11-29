@@ -46,6 +46,7 @@ for (const [version, supplied] of [[minimum, process.env.FERROUI_TEST_VSCODE_MIN
         await cp(join(extension, 'test/fixtures'), workspace, { recursive: true });
         if (gesturesEnabled) {
             await cp(join(toolkit, 'docs/designer/samples/scenarios/Baselines/status.png'), join(workspace, 'PlacementBadge.png'));
+            await cp(join(toolkit, 'docs/designer/samples/ClipSequence.xaml'), join(workspace, 'ClipSequence.xaml'));
         }
         if (runtimeEnabled) runtime = await prepareInstalledRuntime(workspace, sandbox, toolkit, Boolean(debuggerPath));
         const contributes = debuggerPath ? {
