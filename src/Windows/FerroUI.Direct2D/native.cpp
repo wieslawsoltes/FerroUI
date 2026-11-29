@@ -662,7 +662,8 @@ API Ptr d2_font_variations(Ptr p,const uint32_t* tags,const double* values,size_
 // The axes of a variable face: per axis its tag (big-endian, as OpenType writes it), the value of
 // this face, the range, the default and whether the font hides it. Writes at most `capacity` axes
 // and returns how many the face has: 0 for a face without variations, which DirectWrite also gives
-// implicit axis values.
+// implicit axis values. Only the axes that vary (those of `fvar`) are reported, as on the other
+// backends: DirectWrite also lists the implicit ones of the face (`ital`, `slnt`) with an empty range.
 API size_t d2_font_axes(Ptr p,uint32_t* tags,double* values,double* mins,double* defaults,double* maxes,uint8_t* hidden,size_t capacity) try { std::lock_guard<std::recursive_mutex> nativeGuard(nativeMutex);
     auto f=static_cast<Font*>(p); ComPtr<IDWriteFontFace5> face5;
     if(FAILED(f->face.As(&face5)) || !face5->HasVariations()) return 0;
@@ -672,16 +673,22 @@ API size_t d2_font_axes(Ptr p,uint32_t* tags,double* values,double* mins,double*
     check(face5->GetFontAxisValues(current.data(),n));
     check(resource->GetDefaultFontAxisValues(defaultValues.data(),n));
     check(resource->GetFontAxisRanges(ranges.data(),n));
-    for(UINT32 i=0;i<n && i<capacity;++i) {
-        tags[i]=_byteswap_ulong(ranges[i].axisTag);
-        auto value=std::find_if(current.begin(),current.end(),[&](auto v){return v.axisTag==ranges[i].axisTag;});
-        auto standard=std::find_if(defaultValues.begin(),defaultValues.end(),[&](auto v){return v.axisTag==ranges[i].axisTag;});
-        defaults[i]=standard==defaultValues.end()?ranges[i].minValue:standard->value;
-        values[i]=value==current.end()?defaults[i]:value->value;
-        mins[i]=ranges[i].minValue; maxes[i]=ranges[i].maxValue;
-        hidden[i]=(resource->GetFontAxisAttributes(i)&DWRITE_FONT_AXIS_ATTRIBUTES_HIDDEN)?1:0;
+    size_t count=0;
+    for(UINT32 i=0;i<n;++i) {
+        auto attributes=resource->GetFontAxisAttributes(i);
+        if(!(attributes&DWRITE_FONT_AXIS_ATTRIBUTES_VARIABLE)) continue;
+        if(count<capacity) {
+            tags[count]=_byteswap_ulong(ranges[i].axisTag);
+            auto value=std::find_if(current.begin(),current.end(),[&](auto v){return v.axisTag==ranges[i].axisTag;});
+            auto standard=std::find_if(defaultValues.begin(),defaultValues.end(),[&](auto v){return v.axisTag==ranges[i].axisTag;});
+            defaults[count]=standard==defaultValues.end()?ranges[i].minValue:standard->value;
+            values[count]=value==current.end()?defaults[count]:value->value;
+            mins[count]=ranges[i].minValue; maxes[count]=ranges[i].maxValue;
+            hidden[count]=(attributes&DWRITE_FONT_AXIS_ATTRIBUTES_HIDDEN)?1:0;
+        }
+        ++count;
     }
-    return n;
+    return count;
 } catch(...) { return 0; }
 API Ptr d2_font_table(Ptr p,uint32_t tag) try { std::lock_guard<std::recursive_mutex> nativeGuard(nativeMutex);
     auto f=static_cast<Font*>(p); const void* data=nullptr; UINT32 n=0; void* context=nullptr; BOOL exists=FALSE;

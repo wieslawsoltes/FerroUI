@@ -2098,6 +2098,8 @@ fn a_variable_typeface_makes_instances_of_its_variation_space() {
         (100., 400., 900.)
     );
     assert!(design.axis(opsz).is_some(), "the optical size axis");
+    // The axes of `fvar` only: not the implicit ones DirectWrite also lists for a face.
+    assert_eq!(design.axes.len(), 2, "the weight and optical size axes");
     assert_eq!(regular.variation_settings().try_get_value(wght), Some(400.));
 
     // An instance takes the values asked for and keeps the other axes.
