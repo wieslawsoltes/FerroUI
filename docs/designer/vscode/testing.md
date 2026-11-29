@@ -85,13 +85,15 @@ Copy [SettingsView.xaml](../../../editors/vscode/test/fixtures/SettingsView.xaml
 
 After each completed drop, focus the source editor and Undo once. Check that the original source is restored, including surrounding Rust. Record the VS Code version, package platform, and input device for each run. [Arrange controls and choose placements](authoring.md#arrange-controls-on-the-canvas-and-in-outline)
 
-The **Visual designer** workflow runs these routes with the installed VSIX on both VS Code versions. Set `FERROUI_TEST_INSTALLED_GESTURES=1` to include them when running the installed-package check locally. The runner opens XAML and Rust fixtures in its temporary workbench, keeps the mouse button held across webviews, and waits for the landing marker before dropping. It also checks one Undo per edit and Escape cancellation.
+The **Visual designer** workflow runs these routes with the installed VSIX on both VS Code versions. Set `FERROUI_TEST_INSTALLED_GESTURES=1` to include the mouse and Stages keyboard checks when running the installed-package check locally. The runner opens XAML and Rust fixtures in its temporary workbench, keeps the mouse button held across webviews, and waits for the landing marker before dropping. It also checks one Undo per edit and Escape cancellation.
 
 ### Check spoken focus in Stages
 
 Turn on the desktop screen reader and open **Stages** for `SettingsView.xaml`. Wait for the Desktop stage to render. Choose **Interact with Desktop** and then **Keyboard input for Desktop**. The screen reader reports the native text field. Press Tab to hear **Save changes**, with its Button role. Shift+Tab returns to the text field.
 
 Press Escape to return focus to **Keyboard input for Desktop**. Repeat the check for the `workspace_settings` invocation in `views.rs` and confirm that both source buffers stay unchanged. [Use the keyboard in a stage](motion.md#use-the-keyboard-in-a-stage)
+
+The installed-package keyboard check verifies forward and reverse native focus and toolbar focus on Escape. On macOS it also checks the update to the live status region. Follow the steps above with VoiceOver, NVDA, or Orca to verify what the screen reader speaks on its platform.
 
 ## Compare native preview performance
 

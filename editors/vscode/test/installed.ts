@@ -49,11 +49,11 @@ export async function run(): Promise<void> {
         access(path.join(extension.extensionPath, 'media', 'canvas-spacing.css')),
     ]);
     const workspace = vscode.workspace.workspaceFolders![0];
-    const document = await vscode.workspace.openTextDocument(vscode.Uri.joinPath(workspace.uri, 'SettingsView.xaml'));
-    assert.equal(document.languageId, 'ferroui-xaml');
     await extension.activate();
     const gestureProfile = process.env.FERROUI_TEST_INSTALLED_GESTURE_PROFILE;
     if (gestureProfile) await verifyInstalledGestures(workspace, gestureProfile);
+    const document = await vscode.workspace.openTextDocument(vscode.Uri.joinPath(workspace.uri, 'SettingsView.xaml'));
+    assert.equal(document.languageId, 'ferroui-xaml');
     await vscode.window.showTextDocument(document);
     await vscode.commands.executeCommand('ferroui.openDesigner');
     await until(() => vscode.window.tabGroups.all.some(group => group.tabs.some(tab => tab.label === 'Design · SettingsView.xaml')));

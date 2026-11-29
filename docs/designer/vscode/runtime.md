@@ -42,7 +42,7 @@ Use **App Preview Property Transitions** to edit a source-backed XAML or mapped 
 2. Use Tab and Shift+Tab to follow the mounted view’s focus order. Type or paste into the focused field. Enter and Space activate controls that handle those keys. The capture announces the focused control’s name and role.
 3. Press Escape to return to the toolbar. Switching editors or replacing the source or fixture ends capture. Pause the Timeline if it is driving the preview.
 
-Apps built with an earlier preview protocol offer **Send Text** below the frame. Click the native field before using that input.
+Apps built with an earlier preview protocol offer **Send Text** below the frame. Click the native field before using that input. [Preview keyboard accessibility](motion.md#use-the-keyboard-in-a-stage)
 
 ### Interact with App Preview from an agent
 
@@ -622,7 +622,7 @@ Filter by control type, name, text, or role. Matches keep their parent path. Esc
 2. Use Tab and Shift+Tab to follow the app’s focus order. Type or paste into the focused field. Use Enter or Space to activate the focused control. The keyboard input’s accessible description gives the current control’s name and role as focus moves. You can click a control in the frame while keyboard input is active.
 3. Press Escape to return to the Live App toolbar. Leaving the editor, selecting another window, reconnecting, or replacing the app process also ends keyboard input. VoiceOver’s Control–Option shortcuts remain available during capture.
 
-The keyboard icon uses the running app’s `window_keyboard` inspector tool. To send text or an exact key gesture to one selected control, use the **Send input** form below the frame. [Drive the same window with MCP](reference.md#send-keyboard-input-to-a-running-window)
+The keyboard icon uses the running app’s `window_keyboard` inspector tool. To send text or an exact key gesture to one selected control, use the **Send input** form below the frame. [Preview keyboard accessibility](motion.md#use-the-keyboard-in-a-stage) · [Drive the same window with MCP](reference.md#send-keyboard-input-to-a-running-window)
 
 ![Live App in Interact mode with keyboard capture active. The native Review Draft field contains the entered note, and the focus badge shows how to exit.](../images/vscode-live-app-keyboard.png)
 

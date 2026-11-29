@@ -138,7 +138,7 @@ Use the size button to change logical width, height, preset, or theme. With the 
 2. Choose the keyboard icon labeled **Keyboard input for Design**. The preview keeps its current native focus or focuses the first tab stop. The focus badge gives the control name and role.
 3. Press Tab or Shift+Tab to move through native controls. Type directly into a field and use Enter or Space to activate focused controls. Press Escape to return to the Design toolbar or choose **Select** to resume authoring.
 
-These interactions are available for XAML and supported RSX previews. Typing changes the preview instance. Source edits or a change of view end keyboard capture. The previous image remains visible until the next frame is ready. Earlier preview helpers offer the **Send** bar for text and key gestures after you click a native control. [MCP workflow](reference.md#use-design-keyboard-input-with-mcp)
+These interactions are available for XAML and supported RSX previews. Typing changes the preview instance. Source edits or a change of view end keyboard capture. The previous image remains visible until the next frame is ready. Earlier preview helpers offer the **Send** bar for text and key gestures after you click a native control. [Preview keyboard accessibility](motion.md#use-the-keyboard-in-a-stage) · [MCP workflow](reference.md#use-design-keyboard-input-with-mcp)
 
 ![Design in Interact mode beside the XAML source. The keyboard icon is active. The focus badge identifies the review note field, with the typed note and checked approval visible in the preview.](../images/vscode-design-keyboard.png)
 

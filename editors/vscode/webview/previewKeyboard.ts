@@ -13,6 +13,7 @@ export class PreviewKeyboard {
     readonly button = iconButton('keyboard', 'Preview keyboard input', () => this.active ? this.leave(true) : this.enter());
     private readonly capture = create('textarea');
     private readonly status = create('p');
+    private readonly announcement?: HTMLElement;
     private readonly navigationHelp: string;
     private active = false;
     private composing = false;
@@ -43,6 +44,14 @@ export class PreviewKeyboard {
             queueMicrotask(() => this.flushText());
         });
         artboard.append(instructions, this.capture, this.status);
+        // Chromium on macOS announces live status changes while the entry retains focus.
+        if (navigator.platform.startsWith('Mac')) {
+            this.announcement = create('span');
+            this.announcement.className = 'preview-keyboard-announcement';
+            this.announcement.setAttribute('role', 'status');
+            this.announcement.setAttribute('aria-atomic', 'true');
+            artboard.append(this.announcement);
+        }
     }
 
     update(name: string, offered: boolean, enabled: boolean): void {
@@ -74,8 +83,9 @@ export class PreviewKeyboard {
         const label = [...parts, this.shortcut].join(' · ');
         if (this.status.textContent !== label) this.status.textContent = label;
         const description = parts.join(', ');
-        // Announce native focus through the focused entry even when other editor panes are open.
-        if (this.capture.getAttribute('aria-description') !== description) this.capture.setAttribute('aria-description', description);
+        if (this.capture.getAttribute('aria-description') === description) return;
+        this.capture.setAttribute('aria-description', description);
+        if (this.announcement) this.announcement.textContent = description;
     }
 
     private get shortcut(): string { return this.options.nativeEscape ? 'Esc to go back' : 'Esc to exit'; }
@@ -84,6 +94,7 @@ export class PreviewKeyboard {
         if (!this.active) return;
         this.active = this.composing = false;
         this.capture.value = '';
+        if (this.announcement) this.announcement.textContent = '';
         this.capture.hidden = this.status.hidden = true;
         this.button.setAttribute('aria-pressed', 'false');
         delete this.surface.dataset.keyboard;

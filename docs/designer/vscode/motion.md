@@ -859,7 +859,7 @@ Type a name or role to filter the picker. Choose a mapped row to reveal its XAML
 ### Use the keyboard in a stage
 
 1. Switch a ready stage to **Interact**. Choose the key icon labeled **Keyboard input for** the stage, or click a control directly on the artboard.
-2. Use Tab and Shift+Tab to move through its native controls. Press Enter or Space to activate a focused button, or type or paste into a focused text field. The artboard shows the native control’s name and role. With a screen reader, read the focused keyboard input’s description for the same information.
+2. Use Tab and Shift+Tab to move through its native controls. Press Enter or Space to activate a focused button, or type or paste into a focused text field. The artboard shows the native control’s name and role. The focused keyboard input exposes the same description to screen readers. On macOS the change also updates a live status announcement.
 3. Press Escape to return to the card toolbar. VoiceOver’s Control–Option shortcuts remain available during keyboard input. Each card has its own temporary control values. Pausing the card or editing its source ends keyboard input.
 
 ![The Desktop stage accepts Release review while the Compact stage shows its own text. The artboard shows SearchInput and the Escape shortcut.](../images/vscode-stage-keyboard.jpg)

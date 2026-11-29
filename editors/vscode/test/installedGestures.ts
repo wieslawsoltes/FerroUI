@@ -2,8 +2,10 @@ import { strict as assert } from 'node:assert';
 import { setTimeout as delay } from 'node:timers/promises';
 import * as vscode from 'vscode';
 import type { Page } from 'playwright-core';
+import { verifyInstalledStageKeyboard } from './installedStageKeyboard';
 import { until } from './wait';
-import { drag, openWorkbench, point, visibleFrame } from './workbenchMouse';
+import { openWorkbench, visibleFrame } from './workbench';
+import { drag, point } from './workbenchMouse';
 
 export async function verifyInstalledGestures(workspace: vscode.WorkspaceFolder, profile: string): Promise<void> {
     const workbench = await openWorkbench(profile);
@@ -16,6 +18,7 @@ export async function verifyInstalledGestures(workspace: vscode.WorkspaceFolder,
             await vscode.window.tabGroups.close(tabs);
             console.log('Installed cross-view mouse placement, exact Undo and Escape passed for ' + name);
         }
+        await verifyInstalledStageKeyboard(workbench.page, workspace);
     } finally { await workbench.close(); }
 }
 
