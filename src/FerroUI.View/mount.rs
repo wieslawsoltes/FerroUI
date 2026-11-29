@@ -29,7 +29,7 @@ use crate::reactive::{effect, on_cleanup, signal, untrack, Owner, Signal};
 use ferroui_base::data::BindingPriority;
 use ferroui_base::{BoxedValue, FerroProperty, Ref, WeakRef};
 use ferroui_controls::presenters::ContentPresenter;
-use ferroui_controls::{ContentControl, Control, Decorator, ItemsControl, Panel, TextBlock};
+use ferroui_controls::{ContentControl, Control, Decorator, ItemsControl, Panel, TextBlock, Viewbox};
 use std::any::{Any, TypeId};
 use std::cell::{Cell, RefCell};
 use std::collections::HashMap;
@@ -73,7 +73,7 @@ pub(crate) enum Host {
     Decorator(Ref<Decorator>),
     /// `TextBlock.Text`.
     Text(Ref<TextBlock>),
-    /// One control in a property of a control class (`Popup.Child`, a
+    /// One control in a property of a control class (`Popup.Child`, `Viewbox.Child`, a
     /// property that holds a control: `ContextMenu`): `wrap` makes the value.
     Typed(Ref<Control>, &'static FerroProperty, fn(Option<Ref<Control>>) -> BoxedValue),
     /// No parent: the root of a mounted tree, whose control is handed to the
@@ -119,6 +119,15 @@ impl Host {
                 ferroui_controls::primitives::Popup::child_property().as_property(),
                 wrap,
             ));
+        }
+        // Viewbox hosts its child through an internal scaling visual rather
+        // than deriving from Decorator. Use its typed property so the control
+        // retains responsibility for both visual and logical tree ownership.
+        if control.cast::<Viewbox>().is_some() {
+            fn wrap(child: Option<Ref<Control>>) -> BoxedValue {
+                Rc::new(child)
+            }
+            return Some(Host::Typed(control.clone(), Viewbox::child_property().as_property(), wrap));
         }
         if let Some(panel) = control.cast::<Panel>() {
             return Some(Host::Panel(panel));
