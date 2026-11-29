@@ -143,6 +143,10 @@ fn respond(
         "projectInventory" => message["params"]["workspaceRoot"].as_str()
             .ok_or_else(|| "Select a local workspace folder".to_owned())
             .and_then(|root| serialize(inventory::scan(std::path::Path::new(root)))),
+        "stageSourceComparison" => serde_json::from_value(message["params"].clone())
+            .map_err(|error| error.to_string())
+            .and_then(|request| serialize(ferroui_designer_project::source_comparison::compare(request)
+                .map_err(|error| error.to_string()))),
         "projectTemplateCatalog" => Ok(ferroui_designer_project::project_templates::catalog()),
         "projectTemplatePlan" | "projectTemplateCreate" => project_setup::template(method, message["params"].clone()),
         "projectToolchain" => project_setup::toolchain(message["params"].clone()),

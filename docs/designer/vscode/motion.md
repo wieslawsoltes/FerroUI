@@ -812,6 +812,16 @@ Each new card uses the base source, preview definition, layout policy, and setti
 
 [Review the four configurations before adding the cards](../images/vscode-stage-matrix-review.png)
 
+### Compare a stage's source with Git
+
+1. In a trusted Git workspace, open **More Actions** on the XAML or Rust stage and choose **Compare source with Git**.
+2. Select `HEAD` or enter a local branch, tag, or commit. The comparison uses the file at that exact revision.
+3. Review the Git version and the current stage source in the VS Code diff editor. The snapshots include unsaved text and, for RSX, the original Rust around the invocation. A file added since the selected revision has an empty Git side.
+
+Both sides are read-only. Reopen the comparison after editing the source or choosing a different revision. Use [Compare Variants](#build-a-comparison-from-one-stage) to review native frames under different stage settings. [Studio workflow](../xcode-previews.md#compare-a-stages-source-with-git) · [MCP workflow](reference.md#compare-a-stages-source-with-git)
+
+![The VS Code diff shows the committed stage source on the left and the unsaved authoring change on the right](../images/vscode-stage-source-comparison.png)
+
 ### Arrange stage cards
 
 Open a card’s **More Actions** menu and choose **Duplicate Stage** to copy its source, environment, and other settings into a separate preview. Each copy has its own temporary control values.

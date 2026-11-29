@@ -87,6 +87,7 @@ export interface StageModel {
     textEnvironment?: boolean;
     prototypeTransitions?: boolean;
     comparisonSizes?: StageMatrixSize[];
+    sourceComparison?: boolean;
     stageArrangement?: boolean;
     cameraZooms?: number[];
 }
@@ -123,6 +124,14 @@ export type StageComparison = { kind: 'preset'; preset: 'sizes' | 'themes' | 'or
     | { kind: 'matrix'; matrix: StageMatrix };
 export interface StageComparisonRequest { base: StageTarget; comparison: StageComparison }
 export interface StageComparisonPlan { epoch: number; available: number; configurations: StageConfiguration[] }
+export interface StageSourceComparisonRequest { workspace: string; path: string; reference: string; current: string }
+export interface StageSourceComparison {
+    path: string;
+    reference: string;
+    commit: string;
+    previous: string | null;
+    current: string;
+}
 export interface StagePointer extends StageTarget { x: number; y: number }
 export interface StageContact {
     contact: number;
@@ -162,7 +171,7 @@ export type FromStages = { type: 'ready' | 'add' | 'saveManifest' | 'loadManifes
     | ({ type: 'chooseStageZoom' } & StageTarget)
     | ({ type: 'stageScroll'; camera: StageCamera; revision: number } & StageTarget)
     | { type: 'edit'; epoch: number; id: number; field: 'name' | 'environment' | 'mode' | 'layout' | 'pause'
-        | 'refresh' | 'remove' | 'export' | 'designData' | 'state' | 'compare' | 'duplicate' | 'moveEarlier' | 'moveLater' };
+        | 'refresh' | 'remove' | 'export' | 'designData' | 'state' | 'compare' | 'compareSource' | 'duplicate' | 'moveEarlier' | 'moveLater' };
 export type StagesRequest = FromStages | { type: 'prototype'; command?: PrototypeCommand; frame?: number }
     | ({ type: 'moveStage'; epoch: number } & StageMove)
     | { type: 'prototypeMotionPreference'; reduced: boolean }

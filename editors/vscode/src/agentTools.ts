@@ -85,6 +85,7 @@ interface Arguments extends CanvasAction, CargoSelection {
     token?: string;
     accept_baselines?: boolean;
     baseline_ref?: string;
+    reference?: string;
     approval?: string;
     open?: boolean;
     all?: boolean;
@@ -749,6 +750,11 @@ export class AgentTools {
             case 'designer_stage_comparison': return this.stages.board(document.uri).planComparison({
                 base: { id: args.stage!, epoch: args.expected_epoch! }, comparison: args.comparison!,
             }, signal);
+            case 'designer_stage_source_compare': {
+                if (args.open && !config.get('allowWrites', false)) throw new Error('Enable ferroui.mcp.allowWrites to let agents open the diff editor.');
+                return this.stages.board(document.uri).compareSource({ id: args.stage!, epoch: args.expected_epoch! },
+                    args.reference ?? 'HEAD', args.open === true, signal);
+            }
             case 'designer_stage_states': return this.stages.board(document.uri).stateOptions(args.stage!, args.expected_epoch!, signal);
             case 'designer_stage_fixtures': return this.stages.board(document.uri).fixtureOptions(args.stage!, args.expected_epoch!, signal);
             case 'designer_stage_input': return this.stages.board(document.uri).keyboard({

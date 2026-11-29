@@ -114,6 +114,14 @@ Studio reports the same support as `text_environment` in `designer_preview_stage
 
 Planning is read-only. Adding stages requires `ferroui.mcp.allowWrites`. Designer Studio exposes the same matrix planner through `designer_preview_matrix` and `compare_matrix` in `designer_preview_stage`. [VS Code workflow](motion.md#build-a-comparison-from-one-stage) · [Studio automation](../xcode-previews.md#automation)
 
+### Compare a stage's source with Git
+
+1. Read `designer_stages` for the stage ID and epoch. A current helper reports `sourceComparison`.
+2. Call `designer_stage_source_compare` with `session`, `stage`, and `expected_epoch`. Pass `reference` to select a local Git branch, tag, or commit. The default is `HEAD`.
+3. Read `comparison.path`, `commit`, `previous`, and `current`. The path is relative to the Git root. `previous` is `null` for a file added since the selected revision. Each side supports up to 1 MiB of UTF-8 source. `current` includes the open draft.
+
+Set `open` to show the read-only diff editor. Opening it requires `ferroui.mcp.allowWrites`. In Studio use `designer_preview_stage_source_compare` and include `expected_model` from `designer_preview_stages`. Studio uses `allow_property_writes` to open its comparison window. [VS Code workflow](motion.md#compare-a-stages-source-with-git) · [Studio workflow](../xcode-previews.md#compare-a-stages-source-with-git)
+
 ### Duplicate and move stage cards
 
 Read `designer_stages` for the board epoch and the stage’s current ID and epoch. Call `designer_stage_change` with the board epoch as `expected_epoch`. Use `arguments: { action: "duplicate", target: { id, epoch } }` to append a copy, or `arguments: { action: "move", target: { id, epoch }, index: 0 }` to make the card first. The `index` is the card’s position in the resulting board, counting from zero.

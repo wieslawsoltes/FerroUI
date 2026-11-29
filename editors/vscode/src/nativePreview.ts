@@ -19,6 +19,7 @@ import type { KeyboardFocus, KeyboardInput } from './previewKeyboardProtocol';
 import type { TransitionEdit, TransitionList, TransitionOwner } from './propertyTransitionProtocol';
 import type { NativeTemplateRequest } from './hostedTemplates';
 import type { StateGroupEdit } from './stateGroupProtocol';
+import type { StageSourceComparison, StageSourceComparisonRequest } from './stagesProtocol';
 import type { NativeStageChange, PrototypeCommand, PrototypeHotspot, PrototypeImage, PrototypeInput, PrototypeInputResult, PrototypeScene, StageChecks, StageComparisonPlan, StageComparisonRequest, StageDocument, StageFocus, StageImage, StageKeyboard, StageManifest, StageModel, StagePick, StagePointer, StagePointerInput, StageStateOptions, StageTarget } from './stagesProtocol';
 import { commandFor } from './tools';
 import type { RustModuleProject } from './cargoTarget';
@@ -50,7 +51,7 @@ export class NativePreview implements vscode.Disposable {
         hostedAnimationRestoration?: boolean; hostedPreviewRanges?: boolean; hostedClipAuthoring?: boolean; hostedStateAuthoring?: boolean;
         hostedPropertyTransitions?: boolean; rsxLanguage?: boolean;
         stages?: boolean; stageKeyboard?: boolean; stagePointerInput?: boolean; prototypeEditing?: boolean; prototypeNativePlayer?: boolean; prototypeTransitions?: boolean; stageIncludes?: boolean; stageSourceMoves?: boolean; projectCatalog?: boolean; publishedAssets?: boolean;
-        stageComparisons?: boolean; stageArrangement?: boolean;
+        stageComparisons?: boolean; stageArrangement?: boolean; stageSourceComparison?: boolean;
         canvasInteraction?: boolean; canvasKeyboard?: boolean; canvasFocusOrder?: boolean; canvasHighContrast?: boolean;
         spacingHelpers?: boolean; selectionWrapping?: boolean;
         columnAuthoring?: boolean; rsxColumnAuthoring?: boolean; itemTemplateAuthoring?: boolean; rsxItemTemplateAuthoring?: boolean;
@@ -147,6 +148,11 @@ export class NativePreview implements vscode.Disposable {
     projectInventory(workspaceRoot: string): Promise<NativeProjectInventory> {
         if (!this.capabilities.projectInventory) throw new Error('Update the FerroUI preview helper to browse project files.');
         return this.send('projectInventory', { workspaceRoot });
+    }
+
+    stageSourceComparison(request: StageSourceComparisonRequest): Promise<StageSourceComparison> {
+        if (!this.capabilities.stageSourceComparison) throw new Error('Update the FerroUI preview helper to compare stage source.');
+        return this.send('stageSourceComparison', request);
     }
 
     projectTemplateCatalog(): Promise<ProjectTemplateCatalog> {

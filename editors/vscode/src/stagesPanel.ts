@@ -9,6 +9,7 @@ import { errorMessage, type Range, type Source } from './protocol';
 import { fitStageCamera, type FromStages, type NativeStageChange, type PrototypeCommand, type PrototypeEdit, type PrototypeInput, type PrototypeScene, type StageCamera, type StageChange, type StageComparisonRequest, type StageDocument, type StageInfo, type StageKeyboard, type StageManifest, type StageModel, type StagePointerInput, type StageTarget, type StagesRequest, type ToStages } from './stagesProtocol';
 import { pickStageCheck } from './stageChecksPicker';
 import { chooseStageComparison } from './stageComparisonPicker';
+import { StageSourceDiffs } from './stageSourceDiffs';
 import { dimensions, editStageEnvironment } from './stageEnvironmentPicker';
 import { StageFrames } from './stageFrames';
 import { editPrototype } from './stagePrototypeEditor';
@@ -25,12 +26,14 @@ const stageView = 'ferroui.stages';
 export class StagesPanel implements vscode.Disposable {
     private readonly subscriptions: vscode.Disposable[];
     private readonly views = new Set<StageSession>();
+    private readonly sourceDiffs = new StageSourceDiffs();
 
     constructor(private readonly context: vscode.ExtensionContext, private readonly output: vscode.OutputChannel,
         private readonly projects: BuiltProjects) {
         const xaml = vscode.workspace.createFileSystemWatcher('**/*.[xX][aA][mM][lL]');
         const fileChanged = (uri: vscode.Uri) => this.views.forEach(session => session.fileChanged(uri));
         this.subscriptions = [
+            this.sourceDiffs,
             xaml, xaml.onDidChange(fileChanged), xaml.onDidCreate(fileChanged), xaml.onDidDelete(fileChanged),
             vscode.workspace.onDidRenameFiles(event => {
                 for (const move of event.files) {
@@ -74,7 +77,7 @@ export class StagesPanel implements vscode.Disposable {
     }
 
     private attach(panel: vscode.WebviewPanel, document: vscode.TextDocument, caret: vscode.Position): StageSession {
-        const session = new StageSession(panel, document, caret, this.context, this.output, this.projects);
+        const session = new StageSession(panel, document, caret, this.context, this.output, this.projects, this.sourceDiffs);
         this.views.add(session);
         panel.onDidDispose(() => this.views.delete(session));
         return session;
@@ -122,7 +125,7 @@ class StageSession {
 
     constructor(readonly panel: vscode.WebviewPanel, private document: vscode.TextDocument,
         private readonly caret: vscode.Position, private readonly context: vscode.ExtensionContext, private readonly output: vscode.OutputChannel,
-        private readonly projects: BuiltProjects) {
+        private readonly projects: BuiltProjects, private readonly sourceDiffs: StageSourceDiffs) {
         this.primary = document.uri;
         this.cacheKey = `ferroui.stages:${this.primary.toString()}`;
         const saved = context.workspaceState.get<StageManifest | SavedStageView>(this.cacheKey);
@@ -193,6 +196,24 @@ class StageSession {
         return this.readStage(request.base, signal, client => client.planStageComparison(request));
     }
 
+    async compareSource(target: StageTarget, reference: string, open: boolean, signal: AbortSignal) {
+        if (!vscode.workspace.isTrusted) throw new Error('Source comparison requires a trusted workspace.');
+        const comparison = await this.readStage(target, signal, async (client, _, stage) => {
+            const uri = vscode.Uri.parse(stage.configuration.source_uri, true);
+            const folder = vscode.workspace.getWorkspaceFolder(uri);
+            if (!folder || !await isWorkspaceFile(uri)) throw new Error('Open the source file inside the current workspace.');
+            const document = await vscode.workspace.openTextDocument(uri);
+            const version = document.version;
+            const compared = await client.stageSourceComparison({
+                workspace: folder.uri.fsPath, path: document.uri.fsPath, reference, current: document.getText(),
+            });
+            if (document.isClosed || document.version !== version) throw new Error('The source changed. Compare the current draft again.');
+            return compared;
+        });
+        if (open) await this.sourceDiffs.open(comparison, this.panel.viewColumn);
+        return { stage: target.id, epoch: target.epoch, comparison };
+    }
+
     stateOptions(id: number, epoch: number, signal: AbortSignal) {
         return this.readStage({ id, epoch }, signal, (client, stage) => client.stageStateOptions(stage));
     }
@@ -249,11 +270,12 @@ class StageSession {
         return stage;
     }
 
-    private async readStage<T>(target: StageTarget, signal: AbortSignal, read: (client: NativePreview, target: StageTarget) => Promise<T>): Promise<T> {
+    private async readStage<T>(target: StageTarget, signal: AbortSignal, read: (client: NativePreview, target: StageTarget, stage: StageInfo) => Promise<T>): Promise<T> {
         const model = await this.wait(signal);
-        if (!model.stages.some(stage => stage.id === target.id && stage.epoch === target.epoch)) throw new Error('Read the current stage ID and epoch.');
+        const stage = model.stages.find(stage => stage.id === target.id && stage.epoch === target.epoch);
+        if (!stage) throw new Error('Read the current stage ID and epoch.');
         const generation = this.generation;
-        const value = await read(await this.getClient(), target);
+        const value = await read(await this.getClient(), target, stage);
         signal.throwIfAborted();
         if (this.model !== model || generation !== this.generation || this.modelVersion !== this.document.version || this.disposed) {
             throw new Error('The stage changed. Open its current frame.');
@@ -482,6 +504,7 @@ class StageSession {
         model.keyboardInput = client.capabilities.stageKeyboard === true;
         model.pointerInput = client.capabilities.stagePointerInput === true;
         model.stageArrangement = client.capabilities.stageArrangement === true;
+        model.sourceComparison = client.capabilities.stageSourceComparison === true && vscode.workspace.isTrusted;
         model.prototypeTransitions = client.capabilities.prototypeTransitions === true;
         this.model = model;
         this.modelVersion = this.document.version;
@@ -734,6 +757,11 @@ class StageSession {
                 () => this.stateOptions(id, epoch, AbortSignal.timeout(15_000)),
                 comparison => this.planComparison({ base, comparison }, AbortSignal.timeout(15_000)));
             if (reviewed) return { action: 'compare', base, ...reviewed };
+            return;
+        }
+        if (field === 'compareSource') {
+            const reference = await editText('Git branch, tag, or commit', 'HEAD');
+            if (reference?.trim()) await this.compareSource({ id, epoch }, reference, true, AbortSignal.timeout(15_000));
             return;
         }
         if (field === 'export') {

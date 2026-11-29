@@ -29,6 +29,7 @@ export class StageMenu {
         for (const action of this.actions) {
             const field = action.dataset.stageAction;
             if (field === 'compare') action.hidden = !model.comparisonSizes?.length;
+            if (field === 'compareSource') action.hidden = !model.sourceComparison;
             if (field === 'duplicate' || field === 'moveEarlier' || field === 'moveLater') action.hidden = !model.stageArrangement;
         }
     }
