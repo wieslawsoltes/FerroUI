@@ -172,9 +172,11 @@ pub struct XamlIlContext {
     target_property: RefCell<MarkupValue>,
     base_uri: RefCell<Option<url::Url>>,
     extensions: RefCell<HashMap<TypeId, Rc<dyn Any>>>,
-    /// The id of each entry of `parents`, given when it is pushed: an id names the stack up to
-    /// and including its entry, which cannot change while the entry is on the stack.
-    parent_ids: RefCell<Vec<u64>>,
+    /// The id of each entry of `parents`, given when it is pushed (an id names the stack up to
+    /// and including its entry, which cannot change while the entry is on the stack), and for
+    /// each kind of [`for_stack`](Self::for_stack) whether the entry is one that kind looks at,
+    /// found the first time it is asked.
+    parent_ids: RefCell<Vec<(u64, [Cell<Option<bool>>; STACK_KINDS])>>,
     /// The last id given to a pushed entry.
     last_parent_id: Cell<u64>,
     /// The pops of the parent stack so far.
@@ -189,6 +191,9 @@ pub struct XamlIlContext {
     /// What [`for_stack`](Self::for_stack) computed, by type, with the stack it was computed at.
     stack_cache: RefCell<Vec<(TypeId, StackKey, Rc<dyn Any>)>>,
 }
+
+/// The kinds of values [`XamlIlContext::for_stack`] keeps, each with the parents it looks at.
+pub(crate) const STACK_KINDS: usize = 2;
 
 /// The stack a value of [`XamlIlContext::for_stack`] was computed at.
 #[derive(Clone, Copy, PartialEq, Eq)]
@@ -268,29 +273,37 @@ impl XamlIlContext {
             .map_or(0, |outer| outer.change_count())
     }
 
-    /// The last entry of the parent stack of this context (the object being built), `None` for an
-    /// empty stack or a null entry.
-    pub(crate) fn top_parent(&self) -> MarkupValue {
-        self.parents.borrow().last().cloned().flatten()
-    }
-
     /// What `compute` makes of the parents and services of this context, made once for each state
-    /// of them: the members of one control theme or template share it.
+    /// of them that it can see: the members of one control theme or template share it.
     ///
-    /// With `below_top`, the value is the one of the stack without its last entry: the caller
-    /// states that `compute` gives the same with and without that entry (an object that is none
-    /// of what `compute` looks for), so the objects pushed and popped one after another on one
-    /// parent share it. One value is kept per type.
-    pub(crate) fn for_stack<T: 'static>(&self, below_top: bool, compute: impl FnOnce() -> T) -> Rc<T> {
-        let key = {
+    /// `looks_at` tells the parents `compute` can take something from. The value is kept for the
+    /// stack up to the nearest such parent of this context: the entries above it (the setters,
+    /// the elements of a template) are pushed and popped without changing it. Whether a parent
+    /// is one is asked once per entry and `kind` (a parent does not change its type). The value
+    /// of each kind is kept for one stack at a time.
+    pub(crate) fn for_stack<T: 'static>(
+        &self,
+        kind: usize,
+        looks_at: impl Fn(&BoxedValue) -> bool,
+        compute: impl FnOnce() -> T,
+    ) -> Rc<T> {
+        let entry = {
             let ids = self.parent_ids.borrow();
-            let at = if below_top { ids.len().saturating_sub(1) } else { ids.len() };
-            StackKey {
-                entry: at.checked_sub(1).map_or(0, |index| ids[index]),
-                services: self.services_generation.get(),
-                outer: self.outer_change_count(),
-            }
+            let parents = self.parents.borrow();
+            ids.iter()
+                .zip(parents.iter())
+                .rev()
+                .find(|((_, kinds), parent)| {
+                    let known = kinds[kind].get();
+                    known.unwrap_or_else(|| {
+                        let answer = parent.as_ref().is_some_and(&looks_at);
+                        kinds[kind].set(Some(answer));
+                        answer
+                    })
+                })
+                .map_or(0, |((id, _), _)| *id)
         };
+        let key = StackKey { entry, services: self.services_generation.get(), outer: self.outer_change_count() };
         let type_id = TypeId::of::<T>();
         let cached = self
             .stack_cache
@@ -369,7 +382,7 @@ impl XamlIlContext {
     pub fn push_parent(&self, value: MarkupValue) {
         let id = self.last_parent_id.get() + 1;
         self.last_parent_id.set(id);
-        self.parent_ids.borrow_mut().push(id);
+        self.parent_ids.borrow_mut().push((id, Default::default()));
         if let Some(object) = &value {
             Rc::make_mut(&mut *self.direct_parents.borrow_mut()).push(object.clone());
         }

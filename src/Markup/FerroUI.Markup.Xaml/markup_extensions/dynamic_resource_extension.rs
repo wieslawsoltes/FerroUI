@@ -118,22 +118,18 @@ impl Place {
             target_object.as_ref().is_some_and(|t| <Ref<StyledElement>>::from_xaml_object(t).is_some());
 
         // The rest depends on the parents and services of the place, not on the target. A
-        // compiled context keeps it for all the dynamic resources declared under one parent (the
-        // setters of a control theme, the elements of a template): each object pushed and popped
-        // there is none of what the walks look for, and the value below it serves. Any other
-        // service provider is asked each time.
+        // compiled context keeps each part for the stack up to the nearest parent that part can
+        // take something from: the setters of a control theme and the elements of a template are
+        // pushed and popped above it without changing it. Any other service provider is asked
+        // each time.
         let Some(context) = XamlIlContext::of(service_provider) else {
             let variant = VariantPlace::of(service_provider);
             let anchor = (!target_is_element).then(|| find_anchor(service_provider));
             return Self::from_parts(&variant, anchor);
         };
-        let top = context.top_parent();
-        let variant = context.for_stack(top.as_ref().is_none_or(|top| !VariantPlace::looks_at(top)), || {
-            VariantPlace::of(service_provider)
-        });
+        let variant = context.for_stack(VARIANT, VariantPlace::looks_at, || VariantPlace::of(service_provider));
         let anchor = (!target_is_element).then(|| {
-            let below_top = top.as_ref().is_none_or(|top| !AnchorPlace::looks_at(top));
-            context.for_stack(below_top, || AnchorPlace(find_anchor(service_provider))).0.clone()
+            context.for_stack(ANCHOR, AnchorPlace::looks_at, || AnchorPlace(find_anchor(service_provider))).0.clone()
         });
         Self::from_parts(&variant, anchor)
     }
@@ -147,6 +143,10 @@ impl Place {
         }
     }
 }
+
+/// The kinds of [`XamlIlContext::for_stack`] of a place.
+const VARIANT: usize = 0;
+const ANCHOR: usize = 1;
 
 /// What a dynamic resource takes from the services and the theme dictionaries
 /// of its place.
