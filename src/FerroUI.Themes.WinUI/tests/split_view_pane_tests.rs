@@ -10,8 +10,8 @@ use ferroui_base::media::IBrush;
 use ferroui_base::{BoxedValue, Ref};
 use ferroui_controls::primitives::TemplatedControl;
 use ferroui_controls::{
-    Border, Control, DrawerPage, NavigationView, NavigationViewItem, NavigationViewPaneDisplayMode, Panel,
-    SplitView, SplitViewDisplayMode, TextBlock, Window,
+    Border, Control, DrawerPage, NavigationView, NavigationViewBackButtonVisible, NavigationViewItem,
+    NavigationViewPaneDisplayMode, Panel, SplitView, SplitViewDisplayMode, TextBlock, Window,
 };
 use std::rc::Rc;
 
@@ -150,6 +150,101 @@ fn assert_closes_with_its_background(steps: &mut Steps, pane: &Pane) {
     steps.to(start + 130.0);
     assert_eq!(0.0, pane.width());
     assert!(pane.has_transparent_background(), "the background once the pane is closed");
+}
+
+/// A phone drawer becomes a compact rail without reopening the pane. Its items must be
+/// arranged inside the rail, not at the open width behind the SplitView's clipping region.
+#[test]
+fn a_closed_navigation_pane_resizes_its_items_when_switching_from_minimal_to_compact() {
+    let (_app, clock) = start_themed_application_with_clock();
+    let navigation = NavigationView::new();
+    navigation.set_pane_display_mode(NavigationViewPaneDisplayMode::LeftMinimal);
+    navigation.set_is_pane_open(false);
+    navigation.set_is_pane_toggle_button_visible(false);
+    navigation.set_is_back_button_visible(NavigationViewBackButtonVisible::Collapsed);
+    navigation.set_is_settings_visible(false);
+    navigation.set_pane_title("Navigation".into());
+    navigation.set_compact_pane_length(56.0);
+    navigation.set_open_pane_length(244.0);
+    let items: Vec<_> = ["Home", "Organize pages", "Comments"]
+        .into_iter()
+        .map(|name| {
+            let item = NavigationViewItem::new();
+            item.set_content(Some(Rc::new(name.to_string()) as BoxedValue));
+            navigation.menu_items().add(Some(Control::boxed(&item)));
+            item
+        })
+        .collect();
+    let content = TextBlock::new();
+    content.set_text(Some("The retained document"));
+    navigation.set_content(Some(Control::boxed(&content)));
+    let window = Window::new();
+    window.set_width(390.0);
+    window.set_height(600.0);
+    window.set_content(Some(Control::boxed(&navigation)));
+    window.show();
+    window.update_layout();
+    let split = part(&navigation, "RootSplitView")
+        .cast::<SplitView>()
+        .expect("a split view");
+    let pane = Pane::of(&split);
+    let title = part(&navigation, "PaneTitleTextBlock");
+    let list = part(&navigation, "PaneContentGrid");
+    let mut steps = Steps {
+        clock,
+        window: window.clone(),
+        now: 0.0,
+    };
+
+    navigation.set_is_pane_open(true);
+    steps.by(0.0);
+    steps.by(400.0);
+    navigation.set_is_pane_open(false);
+    steps.by(0.0);
+    steps.by(200.0);
+    window.set_width(768.0);
+
+    for _ in 0..2 {
+        navigation.set_pane_display_mode(NavigationViewPaneDisplayMode::LeftCompact);
+        steps.by(0.0);
+        steps.by(400.0);
+        assert!(!navigation.is_pane_open());
+        assert_eq!(pane.width(), 56.0);
+        assert_eq!(list.bounds().width, 56.0);
+        assert!(!title.is_visible(), "the closed rail must hide its title");
+        for item in &items {
+            assert!(
+                item.bounds().width > 0.0 && item.bounds().width <= 56.0,
+                "a navigation item's hit target must fit the rail: {:?}",
+                item.bounds()
+            );
+        }
+
+        navigation.set_is_pane_open(true);
+        steps.by(0.0);
+        steps.by(400.0);
+        assert_eq!(pane.width(), 244.0);
+        assert!(title.is_visible(), "reopening restores the pane title");
+        for item in &items {
+            assert!(
+                item.bounds().width > 56.0 && item.bounds().width <= 244.0,
+                "reopening restores the full item width: {:?}",
+                item.bounds()
+            );
+        }
+        navigation.set_is_pane_open(false);
+        steps.by(0.0);
+        steps.by(200.0);
+        navigation.set_pane_display_mode(NavigationViewPaneDisplayMode::LeftMinimal);
+        steps.by(0.0);
+        steps.by(200.0);
+        assert_eq!(pane.width(), 0.0);
+    }
+    assert!(ferroui_controls::reference_equals(
+        &navigation.content(),
+        &Some(Control::boxed(&content))
+    ));
+    window.close();
 }
 
 /// The drawer of a DrawerPage in the overlay mode (DRP-6, the same SplitView template): opened and
