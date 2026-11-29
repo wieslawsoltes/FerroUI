@@ -2,9 +2,9 @@ import { strict as assert } from 'node:assert';
 import type { Frame, Page } from 'playwright-core';
 import { point } from './workbenchMouse';
 
-/** Begin the pen outside the designer so a new drag cannot replace the active one. */
+/** Begin the pen on the workbench chrome, away from authoring views and source selection. */
 export async function releasePenIn(page: Page, destination: Frame, landing: { x: number; y: number }): Promise<void> {
-    const origin = await point(page.locator('.editor-group-container .monaco-editor').first(), .65, .5);
+    const origin = await point(page.locator('.part.statusbar'), .45);
     const cdp = await page.context().newCDPSession(page);
     const probe = await destination.evaluateHandle(() => {
         const controller = new AbortController();

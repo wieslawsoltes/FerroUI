@@ -11,15 +11,15 @@ interface PlacementRoute {
     source: Frame;
     destination: Frame;
     marker: Locator;
-    toolbar: Locator;
+    releaseOver: () => ReturnType<typeof point>;
 }
 
 export async function verifyAbandonedPlacement(document: TextDocument, pointer: WorkbenchPointer, route: PlacementRoute): Promise<void> {
-    const { name, origin, landing, source, destination, marker, toolbar } = route;
+    const { name, origin, landing, source, destination, marker, releaseOver } = route;
     const text = document.getText();
     const revision = document.version;
     await drag(pointer, origin, landing, source, destination, marker, { route: name, hold: async () => {
-        const away = await point(toolbar);
+        const away = await releaseOver();
         await pointer.move(away.x, away.y, { steps: 6 });
     } });
 

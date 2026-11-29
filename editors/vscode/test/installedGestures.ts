@@ -110,6 +110,20 @@ async function verifyPlacement(page: Page, document: vscode.TextDocument, pointe
         await verifyAndUndo(verifyInsertion);
     }
 
+    if (full) {
+        const sourceEditor = page.locator('.editor-group-container .monaco-editor').first();
+        let selected = false;
+        const selection = vscode.window.onDidChangeTextEditorSelection(event => {
+            if (event.textEditor.document === document && event.kind === vscode.TextEditorSelectionChangeKind.Mouse) selected = true;
+        });
+        try {
+            await verifyAbandonedPlacement(document, pointer, {
+                name: 'New mouse selection in the source editor', origin: toolboxOrigin, landing: canvasTarget, source: toolbox,
+                destination: canvas, marker: hint, releaseOver: () => point(sourceEditor, .65, .5),
+            });
+            assert.ok(selected, 'VS Code received the new mouse selection in the source editor.');
+        } finally { selection.dispose(); }
+    }
     await drag(pointer, toolboxOrigin, canvasTarget, toolbox, canvas, hint, { route: 'Toolbox to canvas' });
     await verifyAndUndo(verifyInsertion);
     async function verifyCancellation(route: string, destination: Frame, marker: Locator, landing: typeof canvasTarget,
@@ -138,7 +152,7 @@ async function verifyPlacement(page: Page, document: vscode.TextDocument, pointe
         });
         await verifyAbandonedPlacement(document, pointer, {
             name: 'Release over the Canvas toolbar', origin: toolboxOrigin, landing: canvasTarget, source: toolbox,
-            destination: canvas, marker: hint, toolbar: canvas.locator('#zoom-in'),
+            destination: canvas, marker: hint, releaseOver: () => point(canvas.locator('#zoom-in')),
         });
     }
     if (mixedPointers) await verifyPointerOwnership('Independent pen release over canvas', canvas, hint, canvasTarget,
@@ -160,7 +174,7 @@ async function verifyPlacement(page: Page, document: vscode.TextDocument, pointe
         await verifyCancellation('Cancel from Outline keyboard focus', outline, inside, outlineTarget, () => search.focus());
         await verifyAbandonedPlacement(document, pointer, {
             name: 'Release over the Outline filter', origin: toolboxOrigin, landing: outlineTarget, source: toolbox,
-            destination: outline, marker: inside, toolbar: search,
+            destination: outline, marker: inside, releaseOver: () => point(search),
         });
     }
     if (mixedPointers) await verifyPointerOwnership('Independent pen release over Outline', outline, inside, outlineTarget);

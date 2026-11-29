@@ -75,7 +75,10 @@ export class DesignerWorkbench implements vscode.Disposable {
     private readonly styles: StylesView;
     readonly columns: ColumnsView;
     readonly behaviors: BehaviorsView;
+    private dragEditorAnchors?: Map<vscode.TextEditor, vscode.Position[]>;
     private readonly drag = new DesignerDrag(update => {
+        this.dragEditorAnchors = update.gesture ? new Map(vscode.window.visibleTextEditors.map(editor =>
+            [editor, editor.selections.map(selection => selection.anchor)])) : undefined;
         void vscode.commands.executeCommand('setContext', 'ferroui.dragActive', Boolean(update.gesture));
         this.outline.post(update);
         this.toolbox.post(update);
@@ -190,6 +193,14 @@ export class DesignerWorkbench implements vscode.Disposable {
             vscode.window.registerWebviewViewProvider(DATA_VIEW, this.data.view),
             vscode.window.registerWebviewViewProvider(STYLES_VIEW, this.styles.view),
             vscode.window.onDidChangeActiveTextEditor(() => this.followFocus()),
+            vscode.window.onDidChangeTextEditorSelection(event => {
+                if (!this.dragEditorAnchors || event.kind !== vscode.TextEditorSelectionChangeKind.Mouse) return;
+                const anchors = this.dragEditorAnchors.get(event.textEditor);
+                // Crossing the editor can extend its previous mouse selection during a new designer drag.
+                if (anchors?.length === event.selections.length
+                    && event.selections.every((selection, index) => selection.anchor.isEqual(anchors[index]))) return;
+                this.drag.clear();
+            }),
             vscode.workspace.onWillRenameFiles(event => {
                 for (const { oldUri, newUri } of event.files) this.prepareMove(oldUri, newUri);
             }),
