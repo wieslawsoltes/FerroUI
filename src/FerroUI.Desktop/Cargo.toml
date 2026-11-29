@@ -67,6 +67,14 @@ ferroui-controls = { workspace = true, features = ["testing"] }
 name = "hello_window"
 path = "examples/hello_window.rs"
 
+# The scene of many box shadows of #1139 on Vello's GPU mode (the compute renderer), the desktop
+# half of its frame time: `cargo run -p ferroui-desktop --example shadow_scene --no-default-features
+# --features vello-gpu --release`.
+[[example]]
+name = "shadow_scene"
+path = "examples/shadow_scene.rs"
+required-features = ["vello-gpu"]
+
 # The group of the crate in the table of the README (docs/release.md).
 [package.metadata.release]
 group = "platforms"

@@ -24,6 +24,12 @@ on:
         description: RUSTFLAGS for the build of the ref, not of the baseline (experiments; empty for none)
         required: false
         default: ""
+      backend:
+        description: The render backend of the ten applications of `samples` on macOS - skia (their default) or vello-gpu (Vello without Skia, `--no-default-features --features vello-gpu`; the baseline needs the same features, so it must be a commit after they were added)
+        type: choice
+        options: [skia, vello-gpu]
+        required: false
+        default: skia
       samples:
         description: Measure the HelloWorld samples, hello_window, the WinUI theme gallery and the catalog on macOS with the release and the dist profile, raw and stripped, with a breakdown by crate (docs/binary-size.md, section 3.6)
         type: boolean
@@ -416,18 +422,26 @@ jobs:
         env:
           PROFILE: ${{ matrix.profile }}
           SIDE: ${{ matrix.side }}
+          BACKEND: ${{ inputs.backend || 'skia' }}
         run: |
+          # The features of the backend: none for Skia (the default of every application), and for
+          # Vello the features that leave Skia out (`winui-gallery` has no default backend).
+          if [ "$BACKEND" = vello-gpu ]; then
+            features="--no-default-features --features vello-gpu"; gallery_features="--features winui-gallery/vello-gpu"
+          else
+            features=""; gallery_features="--features winui-gallery/desktop"
+          fi
           {
-            echo "## macOS, $SIDE: \`$SIDE_REF\` at \`$(git rev-parse HEAD)\`, profile \`$PROFILE\` (MB: as written, stripped, \`__TEXT,__text\`)"
+            echo "## macOS, $SIDE: \`$SIDE_REF\` at \`$(git rev-parse HEAD)\`, profile \`$PROFILE\`, backend \`$BACKEND\` (MB: as written, stripped, \`__TEXT,__text\`)"
             echo
             echo '```'
           } | tee -a "$GITHUB_STEP_SUMMARY"
           mkdir -p measured
           for app in hello_window hello-world hello-world-component-host hello-world-builders hello-world-macros hello-world-hooks todo-mvc winui-theme-gallery winui-gallery control-catalog-desktop; do
             case "$app" in
-              winui-gallery) cargo build --locked --profile "$PROFILE" -p winui-gallery --features winui-gallery/desktop --bin winui-gallery; file="target/$PROFILE/winui-gallery" ;;
-              hello_window) cargo build --locked --profile "$PROFILE" -p ferroui-desktop --example hello_window; file="target/$PROFILE/examples/hello_window" ;;
-              *) cargo build --locked --profile "$PROFILE" -p "$app" --bin "$app"; file="target/$PROFILE/$app" ;;
+              winui-gallery) cargo build --locked --profile "$PROFILE" -p winui-gallery $gallery_features --bin winui-gallery; file="target/$PROFILE/winui-gallery" ;;
+              hello_window) cargo build --locked --profile "$PROFILE" -p ferroui-desktop $features --example hello_window; file="target/$PROFILE/examples/hello_window" ;;
+              *) cargo build --locked --profile "$PROFILE" -p "$app" $features --bin "$app"; file="target/$PROFILE/$app" ;;
             esac
             cp "$file" "measured/$app"
             strip -o "measured/$app.stripped" "measured/$app"
