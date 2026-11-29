@@ -5,8 +5,9 @@
 //! of the decoder), a variable face (Inter's variable font, weights 100 to 900) and a family whose
 //! first source is missing and whose second is Inter. The text is shaped by the shaper of the
 //! backend. A family drew the text when the face found for it is Inter and its shaping (glyphs and
-//! advances) is the shaping of Inter loaded directly through the same backend; the control text, in
-//! the default family of the backend without a web font, is shaped differently. The variable face
+//! advances) is the shaping of Inter loaded directly through the same backend. The control text: a
+//! family no style sheet declares gets no face from the collection, and the default family of the
+//! backend (where it has system fonts) shapes the text differently from Inter. The variable face
 //! is checked at weight 700: the collection makes an instance without a simulated bold, and its
 //! text is wider than at 400, so the shaper of the backend applies the `wght` axis. Where the
 //! backend reports the variations of a typeface, the axis value is part of the evidence.
@@ -169,14 +170,20 @@ pub fn run(font_manager: Rc<dyn IFontManagerImpl>, shaper: Rc<dyn ITextShaperImp
         _ => Outcome { check: "variable face", passed: false, evidence: "WebVariable: no face was found".into() },
     });
 
+    // The control text: a family no style sheet declares gets no face from the collection (the
+    // faces above came from the declarations), and the default family of the backend, where it has
+    // one, shapes the text differently. A module in the browser has no system fonts: an application
+    // there gives its default family through the font manager options.
+    let undeclared = lookup("NotAWebFont", FontWeight::Normal);
     outcomes.push(match control {
         Some(control) => {
             let shaped = shape(&*shaper, &control);
             Outcome {
                 check: "control text without a web font",
-                passed: !control.family_name().contains("Inter") && !same(&shaped, &inter),
+                passed: undeclared.is_none() && !control.family_name().contains("Inter") && !same(&shaped, &inter),
                 evidence: format!(
-                    "default family '{default_family}': face '{}', advance {:.2} (Inter: {:.2})",
+                    "undeclared family: {}; default family '{default_family}': face '{}', advance {:.2} (Inter: {:.2})",
+                    if undeclared.is_none() { "no face" } else { "a face" },
                     control.family_name(),
                     shaped.advance,
                     inter.advance
@@ -185,8 +192,11 @@ pub fn run(font_manager: Rc<dyn IFontManagerImpl>, shaper: Rc<dyn ITextShaperImp
         }
         None => Outcome {
             check: "control text without a web font",
-            passed: false,
-            evidence: format!("the backend has no face for its default family '{default_family}'"),
+            passed: undeclared.is_none(),
+            evidence: format!(
+                "undeclared family: {}; the backend has no system font (default family '{default_family}')",
+                if undeclared.is_none() { "no face" } else { "a face" }
+            ),
         },
     });
     outcomes

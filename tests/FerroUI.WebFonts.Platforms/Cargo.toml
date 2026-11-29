@@ -30,6 +30,9 @@ ferroui-harfbuzz = { workspace = true, optional = true }
 ferroui-skia = { workspace = true, optional = true }
 ferroui-vello = { workspace = true, optional = true }
 
+[target.'cfg(target_os = "emscripten")'.dependencies]
+wasm-bindgen.workspace = true
+
 [target.'cfg(windows)'.dependencies]
 ferroui-direct2d = { workspace = true, optional = true }
 

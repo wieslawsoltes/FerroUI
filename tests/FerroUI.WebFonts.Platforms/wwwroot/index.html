@@ -13,7 +13,8 @@ const out = document.getElementById("out");
 globalThis.webFontsReport = [];
 const print = (line) => { globalThis.webFontsReport.push(line); out.textContent += line + "\n"; };
 try {
-    await createModule({ print, printErr: print });
+    const module = await createModule({ print, printErr: print });
+    for (const line of module.webFontsCheck().trimEnd().split("\n")) { print(line); }
 } catch (error) {
     print(`WEBFONTS ERROR ${error}`);
 }
