@@ -312,4 +312,4 @@ The extension uses a side-by-side webview so the normal editors and their langua
 
 The editor MCP process reuses `ferroui-mcp` for transport, tool annotations, request limits, and cancellation. An authenticated loopback bridge forwards its editor tools to the owning VS Code window. The preview process invokes Studio authoring on the current native frame and returns UTF-16 patches. VS Code checks the current frame and buffer versions before applying the patches, then renders from the editor. `ferroui-reload-protocol` carries runtime acknowledgements and optional loopback MCP discovery events to the managed Cargo session.
 
-The [workbench design review](https://github.com/wieslawsoltes/FerroUI/blob/main/docs/designer/vscode-workbench.md) compares the interaction patterns in other IDEs and design tools.
+The [workbench design guidelines](https://github.com/wieslawsoltes/FerroUI/blob/main/docs/designer/vscode-workbench.md) describe how FerroUI layouts, controls, and editing workflows fit into VS Code.
