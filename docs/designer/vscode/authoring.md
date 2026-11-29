@@ -126,7 +126,7 @@ The planner follows name selectors in inline `ferroui_view::style` declarations,
 
 Keep the mouse button held as you move between Toolbox, Outline, and the canvas. Hold near the top or bottom of a scrollable Outline to bring more rows into view. The landing hint follows the row under the pointer. Release at the landing hint to apply one source edit. Press Escape while dragging to cancel placement, including when keyboard focus is in the landing view or source editor, then release the mouse button.
 
-During placement, the landing hint and drop follow the pointer that started the drag. If you reach the destination with another input device during the drag, release the original pointer to place the control.
+During placement, the landing hint and drop follow the pointer that started the drag. If you reach the destination with another input device during the drag, release the original pointer to place the control. Release over the Canvas toolbar or Outline filter to abandon placement and keep the source unchanged.
 
 A XAML move removes the vacated lines when the controls occupy their own lines. The designer uses the destination's indentation for placement and preserves adjacent comments, intentional blank lines, and whitespace in mixed content or `xml:space="preserve"` scopes. Undo restores the complete selection in one step.
 

@@ -93,6 +93,7 @@ Copy [PlacementWorkbench.xaml](../../../editors/vscode/test/fixtures/PlacementWo
 | Open **Assets** and drag the PNG onto the canvas. | XAML adds an Image with a relative URI. Mapped Rust adds an Image with `embedded_image` and `include_bytes!`. |
 | Hold a Toolbox drag at the upper or lower edge of a scrollable Source Outline. | The tree continues to scroll, and the landing marker follows the row under the pointer. Release or press Escape to stop scrolling. |
 | Start a Toolbox drag, wait for a landing hint, then press Escape and release. | The source buffer stays unchanged. |
+| Start a Toolbox drag, release over the Canvas toolbar or Outline filter, then drag from there onto the previous landing area. | The first release clears the placement. Both gestures leave the source buffer unchanged. |
 
 For the scrolling check, shrink Outline until several rows extend below the pane, or use a longer source view. After each completed drop, focus the source editor and Undo once. Check that the original source is restored, including surrounding Rust. Record the VS Code version, package platform, and input method for each run. Include a desktop mouse run to cover window-system routing between the docks and editor. [Arrange controls and choose placements](authoring.md#arrange-controls-on-the-canvas-and-in-outline)
 

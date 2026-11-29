@@ -1,7 +1,7 @@
 import type { DragGesture, DropTarget, FrameTarget, FromDesigner, PlacementResult } from '../src/protocol';
 import { Artboard } from './artboard';
 import { element } from './dom';
-import { cancelDragOnEscape, DragSource, finishDrop, matchDrag, matchesPointer } from './drag';
+import { cancelDragOnEscape, cancelDragOnPointerEnd, DragSource, finishDrop, matchDrag, matchesPointer } from './drag';
 import { sameSnap, snapInput, type SnapCapture } from './snapFeedback';
 
 export class CanvasDrag {
@@ -30,6 +30,7 @@ export class CanvasDrag {
         }, send, gesture => this.setGesture(gesture));
         board.addEventListener('pointerdown', () => this.cancelGesture(), true);
         cancelDragOnEscape(() => this.cancelGesture());
+        cancelDragOnPointerEnd(() => this.gesture, () => this.cancelGesture());
         artboard.surface.addEventListener('pointermove', event => {
             const gesture = this.gesture;
             if (!gesture || !matchesPointer(gesture, event)) return;
@@ -59,17 +60,15 @@ export class CanvasDrag {
         artboard.surface.addEventListener('pointerleave', event => {
             if (matchesPointer(this.gesture, event)) this.clearHint();
         });
-        artboard.surface.addEventListener('pointercancel', event => {
-            if (matchesPointer(this.gesture, event)) this.cancelGesture();
-        });
         artboard.surface.addEventListener('pointerup', event => {
             if (this.gesture && !matchesPointer(this.gesture, event)) return;
             const point = pointerPosition(artboard, event);
-            if (event.button === 0 && canDrag() && point) {
-                this.source.startIfMoved(event);
-                if (this.validateSnap()) finishDrop(this.frame, this.gesture, { type: 'canvas', ...point, snap: snapInput(this.snapBasis, event.altKey) }, send);
+            if (event.button !== 0 || !canDrag() || !point) return;
+            this.source.startIfMoved(event);
+            const target = { type: 'canvas', ...point, snap: snapInput(this.snapBasis, event.altKey) } as const;
+            if (this.validateSnap() && finishDrop(this.frame, this.gesture, target, send)) {
+                this.setGesture(undefined);
             }
-            this.clearHint();
         });
     }
 

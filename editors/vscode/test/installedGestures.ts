@@ -2,6 +2,7 @@ import { strict as assert } from 'node:assert';
 import { setTimeout as delay } from 'node:timers/promises';
 import * as vscode from 'vscode';
 import type { Frame, Locator, Page } from 'playwright-core';
+import { verifyAbandonedPlacement } from './installedDragRelease';
 import { verifyInstalledOutlineScroll } from './installedOutlineScroll';
 import { verifyInstalledStageKeyboard } from './installedStageKeyboard';
 import { verifyInstalledTimelineKeyboard } from './installedTimelineKeyboard';
@@ -135,6 +136,10 @@ async function verifyPlacement(page: Page, document: vscode.TextDocument, pointe
         await verifyCancellation('Cancel from source editor keyboard focus', canvas, hint, canvasTarget, async () => {
             await vscode.window.showTextDocument(document, { viewColumn: vscode.ViewColumn.One });
         });
+        await verifyAbandonedPlacement(document, pointer, {
+            name: 'Release over the Canvas toolbar', origin: toolboxOrigin, landing: canvasTarget, source: toolbox,
+            destination: canvas, marker: hint, toolbar: canvas.locator('#zoom-in'),
+        });
     }
     if (mixedPointers) await verifyPointerOwnership('Independent pen release over canvas', canvas, hint, canvasTarget,
         () => point(image, .25, .24));
@@ -153,6 +158,10 @@ async function verifyPlacement(page: Page, document: vscode.TextDocument, pointe
     await verifyAndUndo(verifyInsertion);
     if (full) {
         await verifyCancellation('Cancel from Outline keyboard focus', outline, inside, outlineTarget, () => search.focus());
+        await verifyAbandonedPlacement(document, pointer, {
+            name: 'Release over the Outline filter', origin: toolboxOrigin, landing: outlineTarget, source: toolbox,
+            destination: outline, marker: inside, toolbar: search,
+        });
     }
     if (mixedPointers) await verifyPointerOwnership('Independent pen release over Outline', outline, inside, outlineTarget);
 

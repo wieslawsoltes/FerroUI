@@ -1,7 +1,7 @@
 import { filterOutline } from '../src/outlineFilter';
 import type { DragGesture, FromOutline, OutlineMode, OutlinePosition, OutlineRow, OutlineState, ToOutline } from '../src/protocol';
 import { create, element } from './dom';
-import { cancelDragOnEscape, DragSource, finishDrop, matchDrag, matchesPointer } from './drag';
+import { cancelDragOnEscape, cancelDragOnPointerEnd, DragSource, finishDrop, matchDrag, matchesPointer } from './drag';
 
 interface OutlineSettings { mode?: OutlineMode; filter?: string }
 declare function acquireVsCodeApi(): {
@@ -52,18 +52,23 @@ moveSelection.addEventListener('click', () => {
     if (state.frame && selection.length) vscode.postMessage({ type: 'moveSelection', frame: state.frame, selection });
 });
 
-function cancelDrop(): boolean {
-    if (!drag) return false;
-    const { id } = drag;
+function clearGesture(): void {
     drag = undefined;
     dragSource.clear();
     clearDrop();
+}
+
+function cancelDrop(): boolean {
+    if (!drag) return false;
+    const { id } = drag;
+    clearGesture();
     vscode.postMessage({ type: 'endDrag', id, reason: 'cancel' });
     return true;
 }
 
 tree.addEventListener('pointerdown', cancelDrop, true);
 cancelDragOnEscape(cancelDrop);
+cancelDragOnPointerEnd(() => drag, cancelDrop);
 
 window.addEventListener('message', ({ data }: MessageEvent<ToOutline>) => {
     if (data.type === 'drag') {
@@ -162,12 +167,12 @@ tree.addEventListener('pointermove', event => {
 window.addEventListener('scroll', updateDropMarker);
 window.addEventListener('resize', refreshDrop);
 tree.addEventListener('pointerleave', event => { if (matchesPointer(drag, event)) clearDrop(); });
-tree.addEventListener('pointercancel', event => { if (matchesPointer(drag, event)) cancelDrop(); });
 tree.addEventListener('pointerup', event => {
-    if (!matchesPointer(drag, event)) return;
+    if (event.button !== 0 || !matchesPointer(drag, event)) return;
     const target = dropTarget({ x: event.clientX, y: event.clientY });
-    if (target && event.button === 0) finishDrop(state.frame, drag, { type: 'outline', node: target.node, position: target.position }, vscode.postMessage);
-    clearDrop();
+    if (target && finishDrop(state.frame, drag, { type: 'outline', node: target.node, position: target.position }, vscode.postMessage)) {
+        clearGesture();
+    }
 });
 mode.addEventListener('change', () => {
     const value = mode.value as OutlineMode;

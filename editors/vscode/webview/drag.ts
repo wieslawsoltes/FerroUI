@@ -98,7 +98,15 @@ export function cancelDragOnEscape(cancel: () => boolean): void {
     }, true);
 }
 
-export function finishDrop(frame: FrameTarget | undefined, gesture: DragGesture | undefined, target: DropTarget, send: Send): void {
-    if (!frame || !matchDrag(frame, gesture)) return;
+export function cancelDragOnPointerEnd(current: () => DragGesture | undefined, cancel: () => void): void {
+    const end = (event: PointerEvent) => { if (matchesPointer(current(), event)) cancel(); };
+    // A landing handler consumes a valid drop before the release bubbles here.
+    window.addEventListener('pointerup', end);
+    window.addEventListener('pointercancel', end);
+}
+
+export function finishDrop(frame: FrameTarget | undefined, gesture: DragGesture | undefined, target: DropTarget, send: Send): boolean {
+    if (!frame || !matchDrag(frame, gesture)) return false;
     send({ type: 'drop', id: gesture.id, frame, target });
+    return true;
 }
