@@ -32,15 +32,23 @@ fluid simulations, robotics, and general 2D simulation.
 - `SimulationVisualPatch` & `SimulationTarget` (`Composition(Rc<CompositionVisual>)` or `Visual(Ref<Visual>)`) applying composition transforms (`translation`, `rotation_angle`, `scale`, `center_point`, `opacity`) and immutable GPU shader effects (`ImmutableCustomEffect`) with zero layout passes
 - Built-in non-physics reference mode `HarmonicWaveSimulation` in `ferroui-base`, alongside `CompositorPhysicsSimulation`, `PhysicsKineticGlassEffect`, and `PhysicsImpactRippleEffect` in `ferroui-physics` (WGSL compiled to Metal MSL via `ferroui-quartz` / Vello, SkSL for Skia, and CPU reference).
 
-A simulation claims only the UI visual properties it writes, so ordinary control
-repaints preserve those values while unrelated properties continue to synchronize.
-Releasing a UI target restores its saved handoff values and then its current
-layout, styled properties, and composition facades. Ownership is per visual:
-use one owning simulation for each UI visual, or use nested visual hosts when
-independent simulations need separate lifetimes. `reset_to_identity` releases
-all simulation property overrides on that UI visual, including claims made
-through another `SimulationTarget` wrapping the same visual. Pure composition
-targets keep identity-reset semantics.
+Use `SimulationVisualLease` for reversible, independently owned composition
+properties. Each lease claims only the fields it writes; unrelated layout,
+styled properties and composition facades continue to synchronize. Different
+leases may animate different fields of the same visual. When they write the
+same field, its last writer owns it, including writes of equal values. Releasing
+an older lease cannot release a newer lease's ownership. The final owner restores
+the original handoff value or the current UI source, while preserving a different
+direct application write. Leases retain targets weakly and release an old backing
+before claiming its replacement.
+
+The unleased UI patch API remains a shared compatibility owner. Its
+`SimulationTarget::reset_to_identity` releases that owner's fields, leaving
+independent leases untouched; pure composition targets retain the legacy
+identity-reset behavior. New simulations should keep a lease per target and use
+`CompositionSimulationContext::apply_leased`. See
+[UI-tree and compositor integration](#ui-tree-and-compositor-integration) for
+lifecycle, coordinate-space and reflow contracts.
 
 ## Features
 
@@ -638,11 +646,367 @@ ARM SIMD runtime, native Windows/macOS runtime, and physical Metal/DX12/Vulkan
 hardware were not exercised by this validation.
 
 
-Visual physics, spring-driver and draggable-visual bindings restore the previous
-render transform when dropped or explicitly detached. If application code has
-installed a newer transform in the meantime, cleanup preserves that override.
-`VisualPhysicsHost::detach_visual(handle)` and `VisualSpringDriver::detach(id)`
-support page/component teardown; repeat attachment of the same visual is
-idempotent. After layout changes, call `refresh_rest_layout()` to refresh collider
-sizes and home anchors. Pointer drag samples use input-event elapsed time rather
-than render-frame timestamps.
+## UI-tree and compositor integration
+
+Enable the `ferroui` feature to animate the application's actual controls. The
+render-transform bridge and compositor integration serve different lifetimes and
+coordinate contracts; both preserve the control tree, editing, focus and routed
+input. Their implementations are
+[`ferroui_bridge.rs`](../src/FerroUI.Physics/src/ferroui_bridge.rs) and
+[`compositor_integration.rs`](../src/FerroUI.Physics/src/compositor_integration.rs).
+
+### Rooted coordinates and live tree selection
+
+Use `VisualPhysicsHost::with_root(&root, pixels_per_meter)` when selected controls
+have different parents. Body positions, pointer coordinates and container bounds
+then share the root's DIPs. The bridge maps each parent's invertible affine
+transform into that space, including translation, zoom, rotation, mirroring and
+shear. It includes the control's existing transform and origin in the collider
+and presentation basis, without reading its own simulated transform back into
+the layout home. Transformed boxes use their actual convex geometry; the circular
+option uses a centered circle contained in the transformed rectangle.
+
+`VisualPhysicsHost::new(pixels_per_meter)` keeps the shared-parent coordinate
+contract. Use a rooted host for reparenting within one workspace; an unrooted
+binding is released when its established parent changes. Rooted selection
+requires descendants with arranged bounds or explicit fallback bounds.
+`try_attach_visual` returns `None` for invalid layout, disconnected nodes,
+noninvertible or perspective transforms, and overlapping ancestor/descendant
+selections. `attach_visual` is the asserting variant for validated inputs.
+
+For live collections, reconcile the complete intended selection after its
+membership changes:
+
+| API | Authoritative selection |
+|---|---|
+| `sync_visuals(visuals, options)` | An explicit application-selected sequence of visuals. |
+| `sync_visual_children(container, options)` | Direct children of a visual container. |
+| `sync_logical_children(container, options)` | Direct logical children that are visuals. |
+| `sync_logical_subtree(root, predicate, options)` | The first matching visual along each logical path below the root. Matched visual subtrees are not traversed again. |
+
+Logical selection is useful for named application rows and content while visual
+selection follows the rendered hierarchy, which can include template structure.
+A matching nonvisual logical element does not hide its visual descendants.
+Selecting a control together with one of its visual ancestors is rejected to
+avoid applying independent rigid transforms along the same path.
+
+```rust
+use ferroui_base::{Ref, StyledElement, Visual};
+use ferroui_physics::prelude::*;
+
+fn create_dispatch_host(
+    coordinate_root: &Ref<Visual>,
+    logical_root: &StyledElement,
+) -> VisualPhysicsHost {
+    let mut host = VisualPhysicsHost::with_root(coordinate_root, 64.0);
+    host.sync_logical_subtree(
+        logical_root,
+        &|element| element.name().is_some_and(|name| name.starts_with("DispatchRow")),
+        VisualBodyOptions {
+            fixed_rotation: true,
+            ..VisualBodyOptions::elastic_card(6.0, 0.95)
+        },
+    );
+    host
+}
+```
+
+Every `sync_*` call replaces that host's selection, retaining surviving body
+handles, velocities and configuration. Options apply to new bindings. Removed
+controls release their bodies, joints and transforms even when an undo history
+or recycling pool still holds the control alive. Use separate hosts for separate
+authoritative selections. `VisualTreeSyncStats` reports added, retained, removed
+and skipped items; retry skipped unarranged items after layout. Reconciliation
+walks and selection buffers belong on collection/layout changes rather than an
+unconditional per-frame tree walk. The `attach_*` helpers remain additive.
+
+### Transform ownership, input and cleanup
+
+`VisualPhysicsHost`, `VisualSpringDriver` and `DraggableVisual` install persistent
+render transforms through `set_current_value`, preserving property bindings and
+style sources. They compose motion with the previous transform and its origin.
+Mutable source transforms remain observed. Cleanup restores only the transform
+and origin still owned by the binding, so a newer application override survives.
+Tree detachment, lost ownership and invalid geometry are detected before further
+writes. Bindings hold visuals weakly; explicit `detach_visual`, `detach`, or
+controller disposal supports immediate component teardown.
+
+Source restoration uses `FerroObject::restore_current_value`: local inputs are
+restored without disposing their bindings, while styles, animation, inheritance
+and defaults are reevaluated from their live sources. Removing a style or ending
+an animation after physics detaches therefore exposes the current underlying
+value, including a local value changed while an animation was active. Intentional
+current-value overrides that preceded physics are restored as overrides.
+
+The render-transform bridge owns one render-transform property per visual. Put
+independent rigid motion and presentation springs on nested wrappers, as the
+dispatch sample does. Composition leases can instead own different composition
+fields on the same visual.
+
+Prefer body-routed dragging when FerroUI has already hit-tested a drag header:
+
+```rust
+fn begin_card_drag(
+    host: &mut VisualPhysicsHost,
+    card: &Visual,
+    pointer_in_root_dips: Vec2,
+) -> bool {
+    host.body_for_visual(card).is_some_and(|body| {
+        host.begin_body_drag_px(body, pointer_in_root_dips)
+    })
+}
+```
+
+This avoids a second spatial pick against a rigid wrapper when its child is
+temporarily offset by an entrance or reflow spring. Convert pointer positions to
+the host root before calling `update_pointer_drag_px`, and release the target
+joint with `end_pointer_drag`. The convenience `begin_pointer_drag_px` picks only
+eligible bound controls and respects visual stacking; hidden controls are not
+picked. The input handler owns pointer capture and must release it on normal
+completion, cancellation and component teardown.
+
+For a dockable control, `DraggableVisual` uses parent-space offsets and
+input-event elapsed time in `drag_to(pointer, dt)`. `end_drag` applies gesture
+velocity and magnetic snapping; `cancel_drag` returns to the gesture's initial
+offset without throwing. `VisualSpringDriver::set_offset_target` supports
+presentation offsets, while `trigger_entrance` can bridge a changed layout slot.
+Spring IDs are stable and are not recycled after removal.
+
+### Layout reflow is an explicit policy
+
+| Integration | Behavior when the layout home changes |
+|---|---|
+| `VisualPhysicsHost` | Preserves displacement and velocity relative to the new home: the body moves by the home's delta. Collider geometry and home targets follow layout and ancestor-transform changes. |
+| `CompositorPhysicsController::update_visual_layout` | Preserves absolute presentation position and velocity: the relative spring offset changes by the inverse home delta. The spring then moves toward the new home. A current drag target shifts consistently. |
+| `VisualSpringDriver` | Layout remains application-owned. Supply an entrance offset from the previous slot, or change the presentation target, to animate the desired reflow. |
+
+The host synchronizes layout before `step_and_sync`, including a paused
+`step_and_sync(0.0)`. `refresh_rest_layout()` performs that synchronization
+explicitly. Unchanged geometry does not rebuild colliders or wake sleeping bodies.
+To retain visual continuity while a host preserves relative displacement, animate
+an inner wrapper by the previous-to-current slot delta. Each wrapper then retains
+independent ownership.
+
+Changing visibility alone does **not** suspend a `VisualPhysicsHost` body. Remove
+it from the authoritative selection or call `detach_visual` when it should stop
+participating in physics; invalid layout and tree detachment still trigger
+cleanup. This differs from compositor UI-target suspension below.
+
+### Independent composition leases
+
+`SimulationVisualLease` in `ferroui-base` is independent of the physics engine.
+Keep one lease per target in a custom `ICompositionSimulation`, then submit sparse
+patches with `ctx.apply_leased(&mut lease, &target, &patch)` so the compositor can
+account for updates. Direct `lease.apply` is also available:
+
+```rust
+use ferroui_base::rendering::composition::{
+    SimulationTarget, SimulationVisualLease, SimulationVisualPatch,
+};
+
+let target = SimulationTarget::visual(card.clone());
+let mut motion = SimulationVisualLease::new();
+let mut fade = SimulationVisualLease::new();
+motion.apply(&target, &SimulationVisualPatch::new().with_translation_2d(24.0, 0.0));
+fade.apply(&target, &SimulationVisualPatch::new().with_opacity(0.6));
+motion.release(); // Restores translation; fade still owns opacity.
+fade.release();   // Restores the current UI opacity source.
+```
+
+An effect `Keep` leaves ownership unchanged. Through a lease, `Clear` releases
+only that lease's effect and restores the original composition effect or current
+styled UI effect; transform ownership remains intact. Direct unleased
+`SimulationVisualPatch::apply_to_composition_visual` retains literal effect-clear
+semantics. Competing leases use per-property ownership tokens; there is no stack
+of older animations to resume when the latest owner releases a field.
+
+Leases keep weak references to both UI and composition targets, detect replaced
+backings and restore only values still owned and unchanged by a later direct
+write. Ordinary UI repaints do not overwrite claimed properties. Prefer leases
+over the shared unleased compatibility owner for independent simulation lifetimes.
+
+### Compositor binding lifecycle and idle work
+
+`CompositorPhysicsController::attach_to_compositor` returns a registration handle
+and a cloneable controller. Retain the handle for the component's lifetime;
+dropping it unregisters the simulation and releases its leases, even if controller
+clones remain. Use the handle's pause/resume/wake operations for scheduling.
+`handle.mode()` and `Compositor::active_simulation_modes()` reflect behavior
+changes without requiring a frame first.
+
+`bind_visual` returns a stable ID and holds the target weakly. Binding the same
+target updates its layout/accent and returns its existing ID. `unbind_visual`
+removes one body and its subscriptions without invalidating other IDs;
+`clear_visuals` removes the selection without recycling IDs. `rebind_visual`
+transfers a retained ID and motion state to a replacement target, releasing the
+old target first. The application/tree must own the actual control or composition
+visual for as long as it should participate.
+
+```rust
+// controller and id are retained from attach_to_compositor / bind_visual.
+controller.update_visual_layout(
+    id,
+    Vec2::new(320.0, 180.0), // New center in the original arena's DIP space.
+    Vec2::new(192.0, 96.0),  // New collider dimensions.
+);
+controller.cancel_drag(id); // Escape/capture loss: release without a fling.
+controller.unbind_visual(id);
+```
+
+UI bounds notifications wake an idle registration and refresh collider size and
+pivot. Supply new arena-space centers through `update_visual_layout` when the
+container reflows; the compositor API does not infer a common root for arbitrary
+nested parents. Detached, effectively hidden or foreign-compositor UI targets
+suspend integration and collisions while retaining motion for reattachment.
+Dead or disposed targets are pruned when the simulation next steps. A changed
+backing invalidates cached patches before it is claimed.
+
+Settled transforms submit no redundant patches. Reactive and kinetic shaders
+cache their resting effect, and stationary pointer capture can settle until the
+next input event. `EnergyFieldOnly` intentionally continues animating its phase;
+disabling shaders, or setting both intensity and distortion to zero, removes
+that shader-driven reason to keep the clock active. Active shader updates still
+create immutable effect snapshots; these lifecycle optimizations are not a claim
+that all rendering or shader work is allocation-free. `attached_visuals` and
+`applied_updates` distinguish live targets and submitted patches in telemetry.
+
+The controller's legacy `reset_visuals_to_identity` name now releases its leases
+and restores owned handoff values. Pause the registration before using it to hand
+off visuals while retaining the controller, since another step may claim them
+again.
+
+### Real application samples and headless scenarios
+
+The **Interactive workspace** page uses stock WinUI-themed controls and contains
+workflows that exercise stateful UI behavior through motion:
+
+| Sample | Integration exercised |
+|---|---|
+| [Dispatch queue](../samples/PhysicsSandbox/live_ui_tree/fulfillment.rs) | Keyed order rows, editable packing notes and retained focus, prioritization/filtering, shipping and undo, authoritative logical selection, rooted rigid wrappers with inner reflow springs, and routed-header dragging. |
+| [Notifications](../samples/PhysicsSandbox/live_ui_tree/notifications.rs) | Native `InfoBar` actions, retry/result state, dismiss/undo, stable notice identity, stacking reflow, and stopping the clock after settling. |
+| [Document inspector](../samples/PhysicsSandbox/live_ui_tree/floating_panel.rs) | Preserved document settings across close/reopen, pointer and arrow-key docking, Escape/capture cancellation, transformed geometry and workspace resize bounds. |
+| [Compositor project board](../samples/PhysicsSandbox/compositor_showcase.rs) | Editable controls under spring, rigid-body and harmonic motion; responsive layout updates retain the physics controller and its current motion. |
+
+The existing task inbox, details drawer and workspace actions remain available
+beside these examples. Run the interactive page directly with:
+
+```sh
+FERROUI_START_PAGE=ui FERROUI_UI_SAMPLE=dispatch cargo run -p physics-sandbox
+```
+
+`FERROUI_UI_SAMPLE` also accepts `notifications`, `inspector`, `inbox`, `details`
+and `workspace`. The headless preview runs actual sample controls with the WinUI
+theme and Skia, performs scenario assertions, and writes a PNG. These commands
+require the repository's normal native/Skia build prerequisites:
+
+```sh
+cargo run -p physics-sandbox --no-default-features --features preview \
+  --bin physics-studio-preview -- ui dark dispatch.png 1280 900 tree-dispatch
+cargo run -p physics-sandbox --no-default-features --features preview \
+  --bin physics-studio-preview -- ui light notifications.png 1280 900 tree-notifications
+cargo run -p physics-sandbox --no-default-features --features preview \
+  --bin physics-studio-preview -- ui dark inspector.png 1280 900 tree-inspector
+cargo run -p physics-sandbox --no-default-features --features preview \
+  --bin physics-studio-preview -- ui light lifecycle.png 1280 900 tree-lifecycle
+```
+
+[`preview_tree.rs`](../samples/PhysicsSandbox/preview_tree.rs) checks collection
+identity and keyboard editing through reorder, transform release while removed
+controls remain externally referenced, notification actions and dismissal,
+inspector reopening and pointer capture cancellation, resize containment, and
+clock cleanup across repeated navigation. Rendering and scenario commands are
+reproducible entry points; execution results and platform coverage are reported
+separately from these API contracts.
+
+### Measured visual integration costs (29 November 2026)
+
+The [`physics-visual-integration` benchmark](../src/FerroUI.Physics/benches/visual_integration.rs)
+measures live `Visual` bindings without a renderer, control templates, input
+routing, or GPU work. The baseline is published PR revision
+`58a250e3c3c511f3fae72255247725e1f4da69c3`; its 42 Physics source files were
+checked against that commit before measurement. Both Physics snapshots and the
+same benchmark source link against the same Base library from this pass. The
+revised engine is commit
+[`9a3cdcfb`](https://github.com/wieslawsoltes/FerroUI/commit/9a3cdcfb4d022352d66d7f804a73e39a84e77cd6).
+
+These are isolated integration measurements: Physics and the harness use Rust
+1.99.0 / LLVM 23.1.1, `opt-level=3`, one code-generation unit, no LTO, and the
+`simd,ferroui` features; Base uses the unoptimized development build. They do not
+measure the fully optimized shipping application. The host is x86-64 Linux on
+an AMD EPYC 9V74. Processes were pinned to CPU 0 with no concurrent builds.
+Three baseline/revised pairs alternate order; each process runs five rounds of
+2,000 iterations, following 240 warmup iterations. Timing and allocation passes
+are separate. The table reports the median of 15 timing samples per revision.
+
+| Workload | Previous PR (µs) | This pass (µs) | Time change |
+|---|---:|---:|---:|
+| 256 settled tethered visuals, step and synchronize | 99.057 | 71.705 | -27.6% |
+| 256 unchanged layouts, refresh rest geometry | 139.955 | 29.538 | -78.9% |
+| 256 settled springs, step | 0.694 | 1.238 | +78.4% |
+| 256 springs, unchanged pointer update and step | 97.139 | 5.650 | -94.2% |
+| 16 settled springs after 10,000 retired IDs, step | 12.214 | 0.063 | -99.5% |
+
+The tethered host uses 256 bodies instead of 512 because world-space target
+joints replace auxiliary static home-anchor bodies. Unchanged layout inputs and
+pointer geometry use cached results; the spring driver scans only live entries.
+The settled-only spring step costs an additional 0.544 µs for 256 bindings while
+checking their lifetimes and ownership. The event-woken sample clocks stop
+entirely once settled, so they do not repeatedly call that idle path.
+
+Every measured allocation pass reports zero allocation requests and requested
+bytes for all five workloads in both revisions. This describes warmed update
+loops, not attachment, reconciliation, control construction, effect snapshots,
+renderer allocations, or peak memory. The full 150 timing/count records are in
+the [visual integration CSV](benchmarks/physics-visual-integration-2026-11-29.csv).
+The normal benchmark entry point is:
+
+```sh
+cargo bench -p ferroui-physics --features ferroui \
+  --bench physics-visual-integration -- 2000 5
+```
+
+That standard Cargo command also optimizes Base under the benchmark profile;
+absolute numbers are not directly comparable with the isolated measurements
+above. Use identical dependency profiles for both revisions when comparing them.
+
+### Integration validation
+
+This pass was validated on x86-64 Linux with Rust 1.99.0:
+
+| Check | Result |
+|---|---|
+| Physics library with all features | 260 tests passed, including 21 bridge and 18 compositor lifecycle regressions |
+| Base public composition/source contracts | 30 tests passed in a small external harness linked to the built Base library |
+| Node graph with UI and physics enabled | 95 tests passed |
+| Motion Studio sample library | 31 tests passed |
+| Preview sample, all targets | Built with `--no-default-features --features preview` |
+| Normal desktop sample | `cargo check -p physics-sandbox --bin physics-sandbox --locked` passed |
+| WebAssembly UI integration | `cargo check -p ferroui-physics --target wasm32-unknown-unknown --features ferroui --locked` passed |
+| Android UI integration | `cargo check -p ferroui-physics --target aarch64-linux-android --features ferroui --locked` passed |
+
+The four final Skia headless scenarios passed: `tree-dispatch` at 1280×800 light,
+`tree-notifications` at 1280×800 dark, `tree-inspector` at 960×720 light, and
+`tree-lifecycle` at 1280×800 dark. Dispatch and inspector also resize to 760 DIPs
+during their scenarios. Checks cover real text input and focused control identity,
+tree removal and stateful undo, retained detached controls, stationary-held drag
+wakeup, pointer capture and cancellation, notification actions, and clock cleanup
+while navigating during motion. Button actions use `Button::on_click`; text and
+drag scenarios additionally exercise routed keyboard/pointer input.
+
+The full Base unit-test build was terminated by SIGKILL in this runner. The 30 selected
+public contracts were therefore executed separately against the compiled library,
+using the same behavioral assertions from the lease, legacy ownership, scheduler,
+and current-value restoration tests. Private metadata assertions remain in the
+repository's normal Base unit tests and were not included in that external harness.
+The full Base suite is not claimed as locally passed.
+
+GPU execution used Mesa llvmpipe (LLVM 19.1.7, OpenGL), a software adapter. The
+cross-target checks verify compilation; Windows/macOS native rendering, Android
+devices, and physical GPU performance were not exercised. Repository metadata,
+README crate tables, private-reference and Android thread-local conventions, scoped
+formatting, and whitespace checks passed.
+
+The real controls were also captured at 1280×900 with diagnostics collapsed:
+[dispatch queue in light theme](images/physics/dispatch-light.png),
+[notifications in dark theme](images/physics/notifications-dark.png), and
+[document inspector in light theme](images/physics/inspector-light.png).
