@@ -5,7 +5,7 @@
 //! 4. UI Studio — Velocity-tilting DraggableCards, MagneticSnap, SpringChain cursor trail, InertiaScroller
 //! 5. Destruction — Swinging wrecking ball smashing breakable welded beams, shattering crates & ragdolls
 //! 6. Vehicle — 2D suspension car crossing ramps, speed bumps, and a buoyant water pool
-//! 7. Character — Kinematic CharacterController2D with swept shape_cast, slopes, moving platforms & crates
+//! 7. Character — Swept movement, automatic stairs, ground snapping, slopes, moving platforms & crates
 //! 8. Ray & Orbit — Orbital vortex well, 6-bounce sweeping laser raycast, and closest_point tether
 
 use ferroui_physics::prelude::*;
@@ -15,6 +15,7 @@ use std::f32::consts::{FRAC_PI_2, PI};
 /// Logical studio world dimensions in meters (16:10 widescreen, Y-down).
 pub const WORLD_WIDTH: f32 = 16.0;
 pub const WORLD_HEIGHT: f32 = 10.0;
+const CHARACTER_JUMP_SPEED: f32 = 7.8;
 
 /// Sentinel `user_data` value marking invisible outer arena containment walls so they are not
 /// drawn as thick overlapping slabs outside the crisp studio grid border.
@@ -83,6 +84,9 @@ pub struct SandboxEngine {
     // Character controller demo
     pub character: Option<CharacterController2D>,
     moving_platform: Option<(BodyHandle, Vec2)>,
+    character_step_assists: usize,
+    character_ground_snaps: usize,
+    character_motion_limits: usize,
 
     // UI spring, chain & inertia simulation
     pub ui_cards: Vec<UiDemoCard>,
@@ -164,6 +168,9 @@ impl SandboxEngine {
             soft_bodies: Vec::new(),
             character: None,
             moving_platform: None,
+            character_step_assists: 0,
+            character_ground_snaps: 0,
+            character_motion_limits: 0,
             ui_cards: Vec::new(),
             ui_snap: MagneticSnap::new(Vec::new()),
             ui_scroller: InertiaScroller::new(0.0, 12.0, 4.0),
@@ -330,6 +337,9 @@ impl SandboxEngine {
         self.soft_bodies.clear();
         self.character = None;
         self.moving_platform = None;
+        self.character_step_assists = 0;
+        self.character_ground_snaps = 0;
+        self.character_motion_limits = 0;
         self.laser_segments.clear();
         self.orbit_trails.clear();
         self.closest_tether = None;
@@ -665,8 +675,13 @@ impl SandboxEngine {
 
         let mut char_info = String::new();
         if let Some(ctrl) = self.character.as_mut() {
-            // Guide character smoothly toward pointer X (or patrol gently if idle)
-            let target_x = self.last_pointer_world.x.clamp(1.0, WORLD_WIDTH - 1.0);
+            // Horizontal pointing walks the course; jumping remains an explicit
+            // click so stairs and small drop snapping can be inspected on their own.
+            let target_x = if self.pointer_in_arena {
+                self.last_pointer_world.x.clamp(1.0, WORLD_WIDTH - 1.0)
+            } else {
+                ctrl.position.x
+            };
             let dx = target_x - ctrl.position.x;
             let desired_vx = if dx.abs() > 0.25 {
                 (dx * 3.5).clamp(-6.5, 6.5)
@@ -677,24 +692,32 @@ impl SandboxEngine {
                 ctrl.velocity.x + (desired_vx - ctrl.velocity.x) * (10.0 * dt).min(1.0);
             ctrl.velocity.y += self.gravity_y * dt;
 
-            // Auto-hop onto high targets if pointer is significantly above character
-            if self.last_pointer_world.y + 1.4 < ctrl.position.y && ctrl.last_result.is_grounded {
-                ctrl.request_jump();
-            }
-            ctrl.try_consume_jump(7.8);
+            ctrl.try_consume_jump(CHARACTER_JUMP_SPEED);
 
             let res = ctrl.move_and_slide(&mut self.world, dt, None);
             let slope_deg = res.slope_angle_radians.to_degrees();
+            self.character_step_assists += usize::from(res.stepped_up);
+            self.character_ground_snaps += usize::from(res.snapped_to_ground);
+            self.character_motion_limits += usize::from(res.motion_limited);
             char_info = format!(
-                "{} · slope {:.0}° · pos ({:.1}, {:.1})",
-                if res.is_grounded {
+                "{} · slope {:.0}°\nStep {:.2} m · snap {:.2} m\nAssists {} · snaps {} · limits {}",
+                if res.motion_limited {
+                    "Motion limited"
+                } else if res.stepped_up {
+                    "Stepping up"
+                } else if res.snapped_to_ground {
+                    "Following ground"
+                } else if res.is_grounded {
                     "Grounded"
                 } else {
                     "Airborne"
                 },
                 slope_deg,
-                res.position.x,
-                res.position.y
+                ctrl.step_height,
+                ctrl.ground_snap_distance,
+                self.character_step_assists,
+                self.character_ground_snaps,
+                self.character_motion_limits,
             );
         }
 
@@ -878,7 +901,7 @@ impl SandboxEngine {
         if self.scene == SceneKind::CharacterDemo {
             if let Some(ctrl) = self.character.as_mut() {
                 ctrl.request_jump();
-                ctrl.try_consume_jump(8.5);
+                ctrl.try_consume_jump(CHARACTER_JUMP_SPEED);
             }
             return;
         }

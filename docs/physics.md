@@ -180,6 +180,51 @@ hysteresis after a body slows down. The original vector-returning methods remain
 `closest_point()` projects onto the solid shape: a point already inside has zero
 distance. A zero-radius query and an exact boundary-distance hit are accepted.
 
+### Shared query selection and streamed results
+
+`QueryFilter` applies the same layer/group rules to rays, points, AABBs, exact shape
+overlaps, shape casts, and closest-point queries. Its flags independently select
+static, kinematic and dynamic bodies, sensors and solids. `excluding(handle)` and
+`excluding_bodies(&handles)` compare complete generational handles; a replacement
+body reusing a removed body's slot is not accidentally excluded. The borrowed
+exclusion slice needs no query allocation. `QueryFilter::ALL` includes sensors;
+`QueryFilter::SOLIDS` is convenient for blocking movement or visibility tests.
+
+```rust
+use ferroui_physics::prelude::*;
+
+let mut world = PhysicsWorld::new(Vec2::ZERO);
+let actor = world.add_body(BodyBuilder::dynamic(Shape2D::circle(0.4)));
+let filter = QueryFilter::SOLIDS.excluding(actor);
+let ray = Ray2::new(Vec2::ZERO, Vec2::X);
+let mut hits = Vec::with_capacity(32);
+world.raycast_all_into(ray, 100.0, filter, &mut hits);
+
+let mut triggers = Vec::with_capacity(16);
+world.overlap_query_into(
+    &Shape2D::circle(2.0), Transform2D::IDENTITY,
+    QueryFilter::ALL.sensors_only(), &mut triggers,
+);
+```
+
+`raycast()`, point and AABB query methods accept either `CollisionFilter` or
+`QueryFilter`. Existing calls retain their behavior. `shape_cast_filtered()` and
+`closest_point_filtered()` add shared selection without changing the original
+solid-only convenience methods. `overlap_query()` / `_into()` / `_visit()` check
+shape geometry after BVH selection, excluding AABB false positives. Corner-only
+and collinear-segment touches may have no response manifold; a convex-distance
+fallback includes those contacts using the distance routine's `1e-7` numeric
+tolerance. Disjoint tight AABBs are excluded before either geometric test.
+
+`raycast_all()` / `_into()` sort hits by parameter and then handle; `_into()` keeps
+caller capacity. `raycast_visit()` streams spatial traversal order and stops when
+the callback returns `false`. Nearest queries resolve equal hits by handle,
+including exact endpoints. `Ray2::new()` normalizes directions, so `toi` is a world
+distance. Explicit non-unit directions keep their parametric meaning:
+`hit.point == ray.point_at(hit.toi)`. Scene ray traversal uses prepared `f64`
+reciprocals so very small nonzero directions are not mistaken for parallel rays.
+Solid rays starting inside or on the surface do not report an entry hit.
+
 ### Centers of mass, wake propagation, and constraints
 
 `RigidBody::position` is the world position of the local shape/joint-anchor origin.
@@ -216,6 +261,22 @@ reports the pure angular constraint load, excluding the anchor-force moment
 inverse duration of the solve that produced the stored impulses, including the
 breaking substep for a broken joint. Changing the world's later timestep does not
 change the retained impulse diagnostics.
+
+Joint Jacobians, effective masses, limits and compliance terms are prepared once
+per substep and retained in reusable solver scratch. Accumulated joint impulses
+persist across solves, scale with the actual solve duration, and are invalidated
+when definitions, endpoints, inverse mass/inertia or local centers change.
+Snapshots include that cache identity. `last_solve_dt()` identifies the duration
+of the stored reaction; sleeping or broken joints retain their diagnostics until
+they are solved again. A pure origin rebase shifts cached Target definitions while
+preserving their warm-start impulses.
+
+Two-point contact manifolds solve their normal loads as a coupled 2×2 unilateral
+system. The active-set solve considers both contacts, either single contact, and
+complete release; dependent or ill-conditioned rows fall back to scalar solving.
+Friction follows the normal solve and is bounded by the current normal load, so a
+new contact receives friction even with one velocity iteration. Positional
+stabilization remains separate from velocity response.
 
 Force and motor limits apply to the accumulated impulse within a substep.
 Predictive unilateral limits prevent fast translation/rotation from crossing a
@@ -260,6 +321,28 @@ Choose capacity according to the scene's population and desired history duration
 Broadphase pairs use a stable index order, and warm-start state is restored for
 repeatable stepping on the same build and target. Bit-identical replay across
 different architectures or CPU/GPU solvers is not guaranteed.
+
+### Origin shifting with rollback history
+
+`world.shift_origin(offset)` subtracts `offset` from world positions, previous
+positions used for interpolation, joint targets, force fields, contact points and
+event points. It updates BVH bounds and tight shape bounds without waking bodies
+or changing handles, velocities, local anchors, local geometry or stored impulses.
+This is an O(bodies + joints + contacts + BVH nodes) operation; it is intended for
+occasional coordinate rebasing, not every simulation step.
+
+Use `history.shift_origin(&mut world, offset)` when a timeline exists. It validates
+the live world and every retained frame first, then rebases both as one operation,
+preserving the cursor, tick numbers and redo branch. Individual snapshots have
+`shift_origin()` as well. A nonfinite offset or overflowing resulting coordinate
+returns `OriginShiftError` before changing any state.
+
+Keep the accumulated global origin in host-owned high-precision coordinates.
+Rebase before large `f32` positions lose useful resolution: shifting cannot recover
+rounding that already occurred. Particle systems, cloth/soft bodies, render
+cameras and other host-owned coordinates need the corresponding host-side rebase.
+The headless workbench demonstrates rebasing a target-joint scene and its history,
+then verifies replay after a timestep change.
 
 ## Hot-path storage and numeric behavior
 
@@ -321,11 +404,40 @@ resident results back when required. `step_and_readback()` and
 `integrate_batch_into()` combine compute and readback in one submission; the
 latter reuses caller-owned AABB storage. Both rigid readback mappings must succeed
 before body records change. Browser hosts use async construction and direct GPU
-buffers; blocking constructors/readback are unavailable there. The `gpu` feature
+buffers or the nonblocking snapshot API below; blocking constructors/readback are
+unavailable there. The `gpu` feature
 enables WebGPU for `wasm32-unknown-unknown`. Upstream wgpu does not provide its
 WebGPU backend for Emscripten. Browser profiling uses `web-time` instead of the
 unsupported `std::time::Instant` implementation. Particle resident `step_us`
 measures CPU submission time, not GPU execution duration.
+
+`request_readback_particles()` / `poll_readback_particles()` and
+`request_readback_bodies()` / `poll_readback_bodies()` support native event loops
+and browser WebGPU. A request queues a snapshot; polling reports
+`GpuReadbackStatus::{Idle, Pending, Ready { count }, Failed(error)}`. Pending polls
+leave output vectors unchanged. Return to the browser event loop between polls
+so mapping callbacks can run. Ready polls copy and consume the request.
+
+Each request retains its original count and staging buffers. Later simulation,
+uploads and capacity growth cannot replace the requested snapshot. Only one
+request per solver may be active; `cancel_readback()` invalidates old callbacks
+before unmapping. The two rigid mappings commit body and AABB output together.
+`GpuReadbackError` reports mapping or device-poll failures. Uploading rigid bodies
+invalidates their AABBs until a successful integration; `aabbs_valid()` exposes
+that condition and readback rejects mismatched body/bounds generations.
+
+```rust
+use ferroui_physics::prelude::*;
+
+fn collect_snapshot(gpu: &mut GpuParticleSolver, output: &mut Vec<GpuParticle>) {
+    match gpu.poll_readback_particles(output) {
+        GpuReadbackStatus::Idle => { gpu.request_readback_particles(); }
+        GpuReadbackStatus::Pending => {} // Continue the event loop; do not spin.
+        GpuReadbackStatus::Ready { count } => assert_eq!(output.len(), count),
+        GpuReadbackStatus::Failed(error) => eprintln!("Snapshot failed: {error}"),
+    }
+}
+```
 
 Obstacle buffers grow and retain capacity; obstacles beyond the original 64-entry
 limit are no longer discarded. Capacity growth respects the actual device
@@ -339,15 +451,39 @@ world bounds after neighbor correction. Particle configurations, spawn regions,
 and obstacles reject non-finite/invalid values before changing simulation state.
 `ParticleConfig::validate()` reports the invalid field to the host.
 
+The CPU particle path checks public SoA buffer lengths before integrating. An
+inconsistent layout leaves simulation state unchanged; `has_consistent_layout()`
+and `try_write_gpu_particles()` expose validation to hosts that edit buffers
+directly. Radius validation follows the shared CPU/WGSL squared-distance
+arithmetic: both squared radius and squared diameter must be finite and normal
+`f32` values, approximately `sqrt(MIN_POSITIVE)..=sqrt(MAX)/2`. Expanded particle
+plus obstacle radii are checked too. Unsupported sizes are rejected before CPU
+integration or GPU writes, rather than allowing an overflow to create NaNs.
+
 ### Soft bodies, fracture, and UI dynamics
 
 Cloth tear brushes intersect the whole constraint segment. Degenerate links and
-shape-center penetrations resolve deterministically, including swept crossings
-of zero-thickness segments. Soft-body pressure is a target-area multiplier, handles either polygon winding,
+shape-center penetrations resolve deterministically. Cloth and soft-body nodes
+use configurable collision disks (`collision_radius`) and layer/group selection
+(`collision_filter`). Sweeps find the earliest obstacle across circles, boxes,
+capsules, convex polygons and zero-thickness segments. Up to four collision
+advances per node/substep bound repeated-bounce work; remaining travel is discarded
+at a conservative limit. Depenetration corrects positions without turning overlap
+depth into launch velocity. Response uses obstacle material and surface velocity;
+the supplied rigid bodies remain one-way obstacles at their supplied transforms.
+Soft-body pressure is a target-area multiplier, handles either polygon winding,
 and uses translated `f64` area accumulation. Its projection no longer allocates a
 new gradient vector per step. Damping denotes velocity retention per 1/60 second
 and is scaled for the actual step duration. `SoftBody2D::apply_impulse()` applies a
 single total linear impulse; `apply_impulse_at_node()` addresses one node.
+
+The character controller stops conservatively at an unproven sweep limit instead
+of classifying or pushing a body from that result. Optional `step_height` and
+`ground_snap_distance` default to zero. Stepping requires existing ground support,
+clear lift and forward paths, and a walkable landing; snapping preserves support
+without canceling upward jumps or attaching unsupported falls to a remote floor.
+`CharacterMoveResult` reports `stepped_up`, `snapped_to_ground` and `motion_limited`.
+The Motion Studio character scene demonstrates stairs and descending support.
 
 Fracture supports dynamic Box and Polygon parents and projects an external impact
 inside the convex parent. It prepares all shards
@@ -374,18 +510,19 @@ Both dependency-free harnesses run five rounds. The allocation harness counts
 only measured loops after warmup. `alloc` and `realloc` each count as one request;
 byte totals sum requested sizes and **are not peak or retained RAM**. It covers
 256 awake boxes (240 steps), 2,048 CPU particles (120 steps), a 32-node soft body
-(240 steps), and 512 shape casts through 256 static boxes.
+(240 steps), 256 distance joints (240 steps), and 512 shape casts through 256 static boxes.
 
 The separate throughput harness has no counting allocator. Its workloads cover
 an awake stack, 4,096 static terrain tiles with one moving body, CPU particles,
 batches of 256 shape casts through 1,024 boxes, and a 65,536-lane rigid velocity
-kernel. Run the two revisions on the same idle CPU with matching compiler,
+kernel. The follow-up adds 256 distance joints arranged in 16 loaded chains and batches
+of 256 rays through 1,024 circles. Run the two revisions on the same idle CPU with matching compiler,
 profile, codegen-unit count, and runtime SIMD backend. Preserve the printed
 checksums and compare medians. Whole-scene contact/restitution/viscosity fixes can
 change trajectories and contact population; those timings are not identical-output
 kernel comparisons.
 
-#### Review measurements (29 November 2026)
+#### First review measurements (29 November 2026)
 
 Baseline: PR head `4a47defa6b93b5a3c6fc6a75bd99ddead1e5d9d3`, immediately
 before this physics review. Both binaries use Rust 1.99.0 / LLVM 23.1.1,
@@ -427,17 +564,74 @@ or GPU driver allocations. Complete samples, checksums, and counts are preserved
 in [throughput CSV](benchmarks/physics-throughput-2026-11-29.csv) and
 [allocation CSV](benchmarks/physics-allocations-2026-11-29.csv).
 
+#### Follow-up measurements (29 November 2026)
+
+Baseline: the previous published PR revision
+`b7d3956cbac41abb2da9fa18858a6b17abb34997`. Both revisions use the extended
+throughput/allocation harness sources from this follow-up. Compiler stamps match
+Rust 1.99.0 / LLVM 23.1.1; both use AVX2, `opt-level=3`, one code-generation unit,
+unwinding and disabled LTO. These are controlled `fast-release` development-profile
+measurements; the shipping `dist` profile was not measured. Runs were pinned to
+CPU 0 with no concurrent builds: three pairs in alternating order, five rounds
+per process, giving 15 samples per workload/revision. Values below are medians on
+this shared host; a positive time change is slower.
+
+| Workload | Previous PR (µs) | Follow-up (µs) | Time change |
+|---|---:|---:|---:|
+| 256 awake boxes, one step | 1,469.950 | 824.393 | -43.9% |
+| 4,096 static tiles + one mover, one step | 73.205 | 86.152 | +17.7% |
+| 2,048 CPU particles, one step | 1,190.514 | 1,180.953 | -0.8% |
+| 256 shape casts, one batch | 147.906 | 161.555 | +9.2% |
+| 65,536 rigid velocity lanes, one call | 22.283 | 21.717 | -2.5% |
+| 256 distance joints in 16 chains, one step | 236.986 | 259.045 | +9.3% |
+| 256 raycasts, one batch | 64.522 | 63.601 | -1.4% |
+
+The stack is 1.78× faster (43.9% less step time). A separate stage profile shows
+its steady contact population changing from about 379 manifolds / 690 points to
+256 manifolds / 512 points after the coupled normal solve. Stack and joint-chain
+checksums therefore change; these measure the complete corrected simulations,
+not equivalent-output kernels. The one-iteration chain and symmetric-contact
+regressions separately check convergence and response accuracy.
+
+Terrain, particle, shape-cast and rigid-SIMD checksums match the baseline.
+The ray checksum changes from `88473.593750000` to `88473.601562500` after the
+more stable analytic intersection calculation. All sampled checksums are finite
+and repeat within each revision. Timings vary between rounds; the remaining
+small gains and the terrain/cast/joint regressions are reported as observed,
+without claiming a universal throughput improvement. The extra joint state and
+query validation retain their documented correctness/selection contracts.
+
+All five allocation rounds agree:
+
+| Workload | Allocation requests: previous → follow-up | Requested bytes: previous → follow-up |
+|---|---:|---:|
+| 256 awake boxes, 240 steps | 2 → 0 | 34,848 → 0 |
+| 2,048 CPU particles, 120 steps | 0 → 0 | 0 → 0 |
+| 256 distance joints, 240 steps | 0 → 0 | 0 → 0 |
+| 32-node soft body, 240 steps | 0 → 0 | 0 → 0 |
+| 512 shape casts | 0 → 0 | 0 → 0 |
+
+The stack now stays within retained capacity after warmup. Prepared joint rows
+share one retained arena. These are measured warmed workloads; scene growth,
+GPU drivers and snapshot capture can allocate. Full samples and checksums are in
+[follow-up throughput CSV](benchmarks/physics-followup-throughput-2026-11-29.csv)
+and [follow-up allocation CSV](benchmarks/physics-followup-allocations-2026-11-29.csv).
+
 #### Validation of this revision
 
-- Scalar physics library: **154 passed**.
-- Optimized SIMD physics library: **154 passed**.
-- Physics library with all features: **177 passed**, including actual GPU
-  compute/readback on Mesa llvmpipe (LLVM 19.1.7), GL backend.
+- Scalar physics library: **194 passed**.
+- Optimized SIMD physics library: **194 passed**.
+- Physics library with all features: **221 passed**, including actual GPU
+  asynchronous snapshots, cancellation/failure recovery and compute/readback on Mesa llvmpipe (LLVM 19.1.7), GL backend.
 - Headless engine workbench: passed its impact/replay, mass-center, query, sweep,
-  and island/load assertions.
+  island/load, filtered-selection and origin-rebased timeline assertions.
 - `wasm32-unknown-unknown` with GPU and `aarch64-linux-android` with SIMD/GPU:
   compilation checks passed.
-- Default desktop Motion Studio: compilation check passed.
+- Default desktop Motion Studio, including the updated stair/snap character course:
+  compilation check passed.
+- 40 new shared CPU tests and 4 new GPU-only tests since the previous PR revision.
+- Crate metadata, README, private-reference, Android thread-local, Rust formatting
+  and diff-whitespace checks: passed.
 
 The GPU adapter used for execution is software. Browser and Android device runtime,
 ARM SIMD runtime, native Windows/macOS runtime, and physical Metal/DX12/Vulkan

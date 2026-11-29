@@ -88,6 +88,36 @@ fn particles() {
     });
 }
 
+fn joint_chains() {
+    let mut world = PhysicsWorld::default();
+    for chain in 0..16 {
+        let x = chain as f32 * 2.0;
+        let mut previous =
+            world.add_body(BodyBuilder::static_body(Shape2D::circle(0.15)).position((x, 0.0)));
+        for link in 1..=16 {
+            let current = world.add_body(
+                BodyBuilder::dynamic(Shape2D::circle(0.15))
+                    .position((x, link as f32 * 0.9))
+                    .can_sleep(false),
+            );
+            world.add_joint(Joint::distance(
+                previous,
+                current,
+                Vec2::ZERO,
+                Vec2::ZERO,
+                0.9,
+            ));
+            previous = current;
+        }
+    }
+    for _ in 0..60 {
+        world.step(1.0 / 60.0);
+    }
+    measure("256 distance joints", 240, || {
+        std::hint::black_box(world.step(1.0 / 60.0));
+    });
+}
+
 fn soft_body() {
     let mut body = SoftBody2D::circle_blob(
         Vec2::new(5.0, 5.0),
@@ -136,6 +166,7 @@ fn main() {
         println!("Round {round}");
         rigid_bodies();
         particles();
+        joint_chains();
         soft_body();
         shape_queries();
     }

@@ -48,7 +48,7 @@ impl SceneKind {
             Self::UiSprings => "Tune a spring response, snap draggable cards, and inspect inertial scrolling.",
             Self::RagdollWrecking => "Test breakable beams, fracture crates and observe an articulated ragdoll.",
             Self::VehicleTerrain => "Follow a suspended vehicle over ramps, bumps and a buoyancy pool.",
-            Self::CharacterDemo => "Guide a character across slopes and moving platforms; click to jump.",
+            Self::CharacterDemo => "Walk a 20 cm stair course, follow small drops, and inspect ground support; click to reach elevated platforms.",
             Self::LaserGravity => "Trace reflected rays through an orbital scene and inspect proximity queries.",
         }
     }
@@ -100,7 +100,7 @@ impl SceneKind {
             Self::UiSprings => "Drag & fling cards into magnetic slots, sweep cursor for SpringChain ribbon, flick scroller",
             Self::RagdollWrecking => "Wrecking ball shatters crates, snaps welded beams & launches articulated ragdolls",
             Self::VehicleTerrain => "Spring-suspended car drives over ramps & splashes into a buoyant water pool",
-            Self::CharacterDemo => "Move pointer to guide CharacterController2D (click to jump) across slopes & platforms",
+            Self::CharacterDemo => "Point left/right to walk the stairs and ramp. Click to jump; inspect step, ground-snap and motion-limit counts.",
             Self::LaserGravity => "6-bounce live laser raycast + orbital vortex + closest_point proximity tether",
         }
     }

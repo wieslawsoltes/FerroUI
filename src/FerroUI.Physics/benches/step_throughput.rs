@@ -146,6 +146,59 @@ fn rigid_kernel() {
     });
 }
 
+fn joint_chains() {
+    let mut world = PhysicsWorld::default();
+    for chain in 0..16 {
+        let x = chain as f32 * 2.0;
+        let mut previous =
+            world.add_body(BodyBuilder::static_body(Shape2D::circle(0.15)).position((x, 0.0)));
+        for link in 1..=16 {
+            let current = world.add_body(
+                BodyBuilder::dynamic(Shape2D::circle(0.15))
+                    .position((x, link as f32 * 0.9))
+                    .can_sleep(false),
+            );
+            world.add_joint(Joint::distance(
+                previous,
+                current,
+                Vec2::ZERO,
+                Vec2::ZERO,
+                0.9,
+            ));
+            previous = current;
+        }
+    }
+    for _ in 0..60 {
+        world.step(1.0 / 60.0);
+    }
+    measure("joint_chains_256", 240, || {
+        world.step(1.0 / 60.0);
+        world.bodies().map(|body| body.position.y as f64).sum()
+    });
+}
+
+fn rays() {
+    let mut world = PhysicsWorld::new(Vec2::ZERO);
+    for y in 0..32 {
+        for x in 0..32 {
+            world.add_body(
+                BodyBuilder::static_body(Shape2D::circle(0.3))
+                    .position((x as f32 * 2.0, y as f32 * 2.0)),
+            );
+        }
+    }
+    measure("raycasts_256", 128, || {
+        let mut result = 0.0;
+        for i in 0..256 {
+            let ray = Ray2::new(Vec2::new(-3.0, (i % 32) as f32 * 2.0), Vec2::X);
+            if let Some(hit) = world.raycast(ray, 70.0, CollisionFilter::ALL) {
+                result += hit.toi as f64;
+            }
+        }
+        result
+    });
+}
+
 fn main() {
     println!("backend={}", SimdBackend::active().name());
     println!("workload,steps,microseconds_per_step,checksum");
@@ -156,5 +209,7 @@ fn main() {
         particles();
         queries();
         rigid_kernel();
+        joint_chains();
+        rays();
     }
 }

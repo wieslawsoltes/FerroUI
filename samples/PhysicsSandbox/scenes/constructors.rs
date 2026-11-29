@@ -558,9 +558,28 @@ impl SandboxEngine {
         self.world.config = self.solver_profile.config();
         self.add_arena_walls();
 
-        // Walkable slope ramps + floating platforms
+        // A 20 cm stair/drop course demonstrates automatic stepping and ground
+        // snapping at walking speed, without requiring a jump between treads.
+        for (x, width, height) in [
+            (3.05, 1.1, 0.2),
+            (4.15, 1.1, 0.4),
+            (5.25, 1.1, 0.6),
+            (6.45, 1.3, 0.6),
+            (7.6, 1.0, 0.4),
+            (8.6, 1.0, 0.2),
+        ] {
+            self.world.add_body(
+                BodyBuilder::static_body(Shape2D::rect(width, height))
+                    .position((x, WORLD_HEIGHT - height * 0.5))
+                    .user_data(0xFF475569),
+            );
+        }
+
+        // The lower ramp starts within one step of the arena floor; elevated
+        // platforms and the elevator remain an explicit click-to-jump route.
         for (x, y, w, h, ang) in [
-            (4.4, 8.6, 4.2, 0.35, -0.32),
+            (12.0, 9.5, 4.0, 0.35, -0.25),
+            (14.7, 8.9, 1.8, 0.35, 0.0),
             (9.2, 7.8, 3.2, 0.35, 0.0),
             (13.2, 6.4, 3.4, 0.35, -0.25),
             (3.2, 5.2, 3.2, 0.3, 0.0),
@@ -597,10 +616,13 @@ impl SandboxEngine {
             );
         }
 
-        self.character = Some(CharacterController2D::new(
+        let mut character = CharacterController2D::new(
             Shape2D::capsule(0.36, 0.26),
-            Vec2::new(2.0, 8.0),
-        ));
+            Vec2::new(1.3, WORLD_HEIGHT - 0.62 - 0.015),
+        );
+        character.step_height = 0.25;
+        character.ground_snap_distance = 0.28;
+        self.character = Some(character);
     }
 
     pub(super) fn build_laser_gravity_scene(&mut self) {

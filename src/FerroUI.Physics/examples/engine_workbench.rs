@@ -12,6 +12,81 @@ fn main() {
     offset_center_and_reusable_queries();
     rotational_shape_sweep();
     joint_loads_and_island_sleep();
+    filtered_scene_queries();
+    large_world_replay();
+}
+
+fn filtered_scene_queries() {
+    let mut world = PhysicsWorld::new(Vec2::ZERO);
+    let actor = world.add_body(BodyBuilder::dynamic(Shape2D::circle(0.4)).position((1.0, 0.0)));
+    let trigger = world.add_body(
+        BodyBuilder::static_body(Shape2D::circle(0.6))
+            .position((3.0, 0.0))
+            .sensor(true),
+    );
+    let wall =
+        world.add_body(BodyBuilder::static_body(Shape2D::rect(0.5, 3.0)).position((5.0, 0.0)));
+    let filter = QueryFilter::SOLIDS.excluding(actor);
+    let ray = Ray2::new(Vec2::ZERO, Vec2::X);
+    let visible = world.raycast(ray, 10.0, filter).unwrap();
+    assert_eq!(visible.body, wall);
+    let mut entries = Vec::with_capacity(8);
+    world.raycast_all_into(ray, 10.0, QueryFilter::ALL.excluding(actor), &mut entries);
+    assert_eq!(
+        entries.iter().map(|hit| hit.body).collect::<Vec<_>>(),
+        [trigger, wall]
+    );
+    let mut nearby_triggers = Vec::with_capacity(8);
+    world.overlap_query_into(
+        &Shape2D::circle(1.0),
+        Transform2D::new(Vec2::new(3.0, 0.0), 0.0),
+        QueryFilter::ALL.sensors_only(),
+        &mut nearby_triggers,
+    );
+    assert_eq!(nearby_triggers, [trigger]);
+    println!(
+        "Scene selection: blocking wall at {:.2}, {} sorted entries, {} exact trigger overlap",
+        visible.toi,
+        entries.len(),
+        nearby_triggers.len()
+    );
+}
+
+fn large_world_replay() {
+    let mut world = PhysicsWorld::new(Vec2::ZERO);
+    let local_origin = Vec2::new(4096.0, 2048.0);
+    let body = world.add_body(
+        BodyBuilder::dynamic(Shape2D::circle(0.25))
+            .position(local_origin)
+            .can_sleep(false),
+    );
+    world.add_joint(Joint::target(
+        body,
+        Vec2::ZERO,
+        local_origin + Vec2::new(2.0, 0.0),
+        50.0,
+    ));
+    let mut history = WorldHistory::new(120);
+    for _ in 0..30 {
+        world.step(1.0 / 60.0);
+        history.record(&world);
+    }
+    let before = world.body(body).unwrap().position;
+    history.shift_origin(&mut world, local_origin).unwrap();
+    assert_eq!(world.body(body).unwrap().position, before - local_origin);
+    assert!(history.step_back(&mut world));
+    assert!(world.body(body).unwrap().position.length() < 3.0);
+    assert!(history.step_forward(&mut world));
+    let checkpoint = WorldSnapshot::capture(&world, 30);
+    world.step(1.0 / 120.0);
+    let expected = world.body(body).unwrap().position;
+    checkpoint.restore(&mut world);
+    world.step(1.0 / 120.0);
+    assert_eq!(world.body(body).unwrap().position, expected);
+    println!(
+        "Origin shift: {} replay frames rebased, target and warm-start state retained",
+        history.len()
+    );
 }
 
 fn relative_impact_and_replay() {
