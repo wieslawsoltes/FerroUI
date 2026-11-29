@@ -8371,6 +8371,12 @@ and services of the context:
 - The key of a theme variant provider is still read for each resource. Whether the target is an
   element stays per resource.
 - A service provider that is not a context walks as before.
+- The capture of deferred content of #1519 is keyed on the same record: the ids of the stack, its
+  pops and the counter of the changes off the stack (which also counts the root object and an
+  extension, the cases the capture needs). Its generation is derived from them, so each change
+  bumps one counter. The place of a dynamic resource adds the changes of a context above it,
+  whose stack is part of its parents. The capture does not need them: it keeps the parent
+  service provider and reads through it when the deferred content is built.
 
 A key on every push would not do: each setter of a control theme is pushed before its
 `ProvideValue` and popped after it, and the elements of a template are each pushed on the one
@@ -8387,6 +8393,9 @@ looks at, it is computed 75 times; the anchor part is computed 242 times.
     the first time) went from 3.792 ms to 3.619 ms (-4.6 %), with -2.75 % instructions;
   - none of the other 15 lines moved beyond its tolerance; the largest change in instructions is
     +0.65 %.
+- The same gate against #1519 (one deferred capture for the packed rows), which this change lands
+  on: `first_window` 3.253 to 3.106 ms (-4.5 %), -4.26 % instructions; `init_winui_theme` -0.04 %
+  instructions; none of the 17 lines beyond its tolerance.
 - The first window of the WinUI theme (`set_content` and `show` of a window of 16 controls),
   7 alternating launches each: the medians moved within the noise of the launches, from -1.2 % to
   +0.4 % in one series of 7 and from -0.2 % to +5.0 % in another. The time is too short against
