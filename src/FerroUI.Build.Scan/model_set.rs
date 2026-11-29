@@ -147,7 +147,7 @@ impl ModelSet {
     pub fn public_type_name(&self, text: &str) -> Option<String> {
         let missing = std::cell::Cell::new(false);
         let result = self.map_paths(text, &|path| {
-            let mut candidates: Vec<_> = self.exports.iter().filter_map(|(public, declared)| {
+            let mut candidates: Vec<_> = self.exports.iter().filter_map(|(public, (declared, _))| {
                 let suffix = path.strip_prefix(declared)?;
                 (suffix.is_empty() || suffix.starts_with("::")).then_some((declared.len(), public, suffix))
             }).collect();
