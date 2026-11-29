@@ -678,6 +678,13 @@ jobs:
         if: ${{ !cancelled() }}
         timeout-minutes: 30
         run: cargo build --locked -p hello-world --no-default-features --features direct2d
+      # The tests of the Direct2D backend, which the step above only builds against: on the device
+      # of the runner (the crate asks for a hardware D3D11 device; the image has no GPU, and its
+      # display adapter answers). Without this step a broken test of the crate reached main unseen.
+      - name: Tests of the Direct2D backend
+        if: ${{ !cancelled() }}
+        timeout-minutes: 30
+        run: cargo test --locked -p ferroui-direct2d --lib
       # Upstream's integration tests of the backend (tests/FerroUI.IntegrationTests.Win32): windows
       # of the window class on the desktop of the runner, in every state, with every kind of
       # decorations, their client area and bounds compared with the screen. One binary without
