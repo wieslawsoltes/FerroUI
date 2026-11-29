@@ -75,6 +75,24 @@ impl<T: Absent> AbsentCell<T> {
         if value.is_absent() { None } else { Some(value) }
     }
 
+    /// Whether the cell holds `value`: one comparison, without asking whether it holds none
+    /// first, because the value that stands for none is not equal to any value (its first
+    /// coordinate is not a number). What a measure and an arrangement ask on their path that
+    /// does nothing.
+    #[inline]
+    pub fn holds(&self, value: T) -> bool
+    where
+        T: PartialEq,
+    {
+        self.0.get() == value
+    }
+
+    /// Whether the cell holds a value.
+    #[inline]
+    pub fn is_some(&self) -> bool {
+        !self.0.get().is_absent()
+    }
+
     /// Replaces the value. A value that stands for none leaves the cell holding none.
     #[inline]
     pub fn set(&self, value: Option<T>) {
@@ -108,6 +126,10 @@ mod tests {
         let thickness = AbsentCell::<Thickness>::new();
         thickness.set(Some(Thickness::uniform(1.5)));
         assert_eq!(thickness.get(), Some(Thickness::uniform(1.5)));
+
+        assert!(!cell.is_some() && !cell.holds(Size::ABSENT));
+        cell.set(Some(Size::new(1.0, 2.0)));
+        assert!(cell.is_some() && cell.holds(Size::new(1.0, 2.0)) && !cell.holds(Size::new(1.0, 3.0)));
 
         let hold = AbsentCell::<MeasureHold>::new();
         hold.set(Some(MeasureHold::ANY));
