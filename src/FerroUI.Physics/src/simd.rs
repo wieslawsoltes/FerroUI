@@ -67,7 +67,7 @@ impl SimdBackend {
 /// py[i] += vy[i] * dt
 /// ```
 ///
-/// All slices must have the same length `n`.
+/// Only the common slice prefix is updated; longer tails remain unchanged.
 pub fn integrate_particles_soa(
     px: &mut [f32],
     py: &mut [f32],
@@ -338,9 +338,10 @@ pub fn integrate_particles_scalar(
     damping: f32,
     dt: f32,
 ) {
+    let n = px.len().min(py.len()).min(vx.len()).min(vy.len());
     let gxdt = gx * dt;
     let gydt = gy * dt;
-    for i in 0..px.len() {
+    for i in 0..n {
         let nvx = (vx[i] + gxdt) * damping;
         let nvy = (vy[i] + gydt) * damping;
         vx[i] = nvx;

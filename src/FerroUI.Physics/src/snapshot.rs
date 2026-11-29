@@ -4,7 +4,7 @@
 use crate::body::{BodyHandle, RigidBody};
 use crate::joints::JointHandle;
 use crate::math::{Rot2, Vec2};
-use crate::world::{PhysicsWorld, WorldSnapshotState};
+use crate::world::{OriginShiftError, PhysicsWorld, WorldSnapshotState};
 use std::collections::VecDeque;
 
 /// Compact snapshot of a single rigid body's dynamic state.
@@ -35,6 +35,33 @@ pub struct WorldSnapshot {
 }
 
 impl WorldSnapshot {
+    /// Rebases this snapshot, including its public inspector summaries. Invalid
+    /// shifts fail atomically. Use the same offset as the associated live world.
+    pub fn shift_origin(&mut self, shift: Vec2) -> Result<(), OriginShiftError> {
+        self.can_shift_origin(shift)?;
+        self.shift_origin_unchecked(shift);
+        Ok(())
+    }
+
+    fn can_shift_origin(&self, shift: Vec2) -> Result<(), OriginShiftError> {
+        self.state.can_shift_origin(shift)?;
+        if self
+            .bodies
+            .iter()
+            .any(|body| !(body.position - shift).is_finite())
+        {
+            return Err(OriginShiftError::NonFiniteResult);
+        }
+        Ok(())
+    }
+
+    fn shift_origin_unchecked(&mut self, shift: Vec2) {
+        self.state.shift_origin_unchecked(shift);
+        for body in &mut self.bodies {
+            body.position -= shift;
+        }
+    }
+
     pub fn capture(world: &PhysicsWorld, tick: u64) -> Self {
         let bodies = world
             .bodies()
@@ -92,6 +119,25 @@ pub struct WorldHistory {
 }
 
 impl WorldHistory {
+    /// Rebases the live world and every retained frame as one atomic operation.
+    /// Cursor, tick numbers, topology, redo frames and warm-start state are retained.
+    /// If any frame would overflow, neither the world nor the history is modified.
+    pub fn shift_origin(
+        &mut self,
+        world: &mut PhysicsWorld,
+        shift: Vec2,
+    ) -> Result<(), OriginShiftError> {
+        world.can_shift_origin(shift)?;
+        for frame in &self.frames {
+            frame.can_shift_origin(shift)?;
+        }
+        world.shift_origin_unchecked(shift);
+        for frame in &mut self.frames {
+            frame.shift_origin_unchecked(shift);
+        }
+        Ok(())
+    }
+
     pub fn new(capacity: usize) -> Self {
         let cap = capacity.max(1);
         Self {

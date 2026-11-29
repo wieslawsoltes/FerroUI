@@ -38,6 +38,7 @@ pub mod math;
 pub mod narrowphase;
 pub mod particles;
 pub mod queries;
+pub mod query_filter;
 pub mod shapes;
 pub mod simd;
 pub mod snapshot;
@@ -84,6 +85,7 @@ pub mod prelude {
     pub use crate::queries::{
         ClosestPointHit, CollisionEvent, ForceField, RayHit, ShapeCastHit, TriggerEvent,
     };
+    pub use crate::query_filter::QueryFilter;
     pub use crate::shapes::{ConvexPolygon, MassProperties, Shape2D, MAX_CONVEX_POLYGON_VERTICES};
     pub use crate::simd::SimdBackend;
     pub use crate::snapshot::{BodySnapshot, WorldHistory, WorldSnapshot};
@@ -93,12 +95,12 @@ pub mod prelude {
         DraggableCard, GestureTracker, InertiaScroller, LayoutSpringGroup, MagneticSnap, Spring1D,
         Spring2D, Spring3D, SpringChain, SpringConfig,
     };
-    pub use crate::world::{PhysicsWorld, StepStats};
+    pub use crate::world::{OriginShiftError, PhysicsWorld, StepStats};
 
     #[cfg(feature = "gpu")]
     pub use crate::gpu::{
-        GpuAabbRecord, GpuDeviceInfo, GpuParticleSolver, GpuPhysicsContext,
-        GpuRigidBatchIntegrator, GpuRigidBodyRecord,
+        GpuAabbRecord, GpuDeviceInfo, GpuParticleSolver, GpuPhysicsContext, GpuReadbackError,
+        GpuReadbackStatus, GpuRigidBatchIntegrator, GpuRigidBodyRecord,
     };
 
     #[cfg(feature = "ferroui")]
@@ -132,12 +134,13 @@ pub use particles::{
 pub use queries::{
     ClosestPointHit, CollisionEvent, ForceField, RayHit, ShapeCastHit, TriggerEvent,
 };
+pub use query_filter::QueryFilter;
 pub use shapes::{ConvexPolygon, Shape2D, MAX_CONVEX_POLYGON_VERTICES};
 pub use simd::SimdBackend;
 pub use snapshot::{WorldHistory, WorldSnapshot};
 pub use softbody::{ClothMesh, SoftBody2D};
 pub use solver::{FixedTimestep, SolverConfig};
-pub use world::{PhysicsWorld, StepStats};
+pub use world::{OriginShiftError, PhysicsWorld, StepStats};
 
 #[cfg(test)]
 mod tests;
@@ -147,3 +150,6 @@ mod regression_tests;
 
 #[cfg(test)]
 mod engine_regression_tests;
+
+#[cfg(test)]
+mod scene_query_tests;

@@ -50,6 +50,26 @@ fn gpu_resident_steps_preserve_ping_pong_state_until_explicit_readback() {
     assert!(solver.readback_particles(&mut out));
     assert_eq!(out, previous);
 
+    for radius in [f32::MAX / 4.0, f32::MIN_POSITIVE] {
+        let mut unsupported = config();
+        unsupported.particle_radius = radius;
+        assert_eq!(solver.step_gpu(&unsupported, &[], 1.0).step_us, 0);
+        assert!(solver.readback_particles(&mut out));
+        assert_eq!(out, previous);
+    }
+    let oversized_obstacle = ParticleObstacle {
+        radius: f32::MAX,
+        ..Default::default()
+    };
+    assert_eq!(
+        solver
+            .step_gpu(&config(), &[oversized_obstacle], 1.0)
+            .step_us,
+        0
+    );
+    assert!(solver.readback_particles(&mut out));
+    assert_eq!(out, previous);
+
     let mut underflow = config();
     underflow.substeps = 2;
     underflow.damping = 0.5;
@@ -312,4 +332,192 @@ fn gpu_compute_requirements_reject_underspecified_devices() {
     limits.max_compute_workgroup_size_x = 64;
     limits.max_uniform_buffer_binding_size = uniform_bytes as u64 - 1;
     assert!(!supports_compute(&limits, 5, uniform_bytes));
+}
+
+#[test]
+fn asynchronous_particle_snapshots_survive_steps_upload_growth_and_cancellation() {
+    let Some(mut solver) = GpuParticleSolver::try_new(1) else {
+        eprintln!("GPU asynchronous particle test skipped: no compatible adapter");
+        return;
+    };
+    let initial = GpuParticle {
+        pos: [1.0, 2.0],
+        vel: [0.5, 0.0],
+        color_hint: 0.25,
+        ..Default::default()
+    };
+    assert!(solver.try_upload_particles(&[initial]));
+    assert_eq!(solver.readback_status(), GpuReadbackStatus::Idle);
+    assert!(solver.request_readback_particles());
+    assert!(!solver.request_readback_particles());
+    solver.step_gpu(&config(), &[], 0.1);
+    let replacement = GpuParticle {
+        pos: [4.0, 5.0],
+        color_hint: 0.75,
+        ..Default::default()
+    };
+    assert!(solver.try_upload_particles(&vec![replacement; 300]));
+    solver
+        .context()
+        .device
+        .poll(wgpu::PollType::wait_indefinitely())
+        .unwrap();
+    let mut out = Vec::with_capacity(300);
+    let allocation = out.as_ptr();
+    assert_eq!(
+        solver.poll_readback_particles(&mut out),
+        GpuReadbackStatus::Ready { count: 1 }
+    );
+    assert_eq!(out, [initial]);
+    assert_eq!(out.as_ptr(), allocation);
+
+    assert!(solver.request_readback_particles());
+    assert!(solver.try_upload_particles(&[]));
+    solver
+        .context()
+        .device
+        .poll(wgpu::PollType::wait_indefinitely())
+        .unwrap();
+    assert_eq!(
+        solver.poll_readback_particles(&mut out),
+        GpuReadbackStatus::Ready { count: 300 }
+    );
+    assert_eq!(out, vec![replacement; 300]);
+    assert_eq!(out.as_ptr(), allocation);
+
+    assert!(solver.try_upload_particles(&[initial]));
+    assert!(solver.request_readback_particles());
+    assert!(solver.cancel_readback());
+    assert!(!solver.cancel_readback());
+    assert!(solver.try_upload_particles(&[replacement]));
+    assert!(solver.request_readback_particles());
+    solver
+        .context()
+        .device
+        .poll(wgpu::PollType::wait_indefinitely())
+        .unwrap();
+    assert_eq!(
+        solver.poll_readback_particles(&mut out),
+        GpuReadbackStatus::Ready { count: 1 }
+    );
+    assert_eq!(out, [replacement]);
+
+    assert!(solver.try_upload_particles(&[]));
+    assert!(solver.request_readback_particles());
+    assert_eq!(
+        solver.readback_status(),
+        GpuReadbackStatus::Ready { count: 0 }
+    );
+    assert_eq!(
+        solver.poll_readback_particles(&mut out),
+        GpuReadbackStatus::Ready { count: 0 }
+    );
+    assert!(out.is_empty());
+    out.push(initial);
+    assert_eq!(
+        solver.poll_readback_particles(&mut out),
+        GpuReadbackStatus::Idle
+    );
+    assert_eq!(out, [initial]);
+}
+
+#[test]
+fn asynchronous_rigid_snapshots_keep_matching_bounds_and_report_mapping_failure() {
+    let Some(mut integrator) = GpuRigidBatchIntegrator::try_new() else {
+        eprintln!("GPU asynchronous rigid test skipped: no compatible adapter");
+        return;
+    };
+    let initial = GpuRigidBodyRecord {
+        pos: [1.0, 2.0],
+        vel: [1.0, 0.0],
+        inv_mass: 1.0,
+        ..Default::default()
+    };
+    assert!(integrator.upload_bodies(&[initial], &[0.5]));
+    assert!(!integrator.aabbs_valid());
+    assert!(!integrator.request_readback_bodies());
+    assert!(integrator.step_gpu([0.0, 0.0], 0.25));
+    assert!(integrator.aabbs_valid());
+    assert!(integrator.request_readback_bodies());
+    assert!(!integrator.request_readback_bodies());
+    let replacement = GpuRigidBodyRecord {
+        pos: [9.0, 8.0],
+        ..Default::default()
+    };
+    assert!(integrator.upload_bodies(&vec![replacement; 300], &[0.25; 300]));
+    assert!(integrator.step_gpu([0.0, 0.0], 0.1));
+    integrator
+        .context()
+        .device
+        .poll(wgpu::PollType::wait_indefinitely())
+        .unwrap();
+    let mut bodies = Vec::new();
+    let mut aabbs = Vec::new();
+    assert_eq!(
+        integrator.poll_readback_bodies(&mut bodies, &mut aabbs),
+        GpuReadbackStatus::Ready { count: 1 }
+    );
+    assert_eq!(bodies.len(), 1);
+    assert_eq!(bodies[0].pos, [1.25, 2.0]);
+    assert_eq!(aabbs[0].min_xy, [0.75, 1.5]);
+    assert_eq!(aabbs[0].max_xy, [1.75, 2.5]);
+
+    // Cover both an explicit abort and a backend mapping failure whose wrapper
+    // bookkeeping still records a pending mapped range. Both must reject the
+    // complete snapshot and allow the next request to use a fresh valid buffer.
+    for destroy in [false, true] {
+        assert!(integrator.request_readback_bodies());
+        if destroy {
+            integrator.aabb_rb.destroy();
+        } else {
+            integrator.aabb_rb.unmap();
+        }
+        integrator
+            .context()
+            .device
+            .poll(wgpu::PollType::wait_indefinitely())
+            .unwrap();
+        assert_eq!(
+            integrator.poll_readback_bodies(&mut bodies, &mut aabbs),
+            GpuReadbackStatus::Failed(GpuReadbackError::BufferMappingFailed)
+        );
+        assert!(bodies.is_empty() && aabbs.is_empty());
+        assert_eq!(integrator.readback_status(), GpuReadbackStatus::Idle);
+    }
+
+    assert!(integrator.request_readback_bodies());
+    assert!(integrator.cancel_readback());
+    assert!(integrator.request_readback_bodies());
+    integrator
+        .context()
+        .device
+        .poll(wgpu::PollType::wait_indefinitely())
+        .unwrap();
+    assert_eq!(
+        integrator.poll_readback_bodies(&mut bodies, &mut aabbs),
+        GpuReadbackStatus::Ready { count: 300 }
+    );
+    assert_eq!(bodies, vec![replacement; 300]);
+    assert_eq!(aabbs[0].min_xy, [8.75, 7.75]);
+    assert_eq!(aabbs[0].max_xy, [9.25, 8.25]);
+
+    assert!(integrator.upload_bodies(&[initial], &[0.5]));
+    assert!(!integrator.request_readback_bodies());
+    assert!(!integrator.readback_bodies(&mut bodies, &mut aabbs));
+    assert!(bodies.is_empty() && aabbs.is_empty());
+    assert!(integrator.upload_bodies(&[], &[]));
+    assert!(integrator.request_readback_bodies());
+    assert_eq!(
+        integrator.poll_readback_bodies(&mut bodies, &mut aabbs),
+        GpuReadbackStatus::Ready { count: 0 }
+    );
+
+    // Dropping with a pending/failed map must use the same safe cleanup.
+    assert!(integrator.upload_bodies(&[initial], &[0.5]));
+    assert!(integrator.step_gpu([0.0, 0.0], 0.1));
+    assert!(integrator.request_readback_bodies());
+    integrator.aabb_rb.destroy();
+    let device = integrator.context().device.clone();
+    drop(integrator);
+    device.poll(wgpu::PollType::wait_indefinitely()).unwrap();
 }

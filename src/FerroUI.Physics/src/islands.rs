@@ -109,15 +109,17 @@ impl IslandScratch {
             self.join(bodies, contact.body_a, contact.body_b);
         }
         for joint in joints.iter().flatten().filter(|j| !j.broken) {
-            self.join(bodies, joint.body_a, joint.body_b);
+            let [a, b] = joint.endpoints();
+            self.join(bodies, a, b);
         }
         for contact in contacts.iter().filter(|c| !c.is_sensor) {
             self.mark_anchor(bodies, changed, contact.body_a, contact.body_b);
             self.mark_anchor(bodies, changed, contact.body_b, contact.body_a);
         }
         for joint in joints.iter().flatten().filter(|j| !j.broken) {
-            self.mark_anchor(bodies, changed, joint.body_a, joint.body_b);
-            self.mark_anchor(bodies, changed, joint.body_b, joint.body_a);
+            let [a, b] = joint.endpoints();
+            self.mark_anchor(bodies, changed, a, b);
+            self.mark_anchor(bodies, changed, b, a);
             let driven = match joint.kind {
                 JointKind::Revolute {
                     enable_motor,
@@ -140,7 +142,7 @@ impl IslandScratch {
                 _ => false,
             };
             if driven {
-                for handle in [joint.body_a, joint.body_b] {
+                for handle in joint.endpoints() {
                     if let Some(i) = Self::dynamic_index(bodies, handle) {
                         let root = self.root(i);
                         self.driven[root] = true;

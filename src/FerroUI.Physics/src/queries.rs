@@ -205,6 +205,8 @@ impl ForceField {
 
 /// Exact analytical raycast against any [`Shape2D`] at `transform`.
 /// Solid-shape rays starting inside or on the surface report no entry hit.
+/// The result is the ray parameter: it is a world distance for a normalized
+/// direction, and still satisfies `ray.point_at(toi)` for a non-unit direction.
 pub fn raycast_shape(
     shape: &Shape2D,
     transform: Transform2D,
@@ -217,7 +219,10 @@ pub fn raycast_shape(
         || !ray.origin.y.is_finite()
         || !ray.direction.x.is_finite()
         || !ray.direction.y.is_finite()
-        || ray.direction.length_squared() < 1e-12
+        || ray.direction == Vec2::ZERO
+        || !transform.position.is_finite()
+        || !transform.rotation.sin.is_finite()
+        || !transform.rotation.cos.is_finite()
     {
         return None;
     }
@@ -234,16 +239,21 @@ pub fn raycast_shape(
             max_toi,
         )?,
         Shape2D::Polygon(poly) => {
-            let mut t_enter = 0.0_f32;
-            let mut t_exit = max_toi;
+            if poly.vertices.len() < 3 || poly.vertices.len() != poly.normals.len() {
+                return None;
+            }
+            let mut t_enter = 0.0_f64;
+            let mut t_exit = max_toi as f64;
             let mut hit_normal = Vec2::ZERO;
             let mut hit = false;
 
             for i in 0..poly.vertices.len() {
                 let n = poly.normals[i];
-                let num = n.dot(poly.vertices[i] - local_origin);
-                let den = n.dot(local_dir);
-                if den.abs() < 1e-8 {
+                let vertex = poly.vertices[i];
+                let num = n.x as f64 * (vertex.x as f64 - local_origin.x as f64)
+                    + n.y as f64 * (vertex.y as f64 - local_origin.y as f64);
+                let den = n.x as f64 * local_dir.x as f64 + n.y as f64 * local_dir.y as f64;
+                if den == 0.0 {
                     if num < 0.0 {
                         return None;
                     }
@@ -263,8 +273,8 @@ pub fn raycast_shape(
                     }
                 }
             }
-            if hit && t_enter >= 0.0 && t_enter <= max_toi {
-                (t_enter, hit_normal)
+            if hit && valid_ray_parameter(t_enter, max_toi) {
+                (t_enter as f32, hit_normal)
             } else {
                 return None;
             }
@@ -275,9 +285,16 @@ pub fn raycast_shape(
         } => {
             // A capsule is one solid union. Testing its parts independently
             // from an interior origin can report an internal disk/slab seam.
+            if !half_height.is_finite()
+                || *half_height < 0.0
+                || !radius.is_finite()
+                || *radius < 0.0
+            {
+                return None;
+            }
             let axis_y = local_origin.y.clamp(-*half_height, *half_height);
-            if Vec2::new(local_origin.x, local_origin.y - axis_y).length_squared()
-                <= radius * radius
+            if (local_origin.x as f64).hypot(local_origin.y as f64 - axis_y as f64)
+                <= *radius as f64
             {
                 return None;
             }
@@ -309,21 +326,25 @@ pub fn raycast_shape(
             best?
         }
         Shape2D::Segment { a, b } => {
-            let v1 = local_origin - *a;
-            let v2 = *b - *a;
-            let v3 = Vec2::new(-local_dir.y, local_dir.x);
-            let dot = v2.dot(v3);
-            if dot.abs() < 1e-8 {
+            let ox = local_origin.x as f64 - a.x as f64;
+            let oy = local_origin.y as f64 - a.y as f64;
+            let ex = b.x as f64 - a.x as f64;
+            let ey = b.y as f64 - a.y as f64;
+            let dx = local_dir.x as f64;
+            let dy = local_dir.y as f64;
+            let denominator = dx * ey - dy * ex;
+            if denominator == 0.0 {
                 return None;
             }
-            let t1 = v2.cross(v1) / dot;
-            let t2 = v1.dot(v3) / dot;
-            if t1 >= 0.0 && t1 <= max_toi && (0.0..=1.0).contains(&t2) {
-                let mut n = v2.perp().normalize_or_zero();
-                if n.dot(local_dir) > 0.0 {
-                    n = -n;
+            let toi = (ex * oy - ey * ox) / denominator;
+            let edge_fraction = (dx * oy - dy * ox) / denominator;
+            if valid_ray_parameter(toi, max_toi) && (0.0..=1.0).contains(&edge_fraction) {
+                let length = ex.hypot(ey);
+                let mut normal = Vec2::new((-ey / length) as f32, (ex / length) as f32);
+                if normal.x as f64 * dx + normal.y as f64 * dy > 0.0 {
+                    normal = -normal;
                 }
-                (t1, n)
+                (toi as f32, normal)
             } else {
                 return None;
             }
@@ -337,22 +358,43 @@ pub fn raycast_shape(
 }
 
 fn raycast_circle(origin: Vec2, dir: Vec2, radius: f32, max_toi: f32) -> Option<(f32, Vec2)> {
-    let b = origin.dot(dir);
-    let c = origin.length_squared() - radius * radius;
-    if c <= 0.0 {
+    if !radius.is_finite() || radius < 0.0 {
         return None;
     }
-    let disc = b * b - c;
-    if disc < 0.0 {
+    let ox = origin.x as f64;
+    let oy = origin.y as f64;
+    let dx = dir.x as f64;
+    let dy = dir.y as f64;
+    let radius = radius as f64;
+    let length = dx.hypot(dy);
+    if length == 0.0 || ox.hypot(oy) <= radius {
         return None;
     }
-    let t = -b - disc.sqrt();
-    if t >= 0.0 && t <= max_toi {
-        let p = origin + dir * t;
-        Some((t, p.normalize_or_zero()))
+    let ux = dx / length;
+    let uy = dy / length;
+    // Project onto the ray's perpendicular instead of subtracting two large
+    // longitudinal squares. A small target remains resolvable far down a ray.
+    let perpendicular = -ox * uy + oy * ux;
+    let discriminant = radius * radius - perpendicular * perpendicular;
+    if discriminant < 0.0 {
+        return None;
+    }
+    let offset = discriminant.sqrt();
+    let t = (-(ox * ux + oy * uy) - offset) / length;
+    if !valid_ray_parameter(t, max_toi) {
+        return None;
+    }
+    // Derive the normal from the same local projections: reconstructing the
+    // impact point with origin + direction * t loses the small radial offset.
+    let normal = if radius > 0.0 {
+        Vec2::new(
+            ((-uy * perpendicular - ux * offset) / radius) as f32,
+            ((ux * perpendicular - uy * offset) / radius) as f32,
+        )
     } else {
-        None
-    }
+        Vec2::new(-ux as f32, -uy as f32)
+    };
+    Some((t as f32, normal))
 }
 
 fn raycast_aabb(
@@ -362,63 +404,59 @@ fn raycast_aabb(
     max: Vec2,
     max_toi: f32,
 ) -> Option<(f32, Vec2)> {
-    let mut tmin = 0.0_f32;
-    let mut tmax = max_toi;
+    if !min.is_finite() || !max.is_finite() || min.x > max.x || min.y > max.y {
+        return None;
+    }
+    let mut tmin = 0.0_f64;
+    let mut tmax = max_toi as f64;
     let mut normal = Vec2::ZERO;
-
-    // X slab
-    if dir.x.abs() < 1e-8 {
-        if origin.x < min.x || origin.x > max.x {
-            return None;
+    for (origin, direction, min, max, axis) in [
+        (
+            origin.x as f64,
+            dir.x as f64,
+            min.x as f64,
+            max.x as f64,
+            Vec2::X,
+        ),
+        (
+            origin.y as f64,
+            dir.y as f64,
+            min.y as f64,
+            max.y as f64,
+            Vec2::Y,
+        ),
+    ] {
+        if direction == 0.0 {
+            if origin < min || origin > max {
+                return None;
+            }
+            continue;
         }
-    } else {
-        let inv = 1.0 / dir.x;
-        let mut t1 = (min.x - origin.x) * inv;
-        let mut t2 = (max.x - origin.x) * inv;
-        let mut nx = -1.0_f32;
-        if t1 > t2 {
-            std::mem::swap(&mut t1, &mut t2);
-            nx = 1.0;
+        let mut near = (min - origin) / direction;
+        let mut far = (max - origin) / direction;
+        let mut outward = -axis;
+        if near > far {
+            std::mem::swap(&mut near, &mut far);
+            outward = axis;
         }
-        if t1 > tmin {
-            tmin = t1;
-            normal = Vec2::new(nx, 0.0);
+        if near > tmin {
+            tmin = near;
+            normal = outward;
         }
-        tmax = tmax.min(t2);
+        tmax = tmax.min(far);
         if tmin > tmax {
             return None;
         }
     }
-
-    // Y slab
-    if dir.y.abs() < 1e-8 {
-        if origin.y < min.y || origin.y > max.y {
-            return None;
-        }
-    } else {
-        let inv = 1.0 / dir.y;
-        let mut t1 = (min.y - origin.y) * inv;
-        let mut t2 = (max.y - origin.y) * inv;
-        let mut ny = -1.0_f32;
-        if t1 > t2 {
-            std::mem::swap(&mut t1, &mut t2);
-            ny = 1.0;
-        }
-        if t1 > tmin {
-            tmin = t1;
-            normal = Vec2::new(0.0, ny);
-        }
-        tmax = tmax.min(t2);
-        if tmin > tmax {
-            return None;
-        }
-    }
-
-    if tmin >= 0.0 && tmin <= max_toi && normal.length_squared() > 0.5 {
-        Some((tmin, normal))
+    if valid_ray_parameter(tmin, max_toi) && normal.length_squared() > 0.5 {
+        Some((tmin as f32, normal))
     } else {
         None
     }
+}
+
+fn valid_ray_parameter(toi: f64, max_toi: f32) -> bool {
+    toi.is_finite() && toi >= 0.0 && toi <= max_toi as f64 && toi <= f32::MAX as f64
 }
 
 /// Filter predicate helper for queries.

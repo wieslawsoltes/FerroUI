@@ -199,3 +199,118 @@ fn a_collapsed_rod_recovers_its_nonzero_rest_length() {
     assert!(b.linear_velocity.is_finite());
     assert!(b.linear_velocity.x > 0.0);
 }
+
+fn cached_distance_load() -> (RigidBody, RigidBody, Joint) {
+    let mut a = fixed();
+    let mut b = dynamic(Vec2::X);
+    b.linear_velocity = Vec2::X;
+    let mut joint = Joint::distance(a.handle, b.handle, Vec2::ZERO, Vec2::ZERO, 1.0);
+    let mut arena = JointRowArena::default();
+    let prepared = prepare_joint(&mut joint, &a, Some(&b), 0.1, 1.0, &mut arena).unwrap();
+    prepared.warm_start(&mut joint, &mut a, Some(&mut b), &arena);
+    prepared.solve(&mut joint, &mut a, Some(&mut b), &arena);
+    finalize_joint_velocity(&mut joint, 0.1);
+    (a, b, joint)
+}
+
+#[test]
+fn joint_warm_start_scales_with_the_previous_actual_solve_duration() {
+    let (mut a, mut b, mut joint) = cached_distance_load();
+    assert_eq!(joint.last_solve_dt(), Some(0.1));
+    assert!(joint.reaction_force(10.0).distance(Vec2::new(-10.0, 0.0)) < 1e-5);
+    b.linear_velocity = Vec2::new(2.0, 0.0);
+    let mut arena = JointRowArena::default();
+    let prepared = prepare_joint(&mut joint, &a, Some(&b), 0.2, 1.0, &mut arena).unwrap();
+    prepared.warm_start(&mut joint, &mut a, Some(&mut b), &arena);
+    assert!(b.linear_velocity.length() < 1e-6);
+    assert!(joint.reaction_force(5.0).distance(Vec2::new(-10.0, 0.0)) < 1e-5);
+    prepared.solve(&mut joint, &mut a, Some(&mut b), &arena);
+    finalize_joint_velocity(&mut joint, 0.2);
+    assert_eq!(joint.last_solve_dt(), Some(0.2));
+}
+
+#[test]
+fn joint_cache_is_invalidated_by_definition_endpoint_mass_and_centroid_changes() {
+    let (a, b, joint) = cached_distance_load();
+    for change in 0..4 {
+        let (mut a, mut b, mut joint) = (a.clone(), b.clone(), joint.clone());
+        match change {
+            0 => {
+                if let JointKind::Distance { rest_length, .. } = &mut joint.kind {
+                    *rest_length = 2.0;
+                }
+            }
+            1 => {
+                b.handle = BodyHandle {
+                    index: 4,
+                    generation: 2,
+                };
+                joint.body_b = b.handle;
+            }
+            2 => b.inv_mass *= 0.5,
+            3 => b.local_center_of_mass = Vec2::new(0.5, 0.0),
+            _ => unreachable!(),
+        }
+        let mut arena = JointRowArena::default();
+        let prepared = prepare_joint(&mut joint, &a, Some(&b), 0.1, 1.0, &mut arena).unwrap();
+        prepared.warm_start(&mut joint, &mut a, Some(&mut b), &arena);
+        assert_eq!(joint.impulse_linear, Vec2::ZERO);
+        assert_eq!(b.linear_velocity, Vec2::ZERO);
+    }
+}
+
+#[test]
+fn rebasing_a_target_preserves_its_warm_start_identity() {
+    let mut body = dynamic(Vec2::ZERO);
+    let mut joint = Joint::target(body.handle, Vec2::ZERO, Vec2::new(4.0, 2.0), 100.0);
+    let mut arena = JointRowArena::default();
+    let prepared = prepare_joint(&mut joint, &body, None, 0.1, 1.0, &mut arena).unwrap();
+    prepared.warm_start(&mut joint, &mut body, None, &arena);
+    prepared.solve(&mut joint, &mut body, None, &arena);
+    finalize_joint_velocity(&mut joint, 0.1);
+    let expected = joint.impulse_linear;
+    assert!(expected.length() > 0.0);
+    let shift = Vec2::new(128.0, -64.0);
+    assert!(joint.can_shift_origin(shift));
+    joint.shift_origin(shift);
+    body.position -= shift;
+    body.linear_velocity = Vec2::ZERO;
+    let mut arena = JointRowArena::default();
+    let prepared = prepare_joint(&mut joint, &body, None, 0.1, 1.0, &mut arena).unwrap();
+    prepared.warm_start(&mut joint, &mut body, None, &arena);
+    assert!(joint.impulse_linear.distance(expected) < 1e-6);
+    assert!(body.linear_velocity.distance(expected * body.inv_mass) < 1e-6);
+}
+
+#[test]
+fn valid_large_masses_do_not_make_point_constraints_artificially_singular() {
+    let mut a = fixed();
+    let mut b = BodyBuilder::dynamic(Shape2D::circle(0.5))
+        .mass(1e8)
+        .linear_velocity((1.0, 0.0))
+        .build(BodyHandle::INVALID);
+    let mut joint = Joint::revolute(a.handle, b.handle, Vec2::ZERO, Vec2::ZERO);
+    solve_joint_velocity(&mut joint, &mut a, Some(&mut b), 0.1);
+    assert!(b.linear_velocity.length() < 1e-6);
+    assert!(joint.impulse_linear.is_finite());
+}
+
+#[test]
+fn spring_frequency_response_is_consistent_across_mass_scales() {
+    let run = |mass| {
+        let mut a = fixed();
+        let mut b = BodyBuilder::dynamic(Shape2D::circle(0.5))
+            .mass(mass)
+            .position((2.0, 0.0))
+            .build(BodyHandle::INVALID);
+        let mut joint = Joint::spring(a.handle, b.handle, Vec2::ZERO, Vec2::ZERO, 1.0, 2.0, 0.7);
+        solve_joint_velocity(&mut joint, &mut a, Some(&mut b), 0.01);
+        assert!(b.linear_velocity.is_finite());
+        assert!(b.linear_velocity.x < 0.0);
+        b.linear_velocity.x
+    };
+    let expected = run(1.0);
+    for mass in [1e-30, 1e-8, 1e8] {
+        assert!((run(mass) - expected).abs() < 1e-5);
+    }
+}

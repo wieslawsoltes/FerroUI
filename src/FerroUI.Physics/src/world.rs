@@ -10,12 +10,13 @@ use crate::joints::{Joint, JointHandle, JointKind};
 use crate::material::{CollisionFilter, PhysicsMaterial};
 use crate::math::{Aabb2, Ray2, Rot2, Transform2D, Vec2};
 use crate::narrowphase::{
-    closest_point_on_segment, collide_shapes, swept_contact_motion, swept_contact_relative,
-    ContactManifold, ShapeSweep, SweepStatus,
+    closest_point_on_segment, collide_shapes, shape_distance, swept_contact_motion,
+    swept_contact_relative, ContactManifold, ShapeSweep, SweepStatus,
 };
 use crate::queries::{
     raycast_shape, ClosestPointHit, CollisionEvent, ForceField, RayHit, ShapeCastHit, TriggerEvent,
 };
+use crate::query_filter::QueryFilter;
 use crate::shapes::Shape2D;
 use crate::simd::{integrate_rigid_velocities_soa, SimdBackend};
 use crate::solver::{solve_constraints, SolverConfig, SolverScratch, WarmStartCache};
@@ -44,6 +45,24 @@ pub struct StepStats {
     pub simd_backend: Option<SimdBackend>,
 }
 
+/// Failure of an atomic origin shift. No simulation state changes on error.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum OriginShiftError {
+    NonFiniteOffset,
+    NonFiniteResult,
+}
+
+impl std::fmt::Display for OriginShiftError {
+    fn fmt(&self, formatter: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        formatter.write_str(match self {
+            Self::NonFiniteOffset => "origin shift must be finite",
+            Self::NonFiniteResult => "origin shift would leave nonfinite world coordinates",
+        })
+    }
+}
+
+impl std::error::Error for OriginShiftError {}
+
 /// Authoritative simulation state for rollback. Acceleration structures and
 /// reusable scratch buffers are deliberately excluded and rebuilt on restore.
 #[derive(Clone, Debug)]
@@ -64,6 +83,34 @@ pub(crate) struct WorldSnapshotState {
     edited_bodies: Vec<bool>,
     edited_joints: Vec<JointHandle>,
     previous_sub_dt: f32,
+}
+
+impl WorldSnapshotState {
+    pub(crate) fn can_shift_origin(&self, shift: Vec2) -> Result<(), OriginShiftError> {
+        if !shift.is_finite() {
+            return Err(OriginShiftError::NonFiniteOffset);
+        }
+        if !coordinates_can_shift(
+            &self.bodies,
+            &self.joints,
+            &self.force_fields,
+            &self.manifolds,
+            shift,
+        ) {
+            return Err(OriginShiftError::NonFiniteResult);
+        }
+        Ok(())
+    }
+
+    pub(crate) fn shift_origin_unchecked(&mut self, shift: Vec2) {
+        shift_coordinates(
+            &mut self.bodies,
+            &mut self.joints,
+            &mut self.force_fields,
+            &mut self.manifolds,
+            shift,
+        );
+    }
 }
 
 /// Complete 2D rigid-body physics world suitable for games, UI interactions, robotics, and tools.
@@ -173,6 +220,72 @@ impl PhysicsWorld {
     pub fn with_config(mut self, config: SolverConfig) -> Self {
         self.config = config;
         self
+    }
+
+    /// Rebases world coordinates by subtracting `shift` from every world-space
+    /// position. Local geometry, velocities, handles, sleeping state and cached
+    /// impulses are preserved. Targets, force fields and current event points move
+    /// with the bodies; queries remain immediately usable.
+    ///
+    /// This O(bodies + joints + contacts + BVH nodes) operation allocates no result
+    /// storage. Keep a separate high-precision global origin in the host. Rebase
+    /// before large coordinates have lost useful f32 precision: existing rounding
+    /// cannot be recovered. Use [`crate::snapshot::WorldHistory::shift_origin`] to
+    /// rebase a world and its recorded timeline atomically.
+    pub fn shift_origin(&mut self, shift: Vec2) -> Result<(), OriginShiftError> {
+        self.can_shift_origin(shift)?;
+        self.shift_origin_unchecked(shift);
+        Ok(())
+    }
+
+    pub(crate) fn can_shift_origin(&self, shift: Vec2) -> Result<(), OriginShiftError> {
+        if !shift.is_finite() {
+            return Err(OriginShiftError::NonFiniteOffset);
+        }
+        let events_valid = self.collision_events.iter().all(|event| match event {
+            CollisionEvent::Started { point, .. } | CollisionEvent::Persisted { point, .. } => {
+                (*point - shift).is_finite()
+            }
+            CollisionEvent::Ended { .. } => true,
+        });
+        if !coordinates_can_shift(
+            &self.bodies,
+            &self.joints,
+            &self.force_fields,
+            &self.manifolds,
+            shift,
+        ) || !self.bvh.can_shift_origin(shift)
+            || !events_valid
+        {
+            return Err(OriginShiftError::NonFiniteResult);
+        }
+        Ok(())
+    }
+
+    pub(crate) fn shift_origin_unchecked(&mut self, shift: Vec2) {
+        shift_coordinates(
+            &mut self.bodies,
+            &mut self.joints,
+            &mut self.force_fields,
+            &mut self.manifolds,
+            shift,
+        );
+        let bodies = &self.bodies;
+        // Refit the existing tree topology in linear time; no per-body removals,
+        // insertions, rotations or traversal-stack growth are needed for a rebase.
+        self.bvh
+            .shift_origin(shift, |index| bodies[index].as_ref().unwrap().aabb);
+        for event in &mut self.collision_events {
+            match event {
+                CollisionEvent::Started { point, .. } | CollisionEvent::Persisted { point, .. } => {
+                    *point -= shift
+                }
+                CollisionEvent::Ended { .. } => {}
+            }
+        }
+        self.ccd_sweeps.clear();
+        self.ccd_bullets.clear();
+        self.queries_dirty = false;
     }
 
     /// Removes all bodies, joints, force fields, and cached state.
@@ -285,7 +398,7 @@ impl PhysicsWorld {
         for (index, slot) in self.joints.iter_mut().enumerate() {
             if slot
                 .as_ref()
-                .is_some_and(|j| j.body_a == handle || j.body_b == handle)
+                .is_some_and(|j| j.endpoints().contains(&handle))
             {
                 *slot = None;
                 self.joint_generations[index] =
@@ -364,7 +477,7 @@ impl PhysicsWorld {
         if let Some(a) = self.body_mut(joint.body_a) {
             a.wake_up();
         }
-        if let Some(b) = self.body_mut(joint.body_b) {
+        if let Some(b) = self.body_mut(joint.endpoints()[1]) {
             b.wake_up();
         }
         self.joints[index as usize] = Some(joint);
@@ -383,7 +496,7 @@ impl PhysicsWorld {
             return false;
         }
         if let Some(joint) = &self.joints[idx] {
-            for handle in [joint.body_a, joint.body_b] {
+            for handle in joint.endpoints() {
                 if let Some(body) = self
                     .bodies
                     .get_mut(handle.index())
@@ -411,7 +524,7 @@ impl PhysicsWorld {
     #[inline]
     pub fn joint_mut(&mut self, handle: JointHandle) -> Option<&mut Joint> {
         let joint = self.joint(handle)?;
-        for handle in [joint.body_a, joint.body_b] {
+        for handle in joint.endpoints() {
             if let Some(body) = self
                 .bodies
                 .get_mut(handle.index())
@@ -549,7 +662,7 @@ impl PhysicsWorld {
                 .and_then(Option::as_ref)
                 .filter(|j| j.handle == *handle)
             {
-                for handle in [joint.body_a, joint.body_b] {
+                for handle in joint.endpoints() {
                     if let Some(body) = self
                         .bodies
                         .get_mut(handle.index())
@@ -824,8 +937,9 @@ impl PhysicsWorld {
         // Build non-colliding joint pair exclusion set using reusable scratch hashset
         self.ignored_pairs.clear();
         for joint in self.joints.iter().filter_map(|j| j.as_ref()) {
-            if !joint.broken && !joint.collide_connected && joint.body_b != BodyHandle::INVALID {
-                let pair = ordered_pair(joint.body_a, joint.body_b);
+            let [a, b] = joint.endpoints();
+            if !joint.broken && !joint.collide_connected && b != BodyHandle::INVALID {
+                let pair = ordered_pair(a, b);
                 self.ignored_pairs.insert(pair);
             }
         }
@@ -1067,12 +1181,10 @@ impl PhysicsWorld {
             .iter()
             .filter(|m| !m.is_sensor)
             .map(|m| (m.body_a, m.body_b));
-        let joints = self
-            .joints
-            .iter()
-            .flatten()
-            .filter(|j| !j.broken)
-            .map(|j| (j.body_a, j.body_b));
+        let joints = self.joints.iter().flatten().filter(|j| !j.broken).map(|j| {
+            let [a, b] = j.endpoints();
+            (a, b)
+        });
         for (a, b) in contacts.chain(joints) {
             let other = if a == handle {
                 b
@@ -1243,22 +1355,31 @@ impl PhysicsWorld {
         self.last_stats = StepStats::default();
     }
 
-    /// Casts a ray through the BVH and returns the closest hit within `max_toi`.
-    pub fn raycast(&self, ray: Ray2, max_toi: f32, filter: CollisionFilter) -> Option<RayHit> {
-        if max_toi.is_nan() || max_toi < 0.0 || ray.direction.length_squared() < 1e-12 {
+    /// Casts a ray through the BVH and returns the closest hit within the inclusive
+    /// `max_toi`. Equal hits use handle order. Accepts [`CollisionFilter`] or
+    /// [`QueryFilter`]; rays starting inside a solid do not report an entry hit.
+    pub fn raycast<'a>(
+        &self,
+        ray: Ray2,
+        max_toi: f32,
+        filter: impl Into<QueryFilter<'a>>,
+    ) -> Option<RayHit> {
+        if !valid_ray(ray, max_toi) {
             return None;
         }
+        let filter = filter.into();
         let mut best: Option<RayHit> = None;
         let mut visit = |idx: usize, curr_max: f32| {
             let Some(body) = self.bodies.get(idx).and_then(|s| s.as_ref()) else {
                 return curr_max;
             };
-            if !filter.should_collide(body.filter) {
+            if !filter.matches(body) {
                 return curr_max;
             }
             if let Some((toi, normal)) = raycast_shape(&body.shape, body.transform(), ray, curr_max)
             {
-                if toi <= curr_max {
+                if toi <= curr_max && best.is_none_or(|old| toi < old.toi || body.handle < old.body)
+                {
                     best = Some(RayHit {
                         body: body.handle,
                         toi,
@@ -1283,18 +1404,103 @@ impl PhysicsWorld {
         best
     }
 
+    /// Returns all ray entries, sorted by parameter and then stable body handle.
+    pub fn raycast_all<'a>(
+        &self,
+        ray: Ray2,
+        max_toi: f32,
+        filter: impl Into<QueryFilter<'a>>,
+    ) -> Vec<RayHit> {
+        let mut hits = Vec::new();
+        self.raycast_all_into(ray, max_toi, filter, &mut hits);
+        hits
+    }
+
+    /// Replaces `hits` with sorted ray entries while retaining its allocation.
+    pub fn raycast_all_into<'a>(
+        &self,
+        ray: Ray2,
+        max_toi: f32,
+        filter: impl Into<QueryFilter<'a>>,
+        hits: &mut Vec<RayHit>,
+    ) {
+        hits.clear();
+        self.raycast_visit(ray, max_toi, filter, |hit| {
+            hits.push(hit);
+            true
+        });
+        hits.sort_unstable_by(|a, b| {
+            if a.toi == b.toi {
+                // Signed zero is the same geometric parameter. Match nearest-hit
+                // tie breaking even when opposite segment windings produce ±0.
+                a.body.cmp(&b.body)
+            } else {
+                a.toi.total_cmp(&b.toi)
+            }
+        });
+    }
+
+    /// Visits ray entries without a result allocation. Return `false` to stop.
+    /// Traversal order is spatial, not sorted; use [`Self::raycast_all_into`] when
+    /// order matters. Direct body edits are visible even before synchronization.
+    pub fn raycast_visit<'a>(
+        &self,
+        ray: Ray2,
+        max_toi: f32,
+        filter: impl Into<QueryFilter<'a>>,
+        mut visit: impl FnMut(RayHit) -> bool,
+    ) {
+        if !valid_ray(ray, max_toi) {
+            return;
+        }
+        let filter = filter.into();
+        let mut candidate = |index: usize, limit: f32| {
+            let Some(body) = self.bodies.get(index).and_then(Option::as_ref) else {
+                return limit;
+            };
+            if filter.matches(body) {
+                if let Some((toi, normal)) =
+                    raycast_shape(&body.shape, body.transform(), ray, limit)
+                {
+                    if !visit(RayHit {
+                        body: body.handle,
+                        toi,
+                        point: ray.point_at(toi),
+                        normal,
+                    }) {
+                        return -1.0;
+                    }
+                }
+            }
+            limit
+        };
+        if self.queries_dirty {
+            for index in 0..self.bodies.len() {
+                if candidate(index, max_toi) < 0.0 {
+                    break;
+                }
+            }
+        } else {
+            self.bvh.query_ray(ray, max_toi, candidate);
+        }
+    }
+
     /// Returns all bodies containing `world_point` matching `filter`.
-    pub fn point_query(&mut self, world_point: Vec2, filter: CollisionFilter) -> Vec<BodyHandle> {
+    pub fn point_query<'a>(
+        &mut self,
+        world_point: Vec2,
+        filter: impl Into<QueryFilter<'a>>,
+    ) -> Vec<BodyHandle> {
         let mut hits = Vec::new();
         self.point_query_into(world_point, filter, &mut hits);
         hits
     }
 
     /// Replaces `hits`, retaining its capacity for repeated queries.
-    pub fn point_query_into(
+    pub fn point_query_into<'a>(
         &mut self,
         world_point: Vec2,
-        filter: CollisionFilter,
+        filter: impl Into<QueryFilter<'a>>,
         hits: &mut Vec<BodyHandle>,
     ) {
         hits.clear();
@@ -1302,25 +1508,24 @@ impl PhysicsWorld {
     }
 
     /// Visits exact point hits without allocating an intermediate result list.
-    pub fn point_query_visit(
+    pub fn point_query_visit<'a>(
         &mut self,
         world_point: Vec2,
-        filter: CollisionFilter,
+        filter: impl Into<QueryFilter<'a>>,
         mut visit: impl FnMut(BodyHandle),
     ) {
         if !finite_vec(world_point) {
             return;
         }
         self.synchronize_queries();
+        let filter = filter.into();
         let bodies = &self.bodies;
         let region = Aabb2::from_center_half_extents(world_point, Vec2::splat(1e-3));
         self.bvh.query_aabb(region, |index| {
             let Some(body) = bodies.get(index).and_then(Option::as_ref) else {
                 return;
             };
-            if filter.should_collide(body.filter)
-                && body.shape.contains_point(body.transform(), world_point)
-            {
+            if filter.matches(body) && body.shape.contains_point(body.transform(), world_point) {
                 visit(body.handle);
             }
         });
@@ -1353,17 +1558,21 @@ impl PhysicsWorld {
     }
 
     /// Queries all bodies whose tight AABB intersects `region`.
-    pub fn aabb_query(&mut self, region: Aabb2, filter: CollisionFilter) -> Vec<BodyHandle> {
+    pub fn aabb_query<'a>(
+        &mut self,
+        region: Aabb2,
+        filter: impl Into<QueryFilter<'a>>,
+    ) -> Vec<BodyHandle> {
         let mut hits = Vec::new();
         self.aabb_query_into(region, filter, &mut hits);
         hits
     }
 
     /// Replaces `hits`, retaining its capacity for repeated queries.
-    pub fn aabb_query_into(
+    pub fn aabb_query_into<'a>(
         &mut self,
         region: Aabb2,
-        filter: CollisionFilter,
+        filter: impl Into<QueryFilter<'a>>,
         hits: &mut Vec<BodyHandle>,
     ) {
         hits.clear();
@@ -1372,10 +1581,10 @@ impl PhysicsWorld {
 
     /// Visits tight AABB hits directly. Query callbacks receive stable handles;
     /// collect them when the caller needs to mutate the world afterward.
-    pub fn aabb_query_visit(
+    pub fn aabb_query_visit<'a>(
         &mut self,
         region: Aabb2,
-        filter: CollisionFilter,
+        filter: impl Into<QueryFilter<'a>>,
         mut visit: impl FnMut(BodyHandle),
     ) {
         if !finite_vec(region.min)
@@ -1386,12 +1595,81 @@ impl PhysicsWorld {
             return;
         }
         self.synchronize_queries();
+        let filter = filter.into();
         let bodies = &self.bodies;
         self.bvh.query_aabb(region, |index| {
             let Some(body) = bodies.get(index).and_then(Option::as_ref) else {
                 return;
             };
-            if filter.should_collide(body.filter) && body.aabb.intersects(region) {
+            if filter.matches(body) && body.aabb.intersects(region) {
+                visit(body.handle);
+            }
+        });
+    }
+
+    /// Returns bodies touching or overlapping `shape` at `transform`. BVH candidates
+    /// are checked against shape geometry. Degenerate contacts without a manifold
+    /// use the convex distance routine's `1e-7` contact tolerance; disjoint tight
+    /// AABBs are always excluded.
+    pub fn overlap_query<'a>(
+        &mut self,
+        shape: &Shape2D,
+        transform: Transform2D,
+        filter: impl Into<QueryFilter<'a>>,
+    ) -> Vec<BodyHandle> {
+        let mut hits = Vec::new();
+        self.overlap_query_into(shape, transform, filter, &mut hits);
+        hits
+    }
+
+    /// Replaces `hits` with shape overlaps, retaining its capacity.
+    pub fn overlap_query_into<'a>(
+        &mut self,
+        shape: &Shape2D,
+        transform: Transform2D,
+        filter: impl Into<QueryFilter<'a>>,
+        hits: &mut Vec<BodyHandle>,
+    ) {
+        hits.clear();
+        self.overlap_query_visit(shape, transform, filter, |handle| hits.push(handle));
+    }
+
+    /// Visits shape overlaps without allocating a result list.
+    pub fn overlap_query_visit<'a>(
+        &mut self,
+        shape: &Shape2D,
+        transform: Transform2D,
+        filter: impl Into<QueryFilter<'a>>,
+        mut visit: impl FnMut(BodyHandle),
+    ) {
+        if !valid_transform(transform) {
+            return;
+        }
+        let region = shape.compute_aabb(transform);
+        if !valid_aabb(region) {
+            return;
+        }
+        self.synchronize_queries();
+        let filter = filter.into();
+        let bodies = &self.bodies;
+        self.bvh.query_aabb(region, |index| {
+            let Some(body) = bodies.get(index).and_then(Option::as_ref) else {
+                return;
+            };
+            if filter.matches(body)
+                && region.intersects(body.aabb)
+                && (collide_shapes(
+                    BodyHandle::INVALID,
+                    shape,
+                    transform,
+                    body.handle,
+                    &body.shape,
+                    body.transform(),
+                )
+                .is_some()
+                    || shape_distance(shape, transform, &body.shape, body.transform())
+                        .is_some_and(|separation| separation.distance == 0.0))
+            {
                 visit(body.handle);
             }
         });
@@ -1411,14 +1689,47 @@ impl PhysicsWorld {
         filter: CollisionFilter,
         ignore_body: Option<BodyHandle>,
     ) -> Option<ShapeCastHit> {
+        self.shape_cast_with(shape, start_tf, direction, max_distance, |body| {
+            !body.is_sensor
+                && Some(body.handle) != ignore_body
+                && filter.should_collide(body.filter)
+        })
+    }
+
+    /// Casts with shared body-type, sensor, layer and generational exclusion rules.
+    /// Unlike the legacy convenience method, sensors are eligible when requested
+    /// by `filter`; use [`QueryFilter::SOLIDS`] for blocking movement casts.
+    pub fn shape_cast_filtered(
+        &mut self,
+        shape: &Shape2D,
+        start_tf: Transform2D,
+        direction: Vec2,
+        max_distance: f32,
+        filter: QueryFilter<'_>,
+    ) -> Option<ShapeCastHit> {
+        self.shape_cast_with(shape, start_tf, direction, max_distance, |body| {
+            filter.matches(body)
+        })
+    }
+
+    // Specialize common solid casts without paying for unused selection flags;
+    // the traversal and geometry stay shared with the general query-filter API.
+    fn shape_cast_with(
+        &mut self,
+        shape: &Shape2D,
+        start_tf: Transform2D,
+        direction: Vec2,
+        max_distance: f32,
+        accepts: impl Fn(&RigidBody) -> bool,
+    ) -> Option<ShapeCastHit> {
         if !max_distance.is_finite()
             || max_distance <= 0.0
             || !finite_vec(direction)
-            || !finite_vec(start_tf.position)
+            || !valid_transform(start_tf)
         {
             return None;
         }
-        let dir = direction.normalize_or_zero();
+        let dir = Ray2::new(start_tf.position, direction).direction;
         if dir.length_squared() < 0.5 {
             return None;
         }
@@ -1431,6 +1742,9 @@ impl PhysicsWorld {
         }
         self.synchronize_queries();
         let bounds = shape.compute_aabb(start_tf).expanded(1e-4);
+        if !valid_aabb(bounds) {
+            return None;
+        }
         let bodies = &self.bodies;
         let mut best: Option<ShapeCastHit> = None;
         self.bvh
@@ -1438,10 +1752,7 @@ impl PhysicsWorld {
                 let Some(body) = bodies.get(index).and_then(Option::as_ref) else {
                     return limit;
                 };
-                if body.is_sensor
-                    || Some(body.handle) == ignore_body
-                    || !filter.should_collide(body.filter)
-                {
+                if !accepts(body) {
                     return limit;
                 }
                 if let Some(contact) = collide_shapes(
@@ -1511,6 +1822,20 @@ impl PhysicsWorld {
         max_radius: f32,
         filter: CollisionFilter,
     ) -> Option<ClosestPointHit> {
+        self.closest_point_filtered(
+            query_point,
+            max_radius,
+            QueryFilter::SOLIDS.with_collision_filter(filter),
+        )
+    }
+
+    /// Projects onto the nearest shape selected by shared query rules.
+    pub fn closest_point_filtered(
+        &mut self,
+        query_point: Vec2,
+        max_radius: f32,
+        filter: QueryFilter<'_>,
+    ) -> Option<ClosestPointHit> {
         if !max_radius.is_finite() || max_radius < 0.0 || !finite_vec(query_point) {
             return None;
         }
@@ -1523,7 +1848,7 @@ impl PhysicsWorld {
             let Some(body) = bodies.get(index).and_then(Option::as_ref) else {
                 return;
             };
-            if body.is_sensor || !filter.should_collide(body.filter) {
+            if !filter.matches(body) {
                 return;
             }
             let point = closest_point_on_shape(&body.shape, body.transform(), query_point);
@@ -1606,6 +1931,101 @@ fn ordered_pair(a: BodyHandle, b: BodyHandle) -> (BodyHandle, BodyHandle) {
 }
 
 #[inline]
+fn coordinates_can_shift(
+    bodies: &[Option<RigidBody>],
+    joints: &[Option<Joint>],
+    fields: &[ForceField],
+    manifolds: &[ContactManifold],
+    shift: Vec2,
+) -> bool {
+    let point = |value: Vec2| (value - shift).is_finite();
+    let region = |value: Aabb2| point(value.min) && point(value.max);
+    bodies.iter().flatten().all(|body| {
+        let transform = Transform2D {
+            position: body.position - shift,
+            rotation: body.rotation,
+        };
+        point(body.position)
+            && point(body.prev_position)
+            && valid_aabb(body.shape.compute_aabb(transform))
+    }) && joints
+        .iter()
+        .flatten()
+        .all(|joint| joint.can_shift_origin(shift))
+        && manifolds
+            .iter()
+            .flat_map(|manifold| &manifold.points)
+            .all(|contact| point(contact.position))
+        && fields.iter().all(|field| match *field {
+            ForceField::Radial { center, .. }
+            | ForceField::NewtonianGravity { center, .. }
+            | ForceField::Vortex { center, .. } => point(center),
+            ForceField::Wind { region: bounds, .. } => bounds.is_none_or(region),
+            ForceField::Buoyancy { region: bounds, .. } => region(bounds),
+        })
+}
+
+fn shift_coordinates(
+    bodies: &mut [Option<RigidBody>],
+    joints: &mut [Option<Joint>],
+    fields: &mut [ForceField],
+    manifolds: &mut [ContactManifold],
+    shift: Vec2,
+) {
+    for body in bodies.iter_mut().flatten() {
+        body.position -= shift;
+        body.prev_position -= shift;
+        body.aabb = body.shape.compute_aabb(body.transform());
+    }
+    for joint in joints.iter_mut().flatten() {
+        joint.shift_origin(shift);
+    }
+    for point in manifolds
+        .iter_mut()
+        .flat_map(|manifold| &mut manifold.points)
+    {
+        point.position -= shift;
+    }
+    let region = |bounds: &mut Aabb2| {
+        bounds.min -= shift;
+        bounds.max -= shift;
+    };
+    for field in fields {
+        match field {
+            ForceField::Radial { center, .. }
+            | ForceField::NewtonianGravity { center, .. }
+            | ForceField::Vortex { center, .. } => *center -= shift,
+            ForceField::Wind { region: bounds, .. } => {
+                if let Some(bounds) = bounds {
+                    region(bounds);
+                }
+            }
+            ForceField::Buoyancy { region: bounds, .. } => region(bounds),
+        }
+    }
+}
+
+fn valid_ray(ray: Ray2, max_toi: f32) -> bool {
+    !max_toi.is_nan()
+        && max_toi >= 0.0
+        && ray.origin.is_finite()
+        && ray.direction.is_finite()
+        && ray.direction != Vec2::ZERO
+}
+
+fn valid_transform(transform: Transform2D) -> bool {
+    transform.position.is_finite()
+        && transform.rotation.sin.is_finite()
+        && transform.rotation.cos.is_finite()
+}
+
+fn valid_aabb(bounds: Aabb2) -> bool {
+    bounds.min.is_finite()
+        && bounds.max.is_finite()
+        && bounds.min.x <= bounds.max.x
+        && bounds.min.y <= bounds.max.y
+}
+
 fn finite_vec(value: Vec2) -> bool {
     value.x.is_finite() && value.y.is_finite()
 }

@@ -116,8 +116,12 @@ impl ConvexPolygon {
 
     /// Creates an axis-aligned box as a 4-vertex convex polygon.
     pub fn rectangle(half_width: f32, half_height: f32) -> Self {
-        let hx = half_width.max(1e-3);
-        let hy = half_height.max(1e-3);
+        Self::rectangle_exact(half_width.max(1e-3), half_height.max(1e-3))
+    }
+
+    /// Converts existing box geometry without the public constructor's minimum
+    /// extent. Collision conversion must not enlarge a valid small collider.
+    pub(crate) fn rectangle_exact(hx: f32, hy: f32) -> Self {
         Self {
             vertices: SmallVec::from_slice(&[
                 Vec2::new(-hx, -hy),
@@ -131,7 +135,7 @@ impl ConvexPolygon {
                 Vec2::Y,
                 Vec2::new(-1.0, 0.0),
             ]),
-            radius: Vec2::new(hx, hy).length(),
+            radius: hx.hypot(hy),
         }
     }
 
@@ -312,8 +316,10 @@ impl Shape2D {
             Self::Segment { a, b } => {
                 let wa = transform.transform_point(*a);
                 let wb = transform.transform_point(*b);
-                let pad = Vec2::splat(1e-3);
-                Aabb2::new(wa.min(wb) - pad, wa.max(wb) + pad)
+                // Geometry remains zero-thickness. The broadphase adds its own
+                // fat margin; putting padding here makes tight queries report
+                // separated parallel segments as overlapping.
+                Aabb2::new(wa.min(wb), wa.max(wb))
             }
         }
     }

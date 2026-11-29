@@ -2,7 +2,9 @@
 //! split/Baumgarte positional stabilization, sleeping, and fixed-timestep accumulator.
 
 use crate::body::{BodyHandle, RigidBody};
-use crate::joints::{finalize_joint_velocity, solve_joint_velocity, Joint};
+use crate::joints::{
+    finalize_joint_velocity, prepare_joint, Joint, JointKind, JointRowArena, PreparedJoint,
+};
 use crate::math::Vec2;
 use crate::narrowphase::{ContactManifold, FeatureId};
 use rustc_hash::FxHashMap;
@@ -22,7 +24,7 @@ pub struct SolverConfig {
     pub baumgarte: f32,
     /// Minimum relative closing speed (m/s) required to trigger elastic bounce (prevents micro-bounce jitter).
     pub restitution_threshold: f32,
-    /// Fraction of previous frame's impulse reused to warm-start contacts (`0.8..=1.0`).
+    /// Fraction of the previous solve's impulse reused to warm-start contacts and joints (`0.0..=1.0`).
     pub warm_start_factor: f32,
     /// Linear speed below which a body accumulates sleep time.
     pub sleep_linear_threshold: f32,
@@ -101,7 +103,7 @@ pub(crate) struct WarmStartCache {
 
 impl WarmStartCache {
     pub fn apply_to(&self, manifolds: &mut [ContactManifold], factor: f32) {
-        if factor <= 0.0 {
+        if !factor.is_finite() || factor <= 0.0 {
             return;
         }
         for m in manifolds {
@@ -153,12 +155,33 @@ struct PreparedManifold {
     initial_separation: f32,
     penetration_depth: f32,
     points: smallvec::SmallVec<[PreparedPoint; 2]>,
+    normal_block: Option<NormalBlock>,
+}
+
+/// Coupled two-point normal constraint. The active-set solve enforces nonnegative
+/// loads and permits either contact to separate instead of pulling it back.
+struct NormalBlock {
+    k11: f32,
+    k12: f32,
+    k22: f32,
+    inverse11: f32,
+    inverse12: f32,
+    inverse22: f32,
+}
+
+struct PreparedJointEntry {
+    joint_index: usize,
+    idx_a: usize,
+    idx_b: Option<usize>,
+    constraint: PreparedJoint,
 }
 
 /// Per-world scratch storage retained across substeps and frames.
 #[derive(Default)]
 pub(crate) struct SolverScratch {
     prepared: Vec<PreparedManifold>,
+    joints: Vec<PreparedJointEntry>,
+    joint_rows: JointRowArena,
 }
 
 /// Solves all active contact manifolds and joints for one substep `dt`.
@@ -172,6 +195,10 @@ pub(crate) fn solve_constraints(
 ) {
     let prepared = &mut scratch.prepared;
     prepared.clear();
+    let prepared_joints = &mut scratch.joints;
+    prepared_joints.clear();
+    let joint_rows = &mut scratch.joint_rows;
+    joint_rows.clear();
 
     // 1. Prepare every contact from the incoming velocities, before any warm start.
     for (manifold_index, m) in manifolds.iter_mut().enumerate() {
@@ -209,7 +236,11 @@ pub(crate) fn solve_constraints(
                 + b.inv_mass
                 + a.inv_inertia * rxa_n * rxa_n
                 + b.inv_inertia * rxb_n * rxb_n;
-            let normal_mass = if k_n > 1e-8 { 1.0 / k_n } else { 0.0 };
+            let normal_mass = if k_n > 0.0 && k_n.is_finite() {
+                1.0 / k_n
+            } else {
+                0.0
+            };
 
             let rxa_t = ra.cross(tangent);
             let rxb_t = rb.cross(tangent);
@@ -217,7 +248,11 @@ pub(crate) fn solve_constraints(
                 + b.inv_mass
                 + a.inv_inertia * rxa_t * rxa_t
                 + b.inv_inertia * rxb_t * rxb_t;
-            let tangent_mass = if k_t > 1e-8 { 1.0 / k_t } else { 0.0 };
+            let tangent_mass = if k_t > 0.0 && k_t.is_finite() {
+                1.0 / k_t
+            } else {
+                0.0
+            };
 
             // Relative velocity at contact point for restitution bias
             let va = a.linear_velocity + Vec2::cross_scalar_left(a.angular_velocity, ra);
@@ -238,6 +273,7 @@ pub(crate) fn solve_constraints(
             });
         }
 
+        let normal_block = NormalBlock::prepare(a, b, normal, &pts);
         prepared.push(PreparedManifold {
             manifold_index,
             idx_a,
@@ -248,7 +284,61 @@ pub(crate) fn solve_constraints(
             initial_separation: (b.position - a.position).dot(normal),
             penetration_depth: m.points.iter().map(|p| p.depth).fold(0.0_f32, f32::max),
             points: pts,
+            normal_block,
         });
+    }
+
+    // Validate handles and prepare only active joints. Sleeping and broken joints
+    // retain the impulses and duration of their last actual solve for diagnostics.
+    for (joint_index, slot) in joints.iter_mut().enumerate() {
+        let Some(joint) = slot.as_mut().filter(|joint| !joint.broken) else {
+            continue;
+        };
+        let idx_a = joint.body_a.index();
+        let Some(a) = bodies
+            .get(idx_a)
+            .and_then(Option::as_ref)
+            .filter(|a| a.handle == joint.body_a)
+        else {
+            joint.clear_cached_impulses();
+            continue;
+        };
+        let idx_b = if matches!(joint.kind, JointKind::Target { .. }) {
+            None
+        } else {
+            Some(joint.body_b.index())
+        };
+        let b = if let Some(idx_b) = idx_b {
+            let Some(b) = bodies
+                .get(idx_b)
+                .and_then(Option::as_ref)
+                .filter(|b| b.handle == joint.body_b && idx_a != idx_b)
+            else {
+                joint.clear_cached_impulses();
+                continue;
+            };
+            Some(b)
+        } else {
+            None
+        };
+        if !a.is_dynamic() && b.is_none_or(|b| !b.is_dynamic()) {
+            joint.clear_cached_impulses();
+            continue;
+        }
+        if (!a.is_dynamic() || a.is_sleeping) && b.is_none_or(|b| !b.is_dynamic() || b.is_sleeping)
+        {
+            continue;
+        }
+        if let Some(constraint) =
+            prepare_joint(joint, a, b, dt, config.warm_start_factor, joint_rows)
+        {
+            prepared_joints.push(PreparedJointEntry {
+                joint_index,
+                idx_a,
+                idx_b,
+                constraint,
+            });
+        }
     }
 
     // Warm-start only after all restitution biases have been captured. Bodies
@@ -272,49 +362,32 @@ pub(crate) fn solve_constraints(
         }
     }
 
-    // 2. Iterative velocity solver (joints + contacts)
-    // Joint impulses accumulate within a substep. Their limits are budgets for
-    // the entire substep, never a fresh force/torque allowance per iteration.
-    for joint in joints
-        .iter_mut()
-        .filter_map(Option::as_mut)
-        .filter(|joint| !joint.broken)
-    {
-        joint.impulse_linear = Vec2::ZERO;
-        joint.impulse_angular = 0.0;
-        joint.impulse_motor = 0.0;
-        joint.impulse_limit = 0.0;
+    for prepared in prepared_joints.iter() {
+        let joint = joints[prepared.joint_index].as_mut().unwrap();
+        if let Some(idx_b) = prepared.idx_b {
+            let (Some(a), Some(b)) = get_pair_mut(bodies, prepared.idx_a, idx_b) else {
+                continue;
+            };
+            prepared
+                .constraint
+                .warm_start(joint, a, Some(b), joint_rows);
+        } else if let Some(a) = bodies[prepared.idx_a].as_mut() {
+            prepared.constraint.warm_start(joint, a, None, joint_rows);
+        }
     }
+
+    // 2. Iterative velocity solver (joints + contacts). Geometry, matrix inverses
+    // and handle validation are shared by every iteration of this substep.
     for _ in 0..config.velocity_iterations {
-        // Solve joints
-        for slot in joints.iter_mut() {
-            let Some(joint) = slot.as_mut() else { continue };
-            if joint.broken {
-                continue;
-            }
-            let idx_a = joint.body_a.index();
-            if idx_a >= bodies.len() {
-                continue;
-            }
-            if joint.body_b == BodyHandle::INVALID {
-                if let Some(a) = bodies[idx_a].as_mut().filter(|a| a.handle == joint.body_a) {
-                    if a.is_dynamic() && !a.is_sleeping {
-                        solve_joint_velocity(joint, a, None, dt);
-                    }
-                }
-            } else {
-                let idx_b = joint.body_b.index();
-                if idx_b < bodies.len() && idx_a != idx_b {
-                    if let (Some(a), Some(b)) = get_pair_mut(bodies, idx_a, idx_b) {
-                        if a.handle == joint.body_a
-                            && b.handle == joint.body_b
-                            && (a.is_dynamic() && !a.is_sleeping
-                                || b.is_dynamic() && !b.is_sleeping)
-                        {
-                            solve_joint_velocity(joint, a, Some(b), dt);
-                        }
-                    }
-                }
+        for prepared in prepared_joints.iter() {
+            let joint = joints[prepared.joint_index].as_mut().unwrap();
+            if let Some(idx_b) = prepared.idx_b {
+                let (Some(a), Some(b)) = get_pair_mut(bodies, prepared.idx_a, idx_b) else {
+                    continue;
+                };
+                prepared.constraint.solve(joint, a, Some(b), joint_rows);
+            } else if let Some(a) = bodies[prepared.idx_a].as_mut() {
+                prepared.constraint.solve(joint, a, None, joint_rows);
             }
         }
 
@@ -325,39 +398,32 @@ pub(crate) fn solve_constraints(
                 continue;
             };
 
-            for (pt_i, pp) in pm.points.iter().enumerate() {
-                let cp = &mut m.points[pt_i];
+            let solved_block = pm
+                .normal_block
+                .as_ref()
+                .is_some_and(|block| block.solve(a, b, m, &pm.points, pm.normal));
+            if !solved_block {
+                for (cp, pp) in m.points.iter_mut().zip(&pm.points) {
+                    let va = a.linear_velocity + Vec2::cross_scalar_left(a.angular_velocity, pp.ra);
+                    let vb = b.linear_velocity + Vec2::cross_scalar_left(b.angular_velocity, pp.rb);
+                    let speed = (vb - va).dot(pm.normal);
+                    let old = cp.normal_impulse;
+                    cp.normal_impulse =
+                        (old + (pp.velocity_bias - speed) * pp.normal_mass).max(0.0);
+                    apply_contact_impulse(a, b, pp, pm.normal * (cp.normal_impulse - old));
+                }
+            }
 
-                // Tangent (Coulomb friction) impulse first
+            // Friction uses the current normal load, including the first iteration
+            // of a new contact and any unloading of cached normal impulses.
+            for (cp, pp) in m.points.iter_mut().zip(&pm.points) {
                 let va = a.linear_velocity + Vec2::cross_scalar_left(a.angular_velocity, pp.ra);
                 let vb = b.linear_velocity + Vec2::cross_scalar_left(b.angular_velocity, pp.rb);
-                let vt = (vb - va).dot(pm.tangent);
-                let mut lambda_t = -vt * pp.tangent_mass;
-                let max_friction = pm.friction * cp.normal_impulse;
-                let old_t = cp.tangent_impulse;
-                cp.tangent_impulse = (old_t + lambda_t).clamp(-max_friction, max_friction);
-                lambda_t = cp.tangent_impulse - old_t;
-
-                let imp_t = pm.tangent * lambda_t;
-                a.linear_velocity -= imp_t * a.inv_mass;
-                a.angular_velocity -= pp.ra.cross(imp_t) * a.inv_inertia;
-                b.linear_velocity += imp_t * b.inv_mass;
-                b.angular_velocity += pp.rb.cross(imp_t) * b.inv_inertia;
-
-                // Normal impulse
-                let va = a.linear_velocity + Vec2::cross_scalar_left(a.angular_velocity, pp.ra);
-                let vb = b.linear_velocity + Vec2::cross_scalar_left(b.angular_velocity, pp.rb);
-                let vn = (vb - va).dot(pm.normal);
-                let mut lambda_n = (-vn + pp.velocity_bias) * pp.normal_mass;
-                let old_n = cp.normal_impulse;
-                cp.normal_impulse = (old_n + lambda_n).max(0.0);
-                lambda_n = cp.normal_impulse - old_n;
-
-                let imp_n = pm.normal * lambda_n;
-                a.linear_velocity -= imp_n * a.inv_mass;
-                a.angular_velocity -= pp.ra.cross(imp_n) * a.inv_inertia;
-                b.linear_velocity += imp_n * b.inv_mass;
-                b.angular_velocity += pp.rb.cross(imp_n) * b.inv_inertia;
+                let speed = (vb - va).dot(pm.tangent);
+                let limit = pm.friction * cp.normal_impulse;
+                let old = cp.tangent_impulse;
+                cp.tangent_impulse = (old - speed * pp.tangent_mass).clamp(-limit, limit);
+                apply_contact_impulse(a, b, pp, pm.tangent * (cp.tangent_impulse - old));
             }
         }
     }
@@ -365,8 +431,8 @@ pub(crate) fn solve_constraints(
     // Break only from the final accumulated reactions. In a coupled constraint,
     // early linear/angular impulses may cancel as the velocity solve converges.
     // Finalize before CCD so a broken joint releases its collision exclusion.
-    for joint in joints.iter_mut().flatten() {
-        finalize_joint_velocity(joint, dt);
+    for prepared in prepared_joints.iter() {
+        finalize_joint_velocity(joints[prepared.joint_index].as_mut().unwrap(), dt);
     }
 
     // 3. Direct positional stabilization (eliminates residual overlap without injecting phantom bounce velocity)
@@ -394,6 +460,105 @@ pub(crate) fn solve_constraints(
             }
         }
     }
+}
+
+impl NormalBlock {
+    fn prepare(
+        a: &RigidBody,
+        b: &RigidBody,
+        normal: Vec2,
+        points: &[PreparedPoint],
+    ) -> Option<Self> {
+        if points.len() != 2 {
+            return None;
+        }
+        let (p, q) = (&points[0], &points[1]);
+        let (pa, pb) = (p.ra.cross(normal), p.rb.cross(normal));
+        let (qa, qb) = (q.ra.cross(normal), q.rb.cross(normal));
+        let mass = a.inv_mass + b.inv_mass;
+        let k11 = mass + a.inv_inertia * pa * pa + b.inv_inertia * pb * pb;
+        let k12 = mass + a.inv_inertia * pa * qa + b.inv_inertia * pb * qb;
+        let k22 = mass + a.inv_inertia * qa * qa + b.inv_inertia * qb * qb;
+        let determinant = k11 as f64 * k22 as f64 - (k12 as f64).powi(2);
+        // Fixed-rotation bodies and almost-coincident points produce dependent
+        // rows. Use scalar projections rather than amplify an ill-conditioned inverse.
+        if !determinant.is_finite()
+            || determinant <= 1e-4 * k11 as f64 * k22 as f64
+            || k11 <= 0.0
+            || k22 <= 0.0
+        {
+            return None;
+        }
+        Some(Self {
+            k11,
+            k12,
+            k22,
+            inverse11: (k22 as f64 / determinant) as f32,
+            inverse12: (-k12 as f64 / determinant) as f32,
+            inverse22: (k11 as f64 / determinant) as f32,
+        })
+    }
+
+    fn solve(
+        &self,
+        a: &mut RigidBody,
+        b: &mut RigidBody,
+        manifold: &mut ContactManifold,
+        points: &[PreparedPoint],
+        normal: Vec2,
+    ) -> bool {
+        let old = Vec2::new(
+            manifold.points[0].normal_impulse,
+            manifold.points[1].normal_impulse,
+        );
+        let speed = |point: &PreparedPoint| {
+            let va = a.linear_velocity + Vec2::cross_scalar_left(a.angular_velocity, point.ra);
+            let vb = b.linear_velocity + Vec2::cross_scalar_left(b.angular_velocity, point.rb);
+            (vb - va).dot(normal) - point.velocity_bias
+        };
+        let free = Vec2::new(
+            speed(&points[0]) - self.k11 * old.x - self.k12 * old.y,
+            speed(&points[1]) - self.k12 * old.x - self.k22 * old.y,
+        );
+        let both = Vec2::new(
+            -self.inverse11 * free.x - self.inverse12 * free.y,
+            -self.inverse12 * free.x - self.inverse22 * free.y,
+        );
+        let first = -free.x * points[0].normal_mass;
+        let second = -free.y * points[1].normal_mass;
+        let accumulated = if both.x >= 0.0 && both.y >= 0.0 {
+            both
+        } else if first >= 0.0 && self.k12 * first + free.y >= 0.0 {
+            Vec2::new(first, 0.0)
+        } else if second >= 0.0 && self.k12 * second + free.x >= 0.0 {
+            Vec2::new(0.0, second)
+        } else if free.x >= 0.0 && free.y >= 0.0 {
+            Vec2::ZERO
+        } else {
+            return false;
+        };
+        if !accumulated.is_finite() {
+            return false;
+        }
+        apply_contact_impulse(a, b, &points[0], normal * (accumulated.x - old.x));
+        apply_contact_impulse(a, b, &points[1], normal * (accumulated.y - old.y));
+        manifold.points[0].normal_impulse = accumulated.x;
+        manifold.points[1].normal_impulse = accumulated.y;
+        true
+    }
+}
+
+#[inline]
+fn apply_contact_impulse(
+    a: &mut RigidBody,
+    b: &mut RigidBody,
+    point: &PreparedPoint,
+    impulse: Vec2,
+) {
+    a.linear_velocity -= impulse * a.inv_mass;
+    a.angular_velocity -= point.ra.cross(impulse) * a.inv_inertia;
+    b.linear_velocity += impulse * b.inv_mass;
+    b.angular_velocity += point.rb.cross(impulse) * b.inv_inertia;
 }
 
 /// Safe mutable borrow of two distinct indices in a slice.

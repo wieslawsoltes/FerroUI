@@ -46,20 +46,212 @@ fn soft_nodes_escape_shape_centres_and_sweep_against_segments() {
         Shape2D::capsule(1.0, 0.5),
     ] {
         let body = BodyBuilder::static_body(shape).build(BodyHandle::INVALID);
-        let mut point = Vec2::ZERO;
-        collide_soft_node_with_bodies(&mut point, Vec2::ZERO, &[&body], 0.05);
-        assert!(point.is_finite());
-        assert!(!body.shape.contains_point(body.transform(), point));
+        let mut node = SoftNode {
+            pos: Vec2::ZERO,
+            prev_pos: Vec2::ZERO,
+            vel: Vec2::ZERO,
+            inv_mass: 1.0,
+        };
+        collide_soft_node_with_bodies(&mut node, &[&body], 0.05, CollisionFilter::ALL, 0.001);
+        assert!(node.pos.is_finite());
+        assert!(!body.shape.contains_point(body.transform(), node.pos));
+        assert_eq!(
+            node.vel,
+            Vec2::ZERO,
+            "depenetration must not launch a resting node"
+        );
     }
 
     let body = BodyBuilder::static_body(Shape2D::Segment {
         a: Vec2::new(-2.0, 0.0),
         b: Vec2::new(2.0, 0.0),
     })
+    .restitution(0.0)
     .build(BodyHandle::INVALID);
-    let mut point = Vec2::new(0.0, 5.0);
-    collide_soft_node_with_bodies(&mut point, Vec2::new(0.0, -5.0), &[&body], 0.05);
-    assert!((point.y + 0.05).abs() < 1e-6);
+    let mut node = SoftNode {
+        pos: Vec2::new(0.0, 5.0),
+        prev_pos: Vec2::new(0.0, -5.0),
+        vel: Vec2::ZERO,
+        inv_mass: 1.0,
+    };
+    collide_soft_node_with_bodies(&mut node, &[&body], 0.05, CollisionFilter::ALL, 0.01);
+    assert!((node.pos.y + 0.05).abs() < 1e-5);
+    assert_eq!(node.vel, Vec2::ZERO);
+}
+
+#[test]
+fn fast_soft_nodes_sweep_against_every_rigid_primitive() {
+    let shapes = [
+        Shape2D::circle(0.5),
+        Shape2D::rect(0.1, 3.0),
+        Shape2D::capsule(1.0, 0.3),
+        Shape2D::Polygon(crate::shapes::ConvexPolygon::rectangle(0.1, 1.5)),
+        Shape2D::segment(Vec2::new(0.0, -2.0), Vec2::new(0.0, 2.0)),
+    ];
+    for shape in shapes {
+        let body = BodyBuilder::static_body(shape)
+            .restitution(0.0)
+            .friction(0.0)
+            .build(BodyHandle::INVALID);
+        let mut node = SoftNode {
+            pos: Vec2::new(5.0, 0.0),
+            prev_pos: Vec2::new(-5.0, 0.0),
+            vel: Vec2::ZERO,
+            inv_mass: 1.0,
+        };
+        collide_soft_node_with_bodies(&mut node, &[&body], 0.05, CollisionFilter::ALL, 0.01);
+        assert!(
+            node.pos.x < 0.0,
+            "tunneled through {:?}: {:?}",
+            body.shape,
+            node.pos
+        );
+        assert!(
+            node.vel.length() < 1e-3,
+            "failed to stop at {:?}: {:?}",
+            body.shape,
+            node.vel
+        );
+        let gap = crate::narrowphase::shape_distance(
+            &Shape2D::Circle { radius: 0.05 },
+            Transform2D::from_position(node.pos),
+            &body.shape,
+            body.transform(),
+        )
+        .unwrap();
+        assert!(gap.distance <= 2e-5);
+    }
+}
+
+#[test]
+fn soft_contact_uses_surface_velocity_friction_and_restitution() {
+    let platform = BodyBuilder::kinematic(Shape2D::rect(4.0, 0.1))
+        .linear_velocity((2.0, 0.0))
+        .friction(1.0)
+        .restitution(0.0)
+        .build(BodyHandle::INVALID);
+    let mut velocity = Vec2::new(0.0, 5.0);
+    resolve_soft_contact_velocity(&mut velocity, -Vec2::Y, Vec2::ZERO, &platform);
+    assert_eq!(velocity, Vec2::new(2.0, 0.0));
+
+    let wall = BodyBuilder::static_body(Shape2D::rect(0.1, 4.0))
+        .friction(0.0)
+        .restitution(0.5)
+        .build(BodyHandle::INVALID);
+    let mut node = SoftNode {
+        pos: Vec2::new(1.0, 0.0),
+        prev_pos: Vec2::new(-1.0, 0.0),
+        vel: Vec2::ZERO,
+        inv_mass: 1.0,
+    };
+    collide_soft_node_with_bodies(&mut node, &[&wall], 0.05, CollisionFilter::ALL, 0.1);
+    assert!((node.vel.x + 10.0).abs() < 1e-5);
+    assert!(
+        (node.pos.x + 0.65).abs() < 2e-5,
+        "bounce must consume the remaining substep: {:?}",
+        node.pos
+    );
+}
+
+#[test]
+fn cloth_collision_filter_and_sensors_do_not_block_motion() {
+    for sensor in [false, true] {
+        let obstacle = BodyBuilder::static_body(Shape2D::rect(0.1, 10.0))
+            .sensor(sensor)
+            .filter(CollisionFilter::new(2, 2))
+            .build(BodyHandle::INVALID);
+        let mut cloth = ClothMesh::grid(Vec2::new(-1.0, -1.0), 2, 2, 0.2, 0.0, None, bounds());
+        cloth.constraints.clear();
+        cloth.substeps = 1;
+        cloth.damping = 1.0;
+        cloth.collision_filter = if sensor {
+            CollisionFilter::ALL
+        } else {
+            CollisionFilter::new(1, 1)
+        };
+        for node in &mut cloth.nodes {
+            node.inv_mass = 1.0;
+            node.vel = Vec2::new(20.0, 0.0);
+        }
+        cloth.step(0.1, Vec2::ZERO, Vec2::ZERO, 0.0, &[&obstacle]);
+        assert!((cloth.nodes[0].pos.x - 1.0).abs() < 1e-5);
+    }
+}
+
+#[test]
+fn arena_projection_does_not_create_outward_velocity() {
+    let mut node = SoftNode {
+        pos: Vec2::new(2.0, 3.0),
+        prev_pos: Vec2::ZERO,
+        vel: Vec2::new(4.0, 5.0),
+        inv_mass: 1.0,
+    };
+    collide_soft_node_with_bounds(&mut node, Aabb2::new(-Vec2::ONE, Vec2::ONE), 1.0);
+    assert_eq!(node.pos, Vec2::ONE);
+    assert_eq!(node.vel, Vec2::ZERO);
+}
+
+#[test]
+fn soft_nodes_slide_into_corners_independently_of_obstacle_order() {
+    let wall = BodyBuilder::static_body(Shape2D::rect(0.1, 10.0))
+        .friction(0.0)
+        .restitution(0.0)
+        .build(BodyHandle::INVALID);
+    let floor = BodyBuilder::static_body(Shape2D::rect(10.0, 0.1))
+        .friction(0.0)
+        .restitution(0.0)
+        .build(BodyHandle::INVALID);
+    for bodies in [[&wall, &floor], [&floor, &wall]] {
+        let mut node = SoftNode {
+            pos: Vec2::splat(2.0),
+            prev_pos: Vec2::splat(-2.0),
+            vel: Vec2::ZERO,
+            inv_mass: 1.0,
+        };
+        collide_soft_node_with_bodies(&mut node, &bodies, 0.05, CollisionFilter::ALL, 0.1);
+        assert!(
+            node.pos.distance(Vec2::splat(-0.1)) < 2e-5,
+            "{:?}",
+            node.pos
+        );
+        assert!(node.vel.length() < 1e-3);
+    }
+    let mut node = SoftNode {
+        pos: Vec2::new(1.0, 2.0),
+        prev_pos: Vec2::new(-1.0, -2.0),
+        vel: Vec2::ZERO,
+        inv_mass: 1.0,
+    };
+    collide_soft_node_with_bodies(&mut node, &[&wall], 0.05, CollisionFilter::ALL, 0.1);
+    assert!(node.pos.distance(Vec2::new(-0.1, 2.0)) < 2e-5);
+    assert!(node.vel.distance(Vec2::new(0.0, 40.0)) < 1e-3);
+}
+
+#[test]
+fn soft_collision_iteration_limit_never_integrates_an_unchecked_remainder() {
+    let left = BodyBuilder::static_body(Shape2D::rect(0.1, 10.0))
+        .position((-0.5, 0.0))
+        .friction(0.0)
+        .restitution(1.0)
+        .build(BodyHandle::INVALID);
+    let right = BodyBuilder::static_body(Shape2D::rect(0.1, 10.0))
+        .position((0.5, 0.0))
+        .friction(0.0)
+        .restitution(1.0)
+        .build(BodyHandle::INVALID);
+    let mut node = SoftNode {
+        pos: Vec2::new(10.0, 0.0),
+        prev_pos: Vec2::ZERO,
+        vel: Vec2::ZERO,
+        inv_mass: 1.0,
+    };
+    collide_soft_node_with_bodies(&mut node, &[&left, &right], 0.05, CollisionFilter::ALL, 0.1);
+    assert!(
+        node.pos.x.abs() <= 0.40002,
+        "collision budget tunneled: {:?}",
+        node.pos
+    );
+    assert!((node.vel.x.abs() - 100.0).abs() < 1e-3);
 }
 
 #[test]

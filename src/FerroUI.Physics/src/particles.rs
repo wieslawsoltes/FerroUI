@@ -32,7 +32,8 @@ pub struct ParticleObstacle {
 }
 
 impl ParticleObstacle {
-    /// Whether this obstacle can be used without introducing non-finite state.
+    /// Whether the obstacle's own fields are finite and in range. Compatibility
+    /// with a particle size is checked by [`Self::is_valid_for_particle_radius`].
     pub fn is_valid(&self) -> bool {
         self.center.iter().all(|value| value.is_finite())
             && self.radius.is_finite()
@@ -40,6 +41,23 @@ impl ParticleObstacle {
             && self.restitution.is_finite()
             && (0.0..=1.0).contains(&self.restitution)
     }
+
+    /// Whether the particle and expanded obstacle radii are representable by
+    /// the solver's squared-distance arithmetic. The square of their sum must
+    /// be finite and normal, avoiding both overflow and GPU subnormal flushing.
+    pub fn is_valid_for_particle_radius(&self, particle_radius: f32) -> bool {
+        self.is_valid()
+            && particle_radius_is_supported(particle_radius)
+            && squared_radius_is_supported(particle_radius + self.radius)
+    }
+}
+
+fn squared_radius_is_supported(radius: f32) -> bool {
+    radius > 0.0 && (radius * radius).is_normal()
+}
+
+fn particle_radius_is_supported(radius: f32) -> bool {
+    squared_radius_is_supported(radius) && squared_radius_is_supported(radius * 2.0)
 }
 
 /// A rejected particle configuration. Stepping leaves particles unchanged when
@@ -71,6 +89,9 @@ impl std::error::Error for ParticleConfigError {}
 pub struct ParticleConfig {
     pub bounds: Aabb2,
     pub gravity: Vec2,
+    /// Radius whose square and squared diameter are normal, finite f32 values:
+    /// approximately `sqrt(f32::MIN_POSITIVE)..=sqrt(f32::MAX) / 2`.
+    /// [`Self::validate`] checks the actual rounded arithmetic at the limits.
     pub particle_radius: f32,
     pub damping: f32,
     pub restitution: f32,
@@ -107,7 +128,9 @@ impl Default for ParticleConfig {
 impl ParticleConfig {
     /// Validates the shared CPU/GPU physical parameters. Damping, restitution,
     /// and stiffness are in `0..=1`, viscosity in `0..=0.5`, particle radius is
-    /// positive, and pointer radius is nonnegative. Zero substeps means one.
+    /// positive with normal, finite squared radius and diameter, and pointer
+    /// radius is nonnegative. Zero substeps means one. Expanded obstacle radii
+    /// are validated separately when stepping, before any state is changed.
     pub fn validate(&self) -> Result<(), ParticleConfigError> {
         for (name, value) in [
             ("bounds.min.x", self.bounds.min.x),
@@ -133,7 +156,7 @@ impl ParticleConfig {
         for (name, valid) in [
             (
                 "particle_radius",
-                self.particle_radius > 0.0 && (self.particle_radius * 2.0).is_finite(),
+                particle_radius_is_supported(self.particle_radius),
             ),
             ("damping", (0.0..=1.0).contains(&self.damping)),
             ("restitution", (0.0..=1.0).contains(&self.restitution)),
@@ -203,6 +226,19 @@ impl ParticleSystem {
         self.px.is_empty()
     }
 
+    /// Whether all public SoA buffers describe the same particle set and their
+    /// indices fit the spatial grid. This constant-time check does not inspect
+    /// individual values; callers remain responsible for finite particle data.
+    pub fn has_consistent_layout(&self) -> bool {
+        let n = self.px.len();
+        n <= u32::MAX as usize
+            && self.py.len() == n
+            && self.vx.len() == n
+            && self.vy.len() == n
+            && self.color_hint.len() == n
+            && self.density.len() == n
+    }
+
     pub fn clear(&mut self) {
         self.px.clear();
         self.py.clear();
@@ -269,15 +305,26 @@ impl ParticleSystem {
 
     /// Exports particles into the flat GPU-compatible buffer format.
     pub fn to_gpu_particles(&self) -> Vec<GpuParticle> {
-        let mut particles = Vec::with_capacity(self.len());
+        let mut particles = Vec::new();
         self.write_gpu_particles(&mut particles);
         particles
     }
 
     /// Writes the flat GPU-compatible particle format while reusing the caller's
     /// allocation. Suitable for a persistent CPU-render or GPU-upload staging buffer.
+    /// An inconsistent SoA layout clears the destination; use
+    /// [`Self::try_write_gpu_particles`] to inspect the rejection result.
     pub fn write_gpu_particles(&self, destination: &mut Vec<GpuParticle>) {
+        self.try_write_gpu_particles(destination);
+    }
+
+    /// Exports a complete particle set, or clears the destination and returns
+    /// false when the public SoA buffers have inconsistent lengths.
+    pub fn try_write_gpu_particles(&self, destination: &mut Vec<GpuParticle>) -> bool {
         destination.clear();
+        if !self.has_consistent_layout() {
+            return false;
+        }
         destination.extend((0..self.len()).map(|i| GpuParticle {
             pos: [self.px[i], self.py[i]],
             vel: [self.vx[i], self.vy[i]],
@@ -286,6 +333,7 @@ impl ParticleSystem {
             _pad0: 0.0,
             _pad1: 0.0,
         }));
+        true
     }
 
     /// Imports particles back from a flat GPU buffer.
@@ -307,6 +355,8 @@ impl ParticleSystem {
     }
 
     /// Steps the particle simulation on CPU using hardware SIMD (NEON/AVX2/SSE2) + O(N) spatial hash.
+    /// Invalid configuration, time, obstacles, or inconsistent public SoA
+    /// lengths leave the entire particle set unchanged.
     pub fn step_cpu(&mut self, dt: f32) -> ParticleStepStats {
         let start = Instant::now();
         let n = self.len();
@@ -316,8 +366,12 @@ impl ParticleSystem {
             || dt <= 0.0
             || !dt.is_finite()
             || sub_dt <= 0.0
+            || !self.has_consistent_layout()
             || self.config.validate().is_err()
-            || self.obstacles.iter().any(|obstacle| !obstacle.is_valid())
+            || self
+                .obstacles
+                .iter()
+                .any(|obstacle| !obstacle.is_valid_for_particle_radius(self.config.particle_radius))
         {
             self.last_stats = ParticleStepStats {
                 step_us: 0,
@@ -331,6 +385,7 @@ impl ParticleSystem {
         let r = self.config.particle_radius;
         let min_dist = 2.0 * r;
         let min_dist_sq = min_dist * min_dist;
+        let inv_min_dist = 1.0 / min_dist;
         let damp = self.config.damping.powf(1.0 / substeps as f32);
         let bounds = self.config.bounds;
         let min_x = bounds.min.x + r;
@@ -400,6 +455,7 @@ impl ParticleSystem {
                 let mut yi = py[i];
                 let mut vxi = vx[i];
                 let mut vyi = vy[i];
+                let mut density_i = density[i];
 
                 // Query coordinates are sampled before any pair correction.
                 // The fixed grid yields the same sequential pair order without
@@ -430,29 +486,34 @@ impl ParticleSystem {
                         py[j] += ny * overlap;
 
                         // Relative normal impulse + viscosity smoothing
-                        let rvx = vx[j] - vxi;
-                        let rvy = vy[j] - vyi;
+                        let mut vxj = vx[j];
+                        let mut vyj = vy[j];
+                        let rvx = vxj - vxi;
+                        let rvy = vyj - vyi;
                         let vn = rvx * nx + rvy * ny;
                         if vn < 0.0 {
                             let imp = -(1.0 + rest) * vn * 0.5;
                             vxi -= nx * imp;
                             vyi -= ny * imp;
-                            vx[j] += nx * imp;
-                            vy[j] += ny * imp;
+                            vxj += nx * imp;
+                            vyj += ny * imp;
                         }
                         if visc > 0.0 {
                             // Smooth the post-impulse velocities. Using the
                             // incoming velocity injects energy into a fully
                             // inelastic pair that already reached rest.
-                            let dvx = (vx[j] - vxi) * visc;
-                            let dvy = (vy[j] - vyi) * visc;
+                            let dvx = (vxj - vxi) * visc;
+                            let dvy = (vyj - vyi) * visc;
                             vxi += dvx;
                             vyi += dvy;
-                            vx[j] -= dvx;
-                            vy[j] -= dvy;
+                            vxj -= dvx;
+                            vyj -= dvy;
                         }
-                        density[i] += 1.0 - d * (1.0 / min_dist);
-                        density[j] += 1.0 - d * (1.0 / min_dist);
+                        vx[j] = vxj;
+                        vy[j] = vyj;
+                        let weight = 1.0 - d * inv_min_dist;
+                        density_i += weight;
+                        density[j] += weight;
                     }
                 });
 
@@ -507,6 +568,7 @@ impl ParticleSystem {
                 py[i] = yi;
                 vx[i] = vxi;
                 vy[i] = vyi;
+                density[i] = density_i;
             }
         }
 

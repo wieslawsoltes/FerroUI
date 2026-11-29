@@ -734,7 +734,9 @@ impl Aabb2 {
     }
 }
 
-/// 2D ray with normalized direction.
+/// A parametric 2D ray. [`Self::new`] normalizes its direction, so its parameter
+/// is a world distance. Explicit non-unit directions retain their parameterization
+/// in scene raycasts: the hit point is always [`Self::point_at`].
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct Ray2 {
     pub origin: Vec2,
@@ -744,10 +746,22 @@ pub struct Ray2 {
 impl Ray2 {
     #[inline]
     pub fn new(origin: Vec2, direction: Vec2) -> Self {
-        Self {
-            origin,
-            direction: direction.normalize_or_zero(),
-        }
+        let length_squared = direction.length_squared();
+        let direction = if length_squared.is_normal() {
+            direction * (1.0 / length_squared.sqrt())
+        } else {
+            // Ray parameterization has no geometric epsilon: every finite
+            // nonzero direction is meaningful. Scale before normalization when
+            // squaring would underflow or overflow.
+            let scale = direction.x.abs().max(direction.y.abs());
+            if scale > 0.0 && direction.is_finite() {
+                let scaled = Vec2::new(direction.x / scale, direction.y / scale);
+                scaled * (1.0 / scaled.length_squared().sqrt())
+            } else {
+                Vec2::ZERO
+            }
+        };
+        Self { origin, direction }
     }
 
     #[inline]
@@ -758,12 +772,12 @@ impl Ray2 {
     #[inline]
     pub fn inv_direction(self) -> Vec2 {
         Vec2::new(
-            if self.direction.x.abs() > 1e-12 {
+            if self.direction.x != 0.0 {
                 1.0 / self.direction.x
             } else {
                 f32::INFINITY
             },
-            if self.direction.y.abs() > 1e-12 {
+            if self.direction.y != 0.0 {
                 1.0 / self.direction.y
             } else {
                 f32::INFINITY

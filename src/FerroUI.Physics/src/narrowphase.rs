@@ -119,16 +119,16 @@ pub fn collide_shapes(
             },
         ) => collide_capsule_capsule(*ha, *ra, tf_a, *hb, *rb, tf_b),
         (Shape2D::Box { half_extents: ha }, Shape2D::Box { half_extents: hb }) => {
-            let pa = ConvexPolygon::rectangle(ha.x, ha.y);
-            let pb = ConvexPolygon::rectangle(hb.x, hb.y);
+            let pa = ConvexPolygon::rectangle_exact(ha.x, ha.y);
+            let pb = ConvexPolygon::rectangle_exact(hb.x, hb.y);
             collide_polygon_polygon(&pa, tf_a, &pb, tf_b)
         }
         (Shape2D::Box { half_extents }, Shape2D::Polygon(poly)) => {
-            let pa = ConvexPolygon::rectangle(half_extents.x, half_extents.y);
+            let pa = ConvexPolygon::rectangle_exact(half_extents.x, half_extents.y);
             collide_polygon_polygon(&pa, tf_a, poly, tf_b)
         }
         (Shape2D::Polygon(poly), Shape2D::Box { half_extents }) => {
-            let pb = ConvexPolygon::rectangle(half_extents.x, half_extents.y);
+            let pb = ConvexPolygon::rectangle_exact(half_extents.x, half_extents.y);
             collide_polygon_polygon(poly, tf_a, &pb, tf_b)
         }
         (Shape2D::Polygon(pa), Shape2D::Polygon(pb)) => collide_polygon_polygon(pa, tf_a, pb, tf_b),
@@ -215,13 +215,12 @@ fn make_single_manifold(
 /// Circle vs Circle exact contact.
 fn collide_circle_circle(pos_a: Vec2, ra: f32, pos_b: Vec2, rb: f32) -> Option<ContactManifold> {
     let delta = pos_b - pos_a;
-    let dist_sq = delta.length_squared();
+    let dist = delta.x.hypot(delta.y);
     let r_sum = ra + rb;
-    if dist_sq > r_sum * r_sum {
+    if dist > r_sum {
         return None;
     }
-    let dist = dist_sq.sqrt();
-    let (normal, depth, contact_pos) = if dist > 1e-6 {
+    let (normal, depth, contact_pos) = if dist > 0.0 {
         let n = delta * (1.0 / dist);
         let depth = r_sum - dist;
         let p = pos_a + n * (ra - 0.5 * depth);
@@ -249,7 +248,7 @@ fn collide_circle_capsule(
     let p0 = tf.transform_point(Vec2::new(0.0, -half_height));
     let p1 = tf.transform_point(Vec2::new(0.0, half_height));
     let closest = closest_point_on_segment(circle_pos, p0, p1);
-    if closest.distance_squared(circle_pos) > 1e-12 {
+    if closest != circle_pos {
         return collide_circle_circle(circle_pos, circle_radius, closest, radius);
     }
     let normal = -tf.transform_vector(Vec2::X);
@@ -338,14 +337,13 @@ fn collide_circle_box(
     let local_center = box_tf.inv_transform_point(circle_pos);
     let clamped = local_center.clamp(-half_extents, half_extents);
     let diff = local_center - clamped;
-    let dist_sq = diff.length_squared();
+    let dist = diff.x.hypot(diff.y);
 
-    if dist_sq > radius * radius {
+    if dist > radius {
         return None;
     }
 
-    if dist_sq > 1e-8 {
-        let dist = dist_sq.sqrt();
+    if dist > 0.0 {
         // Normal from circle (A) toward box (B)
         let local_normal = -diff * (1.0 / dist);
         let world_normal = box_tf.transform_vector(local_normal);
@@ -420,9 +418,9 @@ fn collide_circle_polygon(
     let v2 = poly.vertices[(best_edge + 1) % n];
 
     // Inside polygon
-    if max_sep < 1e-6 {
+    if max_sep <= 0.0 {
         let world_normal = -poly_tf.transform_vector(poly.normals[best_edge]);
-        let world_pos = circle_pos + world_normal * radius;
+        let world_pos = poly_tf.transform_point(c - poly.normals[best_edge] * max_sep);
         return Some(make_single_manifold(
             world_normal,
             world_pos,
@@ -444,18 +442,16 @@ fn collide_circle_polygon(
     } else if u2 <= 0.0 {
         v2
     } else {
-        let t = (u1 / edge.length_squared().max(1e-12)).clamp(0.0, 1.0);
-        v1 + edge * t
+        closest_point_on_segment(c, v1, v2)
     };
 
     let diff = c - closest;
-    let dist_sq = diff.length_squared();
-    if dist_sq > radius * radius {
+    let dist = diff.x.hypot(diff.y);
+    if dist > radius {
         return None;
     }
 
-    let dist = dist_sq.sqrt();
-    let local_normal = if dist > 1e-6 {
+    let local_normal = if dist > 0.0 {
         -diff * (1.0 / dist)
     } else {
         -poly.normals[best_edge]
@@ -479,15 +475,20 @@ fn collide_circle_segment(
 ) -> Option<ContactManifold> {
     let closest = closest_point_on_segment(circle_pos, a, b);
     let diff = closest - circle_pos;
-    let dist_sq = diff.length_squared();
-    if dist_sq > radius * radius {
+    let dist = diff.x.hypot(diff.y);
+    if dist > radius {
         return None;
     }
-    let dist = dist_sq.sqrt();
-    let normal = if dist > 1e-6 {
+    let normal = if dist > 0.0 {
         diff * (1.0 / dist)
     } else {
-        (b - a).perp().normalize_or_zero()
+        let edge = b - a;
+        let length = edge.x.hypot(edge.y);
+        if length > 0.0 {
+            edge.perp() / length
+        } else {
+            Vec2::X
+        }
     };
     Some(make_single_manifold(
         normal,
@@ -960,13 +961,15 @@ fn triple_product(a: Vec2, b: Vec2, c: Vec2) -> Vec2 {
 
 #[inline]
 pub fn closest_point_on_segment(p: Vec2, a: Vec2, b: Vec2) -> Vec2 {
-    let ab = b - a;
-    let len2 = ab.length_squared();
-    if len2 < 1e-12 {
+    let dx = b.x as f64 - a.x as f64;
+    let dy = b.y as f64 - a.y as f64;
+    let len2 = dx * dx + dy * dy;
+    if len2 == 0.0 {
         return a;
     }
-    let t = ((p - a).dot(ab) / len2).clamp(0.0, 1.0);
-    a + ab * t
+    let t =
+        (((p.x as f64 - a.x as f64) * dx + (p.y as f64 - a.y as f64) * dy) / len2).clamp(0.0, 1.0);
+    Vec2::new((a.x as f64 + dx * t) as f32, (a.y as f64 + dy * t) as f32)
 }
 
 pub fn closest_points_between_segments(a0: Vec2, a1: Vec2, b0: Vec2, b1: Vec2) -> (Vec2, Vec2) {

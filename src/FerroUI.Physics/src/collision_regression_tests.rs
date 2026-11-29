@@ -329,6 +329,165 @@ fn capsule_rays_ignore_internal_union_seams() {
 }
 
 #[test]
+fn circle_rays_preserve_small_targets_at_long_range_and_ray_parameters() {
+    let circle = Shape2D::circle(0.5);
+    let (toi, normal) = raycast_shape(
+        &circle,
+        Transform2D::IDENTITY,
+        Ray2::new(Vec2::new(-100_000.0, 0.25), Vec2::X),
+        100_001.0,
+    )
+    .unwrap();
+    near(toi, (100_000.0_f64 - 0.1875_f64.sqrt()) as f32, 0.01);
+    near(normal.x, -0.75_f32.sqrt(), 1e-6);
+    near(normal.y, 0.5, 1e-6);
+
+    let ray = Ray2 {
+        origin: Vec2::new(-2.0, 0.0),
+        direction: Vec2::new(2.0, 0.0),
+    };
+    let (toi, normal) = raycast_shape(&circle, Transform2D::IDENTITY, ray, 1.0).unwrap();
+    near(toi, 0.75, 1e-6);
+    assert_eq!(ray.point_at(toi), Vec2::new(-0.5, 0.0));
+    assert_eq!(normal, -Vec2::X);
+    assert!(raycast_shape(&circle, Transform2D::IDENTITY, ray, 0.7).is_none());
+}
+
+#[test]
+fn ray_parameters_scale_consistently_for_every_primitive() {
+    for (shape, distance) in [
+        (Shape2D::circle(0.5), 1.5),
+        (Shape2D::rect(1.0, 1.0), 1.5),
+        (Shape2D::capsule(1.0, 0.5), 1.5),
+        (Shape2D::Polygon(ConvexPolygon::rectangle(0.5, 0.5)), 1.5),
+        (
+            Shape2D::segment(Vec2::new(0.0, -1.0), Vec2::new(0.0, 1.0)),
+            2.0,
+        ),
+    ] {
+        for scale in [1e-20_f32, 0.25, 1.0, 1e20] {
+            let ray = Ray2 {
+                origin: Vec2::new(-2.0, 0.0),
+                direction: Vec2::new(scale, 0.0),
+            };
+            let (toi, normal) = raycast_shape(&shape, Transform2D::IDENTITY, ray, 3.0 / scale)
+                .unwrap_or_else(|| panic!("missing scaled ray hit: {shape:?}, direction {scale}"));
+            near(toi * scale, distance, 1e-5);
+            assert!(normal.distance(-Vec2::X) < 1e-6);
+            assert!(raycast_shape(&shape, Transform2D::IDENTITY, ray, 0.5 / scale).is_none());
+        }
+        let unrepresentable = Ray2 {
+            origin: Vec2::new(-2.0, 0.0),
+            direction: Vec2::new(f32::from_bits(1), 0.0),
+        };
+        assert!(raycast_shape(
+            &shape,
+            Transform2D::IDENTITY,
+            unrepresentable,
+            f32::INFINITY
+        )
+        .is_none());
+    }
+}
+
+#[test]
+fn near_corner_and_embedded_circle_contacts_match_box_and_polygon_geometry() {
+    let box_shape = Shape2D::rect(2.0, 2.0);
+    let polygon = Shape2D::Polygon(ConvexPolygon::rectangle(1.0, 1.0));
+    for (center, radius) in [
+        (Vec2::new(1.00005, 1.00005), 0.001),
+        (Vec2::new(0.8, 0.6), 0.5),
+    ] {
+        let circle = Shape2D::Circle { radius };
+        let pose = Transform2D::from_position(center);
+        let a = collide_shapes(
+            BodyHandle::INVALID,
+            &circle,
+            pose,
+            BodyHandle::INVALID,
+            &box_shape,
+            Transform2D::IDENTITY,
+        )
+        .unwrap();
+        let b = collide_shapes(
+            BodyHandle::INVALID,
+            &circle,
+            pose,
+            BodyHandle::INVALID,
+            &polygon,
+            Transform2D::IDENTITY,
+        )
+        .unwrap();
+        assert!(a.normal.distance(b.normal) < 1e-6);
+        near(a.points[0].depth, b.points[0].depth, 1e-6);
+        assert!(a.points[0].position.distance(b.points[0].position) < 1e-6);
+    }
+}
+
+#[test]
+fn point_segments_have_a_contact_normal_and_tiny_segments_keep_their_projection() {
+    let segment = Shape2D::segment(Vec2::ZERO, Vec2::ZERO);
+    let circle = Shape2D::circle(0.5);
+    let contact = collide_shapes(
+        BodyHandle::INVALID,
+        &circle,
+        Transform2D::IDENTITY,
+        BodyHandle::INVALID,
+        &segment,
+        Transform2D::IDENTITY,
+    )
+    .unwrap();
+    near(contact.normal.length(), 1.0, 1e-6);
+    near(contact.points[0].depth, 0.5, 1e-6);
+    assert_eq!(
+        closest_point_on_segment(
+            Vec2::new(0.0, 1e-8),
+            Vec2::new(-1e-8, 0.0),
+            Vec2::new(1e-8, 0.0)
+        ),
+        Vec2::ZERO
+    );
+}
+
+#[test]
+fn sat_box_conversion_does_not_enlarge_tiny_explicit_geometry() {
+    let shape = Shape2D::Box {
+        half_extents: Vec2::splat(1e-4),
+    };
+    let polygon = Shape2D::Polygon(
+        ConvexPolygon::from_points(&[
+            Vec2::new(-1e-4, -1e-4),
+            Vec2::new(1e-4, -1e-4),
+            Vec2::new(1e-4, 1e-4),
+            Vec2::new(-1e-4, 1e-4),
+        ])
+        .unwrap(),
+    );
+    for other in [&shape, &polygon] {
+        assert!(collide_shapes(
+            BodyHandle::INVALID,
+            &shape,
+            Transform2D::IDENTITY,
+            BodyHandle::INVALID,
+            other,
+            Transform2D::from_position(Vec2::new(3e-4, 0.0))
+        )
+        .is_none());
+        let contact = collide_shapes(
+            BodyHandle::INVALID,
+            &shape,
+            Transform2D::IDENTITY,
+            BodyHandle::INVALID,
+            other,
+            Transform2D::from_position(Vec2::new(1.5e-4, 0.0)),
+        )
+        .unwrap();
+        assert!(contact.normal.x > 0.999);
+        near(contact.points[0].depth, 5e-5, 1e-8);
+    }
+}
+
+#[test]
 fn hull_preserves_more_than_eight_vertices_and_rejects_feature_overflow() {
     let polygon = ConvexPolygon::regular(32, 2.0);
     let reconstructed = ConvexPolygon::from_points(&polygon.vertices).unwrap();
@@ -411,6 +570,139 @@ fn character_keeps_ground_support_at_rest_and_can_jump_away() {
     let result = character.move_and_slide(&mut world, 1.0 / 60.0, None);
     assert!(!result.is_grounded);
     assert!(result.position.y < -0.015);
+}
+
+fn stair_scene(height: f32, ceiling: bool) -> (PhysicsWorld, CharacterController2D) {
+    let mut world = PhysicsWorld::new(Vec2::ZERO);
+    world.add_body(BodyBuilder::static_body(Shape2D::rect(20.0, 1.0)).position((0.0, 1.5)));
+    world.add_body(
+        BodyBuilder::static_body(Shape2D::rect(2.0, height)).position((1.5, 1.0 - height * 0.5)),
+    );
+    if ceiling {
+        world.add_body(BodyBuilder::static_body(Shape2D::rect(4.0, 0.1)).position((1.0, 0.29)));
+    }
+    let mut character = CharacterController2D::new(Shape2D::rect(0.4, 0.6), Vec2::new(0.0, 0.685));
+    character.velocity = Vec2::new(2.0, 0.0);
+    (world, character)
+}
+
+#[test]
+fn character_steps_only_with_ground_support_clearance_and_an_allowed_height() {
+    let (mut world, mut character) = stair_scene(0.2, false);
+    let blocked = character.move_and_slide(&mut world, 0.5, None);
+    assert!(!blocked.stepped_up && blocked.is_on_wall);
+    assert!(character.position.x < 0.3);
+
+    let (mut world, mut character) = stair_scene(0.2, false);
+    character.step_height = 0.25;
+    let climbed = character.move_and_slide(&mut world, 0.5, None);
+    assert!(climbed.stepped_up && climbed.is_grounded);
+    near(character.position.x, 1.0, 2e-4);
+    near(character.position.y, 0.485, 2e-4);
+    assert!(!climbed.motion_limited);
+
+    for (height, ceiling) in [(0.4, false), (0.2, true)] {
+        let (mut world, mut character) = stair_scene(height, ceiling);
+        character.step_height = 0.25;
+        let result = character.move_and_slide(&mut world, 0.5, None);
+        assert!(!result.stepped_up);
+        assert!(character.position.x < 0.3);
+    }
+
+    let (mut world, mut character) = stair_scene(0.6, false);
+    character.position.y = 0.2;
+    character.step_height = 0.75;
+    let airborne = character.move_and_slide(&mut world, 0.5, None);
+    assert!(!airborne.stepped_up && !airborne.is_grounded);
+}
+
+#[test]
+fn character_snaps_down_small_drops_but_never_pulls_a_jump_to_the_floor() {
+    let scene = || {
+        let mut world = PhysicsWorld::new(Vec2::ZERO);
+        world.add_body(BodyBuilder::static_body(Shape2D::rect(2.0, 1.0)).position((-0.5, 1.5)));
+        world.add_body(BodyBuilder::static_body(Shape2D::rect(20.0, 1.0)).position((0.0, 1.7)));
+        let character = CharacterController2D::new(Shape2D::rect(0.4, 0.6), Vec2::new(0.0, 0.685));
+        (world, character)
+    };
+    let (mut world, mut character) = scene();
+    character.velocity = Vec2::new(20.0, 0.0);
+    character.ground_snap_distance = 0.25;
+    let snapped = character.move_and_slide(&mut world, 0.05, None);
+    assert!(snapped.is_grounded && snapped.snapped_to_ground);
+    near(character.position.y, 0.885, 2e-4);
+
+    let (mut world, mut character) = scene();
+    character.move_and_slide(&mut world, 0.01, None);
+    character.velocity = Vec2::new(20.0, 0.0);
+    let departed = character.move_and_slide(&mut world, 0.05, None);
+    assert!(!departed.is_grounded && !departed.snapped_to_ground);
+    assert!(character.coyote_timer > 0.0);
+
+    let (mut world, mut character) = scene();
+    character.velocity = Vec2::new(20.0, -1.0);
+    character.ground_snap_distance = 0.5;
+    let jumped = character.move_and_slide(&mut world, 0.05, None);
+    assert!(!jumped.is_grounded && !jumped.snapped_to_ground);
+    near(character.position.y, 0.635, 2e-4);
+}
+
+#[test]
+fn character_snap_tracks_a_descending_platform_beyond_the_collision_skin() {
+    let mut world = PhysicsWorld::new(Vec2::ZERO);
+    let platform =
+        world.add_body(BodyBuilder::kinematic(Shape2D::rect(4.0, 0.2)).position((0.0, 1.1)));
+    let mut character = CharacterController2D::new(Shape2D::rect(0.4, 0.6), Vec2::new(0.0, 0.685));
+    character.ground_snap_distance = 0.2;
+    assert!(
+        character
+            .move_and_slide(&mut world, 1.0 / 60.0, None)
+            .is_grounded
+    );
+    world.body_mut(platform).unwrap().position.y += 0.06;
+    let result = character.move_and_slide(&mut world, 1.0 / 60.0, None);
+    assert!(result.is_grounded && result.snapped_to_ground);
+    near(character.position.y, 0.745, 2e-4);
+}
+
+#[test]
+fn capsule_stair_assistance_preserves_horizontal_input_without_a_corner_launch() {
+    let (mut world, mut character) = stair_scene(0.2, false);
+    character.shape = Shape2D::capsule(0.36, 0.26);
+    character.position.y = 0.365;
+    character.step_height = 0.25;
+    let mut assisted = false;
+    for _ in 0..12 {
+        character.velocity.x = 2.0;
+        character.velocity.y += 9.81 / 60.0;
+        let result = character.move_and_slide(&mut world, 1.0 / 60.0, None);
+        if result.stepped_up {
+            assisted = true;
+            assert!(character.velocity.y.abs() < 1e-6);
+            near(character.velocity.x, 2.0, 1e-6);
+        }
+    }
+    assert!(assisted);
+    assert!(
+        character.position.x > 0.35,
+        "capsule stuck at the step lip: {:?}",
+        character.position
+    );
+    for _ in 0..48 {
+        character.velocity.x = 2.0;
+        character.velocity.y += 9.81 / 60.0;
+        character.move_and_slide(&mut world, 1.0 / 60.0, None);
+    }
+    assert!(
+        character.position.x > 1.9,
+        "capsule failed to traverse the stair: {:?}",
+        character.position
+    );
+    assert!(character.last_result.is_grounded);
+    assert!(
+        character.velocity.y >= -1e-5,
+        "the stair must not launch the character"
+    );
 }
 
 #[test]

@@ -95,3 +95,72 @@ fn viscosity_does_not_reanimate_an_inelastic_particle_pair() {
     assert_eq!(particles.vx, [0.0, 0.0]);
     assert_eq!(particles.vy, [0.0, 0.0]);
 }
+
+#[test]
+fn inconsistent_particle_buffers_reject_steps_and_exports_atomically() {
+    let mut particles = ParticleSystem::new(config());
+    particles.push(Vec2::ZERO, Vec2::X, 0.0);
+    particles.push(Vec2::X, Vec2::Y, 0.5);
+    particles.py.pop();
+    let positions = particles.px.clone();
+    let velocities = particles.vx.clone();
+    let density = particles.density.clone();
+    assert!(!particles.has_consistent_layout());
+    assert_eq!(particles.step_cpu(1.0).step_us, 0);
+    assert_eq!(particles.px, positions);
+    assert_eq!(particles.vx, velocities);
+    assert_eq!(particles.density, density);
+    let mut out = vec![GpuParticle::default()];
+    assert!(!particles.try_write_gpu_particles(&mut out));
+    assert!(out.is_empty());
+    assert!(particles.to_gpu_particles().is_empty());
+    particles.clear();
+    assert!(particles.has_consistent_layout());
+}
+
+#[test]
+fn particle_radius_support_matches_normal_finite_squared_distances() {
+    let mut config = config();
+    config.bounds = Aabb2::new(
+        Vec2::new(-f32::MAX, -f32::MAX),
+        Vec2::new(f32::MAX, f32::MAX),
+    );
+    for radius in [f32::MIN_POSITIVE.sqrt(), f32::MAX.sqrt() * 0.5] {
+        config.particle_radius = radius;
+        assert_eq!(config.validate(), Ok(()));
+        assert!(ParticleObstacle::default().is_valid_for_particle_radius(radius));
+    }
+    for radius in [
+        f32::MIN_POSITIVE.sqrt() * 0.5,
+        f32::MAX.sqrt(),
+        f32::MAX / 4.0,
+    ] {
+        config.particle_radius = radius;
+        assert_eq!(
+            config.validate(),
+            Err(ParticleConfigError::OutOfRange("particle_radius"))
+        );
+    }
+}
+
+#[test]
+fn unsupported_particle_and_expanded_obstacle_radii_preserve_cpu_state() {
+    let mut particles = ParticleSystem::new(config());
+    particles.push(Vec2::ZERO, Vec2::X, 0.5);
+    particles.density[0] = 3.0;
+    let initial = particles.to_gpu_particles();
+    for radius in [f32::MAX / 4.0, f32::MIN_POSITIVE] {
+        particles.config.particle_radius = radius;
+        assert_eq!(particles.step_cpu(1.0).step_us, 0);
+        assert_eq!(particles.to_gpu_particles(), initial);
+    }
+    particles.config = config();
+    particles.obstacles.push(ParticleObstacle {
+        radius: f32::MAX,
+        ..Default::default()
+    });
+    assert!(particles.obstacles[0].is_valid());
+    assert!(!particles.obstacles[0].is_valid_for_particle_radius(particles.config.particle_radius));
+    assert_eq!(particles.step_cpu(1.0).step_us, 0);
+    assert_eq!(particles.to_gpu_particles(), initial);
+}

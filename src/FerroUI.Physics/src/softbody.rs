@@ -1,8 +1,10 @@
 //! Extended Position-Based Dynamics (XPBD) for real-time tearable cloth meshes and
 //! pressure-inflated deformable 2D soft bodies (jelly, cushions, membranes).
 
-use crate::body::RigidBody;
-use crate::math::{Aabb2, Vec2};
+use crate::body::{BodyHandle, RigidBody};
+use crate::material::CollisionFilter;
+use crate::math::{Aabb2, Transform2D, Vec2};
+use crate::narrowphase::{collide_shapes, swept_contact_relative, SweepStatus};
 use crate::shapes::Shape2D;
 use std::f32::consts::TAU;
 
@@ -44,6 +46,9 @@ pub struct ClothMesh {
     pub substeps: u32,
     pub bounds: Aabb2,
     pub grab_node: Option<(usize, Vec2)>,
+    /// Radius of each node's rigid-body collision disk (default `0.04`).
+    pub collision_radius: f32,
+    pub collision_filter: CollisionFilter,
 }
 
 impl ClothMesh {
@@ -161,6 +166,8 @@ impl ClothMesh {
             substeps: 6,
             bounds,
             grab_node: None,
+            collision_radius: 0.04,
+            collision_filter: CollisionFilter::ALL,
         }
     }
 
@@ -205,7 +212,9 @@ impl ClothMesh {
         torn
     }
 
-    /// Advances the XPBD cloth simulation with gravity, dynamic wind, and rigid-body collisions.
+    /// Advances the XPBD cloth simulation with gravity, dynamic wind, and swept
+    /// rigid-body collisions. Obstacles use their supplied poses and surface
+    /// velocities; this one-way coupling does not apply impulses to the bodies.
     pub fn step(&mut self, dt: f32, gravity: Vec2, wind: Vec2, time: f32, bodies: &[&RigidBody]) {
         if !dt.is_finite()
             || dt <= 0.0
@@ -252,9 +261,14 @@ impl ClothMesh {
                 if node.inv_mass <= 0.0 {
                     continue;
                 }
-                collide_soft_node_with_bodies(&mut node.pos, node.prev_pos, bodies, 0.04);
-                node.pos = node.pos.clamp(self.bounds.min, self.bounds.max);
-                node.vel = (node.pos - node.prev_pos) / h;
+                collide_soft_node_with_bodies(
+                    node,
+                    bodies,
+                    self.collision_radius,
+                    self.collision_filter,
+                    h,
+                );
+                collide_soft_node_with_bounds(node, self.bounds, 1.0);
             }
         }
     }
@@ -281,6 +295,9 @@ pub struct SoftBody2D {
     pub substeps: u32,
     pub bounds: Aabb2,
     pub color_argb: u32,
+    /// Radius of each node's rigid-body collision disk (default `0.05`).
+    pub collision_radius: f32,
+    pub collision_filter: CollisionFilter,
 }
 
 impl SoftBody2D {
@@ -345,6 +362,8 @@ impl SoftBody2D {
             substeps: 6,
             bounds,
             color_argb,
+            collision_radius: 0.05,
+            collision_filter: CollisionFilter::ALL,
         }
     }
 
@@ -395,6 +414,9 @@ impl SoftBody2D {
         true
     }
 
+    /// Advances the deformable body with one-way swept collision response.
+    /// Supplied rigid-body poses are fixed during this call; their point
+    /// velocities, friction and restitution determine each node's response.
     pub fn step(&mut self, dt: f32, gravity: Vec2, bodies: &[&RigidBody]) {
         if !dt.is_finite()
             || dt <= 0.0
@@ -413,6 +435,7 @@ impl SoftBody2D {
         }
         let damp = damping_factor(self.damping, h);
         let n_len = self.nodes.len();
+        let floor_retention = damping_factor(0.92, h);
 
         for _ in 0..substeps {
             // 1. Predict
@@ -473,14 +496,14 @@ impl SoftBody2D {
                 if node.inv_mass <= 0.0 {
                     continue;
                 }
-                collide_soft_node_with_bodies(&mut node.pos, node.prev_pos, bodies, 0.05);
-                let clamped = node.pos.clamp(self.bounds.min, self.bounds.max);
-                let hit_floor = (clamped.y - node.pos.y).abs() > 1e-5;
-                node.pos = clamped;
-                node.vel = (node.pos - node.prev_pos) / h;
-                if hit_floor {
-                    node.vel.x *= 0.92; // ground friction
-                }
+                collide_soft_node_with_bodies(
+                    node,
+                    bodies,
+                    self.collision_radius,
+                    self.collision_filter,
+                    h,
+                );
+                collide_soft_node_with_bounds(node, self.bounds, floor_retention);
             }
         }
     }
@@ -571,114 +594,186 @@ fn closest_on_segment(point: Vec2, a: Vec2, b: Vec2) -> Vec2 {
     }
 }
 
+/// Recover constraint velocity before positional contact correction. This
+/// preserves deformation impulses without turning depenetration into kinetic energy.
 fn collide_soft_node_with_bodies(
-    pos: &mut Vec2,
-    previous: Vec2,
+    node: &mut SoftNode,
     bodies: &[&RigidBody],
-    margin: f32,
+    radius: f32,
+    filter: CollisionFilter,
+    dt: f32,
 ) {
-    for &body in bodies {
-        if body.is_sensor {
-            continue;
+    node.vel = (node.pos - node.prev_pos) / dt;
+    if bodies.is_empty() || !node.pos.is_finite() || !node.vel.is_finite() {
+        return;
+    }
+    let radius = if radius.is_finite() {
+        radius.max(0.0)
+    } else {
+        0.0
+    };
+    let shape = Shape2D::Circle { radius };
+    node.pos = node.prev_pos;
+
+    // An obstacle may have moved over a node before this call. Correct that
+    // overlap without imparting the correction distance / dt as a launch speed.
+    for _ in 0..4 {
+        let mut corrected = false;
+        for &body in bodies {
+            if body.is_sensor || !filter.should_collide(body.filter) {
+                continue;
+            }
+            let transform = body.transform();
+            if !body
+                .shape
+                .compute_aabb(transform)
+                .expanded(radius)
+                .contains_point(node.pos)
+            {
+                continue;
+            }
+            let Some(contact) = collide_shapes(
+                BodyHandle::INVALID,
+                &shape,
+                Transform2D::from_position(node.pos),
+                body.handle,
+                &body.shape,
+                transform,
+            ) else {
+                continue;
+            };
+            let depth = contact
+                .points
+                .iter()
+                .map(|point| point.depth)
+                .fold(0.0_f32, f32::max);
+            if depth > 0.0 {
+                node.pos -= contact.normal * depth;
+                corrected |= depth > 1e-6;
+            }
+            let point = contact
+                .points
+                .first()
+                .map_or(node.pos, |point| point.position);
+            resolve_soft_contact_velocity(&mut node.vel, -contact.normal, point, body);
         }
-        let tf = body.transform();
-        match &body.shape {
-            Shape2D::Circle { radius } => {
-                let r = *radius + margin;
-                let d = *pos - body.position;
-                let d2 = d.length_squared();
-                if d2 < r * r {
-                    let normal = separation_direction(d, previous - body.position);
-                    *pos = body.position + normal * r;
-                }
-            }
-            Shape2D::Box { half_extents } => {
-                let local = tf.inv_transform_point(*pos);
-                let ext = *half_extents + Vec2::splat(margin);
-                if local.x.abs() < ext.x && local.y.abs() < ext.y {
-                    let dx = ext.x - local.x.abs();
-                    let dy = ext.y - local.y.abs();
-                    let pushed = if dx < dy {
-                        Vec2::new(ext.x.copysign(local.x), local.y)
-                    } else {
-                        Vec2::new(local.x, ext.y.copysign(local.y))
-                    };
-                    *pos = tf.transform_point(pushed);
-                }
-            }
-            Shape2D::Capsule {
-                half_height,
-                radius,
-            } => {
-                let local = tf.inv_transform_point(*pos);
-                let clamped = Vec2::new(0.0, local.y.clamp(-*half_height, *half_height));
-                let d = local - clamped;
-                let r = *radius + margin;
-                let d2 = d.length_squared();
-                if d2 < r * r {
-                    let normal =
-                        separation_direction(d, tf.inv_transform_point(previous) - clamped);
-                    *pos = tf.transform_point(clamped + normal * r);
-                }
-            }
-            Shape2D::Polygon(poly) => {
-                let local = tf.inv_transform_point(*pos);
-                let mut best_sep = f32::NEG_INFINITY;
-                let mut best_n = Vec2::Y;
-                let mut inside = true;
-                for i in 0..poly.vertices.len() {
-                    let sep = poly.normals[i].dot(local - poly.vertices[i]) - margin;
-                    if sep > 0.0 {
-                        inside = false;
-                        break;
-                    }
-                    if sep > best_sep {
-                        best_sep = sep;
-                        best_n = poly.normals[i];
-                    }
-                }
-                if inside {
-                    *pos = tf.transform_point(local - best_n * best_sep);
-                }
-            }
-            Shape2D::Segment { a, b } => {
-                let a = tf.transform_point(*a);
-                let b = tf.transform_point(*b);
-                let edge = b - a;
-                let travel = *pos - previous;
-                let denominator = travel.cross(edge);
-                // A swept point crossing the finite segment is stopped on its
-                // original side, even when the final position is beyond the skin.
-                if denominator.abs() > 1e-8 {
-                    let offset = a - previous;
-                    let t = offset.cross(edge) / denominator;
-                    let u = offset.cross(travel) / denominator;
-                    if (0.0..=1.0).contains(&t) && (0.0..=1.0).contains(&u) {
-                        let normal = separation_direction(
-                            previous - closest_on_segment(previous, a, b),
-                            edge.perp(),
-                        );
-                        *pos = previous + travel * t + normal * margin;
-                    }
-                }
-                let nearest = closest_on_segment(*pos, a, b);
-                let delta = *pos - nearest;
-                if delta.length_squared() < margin * margin {
-                    let normal = separation_direction(delta, previous - nearest);
-                    *pos = nearest + normal * margin;
-                }
-            }
+        if !corrected {
+            break;
         }
     }
+
+    // Every solid primitive uses the same convex-disk sweep. Selecting the
+    // earliest hit globally keeps obstacle input order from changing tunneling.
+    let mut remaining_time = dt;
+    for _ in 0..4 {
+        let displacement = node.vel * remaining_time;
+        if displacement == Vec2::ZERO || !displacement.is_finite() {
+            return;
+        }
+        let end = node.pos + displacement;
+        if !end.is_finite() {
+            return;
+        }
+        let swept_bounds = Aabb2::new(node.pos.min(end), node.pos.max(end)).expanded(radius);
+        let mut nearest = None;
+        for &body in bodies {
+            if body.is_sensor || !filter.should_collide(body.filter) {
+                continue;
+            }
+            let transform = body.transform();
+            if !swept_bounds.intersects(body.shape.compute_aabb(transform)) {
+                continue;
+            }
+            if let Some(hit) = swept_contact_relative(
+                &shape,
+                Transform2D::from_position(node.pos),
+                Transform2D::from_position(end),
+                &body.shape,
+                transform,
+                transform,
+            ) {
+                if nearest.as_ref().is_none_or(
+                    |(old, previous): &(crate::narrowphase::SweepHit, &RigidBody)| {
+                        hit.fraction < old.fraction
+                            || hit.fraction == old.fraction && body.handle < previous.handle
+                    },
+                ) {
+                    nearest = Some((hit, body));
+                }
+            }
+        }
+        let Some((hit, body)) = nearest else {
+            node.pos = end;
+            return;
+        };
+        node.pos += displacement * hit.fraction;
+        if hit.status == SweepStatus::ConservativeLimit {
+            // An unresolved numeric bound is not a physical contact impulse.
+            // Retain velocity for the next substep and stop at the safe pose.
+            return;
+        }
+        remaining_time *= 1.0 - hit.fraction;
+        resolve_soft_contact_velocity(&mut node.vel, -hit.normal, hit.point, body);
+        if remaining_time <= 0.0 {
+            return;
+        }
+    }
+    // The collision budget is bounded; never integrate an unchecked remainder.
 }
 
-fn separation_direction(delta: Vec2, previous_delta: Vec2) -> Vec2 {
-    if delta.length_squared() > 1e-12 {
-        delta.normalize_or_zero()
-    } else if previous_delta.length_squared() > 1e-12 {
-        previous_delta.normalize_or_zero()
+fn resolve_soft_contact_velocity(
+    velocity: &mut Vec2,
+    outward: Vec2,
+    point: Vec2,
+    body: &RigidBody,
+) {
+    let surface_velocity = if body.is_static() {
+        Vec2::ZERO
     } else {
-        Vec2::X
+        body.velocity_at_world_point(point)
+    };
+    let relative = *velocity - surface_velocity;
+    let normal_speed = relative.dot(outward);
+    if normal_speed >= 0.0 || !normal_speed.is_finite() {
+        return;
+    }
+    let restitution = if body.material.restitution.is_finite() {
+        body.material.restitution.clamp(0.0, 1.0)
+    } else {
+        0.0
+    };
+    let friction = if body.material.friction.is_finite() {
+        body.material.friction.max(0.0)
+    } else {
+        0.0
+    };
+    let normal_change = -(1.0 + restitution) * normal_speed;
+    let tangent = relative - outward * normal_speed;
+    let tangent_speed = tangent.x.hypot(tangent.y);
+    let friction_change = if tangent_speed > 0.0 {
+        tangent * ((friction * normal_change).min(tangent_speed) / tangent_speed)
+    } else {
+        Vec2::ZERO
+    };
+    *velocity += outward * normal_change - friction_change;
+}
+
+fn collide_soft_node_with_bounds(node: &mut SoftNode, bounds: Aabb2, floor_retention: f32) {
+    if node.pos.x < bounds.min.x {
+        node.pos.x = bounds.min.x;
+        node.vel.x = node.vel.x.max(0.0);
+    } else if node.pos.x > bounds.max.x {
+        node.pos.x = bounds.max.x;
+        node.vel.x = node.vel.x.min(0.0);
+    }
+    if node.pos.y < bounds.min.y {
+        node.pos.y = bounds.min.y;
+        node.vel.y = node.vel.y.max(0.0);
+        node.vel.x *= floor_retention;
+    } else if node.pos.y > bounds.max.y {
+        node.pos.y = bounds.max.y;
+        node.vel.y = node.vel.y.min(0.0);
+        node.vel.x *= floor_retention;
     }
 }
 

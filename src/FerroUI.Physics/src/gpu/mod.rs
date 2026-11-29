@@ -7,6 +7,7 @@
 //!   storage buffers. Pipelines and buffers are reused until capacity grows.
 
 mod limits;
+mod readback;
 pub mod shaders;
 #[cfg(test)]
 mod tests;
@@ -14,10 +15,12 @@ mod tests;
 use crate::clock::Instant;
 use crate::particles::{GpuParticle, ParticleConfig, ParticleObstacle, ParticleStepStats};
 use limits::{buffer_capacity, record_limit, supports_compute, workgroups};
+use readback::ReadbackState;
+pub use readback::{GpuReadbackError, GpuReadbackStatus};
 use shaders::{GPU_GRID_BUCKETS, PARTICLE_PHYSICS_WGSL, RIGID_INTEGRATE_WGSL};
 #[cfg(not(target_arch = "wasm32"))]
 use std::future::Future;
-use std::sync::atomic::{AtomicBool, Ordering};
+#[cfg(not(target_arch = "wasm32"))]
 use std::sync::Arc;
 
 /// Metadata describing the active GPU compute device.
@@ -138,12 +141,13 @@ pub struct GpuParticleSolver {
     particles_b: wgpu::Buffer,
     next_buffer: wgpu::Buffer,
     readback_buffer: wgpu::Buffer,
+    readback_buffer_valid: bool,
     bind_group_a_to_b: wgpu::BindGroup,
     bind_group_b_to_a: wgpu::BindGroup,
     ping_a_is_input: bool,
     last_stats: ParticleStepStats,
     backend_label: &'static str,
-    readback_ready: Arc<AtomicBool>,
+    readback: ReadbackState,
 }
 
 impl GpuParticleSolver {
@@ -303,12 +307,13 @@ impl GpuParticleSolver {
             particles_b,
             next_buffer,
             readback_buffer,
+            readback_buffer_valid: true,
             bind_group_a_to_b,
             bind_group_b_to_a,
             ping_a_is_input: true,
             last_stats: ParticleStepStats::default(),
             backend_label,
-            readback_ready: Arc::new(AtomicBool::new(false)),
+            readback: ReadbackState::new(),
         })
     }
 
@@ -427,6 +432,7 @@ impl GpuParticleSolver {
             self.particles_b = pb;
             self.next_buffer = nb;
             self.readback_buffer = rb;
+            self.readback_buffer_valid = true;
             self.capacity = new_cap;
         }
         self.count = particles.len();
@@ -486,7 +492,9 @@ impl GpuParticleSolver {
             || grid_groups.is_none()
             || obstacle_capacity.is_none()
             || config.validate().is_err()
-            || obstacles.iter().any(|obstacle| !obstacle.is_valid())
+            || obstacles
+                .iter()
+                .any(|obstacle| !obstacle.is_valid_for_particle_radius(config.particle_radius))
         {
             self.last_stats = ParticleStepStats {
                 step_us: 0,
@@ -568,20 +576,74 @@ impl GpuParticleSolver {
         Some(encoder)
     }
 
+    /// Starts one asynchronous snapshot without waiting for the GPU. The copy
+    /// captures the current records/count in queue order. Later steps and uploads
+    /// may proceed while it is pending, including uploads that grow the buffers.
+    /// Returns false if an earlier request still awaits polling or cancellation.
+    pub fn request_readback_particles(&mut self) -> bool {
+        if self.readback.is_active() {
+            return false;
+        }
+        if self.count != 0 {
+            self.ensure_particle_readback_buffer();
+            let mut encoder =
+                self.ctx
+                    .device
+                    .create_command_encoder(&wgpu::CommandEncoderDescriptor {
+                        label: Some("physics asynchronous particle snapshot"),
+                    });
+            self.encode_readback(&mut encoder);
+            self.ctx.queue.submit(Some(encoder.finish()));
+        }
+        self.begin_particle_readback();
+        true
+    }
+
+    /// Checks mapping progress without polling or consuming the snapshot.
+    pub fn readback_status(&self) -> GpuReadbackStatus {
+        self.readback.status()
+    }
+
+    /// Polls once without blocking and copies a completed snapshot into reusable
+    /// output. Pending/idle leaves the output untouched; failure clears it.
+    /// Browser callers must return to their event loop between pending polls.
+    pub fn poll_readback_particles(
+        &mut self,
+        out_particles: &mut Vec<GpuParticle>,
+    ) -> GpuReadbackStatus {
+        let status = self.readback.poll(&self.ctx.device, false);
+        self.finish_particle_readback(out_particles, status)
+    }
+
+    /// Discards a requested snapshot and releases its staging mappings. A late
+    /// callback from that request cannot affect a subsequently requested frame.
+    pub fn cancel_readback(&mut self) -> bool {
+        let Some([retired, _]) = self.readback.cancel() else {
+            return false;
+        };
+        if retired.as_ref() == Some(&self.readback_buffer) {
+            self.readback_buffer_valid = false;
+        }
+        true
+    }
+
     /// Copies current resident states to a reusable CPU destination, without
     /// advancing simulation. Returns false on mapping/device failure and clears
     /// the destination so an earlier frame cannot be mistaken for a fresh one.
-    /// This blocking convenience is for native targets. Browser hosts can map a
-    /// staging copy of [`Self::particle_buffer`] through their event loop.
+    /// This native blocking convenience supersedes a pending asynchronous
+    /// request. Browser hosts use [`Self::request_readback_particles`] and
+    /// [`Self::poll_readback_particles`] from their event loop.
     pub fn readback_particles(&mut self, out_particles: &mut Vec<GpuParticle>) -> bool {
+        if cfg!(target_arch = "wasm32") {
+            out_particles.clear();
+            return self.count == 0;
+        }
+        self.cancel_readback();
         if self.count == 0 {
             out_particles.clear();
             return true;
         }
-        if cfg!(target_arch = "wasm32") {
-            out_particles.clear();
-            return false;
-        }
+        self.ensure_particle_readback_buffer();
         let mut encoder = self
             .ctx
             .device
@@ -591,6 +653,17 @@ impl GpuParticleSolver {
         self.encode_readback(&mut encoder);
         self.ctx.queue.submit(Some(encoder.finish()));
         self.map_particles(out_particles)
+    }
+
+    fn ensure_particle_readback_buffer(&mut self) {
+        if !self.readback_buffer_valid {
+            self.readback_buffer = create_readback_buffer(
+                &self.ctx.device,
+                "particles_readback",
+                (self.capacity * std::mem::size_of::<GpuParticle>()) as u64,
+            );
+            self.readback_buffer_valid = true;
+        }
     }
 
     fn encode_readback(&self, encoder: &mut wgpu::CommandEncoder) {
@@ -604,40 +677,69 @@ impl GpuParticleSolver {
         );
     }
 
-    fn map_particles(&mut self, out_particles: &mut Vec<GpuParticle>) -> bool {
+    fn begin_particle_readback(&mut self) {
         let byte_size = (self.count * std::mem::size_of::<GpuParticle>()) as u64;
-        let slice = self.readback_buffer.slice(0..byte_size);
-        self.readback_ready.store(false, Ordering::Release);
-        let mapped_flag = Arc::clone(&self.readback_ready);
-        slice.map_async(wgpu::MapMode::Read, move |res| {
-            mapped_flag.store(res.is_ok(), Ordering::Release);
-        });
-        let polled = self
-            .ctx
-            .device
-            .poll(wgpu::PollType::wait_indefinitely())
-            .is_ok();
-        let mut copied = false;
-        if polled && self.readback_ready.load(Ordering::Acquire) {
-            if let Ok(data) = slice.get_mapped_range() {
-                out_particles.resize(self.count, GpuParticle::default());
-                // SAFETY: GpuParticle consists entirely of initialized f32 fields
-                // with the same 32-byte record layout as the WGSL Particle.
-                let dst_bytes = unsafe {
-                    std::slice::from_raw_parts_mut(
-                        out_particles.as_mut_ptr() as *mut u8,
-                        byte_size as usize,
-                    )
+        self.readback
+            .begin(self.count, (self.readback_buffer.clone(), byte_size), None);
+    }
+
+    fn finish_particle_readback(
+        &mut self,
+        out_particles: &mut Vec<GpuParticle>,
+        status: GpuReadbackStatus,
+    ) -> GpuReadbackStatus {
+        match status {
+            GpuReadbackStatus::Ready { count } => {
+                let copied = if count == 0 {
+                    out_particles.clear();
+                    true
+                } else {
+                    let request = self.readback.request().unwrap();
+                    if let Ok(data) = request.first.0.slice(0..request.first.1).get_mapped_range() {
+                        out_particles.resize(count, GpuParticle::default());
+                        // SAFETY: GpuParticle contains only initialized f32
+                        // fields in the same 32-byte layout as the WGSL record.
+                        let dst = unsafe {
+                            std::slice::from_raw_parts_mut(
+                                out_particles.as_mut_ptr().cast::<u8>(),
+                                request.first.1 as usize,
+                            )
+                        };
+                        dst.copy_from_slice(&data[..dst.len()]);
+                        true
+                    } else {
+                        false
+                    }
                 };
-                dst_bytes.copy_from_slice(&data[..dst_bytes.len()]);
-                copied = true;
+                if copied {
+                    self.readback.complete();
+                    status
+                } else {
+                    self.cancel_readback();
+                    out_particles.clear();
+                    GpuReadbackStatus::Failed(GpuReadbackError::BufferMappingFailed)
+                }
             }
+            GpuReadbackStatus::Failed(_) => {
+                self.cancel_readback();
+                out_particles.clear();
+                status
+            }
+            _ => status,
         }
-        self.readback_buffer.unmap();
-        if !copied {
+    }
+
+    fn map_particles(&mut self, out_particles: &mut Vec<GpuParticle>) -> bool {
+        self.begin_particle_readback();
+        let status = self.readback.poll(&self.ctx.device, true);
+        let status = self.finish_particle_readback(out_particles, status);
+        if matches!(status, GpuReadbackStatus::Ready { .. }) {
+            true
+        } else {
+            self.cancel_readback();
             out_particles.clear();
+            false
         }
-        copied
     }
 
     /// Native convenience that submits simulation, waits, and reads the current
@@ -657,11 +759,14 @@ impl GpuParticleSolver {
             return self.last_stats;
         }
         if let Some(mut encoder) = self.encode_step(config, obstacles, dt) {
+            self.cancel_readback();
+            self.ensure_particle_readback_buffer();
             self.encode_readback(&mut encoder);
             self.ctx.queue.submit(Some(encoder.finish()));
             self.map_particles(out_particles);
             self.record_stats(start);
         } else if self.count == 0 {
+            self.cancel_readback();
             out_particles.clear();
         }
         self.last_stats
@@ -707,13 +812,17 @@ fn create_particle_buffers(
         usage: wgpu::BufferUsages::STORAGE,
         mapped_at_creation: false,
     });
-    let readback = device.create_buffer(&wgpu::BufferDescriptor {
-        label: Some("particles_readback"),
-        size: p_bytes,
+    let readback = create_readback_buffer(device, "particles_readback", p_bytes);
+    (pa, pb, next, readback)
+}
+
+fn create_readback_buffer(device: &wgpu::Device, label: &str, size: u64) -> wgpu::Buffer {
+    device.create_buffer(&wgpu::BufferDescriptor {
+        label: Some(label),
+        size,
         usage: wgpu::BufferUsages::MAP_READ | wgpu::BufferUsages::COPY_DST,
         mapped_at_creation: false,
-    });
-    (pa, pb, next, readback)
+    })
 }
 
 #[allow(clippy::too_many_arguments)]
@@ -839,9 +948,11 @@ pub struct GpuRigidBatchIntegrator {
     aabb_buf: wgpu::Buffer,
     body_rb: wgpu::Buffer,
     aabb_rb: wgpu::Buffer,
+    body_rb_valid: bool,
+    aabb_rb_valid: bool,
     bind_group: wgpu::BindGroup,
-    body_readback_ready: Arc<AtomicBool>,
-    aabb_readback_ready: Arc<AtomicBool>,
+    readback: ReadbackState,
+    aabbs_valid: bool,
 }
 
 impl GpuRigidBatchIntegrator {
@@ -929,9 +1040,11 @@ impl GpuRigidBatchIntegrator {
             aabb_buf,
             body_rb,
             aabb_rb,
+            body_rb_valid: true,
+            aabb_rb_valid: true,
             bind_group,
-            body_readback_ready: Arc::new(AtomicBool::new(false)),
-            aabb_readback_ready: Arc::new(AtomicBool::new(false)),
+            readback: ReadbackState::new(),
+            aabbs_valid: true,
         })
     }
 
@@ -962,6 +1075,12 @@ impl GpuRigidBatchIntegrator {
         &self.aabb_buf
     }
 
+    /// Whether the resident AABBs correspond to the current uploaded body set.
+    /// A successful GPU step restores validity after every nonempty upload.
+    pub fn aabbs_valid(&self) -> bool {
+        self.aabbs_valid
+    }
+
     /// Uploads the shared body/radius prefix, retaining storage while it fits.
     /// Invalid radii or device-limit violations reject the upload without
     /// changing the resident body set.
@@ -985,10 +1104,13 @@ impl GpuRigidBatchIntegrator {
             self.aabb_buf = ab;
             self.body_rb = brb;
             self.aabb_rb = arb;
+            self.body_rb_valid = true;
+            self.aabb_rb_valid = true;
             self.bind_group = bg;
             self.capacity = new_cap;
         }
         self.count = n;
+        self.aabbs_valid = n == 0;
         if n != 0 {
             self.ctx
                 .queue
@@ -1017,6 +1139,7 @@ impl GpuRigidBatchIntegrator {
             };
             self.ctx.queue.submit(Some(encoder.finish()));
         }
+        self.aabbs_valid = true;
         true
     }
 
@@ -1048,6 +1171,25 @@ impl GpuRigidBatchIntegrator {
         Some(encoder)
     }
 
+    fn ensure_rigid_readback_buffers(&mut self) {
+        if !self.body_rb_valid {
+            self.body_rb = create_readback_buffer(
+                &self.ctx.device,
+                "rigid bodies readback",
+                (self.capacity * std::mem::size_of::<GpuRigidBodyRecord>()) as u64,
+            );
+            self.body_rb_valid = true;
+        }
+        if !self.aabb_rb_valid {
+            self.aabb_rb = create_readback_buffer(
+                &self.ctx.device,
+                "rigid aabbs readback",
+                (self.capacity * std::mem::size_of::<GpuAabbRecord>()) as u64,
+            );
+            self.aabb_rb_valid = true;
+        }
+    }
+
     fn encode_readback(&self, encoder: &mut wgpu::CommandEncoder) {
         let body_bytes = (self.count * std::mem::size_of::<GpuRigidBodyRecord>()) as u64;
         let aabb_bytes = (self.count * std::mem::size_of::<GpuAabbRecord>()) as u64;
@@ -1055,25 +1197,93 @@ impl GpuRigidBatchIntegrator {
         encoder.copy_buffer_to_buffer(&self.aabb_buf, 0, &self.aabb_rb, 0, aabb_bytes);
     }
 
+    /// Starts a nonblocking snapshot of the current bodies and their matching
+    /// AABBs. Step after uploading before requesting nonempty snapshots. Returns
+    /// false for invalid AABBs or an earlier request awaiting retrieval/cancel.
+    /// Later resident uploads and steps do not change the submitted snapshot.
+    pub fn request_readback_bodies(&mut self) -> bool {
+        if self.readback.is_active() || !self.aabbs_valid {
+            return false;
+        }
+        if self.count != 0 {
+            self.ensure_rigid_readback_buffers();
+            let mut encoder =
+                self.ctx
+                    .device
+                    .create_command_encoder(&wgpu::CommandEncoderDescriptor {
+                        label: Some("physics asynchronous rigid snapshot"),
+                    });
+            self.encode_readback(&mut encoder);
+            self.ctx.queue.submit(Some(encoder.finish()));
+        }
+        self.begin_rigid_readback();
+        true
+    }
+
+    /// Checks mapping progress without polling or consuming the snapshot.
+    pub fn readback_status(&self) -> GpuReadbackStatus {
+        self.readback.status()
+    }
+
+    /// Polls once without blocking. Both mappings must succeed before either
+    /// output is modified. Pending/idle leaves outputs untouched; failure clears
+    /// both. Browser callers yield to their event loop between pending polls.
+    pub fn poll_readback_bodies(
+        &mut self,
+        bodies: &mut Vec<GpuRigidBodyRecord>,
+        aabbs: &mut Vec<GpuAabbRecord>,
+    ) -> GpuReadbackStatus {
+        let status = self.readback.poll(&self.ctx.device, false);
+        let status = self.finish_rigid_readback(aabbs, status, |count, data| {
+            bodies.resize(count, GpuRigidBodyRecord::default());
+            // SAFETY: initialized repr(C) f32 records match the copied WGSL layout.
+            let dst = unsafe {
+                std::slice::from_raw_parts_mut(bodies.as_mut_ptr().cast::<u8>(), data.len())
+            };
+            dst.copy_from_slice(data);
+        });
+        if matches!(status, GpuReadbackStatus::Failed(_)) {
+            bodies.clear();
+        }
+        status
+    }
+
+    /// Discards a requested snapshot; stale callbacks cannot complete a later one.
+    pub fn cancel_readback(&mut self) -> bool {
+        let Some([retired_body, retired_aabb]) = self.readback.cancel() else {
+            return false;
+        };
+        if retired_body.as_ref() == Some(&self.body_rb) {
+            self.body_rb_valid = false;
+        }
+        if retired_aabb.as_ref() == Some(&self.aabb_rb) {
+            self.aabb_rb_valid = false;
+        }
+        true
+    }
+
     /// Native-only readback of the latest resident state without stepping. Both
     /// output allocations are reused; failure clears both outputs rather than
-    /// presenting a stale or partially copied frame. Browser hosts can make an
-    /// asynchronous staging copy through body_buffer/aabb_buffer and context().
+    /// presenting a stale or partially copied frame. This supersedes a pending
+    /// asynchronous request. Browser hosts use [`Self::request_readback_bodies`]
+    /// and [`Self::poll_readback_bodies`] from their event loop.
     pub fn readback_bodies(
         &mut self,
         bodies: &mut Vec<GpuRigidBodyRecord>,
         aabbs: &mut Vec<GpuAabbRecord>,
     ) -> bool {
+        if cfg!(target_arch = "wasm32") || !self.aabbs_valid {
+            bodies.clear();
+            aabbs.clear();
+            return self.count == 0;
+        }
+        self.cancel_readback();
         if self.count == 0 {
             bodies.clear();
             aabbs.clear();
             return true;
         }
-        if cfg!(target_arch = "wasm32") {
-            bodies.clear();
-            aabbs.clear();
-            return false;
-        }
+        self.ensure_rigid_readback_buffers();
         let mut encoder = self
             .ctx
             .device
@@ -1082,12 +1292,23 @@ impl GpuRigidBatchIntegrator {
             });
         self.encode_readback(&mut encoder);
         self.ctx.queue.submit(Some(encoder.finish()));
-        bodies.resize(self.count, GpuRigidBodyRecord::default());
-        if self.map_readback(bodies, aabbs) {
-            true
-        } else {
+        self.begin_rigid_readback();
+        let status = self.readback.poll(&self.ctx.device, true);
+        let status = self.finish_rigid_readback(aabbs, status, |count, data| {
+            bodies.resize(count, GpuRigidBodyRecord::default());
+            // SAFETY: initialized repr(C) f32 records match the copied WGSL layout.
+            let dst = unsafe {
+                std::slice::from_raw_parts_mut(bodies.as_mut_ptr().cast::<u8>(), data.len())
+            };
+            dst.copy_from_slice(data);
+        });
+        if !matches!(status, GpuReadbackStatus::Ready { .. }) {
+            self.cancel_readback();
             bodies.clear();
+            aabbs.clear();
             false
+        } else {
+            true
         }
     }
 
@@ -1118,7 +1339,9 @@ impl GpuRigidBatchIntegrator {
         aabbs: &mut Vec<GpuAabbRecord>,
     ) -> bool {
         if bodies.is_empty() || radii.is_empty() {
+            self.cancel_readback();
             self.count = 0;
+            self.aabbs_valid = true;
             aabbs.clear();
             return true;
         }
@@ -1133,9 +1356,75 @@ impl GpuRigidBatchIntegrator {
             aabbs.clear();
             return false;
         };
+        self.cancel_readback();
+        self.ensure_rigid_readback_buffers();
         self.encode_readback(&mut encoder);
         self.ctx.queue.submit(Some(encoder.finish()));
+        self.aabbs_valid = true;
         self.map_readback(bodies, aabbs)
+    }
+
+    fn begin_rigid_readback(&mut self) {
+        let body_bytes = (self.count * std::mem::size_of::<GpuRigidBodyRecord>()) as u64;
+        let aabb_bytes = (self.count * std::mem::size_of::<GpuAabbRecord>()) as u64;
+        self.readback.begin(
+            self.count,
+            (self.body_rb.clone(), body_bytes),
+            Some((self.aabb_rb.clone(), aabb_bytes)),
+        );
+    }
+
+    fn finish_rigid_readback(
+        &mut self,
+        aabbs: &mut Vec<GpuAabbRecord>,
+        status: GpuReadbackStatus,
+        write_bodies: impl FnOnce(usize, &[u8]),
+    ) -> GpuReadbackStatus {
+        match status {
+            GpuReadbackStatus::Ready { count } => {
+                let copied = if count == 0 {
+                    aabbs.clear();
+                    write_bodies(0, &[]);
+                    true
+                } else {
+                    let request = self.readback.request().unwrap();
+                    let (aabb_buffer, aabb_bytes) = request.second.as_ref().unwrap();
+                    // Acquire both views before changing either host output.
+                    if let (Ok(body_view), Ok(aabb_view)) = (
+                        request.first.0.slice(0..request.first.1).get_mapped_range(),
+                        aabb_buffer.slice(0..*aabb_bytes).get_mapped_range(),
+                    ) {
+                        aabbs.resize(count, GpuAabbRecord::default());
+                        // SAFETY: initialized repr(C) f32 AABBs match the WGSL layout.
+                        let dst = unsafe {
+                            std::slice::from_raw_parts_mut(
+                                aabbs.as_mut_ptr().cast::<u8>(),
+                                *aabb_bytes as usize,
+                            )
+                        };
+                        dst.copy_from_slice(&aabb_view[..dst.len()]);
+                        write_bodies(count, &body_view);
+                        true
+                    } else {
+                        false
+                    }
+                };
+                if copied {
+                    self.readback.complete();
+                    status
+                } else {
+                    self.cancel_readback();
+                    aabbs.clear();
+                    GpuReadbackStatus::Failed(GpuReadbackError::BufferMappingFailed)
+                }
+            }
+            GpuReadbackStatus::Failed(_) => {
+                self.cancel_readback();
+                aabbs.clear();
+                status
+            }
+            _ => status,
+        }
     }
 
     fn map_readback(
@@ -1143,64 +1432,23 @@ impl GpuRigidBatchIntegrator {
         bodies: &mut [GpuRigidBodyRecord],
         aabbs: &mut Vec<GpuAabbRecord>,
     ) -> bool {
-        let n = self.count;
-        let body_bytes = (n * std::mem::size_of::<GpuRigidBodyRecord>()) as u64;
-        let aabb_bytes = (n * std::mem::size_of::<GpuAabbRecord>()) as u64;
-        self.body_readback_ready.store(false, Ordering::Release);
-        self.aabb_readback_ready.store(false, Ordering::Release);
-        let bd = Arc::clone(&self.body_readback_ready);
-        let ad = Arc::clone(&self.aabb_readback_ready);
-        self.body_rb
-            .slice(0..body_bytes)
-            .map_async(wgpu::MapMode::Read, move |r| {
-                bd.store(r.is_ok(), Ordering::SeqCst)
-            });
-        self.aabb_rb
-            .slice(0..aabb_bytes)
-            .map_async(wgpu::MapMode::Read, move |r| {
-                ad.store(r.is_ok(), Ordering::SeqCst)
-            });
-        let polled = self
-            .ctx
-            .device
-            .poll(wgpu::PollType::wait_indefinitely())
-            .is_ok();
-        let mut copied = false;
-        if polled
-            && self.body_readback_ready.load(Ordering::Acquire)
-            && self.aabb_readback_ready.load(Ordering::Acquire)
-        {
-            // Acquire both mappings before mutating either host output.
-            if let (Ok(body_view), Ok(aabb_view)) = (
-                self.body_rb.slice(0..body_bytes).get_mapped_range(),
-                self.aabb_rb.slice(0..aabb_bytes).get_mapped_range(),
-            ) {
-                aabbs.resize(n, GpuAabbRecord::default());
-                // SAFETY: these repr(C) records consist only of f32 fields with
-                // exactly the corresponding WGSL storage-buffer layout.
-                let body_dst = unsafe {
-                    std::slice::from_raw_parts_mut(
-                        bodies.as_mut_ptr().cast::<u8>(),
-                        body_bytes as usize,
-                    )
-                };
-                let aabb_dst = unsafe {
-                    std::slice::from_raw_parts_mut(
-                        aabbs.as_mut_ptr().cast::<u8>(),
-                        aabb_bytes as usize,
-                    )
-                };
-                body_dst.copy_from_slice(&body_view[..body_dst.len()]);
-                aabb_dst.copy_from_slice(&aabb_view[..aabb_dst.len()]);
-                copied = true;
-            }
-        }
-        self.body_rb.unmap();
-        self.aabb_rb.unmap();
-        if !copied {
+        self.begin_rigid_readback();
+        let status = self.readback.poll(&self.ctx.device, true);
+        let status = self.finish_rigid_readback(aabbs, status, |count, data| {
+            let bodies = &mut bodies[..count];
+            // SAFETY: caller supplied at least count initialized f32 records.
+            let dst = unsafe {
+                std::slice::from_raw_parts_mut(bodies.as_mut_ptr().cast::<u8>(), data.len())
+            };
+            dst.copy_from_slice(data);
+        });
+        if matches!(status, GpuReadbackStatus::Ready { .. }) {
+            true
+        } else {
+            self.cancel_readback();
             aabbs.clear();
+            false
         }
-        copied
     }
 }
 
@@ -1241,18 +1489,8 @@ fn create_rigid_buffers(
         usage: wgpu::BufferUsages::STORAGE | wgpu::BufferUsages::COPY_SRC,
         mapped_at_creation: false,
     });
-    let body_rb = device.create_buffer(&wgpu::BufferDescriptor {
-        label: Some("rigid bodies readback"),
-        size: body_bytes,
-        usage: wgpu::BufferUsages::MAP_READ | wgpu::BufferUsages::COPY_DST,
-        mapped_at_creation: false,
-    });
-    let aabb_rb = device.create_buffer(&wgpu::BufferDescriptor {
-        label: Some("rigid aabbs readback"),
-        size: aabb_bytes,
-        usage: wgpu::BufferUsages::MAP_READ | wgpu::BufferUsages::COPY_DST,
-        mapped_at_creation: false,
-    });
+    let body_rb = create_readback_buffer(device, "rigid bodies readback", body_bytes);
+    let aabb_rb = create_readback_buffer(device, "rigid aabbs readback", aabb_bytes);
     let bind_group = device.create_bind_group(&wgpu::BindGroupDescriptor {
         label: Some("rigid integrate bg"),
         layout: bgl,

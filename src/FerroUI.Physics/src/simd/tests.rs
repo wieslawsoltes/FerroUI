@@ -206,3 +206,18 @@ fn radial_vector_kernels_preserve_inactive_overflow_lanes() {
         }
     }
 }
+
+#[test]
+fn particle_scalar_and_vector_kernels_update_only_the_common_prefix() {
+    for kernel in [integrate_particles_scalar, integrate_particles_soa] {
+        let mut px = [1.0, 2.0, 3.0];
+        let mut py = [1.0, 2.0];
+        let mut vx = [2.0];
+        let mut vy = [0.0, 5.0];
+        kernel(&mut px, &mut py, &mut vx, &mut vy, 0.0, 2.0, 1.0, 0.5);
+        assert_eq!(px, [2.0, 2.0, 3.0]);
+        assert_eq!(py, [1.5, 2.0]);
+        assert_eq!(vx, [2.0]);
+        assert_eq!(vy, [1.0, 5.0]);
+    }
+}

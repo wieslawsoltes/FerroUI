@@ -60,6 +60,49 @@ impl DynamicBvh {
         self.root = NULL_NODE;
     }
 
+    pub(crate) fn can_shift_origin(&self, shift: Vec2) -> bool {
+        self.nodes
+            .iter()
+            .filter(|node| node.alive)
+            .all(|node| (node.aabb.min - shift).is_finite() && (node.aabb.max - shift).is_finite())
+    }
+
+    pub(crate) fn shift_origin(
+        &mut self,
+        shift: Vec2,
+        mut tight_bounds: impl FnMut(usize) -> Aabb2,
+    ) {
+        for node in self
+            .nodes
+            .iter_mut()
+            .filter(|node| node.alive && node.is_leaf())
+        {
+            node.aabb.min -= shift;
+            node.aabb.max -= shift;
+            // Recomputed geometry may be more precise than the old translated
+            // bounds. Preserve prediction slack while enclosing the new bounds.
+            node.aabb = node
+                .aabb
+                .union(tight_bounds(node.user_index).expanded(FAT_AABB_MARGIN));
+        }
+        if self.root != NULL_NODE {
+            self.refit_bounds(self.root);
+        }
+    }
+
+    fn refit_bounds(&mut self, index: usize) -> Aabb2 {
+        let node = &self.nodes[index];
+        if node.is_leaf() {
+            return node.aabb;
+        }
+        let (left, right) = (node.left, node.right);
+        let left = self.refit_bounds(left);
+        let right = self.refit_bounds(right);
+        let bounds = left.union(right);
+        self.nodes[index].aabb = bounds;
+        bounds
+    }
+
     /// Inserts a leaf proxy for `user_index` with `tight_aabb` and returns its proxy ID.
     pub fn insert(&mut self, user_index: usize, tight_aabb: Aabb2) -> usize {
         let fat = tight_aabb.expanded(FAT_AABB_MARGIN);
@@ -224,16 +267,24 @@ impl DynamicBvh {
 
     /// Traverses the BVH along `ray` up to `max_toi`, invoking `callback(user_index, max_toi)`
     /// which returns an updated (tighter) `max_toi` when a closer hit is found.
+    /// A negative callback result stops traversal. Zero still visits other
+    /// zero-distance leaves, allowing callers to resolve ties deterministically.
     pub fn query_ray(
         &self,
         ray: Ray2,
         mut max_toi: f32,
         mut callback: impl FnMut(usize, f32) -> f32,
     ) {
-        if self.root == NULL_NODE {
+        if self.root == NULL_NODE
+            || max_toi.is_nan()
+            || max_toi < 0.0
+            || !ray.origin.is_finite()
+            || !ray.direction.is_finite()
+            || ray.direction == Vec2::ZERO
+        {
             return;
         }
-        let inv_dir = ray.inv_direction();
+        let prepared = PreparedRay::new(ray);
         // Most balanced trees fit entirely on the stack. Spill only for unusually
         // deep trees, instead of allocating for every ray in a multi-bounce cast.
         let mut stack = smallvec::SmallVec::<[usize; 64]>::new();
@@ -241,25 +292,18 @@ impl DynamicBvh {
 
         while let Some(node_id) = stack.pop() {
             let node = &self.nodes[node_id];
-            if node
-                .aabb
-                .ray_intersect(ray.origin, inv_dir, max_toi)
-                .is_none()
-            {
+            if prepared.entry(node.aabb, max_toi).is_none() {
                 continue;
             }
             if node.is_leaf() {
-                max_toi = callback(node.user_index, max_toi);
-                if max_toi <= 0.0 {
+                let limit = callback(node.user_index, max_toi);
+                if limit < 0.0 {
                     break;
                 }
+                max_toi = max_toi.min(limit);
             } else {
-                let left_hit = self.nodes[node.left]
-                    .aabb
-                    .ray_intersect(ray.origin, inv_dir, max_toi);
-                let right_hit = self.nodes[node.right]
-                    .aabb
-                    .ray_intersect(ray.origin, inv_dir, max_toi);
+                let left_hit = prepared.entry(self.nodes[node.left].aabb, max_toi);
+                let right_hit = prepared.entry(self.nodes[node.right].aabb, max_toi);
                 match (left_hit, right_hit) {
                     (Some(tl), Some(tr)) => {
                         // Visit nearer child first so max_toi shrinks quickly
@@ -549,6 +593,50 @@ impl DynamicBvh {
         }
 
         i_a
+    }
+}
+
+// Public Ray2 fields permit non-unit directions, including subnormal components.
+// Prepare reciprocals once in f64: a finite nonzero direction must never turn
+// into a parallel slab merely because its reciprocal overflows f32.
+struct PreparedRay {
+    origin: [f64; 2],
+    inverse: [f64; 2],
+}
+
+impl PreparedRay {
+    fn new(ray: Ray2) -> Self {
+        Self {
+            origin: [ray.origin.x as f64, ray.origin.y as f64],
+            inverse: [1.0 / ray.direction.x as f64, 1.0 / ray.direction.y as f64],
+        }
+    }
+
+    #[inline]
+    fn entry(&self, bounds: Aabb2, max_toi: f32) -> Option<f64> {
+        let mut near = 0.0_f64;
+        let mut far = max_toi as f64;
+        for (axis, min, max) in [
+            (0, bounds.min.x, bounds.max.x),
+            (1, bounds.min.y, bounds.max.y),
+        ] {
+            let origin = self.origin[axis];
+            let inverse = self.inverse[axis];
+            if inverse.is_infinite() {
+                if origin < min as f64 || origin > max as f64 {
+                    return None;
+                }
+            } else {
+                let first = (min as f64 - origin) * inverse;
+                let second = (max as f64 - origin) * inverse;
+                near = near.max(first.min(second));
+                far = far.min(first.max(second));
+                if near > far {
+                    return None;
+                }
+            }
+        }
+        Some(near)
     }
 }
 
