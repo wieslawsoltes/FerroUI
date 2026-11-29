@@ -8341,3 +8341,117 @@ and +0.3 % for the show.
 
 The objects made a frame by an animated progress ring and by a resized border, which the ticket
 also names, were not counted. Kept (PR 871).
+
+### 9.107 The common elements in a block of 1,024 bytes (#1503)
+
+Section 9.65 moved the common elements from the allocator's blocks of 2,048 bytes to those of
+1,792, and sections 9.67 to 9.71 to 1,280. Reads across 10,000 elements that reach the heap
+buffers of their value stores then took up to twice as long in time with the same instructions
+(`ControlRead.inherited_held` 10.4 to 11.7 ns in 0.5.0 on an Apple M1, 23.9 to 24.7 ns on main).
+Section 9.65 found the cause in the stride of the elements, not in the code: the same build with
+`Border` padded into a block of 2,048 or 4,096 bytes read at the earlier speed, at 1,536 or 1,792
+it did not. A stand-in on the M1 with the same pattern of memory read at 5.7 ns with allocations
+of 960 to 1,024 bytes (a stride of 1,024) and at 14.0 ns with 1,040 to 1,792. Padding back to
+2,048 would cost every element 60 per cent more memory; a block of 1,024 costs less than the
+1,280 of main.
+
+**The layers.** `InputElement`, the layers every element has, was 1,008 bytes, a whole block of
+1,024 before a class added a field. The layers are `repr(C)` in the order their fields are
+declared, so a small field between two words was padding, and several words held what few
+elements have. 208 bytes less:
+
+| Layer | Change | Bytes |
+| --- | --- | ---: |
+| `FerroObject` | The inheritance children, a `RefCell` of a deque (40 bytes), are made with the first child: a `OnceCell` of a box. The leaves of a tree never have one. | -32 |
+| `StyledElement` | The resource dictionary and the styles join the box of the events few elements have a handler for (now `RareState`). The implicit theme is an option cell and a flag, where a `RefCell` of a three-state enum was 32 bytes. The name is a box of one word. The small fields are together. | -72 |
+| `Visual` | The composition extras, kept once made, are a `OnceCell` of a box with the borrow flag inside. The small fields are together. | -24 |
+| `Layoutable` | The previous measure, the previous arrangement and the measure hold have no tag: `AbsentCell`, where a first coordinate that is not a number is none (a measure at a size that is not a number and an arrangement in a rectangle that is not one panic before they are kept). The two events few elements have a handler for and the subscription one of them needs are behind one word. The small fields are together. | -48 |
+| `Interactive` | The handlers of the routed events of the instance are made with the first one. | -24 |
+| `InputElement` | The effect input is an option cell. | -8 |
+
+**The classes.** With `InputElement` at 800 bytes:
+
+- *Options without a borrow flag.* A part, a timer or an owner kept as a `RefCell` of an option
+  is read by cloning and written whole: an `OptionCell`, eight bytes less each (`TemplatedControl`,
+  `ContentControl`, `ContentPresenter`, `ScrollBar`, `Slider`, `ToggleSwitch`, `AccessText`). The
+  layout thickness of `Border` and `ContentPresenter` is an `AbsentCell`.
+- *What few have, behind one word.* `Control`'s data templates join its rare state (every control,
+  -8). A button's command subscription, `IsDefault` / `IsCancel` handlers and flyout
+  subscriptions (-144). An image's variant and its two subscriptions (-88). The UTF-16 form of
+  the text of a text block, whose box is reused for the next text (-56).
+- *What a layout pass does not read, in a box made with the element.* The classes that were in
+  blocks of 1,536 and 1,792 (`ScrollContentPresenter`, `TextPresenter`, `ScrollViewer`, `TextBox`,
+  `ItemsControl` and the selecting item controls, `ComboBox`, `MenuItem`,
+  `VirtualizingStackPanel`) keep their gestures, anchors, snap points, caret and selection, undo
+  history, change notification values and subscriptions in a box of their own. The fields a
+  layout pass reads stay in the element: the extent, the viewport, the zoom, the text layout,
+  the realized elements. Each of these elements costs one allocation more, and less memory than
+  before: a scroll content presenter is a block of 1,024 and a box of 432 bytes where it was a
+  block of 1,536.
+
+Every class the default themes build most is now at most 1,024 bytes with its counts:
+
+| Element, with its counts | Bytes before | Bytes after | Block before | Block after |
+| --- | ---: | ---: | ---: | ---: |
+| `Border` | 1,248 | 1,016 | 1,280 | 1,024 |
+| `TextBlock` | 1,272 | 984 | 1,280 | 1,024 |
+| `ContentPresenter` | 1,216 | 968 | 1,280 | 1,024 |
+| `Grid` | 1,224 | 1,008 | 1,280 | 1,024 |
+| `Panel`, `StackPanel`, `Canvas` | 1,080 | 864 | 1,280 | 1,024 |
+| `Button`, `ToggleButton`, `CheckBox` | 1,264 | 888 | 1,280 | 1,024 |
+| `ContentControl`, `Label`, `ListBoxItem` | 1,096 | 864 | 1,280 | 1,024 |
+| `ScrollBar` | 1,320 | 1,016 | 1,536 | 1,024 |
+| `ScrollViewer` | 1,392 | 944 | 1,536 | 1,024 |
+| `ScrollContentPresenter` | 1,744 | 1,024 | 1,792 | 1,024 |
+| `TextBox` | 1,536 | 904 | 1,536 | 1,024 |
+| `ListBox` | 1,648 | 1,000 | 1,792 | 1,024 |
+| `ComboBox`, `MenuItem` | 1,872 | 984, 992 | 2,048 | 1,024 |
+
+`element_size_tests.rs` holds 43 classes to 1,024 bytes; its ignored test `element_sizes_report`
+prints the size and block of every layer and class.
+
+**Not padded.** A class far below 1,024 bytes (a button is 888) is kept in a block of the
+allocator's steps of 16 bytes, so its elements are not a power of two apart; the stand-in found
+896 bytes slow. Padding them to 1,024 would add memory to every element and fit the sizes to one
+allocator: Windows and Linux place blocks differently. The allocator side, a size-class arena for
+elements, would be a ticket of its own.
+
+**Measured** (macOS arm64; the machine had a load of 9 to 17 from other work):
+
+- *Direct runs* of the layers and the common controls (the first two parts) against main, dist,
+  5 rounds a side, alternating. `ControlRead[Objects=10000]` (borders, 1,016 bytes): every read
+  11 to 35 per cent faster with the same instructions, `inherited_held` 10.07 to 8.24 ns, below
+  the 10.29 ns this Mac measured in blocks of 2,048 before section 9.65. `trees::Propagation`
+  (tiles of borders, text blocks and panels): `is_visible` 416.8 to 226.3 us, six of the other
+  seven lines faster beyond their tolerance. The new `property_subsystem::ElementRead` reads
+  10,000 elements of one class: `Border` (1,016) and `Grid` (1,008) 15 to 35 per cent faster,
+  `TextBlock` (984) and `ContentPresenter` (992) 5 to 22 per cent, `Button` (888) 16 per cent
+  faster on one read and inside tolerance on the other two (+4.6 and +9.5 per cent).
+- *The reduced gate* of the whole change against main (counters, the property, tree, layout
+  and styling benchmarks), dist and release. The counter checks pass. The times of one round
+  moved with the load of the machine on both sides and decide nothing; the instructions do.
+  Over two per cent in both profiles:
+  - the elements with handlers of `layout_updated` or of the effective viewport read them
+    through their new box: `LayoutListeners.layout_updated_idle` +5.6 to +7.0 per cent,
+    `effective_viewport_moved` +3.3 to +4.1 per cent, with 1,000 such elements;
+  - taking a tree down frees the boxes made for it: `trees::Lifetime.clear` +4.2 to +5.5,
+    `Scaling.clear` and `remove_half` +2.9 to +4.4 per cent, in less time;
+  - `ScrollContent.content_resized` +2.4 per cent: the presenter reads its owner through its box.
+  A measure and an arrangement that do nothing compare the kept size or rectangle directly
+  (`AbsentCell::holds`); with the question whether one is kept first, `resize_one_leaf` was +3 per
+  cent. Two lines are over in dist only and fall in release (`Propagation.is_visible` +10.6 and
+  -0.9 per cent, `Scaling.toggle_class[Tiles=4000]` +9.0 and -5.5): code placed differently by
+  the whole-program build, in benchmarks whose elements the last two parts do not touch.
+- *The heap of a start* (`startup/controls`, 1,600 templated controls, section 9.61): 150.77 to
+  146.38 MB asked for (-2.9 per cent), in 33,698 blocks more (the boxes); 150.01 to 143.81 MB in
+  the blocks of the allocator (-4.1 per cent). The elements alone: 27.87 to 22.59 MB in their
+  blocks.
+
+**What stays as it was.** What the elements do. No public API changes; `AbsentCell` is a new
+hidden utility beside `HotValue`. The value store is not touched.
+
+**Not upstream.** Upstream has these as fields of the classes; what they hold is the same.
+
+**Tests.** `absent_cell.rs` (a cell holds none until a value is set, and after none is set, in
+the bytes of the value), `instance_data_adds_nothing_to_an_object` (`FerroObject` at 216 bytes),
+`element_size_tests.rs`. The base and control suites cover the rest.
