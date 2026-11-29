@@ -3427,6 +3427,20 @@ dependencies = [
 ]
 
 [[package]]
+name = "ferroui-web-fonts-platform-tests"
+version = "0.6.0-preview.1"
+dependencies = [
+ "ferroui-base",
+ "ferroui-direct2d",
+ "ferroui-fonts-web",
+ "ferroui-fonts-web-core",
+ "ferroui-harfbuzz",
+ "ferroui-skia",
+ "ferroui-vello",
+ "wasm-bindgen",
+]
+
+[[package]]
 name = "ferroui-win32"
 version = "0.6.0-preview.1"
 dependencies = [
