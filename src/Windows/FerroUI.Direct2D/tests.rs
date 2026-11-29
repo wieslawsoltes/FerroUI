@@ -2128,23 +2128,27 @@ fn a_variable_typeface_makes_instances_of_its_variation_space() {
     assert!(fixed.variation_settings().is_empty());
     assert!(fixed.with_variation_settings(&at(wght, 700.)).is_none());
 
-    // A variable face of the system makes instances the same way.
+    // A variable face of the system makes instances the same way: Segoe UI Variable (Windows 11),
+    // whose optical size changes the advances.
     if let Some(system) = manager.try_create_glyph_typeface(
-        "Bahnschrift",
+        "Segoe UI Variable Text",
         FontStyle::Normal,
         FontWeight::Normal,
         FontStretch::Normal,
     ) {
-        if system.variation_design().axis(wght).is_some() {
-            let heavy = system
-                .with_variation_settings(&at(wght, 700.))
+        if system.variation_design().axis(opsz).is_some() {
+            let small = system
+                .with_variation_settings(&at(opsz, 8.))
                 .expect("a system instance");
-            assert_eq!(heavy.variation_settings().try_get_value(wght), Some(700.));
+            assert_eq!(small.variation_settings().try_get_value(opsz), Some(8.));
             let (before, after) = (
                 text_advance(system, "Hamburgefonstiv"),
-                text_advance(heavy, "Hamburgefonstiv"),
+                text_advance(small, "Hamburgefonstiv"),
             );
-            assert!(after > before, "the system instance is shaped at its weight");
+            assert!(
+                (after - before).abs() > 1.,
+                "the system instance is shaped at its optical size: {before} -> {after}"
+            );
         }
     }
 }
