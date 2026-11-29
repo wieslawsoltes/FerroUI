@@ -8342,6 +8342,95 @@ and +0.3 % for the show.
 The objects made a frame by an animated progress ring and by a resized border, which the ticket
 also names, were not counted. Kept (PR 871).
 
+### 9.106 A dynamic resource of compiled markup takes its place once per parent (#1520)
+
+Every `{DynamicResource}` of compiled markup found its place through the service provider of the
+compiled context (`Place::of`):
+
+- the control template service;
+- three walks of the parents for the anchor (an element, a resource provider, a host);
+- a walk for the theme variant of its dictionary.
+
+The time attribution of #994 put this at 0.37 ms across the first window of the WinUI theme. The
+setters of one control theme and the elements of one template have the same parents, so the answer
+was the same for each of them.
+
+**How the context keeps it.** `XamlIlContext::for_stack` keeps what is computed from the parents
+and services of the context:
+
+- Every pushed entry gets an id, which names the stack below it.
+- A kind of value names the parents it looks at:
+  - theme variant providers for the variant and the control template flag;
+  - elements, resource providers and hosts for the anchor.
+- The value is kept for the stack up to the nearest such entry. The setters and the elements of a
+  template, pushed and popped above it, do not change it. Whether an entry is one is asked once per
+  entry and kind.
+- The key also has the changes of the services that are not on the stack (scoped static providers,
+  the inner service provider) and the changes of the context above it, whose stack is part of the
+  parents.
+- The key of a theme variant provider is still read for each resource. Whether the target is an
+  element stays per resource.
+- A service provider that is not a context walks as before.
+- The capture of deferred content of #1519 is keyed on the same record: the ids of the stack, its
+  pops and the counter of the changes off the stack (which also counts the root object and an
+  extension, the cases the capture needs). Its generation is derived from them, so each change
+  bumps one counter. The place of a dynamic resource adds the changes of a context above it,
+  whose stack is part of its parents. The capture does not need them: it keeps the parent
+  service provider and reads through it when the deferred content is built.
+
+**Code size.** The first version added 6.9 KB of `__text` to every application with compiled markup:
+three generic walks of the parents for the anchor in their own function, a second copy of the walk
+for the theme variant, and the cache of `for_stack` instantiated per kind. Now:
+
+- the anchor is found in one walk, which keeps the nearest element, resource provider and resource
+  host. Each parent is asked only for what can still be the anchor: a resource provider until one
+  is found, a host while there is neither. A walk that asked every parent for all three kept the
+  code smaller (2.7 KB in all) but gave back three of the four points of instructions of
+  `first_window`;
+- `StaticResourceExtension::walk_parents` is the one walk for the anchor, the theme variant
+  providers and the dictionary variant of a static resource;
+- the keeping of a value of `for_stack` is one non-generic function with a slot per kind; the
+  generic part only boxes and downcasts.
+
+That is 3.4 KB of `__text` against #1519 in the dist HelloWorld and TodoMvc of the Vello backend
+(9,943,548 to 9,946,936 bytes for HelloWorld), from 6.9 KB.
+
+A key on every push would not do: each setter of a control theme is pushed before its
+`ProvideValue` and popped after it, and the elements of a template are each pushed on the one
+before. With only the top entry skipped, the variant part was still computed 319 times for the 696
+dynamic resources of the first window of the WinUI theme. With the key on the nearest entry a kind
+looks at, it is computed 75 times; the anchor part is computed 242 times.
+
+**Measured** (macOS arm64):
+
+- The local gate, dist, 2 rounds, counters and the framework benchmarks of markup and themes,
+  against `main`:
+  - the new `themes::FirstWindowBenchmark.first_window` (a new Fluent theme, then a window of
+    eleven common controls: the setters of their control themes and their templates are made for
+    the first time) went from 3.792 ms to 3.619 ms (-4.6 %), with -2.75 % instructions;
+  - none of the other 15 lines moved beyond its tolerance; the largest change in instructions is
+    +0.65 %.
+- The same gate against #1519 (one deferred capture for the packed rows), which this change lands
+  on, with the smaller code: `first_window` -4.41 % instructions (3.451 to 3.091 ms, on a machine
+  that also ran a virtual machine and other builds); `init_winui_theme` +0.07 % instructions; none
+  of the 17 lines beyond its tolerance. Before the code was made smaller: -4.26 % and -0.04 %.
+- The first window of the WinUI theme (`set_content` and `show` of a window of 16 controls),
+  7 alternating launches each: the medians moved within the noise of the launches, from -1.2 % to
+  +0.4 % in one series of 7 and from -0.2 % to +5.0 % in another. The time is too short against
+  the noise of a launch to show a change of this size; the gate counts the instructions.
+- Paired dist start-up, the first frame, 60 rounds alternating, the medians of the paired
+  differences:
+  - `hello_window` +0.47 %;
+  - `themed_window` with Simple -5.56 % and with Fluent -1.84 %;
+  - the HelloWorld sample of the WinUI theme -0.28 %.
+  None is slower. The 95 % intervals reach from about -4 % to +4 % (Simple from -13 % to
+  +10 %): the machine ran other builds and a busy browser tab in the first 20 rounds, which were
+  not decisive.
+
+**Left as it is.** `{StaticResource}` also walks the parents for the theme variant of its
+dictionary, and its lookup by name was +0.06 ms in the attribution of #994, too small for a ticket
+there. It can take the same `for_stack` when a measurement shows it.
+
 ### 9.107 The common elements in a block of 1,024 bytes (#1503)
 
 Section 9.65 moved the common elements from the allocator's blocks of 2,048 bytes to those of
