@@ -136,7 +136,8 @@ FRAMEWORK_FILTER = (
     "trees::,layout_subsystem::,styling_subsystem::,property_subsystem::,declarative::,"
     "layout::ElementConstructionBenchmark,"
     "text::TextBlockConstraintBenchmark,text::TextBlockChangingTextBenchmark,"
-    "text::BidiScalingBenchmark"
+    "text::BidiScalingBenchmark,"
+    "themes::FirstWindowBenchmark"
 )
 # The categories of the framework benchmarks a base has to have to be measured with its own copy
 # of them; a base without one of them is measured with the candidate's.
