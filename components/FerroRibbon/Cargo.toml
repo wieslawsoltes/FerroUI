@@ -1,5 +1,5 @@
 # A workspace of its own, consumed from this repository by path, as components/FerroBoard is:
-# nothing in the FerroUI workspace depends on it, so no FerroUI application links it.
+# framework crates remain independent; applications such as Motion Studio opt in.
 [workspace]
 members = [
     "src/FerroRibbon.Core",

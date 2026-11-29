@@ -386,10 +386,11 @@ pub fn data_graph_studio() -> Element {
         .is_visible(move || wide.get() || !compact_results.get())
         .child(dynamic(move || {
             editor_version.get();
-            node_graph_editor(
+            node_graph_editor_with_chrome(
                 document.get_untracked().graph,
                 editor_registry.clone(),
                 editor_callback.clone(),
+                Rc::new(crate::graph_ribbon::editor_ribbon),
             )
         }));
     let split = grid()

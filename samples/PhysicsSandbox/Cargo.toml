@@ -4,7 +4,8 @@ default-run = "physics-sandbox"
 description = "Fluent Motion Studio showcasing interactive FerroUI controls, compositor motion, parametric node graphs, and CPU/GPU physics simulations"
 version.workspace = true
 edition.workspace = true
-rust-version.workspace = true
+# The optional application ribbon uses the current FerroRibbon component MSRV.
+rust-version = "1.93"
 license.workspace = true
 repository.workspace = true
 publish = false
@@ -32,6 +33,8 @@ ferroui-controls = { workspace = true }
 ferroui-view = { workspace = true }
 ferroui-themes-winui = { workspace = true }
 ferroui-markup-xaml = { workspace = true }
+ferroribbon = { path = "../../components/FerroRibbon/src/FerroRibbon" }
+ferroribbon-core = { path = "../../components/FerroRibbon/src/FerroRibbon.Core" }
 ferroui-desktop = { path = "../../src/FerroUI.Desktop", default-features = false, optional = true }
 ferroui-headless = { workspace = true, optional = true }
 ferroui-skia = { workspace = true, optional = true }

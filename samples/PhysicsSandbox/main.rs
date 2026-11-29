@@ -13,7 +13,9 @@ use compiled_markup::THEME_PARTS_FERROUI_THEMES_WINUI_WINUITHEME as THEME_PARTS;
 
 fn main() {
     let args: Vec<String> = std::env::args().skip(1).collect();
-    let builder = AppBuilder::configure::<Application>();
+    let builder = AppBuilder::configure::<Application>().with(std::rc::Rc::new(
+        physics_sandbox::graph_ribbon::font_options(),
+    ));
 
     #[cfg(all(target_os = "macos", feature = "quartz"))]
     let builder = builder.with(std::rc::Rc::new(
@@ -32,6 +34,7 @@ fn main() {
             app.set_requested_theme_variant(Some(ThemeVariant::dark()));
             app.styles()
                 .add(ferroui_themes_winui::WinUITheme::with_parts(None, THEME_PARTS).as_style());
+            physics_sandbox::graph_ribbon::install_theme(&app);
             let owner = Owner::new_root();
             let win = owner.with(|| {
                 let control = window()

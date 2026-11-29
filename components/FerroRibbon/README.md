@@ -6,8 +6,9 @@ layout, command controls, linked Quick Access items, menus, backstage, search,
 customization and persistence, usable from Rust and from XAML.
 
 This folder is a Cargo workspace of its own, consumed from this repository by path.
-Nothing in the FerroUI workspace depends on it, so a FerroUI application links none of
-it unless it adds `ferroribbon` itself.
+The FerroUI framework crates do not depend on it, so an application links none of it
+unless it adds `ferroribbon` itself. The unpublished Motion Studio sample opts in to
+provide native ribbon commands for its graph workspaces.
 
 | Path | Contents |
 | --- | --- |

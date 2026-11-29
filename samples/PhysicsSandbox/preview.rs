@@ -20,6 +20,8 @@ use ferroui_view::prelude::*;
 use std::error::Error;
 use std::time::Duration;
 
+mod preview_ribbon;
+
 ferroui_markup_xaml::include_compiled_xaml!();
 use compiled_markup::THEME_PARTS_FERROUI_THEMES_WINUI_WINUITHEME as THEME_PARTS;
 
@@ -35,6 +37,9 @@ enum Scenario {
     Import,
     Diagnostics,
     Outputs,
+    Ribbon,
+    RibbonSearch,
+    RibbonLayout,
 }
 
 impl Scenario {
@@ -50,8 +55,11 @@ impl Scenario {
             "import" => Ok(Self::Import),
             "diagnostics" => Ok(Self::Diagnostics),
             "outputs" => Ok(Self::Outputs),
+            "ribbon" => Ok(Self::Ribbon),
+            "ribbon-search" => Ok(Self::RibbonSearch),
+            "ribbon-layout" => Ok(Self::RibbonLayout),
             _ => Err(format!(
-                "unknown preview scenario '{value}'; expected search, find, context, insert, lifecycle, properties, defaults, import, diagnostics, or outputs"
+                "unknown preview scenario '{value}'; expected search, find, context, insert, lifecycle, properties, defaults, import, diagnostics, outputs, ribbon, ribbon-search, or ribbon-layout"
             )
             .into()),
         }
@@ -179,6 +187,9 @@ fn run_scenario(window: &Window, scenario: Scenario) -> Result<(), Box<dyn Error
         .ok_or("preview scenario could not find the transformed graph node canvas")?;
     let initial_count = nodes.children().count();
     match scenario {
+        Scenario::Ribbon => return preview_ribbon::commands(window, &canvas, &nodes),
+        Scenario::RibbonSearch => return preview_ribbon::search(window, &canvas, &nodes),
+        Scenario::RibbonLayout => return preview_ribbon::layout(window, &canvas),
         Scenario::Defaults => {
             run_defaults_scenario(window, &canvas)?;
             if nodes.children().count() != initial_count + 1 {
@@ -216,7 +227,10 @@ fn run_scenario(window: &Window, scenario: Scenario) -> Result<(), Box<dyn Error
             | Scenario::Defaults
             | Scenario::Import
             | Scenario::Diagnostics
-            | Scenario::Outputs => unreachable!(),
+            | Scenario::Outputs
+            | Scenario::Ribbon
+            | Scenario::RibbonSearch
+            | Scenario::RibbonLayout => unreachable!(),
         },
     );
     pump(100);
@@ -647,6 +661,9 @@ fn main() -> Result<(), Box<dyn Error>> {
     // Startup selection is the same path the desktop sample uses.
     std::env::set_var("FERROUI_START_PAGE", page);
     AppBuilder::configure::<Application>()
+        .with(std::rc::Rc::new(
+            physics_sandbox::graph_ribbon::font_options(),
+        ))
         .use_skia()
         .use_headless(FerroHeadlessPlatformOptions {
             use_headless_drawing: false,
@@ -663,6 +680,7 @@ fn main() -> Result<(), Box<dyn Error>> {
     }));
     app.styles()
         .add(ferroui_themes_winui::WinUITheme::with_parts(None, THEME_PARTS).as_style());
+    physics_sandbox::graph_ribbon::install_theme(&app);
     let owner = Owner::new_root();
     let window = owner.with(|| {
         window()
@@ -677,10 +695,13 @@ fn main() -> Result<(), Box<dyn Error>> {
     window.show();
     let result = (|| -> Result<(), Box<dyn Error>> {
         pump(400);
-        if let Some(scenario) = scenario {
-            run_scenario(&window, scenario)?;
-            println!("Verified editor scenario: {scenario:?}");
-        }
+        let scenario_result = scenario.map(|scenario| {
+            let result = run_scenario(&window, scenario);
+            if result.is_ok() {
+                println!("Verified editor scenario: {scenario:?}");
+            }
+            result
+        });
         let frame = window
             .get_last_rendered_frame()
             .ok_or("renderer produced no frame")?;
@@ -692,6 +713,10 @@ fn main() -> Result<(), Box<dyn Error>> {
             "Captured {page} / {} at {width}×{height}: {output}",
             if dark { "dark" } else { "light" }
         );
+        // A failed interaction still leaves its actual frame for diagnosis.
+        if let Some(result) = scenario_result {
+            result?;
+        }
         Ok(())
     })();
     window.close();

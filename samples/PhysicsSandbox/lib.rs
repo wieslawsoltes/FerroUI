@@ -4,6 +4,7 @@
 mod catalog;
 pub mod compositor_showcase;
 pub mod data_graph_studio;
+pub mod graph_ribbon;
 pub mod icons;
 pub mod live_ui_tree;
 pub mod node_graph_studio;

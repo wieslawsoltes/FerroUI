@@ -10,6 +10,8 @@ Named typography comes from the built-in WinUI TextBlock themes.
 
 ## Run
 
+Use Rust 1.93 or later, matching the native FerroRibbon component's minimum version.
+
 ```sh
 # Linux, Windows or macOS: Skia rendering.
 cargo run --profile fast-release -p physics-sandbox --bin physics-sandbox
@@ -89,22 +91,44 @@ definition for a repeatable capture or focused development session.
 
 ## Shared graph editor
 
-The editor provides native command menus, an overflowing CommandBar, a category ribbon that collapses
-when needed, and native component/parameter context menus. Double-click or F4 opens component search;
-F3 or Ctrl/Cmd+F finds an existing node. Search preserves typing focus, supports arrow/Enter/Escape
-navigation, and can insert a compatible component while wiring. Copy/paste remaps node/wire/group IDs
-in one undo transaction. Fit selection, precise NumberBox input, all-port data modifiers, and an
-optional selection inspector are documented in [the node editor guide](../../docs/nodegraph.md).
+Both graph workspaces use the actual **FerroRibbon** component from `components/FerroRibbon`, with
+its default theme layered over WinUI. The ribbon starts in **Simplified / Compact** mode and uses
+adaptive groups, native overflow, and built-in display options when space is limited.
+The graph engine remains independent of this optional application chrome.
+
+| Tab | Commands |
+| --- | --- |
+| Home | Undo/Redo, clipboard, Find, selection, portable definitions, live evaluation, Recompute, and Diagnostics. |
+| Components | Search and registry-driven category menus for the active document's component library. |
+| View | Fit, actual size, automatic layout, snap, wire presentation, profiler, and properties visibility. |
+| Selection | Properties, enabled/preview state, grouping, alignment, distribution, and deletion; available when components or wires are selected. |
+
+Quick Access starts with linked **Undo, Redo, Recompute, and Find** commands. Their availability follows
+the same command state and history as canvas shortcuts and context menus. Selecting a component reveals
+the Selection tab without changing the active tab. **Alt/F10** opens native KeyTips; **Ctrl+F1** collapses
+or restores the ribbon. **Alt+Q** focuses native ribbon search, which finds editor commands and component
+metadata, then executes the selected action through the same editor transaction path. Ribbon controls,
+search text, and Quick Access customization retain their identity while the graph evaluates.
+
+Double-click or **F4** opens the graph's connection-aware component search; **F3** or **Ctrl/Cmd+F** finds
+an existing node. Search preserves typing focus, supports arrow/Enter/Escape navigation, and can insert
+a compatible component while wiring. Copy/paste remaps node/wire/group IDs in one undo transaction.
+Fit selection, precise NumberBox input, all-port data modifiers, and the reusable
+`node_graph_editor_with_chrome` host API are documented in [the node editor guide](../../docs/nodegraph.md).
+
 F2 opens the selected component's properties and focuses its custom name. Numeric properties expose
 validated minimum/maximum/step/integer drafts with one **Apply range** transaction. Search from an
 active wire shows compatible components, and canceled node or mapper/XY gestures preserve redo.
+Properties dock to the right at a workspace width of at least 980 DIPs; smaller workspaces use a bounded
+bottom pane that reserves 128 DIPs for the canvas. Resizing preserves the form, uncommitted values, and
+keyboard focus. Native controls wrap and scroll inside the inspector without local style overrides.
 The **Input defaults** section edits unconnected values through native controls, including exact
 integer text entry. Apply and Reset each form an undoable edit; connected inputs explain that their
 saved defaults will be used after disconnection.
 
-**Definition → Insert definition from JSON**, or **Ctrl/Cmd+Shift+V**, validates a portable definition
+**Home → Definition → Insert definition**, or **Ctrl/Cmd+Shift+V**, validates a portable definition
 before inserting it as one undo transaction. Invalid JSON leaves the graph intact and keeps the
-native dialog open with its validation message. **Solution → Diagnostics**, or **F8**, lists structural
+native dialog open with its validation message. **Home → Solution → Diagnostics**, or **F8**, lists structural
 and evaluation issues. Recompute refreshes the list; choosing an issue frames its component in the
 graph.
 
@@ -161,6 +185,9 @@ FERROUI_PHYSICS_CPU_ONLY=1 cargo run -p physics-sandbox --no-default-features --
 FERROUI_PHYSICS_CPU_ONLY=1 cargo run -p physics-sandbox --no-default-features --features preview --bin physics-studio-preview -- nodegraph light graph-defaults.png 1280 800 defaults
 FERROUI_PHYSICS_CPU_ONLY=1 cargo run -p physics-sandbox --no-default-features --features preview --bin physics-studio-preview -- nodegraph dark graph-import.png 1280 800 import
 FERROUI_PHYSICS_CPU_ONLY=1 cargo run -p physics-sandbox --no-default-features --features preview --bin physics-studio-preview -- nodegraph light graph-diagnostics.png 1280 800 diagnostics
+FERROUI_PHYSICS_CPU_ONLY=1 cargo run -p physics-sandbox --no-default-features --features preview --bin physics-studio-preview -- nodegraph dark graph-ribbon.png 1600 1000 ribbon
+FERROUI_PHYSICS_CPU_ONLY=1 cargo run -p physics-sandbox --no-default-features --features preview --bin physics-studio-preview -- nodegraph light graph-ribbon-search.png 1280 800 ribbon-search
+FERROUI_PHYSICS_CPU_ONLY=1 cargo run -p physics-sandbox --no-default-features --features preview --bin physics-studio-preview -- nodegraph dark graph-ribbon-layout.png 900 700 ribbon-layout
 FERROUI_PHYSICS_CPU_ONLY=1 FERROUI_DATA_GRAPH_VIEW=results cargo run -p physics-sandbox --no-default-features --features preview --bin physics-studio-preview -- data dark graph-outputs.png 1600 1000 outputs
 FERROUI_PHYSICS_CPU_ONLY=1 FERROUI_DATA_GRAPH_TEMPLATE=geometry FERROUI_DATA_GRAPH_VIEW=results cargo run -p physics-sandbox --no-default-features --features preview --bin physics-studio-preview -- data light radial-pattern.png 1600 1000
 ```
@@ -183,6 +210,9 @@ editor scenarios and the `data` page with `FERROUI_DATA_GRAPH_VIEW=results` for 
 | `import` | Invalid JSON rejection, valid definition insertion as one Undo transaction, Redo, and focus restoration. |
 | `diagnostics` | A navigable expression error, Recompute while the dialog remains open, and navigation back to the component. |
 | `outputs` | All five examples and every named result remain usable through the native ComboBox and TextBox controls. |
+| `ribbon` | Native compact/adaptive Ribbon, linked Quick Access Undo/Redo, shortcuts from a ribbon tab, category-menu insertion, contextual Selection visibility, stable control identity, F10/Escape KeyTips, and Ctrl+F1 canvas-space recovery. |
+| `ribbon-search` | Alt+Q focus, stable native typing, component and command execution, one-step Undo/Redo, cancellation, and reopening the result popup. |
+| `ribbon-layout` | Right/bottom inspector docking and canvas bounds across a live resize, preserving the same pending name edit, focused TextBox, and Ribbon instance. |
 
 ## Validate
 
@@ -197,6 +227,9 @@ The sample's library can build without a desktop renderer. Platform renderers ar
 by the desktop features, while the preview selects headless + Skia explicitly. On memory-constrained
 build machines, `CARGO_BUILD_JOBS=1 CARGO_PROFILE_TEST_DEBUG=0 CARGO_INCREMENTAL=0` reduces compiler memory
 use without changing test assertions.
+The Ribbon platform layer needs the ICU development package and `pkg-config` on Linux, in addition to
+the selected renderer's normal prerequisites. Neither Ribbon nor its platform dependencies are added
+to the published `ferroui-nodegraph` crate.
 
 ## Source map
 
@@ -208,7 +241,8 @@ use without changing test assertions.
 | Practical control interactions | `live_ui_tree.rs`, `live_ui_tree/` |
 | Composition and physics graph workspaces | `compositor_showcase.rs`, `node_graph_studio.rs` |
 | General graph workspace and result plot | `data_graph_studio.rs`, `data_graph_studio/plot.rs` |
+| Native graph ribbon and shared command bindings | `graph_ribbon.rs`, `graph_ribbon/commands.rs`, `graph_ribbon/catalog.rs` |
 | Reusable general graph definitions | `../../src/FerroUI.NodeGraph/src/examples.rs` |
-| Reproducible visual capture | `preview.rs` |
+| Reproducible visual capture | `preview.rs`, `preview_ribbon.rs` |
 
 Engine architecture and API details: [physics](../../docs/physics.md) and [node graphs](../../docs/nodegraph.md).

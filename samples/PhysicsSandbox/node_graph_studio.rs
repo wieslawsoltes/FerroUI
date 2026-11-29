@@ -375,10 +375,11 @@ pub fn node_graph_physics_studio() -> Element {
         .clip_to_bounds(true)
         .child(dynamic(move || {
             editor_version.get();
-            node_graph_editor(
+            node_graph_editor_with_chrome(
                 editor_graph.clone(),
                 editor_registry.clone(),
                 editor_callback.clone(),
+                Rc::new(crate::graph_ribbon::editor_ribbon),
             )
         }));
     let split = grid()
