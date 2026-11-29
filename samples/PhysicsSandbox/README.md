@@ -33,12 +33,21 @@ creation for repeatable CPU runs. `FERROUI_SMOKE_EXIT_MS=1800` closes the deskto
 | `home` | Overview | Open a task-oriented entry point or choose a simulation from the catalog. |
 | `ui` | Interactive workspace | Pack and prioritize a live dispatch queue, act on notifications, dock a document inspector, or explore the inbox, drawer and approval patterns. |
 | `compositor` | Composition & effects | Edit real workspace cards, compare spring, rigid-body and harmonic motion, resize the board without replacing its controls, and opt into effect tuning. |
+| `game` | Flux Relay | Play the magnetic physics puzzle campaign: launch capsules, control fields and gravity, and deliver energy to receiver docks. All game objects are live controls. |
 | `data` | Data & geometry | Process text, analyze measurements, sample signals, generate a radial pattern, and classify data with reusable graph components. |
 | `nodegraph` | Parametric workspace | Load a complete graph preset, edit its parameters, connect ports, and inspect the live simulation in a resizable split view. |
 
 The interface examples keep motion attached to a task. A floating inspector still edits the document;
 a swipe changes the inbox; a drawer exposes usable controls. Stock controls retain their normal focus,
 keyboard, pressed, checked, and disabled behavior. Physics transforms move the existing control tree.
+
+## Flux Relay game
+
+**Flux Relay** is also a standalone sample: `cargo run -p flux-relay`. Open it in
+this studio with `FERROUI_START_PAGE=game` or choose **Games → Flux Relay**. Both
+entry points use the same control tree and game model. See the
+[game README](../FluxRelay/README.md) for rules, campaign controls, headless
+scenarios and the model-only test command.
 
 ## Live UI workflows
 

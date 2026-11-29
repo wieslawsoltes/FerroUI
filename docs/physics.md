@@ -129,6 +129,29 @@ Run the Fluent motion and simulation showcase (`samples/PhysicsSandbox`):
 cargo run --profile fast-release -p physics-sandbox
 ```
 
+### Flux Relay: a complete control-based game
+
+[`samples/FluxRelay`](../samples/FluxRelay/README.md) is a standalone magnetic
+physics puzzle game. Capsules, machinery, switches, receiver docks and the game
+shell are real FerroUI controls using the built-in WinUI theme. The game model
+uses the same rigid bodies, CCD, sensors, force fields and joints as application
+integrations, with a deterministic fixed-step loop and a UI-independent campaign.
+
+```sh
+# Standalone game.
+cargo run --profile fast-release -p flux-relay
+
+# The same game inside Motion Studio.
+FERROUI_START_PAGE=game cargo run --profile fast-release -p physics-sandbox
+
+# Game rules and actual physics solutions, without a window or UI dependencies.
+cargo test -p flux-relay --no-default-features --lib
+```
+
+The control tree retains each moving object's identity and uses render transforms
+for physics presentation. The sample documents how to keep hit testing, keyboard
+input, pause/resume and component lifecycle coherent with a live simulation.
+
 ## World lifecycle and spatial queries
 
 `BodyHandle` and `JointHandle` are generational: removing a body invalidates its
