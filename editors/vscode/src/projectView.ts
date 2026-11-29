@@ -7,8 +7,8 @@ import type { ProjectFile, ProjectInventory } from './projectInventory';
 import type { ProjectSetup } from './projectSetup';
 import { errorMessage } from './protocol';
 import { localFolders } from './workspacePaths';
+import { workspaceViewIds } from './workspaceViews';
 
-const viewId = 'ferroui.project';
 const categories = ['Cargo', 'Views', 'Assets', 'Stage Sets', 'Scenarios'] as const;
 type Category = typeof categories[number];
 const kindCategory: Record<ProjectFile['kind'], Category> = {
@@ -27,7 +27,7 @@ export class ProjectView implements vscode.TreeDataProvider<Item>, vscode.Dispos
     private readonly subscriptions: vscode.Disposable[];
 
     constructor(private readonly inventory: ProjectInventory, private readonly projects: BuiltProjects, private readonly reload: HotReload, setup: ProjectSetup) {
-        this.subscriptions = [vscode.window.createTreeView(viewId, { treeDataProvider: this, showCollapseAll: true }),
+        this.subscriptions = [vscode.window.createTreeView(workspaceViewIds.project, { treeDataProvider: this, showCollapseAll: true }),
             inventory.onDidChange(() => this.changed.fire()), projects.onDidChange(() => this.changed.fire()),
             vscode.workspace.onDidGrantWorkspaceTrust(() => this.changed.fire()),
             vscode.commands.registerCommand('ferroui.project.refresh', () => inventory.refresh()),

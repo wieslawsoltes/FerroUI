@@ -1,4 +1,5 @@
 import { choice, integer, text, tool, truth, type Schema } from './agentSchema';
+import { workspaceViewIds } from './workspaceViews';
 
 const path = { type: 'string', maxLength: 4096 };
 const location = { path, folder: path };
@@ -18,6 +19,8 @@ const formatting = record({
 }, []);
 
 export const workspaceCatalog = {
+    ferroui_workspace_view: tool('Focus Project, Diagnostics, App Sessions, or Collaboration in the active VS Code window. Returns the view ID.',
+        { view: choice(...Object.keys(workspaceViewIds)) }, ['view'], true, false),
     ferroui_workspace_files: tool('List local workspace roots and matching project files. Use the returned folder name or URI to resolve paths in a multi-root window.',
         { folder: path, glob: path, limit: integer(1, 200) }),
     ferroui_workspace_read: tool('Read the live VS Code text buffer, diagnostics, language, and opaque revision for any project file. A range uses zero-based UTF-16 positions.',

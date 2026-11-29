@@ -12,6 +12,7 @@ import type { RuntimePanels } from './runtimePanels';
 import { RuntimeMcpActions } from './runtimeMcpActions';
 import type { RuntimeViewChange } from './runtimeProtocol';
 import type { AppRuntime } from './runtimeTargets';
+import { workspaceViewIds } from './workspaceViews';
 
 class AppItem extends vscode.TreeItem {
     constructor(readonly session: RuntimeSummary) { super(session.label); }
@@ -26,7 +27,7 @@ export class AppSessions implements vscode.Disposable {
         private readonly panels: RuntimePanels, readonly simulators: IosSimulatorSessions, readonly iosDevices: IosDeviceSessions, readonly android: AndroidSessions,
         readonly browser: BrowserSessions) {
         this.mcp = new RuntimeMcpActions(connections);
-        const view = vscode.window.createTreeView<AppItem>('ferroui.appSessions', { treeDataProvider: {
+        const view = vscode.window.createTreeView<AppItem>(workspaceViewIds.app_sessions, { treeDataProvider: {
             onDidChangeTreeData: this.changed.event,
             getChildren: item => item ? [] : this.connections.targets().map(session => this.item(session)),
             getTreeItem: item => item,
@@ -55,7 +56,7 @@ export class AppSessions implements vscode.Disposable {
             && vscode.commands.executeCommand(`ferroui.hotReload.${name}`, session.app_session));
         this.subscriptions = [view, view.onDidChangeVisibility(({ visible }) => { if (visible) refresh(); }),
             reload.onDidChangeRuns(refresh), connections.onDidChange(refresh), connections.onDidChangeDebugger(() => this.changed.fire()),
-            vscode.commands.registerCommand('ferroui.showAppSessions', () => vscode.commands.executeCommand('ferroui.appSessions.focus')),
+            vscode.commands.registerCommand('ferroui.showAppSessions', () => vscode.commands.executeCommand(`${workspaceViewIds.app_sessions}.focus`)),
             new DeviceAppCommands(simulators, iosDevices, android, runtime => this.open(runtime)),
             new BrowserAppCommands(browser, runtime => this.open(runtime)),
             command('preview', session => this.open(session.runtime)),

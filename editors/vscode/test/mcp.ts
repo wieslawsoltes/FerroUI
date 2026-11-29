@@ -93,6 +93,8 @@ export async function verifyMcp(document: vscode.TextDocument): Promise<void> {
     try {
         const { tools } = await request<{ tools: { name: string }[] }>('tools/list');
         assert.ok(tools.some(tool => tool.name === 'designer_place'));
+        assert.ok(tools.some(tool => tool.name === 'ferroui_workspace_view'));
+        assert.match((await invoke('ferroui_workspace_view', { view: 'project' })).content[0]?.text ?? '', /allowWrites/);
         assert.ok(tools.some(tool => tool.name === 'ferroui_runtime_source'));
         assert.ok(tools.some(tool => tool.name === 'ferroui_runtime_templates'));
         assert.ok(tools.some(tool => tool.name === 'ferroui_runtime_template_source'));

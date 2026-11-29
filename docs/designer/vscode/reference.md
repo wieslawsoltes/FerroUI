@@ -32,6 +32,7 @@ Use **FerroUI Designer in VS Code** to reach a managed app, attached runtime, mo
 
 | Task | Tools |
 | --- | --- |
+| Open a workspace view | Call `ferroui_workspace_view` with `view` set to `project`, `diagnostics`, `app_sessions`, or `collaboration`. The selected view opens in its current dock and the tool returns its ID. Enable `ferroui.mcp.allowWrites` to let agents change workbench focus. |
 | Find source and language information | `ferroui_project_files`, `ferroui_workspace_files`, `ferroui_workspace_read`, and `ferroui_workspace_language`. Edits and file actions use `ferroui_workspace_create`, `ferroui_workspace_edit`, and `ferroui_workspace_file`. |
 | Find reusable project definitions | `ferroui_project_library` accepts a workspace `folder`, a text `query`, and `offset` and `limit` for paging. Pass a returned `entry` to `designer_open_project_definition` with `destination` set to `preview` or `source`. Opening a definition requires `ferroui.mcp.allowWrites` because it changes the active editor. |
 | Import a workspace asset | Call `ferroui_project_plan_asset_import` with `source` and `destination` paths in the same workspace folder. Pass `folder` when needed to disambiguate. Use the same arguments and the returned `review` with `ferroui_project_import_asset` to create the copy. Prepare a new review if the bytes or path change. |

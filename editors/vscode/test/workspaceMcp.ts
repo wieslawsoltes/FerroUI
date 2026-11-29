@@ -13,12 +13,22 @@ export async function verifyWorkspaceMcp({ invoke, content }: McpFixture): Promi
     const manifest = '[package]\nname = "mcp-project"\nversion = "0.1.0"\nedition = "2021"\n';
     const first = content<BufferState>(await invoke('ferroui_workspace_create', { path: cargo, source: manifest }));
     const second = content<BufferState>(await invoke('ferroui_workspace_create', { path: main, source: original, open: true }));
+    for (const [view, id] of [
+        ['project', 'ferroui.project'],
+        ['diagnostics', 'ferroui.diagnostics'],
+        ['app_sessions', 'ferroui.appSessions'],
+        ['collaboration', 'ferroui.collaboration'],
+    ]) {
+        assert.deepEqual(content(await invoke('ferroui_workspace_view', { view })), { view, id });
+    }
+    assert.equal((await invoke('ferroui_workspace_view', { view: 'explorer' })).isError, true);
     assert.ok((await invoke('ferroui_workspace_create', { path: main, source: 'overwrite' })).isError);
     const { files } = content<{ files: { path: string }[] }>(await invoke('ferroui_workspace_files', { glob: 'McpProject/**/*' }));
     assert.ok(files.some(file => file.path.replaceAll('\\', '/') === main));
     const start = original.indexOf('🧭');
     const range = { start: { line: 0, character: start }, end: { line: 0, character: start + 2 } };
     const read = async (file: string) => content<BufferState>(await invoke('ferroui_workspace_read', { path: file }));
+    assert.equal((await read(main)).revision, second.revision, 'Focusing workspace views preserves the editor buffer');
     const selected = content<BufferState>(await invoke('ferroui_workspace_read', { path: main, range }));
     assert.equal(selected.source, '🧭');
     const filesToEdit = [{ path: main, expected_revision: second.revision, edits: [{ range, newText: 'FerroUI' }] },

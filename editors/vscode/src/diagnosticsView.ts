@@ -10,8 +10,8 @@ import { readRuntimeDiagnostics, runtimeLogText, type RuntimeFrameStats, type Ru
 import type { RuntimeSourceEditor } from './runtimeSource';
 import type { RuntimeProfiles } from './runtimeProfiles';
 import { isWorkspaceFile } from './workspacePaths';
+import { workspaceViewIds } from './workspaceViews';
 
-const viewId = 'ferroui.diagnostics';
 const captions = { applied: 'Reloaded in place', rejected: 'Edit rejected', rebuilt: 'Candidate activated', buildFailed: 'Candidate failed',
     superseded: 'Superseded by a newer save', stopped: 'Session stopped' };
 const frameCaptions = { pending: 'Waiting for a native frame', rendered: 'Native frame rendered', noSceneUpdate: 'No scene drew in this batch',
@@ -34,7 +34,7 @@ export class DiagnosticsView implements vscode.TreeDataProvider<Item>, vscode.Di
     constructor(private readonly history: ReloadHistory, private readonly runtimes: RuntimeConnections, private readonly source: RuntimeSourceEditor,
         private readonly designer: DesignerWorkbench, profiles: RuntimeProfiles) {
         this.profile = new DiagnosticsProfile(profiles);
-        const view = vscode.window.createTreeView(viewId, { treeDataProvider: this, showCollapseAll: true });
+        const view = vscode.window.createTreeView(workspaceViewIds.diagnostics, { treeDataProvider: this, showCollapseAll: true });
         this.subscriptions = [view, this.profile, profiles.onDidChange(() => this.changed.fire()),
             view.onDidChangeVisibility(({ visible }) => { if (visible) this.refresh(); }),
             history.onDidChange(() => this.refresh()), runtimes.onDidChange(() => this.refresh()),

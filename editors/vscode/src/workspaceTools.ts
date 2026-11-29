@@ -7,6 +7,7 @@ import { asPosition, exactRange, wireRange } from './textDocument';
 import type { WorkspaceTool } from './workspaceCatalog';
 import { queryLanguage, type LanguageQuery } from './workspaceLanguage';
 import { localFolders, newWorkspaceFile, resolveWorkspaceFile, workspaceFolders } from './workspacePaths';
+import { workspaceViewIds, type WorkspaceView } from './workspaceViews';
 import { xamlLanguage } from './xamlServer';
 
 const maxSource = 1024 * 1024;
@@ -26,6 +27,13 @@ interface FileAction extends Location {
 export class WorkspaceTools {
     async call(tool: WorkspaceTool, args: unknown, signal: AbortSignal): Promise<unknown> {
         switch (tool) {
+            case 'ferroui_workspace_view': {
+                const { view } = args as { view: WorkspaceView };
+                const id = workspaceViewIds[view];
+                signal.throwIfAborted();
+                await vscode.commands.executeCommand(`${id}.focus`);
+                return { view, id };
+            }
             case 'ferroui_workspace_files':
                 return this.list(args as { folder?: string; glob?: string; limit?: number }, signal);
             case 'ferroui_workspace_read': {

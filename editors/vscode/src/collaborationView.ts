@@ -1,6 +1,7 @@
 import * as vscode from 'vscode';
 import type { CollaborationDocument } from './collaborationDocument';
 import type { RoomMember, RoomStatus } from './collaborationProtocol';
+import { workspaceViewIds } from './workspaceViews';
 
 const phases: Record<RoomStatus['phase'], [string, string]> = {
     connected: ['Connected', 'pass'], synchronizing: ['Synchronizing', 'sync'], reconnecting: ['Reconnecting', 'debug-disconnect'],
@@ -16,7 +17,7 @@ export class CollaborationView implements vscode.Disposable {
     private readonly view: vscode.TreeView<RoomItem>;
 
     constructor(private readonly rooms: () => readonly CollaborationDocument[]) {
-        this.view = vscode.window.createTreeView<RoomItem>('ferroui.collaboration', { showCollapseAll: false, treeDataProvider: {
+        this.view = vscode.window.createTreeView<RoomItem>(workspaceViewIds.collaboration, { showCollapseAll: false, treeDataProvider: {
             onDidChangeTreeData: this.updated.event,
             getChildren: item => item ? this.details(item.room) : this.rooms().map(room => this.roomItem(room)),
             getTreeItem: item => item,
@@ -29,7 +30,7 @@ export class CollaborationView implements vscode.Disposable {
         this.updated.fire();
     }
 
-    show(): Thenable<unknown> { return vscode.commands.executeCommand('ferroui.collaboration.focus'); }
+    show(): Thenable<unknown> { return vscode.commands.executeCommand(`${workspaceViewIds.collaboration}.focus`); }
 
     private roomItem(room: CollaborationDocument): RoomItem {
         const status = room.current;
