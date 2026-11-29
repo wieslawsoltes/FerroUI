@@ -14,5 +14,8 @@ categories.workspace = true
 [lib]
 path = "lib.rs"
 
+[dependencies]
+ferroui-system.workspace = true
+
 [package.metadata.release]
 group = "markup"

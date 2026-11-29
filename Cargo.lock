@@ -2501,6 +2501,9 @@ dependencies = [
 [[package]]
 name = "ferroui-markup-syntax"
 version = "0.6.0-preview.1"
+dependencies = [
+ "ferroui-system",
+]
 
 [[package]]
 name = "ferroui-markup-xaml"
