@@ -56,6 +56,31 @@ async function stopObserving(frame: Frame, type: PointerEventKind) {
     }, type).catch(() => undefined);
 }
 
+export async function observeEscape(frame: Frame) {
+    const probe = await frame.evaluateHandle(() => {
+        const controller = new AbortController();
+        const receipt = { count: 0, last: undefined as { target: string; trusted: boolean } | undefined };
+        window.addEventListener('keydown', event => {
+            if (event.key !== 'Escape') return;
+            receipt.count++;
+            receipt.last = {
+                target: event.target instanceof Element ? event.target.id || event.target.localName : '',
+                trusted: event.isTrusted,
+            };
+        }, { capture: true, signal: controller.signal });
+        return { controller, receipt };
+    }).catch(() => undefined);
+    return async () => {
+        if (!probe) return null;
+        try {
+            return await probe.evaluate(({ controller, receipt }) => {
+                controller.abort();
+                return receipt;
+            }).catch(() => null);
+        } finally { await probe.dispose().catch(() => {}); }
+    };
+}
+
 interface DragOptions { route: string; cancel?: boolean; hold?: () => Promise<void> }
 
 export async function drag(pointer: WorkbenchPointer, origin: () => Promise<Point>, target: () => Promise<Point>,

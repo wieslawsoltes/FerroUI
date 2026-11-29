@@ -8,7 +8,7 @@ import { verifyInstalledTimelineKeyboard } from './installedTimelineKeyboard';
 import { windowsPointer } from './installedWindowsPointer';
 import { until } from './wait';
 import { openWorkbench, visibleFrame } from './workbench';
-import { drag, point, rendererPointer, type WorkbenchPointer } from './workbenchMouse';
+import { drag, observeEscape, point, rendererPointer, type WorkbenchPointer } from './workbenchMouse';
 import { choosePlacementItem } from './workbenchPlacement';
 
 export async function verifyInstalledGestures(workspace: vscode.WorkspaceFolder, profile: string, mode: 'full' | 'placement'): Promise<void> {
@@ -87,11 +87,19 @@ async function verifyPlacement(page: Page, document: vscode.TextDocument, pointe
     async function verifyCancellation(route: string, destination: Frame, marker: Locator, landing: typeof canvasTarget,
         focus?: () => Promise<void>): Promise<void> {
         const revision = document.version;
-        await drag(pointer, toolboxOrigin, landing, toolbox, destination, marker, { route, cancel: true, hold: focus });
-        await marker.waitFor({ state: 'hidden' });
-        await delay(350);
-        assert.equal(document.version, revision, `${route} changed the source revision after Escape and release`);
-        assert.equal(document.getText(), original);
+        const observers = await Promise.all([toolbox, destination, page.mainFrame()].map(observeEscape));
+        let passed = false;
+        try {
+            await drag(pointer, toolboxOrigin, landing, toolbox, destination, marker, { route, cancel: true, hold: focus });
+            await marker.waitFor({ state: 'hidden' });
+            await delay(350);
+            assert.equal(document.version, revision, `${route} changed the source revision after Escape and release`);
+            assert.equal(document.getText(), original);
+            passed = true;
+        } finally {
+            const [source, destinationInput, workbench] = await Promise.all(observers.map(stop => stop()));
+            if (!passed) console.error(`${route} Escape delivery ${JSON.stringify({ source, destination: destinationInput, workbench })}`);
+        }
     }
     await verifyCancellation('Toolbox to canvas cancellation', canvas, hint, canvasTarget);
     if (full) {
