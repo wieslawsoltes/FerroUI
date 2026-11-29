@@ -308,6 +308,8 @@ export const agentCatalog = {
             kind: choice('click', 'scroll', 'text', 'key'), x: unit, y: unit, dx: wheel, dy: wheel,
             text: { type: 'string', maxLength: 8192 }, key: { type: 'string', maxLength: 64 },
         } } }, ['session', 'expected_revision', 'input'], true, false),
+    designer_canvas_keyboard: tool('Focus the first available control in Design, send a native key gesture such as Tab or Enter, or send text. Returns the accessible name and role and the new frame revision. Read the current revision and keyboard_available from designer_wait.',
+        { ...frame, input: keyboardInputSchema }, ['session', 'expected_revision', 'input'], true, false),
     designer_select: tool('Select one source node, ordered source nodes, or one runtime object in the canvas, Outline and Properties.',
         { ...frame, node, selection: { type: 'array', items: node, maxItems: 128 }, inspector_id: node, reveal_source: truth },
         ['session', 'expected_revision'], true, false),

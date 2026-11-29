@@ -4,6 +4,7 @@ import { verifyDictionaryExtraction } from './dictionaryExtractionMcp';
 import { verifyFileMoveMcp } from './fileMoveMcp';
 import * as vscode from 'vscode';
 import { verifyCanvasInteraction, verifyCanvasScroll } from './canvasInteraction';
+import { verifyCanvasKeyboard } from './canvasKeyboard';
 import { verifyCanvasGuides } from './canvasGuidesMcp';
 import { verifyCanvasSnapping } from './canvasSnappingMcp';
 import { verifySpacing } from './spacingMcp';
@@ -143,6 +144,8 @@ export async function verifyMcp(document: vscode.TextDocument): Promise<void> {
             expected_revision: 1, expected_sequence: 1, input: { type: 'text', text: 'Draft' } })).content[0]?.text ?? '', /allowWrites/);
         assert.match((await invoke('designer_hosted_keyboard', { session: 1, expected_generation: 1,
             expected_revision: 1, expected_sequence: 1, input: { kind: 'focus' } })).content[0]?.text ?? '', /allowWrites/);
+        assert.match((await invoke('designer_canvas_keyboard', { session: 1, expected_revision: 1,
+            input: { kind: 'focus' } })).content[0]?.text ?? '', /allowWrites/);
         const guideWrite = { session: 1, expected_revision: 0, expected_epoch: 0, edit: { action: 'clear' } };
         assert.match((await invoke('designer_canvas_guides_edit', guideWrite)).content[0]?.text ?? '', /allowWrites/);
         assert.match((await invoke('designer_stage_input', { session: 1, stage: 1, expected_epoch: 0,
@@ -404,6 +407,7 @@ export async function verifyMcp(document: vscode.TextDocument): Promise<void> {
             expected_revision: interactRevision, index: 1 }));
         assert.deepEqual(selected.blocks.map(block => block.active), [false, true]);
         await verifyCanvasScroll({ invoke, content });
+        await verifyCanvasKeyboard({ invoke, content });
         await verifyWorkspaceMcp({ invoke, content });
         await verifyProjectMcp({ invoke, content });
         await verifyScenarioMcp({ invoke, content });

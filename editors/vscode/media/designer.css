@@ -222,7 +222,7 @@ main:has(.drop-hint:not([hidden])) .selection-label { visibility: hidden; }
     .stage { padding: 16px; }
     .toolbar { gap: 3px; padding-inline: 5px; }
     .segments button { padding-inline: 6px; }
-    .canvas-tools { gap: 2px; }
+    .canvas-tools { flex-wrap: wrap; gap: 2px; }
     .zoom-controls, .dock-tools { padding-inline-start: 2px; }
     #dimensions { display: none; }
 }

@@ -576,6 +576,10 @@ export class AgentTools {
             case 'designer_canvas_input':
                 await panel.interact(args.expected_revision, args.input as CanvasInteraction, signal);
                 return describe(panel);
+            case 'designer_canvas_keyboard': {
+                const focus = await panel.keyboard(args.expected_revision, args.input as KeyboardInput, signal);
+                return { ...describe(panel), focus };
+            }
             case 'designer_select': {
                 const frame = { session: panel.session, token: args.expected_revision };
                 if (!panel.canUse(frame)) throw new Error('Read the current outline before selecting.');
@@ -790,6 +794,7 @@ function describe(panel: DesignerPanel) {
         active: range.start.line === active?.line && range.start.character === active.character })) ?? [];
     return { session: panel.session, uri: panel.document.uri.toString(), language: panel.language, version: panel.document.version,
         revision: panel.currentToken ?? null, selected: panel.selectedNode?.id ?? null, selection: panel.selectedIds,
+        keyboard_available: panel.keyboardAvailable,
         inspected: panel.runtimeSelection?.inspector_id ?? null, dirty: panel.document.isDirty,
         viewport: panel.dimensions, status: panel.status ?? snapshot?.renderError ?? 'Ready', notices: snapshot?.notices ?? [], blocks,
         available_themes: panel.supportsHighContrastTheme ? ['light', 'dark', 'high_contrast'] : ['light', 'dark'],

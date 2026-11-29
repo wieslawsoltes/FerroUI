@@ -52,12 +52,12 @@ export class PreviewInteraction {
         this.confirmedMode = mode;
         this.select.setAttribute('aria-pressed', String(mode === 'select'));
         this.interact.setAttribute('aria-pressed', String(mode === 'interact'));
-        this.form.hidden = mode !== 'interact';
     }
 
-    setAvailable(available: boolean): void {
+    setAvailable(available: boolean, keyboard: boolean): void {
         this.available = available;
         this.interact.disabled = !available;
         this.submit.disabled = !available;
+        this.form.hidden = this.mode !== 'interact' || keyboard;
     }
 }

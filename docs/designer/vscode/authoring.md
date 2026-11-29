@@ -130,7 +130,17 @@ A XAML move removes the vacated lines when the controls occupy their own lines. 
 
 Switch Outline to **Visual**, **Logical**, or **Combined** to inspect constructed controls and template parts. Source-backed editing requires an authored control. **Studio → Layers** lets you hide, lock, or isolate controls in the design session. Use Undo for authored changes. Layer flags and viewport navigation use local designer state.
 
-Use the size button to change logical width, height, preset, or theme. With the canvas focused, press `0` to fit, `1` for actual size, `+` or `−` to zoom, and hold Space while dragging to pan. The zoom menu includes **Fit selection**. Use **Interact** and its input bar for clicks, scroll, text, and key gestures.
+Use the size button to change logical width, height, preset, or theme. With the canvas focused, press `0` to fit, `1` for actual size, `+` or `−` to zoom, and hold Space while dragging to pan. The zoom menu includes **Fit selection**.
+
+### Use the native Design preview
+
+1. Switch to **Interact**. Click a control to use it, or scroll over the view to exercise its native scroll containers.
+2. Choose the keyboard icon labeled **Keyboard input for Design**. The preview keeps its current native focus or focuses the first tab stop. The focus badge gives the control name and role.
+3. Press Tab or Shift+Tab to move through native controls. Type directly into a field and use Enter or Space to activate focused controls. Press Escape to return to the Design toolbar or choose **Select** to resume authoring.
+
+These interactions are available for XAML and supported RSX previews. Typing changes the preview instance. Source edits or a change of view end keyboard capture. The previous image remains visible until the next frame is ready. Earlier preview helpers offer the **Send** bar for text and key gestures after you click a native control. [MCP workflow](reference.md#use-design-keyboard-input-with-mcp)
+
+![Design in Interact mode beside the XAML source. The keyboard icon is active. The focus badge identifies the review note field, with the typed note and checked approval visible in the preview.](../images/vscode-design-keyboard.png)
 
 ### Keep layer state during edits
 

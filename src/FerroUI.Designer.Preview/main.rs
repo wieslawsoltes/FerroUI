@@ -289,6 +289,8 @@ fn respond(
             .map_err(|error| error.to_string()).and_then(|request| serialize(studio::present(renderer.as_mut().ok_or("Open a designer first")?, request))),
         "canvasInput" => serde_json::from_value(message["params"].clone())
             .map_err(|error| error.to_string()).and_then(|request| serialize(interaction::input(renderer.as_mut().ok_or("Open a designer first")?, request))),
+        "canvasKeyboard" => serde_json::from_value(message["params"].clone())
+            .map_err(|error| error.to_string()).and_then(|request| serialize(interaction::keyboard(renderer.as_mut().ok_or("Open a designer first")?, request))),
         "studioQuery" => serde_json::from_value::<studio::Query>(message["params"].clone())
             .map_err(|e| e.to_string())
             .and_then(|query| {

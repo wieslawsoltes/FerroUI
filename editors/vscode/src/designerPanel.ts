@@ -13,6 +13,7 @@ import { previewSourceUri } from './includedSource';
 import { LayerViews } from './layerViews';
 import type { LayerTransfer } from './layerHistory';
 import { NativePreview } from './nativePreview';
+import type { KeyboardInput } from './previewKeyboardProtocol';
 import { RustTemplateScopes } from './rustTemplateScopes';
 import { DEFAULT_VIEWPORT, errorMessage, isViewport, withViewportTheme, type Asset, type CanvasSnapshot, type DragMessage, type DropHint, type FrameTarget, type FromDesigner, type Language, type NodeOperation, type NodeTarget, type Operation, type Placement, type Snapshot, type Source, type ToDesigner, type Viewport } from './protocol';
 import { applyTextEdits, asPosition, asRange, exactRange, offsetAfterChanges, sourceOf } from './textDocument';
@@ -20,7 +21,7 @@ import type { TimelinePreviewPose, TimelineTargetOverrides } from './timelinePro
 import type { SpacingCatalog, SpacingDraft, SpacingRequest, SpacingResponse } from './spacingProtocol';
 import { designerHtml, webviewOptions } from './view';
 import type { EditResult, Inspection, InspectionTarget, PublishedAsset, PublishedAssetInput, Range, ResourceRow, RuntimeRow, RuntimeTreeMode } from './protocol';
-import type { CanvasAction, CanvasFocusOrder, CanvasInteraction, CanvasPresentation, DefinitionNavigation, DesignDataPresentation, DesignerViewState, ResizeGesture, RustTemplateNavigation, StudioPresentation } from './protocol';
+import type { CanvasAction, CanvasFocusOrder, CanvasInteraction, CanvasKeyboardRequest, CanvasPresentation, DefinitionNavigation, DesignDataPresentation, DesignerViewState, ResizeGesture, RustTemplateNavigation, StudioPresentation } from './protocol';
 import { isInside } from './workspacePaths';
 
 const mappedStudioEdits = new Set(['designer_selection_layout_edit', 'designer_property', 'designer_grid_track_edit',
@@ -138,6 +139,7 @@ export class DesignerPanel implements vscode.Disposable {
         this.subscriptions.push(
             panel.onDidDispose(() => { this.dispose(); onClose(); }),
             panel.onDidChangeViewState(() => {
+                if (!panel.active) this.post({ type: 'releaseKeyboard' });
                 if (panel.visible && !visible) {
                     this.syncCanvas();
                     void this.render();
@@ -305,6 +307,10 @@ export class DesignerPanel implements vscode.Disposable {
         if (frame && !this.disposed && !this.document.isClosed
             && frame.token === this.generation && frame.version === this.document.version) return frame.token;
         return undefined;
+    }
+
+    get keyboardAvailable(): boolean {
+        return this.currentToken !== undefined && this.frame?.canvas.keyboardScope !== undefined;
     }
 
     get selectedIds(): readonly number[] { return this.runtime ? [] : this.selection; }
@@ -778,7 +784,7 @@ export class DesignerPanel implements vscode.Disposable {
             }
             return;
         }
-        const presentation = await this.present(token, signal, (client, next) => client.studioPresent(token, next, name, args, this.studioSelection(selection)), true,
+        const presentation = await this.present(token, signal, (client, next) => client.studioPresent(token, next, name, args, this.studioSelection(selection)), 'studio',
             presentation => {
                 if (name === 'designer_design_data_edit') this.rememberDesignData(args);
                 if (name === 'designer_layer' && action.action === 'reset') this.layers.reset(view?.activeBlock ?? null);
@@ -863,17 +869,40 @@ export class DesignerPanel implements vscode.Disposable {
 
     async interact(token: number, action: CanvasInteraction, signal: AbortSignal): Promise<void> {
         if (!this.frame?.canvas.interactive) throw new Error('Open an interactive native preview first.');
-        await this.present(token, signal, (client, next) => client.canvasInput(token, next, action), false);
+        await this.present(token, signal, (client, next) => client.canvasInput(token, next, action), 'interaction');
     }
 
-    private async present(token: number, signal: AbortSignal,
-        update: (client: NativePreview, next: number) => Promise<CanvasPresentation>, syncSelection: boolean,
-        accepted?: (presentation: CanvasPresentation) => void): Promise<CanvasPresentation | undefined> {
+    async keyboard(token: number, input: KeyboardInput, signal: AbortSignal) {
+        if (this.frame?.canvas.keyboardScope === undefined) throw new Error('Open a Design preview with keyboard input support.');
+        const result = await this.present(token, signal, (client, next) => client.canvasKeyboard(token, next, input), 'interaction');
+        if (!result || this.currentToken !== token + 1) throw new Error('The design changed during keyboard input.');
+        return result.focus;
+    }
+
+    private async respondKeyboard({ scope, request, input, token }: CanvasKeyboardRequest): Promise<void> {
+        const reply = { type: 'keyboardResult', scope, request } as const;
+        try {
+            const frame = this.frame;
+            if (!this.panel.active || !frame || frame.canvas.keyboardScope !== scope) {
+                throw new Error('Focus the current Design preview before sending keys.');
+            }
+            const focus = await this.keyboard(token, input, AbortSignal.timeout(15_000));
+            this.post({ ...reply, focus });
+        } catch (error) {
+            this.post({ ...reply, error: errorMessage(error) });
+        }
+    }
+
+    private async present<T extends CanvasPresentation>(token: number, signal: AbortSignal,
+        update: (client: NativePreview, next: number) => Promise<T>, kind: 'interaction' | 'studio',
+        accepted?: (presentation: T) => void): Promise<T | undefined> {
         const frame = this.frame;
         if (!frame || !this.canUse({ session: this.session, token })) throw new Error('Read the current designer revision before updating the preview.');
+        // Frame tokens advance on input. The keyboard scope follows the mounted view.
+        const keyboardScope = kind === 'interaction' ? frame.canvas.keyboardScope : undefined;
         this.editing = true;
         this.changed.fire();
-        this.post({ type: 'pending' });
+        this.post({ type: 'pending', keyboardScope });
         try {
             const client = await this.getClient();
             signal.throwIfAborted();
@@ -893,10 +922,12 @@ export class DesignerPanel implements vscode.Disposable {
                 definitionSelection: presentation.definitionScope == null ? undefined : presentation.selection };
             const canvasNodes = nodes.map(({ id, label, name, bounds, canMove, selectable }) => ({ id, label, name, bounds, canMove, selectable }));
             const guideAnchor = this.guideAnchor(snapshot, presentation.definitionScope);
-            this.frame = { ...frame, token: next, snapshot, guideAnchor, canvas: { ...frame.canvas, ...snapshot, nodes: canvasNodes } };
+            this.frame = { ...frame, token: next, snapshot, guideAnchor,
+                canvas: { ...frame.canvas, ...snapshot, nodes: canvasNodes,
+                    keyboardScope: frame.canvas.keyboardScope === undefined ? undefined : keyboardScope ?? next } };
             this.generation = next;
             this.runtime = undefined;
-            if (syncSelection) {
+            if (kind === 'studio') {
                 this.selection = presentation.selection;
                 this.selected = this.selection.at(-1);
             }
@@ -1082,6 +1113,7 @@ export class DesignerPanel implements vscode.Disposable {
                 rsxStateTriggers: Boolean(client.capabilities.rsxStateTriggers),
                 rsxPropertyTransitions: Boolean(client.capabilities.rsxPropertyTransitions),
                 canvas: { ...snapshot, nodes, highContrastTheme, interactive: Boolean(client.capabilities.canvasInteraction && snapshot.image),
+                    keyboardScope: client.capabilities.canvasKeyboard && snapshot.image ? token : undefined,
                     focusOrderAvailable: Boolean(client.capabilities.canvasFocusOrder && snapshot.image),
                     spacingAvailable: Boolean(client.capabilities.spacingHelpers && snapshot.image),
                     wrapAvailable: Boolean(client.capabilities.selectionWrapping && snapshot.image) } };
@@ -1122,6 +1154,10 @@ export class DesignerPanel implements vscode.Disposable {
 
     private async message(message: FromDesigner): Promise<void> {
         if (this.disposed || !message) return;
+        if (message.type === 'keyboard') {
+            await this.respondKeyboard(message);
+            return;
+        }
         if (message.type === 'ready') {
             this.ready = true;
             this.syncCanvas();

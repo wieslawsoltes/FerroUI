@@ -1,4 +1,5 @@
 import type { CanvasAction, CanvasSnapshot, DesignerViewState, FrameTarget, FromDesigner, RuntimeRow, ToDesigner } from '../src/protocol';
+import type { PreviewKeyboardResult } from '../src/previewKeyboardProtocol';
 import { templateLabels } from '../src/itemTemplateLabels';
 import { Artboard } from './artboard';
 import { CanvasDrag } from './canvasDrag';
@@ -12,6 +13,7 @@ import { anchorPopover, element } from './dom';
 import { FocusOverlay } from './focusOverlay';
 import { SpacingOverlay } from './spacingOverlay';
 import { PreviewInteraction } from './previewInteraction';
+import { QueuedPreviewKeyboard } from './queuedPreviewKeyboard';
 import { ViewportMenu } from './viewportMenu';
 
 declare function acquireVsCodeApi(): { postMessage(message: FromDesigner): void; setState(state: DesignerViewState): void };
@@ -49,6 +51,8 @@ let applying = false;
 let sourceKey: string | undefined;
 let editError: string | undefined;
 let tab: 'preview' | 'counterpart' = 'preview';
+let keyboardScope: number | undefined;
+let keyboardReply: PreviewKeyboardResult | undefined;
 
 const viewport = new CanvasViewport((fit, scale, hasImage) => {
     const percent = `${Math.round(scale * 100)}%`;
@@ -63,8 +67,13 @@ const artboard: Artboard = new Artboard(viewport, () => !input.panning && intera
 const interaction = new PreviewInteraction(artboard, () => input.panning, action => {
     if (!current || applying) return;
     vscode.postMessage({ type: 'interaction', token, action });
-    pauseCanvas();
+    pauseCanvas(keyboardScope);
 }, updateSelection);
+const keyboard = new QueuedPreviewKeyboard(preview, previewTab, request => vscode.postMessage({ ...request, token }), error => {
+    editError = error;
+    showCurrentStatus();
+});
+element('viewport-button').before(keyboard.button);
 const guides = new CanvasGuides(viewport, artboard, () => input.panning, vscode.postMessage, error => showStatus('error', error));
 const captureSnap = () => guides.snapCapture;
 const drag = new CanvasDrag(artboard, () => current && !applying && !input.panning && interaction.mode === 'select', vscode.postMessage, captureSnap);
@@ -226,7 +235,12 @@ function updateSelection(): void {
     spacing.update(Boolean(snapshot?.spacingAvailable), selecting && tab === 'preview', enabled && image && acceptedFrame && !runtime
         ? { frame: acceptedFrame, width: image.width, height: image.height, selection } : undefined);
     viewport.element.dataset.mode = interaction.mode;
-    interaction.setAvailable(enabled && artboard.isCurrent && Boolean(snapshot?.interactive));
+    const canInteract = enabled && artboard.isCurrent && Boolean(snapshot?.interactive);
+    const keyboardOffer = snapshot?.keyboardScope;
+    const usingPreview = !selecting && tab === 'preview';
+    keyboard.follow(usingPreview ? keyboardOffer : undefined, 'Design',
+        usingPreview && keyboardScope !== undefined && (canInteract || keyboard.capturing));
+    interaction.setAvailable(canInteract, keyboardOffer !== undefined);
     resize.update(enabled && selecting && !runtime && selection.length === 1 && !spacing.hasHandles ? node : undefined);
     if (artboard.isCurrent) {
         if (!selecting) artboard.select(undefined);
@@ -250,7 +264,11 @@ function showStatus(kind: 'busy' | 'error' | 'notice' | 'ready', text = ''): voi
     if (!artboard.hasFrame) element('empty-state').textContent = kind === 'error' ? 'Preview unavailable' : 'Rendering preview…';
 }
 
-function pauseCanvas(): void {
+function pauseCanvas(retainedKeyboardScope?: number): void {
+    if (keyboardScope !== retainedKeyboardScope) {
+        keyboardScope = undefined;
+        keyboardReply = undefined;
+    }
     current = false;
     artboard.pause();
     drag.setFrame(undefined);
@@ -286,7 +304,7 @@ function stageSnapshot(message: SnapshotMessage): void {
         return;
     }
     staged = message;
-    pauseCanvas();
+    pauseCanvas(message.snapshot.keyboardScope);
     preview.setAttribute('aria-busy', 'true');
     const image = message.snapshot.image;
     if (image) {
@@ -312,6 +330,7 @@ function presentSnapshot(message: SnapshotMessage, bitmap?: ImageBitmap | null):
     runtime = message.runtime;
     current = true;
     const hasImage = bitmap !== undefined;
+    keyboardScope = hasImage ? snapshot.keyboardScope : undefined;
     if (hasImage) {
         artboard.present(snapshot, message.viewport, bitmap);
         guides.present(message.guides);
@@ -334,12 +353,21 @@ function presentSnapshot(message: SnapshotMessage, bitmap?: ImageBitmap | null):
     else showCurrentStatus();
     preview.setAttribute('aria-busy', 'false');
     updateSelection();
+    if (keyboardReply) {
+        keyboard.receive(keyboardReply);
+        keyboardReply = undefined;
+    }
     flushCanvasActions();
 }
 
 function receive(message: ToDesigner): void {
     switch (message.type) {
         case 'viewState': vscode.setState(message.state); return;
+        case 'releaseKeyboard': keyboard.leave(); return;
+        case 'keyboardResult':
+            if (current || 'error' in message) keyboard.receive(message);
+            else keyboardReply = message;
+            return;
         case 'recording': {
             recording.hidden = message.time === undefined;
             if (message.time !== undefined) {
@@ -362,7 +390,7 @@ function receive(message: ToDesigner): void {
         case 'pending':
         case 'error':
             staged = undefined;
-            pauseCanvas();
+            pauseCanvas(message.type === 'pending' ? message.keyboardScope : undefined);
             preview.setAttribute('aria-busy', String(message.type === 'pending'));
             if (message.type === 'error') showPreviewError(message.message);
             else if (!artboard.hasFrame) showStatus('busy');

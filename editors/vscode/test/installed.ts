@@ -62,6 +62,7 @@ export async function run(): Promise<void> {
     const native = await NativePreview.start(extension, output);
     try {
         assert.ok(native.capabilities.canvasInteraction);
+        assert.ok(native.capabilities.canvasKeyboard, 'The installed preview negotiates native Design keyboard input');
         assert.ok(native.capabilities.spacingHelpers, 'The installed preview negotiates measured spacing');
         assert.ok(native.capabilities.selectionWrapping, 'The installed preview negotiates selection wrapping');
         assert.ok(native.capabilities.columnAuthoring, 'The installed preview negotiates table column editing');

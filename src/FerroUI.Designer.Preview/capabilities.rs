@@ -28,6 +28,7 @@ pub(crate) fn initialize() -> Value {
         "projectCatalog",
         "publishedAssets",
         "canvasInteraction",
+        "canvasKeyboard",
         "canvasHighContrast",
         "canvasFocusOrder",
         "spacingHelpers",

@@ -51,7 +51,8 @@ export class NativePreview implements vscode.Disposable {
         hostedPropertyTransitions?: boolean; rsxLanguage?: boolean;
         stages?: boolean; stageKeyboard?: boolean; stagePointerInput?: boolean; prototypeEditing?: boolean; prototypeNativePlayer?: boolean; prototypeTransitions?: boolean; stageIncludes?: boolean; stageSourceMoves?: boolean; projectCatalog?: boolean; publishedAssets?: boolean;
         stageComparisons?: boolean; stageArrangement?: boolean;
-        canvasInteraction?: boolean; canvasFocusOrder?: boolean; canvasHighContrast?: boolean; spacingHelpers?: boolean; selectionWrapping?: boolean;
+        canvasInteraction?: boolean; canvasKeyboard?: boolean; canvasFocusOrder?: boolean; canvasHighContrast?: boolean;
+        spacingHelpers?: boolean; selectionWrapping?: boolean;
         columnAuthoring?: boolean; rsxColumnAuthoring?: boolean; itemTemplateAuthoring?: boolean; rsxItemTemplateAuthoring?: boolean;
         behaviorAuthoring?: boolean;
         rsxBehaviorAuthoring?: boolean;
@@ -382,6 +383,11 @@ export class NativePreview implements vscode.Disposable {
     canvasInput(frame: number, nextFrame: number, action: CanvasInteraction): Promise<CanvasPresentation> {
         if (!this.capabilities.canvasInteraction) throw new Error('The native preview helper does not support canvas input.');
         return this.send('canvasInput', { frame, nextFrame, action });
+    }
+
+    canvasKeyboard(frame: number, nextFrame: number, action: KeyboardInput): Promise<CanvasPresentation & { focus: KeyboardFocus | null }> {
+        if (!this.capabilities.canvasKeyboard) throw new Error('Update the FerroUI preview helper to use Design keyboard input.');
+        return this.send('canvasKeyboard', { frame, nextFrame, action });
     }
 
     edit(source: Source, operation: Operation, frame?: number): Promise<EditResult> {

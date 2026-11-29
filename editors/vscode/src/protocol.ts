@@ -341,7 +341,7 @@ export type DefinitionNavigation = NonNullable<CanvasPresentation['openDefinitio
     | string;
 export type StudioPresentation = Omit<CanvasPresentation, 'image' | 'nodes' | 'notices' | 'selection' | 'layerView'>;
 export type CanvasSnapshot = Omit<Snapshot, 'nodes'> & { nodes: CanvasNode[]; interactive?: boolean;
-    focusOrderAvailable?: boolean; spacingAvailable?: boolean; wrapAvailable?: boolean; highContrastTheme?: boolean };
+    keyboardScope?: number; focusOrderAvailable?: boolean; spacingAvailable?: boolean; wrapAvailable?: boolean; highContrastTheme?: boolean };
 export interface CanvasFocusOrder {
     badges: { node: number; group: number; rank: number; label: string; bounds: Bounds; groupEntry: boolean }[];
     links: [number, number][];
@@ -375,7 +375,9 @@ export interface CanvasState {
     focusOrder: boolean;
     spacingHelpers: boolean;
 }
-export type FromDesigner = DragMessage | SpacingRequest
+export type CanvasKeyboardRequest = import('./previewKeyboardProtocol').PreviewKeyboardRequest & { token: number };
+
+export type FromDesigner = DragMessage | SpacingRequest | CanvasKeyboardRequest
     | { type: 'ready' | 'refresh' }
     | { type: 'dock'; view: Exclude<DesignerView, 'canvas'> }
     | { type: 'previewDrop'; id: string; frame: FrameTarget; target: DropTarget; sequence: number }
@@ -392,11 +394,12 @@ export type FromDesigner = DragMessage | SpacingRequest
     | ({ type: 'previewResize'; frame: FrameTarget; request: number } & ResizeGesture)
     | { type: 'apply'; token: number; source: string };
 
-export type ToDesigner = DragUpdate | PlacementResult | SpacingResponse
+export type ToDesigner = DragUpdate | PlacementResult | SpacingResponse | import('./previewKeyboardProtocol').PreviewKeyboardResult
     | { type: 'viewState'; state: DesignerViewState }
     | { type: 'recording'; time?: number }
     | { type: 'canvasAction'; request: number; action: CanvasAction }
-    | { type: 'pending' }
+    | { type: 'pending'; keyboardScope?: number }
+    | { type: 'releaseKeyboard' }
     | { type: 'snapshot'; frame: FrameTarget; sourceKey: string; snapshot: CanvasSnapshot; viewport: Viewport; selected: number | undefined; selection?: number[]; runtime?: RuntimeRow; guides?: CanvasGuidesState }
     | { type: 'guides'; state: CanvasGuidesState }
     | { type: 'guideResult'; frame: FrameTarget; request: number; selected?: number | null; error?: string }
