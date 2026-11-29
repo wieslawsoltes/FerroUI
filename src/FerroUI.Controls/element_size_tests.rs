@@ -32,7 +32,7 @@ fn the_common_elements_fit_their_blocks() {
     // one that ships: its sizes are not held. The size of the object in the build that ships is held
     // by `instance_data_adds_nothing_to_an_object` of `ferroui-base`, so a field added to every
     // object fails there instead of turning this test off.
-    if size_of::<ferroui_base::FerroObject>() > 248 {
+    if size_of::<ferroui_base::FerroObject>() > 216 {
         return;
     }
 
@@ -65,4 +65,77 @@ fn the_common_elements_fit_their_blocks() {
     for (name, block) in in_1280_parts {
         assert!(block <= 1_280, "{name} asks for {block} bytes, more than a block of 1,280");
     }
+}
+
+/// The size and the block of each layer and of the common elements, for a change of their fields:
+/// `cargo test -p ferroui-controls --lib element_sizes_report -- --ignored --nocapture`. The
+/// columns are the size, the size with the counts, the block it is kept in and what is left of a
+/// block of 1,024 bytes.
+#[test]
+#[ignore = "a report, not a check"]
+fn element_sizes_report() {
+    use crate::presenters::{ScrollContentPresenter, TextPresenter};
+    use crate::primitives::{AccessText, ScrollBar, TemplatedControl, UniformGrid};
+    use crate::*;
+    macro_rules! row {
+        ($($t:ty),* $(,)?) => {$(
+            let size = size_of::<$t>();
+            let block = size + COUNTS;
+            let class = [1024usize, 1280, 1536, 1792, 2048, 4096].into_iter().find(|b| block <= *b).unwrap_or(0);
+            println!("{:<44} {:>5} {:>5} {:>5} {:>+5}", stringify!($t), size, block, class, 1024i64 - block as i64);
+        )*};
+    }
+    row!(
+        ferroui_base::FerroObject,
+        ferroui_base::animation::Animatable,
+        ferroui_base::StyledElement,
+        ferroui_base::Visual,
+        ferroui_base::layout::Layoutable,
+        ferroui_base::interactivity::Interactive,
+        InputElement,
+        Control,
+        TemplatedControl,
+        Decorator,
+        Border,
+        Panel,
+        StackPanel,
+        Canvas,
+        Grid,
+        DockPanel,
+        WrapPanel,
+        UniformGrid,
+        VirtualizingStackPanel,
+        TextBlock,
+        AccessText,
+        TextPresenter,
+        ContentPresenter,
+        ItemsPresenter,
+        ScrollContentPresenter,
+        ContentControl,
+        Button,
+        RepeatButton,
+        ToggleButton,
+        CheckBox,
+        RadioButton,
+        ToggleSwitch,
+        Label,
+        ListBoxItem,
+        ComboBoxItem,
+        ListBox,
+        ItemsControl,
+        ComboBox,
+        TextBox,
+        ScrollViewer,
+        ScrollBar,
+        Thumb,
+        Track,
+        Slider,
+        ProgressBar,
+        Image,
+        Rectangle,
+        Path,
+        MenuItem,
+        TabItem,
+        Expander,
+    );
 }

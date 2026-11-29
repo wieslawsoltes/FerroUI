@@ -20,7 +20,8 @@ use crate::{
     VisualTreeAttachmentEventArgs,
 };
 use crate::collections::FerroList;
-use std::cell::{Cell, OnceCell, RefCell};
+use crate::utilities::OptionCell;
+use std::cell::{Cell, OnceCell};
 use std::rc::{Rc, Weak};
 
 /// Implements input-related functionality for a control.
@@ -42,7 +43,8 @@ pub struct InputElement {
     /// The interactive effect the element routes its pointer input to, with
     /// the guards of its handlers (#455, E7; `input_element_effects.rs`).
     // In a box: few elements have an interactive effect.
-    pub(super) effect_input: RefCell<Option<Box<super::input_element_effects::EffectInputAttachment>>>,
+    // A cell without a borrow flag (section 9.107): read by cloning the effect out, written whole.
+    pub(super) effect_input: OptionCell<Box<super::input_element_effects::EffectInputAttachment>>,
 }
 
 ferro_class! {
@@ -698,7 +700,7 @@ impl InputElement {
             is_context_menu_on_holding: Cell::new(false),
             key_bindings: OnceCell::new(),
             gesture_recognizers: OnceCell::new(),
-            effect_input: RefCell::new(None),
+            effect_input: OptionCell::new(),
         }
     }
 

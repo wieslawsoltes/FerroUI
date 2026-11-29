@@ -454,6 +454,7 @@ fn instance_data_adds_nothing_to_an_object() {
     assert!(owner.values_have_rare_part());
 }
 
-/// The bytes of a `FerroObject` on a 64-bit target, as on main before the slots.
+/// The bytes of a `FerroObject` on a 64-bit target: 248 before the slots, 216 since its
+/// inheritance children are made with the first one (section 9.107).
 #[cfg(all(target_pointer_width = "64", not(feature = "hot-reload"), not(feature = "tagged-weak-references")))]
-const FERRO_OBJECT_SIZE: usize = 248;
+const FERRO_OBJECT_SIZE: usize = 216;
