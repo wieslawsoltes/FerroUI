@@ -2065,3 +2065,85 @@ fn draw_color_composes_over_the_clip_independently_of_the_transform() {
     // Half-transparent red over white, away from the replaced half.
     assert!(outside[0] > 110 && outside[0] < 145 && outside[2] >= 254 && outside[3] == 255, "{outside:?}");
 }
+
+/// The advance of a text in a typeface, shaped by DirectWrite.
+fn text_advance(face: Rc<dyn ferroui_base::media::IPlatformTypeface>, text: &str) -> f64 {
+    let face = GlyphTypeface::new(face, FontSimulations::None).unwrap();
+    let out = fonts::TextShaper.shape_text(
+        &ReadOnlyMemory::from_str(text),
+        &TextShaperOptions::with_all(face, 16., 0, None, 0., 0., None),
+    );
+    out.glyph_infos().iter().map(|info| info.glyph_advance).sum()
+}
+
+#[test]
+fn a_variable_typeface_makes_instances_of_its_variation_space() {
+    use ferroui_base::media::fonts::OpenTypeTag;
+    use ferroui_base::media::{FontVariation, FontVariationSettings, IPlatformTypeface};
+    let wght = OpenTypeTag::parse("wght");
+    let opsz = OpenTypeTag::parse("opsz");
+    let at = |tag, value| FontVariationSettings::new([FontVariation::new(tag, value)]);
+    let manager = fonts::FontManager::default();
+    let data = include_bytes!("../../FerroUI.Base/test_assets/fonts/InterVariable.ttf");
+    let regular = manager
+        .try_create_glyph_typeface_from_stream(&mut &data[..], FontSimulations::None)
+        .unwrap();
+
+    // The axes of the font, and the position of the default instance.
+    let design = regular.variation_design();
+    let weight_axis = design.axis(wght).expect("the weight axis");
+    assert_eq!(
+        (weight_axis.min_value, weight_axis.default_value, weight_axis.max_value),
+        (100., 400., 900.)
+    );
+    assert!(design.axis(opsz).is_some(), "the optical size axis");
+    assert_eq!(regular.variation_settings().try_get_value(wght), Some(400.));
+
+    // An instance takes the values asked for and keeps the other axes.
+    let opsz_before = regular.variation_settings().try_get_value(opsz);
+    let bold = regular.with_variation_settings(&at(wght, 700.)).expect("an instance");
+    assert_eq!(bold.variation_settings().try_get_value(wght), Some(700.));
+    assert_eq!(bold.variation_settings().try_get_value(opsz), opsz_before);
+    assert_eq!(bold.weight(), FontWeight(700));
+    assert_eq!(bold.family_name(), regular.family_name());
+    let narrow = text_advance(regular.clone(), "Hamburgefonstiv");
+    let wide = text_advance(bold.clone(), "Hamburgefonstiv");
+    assert!(wide > narrow, "the instance is shaped at its weight: {narrow} -> {wide}");
+
+    // An instance of an instance starts from its values; a value outside the axis is clamped.
+    let light = bold.with_variation_settings(&at(wght, 0.)).unwrap();
+    assert_eq!(light.variation_settings().try_get_value(wght), Some(100.));
+    assert_eq!(light.weight(), FontWeight(100));
+
+    // An axis the font does not have makes no instance.
+    assert!(regular.with_variation_settings(&at(OpenTypeTag::parse("GRAD"), 50.)).is_none());
+
+    // A face that is not variable has no axes and makes no instances.
+    let fixed = include_bytes!("../../FerroUI.Base/test_assets/fonts/Inter-Regular.ttf");
+    let fixed = manager
+        .try_create_glyph_typeface_from_stream(&mut &fixed[..], FontSimulations::None)
+        .unwrap();
+    assert!(fixed.variation_design().is_empty());
+    assert!(fixed.variation_settings().is_empty());
+    assert!(fixed.with_variation_settings(&at(wght, 700.)).is_none());
+
+    // A variable face of the system makes instances the same way.
+    if let Some(system) = manager.try_create_glyph_typeface(
+        "Bahnschrift",
+        FontStyle::Normal,
+        FontWeight::Normal,
+        FontStretch::Normal,
+    ) {
+        if system.variation_design().axis(wght).is_some() {
+            let heavy = system
+                .with_variation_settings(&at(wght, 700.))
+                .expect("a system instance");
+            assert_eq!(heavy.variation_settings().try_get_value(wght), Some(700.));
+            let (before, after) = (
+                text_advance(system, "Hamburgefonstiv"),
+                text_advance(heavy, "Hamburgefonstiv"),
+            );
+            assert!(after > before, "the system instance is shaped at its weight");
+        }
+    }
+}
