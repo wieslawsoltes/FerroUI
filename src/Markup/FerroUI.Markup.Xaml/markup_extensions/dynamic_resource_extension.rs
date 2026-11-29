@@ -180,44 +180,38 @@ impl AnchorPlace {
     /// Whether a parent can be the anchor: an element, a resource provider or a
     /// resource host.
     fn looks_at(parent: &BoxedValue) -> bool {
-        anchor_of(parent).is_some()
+        <Ref<StyledElement>>::from_xaml_object(parent).is_some()
+            || <Rc<dyn IResourceProvider>>::from_xaml_object(parent).is_some()
+            || ResourceHostRef::from_xaml_object(parent).is_some()
     }
-}
-
-/// What a parent can anchor a resource as: an element, else a resource provider,
-/// else a resource host.
-fn anchor_of(parent: &BoxedValue) -> Option<DynamicResourceAnchor> {
-    <Ref<StyledElement>>::from_xaml_object(parent)
-        .map(DynamicResourceAnchor::Element)
-        .or_else(|| <Rc<dyn IResourceProvider>>::from_xaml_object(parent).map(DynamicResourceAnchor::Provider))
-        .or_else(|| ResourceHostRef::from_xaml_object(parent).map(DynamicResourceAnchor::Host))
 }
 
 /// The nearest parent that is an element, a resource provider or a resource
 /// host, in that order of preference: an element anywhere on the stack before
-/// a nearer resource provider. One walk keeps the nearest of each kind (a
-/// parent that is a resource provider and a resource host is taken as the
-/// provider, which comes first).
+/// a nearer resource provider. One walk asks each parent for what can still
+/// be the anchor: a resource provider until one is found, a host while there
+/// is neither (a host is taken only where there is no provider).
 fn find_anchor(service_provider: &Rc<dyn IServiceProvider>) -> Option<HeldAnchor> {
     let stack = service_provider.get_service_of::<Rc<dyn IFerroXamlIlParentStackProvider>>();
     let (mut element, mut provider, mut host) = (None, None, None);
-    StaticResourceExtension::walk_parents(stack.as_ref(), &mut |parent| match anchor_of(parent) {
-        Some(found @ DynamicResourceAnchor::Element(_)) => {
-            element = Some(found);
-            true
+    StaticResourceExtension::walk_parents(stack.as_ref(), &mut |parent| {
+        element = <Ref<StyledElement>>::from_xaml_object(parent);
+        if element.is_some() {
+            return true;
         }
-        Some(found @ DynamicResourceAnchor::Provider(_)) => {
-            provider.get_or_insert(found);
-            false
-        }
-        found => {
-            if host.is_none() {
-                host = found;
+        if provider.is_none() {
+            provider = <Rc<dyn IResourceProvider>>::from_xaml_object(parent);
+            if provider.is_none() && host.is_none() {
+                host = ResourceHostRef::from_xaml_object(parent);
             }
-            false
         }
+        false
     });
-    element.or(provider).or(host).map(HeldAnchor::from)
+    element
+        .map(DynamicResourceAnchor::Element)
+        .or_else(|| provider.map(DynamicResourceAnchor::Provider))
+        .or_else(|| host.map(DynamicResourceAnchor::Host))
+        .map(HeldAnchor::from)
 }
 
 /// `{DynamicResource key}` with a text key, bound to `property` of `target`
