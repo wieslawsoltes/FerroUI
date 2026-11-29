@@ -1516,20 +1516,22 @@ fn parity_writable_inputs_keep_declared_bytes_and_skip_unchanged_uploads() {
             lock.with_data(&mut |bytes| bytes.copy_from_slice(&expected));
             lock.dispose();
             let version = bitmap.version();
-            let transfers = statistics();
+            // The transfers of this thread ([reads, uploads]): the native counters also count
+            // those of the tests beside it.
+            let transfers = crate::bitmap::thread_transfers();
             let lock = bitmap.lock();
             assert_eq!(lock.format(), format);
             assert_eq!(lock.alpha_format(), actual_alpha);
             lock.with_data(&mut |bytes| assert_eq!(bytes, expected));
             lock.dispose();
             assert_eq!(bitmap.version(), version);
-            let after = statistics();
+            let after = crate::bitmap::thread_transfers();
             assert_eq!(
-                after[4], transfers[4],
+                after[0], transfers[0],
                 "canonical locks must not read GPU pixels"
             );
             assert_eq!(
-                after[5], transfers[5],
+                after[1], transfers[1],
                 "unchanged locks must not upload pixels"
             );
             let target = Bitmap::new(PixelSize::new(2, 1), Vector::new(96., 96.));
@@ -2064,4 +2066,93 @@ fn draw_color_composes_over_the_clip_independently_of_the_transform() {
     assert!(inside[1] >= 254 && inside[0] <= 1 && inside[2] <= 1 && inside[3] == 255, "{inside:?}");
     // Half-transparent red over white, away from the replaced half.
     assert!(outside[0] > 110 && outside[0] < 145 && outside[2] >= 254 && outside[3] == 255, "{outside:?}");
+}
+
+/// The advance of a text in a typeface, shaped by DirectWrite.
+fn text_advance(face: Rc<dyn ferroui_base::media::IPlatformTypeface>, text: &str) -> f64 {
+    let face = GlyphTypeface::new(face, FontSimulations::None).unwrap();
+    let out = fonts::TextShaper.shape_text(
+        &ReadOnlyMemory::from_str(text),
+        &TextShaperOptions::with_all(face, 16., 0, None, 0., 0., None),
+    );
+    let advance = out.glyph_infos().iter().map(|info| info.glyph_advance).sum();
+    advance
+}
+
+#[test]
+fn a_variable_typeface_makes_instances_of_its_variation_space() {
+    use ferroui_base::media::fonts::OpenTypeTag;
+    use ferroui_base::media::{FontVariation, FontVariationSettings};
+    let wght = OpenTypeTag::parse("wght");
+    let opsz = OpenTypeTag::parse("opsz");
+    let at = |tag, value| FontVariationSettings::new([FontVariation::new(tag, value)]);
+    let manager = fonts::FontManager::default();
+    let data = include_bytes!("../../FerroUI.Base/test_assets/fonts/InterVariable.ttf");
+    let regular = manager
+        .try_create_glyph_typeface_from_stream(&mut &data[..], FontSimulations::None)
+        .unwrap();
+
+    // The axes of the font, and the position of the default instance.
+    let design = regular.variation_design();
+    let weight_axis = design.axis(wght).expect("the weight axis");
+    assert_eq!(
+        (weight_axis.min_value, weight_axis.default_value, weight_axis.max_value),
+        (100., 400., 900.)
+    );
+    assert!(design.axis(opsz).is_some(), "the optical size axis");
+    // The axes of `fvar` only: not the implicit ones DirectWrite also lists for a face.
+    assert_eq!(design.axes.len(), 2, "the weight and optical size axes");
+    assert_eq!(regular.variation_settings().try_get_value(wght), Some(400.));
+
+    // An instance takes the values asked for and keeps the other axes.
+    let opsz_before = regular.variation_settings().try_get_value(opsz);
+    let bold = regular.with_variation_settings(&at(wght, 700.)).expect("an instance");
+    assert_eq!(bold.variation_settings().try_get_value(wght), Some(700.));
+    assert_eq!(bold.variation_settings().try_get_value(opsz), opsz_before);
+    assert_eq!(bold.weight(), FontWeight(700));
+    assert_eq!(bold.family_name(), regular.family_name());
+    let narrow = text_advance(regular.clone(), "Hamburgefonstiv");
+    let wide = text_advance(bold.clone(), "Hamburgefonstiv");
+    assert!(wide > narrow, "the instance is shaped at its weight: {narrow} -> {wide}");
+
+    // An instance of an instance starts from its values; a value outside the axis is clamped.
+    let light = bold.with_variation_settings(&at(wght, 0.)).unwrap();
+    assert_eq!(light.variation_settings().try_get_value(wght), Some(100.));
+    assert_eq!(light.weight(), FontWeight(100));
+
+    // An axis the font does not have makes no instance.
+    assert!(regular.with_variation_settings(&at(OpenTypeTag::parse("GRAD"), 50.)).is_none());
+
+    // A face that is not variable has no axes and makes no instances.
+    let fixed = include_bytes!("../../FerroUI.Base/test_assets/fonts/Inter-Regular.ttf");
+    let fixed = manager
+        .try_create_glyph_typeface_from_stream(&mut &fixed[..], FontSimulations::None)
+        .unwrap();
+    assert!(fixed.variation_design().is_empty());
+    assert!(fixed.variation_settings().is_empty());
+    assert!(fixed.with_variation_settings(&at(wght, 700.)).is_none());
+
+    // A variable face of the system makes instances the same way: Segoe UI Variable (Windows 11),
+    // whose optical size changes the advances.
+    if let Some(system) = manager.try_create_glyph_typeface(
+        "Segoe UI Variable Text",
+        FontStyle::Normal,
+        FontWeight::Normal,
+        FontStretch::Normal,
+    ) {
+        if system.variation_design().axis(opsz).is_some() {
+            let small = system
+                .with_variation_settings(&at(opsz, 8.))
+                .expect("a system instance");
+            assert_eq!(small.variation_settings().try_get_value(opsz), Some(8.));
+            let (before, after) = (
+                text_advance(system, "Hamburgefonstiv"),
+                text_advance(small, "Hamburgefonstiv"),
+            );
+            assert!(
+                (after - before).abs() > 1.,
+                "the system instance is shaped at its optical size: {before} -> {after}"
+            );
+        }
+    }
 }
