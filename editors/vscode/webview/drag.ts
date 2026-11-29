@@ -84,6 +84,15 @@ export function matchDrag(frame: FrameTarget | undefined, gesture: DragGesture |
     return Boolean(frame && gesture && frame.session === gesture.frame.session && frame.token === gesture.frame.token);
 }
 
+export function cancelDragOnEscape(cancel: () => boolean): void {
+    window.addEventListener('keydown', event => {
+        if (event.key === 'Escape' && cancel()) {
+            event.preventDefault();
+            event.stopPropagation();
+        }
+    }, true);
+}
+
 export function finishDrop(frame: FrameTarget | undefined, gesture: DragGesture | undefined, target: DropTarget, send: Send): void {
     if (!frame || !matchDrag(frame, gesture)) return;
     send({ type: 'drop', id: gesture.id, frame, target });

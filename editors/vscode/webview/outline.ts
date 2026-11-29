@@ -1,7 +1,7 @@
 import { filterOutline } from '../src/outlineFilter';
 import type { DragGesture, FromOutline, OutlineMode, OutlinePosition, OutlineRow, OutlineState, ToOutline } from '../src/protocol';
 import { create, element } from './dom';
-import { DragSource, finishDrop, matchDrag } from './drag';
+import { cancelDragOnEscape, DragSource, finishDrop, matchDrag } from './drag';
 
 interface OutlineSettings { mode?: OutlineMode; filter?: string }
 declare function acquireVsCodeApi(): {
@@ -52,13 +52,18 @@ moveSelection.addEventListener('click', () => {
     if (state.frame && selection.length) vscode.postMessage({ type: 'moveSelection', frame: state.frame, selection });
 });
 
-tree.addEventListener('pointerdown', () => {
-    if (drag) {
-        vscode.postMessage({ type: 'endDrag', id: drag.id, reason: 'cancel' });
-        drag = undefined;
-        clearDrop();
-    }
-}, true);
+function cancelDrop(): boolean {
+    if (!drag) return false;
+    const { id } = drag;
+    drag = undefined;
+    dragSource.clear();
+    clearDrop();
+    vscode.postMessage({ type: 'endDrag', id, reason: 'cancel' });
+    return true;
+}
+
+tree.addEventListener('pointerdown', cancelDrop, true);
+cancelDragOnEscape(cancelDrop);
 
 window.addEventListener('message', ({ data }: MessageEvent<ToOutline>) => {
     if (data.type === 'drag') {

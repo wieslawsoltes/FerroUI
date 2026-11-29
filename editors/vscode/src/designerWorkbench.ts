@@ -76,6 +76,7 @@ export class DesignerWorkbench implements vscode.Disposable {
     readonly columns: ColumnsView;
     readonly behaviors: BehaviorsView;
     private readonly drag = new DesignerDrag(update => {
+        void vscode.commands.executeCommand('setContext', 'ferroui.dragActive', Boolean(update.gesture));
         this.outline.post(update);
         this.toolbox.post(update);
         this.assets.view.post(update);
@@ -198,6 +199,7 @@ export class DesignerWorkbench implements vscode.Disposable {
             vscode.window.tabGroups.onDidChangeTabGroups(() => this.followFocus()),
             vscode.window.tabGroups.onDidChangeTabs(() => this.followFocus()),
             vscode.commands.registerCommand('ferroui.openDesigner', (uri?: vscode.Uri) => this.open(uri)),
+            vscode.commands.registerCommand('ferroui.cancelPlacement', () => this.drag.clear()),
             vscode.commands.registerCommand('ferroui.showOutline', (session?: number) => this.showDock(OUTLINE_VIEW, session)),
             vscode.commands.registerCommand('ferroui.showProperties', (session?: number) => this.showDock(PROPERTIES_VIEW, session)),
             vscode.commands.registerCommand('ferroui.showToolbox', (session?: number) => this.showDock(TOOLBOX_VIEW, session)),

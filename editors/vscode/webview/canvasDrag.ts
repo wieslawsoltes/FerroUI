@@ -1,7 +1,7 @@
 import type { DragGesture, DropTarget, FrameTarget, FromDesigner, PlacementResult } from '../src/protocol';
 import { Artboard } from './artboard';
 import { element } from './dom';
-import { DragSource, finishDrop, matchDrag } from './drag';
+import { cancelDragOnEscape, DragSource, finishDrop, matchDrag } from './drag';
 import { sameSnap, snapInput, type SnapCapture } from './snapFeedback';
 
 export class CanvasDrag {
@@ -28,13 +28,8 @@ export class CanvasDrag {
                     ? { type: 'nodes', nodes, anchor: node.id, grab } : { type: 'node', node: node.id, grab } };
             }
         }, send, gesture => this.setGesture(gesture));
-        board.addEventListener('pointerdown', () => {
-            if (this.gesture) {
-                send({ type: 'endDrag', id: this.gesture.id, reason: 'cancel' });
-                this.gesture = undefined;
-                this.clearHint();
-            }
-        }, true);
+        board.addEventListener('pointerdown', () => this.cancelGesture(), true);
+        cancelDragOnEscape(() => this.cancelGesture());
         artboard.surface.addEventListener('pointermove', event => {
             if (!(event.buttons & 1)) {
                 if (this.gesture) send({ type: 'endDrag', id: this.gesture.id, reason: 'release' });
@@ -99,9 +94,16 @@ export class CanvasDrag {
 
     private validateSnap(): boolean {
         if (!this.gesture || sameSnap(this.snapBasis, this.captureSnap())) return true;
-        this.send({ type: 'endDrag', id: this.gesture.id, reason: 'cancel' });
-        this.setGesture(undefined);
+        this.cancelGesture();
         return false;
+    }
+
+    private cancelGesture(): boolean {
+        const gesture = this.gesture;
+        if (!gesture) return false;
+        this.setGesture(undefined);
+        this.send({ type: 'endDrag', id: gesture.id, reason: 'cancel' });
+        return true;
     }
 
     private flush(): void {

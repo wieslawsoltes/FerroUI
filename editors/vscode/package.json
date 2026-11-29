@@ -885,6 +885,13 @@
         "category": "FerroUI"
       }
     ],
+    "keybindings": [
+      {
+        "command": "ferroui.cancelPlacement",
+        "key": "escape",
+        "when": "ferroui.dragActive"
+      }
+    ],
     "menus": {
       "commandPalette": [
         {

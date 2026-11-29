@@ -1,7 +1,7 @@
 import { strict as assert } from 'node:assert';
 import { setTimeout as delay } from 'node:timers/promises';
 import * as vscode from 'vscode';
-import type { Frame, Page } from 'playwright-core';
+import type { Frame, Locator, Page } from 'playwright-core';
 import { verifyInstalledOutlineScroll } from './installedOutlineScroll';
 import { verifyInstalledStageKeyboard } from './installedStageKeyboard';
 import { verifyInstalledTimelineKeyboard } from './installedTimelineKeyboard';
@@ -42,7 +42,7 @@ export async function verifyInstalledGestures(workspace: vscode.WorkspaceFolder,
     }
 }
 
-async function verifyPlacement(page: Page, document: vscode.TextDocument, pointer: WorkbenchPointer, verifyPickers: boolean): Promise<void> {
+async function verifyPlacement(page: Page, document: vscode.TextDocument, pointer: WorkbenchPointer, full: boolean): Promise<void> {
     const original = document.getText();
     const editor = await vscode.window.showTextDocument(document, { viewColumn: vscode.ViewColumn.One, preview: false });
     const rust = document.languageId === 'rust';
@@ -84,12 +84,23 @@ async function verifyPlacement(page: Page, document: vscode.TextDocument, pointe
 
     await drag(pointer, toolboxOrigin, canvasTarget, toolbox, canvas, hint, { route: 'Toolbox to canvas' });
     await verifyAndUndo(verifyInsertion);
-    const revision = document.version;
-    await drag(pointer, toolboxOrigin, canvasTarget, toolbox, canvas, hint, { route: 'Toolbox to canvas cancellation', cancel: true });
-    await hint.waitFor({ state: 'hidden' });
-    await delay(350);
-    assert.equal(document.version, revision);
-    assert.equal(document.getText(), original);
+    async function verifyCancellation(route: string, destination: Frame, marker: Locator, landing: typeof canvasTarget,
+        focus?: () => Promise<void>): Promise<void> {
+        const revision = document.version;
+        await drag(pointer, toolboxOrigin, landing, toolbox, destination, marker, { route, cancel: true, hold: focus });
+        await marker.waitFor({ state: 'hidden' });
+        await delay(350);
+        assert.equal(document.version, revision, `${route} changed the source revision after Escape and release`);
+        assert.equal(document.getText(), original);
+    }
+    await verifyCancellation('Toolbox to canvas cancellation', canvas, hint, canvasTarget);
+    if (full) {
+        await verifyCancellation('Cancel from canvas keyboard focus', canvas, hint, canvasTarget,
+            () => canvas.locator('#zoom-in').focus());
+        await verifyCancellation('Cancel from source editor keyboard focus', canvas, hint, canvasTarget, async () => {
+            await vscode.window.showTextDocument(document, { viewColumn: vscode.ViewColumn.One });
+        });
+    }
 
     await vscode.commands.executeCommand('ferroui.showOutline');
     const outline = await visibleFrame(page, '#outline-tree');
@@ -103,6 +114,9 @@ async function verifyPlacement(page: Page, document: vscode.TextDocument, pointe
     await search.fill('Resolved');
     await drag(pointer, toolboxOrigin, outlineTarget, toolbox, outline, inside, { route: 'Toolbox to Outline' });
     await verifyAndUndo(verifyInsertion);
+    if (full) {
+        await verifyCancellation('Cancel from Outline keyboard focus', outline, inside, outlineTarget, () => search.focus());
+    }
 
     await search.fill('');
     const selectGroup = async () => {
@@ -144,7 +158,7 @@ async function verifyPlacement(page: Page, document: vscode.TextDocument, pointe
         ? /include_bytes!\("PlacementBadge\.png"\)/ : /<Image[^>]*Source="PlacementBadge\.png"/);
     await verifyAndUndo(verifyImage);
 
-    if (verifyPickers) {
+    if (full) {
         await badge.click();
         await assets.getByRole('button', { name: 'Choose image placement…', exact: true }).click();
         await choosePlacementItem(page, 'Choose destination for PlacementBadge.png', 'Resolved');
@@ -152,7 +166,7 @@ async function verifyPlacement(page: Page, document: vscode.TextDocument, pointe
         await verifyAndUndo(verifyImage);
     }
     await scrollDockIntoView(page, 'Toolbox', toolbox);
-    if (verifyPickers) {
+    if (full) {
         const chooseControl = toolbox.getByRole('button', { name: 'Choose control placement', exact: true });
         const openControlPicker = async () => {
             await chooseControl.click();
