@@ -1,19 +1,31 @@
 import { strict as assert } from 'node:assert';
 import * as vscode from 'vscode';
+import type { ProjectFile } from '../src/projectInventory';
 import type { CreatedProject, ProjectTemplateCatalog, ProjectTemplatePlan, ProjectToolchainReport } from '../src/projectSetupProtocol';
 import type { McpFixture } from './mcp';
 import { until } from './wait';
 
-interface Inventory { files: { path: string; kind: string; invocations?: number }[]; total: number; truncated: boolean }
+interface Inventory { files: ProjectFile[]; total: number; offset: number }
 
 export async function verifyProjectMcp({ invoke, content }: McpFixture): Promise<void> {
-    const list = async (kind?: string) => content<Inventory>(await invoke('ferroui_project_files', kind ? { kind } : {}));
+    const list = async (kind?: ProjectFile['kind']) => {
+        const files: ProjectFile[] = [];
+        let page: Inventory;
+        do {
+            const offset = files.length;
+            page = content<Inventory>(await invoke('ferroui_project_files', { ...(kind ? { kind } : {}), offset }));
+            assert.equal(page.offset, offset);
+            assert.ok(page.files.length > 0 || offset >= page.total, 'Project inventory pages must advance.');
+            files.push(...page.files);
+        } while (files.length < page.total);
+        return files;
+    };
     const initial = await list();
-    assert.ok(initial.files.some(file => file.path === 'SettingsView.xaml' && file.kind === 'xaml'));
-    assert.ok(initial.files.some(file => file.path === 'views.rs' && file.kind === 'rsx' && file.invocations === 2));
-    assert.ok(initial.files.some(file => file.path === 'McpProject/Cargo.toml' && file.kind === 'cargo'));
-    assert.ok(initial.files.some(file => file.path === 'Assets/Preview Image.png' && file.kind === 'asset'));
-    assert.ok(initial.files.some(file => file.path === 'customer-search.ferroui-scenario.json' && file.kind === 'scenario'));
+    assert.ok(initial.some(file => file.path === 'SettingsView.xaml' && file.kind === 'xaml'));
+    assert.ok(initial.some(file => file.path === 'views.rs' && file.kind === 'rsx' && file.invocations === 2));
+    assert.ok(initial.some(file => file.path === 'McpProject/Cargo.toml' && file.kind === 'cargo'));
+    assert.ok(initial.some(file => file.path === 'Assets/Preview Image.png' && file.kind === 'asset'), 'Find the preview image across project pages.');
+    assert.ok(initial.some(file => file.path === 'customer-search.ferroui-scenario.json' && file.kind === 'scenario'));
 
     const request = { kind: 'component', language: 'rsx', path: 'McpProject/src/revenue_card' };
     const { uri } = content<{ uri: string }>(await invoke('ferroui_project_scaffold', request));
@@ -25,10 +37,10 @@ export async function verifyProjectMcp({ invoke, content }: McpFixture): Promise
     content(await invoke('ferroui_workspace_create', { path: 'not_a_view.rs', source: 'const SAMPLE: &str = "rsx! { Button {} }";\n' }));
     content(await invoke('ferroui_workspace_create', { path: 'Review.ferrostages', source: '{"stages":[]}\n' }));
 
-    await until(async () => (await list('rsx')).files.some(file => file.path === rustPath));
-    assert.ok(!(await list('rsx')).files.some(file => file.path === 'not_a_view.rs'));
-    await until(async () => (await list('xaml')).files.some(file => file.path === xamlPath));
-    await until(async () => (await list('stages')).files.some(file => file.path === 'Review.ferrostages'));
+    await until(async () => (await list('rsx')).some(file => file.path === rustPath));
+    assert.ok(!(await list('rsx')).some(file => file.path === 'not_a_view.rs'));
+    await until(async () => (await list('xaml')).some(file => file.path === xamlPath));
+    await until(async () => (await list('stages')).some(file => file.path === 'Review.ferrostages'));
     const { session } = content<{ session: number }>(await invoke('designer_open', { path: rustPath }));
     const image = await invoke('designer_preview_image', { session });
     assert.equal(image.isError, false, image.content[0]?.text);
