@@ -34,6 +34,9 @@ use std::rc::Rc;
 pub fn physics_sandbox() -> Element {
     let engine = Rc::new(RefCell::new(SandboxEngine::new()));
     let gpu_available = engine.borrow().gpu_available();
+    // The page's clock is scoped to its mounted control tree, while campaign
+    // state survives navigation to another studio workspace and back.
+    let game_session = flux_relay::ui::GameSession::new();
 
     let initial_page =
         StudioPage::from_key(&std::env::var("FERROUI_START_PAGE").unwrap_or_default());
@@ -159,6 +162,9 @@ pub fn physics_sandbox() -> Element {
                 StudioPage::Home => build_home_page(gpu_available, nav_to_home.clone()),
                 StudioPage::CompositorShaders => compositor_showcase::compositor_shader_showcase(),
                 StudioPage::LiveUiTree => live_ui_tree::live_ui_tree_showcase(),
+                StudioPage::FluxRelay => {
+                    flux_relay::ui::flux_relay_with_session(game_session.clone())
+                }
                 StudioPage::NodeGraph => node_graph_studio::node_graph_physics_studio(),
                 StudioPage::DataGraph => data_graph_studio::data_graph_studio(),
                 StudioPage::Scene(_) => workspace::scene_workspace(engine.clone()),
@@ -213,6 +219,9 @@ pub fn physics_sandbox() -> Element {
             add_header("Interface patterns");
             let _ = add_item(StudioPage::CompositorShaders);
             let _ = add_item(StudioPage::LiveUiTree);
+
+            add_header("Games");
+            let _ = add_item(StudioPage::FluxRelay);
 
             add_header("Visual programming");
             let _ = add_item(StudioPage::DataGraph);

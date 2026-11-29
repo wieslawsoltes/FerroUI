@@ -3765,6 +3765,25 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "98de4bbd547a563b716d8dfa9aad1cb19bfab00f4fa09a6a4ed21dbcf44ce9c4"
 
 [[package]]
+name = "flux-relay"
+version = "0.6.0-preview.1"
+dependencies = [
+ "ferroui-base",
+ "ferroui-build",
+ "ferroui-controls",
+ "ferroui-desktop",
+ "ferroui-direct2d",
+ "ferroui-headless",
+ "ferroui-markup-xaml",
+ "ferroui-native",
+ "ferroui-physics",
+ "ferroui-quartz",
+ "ferroui-skia",
+ "ferroui-themes-winui",
+ "ferroui-view",
+]
+
+[[package]]
 name = "fnv"
 version = "1.0.7"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -5638,6 +5657,7 @@ dependencies = [
  "ferroui-skia",
  "ferroui-themes-winui",
  "ferroui-view",
+ "flux-relay",
 ]
 
 [[package]]

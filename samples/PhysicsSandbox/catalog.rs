@@ -12,6 +12,7 @@ pub(crate) enum StudioPage {
     Home,
     CompositorShaders,
     LiveUiTree,
+    FluxRelay,
     NodeGraph,
     DataGraph,
     Scene(SceneKind),
@@ -22,6 +23,7 @@ impl StudioPage {
         match key {
             "compositor" => Self::CompositorShaders,
             "ui" => Self::LiveUiTree,
+            "game" | "flux" | "flux-relay" => Self::FluxRelay,
             "nodegraph" => Self::NodeGraph,
             "data" | "datagraph" => Self::DataGraph,
             key => SceneKind::ALL
@@ -37,6 +39,7 @@ impl StudioPage {
             Self::Home => "Overview",
             Self::CompositorShaders => "Composition & effects",
             Self::LiveUiTree => "Interactive workspace",
+            Self::FluxRelay => "Flux Relay",
             Self::NodeGraph => "Parametric workspace",
             Self::DataGraph => "Data & geometry",
             Self::Scene(kind) => kind.title(),
@@ -48,6 +51,7 @@ impl StudioPage {
             Self::Home => Icons::HOME,
             Self::CompositorShaders => Icons::SPARKLE,
             Self::LiveUiTree => Icons::LAYERS,
+            Self::FluxRelay => Icons::MAGNET,
             Self::NodeGraph => Icons::NODE_GRAPH,
             Self::DataGraph => Icons::NODE_GRAPH,
             Self::Scene(SceneKind::Playground) => Icons::CUBE,
@@ -106,6 +110,7 @@ fn section_title(title: &'static str, description: &'static str) -> Element {
 pub(crate) fn build_home_page(gpu_available: bool, navigate: Rc<dyn Fn(StudioPage)>) -> Element {
     let open_ui = navigate.clone();
     let open_playground = navigate.clone();
+    let open_game = navigate.clone();
     let hero = stack_panel()
         .spacing(16.0)
         .child(crate::showcase_style::page_header(
@@ -120,6 +125,11 @@ pub(crate) fn build_home_page(gpu_available: bool, navigate: Rc<dyn Fn(StudioPag
                     button()
                         .content(icon_label(Icons::LAYERS, "Open interactive workspace", 16.0))
                         .on_click(move |_| open_ui(StudioPage::LiveUiTree)),
+                )
+                .child(
+                    button()
+                        .content(icon_label(Icons::MAGNET, "Play Flux Relay", 16.0))
+                        .on_click(move |_| open_game(StudioPage::FluxRelay)),
                 )
                 .child(
                     button()
@@ -167,6 +177,15 @@ pub(crate) fn build_home_page(gpu_available: bool, navigate: Rc<dyn Fn(StudioPag
             navigate.clone(),
         ));
 
+    let games = wrap_panel()
+        .item_spacing(12.0)
+        .line_spacing(12.0)
+        .child(gallery_card(
+            StudioPage::FluxRelay,
+            "Route energy capsules through magnetic fields, gravity and physical gates. Play a complete puzzle campaign built from live UI controls.",
+            navigate.clone(),
+        ));
+
     let mut experiments = wrap_panel().item_spacing(12.0).line_spacing(12.0);
     for kind in SceneKind::ALL {
         experiments = experiments.child(gallery_card(
@@ -192,6 +211,11 @@ pub(crate) fn build_home_page(gpu_available: bool, navigate: Rc<dyn Fn(StudioPag
                     "One reusable graph engine for data, geometry, rules, and simulation.",
                 ))
                 .child(definitions)
+                .child(section_title(
+                    "Play with physics",
+                    "A complete game with real collisions, forces and constraints driving the control tree.",
+                ))
+                .child(games)
                 .child(section_title(
                     "Simulation lab",
                     "Eight focused experiments. Select a scene to see its controls and tools.",
