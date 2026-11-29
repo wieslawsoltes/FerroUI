@@ -55,7 +55,9 @@ pub(crate) fn accent_shades_from_ui_colors(colors: [Color; 6]) -> AccentColorSha
 /// Serializes the tests that read the colours of the system through `UISettings`. On a Windows
 /// runner `GetColorValue(Accent)` of a new `UISettings` reported opaque black, with valid shades,
 /// in up to half of the runs while another thread of the process read the same settings, and
-/// never in a run alone.
+/// never in a run alone. Measured again for #996 on Windows 11 ARM64, 50 runs of the crate's tests
+/// each: with this lock every run passed; with a lock of its own for every test, 5 runs reported an
+/// opaque black accent beside valid shades, so the system has an accent and the parallel reads lose it.
 ///
 /// Only tests read them on several threads, each with a platform of its own. In an application
 /// this file is the only reader, on one thread: `Win32PlatformSettings` is not `Send`, it is made

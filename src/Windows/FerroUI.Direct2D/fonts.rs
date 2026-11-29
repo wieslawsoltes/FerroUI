@@ -77,6 +77,50 @@ impl Typeface {
         }
     }
 }
+/// One axis of a variable face, as DirectWrite reports it.
+struct Axis {
+    tag: OpenTypeTag,
+    value: f64,
+    min: f64,
+    default: f64,
+    max: f64,
+    hidden: bool,
+}
+impl Typeface {
+    /// The axes of the face, with the values of this instance: empty for a face without
+    /// variations.
+    fn axes(&self) -> Vec<Axis> {
+        // More axes than any font in use has (the registered ones are five).
+        const CAPACITY: usize = 64;
+        let (mut tags, mut values, mut mins) =
+            ([0u32; CAPACITY], [0f64; CAPACITY], [0f64; CAPACITY]);
+        let (mut defaults, mut maxes, mut hidden) =
+            ([0f64; CAPACITY], [0f64; CAPACITY], [0u8; CAPACITY]);
+        // SAFETY: each array holds `CAPACITY` values, and the call writes at most that many.
+        let count = unsafe {
+            ffi::d2_font_axes(
+                self.font.raw(),
+                tags.as_mut_ptr(),
+                values.as_mut_ptr(),
+                mins.as_mut_ptr(),
+                defaults.as_mut_ptr(),
+                maxes.as_mut_ptr(),
+                hidden.as_mut_ptr(),
+                CAPACITY,
+            )
+        };
+        (0..count.min(CAPACITY))
+            .map(|i| Axis {
+                tag: OpenTypeTag::new(tags[i]),
+                value: values[i],
+                min: mins[i],
+                default: defaults[i],
+                max: maxes[i],
+                hidden: hidden[i] != 0,
+            })
+            .collect()
+    }
+}
 impl IFontMemory for Typeface {
     fn try_get_table(&self, tag: OpenTypeTag) -> Option<ReadOnlyMemory<u8>> {
         unsafe {
@@ -101,6 +145,91 @@ impl IPlatformTypeface for Typeface {
     }
     fn font_simulations(&self) -> FontSimulations {
         self.simulations
+    }
+    fn variation_settings(&self) -> FontVariationSettings {
+        let axes = self.axes();
+        if axes.is_empty() {
+            return FontVariationSettings::empty();
+        }
+        FontVariationSettings::new(
+            axes.iter()
+                .map(|axis| FontVariation::new(axis.tag, axis.value)),
+        )
+    }
+    /// The axes DirectWrite reports (`IDWriteFontResource`). Their names and the named
+    /// instances are not read: those are empty here, as on Skia.
+    fn variation_design(&self) -> FontVariationDesign {
+        FontVariationDesign {
+            axes: self
+                .axes()
+                .into_iter()
+                .map(|axis| FontVariationAxis {
+                    tag: axis.tag,
+                    name: None,
+                    min_value: axis.min,
+                    default_value: axis.default,
+                    max_value: axis.max,
+                    is_hidden: axis.hidden,
+                })
+                .collect(),
+            named_instances: Vec::new(),
+        }
+    }
+    /// The face at another position of its variation space, for any variable face: one loaded
+    /// from data or one of the system. The axes of `settings` take their values, clamped to the
+    /// ranges of the face; an axis the face does not have is left out, and the other axes keep
+    /// the values of this face. `None` for a face without variations.
+    fn with_variation_settings(
+        &self,
+        settings: &FontVariationSettings,
+    ) -> Option<Rc<dyn IPlatformTypeface>> {
+        let axes = self.axes();
+        let (tags, values): (Vec<u32>, Vec<f64>) = settings
+            .variations()
+            .iter()
+            .filter_map(|variation| {
+                let axis = axes
+                    .iter()
+                    .find(|axis| axis.tag.value() == variation.tag.value())?;
+                variation.value.is_finite().then(|| {
+                    (
+                        variation.tag.value(),
+                        variation.value.clamp(axis.min, axis.max),
+                    )
+                })
+            })
+            .unzip();
+        if tags.is_empty() {
+            return None;
+        }
+        // SAFETY: `tags` and `values` have the same length; the result is a font this side owns.
+        let font = unsafe {
+            let raw = ffi::d2_font_variations(
+                self.font.raw(),
+                tags.as_ptr(),
+                values.as_ptr(),
+                tags.len(),
+            );
+            if raw.is_null() {
+                return None;
+            }
+            NativeFont::from_raw(raw)
+        };
+        // The weight of the instance is the value of its weight axis.
+        let weight = tags
+            .iter()
+            .position(|tag| *tag == u32::from_be_bytes(*b"wght"))
+            .map_or(self.weight, |i| {
+                FontWeight((values[i].round() as i32).clamp(1, 1000))
+            });
+        Some(Rc::new(Typeface {
+            font,
+            weight,
+            style: self.style,
+            stretch: self.stretch,
+            simulations: self.simulations,
+            data: self.data.clone(),
+        }))
     }
     fn try_get_stream(&self) -> Option<Box<dyn Read>> {
         self.data
