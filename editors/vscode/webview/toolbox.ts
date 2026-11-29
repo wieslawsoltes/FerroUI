@@ -10,10 +10,12 @@ declare function acquireVsCodeApi(): {
 const vscode = acquireVsCodeApi();
 const search = element<HTMLInputElement>('asset-search');
 const mode = element('asset-view');
+const placement = element<HTMLButtonElement>('toolbox-placement');
 const list = element('asset-list');
 const status = element('toolbox-message');
 let state: ToolboxState = { assets: [], canInsert: false };
 let tiles = Boolean(vscode.getState()?.tiles);
+let choosingPlacement = false;
 let listKey = '';
 let error: string | undefined;
 
@@ -23,6 +25,14 @@ const dragSource = new DragSource(list, event => {
 }, vscode.postMessage);
 
 mode.addEventListener('click', () => { tiles = !tiles; vscode.setState({ tiles }); render(); });
+placement.addEventListener('click', () => { choosingPlacement = !choosingPlacement; error = undefined; render(); });
+window.addEventListener('keydown', event => {
+    if (event.key === 'Escape' && choosingPlacement) {
+        choosingPlacement = false;
+        render();
+        placement.focus();
+    }
+});
 search.addEventListener('input', render);
 window.addEventListener('message', ({ data }: MessageEvent<ToToolbox>) => {
     if (data.type === 'drag') {
@@ -30,7 +40,10 @@ window.addEventListener('message', ({ data }: MessageEvent<ToToolbox>) => {
         return;
     }
     if (data.type === 'state') {
-        if (state.frame?.token !== data.state.frame?.token || state.frame?.session !== data.state.frame?.session) error = undefined;
+        if (state.frame?.token !== data.state.frame?.token || state.frame?.session !== data.state.frame?.session) {
+            error = undefined;
+            choosingPlacement = false;
+        }
         state = data.state;
     } else error = data.error;
     render();
@@ -38,6 +51,8 @@ window.addEventListener('message', ({ data }: MessageEvent<ToToolbox>) => {
 vscode.postMessage({ type: 'ready' });
 
 function render(): void {
+    placement.disabled = !state.frame || state.assets.length === 0;
+    placement.setAttribute('aria-pressed', String(choosingPlacement));
     const query = search.value.toLowerCase().trim();
     const key = JSON.stringify([state.assets, query, tiles, state.frame?.session, !!state.frame, state.canInsert]);
     if (key !== listKey) {
@@ -65,8 +80,9 @@ function render(): void {
     }
     status.textContent = error ?? state.message ?? (state.assets.length === 0 ? 'Open a FerroUI designer to insert controls.'
         : list.childElementCount === 0 ? 'No controls match your search.'
-            : state.canInsert ? 'Drag a control, press Enter to insert it, or press Shift+Enter to choose placement.'
-                : 'Drag a control into the design, or press Shift+Enter to choose placement.');
+            : choosingPlacement ? 'Select a control to place.'
+                : state.canInsert ? 'Drag a control, press Enter to insert it, or press Shift+Enter to choose placement.'
+                    : 'Drag a control into the design, or press Shift+Enter to choose placement.');
     status.classList.toggle('error', Boolean(error));
 }
 
@@ -88,10 +104,19 @@ function control(asset: Asset): HTMLButtonElement {
     button.addEventListener('keydown', event => {
         if (event.key !== 'Enter' || !event.shiftKey || !state.frame) return;
         event.preventDefault();
-        vscode.postMessage({ type: 'insert', frame: state.frame, control: asset.id, choosePlacement: true });
+        const choosePlacement = choosingPlacement ? 'destination' : true;
+        choosingPlacement = false;
+        render();
+        vscode.postMessage({ type: 'insert', frame: state.frame, control: asset.id, choosePlacement });
     });
     button.addEventListener('click', () => {
         if (!state.frame) return;
+        if (choosingPlacement) {
+            choosingPlacement = false;
+            render();
+            vscode.postMessage({ type: 'insert', frame: state.frame, control: asset.id, choosePlacement: 'destination' });
+            return;
+        }
         if (!state.canInsert) {
             error = 'Select an available container, or drag the control to its drop target.';
             render();

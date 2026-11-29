@@ -132,6 +132,16 @@ Switch Outline to **Visual**, **Logical**, or **Combined** to inspect constructe
 
 Use the size button to change logical width, height, preset, or theme. With the canvas focused, press `0` to fit, `1` for actual size, `+` or `−` to zoom, and hold Space while dragging to pan. The zoom menu includes **Fit selection**.
 
+### Place or move controls without dragging
+
+1. In **Toolbox**, activate **Choose control placement** and select a control. To move an authored selection, use **Move selection to a destination** in **Source** Outline. To insert a raster image, select it in **Assets** and choose **Choose image placement**.
+2. Search for an authored destination by name, parent path, or source line. A move omits the selected controls and their descendants from the list.
+3. Choose an available **Before**, **Inside**, or **After** position. FerroUI checks each position against the current XAML or RSX frame. Escape closes the picker without editing. One Undo restores the source for a completed placement, including a group move.
+
+These actions accept a click, tap, or keyboard activation. Shift+Enter on a Toolbox item still offers positions around the current selection. [Placement through MCP](reference.md#drive-an-editor-workflow)
+
+![The VS Code destination picker offers the Resolved container for two selected RSX controls, with its parent path and source line.](../images/vscode-placement-destination.png)
+
 ### Use the native Design preview
 
 1. Switch to **Interact**. Click a control to use it, or scroll over the view to exercise its native scroll containers.

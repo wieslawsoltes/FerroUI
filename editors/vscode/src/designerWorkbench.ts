@@ -633,6 +633,7 @@ export class DesignerWorkbench implements vscode.Disposable {
             switch (message.type) {
                 case 'mode': return this.outline.switch(message.mode, this.active);
                 case 'layout': return await this.layout(this.panelFor(message.frame));
+                case 'moveSelection': return await this.moveSelection(message.frame, message.selection);
                 case 'select': return await this.outline.select(this.panelFor(message.frame), message.frame, message.id, message.openSource, message.extend);
                 case 'reorder': return await this.panelFor(message.frame).place(message.frame, {
                     origin: message.origin,
@@ -651,6 +652,24 @@ export class DesignerWorkbench implements vscode.Disposable {
         return chooseLayout(panel, () => this.active === panel);
     }
 
+    private async moveSelection(frame: FrameTarget, selection: number[]): Promise<void> {
+        const panel = this.panelFor(frame);
+        const current = () => Array.isArray(selection) && panel.selectedIds.length === selection.length
+            && panel.selectedIds.every((id, index) => id === selection[index]);
+        const anchor = panel.selectedNode;
+        if (!current() || !anchor || !selection.includes(anchor.id)
+            || !selection.every(id => panel.nodes.some(node => node.id === id && node.canMove))) {
+            throw new Error('Select movable authored controls in Source Outline.');
+        }
+        const origin: DragOrigin = selection.length === 1 ? { type: 'node', node: anchor.id }
+            : { type: 'nodes', nodes: selection, anchor: anchor.id };
+        const title = selection.length === 1 ? anchor.name ?? anchor.label : `${selection.length} controls`;
+        const placement = await choosePlacement(panel, frame, origin, title, true);
+        if (!placement) return;
+        if (!current()) throw new Error('The selection changed. Choose the move destination again.');
+        await this.panelFor(frame).place(frame, placement);
+    }
+
     private async toolboxMessage(message: FromToolbox): Promise<void> {
         try {
             if (message.type === 'insert') {
@@ -659,7 +678,7 @@ export class DesignerWorkbench implements vscode.Disposable {
                 if (!asset) throw new Error('This control is unavailable in the current design.');
                 const origin = { type: 'asset' as const, control: asset.id };
                 if (message.choosePlacement) {
-                    const placement = await choosePlacement(panel, message.frame, origin, asset.title);
+                    const placement = await choosePlacement(panel, message.frame, origin, asset.title, message.choosePlacement === 'destination');
                     if (placement) await this.panelFor(message.frame).place(message.frame, placement);
                     return;
                 }
@@ -800,7 +819,7 @@ export class DesignerWorkbench implements vscode.Disposable {
                 const panel = this.panelFor(message.frame);
                 const origin = await this.projectImage(panel, message.id);
                 if (message.choosePlacement) {
-                    const placement = await choosePlacement(panel, message.frame, origin, path.basename(message.id));
+                    const placement = await choosePlacement(panel, message.frame, origin, path.basename(message.id), message.choosePlacement === 'destination');
                     if (!placement) return;
                     const current = await this.projectImage(panel, message.id);
                     if (current.source !== origin.source) throw new Error('The image moved. Choose its placement again.');

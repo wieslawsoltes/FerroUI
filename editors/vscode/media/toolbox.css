@@ -5,7 +5,7 @@
     inset-block-start: 0;
     display: grid;
     align-items: center;
-    grid-template-columns: 1fr auto;
+    grid-template-columns: minmax(0, 1fr) auto auto;
     gap: 4px;
     padding-block: 5px;
     background: var(--vscode-sideBar-background, var(--vscode-editor-background));

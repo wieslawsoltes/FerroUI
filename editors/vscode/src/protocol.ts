@@ -270,7 +270,7 @@ export interface AssetsState {
 export type FromAssets = { type: 'ready' } | DragMessage
     | { type: 'preview' | 'open' | 'copy' | 'move'; id: string }
     | { type: 'setImageSource'; target: NodeTarget; id: string }
-    | { type: 'insert'; frame: FrameTarget; id: string; choosePlacement?: boolean };
+    | { type: 'insert'; frame: FrameTarget; id: string; choosePlacement?: true | 'destination' };
 export type ToAssets = DragUpdate | { type: 'state'; state: AssetsState }
     | { type: 'thumbnail'; id: string; uri?: string }
     | { type: 'assetStatus'; message?: string; error?: boolean };
@@ -307,10 +307,12 @@ export interface ToolboxState { frame?: FrameTarget; assets: Asset[]; canInsert:
 export type FromOutline = { type: 'ready' } | DragMessage
     | { type: 'mode'; mode: OutlineMode }
     | { type: 'layout'; frame: FrameTarget }
+    | { type: 'moveSelection'; frame: FrameTarget; selection: number[] }
     | { type: 'select'; frame: FrameTarget; id: string; openSource: boolean; extend?: boolean }
     | { type: 'reorder'; frame: FrameTarget; origin: Extract<DragOrigin, { type: 'node' | 'nodes' }>; anchor: number; position: 'before' | 'after' };
 export type ToOutline = { type: 'state'; state: OutlineState } | DragUpdate | { type: 'edit'; error?: string };
-export type FromToolbox = { type: 'ready' } | DragMessage | { type: 'insert'; frame: FrameTarget; control: string; choosePlacement?: boolean };
+export type FromToolbox = { type: 'ready' } | DragMessage
+    | { type: 'insert'; frame: FrameTarget; control: string; choosePlacement?: true | 'destination' };
 export type ToToolbox = DragUpdate | { type: 'state'; state: ToolboxState } | { type: 'edit'; error?: string };
 
 export type CanvasNode = Pick<OutlineNode, 'id' | 'label' | 'name' | 'bounds' | 'canMove'> & { selectable?: boolean };

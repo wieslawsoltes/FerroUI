@@ -6,6 +6,7 @@ import { verifyInstalledStageKeyboard } from './installedStageKeyboard';
 import { until } from './wait';
 import { openWorkbench, visibleFrame } from './workbench';
 import { drag, point } from './workbenchMouse';
+import { choosePlacementItem } from './workbenchPlacement';
 
 export async function verifyInstalledGestures(workspace: vscode.WorkspaceFolder, profile: string): Promise<void> {
     const workbench = await openWorkbench(profile);
@@ -13,10 +14,10 @@ export async function verifyInstalledGestures(workspace: vscode.WorkspaceFolder,
         for (const name of ['PlacementWorkbench.xaml', 'placement_workbench.rs']) {
             const uri = vscode.Uri.joinPath(workspace.uri, name);
             try { await verifyPlacement(workbench.page, await vscode.workspace.openTextDocument(uri)); }
-            catch (error) { throw new Error('Installed mouse placement failed for ' + name, { cause: error }); }
+            catch (error) { throw new Error('Installed placement failed for ' + name + '\n' + String(error), { cause: error }); }
             const tabs = vscode.window.tabGroups.all.flatMap(group => group.tabs).filter(tab => tab.label.endsWith(name));
             await vscode.window.tabGroups.close(tabs);
-            console.log('Installed cross-view mouse placement, exact Undo and Escape passed for ' + name);
+            console.log('Installed mouse and destination-picker placement, exact Undo and Escape passed for ' + name);
         }
         await verifyInstalledStageKeyboard(workbench.page, workspace);
     } finally { await workbench.close(); }
@@ -83,11 +84,18 @@ async function verifyPlacement(page: Page, document: vscode.TextDocument): Promi
     await drag(page, await point(textBox), outlineTarget, toolbox, outline, inside);
     await verifyAndUndo(verifyInsertion);
 
+    const chooseControl = toolbox.getByRole('button', { name: 'Choose control placement', exact: true });
+    await chooseControl.click();
+    await textBox.click();
+    await choosePlacementItem(page, 'Choose destination for TextBox', 'Resolved');
+    await choosePlacementItem(page, 'Place TextBox', 'Inside Resolved');
+    await verifyAndUndo(verifyInsertion);
+
     await search.fill('');
     await row('Second').click();
     await row('First').click({ modifiers: [process.platform === 'darwin' ? 'Meta' : 'Control'] });
     await drag(page, await point(row('Second')), canvasTarget, outline, canvas, hint);
-    await verifyAndUndo(source => {
+    const verifyGroup = (source: string) => {
         const section = targetSection(source);
         const first = section.indexOf('First request');
         const second = section.indexOf('Review request');
@@ -98,7 +106,15 @@ async function verifyPlacement(page: Page, document: vscode.TextDocument): Promi
             assert.ok(section.includes('on_click: |_| handle()'));
             assert.ok(source.endsWith('fn handle() {}\n'));
         }
-    });
+    };
+    await verifyAndUndo(verifyGroup);
+
+    await row('Second').click();
+    await row('First').click({ modifiers: [process.platform === 'darwin' ? 'Meta' : 'Control'] });
+    await outline.getByRole('button', { name: 'Move selection to a destination…', exact: true }).click();
+    await choosePlacementItem(page, 'Choose destination for 2 controls', 'Resolved');
+    await choosePlacementItem(page, 'Place 2 controls', 'Inside Resolved');
+    await verifyAndUndo(verifyGroup);
 
     await search.fill('Resolved');
     await drag(page, await point(image, .25, .067), outlineTarget, canvas, outline, inside);
@@ -113,7 +129,37 @@ async function verifyPlacement(page: Page, document: vscode.TextDocument): Promi
     const assets = await visibleFrame(page, '#project-asset-list');
     const badge = assets.getByRole('button', { name: /PlacementBadge\.png/ });
     await drag(page, await point(badge), canvasTarget, assets, canvas, hint);
-    await verifyAndUndo(source => assert.match(targetSection(source), rust
-        ? /include_bytes!\("PlacementBadge\.png"\)/ : /<Image[^>]*Source="PlacementBadge\.png"/));
+    const verifyImage = (source: string) => assert.match(targetSection(source), rust
+        ? /include_bytes!\("PlacementBadge\.png"\)/ : /<Image[^>]*Source="PlacementBadge\.png"/);
+    await verifyAndUndo(verifyImage);
+
+    await badge.click();
+    await assets.getByRole('button', { name: 'Choose image placement…', exact: true }).click();
+    await choosePlacementItem(page, 'Choose destination for PlacementBadge.png', 'Resolved');
+    await choosePlacementItem(page, 'Place PlacementBadge.png', 'Inside Resolved');
+    await verifyAndUndo(verifyImage);
+
+    const beforeCancel = document.version;
+    await chooseControl.click();
+    await textBox.click();
+    await page.locator('.quick-input-widget').getByText('Choose destination for TextBox', { exact: true }).waitFor({ state: 'visible' });
+    await page.keyboard.press('Escape');
+    await page.locator('.quick-input-widget').waitFor({ state: 'hidden' });
+    assert.equal(document.version, beforeCancel);
+    assert.equal(document.getText(), original);
+
+    await chooseControl.click();
+    await textBox.click();
+    await choosePlacementItem(page, 'Choose destination for TextBox', 'Resolved');
+    await page.locator('.quick-input-widget').getByText('Place TextBox', { exact: true }).waitFor({ state: 'visible' });
+    const draft = original.replace('Resolved requests', 'Recently resolved');
+    const intervening = new vscode.WorkspaceEdit();
+    intervening.replace(document.uri, new vscode.Range(document.positionAt(0), document.positionAt(original.length)), draft);
+    assert.ok(await vscode.workspace.applyEdit(intervening));
+    const draftVersion = document.version;
+    await choosePlacementItem(page, 'Place TextBox', 'Inside Resolved');
+    await delay(350);
+    assert.equal(document.version, draftVersion);
+    await verifyAndUndo(source => assert.equal(source, draft));
     assert.ok(await document.save());
 }

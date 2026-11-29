@@ -90,7 +90,7 @@ insert.addEventListener('click', () => {
     if (selected?.source && state.frame) vscode.postMessage({ type: 'insert', id: selected.id, frame: state.frame });
 });
 place.addEventListener('click', () => {
-    if (selected?.source && state.frame) vscode.postMessage({ type: 'insert', id: selected.id, frame: state.frame, choosePlacement: true });
+    if (selected?.source && state.frame) vscode.postMessage({ type: 'insert', id: selected.id, frame: state.frame, choosePlacement: 'destination' });
 });
 vscode.postMessage({ type: 'ready' });
 

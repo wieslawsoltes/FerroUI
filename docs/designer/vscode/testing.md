@@ -85,7 +85,7 @@ Copy [SettingsView.xaml](../../../editors/vscode/test/fixtures/SettingsView.xaml
 
 After each completed drop, focus the source editor and Undo once. Check that the original source is restored, including surrounding Rust. Record the VS Code version, package platform, and input device for each run. [Arrange controls and choose placements](authoring.md#arrange-controls-on-the-canvas-and-in-outline)
 
-The **Visual designer** workflow runs these routes with the installed VSIX on both VS Code versions. Set `FERROUI_TEST_INSTALLED_GESTURES=1` to include the mouse and Stages keyboard checks when running the installed-package check locally. The runner opens XAML and Rust fixtures in its temporary workbench, keeps the mouse button held across webviews, and waits for the landing marker before dropping. It also checks one Undo per edit and Escape cancellation.
+The **Visual designer** workflow runs these routes with the installed VSIX on both VS Code versions. Set `FERROUI_TEST_INSTALLED_GESTURES=1` to include the placement and Stages keyboard checks when running the installed-package check locally. The runner opens XAML and Rust fixtures in its temporary workbench, keeps the mouse button held across webviews, and waits for the landing marker before dropping. It checks the destination picker for control insertion, grouped moves, and raster insertion. It also checks one Undo per edit, Escape cancellation, and rejection when the source changes with the picker open. [Place or move controls without dragging](authoring.md#place-or-move-controls-without-dragging)
 
 ### Check spoken focus in Stages
 

@@ -195,6 +195,7 @@ export function outlineHtml(webview: vscode.Webview, root: vscode.Uri): string {
                 <option value="visual">Visual</option><option value="logical">Logical</option>
             </select>
             ${tool('outline-layout', 'layout', 'Arrange selection…', 'disabled')}
+            ${tool('outline-move', 'move', 'Move selection to a destination…', 'disabled')}
         </div>
         <div class="outline-search">
             ${icon('search')}<input type="search" id="outline-search" aria-label="Filter controls by type or name" placeholder="Filter controls" disabled>
@@ -211,6 +212,7 @@ export function toolboxHtml(webview: vscode.Webview, root: vscode.Uri): string {
     <div class="toolbox-search">
         ${icon('search')}<input type="search" id="asset-search" aria-label="Filter controls" placeholder="Filter controls">
         ${tool('asset-view', 'list-flat', 'Toggle list or tile view', 'aria-pressed="false"')}
+        ${tool('toolbox-placement', 'insert', 'Choose control placement', 'disabled aria-pressed="false"')}
     </div>
     <p class="dock-message" id="toolbox-message" role="status">Open a FerroUI designer to insert controls.</p>
     <div id="asset-list" aria-label="Toolbox controls"></div>

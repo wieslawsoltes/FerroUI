@@ -16,6 +16,7 @@ const header = element('outline-header');
 const status = element('outline-message');
 const mode = element<HTMLSelectElement>('outline-mode');
 const layout = element<HTMLButtonElement>('outline-layout');
+const moveSelection = element<HTMLButtonElement>('outline-move');
 const search = element<HTMLInputElement>('outline-search');
 search.value = settings?.filter ?? '';
 let state: OutlineState = { nodes: [] };
@@ -45,6 +46,10 @@ const dragSource = new DragSource(tree, event => {
 
 layout.addEventListener('click', () => {
     if (state.frame) vscode.postMessage({ type: 'layout', frame: state.frame });
+});
+moveSelection.addEventListener('click', () => {
+    const selection = selectedMoveIds();
+    if (state.frame && selection.length) vscode.postMessage({ type: 'moveSelection', frame: state.frame, selection });
 });
 
 tree.addEventListener('pointerdown', () => {
@@ -81,6 +86,7 @@ window.addEventListener('message', ({ data }: MessageEvent<ToOutline>) => {
             children = groupChildren(state.nodes);
             refreshFilter();
         }
+        moveSelection.disabled = !state.frame || !selectedMoveIds().length;
         if (picked) expandTo(state.selected);
         renderStructure();
         syncRows();
@@ -308,12 +314,20 @@ function expandTo(node?: string): void {
     }
 }
 
-function originOf(row: OutlineRow): Extract<DragGesture['origin'], { type: 'node' | 'nodes' }> {
-    const selected = (state.selectedRows ?? []).map(id => rows.get(id));
-    if (selected.length > 1 && selected.includes(row) && selected.every(row => row?.canMove && row.source !== undefined)) {
-        return { type: 'nodes', nodes: selected.map(row => row!.source!), anchor: row.source! };
+function selectedMoveIds(): number[] {
+    const nodes: number[] = [];
+    for (const id of state.selectedRows ?? []) {
+        const row = rows.get(id);
+        if (!row?.canMove || row.source === undefined) return [];
+        nodes.push(row.source);
     }
-    return { type: 'node', node: row.source! };
+    return nodes;
+}
+
+function originOf(row: OutlineRow): Extract<DragGesture['origin'], { type: 'node' | 'nodes' }> {
+    const nodes = selectedMoveIds();
+    return nodes.length > 1 && nodes.includes(row.source!) ? { type: 'nodes', nodes, anchor: row.source! }
+        : { type: 'node', node: row.source! };
 }
 
 function dropTarget({ x, y }: { x: number; y: number }) {
