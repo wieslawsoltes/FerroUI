@@ -6,7 +6,9 @@ import type { Page } from 'playwright-core';
 import { until } from './wait';
 import { point, type WorkbenchPointer } from './workbenchMouse';
 
-type PointerRequest = { action: 'move'; x: number; y: number } | { action: 'down' | 'up' | 'escape' };
+export type WindowsTestKey = 'Enter' | 'Tab' | 'Shift+Tab' | 'Escape' | 'Home' | 'ArrowRight' | 'Insert+Tab';
+type PointerRequest = { action: 'move'; x: number; y: number } | { action: 'down' | 'up' }
+    | { action: 'key'; key: WindowsTestKey };
 type PointerLocation = { x: number; y: number };
 type ProbeWindow = Window & { ferrouiPointerProbe?: { controller: AbortController; last?: PointerLocation } };
 
@@ -19,7 +21,10 @@ async function deadline<T>(operation: Promise<T>, message: string): Promise<T> {
     } finally { clearTimeout(timer); }
 }
 
-export async function windowsPointer(page: Page, processId: number, script: string): Promise<WorkbenchPointer & { close(): Promise<void> }> {
+export async function windowsPointer(page: Page, processId: number, script: string): Promise<WorkbenchPointer & {
+    press(key: WindowsTestKey): Promise<void>;
+    close(): Promise<void>;
+}> {
     const powerShell = join(process.env.SystemRoot ?? 'C:\\Windows', 'System32', 'WindowsPowerShell', 'v1.0', 'powershell.exe');
     await page.bringToFront();
     const child = spawn(powerShell, ['-NoLogo', '-NoProfile', '-NonInteractive', '-File', script, '-CodeProcessId', String(processId)], {
@@ -56,8 +61,8 @@ export async function windowsPointer(page: Page, processId: number, script: stri
         assert.ok(Number.isFinite(scale) && scale > 0, 'Read the workbench viewport scale.');
         const move = (x: number, y: number) => call({ action: 'move', x: Math.round(x * scale), y: Math.round(y * scale) });
         await verifyCoordinates(page, move);
-        return { move, down: () => call({ action: 'down' }), up: () => call({ action: 'up' }),
-            escape: () => call({ action: 'escape' }), close };
+        const press = (key: WindowsTestKey) => call({ action: 'key', key });
+        return { move, down: () => call({ action: 'down' }), up: () => call({ action: 'up' }), press, escape: () => press('Escape'), close };
     } catch (error) {
         await close();
         throw error;

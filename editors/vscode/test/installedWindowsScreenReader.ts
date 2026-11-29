@@ -1,0 +1,97 @@
+import { execFileSync, spawn } from 'node:child_process';
+import { copyFile, mkdir, readFile, writeFile } from 'node:fs/promises';
+import { join } from 'node:path';
+import { until } from './wait';
+import type { WindowsTestKey } from './installedWindowsPointer';
+
+export interface InstalledScreenReader {
+    press(key: WindowsTestKey): Promise<void>;
+    hear(terms: readonly string[], action: () => Promise<void>): Promise<void>;
+    close(): Promise<void>;
+}
+
+const configuration = `[general]
+saveConfigurationOnExit = False
+showWelcomeDialogAtStartup = False
+[speech]
+synth = espeak
+[mouse]
+enableMouseTracking = False
+[virtualBuffers]
+enableOnPageLoad = False
+[update]
+autoCheck = False
+askedAllowUsageStats = True
+[development]
+enableScratchpadDir = True
+`;
+
+export async function windowsScreenReader(executable: string, directory: string, plugin: string, codePid: number,
+    press: InstalledScreenReader['press']): Promise<InstalledScreenReader> {
+    try {
+        execFileSync(executable, ['--check-running'], { timeout: 6000, windowsHide: true });
+        throw new Error('Close the running NVDA instance before starting the isolated test.');
+    } catch (error) {
+        if ((error as { status?: number }).status !== 1) throw error;
+    }
+
+    const plugins = join(directory, 'scratchpad', 'globalPlugins');
+    const speech = join(directory, 'speech.jsonl');
+    const ready = join(directory, 'speech.ready');
+    const log = join(directory, 'nvda.log');
+    await mkdir(plugins, { recursive: true });
+    await Promise.all([
+        copyFile(plugin, join(plugins, 'ferroui_speech.py')),
+        writeFile(join(directory, 'nvda.ini'), configuration),
+        writeFile(speech, ''),
+    ]);
+    const child = spawn(executable, ['--minimal', '--no-sr-flag', '--lang=en', '--log-level=20',
+        '--config-path=' + directory, '--log-file=' + log], {
+        env: { ...process.env, FERROUI_NVDA_CODE_PID: String(codePid), FERROUI_NVDA_SPEECH: speech },
+        stdio: 'ignore', windowsHide: true,
+    });
+    let startError: Error | undefined;
+    let exited = false;
+    child.on('error', error => { startError = error; });
+    child.once('close', () => { exited = true; });
+    const close = async () => {
+        if (!exited) child.kill();
+        await until(() => exited, 6000);
+    };
+    const checkProcess = () => {
+        if (startError) throw startError;
+        if (exited) throw new Error(`The isolated NVDA process exited with code ${child.exitCode}.`);
+    };
+    try {
+        let version = '';
+        await until(async () => {
+            checkProcess();
+            version = await readFile(ready, 'utf8').catch(() => '');
+            return version.length > 0;
+        }, 15_000);
+        if (version.endsWith(' (silence)')) throw new Error(`The isolated NVDA test requires a working synthesizer. Started ${version}.`);
+        console.log(`Started isolated NVDA ${version} for Windows workbench input.`);
+    } catch (error) {
+        await close();
+        const startupLog = (await readFile(log, 'utf8').catch(() => '')).slice(-2500);
+        throw new Error(`Could not start the isolated NVDA speech check. ${startupLog}`, { cause: error });
+    }
+
+    return { press, close, async hear(terms, action) {
+        const start = (await readFile(speech, 'utf8')).length;
+        await action();
+        let heard: string[] = [];
+        try {
+            await until(async () => {
+                checkProcess();
+                const added = (await readFile(speech, 'utf8')).slice(start).split('\n');
+                heard = added.slice(0, -1).filter(Boolean).map(line => JSON.parse(line) as string);
+                const text = heard.join(' ').toLowerCase().replace(/\s+/g, ' ');
+                return terms.every(term => text.includes(term.toLowerCase()));
+            }, 12_000);
+        } catch (error) {
+            throw new Error(`NVDA did not speak ${terms.join(' and ')}. Received ${JSON.stringify(heard.slice(-6))}.`, { cause: error });
+        }
+        console.log(`NVDA synthesized ${terms.join(' and ')}.`);
+    } };
+}

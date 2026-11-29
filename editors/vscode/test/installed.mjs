@@ -22,6 +22,11 @@ const windowsPointer = process.env.FERROUI_TEST_INSTALLED_WINDOWS_POINTER === '1
 if (windowsPointer && (process.platform !== 'win32' || !gesturesEnabled)) {
     throw new Error('Windows desktop input requires Windows and FERROUI_TEST_INSTALLED_GESTURES=1 or placement.');
 }
+const nvda = process.env.FERROUI_TEST_INSTALLED_NVDA ? resolve(process.env.FERROUI_TEST_INSTALLED_NVDA) : undefined;
+if (nvda) {
+    if (!windowsPointer || gestureMode !== '1') throw new Error('The NVDA check requires the full installed Windows desktop suite.');
+    await access(nvda, constants.X_OK);
+}
 const debuggerPath = process.env.FERROUI_TEST_INSTALLED_LLDB_DAP ? resolve(process.env.FERROUI_TEST_INSTALLED_LLDB_DAP) : undefined;
 if (debuggerPath) {
     if (!runtimeEnabled) throw new Error('Set FERROUI_TEST_INSTALLED_RUNTIME=1 to run installed debugger acceptance.');
@@ -68,6 +73,7 @@ for (const [version, supplied] of [[minimum, process.env.FERROUI_TEST_VSCODE_MIN
             ...(gesturesEnabled ? {
                 'chat.disableAIFeatures': true, 'window.zoomLevel': -1, 'window.newWindowDimensions': 'maximized',
             } : {}),
+            ...(nvda ? { 'editor.accessibilitySupport': 'on' } : {}),
         }));
         await installVsix(executable, [...args, '--install-extension', vsix]);
         await runTests({ vscodeExecutablePath: executable, extensionDevelopmentPath: driver,
@@ -78,6 +84,11 @@ for (const [version, supplied] of [[minimum, process.env.FERROUI_TEST_VSCODE_MIN
                     FERROUI_TEST_INSTALLED_GESTURE_PROFILE: profile, FERROUI_TEST_INSTALLED_GESTURES: gestureMode,
                 } : {}),
                 ...(windowsPointer ? { FERROUI_TEST_WINDOWS_POINTER_SCRIPT: join(extension, 'test/windowsPointer/run.ps1') } : {}),
+                ...(nvda ? {
+                    FERROUI_TEST_INSTALLED_NVDA: nvda,
+                    FERROUI_TEST_NVDA_PROFILE: join(sandbox, 'nvda'),
+                    FERROUI_TEST_NVDA_PLUGIN: join(extension, 'test/windowsScreenReader/ferroui_speech.py'),
+                } : {}),
                 FERROUI_TEST_HOSTED_SOURCE: process.env.FERROUI_TEST_HOSTED_SOURCE ?? join(toolkit, 'samples/TodoWorkbench'),
             },
             launchArgs: [workspace, ...args, ...rendererArgs, '--skip-welcome', '--skip-release-notes', '--disable-workspace-trust'] });

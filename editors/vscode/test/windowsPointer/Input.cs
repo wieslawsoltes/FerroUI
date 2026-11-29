@@ -7,8 +7,10 @@ public sealed class InstalledWindowPointer : IDisposable
     private const uint LeftDown = 0x0002;
     private const uint LeftUp = 0x0004;
     private const uint KeyUp = 0x0002;
+    private const uint ExtendedKey = 0x0001;
     private const int LeftButton = 0x01;
-    private const ushort EscapeKey = 0x1B;
+    private const ushort ShiftKey = 0x10;
+    private const ushort InsertKey = 0x2D;
     private const uint RootWindow = 2;
 
     private readonly IntPtr window;
@@ -56,10 +58,31 @@ public sealed class InstalledWindowPointer : IDisposable
         held = false;
     }
 
-    public void Escape()
+    public void Press(string name)
     {
         RequireForeground();
-        Send(Key(EscapeKey, 0), Key(EscapeKey, KeyUp));
+        ushort key;
+        uint flags = 0;
+        switch (name)
+        {
+            case "Enter": key = 0x0D; break;
+            case "Tab":
+            case "Shift+Tab":
+            case "Insert+Tab": key = 0x09; break;
+            case "Escape": key = 0x1B; break;
+            case "Home": key = 0x24; flags = ExtendedKey; break;
+            case "ArrowRight": key = 0x27; flags = ExtendedKey; break;
+            default: throw new ArgumentException("Unknown desktop test key.", "name");
+        }
+        ushort modifier = name == "Shift+Tab" ? ShiftKey : name == "Insert+Tab" ? InsertKey : (ushort)0;
+        if (modifier != 0)
+        {
+            if (GetAsyncKeyState(modifier) < 0)
+                throw new InvalidOperationException("The modifier key is already held.");
+            uint modifierFlags = modifier == InsertKey ? ExtendedKey : 0;
+            Send(Key(modifier, modifierFlags), Key(key, 0), Key(key, KeyUp), Key(modifier, modifierFlags | KeyUp));
+        }
+        else Send(Key(key, flags), Key(key, flags | KeyUp));
     }
 
     public void Dispose()

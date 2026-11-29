@@ -1,6 +1,8 @@
 import { strict as assert } from 'node:assert';
 import * as vscode from 'vscode';
 import type { Locator, Page } from 'playwright-core';
+import { installedKeys } from './installedKeys';
+import type { InstalledScreenReader } from './installedWindowsScreenReader';
 import { until } from './wait';
 import { visibleFrame } from './workbench';
 
@@ -15,7 +17,8 @@ const fixtures = [
 
 const focused = (locator: Locator) => locator.evaluate(element => element.ownerDocument.activeElement === element);
 
-export async function verifyInstalledTimelineKeyboard(page: Page, workspace: vscode.WorkspaceFolder): Promise<void> {
+export async function verifyInstalledTimelineKeyboard(page: Page, workspace: vscode.WorkspaceFolder, reader?: InstalledScreenReader): Promise<void> {
+    const press = installedKeys(page, reader);
     for (const fixture of fixtures) {
         const document = await vscode.workspace.openTextDocument(vscode.Uri.joinPath(workspace.uri, fixture.file));
         const original = document.getText();
@@ -29,16 +32,22 @@ export async function verifyInstalledTimelineKeyboard(page: Page, workspace: vsc
         const timeline = await visibleFrame(page, '#timeline-seek');
         const playhead = timeline.getByRole('slider', { name: 'Animation playhead', exact: true });
         await until(() => playhead.isEnabled());
-        await playhead.press('Home');
+        const [firstFrame, seconds] = await timeline.evaluate(duration => {
+            const format = new Intl.NumberFormat(undefined, { maximumFractionDigits: 3 });
+            return [format.format(1 / 30), format.format(duration)];
+        }, fixture.seconds);
+        await press('Home', playhead);
         await until(async () => Number(await playhead.inputValue()) === 0);
-        await playhead.press('ArrowRight');
+        if (reader) await reader.hear(['Animation playhead', 'slider'], () => reader.press('Insert+Tab'));
+        await press('ArrowRight', playhead, [firstFrame, `${seconds} seconds`]);
         await until(async () => Number(await playhead.inputValue()) === 1);
-        assert.match(await playhead.getAttribute('aria-valuetext') ?? '', /seconds$/);
+        assert.equal(await playhead.getAttribute('aria-valuetext'), `${firstFrame} of ${seconds} seconds`);
 
-        const seconds = await timeline.evaluate(time => new Intl.NumberFormat().format(time), fixture.seconds);
         const key = timeline.getByRole('button', { name: `${fixture.target} · Opacity, ${seconds}s` });
         await until(async () => await key.isVisible() && await key.isEnabled());
-        await key.press('Enter');
+        const keySpeech = [fixture.target, 'Opacity'];
+        if (reader) await reader.hear(keySpeech, () => key.focus());
+        await press('Enter', key, ['Time', 'spin button']);
         const inspector = timeline.getByRole('region', { name: 'Keyframe editor', exact: true });
         const time = inspector.getByRole('spinbutton', { name: 'Time (s)', exact: true });
         await until(() => focused(time));
@@ -57,16 +66,16 @@ export async function verifyInstalledTimelineKeyboard(page: Page, workspace: vsc
         assert.equal(document.getText(), original);
 
         await until(async () => await key.isVisible() && await key.isEnabled());
-        await key.press('Enter');
+        await press('Enter', key, ['Time', 'spin button']);
         await until(() => focused(time));
         const value = inspector.getByLabel('Value', { exact: true });
         await value.fill('0.9');
         await until(() => inspector.getByRole('button', { name: 'Apply keyframe', exact: true }).isEnabled());
         const edited = original.replace(fixture.value, fixture.edit);
-        await value.press('Enter');
+        await press('Enter', value);
         await until(() => document.getText() === edited);
         await until(async () => await value.isEnabled() && await focused(value));
-        await page.keyboard.press('Escape');
+        await press('Escape', undefined, keySpeech);
         await until(async () => !(await inspector.isVisible()) && await focused(key));
 
         await vscode.window.showTextDocument(document, { viewColumn: vscode.ViewColumn.One, preview: false });

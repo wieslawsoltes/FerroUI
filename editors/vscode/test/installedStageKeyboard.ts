@@ -1,10 +1,13 @@
 import { strict as assert } from 'node:assert';
 import * as vscode from 'vscode';
 import type { Page } from 'playwright-core';
+import { installedKeys } from './installedKeys';
+import type { InstalledScreenReader } from './installedWindowsScreenReader';
 import { until } from './wait';
 import { visibleFrame } from './workbench';
 
-export async function verifyInstalledStageKeyboard(page: Page, workspace: vscode.WorkspaceFolder): Promise<void> {
+export async function verifyInstalledStageKeyboard(page: Page, workspace: vscode.WorkspaceFolder, reader?: InstalledScreenReader): Promise<void> {
+    const press = installedKeys(page, reader);
     for (const name of ['SettingsView.xaml', 'views.rs']) {
         const document = await vscode.workspace.openTextDocument(vscode.Uri.joinPath(workspace.uri, name));
         const original = document.getText();
@@ -21,17 +24,16 @@ export async function verifyInstalledStageKeyboard(page: Page, workspace: vscode
         const announcement = stage.locator('.preview-keyboard-announcement[role=status][aria-atomic=true]');
         if (mac) await announcement.waitFor({ state: 'attached' });
         const interact = stage.getByRole('button', { name: 'Interact with Desktop', exact: true });
-        if (await interact.getAttribute('aria-pressed') !== 'true') await interact.press('Enter');
+        if (await interact.getAttribute('aria-pressed') !== 'true') await press('Enter', interact);
         const keyboard = stage.getByRole('button', { name: 'Keyboard input for Desktop', exact: true });
         await until(async () => await keyboard.isVisible() && await keyboard.isEnabled());
-        await keyboard.press('Enter');
-        for (const [key, description] of [['', 'Text field'], ['Tab', 'Save changes, Button'], ['Shift+Tab', 'Text field']]) {
-            if (key) await page.keyboard.press(key);
+        for (const [key, description] of [['Enter', 'Text field'], ['Tab', 'Save changes, Button'], ['Shift+Tab', 'Text field']] as const) {
+            await press(key, key === 'Enter' ? keyboard : undefined, description.split(', '));
             const capture = stage.locator(`.preview-keyboard-capture:focus[aria-description=${JSON.stringify(description)}]`);
             await capture.waitFor({ state: 'attached' });
             if (mac) await until(async () => await announcement.textContent() === description);
         }
-        await page.keyboard.press('Escape');
+        await press('Escape', undefined, ['Keyboard input for Desktop']);
         await until(() => keyboard.evaluate(button => button === button.ownerDocument.activeElement));
         assert.equal(document.version, revision);
         assert.equal(document.getText(), original);

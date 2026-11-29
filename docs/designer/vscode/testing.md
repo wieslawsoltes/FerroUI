@@ -108,7 +108,7 @@ For a Windows desktop-input run, also set `FERROUI_TEST_INSTALLED_WINDOWS_POINTE
 
 Open **Timeline** for [ClipSequence.xaml](../samples/ClipSequence.xaml) or the `forecast` invocation in [animation_view.rs](../../../editors/vscode/test/fixtures/animation_view.rs). Focus the playhead and press Home, then Right. The position advances by one frame and its accessible value reports seconds. With a desktop screen reader, also try its increment and decrement actions.
 
-If Orca uses the arrows to browse the panel, press **Orca Modifier+A** and wait for the focus-mode announcement. Right advances the playhead and Orca reads the current and total seconds. Tab to an **Opacity** key to hear which key has focus. [Orca focus mode](https://help.gnome.org/orca/commands_reading.html#browse-and-focus-modes)
+If the screen reader uses the arrows to browse the panel, switch to focus mode with **Orca Modifier+A** or **NVDA+Space**. Right advances the playhead and announces the current and total seconds. Tab to an **Opacity** key to hear which key has focus. [Orca focus mode](https://help.gnome.org/orca/commands_reading.html#browse-and-focus-modes) · [NVDA browse and focus modes](https://download.nvaccess.org/releases/stable/documentation/en/userGuide.html#BrowseMode)
 
 Focus the final **Opacity** key and press Enter. Focus moves to its time field. Change **Value** to `0.9` and press Enter. The source changes and focus stays in the keyframe editor. Escape returns focus to the key. If a source edit removes the open key, the draft closes and focus returns to its target. The installed check verifies these behaviors in both languages and checks that Undo restores the original source. [Edit an animation](motion.md#edit-an-animation)
 
@@ -119,6 +119,12 @@ Turn on the desktop screen reader and open **Stages** for [SettingsView.xaml](..
 Press Escape to return focus to **Keyboard input for Desktop**. Repeat the check for the `workspace_settings` invocation in [views.rs](../../../editors/vscode/test/fixtures/views.rs) and confirm that both source buffers stay unchanged. [Use the keyboard in a stage](motion.md#use-the-keyboard-in-a-stage)
 
 The installed-package keyboard check verifies forward and reverse native focus and toolbar focus on Escape. On macOS it also checks the update to the live status region. Follow the steps above with VoiceOver, NVDA, or Orca to verify what the screen reader speaks on its platform.
+
+### Verify NVDA speech on Windows
+
+On a dedicated, unlocked Windows test desktop, point `FERROUI_TEST_INSTALLED_NVDA` to `nvda.exe` from a portable NVDA release. Close any running NVDA instance first. Set `FERROUI_TEST_INSTALLED_GESTURES=1` and `FERROUI_TEST_INSTALLED_WINDOWS_POINTER=1`, then run the installed VSIX check. The suite creates a fresh NVDA profile in focus mode and uses actual Windows key events for the Stages and Timeline steps. It checks the synthesized native control names and roles, the playhead value in seconds, keyframe focus, and return focus on Escape in XAML and RSX. The test profile and receipt file are removed after the run. [NVDA command options and focus mode](https://download.nvaccess.org/releases/stable/documentation/en/userGuide.html)
+
+In the **Visual designer** workflow, select a full Windows replay and enable **Verify spoken Stages and Timeline during a full Windows replay**. The job prepares a portable NVDA release and enables Windows desktop input automatically. For release evidence, replay the VSIX and test code from the same revision. [Replay an installed package in CI](#replay-an-installed-package-in-ci)
 
 ## Compare native preview performance
 

@@ -59,6 +59,10 @@ on:
         description: Use Windows desktop input for installed designer gestures
         type: boolean
         default: false
+      installed-vsix-windows-nvda:
+        description: Verify spoken Stages and Timeline during a full Windows replay
+        type: boolean
+        default: false
 
 concurrency:
   group: >-
@@ -282,7 +286,7 @@ jobs:
         os: ${{ fromJSON(inputs.installed-vsix-os == 'all' && '["macos-15","ubuntu-24.04","windows-latest"]' || format('["{0}"]', inputs.installed-vsix-os)) }}
     env:
       FERROUI_TEST_INSTALLED_GESTURES: ${{ inputs.installed-vsix-replay-checks == 'placement' && 'placement' || '1' }}
-      FERROUI_TEST_INSTALLED_WINDOWS_POINTER: ${{ matrix.os == 'windows-latest' && inputs.installed-vsix-windows-pointer && '1' || '0' }}
+      FERROUI_TEST_INSTALLED_WINDOWS_POINTER: ${{ matrix.os == 'windows-latest' && (inputs.installed-vsix-windows-pointer || inputs.installed-vsix-windows-nvda) && '1' || '0' }}
     steps:
       - name: Verify the package source run
         id: package-source
@@ -378,6 +382,15 @@ jobs:
           ].join('\n') + '\n');
           await appendFile(GITHUB_OUTPUT, `path=${testedVsix}\n`);
           JS
+      - name: Prepare portable NVDA for Windows speech verification
+        if: runner.os == 'Windows' && inputs.installed-vsix-windows-nvda
+        shell: pwsh
+        env:
+          REPLAY_CHECKS: ${{ inputs.installed-vsix-replay-checks }}
+        run: |
+          if ($env:REPLAY_CHECKS -ne 'full') { throw 'Select the full installed-package replay for the NVDA check.' }
+          $nvda = & ./editors/vscode/test/windowsScreenReader/install.ps1 -Directory (Join-Path $env:RUNNER_TEMP 'ferroui-nvda')
+          "FERROUI_TEST_INSTALLED_NVDA=$nvda" >> $env:GITHUB_ENV
       - name: Check the installed package in minimum and stable VS Code
         shell: bash
         working-directory: editors/vscode

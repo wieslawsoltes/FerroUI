@@ -6,6 +6,7 @@ import { verifyInstalledOutlineScroll } from './installedOutlineScroll';
 import { verifyInstalledStageKeyboard } from './installedStageKeyboard';
 import { verifyInstalledTimelineKeyboard } from './installedTimelineKeyboard';
 import { windowsPointer } from './installedWindowsPointer';
+import { windowsScreenReader, type InstalledScreenReader } from './installedWindowsScreenReader';
 import { until } from './wait';
 import { openWorkbench, visibleFrame } from './workbench';
 import { drag, observeEscape, point, rendererPointer, type WorkbenchPointer } from './workbenchMouse';
@@ -15,6 +16,7 @@ import { choosePlacementItem } from './workbenchPlacement';
 export async function verifyInstalledGestures(workspace: vscode.WorkspaceFolder, profile: string, mode: 'full' | 'placement'): Promise<void> {
     const workbench = await openWorkbench(profile);
     const script = process.env.FERROUI_TEST_WINDOWS_POINTER_SCRIPT;
+    const nvda = process.env.FERROUI_TEST_INSTALLED_NVDA;
     const full = mode === 'full';
     let native: Awaited<ReturnType<typeof windowsPointer>> | undefined;
     try {
@@ -34,8 +36,18 @@ export async function verifyInstalledGestures(workspace: vscode.WorkspaceFolder,
             console.log(`Installed ${routes}, exact Undo and Escape passed for ${name}`);
         }
         if (full) {
-            await verifyInstalledStageKeyboard(workbench.page, workspace);
-            await verifyInstalledTimelineKeyboard(workbench.page, workspace);
+            let reader: InstalledScreenReader | undefined;
+            if (nvda) {
+                const { FERROUI_TEST_NVDA_PROFILE, FERROUI_TEST_NVDA_PLUGIN } = process.env;
+                assert.ok(native && FERROUI_TEST_NVDA_PROFILE && FERROUI_TEST_NVDA_PLUGIN,
+                    'The NVDA fixture requires the installed Windows desktop input driver and a private profile.');
+                reader = await windowsScreenReader(nvda, FERROUI_TEST_NVDA_PROFILE, FERROUI_TEST_NVDA_PLUGIN,
+                    await workbench.processId(), native.press);
+            }
+            try {
+                await verifyInstalledStageKeyboard(workbench.page, workspace, reader);
+                await verifyInstalledTimelineKeyboard(workbench.page, workspace, reader);
+            } finally { await reader?.close(); }
         }
     } finally {
         try { await native?.close(); }

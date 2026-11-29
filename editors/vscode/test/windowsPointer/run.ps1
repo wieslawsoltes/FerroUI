@@ -15,7 +15,7 @@ try {
                 'move' { $pointer.Move($request.x, $request.y) }
                 'down' { $pointer.Down() }
                 'up' { $pointer.Up() }
-                'escape' { $pointer.Escape() }
+                'key' { $pointer.Press([string]$request.key) }
                 default { throw 'Unknown pointer action.' }
             }
             [Console]::WriteLine('{"ok":true}')
