@@ -1,7 +1,7 @@
 import { strict as assert } from 'node:assert';
 import { setTimeout as delay } from 'node:timers/promises';
 import * as vscode from 'vscode';
-import type { Page } from 'playwright-core';
+import type { Frame, Page } from 'playwright-core';
 import { verifyInstalledOutlineScroll } from './installedOutlineScroll';
 import { verifyInstalledStageKeyboard } from './installedStageKeyboard';
 import { verifyInstalledTimelineKeyboard } from './installedTimelineKeyboard';
@@ -11,9 +11,10 @@ import { openWorkbench, visibleFrame } from './workbench';
 import { drag, point, rendererPointer, type WorkbenchPointer } from './workbenchMouse';
 import { choosePlacementItem } from './workbenchPlacement';
 
-export async function verifyInstalledGestures(workspace: vscode.WorkspaceFolder, profile: string): Promise<void> {
+export async function verifyInstalledGestures(workspace: vscode.WorkspaceFolder, profile: string, mode: 'full' | 'placement'): Promise<void> {
     const workbench = await openWorkbench(profile);
     const script = process.env.FERROUI_TEST_WINDOWS_POINTER_SCRIPT;
+    const full = mode === 'full';
     let native: Awaited<ReturnType<typeof windowsPointer>> | undefined;
     try {
         if (script) {
@@ -21,24 +22,27 @@ export async function verifyInstalledGestures(workspace: vscode.WorkspaceFolder,
             console.log('Installed gestures are using Windows desktop mouse and keyboard events.');
         }
         const pointer = native ?? rendererPointer(workbench.page);
-        await verifyInstalledOutlineScroll(workbench.page, workspace, pointer);
+        if (full) await verifyInstalledOutlineScroll(workbench.page, workspace, pointer);
         for (const name of ['PlacementWorkbench.xaml', 'placement_workbench.rs']) {
             const uri = vscode.Uri.joinPath(workspace.uri, name);
-            try { await verifyPlacement(workbench.page, await vscode.workspace.openTextDocument(uri), pointer); }
+            try { await verifyPlacement(workbench.page, await vscode.workspace.openTextDocument(uri), pointer, full); }
             catch (error) { throw new Error('Installed placement failed for ' + name + '\n' + String(error), { cause: error }); }
             const tabs = vscode.window.tabGroups.all.flatMap(group => group.tabs).filter(tab => tab.label.endsWith(name));
             await vscode.window.tabGroups.close(tabs);
-            console.log('Installed mouse and destination-picker placement, exact Undo and Escape passed for ' + name);
+            const routes = full ? 'mouse and destination-picker placement' : 'cross-view mouse placement';
+            console.log(`Installed ${routes}, exact Undo and Escape passed for ${name}`);
         }
-        await verifyInstalledStageKeyboard(workbench.page, workspace);
-        await verifyInstalledTimelineKeyboard(workbench.page, workspace);
+        if (full) {
+            await verifyInstalledStageKeyboard(workbench.page, workspace);
+            await verifyInstalledTimelineKeyboard(workbench.page, workspace);
+        }
     } finally {
         try { await native?.close(); }
         finally { await workbench.close(); }
     }
 }
 
-async function verifyPlacement(page: Page, document: vscode.TextDocument, pointer: WorkbenchPointer): Promise<void> {
+async function verifyPlacement(page: Page, document: vscode.TextDocument, pointer: WorkbenchPointer, verifyPickers: boolean): Promise<void> {
     const original = document.getText();
     const editor = await vscode.window.showTextDocument(document, { viewColumn: vscode.ViewColumn.One, preview: false });
     const rust = document.languageId === 'rust';
@@ -55,6 +59,7 @@ async function verifyPlacement(page: Page, document: vscode.TextDocument, pointe
     await toolbox.locator('#asset-search').fill('TextBox');
     const textBox = toolbox.getByRole('button', { name: 'TextBox', exact: true });
     await until(async () => await textBox.isVisible() && await textBox.isEnabled());
+    const toolboxOrigin = () => point(textBox);
     // The target is the first row of the padded stack in the right column.
     const canvasTarget = () => point(image, .75, .09);
     const targetSection = (source: string) => {
@@ -77,10 +82,10 @@ async function verifyPlacement(page: Page, document: vscode.TextDocument, pointe
         await until(() => textBox.isEnabled());
     }
 
-    await drag(pointer, await point(textBox), canvasTarget, toolbox, canvas, hint);
+    await drag(pointer, toolboxOrigin, canvasTarget, toolbox, canvas, hint, { route: 'Toolbox to canvas' });
     await verifyAndUndo(verifyInsertion);
     const revision = document.version;
-    await drag(pointer, await point(textBox), canvasTarget, toolbox, canvas, hint, true);
+    await drag(pointer, toolboxOrigin, canvasTarget, toolbox, canvas, hint, { route: 'Toolbox to canvas cancellation', cancel: true });
     await hint.waitFor({ state: 'hidden' });
     await delay(350);
     assert.equal(document.version, revision);
@@ -96,20 +101,16 @@ async function verifyPlacement(page: Page, document: vscode.TextDocument, pointe
     const inside = target.and(outline.locator('[data-drop=inside]'));
     const outlineTarget = () => point(target);
     await search.fill('Resolved');
-    await drag(pointer, await point(textBox), outlineTarget, toolbox, outline, inside);
-    await verifyAndUndo(verifyInsertion);
-
-    const chooseControl = toolbox.getByRole('button', { name: 'Choose control placement', exact: true });
-    await chooseControl.click();
-    await textBox.click();
-    await choosePlacementItem(page, 'Choose destination for TextBox', 'Resolved');
-    await choosePlacementItem(page, 'Place TextBox', 'Inside Resolved');
+    await drag(pointer, toolboxOrigin, outlineTarget, toolbox, outline, inside, { route: 'Toolbox to Outline' });
     await verifyAndUndo(verifyInsertion);
 
     await search.fill('');
-    await row('Second').click();
-    await row('First').click({ modifiers: [process.platform === 'darwin' ? 'Meta' : 'Control'] });
-    await drag(pointer, await point(row('Second')), canvasTarget, outline, canvas, hint);
+    const selectGroup = async () => {
+        await row('Second').click();
+        await row('First').click({ modifiers: [process.platform === 'darwin' ? 'Meta' : 'Control'] });
+    };
+    await selectGroup();
+    await drag(pointer, () => point(row('Second')), canvasTarget, outline, canvas, hint, { route: 'Outline group to canvas' });
     const verifyGroup = (source: string) => {
         const section = targetSection(source);
         const first = section.indexOf('First request');
@@ -124,15 +125,8 @@ async function verifyPlacement(page: Page, document: vscode.TextDocument, pointe
     };
     await verifyAndUndo(verifyGroup);
 
-    await row('Second').click();
-    await row('First').click({ modifiers: [process.platform === 'darwin' ? 'Meta' : 'Control'] });
-    await outline.getByRole('button', { name: 'Move selection to a destination…', exact: true }).click();
-    await choosePlacementItem(page, 'Choose destination for 2 controls', 'Resolved');
-    await choosePlacementItem(page, 'Place 2 controls', 'Inside Resolved');
-    await verifyAndUndo(verifyGroup);
-
     await search.fill('Resolved');
-    await drag(pointer, await point(image, .25, .067), outlineTarget, canvas, outline, inside);
+    await drag(pointer, () => point(image, .25, .067), outlineTarget, canvas, outline, inside, { route: 'Canvas to Outline' });
     await verifyAndUndo(source => {
         const section = targetSection(source);
         assert.ok(section.includes('First request'), source);
@@ -142,39 +136,82 @@ async function verifyPlacement(page: Page, document: vscode.TextDocument, pointe
 
     await vscode.commands.executeCommand('ferroui.showAssets');
     const assets = await visibleFrame(page, '#project-asset-list');
-    const badge = assets.getByRole('button', { name: /PlacementBadge\.png/ });
-    await drag(pointer, await point(badge), canvasTarget, assets, canvas, hint);
+    await assets.getByRole('searchbox', { name: 'Filter project assets' }).fill('PlacementBadge.png');
+    await scrollDockIntoView(page, 'Assets', assets);
+    const badge = assets.locator('button[data-asset="PlacementBadge.png"][data-draggable]');
+    await drag(pointer, () => point(badge), canvasTarget, assets, canvas, hint, { route: 'Assets to canvas' });
     const verifyImage = (source: string) => assert.match(targetSection(source), rust
         ? /include_bytes!\("PlacementBadge\.png"\)/ : /<Image[^>]*Source="PlacementBadge\.png"/);
     await verifyAndUndo(verifyImage);
 
-    await badge.click();
-    await assets.getByRole('button', { name: 'Choose image placement…', exact: true }).click();
-    await choosePlacementItem(page, 'Choose destination for PlacementBadge.png', 'Resolved');
-    await choosePlacementItem(page, 'Place PlacementBadge.png', 'Inside Resolved');
-    await verifyAndUndo(verifyImage);
+    if (verifyPickers) {
+        await badge.click();
+        await assets.getByRole('button', { name: 'Choose image placement…', exact: true }).click();
+        await choosePlacementItem(page, 'Choose destination for PlacementBadge.png', 'Resolved');
+        await choosePlacementItem(page, 'Place PlacementBadge.png', 'Inside Resolved');
+        await verifyAndUndo(verifyImage);
+    }
+    await scrollDockIntoView(page, 'Toolbox', toolbox);
+    if (verifyPickers) {
+        const chooseControl = toolbox.getByRole('button', { name: 'Choose control placement', exact: true });
+        const openControlPicker = async () => {
+            await chooseControl.click();
+            await textBox.click();
+        };
+        await openControlPicker();
+        await choosePlacementItem(page, 'Choose destination for TextBox', 'Resolved');
+        await choosePlacementItem(page, 'Place TextBox', 'Inside Resolved');
+        await verifyAndUndo(verifyInsertion);
 
-    const beforeCancel = document.version;
-    await chooseControl.click();
-    await textBox.click();
-    await page.locator('.quick-input-widget').getByText('Choose destination for TextBox', { exact: true }).waitFor({ state: 'visible' });
-    await page.keyboard.press('Escape');
-    await page.locator('.quick-input-widget').waitFor({ state: 'hidden' });
-    assert.equal(document.version, beforeCancel);
-    assert.equal(document.getText(), original);
+        await selectGroup();
+        await outline.getByRole('button', { name: 'Move selection to a destination…', exact: true }).click();
+        await choosePlacementItem(page, 'Choose destination for 2 controls', 'Resolved');
+        await choosePlacementItem(page, 'Place 2 controls', 'Inside Resolved');
+        await verifyAndUndo(verifyGroup);
 
-    await chooseControl.click();
-    await textBox.click();
-    await choosePlacementItem(page, 'Choose destination for TextBox', 'Resolved');
-    await page.locator('.quick-input-widget').getByText('Place TextBox', { exact: true }).waitFor({ state: 'visible' });
-    const draft = original.replace('Resolved requests', 'Recently resolved');
-    const intervening = new vscode.WorkspaceEdit();
-    intervening.replace(document.uri, new vscode.Range(document.positionAt(0), document.positionAt(original.length)), draft);
-    assert.ok(await vscode.workspace.applyEdit(intervening));
-    const draftVersion = document.version;
-    await choosePlacementItem(page, 'Place TextBox', 'Inside Resolved');
-    await delay(350);
-    assert.equal(document.version, draftVersion);
-    await verifyAndUndo(source => assert.equal(source, draft));
+        const picker = page.locator('.quick-input-widget');
+        const beforeCancel = document.version;
+        await openControlPicker();
+        await picker.getByText('Choose destination for TextBox', { exact: true }).waitFor({ state: 'visible' });
+        await page.keyboard.press('Escape');
+        await picker.waitFor({ state: 'hidden' });
+        assert.equal(document.version, beforeCancel);
+        assert.equal(document.getText(), original);
+
+        await openControlPicker();
+        await choosePlacementItem(page, 'Choose destination for TextBox', 'Resolved');
+        await picker.getByText('Place TextBox', { exact: true }).waitFor({ state: 'visible' });
+        const draft = original.replace('Resolved requests', 'Recently resolved');
+        const intervening = new vscode.WorkspaceEdit();
+        intervening.replace(document.uri, new vscode.Range(document.positionAt(0), document.positionAt(original.length)), draft);
+        assert.ok(await vscode.workspace.applyEdit(intervening));
+        const draftVersion = document.version;
+        await choosePlacementItem(page, 'Place TextBox', 'Inside Resolved');
+        await delay(350);
+        assert.equal(document.version, draftVersion);
+        await verifyAndUndo(source => assert.equal(source, draft));
+    }
     assert.ok(await document.save());
+}
+
+async function scrollDockIntoView(page: Page, title: string, frame: Frame): Promise<void> {
+    const header = page.locator('.pane-header').filter({ has: page.getByText(title, { exact: true }) });
+    // VS Code can expand the dock while its body remains outside the sidebar scroll area.
+    await header.locator('..').locator(':scope > .pane-body').evaluate(body => {
+        body.scrollIntoView({ block: 'nearest', inline: 'nearest', behavior: 'instant' });
+    }, undefined, { timeout: 6_000 });
+    let surface = frame;
+    for (let parent = surface.parentFrame(); parent && parent !== page.mainFrame(); parent = surface.parentFrame()) {
+        surface = parent;
+    }
+    const iframe = await surface.frameElement();
+    try {
+        await until(() => iframe.evaluate(element => {
+            if (!(element instanceof HTMLIFrameElement)) return false;
+            const { left, top, width, height } = element.getBoundingClientRect();
+            return element.ownerDocument.elementFromPoint(left + width / 2, top + height / 2) === element;
+        }), 6_000);
+    } catch (error) {
+        throw new Error(`${title} did not scroll into the visible VS Code sidebar.`, { cause: error });
+    }
 }

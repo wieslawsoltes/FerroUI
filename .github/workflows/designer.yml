@@ -34,6 +34,13 @@ on:
         description: Replay the VSIX from this completed Visual designer run ID
         type: string
         default: ''
+      installed-vsix-replay-checks:
+        description: Replay the full workbench suite or the original mouse placement routes
+        type: choice
+        default: full
+        options:
+          - full
+          - placement
       installed-vsix-os:
         description: Select all desktop operating systems or a specific runner
         type: choice
@@ -270,7 +277,7 @@ jobs:
       matrix:
         os: ${{ fromJSON(inputs.installed-vsix-os == 'all' && '["macos-15","ubuntu-24.04","windows-latest"]' || format('["{0}"]', inputs.installed-vsix-os)) }}
     env:
-      FERROUI_TEST_INSTALLED_GESTURES: '1'
+      FERROUI_TEST_INSTALLED_GESTURES: ${{ inputs.installed-vsix-replay-checks == 'placement' && 'placement' || '1' }}
       FERROUI_TEST_INSTALLED_WINDOWS_POINTER: ${{ matrix.os == 'windows-latest' && inputs.installed-vsix-windows-pointer && '1' || '0' }}
     steps:
       - name: Verify the package source run

@@ -51,7 +51,15 @@ export async function run(): Promise<void> {
     const workspace = vscode.workspace.workspaceFolders![0];
     await extension.activate();
     const gestureProfile = process.env.FERROUI_TEST_INSTALLED_GESTURE_PROFILE;
-    if (gestureProfile) await verifyInstalledGestures(workspace, gestureProfile);
+    let gestureFailure: Error | undefined;
+    if (gestureProfile) {
+        const mode = process.env.FERROUI_TEST_INSTALLED_GESTURES === 'placement' ? 'placement' : 'full';
+        try { await verifyInstalledGestures(workspace, gestureProfile, mode); }
+        catch (error) {
+            gestureFailure = new Error(`Installed gesture checks failed on VS Code ${vscode.version}.\n${String(error)}`, { cause: error });
+            console.error(gestureFailure.message);
+        }
+    }
     const document = await vscode.workspace.openTextDocument(vscode.Uri.joinPath(workspace.uri, 'SettingsView.xaml'));
     assert.equal(document.languageId, 'ferroui-xaml');
     await vscode.window.showTextDocument(document);
@@ -290,9 +298,13 @@ export async function run(): Promise<void> {
         assert.equal(capabilities.get('ferroui-design-curve-channels'), '1', 'The installed relay opts in to geometry channels');
         await verifyHostedPreview(native, source.uri);
         await verifyInstalledRuntime(workspace);
-        console.log(`Installed FerroUI ${extension.packageJSON.version} passed on VS Code ${vscode.version} (${process.platform}-${process.arch}).`);
     } finally {
         native.dispose();
         output.dispose();
     }
+    if (gestureFailure) {
+        console.log(`Installed language, preview, and configured runtime checks passed on VS Code ${vscode.version}.`);
+        throw gestureFailure;
+    }
+    console.log(`Installed FerroUI ${extension.packageJSON.version} passed on VS Code ${vscode.version} (${process.platform}-${process.arch}).`);
 }

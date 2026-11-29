@@ -47,7 +47,7 @@ export async function verifyInstalledOutlineScroll(page: Page, workspace: vscode
 
         await outline.evaluate(() => window.scrollTo(0, 0));
         let destination: string | undefined;
-        await drag(pointer, await sourcePoint(), bottom, toolbox, outline, marker, false, async () => {
+        const placeAfterScrolling = async () => {
             const initial = await marker.textContent();
             await scroll(1, 192);
             await until(async () => (await marker.textContent()) !== initial);
@@ -67,6 +67,9 @@ export async function verifyInstalledOutlineScroll(page: Page, workspace: vscode
             const center = await point(row);
             await pointer.move(center.x, center.y);
             await row.and(outline.locator('[data-drop=inside]')).waitFor({ state: 'visible' });
+        };
+        await drag(pointer, sourcePoint, bottom, toolbox, outline, marker, {
+            route: `${name} Outline edge placement`, hold: placeAfterScrolling,
         });
         await until(() => document.getText() !== source);
         assert.ok(destination);
@@ -82,7 +85,9 @@ export async function verifyInstalledOutlineScroll(page: Page, workspace: vscode
 
         await outline.evaluate(() => window.scrollTo(0, 0));
         const revision = document.version;
-        await drag(pointer, await sourcePoint(), bottom, toolbox, outline, marker, true, () => scroll(1));
+        await drag(pointer, sourcePoint, bottom, toolbox, outline, marker, {
+            route: `${name} Outline edge cancellation`, cancel: true, hold: () => scroll(1),
+        });
         await marker.waitFor({ state: 'hidden' });
         const stopped = await scrollY();
         await delay(250);
@@ -96,7 +101,7 @@ export async function verifyInstalledOutlineScroll(page: Page, workspace: vscode
         intervening.replace(uri, new vscode.Range(document.positionAt(0), document.positionAt(source.length)), revised);
         const revisedRow = outline.getByText('RevisedRow', { exact: true });
         let revisedVersion: number | undefined;
-        await drag(pointer, await sourcePoint(), bottom, toolbox, outline, marker, false, async () => {
+        const changeSourceWhileHeld = async () => {
             await scroll(1);
             assert.ok(await vscode.workspace.applyEdit(intervening));
             revisedVersion = document.version;
@@ -105,6 +110,9 @@ export async function verifyInstalledOutlineScroll(page: Page, workspace: vscode
             const stopped = await scrollY();
             await delay(250);
             assert.equal(await scrollY(), stopped);
+        };
+        await drag(pointer, sourcePoint, bottom, toolbox, outline, marker, {
+            route: `${name} Outline edge source change`, hold: changeSourceWhileHeld,
         });
         assert.equal(document.version, revisedVersion);
         assert.equal(document.getText(), revised);
