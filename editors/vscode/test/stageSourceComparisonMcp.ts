@@ -74,9 +74,21 @@ fn view() {
         await vscode.window.showTextDocument(document, { viewColumn: vscode.ViewColumn.One });
         await vscode.commands.executeCommand('undo');
         assert.equal(document.getText(), source);
+        if (name.endsWith('.rs')) {
+            const accepted = content<StageModel>(await invoke('designer_stages', { session })).stages[0];
+            const incomplete = '// Original Rust 🧭\nfn view() {';
+            const pending = new vscode.WorkspaceEdit();
+            pending.replace(document.uri, new vscode.Range(document.positionAt(0), document.positionAt(source.length)), incomplete);
+            assert.ok(await vscode.workspace.applyEdit(pending));
+            const pendingComparison = await invoke('designer_stage_source_compare', { session, stage: accepted.id, expected_epoch: accepted.epoch });
+            assert.deepEqual(content<{ comparison: StageSourceComparison }>(pendingComparison).comparison,
+                { path: name, reference: 'HEAD', commit, previous: source, current: incomplete });
+            await vscode.commands.executeCommand('undo');
+            assert.equal(document.getText(), source);
+        }
         await vscode.window.tabGroups.close(vscode.window.tabGroups.all.flatMap(group => group.tabs)
             .filter(item => item.label === name || item.label === `Design · ${name}` || item.label === `Stages · ${name}`));
     }
     assert.equal(await git('status', '--porcelain'), '');
-    console.log('VS Code compared unsaved XAML and original Rust source with Git, preserved history, and opened both read-only diff snapshots');
+    console.log('VS Code compared unsaved XAML and Rust, including an incomplete RSX draft, with Git and preserved history');
 }

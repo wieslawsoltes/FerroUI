@@ -116,7 +116,7 @@ Planning is read-only. Adding stages requires `ferroui.mcp.allowWrites`. Designe
 
 ### Compare a stage's source with Git
 
-1. Read `designer_stages` for the stage ID and epoch. A current helper reports `sourceComparison`.
+1. Read `designer_stages` for the stage ID and epoch. A current helper reports `sourceComparison`. Use the retained card's ID and epoch while a draft is incomplete.
 2. Call `designer_stage_source_compare` with `session`, `stage`, and `expected_epoch`. Pass `reference` to select a local Git branch, tag, or commit. The default is `HEAD`.
 3. Read `comparison.path`, `commit`, `previous`, and `current`. The path is relative to the Git root. `previous` is `null` for a file added since the selected revision. Each side supports up to 1 MiB of UTF-8 source. `current` includes the open draft.
 

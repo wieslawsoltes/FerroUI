@@ -198,18 +198,24 @@ class StageSession {
 
     async compareSource(target: StageTarget, reference: string, open: boolean, signal: AbortSignal) {
         if (!vscode.workspace.isTrusted) throw new Error('Source comparison requires a trusted workspace.');
-        const comparison = await this.readStage(target, signal, async (client, _, stage) => {
-            const uri = vscode.Uri.parse(stage.configuration.source_uri, true);
-            const folder = vscode.workspace.getWorkspaceFolder(uri);
-            if (!folder || !await isWorkspaceFile(uri)) throw new Error('Open the source file inside the current workspace.');
-            const document = await vscode.workspace.openTextDocument(uri);
-            const version = document.version;
-            const compared = await client.stageSourceComparison({
-                workspace: folder.uri.fsPath, path: document.uri.fsPath, reference, current: document.getText(),
-            });
-            if (document.isClosed || document.version !== version) throw new Error('The source changed. Compare the current draft again.');
-            return compared;
+        // Source comparison can use the retained card while an invalid draft has no new frame.
+        const stage = () => this.model?.stages.find(card => card.id === target.id && card.epoch === target.epoch);
+        const source = stage()?.configuration.source_uri;
+        if (this.disposed || source === undefined) throw new Error('Read the current stage ID and epoch.');
+        const uri = vscode.Uri.parse(source, true);
+        const folder = vscode.workspace.getWorkspaceFolder(uri);
+        if (!folder || !await isWorkspaceFile(uri)) throw new Error('Open the source file inside the current workspace.');
+        const document = await vscode.workspace.openTextDocument(uri);
+        const version = document.version;
+        signal.throwIfAborted();
+        const comparison = await (await this.getClient()).stageSourceComparison({
+            workspace: folder.uri.fsPath, path: document.uri.fsPath, reference, current: document.getText(),
         });
+        signal.throwIfAborted();
+        if (this.disposed || stage()?.configuration.source_uri !== source || this.sourceMoves.some(move => sameStageSource(uri, move.oldUri))
+            || document.isClosed || document.version !== version) {
+            throw new Error('The stage or source changed. Compare the current draft again.');
+        }
         if (open) await this.sourceDiffs.open(comparison, this.panel.viewColumn);
         return { stage: target.id, epoch: target.epoch, comparison };
     }
@@ -270,12 +276,11 @@ class StageSession {
         return stage;
     }
 
-    private async readStage<T>(target: StageTarget, signal: AbortSignal, read: (client: NativePreview, target: StageTarget, stage: StageInfo) => Promise<T>): Promise<T> {
+    private async readStage<T>(target: StageTarget, signal: AbortSignal, read: (client: NativePreview, target: StageTarget) => Promise<T>): Promise<T> {
         const model = await this.wait(signal);
-        const stage = model.stages.find(stage => stage.id === target.id && stage.epoch === target.epoch);
-        if (!stage) throw new Error('Read the current stage ID and epoch.');
+        if (!model.stages.some(stage => stage.id === target.id && stage.epoch === target.epoch)) throw new Error('Read the current stage ID and epoch.');
         const generation = this.generation;
-        const value = await read(await this.getClient(), target, stage);
+        const value = await read(await this.getClient(), target);
         signal.throwIfAborted();
         if (this.model !== model || generation !== this.generation || this.modelVersion !== this.document.version || this.disposed) {
             throw new Error('The stage changed. Open its current frame.');
@@ -574,8 +579,10 @@ class StageSession {
             }
             return;
         }
-        if ((this.busy && message.type !== 'contact' && message.type !== 'keyboard') || this.timer || !this.model || this.disposed
-            || this.modelGeneration !== this.generation || this.modelVersion !== this.document.version) return;
+        if (!this.model || this.disposed) return;
+        const compareSource = message.type === 'edit' && message.field === 'compareSource';
+        if (!compareSource && ((this.busy && message.type !== 'contact' && message.type !== 'keyboard') || this.timer
+            || this.modelGeneration !== this.generation || this.modelVersion !== this.document.version)) return;
         const model = this.model;
         const generation = this.generation;
         try {
