@@ -161,8 +161,19 @@ fn dragging_track(orientation: Orientation, reversed: bool) -> (Ref<TestRoot>, R
     let size = if orientation == Orientation::Horizontal { Size::new(100.0, 20.0) } else { Size::new(20.0, 100.0) };
     let root = TestRoot::with_child(track.clone());
     root.set_client_size(size);
+    // ClientSize constrains measurement; TestRoot is arranged at its desired
+    // size. An unthemed Thumb/Track has no desired size, so give this fixture
+    // the same finite layout slot that a scrollbar's template provides.
+    root.set_width(size.width);
+    root.set_height(size.height);
     root.set_use_layout_rounding(false);
     root.execute_initial_layout_pass();
+
+    assert_eq!(root.bounds().size(), size, "the fixture root must occupy its client area");
+    assert_eq!(track.bounds().size(), size, "the Track must have a finite 100px scrolling axis");
+    let thumb_size = if orientation == Orientation::Horizontal { Size::new(10.0, 20.0) } else { Size::new(20.0, 10.0) };
+    assert_eq!(thumb.bounds().size(), thumb_size, "the native Track must arrange the proportional thumb");
+    assert!(thumb.is_visible(), "an undersized Track hides its thumb and invalidates its drag density");
     (root, track, thumb)
 }
 
@@ -189,6 +200,7 @@ fn thumb_drag_is_independent_of_arrange_frequency_and_direction() {
             let start = thumb.translate_point(Point::new(5.0, 5.0), &root).unwrap();
             let at = |pixels| start + increasing_drag(orientation, reversed, pixels);
             mouse.down_at(&thumb, MouseButton::Left, start, 1);
+            assert!(thumb.classes().contains(":pressed"), "the routed press must reach Thumb");
 
             // Several input events may precede a render/layout frame. The
             // second event includes the first movement in Thumb coordinates.
