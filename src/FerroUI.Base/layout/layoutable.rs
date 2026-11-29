@@ -997,11 +997,10 @@ impl Layoutable {
     pub fn measure(&self, available_size: Size) {
         if self.is_measure_valid.get() {
             // The size it was measured at: nothing to do, and nothing to ask a hold.
-            let previous = self.previous_measure.get();
-            if previous == Some(available_size) {
+            if self.previous_measure.holds(available_size) {
                 return;
             }
-            if previous.is_some() && self.measure_hold.get().is_some_and(|hold| hold.contains(available_size)) {
+            if self.previous_measure.is_some() && self.measure_hold.get().is_some_and(|hold| hold.contains(available_size)) {
                 // The measure holds at this size (section 9.15): nothing to do.
                 self.previous_measure.set(Some(available_size));
                 return;
@@ -1061,7 +1060,7 @@ impl Layoutable {
     /// element was arranged at, so it is told there.
     #[inline]
     pub fn arrange(&self, rect: Rect) {
-        if self.is_measure_valid.get() && self.is_arrange_valid.get() && self.previous_arrange.get() == Some(rect) {
+        if self.is_measure_valid.get() && self.is_arrange_valid.get() && self.previous_arrange.holds(rect) {
             return;
         }
         self.arrange_at(rect);
@@ -1080,7 +1079,7 @@ impl Layoutable {
         }
 
         // Measured again, and still where it was.
-        if self.is_arrange_valid.get() && self.previous_arrange.get() == Some(rect) {
+        if self.is_arrange_valid.get() && self.previous_arrange.holds(rect) {
             return;
         }
 
