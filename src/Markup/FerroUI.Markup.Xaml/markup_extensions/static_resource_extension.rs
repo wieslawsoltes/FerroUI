@@ -117,6 +117,27 @@ impl StaticResourceExtension {
         Err(XamlLoadError::with_message(format!("Static resource '{key}' not found.")))
     }
 
+    /// The parents that are theme variant providers, the nearest first: the
+    /// ones [`get_dictionary_variant`](Self::get_dictionary_variant) looks at,
+    /// for a caller that reads their keys later (a key is read when it is
+    /// needed, as that function reads it).
+    pub(crate) fn theme_variant_providers(
+        stack: Option<&Rc<dyn IFerroXamlIlParentStackProvider>>,
+    ) -> Vec<Rc<dyn IThemeVariantProvider>> {
+        let Some(stack) = stack else { return Vec::new() };
+        match stack.clone().as_eager_parent_stack_provider() {
+            Some(eager) => {
+                let mut enumerator = EagerParentStackEnumerator::new(Some(eager));
+                let mut providers = Vec::new();
+                while let Some(provider) = enumerator.try_get_next_of_type::<Rc<dyn IThemeVariantProvider>>() {
+                    providers.push(provider);
+                }
+                providers
+            }
+            None => stack.parents().iter().filter_map(<Rc<dyn IThemeVariantProvider>>::from_xaml_object).collect(),
+        }
+    }
+
     /// The theme variant of the nearest theme dictionary the place is
     /// declared in: the key of the nearest parent that is a theme variant
     /// provider with a key.
