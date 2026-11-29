@@ -1397,7 +1397,8 @@ pub fn deferred_context(service_provider: &Rc<dyn IServiceProvider>, document: &
 /// the deferred content of `builder` whose result is of the type with the
 /// handle `result_type` (the "any value" type when the language gives no type
 /// argument), capturing the resource nodes, the root object and the name
-/// scope of `context`.
+/// scope of `context`. Declarations made while the parent stack, the root object and the
+/// services of `context` stay the same share one capture (#1519).
 pub fn deferred_content(
     result_type: ValueType,
     context: &Rc<XamlIlContext>,
@@ -1405,7 +1406,7 @@ pub fn deferred_content(
     line: i32,
     position: i32,
 ) -> Result<Rc<DeferredContent>, XamlLoadError> {
-    let content = XamlIlRuntimeHelpers::try_deferred_transformation_factory_for(result_type, builder, &service_provider(context))
+    let content = XamlIlRuntimeHelpers::deferred_content_in(result_type, builder, context)
         .map_err(|error| at("InvalidOperationException", error.message(), line, position))?;
     #[cfg(all(feature = "hot-reload", debug_assertions))]
     content.set_declaration(crate::reload_templates::Declaration {
