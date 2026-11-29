@@ -34,7 +34,8 @@ pub struct ContentPresenter {
     /// The data context to use for the next child update instead of the one
     /// derived from the content, when set.
     override_data_context: RefCell<Option<Option<BoxedValue>>>,
-    layout_thickness: Cell<Option<Thickness>>,
+    // Not upstream (section 9.107): without the tag of an option, as the sizes of a layoutable.
+    layout_thickness: ferroui_base::utilities::AbsentCell<Thickness>,
     scale: Cell<f64>,
     host: RefCell<Option<WeakRef<FerroObject>>>,
     border_renderer: LazyBorderRenderHelper,
@@ -326,7 +327,7 @@ impl ContentPresenter {
             created_child: Cell::new(false),
             recycling_data_template: RefCell::new(None),
             override_data_context: RefCell::new(None),
-            layout_thickness: Cell::new(None),
+            layout_thickness: ferroui_base::utilities::AbsentCell::new(),
             scale: Cell::new(0.0),
             host: RefCell::new(None),
             border_renderer: LazyBorderRenderHelper::default(),

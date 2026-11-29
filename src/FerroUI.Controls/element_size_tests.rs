@@ -2,17 +2,21 @@
 //!
 //! An element is kept in the block its size falls into: above 1,008 bytes the allocator of macOS
 //! has four block sizes for each doubling (1,024, 1,280, 1,536, 1,792, 2,048), and the elements of
-//! a tree are most of what a start leaves on the heap. Sections 9.65 and 9.67 to 9.71 of
-//! `docs/porting/desktop-performance.md` took the common elements into blocks of 1,280 bytes. A
+//! a tree are most of what a start leaves on the heap. A walk over many elements of one class
+//! reads them as far apart as their block: blocks of a power of two (1,024, 2,048) read their heap
+//! buffers at the speed of 0.5.0, the others take up to twice as long (#1503). Section 9.107 of
+//! `docs/porting/desktop-performance.md` took the common elements into blocks of 1,024 bytes. A
 //! field added to a layer or to one of these classes that takes its class over the block fails
 //! here: the field belongs behind a pointer if few elements use it (a `OnceCell` of a box, as the
 //! rare state of `Control`), or the limit is raised with the bytes it costs every element in mind.
 
-use crate::presenters::{ContentPresenter, ItemsPresenter};
-use crate::primitives::{Thumb, ToggleButton, Track};
+use crate::presenters::{ContentPresenter, ItemsPresenter, ScrollContentPresenter, TextPresenter};
+use crate::primitives::{AccessText, ScrollBar, TemplatedControl, Thumb, ToggleButton, Track, UniformGrid};
 use crate::shapes::{Path, Rectangle};
 use crate::{
-    Border, Button, Canvas, CheckBox, ContentControl, Control, Decorator, Grid, Panel, StackPanel, TextBlock,
+    Border, Button, Canvas, CheckBox, ComboBox, ComboBoxItem, ContentControl, Control, Decorator, DockPanel, Grid,
+    Image, ItemsControl, Label, ListBox, ListBoxItem, MenuItem, Panel, ProgressBar, RadioButton, RepeatButton,
+    ScrollViewer, Slider, StackPanel, TabItem, TextBlock, TextBox, ToggleSwitch, VirtualizingStackPanel, WrapPanel,
 };
 use ferroui_base::input::InputElement;
 use std::mem::size_of;
@@ -36,34 +40,64 @@ fn the_common_elements_fit_their_blocks() {
         return;
     }
 
-    // The layers below a control end at the first block size.
-    assert!(block_of::<InputElement>() <= 1_024, "InputElement: {}", size_of::<InputElement>());
+    // The layers below a control leave the room the common classes need in a block of 1,024.
+    assert!(block_of::<InputElement>() <= 816, "InputElement: {}", size_of::<InputElement>());
 
-    let in_1280: [(&str, usize); 16] = [
+    let in_1024: [(&str, usize); 35] = [
         ("Control", block_of::<Control>()),
+        ("TemplatedControl", block_of::<TemplatedControl>()),
         ("Decorator", block_of::<Decorator>()),
         ("Panel", block_of::<Panel>()),
         ("StackPanel", block_of::<StackPanel>()),
         ("Canvas", block_of::<Canvas>()),
+        ("DockPanel", block_of::<DockPanel>()),
+        ("WrapPanel", block_of::<WrapPanel>()),
+        ("UniformGrid", block_of::<UniformGrid>()),
         ("Grid", block_of::<Grid>()),
         ("Border", block_of::<Border>()),
         ("TextBlock", block_of::<TextBlock>()),
+        ("AccessText", block_of::<AccessText>()),
         ("ContentPresenter", block_of::<ContentPresenter>()),
         ("ItemsPresenter", block_of::<ItemsPresenter>()),
         ("ContentControl", block_of::<ContentControl>()),
+        ("Label", block_of::<Label>()),
         ("Button", block_of::<Button>()),
+        ("RepeatButton", block_of::<RepeatButton>()),
         ("ToggleButton", block_of::<ToggleButton>()),
         ("CheckBox", block_of::<CheckBox>()),
+        ("RadioButton", block_of::<RadioButton>()),
+        ("ToggleSwitch", block_of::<ToggleSwitch>()),
+        ("ListBoxItem", block_of::<ListBoxItem>()),
+        ("ComboBoxItem", block_of::<ComboBoxItem>()),
+        ("ItemsControl", block_of::<ItemsControl>()),
+        ("ScrollBar", block_of::<ScrollBar>()),
+        ("Thumb", block_of::<Thumb>()),
+        ("Track", block_of::<Track>()),
+        ("Slider", block_of::<Slider>()),
+        ("ProgressBar", block_of::<ProgressBar>()),
+        ("Image", block_of::<Image>()),
         ("Rectangle", block_of::<Rectangle>()),
         ("Path", block_of::<Path>()),
+        ("TabItem", block_of::<TabItem>()),
     ];
-    for (name, block) in in_1280 {
-        assert!(block <= 1_280, "{name} asks for {block} bytes, more than a block of 1,280");
+    for (name, block) in in_1024 {
+        assert!(block <= 1_024, "{name} asks for {block} bytes, more than a block of 1,024");
     }
 
-    let in_1280_parts: [(&str, usize); 2] = [("Thumb", block_of::<Thumb>()), ("Track", block_of::<Track>())];
-    for (name, block) in in_1280_parts {
-        assert!(block <= 1_280, "{name} asks for {block} bytes, more than a block of 1,280");
+    // Not there yet (#1503): the scrolling and text editing parts of a template and the selecting
+    // item controls, each in the block it is in.
+    let larger: [(&str, usize, usize); 8] = [
+        ("ScrollViewer", block_of::<ScrollViewer>(), 1_280),
+        ("TextPresenter", block_of::<TextPresenter>(), 1_280),
+        ("VirtualizingStackPanel", block_of::<VirtualizingStackPanel>(), 1_280),
+        ("TextBox", block_of::<TextBox>(), 1_536),
+        ("ScrollContentPresenter", block_of::<ScrollContentPresenter>(), 1_536),
+        ("ListBox", block_of::<ListBox>(), 1_536),
+        ("ComboBox", block_of::<ComboBox>(), 1_792),
+        ("MenuItem", block_of::<MenuItem>(), 1_792),
+    ];
+    for (name, block, limit) in larger {
+        assert!(block <= limit, "{name} asks for {block} bytes, more than a block of {limit}");
     }
 }
 
@@ -74,9 +108,7 @@ fn the_common_elements_fit_their_blocks() {
 #[test]
 #[ignore = "a report, not a check"]
 fn element_sizes_report() {
-    use crate::presenters::{ScrollContentPresenter, TextPresenter};
-    use crate::primitives::{AccessText, ScrollBar, TemplatedControl, UniformGrid};
-    use crate::*;
+    use crate::Expander;
     macro_rules! row {
         ($($t:ty),* $(,)?) => {$(
             let size = size_of::<$t>();
