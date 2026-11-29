@@ -4,6 +4,7 @@
 //! a previous operation is reused.
 
 use crate::harness::Registry;
+use crate::navigation::drawer_page_benchmark::MockGlobalClock;
 use crate::test_root::TestRoot;
 use ferroui_base::threading::{Dispatcher, DispatcherPriority};
 use ferroui_base::Ref;
@@ -14,6 +15,7 @@ use ferroui_controls::{
     TextBox, ToggleSwitch,
 };
 use ferroui_themes_fluent::FluentTheme;
+use std::rc::Rc;
 
 pub struct FirstWindowBenchmark {
     /// Disposed when the benchmark is dropped.
@@ -22,9 +24,9 @@ pub struct FirstWindowBenchmark {
 
 impl FirstWindowBenchmark {
     pub fn new() -> Self {
-        // The services of a styled window, without a theme of their own: the theme is the one
-        // each operation adds.
-        let mut services = TestServices::styled_window();
+        // The services of a styled window and a clock that does not tick, without a theme of
+        // their own: the theme is the one each operation adds.
+        let mut services = TestServices::styled_window().with_global_clock(Rc::new(MockGlobalClock::new()));
         services.theme = None;
         Self { _app: UnitTestApplication::start(services) }
     }
