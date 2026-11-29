@@ -85,6 +85,12 @@ Copy [SettingsView.xaml](../../../editors/vscode/test/fixtures/SettingsView.xaml
 
 After each completed drop, focus the source editor and Undo once. Check that the original source is restored, including surrounding Rust. Record the VS Code version, package platform, and input device for each run. [Arrange controls and choose placements](authoring.md#arrange-controls-on-the-canvas-and-in-outline)
 
+### Check spoken focus in Stages
+
+Turn on the desktop screen reader and open **Stages** for `SettingsView.xaml`. Wait for the Desktop stage to render. Choose **Interact with Desktop** and then **Keyboard input for Desktop**. The screen reader reports the native text field. Press Tab to hear **Save changes**, with its Button role. Shift+Tab returns to the text field.
+
+Press Escape to return focus to **Keyboard input for Desktop**. Repeat the check for the `workspace_settings` invocation in `views.rs` and confirm that both source buffers stay unchanged. [Use the keyboard in a stage](motion.md#use-the-keyboard-in-a-stage)
+
 ## Compare native preview performance
 
 Extract the `extension/bin` directories from the baseline and candidate VSIX packages for the same platform. On macOS and Linux, make both helpers executable if the archive tool removed those permissions. From `editors/vscode`, run the paired benchmark with the two directories.
