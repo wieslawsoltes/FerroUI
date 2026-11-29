@@ -64,6 +64,12 @@ Set `FERROUI_TEST_HOSTED_APP` to Todo Workbench built with `app-preview,hot-relo
 
 On Windows with MSVC 14.52, set `LIBCLANG_PATH` to the LLVM `bin` directory for Clang 22 or newer before building the native fixtures. ANGLE uses that library to generate its bindings. The hosted Windows job supplies its own LLVM toolchain. [MSVC compiler compatibility check](https://github.com/microsoft/STL/blob/main/stl/inc/yvals_core.h)
 
+### Replay an installed package in CI
+
+In **Visual designer**, choose the runner that matches the package. Set **Replay the VSIX from this completed Visual designer run ID** to the numeric ID of a manual run in this repository. The replay downloads that run's platform VSIX and tests it in minimum and current stable VS Code with the fixtures from the selected branch. The job summary reports the package revision, test revision, and VSIX SHA-256. Use matching revisions for release verification. [Visual designer workflow](../../../.github/workflows/designer.yml)
+
+The replay covers installed previews, source operations, cross-view placement, and keyboard editing using the bundled native helpers. Select **Use Windows desktop input for installed designer gestures** when the Windows runner has an interactive desktop. Use **Run installed VSIX smoke tests** with the replay field empty to build a fresh package and run the app-hosted, hot reload, and LLDB checks.
+
 ### Validate a Linux ARM64 workspace package
 
 In the **Visual designer** workflow, enable **Run installed VSIX smoke tests** and select `ubuntu-24.04-arm`. The runner builds the `linux-arm64` VSIX and checks it under both VS Code versions. Download the `ferroui-vsix-Linux-ARM64` artifact from that run. [Visual designer workflow](../../../.github/workflows/designer.yml) · [GitHub-hosted ARM64 runners](https://docs.github.com/en/actions/reference/runners/github-hosted-runners)
