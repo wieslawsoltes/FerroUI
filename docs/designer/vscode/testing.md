@@ -91,3 +91,5 @@ node test/workbenchBenchmark.mjs /path/to/Code /path/to/baseline/extension /path
 ```
 
 The harness opens the packaged extension in an isolated VS Code test profile. It alternates two same-length text values in the real editor, waits for the corresponding native image, and measures through the canvas reply after image decoding. The result includes the edit debounce. Each run uses four warmup edits and nine measured edits. The default four rounds give 36 measurements per package, alternating which package runs first. Pass a fifth argument to change the number of rounds. If you set a custom temporary directory on macOS or Linux, use a short path so VS Code can create its local IPC socket.
+
+Both test profiles disable the built-in AI features and use the same Electron renderer scheduling options to reduce differences when a benchmark window is covered. [VS Code AI settings](https://code.visualstudio.com/docs/agents/reference/ai-settings) · [Electron command-line switches](https://www.electronjs.org/docs/latest/api/command-line-switches/#--disable-renderer-backgrounding)

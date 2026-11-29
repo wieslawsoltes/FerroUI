@@ -33,6 +33,7 @@ async function run(name, extensionDevelopmentPath) {
     await writeFile(join(profile, 'User', 'settings.json'), JSON.stringify({
         'workbench.startupEditor': 'none',
         'workbench.editor.restoreViewState': false,
+        'chat.disableAIFeatures': true,
         'telemetry.telemetryLevel': 'off',
         'extensions.autoUpdate': false,
     }));
@@ -46,6 +47,7 @@ async function run(name, extensionDevelopmentPath) {
             vscodeExecutablePath: executable, extensionDevelopmentPath, extensionTestsPath,
             extensionTestsEnv: { FERROUI_BENCHMARK_RESULT: result }, stdout: capture, stderr: capture,
             launchArgs: [root, '--user-data-dir', profile, '--extensions-dir', extensions, '--skip-welcome', '--skip-release-notes',
+                '--disable-renderer-backgrounding', '--disable-backgrounding-occluded-windows',
                 '--disable-extension', 'GitHub.copilot-chat'],
         });
     } catch (error) {
