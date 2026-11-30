@@ -1,14 +1,15 @@
 //! The AppNotification, BadgeNotificationManager and JumpList pages: the notifications the
 //! source builds, shown through a test double of the notification service or by the window's
-//! notification manager; the badge of the app on the previews of its icon; and the jump list as
-//! the dock menu of the application. Nothing here reaches the notification center, the badge or
-//! the dock of the system: the services of the system are test doubles.
+//! notification manager; the badge of the app on the previews of its icon; and the jump list
+//! saved through `JumpList`. Nothing here reaches the notification center, the badge or the jump
+//! list of the system: the services of the system are test doubles.
 
 use crate::notification_samples::{
     self, badge_count, badge_description, card_content as notification_card, current_badge,
-    dock_menu, invoked_text, load_current, notification_host, saved_text, support_info, Badge,
-    JumpListItem, NotificationHost, BADGE_GLYPHS, DEFAULT_GLYPH, SOUND_EVENTS,
+    invoked_text, notification_host, saved_text, support_info, Badge, NotificationHost,
+    BADGE_GLYPHS, DEFAULT_GLYPH, SOUND_EVENTS,
 };
+use ferroui_base::platform::jump_list::{register_jump_list_impl, IJumpListImpl, JumpList, JumpListError};
 use ferroui_base::platform::notifications::{
     register_app_notification_manager_impl, register_badge_notification_manager_impl,
     AppNotification, AppNotificationError, AppNotificationImageCrop, AppNotificationSoundEvent,
@@ -21,8 +22,8 @@ use ferroui_base::{BoxedValue, ObjectType, Ref};
 use ferroui_controls::automation::AutomationProperties;
 use ferroui_controls::shapes::Ellipse;
 use ferroui_controls::{
-    Application, Button, ComboBox, Control, FontIconSource, Image, InfoBadge, InfoBar, NativeDock,
-    NativeMenu, NativeMenuItem, NativeMenuItemSeparator, NotificationCard, NumberBox, ProgressBar,
+    Button, ComboBox, Control, FontIconSource, Image, InfoBadge, InfoBar, InfoBarSeverity,
+    NotificationCard, NumberBox, ProgressBar,
     TextBlock, TextBox, Window,
 };
 
@@ -546,137 +547,152 @@ fn badge_buttons_set_the_badge_of_the_system_when_there_is_a_badge_service() {
     scope.dispose();
 }
 
-fn menu_items(menu: &NativeMenu) -> Vec<String> {
-    menu.iter()
-        .map(|item| {
-            if item.clone().cast::<NativeMenuItemSeparator>().is_some() {
-                return "-".to_string();
-            }
-            let item = item.cast::<NativeMenuItem>().expect("a menu item");
-            let header = item.header().unwrap_or_default();
-            if item.is_enabled() {
-                header
-            } else {
-                format!("[{header}]")
-            }
+/// A jump list service that records the lists it is given.
+#[derive(Default)]
+struct RecordingJumpList {
+    saved: std::cell::RefCell<Vec<JumpList>>,
+}
+
+impl IJumpListImpl for RecordingJumpList {
+    fn is_supported(&self) -> bool {
+        true
+    }
+
+    fn save(&self, list: &JumpList) -> Result<(), JumpListError> {
+        self.saved.borrow_mut().push(list.clone());
+        Ok(())
+    }
+}
+
+/// The items of a saved list: the display names, a group's in brackets before them.
+fn shown(list: &JumpList) -> Vec<String> {
+    list.items()
+        .iter()
+        .map(|item| match item.group_name() {
+            "" => item.display_name().to_string(),
+            group => format!("[{group}] {}", item.display_name()),
         })
         .collect()
 }
 
-fn app_dock_menu() -> Ref<NativeMenu> {
-    let application = Application::current().expect("the application");
-    NativeDock::get_menu(&application).expect("the dock menu of the application")
+fn with_jump_list(test: impl FnOnce(&RecordingJumpList)) {
+    let _application = start();
+    notification_samples::reset();
+    let scope = FerroLocator::enter_scope();
+    let service = std::rc::Rc::new(RecordingJumpList::default());
+    register_jump_list_impl(service.clone());
+    test(&service);
+    notification_samples::reset();
+    scope.dispose();
 }
 
 #[test]
-fn jump_list_tasks_become_the_dock_menu_and_clear_empties_it() {
-    let _application = start();
-    notification_samples::reset();
-    let root = page("JumpList");
-    click(&root, "AddTasksButton");
-    assert_eq!(load_current().len(), 2);
-    let menu = app_dock_menu();
-    assert_eq!(menu_items(&menu), ["New Message", "Search"]);
-    let compose = menu
-        .iter()
-        .next()
-        .and_then(|item| item.cast::<NativeMenuItem>())
-        .unwrap();
-    assert_eq!(compose.tool_tip().as_deref(), Some("Compose a new message"));
-    assert_eq!(
-        root.get_control::<TextBlock>("JumpListStatus")
-            .text()
-            .as_deref(),
-        Some(saved_text(2).as_str())
-    );
+fn jump_list_tasks_are_saved_and_clear_empties_the_list() {
+    with_jump_list(|service| {
+        let root = page("JumpList");
+        click(&root, "AddTasksButton");
+        let saved = service.saved.borrow().last().cloned().unwrap();
+        assert_eq!(shown(&saved), ["New Message", "Search"]);
+        assert_eq!(saved.items()[0].arguments(), "/compose");
+        assert_eq!(saved.items()[0].description(), "Compose a new message");
+        assert_eq!(JumpList::load_current(), saved);
+        assert_eq!(
+            root.get_control::<TextBlock>("JumpListStatus").text().as_deref(),
+            Some(saved_text(2).as_str())
+        );
 
-    // The source's handler adds its tasks again on each click.
-    click(&root, "AddTasksButton");
-    assert_eq!(
-        menu_items(&app_dock_menu()),
-        ["New Message", "Search", "New Message", "Search"]
-    );
+        // The source's handler adds its tasks again on each click.
+        click(&root, "AddTasksButton");
+        assert_eq!(
+            shown(&JumpList::load_current()),
+            ["New Message", "Search", "New Message", "Search"]
+        );
 
-    click(&root, "ClearTasksButton");
-    assert!(load_current().is_empty());
-    assert!(menu_items(&app_dock_menu()).is_empty());
-    assert_eq!(
-        root.get_control::<TextBlock>("JumpListStatus")
-            .text()
-            .as_deref(),
-        Some(saved_text(0).as_str())
-    );
+        click(&root, "ClearTasksButton");
+        assert!(JumpList::load_current().items().is_empty());
+        assert!(service.saved.borrow().last().unwrap().items().is_empty());
+        assert_eq!(service.saved.borrow().len(), 3);
+        assert_eq!(
+            root.get_control::<TextBlock>("JumpListStatus").text().as_deref(),
+            Some(saved_text(0).as_str())
+        );
+    });
 }
 
 #[test]
-fn jump_list_groups_come_before_the_tasks_under_their_header() {
-    let _application = start();
-    notification_samples::reset();
-    let root = page("JumpList");
-    click(&root, "AddTasksButton");
-    click(&root, "AddCustomGroupButton");
-    assert_eq!(
-        menu_items(&app_dock_menu()),
-        [
-            "[Projects]",
-            "Project Alpha",
-            "Project Beta",
-            "-",
-            "New Message",
-            "Search"
-        ]
-    );
-    let items = load_current();
-    assert_eq!(items[2].arguments, "/project-alpha");
-    assert_eq!(items[2].group_name, "Projects");
-    assert_eq!(items[3].description, "Open Project Beta");
-
-    // Groups only: no separator.
-    let groups = vec![
-        JumpListItem::create_with_arguments("/a", "A"),
-        JumpListItem::create_with_arguments("/b", "B"),
-    ]
-    .into_iter()
-    .map(|mut item| {
-        item.group_name = "G".into();
-        item
-    })
-    .collect::<Vec<_>>();
-    assert_eq!(menu_items(&dock_menu(&groups)), ["[G]", "A", "B"]);
+fn jump_list_group_items_are_in_their_group() {
+    with_jump_list(|_| {
+        let root = page("JumpList");
+        click(&root, "AddTasksButton");
+        click(&root, "AddCustomGroupButton");
+        let list = JumpList::load_current();
+        assert_eq!(
+            shown(&list),
+            ["New Message", "Search", "[Projects] Project Alpha", "[Projects] Project Beta"]
+        );
+        assert_eq!(list.items()[2].arguments(), "/project-alpha");
+        assert_eq!(list.items()[3].description(), "Open Project Beta");
+        // The platforms show the group before the tasks.
+        let groups = list.groups();
+        assert_eq!(
+            groups.iter().map(|group| group.name).collect::<Vec<_>>(),
+            [Some("Projects"), None]
+        );
+    });
 }
 
 #[test]
 fn jump_list_item_reports_its_arguments_when_invoked() {
-    let _application = start();
-    notification_samples::reset();
-    let root = page("JumpList");
-    click(&root, "AddTasksButton");
-    let search = app_dock_menu()
-        .iter()
-        .nth(1)
-        .and_then(|item| item.cast::<NativeMenuItem>())
-        .unwrap();
-    search.to_exporter_events_bridge().raise_clicked();
-    assert_eq!(
-        root.get_control::<TextBlock>("JumpListStatus")
-            .text()
-            .as_deref(),
-        Some(invoked_text("/search").as_str())
-    );
+    with_jump_list(|_| {
+        let root = page("JumpList");
+        click(&root, "AddTasksButton");
+        JumpList::raise_item_invoked("/search");
+        assert_eq!(
+            root.get_control::<TextBlock>("JumpListStatus").text().as_deref(),
+            Some(invoked_text("/search").as_str())
+        );
+    });
+}
+
+#[test]
+fn jump_list_item_that_started_the_app_is_reported_when_the_page_opens() {
+    with_jump_list(|_| {
+        JumpList::raise_item_invoked("/compose");
+        let root = page("JumpList");
+        assert_eq!(
+            root.get_control::<TextBlock>("JumpListStatus").text().as_deref(),
+            Some(invoked_text("/compose").as_str())
+        );
+    });
 }
 
 #[test]
 fn jump_list_page_says_where_the_jump_list_is_shown() {
+    with_jump_list(|_| {
+        let root = page("JumpList");
+        let info_bar = root.get_control::<InfoBar>("JumpListSupportInfoBar");
+        let (severity, title, message) = support_info();
+        assert_eq!(severity, InfoBarSeverity::Informational);
+        assert_eq!(
+            (info_bar.severity(), info_bar.title(), info_bar.message()),
+            (severity, title, message.into())
+        );
+    });
+}
+
+#[test]
+fn jump_list_buttons_do_nothing_without_a_jump_list_service() {
     let _application = start();
+    notification_samples::reset();
+    let scope = FerroLocator::enter_scope();
+    assert!(!notification_samples::is_supported());
     let root = page("JumpList");
     let info_bar = root.get_control::<InfoBar>("JumpListSupportInfoBar");
-    let (severity, title, message) = support_info();
-    assert_eq!(
-        (info_bar.severity(), info_bar.title(), info_bar.message()),
-        (severity, title.into(), message.into())
-    );
-    assert_eq!(
-        notification_samples::is_supported(),
-        cfg!(target_os = "macos")
-    );
+    assert_eq!(info_bar.severity(), InfoBarSeverity::Warning);
+    assert_eq!(info_bar.title(), "JumpList is not available on this platform.");
+    click(&root, "AddTasksButton");
+    assert!(JumpList::load_current().items().is_empty());
+    assert_eq!(root.get_control::<TextBlock>("JumpListStatus").text(), None);
+    notification_samples::reset();
+    scope.dispose();
 }

@@ -148,6 +148,12 @@ mod uikit {
         /// `BadgeNotificationManager` shows its count on the home screen (#1276). Without this
         /// call `BadgeNotificationManager::is_supported()` is `false`.
         fn use_platform_badge_notifications(&self) -> AppBuilder;
+
+        /// Registers the quick actions of the home screen icon as the jump list service of the
+        /// application once the platform services are set up, so that `JumpList` sets them and
+        /// reports the action the user chooses (#1276). Without this call
+        /// `JumpList::is_supported()` is `false`.
+        fn use_platform_jump_list(&self) -> AppBuilder;
     }
 
     fn use_ios(builder: &AppBuilder, app_delegate: Option<Rc<dyn IFerroAppDelegate>>) -> AppBuilder {
@@ -181,6 +187,10 @@ mod uikit {
 
         fn use_platform_badge_notifications(&self) -> AppBuilder {
             self.after_platform_services_setup(|_| crate::IosBadgeNotificationManager::register())
+        }
+
+        fn use_platform_jump_list(&self) -> AppBuilder {
+            self.after_platform_services_setup(|_| crate::IosJumpList::register())
         }
     }
 
