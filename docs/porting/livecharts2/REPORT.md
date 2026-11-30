@@ -25,8 +25,8 @@ Counts are source/API/test declarations, not executed tests or behavioral equiva
 | Disposition | Count |
 |---|---:|
 | native-replacement | 65 |
-| partial | 45 |
-| pending | 534 |
+| partial | 47 |
+| pending | 532 |
 | ported | 54 |
 
 ### API members

@@ -536,6 +536,7 @@ fn interpolate_style(a: &PaintStyle, b: &PaintStyle, p: f64) -> Option<PaintStyl
             .map(|(&a, &b)| interpolate(a, b, p).max(0.0))
             .collect(),
         dash_offset: interpolate(a.dash_offset, b.dash_offset, p),
+        shadow: b.shadow,
     })
 }
 fn interpolate_geometry(a: &Geometry, b: &Geometry, p: f64) -> Option<Geometry> {

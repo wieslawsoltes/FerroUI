@@ -4,7 +4,7 @@ use ferroui_base::utilities::Locale;
 use ferroui_base::{Point, Rect, Size};
 use ferroui_livecharts::{
     DefaultTooltip, Geometry, HeatLegend, HeatLegendSource, LegendItem, PaintStyle, PopUpPlacement,
-    Primitive, Scene, TextAnchor,
+    Primitive, Scene, TextAnchor, TOOLTIP_BACKGROUND, TOOLTIP_SHADOW,
 };
 
 /// The room of the title above the plot.
@@ -192,39 +192,57 @@ pub(crate) fn decorate(
     }
 }
 
-/// The default tooltip of the found points. The kinds whose rows are series have a miniature of
-/// the colour of the series; a node or a land has its own colours and writes its label alone.
+/// The default tooltip of the found points, its texts at `size` (the `TooltipTextSize` of the
+/// chart; none or a negative size is the theme's). The kinds whose rows are series have a
+/// miniature of the colour of the series; a node or a land has its own colours and writes its
+/// label alone.
 pub(crate) fn tooltip_layout(
     args: &ChartPointerEventArgs,
     legend: &[LegendItem],
     kind: ChartKind,
+    size: Option<f64>,
 ) -> DefaultTooltip {
     let miniatures = matches!(
         kind,
         ChartKind::Cartesian | ChartKind::Pie | ChartKind::Polar
     );
-    DefaultTooltip::new(&args.points, legend, miniatures, &mut text_size)
+    // The tooltip of a map (`SKDefaultGeoTooltip`) takes the theme's size for zero too.
+    let size = match size {
+        Some(size) if kind == ChartKind::GeoMap && size <= 0.0 => -1.0,
+        size => size.unwrap_or(-1.0),
+    };
+    DefaultTooltip::with_text_size(&args.points, legend, miniatures, size, &mut text_size)
 }
 
-/// The scene of the tooltip at `origin`, with its wedge at `placement`.
+/// The paint of the box of the tooltip: the `TooltipBackgroundPaint` of the chart, or the
+/// theme's background with its shadow (`SKDefaultTooltip.Initialize`).
+pub(crate) fn tooltip_background(background: Option<Color>) -> PaintStyle {
+    match background {
+        Some(color) => PaintStyle::fill(color),
+        None => PaintStyle {
+            shadow: Some(TOOLTIP_SHADOW),
+            ..PaintStyle::fill(TOOLTIP_BACKGROUND)
+        },
+    }
+}
+
+/// The scene of the tooltip at `origin`, with its wedge at `placement`: its texts in `color`
+/// (the `TooltipTextPaint` of the chart, else its `TextColor`) on `background` (the
+/// `TooltipBackgroundPaint` of the chart, see [`tooltip_background`]).
 pub(crate) fn tooltip_scene(
     size: Size,
     tooltip: &DefaultTooltip,
     origin: Point,
     placement: PopUpPlacement,
     color: Color,
+    background: Option<Color>,
 ) -> Scene {
     let mut scene = Scene::new(size, Rect::from_size(size));
     scene.primitives = tooltip.primitives(
         origin,
         placement,
         size,
-        PaintStyle {
-            fill: Some(Color::from_argb(248, 255, 255, 255)),
-            stroke: Some(Color::from_rgb(203, 213, 225)),
-            stroke_width: 1.0,
-            ..PaintStyle::default()
-        },
+        tooltip_background(background),
         color,
     );
     scene

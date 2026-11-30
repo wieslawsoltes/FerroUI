@@ -31,6 +31,27 @@ pub struct PointId {
     pub point: usize,
 }
 
+/// The drop shadow of a paint, the source's `DropShadow` image filter (`Paint.ImageFilter`): the
+/// shape moved by `dx` and `dy` and blurred by a Gaussian of standard deviation `sigma`, in
+/// `color`, under the shape. The source's paints give the two deviations the same value, which
+/// is `sigma` here.
+///
+/// The native renderer draws the shadow of a rectangle, rounded or not, as its box shadow, on the
+/// GPU path of every backend; the other geometry is drawn without its shadow.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct DropShadow {
+    pub dx: f64,
+    pub dy: f64,
+    pub sigma: f64,
+    pub color: Color,
+}
+
+impl DropShadow {
+    pub const fn new(dx: f64, dy: f64, sigma: f64, color: Color) -> Self {
+        Self { dx, dy, sigma, color }
+    }
+}
+
 #[derive(Clone, Debug, PartialEq)]
 pub struct PaintStyle {
     pub fill: Option<Color>,
@@ -47,6 +68,8 @@ pub struct PaintStyle {
     /// Absolute device-independent lengths, matching source DashEffect.
     pub dashes: Vec<f64>,
     pub dash_offset: f64,
+    /// The drop shadow of the paint (the source's `ImageFilter`), none by default.
+    pub shadow: Option<DropShadow>,
 }
 impl Default for PaintStyle {
     fn default() -> Self {
@@ -63,6 +86,7 @@ impl Default for PaintStyle {
             opacity: 1.0,
             dashes: Vec::new(),
             dash_offset: 0.0,
+            shadow: None,
         }
     }
 }

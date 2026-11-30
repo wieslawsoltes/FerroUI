@@ -1563,3 +1563,28 @@ fn data_labels_of_every_series_break_at_their_max_width() {
     series.set_data_labels_max_width(60.0);
     assert!(labels(&chart) > 1, "the label breaks into lines");
 }
+
+/// `TooltipTextSize`, `TooltipTextPaint` and `TooltipBackgroundPaint` of a chart (`IChartView`)
+/// from markup; none of them is set by default (the theme's size and background and the
+/// `TextColor` of the chart).
+#[test]
+fn tooltip_text_size_and_paints_are_chart_properties_in_markup() {
+    let _app = UnitTestApplication::start(TestServices::styled_window());
+    register_types();
+    let loaded = FerroRuntimeXamlLoader::parse(
+        r##"<lc:CartesianChart xmlns:lc="https://ferroui.dev/livecharts" TooltipTextSize="20"
+              TooltipTextPaint="#FFC80000" TooltipBackgroundPaint="#E6202020" />"##,
+        Some(&ASSEMBLY),
+    )
+    .unwrap_or_else(|error| panic!("{}; {:?}", error.message(), error.inner_exception()));
+    let chart = from_markup_value::<Ref<CartesianChart>>(&Some(loaded)).unwrap();
+    use ferroui_base::media::Color;
+    assert_eq!(chart.tooltip_text_size(), Some(20.0));
+    assert_eq!(chart.tooltip_text_paint(), Some(Color::from_rgb(200, 0, 0)));
+    assert_eq!(chart.tooltip_background_paint(), Some(Color::from_argb(230, 32, 32, 32)));
+    let plain = CartesianChart::new();
+    assert_eq!(
+        (plain.tooltip_text_size(), plain.tooltip_text_paint(), plain.tooltip_background_paint()),
+        (None, None, None)
+    );
+}

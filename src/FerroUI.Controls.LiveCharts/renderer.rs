@@ -2,8 +2,8 @@
 
 use ferroui_base::media::immutable::{ImmutableDashStyle, ImmutablePen};
 use ferroui_base::media::{
-    BoxShadows, DrawingContext, FillRule, FlowDirection, FormattedText, Geometry as NativeGeometry,
-    IBrush, IPen, StreamGeometry, Typeface,
+    BoxShadow, BoxShadows, DrawingContext, FillRule, FlowDirection, FormattedText,
+    Geometry as NativeGeometry, IBrush, IPen, StreamGeometry, Typeface,
 };
 use ferroui_base::platform::IGeometryContext;
 use ferroui_base::utilities::Locale;
@@ -11,12 +11,13 @@ use ferroui_base::{Matrix, Point, Rect, Ref};
 use ferroui_livecharts::paint::{
     brush_or_color, native_dash_pattern, resolve_brush, snapshot_brush,
 };
-use ferroui_livecharts::{Geometry, PathCommand, Scene, TextAnchor};
+use ferroui_livecharts::{DropShadow, Geometry, PathCommand, Scene, TextAnchor};
 use std::rc::Rc;
 
 enum NativeShape {
     Line(Point, Point),
-    Rectangle(Rect, f64),
+    /// A rectangle, its corner radius and its box shadow (none when the paint has no shadow).
+    Rectangle(Rect, f64, BoxShadows),
     Ellipse(Rect),
     Path(Ref<NativeGeometry>),
     Text {
@@ -33,6 +34,24 @@ struct NativePrimitive {
     pen: Option<Rc<dyn IPen>>,
     opacity: f64,
     clip: Option<Rect>,
+}
+
+/// The box shadow of a drop shadow: the backends blur a box shadow by a Gaussian of deviation
+/// `0.288675 * blur + 0.5` (Skia's `ConvertRadiusToSigma`), so the blur is the radius of the
+/// deviation of the shadow. A deviation of half a pixel or less is no blur. A shadow that is not
+/// finite is none.
+fn box_shadow(shadow: DropShadow) -> BoxShadows {
+    if !(shadow.dx.is_finite() && shadow.dy.is_finite() && shadow.sigma.is_finite()) {
+        return BoxShadows::default();
+    }
+    BoxShadows::new(BoxShadow {
+        offset_x: shadow.dx,
+        offset_y: shadow.dy,
+        blur: ((shadow.sigma - 0.5) / 0.288675).max(0.0),
+        spread: 0.0,
+        color: shadow.color,
+        is_inset: false,
+    })
 }
 
 /// A chart scene compiled into the selected FerroUI backend's retained resources.
@@ -84,6 +103,7 @@ impl NativeScene {
                     } else {
                         0.0
                     },
+                    style.shadow.map_or_else(BoxShadows::default, box_shadow),
                 ),
                 Geometry::Ellipse(rect) => NativeShape::Ellipse(*rect),
                 Geometry::Polyline(points) | Geometry::Polygon(points) => {
@@ -202,13 +222,13 @@ impl NativeScene {
                         context.draw_line(pen, *start, *end);
                     }
                 }
-                NativeShape::Rectangle(rect, radius) => context.draw_rectangle(
+                NativeShape::Rectangle(rect, radius, shadows) => context.draw_rectangle(
                     primitive.fill.as_ref(),
                     primitive.pen.as_ref(),
                     *rect,
                     *radius,
                     *radius,
-                    &BoxShadows::default(),
+                    shadows,
                 ),
                 NativeShape::Ellipse(rect) => {
                     context.draw_ellipse(primitive.fill.as_ref(), primitive.pen.as_ref(), *rect)
@@ -304,5 +324,55 @@ mod tests {
         assert_eq!(dash.dashes().unwrap(), [3.0, 1.5]);
         assert_eq!(dash.offset(), 2.0);
         assert!(pen.brush().unwrap().as_linear_gradient_brush().is_some());
+    }
+
+    /// The drop shadow of a rectangle's paint is its box shadow: moved by the offset of the
+    /// shadow and blurred by the radius whose deviation, as the backends convert it
+    /// (`0.288675 * blur + 0.5`), is the deviation of the shadow. A rectangle without a shadow
+    /// has no box shadow, and other geometry draws without its shadow.
+    #[test]
+    fn the_shadow_of_a_rectangle_is_its_box_shadow() {
+        let shadow = DropShadow::new(2.0, 3.0, 6.0, Color::from_argb(100, 0, 0, 0));
+        let mut scene = Scene::new(Size::new(400.0, 300.0), Rect::new(0.0, 0.0, 400.0, 300.0));
+        let shadowed = PaintStyle {
+            shadow: Some(shadow),
+            ..PaintStyle::default()
+        };
+        let rect = Rect::new(10.0, 20.0, 100.0, 40.0);
+        scene.primitives.push(Primitive::new(
+            Geometry::Rectangle { rect, radius: 5.0 },
+            shadowed.clone(),
+        ));
+        scene.primitives.push(Primitive::new(
+            Geometry::Rectangle { rect, radius: 5.0 },
+            PaintStyle::fill(Color::from_rgb(1, 2, 3)),
+        ));
+        scene.primitives.push(Primitive::new(Geometry::Ellipse(rect), shadowed));
+        let native = NativeScene::compile(&scene);
+        assert_eq!(native.primitives.len(), 3);
+        let NativeShape::Rectangle(drawn, radius, shadows) = &native.primitives[0].shape else {
+            panic!("a rectangle");
+        };
+        assert_eq!((*drawn, *radius), (rect, 5.0));
+        assert!(native.primitives[0].fill.is_none() && native.primitives[0].pen.is_none());
+        assert_eq!(shadows.count(), 1);
+        let first = shadows.iter().next().unwrap();
+        assert_eq!((first.offset_x, first.offset_y), (2.0, 3.0));
+        assert_eq!((first.spread, first.is_inset), (0.0, false));
+        assert_eq!(first.color, Color::from_argb(100, 0, 0, 0));
+        assert!((0.288675 * first.blur + 0.5 - 6.0).abs() < 1e-9);
+        let NativeShape::Rectangle(_, _, plain) = &native.primitives[1].shape else {
+            panic!("a rectangle");
+        };
+        assert_eq!(plain.count(), 0);
+        assert!(matches!(native.primitives[2].shape, NativeShape::Ellipse(_)));
+        // A deviation of half a pixel or less is no blur, and a shadow that is not finite is none.
+        assert_eq!(box_shadow_of(0.25).iter().next().unwrap().blur, 0.0);
+        let not_finite = DropShadow::new(f64::NAN, 0.0, 6.0, Color::from_rgb(0, 0, 0));
+        assert_eq!(box_shadow(not_finite).count(), 0);
+    }
+
+    fn box_shadow_of(sigma: f64) -> BoxShadows {
+        box_shadow(DropShadow::new(1.0, 1.0, sigma, Color::from_rgb(0, 0, 0)))
     }
 }
