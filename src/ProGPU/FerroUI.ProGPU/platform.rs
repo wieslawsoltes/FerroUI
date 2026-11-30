@@ -207,6 +207,12 @@ impl IPlatformRenderInterface for ProGpuPlatformRenderInterface {
         true
     }
 
+    /// The engine renders through wgpu-native (Metal, Direct3D 12, Vulkan); it has no OpenGL
+    /// rendering mode, so a platform does not take one with this backend.
+    fn supports_open_gl(&self) -> bool {
+        false
+    }
+
     fn default_alpha_format(&self) -> AlphaFormat {
         AlphaFormat::Premul
     }

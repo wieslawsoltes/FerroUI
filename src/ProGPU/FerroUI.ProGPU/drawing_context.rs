@@ -89,6 +89,40 @@ fn native_color(color: Color, opacity: f64) -> progpu_native_color {
     }
 }
 
+/// The blend mode of the engine for a blending mode of the base library: the Porter-Duff
+/// operators and the separable and non-separable mixes, each composed source-over.
+fn native_blend(mode: BitmapBlendingMode) -> u32 {
+    (match mode {
+        BitmapBlendingMode::Unspecified | BitmapBlendingMode::SourceOver => PROGPU_NATIVE_BLEND_SRC_OVER,
+        BitmapBlendingMode::Source => PROGPU_NATIVE_BLEND_SRC,
+        BitmapBlendingMode::Destination => PROGPU_NATIVE_BLEND_DST,
+        BitmapBlendingMode::DestinationOver => PROGPU_NATIVE_BLEND_DST_OVER,
+        BitmapBlendingMode::SourceIn => PROGPU_NATIVE_BLEND_SRC_IN,
+        BitmapBlendingMode::DestinationIn => PROGPU_NATIVE_BLEND_DST_IN,
+        BitmapBlendingMode::SourceOut => PROGPU_NATIVE_BLEND_SRC_OUT,
+        BitmapBlendingMode::DestinationOut => PROGPU_NATIVE_BLEND_DST_OUT,
+        BitmapBlendingMode::SourceAtop => PROGPU_NATIVE_BLEND_SRC_ATOP,
+        BitmapBlendingMode::DestinationAtop => PROGPU_NATIVE_BLEND_DST_ATOP,
+        BitmapBlendingMode::Xor => PROGPU_NATIVE_BLEND_XOR,
+        BitmapBlendingMode::Plus => PROGPU_NATIVE_BLEND_PLUS,
+        BitmapBlendingMode::Screen => PROGPU_NATIVE_BLEND_SCREEN,
+        BitmapBlendingMode::Overlay => PROGPU_NATIVE_BLEND_OVERLAY,
+        BitmapBlendingMode::Darken => PROGPU_NATIVE_BLEND_DARKEN,
+        BitmapBlendingMode::Lighten => PROGPU_NATIVE_BLEND_LIGHTEN,
+        BitmapBlendingMode::ColorDodge => PROGPU_NATIVE_BLEND_COLOR_DODGE,
+        BitmapBlendingMode::ColorBurn => PROGPU_NATIVE_BLEND_COLOR_BURN,
+        BitmapBlendingMode::HardLight => PROGPU_NATIVE_BLEND_HARD_LIGHT,
+        BitmapBlendingMode::SoftLight => PROGPU_NATIVE_BLEND_SOFT_LIGHT,
+        BitmapBlendingMode::Difference => PROGPU_NATIVE_BLEND_DIFFERENCE,
+        BitmapBlendingMode::Exclusion => PROGPU_NATIVE_BLEND_EXCLUSION,
+        BitmapBlendingMode::Multiply => PROGPU_NATIVE_BLEND_MULTIPLY,
+        BitmapBlendingMode::Hue => PROGPU_NATIVE_BLEND_HUE,
+        BitmapBlendingMode::Saturation => PROGPU_NATIVE_BLEND_SATURATION,
+        BitmapBlendingMode::Color => PROGPU_NATIVE_BLEND_COLOR,
+        BitmapBlendingMode::Luminosity => PROGPU_NATIVE_BLEND_LUMINOSITY,
+    }) as u32
+}
+
 fn axis_aligned(matrix: &Matrix) -> bool {
     matrix.m12 == 0.0 && matrix.m21 == 0.0 && matrix.m13 == 0.0 && matrix.m23 == 0.0
 }
@@ -863,6 +897,42 @@ impl IDrawingContextImpl for ProGpuDrawingContext {
         }
     }
 
+    fn draw_color(&mut self, color: Color, blend: BitmapBlendingMode) {
+        // The destination is kept as it is.
+        if blend == BitmapBlendingMode::Destination {
+            return;
+        }
+        // A layer over the whole target, composed with the blend mode and masked by the coverage
+        // clip of the state, holds the colour cleared through the clip rectangle: the colour covers
+        // the clip whatever the transform, and a destination-dependent mode sees what is below.
+        let layer = progpu_native_scene_layer {
+            struct_size: std::mem::size_of::<progpu_native_scene_layer>() as u32,
+            flags: 0,
+            bounds: progpu_native_image_rect { x: 0.0, y: 0.0, width: 0.0, height: 0.0 },
+            opacity: 1.0,
+            blend_mode: native_blend(blend),
+            mask_resource_index: self.current.mask,
+            effect_resource_index: NO_INDEX,
+            content_revision: 0,
+            composite_revision: 0,
+            reserved0: 0,
+            reserved1: 0,
+        };
+        let result = self.scene().push_layer(&layer);
+        if self.record(result).is_none() {
+            return;
+        }
+        let mask = std::mem::replace(&mut self.current.mask, NO_INDEX);
+        let analytic = std::mem::take(&mut self.analytic);
+        self.changed();
+        self.clear(color);
+        self.current.mask = mask;
+        self.analytic = analytic;
+        self.changed();
+        let result = self.scene().pop_layer();
+        self.record(result);
+    }
+
     fn draw_bitmap(&mut self, source: &dyn IBitmapImpl, opacity: f64, source_rect: Rect, dest_rect: Rect) {
         if opacity <= 0.0 || source_rect.width <= 0.0 || source_rect.height <= 0.0 || dest_rect.width <= 0.0 || dest_rect.height <= 0.0 {
             return;
@@ -1136,9 +1206,15 @@ impl IDrawingContextImpl for ProGpuDrawingContext {
         self.text_options.pop();
     }
 
-    fn try_push_compositing_layer(&mut self, _blend: BitmapBlendingMode, _opacity: f64, _bounds: Rect) -> bool {
-        // Blend modes of compositing layers: step P5 of the plan.
-        false
+    fn try_push_compositing_layer(&mut self, blend: BitmapBlendingMode, opacity: f64, _bounds: Rect) -> bool {
+        // A layer of the scene composed with the blend mode: the bounds are a hint of the size, not
+        // a clip, so the layer covers the target.
+        self.push_scene_layer(None, opacity, native_blend(blend));
+        true
+    }
+
+    fn pop_compositing_layer(&mut self) {
+        self.pop_scene_layer();
     }
 
     fn get_feature(&mut self, _feature_type: TypeId) -> Option<Rc<dyn Any>> {
