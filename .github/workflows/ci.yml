@@ -385,6 +385,12 @@ jobs:
       - name: Test the compiled resource groups (ferroui-markup-xaml on its own)
         run: xvfb-run -a cargo test --locked -p ferroui-markup-xaml --lib
 
+      # The same run builds ferroui-base with `hot-reload`, which adds a field to every object of a
+      # debug build. The size guards of the object and the elements take that field off, and they
+      # also run here with the two packages on their own, as an application builds them (#1503).
+      - name: The size guards of the object and the elements (ferroui-base and ferroui-controls on their own)
+        run: cargo test --locked -p ferroui-base -p ferroui-controls --lib -- element_size_tests instance_data_adds_nothing_to_an_object
+
       - name: Test the detachable FerroBoard component
         env:
           CARGO_BUILD_JOBS: 1
