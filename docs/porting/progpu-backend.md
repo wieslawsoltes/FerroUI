@@ -1016,6 +1016,32 @@ every backend, medians of repeated runs:
 
 The tables go into section 6 and the pull request as each step lands.
 
+### 4.1 One checkout on Skia and on ProGPU (#1544)
+
+The measurements of the ProGPU epic (wieslawsoltes/ProGPU#462) compare the two backends on the
+same build of the same commit:
+
+- **A desktop program.** `ferroui-desktop` has the feature `progpu`: with
+  `FERROUI_RENDERER=progpu`, `use_platform_detect()` on macOS takes the render interface, the font
+  manager and the text shaper of the ProGPU backend in place of those of the build. Every program
+  that detects its platform has the switch (`hello_window`, the themed windows, the catalog with
+  its feature `progpu`).
+- **The frame gate.** The frame benchmarks have the feature `progpu`: the frames test (the engine
+  draws each frame on the GPU and reads it back into the window's framebuffer) and the window
+  program (`PERF backend progpu`). `scripts/perf/gate.py --only frames,window --base HEAD
+  --base-backend skia --backend progpu` measures one checkout on the two.
+- **Start-up.** `scripts/perf-report.py` times the first frame drawn next to the first window
+  (`Window opened`, `App activated`) of every launch. `--backend progpu` builds with
+  `ferroui-desktop/progpu` and launches with `FERROUI_RENDERER=progpu`; with the same target as
+  `--baseline-target` and `--baseline-backend skia`, the launches of the two backends alternate:
+  `python3 scripts/perf-report.py --backend progpu` (the build), then
+  `python3 scripts/perf-report.py --no-build --backend progpu --baseline-backend skia
+  --baseline-target target`.
+- **The comparison scenes.** `samples/GauntletBenchmark` with its feature `progpu` and
+  `FERROUI_RENDERER=progpu`.
+
+The counters of the engine (wieslawsoltes/ProGPU#463) go into the gate's tables once they land.
+
 ## 5. Steps
 
 | Step | Content | Done when | Status |

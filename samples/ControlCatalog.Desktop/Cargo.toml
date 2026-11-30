@@ -31,8 +31,6 @@ ferroui-headless-vnc = { path = "../../src/Headless/FerroUI.Headless.Vnc", defau
 control-catalog = { path = "../ControlCatalog" }
 ferroui-diagnostics = { workspace = true, optional = true }
 ferroui-vello = { workspace = true, optional = true, features = ["hybrid", "gpu"] }
-# The ProGPU render backend (the feature `progpu`).
-ferroui-progpu = { workspace = true, optional = true }
 # Named only to turn on its 3D scenes (`media3d`) for the pages of the section "3D" of the catalog;
 # the backend itself comes with `ferroui-desktop/skia`.
 ferroui-skia = { workspace = true, optional = true }
@@ -104,7 +102,7 @@ vello = ["dep:ferroui-vello", "ferroui-vello/media3d"]
 # The ProGPU render backend beside the backend of the build: `FERROUI_RENDERER=progpu` then chooses
 # it at start (`--no-default-features --features vello-gpu,progpu` builds it without Skia). It builds
 # the native engine of the backend, which needs CMake and a C++ toolchain.
-progpu = ["dep:ferroui-progpu"]
+progpu = ["ferroui-desktop/progpu"]
 # Vello alone, without Skia: `--no-default-features --features vello-gpu` (or `vello-only`, the CPU
 # mode, and `vello-hybrid`). The platform then starts on Vello without `FERROUI_RENDERER`.
 vello-only = ["vello", "ferroui-desktop/vello"]
