@@ -37,7 +37,7 @@ mod materials_samples;
 mod menu_samples;
 mod media_samples;
 pub mod playback_samples;
-#[cfg(feature = "desktop")]
+#[cfg(feature = "desktop-platform")]
 #[path = "../media_desktop.rs"]
 mod desktop_media;
 pub mod navigation;
@@ -60,13 +60,13 @@ mod text_samples;
 mod tree_samples;
 mod window_samples;
 
-#[cfg(any(feature = "desktop", feature = "capture"))]
+#[cfg(any(feature = "desktop-platform", feature = "capture"))]
 mod app;
 
 pub use catalog::{CatalogEntry, DocumentationLink, SampleDefinition, CATALOG, SOURCE_COMMIT};
 pub use gallery::GalleryView;
 
-#[cfg(any(feature = "desktop", feature = "capture"))]
+#[cfg(any(feature = "desktop-platform", feature = "capture"))]
 pub use app::App;
 
 #[cfg(test)]

@@ -6,7 +6,7 @@ resolver = "2"
 # this workspace or its lock file (tests/FerroUI.TreeDataGrid.GpuiComparison/README.md).
 # `benchmarks/comparison` holds the framework comparison's own FerroUI application (a submodule)
 # and a manifest that builds it from this checkout (benchmarks/comparison/README.md).
-exclude = ["components/FerroBoard", "external/rust-skia-bindings", "tests/FerroUI.TreeDataGrid.GpuiComparison", "tests/FerroUI.Text.Comparison", "benchmarks/comparison"]
+exclude = ["components/FerroBoard", "components/FerroRibbon", "external/rust-skia-bindings", "tests/FerroUI.TreeDataGrid.GpuiComparison", "tests/FerroUI.Text.Comparison", "benchmarks/comparison"]
 members = [
     "src/Windows/FerroUI.Direct2D",
     "tests/FerroUI.ResourceBenchmarks",
@@ -105,6 +105,10 @@ members = [
     "src/FerroUI.Ident.Macros",
     "src/FerroUI.Base",
     "src/FerroUI.Controls",
+    "src/FerroUI.Edit.Core",
+    "src/FerroUI.Edit",
+    "src/FerroUI.TextMate",
+    "src/FerroUI.TextMate.Grammars",
     "src/FerroUI.View",
     "src/FerroUI.View.Macros",
     # The universal C ABI (#636, docs/c-abi.md).
@@ -208,6 +212,7 @@ members = [
     "tests/FerroUI.IntegrationTests.Win32",
     "tests/FerroUI.DesignerSupport.Tests",
     "tests/FerroUI.StaticViewLocator.Tests",
+    "tests/FerroUI.WebFonts.Platforms",
     "samples/HelloWorld",
     "samples/GauntletBenchmark",
     "samples/ProTranslateDemo",
@@ -263,6 +268,8 @@ members = [
     "samples/ReactiveUIExample",
     "samples/StaticViewLocatorDemo",
     "samples/TextTestApp",
+    "samples/EditorDemo",
+    "samples/EditorDemo.Browser",
     "samples/Sandbox",
     "samples/AppWithoutLifetime",
     "samples/IntegrationTestApp",
@@ -312,9 +319,9 @@ ferroui-media-video-apple = { version = "=0.6.0-preview.1", path = "src/FerroUI.
 ferroui-media-camera-apple = { version = "=0.6.0-preview.1", path = "src/FerroUI.Media.Camera.Apple" }
 ferroui-media-controls = { version = "=0.6.0-preview.1", path = "src/FerroUI.Media.Controls" }
 ferroui-media-apple = { version = "=0.6.0-preview.1", path = "src/FerroUI.Media.Apple" }
-ferroui-media-browser = { version = "=0.6.0-preview.1", path = "src/FerroUI.Media.Browser" }
-ferroui-media-video-browser = { version = "=0.6.0-preview.1", path = "src/FerroUI.Media.Video.Browser" }
-ferroui-media-camera-browser = { version = "=0.6.0-preview.1", path = "src/FerroUI.Media.Camera.Browser" }
+ferroui-media-browser = { version = "=0.6.0-preview.1", path = "src/FerroUI.Media.Browser", default-features = false }
+ferroui-media-video-browser = { version = "=0.6.0-preview.1", path = "src/FerroUI.Media.Video.Browser", default-features = false }
+ferroui-media-camera-browser = { version = "=0.6.0-preview.1", path = "src/FerroUI.Media.Camera.Browser", default-features = false }
 ferroui-media = { version = "=0.6.0-preview.1", path = "src/FerroUI.Media" }
 ferroui-media3d = { version = "=0.6.0-preview.1", path = "src/FerroUI.Media3D" }
 ferroui-render3d = { version = "=0.6.0-preview.1", path = "src/FerroUI.Rendering3D" }
@@ -394,6 +401,10 @@ ferroui-static-view-locator-build = { version = "=0.6.0-preview.1", path = "src/
 ferroui-markup = { version = "=0.6.0-preview.1", path = "src/Markup/FerroUI.Markup" }
 ferroui-markup-xaml = { version = "=0.6.0-preview.1", path = "src/Markup/FerroUI.Markup.Xaml" }
 ferroui-markup-xaml-winui = { version = "=0.6.0-preview.1", path = "src/Markup/FerroUI.Markup.Xaml.WinUI" }
+ferroui-edit-core = { version = "=0.6.0-preview.1", path = "src/FerroUI.Edit.Core" }
+ferroui-edit = { version = "=0.6.0-preview.1", path = "src/FerroUI.Edit" }
+ferroui-textmate = { version = "=0.6.0-preview.1", path = "src/FerroUI.TextMate" }
+ferroui-textmate-grammars = { version = "=0.6.0-preview.1", path = "src/FerroUI.TextMate.Grammars", default-features = false }
 # Without the default features: the default is the run-time back end, which links the XAML runtime library
 # and the controls, and the build tool (`ferroui-build`) takes the compiler alone. Every crate that loads
 # markup at run time states the `runtime` feature.
@@ -414,7 +425,7 @@ ferroui-wayland = { version = "=0.6.0-preview.1", path = "src/FerroUI.Wayland" }
 ferroui-ios = { version = "=0.6.0-preview.1", path = "src/iOS/FerroUI.iOS", default-features = false }
 ferroui-freedesktop = { version = "=0.6.0-preview.1", path = "src/FerroUI.FreeDesktop" }
 ferroui-android = { version = "=0.6.0-preview.1", path = "src/Android/FerroUI.Android" }
-ferroui-browser = { version = "=0.6.0-preview.1", path = "src/Browser/FerroUI.Browser" }
+ferroui-browser = { version = "=0.6.0-preview.1", path = "src/Browser/FerroUI.Browser", default-features = false }
 ferroui-headless = { version = "=0.6.0-preview.1", path = "src/Headless/FerroUI.Headless" }
 ferroui-headless-vnc = { version = "=0.6.0-preview.1", path = "src/Headless/FerroUI.Headless.Vnc" }
 # Reserved names: empty placeholders until the ports exist (docs/release.md, section 2.2).
@@ -463,6 +474,8 @@ encoding_rs = { version = "=0.8.42", default-features = false }
 icu_segmenter = { version = "2.4", default-features = false, features = ["compiled_data"] }
 icu_locale_core = "2.4"
 icu_properties = "2.4"
+icu_casemap = { version = "2.4", default-features = false, features = ["compiled_data"] }
+icu_normalizer = { version = "2.4", default-features = false, features = ["compiled_data"] }
 icu_locale = "2.4"
 icu_decimal = { version = "2.4", features = ["alloc"] }
 icu_calendar = { version = "2.4", default-features = false, features = ["compiled_data"] }
