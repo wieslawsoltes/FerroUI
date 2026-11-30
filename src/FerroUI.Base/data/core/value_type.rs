@@ -13,7 +13,7 @@ use crate::utilities::CultureInfo;
 use icu_locale_core::Locale;
 use crate::{AnyValue, BoxedValue, FerroObject, ObjectType, PropertyValue, Ref, StyledElement, TypeInfo, Upcast};
 use std::any::TypeId;
-use std::cell::{Cell, RefCell};
+use std::cell::RefCell;
 use std::collections::HashMap;
 use std::fmt;
 use std::hash::{BuildHasherDefault, Hasher};
@@ -312,9 +312,6 @@ struct ErasedRegistry {
 
 crate::ferro_thread_local! {
     static ERASED: RefCell<ErasedRegistry> = RefCell::new(ErasedRegistry::default());
-    /// The lookup of a reference view (`find_reference_view`), installed by the first view
-    /// registered: until then `reference_object` reads no view.
-    static VIEW_LOOKUP: Cell<Option<fn(TypeId) -> Option<ReferenceViewFn>>> = const { Cell::new(None) };
 }
 
 fn find_reference_view(id: TypeId) -> Option<ReferenceViewFn> {
@@ -323,7 +320,17 @@ fn find_reference_view(id: TypeId) -> Option<ReferenceViewFn> {
 
 fn insert_reference_view(id: TypeId, view: ReferenceViewFn) {
     ERASED.with(|r| r.borrow_mut().views.insert(id, view));
-    VIEW_LOOKUP.with(|lookup| lookup.set(Some(find_reference_view)));
+    with_registry(|r| r.view_lookup = Some(find_reference_view));
+}
+
+/// What a registered handle type is, for [`ValueTypes::reference_object`]: the handle `Rc<T>` of
+/// a model type `T`, or the nullable form `Option<T>` of a type.
+#[derive(Clone, Copy)]
+enum HandleForm {
+    /// `Rc<T>` of the model type `T` (its id).
+    Reference(TypeId),
+    /// A nullable form, whose contents may be a reference.
+    Nullable,
 }
 
 #[derive(Default)]
@@ -335,8 +342,10 @@ struct Registry {
     objects: IdMap<TypeId, (ObjectFn, FromObjectFn, &'static TypeInfo)>,
     /// Model types: values whose box is the shared object itself.
     references: IdMap<TypeId, ()>,
-    /// `Rc<T>` of a model type `T` → `T`.
-    reference_handles: IdMap<TypeId, TypeId>,
+    /// `Rc<T>` of a model type `T` → `T`, and every nullable form: what a value can be that has
+    /// an object form, found with one lookup (a value that is neither, the common case of a
+    /// binding source or an item, is answered by that one lookup).
+    handles: IdMap<TypeId, HandleForm>,
     /// A model type `T` → `Rc<T>`.
     reference_objects: IdMap<TypeId, TypeId>,
     /// Typed interface/class views of an enclosing reference object's identity.
@@ -373,6 +382,9 @@ struct Registry {
     interface_objects: IdMap<TypeId, InterfaceObjectFn>,
     /// The order of the values of a type ([`ValueTypes::register_ordering`]).
     orderings: IdMap<TypeId, OrderingFn>,
+    /// The lookup of a reference view (`find_reference_view`), installed by the first view
+    /// registered: until then `reference_object` reads no view.
+    view_lookup: Option<fn(TypeId) -> Option<ReferenceViewFn>>,
 }
 
 /// A registered cast of a reference type that applies to another form of
@@ -385,7 +397,10 @@ impl Registry {
     /// The other form of a reference type: the handle `Rc<T>` of the object
     /// form `T`, and the reverse.
     fn other_reference_form(&self, id: TypeId) -> Option<TypeId> {
-        self.reference_handles.get(&id).or_else(|| self.reference_objects.get(&id)).copied()
+        match self.handles.get(&id) {
+            Some(HandleForm::Reference(object)) => Some(*object),
+            _ => self.reference_objects.get(&id).copied(),
+        }
     }
 
     /// The assignability cast registered between any form of the reference
@@ -509,6 +524,7 @@ fn insert_nullable(id: TypeId, inner: ValueType, operation: NullableOperation) {
     with_registry(|r| {
         r.nullable.insert(id, operation);
         r.nullable_inner.insert(id, inner);
+        r.handles.insert(id, HandleForm::Nullable);
         r.conversions.insert(key, ErasedConversion::Nullable(operation));
         r.casts.insert(key, ErasedConversion::Nullable(operation));
         r.any_conversions.insert(key, ErasedConversion::Nullable(operation));
@@ -637,7 +653,8 @@ fn insert_reference(entry: ReferenceEntry) {
         r.reference_identities.insert(handle, identity);
         r.nullable.insert(nullable, nullable_operation);
         r.nullable_inner.insert(nullable, object);
-        r.reference_handles.insert(handle, object.id());
+        r.handles.insert(nullable, HandleForm::Nullable);
+        r.handles.insert(handle, HandleForm::Reference(object.id()));
         r.reference_objects.insert(object.id(), handle);
         for (key, kind) in [
             ((object.id(), nullable), ReferenceCastKind::ObjectToNullable),
@@ -1205,18 +1222,18 @@ impl ValueTypes {
     /// itself and ordinary values return `None`.
     pub fn reference_object(value: &BoxedValue) -> Option<BoxedValue> {
         let handle = value_type_id(&**value);
-        let (cast, nullable) = with_registry(|r| {
-            (
-                r.reference_handles
-                    .get(&handle)
-                    .and_then(|object| r.casts.get(&(handle, *object)).cloned()),
-                r.nullable_inner.contains_key(&handle),
-            )
+        let (cast, nullable, view_lookup) = with_registry(|r| {
+            let (cast, nullable) = match r.handles.get(&handle) {
+                Some(HandleForm::Reference(object)) => (r.casts.get(&(handle, *object)).cloned(), false),
+                Some(HandleForm::Nullable) => (None, true),
+                None => (None, false),
+            };
+            (cast, nullable, r.view_lookup)
         });
         if let Some(cast) = cast {
             return cast.apply(value);
         }
-        if let Some(view) = VIEW_LOOKUP.with(Cell::get).and_then(|find| find(handle)) {
+        if let Some(view) = view_lookup.and_then(|find| find(handle)) {
             return view(value);
         }
         if nullable {
