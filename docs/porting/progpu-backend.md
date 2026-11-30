@@ -1036,7 +1036,7 @@ The tables go into section 6 and the pull request as each step lands.
 
 ### 6.1 Text against the Skia backend (macOS)
 
-`cargo run -p ferroui-progpu --example progpu_text_quality -- <folder>` writes the two images, the
+`cargo run -p ferroui-progpu --features text-quality-example --example progpu_text_quality -- <folder>` writes the two images, the
 difference image and `text-quality.txt`. Differences are per channel of 255 over the whole panel
 (text is about 18 percent of its pixels); a text pixel is one that is not background in one of the
 two images; the ink ratio is the summed coverage of this backend over that of Skia.

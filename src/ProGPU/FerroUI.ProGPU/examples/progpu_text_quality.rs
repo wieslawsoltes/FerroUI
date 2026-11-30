@@ -3,7 +3,7 @@
 //! numbers of the difference.
 //!
 //! ```text
-//! cargo run -p ferroui-progpu --example progpu_text_quality -- <output folder>
+//! cargo run -p ferroui-progpu --features text-quality-example --example progpu_text_quality -- <output folder>
 //! ```
 //!
 //! The scene is Latin text of 9 to 32 pixels in a regular and a bold face, Arabic, Hebrew and

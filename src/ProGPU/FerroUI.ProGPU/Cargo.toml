@@ -16,6 +16,17 @@ publish = false
 [lib]
 path = "lib.rs"
 
+[features]
+# The example that compares the text of the backend with the text of the Skia backend
+# (examples/progpu_text_quality.rs), on macOS: the only build of this crate that links Skia. The
+# tests and the other examples do not.
+text-quality-example = ["dep:ferroui-skia"]
+
+[[example]]
+name = "progpu_text_quality"
+path = "examples/progpu_text_quality.rs"
+required-features = ["text-quality-example"]
+
 [dependencies]
 ferroui-base.workspace = true
 ferroui-controls.workspace = true
@@ -24,6 +35,8 @@ progpu-native-sys.workspace = true
 # The Metal device and the Metal surfaces of the platform, which the engine draws windows into.
 [target.'cfg(target_os = "macos")'.dependencies]
 ferroui-metal.workspace = true
+# The reference of the text quality example (the feature `text-quality-example`).
+ferroui-skia = { workspace = true, optional = true }
 
 [dev-dependencies]
 ferroui-base = { workspace = true, features = ["testing"] }
@@ -36,8 +49,6 @@ ferroui-harfbuzz.workspace = true
 ferroui-metal = { workspace = true, features = ["offscreen"] }
 # The example of a window (examples/progpu_window.rs) runs on the macOS platform.
 ferroui-native.workspace = true
-# The reference the text of the backend is compared with (examples/progpu_text_quality.rs).
-ferroui-skia.workspace = true
 # The Metal device, queue and texture of a host, for the tests of the Metal interop.
 objc2 = "0.6.3"
 objc2-metal = { version = "0.3.2", default-features = false, features = ["std", "MTLDevice", "MTLCommandQueue", "MTLTexture", "MTLResource", "MTLPixelFormat", "MTLTypes", "MTLAllocation"] }
