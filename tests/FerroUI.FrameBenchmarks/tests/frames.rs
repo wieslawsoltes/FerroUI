@@ -348,6 +348,25 @@ struct Run {
     wall: Duration,
 }
 
+/// The render interface, the font manager and the text shaper of the gate: those of the desktop
+/// program (Skia and HarfBuzz) or, built with the feature `progpu` and run with
+/// `FERROUI_RENDERER=progpu`, those of the ProGPU backend, whose engine draws the frames on the GPU
+/// and reads them back into the framebuffer of the window. One build measures both
+/// (`scripts/perf/gate.py --backend`).
+fn with_backend(services: TestServices) -> TestServices {
+    #[cfg(feature = "progpu")]
+    if std::env::var("FERROUI_RENDERER").is_ok_and(|value| value.trim() == "progpu") {
+        return services
+            .with_render_interface(Rc::new(ferroui_progpu::ProGpuPlatformRenderInterface::new()))
+            .with_font_manager_impl(Rc::new(ferroui_progpu::ProGpuFontManager::new()))
+            .with_text_shaper_impl(Rc::new(ferroui_progpu::ProGpuTextShaper::new()));
+    }
+    services
+        .with_render_interface(Rc::new(ferroui_skia::PlatformRenderInterface::new(None, None)))
+        .with_font_manager_impl(Rc::new(ferroui_skia::FontManagerImpl::new()))
+        .with_text_shaper_impl(Rc::new(ferroui_harfbuzz::HarfBuzzTextShaper::new()))
+}
+
 impl Gate {
     /// Starts an application with the services of the desktop program (Skia, HarfBuzz, the light
     /// Fluent theme, Roboto from files) and shows `screen` in a window; the first frame is
@@ -368,10 +387,7 @@ impl Gate {
             std::env::set_var("PERF_FONTS", concat!(env!("CARGO_MANIFEST_DIR"), "/../../src/FerroUI.Themes.Material/Assets"));
         }
         let services = CompositorTestServices::start(
-            TestServices::styled_window()
-                .with_render_interface(Rc::new(ferroui_skia::PlatformRenderInterface::new(None, None)))
-                .with_font_manager_impl(Rc::new(ferroui_skia::FontManagerImpl::new()))
-                .with_text_shaper_impl(Rc::new(ferroui_harfbuzz::HarfBuzzTextShaper::new()))
+            with_backend(TestServices::styled_window())
                 .with_global_clock(Rc::new(StillClock::default()))
                 // As an application: input goes through the pre-processors (pointer-over), and
                 // tooltips follow the pointer (`ToolTipService`, registered with the input manager).

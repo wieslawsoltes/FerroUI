@@ -337,6 +337,8 @@ class Side:
     failed: set[str] = field(default_factory=set)
     # The instructions of an operation of a benchmark, a value a round, by the key of its time.
     instructions: dict[str, list[float]] = field(default_factory=dict)
+    # The render backend of the frames and window suites (`--backend`, `--base-backend`).
+    backend: str = "skia"
 
 
 def adb_tool() -> str:
@@ -599,6 +601,32 @@ def use_profile(profile: str) -> None:
         suite["run"] = replaced(suite["run"])
 
 
+# The render backends of the frames and window suites. `skia` is the backend of the build;
+# `progpu` builds the frame benchmarks with their feature `progpu` and runs them with
+# `FERROUI_RENDERER=progpu`, so that one checkout measures Skia against ProGPU (#1544:
+# `--base HEAD --base-backend skia --backend progpu`). The other suites do not render through a
+# backend of their choice and are the same on both.
+BACKENDS = ("skia", "progpu")
+
+
+def backend_args(side: Side, args: list[str]) -> list[str]:
+    """`args` with the feature of the backend of `side`, for a command of the frame benchmarks."""
+    if side.backend == "skia" or FRAMES_PACKAGE not in args:
+        return args
+    at = args.index(FRAMES_PACKAGE) + 1
+    return [*args[:at], "--features", side.backend, *args[at:]]
+
+
+def backend_env(side: Side) -> dict[str, str]:
+    """The variables that select the backend of `side` in the frame benchmarks."""
+    return {} if side.backend == "skia" else {"FERROUI_RENDERER": side.backend}
+
+
+def backend_label(backend: str) -> str:
+    """What the label of a side says of its backend: nothing for Skia."""
+    return "" if backend == "skia" else f" [{backend}]"
+
+
 def cargo_command() -> list[str]:
     return shlex.split(os.environ.get("FERROUI_CARGO", "cargo"))
 
@@ -786,6 +814,8 @@ def run_cargo(
     them and runs again; a build is given the time it takes. With `--resume` the output of a
     measuring run is kept, and a run that was kept is not made again. `shared` is the folder of
     the runs of this base that later gates reuse (`base_cache_folder`)."""
+    # The backend of the side is part of the command and of what a kept run is found by.
+    args, env = backend_args(side, args), {**env, **backend_env(side)}
     if not measuring:
         return run_cargo_once(side, args, env, log, echo, None)
     kept = kept_output(side, args, env, log)
@@ -1097,7 +1127,7 @@ def run_window(side: Side, scene: str, seconds: float, log: Path, echo: bool) ->
     """Opens `scene` in the desktop program of the frame benchmarks for `seconds` and returns its
     metrics (`window_metrics`)."""
     binary = side.target / PROFILE_FOLDER / (FRAMES_BINARY + (".exe" if os.name == "nt" else ""))
-    env = {**os.environ, "FRAMES_SCENE": scene, "PERF_REPORT": "1"}
+    env = {**os.environ, "FRAMES_SCENE": scene, "PERF_REPORT": "1", **backend_env(side)}
     # A program before the fonts were part of it reads them from this folder.
     env.setdefault("PERF_FONTS", str(side.root / "src/FerroUI.Themes.Material/Assets"))
     print(f"[{side.name}] {binary.name} {scene} for {seconds:g} s", flush=True)
@@ -1529,6 +1559,18 @@ def markdown_table(rows: list[Row]) -> str:
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
     parser.add_argument("--base", help="the base commit (default: the merge-base of HEAD with origin/main)")
+    parser.add_argument(
+        "--backend",
+        choices=BACKENDS,
+        default="skia",
+        help="the render backend of the candidate in the frames and window suites (default skia)",
+    )
+    parser.add_argument(
+        "--base-backend",
+        choices=BACKENDS,
+        help="the render backend of the base in the frames and window suites (default: that of --backend); with "
+        "--base HEAD and another --backend, one checkout is measured on two backends",
+    )
     parser.add_argument("--rounds", type=int, default=3, help="measured rounds per side (default 3)")
     parser.add_argument(
         "--max-rounds",
@@ -1752,7 +1794,10 @@ def gate(options: argparse.Namespace) -> int:
     counters = "counters" in suites
     suites = [suite for suite in suites if suite != "counters"]
     logs = scratch / "logs" / datetime.datetime.now().strftime("%Y%m%d-%H%M%S")
-    candidate = Side("candidate", root, scratch / "target-candidate", candidate_label)
+    base_backend = options.base_backend or options.backend
+    candidate = Side("candidate", root, scratch / "target-candidate", candidate_label + backend_label(options.backend), backend=options.backend)
+    if base_backend != options.backend and [suite for suite in suites if suite not in ("frames", "window")]:
+        print("note: the backends apply to the frames and window suites; the other suites measure the same code on both sides")
     check_rows: list[Row] = []
     if counters and options.dry_run:
         for check in COUNTER_CHECKS:
@@ -1774,6 +1819,10 @@ def gate(options: argparse.Namespace) -> int:
         return 1 if failures else 0
 
     if options.dry_run:
+        if "progpu" in (base_backend, options.backend):
+            def described(backend: str) -> str:
+                return "skia" if backend == "skia" else f"{backend} (--features {backend}, FERROUI_RENDERER={backend})"
+            print(f"backends of the frames and window suites: base {described(base_backend)}, candidate {described(options.backend)}")
         for suite in suites:
             variables = " ".join(f"{name}={value}" for name, value in env[suite].items())
             if suite == "browser":
@@ -1805,7 +1854,7 @@ def gate(options: argparse.Namespace) -> int:
         reason = "--copy-gate" if options.copy_gate else "the base has no benchmark code of its own for them"
         print(f"note: {reason}: the candidate's {', '.join(copied)} were copied into the base, so both sides run the same benchmark code")
 
-    base = Side("base", base_root, scratch / "target-base", f"{base_ref} ({base_sha[:10]})")
+    base = Side("base", base_root, scratch / "target-base", f"{base_ref} ({base_sha[:10]})" + backend_label(base_backend), backend=base_backend)
 
     # Both sides are built before anything is measured: a build does not run beside a measurement.
     for suite in built:
