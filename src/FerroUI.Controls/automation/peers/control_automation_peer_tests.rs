@@ -476,9 +476,10 @@ mod access_key_marker {
     use super::*;
     use crate::primitives::AccessText;
 
-    /// A button whose template presents its content in a presenter that recognizes access keys
-    /// (or not), as the button templates of the themes do.
-    fn button_with_content(content: &str, recognizes_access_key: bool) -> Ref<Button> {
+    /// A button in a root whose template presents its content in a presenter that recognizes
+    /// access keys (or not), as the button templates of the themes do. The presenter makes its
+    /// child once it is in a logical tree.
+    fn button_with_content(content: &str, recognizes_access_key: bool) -> (Ref<TestRoot>, Ref<Button>) {
         let button = Button::new();
         button.set_template(Some(FuncControlTemplate::for_type::<Button>(move |_, scope| {
             let presenter = ContentPresenter::new();
@@ -489,8 +490,9 @@ mod access_key_marker {
             presenter.register_in_name_scope(&**scope).upcast()
         })));
         button.set_content(Some(Rc::new(content.to_string()) as BoxedValue));
+        let root = TestRoot::with_child(button.clone());
         button.measure(Size::INFINITY);
-        button
+        (root, button)
     }
 
     fn access_text_of(button: &Ref<Button>) -> Ref<AccessText> {
@@ -501,7 +503,7 @@ mod access_key_marker {
     #[test]
     fn the_name_of_a_button_has_no_access_key_marker() {
         let _scope = test_scope();
-        let button = button_with_content("Standard _button", true);
+        let (_root, button) = button_with_content("Standard _button", true);
 
         assert_eq!("Standard button", create_peer(&button).get_name());
         // The access key is still the character after the marker, and the text keeps the marker.
@@ -513,7 +515,7 @@ mod access_key_marker {
     #[test]
     fn a_doubled_marker_is_named_as_the_one_underscore_it_shows() {
         let _scope = test_scope();
-        let button = button_with_content("Save__as", true);
+        let (_root, button) = button_with_content("Save__as", true);
 
         assert_eq!("Save_as", create_peer(&button).get_name());
     }
@@ -521,7 +523,7 @@ mod access_key_marker {
     #[test]
     fn the_name_of_a_button_that_does_not_recognize_access_keys_keeps_the_underscore() {
         let _scope = test_scope();
-        let button = button_with_content("snake_case", false);
+        let (_root, button) = button_with_content("snake_case", false);
 
         assert_eq!("snake_case", create_peer(&button).get_name());
     }
@@ -529,7 +531,7 @@ mod access_key_marker {
     #[test]
     fn an_explicit_name_is_kept_as_it_is() {
         let _scope = test_scope();
-        let button = button_with_content("Standard _button", true);
+        let (_root, button) = button_with_content("Standard _button", true);
         AutomationProperties::set_name(&button, Some("Main_action"));
 
         assert_eq!("Main_action", create_peer(&button).get_name());
