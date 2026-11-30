@@ -211,6 +211,8 @@ pub fn build_ferro_app() -> AppBuilder {
     let builder = use_wayland_of_the_environment(builder);
     #[cfg(feature = "vello")]
     let builder = use_renderer_of_the_environment(builder);
+    #[cfg(feature = "progpu")]
+    let builder = use_progpu_of_the_environment(builder);
     let builder = builder
         .after_setup(|_| {
             if let Ok(title) = std::env::var("FERROUI_CATALOG_TITLE") {
@@ -351,6 +353,21 @@ fn use_renderer_of_the_environment(builder: AppBuilder) -> AppBuilder {
     };
     eprintln!("ControlCatalog: the Vello backend, modes {:?}", options.rendering_mode_order());
     builder.with(std::rc::Rc::new(options)).use_vello()
+}
+
+/// The ProGPU backend when `FERROUI_RENDERER` is `progpu`: its render interface, its font manager
+/// and its text shaper in place of the ones of the build. Anything else, and no value, leaves the
+/// builder as it is.
+#[cfg(feature = "progpu")]
+fn use_progpu_of_the_environment(builder: AppBuilder) -> AppBuilder {
+    use ferroui_progpu::ProGpuApplicationExtensions;
+    match std::env::var("FERROUI_RENDERER").ok().as_deref() {
+        Some("progpu") => {
+            eprintln!("ControlCatalog: the ProGPU backend");
+            builder.use_progpu()
+        }
+        _ => builder,
+    }
 }
 
 /// The options of a smoke run on Windows, from the environment:
