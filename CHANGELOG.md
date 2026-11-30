@@ -6,7 +6,7 @@ All notable changes to FerroUI are recorded in this file. The format follows [Ke
 
 ## [0.6.0] - Unreleased
 
-The sixth release. No 0.5.x release came before it: the work of the 0.5.1 milestone is released here with that of 0.6.0 (owner decision, 2026-11-19), 412 merged pull requests since `v0.5.0`, the parts of stacked pull requests counted. Breaking changes of the public API were allowed again; the section "Migration" names each one and what to use instead. It adds, among the entries below:
+The sixth release. No 0.5.x release came before it: the work of the 0.5.1 milestone is released here with that of 0.6.0 (owner decision, 2026-11-19), 413 merged pull requests since `v0.5.0`, the parts of stacked pull requests counted. Breaking changes of the public API were allowed again; the section "Migration" names each one and what to use instead. It adds, among the entries below:
 - web fonts on every platform and backend: `@font-face`, the CSS Font Loading API, WOFF and WOFF2, with faces loaded on demand and decoded off the UI thread (#1205);
 - 3D (`Viewport3D` and the Media3D model) drawn on the GPU in every backend (Skia Graphite on Metal, Ganesh on OpenGL and Vulkan, Vello), with 3D hit testing, interactive 3D elements, and video and visual brushes as materials (#608, steps D5 to D11; [docs/porting/media3d.md](docs/porting/media3d.md));
 - the universal C ABI with generated C++, Go, Dart and C# bindings, controls written in other languages, signals shared through memory, and a library made for one application (#636, #974; the C library is not published to crates.io);
@@ -469,6 +469,14 @@ Numbers as the pull requests report them (macOS on Apple silicon unless stated; 
 - WrapPanel arranges the items of a line in one loop again (#1501): `SizeChange.wrap` and
   `Text.narrow_and_lay_out` are back at their earlier instruction counts (1,472,226 to 1,440,723 and
   788,877 to 772,879 instructions an operation) after the `ItemsStretch` work of #1313.
+- Boxing an item of a source is short again (#1542): `ItemsSource::from_values` boxes each item through
+  `ValueTypes::try_cast`. Since #1499, that call made one out-of-line call per item with its own registry
+  access, about 60 instructions. Now one inline check inside the registry access that already happens
+  answers whether a value is its own untyped form, and only handles, nullable values and declared
+  reference views go out of line. `frames/list` build takes 14.6 % fewer instructions than before
+  (20,000 items) and `frames/rows` 13.9 % fewer (2,000 items), both below 0.5.0. Start-up is not slower.
+  Hello world grows by 2,304 bytes of `dist` `__text` (the stripped file unchanged) and 3,456 bytes of
+  `release` `__text`.
 
 #### Known trades
 
