@@ -27,7 +27,7 @@ use ferroui_base::{
     StyledElementImplExt, StyledProperty, StyledPropertyOptions, Visual, VisualImpl, VisualImplExt,
     VisualTreeAttachmentEventArgs,
 };
-use std::cell::{Cell, RefCell};
+use std::cell::{Cell, OnceCell, RefCell};
 use std::rc::Rc;
 
 /// Defines how a [`Button`] reacts to clicks.
@@ -48,14 +48,23 @@ const PC_FLYOUT_OPEN: &str = ":flyout-open";
 #[repr(C)]
 pub struct Button {
     base: ContentControl,
-    can_execute_change_subscription: RefCell<Option<Subscription>>,
-    is_subscribed_to_command: Cell<bool>,
-    default_key_down_handlers: RefCell<Vec<RoutedEventHandlerToken>>,
-    cancel_key_down_handlers: RefCell<Vec<RoutedEventHandlerToken>>,
-    command_can_execute: Cell<bool>,
     hotkey: Cell<Option<KeyGesture>>,
+    // Not upstream (docs/porting/desktop-performance.md, section 9.107): what a button with a
+    // command, a flyout or `IsDefault` / `IsCancel` keeps, made with the first of it. Most
+    // buttons have none of it, and it was 144 bytes of every button.
+    rare: OnceCell<Box<ButtonRare>>,
+    is_subscribed_to_command: Cell<bool>,
+    command_can_execute: Cell<bool>,
     is_flyout_open: Cell<bool>,
     is_pressed: Cell<bool>,
+}
+
+/// What few buttons keep (`Button::rare`).
+#[derive(Default)]
+struct ButtonRare {
+    can_execute_change_subscription: RefCell<Option<Subscription>>,
+    default_key_down_handlers: RefCell<Vec<RoutedEventHandlerToken>>,
+    cancel_key_down_handlers: RefCell<Vec<RoutedEventHandlerToken>>,
     /// The subscriptions to the `Opened` and `Closed` events of the flyout.
     flyout_events: RefCell<Option<(Subscription, Subscription)>>,
 }
@@ -556,15 +565,12 @@ impl Button {
     pub fn construct() -> Self {
         Self {
             base: ContentControl::construct(),
-            can_execute_change_subscription: RefCell::new(None),
-            is_subscribed_to_command: Cell::new(false),
-            default_key_down_handlers: RefCell::new(Vec::new()),
-            cancel_key_down_handlers: RefCell::new(Vec::new()),
-            command_can_execute: Cell::new(true),
             hotkey: Cell::new(None),
+            rare: OnceCell::new(),
+            is_subscribed_to_command: Cell::new(false),
+            command_can_execute: Cell::new(true),
             is_flyout_open: Cell::new(false),
             is_pressed: Cell::new(false),
-            flyout_events: RefCell::new(None),
         }
     }
 
@@ -673,14 +679,19 @@ impl Button {
         let subscription = WeakEvents::subscribe_command_can_execute_changed(command, &self.to_ref(), |this| {
             this.can_execute_changed_handler()
         });
-        let old = self.can_execute_change_subscription.replace(Some(Subscription::new(subscription)));
+        let old = self.rare().can_execute_change_subscription.replace(Some(Subscription::new(subscription)));
         if let Some(old) = old {
             old.dispose();
         }
     }
 
+    /// What few buttons keep, made with the first of it.
+    fn rare(&self) -> &ButtonRare {
+        self.rare.get_or_init(Default::default)
+    }
+
     fn unsubscribe_can_execute_changed(&self) {
-        let subscription = self.can_execute_change_subscription.take();
+        let subscription = self.rare.get().and_then(|rare| rare.can_execute_change_subscription.take());
         if let Some(subscription) = subscription {
             subscription.dispose();
         }
@@ -712,7 +723,7 @@ impl Button {
                 this.root_default_key_down(e);
             }
         });
-        self.default_key_down_handlers.borrow_mut().push(token);
+        self.rare().default_key_down_handlers.borrow_mut().push(token);
     }
 
     /// Starts listening for the Escape key when the button `is_cancel`.
@@ -723,13 +734,13 @@ impl Button {
                 this.root_cancel_key_down(e);
             }
         });
-        self.cancel_key_down_handlers.borrow_mut().push(token);
+        self.rare().cancel_key_down_handlers.borrow_mut().push(token);
     }
 
     /// Stops listening for the Enter key when the button is no longer
     /// `is_default`.
     fn stop_listening_for_default(&self, root: &InputElement) {
-        let token = self.default_key_down_handlers.borrow_mut().pop();
+        let token = self.rare.get().and_then(|rare| rare.default_key_down_handlers.borrow_mut().pop());
         if let Some(token) = token {
             root.remove_handler(InputElement::key_down_event(), token);
         }
@@ -738,7 +749,7 @@ impl Button {
     /// Stops listening for the Escape key when the button is no longer
     /// `is_cancel`.
     fn stop_listening_for_cancel(&self, root: &InputElement) {
-        let token = self.cancel_key_down_handlers.borrow_mut().pop();
+        let token = self.rare.get().and_then(|rare| rare.cancel_key_down_handlers.borrow_mut().pop());
         if let Some(token) = token {
             root.remove_handler(InputElement::key_down_event(), token);
         }
@@ -780,14 +791,14 @@ impl Button {
                     this.flyout_closed(&flyout);
                 }
             });
-            *self.flyout_events.borrow_mut() = Some((opened, closed));
+            *self.rare().flyout_events.borrow_mut() = Some((opened, closed));
         }
     }
 
     /// Explicitly unregisters all flyout events.
     fn unregister_flyout_events(&self, flyout: Option<&Ref<FlyoutBase>>) {
         if flyout.is_some() {
-            let flyout_events = self.flyout_events.take();
+            let flyout_events = self.rare.get().and_then(|rare| rare.flyout_events.take());
             if let Some((opened, closed)) = flyout_events {
                 opened.dispose();
                 closed.dispose();

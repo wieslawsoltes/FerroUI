@@ -212,6 +212,7 @@ members = [
     "tests/FerroUI.IntegrationTests.Win32",
     "tests/FerroUI.DesignerSupport.Tests",
     "tests/FerroUI.StaticViewLocator.Tests",
+    "tests/FerroUI.WebFonts.Platforms",
     "samples/HelloWorld",
     "samples/GauntletBenchmark",
     "samples/ProTranslateDemo",

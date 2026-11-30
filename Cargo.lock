@@ -1634,6 +1634,7 @@ dependencies = [
  "ferroui-skia",
  "ferroui-themes-fluent",
  "ferroui-themes-simple",
+ "ferroui-themes-winui",
  "ferroui-view",
  "skia-safe",
 ]
@@ -3424,6 +3425,20 @@ dependencies = [
  "wayland-protocols-misc",
  "wayland-protocols-wlr",
  "xkbcommon-dl",
+]
+
+[[package]]
+name = "ferroui-web-fonts-platform-tests"
+version = "0.6.0-preview.1"
+dependencies = [
+ "ferroui-base",
+ "ferroui-direct2d",
+ "ferroui-fonts-web",
+ "ferroui-fonts-web-core",
+ "ferroui-harfbuzz",
+ "ferroui-skia",
+ "ferroui-vello",
+ "wasm-bindgen",
 ]
 
 [[package]]

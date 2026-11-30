@@ -1592,17 +1592,33 @@ impl ValueStore {
         // - As long as the SetCurrentValue wasn't overriding the value from the
         //   value entry under consideration
         // - Or if it was, the value entry under consideration has changed; or
-        if entry_priority == current.priority() && current.is_overriden_current_value() {
-            let is_current_entry = current.value_entry().is_some_and(|e| entry_ptr_eq(&e, entry));
-            let is_changed_entry = changed_value_entry.is_some_and(|e| entry_ptr_eq(e, entry));
-            if !is_current_entry || is_changed_entry {
-                return true;
-            }
+        if entry_priority == current.priority()
+            && current.is_overriden_current_value()
+            && Self::overrides_current_value(entry, current, changed_value_entry)
+        {
+            return true;
         }
 
         // The value is a non-animation value and its priority is higher than
         // the current effective value's base priority.
         entry_priority > BindingPriority::Animation && entry_priority < current.base_priority()
+    }
+
+    /// Whether `entry` replaces a value set by `set_current_value`: it is not the entry the
+    /// current value overrode, or that entry has changed.
+    // Out of line: a current value is rare, and the release of the entry it holds made
+    // `has_higher_priority` too large to be inlined into the loops of the reevaluation in the
+    // fat-LTO dist build, a call more for every entry (styling_subsystem::SetterApply).
+    #[cold]
+    #[inline(never)]
+    fn overrides_current_value(
+        entry: &Rc<dyn IValueEntry>,
+        current: &dyn EffectiveValueDyn,
+        changed_value_entry: Option<&Rc<dyn IValueEntry>>,
+    ) -> bool {
+        let is_current_entry = current.value_entry().is_some_and(|e| entry_ptr_eq(&e, entry));
+        let is_changed_entry = changed_value_entry.is_some_and(|e| entry_ptr_eq(e, entry));
+        !is_current_entry || is_changed_entry
     }
 
     #[inline]
