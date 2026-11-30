@@ -77,18 +77,26 @@ fn source_page_maps_to_native_frame_page_with_balanced_property_elements() {
     assert_eq!(elements[3].tag_name().name(), "Frame");
 }
 
+/// WinUI's ColorPicker is the native ColorPicker with its inline presentation (#1449): the
+/// display mode, WinUI's #AARRGGBB hex input and WinUI's default of no alpha editors are
+/// written into the element, the renamed members follow, and property element owners and type
+/// references name the native ColorPicker.
 #[test]
-fn inline_color_picker_maps_to_color_view_and_preserves_property_element_owners() {
+fn inline_color_picker_maps_to_the_native_color_picker_with_winui_defaults() {
     let input = source("<ColorPicker Color='Red' IsColorSliderVisible='False' IsColorChannelTextInputVisible='True'><ColorPicker.ColorSpectrumShape>Ring</ColorPicker.ColorSpectrumShape></ColorPicker><Grid Tag='{x:Type ColorPicker}'/>");
     let result = migrate_winui_xaml(&input, &WinUIXamlOptions::default()).unwrap();
     assert!(!result.has_errors(), "{:?}", result.diagnostics);
     let document = Document::parse(&result.xaml).unwrap();
-    let picker = document.descendants().find(|node| node.has_tag_name((CONTROLS_NAMESPACE, "ColorView"))).unwrap();
+    let picker = document.descendants().find(|node| node.has_tag_name((CONTROLS_NAMESPACE, "ColorPicker"))).unwrap();
     assert_eq!(picker.attribute("Color"), Some("Red"));
+    assert_eq!(picker.attribute("DisplayMode"), Some("Inline"));
+    assert_eq!(picker.attribute("HexInputAlphaPosition"), Some("Leading"));
+    assert_eq!(picker.attribute("IsAlphaVisible"), Some("False"));
     assert_eq!(picker.attribute("IsColorSpectrumSliderVisible"), Some("False"));
     assert_eq!(picker.attribute("IsComponentTextInputVisible"), Some("True"));
-    assert!(picker.children().any(|node| node.has_tag_name((CONTROLS_NAMESPACE, "ColorView.ColorSpectrumShape"))));
-    assert!(result.xaml.contains(":ColorView}"));
+    assert!(picker.children().any(|node| node.has_tag_name((CONTROLS_NAMESPACE, "ColorPicker.ColorSpectrumShape"))));
+    assert!(result.xaml.contains(":ColorPicker}"));
+    assert!(!result.xaml.contains("ColorView"));
     let notice = result.diagnostics.iter().find(|diagnostic| diagnostic.code == "WXAML2006").unwrap();
     assert_eq!(&input[notice.span.bytes.clone()], "ColorPicker");
     let repeated = migrate_winui_xaml(&result.xaml, &WinUIXamlOptions::default()).unwrap();
@@ -107,8 +115,8 @@ fn color_picker_member_renames_apply_to_property_elements_and_explicit_overrides
         assert!(!result.has_errors(), "{:?}", result.diagnostics);
         let document = Document::parse(&result.xaml).unwrap();
         for (member, text) in [
-            ("ColorView.IsColorSpectrumSliderVisible", "False"),
-            ("ColorView.IsComponentTextInputVisible", "True"),
+            ("ColorPicker.IsColorSpectrumSliderVisible", "False"),
+            ("ColorPicker.IsComponentTextInputVisible", "True"),
         ] {
             let element = document.descendants().find(|node| node.has_tag_name((CONTROLS_NAMESPACE, member))).unwrap();
             assert_eq!(element.text(), Some(text));
@@ -121,8 +129,8 @@ fn color_picker_member_renames_apply_to_property_elements_and_explicit_overrides
         let mapped = migrate_winui_xaml(&input, &options).unwrap();
         assert!(!mapped.has_errors());
         let document = Document::parse(&mapped.xaml).unwrap();
-        assert!(document.descendants().any(|node| node.has_tag_name((CONTROLS_NAMESPACE, "ColorView.ShowSourceSlider"))));
-        assert!(!document.descendants().any(|node| node.has_tag_name((CONTROLS_NAMESPACE, "ColorView.IsColorSpectrumSliderVisible"))));
+        assert!(document.descendants().any(|node| node.has_tag_name((CONTROLS_NAMESPACE, "ColorPicker.ShowSourceSlider"))));
+        assert!(!document.descendants().any(|node| node.has_tag_name((CONTROLS_NAMESPACE, "ColorPicker.IsColorSpectrumSliderVisible"))));
     }
 }
 
@@ -146,7 +154,7 @@ fn native_hosts_resolve_source_type_references_without_importing_binding_or_exte
     let children: Vec<_> = document.root_element().children().filter(Node::is_element).collect();
     let target = children[0].attribute("TargetType").unwrap();
     let (prefix, name) = target.split_once(':').unwrap();
-    assert_eq!(name, "ColorView");
+    assert_eq!(name, "ColorPicker");
     assert_eq!(children[0].lookup_namespace_uri(Some(prefix)), Some(CONTROLS_NAMESPACE));
     assert_eq!(children[1].attribute((XAML_NAMESPACE, "DataType")), Some(target));
     assert_eq!(children[2].attribute("Tag"), Some(format!("{{x:Type {target}}}").as_str()));
@@ -204,23 +212,69 @@ fn type_reference_scans_reject_excessive_nested_extensions_in_native_hosts() {
     assert!(result.into_xaml().is_err());
 }
 
+/// The members of WinUI's ColorPicker that the native ColorPicker has under the same name keep
+/// it, in attributes and property elements, without diagnostics: the More button, the alpha
+/// slider and text input, Orientation and PreviousColor (#1449). IsAlphaEnabled is
+/// IsAlphaVisible, and a document that sets it gets no default for it.
 #[test]
-fn color_picker_alpha_and_editor_contracts_require_explicit_adaptation() {
-    for member in ["IsAlphaEnabled", "IsMoreButtonVisible", "IsAlphaSliderVisible", "IsAlphaTextInputVisible"] {
-        for body in [
-            format!("<ColorPicker {member}='False'/>"),
-            format!("<ColorPicker><ColorPicker.{member}>False</ColorPicker.{member}></ColorPicker>"),
-            format!("<c:ColorPicker xmlns:c='using:Microsoft.UI.Xaml.Controls' {member}='True'/>"),
-        ] {
+fn color_picker_members_map_to_the_native_color_picker() {
+    for (member, value, target) in [
+        ("IsMoreButtonVisible", "True", "IsMoreButtonVisible"),
+        ("IsAlphaSliderVisible", "False", "IsAlphaSliderVisible"),
+        ("IsAlphaTextInputVisible", "False", "IsAlphaTextInputVisible"),
+        ("Orientation", "Horizontal", "Orientation"),
+        ("PreviousColor", "#FF0078D4", "PreviousColor"),
+        ("IsAlphaEnabled", "True", "IsAlphaVisible"),
+    ] {
+        for (index, body) in [
+            format!("<ColorPicker {member}='{value}'/>"),
+            format!("<ColorPicker><ColorPicker.{member}>{value}</ColorPicker.{member}></ColorPicker>"),
+            format!("<c:ColorPicker xmlns:c='using:Microsoft.UI.Xaml.Controls' {member}='{value}'/>"),
+        ]
+        .into_iter()
+        .enumerate()
+        {
             let input = source(&body);
             let result = migrate_winui_xaml(&input, &WinUIXamlOptions::default()).unwrap();
-            let errors: Vec<_> = result.diagnostics.iter().filter(|diagnostic| diagnostic.code == "WXAML1012").collect();
-            assert_eq!(errors.len(), 1, "{body}: {:?}", result.diagnostics);
-            assert!(result.has_errors());
-            assert!(input[errors[0].span.bytes.clone()].contains(member));
-            assert!(result.xaml.contains(member), "Unsupported input must remain visible");
+            assert!(!result.has_errors(), "{body}: {:?}", result.diagnostics);
+            assert!(result.diagnostics.iter().all(|diagnostic| diagnostic.code == "WXAML2006"), "{body}: {:?}", result.diagnostics);
+            let document = Document::parse(&result.xaml).unwrap();
+            let picker = document.descendants().find(|node| node.has_tag_name((CONTROLS_NAMESPACE, "ColorPicker"))).unwrap();
+            let written = if index == 1 {
+                let element = picker.children().find(|node| node.has_tag_name((CONTROLS_NAMESPACE, format!("ColorPicker.{target}").as_str())));
+                element.and_then(|element| element.text())
+            } else {
+                picker.attribute(target)
+            };
+            assert_eq!(written, Some(value), "{body}: {}", result.xaml);
+            assert_eq!(picker.attribute("DisplayMode"), Some("Inline"), "{body}");
+            let alpha_default = picker.attribute("IsAlphaVisible");
+            if member == "IsAlphaEnabled" {
+                assert_ne!(alpha_default, Some("False"), "{body}: the document sets the alpha editors");
+            } else {
+                assert_eq!(alpha_default, Some("False"), "{body}: WinUI's default, no alpha editors");
+            }
+            let repeated = migrate_winui_xaml(&result.xaml, &WinUIXamlOptions::default()).unwrap();
+            assert_eq!(repeated.xaml, result.xaml, "{body}");
         }
     }
+}
+
+/// The old mapping is kept where a document asks for it: an explicit type mapping to the
+/// native ColorView writes ColorView, with none of the inline defaults.
+#[test]
+fn color_picker_maps_to_color_view_only_by_an_explicit_type_mapping() {
+    let input = source("<ColorPicker Color='Red' IsAlphaEnabled='False'/>");
+    let mut options = WinUIXamlOptions::default();
+    options.types.push(WinUIXamlTypeMapping::new(WINUI_PRESENTATION_NAMESPACE, "ColorPicker", CONTROLS_NAMESPACE, "ColorView"));
+    let result = migrate_winui_xaml(&input, &options).unwrap();
+    assert!(!result.has_errors(), "{:?}", result.diagnostics);
+    let document = Document::parse(&result.xaml).unwrap();
+    let view = document.descendants().find(|node| node.has_tag_name((CONTROLS_NAMESPACE, "ColorView"))).unwrap();
+    assert_eq!(view.attribute("Color"), Some("Red"));
+    assert_eq!(view.attribute("IsAlphaEnabled"), Some("False"));
+    assert_eq!(view.attribute("DisplayMode"), None);
+    assert!(result.diagnostics.is_empty(), "{:?}", result.diagnostics);
 }
 
 #[test]
@@ -246,6 +300,9 @@ fn color_picker_explicit_host_policies_take_precedence_over_inline_adaptation() 
     let result = migrate_winui_xaml("<c:ColorPicker xmlns:c='using:Microsoft.UI.Xaml.Controls' IsAlphaEnabled='False'/>", &options).unwrap();
     assert!(!result.has_errors(), "{:?}", result.diagnostics);
     assert!(result.diagnostics.iter().any(|diagnostic| diagnostic.code == "WXAML2006"));
+    // The reviewed member mapping wins over the IsAlphaVisible rename and its default.
+    assert!(result.xaml.contains("IsAlphaEnabled='False'"), "{}", result.xaml);
+    assert!(!result.xaml.contains("IsAlphaVisible"), "{}", result.xaml);
 }
 
 #[test]

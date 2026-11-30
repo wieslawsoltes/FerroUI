@@ -215,7 +215,7 @@ impl Migration<'_, '_> {
             })
             .or_else(|| {
                 self.inline_color_picker(namespace, name)
-                    .then(|| (CONTROLS_NAMESPACE.to_string(), "ColorView".to_string()))
+                    .then(|| (CONTROLS_NAMESPACE.to_string(), "ColorPicker".to_string()))
             })
             .or_else(|| {
                 ((is_control_namespace(namespace)
@@ -339,9 +339,12 @@ impl Migration<'_, '_> {
             return "IsChecked".to_string();
         }
         if self.inline_color_picker(namespace, owner) {
+            // WinUI's IsAlphaEnabled hides the alpha editors and keeps Color.A; a disabled
+            // native alpha coerces Color.A to 255, so it is IsAlphaVisible.
             return match name {
                 "IsColorSliderVisible" => "IsColorSpectrumSliderVisible",
                 "IsColorChannelTextInputVisible" => "IsComponentTextInputVisible",
+                "IsAlphaEnabled" => "IsAlphaVisible",
                 _ => name,
             }.to_string();
         }
@@ -354,18 +357,27 @@ impl Migration<'_, '_> {
             && !self.options.namespaces.iter().any(|mapping| mapping.source == namespace)
     }
 
-    fn color_picker_member_requires_adapter(&self, namespace: &str, owner: &str, member: &str) -> bool {
-        self.inline_color_picker(namespace, owner)
-            && matches!(member, "IsMoreButtonVisible" | "IsAlphaSliderVisible" | "IsAlphaTextInputVisible" | "IsAlphaEnabled")
-            && !self.options.members.iter().any(|mapping| {
-                mapping.source_namespace == namespace && mapping.source_type == owner
-                    && mapping.source_member == member
-            })
-    }
-
-    fn color_picker_adapter_diagnostic(&mut self, member: &str, span: Range<usize>) {
-        self.diagnostic("WXAML1012", true, span,
-            format!("ColorPicker.{member} requires an explicit native composition or reviewed member mapping. ColorView has different alpha-disable semantics and no independent More/alpha-editor visibility contract; FerroUI ColorPicker retains its dropdown API."));
+    /// The attributes that give an imported ColorPicker WinUI's presentation and defaults:
+    /// the inline display mode, the hex input as #AARRGGBB, and, unless the document sets
+    /// IsAlphaEnabled (IsAlphaVisible), WinUI's default of no alpha editors.
+    fn inline_color_picker_defaults(node: Node<'_, '_>) -> String {
+        let sets = |member: &str| {
+            node.attributes().any(|attribute| attribute.name() == member)
+                || node.children().any(|child| {
+                    child.is_element()
+                        && child.tag_name().name().split_once('.').is_some_and(|(_, name)| name == member)
+                })
+        };
+        let mut defaults = String::new();
+        for (member, value) in [("DisplayMode", "Inline"), ("HexInputAlphaPosition", "Leading")] {
+            if !sets(member) {
+                defaults.push_str(&format!(" {member}=\"{value}\""));
+            }
+        }
+        if !sets("IsAlphaEnabled") && !sets("IsAlphaVisible") {
+            defaults.push_str(" IsAlphaVisible=\"False\"");
+        }
+        defaults
     }
 
     fn element(&mut self, node: Node<'_, '_>) {
@@ -398,15 +410,11 @@ impl Migration<'_, '_> {
         if let Some(closing) = closing_name(self.source, node.range()) {
             self.edit(closing, name);
         }
-        if self.inline_color_picker(namespace, owner) {
-            if let Some(member) = member {
-                if self.color_picker_member_requires_adapter(namespace, owner, member) {
-                    self.color_picker_adapter_diagnostic(member, opening.clone());
-                }
-            } else {
-                self.diagnostic("WXAML2006", false, opening.clone(),
-                    "WinUI's inline ColorPicker is adapted to native ColorView. Register the color-picker library and install its styles; review layout, defaults, alpha and text-input behavior. The existing native ColorPicker dropdown is unchanged.");
-            }
+        if self.inline_color_picker(namespace, owner) && member.is_none() {
+            let defaults = Self::inline_color_picker_defaults(node);
+            self.edit(opening.end..opening.end, defaults);
+            self.diagnostic("WXAML2006", false, opening.clone(),
+                "WinUI's ColorPicker is the native ColorPicker with DisplayMode=\"Inline\" (and the hex input as #AARRGGBB). Register the color-picker library and install its styles. IsColorSliderVisible is IsColorSpectrumSliderVisible, IsColorChannelTextInputVisible is IsComponentTextInputVisible and IsAlphaEnabled is IsAlphaVisible (WinUI's default, no alpha editors, is set when the document does not set it); review the rendering.");
         }
         if is_winui_namespace(namespace) && !self.explicit_type(namespace, owner) {
             match owner {
@@ -482,13 +490,6 @@ impl Migration<'_, '_> {
         attribute: &LexicalAttribute,
         value: &str,
     ) {
-        if attribute_namespace.is_none() || attribute_namespace.is_some_and(is_winui_namespace) {
-            let (member_owner, member) = local.split_once('.').unwrap_or((owner, local));
-            let member_namespace = attribute_namespace.unwrap_or(namespace);
-            if self.color_picker_member_requires_adapter(member_namespace, member_owner, member) {
-                self.color_picker_adapter_diagnostic(member, attribute.name.clone());
-            }
-        }
         // WinUI's icon shorthand creates a fresh SymbolIcon. Expand only these audited
         // imported members; adding a parser to the shared IconElement would also change
         // existing native-dialect documents. Property elements work with both back ends.
