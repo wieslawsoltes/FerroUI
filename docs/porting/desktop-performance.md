@@ -8517,20 +8517,23 @@ elements, would be a ticket of its own.
   `TextBlock` (984) and `ContentPresenter` (992) 5 to 22 per cent, `Button` (888) 16 per cent
   faster on one read and inside tolerance on the other two (+4.6 and +9.5 per cent).
 - *The reduced gate* of the whole change against main (counters, the property, tree, layout
-  and styling benchmarks), dist and release. The counter checks pass. The times of one round
-  moved with the load of the machine on both sides and decide nothing; the instructions do.
-  Over two per cent in both profiles:
+  and styling benchmarks), dist and release, with main merged in. The counter checks pass. The
+  machine had a load of 11 to 40, so the times decide nothing and the instructions do. Over two
+  per cent in both profiles, and the same in the median of five runs of each line:
   - the elements with handlers of `layout_updated` or of the effective viewport read them
-    through their new box: `LayoutListeners.layout_updated_idle` +5.6 to +7.0 per cent,
-    `effective_viewport_moved` +3.3 to +4.1 per cent, with 1,000 such elements;
-  - taking a tree down frees the boxes made for it: `trees::Lifetime.clear` +4.2 to +5.5,
-    `Scaling.clear` and `remove_half` +2.9 to +4.4 per cent, in less time;
-  - `ScrollContent.content_resized` +2.4 per cent: the presenter reads its owner through its box.
+    through their new box: `LayoutListeners.layout_updated_idle` +5.9 per cent,
+    `effective_viewport_moved` +3.4 per cent, with 1,000 such elements;
+  - taking a tree down frees the boxes made for it: `trees::Lifetime.clear` and
+    `Scaling.clear` +4.1 per cent, `remove_half` +3.8 per cent, in less time.
   A measure and an arrangement that do nothing compare the kept size or rectangle directly
-  (`AbsentCell::holds`); with the question whether one is kept first, `resize_one_leaf` was +3 per
-  cent. Two lines are over in dist only and fall in release (`Propagation.is_visible` +10.6 and
-  -0.9 per cent, `Scaling.toggle_class[Tiles=4000]` +9.0 and -5.5): code placed differently by
-  the whole-program build, in benchmarks whose elements the last two parts do not touch.
+  (`AbsentCell::holds`): `Invalidation.resize_one_leaf` -1.0 per cent, where asking whether one
+  is kept first had cost it +3 per cent. The first gate also had two lines over in dist only
+  (`Propagation.is_visible` +10.6 and `Scaling.toggle_class[Tiles=4000]` +9.0 per cent, in its
+  first and only round). They are not in the code: under that load the instruction count of
+  one run of the same binary moves by up to 30 per cent, and the median of five runs of each of
+  the two binaries of that gate is the same within 0.1 per cent (`is_visible` 1,118,592 and
+  1,117,705 instructions), as it is for a build of both with symbols and for the gate of the
+  merged change (0.00 and -0.09 per cent).
 - *The heap of a start* (`startup/controls`, 1,600 templated controls, section 9.61): 150.77 to
   146.38 MB asked for (-2.9 per cent), in 33,698 blocks more (the boxes); 150.01 to 143.81 MB in
   the blocks of the allocator (-4.1 per cent). The elements alone: 27.87 to 22.59 MB in their
