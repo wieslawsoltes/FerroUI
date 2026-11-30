@@ -1,11 +1,14 @@
 //! The original ColorPicker page with the inline ColorPicker (#1266): its options, the
-//! selection handler of the spectrum shape and the Rectangle preview.
+//! selection handler of the spectrum shape and the Rectangle preview; the horizontal and the
+//! previous color examples (#1449); and WinUI ColorPicker markup through the importer.
 
 use crate::{examples, tests::start};
 use ferroui_base::media::{Color, Colors};
 use ferroui_base::Ref;
 use ferroui_controls::shapes::Rectangle;
-use ferroui_controls::{CheckBox, Control, RadioButtons};
+use ferroui_base::interactivity::RoutedEventArgs;
+use ferroui_base::layout::Orientation;
+use ferroui_controls::{Button, CheckBox, Control, RadioButtons};
 use ferroui_controls_color_picker::{AlphaComponentPosition, ColorPicker, ColorPickerDisplayMode, ColorSpectrumShape};
 
 fn page() -> Ref<Control> {
@@ -107,6 +110,60 @@ fn color_picker_callbacks_do_not_retain_the_gallery_page() {
     shape.set_selected_index(1);
 }
 
+/// The examples after the source's (#1449): a horizontal picker, and a picker with the previous
+/// color, whose button keeps the current color as the previous one.
+#[test]
+fn color_picker_page_shows_the_horizontal_and_previous_color_examples() {
+    let _application = start();
+    let root = page();
+    let horizontal = root.get_control::<ColorPicker>("horizontalColorPicker");
+    assert_eq!(horizontal.display_mode(), ColorPickerDisplayMode::Inline);
+    assert_eq!(horizontal.orientation(), Orientation::Horizontal);
+    assert_eq!(horizontal.previous_color(), None);
+    let previous = root.get_control::<ColorPicker>("previousColorPicker");
+    assert_eq!(previous.display_mode(), ColorPickerDisplayMode::Inline);
+    assert_eq!(previous.orientation(), Orientation::Vertical);
+    let start_color = Color::from_rgb(0x00, 0x78, 0xD4);
+    assert_eq!(previous.previous_color(), Some(start_color));
+    previous.set_color(Colors::RED);
+    assert_eq!(previous.previous_color(), Some(start_color), "editing keeps the previous color");
+    root.get_control::<Button>("keepColorButton").raise_event(&RoutedEventArgs::with_event(&Button::click_event()));
+    assert_eq!(previous.previous_color(), Some(Colors::RED));
+    // The button's callback does not retain the page.
+    let weak_root = root.downgrade();
+    drop(root);
+    assert!(weak_root.upgrade().is_none());
+}
+
+/// WinUI ColorPicker markup loads through the importer as the native inline ColorPicker with
+/// WinUI's defaults and members, Orientation and PreviousColor included (#1449).
+#[test]
+fn winui_color_picker_markup_loads_as_the_inline_color_picker() {
+    use ferroui_markup_xaml_winui::{parse_winui_as, WinUIXamlOptions};
+    let _application = start();
+    ferroui_controls_color_picker::register_types();
+    let xaml = "<ColorPicker xmlns='http://schemas.microsoft.com/winfx/2006/xaml/presentation' \
+                Color='#FF0078D4' Orientation='Horizontal' PreviousColor='Red' IsMoreButtonVisible='True' \
+                IsColorSliderVisible='False' IsColorChannelTextInputVisible='False' />";
+    let picker = parse_winui_as::<Ref<ColorPicker>>(xaml, None, &WinUIXamlOptions::default())
+        .unwrap_or_else(|error| panic!("{error}"));
+    assert_eq!(picker.display_mode(), ColorPickerDisplayMode::Inline);
+    assert_eq!(picker.orientation(), Orientation::Horizontal);
+    assert_eq!(picker.previous_color(), Some(Colors::RED));
+    assert_eq!(picker.color(), Color::from_rgb(0x00, 0x78, 0xD4));
+    assert!(picker.is_more_button_visible());
+    assert!(!picker.is_color_spectrum_slider_visible());
+    assert!(!picker.is_component_text_input_visible());
+    assert_eq!(picker.hex_input_alpha_position(), AlphaComponentPosition::Leading);
+    // WinUI's IsAlphaEnabled is False by default: no alpha editors, Color.A kept.
+    assert!(!picker.is_alpha_visible());
+    assert!(picker.is_alpha_enabled());
+    let enabled = "<ColorPicker xmlns='http://schemas.microsoft.com/winfx/2006/xaml/presentation' IsAlphaEnabled='True' />";
+    let picker = parse_winui_as::<Ref<ColorPicker>>(enabled, None, &WinUIXamlOptions::default())
+        .unwrap_or_else(|error| panic!("{error}"));
+    assert!(picker.is_alpha_visible());
+}
+
 #[cfg(feature = "theme")]
 mod themed {
     use super::*;
@@ -155,6 +212,37 @@ mod themed {
         assert!(!text_entry.is_visible());
         more.set_is_checked(Some(true));
         assert!(text_entry.is_visible());
+        window.close();
+    }
+
+    /// The horizontal example lays the editors out beside the spectrum, and the previous color
+    /// example splits its preview (#1449).
+    #[test]
+    fn color_picker_page_presents_the_horizontal_and_previous_color_examples() {
+        let _application = start_winui();
+        let root = page();
+        let window = Window::new();
+        window.set_width(1280.0);
+        window.set_height(1600.0);
+        window.set_content(Some(Control::boxed(&root)));
+        window.show();
+        window.update_layout();
+
+        let horizontal = root.get_control::<ColorPicker>("horizontalColorPicker");
+        let spectrum = part::<Control>(&horizontal, "ColorSpectrumGrid");
+        let slider = part::<Control>(&horizontal, "PART_ThirdDimensionSlider");
+        let text_entry = part::<Control>(&horizontal, "PART_TextEntryGrid");
+        assert!(slider.is_effectively_visible() && text_entry.is_effectively_visible());
+        assert!(slider.bounds().x >= spectrum.bounds().right(), "the sliders are beside the spectrum");
+        assert!(text_entry.bounds().x >= spectrum.bounds().right(), "the text inputs are beside the spectrum");
+        assert!(slider.bounds().y < spectrum.bounds().bottom(), "the editors start at the top of the spectrum");
+
+        let previous = root.get_control::<ColorPicker>("previousColorPicker");
+        let current = part::<Control>(&previous, "ColorPreviewRectangle");
+        let previous_rectangle = part::<Control>(&previous, "PreviousColorRectangle");
+        assert!(previous_rectangle.is_effectively_visible());
+        assert!(previous_rectangle.bounds().y >= current.bounds().bottom() - 0.5, "the previous color is below the color");
+        assert!(part::<Control>(&previous, "PART_MoreButton").is_visible());
         window.close();
     }
 }

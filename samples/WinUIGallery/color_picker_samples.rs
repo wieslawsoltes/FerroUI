@@ -4,13 +4,15 @@
 //! spectrum, the sliders, the More button and the text inputs are the control's own.
 //! The page's code wires the source's `x:Bind` expressions (the option check boxes, the
 //! Rectangle preview) and its `ColorSpectrumShapeRadioButtons_SelectionChanged` handler
-//! with weak callbacks.
+//! with weak callbacks. The horizontal and the previous color examples after it are not in
+//! the pinned page (#1449): WinUI's `Orientation` and `PreviousColor`, with a button that
+//! keeps the current color as the previous one.
 
 use ferroui_base::media::{Color, SolidColorBrush};
 use ferroui_base::Ref;
 use ferroui_controls::primitives::ToggleButton;
 use ferroui_controls::shapes::Rectangle;
-use ferroui_controls::{CheckBox, Control, RadioButtons};
+use ferroui_controls::{Button, CheckBox, Control, RadioButtons};
 use ferroui_controls_color_picker::{ColorPicker, ColorSpectrumShape};
 
 /// The option check boxes of the page, by name.
@@ -59,6 +61,24 @@ pub(crate) fn wire(root: &Ref<Control>) {
 
     update_options(root);
     show_color(root, picker.color());
+    wire_previous_color(root);
+}
+
+/// The previous color example (#1449, not in the pinned page): "Keep this color" makes the
+/// current color the previous one, which the preview then shows below it.
+fn wire_previous_color(root: &Ref<Control>) {
+    let (Some(picker), Some(button)) = (
+        root.find_control::<ColorPicker>("previousColorPicker"),
+        root.find_control::<Button>("keepColorButton"),
+    ) else {
+        return;
+    };
+    let weak_picker = picker.downgrade();
+    button.click(move |_, _| {
+        if let Some(picker) = weak_picker.upgrade() {
+            picker.set_previous_color(Some(picker.color()));
+        }
+    });
 }
 
 fn checked(root: &Ref<Control>, name: &str) -> bool {

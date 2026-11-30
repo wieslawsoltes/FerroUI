@@ -1,6 +1,7 @@
 <!-- Adapted from the pinned ColorPicker example; see ../NOTICE.md.
      WinUI's inline ColorPicker is ColorPicker with DisplayMode="Inline" (#1266);
-     the library's Fluent templates are scoped here. -->
+     the library's Fluent templates are scoped here. The horizontal and the previous color
+     examples at the end are FerroUI's (#1449). -->
 <StackPanel xmlns="https://github.com/ferroui"
             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
             x:Name="ColorPickerExample1" Spacing="12">
@@ -32,4 +33,19 @@
                  StrokeThickness="1" AutomationProperties.Name="Selected color preview" />
     </StackPanel>
   </Grid>
+  <!-- Not in the pinned page (#1449): WinUI's Orientation and PreviousColor. -->
+  <TextBlock Text="A horizontal ColorPicker." FontSize="18" Margin="0,24,0,0" />
+  <ColorPicker x:Name="horizontalColorPicker" DisplayMode="Inline" Orientation="Horizontal"
+               Color="#FF0078D4" HorizontalAlignment="Left" HexInputAlphaPosition="Leading"
+               IsAlphaVisible="False" />
+  <TextBlock Text="A ColorPicker with the previous color." FontSize="18" Margin="0,24,0,0" />
+  <StackPanel Orientation="Horizontal" Spacing="24">
+    <ColorPicker x:Name="previousColorPicker" DisplayMode="Inline" Color="#FF0078D4"
+                 PreviousColor="#FF0078D4" HexInputAlphaPosition="Leading" IsAlphaVisible="False"
+                 IsMoreButtonVisible="True" />
+    <StackPanel Spacing="8" VerticalAlignment="Top">
+      <TextBlock Text="The preview shows the color above the previous color." TextWrapping="Wrap" MaxWidth="250" />
+      <Button x:Name="keepColorButton" Content="Keep this color" />
+    </StackPanel>
+  </StackPanel>
 </StackPanel>
