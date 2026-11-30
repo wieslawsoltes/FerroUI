@@ -63,6 +63,8 @@ mod window_impl_custom_caption_proc;
 #[cfg(windows)]
 mod app_notification_manager;
 #[cfg(windows)]
+mod web_clipboard;
+#[cfg(windows)]
 mod clipboard_impl;
 #[cfg(windows)]
 mod data_transfer_to_ole_data_object_wrapper;
