@@ -172,6 +172,9 @@ jobs:
             echo "::error::the files above name the upstream project; only docs/, scripts/ and NOTICE.md may"
             exit 1
           fi
+      # The bundled grammars, themes and highlighting definitions keep their pinned hashes.
+      - name: Pinned editor resources
+        run: python3 scripts/edit-port/check_assets.py
       # A merge resolved by hand can leave a conflict marker behind, most often in the CHANGELOG.
       - name: No leftover merge conflict markers
         run: |
@@ -194,6 +197,10 @@ jobs:
         run: |
           python3 scripts/generate_api_model.py --check
           python3 scripts/generate_osprey_bindings.py --check
+          python3 scripts/generate_cpp_bindings.py --check
+          python3 scripts/generate_go_bindings.py --check
+          python3 scripts/generate_dart_bindings.py --check
+          python3 scripts/generate_csharp_bindings.py --check
       - name: Tests of the binding generators
         run: python3 scripts/test_generate_bindings.py
       # The XAML schema of the designer's language service, read from the markup metadata of the
@@ -201,6 +208,9 @@ jobs:
       - name: The designer's language schema is up to date
         run: python3 src/FerroUI.Designer.Language/generate_schema.py --check
       # The scoped names of the generator (two public types of one crate with the same name).
+      # The typed resource keys of the themes are written from their documents (#1076).
+      - name: Generated theme keys are up to date
+        run: python3 scripts/generate_theme_keys.py --check
       - name: Tests of the view builder generator
         run: python3 scripts/test_generate_view_builders.py
       # Which jobs of this workflow a pull request runs (docs/ci.md).
@@ -216,6 +226,11 @@ jobs:
       # library (docs/porting/android-platform.md, section 5.1). The allow-list is in the script.
       - name: No thread_local! outside of ferro_thread_local!
         run: python3 scripts/android/convert-thread-locals.py --check
+      # The patched Skia binding and the crates that use it name one version (#622).
+      - name: The patched Skia binding agrees with its users
+        run: |
+          python3 scripts/release/skia_bindings_archive.py --check
+          python3 -m unittest discover -s scripts/release -p 'test_*.py'
       - name: No private references (home directories, local tools, other hosts, tokens)
         run: python3 scripts/conventions/private-references.py
       # The types and mechanisms of the API become idiomatic Rust and std, under the .NET names of
@@ -225,6 +240,8 @@ jobs:
       # only shrinks.
       - name: Tests of the idioms inventory
         run: python3 -m unittest discover -s scripts/idioms -p 'test_*.py'
+      - name: Tests of the API gate scripts
+        run: python3 -m unittest discover -s scripts/api-gate -p 'test_*.py'
       - name: No new .NET-shaped infrastructure types
         run: python3 scripts/idioms/inventory.py --check
       # The crates that are published stay publishable (docs/release.md): the manifests state what
@@ -367,8 +384,18 @@ jobs:
       # on (ferroui-hot-reload and ferroui-designer ask for them, and features unify), and both
       # switch the indexed resource groups of compiled dictionaries off. The crate on its own is
       # built as an application builds it, so these are the tests of that path.
+      # The web fonts check of #1205 (docs/porting/web-fonts.md, section 11.1) with Skia and Vello.
+      - name: The web fonts check (Skia and Vello)
+        run: cargo test --locked -p ferroui-web-fonts-platform-tests --features skia,vello -- --nocapture --test-threads=1
+
       - name: Test the compiled resource groups (ferroui-markup-xaml on its own)
         run: xvfb-run -a cargo test --locked -p ferroui-markup-xaml --lib
+
+      # The same run builds ferroui-base with `hot-reload`, which adds a field to every object of a
+      # debug build. The size guards of the object and the elements take that field off, and they
+      # also run here with the two packages on their own, as an application builds them (#1503).
+      - name: The size guards of the object and the elements (ferroui-base and ferroui-controls on their own)
+        run: cargo test --locked -p ferroui-base -p ferroui-controls --lib -- element_size_tests instance_data_adds_nothing_to_an_object
 
       - name: Test the detachable FerroBoard component
         env:
@@ -402,6 +429,22 @@ jobs:
         with:
           save-if: ${{ github.ref == 'refs/heads/main' }}
           cache-on-failure: true
+      # The test binaries of the workspace no longer fit on the disk of the image: three full
+      # runs of 2026-11-28 ended with "No space left on device" while linking. The image keeps
+      # the Android SDK and several versions of Xcode that no step of this job uses; only the
+      # selected Xcode stays. The sizes before and after are printed.
+      - name: Free disk space
+        if: github.event_name != 'pull_request'
+        run: |
+          df -h /
+          selected="$(cd "$(xcode-select -p)/../.." && pwd -P)"
+          for app in /Applications/Xcode*.app; do
+            [ -L "$app" ] && continue
+            if [ "$(cd "$app" && pwd -P)" != "$selected" ]; then sudo rm -rf "$app"; fi
+          done
+          xcode-select -p
+          sudo rm -rf "$HOME/Library/Android" "$HOME/hostedtoolcache/CodeQL" /usr/local/share/dotnet
+          df -h /
       - name: Test the native platform
         if: github.event_name == 'pull_request'
         run: |
@@ -409,11 +452,47 @@ jobs:
             -p ferroui-native -p ferroui-metal -p ferroui-desktop -p ferroui-skia -p virtualization-demo \
             -p ferroui-hot-reload
           cargo check --locked -p control-catalog-desktop
+      # The web fonts check of #1205 (tests/FerroUI.WebFonts.Platforms, docs/porting/web-fonts.md,
+      # section 11.1) with Skia and Vello: its lines (WEBFONTS ...) are the evidence of the table.
+      # On its own it resolves the build script of skia-bindings as the step above does (the same
+      # units, checked with cargo's unit graph), so it reuses that Skia build from source.
+      - name: The web fonts check (Skia and Vello)
+        if: github.event_name == 'pull_request'
+        run: cargo test --locked -p ferroui-web-fonts-platform-tests --features skia,vello -- --nocapture --test-threads=1
+      # In the run of the workspace the check is built with its features in the same selection: a
+      # build of it alone would resolve the build dependencies of skia-bindings differently and build
+      # Skia from source a second time. Its binary is then run once more for its lines.
       - name: Test the workspace
         if: github.event_name != 'pull_request'
         run: |
           python3 scripts/ci/parallel_tests.py --jobs 3 --workspace --locked --lib --tests \
-            --exclude ferroui-render-backends-comparison --exclude ferroui-vello
+            --exclude ferroui-render-backends-comparison --exclude ferroui-vello \
+            --features ferroui-web-fonts-platform-tests/skia,ferroui-web-fonts-platform-tests/vello
+      # The executable is the one cargo reports for the selection of the step above (the same
+      # arguments, so the same units, and nothing is built again): test executables are not under
+      # `target/debug/deps` with every cargo.
+      - name: The web fonts check (Skia and Vello, from the run of the workspace)
+        if: github.event_name != 'pull_request'
+        run: |
+          bin="$(cargo test --no-run --message-format=json --workspace --locked --lib --tests \
+            --exclude ferroui-render-backends-comparison --exclude ferroui-vello \
+            --features ferroui-web-fonts-platform-tests/skia,ferroui-web-fonts-platform-tests/vello \
+            | python3 -c '
+          import json, sys
+          for line in sys.stdin:
+              try:
+                  message = json.loads(line)
+              except ValueError:
+                  continue
+              target = message.get("target") or {}
+              if message.get("executable") and target.get("name") == "ferroui_web_fonts_platform_tests":
+                  print(message["executable"])
+          ' | tail -n 1)"
+          if [ -z "$bin" ] || [ ! -x "$bin" ]; then
+            echo "::error::cargo reported no test executable of ferroui-web-fonts-platform-tests"
+            exit 1
+          fi
+          "$bin" --nocapture --test-threads=1
 
   # The Windows platform backend (docs/porting/win32-platform.md, section 10.3). This job is the
   # only place the backend runs: it is written and checked for the Windows target on other
@@ -624,6 +703,14 @@ jobs:
         if: ${{ steps.skia.outputs.raster == 'true' }}
         timeout-minutes: 60
         run: cargo test --locked -p ferroui-desktop --lib
+      - name: The desktop crate with Vello and without Skia (#306)
+        run: cargo check --locked -p ferroui-desktop --no-default-features --features vello --example hello_window
+      # The web fonts check of #1205 (docs/porting/web-fonts.md, section 11.1) with Skia, Vello and
+      # Direct2D, where the Skia backend is built.
+      - name: The web fonts check (Skia, Vello and Direct2D)
+        if: ${{ steps.skia.outputs.raster == 'true' }}
+        timeout-minutes: 30
+        run: cargo test --locked -p ferroui-web-fonts-platform-tests --features skia,vello,direct2d -- --nocapture --test-threads=1
       - name: hello_window for two seconds
         if: ${{ steps.skia.outputs.raster == 'true' }}
         timeout-minutes: 30
@@ -653,6 +740,13 @@ jobs:
         if: ${{ !cancelled() }}
         timeout-minutes: 30
         run: cargo build --locked -p hello-world --no-default-features --features direct2d
+      # The tests of the Direct2D backend, which the step above only builds against: on the device
+      # of the runner (the crate asks for a hardware D3D11 device; the image has no GPU, and its
+      # display adapter answers). Without this step a broken test of the crate reached main unseen.
+      - name: Tests of the Direct2D backend
+        if: ${{ !cancelled() }}
+        timeout-minutes: 30
+        run: cargo test --locked -p ferroui-direct2d --lib
       # Upstream's integration tests of the backend (tests/FerroUI.IntegrationTests.Win32): windows
       # of the window class on the desktop of the runner, in every state, with every kind of
       # decorations, their client area and bounds compared with the screen. One binary without
@@ -1020,6 +1114,11 @@ jobs:
         env:
           FERROUI_VULKAN_TEST_REQUIRE: 1
         run: cargo test --locked -p ferroui-vulkan --no-fail-fast -- --nocapture --test-threads=1
+      - name: The Vulkan executor of 3D scenes against lavapipe
+        if: ${{ !cancelled() }}
+        env:
+          FERROUI_VULKAN_TEST_REQUIRE: 1
+        run: cargo test --locked -p ferroui-vulkan --features scene3d --lib scene3d -- --nocapture --test-threads=1
       - name: The Vulkan GPU of the Skia backend against lavapipe
         if: ${{ !cancelled() }}
         env:
@@ -1039,6 +1138,8 @@ jobs:
       - name: The desktop entry point selects X11 on Linux
         if: ${{ !cancelled() }}
         run: cargo test --locked -p ferroui-desktop --lib
+      - name: The desktop crate with Vello and without Skia (#306)
+        run: cargo check --locked -p ferroui-desktop --no-default-features --features vello --example hello_window
       - name: Build the window example
         if: ${{ !cancelled() }}
         run: cargo build --locked -p ferroui-x11 --features example --example x11_window

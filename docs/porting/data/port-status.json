@@ -732,17 +732,17 @@
     0
    ],
    "types": [
-    1522,
+    1523,
     1657,
-    135
+    134
    ],
    "members": [
-    10328,
+    10331,
     11380,
-    1015
+    1012
    ],
    "interfaces": [
-    247,
+    248,
     261
    ],
    "propertyRegistrations": [
@@ -761,7 +761,7 @@
     "const": 381,
     "derive": 62,
     "field": 615,
-    "fn": 6531,
+    "fn": 6534,
     "free fn": 15,
     "free item": 16,
     "getter fn": 4,
@@ -4529,11 +4529,13 @@
    "rustOnly": [
     "animation/animation_task.rs",
     "animation/time_span.rs",
+    "animation/timeline_timing.rs",
     "animation/transitions/solid_color_brush_transition.rs",
     "controls/resource_dictionary_reload.rs",
     "controls/resource_key.rs",
     "controls/resource_preview.rs",
     "controls/resource_provenance.rs",
+    "controls/theme_resource_key.rs",
     "data/converters/composite_format.rs",
     "data/core/expression_nodes/function_node.rs",
     "data/core/plugins/markup_members.rs",
@@ -4553,7 +4555,11 @@
     "input/input_element_effects.rs",
     "input/input_scope.rs",
     "input/input_scope_name_value.rs",
+    "input/platform/chromium_clipboard.rs",
+    "input/platform/chromium_clipboard_transfer.rs",
     "input/platform/clipboard_error.rs",
+    "input/platform/web_clipboard_format.rs",
+    "input/platform_wheel_delta.rs",
     "input/text_input/text_input_method_connection.rs",
     "input/text_input/text_input_method_edit.rs",
     "input/text_input/text_input_method_range_geometry.rs",
@@ -4584,6 +4590,7 @@
     "media/effects/library/transitions.rs",
     "media/font_fallback_mapping.rs",
     "media/font_typography.rs",
+    "media/font_variation_axis.rs",
     "media/fonts/tables/testing/big_endian_buffer.rs",
     "media/fonts/tables/testing/synthetic_font.rs",
     "media/fonts/testing/test_asset_loader.rs",
@@ -4593,6 +4600,7 @@
     "media/fonts/testing/test_fonts.rs",
     "media/fonts/testing/test_platform_typeface.rs",
     "media/geometry_path_data.rs",
+    "media/glyph_typeface_optical_size.rs",
     "media/known_color_brushes.rs",
     "media/material_policy.rs",
     "media/media_collection.rs",
@@ -4602,6 +4610,7 @@
     "media/testing.rs",
     "media/text_formatting/font_family_line_metrics.rs",
     "media/text_formatting/i_text_drawing_sink.rs",
+    "media/text_formatting/prepared_paragraph.rs",
     "media/text_formatting/shaping_edit.rs",
     "media/text_formatting/testing/drawing.rs",
     "media/text_formatting/testing/fonts.rs",
@@ -4652,6 +4661,7 @@
     "platform/render_interface_access.rs",
     "platform/storage/file_io/path.rs",
     "platform/surfaces/platform_text_rendering_parameters.rs",
+    "property_change_handler.rs",
     "property_store/boxed_binding_entry.rs",
     "property_store/boxed_local_value_binding_observer.rs",
     "property_store/hot_value.rs",
@@ -4787,20 +4797,26 @@
     "rendering/composition/server/server_redirect_visual.rs",
     "rendering/composition/server/server_shape_visual.rs",
     "rendering/composition/server/server_sprite_visual.rs",
+    "rendering/composition/server/unchanged_drawings.rs",
     "rendering/composition/shape_visual.rs",
     "rendering/composition/sprite_visual.rs",
     "rendering/composition/system_backdrops.rs",
     "rendering/composition/test_compositor.rs",
     "rendering/composition/testing.rs",
     "rendering/composition/theme_shadow_visual.rs",
+    "rendering/first_frame.rs",
     "rendering/i_hit_tester.rs",
     "rendering/managed_hit_tester.rs",
     "rendering/native_render_scope.rs",
+    "rendering/scene3d/brush_content.rs",
     "rendering/scene3d/tests.rs",
+    "rendering/scene3d/video_frame.rs",
+    "rendering/scene_graph/color_draw_operation.rs",
     "rendering/scene_graph/scene_graph_test_support.rs",
     "rendering/testing/mock_drawing_context_impl.rs",
     "rendering/testing/mock_platform_render_interface.rs",
     "rust_paths.rs",
+    "styled_value.rs",
     "styling/selector_candidates.rs",
     "styling/target_property_path.rs",
     "styling/test_support.rs",
@@ -4833,6 +4849,7 @@
     "utilities/option_cell.rs",
     "utilities/read_only_memory.rs",
     "utilities/release_excess.rs",
+    "utilities/resting.rs",
     "utilities/test_culture_data_provider.rs",
     "utilities/text_info.rs",
     "utilities/thread_bound.rs",
@@ -4903,6 +4920,8 @@
    },
    "rustOnly": [
     "diagnostics.rs",
+    "executable_exports.rs",
+    "export_plan.rs",
     "hot_reload_manifest.rs",
     "hot_reload_manifest_types.rs",
     "hot_reload_profile.rs",
@@ -4931,9 +4950,9 @@
     7
    ],
    "members": [
-    6262,
+    6263,
     6412,
-    148
+    147
    ],
    "interfaces": [
     84,
@@ -4953,7 +4972,7 @@
     "const": 33,
     "derive": 2,
     "field": 29,
-    "fn": 5604,
+    "fn": 5605,
     "free item": 4,
     "overload fn": 82,
     "trait": 35,
@@ -6583,6 +6602,12 @@
    },
    "rustOnly": [
     "animation/connected_animation_flight.rs",
+    "animation/storyboard/animations.rs",
+    "animation/storyboard/easing_functions.rs",
+    "animation/storyboard/key_frames.rs",
+    "animation/storyboard/property_path.rs",
+    "animation/storyboard/storyboard.rs",
+    "animation/storyboard/timeline.rs",
     "assigned_binding.rs",
     "auto_complete_box/query_submitted_event_args.rs",
     "auto_suggest_box.rs",
@@ -6591,27 +6616,36 @@
     "automation/peers/auto_suggest_box_automation_peer.rs",
     "automation/peers/hyperlink_automation_peer.rs",
     "automation/peers/info_bar_automation_peer.rs",
+    "automation/peers/list_view_automation_peer.rs",
     "automation/peers/navigation_view_automation_peer.rs",
     "automation/peers/navigation_view_item_automation_peer.rs",
     "automation/peers/number_box_automation_peer.rs",
     "automation/peers/pager_control_automation_peer.rs",
     "automation/peers/person_picture_automation_peer.rs",
+    "automation/peers/pivot_automation_peer.rs",
     "automation/peers/progress_ring_automation_peer.rs",
     "automation/peers/radio_buttons_automation_peer.rs",
     "automation/peers/rating_control_automation_peer.rs",
     "automation/peers/rich_edit_box_automation_peer.rs",
     "automation/peers/rich_edit_box_text_presenter_automation_peer.rs",
     "automation/peers/rich_text_block_automation_peer.rs",
+    "automation/peers/tab_view_automation_peer.rs",
     "automation/peers/title_bar_automation_peer.rs",
     "automation/provider/i_text_child_provider.rs",
     "automation/provider/i_text_edit_provider.rs",
     "automation/provider/i_text_provider.rs",
     "automation/provider/i_text_provider2.rs",
     "automation/provider/i_text_range_provider.rs",
+    "automation/provider/i_window_provider.rs",
+    "automation/provider/plain_text_automation.rs",
     "automation/provider/rich_text_automation.rs",
+    "automation/provider/text_range_support.rs",
+    "automation/provider/text_span_ops.rs",
+    "chrome/drawn_decorations_targets.rs",
     "command_bar/command_bar_tests_keyboard.rs",
     "command_bar/command_bar_tests_overflow.rs",
     "contact.rs",
+    "content_dialog.rs",
     "context_menu_event_args.rs",
     "documents/block.rs",
     "documents/block_collection.rs",
@@ -6651,6 +6685,11 @@
     "layoutable_tests_layout_rounding.rs",
     "list_box_tests_multiple.rs",
     "list_box_tests_single.rs",
+    "list_view/grid_view.rs",
+    "list_view/items_stack_panel.rs",
+    "list_view/items_wrap_grid.rs",
+    "list_view/list_view.rs",
+    "list_view/list_view_base.rs",
     "markup_types/contracts.rs",
     "markup_types/converters.rs",
     "markup_types/enums.rs",
@@ -6666,11 +6705,13 @@
     "mouse_test_helper.rs",
     "navigable_containers.rs",
     "navigation.rs",
+    "navigation/navigation_transition_info.rs",
     "navigation/page_stack_entry.rs",
     "navigation_test_support.rs",
     "navigation_view.rs",
     "navigation_view_events.rs",
     "navigation_view_item.rs",
+    "navigation_view_top_overflow.rs",
     "number_box.rs",
     "page/carousel_page_tests_interaction.rs",
     "page/drawer_page_tests_lifecycle.rs",
@@ -6682,6 +6723,16 @@
     "page_type.rs",
     "pager_control.rs",
     "person_picture.rs",
+    "pivot/pivot.rs",
+    "pivot/pivot_common.rs",
+    "pivot/pivot_curve_generator.rs",
+    "pivot/pivot_header_item.rs",
+    "pivot/pivot_header_manager.rs",
+    "pivot/pivot_header_panel.rs",
+    "pivot/pivot_item.rs",
+    "pivot/pivot_panel.rs",
+    "pivot/pivot_state_machine.rs",
+    "platform/dialogs/managed_storage_fallback.rs",
     "platform/i_platform_handle.rs",
     "platform/platform_handle.rs",
     "pointer_tests_base.rs",
@@ -6699,6 +6750,7 @@
     "primitives/navigation_view_template_settings.rs",
     "primitives/pager_control_template_settings.rs",
     "primitives/person_picture_template_settings.rs",
+    "primitives/popup_hosts.rs",
     "primitives/popup_tests_items_control.rs",
     "primitives/progress_ring_template_settings.rs",
     "primitives/radio_buttons_panel.rs",
@@ -6762,10 +6814,17 @@
     "selection_indicator.rs",
     "selection_indicator_animation.rs",
     "selection_indicator_animation/tests.rs",
+    "selector_bar.rs",
     "size_to_content.rs",
     "styled_element_tests_resources.rs",
     "styled_element_tests_theming.rs",
+    "swipe_control/swipe_control.rs",
+    "swipe_control/swipe_items.rs",
     "symbol_icon.rs",
+    "system_backdrop_element.rs",
+    "tab_view/tab_view.rs",
+    "tab_view/tab_view_item.rs",
+    "tab_view/tab_view_list_view.rs",
     "templates/i_data_template_component.rs",
     "templates/template_result.rs",
     "test_command.rs",
@@ -6804,12 +6863,15 @@
     "utils/masked_text_provider.rs",
     "utils/number_expression.rs",
     "visual_state/applied_setters.rs",
+    "visual_state/state_mappers.rs",
     "visual_state/state_trigger_base.rs",
     "visual_state/state_triggers.rs",
+    "visual_state/transitions.rs",
     "visual_state/visual_state.rs",
     "visual_state/visual_state_changed_event_args.rs",
     "visual_state/visual_state_group.rs",
     "visual_state/visual_state_manager.rs",
+    "visual_state/visual_transition.rs",
     "window_decorations.rs",
     "zoom_mode.rs"
    ]
@@ -7198,6 +7260,7 @@
     ]
    },
    "rustOnly": [
+    "internal/managed_storage_fallback.rs",
     "register_types.rs",
     "rust_paths.rs",
     "task_completion_source.rs"
@@ -7401,9 +7464,9 @@
    ],
    "notApplicableFiles": 0,
    "matchKinds": {
-    "alias fn": 5,
+    "alias fn": 8,
     "field": 7,
-    "fn": 209,
+    "fn": 206,
     "free fn": 4,
     "free item": 36,
     "variant": 165
@@ -7499,6 +7562,9 @@
     "dbus/interface.rs",
     "dbus/proxies.rs",
     "dbus/types.rs",
+    "handlers/at_spi_text_handler/attributes.rs",
+    "handlers/at_spi_text_handler/boundaries.rs",
+    "handlers/at_spi_text_handler/bounds.rs",
     "tests.rs"
    ]
   },
@@ -7548,7 +7614,8 @@
     ]
    },
    "rustOnly": [
-    "offscreen.rs"
+    "offscreen.rs",
+    "scene3d.rs"
    ]
   },
   {
@@ -7967,6 +8034,7 @@
     "entry_points.rs",
     "register_types.rs",
     "rust_paths.rs",
+    "scene3d.rs",
     "shared_frame_texture.rs",
     "testing.rs"
    ]
@@ -8125,6 +8193,7 @@
    "rustOnly": [
     "assets.rs",
     "compiled_xaml.rs",
+    "keys.rs",
     "register_types.rs",
     "rust_paths.rs"
    ]
@@ -8174,6 +8243,7 @@
    "rustOnly": [
     "assets.rs",
     "compiled_xaml.rs",
+    "keys.rs",
     "register_types.rs",
     "rust_paths.rs"
    ]
@@ -8190,14 +8260,14 @@
     0
    ],
    "types": [
+    150,
     151,
-    151,
-    0
+    1
    ],
    "members": [
-    279,
+    275,
     2034,
-    1751
+    1755
    ],
    "interfaces": [
     12,
@@ -8216,7 +8286,7 @@
     "alias fn": 1,
     "const": 2,
     "field": 35,
-    "fn": 238,
+    "fn": 234,
     "overload fn": 3
    },
    "presentFiles": {
@@ -8311,7 +8381,10 @@
      "vulkan_platform_graphics.rs"
     ]
    },
-   "rustOnly": []
+   "rustOnly": [
+    "dma_buf.rs",
+    "scene3d.rs"
+   ]
   },
   {
    "name": "Avalonia.Wayland",
@@ -9123,6 +9196,7 @@
    },
    "rustOnly": [
     "browser_accessibility.rs",
+    "browser_navigation_history.rs",
     "browser_text_input_dom.rs",
     "browser_text_input_edit.rs",
     "browser_text_input_options.rs",
@@ -9648,7 +9722,14 @@
     ]
    },
    "rustOnly": [
-    "markup/parsers/property_parser.rs"
+    "binding_opcodes.rs",
+    "compiled_operands.rs",
+    "construction_opcodes.rs",
+    "markup/parsers/property_parser.rs",
+    "path_opcodes.rs",
+    "resource_opcodes.rs",
+    "style_opcodes.rs",
+    "theme_run_opcodes.rs"
    ]
   },
   {
@@ -9687,9 +9768,9 @@
    "notApplicableFiles": 2,
    "matchKinds": {
     "alias fn": 9,
-    "field": 26,
-    "fn": 156,
-    "free fn": 1,
+    "field": 28,
+    "fn": 153,
+    "free fn": 2,
     "overload fn": 9,
     "trait": 1,
     "variant": 4
@@ -9854,11 +9935,19 @@
     "source_overlay.rs",
     "test_support.rs",
     "xaml_error_scope.rs",
+    "xaml_il/runtime/binding_program.rs",
     "xaml_il/runtime/compact_resource_rows.rs",
     "xaml_il/runtime/compiled.rs",
+    "xaml_il/runtime/construction.rs",
     "xaml_il/runtime/deferred_reload.rs",
+    "xaml_il/runtime/packed_resource_rows.rs",
     "xaml_il/runtime/runtime_list.rs",
+    "xaml_il/runtime/selector_program.rs",
+    "xaml_il/runtime/setter_choice.rs",
+    "xaml_il/runtime/theme_resource_program.rs",
     "xaml_il/runtime/theme_resources.rs",
+    "xaml_il/runtime/theme_run_program.rs",
+    "xaml_il/runtime/theme_style_program.rs",
     "xaml_il/runtime/theme_styles.rs",
     "xaml_il/runtime/theme_units.rs",
     "xaml_il/runtime/xaml_il_context.rs",
@@ -10118,6 +10207,7 @@
     "binding_capture.rs",
     "compiler_extensions/transformers/development_key_transformer.rs",
     "compiler_extensions/transformers/ferro_xaml_il_visual_state_setter_transformer.rs",
+    "compiler_extensions/transformers/transform_errors.rs",
     "compiler_extensions/transformers/x_bind.rs",
     "compiler_extensions/transformers/x_bind_directives.rs",
     "compiler_extensions/transformers/x_bind_path.rs",
@@ -10141,14 +10231,23 @@
     "runtime/type_system/tests.rs",
     "runtime/type_system/values.rs",
     "runtime/value_parser.rs",
+    "rust_emitter/binding_program.rs",
+    "rust_emitter/bytecode_image.rs",
     "rust_emitter/compiled.rs",
     "rust_emitter/compiled_resources.rs",
+    "rust_emitter/construction.rs",
+    "rust_emitter/construction_literals.rs",
     "rust_emitter/emit_types.rs",
     "rust_emitter/emitter.rs",
     "rust_emitter/runtime_host.rs",
     "rust_emitter/runtime_types.rs",
+    "rust_emitter/selector_visitor.rs",
+    "rust_emitter/setter_choice.rs",
     "rust_emitter/source.rs",
+    "rust_emitter/theme_row_program.rs",
     "rust_emitter/theme_rows.rs",
+    "rust_emitter/theme_run_program.rs",
+    "rust_emitter/theme_style_program.rs",
     "rust_emitter/theme_styles.rs",
     "rust_emitter/theme_unit_graph.rs",
     "rust_emitter/theme_units.rs",
@@ -10372,17 +10471,25 @@
    "rustOnly": [
     "composition_effects.rs",
     "custom_shader_effects.rs",
+    "glyph_bounds_cache.rs",
     "gpu/ganesh/ganesh_gr_context.rs",
+    "gpu/graphite/band_queue.rs",
     "gpu/graphite/graphite_gr_context.rs",
     "gpu/graphite/graphite_prewarm.rs",
+    "gpu/graphite/pipeline_record.rs",
     "gpu/graphite/pipelined_layer.rs",
     "gpu/i_skia_gr_context.rs",
     "gpu/metal/frame_completion.rs",
+    "gpu/metal/shader_libraries.rs",
     "gpu/metal/tests.rs",
+    "gpu/vulkan/dma_buf_frames.rs",
     "gpu/vulkan/frames_test.rs",
     "gpu/vulkan/tests.rs",
+    "graphite_metal_ownership.rs",
     "leased_gpu_bitmap.rs",
     "locked_framebuffer.rs",
+    "metal_libraries.rs",
+    "pipeline_records.rs",
     "runtime_effects.rs",
     "scene3d.rs",
     "tests.rs",
@@ -10731,6 +10838,7 @@
     "input/imm32_input_options.rs",
     "open_gl/angle/angle_display_lifetime.rs",
     "sync_root.rs",
+    "web_clipboard.rs",
     "win32_text_rendering.rs",
     "win_rt/numerics.rs",
     "wnd_proc_guard.rs"
@@ -10902,7 +11010,9 @@
    "rustOnly": [
     "automation_event_sink.rs",
     "automation_node_text.rs",
+    "automation_node_window.rs",
     "marshalling/ole_aut.rs",
+    "testing/text.rs",
     "text_pattern_marshalling.rs",
     "text_range_node.rs"
    ]
@@ -11263,6 +11373,12 @@
  "unusedWaivers": [
   {
    "project": "Avalonia.Base",
+   "type": "Avalonia.Styling.Activators.StyleClassActivator",
+   "member": "*IClassesChangedListener.Changed*",
+   "reason": "the listener of the classes is a closure that calls `reevaluate_is_active` (`initialize`)"
+  },
+  {
+   "project": "Avalonia.Base",
    "type": "Avalonia.AvaloniaObject",
    "member": "RaisePropertyChanged",
    "reason": "the overload taking ready-made event arguments is folded into `raise_property_changed`, which builds the borrowed arguments itself (they cannot outlive the call)"
@@ -11272,6 +11388,12 @@
    "type": "Avalonia.AvaloniaPropertyChangedEventArgs*",
    "member": "AvaloniaPropertyChangedEventArgs(*",
    "reason": "one constructor: `FerroPropertyChangedEventArgs::new` takes the property, the borrowed values, the priority and whether the effective value changed (one non-generic type stands for the base class and the typed class)"
+  },
+  {
+   "project": "Avalonia.Base",
+   "type": "Avalonia.StyledElement",
+   "member": "static StyledElement()",
+   "reason": "the class handler of `DataContextProperty` is added in the registration of the property, which runs with the class initialisation"
   },
   {
    "project": "Avalonia.Base",
@@ -11296,6 +11418,12 @@
    "type": "*.ItemsSourceView*",
    "member": "KeyFromIndex",
    "reason": "an internal member nothing calls; upstream throws `NotImplementedException`"
+  },
+  {
+   "project": "Avalonia.Controls",
+   "type": "*.ToggleButton",
+   "member": "static ToggleButton()",
+   "reason": "no static constructor is needed: it is empty upstream"
   },
   {
    "project": "Avalonia.Headless",
