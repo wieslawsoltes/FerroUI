@@ -49,6 +49,19 @@ pub struct FerroObjectVTable {
 /// The inheritance children of an object, in the order they were added.
 type InheritanceChildren = RefCell<std::collections::VecDeque<WeakRef<FerroObject>>>;
 
+/// The bytes a development build adds to every object: the record of local writes that hot reload
+/// keeps in a debug build (`local_write_versions` of the value store, with
+/// `cfg(all(debug_assertions, feature = "hot-reload"))`), and 0 in the build that ships. The size
+/// tests of the object and of the element classes take it off, so that they hold the sizes of the
+/// build that ships in every build, the test run of the whole workspace included (where
+/// `ferroui-hot-reload` turns the feature on).
+#[doc(hidden)]
+pub const DEVELOPMENT_OBJECT_BYTES: usize = if cfg!(all(debug_assertions, feature = "hot-reload")) {
+    std::mem::size_of::<RefCell<Vec<(u32, u64, u64)>>>()
+} else {
+    0
+};
+
 /// An object with [`FerroProperty`] support: the root of the class hierarchy.
 #[repr(C)]
 pub struct FerroObject {

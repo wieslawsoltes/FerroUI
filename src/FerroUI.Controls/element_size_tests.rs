@@ -20,21 +20,21 @@ use std::mem::size_of;
 /// The two counts an element is allocated with.
 const COUNTS: usize = 16;
 
-/// The bytes an element of `T` asks the allocator for.
+/// The bytes an element of `T` asks the allocator for in the build that ships: without what the
+/// debug build of hot reload adds to every object (`DEVELOPMENT_OBJECT_BYTES`, 0 in other builds),
+/// so that the limits hold in the test run of the whole workspace too, where `ferroui-hot-reload`
+/// turns the feature on.
 fn block_of<T>() -> usize {
-    size_of::<T>() + COUNTS
+    size_of::<T>() - ferroui_base::DEVELOPMENT_OBJECT_BYTES + COUNTS
 }
 
 #[test]
 #[cfg(target_pointer_width = "64")]
 fn the_common_elements_fit_their_blocks() {
-    // A build with fields of its own in the layers (hot reload, tagged weak references) is not the
-    // one that ships: its sizes are not held. The size of the object in the build that ships is held
-    // by `instance_data_adds_nothing_to_an_object` of `ferroui-base`, so a field added to every
-    // object fails there instead of turning this test off.
-    if size_of::<ferroui_base::FerroObject>() > 216 {
-        return;
-    }
+    // The object itself, as `instance_data_adds_nothing_to_an_object` of `ferroui-base` holds it:
+    // a field added to every object fails here as well as there.
+    let object = size_of::<ferroui_base::FerroObject>();
+    assert_eq!(block_of::<ferroui_base::FerroObject>(), 216 + COUNTS, "FerroObject: {object}");
 
     // The layers below a control end at the first block size.
     assert!(block_of::<InputElement>() <= 1_024, "InputElement: {}", size_of::<InputElement>());

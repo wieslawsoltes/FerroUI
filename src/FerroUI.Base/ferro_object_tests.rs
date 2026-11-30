@@ -438,12 +438,18 @@ fn instance_data_preserves_slots_identity_and_reentrant_old_value_drops() {
 }
 
 /// The object-owned data slots live in the rare part of the value store, not in every object: an
-/// object is as large as before the slots existed. The size is that of a build without the
-/// development features, which add fields to the layers.
+/// object is as large as before the slots existed. The size is that of the build that ships: what
+/// the debug build of hot reload adds (`DEVELOPMENT_OBJECT_BYTES`) is taken off. A build with
+/// tagged weak references (the tracing of leak tests) adds a word to every weak handle and is not
+/// measured.
 #[test]
-#[cfg(all(target_pointer_width = "64", not(feature = "hot-reload"), not(feature = "tagged-weak-references")))]
+#[cfg(all(target_pointer_width = "64", not(feature = "tagged-weak-references")))]
 fn instance_data_adds_nothing_to_an_object() {
-    assert_eq!(std::mem::size_of::<FerroObject>(), FERRO_OBJECT_SIZE, "size_of::<FerroObject>()");
+    assert_eq!(
+        std::mem::size_of::<FerroObject>() - crate::DEVELOPMENT_OBJECT_BYTES,
+        FERRO_OBJECT_SIZE,
+        "size_of::<FerroObject>() without the fields of a development build"
+    );
     let owner = FerroObject::new();
     // Asking for, or removing, a slot of an object that never held one allocates nothing.
     assert!(owner.instance_data::<u8>().is_none());
@@ -456,5 +462,5 @@ fn instance_data_adds_nothing_to_an_object() {
 
 /// The bytes of a `FerroObject` on a 64-bit target: 248 before the slots, 216 since its
 /// inheritance children are made with the first one (section 9.107).
-#[cfg(all(target_pointer_width = "64", not(feature = "hot-reload"), not(feature = "tagged-weak-references")))]
+#[cfg(all(target_pointer_width = "64", not(feature = "tagged-weak-references")))]
 const FERRO_OBJECT_SIZE: usize = 216;
