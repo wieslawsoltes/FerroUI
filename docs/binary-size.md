@@ -1898,7 +1898,55 @@ without using it, and for running a test suite in the bounded mode.
 4. Behaviour: every built-in feature works in XAML without an xmlns prefix: compiled markup does
    not depend on the mode, and the run-time loader keeps full reflection.
 
-**Results.** See the end of this section.
+**Results** (macOS arm64, main `0562a0be4` against this change, same toolchain and flags on each
+side). The applications of the first gate enable neither feature; the few bytes are the error
+path of property paths and the message of `MissingConstructor`:
+
+| Vello, no Skia | `dist` `__text` | `dist` file | `release` `__text` | `release` file, stripped |
+|---|---:|---:|---:|---:|
+| hello world | 12,850,964 -> 12,850,976 (+12) | 16,039,680 (0) | 15,130,324 (0) | 18,945,064 (0) |
+| todo-mvc | 15,683,752 -> 15,683,780 (+28) | 19,504,304 (0) | 18,904,732 -> 18,904,716 (-16) | 23,456,600 (0) |
+| WinUI theme gallery | 22,091,868 -> 22,091,896 (+28) | 27,613,328 (0) | 27,755,024 (0) | 34,304,648 (0) |
+| control catalog | 51,939,496 -> 51,939,804 (+308) | 69,277,520 -> 69,277,536 (+16) | 62,338,156 -> 62,335,084 (-3,072) | 82,479,416 (0) |
+
+Where the change acts, through the behaviors (`ferroui-xaml-interactivity` enables `type-tables`),
+the tables of the framework go:
+
+| Behaviors gallery, `dist`, Skia | main | bounded reflection | Change |
+|---|---:|---:|---:|
+| `__text` | 34,590,728 | 26,698,348 | -7,892,380 (-22.8 %) |
+| file | 44,399,888 | 34,632,608 | -9,767,280 (-22.0 %) |
+
+The gallery starts, draws and exits with the same log on both sides.
+
+Tests, in the default mode and with `--cfg ferroui_bounded_reflection` (which forces the bounded
+mode where `full-themes` turns full reflection on):
+
+| Suite | Default | Bounded (forced) |
+|---|---:|---:|
+| `ferroui-base` (`type-tables` / `full-reflection`) | 5,598 / 5,598 passed | 5,598 passed |
+| `ferroui-xaml-interactivity` | 123 passed | 121 passed, 2 failed |
+| `ferroui-controls` | 6,086 passed | 6,068 passed, 18 failed |
+| `ferroui-markup-xaml` | 319 passed | 310 passed, 9 failed |
+| run-time XAML loader | 527 passed | 480 passed, 47 failed |
+
+Every failure under the forced cfg is a test that looks types of the framework up by name or creates
+a class by reflection by design, which is what full reflection is for:
+- the tables themselves: a crate's types and assembly found by namespace and name after its
+  `register_types()` (interactivity 2, controls 13, markup 5);
+- creation by reflection: four frame tests navigate to a page from its runtime type and get
+  `MissingConstructor`, whose message names `full-reflection`;
+- value-type forms the tables register at start-up and a compiled application registers on first
+  use (#566): the property-defaults snapshot prints value types by their registered names, and two
+  markup tests box a nullable brush no property of the test uses (the same as in an application
+  without the tables today);
+- the run-time XAML loader and the emitter (47): they find every type by name, and keep full
+  reflection through `full-themes`.
+
+The new tests of the bounded mode (an unknown owner reported as `TypeNotFound` in the behaviors and
+in a storyboard path, a used owner found) pass in both modes.
+
+Start-up (gate 2) is still to be measured.
 
 ## 5. What an executable is made of
 
