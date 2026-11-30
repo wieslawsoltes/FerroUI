@@ -6,7 +6,7 @@ All notable changes to FerroUI are recorded in this file. The format follows [Ke
 
 ## [0.6.0] - Unreleased
 
-The sixth release. No 0.5.x release came before it: the work of the 0.5.1 milestone is released here with that of 0.6.0 (owner decision, 2026-11-19), 390 merged pull requests since `v0.5.0` at the time of writing, the parts of stacked pull requests counted. Breaking changes of the public API were allowed again; the section "Migration" names each one and what to use instead. It adds, among the entries below:
+The sixth release. No 0.5.x release came before it: the work of the 0.5.1 milestone is released here with that of 0.6.0 (owner decision, 2026-11-19), 412 merged pull requests since `v0.5.0`, the parts of stacked pull requests counted. Breaking changes of the public API were allowed again; the section "Migration" names each one and what to use instead. It adds, among the entries below:
 - web fonts on every platform and backend: `@font-face`, the CSS Font Loading API, WOFF and WOFF2, with faces loaded on demand and decoded off the UI thread (#1205);
 - 3D (`Viewport3D` and the Media3D model) drawn on the GPU in every backend (Skia Graphite on Metal, Ganesh on OpenGL and Vulkan, Vello), with 3D hit testing, interactive 3D elements, and video and visual brushes as materials (#608, steps D5 to D11; [docs/porting/media3d.md](docs/porting/media3d.md));
 - the universal C ABI with generated C++, Go, Dart and C# bindings, controls written in other languages, signals shared through memory, and a library made for one application (#636, #974; the C library is not published to crates.io);
@@ -488,13 +488,6 @@ Costs this release keeps for what it gains, measured on macOS (Apple M1).
   +3.06 % [+1.64, +3.83]; Fluent +2.58 %; the median of 40 paired starts and its 95 % interval), and the
   first frame is drawn at the same time as in 0.5.0 (Simple 249.1 to 249.3 ms, +0.57 % [-0.94, +0.97];
   Fluent +0.24 % [-2.93, +1.89]).
-
-### Still landing
-
-<!-- release-0.6.0-pending: the entries of the pull requests below are added when they land, and this section is removed before the release. -->
-
-
-<!-- /release-0.6.0-pending -->
 
 ### Known limitations
 
