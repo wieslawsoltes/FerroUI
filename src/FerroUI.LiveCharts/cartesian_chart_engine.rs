@@ -9,7 +9,7 @@ use crate::measure::{AxisOrientation, Bounds};
 use crate::scene::*;
 use crate::series::{DataLabelsPosition, Series, SeriesKind, DATA_LABELS_PADDING};
 use ferroui_base::{media::Color, Point, Rect, Size};
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, HashMap};
 
 #[derive(Clone, Debug, PartialEq)]
 pub struct Section {
@@ -94,40 +94,190 @@ pub struct CartesianSeriesBounds {
 
 pub struct CartesianChartEngine;
 impl CartesianChartEngine {
-    /// The scene the first draw of a chart starts from, for the visuals the source seeds away
-    /// from their place: the bars of a financial or OHLC series collapsed at their open (the
-    /// `CoreFinancialSeries` visual starts with its high, close and low at the open and grows to
-    /// them, `OhlcSeriesAnimationTests`); everything else of `scene` is in place. `scene` is the
-    /// measured scene of `series` with the Y scales of its measurement.
-    pub fn first_draw_seed(scene: &Scene, series: &[Series], y_scales: &[AxisScale]) -> Scene {
+    /// The scene the first draw of a chart starts from, and the state in which a point that
+    /// enters later starts (`EnsureVisualForPoint` of each series of the source, which seeds every
+    /// new visual): `scene` with each point visual where the source creates it, and everything
+    /// else of the scene in place. `scene` is the measured scene of `series` with the X and Y
+    /// scales of its measurement. A primitive of the result is the one at the same position in
+    /// `scene`, so the two can be paired by position.
+    ///
+    /// - A column (stacked or not) is collapsed on the pivot, a row at the pivot; a range column
+    ///   or row on the middle of its range.
+    /// - A marker of a line, step line or area series is at the pivot below its centre with no
+    ///   size, and the line and area paths lie on the pivot; a marker of a range line is at the
+    ///   middle of its range with no size, and its two paths lie on the middles.
+    /// - A scatter marker has no size, at its centre.
+    /// - A financial or OHLC bar has its high, close and low at its open; a box has its whiskers
+    ///   and quartiles at its median.
+    /// - A heat cell is transparent in its colour.
+    /// - Error bars lie on the pivot; data labels are in place.
+    pub fn first_draw_seed(
+        scene: &Scene,
+        series: &[Series],
+        x_scales: &[AxisScale],
+        y_scales: &[AxisScale],
+    ) -> Scene {
         let mut seed = scene.clone();
-        for primitive in &mut seed.primitives {
-            let Some(id) = primitive.id else {
-                continue;
-            };
-            let Some(s) = series.get(id.series) else {
-                continue;
-            };
-            if !matches!(s.kind, SeriesKind::Financial | SeriesKind::Ohlc) {
-                continue;
-            }
-            let (Some(c), Some(scale)) = (s.values.get(id.point), y_scales.get(s.y_axis)) else {
-                continue;
-            };
-            let open = scale.to_pixels(c.tertiary_value);
-            if !open.is_finite() {
-                continue;
-            }
-            match &mut primitive.geometry {
-                Geometry::Line { start, end } => {
-                    start.y = open;
-                    end.y = open;
+        // The middle of the range of each point of a range line, from its two markers.
+        let mut range_middles: HashMap<PointId, (f64, usize)> = HashMap::new();
+        // The median of each box, from its median line.
+        let mut medians: HashMap<PointId, f64> = HashMap::new();
+        for primitive in &scene.primitives {
+            let Some(id) = primitive.id else { continue };
+            match (series.get(id.series).map(|s| s.kind), &primitive.geometry) {
+                (Some(SeriesKind::RangeLine), Geometry::Ellipse(rect)) => {
+                    let entry = range_middles.entry(id).or_insert((0.0, 0));
+                    entry.0 += rect.y + rect.height * 0.5;
+                    entry.1 += 1;
                 }
-                Geometry::Rectangle { rect, .. } => {
-                    rect.y = open;
-                    rect.height = 0.0;
+                (Some(SeriesKind::Box), Geometry::Line { start, end })
+                    if start.y == end.y && start.x != end.x =>
+                {
+                    medians.insert(id, start.y);
                 }
                 _ => {}
+            }
+        }
+        let range_middle =
+            |id: PointId| range_middles.get(&id).map(|&(sum, count)| sum / count as f64);
+        // The middles of a range line by the x of their point, for its paths.
+        let path_middles = |series_index: usize| -> Vec<(f64, f64)> {
+            scene
+                .hits
+                .iter()
+                .filter(|hit| hit.id.series == series_index)
+                .filter_map(|hit| Some((hit.center.x, range_middle(hit.id)?)))
+                .collect()
+        };
+        for primitive in &mut seed.primitives {
+            let Some(id) = primitive.id else { continue };
+            let Some(s) = series.get(id.series) else { continue };
+            let (Some(xs), Some(ys)) = (x_scales.get(s.x_axis), y_scales.get(s.y_axis)) else {
+                continue;
+            };
+            let row = s.kind.is_row();
+            let pivot = if row { baseline(*xs, s.pivot) } else { baseline(*ys, s.pivot) };
+            if !pivot.is_finite() {
+                continue;
+            }
+            if id.point == usize::MAX {
+                // The line and area paths of a series.
+                if let Geometry::Path(commands) = &mut primitive.geometry {
+                    match s.kind {
+                        SeriesKind::Line
+                        | SeriesKind::StepLine
+                        | SeriesKind::Area
+                        | SeriesKind::StackedArea
+                        | SeriesKind::StackedStepArea => {
+                            map_path_points(commands, |point| Point::new(point.x, pivot));
+                        }
+                        SeriesKind::RangeLine => {
+                            let middles = path_middles(id.series);
+                            map_path_points(commands, |point| {
+                                let middle = middles
+                                    .iter()
+                                    .min_by(|a, b| {
+                                        (a.0 - point.x).abs().total_cmp(&(b.0 - point.x).abs())
+                                    })
+                                    .map_or(point.y, |&(_, middle)| middle);
+                                Point::new(point.x, middle)
+                            });
+                        }
+                        _ => {}
+                    }
+                }
+                continue;
+            }
+            match s.kind {
+                SeriesKind::Financial | SeriesKind::Ohlc => {
+                    let Some(c) = s.values.get(id.point) else { continue };
+                    let open = ys.to_pixels(c.tertiary_value);
+                    if !open.is_finite() {
+                        continue;
+                    }
+                    match &mut primitive.geometry {
+                        Geometry::Line { start, end } => {
+                            start.y = open;
+                            end.y = open;
+                        }
+                        Geometry::Rectangle { rect, .. } => {
+                            rect.y = open;
+                            rect.height = 0.0;
+                        }
+                        _ => {}
+                    }
+                }
+                SeriesKind::Box => {
+                    let Some(&median) = medians.get(&id) else { continue };
+                    match &mut primitive.geometry {
+                        Geometry::Line { start, end } => {
+                            start.y = median;
+                            end.y = median;
+                        }
+                        Geometry::Rectangle { rect, .. } => {
+                            rect.y = median;
+                            rect.height = 0.0;
+                        }
+                        _ => {}
+                    }
+                }
+                SeriesKind::Heat => {
+                    if !matches!(primitive.geometry, Geometry::Text { .. }) {
+                        if let Some(color) = primitive.style.fill {
+                            primitive.style.fill =
+                                Some(Color::from_argb(0, color.r, color.g, color.b));
+                        }
+                    }
+                }
+                SeriesKind::Scatter => {
+                    if let Geometry::Ellipse(rect) = &mut primitive.geometry {
+                        *rect = Rect::new(
+                            rect.x + rect.width * 0.5,
+                            rect.y + rect.height * 0.5,
+                            0.0,
+                            0.0,
+                        );
+                    }
+                }
+                SeriesKind::RangeLine => {
+                    if let (Geometry::Ellipse(rect), Some(middle)) =
+                        (&mut primitive.geometry, range_middle(id))
+                    {
+                        *rect = Rect::new(rect.x + rect.width * 0.5, middle, 0.0, 0.0);
+                    }
+                }
+                kind => {
+                    let range = matches!(kind, SeriesKind::RangeColumn | SeriesKind::RangeRow);
+                    match &mut primitive.geometry {
+                        Geometry::Rectangle { rect, .. } if kind.is_bar() => {
+                            *rect = match (row, range) {
+                                (false, false) => Rect::new(rect.x, pivot, rect.width, 0.0),
+                                (true, false) => Rect::new(pivot, rect.y, 0.0, rect.height),
+                                (false, true) => {
+                                    Rect::new(rect.x, rect.y + rect.height * 0.5, rect.width, 0.0)
+                                }
+                                (true, true) => {
+                                    Rect::new(rect.x + rect.width * 0.5, rect.y, 0.0, rect.height)
+                                }
+                            };
+                        }
+                        // The markers of a line, step line or area series.
+                        Geometry::Ellipse(rect) => {
+                            *rect = Rect::new(rect.x + rect.width * 0.5, pivot, 0.0, 0.0);
+                        }
+                        // Error bars.
+                        Geometry::Line { start, end } => {
+                            if row {
+                                start.x = pivot;
+                                end.x = pivot;
+                            } else {
+                                start.y = pivot;
+                                end.y = pivot;
+                            }
+                        }
+                        _ => {}
+                    }
+                }
             }
         }
         seed
@@ -814,6 +964,24 @@ fn include_axis(bounds: &mut (f64, f64), value: f64, axis: &Axis) {
     if value.is_finite() && (axis.logarithmic_base.is_none() || value > 0.0) {
         bounds.0 = bounds.0.min(value);
         bounds.1 = bounds.1.max(value);
+    }
+}
+/// Moves every point of a path, control points included, by `map`.
+fn map_path_points(commands: &mut [PathCommand], map: impl Fn(Point) -> Point) {
+    for command in commands {
+        match command {
+            PathCommand::MoveTo(point) | PathCommand::LineTo(point) => *point = map(*point),
+            PathCommand::CubicTo {
+                control1,
+                control2,
+                end,
+            } => {
+                *control1 = map(*control1);
+                *control2 = map(*control2);
+                *end = map(*end);
+            }
+            PathCommand::Close => {}
+        }
     }
 }
 fn baseline(scale: AxisScale, value: f64) -> f64 {

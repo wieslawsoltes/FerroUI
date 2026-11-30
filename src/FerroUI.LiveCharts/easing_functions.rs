@@ -5,6 +5,47 @@ use std::{rc::Rc, sync::OnceLock};
 
 pub type EasingFunction = Rc<dyn Fn(f64) -> f64>;
 
+/// The `EasingFunction` of a chart (`IChartView.EasingFunction`, the source's
+/// `Func<float, float>`): how the visuals of the chart move from their old state to their new
+/// one over its `AnimationsSpeed`. A chart without one eases with the default of the source's
+/// settings, [`DEFAULT_EASING`].
+#[derive(Clone)]
+pub struct ChartEasingFunction(EasingFunction);
+
+ferroui_base::styled_value!(ChartEasingFunction);
+
+impl ChartEasingFunction {
+    pub fn new(function: impl Fn(f64) -> f64 + 'static) -> Self {
+        Self(Rc::new(function))
+    }
+    pub fn from_function(function: EasingFunction) -> Self {
+        Self(function)
+    }
+    /// The function.
+    pub fn function(&self) -> EasingFunction {
+        self.0.clone()
+    }
+    /// The eased progress of `t`, from 0 to 1.
+    pub fn ease(&self, t: f64) -> f64 {
+        (self.0)(t)
+    }
+}
+
+impl PartialEq for ChartEasingFunction {
+    fn eq(&self, other: &Self) -> bool {
+        Rc::ptr_eq(&self.0, &other.0)
+    }
+}
+
+impl std::fmt::Debug for ChartEasingFunction {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.write_str("ChartEasingFunction")
+    }
+}
+
+/// The `EasingFunction` of `LiveChartsSettings`, with which a chart that sets none eases.
+pub const DEFAULT_EASING: fn(f64) -> f64 = EasingFunctions::exponential_out;
+
 #[derive(Clone)]
 pub struct KeyFrame {
     pub time: f64,

@@ -108,6 +108,48 @@ impl PolarMeasurement {
 
 pub struct PolarChartEngine;
 impl PolarChartEngine {
+    /// The scene the first draw of a polar chart starts from, and the state in which a point
+    /// that enters later starts (`EnsureVisualForPoint` of `CorePolarLineSeries`): each marker
+    /// with its corner at the `center` of the chart and its size, as the source places the
+    /// geometry it creates (its X and Y are the corner), and the line and area paths of the
+    /// series collapsed on the centre; everything else of `scene` in place. A primitive of the
+    /// result is the one at the same position in `scene`.
+    pub fn first_draw_seed(scene: &Scene, center: Point) -> Scene {
+        let mut seed = scene.clone();
+        if !(center.x.is_finite() && center.y.is_finite()) {
+            return seed;
+        }
+        for primitive in &mut seed.primitives {
+            let Some(id) = primitive.id else { continue };
+            match &mut primitive.geometry {
+                Geometry::Ellipse(rect) if id.point != usize::MAX => {
+                    *rect = Rect::new(center.x, center.y, rect.width, rect.height);
+                }
+                Geometry::Path(commands) if id.point == usize::MAX => {
+                    for command in commands.iter_mut() {
+                        match command {
+                            PathCommand::MoveTo(point) | PathCommand::LineTo(point) => {
+                                *point = center
+                            }
+                            PathCommand::CubicTo {
+                                control1,
+                                control2,
+                                end,
+                            } => {
+                                *control1 = center;
+                                *control2 = center;
+                                *end = center;
+                            }
+                            PathCommand::Close => {}
+                        }
+                    }
+                }
+                _ => {}
+            }
+        }
+        seed
+    }
+
     /// Convenience entry point for a single angle/radius axis pair.
     pub fn measure(
         size: Size,

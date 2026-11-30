@@ -5,7 +5,9 @@ use crate::{
 };
 use ferroui_base::media::Color;
 use ferroui_base::{ferro_properties, FerroProperty, Rect, Ref, StyledProperty};
-use ferroui_livecharts::{DrawnMap, FindingStrategy, GeoTooltipFormatter, MapProjection, Section};
+use ferroui_livecharts::{
+    ChartEasingFunction, DrawnMap, FindingStrategy, GeoTooltipFormatter, MapProjection, Section,
+};
 use std::rc::Rc;
 ferro_properties! { impl Chart {
     pub fn chart_kind_property() -> StyledProperty<ChartKind> {
@@ -142,6 +144,9 @@ ferro_properties! { impl Chart {
     }
     pub fn tooltip_background_paint_property() -> StyledProperty<Option<Color>> {
         FerroProperty::register::<Chart, _>("TooltipBackgroundPaint", None)
+    }
+    pub fn easing_function_property() -> StyledProperty<Option<ChartEasingFunction>> {
+        FerroProperty::register::<Chart, _>("EasingFunction", None)
     }
 } }
 impl Chart {
@@ -414,5 +419,11 @@ impl Chart {
     }
     pub fn set_tooltip_background_paint(&self, value: Option<Color>) {
         self.set_value(Self::tooltip_background_paint_property(), value);
+    }
+    pub fn easing_function(&self) -> Option<ChartEasingFunction> {
+        self.get_value(Self::easing_function_property())
+    }
+    pub fn set_easing_function(&self, value: Option<ChartEasingFunction>) {
+        self.set_value(Self::easing_function_property(), value);
     }
 }

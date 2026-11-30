@@ -691,8 +691,9 @@ fn a_needle_turns_to_its_new_value() {
         (motion.from, motion.to, motion.duration_ms),
         (10.0, 90.0, 1000.0)
     );
-    let half = motion.at(motion.started_ms + 500.0);
-    assert!((half - (10.0 + 80.0 * EasingFunctions::cubic_out(0.5))).abs() < 1e-9);
+    // In the default easing of the source's settings, `ExponentialOut`.
+    let half = motion.at(motion.started_ms + 500.0, &ferroui_livecharts::DEFAULT_EASING);
+    assert!((half - (10.0 + 80.0 * EasingFunctions::exponential_out(0.5))).abs() < 1e-9);
     // The animation is over: the needle is drawn at its value and the frames stop.
     chart.needles.borrow_mut()[0].started_ms -= 10_000.0;
     chart.invalidate_chart();
