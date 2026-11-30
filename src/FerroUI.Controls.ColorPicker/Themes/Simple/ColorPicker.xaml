@@ -528,7 +528,11 @@
     <!-- The inline presentation (#1266): the editors in place, laid out as WinUI's ColorPicker:
          the spectrum with the color preview, the third component and alpha sliders, the More
          button, and the color model, hex, channel and alpha inputs. The control names the
-         PART_ elements for automation and shows the text inputs by the More button. -->
+         PART_ elements for automation and shows the text inputs by the More button.
+         Orientation (#1449): Vertical (the default) stacks the editors under the spectrum,
+         Horizontal puts them in a second column beside it (the styles after the template).
+         PreviousColor (#1449): when it is set, the preview is split, the color above the
+         previous color. -->
     <Style Selector="^[DisplayMode=Inline]">
       <Setter Property="Height" Value="NaN" />
       <Setter Property="MinWidth" Value="0" />
@@ -537,7 +541,7 @@
         <ControlTemplate TargetType="{x:Type ColorPicker}">
           <Grid x:Name="RootGrid"
                 RowDefinitions="Auto,Auto,Auto,Auto,Auto"
-                MaxWidth="392"
+                ColumnDefinitions="Auto,Auto"
                 Background="{TemplateBinding Background}">
             <!-- Spectrum and preview -->
             <Grid x:Name="ColorSpectrumGrid"
@@ -559,20 +563,28 @@
                                         MaxValue="{TemplateBinding MaxValue}"
                                         Shape="{TemplateBinding ColorSpectrumShape}"
                                         IsVisible="{TemplateBinding IsColorSpectrumVisible}" />
-              <Panel x:Name="ColorPreviewRectangleGrid"
-                     Grid.Column="1"
-                     Width="44"
-                     MinHeight="44"
-                     Margin="12,0,0,0"
-                     IsVisible="{TemplateBinding IsColorPreviewVisible}">
-                <Border Background="{StaticResource ColorControlCheckeredBackgroundBrush}"
-                        CornerRadius="{TemplateBinding CornerRadius}" />
-                <Border x:Name="ColorPreviewRectangle"
-                        Background="{TemplateBinding HsvColor, Converter={StaticResource ToBrushConverter}}"
-                        BorderBrush="{DynamicResource ThemeBorderMidBrush}"
-                        BorderThickness="1"
-                        CornerRadius="{TemplateBinding CornerRadius}" />
-              </Panel>
+              <!-- The color, and below it the previous color when PreviousColor is set: the
+                   uniform grid gives each shown rectangle an equal share of the height. -->
+              <Border x:Name="ColorPreviewRectangleGrid"
+                      Grid.Column="1"
+                      Width="44"
+                      MinHeight="44"
+                      Margin="12,0,0,0"
+                      Background="{StaticResource ColorControlCheckeredBackgroundBrush}"
+                      BorderBrush="{DynamicResource ThemeBorderMidBrush}"
+                      BorderThickness="1"
+                      CornerRadius="{TemplateBinding CornerRadius}"
+                      ClipToBounds="True"
+                      IsVisible="{TemplateBinding IsColorPreviewVisible}">
+                <UniformGrid Columns="1">
+                  <Border x:Name="ColorPreviewRectangle"
+                          Background="{TemplateBinding HsvColor, Converter={StaticResource ToBrushConverter}}" />
+                  <Border x:Name="PreviousColorRectangle"
+                          AutomationProperties.Name="Previous color"
+                          Background="{TemplateBinding PreviousColor, Converter={StaticResource ToBrushConverter}}"
+                          IsVisible="{TemplateBinding PreviousColor, Converter={x:Static ObjectConverters.IsNotNull}}" />
+                </UniformGrid>
+              </Border>
             </Grid>
             <!-- The third component of the spectrum -->
             <primitives:ColorSlider x:Name="PART_ThirdDimensionSlider"
@@ -810,6 +822,35 @@
           </Grid>
         </ControlTemplate>
       </Setter>
+    </Style>
+
+    <!-- Orientation of the inline presentation (#1449). Vertical: one column, as wide as the
+         spectrum. Horizontal: the spectrum and preview span the rows of the first column and the
+         sliders, the More button and the text inputs are the rows of the second. -->
+    <Style Selector="^[DisplayMode=Inline][Orientation=Vertical] /template/ Grid#RootGrid">
+      <Setter Property="MaxWidth" Value="392" />
+    </Style>
+    <Style Selector="^[DisplayMode=Inline][Orientation=Horizontal] /template/ Grid#ColorSpectrumGrid">
+      <Setter Property="Grid.RowSpan" Value="5" />
+      <Setter Property="Margin" Value="0,0,24,0" />
+    </Style>
+    <Style Selector="^[DisplayMode=Inline][Orientation=Horizontal] /template/ primitives|ColorSlider#PART_ThirdDimensionSlider">
+      <Setter Property="Grid.Column" Value="1" />
+      <Setter Property="Grid.Row" Value="0" />
+      <Setter Property="MinWidth" Value="264" />
+    </Style>
+    <Style Selector="^[DisplayMode=Inline][Orientation=Horizontal] /template/ primitives|ColorSlider#AlphaSlider">
+      <Setter Property="Grid.Column" Value="1" />
+      <Setter Property="Grid.Row" Value="1" />
+      <Setter Property="MinWidth" Value="264" />
+    </Style>
+    <Style Selector="^[DisplayMode=Inline][Orientation=Horizontal] /template/ ToggleButton#PART_MoreButton">
+      <Setter Property="Grid.Column" Value="1" />
+      <Setter Property="Grid.Row" Value="2" />
+    </Style>
+    <Style Selector="^[DisplayMode=Inline][Orientation=Horizontal] /template/ Grid#PART_TextEntryGrid">
+      <Setter Property="Grid.Column" Value="1" />
+      <Setter Property="Grid.Row" Value="3" />
     </Style>
 
     <!--
