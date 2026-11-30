@@ -586,6 +586,7 @@ dependencies = [
  "ferroui-media-video-windows",
  "ferroui-media-windows",
  "ferroui-native",
+ "ferroui-progpu",
  "ferroui-quartz",
  "ferroui-skia",
  "ferroui-vello",
