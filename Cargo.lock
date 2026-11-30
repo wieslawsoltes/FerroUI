@@ -3429,7 +3429,7 @@ dependencies = [
 
 [[package]]
 name = "ferroui-web-fonts-platform-tests"
-version = "0.6.0-preview.1"
+version = "0.6.0"
 dependencies = [
  "ferroui-base",
  "ferroui-direct2d",
