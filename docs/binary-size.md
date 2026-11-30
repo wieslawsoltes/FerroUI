@@ -1933,7 +1933,8 @@ mode where `full-themes` turns full reflection on):
 Every failure under the forced cfg is a test that looks types of the framework up by name or creates
 a class by reflection by design, which is what full reflection is for:
 - the tables themselves: a crate's types and assembly found by namespace and name after its
-  `register_types()` (interactivity 2, controls 13, markup 5);
+  `register_types()`, or a name the compiler did not resolve that falls back to them (interactivity 2,
+  controls 13, markup 7);
 - creation by reflection: four frame tests navigate to a page from its runtime type and get
   `MissingConstructor`, whose message names `full-reflection`;
 - value-type forms the tables register at start-up and a compiled application registers on first
