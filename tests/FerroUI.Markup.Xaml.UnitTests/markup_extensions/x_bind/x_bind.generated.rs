@@ -406,7 +406,7 @@ pub fn build_x_bind_functions_xaml(
     };
     let path_5 = {
         let builder = ::ferroui_base::data::CompiledBindingPathBuilder::new();
-        let builder = rt::path_property(&builder, rt::class_markup(<::ferroui_markup_xaml_tests::support::x_bind::XBindPage as ::ferroui_base::StaticType>::TYPE), "Model", false, rt::markup_handle(<::ferroui_markup_xaml_tests::support::x_bind::XBindModel as ::ferroui_base::metadata::MarkupTyped>::MARKUP), false, false, false);
+        let builder = rt::typed_path_property(&builder, "Model", ::core::option::Option::Some(rt::markup_handle(<::ferroui_markup_xaml_tests::support::x_bind::XBindModel as ::ferroui_base::metadata::MarkupTyped>::MARKUP)), false, false, ::ferroui_markup_xaml_tests::support::x_bind::XBindPage::__markup_get_Model, ::core::option::Option::None);
         let builder = rt::path_function(&builder, <::ferroui_markup_xaml_tests::support::x_bind::XBindModel as ::ferroui_base::metadata::MarkupTyped>::MARKUP, "Greet", ::std::vec![::ferroui_base::data::PathFunctionArgument::Path(path_4.clone()), ::ferroui_base::data::PathFunctionArgument::Value(rt::boxed(::std::string::String::from("Hello, world"))), ::ferroui_base::data::PathFunctionArgument::Value(rt::boxed(3_i32))], |this, arguments| ::core::result::Result::Ok(rt::delegate_result(::ferroui_markup_xaml_tests::support::x_bind::XBindModel::__markup_Greet_0(this, arguments.next()?, arguments.next()?, arguments.next()?))));
         builder.build()
     };
@@ -428,8 +428,8 @@ pub fn build_x_bind_functions_xaml(
     // x_bind_functions.xaml(8,37) Text
     let path_6 = {
         let builder = ::ferroui_base::data::CompiledBindingPathBuilder::new();
-        let builder = rt::path_property(&builder, rt::class_markup(<::ferroui_markup_xaml_tests::support::x_bind::XBindPage as ::ferroui_base::StaticType>::TYPE), "Model", false, rt::markup_handle(<::ferroui_markup_xaml_tests::support::x_bind::XBindModel as ::ferroui_base::metadata::MarkupTyped>::MARKUP), false, false, false);
-        let builder = rt::path_property(&builder, <::ferroui_markup_xaml_tests::support::x_bind::XBindModel as ::ferroui_base::metadata::MarkupTyped>::MARKUP, "Name", false, ::ferroui_base::data::core::ValueType::of::<::std::string::String>(), false, false, false);
+        let builder = rt::typed_path_property(&builder, "Model", ::core::option::Option::Some(rt::markup_handle(<::ferroui_markup_xaml_tests::support::x_bind::XBindModel as ::ferroui_base::metadata::MarkupTyped>::MARKUP)), false, false, ::ferroui_markup_xaml_tests::support::x_bind::XBindPage::__markup_get_Model, ::core::option::Option::None);
+        let builder = rt::typed_path_property(&builder, "Name", ::core::option::Option::Some(::ferroui_base::data::core::ValueType::of::<::std::string::String>()), false, false, ::ferroui_markup_xaml_tests::support::x_bind::XBindModel::__markup_get_Name, ::core::option::Option::Some(::ferroui_markup_xaml_tests::support::x_bind::XBindModel::__markup_set_Name));
         builder.build()
     };
     let path_7 = {
@@ -500,7 +500,7 @@ pub fn build_x_bind_functions_xaml(
     // x_bind_functions.xaml(11,33) Text
     let path_11 = {
         let builder = ::ferroui_base::data::CompiledBindingPathBuilder::new();
-        let builder = rt::path_property(&builder, rt::class_markup(<::ferroui_markup_xaml_tests::support::x_bind::XBindPage as ::ferroui_base::StaticType>::TYPE), "Model", false, rt::markup_handle(<::ferroui_markup_xaml_tests::support::x_bind::XBindModel as ::ferroui_base::metadata::MarkupTyped>::MARKUP), false, false, false);
+        let builder = rt::typed_path_property(&builder, "Model", ::core::option::Option::Some(rt::markup_handle(<::ferroui_markup_xaml_tests::support::x_bind::XBindModel as ::ferroui_base::metadata::MarkupTyped>::MARKUP)), false, false, ::ferroui_markup_xaml_tests::support::x_bind::XBindPage::__markup_get_Model, ::core::option::Option::None);
         let builder = rt::path_function(&builder, <::ferroui_markup_xaml_tests::support::x_bind::XBindModel as ::ferroui_base::metadata::MarkupTyped>::MARKUP, "Stamp", ::std::vec![], |this, _arguments| ::core::result::Result::Ok(rt::delegate_result(::ferroui_markup_xaml_tests::support::x_bind::XBindModel::__markup_Stamp_3(this))));
         builder.build()
     };
@@ -579,18 +579,18 @@ pub fn build_x_bind_functions_xaml(
     // x_bind_functions.xaml(14,34) Text
     let path_16 = {
         let builder = ::ferroui_base::data::CompiledBindingPathBuilder::new();
-        let builder = rt::path_property(&builder, rt::class_markup(<::ferroui_markup_xaml_tests::support::x_bind::XBindPage as ::ferroui_base::StaticType>::TYPE), "Model", false, rt::markup_handle(<::ferroui_markup_xaml_tests::support::x_bind::XBindModel as ::ferroui_base::metadata::MarkupTyped>::MARKUP), false, false, false);
-        let builder = rt::path_property(&builder, <::ferroui_markup_xaml_tests::support::x_bind::XBindModel as ::ferroui_base::metadata::MarkupTyped>::MARKUP, "Name", false, ::ferroui_base::data::core::ValueType::of::<::std::string::String>(), false, false, false);
+        let builder = rt::typed_path_property(&builder, "Model", ::core::option::Option::Some(rt::markup_handle(<::ferroui_markup_xaml_tests::support::x_bind::XBindModel as ::ferroui_base::metadata::MarkupTyped>::MARKUP)), false, false, ::ferroui_markup_xaml_tests::support::x_bind::XBindPage::__markup_get_Model, ::core::option::Option::None);
+        let builder = rt::typed_path_property(&builder, "Name", ::core::option::Option::Some(::ferroui_base::data::core::ValueType::of::<::std::string::String>()), false, false, ::ferroui_markup_xaml_tests::support::x_bind::XBindModel::__markup_get_Name, ::core::option::Option::Some(::ferroui_markup_xaml_tests::support::x_bind::XBindModel::__markup_set_Name));
         builder.build()
     };
     let path_17 = {
         let builder = ::ferroui_base::data::CompiledBindingPathBuilder::new();
-        let builder = rt::path_property(&builder, rt::class_markup(<::ferroui_markup_xaml_tests::support::x_bind::XBindPage as ::ferroui_base::StaticType>::TYPE), "Model", false, rt::markup_handle(<::ferroui_markup_xaml_tests::support::x_bind::XBindModel as ::ferroui_base::metadata::MarkupTyped>::MARKUP), false, false, true);
+        let builder = { #[allow(unused_imports)] use ::ferroui_base::metadata::typed_path::{TypedPathFallback as _, TypedPathNotifying as _, TypedPathShared as _}; let (probe, get, set) = rt::typed_path_parts(::ferroui_markup_xaml_tests::support::x_bind::XBindPage::__markup_get_Model, ::core::option::Option::None); match (&&probe).typed_path_element(&builder, false, "Model", get, set) { ::core::option::Option::Some(builder) => builder, ::core::option::Option::None => rt::typed_path_property(&builder, "Model", ::core::option::Option::Some(rt::markup_handle(<::ferroui_markup_xaml_tests::support::x_bind::XBindModel as ::ferroui_base::metadata::MarkupTyped>::MARKUP)), false, false, ::ferroui_markup_xaml_tests::support::x_bind::XBindPage::__markup_get_Model, ::core::option::Option::None) } };
         builder.build()
     };
     let path_18 = {
         let builder = ::ferroui_base::data::CompiledBindingPathBuilder::new();
-        let builder = rt::path_property(&builder, rt::class_markup(<::ferroui_markup_xaml_tests::support::x_bind::XBindPage as ::ferroui_base::StaticType>::TYPE), "Model", false, rt::markup_handle(<::ferroui_markup_xaml_tests::support::x_bind::XBindModel as ::ferroui_base::metadata::MarkupTyped>::MARKUP), false, false, false);
+        let builder = rt::typed_path_property(&builder, "Model", ::core::option::Option::Some(rt::markup_handle(<::ferroui_markup_xaml_tests::support::x_bind::XBindModel as ::ferroui_base::metadata::MarkupTyped>::MARKUP)), false, false, ::ferroui_markup_xaml_tests::support::x_bind::XBindPage::__markup_get_Model, ::core::option::Option::None);
         let builder = { let builder = rt::path_function(&builder, <::ferroui_markup_xaml_tests::support::x_bind::XBindModel as ::ferroui_base::metadata::MarkupTyped>::MARKUP, "Shout", ::std::vec![::ferroui_base::data::PathFunctionArgument::Path(path_16.clone())], |this, arguments| ::core::result::Result::Ok(rt::delegate_result(::ferroui_markup_xaml_tests::support::x_bind::XBindModel::__markup_Shout_1(this, arguments.next()?)))); rt::path_bind_back(&builder, <::ferroui_markup_xaml_tests::support::x_bind::XBindModel as ::ferroui_base::metadata::MarkupTyped>::MARKUP, "Rename", ::core::option::Option::Some(path_17.clone()), ::ferroui_base::data::core::ValueType::of::<::std::string::String>(), |this, arguments| { ::ferroui_markup_xaml_tests::support::x_bind::XBindModel::__markup_Rename_2(this, arguments.next()?); ::core::result::Result::Ok(::core::option::Option::None) }) };
         builder.build()
     };
@@ -663,8 +663,8 @@ pub fn build_x_bind_functions_xaml(
     // x_bind_functions.xaml(17,29) Text
     let path_22 = {
         let builder = ::ferroui_base::data::CompiledBindingPathBuilder::new();
-        let builder = rt::path_property(&builder, rt::class_markup(<::ferroui_markup_xaml_tests::support::x_bind::XBindPage as ::ferroui_base::StaticType>::TYPE), "Model", false, rt::markup_handle(<::ferroui_markup_xaml_tests::support::x_bind::XBindModel as ::ferroui_base::metadata::MarkupTyped>::MARKUP), false, false, false);
-        let builder = rt::path_property(&builder, <::ferroui_markup_xaml_tests::support::x_bind::XBindModel as ::ferroui_base::metadata::MarkupTyped>::MARKUP, "Items", false, rt::markup_handle(<::ferroui_markup_xaml_tests::support::x_bind::XBindItems as ::ferroui_base::metadata::MarkupTyped>::MARKUP), false, false, false);
+        let builder = rt::typed_path_property(&builder, "Model", ::core::option::Option::Some(rt::markup_handle(<::ferroui_markup_xaml_tests::support::x_bind::XBindModel as ::ferroui_base::metadata::MarkupTyped>::MARKUP)), false, false, ::ferroui_markup_xaml_tests::support::x_bind::XBindPage::__markup_get_Model, ::core::option::Option::None);
+        let builder = rt::typed_path_property(&builder, "Items", ::core::option::Option::Some(rt::markup_handle(<::ferroui_markup_xaml_tests::support::x_bind::XBindItems as ::ferroui_base::metadata::MarkupTyped>::MARKUP)), false, false, ::ferroui_markup_xaml_tests::support::x_bind::XBindModel::__markup_get_Items, ::core::option::Option::None);
         let builder = rt::path_indexer(&builder, <::ferroui_markup_xaml_tests::support::x_bind::XBindItems as ::ferroui_base::metadata::MarkupTyped>::MARKUP, 1_i32, false);
         builder.build()
     };
@@ -684,8 +684,8 @@ pub fn build_x_bind_functions_xaml(
     // x_bind_functions.xaml(18,27) Text
     let path_23 = {
         let builder = ::ferroui_base::data::CompiledBindingPathBuilder::new();
-        let builder = rt::path_property(&builder, rt::class_markup(<::ferroui_markup_xaml_tests::support::x_bind::XBindPage as ::ferroui_base::StaticType>::TYPE), "Model", false, rt::markup_handle(<::ferroui_markup_xaml_tests::support::x_bind::XBindModel as ::ferroui_base::metadata::MarkupTyped>::MARKUP), false, false, false);
-        let builder = rt::path_property(&builder, <::ferroui_markup_xaml_tests::support::x_bind::XBindModel as ::ferroui_base::metadata::MarkupTyped>::MARKUP, "Map", false, rt::markup_handle(<::ferroui_markup_xaml_tests::support::x_bind::XBindMap as ::ferroui_base::metadata::MarkupTyped>::MARKUP), false, false, false);
+        let builder = rt::typed_path_property(&builder, "Model", ::core::option::Option::Some(rt::markup_handle(<::ferroui_markup_xaml_tests::support::x_bind::XBindModel as ::ferroui_base::metadata::MarkupTyped>::MARKUP)), false, false, ::ferroui_markup_xaml_tests::support::x_bind::XBindPage::__markup_get_Model, ::core::option::Option::None);
+        let builder = rt::typed_path_property(&builder, "Map", ::core::option::Option::Some(rt::markup_handle(<::ferroui_markup_xaml_tests::support::x_bind::XBindMap as ::ferroui_base::metadata::MarkupTyped>::MARKUP)), false, false, ::ferroui_markup_xaml_tests::support::x_bind::XBindModel::__markup_get_Map, ::core::option::Option::None);
         let builder = rt::path_key_indexer(&builder, <::ferroui_markup_xaml_tests::support::x_bind::XBindMap as ::ferroui_base::metadata::MarkupTyped>::MARKUP, "second key");
         builder.build()
     };
@@ -705,8 +705,8 @@ pub fn build_x_bind_functions_xaml(
     // x_bind_functions.xaml(19,39) Text
     let path_24 = {
         let builder = ::ferroui_base::data::CompiledBindingPathBuilder::new();
-        let builder = rt::path_property(&builder, rt::class_markup(<::ferroui_markup_xaml_tests::support::x_bind::XBindPage as ::ferroui_base::StaticType>::TYPE), "Model", false, rt::markup_handle(<::ferroui_markup_xaml_tests::support::x_bind::XBindModel as ::ferroui_base::metadata::MarkupTyped>::MARKUP), false, false, false);
-        let builder = rt::path_property(&builder, <dyn ::ferroui_markup_xaml_tests::support::x_bind::IXBindNamed as ::ferroui_base::metadata::MarkupTyped>::MARKUP, "DisplayName", false, ::ferroui_base::data::core::ValueType::of::<::std::string::String>(), false, false, false);
+        let builder = rt::typed_path_property(&builder, "Model", ::core::option::Option::Some(rt::markup_handle(<::ferroui_markup_xaml_tests::support::x_bind::XBindModel as ::ferroui_base::metadata::MarkupTyped>::MARKUP)), false, false, ::ferroui_markup_xaml_tests::support::x_bind::XBindPage::__markup_get_Model, ::core::option::Option::None);
+        let builder = rt::typed_path_property(&builder, "DisplayName", ::core::option::Option::Some(::ferroui_base::data::core::ValueType::of::<::std::string::String>()), false, false, <dyn ::ferroui_markup_xaml_tests::support::x_bind::IXBindNamed>::__markup_get_DisplayName, ::core::option::Option::None);
         builder.build()
     };
     let x_bind_extension_14 = ::ferroui_markup_xaml::markup_extensions::XBindExtension::__markup_new_1(path_24.clone());
@@ -751,7 +751,7 @@ fn build_x_bind_functions_xaml_deferred_0(
     // x_bind_functions.xaml(23,20) Text
     let path_0 = {
         let builder = ::ferroui_base::data::CompiledBindingPathBuilder::new();
-        let builder = rt::path_property(&builder, <::ferroui_markup_xaml_tests::support::x_bind::XBindModel as ::ferroui_base::metadata::MarkupTyped>::MARKUP, "Name", false, ::ferroui_base::data::core::ValueType::of::<::std::string::String>(), false, false, true);
+        let builder = { #[allow(unused_imports)] use ::ferroui_base::metadata::typed_path::{TypedPathFallback as _, TypedPathNotifying as _, TypedPathShared as _}; let (probe, get, set) = rt::typed_path_parts(::ferroui_markup_xaml_tests::support::x_bind::XBindModel::__markup_get_Name, ::core::option::Option::Some(::ferroui_markup_xaml_tests::support::x_bind::XBindModel::__markup_set_Name)); match (&&probe).typed_path_element(&builder, false, "Name", get, set) { ::core::option::Option::Some(builder) => builder, ::core::option::Option::None => rt::typed_path_property(&builder, "Name", ::core::option::Option::Some(::ferroui_base::data::core::ValueType::of::<::std::string::String>()), false, false, ::ferroui_markup_xaml_tests::support::x_bind::XBindModel::__markup_get_Name, ::core::option::Option::Some(::ferroui_markup_xaml_tests::support::x_bind::XBindModel::__markup_set_Name)) } };
         builder.build()
     };
     let path_1 = {
@@ -831,7 +831,7 @@ pub fn build_x_bind_casts_xaml(
         let builder = ::ferroui_base::data::CompiledBindingPathBuilder::new();
         let builder = builder.ferro_property(rt::property(::ferroui_controls::Control::tag_property()));
         let builder = builder.type_cast_value(::ferroui_base::data::core::expression_nodes::CastTarget::Value(rt::markup_handle(<::ferroui_markup_xaml_tests::support::x_bind::XBindModel as ::ferroui_base::metadata::MarkupTyped>::MARKUP)));
-        let builder = rt::path_property(&builder, <::ferroui_markup_xaml_tests::support::x_bind::XBindModel as ::ferroui_base::metadata::MarkupTyped>::MARKUP, "Name", false, ::ferroui_base::data::core::ValueType::of::<::std::string::String>(), false, false, false);
+        let builder = rt::typed_path_property(&builder, "Name", ::core::option::Option::Some(::ferroui_base::data::core::ValueType::of::<::std::string::String>()), false, false, ::ferroui_markup_xaml_tests::support::x_bind::XBindModel::__markup_get_Name, ::core::option::Option::Some(::ferroui_markup_xaml_tests::support::x_bind::XBindModel::__markup_set_Name));
         builder.build()
     };
     let x_bind_extension_1 = ::ferroui_markup_xaml::markup_extensions::XBindExtension::__markup_new_1(path_1.clone());
@@ -854,7 +854,7 @@ pub fn build_x_bind_casts_xaml(
         let builder = ::ferroui_base::data::CompiledBindingPathBuilder::new();
         let builder = builder.ferro_property(rt::property(::ferroui_controls::Control::tag_property()));
         let builder = builder.type_cast_value(::ferroui_base::data::core::expression_nodes::CastTarget::Value(rt::markup_handle(<::ferroui_markup_xaml_tests::support::x_bind::XBindModel as ::ferroui_base::metadata::MarkupTyped>::MARKUP)));
-        let builder = rt::path_property(&builder, <::ferroui_markup_xaml_tests::support::x_bind::XBindModel as ::ferroui_base::metadata::MarkupTyped>::MARKUP, "Name", false, ::ferroui_base::data::core::ValueType::of::<::std::string::String>(), false, false, false);
+        let builder = rt::typed_path_property(&builder, "Name", ::core::option::Option::Some(::ferroui_base::data::core::ValueType::of::<::std::string::String>()), false, false, ::ferroui_markup_xaml_tests::support::x_bind::XBindModel::__markup_get_Name, ::core::option::Option::Some(::ferroui_markup_xaml_tests::support::x_bind::XBindModel::__markup_set_Name));
         builder.build()
     };
     let x_bind_extension_2 = ::ferroui_markup_xaml::markup_extensions::XBindExtension::__markup_new_1(path_2.clone());
@@ -901,7 +901,7 @@ pub fn build_x_bind_casts_xaml(
         let builder = ::ferroui_base::data::CompiledBindingPathBuilder::new();
         let builder = builder.ferro_property(rt::property(::ferroui_controls::Control::tag_property()));
         let builder = builder.type_cast_value(::ferroui_base::data::core::expression_nodes::CastTarget::Value(rt::markup_handle(<::ferroui_markup_xaml_tests::support::x_bind::XBindModel as ::ferroui_base::metadata::MarkupTyped>::MARKUP)));
-        let builder = rt::path_property(&builder, <::ferroui_markup_xaml_tests::support::x_bind::XBindModel as ::ferroui_base::metadata::MarkupTyped>::MARKUP, "Name", false, ::ferroui_base::data::core::ValueType::of::<::std::string::String>(), false, false, false);
+        let builder = rt::typed_path_property(&builder, "Name", ::core::option::Option::Some(::ferroui_base::data::core::ValueType::of::<::std::string::String>()), false, false, ::ferroui_markup_xaml_tests::support::x_bind::XBindModel::__markup_get_Name, ::core::option::Option::Some(::ferroui_markup_xaml_tests::support::x_bind::XBindModel::__markup_set_Name));
         builder.build()
     };
     let path_5 = {
@@ -930,7 +930,7 @@ pub fn build_x_bind_casts_xaml(
     let path_6 = {
         let builder = ::ferroui_base::data::CompiledBindingPathBuilder::new();
         let builder = builder.ferro_property(rt::property(::ferroui_controls::Control::tag_property()));
-        let builder = rt::path_property(&builder, <dyn ::ferroui_markup_xaml_tests::support::x_bind::IXBindNamed as ::ferroui_base::metadata::MarkupTyped>::MARKUP, "DisplayName", false, ::ferroui_base::data::core::ValueType::of::<::std::string::String>(), false, false, false);
+        let builder = rt::typed_path_property(&builder, "DisplayName", ::core::option::Option::Some(::ferroui_base::data::core::ValueType::of::<::std::string::String>()), false, false, <dyn ::ferroui_markup_xaml_tests::support::x_bind::IXBindNamed>::__markup_get_DisplayName, ::core::option::Option::None);
         builder.build()
     };
     let x_bind_extension_5 = ::ferroui_markup_xaml::markup_extensions::XBindExtension::__markup_new_1(path_6.clone());
@@ -1106,7 +1106,7 @@ pub fn build_x_bind_converters_xaml(
         let builder = ::ferroui_base::data::CompiledBindingPathBuilder::new();
         let builder = builder.ferro_property(rt::property(::ferroui_controls::Control::tag_property()));
         let builder = builder.type_cast_value(::ferroui_base::data::core::expression_nodes::CastTarget::Value(rt::markup_handle(<::ferroui_markup_xaml_tests::support::x_bind::XBindModel as ::ferroui_base::metadata::MarkupTyped>::MARKUP)));
-        let builder = rt::path_property(&builder, <::ferroui_markup_xaml_tests::support::x_bind::XBindModel as ::ferroui_base::metadata::MarkupTyped>::MARKUP, "Name", false, ::ferroui_base::data::core::ValueType::of::<::std::string::String>(), false, false, false);
+        let builder = rt::typed_path_property(&builder, "Name", ::core::option::Option::Some(::ferroui_base::data::core::ValueType::of::<::std::string::String>()), false, false, ::ferroui_markup_xaml_tests::support::x_bind::XBindModel::__markup_get_Name, ::core::option::Option::Some(::ferroui_markup_xaml_tests::support::x_bind::XBindModel::__markup_set_Name));
         builder.build()
     };
     let x_bind_extension_3 = ::ferroui_markup_xaml::markup_extensions::XBindExtension::__markup_new_1(path_3.clone());
@@ -1129,7 +1129,7 @@ pub fn build_x_bind_converters_xaml(
         let builder = ::ferroui_base::data::CompiledBindingPathBuilder::new();
         let builder = builder.ferro_property(rt::property(::ferroui_controls::Control::tag_property()));
         let builder = builder.type_cast_value(::ferroui_base::data::core::expression_nodes::CastTarget::Value(rt::markup_handle(<::ferroui_markup_xaml_tests::support::x_bind::XBindModel as ::ferroui_base::metadata::MarkupTyped>::MARKUP)));
-        let builder = rt::path_property(&builder, <::ferroui_markup_xaml_tests::support::x_bind::XBindModel as ::ferroui_base::metadata::MarkupTyped>::MARKUP, "Name", false, ::ferroui_base::data::core::ValueType::of::<::std::string::String>(), false, false, false);
+        let builder = rt::typed_path_property(&builder, "Name", ::core::option::Option::Some(::ferroui_base::data::core::ValueType::of::<::std::string::String>()), false, false, ::ferroui_markup_xaml_tests::support::x_bind::XBindModel::__markup_get_Name, ::core::option::Option::Some(::ferroui_markup_xaml_tests::support::x_bind::XBindModel::__markup_set_Name));
         builder.build()
     };
     let x_bind_extension_4 = ::ferroui_markup_xaml::markup_extensions::XBindExtension::__markup_new_1(path_4.clone());
@@ -1154,7 +1154,7 @@ pub fn build_x_bind_converters_xaml(
         let builder = ::ferroui_base::data::CompiledBindingPathBuilder::new();
         let builder = builder.ferro_property(rt::property(::ferroui_controls::Control::tag_property()));
         let builder = builder.type_cast_value(::ferroui_base::data::core::expression_nodes::CastTarget::Value(rt::markup_handle(<::ferroui_markup_xaml_tests::support::x_bind::XBindModel as ::ferroui_base::metadata::MarkupTyped>::MARKUP)));
-        let builder = rt::path_property(&builder, <::ferroui_markup_xaml_tests::support::x_bind::XBindModel as ::ferroui_base::metadata::MarkupTyped>::MARKUP, "Name", false, ::ferroui_base::data::core::ValueType::of::<::std::string::String>(), false, false, false);
+        let builder = rt::typed_path_property(&builder, "Name", ::core::option::Option::Some(::ferroui_base::data::core::ValueType::of::<::std::string::String>()), false, false, ::ferroui_markup_xaml_tests::support::x_bind::XBindModel::__markup_get_Name, ::core::option::Option::Some(::ferroui_markup_xaml_tests::support::x_bind::XBindModel::__markup_set_Name));
         builder.build()
     };
     let x_bind_extension_5 = ::ferroui_markup_xaml::markup_extensions::XBindExtension::__markup_new_1(path_5.clone());
@@ -1181,7 +1181,7 @@ pub fn build_x_bind_converters_xaml(
         let builder = ::ferroui_base::data::CompiledBindingPathBuilder::new();
         let builder = builder.ferro_property(rt::property(::ferroui_controls::Control::tag_property()));
         let builder = builder.type_cast_value(::ferroui_base::data::core::expression_nodes::CastTarget::Value(rt::markup_handle(<::ferroui_markup_xaml_tests::support::x_bind::XBindModel as ::ferroui_base::metadata::MarkupTyped>::MARKUP)));
-        let builder = rt::path_property(&builder, <::ferroui_markup_xaml_tests::support::x_bind::XBindModel as ::ferroui_base::metadata::MarkupTyped>::MARKUP, "Name", false, ::ferroui_base::data::core::ValueType::of::<::std::string::String>(), false, false, false);
+        let builder = rt::typed_path_property(&builder, "Name", ::core::option::Option::Some(::ferroui_base::data::core::ValueType::of::<::std::string::String>()), false, false, ::ferroui_markup_xaml_tests::support::x_bind::XBindModel::__markup_get_Name, ::core::option::Option::Some(::ferroui_markup_xaml_tests::support::x_bind::XBindModel::__markup_set_Name));
         builder.build()
     };
     let x_bind_extension_6 = ::ferroui_markup_xaml::markup_extensions::XBindExtension::__markup_new_1(path_6.clone());
@@ -1354,7 +1354,7 @@ pub fn build_x_bind_events_xaml(
     // x_bind_events.xaml(8,30) Click
     let path_4 = {
         let builder = ::ferroui_base::data::CompiledBindingPathBuilder::new();
-        let builder = rt::path_property(&builder, rt::class_markup(<::ferroui_markup_xaml_tests::support::x_bind::XBindPage as ::ferroui_base::StaticType>::TYPE), "Model", false, rt::markup_handle(<::ferroui_markup_xaml_tests::support::x_bind::XBindModel as ::ferroui_base::metadata::MarkupTyped>::MARKUP), false, false, false);
+        let builder = rt::typed_path_property(&builder, "Model", ::core::option::Option::Some(rt::markup_handle(<::ferroui_markup_xaml_tests::support::x_bind::XBindModel as ::ferroui_base::metadata::MarkupTyped>::MARKUP)), false, false, ::ferroui_markup_xaml_tests::support::x_bind::XBindPage::__markup_get_Model, ::core::option::Option::None);
         let builder = rt::path_event_handler(&builder, <::ferroui_markup_xaml_tests::support::x_bind::XBindModel as ::ferroui_base::metadata::MarkupTyped>::MARKUP, "Poke", |this, _arguments| { ::ferroui_markup_xaml_tests::support::x_bind::XBindModel::__markup_Poke_4(this); ::core::result::Result::Ok(::core::option::Option::None) });
         builder.build()
     };
@@ -1374,7 +1374,7 @@ pub fn build_x_bind_events_xaml(
     // x_bind_events.xaml(9,32) Click
     let path_5 = {
         let builder = ::ferroui_base::data::CompiledBindingPathBuilder::new();
-        let builder = rt::path_property(&builder, rt::class_markup(<::ferroui_markup_xaml_tests::support::x_bind::XBindPage as ::ferroui_base::StaticType>::TYPE), "Current", false, rt::markup_handle(<::ferroui_markup_xaml_tests::support::x_bind::XBindModel as ::ferroui_base::metadata::MarkupTyped>::MARKUP), false, false, false);
+        let builder = rt::typed_path_property(&builder, "Current", ::core::option::Option::Some(rt::markup_handle(<::ferroui_markup_xaml_tests::support::x_bind::XBindModel as ::ferroui_base::metadata::MarkupTyped>::MARKUP)), false, false, ::ferroui_markup_xaml_tests::support::x_bind::XBindPage::__markup_get_Current, ::core::option::Option::Some(::ferroui_markup_xaml_tests::support::x_bind::XBindPage::__markup_set_Current));
         let builder = rt::path_event_handler(&builder, <::ferroui_markup_xaml_tests::support::x_bind::XBindModel as ::ferroui_base::metadata::MarkupTyped>::MARKUP, "Poke", |this, _arguments| { ::ferroui_markup_xaml_tests::support::x_bind::XBindModel::__markup_Poke_4(this); ::core::result::Result::Ok(::core::option::Option::None) });
         builder.build()
     };
