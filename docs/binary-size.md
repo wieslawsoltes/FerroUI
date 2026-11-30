@@ -455,6 +455,11 @@ that looks types up by name itself enables the feature:
 ferroui-base = { workspace = true, features = ["type-tables"] }
 ```
 
+Since #1489 (section 4.34) `type-tables` is bounded reflection and registers no table of the
+framework; the tables are kept by `full-reflection`, which `full-themes` implies, so the run-time
+loader and the tools above keep them. An application that looks up by name types of the framework
+it neither registers nor uses enables `full-reflection` instead.
+
 | `samples/HelloWorld`, `dist`, macOS ARM64 | Size | Start-up (median of 9) |
 |---|---:|---:|
 | with the tables (before #566) | 50.78 MB | 214 ms |
@@ -799,7 +804,7 @@ Code that names a class creates it statically:
 The constructor is not registered when a class is initialised: the initialisation is reachable from
 the `TypeInfo` too, and would link every constructor again. Reflection over a class that nothing
 registered fails with an error that names the fix: `NavigationError::MissingConstructor` names
-`PageType::of` and `type-tables`.
+`PageType::of` and `type-tables` (`full-reflection` since #1489, section 4.34).
 
 | `samples/HelloWorld`, macOS ARM64 | before | after | Change |
 |---|---:|---:|---:|
@@ -1802,9 +1807,7 @@ Only what loads arbitrary markup needs all of them. #851 counted who turns them 
 #890 measured a switch that leaves them out (`--cfg ferroui_bounded_reflection`): the themed
 windows of the start-up gate, which link the tables through a dev-dependency without using them,
 went from 40.49 to 37.89 MB in `release` (-2.60 MB, -6.4 %) with start-up within the noise.
-#1489 makes that the default of `type-tables`. This section is the design; the first part of
-#1489 adds the opt-out (`full-reflection`) and the errors, and changes no build; the second part
-makes bounded reflection the default and measures it.
+#1489 makes that the default of `type-tables`.
 
 **Three modes.**
 
@@ -1895,7 +1898,7 @@ without using it, and for running a test suite in the bounded mode.
 4. Behaviour: every built-in feature works in XAML without an xmlns prefix: compiled markup does
    not depend on the mode, and the run-time loader keeps full reflection.
 
-**Results.** With the second part of #1489.
+**Results.** See the end of this section.
 
 ## 5. What an executable is made of
 
