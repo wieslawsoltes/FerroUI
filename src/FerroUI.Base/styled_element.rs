@@ -761,6 +761,18 @@ impl StyledElement {
 
     // --- initialization and styling ---------------------------------------
 
+    /// Updates native style frames in one reevaluation scope.
+    ///
+    /// Reusable controls can replace a contributing theme without exposing an
+    /// intermediate fallback value. Scopes nest, return the closure's result,
+    /// and end during unwinding. Explicit local writes and coercion retain
+    /// their usual immediate behavior; this is not a notification suspension.
+    pub fn with_styling_update<T>(&self, update: impl FnOnce() -> T) -> T {
+        self.values().begin_styling();
+        let _end_styling = EndStyling(self);
+        update()
+    }
+
     /// Applies styling to the control if the control is initialized and
     /// styling is not already applied.
     ///
@@ -1068,7 +1080,12 @@ impl StyledElement {
             self.apply_control_theme_core(&based_on, type_)?;
         }
 
-        theme.try_attach_checked(self, type_)?;
+        // The setters of a theme are for the control it is applied to. An element of its template
+        // takes the nested styles only: when the target type is a base class of that element,
+        // the setters (a `Template` above all) would replace the element's own theme.
+        if type_ == FrameType::Theme {
+            theme.try_attach_checked(self, type_)?;
+        }
 
         if theme.has_children() {
             match theme.candidates(self) {
