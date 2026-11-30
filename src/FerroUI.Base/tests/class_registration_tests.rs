@@ -526,7 +526,7 @@ fn a_type_becomes_known_by_name_when_it_is_initialised() {
     assert!(TypeInfo::registered_types().iter().any(|t| std::ptr::eq(*t, RegLeaf::TYPE)));
 }
 
-/// With the tables of types (`type-tables`) the runtime type of a class carries the constructor of
+/// With the tables of types (`full-reflection`) the runtime type of a class carries the constructor of
 /// its `new` (#612, B3).
 #[cfg(all(feature = "type-tables", not(ferroui_bounded_reflection)))]
 #[test]

@@ -1792,6 +1792,111 @@ whose source PR 1057 does not change (`simplify_dirty_rects`, the pixel loops of
 brush, the generic sort and hash helpers): the partition of the code moved, which `dist` (one
 unit, fat link-time optimisation) does not show.
 
+### 4.34 Bounded reflection is the default of the tables of types (#1489, #851)
+
+The tables of types (section 4.6) register every class, markup type, markup assembly and value
+type of every crate of the framework at start-up, and with them every default constructor
+(section 4.15). A live descriptor points at constructors, accessors, converters and other
+descriptors, so the tables keep every control: 12.56 MB of hello world in the review of #858.
+Only what loads arbitrary markup needs all of them. #851 counted who turns them on and why, and
+#890 measured a switch that leaves them out (`--cfg ferroui_bounded_reflection`): the themed
+windows of the start-up gate, which link the tables through a dev-dependency without using them,
+went from 40.49 to 37.89 MB in `release` (-2.60 MB, -6.4 %) with start-up within the noise.
+#1489 makes that the default of `type-tables`. This section is the design; the first part of
+#1489 adds the opt-out (`full-reflection`) and the errors, and changes no build; the second part
+makes bounded reflection the default and measures it.
+
+**Three modes.**
+
+| Mode | Built with | Found by name | Created by reflection |
+|---|---|---|---|
+| Compiled only | neither feature (hello world, todo-mvc, the WinUI gallery, the catalog) | what the application registered or used | what code registered (`TypeInfo::register_constructor`) |
+| Bounded reflection, the default | `ferroui-base/type-tables` | the same | the same |
+| Full reflection, the opt-out | `ferroui-base/full-reflection` (implied by `full-themes`) | every type of every crate the application registers | every class with a parameterless `new` |
+
+In the bounded mode `TypeInfo::register_table`, `MarkupType::register_table`,
+`MarkupAssembly::register_table` and `ValueTypes::register_table` do nothing, a `TypeInfo` keeps
+no default constructor, and value types register on first use (#566), exactly as without the
+feature. `type-tables` states that a crate looks types up by name; it no longer decides what the
+binary keeps. A type is in the bounded set when:
+- the application registered it: `TypeInfo::register_all`, `MarkupType::register_all`,
+  `MarkupAssembly::register`, and `TypeInfo::register_constructor` for a class it creates by
+  reflection; the `register_types()` of an application registers its own types this way, in
+  every mode;
+- the application used it: a class registers itself by name when it is initialised (its first
+  instance, its first property, a type check that initialises it), with its markup metadata.
+
+**What an application may still look up by name.**
+- **Markup.** Compiled markup resolves every type at build time against the type models of its
+  dependencies, the default XML namespace included, so a built-in type needs no xmlns prefix and
+  no table. The classes a reflection-binding path names (`$parent[TextBox]`,
+  `(DataValidationErrors.HasErrors)`) are carried by the namespace table of the document (section
+  4.6). The run-time XAML loader parses documents nobody compiled and finds any type by name: it
+  enables `full-themes`, and with it full reflection. So does everything that links it (hot
+  reload, the designer, `ferroui-view` with `xaml`, the catalog with `runtime-markup`).
+- **Bindings.** A path finds its members on the markup metadata of the value's own type
+  (`TypeInfo::markup` of the class and its bases), which comes with the class: no table. An
+  attached segment `(Owner.Property)` of a compiled document is resolved by the compiler; written
+  as text at run time, its owner must be in the bounded set.
+- **x:Bind.** Compiled to typed accessors; nothing is looked up by name.
+- **Behaviors.** Plain properties, methods and events by name on a value come from the metadata
+  of the value's type, routed events from the registry of the owner class: no table. The owner of
+  an attached property named by text (`ChangePropertyAction.PropertyName="(Grid.Row)"`) must be in
+  the bounded set; it nearly always is, as the target sits in a panel of that class.
+- **Storyboards.** The owner of `Storyboard.TargetProperty="(Grid.Row)"`, the same.
+- **Reflection of the catalog and the designer.** The catalog registers its own pages, view models
+  and converters with `register_all` in every mode; its run-time markup, hot reload and F12 tools
+  are features that bring full reflection. The designer, designer support, DevTools, Inspect,
+  Diagnostics and hot reload enable `full-themes`.
+- **The C ABI.** Its full mode (the feature `type-tables` of `ferroui-capi`) enables
+  `full-reflection`; its by-use mode (docs/c-abi.md, section 16) is unchanged.
+
+**How a type outside the bounded set is reported.** Never as a silent miss:
+- `ferroui_base::TypeNotFound` is the error of a lookup by name that found nothing. Its message
+  names the type and, in the bounded mode, says that the build uses bounded reflection, how to
+  register the type (`TypeInfo::register_all`) and that `full-reflection` opts out, with this
+  section; with full reflection it says that no registered crate declares the type.
+  `TypeInfo::FULL_REFLECTION` tells code which mode it is in.
+- The behaviors (`PropertyHelper`): reading, writing or animating `(Owner.Name)` whose owner is
+  not a known type fails with `TypeNotFound` in the bounded mode, where the reference returns
+  false for a property it cannot find. With full reflection the result is the reference's.
+- Storyboards: a property path whose owner is not a known type fails with `TypeNotFound` (and the
+  path), not with "no property".
+- A class created by reflection without a constructor: `TypeInfo::create_instance` returns
+  `None`, and the frame's `NavigationError::MissingConstructor` names `PageType::of` and
+  `full-reflection`.
+- `TypeInfo::find` and `TypeInfo::find_by_name` keep their `Option`, as the API of the 0.x
+  releases; the callers above turn a miss into the error.
+
+**The opt-out.** An application that finds by name types of the framework it neither registers
+nor uses (a plug-in host, a scripting bridge, its own loader of documents) enables full
+reflection:
+
+```toml
+ferroui-base = { version = "0.7", features = ["full-reflection"] }
+```
+
+`--cfg ferroui_bounded_reflection` (in `RUSTFLAGS`) still forces the bounded mode where a crate
+enables `full-reflection`: for measuring what the tables cost an application that links a tool
+without using it, and for running a test suite in the bounded mode.
+
+**The gates that decide the default.**
+1. Size: hello world, todo-mvc, the WinUI theme gallery and the catalog, `dist` and `release`,
+   `__text` and the stripped file, with Vello (no Skia), before and after; no growth. Then the
+   applications the change reaches: the behaviors gallery (bounded through the behaviors) and
+   the themed window under the cfg.
+2. Start-up: paired, `dist`, judged on the first frame drawn (the median and its 95 % interval
+   within +2 %), with "Window opened" reported: hello_window, Simple, Fluent and the catalog, 20
+   rounds and 60 more where needed. Start-up must not get slower.
+3. Tests: `ferroui-base`, `ferroui-markup-xaml`, `ferroui-controls`, the run-time XAML loader and
+   the behaviors' interactivity, each in the default mode and in the bounded mode (the cfg).
+   Under the cfg a suite may fail only where it looks types of the framework up by name by design
+   (the run-time loader); every such failure is listed.
+4. Behaviour: every built-in feature works in XAML without an xmlns prefix: compiled markup does
+   not depend on the mode, and the run-time loader keeps full reflection.
+
+**Results.** With the second part of #1489.
+
 ## 5. What an executable is made of
 
 ### 5.1 Sections (macOS, release, unstripped)
