@@ -2,6 +2,7 @@ import * as path from 'node:path';
 import type { AndroidBridge } from './androidBridge';
 import { buildAndroidApp, type AndroidArtifact } from './androidBuild';
 import { openAndroidProcess, type AndroidProcess } from './androidProcess';
+import { requireAndroidReady } from './androidReadiness';
 import type { AndroidSessionDebugger } from './androidSessionDebugger';
 import type { AndroidApp } from './androidTargets';
 import { MobileDevelopment } from './mobileDevelopment';
@@ -17,7 +18,10 @@ export class AndroidDevelopment extends MobileDevelopment<AndroidArtifact, Andro
             platform: 'Android',
             label: app.label,
             reloadOnSave: app.build?.reloadOnSave ?? false,
-            build: (active, starting) => buildAndroidApp(app, bridge, output, active, starting),
+            build: async (active, starting) => {
+                await requireAndroidReady(bridge, active);
+                return buildAndroidApp(app, bridge, output, active, starting);
+            },
             install: (artifact, active) => openAndroidProcess({ ...app, apkPath: artifact.apkPath }, bridge, 'run', active),
             owns: (process, active) => bridge.matches(app.packageId, process.receipt, active),
             running: async active => Boolean(await bridge.pid(app.packageId, active)),

@@ -265,6 +265,7 @@ export class AgentTools {
         if (tool === 'ferroui_ios_simulator_rebuild') return this.appSessions.simulators.rebuild(args.runtime as AppRuntime);
         if (tool === 'ferroui_ios_simulator_output') return { output: this.appSessions.simulators.recentOutput(args.runtime as AppRuntime, args.lines ?? 60) };
         if (tool === 'ferroui_ios_device_targets') return this.appSessions.iosDevices.targets((input as { folder?: string }).folder, signal);
+        if (tool === 'ferroui_ios_device_check') return this.appSessions.iosDevices.check(input as IosAppRun, signal);
         if (tool === 'ferroui_ios_device_run') return this.appSessions.iosDevices.open(input as IosAppRun, signal,
             args.debug ? { name: args.debug_configuration } : undefined);
         if (tool === 'ferroui_ios_device_attach') return this.appSessions.iosDevices.attach(input as IosDeviceAttachRequest, signal);
@@ -277,6 +278,7 @@ export class AgentTools {
             return { stopped: true };
         }
         if (tool === 'ferroui_android_targets') return this.appSessions.android.targets((input as { folder?: string }).folder, signal);
+        if (tool === 'ferroui_android_check') return this.appSessions.android.check((input as { device: string }).device, signal);
         if (tool === 'ferroui_android_run' || tool === 'ferroui_android_attach') {
             const run = tool === 'ferroui_android_run';
             return this.appSessions.android.open(input as AndroidRequest, run ? 'run' : 'attach', signal,

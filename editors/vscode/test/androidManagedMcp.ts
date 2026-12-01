@@ -65,8 +65,19 @@ export async function verifyAndroidDevelopment() {
     try {
         const request = { device: 'emulator-5450', profile: 'managed', folder: folder.uri.toString() };
         const mcpConfig = vscode.workspace.getConfiguration('ferroui.mcp');
+        const bootState = join(stage(), 'booting');
+        const check = async () => content<{ connection: { status: string } }>(
+            await invoke('ferroui_android_check', { device: request.device }));
+        writeFileSync(bootState, '');
+        assert.equal((await check()).connection.status, 'booting', 'Checking a target works with agent writes disabled');
         assert.ok((await invoke('ferroui_android_run', request)).isError, 'managed launches require agent write permission');
         await mcpConfig.update('allowWrites', true, vscode.ConfigurationTarget.Global);
+        const startingTooSoon = await invoke('ferroui_android_run', request);
+        assert.ok(startingTooSoon.isError);
+        assert.match(startingTooSoon.content[0]?.text ?? '', /finish starting/);
+        assert.equal(device().installations.length, 0);
+        unlinkSync(bootState);
+        assert.equal((await check()).connection.status, 'ready');
         const starting = content<RuntimeSummary>(await invoke('ferroui_android_run', request));
         runtime = starting.runtime;
         assert.equal(starting.available, false);
@@ -74,6 +85,13 @@ export async function verifyAndroidDevelopment() {
         const first = await accepted();
         assert.equal(first.pid, 4001);
         assert.equal(device().installations.length, 1);
+        writeFileSync(bootState, '');
+        content(await invoke('ferroui_android_rebuild', { runtime }));
+        await status('Android build failed');
+        assert.match(content<{ output: string }>(await invoke('ferroui_android_output', { runtime })).output, /finish starting/);
+        assert.equal((await current())?.generation, first.generation);
+        assert.equal(device().installations.length, 1);
+        unlinkSync(bootState);
         await save('notes/lib.rs', '// an unrelated Cargo package\n');
         await delay(650);
         assert.equal((await current())?.pid, first.pid);

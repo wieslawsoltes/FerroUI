@@ -321,6 +321,8 @@ Add a profile to the workspace folder’s `.vscode/settings.json`. Match the bun
 
 FerroUI installs the bundle on the chosen device when the profile includes `appPath`. Omit `appPath` to use the development app already installed on the device. Quit any running copy before launching so Xcode can connect the app’s console.
 
+Choose **Open Mobile App → Check iOS Device** in **App Sessions** to verify a device and app profile before running it. The check reports whether Xcode can query the device, whether the selected app is installed or running, and whether the workspace Mac has the `inetcat` helper for USB inspection. It includes paired devices that need to reconnect or enable Developer Mode. The command reads these details while your app continues running. [Apple device management](https://developer.apple.com/documentation/xcode/managing-your-simulated-and-physical-devices-in-device-hub) · [Check a device with MCP](reference.md#run-an-ios-device-app-with-mcp)
+
 1. Choose **Open Mobile App** in **App Sessions**, then **Run iOS Device App**. Select the profile and a connected device. Live App opens after the app acknowledges the launch and returns a native frame.
 2. Pick a window, inspect the visual tree, or switch to **Interact** to send input when the app permits it. A session belongs to the chosen device and bundle. **Show App Output** opens that session’s console.
 3. Choose **Stop or Disconnect This App** to stop the app started by that session. To deploy a new build, stop the session, replace the signed bundle, and run the profile again.
@@ -339,6 +341,8 @@ Connect the paired development device to the workspace Mac over USB. Install the
 #### Build and redeploy from Cargo on an iPhone or iPad
 
 Install the `aarch64-apple-ios` Rust target on the workspace Mac. Use an Apple Development certificate with its private key and an iOS development provisioning profile that includes the bundle identifier and selected device. Run `security find-identity -v -p codesigning` to find the certificate fingerprint for `build.signing.identity`. [Apple provisioning profiles](https://developer.apple.com/documentation/technotes/tn3125-inside-code-signing-provisioning-profiles)
+
+Each build checks the selected device through Xcode before starting Cargo. If the device stops responding, FerroUI retains the accepted app generation and reports the failure in **Show App Output**. Reconnect and unlock the device, then use **Rebuild This App** to retry.
 
 Use `build` in place of `appPath`. This example selects Contact Review from a FerroUI checkout. Use your certificate fingerprint, profile path, and bundle identifier.
 
@@ -407,6 +411,10 @@ Install Android SDK Platform Tools on the workspace host. Start an emulator or a
 rustup target add aarch64-linux-android
 scripts/android/apk.sh inspector
 ```
+
+Choose **Open Mobile App → Check Android Device** in **App Sessions**, or **FerroUI: Check Android Device** in the Command Palette, to check the selected device’s connection and boot status. Launch, attach, and source rebuild check that Android has finished starting. A failed rebuild check reports the device condition in **Show App Output** and retains the accepted app generation. [Android Debug Bridge](https://developer.android.com/tools/adb)
+
+![VS Code's Android Device Check reports a booted emulator and its ADB identity](../images/vscode-android-device-check.png)
 
 Add a profile to the owning workspace folder. Set `apkPath` to install the built APK when you run it. Leave it out to run the installed app. For a custom Android activity, set `activity` to its name. The default launches `org.ferroui.android.FerroMainActivity`.
 

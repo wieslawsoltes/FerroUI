@@ -11,19 +11,20 @@ export const deviceRecord = {
     deviceProperties: { name: 'Test iPhone', osVersionNumber: '26.4', developerModeStatus: 'enabled' },
     connectionProperties: { pairingState: 'paired', tunnelState: 'disconnected', transportType: 'wired' },
 };
-export const readyDevice = { id: deviceId, name: 'Test iPhone', system: 'iOS 26.4', status: 'ready' };
+export const testDevice = { id: deviceId, name: 'Test iPhone', system: 'iOS 26.4', status: 'connectable' };
 
 export async function createIosDeviceFixture(scratch: string) {
     const executable = join(scratch, 'xcrun');
     const helper = join(scratch, 'device.cjs');
-    const state = { signaled: join(scratch, 'signal'), installed: join(scratch, 'installed'), running: join(scratch, 'running') };
+    const state = { signaled: join(scratch, 'signal'), installed: join(scratch, 'installed'),
+        running: join(scratch, 'running'), unreachable: join(scratch, 'unreachable') };
     const quote = (value: string) => "'" + value.replaceAll("'", "'\\''") + "'";
     await writeFile(executable, `#!/bin/sh\nELECTRON_RUN_AS_NODE=1 exec ${quote(process.execPath)} ${quote(helper)} "$@"\n`, { mode: 0o700 });
     await writeFile(helper, consoleFixture(state));
     return { executable, ...state };
 }
 
-function consoleFixture(state: { signaled: string; installed: string; running: string }): string {
+function consoleFixture(state: { signaled: string; installed: string; running: string; unreachable: string }): string {
     return `
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
@@ -37,6 +38,7 @@ if (args[1] === 'list') {
     report({ devices: [${JSON.stringify(deviceRecord)}] });
 } else if (args[2] === 'info') {
     assert.deepEqual(args.slice(4, 6), ['--device', ${JSON.stringify(deviceId)}]);
+    if (fs.existsSync(state.unreachable)) process.exit(1);
     if (args[3] === 'apps') {
         assert.deepEqual(args.slice(6, 9), ['--bundle-id', ${JSON.stringify(deviceBundleId)}, '--include-default-apps']);
         const apps = fs.existsSync(state.installed) ? [{ bundleIdentifier: ${JSON.stringify(deviceBundleId)}, url: appUrl }] : [];

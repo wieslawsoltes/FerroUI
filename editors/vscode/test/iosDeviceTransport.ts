@@ -1,33 +1,50 @@
 import { strict as assert } from 'node:assert';
-import { mkdtemp, readFile, rm } from 'node:fs/promises';
+import { mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { IosDeviceBridge, deviceInventory } from '../src/iosDeviceBridge';
 import { launchIosDeviceApp } from '../src/iosDeviceProcess';
+import { inspectIosDeviceApp } from '../src/iosDeviceReadiness';
 import { RuntimeClient } from '../src/runtimeClient';
 
-import { createIosDeviceFixture, deviceFrame as png, deviceProfile as profile, deviceRecord as record, readyDevice as ready } from './iosDeviceFixture';
+import { createIosDeviceFixture, deviceFrame as png, deviceProfile as profile, deviceRecord as record, testDevice } from './iosDeviceFixture';
 
 export async function verifyIosDeviceTransport(): Promise<void> {
     const devices = deviceInventory({ devices: [
         record,
+        { ...record, connectionProperties: { pairingState: 'paired', tunnelState: 'connected' } },
         { ...record, connectionProperties: { pairingState: 'paired', tunnelState: 'unavailable' } },
         { ...record, connectionProperties: { pairingState: 'unpaired' } },
         { ...record, deviceProperties: { ...record.deviceProperties, developerModeStatus: 'disabled' } },
         { ...record, hardwareProperties: { platform: 'watchOS' } },
         { ...record, identifier: 'invalid-id' },
     ] });
-    assert.deepEqual(devices.map(device => device.status), ['ready', 'unavailable', 'unpaired', 'developerMode']);
-    assert.deepEqual(devices[0], ready);
+    assert.deepEqual(devices.map(device => device.status), ['connectable', 'ready', 'unavailable', 'unpaired', 'developerMode']);
+    assert.deepEqual(devices[0], testDevice);
     assert.throws(() => deviceInventory({}), /CoreDevice inventory/);
     if (process.platform === 'win32') return;
 
     const scratch = await mkdtemp(join(tmpdir(), 'ferroui-coredevice-test-'));
     const signal = AbortSignal.timeout(8000);
     try {
-        const { executable, signaled } = await createIosDeviceFixture(scratch);
-        const [device] = await new IosDeviceBridge(executable).devices(signal);
-        assert.deepEqual(device, ready);
+        const { executable, signaled, installed, running, unreachable } = await createIosDeviceFixture(scratch);
+        const bridge = new IosDeviceBridge(executable);
+        const [device] = await bridge.devices(signal);
+        assert.deepEqual(device, testDevice);
+        const check = () => inspectIosDeviceApp(bridge, device, profile.bundleId, signal);
+        assert.deepEqual(await check(), {
+            status: 'ready', detail: 'Xcode reached the selected device.', installed: false, running: false,
+        });
+        await writeFile(installed, 'installed');
+        await writeFile(running, '9421');
+        assert.deepEqual(await check(), {
+            status: 'ready', detail: 'Xcode reached the selected device.', installed: true, running: true,
+        });
+        await writeFile(unreachable, '');
+        const missing = await check();
+        assert.equal(missing.status, 'unreachable');
+        assert.match(missing.detail, /Xcode could not query Test iPhone/);
+        await Promise.all([rm(installed), rm(running), rm(unreachable)]);
 
         const log: string[] = [];
         const output = { append: (line: string) => log.push(line), appendLine: (line: string) => log.push(line) };

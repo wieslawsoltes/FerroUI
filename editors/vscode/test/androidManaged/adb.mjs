@@ -1,4 +1,4 @@
-import { readFileSync, renameSync, writeFileSync } from 'node:fs';
+import { existsSync, readFileSync, renameSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 const root = process.env.FERROUI_MANAGED_TEST_DIR;
 const file = join(root, 'device.json');
@@ -30,8 +30,10 @@ else if (outer === 'install' && args.includes(packageId)) {
         delete state.forwards[rest[0].slice(4)];
         save();
     }
-} else if (outer === 'shell' && operation === 'getprop') console.log('arm64-v8a,armeabi-v7a');
-else if (outer === 'shell' && operation === 'run-as' && rest[0] === packageId) console.log('10223');
+} else if (outer === 'shell' && operation === 'getprop') {
+    if (rest[0] === 'sys.boot_completed') console.log(existsSync(join(root, 'booting')) ? '0' : '1');
+    else console.log('arm64-v8a,armeabi-v7a');
+} else if (outer === 'shell' && operation === 'run-as' && rest[0] === packageId) console.log('10223');
 else if (outer === 'shell' && operation === 'pidof') {
     if (state.pid) console.log(state.pid);
 } else if (outer === 'shell' && operation === 'am' && args.includes(packageId + '/org.ferroui.android.FerroMainActivity')) {

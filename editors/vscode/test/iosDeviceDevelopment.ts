@@ -91,6 +91,15 @@ export async function verifyIosDeviceDevelopment(): Promise<void> {
         await until(() => generation === 1);
         assert.equal(await installed(), 'first');
         const first = development.current!;
+        await writeFile(fixture.unreachable, '');
+        development.rebuild();
+        await until(() => status === 'iOS device build failed');
+        assert.equal(builds, 1, 'A stale device route prevents any new Cargo build.');
+        assert.equal(development.current, first);
+        assert.equal(generation, 1);
+        assert.equal(detaches, 1);
+        await rm(fixture.unreachable);
+
         revision = 'signing-failed';
         development.observe(join(root, 'View.xaml'), () => '<Button />');
         await until(() => status === 'iOS device build failed');

@@ -7,9 +7,9 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { attachIosDeviceInspector, watchIosDeviceInspector, type IosDeviceAttachment } from '../src/iosDeviceAttachment';
 import { RuntimeClient } from '../src/runtimeClient';
-import { deviceFrame, deviceProfile, readyDevice } from './iosDeviceFixture';
+import { deviceFrame, deviceProfile, testDevice } from './iosDeviceFixture';
 
-const device = { ...readyDevice, status: 'ready' as const, udid: '00008110-0123456789ABCDEF' };
+const device = { ...testDevice, status: 'ready' as const, udid: '00008110-0123456789ABCDEF' };
 const credentials = { port: 54_321, token: 'a'.repeat(64) };
 const pid = 9421;
 const instance = 'b'.repeat(32);

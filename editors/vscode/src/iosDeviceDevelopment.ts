@@ -2,6 +2,7 @@ import type { IosBundle } from './iosBuild';
 import type { IosDevice, IosDeviceBridge } from './iosDeviceBridge';
 import { buildIosDeviceApp } from './iosDeviceBuild';
 import { launchIosDeviceApp, type IosDeviceProcess } from './iosDeviceProcess';
+import { inspectIosDeviceApp } from './iosDeviceReadiness';
 import type { IosDeviceApp } from './iosDeviceTargets';
 import { MobileDevelopment } from './mobileDevelopment';
 import type { ReloadDebugger } from './reloadDebugger';
@@ -31,7 +32,11 @@ export function iosDeviceDevelopment(options: DeviceDeployment,
         label: app.label,
         reloadOnSave: app.build?.reloadOnSave ?? false,
         installTimeoutMs: 95_000,
-        build: (signal, starting) => buildApp(app, device, output, signal, starting),
+        build: async (signal, starting) => {
+            const state = await inspectIosDeviceApp(bridge, device, app.bundleId, signal);
+            if (state.status !== 'ready') throw new Error(state.detail);
+            return buildApp(app, device, output, signal, starting);
+        },
         owns: async (process, signal) => !process.console.hasExited && (await processes(signal)).includes(process.pid),
         running: async signal => (await processes(signal)).length > 0,
         beforeInstall: async () => { await options.debugger()?.detachForReplacement(); },

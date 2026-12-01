@@ -2,6 +2,7 @@ import { setTimeout as delay } from 'node:timers/promises';
 import * as vscode from 'vscode';
 import { AndroidBridge, androidBridgePath, androidDevices } from './androidBridge';
 import { AndroidDevelopment } from './androidDevelopment';
+import { inspectAndroidDevice, requireAndroidReady } from './androidReadiness';
 import { openAndroidProcess, type AndroidProcess } from './androidProcess';
 import { AndroidSessionDebugger } from './androidSessionDebugger';
 import { androidProfiles, type AndroidApp, type AndroidMode, type AndroidRequest } from './androidTargets';
@@ -48,10 +49,20 @@ export class AndroidSessions implements vscode.Disposable {
     async targets(folder: string | undefined, signal: AbortSignal) {
         const active = this.requireWorkspace(signal);
         const profiles = androidProfiles(folder);
-        const executable = await androidBridgePath(active);
-        return { devices: await androidDevices(executable, active), apps: profiles.map(({ apkPath, symbolFiles, build, ...profile }) => ({
+        const { devices } = await this.inventory(active);
+        return { devices, apps: profiles.map(({ apkPath, symbolFiles, build, ...profile }) => ({
             ...profile, installsApk: apkPath !== undefined || build !== undefined, buildsApk: Boolean(build),
         })) };
+    }
+
+    async devices(signal: AbortSignal) {
+        return (await this.inventory(this.requireWorkspace(signal))).devices;
+    }
+
+    async check(id: string, signal: AbortSignal) {
+        const active = this.requireWorkspace(signal);
+        const bridge = await this.device(id, active);
+        return { device: bridge.device, connection: await inspectAndroidDevice(bridge, active) };
     }
 
     async open(request: AndroidRequest, mode: AndroidMode, signal: AbortSignal, debug?: MobileLaunchDebug): Promise<RuntimeSummary> {
@@ -65,9 +76,9 @@ export class AndroidSessions implements vscode.Disposable {
         const timeout = AbortSignal.timeout(30_000);
         const active = AbortSignal.any([requested, timeout]);
         active.throwIfAborted();
-        const executable = await androidBridgePath(active);
-        const device = (await androidDevices(executable, active)).find(device => device.id === request.device);
-        if (device?.status !== 'device') throw new Error('Choose an Android device authorized in ADB.');
+        const bridge = await this.device(request.device, active);
+        await requireAndroidReady(bridge, active);
+        const { device } = bridge;
         active.throwIfAborted();
 
         const key = `${device.id}:${app.packageId}`;
@@ -89,7 +100,7 @@ export class AndroidSessions implements vscode.Disposable {
             throw new Error('Close the current Android session for this package and device before starting another.');
         }
 
-        const session: Session = { app, mode, bridge: new AndroidBridge(executable, device), stop: new AbortController() };
+        const session: Session = { app, mode, bridge, stop: new AbortController() };
         this.sessions.set(key, session);
         try {
             if (configuration) this.debugger(session).prepare(folder, configuration);
@@ -115,6 +126,18 @@ export class AndroidSessions implements vscode.Disposable {
             }
             throw error;
         }
+    }
+
+    private async device(id: string, signal: AbortSignal): Promise<AndroidBridge> {
+        const { executable, devices } = await this.inventory(signal);
+        const selected = devices.find(device => device.id === id);
+        if (!selected) throw new Error('Choose a device from the current Android ADB inventory.');
+        return new AndroidBridge(executable, selected);
+    }
+
+    private async inventory(signal: AbortSignal) {
+        const executable = await androidBridgePath(signal);
+        return { executable, devices: await androidDevices(executable, signal) };
     }
 
     async stop(runtime: AppRuntime): Promise<void> {

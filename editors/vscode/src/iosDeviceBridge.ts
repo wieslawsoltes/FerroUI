@@ -15,7 +15,7 @@ export interface IosDevice {
     id: string;
     name: string;
     system: string;
-    status: 'ready' | 'unpaired' | 'developerMode' | 'unavailable';
+    status: 'ready' | 'connectable' | 'unpaired' | 'developerMode' | 'unavailable';
     udid?: string;
 }
 
@@ -40,8 +40,9 @@ export function deviceInventory(value: unknown): IosDevice[] {
         const udid = device?.hardwareProperties?.udid;
         const status: IosDevice['status'] = connection?.pairingState !== 'paired' ? 'unpaired'
             : properties.developerModeStatus !== 'enabled' ? 'developerMode'
-            : connection.tunnelState === 'connected' || connection.tunnelState === 'disconnected' && typeof connection.transportType === 'string'
-                ? 'ready' : 'unavailable';
+            : connection.tunnelState === 'connected' ? 'ready'
+            : connection.tunnelState === 'disconnected' && typeof connection.transportType === 'string' && connection.transportType.trim()
+                ? 'connectable' : 'unavailable';
         return [{ id, name: properties.name, system: typeof version === 'string' ? `${platform} ${version}` : platform, status,
             ...(typeof udid === 'string' && /^[A-F0-9-]{16,64}$/i.test(udid) ? { udid } : {}) }];
     });
@@ -72,11 +73,21 @@ export class IosDeviceBridge {
     }
 
     async appProcesses(device: IosDevice, bundleId: string, signal: AbortSignal): Promise<number[]> {
+        return (await this.appState(device, bundleId, signal)).processes;
+    }
+
+    async appState(device: IosDevice, bundleId: string, signal: AbortSignal): Promise<{ installed: boolean; processes: number[] }> {
         const destination = ['--device', device.id];
-        const apps = await this.command(['device', 'info', 'apps', ...destination, '--bundle-id', bundleId, '--include-default-apps'], 8_000, signal);
-        const bundle = installedDeviceBundle(apps, bundleId);
-        if (!bundle) return [];
-        return deviceAppProcesses(await this.command(['device', 'info', 'processes', ...destination], 8_000, signal), bundle);
+        try {
+            const apps = await this.command(['device', 'info', 'apps', ...destination, '--bundle-id', bundleId, '--include-default-apps'], 8_000, signal);
+            const bundle = installedDeviceBundle(apps, bundleId);
+            if (!bundle) return { installed: false, processes: [] };
+            const processes = await this.command(['device', 'info', 'processes', ...destination], 8_000, signal);
+            return { installed: true, processes: deviceAppProcesses(processes, bundle) };
+        } catch (error) {
+            signal.throwIfAborted();
+            throw new Error(`Xcode could not query ${device.name}. Unlock the device and check its connection in Xcode.`, { cause: error });
+        }
     }
 
     private async command(args: string[], timeout: number, signal: AbortSignal): Promise<unknown> {

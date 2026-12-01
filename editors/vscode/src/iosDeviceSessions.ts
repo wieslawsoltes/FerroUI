@@ -6,6 +6,7 @@ import { attachIosDeviceInspector, iosInspectorCredentials, watchIosDeviceInspec
 import { IosDeviceBridge, type IosDevice } from './iosDeviceBridge';
 import { iosDeviceDevelopment } from './iosDeviceDevelopment';
 import { launchIosDeviceApp, type IosDeviceProcess } from './iosDeviceProcess';
+import { describeIosDevice, inspectIosDeviceApp, iosDeviceRoute } from './iosDeviceReadiness';
 import { iosDeviceApp, iosDeviceApps, type IosDeviceApp } from './iosDeviceTargets';
 import { iosUsbTool } from './iosDeviceUsb';
 import type { MobileDevelopment } from './mobileDevelopment';
@@ -64,7 +65,25 @@ export class IosDeviceSessions implements vscode.Disposable {
             id, bundleId, label, folder, installsBundle: bundlePath !== undefined || build !== undefined, buildsBundle: !!build,
         }));
         const devices = await this.bridge.devices(AbortSignal.any([signal, this.lifetime.signal]));
-        return { supported: true, devices: devices.map(({ id, name, system, status }) => ({ id, name, system, status })), apps };
+        return { supported: true, devices: devices.map(describeIosDevice), apps };
+    }
+
+    async check(request: IosAppRun, signal: AbortSignal) {
+        this.requireWorkspace();
+        const active = AbortSignal.any([signal, this.lifetime.signal]);
+        const app = iosDeviceApp(request);
+        const device = await this.findDevice(request.device, active);
+        const [connection, usbHelper] = await Promise.all([
+            inspectIosDeviceApp(this.bridge, device, app.bundleId, active),
+            this.usbExecutable(active).then(
+                () => ({ available: true, detail: 'inetcat is available on the workspace Mac.' }),
+                error => {
+                    active.throwIfAborted();
+                    return { available: false, detail: error instanceof Error ? error.message : String(error) };
+                }),
+        ]);
+        return { device: describeIosDevice(device), profile: app.id, bundleId: app.bundleId,
+            installsBundle: Boolean(app.bundlePath || app.build), connection, usbHelper };
     }
 
     async open(request: IosAppRun, signal: AbortSignal, debug?: MobileLaunchDebug): Promise<RuntimeSummary> {
@@ -134,8 +153,7 @@ export class IosDeviceSessions implements vscode.Disposable {
     }
 
     private async startAttachment(key: string, launch: Launch, request: IosDeviceAttachRequest, signal: AbortSignal): Promise<RuntimeSummary> {
-        const configured = vscode.workspace.getConfiguration('ferroui.iosDevice').get<string>('inetcatPath', '');
-        const executable = await iosUsbTool(configured, signal);
+        const executable = await this.usbExecutable(signal);
         const attachment = launch.attachment = await attachIosDeviceInspector(this.bridge, launch.device, launch.app, request, executable, signal);
         signal.throwIfAborted();
         const runtime = this.publish(launch, attachment.pid, attachment.endpoint, true);
@@ -152,9 +170,20 @@ export class IosDeviceSessions implements vscode.Disposable {
         return runtime;
     }
 
+    private usbExecutable(signal: AbortSignal): Promise<string> {
+        const configured = vscode.workspace.getConfiguration('ferroui.iosDevice').get<string>('inetcatPath', '');
+        return iosUsbTool(configured, signal);
+    }
+
     private async start(key: string, launch: Launch, signal: AbortSignal): Promise<RuntimeSummary> {
         const { app, device, output } = launch;
         if (app.bundlePath) output.appendLine(`Installing ${app.label}`);
+        else {
+            const state = await inspectIosDeviceApp(this.bridge, device, app.bundleId, signal);
+            if (state.status !== 'ready') throw new Error(state.detail);
+            if (state.running) throw new Error(`Quit the running ${app.label} app before starting a new iOS device session.`);
+            if (!state.installed) throw new Error(`Install ${app.label} or set appPath in its iOS device profile.`);
+        }
         await this.bridge.install(device, app, signal);
         output.appendLine(`Starting ${app.label}`);
         const process = launch.process = await launchIosDeviceApp(this.bridge.executable, device, app, output, signal);
@@ -198,10 +227,17 @@ export class IosDeviceSessions implements vscode.Disposable {
         return launch;
     }
 
-    private async readyDevice(id: string, signal: AbortSignal): Promise<IosDevice> {
+    private async findDevice(id: string, signal: AbortSignal): Promise<IosDevice> {
         const device = (await this.bridge.devices(signal)).find(item => item.id.toLowerCase() === id.toLowerCase());
         signal.throwIfAborted();
-        if (device?.status !== 'ready') throw new Error('Choose a connected, paired iPhone or iPad with Developer Mode enabled.');
+        if (!device) throw new Error('Choose an iPhone or iPad from the current Xcode device inventory.');
+        return device;
+    }
+
+    private async readyDevice(id: string, signal: AbortSignal): Promise<IosDevice> {
+        const device = await this.findDevice(id, signal);
+        const blocked = iosDeviceRoute(device);
+        if (blocked) throw new Error(blocked.detail);
         return device;
     }
 

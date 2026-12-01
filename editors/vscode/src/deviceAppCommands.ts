@@ -1,9 +1,10 @@
 import * as vscode from 'vscode';
 import type { AndroidSessions } from './androidSessions';
 import { hasAndroidProfiles, type AndroidMode, type AndroidRequest } from './androidTargets';
-import { connectApp } from './connectApp';
+import { connectApp, withAppTarget } from './connectApp';
 import type { IosAppRun } from './iosAppProfiles';
 import { iosInspectorCredentials, type IosDeviceAttachRequest } from './iosDeviceAttachment';
+import { iosDeviceRoute } from './iosDeviceReadiness';
 import type { IosDeviceSessions } from './iosDeviceSessions';
 import { hasIosDeviceProfiles } from './iosDeviceTargets';
 import type { IosSimulatorSessions } from './iosSimulatorSessions';
@@ -25,6 +26,15 @@ export class DeviceAppCommands implements vscode.Disposable {
             vscode.workspace.onDidChangeWorkspaceFolders(context),
             vscode.workspace.onDidChangeConfiguration(event => { if (event.affectsConfiguration('ferroui.android.apps')) context(); }),
             vscode.commands.registerCommand('ferroui.appSessions.mobile', () => this.chooseAction()),
+            vscode.commands.registerCommand('ferroui.iosDevice.check', (selection?: IosAppRun) => this.checkIosDevice(selection)),
+            vscode.commands.registerCommand('ferroui.android.check', (device?: string) =>
+                withAppTarget('Checking Android device', () => device ?? this.chooseAndroidDevice(),
+                    (id, signal) => this.android.check(id, signal), async ({ device, connection }) => {
+                        await vscode.window.showQuickPick([
+                            { label: `$(${connection.status === 'ready' ? 'pass' : 'warning'}) ADB connection`, detail: connection.detail },
+                            { label: '$(device-mobile) ' + (device.emulator ? 'Emulator' : 'Device'), detail: device.id },
+                        ], { title: `Android Device Check · ${device.name}` });
+                    })),
             ...(['run', 'debug'] as const).map(mode => vscode.commands.registerCommand(`ferroui.iosSimulator.${mode}`, (selection?: IosSimulatorRun) =>
                 connectApp('Starting the iOS simulator app', () => selection ?? this.chooseIosApp(mode),
                     (request, signal) => this.ios.start(request, signal, mode === 'debug' ? { interactive: true } : undefined), open))),
@@ -51,11 +61,13 @@ export class DeviceAppCommands implements vscode.Disposable {
             { label: 'Run iOS Device App', command: 'ferroui.iosDevice.run' },
             { label: 'Run and Debug iOS Device App', command: 'ferroui.iosDevice.debug' },
             { label: 'Attach to iOS Device App', command: 'ferroui.iosDevice.attach' },
+            { label: 'Check iOS Device', command: 'ferroui.iosDevice.check' },
         );
         if (hasAndroidProfiles()) actions.push(
             { label: 'Run Android App', command: 'ferroui.android.run' },
             { label: 'Run and Debug Android App', command: 'ferroui.android.debug' },
             { label: 'Attach to Android App', command: 'ferroui.android.attach' },
+            { label: 'Check Android Device', command: 'ferroui.android.check' },
         );
         const action = actions.length === 1 ? actions[0]
             : await vscode.window.showQuickPick(actions, { title: 'Open Mobile App', placeHolder: 'Choose a device workflow' });
@@ -96,22 +108,49 @@ export class DeviceAppCommands implements vscode.Disposable {
         if (device) return { device: device.device.id, profile: app.app.id, folder: app.app.folder };
     }
 
-    private async chooseIosDeviceApp(mode: 'run' | 'debug' | 'attach'): Promise<IosAppRun | undefined> {
+    private async chooseAndroidDevice(): Promise<string | undefined> {
+        const devices = await this.android.devices(AbortSignal.timeout(12_000));
+        if (!devices.length) throw new Error('Connect a device or start an emulator to check it in ADB.');
+        const selected = await vscode.window.showQuickPick(devices.map(device => ({
+            label: device.name, description: device.status, detail: device.id, device,
+        })), { title: 'Check Android Device', matchOnDescription: true, matchOnDetail: true });
+        return selected?.device.id;
+    }
+
+    private async chooseIosDeviceApp(mode: 'run' | 'debug' | 'attach' | 'check'): Promise<IosAppRun | undefined> {
         if (!hasIosDeviceProfiles()) throw new Error('Add a launch profile to ferroui.iosDevice.apps in Workspace Settings.');
         const { supported, devices, apps } = await this.devices.targets(undefined, AbortSignal.timeout(10_000));
         if (!supported) throw new Error('iOS device sessions require a macOS workspace host.');
-        const available = devices.filter(device => device.status === 'ready');
+        const available = mode === 'check' ? devices : devices.filter(device => !iosDeviceRoute(device));
         if (!available.length) throw new Error('Connect an iPhone or iPad with Developer Mode enabled in Xcode’s Devices and Simulators window.');
         const app = await vscode.window.showQuickPick(apps.map(app => ({
             label: app.label, description: mode !== 'attach' && app.buildsBundle ? 'Build and sign from Cargo' : app.bundleId,
             detail: vscode.Uri.parse(app.folder).fsPath, app,
-        })), { title: { run: 'Run iOS Device App', debug: 'Run and Debug iOS Device App', attach: 'Attach to iOS Device App' }[mode],
+        })), { title: { run: 'Run iOS Device App', debug: 'Run and Debug iOS Device App', attach: 'Attach to iOS Device App', check: 'Check iOS Device' }[mode],
             placeHolder: 'Choose the configured app' });
         if (!app) return;
         const device = await vscode.window.showQuickPick(available.map(device => ({
-            label: device.name, description: device.system, detail: device.id, device,
+            label: device.name, description: device.system,
+            detail: iosDeviceRoute(device)?.detail ?? (device.status === 'connectable' ? `${device.id} · Check Xcode connection` : device.id),
+            device,
         })), { title: 'Select an iOS Device', placeHolder: 'Choose the app’s device', matchOnDescription: true, matchOnDetail: true });
         if (device) return { device: device.device.id, profile: app.app.id, folder: app.app.folder };
+    }
+
+    private checkIosDevice(selection?: IosAppRun): Promise<void> {
+        return withAppTarget('Checking iOS device', () => selection ?? this.chooseIosDeviceApp('check'),
+            (request, signal) => this.devices.check(request, signal), async result => {
+                const { connection, usbHelper, installsBundle } = result;
+                const app = connection.status !== 'ready' ? 'Check the connection to read this app’s status.'
+                    : connection.running ? 'The app is running.'
+                    : connection.installed ? 'Installed and stopped.'
+                    : installsBundle ? 'The selected profile installs the app on launch.' : 'Install the app or set appPath in this profile.';
+                await vscode.window.showQuickPick([
+                    { label: `$(${connection.status === 'ready' ? 'pass' : 'warning'}) Xcode connection`, detail: connection.detail },
+                    { label: `$(package) ${result.bundleId}`, detail: app },
+                    { label: '$(plug) USB inspector helper', detail: usbHelper.detail },
+                ], { title: `iOS Device Check · ${result.device.name}` });
+            });
     }
 
     private async chooseIosAttachment(): Promise<IosDeviceAttachRequest | undefined> {

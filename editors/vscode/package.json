@@ -178,10 +178,22 @@
         "icon": "$(plug)"
       },
       {
+        "command": "ferroui.iosDevice.check",
+        "title": "Check iOS Device",
+        "category": "FerroUI",
+        "icon": "$(pulse)"
+      },
+      {
         "command": "ferroui.appSessions.mobile",
         "title": "Open Mobile App",
         "category": "FerroUI",
         "icon": "$(device-mobile)"
+      },
+      {
+        "command": "ferroui.android.check",
+        "title": "Check Android Device",
+        "category": "FerroUI",
+        "icon": "$(pulse)"
       },
       {
         "command": "ferroui.android.run",
@@ -943,11 +955,19 @@
           "when": "isWorkspaceTrusted && ferroui.iosDeviceHost"
         },
         {
+          "command": "ferroui.iosDevice.check",
+          "when": "isWorkspaceTrusted && ferroui.iosDeviceHost"
+        },
+        {
           "command": "ferroui.appSessions.mobile",
           "when": "isWorkspaceTrusted && ferroui.mobileAppProfiles"
         },
         {
           "command": "ferroui.android.run",
+          "when": "isWorkspaceTrusted"
+        },
+        {
+          "command": "ferroui.android.check",
           "when": "isWorkspaceTrusted"
         },
         {
