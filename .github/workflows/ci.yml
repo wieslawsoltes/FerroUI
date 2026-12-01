@@ -805,7 +805,16 @@ jobs:
           FERROUI_SMOKE_EXIT_MS: 120000
           RUST_BACKTRACE: 1
         run: |
-          cargo build --locked -p control-catalog-desktop
+          build_log="$RUNNER_TEMP/control-catalog-build.log"
+          if ! cargo build --locked -p control-catalog-desktop 2>&1 | tee "$build_log"; then
+            # A failed release-asset redirect can make the binding fall back to a Skia source build.
+            if ! grep -Fq 'DOWNLOAD AND INSTALL FAILED' "$build_log" ||
+               ! grep -Fq 'The requested URL returned error: 618' "$build_log"; then
+              exit 1
+            fi
+            echo '::warning::The Skia binary download returned HTTP 618. Retrying the catalog build once.'
+            cargo build --locked -p control-catalog-desktop
+          fi
           result=0
           for mode in software angle; do
             echo "::group::The catalog with the rendering mode $mode"
