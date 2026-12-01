@@ -37,7 +37,7 @@ use std::time::{Duration, Instant};
 
 use crate::model_set::ModelSet;
 use crate::xaml_metadata::XamlMetadata;
-use crate::scanner::{scan_crate, Scan, ScanOptions, Severity};
+use crate::scanner::{scan_crate_with_authored_symbols, Scan, ScanOptions, Severity};
 
 /// The file below `OUT_DIR` a run writes its cost to ([`ScanReport`]).
 pub const SCAN_REPORT_FILE: &str = "xamlmeta-scan.txt";
@@ -296,7 +296,9 @@ impl Export {
             Err(error) => return Outcome { lines, errors: vec![error] },
         };
         let started = Instant::now();
-        let scan = scan_crate(&ScanOptions::new(&self.crate_name, root).with_dependencies(models).with_authored_symbols());
+        let scan = scan_crate_with_authored_symbols(
+            &ScanOptions::new(&self.crate_name, root).with_dependencies(models),
+        );
         report.scanned(&scan, started.elapsed());
         for file in &scan.files {
             rerun(&mut lines, &file.path);

@@ -253,7 +253,7 @@ use xamlx::type_system::IXamlTypeSystem;
 use crate::export::ScanReport;
 use crate::model::{AssemblyModel, ClassReferencesModel, MarkupReferencesModel, ThemeUnitsModel};
 use crate::model_set::ModelSet;
-use crate::scanner::{scan_crate, InherentFunction, Scan, ScanOptions, Severity, SourceReferences};
+use crate::scanner::{scan_crate, scan_crate_with_authored_symbols, InherentFunction, Scan, ScanOptions, Severity, SourceReferences};
 use crate::type_system::{ModelEmitTypes, ModelTypeSystem};
 pub use ferroui_markup_xaml_loader::rust_emitter::{ClassConstructor, XamlBackend};
 use crate::xaml_compiler_diagnostics_filter::XamlCompilerDiagnosticsFilter;
@@ -665,9 +665,9 @@ impl Build {
     fn scan(&self, dependencies: Vec<AssemblyModel>, references: bool) -> Result<Scan, String> {
         let root = ferroui_build_scan::export::source_root(&self.manifest_dir, self.source_root.as_deref())?;
         let mut options = ScanOptions::new(&self.crate_name, root).with_dependencies(dependencies)
-            .with_source_references(references).with_authored_symbols();
+            .with_source_references(references);
         options.assembly_name = self.assembly.map(|assembly| assembly.name.to_string());
-        Ok(scan_crate(&options))
+        Ok(scan_crate_with_authored_symbols(&options))
     }
 
     /// The assembly of the crate: its name is the host of the URIs of its documents and

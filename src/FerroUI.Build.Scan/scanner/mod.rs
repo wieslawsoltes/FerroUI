@@ -157,8 +157,6 @@ pub struct ScanOptions {
     /// ([`Scan::references`]): what an application that trims its themes roots them by (#568,
     /// step 4 of docs/porting/theme-trimming.md). Off unless asked for.
     pub source_references: bool,
-    /// Retain navigation anchors for authored XAML type and property declarations.
-    pub authored_symbols: bool,
 }
 
 impl ScanOptions {
@@ -170,7 +168,6 @@ impl ScanOptions {
             extern_crates: Vec::new(),
             dependencies: Vec::new(),
             source_references: false,
-            authored_symbols: false,
         }
     }
 
@@ -178,11 +175,6 @@ impl ScanOptions {
     /// ([`ScanOptions::source_references`]).
     pub fn with_source_references(mut self, value: bool) -> Self {
         self.source_references = value;
-        self
-    }
-
-    pub fn with_authored_symbols(mut self) -> Self {
-        self.authored_symbols = true;
         self
     }
 
@@ -578,6 +570,16 @@ fn dereferenced_call(tokens: &[TokenTree]) -> Option<Vec<String>> {
 /// Scans the crate `options` describes. The scan does not fail: what it cannot read is in
 /// the diagnostics of the result.
 pub fn scan_crate(options: &ScanOptions) -> Scan {
+    scan(options, false)
+}
+
+/// Scans a crate and retains source locations for its authored XAML types and properties.
+/// Read the locations through [`Scan::authored_symbols`].
+pub fn scan_crate_with_authored_symbols(options: &ScanOptions) -> Scan {
+    scan(options, true)
+}
+
+fn scan(options: &ScanOptions, capture_definitions: bool) -> Scan {
     let mut source = Source::read(options);
     let declarations = std::mem::take(&mut source.declarations);
     let mut builder = Builder {
@@ -587,7 +589,7 @@ pub fn scan_crate(options: &ScanOptions) -> Scan {
         files: Vec::new(),
         authored_definitions: Vec::new(),
         authored_assembly: None,
-        capture_definitions: options.authored_symbols,
+        capture_definitions,
         reported: BTreeSet::new(),
         statistics: Statistics::default(),
     };

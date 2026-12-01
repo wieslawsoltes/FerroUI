@@ -1,7 +1,7 @@
 use crate::{HandlerDraft, LanguageService, LineIndex, Location, RegisteredPropertyRequest};
 use ferroui_build_scan::{
     model::AssemblyModel,
-    scanner::{ScanOptions, scan_crate},
+    scanner::{ScanOptions, scan_crate_with_authored_symbols},
 };
 use ferroui_designer_project::{BuildMetadata, Solution, file_uri};
 use std::{
@@ -108,9 +108,8 @@ impl CatalogFixture {
 
     pub(super) fn export(&self, folder: &str, name: &str, dependencies: Vec<AssemblyModel>) -> AssemblyModel {
         let options = ScanOptions::new(name, self.0.join(folder).join("lib.rs"))
-            .with_dependencies(dependencies)
-            .with_authored_symbols();
-        let mut scan = scan_crate(&options);
+            .with_dependencies(dependencies);
+        let mut scan = scan_crate_with_authored_symbols(&options);
         scan.model.name = name.to_owned();
         let output = self.0.join("output").join(folder);
         scan.authored_symbols(&self.0.join(folder).join("Cargo.toml"))
