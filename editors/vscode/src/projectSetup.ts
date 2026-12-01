@@ -7,7 +7,7 @@ import { ProjectCargoTasks } from './projectCargoTasks';
 import type { ProjectTemplatePlan, ProjectTemplateRequest } from './projectSetupProtocol';
 import { errorMessage } from './protocol';
 import { choose } from './studioContext';
-import { isInside, localFolders, workspaceFolders } from './workspacePaths';
+import { isInside, localFolders, nativePathUri, workspaceFolders, workspaceLocation } from './workspacePaths';
 
 const scheme = 'ferroui-project-review';
 const title = 'New FerroUI Project';
@@ -135,18 +135,18 @@ export class ProjectSetup implements vscode.Disposable {
         const plan = await this.inventory.templatePlan(parent.fsPath, configuration, request());
         if (!await this.review(plan)) return;
         const project = await this.inventory.templateCreate(parent.fsPath, configuration, plan.review, request());
-        const entry = vscode.Uri.file(project.entry);
-        if (vscode.workspace.getWorkspaceFolder(entry)) {
-            await vscode.commands.executeCommand('ferroui.openDesigner', entry);
+        const entry = workspaceLocation(nativePathUri(project.entry).fsPath);
+        if (entry) {
+            await vscode.commands.executeCommand('ferroui.openDesigner', entry.uri);
         } else {
-            await vscode.commands.executeCommand('vscode.openFolder', vscode.Uri.file(project.root), { forceNewWindow: true });
+            await vscode.commands.executeCommand('vscode.openFolder', nativePathUri(project.root), { forceNewWindow: true });
         }
     }
 
     private async review(plan: ProjectTemplatePlan): Promise<boolean> {
         const files = plan.files.map(file => ({ label: '$(file) ' + file.path, file }));
         const create = { label: '$(new-folder) Create Project', description: path.basename(plan.root),
-            detail: vscode.workspace.asRelativePath(vscode.Uri.file(plan.root), true) };
+            detail: vscode.workspace.asRelativePath(nativePathUri(plan.root), true) };
         const choices: Array<vscode.QuickPickItem & { file?: ProjectTemplatePlan['files'][number] }> = [
             create, { label: 'Generated Files', kind: vscode.QuickPickItemKind.Separator }, ...files,
         ];

@@ -110,6 +110,8 @@ For a Windows desktop-input run, also set `FERROUI_TEST_INSTALLED_WINDOWS_POINTE
 
 Run the full installed check with `FERROUI_TEST_INSTALLED_GESTURES=1`. The project check opens **New Project** in a temporary workspace, reviews the generated Cargo manifest, and cancels one proposal before anything is written. It creates both the XAML and RSX starters, compares their files with the reviewed plan, and waits for each native Design preview. It also opens **Check Project Toolchain** and verifies the Cargo, compiler, and target entries. [Start a FerroUI project](authoring.md#start-a-ferroui-project)
 
+The Windows check verifies the file URIs produced from native drive and UNC paths. It also confirms that creating a starter inside the workspace opens **Design** in the existing window.
+
 The installed runtime check uses its warmed fixture to run **Run Cargo Binary** through the VS Code task service. It verifies that the task starts, the chosen binary writes its receipt, and the task exits successfully. [Test the installed extension with a running app](#test-the-installed-extension-with-a-running-app)
 
 ### Check Scenario Review in the installed workbench

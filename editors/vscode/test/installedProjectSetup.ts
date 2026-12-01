@@ -6,6 +6,7 @@ import type { Page } from 'playwright-core';
 import { discoverCargoTargets } from '../src/cargoTarget';
 import type { NativePreview } from '../src/nativePreview';
 import type { ProjectTemplateCatalog } from '../src/projectSetupProtocol';
+import { nativePathUri } from '../src/workspacePaths';
 import { until } from './wait';
 import { openWorkbench, visibleFrame } from './workbench';
 import { chooseQuickPickItem, quickPickOption } from './workbenchPicker';
@@ -48,6 +49,14 @@ export async function verifyInstalledProjectCargoTask(workspace: vscode.Workspac
 }
 
 export async function verifyInstalledProjectSetup(profile: string, workspace: vscode.WorkspaceFolder, native: NativePreview): Promise<void> {
+    if (process.platform === 'win32') {
+        const drive = nativePathUri(String.raw`\\?\C:\Design Share\Task Views`);
+        assert.equal(drive.authority, '');
+        assert.equal(drive.path.toLowerCase(), '/c:/design share/task views');
+        const unc = nativePathUri(String.raw`\\?\UNC\server\Design Share\Task Views`);
+        assert.equal(unc.authority, 'server');
+        assert.equal(unc.path, '/Design Share/Task Views');
+    }
     const workbench = await openWorkbench(profile);
     try {
         const { page } = workbench;

@@ -30,6 +30,17 @@ export function localFolders(): vscode.WorkspaceFolder[] {
     return vscode.workspace.workspaceFolders?.filter(folder => folder.uri.scheme === 'file') ?? [];
 }
 
+/** A canonical Win32 path can carry a namespace prefix that VS Code interprets as a server. */
+export function nativePathUri(file: string): vscode.Uri {
+    if (process.platform === 'win32' && file.startsWith('\\\\?\\')) {
+        const absolute = file.slice(4);
+        if (/^[A-Za-z]:\\/.test(absolute)) return vscode.Uri.file(absolute);
+        if (/^UNC\\[^\\]+\\[^\\]+/i.test(absolute)) return vscode.Uri.file('\\\\' + absolute.slice(4));
+        throw new Error('Choose a Windows drive or UNC share for the project.');
+    }
+    return vscode.Uri.file(file);
+}
+
 /** Map a tool's physical path into the workspace folder VS Code uses for its buffers. */
 export function workspaceLocation(file: string): { uri: vscode.Uri; folder: vscode.WorkspaceFolder } | undefined {
     if (!path.isAbsolute(file)) return;
