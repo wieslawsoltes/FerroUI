@@ -36,6 +36,11 @@ fn run(test: impl FnOnce() + Send + 'static) {
     HeadlessUnitTestSession::get_or_start_for_assembly(Some(&ASSEMBLY))
         .dispatch(
             move || {
+                // CI runs these tests alone and says so: the tables must be off there, or the
+                // tests prove nothing.
+                if std::env::var_os("FERROUI_EXPECT_NO_TYPE_TABLES").is_some() {
+                    assert!(!ValueTypes::TYPE_TABLES, "ferroui-base was built with type-tables");
+                }
                 ferrodock_model_reactiveui_ferro::register_types();
                 crate::register_types();
                 let app = Application::current().unwrap();
