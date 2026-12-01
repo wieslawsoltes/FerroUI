@@ -17,8 +17,8 @@ Apache-2.0 license is in `src/FerroRibbon/LICENSE-APACHE-2.0.md`.
 The embedded `src/FerroRibbon/Assets/Fonts/uno-fluentui-assets.ttf` font is the unchanged
 font of Uno.Fonts.Fluent 2.6.1, Copyright (C) 2015-2023 Uno Platform inc., Apache-2.0.
 
-`src/FerroRibbon.Platform/LICENSE-ICU` is the license of ICU, which that crate links on
-Linux and in the browser. `samples/FerroRibbon.Browser/wwwroot/Inter/NOTICE.md` covers the
+`src/FerroRibbon.Platform/LICENSE-ICU` is the license of ICU, which that crate links from
+the system on Linux. In the browser it uses the browser's `Intl` and bundles no ICU. `samples/FerroRibbon.Browser/wwwroot/Inter/NOTICE.md` covers the
 Inter font of the browser sample.
 
 Icons named by `http(s)` URIs use reqwest (MIT OR Apache-2.0) and Tokio (MIT) when the

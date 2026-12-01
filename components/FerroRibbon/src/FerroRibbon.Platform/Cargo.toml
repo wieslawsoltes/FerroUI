@@ -8,6 +8,8 @@ license = "MIT"
 path = "lib.rs"
 [dependencies]
 ferroui-base.workspace = true
+[target.'cfg(target_os = "emscripten")'.dependencies]
+wasm-bindgen = "=0.2.129"
 [build-dependencies]
 cc = "1.9"
 pkg-config = "0.3.34"
