@@ -115,6 +115,9 @@ impl IRenderTarget for FramebufferRenderTarget {
                         notes::note_once("framebuffer-format", "the ProGPU backend writes framebuffers of RGBA8888 and BGRA8888 only");
                     }
                 }
+                // The frame of a framebuffer surface is a frame of its window for the counts of
+                // `FERROUI_PROGPU_PERF` (the frame gate's frames are such frames).
+                crate::perf::window_frame();
                 locked.dispose();
                 let mut frame = frame.borrow_mut();
                 frame.scene = Some(recording.scene);
