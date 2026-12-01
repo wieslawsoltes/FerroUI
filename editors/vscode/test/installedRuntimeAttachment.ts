@@ -37,12 +37,14 @@ export async function openInstalledRuntimeAttachment(profile: string, receipts: 
     let workbench: Awaited<ReturnType<typeof openWorkbench>> | undefined;
     let client: RuntimeClient | undefined;
     let attached: AppRuntime | undefined;
+    let tabEvents: vscode.Disposable | undefined;
     const labels = new Set<string>(['Live App · Release Review']);
+    const pinnedTabs = () => vscode.window.tabGroups.all.flatMap(group => group.tabs).filter(tab => labels.has(tab.label));
     async function close() {
+        tabEvents?.dispose();
         try {
             if (attached) await vscode.commands.executeCommand('ferroui.mcp.detach', attached);
-            const tabs = vscode.window.tabGroups.all.flatMap(group => group.tabs).filter(tab => labels.has(tab.label));
-            await vscode.window.tabGroups.close(tabs);
+            await vscode.window.tabGroups.close(pinnedTabs());
         } finally {
             client?.dispose();
             app.kill('SIGKILL');
@@ -104,8 +106,14 @@ export async function openInstalledRuntimeAttachment(profile: string, receipts: 
         const managed = await managedView.locator('#runtime-target').inputValue() as AppRuntime;
         assert.ok(managed.startsWith('managed:'), 'App Sessions opened the managed app in its own pinned editor');
         await inspectRsxStatus(managedView, 'Initial RSX status');
-        const pinned = vscode.window.tabGroups.all.flatMap(group => group.tabs).filter(tab => labels.has(tab.label));
-        assert.equal(pinned.length, 2, 'The managed and independent app each have a pinned editor');
+        const expectPinnedEditors = () => assert.deepEqual(pinnedTabs().map(tab => tab.label).sort(), [...labels].sort(),
+            'The managed and independent app each have a pinned editor');
+        expectPinnedEditors();
+        const tabChanges: string[] = [];
+        tabEvents = vscode.window.tabGroups.onDidChangeTabs(({ opened, closed }) => {
+            for (const tab of opened) if (labels.has(tab.label)) tabChanges.push(`opened ${tab.label}`);
+            for (const tab of closed) if (labels.has(tab.label)) tabChanges.push(`closed ${tab.label}`);
+        });
 
         return {
             close,
@@ -122,7 +130,8 @@ export async function openInstalledRuntimeAttachment(profile: string, receipts: 
                 for (const name of ['Reveal Source', 'Apply Text to Source']) {
                     await old.getByRole('button', { name, exact: true }).waitFor({ state: 'hidden', timeout: 8_000 });
                 }
-                assert.ok(pinned.every(tab => vscode.window.tabGroups.all.some(group => group.tabs.includes(tab))));
+                expectPinnedEditors();
+                assert.deepEqual(tabChanges, [], 'Both pinned editors stayed open through the app replacement');
                 await vscode.commands.executeCommand('ferroui.mcp.detach', external);
                 attached = undefined;
                 await old.getByText('App session ended.', { exact: true }).waitFor({ state: 'visible' });
