@@ -3,7 +3,7 @@
 //! active tool of a tool dock (`ToolControl.xaml`, `DataContext="{Binding ActiveDockable}"`) and
 //! the pinned dock of a root dock (`PinnedDockControl.xaml`, `Content="{Binding PinnedDock}"`).
 use crate::DockFluentTheme;
-use ferrodock_ferro::controls::{DockableControl, PinnedDockControl, ToolControl};
+use ferrodock_ferro::controls::{DockableControl, PinnedDockControl, ToolControl, ToolTabStrip};
 use ferrodock_ferro::model_projection::to_dockable_value;
 use ferrodock_model::{
     collections::ListHandle,
@@ -131,15 +131,26 @@ fn the_active_tool_follows_the_tool_dock() {
             return Err(format!("before the switch the data context is {}", describe(&before)));
         }
 
+        let strip = control.get_visual_descendants().find_map(|v| v.cast::<ToolTabStrip>());
+        let presenter = border
+            .get_visual_descendants()
+            .filter_map(|v| v.cast::<ContentControl>())
+            .find(|c| c.name().as_deref() == Some("PART_ContentPresenter"));
+        let state = || {
+            format!(
+                "content data context {}, tab strip selection {}, content presenter {}, the model's active dockable {:?}",
+                describe(&dockable.data_context()),
+                describe(&strip.as_ref().and_then(|s| s.selected_item())),
+                describe(&presenter.as_ref().and_then(|p| p.content())),
+                tool_dock.active_dockable().map(|d| d.id())
+            )
+        };
+
         tool_dock.set_active_dockable(Some(second.clone()));
         ferroui_base::threading::Dispatcher::ui_thread().run_jobs(None);
         let after = dockable.data_context();
         if dockable_of(after.clone()).map(|d| d.id()).as_deref() != Some("second") {
-            return Err(format!(
-                "the tab switch did not reach the content: the data context is {} (the model's active dockable: {:?})",
-                describe(&after),
-                tool_dock.active_dockable().map(|d| d.id())
-            ));
+            return Err(format!("the tab switch did not reach the content: {}", state()));
         }
         Ok(())
     });
