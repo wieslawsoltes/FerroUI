@@ -949,7 +949,33 @@ def checkout_base(root: Path, scratch: Path, base: str) -> Path:
         scratch.mkdir(parents=True, exist_ok=True)
         # --force: the path may be registered from an earlier scratch folder that was deleted.
         git(root, "worktree", "add", "--force", "--detach", str(worktree), base)
+    checkout_submodules(root, worktree)
     return worktree
+
+
+def checkout_submodules(root: Path, worktree: Path) -> None:
+    """Fills the submodules of the base worktree that the candidate has checked out (the ProGPU
+    engine the workspace builds) from the candidate's own copies: a clone that shares their objects,
+    at the commit the base pins, not recursive. Nothing is fetched from the network; a submodule
+    whose pinned commit the candidate's copy lacks is an error that says so."""
+    for line in git(worktree, "ls-files", "-s").splitlines():
+        mode, sha, _stage_path = line.split(" ", 2)
+        if mode != "160000":
+            continue
+        path = _stage_path.split("\t", 1)[1]
+        source = root / path
+        if not (source / ".git").exists():
+            continue
+        if not git(source, "cat-file", "-t", f"{sha}^{{commit}}", check=False):
+            raise GateError(f"the base pins {path} at {sha[:10]}, which the candidate's copy of it does not have; fetch it there")
+        target = worktree / path
+        if not (target / ".git").exists():
+            if target.exists():
+                shutil.rmtree(target)
+            subprocess.run(["git", "clone", "-q", "--shared", "--no-checkout", str(source), str(target)], check=True)
+        elif not git(target, "cat-file", "-t", f"{sha}^{{commit}}", check=False):
+            git(target, "fetch", "-q", str(source), sha)
+        git(target, "checkout", "--detach", "-q", "--force", sha)
 
 
 def copy_benchmarks(root: Path, worktree: Path, suites: list[str], copy_gate: bool, device: Device | None) -> list[str]:
