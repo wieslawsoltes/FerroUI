@@ -18,8 +18,9 @@ Two checks, each against the list of the known cases with their reasons
   `components/`.
 
 Without `--check` the report is printed and the exit status is 0. With `--check` a case that is
-not in the list fails (status 1), and so does an entry of the list that matches nothing any more,
-so that the list stays the list of what is there.
+not in the list fails (status 1), and so does an embedded-file entry of the list that matches
+nothing any more, so that the list stays the list of what is there; a duplicate entry that
+matches nothing is reported, not failed (another pull request's lock file update removes it).
 """
 
 from __future__ import annotations
@@ -238,10 +239,14 @@ def main() -> int:
         if not listed:
             failures += 1
     keys = {key for key, _, _ in cases}
-    checked = {key for key in allowed if key.startswith("embedded ") or arguments.duplicates}
-    stale = sorted(key for key in checked if key not in keys)
+    # A stale embedded file fails (the list stays the list of what is there); a stale duplicate
+    # is reported only, because a lock file that another pull request updates removes it.
+    stale = sorted(key for key in allowed if key.startswith("embedded ") and key not in keys)
     for key in stale:
         print(f"stale entry of {ALLOWLIST.relative_to(ROOT)}: {key}", file=sys.stderr)
+    if arguments.duplicates:
+        for key in sorted(key for key in allowed if key.startswith("duplicate ") and key not in keys):
+            print(f"note: {key} is no longer a duplicate; remove it from {ALLOWLIST.relative_to(ROOT)}", file=sys.stderr)
     if failures:
         print(f"{failures} case(s) not in {ALLOWLIST.relative_to(ROOT)}: put the data behind a feature (with a "
               "separate-asset path for the browser) or record the reason there", file=sys.stderr)
