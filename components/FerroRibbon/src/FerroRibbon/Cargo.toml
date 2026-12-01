@@ -62,3 +62,6 @@ workspace = true
 # Loads icons named by http(s) URIs on native targets (reqwest, tokio, native TLS).
 http-images = ["dep:reqwest", "dep:tokio"]
 source-button-semantics-reproducer = []
+# In the browser, the Emscripten ICU port with a subset of its data instead of the browser's Intl
+# (ferroribbon-platform, `FERRORIBBON_BROWSER_ICU_LOCALES`).
+browser-icu = ["ferroribbon-platform/browser-icu"]
