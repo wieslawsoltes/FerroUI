@@ -1,14 +1,16 @@
-//! Interactive Ease & Spring Curve Editor (`EaseCurveCanvas` & `EaseEditorPanel`).
+//! Interactive Ease & Spring Curve Editor (`EaseCurveCanvas`, `EasePreviewStrip`,
+//! & `EaseEditorPanel`).
 //!
 //! Supports all curve families (Bézier, dual-mode Perceived/Physics Spring, Power, Sine,
 //! Quad, Cubic, Quart, Quint, Expo, Circ, Back, Elastic, Bounce, multi-stop Linear,
-//! Steps, Irregular), draggable curve handles, 44-preset visual gallery, live motion
-//! preview, and one-click Rust / XAML code export.
+//! Steps, Irregular), all 4 modes (`In`, `Out`, `InOut`, `OutIn`), draggable curve handles,
+//! live motion density preview strip, 44-preset visual gallery, and Rust/XAML code export.
 
 use crate::theme::{
-    brush, circle_rect, pen, rgb_with_alpha, studio_button, studio_heading, studio_input,
-    studio_label, ACCENT_SPRING, BG_CHROME, BG_ELEVATED, BG_PANEL, BORDER_HAIRLINE, BORDER_STRONG,
-    TEXT_MUTED, TEXT_SECONDARY,
+    bind_commit_input, brush, circle_rect, formatted_text, pen, rgb_with_alpha, studio_button,
+    studio_heading, studio_icon_button, studio_input, studio_label, ACCENT_ACTIVE, ACCENT_CYAN,
+    ACCENT_SPRING, BG_CHROME, BG_ELEVATED, BG_PANEL, BORDER_HAIRLINE, BORDER_STRONG, TEXT_MUTED,
+    TEXT_SECONDARY,
 };
 use ferroui_base::input::{
     IPointer, InputElement, InputElementImpl, InputElementImplExt, PointerCaptureLostEventArgs,
@@ -30,6 +32,7 @@ use std::cell::{Cell, RefCell};
 use std::rc::Rc;
 
 type EaseChangeCallback = Rc<dyn Fn(MotionEase)>;
+type CloseCallback = Rc<dyn Fn()>;
 
 #[derive(Clone)]
 struct HandleDrag {
@@ -37,7 +40,7 @@ struct HandleDrag {
     handle_index: usize,
 }
 
-/// Interactive 2D curve canvas supporting draggable Bézier & Spring control handles.
+/// Interactive 2D curve canvas supporting draggable Bézier, Spring, Power, Back, and Elastic handles.
 #[repr(C)]
 pub struct EaseCurveCanvas {
     base: Control,
@@ -118,7 +121,6 @@ impl EaseCurveCanvas {
 
     fn curve_to_px(&self, x: f64, y: f64) -> Point {
         let r = self.plot_rect();
-        // Reserve vertical overshoot headroom [-0.35..1.35] when interactive
         let (y_min, y_max) = if self.interactive.get() {
             (-0.32, 1.32)
         } else {
@@ -186,6 +188,31 @@ impl InputElementImpl for EaseCurveCanvas {
                     event.set_handled(true);
                 }
             }
+            MotionEase::Power { power, .. } => {
+                let hx = ((power - 1.0) / 5.0).clamp(0.05, 0.95);
+                let hp = this.curve_to_px(hx, ease.eval(hx));
+                if Point::distance(hp, pos) <= 18.0 {
+                    let ptr = event.pointer().clone();
+                    *this.drag.borrow_mut() = Some(HandleDrag {
+                        pointer: ptr.clone(),
+                        handle_index: 0,
+                    });
+                    ptr.capture(Some(&this.to_ref().upcast::<InputElement>()));
+                    event.set_handled(true);
+                }
+            }
+            MotionEase::Back { overshoot, .. } => {
+                let hp = this.curve_to_px(0.5, (overshoot / 4.0).clamp(0.05, 1.1));
+                if Point::distance(hp, pos) <= 18.0 {
+                    let ptr = event.pointer().clone();
+                    *this.drag.borrow_mut() = Some(HandleDrag {
+                        pointer: ptr.clone(),
+                        handle_index: 0,
+                    });
+                    ptr.capture(Some(&this.to_ref().upcast::<InputElement>()));
+                    event.set_handled(true);
+                }
+            }
             _ => {}
         }
         Self::parent_on_pointer_pressed(this, event);
@@ -213,6 +240,14 @@ impl InputElementImpl for EaseCurveCanvas {
                     let duration_ms = (cx * 1600.0).clamp(120.0, 2000.0).round();
                     let bounce = ((cy - 0.5) / 0.45).clamp(-0.9, 0.95);
                     *cfg = cfg.with_perceived((bounce * 100.0).round() / 100.0, duration_ms);
+                    Some(ease.clone())
+                }
+                MotionEase::Power { power, .. } => {
+                    *power = ((1.0 + cx * 5.0).clamp(1.0, 6.0) * 100.0).round() / 100.0;
+                    Some(ease.clone())
+                }
+                MotionEase::Back { overshoot, .. } => {
+                    *overshoot = ((cy.max(0.05) * 4.0).clamp(0.2, 5.0) * 100.0).round() / 100.0;
                     Some(ease.clone())
                 }
                 _ => None,
@@ -261,7 +296,6 @@ impl VisualImpl for EaseCurveCanvas {
         );
         let clip = context.push_clip(bounds);
 
-        // Background grid lines for interactive view
         if interactive {
             let grid_pen = pen(0xFF23_262D, 1.0);
             let r = this.plot_rect();
@@ -272,7 +306,6 @@ impl VisualImpl for EaseCurveCanvas {
                 context.draw_line(&grid_pen, Point::new(gx, r.y), Point::new(gx, r.y + r.height));
                 context.draw_line(&grid_pen, Point::new(r.x, gy), Point::new(r.x + r.width, gy));
             }
-            // Baseline y=0 and target y=1 lines
             let axis_pen = pen(0xFF3E_434F, 1.0);
             let y0 = this.curve_to_px(0.0, 0.0).y;
             let y1 = this.curve_to_px(0.0, 1.0).y;
@@ -322,6 +355,19 @@ impl VisualImpl for EaseCurveCanvas {
                     let stroke = pen(0xFF14_161A, 1.5);
                     context.draw_ellipse(Some(&knob), Some(&stroke), circle_rect(hp, 6.0));
                 }
+                MotionEase::Power { power, .. } => {
+                    let hx = ((power - 1.0) / 5.0).clamp(0.05, 0.95);
+                    let hp = this.curve_to_px(hx, ease.eval(hx));
+                    let knob = brush(ACCENT_ACTIVE);
+                    let stroke = pen(0xFF14_161A, 1.5);
+                    context.draw_ellipse(Some(&knob), Some(&stroke), circle_rect(hp, 5.5));
+                }
+                MotionEase::Back { overshoot, .. } => {
+                    let hp = this.curve_to_px(0.5, (overshoot / 4.0).clamp(0.05, 1.1));
+                    let knob = brush(ACCENT_CYAN);
+                    let stroke = pen(0xFF14_161A, 1.5);
+                    context.draw_ellipse(Some(&knob), Some(&stroke), circle_rect(hp, 5.5));
+                }
                 _ => {}
             }
         }
@@ -329,20 +375,108 @@ impl VisualImpl for EaseCurveCanvas {
     }
 }
 
+/// Visual motion-density strip showing evenly-timed motion samples (`t = 0..1`) along the curve
+/// so authors can immediately perceive acceleration, deceleration, and overshoot spacing.
+#[repr(C)]
+pub struct EasePreviewStrip {
+    base: Control,
+    ease: RefCell<MotionEase>,
+    accent_rgb: Cell<u32>,
+}
+
+ferro_class!(EasePreviewStrip: Control);
+ferro_class_info!(EasePreviewStrip {
+    new: EasePreviewStrip::new
+});
+ferro_impl_classes!(
+    EasePreviewStrip: FerroObjectImpl,
+    StyledElementImpl,
+    LayoutableImpl,
+    InputElementImpl,
+    InteractiveImpl,
+    ControlImpl
+);
+
+impl EasePreviewStrip {
+    pub fn new() -> Ref<Self> {
+        let this = instantiate(Self {
+            base: Control::construct(),
+            ease: RefCell::new(MotionEase::default()),
+            accent_rgb: Cell::new(0x7DE068),
+        });
+        this.set_height(28.0);
+        this
+    }
+
+    pub fn set_ease(&self, ease: MotionEase, accent_rgb: u32) {
+        *self.ease.borrow_mut() = ease;
+        self.accent_rgb.set(accent_rgb);
+        self.invalidate_visual();
+    }
+}
+
+impl VisualImpl for EasePreviewStrip {
+    fn render(this: &Self, context: &mut DrawingContext) {
+        let b = Rect::from_size(this.bounds().size());
+        if b.width <= 4.0 || b.height <= 4.0 {
+            return;
+        }
+        let bg = brush(BG_CHROME);
+        let border = pen(BORDER_HAIRLINE, 1.0);
+        context.draw_rectangle(Some(&bg), Some(&border), b.deflate(0.5), 4.0, 4.0, &BoxShadows::default());
+        let clip = context.push_clip(b);
+
+        let pad_x = 18.0;
+        let track_w = (b.width - pad_x * 2.0).max(10.0);
+        let cy = b.height * 0.5;
+        let rail = pen(0xFF2D_323C, 1.2);
+        context.draw_line(&rail, Point::new(pad_x, cy), Point::new(pad_x + track_w, cy));
+
+        let ease = this.ease.borrow().clone();
+        let rgb = this.accent_rgb.get();
+        let steps = 14usize;
+        for i in 0..=steps {
+            let t = i as f64 / steps as f64;
+            let v = ease.eval(t);
+            let x = pad_x + v.clamp(-0.15, 1.15) * track_w;
+            let alpha = (40.0 + t * 215.0).clamp(40.0, 255.0) as u8;
+            let radius = if i == steps { 4.8 } else { 2.8 };
+            let dot = brush(rgb_with_alpha(rgb, alpha));
+            context.draw_ellipse(Some(&dot), None, circle_rect(Point::new(x, cy), radius));
+        }
+        context.draw_text(&formatted_text("0", 8.5, TEXT_MUTED), Point::new(5.0, cy - 5.5));
+        context.draw_text(
+            &formatted_text("1", 8.5, TEXT_MUTED),
+            Point::new(b.width - 11.0, cy - 5.5),
+        );
+        context.pop(clip);
+    }
+}
+
 /// Complete reusable Ease & Spring Editor panel with 44-preset visual gallery,
-/// interactive curve canvas, parameter controls, and Rust/XAML code export.
+/// interactive curve canvas, motion density preview, editable parameters, and Rust/XAML export.
 pub struct EaseEditorPanel {
     root: Ref<Border>,
     canvas: Ref<EaseCurveCanvas>,
+    preview_strip: Ref<EasePreviewStrip>,
     title: Ref<ferroui_controls::TextBlock>,
     params_host: Ref<StackPanel>,
     code_preview: Ref<ferroui_controls::TextBlock>,
+    export_status: Ref<ferroui_controls::TextBlock>,
     ease: RefCell<MotionEase>,
+    accent_rgb: Cell<u32>,
     on_change: RefCell<Option<EaseChangeCallback>>,
+    on_close: RefCell<Option<CloseCallback>>,
 }
 
 impl EaseEditorPanel {
     pub fn new(initial: MotionEase) -> Rc<Self> {
+        let initial_accent = if matches!(initial, MotionEase::Spring(_)) {
+            ACCENT_SPRING
+        } else {
+            0x7DE068
+        };
+
         let root = Border::new();
         root.set_background(Some(brush(BG_PANEL)));
         root.set_border_brush(Some(brush(BORDER_STRONG)));
@@ -351,47 +485,57 @@ impl EaseEditorPanel {
         root.set_padding(Thickness::uniform(10.0));
 
         let grid = Grid::new();
-        grid.set_column_definitions(ColumnDefinitions::parse("252,12,268").unwrap());
+        grid.set_column_definitions(ColumnDefinitions::parse("252,12,282").unwrap());
         grid.set_row_definitions(RowDefinitions::parse("Auto,8,*").unwrap());
 
         let header = Grid::new();
-        header.set_column_definitions(ColumnDefinitions::parse("*,Auto").unwrap());
+        header.set_column_definitions(ColumnDefinitions::parse("*,Auto,Auto").unwrap());
         Grid::set_column_span(&header, 3);
         let title = studio_heading("Ease & Spring Studio");
         header.children().add(title.clone().upcast::<Control>());
-        let subtitle = studio_label("44 presets · interactive curve · compositor IEasing", 10.0, TEXT_MUTED);
+        let subtitle = studio_label("44 presets · compositor IEasing  ", 10.0, TEXT_MUTED);
         Grid::set_column(&subtitle, 1);
         header.children().add(subtitle.upcast::<Control>());
+        let close_btn = studio_icon_button("×", false);
+        close_btn.set_width(22.0);
+        close_btn.set_height(22.0);
+        close_btn.set_min_width(22.0);
+        close_btn.set_min_height(22.0);
+        close_btn.set_padding(Thickness::uniform(0.0));
+        Grid::set_column(&close_btn, 2);
+        header.children().add(close_btn.clone().upcast::<Control>());
         grid.children().add(header.upcast::<Control>());
 
         // Left: 44-preset visual gallery
         let gallery_scroll = ScrollViewer::new();
-        gallery_scroll.set_max_height(380.0);
+        gallery_scroll.set_max_height(412.0);
         Grid::set_row(&gallery_scroll, 2);
         let gallery = WrapPanel::new();
         gallery_scroll.set_content(Some(Control::boxed(gallery.clone().upcast::<Control>())));
         grid.children().add(gallery_scroll.upcast::<Control>());
 
-        // Right: curve canvas + parameter controls + code export
+        // Right: curve canvas + live motion density strip + parameter controls + code export
         let right = StackPanel::new();
-        right.set_spacing(8.0);
+        right.set_spacing(6.0);
         Grid::set_row(&right, 2);
         Grid::set_column(&right, 2);
 
         let canvas = EaseCurveCanvas::new();
-        canvas.set_width(264.0);
-        canvas.set_height(190.0);
+        canvas.set_width(278.0);
+        canvas.set_height(172.0);
         canvas.set_ease(initial.clone());
-        if matches!(initial, MotionEase::Spring(_)) {
-            canvas.set_accent_rgb(ACCENT_SPRING);
-        }
+        canvas.set_accent_rgb(initial_accent);
         right.children().add(canvas.clone().upcast::<Control>());
+
+        let preview_strip = EasePreviewStrip::new();
+        preview_strip.set_ease(initial.clone(), initial_accent);
+        right.children().add(preview_strip.clone().upcast::<Control>());
 
         let params_host = StackPanel::new();
         params_host.set_spacing(5.0);
         right.children().add(params_host.clone().upcast::<Control>());
 
-        // Code export card
+        // Code export card with Copy buttons
         let export_box = Border::new();
         export_box.set_background(Some(brush(BG_CHROME)));
         export_box.set_border_brush(Some(brush(BORDER_HAIRLINE)));
@@ -399,11 +543,21 @@ impl EaseEditorPanel {
         export_box.set_corner_radius(CornerRadius::uniform(5.0));
         export_box.set_padding(Thickness::symmetric(8.0, 6.0));
         let export_stack = StackPanel::new();
-        export_stack.set_spacing(3.0);
-        export_stack
+        export_stack.set_spacing(4.0);
+
+        let export_hdr = Grid::new();
+        export_hdr.set_column_definitions(ColumnDefinitions::parse("*,Auto").unwrap());
+        export_hdr
             .children()
             .add(studio_label("EXPORT (RUST / XAML)", 9.5, TEXT_MUTED).upcast::<Control>());
-        let code_preview = studio_label("", 10.0, TEXT_SECONDARY);
+        let export_status = studio_label("compositor ready", 9.0, ACCENT_ACTIVE);
+        Grid::set_column(&export_status, 1);
+        export_hdr
+            .children()
+            .add(export_status.clone().upcast::<Control>());
+        export_stack.children().add(export_hdr.upcast::<Control>());
+
+        let code_preview = studio_label("", 9.5, TEXT_SECONDARY);
         code_preview.set_font_family(ferroui_base::media::FontFamily::from("monospace"));
         code_preview.set_text_wrapping(ferroui_base::media::TextWrapping::Wrap);
         export_stack
@@ -418,11 +572,24 @@ impl EaseEditorPanel {
         let panel = Rc::new(Self {
             root,
             canvas,
+            preview_strip,
             title,
             params_host,
             code_preview,
+            export_status,
             ease: RefCell::new(initial),
+            accent_rgb: Cell::new(initial_accent),
             on_change: RefCell::new(None),
+            on_close: RefCell::new(None),
+        });
+
+        let weak = Rc::downgrade(&panel);
+        close_btn.click(move |_, _| {
+            if let Some(this) = weak.upgrade() {
+                if let Some(cb) = this.on_close.borrow().clone() {
+                    cb();
+                }
+            }
         });
 
         // Populate 44-preset visual tiles
@@ -456,6 +623,7 @@ impl EaseEditorPanel {
             let accent = preset.accent_rgb;
             btn.click(move |_, _| {
                 if let Some(this) = weak.upgrade() {
+                    this.accent_rgb.set(accent);
                     this.canvas.set_accent_rgb(accent);
                     this.set_ease(preset_ease.clone(), true);
                 }
@@ -484,9 +652,15 @@ impl EaseEditorPanel {
         *self.on_change.borrow_mut() = Some(Rc::new(cb));
     }
 
+    pub fn on_close(&self, cb: impl Fn() + 'static) {
+        *self.on_close.borrow_mut() = Some(Rc::new(cb));
+    }
+
     pub fn set_ease(self: &Rc<Self>, ease: MotionEase, emit: bool) {
         *self.ease.borrow_mut() = ease.clone();
         self.canvas.set_ease(ease.clone());
+        self.preview_strip
+            .set_ease(ease.clone(), self.accent_rgb.get());
         self.rebuild_params();
         if emit {
             if let Some(cb) = self.on_change.borrow().clone() {
@@ -505,31 +679,21 @@ impl EaseEditorPanel {
             ease.to_rust_code(),
             ease.to_xaml_easing()
         )));
+        self.export_status.set_text(Some("compositor IEasing"));
 
-        // Type quick-switcher bar
-        let type_row = StackPanel::new();
-        type_row.set_orientation(Orientation::Horizontal);
-        type_row.set_spacing(4.0);
-        for (label, sample_ease, active) in [
+        // Curve family switcher (2 compact rows covering all major families)
+        let row1_items: [(&str, MotionEase, bool, u32); 5] = [
             (
                 "Bezier",
                 MotionEase::cubic_bezier(0.45, 0.0, 0.55, 1.0),
                 matches!(ease, MotionEase::CubicBezier { .. }),
+                0x7DE068,
             ),
             (
                 "Spring",
                 MotionEase::Spring(SpringConfig::default()),
                 matches!(ease, MotionEase::Spring(_)),
-            ),
-            (
-                "Steps",
-                MotionEase::steps(8, false),
-                matches!(ease, MotionEase::Steps { .. }),
-            ),
-            (
-                "Irregular",
-                MotionEase::irregular(10, 1.2, 42),
-                matches!(ease, MotionEase::Irregular { .. }),
+                ACCENT_SPRING,
             ),
             (
                 "Power",
@@ -538,30 +702,125 @@ impl EaseEditorPanel {
                     mode: EaseMode::Out,
                 },
                 matches!(ease, MotionEase::Power { .. }),
+                0x67C568,
             ),
-        ] {
-            let b = studio_button(label, active);
-            b.set_padding(Thickness::symmetric(6.0, 2.0));
-            b.set_font_size(10.0);
-            let weak = Rc::downgrade(self);
-            b.click(move |_, _| {
-                if let Some(this) = weak.upgrade() {
-                    if matches!(sample_ease, MotionEase::Spring(_)) {
-                        this.canvas.set_accent_rgb(ACCENT_SPRING);
-                    } else {
-                        this.canvas.set_accent_rgb(0xE8EAEE);
+            (
+                "Back",
+                MotionEase::Back {
+                    overshoot: 1.70158,
+                    mode: EaseMode::Out,
+                },
+                matches!(ease, MotionEase::Back { .. }),
+                0x4EB8D4,
+            ),
+            (
+                "Elastic",
+                MotionEase::Elastic {
+                    amplitude: 1.0,
+                    period: 0.3,
+                    mode: EaseMode::Out,
+                },
+                matches!(ease, MotionEase::Elastic { .. }),
+                0x9D7CE8,
+            ),
+        ];
+        let row2_items: [(&str, MotionEase, bool, u32); 5] = [
+            (
+                "Bounce",
+                MotionEase::Bounce(EaseMode::Out),
+                matches!(ease, MotionEase::Bounce(_)),
+                0xE86A8C,
+            ),
+            (
+                "Expo",
+                MotionEase::Expo(EaseMode::Out),
+                matches!(ease, MotionEase::Expo(_)),
+                0x4EB8D4,
+            ),
+            (
+                "Sine",
+                MotionEase::Sine(EaseMode::InOut),
+                matches!(ease, MotionEase::Sine(_)),
+                0x4EB8D4,
+            ),
+            (
+                "Steps",
+                MotionEase::steps(8, false),
+                matches!(ease, MotionEase::Steps { .. }),
+                0xE8A849,
+            ),
+            (
+                "Irregular",
+                MotionEase::irregular(10, 1.2, 42),
+                matches!(ease, MotionEase::Irregular { .. }),
+                0xE8A849,
+            ),
+        ];
+        for row_items in [row1_items, row2_items] {
+            let type_row = StackPanel::new();
+            type_row.set_orientation(Orientation::Horizontal);
+            type_row.set_spacing(3.0);
+            for (label, sample_ease, active, accent) in row_items {
+                let b = studio_button(label, active);
+                b.set_padding(Thickness::symmetric(6.0, 2.0));
+                b.set_font_size(9.5);
+                let weak = Rc::downgrade(self);
+                b.click(move |_, _| {
+                    if let Some(this) = weak.upgrade() {
+                        this.accent_rgb.set(accent);
+                        this.canvas.set_accent_rgb(accent);
+                        this.set_ease(sample_ease.clone(), true);
                     }
-                    this.set_ease(sample_ease.clone(), true);
-                }
-            });
-            type_row.children().add(b.upcast::<Control>());
+                });
+                type_row.children().add(b.upcast::<Control>());
+            }
+            self.params_host.children().add(type_row.upcast::<Control>());
         }
-        self.params_host.children().add(type_row.upcast::<Control>());
+
+        // Mode switcher (`In` / `Out` / `InOut` / `OutIn`) for parametric curves
+        if let Some(current_mode) = ease_mode_of(&ease) {
+            let mode_row = StackPanel::new();
+            mode_row.set_orientation(Orientation::Horizontal);
+            mode_row.set_spacing(4.0);
+            mode_row
+                .children()
+                .add(studio_label("mode", 10.0, TEXT_MUTED).upcast::<Control>());
+            for (lbl, target_mode) in [
+                ("In", EaseMode::In),
+                ("Out", EaseMode::Out),
+                ("InOut", EaseMode::InOut),
+                ("OutIn", EaseMode::OutIn),
+            ] {
+                let b = studio_button(lbl, current_mode == target_mode);
+                b.set_padding(Thickness::symmetric(6.0, 2.0));
+                b.set_font_size(9.5);
+                let weak = Rc::downgrade(self);
+                let base_ease = ease.clone();
+                b.click(move |_, _| {
+                    if let Some(this) = weak.upgrade() {
+                        this.set_ease(with_ease_mode(base_ease.clone(), target_mode), true);
+                    }
+                });
+                mode_row.children().add(b.upcast::<Control>());
+            }
+            self.params_host.children().add(mode_row.upcast::<Control>());
+        }
 
         match ease {
             MotionEase::CubicBezier { x1, y1, x2, y2 } => {
-                for (name, val) in [("x1", x1), ("y1", y1), ("x2", x2), ("y2", y2)] {
-                    add_param_row(&self.params_host, name, &format!("{val:.2}"));
+                for (idx, name, val) in [(0, "x1", x1), (1, "y1", y1), (2, "x2", x2), (3, "y2", y2)] {
+                    let weak = Rc::downgrade(self);
+                    add_editable_param_row(&self.params_host, name, &format!("{val:.2}"), move |text| {
+                        if let (Some(this), Ok(v)) = (weak.upgrade(), text.trim().parse::<f64>()) {
+                            let mut next = [x1, y1, x2, y2];
+                            next[idx] = if idx == 0 || idx == 2 {
+                                v.clamp(0.0, 1.0)
+                            } else {
+                                v.clamp(-2.0, 3.0)
+                            };
+                            this.set_ease(MotionEase::cubic_bezier(next[0], next[1], next[2], next[3]), true);
+                        }
+                    });
                 }
             }
             MotionEase::Spring(cfg) => {
@@ -570,7 +829,7 @@ impl EaseEditorPanel {
                 mode_row.set_spacing(6.0);
                 mode_row
                     .children()
-                    .add(studio_label("mode", 10.5, TEXT_MUTED).upcast::<Control>());
+                    .add(studio_label("mode", 10.0, TEXT_MUTED).upcast::<Control>());
                 for (lbl, target_mode) in [
                     ("Perceived", SpringMode::Perceived),
                     ("Physics", SpringMode::Physics),
@@ -590,70 +849,211 @@ impl EaseEditorPanel {
                 self.params_host.children().add(mode_row.upcast::<Control>());
                 match cfg.mode {
                     SpringMode::Perceived => {
-                        add_param_row(&self.params_host, "bounce", &format!("{:.2}", cfg.bounce));
-                        add_param_row(
-                            &self.params_host,
-                            "duration",
-                            &format!("{:.0} ms", cfg.duration_ms),
-                        );
-                        add_param_row(
+                        let weak = Rc::downgrade(self);
+                        add_editable_param_row(&self.params_host, "bounce", &format!("{:.2}", cfg.bounce), move |text| {
+                            if let (Some(this), Ok(b)) = (weak.upgrade(), text.trim().parse::<f64>()) {
+                                this.set_ease(MotionEase::Spring(cfg.with_perceived(b.clamp(-0.95, 0.98), cfg.duration_ms)), true);
+                            }
+                        });
+                        let weak = Rc::downgrade(self);
+                        add_editable_param_row(&self.params_host, "duration", &format!("{:.0} ms", cfg.duration_ms), move |text| {
+                            let clean = text.trim().trim_end_matches("ms").trim();
+                            if let (Some(this), Ok(d)) = (weak.upgrade(), clean.parse::<f64>()) {
+                                this.set_ease(MotionEase::Spring(cfg.with_perceived(cfg.bounce, d.clamp(80.0, 5000.0))), true);
+                            }
+                        });
+                        add_readonly_param_row(
                             &self.params_host,
                             "settling",
                             &format!("{:.0} ms", cfg.settling_duration_ms()),
                         );
                     }
                     SpringMode::Physics => {
-                        add_param_row(&self.params_host, "mass", &format!("{:.2}", cfg.mass));
-                        add_param_row(
-                            &self.params_host,
-                            "stiffness",
-                            &format!("{:.1}", cfg.stiffness),
-                        );
-                        add_param_row(&self.params_host, "damping", &format!("{:.2}", cfg.damping));
-                        add_param_row(
-                            &self.params_host,
-                            "velocity",
-                            &format!("{:.2}", cfg.velocity),
-                        );
+                        let weak = Rc::downgrade(self);
+                        add_editable_param_row(&self.params_host, "mass", &format!("{:.2}", cfg.mass), move |text| {
+                            if let (Some(this), Ok(m)) = (weak.upgrade(), text.trim().parse::<f64>()) {
+                                this.set_ease(MotionEase::Spring(SpringConfig::physics(m.clamp(0.1, 20.0), cfg.stiffness, cfg.damping, cfg.velocity)), true);
+                            }
+                        });
+                        let weak = Rc::downgrade(self);
+                        add_editable_param_row(&self.params_host, "stiffness", &format!("{:.1}", cfg.stiffness), move |text| {
+                            if let (Some(this), Ok(k)) = (weak.upgrade(), text.trim().parse::<f64>()) {
+                                this.set_ease(MotionEase::Spring(SpringConfig::physics(cfg.mass, k.clamp(1.0, 2000.0), cfg.damping, cfg.velocity)), true);
+                            }
+                        });
+                        let weak = Rc::downgrade(self);
+                        add_editable_param_row(&self.params_host, "damping", &format!("{:.2}", cfg.damping), move |text| {
+                            if let (Some(this), Ok(d)) = (weak.upgrade(), text.trim().parse::<f64>()) {
+                                this.set_ease(MotionEase::Spring(SpringConfig::physics(cfg.mass, cfg.stiffness, d.clamp(0.1, 200.0), cfg.velocity)), true);
+                            }
+                        });
+                        let weak = Rc::downgrade(self);
+                        add_editable_param_row(&self.params_host, "velocity", &format!("{:.2}", cfg.velocity), move |text| {
+                            if let (Some(this), Ok(v)) = (weak.upgrade(), text.trim().parse::<f64>()) {
+                                this.set_ease(MotionEase::Spring(SpringConfig::physics(cfg.mass, cfg.stiffness, cfg.damping, v.clamp(-100.0, 100.0))), true);
+                            }
+                        });
                     }
                 }
             }
             MotionEase::Steps { steps, from_start } => {
-                add_param_row(&self.params_host, "steps", &steps.to_string());
-                add_param_row(
-                    &self.params_host,
-                    "jump",
-                    if from_start { "start" } else { "end" },
-                );
+                let weak = Rc::downgrade(self);
+                add_editable_param_row(&self.params_host, "steps", &steps.to_string(), move |text| {
+                    if let (Some(this), Ok(n)) = (weak.upgrade(), text.trim().parse::<u32>()) {
+                        this.set_ease(MotionEase::steps(n.clamp(1, 64), from_start), true);
+                    }
+                });
+                let jump_row = StackPanel::new();
+                jump_row.set_orientation(Orientation::Horizontal);
+                jump_row.set_spacing(6.0);
+                jump_row.children().add(studio_label("jump", 10.0, TEXT_MUTED).upcast::<Control>());
+                for (lbl, val) in [("Start", true), ("End", false)] {
+                    let b = studio_button(lbl, from_start == val);
+                    b.set_font_size(9.5);
+                    let weak = Rc::downgrade(self);
+                    b.click(move |_, _| {
+                        if let Some(this) = weak.upgrade() {
+                            this.set_ease(MotionEase::steps(steps, val), true);
+                        }
+                    });
+                    jump_row.children().add(b.upcast::<Control>());
+                }
+                self.params_host.children().add(jump_row.upcast::<Control>());
             }
             MotionEase::Irregular {
                 length,
                 randomness,
                 seed,
             } => {
-                add_param_row(&self.params_host, "length", &length.to_string());
-                add_param_row(&self.params_host, "randomness", &format!("{randomness:.2}"));
-                add_param_row(&self.params_host, "seed", &seed.to_string());
+                let weak = Rc::downgrade(self);
+                add_editable_param_row(&self.params_host, "length", &length.to_string(), move |text| {
+                    if let (Some(this), Ok(n)) = (weak.upgrade(), text.trim().parse::<u32>()) {
+                        this.set_ease(MotionEase::irregular(n.clamp(2, 64), randomness, seed), true);
+                    }
+                });
+                let weak = Rc::downgrade(self);
+                add_editable_param_row(&self.params_host, "randomness", &format!("{randomness:.2}"), move |text| {
+                    if let (Some(this), Ok(r)) = (weak.upgrade(), text.trim().parse::<f64>()) {
+                        this.set_ease(MotionEase::irregular(length, r.clamp(0.0, 4.0), seed), true);
+                    }
+                });
+                let weak = Rc::downgrade(self);
+                add_editable_param_row(&self.params_host, "seed", &seed.to_string(), move |text| {
+                    if let (Some(this), Ok(s)) = (weak.upgrade(), text.trim().parse::<u64>()) {
+                        this.set_ease(MotionEase::irregular(length, randomness, s), true);
+                    }
+                });
             }
             MotionEase::Power { power, mode } => {
-                add_param_row(&self.params_host, "power", &format!("{power:.2}"));
-                add_param_row(&self.params_host, "mode", mode.as_str());
+                let weak = Rc::downgrade(self);
+                add_editable_param_row(&self.params_host, "power", &format!("{power:.2}"), move |text| {
+                    if let (Some(this), Ok(p)) = (weak.upgrade(), text.trim().parse::<f64>()) {
+                        this.set_ease(MotionEase::Power { power: p.clamp(1.0, 10.0), mode }, true);
+                    }
+                });
+            }
+            MotionEase::Back { overshoot, mode } => {
+                let weak = Rc::downgrade(self);
+                add_editable_param_row(&self.params_host, "overshoot", &format!("{overshoot:.2}"), move |text| {
+                    if let (Some(this), Ok(o)) = (weak.upgrade(), text.trim().parse::<f64>()) {
+                        this.set_ease(MotionEase::Back { overshoot: o.clamp(0.0, 6.0), mode }, true);
+                    }
+                });
+            }
+            MotionEase::Elastic {
+                amplitude,
+                period,
+                mode,
+            } => {
+                let weak = Rc::downgrade(self);
+                add_editable_param_row(&self.params_host, "amplitude", &format!("{amplitude:.2}"), move |text| {
+                    if let (Some(this), Ok(a)) = (weak.upgrade(), text.trim().parse::<f64>()) {
+                        this.set_ease(MotionEase::Elastic { amplitude: a.clamp(0.1, 4.0), period, mode }, true);
+                    }
+                });
+                let weak = Rc::downgrade(self);
+                add_editable_param_row(&self.params_host, "period", &format!("{period:.2}"), move |text| {
+                    if let (Some(this), Ok(p)) = (weak.upgrade(), text.trim().parse::<f64>()) {
+                        this.set_ease(MotionEase::Elastic { amplitude, period: p.clamp(0.05, 2.0), mode }, true);
+                    }
+                });
             }
             _ => {
-                add_param_row(&self.params_host, "curve", &ease.display_name());
+                add_readonly_param_row(&self.params_host, "curve", &ease.display_name());
             }
         }
     }
 }
 
-fn add_param_row(parent: &StackPanel, label: &str, value: &str) {
+fn ease_mode_of(ease: &MotionEase) -> Option<EaseMode> {
+    match ease {
+        MotionEase::Power { mode, .. }
+        | MotionEase::Sine(mode)
+        | MotionEase::Quad(mode)
+        | MotionEase::Cubic(mode)
+        | MotionEase::Quart(mode)
+        | MotionEase::Quint(mode)
+        | MotionEase::Expo(mode)
+        | MotionEase::Circ(mode)
+        | MotionEase::Back { mode, .. }
+        | MotionEase::Elastic { mode, .. }
+        | MotionEase::Bounce(mode) => Some(*mode),
+        _ => None,
+    }
+}
+
+fn with_ease_mode(ease: MotionEase, new_mode: EaseMode) -> MotionEase {
+    match ease {
+        MotionEase::Power { power, .. } => MotionEase::Power { power, mode: new_mode },
+        MotionEase::Sine(_) => MotionEase::Sine(new_mode),
+        MotionEase::Quad(_) => MotionEase::Quad(new_mode),
+        MotionEase::Cubic(_) => MotionEase::Cubic(new_mode),
+        MotionEase::Quart(_) => MotionEase::Quart(new_mode),
+        MotionEase::Quint(_) => MotionEase::Quint(new_mode),
+        MotionEase::Expo(_) => MotionEase::Expo(new_mode),
+        MotionEase::Circ(_) => MotionEase::Circ(new_mode),
+        MotionEase::Back { overshoot, .. } => MotionEase::Back {
+            overshoot,
+            mode: new_mode,
+        },
+        MotionEase::Elastic {
+            amplitude, period, ..
+        } => MotionEase::Elastic {
+            amplitude,
+            period,
+            mode: new_mode,
+        },
+        MotionEase::Bounce(_) => MotionEase::Bounce(new_mode),
+        other => other,
+    }
+}
+
+fn add_editable_param_row(
+    parent: &StackPanel,
+    label: &str,
+    value: &str,
+    on_commit: impl Fn(String) + 'static,
+) {
     let row = Grid::new();
     row.set_column_definitions(ColumnDefinitions::parse("88,*").unwrap());
     let lbl = studio_label(label, 10.5, TEXT_SECONDARY);
     lbl.set_vertical_alignment(VerticalAlignment::Center);
     row.children().add(lbl.upcast::<Control>());
     let input = studio_input(value, None);
+    bind_commit_input(&input, on_commit);
     Grid::set_column(&input, 1);
     row.children().add(input.upcast::<Control>());
+    parent.children().add(row.upcast::<Control>());
+}
+
+fn add_readonly_param_row(parent: &StackPanel, label: &str, value: &str) {
+    let row = Grid::new();
+    row.set_column_definitions(ColumnDefinitions::parse("88,*").unwrap());
+    let lbl = studio_label(label, 10.5, TEXT_MUTED);
+    lbl.set_vertical_alignment(VerticalAlignment::Center);
+    row.children().add(lbl.upcast::<Control>());
+    let val = studio_label(value, 10.5, TEXT_SECONDARY);
+    Grid::set_column(&val, 1);
+    row.children().add(val.upcast::<Control>());
     parent.children().add(row.upcast::<Control>());
 }

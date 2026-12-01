@@ -78,12 +78,28 @@ pub enum TimelineCanvasEvent {
     SelectProperty { entry_index: usize, property: String },
     MoveSegment { entry_index: usize, new_start_ms: f64 },
     ResizeSegment { entry_index: usize, new_duration_ms: f64 },
+    ResizeSegmentLeft {
+        entry_index: usize,
+        new_start_ms: f64,
+        fixed_end_ms: f64,
+    },
     MoveKeyframe {
         entry_index: usize,
         property: String,
         old_ms: f64,
         new_ms: f64,
         duplicate: bool,
+    },
+    MarqueeSelect {
+        entries: Vec<usize>,
+        keyframes: Vec<(usize, String, f64)>,
+    },
+    SetClampRange(Option<(f64, f64)>),
+    ContextMenu {
+        entry_index: Option<usize>,
+        property: Option<String>,
+        x: f64,
+        y: f64,
     },
     Zoom { factor: f64, pivot_ms: f64 },
     Pan(f64),
@@ -102,12 +118,27 @@ enum CanvasDrag {
         initial_start_ms: f64,
         origin_x: f64,
     },
+    ResizeSegmentLeft {
+        pointer: Rc<dyn IPointer>,
+        entry_index: usize,
+        initial_start_ms: f64,
+        initial_end_ms: f64,
+        origin_x: f64,
+    },
     ResizeSegmentRight {
         pointer: Rc<dyn IPointer>,
         entry_index: usize,
         initial_start_ms: f64,
         initial_end_ms: f64,
         origin_x: f64,
+    },
+    DragClampLeft {
+        pointer: Rc<dyn IPointer>,
+        fixed_end_ms: f64,
+    },
+    DragClampRight {
+        pointer: Rc<dyn IPointer>,
+        fixed_start_ms: f64,
     },
     MoveKeyframe {
         pointer: Rc<dyn IPointer>,
@@ -229,7 +260,10 @@ impl MotionTimelineCanvas {
             let ptr = match drag {
                 CanvasDrag::Scrub { pointer }
                 | CanvasDrag::MoveSegment { pointer, .. }
+                | CanvasDrag::ResizeSegmentLeft { pointer, .. }
                 | CanvasDrag::ResizeSegmentRight { pointer, .. }
+                | CanvasDrag::DragClampLeft { pointer, .. }
+                | CanvasDrag::DragClampRight { pointer, .. }
                 | CanvasDrag::MoveKeyframe { pointer, .. }
                 | CanvasDrag::Marquee { pointer, .. } => pointer,
             };
@@ -243,15 +277,68 @@ impl MotionTimelineCanvas {
 
 impl InputElementImpl for MotionTimelineCanvas {
     fn on_pointer_pressed(this: &Self, event: &PointerPressedEventArgs) {
+        let pos = event.get_position(Some(this));
+        // Right-click opens timeline context menu
+        if event.properties().is_right_button_pressed {
+            let row_idx = if pos.y > RULER_HEIGHT {
+                Some(((pos.y - RULER_HEIGHT) / ROW_HEIGHT).floor() as usize)
+            } else {
+                None
+            };
+            let (entry_index, property) = row_idx
+                .and_then(|i| this.rows.borrow().get(i).cloned())
+                .map(|row| match row {
+                    TimelineCanvasRow::Segment { entry_index, .. }
+                    | TimelineCanvasRow::Label { entry_index, .. } => (Some(entry_index), None),
+                    TimelineCanvasRow::PropertyTrack {
+                        entry_index,
+                        property,
+                        ..
+                    } => (Some(entry_index), Some(property)),
+                    TimelineCanvasRow::RootSummary { .. } => (None, None),
+                })
+                .unwrap_or((None, None));
+            this.emit(TimelineCanvasEvent::ContextMenu {
+                entry_index,
+                property,
+                x: pos.x,
+                y: pos.y,
+            });
+            event.set_handled(true);
+            return;
+        }
         if !event.properties().is_left_button_pressed {
             return Self::parent_on_pointer_pressed(this, event);
         }
         this.focus();
-        let pos = event.get_position(Some(this));
         let ptr = event.pointer().clone();
         let mods = event.key_modifiers();
 
         if pos.y <= RULER_HEIGHT {
+            // Check draggable clamp bracket handles `[` and `]`
+            if let Some((c_start, c_end)) = this.clamp_range_ms.get() {
+                let cx0 = this.ms_to_x(c_start);
+                let cx1 = this.ms_to_x(c_end);
+                if (pos.x - cx0).abs() <= 7.0 {
+                    *this.drag.borrow_mut() = Some(CanvasDrag::DragClampLeft {
+                        pointer: ptr.clone(),
+                        fixed_end_ms: c_end,
+                    });
+                    ptr.capture(Some(&this.to_ref().upcast::<InputElement>()));
+                    event.set_handled(true);
+                    return;
+                }
+                if (pos.x - cx1).abs() <= 7.0 {
+                    *this.drag.borrow_mut() = Some(CanvasDrag::DragClampRight {
+                        pointer: ptr.clone(),
+                        fixed_start_ms: c_start,
+                    });
+                    ptr.capture(Some(&this.to_ref().upcast::<InputElement>()));
+                    event.set_handled(true);
+                    return;
+                }
+            }
+
             let ms = this.snap(this.x_to_ms(pos.x));
             this.playhead_ms.set(ms);
             *this.drag.borrow_mut() = Some(CanvasDrag::Scrub {
@@ -281,7 +368,15 @@ impl InputElementImpl for MotionTimelineCanvas {
                             entry_index,
                             additive: mods.contains(ferroui_base::input::KeyModifiers::SHIFT),
                         });
-                        if (pos.x - x1).abs() <= EDGE_HANDLE_PX {
+                        if (pos.x - x0).abs() <= EDGE_HANDLE_PX && (x1 - x0) > EDGE_HANDLE_PX * 2.5 {
+                            *this.drag.borrow_mut() = Some(CanvasDrag::ResizeSegmentLeft {
+                                pointer: ptr.clone(),
+                                entry_index,
+                                initial_start_ms: start_ms,
+                                initial_end_ms: end_ms,
+                                origin_x: pos.x,
+                            });
+                        } else if (pos.x - x1).abs() <= EDGE_HANDLE_PX {
                             *this.drag.borrow_mut() = Some(CanvasDrag::ResizeSegmentRight {
                                 pointer: ptr.clone(),
                                 entry_index,
@@ -303,11 +398,22 @@ impl InputElementImpl for MotionTimelineCanvas {
                         return;
                     }
                 }
-                TimelineCanvasRow::Label { entry_index, .. } => {
+                TimelineCanvasRow::Label {
+                    entry_index,
+                    time_ms,
+                    ..
+                } => {
                     this.emit(TimelineCanvasEvent::SelectEntry {
                         entry_index,
                         additive: false,
                     });
+                    *this.drag.borrow_mut() = Some(CanvasDrag::MoveSegment {
+                        pointer: ptr.clone(),
+                        entry_index,
+                        initial_start_ms: time_ms,
+                        origin_x: pos.x,
+                    });
+                    ptr.capture(Some(&this.to_ref().upcast::<InputElement>()));
                     event.set_handled(true);
                     return;
                 }
@@ -325,6 +431,11 @@ impl InputElementImpl for MotionTimelineCanvas {
                         .iter()
                         .find(|&&t| (this.ms_to_x(t) - pos.x).abs() <= 8.0)
                     {
+                        if event.click_count() >= 2 {
+                            this.emit(TimelineCanvasEvent::Seek(kf_ms));
+                            event.set_handled(true);
+                            return;
+                        }
                         *this.drag.borrow_mut() = Some(CanvasDrag::MoveKeyframe {
                             pointer: ptr.clone(),
                             entry_index,
@@ -377,6 +488,22 @@ impl InputElementImpl for MotionTimelineCanvas {
                         new_start_ms: new_start,
                     })
                 }
+                Some(CanvasDrag::ResizeSegmentLeft {
+                    entry_index,
+                    initial_start_ms,
+                    initial_end_ms,
+                    origin_x,
+                    ..
+                }) => {
+                    let delta_ms = this.x_to_ms(pos.x) - this.x_to_ms(*origin_x);
+                    let new_start = this
+                        .snap((*initial_start_ms + delta_ms).clamp(0.0, (*initial_end_ms - 20.0).max(0.0)));
+                    Some(TimelineCanvasEvent::ResizeSegmentLeft {
+                        entry_index: *entry_index,
+                        new_start_ms: new_start,
+                        fixed_end_ms: *initial_end_ms,
+                    })
+                }
                 Some(CanvasDrag::ResizeSegmentRight {
                     entry_index,
                     initial_start_ms,
@@ -390,6 +517,16 @@ impl InputElementImpl for MotionTimelineCanvas {
                         entry_index: *entry_index,
                         new_duration_ms: (new_end - *initial_start_ms).max(20.0),
                     })
+                }
+                Some(CanvasDrag::DragClampLeft { fixed_end_ms, .. }) => {
+                    let ms = this.snap(this.x_to_ms(pos.x)).min((*fixed_end_ms - 20.0).max(0.0));
+                    this.clamp_range_ms.set(Some((ms, *fixed_end_ms)));
+                    Some(TimelineCanvasEvent::SetClampRange(Some((ms, *fixed_end_ms))))
+                }
+                Some(CanvasDrag::DragClampRight { fixed_start_ms, .. }) => {
+                    let ms = this.snap(this.x_to_ms(pos.x)).max(*fixed_start_ms + 20.0);
+                    this.clamp_range_ms.set(Some((*fixed_start_ms, ms)));
+                    Some(TimelineCanvasEvent::SetClampRange(Some((*fixed_start_ms, ms))))
                 }
                 Some(CanvasDrag::MoveKeyframe { current_ms, .. }) => {
                     *current_ms = this.snap(this.x_to_ms(pos.x));
@@ -419,24 +556,74 @@ impl InputElementImpl for MotionTimelineCanvas {
         }
         let finalize = this.drag.borrow().clone();
         this.clear_drag();
-        if let Some(CanvasDrag::MoveKeyframe {
-            entry_index,
-            property,
-            initial_ms,
-            current_ms,
-            duplicate,
-            ..
-        }) = finalize
-        {
-            if (current_ms - initial_ms).abs() > 1e-3 || duplicate {
-                this.emit(TimelineCanvasEvent::MoveKeyframe {
-                    entry_index,
-                    property,
-                    old_ms: initial_ms,
-                    new_ms: current_ms,
-                    duplicate,
-                });
+        match finalize {
+            Some(CanvasDrag::MoveKeyframe {
+                entry_index,
+                property,
+                initial_ms,
+                current_ms,
+                duplicate,
+                ..
+            }) => {
+                if (current_ms - initial_ms).abs() > 1e-3 || duplicate {
+                    this.emit(TimelineCanvasEvent::MoveKeyframe {
+                        entry_index,
+                        property,
+                        old_ms: initial_ms,
+                        new_ms: current_ms,
+                        duplicate,
+                    });
+                }
             }
+            Some(CanvasDrag::Marquee { start, current, .. }) => {
+                let rect = Rect::new(
+                    start.x.min(current.x),
+                    start.y.min(current.y),
+                    (current.x - start.x).abs(),
+                    (current.y - start.y).abs(),
+                );
+                if rect.width > 4.0 || rect.height > 4.0 {
+                    let mut entries = Vec::new();
+                    let mut keyframes = Vec::new();
+                    for (i, row) in this.rows.borrow().iter().enumerate() {
+                        let y0 = RULER_HEIGHT + i as f64 * ROW_HEIGHT;
+                        let y1 = y0 + ROW_HEIGHT;
+                        if y1 < rect.y || y0 > rect.y + rect.height {
+                            continue;
+                        }
+                        match row {
+                            TimelineCanvasRow::Segment {
+                                entry_index,
+                                start_ms,
+                                end_ms,
+                                ..
+                            } => {
+                                let x0 = this.ms_to_x(*start_ms);
+                                let x1 = this.ms_to_x(*end_ms);
+                                if x1 >= rect.x && x0 <= rect.x + rect.width {
+                                    entries.push(*entry_index);
+                                }
+                            }
+                            TimelineCanvasRow::PropertyTrack {
+                                entry_index,
+                                property,
+                                keyframe_times_ms,
+                                ..
+                            } => {
+                                for &kf in keyframe_times_ms {
+                                    let kx = this.ms_to_x(kf);
+                                    if kx >= rect.x && kx <= rect.x + rect.width {
+                                        keyframes.push((*entry_index, property.clone(), kf));
+                                    }
+                                }
+                            }
+                            _ => {}
+                        }
+                    }
+                    this.emit(TimelineCanvasEvent::MarqueeSelect { entries, keyframes });
+                }
+            }
+            _ => {}
         }
         event.set_handled(true);
         Self::parent_on_pointer_released(this, event);

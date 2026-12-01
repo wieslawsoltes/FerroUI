@@ -1,10 +1,11 @@
 //! Studio dark-chrome visual tokens and drawing helpers for `ferroui-motion-editor`.
 
+use ferroui_base::input::{InputElement, Key};
 use ferroui_base::media::{
     FlowDirection, FontWeight, FormattedText, IBrush, IPen, Pen, SolidColorBrush, Typeface,
 };
 use ferroui_base::utilities::current_locale;
-use ferroui_base::{CornerRadius, Thickness};
+use ferroui_base::{CornerRadius, Ref, Thickness};
 use ferroui_controls::{Border, Button, Control, TextBlock, TextBox};
 use std::rc::Rc;
 
@@ -136,4 +137,23 @@ pub fn studio_card(child: ferroui_base::Ref<Control>) -> ferroui_base::Ref<Borde
     border.set_corner_radius(CornerRadius::uniform(6.0));
     border.set_child(Some(child));
     border
+}
+
+/// Wires a `TextBox` so pressing `Enter` or losing focus commits the current text value.
+pub fn bind_commit_input(input: &Ref<TextBox>, on_commit: impl Fn(String) + 'static) {
+    let cb = Rc::new(on_commit);
+    let cb_enter = cb.clone();
+    let input_enter = input.clone();
+    input.add_handler(InputElement::key_down_event(), move |_, event| {
+        if event.key == Key::Enter {
+            let text = input_enter.text().unwrap_or_default();
+            cb_enter(text);
+            event.set_handled(true);
+        }
+    });
+    let input_blur = input.clone();
+    input.add_handler(InputElement::lost_focus_event(), move |_, _| {
+        let text = input_blur.text().unwrap_or_default();
+        cb(text);
+    });
 }

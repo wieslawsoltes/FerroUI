@@ -7,9 +7,10 @@ pub mod timeline_canvas;
 pub mod visual_editors;
 pub mod workspace;
 
-pub use ease_editor::{EaseCurveCanvas, EaseEditorPanel};
+pub use ease_editor::{EaseCurveCanvas, EaseEditorPanel, EasePreviewStrip};
 pub use session::{
     ActivePopup, GizmoMode, GizmoPose, GizmoSpace, MenuDrawerTab, MotionEditorSession,
+    TimelineContextMenu,
 };
 pub use timeline_canvas::{MotionTimelineCanvas, TimelineCanvasEvent, TimelineCanvasRow};
 pub use visual_editors::{
@@ -170,6 +171,36 @@ mod tests {
         assert_eq!(session.engine.dirty_count(), 0);
         assert!(session.handle_key(Key::D1, KeyModifiers::SHIFT));
         assert_eq!(session.engine.dirty_count(), 1);
+
+        // Live playhead sampling & gizmo sync
+        session.clamp_range_ms = None;
+        session.seek_ms(550.0);
+        let live = session.sampled_active_properties();
+        assert!(live.contains_key("x"));
+        assert!(session.gizmo_pose.opacity > 0.0);
+
+        // Parameter edits, inheritance toggle, children defaults, tween endpoints
+        assert!(session.set_animation_param("duration", "1500 ms"));
+        assert!(session.set_animation_param("composition", "blend"));
+        session.toggle_param_inheritance("alternate");
+        assert!(session.set_timeline_default("duration", "900 ms"));
+        session.set_tween_endpoint("x", true, MotionValue::Number(64.0));
+
+        // Keyframe copy/paste + jump to adjacent marker + add/duplicate/delete
+        session.selected_property = Some("x".into());
+        assert!(session.handle_key(Key::C, KeyModifiers::CONTROL));
+        session.seek_ms(800.0);
+        assert!(session.handle_key(Key::V, KeyModifiers::CONTROL));
+        session.jump_to_adjacent_marker(false);
+        let before_count = session.engine.active.timelines[0].entries.len();
+        session.add_timeline_label();
+        session.add_timeline_animation();
+        assert_eq!(session.engine.active.timelines[0].entries.len(), before_count + 2);
+        session.duplicate_selected_entry();
+        assert_eq!(session.engine.active.timelines[0].entries.len(), before_count + 3);
+        session.selected_property = None;
+        assert!(session.handle_key(Key::Delete, KeyModifiers::NONE));
+        assert_eq!(session.engine.active.timelines[0].entries.len(), before_count + 2);
     }
 
     #[cfg(feature = "render-smoke")]
@@ -244,7 +275,7 @@ mod tests {
         {
             let session = ws.session();
             let mut s = session.borrow_mut();
-            s.playhead_ms = 560.0;
+            s.seek_ms(560.0);
             s.expanded_entries.insert(0);
             s.selected_entry_index = Some(0);
             s.selected_property = Some("x".into());
@@ -252,6 +283,7 @@ mod tests {
             s.gizmo_space = GizmoSpace::ThreeD;
             s.engine.push_undo_checkpoint();
             s.record_keyframe_at_playhead("x", MotionValue::Number(-12.0));
+            s.sync_gizmo_from_playhead();
         }
         // Sample stage preview card
         let stage_card = Border::new();
@@ -304,6 +336,6 @@ mod tests {
             ScrollEditorPanel::new(ferroui_motion::ScrollTrigger::default()).control(),
         );
         trio_frame.set_child(Some(trio.upcast::<Control>()));
-        render_control(trio_frame.upcast::<Control>(), 864.0, 440.0, "motion-editor-visual-tools.png");
+        render_control(trio_frame.upcast::<Control>(), 886.0, 496.0, "motion-editor-visual-tools.png");
     }
 }
