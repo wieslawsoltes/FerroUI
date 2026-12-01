@@ -101,6 +101,49 @@ python3 FerroUI/scripts/apps/sync-workspace.py --check   # what CI runs
   cargo metadata --format-version 1 > /dev/null
   ```
 
+### Theme trimming in an application without markup
+
+An application whose markup is compiled gets its themes trimmed by its build: the build writes the
+table of the units of each theme the documents construct, and only those units, with the controls
+their templates name, are linked (docs/xaml-themes.md, section 3). An application whose interface
+is Rust code (the builders, `rsx!` or the components of `ferroui-view`, or code that constructs
+controls) has no document that constructs the theme, so it states the theme and constructs it from
+the table:
+
+```rust
+// build.rs
+fn main() {
+    ferroui_build::Build::from_env().type_system(ferroui_build::TypeSystem::Model).theme("WinUITheme").run();
+}
+```
+
+```rust
+// main.rs
+ferroui_markup_xaml::include_compiled_xaml!();
+use compiled_markup::THEME_PARTS_FERROUI_THEMES_WINUI_WINUITHEME as THEME_PARTS;
+
+let theme = ferroui_themes_winui::WinUITheme::with_parts(None, THEME_PARTS);
+```
+
+The build reads the sources of the crate for the roots (the classes the code names and the
+builders it calls) and keeps their units; `samples/HelloWorld.Builders` is the smallest example.
+`WinUITheme::new()` is every unit of the theme: every control, the dialogs (0.44 MB of a production
+browser application, with the font of the About dialog) and the media controls (0.16 MB). A
+production browser application kept 97 of 178 units this way. A control the code reaches only
+through a string or a name the build cannot see is stated in
+`[package.metadata.ferroui] theme-roots = ["..."]`; a debug build logs a lookup of a control
+theme that was trimmed.
+
+The styles of a control library are constructed the same way, with the typed constructor of the
+library's theme, not by loading the document by its URI after the library's `register_types()`:
+the loader table that `register_types()` registers names the build function of every public
+document of the library and links all of them.
+
+```rust
+styles.add(ferroui_controls_color_picker::ColorPickerFluentTheme::new().as_style());
+styles.add(ferroui_controls_treedatagrid::TreeDataGridFluentTheme::new().as_style());
+```
+
 ## 3. Cargo configuration
 
 `.cargo/config.toml` of the application includes FerroUI's (the link settings of the
