@@ -146,6 +146,9 @@ impl Recording {
         let frame_metrics = engine.render_scene(scene_id, generation, view, width, height, preserve)?;
         if let (Some(started), Some(updated), Some(rendering)) = (started, updated, rendering) {
             crate::perf::scene(stream_bytes, updated - started, &scene_metrics, rendering.elapsed(), &frame_metrics);
+            if let Some(layers) = engine.layer_metrics() {
+                crate::perf::layers(&layers);
+            }
         }
         Ok(())
     }

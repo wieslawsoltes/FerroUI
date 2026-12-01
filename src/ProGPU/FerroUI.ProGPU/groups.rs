@@ -30,6 +30,32 @@ use std::rc::Rc;
 use std::sync::atomic::{AtomicU64, Ordering};
 use std::sync::Arc;
 
+/// A hasher for the ids of groups and the hashes of contents, which are spread already: their
+/// bits mixed once (the SipHash of the standard maps was the largest cost of a frame of 16,000
+/// groups).
+#[derive(Default, Clone, Copy)]
+pub(crate) struct IdHasher(u64);
+
+impl std::hash::Hasher for IdHasher {
+    fn finish(&self) -> u64 {
+        self.0
+    }
+
+    fn write(&mut self, bytes: &[u8]) {
+        for &byte in bytes {
+            self.0 = (self.0.rotate_left(5) ^ u64::from(byte)).wrapping_mul(0x51_7C_C1_B7_27_22_0A_95);
+        }
+    }
+
+    fn write_u64(&mut self, value: u64) {
+        self.0 = (value ^ (value >> 32)).wrapping_mul(0x9E37_79B9_7F4A_7C15);
+    }
+}
+
+type IdBuild = std::hash::BuildHasherDefault<IdHasher>;
+type IdSet = std::collections::HashSet<u64, IdBuild>;
+type IdMap<V> = HashMap<u64, V, IdBuild>;
+
 /// The ids of groups: unique in the process, so that fragments of every target differ.
 static NEXT_GROUP_ID: AtomicU64 = AtomicU64::new(1);
 
@@ -126,7 +152,7 @@ pub(crate) struct GroupTree {
     /// The groups of the frame before, in order: the id and the hash of the content.
     children: Vec<(u64, u64)>,
     /// The segments of the frame before by the hash of their content, with their ids.
-    segments: HashMap<u64, Vec<u64>>,
+    segments: IdMap<Vec<u64>>,
     /// Whether the engine holds the tree: false before the first delta and after a frame that
     /// was not drawn from it.
     sent: bool,
@@ -144,7 +170,7 @@ pub(crate) struct DeltaCounts {
 
 impl GroupTree {
     pub(crate) fn new() -> Self {
-        Self { scene_id: crate::scene::next_scene_id(), generation: 0, children: Vec::new(), segments: HashMap::new(), sent: false }
+        Self { scene_id: crate::scene::next_scene_id(), generation: 0, children: Vec::new(), segments: IdMap::default(), sent: false }
     }
 
     /// The tree is no longer the engine's: the next frame sends it whole, as a new scene.
@@ -163,10 +189,10 @@ impl GroupTree {
 
         // The id of every piece: a fragment's own, a segment's of the frame before with the same
         // content (each at most once), or a new one.
-        let mut reused_segments: HashMap<u64, usize> = HashMap::new();
-        let mut segments: HashMap<u64, Vec<u64>> = HashMap::new();
+        let mut reused_segments: IdMap<usize> = IdMap::default();
+        let mut segments: IdMap<Vec<u64>> = IdMap::default();
         let mut wanted: Vec<(u64, u64, &GroupContent)> = Vec::with_capacity(frame.pieces.len());
-        let mut fragments: std::collections::HashSet<u64> = std::collections::HashSet::with_capacity(frame.pieces.len());
+        let mut fragments: IdSet = IdSet::with_capacity_and_hasher(frame.pieces.len(), Default::default());
         for piece in &frame.pieces {
             let content = piece.content();
             let id = match piece {
@@ -189,38 +215,43 @@ impl GroupTree {
         }
 
         // The groups that are gone.
-        let wanted_ids: HashMap<u64, usize> = wanted.iter().enumerate().map(|(index, (id, _, _))| (*id, index)).collect();
+        let wanted_ids: IdSet = wanted.iter().map(|(id, _, _)| *id).collect();
         let mut current: Vec<u64> = Vec::with_capacity(self.children.len());
         for &(id, _) in &self.children {
-            if wanted_ids.contains_key(&id) {
+            if wanted_ids.contains(&id) {
                 current.push(id);
             } else {
                 writer.remove(id);
                 counts.removed += 1;
             }
         }
+        let surviving: IdSet = current.iter().copied().collect();
 
-        // The order: each place takes the group it wants, added or moved there.
-        if current.len() != wanted.len() || current.iter().zip(&wanted).any(|(id, (wanted, _, _))| id != wanted) {
-            let mut position: HashMap<u64, usize> = current.iter().enumerate().map(|(index, id)| (*id, index)).collect();
-            for (index, &(id, _, content)) in wanted.iter().enumerate() {
-                if current.get(index) == Some(&id) {
-                    continue;
-                }
-                if let Some(&at) = position.get(&id) {
-                    current.remove(at);
-                    writer.move_to(id, index as u32);
-                    counts.moved += 1;
-                } else {
-                    writer.add(id, index as u32);
-                    writer.content(id, &content.stream);
-                    counts.added += 1;
-                    counts.content_bytes += content.stream.len();
-                }
-                current.insert(index, id);
-                // The places after `index` moved; they are found again from here on.
-                position = current.iter().enumerate().skip(index + 1).map(|(at, id)| (*id, at)).collect();
+        // The order, in one pass: the places before `index` hold what they want, and the groups
+        // of the tree before that are not placed yet follow in their order (`next` is the first
+        // of them). Each place takes the next group when it is the one it wants, or moves the
+        // group it wants there, or adds it.
+        let mut placed: IdSet = IdSet::with_capacity_and_hasher(wanted.len(), Default::default());
+        let mut next = 0;
+        for (index, &(id, _, content)) in wanted.iter().enumerate() {
+            while next < current.len() && placed.contains(&current[next]) {
+                next += 1;
             }
+            if current.get(next) == Some(&id) {
+                placed.insert(id);
+                next += 1;
+                continue;
+            }
+            if surviving.contains(&id) {
+                writer.move_to(id, index as u32);
+                counts.moved += 1;
+            } else {
+                writer.add(id, index as u32);
+                writer.content(id, &content.stream);
+                counts.added += 1;
+                counts.content_bytes += content.stream.len();
+            }
+            placed.insert(id);
         }
 
         self.children = wanted.iter().map(|(id, hash, _)| (*id, *hash)).collect();

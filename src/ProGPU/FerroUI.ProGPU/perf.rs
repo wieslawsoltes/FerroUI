@@ -10,7 +10,7 @@
 //! With the counts on, every frame asks the engine for the times of its stages, which costs the
 //! engine a few clock readings a frame; with them off nothing here runs but one load of a flag.
 
-use progpu_native_sys::progpu::{progpu_native_scene_frame_metrics, progpu_native_scene_metrics};
+use progpu_native_sys::progpu::{progpu_native_layer_metrics, progpu_native_scene_frame_metrics, progpu_native_scene_metrics};
 use std::sync::{Mutex, OnceLock};
 use std::time::Duration;
 
@@ -49,6 +49,10 @@ struct Totals {
     frames_apart: u64,
     /// The calls of the fragments: drawn again, refused (not here, another key), started, kept.
     fragment_counts: [u64; 6],
+    /// The passes of the layers of the scenes (content, composite, clip, effect, blend source)
+    /// and the textures they allocated.
+    layer_passes: [u64; 5],
+    layer_allocations: u64,
 }
 
 impl Totals {
@@ -81,6 +85,8 @@ impl Totals {
             group_submit: Duration::ZERO,
             frames_apart: 0,
             fragment_counts: [0; 6],
+            layer_passes: [0; 5],
+            layer_allocations: 0,
         }
     }
 }
@@ -161,6 +167,24 @@ pub(crate) fn groups_drawn_apart() {
     TOTALS.lock().unwrap_or_else(|poisoned| poisoned.into_inner()).frames_apart += 1;
 }
 
+/// Counts the passes and the allocations of the layers of a scene rendered last.
+pub(crate) fn layers(metrics: &progpu_native_layer_metrics) {
+    if !enabled() {
+        return;
+    }
+    let mut totals = TOTALS.lock().unwrap_or_else(|poisoned| poisoned.into_inner());
+    for (sum, value) in totals.layer_passes.iter_mut().zip([
+        metrics.content_pass_count,
+        metrics.composite_pass_count,
+        metrics.clip_pass_count,
+        metrics.effect_pass_count,
+        metrics.blend_source_pass_count,
+    ]) {
+        *sum += u64::from(value);
+    }
+    totals.layer_allocations += u64::from(metrics.allocation_count + metrics.effect_allocation_count + metrics.blend_source_allocation_count);
+}
+
 /// Counts a frame of a window and, at the chosen number of frames, writes the means of a frame
 /// and starts the sums again.
 pub(crate) fn window_frame() {
@@ -178,7 +202,8 @@ pub(crate) fn window_frame() {
          stream {:.0} kB, geometry {:.0} kB, tables {:.0} kB, textures {:.0} kB, staging {:.0} kB, \
          update {:.2} ms, render {:.2} ms (preflight {:.2}, resources {:.2}, encode {:.2}, flush {:.2}, finalize {:.2}); \
          group frames {:.2} (apart {:.2}), groups {:.0}, added {:.1}, removed {:.1}, moved {:.1}, content {:.0} kB, submit {:.2} ms; \
-         fragments drawn {:.0}, refused here {:.0}, refused key {:.0}, not started {:.0}, started {:.0}, kept {:.0}",
+         fragments drawn {:.0}, refused here {:.0}, refused key {:.0}, not started {:.0}, started {:.0}, kept {:.0}; \
+         layer passes: content {:.1}, composite {:.1}, clip {:.1}, effect {:.1}, blend source {:.1}; layer textures allocated {:.1}",
         totals.frames,
         mean(totals.scenes),
         mean(totals.commands),
@@ -211,6 +236,12 @@ pub(crate) fn window_frame() {
         mean(totals.fragment_counts[3]),
         mean(totals.fragment_counts[4]),
         mean(totals.fragment_counts[5]),
+        mean(totals.layer_passes[0]),
+        mean(totals.layer_passes[1]),
+        mean(totals.layer_passes[2]),
+        mean(totals.layer_passes[3]),
+        mean(totals.layer_passes[4]),
+        mean(totals.layer_allocations),
     );
     *totals = Totals::new();
 }

@@ -674,6 +674,17 @@ impl ProGpuEngine {
         }
     }
 
+    /// The layer counters of the frame rendered last (`progpu_native_engine_get_layer_metrics`):
+    /// its passes and the textures it allocated, for `FERROUI_PROGPU_PERF`.
+    pub(crate) fn layer_metrics(&self) -> Option<progpu_native_layer_metrics> {
+        // SAFETY: the engine is alive; the metrics are written by the call.
+        unsafe {
+            let mut metrics: progpu_native_layer_metrics = std::mem::zeroed();
+            metrics.struct_size = std::mem::size_of::<progpu_native_layer_metrics>() as u32;
+            (progpu_native_engine_get_layer_metrics(self.enter(), &mut metrics) == PROGPU_NATIVE_STATUS_SUCCESS).then_some(metrics)
+        }
+    }
+
     /// Renders the retained scene `scene_id` at `generation` into `target_view` (a view of the
     /// engine's format of `width` by `height` pixels) and submits the work. With `preserve` the
     /// scene is drawn over the content of the target; without it the target is cleared to
