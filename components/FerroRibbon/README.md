@@ -21,10 +21,20 @@ it unless it adds `ferroribbon` itself.
 
 ## Features
 
-`ferroribbon` has one optional feature. `http-images` loads icons named by `http(s)`
-URIs on native targets and links an HTTP client, an async runtime and native TLS. Without
-it such an icon reports a load failure. The gallery enables it. The browser target uses
-the browser's own `fetch` and does not need the feature.
+`ferroribbon` has these optional features:
+
+- `http-images` loads icons named by `http(s)` URIs on native targets and links an HTTP
+  client, an async runtime and native TLS. Without it such an icon reports a load failure.
+  The gallery enables it. The browser target uses the browser's own `fetch` and does not
+  need the feature.
+- `svg-icons` loads icons that are SVG documents (`.svg` URIs) with usvg and draws them as
+  geometry. Without it an SVG icon reports a load failure and shows nothing; icons of the icon
+  font, `PathGeometry` and bitmaps need nothing. The feature links usvg with its text shaping
+  and font tables (0.77 MB of code in a browser module); on the desktop it also reads the fonts
+  of the system for the text of an icon, in the browser it does not. The gallery's desktop
+  build enables it.
+- `browser-icu` uses the Emscripten ICU port with a subset of its data in the browser instead
+  of the browser's `Intl` (`ferroribbon-platform`).
 
 ## Build and test
 

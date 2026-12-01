@@ -75,12 +75,16 @@ fn contains(bytes: &[u8], needle: &[u8]) -> bool {
     bytes.windows(needle.len()).any(|window| window == needle)
 }
 
+/// The fonts of the system, for the text of an icon. The browser has none (and usvg is built
+/// there without `system-fonts`): the text of an icon draws nothing.
 fn system_fonts() -> Arc<usvg::fontdb::Database> {
     use std::sync::OnceLock;
     static FONTS: OnceLock<Arc<usvg::fontdb::Database>> = OnceLock::new();
     FONTS
         .get_or_init(|| {
+            #[allow(unused_mut)]
             let mut fonts = usvg::fontdb::Database::new();
+            #[cfg(not(target_arch = "wasm32"))]
             fonts.load_system_fonts();
             Arc::new(fonts)
         })
