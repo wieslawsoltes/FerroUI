@@ -135,11 +135,15 @@ async function expectModule(page, threads) {
     // A preload that does not match the request of the script of the module would download the file twice.
     const downloads = JSON.parse(await page.evaluate(`JSON.stringify(performance.getEntriesByType("resource")
         .filter((e) => new URL(e.name).pathname.endsWith(${JSON.stringify("/" + chosen + moduleFile)})).map((e) => e.initiatorType))`));
-    const initiator = brotli ? "fetch" : "link";
-    assert(downloads.length === 1 && downloads[0] === initiator, `${chosen + moduleFile} was downloaded ${downloads.length} times (${downloads.join(", ")}), expected once by the ${brotli ? "fetch" : "preload"} of the loader`);
     if (brotli) {
-        const wasm = await page.evaluate("JSON.stringify(ferrouiModule.wasm)");
-        assert(JSON.parse(wasm).module === chosen + modules.wasm && JSON.parse(wasm).encoding === "br", `the loader did not load ${chosen + modules.wasm} from its .wasm.br file: ${wasm}`);
+        // Downloaded and decoded, or at a later visit compiled from the module kept in Cache Storage (#1555).
+        const wasm = JSON.parse(await page.evaluate("JSON.stringify(ferrouiModule.wasm)"));
+        assert(wasm.module === chosen + modules.wasm && wasm.encoding === "br", `the loader did not load ${chosen + modules.wasm} from its .wasm.br file: ${JSON.stringify(wasm)}`);
+        const expected = wasm.source === "cache" ? 0 : 1;
+        assert(downloads.length === expected && downloads.every((initiator) => initiator === "fetch"),
+            `${chosen + moduleFile} was downloaded ${downloads.length} times (${downloads.join(", ")}), expected ${expected} by the fetch of the loader (${JSON.stringify(wasm)})`);
+    } else {
+        assert(downloads.length === 1 && downloads[0] === "link", `${chosen + moduleFile} was downloaded ${downloads.length} times (${downloads.join(", ")}), expected once by the preload of the loader`);
     }
     if (threads) {
         assert(await page.evaluate("self.crossOriginIsolated") === true, "the page is not cross-origin isolated");
@@ -201,6 +205,11 @@ check("without the headers the service worker isolates the page after one reload
     await expectModule(page, true);
     loads(page, 3);
     assert(await page.evaluate(SERVICE_WORKERS) === 1, "the site does not have one service worker after the second visit");
+    if (brotli) {
+        // The module kept at the first visit, answered by the service worker from Cache Storage (#1555).
+        const wasm = JSON.parse(await page.evaluate("JSON.stringify(ferrouiModule.wasm)"));
+        assert(wasm.source === "cache" && wasm.via === "service worker", `the second visit did not compile the kept module through the service worker: ${JSON.stringify(wasm)}`);
+    }
 });
 
 check("Threads=false loads the module without threads in an isolated page", async (page) => {

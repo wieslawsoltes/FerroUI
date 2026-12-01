@@ -280,6 +280,45 @@ function moduleOf(encoding, script) {
     return Object.keys(encoding.modules).find((name) => new URL(".", resolve(`./${name}`)).href === directory) ?? null;
 }
 
+// Repeat visits (#1555). A module compiled from a response the page builds is compiled anew at every
+// visit, and its `.wasm.br` file is decoded anew: the browser keeps compiled code only for a response
+// it can name. So the decoded module is kept in Cache Storage, in MODULE_CACHE under the address of
+// its `.wasm` file, with the hash of the marker in MODULE_HASH; a later visit with the same hash
+// compiles it from there and downloads and decodes nothing, and a new build of the site (another
+// hash) replaces it. Where the service worker of the site (ferroui-sw.js) controls the page, the
+// module is fetched through it, which answers from the same cache: a response of Cache Storage that
+// the page fetched has an address, for which the browser keeps the compiled code (its code cache).
+const MODULE_CACHE = "ferroui-modules";
+const MODULE_HASH = "x-ferroui-module-hash";
+
+// The decoded module `address` of hash `hash` from Cache Storage, or null.
+async function cachedModule(address, hash) {
+    try {
+        if (typeof globalThis.caches !== "object" || globalThis.caches === null) { return null; }
+        const cache = await globalThis.caches.open(MODULE_CACHE);
+        const response = await cache.match(address);
+        if (response?.headers.get(MODULE_HASH) !== hash) { return null; }
+        if (globalThis.navigator.serviceWorker?.controller) {
+            // A service worker of an earlier build of the site, which does not answer from the cache,
+            // passes the request on: the site has no such file, and the response of the page is used.
+            const served = await fetch(address, { headers: { [MODULE_HASH]: hash } }).catch(() => null);
+            if (served?.ok && served.headers.get(MODULE_HASH) === hash) { return { response: served, via: "service worker" }; }
+        }
+        return { response, via: "page" };
+    } catch { return null; }
+}
+
+// Keeps the decoded module of `stream` in Cache Storage while it is compiled; returns the stream to
+// compile. A cache that cannot be written (no Cache Storage, no room) changes nothing.
+function keep(address, hash, stream) {
+    if (typeof globalThis.caches !== "object" || globalThis.caches === null) { return stream; }
+    const [compiled, kept] = stream.tee();
+    globalThis.caches.open(MODULE_CACHE)
+        .then((cache) => cache.put(address, new Response(kept, { headers: { "content-type": "application/wasm", [MODULE_HASH]: hash } })))
+        .catch(() => { kept.cancel().catch(() => { }); });
+    return compiled;
+}
+
 // A stream that tells `onError` why it failed: a decode error reaches the compiler of the page as a
 // failed stream, whose message does not say what went wrong.
 function watched(stream, onError) {
@@ -309,21 +348,43 @@ async function instantiateResponse(response, imports) {
 function brotliModule(encoding, name, wasm) {
     const address = resolve(`./${name}`);
     const entry = encoding.modules[name];
+    // The module decoded at an earlier visit; only without it is anything downloaded or decoded.
+    const cached = cachedModule(address, entry.hash);
     // As the preload element of the page asks for it (`as="fetch" crossorigin`): the download it
     // started is used and not repeated.
-    const compressed = fetch(`${address}.br`, { credentials: "same-origin" });
-    compressed.catch(() => { });
-    const decoder = import(resolve("./ferroui-brotli.js")).then(async (brotli) => {
+    const download = () => fetch(`${address}.br`, { credentials: "same-origin" })
+        .catch((error) => { throw new Error(`${address}.br could not be downloaded (${error?.message ?? error})`); });
+    const loadDecoder = () => import(resolve("./ferroui-brotli.js")).then(async (brotli) => {
         const native = brotli.hasNativeBrotli();
         return { brotli, native, module: native ? null : await brotli.loadDecoder() };
-    });
+    }).catch((error) => { throw new Error(`the brotli decoder of the site could not be loaded (${error?.message ?? error})`); });
+    // Started as soon as the cache has no module, in parallel with the import of the script.
+    const compressed = cached.then((hit) => (hit ? null : download()));
+    compressed.catch(() => { });
+    const decoder = cached.then((hit) => (hit ? null : loadDecoder()));
     decoder.catch(() => { });
     Object.assign(wasm, { encoding: "br", module: name, hash: entry.hash });
 
+    const fromCache = async (imports) => {
+        const hit = await cached;
+        if (hit === null) { return null; }
+        try {
+            const result = await instantiateResponse(hit.response, imports);
+            Object.assign(wasm, { source: "cache", via: hit.via });
+            return result;
+        } catch (error) {
+            // A damaged entry: dropped, and the module is downloaded as at a first visit.
+            console.warn(`FerroUI: the module ${address} kept from an earlier visit could not be compiled (${error?.message ?? error}); downloading it again.`);
+            await globalThis.caches.open(MODULE_CACHE).then((cache) => cache.delete(address)).catch(() => { });
+            return null;
+        }
+    };
+
     const fromBrotli = async (imports) => {
+        // After a kept module that could not be compiled, the download and the decoder start now.
         const [response, { brotli, native, module }] = await Promise.all([
-            compressed.catch((error) => { throw new Error(`${address}.br could not be downloaded (${error?.message ?? error})`); }),
-            decoder.catch((error) => { throw new Error(`the brotli decoder of the site could not be loaded (${error?.message ?? error})`); })
+            compressed.then((started) => started ?? download()),
+            decoder.then((started) => started ?? loadDecoder())
         ]);
         if (!response.ok) { throw new Error(`${address}.br could not be downloaded: ${response.status} ${response.statusText}`); }
         const headers = { "content-type": "application/wasm" };
@@ -331,12 +392,16 @@ function brotliModule(encoding, name, wasm) {
         let decoded;
         if (response.body && typeof TransformStream === "function" && typeof ReadableStream === "function") {
             wasm.decoder = native ? "native" : "module";
-            decoded = new Response(watched(await brotli.decodeStream(response.body, { native, module }), (error) => { decodeError = error; }), { headers });
+            const stream = watched(await brotli.decodeStream(response.body, { native, module }), (error) => { decodeError = error; });
+            decoded = new Response(keep(address, entry.hash, stream), { headers });
         } else {
             wasm.decoder = native ? "native, whole buffer" : "module, whole buffer";
+            let bytes;
             try {
-                decoded = new Response(await brotli.decompress(new Uint8Array(await response.arrayBuffer()), { native, module }), { headers });
-            } catch (error) { decodeError = error; throw error; }
+                bytes = await brotli.decompress(new Uint8Array(await response.arrayBuffer()), { native, module });
+            } catch (error) { decodeError = error; throw new Error(`${address}.br could not be decoded: ${error?.message ?? error}`); }
+            decoded = new Response(bytes, { headers });
+            globalThis.caches?.open(MODULE_CACHE).then((cache) => cache.put(address, new Response(bytes, { headers: { ...headers, [MODULE_HASH]: entry.hash } }))).catch(() => { });
         }
         try {
             const result = await instantiateResponse(decoded, imports);
@@ -351,7 +416,7 @@ function brotliModule(encoding, name, wasm) {
     return {
         async instantiate(imports) {
             try {
-                return await fromBrotli(imports);
+                return (await fromCache(imports)) ?? await fromBrotli(imports);
             } catch (error) {
                 if (entry.raw !== true) { throw error; }
                 console.warn(`FerroUI: ${error.message}; loading ${address} instead.`);

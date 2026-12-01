@@ -15,7 +15,10 @@
 // - a `.wasm.br` file cut short: the start fails with an error that names the file and the decode;
 // - the same with the plain `.wasm` kept beside it (`--keep-raw-wasm`): a warning, and the module is
 //   loaded from the plain file.
-// The last two run on copies of the site in a temporary directory.
+// - a second visit (a reload in the same profile) compiles the module kept in Cache Storage at the
+//   first visit: nothing is decoded; and a new build of the site (another hash in the marker) loads
+//   the module from its `.wasm.br` file again and replaces the kept one (#1555).
+// The failures and the new build run on copies of the site in a temporary directory.
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
@@ -125,6 +128,32 @@ await run([
         ["the whole file at once, in a browser without TransformStream", async () => {
             const loaded = await started(site, { initScript: `${NO_NATIVE_BROTLI}\n${NO_TRANSFORM_STREAM}` });
             try { expectDecoded(loaded, /whole buffer/); } finally { await loaded.page.close(); }
+        }],
+        ["a second visit compiles the module kept at the first, and a new build of the site replaces it", async () => {
+            const directory = copyOf("redeploy", () => { });
+            const loaded = await started(directory, { initScript: NO_NATIVE_BROTLI });
+            const visit = async () => {
+                await loaded.page.evaluate("location.reload()").catch(() => { });
+                await new Promise((resolve) => setTimeout(resolve, 500));
+                await loaded.page.waitFor(`(() => { const line = ${rendering}; return typeof line === "string" && Number(/frames=(\\d+)/.exec(line)?.[1] ?? 0) > 0; })()`, START_TIMEOUT);
+                return JSON.parse(await loaded.page.evaluate("JSON.stringify(globalThis.ferrouiModule?.wasm ?? null)"));
+            };
+            try {
+                assert(loaded.wasm?.source === "network", `the first visit did not decode the module: ${JSON.stringify(loaded.wasm)}`);
+                // The cache is written while the module is compiled; give it a moment.
+                await new Promise((resolve) => setTimeout(resolve, 2000));
+                const second = await visit();
+                assert(second?.source === "cache" && second.decoder === undefined, `the second visit did not compile the kept module: ${JSON.stringify(second)}`);
+                const index = path.join(directory, "index.html");
+                const redeployed = { ...marker, modules: { [moduleName]: { ...marker.modules[moduleName], hash: "0123456789abcdef" } } };
+                fs.writeFileSync(index, fs.readFileSync(index, "utf8").replace(markerMatch[0], `<meta name="ferroui-wasm-encoding" content='${JSON.stringify(redeployed)}'>`));
+                const third = await visit();
+                assert(third?.source === "network" && third.hash === "0123456789abcdef", `the new build did not load its module from the .wasm.br file: ${JSON.stringify(third)}`);
+                await new Promise((resolve) => setTimeout(resolve, 2000));
+                const fourth = await visit();
+                assert(fourth?.source === "cache" && fourth.hash === "0123456789abcdef", `the module of the new build was not kept: ${JSON.stringify(fourth)}`);
+                assert(loaded.page.errors.length === 0, `errors were logged:\n${loaded.page.errors.join("\n")}`);
+            } finally { await loaded.page.close(); }
         }],
         ["a .wasm.br file cut short: the start fails with an error that names the file and the decode", async () => {
             const directory = copyOf("truncated", truncate);
