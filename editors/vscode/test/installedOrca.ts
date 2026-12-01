@@ -88,6 +88,21 @@ export async function linuxScreenReader(page: Page, directory: string, customiza
         await foreground();
         await run('xdotool', 'key', '--clearmodifiers', '--delay', '60', ...keys);
     };
+    const reportFocus = async () => {
+        // Let Orca finish speaking focus changes before Where Am I requests the same object.
+        let settledCount: number | undefined;
+        await until(async () => {
+            orca?.check();
+            dispatcher.check();
+            const speech = await readReceiptsAfter(receipts, 0);
+            const pending = speech.reduce((count, item) => count + (item.state === 'submitted' ? 1 : -1), 0);
+            const settled = pending === 0;
+            const quiet = settled && settledCount === speech.length;
+            settledCount = settled ? speech.length : undefined;
+            return quiet;
+        }, 8000);
+        await sendKeys('KP_Enter');
+    };
     try {
         await until(async () => {
             dispatcher.check();
@@ -116,7 +131,7 @@ export async function linuxScreenReader(page: Page, directory: string, customiza
         name: 'Orca',
         close,
         press: key => sendKeys(keysyms[key]),
-        reportFocus: () => sendKeys('KP_Enter'),
+        reportFocus,
         enterFocusMode: () => sendKeys('Insert+a', 'Insert+a'),
         async hear(terms, action) {
             await foreground();
