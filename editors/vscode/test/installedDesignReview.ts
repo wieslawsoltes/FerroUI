@@ -39,7 +39,11 @@ async function verifyHandoff(page: Page, workspace: vscode.WorkspaceFolder): Pro
         const importAsset = frame.getByRole('button', { name: 'Import asset · Brand mark', exact: true });
         await filter.click();
         await filter.fill('brand');
-        await until(async () => await importAsset.isVisible() && await importAsset.isEnabled());
+        try { await until(async () => await importAsset.isVisible() && await importAsset.isEnabled()); }
+        catch (error) {
+            const review = await frame.locator('main').innerText({ timeout: 1_000 }).catch(() => undefined);
+            throw new Error(`The reviewed import is unavailable. ${review ?? 'The handoff view closed.'}`, { cause: error });
+        }
         await keepFocus(filter);
         await page.keyboard.press('Tab');
         await keepFocus(importAsset);
@@ -51,6 +55,7 @@ async function verifyHandoff(page: Page, workspace: vscode.WorkspaceFolder): Pro
 
         mappings[1].name = 'Updated brand mark';
         await write();
+        await frame.getByRole('status').filter({ hasText: 'The source changed. Refresh the handoff review.' }).waitFor({ state: 'visible' });
         await until(() => place.isDisabled());
         const refresh = frame.getByRole('button', { name: 'Refresh handoff review' });
         await refresh.press('Enter');
