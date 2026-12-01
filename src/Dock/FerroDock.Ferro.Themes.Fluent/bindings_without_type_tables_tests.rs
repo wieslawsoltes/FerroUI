@@ -32,9 +32,11 @@ const ASSEMBLY: FerroTestAssembly = FerroTestAssembly {
     test_application: Some(FerroTestApplicationAttribute::new(build)),
     test_isolation: None,
 };
-fn run(test: impl FnOnce() + Send + 'static) {
-    HeadlessUnitTestSession::get_or_start_for_assembly(Some(&ASSEMBLY))
-        .dispatch(
+/// Runs `test` on the thread of the headless application and fails the test with what it returns
+/// (a panic there does not reach the output of the test harness).
+fn run(test: impl FnOnce() -> Result<(), String> + Send + 'static) {
+    let result = HeadlessUnitTestSession::get_or_start_for_assembly(Some(&ASSEMBLY))
+        .dispatch_result(
             move || {
                 // CI runs these tests alone and says so: the tables must be off there, or the
                 // tests prove nothing.
@@ -47,12 +49,22 @@ fn run(test: impl FnOnce() + Send + 'static) {
                 app.styles().clear();
                 app.styles().add(ferroui_themes_fluent::FluentTheme::new().as_style());
                 app.styles().add(DockFluentTheme::new().as_style());
-                test();
+                test()
             },
             CancellationToken::none(),
         )
         .wait()
         .unwrap();
+    if let Err(message) = result {
+        panic!("{message}");
+    }
+}
+/// What a value is, for the messages of the tests.
+fn describe(value: &Option<BoxedValue>) -> String {
+    match value {
+        Some(value) => format!("{} ({:?})", (**value).type_name(), dockable_of(Some(value.clone())).map(|d| d.id())),
+        None => "nothing".to_string(),
+    }
 }
 fn show(control: Ref<Control>) -> Ref<Window> {
     let window = Window::new();
@@ -103,17 +115,25 @@ fn the_active_tool_follows_the_tool_dock() {
         let control = ToolControl::new();
         control.set_data_context(Some(to_dockable_value(tool_dock.clone())));
         let _window = show(control.clone().upcast());
-        let dockable = control
-            .get_visual_descendants()
-            .find_map(|v| v.cast::<DockableControl>())
-            .expect("the template of the tool control has its dockable control");
-        let active = dockable_of(dockable.data_context()).expect("the active tool is the data context");
-        assert_eq!(active.id(), "first");
+        let Some(dockable) = control.get_visual_descendants().find_map(|v| v.cast::<DockableControl>()) else {
+            return Err(format!("no dockable control in the template (template: {})", control.template().is_some()));
+        };
+        let before = dockable.data_context();
+        if dockable_of(before.clone()).map(|d| d.id()).as_deref() != Some("first") {
+            return Err(format!("before the switch the data context is {}", describe(&before)));
+        }
 
         tool_dock.set_active_dockable(Some(second.clone()));
         ferroui_base::threading::Dispatcher::ui_thread().run_jobs(None);
-        let active = dockable_of(dockable.data_context()).expect("the active tool is the data context");
-        assert_eq!(active.id(), "second", "the tab switch did not reach the content");
+        let after = dockable.data_context();
+        if dockable_of(after.clone()).map(|d| d.id()).as_deref() != Some("second") {
+            return Err(format!(
+                "the tab switch did not reach the content: the data context is {} (the model's active dockable: {:?})",
+                describe(&after),
+                tool_dock.active_dockable().map(|d| d.id())
+            ));
+        }
+        Ok(())
     });
 }
 
@@ -133,16 +153,23 @@ fn the_pinned_flyout_follows_the_root_dock() {
         let control = PinnedDockControl::new();
         control.set_data_context(Some(to_dockable_value(root.clone())));
         let _window = show(control.clone().upcast());
-        let content = control
+        let Some(content) = control
             .get_visual_descendants()
             .filter_map(|v| v.cast::<ContentControl>())
             .find(|c| c.name().as_deref() == Some("PART_PinnedDock"))
-            .expect("the template of the pinned dock control has its content");
-        assert!(dockable_of(content.content()).is_none());
+        else {
+            return Err("no PART_PinnedDock in the template".to_string());
+        };
+        if content.content().is_some() {
+            return Err(format!("before the pin the flyout shows {}", describe(&content.content())));
+        }
 
         root.set_pinned_dock(Some(pinned.clone() as Rc<dyn IToolDock>));
         ferroui_base::threading::Dispatcher::ui_thread().run_jobs(None);
-        let shown = dockable_of(content.content()).expect("the pinned dock is the content of the flyout");
-        assert_eq!(shown.id(), "pinned", "the pinned dock did not reach the flyout");
+        let shown = content.content();
+        if dockable_of(shown.clone()).map(|d| d.id()).as_deref() != Some("pinned") {
+            return Err(format!("the pinned dock did not reach the flyout: it shows {}", describe(&shown)));
+        }
+        Ok(())
     });
 }
