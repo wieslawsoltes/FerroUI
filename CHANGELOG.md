@@ -6,6 +6,7 @@ All notable changes to FerroUI are recorded in this file. The format follows [Ke
 
 ### Changed
 
+- `FerroDock.Serializer.SystemTextJson.ReactiveUI`: the property lists of the model interfaces (`IDockable`, `IDock`, the docking restrictions and the selector) are made once per serializer and adapted to each class (`JsonPropertyInfo::map_model`, new), instead of a copy of every accessor per class: the LLVM IR of the crate goes from 350,760 to 178,138 lines, with the same JSON (#1549, item 5).
 - `ferroui-view`: `dynamic` and `ComponentHost::set_view` keep only the call of the closure at each call site; the part that makes the children of a dynamic element and the unmount and mount of a host are made once (#1549, item 6).
 
 ### Added
