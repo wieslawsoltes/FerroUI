@@ -1,14 +1,14 @@
 use super::{EffectiveViewportChangedEventArgs, ILayoutManager, LayoutHelper, MinMax};
 use crate::reactive::{Disposable, Subscription};
 use crate::styling::{Container, ContainerSizing};
-use crate::utilities::{HandlerList, MathUtilities, OptionCell};
+use crate::utilities::{AbsentCell, HandlerList, MathUtilities, OptionCell};
 use crate::{
     ferro_class, ferro_property, instantiate, DirectProperty, FerroObjectImpl, FerroObjectImplExt, FerroProperty,
     FerroPropertyChangedEventArgs, ObjectType, Point, PropertyChangeHandler, Rect, Ref, Size, StyledElementImpl,
     StyledElementImplExt, StyledProperty, StyledPropertyOptions, Thickness, Upcast, Visual, VisualImpl, VisualImplExt,
     VisualTreeAttachmentEventArgs,
 };
-use std::cell::Cell;
+use std::cell::{Cell, OnceCell};
 use std::rc::Rc;
 
 /// Defines how a control aligns itself horizontally in its parent control.
@@ -47,6 +47,16 @@ pub struct Layoutable {
     /// The kept values of the size and margin properties, read many times a layout pass
     /// (desktop-performance.md, section 9.9).
     hot_sizes: HotSizes,
+    // Not upstream (section 9.107): the three are absent where their first width is not a
+    // number (`Absent`), not by a tag beside them, which took eight bytes of each.
+    previous_measure: AbsentCell<Size>,
+    /// The available sizes over which the last measure holds (section 9.15).
+    measure_hold: AbsentCell<crate::layout::MeasureHold>,
+    previous_arrange: AbsentCell<Rect>,
+    // Not upstream (section 9.107): the events few elements have a handler for and the
+    // subscription their handlers need, made with the first handler.
+    rare: OnceCell<Box<LayoutableEvents>>,
+    // The small fields, together (section 9.107): between the words they took 16 bytes.
     is_measure_valid: Cell<bool>,
     /// Whether the measure of this element and of every layoutable element below it is invalid
     /// (`LayoutHelper::invalidate_self_and_children_measure`): set by that walk, cleared when
@@ -59,16 +69,19 @@ pub struct Layoutable {
     /// size it had at another place: its arrangement inside is what it was (`arrange`). An
     /// addition (FerroUI deviation, desktop-performance.md section 9.74).
     arrange_moved_only: Cell<bool>,
-    previous_measure: Cell<Option<Size>>,
-    /// The available sizes over which the last measure holds (section 9.15).
-    measure_hold: Cell<Option<crate::layout::MeasureHold>>,
-    previous_arrange: Cell<Option<Rect>>,
     is_attaching_to_visual_tree: Cell<bool>,
+}
+
+/// The events of a layoutable element few elements have a handler for
+/// (`Layoutable::rare`), with the subscription to the layout manager that the handlers of
+/// `layout_updated` need while the element is in a tree.
+#[derive(Default)]
+struct LayoutableEvents {
     effective_viewport_changed: HandlerList<dyn Fn(&EffectiveViewportChangedEventArgs)>,
     layout_updated: HandlerList<dyn Fn()>,
-    // Behind a word: an element is subscribed while it has handlers of `layout_updated`, which few have.
-    layout_updated_subscription: OptionCell<Box<(Rc<dyn ILayoutManager>, u64)>>,
+    layout_updated_subscription: OptionCell<(Rc<dyn ILayoutManager>, u64)>,
 }
+
 
 ferro_class! {
     Layoutable: Visual, virtuals LayoutableImpl: VisualImpl {
@@ -192,10 +205,10 @@ impl VisualImpl for Layoutable {
 
         if let Some(root) = this.get_layout_root() {
             let manager = root.layout_manager();
-            if !this.layout_updated.is_empty() {
+            if this.has_layout_updated_handlers() {
                 this.subscribe_layout_updated(manager.clone());
             }
-            if !this.effective_viewport_changed.is_empty() {
+            if this.has_effective_viewport_handlers() {
                 manager.register_effective_viewport_listener(this);
             }
         }
@@ -204,7 +217,7 @@ impl VisualImpl for Layoutable {
     fn on_detached_from_visual_tree_core(this: &Self, e: &VisualTreeAttachmentEventArgs) {
         if let Some(root) = this.get_layout_root() {
             this.unsubscribe_layout_updated();
-            if !this.effective_viewport_changed.is_empty() {
+            if this.has_effective_viewport_handlers() {
                 root.layout_manager().unregister_effective_viewport_listener(this);
             }
         }
@@ -654,18 +667,16 @@ impl Layoutable {
             base: Visual::construct(),
             desired_size: Cell::new(Size::default()),
             hot_sizes: HotSizes::default(),
+            previous_measure: AbsentCell::new(),
+            measure_hold: AbsentCell::new(),
+            previous_arrange: AbsentCell::new(),
+            rare: OnceCell::new(),
             is_measure_valid: Cell::new(false),
             subtree_measure_invalid: Cell::new(false),
             is_arrange_valid: Cell::new(false),
-            arrange_moved_only: Cell::new(false),
             measuring: Cell::new(false),
-            previous_measure: Cell::new(None),
-            measure_hold: Cell::new(None),
-            previous_arrange: Cell::new(None),
+            arrange_moved_only: Cell::new(false),
             is_attaching_to_visual_tree: Cell::new(false),
-            effective_viewport_changed: HandlerList::new(),
-            layout_updated: HandlerList::new(),
-            layout_updated_subscription: OptionCell::new(),
         }
     }
 
@@ -680,17 +691,17 @@ impl Layoutable {
         &self,
         handler: impl Fn(&EffectiveViewportChangedEventArgs) + 'static,
     ) -> Subscription {
-        if self.effective_viewport_changed.is_empty() && !self.is_attaching_to_visual_tree.get() {
+        if !self.has_effective_viewport_handlers() && !self.is_attaching_to_visual_tree.get() {
             if let Some(root) = self.get_layout_root() {
                 root.layout_manager().register_effective_viewport_listener(self);
             }
         }
-        let token = self.effective_viewport_changed.add(Rc::new(handler));
+        let token = self.rare_events().effective_viewport_changed.add(Rc::new(handler));
         let weak = self.to_ref().downgrade();
         Subscription::new(Disposable::create(move || {
             if let Some(this) = weak.upgrade() {
-                this.effective_viewport_changed.remove(token);
-                if this.effective_viewport_changed.is_empty() {
+                this.rare_events().effective_viewport_changed.remove(token);
+                if !this.has_effective_viewport_handlers() {
                     if let Some(root) = this.get_layout_root() {
                         root.layout_manager().unregister_effective_viewport_listener(&this);
                     }
@@ -701,43 +712,56 @@ impl Layoutable {
 
     /// Occurs when a layout pass completes for the control.
     pub fn layout_updated(&self, handler: impl Fn() + 'static) -> Subscription {
-        if self.layout_updated.is_empty() && !self.is_attaching_to_visual_tree.get() {
+        if !self.has_layout_updated_handlers() && !self.is_attaching_to_visual_tree.get() {
             if let Some(root) = self.get_layout_root() {
                 self.subscribe_layout_updated(root.layout_manager());
             }
         }
-        let token = self.layout_updated.add(Rc::new(handler));
+        let token = self.rare_events().layout_updated.add(Rc::new(handler));
         let weak = self.to_ref().downgrade();
         Subscription::new(Disposable::create(move || {
             if let Some(this) = weak.upgrade() {
-                this.layout_updated.remove(token);
-                if this.layout_updated.is_empty() {
+                this.rare_events().layout_updated.remove(token);
+                if !this.has_layout_updated_handlers() {
                     this.unsubscribe_layout_updated();
                 }
             }
         }))
     }
 
+    /// What few elements have, made with the first of it.
+    fn rare_events(&self) -> &LayoutableEvents {
+        self.rare.get_or_init(Default::default)
+    }
+
+    fn has_effective_viewport_handlers(&self) -> bool {
+        self.rare.get().is_some_and(|rare| !rare.effective_viewport_changed.is_empty())
+    }
+
+    fn has_layout_updated_handlers(&self) -> bool {
+        self.rare.get().is_some_and(|rare| !rare.layout_updated.is_empty())
+    }
+
     fn subscribe_layout_updated(&self, manager: Rc<dyn ILayoutManager>) {
-        if self.layout_updated_subscription.is_some() {
+        let rare = self.rare_events();
+        if rare.layout_updated_subscription.is_some() {
             return;
         }
         let weak = self.to_ref().downgrade();
         let token = manager.add_layout_updated(Rc::new(move || {
             if let Some(this) = weak.upgrade() {
-                if !this.layout_updated.is_empty() {
-                    for (_, handler) in this.layout_updated.snapshot().iter() {
+                if let Some(rare) = this.rare.get().filter(|rare| !rare.layout_updated.is_empty()) {
+                    for (_, handler) in rare.layout_updated.snapshot().iter() {
                         handler();
                     }
                 }
             }
         }));
-        self.layout_updated_subscription.set(Some(Box::new((manager, token))));
+        rare.layout_updated_subscription.set(Some((manager, token)));
     }
 
     fn unsubscribe_layout_updated(&self) {
-        if let Some(subscription) = self.layout_updated_subscription.take() {
-            let (manager, token) = *subscription;
+        if let Some((manager, token)) = self.rare.get().and_then(|rare| rare.layout_updated_subscription.take()) {
             manager.remove_layout_updated(token);
         }
     }
@@ -746,8 +770,8 @@ impl Layoutable {
     // inlining it after unrelated changes of the property store).
     #[inline]
     pub(crate) fn raise_effective_viewport_changed(&self, e: &EffectiveViewportChangedEventArgs) {
-        if !self.effective_viewport_changed.is_empty() {
-            for (_, handler) in self.effective_viewport_changed.snapshot().iter() {
+        if let Some(rare) = self.rare.get().filter(|rare| !rare.effective_viewport_changed.is_empty()) {
+            for (_, handler) in rare.effective_viewport_changed.snapshot().iter() {
                 handler(e);
             }
         }
@@ -973,11 +997,10 @@ impl Layoutable {
     pub fn measure(&self, available_size: Size) {
         if self.is_measure_valid.get() {
             // The size it was measured at: nothing to do, and nothing to ask a hold.
-            let previous = self.previous_measure.get();
-            if previous == Some(available_size) {
+            if self.previous_measure.holds(available_size) {
                 return;
             }
-            if previous.is_some() && self.measure_hold.get().is_some_and(|hold| hold.contains(available_size)) {
+            if self.previous_measure.is_some() && self.measure_hold.get().is_some_and(|hold| hold.contains(available_size)) {
                 // The measure holds at this size (section 9.15): nothing to do.
                 self.previous_measure.set(Some(available_size));
                 return;
@@ -1042,7 +1065,7 @@ impl Layoutable {
     /// element was arranged at, so it is told there.
     #[inline]
     pub fn arrange(&self, rect: Rect) {
-        if self.is_measure_valid.get() && self.is_arrange_valid.get() && self.previous_arrange.get() == Some(rect) {
+        if self.is_measure_valid.get() && self.is_arrange_valid.get() && self.previous_arrange.holds(rect) {
             return;
         }
         self.arrange_at(rect);
@@ -1061,7 +1084,7 @@ impl Layoutable {
         }
 
         // Measured again, and still where it was.
-        if self.is_arrange_valid.get() && self.previous_arrange.get() == Some(rect) {
+        if self.is_arrange_valid.get() && self.previous_arrange.holds(rect) {
             return;
         }
 

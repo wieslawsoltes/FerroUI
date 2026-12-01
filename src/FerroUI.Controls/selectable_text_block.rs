@@ -40,7 +40,7 @@ pub struct SelectableTextBlock {
     /// The UTF-16 form of the text the last layout was created for, so that
     /// a new layout of unchanged text (a new selection, a new constraint)
     /// does not transcode it again.
-    utf16_text: RefCell<Option<(String, ReadOnlyMemory<u16>)>>,
+    utf16_text: crate::text_block::Utf16TextCache,
 }
 
 ferro_class!(SelectableTextBlock: TextBlock);
@@ -587,7 +587,7 @@ impl SelectableTextBlock {
             word_selection_start: Cell::new(-1),
             selection_at_pointer_press: Cell::new((0, 0)),
             inlines_invalidated: RefCell::new(None),
-            utf16_text: RefCell::new(None),
+            utf16_text: crate::text_block::Utf16TextCache::new(),
         }
     }
 
@@ -808,15 +808,7 @@ impl SelectableTextBlock {
     /// The UTF-16 form of `text`, transcoded only when it differs from the
     /// text of the previous layout.
     fn utf16_text(&self, text: &str) -> ReadOnlyMemory<u16> {
-        if let Some((cached_text, utf16)) = self.utf16_text.borrow().as_ref() {
-            if cached_text == text {
-                return utf16.clone();
-            }
-        }
-
-        let utf16 = ReadOnlyMemory::<u16>::from_str(text);
-        *self.utf16_text.borrow_mut() = Some((text.to_owned(), utf16.clone()));
-        utf16
+        self.utf16_text.get(text)
     }
 }
 

@@ -13,7 +13,7 @@ use crate::utilities::CultureInfo;
 use icu_locale_core::Locale;
 use crate::{AnyValue, BoxedValue, FerroObject, ObjectType, PropertyValue, Ref, StyledElement, TypeInfo, Upcast};
 use std::any::TypeId;
-use std::cell::{Cell, RefCell};
+use std::cell::RefCell;
 use std::collections::HashMap;
 use std::fmt;
 use std::hash::{BuildHasherDefault, Hasher};
@@ -312,9 +312,6 @@ struct ErasedRegistry {
 
 crate::ferro_thread_local! {
     static ERASED: RefCell<ErasedRegistry> = RefCell::new(ErasedRegistry::default());
-    /// The lookup of a reference view (`find_reference_view`), installed by the first view
-    /// registered: until then `reference_object` reads no view.
-    static VIEW_LOOKUP: Cell<Option<fn(TypeId) -> Option<ReferenceViewFn>>> = const { Cell::new(None) };
 }
 
 fn find_reference_view(id: TypeId) -> Option<ReferenceViewFn> {
@@ -323,7 +320,7 @@ fn find_reference_view(id: TypeId) -> Option<ReferenceViewFn> {
 
 fn insert_reference_view(id: TypeId, view: ReferenceViewFn) {
     ERASED.with(|r| r.borrow_mut().views.insert(id, view));
-    VIEW_LOOKUP.with(|lookup| lookup.set(Some(find_reference_view)));
+    with_registry(|r| r.view_lookup = Some(find_reference_view));
 }
 
 #[derive(Default)]
@@ -373,6 +370,9 @@ struct Registry {
     interface_objects: IdMap<TypeId, InterfaceObjectFn>,
     /// The order of the values of a type ([`ValueTypes::register_ordering`]).
     orderings: IdMap<TypeId, OrderingFn>,
+    /// The lookup of a reference view (`find_reference_view`), installed by the first view
+    /// registered on the thread: until then no value is a view, and `reference_object` reads none.
+    view_lookup: Option<fn(TypeId) -> Option<ReferenceViewFn>>,
 }
 
 /// A registered cast of a reference type that applies to another form of
@@ -382,6 +382,16 @@ struct Registry {
 type ReferenceCast = (Option<ErasedConversion>, ErasedConversion, Option<ErasedConversion>);
 
 impl Registry {
+    /// Whether a value of the type `id`, which is neither `BoxedValue` nor `Option<BoxedValue>`, is
+    /// its own untyped form: not a registered nullable, not the handle of a model type and, while
+    /// no reference view is registered, not a view. Most values are (numbers, strings, records),
+    /// and the boxing of every item of a source and every binding value asks this first: one
+    /// lookup of each map, with no call out of line.
+    #[inline]
+    fn is_own_untyped_form(&self, id: TypeId) -> bool {
+        self.view_lookup.is_none() && !self.nullable.contains_key(&id) && !self.reference_handles.contains_key(&id)
+    }
+
     /// The other form of a reference type: the handle `Rc<T>` of the object
     /// form `T`, and the reverse.
     fn other_reference_form(&self, id: TypeId) -> Option<TypeId> {
@@ -1098,6 +1108,18 @@ impl ValueTypes {
     /// An untyped handle boxed by typed generated code retains its payload
     /// allocation, rather than becoming a new object representing the handle.
     pub fn normalize(value: BoxedValue) -> Option<BoxedValue> {
+        // A value that is no nullable, the common case, is answered here; the unwrapping is
+        // out of line.
+        let id = value_type_id(&*value);
+        if !is_untyped_wrapper(id) && !with_registry(|r| r.nullable.contains_key(&id)) {
+            return Some(value);
+        }
+        Self::normalize_nullable(value)
+    }
+
+    /// [`normalize`](Self::normalize) of a value that is a nullable or an untyped wrapper.
+    #[inline(never)]
+    fn normalize_nullable(value: BoxedValue) -> Option<BoxedValue> {
         let mut value = value;
         loop {
             let id = value_type_id(&*value);
@@ -1200,23 +1222,32 @@ impl ValueTypes {
         }
     }
 
+    /// The untyped form of a value that may be a nullable, an untyped wrapper, a model handle or
+    /// a reference view (the general case of the object branch of [`try_cast`](Self::try_cast)).
+    #[inline(never)]
+    fn untyped_object_form(value: &BoxedValue) -> Option<BoxedValue> {
+        let untyped = Self::normalize(value.clone())?;
+        Some(Self::reference_object(&untyped).unwrap_or(untyped))
+    }
+
     /// The shared object behind a concrete reference handle or a declared
     /// reference view, including a non-null nullable handle. The raw object
     /// itself and ordinary values return `None`.
     pub fn reference_object(value: &BoxedValue) -> Option<BoxedValue> {
         let handle = value_type_id(&**value);
-        let (cast, nullable) = with_registry(|r| {
+        let (cast, nullable, view_lookup) = with_registry(|r| {
             (
                 r.reference_handles
                     .get(&handle)
                     .and_then(|object| r.casts.get(&(handle, *object)).cloned()),
                 r.nullable_inner.contains_key(&handle),
+                r.view_lookup,
             )
         });
         if let Some(cast) = cast {
             return cast.apply(value);
         }
-        if let Some(view) = VIEW_LOOKUP.with(Cell::get).and_then(|find| find(handle)) {
+        if let Some(view) = view_lookup.and_then(|find| find(handle)) {
             return view(value);
         }
         if nullable {
@@ -1771,13 +1802,14 @@ impl ValueTypes {
         }
         if target.is_object() {
             // The untyped form of the value: null or the contents of a
-            // nullable, and the object itself for a model handle.
-            let mut untyped = Self::normalize(value.clone());
-            if let Some(v) = &untyped {
-                if let Some(object) = Self::reference_object(v) {
-                    untyped = Some(object);
-                }
-            }
+            // nullable, and the object itself for a model handle. A value that
+            // is none of these is its own untyped form, which one registry
+            // access says (the boxing of every item of a source comes here).
+            let untyped = if !is_untyped_wrapper(id) && with_registry(|r| r.is_own_untyped_form(id)) {
+                Some(value.clone())
+            } else {
+                Self::untyped_object_form(value)
+            };
             return if target.is::<Option<BoxedValue>>() {
                 Some(Rc::new(untyped))
             } else {
@@ -2286,6 +2318,13 @@ fn number_text_to_invariant(text: &str, kind: NumberKind, info: &crate::utilitie
         text = text.replace(positive, "+");
     }
     Some(text)
+}
+
+/// Whether `id` is `BoxedValue` or `Option<BoxedValue>`: an untyped value boxed once more, whose
+/// contents are its value.
+#[inline]
+fn is_untyped_wrapper(id: TypeId) -> bool {
+    id == TypeId::of::<BoxedValue>() || id == TypeId::of::<Option<BoxedValue>>()
 }
 
 /// The name of the runtime library type a primitive mirrors.

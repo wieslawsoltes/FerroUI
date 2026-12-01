@@ -251,11 +251,11 @@ jobs:
       - name: Package the published crates without building
         run: scripts/release/publish.sh --dry-run --no-verify
 
-  # The API gate (docs/release.md, "API stability"): within 0.5 the public API of the published
+  # The API gate (docs/release.md, "API stability"): within 0.6 the public API of the published
   # crates only grows. cargo-semver-checks compares the rustdoc JSON of each published crate with
-  # that of the sources of 0.5.0 (scripts/api-gate/semver_checks.py: the tag v0.5.0), with the
-  # release type `minor`. While the workspace is at a preview of 0.6.0 it passes without building:
-  # the previews may change the API, and the release of 0.6.0 moves the baseline to it. The script documents all the
+  # that of the sources of 0.6.0 (scripts/api-gate/semver_checks.py: the commit of 0.6.0), with the
+  # release type `minor`. While the workspace is at a preview of 0.7.0 it passes without building:
+  # the previews may change the API, and the release of 0.7.0 moves the baseline to it. The script documents all the
   # crates in one `cargo doc` for each side, so the dependencies are checked once and not once per
   # crate, and the documentation of the baseline is cached under the baseline commit and the rustc
   # version: a run documents the pull request only. It runs when a pull request changes the sources
@@ -384,6 +384,12 @@ jobs:
 
       - name: Test the compiled resource groups (ferroui-markup-xaml on its own)
         run: xvfb-run -a cargo test --locked -p ferroui-markup-xaml --lib
+
+      # The same run builds ferroui-base with `hot-reload`, which adds a field to every object of a
+      # debug build. The size guards of the object and the elements take that field off, and they
+      # also run here with the two packages on their own, as an application builds them (#1503).
+      - name: The size guards of the object and the elements (ferroui-base and ferroui-controls on their own)
+        run: cargo test --locked -p ferroui-base -p ferroui-controls --lib -- element_size_tests instance_data_adds_nothing_to_an_object
 
       - name: Test the detachable FerroBoard component
         env:

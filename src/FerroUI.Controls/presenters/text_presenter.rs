@@ -42,10 +42,10 @@ pub type TextStyleOverrides = Rc<[ValueSpan<Rc<dyn TextRunProperties>>]>;
 #[repr(C)]
 pub struct TextPresenter {
     base: Control,
-    caret_timer: RefCell<Option<Rc<DispatcherTimer>>>,
-    /// The subscription of `caret_timer_tick` to the tick of `caret_timer`.
-    caret_timer_tick: RefCell<Option<Subscription>>,
-    caret_blink: Cell<bool>,
+    // Not upstream (docs/porting/desktop-performance.md, section 9.107): what editing reads, in a
+    // box of its own beside the layout of the text. In the element it was 240 bytes, which kept
+    // the presenter in a block of 1,280.
+    editing: Box<TextPresenterEditing>,
     // Dropped by `invalidate_text_layout` and `invalidate_text_layout_keep_cache`
     // when a property that affects the text changes, by `measure_override`
     // against a new constraint, and by `arrange_override` when the final
@@ -53,6 +53,18 @@ pub struct TextPresenter {
     text_layout: RefCell<Option<Rc<TextLayout>>>,
     text_run_cache: RefCell<Option<Rc<TextRunCache>>>,
     constraint: Cell<Size>,
+    /// The UTF-16 form of `Text` (the outer `None`: not transcoded since the
+    /// text changed; the inner one: the text is null).
+    utf16_text: RefCell<Option<Option<ReadOnlyMemory<u16>>>>,
+}
+
+/// What a text presenter keeps for editing: the caret, the selection handles, the input method
+/// client and the subscriptions (`TextPresenter::editing`).
+struct TextPresenterEditing {
+    caret_timer: RefCell<Option<Rc<DispatcherTimer>>>,
+    /// The subscription of `caret_timer_tick` to the tick of `caret_timer`.
+    caret_timer_tick: RefCell<Option<Subscription>>,
+    caret_blink: Cell<bool>,
 
     last_character_hit: Cell<CharacterHit>,
     caret_bounds: Cell<Rect>,
@@ -66,16 +78,13 @@ pub struct TextPresenter {
     text_selection_handle_canvas: RefCell<Option<Ref<TextSelectionHandleCanvas>>>,
     caret_bounds_changed: HandlerList<dyn Fn()>,
     current_im_client: RefCell<Option<Weak<TextBoxTextInputMethodClient>>>,
-    /// The UTF-16 form of `Text` (the outer `None`: not transcoded since the
-    /// text changed; the inner one: the text is null).
-    utf16_text: RefCell<Option<Option<ReadOnlyMemory<u16>>>>,
     /// The subscription to the changes of the `FontFeatures` collection.
     font_features_subscription: RefCell<Option<Subscription>>,
 }
 
 impl Drop for TextPresenter {
     fn drop(&mut self) {
-        if let Some(subscription) = self.font_features_subscription.get_mut().take() {
+        if let Some(subscription) = self.editing.font_features_subscription.get_mut().take() {
             subscription.dispose();
         }
     }
@@ -191,14 +200,14 @@ impl VisualImpl for TextPresenter {
         if let Some(root) = this.visual_root() {
             let offset = this.translate_point(this.bounds().position(), &root);
 
-            if this.previous_offset.get() != offset {
-                this.previous_offset.set(offset);
+            if this.editing.previous_offset.get() != offset {
+                this.editing.previous_offset.set(offset);
             }
         }
 
         this.render_internal(context);
 
-        if selection_start != selection_end || !this.caret_blink.get() {
+        if selection_start != selection_end || !this.editing.caret_blink.get() {
             return;
         }
 
@@ -244,7 +253,7 @@ impl VisualImpl for TextPresenter {
 
         this.remove_text_selection_canvas();
 
-        let caret_timer = this.caret_timer.borrow().clone();
+        let caret_timer = this.editing.caret_timer.borrow().clone();
 
         if let Some(caret_timer) = caret_timer {
             caret_timer.stop();
@@ -323,7 +332,7 @@ impl TextPresenterImpl for TextPresenter {
             Typography::effective_font_features(this),
         ));
         let styles = this.text_style_overrides();
-        let removed = this.current_im_client.borrow().as_ref().and_then(Weak::upgrade)
+        let removed = this.editing.current_im_client.borrow().as_ref().and_then(Weak::upgrade)
             .and_then(|client| client.preedit_removed_style_range(styles.as_ref()));
         let committed_length = this.utf16_text().as_ref().map_or(0, |text| text.len() as i32);
         let selected_foreground = (this.show_selection_highlight() && length > 0)
@@ -334,7 +343,7 @@ impl TextPresenterImpl for TextPresenter {
             preedit_text.as_ref().map_or(0, |text| text.len() as i32), selected_foreground,
         );
         let paragraph_styles = this.text_paragraph_styles();
-        let (paragraph_source, paragraph_removed) = this.current_im_client.borrow().as_ref().and_then(Weak::upgrade)
+        let (paragraph_source, paragraph_removed) = this.editing.current_im_client.borrow().as_ref().and_then(Weak::upgrade)
             .and_then(|client| client.preedit_paragraph_source(paragraph_styles.as_ref()))
             .map(|(source, removed)| (Some(source), removed))
             .unwrap_or_else(|| (this.utf16_text(), caret_index.max(0) as usize..caret_index.max(0) as usize));
@@ -544,31 +553,33 @@ impl TextPresenter {
     pub fn construct() -> Self {
         Self {
             base: Control::construct(),
-            caret_timer: RefCell::new(None),
-            caret_timer_tick: RefCell::new(None),
-            caret_blink: Cell::new(false),
+            editing: Box::new(TextPresenterEditing {
+                caret_timer: RefCell::new(None),
+                caret_timer_tick: RefCell::new(None),
+                caret_blink: Cell::new(false),
+                last_character_hit: Cell::new(CharacterHit::default()),
+                caret_bounds: Cell::new(Rect::default()),
+                caret_bounds_dirty: Cell::new(false),
+                pending_caret_text_position: Cell::new(None),
+                navigation_position: Cell::new(Point::default()),
+                previous_offset: Cell::new(None),
+                layer: RefCell::new(None),
+                text_selection_handle_canvas: RefCell::new(None),
+                caret_bounds_changed: HandlerList::new(),
+                current_im_client: RefCell::new(None),
+                font_features_subscription: RefCell::new(None),
+            }),
             text_layout: RefCell::new(None),
             text_run_cache: RefCell::new(None),
             constraint: Cell::new(Size::default()),
-            last_character_hit: Cell::new(CharacterHit::default()),
-            caret_bounds: Cell::new(Rect::default()),
-            caret_bounds_dirty: Cell::new(false),
-            pending_caret_text_position: Cell::new(None),
-            navigation_position: Cell::new(Point::default()),
-            previous_offset: Cell::new(None),
-            layer: RefCell::new(None),
-            text_selection_handle_canvas: RefCell::new(None),
-            caret_bounds_changed: HandlerList::new(),
-            current_im_client: RefCell::new(None),
             utf16_text: RefCell::new(None),
-            font_features_subscription: RefCell::new(None),
         }
     }
 
     /// Deviation (DEVIATIONS.md, Text block): upstream does not lay the text out again
     /// when the `FontFeatures` collection it has changes; the presenter follows it.
     fn refresh_font_features_subscription(&self) {
-        let previous = self.font_features_subscription.borrow_mut().take();
+        let previous = self.editing.font_features_subscription.borrow_mut().take();
         if let Some(previous) = previous {
             previous.dispose();
         }
@@ -580,7 +591,7 @@ impl TextPresenter {
                 }
             })
         });
-        *self.font_features_subscription.borrow_mut() = subscription;
+        *self.editing.font_features_subscription.borrow_mut() = subscription;
     }
 
     /// Initializes a new instance of the `TextPresenter` class.
@@ -593,11 +604,11 @@ impl TextPresenter {
     /// Dropping the returned guard removes the handler;
     /// [`Subscription::detach`] keeps it for the life of the presenter.
     pub fn caret_bounds_changed(&self, handler: impl Fn() + 'static) -> Subscription {
-        let token = self.caret_bounds_changed.add(Rc::new(handler));
+        let token = self.editing.caret_bounds_changed.add(Rc::new(handler));
         let weak = self.to_ref().downgrade();
         Subscription::new(Disposable::create(move || {
             if let Some(this) = weak.upgrade() {
-                this.caret_bounds_changed.remove(token);
+                this.editing.caret_bounds_changed.remove(token);
             }
         }))
     }
@@ -779,7 +790,7 @@ impl TextPresenter {
         // `ensure_caret_bounds`, which the measure pass runs once the layout
         // is stored. Doing it here would let a `caret_bounds_changed` handler
         // invalidate the layout this getter is returning.
-        self.caret_bounds_dirty.set(true);
+        self.editing.caret_bounds_dirty.set(true);
 
         text_layout
     }
@@ -799,7 +810,7 @@ impl TextPresenter {
     pub fn cursor_rectangle(&self) -> Rect {
         self.ensure_caret_bounds();
 
-        self.caret_bounds.get()
+        self.editing.caret_bounds.get()
     }
 
     /// The character displayed in place of every character of the text
@@ -873,18 +884,18 @@ impl TextPresenter {
     /// they have been asked for. It lives in the text selector layer of the
     /// top level.
     pub(crate) fn text_selection_handle_canvas(&self) -> Option<Ref<TextSelectionHandleCanvas>> {
-        self.text_selection_handle_canvas.borrow().clone()
+        self.editing.text_selection_handle_canvas.borrow().clone()
     }
 
     /// The input method client that currently edits the text of the
     /// presenter. The client refers to the presenter, so the presenter
     /// refers to it weakly.
     pub fn current_im_client(&self) -> Option<Rc<TextBoxTextInputMethodClient>> {
-        self.current_im_client.borrow().as_ref().and_then(Weak::upgrade)
+        self.editing.current_im_client.borrow().as_ref().and_then(Weak::upgrade)
     }
 
     pub fn set_current_im_client(&self, value: Option<Rc<TextBoxTextInputMethodClient>>) {
-        *self.current_im_client.borrow_mut() = value.as_ref().map(Rc::downgrade);
+        *self.editing.current_im_client.borrow_mut() = value.as_ref().map(Rc::downgrade);
     }
 
 
@@ -955,14 +966,14 @@ impl TextPresenter {
 
     /// The end points of the line the caret is drawn as.
     pub(crate) fn get_caret_points(&self) -> (Point, Point) {
-        let last_character_hit = self.last_character_hit.get();
+        let last_character_hit = self.editing.last_character_hit.get();
         let caret_index = last_character_hit.first_character_index() + last_character_hit.trailing_length();
         let text_layout = self.text_layout();
         let line_index =
             text_layout.get_line_index_from_character_index(caret_index, last_character_hit.trailing_length() > 0);
         let text_line = &text_layout.text_lines()[line_index as usize];
 
-        let caret_bounds = self.caret_bounds.get();
+        let caret_bounds = self.editing.caret_bounds.get();
 
         let mut x = caret_bounds.x.floor() + 0.5;
         let y = caret_bounds.y.floor() + 0.5;
@@ -979,7 +990,7 @@ impl TextPresenter {
     pub fn show_caret(&self) {
         self.ensure_caret_timer();
         self.ensure_text_selection_layer();
-        self.caret_blink.set(true);
+        self.editing.caret_blink.set(true);
         self.start_caret_timer();
         self.invalidate_visual();
     }
@@ -990,13 +1001,13 @@ impl TextPresenter {
             Some(canvas) => canvas,
             None => {
                 let canvas = TextSelectionHandleCanvas::new();
-                *self.text_selection_handle_canvas.borrow_mut() = Some(canvas.clone());
+                *self.editing.text_selection_handle_canvas.borrow_mut() = Some(canvas.clone());
                 canvas
             }
         };
         canvas.set_presenter(Some(&self.to_ref()));
         let layer = TextSelectorLayer::get_text_selector_layer(self);
-        *self.layer.borrow_mut() = layer.as_ref().map(Ref::downgrade);
+        *self.editing.layer.borrow_mut() = layer.as_ref().map(Ref::downgrade);
         let is_in_layer = |parent: &Option<Ref<Visual>>| match (parent, &layer) {
             (Some(parent), Some(layer)) => *parent == *layer,
             (None, None) => true,
@@ -1018,8 +1029,8 @@ impl TextPresenter {
     pub(crate) fn remove_text_selection_canvas(&self) {
         // The reference holds the layer strongly; here it is weak, so the canvas is released
         // from the presenter also when the layer is already gone.
-        let had_layer = self.layer.borrow().is_some();
-        let layer = self.layer.borrow().as_ref().and_then(WeakRef::upgrade);
+        let had_layer = self.editing.layer.borrow().is_some();
+        let layer = self.editing.layer.borrow().as_ref().and_then(WeakRef::upgrade);
         if let (true, Some(canvas)) = (had_layer, self.text_selection_handle_canvas()) {
             canvas.set_presenter(None);
             if let Some(layer) = layer {
@@ -1027,11 +1038,11 @@ impl TextPresenter {
             }
         }
 
-        *self.text_selection_handle_canvas.borrow_mut() = None;
+        *self.editing.text_selection_handle_canvas.borrow_mut() = None;
     }
 
     pub fn hide_caret(&self) {
-        self.caret_blink.set(false);
+        self.editing.caret_blink.set(false);
         self.stop_caret_timer();
         self.invalidate_visual();
     }
@@ -1043,10 +1054,10 @@ impl TextPresenter {
 
         self.ensure_caret_timer();
 
-        let is_enabled = self.caret_timer.borrow().as_ref().is_some_and(|caret_timer| caret_timer.is_enabled());
+        let is_enabled = self.editing.caret_timer.borrow().as_ref().is_some_and(|caret_timer| caret_timer.is_enabled());
 
         if is_enabled {
-            self.caret_blink.set(true);
+            self.editing.caret_blink.set(true);
             self.stop_caret_timer();
             self.start_caret_timer();
             self.invalidate_visual();
@@ -1057,7 +1068,7 @@ impl TextPresenter {
         }
 
         if self.is_measure_valid() {
-            self.bring_into_view_rect(self.caret_bounds.get());
+            self.bring_into_view_rect(self.editing.caret_bounds.get());
         } else {
             // The measure is currently invalid so there's no point trying to
             // bring the current char into view until a measure has been
@@ -1067,7 +1078,7 @@ impl TextPresenter {
             Dispatcher::ui_thread().post_local(
                 move || {
                     if let Some(this) = weak.upgrade() {
-                        this.bring_into_view_rect(this.caret_bounds.get());
+                        this.bring_into_view_rect(this.editing.caret_bounds.get());
                     }
                 },
                 // `AfterRender`, which the dispatcher does not export by name.
@@ -1120,13 +1131,13 @@ impl TextPresenter {
     }
 
     fn caret_timer_tick(&self) {
-        self.caret_blink.set(!self.caret_blink.get());
+        self.editing.caret_blink.set(!self.editing.caret_blink.get());
 
         self.invalidate_visual();
     }
 
     fn start_caret_timer(&self) {
-        let caret_timer = self.caret_timer.borrow().clone();
+        let caret_timer = self.editing.caret_timer.borrow().clone();
 
         if let Some(caret_timer) = caret_timer {
             caret_timer.start();
@@ -1134,7 +1145,7 @@ impl TextPresenter {
     }
 
     fn stop_caret_timer(&self) {
-        let caret_timer = self.caret_timer.borrow().clone();
+        let caret_timer = self.editing.caret_timer.borrow().clone();
 
         if let Some(caret_timer) = caret_timer {
             caret_timer.stop();
@@ -1142,7 +1153,7 @@ impl TextPresenter {
     }
 
     fn unsubscribe_caret_timer_tick(&self) {
-        let subscription = self.caret_timer_tick.borrow_mut().take();
+        let subscription = self.editing.caret_timer_tick.borrow_mut().take();
 
         if let Some(subscription) = subscription {
             subscription.dispose();
@@ -1181,7 +1192,7 @@ impl TextPresenter {
 
         self.update_caret(Self::get_caret_character_hit(&text_layout, text_position, trailing_edge), true);
 
-        self.navigation_position.set(self.caret_bounds.get().position());
+        self.editing.navigation_position.set(self.editing.caret_bounds.get().position());
 
         self.caret_changed();
     }
@@ -1191,7 +1202,7 @@ impl TextPresenter {
 
         self.update_caret(hit.character_hit(), true);
 
-        self.navigation_position.set(self.caret_bounds.get().position());
+        self.editing.navigation_position.set(self.editing.caret_bounds.get().position());
 
         self.caret_changed();
     }
@@ -1201,14 +1212,14 @@ impl TextPresenter {
 
         let mut line_index = text_layout.get_line_index_from_character_index(
             self.caret_index(),
-            self.last_character_hit.get().trailing_length() > 0,
+            self.editing.last_character_hit.get().trailing_length() > 0,
         );
 
         if line_index < 0 {
             return;
         }
 
-        let current_x = self.navigation_position.get().x;
+        let current_x = self.editing.navigation_position.get().x;
 
         if direction == LogicalDirection::Forward {
             if line_index + 1 > text_layout.text_lines().len() as i32 - 1 {
@@ -1225,17 +1236,17 @@ impl TextPresenter {
 
         }
 
-        let navigation_position = self.navigation_position.get();
+        let navigation_position = self.editing.navigation_position.get();
 
         self.move_caret_to_point(Point::new(current_x, text_layout.line_origin(line_index as usize).y));
 
-        self.navigation_position.set(navigation_position.with_y(self.caret_bounds.get().y));
+        self.editing.navigation_position.set(navigation_position.with_y(self.editing.caret_bounds.get().y));
 
         self.caret_changed();
     }
 
     fn ensure_caret_timer(&self) {
-        if self.caret_timer.borrow().is_none() {
+        if self.editing.caret_timer.borrow().is_none() {
             self.reset_caret_timer();
         }
     }
@@ -1243,7 +1254,7 @@ impl TextPresenter {
     fn reset_caret_timer(&self) {
         let mut is_enabled = false;
 
-        let caret_timer = self.caret_timer.borrow_mut().take();
+        let caret_timer = self.editing.caret_timer.borrow_mut().take();
 
         if let Some(caret_timer) = caret_timer {
             self.unsubscribe_caret_timer_tick();
@@ -1268,8 +1279,8 @@ impl TextPresenter {
                 }
             });
 
-            *self.caret_timer_tick.borrow_mut() = Some(Subscription::new(subscription));
-            *self.caret_timer.borrow_mut() = Some(caret_timer.clone());
+            *self.editing.caret_timer_tick.borrow_mut() = Some(Subscription::new(subscription));
+            *self.editing.caret_timer.borrow_mut() = Some(caret_timer.clone());
 
             if is_enabled {
                 caret_timer.start();
@@ -1283,7 +1294,7 @@ impl TextPresenter {
         };
         let text_length = text.len() as i32;
 
-        let mut character_hit = self.last_character_hit.get();
+        let mut character_hit = self.editing.last_character_hit.get();
         let mut caret_index = character_hit.first_character_index() + character_hit.trailing_length();
 
         let text_layout = self.text_layout();
@@ -1351,7 +1362,7 @@ impl TextPresenter {
 
     pub fn move_caret_horizontal(&self, mut direction: LogicalDirection) {
         let layout = self.text_layout();
-        let index = layout.get_line_index_from_character_index(self.caret_index(), self.last_character_hit.get().trailing_length() > 0);
+        let index = layout.get_line_index_from_character_index(self.caret_index(), self.editing.last_character_hit.get().trailing_length() > 0);
         if layout.line_flow_direction(index.max(0) as usize) == FlowDirection::RightToLeft {
             direction = if direction == LogicalDirection::Forward {
                 LogicalDirection::Backward
@@ -1364,15 +1375,15 @@ impl TextPresenter {
 
         self.update_caret(character_hit, true);
 
-        self.navigation_position.set(self.caret_bounds.get().position());
+        self.editing.navigation_position.set(self.editing.caret_bounds.get().position());
 
         self.caret_changed();
     }
 
     pub(crate) fn update_caret(&self, character_hit: CharacterHit, notify: bool) {
-        self.last_character_hit.set(character_hit);
-        self.pending_caret_text_position.set(None);
-        self.caret_bounds_dirty.set(true);
+        self.editing.last_character_hit.set(character_hit);
+        self.editing.pending_caret_text_position.set(None);
+        self.editing.caret_bounds_dirty.set(true);
 
         self.ensure_caret_bounds();
 
@@ -1389,7 +1400,7 @@ impl TextPresenter {
     /// one: with no layout the caret stays dirty until the measure pass that
     /// builds it calls back here.
     fn ensure_caret_bounds(&self) {
-        if !self.caret_bounds_dirty.get() {
+        if !self.editing.caret_bounds_dirty.get() {
             return;
         }
 
@@ -1397,13 +1408,13 @@ impl TextPresenter {
             return;
         };
 
-        self.caret_bounds_dirty.set(false);
+        self.editing.caret_bounds_dirty.set(false);
 
-        if let Some(pending_position) = self.pending_caret_text_position.take() {
-            self.last_character_hit.set(Self::get_caret_character_hit(&text_layout, pending_position, false));
+        if let Some(pending_position) = self.editing.pending_caret_text_position.take() {
+            self.editing.last_character_hit.set(Self::get_caret_character_hit(&text_layout, pending_position, false));
         }
 
-        let character_hit = self.last_character_hit.get();
+        let character_hit = self.editing.last_character_hit.get();
         let caret_index = character_hit.first_character_index() + character_hit.trailing_length();
 
         let line_index =
@@ -1414,13 +1425,13 @@ impl TextPresenter {
         let distance_x = origin.x + text_line.get_distance_from_character_hit(character_hit);
         let caret_bounds = Rect::new(distance_x, origin.y, 0.0, text_line.height());
 
-        if caret_bounds != self.caret_bounds.get() {
-            self.caret_bounds.set(caret_bounds);
+        if caret_bounds != self.editing.caret_bounds.get() {
+            self.editing.caret_bounds.set(caret_bounds);
 
             // A handler may invalidate the layout from here. Nothing below
             // reads it, and the invalidation schedules the measure pass that
             // rebuilds it.
-            for (_, handler) in self.caret_bounds_changed.snapshot().iter() {
+            for (_, handler) in self.editing.caret_bounds_changed.snapshot().iter() {
                 handler();
             }
         }
@@ -1429,8 +1440,8 @@ impl TextPresenter {
     fn on_preedit_changed(&self, preedit_text: Option<&str>, cursor_position: Option<i32>) {
         match preedit_text.filter(|preedit_text| !preedit_text.is_empty()) {
             None => {
-                self.pending_caret_text_position.set(Some(self.caret_index()));
-                self.caret_bounds_dirty.set(true);
+                self.editing.pending_caret_text_position.set(Some(self.caret_index()));
+                self.editing.caret_bounds_dirty.set(true);
 
                 self.ensure_caret_bounds();
             }
@@ -1444,8 +1455,8 @@ impl TextPresenter {
                     _ => preedit_length,
                 };
 
-                self.pending_caret_text_position.set(Some(self.caret_index() + cursor_pos));
-                self.caret_bounds_dirty.set(true);
+                self.editing.pending_caret_text_position.set(Some(self.caret_index() + cursor_pos));
+                self.editing.caret_bounds_dirty.set(true);
 
                 self.invalidate_measure();
                 self.caret_changed();
