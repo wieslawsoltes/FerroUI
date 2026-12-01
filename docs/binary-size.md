@@ -2256,6 +2256,8 @@ Each pattern was searched for in the whole repository. What was fixed is in the 
 | Generic per call site | `dynamic`, `ComponentHost::set_view` | 0.45 MB, 54.9 kB | non-generic cores (item 6) |
 | Generic per call site | `<Application as Subclassable<App>>` | 140 kB | kept: the application's own overrides, once per application |
 | Monolithic builder | dock JSON serializer `create_serializer` | 175 kB | shared property lists (item 5) |
+| Monolithic builder | `ferroui-controls-livecharts`, `Chart::scene` | 111 kB | recorded: the largest framework function of the browser catalog (size report of this stack); a follow-up |
+| Monolithic builder | compiled markup `build_themes_*_deferred` (colour picker) | 65 to 67 kB each | the Simple ones go with item 3 in applications that use the typed constructor; the compiler's deferred groups are the theme work of docs/xaml-themes.md |
 | Opt-level override | `roxmltree = 3` (browser) | | kept: for the run-time loader; without `usvg` the ribbon has no other roxmltree (item 7) |
 | Opt-level override | `xamlx`, the run-time loader, `ferroui-markup` at 3 | | kept: linked only with the run-time loader |
 | Opt-level override | `ferroui-markup-xaml` at 3, `ferroui-base` and `ferroui-controls` at `s` | | kept: start-up of compiled markup and 20 % less processor time scrolling (measured, docs/porting/browser-platform.md, section 18) |
