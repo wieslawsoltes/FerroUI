@@ -4,6 +4,10 @@ All notable changes to FerroUI are recorded in this file. The format follows [Ke
 
 ## [Unreleased]
 
+### Added
+
+- `ColorPickerFluentTheme` (`ferroui-controls-color-picker`) and `TreeDataGridFluentTheme` (`ferroui-controls-treedatagrid`): the Fluent styles of the two libraries as classes an application constructs in code (`styles.add(ColorPickerFluentTheme::new().as_style())`). They build the Fluent document alone and register no loader table, so the Simple styles of the colour picker are not linked; `register_types()` of the two crates still registers the loader table for loads by URI (#1549, item 3).
+
 ## [0.6.0] - 2026-12-01
 
 The sixth release. No 0.5.x release came before it: the work of the 0.5.1 milestone is released here with that of 0.6.0 (owner decision, 2026-11-19), 413 merged pull requests since `v0.5.0`, the parts of stacked pull requests counted. Breaking changes of the public API were allowed again; the section "Migration" names each one and what to use instead. It adds, among the entries below:

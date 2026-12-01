@@ -629,6 +629,12 @@ start (`docs/binary-size.md`).
   while it is in use (the WinUI theme does so with `UseSystemHighContrast`); the theme variant
   roots then resolve to it while the platform asks for high contrast. A theme without one sets
   nothing, and the contrast setting selects nothing for it.
+- A library with themes of its own (the styles of a control library next to the base themes)
+  gives each theme a typed constructor that builds that theme's compiled document directly,
+  as `ColorPickerFluentTheme` and `TreeDataGridFluentTheme` do (#1549, item 3). The loader table of
+  a crate (`compiled_markup::register()`, which its `register_types()` calls) names the build
+  function of every public document of the crate, so registering it links all of its themes; a
+  code-only application uses the constructor and never the table.
 
 ## 5. Compiled bindings in applications
 
