@@ -128,7 +128,7 @@ Open **Timeline** for [ClipSequence.xaml](../samples/ClipSequence.xaml) or the `
 
 If the screen reader uses the arrows to browse the panel, switch to focus mode with **Orca Modifier+A** or **NVDA+Space**. Right advances the playhead and announces the current and total seconds. Tab to an **Opacity** key to hear which key has focus. [Orca focus mode](https://help.gnome.org/orca/commands_reading.html#browse-and-focus-modes) · [NVDA browse and focus modes](https://download.nvaccess.org/releases/stable/documentation/en/userGuide.html#BrowseMode)
 
-Focus the final **Opacity** key and press Enter. Focus moves to its time field. Change **Value** to `0.9` and press Enter. The source changes and focus stays in the keyframe editor. Escape returns focus to the key. If a source edit removes the open key, the draft closes and focus returns to its target. The installed check verifies these behaviors in both languages and checks that Undo restores the original source. [Edit an animation](motion.md#edit-an-animation)
+Focus the final **Opacity** key and press Enter. Focus moves to its time field. Change **Value** to `0.9` and press Enter. The source changes and focus stays in the keyframe editor. Escape returns focus to the key before hiding the editor. If a source edit removes the open key, the draft closes and focus returns to its target. The installed check verifies these behaviors in both languages and checks that Undo restores the original source. [Edit an animation](motion.md#edit-an-animation)
 
 ### Check spoken focus in Stages
 

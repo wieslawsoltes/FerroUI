@@ -79,8 +79,16 @@ export async function verifyInstalledTimelineKeyboard(page: Page, workspace: vsc
         await press('Enter', value);
         await until(() => document.getText() === edited);
         await until(async () => await value.isEnabled() && await focused(value));
+        await key.evaluate(button => {
+            button.addEventListener('focus', () => {
+                const editor = button.ownerDocument.getElementById('timeline-keyframe-editor');
+                button.setAttribute('data-inspector-visible-at-focus', String(editor?.hidden === false));
+            }, { once: true });
+        });
+        console.log('Installed Timeline accepted the value edit and is testing Escape focus for ' + fixture.file);
         await press('Escape', undefined, reader?.name === 'Orca' ? undefined : keySpeech);
         await until(async () => !(await inspector.isVisible()) && await focused(key));
+        assert.equal(await key.getAttribute('data-inspector-visible-at-focus'), 'true');
         // Orca may suppress the repeated keyframe announcement when focus returns.
         if (reader?.name === 'Orca') await reader.hear(keySpeech, () => reader.reportFocus());
 

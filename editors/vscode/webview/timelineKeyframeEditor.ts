@@ -73,9 +73,12 @@ export class TimelineKeyframeEditor {
             const key = this.selected;
             if (key && this.frame) this.seek?.(this.frame, key.program, key.keyframe.time);
         };
-        this.closeButton.onclick = () => { this.close(); this.restoreFocus(); };
+        this.closeButton.onclick = () => this.dismiss();
         this.section.addEventListener('keydown', event => {
-            if (event.key === 'Escape') { event.stopPropagation(); this.close(); this.restoreFocus(); }
+            if (event.key !== 'Escape') return;
+            event.preventDefault();
+            event.stopPropagation();
+            this.dismiss();
         });
     }
 
@@ -128,8 +131,7 @@ export class TimelineKeyframeEditor {
             this.applied?.(response.applied, key.property);
             this.inspect();
         } else if (response.applied === null) {
-            this.close();
-            this.restoreFocus();
+            this.dismiss();
         } else {
             this.showError(response.error);
             this.curve.show(request.draft.easing, response.preview?.samples);
@@ -150,6 +152,12 @@ export class TimelineKeyframeEditor {
         this.applyFocus = undefined;
         this.selected = this.frame = undefined;
         this.section.hidden = true;
+    }
+
+    private dismiss(): void {
+        // Move focus while both controls are still present in the accessibility tree.
+        this.restoreFocus();
+        this.close();
     }
 
     closeStale(version: number | undefined): void {
