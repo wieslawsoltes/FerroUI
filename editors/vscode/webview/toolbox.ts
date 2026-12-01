@@ -38,6 +38,10 @@ window.addEventListener('message', ({ data }: MessageEvent<ToToolbox>) => {
     if (data.type === 'drag') return;
     if (data.type === 'dragEnded') return dragSource.retire(data.id);
     if (data.type === 'state') {
+        const available = Boolean(data.state.frame);
+        if (available !== Boolean(state.frame)) {
+            for (const button of list.querySelectorAll('button[data-asset]')) button.setAttribute('aria-disabled', String(!available));
+        }
         if (state.frame?.token !== data.state.frame?.token || state.frame?.session !== data.state.frame?.session) {
             error = undefined;
             choosingPlacement = false;
@@ -52,7 +56,7 @@ function render(): void {
     placement.disabled = !state.frame || state.assets.length === 0;
     placement.setAttribute('aria-pressed', String(choosingPlacement));
     const query = search.value.toLowerCase().trim();
-    const key = JSON.stringify([state.assets, query, tiles, state.frame?.session, !!state.frame, state.canInsert]);
+    const key = JSON.stringify([state.assets, query, tiles]);
     if (key !== listKey) {
         listKey = key;
         const focused = (document.activeElement as HTMLElement | null)?.dataset.asset;

@@ -79,10 +79,13 @@ async function verifyPlacement(page: Page, document: vscode.TextDocument, pointe
     const image = canvas.locator('canvas#frame');
     const hint = canvas.locator('#drop-hint[data-state=valid]');
     const toolbox = await visibleFrame(page, '#asset-search');
+    await scrollDockIntoView(page, 'Toolbox', toolbox);
     await toolbox.locator('#asset-search').fill('TextBox');
     const textBox = toolbox.getByRole('button', { name: 'TextBox', exact: true });
-    await until(async () => await textBox.isVisible() && await textBox.isEnabled());
-    const toolboxOrigin = () => point(textBox);
+    const toolboxOrigin = async () => {
+        await until(async () => await textBox.isVisible() && await textBox.isEnabled());
+        return point(textBox);
+    };
     // The target is the first row of the padded stack in the right column.
     const canvasTarget = () => point(image, .75, .09);
     const targetSection = (source: string) => {
@@ -132,8 +135,10 @@ async function verifyPlacement(page: Page, document: vscode.TextDocument, pointe
             assert.ok(selected, 'VS Code received the new mouse selection in the source editor.');
         } finally { selection.dispose(); }
     }
+    await textBox.evaluate(control => { control.setAttribute('data-placement-test', 'initial'); });
     await drag(pointer, toolboxOrigin, canvasTarget, toolbox, canvas, hint, { route: 'Toolbox to canvas' });
     await verifyAndUndo(verifyInsertion);
+    assert.equal(await textBox.getAttribute('data-placement-test'), 'initial', 'Toolbox retains the original control across frames.');
     async function verifyCancellation(route: string, destination: Frame, marker: Locator, landing: typeof canvasTarget,
         focus?: () => Promise<void>): Promise<void> {
         const revision = document.version;
@@ -193,7 +198,10 @@ async function verifyPlacement(page: Page, document: vscode.TextDocument, pointe
 
     await search.fill('');
     const selectGroup = async () => {
-        await row('Second').click();
+        const second = row('Second');
+        await second.click();
+        await until(async () => await second.getAttribute('aria-selected') === 'true'
+            && await outline.getByRole('treeitem', { selected: true }).count() === 1);
         await row('First').click({ modifiers: [process.platform === 'darwin' ? 'Meta' : 'Control'] });
     };
     await selectGroup();
@@ -251,6 +259,8 @@ async function verifyPlacement(page: Page, document: vscode.TextDocument, pointe
         await verifyAndUndo(verifyInsertion);
 
         await selectGroup();
+        await until(async () => await row('First').getAttribute('aria-selected') === 'true'
+            && await row('Second').getAttribute('aria-selected') === 'true');
         await outline.getByRole('button', { name: 'Move selection to a destination…', exact: true }).click();
         await chooseQuickPickItem(page, 'Choose destination for 2 controls', 'Resolved');
         await chooseQuickPickItem(page, 'Place 2 controls', 'Inside Resolved');

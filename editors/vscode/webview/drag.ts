@@ -1,4 +1,4 @@
-import type { DragGesture, DragMessage, DragOrigin, DragPointer, DropTarget, FrameTarget } from '../src/protocol';
+import type { DragGesture, DragMessage, DragPointer, DragStartGesture, DropTarget, FrameTarget } from '../src/protocol';
 
 type Send = (message: DragMessage) => void;
 
@@ -6,18 +6,18 @@ interface Press extends DragPointer {
     x: number;
     y: number;
     frame: FrameTarget;
-    origin: DragOrigin;
+    origin: DragStartGesture['origin'];
 }
 
 /** Internal pointer gestures continue across the extension's views. VS Code's
  * native workbench drag redirects HTML DragEvents to its editor-drop overlay. */
 export class DragSource {
     private press?: Press;
-    private active?: DragGesture;
+    private active?: DragStartGesture;
     private suppressClick = false;
 
-    constructor(root: HTMLElement, candidate: (event: PointerEvent) => { frame: FrameTarget; origin: DragOrigin } | undefined,
-        private readonly send: Send, private readonly started: (gesture: DragGesture) => void = () => {}) {
+    constructor(root: HTMLElement, candidate: (event: PointerEvent) => Pick<DragStartGesture, 'frame' | 'origin'> | undefined,
+        private readonly send: Send, private readonly started: (gesture: DragStartGesture) => void = () => {}) {
         root.addEventListener('pointerdown', event => {
             if (!event.isPrimary || event.button !== 0) return;
             this.suppressClick = false;

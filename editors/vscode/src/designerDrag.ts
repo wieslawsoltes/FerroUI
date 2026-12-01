@@ -23,15 +23,18 @@ export class DesignerDrag {
             const movable = (id: number) => panel.nodes.some(node => node.id === id && node.canMove);
             if (!origin || !(origin.type === 'asset' ? panel.assets.some(asset => asset.id === origin.control)
                 : origin.type === 'image' ? this.ownsImage(origin)
-                    : origin.type === 'node' ? movable(origin.node) : origin.type === 'nodes'
-                        && Array.isArray(origin.nodes) && origin.nodes.length > 1 && origin.nodes.length <= 128
-                        && origin.nodes.includes(origin.anchor) && origin.nodes.every(movable))) return;
+                    : origin.type === 'node' && movable(origin.node))) return;
             clearTimeout(this.ending);
             clearTimeout(this.expiry);
             this.ending = undefined;
-            this.active = gesture;
+            // The Outline or canvas may still be displaying an earlier selection.
+            const selection = panel.selectedIds;
+            const accepted: DragGesture = origin.type === 'node' && selection.length > 1
+                && selection.includes(origin.node) && selection.every(movable)
+                ? { ...gesture, origin: { type: 'nodes', nodes: [...selection], anchor: origin.node, grab: origin.grab } } : gesture;
+            this.active = accepted;
             this.expiry = setTimeout(() => this.clear(), 25_000);
-            this.publish({ type: 'drag', gesture });
+            this.publish({ type: 'drag', gesture: accepted });
             return;
         }
         const gesture = this.active;

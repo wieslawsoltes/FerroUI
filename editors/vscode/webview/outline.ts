@@ -40,7 +40,7 @@ let error: string | undefined;
 const dragSource = new DragSource(tree, event => {
     const item = rowAt(event.target);
     if (item?.row.canMove && item.row.source !== undefined && state.frame && !(event.target as Element).closest('.twisty')) {
-        return { frame: state.frame, origin: originOf(item.row) };
+        return { frame: state.frame, origin: { type: 'node', node: item.row.source } };
     }
 }, vscode.postMessage, gesture => { drag = gesture; });
 

@@ -17,7 +17,6 @@ export class Artboard {
     private snapshot?: CanvasSnapshot;
     private current = false;
     private selected?: number;
-    private selectedNodes: CanvasNode[] = [];
     private lastHovered?: number;
 
     constructor(
@@ -70,7 +69,6 @@ export class Artboard {
     select(node: CanvasNode | undefined, additional: CanvasNode[] = []): void {
         if (node?.id !== this.selected) this.clearHover();
         this.selected = node?.id;
-        this.selectedNodes = node ? [...additional, node] : [];
         this.draw(this.selection, node?.bounds);
         this.selectionGroup.replaceChildren(...additional.map(item => {
             const box = document.createElement('div');
@@ -80,14 +78,8 @@ export class Artboard {
         }));
     }
 
-    movableSelection(anchor: number): number[] {
-        return this.selectedNodes.some(node => node.id === anchor) && this.selectedNodes.every(node => node.canMove)
-            ? this.selectedNodes.map(node => node.id) : [];
-    }
-
     inspect(bounds?: Bounds | null): void {
         this.selected = undefined;
-        this.selectedNodes = [];
         this.clearHover();
         this.draw(this.selection, bounds);
         this.selectionGroup.replaceChildren();

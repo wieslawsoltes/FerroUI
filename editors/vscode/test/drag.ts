@@ -5,7 +5,7 @@ import type * as vscode from 'vscode';
 import { DesignerDrag } from '../src/designerDrag';
 import type { DesignerPanel } from '../src/designerPanel';
 import { runEditorHistory } from '../src/editorHistory';
-import type { DragGesture, DragOrigin, DropTarget } from '../src/protocol';
+import type { DragGesture, DragOrigin, DragStartGesture, DropTarget } from '../src/protocol';
 import { until } from './wait';
 
 export async function verifyDrag(panel: DesignerPanel): Promise<void> {
@@ -19,12 +19,12 @@ export async function verifyDrag(panel: DesignerPanel): Promise<void> {
             if (active?.id === update.id) active = undefined;
         }
     }, () => false, async () => {});
-    const begin = async (origin: DragOrigin) => {
+    const begin = async (origin: DragStartGesture['origin'], accepted: DragOrigin = origin) => {
         assert.notEqual(panel.currentToken, undefined);
         const frame = { session: panel.session, token: panel.currentToken! };
         const gesture = { id: randomUUID(), frame, origin, pointerId: 1, pointerType: 'mouse' };
         await drag.receive(panel, { type: 'beginDrag', gesture });
-        assert.equal(active, gesture);
+        assert.deepEqual(active, { ...gesture, origin: accepted });
         return gesture;
     };
     const drop = ({ id, frame }: DragGesture, target: DropTarget) =>
@@ -57,7 +57,16 @@ export async function verifyDrag(panel: DesignerPanel): Promise<void> {
         assert.ok(save?.canMove && title);
         await drop(await begin({ type: 'node', node: save.id }), { type: 'outline', node: title.id, position: 'before' });
         assert.ok(panel.document.getText().indexOf('saveButton') < panel.document.getText().indexOf('Workspace settings'));
-        await undo();
+        const restored = await undo();
+        const firstControl = restored.nodes.find(node => node.properties.some(property => property.value === 'Workspace settings'));
+        const secondControl = restored.nodes.find(node => node.name === 'saveButton');
+        assert.ok(firstControl?.canMove && secondControl?.canMove && panel.currentToken !== undefined);
+        const nodes = [firstControl.id, secondControl.id];
+        await panel.selectNodes({ session: panel.session, token: panel.currentToken }, nodes);
+        const grab = { x: 15, y: 25 };
+        const group = await begin({ type: 'node', node: secondControl.id, grab },
+            { type: 'nodes', nodes, anchor: secondControl.id, grab });
+        await drag.receive(panel, { type: 'endDrag', id: group.id, reason: 'cancel' });
 
         const released = await begin(asset);
         await drag.receive(panel, { type: 'endDrag', id: released.id, reason: 'release' });
