@@ -69,6 +69,32 @@ fn motion_studio_projects_authored_xaml_programs_and_setters() {
         s.engine.active.setters.len() >= 2,
         "expected named controls HeroCard & StatusBadge to project as Setters"
     );
+    drop(s);
+
+    // Verify bidirectional write-back: edit duration in Motion Editor -> commit -> verify document updated with undo
+    {
+        let mut s = session.borrow_mut();
+        assert!(s.set_animation_param("duration", "1800 ms"));
+        assert_eq!(s.engine.dirty_count(), 1);
+    }
+    let updated = workspace.commit_motion_studio_edits();
+    assert!(updated >= 1, "expected at least 1 animation program to sync back to XAML");
+    let doc_source = workspace.session.borrow().document().source().to_owned();
+    assert!(
+        doc_source.contains("0:0:1.8") || doc_source.contains("00:00:01.8"),
+        "expected updated duration in document XAML source, got:\n{doc_source}"
+    );
+    assert!(
+        workspace.session.borrow().can_undo(),
+        "expected Motion Studio commit to participate in Designer transactional undo"
+    );
+    // Verify Designer transactional undo restores original 1.2s duration
+    workspace.session.borrow_mut().undo().unwrap();
+    let undone_source = workspace.session.borrow().document().source().to_owned();
+    assert!(
+        undone_source.contains("00:00:01.200"),
+        "expected undo to restore original duration"
+    );
 }
 
 #[cfg(feature = "render-smoke")]
@@ -143,7 +169,7 @@ fn render_designer_studio_with_integrated_motion_editor_to_png() {
         {
             let sess = editor.session();
             let mut s = sess.borrow_mut();
-            s.playhead_ms = 450.0;
+            s.seek_ms(450.0);
             s.expanded_entries.insert(0);
             s.show_stats = true;
         }
