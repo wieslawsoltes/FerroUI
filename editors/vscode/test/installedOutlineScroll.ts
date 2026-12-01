@@ -38,6 +38,10 @@ export async function verifyInstalledOutlineScroll(page: Page, workspace: vscode
         };
         const marker = outline.locator('#outline-tree li[data-drop]');
         const bottom = () => outlinePoint(outline, 'bottom');
+        const markedNameAt = ({ client }: Awaited<ReturnType<typeof outlinePoint>>) => outline.evaluate(point => {
+            const marked = window.document.elementFromPoint(point.x, point.y)?.closest('#outline-tree li[data-drop]');
+            return marked?.querySelector('.outline-name')?.textContent ?? undefined;
+        }, client);
         const scrollY = () => outline.evaluate(() => window.scrollY);
         const scroll = async (direction: 1 | -1, distance = 96) => {
             const start = await scrollY();
@@ -51,8 +55,8 @@ export async function verifyInstalledOutlineScroll(page: Page, workspace: vscode
             const initial = await marker.textContent();
             await scroll(1, 192);
             await until(async () => (await marker.textContent()) !== initial);
-            const { client } = await bottom();
-            await until(() => marker.evaluate((row, point) => row.ownerDocument.elementFromPoint(point.x, point.y)?.closest('li') === row, client));
+            const bottomPoint = await bottom();
+            await until(async () => Boolean(await markedNameAt(bottomPoint)), 5_000);
             const top = await outlinePoint(outline, 'top');
             await pointer.move(top.x, top.y);
             await scroll(-1);
@@ -61,12 +65,16 @@ export async function verifyInstalledOutlineScroll(page: Page, workspace: vscode
             await scroll(1);
             const middle = await outlinePoint(outline, 'middle');
             await pointer.move(middle.x, middle.y);
-            destination = (await marker.locator('.outline-name').textContent()) ?? undefined;
-            assert.ok(destination, 'A row is marked after moving away from the edge.');
+            // Screen coordinates can update before the webview handles native motion.
+            await until(async () => {
+                destination = await markedNameAt(middle);
+                return Boolean(destination);
+            }, 5_000);
+            assert.ok(destination, 'A row is marked below the pointer after moving away from the edge.');
             const row = outline.getByRole('treeitem').filter({ has: outline.getByText(destination, { exact: true }) });
             const center = await point(row);
             await pointer.move(center.x, center.y);
-            await row.and(outline.locator('[data-drop=inside]')).waitFor({ state: 'visible' });
+            await row.and(outline.locator('[data-drop=inside]')).waitFor({ state: 'visible', timeout: 5_000 });
         };
         await drag(pointer, sourcePoint, bottom, toolbox, outline, marker, {
             route: `${name} Outline edge placement`, hold: placeAfterScrolling,
