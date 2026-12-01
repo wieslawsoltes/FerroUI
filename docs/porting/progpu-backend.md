@@ -1021,18 +1021,19 @@ The tables go into section 6 and the pull request as each step lands.
 The measurements of the ProGPU epic (wieslawsoltes/ProGPU#462) compare the two backends on the
 same build of the same commit:
 
-- **A desktop program.** `ferroui-desktop` has the feature `progpu`: with
-  `FERROUI_RENDERER=progpu`, `use_platform_detect()` on macOS takes the render interface, the font
-  manager and the text shaper of the ProGPU backend in place of those of the build. Every program
-  that detects its platform has the switch (`hello_window`, the themed windows, the catalog with
-  its feature `progpu`).
+- **A desktop program.** The catalog has the feature `progpu`: with `FERROUI_RENDERER=progpu` it
+  takes the render interface, the font manager and the text shaper of the ProGPU backend on macOS
+  in place of those of the build. The switch is in the program, not in `ferroui-desktop`: a
+  published crate cannot depend on the backend until it is published (#436), so `hello_window`
+  and the themed windows have no ProGPU switch.
 - **The frame gate.** The frame benchmarks have the feature `progpu`: the frames test (the engine
   draws each frame on the GPU and reads it back into the window's framebuffer) and the window
   program (`PERF backend progpu`). `scripts/perf/gate.py --only frames,window --base HEAD
   --base-backend skia --backend progpu` measures one checkout on the two.
 - **Start-up.** `scripts/perf-report.py` times the first frame drawn next to the first window
-  (`Window opened`, `App activated`) of every launch. `--backend progpu` builds with
-  `ferroui-desktop/progpu` and launches with `FERROUI_RENDERER=progpu`; with the same target as
+  (`Window opened`, `App activated`) of every launch. `--backend progpu` builds the catalog
+  with its feature `progpu` (the published crates, whose examples are the small windows, cannot
+  depend on the unpublished backend) and launches it with `FERROUI_RENDERER=progpu`; with the same target as
   `--baseline-target` and `--baseline-backend skia`, the launches of the two backends alternate:
   `python3 scripts/perf-report.py --backend progpu` (the build), then
   `python3 scripts/perf-report.py --no-build --backend progpu --baseline-backend skia

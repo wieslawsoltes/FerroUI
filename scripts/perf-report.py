@@ -64,10 +64,13 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 PROFILE = "release"
 
 # The render backends a set of executables is launched with (`--backend`, `--baseline-backend`):
-# the backend of the build, or ProGPU (`ferroui-desktop/progpu`, `FERROUI_RENDERER=progpu`).
+# the backend of the build, or ProGPU (the program's feature `progpu`, `FERROUI_RENDERER=progpu`).
 BACKENDS = ("skia", "progpu")
-# The features a build needs for a backend.
-BACKEND_FEATURES = {"skia": [], "progpu": ["--features", "ferroui-desktop/progpu"]}
+# The features a program needs for ProGPU, for the programs that can choose it at start. The
+# published crates (ferroui-desktop and the themes, whose examples are the small windows) cannot
+# depend on the ProGPU backend until it is published (wieslawsoltes/ProGPU#436), so a set measured
+# on ProGPU has the catalog alone.
+PROGPU_FEATURES = {"control-catalog-desktop": ["--features", "control-catalog-desktop/progpu"]}
 
 # The line the compositor prints for each frame with `FERROUI_SLOW_FRAME_MS=0`: the first one is
 # the first frame drawn.
@@ -103,8 +106,16 @@ def target_directory():
     return os.environ.get("CARGO_TARGET_DIR") or os.path.join(ROOT, "target")
 
 
-def build(cargo_arguments, backend="skia"):
-    command = ["cargo", "build", "--profile", PROFILE, "--locked"] + cargo_arguments + BACKEND_FEATURES[backend]
+def applications(backends):
+    """The applications measured: those that can choose ProGPU when a set is launched on it."""
+    if "progpu" not in (backends or {}).values():
+        return APPLICATIONS
+    return [application for application in APPLICATIONS if application[0] in PROGPU_FEATURES]
+
+
+def build(cargo_arguments, backend="skia", name=None):
+    features = PROGPU_FEATURES.get(name, []) if backend == "progpu" else []
+    command = ["cargo", "build", "--profile", PROFILE, "--locked"] + cargo_arguments + features
     print("$ " + " ".join(command), flush=True)
     subprocess.run(command, cwd=ROOT, check=True)
 
@@ -175,12 +186,12 @@ def settle(max_seconds, threshold):
         time.sleep(5)
 
 
-def locate(target, directory, label):
+def locate(target, directory, label, measured=APPLICATIONS):
     """Stripped copies of the executables under the target directory `target`, in `directory`/`label`."""
     copies = os.path.join(directory, label)
     os.makedirs(copies, exist_ok=True)
     found = {}
-    for name, _, relative_path, arguments, marker in APPLICATIONS:
+    for name, _, relative_path, arguments, marker in measured:
         executable = os.path.join(target, PROFILE, relative_path)
         if not os.path.exists(executable):
             sys.exit(f"{executable} does not exist; build it first (or run without --no-build)")
@@ -198,19 +209,20 @@ def measure(runs, exit_ms, do_build, size_only, settle_seconds, settle_load, bas
     (default: the backend of the build for both).
     """
     backends = backends or {}
+    measured = applications(backends)
     with tempfile.TemporaryDirectory(prefix="ferroui-perf-") as directory:
         # Everything is built before anything is launched, so that no launch
         # runs on a machine that is still busy with a build.
         if do_build:
             built = []
-            for _, cargo_arguments, _, _, _ in APPLICATIONS:
+            for name, cargo_arguments, _, _, _ in measured:
                 if cargo_arguments not in built:
-                    build(cargo_arguments, backends.get("measured", "skia"))
+                    build(cargo_arguments, backends.get("measured", "skia"), name)
                     built.append(cargo_arguments)
         sets = {}
         if baseline_target:
-            sets["baseline"] = locate(baseline_target, directory, "baseline")
-        sets["measured"] = locate(target_directory(), directory, "measured")
+            sets["baseline"] = locate(baseline_target, directory, "baseline", measured)
+        sets["measured"] = locate(target_directory(), directory, "measured", measured)
         results = {
             label: {name: {"size_bytes": os.path.getsize(stripped)} for name, (stripped, _, _) in found.items()}
             for label, found in sets.items()
@@ -218,7 +230,7 @@ def measure(runs, exit_ms, do_build, size_only, settle_seconds, settle_load, bas
         if size_only:
             return results
 
-        names = [name for name, _, _, _, _ in APPLICATIONS]
+        names = [name for name, _, _, _, _ in measured]
         labels = list(sets)
         settle(settle_seconds, settle_load)
         load_before = load_average()
@@ -388,8 +400,8 @@ def main():
         "--backend",
         choices=BACKENDS,
         default="skia",
-        help="the render backend of the measured set: progpu builds with ferroui-desktop/progpu and launches with "
-        "FERROUI_RENDERER=progpu (default skia, the backend of the build)",
+        help="the render backend of the measured set: progpu builds the catalog with its feature progpu and launches "
+        "it with FERROUI_RENDERER=progpu, the one program that can choose ProGPU (default skia, the backend of the build)",
     )
     parser.add_argument(
         "--baseline-backend",

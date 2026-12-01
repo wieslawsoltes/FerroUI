@@ -18,8 +18,7 @@ pub trait AppBuilderDesktopExtensions {
     /// `vello` and without `skia`, the Vello backend and HarfBuzz.
     /// The experimental `quartz` feature selects Core Graphics and Core Text
     /// on macOS 13+ with Software surfaces. `quartz-metal` uses direct Metal GPU
-    /// rendering and requires Metal window surfaces. With the feature `progpu`, on macOS,
-    /// `FERROUI_RENDERER=progpu` replaces the backend of the build with the ProGPU backend.
+    /// rendering and requires Metal window surfaces.
     ///
     /// # Panics
     /// Panics on an operating system whose windowing backend is not
@@ -49,8 +48,6 @@ impl AppBuilderDesktopExtensions for AppBuilder {
             load_skia(self);
             #[cfg(all(feature = "vello", not(feature = "skia"), not(feature = "quartz")))]
             load_vello(self);
-            #[cfg(feature = "progpu")]
-            load_progpu_of_the_environment(self);
         }
 
         #[cfg(windows)]
@@ -106,16 +103,6 @@ fn load_win32(builder: &AppBuilder) {
 fn load_x11(builder: &AppBuilder) {
     use ferroui_x11::FerroX11PlatformExtensions;
     builder.use_x11();
-}
-
-/// With `FERROUI_RENDERER=progpu`, the render interface, the font manager and the text shaper of
-/// the ProGPU backend in place of those of the build (the last ones chosen apply).
-#[cfg(all(feature = "progpu", target_os = "macos"))]
-fn load_progpu_of_the_environment(builder: &AppBuilder) {
-    if std::env::var("FERROUI_RENDERER").is_ok_and(|value| value.trim() == "progpu") {
-        use ferroui_progpu::ProGpuApplicationExtensions;
-        builder.use_progpu();
-    }
 }
 
 #[cfg(all(feature = "skia", any(target_os = "macos", windows, target_os = "linux")))]
@@ -226,28 +213,5 @@ mod vello_tests {
         assert_eq!(builder.rendering_subsystem_name().as_deref(), Some("Vello"));
         assert_eq!(builder.windowing_subsystem_name().as_deref(), Some("FerroNative"));
         assert!(builder.instance().is_none());
-    }
-}
-
-#[cfg(all(test, target_os = "macos", feature = "progpu"))]
-mod progpu_tests {
-    // Not from upstream (#1544).
-    use super::*;
-    use ferroui_controls::Application;
-
-    /// `FERROUI_RENDERER=progpu` replaces the backend of the build with the ProGPU backend; without
-    /// it the build's backend stays. One test, as the variable belongs to the process.
-    #[test]
-    fn the_renderer_of_the_environment_selects_progpu() {
-        std::env::remove_var("FERROUI_RENDERER");
-        let builder = AppBuilder::configure::<Application>().use_platform_detect();
-        assert_ne!(builder.rendering_subsystem_name().as_deref(), Some("ProGPU"));
-
-        std::env::set_var("FERROUI_RENDERER", "progpu");
-        let builder = AppBuilder::configure::<Application>().use_platform_detect();
-        std::env::remove_var("FERROUI_RENDERER");
-        assert_eq!(builder.rendering_subsystem_name().as_deref(), Some("ProGPU"));
-        assert_eq!(builder.text_shaping_subsystem_name().as_deref(), Some("ProGPU"));
-        assert_eq!(builder.windowing_subsystem_name().as_deref(), Some("FerroNative"));
     }
 }
