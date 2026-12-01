@@ -687,23 +687,107 @@ impl ProGpuEngine {
         height: u32,
         preserve: bool,
     ) -> Result<progpu_native_scene_frame_metrics, String> {
+        let transparent = progpu_native_color { r: 0.0, g: 0.0, b: 0.0, a: 0.0 };
+        self.render_scene_cleared(scene_id, generation, target_view, width, height, preserve, transparent)
+    }
+
+    /// The frame of a scene of the backend: in pixels (the compositor scales), cleared to `clear`
+    /// first without `preserve`.
+    fn frame(target_view: WGPUTextureView, width: u32, height: u32, preserve: bool, clear: progpu_native_color) -> progpu_native_scene_frame {
+        // SAFETY: a plain C struct; zero is valid for every field.
+        let mut frame: progpu_native_scene_frame = unsafe { std::mem::zeroed() };
+        frame.struct_size = std::mem::size_of::<progpu_native_scene_frame>() as u32;
+        frame.width = width;
+        frame.height = height;
+        frame.dpi_scale = 1.0;
+        frame.target_view = target_view as usize;
+        frame.clear_color = clear;
+        if preserve {
+            frame.flags = PROGPU_NATIVE_SCENE_FRAME_PRESERVE_TARGET as u32;
+        }
+        if crate::perf::enabled() {
+            frame.flags |= PROGPU_NATIVE_SCENE_FRAME_CAPTURE_CPU_STAGES as u32;
+        }
+        frame
+    }
+
+    /// Sends a scene stream and renders it in one call (`progpu_native_engine_submit_scene_stream`):
+    /// a whole scene, or a delta of the groups of a scene (`groups.rs`). The target is cleared to
+    /// `clear` first.
+    pub(crate) fn submit_scene_stream(
+        &self,
+        stream: &[u8],
+        target_view: WGPUTextureView,
+        width: u32,
+        height: u32,
+        clear: progpu_native_color,
+    ) -> Result<(), String> {
+        let engine = self.enter();
+        self.register_outlines(engine);
+        let frame = Self::frame(target_view, width, height, false, clear);
+        // SAFETY: the engine is alive; the stream and the view are borrowed for the call.
+        unsafe {
+            let mut scene_metrics: progpu_native_scene_metrics = std::mem::zeroed();
+            scene_metrics.struct_size = std::mem::size_of::<progpu_native_scene_metrics>() as u32;
+            let mut metrics: progpu_native_scene_frame_metrics = std::mem::zeroed();
+            metrics.struct_size = std::mem::size_of::<progpu_native_scene_frame_metrics>() as u32;
+            let status = progpu_native_engine_submit_scene_stream(
+                engine,
+                &frame,
+                stream.as_ptr() as *const c_void,
+                stream.len(),
+                &mut scene_metrics,
+                &mut metrics,
+            );
+            if status == PROGPU_NATIVE_STATUS_SUCCESS {
+                Ok(())
+            } else {
+                Err(format!(
+                    "the engine refused the stream (status {status}, validation error {} at {}): {}",
+                    scene_metrics.validation_error,
+                    scene_metrics.error_offset,
+                    self.last_error()
+                ))
+            }
+        }
+    }
+
+    /// Why the engine refuses a group delta: the record and the validation error of its check
+    /// (applying a refused delta again leaves the tree as it is).
+    pub(crate) fn group_delta_refusal(&self, delta: &[u8]) -> String {
+        use progpu_native_sys::groups::*;
+        // SAFETY: the engine is alive; the delta is borrowed for the call.
+        unsafe {
+            let mut metrics: progpu_native_group_delta_metrics = std::mem::zeroed();
+            metrics.struct_size = std::mem::size_of::<progpu_native_group_delta_metrics>() as u32;
+            let status = progpu_native_engine_apply_group_delta(self.enter(), delta.as_ptr() as *const c_void, delta.len(), &mut metrics);
+            format!(
+                "status {status}, record {} of {}, validation error {}: {}",
+                metrics.error_record,
+                metrics.record_count,
+                metrics.validation_error,
+                self.last_error()
+            )
+        }
+    }
+
+    /// [`render_scene`](Self::render_scene) with the colour the target is cleared to.
+    #[allow(clippy::too_many_arguments)]
+    pub(crate) fn render_scene_cleared(
+        &self,
+        scene_id: u64,
+        generation: u64,
+        target_view: WGPUTextureView,
+        width: u32,
+        height: u32,
+        preserve: bool,
+        clear: progpu_native_color,
+    ) -> Result<progpu_native_scene_frame_metrics, String> {
+        let mut frame = Self::frame(target_view, width, height, preserve, clear);
+        frame.scene_id = scene_id;
+        frame.generation = generation;
         // SAFETY: the engine is alive; the view is borrowed for the call.
         unsafe {
-            let mut frame: progpu_native_scene_frame = std::mem::zeroed();
-            frame.struct_size = std::mem::size_of::<progpu_native_scene_frame>() as u32;
-            frame.width = width;
-            frame.height = height;
-            // The scenes of the backend are recorded in pixels (the compositor scales).
-            frame.dpi_scale = 1.0;
-            frame.target_view = target_view as usize;
-            frame.scene_id = scene_id;
-            frame.generation = generation;
-            if preserve {
-                frame.flags = PROGPU_NATIVE_SCENE_FRAME_PRESERVE_TARGET as u32;
-            }
-            if crate::perf::enabled() {
-                frame.flags |= PROGPU_NATIVE_SCENE_FRAME_CAPTURE_CPU_STAGES as u32;
-            }
             let mut metrics: progpu_native_scene_frame_metrics = std::mem::zeroed();
             metrics.struct_size = std::mem::size_of::<progpu_native_scene_frame_metrics>() as u32;
             let status = progpu_native_engine_render_scene(self.enter(), &frame, &mut metrics);

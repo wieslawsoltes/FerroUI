@@ -21,6 +21,7 @@ use crate::bitmap::ProGpuBitmap;
 use crate::geometry::{path_data_of, PathData};
 use crate::glyph_run::{Placement, ProGpuGlyphRun};
 use crate::gpu::{Gpu, GpuTexture, Recording, SampledTexture};
+use crate::groups::{FragmentKey, GroupContent, GroupFrame, Piece, ProGpuFragment};
 use crate::layer::ProGpuLayer;
 use crate::notes;
 use crate::scene::{SceneBuildError, SceneBuilder, NO_INDEX};
@@ -30,7 +31,7 @@ use ferroui_base::media::effects::{IEffect, ImmutableCustomEffect};
 use ferroui_base::media::{ColorMatrix, ColorMatrixAlphaMode, ConvolveMatrix, ImmutableLuminanceToAlphaEffect};
 use ferroui_base::platform::{
     AlphaFormat, EffectRasterRegion, IBitmapImpl, IDrawingContextImpl, IDrawingContextImplWithEffects,
-    IDrawingContextImplWithLayerEffects, IDrawingContextLayerImpl, IGeometryImpl, IGlyphRunImpl,
+    IDrawingContextImplWithFragments, IDrawingFragment, IDrawingContextImplWithLayerEffects, IDrawingContextLayerImpl, IGeometryImpl, IGlyphRunImpl,
     IPlatformRenderInterfaceRegion, LightingParameters, MultiplyLayerFactors, PixelFormat, PixelOperation,
 };
 use ferroui_base::rendering::composition::server::LIGHT_MAP_MAX_SCALE;
@@ -246,6 +247,29 @@ pub struct ProGpuDrawingContext {
     viewport: PixelSize,
     /// The effects pushed, innermost last.
     effects: Vec<EffectEntry>,
+    /// The frame recorded as groups (`groups.rs`): for a target whose frames draw everything.
+    groups: Option<Box<GroupRecording>>,
+}
+
+/// A frame being recorded as groups.
+#[derive(Default)]
+struct GroupRecording {
+    frame: GroupFrame,
+    /// The fragment being recorded, with the recording of the frame it interrupts.
+    fragment: Option<OpenFragment>,
+}
+
+/// A fragment being recorded into a scene of its own: what the frame's recording was.
+struct OpenFragment {
+    key: FragmentKey,
+    /// How many clips were pushed when it started.
+    depth: usize,
+    scene: SceneBuilder,
+    textures: Vec<(SampledTexture, SceneImage)>,
+    bitmaps: HashMap<(usize, i32), SceneImage>,
+    state: Option<u32>,
+    glyph_state: Option<u32>,
+    text_styles: HashMap<([u32; 4], bool), u32>,
 }
 
 impl ProGpuDrawingContext {
@@ -283,6 +307,91 @@ impl ProGpuDrawingContext {
             post: (Matrix::IDENTITY, Matrix::IDENTITY),
             viewport: UNKNOWN_VIEWPORT,
             effects: Vec::new(),
+            groups: None,
+        }
+    }
+
+    /// The context recording its frame as groups (`groups.rs`): for a target that draws its
+    /// whole frame every time.
+    pub(crate) fn with_groups(mut self) -> Self {
+        if self.gpu.is_some() {
+            self.groups = Some(Box::default());
+        }
+        self
+    }
+
+    /// The state a fragment is made in and drawn again in.
+    fn fragment_key(&self) -> FragmentKey {
+        FragmentKey {
+            transform: self.current.transform,
+            clip_rect: self.current.clip_rect,
+            post: self.post.0,
+            render_options: self.render_options.last().copied(),
+            text_options: self.text_options.last().copied(),
+        }
+    }
+
+    /// Whether a fragment can start or be drawn here: in a frame recorded as groups, outside a
+    /// fragment, a layer, an effect and a coverage clip (the clip rectangle of the state is all
+    /// the content holds of its clips).
+    fn fragments_here(&self) -> bool {
+        self.groups.as_ref().is_some_and(|groups| groups.fragment.is_none())
+            && self.error.is_none()
+            && self.effects.is_empty()
+            && self.layers.is_empty()
+            && self.current.mask == NO_INDEX
+            && self.analytic.is_empty()
+            && self.clips.iter().all(|clip| matches!(clip, ClipEntry::State { .. }))
+    }
+
+    /// Ends the segment of the frame recorded since the last fragment: its stream becomes a
+    /// piece of the frame, and the frame's scene records the next one.
+    fn close_segment(&mut self) {
+        if self.groups.is_none() {
+            return;
+        }
+        let Some(scene) = self.scene.as_mut() else { return };
+        if scene.command_count() == 0 {
+            return;
+        }
+        let outside = scene.outside_groups();
+        let stream = match scene.build() {
+            Ok(stream) => stream.to_vec(),
+            Err(error) => {
+                self.error.get_or_insert(error);
+                return;
+            }
+        };
+        let faces = scene.take_faces();
+        let begun = scene.begin_generation().err();
+        if let Some(error) = begun {
+            self.error.get_or_insert(error);
+        }
+        let images = self.textures.drain(..).map(|(texture, _)| texture).collect();
+        self.bitmaps.clear();
+        self.text_styles.clear();
+        self.changed();
+        if let Some(groups) = self.groups.as_mut() {
+            groups.frame.unsupported |= outside;
+            groups.frame.pieces.push(Piece::Segment(GroupContent::new(stream, faces, images)));
+        }
+    }
+
+    /// Whether a clear of the whole target is the first thing of the frame: it is the frame's
+    /// clear then.
+    fn clear_of_the_frame(&mut self, color: progpu_native_color) -> bool {
+        let viewport = Rect::new(0.0, 0.0, self.viewport.width as f64, self.viewport.height as f64);
+        let covers = self.current.clip_rect.is_none_or(|clip| {
+            clip.x <= 0.0 && clip.y <= 0.0 && clip.x + clip.width >= viewport.width && clip.y + clip.height >= viewport.height
+        });
+        let first = self.scene.as_ref().is_some_and(|scene| scene.command_count() == 0);
+        let here = covers && first && self.effects.is_empty() && self.layers.is_empty() && self.current.mask == NO_INDEX;
+        match self.groups.as_mut() {
+            Some(groups) if here && groups.fragment.is_none() && groups.frame.pieces.is_empty() => {
+                groups.frame.clear = Some(color);
+                true
+            }
+            _ => false,
         }
     }
 
@@ -946,6 +1055,9 @@ impl IDrawingContextImpl for ProGpuDrawingContext {
             return;
         }
         let color = native_color(color, 1.0);
+        if self.clear_of_the_frame(color) {
+            return;
+        }
         if self.current.clip_rect.is_none() {
             let result = self.scene().clear_target(color);
             self.record(result);
@@ -1353,6 +1465,14 @@ impl IDrawingContextImpl for ProGpuDrawingContext {
         None
     }
 
+    fn as_drawing_context_impl_with_fragments(&mut self) -> Option<&mut dyn IDrawingContextImplWithFragments> {
+        if self.groups.is_some() {
+            Some(self)
+        } else {
+            None
+        }
+    }
+
     fn as_drawing_context_impl_with_effects(&mut self) -> Option<&mut dyn IDrawingContextImplWithEffects> {
         Some(self)
     }
@@ -1376,10 +1496,117 @@ impl IDrawingContextImpl for ProGpuDrawingContext {
         while !self.clips.is_empty() {
             self.pop_clip();
         }
+        // A fragment left open is drawn as a segment.
+        if self.groups.as_ref().is_some_and(|groups| groups.fragment.is_some()) {
+            self.end_fragment();
+        }
+        self.close_segment();
+        let groups = self.groups.take().map(|groups| groups.frame);
         if let (Some(scene), Some(complete)) = (self.scene.take(), self.complete.take()) {
             let images = self.textures.drain(..).map(|(texture, _)| texture).collect();
-            complete(Recording { scene, error: self.error.take(), images });
+            complete(Recording { scene, error: self.error.take(), images, groups });
         }
+    }
+}
+
+// --- fragments as groups (#1543) --------------------------------------------------------------
+
+impl IDrawingContextImplWithFragments for ProGpuDrawingContext {
+    fn begin_fragment(&mut self) {
+        if !self.fragments_here() {
+            return;
+        }
+        let Some(gpu) = self.gpu.clone() else { return };
+        self.close_segment();
+        let mut scene = gpu.take_scene();
+        if let Err(error) = scene.begin_generation() {
+            self.error.get_or_insert(error);
+        }
+        let Some(frame_scene) = self.scene.replace(scene) else { return };
+        let open = OpenFragment {
+            key: self.fragment_key(),
+            depth: self.clips.len(),
+            scene: frame_scene,
+            textures: std::mem::take(&mut self.textures),
+            bitmaps: std::mem::take(&mut self.bitmaps),
+            state: self.state.take(),
+            glyph_state: self.glyph_state.take(),
+            text_styles: std::mem::take(&mut self.text_styles),
+        };
+        if let Some(groups) = self.groups.as_mut() {
+            groups.fragment = Some(open);
+        }
+    }
+
+    fn end_fragment(&mut self) -> Option<Rc<dyn IDrawingFragment>> {
+        let open = self.groups.as_mut()?.fragment.take()?;
+        let balanced = self.clips.len() == open.depth
+            && self.layers.is_empty()
+            && self.effects.is_empty()
+            && self.current.mask == NO_INDEX
+            && self.analytic.is_empty();
+        let key = self.fragment_key();
+        // The frame's recording again.
+        let mut scene = self.scene.replace(open.scene)?;
+        let images: Vec<SampledTexture> =
+            std::mem::replace(&mut self.textures, open.textures).into_iter().map(|(texture, _)| texture).collect();
+        self.bitmaps = open.bitmaps;
+        self.state = open.state;
+        self.glyph_state = open.glyph_state;
+        self.text_styles = open.text_styles;
+
+        let outside = scene.outside_groups();
+        let kept = balanced && !outside && self.error.is_none() && key == open.key;
+        let content = if scene.command_count() == 0 {
+            None
+        } else {
+            match scene.build() {
+                Ok(stream) => {
+                    let stream = stream.to_vec();
+                    Some(GroupContent::new(stream, scene.take_faces(), images))
+                }
+                Err(error) => {
+                    self.error.get_or_insert(error);
+                    None
+                }
+            }
+        };
+        if let Some(gpu) = &self.gpu {
+            gpu.return_scene(scene);
+        }
+        let groups = self.groups.as_mut()?;
+        if !kept {
+            // Drawn in this frame, not kept.
+            groups.frame.unsupported |= outside;
+            if let Some(content) = content {
+                groups.frame.pieces.push(Piece::Segment(content));
+            }
+            return None;
+        }
+        let content = content.map(Rc::new);
+        if let Some(content) = &content {
+            groups.frame.pieces.push(Piece::Fragment(content.clone()));
+        }
+        Some(Rc::new(ProGpuFragment { content, key: open.key }))
+    }
+
+    fn draw_fragment(&mut self, fragment: &Rc<dyn IDrawingFragment>) -> bool {
+        if !self.fragments_here() {
+            return false;
+        }
+        let Some(fragment) = fragment.as_any().downcast_ref::<ProGpuFragment>() else {
+            return false;
+        };
+        if fragment.key != self.fragment_key() {
+            return false;
+        }
+        if let Some(content) = &fragment.content {
+            self.close_segment();
+            if let Some(groups) = self.groups.as_mut() {
+                groups.frame.pieces.push(Piece::Fragment(content.clone()));
+            }
+        }
+        true
     }
 }
 
@@ -1552,7 +1779,7 @@ impl ProGpuDrawingContext {
         self.viewport = parent.viewport;
 
         let (scene, gpu) = (scene?, self.gpu.clone()?);
-        let mut recording = Recording { scene, error, images };
+        let mut recording = Recording { scene, error, images, groups: None };
         let content = gpu.pooled_texture(frame.area.width, frame.area.height);
         let rendered = match gpu.offscreen() {
             Some(engine) => recording.render(engine, content.view(), content.width(), content.height(), false),

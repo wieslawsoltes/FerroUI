@@ -3,6 +3,7 @@
 
 use crate::device::{ExternalImage, ProGpuDevice, ProGpuEngine, TargetFormat};
 use crate::effects::LayerEffects;
+use crate::groups::{GroupFrame, GroupTree};
 use crate::notes;
 use crate::scene::{SceneBuildError, SceneBuilder};
 use progpu_native_sys::webgpu::*;
@@ -86,9 +87,35 @@ pub(crate) struct Recording {
     pub(crate) scene: SceneBuilder,
     pub(crate) error: Option<SceneBuildError>,
     pub(crate) images: Vec<SampledTexture>,
+    /// The frame recorded as groups, for a context of a target that draws its whole frame
+    /// (`groups.rs`): `scene` then holds nothing.
+    pub(crate) groups: Option<GroupFrame>,
 }
 
 impl Recording {
+    /// Renders the recording into `view` from the groups of `tree` when it was recorded as
+    /// groups, the whole scene otherwise (as [`render`](Self::render), without `preserve`).
+    pub(crate) fn render_whole(&mut self, engine: &ProGpuEngine, view: WGPUTextureView, width: u32, height: u32, tree: &mut GroupTree) -> Result<(), String> {
+        let Some(frame) = &self.groups else {
+            tree.not_drawn();
+            return self.render(engine, view, width, height, false);
+        };
+        if let Some(error) = self.error {
+            tree.not_drawn();
+            return Err(error.to_string());
+        }
+        if frame.unsupported {
+            crate::perf::groups_drawn_apart();
+            return crate::groups::render_pieces(tree, frame, engine, view, width, height);
+        }
+        let started = crate::perf::enabled().then(Instant::now);
+        let counts = crate::groups::render_groups(tree, frame, engine, view, width, height)?;
+        if let Some(started) = started {
+            crate::perf::groups(&counts, started.elapsed());
+        }
+        Ok(())
+    }
+
     /// Sends the recorded scene to `engine` and renders it into `view` (a view of the engine's
     /// format of `width` by `height` pixels), over the content of the target with `preserve`.
     pub(crate) fn render(&mut self, engine: &ProGpuEngine, view: WGPUTextureView, width: u32, height: u32, preserve: bool) -> Result<(), String> {

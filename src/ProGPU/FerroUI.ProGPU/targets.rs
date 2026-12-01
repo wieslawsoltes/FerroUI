@@ -151,6 +151,7 @@ pub(crate) use metal::MetalRenderTarget;
 mod metal {
     use super::*;
     use crate::device::TargetFormat;
+    use crate::groups::GroupTree;
     use ferroui_base::RenderTargetCorruptedError;
     use ferroui_metal::IMetalPlatformSurfaceRenderTarget;
     use progpu_native_sys::webgpu::{WGPUTextureFormat_BGRA8Unorm, WGPUTextureUsage_RenderAttachment};
@@ -163,19 +164,33 @@ mod metal {
     /// frame by the queue.
     ///
     /// A drawable holds nothing of the frame before and the target keeps no copy: every frame
-    /// draws the whole scene.
+    /// draws the whole scene. The frame is sent as a tree of groups (`groups.rs`, #1543), the
+    /// difference to the frame before, unless `FERROUI_PROGPU_GROUPS` is `0`.
     pub(crate) struct MetalRenderTarget {
         gpu: Rc<Gpu>,
         engine: Rc<ProGpuEngine>,
         target: RefCell<Option<Rc<dyn IMetalPlatformSurfaceRenderTarget>>>,
         scene: Rc<RefCell<Option<SceneBuilder>>>,
+        tree: Rc<RefCell<GroupTree>>,
+    }
+
+    /// Whether frames of windows are sent as groups: unless `FERROUI_PROGPU_GROUPS` is `0`.
+    fn groups_on() -> bool {
+        static ON: std::sync::OnceLock<bool> = std::sync::OnceLock::new();
+        *ON.get_or_init(|| std::env::var("FERROUI_PROGPU_GROUPS").map_or(true, |value| value.trim() != "0"))
     }
 
     impl MetalRenderTarget {
         /// The target, or `None` when the engine refuses the device for the format of drawables.
         pub(crate) fn new(gpu: Rc<Gpu>, target: Rc<dyn IMetalPlatformSurfaceRenderTarget>) -> Option<Self> {
             let engine = gpu.engine(TargetFormat::Bgra8)?;
-            Some(Self { gpu, engine, target: RefCell::new(Some(target)), scene: Rc::new(RefCell::new(None)) })
+            Some(Self {
+                gpu,
+                engine,
+                target: RefCell::new(Some(target)),
+                scene: Rc::new(RefCell::new(None)),
+                tree: Rc::new(RefCell::new(GroupTree::new())),
+            })
         }
     }
 
@@ -226,7 +241,7 @@ mod metal {
             }
 
             let scene = self.scene.borrow_mut().take().unwrap_or_default();
-            let (gpu, engine, slot) = (self.gpu.clone(), self.engine.clone(), self.scene.clone());
+            let (gpu, engine, slot, tree) = (self.gpu.clone(), self.engine.clone(), self.scene.clone(), self.tree.clone());
             let context = ProGpuDrawingContext::with_gpu(
                 scene,
                 Some(self.gpu.clone()),
@@ -239,7 +254,7 @@ mod metal {
                     };
                     match wrapped {
                         Some((texture, view)) => {
-                            if let Err(error) = recording.render(&engine, view, width, height, false) {
+                            if let Err(error) = recording.render_whole(&engine, view, width, height, &mut tree.borrow_mut()) {
                                 notes::failure(&format!("a frame of a window was not drawn: {error}"));
                             }
                             // The reference of the wrapper is given back before the drawable is
@@ -255,6 +270,7 @@ mod metal {
                 })),
             )
             .with_viewport(PixelSize::new(width as i32, height as i32));
+            let context = if groups_on() { context.with_groups() } else { context };
             Ok((Box::new(context), RenderTargetDrawingContextProperties { previous_frame_is_retained: false }))
         }
 
@@ -267,6 +283,7 @@ mod metal {
 
         fn dispose(&self) {
             *self.scene.borrow_mut() = None;
+            self.tree.borrow_mut().forget();
             if let Some(target) = self.target.borrow_mut().take() {
                 target.dispose();
             }

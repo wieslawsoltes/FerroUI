@@ -596,6 +596,41 @@ variant, no second strike) or document the exact difference in section 2.4.1.
 - **The browser.** A storage buffer read in the vertex stage is part of WebGPU; the compatibility
   mode without it is not a target of this backend (section 2.6).
 
+#### 2.3.13 Fragments as groups (#1543, the first version)
+
+The engine's retained groups (ProGPU #483, #484: `docs/native/retained-groups.md` there) replace
+the spans of section 2.3.6 for the first version. A frame of a target that redraws everything
+(the window's Metal target) is a tree of groups, and every frame after the first sends the
+difference to the tree before it (`groups.rs`).
+
+- **A fragment is a group.**
+  - `begin_fragment` records into a scene builder of its own.
+  - The content is a complete scene stream in the pixels of the target, with the clip rectangle
+    of the state in it.
+  - `draw_fragment` accepts when the state is the one the fragment was made in: the transform,
+    the clip rectangle, the hidden transform, and the render and text options. Then the group is
+    drawn again and nothing is encoded.
+  - Fragments start and are drawn only outside layers, effects and coverage clips. Those hold
+    resources of the builder they were pushed in.
+- **Segments.** What is drawn between fragments is recorded into one-frame groups. A segment with
+  the bytes of one of the frame before keeps that segment's group.
+- **The tree** is the root's children in the order they were drawn: transform identity, no clip,
+  opacity one. The delta has REMOVE for the groups that are gone, MOVE for those whose place
+  changed, and ADD with CONTENT for new ones. An unchanged frame sends an empty delta.
+- **The frame's clear.** A clear of the whole target before anything is drawn becomes the
+  frame's clear colour.
+- **What the engine's first stage does not draw in a group:** a clear after the first draw, and
+  clip masks of a geometry or of an axis-aligned rectangle. A frame that holds one is drawn as
+  its pieces one after the other, and the tree is sent whole in the next frame.
+- **Switching it off.** `FERROUI_PROGPU_GROUPS=0` turns groups off, so one binary can be measured
+  both ways. With `FERROUI_PROGPU_PERF` the perf lines count the group frames, the groups, what
+  the deltas changed and the time of the submission.
+
+Not in the first version:
+- moving a kept group by a translation instead of making it again (a scroll);
+- the clips and opacities of container visuals as group properties;
+- the framebuffer target, which draws only the damaged area of a frame.
+
 ### 2.4 Text
 
 `use_progpu()` binds the text services of the backend with the render interface, so an application

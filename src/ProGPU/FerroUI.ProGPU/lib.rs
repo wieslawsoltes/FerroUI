@@ -12,6 +12,7 @@ mod font_manager;
 mod geometry;
 mod glyph_run;
 mod gpu;
+mod groups;
 mod layer;
 mod notes;
 mod outline_log;
@@ -44,6 +45,8 @@ mod drawing_tests;
 mod effect_tests;
 #[cfg(test)]
 mod geometry_tests;
+#[cfg(test)]
+mod group_tests;
 #[cfg(test)]
 mod platform_tests;
 #[cfg(test)]

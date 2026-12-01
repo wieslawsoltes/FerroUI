@@ -37,6 +37,16 @@ struct Totals {
     encode_ns: u64,
     flush_ns: u64,
     finalize_ns: u64,
+    /// Frames drawn from groups (`groups.rs`), with the groups of their trees and what their
+    /// deltas changed, and frames drawn as their pieces one after the other.
+    group_frames: u64,
+    groups: u64,
+    groups_added: u64,
+    groups_removed: u64,
+    groups_moved: u64,
+    group_content_bytes: u64,
+    group_submit: Duration,
+    frames_apart: u64,
 }
 
 impl Totals {
@@ -60,6 +70,14 @@ impl Totals {
             encode_ns: 0,
             flush_ns: 0,
             finalize_ns: 0,
+            group_frames: 0,
+            groups: 0,
+            groups_added: 0,
+            groups_removed: 0,
+            groups_moved: 0,
+            group_content_bytes: 0,
+            group_submit: Duration::ZERO,
+            frames_apart: 0,
         }
     }
 }
@@ -107,6 +125,30 @@ pub(crate) fn scene(stream_bytes: usize, update: Duration, _scene: &progpu_nativ
     totals.finalize_ns += frame.cpu_finalize_nanoseconds;
 }
 
+/// Counts a frame drawn from groups: what its delta changed, and the time of the delta and the
+/// call that sent and rendered it.
+pub(crate) fn groups(counts: &crate::groups::DeltaCounts, submit: Duration) {
+    if !enabled() {
+        return;
+    }
+    let mut totals = TOTALS.lock().unwrap_or_else(|poisoned| poisoned.into_inner());
+    totals.group_frames += 1;
+    totals.groups += counts.groups as u64;
+    totals.groups_added += counts.added as u64;
+    totals.groups_removed += counts.removed as u64;
+    totals.groups_moved += counts.moved as u64;
+    totals.group_content_bytes += counts.content_bytes as u64;
+    totals.group_submit += submit;
+}
+
+/// Counts a frame recorded as groups that was drawn as its pieces one after the other.
+pub(crate) fn groups_drawn_apart() {
+    if !enabled() {
+        return;
+    }
+    TOTALS.lock().unwrap_or_else(|poisoned| poisoned.into_inner()).frames_apart += 1;
+}
+
 /// Counts a frame of a window and, at the chosen number of frames, writes the means of a frame
 /// and starts the sums again.
 pub(crate) fn window_frame() {
@@ -122,7 +164,8 @@ pub(crate) fn window_frame() {
     eprintln!(
         "[ProGPU perf] frames {}: scenes {:.2}, commands {:.0}, draws {:.0}, family switches {:.0}, submissions {:.2}, \
          stream {:.0} kB, geometry {:.0} kB, tables {:.0} kB, textures {:.0} kB, staging {:.0} kB, \
-         update {:.2} ms, render {:.2} ms (preflight {:.2}, resources {:.2}, encode {:.2}, flush {:.2}, finalize {:.2})",
+         update {:.2} ms, render {:.2} ms (preflight {:.2}, resources {:.2}, encode {:.2}, flush {:.2}, finalize {:.2}); \
+         group frames {:.2} (apart {:.2}), groups {:.0}, added {:.1}, removed {:.1}, moved {:.1}, content {:.0} kB, submit {:.2} ms",
         totals.frames,
         mean(totals.scenes),
         mean(totals.commands),
@@ -141,6 +184,14 @@ pub(crate) fn window_frame() {
         ms(totals.encode_ns),
         ms(totals.flush_ns),
         ms(totals.finalize_ns),
+        mean(totals.group_frames),
+        mean(totals.frames_apart),
+        mean(totals.groups),
+        mean(totals.groups_added),
+        mean(totals.groups_removed),
+        mean(totals.groups_moved),
+        mean(totals.group_content_bytes) / 1024.0,
+        totals.group_submit.as_secs_f64() * 1000.0 / frames,
     );
     *totals = Totals::new();
 }

@@ -14,6 +14,18 @@ pub(crate) const NO_INDEX: u32 = PROGPU_NATIVE_SCENE_NO_INDEX as u32;
 
 static NEXT_SCENE_ID: AtomicU64 = AtomicU64::new(1);
 
+/// A scene identifier no other scene of the process has.
+pub(crate) fn next_scene_id() -> u64 {
+    NEXT_SCENE_ID.fetch_add(1, Ordering::Relaxed)
+}
+
+/// The scene identifier and the generation in the header of a built stream.
+pub(crate) fn stream_identity(stream: &[u8]) -> (u64, u64) {
+    let word = |offset: usize| stream.get(offset..offset + 8).map_or(0, |bytes| u64::from_le_bytes(bytes.try_into().unwrap()));
+    (word(24), word(32))
+}
+
+
 /// A builder call the builder refused (its `scene_build_error`).
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct SceneBuildError {
@@ -38,6 +50,11 @@ pub struct SceneBuilder {
     scene_id: u64,
     generation: u64,
     stream: Vec<u8>,
+    /// The commands recorded in the generation.
+    commands: u32,
+    /// Whether the generation holds what the engine does not draw in a group (`groups.rs`): a
+    /// clear of the target, or a clip mask of a geometry or of an axis-aligned rectangle.
+    outside_groups: bool,
     /// The faces the glyph keys of the generation name: held so that the outlines of a face
     /// stay with the engines for as long as a scene that draws them can be rendered.
     faces: Vec<Arc<FontFace>>,
@@ -46,11 +63,11 @@ pub struct SceneBuilder {
 impl SceneBuilder {
     /// A builder of a new scene, at its first generation.
     pub fn new() -> Self {
-        let scene_id = NEXT_SCENE_ID.fetch_add(1, Ordering::Relaxed);
+        let scene_id = next_scene_id();
         // SAFETY: creates an owned builder; released in `drop`.
         let raw = unsafe { progpu_native_scene_builder_create(scene_id, 1) };
         assert!(!raw.is_null(), "the scene builder could not be allocated");
-        Self { raw, scene_id, generation: 1, stream: Vec::new(), faces: Vec::new() }
+        Self { raw, scene_id, generation: 1, stream: Vec::new(), commands: 0, outside_groups: false, faces: Vec::new() }
     }
 
     /// The identifier of the scene.
@@ -63,8 +80,17 @@ impl SceneBuilder {
         self.generation
     }
 
-    fn check(&self, call: &'static str, ok: i32) -> Result<(), SceneBuildError> {
+    fn check(&mut self, call: &'static str, ok: i32) -> Result<(), SceneBuildError> {
         if ok != 0 {
+            match call {
+                "clear_target" | "add_vector_clip_mask" | "add_axis_aligned_clip_mask" => {
+                    self.outside_groups = true;
+                    self.commands += u32::from(call == "clear_target");
+                }
+                "save" | "restore" | "push_layer" | "pop_layer" | "draw_analytic" | "draw_paths" | "draw_strokes" | "draw_image"
+                | "draw_glyph_run" => self.commands += 1,
+                _ => {}
+            }
             Ok(())
         } else {
             // SAFETY: the builder is alive.
@@ -76,6 +102,8 @@ impl SceneBuilder {
     pub fn begin_generation(&mut self) -> Result<(), SceneBuildError> {
         self.generation += 1;
         self.faces.clear();
+        self.commands = 0;
+        self.outside_groups = false;
         // SAFETY: the builder is alive.
         let ok = unsafe { progpu_native_scene_builder_reset(self.raw, self.scene_id, self.generation) };
         self.check("reset", ok)
@@ -394,6 +422,22 @@ impl SceneBuilder {
             progpu_native_scene_builder_draw_glyph_run(self.raw, glyph_resource_index, glyphs.as_ptr(), glyphs.len(), bounds, state_index, text_style_index)
         };
         self.check("draw_glyph_run", ok)
+    }
+
+    /// The commands recorded in the generation.
+    pub(crate) fn command_count(&self) -> u32 {
+        self.commands
+    }
+
+    /// Whether the generation holds what the engine does not draw in a group.
+    pub(crate) fn outside_groups(&self) -> bool {
+        self.outside_groups
+    }
+
+    /// The faces the glyph keys of the generation name, taken from the builder: for a stream
+    /// that is drawn after the builder records its next generation.
+    pub(crate) fn take_faces(&mut self) -> Vec<Arc<FontFace>> {
+        std::mem::take(&mut self.faces)
     }
 
     /// Builds the stream of what was recorded into the builder's buffer (reused across
