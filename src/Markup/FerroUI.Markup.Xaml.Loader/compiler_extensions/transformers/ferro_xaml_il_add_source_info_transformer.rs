@@ -30,7 +30,7 @@ pub(crate) struct XamlSourceStamp {
 #[derive(Default)]
 pub struct FerroXamlIlAddSourceInfoTransformer {
     create_source_info: Cell<bool>,
-    source_snapshot: RefCell<Option<Rc<XamlSourceStamp>>>,
+    source_snapshot: RefCell<Option<Arc<XamlSourceStamp>>>,
 }
 
 impl FerroXamlIlAddSourceInfoTransformer {
@@ -49,7 +49,7 @@ impl FerroXamlIlAddSourceInfoTransformer {
     }
 
     #[cfg(any(feature = "runtime", feature = "compiler"))]
-    pub(crate) fn set_source_snapshot(&self, snapshot: Option<Rc<XamlSourceStamp>>) {
+    pub(crate) fn set_source_snapshot(&self, snapshot: Option<Arc<XamlSourceStamp>>) {
         self.source_snapshot.replace(snapshot);
     }
 }
@@ -81,8 +81,9 @@ impl IXamlAstTransformer for FerroXamlIlAddSourceInfoTransformer {
         }
 
         let ferro_types = context.try_get_ferro_types()?;
-        let snapshot = self.source_snapshot.borrow();
-        let document = snapshot.as_ref()
+        let snapshot = self.source_snapshot.borrow().clone();
+        let document = snapshot
+            .as_ref()
             .and_then(|stamp| stamp.file_path.clone())
             .or_else(|| context.current_document());
         Ok(XamlValueWithManipulationNode::new(
@@ -92,7 +93,7 @@ impl IXamlAstTransformer for FerroXamlIlAddSourceInfoTransformer {
                 ferro_types,
                 &obj_node,
                 document,
-                snapshot.clone(),
+                snapshot,
             )),
         ))
     }
@@ -116,7 +117,7 @@ pub struct XamlSourceInfoValueManipulation {
     base: XamlAstNode,
     pub types: Rc<FerroXamlIlWellKnownTypes>,
     pub document: Option<String>,
-    source: Option<Rc<XamlSourceStamp>>,
+    source: Option<Arc<XamlSourceStamp>>,
 }
 
 impl XamlSourceInfoValueManipulation {
@@ -136,7 +137,7 @@ impl XamlSourceInfoValueManipulation {
         ferro_types: Rc<FerroXamlIlWellKnownTypes>,
         obj_node: &Rc<XamlAstNewClrObjectNode>,
         document: Option<String>,
-        source: Option<Rc<XamlSourceStamp>>,
+        source: Option<Arc<XamlSourceStamp>>,
     ) -> Rc<Self> {
         Rc::new(Self {
             base: XamlAstNode::new(&**obj_node),
@@ -154,3 +155,10 @@ impl IXamlAstNode for XamlSourceInfoValueManipulation {
 }
 
 impl IXamlAstManipulationNode for XamlSourceInfoValueManipulation {}
+
+#[test]
+fn source_info_transformer_is_send() {
+    fn assert_send<T: Send>() {}
+
+    assert_send::<FerroXamlIlAddSourceInfoTransformer>();
+}
