@@ -28,8 +28,12 @@ export async function verifyInstalledStageKeyboard(page: Page, workspace: vscode
         const keyboard = stage.getByRole('button', { name: 'Keyboard input for Desktop', exact: true });
         await until(async () => await keyboard.isVisible() && await keyboard.isEnabled());
         if (reader) {
-            await keyboard.focus();
-            await reader.hear(['Keyboard input for Desktop'], () => reader.reportFocus());
+            const name = ['Keyboard input for Desktop'];
+            if (reader.hearFocus) await reader.hearFocus(name, () => keyboard.focus());
+            else {
+                await keyboard.focus();
+                await reader.hear(name, () => reader.reportFocus());
+            }
         }
         for (const [key, description] of [['Enter', 'Text field'], ['Tab', 'Save changes, Button'], ['Shift+Tab', 'Text field']] as const) {
             const capture = stage.locator(`.preview-keyboard-capture:focus[aria-description=${JSON.stringify(description)}]`);

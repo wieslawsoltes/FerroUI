@@ -6,5 +6,6 @@ export interface InstalledScreenReader {
     reportFocus(): Promise<void>;
     enterFocusMode?(): Promise<void>;
     hear(terms: readonly string[], action: () => Promise<void>): Promise<void>;
+    hearFocus?(terms: readonly string[], focus: () => Promise<void>): Promise<void>;
     close(): Promise<void>;
 }

@@ -127,34 +127,43 @@ export async function linuxScreenReader(page: Page, directory: string, customiza
             { cause: error });
     }
 
+    async function hear(terms: readonly string[], action: () => Promise<void>, reportIfSilent = false): Promise<void> {
+        await foreground();
+        const start = (await stat(receipts)).size;
+        await action();
+        let added: OrcaReceipt[] = [];
+        let completed: OrcaReceipt[] = [];
+        let reportAfter = reportIfSilent ? Date.now() + 3000 : Infinity;
+        try {
+            await until(async () => {
+                orca?.check();
+                dispatcher.check();
+                added = await readReceiptsAfter(receipts, start);
+                completed = added.filter(item => item.state === 'completed' && item.audioBytes > 0);
+                const speech = completed.map(item => item.text).join(' ').toLowerCase().replace(/\s+/g, ' ');
+                if (terms.every(term => speech.includes(term.toLowerCase()))) return true;
+                if (Date.now() >= reportAfter) {
+                    reportAfter = Infinity;
+                    await reportFocus();
+                }
+                return false;
+            }, 12_000);
+            await foreground();
+        } catch (error) {
+            throw new Error(`Orca did not complete ${terms.join(' and ')}. Receipts ${JSON.stringify(added.slice(-12))}.\n${await orcaLog()}`,
+                { cause: error });
+        }
+        const audioBytes = completed.reduce((total, item) => total + item.audioBytes, 0);
+        console.log(`Orca synthesized ${terms.join(' and ')} (${audioBytes} nonzero PCM bytes).`);
+    }
+
     return {
         name: 'Orca',
         close,
         press: key => sendKeys(keysyms[key]),
         reportFocus,
         enterFocusMode: () => sendKeys('Insert+a', 'Insert+a'),
-        async hear(terms, action) {
-            await foreground();
-            const start = (await stat(receipts)).size;
-            await action();
-            let added: OrcaReceipt[] = [];
-            let completed: OrcaReceipt[] = [];
-            try {
-                await until(async () => {
-                    orca?.check();
-                    dispatcher.check();
-                    added = await readReceiptsAfter(receipts, start);
-                    completed = added.filter(item => item.state === 'completed' && item.audioBytes > 0);
-                    const speech = completed.map(item => item.text).join(' ').toLowerCase().replace(/\s+/g, ' ');
-                    return terms.every(term => speech.includes(term.toLowerCase()));
-                }, 12_000);
-                await foreground();
-            } catch (error) {
-                throw new Error(`Orca did not complete ${terms.join(' and ')}. Receipts ${JSON.stringify(added.slice(-12))}.\n${await orcaLog()}`,
-                    { cause: error });
-            }
-            const audioBytes = completed.reduce((total, item) => total + item.audioBytes, 0);
-            console.log(`Orca synthesized ${terms.join(' and ')} (${audioBytes} nonzero PCM bytes).`);
-        },
+        hear,
+        hearFocus: (terms, focus) => hear(terms, focus, true),
     };
 }
