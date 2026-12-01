@@ -8,7 +8,7 @@ All notable changes to FerroUI are recorded in this file. The format follows [Ke
 
 - **FerroRibbon collates, searches and reads number conventions with the browser's `Intl` on Emscripten, without ICU in the module** (#1547). The browser build of `ferroribbon-platform` linked the ICU 68.2 port and embedded its whole data package; a module with it had a data section of 28.02 MB and 0.79 MB of ICU code, now 0.02 MB and none (gzip: 11.95 MB to 0.04 MB). The command profile is applied over `Intl.Collator`, search follows ICU string search, and a parity table recorded from the desktop backend is checked in JavaScriptCore and Node.js. Desktop targets are unchanged.
 
-## [0.6.0] - Unreleased
+## [0.6.0] - 2026-12-01
 
 The sixth release. No 0.5.x release came before it: the work of the 0.5.1 milestone is released here with that of 0.6.0 (owner decision, 2026-11-19), 413 merged pull requests since `v0.5.0`, the parts of stacked pull requests counted. Breaking changes of the public API were allowed again; the section "Migration" names each one and what to use instead. It adds, among the entries below:
 - web fonts on every platform and backend: `@font-face`, the CSS Font Loading API, WOFF and WOFF2, with faces loaded on demand and decoded off the UI thread (#1205);
@@ -1446,8 +1446,8 @@ The preview makes the framework available as crates so that it can be tried outs
 - **Documentation.** The API documentation is the documentation comments carried over by the port; there are no guides beyond the README and the documents under `docs/`. Not every crate is expected to build on docs.rs (see `docs/release.md`).
 - **Tests of the published crates.** The packages hold the sources of the tests but not the test fonts and images of the Skia backend; the test suites are run from the repository.
 
-[Unreleased]: https://github.com/wieslawsoltes/FerroUI/compare/v0.5.0...main
-[0.6.0]: https://github.com/wieslawsoltes/FerroUI/compare/v0.5.0...main
+[Unreleased]: https://github.com/wieslawsoltes/FerroUI/compare/v0.6.0...main
+[0.6.0]: https://github.com/wieslawsoltes/FerroUI/releases/tag/v0.6.0
 [0.5.0]: https://github.com/wieslawsoltes/FerroUI/releases/tag/v0.5.0
 [0.4.0]: https://github.com/wieslawsoltes/FerroUI/releases/tag/v0.4.0
 [0.4.0-preview.1]: https://github.com/wieslawsoltes/FerroUI/releases/tag/v0.4.0-preview.1
