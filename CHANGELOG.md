@@ -4,6 +4,10 @@ All notable changes to FerroUI are recorded in this file. The format follows [Ke
 
 ## [Unreleased]
 
+### Changed
+
+- `ferroui-view`: `dynamic` and `ComponentHost::set_view` keep only the call of the closure at each call site; the part that makes the children of a dynamic element and the unmount and mount of a host are made once (#1549, item 6).
+
 ### Added
 
 - `ferroui-fonts-inter`: the feature `all-weights` (default) adds Thin and Light to the four standard weights, so an application that turns the default features off leaves 0.62 MB of fonts out; the feature `separate-assets` makes the faces files of a browser site instead of data of the module. A crate's build can leave asset files for the site with an asset list that says `"loader": true`; `scripts/build-browser.sh` names them in the host page (`<meta name="ferroui-assets">`), and `ferroui-loader.js` fetches them while the module downloads and registers them through the new export `ferrouiRegisterAsset` of `ferroui-browser` before `createRuntime` resolves. The ControlCatalog site uses it (#1549, item 1; docs/apps.md, section 5).
