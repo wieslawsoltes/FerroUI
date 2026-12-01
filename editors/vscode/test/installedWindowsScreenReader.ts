@@ -84,7 +84,7 @@ export async function windowsScreenReader(executable: string, directory: string,
         throw new Error(`Could not start the isolated NVDA speech check.\n${await synthLog()}`, { cause: error });
     }
 
-    return { press, close, reportFocus: () => press('Insert+Tab'), async hear(terms, action) {
+    return { name: 'NVDA', press, close, reportFocus: () => press('Insert+Tab'), async hear(terms, action) {
         const start = (await readFile(speech, 'utf8')).length;
         await action();
         let receipts: SpeechReceipt[] = [];

@@ -79,8 +79,10 @@ export async function verifyInstalledTimelineKeyboard(page: Page, workspace: vsc
         await press('Enter', value);
         await until(() => document.getText() === edited);
         await until(async () => await value.isEnabled() && await focused(value));
-        await press('Escape', undefined, keySpeech);
+        await press('Escape', undefined, reader?.name === 'Orca' ? undefined : keySpeech);
         await until(async () => !(await inspector.isVisible()) && await focused(key));
+        // Orca may suppress the repeated keyframe announcement when focus returns.
+        if (reader?.name === 'Orca') await reader.hear(keySpeech, () => reader.reportFocus());
 
         await vscode.window.showTextDocument(document, { viewColumn: vscode.ViewColumn.One, preview: false });
         await vscode.commands.executeCommand('undo');

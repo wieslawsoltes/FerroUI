@@ -1,6 +1,7 @@
 export type InstalledKey = 'Enter' | 'Tab' | 'Shift+Tab' | 'Escape' | 'Home' | 'ArrowRight';
 
 export interface InstalledScreenReader {
+    readonly name: 'NVDA' | 'Orca';
     press(key: InstalledKey): Promise<void>;
     reportFocus(): Promise<void>;
     enterFocusMode?(): Promise<void>;

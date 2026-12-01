@@ -112,6 +112,7 @@ export async function linuxScreenReader(page: Page, directory: string, customiza
     }
 
     return {
+        name: 'Orca',
         close,
         press: key => sendKeys(keysyms[key]),
         reportFocus: () => sendKeys('KP_Enter'),
