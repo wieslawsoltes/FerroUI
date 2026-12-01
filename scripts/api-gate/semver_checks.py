@@ -55,13 +55,13 @@ import sys
 
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
-# The release the gate compares with, and the commit of its sources: the tag v0.6.0 (2026-11-30).
+# The release the gate compares with, and the commit of its sources: the tag v0.6.0 (2026-12-01).
 # Until the tag exists, the commit of main the release pull request was made from, whose sources
 # have the API of 0.5.0 (the release changes versions and documents only); the pull request after
 # the release sets the commit of the tag. Updated by the release that starts the next minor version
 # (docs/release.md, "API stability").
 BASELINE_VERSION = "0.6.0"
-BASELINE_COMMIT = "aee4b394d44f808c46d5a92302c10226c53ba49c"
+BASELINE_COMMIT = "20effafc0955225a17b5ebe77108d9ddfaa9cadf"
 
 # Lints that are not counted for the virtual tables of the classes (`*VTable` structs written by
 # `ferro_class!`): a new virtual member adds a field to the table and may move the others.
