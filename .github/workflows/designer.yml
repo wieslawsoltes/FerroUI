@@ -63,6 +63,10 @@ on:
         description: Verify spoken Stages and Timeline during a full Windows replay
         type: boolean
         default: false
+      installed-vsix-linux-orca:
+        description: Verify spoken Stages and Timeline during a full Linux replay
+        type: boolean
+        default: false
 
 concurrency:
   group: >-
@@ -392,13 +396,27 @@ jobs:
           $nvda = & ./editors/vscode/test/windowsScreenReader/install.ps1 -Directory (Join-Path $env:RUNNER_TEMP 'ferroui-nvda')
           "FERROUI_TEST_INSTALLED_NVDA=$nvda" >> $env:GITHUB_ENV
           'FERROUI_TEST_INSTALLED_NVDA_PCM=1' >> $env:GITHUB_ENV
+      - name: Prepare Orca for Linux speech verification
+        if: runner.os == 'Linux' && inputs.installed-vsix-linux-orca
+        shell: bash
+        env:
+          REPLAY_CHECKS: ${{ inputs.installed-vsix-replay-checks }}
+        run: |
+          if [[ "$REPLAY_CHECKS" != full ]]; then
+            echo 'Select the full installed-package replay for the Orca check.' >&2
+            exit 1
+          fi
+          sudo apt-get install -y --no-install-recommends dbus-x11 openbox orca speech-dispatcher-espeak-ng xdotool
+          echo 'FERROUI_TEST_INSTALLED_ORCA=1' >> "$GITHUB_ENV"
       - name: Check the installed package in minimum and stable VS Code
         shell: bash
         working-directory: editors/vscode
         env:
           FERROUI_VSIX: ${{ steps.test-package.outputs.path }}
         run: |
-          if [[ "$RUNNER_OS" == Linux ]]; then
+          if [[ "${FERROUI_TEST_INSTALLED_ORCA:-}" == 1 ]]; then
+            bash test/linuxScreenReader/run.sh "$FERROUI_VSIX"
+          elif [[ "$RUNNER_OS" == Linux ]]; then
             xvfb-run -a npm run test:vsix -- "$FERROUI_VSIX"
           else
             npm run test:vsix -- "$FERROUI_VSIX"

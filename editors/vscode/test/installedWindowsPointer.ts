@@ -3,10 +3,11 @@ import { spawn } from 'node:child_process';
 import { join } from 'node:path';
 import { createInterface } from 'node:readline';
 import type { Page } from 'playwright-core';
+import type { InstalledKey } from './installedScreenReader';
 import { until } from './wait';
 import { point, type WorkbenchPointer } from './workbenchMouse';
 
-export type WindowsTestKey = 'Enter' | 'Tab' | 'Shift+Tab' | 'Escape' | 'Home' | 'ArrowRight' | 'Insert+Tab';
+export type WindowsTestKey = InstalledKey | 'Insert+Tab';
 type PointerRequest = { action: 'move'; x: number; y: number } | { action: 'down' | 'up' }
     | { action: 'key'; key: WindowsTestKey };
 type PointerLocation = { x: number; y: number };

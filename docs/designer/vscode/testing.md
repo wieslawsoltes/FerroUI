@@ -128,6 +128,18 @@ On a dedicated, unlocked Windows test desktop, point `FERROUI_TEST_INSTALLED_NVD
 
 In the **Visual designer** workflow, select a full Windows replay and enable **Verify spoken Stages and Timeline during a full Windows replay**. The job prepares a portable NVDA release and enables Windows desktop input automatically. The hosted runner captures the native eSpeak output in a temporary PCM file. Each matched phrase must produce nonzero audio samples. To use the same output on a Windows desktop without an audio endpoint, set `FERROUI_TEST_INSTALLED_NVDA_PCM=1` with NVDA 2026.3.1. The default local test uses the system audio device. For release evidence, replay the VSIX and test code from the same revision. [Replay an installed package in CI](#replay-an-installed-package-in-ci)
 
+### Verify Orca speech on Linux
+
+On Ubuntu 24.04, install Orca, Speech Dispatcher with its eSpeak NG module, Xvfb, Xauth, Openbox, D-Bus, and xdotool. Close any running Orca instance for your user so the test can start its own. From `editors/vscode`, run the installed check with a Linux package for your host architecture.
+
+```sh
+bash test/linuxScreenReader/run.sh /path/to/ferroui-designer.vsix
+```
+
+The runner starts an isolated X11 desktop, D-Bus session, and Orca profile. It uses desktop keys for the XAML and Rust Stages and Timeline fixtures, with Orca's **Where Am I** command to verify the focused control and sticky focus mode for the playhead. The test accepts completed speech from Speech Dispatcher with nonzero eSpeak PCM samples and removes the private desktop, profiles, and audio after the run. [Orca focus commands](https://help.gnome.org/orca/commands_where_am_i.html) · [Orca focus mode](https://help.gnome.org/orca/commands_reading.html#browse-and-focus-modes)
+
+In **Visual designer**, select a full Linux replay and enable **Verify spoken Stages and Timeline during a full Linux replay**. The runner installs the speech tools and uses the selected VSIX. For release verification, use a package and test code from the same revision. [Replay an installed package in CI](#replay-an-installed-package-in-ci)
+
 ## Compare native preview performance
 
 Extract the `extension/bin` directories from the baseline and candidate VSIX packages for the same platform. On macOS and Linux, make both helpers executable if the archive tool removed those permissions. From `editors/vscode`, run the paired benchmark with the two directories.

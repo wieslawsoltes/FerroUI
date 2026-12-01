@@ -2,7 +2,7 @@ import { strict as assert } from 'node:assert';
 import * as vscode from 'vscode';
 import type { Locator, Page } from 'playwright-core';
 import { installedKeys } from './installedKeys';
-import type { InstalledScreenReader } from './installedWindowsScreenReader';
+import type { InstalledScreenReader } from './installedScreenReader';
 import { until } from './wait';
 import { visibleFrame } from './workbench';
 
@@ -36,9 +36,13 @@ export async function verifyInstalledTimelineKeyboard(page: Page, workspace: vsc
             const format = new Intl.NumberFormat(undefined, { maximumFractionDigits: 3 });
             return [format.format(1 / 30), format.format(duration)];
         }, fixture.seconds);
+        if (reader?.enterFocusMode) {
+            await playhead.focus();
+            await reader.enterFocusMode();
+        }
         await press('Home', playhead);
         await until(async () => Number(await playhead.inputValue()) === 0);
-        if (reader) await reader.hear(['Animation playhead', 'slider'], () => reader.press('Insert+Tab'));
+        if (reader) await reader.hear(['Animation playhead', 'slider'], () => reader.reportFocus());
         await press('ArrowRight', playhead, [firstFrame, `${seconds} seconds`]);
         await until(async () => Number(await playhead.inputValue()) === 1);
         assert.equal(await playhead.getAttribute('aria-valuetext'), `${firstFrame} of ${seconds} seconds`);

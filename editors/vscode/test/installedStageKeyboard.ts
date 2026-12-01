@@ -2,7 +2,7 @@ import { strict as assert } from 'node:assert';
 import * as vscode from 'vscode';
 import type { Page } from 'playwright-core';
 import { installedKeys } from './installedKeys';
-import type { InstalledScreenReader } from './installedWindowsScreenReader';
+import type { InstalledScreenReader } from './installedScreenReader';
 import { until } from './wait';
 import { visibleFrame } from './workbench';
 
@@ -29,7 +29,7 @@ export async function verifyInstalledStageKeyboard(page: Page, workspace: vscode
         await until(async () => await keyboard.isVisible() && await keyboard.isEnabled());
         if (reader) {
             await keyboard.focus();
-            await reader.hear(['Keyboard input for Desktop'], () => reader.press('Insert+Tab'));
+            await reader.hear(['Keyboard input for Desktop'], () => reader.reportFocus());
         }
         for (const [key, description] of [['Enter', 'Text field'], ['Tab', 'Save changes, Button'], ['Shift+Tab', 'Text field']] as const) {
             const capture = stage.locator(`.preview-keyboard-capture:focus[aria-description=${JSON.stringify(description)}]`);

@@ -4,10 +4,12 @@ import * as vscode from 'vscode';
 import type { Frame, Locator, Page } from 'playwright-core';
 import { verifyAbandonedPlacement } from './installedDragRelease';
 import { verifyInstalledOutlineScroll } from './installedOutlineScroll';
+import { linuxScreenReader } from './installedOrca';
+import type { InstalledScreenReader } from './installedScreenReader';
 import { verifyInstalledStageKeyboard } from './installedStageKeyboard';
 import { verifyInstalledTimelineKeyboard } from './installedTimelineKeyboard';
 import { windowsPointer } from './installedWindowsPointer';
-import { windowsScreenReader, type InstalledScreenReader } from './installedWindowsScreenReader';
+import { windowsScreenReader } from './installedWindowsScreenReader';
 import { until } from './wait';
 import { openWorkbench, visibleFrame } from './workbench';
 import { drag, observeEscape, point, rendererPointer, type WorkbenchPointer } from './workbenchMouse';
@@ -38,12 +40,16 @@ export async function verifyInstalledGestures(workspace: vscode.WorkspaceFolder,
         }
         if (full) {
             let reader: InstalledScreenReader | undefined;
+            const { FERROUI_TEST_ORCA_PROFILE, FERROUI_TEST_ORCA_CUSTOMIZATION } = process.env;
             if (nvda) {
                 const { FERROUI_TEST_NVDA_PROFILE, FERROUI_TEST_NVDA_PLUGIN } = process.env;
                 assert.ok(native && FERROUI_TEST_NVDA_PROFILE && FERROUI_TEST_NVDA_PLUGIN,
                     'The NVDA fixture requires the installed Windows desktop input driver and a private profile.');
                 reader = await windowsScreenReader(nvda, FERROUI_TEST_NVDA_PROFILE, FERROUI_TEST_NVDA_PLUGIN,
                     await workbench.processId(), native.press);
+            } else if (FERROUI_TEST_ORCA_PROFILE && FERROUI_TEST_ORCA_CUSTOMIZATION) {
+                reader = await linuxScreenReader(workbench.page, FERROUI_TEST_ORCA_PROFILE, FERROUI_TEST_ORCA_CUSTOMIZATION,
+                    await workbench.processId());
             }
             try {
                 await verifyInstalledStageKeyboard(workbench.page, workspace, reader);

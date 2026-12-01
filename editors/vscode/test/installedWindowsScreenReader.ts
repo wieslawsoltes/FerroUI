@@ -1,14 +1,9 @@
 import { execFileSync, spawn } from 'node:child_process';
 import { copyFile, mkdir, readFile, writeFile } from 'node:fs/promises';
 import { dirname, join } from 'node:path';
+import type { InstalledScreenReader } from './installedScreenReader';
 import { until } from './wait';
 import type { WindowsTestKey } from './installedWindowsPointer';
-
-export interface InstalledScreenReader {
-    press(key: WindowsTestKey): Promise<void>;
-    hear(terms: readonly string[], action: () => Promise<void>): Promise<void>;
-    close(): Promise<void>;
-}
 
 interface SpeechReceipt {
     state: 'submitted' | 'completed';
@@ -34,7 +29,7 @@ enableScratchpadDir = True
 `;
 
 export async function windowsScreenReader(executable: string, directory: string, plugin: string, codePid: number,
-    press: InstalledScreenReader['press']): Promise<InstalledScreenReader> {
+    press: (key: WindowsTestKey) => Promise<void>): Promise<InstalledScreenReader> {
     try {
         execFileSync(executable, ['--check-running'], { timeout: 6000, windowsHide: true });
         throw new Error('Close the running NVDA instance before starting the isolated test.');
@@ -89,7 +84,7 @@ export async function windowsScreenReader(executable: string, directory: string,
         throw new Error(`Could not start the isolated NVDA speech check.\n${await synthLog()}`, { cause: error });
     }
 
-    return { press, close, async hear(terms, action) {
+    return { press, close, reportFocus: () => press('Insert+Tab'), async hear(terms, action) {
         const start = (await readFile(speech, 'utf8')).length;
         await action();
         let receipts: SpeechReceipt[] = [];
