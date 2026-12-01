@@ -32,6 +32,15 @@ on:
         description: Attribute the size of the ControlCatalog module (code and data by crate, code by generic family, largest symbols)
         type: boolean
         default: false
+      brotli-measurement:
+        # The first frame and the bytes on the wire of the ControlCatalog site served as GitHub Pages
+        # serves it, gzip `.wasm` against `.wasm.br` decoded in the page, at several network speeds,
+        # first and second visits, without and with threads (#1550, #1551;
+        # scripts/browser/brotli-measure.mjs). Off by default: about an hour of page loads.
+        #   gh workflow run browser.yml --ref <branch> -f brotli-measurement=true
+        description: Measure the first frame of the ControlCatalog site, gzip .wasm against .wasm.br, at several network speeds
+        type: boolean
+        default: false
 
 concurrency:
   group: browser-${{ github.ref }}
@@ -290,3 +299,38 @@ jobs:
         run: node scripts/browser/tests/site_loader.test.mjs target/browser-both/control-catalog-browser
       - name: Sizes of the site with both modules
         run: node scripts/browser/module-sizes.mjs target/browser-both/control-catalog-browser >> "$GITHUB_STEP_SUMMARY"
+
+  # By hand only (the input brotli-measurement): what brotli packaging costs and saves on the site
+  # GitHub Pages would serve (#1550, #1551). Nothing is compiled: the sites of the two jobs above.
+  brotli-measurement:
+    name: Measure (browser, gzip .wasm against .wasm.br, ${{ matrix.site }})
+    if: github.event_name == 'workflow_dispatch' && inputs.brotli-measurement
+    needs: [browser, browser-threads]
+    runs-on: ubuntu-latest
+    timeout-minutes: 150
+    strategy:
+      fail-fast: false
+      matrix:
+        site: [without threads, with threads]
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with:
+          node-version: 24
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
+        with:
+          name: ${{ matrix.site == 'with threads' && 'browser-threads-sites' || 'browser-sites' }}
+          path: target/site
+      - name: First frame and bytes on the wire, gzip .wasm against .wasm.br
+        run: >
+          node scripts/browser/brotli-measure.mjs target/site/control-catalog-browser
+          --label "ControlCatalog, ${{ matrix.site }}" --runs 3
+          --json "target/brotli-measurement.json" --markdown "$GITHUB_STEP_SUMMARY"
+      - name: Keep the measurements
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: brotli-measurement-${{ matrix.site == 'with threads' && 'threads' || 'plain' }}
+          path: target/brotli-measurement.json
+          if-no-files-found: ignore
+          retention-days: 30

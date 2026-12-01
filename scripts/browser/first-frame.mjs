@@ -23,6 +23,16 @@
 //   --wasm-profile <file>   for a module instrumented with `wasm-split --instrument` (binaryen): write
 //                           the profile of the functions that ran up to the first frame of the last
 //                           load (input of `wasm-split --profile`, and of wasm-size-report.py --profile)
+//   --pages                 serve the site as GitHub Pages serves it: every file compressed with gzip on the
+//                           fly (zlib's default level, as a CDN compresses; images and video as they are),
+//                           unless a precompressed file of --encoding is there, and `cache-control:
+//                           max-age=600` with an ETag (a later request with If-None-Match is answered 304)
+//   --warm                  measure the second visit: each load first visits the page in its fresh profile,
+//                           waits for its first frame and --warm-settle milliseconds (default 5000, for the
+//                           caches of the browser to be written: the HTTP cache, the code cache of the
+//                           module, Cache Storage), clears the session storage (a new visit is a new tab) and
+//                           then measures a second navigation; use it with --pages, since `no-store`
+//                           keeps everything out of the HTTP cache
 //   --json                  print the result as JSON
 //
 // The site (target/browser/<example> as scripts/build-browser.sh writes it) is served from a local
@@ -40,7 +50,10 @@
 //           in a worker and are not seen by the page: draw and frame are empty then. A site whose host has
 //           neither export has no such time;
 //   requests: the number of requests the page started before the first frame, the document included
-//             (resource timing).
+//             (resource timing);
+//   transferred: the bytes of those requests on the wire (resource timing `transferSize`: headers and
+//             the body as sent, compressed or not; 0 for a file the HTTP cache or a service worker gave).
+// The module is the `.wasm` file, or the `.wasm.br` file of a site packaged with brotli (#1550).
 // With --phases, also: a line per load with "splash closed" and "first frame" (the one the module reports),
 // how far the first is after the second and how many frames were drawn when the splash closed; "splash
 // closed" among the phases; the end of the response of every file of the site (resource timing); when
@@ -72,10 +85,10 @@ import { rasteriserArgs, threadTimes } from "./harness.mjs";
 
 const args = process.argv.slice(2);
 const option = (name, fallback) => { const i = args.indexOf(name); return i >= 0 ? args[i + 1] : fallback; };
-const valued = new Set(["--query", "--runs", "--screenshot", "--compare", "--expect-mode", "--encoding", "--cpu-profile", "--throttle", "--wasm-profile", "--angle"]);
+const valued = new Set(["--query", "--runs", "--screenshot", "--compare", "--expect-mode", "--encoding", "--cpu-profile", "--throttle", "--wasm-profile", "--angle", "--warm-settle"]);
 const site = args.find((a, i) => !a.startsWith("--") && !valued.has(args[i - 1]));
 if (!site || !fs.existsSync(path.join(site, "index.html"))) {
-    console.error("usage: node scripts/browser/first-frame.mjs <site directory> [--query q] [--runs n] [--screenshot f] [--compare f] [--expect-mode t] [--encoding br|gzip] [--cpu-profile f] [--wasm-profile f] [--isolated] [--angle a] [--phases] [--trace] [--json]");
+    console.error("usage: node scripts/browser/first-frame.mjs <site directory> [--query q] [--runs n] [--screenshot f] [--compare f] [--expect-mode t] [--encoding br|gzip] [--cpu-profile f] [--wasm-profile f] [--isolated] [--angle a] [--pages] [--warm] [--warm-settle ms] [--phases] [--trace] [--json]");
     process.exit(2);
 }
 const query = option("--query", "");
@@ -90,6 +103,13 @@ const json = args.includes("--json");
 const phases = args.includes("--phases");
 const isolated = args.includes("--isolated");
 const trace = args.includes("--trace");
+const pages = args.includes("--pages");
+const warm = args.includes("--warm");
+const warmSettle = Number(option("--warm-settle", "5000"));
+if (!(warmSettle >= 0)) {
+    console.error("--warm-settle takes a number of milliseconds");
+    process.exit(2);
+}
 const angle = option("--angle");
 const throttle = option("--throttle")?.split(",").map(Number);
 if (throttle && (throttle.length !== 2 || throttle.some((v) => !(v >= 0)))) {
@@ -112,7 +132,22 @@ const chromePath = findChrome();
 if (!chromePath) { console.error("no Chromium found: set CHROME"); process.exit(2); }
 
 const types = { ".html": "text/html", ".js": "text/javascript", ".mjs": "text/javascript", ".css": "text/css",
-    ".wasm": "application/wasm", ".map": "application/json", ".json": "application/json", ".png": "image/png" };
+    ".wasm": "application/wasm", ".map": "application/json", ".json": "application/json", ".png": "image/png",
+    ".svg": "image/svg+xml", ".ico": "image/x-icon" };
+// With --pages: what GitHub Pages compresses on the fly (all but images and video, which it sends as they
+// are; a `.wasm.br` file is application/octet-stream there, which it compresses too). Compressed once,
+// before the first load, so that no load waits for it.
+const notCompressed = new Set([".png", ".jpg", ".jpeg", ".gif", ".webp", ".mp4", ".webm", ".gz", ".ico"]);
+const onTheFly = new Map();
+if (pages) {
+    const root = path.resolve(site);
+    for (const name of fs.readdirSync(root, { recursive: true })) {
+        const file = path.join(root, name);
+        if (!fs.statSync(file).isFile() || notCompressed.has(path.extname(file))) continue;
+        onTheFly.set(file, zlib.gzipSync(fs.readFileSync(file)));
+    }
+}
+const etagOf = (file) => { const stat = fs.statSync(file); return `"${stat.size.toString(16)}-${Math.floor(stat.mtimeMs).toString(16)}"`; };
 const served = new Map();
 const server = http.createServer((req, res) => {
     const url = new URL(req.url, "http://localhost");
@@ -121,7 +156,15 @@ const server = http.createServer((req, res) => {
     if (!file.startsWith(path.resolve(site) + path.sep)) { res.statusCode = 403; res.end(); return; }
     if (!fs.existsSync(file) || !fs.statSync(file).isFile()) { res.statusCode = 404; res.end(); return; }
     res.setHeader("content-type", types[path.extname(file)] ?? "application/octet-stream");
-    res.setHeader("cache-control", "no-store");
+    if (pages) {
+        const etag = etagOf(file);
+        res.setHeader("cache-control", "max-age=600");
+        res.setHeader("etag", etag);
+        res.setHeader("vary", "Accept-Encoding");
+        if (req.headers["if-none-match"] === etag) { res.statusCode = 304; res.end(); return; }
+    } else {
+        res.setHeader("cache-control", "no-store");
+    }
     if (isolated) {
         res.setHeader("cross-origin-opener-policy", "same-origin");
         res.setHeader("cross-origin-embedder-policy", "require-corp");
@@ -132,6 +175,12 @@ const server = http.createServer((req, res) => {
         res.setHeader("content-encoding", encoding);
         served.set(name, encoding);
         res.end(fs.readFileSync(file + extension));
+        return;
+    }
+    if (onTheFly.has(file) && /\bgzip\b/.test(accepted)) {
+        res.setHeader("content-encoding", "gzip");
+        served.set(name, "gzip");
+        res.end(onTheFly.get(file));
         return;
     }
     served.set(name, "identity");
@@ -294,23 +343,37 @@ async function load(takeScreenshot, profile_, wasmProfile) {
             await send("Profiler.setSamplingInterval", { interval: 1000 });
             await send("Profiler.start");
         }
-        await send("Page.navigate", { url: `http://127.0.0.1:${port}/${query}` });
-
-        let timing; let late = 0;
-        for (let i = 0; i < 1200; i++) {
-            await sleep(50);
-            timing = await evaluate("globalThis.__ferroTiming && JSON.stringify(globalThis.__ferroTiming)");
-            timing = timing ? JSON.parse(timing) : null;
-            // A view drawn by a render thread makes no draw call the page sees: its first frame is the
-            // one the module reports. A view drawn by the page has both, and the frame on screen is awaited.
-            const drawn = timing?.frame != null || (timing?.rendered != null && timing.draw == null && /on_render_thread=true/.test(timing.rendering ?? ""));
-            // The frame the module reports follows the first draw call of a view the page draws (a host
-            // without the export never reports one: half a second is waited for it).
-            const reported = timing?.rendered != null || (drawn && ++late > 10);
-            if ((drawn && reported && timing?.splash != null) || errors.length > 0) break;
+        // Navigates to the page and waits for its first frame: the timing the instrumentation recorded.
+        const visit = async () => {
+            await send("Page.navigate", { url: `http://127.0.0.1:${port}/${query}` });
+            let timing; let late = 0;
+            for (let i = 0; i < 1200; i++) {
+                await sleep(50);
+                timing = await evaluate("globalThis.__ferroTiming && JSON.stringify(globalThis.__ferroTiming)");
+                timing = timing ? JSON.parse(timing) : null;
+                // A view drawn by a render thread makes no draw call the page sees: its first frame is the
+                // one the module reports. A view drawn by the page has both, and the frame on screen is awaited.
+                const drawn = timing?.frame != null || (timing?.rendered != null && timing.draw == null && /on_render_thread=true/.test(timing.rendering ?? ""));
+                // The frame the module reports follows the first draw call of a view the page draws (a host
+                // without the export never reports one: half a second is waited for it).
+                const reported = timing?.rendered != null || (drawn && ++late > 10);
+                if ((drawn && reported && timing?.splash != null) || errors.length > 0) break;
+            }
+            if (errors.length > 0) throw new Error(`the page reported errors:\n${errors.join("\n")}`);
+            if (timing?.frame == null && timing?.rendered == null) throw new Error(`no frame within 60 s; console:\n${console_.join("\n")}`);
+            return timing;
+        };
+        if (warm) {
+            // The first visit, not measured. Then the browser writes its caches; a later visit is a new
+            // tab, with a session storage of its own (the loader keeps decisions of a session there, and
+            // the instrumentation the start of the first navigation of a page that reloads itself).
+            await visit();
+            await sleep(warmSettle);
+            await evaluate("sessionStorage.clear()");
+            await send("Page.navigate", { url: "about:blank" });
+            await sleep(200);
         }
-        if (errors.length > 0) throw new Error(`the page reported errors:\n${errors.join("\n")}`);
-        if (timing?.frame == null && timing?.rendered == null) throw new Error(`no frame within 60 s; console:\n${console_.join("\n")}`);
+        const timing = await visit();
         const product = (await send("Browser.getVersion")).product;
         let threads = null;
         if (trace) {
@@ -329,12 +392,15 @@ async function load(takeScreenshot, profile_, wasmProfile) {
             if (!profile) throw new Error("the module has no __write_profile export: instrument it with `wasm-split --instrument`");
             fs.writeFileSync(wasmProfile, Buffer.from(profile, "base64"));
         }
-        const wasm = await evaluate(`JSON.stringify(performance.getEntriesByType("resource").filter((e) => e.name.endsWith(".wasm")).map((e) => ({ end: e.responseEnd, transfer: e.transferSize, body: e.decodedBodySize })))`);
+        const wasm = await evaluate(`JSON.stringify(performance.getEntriesByType("resource").filter((e) => /\\.wasm(\\.br)?$/.test(new URL(e.name).pathname) && !/ferroui-brotli/.test(e.name)).map((e) => ({ end: e.responseEnd, transfer: e.transferSize, body: e.decodedBodySize })))`);
         const resources = JSON.parse(await evaluate(`JSON.stringify(Object.fromEntries([
             ["(document)", performance.getEntriesByType("navigation")[0]?.responseEnd],
             ...performance.getEntriesByType("resource").map((e) => [new URL(e.name).pathname.split("/").pop(), e.responseEnd])]))`));
         const marks = JSON.parse(await evaluate(`JSON.stringify(Object.fromEntries(performance.getEntriesByType("mark").map((m) => [m.name, m.startTime])))`));
         const requests = 1 + Number(await evaluate(`performance.getEntriesByType("resource").filter((e) => e.startTime < ${timing.frame ?? timing.rendered}).length`));
+        // The bytes on the wire up to the first frame: the document and every request started before it.
+        const transferred = Number(await evaluate(`(performance.getEntriesByType("navigation")[0]?.transferSize ?? 0)
+            + performance.getEntriesByType("resource").filter((e) => e.startTime < ${timing.frame ?? timing.rendered}).reduce((sum, e) => sum + e.transferSize, 0)`));
         // Counted from the start of the first navigation of a page that reloaded itself.
         const shift = (value) => (value == null ? value : value + timing.offset);
         const shifted = (object) => Object.fromEntries(Object.entries(object).map(([name, value]) => [name, shift(value)]));
@@ -346,7 +412,7 @@ async function load(takeScreenshot, profile_, wasmProfile) {
         const long = timing.longTasks.filter(([start]) => start < first).map(([, duration]) => duration);
         const longTasks = { count: long.length, sum: long.reduce((a, b) => a + b, 0), longest: Math.max(0, ...long) };
         const inWorker = reported.kind === "webgl" ? `webgl (OpenGL ES ${reported.gl}) in a worker` : reported.kind === "software" ? "2d in a worker" : undefined;
-        const result = { requests, mode: timing.contexts[0] ?? inWorker, contexts: timing.contexts, wasm: module, product,
+        const result = { requests, transferred, warm, mode: timing.contexts[0] ?? inWorker, contexts: timing.contexts, wasm: module, product,
             draw: shift(timing.draw), frame: shift(timing.frame), splash: shift(timing.splash), splashFrames: timing.splashFrames, rendered: shift(timing.rendered),
             framesReported: Number(reported.frames ?? 0), longTasks, threads, pageLoads: timing.pageLoads, renderThread: reported.on_render_thread === "true" && reported.other_thread === "true",
             phases: { ...shifted(resources), "compile start": shift(timing.compileStart), compiled: shift(timing.compiled),
@@ -417,12 +483,13 @@ server.close();
 
 const last = results[results.length - 1];
 const report = { site, query, runs, chromium: chromePath, product: last.product, angle: angle ?? process.env.FERROUI_BROWSER_ANGLE ?? "swiftshader",
-    isolated, served: Object.fromEntries(served), mode: last.mode, renderThread: last.renderThread, pageLoads: last.pageLoads,
+    isolated, pages, warm, served: Object.fromEntries(served), mode: last.mode, renderThread: last.renderThread, pageLoads: last.pageLoads,
     streaming: !results.some((r) => r.streamingFailed) };
 const median = (key) => { const v = results.map(key).filter((x) => x != null).sort((a, b) => a - b); return v.length ? v[Math.floor(v.length / 2)] : null; };
 report.median = { wasm: median((r) => r.wasm?.end), draw: median((r) => r.draw), frame: median((r) => r.frame), splash: median((r) => r.splash),
-    rendered: median((r) => r.rendered), requests: median((r) => r.requests) };
-report.loads = results.map((r) => ({ wasm: r.wasm?.end, draw: r.draw, frame: r.frame, splash: r.splash, splashFrames: r.splashFrames, rendered: r.rendered, requests: r.requests, mode: r.mode,
+    rendered: median((r) => r.rendered), requests: median((r) => r.requests), transferred: median((r) => r.transferred),
+    wasmTransferred: median((r) => r.wasm?.transfer) };
+report.loads = results.map((r) => ({ wasm: r.wasm?.end, wasmTransferred: r.wasm?.transfer, transferred: r.transferred, draw: r.draw, frame: r.frame, splash: r.splash, splashFrames: r.splashFrames, rendered: r.rendered, requests: r.requests, mode: r.mode,
     pageLoads: r.pageLoads, renderThread: r.renderThread, framesReported: r.framesReported, longTasks: r.longTasks, ...(r.threads ? { threads: r.threads } : {}),
     ...(phases ? { phases: r.phases } : {}) }));
 if (phases) {
@@ -458,14 +525,15 @@ if (json) {
 } else {
     const ms = (v) => (v == null ? "-" : `${Math.round(v)} ms`);
     console.log(`${report.product}, WebGL on ${report.angle}${isolated ? ", served cross-origin isolated" : ""}${report.renderThread ? ", drawn by a render thread" : ""}${report.pageLoads > 1 ? `, the page loaded ${report.pageLoads} times` : ""}`);
-    console.log(`${site}${query}: ${runs} loads${throttle ? ` at ${throttle[0]} Mbit/s and ${throttle[1]} ms` : ""}, ${report.mode} context, streaming compilation ${report.streaming ? "used" : "FAILED"}, served ${JSON.stringify(report.served)}`);
-    report.loads.forEach((l, i) => console.log(`  load ${i + 1}: wasm ${ms(l.wasm)}, first draw ${ms(l.draw)}, first frame ${ms(l.frame)}, first frame reported by the module ${ms(l.rendered)}, splash closed ${ms(l.splash)}, ${l.requests} requests before the first frame`));
+    const mb = (v) => (v == null ? "-" : `${(v / 1_000_000).toFixed(2)} MB`);
+    console.log(`${site}${query}: ${runs} ${warm ? "second visits" : "loads"}${throttle ? ` at ${throttle[0]} Mbit/s and ${throttle[1]} ms` : ""}${pages ? ", served as GitHub Pages serves it" : ""}, ${report.mode} context, streaming compilation ${report.streaming ? "used" : "FAILED"}, served ${JSON.stringify(report.served)}`);
+    report.loads.forEach((l, i) => console.log(`  load ${i + 1}: wasm ${ms(l.wasm)} (${mb(l.wasmTransferred)} on the wire), first draw ${ms(l.draw)}, first frame ${ms(l.frame)}, first frame reported by the module ${ms(l.rendered)}, splash closed ${ms(l.splash)}, ${l.requests} requests and ${mb(l.transferred)} before the first frame`));
     console.log(`  long tasks of the page before the first frame (median): ${Math.round(median((r) => r.longTasks.count))}, ${ms(median((r) => r.longTasks.sum))} in all, longest ${ms(median((r) => r.longTasks.longest))}`);
     if (trace) {
         const m = (key) => ms(median((r) => r.threads[key]));
         console.log(`  threads up to the first frame (median): thread of the page ${m("mainCpuMs")} of processor time, longest task ${m("mainLongestTaskMs")}; workers ${m("workerCpuMs")}, longest task ${m("workerLongestTaskMs")}; main thread of the GPU process ${m("gpuMainCpuMs")}`);
     }
-    console.log(`  median: wasm ${ms(report.median.wasm)}, first draw ${ms(report.median.draw)}, first frame ${ms(report.median.frame)}, first frame reported by the module ${ms(report.median.rendered)}, splash closed ${ms(report.median.splash)}, ${report.median.requests} requests before the first frame`);
+    console.log(`  median: wasm ${ms(report.median.wasm)}, first draw ${ms(report.median.draw)}, first frame ${ms(report.median.frame)}, first frame reported by the module ${ms(report.median.rendered)}, splash closed ${ms(report.median.splash)}, ${report.median.requests} requests and ${mb(report.median.transferred)} before the first frame`);
     if (report.medianPhases) {
         report.loads.forEach((l, i) => {
             // The first frame is the one the module reports, whichever thread drew it: it is seen by a poll of
