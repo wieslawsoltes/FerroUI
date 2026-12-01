@@ -31,6 +31,16 @@
 //
 // What was decided is kept in `globalThis.ferrouiModule` (`threads`, `reason`, `site`), for the
 // tests and for inspection from the console. See docs/porting/browser-render-worker.md, "B2.8".
+//
+// Asset files of the site (#1549): a crate whose build leaves asset files for the site with an
+// asset list that says `"loader": true` (`ferroui-fonts-inter` with its feature `separate-assets`)
+// does not embed them in the module. `scripts/build-browser.sh` names them in the page:
+//
+//   <meta name="ferroui-assets" content='[{"assembly":"<assembly>","directory":"assets/<assembly>","files":["/Assets/x.ttf"]}]'>
+//
+// `loadModule` starts to fetch them at once, while the module downloads, and `createRuntime`
+// registers them with the asset loader of the module (its export `ferrouiRegisterAsset`) before it
+// resolves, so before the application starts. A page without the element makes no request for it.
 
 // The service worker of the platform with the part that adds the headers of cross-origin
 // isolation: the address a module built with threads registers itself (ferroui-threads.js,
@@ -234,6 +244,35 @@ function record(loaded) {
     return loaded;
 }
 
+// The asset files the page names (`<meta name="ferroui-assets">`), fetched: a promise of
+// `[uri, bytes]` pairs, or null when the page names none.
+function fetchSiteAssets() {
+    const content = globalThis.document.querySelector("meta[name=\"ferroui-assets\"]")?.getAttribute("content");
+    if (!content) { return null; }
+    const lists = JSON.parse(content);
+    const files = [];
+    for (const { assembly, directory, files: names } of lists) {
+        for (const name of names) {
+            const address = resolve(`./${directory}${name.split("/").map(encodeURIComponent).join("/")}`);
+            files.push(fetch(address).then((response) => {
+                if (!response.ok) { throw new Error(`${address}: ${response.status} ${response.statusText}`); }
+                return response.arrayBuffer();
+            }).then((bytes) => [`ferres://${assembly}${name}`, new Uint8Array(bytes)]));
+        }
+    }
+    return Promise.all(files);
+}
+
+// `createRuntime` that registers the asset files of the site before it resolves.
+function withSiteAssets(createRuntime, assets) {
+    if (assets === null) { return createRuntime; }
+    return async (...options) => {
+        const runtime = await createRuntime(...options);
+        for (const [uri, bytes] of await assets) { runtime.ferrouiRegisterAsset(uri, bytes); }
+        return runtime;
+    };
+}
+
 // Imports the script of the module of the page and resolves to `{ createRuntime, threads, reason,
 // site }`: `createRuntime` is the factory of the module (the default export of its script),
 // `threads` whether the module was built with threads, `site` "one" or "both". Resolves to null
@@ -243,28 +282,32 @@ function record(loaded) {
 //
 // `script` is the address of the script of the module without threads, relative to the page.
 export async function loadModule({ script, element } = {}) {
+    const assets = fetchSiteAssets();
+    // Not left unhandled while the module downloads: `createRuntime` rejects with the error.
+    assets?.catch(() => { });
     const site = siteModules();
     if (site === null) {
         const moduleScript = await import(resolve(script));
+        const createRuntime = withSiteAssets(moduleScript.default, assets);
         if (moduleScript.ferrouiThreads !== true) {
-            return record({ createRuntime: moduleScript.default, threads: false, reason: "the site has one module, built without threads", site: "one" });
+            return record({ createRuntime, threads: false, reason: "the site has one module, built without threads", site: "one" });
         }
         const { ensureCrossOriginIsolated } = await import(resolve("./ferroui-threads.js"));
         if (!await ensureCrossOriginIsolated({ element })) { return null; }
-        return record({ createRuntime: moduleScript.default, threads: true, reason: "the site has one module, built with threads", site: "one" });
+        return record({ createRuntime, threads: true, reason: "the site has one module, built with threads", site: "one" });
     }
 
     const name = script.split("/").pop();
     const plain = async () => {
         preload(resolve(`./${site.wasm}`));
-        return (await import(resolve(`./${name}`))).default;
+        return withSiteAssets((await import(resolve(`./${name}`))).default, assets);
     };
     const { threads, reason } = await choose();
     if (!threads) {
         return record({ createRuntime: await plain(), threads: false, reason, site: "both" });
     }
     preload(resolve(site.threads + site.wasm));
-    const threaded = (await import(resolve(site.threads + name))).default;
+    const threaded = withSiteAssets((await import(resolve(site.threads + name))).default, assets);
     const loaded = record({ createRuntime: undefined, threads: true, reason, site: "both" });
     // A module with threads that cannot be created after all (its memory, which has its whole size
     // from the start, is refused, for one) is replaced by the other one: this is the only case in

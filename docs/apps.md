@@ -215,6 +215,29 @@ The site is written to `target/browser/my-app-browser`; serve that directory wit
 server. `node FerroUI/scripts/apps/smoke-site.mjs target/browser/my-app-browser` runs the smoke test of
 CI against it (Chrome is found on the system, or set `CHROME`).
 
+### Asset files of the site instead of data of the module
+
+Large assets a browser module does not need inside it can be files of the site. A crate whose build
+writes asset files to `$OUT_DIR/browser-site/assets/<assembly>/` with an asset list
+`assets/<assembly>.json` that says `"loader": true` leaves them out of the module;
+`build-browser.sh` names them in the host page (`<meta name="ferroui-assets">`), and
+`ferroui-loader.js` fetches them while the module downloads and registers them with the asset loader
+of the module (its export `ferrouiRegisterAsset`) before `createRuntime` resolves, so before the
+application starts. The host page must load the module through `ferroui-loader.js`.
+
+The Inter fonts do this with the feature `separate-assets` of `ferroui-fonts-inter` (a build for
+the browser only; desktop and mobile builds keep them embedded). Its default feature `all-weights`
+adds Thin and Light to the four standard weights; an application that names neither turns the
+default features off:
+
+```toml
+# The browser host
+ferroui-fonts-inter = { version = "...", default-features = false, features = ["separate-assets"] }
+```
+
+The six faces are 1.88 MB of the module (0.93 MB with gzip); the two light weights are 0.62 MB of
+it. The ControlCatalog site uses `separate-assets` (#1549, item 1).
+
 ### Android and iOS hosts
 
 FerroUI's packaging scripts build an application of another workspace in the same way:

@@ -6,6 +6,7 @@ All notable changes to FerroUI are recorded in this file. The format follows [Ke
 
 ### Added
 
+- `ferroui-fonts-inter`: the feature `all-weights` (default) adds Thin and Light to the four standard weights, so an application that turns the default features off leaves 0.62 MB of fonts out; the feature `separate-assets` makes the faces files of a browser site instead of data of the module. A crate's build can leave asset files for the site with an asset list that says `"loader": true`; `scripts/build-browser.sh` names them in the host page (`<meta name="ferroui-assets">`), and `ferroui-loader.js` fetches them while the module downloads and registers them through the new export `ferrouiRegisterAsset` of `ferroui-browser` before `createRuntime` resolves. The ControlCatalog site uses it (#1549, item 1; docs/apps.md, section 5).
 - `ColorPickerFluentTheme` (`ferroui-controls-color-picker`) and `TreeDataGridFluentTheme` (`ferroui-controls-treedatagrid`): the Fluent styles of the two libraries as classes an application constructs in code (`styles.add(ColorPickerFluentTheme::new().as_style())`). They build the Fluent document alone and register no loader table, so the Simple styles of the colour picker are not linked; `register_types()` of the two crates still registers the loader table for loads by URI (#1549, item 3).
 
 ## [0.6.0] - 2026-12-01
