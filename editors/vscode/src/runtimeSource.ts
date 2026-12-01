@@ -14,6 +14,7 @@ interface AuthoredSource {
     anchor: RuntimeSource;
     document: vscode.TextDocument;
     position: vscode.Position;
+    version: number;
 }
 
 export class RuntimeSourceEditor {
@@ -32,7 +33,7 @@ export class RuntimeSourceEditor {
         const document = await vscode.workspace.openTextDocument(uri);
         if ((anchor.language === 'rust' || anchor.revision !== undefined) && !matchesRevision(document, anchor.revision)) return;
         const position = sourcePosition(document, anchor);
-        return position && { anchor, document, position };
+        return position && { anchor, document, position, version: document.version };
     }
 
     async revealTemplate(client: RuntimeClient, node: number, id: string, signal: AbortSignal, isCurrent: () => boolean) {

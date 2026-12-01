@@ -6,9 +6,9 @@ import { keyboardInputSchema, type KeyboardFocus, type PreviewKeyboardRequest } 
 import { errorMessage } from './protocol';
 import type { RuntimeClient } from './runtimeClient';
 import type { RuntimeConnections } from './runtimeConnections';
-import { readRuntimeInspection, showLivePropertyTrace, showLiveTemplates } from './runtimeInspection';
+import { readRuntimeInspection, showLivePropertyTrace, showLiveTemplates, type RuntimeInspectionRead } from './runtimeInspection';
 import { runtimeViewChangeSchema } from './runtimeMcpCatalog';
-import type { FromRuntime, RuntimeFrame, RuntimeInspectionResult, RuntimeNode, RuntimePresentation, RuntimeProperty,
+import type { FromRuntime, RuntimeFrame, RuntimeNode, RuntimePresentation, RuntimeProperty,
     RuntimeSelection, RuntimeViewChange, RuntimeViewSnapshot, ToRuntime } from './runtimeProtocol';
 import type { RuntimeSourceEditor } from './runtimeSource';
 import type { AppRuntime } from './runtimeTargets';
@@ -25,8 +25,9 @@ export class RuntimePanel implements vscode.Disposable {
     private target?: AppRuntime;
     private generation?: number;
     private presentation: RuntimePresentation = { hierarchy: 'visual', inspection: 'properties', mode: 'inspect', treeFilter: '', propertyFilter: '', disclosure: openRuntimeTree };
-    private inspection?: RuntimeInspectionResult & { revision: number };
+    private inspection?: RuntimeInspectionRead & { revision: number };
     private inspectionRequest = 0;
+    private inspectionRevision = 0;
     private windows: RuntimeNode[] = [];
     private windowId?: number;
     private frame?: RuntimeFrame;
@@ -48,6 +49,10 @@ export class RuntimePanel implements vscode.Disposable {
             connections.onDidChange(() => this.reset()),
             connections.onDidChangeDebugger(() => this.postState()),
             reload.onDidChangeRuns(() => this.postState()),
+            vscode.workspace.onDidChangeTextDocument(({ document, contentChanges }) => {
+                if (contentChanges.length) this.retireSourceActions(document);
+            }),
+            vscode.workspace.onDidCloseTextDocument(document => this.retireSourceActions(document)),
         ];
     }
 
@@ -423,16 +428,27 @@ export class RuntimePanel implements vscode.Disposable {
         const frame = this.frame;
         if (!frame || this.debuggerPaused || epoch !== this.epoch || request !== this.inspectionRequest
             || frame.token !== token && !findNode(frame, selection.node)) return false;
-        this.inspection = { ...inspection, revision: request };
+        const source = inspection.source;
+        const currentSource = source && !source.document.isClosed && source.document.version === source.version ? source : undefined;
+        this.inspection = { ...inspection, source: currentSource, revision: ++this.inspectionRevision,
+            canReveal: Boolean(currentSource), canApply: Boolean(currentSource) && inspection.canApply };
         const disclosure = revealRuntimeBranch(this.presentation.disclosure, this.presentation.treeFilter, frame.tree, inspection.node);
         this.present({ inspection: inspection.view, ...(disclosure !== this.presentation.disclosure ? { disclosure } : {}) });
         this.postInspection(frame.token);
         return true;
     }
 
+    private retireSourceActions(document: vscode.TextDocument): void {
+        const inspection = this.inspection;
+        if (inspection?.source?.document !== document) return;
+        this.inspection = { ...inspection, source: undefined, canReveal: false, canApply: false, revision: ++this.inspectionRevision };
+        this.touch();
+        if (this.frame) this.postInspection(this.frame.token);
+    }
+
     private postInspection(token: number): void {
         if (this.inspection) {
-            const { revision, ...inspection } = this.inspection;
+            const { revision, source, ...inspection } = this.inspection;
             this.post({ type: 'inspection', token, revision, inspection });
         }
     }

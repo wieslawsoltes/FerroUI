@@ -337,14 +337,14 @@ export class RuntimeConnections implements vscode.Disposable {
         return !this.lifetime.signal.aborted && vscode.workspace.isTrusted && Boolean(vscode.workspace.workspaceFolders?.length);
     }
 
-    private async attachInteractive(): Promise<void> {
+    private async attachInteractive(): Promise<RuntimeSummary | undefined> {
         const url = await vscode.window.showInputBox({ prompt: 'FerroUI MCP endpoint from the running application or Designer Studio', ignoreFocusOut: true,
             placeHolder: 'http://127.0.0.1:7491/mcp', validateInput: value => localMcpEndpoint(value) ? undefined : 'Use a loopback HTTP address ending in /mcp.' });
         if (!url) return;
         const token = await vscode.window.showInputBox({ prompt: 'Bearer token displayed by the running FerroUI MCP server', password: true, ignoreFocusOut: true,
             validateInput: value => /^[a-fA-F0-9]{64}$/.test(value) ? undefined : 'Enter the 64-character FerroUI bearer token.' });
         if (!token) return;
-        try { await this.attach(url, token); }
+        try { return await this.attach(url, token); }
         catch (error) { void vscode.window.showErrorMessage(String(error)); }
     }
 

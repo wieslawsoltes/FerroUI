@@ -9,8 +9,12 @@ import { readRuntimeTemplates, runtimeTemplateLabel } from './runtimeTemplates';
 
 const tools = { properties: 'get_properties', styles: 'get_styles', resources: 'get_resources' } as const;
 
+export interface RuntimeInspectionRead extends RuntimeInspectionResult {
+    source?: { document: vscode.TextDocument; version: number };
+}
+
 export async function readRuntimeInspection(client: RuntimeClient, sourceEditor: RuntimeSourceEditor,
-    runtime: AppRuntime, selection: RuntimeSelection, signal?: AbortSignal): Promise<RuntimeInspectionResult> {
+    runtime: AppRuntime, selection: RuntimeSelection, signal?: AbortSignal): Promise<RuntimeInspectionRead> {
     const { node, view } = selection;
     const [data, source, canTrace, canInspectTemplates] = await Promise.all([
         view === 'diagnostics' ? readRuntimeDiagnostics(client, signal) : client.call(tools[view], { node_id: node }, signal),
@@ -18,7 +22,7 @@ export async function readRuntimeInspection(client: RuntimeClient, sourceEditor:
         view === 'properties' && client.supports('get_property_trace'),
         client.supports('get_template_sources'),
     ]);
-    return { ...selection, data, canReveal: Boolean(source),
+    return { ...selection, data, source, canReveal: Boolean(source),
         canApply: Boolean(view === 'properties' && source && sourceEditor.canApply(source, runtime)), canTrace, canInspectTemplates };
 }
 

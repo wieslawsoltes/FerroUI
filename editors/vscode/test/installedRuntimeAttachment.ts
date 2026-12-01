@@ -8,6 +8,8 @@ import type { Frame, Page } from 'playwright-core';
 import * as vscode from 'vscode';
 import { revision } from '../src/reloadProcess';
 import { RuntimeClient } from '../src/runtimeClient';
+import type { RuntimeSummary } from '../src/runtimeConnections';
+import type { AppRuntime } from '../src/runtimeTargets';
 import { localMcpEndpoint, type RuntimeMcpEndpoint } from '../src/runtimeMcp';
 import type { RuntimeNode, RuntimeSource } from '../src/runtimeProtocol';
 import { until } from './wait';
@@ -34,7 +36,7 @@ export async function openInstalledRuntimeAttachment(profile: string, receipts: 
     const exited = new Promise<void>(resolve => app.once('close', () => resolve()));
     let workbench: Awaited<ReturnType<typeof openWorkbench>> | undefined;
     let client: RuntimeClient | undefined;
-    let attached: string | undefined;
+    let attached: AppRuntime | undefined;
     const labels = new Set<string>(['Live App · Release Review']);
     async function close() {
         try {
@@ -71,19 +73,22 @@ export async function openInstalledRuntimeAttachment(profile: string, receipts: 
 
         workbench = await openWorkbench(profile);
         const { page } = workbench;
-        const overview = await visibleFrame(page, '#runtime-status');
-        const managed = await overview.locator('#runtime-target > option[value^="managed:"]').getAttribute('value', { timeout: 12_000 });
-        assert.ok(managed);
-        const attachedOption = overview.locator('#runtime-target > option[value^="attached:"]');
-        const label = `Live App · Attached · ${new URL(endpoint.url).host}`;
-        labels.add(label);
-        await attachFromWorkbench(page, endpoint);
-        attached = (await attachedOption.getAttribute('value', { timeout: 12_000 })) ?? undefined;
-        assert.ok(attached && attached.startsWith('attached:'));
-        const external = attached;
-        const show = async (runtime: string) => {
-            await vscode.commands.executeCommand('ferroui.appSessions.preview', runtime);
-            const frame = await visibleFrame(page, `body:has(#runtime-target > option[value=${JSON.stringify(runtime)}]:only-child) #runtime-status`);
+        await page.bringToFront();
+        const summary = await attachFromWorkbench(page, endpoint);
+        assert.ok(summary && summary.runtime.startsWith('attached:'), 'The authenticated Workbench prompt connected the independent app');
+        const external = attached = summary.runtime;
+        labels.add(`Live App · ${summary.label}`);
+        const show = async (runtime: AppRuntime | 'managed') => {
+            const option = runtime === 'managed' ? 'option[value^="managed:"]' : `option[value=${JSON.stringify(runtime)}]`;
+            if (runtime === 'managed') {
+                await vscode.commands.executeCommand('ferroui.showAppSessions');
+                await page.getByRole('treeitem', { name: /^Release Review\./ }).click({ timeout: 12_000 });
+            } else await vscode.commands.executeCommand('ferroui.appSessions.preview', runtime);
+            const selection = `#runtime-target:has(> ${option}:only-child)`;
+            const frame = await visibleFrame(page, selection).catch(error => {
+                const active = vscode.window.tabGroups.all.flatMap(group => group.activeTab?.label ?? []);
+                throw new Error(`The pinned Live App did not open for ${runtime}. Active editors were ${active.join(', ')}.`, { cause: error });
+            });
             try { await frame.locator('.runtime-main[aria-busy="false"] #runtime-image').waitFor({ state: 'visible', timeout: 20_000 }); }
             catch (error) {
                 const status = await frame.locator('#runtime-status').textContent();
@@ -95,7 +100,9 @@ export async function openInstalledRuntimeAttachment(profile: string, receipts: 
         const initial = await show(external);
         await inspectRsxStatus(initial, 'Initial RSX status');
         await initial.getByRole('button', { name: 'Reveal Source', exact: true }).waitFor({ state: 'visible' });
-        const managedView = await show(managed);
+        const managedView = await show('managed');
+        const managed = await managedView.locator('#runtime-target').inputValue() as AppRuntime;
+        assert.ok(managed.startsWith('managed:'), 'App Sessions opened the managed app in its own pinned editor');
         await inspectRsxStatus(managedView, 'Initial RSX status');
         const pinned = vscode.window.tabGroups.all.flatMap(group => group.tabs).filter(tab => labels.has(tab.label));
         assert.equal(pinned.length, 2, 'The managed and independent app each have a pinned editor');
@@ -111,9 +118,10 @@ export async function openInstalledRuntimeAttachment(profile: string, receipts: 
                     return editor?.document === rust && editor.document.lineAt(editor.selection.active.line).text.includes('name: "RsxStatus"');
                 });
                 const old = await show(external);
-                await inspectRsxStatus(old, 'Initial RSX status');
-                assert.equal(await old.getByRole('button', { name: 'Reveal Source', exact: true }).isVisible(), false,
-                    'The old process cannot reveal a Rust source revision it has not accepted');
+                await expectInspectedText(old, 'Initial RSX status');
+                for (const name of ['Reveal Source', 'Apply Text to Source']) {
+                    await old.getByRole('button', { name, exact: true }).waitFor({ state: 'hidden', timeout: 8_000 });
+                }
                 assert.ok(pinned.every(tab => vscode.window.tabGroups.all.some(group => group.tabs.includes(tab))));
                 await vscode.commands.executeCommand('ferroui.mcp.detach', external);
                 attached = undefined;
@@ -131,8 +139,8 @@ export async function openInstalledRuntimeAttachment(profile: string, receipts: 
     }
 }
 
-async function attachFromWorkbench(page: Page, endpoint: RuntimeMcpEndpoint): Promise<void> {
-    const command = vscode.commands.executeCommand('ferroui.mcp.attach');
+async function attachFromWorkbench(page: Page, endpoint: RuntimeMcpEndpoint): Promise<RuntimeSummary | undefined> {
+    const command = vscode.commands.executeCommand<RuntimeSummary | undefined>('ferroui.mcp.attach');
     const picker = page.locator('.quick-input-widget');
     const input = picker.locator('.quick-input-box input');
     try {
@@ -147,7 +155,7 @@ async function attachFromWorkbench(page: Page, endpoint: RuntimeMcpEndpoint): Pr
             field.dispatchEvent(new Event('input', { bubbles: true }));
         }, endpoint.token);
         await token.press('Enter');
-        await command;
+        return await command;
     } catch (error) {
         await page.keyboard.press('Escape');
         await command;
@@ -157,6 +165,10 @@ async function attachFromWorkbench(page: Page, endpoint: RuntimeMcpEndpoint): Pr
 
 async function inspectRsxStatus(frame: Frame, text: string): Promise<void> {
     await frame.getByRole('treeitem', { name: / · RsxStatus$/ }).click({ timeout: 12_000 });
+    await expectInspectedText(frame, text);
+}
+
+async function expectInspectedText(frame: Frame, text: string): Promise<void> {
     const value = frame.locator('[data-property="Text"] input');
     await until(async () => await value.isVisible() && await value.inputValue() === text);
 }
