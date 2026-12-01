@@ -27,10 +27,18 @@ export async function verifyInstalledStageKeyboard(page: Page, workspace: vscode
         if (await interact.getAttribute('aria-pressed') !== 'true') await press('Enter', interact);
         const keyboard = stage.getByRole('button', { name: 'Keyboard input for Desktop', exact: true });
         await until(async () => await keyboard.isVisible() && await keyboard.isEnabled());
+        if (reader) {
+            await keyboard.focus();
+            await reader.hear(['Keyboard input for Desktop'], () => reader.press('Insert+Tab'));
+        }
         for (const [key, description] of [['Enter', 'Text field'], ['Tab', 'Save changes, Button'], ['Shift+Tab', 'Text field']] as const) {
-            await press(key, key === 'Enter' ? keyboard : undefined, description.split(', '));
             const capture = stage.locator(`.preview-keyboard-capture:focus[aria-description=${JSON.stringify(description)}]`);
-            await capture.waitFor({ state: 'attached' });
+            const navigate = async () => {
+                await press(key, key === 'Enter' ? keyboard : undefined);
+                await capture.waitFor({ state: 'attached', timeout: 5_000 });
+            };
+            if (reader) await reader.hear(description.split(', '), navigate);
+            else await navigate();
             if (mac) await until(async () => await announcement.textContent() === description);
         }
         await press('Escape', undefined, ['Keyboard input for Desktop']);

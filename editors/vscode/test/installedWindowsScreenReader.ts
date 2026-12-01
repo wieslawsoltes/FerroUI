@@ -10,6 +10,11 @@ export interface InstalledScreenReader {
     close(): Promise<void>;
 }
 
+interface SpeechReceipt {
+    state: 'submitted' | 'completed';
+    text: string;
+}
+
 const configuration = `[general]
 saveConfigurationOnExit = False
 showWelcomeDialogAtStartup = False
@@ -39,6 +44,9 @@ export async function windowsScreenReader(executable: string, directory: string,
     const speech = join(directory, 'speech.jsonl');
     const ready = join(directory, 'speech.ready');
     const log = join(directory, 'nvda.log');
+    const synthLog = async () => (await readFile(log, 'utf8').catch(() => '')).split(/\r?\n/)
+        .filter(line => /loaded synthdriver|setsynth failed|synthdrivers|nvwave|wasapi|error running handler/i.test(line))
+        .join('\n').slice(-2_500);
     await mkdir(plugins, { recursive: true });
     await Promise.all([
         copyFile(plugin, join(plugins, 'ferroui_speech.py')),
@@ -73,24 +81,25 @@ export async function windowsScreenReader(executable: string, directory: string,
         console.log(`Started isolated NVDA ${version} for Windows workbench input.`);
     } catch (error) {
         await close();
-        const startupLog = (await readFile(log, 'utf8').catch(() => '')).slice(-2500);
-        throw new Error(`Could not start the isolated NVDA speech check. ${startupLog}`, { cause: error });
+        throw new Error(`Could not start the isolated NVDA speech check.\n${await synthLog()}`, { cause: error });
     }
 
     return { press, close, async hear(terms, action) {
         const start = (await readFile(speech, 'utf8')).length;
         await action();
-        let heard: string[] = [];
+        let receipts: SpeechReceipt[] = [];
         try {
             await until(async () => {
                 checkProcess();
                 const added = (await readFile(speech, 'utf8')).slice(start).split('\n');
-                heard = added.slice(0, -1).filter(Boolean).map(line => JSON.parse(line) as string);
-                const text = heard.join(' ').toLowerCase().replace(/\s+/g, ' ');
+                receipts = added.slice(0, -1).filter(Boolean).map(line => JSON.parse(line) as SpeechReceipt);
+                const text = receipts.filter(item => item.state === 'completed').map(item => item.text)
+                    .join(' ').toLowerCase().replace(/\s+/g, ' ');
                 return terms.every(term => text.includes(term.toLowerCase()));
             }, 12_000);
         } catch (error) {
-            throw new Error(`NVDA did not speak ${terms.join(' and ')}. Received ${JSON.stringify(heard.slice(-6))}.`, { cause: error });
+            throw new Error(`NVDA did not complete ${terms.join(' and ')}. Receipts ${JSON.stringify(receipts.slice(-12))}.\n${await synthLog()}`,
+                { cause: error });
         }
         console.log(`NVDA synthesized ${terms.join(' and ')}.`);
     } };

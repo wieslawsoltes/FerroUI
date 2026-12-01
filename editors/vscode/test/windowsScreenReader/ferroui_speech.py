@@ -4,11 +4,11 @@ import json
 import os
 from pathlib import Path
 
-import api
 import buildVersion
 import core
 import globalPluginHandler
 import synthDriverHandler as synth
+import winUser
 from speech.commands import IndexCommand
 from speech.extensions import pre_speechCanceled
 
@@ -30,18 +30,22 @@ class GlobalPlugin(globalPluginHandler.GlobalPlugin):
         )
 
     def _submitted(self, speechSequence):
-        foreground = api.getForegroundObject()
-        if foreground is None or foreground.processID != self.process:
+        window = winUser.getForegroundWindow()
+        if not window or winUser.getWindowThreadProcessID(window)[0] != self.process:
             return
         end = next((item.index for item in reversed(speechSequence) if isinstance(item, IndexCommand)), None)
         text = " ".join(item.strip() for item in speechSequence if isinstance(item, str)).strip()
         if end is not None and text:
             self.pending[end] = text
+            self._record("submitted", text)
 
     def _finished(self, index):
         if text := self.pending.pop(index, None):
-            with self.receipts.open("a", encoding="utf-8") as stream:
-                stream.write(json.dumps(text, ensure_ascii=False) + "\n")
+            self._record("completed", text)
+
+    def _record(self, state, text):
+        with self.receipts.open("a", encoding="utf-8") as stream:
+            stream.write(json.dumps({"state": state, "text": text}, ensure_ascii=False) + "\n")
 
     def _cancelled(self):
         self.pending.clear()
