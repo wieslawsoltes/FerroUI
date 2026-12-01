@@ -458,5 +458,29 @@ node -e 'const fs = require("fs"), path = require("path");
   for (const dir of dirs) if (fs.existsSync(dir)) console.log(dir);' "$MESSAGES" | while read -r SITE_FILES; do
   cp -R "$SITE_FILES"/. "$OUT"/
 done
+# Asset files the loader registers before the application starts (#1549): the asset lists of the
+# site that say `"loader": true` (ferroui-fonts-inter with its feature `separate-assets`) are named
+# in the host page, `<meta name="ferroui-assets" content='[...]'>`, which
+# scripts/browser/threads/ferroui-loader.js reads. A site without such a list is unchanged.
+node -e 'const fs = require("fs"), path = require("path");
+  const out = process.argv[1], assets = path.join(out, "assets");
+  if (!fs.existsSync(assets)) process.exit(0);
+  const lists = [];
+  for (const name of fs.readdirSync(assets).filter((name) => name.endsWith(".json")).sort()) {
+    let list;
+    try { list = JSON.parse(fs.readFileSync(path.join(assets, name), "utf8")); } catch { continue; }
+    if (list?.loader !== true || typeof list.assembly !== "string" || typeof list.directory !== "string" || !Array.isArray(list.startup)) continue;
+    lists.push({ assembly: list.assembly, directory: list.directory, files: list.startup });
+  }
+  if (lists.length === 0) process.exit(0);
+  const page = path.join(out, "index.html");
+  if (!fs.existsSync(page)) throw new Error(`${page}: no host page to name the asset files of the site in`);
+  const html = fs.readFileSync(page, "utf8");
+  if (html.includes("name=\"ferroui-assets\"")) throw new Error(`${page} names asset files already`);
+  const content = JSON.stringify(lists).replaceAll("&", "&amp;").replaceAll("\x27", "&#39;");
+  const at = html.indexOf("</head>");
+  if (at < 0) throw new Error(`${page} has no </head>`);
+  fs.writeFileSync(page, `${html.slice(0, at)}    <meta name="ferroui-assets" content=\x27${content}\x27>\n  ${html.slice(at)}`);
+  console.log(`asset files the loader registers: ${lists.map((list) => `${list.assembly} (${list.files.length})`).join(", ")}`);' "$OUT"
 ls -la "$OUT"
 echo "site written to $OUT"

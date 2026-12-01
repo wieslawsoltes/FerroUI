@@ -2171,3 +2171,93 @@ FERROUI_SMOKE_EXIT_MS=6000 FERROUI_SMOKE_RENDERING=software /usr/bin/time -l <di
 # The catalog with the themes of the original
 cargo run -p control-catalog-desktop --features classic-themes
 ```
+
+## 10. Hard rules for binary size and browser modules
+
+These rules come from the audit of a production browser application (#1549: the WinUI theme,
+FerroRibbon, FerroDock, the TreeDataGrid, the colour picker, `ferroui-view` and the Inter fonts;
+a module of 68.45 MB, 26.86 MB with gzip). Each is written as what to do, why, and the case it was
+measured on. They hold for every crate of `src/` and `components/` and for the samples that
+applications copy. `scripts/conventions/size-rules.py` checks rules 1 and 5 in CI (the conventions
+job); its list of known cases, each with its reason, is `scripts/conventions/size-rules-allowlist.txt`.
+
+1. **Do not embed a file of 256 kB or more in a library unless it is behind a Cargo feature, and
+   give it a way to be a file of the browser site.** Embedded data is in every build of every
+   application that links the item, and in the module every visitor downloads and compiles. A
+   crate's build writes such files to `$OUT_DIR/browser-site/assets/<assembly>/` with an asset list
+   that says `"loader": true`; the loader registers them before the application starts
+   (docs/apps.md, section 5). Case: the six Inter faces were 1.88 MB of the module, 0.93 MB with
+   gzip (#1549, item 1); the ICU data of the ribbon platform 28.57 MB (#1547).
+2. **Give each theme of a library a typed constructor that builds that theme's compiled document,
+   and do not load a library's theme by URI after its `register_types()`.** The loader table that
+   `register_types()` registers names the build function of every public document of the crate,
+   so it links every theme the crate has. Case: `ColorPickerFluentTheme` and
+   `TreeDataGridFluentTheme`; the Simple styles of the colour picker were 0.14 MB of code in an
+   application that used the Fluent ones (#1549, item 3).
+3. **A library must not need a global framework feature (`ferroui-base/type-tables`,
+   `full-themes`) for its bindings or its behaviour.** A global feature turns on the tables of
+   every crate of the framework, megabytes for one library's needs. Register the metadata the
+   library's own bindings read with `MarkupType::register_all`, bounded to the library, or bind
+   through typed accessors. Case: FerroDock's tab switching and pinned flyouts stopped updating
+   without the tables, so every dock application turned them on (#1549, item 2).
+4. **Put a heavy optional capability behind a feature, and never enable a system or native
+   feature on `wasm32`.** A browser has no system fonts, no fontconfig and no memory-mapped files;
+   such a feature only adds code and data there. Case: `usvg` with `system-fonts` in FerroRibbon,
+   with HarfRust, read-fonts and fontdb, 0.77 MB of code, and a second roxmltree (#1549, item 4).
+5. **Do not add a second version of a crate to the browser or desktop graph without recording
+   why.** Two versions are two copies of the code. Align the versions, or record the reason in
+   the allow list. Case: roxmltree 0.20 and 0.21 in the ribbon (#1549, item 4).
+6. **Give a generic function that is instantiated per call site (mounting, builders, bindings) a
+   non-generic core.** The generic part converts its arguments to a trait object or a plain value
+   and calls the core; mark the core `#[inline(never)]` where the optimiser would copy it back.
+   Case: `control_flow::dynamic` had 63 instances, 0.45 MB of code, and `ComponentHost::set_view`
+   54.9 kB at one call site (#1549, item 6).
+7. **Do not build per-type descriptors with code that is instantiated per type when the
+   entries are shared; keep no single function above about 50 kB in the size report.** Make the
+   shared entries once, type-erased, and adapt them to each type (or use a static table). Case:
+   the dock JSON serializer instantiated 804 getter/setter pairs for 14 classes; `create_serializer`
+   was the largest function of the module at 175 kB, and sharing the lists halved the code of the
+   crate (#1549, item 5).
+8. **State, next to each per-package `opt-level` of `[profile.browser]` and `[profile.dist]`,
+   the code it speeds up, and check it again when that changes.** The profiles reach applications
+   through `scripts/apps/sync-workspace.py` and apply to every version of the package in the
+   graph. Case: `roxmltree` at `opt-level = 3` is for the run-time XAML loader, and also applied to
+   usvg's copy (#1549, item 7).
+9. **Record the size before and after in every pull request that changes it.** Browser modules
+   with `scripts/browser/module-sizes.mjs` and `scripts/browser/wasm-size-report.py --map` (the
+   input `size-report` of the Browser workflow), executables with the input `samples` of the
+   Performance workflow; the hello world `dist` does not grow without the owner's approval, and
+   start-up, gated on the first frame, does not get slower (docs/porting/desktop-performance.md).
+
+### 10.1 The audit of #1549
+
+Each pattern was searched for in the whole repository. What was fixed is in the pull requests of
+#1549; the rest is recorded with the reason.
+
+| Pattern | Where | Size | What was done |
+|---|---|---:|---|
+| Embedded data | `ferroui-fonts-inter`, six faces | 1.88 MB | `all-weights` (default) and `separate-assets` (item 1) |
+| Embedded data | `ferroribbon-platform`, ICU data | 28.57 MB | #1547 |
+| Embedded data | FerroRibbon, its icon font | 0.77 MB | kept: every ribbon template draws with it; a file of the site in the browser is a follow-up |
+| Embedded data | `ferroui-themes-material`, three Roboto faces | 0.48 MB | kept: linked only with the Material theme; a candidate for a file of the site |
+| Embedded data | `ferroui-dialogs`, the About font | 0.17 MB | kept: linked only with the About dialog (section 4.18) |
+| Embedded data | `ferroui-livecharts`, the world map | 0.18 MB | kept: linked only with the geographic map |
+| Embedded data | `FerroUI.Designer.Language`, its schema | 0.93 MB | kept: tooling of the designer, not linked into applications |
+| Embedded data | the WinUI Gallery and LiveCharts samples | 2.2 MB | kept: samples |
+| All themes rooted | colour picker (Fluent, Simple), TreeDataGrid (Fluent, Generic) | 0.14 MB and more | typed constructors (item 3) |
+| All themes rooted | FlipView, Inking, ItemsView, TeachingTip, FerroRibbon, the dock themes | | nothing to do: one theme per crate, or a class per theme |
+| Global feature | FerroDock bindings needing `type-tables` | the tables of every crate | bounded registration of the dock model metadata (item 2) |
+| Global feature | `ferroui-xaml-interactivity` turns on `type-tables` | the tables of every crate | kept for now: its behaviors look members up by name; bounded reflection (#1489) |
+| Global feature | `ferroui-view/xaml`, `ferroui-capi` (default) | | kept: opt-in run-time markup, and the C ABI's reflection by design |
+| System feature on wasm32 | `usvg` `system-fonts` in FerroRibbon | 0.77 MB of code | `svg-icons` feature, no `system-fonts` on wasm32 (item 4, PR 1567) |
+| Duplicate versions | roxmltree 0.20 / 0.21 (FerroRibbon) | | gone from the browser graph (item 4, PR 1567) |
+| Duplicate versions | miniz_oxide 0.8 / 0.9 (ControlCatalog sample only) | | kept: `png` of the sample's `image` needs 0.8 |
+| Duplicate versions | windows-link 0.1 / 0.2 (desktop, Windows) | | kept: link attributes, no code |
+| Generic per call site | `dynamic`, `ComponentHost::set_view` | 0.45 MB, 54.9 kB | non-generic cores (item 6) |
+| Generic per call site | `<Application as Subclassable<App>>` | 140 kB | kept: the application's own overrides, once per application |
+| Monolithic builder | dock JSON serializer `create_serializer` | 175 kB | shared property lists (item 5) |
+| Monolithic builder | `ferroui-controls-livecharts`, `Chart::scene` | 111 kB | recorded: the largest framework function of the browser catalog (size report of this stack); a follow-up |
+| Monolithic builder | compiled markup `build_themes_*_deferred` (colour picker) | 65 to 67 kB each | the Simple ones go with item 3 in applications that use the typed constructor; the compiler's deferred groups are the theme work of docs/xaml-themes.md |
+| Opt-level override | `roxmltree = 3` (browser) | | kept: for the run-time loader; without `usvg` the ribbon has no other roxmltree (item 7) |
+| Opt-level override | `xamlx`, the run-time loader, `ferroui-markup` at 3 | | kept: linked only with the run-time loader |
+| Opt-level override | `ferroui-markup-xaml` at 3, `ferroui-base` and `ferroui-controls` at `s` | | kept: start-up of compiled markup and 20 % less processor time scrolling (measured, docs/porting/browser-platform.md, section 18) |

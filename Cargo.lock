@@ -1259,12 +1259,15 @@ dependencies = [
  "ferrodock-ferro",
  "ferrodock-model",
  "ferrodock-model-ferro",
+ "ferrodock-model-reactiveui",
+ "ferrodock-model-reactiveui-ferro",
  "ferrodock-settings",
  "ferroui-base",
  "ferroui-build",
  "ferroui-controls",
  "ferroui-headless",
  "ferroui-markup-xaml",
+ "ferroui-themes-fluent",
  "url",
 ]
 
