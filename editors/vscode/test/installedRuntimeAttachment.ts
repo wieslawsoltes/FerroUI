@@ -6,9 +6,10 @@ import { copyFile, mkdir, readFile, unlink } from 'node:fs/promises';
 import * as path from 'node:path';
 import type { Frame, Page } from 'playwright-core';
 import * as vscode from 'vscode';
+import { revision } from '../src/reloadProcess';
 import { RuntimeClient } from '../src/runtimeClient';
 import { localMcpEndpoint, type RuntimeMcpEndpoint } from '../src/runtimeMcp';
-import type { RuntimeNode } from '../src/runtimeProtocol';
+import type { RuntimeNode, RuntimeSource } from '../src/runtimeProtocol';
 import { until } from './wait';
 import { openWorkbench, visibleFrame } from './workbench';
 
@@ -27,7 +28,7 @@ export async function openInstalledRuntimeAttachment(profile: string, receipts: 
     // Keep native libraries in reach and release the managed executable for retirement on Windows.
     const binary = path.join(path.dirname(original.executable), `.independent-${path.basename(original.executable)}`);
     await copyFile(original.executable, binary, constants.COPYFILE_FICLONE | constants.COPYFILE_EXCL);
-    const env: NodeJS.ProcessEnv = { ...process.env, FERROUI_TEST_RUNTIME_RECEIPTS: directory };
+    const env: NodeJS.ProcessEnv = { ...process.env, FERROUI_TEST_RUNTIME_RECEIPTS: directory, FERROUI_EDITOR_SOURCE: '1' };
     delete env.FERROUI_TEST_RUNTIME_DEBUG;
     const app = spawn(binary, { cwd: path.dirname(rust.uri.fsPath), env, stdio: 'ignore', windowsHide: true });
     const exited = new Promise<void>(resolve => app.once('close', () => resolve()));
@@ -63,11 +64,16 @@ export async function openInstalledRuntimeAttachment(profile: string, receipts: 
         assert.ok(endpoint);
         client = new RuntimeClient({ url: endpoint.url, token: endpoint.token, expectedProcess: { pid } });
         const independent = client;
+        const [control] = await independent.call<RuntimeNode[]>('find_elements', { name: 'RsxStatus' });
+        assert.ok(control, 'The independently launched fixture has mounted its authored view');
+        const source = await independent.call<RuntimeSource | null>('get_source', { node_id: control.node_id });
+        assert.equal(source?.revision, revision(Buffer.from(rust.getText())), 'The independent inspector reports the compiled Rust revision');
+
         workbench = await openWorkbench(profile);
         const { page } = workbench;
-        const overview = await visibleFrame(page, '.runtime-main[aria-busy="false"] #runtime-image');
-        const managed = await overview.locator('#runtime-target').inputValue();
-        assert.ok(managed.startsWith('managed:'));
+        const overview = await visibleFrame(page, '#runtime-status');
+        const managed = await overview.locator('#runtime-target > option[value^="managed:"]').getAttribute('value', { timeout: 12_000 });
+        assert.ok(managed);
         const attachedOption = overview.locator('#runtime-target > option[value^="attached:"]');
         const label = `Live App · Attached · ${new URL(endpoint.url).host}`;
         labels.add(label);
@@ -77,7 +83,14 @@ export async function openInstalledRuntimeAttachment(profile: string, receipts: 
         const external = attached;
         const show = async (runtime: string) => {
             await vscode.commands.executeCommand('ferroui.appSessions.preview', runtime);
-            return visibleFrame(page, `body:has(#runtime-target > option[value=${JSON.stringify(runtime)}]:only-child) .runtime-main[aria-busy="false"] #runtime-image`);
+            const frame = await visibleFrame(page, `body:has(#runtime-target > option[value=${JSON.stringify(runtime)}]:only-child) #runtime-status`);
+            try { await frame.locator('.runtime-main[aria-busy="false"] #runtime-image').waitFor({ state: 'visible', timeout: 20_000 }); }
+            catch (error) {
+                const status = await frame.locator('#runtime-status').textContent();
+                const problem = await frame.locator('#runtime-problem').textContent();
+                throw new Error(`The pinned Live App did not present a native frame. ${status ?? ''} ${problem ?? ''}`, { cause: error });
+            }
+            return frame;
         };
         const initial = await show(external);
         await inspectRsxStatus(initial, 'Initial RSX status');

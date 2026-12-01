@@ -18,9 +18,13 @@ export async function verifyInstalledRuntime(workspace: vscode.WorkspaceFolder):
     const xaml = await vscode.workspace.openTextDocument(vscode.Uri.joinPath(fixture, 'Status.xaml'));
     const debugName = process.env.FERROUI_TEST_RUNTIME_DEBUG;
     let debug = debugName ? installedRuntimeDebug(rust, debugName) : undefined;
-    let attachFailure: unknown;
     let tabs: vscode.Disposable | undefined;
     let attachment: Awaited<ReturnType<typeof openInstalledRuntimeAttachment>> | undefined;
+    const failures: unknown[] = [];
+    const attachmentFailed = (error: unknown) => {
+        failures.push(error);
+        console.error('Installed independent app attachment failed.', error);
+    };
 
     const clients: RuntimeClient[] = [];
     async function inspector(pid: number) {
@@ -36,7 +40,7 @@ export async function verifyInstalledRuntime(workspace: vscode.WorkspaceFolder):
         if (debug) {
             try { await debug.accept(pid); }
             catch (error) {
-                attachFailure = error;
+                failures.push(error);
                 console.error('Initial debugger acceptance failed. Running the native reload checks in a fresh app session.', error);
                 await debug.close();
                 debug = undefined;
@@ -53,7 +57,8 @@ export async function verifyInstalledRuntime(workspace: vscode.WorkspaceFolder):
         await until(() => Boolean(liveTab()));
         const profile = process.env.FERROUI_TEST_INSTALLED_GESTURE_PROFILE;
         if (profile && process.env.FERROUI_TEST_INSTALLED_GESTURES === '1') {
-            attachment = await openInstalledRuntimeAttachment(profile, receipts, pid, rust);
+            try { attachment = await openInstalledRuntimeAttachment(profile, receipts, pid, rust); }
+            catch (error) { attachmentFailed(error); }
         }
         await verifyWindowKeyboard(app);
         const tabChanges: string[] = [];
@@ -110,7 +115,7 @@ export async function verifyInstalledRuntime(workspace: vscode.WorkspaceFolder):
         assert.equal(source.language, 'rust');
         assert.equal(source.revision, revision(Buffer.from(rust.getText())), 'The replacement inspector maps the saved RSX revision');
         await until(() => !processExists(pid));
-        await attachment?.verifyReplacement();
+        await attachment?.verifyReplacement().catch(attachmentFailed);
         if (debug) {
             // Continuing the replacement breakpoint identifies its current App Sessions target.
             await approve(updated);
@@ -126,7 +131,7 @@ export async function verifyInstalledRuntime(workspace: vscode.WorkspaceFolder):
         assert.ok(liveTab());
         assert.deepEqual(tabChanges, [], 'Live App stays open through the accepted replacement');
         console.log('Installed Live App passed in-place XAML and RSX saves, rejected edits, failed compilation and startup, and state restoration after rebuild.');
-        if (attachFailure !== undefined) throw attachFailure;
+        if (failures.length) throw new AggregateError(failures, 'Installed Live App found failures in attachment or debugging.');
     } finally {
         tabs?.dispose();
         try { await attachment?.close(); }
