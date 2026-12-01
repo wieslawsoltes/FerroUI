@@ -133,6 +133,10 @@ jobs:
         run: node scripts/browser/tests/repeater.test.mjs target/browser/control-catalog-browser --screenshot-dir target/browser/screenshots/repeater
       - name: Sizes of the published modules
         run: node scripts/browser/module-sizes.mjs target/browser/control-catalog-browser >> "$GITHUB_STEP_SUMMARY"
+      # The decoder of sites packaged with --brotli (#1550), built here from src/Browser/FerroUI.Browser.Brotli:
+      # byte for byte on the catalog module, its size and its throughput.
+      - name: The brotli decoder on the ControlCatalog module (Node.js)
+        run: node scripts/browser/tests/brotli_decoder.test.mjs target/browser/control-catalog-browser/control_catalog_browser.wasm
       - name: Keep exact compression measurements for the combined-site report
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
