@@ -8,7 +8,11 @@
 //! ```
 //!
 //! `GATE_FRAMES` (240) and `GATE_WARMUP` (60) set the frames measured and the frames before them;
-//! `PERF_FONTS` the folder of `Roboto-Regular.ttf` and `Roboto-Bold.ttf`.
+//! `PERF_FONTS` the folder of `Roboto-Regular.ttf` and `Roboto-Bold.ttf`; `GATE_SCALING` (2) the
+//! scaling of the window. `GATE_DUMP` writes frames of the framebuffer as they are presented to
+//! `<GATE_DUMP>-<n>.pam` (a portable arbitrary map of the framebuffer's premultiplied RGBA bytes),
+//! for the frames numbered in `GATE_DUMP_FRAMES` (`1`, the first frame; commas between numbers):
+//! `scripts/perf/text-quality.py` compares the frames of two builds pixel by pixel.
 //!
 //! The render loop, the surface and the clock are those of the gauntlet's frame gate
 //! (`samples/GauntletBenchmark/tests/frame_gate.rs`): a thread of the test ticks the render loop
@@ -92,7 +96,12 @@ mod heap;
 /// density.
 const WIDTH: f64 = 1280.0;
 const HEIGHT: f64 = 820.0;
-const SCALING: f64 = 2.0;
+const DEFAULT_SCALING: i32 = 2;
+
+/// The scaling of the window: `GATE_SCALING`, or that of a display of high density.
+fn scaling() -> f64 {
+    f64::from(variable("GATE_SCALING", DEFAULT_SCALING).max(1))
+}
 
 /// The interval of the ticks the server compositor asks for without a commit (60 Hz).
 const TICK_INTERVAL: Duration = Duration::from_micros(16_667);
@@ -138,13 +147,15 @@ impl IPlatformRenderSurfaceRenderTarget for RasterTarget {}
 
 impl IFramebufferRenderTarget for RasterTarget {
     fn lock(&self, _scene_info: &RenderTargetSceneInfo) -> (Rc<dyn ILockedFramebuffer>, FramebufferLockProperties) {
-        let size = PixelSize::new((WIDTH * SCALING) as i32, (HEIGHT * SCALING) as i32);
+        let scaling = scaling();
+        let size = PixelSize::new((WIDTH * scaling) as i32, (HEIGHT * scaling) as i32);
         let mut framebuffer = self.framebuffer.borrow_mut();
         let framebuffer =
             framebuffer.get_or_insert_with(|| RetainedFramebuffer::new(size, PixelFormats::RGBA8888, AlphaFormat::Premul));
         let frames = self.frames.clone();
-        let locked = framebuffer.lock(Vector::new(96.0 * SCALING, 96.0 * SCALING), move |_| {
-            frames.fetch_add(1, Ordering::SeqCst);
+        let locked = framebuffer.lock(Vector::new(96.0 * scaling, 96.0 * scaling), move |framebuffer| {
+            let frame = frames.fetch_add(1, Ordering::SeqCst) + 1;
+            dump(framebuffer, frame);
         });
         (locked, FramebufferLockProperties::default())
     }
@@ -154,6 +165,27 @@ impl IFramebufferRenderTarget for RasterTarget {
             framebuffer.dispose();
         }
     }
+}
+
+/// Writes the framebuffer of the presented frame `frame` to `<GATE_DUMP>-<frame>.pam` when
+/// `GATE_DUMP` is set and `GATE_DUMP_FRAMES` (`1`) names the frame.
+fn dump(framebuffer: &Rc<RetainedFramebuffer>, frame: u32) {
+    let Some(prefix) = std::env::var_os("GATE_DUMP") else { return };
+    let frames = std::env::var("GATE_DUMP_FRAMES").unwrap_or_else(|_| "1".to_string());
+    if !frames.split(',').any(|number| number.trim().parse() == Ok(frame)) {
+        return;
+    }
+    let size = framebuffer.size();
+    let (width, height, row_bytes) = (size.width as usize, size.height as usize, framebuffer.row_bytes() as usize);
+    let mut bytes = format!("P7\nWIDTH {width}\nHEIGHT {height}\nDEPTH 4\nMAXVAL 255\nTUPLTYPE RGB_ALPHA\nENDHDR\n").into_bytes();
+    // SAFETY: the framebuffer holds `height` rows of `row_bytes` bytes, the first `width * 4` of
+    // each the pixels; it is not written while its blit runs.
+    let pixels = unsafe { std::slice::from_raw_parts(framebuffer.address(), row_bytes * height) };
+    for row in pixels.chunks(row_bytes) {
+        bytes.extend_from_slice(&row[..width * 4]);
+    }
+    let path = format!("{}-{frame}.pam", prefix.to_string_lossy());
+    std::fs::write(&path, bytes).unwrap_or_else(|error| panic!("the frame could not be written to {path}: {error}"));
 }
 
 // --- the render thread ---------------------------------------------------------------------------
@@ -415,8 +447,8 @@ impl Gate {
 
         let window_impl = MockWindowingPlatform::create_window_mock_with_size(WIDTH, HEIGHT);
         window_impl.setup_compositor(Some(compositor.clone()));
-        window_impl.render_scaling.set(SCALING);
-        window_impl.desktop_scaling.set(SCALING);
+        window_impl.render_scaling.set(scaling());
+        window_impl.desktop_scaling.set(scaling());
         let frames = Arc::new(AtomicU32::new(0));
         let surface = Arc::new(RasterSurface { frames: frames.clone() });
         window_impl.setup_surfaces(vec![surface as Arc<dyn IPlatformRenderSurface>]);
