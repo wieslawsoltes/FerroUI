@@ -260,6 +260,11 @@ CI against it (Chrome is found on the system, or set `CHROME`).
 
 ### Asset files of the site instead of data of the module
 
+The rules for what an application and its libraries put in a browser module are in
+docs/binary-size.md, section 10 (embedded data, typed theme constructors, no system features on
+`wasm32`, no duplicate crate versions).
+
+
 Large assets a browser module does not need inside it can be files of the site. A crate whose build
 writes asset files to `$OUT_DIR/browser-site/assets/<assembly>/` with an asset list
 `assets/<assembly>.json` that says `"loader": true` leaves them out of the module;

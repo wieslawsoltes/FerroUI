@@ -31,6 +31,8 @@ How C# from the upstream project (Avalonia, MIT) maps to Rust in this repository
    - Exceptions: implementation namespaces that are not public API (`*.Internal`), application and third-party types, and tests of namespace resolution. A URI that is already public may stay as an additional alias beside the default namespace.
    - Two public types with the same name in the default namespace are a defect. Decide the public name in review; do not hide the collision behind a private namespace.
 
+8. **Binary size rules.** A port must not grow every application for one library: no embedded file of 256 kB or more without a feature and a browser path, one typed constructor per theme, no global framework feature required by a library's bindings, no system features on `wasm32`, no unrecorded duplicate crate versions, non-generic cores for per-call-site generics, shared descriptors instead of per-type builders, and before/after sizes in the pull request. The rules with their reasons and measured cases: [docs/binary-size.md, section 10](../binary-size.md#10-hard-rules-for-binary-size-and-browser-modules); `scripts/conventions/size-rules.py` checks two of them in CI.
+
 ## Scope: product behavior, not runtime emulation
 
 Ports must preserve the original product's functionality, algorithms, resources, data formats, and observable behavior using idiomatic Rust and FerroUI APIs.

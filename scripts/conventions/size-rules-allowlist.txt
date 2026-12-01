@@ -1,0 +1,18 @@
+# The known cases of scripts/conventions/size-rules.py, one per line: `<case> | <reason>`.
+# A case that is not here fails the check; an entry that matches nothing fails it too. Fix a new
+# case (a Cargo feature, and for the browser a file of the site: docs/apps.md, section 5) rather
+# than adding it here; an entry needs a reason that says why the data has to be in the binary.
+# Rules: docs/binary-size.md, section 10.
+
+# Embedded files of at least 256 kB outside tests.
+embedded components/FerroRibbon/src/FerroRibbon/register_types.rs components/FerroRibbon/src/FerroRibbon/Assets/Fonts/uno-fluentui-assets.ttf | the icon font of the ribbon's templates, which every ribbon draws with; a file of the site in the browser is a follow-up (audit of #1549)
+embedded samples/LiveChartsDemo/snapshots.rs samples/LiveChartsDemo/mexico-states.geojson | sample data of the charts demo (not a library)
+embedded samples/WinUIGallery/assets_data.rs samples/WinUIGallery/Assets/SampleMedia/Dark_Image.png | a picture of the WinUI Gallery pages (sample)
+embedded samples/WinUIGallery/assets_data.rs samples/WinUIGallery/Assets/SampleMedia/Light_Image.png | a picture of the WinUI Gallery pages (sample)
+embedded samples/WinUIGallery/assets_data.rs samples/WinUIGallery/Assets/SampleMedia/rainier.jpg | a picture of the WinUI Gallery pages (sample)
+embedded samples/WinUIGallery/playback_samples.rs samples/ControlCatalog/Media/sintel-sample.mp4 | the video of the media pages of the WinUI Gallery (sample)
+embedded src/FerroUI.Designer.Language/schema.rs src/FerroUI.Designer.Language/schema.json | the schema of the XAML language service of the designer and its language server (tooling, not linked into applications)
+
+# Crates in two versions (`--duplicates`).
+duplicate browser miniz_oxide | png 0.18.1 (through `image`, a dependency of the ControlCatalog sample alone) needs 0.8, flate2 1.1 (the dictionaries of the FerroBoard component the catalog shows) 0.9; no library of the framework has either
+duplicate FerroRibbon-browser roxmltree | fontconfig-parser of usvg's `system-fonts` takes 0.20 next to the workspace's 0.21; removed with `usvg` optional and no `system-fonts` on wasm32 (#1549, item 4)
