@@ -72,9 +72,16 @@ cancelDragOnPointerEnd(() => drag, cancelDrop);
 
 window.addEventListener('message', ({ data }: MessageEvent<ToOutline>) => {
     if (data.type === 'drag') {
-        if (drag?.id !== data.gesture?.id) clearDrop();
+        if (drag?.id !== data.gesture.id) clearDrop();
         drag = data.gesture;
-        if (!drag) dragSource.clear();
+        return;
+    }
+    if (data.type === 'dragEnded') {
+        dragSource.retire(data.id);
+        if (drag?.id === data.id) {
+            drag = undefined;
+            clearDrop();
+        }
         return;
     }
     if (data.type === 'state') {

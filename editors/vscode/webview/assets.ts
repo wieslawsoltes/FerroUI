@@ -1,4 +1,4 @@
-import type { AssetsState, DragGesture, FromAssets, ProjectAsset, ToAssets } from '../src/protocol';
+import type { AssetsState, FromAssets, ProjectAsset, ToAssets } from '../src/protocol';
 import { create, element } from './dom';
 import { DragSource } from './drag';
 
@@ -22,21 +22,18 @@ let state: AssetsState = { assets: [], canInsert: false };
 let key = '';
 let selected: ProjectAsset | undefined;
 let byId = new Map<string, ProjectAsset>();
-let drag: DragGesture | undefined;
 
 const dragSource = new DragSource(list, event => {
     const asset = rowAsset(event);
     if (asset?.source && state.frame) return {
         frame: state.frame, origin: { type: 'image', source: asset.source, asset: asset.id },
     };
-}, vscode.postMessage, gesture => { drag = gesture; });
+}, vscode.postMessage);
 
 window.addEventListener('message', ({ data }: MessageEvent<ToAssets>) => {
     switch (data.type) {
-        case 'drag':
-            drag = data.gesture;
-            if (!drag) dragSource.clear();
-            return;
+        case 'drag': return;
+        case 'dragEnded': return dragSource.retire(data.id);
         case 'thumbnail':
             if (data.id === selected?.id && data.uri?.startsWith('data:image/')) {
                 thumbnail.src = data.uri;

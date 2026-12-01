@@ -85,7 +85,11 @@ interface DragOptions { route: string; cancel?: boolean; hold?: () => Promise<vo
 
 export async function drag(pointer: WorkbenchPointer, origin: () => Promise<Point>, target: () => Promise<Point>,
     source: Frame, destination: Frame, marker: Locator, { route, cancel, hold }: DragOptions): Promise<void> {
-    const collect = () => Promise.all([stopObserving(source, 'pointerdown'), stopObserving(destination, 'pointermove')]);
+    const collect = () => {
+        const sourceMotion = stopObserving(source, 'pointermove');
+        return Promise.all([stopObserving(source, 'pointerdown'), sourceMotion,
+            source === destination ? sourceMotion : stopObserving(destination, 'pointermove')]);
+    };
     let receipts: Awaited<ReturnType<typeof collect>> | undefined;
     let phase = 'preparing the source press';
     let pressed = false;
@@ -93,7 +97,8 @@ export async function drag(pointer: WorkbenchPointer, origin: () => Promise<Poin
     let from: Point | undefined;
     let landing: Point | undefined;
     try {
-        await Promise.all([observe(source, 'pointerdown'), observe(destination, 'pointermove')]);
+        await Promise.all([observe(source, 'pointerdown'), observe(source, 'pointermove'),
+            ...(source === destination ? [] : [observe(destination, 'pointermove')])]);
         from = await origin();
         await pointer.move(from.x, from.y);
         pressed = true;
@@ -116,7 +121,7 @@ export async function drag(pointer: WorkbenchPointer, origin: () => Promise<Poin
         phase = 'checking the received mouse input';
         receipts = await collect();
         assert.ok(receipts[0]?.held, 'The source received a trusted mouse press.');
-        assert.ok(receipts[1]?.held, 'The landing view received motion with the mouse button held.');
+        assert.ok(receipts[2]?.held, 'The landing view received motion with the mouse button held.');
         phase = 'checking the held gesture';
         await hold?.();
         if (cancel) {
@@ -125,8 +130,8 @@ export async function drag(pointer: WorkbenchPointer, origin: () => Promise<Poin
         }
     } catch (error) {
         failed = true;
-        const [sourceInput, destinationInput] = receipts ?? await collect();
-        throw new Error(`${route} failed while ${phase}.\n${JSON.stringify({ from, landing, sourceInput, destinationInput })}\n${String(error)}`,
+        const [sourceInput, sourceMotion, destinationInput] = receipts ?? await collect();
+        throw new Error(`${route} failed while ${phase}.\n${JSON.stringify({ from, landing, sourceInput, sourceMotion, destinationInput })}\n${String(error)}`,
             { cause: error });
     } finally {
         if (failed && pressed) await pointer.escape().catch(error => console.error(`${route} cleanup could not cancel the drag. ${String(error)}`));

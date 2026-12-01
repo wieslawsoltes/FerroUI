@@ -77,9 +77,9 @@ export class DesignerWorkbench implements vscode.Disposable {
     readonly behaviors: BehaviorsView;
     private dragEditorAnchors?: Map<vscode.TextEditor, vscode.Position[]>;
     private readonly drag = new DesignerDrag(update => {
-        this.dragEditorAnchors = update.gesture ? new Map(vscode.window.visibleTextEditors.map(editor =>
+        this.dragEditorAnchors = update.type === 'drag' ? new Map(vscode.window.visibleTextEditors.map(editor =>
             [editor, editor.selections.map(selection => selection.anchor)])) : undefined;
-        void vscode.commands.executeCommand('setContext', 'ferroui.dragActive', Boolean(update.gesture));
+        void vscode.commands.executeCommand('setContext', 'ferroui.dragActive', update.type === 'drag');
         this.outline.post(update);
         this.toolbox.post(update);
         this.assets.view.post(update);

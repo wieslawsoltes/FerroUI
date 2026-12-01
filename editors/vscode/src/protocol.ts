@@ -286,7 +286,7 @@ export interface DragPointer { pointerId: number; pointerType: string }
 export interface DragGesture extends DragPointer { id: string; frame: FrameTarget; origin: DragOrigin }
 export type DragMessage = { type: 'beginDrag'; gesture: DragGesture } | { type: 'endDrag'; id: string; reason: 'release' | 'cancel' }
     | { type: 'drop'; id: string; frame: FrameTarget; target: DropTarget };
-export type DragUpdate = { type: 'drag'; gesture?: DragGesture };
+export type DragUpdate = { type: 'drag'; gesture: DragGesture } | { type: 'dragEnded'; id: string };
 export type PlacementResult = { type: 'placement'; id: string; sequence: number; hint?: DropHint; error?: string };
 
 export type OutlineRow = Omit<Pick<OutlineNode, 'id' | 'parent' | 'label' | 'name' | 'canMove' | 'canInsert'>, 'id' | 'parent'> & {

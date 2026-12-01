@@ -11,7 +11,14 @@ import { until } from './wait';
 export async function verifyDrag(panel: DesignerPanel): Promise<void> {
     const original = panel.document.getText();
     let active: DragGesture | undefined;
-    const drag = new DesignerDrag(update => { active = update.gesture; }, () => false, async () => {});
+    let retired: string | undefined;
+    const drag = new DesignerDrag(update => {
+        if (update.type === 'drag') active = update.gesture;
+        else {
+            retired = update.id;
+            if (active?.id === update.id) active = undefined;
+        }
+    }, () => false, async () => {});
     const begin = async (origin: DragOrigin) => {
         assert.notEqual(panel.currentToken, undefined);
         const frame = { session: panel.session, token: panel.currentToken! };
@@ -58,12 +65,14 @@ export async function verifyDrag(panel: DesignerPanel): Promise<void> {
         await drag.receive(panel, { type: 'endDrag', id: released.id, reason: 'release' });
         await delay(130);
         assert.equal(active, undefined, 'Repeated release notifications do not extend a completed drag');
+        assert.equal(retired, released.id, 'The release identifies the gesture that ended');
         await drop(released, point);
         assert.equal(panel.document.getText(), original);
 
         const cancelled = await begin(asset);
         await drag.receive(panel, { type: 'endDrag', id: cancelled.id, reason: 'cancel' });
         assert.equal(active, undefined, 'Explicit cancellation retires the gesture immediately');
+        assert.equal(retired, cancelled.id);
         await drop(cancelled, point);
         assert.equal(panel.document.getText(), original);
     } finally {
@@ -82,7 +91,7 @@ export async function verifyRsxImageDrag(panel: DesignerPanel): Promise<void> {
     const frame = { session: panel.session, token };
     const gesture = { id: randomUUID(), frame, origin, pointerId: 2, pointerType: 'pen' };
     let active: DragGesture | undefined;
-    const drag = new DesignerDrag(update => { active = update.gesture; }, candidate => candidate === origin,
+    const drag = new DesignerDrag(update => { active = update.type === 'drag' ? update.gesture : undefined; }, candidate => candidate === origin,
         async (_panel, asset) => { assert.equal(asset, origin); });
     try {
         await drag.receive(panel, { type: 'beginDrag', gesture });

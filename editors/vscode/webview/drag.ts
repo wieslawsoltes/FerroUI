@@ -70,6 +70,10 @@ export class DragSource {
 
     cancel(): void { this.finish('cancel'); }
 
+    retire(id: string): void {
+        if (this.active?.id === id) this.clear();
+    }
+
     clear(): void {
         this.press = this.active = undefined;
         document.body.classList.remove('drag-source');

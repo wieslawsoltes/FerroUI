@@ -386,6 +386,7 @@ function receive(message: ToDesigner): void {
             else controlCanvas(message.request, message.action);
             return;
         case 'drag': drag.setGesture(message.gesture); return;
+        case 'dragEnded': drag.retireGesture(message.id); return;
         case 'placement': drag.show(message); return;
         case 'pending':
         case 'error':

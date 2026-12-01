@@ -67,8 +67,8 @@ export class DesignerDrag {
         clearTimeout(this.ending);
         clearTimeout(this.expiry);
         this.ending = this.expiry = undefined;
-        if (!this.active) return;
+        const ended = this.active;
         this.active = undefined;
-        this.publish({ type: 'drag' });
+        if (ended) this.publish({ type: 'dragEnded', id: ended.id });
     }
 }

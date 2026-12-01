@@ -35,10 +35,8 @@ window.addEventListener('keydown', event => {
 });
 search.addEventListener('input', render);
 window.addEventListener('message', ({ data }: MessageEvent<ToToolbox>) => {
-    if (data.type === 'drag') {
-        if (!data.gesture) dragSource.clear();
-        return;
-    }
+    if (data.type === 'drag') return;
+    if (data.type === 'dragEnded') return dragSource.retire(data.id);
     if (data.type === 'state') {
         if (state.frame?.token !== data.state.frame?.token || state.frame?.session !== data.state.frame?.session) {
             error = undefined;

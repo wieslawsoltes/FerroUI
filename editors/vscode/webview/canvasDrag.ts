@@ -66,8 +66,9 @@ export class CanvasDrag {
             if (event.button !== 0 || !canDrag() || !point) return;
             this.source.startIfMoved(event);
             const target = { type: 'canvas', ...point, snap: snapInput(this.snapBasis, event.altKey) } as const;
-            if (this.validateSnap() && finishDrop(this.frame, this.gesture, target, send)) {
-                this.setGesture(undefined);
+            const gesture = this.gesture;
+            if (gesture && this.validateSnap() && finishDrop(this.frame, gesture, target, send)) {
+                this.retireGesture(gesture.id);
             }
         });
     }
@@ -84,7 +85,11 @@ export class CanvasDrag {
             this.snapBasis = gesture ? this.captureSnap() : undefined;
         }
         this.gesture = gesture;
-        if (!gesture) this.source.clear();
+    }
+
+    retireGesture(id: string): void {
+        this.source.retire(id);
+        if (this.gesture?.id === id) this.setGesture(undefined);
     }
 
     show(result: PlacementResult): void {
@@ -108,7 +113,7 @@ export class CanvasDrag {
     private cancelGesture(): boolean {
         const gesture = this.gesture;
         if (!gesture) return false;
-        this.setGesture(undefined);
+        this.retireGesture(gesture.id);
         this.send({ type: 'endDrag', id: gesture.id, reason: 'cancel' });
         return true;
     }
