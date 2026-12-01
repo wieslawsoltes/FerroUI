@@ -25,14 +25,21 @@ export async function verifyIosAppMcp(device: string, kind: 'simulator' | 'ios-d
     const request = { device, profile, folder: folder.toString() };
     const sessions = async () => content<{ runtimes: RuntimeSummary[] }>(await invoke('ferroui_app_sessions')).runtimes;
     try {
-        const targets = content<{ supported: boolean; devices: { id: string; booted?: boolean; status?: string }[];
+        const targets = content<{ supported: boolean; devices: { id: string; booted?: boolean }[];
             apps: { id: string; folder: string; installsBundle: boolean }[] }>(
             await invoke(`${tool}_targets`, { folder: request.folder }));
         assert.equal(targets.supported, true);
-        assert.ok(targets.devices.some(target => target.id.toLowerCase() === device.toLowerCase()
-            && (target.booted || target.status === 'ready')), 'The selected iOS test target is ready');
+        const selected = targets.devices.find(target => target.id.toLowerCase() === device.toLowerCase());
+        assert.ok(selected, 'The selected iOS target appears in the current Xcode inventory');
         assert.ok(targets.apps.some(app => app.id === profile && app.folder === request.folder && app.installsBundle));
         await config.update('allowWrites', false, vscode.ConfigurationTarget.Global);
+        if (kind === 'ios-device') {
+            const { connection } = content<{ connection: { status: string; detail: string } }>(
+                await invoke('ferroui_ios_device_check', request));
+            assert.equal(connection.status, 'ready', connection.detail);
+        } else {
+            assert.equal(selected.booted, true, 'The selected iOS simulator must finish booting');
+        }
         assert.match((await invoke(`${tool}_run`, request)).content[0]?.text ?? '', /allowWrites/);
         await config.update('allowWrites', true, vscode.ConfigurationTarget.Global);
 

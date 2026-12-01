@@ -164,6 +164,36 @@ The runner starts an isolated X11 desktop, D-Bus session, and Orca profile. It u
 
 In **Visual designer**, select a full Linux replay and enable **Verify spoken Stages and Timeline during a full Linux replay**. The runner installs the speech tools and uses the selected VSIX. For release verification, use a package and test code from the same revision. [Replay an installed package in CI](#replay-an-installed-package-in-ci)
 
+## Verify mobile device workflows
+
+Run these checks from `editors/vscode` on the workspace host with the linked device toolchains. Use a device on which you can install and stop the fixture app. Start with **App Sessions → Open Mobile App → Check iOS Device** or **Check Android Device**. Point `CARGO_TARGET_DIR` at a test build cache on that host and keep the cache outside the checkout.
+
+The iOS check builds and signs Contact Review for the selected iPhone or iPad. Obtain the CoreDevice identifier from `xcrun devicectl list devices`. Use a development identity and a provisioning profile for that identity that includes the device. Point the debugger variable at a VS Code extensions directory containing LLDB DAP. [Build and debug on an iPhone or iPad](runtime.md#build-and-redeploy-from-cargo-on-an-iphone-or-ipad)
+
+```sh
+FERROUI_TEST_IOS_DEVICE="<CoreDevice identifier>" \
+FERROUI_TEST_IOS_DEVICE_MANAGED=native \
+FERROUI_TEST_IOS_DEVICE_BUNDLE_ID="<development bundle identifier>" \
+FERROUI_TEST_IOS_DEVICE_IDENTITY="<development certificate fingerprint>" \
+FERROUI_TEST_IOS_DEVICE_PROVISION="/path/to/ContactReview.mobileprovision" \
+FERROUI_TEST_IOS_DEBUG_EXTENSIONS="/path/to/vscode/extensions" \
+npm test
+```
+
+In a separate iOS run, start Contact Review independently with its loopback inspector. Set `FERROUI_TEST_IOS_DEVICE`, `FERROUI_TEST_IOS_DEVICE_BUNDLE_ID`, `FERROUI_TEST_IOS_DEVICE_ATTACH_PORT`, and `FERROUI_TEST_IOS_DEVICE_ATTACH_TOKEN`, then run `npm test`. Use the session's current port and keep the token out of shared logs. The test discovers `inetcat` or uses `FERROUI_TEST_IOS_DEVICE_INETCAT`. It checks authentication, screenshots, and a new connection to the same process after a workbench disconnect. [Connect the USB inspector](runtime.md#attach-to-an-independently-running-iphone-or-ipad-app)
+
+The Android check builds Service Review for the selected device. Use its serial from `adb devices -l` and the absolute path to the host's `adb`. [Build and debug on Android](runtime.md#build-and-redeploy-android-source-in-vs-code)
+
+```sh
+FERROUI_TEST_ANDROID_DEVICE="<ADB serial>" \
+FERROUI_TEST_ANDROID_ADB="/path/to/platform-tools/adb" \
+FERROUI_TEST_ANDROID_MANAGED=native \
+FERROUI_TEST_ANDROID_DEBUG_EXTENSIONS="/path/to/vscode/extensions" \
+npm test
+```
+
+Both source-build checks wait for the first native frame and hit an authored Rust breakpoint by sending native app input. They save Rust and XAML changes, verify the replacement generations and debugger handoff, and check that a failed build keeps the last accepted process and debugger. For the separate Android attachment and debugger check, replace `FERROUI_TEST_ANDROID_MANAGED=native` with `FERROUI_TEST_ANDROID_APK="/path/to/service-review.apk"` and supply its matching unstripped library with `FERROUI_TEST_ANDROID_DEBUG_SYMBOLS`. This run checks native frames, input, and Rust source mapping. It verifies that disconnect keeps the independently running app and removes only the connection's ADB forward. [Attach to an Android app](runtime.md#run-or-attach-an-android-app)
+
 ## Compare native preview performance
 
 Extract the `extension/bin` directories from the baseline and candidate VSIX packages for the same platform. On macOS and Linux, make both helpers executable if the archive tool removed those permissions. From `editors/vscode`, run the paired benchmark with the two directories.
