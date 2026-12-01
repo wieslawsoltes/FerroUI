@@ -1800,6 +1800,7 @@ def gate(options: argparse.Namespace) -> int:
         env["tdg"]["FERROUI_BENCH_FILTER"] = options.tdg_filter
     if options.surface == "metal":
         env["frames"]["GATE_SURFACE"] = "metal"
+        env["gauntlet"]["GATE_SURFACE"] = "metal"
     for suite in ("gauntlet", "frames"):
         if options.frames is not None:
             env[suite]["GATE_FRAMES"] = str(options.frames)
