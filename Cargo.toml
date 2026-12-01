@@ -771,6 +771,14 @@ opt-level = 3
 [profile.browser.package.read-fonts]
 opt-level = 3
 
+# `browser` with unwinding, for a module that links code which throws and catches exceptions (C++
+# compiled with -fwasm-exceptions, such as an engine that reports errors by throwing): with
+# `panic = "abort"` the link has exceptions disabled and fails. scripts/build-browser.sh --unwind
+# builds with it, and the input browser-unwind of the application workflow passes that option.
+[profile.browser-unwind]
+inherits = "browser"
+panic = "unwind"
+
 [patch.crates-io]
 # Pinned source hotfix for Graphite Metal's retained Objective-C objects.
 skia-bindings = { path = "external/rust-skia-bindings" }
