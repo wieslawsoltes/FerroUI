@@ -5,8 +5,8 @@ import * as vscode from 'vscode';
 import type { KeyboardFocus, KeyboardInput } from '../src/previewKeyboardProtocol';
 import { revision } from '../src/reloadProcess';
 import { RuntimeClient } from '../src/runtimeClient';
-import { localMcpEndpoint, type RuntimeMcpEndpoint } from '../src/runtimeMcp';
 import type { RuntimeNode, RuntimeProperty, RuntimeSource } from '../src/runtimeProtocol';
+import { openInstalledRuntimeAttachment, readInspectorReceipt } from './installedRuntimeAttachment';
 import { installedRuntimeDebug } from './installedRuntimeDebug';
 import { until } from './wait';
 
@@ -20,12 +20,12 @@ export async function verifyInstalledRuntime(workspace: vscode.WorkspaceFolder):
     let debug = debugName ? installedRuntimeDebug(rust, debugName) : undefined;
     let attachFailure: unknown;
     let tabs: vscode.Disposable | undefined;
+    let attachment: Awaited<ReturnType<typeof openInstalledRuntimeAttachment>> | undefined;
 
     const clients: RuntimeClient[] = [];
     async function inspector(pid: number) {
-        const endpoint = JSON.parse(await readFile(path.join(receipts!, `${pid}-inspector.json`), 'utf8')) as RuntimeMcpEndpoint;
-        assert.ok(localMcpEndpoint(endpoint.url) && /^[a-f0-9]{64}$/.test(endpoint.token));
-        const client = new RuntimeClient({ ...endpoint, expectedProcess: { pid } });
+        const { url, token } = await readInspectorReceipt(receipts!, pid);
+        const client = new RuntimeClient({ url, token, expectedProcess: { pid } });
         clients.push(client);
         return client;
     }
@@ -51,6 +51,10 @@ export async function verifyInstalledRuntime(workspace: vscode.WorkspaceFolder):
         const initialFrame = await screenshot(app);
         await vscode.commands.executeCommand('ferroui.openLiveApp');
         await until(() => Boolean(liveTab()));
+        const profile = process.env.FERROUI_TEST_INSTALLED_GESTURE_PROFILE;
+        if (profile && process.env.FERROUI_TEST_INSTALLED_GESTURES === '1') {
+            attachment = await openInstalledRuntimeAttachment(profile, receipts, pid, rust);
+        }
         await verifyWindowKeyboard(app);
         const tabChanges: string[] = [];
         tabs = vscode.window.tabGroups.onDidChangeTabs(({ opened, closed }) => {
@@ -106,6 +110,7 @@ export async function verifyInstalledRuntime(workspace: vscode.WorkspaceFolder):
         assert.equal(source.language, 'rust');
         assert.equal(source.revision, revision(Buffer.from(rust.getText())), 'The replacement inspector maps the saved RSX revision');
         await until(() => !processExists(pid));
+        await attachment?.verifyReplacement();
         if (debug) {
             // Continuing the replacement breakpoint identifies its current App Sessions target.
             await approve(updated);
@@ -124,11 +129,14 @@ export async function verifyInstalledRuntime(workspace: vscode.WorkspaceFolder):
         if (attachFailure !== undefined) throw attachFailure;
     } finally {
         tabs?.dispose();
-        await debug?.close();
-        clients.forEach(client => client.dispose());
-        await vscode.commands.executeCommand('ferroui.hotReload.stopAll');
-        const tab = liveTab();
-        if (tab) await vscode.window.tabGroups.close(tab);
+        try { await attachment?.close(); }
+        finally {
+            await debug?.close();
+            clients.forEach(client => client.dispose());
+            await vscode.commands.executeCommand('ferroui.hotReload.stopAll');
+            const tab = liveTab();
+            if (tab) await vscode.window.tabGroups.close(tab);
+        }
     }
 
     async function approve(app: RuntimeClient, withDebugger = true) {

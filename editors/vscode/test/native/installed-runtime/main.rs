@@ -121,6 +121,7 @@ fn inspect(window: &Ref<Window>, receipts: &std::path::Path) {
     let data = serde_json::json!({
         "url": format!("http://{}/mcp", server.address.unwrap()),
         "token": server.token.as_deref().unwrap(),
+        "executable": std::env::current_exe().unwrap(),
     });
     let temporary = receipts.join(format!("{pid}-inspector.tmp"));
     std::fs::write(&temporary, data.to_string()).unwrap();
