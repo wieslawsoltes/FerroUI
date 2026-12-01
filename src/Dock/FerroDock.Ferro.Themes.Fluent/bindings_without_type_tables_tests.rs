@@ -17,7 +17,7 @@ use ferroui_base::{
     threading::CancellationToken,
     BoxedValue, Ref,
 };
-use ferroui_controls::{AppBuilder, Application, Control, ContentControl, Window};
+use ferroui_controls::{AppBuilder, Application, Border, Control, ContentControl, Window};
 use ferroui_headless::{
     FerroHeadlessPlatformExtensions, FerroHeadlessPlatformOptions, FerroTestApplicationAttribute,
     FerroTestAssembly, HeadlessUnitTestSession,
@@ -115,8 +115,16 @@ fn the_active_tool_follows_the_tool_dock() {
         let control = ToolControl::new();
         control.set_data_context(Some(to_dockable_value(tool_dock.clone())));
         let _window = show(control.clone().upcast());
-        let Some(dockable) = control.get_visual_descendants().find_map(|v| v.cast::<DockableControl>()) else {
-            return Err(format!("no dockable control in the template (template: {})", control.template().is_some()));
+        // The dockable control of the content (in `PART_Border`), not those of the tab items.
+        let Some(border) = control
+            .get_visual_descendants()
+            .filter_map(|v| v.cast::<Border>())
+            .find(|b| b.name().as_deref() == Some("PART_Border"))
+        else {
+            return Err(format!("no PART_Border in the template (template: {})", control.template().is_some()));
+        };
+        let Some(dockable) = border.get_visual_descendants().find_map(|v| v.cast::<DockableControl>()) else {
+            return Err("no dockable control in PART_Border".to_string());
         };
         let before = dockable.data_context();
         if dockable_of(before.clone()).map(|d| d.id()).as_deref() != Some("first") {
