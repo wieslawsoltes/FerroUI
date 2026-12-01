@@ -170,7 +170,7 @@ def embedded_files(threshold: int) -> list[tuple[str, int, str]]:
 def duplicates() -> list[tuple[str, int, str]]:
     graphs = [
         (ROOT, ["-p", "control-catalog-browser", "--target", "wasm32-unknown-emscripten"], "browser"),
-        (ROOT, ["-p", "ferroui-desktop"], "desktop"),
+        (ROOT, ["-p", "ferroui-desktop", "--target", "all"], "desktop"),
     ]
     for component in sorted((ROOT / "components").iterdir()):
         if (component / "Cargo.toml").exists():
@@ -185,7 +185,7 @@ def duplicates() -> list[tuple[str, int, str]]:
         locked = ["--locked"] if directory == ROOT else []
         try:
             result = subprocess.run(
-                ["cargo", "tree", *locked, "-d", "-e", "normal", "--depth", "0", *arguments],
+                ["cargo", "tree", *locked, "-d", "-e", "normal,no-proc-macro", "--depth", "0", *arguments],
                 cwd=directory, capture_output=True, text=True,
             )
         finally:

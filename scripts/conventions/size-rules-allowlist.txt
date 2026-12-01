@@ -16,3 +16,4 @@ embedded src/FerroUI.Designer.Language/schema.rs src/FerroUI.Designer.Language/s
 # Crates in two versions (`--duplicates`).
 duplicate browser miniz_oxide | png 0.18.1 (through `image`, a dependency of the ControlCatalog sample alone) needs 0.8, flate2 1.1 (the dictionaries of the FerroBoard component the catalog shows) 0.9; no library of the framework has either
 duplicate FerroRibbon-browser roxmltree | fontconfig-parser of usvg's `system-fonts` takes 0.20 next to the workspace's 0.21; removed with `usvg` optional and no `system-fonts` on wasm32 (#1549, item 4)
+duplicate desktop windows-link | windows 0.61 (sysinfo of the About dialog of ferroui-dialogs, on Windows) takes 0.1, libloading 0.2; a crate of link attributes with no code of its own

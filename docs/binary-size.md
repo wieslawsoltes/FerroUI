@@ -2252,6 +2252,7 @@ Each pattern was searched for in the whole repository. What was fixed is in the 
 | System feature on wasm32 | `usvg` `system-fonts` in FerroRibbon | 0.77 MB of code | item 4 |
 | Duplicate versions | roxmltree 0.20 / 0.21 (FerroRibbon) | | item 4 |
 | Duplicate versions | miniz_oxide 0.8 / 0.9 (ControlCatalog sample only) | | kept: `png` of the sample's `image` needs 0.8 |
+| Duplicate versions | windows-link 0.1 / 0.2 (desktop, Windows) | | kept: link attributes, no code |
 | Generic per call site | `dynamic`, `ComponentHost::set_view` | 0.45 MB, 54.9 kB | non-generic cores (item 6) |
 | Generic per call site | `<Application as Subclassable<App>>` | 140 kB | kept: the application's own overrides, once per application |
 | Monolithic builder | dock JSON serializer `create_serializer` | 175 kB | shared property lists (item 5) |
