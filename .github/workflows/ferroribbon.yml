@@ -78,8 +78,26 @@ jobs:
       - name: Windows build settings
         if: runner.os == 'Windows'
         run: echo "BINDGEN_EXTRA_CLANG_ARGS=-D_ALLOW_COMPILER_AND_STL_VERSION_MISMATCH" >> "$GITHUB_ENV"
+      # With the SVG icons, whose decoder and its tests are behind the feature `svg-icons`; the
+      # browser sample builds the crate without it (#1549, item 4).
       - name: Test the libraries and their consumers
-        run: ${{ matrix.wrapper }} cargo test --locked --no-fail-fast
+        run: ${{ matrix.wrapper }} cargo test --locked --no-fail-fast --features ferroribbon/svg-icons
+      - name: The library without SVG icons (the default)
+        run: ${{ matrix.wrapper }} cargo check --locked -p ferroribbon
+      # The browser's text services (src/FerroRibbon.Platform/browser_text.js) against the parity
+      # table of the desktop backend (tests/fixtures/browser-text-parity.json): in JavaScriptCore
+      # with the system's ICU data on macOS, and the collation in Node.js on Linux, whose ICU data
+      # has other number symbols for some locales than the data of macOS.
+      - name: Browser text parity (JavaScriptCore)
+        if: ${{ !cancelled() && runner.os == 'macOS' }}
+        run: /System/Library/Frameworks/JavaScriptCore.framework/Versions/Current/Helpers/jsc -m tests/browser/browser_text_parity.mjs
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        if: ${{ !cancelled() && runner.os == 'Linux' }}
+        with:
+          node-version: '24'
+      - name: Browser text parity (Node.js)
+        if: ${{ !cancelled() && runner.os == 'Linux' }}
+        run: node --version && node -p process.versions.icu && node tests/browser/browser_text_parity.mjs --collation-only
       # These two build a rendering backend, with Skia.
       - name: Test the sample and the native probe
         if: ${{ !cancelled() }}

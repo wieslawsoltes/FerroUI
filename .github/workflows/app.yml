@@ -51,6 +51,12 @@ on:
         description: Features of the browser package (`--features` of scripts/build-browser.sh).
         type: string
         default: ''
+      browser-unwind:
+        description: >
+          Build the browser module with the `browser-unwind` profile (`--unwind` of
+          scripts/build-browser.sh), for a package that links code which throws exceptions.
+        type: boolean
+        default: false
       browser-script:
         description: >
           Commands run after the site is built and before it is uploaded (bash, in the root of the
@@ -250,10 +256,11 @@ jobs:
         env:
           PACKAGE: ${{ inputs.browser-package }}
           FEATURES: ${{ inputs.browser-features }}
+          UNWIND: ${{ inputs.browser-unwind && '1' || '' }}
         run: |
           site="$GITHUB_WORKSPACE/target/site"
           FERROUI_BROWSER_WORKSPACE="$GITHUB_WORKSPACE" FerroUI/scripts/build-browser.sh "$PACKAGE" \
-            --out "$site" ${FEATURES:+--features "$FEATURES"}
+            --out "$site" ${FEATURES:+--features "$FEATURES"} ${UNWIND:+--unwind}
           echo "dir=$site" >> "$GITHUB_OUTPUT"
       - name: Script
         if: inputs.browser-script != ''
@@ -295,16 +302,17 @@ jobs:
         env:
           PACKAGE: ${{ inputs.browser-package }}
           FEATURES: ${{ inputs.browser-features }}
+          PROFILE: ${{ inputs.browser-unwind && 'browser-unwind' || 'browser' }}
         run: |
           out="$GITHUB_WORKSPACE/target/size-report"
           mkdir -p "$out"
           config=()
           grep -qsF "FerroUI/.cargo/config.toml" .cargo/config.toml || config=(--config FerroUI/.cargo/config.toml)
           name="${PACKAGE//-/_}"
-          cargo rustc --locked --profile browser --target wasm32-unknown-emscripten "${config[@]}" \
+          cargo rustc --locked --profile "$PROFILE" --target wasm32-unknown-emscripten "${config[@]}" \
             -p "$PACKAGE" --bin "$PACKAGE" ${FEATURES:+--features "$FEATURES"} \
             -- -C link-arg=--profiling-funcs "-Clink-arg=-Wl,--Map=$out/$name.map"
-          cp "${CARGO_TARGET_DIR:-target}/wasm32-unknown-emscripten/browser/$name.wasm" "$out/$name.named.wasm"
+          cp "${CARGO_TARGET_DIR:-target}/wasm32-unknown-emscripten/$PROFILE/$name.wasm" "$out/$name.named.wasm"
           # llvm-cxxfilt of the Emscripten SDK demangles the names.
           PATH="$EMSDK/upstream/bin:$PATH" python3 -I FerroUI/scripts/browser/wasm-size-report.py \
             "$out/$name.named.wasm" --map "$out/$name.map" --top 40 --functions 40 --data 40 --marginal > "$out/report.md"
