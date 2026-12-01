@@ -31,7 +31,7 @@ on:
         type: boolean
         default: false
       installed-vsix-artifact-run:
-        description: Replay the VSIX from this completed Visual designer run ID
+        description: Replay the uploaded VSIX from this Visual designer run ID
         type: string
         default: ''
       installed-vsix-repackage-editor:
@@ -298,6 +298,7 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
           PACKAGE_RUN: ${{ inputs.installed-vsix-artifact-run }}
+          PACKAGE_NAME: ferroui-vsix-${{ runner.os }}-${{ runner.arch }}
         run: |
           if [[ ! "$PACKAGE_RUN" =~ ^[1-9][0-9]*$ ]]; then
             echo 'Enter a numeric Visual designer run ID.' >&2
@@ -305,18 +306,27 @@ jobs:
           fi
           source=$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$PACKAGE_RUN")
           if ! revision=$(jq -er --arg repo "$GITHUB_REPOSITORY_ID" '
-            select(.status == "completed" and .event == "workflow_dispatch"
-              and .path == ".github/workflows/designer.yml" and (.head_repository.id | tostring) == $repo)
+            select(.event == "workflow_dispatch" and .path == ".github/workflows/designer.yml"
+              and (.head_repository.id | tostring) == $repo)
             | .head_sha | select(test("^[0-9a-f]{40}$"))' <<< "$source"); then
-            echo 'Select a completed manual Visual designer run from this repository.' >&2
+            echo 'Select a manual Visual designer run from this repository.' >&2
             exit 1
           fi
-          printf 'sha=%s\n' "$revision" >> "$GITHUB_OUTPUT"
+          artifacts=$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$PACKAGE_RUN/artifacts?name=$PACKAGE_NAME")
+          if ! artifact=$(jq -er --arg name "$PACKAGE_NAME" --arg sha "$revision" '
+            [.artifacts[] | select(.name == $name and .workflow_run.head_sha == $sha
+              and .expired == false and .size_in_bytes > 0) | .id]
+            | select(length == 1) | .[0] | select(type == "number" and . > 0)' <<< "$artifacts"); then
+            echo "Package $PACKAGE_NAME is unavailable from run $PACKAGE_RUN." >&2
+            exit 1
+          fi
+          printf 'sha=%s\nartifact=%s\n' "$revision" "$artifact" >> "$GITHUB_OUTPUT"
       - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
         with:
           github-token: ${{ github.token }}
           run-id: ${{ inputs.installed-vsix-artifact-run }}
-          name: ferroui-vsix-${{ runner.os }}-${{ runner.arch }}
+          artifact-ids: ${{ steps.package-source.outputs.artifact }}
+          merge-multiple: true
           path: ${{ runner.temp }}/ferroui-package
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
@@ -360,12 +370,13 @@ jobs:
           RETAINED_VSIX: ${{ runner.temp }}/ferroui-package/ferroui-designer.vsix
           CANDIDATE_VSIX: ${{ inputs.installed-vsix-repackage-editor && format('{0}/ferroui-package/editor-candidate.vsix', runner.temp) || '' }}
           PACKAGE_RUN: ${{ inputs.installed-vsix-artifact-run }}
+          PACKAGE_ARTIFACT: ${{ steps.package-source.outputs.artifact }}
           PACKAGE_SHA: ${{ steps.package-source.outputs.sha }}
         run: |
           node --input-type=module <<'JS'
           import { createHash } from 'node:crypto';
           import { appendFile, readFile } from 'node:fs/promises';
-          const { RETAINED_VSIX, CANDIDATE_VSIX, PACKAGE_RUN, PACKAGE_SHA, GITHUB_SHA, GITHUB_STEP_SUMMARY, GITHUB_OUTPUT } = process.env;
+          const { RETAINED_VSIX, CANDIDATE_VSIX, PACKAGE_RUN, PACKAGE_ARTIFACT, PACKAGE_SHA, GITHUB_SHA, GITHUB_STEP_SUMMARY, GITHUB_OUTPUT } = process.env;
           const digest = async path => createHash('sha256').update(await readFile(path)).digest('hex');
           const retainedDigest = await digest(RETAINED_VSIX);
           const testedVsix = CANDIDATE_VSIX || RETAINED_VSIX;
@@ -377,6 +388,7 @@ jobs:
             '| --- | --- |',
             `| Mode | ${CANDIDATE_VSIX ? 'Current editor with retained native helpers' : 'Unchanged retained package'} |`,
             `| Package run | ${PACKAGE_RUN} |`,
+            `| Package artifact | ${PACKAGE_ARTIFACT} |`,
             `| Native helper revision | ${PACKAGE_SHA} |`,
             `| Editor revision | ${CANDIDATE_VSIX ? GITHUB_SHA : PACKAGE_SHA} |`,
             `| Test revision | ${GITHUB_SHA} |`,

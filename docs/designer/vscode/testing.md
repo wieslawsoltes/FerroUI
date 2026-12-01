@@ -66,7 +66,7 @@ On Windows with MSVC 14.52, set `LIBCLANG_PATH` to the LLVM `bin` directory for 
 
 ### Replay an installed package in CI
 
-In **Visual designer**, choose the runner that matches the package. Set **Replay the VSIX from this completed Visual designer run ID** to the numeric ID of a manual run in this repository. The replay downloads that run's platform VSIX and tests it in minimum and current stable VS Code with the fixtures from the selected branch. The job summary reports the package revision, test revision, and VSIX SHA-256. Use matching revisions for release verification. [Visual designer workflow](../../../.github/workflows/designer.yml)
+In **Visual designer**, choose the runner that matches the package. Set **Replay the uploaded VSIX from this Visual designer run ID** to the numeric ID of a manual run in this repository. Start the replay when that platform's VSIX appears in the source run's artifacts. The replay tests it in minimum and current stable VS Code with the fixtures from the selected branch. The job summary reports the artifact ID, package revision, test revision, and VSIX SHA-256. Use matching revisions for release verification. [Visual designer workflow](../../../.github/workflows/designer.yml)
 
 The full replay covers installed previews, source operations, cross-view placement, and keyboard editing using the bundled native helpers. Choose `placement` for a retained package that predates the destination picker or the current Outline, Stages, and Timeline checks. This mode exercises the five original mouse routes, exact Undo, and Escape in both XAML and Rust while still running the installed preview checks. Set `FERROUI_TEST_INSTALLED_GESTURES=placement` to use the same mode locally.
 
