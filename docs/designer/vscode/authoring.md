@@ -14,6 +14,8 @@ Start with a view you can render, then use the same source buffer for text edits
 
 ![Review the generated files for a new XAML project in VS Code](../images/vscode-project-review.png)
 
+To start an app against a development preview of FerroUI, choose its source checkout. **Published FerroUI** pins the crates.io version shown in the picker.
+
 Starters generated against a current source checkout register hot reload with the extension. Use **Run Target** for the managed process. In the XAML starter, the generated `src/reload.rs` watches the compiled view and reloads changes inside its existing window. [Run a managed app](runtime.md#hot-reload-and-debug-the-running-application)
 
 Use **FerroUI: Check Project Toolchain** to check Cargo, the active compiler, the Rust version required by the starter, and installed target libraries. For an existing package, right-click its binary under **Project → Cargo** and choose **Check Cargo Target**. That check reads the package’s Rust requirement and configured Cargo executable. [Project setup with MCP](reference.md#create-a-project-with-mcp)
