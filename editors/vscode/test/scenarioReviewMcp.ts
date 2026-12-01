@@ -1,13 +1,10 @@
 import { strict as assert } from 'node:assert';
-import { execFile } from 'node:child_process';
 import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import * as path from 'node:path';
-import { promisify } from 'node:util';
 import * as vscode from 'vscode';
 import type { ScenarioReport } from '../src/scenarioRunner';
 import type { McpFixture } from './mcp';
-
-const run = promisify(execFile);
+import { makeScenarioReviewBranch } from './scenarioReviewFixture';
 
 export async function verifyBranchReview({ invoke, content }: Pick<McpFixture, 'invoke' | 'content'>,
     root: vscode.Uri, source: Uint8Array, accepted: Uint8Array): Promise<void> {
@@ -21,17 +18,7 @@ export async function verifyBranchReview({ invoke, content }: Pick<McpFixture, '
     await writeFile(view, source);
     const definition = await readFile(path.join(root.fsPath, suite));
     await writeFile(scenario, definition);
-    const git = async (...args: string[]) => (await run('git', [
-        '-c', 'user.name=FerroUI Test', '-c', 'user.email=tests@example.invalid',
-        '-c', 'commit.gpgSign=false', '-c', 'core.autocrlf=false', '-c', `core.hooksPath=${path.join(folder, 'no-hooks')}`, ...args,
-    ], { cwd: folder, windowsHide: true })).stdout.trim();
-    await git('init', '-q', '--initial-branch=main');
-    await git('add', '.');
-    await git('commit', '-qm', 'Accept the initial image');
-    const fork = await git('rev-parse', 'HEAD');
-    await git('branch', 'review');
-    await git('commit', '-q', '--allow-empty', '-m', 'Advance main');
-    await git('switch', '-q', 'review');
+    const fork = await makeScenarioReviewBranch(folder, [view, scenario, baseline]);
 
     const update = new TextDecoder().decode(source).replace('#E4EEE8', '#823E40');
     await writeFile(view, update);

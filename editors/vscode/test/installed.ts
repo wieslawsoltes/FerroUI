@@ -15,6 +15,7 @@ import { verifyHostedPreview } from './hostedPreview';
 import { verifyInstalledGestures } from './installedGestures';
 import { verifyInstalledProjectCargoTask, verifyInstalledProjectSetup } from './installedProjectSetup';
 import { verifyInstalledRuntime } from './installedRuntime';
+import { verifyInstalledScenarioReview } from './installedScenarioReview';
 import { reviewStateSource } from './rsxStatesMcp';
 import { until } from './wait';
 import type { PaletteSheet, StyleCatalog } from '../src/stylesProtocol';
@@ -302,6 +303,7 @@ export async function run(): Promise<void> {
         await verifyInstalledProjectCargoTask(workspace);
         if (gestureProfile && process.env.FERROUI_TEST_INSTALLED_GESTURES === '1') {
             await verifyInstalledProjectSetup(gestureProfile, workspace, native);
+            await verifyInstalledScenarioReview(gestureProfile, workspace);
         }
     } finally {
         native.dispose();

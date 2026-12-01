@@ -112,6 +112,10 @@ Run the full installed check with `FERROUI_TEST_INSTALLED_GESTURES=1`. The proje
 
 The installed runtime check uses its warmed fixture to run **Run Cargo Binary** through the VS Code task service. It verifies that the task starts, the chosen binary writes its receipt, and the task exits successfully. [Test the installed extension with a running app](#test-the-installed-extension-with-a-running-app)
 
+### Check Scenario Review in the installed workbench
+
+The full installed check also starts from an empty baseline directory. In **Testing**, it runs a XAML scenario with native text input and accessibility assertions, an RSX scenario, and a prototype journey through two stages and an overlay. It approves the native screenshots through **Baseline Review**. The XAML test checks a real Git merge base, opens the overlay and difference views, rejects a stale approval, and reruns the scenario successfully after approval. [Review and approve a screenshot](#review-and-approve-a-screenshot)
+
 ### Check keyboard editing in Timeline
 
 Open **Timeline** for [ClipSequence.xaml](../samples/ClipSequence.xaml) or the `forecast` invocation in [animation_view.rs](../../../editors/vscode/test/fixtures/animation_view.rs). Focus the playhead and press Home, then Right. The position advances by one frame and its accessible value reports seconds. With a desktop screen reader, also try its increment and decrement actions.

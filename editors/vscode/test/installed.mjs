@@ -65,6 +65,11 @@ for (const [version, supplied] of [[minimum, process.env.FERROUI_TEST_VSCODE_MIN
             await cp(join(toolkit, 'docs/designer/samples/scenarios/Baselines/status.png'), join(workspace, 'PlacementBadge.png'));
             await cp(join(toolkit, 'docs/designer/samples/ClipSequence.xaml'), join(workspace, 'ClipSequence.xaml'));
         }
+        if (gestureMode === '1') {
+            for (const file of ['status.rs', 'status.ferroui-scenario.json']) {
+                await cp(join(toolkit, 'docs/designer/samples/scenarios', file), join(workspace, file));
+            }
+        }
         if (runtimeEnabled) runtime = await prepareInstalledRuntime(workspace, sandbox, toolkit, Boolean(debuggerPath));
         const contributes = debuggerPath ? {
             breakpoints: [{ language: 'rust' }],
@@ -87,6 +92,8 @@ for (const [version, supplied] of [[minimum, process.env.FERROUI_TEST_VSCODE_MIN
             extensionTestsPath: join(extension, 'dist/installed-test.js'),
             extensionTestsEnv: {
                 FERROUI_TEST_INSTALLED_ROOT: extensions, ...runtime?.environment,
+                // The scenario fixture uses its own Git repository and config.
+                ...(gestureMode === '1' ? { GIT_CONFIG_COUNT: '0' } : {}),
                 ...(gesturesEnabled ? {
                     FERROUI_TEST_INSTALLED_GESTURE_PROFILE: profile, FERROUI_TEST_INSTALLED_GESTURES: gestureMode,
                 } : {}),
