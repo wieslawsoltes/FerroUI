@@ -201,6 +201,21 @@ fn features(options: &TextShaperOptions) -> Vec<progpu_native_text_feature> {
         .collect()
 }
 
+/// The engine's glyph flags unsafe-to-break (0x01) and unsafe-to-concat (0x02), HarfBuzz's values,
+/// as the framework's concatenation flags of a glyph.
+fn concat_flags(flags: u32) -> u8 {
+    const UNSAFE_TO_BREAK: u32 = 0x01;
+    const UNSAFE_TO_CONCAT: u32 = 0x02;
+    let mut byte = 0;
+    if flags & UNSAFE_TO_BREAK != 0 {
+        byte |= ShapedBuffer::UNSAFE_TO_BREAK;
+    }
+    if flags & UNSAFE_TO_CONCAT != 0 {
+        byte |= ShapedBuffer::UNSAFE_TO_CONCAT;
+    }
+    byte
+}
+
 /// A text shaper on the OpenType shaper of the engine.
 #[derive(Default)]
 pub struct ProGpuTextShaper;
@@ -307,6 +322,12 @@ impl ITextShaperImpl for ProGpuTextShaper {
             request.language = language_tag(culture);
             request.direction = if (bidi_level & 1) == 0 { PROGPU_NATIVE_TEXT_DIRECTION_LEFT_TO_RIGHT } else { PROGPU_NATIVE_TEXT_DIRECTION_RIGHT_TO_LEFT } as u32;
             request.cluster_level = PROGPU_NATIVE_TEXT_CLUSTER_MONOTONE_GRAPHEMES as u32;
+            // The glyphs' unsafe-to-concat flags (unsafe-to-break comes with every shaping), which
+            // the framework needs to shape an edited text again only around the edit
+            // (`TextShaper::shape_edited_text`).
+            if options.produce_concat_flags() {
+                request.buffer_flags |= PROGPU_NATIVE_TEXT_BUFFER_PRODUCE_UNSAFE_TO_CONCAT as u32;
+            }
 
             // SAFETY: plain data, sized for the call.
             let mut requirements: progpu_native_text_shape_requirements = unsafe { core::mem::zeroed() };
@@ -371,6 +392,10 @@ impl ITextShaperImpl for ProGpuTextShaper {
                 }
 
                 shaped_buffer.set(index, GlyphInfo::with_offset(glyph_index, glyph_cluster, glyph_advance, glyph_offset));
+            }
+
+            if options.produce_concat_flags() {
+                shaped_buffer.set_concat_flags(glyphs[..count].iter().map(|glyph| concat_flags(glyph.flags)).collect());
             }
 
             shaped_buffer

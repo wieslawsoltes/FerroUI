@@ -47,6 +47,8 @@ mod geometry_tests;
 #[cfg(test)]
 mod platform_tests;
 #[cfg(test)]
+mod shaping_edit_tests;
+#[cfg(test)]
 mod tests;
 #[cfg(test)]
 mod text_draw_tests;
