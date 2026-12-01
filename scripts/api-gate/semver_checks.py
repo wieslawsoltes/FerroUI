@@ -5,7 +5,7 @@
 Within a minor version (0.5) the public API of the published crates only grows. This script runs
 `cargo semver-checks` for every published crate that the baseline release has, with the release
 type `minor` (additions allowed, nothing removed or changed). While the workspace is at a preview of
-the next minor version (0.6.0-preview.1 after the baseline 0.5.0) it compares nothing: the previews
+the next minor version (0.7.0-preview.1 after the baseline 0.6.0) it compares nothing: the previews
 may change any part of the API (docs/release.md, "Version scheme"), and the release that starts the
 minor version moves the baseline to it.
 
@@ -249,8 +249,8 @@ def workspace_version():
 
 
 def is_next_minor_preview(version):
-    """Whether `version` is a preview of a minor version after the baseline's (0.6.0-preview.1 after
-    0.5.0), which may change any part of the API."""
+    """Whether `version` is a preview of a minor version after the baseline's (0.7.0-preview.1 after
+    0.6.0), which may change any part of the API."""
     core, _, pre = version.partition("-")
     return bool(pre) and tuple(map(int, core.split(".")[:2])) > tuple(map(int, BASELINE_VERSION.split(".")[:2]))
 
