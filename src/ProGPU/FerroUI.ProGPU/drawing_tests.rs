@@ -230,3 +230,72 @@ fn the_relative_transform_of_a_brush_acts_on_the_unit_square() {
     assert!(is_bluish(left), "the left of the mirrored gradient: {left:?}");
     assert!(is_reddish(right), "the right of the mirrored gradient: {right:?}");
 }
+
+#[test]
+fn an_opaque_rectangle_on_whole_pixels_keeps_the_order_of_drawing() {
+    // The engine draws an opaque rectangle on whole pixels as its exact quad without blending:
+    // what is drawn before it is covered, what is drawn after it is over it, the clip of its
+    // scope holds, and a rectangle off the pixels or a translucent one is drawn with coverage.
+    let Some(device) = device() else { return };
+    let red = solid(255, 0, 0);
+    let blue = solid(0, 0, 255);
+    let green = solid(0, 255, 0);
+    let half_red = Rc::new(ImmutableSolidColorBrush::new(Color::from_argb(128, 255, 0, 0)));
+    let pixels = render(&device, |context| {
+        let fill = |context: &mut ProGpuDrawingContext, brush: &Rc<ImmutableSolidColorBrush>, rect: Rect| {
+            context.draw_rectangle(Some(brush.as_ref() as &dyn IBrush), None, RoundedRect::from(rect), &BoxShadows::default());
+        };
+        fill(context, &red, Rect::new(0.0, 0.0, 48.0, 48.0));
+        fill(context, &blue, Rect::new(8.0, 8.0, 32.0, 32.0));
+        fill(context, &green, Rect::new(16.0, 16.0, 8.0, 8.0));
+        context.push_clip(Rect::new(48.0, 0.0, 24.0, 24.0));
+        fill(context, &blue, Rect::new(40.0, 0.0, 48.0, 48.0));
+        context.pop_clip();
+        context.set_transform(Matrix::create_scale(2.0, 2.0));
+        fill(context, &blue, Rect::new(4.0, 30.0, 4.0, 4.0));
+        context.set_transform(Matrix::IDENTITY);
+        fill(context, &half_red, Rect::new(56.0, 56.0, 16.0, 16.0));
+        fill(context, &blue, Rect::new(80.5, 80.0, 8.0, 8.0));
+        context.push_opacity(0.5, Some(Rect::new(0.0, 80.0, 16.0, 16.0)));
+        fill(context, &blue, Rect::new(0.0, 80.0, 16.0, 16.0));
+        context.pop_opacity();
+    });
+    assert_eq!([255, 0, 0, 255], pixel(&pixels, 4, 4), "drawn before, outside");
+    assert_eq!([0, 0, 255, 255], pixel(&pixels, 10, 10), "the opaque rectangle over what was drawn before");
+    assert_eq!([0, 255, 0, 255], pixel(&pixels, 20, 20), "drawn after, over it");
+    assert_eq!([0, 0, 255, 255], pixel(&pixels, 60, 10), "inside the clip");
+    assert_eq!([255, 255, 255, 255], pixel(&pixels, 60, 30), "outside the clip");
+    assert_eq!([255, 0, 0, 255], pixel(&pixels, 44, 30), "outside the clip, drawn before");
+    assert_eq!([0, 0, 255, 255], pixel(&pixels, 12, 64), "under a scale, on whole pixels");
+    let blended = pixel(&pixels, 64, 64);
+    assert!(blended[1] > 100 && blended[1] < 160 && blended[0] == 255, "a translucent rectangle blends: {blended:?}");
+    let faded = pixel(&pixels, 8, 88);
+    assert!(faded[0] > 100 && faded[0] < 160 && faded[2] == 255, "under an opacity, it is drawn into the layer: {faded:?}");
+    let edge = pixel(&pixels, 80, 84);
+    assert!(edge[0] > 100 && edge[0] < 160 && edge[2] == 255, "a rectangle off the pixels is antialiased: {edge:?}");
+}
+
+#[test]
+fn many_clipped_clears_in_one_frame_keep_their_order() {
+    // Each clear replaces the pixels of its clip in the order of drawing; thousands of them in
+    // one frame are drawn inside the pass of the target.
+    let Some(device) = device() else { return };
+    let blue = solid(0, 0, 255);
+    let pixels = render(&device, |context| {
+        for index in 0..2000 {
+            let x = f64::from(index % 12) * 8.0;
+            let y = f64::from((index / 12) % 12) * 8.0;
+            context.push_clip(Rect::new(x, y, 8.0, 8.0));
+            context.clear(if index % 2 == 0 { Color::from_rgb(255, 0, 0) } else { Color::from_rgb(0, 255, 0) });
+            context.pop_clip();
+        }
+        context.draw_rectangle(Some(blue.as_ref() as &dyn IBrush), None, RoundedRect::from(Rect::new(0.0, 0.0, 8.0, 8.0)), &BoxShadows::default());
+    });
+    // 2000 clears over 144 cells: cell i was last cleared by clear 1872 + i (i < 128) or 1728 + i.
+    for cell in 1..144u32 {
+        let last = if cell < 128 { 1872 + cell } else { 1728 + cell };
+        let expected = if last % 2 == 0 { [255, 0, 0, 255] } else { [0, 255, 0, 255] };
+        assert_eq!(expected, pixel(&pixels, (cell % 12) * 8 + 4, (cell / 12) * 8 + 4), "cell {cell}");
+    }
+    assert_eq!([0, 0, 255, 255], pixel(&pixels, 4, 4), "drawn after the clears");
+}
