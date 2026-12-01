@@ -12,6 +12,7 @@ import { asRange, sourceOf } from '../src/textDocument';
 import type { CurvePoint, TimelineProgram } from '../src/timelineProtocol';
 import { isInside } from '../src/workspacePaths';
 import { verifyHostedPreview } from './hostedPreview';
+import { verifyInstalledDesignReview } from './installedDesignReview';
 import { verifyInstalledGestures } from './installedGestures';
 import { verifyInstalledProjectCargoTask, verifyInstalledProjectSetup } from './installedProjectSetup';
 import { verifyInstalledRuntime } from './installedRuntime';
@@ -304,6 +305,7 @@ export async function run(): Promise<void> {
         if (gestureProfile && process.env.FERROUI_TEST_INSTALLED_GESTURES === '1') {
             await verifyInstalledProjectSetup(gestureProfile, workspace, native);
             await verifyInstalledScenarioReview(gestureProfile, workspace);
+            await verifyInstalledDesignReview(gestureProfile, workspace);
         }
     } finally {
         native.dispose();

@@ -120,6 +120,10 @@ The installed runtime check uses its warmed fixture to run **Run Cargo Binary** 
 
 The full installed check also starts from an empty baseline directory. In **Testing**, it runs a XAML scenario with native text input and accessibility assertions, an RSX scenario, and a prototype journey through two stages and an overlay. It approves the native screenshots through **Baseline Review**. The XAML test checks a real Git merge base, opens the overlay and difference views, rejects a stale approval, and reruns the scenario successfully after approval. [Review and approve a screenshot](#review-and-approve-a-screenshot)
 
+### Check Design Handoff and token review in the installed workbench
+
+The full installed workbench run filters for a design asset, opens its import action with Tab and Enter, and verifies the copied bytes. After the import, focus moves to the placement action on the same row. The run refreshes a changed mapping and a changed DTCG value and verifies that the refresh action keeps keyboard focus. [Review design handoff](authoring.md#review-design-handoff) · [Review a token conversion](authoring.md#review-a-design-token-conversion)
+
 ### Check Prototype Player in the installed workbench
 
 The full installed renderer check opens a saved Stage Set, restores its graph, and starts the flow from **Prototype**. It follows native keyboard focus through two screens and a modal, closes the modal with Escape, and exits to the flow's play button. The stage set and all three source documents are checked for changes after playback. [Operate a native prototype](motion.md#operate-a-native-prototype)

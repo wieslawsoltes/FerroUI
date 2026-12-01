@@ -1,5 +1,6 @@
 import type { TokenReviewState } from '../src/designTokenProtocol';
 import { create, element, iconButton } from './dom';
+import { bindReviewAction, setReviewActionDisabled } from './reviewAction';
 
 declare function acquireVsCodeApi(): { postMessage(message: object): void };
 
@@ -8,7 +9,7 @@ const mappings = element('token-mappings');
 const issues = element('token-issue-list');
 const button = (name: string) => element<HTMLButtonElement>(`token-${name}`);
 for (const action of ['candidate', 'refresh', 'scale', 'save']) {
-    button(action).addEventListener('click', () => vscode.postMessage({ type: action }));
+    bindReviewAction(button(action), () => vscode.postMessage({ type: action }));
 }
 
 let revision = -1;
@@ -21,14 +22,14 @@ window.addEventListener('message', ({ data }: MessageEvent<TokenReviewState>) =>
     const counts = `${data.mappingRows.length} mapped · ${data.issues.length} skipped`;
     element('token-status').textContent = data.ready ? counts : data.busy ? 'Preparing token review…' : '';
     element('token-report').setAttribute('aria-busy', String(data.busy));
-    button('candidate').disabled = data.busy || !data.ready;
-    button('refresh').disabled = data.busy;
+    setReviewActionDisabled(button('candidate'), data.busy || !data.ready);
+    setReviewActionDisabled(button('refresh'), data.busy);
     button('scale').hidden = data.direction !== 'import';
-    button('scale').disabled = data.busy || !data.current;
-    button('save').disabled = data.busy || !data.current || data.mappingRows.length === 0;
+    setReviewActionDisabled(button('scale'), data.busy || !data.current);
+    setReviewActionDisabled(button('save'), data.busy || !data.current || data.mappingRows.length === 0);
     const canEdit = !data.busy && data.current;
     if (revision !== data.mappingRevision) { renderRows(data); revision = data.mappingRevision; }
-    for (const edit of document.querySelectorAll<HTMLButtonElement>('[data-token-edit]')) edit.disabled = !canEdit;
+    for (const edit of document.querySelectorAll<HTMLButtonElement>('[data-token-edit]')) setReviewActionDisabled(edit, !canEdit);
 });
 
 function renderRows(data: TokenReviewState): void {
@@ -64,12 +65,16 @@ function renderRows(data: TokenReviewState): void {
     mappings.replaceChildren(mapped);
     issues.replaceChildren(skipped);
     element('token-issues').hidden = data.issues.length === 0;
-    if (focused !== undefined) [...document.querySelectorAll<HTMLButtonElement>('[data-token-edit]')]
-        .find(edit => edit.dataset.tokenEdit === focused)?.focus();
+    if (focused !== undefined) {
+        const edit = [...document.querySelectorAll<HTMLButtonElement>('[data-token-edit]')]
+            .find(edit => edit.dataset.tokenEdit === focused);
+        (edit ?? button('refresh')).focus({ preventScroll: true });
+    }
 }
 
 function editButton(path: string): HTMLButtonElement {
-    const edit = iconButton('edit', `Edit mapping for ${path}`, () => vscode.postMessage({ type: 'edit', path }));
+    const edit = iconButton('edit', `Edit mapping for ${path}`);
+    bindReviewAction(edit, () => vscode.postMessage({ type: 'edit', path }));
     edit.dataset.tokenEdit = path;
     return edit;
 }

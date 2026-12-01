@@ -714,6 +714,8 @@ Save a reusable, single-root XAML fragment under `.ferroui/toolbox` in the works
 2. Read the **Tokens** review beside the generated source. Each row shows the token path, XAML resource key, type, and conversions that affected its value. Use the pencil next to a mapping to rename a key or path and choose an applicable representation. The review identifies skipped entries and their reasons.
 3. Use the ruler icon to set **Logical pixels per rem** when the file uses `rem`. Review the new values and choose the disk icon to create the reviewed file at a new workspace path. If you edit the source during review, use **Refresh from source** before saving. The code icon reopens the generated source.
 
+Use Tab to reach a review action and Enter to run it. The toolbar keeps keyboard focus through a refresh. When a token mapping is updated, the editor returns to its mapping action when that action is still available.
+
 In Designer Studio, open **Project** and choose **Review design tokens**. Use the folder icon to import or the source icon to export the active XAML dictionary. Select a mapping in the toolbar, edit its key, path, or representation, and choose the check icon to update the review. Save the generated source with the disk icon. The save picker creates a new local file after checking the reviewed source again.
 
 | DTCG type | XAML resource |
@@ -773,6 +775,8 @@ Pair an external component ID or link with a FerroUI control or authored definit
 3. Filter mappings by name, external ID, type, or target. A control row shows its Toolbox mapping and a source excerpt. A definition row opens its source or its native Library scope. An asset transfer shows its source, destination, and byte count. Hover over the transfer to see the full paths.
 4. Use the download or upload icon to copy a reviewed asset. Use the plus icon to choose where to insert a mapped control or raster relative to the selected Outline control. Each placement is one Undo step in its authored XAML or Rust buffer. A binary copy creates a separate file and remains available after Undo of a placement.
 5. Use **Edit handoff JSON** to change a mapping. Save the manifest and choose **Refresh handoff review** before applying it. A missing target, ambiguous definition, changed source, or occupied destination is reported in the review.
+
+From the filter, press Tab to reach the first available mapping action. After an import, focus moves to the first available action on that mapping, such as **Choose placement** for a raster image. If the mapping has no available action, focus returns to the filter.
 
 Each ID is unique. The optional `name` is a label for the review. This example maps a built-in action control, a named definition, and an imported brand image.
 

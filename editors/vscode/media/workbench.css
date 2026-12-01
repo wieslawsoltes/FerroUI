@@ -29,9 +29,9 @@ button {
     cursor: pointer;
     white-space: nowrap;
 }
-button:hover:not(:disabled) { background: var(--tool-hover); }
+button:hover:not(:disabled, .tool[aria-disabled=true]) { background: var(--tool-hover); }
 button[aria-pressed=true] { background: var(--tool-active); }
-button:disabled { opacity: .5; cursor: default; }
+button:disabled, button.tool[aria-disabled=true] { opacity: .5; cursor: default; }
 button:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-visible {
     outline: 1px solid var(--focus);
     outline-offset: -1px;
