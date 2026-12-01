@@ -13,7 +13,7 @@ path = "program.rs"
 required-features = ["desktop"]
 [features]
 default = ["desktop"]
-desktop = ["dep:ferroui-desktop", "ferroribbon/http-images"]
+desktop = ["dep:ferroui-desktop", "ferroribbon/http-images", "ferroribbon/svg-icons"]
 [dependencies]
 ferroribbon = { path = "../../src/FerroRibbon" }
 ferroribbon-core = { path = "../../src/FerroRibbon.Core" }
