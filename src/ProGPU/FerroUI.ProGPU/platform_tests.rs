@@ -481,6 +481,18 @@ fn image_files_are_decoded_and_drawn() {
     let locked = bitmap.as_readable_bitmap().expect("readable").lock();
     locked.with_data(&mut |data| assert_eq!(&[255, 0, 0, 255, 0, 0, 255, 255], &data[..8]));
     locked.dispose();
+
+    // Saved as a PNG and read again: the same pixels; as a JPEG: a file the module reads.
+    use ferroui_base::media::imaging::{BitmapEncoderOptions, JpegBitmapEncoderOptions, PngBitmapEncoderOptions};
+    let mut saved = Vec::new();
+    bitmap.save(&mut saved, &BitmapEncoderOptions::Png(PngBitmapEncoderOptions::DEFAULT)).expect("encoded as PNG");
+    let again = interface.load_bitmap(&mut std::io::Cursor::new(saved)).expect("the PNG is read");
+    let locked = again.as_readable_bitmap().expect("readable").lock();
+    locked.with_data(&mut |data| assert_eq!(&[255, 0, 0, 255, 0, 0, 255, 255], &data[..8]));
+    locked.dispose();
+    let mut saved = Vec::new();
+    bitmap.save(&mut saved, &BitmapEncoderOptions::Jpeg(JpegBitmapEncoderOptions::DEFAULT)).expect("encoded as JPEG");
+    assert_eq!(PixelSize::new(2, 1), interface.load_bitmap(&mut std::io::Cursor::new(saved)).expect("the JPEG is read").pixel_size());
 }
 
 /// A BMP of one row of 24-bit pixels (red, green, blue each).

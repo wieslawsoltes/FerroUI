@@ -31,6 +31,10 @@ required-features = ["text-quality-example"]
 ferroui-base.workspace = true
 ferroui-controls.workspace = true
 progpu-native-sys.workspace = true
+# Saving bitmaps (the image module of the engine decodes, it has no encoder yet): PNG and JPEG with
+# the crates the Vello backend encodes with.
+png.workspace = true
+jpeg-encoder.workspace = true
 
 # The Metal device and the Metal surfaces of the platform, which the engine draws windows into.
 [target.'cfg(target_os = "macos")'.dependencies]

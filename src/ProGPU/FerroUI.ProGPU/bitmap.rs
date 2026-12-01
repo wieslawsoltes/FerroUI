@@ -2,8 +2,9 @@
 //! snapshots of layers, render-target bitmaps). A scene draws one as an image of its stream.
 //!
 //! Image files are decoded by the image module of ProGPU, which reads PNG, JPEG, GIF (its first
-//! frame) and BMP: a file of another format (ICO, WebP, ...), and saving a bitmap (the module has
-//! no encoder), report `Unsupported`.
+//! frame) and BMP: a file of another format (ICO, WebP, ...) reports `Unsupported`. The module has
+//! no encoder yet: a bitmap is saved as PNG or JPEG with the `png` and `jpeg-encoder` crates, as
+//! the Vello backend saves.
 
 use crate::drawing_context::ProGpuDrawingContext;
 use crate::gpu::{default_gpu, GpuTexture};
@@ -126,8 +127,9 @@ impl IBitmapImpl for ProGpuBitmap {
         self.pixels.version.load(Ordering::Relaxed)
     }
 
-    fn save(&self, _stream: &mut dyn io::Write, _options: &BitmapEncoderOptions) -> io::Result<()> {
-        Err(unsupported_codec("encoding a bitmap"))
+    fn save(&self, stream: &mut dyn io::Write, options: &BitmapEncoderOptions) -> io::Result<()> {
+        let (width, height) = (self.size.width.max(0) as u32, self.size.height.max(0) as u32);
+        self.with_pixels(|pixels| encode(pixels, width, height, self.row_bytes, self.format, self.alpha_format, stream, options))
     }
 
     fn dispose(&self) {}
@@ -138,6 +140,70 @@ impl IBitmapImpl for ProGpuBitmap {
 
     fn as_readable_bitmap(&self) -> Option<&dyn IReadableBitmapImpl> {
         Some(self)
+    }
+}
+
+/// Encodes pixels of `format` and `alpha_format` (rows of `row_bytes`) as PNG (colours not
+/// premultiplied) or JPEG (the colours as they are drawn over black, as the Skia and Vello
+/// backends write a JPEG).
+#[allow(clippy::too_many_arguments)]
+pub(crate) fn encode(
+    pixels: &[u8],
+    width: u32,
+    height: u32,
+    row_bytes: usize,
+    format: PixelFormat,
+    alpha_format: AlphaFormat,
+    stream: &mut dyn io::Write,
+    options: &BitmapEncoderOptions,
+) -> io::Result<()> {
+    use ferroui_base::media::imaging::CompressionLevel;
+    if width == 0 || height == 0 || !is_supported(format) || row_bytes < width as usize * 4 || pixels.len() < row_bytes * (height as usize - 1) + width as usize * 4 {
+        return Err(io::Error::new(io::ErrorKind::InvalidInput, "the bitmap has no pixels to encode"));
+    }
+    let straight = matches!(options, BitmapEncoderOptions::Png(_));
+    let mut rgba = Vec::with_capacity(width as usize * height as usize * 4);
+    for row in 0..height as usize {
+        for pixel in pixels[row * row_bytes..row * row_bytes + width as usize * 4].chunks_exact(4) {
+            let (r, g, b, a) = if format == PixelFormat::BGRA8888 { (pixel[2], pixel[1], pixel[0], pixel[3]) } else { (pixel[0], pixel[1], pixel[2], pixel[3]) };
+            let a = if alpha_format == AlphaFormat::Opaque { 255 } else { a };
+            let scale = |value: u8| match (alpha_format, straight) {
+                // Premultiplied to straight for a PNG.
+                (AlphaFormat::Premul, true) if a != 0 && a != 255 => ((value as u32 * 255 + a as u32 / 2) / a as u32).min(255) as u8,
+                // Straight to premultiplied for a JPEG.
+                (AlphaFormat::Unpremul, false) => ((value as u32 * a as u32 + 127) / 255) as u8,
+                _ => value,
+            };
+            rgba.extend_from_slice(&[scale(r), scale(g), scale(b), a]);
+        }
+    }
+    match options {
+        BitmapEncoderOptions::Png(options) => {
+            let mut encoder = png::Encoder::new(stream, width, height);
+            encoder.set_color(png::ColorType::Rgba);
+            encoder.set_depth(png::BitDepth::Eight);
+            encoder.set_compression(match options.compression_level {
+                CompressionLevel::NoCompression => png::Compression::NoCompression,
+                CompressionLevel::Fastest => png::Compression::Fast,
+                CompressionLevel::Optimal => png::Compression::Balanced,
+                CompressionLevel::SmallestSize => png::Compression::High,
+            });
+            let mut writer = encoder.write_header().map_err(io::Error::other)?;
+            writer.write_image_data(&rgba).map_err(io::Error::other)?;
+            writer.finish().map_err(io::Error::other)
+        }
+        BitmapEncoderOptions::Jpeg(options) => {
+            if !(0..=100).contains(&options.quality) {
+                return Err(io::Error::new(io::ErrorKind::InvalidInput, "Unknown quality"));
+            }
+            let (Ok(width), Ok(height)) = (u16::try_from(width), u16::try_from(height)) else {
+                return Err(io::Error::other("Could not encode image: a JPEG is at most 65535 pixels wide and high"));
+            };
+            let mut encoder = jpeg_encoder::Encoder::new(stream, (options.quality as u8).max(1));
+            encoder.set_sampling_factor(jpeg_encoder::SamplingFactor::F_2_2);
+            encoder.set_chroma_subsampling_method(jpeg_encoder::ChromaSubsamplingMethod::Average);
+            encoder.encode(&rgba, width, height, jpeg_encoder::ColorType::Rgba).map_err(io::Error::other)
+        }
     }
 }
 

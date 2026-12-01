@@ -2,7 +2,7 @@
 //! another scene of the same device samples (the layer of the compositor, the intermediate
 //! surfaces of visual brushes and effects).
 
-use crate::bitmap::{unsupported_codec, ProGpuBitmap};
+use crate::bitmap::{encode, ProGpuBitmap};
 use crate::drawing_context::ProGpuDrawingContext;
 use crate::gpu::{Gpu, GpuTexture};
 use crate::notes;
@@ -69,8 +69,13 @@ impl IBitmapImpl for ProGpuLayer {
         self.inner.texture.as_ref().map_or(0, |texture| texture.version() as i32)
     }
 
-    fn save(&self, _stream: &mut dyn io::Write, _options: &BitmapEncoderOptions) -> io::Result<()> {
-        Err(unsupported_codec("encoding a layer"))
+    /// The content of the layer, read back, encoded.
+    fn save(&self, stream: &mut dyn io::Write, options: &BitmapEncoderOptions) -> io::Result<()> {
+        let Some(texture) = &self.inner.texture else {
+            return Err(io::Error::new(io::ErrorKind::Unsupported, "a layer without a device has no content to encode"));
+        };
+        let (width, height) = (texture.width(), texture.height());
+        encode(&texture.read(), width, height, width as usize * 4, PixelFormat::RGBA8888, AlphaFormat::Premul, stream, options)
     }
 
     fn dispose(&self) {}

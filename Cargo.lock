@@ -2880,8 +2880,10 @@ dependencies = [
  "ferroui-metal",
  "ferroui-native",
  "ferroui-skia",
+ "jpeg-encoder",
  "objc2",
  "objc2-metal",
+ "png",
  "progpu-native-sys",
 ]
 
