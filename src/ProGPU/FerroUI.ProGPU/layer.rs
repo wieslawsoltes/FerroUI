@@ -114,7 +114,8 @@ impl IDrawingContextLayerImpl for ProGpuLayer {
                 }
                 *inner.scene.borrow_mut() = Some(recording.scene);
             })),
-        ))
+        )
+        .with_viewport(self.inner.size))
     }
 
     fn create_shared_snapshot(&self) -> Arc<SharedBitmapImpl> {

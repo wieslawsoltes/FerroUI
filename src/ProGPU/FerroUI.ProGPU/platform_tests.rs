@@ -470,7 +470,43 @@ fn image_files_are_decoded_and_drawn() {
     damaged.truncate(cut);
     assert_eq!(std::io::ErrorKind::InvalidData, interface.load_bitmap(&mut std::io::Cursor::new(damaged)).err().expect("refused").kind());
     let jpeg = vec![0xFF, 0xD8, 0xFF, 0xE0, 0, 16, b'J', b'F', b'I', b'F', 0];
-    assert_eq!(std::io::ErrorKind::Unsupported, interface.load_bitmap(&mut std::io::Cursor::new(jpeg)).err().expect("refused").kind());
+    assert!(interface.load_bitmap(&mut std::io::Cursor::new(jpeg)).is_err(), "a JPEG cut after its first segment");
+    // An icon file: the image module has no ICO reader.
+    let ico = vec![0u8, 0, 1, 0, 1, 0, 16, 16, 0, 0, 1, 0, 32, 0, 0, 0, 0, 0, 22, 0, 0, 0];
+    assert_eq!(std::io::ErrorKind::Unsupported, interface.load_bitmap(&mut std::io::Cursor::new(ico)).err().expect("refused").kind());
+
+    // BMP is read as well (JPEG and GIF have the engine's own tests): two pixels, red and blue.
+    let bitmap = interface.load_bitmap(&mut std::io::Cursor::new(bmp_24(&[[255, 0, 0], [0, 0, 255]]))).expect("a BMP is decoded");
+    assert_eq!(PixelSize::new(2, 1), bitmap.pixel_size());
+    let locked = bitmap.as_readable_bitmap().expect("readable").lock();
+    locked.with_data(&mut |data| assert_eq!(&[255, 0, 0, 255, 0, 0, 255, 255], &data[..8]));
+    locked.dispose();
+}
+
+/// A BMP of one row of 24-bit pixels (red, green, blue each).
+fn bmp_24(row: &[[u8; 3]]) -> Vec<u8> {
+    let stride = (row.len() * 3).div_ceil(4) * 4;
+    let size = 54 + stride;
+    let mut file = Vec::with_capacity(size);
+    file.extend_from_slice(b"BM");
+    file.extend_from_slice(&(size as u32).to_le_bytes());
+    file.extend_from_slice(&[0, 0, 0, 0]);
+    file.extend_from_slice(&54u32.to_le_bytes());
+    file.extend_from_slice(&40u32.to_le_bytes());
+    file.extend_from_slice(&(row.len() as i32).to_le_bytes());
+    file.extend_from_slice(&1i32.to_le_bytes());
+    file.extend_from_slice(&1u16.to_le_bytes());
+    file.extend_from_slice(&24u16.to_le_bytes());
+    file.extend_from_slice(&0u32.to_le_bytes());
+    file.extend_from_slice(&(stride as u32).to_le_bytes());
+    file.extend_from_slice(&2835i32.to_le_bytes());
+    file.extend_from_slice(&2835i32.to_le_bytes());
+    file.extend_from_slice(&[0; 8]);
+    for [r, g, b] in row {
+        file.extend_from_slice(&[*b, *g, *r]);
+    }
+    file.resize(size, 0);
+    file
 }
 
 /// A frame on a white surface of 96 pixels, drawn by `draw`.
@@ -716,7 +752,7 @@ fn what_the_backend_lacks_is_drawn_as_nothing() {
     let target = context.create_render_target(&[surface.clone() as Arc<dyn IPlatformRenderSurface>]);
     let (mut frame, _) = target.create_drawing_context(&scene_info(surface.size()));
     frame.clear(Color::from_rgb(255, 255, 255));
-    // Text, a bitmap of another backend, a bitmap under a mask: nothing, and the frame goes on.
+    // Text and bitmaps of another backend, also under a mask: nothing, and the frame goes on.
     frame.draw_glyph_run(Some(&solid(0, 0, 0) as &dyn IBrush), &ForeignGlyphRun);
     frame.draw_bitmap(&ForeignBitmap, 1.0, Rect::new(0.0, 0.0, 4.0, 4.0), Rect::new(0.0, 0.0, 32.0, 32.0));
     frame.draw_bitmap_with_mask(&ForeignBitmap, &solid(0, 0, 0), Rect::new(0.0, 0.0, 32.0, 32.0), Rect::new(0.0, 0.0, 32.0, 32.0));
@@ -724,7 +760,7 @@ fn what_the_backend_lacks_is_drawn_as_nothing() {
     frame.dispose();
     assert_eq!(WHITE, surface.rgba(4, 4));
     assert_eq!(RED, surface.rgba(24, 24), "what follows is drawn");
-    assert!(notes::said("text-run") && notes::said("bitmap-kind") && notes::said("bitmap-mask"));
+    assert!(notes::said("text-run") && notes::said("bitmap-kind"));
 
     // An image the image module does not read: an error, not a panic.
     let error = interface.load_bitmap(&mut std::io::Cursor::new(vec![0u8; 16])).err().expect("no codec");

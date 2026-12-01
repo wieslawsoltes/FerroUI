@@ -192,6 +192,29 @@ impl SceneBuilder {
         self.check("add_vector_clip_mask", ok).map(|()| index)
     }
 
+    /// Adds the opacity mask of a brush (#442): the alpha of `mask.brush` over `mask.bounds`
+    /// (local coordinates, mapped to the target by `mask.transform`), rasterized on the GPU;
+    /// `stops` are the gradient stops of the brush. Returns its resource index.
+    pub fn add_brush_mask(
+        &mut self,
+        mask: &progpu_native_scene_layer_brush_mask,
+        stops: &[progpu_native_scene_gradient_stop],
+    ) -> Result<u32, SceneBuildError> {
+        let mut index = 0;
+        // SAFETY: the record and the span are borrowed for the call; `index` is written by it.
+        let ok = unsafe { progpu_native_scene_builder_add_brush_mask(self.raw, mask, stops.as_ptr(), stops.len(), &mut index) };
+        self.check("add_brush_mask", ok).map(|()| index)
+    }
+
+    /// Adds a chain of group effects (blurs, drop shadows) a layer applies to its content before
+    /// it is composed; `revision` (not 0) names the parameters. Returns its resource index.
+    pub fn add_effect_chain(&mut self, effects: &[progpu_native_group_effect], revision: u32) -> Result<u32, SceneBuildError> {
+        let mut index = 0;
+        // SAFETY: the span is borrowed for the call; `index` is written by it.
+        let ok = unsafe { progpu_native_scene_builder_add_effect_chain(self.raw, effects.as_ptr(), effects.len(), revision, &mut index) };
+        self.check("add_effect_chain", ok).map(|()| index)
+    }
+
     /// Draws analytic primitives (rectangles, rounded rectangles, ellipses, their strokes).
     pub fn draw_analytic(
         &mut self,

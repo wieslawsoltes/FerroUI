@@ -350,8 +350,8 @@ impl ProGpuDevice {
         self.queue
     }
 
-    /// Creates a texture of `RGBA8Unorm` that can be rendered to, sampled and read back, with its
-    /// view.
+    /// Creates a texture of `RGBA8Unorm` that can be rendered to, sampled, written and read back,
+    /// with its view.
     pub fn create_target(&self, width: u32, height: u32) -> (WGPUTexture, WGPUTextureView) {
         self.enter();
         // SAFETY: the calls of the WebGPU C ABI with the device; the descriptor is borrowed.
@@ -361,7 +361,10 @@ impl ProGpuDevice {
                 &WGPUTextureDescriptor {
                     nextInChain: ptr::null_mut(),
                     label: no_label(),
-                    usage: WGPUTextureUsage_RenderAttachment | WGPUTextureUsage_CopySrc | WGPUTextureUsage_TextureBinding,
+                    usage: WGPUTextureUsage_RenderAttachment
+                        | WGPUTextureUsage_CopySrc
+                        | WGPUTextureUsage_CopyDst
+                        | WGPUTextureUsage_TextureBinding,
                     dimension: WGPUTextureDimension_2D,
                     size: WGPUExtent3D { width, height, depthOrArrayLayers: 1 },
                     format: WGPUTextureFormat_RGBA8Unorm,
@@ -373,6 +376,29 @@ impl ProGpuDevice {
             );
             let view = wgpuTextureCreateView(texture, ptr::null());
             (texture, view)
+        }
+    }
+
+    /// Writes `pixels` (`RGBA`, rows of `width * 4` bytes) into the top left `width` by `height`
+    /// pixels of a texture of `RGBA8Unorm` made by [`create_target`](Self::create_target). The
+    /// queue copies them before the work submitted after the call.
+    pub fn write_rgba8(&self, texture: WGPUTexture, width: u32, height: u32, pixels: &[u8]) {
+        self.enter();
+        let bytes = width as usize * height as usize * 4;
+        if width == 0 || height == 0 || pixels.len() < bytes {
+            return;
+        }
+        // SAFETY: the texture is a live texture of the device; the pixels are borrowed for the
+        // call, which copies them.
+        unsafe {
+            wgpuQueueWriteTexture(
+                self.queue,
+                &WGPUTexelCopyTextureInfo { texture, mipLevel: 0, origin: WGPUOrigin3D { x: 0, y: 0, z: 0 }, aspect: WGPUTextureAspect_All },
+                pixels.as_ptr() as *const c_void,
+                bytes,
+                &WGPUTexelCopyBufferLayout { offset: 0, bytesPerRow: width * 4, rowsPerImage: height },
+                &WGPUExtent3D { width, height, depthOrArrayLayers: 1 },
+            );
         }
     }
 

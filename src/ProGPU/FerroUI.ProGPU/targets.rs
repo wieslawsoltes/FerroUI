@@ -13,7 +13,7 @@ use ferroui_base::platform::{
     IDrawingContextImpl, IRenderTarget, PlatformRenderTargetState, RenderTargetDrawingContextProperties, RenderTargetError,
     RenderTargetProperties, RenderTargetSceneInfo,
 };
-use ferroui_base::RenderTargetNotReadyError;
+use ferroui_base::{PixelSize, RenderTargetNotReadyError};
 use std::cell::RefCell;
 use std::rc::Rc;
 
@@ -121,7 +121,8 @@ impl IRenderTarget for FramebufferRenderTarget {
                 // A frame that failed is not built upon.
                 frame.texture = if drawn { texture } else { None };
             })),
-        );
+        )
+        .with_viewport(PixelSize::new(width as i32, height as i32));
         (Box::new(context), RenderTargetDrawingContextProperties { previous_frame_is_retained: retained })
     }
 
@@ -249,7 +250,8 @@ mod metal {
                     crate::perf::window_frame();
                     *slot.borrow_mut() = Some(recording.scene);
                 })),
-            );
+            )
+            .with_viewport(PixelSize::new(width as i32, height as i32));
             Ok((Box::new(context), RenderTargetDrawingContextProperties { previous_frame_is_retained: false }))
         }
 

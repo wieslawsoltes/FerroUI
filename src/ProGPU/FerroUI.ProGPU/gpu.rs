@@ -2,6 +2,7 @@
 //! targets, the textures and the rendering of a recorded scene.
 
 use crate::device::{ExternalImage, ProGpuDevice, ProGpuEngine, TargetFormat};
+use crate::effects::LayerEffects;
 use crate::notes;
 use crate::scene::{SceneBuildError, SceneBuilder};
 use progpu_native_sys::webgpu::*;
@@ -55,6 +56,13 @@ impl GpuTexture {
     /// The content, read back: premultiplied `RGBA`, row by row without padding.
     pub(crate) fn read(&self) -> Vec<u8> {
         self.device.read_rgba8(self.texture, self.width, self.height)
+    }
+
+    /// Replaces the content with `pixels` (`RGBA`, row by row without padding, the size of the
+    /// texture) and advances the version.
+    pub(crate) fn write(&self, pixels: &[u8]) {
+        self.device.write_rgba8(self.texture, self.width, self.height, pixels);
+        self.changed();
     }
 }
 
@@ -116,16 +124,83 @@ impl Recording {
     }
 }
 
+/// The most textures the pool of a device keeps that nothing draws with.
+const POOLED_TEXTURES: usize = 32;
+
+/// The most scene builders the pool of a device keeps.
+const POOLED_SCENES: usize = 16;
+
 /// The device of a backend context and the engine of its offscreen targets (layers, offscreen
-/// frames): one engine renders them all, a scene at a time.
+/// frames, the content of effects): one engine renders them all, a scene at a time.
 pub(crate) struct Gpu {
     device: Rc<ProGpuDevice>,
+    /// The layer effects of the offscreen engine (declared first: dropped before the engine,
+    /// which it also holds).
+    effects: OnceCell<Option<Rc<LayerEffects>>>,
     offscreen: OnceCell<Option<Rc<ProGpuEngine>>>,
+    /// The textures of the effects, reused once nothing draws with them.
+    textures: RefCell<Vec<Rc<GpuTexture>>>,
+    /// The builders of the scenes of the content of effects, reused frame after frame (each
+    /// keeps its scene on the engine).
+    scenes: RefCell<Vec<SceneBuilder>>,
 }
 
 impl Gpu {
     pub(crate) fn new(device: ProGpuDevice) -> Rc<Self> {
-        Rc::new(Self { device: Rc::new(device), offscreen: OnceCell::new() })
+        Rc::new(Self {
+            device: Rc::new(device),
+            effects: OnceCell::new(),
+            offscreen: OnceCell::new(),
+            textures: RefCell::new(Vec::new()),
+            scenes: RefCell::new(Vec::new()),
+        })
+    }
+
+    /// The layer effects of the offscreen engine, made at the first use.
+    pub(crate) fn effects(&self) -> Option<&Rc<LayerEffects>> {
+        self.effects.get_or_init(|| self.offscreen().cloned().and_then(LayerEffects::new).map(Rc::new)).as_ref()
+    }
+
+    /// A texture of the pool of at least `width` by `height` pixels (rounded up to multiples of
+    /// 32, so that an area that moves by a pixel takes the same texture) that nothing draws
+    /// with. It goes back to the pool when its last holder drops it.
+    pub(crate) fn pooled_texture(&self, width: u32, height: u32) -> Rc<GpuTexture> {
+        let (width, height) = (width.max(1).div_ceil(32) * 32, height.max(1).div_ceil(32) * 32);
+        self.texture_of_size(width, height)
+    }
+
+    /// A texture of the pool of exactly `width` by `height` pixels that nothing draws with.
+    pub(crate) fn texture_of_size(&self, width: u32, height: u32) -> Rc<GpuTexture> {
+        let mut textures = self.textures.borrow_mut();
+        let free = |texture: &Rc<GpuTexture>| Rc::strong_count(texture) == 1;
+        if let Some(texture) = textures.iter().find(|texture| free(texture) && texture.width() == width && texture.height() == height) {
+            return texture.clone();
+        }
+        // Textures of other sizes nothing draws with make room, the oldest first.
+        while textures.len() >= POOLED_TEXTURES {
+            match textures.iter().position(free) {
+                Some(index) => {
+                    textures.remove(index);
+                }
+                None => break,
+            }
+        }
+        let texture = GpuTexture::new(&self.device, width, height);
+        textures.push(texture.clone());
+        texture
+    }
+
+    /// A scene builder of the pool, or a new one.
+    pub(crate) fn take_scene(&self) -> SceneBuilder {
+        self.scenes.borrow_mut().pop().unwrap_or_default()
+    }
+
+    /// Gives a scene builder back to the pool.
+    pub(crate) fn return_scene(&self, scene: SceneBuilder) {
+        let mut scenes = self.scenes.borrow_mut();
+        if scenes.len() < POOLED_SCENES {
+            scenes.push(scene);
+        }
     }
 
     pub(crate) fn device(&self) -> &Rc<ProGpuDevice> {

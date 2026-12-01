@@ -9,21 +9,31 @@
 //!   out of its element by a difference mask when the element is not opaque.
 //! - Geometries fill their canonical segments; their strokes fill the engine's widening of the
 //!   pen (computed once per geometry and pen).
-//! - Group opacity, layers and compositing blend modes are layers of the scene.
+//! - Group opacity, layers and compositing blend modes are layers of the scene; an opacity mask
+//!   of a solid or gradient brush is the engine's brush mask of a layer (#442).
+//! - Blurs and drop shadows are the group effects of a layer. The other effects (colour
+//!   matrices, convolutions, multiplies, lighting, pixel operations, shader effects: #458) record
+//!   their content into a scene of its own over the device pixels of their area, render it into
+//!   a texture, run the engine's pass of the effect into another and draw that where the content
+//!   was: the frames of the effects, at the end of this file. Everything is drawn by the GPU.
 
 use crate::bitmap::ProGpuBitmap;
 use crate::geometry::{path_data_of, PathData};
 use crate::glyph_run::{Placement, ProGpuGlyphRun};
-use crate::gpu::{Gpu, Recording, SampledTexture};
+use crate::gpu::{Gpu, GpuTexture, Recording, SampledTexture};
 use crate::layer::ProGpuLayer;
 use crate::notes;
 use crate::scene::{SceneBuildError, SceneBuilder, NO_INDEX};
 use ferroui_base::media::imaging::{BitmapBlendingMode, BitmapInterpolationMode};
 use ferroui_base::media::{BoxShadows, Color, EdgeMode, GradientSpreadMethod, IBrush, IPen, RenderOptions, TextOptions, TextRenderingMode};
+use ferroui_base::media::effects::{IEffect, ImmutableCustomEffect};
+use ferroui_base::media::{ColorMatrix, ColorMatrixAlphaMode, ConvolveMatrix, ImmutableLuminanceToAlphaEffect};
 use ferroui_base::platform::{
-    AlphaFormat, IBitmapImpl, IDrawingContextImpl, IDrawingContextLayerImpl, IGeometryImpl, IGlyphRunImpl,
-    IPlatformRenderInterfaceRegion, PixelFormat,
+    AlphaFormat, EffectRasterRegion, IBitmapImpl, IDrawingContextImpl, IDrawingContextImplWithEffects,
+    IDrawingContextImplWithLayerEffects, IDrawingContextLayerImpl, IGeometryImpl, IGlyphRunImpl,
+    IPlatformRenderInterfaceRegion, LightingParameters, MultiplyLayerFactors, PixelFormat, PixelOperation,
 };
+use ferroui_base::rendering::composition::server::LIGHT_MAP_MAX_SCALE;
 use ferroui_base::{Matrix, PixelSize, Point, Rect, RoundedRect, Vector};
 use progpu_native_sys::progpu::*;
 use std::any::{Any, TypeId};
@@ -226,6 +236,14 @@ pub struct ProGpuDrawingContext {
     text_options: Vec<TextOptions>,
     error: Option<SceneBuildError>,
     complete: Option<Box<dyn FnOnce(Recording)>>,
+    /// The translation from the device pixels of the recording to those of the target of the
+    /// context: not zero inside the content of an effect, which is recorded over its area.
+    offset: Vector,
+    /// The size of the target of the recording in device pixels (the area of an effect inside
+    /// its content).
+    viewport: PixelSize,
+    /// The effects pushed, innermost last.
+    effects: Vec<EffectEntry>,
 }
 
 impl ProGpuDrawingContext {
@@ -260,7 +278,17 @@ impl ProGpuDrawingContext {
             text_options: Vec::new(),
             error,
             complete,
+            offset: Vector::new(0.0, 0.0),
+            viewport: UNKNOWN_VIEWPORT,
+            effects: Vec::new(),
         }
+    }
+
+    /// The context drawing into a target of `size` device pixels: what the areas of its effects
+    /// are cut to.
+    pub(crate) fn with_viewport(mut self, size: PixelSize) -> Self {
+        self.viewport = PixelSize::new(size.width.max(1), size.height.max(1));
+        self
     }
 
     /// The recorded scene and the first error of the recording, if any.
@@ -419,11 +447,31 @@ impl ProGpuDrawingContext {
     /// shape or the path it fills, before the transform of the state. None for a brush that
     /// paints nothing.
     fn brush(&mut self, brush: &dyn IBrush, bounds: Rect) -> Option<u32> {
-        let opacity = brush.opacity();
         if let Some(solid) = brush.as_solid_color_brush() {
             let color = native_color(solid.color(), 1.0);
-            let result = self.scene().add_solid_brush(color, opacity as f32);
+            let result = self.scene().add_solid_brush(color, brush.opacity() as f32);
             return self.record(result);
+        }
+        let (native, stops) = Self::brush_record(brush, bounds)?;
+        let result = self.scene().add_brush(&native, &stops);
+        self.record(result)
+    }
+
+    /// The canonical brush record of the engine for a solid or a gradient brush over `bounds`,
+    /// with its gradient stops: what a brush resource and a brush mask hold. None for a brush the
+    /// records do not describe (a tile brush) and for a gradient without stops.
+    fn brush_record(brush: &dyn IBrush, bounds: Rect) -> Option<(progpu_native_scene_brush, Vec<progpu_native_scene_gradient_stop>)> {
+        let opacity = brush.opacity();
+        if let Some(solid) = brush.as_solid_color_brush() {
+            // The record `add_solid_brush` makes.
+            // SAFETY: an all-zero brush record is a valid start (the reserved fields stay zero).
+            let mut native: progpu_native_scene_brush = unsafe { std::mem::zeroed() };
+            native.type_ = PROGPU_NATIVE_SCENE_BRUSH_SOLID as u32;
+            native.opacity = opacity as f32;
+            native.colors[0] = native_color(solid.color(), 1.0);
+            native.coordinate_transform0[0] = 1.0;
+            native.coordinate_transform1[1] = 1.0;
+            return Some((native, Vec::new()));
         }
         let gradient = brush.as_gradient_brush()?;
         let mut stops: Vec<progpu_native_scene_gradient_stop> = gradient
@@ -505,8 +553,7 @@ impl ProGpuDrawingContext {
         let coordinate = brush_transform.try_invert().unwrap_or(Matrix::IDENTITY);
         native.coordinate_transform0 = [coordinate.m11 as f32, coordinate.m21 as f32, coordinate.m31 as f32, 0.0];
         native.coordinate_transform1 = [coordinate.m12 as f32, coordinate.m22 as f32, coordinate.m32 as f32, 0.0];
-        let result = self.scene().add_brush(&native, &stops);
-        self.record(result)
+        Some((native, stops))
     }
 
     fn analytic(&mut self, primitive: progpu_native_analytic_primitive, brush: u32, bounds: Rect) {
@@ -864,10 +911,16 @@ impl ProGpuDrawingContext {
 
 impl IDrawingContextImpl for ProGpuDrawingContext {
     fn transform(&self) -> Matrix {
-        self.current.transform
+        // The transform of the recording is to its device pixels, which are moved by the offset
+        // inside the content of an effect.
+        if self.offset == Vector::new(0.0, 0.0) {
+            return self.current.transform;
+        }
+        self.current.transform * Matrix::create_translation(self.offset.x, self.offset.y)
     }
 
     fn set_transform(&mut self, value: Matrix) {
+        let value = if self.offset == Vector::new(0.0, 0.0) { value } else { value * Matrix::create_translation(-self.offset.x, -self.offset.y) };
         if self.current.transform != value {
             self.current.transform = value;
             self.changed();
@@ -968,9 +1021,12 @@ impl IDrawingContextImpl for ProGpuDrawingContext {
         self.record(result);
     }
 
-    fn draw_bitmap_with_mask(&mut self, _source: &dyn IBitmapImpl, _opacity_mask: &dyn IBrush, _opacity_mask_rect: Rect, _dest_rect: Rect) {
-        // Step P5 of the plan.
-        notes::note_once("bitmap-mask", "bitmaps under an opacity mask are not drawn by the ProGPU backend yet");
+    /// The bitmap in a layer masked by the brush, as Skia draws it.
+    fn draw_bitmap_with_mask(&mut self, source: &dyn IBitmapImpl, opacity_mask: &dyn IBrush, opacity_mask_rect: Rect, dest_rect: Rect) {
+        self.push_opacity_mask(opacity_mask, opacity_mask_rect);
+        let size = source.pixel_size();
+        self.draw_bitmap(source, 1.0, Rect::new(0.0, 0.0, size.width as f64, size.height as f64), dest_rect);
+        self.pop_opacity_mask();
     }
 
     fn draw_line(&mut self, pen: Option<&dyn IPen>, p1: Point, p2: Point) {
@@ -1163,10 +1219,58 @@ impl IDrawingContextImpl for ProGpuDrawingContext {
         self.pop_scene_layer();
     }
 
-    fn push_opacity_mask(&mut self, _mask: &dyn IBrush, bounds: Rect) {
-        // Opacity masks (a brush layer mask): step P5 of the plan; the layer keeps the stack.
-        notes::note_once("opacity-mask", "opacity masks are not applied by the ProGPU backend yet");
-        self.push_scene_layer(Some(bounds), 1.0, PROGPU_NATIVE_BLEND_SRC_OVER as u32);
+    /// A layer masked by the engine's brush mask of `mask` over `bounds` (#442): the alpha of the
+    /// brush, rasterized on the GPU, as Skia composes the layer with the brush (`DstIn`). Nothing
+    /// outside the bounds is kept.
+    fn push_opacity_mask(&mut self, mask: &dyn IBrush, bounds: Rect) {
+        if !has_area(bounds) || !invertible(&self.current.transform) {
+            // Nothing of the content shows.
+            self.push_scene_layer(None, 0.0, PROGPU_NATIVE_BLEND_SRC_OVER as u32);
+            return;
+        }
+        let mask_index = match Self::brush_record(mask, bounds) {
+            Some((brush, stops)) => {
+                let record = progpu_native_scene_layer_brush_mask {
+                    struct_size: std::mem::size_of::<progpu_native_scene_layer_brush_mask>() as u32,
+                    kind: PROGPU_NATIVE_SCENE_LAYER_MASK_BRUSH as u32,
+                    flags: 0,
+                    gradient_stop_count: stops.len() as u32,
+                    bounds: image_rect(bounds),
+                    transform: affine(&self.current.transform),
+                    opacity: 1.0,
+                    reserved0: 0,
+                    brush,
+                };
+                let result = self.scene().add_brush_mask(&record, &stops);
+                self.record(result)
+            }
+            None if mask.as_gradient_brush().is_some() => {
+                // A gradient without stops paints nothing: nothing under it shows.
+                self.push_scene_layer(None, 0.0, PROGPU_NATIVE_BLEND_SRC_OVER as u32);
+                return;
+            }
+            None => {
+                notes::note_once("opacity-mask-tile", "opacity masks of image and visual brushes are not applied by the ProGPU backend yet");
+                None
+            }
+        };
+        let target = transform_bounds(bounds, &self.current.transform);
+        let layer = progpu_native_scene_layer {
+            struct_size: std::mem::size_of::<progpu_native_scene_layer>() as u32,
+            flags: PROGPU_NATIVE_SCENE_LAYER_BOUNDS as u32,
+            bounds: image_rect(target),
+            opacity: 1.0,
+            blend_mode: PROGPU_NATIVE_BLEND_SRC_OVER as u32,
+            mask_resource_index: mask_index.unwrap_or(NO_INDEX),
+            effect_resource_index: NO_INDEX,
+            content_revision: 0,
+            composite_revision: 0,
+            reserved0: 0,
+            reserved1: 0,
+        };
+        let result = self.scene().push_layer(&layer);
+        self.record(result);
+        self.layers.push(LayerEntry::Layer);
     }
 
     fn pop_opacity_mask(&mut self) {
@@ -1221,11 +1325,23 @@ impl IDrawingContextImpl for ProGpuDrawingContext {
         None
     }
 
+    fn as_drawing_context_impl_with_effects(&mut self) -> Option<&mut dyn IDrawingContextImplWithEffects> {
+        Some(self)
+    }
+
+    fn as_drawing_context_impl_with_layer_effects(&mut self) -> Option<&mut dyn IDrawingContextImplWithLayerEffects> {
+        Some(self)
+    }
+
     fn as_any_mut(&mut self) -> &mut dyn Any {
         self
     }
 
     fn dispose(&mut self) {
+        // Effects left open are popped: their content is drawn into the recording of the target.
+        while !self.effects.is_empty() {
+            self.pop_effect_entry();
+        }
         while !self.layers.is_empty() {
             self.pop_scene_layer();
         }
@@ -1236,5 +1352,549 @@ impl IDrawingContextImpl for ProGpuDrawingContext {
             let images = self.textures.drain(..).map(|(texture, _)| texture).collect();
             complete(Recording { scene, error: self.error.take(), images });
         }
+    }
+}
+
+// --- the frames of the effects (#458) ---------------------------------------------------------
+
+/// The viewport of a context whose target size is not known: what the areas of its effects are
+/// cut to (the clips cut them further).
+const UNKNOWN_VIEWPORT: PixelSize = PixelSize { width: 16384, height: 16384 };
+
+/// An area of device pixels of a recording.
+#[derive(Clone, Copy, Debug)]
+struct Area {
+    x: i32,
+    y: i32,
+    width: u32,
+    height: u32,
+}
+
+/// What an effect frame draws its content through when it is popped.
+enum FramePass {
+    ColorMatrix { matrix: ColorMatrix, alpha_mode: ColorMatrixAlphaMode },
+    Convolution(ConvolveMatrix),
+    /// The factors stretched over `bounds` (in the coordinates of the drawing).
+    Multiply { factors: MultiplyLayerFactors, bounds: Rect },
+    LightingMultiply(LightingParameters),
+    /// The sources so far combined into `result`.
+    PixelOperation { operation: PixelOperation, result: Option<Rc<GpuTexture>> },
+    /// The area of the shader is `size` device pixels; the textures hold its part from `origin`.
+    Shader { effect: ImmutableCustomEffect, origin: [f32; 2], size: [f32; 2], scale: f32 },
+}
+
+/// What the recording of the parent of an effect frame was: restored when the frame is left.
+struct SavedRecording {
+    scene: Option<SceneBuilder>,
+    textures: Vec<(SampledTexture, SceneImage)>,
+    bitmaps: HashMap<(usize, i32), SceneImage>,
+    current: Current,
+    state: Option<u32>,
+    glyph_state: Option<u32>,
+    text_styles: HashMap<([u32; 4], bool), u32>,
+    clips: Vec<ClipEntry>,
+    analytic: Vec<progpu_native_scene_layer_mask>,
+    layers: Vec<LayerEntry>,
+    error: Option<SceneBuildError>,
+    offset: Vector,
+    viewport: PixelSize,
+}
+
+/// An effect whose content is recorded into a scene of its own over `area` (device pixels of
+/// the parent recording); `to_local` maps a pixel of the area to the coordinates of the drawing
+/// at the push.
+struct EffectFrame {
+    pass: FramePass,
+    area: Area,
+    to_local: Matrix,
+    parent: SavedRecording,
+}
+
+/// An effect of the stack.
+enum EffectEntry {
+    /// A layer of the scene: a blur or a drop shadow, an effect drawn unchanged, an effect whose
+    /// area is off the target (its content hidden).
+    Layer,
+    /// Content recorded apart, drawn through a pass of the layer effects when popped.
+    Frame(Box<EffectFrame>),
+}
+
+impl ProGpuDrawingContext {
+    /// Whether the effects that draw through passes can be drawn here: a device with an engine
+    /// of offscreen targets and its layer effects.
+    fn has_layer_effects(&self) -> bool {
+        self.gpu.as_ref().is_some_and(|gpu| gpu.effects().is_some())
+    }
+
+    /// The area of an effect over `bounds` (the whole target without them) in device pixels of
+    /// the recording, cut to the target and to the clip rectangle, with the map from a pixel of
+    /// the area to the coordinates of the drawing. None for an area with no pixel.
+    fn effect_area(&self, bounds: Option<Rect>) -> Option<(Area, Matrix)> {
+        let transform = self.current.transform;
+        let bounds = match bounds {
+            Some(bounds) => bounds,
+            // The target, in the coordinates of the drawing.
+            None => {
+                let inverse = transform.try_invert()?;
+                Rect::new(0.0, 0.0, self.viewport.width as f64, self.viewport.height as f64).transform_to_aabb(inverse)
+            }
+        };
+        let region = EffectRasterRegion::new(bounds, transform, self.viewport)?;
+        let (mut left, mut top) = (region.origin.x as f64, region.origin.y as f64);
+        let (mut right, mut bottom) = (left + region.size.width as f64, top + region.size.height as f64);
+        if let Some(clip) = self.current.clip_rect {
+            left = left.max(clip.x.floor());
+            top = top.max(clip.y.floor());
+            right = right.min((clip.x + clip.width).ceil());
+            bottom = bottom.min((clip.y + clip.height).ceil());
+        }
+        if right <= left || bottom <= top {
+            return None;
+        }
+        let inverse = transform.try_invert()?;
+        let area = Area { x: left as i32, y: top as i32, width: (right - left) as u32, height: (bottom - top) as u32 };
+        Some((area, Matrix::create_translation(left, top) * inverse))
+    }
+
+    /// Starts recording the content of an effect over `area` into a scene of its own.
+    fn enter_frame(&mut self, pass: FramePass, area: Area, to_local: Matrix) {
+        let Some(gpu) = self.gpu.clone() else { return };
+        let mut scene = gpu.take_scene();
+        let begun = scene.begin_generation().err();
+        let translation = Matrix::create_translation(-(area.x as f64), -(area.y as f64));
+        let parent = SavedRecording {
+            scene: self.scene.replace(scene),
+            textures: std::mem::take(&mut self.textures),
+            bitmaps: std::mem::take(&mut self.bitmaps),
+            current: self.current,
+            state: self.state.take(),
+            glyph_state: self.glyph_state.take(),
+            text_styles: std::mem::take(&mut self.text_styles),
+            clips: std::mem::take(&mut self.clips),
+            analytic: std::mem::take(&mut self.analytic),
+            layers: std::mem::take(&mut self.layers),
+            error: std::mem::replace(&mut self.error, begun),
+            offset: self.offset,
+            viewport: self.viewport,
+        };
+        // The area is cut to the clips of the parent, which apply again where the result is drawn.
+        self.current = Current { transform: self.current.transform * translation, clip_rect: None, mask: NO_INDEX };
+        self.offset = Vector::new(self.offset.x + area.x as f64, self.offset.y + area.y as f64);
+        self.viewport = PixelSize::new(area.width as i32, area.height as i32);
+        self.effects.push(EffectEntry::Frame(Box::new(EffectFrame { pass, area, to_local, parent })));
+    }
+
+    /// Ends the recording of the content of the innermost frame, restores the recording of its
+    /// parent, and renders the content into a texture of the pool: `None` (logged) when it
+    /// failed.
+    fn leave_frame(&mut self, frame: &mut EffectFrame) -> Option<Rc<GpuTexture>> {
+        while !self.layers.is_empty() {
+            self.pop_scene_layer();
+        }
+        let parent = std::mem::replace(
+            &mut frame.parent,
+            SavedRecording {
+                scene: None,
+                textures: Vec::new(),
+                bitmaps: HashMap::new(),
+                current: self.current,
+                state: None,
+                glyph_state: None,
+                text_styles: HashMap::new(),
+                clips: Vec::new(),
+                analytic: Vec::new(),
+                layers: Vec::new(),
+                error: None,
+                offset: self.offset,
+                viewport: self.viewport,
+            },
+        );
+        let scene = std::mem::replace(&mut self.scene, parent.scene);
+        let images: Vec<SampledTexture> = std::mem::replace(&mut self.textures, parent.textures).into_iter().map(|(texture, _)| texture).collect();
+        let error = std::mem::replace(&mut self.error, parent.error);
+        self.bitmaps = parent.bitmaps;
+        self.current = parent.current;
+        self.state = parent.state;
+        self.glyph_state = parent.glyph_state;
+        self.text_styles = parent.text_styles;
+        self.clips = parent.clips;
+        self.analytic = parent.analytic;
+        self.layers = parent.layers;
+        self.offset = parent.offset;
+        self.viewport = parent.viewport;
+
+        let (scene, gpu) = (scene?, self.gpu.clone()?);
+        let mut recording = Recording { scene, error, images };
+        let content = gpu.pooled_texture(frame.area.width, frame.area.height);
+        let rendered = match gpu.offscreen() {
+            Some(engine) => recording.render(engine, content.view(), content.width(), content.height(), false),
+            None => Err("no engine of offscreen targets".to_owned()),
+        };
+        gpu.return_scene(recording.scene);
+        match rendered {
+            Ok(()) => {
+                content.changed();
+                Some(content)
+            }
+            Err(error) => {
+                notes::failure(&format!("the content of an effect was not drawn: {error}"));
+                None
+            }
+        }
+    }
+
+    /// Draws the top left `area.width` by `area.height` pixels of `texture` (premultiplied) over
+    /// `area` of the recording, under its clips.
+    fn draw_effect_texture(&mut self, texture: Rc<GpuTexture>, area: Area) {
+        let (width, height) = (texture.width(), texture.height());
+        let result = self.scene().add_external_image(width, height);
+        let Some((index, resource_id, generation)) = self.record(result) else { return };
+        let image = SceneImage { index, width, height, row_bytes: width * 4, premultiplied: true, opaque: false };
+        self.textures.push((SampledTexture { texture, resource_id, generation }, image));
+        let destination = Rect::new(area.x as f64, area.y as f64, area.width as f64, area.height as f64);
+        let draw = progpu_native_scene_image_draw {
+            struct_size: std::mem::size_of::<progpu_native_scene_image_draw>() as u32,
+            flags: PROGPU_NATIVE_SCENE_IMAGE_SOURCE_PREMULTIPLIED as u32,
+            image_width: width,
+            image_height: height,
+            row_bytes: width * 4,
+            // One texel per device pixel.
+            sampling: PROGPU_NATIVE_IMAGE_SAMPLING_NEAREST as u32,
+            source_rect: image_rect(Rect::new(0.0, 0.0, area.width as f64, area.height as f64)),
+            destination_rect: image_rect(destination),
+            transform: identity(),
+            opacity: 1.0,
+            max_anisotropy: 1,
+        };
+        let Some(state) = self.glyph_state() else { return };
+        let result = self.scene().draw_image(index, &draw, image_rect(destination), state);
+        self.record(result);
+    }
+
+    /// Pushes an effect whose content is drawn through `pass` over `bounds`: a frame, a hidden
+    /// layer for an area off the target, or (without layer effects) a plain layer that draws the
+    /// content unchanged, noted once.
+    fn push_frame(&mut self, bounds: Option<Rect>, pass: FramePass) {
+        if !self.has_layer_effects() {
+            notes::note_once("layer-effects", "effects that need the layer effects of the engine are drawn unchanged without a device");
+            self.push_scene_layer(bounds, 1.0, PROGPU_NATIVE_BLEND_SRC_OVER as u32);
+            self.effects.push(EffectEntry::Layer);
+            return;
+        }
+        match self.effect_area(bounds) {
+            Some((area, to_local)) => self.enter_frame(pass, area, to_local),
+            None => {
+                self.push_scene_layer(None, 0.0, PROGPU_NATIVE_BLEND_SRC_OVER as u32);
+                self.effects.push(EffectEntry::Layer);
+            }
+        }
+    }
+
+    /// Pops the innermost effect: a layer, or a frame whose content is drawn through its pass.
+    fn pop_effect_entry(&mut self) {
+        match self.effects.pop() {
+            Some(EffectEntry::Layer) => self.pop_scene_layer(),
+            Some(EffectEntry::Frame(mut frame)) => {
+                let content = self.leave_frame(&mut frame);
+                self.finish_frame(*frame, content);
+            }
+            None => {}
+        }
+    }
+
+    /// Draws the content of a frame through its pass (the content unchanged when the pass
+    /// failed, which is logged).
+    fn finish_frame(&mut self, frame: EffectFrame, content: Option<Rc<GpuTexture>>) {
+        let Some(gpu) = self.gpu.clone() else { return };
+        let Some(effects) = gpu.effects().cloned() else { return };
+        let area = frame.area;
+        let (width, height) = (area.width, area.height);
+        let pixel_to_drawing = frame.to_local;
+        if let FramePass::PixelOperation { operation, result } = frame.pass {
+            // The last source joins the result; one source alone is the result.
+            let result = match (result, content) {
+                (Some(result), Some(source)) => {
+                    let output = gpu.pooled_texture(width, height);
+                    if effects.composite(&output, &result, &source, width, height, &operation, &pixel_to_drawing) { Some(output) } else { Some(result) }
+                }
+                (result, source) => result.or(source),
+            };
+            if let Some(result) = result {
+                self.draw_effect_texture(result, area);
+            }
+            return;
+        }
+        let Some(content) = content else { return };
+        let output = gpu.pooled_texture(width, height);
+        let drawn = match &frame.pass {
+            FramePass::ColorMatrix { matrix, alpha_mode } => effects.color_matrix(&output, &content, width, height, matrix, *alpha_mode),
+            FramePass::Convolution(convolution) => effects.convolution(&output, &content, width, height, convolution),
+            FramePass::Multiply { factors, bounds } => {
+                let (samples_x, samples_y) = (factors.size.width.max(1) as u32, factors.size.height.max(1) as u32);
+                let usable = factors.rgba.len() >= samples_x as usize * samples_y as usize * 4 && bounds.width > 0.0 && bounds.height > 0.0;
+                if usable {
+                    let texture = gpu.texture_of_size(samples_x, samples_y);
+                    texture.write(&factors.rgba[..samples_x as usize * samples_y as usize * 4]);
+                    // A pixel of the area to the unit square of the factors, stretched over the bounds.
+                    let pixel_to_unit = pixel_to_drawing
+                        * Matrix::create_translation(-bounds.x, -bounds.y)
+                        * Matrix::create_scale(1.0 / bounds.width, 1.0 / bounds.height);
+                    effects.factor_multiply(&output, &content, &texture, width, height, factors.scale, &pixel_to_unit)
+                } else {
+                    // Factors whose pixels do not fill their size change nothing (`factor_at`).
+                    false
+                }
+            }
+            FramePass::LightingMultiply(lighting) => {
+                effects.lighting(&output, Some(&content), width, height, (0, 0), &pixel_to_drawing, lighting, LIGHT_MAP_MAX_SCALE as f32)
+            }
+            FramePass::Shader { effect, origin, size, scale } => effects.shader(&gpu, &output, &content, width, height, effect, *origin, *size, *scale),
+            FramePass::PixelOperation { .. } => unreachable!("handled above"),
+        };
+        self.draw_effect_texture(if drawn { output } else { content }, area);
+    }
+
+    /// The group effect chain of a blur or a drop shadow under the current transform: the radius
+    /// and the offset of the effect are in the coordinates of the drawing, the engine's in device
+    /// pixels. None for an effect that changes nothing.
+    fn group_effect(&mut self, effect: &dyn IEffect) -> Option<u32> {
+        let transform = self.current.transform;
+        let scale_x = transform.m11.hypot(transform.m12);
+        let scale_y = transform.m21.hypot(transform.m22);
+        // SAFETY: an all-zero record is a valid start (the reserved fields stay zero).
+        let mut native: progpu_native_group_effect = unsafe { std::mem::zeroed() };
+        native.struct_size = std::mem::size_of::<progpu_native_group_effect>() as u32;
+        native.revision = 1;
+        if let Some(blur) = effect.as_blur_effect() {
+            let sigma = blur_radius_to_sigma(blur.radius());
+            let (sigma_x, sigma_y) = ((sigma as f64 * scale_x) as f32, (sigma as f64 * scale_y) as f32);
+            if blur.radius() <= 0.0 || sigma_x <= 0.01 || sigma_y <= 0.01 {
+                return None;
+            }
+            native.kind = PROGPU_NATIVE_GROUP_EFFECT_GAUSSIAN_BLUR as u32;
+            native.sigma_x = sigma_x;
+            native.sigma_y = sigma_y;
+        } else if let Some(drop) = effect.as_drop_shadow_effect() {
+            let sigma = if drop.blur_radius() > 0.0 { blur_radius_to_sigma(drop.blur_radius()) as f64 } else { 0.0 };
+            // The offset is a vector of the drawing: the linear part of the transform moves it.
+            let (dx, dy) = (drop.offset_x(), drop.offset_y());
+            let color = drop.color();
+            // The engine takes the colour of the shadow as linear RGB, not premultiplied.
+            let linear = |channel: u8| {
+                let value = channel as f64 / 255.0;
+                (if value <= 0.04045 { value / 12.92 } else { ((value + 0.055) / 1.055).powf(2.4) }) as f32
+            };
+            native.kind = PROGPU_NATIVE_GROUP_EFFECT_DROP_SHADOW as u32;
+            native.sigma_x = (sigma * scale_x) as f32;
+            native.sigma_y = (sigma * scale_y) as f32;
+            native.offset_x = (dx * transform.m11 + dy * transform.m21) as f32;
+            native.offset_y = (dx * transform.m12 + dy * transform.m22) as f32;
+            native.color_r = linear(color.r);
+            native.color_g = linear(color.g);
+            native.color_b = linear(color.b);
+            native.color_a = ((color.a as f64 / 255.0) * drop.opacity()).clamp(0.0, 1.0) as f32;
+        } else {
+            return None;
+        }
+        let result = self.scene().add_effect_chain(&[native], 1);
+        self.record(result)
+    }
+
+    /// Pushes a layer with the group effect chain `effect` over `clip_rect`.
+    fn push_effect_layer(&mut self, clip_rect: Option<Rect>, effect: u32) {
+        let target = clip_rect.map(|bounds| transform_bounds(bounds, &self.current.transform));
+        let layer = progpu_native_scene_layer {
+            struct_size: std::mem::size_of::<progpu_native_scene_layer>() as u32,
+            flags: if target.is_some() { PROGPU_NATIVE_SCENE_LAYER_BOUNDS as u32 } else { 0 },
+            bounds: target.map(image_rect).unwrap_or(progpu_native_image_rect { x: 0.0, y: 0.0, width: 0.0, height: 0.0 }),
+            opacity: 1.0,
+            blend_mode: PROGPU_NATIVE_BLEND_SRC_OVER as u32,
+            mask_resource_index: NO_INDEX,
+            effect_resource_index: effect,
+            content_revision: 0,
+            composite_revision: 0,
+            reserved0: 0,
+            reserved1: 0,
+        };
+        let result = self.scene().push_layer(&layer);
+        self.record(result);
+        self.layers.push(LayerEntry::Layer);
+    }
+
+    /// The area of a shader effect over `clip_rect` (the whole target without it), its part the
+    /// frame records, and the scale of the device pixels: what the uniform convention gives the
+    /// program (`layer_size`, `layer_scale`, the origin of the pass). None for an empty area.
+    fn shader_area(&self, clip_rect: Option<Rect>) -> Option<([f32; 2], [f32; 2], f32)> {
+        let transform = self.current.transform;
+        let scale = ((transform.m11.hypot(transform.m12) + transform.m21.hypot(transform.m22)) / 2.0) as f32;
+        let whole = match clip_rect {
+            Some(clip_rect) => transform_bounds(clip_rect, &transform),
+            None => Rect::new(0.0, 0.0, self.viewport.width as f64, self.viewport.height as f64),
+        };
+        let (left, top) = (whole.x.floor(), whole.y.floor());
+        let (right, bottom) = ((whole.x + whole.width).ceil(), (whole.y + whole.height).ceil());
+        let finite = [left, top, right, bottom].iter().all(|value| value.is_finite());
+        if !finite || right - left < 1.0 || bottom - top < 1.0 || !(scale > 0.0 && scale.is_finite()) {
+            return None;
+        }
+        let (area, _) = self.effect_area(clip_rect)?;
+        Some(([(area.x as f64 - left) as f32, (area.y as f64 - top) as f32], [(right - left) as f32, (bottom - top) as f32], scale))
+    }
+}
+
+impl IDrawingContextImplWithEffects for ProGpuDrawingContext {
+    /// Blurs and drop shadows are the group effects of a layer; the luminance mask is a colour
+    /// matrix pass; a shader effect is its program, run by the layer effects of the engine. A
+    /// custom effect without a factory here is drawn unchanged, as on Skia.
+    fn push_effect(&mut self, clip_rect: Option<Rect>, effect: &dyn IEffect) {
+        if effect.as_any().is::<ImmutableLuminanceToAlphaEffect>() {
+            // The luminance of the premultiplied colour as the alpha, black.
+            let matrix = ColorMatrix::luminance_to_alpha();
+            self.push_frame(clip_rect, FramePass::ColorMatrix { matrix, alpha_mode: ColorMatrixAlphaMode::Straight });
+            return;
+        }
+        if let Some(custom) = effect.as_custom_effect() {
+            if custom.has_shader() && self.has_layer_effects() {
+                match self.shader_area(clip_rect) {
+                    Some((origin, size, scale)) => {
+                        self.push_frame(clip_rect, FramePass::Shader { effect: custom.clone(), origin, size, scale });
+                    }
+                    None => {
+                        self.push_scene_layer(None, 0.0, PROGPU_NATIVE_BLEND_SRC_OVER as u32);
+                        self.effects.push(EffectEntry::Layer);
+                    }
+                }
+                return;
+            }
+            if !custom.has_shader() {
+                custom.report_unhandled("ProGPU");
+            }
+        }
+        match self.group_effect(effect) {
+            Some(chain) => self.push_effect_layer(clip_rect, chain),
+            None => self.push_scene_layer(clip_rect, 1.0, PROGPU_NATIVE_BLEND_SRC_OVER as u32),
+        }
+        self.effects.push(EffectEntry::Layer);
+    }
+
+    fn pop_effect(&mut self) {
+        self.pop_effect_entry();
+    }
+}
+
+impl IDrawingContextImplWithLayerEffects for ProGpuDrawingContext {
+    /// A layer of the scene composed with the blend mode.
+    fn push_blend_layer(&mut self, bounds: Rect, mode: BitmapBlendingMode) {
+        self.push_scene_layer(Some(bounds), 1.0, native_blend(mode));
+        self.effects.push(EffectEntry::Layer);
+    }
+
+    fn pop_blend_layer(&mut self) {
+        self.pop_effect_entry();
+    }
+
+    fn push_color_matrix_layer(&mut self, bounds: Rect, matrix: &ColorMatrix, alpha_mode: ColorMatrixAlphaMode) {
+        self.push_frame(Some(bounds), FramePass::ColorMatrix { matrix: *matrix, alpha_mode });
+    }
+
+    fn pop_color_matrix_layer(&mut self) {
+        self.pop_effect_entry();
+    }
+
+    fn push_multiply_layer(&mut self, bounds: Rect, factors: &MultiplyLayerFactors) {
+        self.push_frame(Some(bounds), FramePass::Multiply { factors: factors.clone(), bounds });
+    }
+
+    fn pop_multiply_layer(&mut self) {
+        self.pop_effect_entry();
+    }
+
+    fn push_convolve_matrix_layer(&mut self, bounds: Rect, convolution: &ConvolveMatrix) {
+        self.push_frame(Some(bounds), FramePass::Convolution(*convolution));
+    }
+
+    fn pop_convolve_matrix_layer(&mut self) {
+        self.pop_effect_entry();
+    }
+
+    /// Up to the eight point and spot lights the engine's lighting pass evaluates; with more the
+    /// compositor's light map draws them.
+    fn evaluates_lighting(&mut self, lighting: &LightingParameters) -> bool {
+        lighting.lights.len() <= LightingParameters::MAX_LIGHTS && self.has_layer_effects()
+    }
+
+    /// The engine's lighting pass fills the device pixels of `rect` with the light, drawn under
+    /// a clip of the rectangle.
+    fn draw_lighting(&mut self, rect: Rect, lighting: &LightingParameters) -> bool {
+        if !self.evaluates_lighting(lighting) {
+            return false;
+        }
+        let (Some(gpu), Some((area, to_local))) = (self.gpu.clone(), self.effect_area(Some(rect))) else {
+            // Nothing of the rectangle is on the target.
+            return true;
+        };
+        let Some(effects) = gpu.effects().cloned() else { return false };
+        let output = gpu.pooled_texture(area.width, area.height);
+        if !effects.lighting(&output, None, area.width, area.height, (0, 0), &to_local, lighting, 1.0) {
+            return false;
+        }
+        self.push_clip(rect);
+        self.draw_effect_texture(output, area);
+        self.pop_clip();
+        true
+    }
+
+    fn push_lighting_multiply_layer(&mut self, bounds: Rect, lighting: &LightingParameters) -> bool {
+        if !self.evaluates_lighting(lighting) {
+            return false;
+        }
+        self.push_frame(Some(bounds), FramePass::LightingMultiply(lighting.clone()));
+        true
+    }
+
+    /// Each source is recorded into a frame of its own and combined into what the sources before
+    /// it made by the engine's composite pass.
+    fn push_pixel_operation(&mut self, bounds: Rect, operation: &PixelOperation) -> bool {
+        if let PixelOperation::Blend { noise_grid, .. } = operation {
+            if noise_grid.width <= 0.0 || noise_grid.height <= 0.0 {
+                return false;
+            }
+        }
+        if !self.has_layer_effects() {
+            return false;
+        }
+        self.push_frame(Some(bounds), FramePass::PixelOperation { operation: *operation, result: None });
+        true
+    }
+
+    fn next_pixel_operation_source(&mut self) {
+        // A hidden operation (a layer) has nothing to combine: its sources show nothing.
+        if !matches!(self.effects.last(), Some(EffectEntry::Frame(_))) {
+            return;
+        }
+        let Some(EffectEntry::Frame(mut frame)) = self.effects.pop() else { return };
+        let content = self.leave_frame(&mut frame);
+        let frame = *frame;
+        let (area, to_local) = (frame.area, frame.to_local);
+        let FramePass::PixelOperation { operation, result } = frame.pass else {
+            // Not a pixel operation: drawn as it is, and the next source is drawn apart.
+            self.finish_frame(frame, content);
+            return;
+        };
+        let result = match (result, content) {
+            (Some(result), Some(source)) => match (self.gpu.clone(), self.gpu.as_ref().and_then(|gpu| gpu.effects().cloned())) {
+                (Some(gpu), Some(effects)) => {
+                    let output = gpu.pooled_texture(area.width, area.height);
+                    if effects.composite(&output, &result, &source, area.width, area.height, &operation, &to_local) { Some(output) } else { Some(result) }
+                }
+                _ => Some(result),
+            },
+            (result, source) => result.or(source),
+        };
+        self.enter_frame(FramePass::PixelOperation { operation, result }, area, to_local);
+    }
+
+    fn pop_pixel_operation(&mut self) {
+        self.pop_effect_entry();
     }
 }

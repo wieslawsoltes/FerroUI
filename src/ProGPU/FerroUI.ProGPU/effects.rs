@@ -1,0 +1,522 @@
+//! The effects on the pixels of a layer (#458): the passes of the engine's layer effects
+//! (`progpu_native_layer_effects.h`) over textures of the device, and the programs of the shader
+//! effects (#455), run as programs of the host by the same object.
+//!
+//! The drawing context records the content of an effect into a scene of its own, renders it into
+//! a texture of the pool of its device, runs a pass here into another texture, and draws that
+//! texture where the content was (`drawing_context.rs`, the frames of the effects). Everything is
+//! drawn by the GPU: the passes read and write textures texel for texel.
+
+use crate::device::ProGpuEngine;
+use crate::gpu::{Gpu, GpuTexture};
+use crate::notes;
+use ferroui_base::media::effects::{EffectImage, ImmutableCustomEffect, ShaderUniformType, ShaderUniformValue};
+use ferroui_base::media::{ColorMatrix, ColorMatrixAlphaMode, ConvolveMatrix};
+use ferroui_base::platform::{LightingParameters, PixelOperation, PositionedLight};
+use ferroui_base::rendering::composition::server::LightSource;
+use ferroui_base::Matrix;
+use progpu_native_sys::layer_effects::*;
+use progpu_native_sys::progpu::*;
+use std::any::TypeId;
+use std::cell::RefCell;
+use std::collections::HashMap;
+use std::rc::Rc;
+
+/// The affine of the engine for a matrix of the base library (rows are points: `p' = p M`).
+fn affine(matrix: &Matrix) -> progpu_native_affine_2d {
+    progpu_native_affine_2d {
+        m11: matrix.m11 as f32,
+        m12: matrix.m12 as f32,
+        m21: matrix.m21 as f32,
+        m22: matrix.m22 as f32,
+        m31: matrix.m31 as f32,
+        m32: matrix.m32 as f32,
+    }
+}
+
+/// The program of a shader effect type: the host program of its WGSL module and the layout of
+/// its uniform block.
+struct Program {
+    raw: *mut progpu_native_layer_effect_program,
+    /// The byte offset of each uniform of the convention in the block.
+    offsets: Vec<u32>,
+    /// The size of the block in bytes: a multiple of 16.
+    size: usize,
+    /// The number of images the program samples.
+    children: usize,
+}
+
+/// The texture of an image a shader effect samples: its pixels uploaded once per version.
+struct ImageTexture {
+    image: u64,
+    version: i32,
+    texture: Rc<GpuTexture>,
+}
+
+/// The layer effects of the offscreen engine of a device: the passes, the programs of the shader
+/// effects by type, and the textures of their images. Destroyed before the engine (it holds it).
+pub(crate) struct LayerEffects {
+    engine: Rc<ProGpuEngine>,
+    raw: *mut progpu_native_layer_effects,
+    programs: RefCell<HashMap<TypeId, Option<Rc<Program>>>>,
+    images: RefCell<Vec<ImageTexture>>,
+    /// The transparent texture of one pixel an image without pixels is.
+    empty: RefCell<Option<Rc<GpuTexture>>>,
+}
+
+/// The offsets of the uniforms of `layout` in a WGSL uniform block that declares them in that
+/// order (the uniform convention of the shader effects, custom-effects.md section 3.4), and the
+/// size of the block: a scalar takes 4 bytes aligned to 4, a `vec2<f32>` 8 aligned to 8, a
+/// `vec4<f32>` 16 aligned to 16, and the block is a multiple of 16.
+pub(crate) fn uniform_block_layout(layout: &[(String, ShaderUniformType)]) -> (Vec<u32>, usize) {
+    let mut offsets = Vec::with_capacity(layout.len());
+    let mut at = 0u32;
+    for (_, ty) in layout {
+        let (size, align) = match ty {
+            ShaderUniformType::Float | ShaderUniformType::Int => (4, 4),
+            ShaderUniformType::Float2 => (8, 8),
+            ShaderUniformType::Float4 => (16, 16),
+        };
+        at = at.div_ceil(align) * align;
+        offsets.push(at);
+        at += size;
+    }
+    let size = (at as usize).max(16).div_ceil(16) * 16;
+    (offsets, size)
+}
+
+impl LayerEffects {
+    /// The layer effects of `engine`, or `None` (with a logged failure) when the engine refuses.
+    pub(crate) fn new(engine: Rc<ProGpuEngine>) -> Option<Self> {
+        let mut raw = std::ptr::null_mut();
+        // SAFETY: the engine is alive and entered by this thread; `raw` is written by the call.
+        let status = unsafe { progpu_native_layer_effects_create(engine.raw(), &mut raw) };
+        if status != PROGPU_NATIVE_STATUS_SUCCESS || raw.is_null() {
+            notes::failure(&format!("the layer effects of the engine are not available (status {status}): {}", engine.last_error()));
+            return None;
+        }
+        Some(Self { engine, raw, programs: RefCell::new(HashMap::new()), images: RefCell::new(Vec::new()), empty: RefCell::new(None) })
+    }
+
+    /// The effects object, entered by the calling thread.
+    fn enter(&self) -> *mut progpu_native_layer_effects {
+        self.engine.raw();
+        self.raw
+    }
+
+    fn target(output: &GpuTexture, first: Option<&GpuTexture>, second: Option<&GpuTexture>, width: u32, height: u32) -> progpu_native_layer_effect_target {
+        progpu_native_layer_effect_target {
+            struct_size: std::mem::size_of::<progpu_native_layer_effect_target>() as u32,
+            width,
+            height,
+            reserved: 0,
+            output_view: output.view() as usize,
+            first_view: first.map_or(0, |texture| texture.view() as usize),
+            second_view: second.map_or(0, |texture| texture.view() as usize),
+        }
+    }
+
+    /// Whether a pass succeeded; a failure is logged.
+    fn check(&self, pass: &str, status: progpu_native_status) -> bool {
+        if status == PROGPU_NATIVE_STATUS_SUCCESS {
+            return true;
+        }
+        notes::failure(&format!("the {pass} pass of the layer effects failed (status {status}): {}", self.engine.last_error()));
+        false
+    }
+
+    /// `input` through `matrix` into `output`, over the top left `width` by `height` pixels.
+    pub(crate) fn color_matrix(&self, output: &GpuTexture, input: &GpuTexture, width: u32, height: u32, matrix: &ColorMatrix, alpha_mode: ColorMatrixAlphaMode) -> bool {
+        let target = Self::target(output, Some(input), None, width, height);
+        let native = progpu_native_layer_color_matrix {
+            struct_size: std::mem::size_of::<progpu_native_layer_color_matrix>() as u32,
+            // `Straight` applies the matrix to the premultiplied colour as it is (Win2D's names).
+            flags: if alpha_mode == ColorMatrixAlphaMode::Straight { PROGPU_NATIVE_LAYER_COLOR_MATRIX_PREMULTIPLIED_INPUT } else { 0 },
+            rows: matrix.rows,
+        };
+        // SAFETY: the records are borrowed for the call; the views are live textures of the device.
+        let status = unsafe { progpu_native_layer_effects_color_matrix(self.enter(), &target, &native) };
+        self.check("colour matrix", status)
+    }
+
+    /// `input` convolved with `convolution` into `output`.
+    pub(crate) fn convolution(&self, output: &GpuTexture, input: &GpuTexture, width: u32, height: u32, convolution: &ConvolveMatrix) -> bool {
+        let target = Self::target(output, Some(input), None, width, height);
+        let mut flags = 0;
+        if convolution.preserve_alpha {
+            flags |= PROGPU_NATIVE_LAYER_CONVOLUTION_KEEP_ALPHA;
+        }
+        if convolution.clamp_edges {
+            flags |= PROGPU_NATIVE_LAYER_CONVOLUTION_REPEAT_EDGES;
+        }
+        let mut elements = [0f32; PROGPU_NATIVE_LAYER_EFFECT_MAX_KERNEL_ELEMENTS];
+        let count = convolution.element_count().min(elements.len());
+        elements[..count].copy_from_slice(&convolution.kernel[..count]);
+        let native = progpu_native_layer_convolution {
+            struct_size: std::mem::size_of::<progpu_native_layer_convolution>() as u32,
+            flags,
+            columns: convolution.kernel_width.clamp(1, ConvolveMatrix::MAX_SIDE),
+            rows: convolution.kernel_height.clamp(1, ConvolveMatrix::MAX_SIDE),
+            gain: convolution.gain(),
+            bias: convolution.bias,
+            elements,
+            reserved: 0,
+        };
+        // SAFETY: as in `color_matrix`.
+        let status = unsafe { progpu_native_layer_effects_convolution(self.enter(), &target, &native) };
+        self.check("convolution", status)
+    }
+
+    /// `operation` of `second` (the next source) onto `first` (what the sources before it made)
+    /// into `output`; `pixel_to_drawing` maps a pixel of the area to the coordinates of the
+    /// drawing, where the grid of `Dissolve` is.
+    pub(crate) fn composite(
+        &self,
+        output: &GpuTexture,
+        first: &GpuTexture,
+        second: &GpuTexture,
+        width: u32,
+        height: u32,
+        operation: &PixelOperation,
+        pixel_to_drawing: &Matrix,
+    ) -> bool {
+        let target = Self::target(output, Some(first), Some(second), width, height);
+        // SAFETY: an all-zero record is a valid start (the reserved fields stay zero).
+        let mut native: progpu_native_layer_composite = unsafe { std::mem::zeroed() };
+        native.struct_size = std::mem::size_of::<progpu_native_layer_composite>() as u32;
+        native.pixel_to_drawing = affine(pixel_to_drawing);
+        match *operation {
+            PixelOperation::Blend { mode, noise_grid, noise_size } => {
+                native.operation = PROGPU_NATIVE_LAYER_COMPOSITE_BLEND;
+                // The values of the modes are those of Direct2D, as the engine's.
+                native.blend_mode = mode as i32 as u32;
+                native.grid = progpu_native_image_rect {
+                    x: noise_grid.x as f32,
+                    y: noise_grid.y as f32,
+                    width: noise_grid.width as f32,
+                    height: noise_grid.height as f32,
+                };
+                native.grid_columns = noise_size.width.max(1) as u32;
+                native.grid_rows = noise_size.height.max(1) as u32;
+            }
+            PixelOperation::Arithmetic { k } => {
+                native.operation = PROGPU_NATIVE_LAYER_COMPOSITE_ARITHMETIC;
+                native.k = k;
+            }
+            PixelOperation::MaskInvert => native.operation = PROGPU_NATIVE_LAYER_COMPOSITE_MASK_INVERT,
+            // An operation of a later base library: the result is the sources before it.
+            _ => return false,
+        }
+        // SAFETY: as in `color_matrix`.
+        let status = unsafe { progpu_native_layer_effects_composite(self.enter(), &target, &native) };
+        self.check("composite", status)
+    }
+
+    /// The lights of `lighting` into `output`: with `input`, the input with each colour channel
+    /// times the light clamped to 0..`max_factor`; without, the light clamped to 0..1, opaque.
+    /// `pixel_to_drawing` maps a pixel of the area (plus `origin`) to the coordinates of the lit
+    /// visual. False for more lights than the engine evaluates.
+    #[allow(clippy::too_many_arguments)]
+    pub(crate) fn lighting(
+        &self,
+        output: &GpuTexture,
+        input: Option<&GpuTexture>,
+        width: u32,
+        height: u32,
+        origin: (u32, u32),
+        pixel_to_drawing: &Matrix,
+        lighting: &LightingParameters,
+        max_factor: f32,
+    ) -> bool {
+        if lighting.lights.len() > PROGPU_NATIVE_LAYER_EFFECT_MAX_LIGHTS {
+            return false;
+        }
+        let target = Self::target(output, input, None, width, height);
+        // SAFETY: an all-zero record is a valid start (the lights past the count stay zero).
+        let mut native: progpu_native_layer_lighting = unsafe { std::mem::zeroed() };
+        native.struct_size = std::mem::size_of::<progpu_native_layer_lighting>() as u32;
+        native.output = if input.is_some() { PROGPU_NATIVE_LAYER_LIGHTING_MULTIPLY } else { PROGPU_NATIVE_LAYER_LIGHTING_FILL };
+        native.origin_x = origin.0;
+        native.origin_y = origin.1;
+        let constant = lighting.constant;
+        native.constant_light = [constant.r as f32, constant.g as f32, constant.b as f32];
+        native.diffuse = lighting.material.diffuse as f32;
+        native.specular = lighting.material.specular as f32;
+        native.shine = lighting.material.shine as f32;
+        native.max_factor = if input.is_some() { max_factor } else { 1.0 };
+        native.pixel_to_drawing = affine(pixel_to_drawing);
+        let mut count = 0;
+        for light in &lighting.lights {
+            if let Some(native_light) = light_record(light) {
+                native.lights[count] = native_light;
+                count += 1;
+            }
+        }
+        native.light_count = count as u32;
+        // SAFETY: as in `color_matrix`.
+        let status = unsafe { progpu_native_layer_effects_lighting(self.enter(), &target, &native) };
+        self.check("lighting", status)
+    }
+
+    /// `input` times the factors of `factors` (an image of samples; a sample of 1 stands for
+    /// `scale`) into `output`; `pixel_to_unit` maps a pixel of the area to the unit square of the
+    /// factors.
+    #[allow(clippy::too_many_arguments)]
+    pub(crate) fn factor_multiply(
+        &self,
+        output: &GpuTexture,
+        input: &GpuTexture,
+        factors: &GpuTexture,
+        width: u32,
+        height: u32,
+        scale: f32,
+        pixel_to_unit: &Matrix,
+    ) -> bool {
+        let target = Self::target(output, Some(input), Some(factors), width, height);
+        let native = progpu_native_layer_factor_multiply {
+            struct_size: std::mem::size_of::<progpu_native_layer_factor_multiply>() as u32,
+            scale,
+            pixel_to_unit: affine(pixel_to_unit),
+        };
+        // SAFETY: as in `color_matrix`.
+        let status = unsafe { progpu_native_layer_effects_factor_multiply(self.enter(), &target, &native) };
+        self.check("factor multiply", status)
+    }
+
+    /// The program of the shader effect type of `effect`, made at its first use; `None` (logged
+    /// once) for a type whose module the engine refuses.
+    fn program(&self, effect: &ImmutableCustomEffect) -> Option<Rc<Program>> {
+        let key = effect.value_type_id();
+        if let Some(program) = self.programs.borrow().get(&key) {
+            return program.clone();
+        }
+        let program = self.make_program(effect).map(Rc::new);
+        self.programs.borrow_mut().insert(key, program.clone());
+        program
+    }
+
+    fn make_program(&self, effect: &ImmutableCustomEffect) -> Option<Program> {
+        let description = effect.shader()?;
+        if let Err(reason) = effect.check_shader_children() {
+            notes::note_once(&format!("shader-{}", effect.name()), &format!("the shader effect {} is drawn unchanged: {reason}", effect.name()));
+            return None;
+        }
+        let source = description.wgsl_module();
+        let (offsets, size) = uniform_block_layout(&effect.shader_uniform_layout());
+        let children = description.children.len();
+        let mut raw = std::ptr::null_mut();
+        // SAFETY: the source is borrowed for the call, which compiles it; `raw` is written by it.
+        let status = unsafe {
+            progpu_native_layer_effects_create_program(
+                self.enter(),
+                source.as_ptr() as *const std::ffi::c_char,
+                source.len(),
+                size as u32,
+                children as u32,
+                &mut raw,
+            )
+        };
+        if status != PROGPU_NATIVE_STATUS_SUCCESS || raw.is_null() {
+            notes::note_once(
+                &format!("shader-{}", effect.name()),
+                &format!("the shader effect {} is drawn unchanged: the engine refused its program ({})", effect.name(), self.engine.last_error()),
+            );
+            return None;
+        }
+        Some(Program { raw, offsets, size, children })
+    }
+
+    /// The texture of an image of a shader effect: its pixels uploaded once per version of its
+    /// bitmap; an image without pixels is transparent.
+    fn image_texture(&self, gpu: &Gpu, image: &EffectImage) -> Rc<GpuTexture> {
+        let (id, version) = (image.id(), image.version());
+        {
+            let mut images = self.images.borrow_mut();
+            // The textures of images nobody holds any more go.
+            images.retain(|texture| texture.image != id || texture.version == version);
+            if let Some(texture) = images.iter().find(|texture| texture.image == id) {
+                return texture.texture.clone();
+            }
+        }
+        let largest = 16384;
+        let texture = image.pixels().filter(|pixels| pixels.width() > 0 && pixels.height() > 0 && pixels.width() <= largest && pixels.height() <= largest).map(|pixels| {
+            let texture = GpuTexture::new(gpu.device(), pixels.width() as u32, pixels.height() as u32);
+            texture.write(pixels.rgba());
+            texture
+        });
+        match texture {
+            Some(texture) => {
+                let mut images = self.images.borrow_mut();
+                // A few images per effect: keep the most recent ones.
+                if images.len() >= 64 {
+                    images.remove(0);
+                }
+                images.push(ImageTexture { image: id, version, texture: texture.clone() });
+                texture
+            }
+            None => self
+                .empty
+                .borrow_mut()
+                .get_or_insert_with(|| {
+                    let texture = GpuTexture::new(gpu.device(), 1, 1);
+                    texture.write(&[0, 0, 0, 0]);
+                    texture
+                })
+                .clone(),
+        }
+    }
+
+    /// The shader of `effect` over `input` (the part of the area of the effect from `origin`, of
+    /// `width` by `height` pixels; the area is `size` device pixels at `scale` device pixels per
+    /// device independent pixel) into `output`. False, drawing nothing, when its program or its
+    /// uniforms do not match (logged once): the content is then drawn unchanged.
+    #[allow(clippy::too_many_arguments)]
+    pub(crate) fn shader(
+        &self,
+        gpu: &Gpu,
+        output: &GpuTexture,
+        input: &GpuTexture,
+        width: u32,
+        height: u32,
+        effect: &ImmutableCustomEffect,
+        origin: [f32; 2],
+        size: [f32; 2],
+        scale: f32,
+    ) -> bool {
+        let Some(program) = self.program(effect) else { return false };
+        let mut block = vec![0u8; program.size];
+        let mut index = 0;
+        let mut complete = true;
+        effect.for_each_shader_uniform(size, scale, &mut |_, value| {
+            let Some(&offset) = program.offsets.get(index) else {
+                complete = false;
+                return;
+            };
+            index += 1;
+            let at = offset as usize;
+            let mut put = |at: usize, bytes: [u8; 4]| match block.get_mut(at..at + 4) {
+                Some(slot) => slot.copy_from_slice(&bytes),
+                None => complete = false,
+            };
+            match value {
+                ShaderUniformValue::Int(value) => put(at, value.to_ne_bytes()),
+                other => {
+                    for (component, value) in other.floats().iter().enumerate() {
+                        put(at + component * 4, value.to_ne_bytes());
+                    }
+                }
+            }
+        });
+        if !complete || index != program.offsets.len() {
+            notes::note_once(&format!("shader-uniforms-{}", effect.name()), &format!("the shader effect {} is drawn unchanged: its uniforms do not match its module", effect.name()));
+            return false;
+        }
+        let mut images: Vec<Rc<GpuTexture>> = Vec::with_capacity(program.children);
+        effect.for_each_shader_child(&mut |_, image| images.push(self.image_texture(gpu, image)));
+        if images.len() != program.children {
+            notes::note_once(&format!("shader-images-{}", effect.name()), &format!("the shader effect {} is drawn unchanged: its images do not match its module", effect.name()));
+            return false;
+        }
+        let views: Vec<usize> = images.iter().map(|texture| texture.view() as usize).collect();
+        let pass = [origin[0], origin[1], width as f32, height as f32];
+        let target = Self::target(output, Some(input), None, width, height);
+        // SAFETY: the program, the uniforms, the pass block and the views are borrowed for the
+        // call; the views are live textures of the device.
+        let status = unsafe {
+            progpu_native_layer_effects_run_program(
+                self.enter(),
+                program.raw,
+                &target,
+                block.as_ptr() as *const std::ffi::c_void,
+                block.len(),
+                pass.as_ptr(),
+                if views.is_empty() { std::ptr::null() } else { views.as_ptr() },
+                views.len() as u32,
+            )
+        };
+        self.check("shader effect", status)
+    }
+}
+
+/// The record of the engine for a point or a spot light; `None` for the lights the parameters
+/// fold into their constant light.
+fn light_record(light: &PositionedLight) -> Option<progpu_native_layer_light> {
+    // SAFETY: an all-zero record is a valid start.
+    let mut native: progpu_native_layer_light = unsafe { std::mem::zeroed() };
+    let rgb = |color: ferroui_base::rendering::composition::server::LightColor| [color.r as f32, color.g as f32, color.b as f32];
+    let (attenuation, position) = match light.source {
+        LightSource::Point { color, position, attenuation } => {
+            native.kind = PROGPU_NATIVE_LAYER_LIGHT_POINT;
+            native.color = rgb(color);
+            native.outer_color = native.color;
+            (attenuation, position)
+        }
+        LightSource::Spot { inner_color, outer_color, position, direction, inner_cone_angle, outer_cone_angle, attenuation } => {
+            let outer = outer_cone_angle.clamp(0.0, std::f64::consts::PI);
+            let inner = inner_cone_angle.clamp(0.0, outer);
+            native.kind = PROGPU_NATIVE_LAYER_LIGHT_SPOT;
+            native.cos_inner_cone = inner.cos() as f32;
+            native.cos_outer_cone = outer.cos() as f32;
+            native.color = rgb(inner_color);
+            native.outer_color = rgb(outer_color);
+            native.direction = [direction.x as f32, direction.y as f32, direction.z as f32];
+            (attenuation, position)
+        }
+        LightSource::Ambient { .. } | LightSource::Distant { .. } => return None,
+    };
+    native.position = [position.x as f32, position.y as f32, position.z as f32];
+    native.attenuation_constant = attenuation.constant as f32;
+    native.attenuation_linear = attenuation.linear as f32;
+    native.attenuation_quadratic = attenuation.quadratic as f32;
+    native.min_cutoff = attenuation.min_cutoff.clamp(-f64::from(f32::MAX), f64::from(f32::MAX)) as f32;
+    let max = attenuation.max_cutoff;
+    if max.is_nan() || max >= f64::from(f32::MAX) {
+        native.has_max_cutoff = 0;
+        native.max_cutoff = 0.0;
+    } else {
+        native.has_max_cutoff = 1;
+        native.max_cutoff = max.max(-f64::from(f32::MAX)) as f32;
+    }
+    // From the drawing to the space of the light: row r is what x, y and 1 add to coordinate r.
+    let m = light.to_light_space;
+    native.to_light = [
+        [m.m11 as f32, m.m21 as f32, m.m31 as f32],
+        [m.m12 as f32, m.m22 as f32, m.m32 as f32],
+        [m.m13 as f32, m.m23 as f32, m.m33 as f32],
+    ];
+    Some(native)
+}
+
+impl Drop for LayerEffects {
+    fn drop(&mut self) {
+        if crate::device::thread_is_ending() {
+            return;
+        }
+        let effects = self.enter();
+        for program in self.programs.borrow_mut().drain().filter_map(|(_, program)| program) {
+            // SAFETY: the program was made by this object, which outlives it, and is released once.
+            unsafe { progpu_native_layer_effect_program_destroy(program.raw) };
+        }
+        // SAFETY: the object is owned here and goes before the engine it holds.
+        unsafe { progpu_native_layer_effects_destroy(effects) };
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn the_uniform_block_follows_the_alignment_of_wgsl() {
+        let layout = vec![
+            ("layer_size".to_owned(), ShaderUniformType::Float2),
+            ("layer_scale".to_owned(), ShaderUniformType::Float),
+            ("color".to_owned(), ShaderUniformType::Float4),
+            ("count".to_owned(), ShaderUniformType::Int),
+        ];
+        let (offsets, size) = uniform_block_layout(&layout);
+        assert_eq!(offsets, vec![0, 8, 16, 32]);
+        assert_eq!(size, 48);
+        assert_eq!(uniform_block_layout(&[]).1, 16);
+    }
+}

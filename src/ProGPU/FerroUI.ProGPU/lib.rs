@@ -6,6 +6,7 @@ mod bitmap;
 mod context;
 mod device;
 mod drawing_context;
+mod effects;
 mod font;
 mod font_manager;
 mod geometry;
@@ -39,6 +40,8 @@ pub use typeface::ProGpuTypeface;
 
 #[cfg(test)]
 mod drawing_tests;
+#[cfg(test)]
+mod effect_tests;
 #[cfg(test)]
 mod geometry_tests;
 #[cfg(test)]
