@@ -162,25 +162,37 @@ impl Ribbon {
         let old = self.keyboard.mode_changed.borrow().clone();
         self.keyboard
             .mode_changed
-            .replace(crate::compat::delegates::add_handler(old.as_ref(), h.as_ref()));
+            .replace(crate::compat::delegates::add_handler(
+                old.as_ref(),
+                h.as_ref(),
+            ));
     }
     pub fn remove_key_tip_mode_changed(&self, h: Option<MarkupDelegate>) {
         let old = self.keyboard.mode_changed.borrow().clone();
         self.keyboard
             .mode_changed
-            .replace(crate::compat::delegates::remove_handler(old.as_ref(), h.as_ref()));
+            .replace(crate::compat::delegates::remove_handler(
+                old.as_ref(),
+                h.as_ref(),
+            ));
     }
     pub fn add_search_requested(&self, h: Option<MarkupDelegate>) {
         let old = self.keyboard.search_requested.borrow().clone();
         self.keyboard
             .search_requested
-            .replace(crate::compat::delegates::add_handler(old.as_ref(), h.as_ref()));
+            .replace(crate::compat::delegates::add_handler(
+                old.as_ref(),
+                h.as_ref(),
+            ));
     }
     pub fn remove_search_requested(&self, h: Option<MarkupDelegate>) {
         let old = self.keyboard.search_requested.borrow().clone();
         self.keyboard
             .search_requested
-            .replace(crate::compat::delegates::remove_handler(old.as_ref(), h.as_ref()));
+            .replace(crate::compat::delegates::remove_handler(
+                old.as_ref(),
+                h.as_ref(),
+            ));
     }
     fn raise_key_tip_mode_changed(&self, value: bool) {
         let h = self.keyboard.mode_changed.borrow().clone();
@@ -571,10 +583,14 @@ impl Ribbon {
         if let Some(cleanup) = cleanup {
             cleanup();
         }
-        if !self.keyboard.navigator.pop() {
+        // Keep the final scope active until the common teardown captures it.
+        // Popping it first makes hide_key_tips treat Escape as an inactive
+        // no-op, losing both document focus restoration and the exit event.
+        if self.keyboard.navigator.depth() <= 1 {
             self.hide_key_tips();
             return false;
         }
+        self.keyboard.navigator.pop();
         let root = self.to_ref();
         Dispatcher::ui_thread().post_local(
             move || root.render_key_tip_badges(),

@@ -28,6 +28,8 @@ members = [
     # WPF-style 3D (#608, docs/porting/media3d.md).
     "src/FerroUI.Media3D",
     "src/FerroUI.Rendering3D",
+    "src/FerroUI.Physics",
+    "src/FerroUI.NodeGraph",
     "src/FerroUI.Media.Video",
     "src/FerroUI.Media.Camera",
     "src/FerroUI.Media.Qr",
@@ -287,6 +289,8 @@ members = [
     "samples/PlatformSanityChecks",
     "samples/SingleProjectSandbox",
     "samples/GpuInterop",
+    "samples/PhysicsSandbox",
+    "samples/FluxRelay",
 ]
 
 [workspace.package]
@@ -324,6 +328,8 @@ ferroui-media-video-browser = { version = "=0.6.0-preview.1", path = "src/FerroU
 ferroui-media-camera-browser = { version = "=0.6.0-preview.1", path = "src/FerroUI.Media.Camera.Browser", default-features = false }
 ferroui-media = { version = "=0.6.0-preview.1", path = "src/FerroUI.Media" }
 ferroui-media3d = { version = "=0.6.0-preview.1", path = "src/FerroUI.Media3D" }
+ferroui-physics = { version = "=0.6.0-preview.1", path = "src/FerroUI.Physics" }
+ferroui-nodegraph = { version = "=0.6.0-preview.1", path = "src/FerroUI.NodeGraph" }
 ferroui-render3d = { version = "=0.6.0-preview.1", path = "src/FerroUI.Rendering3D" }
 ferroui-media-metal = { version = "=0.6.0-preview.1", path = "src/FerroUI.Media.Metal" }
 ferroui-media-opengl = { version = "=0.6.0-preview.1", path = "src/FerroUI.Media.OpenGL" }
@@ -581,6 +587,8 @@ wasm-bindgen = "=0.2.129"
 # of `wasm-bindgen`; the Vello backend names them behind its feature `hybrid-webgl`.
 js-sys = "=0.3.106"
 web-sys = "=0.3.106"
+# Browser-backed monotonic profiling clock for physics on wasm32-unknown-unknown.
+web-time = "=1.1.0"
 roxmltree = "0.20"
 harfbuzz-sys = { version = "0.8", default-features = false, features = ["bundled"] }
 rust_decimal = { version = "1.43", default-features = false }

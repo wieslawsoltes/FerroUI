@@ -834,7 +834,9 @@ impl VisualImpl for Visual {
         // an unchanged API-side value. Only forward actual framework changes to the handoff
         // visual, so an unrelated repaint does not replace an application's animation.
         let offset = this.composition_offset(true);
-        if comp.offset() != offset { comp.set_offset(offset); }
+        if !comp.has_simulation_override(CompositionVisual::SIMULATION_OFFSET) && comp.offset() != offset {
+            comp.set_offset(offset);
+        }
         let size = crate::Vector::new(bounds.width, bounds.height);
         if comp.size() != size { comp.set_size(size); }
         let visible = (this.is_visible() || this.is_shown_by_composition())
@@ -845,7 +847,9 @@ impl VisualImpl for Visual {
         // that is present is read as before, since it can change without the store changing.
         let inputs = this.composition_styled_inputs();
         let opacity = inputs.opacity;
-        if comp.opacity() != opacity { comp.set_opacity(opacity); }
+        if !comp.has_simulation_override(CompositionVisual::SIMULATION_OPACITY) && comp.opacity() != opacity {
+            comp.set_opacity(opacity);
+        }
         if comp.clip_to_bounds() != inputs.clip_to_bounds { comp.set_clip_to_bounds(inputs.clip_to_bounds); }
         comp.set_clip(if inputs.has_clip { this.clip().and_then(|clip| clip.platform_impl()) } else { None });
 
@@ -873,9 +877,9 @@ impl VisualImpl for Visual {
             comp.set_cache_mode(cache_mode);
         }
 
-        let effect = if inputs.has_effect { this.effect() } else { None };
-        if !crate::media::EffectExtensions::effect_equals(comp.effect().as_deref(), effect.as_deref()) {
-            comp.set_effect(effect.as_ref().map(crate::media::EffectExtensions::to_immutable));
+        if !comp.has_simulation_effect_override() {
+            let effect = if inputs.has_effect { this.effect() } else { None };
+            comp.restore_unowned_simulation_effect(effect);
         }
 
         comp.set_render_options(this.render_options());
@@ -906,8 +910,10 @@ impl VisualImpl for Visual {
 
         if comp.transform_matrix() != render_transform { comp.set_transform_matrix(render_transform); }
 
-        if let Some(translation) = this.composition_translation() {
-            if comp.translation() != translation { comp.set_translation(translation); }
+        if !comp.has_simulation_override(CompositionVisual::SIMULATION_TRANSLATION) {
+            if let Some(translation) = this.composition_translation() {
+                if comp.translation() != translation { comp.set_translation(translation); }
+            }
         }
 
         this.synchronize_composition_facades(&comp);
@@ -1079,6 +1085,26 @@ crate::ferro_properties! { impl Visual {
 } }
 
 impl Visual {
+    /// Refreshes only the restored simulation fields from their current UI
+    /// sources. Unclaimed composition properties and other owners stay untouched.
+    pub(crate) fn update_simulation_restore_patch(
+        &self,
+        patch: &mut crate::rendering::composition::SimulationVisualPatch,
+    ) {
+        use crate::rendering::composition::SimulationEffectUpdate;
+        if patch.offset.is_some() { patch.offset = Some(self.composition_offset(false)); }
+        if patch.translation.is_some() {
+            if let Some(translation) = self.composition_translation() { patch.translation = Some(translation); }
+        }
+        if patch.opacity.is_some() { patch.opacity = Some(self.opacity() as f32); }
+        if !matches!(patch.effect, SimulationEffectUpdate::Keep) {
+            patch.effect = self.effect().as_ref()
+                .map(crate::media::EffectExtensions::to_immutable)
+                .map_or(SimulationEffectUpdate::Clear, SimulationEffectUpdate::Set);
+        }
+        self.update_simulation_facade_restore_patch(patch);
+    }
+
     /// The styled values [`Self::synchronize_composition_properties`] reads, kept while the value
     /// store of the visual is unchanged (none of the properties inherits).
     fn composition_styled_inputs(&self) -> CompositionStyledInputs {
@@ -1770,7 +1796,7 @@ impl Visual {
         );
         if let Some(comp) = self.own_composition_visual() {
             let offset = crate::Vector3D::new(offset.0, offset.1, 0.0);
-            if comp.offset() != offset {
+            if !comp.has_simulation_override(CompositionVisual::SIMULATION_OFFSET) && comp.offset() != offset {
                 comp.set_offset(offset);
             }
         } else if let Some(item) = self.composition_item.get() {

@@ -2,7 +2,7 @@ use crate::generated::builders::*;
 use crate::reactive::{signal, Owner};
 use crate::{dynamic, for_each, show, show_else, IntoElement};
 use ferroui_base::Ref;
-use ferroui_controls::{Control, ListBox, StackPanel, TextBlock};
+use ferroui_controls::{Control, ListBox, StackPanel, TextBlock, Viewbox};
 
 fn texts(panel: &Ref<Control>) -> Vec<String> {
     panel
@@ -111,5 +111,51 @@ fn the_signals_of_an_item_end_with_it() {
     });
     items.set(vec![]);
     assert!(!inner.borrow()[0].is_alive(), "the owner of a removed item is disposed");
+    owner.dispose();
+}
+
+#[test]
+fn viewbox_dynamic_child_replacement_clears_tree_links_and_disposes_owners() {
+    let owner = Owner::new_root();
+    let (items, root, inner) = owner.with(|| {
+        let items = signal(vec![1_u32]);
+        let inner = std::rc::Rc::new(std::cell::RefCell::new(Vec::new()));
+        let made = inner.clone();
+        let root = viewbox()
+            .child(for_each(move || items.get(), |item| *item, move |item| {
+                let value = signal(item);
+                made.borrow_mut().push(value);
+                text_block().text(move || value.get().to_string())
+            }))
+            .into_element()
+            .mount();
+        (items, root, inner)
+    });
+    let viewbox = root.cast::<Viewbox>().expect("a Viewbox");
+    let first = viewbox.child().expect("the initial child");
+    assert_eq!(first.cast::<TextBlock>().unwrap().text().as_deref(), Some("1"));
+    assert!(first.parent().is_some_and(|parent| parent.ptr_eq(&viewbox)));
+    let container = first.visual_parent().expect("the internal scaling container");
+    assert!(container.visual_parent().is_some_and(|parent| parent.ptr_eq(&viewbox)));
+    assert_eq!(viewbox.logical_children().count(), 1);
+    assert!(inner.borrow()[0].is_alive());
+
+    items.set(vec![2]);
+    let second = viewbox.child().expect("the replacement child");
+    assert!(!first.ptr_eq(&second));
+    assert_eq!(second.cast::<TextBlock>().unwrap().text().as_deref(), Some("2"));
+    assert!(first.parent().is_none() && first.visual_parent().is_none());
+    assert!(second.parent().is_some_and(|parent| parent.ptr_eq(&viewbox)));
+    assert!(second.visual_parent().is_some_and(|parent| parent.ptr_eq(&container)));
+    assert_eq!(viewbox.logical_children().count(), 1);
+    assert!(!inner.borrow()[0].is_alive(), "the removed item ends despite a retained control reference");
+    assert!(inner.borrow()[1].is_alive());
+
+    items.set(vec![]);
+    assert!(viewbox.child().is_none());
+    assert!(second.parent().is_none() && second.visual_parent().is_none());
+    assert_eq!(viewbox.logical_children().count(), 0);
+    assert_eq!(container.visual_children().count(), 0);
+    assert!(!inner.borrow()[1].is_alive());
     owner.dispose();
 }

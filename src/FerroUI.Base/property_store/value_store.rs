@@ -709,6 +709,38 @@ impl ValueStore {
         cast_effective_value::<S>(&*effective).set_current_value_and_raise(owner, value);
     }
 
+    pub fn restore_current_value<T: StyledValue>(
+        &self,
+        owner: &FerroObject,
+        property: &'static StyledProperty<T>,
+        previous_local_value: T,
+    ) {
+        self.restore_current_stored_value(owner, property.as_property(), previous_local_value.into_storage());
+    }
+
+    fn restore_current_stored_value<S: StyledValue>(
+        &self,
+        owner: &FerroObject,
+        property: &'static FerroProperty,
+        previous_local_value: S,
+    ) {
+        let Some(effective) = self.get_effective_value(property) else { return };
+        #[cfg(all(debug_assertions, feature = "hot-reload"))]
+        self.record_current_write(property);
+        if effective.priority() == BindingPriority::LocalValue {
+            // SetCurrentValue replaced this input. Restore it through the
+            // effective value, retaining the local binding and clearing the
+            // temporary override before its one change notification.
+            cast_effective_value::<S>(&*effective).set_local_value_and_raise(owner, previous_local_value);
+        } else {
+            // A lower-priority write may already have cleared the override
+            // flag without replacing the effective animated value. Always
+            // reevaluate the owning source; do not clear its local base input.
+            effective.set_is_overriden_current_value(false);
+            self.reevaluate_effective_value(owner, property, Some(effective), None, false);
+        }
+    }
+
     pub fn set_local_value<T: StyledValue>(&self, owner: &FerroObject, property: &'static StyledProperty<T>, value: T) {
         self.set_local_stored_value(owner, property.as_property(), value.into_storage());
     }
