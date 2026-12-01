@@ -14,7 +14,7 @@ import { until } from './wait';
 import { openWorkbench, visibleFrame } from './workbench';
 import { drag, observeEscape, point, rendererPointer, type WorkbenchPointer } from './workbenchMouse';
 import { releasePenIn } from './workbenchPen';
-import { choosePlacementItem } from './workbenchPlacement';
+import { chooseQuickPickItem } from './workbenchPicker';
 
 export async function verifyInstalledGestures(workspace: vscode.WorkspaceFolder, profile: string, mode: 'full' | 'placement'): Promise<void> {
     const workbench = await openWorkbench(profile);
@@ -232,8 +232,8 @@ async function verifyPlacement(page: Page, document: vscode.TextDocument, pointe
     if (full) {
         await badge.click();
         await assets.getByRole('button', { name: 'Choose image placement…', exact: true }).click();
-        await choosePlacementItem(page, 'Choose destination for PlacementBadge.png', 'Resolved');
-        await choosePlacementItem(page, 'Place PlacementBadge.png', 'Inside Resolved');
+        await chooseQuickPickItem(page, 'Choose destination for PlacementBadge.png', 'Resolved');
+        await chooseQuickPickItem(page, 'Place PlacementBadge.png', 'Inside Resolved');
         await verifyAndUndo(verifyImage);
     }
     await scrollDockIntoView(page, 'Toolbox', toolbox);
@@ -244,14 +244,14 @@ async function verifyPlacement(page: Page, document: vscode.TextDocument, pointe
             await textBox.click();
         };
         await openControlPicker();
-        await choosePlacementItem(page, 'Choose destination for TextBox', 'Resolved');
-        await choosePlacementItem(page, 'Place TextBox', 'Inside Resolved');
+        await chooseQuickPickItem(page, 'Choose destination for TextBox', 'Resolved');
+        await chooseQuickPickItem(page, 'Place TextBox', 'Inside Resolved');
         await verifyAndUndo(verifyInsertion);
 
         await selectGroup();
         await outline.getByRole('button', { name: 'Move selection to a destination…', exact: true }).click();
-        await choosePlacementItem(page, 'Choose destination for 2 controls', 'Resolved');
-        await choosePlacementItem(page, 'Place 2 controls', 'Inside Resolved');
+        await chooseQuickPickItem(page, 'Choose destination for 2 controls', 'Resolved');
+        await chooseQuickPickItem(page, 'Place 2 controls', 'Inside Resolved');
         await verifyAndUndo(verifyGroup);
 
         const picker = page.locator('.quick-input-widget');
@@ -264,14 +264,14 @@ async function verifyPlacement(page: Page, document: vscode.TextDocument, pointe
         assert.equal(document.getText(), original);
 
         await openControlPicker();
-        await choosePlacementItem(page, 'Choose destination for TextBox', 'Resolved');
+        await chooseQuickPickItem(page, 'Choose destination for TextBox', 'Resolved');
         await picker.getByText('Place TextBox', { exact: true }).waitFor({ state: 'visible' });
         const draft = original.replace('Resolved requests', 'Recently resolved');
         const intervening = new vscode.WorkspaceEdit();
         intervening.replace(document.uri, new vscode.Range(document.positionAt(0), document.positionAt(original.length)), draft);
         assert.ok(await vscode.workspace.applyEdit(intervening));
         const draftVersion = document.version;
-        await choosePlacementItem(page, 'Place TextBox', 'Inside Resolved');
+        await chooseQuickPickItem(page, 'Place TextBox', 'Inside Resolved');
         await delay(350);
         assert.equal(document.version, draftVersion);
         await verifyAndUndo(source => assert.equal(source, draft));

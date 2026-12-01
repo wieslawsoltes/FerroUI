@@ -79,6 +79,7 @@ for (const [version, supplied] of [[minimum, process.env.FERROUI_TEST_VSCODE_MIN
             ...(gesturesEnabled ? {
                 'chat.disableAIFeatures': true, 'window.zoomLevel': -1, 'window.newWindowDimensions': 'maximized',
             } : {}),
+            ...(gestureMode === '1' ? { 'files.simpleDialog.enable': true } : {}),
             ...(nvda || orca ? { 'editor.accessibilitySupport': 'on' } : {}),
         }));
         await installVsix(executable, [...args, '--install-extension', vsix]);

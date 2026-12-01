@@ -14,6 +14,14 @@ const BUILD_LABEL: &str = "Original build";
 fn main() {
     // Keep this separate from the source file so the workbench watches authored saves.
     let receipts = PathBuf::from(std::env::var_os("FERROUI_TEST_RUNTIME_RECEIPTS").unwrap());
+    if std::env::args_os().nth(1).as_deref() == Some(std::ffi::OsStr::new("--project-task-check")) {
+        std::fs::write(
+            receipts.join("project-task"),
+            std::process::id().to_string(),
+        )
+        .unwrap();
+        return;
+    }
     if BUILD_LABEL == "Rejected startup" {
         std::fs::write(
             receipts.join("rejected-startup"),

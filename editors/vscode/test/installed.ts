@@ -13,6 +13,7 @@ import type { CurvePoint, TimelineProgram } from '../src/timelineProtocol';
 import { isInside } from '../src/workspacePaths';
 import { verifyHostedPreview } from './hostedPreview';
 import { verifyInstalledGestures } from './installedGestures';
+import { verifyInstalledProjectCargoTask, verifyInstalledProjectSetup } from './installedProjectSetup';
 import { verifyInstalledRuntime } from './installedRuntime';
 import { reviewStateSource } from './rsxStatesMcp';
 import { until } from './wait';
@@ -298,6 +299,10 @@ export async function run(): Promise<void> {
         assert.equal(capabilities.get('ferroui-design-curve-channels'), '1', 'The installed relay opts in to geometry channels');
         await verifyHostedPreview(native, source.uri);
         await verifyInstalledRuntime(workspace);
+        await verifyInstalledProjectCargoTask(workspace);
+        if (gestureProfile && process.env.FERROUI_TEST_INSTALLED_GESTURES === '1') {
+            await verifyInstalledProjectSetup(gestureProfile, workspace, native);
+        }
     } finally {
         native.dispose();
         output.dispose();

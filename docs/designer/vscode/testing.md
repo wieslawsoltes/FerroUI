@@ -106,6 +106,12 @@ The full renderer check also holds a mouse drag and separately sends a pen move 
 
 For a Windows desktop-input run, also set `FERROUI_TEST_INSTALLED_WINDOWS_POINTER=1` and run the installed check from a signed-in, unlocked Windows desktop. Keep the isolated VS Code test window foreground while the suite runs. It checks the screen coordinate mapping and sends the drag and cancellation through Windows. The source and landing views must receive trusted mouse events with the button held. [Windows SendInput](https://learn.microsoft.com/en-us/windows/win32/api/winuser/nf-winuser-sendinput)
 
+### Check Project in the installed workbench
+
+Run the full installed check with `FERROUI_TEST_INSTALLED_GESTURES=1`. The project check opens **New Project** in a temporary workspace, reviews the generated Cargo manifest, and cancels one proposal before anything is written. It creates both the XAML and RSX starters, compares their files with the reviewed plan, and waits for each native Design preview. It also opens **Check Project Toolchain** and verifies the Cargo, compiler, and target entries. [Start a FerroUI project](authoring.md#start-a-ferroui-project)
+
+The installed runtime check uses its warmed fixture to run **Run Cargo Binary** through the VS Code task service. It verifies that the task starts, the chosen binary writes its receipt, and the task exits successfully. [Test the installed extension with a running app](#test-the-installed-extension-with-a-running-app)
+
 ### Check keyboard editing in Timeline
 
 Open **Timeline** for [ClipSequence.xaml](../samples/ClipSequence.xaml) or the `forecast` invocation in [animation_view.rs](../../../editors/vscode/test/fixtures/animation_view.rs). Focus the playhead and press Home, then Right. The position advances by one frame and its accessible value reports seconds. With a desktop screen reader, also try its increment and decrement actions.
