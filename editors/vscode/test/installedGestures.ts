@@ -5,6 +5,7 @@ import type { Frame, Locator, Page } from 'playwright-core';
 import { verifyAbandonedPlacement } from './installedDragRelease';
 import { verifyInstalledOutlineScroll } from './installedOutlineScroll';
 import { linuxScreenReader } from './installedOrca';
+import { verifyInstalledPrototype } from './installedPrototype';
 import type { InstalledScreenReader } from './installedScreenReader';
 import { verifyInstalledStageKeyboard } from './installedStageKeyboard';
 import { verifyInstalledTimelineKeyboard } from './installedTimelineKeyboard';
@@ -55,6 +56,7 @@ export async function verifyInstalledGestures(workspace: vscode.WorkspaceFolder,
                 await verifyInstalledStageKeyboard(workbench.page, workspace, reader);
                 await verifyInstalledTimelineKeyboard(workbench.page, workspace, reader);
             } finally { await reader?.close(); }
+            await verifyInstalledPrototype(workbench.page, workspace);
         }
     } finally {
         try { await native?.close(); }
