@@ -154,7 +154,7 @@ tree.addEventListener('keydown', event => {
     if (next !== undefined) elements.get(next)?.focus();
 });
 
-tree.addEventListener('pointermove', event => {
+window.addEventListener('pointermove', event => {
     if (!drag || !matchesPointer(drag, event)) return;
     if (!(event.buttons & 1)) {
         vscode.postMessage({ type: 'endDrag', id: drag.id, reason: 'release' });
@@ -166,7 +166,8 @@ tree.addEventListener('pointermove', event => {
 });
 window.addEventListener('scroll', updateDropMarker);
 window.addEventListener('resize', refreshDrop);
-tree.addEventListener('pointerleave', event => { if (matchesPointer(drag, event)) clearDrop(); });
+// The held position belongs to the dock viewport while its rows scroll or refresh.
+document.documentElement.addEventListener('pointerleave', event => { if (matchesPointer(drag, event)) clearDrop(); });
 tree.addEventListener('pointerup', event => {
     if (event.button !== 0 || !matchesPointer(drag, event)) return;
     const target = dropTarget({ x: event.clientX, y: event.clientY });
@@ -374,12 +375,16 @@ function scrollAtEdge(now: number, previous = now - 16): void {
     const edge = Math.min(28, (innerHeight - top) / 3);
     const distance = Math.min(above, below);
     if (distance < 0 || distance >= edge) return;
+    const viewport = document.scrollingElement;
+    if (!viewport) return;
+    const upward = above < below;
+    const limit = viewport.scrollHeight - viewport.clientHeight;
+    if (upward ? viewport.scrollTop <= 0 : Math.ceil(viewport.scrollTop) >= limit) return;
     const elapsed = Math.min(now - previous, 32);
     const maxSpeed = .65; // CSS pixels per millisecond
     const pixels = Math.max(1, Math.round(elapsed * maxSpeed * (1 - distance / edge)));
-    const before = window.scrollY;
-    window.scrollBy({ top: above < below ? -pixels : pixels, behavior: 'instant' });
-    if (window.scrollY !== before) hoverScroll = requestAnimationFrame(time => scrollAtEdge(time, now));
+    viewport.scrollBy({ top: upward ? -pixels : pixels, behavior: 'instant' });
+    hoverScroll = requestAnimationFrame(time => scrollAtEdge(time, now));
 }
 
 function updateDropMarker(): void {

@@ -45,8 +45,18 @@ export async function verifyInstalledOutlineScroll(page: Page, workspace: vscode
         const scrollY = () => outline.evaluate(() => window.scrollY);
         const scroll = async (direction: 1 | -1, distance = 96) => {
             const start = await scrollY();
-            try { await until(async () => (await scrollY() - start) * direction > distance, 3500); }
-            catch { throw new Error(`Outline did not continue scrolling ${direction > 0 ? 'down' : 'up'} in ${name}.`); }
+            try {
+                await until(async () => (await scrollY() - start) * direction > distance, 3500);
+            } catch (error) {
+                const state = await outline.evaluate(() => ({
+                    end: window.scrollY,
+                    limit: window.document.documentElement.scrollHeight - innerHeight,
+                    landing: window.document.querySelector('#outline-tree li[data-drop] .outline-name')?.textContent,
+                    canDrag: Boolean(window.document.querySelector('#outline-tree li[data-movable]')),
+                }));
+                throw new Error(`Outline did not continue scrolling ${direction > 0 ? 'down' : 'up'} in ${name}.\n`
+                    + JSON.stringify({ start, distance, sourceHeld: await toolbox.locator('body.drag-source').count() === 1, ...state }), { cause: error });
+            }
         };
 
         await outline.evaluate(() => window.scrollTo(0, 0));
@@ -89,7 +99,7 @@ export async function verifyInstalledOutlineScroll(page: Page, workspace: vscode
         await vscode.window.showTextDocument(document, { viewColumn: vscode.ViewColumn.One });
         await vscode.commands.executeCommand('undo');
         await until(() => document.getText() === source);
-        await until(() => control.isEnabled());
+        await until(async () => await outline.getByRole('treeitem').count() === rowCount + 1 && await control.isEnabled());
 
         await outline.evaluate(() => window.scrollTo(0, 0));
         const revision = document.version;
