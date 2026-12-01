@@ -29,6 +29,7 @@ pub enum ValueKind {
     RelativePoint,
     RelativeScalar,
     Thickness,
+    Discrete,
     Effect,
     #[cfg(feature = "native-values")]
     BoxShadows,
@@ -36,7 +37,6 @@ pub enum ValueKind {
     TransformList,
     #[cfg(feature = "native-values")]
     Brush,
-    Discrete,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
@@ -97,6 +97,7 @@ pub enum AnimationValue {
         right: f64,
         bottom: f64,
     },
+    Discrete(String),
     Effect(AnimationEffect),
     #[cfg(feature = "native-values")]
     BoxShadows(AnimationBoxShadows),
@@ -104,7 +105,6 @@ pub enum AnimationValue {
     TransformList(AnimationTransformList),
     #[cfg(feature = "native-values")]
     Brush(AnimationBrush),
-    Discrete(String),
 }
 impl AnimationValue {
     pub fn from_argb8([a, r, g, b]: [u8; 4]) -> Self {

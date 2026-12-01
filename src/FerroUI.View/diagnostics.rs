@@ -51,8 +51,6 @@ pub enum Diagnostic {
         /// How many literals now differ from the build.
         literals: usize,
     },
-    /// A named behavior source or destination was absent or ambiguous at attachment.
-    BehaviorTarget { name: String },
     /// A run of a component below an error boundary panicked: the nearest
     /// boundary shows its fallback (see [`error_boundary`](fn@crate::error_boundary)).
     ErrorCaught {
@@ -61,6 +59,8 @@ pub enum Diagnostic {
         /// The message of the panic.
         message: String,
     },
+    /// A named behavior source or destination was absent or ambiguous at attachment.
+    BehaviorTarget { name: String },
 }
 
 /// The runs of a component in one propagation of changes beyond which it is
