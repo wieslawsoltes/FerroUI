@@ -1,8 +1,8 @@
 import { runTests } from '@vscode/test-electron';
 import { execFileSync } from 'node:child_process';
-import { cp, mkdir, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
+import { cp, mkdir, mkdtemp, readFile, rm, stat, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
-import { join, resolve } from 'node:path';
+import { basename, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { androidManagedWorkspace } from './androidManagedWorkspace.mjs';
 import { androidNativeWorkspace } from './androidNativeWorkspace.mjs';
@@ -33,10 +33,13 @@ const browser = process.env.FERROUI_TEST_BROWSER_URL;
 const browserBuild = process.env.FERROUI_TEST_BROWSER_BUILD;
 const browserDebugSite = process.env.FERROUI_TEST_BROWSER_DEBUG_SITE;
 const browserDwarfExtensions = process.env.FERROUI_TEST_BROWSER_DWARF_EXTENSIONS;
+const iosBundleValue = (bundle, key) => execFileSync('/usr/bin/plutil', ['-extract', key, 'raw', '-o', '-', join(bundle, 'Info.plist')],
+    { encoding: 'utf8' }).trim();
 try {
     let target = workspace;
     let targetSettings = {};
     let targetEnv;
+    let iosDebugProgram;
     if (iosDebugExtensions && !simulator && !iosDevice) throw new Error('Select an iOS simulator or test device for debugger acceptance.');
     if ((simulatorManaged || simulatorNative) && !simulator) throw new Error('Set FERROUI_TEST_IOS_SIMULATOR for the source-build regression.');
     if (simulatorNative && !iosDebugExtensions) throw new Error('Set FERROUI_TEST_IOS_DEBUG_EXTENSIONS for native iOS source builds.');
@@ -99,14 +102,24 @@ try {
             targetSettings = { 'ferroui.iosDevice.apps': [{ id: 'contact-review', label: 'Contact Review', bundleId }] };
             const inetcat = process.env.FERROUI_TEST_IOS_DEVICE_INETCAT;
             if (inetcat) targetSettings['ferroui.iosDevice.inetcatPath'] = resolve(inetcat);
+            if (iosDebugExtensions) {
+                const app = process.env.FERROUI_TEST_IOS_DEVICE_APP;
+                if (!app) throw new Error('Set FERROUI_TEST_IOS_DEVICE_APP to the matching signed bundle for USB debugger acceptance.');
+                const bundle = resolve(app);
+                if (iosBundleValue(bundle, 'CFBundleIdentifier') !== bundleId) throw new Error('The USB debugger bundle identifier does not match the test app.');
+                const name = iosBundleValue(bundle, 'CFBundleExecutable');
+                if (!name || name !== basename(name) || name === '.' || name === '..') throw new Error('The USB debugger bundle has an invalid executable name.');
+                const program = join(bundle, name);
+                if (!(await stat(program).catch(() => undefined))?.isFile()) throw new Error('The USB debugger bundle is missing its matching executable.');
+                iosDebugProgram = program;
+            }
             targetEnv.FERROUI_TEST_IOS_DEVICE_ATTACH_PORT = iosDeviceAttachPort;
             targetEnv.FERROUI_TEST_IOS_DEVICE_ATTACH_TOKEN = token;
         } else {
             const app = process.env.FERROUI_TEST_IOS_DEVICE_APP;
             if (!app) throw new Error('Set FERROUI_TEST_IOS_DEVICE_APP to the development-signed Contact Review test bundle.');
             const appPath = resolve(app);
-            const bundleId = execFileSync('/usr/bin/plutil', ['-extract', 'CFBundleIdentifier', 'raw', '-o', '-', join(appPath, 'Info.plist')],
-                { encoding: 'utf8' }).trim();
+            const bundleId = iosBundleValue(appPath, 'CFBundleIdentifier');
             target = source;
             targetSettings = { 'ferroui.iosDevice.apps': [{
                 id: 'contact-review', label: 'Contact Review', bundleId, appPath, args: ['--mcp-stdio', '--mcp-input'],
@@ -186,7 +199,8 @@ try {
         const processTarget = iosDevice
             ? { attachCommands: ['!device select ${command:ferroui.iosDevice.id}', `!device process attach -p ${processId}`] }
             : { pid: processId };
-        targetSettings.launch = { configurations: [{ name: 'Attach to Contact Review', type: 'lldb-dap', request: 'attach', ...processTarget }] };
+        targetSettings.launch = { configurations: [{ name: 'Attach to Contact Review', type: 'lldb-dap', request: 'attach', ...processTarget,
+            ...(iosDebugProgram ? { program: iosDebugProgram } : {}) }] };
         targetEnv.FERROUI_TEST_IOS_DEBUG = '1';
     }
     await mkdir(join(profile, 'User'), { recursive: true });

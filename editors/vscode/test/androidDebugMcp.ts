@@ -68,19 +68,21 @@ export async function verifyAndroidDebug(mcp: McpFixture, app: RuntimeSummary, d
         await waitForDebuggerAttachment(mcp, app, false);
         assert.deepEqual(await forwards(), baseline);
         assert.equal((await query('ReviewedCount')).text, 'Reviewed cases: 2');
-        const requested = mcp.content<RuntimeSummary>(await mcp.invoke('ferroui_android_run', {
-            device: app.android.device, profile: app.android.profile, debug: true,
-        }));
-        assert.equal(requested.runtime, runtime);
-        assert.equal(requested.generation, generation);
-        const fromRun = await tracker.accept(reopened.id);
-        await waitForDebuggerAttachment(mcp, app, true);
-        await verifyForward(fromRun);
-        await vscode.debug.stopDebugging(fromRun);
-        await until(async () => (await forwards()).length === baseline.length);
-        await waitForDebuggerAttachment(mcp, app, false);
-        assert.deepEqual(await forwards(), baseline);
-        console.log('Android native Rust breakpoint, exact debugger attachment state, same-process MCP and VS Code Run and Debug, and forwarding cleanup passed');
+        if (app.android.launched) {
+            const requested = mcp.content<RuntimeSummary>(await mcp.invoke('ferroui_android_run', {
+                device: app.android.device, profile: app.android.profile, debug: true,
+            }));
+            assert.equal(requested.runtime, runtime);
+            assert.equal(requested.generation, generation);
+            const fromRun = await tracker.accept(reopened.id);
+            await waitForDebuggerAttachment(mcp, app, true);
+            await verifyForward(fromRun);
+            await vscode.debug.stopDebugging(fromRun);
+            await until(async () => (await forwards()).length === baseline.length);
+            await waitForDebuggerAttachment(mcp, app, false);
+            assert.deepEqual(await forwards(), baseline);
+        }
+        console.log('Android native Rust breakpoint, exact debugger attachment state, same-process MCP and VS Code attachment, and forwarding cleanup passed');
     } finally {
         vscode.debug.removeBreakpoints([point]);
         await tracker.close();

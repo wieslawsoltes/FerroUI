@@ -23,12 +23,19 @@ export async function verifyAndroidMcp(device: string): Promise<void> {
     const adb = async (...args: string[]) => (await execute(adbPath, args, { timeout: 10_000 })).stdout.trim();
     const pid = () => adb('-s', device, 'shell', 'pidof', '-s', packageId).catch(() => '');
     const forwards = async () => (await adb('forward', '--list')).split('\n').filter(line => line.startsWith(device + ' ')).sort();
-    const { invoke, content, close } = await openEditorMcp(40_000);
+    const mcp = await openEditorMcp(40_000);
+    const { invoke, content, close } = mcp;
     const request = { device, profile, folder: folder.toString() };
     const settings = vscode.workspace.getConfiguration('ferroui.mcp');
     const previous = settings.inspect<boolean>('allowWrites')?.globalValue;
     const writes = (value: boolean | undefined) => settings.update('allowWrites', value, vscode.ConfigurationTarget.Global);
     const sessions = async () => content<{ runtimes: RuntimeSummary[] }>(await invoke('ferroui_app_sessions')).runtimes;
+    const count = async ({ runtime, generation }: RuntimeSummary) => {
+        const { result: [counter] } = content<{ result: RuntimeNode[] }>(await invoke('ferroui_runtime_query', {
+            runtime, expected_generation: generation, tool: 'find_elements', arguments: { name: 'ReviewedCount' },
+        }));
+        return counter?.text;
+    };
     let other: string | undefined;
     try {
         other = await adb('-s', device, 'forward', '--no-rebind', 'tcp:0', 'tcp:45678');
@@ -59,8 +66,8 @@ export async function verifyAndroidMcp(device: string): Promise<void> {
         assert.ok(started.generation);
         assert.match((await invoke('ferroui_android_debug', { ...debug, expected_generation: started.generation + 1 })).content[0]?.text ?? '',
             /current accepted Android generation/);
-        await checkNativeApp({ invoke, content }, started, document);
-        if (process.env.FERROUI_TEST_ANDROID_DEBUG) await verifyAndroidDebug({ invoke, content }, started, document, forwards);
+        await checkNativeApp(mcp, started, document);
+        if (process.env.FERROUI_TEST_ANDROID_DEBUG) await verifyAndroidDebug(mcp, started, document, forwards);
         await vscode.commands.executeCommand('ferroui.appSessions.stop', started.runtime);
         assert.ok(!(await sessions()).some(session => session.runtime === started.runtime));
         assert.equal(await pid(), '');
@@ -75,6 +82,10 @@ export async function verifyAndroidMcp(device: string): Promise<void> {
         assert.notEqual(attached.runtime, started.runtime);
         assert.notEqual(attached.generation, started.generation);
         assert.match((await invoke('ferroui_runtime_detach', { runtime: attached.runtime })).content[0]?.text ?? '', /Android session/);
+        await checkNativeApp(mcp, attached, document);
+        if (process.env.FERROUI_TEST_ANDROID_DEBUG) await verifyAndroidDebug(mcp, attached, document, forwards);
+        const reviewed = await count(attached);
+        assert.match(reviewed ?? '', /^Reviewed cases: [12]$/);
         content(await invoke('ferroui_android_stop', { runtime: attached.runtime }));
         assert.equal(await pid(), independent, 'Disconnect preserves the independently launched app');
         assert.deepEqual(await forwards(), baseline);
@@ -82,6 +93,8 @@ export async function verifyAndroidMcp(device: string): Promise<void> {
         await vscode.commands.executeCommand('ferroui.android.attach', request);
         const reopened = (await sessions()).find(session => session.android?.device === device);
         assert.ok(reopened && reopened.pid === Number(independent));
+        assert.notEqual(reopened.generation, attached.generation);
+        assert.equal(await count(reopened), reviewed, 'Reconnect preserves native app state');
         await until(() => vscode.window.tabGroups.all.some(group => group.tabs.some(tab => tab.label.includes(reopened.label))));
         await adb('-s', device, 'shell', 'am', 'force-stop', packageId);
         await until(async () => !(await sessions()).some(session => session.runtime === reopened.runtime));

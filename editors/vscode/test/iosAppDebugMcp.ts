@@ -2,6 +2,7 @@ import { strict as assert } from 'node:assert';
 import * as vscode from 'vscode';
 import type { RuntimeSummary } from '../src/runtimeConnections';
 import { fileKey } from '../src/workspacePaths';
+import { contactReviewCount } from './iosAppFixture';
 import type { McpFixture } from './mcpFixture';
 import { trackNativeDebugger, waitForDebuggerAttachment } from './nativeDebugFixture';
 import { until } from './wait';
@@ -27,11 +28,10 @@ export async function verifyIosAppDebug(mcp: McpFixture, app: RuntimeSummary, do
         }
         return session;
     };
-    const readCount = async () => mcp.content<{ result: { text: string }[] }>(await mcp.invoke('ferroui_runtime_query', {
-        runtime, expected_generation: generation, tool: 'find_elements', arguments: { name: 'ReviewedCount' },
-    })).result[0]?.text;
+    const readCount = () => contactReviewCount(mcp, app);
     try {
         assert.equal(app.debuggerAttached, false);
+        const expectedCount = await readCount() + 1;
         vscode.debug.addBreakpoints([point]);
         const debug = mcp.content<{ pid: number; generation: number; attached: boolean }>(await mcp.invoke(`${tool}_debug`, {
             runtime, expected_generation: generation, debug_configuration: 'Attach to Contact Review',
@@ -50,11 +50,11 @@ export async function verifyIosAppDebug(mcp: McpFixture, app: RuntimeSummary, do
             assert.equal(frame.line, position.line + 1);
         } finally { await session.customRequest('continue', { threadId }); }
         assert.equal(await click, undefined);
-        await until(async () => await readCount() === '2 contacts reviewed');
+        await until(async () => await readCount() === expectedCount);
         await vscode.debug.stopDebugging(session);
         await until(() => !tracker.sessions.has(session.id));
         await waitForDebuggerAttachment(mcp, app, false);
-        assert.equal(await readCount(), '2 contacts reviewed', 'Detaching preserves the original inspector generation.');
+        assert.equal(await readCount(), expectedCount, 'Detaching preserves the original inspector generation.');
 
         await vscode.commands.executeCommand('ferroui.appSessions.debug', runtime);
         const reopened = await acceptSession(debug.pid, session.id);
@@ -62,14 +62,17 @@ export async function verifyIosAppDebug(mcp: McpFixture, app: RuntimeSummary, do
         await vscode.debug.stopDebugging(reopened);
         await until(() => !tracker.sessions.has(reopened.id));
         await waitForDebuggerAttachment(mcp, app, false);
-        const requested = mcp.content<RuntimeSummary>(await mcp.invoke(`${tool}_run`, {
-            device: target.device, profile: target.profile, debug: true,
-        }));
-        assert.equal(requested.runtime, runtime);
-        assert.equal(requested.generation, generation);
-        await acceptSession(debug.pid, reopened.id);
-        await waitForDebuggerAttachment(mcp, app, true);
-        console.log(`iOS ${app.kind} Rust breakpoint, exact debugger attachment state, and same-process VS Code and MCP Run and Debug passed`);
+        assert.equal(await readCount(), expectedCount);
+        if (!app.iosDevice?.attached) {
+            const requested = mcp.content<RuntimeSummary>(await mcp.invoke(`${tool}_run`, {
+                device: target.device, profile: target.profile, debug: true,
+            }));
+            assert.equal(requested.runtime, runtime);
+            assert.equal(requested.generation, generation);
+            await acceptSession(debug.pid, reopened.id);
+            await waitForDebuggerAttachment(mcp, app, true);
+        }
+        console.log(`iOS ${app.kind} Rust breakpoint, exact debugger attachment state, and same-process VS Code and MCP debugger commands passed`);
     } finally {
         vscode.debug.removeBreakpoints([point]);
         await tracker.close();

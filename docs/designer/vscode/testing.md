@@ -186,7 +186,9 @@ FERROUI_TEST_IOS_DEBUG_EXTENSIONS="/path/to/vscode/extensions" \
 npm test
 ```
 
-In a separate iOS run, start Contact Review independently with its loopback inspector. Set `FERROUI_TEST_IOS_DEVICE`, `FERROUI_TEST_IOS_DEVICE_BUNDLE_ID`, `FERROUI_TEST_IOS_DEVICE_ATTACH_PORT`, and `FERROUI_TEST_IOS_DEVICE_ATTACH_TOKEN`, then run `npm test`. Use the session's current port and keep the token out of shared logs. The test discovers `inetcat` or uses `FERROUI_TEST_IOS_DEVICE_INETCAT`. It checks authentication, screenshots, and a new connection to the same process after a workbench disconnect. [Connect the USB inspector](runtime.md#attach-to-an-independently-running-iphone-or-ipad-app)
+In a separate iOS run, start Contact Review independently with `--mcp --mcp-input` and set `FERROUI_EDITOR_SOURCE=1` in the app’s launch environment. Set `FERROUI_TEST_IOS_DEVICE`, `FERROUI_TEST_IOS_DEVICE_BUNDLE_ID`, `FERROUI_TEST_IOS_DEVICE_ATTACH_PORT`, and `FERROUI_TEST_IOS_DEVICE_ATTACH_TOKEN`, then run `npm test`. Use the current inspector port and keep the token out of shared logs. The test discovers `inetcat` or uses `FERROUI_TEST_IOS_DEVICE_INETCAT`. It verifies authentication, mapped Rust source, native input and frames, and the same process and review count after a workbench disconnect. Set `FERROUI_TEST_IOS_DEVICE_SOURCE` to the matching checkout if you built the app elsewhere. [Connect the USB inspector](runtime.md#attach-to-an-independently-running-iphone-or-ipad-app)
+
+To include LLDB on the independent iOS run, start Contact Review without an attached debugger. Set `FERROUI_TEST_IOS_DEBUG_EXTENSIONS` and point `FERROUI_TEST_IOS_DEVICE_APP` at the matching signed bundle on the workspace Mac. The runner reads its executable for symbols. It hits the authored Rust callback and detaches while the independently launched process keeps its inspector available.
 
 The Android check builds Service Review for the selected device. Use its serial from `adb devices -l` and the absolute path to the host's `adb`. [Build and debug on Android](runtime.md#build-and-redeploy-android-source-in-vs-code)
 
@@ -198,7 +200,7 @@ FERROUI_TEST_ANDROID_DEBUG_EXTENSIONS="/path/to/vscode/extensions" \
 npm test
 ```
 
-Both source-build checks wait for the first native frame and hit an authored Rust breakpoint by sending native app input. They save Rust and XAML changes, verify the replacement generations and debugger handoff, and check that a failed build keeps the last accepted process and debugger. For the separate Android attachment and debugger check, replace `FERROUI_TEST_ANDROID_MANAGED=native` with `FERROUI_TEST_ANDROID_APK="/path/to/service-review.apk"` and supply its matching unstripped library with `FERROUI_TEST_ANDROID_DEBUG_SYMBOLS`. This run checks native frames, input, and Rust source mapping. It verifies that disconnect keeps the independently running app and removes only the connection's ADB forward. [Attach to an Android app](runtime.md#run-or-attach-an-android-app)
+Both source-build checks wait for the first native frame, resolve the review control to the current Rust file, and hit an authored breakpoint by sending native app input. They save Rust and XAML changes, verify the replacement generations and debugger handoff, and check that a failed build keeps the last accepted process and debugger. For the separate Android attachment and debugger check, replace `FERROUI_TEST_ANDROID_MANAGED=native` with `FERROUI_TEST_ANDROID_APK="/path/to/service-review.apk"` and supply its matching unstripped library with `FERROUI_TEST_ANDROID_DEBUG_SYMBOLS`. The test exercises native frames, input, Rust source mapping, and LLDB in both the managed and independently started sessions. It verifies that disconnect preserves the independent process and its review count, and releases the session’s ADB forward. [Attach to an Android app](runtime.md#run-or-attach-an-android-app)
 
 ## Compare native preview performance
 

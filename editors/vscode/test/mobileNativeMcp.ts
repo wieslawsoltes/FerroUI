@@ -1,4 +1,5 @@
 import { strict as assert } from 'node:assert';
+import { realpath } from 'node:fs/promises';
 import * as vscode from 'vscode';
 import type { RuntimeSummary } from '../src/runtimeConnections';
 import type { RuntimeNode } from '../src/runtimeProtocol';
@@ -71,6 +72,17 @@ export async function verifyNativeMobileDevelopment(platform: keyof typeof apps,
     const callback = async (app: RuntimeSummary, debug: vscode.DebugSession) => {
         const button = await find(app, { name: fixture.button });
         assert.ok(button);
+        const inspected = content<{ generation: number; source: {
+            uri: string; language: string; version: number; position: { line: number }; canApply: boolean;
+        } | null }>(await invoke('ferroui_runtime_source', { runtime, node: button.node_id }));
+        assert.equal(inspected.generation, app.generation);
+        const source = inspected.source;
+        assert.ok(source);
+        assert.equal(fileKey(await realpath(vscode.Uri.parse(source.uri).fsPath)), fileKey(await realpath(rust.uri.fsPath)));
+        assert.equal(source.language, 'rust');
+        assert.equal(source.version, rust.version);
+        assert.ok(rust.lineAt(source.position.line).text.includes(fixture.button));
+        assert.equal(source.canApply, true);
         const click = invoke('ferroui_runtime_call', { ...identity(app), tool: 'click', arguments: { node_id: button.node_id } })
             .then(response => { content(response); }).catch((error: unknown) => error);
         const threadId = await tracker.breakpoint(debug);
@@ -141,7 +153,7 @@ export async function verifyNativeMobileDevelopment(platform: keyof typeof apps,
         content(await invoke(tool('stop'), { runtime }));
         assert.equal(await current(), undefined);
         runtime = undefined;
-        console.log(`Managed ${fixture.platform} Run and Debug via MCP and workbench, native Rust and XAML saves, debugger handoff, failed build retention, and detach passed`);
+        console.log(`Managed ${fixture.platform} Run and Debug via MCP and workbench, native Rust and XAML saves, mapped source, debugger handoff, failed build retention, and detach passed`);
     } finally {
         if (runtime) await invoke(tool('stop'), { runtime }).catch(() => {});
         vscode.debug.removeBreakpoints([point]);
