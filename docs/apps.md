@@ -85,7 +85,9 @@ python3 FerroUI/scripts/apps/sync-workspace.py --check   # what CI runs
 - **Profiles.** `release` (thin LTO), `fast-release` (for running locally), `dist` (what is shipped
   and measured, with the theme crates at `opt-level = "z"`; docs/binary-size.md, section 4.14) and
   `browser` (size-optimised, with the per-package optimisation levels of the framework's hot
-  crates; docs/porting/browser-platform.md, section 18), with `release-unwind` and `dist-unwind`.
+  crates; docs/porting/browser-platform.md, section 18), with `release-unwind`, `dist-unwind` and
+  `browser-unwind` (for a browser module that links code which throws exceptions; the input
+  `browser-unwind` of the application workflow builds with it).
   Cargo reads profiles only from the root manifest of the workspace it builds, so these settings
   reach the application through the block alone: without it a `dist` build of the application is
   its own profile (or none), with every crate at the level it states and unwinding on panic.
