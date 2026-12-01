@@ -1,0 +1,23 @@
+[package]
+name = "ferroui-motion"
+description = "Compositor-backed motion, timeline, spring physics, stagger, and scroll animation engine for FerroUI"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+homepage.workspace = true
+readme = "README.md"
+keywords.workspace = true
+categories.workspace = true
+
+[dependencies]
+ferroui-base.workspace = true
+serde = { workspace = true, features = ["derive"] }
+serde_json.workspace = true
+
+[dev-dependencies]
+ferroui-base = { workspace = true, features = ["testing"] }
+
+[package.metadata.release]
+group = "framework"
