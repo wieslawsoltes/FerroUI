@@ -22,7 +22,7 @@ export class XamlServer implements vscode.Disposable {
     private reviewedMove?: { from: string; to: string };
     eventDefinition?: (document: vscode.TextDocument, at: vscode.Position, token: vscode.CancellationToken) => Promise<vscode.Location | undefined>;
 
-    constructor(private readonly context: vscode.ExtensionContext, private readonly channel: vscode.OutputChannel) {}
+    constructor(private readonly context: vscode.ExtensionContext, private readonly channel: vscode.LogOutputChannel) {}
 
     get running(): boolean { return this.client !== undefined; }
 

@@ -49,7 +49,7 @@ import { xamlLanguage, XamlServer } from './xamlServer';
 let stopProcesses: (() => Promise<void>) | undefined;
 
 export function activate(context: vscode.ExtensionContext) {
-    const languageOutput = vscode.window.createOutputChannel('FerroUI XAML');
+    const languageOutput = vscode.window.createOutputChannel('FerroUI XAML', { log: true });
     const previewOutput = vscode.window.createOutputChannel('FerroUI Designer');
     const server = new XamlServer(context, languageOutput);
     const projects = new BuiltProjects(context.workspaceState, languageOutput);

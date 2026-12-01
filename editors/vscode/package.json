@@ -2236,15 +2236,15 @@
   "scripts": {
     "check": "tsc --noEmit",
     "build": "node build.mjs",
-    "test": "npm run check && npm run build && node test/run.mjs",
+    "test": "npm run check && node --test test/stdioTransport.test.mjs && npm run build && node test/run.mjs",
     "test:vsix": "node test/installed.mjs",
     "vscode:prepublish": "npm run build",
     "package": "node package-vsix.mjs",
     "package:platform": "node package-platform.mjs"
   },
   "dependencies": {
-    "vscode-jsonrpc": "8.2.0",
-    "vscode-languageclient": "9.0.1"
+    "vscode-jsonrpc": "9.0.3",
+    "vscode-languageclient": "10.1.2"
   },
   "devDependencies": {
     "@types/node": "22.19.17",
