@@ -66,6 +66,139 @@ impl PathMotion {
         self.total_length
     }
 
+    pub fn points(&self) -> &[PathPoint] {
+        &self.points
+    }
+
+    /// Parses an SVG path data string (`M/m`, `L/l`, `H/h`, `V/v`, `C/c`, `Q/q`, `Z/z`)
+    /// into an arc-length parameterized `PathMotion`.
+    pub fn from_svg_path(d: &str) -> Self {
+        let tokens = tokenize_svg_path(d);
+        let mut points = Vec::new();
+        let mut cursor = PathPoint::new(0.0, 0.0);
+        let mut subpath_start = cursor;
+        let mut i = 0usize;
+        let mut cmd = '\0';
+
+        while i < tokens.len() {
+            if tokens[i].len() == 1 && tokens[i].chars().next().is_some_and(|c| c.is_ascii_alphabetic()) {
+                cmd = tokens[i].chars().next().unwrap();
+                i += 1;
+            }
+            let next_num = |idx: &mut usize| -> Option<f64> {
+                if *idx < tokens.len() {
+                    if let Ok(v) = tokens[*idx].parse::<f64>() {
+                        *idx += 1;
+                        return Some(v);
+                    }
+                }
+                None
+            };
+
+            match cmd {
+                'M' | 'm' => {
+                    let Some(x) = next_num(&mut i) else { break };
+                    let Some(y) = next_num(&mut i) else { break };
+                    cursor = if cmd == 'm' {
+                        PathPoint::new(cursor.x + x, cursor.y + y)
+                    } else {
+                        PathPoint::new(x, y)
+                    };
+                    subpath_start = cursor;
+                    points.push(cursor);
+                    cmd = if cmd == 'm' { 'l' } else { 'L' };
+                }
+                'L' | 'l' => {
+                    let Some(x) = next_num(&mut i) else { break };
+                    let Some(y) = next_num(&mut i) else { break };
+                    cursor = if cmd == 'l' {
+                        PathPoint::new(cursor.x + x, cursor.y + y)
+                    } else {
+                        PathPoint::new(x, y)
+                    };
+                    points.push(cursor);
+                }
+                'H' | 'h' => {
+                    let Some(x) = next_num(&mut i) else { break };
+                    cursor.x = if cmd == 'h' { cursor.x + x } else { x };
+                    points.push(cursor);
+                }
+                'V' | 'v' => {
+                    let Some(y) = next_num(&mut i) else { break };
+                    cursor.y = if cmd == 'v' { cursor.y + y } else { y };
+                    points.push(cursor);
+                }
+                'Q' | 'q' => {
+                    let (Some(cx), Some(cy), Some(ex), Some(ey)) = (
+                        next_num(&mut i),
+                        next_num(&mut i),
+                        next_num(&mut i),
+                        next_num(&mut i),
+                    ) else {
+                        break;
+                    };
+                    let p0 = cursor;
+                    let p1 = if cmd == 'q' {
+                        PathPoint::new(p0.x + cx, p0.y + cy)
+                    } else {
+                        PathPoint::new(cx, cy)
+                    };
+                    let p2 = if cmd == 'q' {
+                        PathPoint::new(p0.x + ex, p0.y + ey)
+                    } else {
+                        PathPoint::new(ex, ey)
+                    };
+                    for step in 1..=16 {
+                        let t = step as f64 / 16.0;
+                        let mt = 1.0 - t;
+                        points.push(PathPoint::new(
+                            mt * mt * p0.x + 2.0 * mt * t * p1.x + t * t * p2.x,
+                            mt * mt * p0.y + 2.0 * mt * t * p1.y + t * t * p2.y,
+                        ));
+                    }
+                    cursor = p2;
+                }
+                'C' | 'c' => {
+                    let (Some(x1), Some(y1), Some(x2), Some(y2), Some(ex), Some(ey)) = (
+                        next_num(&mut i),
+                        next_num(&mut i),
+                        next_num(&mut i),
+                        next_num(&mut i),
+                        next_num(&mut i),
+                        next_num(&mut i),
+                    ) else {
+                        break;
+                    };
+                    let p0 = cursor;
+                    let rel = cmd == 'c';
+                    let p1 = if rel { PathPoint::new(p0.x + x1, p0.y + y1) } else { PathPoint::new(x1, y1) };
+                    let p2 = if rel { PathPoint::new(p0.x + x2, p0.y + y2) } else { PathPoint::new(x2, y2) };
+                    let p3 = if rel { PathPoint::new(p0.x + ex, p0.y + ey) } else { PathPoint::new(ex, ey) };
+                    for step in 1..=20 {
+                        let t = step as f64 / 20.0;
+                        let mt = 1.0 - t;
+                        let mt2 = mt * mt;
+                        let t2 = t * t;
+                        points.push(PathPoint::new(
+                            mt2 * mt * p0.x + 3.0 * mt2 * t * p1.x + 3.0 * mt * t2 * p2.x + t2 * t * p3.x,
+                            mt2 * mt * p0.y + 3.0 * mt2 * t * p1.y + 3.0 * mt * t2 * p2.y + t2 * t * p3.y,
+                        ));
+                    }
+                    cursor = p3;
+                }
+                'Z' | 'z' => {
+                    cursor = subpath_start;
+                    points.push(cursor);
+                    cmd = '\0';
+                }
+                _ => {
+                    i += 1;
+                }
+            }
+        }
+        Self::from_points(points)
+    }
+
     /// Samples `(x, y, tangent_angle_deg)` at normalized arc-length progress `t` in `0.0..=1.0`.
     pub fn sample(&self, progress: f64) -> PathPose {
         if self.points.is_empty() {
@@ -180,4 +313,47 @@ impl MorphPath {
             .map(|(a, b)| a.lerp(*b, t))
             .collect()
     }
+}
+
+fn tokenize_svg_path(d: &str) -> Vec<String> {
+    let mut out = Vec::new();
+    let chars: Vec<char> = d.chars().collect();
+    let mut i = 0usize;
+    while i < chars.len() {
+        let c = chars[i];
+        if c.is_whitespace() || c == ',' {
+            i += 1;
+        } else if c.is_ascii_alphabetic() {
+            out.push(c.to_string());
+            i += 1;
+        } else {
+            let start = i;
+            if c == '-' || c == '+' {
+                i += 1;
+            }
+            let mut seen_dot = false;
+            while i < chars.len() {
+                let ch = chars[i];
+                if ch.is_ascii_digit() {
+                    i += 1;
+                } else if ch == '.' && !seen_dot {
+                    seen_dot = true;
+                    i += 1;
+                } else if (ch == 'e' || ch == 'E') && i + 1 < chars.len() {
+                    i += 1;
+                    if chars[i] == '+' || chars[i] == '-' {
+                        i += 1;
+                    }
+                } else {
+                    break;
+                }
+            }
+            if i > start {
+                out.push(chars[start..i].iter().collect());
+            } else {
+                i += 1;
+            }
+        }
+    }
+    out
 }

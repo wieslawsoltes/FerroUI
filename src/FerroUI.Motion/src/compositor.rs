@@ -10,20 +10,22 @@
 use crate::animation::{default_base_for_property, MotionAnimation, PropertyTrack};
 use crate::eases::MotionEase;
 use crate::spring::SpringConfig;
+use crate::timeline::{MotionTimeline, TimelineEntry};
 use crate::timer::{LoopSpec, MotionDefaults, ParamValue};
 use crate::value::MotionValue;
 use ferroui_base::animation::easings::IEasing;
 use ferroui_base::animation::PlaybackDirection;
-use ferroui_base::numerics::{Vector2, Vector3, Vector4};
+use ferroui_base::numerics::{Quaternion, Vector2, Vector3, Vector4};
 use ferroui_base::rendering::composition::animations::{
     AnimationDelayBehavior, AnimationIterationBehavior, AnimationStopBehavior,
     ICompositionAnimation,
 };
 use ferroui_base::rendering::composition::{
-    AnimationController, AnimationControllerProgressBehavior, CompositionVisual, Compositor,
-    ElementComposition, ICompositionObjectAnimations,
+    AnimationController, AnimationControllerProgressBehavior, CompositionBatchTypes,
+    CompositionSolidColorBrush, CompositionVisual, Compositor, ElementComposition,
+    ICompositionObjectAnimations,
 };
-use ferroui_base::{Visual};
+use ferroui_base::Visual;
 use std::collections::BTreeMap;
 use std::f64::consts::PI;
 use std::rc::Rc;
@@ -46,6 +48,9 @@ pub enum CompositorProperty {
     ScaleZ,
     Scale,
     RotationAngleDeg,
+    Orientation,
+    RotateXDeg,
+    RotateYDeg,
     SizeX,
     SizeY,
     Size,
@@ -75,6 +80,9 @@ impl CompositorProperty {
             "rotate" | "rotateZ" | "rotate_z" | "RotationAngle" | "RotationAngleInDegrees" => {
                 Self::RotationAngleDeg
             }
+            "orientation" | "Orientation" => Self::Orientation,
+            "rotateX" | "rotate_x" => Self::RotateXDeg,
+            "rotateY" | "rotate_y" => Self::RotateYDeg,
             "width" | "Size.X" => Self::SizeX,
             "height" | "Size.Y" => Self::SizeY,
             "size" | "Size" => Self::Size,
@@ -101,6 +109,7 @@ impl CompositorProperty {
             Self::ScaleZ => "Scale.Z",
             Self::Scale => "Scale",
             Self::RotationAngleDeg => "RotationAngle",
+            Self::Orientation | Self::RotateXDeg | Self::RotateYDeg => "Orientation",
             Self::SizeX => "Size.X",
             Self::SizeY => "Size.Y",
             Self::Size => "Size",
@@ -265,6 +274,148 @@ pub fn start_on_elements(
     ))
 }
 
+/// Compiles and starts a `MotionAnimation` inside a `CompositionScopedBatch`, invoking
+/// `on_complete` when every finite compositor animation in the batch finishes.
+pub fn start_on_visuals_with_completion(
+    compositor: &Rc<Compositor>,
+    visuals: &[Rc<CompositionVisual>],
+    animation: &MotionAnimation,
+    defaults: &MotionDefaults,
+    start_paused: bool,
+    on_complete: impl Fn() + 'static,
+) -> CompositorBinding {
+    let batch = compositor.create_scoped_batch(CompositionBatchTypes::ANIMATION);
+    let binding = start_on_visuals(compositor, visuals, animation, defaults, start_paused);
+    batch.end();
+    let _sub = batch.completed(move |_| on_complete());
+    binding
+}
+
+/// Compiles an entire hierarchical `MotionTimeline` onto FerroUI's `Compositor`, matching
+/// each child animation's `selector` against `visuals_by_selector` (or `"*"` fallback),
+/// synchronizing all child delays and tracks under one shared `AnimationController`.
+pub fn start_timeline_on_visuals(
+    compositor: &Rc<Compositor>,
+    visuals_by_selector: &BTreeMap<String, Vec<Rc<CompositionVisual>>>,
+    timeline: &MotionTimeline,
+    engine_defaults: &MotionDefaults,
+    start_paused: bool,
+) -> CompositorBinding {
+    let controller = compositor.create_animation_controller();
+    controller.set_progress_behavior(AnimationControllerProgressBehavior::IncludesDelayTime);
+    if start_paused {
+        controller.pause();
+    }
+    let root_rate = *timeline
+        .params
+        .playback_rate
+        .resolve(&engine_defaults.playback_rate);
+    controller.set_playback_rate(root_rate as f32);
+
+    let spans = timeline.resolve_spans();
+    let mut started_records: Vec<(Rc<CompositionVisual>, Vec<String>)> = Vec::new();
+    let mut max_duration_ms = timeline.total_duration_ms().max(1.0);
+
+    for (entry, span) in timeline.entries.iter().zip(spans.iter()) {
+        let TimelineEntry::Animation { animation, .. } = entry else {
+            continue;
+        };
+        if span.muted {
+            continue;
+        }
+        let Some(targets) = visuals_by_selector
+            .get(&animation.selector)
+            .or_else(|| visuals_by_selector.get("*"))
+        else {
+            continue;
+        };
+        let total_targets = targets.len().max(1);
+        for (target_index, visual) in targets.iter().enumerate() {
+            let resolved = animation
+                .params
+                .resolve(&timeline.defaults, target_index, total_targets);
+            if resolved.muted {
+                continue;
+            }
+            let mut started_props = Vec::new();
+            for track in &animation.tracks {
+                if track.muted {
+                    continue;
+                }
+                let prop = CompositorProperty::from_name(&track.property);
+                let comp_name = prop.composition_name();
+                let base = read_visual_property(visual, &prop)
+                    .unwrap_or_else(|| default_base_for_property(&track.property));
+                let track_duration_ms = match &track.duration {
+                    ParamValue::Override(t) => t.evaluate(target_index, total_targets).max(1.0),
+                    ParamValue::Inherited => resolved.duration_ms.max(1.0),
+                };
+                let track_delay_ms = span.start_ms
+                    + match &track.delay {
+                        ParamValue::Override(t) => t.evaluate(target_index, total_targets).max(0.0),
+                        ParamValue::Inherited => resolved.delay_ms.max(0.0),
+                    };
+                let track_ease = track.ease.resolve(&resolved.ease);
+                let keys = track
+                    .value
+                    .resolve_keyframes(&base, target_index, total_targets);
+                max_duration_ms = max_duration_ms.max(track_delay_ms + track_duration_ms);
+
+                if let Some(comp_anim) = compile_track_animation(
+                    compositor,
+                    &prop,
+                    &keys,
+                    track_duration_ms,
+                    track_delay_ms,
+                    track_ease,
+                    resolved.loop_spec,
+                    resolved.alternate,
+                    resolved.reversed,
+                ) {
+                    visual.start_animation_with_controller(comp_name, &*comp_anim, &controller);
+                    started_props.push(comp_name.to_owned());
+                }
+            }
+            if !started_props.is_empty() {
+                started_records.push((visual.clone(), started_props));
+            }
+        }
+    }
+
+    CompositorBinding {
+        controller,
+        total_duration_ms: max_duration_ms,
+        visuals: started_records,
+    }
+}
+
+/// Compiles and starts a `ColorKeyFrameAnimation` on a `CompositionSolidColorBrush`.
+pub fn start_brush_color_animation(
+    compositor: &Rc<Compositor>,
+    brush: &CompositionSolidColorBrush,
+    track: &PropertyTrack,
+    duration_ms: f64,
+    delay_ms: f64,
+    default_ease: &MotionEase,
+) -> Option<Rc<AnimationController>> {
+    let base = MotionValue::Color(crate::value::MotionColor::from_ferroui_color(brush.color()));
+    let keys = track.value.resolve_keyframes(&base, 0, 1);
+    let comp_anim = compile_track_animation(
+        compositor,
+        &CompositorProperty::Custom("Color".into()),
+        &keys,
+        duration_ms,
+        delay_ms,
+        track.ease.resolve(default_ease),
+        LoopSpec::Once,
+        false,
+        false,
+    )?;
+    let controller = compositor.create_animation_controller();
+    brush.start_animation_with_controller("Color", &*comp_anim, &controller);
+    Some(controller)
+}
+
 /// Immediately applies a sampled property map directly onto a `CompositionVisual`
 /// (ideal for scrubbing, gizmo drags, and live pose setters).
 pub fn apply_values_to_visual(
@@ -307,6 +458,18 @@ pub fn read_visual_property(
         }
         CompositorProperty::RotationAngleDeg => {
             Some(MotionValue::Number(f64::from(visual.rotation_angle()) * 180.0 / PI))
+        }
+        CompositorProperty::Orientation => {
+            let q = visual.orientation();
+            Some(MotionValue::Vec4([
+                f64::from(q.x),
+                f64::from(q.y),
+                f64::from(q.z),
+                f64::from(q.w),
+            ]))
+        }
+        CompositorProperty::RotateXDeg | CompositorProperty::RotateYDeg => {
+            Some(MotionValue::Number(0.0))
         }
         CompositorProperty::SizeX => Some(MotionValue::Number(visual.size().x)),
         CompositorProperty::SizeY => Some(MotionValue::Number(visual.size().y)),
@@ -425,6 +588,23 @@ pub fn write_visual_property(
                 visual.set_rotation_angle((deg * PI / 180.0) as f32);
             }
         }
+        CompositorProperty::Orientation => {
+            if let MotionValue::Vec4([x, y, z, w]) = *value {
+                visual.set_orientation(Quaternion::new(x as f32, y as f32, z as f32, w as f32));
+            }
+        }
+        CompositorProperty::RotateXDeg => {
+            if let Some(deg) = value.as_f64() {
+                let half = (deg * PI / 360.0) as f32;
+                visual.set_orientation(Quaternion::new(half.sin(), 0.0, 0.0, half.cos()));
+            }
+        }
+        CompositorProperty::RotateYDeg => {
+            if let Some(deg) = value.as_f64() {
+                let half = (deg * PI / 360.0) as f32;
+                visual.set_orientation(Quaternion::new(0.0, half.sin(), 0.0, half.cos()));
+            }
+        }
         CompositorProperty::SizeX => {
             if let Some(v) = value.as_f64() {
                 let mut s = visual.size();
@@ -518,6 +698,35 @@ fn compile_track_animation(
     };
 
     let deg_to_rad = prop.is_degrees_to_radians();
+    if matches!(
+        prop,
+        CompositorProperty::Orientation
+            | CompositorProperty::RotateXDeg
+            | CompositorProperty::RotateYDeg
+    ) {
+        let anim = compositor.create_quaternion_key_frame_animation();
+        configure_kf(&anim);
+        for key in keys {
+            let q = match (prop, &key.value) {
+                (CompositorProperty::Orientation, MotionValue::Vec4([x, y, z, w])) => {
+                    Quaternion::new(*x as f32, *y as f32, *z as f32, *w as f32)
+                }
+                (CompositorProperty::RotateXDeg, v) => {
+                    let half = (v.as_f64().unwrap_or(0.0) * PI / 360.0) as f32;
+                    Quaternion::new(half.sin(), 0.0, 0.0, half.cos())
+                }
+                (CompositorProperty::RotateYDeg, v) => {
+                    let half = (v.as_f64().unwrap_or(0.0) * PI / 360.0) as f32;
+                    Quaternion::new(0.0, half.sin(), 0.0, half.cos())
+                }
+                _ => Quaternion::IDENTITY,
+            };
+            let ease: Rc<dyn IEasing> =
+                Rc::new(key.ease.clone().unwrap_or_else(|| default_ease.clone()));
+            anim.insert_key_frame_with_easing(key.progress as f32, q, ease);
+        }
+        return Some(anim);
+    }
     match &keys[0].value {
         MotionValue::Number(_) | MotionValue::Unit { .. } => {
             if matches!(prop, CompositorProperty::Scale) {

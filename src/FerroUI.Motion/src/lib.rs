@@ -18,14 +18,18 @@ pub mod spring;
 pub mod stagger;
 pub mod timeline;
 pub mod timer;
+pub mod utils;
 pub mod value;
 
 pub use animatable::Animatable;
 pub use animation::{default_base_for_property, MotionAnimation, MotionTarget, PropertyTrack};
-pub use codegen::{export_animation_rust, export_animation_xaml, export_timeline_rust};
+pub use codegen::{
+    export_animation_rust, export_animation_xaml, export_timeline_rust, export_timeline_xaml,
+};
 pub use compositor::{
-    apply_values_to_visual, read_visual_property, scalar_track, start_on_elements,
-    start_on_visuals, write_visual_property, CompositorBinding, CompositorProperty,
+    apply_values_to_visual, read_visual_property, scalar_track, start_brush_color_animation,
+    start_on_elements, start_on_visuals, start_on_visuals_with_completion,
+    start_timeline_on_visuals, write_visual_property, CompositorBinding, CompositorProperty,
 };
 pub use draggable::{DragAxisLock, DragBounds, DraggableOptions, MotionDraggable};
 pub use eases::{ease_presets, EaseMode, EasePreset, LinearStop, MotionEase};
@@ -44,6 +48,10 @@ pub use timeline::{MotionTimeline, ResolvedEntrySpan, TimePosition, TimelineEntr
 pub use timer::{
     evaluate_iteration_progress, AutoplayMode, LoopSpec, MotionDefaults, MotionTimer, ParamValue,
     PlaybackParams, PlaybackState, ResolvedPlaybackParams, TimingValue,
+};
+pub use utils::{
+    clamp, damp, deg_to_rad, lerp, map_range, pad_end, pad_start, rad_to_deg, round_to,
+    shuffle_seeded, snap, snap_to_list, split_text, wrap, TextSegment, TextSplitMode,
 };
 pub use value::{
     CompositionMode, MotionColor, MotionKeyframe, MotionValue, PropertyValueSpec, RelativeOp,
@@ -318,6 +326,30 @@ mod tests {
 
         spring_binding.stop();
         binding.stop();
+
+        // Verify full MotionTimeline compiles onto Compositor including Quaternion Orientation
+        let mut tl = MotionTimeline::new("Seq");
+        tl.add_animation(
+            MotionAnimation::new("Slide", "Card")
+                .with_duration(500.0)
+                .with_track(scalar_track("x", 0.0, 100.0))
+                .with_track(scalar_track("rotateY", 0.0, 45.0)),
+            TimePosition::Absolute(0.0),
+        )
+        .add_animation(
+            MotionAnimation::new("Fade", "Card")
+                .with_duration(400.0)
+                .with_track(scalar_track("opacity", 0.0, 1.0)),
+            TimePosition::parse("*=0.5").unwrap(),
+        );
+        let mut map = BTreeMap::new();
+        map.insert("Card".to_owned(), vec![visual.clone()]);
+        let tl_binding =
+            start_timeline_on_visuals(&compositor, &map, &tl, &MotionDefaults::default(), true);
+        assert_eq!(tl_binding.active_property_count(), 3); // x + Orientation(rotateY) + opacity
+        tl_binding.seek_ms(250.0);
+        tl_binding.stop();
+
         let _ = Rc::strong_count(&visual);
     }
 
@@ -335,5 +367,84 @@ mod tests {
         assert!(xaml.contains("<Style Selector=\"Border#Card\">"));
         assert!(xaml.contains("<KeyFrame Cue=\"0%\">"));
         assert!(xaml.contains("<KeyFrame Cue=\"100%\">"));
+    }
+
+    #[test]
+    fn utils_text_split_svg_path_and_duration_keyframes_work() {
+        assert!((clamp(150.0, 0.0, 100.0) - 100.0).abs() < 1e-9);
+        assert!((snap(62.0, 25.0) - 50.0).abs() < 1e-9);
+        assert!((wrap(370.0, 0.0, 360.0) - 10.0).abs() < 1e-9);
+        assert!((map_range(0.5, 0.0, 1.0, 100.0, 200.0) - 150.0).abs() < 1e-9);
+        assert!(damp(0.0, 100.0, 10.0, 0.016) > 10.0);
+
+        let words = split_text("FerroUI Motion\nStudio Engine", TextSplitMode::Words);
+        assert_eq!(words.len(), 4);
+        assert_eq!(words[2].line_index, 1);
+        assert_eq!(words[2].text, "Studio");
+        let chars = split_text("Hi UI", TextSplitMode::Chars);
+        assert_eq!(chars.len(), 4);
+
+        // SVG path parser (move + line + cubic + close)
+        let svg_path = PathMotion::from_svg_path("M 0 0 L 100 0 C 100 50 50 100 0 100 Z");
+        assert!(svg_path.total_length() > 300.0);
+        let p_mid = svg_path.sample(0.15);
+        assert!(p_mid.x > 0.0);
+
+        // MotionValue::parse
+        assert_eq!(MotionValue::parse("120px"), MotionValue::px(120.0));
+        assert_eq!(MotionValue::parse("45deg"), MotionValue::deg(45.0));
+        assert_eq!(MotionValue::parse("10, 20"), MotionValue::Vec2([10.0, 20.0]));
+        assert!(matches!(MotionValue::parse("#4eb8d4"), MotionValue::Color(_)));
+
+        // Duration-based sequential keyframes auto-normalize progress
+        let mut k1 = MotionKeyframe::new(0.0, MotionValue::Number(50.0));
+        k1.duration_ms = Some(200.0);
+        let mut k2 = MotionKeyframe::new(0.0, MotionValue::Number(100.0));
+        k2.duration_ms = Some(600.0);
+        let spec = PropertyValueSpec::Keyframes(vec![k1, k2]);
+        let resolved = spec.resolve_keyframes(&MotionValue::Number(0.0), 0, 1);
+        assert_eq!(resolved.len(), 3); // inserted 0.0 base + 0.25 + 1.0
+        assert!((resolved[1].progress - 0.25).abs() < 1e-6);
+        assert!((resolved[2].progress - 1.0).abs() < 1e-6);
+    }
+
+    #[test]
+    fn surgical_param_and_track_dirty_revert_and_timeline_codegen() {
+        let mut engine = MotionEngine::new();
+        let mut tl = MotionTimeline::new("Seq");
+        tl.add_animation(
+            MotionAnimation::new("Slide", "Card")
+                .with_duration(500.0)
+                .with_track(scalar_track("x", 0.0, 100.0))
+                .with_track(scalar_track("rotateY", 0.0, 45.0)),
+            TimePosition::Absolute(0.0),
+        )
+        .add_animation(
+            MotionAnimation::new("Fade", "Card")
+                .with_duration(400.0)
+                .with_track(scalar_track("opacity", 0.0, 1.0)),
+            TimePosition::parse("*=0.5").unwrap(),
+        );
+        engine.register_timeline(tl);
+        engine.mark_saved();
+
+        let tl_ref = MotionObjectRef::timeline("Seq");
+        assert!(!engine.is_param_dirty(&tl_ref, Some(0), "duration"));
+        engine.active.timelines[0].resize_entry(0, 800.0);
+        assert!(engine.is_param_dirty(&tl_ref, Some(0), "duration"));
+        assert!(engine.revert_param(&tl_ref, Some(0), "duration"));
+        assert!(!engine.is_param_dirty(&tl_ref, Some(0), "duration"));
+
+        // Verify left-edge resize preserves end timestamp
+        assert!(engine.active.timelines[0].resize_entry_left(0, 100.0, 500.0));
+        let spans = engine.active.timelines[0].resolve_spans();
+        assert!((spans[0].start_ms - 100.0).abs() < 1e-3);
+        assert!((spans[0].end_ms - 500.0).abs() < 1e-3);
+
+        // Verify full timeline codegen includes tracks
+        let rust_tl = export_timeline_rust(&engine.active.timelines[0]);
+        assert!(rust_tl.contains("PropertyTrack::from_to(\"x\""));
+        let xaml_tl = export_timeline_xaml(&engine.active.timelines[0]);
+        assert!(xaml_tl.contains("TranslateTransform.X"));
     }
 }

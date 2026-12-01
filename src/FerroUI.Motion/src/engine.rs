@@ -405,6 +405,199 @@ impl MotionEngine {
         self.dirty_objects().contains(obj)
     }
 
+    /// Returns the clean `SAVED` baseline snapshot (for surgical per-row diffing & revert).
+    pub fn saved_snapshot(&self) -> &MotionSnapshot {
+        &self.saved
+    }
+
+    /// Looks up the saved baseline version of a standalone animation or timeline child animation.
+    pub fn saved_animation(
+        &self,
+        obj: &MotionObjectRef,
+        entry_index: Option<usize>,
+    ) -> Option<&MotionAnimation> {
+        match obj.kind {
+            MotionObjectKind::Animation => self.saved.animations.iter().find(|a| a.id == obj.id),
+            MotionObjectKind::Timeline => {
+                let idx = entry_index?;
+                let tl = self.saved.timelines.iter().find(|t| t.id == obj.id)?;
+                match tl.entries.get(idx)? {
+                    crate::timeline::TimelineEntry::Animation { animation, .. } => Some(animation),
+                    _ => None,
+                }
+            }
+            _ => None,
+        }
+    }
+
+    /// Checks whether a specific named parameter on the active animation differs from `SAVED`.
+    pub fn is_param_dirty(
+        &self,
+        obj: &MotionObjectRef,
+        entry_index: Option<usize>,
+        param: &str,
+    ) -> bool {
+        let cur = match obj.kind {
+            MotionObjectKind::Animation => self.active.animations.iter().find(|a| a.id == obj.id),
+            MotionObjectKind::Timeline => entry_index.and_then(|idx| {
+                self.active
+                    .timelines
+                    .iter()
+                    .find(|t| t.id == obj.id)
+                    .and_then(|tl| match tl.entries.get(idx) {
+                        Some(crate::timeline::TimelineEntry::Animation { animation, .. }) => {
+                            Some(animation)
+                        }
+                        _ => None,
+                    })
+            }),
+            _ => None,
+        };
+        let Some(cur) = cur else { return false };
+        let Some(saved) = self.saved_animation(obj, entry_index) else {
+            return true;
+        };
+        match param {
+            "id" => cur.id != saved.id,
+            "selector" => cur.selector != saved.selector,
+            "duration" => cur.params.duration != saved.params.duration,
+            "delay" => cur.params.delay != saved.params.delay,
+            "ease" => cur.params.ease != saved.params.ease,
+            "loop" => cur.params.loop_spec != saved.params.loop_spec,
+            "loopDelay" => cur.params.loop_delay_ms != saved.params.loop_delay_ms,
+            "alternate" => cur.params.alternate != saved.params.alternate,
+            "muted" => cur.params.muted != saved.params.muted,
+            "reversed" => cur.params.reversed != saved.params.reversed,
+            "autoplay" => cur.params.autoplay != saved.params.autoplay,
+            "playbackRate" => cur.params.playback_rate != saved.params.playback_rate,
+            "frameRate" => cur.params.frame_rate != saved.params.frame_rate,
+            "composition" => cur.params.composition != saved.params.composition,
+            _ => false,
+        }
+    }
+
+    /// Surgically reverts a single parameter on an animation or timeline child back to `SAVED`.
+    pub fn revert_param(
+        &mut self,
+        obj: &MotionObjectRef,
+        entry_index: Option<usize>,
+        param: &str,
+    ) -> bool {
+        let Some(saved) = self.saved_animation(obj, entry_index).cloned() else {
+            return false;
+        };
+        self.push_undo_checkpoint();
+        let target = match obj.kind {
+            MotionObjectKind::Animation => self.active.animations.iter_mut().find(|a| a.id == obj.id),
+            MotionObjectKind::Timeline => entry_index.and_then(|idx| {
+                self.active
+                    .timelines
+                    .iter_mut()
+                    .find(|t| t.id == obj.id)
+                    .and_then(|tl| match tl.entries.get_mut(idx) {
+                        Some(crate::timeline::TimelineEntry::Animation { animation, .. }) => {
+                            Some(animation)
+                        }
+                        _ => None,
+                    })
+            }),
+            _ => None,
+        };
+        let Some(cur) = target else { return false };
+        match param {
+            "id" => cur.id = saved.id,
+            "selector" => cur.selector = saved.selector,
+            "duration" => cur.params.duration = saved.params.duration,
+            "delay" => cur.params.delay = saved.params.delay,
+            "ease" => cur.params.ease = saved.params.ease,
+            "loop" => cur.params.loop_spec = saved.params.loop_spec,
+            "loopDelay" => cur.params.loop_delay_ms = saved.params.loop_delay_ms,
+            "alternate" => cur.params.alternate = saved.params.alternate,
+            "muted" => cur.params.muted = saved.params.muted,
+            "reversed" => cur.params.reversed = saved.params.reversed,
+            "autoplay" => cur.params.autoplay = saved.params.autoplay,
+            "playbackRate" => cur.params.playback_rate = saved.params.playback_rate,
+            "frameRate" => cur.params.frame_rate = saved.params.frame_rate,
+            "composition" => cur.params.composition = saved.params.composition,
+            _ => return false,
+        }
+        self.refresh_stats();
+        true
+    }
+
+    /// Checks whether a specific property track differs from the `SAVED` baseline.
+    pub fn is_track_dirty(
+        &self,
+        obj: &MotionObjectRef,
+        entry_index: Option<usize>,
+        property: &str,
+    ) -> bool {
+        let cur = match obj.kind {
+            MotionObjectKind::Animation => self
+                .active
+                .animations
+                .iter()
+                .find(|a| a.id == obj.id)
+                .and_then(|a| a.track(property)),
+            MotionObjectKind::Timeline => entry_index.and_then(|idx| {
+                self.active
+                    .timelines
+                    .iter()
+                    .find(|t| t.id == obj.id)
+                    .and_then(|tl| match tl.entries.get(idx) {
+                        Some(crate::timeline::TimelineEntry::Animation { animation, .. }) => {
+                            animation.track(property)
+                        }
+                        _ => None,
+                    })
+            }),
+            _ => None,
+        };
+        let saved = self
+            .saved_animation(obj, entry_index)
+            .and_then(|a| a.track(property));
+        cur != saved
+    }
+
+    /// Surgically reverts a single property track back to its `SAVED` state (or removes it if added).
+    pub fn revert_track(
+        &mut self,
+        obj: &MotionObjectRef,
+        entry_index: Option<usize>,
+        property: &str,
+    ) -> bool {
+        let saved_track = self
+            .saved_animation(obj, entry_index)
+            .and_then(|a| a.track(property))
+            .cloned();
+        self.push_undo_checkpoint();
+        let target = match obj.kind {
+            MotionObjectKind::Animation => self.active.animations.iter_mut().find(|a| a.id == obj.id),
+            MotionObjectKind::Timeline => entry_index.and_then(|idx| {
+                self.active
+                    .timelines
+                    .iter_mut()
+                    .find(|t| t.id == obj.id)
+                    .and_then(|tl| match tl.entries.get_mut(idx) {
+                        Some(crate::timeline::TimelineEntry::Animation { animation, .. }) => {
+                            Some(animation)
+                        }
+                        _ => None,
+                    })
+            }),
+            _ => None,
+        };
+        let Some(cur) = target else { return false };
+        match saved_track {
+            Some(track) => cur.add_or_update_track(track),
+            None => {
+                cur.remove_track(property);
+            }
+        }
+        self.refresh_stats();
+        true
+    }
+
     pub fn refresh_stats(&mut self) {
         let anim_tweens: usize = self.active.animations.iter().map(|a| a.tracks.len()).sum();
         let tl_tweens: usize = self

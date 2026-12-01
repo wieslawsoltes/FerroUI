@@ -23,6 +23,8 @@ pub enum TimePosition {
     RelativeAdd(f64),
     /// Relative offset backward from the previous entry's end (`-=N`).
     RelativeSub(f64),
+    /// Relative multiplicative factor of the previous entry's end (`*=N`).
+    RelativeMul(f64),
     /// Start simultaneously with the previous entry's start (`<<`).
     PreviousStart,
     /// Start when the previous entry ends (`<`).
@@ -53,7 +55,11 @@ impl TimePosition {
         if let Some(rest) = s.strip_prefix("-=") {
             return rest.trim().parse::<f64>().ok().map(Self::RelativeSub);
         }
-        if let Ok(ms) = s.parse::<f64>() {
+        if let Some(rest) = s.strip_prefix("*=") {
+            return rest.trim().parse::<f64>().ok().map(Self::RelativeMul);
+        }
+        let s_num = s.strip_suffix("ms").unwrap_or(s).trim();
+        if let Ok(ms) = s_num.parse::<f64>() {
             return Some(Self::Absolute(ms.max(0.0)));
         }
         if let Some((name, rest)) = s.split_once("+=") {
@@ -82,6 +88,7 @@ impl TimePosition {
             Self::Absolute(ms) => format!("{ms:.0}ms"),
             Self::RelativeAdd(ms) => format!("+={ms:.0}"),
             Self::RelativeSub(ms) => format!("-={ms:.0}"),
+            Self::RelativeMul(factor) => format!("*={factor:.2}"),
             Self::PreviousStart => "<<".into(),
             Self::PreviousEnd => "<".into(),
             Self::Label { name, offset_ms } if offset_ms.abs() < 1e-6 => name.clone(),
@@ -246,6 +253,7 @@ impl MotionTimeline {
                 TimePosition::Absolute(ms) => ms.max(0.0),
                 TimePosition::RelativeAdd(delta) => (prev_end + delta).max(0.0),
                 TimePosition::RelativeSub(delta) => (prev_end - delta).max(0.0),
+                TimePosition::RelativeMul(factor) => (prev_end * factor).max(0.0),
                 TimePosition::PreviousStart => prev_start,
                 TimePosition::Label { name, offset_ms } => {
                     (labels.get(name).copied().unwrap_or(prev_end) + offset_ms).max(0.0)
@@ -346,6 +354,54 @@ impl MotionTimeline {
         } else {
             false
         }
+    }
+
+    /// Resizes a child animation from its left edge, shifting `start_ms` while preserving `end_ms`.
+    pub fn resize_entry_left(&mut self, index: usize, new_start_ms: f64, fixed_end_ms: f64) -> bool {
+        let clamped_start = new_start_ms.clamp(0.0, (fixed_end_ms - 10.0).max(0.0));
+        let new_dur = (fixed_end_ms - clamped_start).max(10.0);
+        if let Some(TimelineEntry::Animation { position, animation }) = self.entries.get_mut(index) {
+            *position = TimePosition::Absolute(clamped_start);
+            animation.params.duration = ParamValue::Override(TimingValue::Number(new_dur));
+            true
+        } else {
+            false
+        }
+    }
+
+    /// Removes an entry from the timeline by index.
+    pub fn remove_entry(&mut self, index: usize) -> bool {
+        if index < self.entries.len() {
+            self.entries.remove(index);
+            true
+        } else {
+            false
+        }
+    }
+
+    /// Duplicates an entry in the timeline right after its current position.
+    pub fn duplicate_entry(&mut self, index: usize) -> Option<usize> {
+        let mut cloned = self.entries.get(index)?.clone();
+        match &mut cloned {
+            TimelineEntry::Animation { animation, .. } => {
+                animation.id = format!("{} copy", animation.id);
+            }
+            TimelineEntry::Label { id, .. } | TimelineEntry::Callback { id, .. } => {
+                *id = format!("{id} copy");
+            }
+        }
+        let insert_idx = index + 1;
+        self.entries.insert(insert_idx, cloned);
+        Some(insert_idx)
+    }
+
+    /// Reverses the playback direction of this timeline.
+    pub fn reverse(&mut self) {
+        let cur = match self.params.reversed {
+            ParamValue::Override(v) => v,
+            ParamValue::Inherited => false,
+        };
+        self.params.reversed = ParamValue::Override(!cur);
     }
 
     /// Clamps playback to a specific child entry's resolved `[start_ms, end_ms]`.

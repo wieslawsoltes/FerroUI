@@ -106,15 +106,96 @@ pub fn export_timeline_rust(timeline: &MotionTimeline) -> String {
             } => {
                 let resolved = animation.params.resolve(&timeline.defaults, 0, 1);
                 out.push_str(&format!(
-                    "timeline.add_animation(\n    MotionAnimation::new({:?}, {:?})\n        .with_duration({:.1})\n        .with_ease({}),\n    TimePosition::parse({:?}).unwrap(),\n);\n",
-                    animation.id,
-                    animation.selector,
-                    resolved.duration_ms,
-                    resolved.ease.to_rust_code(),
+                    "timeline.add_animation(\n    MotionAnimation::new({:?}, {:?})\n        .with_duration({:.1})\n",
+                    animation.id, animation.selector, resolved.duration_ms
+                ));
+                if resolved.delay_ms > 0.0 {
+                    out.push_str(&format!("        .with_delay({:.1})\n", resolved.delay_ms));
+                }
+                out.push_str(&format!("        .with_ease({})\n", resolved.ease.to_rust_code()));
+                for track in &animation.tracks {
+                    match &track.value {
+                        PropertyValueSpec::FromTo { from, to } => {
+                            out.push_str(&format!(
+                                "        .with_track(PropertyTrack::from_to({:?}, {}, {}))\n",
+                                track.property,
+                                rust_value_literal(from),
+                                rust_value_literal(to),
+                            ));
+                        }
+                        PropertyValueSpec::Literal(to) => {
+                            out.push_str(&format!(
+                                "        .with_track(PropertyTrack::to({:?}, {}))\n",
+                                track.property,
+                                rust_value_literal(to),
+                            ));
+                        }
+                        PropertyValueSpec::Keyframes(keys) => {
+                            let items = keys
+                                .iter()
+                                .map(|k| {
+                                    format!(
+                                        "MotionKeyframe::new({:.3}, {})",
+                                        k.progress,
+                                        rust_value_literal(&k.value)
+                                    )
+                                })
+                                .collect::<Vec<_>>()
+                                .join(", ");
+                            out.push_str(&format!(
+                                "        .with_track(PropertyTrack::keyframes({:?}, vec![{items}]))\n",
+                                track.property
+                            ));
+                        }
+                        PropertyValueSpec::Stagger(spec) => {
+                            out.push_str(&format!(
+                                "        .with_track(PropertyTrack {{ property: {:?}.into(), value: PropertyValueSpec::Stagger({}), ..PropertyTrack::to({:?}, MotionValue::Number(0.0)) }})\n",
+                                track.property,
+                                spec.to_rust_code(),
+                                track.property
+                            ));
+                        }
+                        PropertyValueSpec::Random(spec) => {
+                            out.push_str(&format!(
+                                "        .with_track(PropertyTrack {{ property: {:?}.into(), value: PropertyValueSpec::Random({}), ..PropertyTrack::to({:?}, MotionValue::Number(0.0)) }})\n",
+                                track.property,
+                                spec.to_rust_code(),
+                                track.property
+                            ));
+                        }
+                        PropertyValueSpec::Relative { op, value } => {
+                            out.push_str(&format!(
+                                "        .with_track(PropertyTrack {{ property: {:?}.into(), value: PropertyValueSpec::Relative {{ op: RelativeOp::{op:?}, value: {value:.3} }}, ..PropertyTrack::to({:?}, MotionValue::Number(0.0)) }})\n",
+                                track.property, track.property
+                            ));
+                        }
+                    }
+                }
+                out.push_str(&format!(
+                    "    ,\n    TimePosition::parse({:?}).unwrap(),\n);\n",
                     position.display_text()
                 ));
             }
         }
+    }
+    out
+}
+
+/// Exports every non-muted child animation of a `MotionTimeline` as FerroUI XAML `<Style.Animations>` blocks.
+pub fn export_timeline_xaml(timeline: &MotionTimeline) -> String {
+    let mut out = String::new();
+    let spans = timeline.resolve_spans();
+    for (entry, span) in timeline.entries.iter().zip(spans.iter()) {
+        let TimelineEntry::Animation { animation, .. } = entry else {
+            continue;
+        };
+        if span.muted {
+            continue;
+        }
+        let mut adjusted = animation.clone();
+        adjusted.params.delay = ParamValue::Override(crate::timer::TimingValue::Number(span.start_ms));
+        out.push_str(&export_animation_xaml(&adjusted, &timeline.defaults));
+        out.push('\n');
     }
     out
 }

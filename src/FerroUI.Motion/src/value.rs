@@ -189,6 +189,52 @@ impl MotionValue {
         Self::Color(MotionColor::parse_hex(hex).unwrap_or_default())
     }
 
+    /// Parses user-entered text from the Motion Inspector into a typed `MotionValue`
+    /// (supports hex colors, unit suffixes `px`/`%`/`deg`/`rad`/`turn`/`ms`/`s`,
+    /// comma-separated `Vec2`/`Vec3`/`Vec4`, numbers, and fallback discrete strings).
+    pub fn parse(input: &str) -> Self {
+        let s = input.trim();
+        if s.is_empty() {
+            return Self::Number(0.0);
+        }
+        if s.starts_with('#') {
+            if let Some(c) = MotionColor::parse_hex(s) {
+                return Self::Color(c);
+            }
+        }
+        if s.contains(',') {
+            let parts: Vec<f64> = s
+                .split(',')
+                .filter_map(|p| p.trim().parse::<f64>().ok())
+                .collect();
+            match parts.as_slice() {
+                [x, y] => return Self::Vec2([*x, *y]),
+                [x, y, z] => return Self::Vec3([*x, *y, *z]),
+                [x, y, z, w] => return Self::Vec4([*x, *y, *z, *w]),
+                _ => {}
+            }
+        }
+        for (suffix, unit) in [
+            ("turn", ValueUnit::Turn),
+            ("deg", ValueUnit::Deg),
+            ("rad", ValueUnit::Rad),
+            ("px", ValueUnit::Px),
+            ("ms", ValueUnit::Ms),
+            ("%", ValueUnit::Percent),
+            ("s", ValueUnit::Sec),
+        ] {
+            if let Some(num) = s.strip_suffix(suffix) {
+                if let Ok(v) = num.trim().parse::<f64>() {
+                    return Self::Unit { value: v, unit };
+                }
+            }
+        }
+        if let Ok(v) = s.parse::<f64>() {
+            return Self::Number(v);
+        }
+        Self::Discrete(s.to_owned())
+    }
+
     pub fn as_f64(&self) -> Option<f64> {
         match self {
             Self::Number(v) | Self::Unit { value: v, .. } => Some(*v),
@@ -473,13 +519,29 @@ impl PropertyValueSpec {
             }
             Self::Keyframes(keys) => {
                 let mut sorted = keys.clone();
-                sorted.sort_by(|a, b| a.progress.total_cmp(&b.progress));
                 if sorted.is_empty() {
                     return vec![
                         MotionKeyframe::new(0.0, base_value.clone()),
                         MotionKeyframe::new(1.0, base_value.clone()),
                     ];
                 }
+                // Support duration-based sequential keyframes when explicit durations are supplied
+                let has_durations = sorted.iter().any(|k| k.duration_ms.is_some());
+                let all_zero_progress = sorted.iter().all(|k| k.progress.abs() < 1e-9);
+                if has_durations && all_zero_progress {
+                    let mut total_ms = 0.0_f64;
+                    let mut ends = Vec::with_capacity(sorted.len());
+                    for k in &sorted {
+                        total_ms += k.delay_ms.unwrap_or(0.0).max(0.0)
+                            + k.duration_ms.unwrap_or(250.0).max(1.0);
+                        ends.push(total_ms);
+                    }
+                    let denom = total_ms.max(1.0);
+                    for (k, end) in sorted.iter_mut().zip(ends) {
+                        k.progress = (end / denom).clamp(0.0, 1.0);
+                    }
+                }
+                sorted.sort_by(|a, b| a.progress.total_cmp(&b.progress));
                 if sorted[0].progress > 0.0 {
                     sorted.insert(0, MotionKeyframe::new(0.0, base_value.clone()));
                 }
