@@ -1,7 +1,10 @@
 //! Narrow native services used by FerroRibbon product behavior.
 //! ICU supplies command collation and number data for the desktop targets; in the browser
-//! they come from the browser's own `Intl` (browser_text.js), with no ICU in the module.
-#[cfg(target_os = "emscripten")]
+//! they come from the browser's own `Intl` (browser_text.js), with no ICU in the module, or
+//! with the `browser-icu` feature from the Emscripten ICU port with a subset of its data.
+#[cfg(all(target_os = "emscripten", not(ferroribbon_intl)))]
+mod browser_icu;
+#[cfg(ferroribbon_intl)]
 mod browser_text;
 #[cfg(any(
     target_os = "macos",

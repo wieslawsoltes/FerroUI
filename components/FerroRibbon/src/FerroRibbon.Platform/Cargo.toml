@@ -6,6 +6,10 @@ rust-version.workspace = true
 license = "MIT"
 [lib]
 path = "lib.rs"
+[features]
+# In the browser, the Emscripten ICU port with the data of some languages (build.rs,
+# FERRORIBBON_BROWSER_ICU_LOCALES) instead of the browser's Intl. No effect on other targets.
+browser-icu = []
 [dependencies]
 ferroui-base.workspace = true
 [target.'cfg(target_os = "emscripten")'.dependencies]

@@ -1,9 +1,9 @@
 //! System ICU locale conventions for FerroUI's existing native number formatter.
 //! ICU supplies data; no numeric formatter or general culture runtime lives here.
 //! In the browser the same conventions come from the browser's number formats
-//! (browser_text.js).
+//! (browser_text.js), or with the `browser-icu` feature from the Emscripten ICU port.
 use ferroui_base::utilities::NumberFormatInfo;
-#[cfg(not(target_os = "emscripten"))]
+#[cfg(not(ferroribbon_intl))]
 use std::{
     ffi::{CString, c_char, c_void},
     ptr::NonNull,
@@ -21,7 +21,7 @@ pub enum NativeNumberDataError {
     InvalidUtf16,
     Allocation,
     /// The browser's number formats failed (its message).
-    #[cfg(target_os = "emscripten")]
+    #[cfg(ferroribbon_intl)]
     Browser(String),
 }
 impl std::fmt::Display for NativeNumberDataError {
@@ -30,17 +30,18 @@ impl std::fmt::Display for NativeNumberDataError {
     }
 }
 impl std::error::Error for NativeNumberDataError {}
-#[cfg(not(target_os = "emscripten"))]
+#[cfg(not(ferroribbon_intl))]
 #[repr(C)]
 struct UNumberFormat {
     _opaque: [u8; 0],
 }
 // Stable ICU C ABI. Declarations/enum values checked against ICU76.1 unum.h;
 // the operating system supplies the actual version and locale data at runtime.
-#[cfg(not(target_os = "emscripten"))]
+#[cfg(not(ferroribbon_intl))]
 #[cfg_attr(target_os = "macos", link(name = "icucore"))]
 #[cfg_attr(target_os = "windows", link(name = "icu", kind = "raw-dylib"))]
 unsafe extern "C" {
+    #[cfg_attr(target_os = "emscripten", link_name = "unum_open_68")]
     #[cfg_attr(target_os = "linux", link_name = "fr_icu_unum_open")]
     fn unum_open(
         style: i32,
@@ -50,10 +51,13 @@ unsafe extern "C" {
         parse_error: *mut c_void,
         status: *mut i32,
     ) -> *mut UNumberFormat;
+    #[cfg_attr(target_os = "emscripten", link_name = "unum_close_68")]
     #[cfg_attr(target_os = "linux", link_name = "fr_icu_unum_close")]
     fn unum_close(format: *mut UNumberFormat);
+    #[cfg_attr(target_os = "emscripten", link_name = "unum_getAttribute_68")]
     #[cfg_attr(target_os = "linux", link_name = "fr_icu_unum_getAttribute")]
     fn unum_getAttribute(format: *const UNumberFormat, attribute: i32) -> i32;
+    #[cfg_attr(target_os = "emscripten", link_name = "unum_getSymbol_68")]
     #[cfg_attr(target_os = "linux", link_name = "fr_icu_unum_getSymbol")]
     fn unum_getSymbol(
         format: *const UNumberFormat,
@@ -62,6 +66,7 @@ unsafe extern "C" {
         capacity: i32,
         status: *mut i32,
     ) -> i32;
+    #[cfg_attr(target_os = "emscripten", link_name = "unum_toPattern_68")]
     #[cfg_attr(target_os = "linux", link_name = "fr_icu_unum_toPattern")]
     fn unum_toPattern(
         format: *const UNumberFormat,
@@ -71,15 +76,15 @@ unsafe extern "C" {
         status: *mut i32,
     ) -> i32;
 }
-#[cfg(not(target_os = "emscripten"))]
+#[cfg(not(ferroribbon_intl))]
 struct Format(NonNull<UNumberFormat>);
-#[cfg(not(target_os = "emscripten"))]
+#[cfg(not(ferroribbon_intl))]
 impl Drop for Format {
     fn drop(&mut self) {
         unsafe { unum_close(self.0.as_ptr()) };
     }
 }
-#[cfg(not(target_os = "emscripten"))]
+#[cfg(not(ferroribbon_intl))]
 fn check(operation: &'static str, status: i32) -> Result<(), NativeNumberDataError> {
     if status > 0 {
         Err(NativeNumberDataError::Icu { operation, status })
@@ -89,7 +94,7 @@ fn check(operation: &'static str, status: i32) -> Result<(), NativeNumberDataErr
 }
 // Buffers own UTF-16 only for the duration of each native call. Retry a reported
 // overflow using ICU's required length; never truncate or manufacture a value.
-#[cfg(not(target_os = "emscripten"))]
+#[cfg(not(ferroribbon_intl))]
 fn text(
     operation: &'static str,
     mut read: impl FnMut(*mut u16, i32, *mut i32) -> i32,
@@ -119,7 +124,7 @@ fn text(
             .map_err(|_| NativeNumberDataError::InvalidUtf16);
     }
 }
-#[cfg(not(target_os = "emscripten"))]
+#[cfg(not(ferroribbon_intl))]
 impl Format {
     fn new(locale: &CString, style: i32) -> Result<Self, NativeNumberDataError> {
         let mut status = 0;
@@ -254,8 +259,10 @@ struct Conventions {
     positive: String,
 }
 impl Conventions {
-    #[cfg(not(target_os = "emscripten"))]
+    #[cfg(not(ferroribbon_intl))]
     fn read(locale: &str) -> Result<Self, NativeNumberDataError> {
+        #[cfg(target_os = "emscripten")]
+        check("load browser ICU data", crate::browser_icu::initialize())?;
         #[cfg(target_os = "windows")]
         let windows_digits = windows_fraction_digits(locale);
         let locale = CString::new(locale).map_err(|_| NativeNumberDataError::InvalidLocale)?;
@@ -289,7 +296,7 @@ impl Conventions {
         })
     }
     /// The fields of `ferroRibbonNumberConventions`, in its order.
-    #[cfg(any(target_os = "emscripten", test))]
+    #[cfg(any(ferroribbon_intl, test))]
     fn parse(fields: &str) -> Result<Self, NativeNumberDataError> {
         let fields = fields.split('\0').collect::<Vec<_>>();
         let [
@@ -360,7 +367,7 @@ impl Conventions {
             positive: positive.to_owned(),
         })
     }
-    #[cfg(target_os = "emscripten")]
+    #[cfg(ferroribbon_intl)]
     fn read(locale: &str) -> Result<Self, NativeNumberDataError> {
         if locale.contains('\0') {
             return Err(NativeNumberDataError::InvalidLocale);
@@ -453,7 +460,7 @@ fn windows_fraction_digits(locale: &str) -> Option<i32> {
 
 /// The conventions of `locale` as the fields of `ferroRibbonNumberConventions`, for the
 /// parity table of the browser.
-#[cfg(all(test, not(target_os = "emscripten")))]
+#[cfg(all(test, target_os = "macos"))]
 pub(crate) fn conventions_fields(locale: &str) -> Result<Vec<String>, NativeNumberDataError> {
     let c = Conventions::read(locale)?;
     let sizes = |groups: &[i32]| {
@@ -490,7 +497,7 @@ pub(crate) fn conventions_fields(locale: &str) -> Result<Vec<String>, NativeNumb
 /// The currency of each region and its fraction digits, as ICU has them: what ICU's currency
 /// format of a locale with that region uses. The browser has no table of its own; the desktop
 /// test `region_currencies_are_those_of_icu` keeps this one equal to ICU's.
-#[cfg(any(target_os = "emscripten", test))]
+#[cfg(any(ferroribbon_intl, all(test, target_os = "macos")))]
 const REGION_CURRENCIES: &str = concat!(
     "ACSHP2 ADEUR2 AEAED2 AFAFN0 AGXCD2 AIXCD2 ALALL0 AMAMD2 AOAOA2 AQXXX2 ARARS2 ASUSD2 ",
     "ATEUR2 AUAUD2 AWAWG2 AXEUR2 AZAZN2 BABAM2 BBBBD2 BDBDT2 BEEUR2 BFXOF0 BGEUR2 BHBHD3 ",
@@ -637,7 +644,7 @@ mod tests {
         assert_eq!(native_number_format("de-DE").unwrap().negative_sign(), "-");
     }
     #[test]
-    #[cfg(not(target_os = "emscripten"))]
+    #[cfg(not(ferroribbon_intl))]
     fn native_buffer_growth_preserves_utf16_and_reports_errors() {
         let expected = "😀e\u{301}".repeat(50);
         let units = expected.encode_utf16().collect::<Vec<_>>();

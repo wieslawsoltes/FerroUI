@@ -15,6 +15,14 @@ applied over them (`src/FerroRibbon.Platform/browser_text.js`). The module
 carries no ICU code or locale data. The `licenses/` directory includes the
 RibbonSpace and FerroUI licenses and the notices of the direct dependencies.
 
+With the `browser-icu` feature of `ferroribbon` the module uses the ICU 68.2
+port of the pinned Emscripten SDK instead, with a subset of its locale data:
+Unicode properties, the root collation, character breaks, and the collation,
+number and currency data of the languages in `FERRORIBBON_BROWSER_ICU_LOCALES`
+(a comma list; by default the ribbon's languages en, de, fr, es and pl, about
+2 MB; `*` keeps the whole 28.57 MB package). The site then includes
+`ICU-LICENSE.txt`.
+
 Run these commands from the root of the FerroUI repository in Bash on Linux or macOS,
 including a Linux shell in WSL. The FerroUI setup script uses its pinned Emscripten and
 Rust versions. Node.js and npm are also required for the browser bundle.

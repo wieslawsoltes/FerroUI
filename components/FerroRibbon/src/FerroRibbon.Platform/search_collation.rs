@@ -1,8 +1,9 @@
 //! Native command-label sorting/filtering, using one ICU collation profile.
 //! No general string/comparison/runtime API. UTF-16 slices stay at the FFI boundary.
-//! In the browser the profile is applied over the browser's own collation (browser_text.js).
+//! In the browser the profile is applied over the browser's own collation (browser_text.js),
+//! or with the `browser-icu` feature opened by the Emscripten ICU port.
 use std::{cell::RefCell, cmp::Ordering, ffi::CString, rc::Rc};
-#[cfg(not(target_os = "emscripten"))]
+#[cfg(not(ferroribbon_intl))]
 use std::{
     ffi::{c_char, c_void},
     ptr::NonNull,
@@ -19,7 +20,7 @@ pub enum CollationError {
         status: i32,
     },
     /// The browser's collation or segmentation failed (its message).
-    #[cfg(target_os = "emscripten")]
+    #[cfg(ferroribbon_intl)]
     Browser(String),
 }
 impl std::fmt::Display for CollationError {
@@ -28,26 +29,30 @@ impl std::fmt::Display for CollationError {
     }
 }
 impl std::error::Error for CollationError {}
-#[cfg(not(target_os = "emscripten"))]
+#[cfg(not(ferroribbon_intl))]
 #[repr(C)]
 struct UCollator {
     _opaque: [u8; 0],
 }
-#[cfg(not(target_os = "emscripten"))]
+#[cfg(not(ferroribbon_intl))]
 #[repr(C)]
 struct UStringSearch {
     _opaque: [u8; 0],
 }
-#[cfg(not(target_os = "emscripten"))]
+#[cfg(not(ferroribbon_intl))]
 #[cfg_attr(target_os = "macos", link(name = "icucore"))]
 #[cfg_attr(target_os = "windows", link(name = "icu", kind = "raw-dylib"))]
 unsafe extern "C" {
+    #[cfg_attr(target_os = "emscripten", link_name = "ucol_open_68")]
     #[cfg_attr(target_os = "linux", link_name = "fr_icu_ucol_open")]
     fn ucol_open(locale: *const c_char, status: *mut i32) -> *mut UCollator;
+    #[cfg_attr(target_os = "emscripten", link_name = "ucol_close_68")]
     #[cfg_attr(target_os = "linux", link_name = "fr_icu_ucol_close")]
     fn ucol_close(collator: *mut UCollator);
+    #[cfg_attr(target_os = "emscripten", link_name = "ucol_getRules_68")]
     #[cfg_attr(target_os = "linux", link_name = "fr_icu_ucol_getRules")]
     fn ucol_getRules(collator: *const UCollator, length: *mut i32) -> *const u16;
+    #[cfg_attr(target_os = "emscripten", link_name = "ucol_openRules_68")]
     #[cfg_attr(target_os = "linux", link_name = "fr_icu_ucol_openRules")]
     fn ucol_openRules(
         rules: *const u16,
@@ -57,6 +62,7 @@ unsafe extern "C" {
         parse_error: *mut c_void,
         status: *mut i32,
     ) -> *mut UCollator;
+    #[cfg_attr(target_os = "emscripten", link_name = "ucol_strcoll_68")]
     #[cfg_attr(target_os = "linux", link_name = "fr_icu_ucol_strcoll")]
     fn ucol_strcoll(
         collator: *const UCollator,
@@ -65,6 +71,7 @@ unsafe extern "C" {
         right: *const u16,
         right_len: i32,
     ) -> i32;
+    #[cfg_attr(target_os = "emscripten", link_name = "usearch_openFromCollator_68")]
     #[cfg_attr(target_os = "linux", link_name = "fr_icu_usearch_openFromCollator")]
     fn usearch_openFromCollator(
         pattern: *const u16,
@@ -75,39 +82,42 @@ unsafe extern "C" {
         break_iterator: *mut c_void,
         status: *mut i32,
     ) -> *mut UStringSearch;
+    #[cfg_attr(target_os = "emscripten", link_name = "usearch_first_68")]
     #[cfg_attr(target_os = "linux", link_name = "fr_icu_usearch_first")]
     fn usearch_first(search: *mut UStringSearch, status: *mut i32) -> i32;
+    #[cfg_attr(target_os = "emscripten", link_name = "usearch_close_68")]
     #[cfg_attr(target_os = "linux", link_name = "fr_icu_usearch_close")]
     fn usearch_close(search: *mut UStringSearch);
+    #[cfg_attr(target_os = "emscripten", link_name = "u_getVersion_68")]
     #[cfg_attr(target_os = "linux", link_name = "fr_icu_u_getVersion")]
     fn u_getVersion(version: *mut u8);
 }
-#[cfg(not(target_os = "emscripten"))]
+#[cfg(not(ferroribbon_intl))]
 struct Collator(NonNull<UCollator>);
-#[cfg(not(target_os = "emscripten"))]
+#[cfg(not(ferroribbon_intl))]
 impl Drop for Collator {
     fn drop(&mut self) {
         unsafe { ucol_close(self.0.as_ptr()) };
     }
 }
 /// A collator of the browser module, by its handle.
-#[cfg(target_os = "emscripten")]
+#[cfg(ferroribbon_intl)]
 struct Collator(u32);
-#[cfg(target_os = "emscripten")]
+#[cfg(ferroribbon_intl)]
 impl Drop for Collator {
     fn drop(&mut self) {
         crate::browser_text::close_collator(self.0);
     }
 }
-#[cfg(not(target_os = "emscripten"))]
+#[cfg(not(ferroribbon_intl))]
 struct Search(NonNull<UStringSearch>);
-#[cfg(not(target_os = "emscripten"))]
+#[cfg(not(ferroribbon_intl))]
 impl Drop for Search {
     fn drop(&mut self) {
         unsafe { usearch_close(self.0.as_ptr()) };
     }
 }
-#[cfg(not(target_os = "emscripten"))]
+#[cfg(not(ferroribbon_intl))]
 fn status(operation: &'static str, value: i32) -> Result<(), CollationError> {
     if value > 0 {
         Err(CollationError::Icu {
@@ -149,12 +159,12 @@ impl SearchLabelCollator {
     pub fn compare(&self, left: &[u16], right: &[u16]) -> Result<Ordering, CollationError> {
         let a = length(left)?;
         let b = length(right)?;
-        #[cfg(not(target_os = "emscripten"))]
+        #[cfg(not(ferroribbon_intl))]
         // SAFETY: const collator and borrowed slices live across the call. ICU
         // accepts explicit zero lengths and handles UTF-16, including surrogates.
         let order =
             unsafe { ucol_strcoll(self.handle.0.as_ptr(), left.as_ptr(), a, right.as_ptr(), b) };
-        #[cfg(target_os = "emscripten")]
+        #[cfg(ferroribbon_intl)]
         let order = {
             let _ = (a, b);
             crate::browser_text::compare(self.handle.0, left, right)
@@ -172,9 +182,9 @@ impl SearchLabelCollator {
         if n == 0 {
             return Ok(false);
         }
-        #[cfg(target_os = "emscripten")]
+        #[cfg(ferroribbon_intl)]
         return Ok(crate::browser_text::contains(self.handle.0, text, query));
-        #[cfg(not(target_os = "emscripten"))]
+        #[cfg(not(ferroribbon_intl))]
         {
             let mut error = 0;
             // SAFETY: search borrows the collator and both slices only within this
@@ -198,7 +208,7 @@ impl SearchLabelCollator {
             Ok(found >= 0)
         }
     }
-    #[cfg(not(target_os = "emscripten"))]
+    #[cfg(not(ferroribbon_intl))]
     pub fn runtime_version() -> [u8; 4] {
         let mut version = [0; 4];
         unsafe { u_getVersion(version.as_mut_ptr()) };
@@ -206,8 +216,10 @@ impl SearchLabelCollator {
     }
 }
 /// The locale's collation rules with the command profile appended, at secondary strength.
-#[cfg(not(target_os = "emscripten"))]
+#[cfg(not(ferroribbon_intl))]
 fn open(name: &CString) -> Result<Collator, CollationError> {
+    #[cfg(target_os = "emscripten")]
+    status("load browser ICU data", crate::browser_icu::initialize())?;
     let mut error = 0;
     // SAFETY: ICU copies the locale; status and CString are live. Acquire any
     // returned handle immediately, including an error path, for RAII cleanup.
@@ -251,7 +263,7 @@ fn open(name: &CString) -> Result<Collator, CollationError> {
     handle.ok_or(CollationError::AllocationFailed)
 }
 /// The browser's collation of the locale with the command profile applied over it.
-#[cfg(target_os = "emscripten")]
+#[cfg(ferroribbon_intl)]
 fn open(name: &CString) -> Result<Collator, CollationError> {
     let name = name
         .to_str()
