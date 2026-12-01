@@ -145,14 +145,18 @@ async function verifyPlacement(page: Page, document: vscode.TextDocument, pointe
     }
     await verifyCancellation('Toolbox to canvas cancellation', canvas, hint, canvasTarget);
     if (full) {
-        await verifyCancellation('Cancel from canvas keyboard focus', canvas, hint, canvasTarget,
-            () => canvas.locator('#zoom-in').focus());
+        // The Zoom options button stays visible in compact designer editors.
+        const zoom = canvas.getByRole('button', { name: 'Zoom options', exact: true });
+        await verifyCancellation('Cancel from canvas keyboard focus', canvas, hint, canvasTarget, async () => {
+            await zoom.focus();
+            assert.ok(await zoom.evaluate(button => button === button.ownerDocument.activeElement), 'Canvas toolbar has focus.');
+        });
         await verifyCancellation('Cancel from source editor keyboard focus', canvas, hint, canvasTarget, async () => {
             await vscode.window.showTextDocument(document, { viewColumn: vscode.ViewColumn.One });
         });
         await verifyAbandonedPlacement(document, pointer, {
             name: 'Release over the Canvas toolbar', origin: toolboxOrigin, landing: canvasTarget, source: toolbox,
-            destination: canvas, marker: hint, releaseOver: () => point(canvas.locator('#zoom-in')),
+            destination: canvas, marker: hint, releaseOver: () => point(zoom),
         });
     }
     if (mixedPointers) await verifyPointerOwnership('Independent pen release over canvas', canvas, hint, canvasTarget,
