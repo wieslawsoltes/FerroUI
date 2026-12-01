@@ -8,6 +8,12 @@ All notable changes to FerroUI are recorded in this file. The format follows [Ke
 
 - The VS Code workbench supports XAML and Rust RSX authoring with project-aware navigation, native preview, drag and drop, Stages, Timeline, and checked source edits. App Preview and Live App provide runtime inspection, managed hot reload, debugging, and agent access through MCP. [VS Code user guide](docs/designer/vscode/README.md)
 
+### Migration
+
+- Use `PreviewStageConfiguration::new` to initialize stage text and pointer settings. Update exhaustive matches for the High Contrast theme and the Checks, Compare Source, and Pointer actions.
+- Use `..Default::default()` for new fields in `FormattingOptions`, `PropertyInfo`, `TypeInfo`, and animation `ImportOptions` literals. Update exhaustive animation matches for effects, box shadows, transform lists, and brushes. Add `Diagnostic::BehaviorTarget` to exhaustive RSX diagnostic matches.
+- Pass `explicit_alias` when constructing `ExportModel`. It is true when a `use … as …` in the re-export chain fixes the final segment of the public path.
+
 ## [0.6.0] - Unreleased
 
 The sixth release. No 0.5.x release came before it: the work of the 0.5.1 milestone is released here with that of 0.6.0 (owner decision, 2026-11-19), 413 merged pull requests since `v0.5.0`, the parts of stacked pull requests counted. Breaking changes of the public API were allowed again; the section "Migration" names each one and what to use instead. It adds, among the entries below:
