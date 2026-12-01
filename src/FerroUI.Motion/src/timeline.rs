@@ -417,14 +417,15 @@ impl MotionTimeline {
         }
     }
 
-    /// Evaluates all non-muted child animations at timeline timestamp `time_ms`,
-    /// returning `(selector, property) -> MotionValue` with full `Replace`/`Blend` composition.
-    pub fn sample_at(
+    /// Evaluates all non-muted child animations at timeline timestamp `time_ms` into a caller-provided
+    /// map buffer (eliminates per-frame map allocations during 60–120 fps playback).
+    pub fn sample_into(
         &self,
         time_ms: f64,
         engine_defaults: &MotionDefaults,
-    ) -> BTreeMap<(String, String), MotionValue> {
-        let mut result: BTreeMap<(String, String), MotionValue> = BTreeMap::new();
+        result: &mut BTreeMap<(String, String), MotionValue>,
+    ) {
+        result.clear();
         let mut root_params = self.params.clone();
         if root_params.duration.is_inherited() {
             root_params.duration =
@@ -432,11 +433,12 @@ impl MotionTimeline {
         }
         let resolved_root = root_params.resolve(engine_defaults, 0, 1);
         if resolved_root.muted {
-            return result;
+            return;
         }
         let (root_progress, _, _) = evaluate_iteration_progress(time_ms, &resolved_root);
         let local_timeline_ms = root_progress * resolved_root.duration_ms;
         let spans = self.resolve_spans();
+        let empty_base = BTreeMap::new();
 
         for (entry, span) in self.entries.iter().zip(spans.iter()) {
             let TimelineEntry::Animation { animation, .. } = entry else {
@@ -446,8 +448,7 @@ impl MotionTimeline {
                 continue;
             }
             let child_elapsed = local_timeline_ms - span.start_ms;
-            let base = BTreeMap::new();
-            let sampled = animation.sample_at(child_elapsed, &self.defaults, &base, 0);
+            let sampled = animation.sample_at(child_elapsed, &self.defaults, &empty_base, 0);
             for (prop, (val, mode)) in sampled {
                 let key = (animation.selector.clone(), prop.clone());
                 match mode {
@@ -466,6 +467,17 @@ impl MotionTimeline {
                 }
             }
         }
+    }
+
+    /// Evaluates all non-muted child animations at timeline timestamp `time_ms`,
+    /// returning `(selector, property) -> MotionValue` with full `Replace`/`Blend` composition.
+    pub fn sample_at(
+        &self,
+        time_ms: f64,
+        engine_defaults: &MotionDefaults,
+    ) -> BTreeMap<(String, String), MotionValue> {
+        let mut result = BTreeMap::new();
+        self.sample_into(time_ms, engine_defaults, &mut result);
         result
     }
 

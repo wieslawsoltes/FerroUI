@@ -27,8 +27,8 @@ use ferroui_base::media::{FontFamily, FontWeight, MatrixTransform, TextWrapping}
 use ferroui_base::threading::{Dispatcher, DispatcherPriority, DispatcherTimer};
 use ferroui_base::{CornerRadius, Matrix, Ref, RelativePoint, RelativeUnit, Thickness};
 use ferroui_controls::{
-    Border, ColumnDefinitions, ContentControl, Control, Grid, RowDefinitions, ScrollViewer,
-    StackPanel, TextBlock,
+    Border, Button, ColumnDefinitions, ContentControl, Control, Grid, RowDefinitions, ScrollViewer,
+    StackPanel, TextBlock, TextBox,
 };
 use ferroui_motion::{
     default_base_for_property, export_animation_rust, export_animation_xaml, export_timeline_rust,
@@ -67,6 +67,9 @@ pub struct MotionEditorWorkspace {
     transport_bar: Ref<Grid>,
     sidebar_rows: Ref<StackPanel>,
     canvas: Ref<MotionTimelineCanvas>,
+    playhead_readout_btn: RefCell<Option<Ref<Button>>>,
+    live_prop_inputs: RefCell<BTreeMap<String, Ref<TextBox>>>,
+    mounted_popup_key: RefCell<Option<String>>,
     playback_timer: RefCell<Option<Rc<DispatcherTimer>>>,
     last_tick_ms: Cell<i64>,
     on_save: RefCell<Option<Callback>>,
@@ -276,6 +279,9 @@ impl MotionEditorWorkspace {
             transport_bar,
             sidebar_rows,
             canvas,
+            playhead_readout_btn: RefCell::new(None),
+            live_prop_inputs: RefCell::new(BTreeMap::new()),
+            mounted_popup_key: RefCell::new(None),
             playback_timer: RefCell::new(None),
             last_tick_ms: Cell::new(0),
             on_save: RefCell::new(None),
@@ -326,6 +332,7 @@ impl MotionEditorWorkspace {
 
     /// Opens one of the dedicated visual editor popups programmatically.
     pub fn open_popup(self: &Rc<Self>, popup: ActivePopup) {
+        *self.mounted_popup_key.borrow_mut() = None;
         self.session.borrow_mut().active_popup = popup;
         self.refresh();
     }
@@ -364,25 +371,140 @@ impl MotionEditorWorkspace {
         *self.playback_timer.borrow_mut() = Some(timer);
     }
 
-    /// Fast-path visual update during live 60fps playback/scrubbing without rebuilding all controls.
+    /// Zero-teardown fast-path visual update during 60 fps playback, ruler scrubbing, zoom/pan,
+    /// and gizmo drags: updates canvas viewport, transport ms badge, gizmo pose, live stage
+    /// matrix/opacity, and unfocused Inspector value inputs in-place without rebuilding widgets.
     fn sync_playhead_visuals(&self) {
-        let (view_start, view_end, playhead, pose, mode, space, gizmo_on, stats) = {
+        let (view_start, view_end, playhead, rate, clamp, pose, mode, space, gizmo_on, stats, sampled) = {
             let s = self.session.borrow();
             (
                 s.view_start_ms,
                 s.view_end_ms,
                 s.playhead_ms,
+                s.playback_rate,
+                s.clamp_range_ms,
                 s.gizmo_pose,
                 s.gizmo_mode,
                 s.gizmo_space,
                 s.gizmo_enabled,
                 s.engine.stats,
+                s.sampled_active_properties(),
             )
         };
         self.canvas.set_viewport(view_start, view_end, playhead);
+        self.canvas.set_clamp_range(clamp);
+        if let Some(btn) = self.playhead_readout_btn.borrow().as_ref() {
+            btn.set_content(Some(Rc::new(format!("{playhead:.0} ms  {rate:.2}×"))));
+        }
+        for (prop, input) in self.live_prop_inputs.borrow().iter() {
+            if !input.is_focused() {
+                if let Some(val) = sampled.get(prop) {
+                    input.set_text(Some(&val.display_text()));
+                }
+            }
+        }
         self.gizmo.set_state(pose, mode, space, gizmo_on);
         self.stats_hud.update(stats.fps, stats.active_tweens);
         self.apply_live_stage_pose();
+    }
+
+    /// Zero-teardown timeline canvas row refresh during continuous segment drag/resize gestures.
+    fn sync_timeline_canvas_rows_fast(&self) {
+        let canvas_rows = self.collect_canvas_rows();
+        self.canvas.set_rows(canvas_rows);
+        self.sync_playhead_visuals();
+    }
+
+    fn collect_canvas_rows(&self) -> Vec<TimelineCanvasRow> {
+        let mut canvas_rows = Vec::new();
+        let s = self.session.borrow();
+        let active_tl = match &s.selected_object {
+            Some(obj) if obj.kind == MotionObjectKind::Timeline => s
+                .engine
+                .active
+                .timelines
+                .iter()
+                .find(|t| t.id == obj.id),
+            _ => s.engine.active.timelines.first(),
+        };
+        if let Some(tl) = active_tl {
+            let total = tl.total_duration_ms();
+            let infinite = matches!(
+                tl.params.loop_spec.resolve(&s.engine.active.defaults.loop_spec),
+                LoopSpec::Infinite
+            );
+            canvas_rows.push(TimelineCanvasRow::RootSummary {
+                id: tl.id.clone(),
+                start_ms: 0.0,
+                end_ms: total,
+                color_rgb: tl.color_rgb,
+                infinite,
+            });
+            let spans = tl.resolve_spans();
+            for (idx, (entry, span)) in tl.entries.iter().zip(spans.iter()).enumerate() {
+                let is_sel =
+                    s.selected_entry_index == Some(idx) || s.selected_entries.contains(&idx);
+                let is_expanded = s.expanded_entries.contains(&idx);
+                match entry {
+                    TimelineEntry::Label { id, .. } | TimelineEntry::Callback { id, .. } => {
+                        canvas_rows.push(TimelineCanvasRow::Label {
+                            entry_index: idx,
+                            id: id.clone(),
+                            time_ms: span.start_ms,
+                            selected: is_sel,
+                        });
+                    }
+                    TimelineEntry::Animation { animation, .. } => {
+                        let child_inf = matches!(
+                            animation.params.loop_spec.resolve(&tl.defaults.loop_spec),
+                            LoopSpec::Infinite
+                        );
+                        canvas_rows.push(TimelineCanvasRow::Segment {
+                            entry_index: idx,
+                            id: animation.id.clone(),
+                            start_ms: span.start_ms,
+                            end_ms: span.end_ms,
+                            color_rgb: animation.color_rgb,
+                            selected: is_sel,
+                            muted: span.muted,
+                            infinite: child_inf,
+                        });
+                        if is_expanded {
+                            for track in &animation.tracks {
+                                let base = default_base_for_property(&track.property);
+                                let keys = track.editable_keyframes(&base);
+                                let key_times: Vec<f64> = keys
+                                    .iter()
+                                    .map(|k| span.start_ms + k.progress * span.duration_ms)
+                                    .collect();
+                                let prop_sel = s.selected_entry_index == Some(idx)
+                                    && s.selected_property.as_deref()
+                                        == Some(track.property.as_str());
+                                canvas_rows.push(TimelineCanvasRow::PropertyTrack {
+                                    entry_index: idx,
+                                    property: track.property.clone(),
+                                    start_ms: span.start_ms,
+                                    end_ms: span.end_ms,
+                                    color_rgb: animation.color_rgb,
+                                    keyframe_times_ms: key_times,
+                                    selected_keyframes: if prop_sel {
+                                        s.selected_keyframes
+                                            .iter()
+                                            .map(|p| span.start_ms + p * span.duration_ms)
+                                            .collect()
+                                    } else {
+                                        Vec::new()
+                                    },
+                                    selected: prop_sel,
+                                    muted: track.muted || span.muted,
+                                });
+                            }
+                        }
+                    }
+                }
+            }
+        }
+        canvas_rows
     }
 
     /// Applies the live sampled transform & opacity pose at the playhead onto the Stage host.
@@ -428,15 +550,27 @@ impl MotionEditorWorkspace {
                 }
             });
 
-        // Timeline canvas pointer events
+        // Timeline canvas pointer events (zero-teardown fast paths for continuous gestures)
         let weak = Rc::downgrade(self);
         self.canvas.on_event(move |ev| {
             let Some(this) = weak.upgrade() else { return };
-            {
+            enum RefreshScope {
+                PlayheadOnly,
+                TimelineCanvasFast,
+                Full,
+            }
+            let scope = {
                 let mut s = this.session.borrow_mut();
-                s.context_menu = None;
+                let had_ctx_menu = s.context_menu.take().is_some();
                 match ev {
-                    TimelineCanvasEvent::Seek(ms) => s.seek_ms(ms),
+                    TimelineCanvasEvent::Seek(ms) => {
+                        s.seek_ms(ms);
+                        if had_ctx_menu {
+                            RefreshScope::Full
+                        } else {
+                            RefreshScope::PlayheadOnly
+                        }
+                    }
                     TimelineCanvasEvent::SelectEntry {
                         entry_index,
                         additive,
@@ -447,6 +581,7 @@ impl MotionEditorWorkspace {
                         }
                         s.selected_entries.insert(entry_index);
                         s.sync_gizmo_from_playhead();
+                        RefreshScope::Full
                     }
                     TimelineCanvasEvent::SelectProperty {
                         entry_index,
@@ -454,6 +589,7 @@ impl MotionEditorWorkspace {
                     } => {
                         s.selected_entry_index = Some(entry_index);
                         s.selected_property = Some(property);
+                        RefreshScope::Full
                     }
                     TimelineCanvasEvent::MoveSegment {
                         entry_index,
@@ -474,6 +610,7 @@ impl MotionEditorWorkspace {
                                 s.sync_gizmo_from_playhead();
                             }
                         }
+                        RefreshScope::TimelineCanvasFast
                     }
                     TimelineCanvasEvent::ResizeSegment {
                         entry_index,
@@ -494,6 +631,7 @@ impl MotionEditorWorkspace {
                                 s.sync_gizmo_from_playhead();
                             }
                         }
+                        RefreshScope::TimelineCanvasFast
                     }
                     TimelineCanvasEvent::ResizeSegmentLeft {
                         entry_index,
@@ -515,6 +653,7 @@ impl MotionEditorWorkspace {
                                 s.sync_gizmo_from_playhead();
                             }
                         }
+                        RefreshScope::TimelineCanvasFast
                     }
                     TimelineCanvasEvent::MoveKeyframe {
                         entry_index,
@@ -545,6 +684,7 @@ impl MotionEditorWorkspace {
                             }
                         }
                         s.sync_gizmo_from_playhead();
+                        RefreshScope::Full
                     }
                     TimelineCanvasEvent::MarqueeSelect { entries, keyframes } => {
                         if !entries.is_empty() {
@@ -561,11 +701,13 @@ impl MotionEditorWorkspace {
                                 .map(|(_, _, ms)| ((ms - start_ms) / dur.max(1.0)).clamp(0.0, 1.0))
                                 .collect();
                         }
+                        RefreshScope::Full
                     }
                     TimelineCanvasEvent::SetClampRange(range) => {
                         s.clamp_range_ms = range;
                         let ph = s.playhead_ms;
                         s.seek_ms(ph);
+                        RefreshScope::PlayheadOnly
                     }
                     TimelineCanvasEvent::ContextMenu {
                         entry_index,
@@ -586,9 +728,11 @@ impl MotionEditorWorkspace {
                             x,
                             y,
                         });
+                        RefreshScope::Full
                     }
                     TimelineCanvasEvent::Zoom { factor, pivot_ms } => {
                         s.zoom_timeline(factor, pivot_ms);
+                        RefreshScope::PlayheadOnly
                     }
                     TimelineCanvasEvent::Pan(delta_ms) => {
                         let span = (s.view_end_ms - s.view_start_ms).max(50.0);
@@ -597,14 +741,19 @@ impl MotionEditorWorkspace {
                             (s.view_start_ms + delta_ms).clamp(0.0, (max_end - span).max(0.0));
                         s.view_start_ms = start;
                         s.view_end_ms = start + span;
+                        RefreshScope::PlayheadOnly
                     }
                 }
-            }
+            };
             this.emit_change();
-            this.refresh();
+            match scope {
+                RefreshScope::PlayheadOnly => this.sync_playhead_visuals(),
+                RefreshScope::TimelineCanvasFast => this.sync_timeline_canvas_rows_fast(),
+                RefreshScope::Full => this.refresh(),
+            }
         });
 
-        // Transform gizmo drags record keyframes directly at playhead (target or pivot)
+        // Transform gizmo drags record keyframes directly at playhead using zero-teardown fast updates
         let weak = Rc::downgrade(self);
         self.gizmo.on_pose_change(move |pose| {
             let Some(this) = weak.upgrade() else { return };
@@ -639,7 +788,7 @@ impl MotionEditorWorkspace {
                 }
             }
             this.emit_change();
-            this.refresh();
+            this.sync_playhead_visuals();
         });
     }
 
@@ -1420,6 +1569,7 @@ impl MotionEditorWorkspace {
         let readout = studio_button(&format!("{playhead_ms:.0} ms  {rate:.2}×"), false);
         readout.set_foreground(Some(brush(ACCENT_ACTIVE)));
         readout.set_font_family(FontFamily::from("monospace"));
+        *self.playhead_readout_btn.borrow_mut() = Some(readout.clone());
         let weak = Rc::downgrade(self);
         readout.click(move |_, _| {
             if let Some(this) = weak.upgrade() {
@@ -1763,6 +1913,7 @@ impl MotionEditorWorkspace {
 
     fn rebuild_inspector(self: &Rc<Self>) {
         self.inspector_content.children().clear();
+        self.live_prop_inputs.borrow_mut().clear();
         let s = self.session.borrow();
         let obj_ref = s.selected_object.clone();
         let entry_idx = s.selected_entry_index;
@@ -2088,7 +2239,7 @@ impl MotionEditorWorkspace {
                 is_dirty("composition"),
             );
 
-            // 3. Children Defaults folder when viewing a MotionTimeline
+            // 3. Children Defaults & Timeline Stretch folder when viewing a MotionTimeline
             if let Some(tl) = active_timeline {
                 let def_hdr = studio_heading("▾  Children defaults");
                 def_hdr.set_margin(Thickness::new(0.0, 6.0, 0.0, 0.0));
@@ -2101,6 +2252,42 @@ impl MotionEditorWorkspace {
                 );
                 self.add_timeline_default_row("delay", &format!("{:.0} ms", tl.defaults.delay_ms));
                 self.add_timeline_default_row("composition", tl.defaults.composition.as_str());
+                // Timeline proportional stretch control
+                let stretch_row = Grid::new();
+                stretch_row.set_column_definitions(ColumnDefinitions::parse("82,*,36").unwrap());
+                stretch_row
+                    .children()
+                    .add(studio_label("stretch", 10.0, TEXT_MUTED).upcast::<Control>());
+                let stretch_in = studio_input(&format!("{:.0} ms", tl.total_duration_ms()), None);
+                let weak = Rc::downgrade(self);
+                let tl_id = tl.id.clone();
+                bind_commit_input(&stretch_in, move |text| {
+                    if let (Some(this), Ok(ms)) = (
+                        weak.upgrade(),
+                        text.trim().trim_end_matches("ms").trim().parse::<f64>(),
+                    ) {
+                        if ms >= 50.0 {
+                            {
+                                let mut s = this.session.borrow_mut();
+                                s.engine.push_undo_checkpoint();
+                                if let Some(t) =
+                                    s.engine.active.timelines.iter_mut().find(|t| t.id == tl_id)
+                                {
+                                    t.stretch(ms);
+                                }
+                                s.fit_timeline_to_width();
+                                s.sync_gizmo_from_playhead();
+                            }
+                            this.emit_change();
+                            this.refresh();
+                        }
+                    }
+                });
+                Grid::set_column(&stretch_in, 1);
+                stretch_row.children().add(stretch_in.upcast::<Control>());
+                self.inspector_content
+                    .children()
+                    .add(stretch_row.upcast::<Control>());
             }
 
             // 4. Tween folder when a specific property row is selected
@@ -2280,6 +2467,9 @@ impl MotionEditorWorkspace {
             }
             _ => {
                 let input = studio_input(&value.display_text(), None);
+                self.live_prop_inputs
+                    .borrow_mut()
+                    .insert(name.to_owned(), input.clone());
                 let weak = Rc::downgrade(self);
                 let p = name.to_owned();
                 bind_commit_input(&input, move |text| {
@@ -2770,7 +2960,19 @@ impl MotionEditorWorkspace {
             self.context_menu_host.set_content(None);
         }
 
-        // Visual Editor Popups
+        // Visual Editor Popups (preserve already-mounted popup to avoid rebuilding 44-preset galleries)
+        let desired_key = match &popup {
+            ActivePopup::None => None,
+            ActivePopup::EaseEditor { target_label, .. } => Some(format!("ease:{target_label}")),
+            ActivePopup::StaggerEditor { target_label, .. } => Some(format!("stagger:{target_label}")),
+            ActivePopup::RandomEditor { target_label, .. } => Some(format!("random:{target_label}")),
+            ActivePopup::ScrollEditor { target_label, .. } => Some(format!("scroll:{target_label}")),
+        };
+        if *self.mounted_popup_key.borrow() == desired_key {
+            return;
+        }
+        *self.mounted_popup_key.borrow_mut() = desired_key;
+
         match popup {
             ActivePopup::None => {
                 self.popup_host.set_content(None);
@@ -2781,6 +2983,7 @@ impl MotionEditorWorkspace {
                 panel.on_change(move |updated| {
                     if let Some(this) = weak.upgrade() {
                         this.session.borrow_mut().apply_popup_ease(updated);
+                        this.sync_playhead_visuals();
                         this.emit_change();
                     }
                 });

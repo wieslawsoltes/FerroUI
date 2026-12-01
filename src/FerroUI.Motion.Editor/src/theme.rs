@@ -7,6 +7,8 @@ use ferroui_base::media::{
 use ferroui_base::utilities::current_locale;
 use ferroui_base::{CornerRadius, Ref, Thickness};
 use ferroui_controls::{Border, Button, Control, TextBlock, TextBox};
+use std::cell::RefCell;
+use std::collections::HashMap;
 use std::rc::Rc;
 
 pub const BG_CHROME: u32 = 0xFF16_171A;
@@ -29,12 +31,30 @@ pub const ACCENT_SPRING: u32 = 0xFFF5_A623;
 pub const ACCENT_BLUE: u32 = 0xFF60_A5FA;
 pub const ACCENT_GREEN: u32 = 0xFF4A_DE80;
 
-pub fn brush(argb: u32) -> Rc<dyn IBrush> {
-    SolidColorBrush::from_uint32(argb).into()
+thread_local! {
+    static BRUSH_CACHE: RefCell<HashMap<u32, Rc<dyn IBrush>>> = RefCell::new(HashMap::with_capacity(64));
+    static PEN_CACHE: RefCell<HashMap<(u32, u32), Rc<dyn IPen>>> = RefCell::new(HashMap::with_capacity(64));
 }
 
+/// Returns a cached solid color brush for `argb` (zero per-frame brush allocations).
+pub fn brush(argb: u32) -> Rc<dyn IBrush> {
+    BRUSH_CACHE.with(|cache| {
+        let mut map = cache.borrow_mut();
+        map.entry(argb)
+            .or_insert_with(|| SolidColorBrush::from_uint32(argb).into())
+            .clone()
+    })
+}
+
+/// Returns a cached stroke pen for `(argb, thickness)` (zero per-frame pen allocations).
 pub fn pen(argb: u32, thickness: f64) -> Rc<dyn IPen> {
-    Pen::from_uint32(argb, thickness).into()
+    let key = (argb, (thickness.max(0.1) * 100.0).round() as u32);
+    PEN_CACHE.with(|cache| {
+        let mut map = cache.borrow_mut();
+        map.entry(key)
+            .or_insert_with(|| Pen::from_uint32(argb, thickness).into())
+            .clone()
+    })
 }
 
 pub fn rgb_with_alpha(rgb: u32, alpha: u8) -> u32 {

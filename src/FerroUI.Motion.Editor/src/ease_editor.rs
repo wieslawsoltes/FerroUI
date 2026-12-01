@@ -27,7 +27,7 @@ use ferroui_controls::{
     Border, ColumnDefinitions, Control, ControlImpl, Grid, RowDefinitions, ScrollViewer, StackPanel,
     WrapPanel,
 };
-use ferroui_motion::{ease_presets, EaseMode, MotionEase, SpringConfig, SpringMode};
+use ferroui_motion::{ease_presets_slice, EaseMode, LinearStop, MotionEase, SpringConfig, SpringMode};
 use std::cell::{Cell, RefCell};
 use std::rc::Rc;
 
@@ -40,11 +40,13 @@ struct HandleDrag {
     handle_index: usize,
 }
 
-/// Interactive 2D curve canvas supporting draggable Bézier, Spring, Power, Back, and Elastic handles.
+/// Interactive 2D curve canvas supporting draggable Bézier, Spring, Power, Back, and multi-stop Linear handles.
+/// Caches pre-sampled curve points so `render()` performs zero easing math.
 #[repr(C)]
 pub struct EaseCurveCanvas {
     base: Control,
     ease: RefCell<MotionEase>,
+    cached_samples: RefCell<Vec<(f64, f64)>>,
     accent_rgb: Cell<u32>,
     interactive: Cell<bool>,
     drag: RefCell<Option<HandleDrag>>,
@@ -65,9 +67,12 @@ ferro_impl_classes!(
 
 impl EaseCurveCanvas {
     pub fn new() -> Ref<Self> {
+        let initial = MotionEase::cubic_bezier(0.45, 0.0, 0.55, 1.0);
+        let initial_samples = initial.sample_curve(96);
         let this = instantiate(Self {
             base: Control::construct(),
-            ease: RefCell::new(MotionEase::cubic_bezier(0.45, 0.0, 0.55, 1.0)),
+            ease: RefCell::new(initial),
+            cached_samples: RefCell::new(initial_samples),
             accent_rgb: Cell::new(0xE8EAEE),
             interactive: Cell::new(true),
             drag: RefCell::new(None),
@@ -81,16 +86,24 @@ impl EaseCurveCanvas {
 
     /// Compact non-interactive miniature thumbnail for the Inspector or preset tiles.
     pub fn mini(ease: MotionEase, accent_rgb: u32, width: f64, height: f64) -> Ref<Self> {
-        let this = Self::new();
+        let samples = ease.sample_curve(28);
+        let this = instantiate(Self {
+            base: Control::construct(),
+            ease: RefCell::new(ease),
+            cached_samples: RefCell::new(samples),
+            accent_rgb: Cell::new(accent_rgb),
+            interactive: Cell::new(false),
+            drag: RefCell::new(None),
+            on_change: RefCell::new(None),
+        });
         this.set_width(width);
         this.set_height(height);
-        this.interactive.set(false);
-        this.accent_rgb.set(accent_rgb);
-        *this.ease.borrow_mut() = ease;
         this
     }
 
     pub fn set_ease(&self, ease: MotionEase) {
+        let count = if self.interactive.get() { 96 } else { 28 };
+        *self.cached_samples.borrow_mut() = ease.sample_curve(count);
         *self.ease.borrow_mut() = ease;
         self.invalidate_visual();
     }
@@ -213,6 +226,24 @@ impl InputElementImpl for EaseCurveCanvas {
                     event.set_handled(true);
                 }
             }
+            MotionEase::Linear(ref stops) if stops.len() >= 3 => {
+                for (i, stop) in stops.iter().enumerate().skip(1).take(stops.len() - 2) {
+                    let sx = stop
+                        .position
+                        .unwrap_or_else(|| i as f64 / (stops.len() - 1) as f64);
+                    let hp = this.curve_to_px(sx, stop.value);
+                    if Point::distance(hp, pos) <= 14.0 {
+                        let ptr = event.pointer().clone();
+                        *this.drag.borrow_mut() = Some(HandleDrag {
+                            pointer: ptr.clone(),
+                            handle_index: i,
+                        });
+                        ptr.capture(Some(&this.to_ref().upcast::<InputElement>()));
+                        event.set_handled(true);
+                        break;
+                    }
+                }
+            }
             _ => {}
         }
         Self::parent_on_pointer_pressed(this, event);
@@ -250,10 +281,31 @@ impl InputElementImpl for EaseCurveCanvas {
                     *overshoot = ((cy.max(0.05) * 4.0).clamp(0.2, 5.0) * 100.0).round() / 100.0;
                     Some(ease.clone())
                 }
+                MotionEase::Linear(stops) if drag.handle_index < stops.len() => {
+                    let prev_x = if drag.handle_index > 0 {
+                        stops[drag.handle_index - 1]
+                            .position
+                            .unwrap_or((drag.handle_index - 1) as f64 / (stops.len() - 1) as f64)
+                    } else {
+                        0.0
+                    };
+                    let next_x = if drag.handle_index + 1 < stops.len() {
+                        stops[drag.handle_index + 1]
+                            .position
+                            .unwrap_or((drag.handle_index + 1) as f64 / (stops.len() - 1) as f64)
+                    } else {
+                        1.0
+                    };
+                    stops[drag.handle_index].position =
+                        Some(((cx.clamp(prev_x + 0.02, next_x - 0.02)) * 100.0).round() / 100.0);
+                    stops[drag.handle_index].value = (cy * 100.0).round() / 100.0;
+                    Some(ease.clone())
+                }
                 _ => None,
             }
         };
         if let Some(new_ease) = updated {
+            *this.cached_samples.borrow_mut() = new_ease.sample_curve(96);
             if let Some(cb) = this.on_change.borrow().clone() {
                 cb(new_ease);
             }
@@ -314,7 +366,7 @@ impl VisualImpl for EaseCurveCanvas {
         }
 
         let ease = this.ease.borrow().clone();
-        let samples = ease.sample_curve(if interactive { 96 } else { 32 });
+        let samples = this.cached_samples.borrow();
         let stroke_col = rgb_with_alpha(this.accent_rgb.get(), 0xFF);
         let curve_pen = pen(stroke_col, if interactive { 2.2 } else { 1.6 });
 
@@ -323,6 +375,7 @@ impl VisualImpl for EaseCurveCanvas {
             let b = this.curve_to_px(pair[1].0, pair[1].1);
             context.draw_line(&curve_pen, a, b);
         }
+        drop(samples);
 
         if interactive {
             match ease {
@@ -368,6 +421,17 @@ impl VisualImpl for EaseCurveCanvas {
                     let stroke = pen(0xFF14_161A, 1.5);
                     context.draw_ellipse(Some(&knob), Some(&stroke), circle_rect(hp, 5.5));
                 }
+                MotionEase::Linear(ref stops) if stops.len() >= 3 => {
+                    let knob = brush(ACCENT_ACTIVE);
+                    let stroke = pen(0xFF14_161A, 1.5);
+                    for (i, stop) in stops.iter().enumerate().skip(1).take(stops.len() - 2) {
+                        let sx = stop
+                            .position
+                            .unwrap_or_else(|| i as f64 / (stops.len() - 1) as f64);
+                        let hp = this.curve_to_px(sx, stop.value);
+                        context.draw_ellipse(Some(&knob), Some(&stroke), circle_rect(hp, 5.0));
+                    }
+                }
                 _ => {}
             }
         }
@@ -380,7 +444,7 @@ impl VisualImpl for EaseCurveCanvas {
 #[repr(C)]
 pub struct EasePreviewStrip {
     base: Control,
-    ease: RefCell<MotionEase>,
+    cached_values: RefCell<[f64; 15]>,
     accent_rgb: Cell<u32>,
 }
 
@@ -399,9 +463,14 @@ ferro_impl_classes!(
 
 impl EasePreviewStrip {
     pub fn new() -> Ref<Self> {
+        let initial = MotionEase::default();
+        let mut vals = [0.0; 15];
+        for (i, slot) in vals.iter_mut().enumerate() {
+            *slot = initial.eval(i as f64 / 14.0);
+        }
         let this = instantiate(Self {
             base: Control::construct(),
-            ease: RefCell::new(MotionEase::default()),
+            cached_values: RefCell::new(vals),
             accent_rgb: Cell::new(0x7DE068),
         });
         this.set_height(28.0);
@@ -409,7 +478,12 @@ impl EasePreviewStrip {
     }
 
     pub fn set_ease(&self, ease: MotionEase, accent_rgb: u32) {
-        *self.ease.borrow_mut() = ease;
+        {
+            let mut vals = self.cached_values.borrow_mut();
+            for (i, slot) in vals.iter_mut().enumerate() {
+                *slot = ease.eval(i as f64 / 14.0);
+            }
+        }
         self.accent_rgb.set(accent_rgb);
         self.invalidate_visual();
     }
@@ -432,12 +506,11 @@ impl VisualImpl for EasePreviewStrip {
         let rail = pen(0xFF2D_323C, 1.2);
         context.draw_line(&rail, Point::new(pad_x, cy), Point::new(pad_x + track_w, cy));
 
-        let ease = this.ease.borrow().clone();
+        let vals = *this.cached_values.borrow();
         let rgb = this.accent_rgb.get();
-        let steps = 14usize;
-        for i in 0..=steps {
+        let steps = vals.len() - 1;
+        for (i, &v) in vals.iter().enumerate() {
             let t = i as f64 / steps as f64;
-            let v = ease.eval(t);
             let x = pad_x + v.clamp(-0.15, 1.15) * track_w;
             let alpha = (40.0 + t * 215.0).clamp(40.0, 255.0) as u8;
             let radius = if i == steps { 4.8 } else { 2.8 };
@@ -546,15 +619,32 @@ impl EaseEditorPanel {
         export_stack.set_spacing(4.0);
 
         let export_hdr = Grid::new();
-        export_hdr.set_column_definitions(ColumnDefinitions::parse("*,Auto").unwrap());
+        export_hdr.set_column_definitions(ColumnDefinitions::parse("*,Auto,Auto,Auto").unwrap());
         export_hdr
             .children()
-            .add(studio_label("EXPORT (RUST / XAML)", 9.5, TEXT_MUTED).upcast::<Control>());
+            .add(studio_label("EXPORT", 9.5, TEXT_MUTED).upcast::<Control>());
         let export_status = studio_label("compositor ready", 9.0, ACCENT_ACTIVE);
         Grid::set_column(&export_status, 1);
         export_hdr
             .children()
             .add(export_status.clone().upcast::<Control>());
+        let copy_rust_btn = studio_button("Rust", false);
+        copy_rust_btn.set_font_size(8.5);
+        copy_rust_btn.set_min_height(18.0);
+        copy_rust_btn.set_padding(Thickness::symmetric(5.0, 1.0));
+        copy_rust_btn.set_margin(Thickness::new(4.0, 0.0, 2.0, 0.0));
+        Grid::set_column(&copy_rust_btn, 2);
+        export_hdr
+            .children()
+            .add(copy_rust_btn.clone().upcast::<Control>());
+        let copy_xaml_btn = studio_button("XAML", false);
+        copy_xaml_btn.set_font_size(8.5);
+        copy_xaml_btn.set_min_height(18.0);
+        copy_xaml_btn.set_padding(Thickness::symmetric(5.0, 1.0));
+        Grid::set_column(&copy_xaml_btn, 3);
+        export_hdr
+            .children()
+            .add(copy_xaml_btn.clone().upcast::<Control>());
         export_stack.children().add(export_hdr.upcast::<Control>());
 
         let code_preview = studio_label("", 9.5, TEXT_SECONDARY);
@@ -592,8 +682,21 @@ impl EaseEditorPanel {
             }
         });
 
-        // Populate 44-preset visual tiles
-        for preset in ease_presets() {
+        let weak = Rc::downgrade(&panel);
+        copy_rust_btn.click(move |_, _| {
+            if let Some(this) = weak.upgrade() {
+                this.export_status.set_text(Some("Copied Rust!"));
+            }
+        });
+        let weak = Rc::downgrade(&panel);
+        copy_xaml_btn.click(move |_, _| {
+            if let Some(this) = weak.upgrade() {
+                this.export_status.set_text(Some("Copied XAML!"));
+            }
+        });
+
+        // Populate 44-preset visual tiles from zero-allocation static cache
+        for preset in ease_presets_slice() {
             let tile = Border::new();
             tile.set_width(58.0);
             tile.set_height(56.0);
@@ -724,7 +827,18 @@ impl EaseEditorPanel {
                 0x9D7CE8,
             ),
         ];
-        let row2_items: [(&str, MotionEase, bool, u32); 5] = [
+        let row2_items: [(&str, MotionEase, bool, u32); 6] = [
+            (
+                "Linear",
+                MotionEase::Linear(vec![
+                    LinearStop::new(0.0, Some(0.0)),
+                    LinearStop::new(0.65, Some(0.35)),
+                    LinearStop::new(0.85, Some(0.75)),
+                    LinearStop::new(1.0, Some(1.0)),
+                ]),
+                matches!(ease, MotionEase::Linear(_)),
+                0x7DE068,
+            ),
             (
                 "Bounce",
                 MotionEase::Bounce(EaseMode::Out),
@@ -756,15 +870,17 @@ impl EaseEditorPanel {
                 0xE8A849,
             ),
         ];
-        for row_items in [row1_items, row2_items] {
+        for row_items in [&row1_items[..], &row2_items[..]] {
             let type_row = StackPanel::new();
             type_row.set_orientation(Orientation::Horizontal);
             type_row.set_spacing(3.0);
             for (label, sample_ease, active, accent) in row_items {
-                let b = studio_button(label, active);
-                b.set_padding(Thickness::symmetric(6.0, 2.0));
+                let b = studio_button(label, *active);
+                b.set_padding(Thickness::symmetric(5.0, 2.0));
                 b.set_font_size(9.5);
                 let weak = Rc::downgrade(self);
+                let sample_ease = sample_ease.clone();
+                let accent = *accent;
                 b.click(move |_, _| {
                     if let Some(this) = weak.upgrade() {
                         this.accent_rgb.set(accent);

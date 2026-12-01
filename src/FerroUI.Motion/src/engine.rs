@@ -396,9 +396,30 @@ impl MotionEngine {
         dirty
     }
 
-    /// Total count of unsaved modified objects (displayed as the Save badge count).
+    /// Total count of unsaved modified objects (displayed as the Save badge count) with zero allocations.
     pub fn dirty_count(&self) -> usize {
-        self.dirty_objects().len()
+        let mut count = 0usize;
+        for s in &self.active.setters {
+            if self.saved.setters.iter().find(|o| o.id == s.id) != Some(s) {
+                count += 1;
+            }
+        }
+        for a in &self.active.animations {
+            if self.saved.animations.iter().find(|o| o.id == a.id) != Some(a) {
+                count += 1;
+            }
+        }
+        for t in &self.active.timelines {
+            if self.saved.timelines.iter().find(|o| o.id == t.id) != Some(t) {
+                count += 1;
+            }
+        }
+        for l in &self.active.layouts {
+            if self.saved.layouts.iter().find(|o| o.id == l.id) != Some(l) {
+                count += 1;
+            }
+        }
+        count
     }
 
     pub fn is_object_dirty(&self, obj: &MotionObjectRef) -> bool {

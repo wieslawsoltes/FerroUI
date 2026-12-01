@@ -121,7 +121,8 @@ impl PropertyTrack {
         }
     }
 
-    /// Samples this track at normalized progress `t` in `0.0..=1.0` using `default_ease`.
+    /// Samples this track at normalized progress `t` in `0.0..=1.0` using `default_ease`
+    /// with zero heap allocations on all common value specs.
     pub fn sample_progress(
         &self,
         progress: f64,
@@ -130,11 +131,52 @@ impl PropertyTrack {
         target_index: usize,
         total_targets: usize,
     ) -> MotionValue {
-        let keys = self
-            .value
-            .resolve_keyframes(base_value, target_index, total_targets);
+        let t = progress.clamp(0.0, 1.0);
         let ease = self.ease.resolve(default_ease);
-        let raw = sample_keyframes(&keys, progress.clamp(0.0, 1.0), ease);
+        let raw = match &self.value {
+            PropertyValueSpec::Literal(to) => base_value.lerp(to, ease.eval(t)),
+            PropertyValueSpec::FromTo { from, to } => from.lerp(to, ease.eval(t)),
+            PropertyValueSpec::Relative { op, value } => {
+                let start = base_value.as_f64().unwrap_or(0.0);
+                let end = match op {
+                    crate::value::RelativeOp::Add => start + value,
+                    crate::value::RelativeOp::Sub => start - value,
+                    crate::value::RelativeOp::Mul => start * value,
+                };
+                let to = match base_value {
+                    MotionValue::Unit { unit, .. } => MotionValue::Unit {
+                        value: end,
+                        unit: *unit,
+                    },
+                    _ => MotionValue::Number(end),
+                };
+                base_value.lerp(&to, ease.eval(t))
+            }
+            PropertyValueSpec::Stagger(spec) => {
+                let target_val = MotionValue::Number(spec.evaluate(target_index, total_targets));
+                base_value.lerp(&target_val, ease.eval(t))
+            }
+            PropertyValueSpec::Random(spec) => {
+                let target_val = MotionValue::Number(spec.sample_for_target(target_index));
+                base_value.lerp(&target_val, ease.eval(t))
+            }
+            PropertyValueSpec::Keyframes(keys) => {
+                // Fast path: already sorted keyframes starting at 0.0 without deferred duration normalization
+                let fast_ready = !keys.is_empty()
+                    && keys[0].progress <= 0.0
+                    && keys.windows(2).all(|w| w[0].progress <= w[1].progress)
+                    && !(keys.iter().any(|k| k.duration_ms.is_some())
+                        && keys.iter().all(|k| k.progress.abs() < 1e-9));
+                if fast_ready {
+                    sample_keyframes(keys, t, ease)
+                } else {
+                    let resolved = self
+                        .value
+                        .resolve_keyframes(base_value, target_index, total_targets);
+                    sample_keyframes(&resolved, t, ease)
+                }
+            }
+        };
         match self.modifier {
             Some(modifier) => modifier.apply(raw),
             None => raw,

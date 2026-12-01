@@ -115,6 +115,23 @@ impl DesignerWorkspace {
             }
         });
 
+        // Live Studio status readout on playhead scrub / parameter edits
+        let weak = Rc::downgrade(self);
+        editor.on_change(move |motion_session| {
+            if let Some(this) = weak.upgrade() {
+                let dirty = motion_session.engine.dirty_count();
+                let suffix = if dirty > 0 {
+                    format!(" · {dirty} unsaved")
+                } else {
+                    String::new()
+                };
+                this.status.set_text(Some(&format!(
+                    "Motion Studio · {:.0} ms · {:.2}×{suffix}",
+                    motion_session.playhead_ms, motion_session.playback_rate
+                )));
+            }
+        });
+
         let host = self.root.get_control::<ContentControl>("MotionStudioHost");
         host.set_content(Some(Control::boxed(editor.control())));
         *self.motion_studio.editor.borrow_mut() = Some(editor);

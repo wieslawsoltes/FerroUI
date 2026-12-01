@@ -43,6 +43,7 @@ type CloseCallback = Rc<dyn Fn()>;
 pub struct StaggerGraphControl {
     base: Control,
     spec: RefCell<StaggerSpec>,
+    cached_values: RefCell<Vec<f64>>,
     sample_count: Cell<usize>,
 }
 
@@ -61,9 +62,12 @@ ferro_impl_classes!(
 
 impl StaggerGraphControl {
     pub fn new() -> Ref<Self> {
+        let initial = StaggerSpec::range(0.0, 700.0);
+        let vals = initial.evaluate_all(12);
         let this = instantiate(Self {
             base: Control::construct(),
-            spec: RefCell::new(StaggerSpec::range(0.0, 700.0)),
+            spec: RefCell::new(initial),
+            cached_values: RefCell::new(vals),
             sample_count: Cell::new(12),
         });
         this.set_width(248.0);
@@ -74,6 +78,7 @@ impl StaggerGraphControl {
     pub fn set_spec(&self, spec: StaggerSpec) {
         let count = spec.grid.map_or(12, |[c, r]| (c * r).clamp(4, 24));
         self.sample_count.set(count);
+        *self.cached_values.borrow_mut() = spec.evaluate_all(count);
         *self.spec.borrow_mut() = spec;
         self.invalidate_visual();
     }
@@ -116,8 +121,7 @@ impl VisualImpl for StaggerGraphControl {
             );
         }
 
-        let spec = this.spec.borrow().clone();
-        let vals = spec.evaluate_all(this.sample_count.get());
+        let vals = this.cached_values.borrow();
         let min_v = vals.iter().copied().fold(0.0_f64, f64::min);
         let max_v = vals.iter().copied().fold(1.0_f64, f64::max);
         let span = (max_v - min_v).max(1e-6);
@@ -404,6 +408,7 @@ impl StaggerEditorPanel {
 pub struct RandomGraphControl {
     base: Control,
     spec: RefCell<RandomSpec>,
+    cached_samples: RefCell<Vec<f64>>,
 }
 
 ferro_class!(RandomGraphControl: Control);
@@ -421,9 +426,12 @@ ferro_impl_classes!(
 
 impl RandomGraphControl {
     pub fn new() -> Ref<Self> {
+        let initial = RandomSpec::new(-80.0, 80.0).with_seed(Some(42));
+        let samples = initial.preview_samples(24);
         let this = instantiate(Self {
             base: Control::construct(),
-            spec: RefCell::new(RandomSpec::new(-80.0, 80.0).with_seed(Some(42))),
+            spec: RefCell::new(initial),
+            cached_samples: RefCell::new(samples),
         });
         this.set_width(248.0);
         this.set_height(152.0);
@@ -431,6 +439,7 @@ impl RandomGraphControl {
     }
 
     pub fn set_spec(&self, spec: RandomSpec) {
+        *self.cached_samples.borrow_mut() = spec.preview_samples(24);
         *self.spec.borrow_mut() = spec;
         self.invalidate_visual();
     }
@@ -474,7 +483,7 @@ impl VisualImpl for RandomGraphControl {
         }
 
         let spec = *this.spec.borrow();
-        let samples = spec.preview_samples(24);
+        let samples = this.cached_samples.borrow();
         let lo = spec.min.min(spec.max);
         let hi = spec.min.max(spec.max);
         let span = (hi - lo).max(1e-6);

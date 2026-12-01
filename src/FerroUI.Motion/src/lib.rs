@@ -32,7 +32,7 @@ pub use compositor::{
     start_timeline_on_visuals, write_visual_property, CompositorBinding, CompositorProperty,
 };
 pub use draggable::{DragAxisLock, DragBounds, DraggableOptions, MotionDraggable};
-pub use eases::{ease_presets, EaseMode, EasePreset, LinearStop, MotionEase};
+pub use eases::{ease_presets, ease_presets_slice, EaseMode, EasePreset, LinearStop, MotionEase};
 pub use engine::{
     MotionEngine, MotionObjectKind, MotionObjectRef, MotionSnapshot, MotionStats, MotionVersion,
 };
@@ -446,5 +446,61 @@ mod tests {
         assert!(rust_tl.contains("PropertyTrack::from_to(\"x\""));
         let xaml_tl = export_timeline_xaml(&engine.active.timelines[0]);
         assert!(xaml_tl.contains("TranslateTransform.X"));
+    }
+
+    #[test]
+    fn stagger_o1_matches_batch_and_hot_paths_are_fast() {
+        use std::time::Instant;
+
+        // Verify O(1) evaluate() matches evaluate_all() across 1D and 2D grid configs
+        let specs = [
+            StaggerSpec::range(0.0, 500.0).with_from(StaggerOrigin::First),
+            StaggerSpec::range(0.0, 500.0).with_from(StaggerOrigin::Center),
+            StaggerSpec::range(0.0, 500.0).with_from(StaggerOrigin::Last),
+            StaggerSpec::step(40.0).with_from(StaggerOrigin::Index(3)),
+            StaggerSpec::range(0.0, 400.0)
+                .with_grid(4, 3)
+                .with_from(StaggerOrigin::Center),
+            StaggerSpec::step(35.0)
+                .with_grid(3, 3)
+                .with_axis(Some(StaggerAxis::X))
+                .with_from(StaggerOrigin::Random),
+            StaggerSpec::range(10.0, 300.0)
+                .with_grid(4, 3)
+                .with_axis(Some(StaggerAxis::Y))
+                .with_reversed(true)
+                .with_jitter(12.0, 99),
+        ];
+        for spec in &specs {
+            let n = 12;
+            let all = spec.evaluate_all(n);
+            for (i, expected) in all.iter().enumerate() {
+                let single = spec.evaluate(i, n);
+                assert!(
+                    (single - expected).abs() < 1e-6,
+                    "stagger mismatch at {i}: single={single} expected={expected}"
+                );
+            }
+        }
+
+        // Benchmark hot-path sampling (10k spring + 10k bezier + 10k irregular + 10k stagger)
+        let spring = MotionEase::spring_perceived(0.45, 520.0);
+        let bezier = MotionEase::cubic_bezier(0.22, 1.0, 0.36, 1.0);
+        let irregular = MotionEase::irregular(12, 1.2, 42);
+        let stagger = StaggerSpec::range(0.0, 700.0)
+            .with_grid(4, 3)
+            .with_from(StaggerOrigin::Center);
+        let start = Instant::now();
+        let mut acc = 0.0_f64;
+        for i in 0..10_000 {
+            let t = (i as f64) * 0.0001;
+            acc += spring.eval(t) + bezier.eval(t) + irregular.eval(t) + stagger.evaluate(i % 12, 12);
+        }
+        let elapsed_ms = start.elapsed().as_secs_f64() * 1000.0;
+        assert!(acc.is_finite());
+        assert!(
+            elapsed_ms < 250.0,
+            "40k motion evaluations should complete rapidly in debug mode, took {elapsed_ms:.2} ms"
+        );
     }
 }

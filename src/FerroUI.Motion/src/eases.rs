@@ -5,7 +5,7 @@ use crate::spring::SpringConfig;
 use ferroui_base::animation::easings::{Easing as BaseEasing, IEasing, SharedEasing};
 use serde::{Deserialize, Serialize};
 use std::f64::consts::{FRAC_PI_2, PI};
-use std::sync::Arc;
+use std::sync::{Arc, OnceLock};
 
 /// Directional mode shared by all parametric curve families.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Hash, Serialize, Deserialize)]
@@ -413,8 +413,8 @@ impl MotionEase {
         if s.is_empty() || s.eq_ignore_ascii_case("linear") || s == "LinearEasing" {
             return Some(Self::LinearSimple());
         }
-        if let Some(preset) = ease_presets().into_iter().find(|p| p.id.eq_ignore_ascii_case(s)) {
-            return Some(preset.ease);
+        if let Some(preset) = ease_presets_slice().iter().find(|p| p.id.eq_ignore_ascii_case(s)) {
+            return Some(preset.ease.clone());
         }
         // Check cubic bezier "x1, y1, x2, y2"
         let coords: Vec<f64> = s
@@ -523,9 +523,19 @@ pub struct EasePreset {
     pub ease: MotionEase,
 }
 
-/// Returns the full catalog of 40 built-in motion easing presets.
+/// Returns a zero-allocation static slice of all 44 built-in motion easing presets.
+pub fn ease_presets_slice() -> &'static [EasePreset] {
+    static PRESETS: OnceLock<Vec<EasePreset>> = OnceLock::new();
+    PRESETS.get_or_init(build_ease_presets).as_slice()
+}
+
+/// Returns the full catalog of 44 built-in motion easing presets.
 pub fn ease_presets() -> Vec<EasePreset> {
-    let mut list = Vec::with_capacity(40);
+    ease_presets_slice().to_vec()
+}
+
+fn build_ease_presets() -> Vec<EasePreset> {
+    let mut list = Vec::with_capacity(44);
     // 4 Springs
     for (id, label, cfg) in [
         ("spring-default", "spring default", SpringConfig::perceived(0.5, 628.0)),
@@ -753,6 +763,7 @@ fn bounce_out(t: f64) -> f64 {
     }
 }
 
+#[inline]
 fn eval_cubic_bezier(x1: f64, y1: f64, x2: f64, y2: f64, t: f64) -> f64 {
     if t <= 0.0 {
         return 0.0;
@@ -760,37 +771,50 @@ fn eval_cubic_bezier(x1: f64, y1: f64, x2: f64, y2: f64, t: f64) -> f64 {
     if t >= 1.0 {
         return 1.0;
     }
-    let cubic = |u: f64, a: f64, b: f64| {
-        let inv = 1.0 - u;
-        3.0 * inv * inv * u * a + 3.0 * inv * u * u * b + u * u * u
-    };
-    let deriv = |u: f64, a: f64, b: f64| {
-        let inv = 1.0 - u;
-        3.0 * inv * inv * a + 6.0 * inv * u * (b - a) + 3.0 * u * u * (1.0 - b)
-    };
-    // Newton-Raphson with bisection fallback
+    if (x1 - y1).abs() < 1e-9 && (x2 - y2).abs() < 1e-9 {
+        return t;
+    }
+    // Precomputed Horner coefficients for B(u) = ((a*u + b)*u + c)*u
+    let cx = 3.0 * x1;
+    let bx = 3.0 * (x2 - x1) - cx;
+    let ax = 1.0 - cx - bx;
+
+    let cy = 3.0 * y1;
+    let by = 3.0 * (y2 - y1) - cy;
+    let ay = 1.0 - cy - by;
+
+    #[inline(always)]
+    fn sample(u: f64, a: f64, b: f64, c: f64) -> f64 {
+        ((a * u + b) * u + c) * u
+    }
+    #[inline(always)]
+    fn deriv(u: f64, a: f64, b: f64, c: f64) -> f64 {
+        (3.0 * a * u + 2.0 * b) * u + c
+    }
+
+    // Newton-Raphson with bounded bisection fallback
     let mut u = t;
-    for _ in 0..8 {
-        let x = cubic(u, x1, x2) - t;
+    for _ in 0..6 {
+        let x = sample(u, ax, bx, cx) - t;
         if x.abs() < 1e-7 {
-            return cubic(u, y1, y2);
+            return sample(u, ay, by, cy);
         }
-        let d = deriv(u, x1, x2);
+        let d = deriv(u, ax, bx, cx);
         if d.abs() < 1e-6 {
             break;
         }
         u = (u - x / d).clamp(0.0, 1.0);
     }
     let (mut lo, mut hi) = (0.0, 1.0);
-    for _ in 0..40 {
+    for _ in 0..32 {
         let mid = 0.5 * (lo + hi);
-        if cubic(mid, x1, x2) < t {
+        if sample(mid, ax, bx, cx) < t {
             lo = mid;
         } else {
             hi = mid;
         }
     }
-    cubic(0.5 * (lo + hi), y1, y2)
+    sample(0.5 * (lo + hi), ay, by, cy)
 }
 
 fn eval_piecewise_linear(stops: &[LinearStop], t: f64) -> f64 {
@@ -798,12 +822,24 @@ fn eval_piecewise_linear(stops: &[LinearStop], t: f64) -> f64 {
         return t;
     }
     let n = stops.len();
-    let mut positions = vec![0.0_f64; n];
+    // Zero-allocation stack path for up to 64 stops
+    let mut stack_buf = [0.0_f64; 64];
+    let mut heap_buf;
+    let positions: &mut [f64] = if n <= 64 {
+        &mut stack_buf[..n]
+    } else {
+        heap_buf = vec![0.0_f64; n];
+        &mut heap_buf[..n]
+    };
+
     positions[0] = stops[0].position.unwrap_or(0.0).clamp(0.0, 1.0);
     positions[n - 1] = stops[n - 1].position.unwrap_or(1.0).clamp(0.0, 1.0);
     let mut last_known = 0usize;
     for i in 1..n {
-        if let Some(pos) = stops[i].position.or_else(|| (i == n - 1).then_some(positions[n - 1])) {
+        if let Some(pos) = stops[i]
+            .position
+            .or_else(|| (i == n - 1).then_some(positions[n - 1]))
+        {
             let pos = pos.clamp(positions[last_known], 1.0);
             positions[i] = pos;
             let span = i - last_known;
@@ -843,23 +879,25 @@ fn eval_irregular(length: u32, randomness: f64, seed: u64, t: f64) -> f64 {
     if t >= 1.0 {
         return 1.0;
     }
-    let mut points = Vec::with_capacity(count + 1);
-    points.push(0.0);
+    // Zero-allocation stack buffer (count <= 128)
+    let mut points = [0.0_f64; 129];
     let mut state = seed ^ 0x9E37_79B9_7F4A_7C15;
     let step = 1.0 / count as f64;
     let jitter_amp = step * randomness.clamp(0.0, 4.0) * 0.45;
+    let mut prev = 0.0_f64;
     for i in 1..count {
         state = splitmix64(state);
-        let rand_unit = ((state >> 11) as f64) * (1.0 / ((1u64 << 53) as f64)); // [0, 1)
+        let rand_unit = ((state >> 11) as f64) * (1.0 / ((1u64 << 53) as f64));
         let base = i as f64 * step;
         let offset = (rand_unit * 2.0 - 1.0) * jitter_amp;
-        let prev: f64 = *points.last().unwrap_or(&0.0);
         let val = (base + offset).clamp(prev.max(0.0), 1.0);
-        points.push(val);
+        points[i] = val;
+        prev = val;
     }
-    points.push(1.0);
-    let idx = ((t * count as f64).floor() as usize).min(count - 1);
-    let local = (t * count as f64) - idx as f64;
+    points[count] = 1.0;
+    let scaled = t * count as f64;
+    let idx = (scaled.floor() as usize).min(count - 1);
+    let local = scaled - idx as f64;
     let a = points[idx];
     let b = points[idx + 1];
     a + (b - a) * local
