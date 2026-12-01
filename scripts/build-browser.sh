@@ -1,7 +1,7 @@
 #!/bin/bash
 # Builds a browser application and assembles its site.
 #
-#   scripts/build-browser.sh <application> [--debug | --debug-symbols] [--out <directory>] [--threads | --both]
+#   scripts/build-browser.sh <application> [--debug | --debug-symbols | --unwind] [--out <directory>] [--threads | --both]
 #                            [--features <list>] [--no-default-features]
 #                            [--webapp-prebuilt | --reuse-webapp] [--editor-messages <file>]
 #
@@ -36,6 +36,8 @@
 # The module is built with the `browser` profile of the workspace (optimised for size, see
 # docs/porting/browser-platform.md, section 18), or with the `dev` profile with --debug.
 # The ordinary development output preserves function names. --debug-symbols also retains DWARF.
+# --unwind builds with `browser-unwind`, the `browser` profile with unwinding, for a module that links code
+# which throws exceptions (C++ compiled with -fwasm-exceptions).
 #
 # --features <list> turns on features of the package that is built (cargo's --features): `vello`
 # adds the Vello render backend to the module beside Skia (the feature of the browser crate for its
@@ -98,6 +100,7 @@ while [ $# -gt 0 ]; do
   case "$1" in
     --debug) PROFILE="debug";;
     --debug-symbols) PROFILE="debug"; DEBUG_SYMBOLS="1";;
+    --unwind) PROFILE="browser-unwind"; DEBUG_SYMBOLS="";;
     --out) shift; OUT="$1";;
     --threads) THREADS="1";;
     --both) BOTH="1";;
@@ -112,7 +115,7 @@ while [ $# -gt 0 ]; do
   shift
 done
 if [ -z "$APPLICATION" ]; then
-  echo "usage: scripts/build-browser.sh <application> [--debug | --debug-symbols] [--out <directory>] [--threads | --both] [--features <list>] [--no-default-features] [--webapp-prebuilt | --reuse-webapp] [--editor-messages <file>]" >&2
+  echo "usage: scripts/build-browser.sh <application> [--debug | --debug-symbols | --unwind] [--out <directory>] [--threads | --both] [--features <list>] [--no-default-features] [--webapp-prebuilt | --reuse-webapp] [--editor-messages <file>]" >&2
   exit 2
 fi
 case "$FEATURES" in
@@ -162,7 +165,8 @@ if [ -n "$BOTH" ]; then
     if [ -f "$CRATE/dist/.ferroui-validated-webapp.json" ]; then MODE+=(--webapp-prebuilt); fi
   fi
   if [ -n "$DEBUG_SYMBOLS" ]; then MODE+=(--debug-symbols)
-  elif [ "$PROFILE" = "debug" ]; then MODE+=(--debug); fi
+  elif [ "$PROFILE" = "debug" ]; then MODE+=(--debug)
+  elif [ "$PROFILE" = "browser-unwind" ]; then MODE+=(--unwind); fi
   [ -n "$FEATURES" ] && MODE+=(--features "$FEATURES")
   [ -n "$NO_DEFAULT_FEATURES" ] && MODE+=(--no-default-features)
   "$0" "$APPLICATION" ${MODE[@]+"${MODE[@]}"}
@@ -329,14 +333,14 @@ prepare_webapp
 
 echo "== WebAssembly module ($PROFILE${THREADS:+, threads}${DEBUG_SYMBOLS:+, DWARF})"
 FLAGS=()
-[ "$PROFILE" = "browser" ] && FLAGS+=(--profile browser)
+[ "$PROFILE" != "debug" ] && FLAGS+=(--profile "$PROFILE")
 [ -n "$FEATURES" ] && FLAGS+=(--features "$FEATURES")
 [ -n "$NO_DEFAULT_FEATURES" ] && FLAGS+=(--no-default-features)
 if [ -n "$THREADS" ]; then
   # The standard library that ships with a toolchain is built without atomics and cannot be linked
   # into a module with shared memory: it is rebuilt from rust-src with the flags of the build.
   # The panic runtime is the one of the profile: `browser` inherits `panic = "abort"` from
-  # `release` (#567), the dev profile of --debug unwinds.
+  # `release` (#567), `browser-unwind` and the dev profile of --debug unwind.
   if [ "$PROFILE" = "browser" ]; then PANIC_RUNTIME=panic_abort; else PANIC_RUNTIME=panic_unwind; fi
   FLAGS+=(--target-dir "$BUILD_DIR" -Zbuild-std=std,$PANIC_RUNTIME)
   # Added to the flags of the target in .cargo/config.toml (an array given with --config is appended
