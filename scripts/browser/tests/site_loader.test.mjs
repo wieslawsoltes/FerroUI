@@ -49,6 +49,10 @@ if (marker === null) {
     process.exit(2);
 }
 const modules = JSON.parse(marker[1]);
+// A site packaged with brotli (scripts/build-browser.sh --both --brotli): each module is a .wasm.br file,
+// which the loader downloads itself (no preload) and decodes.
+const brotli = hostPage.includes("name=\"ferroui-wasm-encoding\"");
+const moduleFile = `${modules.wasm}${brotli ? ".br" : ""}`;
 const threadsDirectory = modules.threads.replace(/^\.\//, "");
 const script = fs.readdirSync(site).find((name) => name.endsWith(".js") && fs.existsSync(path.join(site, threadsDirectory, name)) && name !== "ferroui.js");
 
@@ -123,15 +127,20 @@ async function expectModule(page, threads) {
     const chosen = threads ? threadsDirectory : "";
     const other = threads ? "" : threadsDirectory;
     const files = requested(page);
-    for (const name of [script, modules.wasm]) {
+    for (const name of [script, moduleFile]) {
         assert(files.includes(chosen + name), `${chosen + name} was not requested; requested: ${files.join(", ")}`);
         assert(!files.includes(other + name), `${other + name}, a file of the module that was not chosen, was requested`);
     }
     if (!threads) { assert(!files.some((name) => name.startsWith(threadsDirectory)), `files of ${threadsDirectory} were requested: ${files.filter((name) => name.startsWith(threadsDirectory)).join(", ")}`); }
     // A preload that does not match the request of the script of the module would download the file twice.
     const downloads = JSON.parse(await page.evaluate(`JSON.stringify(performance.getEntriesByType("resource")
-        .filter((e) => new URL(e.name).pathname.endsWith(${JSON.stringify("/" + chosen + modules.wasm)})).map((e) => e.initiatorType))`));
-    assert(downloads.length === 1 && downloads[0] === "link", `${chosen + modules.wasm} was downloaded ${downloads.length} times (${downloads.join(", ")}), expected once by the preload of the loader`);
+        .filter((e) => new URL(e.name).pathname.endsWith(${JSON.stringify("/" + chosen + moduleFile)})).map((e) => e.initiatorType))`));
+    const initiator = brotli ? "fetch" : "link";
+    assert(downloads.length === 1 && downloads[0] === initiator, `${chosen + moduleFile} was downloaded ${downloads.length} times (${downloads.join(", ")}), expected once by the ${brotli ? "fetch" : "preload"} of the loader`);
+    if (brotli) {
+        const wasm = await page.evaluate("JSON.stringify(ferrouiModule.wasm)");
+        assert(JSON.parse(wasm).module === chosen + modules.wasm && JSON.parse(wasm).encoding === "br", `the loader did not load ${chosen + modules.wasm} from its .wasm.br file: ${wasm}`);
+    }
     if (threads) {
         assert(await page.evaluate("self.crossOriginIsolated") === true, "the page is not cross-origin isolated");
         assert(rendering.on_render_thread === "true" && rendering.other_thread === "true" && rendering.frame_thread === rendering.render_thread
@@ -159,7 +168,7 @@ const check = (name, body, options = {}) => checks.push([name, async () => {
 }]);
 
 checks.push(["the site has the module with threads in its own directory and its page preloads neither module", async () => {
-    for (const name of [script, modules.wasm]) {
+    for (const name of [script, moduleFile]) {
         assert(fs.existsSync(path.join(site, name)), `the site has no ${name}`);
         assert(fs.existsSync(path.join(site, threadsDirectory, name)), `the site has no ${threadsDirectory}${name}`);
         assert(!new RegExp(`<link\\b[^>]*href=["'](?:\\./)?${name.replace(/[.]/g, "\\.")}["']`).test(hostPage), `the host page has a preload element for ${name}`);

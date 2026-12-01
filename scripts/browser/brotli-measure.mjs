@@ -14,6 +14,8 @@
 //   --isolated           serve the site cross-origin isolated (otherwise a site built with threads
 //                        isolates itself through its service worker and reloads once, as on Pages)
 //   --brotli-quality <n> quality of the brotli packaging (default 11)
+//   --prebuilt-decoder <ferroui_browser_brotli.wasm>  the decoder module of the packaging, built earlier
+//                        (default: brotli-site.mjs builds it with cargo)
 //   --label <text>       the name of the site in the report (default: the directory name)
 //   --json <file>        write every measurement as JSON
 //   --markdown <file>    append the table to a file (for example "$GITHUB_STEP_SUMMARY")
@@ -37,7 +39,7 @@ import { fileURLToPath } from "node:url";
 const scripts = path.dirname(fileURLToPath(import.meta.url));
 const args = process.argv.slice(2);
 const option = (name, fallback) => { const i = args.indexOf(name); return i >= 0 ? args[i + 1] : fallback; };
-const valued = new Set(["--speeds", "--latency", "--runs", "--visits", "--brotli-quality", "--label", "--json", "--markdown"]);
+const valued = new Set(["--speeds", "--latency", "--runs", "--visits", "--brotli-quality", "--prebuilt-decoder", "--label", "--json", "--markdown"]);
 const site = args.find((a, i) => !a.startsWith("--") && !valued.has(args[i - 1]));
 if (!site || !fs.existsSync(path.join(site, "index.html"))) {
     console.error("usage: node scripts/browser/brotli-measure.mjs <site directory> [--speeds 10,50,200,0] [--latency ms] [--runs n] [--visits cold,warm] [--isolated] [--brotli-quality n] [--label text] [--json file] [--markdown file]");
@@ -66,7 +68,8 @@ if (isPackaged(site)) {
     if (fs.existsSync(packager)) {
         const copy = path.join(work, "brotli");
         fs.cpSync(site, copy, { recursive: true });
-        const packaged = spawnSync(process.execPath, [packager, copy, "--quality", quality], { stdio: "inherit" });
+        const prebuilt = option("--prebuilt-decoder");
+        const packaged = spawnSync(process.execPath, [packager, copy, "--quality", quality, ...(prebuilt ? ["--prebuilt-decoder", path.resolve(prebuilt)] : [])], { stdio: "inherit" });
         if (packaged.status !== 0) { console.error("the brotli packaging of the site failed"); process.exit(1); }
         variants.push({ name: "brotli", directory: copy });
     } else {
