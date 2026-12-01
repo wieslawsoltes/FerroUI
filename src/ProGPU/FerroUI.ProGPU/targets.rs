@@ -164,8 +164,9 @@ mod metal {
     /// frame by the queue.
     ///
     /// A drawable holds nothing of the frame before and the target keeps no copy: every frame
-    /// draws the whole scene. The frame is sent as a tree of groups (`groups.rs`, #1543), the
-    /// difference to the frame before, unless `FERROUI_PROGPU_GROUPS` is `0`.
+    /// draws the whole scene. With `FERROUI_PROGPU_GROUPS=1` the frame is sent as a tree of groups
+    /// (`groups.rs`, #1543), the difference to the frame before: a prototype, off by default
+    /// until it is faster (docs/porting/progpu-backend.md, section 2.3.13).
     pub(crate) struct MetalRenderTarget {
         gpu: Rc<Gpu>,
         engine: Rc<ProGpuEngine>,
@@ -174,10 +175,10 @@ mod metal {
         tree: Rc<RefCell<GroupTree>>,
     }
 
-    /// Whether frames of windows are sent as groups: unless `FERROUI_PROGPU_GROUPS` is `0`.
+    /// Whether frames of windows are sent as groups: with `FERROUI_PROGPU_GROUPS=1`.
     fn groups_on() -> bool {
         static ON: std::sync::OnceLock<bool> = std::sync::OnceLock::new();
-        *ON.get_or_init(|| std::env::var("FERROUI_PROGPU_GROUPS").map_or(true, |value| value.trim() != "0"))
+        *ON.get_or_init(|| std::env::var("FERROUI_PROGPU_GROUPS").is_ok_and(|value| value.trim() == "1"))
     }
 
     impl MetalRenderTarget {

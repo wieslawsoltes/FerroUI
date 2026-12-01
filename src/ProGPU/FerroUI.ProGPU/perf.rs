@@ -47,6 +47,8 @@ struct Totals {
     group_content_bytes: u64,
     group_submit: Duration,
     frames_apart: u64,
+    /// The calls of the fragments: drawn again, refused (not here, another key), started, kept.
+    fragment_counts: [u64; 6],
 }
 
 impl Totals {
@@ -78,6 +80,7 @@ impl Totals {
             group_content_bytes: 0,
             group_submit: Duration::ZERO,
             frames_apart: 0,
+            fragment_counts: [0; 6],
         }
     }
 }
@@ -141,6 +144,15 @@ pub(crate) fn groups(counts: &crate::groups::DeltaCounts, submit: Duration) {
     totals.group_submit += submit;
 }
 
+/// Counts a call of the fragments: 0 drawn again, 1 refused here, 2 refused for its key, 3 not
+/// started here, 4 started, 5 kept.
+pub(crate) fn fragment(kind: usize) {
+    if !enabled() {
+        return;
+    }
+    TOTALS.lock().unwrap_or_else(|poisoned| poisoned.into_inner()).fragment_counts[kind] += 1;
+}
+
 /// Counts a frame recorded as groups that was drawn as its pieces one after the other.
 pub(crate) fn groups_drawn_apart() {
     if !enabled() {
@@ -165,7 +177,8 @@ pub(crate) fn window_frame() {
         "[ProGPU perf] frames {}: scenes {:.2}, commands {:.0}, draws {:.0}, family switches {:.0}, submissions {:.2}, \
          stream {:.0} kB, geometry {:.0} kB, tables {:.0} kB, textures {:.0} kB, staging {:.0} kB, \
          update {:.2} ms, render {:.2} ms (preflight {:.2}, resources {:.2}, encode {:.2}, flush {:.2}, finalize {:.2}); \
-         group frames {:.2} (apart {:.2}), groups {:.0}, added {:.1}, removed {:.1}, moved {:.1}, content {:.0} kB, submit {:.2} ms",
+         group frames {:.2} (apart {:.2}), groups {:.0}, added {:.1}, removed {:.1}, moved {:.1}, content {:.0} kB, submit {:.2} ms; \
+         fragments drawn {:.0}, refused here {:.0}, refused key {:.0}, not started {:.0}, started {:.0}, kept {:.0}",
         totals.frames,
         mean(totals.scenes),
         mean(totals.commands),
@@ -192,6 +205,12 @@ pub(crate) fn window_frame() {
         mean(totals.groups_moved),
         mean(totals.group_content_bytes) / 1024.0,
         totals.group_submit.as_secs_f64() * 1000.0 / frames,
+        mean(totals.fragment_counts[0]),
+        mean(totals.fragment_counts[1]),
+        mean(totals.fragment_counts[2]),
+        mean(totals.fragment_counts[3]),
+        mean(totals.fragment_counts[4]),
+        mean(totals.fragment_counts[5]),
     );
     *totals = Totals::new();
 }

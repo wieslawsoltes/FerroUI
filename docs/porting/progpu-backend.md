@@ -622,9 +622,21 @@ difference to the tree before it (`groups.rs`).
 - **What the engine's first stage does not draw in a group:** a clear after the first draw, and
   clip masks of a geometry or of an axis-aligned rectangle. A frame that holds one is drawn as
   its pieces one after the other, and the tree is sent whole in the next frame.
-- **Switching it off.** `FERROUI_PROGPU_GROUPS=0` turns groups off, so one binary can be measured
-  both ways. With `FERROUI_PROGPU_PERF` the perf lines count the group frames, the groups, what
-  the deltas changed and the time of the submission.
+- **Switching it on.** `FERROUI_PROGPU_GROUPS=1` turns groups on; they are off by default. With
+  `FERROUI_PROGPU_PERF` the perf lines count the group frames, the groups, what the deltas changed,
+  the time of the submission and the calls of the fragments.
+- **Analytic clips.** A fragment under rounded or rotated clips adds their analytic masks to its
+  own scene again; its key holds a hash of them.
+
+Measured (Metal surface, against the same commit drawing whole scenes), the first version is
+slower and is therefore off:
+- Where every value changes in every frame (the frame gate's items and text), the compositor makes
+  every fragment again in every frame. Every group is then removed and added in each frame, about
+  46 us of engine work per group: items 10.6 to 294 ms per frame.
+- A scene that is not drawn whole is not drawn as groups either: the engine's compilation budget
+  refuses the frames of wall, recolor, grow, deep, pile, reorder and rows in both modes.
+- What it needs: the clips and opacities of container visuals as group properties, and contents
+  that change in every frame kept out of groups.
 
 Not in the first version:
 - moving a kept group by a translation instead of making it again (a scroll);

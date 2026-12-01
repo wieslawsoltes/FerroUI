@@ -47,6 +47,8 @@ pub(crate) struct FragmentKey {
     pub(crate) post: Matrix,
     pub(crate) render_options: Option<RenderOptions>,
     pub(crate) text_options: Option<TextOptions>,
+    /// The analytic masks of the rounded and rotated clips in force (a hash of them; 0 for none).
+    pub(crate) masks: u64,
 }
 
 /// A scene stream of one group with what it needs while it is drawn: the faces its glyph keys

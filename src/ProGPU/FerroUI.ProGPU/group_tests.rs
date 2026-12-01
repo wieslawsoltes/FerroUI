@@ -156,8 +156,12 @@ fn a_frame_of_groups_draws_the_pixels_of_its_commands() {
             if index == 1 {
                 context.push_clip(Rect::new(40.0, 30.0, 24.0, 14.0));
             }
+            if index == 2 {
+                // A rounded clip: an analytic mask, which a fragment's scene adds again.
+                context.push_clip_rounded(RoundedRect::from_uniform_radii(Rect::new(18.0, 50.0, 40.0, 30.0), Vector::new(8.0, 8.0)));
+            }
             drawn += usize::from(visual(context, &mut kept[index], offset, color));
-            if index == 1 {
+            if index == 1 || index == 2 {
                 context.pop_clip();
             }
             context.set_transform(Matrix::IDENTITY);

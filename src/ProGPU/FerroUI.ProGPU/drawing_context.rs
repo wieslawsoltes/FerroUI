@@ -270,6 +270,8 @@ struct OpenFragment {
     state: Option<u32>,
     glyph_state: Option<u32>,
     text_styles: HashMap<([u32; 4], bool), u32>,
+    /// The mask of the state in the frame's scene.
+    mask: u32,
 }
 
 impl ProGpuDrawingContext {
@@ -328,7 +330,40 @@ impl ProGpuDrawingContext {
             post: self.post.0,
             render_options: self.render_options.last().copied(),
             text_options: self.text_options.last().copied(),
+            masks: self.analytic_key(),
         }
+    }
+
+    /// A hash of the analytic masks in force, 0 for none.
+    fn analytic_key(&self) -> u64 {
+        if self.analytic.is_empty() {
+            return 0;
+        }
+        use std::hash::Hasher;
+        let mut hasher = std::collections::hash_map::DefaultHasher::new();
+        let size = std::mem::size_of::<progpu_native_scene_layer_mask>() * self.analytic.len();
+        // SAFETY: plain C structs of integers and floats, read as their bytes.
+        let bytes = unsafe { std::slice::from_raw_parts(self.analytic.as_ptr() as *const u8, size) };
+        hasher.write(bytes);
+        hasher.finish() | 1
+    }
+
+    /// Adds the analytic masks in force to the scene being recorded and makes them the mask of
+    /// the state: a scene that starts under them (a fragment, the next segment) has its own.
+    fn add_analytic_masks(&mut self) {
+        if self.analytic.is_empty() {
+            return;
+        }
+        let masks = std::mem::take(&mut self.analytic);
+        let result = match masks.len() {
+            1 => self.scene().add_rounded_rectangle_mask(&masks[0]),
+            _ => self.scene().add_analytic_mask_chain(&masks),
+        };
+        if let Some(index) = self.record(result) {
+            self.current.mask = index;
+        }
+        self.analytic = masks;
+        self.changed();
     }
 
     /// Whether a fragment can start or be drawn here: in a frame recorded as groups, outside a
@@ -339,8 +374,9 @@ impl ProGpuDrawingContext {
             && self.error.is_none()
             && self.effects.is_empty()
             && self.layers.is_empty()
-            && self.current.mask == NO_INDEX
-            && self.analytic.is_empty()
+            // A coverage mask of the state is the chain of the analytic masks, which a scene of
+            // its own adds again; a mask with a texture is not.
+            && (self.current.mask == NO_INDEX || !self.analytic.is_empty())
             && self.clips.iter().all(|clip| matches!(clip, ClipEntry::State { .. }))
     }
 
@@ -371,6 +407,7 @@ impl ProGpuDrawingContext {
         self.bitmaps.clear();
         self.text_styles.clear();
         self.changed();
+        self.add_analytic_masks();
         if let Some(groups) = self.groups.as_mut() {
             groups.frame.unsupported |= outside;
             groups.frame.pieces.push(Piece::Segment(GroupContent::new(stream, faces, images)));
@@ -1514,8 +1551,10 @@ impl IDrawingContextImpl for ProGpuDrawingContext {
 impl IDrawingContextImplWithFragments for ProGpuDrawingContext {
     fn begin_fragment(&mut self) {
         if !self.fragments_here() {
+            crate::perf::fragment(3);
             return;
         }
+        crate::perf::fragment(4);
         let Some(gpu) = self.gpu.clone() else { return };
         self.close_segment();
         let mut scene = gpu.take_scene();
@@ -1532,19 +1571,17 @@ impl IDrawingContextImplWithFragments for ProGpuDrawingContext {
             state: self.state.take(),
             glyph_state: self.glyph_state.take(),
             text_styles: std::mem::take(&mut self.text_styles),
+            mask: self.current.mask,
         };
         if let Some(groups) = self.groups.as_mut() {
             groups.fragment = Some(open);
         }
+        self.add_analytic_masks();
     }
 
     fn end_fragment(&mut self) -> Option<Rc<dyn IDrawingFragment>> {
         let open = self.groups.as_mut()?.fragment.take()?;
-        let balanced = self.clips.len() == open.depth
-            && self.layers.is_empty()
-            && self.effects.is_empty()
-            && self.current.mask == NO_INDEX
-            && self.analytic.is_empty();
+        let balanced = self.clips.len() == open.depth && self.layers.is_empty() && self.effects.is_empty();
         let key = self.fragment_key();
         // The frame's recording again.
         let mut scene = self.scene.replace(open.scene)?;
@@ -1554,6 +1591,8 @@ impl IDrawingContextImplWithFragments for ProGpuDrawingContext {
         self.state = open.state;
         self.glyph_state = open.glyph_state;
         self.text_styles = open.text_styles;
+        self.current.mask = open.mask;
+        self.changed();
 
         let outside = scene.outside_groups();
         let kept = balanced && !outside && self.error.is_none() && key == open.key;
@@ -1583,6 +1622,7 @@ impl IDrawingContextImplWithFragments for ProGpuDrawingContext {
             }
             return None;
         }
+        crate::perf::fragment(5);
         let content = content.map(Rc::new);
         if let Some(content) = &content {
             groups.frame.pieces.push(Piece::Fragment(content.clone()));
@@ -1592,14 +1632,17 @@ impl IDrawingContextImplWithFragments for ProGpuDrawingContext {
 
     fn draw_fragment(&mut self, fragment: &Rc<dyn IDrawingFragment>) -> bool {
         if !self.fragments_here() {
+            crate::perf::fragment(1);
             return false;
         }
         let Some(fragment) = fragment.as_any().downcast_ref::<ProGpuFragment>() else {
             return false;
         };
         if fragment.key != self.fragment_key() {
+            crate::perf::fragment(2);
             return false;
         }
+        crate::perf::fragment(0);
         if let Some(content) = &fragment.content {
             self.close_segment();
             if let Some(groups) = self.groups.as_mut() {
