@@ -337,7 +337,7 @@ class Side:
     failed: set[str] = field(default_factory=set)
     # The instructions of an operation of a benchmark, a value a round, by the key of its time.
     instructions: dict[str, list[float]] = field(default_factory=dict)
-    # The render backend of the frames and window suites (`--backend`, `--base-backend`).
+    # The render backend of the frames, gauntlet and window suites (`--backend`, `--base-backend`).
     backend: str = "skia"
 
 
@@ -601,19 +601,21 @@ def use_profile(profile: str) -> None:
         suite["run"] = replaced(suite["run"])
 
 
-# The render backends of the frames and window suites. `skia` is the backend of the build;
-# `progpu` builds the frame benchmarks with their feature `progpu` and runs them with
-# `FERROUI_RENDERER=progpu`, so that one checkout measures Skia against ProGPU (#1544:
-# `--base HEAD --base-backend skia --backend progpu`). The other suites do not render through a
-# backend of their choice and are the same on both.
+# The render backends of the frames, gauntlet and window suites. `skia` is the backend of the
+# build; `progpu` builds the frame benchmarks and the gauntlet's frame gate with their feature
+# `progpu` and runs them with `FERROUI_RENDERER=progpu`, so that one checkout measures Skia against
+# ProGPU (#1544: `--base HEAD --base-backend skia --backend progpu`). The other suites do not render
+# through a backend of their choice and are the same on both.
 BACKENDS = ("skia", "progpu")
 
 
 def backend_args(side: Side, args: list[str]) -> list[str]:
-    """`args` with the feature of the backend of `side`, for a command of the frame benchmarks."""
-    if side.backend == "skia" or FRAMES_PACKAGE not in args:
+    """`args` with the feature of the backend of `side`, for a command of the frame benchmarks or
+    of the gauntlet's frame gate."""
+    package = next((name for name in (FRAMES_PACKAGE, GATE_PACKAGE) if name in args), None)
+    if side.backend == "skia" or package is None:
         return args
-    at = args.index(FRAMES_PACKAGE) + 1
+    at = args.index(package) + 1
     return [*args[:at], "--features", side.backend, *args[at:]]
 
 
@@ -1589,12 +1591,12 @@ def main() -> int:
         "--backend",
         choices=BACKENDS,
         default="skia",
-        help="the render backend of the candidate in the frames and window suites (default skia)",
+        help="the render backend of the candidate in the frames, gauntlet and window suites (default skia)",
     )
     parser.add_argument(
         "--base-backend",
         choices=BACKENDS,
-        help="the render backend of the base in the frames and window suites (default: that of --backend); with "
+        help="the render backend of the base in the frames, gauntlet and window suites (default: that of --backend); with "
         "--base HEAD and another --backend, one checkout is measured on two backends",
     )
     parser.add_argument("--rounds", type=int, default=3, help="measured rounds per side (default 3)")
@@ -1822,8 +1824,8 @@ def gate(options: argparse.Namespace) -> int:
     logs = scratch / "logs" / datetime.datetime.now().strftime("%Y%m%d-%H%M%S")
     base_backend = options.base_backend or options.backend
     candidate = Side("candidate", root, scratch / "target-candidate", candidate_label + backend_label(options.backend), backend=options.backend)
-    if base_backend != options.backend and [suite for suite in suites if suite not in ("frames", "window")]:
-        print("note: the backends apply to the frames and window suites; the other suites measure the same code on both sides")
+    if base_backend != options.backend and [suite for suite in suites if suite not in ("frames", "gauntlet", "window")]:
+        print("note: the backends apply to the frames, gauntlet and window suites; the other suites measure the same code on both sides")
     check_rows: list[Row] = []
     if counters and options.dry_run:
         for check in COUNTER_CHECKS:
@@ -1848,7 +1850,7 @@ def gate(options: argparse.Namespace) -> int:
         if "progpu" in (base_backend, options.backend):
             def described(backend: str) -> str:
                 return "skia" if backend == "skia" else f"{backend} (--features {backend}, FERROUI_RENDERER={backend})"
-            print(f"backends of the frames and window suites: base {described(base_backend)}, candidate {described(options.backend)}")
+            print(f"backends of the frames, gauntlet and window suites: base {described(base_backend)}, candidate {described(options.backend)}")
         for suite in suites:
             variables = " ".join(f"{name}={value}" for name, value in env[suite].items())
             if suite == "browser":
