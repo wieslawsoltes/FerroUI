@@ -14,7 +14,7 @@ All notable changes to FerroUI are recorded in this file. The format follows [Ke
 - Use `..Default::default()` for new fields in `FormattingOptions`, `PropertyInfo`, `TypeInfo`, and animation `ImportOptions` literals. Update exhaustive animation matches for effects, box shadows, transform lists, and brushes. Add `Diagnostic::BehaviorTarget` to exhaustive RSX diagnostic matches.
 - Pass `explicit_alias` when constructing `ExportModel`. It is true when a `use … as …` in the re-export chain fixes the final segment of the public path.
 
-## [0.6.0] - Unreleased
+## [0.6.0] - 2026-12-01
 
 The sixth release. No 0.5.x release came before it: the work of the 0.5.1 milestone is released here with that of 0.6.0 (owner decision, 2026-11-19), 413 merged pull requests since `v0.5.0`, the parts of stacked pull requests counted. Breaking changes of the public API were allowed again; the section "Migration" names each one and what to use instead. It adds, among the entries below:
 - web fonts on every platform and backend: `@font-face`, the CSS Font Loading API, WOFF and WOFF2, with faces loaded on demand and decoded off the UI thread (#1205);
@@ -1453,7 +1453,7 @@ The preview makes the framework available as crates so that it can be tried outs
 - **Tests of the published crates.** The packages hold the sources of the tests but not the test fonts and images of the Skia backend; the test suites are run from the repository.
 
 [Unreleased]: https://github.com/wieslawsoltes/FerroUI/compare/v0.6.0...main
-[0.6.0]: https://github.com/wieslawsoltes/FerroUI/compare/v0.5.0...v0.6.0
+[0.6.0]: https://github.com/wieslawsoltes/FerroUI/releases/tag/v0.6.0
 [0.5.0]: https://github.com/wieslawsoltes/FerroUI/releases/tag/v0.5.0
 [0.4.0]: https://github.com/wieslawsoltes/FerroUI/releases/tag/v0.4.0
 [0.4.0-preview.1]: https://github.com/wieslawsoltes/FerroUI/releases/tag/v0.4.0-preview.1
