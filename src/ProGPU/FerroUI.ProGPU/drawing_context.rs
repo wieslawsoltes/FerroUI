@@ -236,9 +236,11 @@ pub struct ProGpuDrawingContext {
     text_options: Vec<TextOptions>,
     error: Option<SceneBuildError>,
     complete: Option<Box<dyn FnOnce(Recording)>>,
-    /// The translation from the device pixels of the recording to those of the target of the
-    /// context: not zero inside the content of an effect, which is recorded over its area.
-    offset: Vector,
+    /// The hidden transform from the coordinates of the drawing (what `transform` answers) to
+    /// the device pixels of the recording, after the transform of the drawing: the scale of the
+    /// DPI of a render-target bitmap, and inside the content of an effect, which is recorded over
+    /// its area, the translation of that area. With its inverse.
+    post: (Matrix, Matrix),
     /// The size of the target of the recording in device pixels (the area of an effect inside
     /// its content).
     viewport: PixelSize,
@@ -278,10 +280,21 @@ impl ProGpuDrawingContext {
             text_options: Vec::new(),
             error,
             complete,
-            offset: Vector::new(0.0, 0.0),
+            post: (Matrix::IDENTITY, Matrix::IDENTITY),
             viewport: UNKNOWN_VIEWPORT,
             effects: Vec::new(),
         }
+    }
+
+    /// Scales what is drawn from now on by `scale` as a hidden transform (the DPI of a
+    /// render-target bitmap over 96), as Skia scales the drawing of such a bitmap.
+    pub(crate) fn scale_drawing(&mut self, scale: Vector) {
+        if scale.x == 1.0 && scale.y == 1.0 || scale.x <= 0.0 || scale.y <= 0.0 {
+            return;
+        }
+        let logical = self.transform();
+        self.post = (Matrix::create_scale(scale.x, scale.y), Matrix::create_scale(1.0 / scale.x, 1.0 / scale.y));
+        self.set_transform(logical);
     }
 
     /// The context drawing into a target of `size` device pixels: what the areas of its effects
@@ -911,16 +924,15 @@ impl ProGpuDrawingContext {
 
 impl IDrawingContextImpl for ProGpuDrawingContext {
     fn transform(&self) -> Matrix {
-        // The transform of the recording is to its device pixels, which are moved by the offset
-        // inside the content of an effect.
-        if self.offset == Vector::new(0.0, 0.0) {
+        // The transform of the recording is to its device pixels, after the hidden transform.
+        if self.post.1.is_identity() {
             return self.current.transform;
         }
-        self.current.transform * Matrix::create_translation(self.offset.x, self.offset.y)
+        self.current.transform * self.post.1
     }
 
     fn set_transform(&mut self, value: Matrix) {
-        let value = if self.offset == Vector::new(0.0, 0.0) { value } else { value * Matrix::create_translation(-self.offset.x, -self.offset.y) };
+        let value = if self.post.0.is_identity() { value } else { value * self.post.0 };
         if self.current.transform != value {
             self.current.transform = value;
             self.changed();
@@ -991,6 +1003,22 @@ impl IDrawingContextImpl for ProGpuDrawingContext {
             return;
         }
         let Some(image) = self.image(source) else { return };
+        // The part of the source outside the image is not drawn, nor the part of the destination
+        // it maps to (as Skia draws an image rectangle); the engine takes sources inside the image.
+        let (source_rect, dest_rect) = {
+            let inside = intersect(source_rect, Rect::new(0.0, 0.0, image.width as f64, image.height as f64));
+            if !has_area(inside) {
+                return;
+            }
+            let (scale_x, scale_y) = (dest_rect.width / source_rect.width, dest_rect.height / source_rect.height);
+            let dest = Rect::new(
+                dest_rect.x + (inside.x - source_rect.x) * scale_x,
+                dest_rect.y + (inside.y - source_rect.y) * scale_y,
+                inside.width * scale_x,
+                inside.height * scale_y,
+            );
+            (inside, dest)
+        };
         let mut flags = 0u32;
         if image.premultiplied {
             flags |= PROGPU_NATIVE_SCENE_IMAGE_SOURCE_PREMULTIPLIED as u32;
@@ -1396,7 +1424,7 @@ struct SavedRecording {
     analytic: Vec<progpu_native_scene_layer_mask>,
     layers: Vec<LayerEntry>,
     error: Option<SceneBuildError>,
-    offset: Vector,
+    post: (Matrix, Matrix),
     viewport: PixelSize,
 }
 
@@ -1474,12 +1502,12 @@ impl ProGpuDrawingContext {
             analytic: std::mem::take(&mut self.analytic),
             layers: std::mem::take(&mut self.layers),
             error: std::mem::replace(&mut self.error, begun),
-            offset: self.offset,
+            post: self.post,
             viewport: self.viewport,
         };
         // The area is cut to the clips of the parent, which apply again where the result is drawn.
         self.current = Current { transform: self.current.transform * translation, clip_rect: None, mask: NO_INDEX };
-        self.offset = Vector::new(self.offset.x + area.x as f64, self.offset.y + area.y as f64);
+        self.post = (self.post.0 * translation, Matrix::create_translation(area.x as f64, area.y as f64) * self.post.1);
         self.viewport = PixelSize::new(area.width as i32, area.height as i32);
         self.effects.push(EffectEntry::Frame(Box::new(EffectFrame { pass, area, to_local, parent })));
     }
@@ -1505,7 +1533,7 @@ impl ProGpuDrawingContext {
                 analytic: Vec::new(),
                 layers: Vec::new(),
                 error: None,
-                offset: self.offset,
+                post: self.post,
                 viewport: self.viewport,
             },
         );
@@ -1520,7 +1548,7 @@ impl ProGpuDrawingContext {
         self.clips = parent.clips;
         self.analytic = parent.analytic;
         self.layers = parent.layers;
-        self.offset = parent.offset;
+        self.post = parent.post;
         self.viewport = parent.viewport;
 
         let (scene, gpu) = (scene?, self.gpu.clone()?);

@@ -412,6 +412,8 @@ impl IRenderTargetBitmapImpl for ProGpuBitmap {
             let all = Rect::new(0.0, 0.0, self.size.width as f64, self.size.height as f64);
             context.draw_bitmap(self, 1.0, all, all);
         }
+        // The drawing is scaled to the DPI of the bitmap, as the Skia backend scales it.
+        context.scale_drawing(Vector::new(self.dpi.x / 96.0, self.dpi.y / 96.0));
         Box::new(context)
     }
 }

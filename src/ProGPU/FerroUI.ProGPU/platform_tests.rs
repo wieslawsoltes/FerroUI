@@ -653,6 +653,31 @@ fn shapes_without_an_area_draw_and_clip_to_nothing() {
 }
 
 #[test]
+fn a_render_target_bitmap_scales_its_drawing_to_its_dpi() {
+    if context().is_none() {
+        return;
+    }
+    let interface = ProGpuPlatformRenderInterface::new();
+    // 192 dpi: a unit of the drawing is two pixels, as on Skia.
+    let bitmap = interface.create_render_target_bitmap(PixelSize::new(16, 16), Vector::new(192.0, 192.0));
+    {
+        let mut drawing = bitmap.create_drawing_context();
+        drawing.clear(Color::from_rgb(255, 255, 255));
+        assert_eq!(Matrix::IDENTITY, drawing.transform(), "the scale is hidden");
+        fill(&mut *drawing, &solid(255, 0, 0), Rect::new(0.0, 0.0, 4.0, 4.0));
+        drawing.dispose();
+    }
+    let locked = bitmap.as_readable_bitmap().expect("readable").lock();
+    let row_bytes = locked.row_bytes() as usize;
+    let mut read = Vec::new();
+    locked.with_data(&mut |data| read = data.to_vec());
+    locked.dispose();
+    let at = |x: usize, y: usize| [read[y * row_bytes + x * 4], read[y * row_bytes + x * 4 + 1], read[y * row_bytes + x * 4 + 2], read[y * row_bytes + x * 4 + 3]];
+    assert_eq!(RED, at(6, 6));
+    assert_eq!(WHITE, at(10, 10));
+}
+
+#[test]
 fn render_target_bitmaps_keep_what_was_drawn() {
     if context().is_none() {
         return;

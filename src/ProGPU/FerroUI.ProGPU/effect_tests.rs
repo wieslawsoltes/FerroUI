@@ -175,3 +175,21 @@ fn lighting_is_drawn_and_multiplies() {
     assert!(near([128, 128, 128, 255], surface.rgba(48, 48), 2), "white times the light: {:?}", surface.rgba(48, 48));
     assert!(near([128, 255, 255, 255], surface.rgba(80, 48), 2), "white times the factors: {:?}", surface.rgba(80, 48));
 }
+
+#[test]
+fn a_bitmap_source_beyond_the_bitmap_draws_its_part_inside() {
+    use crate::ProGpuBitmap;
+    use ferroui_base::platform::{AlphaFormat, PixelFormat};
+    let pixels = [255u8, 0, 0, 255].repeat(4);
+    let bitmap = ProGpuBitmap::from_pixels(PixelFormat::RGBA8888, AlphaFormat::Premul, &pixels, PixelSize::new(2, 2), ferroui_base::Vector::new(96.0, 96.0), 8)
+        .expect("a bitmap");
+    // The source is twice the bitmap: its left half (the bitmap) goes to the left half of the
+    // destination, and the frame is drawn.
+    let Some(surface) = frame(|frame| {
+        frame.draw_bitmap(&bitmap, 1.0, Rect::new(0.0, 0.0, 4.0, 2.0), Rect::new(0.0, 0.0, 96.0, 48.0));
+    }) else {
+        return;
+    };
+    assert_eq!([255, 0, 0, 255], surface.rgba(20, 20));
+    assert_eq!([255, 255, 255, 255], surface.rgba(70, 20));
+}
