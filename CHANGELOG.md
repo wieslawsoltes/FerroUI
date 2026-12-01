@@ -6,6 +6,7 @@ All notable changes to FerroUI are recorded in this file. The format follows [Ke
 
 ### Changed
 
+- FerroRibbon: `usvg` is optional, behind the new feature `svg-icons` (off by default; the gallery's desktop build turns it on), and is built without `system-fonts` on `wasm32`: a ribbon application without SVG icons links neither usvg, HarfRust, read-fonts nor fontdb, and the browser graph has one roxmltree. **Breaking:** an application with `.svg` icons enables `ferroribbon/svg-icons` (#1549, item 4).
 - **FerroRibbon collates, searches and reads number conventions with the browser's `Intl` on Emscripten, without ICU in the module** (#1547). The browser build of `ferroribbon-platform` linked the ICU 68.2 port and embedded its whole data package; a module with it had a data section of 28.02 MB and 0.79 MB of ICU code, now 0.02 MB and none (gzip: 11.95 MB to 0.04 MB). The command profile is applied over `Intl.Collator`, search follows ICU string search, and a parity table recorded from the desktop backend is checked in JavaScriptCore and Node.js. Desktop targets are unchanged.
 
 ## [0.6.0] - 2026-12-01
