@@ -122,6 +122,14 @@ Press Escape to return focus to **Keyboard input for Desktop**. Repeat the check
 
 The installed-package keyboard check verifies forward and reverse native focus and toolbar focus on Escape. On macOS it also checks the update to the live status region. Follow the steps above with VoiceOver, NVDA, or Orca to verify what the screen reader speaks on its platform.
 
+### Verify VoiceOver speech on macOS
+
+Open the installed package on a signed-in macOS desktop. Turn on VoiceOver in **System Settings → Accessibility → VoiceOver**. To see the spoken output, open VoiceOver Utility and select **Visuals → Panels and Menus → Show caption panel**. [Turn on VoiceOver](https://support.apple.com/guide/voiceover/vo2682/mac) · [Show the caption panel](https://support.apple.com/en-euro/guide/voiceover/unac078/10/mac/26)
+
+In XAML and Rust Stages, listen for the text field and Save changes button as Tab and Shift+Tab move native focus. After Escape, verify that focus returns to **Keyboard input for Desktop** and the source stays unchanged. [Stages focus check](#check-spoken-focus-in-stages)
+
+In Timeline, use **VO+Shift+Q** to turn off arrow-key Quick Nav if VoiceOver uses Right Arrow for navigation. In both languages, listen for the playhead's current and total seconds, the focused Opacity key, and its Time field. Verify that Escape restores keyframe focus and Undo restores the original source. [Timeline keyboard check](#check-keyboard-editing-in-timeline) · [VoiceOver Quick Nav](https://support.apple.com/guide/voiceover/quick-nav-vo27943/mac)
+
 ### Verify NVDA speech on Windows
 
 On a dedicated, unlocked Windows test desktop, point `FERROUI_TEST_INSTALLED_NVDA` to `nvda.exe` from a portable NVDA release. Close any running NVDA instance first. Set `FERROUI_TEST_INSTALLED_GESTURES=1` and `FERROUI_TEST_INSTALLED_WINDOWS_POINTER=1`, then run the installed VSIX check. The suite creates a fresh NVDA profile in focus mode and uses actual Windows key events for the Stages and Timeline steps. It first verifies that NVDA reads the stage's **Keyboard input** button with **NVDA+Tab**. It then checks the synthesized native control names and roles, the playhead value in seconds, keyframe focus, and return focus on Escape in XAML and RSX. Failures report the speech sent to the synthesizer and which phrases finished. The test profile and receipt file are removed after the run. [NVDA command options and focus mode](https://download.nvaccess.org/releases/stable/documentation/en/userGuide.html)
