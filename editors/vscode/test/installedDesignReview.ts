@@ -37,8 +37,11 @@ async function verifyHandoff(page: Page, workspace: vscode.WorkspaceFolder): Pro
         const frame = await visibleFrame(page, '#handoff-filter');
         const filter = frame.getByRole('searchbox', { name: 'Filter mappings' });
         const importAsset = frame.getByRole('button', { name: 'Import asset · Brand mark', exact: true });
+        await filter.click();
         await filter.fill('brand');
-        await filter.press('Tab');
+        await until(async () => await importAsset.isVisible() && await importAsset.isEnabled());
+        await keepFocus(filter);
+        await page.keyboard.press('Tab');
         await keepFocus(importAsset);
         await importAsset.press('Enter');
         await frame.getByRole('status').filter({ hasText: 'Copied Brand mark.' }).waitFor({ state: 'visible' });
@@ -81,10 +84,17 @@ async function verifyTokens(page: Page, workspace: vscode.WorkspaceFolder): Prom
     } finally { await closeTabs(`Tokens · ${name}`, 'DesignTokens.xaml'); }
 }
 
-async function keepFocus(button: Locator): Promise<void> {
-    await button.waitFor({ state: 'visible', timeout: 10_000 });
-    const focused = await button.evaluate(control => control.ownerDocument.activeElement === control);
-    assert.ok(focused, 'Keyboard focus stays on ' + await button.getAttribute('aria-label'));
+async function keepFocus(locator: Locator): Promise<void> {
+    try {
+        await until(async () => await locator.isVisible() &&
+            await locator.evaluate(control => control.ownerDocument.activeElement === control), 8_000);
+    } catch (error) {
+        const active = await locator.evaluate(control => {
+            const focused = control.ownerDocument.activeElement;
+            return focused?.getAttribute('aria-label') ?? focused?.tagName;
+        }, undefined, { timeout: 1_000 }).catch(() => undefined);
+        throw new Error(`Expected keyboard focus on ${locator}, found ${active ?? 'no control'}.`, { cause: error });
+    }
 }
 
 async function closeTabs(...labels: string[]): Promise<void> {
