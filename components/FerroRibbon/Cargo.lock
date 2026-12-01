@@ -404,6 +404,7 @@ dependencies = [
  "ferroui-base",
  "pkg-config",
  "serde_json",
+ "wasm-bindgen",
 ]
 
 [[package]]

@@ -13,7 +13,7 @@ it unless it adds `ferroribbon` itself.
 | --- | --- |
 | `src/FerroRibbon.Core` | Models, commands, adaptive layout, KeyTips, search, state; no controls |
 | `src/FerroRibbon` | The controls, their themes and markup metadata |
-| `src/FerroRibbon.Platform` | Collation and number formatting from the platform (ICU, Windows) |
+| `src/FerroRibbon.Platform` | Collation and number formatting from the platform (ICU, Windows, the browser's `Intl`) |
 | `samples/FerroRibbon.Sample` | The gallery: Word, Excel, PowerPoint, Tools, CAD and Settings pages |
 | `samples/FerroRibbon.NativeProbe` | A small sample of the layout algorithm on native controls |
 | `samples/FerroRibbon.Browser` | The gallery in the browser |

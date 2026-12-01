@@ -8,6 +8,10 @@ All notable changes to FerroUI are recorded in this file. The format follows [Ke
 
 - The VS Code workbench supports XAML and Rust RSX authoring with project-aware navigation, native preview, drag and drop, Stages, Timeline, and checked source edits. App Preview and Live App provide runtime inspection, managed hot reload, debugging, and agent access through MCP. [VS Code user guide](docs/designer/vscode/README.md)
 
+### Changed
+
+- **FerroRibbon collates, searches and reads number conventions with the browser's `Intl` on Emscripten, without ICU in the module** (#1547). The browser build of `ferroribbon-platform` linked the ICU 68.2 port and embedded its whole data package; a module with it had a data section of 28.02 MB and 0.79 MB of ICU code, now 0.02 MB and none (gzip: 11.95 MB to 0.04 MB). The command profile is applied over `Intl.Collator`, search follows ICU string search, and a parity table recorded from the desktop backend is checked in JavaScriptCore and Node.js. Desktop targets are unchanged.
+
 ### Migration
 
 - Use `PreviewStageConfiguration::new` to initialize stage text and pointer settings. Update exhaustive matches for the High Contrast theme and the Checks, Compare Source, and Pointer actions.
