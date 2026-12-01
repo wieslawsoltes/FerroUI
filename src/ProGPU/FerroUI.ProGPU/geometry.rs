@@ -476,6 +476,50 @@ impl PathData {
         }
     }
 
+    /// The stroked figures as polylines for the engine's stroke batch (`draw_strokes`): the
+    /// points of each figure and whether it is closed (its last point not repeating its first).
+    /// Quadratic and cubic segments are flattened to within `tolerance` (in the coordinates of
+    /// the data). None where a figure has an arc, a rational segment or a segment that is not
+    /// stroked: those are widened (`widen`).
+    pub fn stroke_polylines(&self, tolerance: f64) -> Option<Vec<(Vec<progpu_native_point>, bool)>> {
+        let tolerance = tolerance.max(1.0e-3);
+        let mut result = Vec::with_capacity(self.figures.len());
+        for figure in &self.figures {
+            let range = figure.first_segment as usize..(figure.first_segment + figure.segment_count) as usize;
+            if range.is_empty() {
+                continue;
+            }
+            let mut points = vec![figure.start];
+            for index in range {
+                if self.flags[index] & SEGMENT_STROKED == 0 {
+                    return None;
+                }
+                let value = &self.segments[index];
+                match value.kind {
+                    kind if kind == PROGPU_NATIVE_PATH_SEGMENT_LINE as u32 => points.push(value.p1),
+                    kind if kind == PROGPU_NATIVE_PATH_SEGMENT_QUADRATIC as u32 => {
+                        flatten(&[value.p0, value.p1, value.p2], tolerance, &mut points)
+                    }
+                    kind if kind == PROGPU_NATIVE_PATH_SEGMENT_CUBIC as u32 => {
+                        flatten(&[value.p0, value.p1, value.p2, value.p3], tolerance, &mut points)
+                    }
+                    _ => return None,
+                }
+            }
+            let closed = figure.flags & FIGURE_CLOSED != 0;
+            if closed && points.len() > 2 {
+                let (first, last) = (points[0], points[points.len() - 1]);
+                if first.x == last.x && first.y == last.y {
+                    points.pop();
+                }
+            }
+            if points.len() >= 2 {
+                result.push((points, closed));
+            }
+        }
+        Some(result)
+    }
+
     /// The area a pen covers, as filled contours.
     pub fn widen(&self, pen: &dyn IPen) -> PathData {
         let (native_pen, dashes) = native_pen(pen);
@@ -558,6 +602,44 @@ impl PathData {
 
 /// The pen of the engine's stroke queries, with its dashes (in thickness units, as the pen has
 /// them).
+/// Appends the points of a quadratic (three points) or cubic (four) Bezier curve after its start,
+/// in as many pieces as Wang's formula asks for `tolerance`.
+fn flatten(control: &[progpu_native_point], tolerance: f64, points: &mut Vec<progpu_native_point>) {
+    let degree = control.len() - 1;
+    let mut second = 0.0f64;
+    for index in 0..degree - 1 {
+        let (a, b, c) = (control[index], control[index + 1], control[index + 2]);
+        let (x, y) = (f64::from(a.x) - 2.0 * f64::from(b.x) + f64::from(c.x), f64::from(a.y) - 2.0 * f64::from(b.y) + f64::from(c.y));
+        second = second.max((x * x + y * y).sqrt());
+    }
+    let factor = (degree * (degree - 1)) as f64 / 8.0;
+    let pieces = ((factor * second / tolerance).sqrt().ceil() as usize).clamp(1, 1024);
+    for piece in 1..=pieces {
+        let t = piece as f64 / pieces as f64;
+        let u = 1.0 - t;
+        let (x, y) = if degree == 2 {
+            let (a, b, c) = (u * u, 2.0 * u * t, t * t);
+            (
+                a * f64::from(control[0].x) + b * f64::from(control[1].x) + c * f64::from(control[2].x),
+                a * f64::from(control[0].y) + b * f64::from(control[1].y) + c * f64::from(control[2].y),
+            )
+        } else {
+            let (a, b, c, d) = (u * u * u, 3.0 * u * u * t, 3.0 * u * t * t, t * t * t);
+            (
+                a * f64::from(control[0].x) + b * f64::from(control[1].x) + c * f64::from(control[2].x) + d * f64::from(control[3].x),
+                a * f64::from(control[0].y) + b * f64::from(control[1].y) + c * f64::from(control[2].y) + d * f64::from(control[3].y),
+            )
+        };
+        points.push(progpu_native_point { x: x as f32, y: y as f32 });
+    }
+}
+
+/// The pen of the engine's stroke batch: thickness, miter limit, caps, join, and the dashes in
+/// multiples of the thickness with their offset.
+pub(crate) fn stroke_pen(pen: &dyn IPen) -> (progpu_native_geometry_query_pen, Vec<f32>) {
+    native_pen(pen)
+}
+
 fn native_pen(pen: &dyn IPen) -> (progpu_native_geometry_query_pen, Vec<f32>) {
     let cap = match pen.line_cap() {
         PenLineCap::Flat => PROGPU_NATIVE_STROKE_CAP_FLAT,

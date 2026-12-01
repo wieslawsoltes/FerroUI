@@ -756,6 +756,78 @@ impl ProGpuDrawingContext {
         self.record(result);
     }
 
+    /// Strokes the figures of `data` with the engine's stroke batch (antialiased quads of the
+    /// segments, no coverage pass): false, with nothing recorded, where the figures are not
+    /// polylines and flattened curves (`PathData::stroke_polylines`), which are widened then.
+    fn stroke_path(&mut self, data: &PathData, pen: &dyn IPen, brush: &dyn IBrush) -> bool {
+        // A quarter of a device pixel, in the coordinates of the drawing.
+        let transform = self.current.transform;
+        let scale = (transform.m11 * transform.m22 - transform.m12 * transform.m21).abs().sqrt();
+        let tolerance = if scale > 0.0 { 0.25 / scale } else { 0.25 };
+        let Some(figures) = data.stroke_polylines(tolerance) else { return false };
+        if figures.is_empty() {
+            return true;
+        }
+        let (native, dashes) = crate::geometry::stroke_pen(pen);
+        let half = f64::from(native.thickness) * if native.line_join == PROGPU_NATIVE_STROKE_JOIN_ROUND as u32 { 0.5 } else { f64::from(native.miter_limit).max(1.0) * 0.5 };
+        let mut bounds = data.bounds();
+        if !bounds.width.is_finite() || !bounds.height.is_finite() {
+            return false;
+        }
+        bounds = Rect::new(bounds.x - half - 1.0, bounds.y - half - 1.0, bounds.width + 2.0 * half + 2.0, bounds.height + 2.0 * half + 2.0);
+        let Some(brush_index) = self.brush(brush, bounds) else { return true };
+        let Some(state) = self.state() else { return true };
+        let mut strokes = Vec::with_capacity(figures.len());
+        let mut points = Vec::new();
+        let doubles: Vec<f64> = dashes.iter().map(|value| f64::from(*value)).collect();
+        for (figure, closed) in &figures {
+            strokes.push(progpu_native_scene_stroke {
+                struct_size: std::mem::size_of::<progpu_native_scene_stroke>() as u32,
+                kind: PROGPU_NATIVE_SCENE_STROKE_POLYLINE as u32,
+                flags: if *closed { PROGPU_NATIVE_POLYLINE_FLAG_CLOSED as u32 } else { 0 },
+                degree: 0,
+                point_offset: points.len() as u64,
+                point_count: figure.len() as u64,
+                knot_offset: 0,
+                knot_count: 0,
+                weight_offset: 0,
+                weight_count: 0,
+                // Every stroke names the dashes, which follow all the points.
+                dash_interval_offset: 0,
+                dash_interval_count: 0,
+                color: progpu_native_color { r: 0.0, g: 0.0, b: 0.0, a: 1.0 },
+                transform: identity(),
+                stroke_thickness: native.thickness,
+                miter_limit: native.miter_limit,
+                dash_offset: f64::from(native.dash_offset),
+                start_cap: native.start_cap,
+                end_cap: native.end_cap,
+                line_join: native.line_join,
+                dash_cap: native.dash_cap,
+                reserved: [0; 2],
+            });
+            points.extend_from_slice(figure);
+        }
+        if !doubles.is_empty() {
+            // The doubles of a stroke follow those of the strokes before it: each stroke has its
+            // own copy of the dashes.
+            let mut all = Vec::with_capacity(doubles.len() * strokes.len());
+            for stroke in strokes.iter_mut() {
+                stroke.dash_interval_offset = all.len() as u64;
+                stroke.dash_interval_count = doubles.len() as u64;
+                all.extend_from_slice(&doubles);
+            }
+            let brushes = vec![brush_index; strokes.len()];
+            let result = self.scene().draw_strokes(&strokes, &points, &all, &brushes, image_rect(bounds), state);
+            self.record(result);
+            return true;
+        }
+        let brushes = vec![brush_index; strokes.len()];
+        let result = self.scene().draw_strokes(&strokes, &points, &[], &brushes, image_rect(bounds), state);
+        self.record(result);
+        true
+    }
+
     fn primitive(kind: u32, rect: Rect, radius: f64, stroke: f64) -> progpu_native_analytic_primitive {
         progpu_native_analytic_primitive {
             kind,
@@ -1220,8 +1292,10 @@ impl IDrawingContextImpl for ProGpuDrawingContext {
         }
         if let Some(pen) = pen.filter(|pen| pen.thickness() > 0.0) {
             if let Some(stroke_brush) = pen.brush() {
-                let outline = data.widen(pen);
-                self.fill_path(&outline, stroke_brush.as_ref());
+                if !self.stroke_path(&data, pen, stroke_brush.as_ref()) {
+                    let outline = data.widen(pen);
+                    self.fill_path(&outline, stroke_brush.as_ref());
+                }
             }
         }
     }

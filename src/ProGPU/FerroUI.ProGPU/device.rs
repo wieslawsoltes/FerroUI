@@ -716,7 +716,11 @@ impl ProGpuEngine {
         if preserve {
             frame.flags = PROGPU_NATIVE_SCENE_FRAME_PRESERVE_TARGET as u32;
         }
-        if crate::perf::enabled() {
+        // The times of the engine's stages are asked for only with FERROUI_PROGPU_PERF_STAGES:
+        // capturing them makes the engine search its uploads for moved bytes, which costs more
+        // than the frame (a frame of 600 polylines: 4.4 to 56 ms), and keeps a tree of groups on
+        // the flattened path.
+        if crate::perf::stages() {
             frame.flags |= PROGPU_NATIVE_SCENE_FRAME_CAPTURE_CPU_STAGES as u32;
         }
         frame

@@ -99,7 +99,15 @@ fn every() -> Option<u32> {
     })
 }
 
-/// Whether the frames are counted (and so ask the engine for the times of their stages).
+/// Whether the frames ask the engine for the times of their stages (`FERROUI_PROGPU_PERF_STAGES`
+/// beside `FERROUI_PROGPU_PERF`): off by default, because the capture costs the engine more than
+/// many frames do.
+pub(crate) fn stages() -> bool {
+    static STAGES: OnceLock<bool> = OnceLock::new();
+    enabled() && *STAGES.get_or_init(|| std::env::var_os("FERROUI_PROGPU_PERF_STAGES").is_some())
+}
+
+/// Whether the frames are counted.
 pub(crate) fn enabled() -> bool {
     every().is_some()
 }
