@@ -23,6 +23,8 @@ if (windowsPointer && (process.platform !== 'win32' || !gesturesEnabled)) {
     throw new Error('Windows desktop input requires Windows and FERROUI_TEST_INSTALLED_GESTURES=1 or placement.');
 }
 const nvda = process.env.FERROUI_TEST_INSTALLED_NVDA ? resolve(process.env.FERROUI_TEST_INSTALLED_NVDA) : undefined;
+const nvdaPcm = process.env.FERROUI_TEST_INSTALLED_NVDA_PCM === '1';
+if (nvdaPcm && !nvda) throw new Error('PCM output requires a portable NVDA executable.');
 if (nvda) {
     if (!windowsPointer || gestureMode !== '1') throw new Error('The NVDA check requires the full installed Windows desktop suite.');
     await access(nvda, constants.X_OK);
@@ -86,6 +88,7 @@ for (const [version, supplied] of [[minimum, process.env.FERROUI_TEST_VSCODE_MIN
                 ...(windowsPointer ? { FERROUI_TEST_WINDOWS_POINTER_SCRIPT: join(extension, 'test/windowsPointer/run.ps1') } : {}),
                 ...(nvda ? {
                     FERROUI_TEST_INSTALLED_NVDA: nvda,
+                    FERROUI_TEST_INSTALLED_NVDA_PCM: nvdaPcm ? '1' : '0',
                     FERROUI_TEST_NVDA_PROFILE: join(sandbox, 'nvda'),
                     FERROUI_TEST_NVDA_PLUGIN: join(extension, 'test/windowsScreenReader/ferroui_speech.py'),
                 } : {}),

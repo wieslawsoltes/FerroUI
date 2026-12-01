@@ -391,6 +391,7 @@ jobs:
           if ($env:REPLAY_CHECKS -ne 'full') { throw 'Select the full installed-package replay for the NVDA check.' }
           $nvda = & ./editors/vscode/test/windowsScreenReader/install.ps1 -Directory (Join-Path $env:RUNNER_TEMP 'ferroui-nvda')
           "FERROUI_TEST_INSTALLED_NVDA=$nvda" >> $env:GITHUB_ENV
+          'FERROUI_TEST_INSTALLED_NVDA_PCM=1' >> $env:GITHUB_ENV
       - name: Check the installed package in minimum and stable VS Code
         shell: bash
         working-directory: editors/vscode
