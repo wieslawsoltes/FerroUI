@@ -7,7 +7,16 @@ if [[ $# -ne 1 ]]; then
 fi
 
 session=$(mktemp -d "${TMPDIR:-/tmp}/ferroui-orca-session.XXXXXX")
-trap 'rm -rf -- "$session"' EXIT
+cleanup() {
+  # The private D-Bus portal mounts can take a moment to disconnect.
+  local attempt
+  for ((attempt = 0; attempt < 10; attempt++)); do
+    if rm -rf --one-file-system -- "$session" 2>/dev/null; then return; fi
+    sleep .2
+  done
+  rm -rf --one-file-system -- "$session"
+}
+trap cleanup EXIT
 export XDG_RUNTIME_DIR="$session"
 export XDG_SESSION_TYPE=x11 GDK_BACKEND=x11
 export GSETTINGS_BACKEND=memory LC_ALL=C.UTF-8

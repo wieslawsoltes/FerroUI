@@ -79,8 +79,9 @@ export async function linuxScreenReader(page: Page, directory: string, customiza
         try { await orca?.stop(); }
         finally { await dispatcher.stop(); }
     };
+    const activeProcess = () => run('xdotool', 'getactivewindow', 'getwindowpid');
     const foreground = async () => {
-        assert.equal(await run('xdotool', 'getactivewindow', 'getwindowpid'), String(codePid),
+        assert.equal(await activeProcess(), String(codePid),
             'The isolated VS Code window must have X11 focus.');
     };
     const sendKeys = async (...keys: string[]) => {
@@ -95,8 +96,7 @@ export async function linuxScreenReader(page: Page, directory: string, customiza
         await run('spd-say', '--wait', '--output-module=espeak-ng', 'FerroUI audio calibration');
         assert.ok((await readFile(pcm)).some(byte => byte !== 0), 'The native eSpeak output is silent.');
         await page.bringToFront();
-        await run('xdotool', 'search', '--onlyvisible', '--pid', String(codePid), 'windowactivate', '--sync', '%@');
-        await foreground();
+        await until(async () => await activeProcess().catch(() => undefined) === String(codePid), 3000);
         const version = await run('orca', '--version');
         orca = launch('orca', ['-u', profile, '--enable=speech', '--disable=braille', `--debug-file=${debugLog}`], env);
         await until(async () => {
@@ -106,8 +106,9 @@ export async function linuxScreenReader(page: Page, directory: string, customiza
         }, 12_000);
         console.log(`Started isolated ${version} with native eSpeak PCM output.`);
     } catch (error) {
+        const diagnostics = [String(error), orca?.output(), dispatcher.output(), await orcaLog()].filter(Boolean).join('\n');
         await close();
-        throw new Error(`Could not start the isolated Orca speech check.\n${orca?.output() ?? ''}\n${dispatcher.output()}\n${await orcaLog()}`,
+        throw new Error(`Could not start the isolated Orca speech check.\n${diagnostics}`,
             { cause: error });
     }
 
