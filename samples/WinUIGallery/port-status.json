@@ -776,7 +776,7 @@
           "name": "icon_element_monochrome_option_draws_the_bitmap_icon_in_one_color"
         }
       ],
-      "notes": "All six source examples with MonochromeButton_CheckedChanged of IconElementPage.xaml.cs in Rust (brush_samples.rs): the FontIcon with the source's font family and glyph, the PathIcon and the SymbolIcon in their buttons use the native icons. The bitmap icon is BitmapIcon and the PNG image icon is ImageIcon (ferroui-controls-icons), with the check box setting ShowAsMonochrome. FerroUI decodes no SVG and the remote SVG of the source is not loaded: its button says so, which is what keeps the page partial. The glyphs need the source's icon fonts.",
+      "notes": "All six source examples with MonochromeButton_CheckedChanged of IconElementPage.xaml.cs in Rust (brush_samples.rs): the FontIcon with the source's font family and glyph, the PathIcon and the SymbolIcon in their buttons use the native icons. The bitmap icon is BitmapIcon and the PNG image icon is ImageIcon (ferroui-controls-icons), with the check box setting ShowAsMonochrome. SVG images draw as vectors (ferroui-media-svg), but the SVG of the source is a remote address the gallery does not download (it makes no network requests for its pages): its button says so, which is what keeps the page partial. The glyphs need the source's icon fonts.",
       "examples": []
     },
     "InfoBar": {
@@ -2880,7 +2880,8 @@
         "samples/WinUIGallery/assets-manifest.json",
         "src/FerroUI.Controls/image.rs",
         "src/FerroUI.Base/media/imaging/bitmap.rs",
-        "src/FerroUI.Base/media/imaging/cropped_bitmap.rs"
+        "src/FerroUI.Base/media/imaging/cropped_bitmap.rs",
+        "src/FerroUI.Media.Svg/lib.rs"
       ],
       "tests": [
         {
@@ -2904,7 +2905,7 @@
           "name": "media_page_callbacks_do_not_keep_the_page_and_controls_alive"
         }
       ],
-      "notes": "All six original source compositions are represented with native Image controls and explicit adaptation states. Basic bitmap loading, rendering-size decode, all four Stretch options and fixed nine-grid drawings use existing native APIs. The SVG example remains pending with the original asset and an explicit unavailable-decoder diagnostic. All three animated GIF positions are static first-frame previews only; playback controls are disabled. BitmapImage URI lifecycle/events, generalized Image.NineGrid, SVG decoding, animated playback, exact pixels and host accessibility remain pending. Named test anchors describe the intended logical coverage; this entry asserts no successful execution record or full page, rendering, input or accessibility parity.",
+      "notes": "All six original source compositions are represented with native Image controls and explicit adaptation states. Basic bitmap loading, rendering-size decode, all four Stretch options and fixed nine-grid drawings use existing native APIs. The SVG example draws the original asset as vectors (ferroui-media-svg). All three animated GIF positions are static first-frame previews only; playback controls are disabled. BitmapImage URI lifecycle/events, generalized Image.NineGrid, animated playback, exact pixels and host accessibility remain pending. Named test anchors describe the intended logical coverage; this entry asserts no successful execution record or full page, rendering, input or accessibility parity.",
       "examples": [
         {
           "source": "WinUIGallery/Samples/Image/BasicImageLocalFile.txt",
@@ -2977,7 +2978,7 @@
         {
           "source": "WinUIGallery/Samples/Image/SvgImage.txt",
           "source_sha256": "db60168af9cb6fc84ac39c26e9b31280cb20726dfab6c7716beeece7ea9ab4cc",
-          "status": "pending",
+          "status": "ported",
           "target_control": "ImageExample5",
           "tests": [
             {
@@ -2985,7 +2986,7 @@
               "name": "image_page_preserves_all_six_compositions_and_marks_unavailable_decoders"
             }
           ],
-          "notes": "Pending: original MirrorPCConsent.svg bytes are retained, but the native host has no SVG image decoder. SvgImage remains empty and SvgImageDiagnostic explicitly explains the limitation; no raster substitute or implemented SVG rendering is claimed."
+          "notes": "The original MirrorPCConsent.svg is decoded by ferroui-media-svg and drawn as geometry through the drawing context (the GPU path of every backend), sharp at every scale, at the 328 by 164 size of its view box scaled to the source's height of 100. No raster substitute. Its paths, fills, strokes and clip are drawn; visual acceptance on each backend remains a validation step."
         },
         {
           "source": "WinUIGallery/Samples/Image/AnimatedGif.txt",
@@ -3039,8 +3040,9 @@
           "name": "Example5",
           "sample_definition": "WinUIGallery/Samples/Image/SvgImage.txt",
           "source_sha256": "db60168af9cb6fc84ac39c26e9b31280cb20726dfab6c7716beeece7ea9ab4cc",
-          "status": "pending",
-          "target_control": "ImageExample5"
+          "status": "ported",
+          "target_control": "ImageExample5",
+          "notes": "The original MirrorPCConsent.svg is decoded by ferroui-media-svg and drawn as geometry through the drawing context (the GPU path of every backend), sharp at every scale, at the 328 by 164 size of its view box scaled to the source's height of 100. No raster substitute. Its paths, fills, strokes and clip are drawn; visual acceptance on each backend remains a validation step."
         },
         {
           "index": 5,

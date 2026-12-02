@@ -306,6 +306,39 @@ fn converted_brush() -> Option<BoxedValue> {
 
 // --- Bitmap and icon converters --------------------------------------------
 
+/// With a decoder of vector images registered, an `.svg` reference converts to the image the
+/// decoder returns (`Rc<dyn IImage>`); a bitmap reference still loads as a bitmap.
+#[test]
+fn bitmap_converter_hands_svg_documents_to_the_vector_image_decoder() {
+    use ferroui_base::media::imaging::VectorImages;
+    use ferroui_base::media::{DrawingContext, IImage};
+    use ferroui_base::{Rect, Size};
+    struct Vector(usize);
+    impl IImage for Vector {
+        fn size(&self) -> Size {
+            Size::new(self.0 as f64, 1.0)
+        }
+        fn draw(&self, _context: &mut DrawingContext<'_>, _source: Rect, _destination: Rect) {}
+        fn as_any(&self) -> &dyn std::any::Any {
+            self
+        }
+    }
+    fn decode(bytes: &[u8]) -> std::io::Result<Rc<dyn IImage>> {
+        Ok(Rc::new(Vector(bytes.len())))
+    }
+    VectorImages::register(decode);
+    let path = std::env::temp_dir().join(format!("ferroui-vector-{}.svg", std::process::id()));
+    std::fs::write(&path, b"<svg/>").unwrap();
+    let uri = url::Url::from_file_path(&path).unwrap().to_string();
+    let converted = BitmapTypeConverter::new()
+        .convert_from(None, None, Some(&boxed(uri)))
+        .unwrap()
+        .unwrap();
+    let _ = std::fs::remove_file(&path);
+    let image = converted.downcast_ref::<Rc<dyn IImage>>().expect("an image");
+    assert_eq!(image.size(), Size::new(6.0, 1.0));
+}
+
 #[test]
 fn bitmap_and_icon_converters_report_assets_that_do_not_exist() {
     let scope = TestAssetLoader::new().install();

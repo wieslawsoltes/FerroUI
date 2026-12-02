@@ -1,0 +1,46 @@
+[package]
+name = "ferroui-media-svg"
+description = "SVG images for FerroUI: SVG documents drawn as vectors through the drawing context"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+homepage.workspace = true
+readme.workspace = true
+keywords.workspace = true
+categories.workspace = true
+# Unit tests live next to the code, not as integration test targets.
+autotests = false
+autobenches = false
+autoexamples = false
+
+[lib]
+path = "lib.rs"
+
+[dependencies]
+ferroui-base.workspace = true
+# The SVG document model: styles, `use` elements, units and (with `text`) text resolved into paths.
+# No system feature: the fonts of the system are the feature `system-fonts`, never on wasm32
+# (docs/binary-size.md, section 10, rule 4).
+usvg = { version = "0.50.0", default-features = false }
+
+[target.'cfg(not(target_arch = "wasm32"))'.dependencies]
+# The font database of usvg's text with the fonts of the system (usvg's `system-fonts`), for the
+# feature `system-fonts` on the desktop only: the features of the one `fontdb` unify.
+fontdb = { version = "0.24", optional = true, default-features = false, features = ["fs", "fontconfig"] }
+
+[dev-dependencies]
+ferroui-base = { workspace = true, features = ["testing"] }
+
+[features]
+# The text of an SVG document, shaped into paths (HarfRust, read-fonts: about 0.77 MB of code in
+# a browser module, #1549). Without it the text of a document draws nothing.
+text = ["usvg/text"]
+# The fonts of the system for that text, on the desktop. It has no effect on wasm32, where the
+# browser has no fonts of the system to read.
+system-fonts = ["text", "dep:fontdb"]
+
+# The group of the crate in the table of the README (docs/release.md).
+[package.metadata.release]
+group = "core"

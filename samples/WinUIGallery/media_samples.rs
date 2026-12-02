@@ -7,7 +7,8 @@
 //!
 //! The fixed-size NineGrid examples compose native CroppedBitmap, ImageDrawing,
 //! DrawingGroup and DrawingImage objects. No compatibility property is added to
-//! Image. SVG decoding and GIF playback remain visible pending features.
+//! Image. The SVG image is drawn as vectors (`ferroui-media-svg`); GIF playback remains a visible
+//! pending feature.
 
 use ferroui_base::animation::{PageSlide, SlideAxis, SignedDuration};
 use ferroui_base::layout::{HorizontalAlignment, VerticalAlignment};
@@ -176,6 +177,15 @@ fn wire_images(root: &Ref<Control>) {
             source,
             &mut errors,
         );
+    }
+    // The source's `<Image Source="/Assets/SampleMedia/MirrorPCConsent.svg" Height="100"/>`: the
+    // document drawn as geometry, sharp at every scale, with no raster substitute.
+    match crate::assets::load_svg(&format!("{MEDIA}MirrorPCConsent.svg")) {
+        Ok(image) => {
+            root.get_control::<Image>("SvgImage").set_source(Some(image));
+            root.get_control::<TextBlock>("SvgImageDiagnostic").set_is_visible(false);
+        }
+        Err(error) => errors.push(format!("MirrorPCConsent.svg: {error}")),
     }
     match decode_to_height(&format!("{MEDIA}treetops.jpg"), 100) {
         Ok(bitmap) => {

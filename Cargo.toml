@@ -31,6 +31,7 @@ members = [
     "src/FerroUI.Media.Video",
     "src/FerroUI.Media.Camera",
     "src/FerroUI.Media.Qr",
+    "src/FerroUI.Media.Svg",
     "src/FerroUI.Media.Controls",
     "src/FerroUI.Media.Video.Controls",
     "src/FerroUI.Media.Apple",
@@ -335,6 +336,7 @@ ferroui-media-camera-controls = { version = "=0.7.0-preview.1", path = "src/Ferr
 ferroui-media-qr = { version = "=0.7.0-preview.1", path = "src/FerroUI.Media.Qr", default-features = false }
 ferroui-media-qr-android = { version = "=0.7.0-preview.1", path = "src/FerroUI.Media.Qr.Android" }
 ferroui-media-qr-apple = { version = "=0.7.0-preview.1", path = "src/FerroUI.Media.Qr.Apple" }
+ferroui-media-svg = { version = "=0.7.0-preview.1", path = "src/FerroUI.Media.Svg" }
 # The Dock port (docs/porting/dock): its crates and the dependencies only it has.
 ferrodock-controls-recycling-model = { version = "=0.7.0-preview.1", path = "src/Dock/FerroDock.Controls.Recycling.Model" }
 ferrodock-controls-recycling-model-ferro = { version = "=0.7.0-preview.1", path = "src/Dock/FerroDock.Controls.Recycling.Model.Ferro" }

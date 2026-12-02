@@ -4,7 +4,8 @@ use super::type_converter::{service_provider_of, text_of, type_converter_markup}
 use super::{ITypeDescriptorContext, TypeConverter};
 use crate::{ServiceProviderExtensions, XamlLoadError};
 use ferroui_base::data::core::ValueType;
-use ferroui_base::media::imaging::Bitmap;
+use ferroui_base::media::imaging::{Bitmap, VectorImages};
+use ferroui_base::media::IImage;
 use ferroui_base::platform::IAssetLoader;
 use ferroui_base::utilities::{CultureInfo, UriExtensions, UriRef};
 use ferroui_base::{BoxedValue, FerroLocator, LocatorExtensions};
@@ -30,6 +31,30 @@ fn io_error(e: std::io::Error) -> XamlLoadError {
 }
 
 impl BitmapTypeConverter {
+    /// An SVG document (`.svg`) as a vector image, when a crate registered the decoder of vector
+    /// images ([`VectorImages`]); `None` for every other reference, which loads as a bitmap. The
+    /// reference resolves as a bitmap's does.
+    #[inline(never)]
+    fn load_vector(
+        context: Option<&Rc<dyn ITypeDescriptorContext>>,
+        s: &str,
+    ) -> Result<Option<Rc<dyn IImage>>, XamlLoadError> {
+        if VectorImages::decoder().is_none() || !VectorImages::is_vector_path(s) {
+            return Ok(None);
+        }
+        let uri = asset_uri(s)?;
+        let image = if let Some(path) = local_file_path(&uri) {
+            let mut file = std::fs::File::open(&path).map_err(io_error)?;
+            VectorImages::decode_stream(&mut file)
+        } else {
+            let assets = FerroLocator::current().get_required_service::<dyn IAssetLoader>();
+            let base_uri = service_provider_of(context).and_then(|sp| sp.get_context_base_uri());
+            let mut stream = assets.open(&uri, base_uri.as_ref()).map_err(io_error)?;
+            VectorImages::decode_stream(&mut *stream)
+        };
+        image.map(Some).map_err(io_error)
+    }
+
     pub(crate) fn load(context: Option<&Rc<dyn ITypeDescriptorContext>>, s: &str) -> Result<Bitmap, XamlLoadError> {
         let uri = asset_uri(s)?;
 
@@ -59,7 +84,13 @@ impl TypeConverter for BitmapTypeConverter {
         _culture: Option<&CultureInfo>,
         value: Option<&BoxedValue>,
     ) -> Result<Option<BoxedValue>, XamlLoadError> {
-        let bitmap: Rc<Bitmap> = Rc::new(Self::load(context, text_of(value)?)?);
+        let text = text_of(value)?;
+        // An SVG document is an image (`Rc<dyn IImage>`) that draws as vectors, not a bitmap: it
+        // can be the source of an image, not of an image brush or a bitmap property.
+        if let Some(image) = Self::load_vector(context, text)? {
+            return Ok(Some(Rc::new(image)));
+        }
+        let bitmap: Rc<Bitmap> = Rc::new(Self::load(context, text)?);
         Ok(Some(Rc::new(bitmap)))
     }
 }

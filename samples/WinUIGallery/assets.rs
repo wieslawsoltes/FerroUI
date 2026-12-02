@@ -29,3 +29,14 @@ pub(crate) fn load_bitmap(uri: &str) -> std::io::Result<Bitmap> {
     let mut stream = AssetLoader::open(&UriRef::from(uri), None)?;
     Bitmap::from_stream(&mut *stream)
 }
+
+/// An SVG asset as a vector image (`ferroui-media-svg`): drawn as geometry at every scale.
+pub(crate) fn load_svg(uri: &str) -> std::io::Result<std::rc::Rc<dyn ferroui_base::media::IImage>> {
+    register();
+    let uri = UriRef::parse_absolute(uri).map_err(|error| {
+        std::io::Error::new(std::io::ErrorKind::InvalidInput, error.to_string())
+    })?;
+    let mut stream = AssetLoader::open(&UriRef::from(uri), None)?;
+    let image = ferroui_media_svg::SvgImage::from_stream(&mut *stream)?;
+    Ok(std::rc::Rc::new(image))
+}

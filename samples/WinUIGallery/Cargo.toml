@@ -46,6 +46,8 @@ ferroui-media-camera.workspace = true
 ferroui-media-controls.workspace = true
 ferroui-media-video-controls.workspace = true
 ferroui-media-camera-controls.workspace = true
+# The SVG images of the Image and IconElement pages, drawn as vectors.
+ferroui-media-svg.workspace = true
 ferroui-base = { workspace = true }
 ferroui-controls = { workspace = true }
 ferroui-controls-color-picker = { workspace = true, features = ["document-assets"] }
