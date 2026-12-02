@@ -60,7 +60,7 @@ use ferroui_controls::{
 use crate::native_dialogs::GtkSystemDialog;
 use crate::x11_native_control_host::X11NativeControlHost;
 use ferroui_controls::platform::INativeControlHostImpl;
-use ferroui_dialogs::ManagedStorageProvider;
+use ferroui_controls::platform::managed_storage_fallback;
 use ferroui_freedesktop::dbus_system_dialog::ParentLeaseProvider;
 use ferroui_controls::platform::ITopLevelNativeMenuExporter;
 use ferroui_freedesktop::{
@@ -925,7 +925,7 @@ impl X11Window {
                 .upgrade()
                 .and_then(|window| window.input_root.borrow().clone())
                 .and_then(|input_root| input_root.focus_root().cast::<TopLevel>())
-                .map(|tl| Rc::new(ManagedStorageProvider::new(Some(&tl), None)) as Rc<dyn IStorageProvider>);
+                .map(|tl| managed_storage_fallback(&tl));
             Box::pin(std::future::ready(provider))
         })]));
         *window.storage_provider.borrow_mut() = Some(storage_provider);
@@ -2102,6 +2102,12 @@ impl ITopLevelImpl for X11Window {
 
     fn point_to_screen(&self, point: Point) -> PixelPoint {
         self.mode.point_to_screen(self, point)
+    }
+
+    fn client_to_screen_transform(&self) -> Option<ferroui_base::Matrix> {
+        let origin = self.mode.point_to_screen(self, Point::default());
+        let scale = self.scaling();
+        Some(ferroui_base::Matrix::new(scale, 0.0, 0.0, scale, f64::from(origin.x), f64::from(origin.y)))
     }
 
     fn set_cursor(&self, cursor: Option<Rc<dyn ICursorImpl>>) {
