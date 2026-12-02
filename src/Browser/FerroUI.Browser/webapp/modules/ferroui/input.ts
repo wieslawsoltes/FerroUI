@@ -473,6 +473,16 @@ export class InputHelper {
 
     private static readonly handledDeleteKeys = new WeakSet<EventTarget>();
 
+    // Not in the original, which passes the key of the event as it is. A key pressed while the
+    // input method composes belongs to the input method: the Enter or Space that picks a
+    // candidate, the arrows that move through them. Chrome and Firefox report "Process" for it on
+    // some systems and the literal key on others (macOS), with `isComposing` set. The framework
+    // gets "Process" (`Key::ImeProcessed`, with the physical key in `code`) in both cases, so a
+    // shortcut of the application on Enter does not run while a candidate is picked.
+    private static keyOf(args: KeyboardEvent): string {
+        return args.isComposing ? "Process" : args.key;
+    }
+
     public static subscribeKeyEvents(element: HTMLInputElement, topLevelId: number) {
         // Differs from the original, which awaits the answer of the framework and prevents the
         // default action afterwards: the answer is synchronous, so that the decision is made while
@@ -485,7 +495,7 @@ export class InputHelper {
             this.pasteKeyDown = pasteShortcut ? args : undefined;
             try {
                 const handled: boolean =
-                    FerroExports.InputHelper?.OnKeyDown(topLevelId, args.code, args.key, this.getModifiers(args)) ?? false;
+                    FerroExports.InputHelper?.OnKeyDown(topLevelId, args.code, this.keyOf(args), this.getModifiers(args)) ?? false;
                 // A browser that reports a delete key with the input method code keeps its
                 // default action, which arrives as a delete input event after this key has
                 // already deleted.
@@ -507,7 +517,7 @@ export class InputHelper {
         const keyUpHandler = (args: KeyboardEvent) => {
             this.handledDeleteKeys.delete(element);
             const handled: boolean =
-                FerroExports.InputHelper?.OnKeyUp(topLevelId, args.code, args.key, this.getModifiers(args)) ?? false;
+                FerroExports.InputHelper?.OnKeyUp(topLevelId, args.code, this.keyOf(args), this.getModifiers(args)) ?? false;
             if (this.shouldPreventDefault(args, handled)) {
                 args.preventDefault();
             }
