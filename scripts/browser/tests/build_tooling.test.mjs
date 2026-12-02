@@ -667,3 +667,112 @@ test("cached reports and GitHub outputs are byte-for-byte identical to uncached 
     assert.match(warm.stderr, /0 computed/);
     assert.doesNotMatch(warm.stdout, /module\.js\.map/);
 });
+
+// Brotli packaging (#1550, scripts/browser/brotli-site.mjs). The decoder is copied from a directory of
+// fixture files: building it needs cargo, which the brotli decoder test covers.
+function brotliFixture(t, { both = false } = {}) {
+    const root = fs.mkdtempSync(path.join(os.tmpdir(), "ferroui-brotli-site-"));
+    t.after(() => fs.rmSync(root, { recursive: true, force: true }));
+    const site = path.join(root, "site");
+    const decoder = path.join(root, "decoder");
+    fs.mkdirSync(decoder);
+    fs.writeFileSync(path.join(decoder, "ferroui-brotli.wasm"), Buffer.from([0, 97, 115, 109, 1, 0, 0, 0]));
+    fs.writeFileSync(path.join(decoder, "ferroui-brotli.js"), "export {};\n");
+    fs.writeFileSync(path.join(decoder, "ferroui-brotli.LICENSE.txt"), "licence\n");
+    fs.mkdirSync(site);
+    const module = Buffer.concat([Buffer.from([0, 97, 115, 109, 1, 0, 0, 0]), Buffer.from("a module body ".repeat(5000))]);
+    fs.writeFileSync(path.join(site, "app.wasm"), module);
+    fs.writeFileSync(path.join(site, "app.js"), "fetch(new URL(\"app.wasm\", import.meta.url));\n");
+    fs.writeFileSync(path.join(site, "ferroui-loader.js"), "export function loadModule() {}\n");
+    fs.writeFileSync(path.join(site, "main.js"), "import { loadModule } from \"./ferroui-loader.js\";\n");
+    const preload = both ? "" : "    <link rel=\"preload\" href=\"./app.wasm\" as=\"fetch\" type=\"application/wasm\" crossorigin />\n";
+    const marker = both ? "    <meta name=\"ferroui-modules\" content='{\"threads\":\"./threads/\",\"wasm\":\"app.wasm\"}'>\n" : "";
+    fs.writeFileSync(path.join(site, "index.html"), `<html>\n<head>\n    <link rel="modulepreload" href="./app.js" />\n${preload}${marker}</head>\n<body></body>\n</html>\n`);
+    let threaded;
+    if (both) {
+        fs.mkdirSync(path.join(site, "threads"));
+        threaded = Buffer.concat([module, Buffer.from("with threads")]);
+        fs.writeFileSync(path.join(site, "threads/app.wasm"), threaded);
+        fs.writeFileSync(path.join(site, "threads/app.js"), "fetch(new URL(\"app.wasm\", import.meta.url));\n");
+    }
+    return { root, site, decoder, module, threaded };
+}
+
+const packageBrotli = (f, ...flags) => spawnSync(process.execPath, [path.join(scripts, "brotli-site.mjs"), f.site, "--decoder", f.decoder, "--quality", "5", ...flags], { encoding: "utf8" });
+const encodingMarker = (site) => JSON.parse(/<meta name="ferroui-wasm-encoding" content='([^']*)'>/.exec(fs.readFileSync(path.join(site, "index.html"), "utf8"))[1]);
+
+test("brotli packaging writes the .wasm.br, the decoder and the marker, and rewrites the preload", t => {
+    const f = brotliFixture(t);
+    const result = packageBrotli(f);
+    assert.equal(result.status, 0, result.stderr);
+    assert.ok(!fs.existsSync(path.join(f.site, "app.wasm")), "the plain module is removed");
+    assert.ok(zlib.brotliDecompressSync(fs.readFileSync(path.join(f.site, "app.wasm.br"))).equals(f.module));
+    for (const name of ["ferroui-brotli.wasm", "ferroui-brotli.js", "ferroui-brotli.LICENSE.txt"]) assert.ok(fs.existsSync(path.join(f.site, name)), name);
+    const marker = encodingMarker(f.site);
+    assert.equal(marker.encoding, "br");
+    assert.deepEqual(Object.keys(marker.modules), ["app.wasm"]);
+    assert.equal(marker.modules["app.wasm"].bytes, f.module.length);
+    assert.equal(marker.modules["app.wasm"].raw, false);
+    assert.match(marker.modules["app.wasm"].hash, /^[0-9a-f]{16}$/);
+    const page = fs.readFileSync(path.join(f.site, "index.html"), "utf8");
+    assert.match(page, /<link rel="preload" href="\.\/app\.wasm\.br" as="fetch" crossorigin \/>/);
+    assert.doesNotMatch(page, /application\/wasm/);
+    assert.doesNotMatch(page, /href="\.\/app\.wasm"/);
+    // Packaged once.
+    const again = packageBrotli(f);
+    assert.notEqual(again.status, 0);
+    assert.match(again.stderr, /packaged with brotli already/);
+});
+
+test("brotli packaging keeps the plain module with --keep-raw-wasm, and the hash follows the module", t => {
+    const f = brotliFixture(t);
+    assert.equal(packageBrotli(f, "--keep-raw-wasm").status, 0);
+    assert.ok(fs.existsSync(path.join(f.site, "app.wasm")));
+    assert.equal(encodingMarker(f.site).modules["app.wasm"].raw, true);
+    const g = brotliFixture(t);
+    fs.appendFileSync(path.join(g.site, "app.wasm"), "changed");
+    assert.equal(packageBrotli(g).status, 0);
+    assert.notEqual(encodingMarker(g.site).modules["app.wasm"].hash, encodingMarker(f.site).modules["app.wasm"].hash);
+});
+
+test("brotli packaging of a site with both modules packages both", t => {
+    const f = brotliFixture(t, { both: true });
+    const result = packageBrotli(f);
+    assert.equal(result.status, 0, result.stderr);
+    assert.deepEqual(Object.keys(encodingMarker(f.site).modules).sort(), ["app.wasm", "threads/app.wasm"]);
+    assert.ok(zlib.brotliDecompressSync(fs.readFileSync(path.join(f.site, "threads/app.wasm.br"))).equals(f.threaded));
+    assert.ok(!fs.existsSync(path.join(f.site, "threads/app.wasm")));
+});
+
+test("brotli packaging refuses a host page that does not load its module through the loader", t => {
+    const f = brotliFixture(t);
+    fs.writeFileSync(path.join(f.site, "main.js"), "import createRuntime from \"./app.js\";\n");
+    const result = packageBrotli(f);
+    assert.notEqual(result.status, 0);
+    assert.match(result.stderr, /imports ferroui-loader\.js/);
+    assert.ok(fs.existsSync(path.join(f.site, "app.wasm")), "nothing is changed");
+});
+
+test("the sizes report gives the bytes on the wire of a brotli site", t => {
+    const f = brotliFixture(t);
+    assert.equal(packageBrotli(f).status, 0);
+    const githubOutput = path.join(f.root, "out");
+    const result = spawnSync(process.execPath, [path.join(scripts, "module-sizes.mjs"), f.site, "--no-cache", "--github-output", githubOutput], { encoding: "utf8" });
+    assert.equal(result.status, 0, result.stderr);
+    assert.match(result.stdout, /Bytes on the wire of each WebAssembly module/);
+    assert.match(result.stdout, /\| `app\.wasm` \|.*`app\.wasm\.br`, and the decoder with gzip/);
+    const outputs = Object.fromEntries(fs.readFileSync(githubOutput, "utf8").trim().split("\n").map((line) => line.split("=")));
+    assert.equal(Number(outputs.wasm_raw_bytes), f.module.length);
+    assert.equal(Number(outputs.wasm_gzip_bytes), zlib.gzipSync(f.module, { level: 9 }).length);
+    const decoderGzip = ["ferroui-brotli.wasm", "ferroui-brotli.js"].reduce((sum, name) => sum + zlib.gzipSync(fs.readFileSync(path.join(f.site, name)), { level: 9 }).length, 0);
+    assert.equal(Number(outputs.wasm_wire_bytes), fs.statSync(path.join(f.site, "app.wasm.br")).size + decoderGzip);
+    assert.equal(outputs.wasm_wire_max_bytes, outputs.wasm_wire_bytes);
+});
+
+test("combining refuses sites packaged with brotli", t => {
+    const f = brotliFixture(t);
+    assert.equal(packageBrotli(f).status, 0);
+    const result = spawnSync(process.execPath, [path.join(scripts, "combine-site.mjs"), f.site, f.site, path.join(f.root, "both")], { encoding: "utf8" });
+    assert.notEqual(result.status, 0);
+    assert.match(result.stderr, /packaged with brotli/);
+});

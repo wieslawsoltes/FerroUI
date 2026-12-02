@@ -4308,6 +4308,18 @@
     ]
   },
   {
+    "name": "ColorPickerFluentTheme",
+    "namespace": "https://github.com/ferroui",
+    "documentation": "ColorPickerFluentTheme",
+    "base": "Styles",
+    "constructible": true,
+    "properties": {},
+    "namespace_aliases": [
+      "using:FerroUI.Controls",
+      "clr-namespace:FerroUI.Controls;assembly=FerroUI.Controls.ColorPicker"
+    ]
+  },
+  {
     "name": "ColorPreviewer",
     "namespace": "https://github.com/ferroui",
     "documentation": "ferroui_controls_color_picker::primitives::ColorPreviewer",
@@ -38527,6 +38539,18 @@
     "namespace_aliases": [
       "using:FerroUI.Controls.Primitives",
       "clr-namespace:FerroUI.Controls.Primitives;assembly=FerroUI.Controls.TreeDataGrid"
+    ]
+  },
+  {
+    "name": "TreeDataGridFluentTheme",
+    "namespace": "https://github.com/ferroui",
+    "documentation": "TreeDataGridFluentTheme",
+    "base": "Styles",
+    "constructible": true,
+    "properties": {},
+    "namespace_aliases": [
+      "using:FerroUI.Controls",
+      "clr-namespace:FerroUI.Controls;assembly=FerroUI.Controls.TreeDataGrid"
     ]
   },
   {

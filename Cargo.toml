@@ -153,6 +153,7 @@ members = [
     "src/FerroUI.FreeDesktop",
     "src/Android/FerroUI.Android",
     "src/Browser/FerroUI.Browser",
+    "src/Browser/FerroUI.Browser.Brotli",
     "src/Headless/FerroUI.Headless",
     "src/Headless/FerroUI.Headless.Vnc",
     "src/FerroUI",

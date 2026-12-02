@@ -78,8 +78,12 @@ jobs:
       - name: Windows build settings
         if: runner.os == 'Windows'
         run: echo "BINDGEN_EXTRA_CLANG_ARGS=-D_ALLOW_COMPILER_AND_STL_VERSION_MISMATCH" >> "$GITHUB_ENV"
+      # With the SVG icons, whose decoder and its tests are behind the feature `svg-icons`; the
+      # browser sample builds the crate without it (#1549, item 4).
       - name: Test the libraries and their consumers
-        run: ${{ matrix.wrapper }} cargo test --locked --no-fail-fast
+        run: ${{ matrix.wrapper }} cargo test --locked --no-fail-fast --features ferroribbon/svg-icons
+      - name: The library without SVG icons (the default)
+        run: ${{ matrix.wrapper }} cargo check --locked -p ferroribbon
       # The browser's text services (src/FerroRibbon.Platform/browser_text.js) against the parity
       # table of the desktop backend (tests/fixtures/browser-text-parity.json): in JavaScriptCore
       # with the system's ICU data on macOS, and the collation in Node.js on Linux, whose ICU data

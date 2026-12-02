@@ -4,6 +4,7 @@
 #   scripts/build-browser.sh <application> [--debug | --debug-symbols | --unwind] [--out <directory>] [--threads | --both]
 #                            [--features <list>] [--no-default-features]
 #                            [--webapp-prebuilt | --reuse-webapp] [--editor-messages <file>]
+#                            [--brotli [--brotli-quality <1..11>] [--keep-raw-wasm]]
 #
 # <application> is either an example of the browser crate (src/Browser/FerroUI.Browser/examples/
 # <application>, with its host page in wwwroot/) or a binary package of the workspace with its host
@@ -83,6 +84,16 @@
 # that site chooses the module at run time (the loader; docs/porting/browser-render-worker.md,
 # "B2.8"). This is the site to publish: a module built with threads cannot start in a page that is
 # not cross-origin isolated or in a browser that cannot render from a worker.
+#
+# --brotli (opt-in, #1550) packages the site for a static host that compresses with gzip only, such
+# as GitHub Pages: each WebAssembly module is written as `<module>.wasm.br` (brotli, about a third
+# smaller on the wire than gzip), which the loader of the page decodes while it downloads
+# (scripts/browser/brotli-site.mjs, which says what changes in the site; the decoder is built from
+# src/Browser/FerroUI.Browser.Brotli for wasm32-unknown-unknown, a target scripts/browser/setup.sh
+# adds). --brotli-quality sets the quality (default 11), and --keep-raw-wasm keeps the plain `.wasm`
+# beside it, as a fallback and for measuring both. With --both the two sites are built as usual and
+# the composed site is packaged. A host that negotiates brotli itself should get the site without
+# the option (docs/apps.md).
 set -euo pipefail
 
 APPLICATION=""
@@ -96,6 +107,9 @@ REUSE_WEBAPP=""
 EDITOR_MESSAGES=""
 DEBUG_SYMBOLS=""
 NO_DEFAULT_FEATURES=""
+BROTLI=""
+BROTLI_QUALITY="11"
+KEEP_RAW_WASM=""
 while [ $# -gt 0 ]; do
   case "$1" in
     --debug) PROFILE="debug";;
@@ -109,15 +123,29 @@ while [ $# -gt 0 ]; do
     --webapp-prebuilt) WEBAPP_PREBUILT="1";;
     --reuse-webapp) REUSE_WEBAPP="1";;
     --editor-messages) shift; EDITOR_MESSAGES="$1";;
+    --brotli) BROTLI="1";;
+    --brotli-quality) shift; BROTLI_QUALITY="${1:-}";;
+    --keep-raw-wasm) KEEP_RAW_WASM="1";;
     -*) echo "unknown option: $1" >&2; exit 2;;
     *) APPLICATION="$1";;
   esac
   shift
 done
 if [ -z "$APPLICATION" ]; then
-  echo "usage: scripts/build-browser.sh <application> [--debug | --debug-symbols | --unwind] [--out <directory>] [--threads | --both] [--features <list>] [--no-default-features] [--webapp-prebuilt | --reuse-webapp] [--editor-messages <file>]" >&2
+  echo "usage: scripts/build-browser.sh <application> [--debug | --debug-symbols | --unwind] [--out <directory>] [--threads | --both] [--features <list>] [--no-default-features] [--webapp-prebuilt | --reuse-webapp] [--editor-messages <file>] [--brotli [--brotli-quality <1..11>] [--keep-raw-wasm]]" >&2
   exit 2
 fi
+case "$BROTLI_QUALITY" in
+  [1-9]|10|11) ;;
+  *) echo "--brotli-quality takes a quality from 1 to 11: $BROTLI_QUALITY" >&2; exit 2;;
+esac
+if [ -z "$BROTLI" ] && { [ -n "$KEEP_RAW_WASM" ] || [ "$BROTLI_QUALITY" != "11" ]; }; then
+  echo "--brotli-quality and --keep-raw-wasm go with --brotli" >&2
+  exit 2
+fi
+# The options of scripts/browser/brotli-site.mjs.
+BROTLI_OPTIONS=(--quality "$BROTLI_QUALITY")
+[ -n "$KEEP_RAW_WASM" ] && BROTLI_OPTIONS+=(--keep-raw-wasm)
 case "$FEATURES" in
   *[!A-Za-z0-9_,-]*) echo "--features takes a list of feature names separated by commas: $FEATURES" >&2; exit 2;;
 esac
@@ -177,8 +205,14 @@ if [ -n "$BOTH" ]; then
   # refuses to replace a directory it does not recognise. A directory given with --out is left to
   # that check.
   [ -z "$OUT" ] && rm -rf "$TARGET_DIR/browser-both$SITE_SUFFIX/$APPLICATION"
-  exec node "$ROOT/scripts/browser/combine-site.mjs" "$TARGET_DIR/browser$SITE_SUFFIX/$APPLICATION" \
+  node "$ROOT/scripts/browser/combine-site.mjs" "$TARGET_DIR/browser$SITE_SUFFIX/$APPLICATION" \
     "$TARGET_DIR/browser-threads$SITE_SUFFIX/$APPLICATION" "${OUT:-$TARGET_DIR/browser-both$SITE_SUFFIX/$APPLICATION}"
+  if [ -n "$BROTLI" ]; then
+    echo "== brotli"
+    CARGO_TARGET_DIR="$TARGET_DIR" node "$ROOT/scripts/browser/brotli-site.mjs" \
+      "${OUT:-$TARGET_DIR/browser-both$SITE_SUFFIX/$APPLICATION}" "${BROTLI_OPTIONS[@]}"
+  fi
+  exit 0
 fi
 if [ -n "$THREADS" ]; then
   BUILD_DIR="$TARGET_DIR/threads"
@@ -500,5 +534,35 @@ node -e 'const fs = require("fs"), path = require("path");
   for (const dir of dirs) if (fs.existsSync(dir)) console.log(dir);' "$MESSAGES" | while read -r SITE_FILES; do
   cp -R "$SITE_FILES"/. "$OUT"/
 done
+# Asset files the loader registers before the application starts (#1549): the asset lists of the
+# site that say `"loader": true` (ferroui-fonts-inter with its feature `separate-assets`) are named
+# in the host page, `<meta name="ferroui-assets" content='[...]'>`, which
+# scripts/browser/threads/ferroui-loader.js reads. A site without such a list is unchanged.
+node -e 'const fs = require("fs"), path = require("path");
+  const out = process.argv[1], assets = path.join(out, "assets");
+  if (!fs.existsSync(assets)) process.exit(0);
+  const lists = [];
+  for (const name of fs.readdirSync(assets).filter((name) => name.endsWith(".json")).sort()) {
+    let list;
+    try { list = JSON.parse(fs.readFileSync(path.join(assets, name), "utf8")); } catch { continue; }
+    if (list?.loader !== true || typeof list.assembly !== "string" || typeof list.directory !== "string" || !Array.isArray(list.startup)) continue;
+    lists.push({ assembly: list.assembly, directory: list.directory, files: list.startup });
+  }
+  if (lists.length === 0) process.exit(0);
+  const page = path.join(out, "index.html");
+  if (!fs.existsSync(page)) throw new Error(`${page}: no host page to name the asset files of the site in`);
+  const html = fs.readFileSync(page, "utf8");
+  if (html.includes("name=\"ferroui-assets\"")) throw new Error(`${page} names asset files already`);
+  const content = JSON.stringify(lists).replaceAll("&", "&amp;").replaceAll("\x27", "&#39;");
+  const at = html.indexOf("</head>");
+  if (at < 0) throw new Error(`${page} has no </head>`);
+  fs.writeFileSync(page, `${html.slice(0, at)}    <meta name="ferroui-assets" content=\x27${content}\x27>\n  ${html.slice(at)}`);
+  console.log(`asset files the loader registers: ${lists.map((list) => `${list.assembly} (${list.files.length})`).join(", ")}`);' "$OUT"
+# Brotli packaging (#1550): the module as `.wasm.br`, the decoder, the marker the loader reads and the
+# preload of the module rewritten. The decoder is built into the target directory of the build.
+if [ -n "$BROTLI" ]; then
+  echo "== brotli"
+  CARGO_TARGET_DIR="$TARGET_DIR" node "$ROOT/scripts/browser/brotli-site.mjs" "$OUT" "${BROTLI_OPTIONS[@]}"
+fi
 ls -la "$OUT"
 echo "site written to $OUT"

@@ -1429,6 +1429,81 @@ The gate counts instead of timing, because the time of a switch in headless Chro
 
 The test runs in the browser job of every pull request (`ci.yml`), for both modules in `browser.yml`, and in `pages.yml` before the site is published: a site over its budget is not deployed. A module built with threads is measured with its frames drawn on the thread of the page (`RenderThread=false`), since the probe does not see the context of a worker. After a deployment the published site is checked with the same test and its address (`...?Threads=false`).
 
+## 24. Brotli sites on gzip-only hosts (2026-12-02, #1550)
+
+GitHub Pages compresses every response with gzip and never with brotli (section 19, "What GitHub Pages serves"). Brotli at quality 11 is about a third smaller than gzip for a WebAssembly module. `scripts/build-browser.sh --brotli` (opt-in) therefore lets the site carry the brotli file itself, and the page decodes it. A host that negotiates `Content-Encoding: br` itself (Cloudflare Pages, Netlify, most CDNs) gets the same bytes on the wire from the plain `.wasm` without any of this, and keeps the browser's own caching: such a site should be built without the option (docs/apps.md, section 6).
+
+### How a brotli site works
+
+| Piece | What it does |
+|---|---|
+| `src/Browser/FerroUI.Browser.Brotli` (`ferroui-browser-brotli`, not published) | The decoder: `brotli-decompressor` 5.0.3 (BSD-3-Clause or MIT) behind seven C functions, built for `wasm32-unknown-unknown` with the `browser` profile and symbols stripped. 196.9 kB, 89.7 kB with gzip, no imports. Its interface is a stream: chunks in, chunks out, the result codes `NeedsMoreInput`, `NeedsMoreOutput`, `ResultSuccess` and `ResultFailure`. |
+| `ferroui-brotli.js` (next to the crate) | Wraps the module: `BrotliDecStream.dec(input, outputSize)`, one instance per stream (its memory goes with it), a `TransformStream` with 256 kB output chunks, a whole-buffer `decompress`, and `decodeStream`, which uses the browser's brotli `DecompressionStream` where `new DecompressionStream("brotli")` works (detected at run time; Node.js 24 has it, Chrome 158 does not). Errors name what failed: not brotli, bytes after the end, a truncated stream. |
+| `scripts/browser/brotli-decoder.mjs <dir>` | Builds the decoder (`scripts/browser/setup.sh` adds the target) and writes `ferroui-brotli.wasm`, `ferroui-brotli.js` and `ferroui-brotli.LICENSE.txt` (the notice of the decoding library) into a directory. |
+| `scripts/browser/brotli-site.mjs <site>` | The packaging that `--brotli` runs: each module becomes `<module>.wasm.br` (Node's zlib, quality 11, a 16 MB window), checked by decoding it again; the plain `.wasm` is removed unless `--keep-raw-wasm`; the decoder is added; the host page gets `<meta name="ferroui-wasm-encoding" content='{"encoding":"br","modules":{"<name>.wasm":{"hash":"...","bytes":N,"raw":false}}}'>` (the hash is the first 16 hex digits of the SHA-256 of the module) and its preload of the module is rewritten to the `.wasm.br` file. With `--both` the composed site is packaged (`combine-site.mjs` refuses packaged sites). It refuses a site whose host page does not load its module through `ferroui-loader.js`. |
+| `ferroui-loader.js` | Reads the marker. `loadModule` starts the download of the `.wasm.br` file and the decoder together with the import of the script of the module, and `createRuntime` gives Emscripten an `instantiateWasm` that feeds the decoded stream to `WebAssembly.instantiateStreaming`, so compiling overlaps the download and the decode (the whole buffer where fetch has no streams). The compiled module goes to Emscripten with the instance and from there to the web workers of a module with threads: nothing is downloaded or decoded twice. A failure rejects `createRuntime` with an error that names the file; a site that kept the plain `.wasm` falls back to it with a warning. `withSiteModule(createRuntime, script)` does the same for a page that imports its module script itself (`thread_spawn`, `render_worker_clear`). `globalThis.ferrouiModule.wasm` says what was done (`encoding`, `decoder`, `source`, `via`). |
+| Cache Storage and `ferroui-sw.js` | A module compiled from a response the page builds is compiled again at every visit, and the `.wasm.br` would be decoded again. The loader keeps the decoded module in the cache `ferroui-modules` under the address of the `.wasm` file, with the hash in `x-ferroui-module-hash`, written from a second branch of the decoded stream while it compiles. A later visit with the same hash compiles the kept module: nothing is downloaded or decoded. Where the service worker of the site controls the page (every threaded site on a host without headers), the module is fetched through it and it answers from the cache with the response as it is, so the browser's code cache applies. A new build has another hash and replaces the entry. |
+| `scripts/browser/module-sizes.mjs` | Decodes a `.wasm.br` to measure the module and ends with the bytes on the wire of each module (`wasm_wire_bytes`, `wasm_wire_max_bytes`); the Pages budget checks the larger module of the published site on the wire. |
+
+Tests: the unit tests of the crate; `scripts/browser/tests/brotli_decoder.test.mjs` (byte for byte on the catalog module, sizes, throughput, failures, the native path); `build_tooling.test.mjs` (packaging); `scripts/browser/tests/brotli_site.test.mjs` (decoded in the page, the decoder module forced, no `TransformStream`, a second visit, a new build, a truncated file, the fallback to a kept plain file); and `control_catalog.test.mjs`, `site_loader.test.mjs`, `thread_spawn.test.mjs` and the smoke run on brotli copies of the sites in `browser.yml`.
+
+### Sizes
+
+| ControlCatalog module (a local build of main, 2026-11-30) | MB |
+|---|---:|
+| raw | 44.32 |
+| gzip -9 | 15.79 |
+| brotli 11, 4 MB window (Node's default) | 10.57 |
+| brotli 11, 16 MB window (what `--brotli` writes) | **10.16** |
+| decoder module and script with gzip (only without a native brotli `DecompressionStream`) | 0.09 |
+
+The catalog module of the measurement run below (CI, the head of this work) is 42.51 MB raw, 14.82 MB with gzip -9 and 9.68 MB packaged (34.6 % less).
+
+Decoding the 10.16 MB in 64 kB chunks takes 215 ms with the decoder module in Node.js 24 on an Apple silicon Mac (206 MB/s) and 155 ms with Node's native `DecompressionStream` (285 MB/s).
+
+### Measurements
+
+Method (#1551): `scripts/browser/brotli-measure.mjs`, which runs `scripts/browser/first-frame.mjs --pages` (every file compressed with gzip on the fly and `cache-control: max-age=600` with an ETag, as GitHub Pages serves it) on the site as it is and on the same site packaged with `brotli-site.mjs`, at 10, 50 and 200 Mbit/s with 20 ms of latency (Chrome's network emulation) and unthrottled on the local connection. A first visit is a fresh browser profile; a second visit is the same profile after a first visit and five seconds for the caches to be written, in a new session. Median of three loads per cell; the first frame is the one the module reports; MB is what the server sent up to it, the document included (for the site with threads, both loads of the page that isolates itself through its service worker). Browser workflow run 46775511548 (input `brotli-measurement`, the ControlCatalog of main of 2026-12-01 with this work), GitHub `ubuntu-latest` (4 vCPU), headless Chrome 158 with WebGL on SwiftShader, no native brotli `DecompressionStream` in that Chrome, so the decoder module decoded. The module: 42.51 MB raw, 14.82 MB with gzip -9, 9.68 MB as `.wasm.br`; on the runner the decoder module decodes it at 102 MB/s in Node.js (418 ms) and Node's native decoder at 142 MB/s.
+
+Without threads (the module on the thread of the page):
+
+| Network | Visit | gzip: MB | gzip: first frame | brotli: MB | brotli: first frame | brotli - gzip |
+|---|---|---:|---:|---:|---:|---:|
+| 10 Mbit/s | first | 16.62 | 13,858 ms | 11.55 | 9,817 ms | **-4,041 ms** |
+| 50 Mbit/s | first | 16.67 | 3,854 ms | 11.55 | 2,821 ms | **-1,033 ms** |
+| 200 Mbit/s | first | 16.62 | 1,977 ms | 11.55 | 1,400 ms | **-577 ms** |
+| unthrottled | first | 16.62 | 690 ms | 11.55 | 860 ms | +171 ms |
+| 10 Mbit/s | second | 0 | 833 ms | 0 | 583 ms | -250 ms |
+| 50 Mbit/s | second | 0 | 624 ms | 0 | 592 ms | -32 ms |
+| 200 Mbit/s | second | 0 | 619 ms | 0 | 662 ms | +43 ms |
+| unthrottled | second | 0 | 669 ms | 0 | 625 ms | -44 ms |
+
+With threads (the render thread draws; the site isolates itself through its service worker, as on Pages):
+
+| Network | Visit | gzip: MB | gzip: first frame | brotli: MB | brotli: first frame | brotli - gzip |
+|---|---|---:|---:|---:|---:|---:|
+| 10 Mbit/s | first | 16.63 | 13,960 ms | 11.67 | 9,957 ms | **-4,003 ms** |
+| 50 Mbit/s | first | 16.68 | 4,128 ms | 11.61 | 3,027 ms | **-1,101 ms** |
+| 200 Mbit/s | first | 16.58 | 2,327 ms | 11.61 | 1,780 ms | **-547 ms** |
+| unthrottled | first | 16.68 | 1,209 ms | 11.61 | 1,408 ms | +199 ms |
+| 10 Mbit/s | second | 0 | 1,116 ms | 0 | 816 ms | -300 ms |
+| 50 Mbit/s | second | 0 | 924 ms | 0 | 831 ms | -93 ms |
+| 200 Mbit/s | second | 0 | 915 ms | 0 | 814 ms | -101 ms |
+| unthrottled | second | 0 | 854 ms | 0 | 801 ms | -53 ms |
+
+What the numbers say:
+
+- **First visit.** Brotli sends 5.07 MB less (30.5 %) and gives the earlier first frame at every throttled speed: about 4 s earlier at 10 Mbit/s, 1 s at 50 Mbit/s and 0.55 s at 200 Mbit/s, without and with threads. The decode runs while the bytes arrive and the compiler takes the decoded chunks as they come, so its cost hides behind the download until the network is faster than the decoder.
+- **The crossover.** On an unthrottled local connection, where the download takes no time, the decode is the cost: 171 ms (without threads) and 199 ms (with threads) later on the 4-vCPU runner. The crossover is above 200 Mbit/s, on a connection that delivers the module faster than the decoder decodes it (about 100 MB/s, 800 Mbit/s of decoded bytes, on the runner). On an Apple silicon Mac, where the decoder is twice as fast, brotli stayed ahead at 400 Mbit/s (-43 ms) and 1,000 Mbit/s (-84 ms) and was even unthrottled (-11 ms), median of three loads each.
+- **Second visit.** The kept module (#1555) makes a second visit as fast or faster than the gzip site, which compiles from the HTTP cache with the code cache: 30 to 300 ms earlier, except one cell within the spread of its loads (+43 ms at 200 Mbit/s without threads: 875, 662 and 649 ms). Before the module was kept, a second visit decoded it again and was about 140 ms later than gzip (local measurement of #1554).
+
+Decision (#1556): FerroUI's own Pages site, the ControlCatalog with both modules, is published packaged with brotli (`pages.yml`: `build-browser.sh control-catalog-browser --both --brotli`). The gain on any connection a visitor is likely to have outweighs the 0.2 s it costs on a connection faster than about 200 Mbit/s on a slow processor. Applications keep brotli off by default (`browser-brotli` of `app.yml`, docs/apps.md); the application sites of the organization with a module of several megabytes gain in the same way and can turn it on once their FerroUI submodule has this work.
+
+### Not done
+
+- Brotli packaging of the asset files of a site (fonts, images): they are a small part of a catalog visit (section 19) and are fetched on demand.
+- A service worker for a site without threads only to get the code cache of a kept module: the kept module is compiled from the response of the page there.
+
 ## Owner decision (2026-10-04)
 
 Proceed as recommended: `wasm32-unknown-emscripten` with the Skia backend first (Ganesh/WebGL2 and raster paths kept in `FerroUI.Skia` next to Graphite/Metal), Vello on `wasm32-unknown-unknown` second.
