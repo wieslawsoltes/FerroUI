@@ -350,6 +350,13 @@ impl ProGpuDevice {
         self.queue
     }
 
+    /// Raw `(instance, device, queue)` handles as `usize` for a background worker thread that
+    /// creates its own `progpu_native_engine` on this device while the device stays alive.
+    #[cfg(target_os = "macos")]
+    pub(crate) fn raw_handles(&self) -> (usize, usize, usize) {
+        (self.instance as usize, self.device as usize, self.queue as usize)
+    }
+
     /// Creates a texture of `RGBA8Unorm` that can be rendered to, sampled, written and read back,
     /// with its view.
     pub fn create_target(&self, width: u32, height: u32) -> (WGPUTexture, WGPUTextureView) {
@@ -385,6 +392,7 @@ impl ProGpuDevice {
     }
 
     /// Copies the top-left `width` by `height` texels from `src` to `dst` on the device queue.
+    #[allow(dead_code)]
     pub fn copy_texture(&self, src: WGPUTexture, dst: WGPUTexture, width: u32, height: u32) {
         self.enter();
         if width == 0 || height == 0 || src.is_null() || dst.is_null() {
@@ -542,7 +550,7 @@ impl ProGpuEngine {
             instance: device.instance as usize,
             device: device.device as usize,
             queue: device.queue as usize,
-            flags: 0,
+            flags: (PROGPU_NATIVE_ENGINE_GROUPS_BEFORE_ROOT_PASS | PROGPU_NATIVE_ENGINE_TRUSTED_SCENE_STREAM) as u64,
         };
         let mut engine: *mut progpu_native_engine = ptr::null_mut();
         // SAFETY: the options are borrowed for the call; the handles are those of the device.
@@ -723,6 +731,17 @@ impl ProGpuEngine {
             let mut metrics: progpu_native_layer_metrics = std::mem::zeroed();
             metrics.struct_size = std::mem::size_of::<progpu_native_layer_metrics>() as u32;
             (progpu_native_engine_get_layer_metrics(self.enter(), &mut metrics) == PROGPU_NATIVE_STATUS_SUCCESS).then_some(metrics)
+        }
+    }
+
+    /// Schedules a texture-to-texture blit on the same command encoder as the next
+    /// [`render_scene`](Self::render_scene) call so presenting a retained backing texture takes
+    /// one WebGPU submission instead of two.
+    pub fn set_present_copy(&self, src: WGPUTexture, dst: WGPUTexture) {
+        // SAFETY: the engine is alive and entered by this thread; both textures remain alive
+        // until the immediately following render_scene call returns.
+        unsafe {
+            progpu_native_engine_set_present_copy(self.enter(), src as usize, dst as usize);
         }
     }
 

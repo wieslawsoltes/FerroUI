@@ -8,6 +8,7 @@ use crate::notes;
 use crate::scene::{SceneBuildError, SceneBuilder};
 use progpu_native_sys::webgpu::*;
 use std::cell::{Cell, OnceCell, RefCell};
+use std::collections::HashMap;
 use std::rc::Rc;
 use std::time::Instant;
 
@@ -27,6 +28,17 @@ impl GpuTexture {
         let (width, height) = (width.max(1), height.max(1));
         let (texture, view) = device.create_target(width, height);
         Rc::new(Self { device: device.clone(), texture, view, width, height, version: Cell::new(1) })
+    }
+
+    #[cfg(target_os = "macos")]
+    pub(crate) fn new_with_format(device: &Rc<ProGpuDevice>, width: u32, height: u32, format: WGPUTextureFormat) -> Rc<Self> {
+        let (width, height) = (width.max(1), height.max(1));
+        let (texture, view) = device.create_target_with_format(width, height, format);
+        Rc::new(Self { device: device.clone(), texture, view, width, height, version: Cell::new(1) })
+    }
+
+    pub(crate) fn raw(&self) -> WGPUTexture {
+        self.texture
     }
 
     pub(crate) fn device(&self) -> &Rc<ProGpuDevice> {
@@ -90,6 +102,13 @@ pub(crate) struct Recording {
     /// The frame recorded as groups, for a context of a target that draws its whole frame
     /// (`groups.rs`): `scene` then holds nothing.
     pub(crate) groups: Option<GroupFrame>,
+    /// Full-viewport clear colour when the first command cleared the entire target, allowing the
+    /// render pass to use `WGPULoadOp_Clear` instead of a fullscreen clear draw.
+    pub(crate) frame_clear: Option<progpu_native_sys::progpu::progpu_native_color>,
+    /// Direct layer-to-drawable present blit requested by `ProGpuPipelinedLayer::blit_replacing`,
+    /// along with a post-blit callback that releases the next staged frame to the worker thread.
+    #[cfg(target_os = "macos")]
+    pub(crate) present_blit: Option<(Rc<GpuTexture>, Box<dyn FnOnce()>)>,
 }
 
 impl Recording {
@@ -143,7 +162,18 @@ impl Recording {
         images.sort_by_key(|image| image.resource_id);
         engine.bind_external_images(&images)?;
         let rendering = started.map(|_| Instant::now());
-        let frame_metrics = engine.render_scene(scene_id, generation, view, width, height, preserve)?;
+        let frame_metrics = match self.frame_clear {
+            Some(clear) => {
+                let premul = progpu_native_sys::progpu::progpu_native_color {
+                    r: clear.r * clear.a,
+                    g: clear.g * clear.a,
+                    b: clear.b * clear.a,
+                    a: clear.a,
+                };
+                engine.render_scene_cleared(scene_id, generation, view, width, height, false, premul)?
+            }
+            None => engine.render_scene(scene_id, generation, view, width, height, preserve)?,
+        };
         if let (Some(started), Some(updated), Some(rendering)) = (started, updated, rendering) {
             crate::perf::scene(stream_bytes, updated - started, &scene_metrics, rendering.elapsed(), &frame_metrics);
             if let Some(layers) = engine.layer_metrics() {
@@ -160,6 +190,9 @@ const POOLED_TEXTURES: usize = 32;
 /// The most scene builders the pool of a device keeps.
 const POOLED_SCENES: usize = 16;
 
+/// Maximum cached GPU textures for immutable/versioned `ProGpuBitmap` instances.
+const CACHED_BITMAP_TEXTURES: usize = 128;
+
 /// The device of a backend context and the engine of its offscreen targets (layers, offscreen
 /// frames, the content of effects): one engine renders them all, a scene at a time.
 pub(crate) struct Gpu {
@@ -170,6 +203,9 @@ pub(crate) struct Gpu {
     offscreen: OnceCell<Option<Rc<ProGpuEngine>>>,
     /// The textures of the effects, reused once nothing draws with them.
     textures: RefCell<Vec<Rc<GpuTexture>>>,
+    /// Uploaded `ProGpuBitmap` GPU textures cached by `(bitmap_id, version)` so bitmaps are
+    /// sampled as zero-copy external images instead of re-copied into every scene stream.
+    bitmap_textures: RefCell<HashMap<u64, (i32, Rc<GpuTexture>)>>,
     /// The builders of the scenes of the content of effects, reused frame after frame (each
     /// keeps its scene on the engine).
     scenes: RefCell<Vec<SceneBuilder>>,
@@ -182,8 +218,54 @@ impl Gpu {
             effects: OnceCell::new(),
             offscreen: OnceCell::new(),
             textures: RefCell::new(Vec::new()),
+            bitmap_textures: RefCell::new(HashMap::new()),
             scenes: RefCell::new(Vec::new()),
         })
+    }
+
+    /// Returns a cached GPU texture for `(bitmap_id, version)`, uploading pixels on first use or
+    /// after the bitmap version changes.
+    pub(crate) fn cached_bitmap_texture(
+        &self,
+        bitmap_id: u64,
+        version: i32,
+        width: u32,
+        height: u32,
+        bgra: bool,
+        with_pixels: impl FnOnce(&mut dyn FnMut(&[u8])),
+    ) -> Rc<GpuTexture> {
+        {
+            let cache = self.bitmap_textures.borrow();
+            if let Some((cached_ver, tex)) = cache.get(&bitmap_id) {
+                if *cached_ver == version && tex.width() == width && tex.height() == height {
+                    return tex.clone();
+                }
+            }
+        }
+        let tex = GpuTexture::new(&self.device, width, height);
+        with_pixels(&mut |pixels| {
+            if bgra {
+                let mut rgba = vec![0u8; pixels.len()];
+                for (dst, src) in rgba.chunks_exact_mut(4).zip(pixels.chunks_exact(4)) {
+                    dst[0] = src[2];
+                    dst[1] = src[1];
+                    dst[2] = src[0];
+                    dst[3] = src[3];
+                }
+                tex.write(&rgba);
+            } else {
+                tex.write(pixels);
+            }
+        });
+        let mut cache = self.bitmap_textures.borrow_mut();
+        if cache.len() >= CACHED_BITMAP_TEXTURES && !cache.contains_key(&bitmap_id) {
+            cache.retain(|_, (_, existing)| Rc::strong_count(existing) > 1);
+            if cache.len() >= CACHED_BITMAP_TEXTURES {
+                cache.clear();
+            }
+        }
+        cache.insert(bitmap_id, (version, tex.clone()));
+        tex
     }
 
     /// The layer effects of the offscreen engine, made at the first use.

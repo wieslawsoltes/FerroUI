@@ -71,6 +71,10 @@ impl IRenderTarget for FramebufferRenderTarget {
         RenderTargetProperties { retains_previous_frame_contents: true, is_suitable_for_direct_rendering: true }
     }
 
+    fn clips_regions_per_draw(&self) -> bool {
+        true
+    }
+
     fn create_drawing_context(&self, scene_info: &RenderTargetSceneInfo) -> (Box<dyn IDrawingContextImpl>, RenderTargetDrawingContextProperties) {
         let Some(target) = self.target.borrow().clone() else {
             return (Box::new(ProGpuDrawingContext::new(SceneBuilder::new(), None)), RenderTargetDrawingContextProperties::default());
@@ -155,15 +159,8 @@ mod metal {
     use ferroui_base::RenderTargetCorruptedError;
     use ferroui_metal::IMetalPlatformSurfaceRenderTarget;
     use progpu_native_sys::webgpu::{
-        WGPUTexture, WGPUTextureFormat_BGRA8Unorm, WGPUTextureUsage_CopyDst, WGPUTextureUsage_RenderAttachment, WGPUTextureView,
+        WGPUTextureFormat_BGRA8Unorm, WGPUTextureUsage_CopyDst, WGPUTextureUsage_RenderAttachment,
     };
-
-    struct RetainedBacking {
-        texture: WGPUTexture,
-        view: WGPUTextureView,
-        width: u32,
-        height: u32,
-    }
 
     pub(crate) struct MetalRenderTarget {
         gpu: Rc<Gpu>,
@@ -171,7 +168,6 @@ mod metal {
         target: RefCell<Option<Rc<dyn IMetalPlatformSurfaceRenderTarget>>>,
         scene: Rc<RefCell<Option<SceneBuilder>>>,
         tree: Rc<RefCell<GroupTree>>,
-        backing: Rc<RefCell<Option<RetainedBacking>>>,
     }
 
     /// Whether frames of windows are sent as groups: with `FERROUI_PROGPU_GROUPS=1`.
@@ -190,26 +186,21 @@ mod metal {
                 target: RefCell::new(Some(target)),
                 scene: Rc::new(RefCell::new(None)),
                 tree: Rc::new(RefCell::new(GroupTree::new())),
-                backing: Rc::new(RefCell::new(None)),
             })
-        }
-
-        fn release_backing(&self) {
-            if let Some(old) = self.backing.borrow_mut().take() {
-                self.gpu.device().release_texture(old.texture, old.view);
-            }
-        }
-    }
-
-    impl Drop for MetalRenderTarget {
-        fn drop(&mut self) {
-            self.release_backing();
         }
     }
 
     impl IRenderTarget for MetalRenderTarget {
         fn properties(&self) -> RenderTargetProperties {
-            RenderTargetProperties { retains_previous_frame_contents: true, is_suitable_for_direct_rendering: true }
+            RenderTargetProperties { retains_previous_frame_contents: false, is_suitable_for_direct_rendering: true }
+        }
+
+        fn prepare_frame_ahead(&self, _scene_info: &RenderTargetSceneInfo) -> bool {
+            !groups_on()
+        }
+
+        fn clips_regions_per_draw(&self) -> bool {
+            true
         }
 
         fn create_drawing_context(&self, scene_info: &RenderTargetSceneInfo) -> (Box<dyn IDrawingContextImpl>, RenderTargetDrawingContextProperties) {
@@ -253,77 +244,76 @@ mod metal {
             }
 
             let use_groups = groups_on();
-            let (retained_backing, previous_frame_is_retained) = if use_groups {
-                self.release_backing();
-                (None, false)
-            } else {
-                let mut slot = self.backing.borrow_mut();
-                let valid = slot.as_ref().is_some_and(|b| b.width == width && b.height == height);
-                if !valid {
-                    if let Some(old) = slot.take() {
-                        self.gpu.device().release_texture(old.texture, old.view);
-                    }
-                    let (texture, view) = self.gpu.device().create_target_with_format(width, height, WGPUTextureFormat_BGRA8Unorm);
-                    *slot = Some(RetainedBacking { texture, view, width, height });
-                }
-                let entry = slot.as_ref().unwrap();
-                (Some((entry.texture, entry.view)), valid)
-            };
-
             let scene = self.scene.borrow_mut().take().unwrap_or_default();
-            let (gpu, engine, slot, tree, backing_slot) =
-                (self.gpu.clone(), self.engine.clone(), self.scene.clone(), self.tree.clone(), self.backing.clone());
+            let (gpu, engine, slot, tree) = (self.gpu.clone(), self.engine.clone(), self.scene.clone(), self.tree.clone());
             let context = ProGpuDrawingContext::with_gpu(
                 scene,
                 Some(self.gpu.clone()),
                 Some(Box::new(move |mut recording| {
-                    // SAFETY: the session keeps its texture, a texture of the Metal device the
-                    // device is on, alive until it is disposed, which is after the wrapper is
-                    // released; drawables are `BGRA8Unorm` render attachments of that size.
-                    let usage = if retained_backing.is_some() {
-                        WGPUTextureUsage_RenderAttachment | WGPUTextureUsage_CopyDst
-                    } else {
-                        WGPUTextureUsage_RenderAttachment
-                    };
-                    let wrapped = unsafe {
-                        gpu.device().wrap_metal_texture(raw_texture, width, height, WGPUTextureFormat_BGRA8Unorm, usage)
-                    };
-                    match (wrapped, retained_backing) {
-                        (Some((drawable_texture, drawable_view)), Some((backing_texture, backing_view))) => {
-                            let drawn = match recording.render(&engine, backing_view, width, height, previous_frame_is_retained) {
-                                Ok(()) => {
-                                    gpu.device().copy_texture(backing_texture, drawable_texture, width, height);
-                                    true
-                                }
-                                Err(error) => {
-                                    notes::failure(&format!("a frame of a window was not drawn: {error}"));
-                                    false
-                                }
-                            };
-                            if !drawn {
-                                if let Some(old) = backing_slot.borrow_mut().take() {
-                                    gpu.device().release_texture(old.texture, old.view);
+                    let post_blit = if let Some((src_texture, post_blit)) = recording.present_blit.take() {
+                        let wrapped = unsafe {
+                            gpu.device().wrap_metal_texture(
+                                raw_texture,
+                                width,
+                                height,
+                                WGPUTextureFormat_BGRA8Unorm,
+                                WGPUTextureUsage_RenderAttachment | WGPUTextureUsage_CopyDst,
+                            )
+                        };
+                        if let Some((drawable_texture, drawable_view)) = wrapped {
+                            gpu.device().copy_texture(src_texture.raw(), drawable_texture, width, height);
+                            if recording.scene.command_count() > 0 {
+                                if let Err(error) = recording.render(&engine, drawable_view, width, height, true) {
+                                    notes::failure(&format!("an overlay frame of a window was not drawn: {error}"));
                                 }
                             }
                             gpu.device().release_texture(drawable_texture, drawable_view);
+                        } else {
+                            notes::failure("the texture of a drawable could not be blitted to");
                         }
-                        (Some((texture, view)), None) => {
-                            if let Err(error) = recording.render_whole(&engine, view, width, height, &mut tree.borrow_mut()) {
+                        Some(post_blit)
+                    } else {
+                        let wrapped = unsafe {
+                            gpu.device().wrap_metal_texture(
+                                raw_texture,
+                                width,
+                                height,
+                                WGPUTextureFormat_BGRA8Unorm,
+                                WGPUTextureUsage_RenderAttachment,
+                            )
+                        };
+                        if let Some((texture, view)) = wrapped {
+                            let result = if use_groups {
+                                recording.render_whole(&engine, view, width, height, &mut tree.borrow_mut())
+                            } else {
+                                recording.render(&engine, view, width, height, false)
+                            };
+                            if let Err(error) = result {
                                 notes::failure(&format!("a frame of a window was not drawn: {error}"));
                             }
                             gpu.device().release_texture(texture, view);
+                        } else {
+                            notes::failure("the texture of a drawable could not be drawn to");
                         }
-                        (None, _) => notes::failure("the texture of a drawable could not be drawn to"),
+                        None
+                    };
+                    // The blit of Frame N-1 is already committed to the Metal command queue, so
+                    // release staged Frame N to the background worker before `session.dispose()`
+                    // waits on the GPU: the worker's CPU scene compilation overlaps the GPU wait
+                    // while Metal's FIFO queue preserves `[N-1 render] -> [N-1 blit] -> [N render]`.
+                    if let Some(post_blit) = post_blit {
+                        post_blit();
                     }
-                    // Ending the session presents the frame.
+                    // Ending the session presents Frame N-1.
                     session.dispose();
                     crate::perf::window_frame();
                     *slot.borrow_mut() = Some(recording.scene);
                 })),
             )
-            .with_viewport(PixelSize::new(width as i32, height as i32));
+            .with_viewport(PixelSize::new(width as i32, height as i32))
+            .with_metal_target();
             let context = if use_groups { context.with_groups() } else { context };
-            Ok((Box::new(context), RenderTargetDrawingContextProperties { previous_frame_is_retained }))
+            Ok((Box::new(context), RenderTargetDrawingContextProperties { previous_frame_is_retained: false }))
         }
 
         fn platform_render_target_state(&self) -> PlatformRenderTargetState {
@@ -336,7 +326,6 @@ mod metal {
         fn dispose(&self) {
             *self.scene.borrow_mut() = None;
             self.tree.borrow_mut().forget();
-            self.release_backing();
             if let Some(target) = self.target.borrow_mut().take() {
                 target.dispose();
             }

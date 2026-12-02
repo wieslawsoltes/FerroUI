@@ -17,6 +17,8 @@ mod layer;
 mod notes;
 mod outline_log;
 mod perf;
+#[cfg(target_os = "macos")]
+mod pipelined_layer;
 mod platform;
 mod region;
 mod scene;

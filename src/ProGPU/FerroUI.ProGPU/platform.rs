@@ -226,7 +226,7 @@ impl IPlatformRenderInterface for ProGpuPlatformRenderInterface {
     }
 
     fn supports_regions(&self) -> bool {
-        false
+        true
     }
 
     fn create_region(&self) -> Rc<dyn IPlatformRenderInterfaceRegion> {

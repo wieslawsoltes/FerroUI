@@ -21,7 +21,7 @@ use crate::bitmap::ProGpuBitmap;
 use crate::geometry::{path_data_of, PathData};
 use crate::glyph_run::{Placement, ProGpuGlyphRun};
 use crate::gpu::{Gpu, GpuTexture, Recording, SampledTexture};
-use crate::groups::{FragmentKey, GroupContent, GroupFrame, Piece, ProGpuFragment};
+use crate::groups::{FragmentKey, GroupContent, GroupFrame, IdHasher, Piece, ProGpuFragment};
 use crate::layer::ProGpuLayer;
 use crate::notes;
 use crate::scene::{SceneBuildError, SceneBuilder, NO_INDEX};
@@ -39,7 +39,15 @@ use ferroui_base::{Matrix, PixelSize, Point, Rect, RoundedRect, Vector};
 use progpu_native_sys::progpu::*;
 use std::any::{Any, TypeId};
 use std::collections::HashMap;
+use std::hash::BuildHasherDefault;
 use std::rc::Rc;
+
+type FastMap<K, V> = HashMap<K, V, BuildHasherDefault<IdHasher>>;
+
+#[inline]
+fn rects_intersect(a: Rect, b: Rect) -> bool {
+    a.x < b.x + b.width && b.x < a.x + a.width && a.y < b.y + b.height && b.y < a.y + a.height
+}
 
 /// The coverage sampling of path fills and clips: a 4x4 grid per pixel (the engine accepts 1, 4
 /// or 8).
@@ -218,7 +226,7 @@ pub struct ProGpuDrawingContext {
     /// The textures the scene samples, with their image resources.
     textures: Vec<(SampledTexture, SceneImage)>,
     /// The image resources of the bitmaps of pixels the scene draws, by bitmap and version.
-    bitmaps: HashMap<(usize, i32), SceneImage>,
+    bitmaps: FastMap<(usize, i32), SceneImage>,
     current: Current,
     state: Option<u32>,
     /// The state of the current clips without the transform: what glyphs at whole device
@@ -227,12 +235,17 @@ pub struct ProGpuDrawingContext {
     /// Cached states without the analytic clip mask for draws strictly inside the analytic clip.
     state_unmasked: Option<u32>,
     glyph_state_unmasked: Option<u32>,
+    /// Cached states keeping the analytic clip mask while dropping a redundant outer clip_rect
+    /// that strictly contains the draw bounds.
+    state_masked_unclipped: Option<u32>,
+    glyph_state_masked_unclipped: Option<u32>,
+    /// Single scene-wide identity-transform state with neither clip rect nor mask, shared by all
+    /// draws strictly contained inside the active clip rect and analytic clip chain.
+    unclipped_identity_state: Option<u32>,
     /// The text styles of the scene, by colour and mode.
-    text_styles: HashMap<([u32; 4], bool), u32>,
+    text_styles: FastMap<([u32; 4], bool), u32>,
     /// Solid brushes deduplicated per scene by (rgba bits, opacity bits).
-    solid_brushes: HashMap<([u32; 4], u32), u32>,
-    /// The glyphs of the run being drawn (kept for its allocation).
-    positioned: Vec<progpu_native_positioned_glyph>,
+    solid_brushes: FastMap<([u32; 4], u32), u32>,
     clips: Vec<ClipEntry>,
     /// The analytic masks the mask of the state is made of: the rounded and the rotated
     /// rectangle clips in force. Empty under no mask and under a mask with a texture.
@@ -250,12 +263,26 @@ pub struct ProGpuDrawingContext {
     /// The size of the target of the recording in device pixels (the area of an effect inside
     /// its content).
     viewport: PixelSize,
+    /// Full-viewport clear colour when the first command of the frame clears the whole target:
+    /// rendered via `WGPULoadOp_Clear` instead of a `CLEAR_TARGET` fullscreen pass.
+    frame_clear: Option<progpu_native_color>,
+    /// True when this context belongs to `MetalRenderTarget` so `create_layer` returns an
+    /// adaptive `ProGpuPipelinedLayer`.
+    #[cfg(target_os = "macos")]
+    metal_target: bool,
+    /// Direct layer-to-drawable present blit requested by `ProGpuPipelinedLayer::blit_replacing`.
+    #[cfg(target_os = "macos")]
+    present_blit: Option<(Rc<GpuTexture>, Box<dyn FnOnce()>)>,
     /// The effects pushed, innermost last.
     effects: Vec<EffectEntry>,
     /// The frame recorded as groups (`groups.rs`): for a target whose frames draw everything.
     groups: Option<Box<GroupRecording>>,
     /// Coalesced consecutive analytic primitives sharing one state and shader family.
     pending_analytic: PendingAnalytic,
+    /// Coalesced consecutive glyph runs sharing one shared glyph-key resource, state, and style.
+    pending_glyphs: PendingGlyphs,
+    /// Scratch buffer for glyph key remapping into the shared per-scene glyph-key table.
+    glyph_remap: Vec<u32>,
 }
 
 #[derive(Default)]
@@ -265,6 +292,59 @@ struct PendingAnalytic {
     state: u32,
     family: u8,
     bounds: Rect,
+}
+
+#[derive(Default)]
+struct PendingGlyphs {
+    glyphs: Vec<progpu_native_positioned_glyph>,
+    resource: u32,
+    state: u32,
+    style: u32,
+    bounds: Rect,
+    /// Conservative 2-box bounding volume (`prev_rows ∪ curr_row`) containing every glyph run in
+    /// `glyphs`. Allows O(1) painter's-order disjointness checks against incoming analytic shapes
+    /// across grid/row layouts without flushing on every alternating tile.
+    prev_rows: Option<Rect>,
+    curr_row: Option<Rect>,
+}
+
+impl PendingGlyphs {
+    #[inline]
+    fn add_bounds(&mut self, bounds: Rect) {
+        if self.glyphs.is_empty() {
+            self.bounds = bounds;
+            self.prev_rows = None;
+            self.curr_row = Some(bounds);
+            return;
+        }
+        self.bounds = self.bounds.union(bounds);
+        match self.curr_row {
+            None => self.curr_row = Some(bounds),
+            Some(curr) => {
+                if bounds.y >= curr.y + curr.height || bounds.y + bounds.height <= curr.y {
+                    self.prev_rows = Some(match self.prev_rows {
+                        Some(prev) => prev.union(curr),
+                        None => curr,
+                    });
+                    self.curr_row = Some(bounds);
+                } else {
+                    self.curr_row = Some(curr.union(bounds));
+                }
+            }
+        }
+    }
+
+    #[inline]
+    fn intersects(&self, bounds: Rect) -> bool {
+        self.curr_row.is_some_and(|r| rects_intersect(r, bounds))
+            || self.prev_rows.is_some_and(|r| rects_intersect(r, bounds))
+    }
+
+    #[inline]
+    fn clear_bounds(&mut self) {
+        self.prev_rows = None;
+        self.curr_row = None;
+    }
 }
 
 /// A frame being recorded as groups.
@@ -282,13 +362,16 @@ struct OpenFragment {
     depth: usize,
     scene: SceneBuilder,
     textures: Vec<(SampledTexture, SceneImage)>,
-    bitmaps: HashMap<(usize, i32), SceneImage>,
+    bitmaps: FastMap<(usize, i32), SceneImage>,
     state: Option<u32>,
     glyph_state: Option<u32>,
     state_unmasked: Option<u32>,
     glyph_state_unmasked: Option<u32>,
-    text_styles: HashMap<([u32; 4], bool), u32>,
-    solid_brushes: HashMap<([u32; 4], u32), u32>,
+    state_masked_unclipped: Option<u32>,
+    glyph_state_masked_unclipped: Option<u32>,
+    unclipped_identity_state: Option<u32>,
+    text_styles: FastMap<([u32; 4], bool), u32>,
+    solid_brushes: FastMap<([u32; 4], u32), u32>,
     /// The mask of the state in the frame's scene.
     mask: u32,
 }
@@ -312,15 +395,17 @@ impl ProGpuDrawingContext {
             scene: Some(scene),
             gpu,
             textures: Vec::new(),
-            bitmaps: HashMap::new(),
+            bitmaps: FastMap::default(),
             current: Current { transform: Matrix::IDENTITY, clip_rect: None, mask: NO_INDEX },
             state: None,
             glyph_state: None,
             state_unmasked: None,
             glyph_state_unmasked: None,
-            text_styles: HashMap::new(),
-            solid_brushes: HashMap::new(),
-            positioned: Vec::new(),
+            state_masked_unclipped: None,
+            glyph_state_masked_unclipped: None,
+            unclipped_identity_state: None,
+            text_styles: FastMap::default(),
+            solid_brushes: FastMap::default(),
             clips: Vec::new(),
             analytic: Vec::new(),
             layers: Vec::new(),
@@ -330,9 +415,16 @@ impl ProGpuDrawingContext {
             complete,
             post: (Matrix::IDENTITY, Matrix::IDENTITY),
             viewport: UNKNOWN_VIEWPORT,
+            frame_clear: None,
+            #[cfg(target_os = "macos")]
+            metal_target: false,
+            #[cfg(target_os = "macos")]
+            present_blit: None,
             effects: Vec::new(),
             groups: None,
             pending_analytic: PendingAnalytic::default(),
+            pending_glyphs: PendingGlyphs::default(),
+            glyph_remap: Vec::new(),
         }
     }
 
@@ -379,8 +471,8 @@ impl ProGpuDrawingContext {
         }
         let masks = std::mem::take(&mut self.analytic);
         let result = match masks.len() {
-            1 => self.scene().add_rounded_rectangle_mask(&masks[0]),
-            _ => self.scene().add_analytic_mask_chain(&masks),
+            1 => self.scene_raw().add_rounded_rectangle_mask(&masks[0]),
+            _ => self.scene_raw().add_analytic_mask_chain(&masks),
         };
         if let Some(index) = self.record(result) {
             self.current.mask = index;
@@ -431,6 +523,7 @@ impl ProGpuDrawingContext {
         self.bitmaps.clear();
         self.text_styles.clear();
         self.solid_brushes.clear();
+        self.unclipped_identity_state = None;
         self.changed();
         self.add_analytic_masks();
         if let Some(groups) = self.groups.as_mut() {
@@ -442,19 +535,29 @@ impl ProGpuDrawingContext {
     /// Whether a clear of the whole target is the first thing of the frame: it is the frame's
     /// clear then.
     fn clear_of_the_frame(&mut self, color: progpu_native_color) -> bool {
+        if self.viewport == UNKNOWN_VIEWPORT {
+            return false;
+        }
         let viewport = Rect::new(0.0, 0.0, self.viewport.width as f64, self.viewport.height as f64);
         let covers = self.current.clip_rect.is_none_or(|clip| {
             clip.x <= 0.0 && clip.y <= 0.0 && clip.x + clip.width >= viewport.width && clip.y + clip.height >= viewport.height
         });
-        let first = self.scene.as_ref().is_some_and(|scene| scene.command_count() == 0);
+        let first = self.scene.as_ref().is_some_and(|scene| scene.command_count() == 0)
+            && self.pending_analytic.primitives.is_empty()
+            && self.pending_glyphs.glyphs.is_empty();
         let here = covers && first && self.effects.is_empty() && self.layers.is_empty() && self.current.mask == NO_INDEX;
-        match self.groups.as_mut() {
-            Some(groups) if here && groups.fragment.is_none() && groups.frame.pieces.is_empty() => {
-                groups.frame.clear = Some(color);
-                true
-            }
-            _ => false,
+        if !here {
+            return false;
         }
+        if let Some(groups) = self.groups.as_mut() {
+            if groups.fragment.is_none() && groups.frame.pieces.is_empty() {
+                groups.frame.clear = Some(color);
+                return true;
+            }
+            return false;
+        }
+        self.frame_clear = Some(color);
+        true
     }
 
     /// Scales what is drawn from now on by `scale` as a hidden transform (the DPI of a
@@ -475,6 +578,17 @@ impl ProGpuDrawingContext {
         self
     }
 
+    #[cfg(target_os = "macos")]
+    pub(crate) fn with_metal_target(mut self) -> Self {
+        self.metal_target = true;
+        self
+    }
+
+    #[cfg(target_os = "macos")]
+    pub(crate) fn set_present_blit(&mut self, texture: Rc<GpuTexture>, post_blit: Box<dyn FnOnce()>) {
+        self.present_blit = Some((texture, post_blit));
+    }
+
     /// The recorded scene and the first error of the recording, if any.
     pub fn finish(mut self) -> (SceneBuilder, Option<SceneBuildError>) {
         self.flush_analytic();
@@ -485,7 +599,7 @@ impl ProGpuDrawingContext {
         self.scene.as_mut().expect("the scene of a disposed context")
     }
 
-    fn flush_analytic(&mut self) {
+    fn flush_pending_analytic_only(&mut self) {
         if self.pending_analytic.primitives.is_empty() {
             return;
         }
@@ -507,6 +621,30 @@ impl ProGpuDrawingContext {
         self.record(result);
     }
 
+    fn flush_pending_glyphs_only(&mut self) {
+        if self.pending_glyphs.glyphs.is_empty() {
+            return;
+        }
+        let Some(scene) = self.scene.as_mut() else {
+            self.pending_glyphs.glyphs.clear();
+            self.pending_glyphs.clear_bounds();
+            return;
+        };
+        let resource = self.pending_glyphs.resource;
+        let state = self.pending_glyphs.state;
+        let style = self.pending_glyphs.style;
+        let bounds = self.pending_glyphs.bounds;
+        let result = scene.draw_glyph_run(resource, &self.pending_glyphs.glyphs, image_rect(bounds), state, style);
+        self.pending_glyphs.glyphs.clear();
+        self.pending_glyphs.clear_bounds();
+        self.record(result);
+    }
+
+    fn flush_analytic(&mut self) {
+        self.flush_pending_analytic_only();
+        self.flush_pending_glyphs_only();
+    }
+
     fn scene(&mut self) -> &mut SceneBuilder {
         self.flush_analytic();
         self.scene.as_mut().expect("the scene of a disposed context")
@@ -524,6 +662,9 @@ impl ProGpuDrawingContext {
 
     /// The state resource of the current transform and clips, added once per change.
     fn state(&mut self) -> Option<u32> {
+        if self.current.transform.is_identity() {
+            return self.glyph_state();
+        }
         if let Some(index) = self.state {
             return Some(index);
         }
@@ -535,9 +676,6 @@ impl ProGpuDrawingContext {
     /// The state resource of the current clips under the identity transform, added once per
     /// change: the clips of a state are in the coordinates of the target.
     fn glyph_state(&mut self) -> Option<u32> {
-        if self.current.transform.is_identity() {
-            return self.state();
-        }
         if let Some(index) = self.glyph_state {
             return Some(index);
         }
@@ -551,10 +689,14 @@ impl ProGpuDrawingContext {
     }
 
     fn add_state_with_mask(&mut self, transform: Matrix, mask: u32) -> Option<u32> {
+        self.add_state_with_mask_and_clip(transform, mask, self.current.clip_rect)
+    }
+
+    fn add_state_with_mask_and_clip(&mut self, transform: Matrix, mask: u32, clip_rect: Option<Rect>) -> Option<u32> {
         let mut state = SceneBuilder::identity_state();
         state.transform = affine(&transform);
         state.opacity = 1.0;
-        if let Some(clip) = self.current.clip_rect {
+        if let Some(clip) = clip_rect {
             state.flags |= PROGPU_NATIVE_SCENE_STATE_CLIP_RECT as u32;
             state.clip_rect = image_rect(clip);
         }
@@ -562,7 +704,7 @@ impl ProGpuDrawingContext {
             state.flags |= PROGPU_NATIVE_SCENE_STATE_MASK as u32;
             state.mask_resource_index = mask;
         }
-        let result = self.scene().add_state(&state);
+        let result = self.scene_raw().add_state(&state);
         self.record(result)
     }
 
@@ -622,23 +764,68 @@ impl ProGpuDrawingContext {
         true
     }
 
+    fn unclipped_identity_state(&mut self) -> Option<u32> {
+        if let Some(index) = self.unclipped_identity_state {
+            return Some(index);
+        }
+        let mut state = SceneBuilder::identity_state();
+        state.opacity = 1.0;
+        let result = self.scene_raw().add_state(&state);
+        let index = self.record(result)?;
+        self.unclipped_identity_state = Some(index);
+        Some(index)
+    }
+
+    fn clip_rect_contains_box(&self, bounds: Rect, margin: f64) -> bool {
+        match self.current.clip_rect {
+            None => true,
+            Some(clip) => {
+                has_area(bounds)
+                    && bounds.x - margin >= clip.x
+                    && bounds.y - margin >= clip.y
+                    && bounds.x + bounds.width + margin <= clip.x + clip.width
+                    && bounds.y + bounds.height + margin <= clip.y + clip.height
+            }
+        }
+    }
+
     fn state_for_bounds(&mut self, bounds: Rect) -> Option<u32> {
+        if self.current.transform.is_identity() {
+            return self.glyph_state_for_bounds(bounds);
+        }
+        let clip_ok = self.current.clip_rect.is_some() && self.clip_rect_contains_box(bounds, 0.5);
         if self.analytic_clips_strictly_contain(bounds) {
             if let Some(index) = self.state_unmasked {
                 return Some(index);
             }
-            let index = self.add_state_with_mask(self.current.transform, NO_INDEX)?;
-            self.state_unmasked = Some(index);
+            let index = self.add_state_with_mask_and_clip(
+                self.current.transform,
+                NO_INDEX,
+                if clip_ok { None } else { self.current.clip_rect },
+            )?;
+            if !clip_ok {
+                self.state_unmasked = Some(index);
+            }
+            return Some(index);
+        }
+        if self.current.mask != NO_INDEX && clip_ok {
+            if let Some(index) = self.state_masked_unclipped {
+                return Some(index);
+            }
+            let index = self.add_state_with_mask_and_clip(self.current.transform, self.current.mask, None)?;
+            self.state_masked_unclipped = Some(index);
             return Some(index);
         }
         self.state()
     }
 
-    fn glyph_state_for_bounds(&mut self, bounds: Rect) -> Option<u32> {
-        if self.current.transform.is_identity() {
-            return self.state_for_bounds(bounds);
+    fn glyph_state_for_bounds_with_margin(&mut self, bounds: Rect, margin: f64) -> Option<u32> {
+        let mask_ok = self.current.mask == NO_INDEX || self.analytic_clips_strictly_contain(bounds);
+        let clip_ok = self.clip_rect_contains_box(bounds, margin);
+        if mask_ok && clip_ok {
+            return self.unclipped_identity_state();
         }
-        if self.analytic_clips_strictly_contain(bounds) {
+        if self.current.mask != NO_INDEX && mask_ok {
             if let Some(index) = self.glyph_state_unmasked {
                 return Some(index);
             }
@@ -646,7 +833,19 @@ impl ProGpuDrawingContext {
             self.glyph_state_unmasked = Some(index);
             return Some(index);
         }
+        if self.current.mask != NO_INDEX && clip_ok && self.current.clip_rect.is_some() {
+            if let Some(index) = self.glyph_state_masked_unclipped {
+                return Some(index);
+            }
+            let index = self.add_state_with_mask_and_clip(Matrix::IDENTITY, self.current.mask, None)?;
+            self.glyph_state_masked_unclipped = Some(index);
+            return Some(index);
+        }
         self.glyph_state()
+    }
+
+    fn glyph_state_for_bounds(&mut self, bounds: Rect) -> Option<u32> {
+        self.glyph_state_for_bounds_with_margin(bounds, 0.5)
     }
 
     fn clipped_out(&self, bounds: Rect) -> bool {
@@ -658,11 +857,19 @@ impl ProGpuDrawingContext {
         }
     }
 
+    fn transform_changed(&mut self) {
+        self.state = None;
+        self.state_unmasked = None;
+        self.state_masked_unclipped = None;
+    }
+
     fn changed(&mut self) {
         self.state = None;
         self.glyph_state = None;
         self.state_unmasked = None;
         self.glyph_state_unmasked = None;
+        self.state_masked_unclipped = None;
+        self.glyph_state_masked_unclipped = None;
     }
 
     /// Whether text is drawn aliased: the text options pushed last, then the render options,
@@ -690,7 +897,7 @@ impl ProGpuDrawingContext {
             reserved1: 0,
             reserved2: 0,
         };
-        let result = self.scene().add_text_style(&style);
+        let result = self.scene_raw().add_text_style(&style);
         let index = self.record(result)?;
         self.text_styles.insert(key, index);
         Some(index)
@@ -729,17 +936,35 @@ impl ProGpuDrawingContext {
         if raster.glyphs.is_empty() {
             return;
         }
-        let state = if upright { self.glyph_state_for_bounds(bounds) } else { self.state_for_bounds(bounds) };
+        let state = if upright { self.glyph_state_for_bounds_with_margin(bounds, 0.0) } else { self.state_for_bounds(bounds) };
         let Some(state) = state else { return };
         let Some(style) = self.text_style(color, aliased) else { return };
         let Some(font) = run.font() else { return };
-        let result = self.scene().add_glyph_keys(&font.face, &raster.keys);
-        let Some(resource) = self.record(result) else { return };
+        let mut remap = std::mem::take(&mut self.glyph_remap);
+        let result = self.scene_raw().intern_glyph_keys(&font.face, &raster.keys, &mut remap);
+        let Some(resource) = self.record(result) else {
+            self.glyph_remap = remap;
+            return;
+        };
 
-        let mut positioned = std::mem::take(&mut self.positioned);
-        positioned.clear();
-        positioned.extend(raster.glyphs.iter().map(|glyph| progpu_native_positioned_glyph {
-            outline_index: glyph.outline,
+        const MAX_GLYPH_BATCH: usize = 16384;
+        if !self.pending_glyphs.glyphs.is_empty()
+            && (self.pending_glyphs.resource != resource
+                || self.pending_glyphs.state != state
+                || self.pending_glyphs.style != style
+                || self.pending_glyphs.glyphs.len() + raster.glyphs.len() > MAX_GLYPH_BATCH)
+        {
+            // Flush pending analytics first so painter's order (analytics -> old glyphs -> new glyphs) is exact.
+            self.flush_analytic();
+        }
+        if self.pending_glyphs.glyphs.is_empty() {
+            self.pending_glyphs.resource = resource;
+            self.pending_glyphs.state = state;
+            self.pending_glyphs.style = style;
+        }
+        self.pending_glyphs.add_bounds(bounds);
+        self.pending_glyphs.glyphs.extend(raster.glyphs.iter().map(|glyph| progpu_native_positioned_glyph {
+            outline_index: remap[glyph.outline as usize],
             reserved: 0,
             position: progpu_native_point { x: (base.x + f64::from(glyph.x)) as f32, y: (base.y + f64::from(glyph.y)) as f32 },
             basis_x: progpu_native_point { x: 1.0, y: 0.0 },
@@ -750,9 +975,7 @@ impl ProGpuDrawingContext {
             italic_skew: 0.0,
             reserved2: 0.0,
         }));
-        let result = self.scene().draw_glyph_run(resource, &positioned, image_rect(bounds), state, style);
-        self.record(result);
-        self.positioned = positioned;
+        self.glyph_remap = remap;
     }
 
     /// The brush of the scene for a brush of the base library, over `bounds` (the local box a
@@ -880,18 +1103,37 @@ impl ProGpuDrawingContext {
         self.analytic_with_family(primitive, brush, bounds, 2);
     }
 
-    fn analytic_with_family(&mut self, primitive: progpu_native_analytic_primitive, brush: u32, bounds: Rect, family: u8) {
-        if self.clipped_out(bounds.inflate(1.5)) {
+    fn analytic_with_family(&mut self, mut primitive: progpu_native_analytic_primitive, brush: u32, bounds: Rect, family: u8) {
+        let inflated = bounds.inflate(1.5);
+        if self.clipped_out(inflated) {
             return;
         }
-        let Some(state) = self.state_for_bounds(bounds) else { return };
-        const MAX_BATCH: usize = 512;
+        if !self.pending_glyphs.glyphs.is_empty() && self.pending_glyphs.intersects(inflated) {
+            self.flush_analytic();
+        }
+        // For solid-brush primitives (family 0 = opaque rect, 1 = solid box/rrect/ellipse), bake
+        // the current transform directly into the primitive so thousands of translated widgets share
+        // ONE identity-transform state resource and coalesce into far fewer draw commands.
+        let state = if family != 2 {
+            primitive.transform = affine(&self.current.transform);
+            let integer_aligned = axis_aligned(&self.current.transform)
+                && primitive.stroke_thickness == 0.0
+                && bounds.x.fract() == 0.0
+                && bounds.y.fract() == 0.0
+                && bounds.width.fract() == 0.0
+                && bounds.height.fract() == 0.0;
+            self.glyph_state_for_bounds_with_margin(bounds, if integer_aligned { 0.0 } else { 0.5 })
+        } else {
+            self.state_for_bounds(bounds)
+        };
+        let Some(state) = state else { return };
+        const MAX_BATCH: usize = 4096;
         if !self.pending_analytic.primitives.is_empty()
             && (self.pending_analytic.state != state
                 || self.pending_analytic.family != family
                 || self.pending_analytic.primitives.len() >= MAX_BATCH)
         {
-            self.flush_analytic();
+            self.flush_pending_analytic_only();
         }
         if self.pending_analytic.primitives.is_empty() {
             self.pending_analytic.state = state;
@@ -914,6 +1156,7 @@ impl ProGpuDrawingContext {
             }
             if kind == PROGPU_NATIVE_PRIMITIVE_RECTANGLE as u32
                 || kind == PROGPU_NATIVE_PRIMITIVE_ROUNDED_RECTANGLE as u32
+                || kind == PROGPU_NATIVE_PRIMITIVE_ELLIPSE as u32
             {
                 return 1; // solid_box candidate
             }
@@ -975,8 +1218,19 @@ impl ProGpuDrawingContext {
             return false;
         }
         bounds = Rect::new(bounds.x - half - 1.0, bounds.y - half - 1.0, bounds.width + 2.0 * half + 2.0, bounds.height + 2.0 * half + 2.0);
+        let target_bounds = transform_bounds(bounds, &transform);
+        if self.clipped_out(target_bounds) {
+            return true;
+        }
         let Some(brush_index) = self.brush(brush, bounds) else { return true };
-        let Some(state) = self.state() else { return true };
+        let is_solid = brush.as_solid_color_brush().is_some();
+        let (state, stroke_transform) = if is_solid {
+            let Some(s) = self.glyph_state_for_bounds(target_bounds) else { return true };
+            (s, affine(&transform))
+        } else {
+            let Some(s) = self.state_for_bounds(target_bounds) else { return true };
+            (s, identity())
+        };
         let mut strokes = Vec::with_capacity(figures.len());
         let mut points = Vec::new();
         let doubles: Vec<f64> = dashes.iter().map(|value| f64::from(*value)).collect();
@@ -996,7 +1250,7 @@ impl ProGpuDrawingContext {
                 dash_interval_offset: 0,
                 dash_interval_count: 0,
                 color: progpu_native_color { r: 0.0, g: 0.0, b: 0.0, a: 1.0 },
-                transform: identity(),
+                transform: stroke_transform,
                 stroke_thickness: native.thickness,
                 miter_limit: native.miter_limit,
                 dash_offset: f64::from(native.dash_offset),
@@ -1008,6 +1262,7 @@ impl ProGpuDrawingContext {
             });
             points.extend_from_slice(figure);
         }
+        let emit_bounds = if is_solid { target_bounds } else { bounds };
         if !doubles.is_empty() {
             // The doubles of a stroke follow those of the strokes before it: each stroke has its
             // own copy of the dashes.
@@ -1018,12 +1273,12 @@ impl ProGpuDrawingContext {
                 all.extend_from_slice(&doubles);
             }
             let brushes = vec![brush_index; strokes.len()];
-            let result = self.scene().draw_strokes(&strokes, &points, &all, &brushes, image_rect(bounds), state);
+            let result = self.scene().draw_strokes(&strokes, &points, &all, &brushes, image_rect(emit_bounds), state);
             self.record(result);
             return true;
         }
         let brushes = vec![brush_index; strokes.len()];
-        let result = self.scene().draw_strokes(&strokes, &points, &[], &brushes, image_rect(bounds), state);
+        let result = self.scene().draw_strokes(&strokes, &points, &[], &brushes, image_rect(emit_bounds), state);
         self.record(result);
         true
     }
@@ -1101,7 +1356,7 @@ impl ProGpuDrawingContext {
             operation,
             reserved: 0,
         };
-        let result = self.scene().add_vector_clip_mask(&[path], &segments, 1.0);
+        let result = self.scene_raw().add_vector_clip_mask(&[path], &segments, 1.0);
         self.record(result)
     }
 
@@ -1128,7 +1383,7 @@ impl ProGpuDrawingContext {
                 (rect.rect.height + 2.0 * spread).max(0.0),
             );
             let color = native_color(shadow.color, 1.0);
-            let result = self.scene().add_solid_brush(color, 1.0);
+            let result = self.scene_raw().add_solid_brush(color, 1.0);
             let Some(brush_index) = self.record(result) else { return };
             // The shadow is outside its element: under an element that is not opaque, a
             // difference mask of the element keeps it out.
@@ -1177,7 +1432,7 @@ impl ProGpuDrawingContext {
                 return None;
             }
             let (width, height) = (texture.width(), texture.height());
-            let result = self.scene().add_external_image(width, height);
+            let result = self.scene_raw().add_external_image(width, height);
             let (index, resource_id, generation) = self.record(result)?;
             let image = SceneImage { index, width, height, row_bytes: width * 4, premultiplied: true, opaque: false };
             self.textures.push((SampledTexture { texture: texture.clone(), resource_id, generation }, image));
@@ -1194,9 +1449,35 @@ impl ProGpuDrawingContext {
             }
             let (width, height, row_bytes) = (size.width as u32, size.height as u32, bitmap.row_bytes() as u32);
             let bgra = bitmap.pixel_format() == PixelFormat::BGRA8888;
-            let result = bitmap.with_pixels(|pixels| self.scene().add_pixel_image(width, height, row_bytes, pixels, bgra));
-            let index = self.record(result)?;
             let alpha = bitmap.pixel_alpha_format();
+            // When a GPU device is available and the bitmap is tightly packed, upload it once to a
+            // cached external GPU texture so subsequent frames avoid copying pixels into the stream.
+            if let Some(gpu) = self.gpu.clone() {
+                if row_bytes == width * 4 {
+                    let texture = gpu.cached_bitmap_texture(bitmap.id(), bitmap.version(), width, height, bgra, |write| {
+                        bitmap.with_pixels(write);
+                    });
+                    if let Some((_, image)) = self.textures.iter().find(|(own, _)| Rc::ptr_eq(&own.texture, &texture)) {
+                        self.bitmaps.insert(key, *image);
+                        return Some(*image);
+                    }
+                    let result = self.scene_raw().add_external_image(width, height);
+                    let (index, resource_id, generation) = self.record(result)?;
+                    let image = SceneImage {
+                        index,
+                        width,
+                        height,
+                        row_bytes: width * 4,
+                        premultiplied: alpha == AlphaFormat::Premul,
+                        opaque: alpha == AlphaFormat::Opaque,
+                    };
+                    self.textures.push((SampledTexture { texture, resource_id, generation }, image));
+                    self.bitmaps.insert(key, image);
+                    return Some(image);
+                }
+            }
+            let result = bitmap.with_pixels(|pixels| self.scene_raw().add_pixel_image(width, height, row_bytes, pixels, bgra));
+            let index = self.record(result)?;
             let image = SceneImage {
                 index,
                 width,
@@ -1285,7 +1566,7 @@ impl ProGpuDrawingContext {
         };
         let textured = self.current.mask != NO_INDEX && self.analytic.is_empty();
         if textured || self.analytic.len() >= PROGPU_NATIVE_SCENE_MAX_ANALYTIC_MASKS as usize {
-            let result = self.scene().add_rounded_rectangle_mask(&mask);
+            let result = self.scene_raw().add_rounded_rectangle_mask(&mask);
             match self.record(result) {
                 Some(mask) => self.push_masked_layer(mask),
                 None => self.clips.push(self.state_entry()),
@@ -1296,8 +1577,8 @@ impl ProGpuDrawingContext {
         let mut masks = std::mem::take(&mut self.analytic);
         masks.push(mask);
         let result = match masks.len() {
-            1 => self.scene().add_rounded_rectangle_mask(&mask),
-            _ => self.scene().add_analytic_mask_chain(&masks),
+            1 => self.scene_raw().add_rounded_rectangle_mask(&mask),
+            _ => self.scene_raw().add_analytic_mask_chain(&masks),
         };
         match self.record(result) {
             Some(index) => {
@@ -1360,7 +1641,7 @@ impl IDrawingContextImpl for ProGpuDrawingContext {
         let value = if self.post.0.is_identity() { value } else { value * self.post.0 };
         if self.current.transform != value {
             self.current.transform = value;
-            self.changed();
+            self.transform_changed();
         }
     }
 
@@ -1472,7 +1753,10 @@ impl IDrawingContextImpl for ProGpuDrawingContext {
             max_anisotropy: 1,
         };
         let bounds = transform_bounds(dest_rect, &self.current.transform);
-        let Some(state) = self.state() else { return };
+        if self.clipped_out(bounds) {
+            return;
+        }
+        let Some(state) = self.state_for_bounds(bounds) else { return };
         let result = self.scene().draw_image(image.index, &draw, image_rect(bounds), state);
         self.record(result);
     }
@@ -1531,7 +1815,8 @@ impl IDrawingContextImpl for ProGpuDrawingContext {
                     if let Some(index) = self.brush(stroke_brush.as_ref(), local) {
                         let half = pen.thickness() / 2.0;
                         let outer = transform_bounds(Rect::new(local.x - half, local.y - half, local.width + pen.thickness(), local.height + pen.thickness()), &self.current.transform);
-                        self.analytic(Self::primitive(kind, local, radius, pen.thickness()), index, outer);
+                        let stroke_family = if stroke_brush.as_solid_color_brush().is_some() { 1 } else { 2 };
+                        self.analytic_with_family(Self::primitive(kind, local, radius, pen.thickness()), index, outer, stroke_family);
                     }
                 }
                 return;
@@ -1562,7 +1847,8 @@ impl IDrawingContextImpl for ProGpuDrawingContext {
         let bounds = transform_bounds(rect, &self.current.transform);
         if let Some(brush) = brush {
             if let Some(index) = self.brush(brush, rect) {
-                self.analytic(Self::primitive(PROGPU_NATIVE_PRIMITIVE_ELLIPSE as u32, rect, 0.0, 0.0), index, bounds);
+                let family = Self::analytic_family_of(PROGPU_NATIVE_PRIMITIVE_ELLIPSE as u32, brush);
+                self.analytic_with_family(Self::primitive(PROGPU_NATIVE_PRIMITIVE_ELLIPSE as u32, rect, 0.0, 0.0), index, bounds, family);
             }
         }
         if let Some(pen) = pen.filter(|pen| pen.thickness() > 0.0) {
@@ -1571,7 +1857,8 @@ impl IDrawingContextImpl for ProGpuDrawingContext {
                 if let Some(index) = self.brush(stroke_brush.as_ref(), rect) {
                     let half = pen.thickness() / 2.0;
                     let outer = transform_bounds(Rect::new(rect.x - half, rect.y - half, rect.width + pen.thickness(), rect.height + pen.thickness()), &self.current.transform);
-                    self.analytic(Self::primitive(PROGPU_NATIVE_PRIMITIVE_ELLIPSE as u32, rect, 0.0, pen.thickness()), index, outer);
+                    let stroke_family = if stroke_brush.as_solid_color_brush().is_some() { 1 } else { 2 };
+                    self.analytic_with_family(Self::primitive(PROGPU_NATIVE_PRIMITIVE_ELLIPSE as u32, rect, 0.0, pen.thickness()), index, outer, stroke_family);
                 }
             } else {
                 let outline = PathData::ellipse(rect).widen(pen);
@@ -1608,6 +1895,14 @@ impl IDrawingContextImpl for ProGpuDrawingContext {
     }
 
     fn create_layer(&mut self, size: PixelSize) -> Rc<dyn IDrawingContextLayerImpl> {
+        #[cfg(target_os = "macos")]
+        if self.metal_target {
+            return Rc::new(crate::pipelined_layer::ProGpuPipelinedLayer::new(
+                self.gpu.clone(),
+                size,
+                Vector::new(96.0, 96.0),
+            ));
+        }
         Rc::new(ProGpuLayer::new(self.gpu.clone(), size, Vector::new(96.0, 96.0)))
     }
 
@@ -1648,8 +1943,31 @@ impl IDrawingContextImpl for ProGpuDrawingContext {
     }
 
     fn push_clip_region(&mut self, region: &dyn IPlatformRenderInterfaceRegion) {
-        let bounds = region.bounds();
-        self.push_clip(Rect::new(bounds.left as f64, bounds.top as f64, (bounds.right - bounds.left) as f64, (bounds.bottom - bounds.top) as f64));
+        let rects = region.rects();
+        match rects.as_slice() {
+            [] => self.push_empty_clip(),
+            [single] => self.push_clip(Rect::new(
+                single.left as f64,
+                single.top as f64,
+                (single.right - single.left) as f64,
+                (single.bottom - single.top) as f64,
+            )),
+            many => {
+                let mut builder = crate::geometry::PathBuilder::default();
+                use ferroui_base::platform::IGeometryContext;
+                for r in many {
+                    let (l, t, ri, b) = (r.left as f64, r.top as f64, r.right as f64, r.bottom as f64);
+                    builder.begin_figure(Point::new(l, t), true);
+                    builder.line_to(Point::new(ri, t), true);
+                    builder.line_to(Point::new(ri, b), true);
+                    builder.line_to(Point::new(l, b), true);
+                    builder.end_figure(true);
+                }
+                let data = builder.finish();
+                let mask = self.vector_mask(&data, PROGPU_NATIVE_CLIP_INTERSECT as u32);
+                self.push_mask_clip(mask);
+            }
+        }
     }
 
     fn pop_clip(&mut self) {
@@ -1706,7 +2024,7 @@ impl IDrawingContextImpl for ProGpuDrawingContext {
                     reserved0: 0,
                     brush,
                 };
-                let result = self.scene().add_brush_mask(&record, &stops);
+                let result = self.scene_raw().add_brush_mask(&record, &stops);
                 self.record(result)
             }
             None if mask.as_gradient_brush().is_some() => {
@@ -1830,7 +2148,15 @@ impl IDrawingContextImpl for ProGpuDrawingContext {
         let groups = self.groups.take().map(|groups| groups.frame);
         if let (Some(scene), Some(complete)) = (self.scene.take(), self.complete.take()) {
             let images = self.textures.drain(..).map(|(texture, _)| texture).collect();
-            complete(Recording { scene, error: self.error.take(), images, groups });
+            complete(Recording {
+                scene,
+                error: self.error.take(),
+                images,
+                groups,
+                frame_clear: self.frame_clear.take(),
+                #[cfg(target_os = "macos")]
+                present_blit: self.present_blit.take(),
+            });
         }
     }
 }
@@ -1861,6 +2187,9 @@ impl IDrawingContextImplWithFragments for ProGpuDrawingContext {
             glyph_state: self.glyph_state.take(),
             state_unmasked: self.state_unmasked.take(),
             glyph_state_unmasked: self.glyph_state_unmasked.take(),
+            state_masked_unclipped: self.state_masked_unclipped.take(),
+            glyph_state_masked_unclipped: self.glyph_state_masked_unclipped.take(),
+            unclipped_identity_state: self.unclipped_identity_state.take(),
             text_styles: std::mem::take(&mut self.text_styles),
             solid_brushes: std::mem::take(&mut self.solid_brushes),
             mask: self.current.mask,
@@ -1885,6 +2214,9 @@ impl IDrawingContextImplWithFragments for ProGpuDrawingContext {
         self.glyph_state = open.glyph_state;
         self.state_unmasked = open.state_unmasked;
         self.glyph_state_unmasked = open.glyph_state_unmasked;
+        self.state_masked_unclipped = open.state_masked_unclipped;
+        self.glyph_state_masked_unclipped = open.glyph_state_masked_unclipped;
+        self.unclipped_identity_state = open.unclipped_identity_state;
         self.text_styles = open.text_styles;
         self.solid_brushes = open.solid_brushes;
         self.current.mask = open.mask;
@@ -1981,20 +2313,24 @@ enum FramePass {
 struct SavedRecording {
     scene: Option<SceneBuilder>,
     textures: Vec<(SampledTexture, SceneImage)>,
-    bitmaps: HashMap<(usize, i32), SceneImage>,
+    bitmaps: FastMap<(usize, i32), SceneImage>,
     current: Current,
     state: Option<u32>,
     glyph_state: Option<u32>,
     state_unmasked: Option<u32>,
     glyph_state_unmasked: Option<u32>,
-    text_styles: HashMap<([u32; 4], bool), u32>,
-    solid_brushes: HashMap<([u32; 4], u32), u32>,
+    state_masked_unclipped: Option<u32>,
+    glyph_state_masked_unclipped: Option<u32>,
+    unclipped_identity_state: Option<u32>,
+    text_styles: FastMap<([u32; 4], bool), u32>,
+    solid_brushes: FastMap<([u32; 4], u32), u32>,
     clips: Vec<ClipEntry>,
     analytic: Vec<progpu_native_scene_layer_mask>,
     layers: Vec<LayerEntry>,
     error: Option<SceneBuildError>,
     post: (Matrix, Matrix),
     viewport: PixelSize,
+    frame_clear: Option<progpu_native_color>,
 }
 
 /// An effect whose content is recorded into a scene of its own over `area` (device pixels of
@@ -2069,6 +2405,9 @@ impl ProGpuDrawingContext {
             glyph_state: self.glyph_state.take(),
             state_unmasked: self.state_unmasked.take(),
             glyph_state_unmasked: self.glyph_state_unmasked.take(),
+            state_masked_unclipped: self.state_masked_unclipped.take(),
+            glyph_state_masked_unclipped: self.glyph_state_masked_unclipped.take(),
+            unclipped_identity_state: self.unclipped_identity_state.take(),
             text_styles: std::mem::take(&mut self.text_styles),
             solid_brushes: std::mem::take(&mut self.solid_brushes),
             clips: std::mem::take(&mut self.clips),
@@ -2077,6 +2416,7 @@ impl ProGpuDrawingContext {
             error: std::mem::replace(&mut self.error, begun),
             post: self.post,
             viewport: self.viewport,
+            frame_clear: self.frame_clear.take(),
         };
         // The area is cut to the clips of the parent, which apply again where the result is drawn.
         self.current = Current { transform: self.current.transform * translation, clip_rect: None, mask: NO_INDEX };
@@ -2097,20 +2437,24 @@ impl ProGpuDrawingContext {
             SavedRecording {
                 scene: None,
                 textures: Vec::new(),
-                bitmaps: HashMap::new(),
+                bitmaps: FastMap::default(),
                 current: self.current,
                 state: None,
                 glyph_state: None,
                 state_unmasked: None,
                 glyph_state_unmasked: None,
-                text_styles: HashMap::new(),
-                solid_brushes: HashMap::new(),
+                state_masked_unclipped: None,
+                glyph_state_masked_unclipped: None,
+                unclipped_identity_state: None,
+                text_styles: FastMap::default(),
+                solid_brushes: FastMap::default(),
                 clips: Vec::new(),
                 analytic: Vec::new(),
                 layers: Vec::new(),
                 error: None,
                 post: self.post,
                 viewport: self.viewport,
+                frame_clear: None,
             },
         );
         let scene = {
@@ -2119,12 +2463,16 @@ impl ProGpuDrawingContext {
         };
         let images: Vec<SampledTexture> = std::mem::replace(&mut self.textures, parent.textures).into_iter().map(|(texture, _)| texture).collect();
         let error = std::mem::replace(&mut self.error, parent.error);
+        let frame_clear = std::mem::replace(&mut self.frame_clear, parent.frame_clear);
         self.bitmaps = parent.bitmaps;
         self.current = parent.current;
         self.state = parent.state;
         self.glyph_state = parent.glyph_state;
         self.state_unmasked = parent.state_unmasked;
         self.glyph_state_unmasked = parent.glyph_state_unmasked;
+        self.state_masked_unclipped = parent.state_masked_unclipped;
+        self.glyph_state_masked_unclipped = parent.glyph_state_masked_unclipped;
+        self.unclipped_identity_state = parent.unclipped_identity_state;
         self.text_styles = parent.text_styles;
         self.solid_brushes = parent.solid_brushes;
         self.clips = parent.clips;
@@ -2134,7 +2482,15 @@ impl ProGpuDrawingContext {
         self.viewport = parent.viewport;
 
         let (scene, gpu) = (scene?, self.gpu.clone()?);
-        let mut recording = Recording { scene, error, images, groups: None };
+        let mut recording = Recording {
+            scene,
+            error,
+            images,
+            groups: None,
+            frame_clear,
+            #[cfg(target_os = "macos")]
+            present_blit: None,
+        };
         let content = gpu.pooled_texture(frame.area.width, frame.area.height);
         let rendered = match gpu.offscreen() {
             Some(engine) => recording.render(engine, content.view(), content.width(), content.height(), false),

@@ -19,8 +19,10 @@ use ferroui_base::{PixelSize, Rect, Vector};
 use std::any::Any;
 use std::io;
 use std::rc::Rc;
-use std::sync::atomic::{AtomicI32, Ordering};
+use std::sync::atomic::{AtomicI32, AtomicU64, Ordering};
 use std::sync::{Arc, Mutex, MutexGuard};
+
+static NEXT_BITMAP_ID: AtomicU64 = AtomicU64::new(1);
 
 /// The pixels of a bitmap, shared with its locks.
 struct Pixels {
@@ -36,6 +38,7 @@ impl Pixels {
 
 /// A bitmap of pixels in memory: `RGBA8888` or `BGRA8888`, four bytes per pixel.
 pub struct ProGpuBitmap {
+    id: u64,
     size: PixelSize,
     dpi: Vector,
     format: PixelFormat,
@@ -55,6 +58,7 @@ impl ProGpuBitmap {
         let format = if is_supported(format) { format } else { PixelFormat::RGBA8888 };
         let (width, height) = (size.width.max(0) as usize, size.height.max(0) as usize);
         ProGpuBitmap {
+            id: NEXT_BITMAP_ID.fetch_add(1, Ordering::Relaxed),
             size,
             dpi,
             format,
@@ -82,6 +86,11 @@ impl ProGpuBitmap {
             }
         }
         Some(bitmap)
+    }
+
+    /// Unique identity of this bitmap instance for GPU texture caching.
+    pub(crate) fn id(&self) -> u64 {
+        self.id
     }
 
     /// The bytes of a row.
