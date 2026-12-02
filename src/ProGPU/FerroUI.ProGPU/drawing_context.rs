@@ -1834,8 +1834,109 @@ impl ProGpuDrawingContext {
             self.record(result);
             return true;
         }
+        // Decimate dense X-monotone undashed open polylines (e.g. high-frequency charts) to
+        // 0.5 px screen-space X buckets preserving exact per-bucket (y_min, y_max) envelopes
+        // BEFORE serializing into SceneBuilder::arena. Shrinks stream & arena RAM and cuts both
+        // Rust serialization and worker decoding cost while staying visually indistinguishable.
+        let axis_aligned = transform.m12 == 0.0 && transform.m21 == 0.0 && transform.m11.abs() > 0.0;
+        let mut decimated_points: Vec<progpu_native_point> = Vec::new();
+        let mut used_decimation = false;
+        if axis_aligned {
+            let scale_x = transform.m11.abs() as f32;
+            let needs_decimation = strokes.iter().any(|s| {
+                if (s.flags & PROGPU_NATIVE_POLYLINE_FLAG_CLOSED as u32) != 0 || s.point_count < 32 {
+                    return false;
+                }
+                let start = s.point_offset as usize;
+                let end = start + s.point_count as usize;
+                let Some(slice) = points.get(start..end) else { return false };
+                let span_px = (slice[slice.len() - 1].x - slice[0].x) * scale_x;
+                span_px > 0.0
+                    && (span_px * 2.0) < (slice.len() as f32 * 0.75)
+                    && slice.windows(2).all(|w| w[0].x <= w[1].x)
+            });
+            if needs_decimation {
+                for s in strokes.iter_mut() {
+                    let start = s.point_offset as usize;
+                    let count = s.point_count as usize;
+                    let slice = &points[start..start + count];
+                    let closed = (s.flags & PROGPU_NATIVE_POLYLINE_FLAG_CLOSED as u32) != 0;
+                    let out_start = decimated_points.len() as u64;
+                    let is_dense_mono = !closed && count >= 32 && {
+                        let span_px = (slice[count - 1].x - slice[0].x) * scale_x;
+                        span_px > 0.0
+                            && (span_px * 2.0) < (count as f32 * 0.75)
+                            && slice.windows(2).all(|w| w[0].x <= w[1].x)
+                    };
+                    if is_dense_mono {
+                        let inv_bucket = scale_x * 2.0; // 0.5 px buckets
+                        let x0 = slice[0].x;
+                        decimated_points.push(slice[0]);
+                        let mut cur_bucket = 0i64;
+                        let mut min_pt = slice[0];
+                        let mut max_pt = slice[0];
+                        let mut min_idx = 0usize;
+                        let mut max_idx = 0usize;
+                        let mut has_bucket = false;
+                        for (idx, &pt) in slice.iter().enumerate().skip(1).take(count - 2) {
+                            let b = ((pt.x - x0) * inv_bucket).floor() as i64;
+                            if !has_bucket {
+                                cur_bucket = b;
+                                min_pt = pt;
+                                max_pt = pt;
+                                min_idx = idx;
+                                max_idx = idx;
+                                has_bucket = true;
+                            } else if b == cur_bucket {
+                                if pt.y < min_pt.y {
+                                    min_pt = pt;
+                                    min_idx = idx;
+                                }
+                                if pt.y > max_pt.y {
+                                    max_pt = pt;
+                                    max_idx = idx;
+                                }
+                            } else {
+                                if min_idx == max_idx {
+                                    decimated_points.push(min_pt);
+                                } else if min_idx < max_idx {
+                                    decimated_points.push(min_pt);
+                                    decimated_points.push(max_pt);
+                                } else {
+                                    decimated_points.push(max_pt);
+                                    decimated_points.push(min_pt);
+                                }
+                                cur_bucket = b;
+                                min_pt = pt;
+                                max_pt = pt;
+                                min_idx = idx;
+                                max_idx = idx;
+                            }
+                        }
+                        if has_bucket {
+                            if min_idx == max_idx {
+                                decimated_points.push(min_pt);
+                            } else if min_idx < max_idx {
+                                decimated_points.push(min_pt);
+                                decimated_points.push(max_pt);
+                            } else {
+                                decimated_points.push(max_pt);
+                                decimated_points.push(min_pt);
+                            }
+                        }
+                        decimated_points.push(slice[count - 1]);
+                    } else {
+                        decimated_points.extend_from_slice(slice);
+                    }
+                    s.point_offset = out_start;
+                    s.point_count = (decimated_points.len() as u64) - out_start;
+                }
+                used_decimation = true;
+            }
+        }
         let brushes = vec![brush_index; strokes.len()];
-        let result = self.scene().draw_strokes(&strokes, points, &[], &brushes, image_rect(emit_bounds), state);
+        let emit_points: &[progpu_native_point] = if used_decimation { &decimated_points } else { points };
+        let result = self.scene().draw_strokes(&strokes, emit_points, &[], &brushes, image_rect(emit_bounds), state);
         self.record(result);
         true
     }

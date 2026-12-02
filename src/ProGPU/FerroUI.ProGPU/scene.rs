@@ -121,6 +121,29 @@ pub struct SceneBuilder {
     faces: Vec<Arc<FontFace>>,
 }
 
+#[inline]
+fn reserve_tight_vec<T>(buf: &mut Vec<T>, required_total: usize) {
+    if buf.capacity() >= required_total {
+        return;
+    }
+    let elem = size_of::<T>().max(1);
+    let required_bytes = required_total.saturating_mul(elem);
+    if required_bytes <= 256 * 1024 {
+        buf.reserve(required_total - buf.len());
+    } else {
+        // Grow by +12.5% (4 KB aligned) above 256 KB instead of 2x Vec doubling,
+        // avoiding tens of megabytes of unused MALLOC_LARGE slack on large frames.
+        let target_bytes = (required_bytes + (required_bytes >> 3) + 4095) & !4095;
+        let target_elems = (target_bytes + elem - 1) / elem;
+        buf.reserve_exact(target_elems.saturating_sub(buf.len()));
+    }
+}
+
+#[inline]
+fn reserve_tight(buf: &mut Vec<u8>, required_total: usize) {
+    reserve_tight_vec(buf, required_total);
+}
+
 impl SceneBuilder {
     /// A builder of a new scene, at its first generation.
     pub fn new() -> Self {
@@ -172,6 +195,7 @@ impl SceneBuilder {
             return (0, 0);
         }
         let aligned = align8(self.arena.len());
+        reserve_tight(&mut self.arena, aligned + bytes.len());
         self.arena.resize(aligned, 0);
         let offset = self.arena.len() as u32;
         self.arena.extend_from_slice(bytes);
@@ -185,6 +209,7 @@ impl SceneBuilder {
             return (0, 0);
         }
         let aligned = align8(self.arena.len());
+        reserve_tight(&mut self.arena, aligned + total);
         self.arena.resize(aligned, 0);
         let offset = self.arena.len() as u32;
         self.arena.extend_from_slice(a);
@@ -206,6 +231,8 @@ impl SceneBuilder {
         if self.resources.len() >= PROGPU_NATIVE_SCENE_MAX_RESOURCES as usize {
             return Err(Self::err(call, 2));
         }
+        let next_len = self.resources.len() + 1;
+        reserve_tight_vec(&mut self.resources, next_len);
         let index = self.resources.len() as u32;
         self.resources.push(progpu_native_scene_resource {
             struct_size: size_of::<progpu_native_scene_resource>() as u32,
@@ -237,6 +264,8 @@ impl SceneBuilder {
         if self.commands.len() >= PROGPU_NATIVE_SCENE_MAX_COMMANDS as usize {
             return Err(Self::err(call, 2));
         }
+        let next_len = self.commands.len() + 1;
+        reserve_tight_vec(&mut self.commands, next_len);
         let id = self.commands.len() as u64 + 1;
         self.commands.push(progpu_native_scene_command {
             struct_size: size_of::<progpu_native_scene_command>() as u32,
@@ -1182,7 +1211,7 @@ impl SceneBuilder {
         }
 
         self.stream.clear();
-        self.stream.reserve(total_size);
+        reserve_tight(&mut self.stream, total_size);
         let header = progpu_native_scene_header {
             struct_size: size_of::<progpu_native_scene_header>() as u32,
             magic: PROGPU_NATIVE_SCENE_STREAM_MAGIC,

@@ -957,6 +957,15 @@ impl ProGpuEngine {
         }
     }
 
+    /// Releases retained scene snapshots, compiled staging vectors, upload mirrors, and
+    /// per-scene GPU buffers while keeping the device, pipelines, and atlases ready for reuse.
+    pub fn trim_memory(&self) {
+        // SAFETY: the engine is alive and owner-thread affine.
+        unsafe {
+            let _ = progpu_native_engine_trim_memory(self.enter());
+        }
+    }
+
     /// [`render_scene`](Self::render_scene) with the colour the target is cleared to.
     #[allow(clippy::too_many_arguments)]
     pub(crate) fn render_scene_cleared(

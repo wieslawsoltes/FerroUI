@@ -503,23 +503,6 @@ impl ProGpuWorker {
         let shared = &job.shared;
         let report_perf = job.band_index == 0 && crate::perf::enabled();
         let perf_started = report_perf.then(Instant::now);
-        let mut scene_metrics: progpu_native_scene_metrics = unsafe { std::mem::zeroed() };
-        scene_metrics.struct_size = std::mem::size_of::<progpu_native_scene_metrics>() as u32;
-        let status = unsafe {
-            progpu_native_engine_update_scene(
-                engine,
-                shared.stream.as_ptr() as *const c_void,
-                shared.stream.len(),
-                &mut scene_metrics,
-            )
-        };
-        if status != PROGPU_NATIVE_STATUS_SUCCESS {
-            return Err(format!(
-                "the pipelined engine refused the scene (status {status}): {}",
-                Self::last_error(engine)
-            ));
-        }
-        let perf_updated = perf_started.map(|_| Instant::now());
 
         bindings.clear();
         for img in &shared.images {
@@ -595,17 +578,36 @@ impl ProGpuWorker {
         if report_perf && crate::perf::stages() {
             frame.flags |= PROGPU_NATIVE_SCENE_FRAME_CAPTURE_CPU_STAGES as u32;
         }
+        let mut scene_metrics: progpu_native_scene_metrics = unsafe { std::mem::zeroed() };
+        scene_metrics.struct_size = std::mem::size_of::<progpu_native_scene_metrics>() as u32;
         let mut frame_metrics: progpu_native_scene_frame_metrics = unsafe { std::mem::zeroed() };
         frame_metrics.struct_size = std::mem::size_of::<progpu_native_scene_frame_metrics>() as u32;
-        let render_status = unsafe { progpu_native_engine_render_scene(engine, &frame, &mut frame_metrics) };
+        // Zero-copy borrowed render: workers read directly from Arc<SharedJob>::stream without
+        // copying or retaining a separate semantic_scene_snapshot per band worker.
+        let render_status = unsafe {
+            progpu_native_engine_render_scene_borrowed(
+                engine,
+                &frame,
+                shared.stream.as_ptr() as *const c_void,
+                shared.stream.len(),
+                &mut scene_metrics,
+                &mut frame_metrics,
+            )
+        };
         if render_status != PROGPU_NATIVE_STATUS_SUCCESS {
             return Err(format!(
                 "the pipelined engine did not render the scene (status {render_status}): {}",
                 Self::last_error(engine)
             ));
         }
-        if let (Some(started), Some(updated), Some(rendering)) = (perf_started, perf_updated, perf_rendering) {
-            crate::perf::scene(shared.stream.len(), updated - started, &scene_metrics, rendering.elapsed(), &frame_metrics);
+        if let (Some(started), Some(rendering)) = (perf_started, perf_rendering) {
+            crate::perf::scene(
+                shared.stream.len(),
+                rendering.saturating_duration_since(started),
+                &scene_metrics,
+                rendering.elapsed(),
+                &frame_metrics,
+            );
             let mut layer_metrics: progpu_native_layer_metrics = unsafe { std::mem::zeroed() };
             layer_metrics.struct_size = std::mem::size_of::<progpu_native_layer_metrics>() as u32;
             if unsafe { progpu_native_engine_get_layer_metrics(engine, &mut layer_metrics) } == PROGPU_NATIVE_STATUS_SUCCESS {
@@ -773,6 +775,11 @@ impl Inner {
         let height = self.texture.as_ref().map_or(self.size.height.max(1) as u32, |t| t.height());
         self.balance.borrow_mut().reset(height, spawned.len());
         *self.workers.borrow_mut() = spawned;
+        // Release scene snapshot and staging buffers retained by the idle direct-mode engine
+        // now that band workers own rendering.
+        if let Some(engine) = &self.engine {
+            engine.trim_memory();
+        }
         true
     }
 
