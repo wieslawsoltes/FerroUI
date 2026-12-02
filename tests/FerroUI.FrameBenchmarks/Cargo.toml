@@ -50,6 +50,10 @@ ferroui-harfbuzz = { workspace = true }
 [target.'cfg(target_os = "macos")'.dependencies]
 ferroui-native = { workspace = true, optional = true }
 
+# The Metal surface of the frames test (`GATE_SURFACE=metal`).
+[target.'cfg(target_os = "macos")'.dev-dependencies]
+ferroui-metal = { workspace = true, features = ["offscreen"] }
+
 # `FRAMES_RENDERING` (`program.rs`) picks the rendering mode of the window on these platforms.
 [target.'cfg(target_os = "linux")'.dependencies]
 ferroui-x11 = { workspace = true }

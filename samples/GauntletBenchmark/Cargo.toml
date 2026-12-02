@@ -52,6 +52,10 @@ ferroui-harfbuzz = { workspace = true }
 [target.'cfg(target_os = "macos")'.dependencies]
 ferroui-native = { workspace = true, optional = true }
 
+# The Metal surface of the frame gate (`GATE_SURFACE=metal`).
+[target.'cfg(target_os = "macos")'.dev-dependencies]
+ferroui-metal = { workspace = true, features = ["offscreen"] }
+
 # Windows alone: the Direct2D render backend (the feature `direct2d`) and what the renderer
 # measurement needs (the feature `renderer-measurement`). A default build has none of them.
 [target.'cfg(windows)'.dependencies]

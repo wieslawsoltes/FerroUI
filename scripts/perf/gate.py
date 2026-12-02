@@ -257,7 +257,10 @@ BROWSER_SCRIPT = Path("scripts/browser/navigation-cost.mjs")
 #   from one process to the next the layout of the heap and of the code alone moves a benchmark
 #   by several percent, and the shortest operations are within reach of the timer and the loop.
 
-FRAME_FACTORS = {"ui_ms_per_frame": 1.0, "render_ms_per_frame": 1.5, "wall_ms_per_frame": 1.0}
+FRAME_FACTORS = {"ui_ms_per_frame": 1.0, "render_ms_per_frame": 1.5, "wall_ms_per_frame": 1.0,
+                 # On the Metal surface (`--surface metal`): the part of the render time a frame
+                 # waited for the device to draw it.
+                 "device_wait_ms_per_frame": 1.5}
 FRAME_FLOOR_MS = 0.05
 # - The start of a scene (the frame benchmarks): its build, its show (first layout, recording
 #   and commit) and, for the scenes of the start, the time from the show to the first frame are
@@ -267,7 +270,9 @@ STARTUP_FLOOR_MS = 0.5
 # - The memory a scene of the start adds to the process (resident megabytes): what the allocator
 #   returns to the system moves the parts, their sum less: 2 for the parts, 1 for their sum, and a
 #   megabyte is not a change.
-MEMORY_FACTORS = {"build_mb": 2.0, "show_mb": 2.0, "first_frame_mb": 2.0, "startup_mb": 1.0}
+MEMORY_FACTORS = {"build_mb": 2.0, "show_mb": 2.0, "first_frame_mb": 2.0, "startup_mb": 1.0,
+                  # The memory the process holds after the measured frames of a scene.
+                  "frames_mb": 2.0}
 MEMORY_FLOOR_MB = 1.0
 # - The sizes of the objects an element is made of (`SIZES {...}`): exact, so any growth is one.
 SIZE_FACTOR = 0.0
@@ -394,7 +399,7 @@ SIZES_LINE = re.compile(r"^SIZES (\{.*\})\s*$")
 # The times of a record that are compared for a frame the surface received: all of them. The
 # work of the UI thread in a frame of the clock that committed nothing is work for the picture
 # that followed it.
-PRESENTED_FRAME_TIMES = ("ui_ms_per_frame", "render_ms_per_frame", "wall_ms_per_frame")
+PRESENTED_FRAME_TIMES = ("ui_ms_per_frame", "render_ms_per_frame", "wall_ms_per_frame", "device_wait_ms_per_frame")
 
 
 def presented_frames(record: dict) -> float:
@@ -1682,6 +1687,14 @@ def main() -> int:
         "startup*,cards); default: every scene. For a narrow change; a full gate runs every scene",
     )
     parser.add_argument("--warmup", type=int, help="GATE_WARMUP of the frame gate (its default: 60)")
+    parser.add_argument(
+        "--surface",
+        choices=("raster", "metal"),
+        default="raster",
+        help="the surface of the frame gate's window: raster (a framebuffer in memory; a GPU backend reads every frame "
+        "back into it) or metal (macOS: a Metal texture not on screen, drawn as the window of the platform is, each "
+        "frame waiting until the device has drawn it, without a readback; both backends the same way)",
+    )
     parser.add_argument("--scratch", help="the folder of the base worktree, the target folders and the logs (default: ../ferroui-gate-scratch)")
     parser.add_argument("--copy-gate", action="store_true", help="copy the candidate's frame gate into the base even when the base has one")
     parser.add_argument("--markdown", help="also write the table as Markdown to this file, for the description of a pull request")
@@ -1785,6 +1798,8 @@ def gate(options: argparse.Namespace) -> int:
     }
     if options.tdg_filter:
         env["tdg"]["FERROUI_BENCH_FILTER"] = options.tdg_filter
+    if options.surface == "metal":
+        env["frames"]["GATE_SURFACE"] = "metal"
     for suite in ("gauntlet", "frames"):
         if options.frames is not None:
             env[suite]["GATE_FRAMES"] = str(options.frames)
@@ -2068,7 +2083,13 @@ def gate(options: argparse.Namespace) -> int:
             + (f" (up to {rounds} where a metric was over its tolerance within the spread of its rounds)" if rounds > options.rounds else "")
             + ", the two sides alternately and each first in turn, "
             f"median of the rounds; tolerance {options.tolerance * 100:.0f} % times the factor of the metric "
-            "(`scripts/perf/gate.py`). Frame gate: 1280 x 820 at a scaling of 2, raster Skia, render-thread mode. "
+            "(`scripts/perf/gate.py`). Frame gate: 1280 x 820 at a scaling of 2, render-thread mode, "
+            + (
+                "a Metal surface not on screen (each frame waits until the device has drawn it, no readback). "
+                if options.surface == "metal"
+                else "a raster framebuffer (a GPU backend reads each frame back into it). "
+            )
+            + f"Backends: base {base_backend}, candidate {options.backend}. "
             f"TreeDataGrid: median time of an operation, {options.tdg_iterations} iterations of at least "
             f"{options.tdg_min_iteration_ms} ms after {options.tdg_warmup} of warm-up"
             + (f", filter `{options.tdg_filter}`" if options.tdg_filter else "")
