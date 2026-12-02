@@ -10,6 +10,7 @@ import type { InstalledScreenReader } from './installedScreenReader';
 import { verifyInstalledStageKeyboard } from './installedStageKeyboard';
 import { verifyInstalledTimelineKeyboard } from './installedTimelineKeyboard';
 import { verifyTouchPlacement } from './installedTouchPlacement';
+import { macScreenReader } from './installedVoiceOver';
 import { windowsPointer } from './installedWindowsPointer';
 import { windowsScreenReader } from './installedWindowsScreenReader';
 import { until } from './wait';
@@ -52,6 +53,8 @@ export async function verifyInstalledGestures(workspace: vscode.WorkspaceFolder,
             } else if (FERROUI_TEST_ORCA_PROFILE && FERROUI_TEST_ORCA_CUSTOMIZATION) {
                 reader = await linuxScreenReader(workbench.page, FERROUI_TEST_ORCA_PROFILE, FERROUI_TEST_ORCA_CUSTOMIZATION,
                     await workbench.processId());
+            } else if (process.env.FERROUI_TEST_INSTALLED_VOICEOVER === '1') {
+                reader = await macScreenReader(workbench.page, await workbench.processId());
             }
             try {
                 await verifyInstalledStageKeyboard(workbench.page, workspace, reader);

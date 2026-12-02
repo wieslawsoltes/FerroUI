@@ -67,6 +67,10 @@ on:
         description: Verify spoken Stages and Timeline during a full Linux replay
         type: boolean
         default: false
+      installed-vsix-macos-voiceover:
+        description: Verify spoken Stages and Timeline during a full macOS replay
+        type: boolean
+        default: false
 
 concurrency:
   group: >-
@@ -420,6 +424,21 @@ jobs:
           fi
           sudo apt-get install -y --no-install-recommends dbus-x11 openbox orca speech-dispatcher-espeak-ng xdotool
           echo 'FERROUI_TEST_INSTALLED_ORCA=1' >> "$GITHUB_ENV"
+      - name: Prepare VoiceOver for macOS speech verification
+        if: runner.os == 'macOS' && inputs.installed-vsix-macos-voiceover
+        shell: bash
+        working-directory: editors/vscode/test/macosScreenReader
+        env:
+          REPLAY_CHECKS: ${{ inputs.installed-vsix-replay-checks }}
+        run: |
+          if [[ "$REPLAY_CHECKS" != full ]]; then
+            echo 'Select the full installed-package replay for the VoiceOver check.' >&2
+            exit 1
+          fi
+          npm ci --no-audit --no-fund --ignore-scripts
+          ./node_modules/.bin/guidepup setup --ci
+          ./node_modules/.bin/guidepup install voiceover
+          echo 'FERROUI_TEST_INSTALLED_VOICEOVER=1' >> "$GITHUB_ENV"
       - name: Check the installed package in minimum and stable VS Code
         shell: bash
         working-directory: editors/vscode
