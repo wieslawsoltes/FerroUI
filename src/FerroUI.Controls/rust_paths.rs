@@ -164,6 +164,8 @@ ferroui_base::ferro_rust_paths! {
         crate::TableViewCell,
         crate::TableViewColumn,
         crate::TableViewColumnHeader,
+        crate::TableViewGroupHeader,
+        crate::TableViewGroupInfo,
         crate::TableViewRow,
         crate::TableViewTemplateColumn,
         crate::TableViewTextColumn,

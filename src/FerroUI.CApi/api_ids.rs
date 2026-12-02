@@ -5,10 +5,10 @@
 
 /// The fingerprint of the tables below ([`ferro_api_fingerprint`](crate::ferro_api_fingerprint)):
 /// a binding generated from the same model has the same one.
-pub(crate) const API_FINGERPRINT: i64 = 3493901530516757207;
+pub(crate) const API_FINGERPRINT: i64 = -4916964597998204024;
 
 /// The classes, by type ID.
-pub(crate) static TYPE_NAMES: [&str; 520] = [
+pub(crate) static TYPE_NAMES: [&str; 522] = [
     "AccessText",
     "AcrylicBrush",
     "AdaptiveTrigger",
@@ -436,6 +436,8 @@ pub(crate) static TYPE_NAMES: [&str; 520] = [
     "TableViewColumn",
     "TableViewColumnHeader",
     "TableViewColumnHeadersPresenter",
+    "TableViewGroupHeader",
+    "TableViewGroupInfo",
     "TableViewRow",
     "TableViewTemplateColumn",
     "TableViewTextColumn",
@@ -532,7 +534,7 @@ pub(crate) static TYPE_NAMES: [&str; 520] = [
 ];
 
 /// The properties, by property ID (`Owner.Name` for an attached one).
-pub(crate) static PROPERTY_NAMES: [&str; 1091] = [
+pub(crate) static PROPERTY_NAMES: [&str; 1096] = [
     "AcceptsExpression",
     "AcceptsReturn",
     "AcceptsTab",
@@ -873,6 +875,7 @@ pub(crate) static PROPERTY_NAMES: [&str; 1091] = [
     "Grid.RowSpan",
     "GridLinesVisibility",
     "GroupHeaderPlacement",
+    "GroupHeaderTemplate",
     "GroupName",
     "GroupPadding",
     "HasBorder",
@@ -951,6 +954,7 @@ pub(crate) static PROPERTY_NAMES: [&str; 1091] = [
     "IsEditable",
     "IsEffectivelyEnabled",
     "IsEnabled",
+    "IsExpandable",
     "IsExpanded",
     "IsExtendedIntoWindowDecorations",
     "IsFilled",
@@ -1017,6 +1021,7 @@ pub(crate) static PROPERTY_NAMES: [&str; 1091] = [
     "ItalicState",
     "ItemContainerTheme",
     "ItemCount",
+    "ItemCountText",
     "ItemFilter",
     "ItemFormat",
     "ItemHeight",
@@ -1034,7 +1039,9 @@ pub(crate) static PROPERTY_NAMES: [&str; 1091] = [
     "ItemsStretch",
     "ItemsUpdatingScrollMode",
     "JustifyContent",
+    "Key",
     "KeySpline",
+    "KeyText",
     "KeyTime",
     "KeyboardIncrement",
     "KeyboardNavigation.IsTabStop",
@@ -1627,7 +1634,7 @@ pub(crate) static PROPERTY_NAMES: [&str; 1091] = [
 ];
 
 /// The routed events, by event ID.
-pub(crate) static EVENT_NAMES: [&str; 97] = [
+pub(crate) static EVENT_NAMES: [&str; 98] = [
     "AccessKey",
     "AccessKeyPressed",
     "BackRequested",
@@ -1717,6 +1724,7 @@ pub(crate) static EVENT_NAMES: [&str; 97] = [
     "TextCompositionStarted",
     "TextInput",
     "TextInputMethodClientRequested",
+    "ToggleRequested",
     "ToolTipClosing",
     "ToolTipOpening",
     "TransitionCompleted",

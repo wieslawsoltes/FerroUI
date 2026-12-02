@@ -5,9 +5,9 @@ use crate::primitives::{SelectingItemsControlImpl, TemplatedControlImpl};
 use crate::templates::IDataTemplate;
 use crate::table_view_source::TableViewSortDescription;
 use crate::{
-    AssignedBinding, Control, ControlImpl, ItemsControl, ItemsControlImpl, ItemsControlImplExt, ItemsSource, ListBox,
-    TableViewColumn, TableViewColumnHeader, TableViewRow, TableViewSortDirection, TableViewSortedEventArgs,
-    TableViewSource,
+    AssignedBinding, ContentControl, Control, ControlImpl, ItemsControl, ItemsControlImpl, ItemsControlImplExt, ItemsSource, ListBox,
+    TableViewColumn, TableViewColumnHeader, TableViewGroupHeader, TableViewGroupInfo, TableViewRow,
+    TableViewSortDirection, TableViewSortedEventArgs, TableViewSource,
 };
 use ferroui_base::interactivity::{Interactive, RoutedEvent, RoutedEventHandlerToken, RoutingStrategies};
 use ferroui_base::collections::{FerroList, NotifyCollectionChangedAction, ResetBehavior};
@@ -22,6 +22,7 @@ use ferroui_base::{
     FerroObjectImpl, FerroObjectImplExt, FerroProperty, FerroPropertyChangedEventArgs, Ref, StyledElement,
     StyledElementImpl, StyledElementImplExt, StyledProperty, VisualImpl, WeakRef,
 };
+use std::any::TypeId;
 use std::cell::{Cell, RefCell};
 use std::rc::Rc;
 
@@ -150,10 +151,14 @@ impl StyledElementImpl for TableView {
 impl ItemsControlImpl for TableView {
     fn create_container_for_item_override(
         _this: &Self,
-        _item: &Option<BoxedValue>,
+        item: &Option<BoxedValue>,
         _index: i32,
         _recycle_key: Option<RecycleKey>,
     ) -> Ref<Control> {
+        // The header of a group of a grouped TableViewSource (WinUI).
+        if TableViewGroupInfo::from_item(item).is_some() {
+            return TableViewGroupHeader::new().upcast();
+        }
         TableViewRow::new().upcast()
     }
 
@@ -169,6 +174,8 @@ impl ItemsControlImpl for TableView {
             row.set_columns(Some(this.columns()));
             row.rebuild_cells();
             this.apply_row_background(row, index);
+        } else if let Some(header) = container.downcast_ref::<TableViewGroupHeader>() {
+            this.prepare_group_header(header, item);
         }
     }
 
@@ -181,6 +188,10 @@ impl ItemsControlImpl for TableView {
     }
 
     fn needs_container_override(this: &Self, item: &Option<BoxedValue>, _index: i32) -> (bool, Option<RecycleKey>) {
+        // The headers of the groups are recycled apart from the rows.
+        if TableViewGroupInfo::from_item(item).is_some() {
+            return (true, Some(RecycleKey::Type(TypeId::of::<TableViewGroupHeader>())));
+        }
         this.needs_container::<TableViewRow>(item)
     }
 
@@ -190,6 +201,10 @@ impl ItemsControlImpl for TableView {
         if let Some(row) = element.downcast_ref::<TableViewRow>() {
             row.set_columns(None);
             row.clear_cells();
+        } else if let Some(header) = element.downcast_ref::<TableViewGroupHeader>() {
+            header.set_group(None, None);
+            header.clear_value(ContentControl::content_property());
+            header.clear_value(ContentControl::content_template_property());
         }
     }
 }
@@ -239,6 +254,11 @@ ferro_properties! {
         /// Defines the `EmptyTemplate` property (WinUI).
         pub fn empty_template_property() -> StyledProperty<Option<Rc<dyn IDataTemplate>>> {
             FerroProperty::register::<TableView, _>("EmptyTemplate", None)
+        }
+
+        /// Defines the `GroupHeaderTemplate` property (WinUI).
+        pub fn group_header_template_property() -> StyledProperty<Option<Rc<dyn IDataTemplate>>> {
+            FerroProperty::register::<TableView, _>("GroupHeaderTemplate", None)
         }
     }
 }
@@ -525,6 +545,58 @@ impl TableView {
 
     pub fn set_empty_template(&self, value: Option<Rc<dyn IDataTemplate>>) {
         self.set_value(Self::empty_template_property(), value)
+    }
+
+    /// Gets or sets the template of the content of the header of each group (WinUI's
+    /// `GroupHeaderTemplate`), whose data context is the [`TableViewGroupInfo`]. The chevron and
+    /// the band stay with the [`TableViewGroupHeader`]. `None`, the default, presents the text of
+    /// the key. It has an effect only while the items source is a grouped [`TableViewSource`].
+    pub fn group_header_template(&self) -> Option<Rc<dyn IDataTemplate>> {
+        self.get_value(Self::group_header_template_property())
+    }
+
+    pub fn set_group_header_template(&self, value: Option<Rc<dyn IDataTemplate>>) {
+        self.set_value(Self::group_header_template_property(), value)
+    }
+
+    /// Expands every group of the items source, also the groups that appear later (WinUI's
+    /// `ExpandAllGroups`). Nothing happens unless the items source is a grouped
+    /// [`TableViewSource`].
+    pub fn expand_all_groups(&self) {
+        self.with_grouped_source(TableViewSource::expand_all_groups);
+    }
+
+    /// Collapses every group of the items source, also the groups that appear later (WinUI's
+    /// `CollapseAllGroups`). Nothing happens unless the items source is a grouped
+    /// [`TableViewSource`].
+    pub fn collapse_all_groups(&self) {
+        self.with_grouped_source(TableViewSource::collapse_all_groups);
+    }
+
+    /// Calls `f` with the items source if it is a [`TableViewSource`] that groups its items.
+    fn with_grouped_source(&self, f: impl FnOnce(&TableViewSource)) {
+        let Some(source) = self.items_source() else { return };
+        if let Some(view) = source.downcast_ref::<TableViewSource>().filter(|view| view.is_grouped()) {
+            f(view);
+        }
+    }
+
+    /// Expands or collapses a group: a click on its header.
+    pub(crate) fn toggle_group(&self, group: &TableViewGroupInfo) {
+        self.with_grouped_source(|source| source.toggle_group(group));
+    }
+
+    fn prepare_group_header(&self, header: &TableViewGroupHeader, item: &Option<BoxedValue>) {
+        let group = TableViewGroupInfo::from_item(item);
+        match (self.group_header_template(), &group) {
+            (Some(template), _) => header.set_value(ContentControl::content_template_property(), Some(template)),
+            (None, Some(group)) => {
+                header.set_value(ContentControl::content_property(), Some(Rc::new(group.key_text()) as BoxedValue));
+                header.clear_value(ContentControl::content_template_property());
+            }
+            (None, None) => {}
+        }
+        header.set_group(Some(self), group);
     }
 
     fn update_grid_lines_pseudo_classes(&self) {

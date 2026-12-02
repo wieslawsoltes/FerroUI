@@ -514,6 +514,8 @@ pub(crate) const TYPES: &[&TypeInfo] = types![
     crate::TableViewCell,
     crate::TableViewColumn,
     crate::TableViewColumnHeader,
+    crate::TableViewGroupHeader,
+    crate::TableViewGroupInfo,
     crate::TableViewRow,
     crate::TableViewTemplateColumn,
     crate::TableViewTextColumn,
