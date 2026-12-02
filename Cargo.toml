@@ -123,6 +123,7 @@ members = [
     "src/FerroUI.Controls.Repeater",
     "src/FerroUI.Controls.Inking",
     "src/FerroUI.Controls.SplitMenu",
+    "src/FerroUI.Controls.Map",
     "src/FerroUI.Controls.PasswordBox",
     "src/FerroUI.Controls.TeachingTip",
     "src/FerroUI.Controls.FlipView",
@@ -390,6 +391,7 @@ ferroui-controls-repeater = { version = "=0.7.0-preview.1", path = "src/FerroUI.
 ferroui-controls-items-view = { version = "=0.7.0-preview.1", path = "src/FerroUI.Controls.ItemsView" }
 ferroui-controls-inking = { version = "=0.7.0-preview.1", path = "src/FerroUI.Controls.Inking" }
 ferroui-controls-split-menu = { version = "=0.7.0-preview.1", path = "src/FerroUI.Controls.SplitMenu" }
+ferroui-controls-map = { version = "=0.7.0-preview.1", path = "src/FerroUI.Controls.Map" }
 ferroui-controls-password-box = { version = "=0.7.0-preview.1", path = "src/FerroUI.Controls.PasswordBox" }
 ferroui-controls-teaching-tip = { version = "=0.7.0-preview.1", path = "src/FerroUI.Controls.TeachingTip" }
 ferroui-controls-flip-view = { version = "=0.7.0-preview.1", path = "src/FerroUI.Controls.FlipView" }
