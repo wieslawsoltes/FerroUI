@@ -1,6 +1,7 @@
 use crate::presenters::TableViewCellsPresenter;
 use crate::primitives::{TemplateAppliedEventArgs, TemplatedControlImpl, TemplatedControlImplExt};
-use crate::{ContentControlImpl, ControlImpl, ListBoxItem, TableViewColumn};
+use crate::table_view::{set_presentation_pseudo_classes, ROW_PRESENTATION_PSEUDO_CLASSES};
+use crate::{ContentControlImpl, ControlImpl, ListBoxItem, TableView, TableViewCell, TableViewColumn};
 use ferroui_base::collections::FerroList;
 use ferroui_base::input::InputElementImpl;
 use ferroui_base::interactivity::InteractiveImpl;
@@ -31,7 +32,10 @@ ferro_class!(TableViewRow: ListBoxItem);
 ferro_class_info!(TableViewRow {
     new: TableViewRow::new,
     markup: {
-        attributes: [TemplatePart("PART_CellsPresenter", type(Ref<TableViewCellsPresenter>))],
+        attributes: [
+            TemplatePart("PART_CellsPresenter", type(Ref<TableViewCellsPresenter>)),
+            PseudoClasses(":nohorizontalgridlines", ":compact", ":comfortable"),
+        ],
     },
 });
 ferro_impl_classes!(
@@ -101,6 +105,24 @@ impl TableViewRow {
                 self.clear_value(TemplatedControl::background_property());
             }
             None => {}
+        }
+    }
+
+    /// Sets the pseudo-classes of the presentation options of `table_view` (WinUI's
+    /// `GridLinesVisibility` and `Density`): `:nohorizontalgridlines`, `:compact` and
+    /// `:comfortable`, which the control theme of the row styles; `None` clears them.
+    pub(crate) fn update_presentation_pseudo_classes(&self, table_view: Option<&TableView>) {
+        set_presentation_pseudo_classes(self, table_view, &ROW_PRESENTATION_PSEUDO_CLASSES);
+    }
+
+    /// Sets the pseudo-classes of the presentation options of `table_view` on the cells of the
+    /// row, or clears them.
+    pub(crate) fn update_cells_presentation_pseudo_classes(&self, table_view: Option<&TableView>) {
+        let Some(cells_presenter) = self.cells_presenter() else { return };
+        for child in cells_presenter.children().snapshot().iter() {
+            if let Some(cell) = child.downcast_ref::<TableViewCell>() {
+                cell.update_presentation_pseudo_classes(table_view);
+            }
         }
     }
 
