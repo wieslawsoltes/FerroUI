@@ -96,11 +96,13 @@ pub(crate) struct SampledTexture {
 /// Direct present strategy passed from `ProGpuPipelinedLayer::blit_replacing` into `MetalRenderTarget`.
 #[cfg(target_os = "macos")]
 pub(crate) enum PresentBlit {
-    /// Already rendered into `texture`; copy to drawable, then invoke `post_blit()`.
-    Copy(Rc<GpuTexture>, Box<dyn FnOnce()>),
+    /// Already rendered into `texture`; copy to drawable, invoke `post_blit()` before waiting on
+    /// the GPU, then invoke `on_present_done()` after `session.dispose()` finishes waiting.
+    Copy(Rc<GpuTexture>, Box<dyn FnOnce()>, Box<dyn FnOnce()>),
     /// Direct-mode deferred recording; renders into the backing layer and copies to the drawable
-    /// inside a single WebGPU submission via `progpu_native_engine_set_present_copy`.
-    RenderAndCopy(Box<dyn FnOnce(WGPUTexture)>),
+    /// inside a single WebGPU submission via `progpu_native_engine_set_present_copy`, returning a
+    /// completion callback invoked after `session.dispose()` finishes waiting on the GPU.
+    RenderAndCopy(Box<dyn FnOnce(WGPUTexture) -> Box<dyn FnOnce()>>),
 }
 
 /// What a drawing context recorded: the scene, the first error of the recording and the textures
@@ -115,6 +117,9 @@ pub(crate) struct Recording {
     /// Full-viewport clear colour when the first command cleared the entire target, allowing the
     /// render pass to use `WGPULoadOp_Clear` instead of a fullscreen clear draw.
     pub(crate) frame_clear: Option<progpu_native_sys::progpu::progpu_native_color>,
+    /// True when the recorded scene uses spatial layer effects or non-SourceOver compositing
+    /// blends that cannot be split independently across horizontal parallel render bands.
+    pub(crate) has_effects: bool,
     /// Direct layer-to-drawable present blit requested by `ProGpuPipelinedLayer::blit_replacing`.
     #[cfg(target_os = "macos")]
     pub(crate) present_blit: Option<PresentBlit>,

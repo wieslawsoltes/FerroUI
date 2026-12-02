@@ -72,7 +72,7 @@ impl IRenderTarget for FramebufferRenderTarget {
     }
 
     fn clips_regions_per_draw(&self) -> bool {
-        true
+        false
     }
 
     fn create_drawing_context(&self, scene_info: &RenderTargetSceneInfo) -> (Box<dyn IDrawingContextImpl>, RenderTargetDrawingContextProperties) {
@@ -217,7 +217,7 @@ mod browser_webgpu {
         }
 
         fn clips_regions_per_draw(&self) -> bool {
-            true
+            false
         }
 
         fn create_drawing_context(&self, scene_info: &RenderTargetSceneInfo) -> (Box<dyn IDrawingContextImpl>, RenderTargetDrawingContextProperties) {
@@ -364,7 +364,7 @@ mod metal {
         }
 
         fn clips_regions_per_draw(&self) -> bool {
-            true
+            false
         }
 
         fn create_drawing_context(&self, scene_info: &RenderTargetSceneInfo) -> (Box<dyn IDrawingContextImpl>, RenderTargetDrawingContextProperties) {
@@ -414,42 +414,86 @@ mod metal {
                 scene,
                 Some(self.gpu.clone()),
                 Some(Box::new(move |mut recording| {
+                    let mut on_present_done: Option<Box<dyn FnOnce()>> = None;
                     let post_blit = if let Some(present_blit) = recording.present_blit.take() {
-                        let wrapped = unsafe {
-                            gpu.device().wrap_metal_texture(
-                                raw_texture,
-                                width,
-                                height,
-                                WGPUTextureFormat_BGRA8Unorm,
-                                WGPUTextureUsage_RenderAttachment | WGPUTextureUsage_CopyDst,
-                            )
-                        };
+                        let has_overlay = recording.scene.command_count() > 0;
                         match present_blit {
-                            crate::gpu::PresentBlit::Copy(src_texture, post_blit) => {
-                                if let Some((drawable_texture, drawable_view)) = wrapped {
-                                    gpu.device().copy_texture(src_texture.raw(), drawable_texture, width, height);
-                                    if recording.scene.command_count() > 0 {
+                            crate::gpu::PresentBlit::Copy(src_texture, post_blit, copy_done) => {
+                                if !has_overlay {
+                                    let wrapped = unsafe {
+                                        gpu.device().wrap_metal_texture_only(
+                                            raw_texture,
+                                            width,
+                                            height,
+                                            WGPUTextureFormat_BGRA8Unorm,
+                                            WGPUTextureUsage_CopyDst,
+                                        )
+                                    };
+                                    if let Some(drawable_texture) = wrapped {
+                                        gpu.device().copy_texture(src_texture.raw(), drawable_texture, width, height);
+                                        gpu.device().release_texture_only(drawable_texture);
+                                    } else {
+                                        notes::failure("the texture of a drawable could not be blitted to");
+                                    }
+                                } else {
+                                    let wrapped = unsafe {
+                                        gpu.device().wrap_metal_texture(
+                                            raw_texture,
+                                            width,
+                                            height,
+                                            WGPUTextureFormat_BGRA8Unorm,
+                                            WGPUTextureUsage_RenderAttachment | WGPUTextureUsage_CopyDst,
+                                        )
+                                    };
+                                    if let Some((drawable_texture, drawable_view)) = wrapped {
+                                        gpu.device().copy_texture(src_texture.raw(), drawable_texture, width, height);
                                         if let Err(error) = recording.render(&engine, drawable_view, width, height, true) {
                                             notes::failure(&format!("an overlay frame of a window was not drawn: {error}"));
                                         }
+                                        gpu.device().release_texture(drawable_texture, drawable_view);
+                                    } else {
+                                        notes::failure("the texture of a drawable could not be blitted to");
                                     }
-                                    gpu.device().release_texture(drawable_texture, drawable_view);
-                                } else {
-                                    notes::failure("the texture of a drawable could not be blitted to");
                                 }
+                                on_present_done = Some(copy_done);
                                 Some(post_blit)
                             }
                             crate::gpu::PresentBlit::RenderAndCopy(render_and_copy) => {
-                                if let Some((drawable_texture, drawable_view)) = wrapped {
-                                    render_and_copy(drawable_texture);
-                                    if recording.scene.command_count() > 0 {
+                                if !has_overlay {
+                                    let wrapped = unsafe {
+                                        gpu.device().wrap_metal_texture_only(
+                                            raw_texture,
+                                            width,
+                                            height,
+                                            WGPUTextureFormat_BGRA8Unorm,
+                                            WGPUTextureUsage_CopyDst,
+                                        )
+                                    };
+                                    if let Some(drawable_texture) = wrapped {
+                                        on_present_done = Some(render_and_copy(drawable_texture));
+                                        gpu.device().release_texture_only(drawable_texture);
+                                    } else {
+                                        notes::failure("the texture of a drawable could not be blitted to");
+                                    }
+                                } else {
+                                    let wrapped = unsafe {
+                                        gpu.device().wrap_metal_texture(
+                                            raw_texture,
+                                            width,
+                                            height,
+                                            WGPUTextureFormat_BGRA8Unorm,
+                                            WGPUTextureUsage_RenderAttachment | WGPUTextureUsage_CopyDst,
+                                        )
+                                    };
+                                    if let Some((drawable_texture, drawable_view)) = wrapped {
+                                        on_present_done = Some(render_and_copy(drawable_texture));
                                         if let Err(error) = recording.render(&engine, drawable_view, width, height, true) {
                                             notes::failure(&format!("an overlay frame of a window was not drawn: {error}"));
                                         }
+                                        gpu.device().release_texture(drawable_texture, drawable_view);
+                                    } else {
+                                        notes::failure("the texture of a drawable could not be blitted to");
                                     }
-                                    gpu.device().release_texture(drawable_texture, drawable_view);
-                                } else {
-                                    notes::failure("the texture of a drawable could not be blitted to");
                                 }
                                 None
                             }
@@ -488,6 +532,9 @@ mod metal {
                     }
                     // Ending the session presents Frame N-1.
                     session.dispose();
+                    if let Some(done) = on_present_done {
+                        done();
+                    }
                     crate::perf::window_frame();
                     *slot.borrow_mut() = Some(recording.scene);
                 })),

@@ -3,7 +3,6 @@
 
 use crate::font::{FontFace, OBLIQUE_SKEW, WEIGHT_STEPS_PER_EM};
 use crate::geometry::{PathBuilder, PathData};
-use crate::outline_log;
 use crate::typeface::ProGpuTypeface;
 use ferroui_base::media::text_formatting::GlyphInfo;
 use ferroui_base::media::{FontSimulations, GlyphTypeface};
@@ -14,8 +13,20 @@ use progpu_native_sys::progpu::{
     PROGPU_NATIVE_PATH_SEGMENT_LINE, PROGPU_NATIVE_PATH_SEGMENT_QUADRATIC,
 };
 use std::any::Any;
-use std::collections::HashMap;
+use std::cell::RefCell;
 use std::sync::{Arc, Mutex};
+
+#[derive(Default)]
+struct RasterScratch {
+    glyph_ids: Vec<u16>,
+    outline_keys: Vec<Option<progpu_native_glyph_outline_key>>,
+    /// Direct-mapped 256-slot table storing `(tag, key_index)` where `tag = (glyph << 2) | phase | 0x8000_0000`.
+    phase_slots: Vec<(u32, u32)>,
+}
+
+ferroui_base::ferro_thread_local! {
+    static RASTER_SCRATCH: RefCell<RasterScratch> = RefCell::new(RasterScratch::default());
+}
 
 /// The widening of a simulated bold, in ems.
 pub(crate) const BOLD_EM_FRACTION: f32 = 1.0 / 24.0;
@@ -113,6 +124,7 @@ pub struct ProGpuGlyphRun {
     font_rendering_em_size: f64,
     baseline_origin: Point,
     glyphs: Vec<RunGlyph>,
+    all_zero_y: bool,
     bounds: Rect,
     /// What the run was drawn from last: a run is drawn at the same placement frame after
     /// frame.
@@ -130,8 +142,13 @@ impl ProGpuGlyphRun {
 
         let mut glyphs = Vec::with_capacity(glyph_infos.len());
         let mut advance = 0.0f64;
+        let mut all_zero_y = true;
         for info in glyph_infos {
-            glyphs.push(RunGlyph { glyph: info.glyph_index, x: (advance + info.glyph_offset.x) as f32, y: info.glyph_offset.y as f32 });
+            let y = info.glyph_offset.y as f32;
+            if y != 0.0 {
+                all_zero_y = false;
+            }
+            glyphs.push(RunGlyph { glyph: info.glyph_index, x: (advance + info.glyph_offset.x) as f32, y });
             advance += info.glyph_advance;
         }
 
@@ -148,11 +165,31 @@ impl ProGpuGlyphRun {
             }
         };
 
-        ProGpuGlyphRun { font, font_rendering_em_size, baseline_origin, glyphs, bounds, raster: Mutex::new(None) }
+        ProGpuGlyphRun { font, font_rendering_em_size, baseline_origin, glyphs, all_zero_y, bounds, raster: Mutex::new(None) }
+    }
+
+    /// True when every glyph in the run sits on the baseline (`y == 0.0`), allowing vertical
+    /// fractional positioning to be snapped directly into `base.y` without busting the raster cache
+    /// on every vertical scroll step.
+    #[inline]
+    pub(crate) fn all_zero_y(&self) -> bool {
+        self.all_zero_y
+    }
+
+    /// Runs `f` with a direct borrow of the cached `RunRaster` for `placement`, avoiding per-draw
+    /// `Arc` atomic refcount traffic on the hot text recording path.
+    pub(crate) fn with_raster<R>(&self, placement: Placement, f: impl FnOnce(&RunRaster) -> R) -> Option<R> {
+        let font = self.font.as_ref()?;
+        let mut kept = self.raster.lock().unwrap_or_else(|poisoned| poisoned.into_inner());
+        if !kept.as_ref().is_some_and(|raster| raster.placement == placement) {
+            *kept = Some(Arc::new(self.build_raster(font, placement)));
+        }
+        kept.as_deref().map(f)
     }
 
     /// What the engine draws the run from at `placement`: made once and kept while the
     /// placement stays. None for a run of a typeface of another font manager.
+    #[allow(dead_code)]
     pub(crate) fn raster(&self, placement: Placement) -> Option<Arc<RunRaster>> {
         let font = self.font.as_ref()?;
         let mut kept = self.raster.lock().unwrap_or_else(|poisoned| poisoned.into_inner());
@@ -171,7 +208,11 @@ impl ProGpuGlyphRun {
             Placement::Snapped { scale, .. } | Placement::Free { scale } => f64::from(scale),
         };
         let raster_scale = (em_size * device_scale / units) as f32;
-        let mut raster = RunRaster { placement, keys: Vec::new(), glyphs: Vec::with_capacity(self.glyphs.len()) };
+        let mut raster = RunRaster {
+            placement,
+            keys: Vec::with_capacity(self.glyphs.len().min(64)),
+            glyphs: Vec::with_capacity(self.glyphs.len()),
+        };
         if !(raster_scale.is_finite() && raster_scale > 0.0) {
             return raster;
         }
@@ -187,44 +228,69 @@ impl ProGpuGlyphRun {
         let widening = f64::from(BOLD_EM_FRACTION) * em_size;
         let strikes: &[f64] = if font.simulations.contains(FontSimulations::Bold) { &[-0.5, 0.5] } else { &[0.0] };
 
-        // The key of the outline of a glyph (None for a glyph with nothing to draw), and the
-        // key of a glyph at a phase. An outline is in the outline log before a run names it.
-        let mut outlines: HashMap<u16, Option<progpu_native_glyph_outline_key>> = HashMap::new();
-        let mut indices: HashMap<(u16, u8), u32> = HashMap::new();
-        for glyph in &self.glyphs {
-            let outline = *outlines.entry(glyph.glyph).or_insert_with(|| {
-                let outline = font.face.cached_outline(glyph.glyph, &font.coordinates, weight, oblique)?;
-                if !outline.drawable() {
-                    return None;
-                }
-                outline_log::register(&outline);
-                Some(outline.key())
-            });
-            let Some(outline_key) = outline else { continue };
-            for strike in strikes {
-                let local_x = f64::from(glyph.x) + strike * widening;
-                let (x, y, phase) = match placement {
-                    Placement::Snapped { scale, fraction_x, fraction_y, aliased } => {
-                        let x = f64::from(fraction_x) + f64::from(scale) * local_x;
-                        let y = (f64::from(fraction_y) + f64::from(scale) * f64::from(glyph.y) + 0.5).floor();
-                        if aliased {
-                            ((x + 0.5).floor(), y, 0u8)
-                        } else {
-                            // The nearest quarter of a pixel: whole pixels and a phase.
-                            let quarters = (x * 4.0 + 0.5).floor() as i64;
-                            (quarters.div_euclid(4) as f64, y, quarters.rem_euclid(4) as u8)
-                        }
-                    }
-                    Placement::Free { .. } => (local_x, f64::from(glyph.y), 0u8),
-                };
-                let keys = &mut raster.keys;
-                let outline = *indices.entry((glyph.glyph, phase)).or_insert_with(|| {
-                    keys.push(progpu_native_scene_glyph_key { outline: outline_key, raster_scale, subpixel_x: f32::from(phase) / 4.0 });
-                    (keys.len() - 1) as u32
-                });
-                raster.glyphs.push(PlacedGlyph { outline, x: x as f32, y: y as f32 });
+        RASTER_SCRATCH.with(|scratch| {
+            let mut scratch = scratch.borrow_mut();
+            let RasterScratch { glyph_ids, outline_keys, phase_slots } = &mut *scratch;
+            glyph_ids.clear();
+            glyph_ids.reserve(self.glyphs.len());
+            for glyph in &self.glyphs {
+                glyph_ids.push(glyph.glyph);
             }
-        }
+            font.face.resolve_outline_keys(glyph_ids, &font.coordinates, weight, oblique, outline_keys);
+
+            const SLOT_MASK: usize = 255;
+            if phase_slots.len() != SLOT_MASK + 1 {
+                phase_slots.resize(SLOT_MASK + 1, (0, 0));
+            } else {
+                phase_slots.fill((0, 0));
+            }
+
+            let keys = &mut raster.keys;
+            for (glyph, maybe_outline) in self.glyphs.iter().zip(outline_keys.iter()) {
+                let Some(outline_key) = *maybe_outline else { continue };
+                for strike in strikes {
+                    let local_x = f64::from(glyph.x) + strike * widening;
+                    let (x, y, phase) = match placement {
+                        Placement::Snapped { scale, fraction_x, fraction_y, aliased } => {
+                            let x = f64::from(fraction_x) + f64::from(scale) * local_x;
+                            let y = (f64::from(fraction_y) + f64::from(scale) * f64::from(glyph.y) + 0.5).floor();
+                            if aliased {
+                                ((x + 0.5).floor(), y, 0u8)
+                            } else {
+                                // The nearest quarter of a pixel: whole pixels and a phase.
+                                let quarters = (x * 4.0 + 0.5).floor() as i64;
+                                (quarters.div_euclid(4) as f64, y, quarters.rem_euclid(4) as u8)
+                            }
+                        }
+                        Placement::Free { .. } => (local_x, f64::from(glyph.y), 0u8),
+                    };
+                    let tag = 0x8000_0000u32 | (u32::from(glyph.glyph) << 2) | u32::from(phase & 3);
+                    let slot = ((u32::from(glyph.glyph).wrapping_mul(131) ^ u32::from(phase)) as usize) & SLOT_MASK;
+                    let entry = phase_slots[slot];
+                    let outline = if entry.0 == tag {
+                        entry.1
+                    } else {
+                        let subpixel_x = f32::from(phase) / 4.0;
+                        let found = if entry.0 != 0 {
+                            keys.iter().position(|k| k.outline.glyph == outline_key.glyph && k.subpixel_x == subpixel_x)
+                        } else {
+                            None
+                        };
+                        let idx = match found {
+                            Some(i) => i as u32,
+                            None => {
+                                let i = keys.len() as u32;
+                                keys.push(progpu_native_scene_glyph_key { outline: outline_key, raster_scale, subpixel_x });
+                                i
+                            }
+                        };
+                        phase_slots[slot] = (tag, idx);
+                        idx
+                    };
+                    raster.glyphs.push(PlacedGlyph { outline, x: x as f32, y: y as f32 });
+                }
+            }
+        });
         raster
     }
 

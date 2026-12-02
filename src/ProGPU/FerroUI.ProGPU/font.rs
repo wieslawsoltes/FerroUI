@@ -9,6 +9,35 @@ use progpu_native_sys::progpu::{
     progpu_native_glyph_outline_key, progpu_native_path_segment, PROGPU_NATIVE_PATH_SEGMENT_LINE, PROGPU_NATIVE_PATH_SEGMENT_QUADRATIC,
 };
 use std::collections::HashMap;
+use std::hash::{BuildHasherDefault, Hasher};
+
+#[derive(Default)]
+struct GlyphKeyHasher(u64);
+
+impl Hasher for GlyphKeyHasher {
+    #[inline]
+    fn finish(&self) -> u64 {
+        self.0
+    }
+    #[inline]
+    fn write(&mut self, bytes: &[u8]) {
+        let mut h = self.0;
+        for &b in bytes {
+            h = (h ^ u64::from(b)).wrapping_mul(0x9E37_79B9_7F4A_7C15);
+        }
+        self.0 = h;
+    }
+    #[inline]
+    fn write_u16(&mut self, i: u16) {
+        self.0 = (self.0 ^ u64::from(i)).wrapping_mul(0x9E37_79B9_7F4A_7C15);
+    }
+    #[inline]
+    fn write_u32(&mut self, i: u32) {
+        self.0 = (self.0 ^ u64::from(i)).wrapping_mul(0x9E37_79B9_7F4A_7C15);
+    }
+}
+
+type FastGlyphMap<K, V> = HashMap<K, V, BuildHasherDefault<GlyphKeyHasher>>;
 use std::ops::Deref;
 use std::ptr;
 use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
@@ -107,7 +136,7 @@ struct Instance {
     /// The number the outline keys name the instance by.
     number: u64,
     /// By glyph and variant (`None` for a glyph the face does not have).
-    glyphs: HashMap<(u16, u16), Option<Arc<KeptOutline>>>,
+    glyphs: FastGlyphMap<(u16, u16), Option<Arc<KeptOutline>>>,
 }
 
 /// A font face of the engine.
@@ -324,12 +353,70 @@ impl FontFace {
             Some(instance) => instance,
             None => outlines
                 .entry(coordinates.into())
-                .or_insert_with(|| Instance { number: NEXT_INSTANCE.fetch_add(1, Ordering::Relaxed), glyphs: HashMap::new() }),
+                .or_insert_with(|| Instance { number: NEXT_INSTANCE.fetch_add(1, Ordering::Relaxed), glyphs: FastGlyphMap::default() }),
         };
         let key = progpu_native_glyph_outline_key { face: instance.number, glyph: u32::from(glyph), variant: u32::from(variant) };
         let outline = outline.map(|outline| Arc::new(KeptOutline { outline, key, logged: AtomicBool::new(false) }));
         instance.glyphs.insert((glyph, variant), outline.clone());
         outline
+    }
+
+    /// Resolves the drawable outline keys for a batch of glyphs under a single cache lock,
+    /// avoiding per-glyph mutex acquisition and `Arc` refcount churn in `build_raster`.
+    pub(crate) fn resolve_outline_keys(
+        &self,
+        glyphs: &[u16],
+        coordinates: &[i16],
+        weight: u8,
+        oblique: bool,
+        out: &mut Vec<Option<progpu_native_glyph_outline_key>>,
+    ) {
+        out.clear();
+        out.reserve(glyphs.len());
+        let variant = u16::from(weight) | (u16::from(oblique) << 8);
+        let mut to_register: Vec<Arc<KeptOutline>> = Vec::new();
+        {
+            let outlines = self.outlines.lock().unwrap_or_else(|poisoned| poisoned.into_inner());
+            let mut misses: Vec<usize> = Vec::new();
+            if let Some(instance) = outlines.get(coordinates) {
+                for (i, &g) in glyphs.iter().enumerate() {
+                    if let Some(found) = instance.glyphs.get(&(g, variant)) {
+                        match found {
+                            Some(kept) if kept.drawable() => {
+                                if !kept.logged().load(Ordering::Acquire) {
+                                    to_register.push(kept.clone());
+                                }
+                                out.push(Some(kept.key()));
+                            }
+                            _ => out.push(None),
+                        }
+                    } else {
+                        out.push(None);
+                        misses.push(i);
+                    }
+                }
+            } else {
+                out.resize(glyphs.len(), None);
+                misses.extend(0..glyphs.len());
+            }
+            if !misses.is_empty() {
+                drop(outlines);
+                for i in misses {
+                    let g = glyphs[i];
+                    if let Some(kept) = self.cached_outline(g, coordinates, weight, oblique) {
+                        if kept.drawable() {
+                            if !kept.logged().load(Ordering::Acquire) {
+                                to_register.push(kept.clone());
+                            }
+                            out[i] = Some(kept.key());
+                        }
+                    }
+                }
+            }
+        }
+        for kept in to_register {
+            crate::outline_log::register(&kept);
+        }
     }
 }
 

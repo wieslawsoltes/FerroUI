@@ -349,6 +349,54 @@ impl ProGpuDevice {
         }
     }
 
+    /// Wraps a host Metal texture (`id<MTLTexture>`) without allocating a `WGPUTextureView`, for
+    /// copy-only present blits that have no overlay commands to render into the drawable.
+    #[cfg(target_os = "macos")]
+    pub unsafe fn wrap_metal_texture_only(
+        &self,
+        mtl_texture: *mut c_void,
+        width: u32,
+        height: u32,
+        format: WGPUTextureFormat,
+        usage: WGPUTextureUsage,
+    ) -> Option<WGPUTexture> {
+        self.enter();
+        // SAFETY: the texture is valid (the contract of this function); the descriptor is borrowed.
+        unsafe {
+            let texture = wgpuDeviceCreateTextureFromMetal(
+                self.device,
+                mtl_texture,
+                &WGPUTextureDescriptor {
+                    nextInChain: ptr::null_mut(),
+                    label: no_label(),
+                    usage,
+                    dimension: WGPUTextureDimension_2D,
+                    size: WGPUExtent3D { width, height, depthOrArrayLayers: 1 },
+                    format,
+                    mipLevelCount: 1,
+                    sampleCount: 1,
+                    viewFormatCount: 0,
+                    viewFormats: ptr::null(),
+                },
+            );
+            (!texture.is_null()).then_some(texture)
+        }
+    }
+
+    /// Releases a texture handle created by [`wrap_metal_texture_only`].
+    #[cfg(target_os = "macos")]
+    pub fn release_texture_only(&self, texture: WGPUTexture) {
+        if thread_is_ending() {
+            return;
+        }
+        // SAFETY: the handle is owned by the caller, which gives it up here.
+        unsafe {
+            if !texture.is_null() {
+                wgpuTextureRelease(texture);
+            }
+        }
+    }
+
     /// Releases a texture of the device and its view (`create_target`, `wrap_metal_texture`).
     /// They are left alone on a thread that is ending ([`thread_is_ending`]).
     pub fn release_texture(&self, texture: WGPUTexture, view: WGPUTextureView) {

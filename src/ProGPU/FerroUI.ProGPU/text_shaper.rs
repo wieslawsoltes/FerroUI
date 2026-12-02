@@ -15,15 +15,29 @@ use std::cell::{Cell, RefCell};
 use std::io::Read;
 use std::ptr;
 use std::rc::Rc;
+use std::sync::atomic::{AtomicU64, Ordering};
 use std::sync::Arc;
 
-/// What a trailing line break is shaped as: a character the shaper draws as nothing and that is
-/// a cluster of its own. (A zero width non joiner would not do: the engine forms its clusters of
-/// whole graphemes, and a joiner extends the grapheme before it.)
+static NEXT_SHAPER_TYPEFACE_ID: AtomicU64 = AtomicU64::new(1);
+
 const ZERO_WIDTH_SPACE: u32 = 0x200B;
 const REPLACEMENT_CHARACTER: u32 = 0xFFFD;
-/// The characters around the shaped text the shaper is told of: enough for joining scripts.
 const CONTEXT_SCALARS: usize = 5;
+
+const SHAPE_CACHE_MASK: usize = 2047;
+const SHAPE_CACHE_MAX_LEN: usize = 128;
+
+#[derive(Default)]
+struct ShapeCacheEntry {
+    hash: u64,
+    typeface_id: u64,
+    font_size_bits: u64,
+    letter_spacing_bits: u64,
+    bidi_level: i8,
+    language_tag: u32,
+    text: Vec<u16>,
+    glyphs: Vec<GlyphInfo>,
+}
 
 /// The buffers of a shaping call, reused between calls.
 #[derive(Default)]
@@ -33,6 +47,30 @@ struct Buffers {
     after: Vec<progpu_native_text_scalar>,
     glyphs: Vec<progpu_native_text_shaping_glyph>,
     scratch: Vec<u64>,
+    last_lang: String,
+    last_lang_tag: u32,
+    shape_cache: Vec<ShapeCacheEntry>,
+}
+
+#[inline]
+fn shape_cache_hash(
+    typeface_id: u64,
+    font_size_bits: u64,
+    letter_spacing_bits: u64,
+    bidi_level: i8,
+    language_tag: u32,
+    text: &[u16],
+) -> u64 {
+    let mut h = typeface_id
+        .wrapping_mul(0x9E37_79B9_7F4A_7C15)
+        ^ font_size_bits.rotate_left(13)
+        ^ letter_spacing_bits.rotate_left(29)
+        ^ (u64::from(language_tag) << 8)
+        ^ u64::from(bidi_level as u8);
+    for &unit in text {
+        h = (h ^ u64::from(unit)).wrapping_mul(0xBF58_476D_1CE4_E5B9);
+    }
+    (h ^ (h >> 32)) | 1
 }
 
 ferroui_base::ferro_thread_local! {
@@ -42,6 +80,7 @@ ferroui_base::ferro_thread_local! {
 /// The shaping context of the engine for one glyph typeface: its font, parsed once, and the
 /// shaping plans made on it.
 pub struct ProGpuShaperTypeface {
+    id: u64,
     context: Cell<*mut progpu_native_text_context>,
     coordinates: Arc<[i16]>,
     units_per_em: f64,
@@ -86,7 +125,7 @@ impl ProGpuShaperTypeface {
         if context.is_null() {
             notes::failure("the text shaper of ProGPU cannot read the font of a typeface: its text is shaped to nothing");
         }
-        ProGpuShaperTypeface { context: Cell::new(context), coordinates, units_per_em }
+        ProGpuShaperTypeface { id: NEXT_SHAPER_TYPEFACE_ID.fetch_add(1, Ordering::Relaxed), context: Cell::new(context), coordinates, units_per_em }
     }
 }
 
@@ -267,7 +306,57 @@ impl ITextShaperImpl for ProGpuTextShaper {
 
         BUFFERS.with(|buffers| {
             let mut buffers = buffers.borrow_mut();
-            let Buffers { input, before, after, glyphs, scratch } = &mut *buffers;
+            let Buffers { input, before, after, glyphs, scratch, last_lang, last_lang_tag, shape_cache } = &mut *buffers;
+
+            let lang_tag = if *culture == Locale::UNKNOWN {
+                0
+            } else {
+                let lang = culture.id.language.as_str();
+                if last_lang.as_str() == lang {
+                    *last_lang_tag
+                } else {
+                    let tag = language_tag(culture);
+                    last_lang.clear();
+                    last_lang.push_str(lang);
+                    *last_lang_tag = tag;
+                    tag
+                }
+            };
+
+            let slice = &containing_text[start..end];
+            let cacheable = start == 0
+                && end == containing_text.len()
+                && features.is_empty()
+                && !options.produce_concat_flags()
+                && slice.len() <= SHAPE_CACHE_MAX_LEN
+                && !slice.contains(&('\t' as u16));
+            let font_size_bits = font_rendering_em_size.to_bits();
+            let letter_spacing_bits = options.letter_spacing().to_bits();
+            let cache_slot = if cacheable {
+                let hash = shape_cache_hash(typeface.id, font_size_bits, letter_spacing_bits, bidi_level, lang_tag, slice);
+                if shape_cache.is_empty() {
+                    shape_cache.resize_with(SHAPE_CACHE_MASK + 1, ShapeCacheEntry::default);
+                }
+                let slot = (hash as usize) & SHAPE_CACHE_MASK;
+                let entry = &shape_cache[slot];
+                if entry.hash == hash
+                    && entry.typeface_id == typeface.id
+                    && entry.font_size_bits == font_size_bits
+                    && entry.letter_spacing_bits == letter_spacing_bits
+                    && entry.bidi_level == bidi_level
+                    && entry.language_tag == lang_tag
+                    && entry.text.as_slice() == slice
+                {
+                    let shaped_buffer = ShapedBuffer::new(text.clone(), entry.glyphs.len(), glyph_typeface.clone(), font_rendering_em_size, bidi_level);
+                    for (index, &info) in entry.glyphs.iter().enumerate() {
+                        shaped_buffer.set(index, info);
+                    }
+                    return shaped_buffer;
+                }
+                Some((slot, hash))
+            } else {
+                None
+            };
 
             input.clear();
             push_scalars(input, containing_text, start, end, start);
@@ -319,7 +408,7 @@ impl ITextShaperImpl for ProGpuTextShaper {
                 request.normalized_coordinates = typeface.coordinates.as_ptr();
                 request.normalized_coordinate_count = typeface.coordinates.len() as u32;
             }
-            request.language = language_tag(culture);
+            request.language = lang_tag;
             request.direction = if (bidi_level & 1) == 0 { PROGPU_NATIVE_TEXT_DIRECTION_LEFT_TO_RIGHT } else { PROGPU_NATIVE_TEXT_DIRECTION_RIGHT_TO_LEFT } as u32;
             request.cluster_level = PROGPU_NATIVE_TEXT_CLUSTER_MONOTONE_GRAPHEMES as u32;
             // The glyphs' unsafe-to-concat flags (unsafe-to-break comes with every shaping), which
@@ -396,6 +485,21 @@ impl ITextShaperImpl for ProGpuTextShaper {
 
             if options.produce_concat_flags() {
                 shaped_buffer.set_concat_flags(glyphs[..count].iter().map(|glyph| concat_flags(glyph.flags)).collect());
+            } else if let Some((slot, hash)) = cache_slot {
+                let entry = &mut shape_cache[slot];
+                entry.hash = hash;
+                entry.typeface_id = typeface.id;
+                entry.font_size_bits = font_size_bits;
+                entry.letter_spacing_bits = letter_spacing_bits;
+                entry.bidi_level = bidi_level;
+                entry.language_tag = lang_tag;
+                entry.text.clear();
+                entry.text.extend_from_slice(slice);
+                entry.glyphs.clear();
+                entry.glyphs.reserve(count);
+                for index in 0..count {
+                    entry.glyphs.push(shaped_buffer.get(index));
+                }
             }
 
             shaped_buffer

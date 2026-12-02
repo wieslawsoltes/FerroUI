@@ -57,7 +57,14 @@ fn slice_as_bytes<T: Copy>(values: &[T]) -> &[u8] {
 #[inline]
 fn fnv1a_bytes(bytes: &[u8]) -> u64 {
     let mut hash: u64 = 0xcbf29ce484222325;
-    for &b in bytes {
+    let chunks = bytes.chunks_exact(8);
+    let rem = chunks.remainder();
+    for chunk in chunks {
+        let word = u64::from_ne_bytes(chunk.try_into().unwrap());
+        hash ^= word;
+        hash = hash.wrapping_mul(0x100000001b3);
+    }
+    for &b in rem {
         hash ^= b as u64;
         hash = hash.wrapping_mul(0x100000001b3);
     }
@@ -97,13 +104,14 @@ pub struct SceneBuilder {
     solid_brush_map: FastMap<([u32; 4], u32), u32>,
     text_style_map: FastMap<([u32; 4], u32, u32), u32>,
     glyph_key_map: FastMap<(u64, u32, u32, u32, u32), u32>,
-    /// Content-hash deduplication for `STATE` and `LAYER_MASK` resources (keyed by FNV-1a hash,
-    /// verified against the arena bytes before reusing the resource index).
-    state_map: FastMap<u64, u32>,
-    mask_map: FastMap<u64, u32>,
-    /// Direct-mapped 2048-slot L1 cache for `(generation, face, glyph, variant, scale_bits, subx_bits) -> idx`
-    /// so repeated glyphs across thousands of text runs avoid HashMap probing.
-    glyph_key_fast: Vec<(u64, u64, u32, u32, u32, u32, u32)>,
+    /// Fixed-size direct-mapped L1 caches `(generation, hash, resource_index)` for `STATE` and
+    /// `LAYER_MASK` deduplication: O(1) lookup, zero HashMap growth/rehashing, zero per-frame clear.
+    state_cache: Vec<(u64, u64, u32)>,
+    mask_cache: Vec<(u64, u64, u32)>,
+    /// Direct-mapped 4096-slot L1-resident cache (24 bytes/slot = 96 KB) for
+    /// `(key_a, key_b, (gen << 24) | idx)` so repeated glyphs across thousands of text runs stay
+    /// inside L1 data cache and avoid HashMap probing.
+    glyph_key_fast: Vec<(u64, u64, u64)>,
     last_face_ptr: usize,
     brush_resource_index: u32,
     text_style_resource_index: u32,
@@ -130,8 +138,8 @@ impl SceneBuilder {
             solid_brush_map: FastMap::default(),
             text_style_map: FastMap::default(),
             glyph_key_map: FastMap::default(),
-            state_map: FastMap::default(),
-            mask_map: FastMap::default(),
+            state_cache: Vec::new(),
+            mask_cache: Vec::new(),
             glyph_key_fast: Vec::new(),
             last_face_ptr: 0,
             brush_resource_index: NO_INDEX,
@@ -324,8 +332,6 @@ impl SceneBuilder {
         self.solid_brush_map.clear();
         self.text_style_map.clear();
         self.glyph_key_map.clear();
-        self.state_map.clear();
-        self.mask_map.clear();
         self.last_face_ptr = 0;
         self.brush_resource_index = NO_INDEX;
         self.text_style_resource_index = NO_INDEX;
@@ -421,14 +427,20 @@ impl SceneBuilder {
         if (record.flags & PROGPU_NATIVE_SCENE_STATE_GUIDELINE_SET as u32) == 0 {
             record.guideline_resource_index = 0;
         }
+        const CACHE_MASK: usize = 4095;
+        if self.state_cache.is_empty() {
+            self.state_cache.resize(CACHE_MASK + 1, (0, 0, 0));
+        }
         let raw = as_bytes(&record);
         let hash = fnv1a_bytes(raw);
-        if let Some(&idx) = self.state_map.get(&hash) {
-            if let Some(res) = self.resources.get(idx as usize) {
+        let slot = (hash as usize ^ (hash as usize >> 16)) & CACHE_MASK;
+        let entry = self.state_cache[slot];
+        if entry.0 == self.generation && entry.1 == hash {
+            if let Some(res) = self.resources.get(entry.2 as usize) {
                 let start = res.payload_offset as usize;
                 let end = start + res.payload_size as usize;
                 if res.payload_size as usize == raw.len() && self.arena.get(start..end) == Some(raw) {
-                    return Ok(idx);
+                    return Ok(entry.2);
                 }
             }
         }
@@ -442,7 +454,7 @@ impl SceneBuilder {
             0,
             0,
         )?;
-        self.state_map.insert(hash, idx);
+        self.state_cache[slot] = (self.generation, hash, idx);
         Ok(idx)
     }
 
@@ -556,14 +568,20 @@ impl SceneBuilder {
         record.reserved0 = 0;
         record.reserved1 = 0;
         record.reserved2 = 0;
+        const CACHE_MASK: usize = 4095;
+        if self.mask_cache.is_empty() {
+            self.mask_cache.resize(CACHE_MASK + 1, (0, 0, 0));
+        }
         let raw = as_bytes(&record);
         let hash = fnv1a_bytes(raw);
-        if let Some(&idx) = self.mask_map.get(&hash) {
-            if let Some(res) = self.resources.get(idx as usize) {
+        let slot = (hash as usize ^ (hash as usize >> 16)) & CACHE_MASK;
+        let entry = self.mask_cache[slot];
+        if entry.0 == self.generation && entry.1 == hash {
+            if let Some(res) = self.resources.get(entry.2 as usize) {
                 let start = res.payload_offset as usize;
                 let end = start + res.payload_size as usize;
                 if res.payload_size as usize == raw.len() && self.arena.get(start..end) == Some(raw) {
-                    return Ok(idx);
+                    return Ok(entry.2);
                 }
             }
         }
@@ -577,7 +595,7 @@ impl SceneBuilder {
             0,
             0,
         )?;
-        self.mask_map.insert(hash, idx);
+        self.mask_cache[slot] = (self.generation, hash, idx);
         Ok(idx)
     }
 
@@ -602,14 +620,20 @@ impl SceneBuilder {
             m.reserved2 = 0;
             *slot = m;
         }
+        const CACHE_MASK: usize = 4095;
+        if self.mask_cache.is_empty() {
+            self.mask_cache.resize(CACHE_MASK + 1, (0, 0, 0));
+        }
         let raw = as_bytes(&chain);
         let hash = fnv1a_bytes(raw);
-        if let Some(&idx) = self.mask_map.get(&hash) {
-            if let Some(res) = self.resources.get(idx as usize) {
+        let slot = (hash as usize ^ (hash as usize >> 16)) & CACHE_MASK;
+        let entry = self.mask_cache[slot];
+        if entry.0 == self.generation && entry.1 == hash {
+            if let Some(res) = self.resources.get(entry.2 as usize) {
                 let start = res.payload_offset as usize;
                 let end = start + res.payload_size as usize;
                 if res.payload_size as usize == raw.len() && self.arena.get(start..end) == Some(raw) {
-                    return Ok(idx);
+                    return Ok(entry.2);
                 }
             }
         }
@@ -623,7 +647,7 @@ impl SceneBuilder {
             0,
             0,
         )?;
-        self.mask_map.insert(hash, idx);
+        self.mask_cache[slot] = (self.generation, hash, idx);
         Ok(idx)
     }
 
@@ -950,11 +974,12 @@ impl SceneBuilder {
         if keys.is_empty() {
             return Err(Self::err("add_glyph_keys", 1));
         }
-        const FAST_MASK: usize = 2047;
+        const FAST_MASK: usize = 4095;
         if self.glyph_key_fast.is_empty() {
-            self.glyph_key_fast.resize(FAST_MASK + 1, (0, 0, 0, 0, 0, 0, 0));
+            self.glyph_key_fast.resize(FAST_MASK + 1, (0, 0, 0));
         }
         let gen = self.generation;
+        let gen_tag = gen << 24;
         let resource = self.ensure_glyph_keys_table("add_glyph_keys")?;
         remap.reserve(keys.len());
         for &key in keys {
@@ -963,23 +988,21 @@ impl SceneBuilder {
             let variant = key.outline.variant;
             let scale_bits = key.raster_scale.to_bits();
             let subx_bits = key.subpixel_x.to_bits();
-            let slot_idx = ((face_id as usize).wrapping_mul(31)
-                ^ (glyph_id as usize).wrapping_mul(131)
-                ^ (scale_bits as usize >> 12)
-                ^ (subx_bits as usize >> 16)
-                ^ (variant as usize))
-                & FAST_MASK;
-            let entry = self.glyph_key_fast[slot_idx];
-            if entry.0 == gen
-                && entry.1 == face_id
-                && entry.2 == glyph_id
-                && entry.3 == variant
-                && entry.4 == scale_bits
-                && entry.5 == subx_bits
-            {
-                remap.push(entry.6);
-                continue;
-            }
+            let can_fast = face_id <= u32::MAX as u64 && glyph_id <= u16::MAX as u32 && variant <= u16::MAX as u32 && gen < (1u64 << 40);
+            let (key_a, key_b, slot_idx) = if can_fast {
+                let ka = (face_id << 32) | ((glyph_id as u64) << 16) | (variant as u64);
+                let kb = ((scale_bits as u64) << 32) | (subx_bits as u64);
+                let mix = (ka ^ kb.rotate_left(17)).wrapping_mul(0x9E37_79B9_7F4A_7C15);
+                let slot = ((mix ^ (mix >> 32)) as usize) & FAST_MASK;
+                let entry = self.glyph_key_fast[slot];
+                if (entry.2 & !0xFF_FFFF) == gen_tag && entry.0 == ka && entry.1 == kb {
+                    remap.push((entry.2 & 0xFF_FFFF) as u32);
+                    continue;
+                }
+                (ka, kb, slot)
+            } else {
+                (0, 0, 0)
+            };
             let map_key = (face_id, glyph_id, variant, scale_bits, subx_bits);
             let idx = if let Some(&existing) = self.glyph_key_map.get(&map_key) {
                 existing
@@ -992,7 +1015,9 @@ impl SceneBuilder {
                 self.glyph_key_map.insert(map_key, idx);
                 idx
             };
-            self.glyph_key_fast[slot_idx] = (gen, face_id, glyph_id, variant, scale_bits, subx_bits, idx);
+            if can_fast {
+                self.glyph_key_fast[slot_idx] = (key_a, key_b, gen_tag | u64::from(idx));
+            }
             remap.push(idx);
         }
         self.retain_face(face);

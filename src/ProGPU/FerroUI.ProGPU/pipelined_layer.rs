@@ -1,7 +1,8 @@
-//! Adaptive async-worker pipelined layer for Metal window targets, matching Skia Graphite's
-//! `PipelinedLayer` policy: light frames (`< 4 ms`) draw directly with zero added latency, while
-//! sustained heavy frames overlap Rust scene recording on the render thread with ProGPU C++ scene
-//! compilation, WebGPU encoding, and Metal GPU execution on a dedicated worker thread.
+//! Adaptive multi-band async-worker pipelined layer for Metal window targets, matching Skia
+//! Graphite's `PipelinedLayer` policy: light frames (`< 4 ms`) draw directly with zero added
+//! latency, while sustained heavy frames overlap Rust scene recording on the render thread with
+//! parallel horizontal-band ProGPU C++ compilation, WebGPU encoding, and Metal GPU execution
+//! across `N` dedicated worker threads (2–4 P-cores).
 
 use crate::bitmap::{encode, ProGpuBitmap};
 use crate::device::{ProGpuEngine, TargetFormat};
@@ -19,21 +20,30 @@ use progpu_native_sys::progpu::*;
 use progpu_native_sys::webgpu::*;
 use std::any::Any;
 use std::cell::{Cell, RefCell};
-use std::ffi::{c_char, c_void, CStr};
+use std::ffi::{c_char, c_int, c_void, CStr};
 use std::io;
 use std::ptr;
 use std::rc::Rc;
-use std::sync::{Arc, Condvar, Mutex};
+use std::sync::{Arc, Condvar, Mutex, OnceLock};
 use std::thread::{self, JoinHandle};
 use std::time::{Duration, Instant};
 
 const STREAM_GAP: Duration = Duration::from_millis(100);
-const MIN_LATE_COST: Duration = Duration::from_millis(4);
+const MIN_LATE_COST: Duration = Duration::from_micros(250);
 const LATE_FRAMES: u32 = 4;
 const LIGHT_FRAMES: u32 = 90;
 
 const REGISTRATION_OUTLINES: usize = 4096;
 const REGISTRATION_SEGMENTS: usize = 1 << 18;
+
+const MIN_BAND_HEIGHT: u32 = 64;
+const BAND_ALIGN: u32 = 16;
+const BALANCE_WINDOW: u32 = 4;
+const BALANCE_SLACK: f64 = 1.15;
+/// Streams smaller than 256 KB (e.g., light interactive frames or small dirty-rect updates) run on
+/// a single worker thread with hardware `WGPULoadOp_Clear` and one Metal render pass rather than
+/// splitting across multiple bands.
+const MIN_MULTI_BAND_STREAM_BYTES: usize = 256 * 1024;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 enum PipeliningMode {
@@ -43,12 +53,159 @@ enum PipeliningMode {
 }
 
 fn pipelining_mode() -> PipeliningMode {
-    static MODE: std::sync::OnceLock<PipeliningMode> = std::sync::OnceLock::new();
+    static MODE: OnceLock<PipeliningMode> = OnceLock::new();
     *MODE.get_or_init(|| match std::env::var("FERROUI_PROGPU_PIPELINING").ok().as_deref().map(str::trim) {
         Some("off" | "0" | "false") => PipeliningMode::Off,
         Some("on" | "1" | "true") => PipeliningMode::On,
         _ => PipeliningMode::Adaptive,
     })
+}
+
+fn performance_cores_of_the_system() -> Option<usize> {
+    unsafe extern "C" {
+        fn sysctlbyname(
+            name: *const c_char,
+            old: *mut c_void,
+            old_length: *mut usize,
+            new: *mut c_void,
+            new_length: usize,
+        ) -> c_int;
+    }
+    let mut cores: i32 = 0;
+    let mut length = std::mem::size_of::<i32>();
+    // SAFETY: `hw.perflevel0.physicalcpu` is a read-only macOS sysctl returning a single `i32`.
+    let status = unsafe {
+        sysctlbyname(
+            c"hw.perflevel0.physicalcpu".as_ptr(),
+            (&raw mut cores).cast(),
+            &raw mut length,
+            ptr::null_mut(),
+            0,
+        )
+    };
+    (status == 0 && cores > 0).then_some(cores as usize)
+}
+
+fn configured_band_count() -> usize {
+    static BANDS: OnceLock<usize> = OnceLock::new();
+    *BANDS.get_or_init(|| {
+        if let Ok(raw) = std::env::var("FERROUI_PROGPU_BANDS") {
+            if let Ok(parsed) = raw.trim().parse::<usize>() {
+                return parsed.clamp(1, 8);
+            }
+        }
+        let p_cores = performance_cores_of_the_system()
+            .unwrap_or_else(|| thread::available_parallelism().map_or(2, |n| (n.get() / 2).max(2)));
+        // Reserve P-cores for UI thread, render-thread recording, and OS/Metal scheduling so band
+        // workers do not oversubscribe the UI thread on 6-P-core Apple Silicon.
+        p_cores.saturating_sub(3).clamp(2, 4)
+    })
+}
+
+fn band_count_for_height(height: u32) -> usize {
+    let max_by_height = (height / MIN_BAND_HEIGHT).max(1) as usize;
+    configured_band_count().min(max_by_height).max(1)
+}
+
+/// Adaptive horizontal scanline splitter that balances per-band compilation time across workers.
+struct BandBalance {
+    height: u32,
+    bands: usize,
+    /// `bands + 1` monotonically increasing row edges: `splits[0] == 0`, `splits[bands] == height`.
+    splits: Vec<u32>,
+    busy: Vec<f64>,
+    frames: u32,
+}
+
+impl BandBalance {
+    fn new(height: u32, bands: usize) -> Self {
+        let bands = bands.max(1);
+        let splits = Self::uniform_splits(height, bands);
+        Self { height, bands, splits, busy: vec![0.0; bands], frames: 0 }
+    }
+
+    fn uniform_splits(height: u32, bands: usize) -> Vec<u32> {
+        let mut splits = Vec::with_capacity(bands + 1);
+        splits.push(0);
+        for i in 1..bands {
+            let raw = ((height as u64 * i as u64) / bands as u64) as u32;
+            let aligned = (raw / BAND_ALIGN) * BAND_ALIGN;
+            let min_y = splits[i - 1] + MIN_BAND_HEIGHT;
+            let max_y = height.saturating_sub((bands - i) as u32 * MIN_BAND_HEIGHT);
+            splits.push(aligned.clamp(min_y, max_y.max(min_y)));
+        }
+        splits.push(height);
+        splits
+    }
+
+    fn reset(&mut self, height: u32, bands: usize) {
+        let bands = bands.max(1);
+        if self.height == height && self.bands == bands {
+            return;
+        }
+        self.height = height;
+        self.bands = bands;
+        self.splits = Self::uniform_splits(height, bands);
+        self.busy.clear();
+        self.busy.resize(bands, 0.0);
+        self.frames = 0;
+    }
+
+    fn range(&self, band: usize) -> (u32, u32) {
+        (self.splits[band], self.splits[band + 1])
+    }
+
+    fn record_frame(&mut self, durations: &[Duration]) {
+        if self.bands <= 1 || durations.len() != self.bands {
+            return;
+        }
+        for (acc, dur) in self.busy.iter_mut().zip(durations.iter()) {
+            *acc += dur.as_secs_f64();
+        }
+        self.frames += 1;
+        if self.frames < BALANCE_WINDOW {
+            return;
+        }
+        let total: f64 = self.busy.iter().sum();
+        let mean = total / self.bands as f64;
+        let slowest = self.busy.iter().copied().fold(0.0_f64, f64::max);
+        if total > 1e-6 && slowest > mean * BALANCE_SLACK {
+            let mut next = Vec::with_capacity(self.bands + 1);
+            next.push(0u32);
+            // Build piecewise-linear cumulative cost curve over y using measured band busy times.
+            let mut cum = Vec::with_capacity(self.bands + 1);
+            cum.push(0.0_f64);
+            let floor_cost = total * 0.01 / self.bands as f64;
+            let mut adj_total = 0.0_f64;
+            for &b in &self.busy {
+                adj_total += b.max(floor_cost);
+                cum.push(adj_total);
+            }
+            for k in 1..self.bands {
+                let target = adj_total * (k as f64 / self.bands as f64);
+                let mut seg = 0usize;
+                while seg + 1 < self.bands && cum[seg + 1] < target {
+                    seg += 1;
+                }
+                let y0 = self.splits[seg] as f64;
+                let y1 = self.splits[seg + 1] as f64;
+                let c0 = cum[seg];
+                let c1 = cum[seg + 1];
+                let frac = if c1 > c0 { ((target - c0) / (c1 - c0)).clamp(0.0, 1.0) } else { 0.5 };
+                let ideal_y = y0 + (y1 - y0) * frac;
+                // Dampen movement (60% toward ideal) to prevent oscillation.
+                let blended = self.splits[k] as f64 * 0.4 + ideal_y * 0.6;
+                let aligned = ((blended / BAND_ALIGN as f64).round() as u32) * BAND_ALIGN;
+                let min_y = next[k - 1] + MIN_BAND_HEIGHT;
+                let max_y = self.height.saturating_sub((self.bands - k) as u32 * MIN_BAND_HEIGHT);
+                next.push(aligned.clamp(min_y, max_y.max(min_y)));
+            }
+            next.push(self.height);
+            self.splits = next;
+        }
+        self.busy.fill(0.0);
+        self.frames = 0;
+    }
 }
 
 struct PipelinePolicy {
@@ -113,7 +270,7 @@ struct RawExternalImage {
     height: u32,
 }
 
-struct WorkerJob {
+struct SharedJob {
     stream: Vec<u8>,
     scene_id: u64,
     generation: u64,
@@ -125,9 +282,16 @@ struct WorkerJob {
     frame_clear: Option<progpu_native_color>,
 }
 
+struct WorkerJob {
+    shared: Arc<SharedJob>,
+    /// `Some((y0, y1))` renders only rows `[y0, y1)` using `PROGPU_NATIVE_SCENE_FRAME_PARTIAL_DAMAGE`;
+    /// `None` renders the entire target.
+    band: Option<(u32, u32)>,
+    band_index: usize,
+}
+
 struct WorkerResult {
     outcome: Result<(), String>,
-    recycled_stream: Vec<u8>,
     elapsed: Duration,
 }
 
@@ -143,7 +307,7 @@ struct ProGpuWorker {
 }
 
 impl ProGpuWorker {
-    fn spawn(instance: usize, device: usize, queue: usize, format: TargetFormat) -> Option<Self> {
+    fn spawn(band_index: usize, instance: usize, device: usize, queue: usize, format: TargetFormat) -> Option<Self> {
         let shared = Arc::new((
             Mutex::new(WorkerShared { job: None, result: None, shutdown: false }),
             Condvar::new(),
@@ -152,7 +316,7 @@ impl ProGpuWorker {
         let worker_shared = shared.clone();
         let worker_ready = ready.clone();
         let handle = thread::Builder::new()
-            .name("progpu-pipeline".into())
+            .name(format!("progpu-band-{band_index}"))
             .spawn(move || {
                 Self::run_thread(instance, device, queue, format, worker_shared, worker_ready);
             })
@@ -239,9 +403,12 @@ impl ProGpuWorker {
                 &job,
             );
             let elapsed = started.elapsed();
+            // Drop our Arc<SharedJob> BEFORE signaling completion so the render thread can
+            // immediately recycle `SharedJob::stream` via `Arc::try_unwrap`.
+            drop(job);
 
             let mut guard = lock.lock().unwrap_or_else(|e| e.into_inner());
-            guard.result = Some(WorkerResult { outcome, recycled_stream: job.stream, elapsed });
+            guard.result = Some(WorkerResult { outcome, elapsed });
             cvar.notify_all();
         }
 
@@ -333,14 +500,16 @@ impl ProGpuWorker {
     ) -> Result<(), String> {
         Self::sync_outlines(engine, outlines_seen, reg_outlines, reg_segments);
 
-        let perf_started = crate::perf::enabled().then(Instant::now);
+        let shared = &job.shared;
+        let report_perf = job.band_index == 0 && crate::perf::enabled();
+        let perf_started = report_perf.then(Instant::now);
         let mut scene_metrics: progpu_native_scene_metrics = unsafe { std::mem::zeroed() };
         scene_metrics.struct_size = std::mem::size_of::<progpu_native_scene_metrics>() as u32;
         let status = unsafe {
             progpu_native_engine_update_scene(
                 engine,
-                job.stream.as_ptr() as *const c_void,
-                job.stream.len(),
+                shared.stream.as_ptr() as *const c_void,
+                shared.stream.len(),
                 &mut scene_metrics,
             )
         };
@@ -353,7 +522,7 @@ impl ProGpuWorker {
         let perf_updated = perf_started.map(|_| Instant::now());
 
         bindings.clear();
-        for img in &job.images {
+        for img in &shared.images {
             bindings.push(progpu_native_scene_external_image_binding {
                 struct_size: std::mem::size_of::<progpu_native_scene_external_image_binding>() as u32,
                 flags: PROGPU_NATIVE_SCENE_EXTERNAL_IMAGE_PRIMARY as u32,
@@ -379,29 +548,51 @@ impl ProGpuWorker {
         let perf_rendering = perf_started.map(|_| Instant::now());
         let mut frame: progpu_native_scene_frame = unsafe { std::mem::zeroed() };
         frame.struct_size = std::mem::size_of::<progpu_native_scene_frame>() as u32;
-        frame.scene_id = job.scene_id;
-        frame.generation = job.generation;
-        frame.width = job.width;
-        frame.height = job.height;
+        frame.scene_id = shared.scene_id;
+        frame.generation = shared.generation;
+        frame.width = shared.width;
+        frame.height = shared.height;
         frame.dpi_scale = 1.0;
-        frame.target_view = job.target_view;
-        match job.frame_clear {
-            Some(clear) => {
-                frame.clear_color = progpu_native_color {
-                    r: clear.r * clear.a,
-                    g: clear.g * clear.a,
-                    b: clear.b * clear.a,
-                    a: clear.a,
-                };
-            }
-            None => {
-                frame.clear_color = progpu_native_color { r: 0.0, g: 0.0, b: 0.0, a: 0.0 };
-                if job.preserve {
+        frame.target_view = shared.target_view;
+        if let Some((y0, y1)) = job.band {
+            frame.flags |= PROGPU_NATIVE_SCENE_FRAME_DAMAGE_RECT as u32;
+            frame.damage_x = 0.0;
+            frame.damage_y = y0 as f32;
+            frame.damage_width = shared.width as f32;
+            frame.damage_height = (y1.saturating_sub(y0)) as f32;
+            match shared.frame_clear {
+                Some(clear) => {
+                    frame.clear_color = progpu_native_color {
+                        r: clear.r * clear.a,
+                        g: clear.g * clear.a,
+                        b: clear.b * clear.a,
+                        a: clear.a,
+                    };
+                }
+                None => {
+                    frame.clear_color = progpu_native_color { r: 0.0, g: 0.0, b: 0.0, a: 0.0 };
                     frame.flags |= PROGPU_NATIVE_SCENE_FRAME_PRESERVE_TARGET as u32;
                 }
             }
+        } else {
+            match shared.frame_clear {
+                Some(clear) => {
+                    frame.clear_color = progpu_native_color {
+                        r: clear.r * clear.a,
+                        g: clear.g * clear.a,
+                        b: clear.b * clear.a,
+                        a: clear.a,
+                    };
+                }
+                None => {
+                    frame.clear_color = progpu_native_color { r: 0.0, g: 0.0, b: 0.0, a: 0.0 };
+                    if shared.preserve {
+                        frame.flags |= PROGPU_NATIVE_SCENE_FRAME_PRESERVE_TARGET as u32;
+                    }
+                }
+            }
         }
-        if crate::perf::stages() {
+        if report_perf && crate::perf::stages() {
             frame.flags |= PROGPU_NATIVE_SCENE_FRAME_CAPTURE_CPU_STAGES as u32;
         }
         let mut frame_metrics: progpu_native_scene_frame_metrics = unsafe { std::mem::zeroed() };
@@ -414,7 +605,7 @@ impl ProGpuWorker {
             ));
         }
         if let (Some(started), Some(updated), Some(rendering)) = (perf_started, perf_updated, perf_rendering) {
-            crate::perf::scene(job.stream.len(), updated - started, &scene_metrics, rendering.elapsed(), &frame_metrics);
+            crate::perf::scene(shared.stream.len(), updated - started, &scene_metrics, rendering.elapsed(), &frame_metrics);
             let mut layer_metrics: progpu_native_layer_metrics = unsafe { std::mem::zeroed() };
             layer_metrics.struct_size = std::mem::size_of::<progpu_native_layer_metrics>() as u32;
             if unsafe { progpu_native_engine_get_layer_metrics(engine, &mut layer_metrics) } == PROGPU_NATIVE_STATUS_SUCCESS {
@@ -456,7 +647,8 @@ impl Drop for ProGpuWorker {
 }
 
 struct StagedFrame {
-    job: WorkerJob,
+    shared: Arc<SharedJob>,
+    has_effects: bool,
     images: Vec<SampledTexture>,
 }
 
@@ -468,16 +660,18 @@ struct Inner {
     recycled_stream: RefCell<Vec<u8>>,
     policy: RefCell<PipelinePolicy>,
     last_frame_cost: Cell<Option<Duration>>,
-    /// Dedicated worker thread spawned lazily when pipelining activates.
-    /// Dropped BEFORE `texture` and `gpu` so the GPU device outlives the worker.
-    worker: RefCell<Option<ProGpuWorker>>,
-    worker_busy: Cell<bool>,
-    /// Sampled textures kept alive on the render thread while the worker runs a frame.
+    /// Dedicated band worker threads spawned lazily when pipelining activates.
+    /// Dropped BEFORE `texture` and `gpu` so the GPU device outlives all workers.
+    workers: RefCell<Vec<ProGpuWorker>>,
+    busy_workers: Cell<usize>,
+    in_flight_job: RefCell<Option<Arc<SharedJob>>>,
+    balance: RefCell<BandBalance>,
+    /// Sampled textures kept alive on the render thread while the workers run a frame.
     in_flight_images: RefCell<Vec<SampledTexture>>,
     /// Frame recorded on the render thread waiting for the previous frame's blit before
-    /// being dispatched to the worker thread.
+    /// being dispatched to the worker threads.
     staged: RefCell<Option<StagedFrame>>,
-    /// Direct-mode recording deferred until `blit_replacing` so the dirty-rect render pass and
+    /// Direct-mode recording deferred until `blit_replacing` so the render pass and
     /// present copy encode into ONE single WebGPU command buffer (`set_present_copy`).
     staged_direct: RefCell<Option<(Recording, Instant)>>,
     has_rendered_once: Cell<bool>,
@@ -488,76 +682,138 @@ struct Inner {
 
 impl Drop for Inner {
     fn drop(&mut self) {
-        // Ensure the worker finishes and exits before GPU textures and device drop.
-        if self.worker_busy.get() {
-            if let Some(worker) = self.worker.borrow().as_ref() {
+        // Ensure all workers finish and exit before GPU textures and device drop.
+        let busy = self.busy_workers.get();
+        if busy > 0 {
+            let workers = self.workers.borrow();
+            for worker in workers.iter().take(busy) {
                 let _ = worker.wait();
             }
-            self.worker_busy.set(false);
+            self.busy_workers.set(0);
         }
+        self.in_flight_job.borrow_mut().take();
         self.staged.borrow_mut().take();
         self.staged_direct.borrow_mut().take();
         self.in_flight_images.borrow_mut().clear();
-        self.worker.borrow_mut().take();
+        self.workers.borrow_mut().clear();
     }
 }
 
 impl Inner {
-    fn finish_worker(&self) -> Option<Duration> {
-        if !self.worker_busy.get() {
-            return None;
-        }
-        let result = self.worker.borrow().as_ref().map(|worker| worker.wait());
-        self.worker_busy.set(false);
-        self.in_flight_images.borrow_mut().clear();
-        if let Some(res) = result {
-            *self.recycled_stream.borrow_mut() = res.recycled_stream;
-            match res.outcome {
-                Ok(()) => {
-                    if let Some(tex) = &self.texture {
-                        tex.changed();
-                    }
-                }
-                Err(error) => {
-                    self.failed.set(true);
-                    notes::failure(&format!("a pipelined layer frame failed: {error}"));
-                }
-            }
-            return Some(res.elapsed);
-        }
-        None
+    fn target_band_count(&self) -> usize {
+        let height = self.texture.as_ref().map_or(self.size.height.max(1) as u32, |t| t.height());
+        band_count_for_height(height)
     }
 
-    fn ensure_worker(&self) -> bool {
-        if self.worker.borrow().is_some() {
+    fn finish_workers(&self) -> Option<Duration> {
+        let busy = self.busy_workers.get();
+        if busy == 0 {
+            return None;
+        }
+        let mut max_elapsed = Duration::ZERO;
+        let mut band_durations = Vec::with_capacity(busy);
+        let mut first_error: Option<String> = None;
+        {
+            let workers = self.workers.borrow();
+            for worker in workers.iter().take(busy) {
+                let res = worker.wait();
+                if res.elapsed > max_elapsed {
+                    max_elapsed = res.elapsed;
+                }
+                band_durations.push(res.elapsed);
+                if let Err(err) = res.outcome {
+                    if first_error.is_none() {
+                        first_error = Some(err);
+                    }
+                }
+            }
+        }
+        self.busy_workers.set(0);
+        self.in_flight_images.borrow_mut().clear();
+        if let Some(shared) = self.in_flight_job.borrow_mut().take() {
+            if let Ok(owned) = Arc::try_unwrap(shared) {
+                *self.recycled_stream.borrow_mut() = owned.stream;
+            }
+        }
+        if busy > 1 {
+            self.balance.borrow_mut().record_frame(&band_durations);
+        }
+        match first_error {
+            None => {
+                if let Some(tex) = &self.texture {
+                    tex.changed();
+                }
+            }
+            Some(error) => {
+                self.failed.set(true);
+                notes::failure(&format!("a pipelined layer frame failed: {error}"));
+            }
+        }
+        Some(max_elapsed)
+    }
+
+    fn ensure_workers(&self) -> bool {
+        let desired = self.target_band_count();
+        if !self.workers.borrow().is_empty() {
             return true;
         }
         let Some(gpu) = &self.gpu else { return false };
         let (instance, device, queue) = gpu.device().raw_handles();
-        if let Some(worker) = ProGpuWorker::spawn(instance, device, queue, TargetFormat::Bgra8) {
-            *self.worker.borrow_mut() = Some(worker);
-            true
-        } else {
-            false
+        let mut spawned = Vec::with_capacity(desired);
+        for index in 0..desired {
+            if let Some(worker) = ProGpuWorker::spawn(index, instance, device, queue, TargetFormat::Bgra8) {
+                spawned.push(worker);
+            } else {
+                break;
+            }
         }
+        if spawned.is_empty() {
+            return false;
+        }
+        let height = self.texture.as_ref().map_or(self.size.height.max(1) as u32, |t| t.height());
+        self.balance.borrow_mut().reset(height, spawned.len());
+        *self.workers.borrow_mut() = spawned;
+        true
     }
 
     fn dispatch_staged(&self) {
         let Some(staged) = self.staged.borrow_mut().take() else { return };
-        if !self.ensure_worker() {
+        if !self.ensure_workers() {
             self.failed.set(true);
             return;
         }
         *self.in_flight_images.borrow_mut() = staged.images;
-        if let Some(worker) = self.worker.borrow().as_ref() {
-            worker.dispatch(staged.job);
-            self.worker_busy.set(true);
+        let workers = self.workers.borrow();
+        let can_band = !staged.has_effects
+            && staged.shared.stream.len() >= MIN_MULTI_BAND_STREAM_BYTES
+            && workers.len() > 1
+            && staged.shared.height >= MIN_BAND_HEIGHT * 2;
+        if can_band {
+            let mut balance = self.balance.borrow_mut();
+            balance.reset(staged.shared.height, workers.len());
+            for (index, worker) in workers.iter().enumerate() {
+                let (y0, y1) = balance.range(index);
+                worker.dispatch(WorkerJob {
+                    shared: Arc::clone(&staged.shared),
+                    band: Some((y0, y1)),
+                    band_index: index,
+                });
+            }
+            self.busy_workers.set(workers.len());
+        } else {
+            workers[0].dispatch(WorkerJob {
+                shared: Arc::clone(&staged.shared),
+                band: None,
+                band_index: 0,
+            });
+            self.busy_workers.set(1);
         }
+        *self.in_flight_job.borrow_mut() = Some(staged.shared);
     }
 
-    fn execute_staged_direct(&self, present_dst: Option<WGPUTexture>) {
+    fn execute_staged_direct(&self, present_dst: Option<WGPUTexture>) -> Option<Instant> {
         let Some((mut recording, started)) = self.staged_direct.borrow_mut().take() else {
-            return;
+            return None;
         };
         if let (Some(engine), Some(texture)) = (&self.engine, &self.texture) {
             if let Some(dst) = present_dst {
@@ -573,15 +829,18 @@ impl Inner {
                     notes::failure(&format!("a layer was not drawn: {error}"));
                 }
             }
-            self.last_frame_cost.set(Some(started.elapsed()));
+            if present_dst.is_none() {
+                self.last_frame_cost.set(Some(started.elapsed()));
+            }
         }
         *self.scene.borrow_mut() = Some(recording.scene);
+        Some(started)
     }
 }
 
 /// A `BGRA8Unorm` window backing layer for `MetalRenderTarget` that runs directly on light frames
-/// and pipelines scene compilation + WebGPU encoding + GPU execution on a worker thread for
-/// sustained heavy frames.
+/// and pipelines multi-band parallel scene compilation + WebGPU encoding + GPU execution on worker
+/// threads for sustained heavy frames.
 pub(crate) struct ProGpuPipelinedLayer {
     inner: Rc<Inner>,
 }
@@ -597,6 +856,8 @@ impl ProGpuPipelinedLayer {
                 WGPUTextureFormat_BGRA8Unorm,
             )
         });
+        let height = texture.as_ref().map_or(size.height.max(1) as u32, |t| t.height());
+        let initial_bands = band_count_for_height(height);
         Self {
             inner: Rc::new(Inner {
                 gpu,
@@ -606,8 +867,10 @@ impl ProGpuPipelinedLayer {
                 recycled_stream: RefCell::new(Vec::new()),
                 policy: RefCell::new(PipelinePolicy::new(pipelining_mode())),
                 last_frame_cost: Cell::new(None),
-                worker: RefCell::new(None),
-                worker_busy: Cell::new(false),
+                workers: RefCell::new(Vec::new()),
+                busy_workers: Cell::new(0),
+                in_flight_job: RefCell::new(None),
+                balance: RefCell::new(BandBalance::new(height, initial_bands)),
                 in_flight_images: RefCell::new(Vec::new()),
                 staged: RefCell::new(None),
                 staged_direct: RefCell::new(None),
@@ -670,15 +933,33 @@ impl IDrawingContextLayerImpl for ProGpuPipelinedLayer {
         if self.inner.staged_direct.borrow().is_some() {
             let inner = self.inner.clone();
             progpu_ctx.set_present_blit(PresentBlit::RenderAndCopy(Box::new(move |drawable| {
-                inner.execute_staged_direct(Some(drawable));
+                let started = inner.execute_staged_direct(Some(drawable));
+                Box::new(move || {
+                    if let Some(started) = started {
+                        inner.last_frame_cost.set(Some(started.elapsed()));
+                    }
+                })
             })));
             return true;
         }
-        // Ensure the frame currently being rendered into `texture` (if any) has finished
-        // submitting to the shared Metal command queue before we enqueue the blit.
-        let _ = self.inner.finish_worker();
+        // Ensure all bands currently rendering into `texture` have finished submitting to the
+        // shared Metal command queue before we enqueue the blit.
+        let _ = self.inner.finish_workers();
         let inner = self.inner.clone();
-        progpu_ctx.set_present_blit(PresentBlit::Copy(texture, Box::new(move || inner.dispatch_staged())));
+        let inner_done = self.inner.clone();
+        let blit_started = Instant::now();
+        progpu_ctx.set_present_blit(PresentBlit::Copy(
+            texture,
+            Box::new(move || {
+                inner.dispatch_staged();
+            }),
+            Box::new(move || {
+                let present_wait = blit_started.elapsed();
+                if let Some(prev) = inner_done.last_frame_cost.get() {
+                    inner_done.last_frame_cost.set(Some(prev + present_wait));
+                }
+            }),
+        ));
         true
     }
 
@@ -687,7 +968,7 @@ impl IDrawingContextLayerImpl for ProGpuPipelinedLayer {
     }
 
     fn has_pending_frame(&self) -> bool {
-        self.inner.staged.borrow().is_some() || self.inner.worker_busy.get()
+        self.inner.staged.borrow().is_some() || self.inner.busy_workers.get() > 0
     }
 
     fn draws_ahead_of_target(&self) -> bool {
@@ -697,10 +978,10 @@ impl IDrawingContextLayerImpl for ProGpuPipelinedLayer {
     fn complete_pending_frame(&self) {
         self.inner.execute_staged_direct(None);
         if self.inner.staged.borrow().is_some() {
-            let _ = self.inner.finish_worker();
+            let _ = self.inner.finish_workers();
             self.inner.dispatch_staged();
         }
-        let _ = self.inner.finish_worker();
+        let _ = self.inner.finish_workers();
     }
 
     fn create_drawing_context(&self) -> Box<dyn IDrawingContextImpl> {
@@ -708,79 +989,82 @@ impl IDrawingContextLayerImpl for ProGpuPipelinedLayer {
         let policy_wants = self.inner.policy.borrow_mut().frame_begins(started, self.inner.last_frame_cost.get());
         // Always draw the very first frame directly so `texture` holds valid pixels before the
         // first pipelined tick blits it while holding the next frame back.
-        let pipelined = self.inner.has_rendered_once.get() && policy_wants && self.inner.ensure_worker();
+        let pipelined = self.inner.has_rendered_once.get() && policy_wants && self.inner.ensure_workers();
         if !pipelined {
             // Make sure any previously pipelined work finishes before direct rendering touches `texture`.
             self.complete_pending_frame();
         }
         let scene = self.inner.scene.borrow_mut().take().unwrap_or_default();
         let inner = self.inner.clone();
-        Box::new(
-            ProGpuDrawingContext::with_gpu(
-                scene,
-                self.inner.gpu.clone(),
-                Some(Box::new(move |mut recording| {
-                    let record_elapsed = started.elapsed();
-                    if let Some(error) = recording.error {
-                        inner.failed.set(true);
-                        notes::failure(&format!("a layer frame recording failed: {error}"));
-                        *inner.scene.borrow_mut() = Some(recording.scene);
-                        return;
-                    }
-                    if pipelined {
-                        if let Some(texture) = &inner.texture {
-                            let (scene_id, generation) = (recording.scene.scene_id(), recording.scene.generation());
-                            let recycle = inner.recycled_stream.borrow_mut().split_off(0);
-                            match recording.scene.take_built_stream(recycle) {
-                                Ok(stream) => {
-                                    let mut raw_images: Vec<RawExternalImage> = recording
-                                        .images
-                                        .iter()
-                                        .map(|img| RawExternalImage {
-                                            resource_id: img.resource_id,
-                                            generation: img.generation,
-                                            view: img.texture.view() as usize,
-                                            width: img.texture.width(),
-                                            height: img.texture.height(),
-                                        })
-                                        .collect();
-                                    raw_images.sort_by_key(|img| img.resource_id);
-                                    let job = WorkerJob {
-                                        stream,
-                                        scene_id,
-                                        generation,
-                                        images: raw_images,
-                                        target_view: texture.view() as usize,
-                                        width: texture.width(),
-                                        height: texture.height(),
-                                        preserve: true,
-                                        frame_clear: recording.frame_clear,
-                                    };
-                                    // Wait for the previous in-flight frame to finish submitting so `texture`
-                                    // is ready for `blit_replacing`; the new frame stays staged and will be
-                                    // dispatched to the worker thread immediately after `blit_replacing`
-                                    // presents the previous frame.
-                                    let worker_elapsed = inner.finish_worker().unwrap_or_default();
-                                    inner.last_frame_cost.set(Some(record_elapsed + worker_elapsed));
-                                    *inner.staged.borrow_mut() = Some(StagedFrame { job, images: recording.images });
-                                }
-                                Err(error) => {
-                                    inner.failed.set(true);
-                                    notes::failure(&format!("a pipelined scene stream failed to build: {error}"));
-                                }
+        let ctx = ProGpuDrawingContext::with_gpu(
+            scene,
+            self.inner.gpu.clone(),
+            Some(Box::new(move |mut recording| {
+                let record_elapsed = started.elapsed();
+                if let Some(error) = recording.error {
+                    inner.failed.set(true);
+                    notes::failure(&format!("a layer frame recording failed: {error}"));
+                    *inner.scene.borrow_mut() = Some(recording.scene);
+                    return;
+                }
+                if pipelined {
+                    if let Some(texture) = &inner.texture {
+                        let (scene_id, generation) = (recording.scene.scene_id(), recording.scene.generation());
+                        let recycle = std::mem::take(&mut *inner.recycled_stream.borrow_mut());
+                        match recording.scene.take_built_stream(recycle) {
+                            Ok(stream) => {
+                                let mut raw_images: Vec<RawExternalImage> = recording
+                                    .images
+                                    .iter()
+                                    .map(|img| RawExternalImage {
+                                        resource_id: img.resource_id,
+                                        generation: img.generation,
+                                        view: img.texture.view() as usize,
+                                        width: img.texture.width(),
+                                        height: img.texture.height(),
+                                    })
+                                    .collect();
+                                raw_images.sort_by_key(|img| img.resource_id);
+                                let shared = Arc::new(SharedJob {
+                                    stream,
+                                    scene_id,
+                                    generation,
+                                    images: raw_images,
+                                    target_view: texture.view() as usize,
+                                    width: texture.width(),
+                                    height: texture.height(),
+                                    preserve: true,
+                                    frame_clear: recording.frame_clear,
+                                });
+                                // Wait for the previous in-flight frame to finish submitting so `texture`
+                                // is ready for `blit_replacing`; the new frame stays staged and will be
+                                // dispatched to the band workers immediately after `blit_replacing`
+                                // presents the previous frame.
+                                let worker_elapsed = inner.finish_workers().unwrap_or_default();
+                                inner.last_frame_cost.set(Some(record_elapsed + worker_elapsed));
+                                *inner.staged.borrow_mut() = Some(StagedFrame {
+                                    shared,
+                                    has_effects: recording.has_effects,
+                                    images: recording.images,
+                                });
+                            }
+                            Err(error) => {
+                                inner.failed.set(true);
+                                notes::failure(&format!("a pipelined scene stream failed to build: {error}"));
                             }
                         }
-                    } else if inner.engine.is_some() && inner.texture.is_some() {
-                        // Defer direct-mode execution until `blit_replacing` so the render pass
-                        // and present copy merge into one single WebGPU queue submission.
-                        *inner.staged_direct.borrow_mut() = Some((recording, started));
-                        return;
                     }
-                    *inner.scene.borrow_mut() = Some(recording.scene);
-                })),
-            )
-            .with_viewport(self.inner.size),
+                } else if inner.engine.is_some() && inner.texture.is_some() {
+                    // Defer direct-mode execution until `blit_replacing` so the render pass
+                    // and present copy merge into one single WebGPU queue submission.
+                    *inner.staged_direct.borrow_mut() = Some((recording, started));
+                    return;
+                }
+                *inner.scene.borrow_mut() = Some(recording.scene);
+            })),
         )
+        .with_viewport(self.inner.size);
+        Box::new(ctx)
     }
 
     fn create_shared_snapshot(&self) -> Arc<SharedBitmapImpl> {
@@ -793,5 +1077,225 @@ impl IDrawingContextLayerImpl for ProGpuPipelinedLayer {
             }
         }
         Arc::new(bitmap)
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::device::ProGpuDevice;
+    use ferroui_base::media::immutable::{ImmutablePen, ImmutableSolidColorBrush};
+    use ferroui_base::media::{BoxShadows, Color, PenLineCap, PenLineJoin};
+    use ferroui_base::platform::IDrawingContextImpl;
+    use ferroui_base::{Point, Rect, RoundedRect};
+
+    #[test]
+    fn band_balance_converges_on_uneven_workload() {
+        let mut bal = BandBalance::new(1600, 4);
+        assert_eq!(bal.splits, vec![0, 400, 800, 1200, 1600]);
+        // Simulate all cost concentrated in the bottom half (bands 2 and 3).
+        for _ in 0..BALANCE_WINDOW {
+            bal.record_frame(&[
+                Duration::from_micros(200),
+                Duration::from_micros(200),
+                Duration::from_micros(4000),
+                Duration::from_micros(4000),
+            ]);
+        }
+        // Top split should move down (> 400) so band 0 covers more cheap rows.
+        assert!(bal.splits[1] > 400, "expected splits[1] > 400, got {:?}", bal.splits);
+        assert_eq!(bal.splits[0], 0);
+        assert_eq!(bal.splits[4], 1600);
+        for w in bal.splits.windows(2) {
+            assert!(w[1] - w[0] >= MIN_BAND_HEIGHT);
+            if w[1] != 1600 {
+                assert_eq!(w[1] % BAND_ALIGN, 0);
+            }
+        }
+    }
+
+    #[test]
+    fn multi_band_renders_pixel_identical_to_single_band() {
+        let Ok(device) = ProGpuDevice::new() else {
+            return;
+        };
+        let gpu = Gpu::new(device);
+        let width = 320u32;
+        let height = 320u32;
+
+        let build_scene = |defer_clear: bool| {
+            let scene = SceneBuilder::new();
+            let mut ctx = ProGpuDrawingContext::with_gpu(scene, Some(gpu.clone()), None)
+                .with_viewport(PixelSize::new(width as i32, height as i32));
+            if defer_clear {
+                ctx = ctx.with_band_clear();
+            }
+            ctx.clear(Color::from_argb(255, 18, 22, 28));
+            let bg = ImmutableSolidColorBrush::new(Color::from_argb(255, 40, 80, 160));
+            let accent = ImmutableSolidColorBrush::new(Color::from_argb(200, 240, 120, 40));
+            let stroke_brush = Rc::new(ImmutableSolidColorBrush::new(Color::from_argb(255, 220, 240, 255)));
+            let pen = ImmutablePen::new(Some(stroke_brush), 2.0, None, PenLineCap::Flat, PenLineJoin::Miter, 10.0);
+            for row in 0..8 {
+                let y = row as f64 * 38.0 + 10.0;
+                // Span across band boundaries (80, 160, 240).
+                ctx.push_clip(Rect::new(12.0, y, 296.0, 32.0));
+                ctx.draw_rectangle(
+                    Some(&bg),
+                    Some(&pen),
+                    RoundedRect::from_radius_xy(Rect::new(16.0, y + 2.0, 288.0, 28.0), 6.0, 6.0),
+                    &BoxShadows::default(),
+                );
+                ctx.push_opacity(0.6, Some(Rect::new(24.0, y + 4.0, 272.0, 24.0)));
+                ctx.draw_rectangle(
+                    Some(&accent),
+                    None,
+                    RoundedRect::from_radius_xy(Rect::new(28.0, y + 6.0, 140.0, 20.0), 4.0, 4.0),
+                    &BoxShadows::default(),
+                );
+                ctx.draw_line(Some(&pen), Point::new(180.0, y + 6.0), Point::new(290.0, y + 24.0));
+                ctx.pop_opacity();
+                ctx.pop_clip();
+            }
+            let (mut scene, err) = ctx.finish();
+            assert!(err.is_none());
+            let (scene_id, generation) = (scene.scene_id(), scene.generation());
+            let stream = scene.take_built_stream(Vec::new()).unwrap();
+            (scene_id, generation, stream)
+        };
+
+        let (scene_id, generation, stream_single) = build_scene(false);
+        let (scene_id_bands, generation_bands, stream_bands) = build_scene(true);
+
+        let tex_single = GpuTexture::new_with_format(gpu.device(), width, height, WGPUTextureFormat_BGRA8Unorm);
+        let tex_bands = GpuTexture::new_with_format(gpu.device(), width, height, WGPUTextureFormat_BGRA8Unorm);
+
+        let (instance, raw_dev, raw_queue) = gpu.device().raw_handles();
+        let w0 = ProGpuWorker::spawn(0, instance, raw_dev, raw_queue, TargetFormat::Bgra8).unwrap();
+        w0.dispatch(WorkerJob {
+            shared: Arc::new(SharedJob {
+                stream: stream_single,
+                scene_id,
+                generation,
+                images: Vec::new(),
+                target_view: tex_single.view() as usize,
+                width,
+                height,
+                preserve: false,
+                frame_clear: Some(progpu_native_color { r: 18.0 / 255.0, g: 22.0 / 255.0, b: 28.0 / 255.0, a: 1.0 }),
+            }),
+            band: None,
+            band_index: 0,
+        });
+        w0.wait().outcome.unwrap();
+
+        let workers: Vec<ProGpuWorker> = (0..4)
+            .map(|i| ProGpuWorker::spawn(i, instance, raw_dev, raw_queue, TargetFormat::Bgra8).unwrap())
+            .collect();
+        let shared_bands = Arc::new(SharedJob {
+            stream: stream_bands,
+            scene_id: scene_id_bands,
+            generation: generation_bands,
+            images: Vec::new(),
+            target_view: tex_bands.view() as usize,
+            width,
+            height,
+            preserve: true,
+            frame_clear: None,
+        });
+        let splits = BandBalance::uniform_splits(height, 4);
+        for (i, w) in workers.iter().enumerate() {
+            w.dispatch(WorkerJob {
+                shared: Arc::clone(&shared_bands),
+                band: Some((splits[i], splits[i + 1])),
+                band_index: i,
+            });
+        }
+        for w in &workers {
+            w.wait().outcome.unwrap();
+        }
+
+        let px_single = tex_single.read();
+        let px_bands = tex_bands.read();
+        assert_eq!(px_single.len(), px_bands.len());
+        let mut max_diff = 0u8;
+        let mut diff_pixels = 0usize;
+        for (a, b) in px_single.chunks_exact(4).zip(px_bands.chunks_exact(4)) {
+            let d = (0..4).map(|c| a[c].abs_diff(b[c])).max().unwrap_or(0);
+            if d > 0 {
+                diff_pixels += 1;
+                max_diff = max_diff.max(d);
+            }
+        }
+        assert!(
+            max_diff <= 1,
+            "multi-band render diverged from single-band: max_diff={max_diff}, diff_pixels={diff_pixels}"
+        );
+    }
+
+    #[test]
+    fn clip_region_disjoint_matches_exact_rects_without_double_blend() {
+        let Ok(device) = ProGpuDevice::new() else {
+            return;
+        };
+        let gpu = Gpu::new(device);
+        let engine = gpu.engine(TargetFormat::Rgba8).unwrap();
+        let width = 128u32;
+        let height = 128u32;
+        let texture = GpuTexture::new(gpu.device(), width, height);
+
+        let region = crate::region::ProGpuRegion::default();
+        use ferroui_base::platform::{IPlatformRenderInterfaceRegion, LtrbPixelRect};
+        // Two overlapping rectangles covering [16..80, 16..80] U [48..112, 48..112].
+        region.add_rect(LtrbPixelRect::new(16, 16, 80, 80));
+        region.add_rect(LtrbPixelRect::new(48, 48, 112, 112));
+
+        let scene = SceneBuilder::new();
+        let mut ctx = ProGpuDrawingContext::with_gpu(scene, Some(gpu.clone()), None)
+            .with_viewport(PixelSize::new(width as i32, height as i32))
+            .with_band_clear();
+        ctx.clear(Color::from_argb(255, 20, 20, 20));
+        ctx.push_clip_region(&region);
+        // Translucent green fill over the entire canvas: must blend ONCE in the overlap [48..80, 48..80]!
+        let green = ImmutableSolidColorBrush::new(Color::from_argb(128, 0, 200, 0));
+        ctx.draw_rectangle(
+            Some(&green),
+            None,
+            RoundedRect::from_rect(Rect::new(0.0, 0.0, width as f64, height as f64)),
+            &BoxShadows::default(),
+        );
+        ctx.pop_clip();
+        let (scene, err) = ctx.finish();
+        assert!(err.is_none());
+        let mut rec = Recording {
+            scene,
+            error: None,
+            images: Vec::new(),
+            groups: None,
+            frame_clear: None,
+            has_effects: false,
+            #[cfg(target_os = "macos")]
+            present_blit: None,
+        };
+        rec.render(&engine, texture.view(), width, height, false).unwrap();
+
+        let px = texture.read();
+        let sample = |x: u32, y: u32| -> [u8; 4] {
+            let i = ((y * width + x) * 4) as usize;
+            [px[i], px[i + 1], px[i + 2], px[i + 3]]
+        };
+        let outside = sample(8, 8);
+        let rect_a_only = sample(30, 30);
+        let overlap = sample(64, 64);
+        let rect_b_only = sample(96, 96);
+        assert_eq!(outside, [20, 20, 20, 255], "outside region must stay clear color");
+        assert!(rect_a_only[1] > 90, "rect A must be filled: {rect_a_only:?}");
+        assert_eq!(
+            rect_a_only, overlap,
+            "overlap must NOT double-blend: rect_a={rect_a_only:?}, overlap={overlap:?}"
+        );
+        assert_eq!(
+            rect_a_only, rect_b_only,
+            "rect B must match rect A: rect_a={rect_a_only:?}, rect_b={rect_b_only:?}"
+        );
     }
 }
