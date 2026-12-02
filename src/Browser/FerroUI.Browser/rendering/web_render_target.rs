@@ -34,6 +34,17 @@ extern "C" {
 
     #[wasm_bindgen(js_namespace = WebRenderTargetRegistry, js_name = unregister)]
     fn js_unregister(id: i32);
+
+    #[wasm_bindgen(js_namespace = WebRenderTargetRegistry, js_name = setFailIfMajorPerformanceCaveat)]
+    fn js_set_fail_if_major_performance_caveat(value: bool);
+}
+
+/// Tells the registry of the script side of the calling thread, the thread of the page, whether
+/// the WebGL contexts it creates refuse a major performance caveat
+/// ([`BrowserPlatformOptions::fail_if_major_performance_caveat`](crate::BrowserPlatformOptions::fail_if_major_performance_caveat)).
+/// The canvases it hands to a render worker carry the value to the worker's registry.
+pub(crate) fn set_fail_if_major_performance_caveat(value: bool) {
+    js_set_fail_if_major_performance_caveat(value);
 }
 
 /// Makes the worker of the calling thread take the canvases that are

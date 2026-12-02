@@ -32,13 +32,23 @@ export class WebRenderTargetRegistry {
         modes: BrowserRenderingMode[];
     }> = [];
 
+    // Not in the original, which always refuses a WebGL context with a major performance caveat.
+    // Set on the page's thread at setup (`BrowserPlatformOptions::fail_if_major_performance_caveat`);
+    // a canvas posted to a render worker carries the value of the page.
+    private static failIfMajorPerformanceCaveat = true;
+
+    static setFailIfMajorPerformanceCaveat(value: boolean) {
+        WebRenderTargetRegistry.failIfMajorPerformanceCaveat = value;
+    }
+
     static create(pthreadId: number, canvas: HTMLCanvasElement, preferredModes: BrowserRenderingMode[]): number {
         const id = WebRenderTargetRegistry.nextId++;
         if (pthreadId === 0) {
             WebRenderTargetRegistry.registry[id] = {
                 canvas
             };
-            WebRenderTargetRegistry.targets[id] = WebRenderTargetRegistry.createRenderTarget(canvas, preferredModes);
+            WebRenderTargetRegistry.targets[id] = WebRenderTargetRegistry.createRenderTarget(
+                canvas, preferredModes, WebRenderTargetRegistry.failIfMajorPerformanceCaveat);
             return id;
         }
         // Not in the original: the page's side of the cooperative resize (`CanvasPresenter`), and the
@@ -126,6 +136,7 @@ export class WebRenderTargetRegistry {
             canvas: offscreen,
             port,
             modes,
+            failIfMajorPerformanceCaveat: WebRenderTargetRegistry.failIfMajorPerformanceCaveat,
             id
         }, port != null ? [offscreen, port] : [offscreen]);
     }
@@ -135,7 +146,8 @@ export class WebRenderTargetRegistry {
         self.onmessage = ev => {
             const msg = ev;
             if (msg.data.ferrouiCmd === "registerCanvas") {
-                const target = WebRenderTargetRegistry.createRenderTarget(msg.data.canvas, msg.data.modes);
+                const target = WebRenderTargetRegistry.createRenderTarget(
+                    msg.data.canvas, msg.data.modes, msg.data.failIfMajorPerformanceCaveat !== false);
                 if (msg.data.port != null) { target.connectPresenter(msg.data.port); }
                 WebRenderTargetRegistry.targets[msg.data.id] = target;
                 // Not in the original, which asks its registry for the target on each frame. Here
@@ -199,11 +211,12 @@ export class WebRenderTargetRegistry {
         return WebRenderTargetRegistry.targets[id];
     }
 
-    private static createRenderTarget(canvas: HTMLCanvasElement | OffscreenCanvas, modes: BrowserRenderingMode[]): WebRenderTarget {
+    private static createRenderTarget(canvas: HTMLCanvasElement | OffscreenCanvas, modes: BrowserRenderingMode[],
+        failIfMajorPerformanceCaveat: boolean): WebRenderTarget {
         for (const mode of modes) {
             try {
                 if (mode === BrowserRenderingMode.Software2D) { return new SoftwareRenderTarget(canvas); }
-                return new WebGlRenderTarget(canvas, mode);
+                return new WebGlRenderTarget(canvas, mode, failIfMajorPerformanceCaveat);
             } catch (e) {
                 let message = "";
                 if (e instanceof Error) { message = ": " + e.message; }

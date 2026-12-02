@@ -180,6 +180,17 @@ pub struct BrowserPlatformOptions {
     ///
     /// Not in the original.
     pub accessibility: BrowserAccessibilityMode,
+
+    /// Whether a WebGL context is refused when the browser reports a major performance caveat
+    /// (WebGL's `failIfMajorPerformanceCaveat`), typically a software WebGL implementation on a
+    /// machine whose GPU the browser blocks. `true` by default, as in the original: such a WebGL
+    /// mode is skipped and the next mode of [`rendering_mode`](Self::rendering_mode) is tried,
+    /// down to `Software2D`. With `false` the browser's WebGL context is used whenever it offers
+    /// one, so an application that needs the WebGL path (custom shaders, 3D content) keeps it on
+    /// such machines.
+    ///
+    /// Not in the original, which always passes `true`.
+    pub fail_if_major_performance_caveat: bool,
 }
 
 impl Default for BrowserPlatformOptions {
@@ -196,6 +207,7 @@ impl Default for BrowserPlatformOptions {
             prefer_file_dialog_polyfill: false,
             render_thread: true,
             accessibility: BrowserAccessibilityMode::default(),
+            fail_if_major_performance_caveat: true,
         }
     }
 }
@@ -230,9 +242,11 @@ fn pre_setup_browser(builder: &AppBuilder, options: Option<BrowserPlatformOption
     };
 
     let renderer = options.renderer;
+    let fail_if_major_performance_caveat = options.fail_if_major_performance_caveat;
     FerroLocator::current_mutable().bind_to_self(options);
 
     BrowserWindowingPlatform::set_global_this(dom_helper::get_global_this());
+    crate::rendering::set_fail_if_major_performance_caveat(fail_if_major_performance_caveat);
 
     let builder = if builder.windowing_subsystem_initializer().is_none() {
         builder.use_browser()
@@ -345,6 +359,11 @@ mod tests {
             vec![BrowserRenderingMode::WebGL2, BrowserRenderingMode::WebGL1, BrowserRenderingMode::Software2D],
             BrowserPlatformOptions::default().rendering_mode
         );
+    }
+
+    #[test]
+    fn a_webgl_context_with_a_major_performance_caveat_is_refused_unless_allowed() {
+        assert!(BrowserPlatformOptions::default().fail_if_major_performance_caveat);
     }
 
     #[test]
