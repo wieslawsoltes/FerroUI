@@ -54,6 +54,16 @@ fn slice_as_bytes<T: Copy>(values: &[T]) -> &[u8] {
     unsafe { slice::from_raw_parts(values.as_ptr().cast::<u8>(), std::mem::size_of_val(values)) }
 }
 
+#[inline]
+fn fnv1a_bytes(bytes: &[u8]) -> u64 {
+    let mut hash: u64 = 0xcbf29ce484222325;
+    for &b in bytes {
+        hash ^= b as u64;
+        hash = hash.wrapping_mul(0x100000001b3);
+    }
+    hash
+}
+
 /// A builder call the builder refused.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct SceneBuildError {
@@ -87,6 +97,10 @@ pub struct SceneBuilder {
     solid_brush_map: FastMap<([u32; 4], u32), u32>,
     text_style_map: FastMap<([u32; 4], u32, u32), u32>,
     glyph_key_map: FastMap<(u64, u32, u32, u32, u32), u32>,
+    /// Content-hash deduplication for `STATE` and `LAYER_MASK` resources (keyed by FNV-1a hash,
+    /// verified against the arena bytes before reusing the resource index).
+    state_map: FastMap<u64, u32>,
+    mask_map: FastMap<u64, u32>,
     /// Direct-mapped 2048-slot L1 cache for `(generation, face, glyph, variant, scale_bits, subx_bits) -> idx`
     /// so repeated glyphs across thousands of text runs avoid HashMap probing.
     glyph_key_fast: Vec<(u64, u64, u32, u32, u32, u32, u32)>,
@@ -116,6 +130,8 @@ impl SceneBuilder {
             solid_brush_map: FastMap::default(),
             text_style_map: FastMap::default(),
             glyph_key_map: FastMap::default(),
+            state_map: FastMap::default(),
+            mask_map: FastMap::default(),
             glyph_key_fast: Vec::new(),
             last_face_ptr: 0,
             brush_resource_index: NO_INDEX,
@@ -308,6 +324,8 @@ impl SceneBuilder {
         self.solid_brush_map.clear();
         self.text_style_map.clear();
         self.glyph_key_map.clear();
+        self.state_map.clear();
+        self.mask_map.clear();
         self.last_face_ptr = 0;
         self.brush_resource_index = NO_INDEX;
         self.text_style_resource_index = NO_INDEX;
@@ -403,8 +421,19 @@ impl SceneBuilder {
         if (record.flags & PROGPU_NATIVE_SCENE_STATE_GUIDELINE_SET as u32) == 0 {
             record.guideline_resource_index = 0;
         }
-        let (off, sz) = self.arena_append(as_bytes(&record));
-        self.push_resource(
+        let raw = as_bytes(&record);
+        let hash = fnv1a_bytes(raw);
+        if let Some(&idx) = self.state_map.get(&hash) {
+            if let Some(res) = self.resources.get(idx as usize) {
+                let start = res.payload_offset as usize;
+                let end = start + res.payload_size as usize;
+                if res.payload_size as usize == raw.len() && self.arena.get(start..end) == Some(raw) {
+                    return Ok(idx);
+                }
+            }
+        }
+        let (off, sz) = self.arena_append(raw);
+        let idx = self.push_resource(
             "add_state",
             PROGPU_NATIVE_SCENE_RESOURCE_STATE as u32,
             PROGPU_NATIVE_SCENE_RECORD_REQUIRED as u32,
@@ -412,7 +441,9 @@ impl SceneBuilder {
             sz,
             0,
             0,
-        )
+        )?;
+        self.state_map.insert(hash, idx);
+        Ok(idx)
     }
 
     /// Opens a scope with the state of `state_index`.
@@ -525,8 +556,19 @@ impl SceneBuilder {
         record.reserved0 = 0;
         record.reserved1 = 0;
         record.reserved2 = 0;
-        let (off, sz) = self.arena_append(as_bytes(&record));
-        self.push_resource(
+        let raw = as_bytes(&record);
+        let hash = fnv1a_bytes(raw);
+        if let Some(&idx) = self.mask_map.get(&hash) {
+            if let Some(res) = self.resources.get(idx as usize) {
+                let start = res.payload_offset as usize;
+                let end = start + res.payload_size as usize;
+                if res.payload_size as usize == raw.len() && self.arena.get(start..end) == Some(raw) {
+                    return Ok(idx);
+                }
+            }
+        }
+        let (off, sz) = self.arena_append(raw);
+        let idx = self.push_resource(
             "add_rounded_rectangle_mask",
             PROGPU_NATIVE_SCENE_RESOURCE_LAYER_MASK as u32,
             PROGPU_NATIVE_SCENE_RECORD_REQUIRED as u32,
@@ -534,7 +576,9 @@ impl SceneBuilder {
             sz,
             0,
             0,
-        )
+        )?;
+        self.mask_map.insert(hash, idx);
+        Ok(idx)
     }
 
     /// Adds the mask of two to four rounded-rectangle masks that all apply.
@@ -558,8 +602,19 @@ impl SceneBuilder {
             m.reserved2 = 0;
             *slot = m;
         }
-        let (off, sz) = self.arena_append(as_bytes(&chain));
-        self.push_resource(
+        let raw = as_bytes(&chain);
+        let hash = fnv1a_bytes(raw);
+        if let Some(&idx) = self.mask_map.get(&hash) {
+            if let Some(res) = self.resources.get(idx as usize) {
+                let start = res.payload_offset as usize;
+                let end = start + res.payload_size as usize;
+                if res.payload_size as usize == raw.len() && self.arena.get(start..end) == Some(raw) {
+                    return Ok(idx);
+                }
+            }
+        }
+        let (off, sz) = self.arena_append(raw);
+        let idx = self.push_resource(
             "add_analytic_mask_chain",
             PROGPU_NATIVE_SCENE_RESOURCE_LAYER_MASK as u32,
             PROGPU_NATIVE_SCENE_RECORD_REQUIRED as u32,
@@ -567,7 +622,9 @@ impl SceneBuilder {
             sz,
             0,
             0,
-        )
+        )?;
+        self.mask_map.insert(hash, idx);
+        Ok(idx)
     }
 
     /// Adds a vector clip mask of paths; returns its resource index.
