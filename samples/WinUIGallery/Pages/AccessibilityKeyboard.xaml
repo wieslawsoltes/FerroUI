@@ -4,11 +4,9 @@
      is DynamicResource) with their heading levels; Bold and Italic are Runs with the weight and the
      style; WrapWholeWords is WrapWithOverflow. WinUI's ListView is FerroUI's ListBox, and
      XYFocusKeyboardNavigation Enabled is XYFocus.NavigationModes Enabled. A KeyboardAccelerator is
-     the button's HotKey. WinUI's MenuBar is FerroUI's Menu (Title and Text are Header). FerroUI
-     has no Key Tips: an access key is the underlined letter of the header (the AccessKey letter
-     where the header has it), and AutomationProperties.AccessKey keeps the source's key for
-     assistive technology; Cut (X) and Paste (V) have no such letter. FerroUI does not add the
-     accelerator to a button's tooltip as WinUI does. Those make the page partial. -->
+     the button's HotKey, and ToolTip.KeyboardAcceleratorPlacementMode="Auto" shows it in the
+     tooltip as WinUI does by default (FerroUI's default is Hidden). WinUI's MenuBar is FerroUI's
+     Menu (Title and Text are Header); AccessKeyManager.AccessKey gives the menu its Key Tips. -->
 <StackPanel xmlns="https://github.com/ferroui"
             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" Spacing="12">
   <RichTextBlock TextWrapping="Wrap">
@@ -148,13 +146,16 @@
     <Grid HorizontalAlignment="Left" ColumnDefinitions="Auto,Auto,Auto,*" RowDefinitions="Auto,Auto,Auto"
           ColumnSpacing="8" RowSpacing="8">
       <Rectangle x:Name="ColorRectangle" Grid.ColumnSpan="3" Height="30" Fill="Red" RadiusX="4" RadiusY="4" />
-      <Button x:Name="MakeRedButton" Grid.Row="1" AutomationProperties.AcceleratorKey="Ctrl+R" Content="Red"
+      <Button x:Name="MakeRedButton" ToolTip.KeyboardAcceleratorPlacementMode="Auto"
+              Grid.Row="1" AutomationProperties.AcceleratorKey="Ctrl+R" Content="Red"
               HotKey="Ctrl+R" />
-      <Button x:Name="MakeBlueButton" Grid.Row="1" Grid.Column="1" AutomationProperties.AcceleratorKey="Ctrl+B"
+      <Button x:Name="MakeBlueButton" ToolTip.KeyboardAcceleratorPlacementMode="Auto"
+              Grid.Row="1" Grid.Column="1" AutomationProperties.AcceleratorKey="Ctrl+B"
               Content="Blue" HotKey="Ctrl+B" />
       <!-- Chartreuse is an uncommon color, so we explain it in the tooltip. This replaces the
            auto-generated tooltip, so we manually mention the hotkey in the custom tooltip. -->
-      <Button x:Name="MakeChartreuseButton" Grid.Row="1" Grid.Column="2" AutomationProperties.AcceleratorKey="Ctrl+G"
+      <Button x:Name="MakeChartreuseButton" ToolTip.KeyboardAcceleratorPlacementMode="Auto"
+              Grid.Row="1" Grid.Column="2" AutomationProperties.AcceleratorKey="Ctrl+G"
               Content="Chartreuse" HotKey="Ctrl+G" ToolTip.Tip="A greenish-yellow (Ctrl+G)" />
       <TextBlock Grid.Row="2" Grid.ColumnSpan="4" Theme="{DynamicResource CaptionTextBlockStyle}"
                  Text="Ctrl+R, Ctrl+B, and Ctrl+G trigger Red, Blue, and Chartreuse respectively" />

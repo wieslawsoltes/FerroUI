@@ -10,7 +10,7 @@ use ferroui_base::interactivity::RoutedEventArgs;
 use ferroui_base::{IntoRef, Ref};
 use ferroui_controls::automation::AutomationProperties;
 use ferroui_controls::shapes::Rectangle;
-use ferroui_controls::{Button, Control, StackPanel, Window};
+use ferroui_controls::{Button, Control, StackPanel, ToolTip, Window};
 
 fn page(id: &str) -> Ref<Control> {
     examples::create(examples::find(id).unwrap()).unwrap_or_else(|error| panic!("{id}: {error}"))
@@ -61,6 +61,18 @@ fn accessibility_keyboard_arrow_keys_accelerators_and_access_keys_keep_the_sourc
         button.raise_event(&RoutedEventArgs::with_event(&Button::click_event()));
         assert_eq!(color(root.get_control::<Rectangle>("ColorRectangle").fill()), Some(expected), "{name}");
     }
+    // The tooltips show the accelerators, as WinUI's do by default; the Chartreuse button's tooltip
+    // of its own replaces the generated one (#1262).
+    let tip = |name: &str| {
+        ToolTip::get_effective_tip(&root.get_control::<Button>(name))
+            .and_then(|tip| {
+                let tip: &dyn ferroui_base::AnyValue = &*tip;
+                tip.downcast_ref::<String>().cloned()
+            })
+    };
+    assert_eq!(tip("MakeRedButton").as_deref(), Some("Ctrl+R"));
+    assert_eq!(tip("MakeBlueButton").as_deref(), Some("Ctrl+B"));
+    assert_eq!(tip("MakeChartreuseButton").as_deref(), Some("A greenish-yellow (Ctrl+G)"));
     // The access keys keep the source's keys for assistive technology.
     let menu = root.get_control::<ferroui_controls::Menu>("AccessKeyMenu");
     let keys: Vec<Option<String>> = menu
