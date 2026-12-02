@@ -58,7 +58,29 @@ const TYPES: &[&TypeInfo] = types![
 /// markup of this crate (and of the crates it is built on), and with the
 /// feature `document-assets` the theme documents as assets. Cheap and
 /// idempotent.
+///
+/// The loader table of the compiled markup answers a load of a document of the
+/// crate by its URI, and so links the build function of every public document
+/// (the Fluent and the Simple styles). An application that constructs its styles
+/// in code uses [`ColorPickerFluentTheme`](crate::ColorPickerFluentTheme), which
+/// needs no table and links the Fluent document alone (#1549).
 pub fn register_types() {
+    static ONCE: std::sync::Once = std::sync::Once::new();
+    ONCE.call_once(|| {
+        register_classes();
+        // The theme documents as assets: what lets a document the run-time loader loads
+        // include them (the tests of this crate do).
+        #[cfg(any(test, feature = "document-assets"))]
+        crate::assets::register();
+        // The loader table of the compiled markup, which the build of the crate generates: a
+        // load of a theme document by its URI builds it from its compiled markup.
+        crate::compiled_markup::register();
+    });
+}
+
+/// What [`register_types`] registers except the assets and the loader table of
+/// the compiled markup: what building a compiled document of the crate needs.
+pub(crate) fn register_classes() {
     static ONCE: std::sync::Once = std::sync::Once::new();
     ONCE.call_once(|| {
         // The runtime library of compiled markup (the markup extensions the compiled
@@ -69,13 +91,6 @@ pub fn register_types() {
         crate::rust_paths::register_rust_paths();
         MarkupAssembly::register_table(&ASSEMBLY);
         crate::markup_types::register();
-        // The theme documents as assets: what lets a document the run-time loader loads
-        // include them (the tests of this crate do).
-        #[cfg(any(test, feature = "document-assets"))]
-        crate::assets::register();
-        // The loader table of the compiled markup, which the build of the crate generates: a
-        // load of a theme document by its URI builds it from its compiled markup.
-        crate::compiled_markup::register();
     });
 }
 
