@@ -7903,3 +7903,33 @@ project = "Avalonia.Android"
 type = "Avalonia.Android.Platform.Storage.AndroidStorageF*"
 member = "MoveAsync"
 reason = "`move_async` of the IStorageItem impl the macro `storage_item!` (platform/storage/android_storage_item.rs) writes for the folder and the file, over the type's own `move_core`; the scanner does not read the bodies of macros"
+
+# 0.6.0: members the port moved or replaced in the work of the release.
+[[alias]]
+project = "Avalonia.FreeDesktop.AtSpi"
+type = "Avalonia.FreeDesktop.AtSpi.Handlers.AtSpiEditableTextHandler"
+member = "CopyTextAsync"
+rust = ["clipboard_call"]
+
+[[alias]]
+project = "Avalonia.FreeDesktop.AtSpi"
+type = "Avalonia.FreeDesktop.AtSpi.Handlers.AtSpiEditableTextHandler"
+member = "CutTextAsync"
+rust = ["clipboard_call"]
+
+[[alias]]
+project = "Avalonia.FreeDesktop.AtSpi"
+type = "Avalonia.FreeDesktop.AtSpi.Handlers.AtSpiEditableTextHandler"
+member = "PasteTextAsync"
+rust = ["clipboard_call"]
+
+[[alias]]
+project = "Avalonia.Markup.Xaml"
+type = "Avalonia.Markup.Xaml.MarkupExtensions.CompiledBindings.PropertyInfoAccessorFactory"
+member = "CreateAvaloniaPropertyAccessor"
+rust = ["try_create_ferro_property_accessor"]
+
+[[waive]]
+project = "Avalonia.Vulkan"
+type = "Avalonia.Vulkan.VulkanSemaphorePair"
+reason = "replaced (#1351, two frames in flight): the display keeps an image-available semaphore for each frame slot and a render-finished semaphore for each image of the swap chain, so there is no pair for one presentation"
