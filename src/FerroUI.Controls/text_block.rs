@@ -11,8 +11,8 @@ use ferroui_base::media::text_formatting::{
     TextRunProperties,
 };
 use ferroui_base::media::{
-    DrawingContext, FlowDirection, FontFamily, FontFeatureCollection, FontStretch, FontStyle, FontWeight, IBrush, TextAlignment,
-    TextDecorationCollection, TextLineBounds, TextTrimming, TextWrapping, Typeface,
+    DrawingContext, FlowDirection, FontFamily, FontFeatureCollection, FontManager, FontStretch, FontStyle, FontWeight, IBrush,
+    TextAlignment, TextDecorationCollection, TextLineBounds, TextTrimming, TextWrapping, Typeface,
 };
 use ferroui_base::reactive::Subscription;
 use ferroui_base::utilities::{MathUtilities, OptionCell, ReadOnlyMemory, ValueSpan};
@@ -41,9 +41,21 @@ pub struct TextBlock {
     text_run_cache: OptionCell<Rc<TextRunCache>>,
     constraint: Cell<Size>,
     text_runs: RefCell<Option<Rc<Vec<Rc<dyn TextRun>>>>>,
+    inlines: RefCell<Option<InlineCollection>>,
+    inlines_invalidated: OptionCell<Box<Subscription>>,
+    inline_host: OnceCell<Rc<dyn IInlineHost>>,
+    /// The UTF-16 form of the text the last layout was created for, so that a
+    /// new layout of unchanged text (a new constraint, an arrange) does not
+    /// transcode it again.
+    utf16_text: Utf16TextCache,
+    /// The alpha mask of [`get_alpha_mask`](TextBlock::get_alpha_mask),
+    /// created on the first request.
+    alpha_mask: OnceCell<Box<ferroui_base::rendering::composition::AlphaMask>>,
+    /// The subscription to the changes of the `FontFeatures` collection.
+    font_features_subscription: OptionCell<Box<Subscription>>,
+    // The small fields, together (section 9.107): between the words they took 24 bytes.
     /// Whether `text_runs` has a control among them (true while they are not built).
     text_runs_embed_controls: Cell<bool>,
-    inlines: RefCell<Option<InlineCollection>>,
     /// Whether `inlines` holds the collection made on first use or one set. An addition
     /// (FerroUI deviation, desktop-performance.md section 9.21): upstream makes the collection,
     /// its logical children and its subscription in the constructor of every text block; most
@@ -53,20 +65,9 @@ pub struct TextBlock {
     /// connects it: an empty collection in place of none changes nothing of what the text block
     /// shows, so the change invalidates nothing (a read of a property does not invalidate).
     making_inlines: Cell<bool>,
-    inlines_invalidated: OptionCell<Box<Subscription>>,
-    inline_host: OnceCell<Rc<dyn IInlineHost>>,
     clear_text_internal: Cell<bool>,
     /// The (resolved) text alignment the cached layout was created with.
     layout_text_alignment: Cell<TextAlignment>,
-    /// The UTF-16 form of the text the last layout was created for, so that a
-    /// new layout of unchanged text (a new constraint, an arrange) does not
-    /// transcode it again.
-    utf16_text: RefCell<Option<(String, ReadOnlyMemory<u16>)>>,
-    /// The alpha mask of [`get_alpha_mask`](TextBlock::get_alpha_mask),
-    /// created on the first request.
-    alpha_mask: OnceCell<Box<ferroui_base::rendering::composition::AlphaMask>>,
-    /// The subscription to the changes of the `FontFeatures` collection.
-    font_features_subscription: OptionCell<Box<Subscription>>,
 }
 
 ferro_class! {
@@ -515,10 +516,17 @@ impl TextBlockImpl for TextBlock {
 /// The default run properties of text blocks that are kept to be shared, by the last use.
 const SHARED_RUN_PROPERTIES: usize = 8;
 
+/// The kept run properties of the thread, with the glyph typeface generation they were kept in.
+struct KeptRunProperties {
+    generation: u64,
+    kept: Vec<Rc<dyn TextRunProperties>>,
+}
+
 ferroui_base::ferro_thread_local! {
     /// The default run properties made last that hold nothing but values: a typeface, a size and
     /// a foreground brush.
-    static RUN_PROPERTIES: RefCell<Vec<Rc<dyn TextRunProperties>>> = const { RefCell::new(Vec::new()) };
+    static RUN_PROPERTIES: RefCell<KeptRunProperties> =
+        const { RefCell::new(KeptRunProperties { generation: 0, kept: Vec::new() }) };
 }
 
 /// The default run properties of a text block: the ones another text block made for the same
@@ -531,6 +539,11 @@ ferroui_base::ferro_thread_local! {
 /// brush (a brush can change, and the text of each block follows its own), and properties with
 /// decorations or font features (collections) are made for their block alone. The last
 /// [`SHARED_RUN_PROPERTIES`] are kept on the thread; a new one takes the place at the end.
+///
+/// Kept properties found their glyph typeface with the fonts of that time. A change of the
+/// fonts (a collection added, removed or replaced, a web font face loaded or deleted, a font
+/// manager disposed of) advances the glyph typeface generation, and the properties kept before
+/// it are let go: a text block made again for the new fonts finds its typeface again.
 fn shared_run_properties(
     typeface: Typeface,
     font_size: f64,
@@ -545,8 +558,18 @@ fn shared_run_properties(
         _ => false,
     };
     if shareable {
-        let found = RUN_PROPERTIES.try_with(|kept| {
-            let mut kept = kept.borrow_mut();
+        let found = RUN_PROPERTIES.try_with(|shared| {
+            let mut shared = shared.borrow_mut();
+            let generation = FontManager::glyph_typeface_generation();
+            if shared.generation != generation {
+                shared.generation = generation;
+                // Let go after the borrow ends, so that dropping them never finds it held.
+                let stale = std::mem::take(&mut shared.kept);
+                drop(shared);
+                drop(stale);
+                return None;
+            }
+            let kept = &mut shared.kept;
             let index = kept.iter().position(|properties| {
                 properties.font_rendering_em_size() == font_size
                     && same_brush(properties.foreground_brush())
@@ -573,8 +596,9 @@ fn shared_run_properties(
         font_features,
     ));
     if shareable {
-        let _ = RUN_PROPERTIES.try_with(|kept| {
-            let mut kept = kept.borrow_mut();
+        let _ = RUN_PROPERTIES.try_with(|shared| {
+            let mut shared = shared.borrow_mut();
+            let kept = &mut shared.kept;
             if kept.len() == SHARED_RUN_PROPERTIES {
                 kept.pop();
             }
@@ -837,7 +861,7 @@ impl TextBlock {
             inline_host: OnceCell::new(),
             clear_text_internal: Cell::new(false),
             layout_text_alignment: Cell::new(TextAlignment::Left),
-            utf16_text: RefCell::new(None),
+            utf16_text: Utf16TextCache::new(),
             alpha_mask: OnceCell::new(),
             font_features_subscription: OptionCell::new(),
         }
@@ -1668,14 +1692,39 @@ impl TextBlock {
     /// The UTF-16 form of `text`, transcoded only when it differs from the
     /// text of the previous layout.
     fn utf16_text(&self, text: &str) -> ReadOnlyMemory<u16> {
-        if let Some((cached_text, utf16)) = self.utf16_text.borrow().as_ref() {
-            if cached_text == text {
-                return utf16.clone();
-            }
+        self.utf16_text.get(text)
+    }
+}
+
+/// The UTF-16 form of the text the last layout of a text block was created for, behind one word
+/// (FerroUI deviation, docs/porting/desktop-performance.md, section 9.107): the string and its
+/// UTF-16 form in the element were 64 bytes. The box is made with the first text and reused for
+/// the next one.
+pub(crate) struct Utf16TextCache(OptionCell<Box<(String, ReadOnlyMemory<u16>)>>);
+
+impl Utf16TextCache {
+    pub(crate) const fn new() -> Self {
+        Self(OptionCell::new())
+    }
+
+    /// The UTF-16 form of `text`, transcoded only when it differs from the text it was asked
+    /// for before.
+    pub(crate) fn get(&self, text: &str) -> ReadOnlyMemory<u16> {
+        let kept = self.0.with(|cached| cached.and_then(|cached| (cached.0 == text).then(|| cached.1.clone())));
+        if let Some(utf16) = kept {
+            return utf16;
         }
 
         let utf16 = ReadOnlyMemory::<u16>::from_str(text);
-        *self.utf16_text.borrow_mut() = Some((text.to_owned(), utf16.clone()));
+        match self.0.take() {
+            Some(mut cached) => {
+                cached.0.clear();
+                cached.0.push_str(text);
+                cached.1 = utf16.clone();
+                self.0.set(Some(cached));
+            }
+            None => self.0.set(Some(Box::new((text.to_owned(), utf16.clone())))),
+        }
         utf16
     }
 }

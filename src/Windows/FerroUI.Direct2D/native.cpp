@@ -659,6 +659,37 @@ API Ptr d2_font_variations(Ptr p,const uint32_t* tags,const double* values,size_
     }
     return result.release();
 } CATCH_PTR
+// The axes of a variable face: per axis its tag (big-endian, as OpenType writes it), the value of
+// this face, the range, the default and whether the font hides it. Writes at most `capacity` axes
+// and returns how many the face has: 0 for a face without variations, which DirectWrite also gives
+// implicit axis values. Only the axes that vary (those of `fvar`) are reported, as on the other
+// backends: DirectWrite also lists the implicit ones of the face (`ital`, `slnt`) with an empty range.
+API size_t d2_font_axes(Ptr p,uint32_t* tags,double* values,double* mins,double* defaults,double* maxes,uint8_t* hidden,size_t capacity) try { std::lock_guard<std::recursive_mutex> nativeGuard(nativeMutex);
+    auto f=static_cast<Font*>(p); ComPtr<IDWriteFontFace5> face5;
+    if(FAILED(f->face.As(&face5)) || !face5->HasVariations()) return 0;
+    ComPtr<IDWriteFontResource> resource; check(face5->GetFontResource(&resource));
+    UINT32 n=resource->GetFontAxisCount(); if(!n || face5->GetFontAxisValueCount()!=n) return 0;
+    std::vector<DWRITE_FONT_AXIS_VALUE> current(n),defaultValues(n); std::vector<DWRITE_FONT_AXIS_RANGE> ranges(n);
+    check(face5->GetFontAxisValues(current.data(),n));
+    check(resource->GetDefaultFontAxisValues(defaultValues.data(),n));
+    check(resource->GetFontAxisRanges(ranges.data(),n));
+    size_t count=0;
+    for(UINT32 i=0;i<n;++i) {
+        auto attributes=resource->GetFontAxisAttributes(i);
+        if(!(attributes&DWRITE_FONT_AXIS_ATTRIBUTES_VARIABLE)) continue;
+        if(count<capacity) {
+            tags[count]=_byteswap_ulong(ranges[i].axisTag);
+            auto value=std::find_if(current.begin(),current.end(),[&](auto v){return v.axisTag==ranges[i].axisTag;});
+            auto standard=std::find_if(defaultValues.begin(),defaultValues.end(),[&](auto v){return v.axisTag==ranges[i].axisTag;});
+            defaults[count]=standard==defaultValues.end()?ranges[i].minValue:standard->value;
+            values[count]=value==current.end()?defaults[count]:value->value;
+            mins[count]=ranges[i].minValue; maxes[count]=ranges[i].maxValue;
+            hidden[count]=(attributes&DWRITE_FONT_AXIS_ATTRIBUTES_HIDDEN)?1:0;
+        }
+        ++count;
+    }
+    return count;
+} catch(...) { return 0; }
 API Ptr d2_font_table(Ptr p,uint32_t tag) try { std::lock_guard<std::recursive_mutex> nativeGuard(nativeMutex);
     auto f=static_cast<Font*>(p); const void* data=nullptr; UINT32 n=0; void* context=nullptr; BOOL exists=FALSE;
     check(f->face->TryGetFontTable(_byteswap_ulong(tag),&data,&n,&context,&exists));
@@ -692,6 +723,49 @@ public:
     IFACEMETHOD(SetBidiLevel)(UINT32,UINT32,UINT8,UINT8) override { return S_OK; }
     IFACEMETHOD(SetNumberSubstitution)(UINT32,UINT32,IDWriteNumberSubstitution*) override { return S_OK; }
 };
+static bool paragraphBreak(uint16_t ch) { return ch==10||ch==13||ch==0x2028||ch==0x2029; }
+static std::vector<Analysis::Run> scriptRuns(const uint16_t* text,size_t begin,size_t end,
+        const std::wstring& locale,bool rtl) {
+    Analysis analysis((const WCHAR*)text+begin,(UINT32)(end-begin),locale.c_str(),rtl);
+    check(engine().analyzer->AnalyzeScript(&analysis,0,analysis.length,&analysis));
+    std::vector<Analysis::Run> runs;
+    for(auto run:analysis.runs) {
+        run.start+=(UINT32)begin;
+        // Joining does not cross paragraph delimiters, even when script analysis
+        // groups identical scripts across them.
+        UINT32 start=run.start,stop=run.start+run.length;
+        for(UINT32 i=start;i<stop;++i)if(paragraphBreak(text[i])) {
+            if(i>start)runs.push_back({start,i-start,run.script});
+            runs.push_back({i,1,run.script});start=i+1;
+        }
+        if(start<stop)runs.push_back({start,stop-start,run.script});
+    }
+    return runs;
+}
+struct ShapeAnalysis : Object {
+    const uint16_t* text;
+    size_t length;
+    std::wstring locale;
+    bool rtl;
+    std::vector<Analysis::Run> runs;
+    ShapeAnalysis(const uint16_t* text,size_t length,std::wstring locale,bool rtl,
+            std::vector<Analysis::Run> runs):text(text),length(length),locale(std::move(locale)),
+            rtl(rtl),runs(std::move(runs)) {}
+};
+API Ptr d2_analyze_shape_owner(const uint16_t* text,size_t n,const char* language,int rtl) try {
+    std::lock_guard<std::recursive_mutex> nativeGuard(nativeMutex);
+    if(!n||n>UINT32_MAX||std::any_of(text,text+n,paragraphBreak))return nullptr;
+    auto locale=localeName(language);
+    auto runs=scriptRuns(text,0,n,locale,rtl!=0);
+    // Binary lookup requires logical, nonoverlapping runs covering the owner.
+    size_t end=0;
+    for(const auto& run:runs) {
+        if(run.start!=end||!run.length||run.length>n-end)return nullptr;
+        end+=run.length;
+    }
+    if(end!=n)return nullptr;
+    return new ShapeAnalysis(text,n,std::move(locale),rtl!=0,std::move(runs));
+} CATCH_PTR
 API Ptr d2_font_match(Ptr p,const uint16_t* text,size_t n,const char* language) try { std::lock_guard<std::recursive_mutex> nativeGuard(nativeMutex);
     if(!n || n>UINT32_MAX) return nullptr;
     auto locale=localeName(language);
@@ -710,7 +784,7 @@ API Ptr d2_font_match(Ptr p,const uint16_t* text,size_t n,const char* language) 
 } CATCH_PTR
 static int shapeCore(bool optimize,Ptr p,const uint16_t* text,size_t n,size_t start,size_t length,const char* language,
         double size,int rtl,const uint32_t* tags,const int* values,const uint32_t* featureStarts,const uint32_t* featureEnds,
-        size_t features,Ptr info,void(*emit)(Ptr,Glyph)) try { std::lock_guard<std::recursive_mutex> nativeGuard(nativeMutex);
+        size_t features,Ptr ownerAnalysis,Ptr info,void(*emit)(Ptr,Glyph)) try { std::lock_guard<std::recursive_mutex> nativeGuard(nativeMutex);
     NativeTiming timing(10);
     if(n>UINT32_MAX || start>n || length>n-start) return 0;
     if(!length) return 1;
@@ -762,13 +836,17 @@ static int shapeCore(bool optimize,Ptr p,const uint16_t* text,size_t n,size_t st
             return 1;
         }
     }
-    auto paragraphBreak=[](uint16_t ch){return ch==10||ch==13||ch==0x2028||ch==0x2029;};
-    size_t contextStart=start,contextEnd=start+length;
-    while(contextStart&&!paragraphBreak(text[contextStart-1]))--contextStart;
-    while(contextEnd<n&&!paragraphBreak(text[contextEnd]))++contextEnd;
-    Analysis analysis((const WCHAR*)text+contextStart,(UINT32)(contextEnd-contextStart),locale.c_str(),rtl!=0);
+    const auto* cached=static_cast<const ShapeAnalysis*>(ownerAnalysis);
+    if(cached&&(cached->text!=text||cached->length!=n||cached->rtl!=(rtl!=0)||cached->locale!=locale))cached=nullptr;
+    std::vector<Analysis::Run> localRuns;
+    if(!cached) {
+        size_t contextStart=start,contextEnd=start+length;
+        while(contextStart&&!paragraphBreak(text[contextStart-1]))--contextStart;
+        while(contextEnd<n&&!paragraphBreak(text[contextEnd]))++contextEnd;
+        localRuns=scriptRuns(text,contextStart,contextEnd,locale,rtl!=0);
+    }
+    const auto& runs=cached?cached->runs:localRuns;
     auto analyzer=engine().analyzer.Get();
-    check(analyzer->AnalyzeScript(&analysis,0,analysis.length,&analysis));
     struct FeatureRanges {
         std::vector<std::vector<DWRITE_FONT_FEATURE>> data;
         std::vector<DWRITE_TYPOGRAPHIC_FEATURES> descriptions;
@@ -814,19 +892,12 @@ static int shapeCore(bool optimize,Ptr p,const uint16_t* text,size_t n,size_t st
         return ranges;
     };
     auto& result=scratch.result;result.clear();result.reserve(std::min(length,(size_t)256));
-    std::vector<Analysis::Run> runs;
-    for(auto run:analysis.runs) {
-        run.start+=(UINT32)contextStart;
-        // Script analysis can group identical scripts across paragraph delimiters.
-        // Joining does not cross those delimiters, and each paragraph owns its clusters.
-        UINT32 begin=run.start,end=run.start+run.length;
-        for(UINT32 i=begin;i<end;++i)if(paragraphBreak(text[i])) {
-            if(i>begin)runs.push_back({begin,i-begin,run.script});
-            runs.push_back({i,1,run.script});begin=i+1;
-        }
-        if(begin<end)runs.push_back({begin,end-begin,run.script});
-    }
-    for(auto run:runs) {
+    auto first=cached?std::partition_point(runs.begin(),runs.end(),[&](const auto& run) {
+        return run.start+run.length<=start;
+    }):runs.begin();
+    for(auto current=first;current!=runs.end();++current) {
+        const auto& run=*current;
+        if(cached&&run.start>=start+length)break;
         if(run.start>=start+length || run.start+run.length<=start) continue;
         // DirectWrite's cluster map is 16 bit and some implementations reject
         // smaller runs too. Keep the full context where it fits; for long runs,
@@ -903,15 +974,15 @@ static int shapeCore(bool optimize,Ptr p,const uint16_t* text,size_t n,size_t st
 } catch(const std::exception& e) { fprintf(stderr,"DirectWrite: %s\n",e.what()); return 0; }
 API int d2_shape(Ptr p,const uint16_t* text,size_t n,size_t start,size_t length,const char* language,
         double size,int rtl,const uint32_t* tags,const int* values,const uint32_t* featureStarts,const uint32_t* featureEnds,
-        size_t features,Ptr info,void(*emit)(Ptr,Glyph)) {
-    return shapeCore(true,p,text,n,start,length,language,size,rtl,tags,values,featureStarts,featureEnds,features,info,emit);
+        size_t features,Ptr ownerAnalysis,Ptr info,void(*emit)(Ptr,Glyph)) {
+    return shapeCore(true,p,text,n,start,length,language,size,rtl,tags,values,featureStarts,featureEnds,features,ownerAnalysis,info,emit);
 }
 // Independent full-pipeline reference for exact shaping regression tests. It
 // deliberately bypasses both optimization and the shape-result cache.
 API int d2_shape_reference(Ptr p,const uint16_t* text,size_t n,size_t start,size_t length,const char* language,
         double size,int rtl,const uint32_t* tags,const int* values,const uint32_t* featureStarts,const uint32_t* featureEnds,
-        size_t features,Ptr info,void(*emit)(Ptr,Glyph)) {
-    return shapeCore(false,p,text,n,start,length,language,size,rtl,tags,values,featureStarts,featureEnds,features,info,emit);
+        size_t features,Ptr,Ptr info,void(*emit)(Ptr,Glyph)) {
+    return shapeCore(false,p,text,n,start,length,language,size,rtl,tags,values,featureStarts,featureEnds,features,nullptr,info,emit);
 }
 API Ptr d2_path(const Command* commands,size_t n) try { std::lock_guard<std::recursive_mutex> nativeGuard(nativeMutex);
     NativeTiming timing(12);
