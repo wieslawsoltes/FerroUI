@@ -349,7 +349,7 @@ All jobs run on `ubuntu-latest`, except the iOS bundle (`macos-15`):
 | Deploy to GitHub Pages | runs of main only, after the other jobs passed |
 
 Inputs: `test`, `check`, `apt-packages` (extra Ubuntu packages), `script`, `browser-package`,
-`browser-features`, `browser-script`, `smoke` (default `true`), `smoke-ignore` (regular expressions,
+`browser-features`, `browser-brotli` (default `false`, below), `browser-script`, `smoke` (default `true`), `smoke-ignore` (regular expressions,
 one per line, of smoke errors to leave out), `browser-tests`, `browser-tests-pull-request` (the
 lines for pull requests when they differ, for example fewer of the slow ones) and `browser-tests-setup`, `android` and
 `ios` (the arguments of the packaging scripts; empty: no package), `pages` (default `true`),
@@ -389,6 +389,46 @@ gh api -X POST repos/FerroUI/MyApp/pages -f build_type=workflow
 
 The site is then published at `https://ferroui.com/MyApp/` (the custom domain of the
 organization Pages site) by every push to main.
+
+### Brotli for GitHub Pages
+
+GitHub Pages compresses the WebAssembly module with gzip only. With `browser-brotli: true` the
+browser job builds the site with `build-browser.sh --brotli`: the module is published as
+`<module>.wasm.br` (brotli 11, about a third smaller on the wire than gzip) and the loader of the
+page decodes it while it downloads, with the browser's own brotli `DecompressionStream` where there
+is one and a small decoder module of the site otherwise. A later visit compiles the decoded module
+kept in Cache Storage and downloads nothing. How it works and what it was measured at:
+docs/porting/browser-platform.md, section 24.
+
+```yaml
+jobs:
+  app:
+    uses: wieslawsoltes/FerroUI/.github/workflows/app.yml@main
+    with:
+      browser-package: my-app-browser
+      browser-brotli: true
+```
+
+When to turn it on:
+
+- **A host that compresses with gzip only** (GitHub Pages, a plain static server): turn it on for a
+  module of several megabytes. For the ControlCatalog (42.51 MB raw) it sent 5.07 MB less and gave
+  the first frame of a first visit 4 s earlier at 10 Mbit/s, 1 s at 50 Mbit/s and 0.55 s at 200
+  Mbit/s; only on a connection faster than about 200 Mbit/s with a slow processor is it up to
+  0.2 s later, and later visits are as fast or faster (section 24). A small module gains little.
+- **A host that negotiates brotli itself** (`Content-Encoding: br`: Cloudflare Pages, Netlify, most
+  CDNs): leave it off and serve the plain `.wasm`. The host sends the same bytes, the browser
+  decodes them as it downloads, and nothing has to be kept in Cache Storage.
+- **The host page must load the module through `ferroui-loader.js`** (`loadModule`, or
+  `withSiteModule(createRuntime, "./my-app.js")` for a page that imports the script of the module
+  itself); the packaging refuses a site whose page does neither. Application `main.js` files that
+  use `loadModule` need no change.
+
+Locally: `FERROUI_BROWSER_WORKSPACE=$PWD FerroUI/scripts/build-browser.sh my-app-browser --brotli`
+(`--brotli-quality <1..11>`, `--keep-raw-wasm` to keep the plain module as a fallback and for
+measuring both). The decoder is built from the FerroUI submodule for `wasm32-unknown-unknown`, which
+`FerroUI/scripts/browser/setup.sh` adds to the pinned toolchain. `module-sizes.mjs` reports the bytes
+on the wire.
 
 ## 7. Updating FerroUI
 
