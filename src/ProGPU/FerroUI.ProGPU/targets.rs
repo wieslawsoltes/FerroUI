@@ -148,6 +148,181 @@ impl IRenderTarget for FramebufferRenderTarget {
     }
 }
 
+/// A browser WebGPU canvas surface rendered directly through ProGPU's WinUI-style
+/// JS-WebGPU binary packet bridge (`progpu_native_browser_bridge`).
+pub trait IBrowserWebGpuPlatformSurface {
+    /// The `WebRenderTargetRegistry` target id of the canvas.
+    fn target_id(&self) -> u32;
+    /// Current canvas size in device pixels and device pixel ratio.
+    fn current_size(&self) -> (PixelSize, f64);
+    /// Whether the canvas has not been disposed and is ready for rendering.
+    fn is_ready(&self) -> bool;
+    /// Ensures the HTML `<canvas>` backing size matches `size` before drawing.
+    fn update_canvas_size(&self, size: PixelSize);
+    /// Notifies the browser host that a frame of `size` / `scaling` was presented.
+    fn on_frame_presented(&self, size: PixelSize, scaling: f64);
+}
+
+#[cfg(target_os = "emscripten")]
+pub(crate) use browser_webgpu::BrowserWebGpuRenderTarget;
+
+#[cfg(target_os = "emscripten")]
+mod browser_webgpu {
+    use super::*;
+    use crate::device::TargetFormat;
+    use ferroui_base::RenderTargetCorruptedError;
+    use progpu_native_sys::browser::{
+        progpu_native_browser_bridge_begin_frame, progpu_native_browser_bridge_end_frame,
+        progpu_native_browser_bridge_is_ready, progpu_native_browser_bridge_preferred_format,
+        progpu_native_browser_bridge_sync_limits,
+    };
+    use progpu_native_sys::progpu::{
+        PROGPU_NATIVE_TEXTURE_FORMAT_BGRA8_UNORM, PROGPU_NATIVE_TEXTURE_FORMAT_RGBA8_UNORM,
+    };
+    use progpu_native_sys::webgpu::WGPUTextureView;
+
+    pub(crate) struct BrowserWebGpuRenderTarget {
+        gpu: Rc<Gpu>,
+        surface: RefCell<Option<Rc<dyn IBrowserWebGpuPlatformSurface>>>,
+        engine: RefCell<Option<(TargetFormat, Rc<ProGpuEngine>)>>,
+        scene: Rc<RefCell<Option<SceneBuilder>>>,
+    }
+
+    impl BrowserWebGpuRenderTarget {
+        pub(crate) fn new(gpu: Rc<Gpu>, surface: Rc<dyn IBrowserWebGpuPlatformSurface>) -> Self {
+            Self {
+                gpu,
+                surface: RefCell::new(Some(surface)),
+                engine: RefCell::new(None),
+                scene: Rc::new(RefCell::new(None)),
+            }
+        }
+
+        fn ensure_engine(&self) -> Option<(TargetFormat, Rc<ProGpuEngine>)> {
+            if let Some(existing) = self.engine.borrow().as_ref() {
+                return Some(existing.clone());
+            }
+            // SAFETY: queries JS bridge readiness and limits on the page/worker thread.
+            unsafe {
+                if progpu_native_browser_bridge_is_ready() == 0 {
+                    return None;
+                }
+                progpu_native_browser_bridge_sync_limits();
+                let preferred = progpu_native_browser_bridge_preferred_format();
+                let format = if preferred == PROGPU_NATIVE_TEXTURE_FORMAT_RGBA8_UNORM as u32 {
+                    TargetFormat::Rgba8
+                } else {
+                    TargetFormat::Bgra8
+                };
+                let engine = self.gpu.engine(format)?;
+                let pair = (format, engine);
+                *self.engine.borrow_mut() = Some(pair.clone());
+                Some(pair)
+            }
+        }
+    }
+
+    impl IRenderTarget for BrowserWebGpuRenderTarget {
+        fn properties(&self) -> RenderTargetProperties {
+            RenderTargetProperties { retains_previous_frame_contents: false, is_suitable_for_direct_rendering: true }
+        }
+
+        fn clips_regions_per_draw(&self) -> bool {
+            true
+        }
+
+        fn create_drawing_context(&self, scene_info: &RenderTargetSceneInfo) -> (Box<dyn IDrawingContextImpl>, RenderTargetDrawingContextProperties) {
+            match self.try_create_drawing_context(scene_info) {
+                Ok(context) => context,
+                Err(_) => (
+                    Box::new(ProGpuDrawingContext::new(SceneBuilder::new(), None)),
+                    RenderTargetDrawingContextProperties::default(),
+                ),
+            }
+        }
+
+        fn try_create_drawing_context(
+            &self,
+            _scene_info: &RenderTargetSceneInfo,
+        ) -> Result<(Box<dyn IDrawingContextImpl>, RenderTargetDrawingContextProperties), RenderTargetError> {
+            let Some(surface) = self.surface.borrow().clone() else {
+                return Err(RenderTargetCorruptedError::new_with_message("The browser WebGPU surface was disposed.").into());
+            };
+            if !surface.is_ready() {
+                return Err(RenderTargetNotReadyError::new().into());
+            }
+            let Some((format, engine)) = self.ensure_engine() else {
+                return Err(RenderTargetNotReadyError::new_with_message("Waiting for browser WebGPU device initialization.").into());
+            };
+            let (size, scaling) = surface.current_size();
+            if size.width <= 0 || size.height <= 0 {
+                return Err(RenderTargetNotReadyError::new().into());
+            }
+            surface.update_canvas_size(size);
+            let (width, height) = (size.width as u32, size.height as u32);
+            let native_format = match format {
+                TargetFormat::Rgba8 => PROGPU_NATIVE_TEXTURE_FORMAT_RGBA8_UNORM as u32,
+                TargetFormat::Bgra8 => PROGPU_NATIVE_TEXTURE_FORMAT_BGRA8_UNORM as u32,
+            };
+            let target_id = surface.target_id();
+            let scene = self.scene.borrow_mut().take().unwrap_or_default();
+            let slot = self.scene.clone();
+            let context = ProGpuDrawingContext::with_gpu(
+                scene,
+                Some(self.gpu.clone()),
+                Some(Box::new(move |mut recording| {
+                    let mut tex: usize = 0;
+                    let mut view: usize = 0;
+                    // SAFETY: acquires swapchain texture/view handle in the PGPU command stream.
+                    let begun = unsafe {
+                        progpu_native_browser_bridge_begin_frame(
+                            target_id,
+                            width,
+                            height,
+                            native_format,
+                            &mut tex,
+                            &mut view,
+                        )
+                    };
+                    if begun != 0 && view != 0 {
+                        if let Err(error) = recording.render(&engine, view as WGPUTextureView, width, height, false) {
+                            notes::failure(&format!("browser WebGPU frame failed: {error}"));
+                        }
+                        // SAFETY: releases temporary swapchain handles and flushes trailing commands.
+                        unsafe {
+                            progpu_native_browser_bridge_end_frame(target_id, tex, view);
+                        }
+                        surface.on_frame_presented(size, scaling);
+                    }
+                    *slot.borrow_mut() = Some(recording.scene);
+                })),
+            )
+            .with_viewport(size);
+            Ok((Box::new(context), RenderTargetDrawingContextProperties { previous_frame_is_retained: false }))
+        }
+
+        fn platform_render_target_state(&self) -> PlatformRenderTargetState {
+            let Some(surface) = self.surface.borrow().clone() else {
+                return PlatformRenderTargetState::DISPOSED;
+            };
+            if !surface.is_ready() {
+                return PlatformRenderTargetState::NOT_READY_TRY_LATER;
+            }
+            // SAFETY: checks whether JS `navigator.gpu` device has finished initializing.
+            if unsafe { progpu_native_browser_bridge_is_ready() } == 0 {
+                return PlatformRenderTargetState::NOT_READY_TRY_LATER;
+            }
+            PlatformRenderTargetState::READY
+        }
+
+        fn dispose(&self) {
+            *self.scene.borrow_mut() = None;
+            *self.engine.borrow_mut() = None;
+            self.surface.borrow_mut().take();
+        }
+    }
+}
+
 #[cfg(target_os = "macos")]
 pub(crate) use metal::MetalRenderTarget;
 
@@ -250,7 +425,7 @@ mod metal {
                 scene,
                 Some(self.gpu.clone()),
                 Some(Box::new(move |mut recording| {
-                    let post_blit = if let Some((src_texture, post_blit)) = recording.present_blit.take() {
+                    let post_blit = if let Some(present_blit) = recording.present_blit.take() {
                         let wrapped = unsafe {
                             gpu.device().wrap_metal_texture(
                                 raw_texture,
@@ -260,18 +435,36 @@ mod metal {
                                 WGPUTextureUsage_RenderAttachment | WGPUTextureUsage_CopyDst,
                             )
                         };
-                        if let Some((drawable_texture, drawable_view)) = wrapped {
-                            gpu.device().copy_texture(src_texture.raw(), drawable_texture, width, height);
-                            if recording.scene.command_count() > 0 {
-                                if let Err(error) = recording.render(&engine, drawable_view, width, height, true) {
-                                    notes::failure(&format!("an overlay frame of a window was not drawn: {error}"));
+                        match present_blit {
+                            crate::gpu::PresentBlit::Copy(src_texture, post_blit) => {
+                                if let Some((drawable_texture, drawable_view)) = wrapped {
+                                    gpu.device().copy_texture(src_texture.raw(), drawable_texture, width, height);
+                                    if recording.scene.command_count() > 0 {
+                                        if let Err(error) = recording.render(&engine, drawable_view, width, height, true) {
+                                            notes::failure(&format!("an overlay frame of a window was not drawn: {error}"));
+                                        }
+                                    }
+                                    gpu.device().release_texture(drawable_texture, drawable_view);
+                                } else {
+                                    notes::failure("the texture of a drawable could not be blitted to");
                                 }
+                                Some(post_blit)
                             }
-                            gpu.device().release_texture(drawable_texture, drawable_view);
-                        } else {
-                            notes::failure("the texture of a drawable could not be blitted to");
+                            crate::gpu::PresentBlit::RenderAndCopy(render_and_copy) => {
+                                if let Some((drawable_texture, drawable_view)) = wrapped {
+                                    render_and_copy(drawable_texture);
+                                    if recording.scene.command_count() > 0 {
+                                        if let Err(error) = recording.render(&engine, drawable_view, width, height, true) {
+                                            notes::failure(&format!("an overlay frame of a window was not drawn: {error}"));
+                                        }
+                                    }
+                                    gpu.device().release_texture(drawable_texture, drawable_view);
+                                } else {
+                                    notes::failure("the texture of a drawable could not be blitted to");
+                                }
+                                None
+                            }
                         }
-                        Some(post_blit)
                     } else {
                         let wrapped = unsafe {
                             gpu.device().wrap_metal_texture(

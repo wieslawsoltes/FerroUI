@@ -156,13 +156,39 @@ fn arc_to_cubics(arc: &progpu_native_path_segment, out: &mut Vec<progpu_native_p
     }
 }
 
+/// Pre-flattened contiguous stroke polylines cached on an immutable `PathData`:
+/// `(flat_points, figure_spans: (point_offset, point_count, closed))`.
+pub(crate) struct FlatStrokePolylines {
+    pub(crate) points: Vec<progpu_native_point>,
+    pub(crate) spans: Vec<(u64, u64, bool)>,
+}
+
 /// The figures and segments of a geometry, in the query transport of the engine.
-#[derive(Clone, Default)]
+#[derive(Default)]
 pub struct PathData {
     figures: Vec<progpu_native_geometry_query_figure>,
     segments: Vec<progpu_native_path_segment>,
     flags: Vec<u8>,
     fill_rule: FillRule,
+    bounds_cache: std::sync::OnceLock<Rect>,
+    stroke_cache: std::sync::Mutex<Option<(u32, Option<Arc<FlatStrokePolylines>>)>>,
+}
+
+impl Clone for PathData {
+    fn clone(&self) -> Self {
+        let bounds_cache = std::sync::OnceLock::new();
+        if let Some(b) = self.bounds_cache.get() {
+            let _ = bounds_cache.set(*b);
+        }
+        Self {
+            figures: self.figures.clone(),
+            segments: self.segments.clone(),
+            flags: self.flags.clone(),
+            fill_rule: self.fill_rule,
+            bounds_cache,
+            stroke_cache: std::sync::Mutex::new(None),
+        }
+    }
 }
 
 impl PathData {
@@ -338,25 +364,27 @@ impl PathData {
 
     /// The tight bounds of the geometry (every figure's start point included).
     pub fn bounds(&self) -> Rect {
-        let mut bounds = progpu_native_image_rect { x: 0.0, y: 0.0, width: 0.0, height: 0.0 };
-        let mut has = 0u32;
-        // SAFETY: the spans are borrowed for the call; the outputs are written by it.
-        let status = unsafe {
-            progpu_native_geometry_bounds(
-                self.figures.as_ptr(),
-                self.figures.len() as u32,
-                self.segments.as_ptr(),
-                self.flags.as_ptr(),
-                self.segments.len() as u32,
-                ptr::null(),
-                &mut bounds,
-                &mut has,
-            )
-        };
-        if status != PROGPU_NATIVE_STATUS_SUCCESS || has == 0 {
-            return Rect::default();
-        }
-        Rect::new(bounds.x as f64, bounds.y as f64, bounds.width as f64, bounds.height as f64)
+        *self.bounds_cache.get_or_init(|| {
+            let mut bounds = progpu_native_image_rect { x: 0.0, y: 0.0, width: 0.0, height: 0.0 };
+            let mut has = 0u32;
+            // SAFETY: the spans are borrowed for the call; the outputs are written by it.
+            let status = unsafe {
+                progpu_native_geometry_bounds(
+                    self.figures.as_ptr(),
+                    self.figures.len() as u32,
+                    self.segments.as_ptr(),
+                    self.flags.as_ptr(),
+                    self.segments.len() as u32,
+                    ptr::null(),
+                    &mut bounds,
+                    &mut has,
+                )
+            };
+            if status != PROGPU_NATIVE_STATUS_SUCCESS || has == 0 {
+                return Rect::default();
+            }
+            Rect::new(bounds.x as f64, bounds.y as f64, bounds.width as f64, bounds.height as f64)
+        })
     }
 
     /// The stroke query of the engine: the bounds of the stroke (`point` none) or whether the
@@ -518,6 +546,36 @@ impl PathData {
             }
         }
         Some(result)
+    }
+
+    /// Cached flat polyline representation for fast GPU stroke submission without per-frame
+    /// curve flattening or point-buffer copying on static geometries.
+    pub(crate) fn cached_stroke_polylines(&self, tolerance: f64) -> Option<Arc<FlatStrokePolylines>> {
+        let tol = tolerance.max(1.0e-3);
+        let key = (tol as f32).to_bits();
+        if let Ok(guard) = self.stroke_cache.lock() {
+            if let Some((cached_key, cached)) = guard.as_ref() {
+                if *cached_key == key {
+                    return cached.clone();
+                }
+            }
+        }
+        let built = self.stroke_polylines(tol).map(|figures| {
+            let total_points: usize = figures.iter().map(|(pts, _)| pts.len()).sum();
+            let mut points = Vec::with_capacity(total_points);
+            let mut spans = Vec::with_capacity(figures.len());
+            for (figure, closed) in figures {
+                let offset = points.len() as u64;
+                let count = figure.len() as u64;
+                points.extend_from_slice(&figure);
+                spans.push((offset, count, closed));
+            }
+            Arc::new(FlatStrokePolylines { points, spans })
+        });
+        if let Ok(mut guard) = self.stroke_cache.lock() {
+            *guard = Some((key, built.clone()));
+        }
+        built
     }
 
     /// The area a pen covers, as filled contours.

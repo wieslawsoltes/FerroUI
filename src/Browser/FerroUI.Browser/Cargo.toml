@@ -26,6 +26,9 @@ url.workspace = true
 # The second render backend (feature `vello`): its CPU mode, and its hybrid mode over the WebGL2
 # context of a canvas.
 ferroui-vello = { workspace = true, optional = true, features = ["hybrid-webgl"] }
+# The ProGPU WebGPU backend (feature `progpu`): executes ProGPU's WGSL shaders directly on
+# browser `navigator.gpu` via the binary PGPU JS-WebGPU bridge (zero `wgpu`, zero `emdawnwebgpu`).
+ferroui-progpu = { workspace = true, optional = true }
 
 # Backends can be selected independently, chosen at start with `BrowserPlatformOptions::renderer`
 # (docs/porting/vello-backend.md, section 12). Off by default: it adds the renderers of the Vello
@@ -34,6 +37,7 @@ ferroui-vello = { workspace = true, optional = true, features = ["hybrid-webgl"]
 default = ["skia"]
 skia = ["dep:ferroui-skia"]
 vello = ["dep:ferroui-vello"]
+progpu = ["dep:ferroui-progpu"]
 
 [dev-dependencies]
 # The tests of the textarea protocol run a RichEditBox in a test application.

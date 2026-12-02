@@ -6,7 +6,7 @@
 use crate::bitmap::{encode, ProGpuBitmap};
 use crate::device::{ProGpuEngine, TargetFormat};
 use crate::drawing_context::ProGpuDrawingContext;
-use crate::gpu::{Gpu, GpuTexture, SampledTexture};
+use crate::gpu::{Gpu, GpuTexture, PresentBlit, Recording, SampledTexture};
 use crate::notes;
 use crate::outline_log::{self, Entry};
 use crate::scene::SceneBuilder;
@@ -477,6 +477,9 @@ struct Inner {
     /// Frame recorded on the render thread waiting for the previous frame's blit before
     /// being dispatched to the worker thread.
     staged: RefCell<Option<StagedFrame>>,
+    /// Direct-mode recording deferred until `blit_replacing` so the dirty-rect render pass and
+    /// present copy encode into ONE single WebGPU command buffer (`set_present_copy`).
+    staged_direct: RefCell<Option<(Recording, Instant)>>,
     has_rendered_once: Cell<bool>,
     size: PixelSize,
     dpi: Vector,
@@ -493,6 +496,7 @@ impl Drop for Inner {
             self.worker_busy.set(false);
         }
         self.staged.borrow_mut().take();
+        self.staged_direct.borrow_mut().take();
         self.in_flight_images.borrow_mut().clear();
         self.worker.borrow_mut().take();
     }
@@ -550,6 +554,29 @@ impl Inner {
             self.worker_busy.set(true);
         }
     }
+
+    fn execute_staged_direct(&self, present_dst: Option<WGPUTexture>) {
+        let Some((mut recording, started)) = self.staged_direct.borrow_mut().take() else {
+            return;
+        };
+        if let (Some(engine), Some(texture)) = (&self.engine, &self.texture) {
+            if let Some(dst) = present_dst {
+                engine.set_present_copy(texture.raw(), dst);
+            }
+            match recording.render(engine, texture.view(), texture.width(), texture.height(), true) {
+                Ok(()) => {
+                    texture.changed();
+                    self.has_rendered_once.set(true);
+                }
+                Err(error) => {
+                    self.failed.set(true);
+                    notes::failure(&format!("a layer was not drawn: {error}"));
+                }
+            }
+            self.last_frame_cost.set(Some(started.elapsed()));
+        }
+        *self.scene.borrow_mut() = Some(recording.scene);
+    }
 }
 
 /// A `BGRA8Unorm` window backing layer for `MetalRenderTarget` that runs directly on light frames
@@ -583,6 +610,7 @@ impl ProGpuPipelinedLayer {
                 worker_busy: Cell::new(false),
                 in_flight_images: RefCell::new(Vec::new()),
                 staged: RefCell::new(None),
+                staged_direct: RefCell::new(None),
                 has_rendered_once: Cell::new(false),
                 size,
                 dpi,
@@ -639,11 +667,18 @@ impl IDrawingContextLayerImpl for ProGpuPipelinedLayer {
         let Some(texture) = self.inner.texture.clone() else {
             return false;
         };
+        if self.inner.staged_direct.borrow().is_some() {
+            let inner = self.inner.clone();
+            progpu_ctx.set_present_blit(PresentBlit::RenderAndCopy(Box::new(move |drawable| {
+                inner.execute_staged_direct(Some(drawable));
+            })));
+            return true;
+        }
         // Ensure the frame currently being rendered into `texture` (if any) has finished
         // submitting to the shared Metal command queue before we enqueue the blit.
         let _ = self.inner.finish_worker();
         let inner = self.inner.clone();
-        progpu_ctx.set_present_blit(texture, Box::new(move || inner.dispatch_staged()));
+        progpu_ctx.set_present_blit(PresentBlit::Copy(texture, Box::new(move || inner.dispatch_staged())));
         true
     }
 
@@ -660,6 +695,7 @@ impl IDrawingContextLayerImpl for ProGpuPipelinedLayer {
     }
 
     fn complete_pending_frame(&self) {
+        self.inner.execute_staged_direct(None);
         if self.inner.staged.borrow().is_some() {
             let _ = self.inner.finish_worker();
             self.inner.dispatch_staged();
@@ -734,18 +770,11 @@ impl IDrawingContextLayerImpl for ProGpuPipelinedLayer {
                                 }
                             }
                         }
-                    } else if let (Some(engine), Some(texture)) = (&inner.engine, &inner.texture) {
-                        match recording.render(engine, texture.view(), texture.width(), texture.height(), true) {
-                            Ok(()) => {
-                                texture.changed();
-                                inner.has_rendered_once.set(true);
-                            }
-                            Err(error) => {
-                                inner.failed.set(true);
-                                notes::failure(&format!("a layer was not drawn: {error}"));
-                            }
-                        }
-                        inner.last_frame_cost.set(Some(started.elapsed()));
+                    } else if inner.engine.is_some() && inner.texture.is_some() {
+                        // Defer direct-mode execution until `blit_replacing` so the render pass
+                        // and present copy merge into one single WebGPU queue submission.
+                        *inner.staged_direct.borrow_mut() = Some((recording, started));
+                        return;
                     }
                     *inner.scene.borrow_mut() = Some(recording.scene);
                 })),

@@ -42,7 +42,9 @@ use ferroui_base::{
     ferro_class, ferro_impl_classes, instantiate, BoxedValue, FerroLocator, FerroObjectImpl, LocatorExtensions,
     PixelSize, Ref, Thickness, Vector,
 };
-use ferroui_browser::interop::canvas_helper::{RENDER_TARGET_KIND_SOFTWARE, RENDER_TARGET_KIND_WEB_GL};
+use ferroui_browser::interop::canvas_helper::{
+    RENDER_TARGET_KIND_SOFTWARE, RENDER_TARGET_KIND_WEB_GL, RENDER_TARGET_KIND_WEB_GPU,
+};
 use ferroui_browser::interop::{navigation_helper, thread_proxy};
 use ferroui_browser::rendering::{BrowserSharedRenderLoop, RenderStatistics, RenderWorker};
 use ferroui_browser::{
@@ -640,6 +642,7 @@ pub fn themed_view_rendering() -> String {
     let kind = match statistics.frame_kind {
         RENDER_TARGET_KIND_WEB_GL => "webgl",
         RENDER_TARGET_KIND_SOFTWARE => "software",
+        RENDER_TARGET_KIND_WEB_GPU => "webgpu",
         _ => "none",
     };
     format!(

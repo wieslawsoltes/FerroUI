@@ -1,5 +1,13 @@
 use super::web_render_target::{get_render_target, BrowserRenderTarget};
+#[cfg(feature = "progpu")]
+use super::web_render_target::{present, update_size};
+#[cfg(feature = "progpu")]
+use super::RenderStatistics;
 use super::BrowserSurfaceShared;
+#[cfg(feature = "progpu")]
+use crate::interop::canvas_helper::RENDER_TARGET_KIND_WEB_GPU;
+#[cfg(feature = "progpu")]
+use crate::interop::thread_proxy;
 use ferroui_base::platform::surfaces::{IFramebufferPlatformSurface, IFramebufferRenderTarget, IPlatformRenderSurface};
 use ferroui_opengl::surfaces::{IGlPlatformSurface, IGlPlatformSurfaceRenderTarget};
 use ferroui_opengl::IGlContext;
@@ -83,6 +91,14 @@ impl IPlatformRenderSurface for BrowserRenderSurface {
                 return Some(Rc::new(this));
             }
         }
+        #[cfg(feature = "progpu")]
+        if kind == TypeId::of::<dyn ferroui_progpu::IBrowserWebGpuPlatformSurface>() {
+            if let Some(BrowserRenderTarget::WebGpu(_)) = self.target() {
+                let this: Rc<dyn ferroui_progpu::IBrowserWebGpuPlatformSurface> =
+                    Rc::new(Self { shared: self.shared.clone() });
+                return Some(Rc::new(this));
+            }
+        }
         None
     }
 
@@ -110,6 +126,41 @@ impl IGlPlatformSurface for BrowserRenderSurface {
             Some(BrowserRenderTarget::WebGl(target)) => target.create_gl_render_target(self.shared.clone()),
             _ => panic!("the thread has no WebGL render target of the canvas"),
         }
+    }
+}
+
+#[cfg(feature = "progpu")]
+impl ferroui_progpu::IBrowserWebGpuPlatformSurface for BrowserRenderSurface {
+    fn target_id(&self) -> u32 {
+        self.shared.target_id().max(0) as u32
+    }
+
+    fn current_size(&self) -> (ferroui_base::PixelSize, f64) {
+        self.shared.size()
+    }
+
+    fn is_ready(&self) -> bool {
+        self.shared.is_ready()
+    }
+
+    fn update_canvas_size(&self, size: ferroui_base::PixelSize) {
+        if let Some(BrowserRenderTarget::WebGpu(target)) = self.target() {
+            update_size(target.js(), size);
+        }
+    }
+
+    fn on_frame_presented(&self, size: ferroui_base::PixelSize, scaling: f64) {
+        if let Some(BrowserRenderTarget::WebGpu(target)) = self.target() {
+            present(target.js(), size, scaling);
+        }
+        RenderStatistics::frame_presented(
+            thread_proxy::current_thread(),
+            RENDER_TARGET_KIND_WEB_GPU,
+            0,
+            size.width,
+            size.height,
+        );
+        self.shared.frame_presented();
     }
 }
 

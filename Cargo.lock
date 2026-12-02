@@ -1652,6 +1652,7 @@ dependencies = [
  "ferroui-fonts-inter",
  "ferroui-harfbuzz",
  "ferroui-opengl",
+ "ferroui-progpu",
  "ferroui-skia",
  "ferroui-themes-fluent",
  "ferroui-vello",

@@ -156,6 +156,7 @@ fn no_label() -> WGPUStringView {
     WGPUStringView { data: ptr::null(), length: 0 }
 }
 
+#[cfg(not(target_os = "emscripten"))]
 unsafe extern "C" fn on_adapter(status: WGPURequestAdapterStatus, adapter: WGPUAdapter, _: WGPUStringView, slot: *mut c_void, _: *mut c_void) {
     if status == WGPURequestAdapterStatus_Success {
         // SAFETY: `slot` is the `WGPUAdapter` slot of `ProGpuDevice::new`.
@@ -163,6 +164,7 @@ unsafe extern "C" fn on_adapter(status: WGPURequestAdapterStatus, adapter: WGPUA
     }
 }
 
+#[cfg(not(target_os = "emscripten"))]
 unsafe extern "C" fn on_device(status: WGPURequestDeviceStatus, device: WGPUDevice, _: WGPUStringView, slot: *mut c_void, _: *mut c_void) {
     if status == WGPURequestDeviceStatus_Success {
         // SAFETY: `slot` is the `WGPUDevice` slot of `ProGpuDevice::new`.
@@ -170,13 +172,34 @@ unsafe extern "C" fn on_device(status: WGPURequestDeviceStatus, device: WGPUDevi
     }
 }
 
+#[cfg(not(target_os = "emscripten"))]
 unsafe extern "C" fn on_mapped(status: WGPUMapAsyncStatus, _: WGPUStringView, slot: *mut c_void, _: *mut c_void) {
     // SAFETY: `slot` is the flag of `ProGpuDevice::read_rgba8`.
     unsafe { *(slot as *mut i32) = if status == WGPUMapAsyncStatus_Success { 1 } else { -1 } };
 }
 
 impl ProGpuDevice {
+    /// Creates a device on the default adapter of the WebGPU implementation (or wraps the
+    /// singleton JS-WebGPU binary bridge handles on `wasm32-unknown-emscripten`).
+    #[cfg(target_os = "emscripten")]
+    pub fn new() -> Result<Self, ProGpuDeviceError> {
+        if !progpu_native_sys::abi_matches() {
+            return Err(ProGpuDeviceError::AbiMismatch);
+        }
+        // SAFETY: returns synthetic singleton handles managed by `progpu_native_browser_bridge.cpp`.
+        unsafe {
+            let instance = progpu_native_sys::browser::progpu_native_browser_bridge_instance() as WGPUInstance;
+            let device = progpu_native_sys::browser::progpu_native_browser_bridge_device() as WGPUDevice;
+            let queue = progpu_native_sys::browser::progpu_native_browser_bridge_queue() as WGPUQueue;
+            if device.is_null() || queue.is_null() {
+                return Err(ProGpuDeviceError::NoDevice);
+            }
+            Ok(Self { instance, adapter: ptr::null_mut(), device, queue })
+        }
+    }
+
     /// Creates a device on the default adapter of the WebGPU implementation.
+    #[cfg(not(target_os = "emscripten"))]
     pub fn new() -> Result<Self, ProGpuDeviceError> {
         if !progpu_native_sys::abi_matches() {
             return Err(ProGpuDeviceError::AbiMismatch);
@@ -273,6 +296,7 @@ impl ProGpuDevice {
     /// lock of the device once, so the lock state the implementation keeps for the thread exists
     /// before the mark does.
     pub(crate) fn enter(&self) {
+        #[cfg(not(target_os = "emscripten"))]
         if !ENTERED.get() {
             // SAFETY: the device is alive; a poll that does not wait only completes what the
             // device has finished.
@@ -452,6 +476,14 @@ impl ProGpuDevice {
     }
 
     /// Reads a texture of `RGBA8Unorm` back: `width * height * 4` bytes, row by row.
+    #[cfg(target_os = "emscripten")]
+    pub fn read_rgba8(&self, _texture: WGPUTexture, width: u32, height: u32) -> Vec<u8> {
+        // Browser WebGPU does not allow synchronous GPU readback on the UI thread.
+        vec![0u8; (width as usize).saturating_mul(height as usize).saturating_mul(4)]
+    }
+
+    /// Reads a texture of `RGBA8Unorm` back: `width * height * 4` bytes, row by row.
+    #[cfg(not(target_os = "emscripten"))]
     pub fn read_rgba8(&self, texture: WGPUTexture, width: u32, height: u32) -> Vec<u8> {
         self.enter();
         // Rows of a copy are aligned to 256 bytes.
@@ -535,8 +567,39 @@ impl Drop for ProGpuDevice {
 }
 
 impl ProGpuEngine {
+    /// An engine on `device` rendering into targets of `format` on the browser JS-WebGPU bridge.
+    #[cfg(target_os = "emscripten")]
+    pub fn new(device: &Rc<ProGpuDevice>, format: TargetFormat) -> Result<Self, ProGpuDeviceError> {
+        use progpu_native_sys::browser::{
+            progpu_native_browser_engine_create, progpu_native_browser_engine_options,
+            PROGPU_NATIVE_BROWSER_ADAPTER_ABI_VERSION,
+        };
+        let options = progpu_native_browser_engine_options {
+            struct_size: std::mem::size_of::<progpu_native_browser_engine_options>() as u32,
+            native_abi_version: PROGPU_NATIVE_ABI_VERSION,
+            adapter_abi_version: PROGPU_NATIVE_BROWSER_ADAPTER_ABI_VERSION,
+            target_format: format.engine_format(),
+            reserved0: 0,
+            reserved1: 0,
+            device: device.device as usize,
+            queue: device.queue as usize,
+            flags: (PROGPU_NATIVE_ENGINE_GROUPS_BEFORE_ROOT_PASS
+                | PROGPU_NATIVE_ENGINE_TRUSTED_SCENE_STREAM
+                | PROGPU_NATIVE_ENGINE_MEMORY_PROFILE_BROWSER) as u64,
+        };
+        let mut engine: *mut progpu_native_engine = ptr::null_mut();
+        // SAFETY: the options are borrowed for the call; the synthetic bridge handles stay valid.
+        let status = unsafe { progpu_native_browser_engine_create(&options, &mut engine) };
+        if status == PROGPU_NATIVE_STATUS_SUCCESS {
+            Ok(Self { device: device.clone(), engine, format, thread: Cell::new(std::thread::current().id()), outlines_seen: Cell::new(0) })
+        } else {
+            Err(ProGpuDeviceError::Engine(status))
+        }
+    }
+
     /// An engine on `device` rendering into targets of `format`, resolving its procedures from the
     /// linked wgpu-native.
+    #[cfg(not(target_os = "emscripten"))]
     pub fn new(device: &Rc<ProGpuDevice>, format: TargetFormat) -> Result<Self, ProGpuDeviceError> {
         let options = progpu_native_dawn_engine_options {
             struct_size: std::mem::size_of::<progpu_native_dawn_engine_options>() as u32,

@@ -36,6 +36,7 @@ pub use glyph_run::{ProGpuGlyphRun, RunGlyph};
 pub use layer::ProGpuLayer;
 pub use platform::ProGpuPlatformRenderInterface;
 pub use region::ProGpuRegion;
+pub use targets::IBrowserWebGpuPlatformSurface;
 pub use geometry::{path_data_of, PathBuilder, PathData, ProGpuGeometry, ProGpuStreamGeometryBuilder, ProGpuTransformedGeometry};
 pub use scene::{SceneBuildError, SceneBuilder};
 pub use text_shaper::{ProGpuShaperTypeface, ProGpuTextShaper};

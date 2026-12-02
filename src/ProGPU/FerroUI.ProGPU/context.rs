@@ -99,6 +99,15 @@ impl IPlatformRenderInterfaceContext for ProGpuContext {
             }
         }
 
+        #[cfg(target_os = "emscripten")]
+        if let Some(surface) = surfaces.iter().find_map(|surface| {
+            surface
+                .try_get_surface_kind(TypeId::of::<dyn crate::targets::IBrowserWebGpuPlatformSurface>())
+                .and_then(|kind| kind.downcast_ref::<Rc<dyn crate::targets::IBrowserWebGpuPlatformSurface>>().cloned())
+        }) {
+            return Rc::new(crate::targets::BrowserWebGpuRenderTarget::new(gpu.clone(), surface));
+        }
+
         if let Some(surface) = surfaces.iter().find_map(|surface| surface.as_framebuffer_surface()) {
             return Rc::new(FramebufferRenderTarget::new(gpu.clone(), surface.create_framebuffer_render_target()));
         }

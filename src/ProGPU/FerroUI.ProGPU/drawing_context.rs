@@ -272,7 +272,7 @@ pub struct ProGpuDrawingContext {
     metal_target: bool,
     /// Direct layer-to-drawable present blit requested by `ProGpuPipelinedLayer::blit_replacing`.
     #[cfg(target_os = "macos")]
-    present_blit: Option<(Rc<GpuTexture>, Box<dyn FnOnce()>)>,
+    present_blit: Option<crate::gpu::PresentBlit>,
     /// The effects pushed, innermost last.
     effects: Vec<EffectEntry>,
     /// The frame recorded as groups (`groups.rs`): for a target whose frames draw everything.
@@ -585,8 +585,8 @@ impl ProGpuDrawingContext {
     }
 
     #[cfg(target_os = "macos")]
-    pub(crate) fn set_present_blit(&mut self, texture: Rc<GpuTexture>, post_blit: Box<dyn FnOnce()>) {
-        self.present_blit = Some((texture, post_blit));
+    pub(crate) fn set_present_blit(&mut self, blit: crate::gpu::PresentBlit) {
+        self.present_blit = Some(blit);
     }
 
     /// The recorded scene and the first error of the recording, if any.
@@ -1203,14 +1203,7 @@ impl ProGpuDrawingContext {
     /// segments, no coverage pass): false, with nothing recorded, where the figures are not
     /// polylines and flattened curves (`PathData::stroke_polylines`), which are widened then.
     fn stroke_path(&mut self, data: &PathData, pen: &dyn IPen, brush: &dyn IBrush) -> bool {
-        // A quarter of a device pixel, in the coordinates of the drawing.
         let transform = self.current.transform;
-        let scale = (transform.m11 * transform.m22 - transform.m12 * transform.m21).abs().sqrt();
-        let tolerance = if scale > 0.0 { 0.25 / scale } else { 0.25 };
-        let Some(figures) = data.stroke_polylines(tolerance) else { return false };
-        if figures.is_empty() {
-            return true;
-        }
         let (native, dashes) = crate::geometry::stroke_pen(pen);
         let half = f64::from(native.thickness) * if native.line_join == PROGPU_NATIVE_STROKE_JOIN_ROUND as u32 { 0.5 } else { f64::from(native.miter_limit).max(1.0) * 0.5 };
         let mut bounds = data.bounds();
@@ -1222,6 +1215,13 @@ impl ProGpuDrawingContext {
         if self.clipped_out(target_bounds) {
             return true;
         }
+        // A quarter of a device pixel, in the coordinates of the drawing.
+        let scale = (transform.m11 * transform.m22 - transform.m12 * transform.m21).abs().sqrt();
+        let tolerance = if scale > 0.0 { 0.25 / scale } else { 0.25 };
+        let Some(cached) = data.cached_stroke_polylines(tolerance) else { return false };
+        if cached.spans.is_empty() {
+            return true;
+        }
         let Some(brush_index) = self.brush(brush, bounds) else { return true };
         let is_solid = brush.as_solid_color_brush().is_some();
         let (state, stroke_transform) = if is_solid {
@@ -1231,17 +1231,16 @@ impl ProGpuDrawingContext {
             let Some(s) = self.state_for_bounds(target_bounds) else { return true };
             (s, identity())
         };
-        let mut strokes = Vec::with_capacity(figures.len());
-        let mut points = Vec::new();
+        let mut strokes = Vec::with_capacity(cached.spans.len());
         let doubles: Vec<f64> = dashes.iter().map(|value| f64::from(*value)).collect();
-        for (figure, closed) in &figures {
+        for &(point_offset, point_count, closed) in &cached.spans {
             strokes.push(progpu_native_scene_stroke {
                 struct_size: std::mem::size_of::<progpu_native_scene_stroke>() as u32,
                 kind: PROGPU_NATIVE_SCENE_STROKE_POLYLINE as u32,
-                flags: if *closed { PROGPU_NATIVE_POLYLINE_FLAG_CLOSED as u32 } else { 0 },
+                flags: if closed { PROGPU_NATIVE_POLYLINE_FLAG_CLOSED as u32 } else { 0 },
                 degree: 0,
-                point_offset: points.len() as u64,
-                point_count: figure.len() as u64,
+                point_offset,
+                point_count,
                 knot_offset: 0,
                 knot_count: 0,
                 weight_offset: 0,
@@ -1260,9 +1259,9 @@ impl ProGpuDrawingContext {
                 dash_cap: native.dash_cap,
                 reserved: [0; 2],
             });
-            points.extend_from_slice(figure);
         }
         let emit_bounds = if is_solid { target_bounds } else { bounds };
+        let points = &cached.points;
         if !doubles.is_empty() {
             // The doubles of a stroke follow those of the strokes before it: each stroke has its
             // own copy of the dashes.
@@ -1273,12 +1272,12 @@ impl ProGpuDrawingContext {
                 all.extend_from_slice(&doubles);
             }
             let brushes = vec![brush_index; strokes.len()];
-            let result = self.scene().draw_strokes(&strokes, &points, &all, &brushes, image_rect(emit_bounds), state);
+            let result = self.scene().draw_strokes(&strokes, points, &all, &brushes, image_rect(emit_bounds), state);
             self.record(result);
             return true;
         }
         let brushes = vec![brush_index; strokes.len()];
-        let result = self.scene().draw_strokes(&strokes, &points, &[], &brushes, image_rect(emit_bounds), state);
+        let result = self.scene().draw_strokes(&strokes, points, &[], &brushes, image_rect(emit_bounds), state);
         self.record(result);
         true
     }
