@@ -621,12 +621,20 @@ mod tests {
         let mut core = PlatformDrawingContext::borrowed(&mut platform_impl);
         let mut context = DrawingContext::new(&mut core);
         let outer = context.push_opacity(0.5);
-        image.draw(&mut context, Rect::new(0.0, 0.0, 16.0, 16.0), Rect::new(0.0, 0.0, 32.0, 32.0));
+        image.draw(
+            &mut context,
+            Rect::new(0.0, 0.0, 16.0, 16.0),
+            Rect::new(0.0, 0.0, 32.0, 32.0),
+        );
         context.pop(outer);
         context.dispose();
         let entries = log.entries();
         assert_eq!(log.count("PushClip"), log.count("PopClip"), "{entries:?}");
-        assert_eq!(log.count("PushOpacity"), log.count("PopOpacity"), "{entries:?}");
+        assert_eq!(
+            log.count("PushOpacity"),
+            log.count("PopOpacity"),
+            "{entries:?}"
+        );
     }
 
     /// Malformed input fails with an error, never a panic.
