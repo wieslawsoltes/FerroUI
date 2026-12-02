@@ -1,14 +1,10 @@
-use super::web_render_target::{get_render_target, BrowserRenderTarget};
-#[cfg(feature = "progpu")]
-use super::web_render_target::{present, update_size};
-#[cfg(feature = "progpu")]
-use super::RenderStatistics;
-use super::BrowserSurfaceShared;
-#[cfg(feature = "progpu")]
+use super::web_render_target::{get_render_target, present, update_size, BrowserRenderTarget};
+use super::{BrowserSurfaceShared, RenderStatistics};
 use crate::interop::canvas_helper::RENDER_TARGET_KIND_WEB_GPU;
-#[cfg(feature = "progpu")]
 use crate::interop::thread_proxy;
-use ferroui_base::platform::surfaces::{IFramebufferPlatformSurface, IFramebufferRenderTarget, IPlatformRenderSurface};
+use ferroui_base::platform::surfaces::{
+    IBrowserWebGpuPlatformSurface, IFramebufferPlatformSurface, IFramebufferRenderTarget, IPlatformRenderSurface,
+};
 use ferroui_opengl::surfaces::{IGlPlatformSurface, IGlPlatformSurfaceRenderTarget};
 use ferroui_opengl::IGlContext;
 use std::any::{Any, TypeId};
@@ -91,10 +87,9 @@ impl IPlatformRenderSurface for BrowserRenderSurface {
                 return Some(Rc::new(this));
             }
         }
-        #[cfg(feature = "progpu")]
-        if kind == TypeId::of::<dyn ferroui_progpu::IBrowserWebGpuPlatformSurface>() {
+        if kind == TypeId::of::<dyn IBrowserWebGpuPlatformSurface>() {
             if let Some(BrowserRenderTarget::WebGpu(_)) = self.target() {
-                let this: Rc<dyn ferroui_progpu::IBrowserWebGpuPlatformSurface> =
+                let this: Rc<dyn IBrowserWebGpuPlatformSurface> =
                     Rc::new(Self { shared: self.shared.clone() });
                 return Some(Rc::new(this));
             }
@@ -129,8 +124,7 @@ impl IGlPlatformSurface for BrowserRenderSurface {
     }
 }
 
-#[cfg(feature = "progpu")]
-impl ferroui_progpu::IBrowserWebGpuPlatformSurface for BrowserRenderSurface {
+impl IBrowserWebGpuPlatformSurface for BrowserRenderSurface {
     fn target_id(&self) -> u32 {
         self.shared.target_id().max(0) as u32
     }
@@ -139,7 +133,7 @@ impl ferroui_progpu::IBrowserWebGpuPlatformSurface for BrowserRenderSurface {
         self.shared.size()
     }
 
-    fn is_ready(&self) -> bool {
+    fn is_webgpu_ready(&self) -> bool {
         self.shared.is_ready()
     }
 

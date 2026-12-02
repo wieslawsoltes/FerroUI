@@ -264,18 +264,24 @@ fn pre_setup_browser(builder: &AppBuilder, options: Option<BrowserPlatformOption
     }
 }
 
-#[cfg(feature = "progpu")]
-fn use_progpu_renderer(builder: &AppBuilder) -> AppBuilder {
-    use ferroui_progpu::ProGpuApplicationExtensions;
-    builder.use_progpu()
+static PROGPU_RENDERER_HOOK: std::sync::OnceLock<fn(&AppBuilder) -> AppBuilder> = std::sync::OnceLock::new();
+
+/// Registers the ProGPU render backend initializer (`|builder| builder.use_progpu()`) so
+/// `BrowserRenderer::ProGpu` can initialize ProGPU without requiring `ferroui-browser` to hold a
+/// direct Cargo dependency on `ferroui-progpu`.
+pub fn register_progpu_renderer(initializer: fn(&AppBuilder) -> AppBuilder) {
+    let _ = PROGPU_RENDERER_HOOK.set(initializer);
 }
 
-#[cfg(not(feature = "progpu"))]
-fn use_progpu_renderer(_builder: &AppBuilder) -> AppBuilder {
-    panic!(
-        "BrowserPlatformOptions::renderer asks for the ProGPU backend, and the module was built without the feature \
-         `progpu` of ferroui-browser (scripts/build-browser.sh <application> --features progpu --no-default-features)"
-    );
+fn use_progpu_renderer(builder: &AppBuilder) -> AppBuilder {
+    if let Some(initializer) = PROGPU_RENDERER_HOOK.get() {
+        initializer(builder)
+    } else {
+        panic!(
+            "BrowserPlatformOptions::renderer asks for the ProGPU backend, but no ProGPU initializer was registered \
+             (call `ferroui_browser::register_progpu_renderer(|b| b.use_progpu())` before starting the browser app)"
+        );
+    }
 }
 
 #[cfg(feature = "skia")]

@@ -150,18 +150,7 @@ impl IRenderTarget for FramebufferRenderTarget {
 
 /// A browser WebGPU canvas surface rendered directly through ProGPU's WinUI-style
 /// JS-WebGPU binary packet bridge (`progpu_native_browser_bridge`).
-pub trait IBrowserWebGpuPlatformSurface {
-    /// The `WebRenderTargetRegistry` target id of the canvas.
-    fn target_id(&self) -> u32;
-    /// Current canvas size in device pixels and device pixel ratio.
-    fn current_size(&self) -> (PixelSize, f64);
-    /// Whether the canvas has not been disposed and is ready for rendering.
-    fn is_ready(&self) -> bool;
-    /// Ensures the HTML `<canvas>` backing size matches `size` before drawing.
-    fn update_canvas_size(&self, size: PixelSize);
-    /// Notifies the browser host that a frame of `size` / `scaling` was presented.
-    fn on_frame_presented(&self, size: PixelSize, scaling: f64);
-}
+pub use ferroui_base::platform::surfaces::IBrowserWebGpuPlatformSurface;
 
 #[cfg(target_os = "emscripten")]
 pub(crate) use browser_webgpu::BrowserWebGpuRenderTarget;
@@ -248,7 +237,7 @@ mod browser_webgpu {
             let Some(surface) = self.surface.borrow().clone() else {
                 return Err(RenderTargetCorruptedError::new_with_message("The browser WebGPU surface was disposed.").into());
             };
-            if !surface.is_ready() {
+            if !surface.is_webgpu_ready() {
                 return Err(RenderTargetNotReadyError::new().into());
             }
             let Some((format, engine)) = self.ensure_engine() else {
@@ -305,7 +294,7 @@ mod browser_webgpu {
             let Some(surface) = self.surface.borrow().clone() else {
                 return PlatformRenderTargetState::DISPOSED;
             };
-            if !surface.is_ready() {
+            if !surface.is_webgpu_ready() {
                 return PlatformRenderTargetState::NOT_READY_TRY_LATER;
             }
             // SAFETY: checks whether JS `navigator.gpu` device has finished initializing.

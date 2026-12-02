@@ -748,6 +748,11 @@ fn parse_args(query: &str) -> BrowserPlatformOptions {
 /// registered with the script side. `query` is the query string of the page.
 #[wasm_bindgen(js_name = runMain)]
 pub fn run_main(query: &str) {
+    #[cfg(feature = "progpu")]
+    {
+        use ferroui_progpu::ProGpuApplicationExtensions;
+        ferroui_browser::register_progpu_renderer(|builder| builder.use_progpu());
+    }
     let options = parse_args(query);
     THEME_VARIANT.with(|variant| *variant.borrow_mut() = query_value(query, "ThemeVariant"));
 
