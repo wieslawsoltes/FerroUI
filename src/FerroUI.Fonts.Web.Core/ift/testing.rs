@@ -24,6 +24,15 @@ pub fn add_table(font: &[u8], tag: Tag, table: Vec<u8>) -> Vec<u8> {
     assemble(TRUETYPE, &mut references, &WebFontLimits::DEFAULT).unwrap()
 }
 
+/// `font` with the table `tag` in place of the one it has.
+pub fn replace_table(font: &[u8], tag: Tag, table: Vec<u8>) -> Vec<u8> {
+    let mut tables = font_tables(font);
+    tables.retain(|(name, _)| *name != tag);
+    tables.push((tag, table));
+    let mut references: Vec<(Tag, &[u8])> = tables.iter().map(|(tag, data)| (*tag, data.as_slice())).collect();
+    assemble(TRUETYPE, &mut references, &WebFontLimits::DEFAULT).unwrap()
+}
+
 /// A sparse bit set with a branch factor of 4.
 pub fn encode_sparse_bit_set(values: &[u32]) -> Vec<u8> {
     let values: BTreeSet<u32> = values.iter().copied().collect();
@@ -69,6 +78,19 @@ pub fn patch_map(
     format: u8,
     charstrings: Option<(u8, u32)>,
 ) -> Vec<u8> {
+    patch_map_with_formats(id, template, groups, format, &[], charstrings)
+}
+
+/// [`patch_map`] whose entries can have a patch format of their own (`formats`, by entry; `None`
+/// or a missing one takes the default `format`).
+pub fn patch_map_with_formats(
+    id: &[u8; 16],
+    template: &[u8],
+    groups: &[&[u32]],
+    format: u8,
+    formats: &[Option<u8>],
+    charstrings: Option<(u8, u32)>,
+) -> Vec<u8> {
     let extra = if charstrings.is_some() { 4 } else { 0 };
     let entries_at = 35 + template.len() + extra;
     let mut table = vec![2, 0, 0, 0, charstrings.map_or(0, |(flag, _)| flag)];
@@ -82,11 +104,39 @@ pub fn patch_map(
     if let Some((_, offset)) = charstrings {
         table.extend_from_slice(&offset.to_be_bytes());
     }
-    for group in groups {
-        table.push(1 << 4);
+    for (index, group) in groups.iter().enumerate() {
+        match formats.get(index).copied().flatten() {
+            Some(own) => {
+                table.push(1 << 4 | 1 << 3);
+                table.push(own);
+            }
+            None => table.push(1 << 4),
+        }
         table.extend_from_slice(&encode_sparse_bit_set(group));
     }
     table
+}
+
+/// A table-keyed patch (`iftk`): for each table its tag, its flags (`REPLACE_TABLE`, `DROP_TABLE`),
+/// `maxUncompressedLength` and its Brotli stream.
+pub fn table_patch(id: &[u8; 16], tables: &[(Tag, u8, u32, Vec<u8>)]) -> Vec<u8> {
+    let mut patch = b"iftk".to_vec();
+    patch.extend_from_slice(&0u32.to_be_bytes());
+    patch.extend_from_slice(id);
+    patch.extend_from_slice(&(tables.len() as u16).to_be_bytes());
+    let mut offset = 26 + (tables.len() + 1) * 4;
+    let mut bodies = Vec::new();
+    for (tag, flags, max_length, stream) in tables {
+        patch.extend_from_slice(&(offset as u32).to_be_bytes());
+        bodies.extend_from_slice(tag);
+        bodies.push(*flags);
+        bodies.extend_from_slice(&max_length.to_be_bytes());
+        bodies.extend_from_slice(stream);
+        offset += 9 + stream.len();
+    }
+    patch.extend_from_slice(&(offset as u32).to_be_bytes());
+    patch.extend_from_slice(&bodies);
+    patch
 }
 
 /// A glyph-keyed patch of the given tables, each with the same glyphs in ascending order.
