@@ -783,7 +783,17 @@ export class InputHelper {
             args.preventDefault();
         };
 
+        // Not in the original: the touches that are down, for the pinch of Safari's gesture events
+        // below, and the time of the last wheel event with Control.
+        const touches = new Set<number>();
+        let lastControlWheel = -Infinity;
+        const trackTouch = (args: PointerEvent, down: boolean) => {
+            if (args.pointerType !== "touch") { return; }
+            if (down) { touches.add(args.pointerId); } else { touches.delete(args.pointerId); }
+        };
+
         const pointerDownHandler = (args: PointerEvent) => {
+            trackTouch(args, true);
             if (isForNativeControl(args)) {
                 return;
             }
@@ -804,6 +814,7 @@ export class InputHelper {
         };
 
         const pointerUpHandler = (args: PointerEvent) => {
+            trackTouch(args, false);
             if (isForNativeControl(args)) {
                 return;
             }
@@ -815,6 +826,7 @@ export class InputHelper {
         };
 
         const pointerCancelHandler = (args: PointerEvent) => {
+            trackTouch(args, false);
             if (isForNativeControl(args)) {
                 return;
             }
@@ -830,10 +842,47 @@ export class InputHelper {
             if (isForNativeControl(args)) {
                 return;
             }
+            if (args.ctrlKey) { lastControlWheel = args.timeStamp; }
             const [x, y] = positionOf(args);
             FerroExports.InputHelper?.OnWheel(
                 topLevelId, x, y, args.deltaX, args.deltaY, args.deltaMode, this.getModifiers(args));
             args.preventDefault();
+        };
+
+        // Not in the original. Safari on macOS reports the pinch of a trackpad as gesture events
+        // (`gesturestart`, `gesturechange`, `gestureend`, with the scale since the start) instead
+        // of the wheel events with Control that other browsers send for it, and zooms the whole
+        // page when they are not prevented. The pinch reaches the framework as those wheel
+        // events, with Chromium's step: deltaY = -100 * ln(scale / previous scale) pixels. A pinch
+        // of touches (Safari on iOS) arrives as touch pointers and is left to them; a browser
+        // that also sends the wheel events is not counted twice.
+        // WebKit's GestureEvent, which the DOM types of TypeScript do not have.
+        type GestureEvent = MouseEvent & { readonly scale?: number };
+        let gestureScale = 1;
+        const validScale = (scale: unknown): scale is number => typeof scale === "number" && Number.isFinite(scale) && scale > 0;
+        const gestureStartHandler = (args: Event) => {
+            args.preventDefault();
+            const scale = (args as GestureEvent).scale;
+            gestureScale = validScale(scale) ? scale : 1;
+        };
+        const gestureChangeHandler = (args: Event) => {
+            args.preventDefault();
+            const gesture = args as GestureEvent;
+            const scale = gesture.scale;
+            if (!validScale(scale)) { return; }
+            const previous = gestureScale;
+            gestureScale = scale;
+            if (touches.size > 0 || args.timeStamp - lastControlWheel < 100 || isForNativeControl(args)) { return; }
+            const [x, y] = positionOf(gesture);
+            let modifiers = RawInputModifiers.Control;
+            if (gesture.altKey) { modifiers |= RawInputModifiers.Alt; }
+            if (gesture.shiftKey) { modifiers |= RawInputModifiers.Shift; }
+            if (gesture.metaKey) { modifiers |= RawInputModifiers.Meta; }
+            FerroExports.InputHelper?.OnWheel(topLevelId, x, y, 0, -100 * Math.log(scale / previous), 0, modifiers);
+        };
+        const gestureEndHandler = (args: Event) => {
+            args.preventDefault();
+            gestureScale = 1;
         };
 
         element.addEventListener("pointermove", pointerMoveHandler);
@@ -841,6 +890,9 @@ export class InputHelper {
         element.addEventListener("pointerup", pointerUpHandler);
         element.addEventListener("wheel", wheelHandler);
         element.addEventListener("pointercancel", pointerCancelHandler);
+        element.addEventListener("gesturestart", gestureStartHandler);
+        element.addEventListener("gesturechange", gestureChangeHandler);
+        element.addEventListener("gestureend", gestureEndHandler);
 
         return () => {
             // Differs from the original, which removes a "pointerover" listener that was never
@@ -850,6 +902,9 @@ export class InputHelper {
             element.removeEventListener("pointerup", pointerUpHandler);
             element.removeEventListener("pointercancel", pointerCancelHandler);
             element.removeEventListener("wheel", wheelHandler);
+            element.removeEventListener("gesturestart", gestureStartHandler);
+            element.removeEventListener("gesturechange", gestureChangeHandler);
+            element.removeEventListener("gestureend", gestureEndHandler);
         };
     }
 
