@@ -254,6 +254,47 @@ def update_member_pins(packages, old_version, version):
     return pins
 
 
+# Component workspaces of the repository (`[workspace] exclude` of the root manifest): their
+# crates are released at the version of the framework too, so set-version writes the same version
+# into their `[workspace.package]` and into every member that states a version of its own.
+COMPONENTS = ["components/FerroBoard", "components/FerroRibbon"]
+
+
+def set_component_versions(version):
+    changed = 0
+    for component in COMPONENTS:
+        root = os.path.join(ROOT, component)
+        for directory, _, files in os.walk(root):
+            if "target" in directory.split(os.sep) or "Cargo.toml" not in files:
+                continue
+            manifest = os.path.join(directory, "Cargo.toml")
+            with open(manifest, encoding="utf-8") as file:
+                lines = file.read().split("\n")
+            section = None
+            for index, line in enumerate(lines):
+                header = re.match(r"^\[([^\]]+)\]\s*$", line)
+                if header:
+                    section = header.group(1)
+                    continue
+                if section in ("package", "workspace.package") and re.match(r'^version\s*=\s*"', line):
+                    if lines[index] != f'version = "{version}"':
+                        lines[index] = f'version = "{version}"'
+                        changed += 1
+            with open(manifest, "w", encoding="utf-8") as file:
+                file.write("\n".join(lines))
+        subprocess.run(["cargo", "update", "--workspace"], cwd=root, check=True)
+        result = subprocess.run(
+            ["cargo", "metadata", "--no-deps", "--format-version", "1"],
+            cwd=root, check=True, capture_output=True, text=True,
+        )
+        wrong = sorted(
+            package["name"] for package in json.loads(result.stdout)["packages"] if package["version"] != version
+        )
+        if wrong:
+            fail(f"these crates of {component} do not have the version {version}: {', '.join(wrong)}")
+    return changed
+
+
 def set_version(version):
     if not VERSION.match(version):
         fail(f"{version!r} is not a semantic version (for example 0.1.0-preview.2 or 0.1.0)")
@@ -300,7 +341,9 @@ def set_version(version):
     if problems:
         fail("the workspace is not consistent after the change:\n  " + "\n  ".join(problems))
     subprocess.run(["cargo", "update", "--workspace"], cwd=ROOT, check=True)
-    print(f"{len(packages)} crates at {version}; {pins} dependency pins at ={version}")
+    components = set_component_versions(version)
+    print(f"{len(packages)} crates at {version}; {pins} dependency pins at ={version}; "
+          f"{components} versions written in {', '.join(COMPONENTS)}")
 
 
 def badge_row(package):

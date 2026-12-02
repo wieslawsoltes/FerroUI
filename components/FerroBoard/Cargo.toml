@@ -3,7 +3,7 @@ members = ["src/FerroBoard.Core", "src/FerroBoard.Controls", "src/FerroBoard.Cor
 resolver = "2"
 
 [workspace.package]
-version = "0.1.0"
+version = "0.7.0-preview.1"
 edition = "2024"
 license = "Apache-2.0"
 
