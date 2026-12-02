@@ -120,6 +120,13 @@ impl TableViewRow {
         }
     }
 
+    /// The cells of the row, in the order of the columns.
+    pub(crate) fn cells(&self) -> Vec<Ref<crate::TableViewCell>> {
+        self.cells_presenter()
+            .map(|presenter| presenter.children().snapshot().iter().filter_map(|child| child.cast::<crate::TableViewCell>()).collect())
+            .unwrap_or_default()
+    }
+
     pub(crate) fn rebuild_cells(&self) {
         if let Some(cells_presenter) = self.cells_presenter() {
             cells_presenter.rebuild_cells();

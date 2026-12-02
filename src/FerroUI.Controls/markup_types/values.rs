@@ -127,6 +127,7 @@ pub(super) const TYPES: &[&MarkupType] = &[
     <crate::TableViewSortDirection as MarkupTyped>::MARKUP,
     <crate::TableViewSortCycle as MarkupTyped>::MARKUP,
     <crate::TableViewFrozenEdge as MarkupTyped>::MARKUP,
+    <crate::TableViewEditAction as MarkupTyped>::MARKUP,
     // The WinUI materials (winui-materials.md), declared next to the types.
     <crate::media::ApplicationTheme as MarkupTyped>::MARKUP,
     <crate::media::RevealBrushState as MarkupTyped>::MARKUP,
@@ -206,6 +207,7 @@ pub(super) fn register_value_type_table() {
     ValueTypes::register_used::<crate::TableViewSortDirection>();
     ValueTypes::register_used::<crate::TableViewSortCycle>();
     ValueTypes::register_used::<crate::TableViewFrozenEdge>();
+    ValueTypes::register_used::<crate::TableViewEditAction>();
     ValueTypes::register_used::<crate::media::ApplicationTheme>();
     ValueTypes::register_used::<crate::media::RevealBrushState>();
     ValueTypes::register_used::<crate::media::FocusVisualKind>();
@@ -378,6 +380,12 @@ impl ferroui_base::data::core::ValueTypeRegistration for crate::TableViewGridLin
 impl ferroui_base::data::core::ValueTypeRegistration for crate::TableViewFrozenEdge {
     fn register_value_conversions() {
         ValueTypes::register_nullable::<crate::TableViewFrozenEdge>();
+    }
+}
+
+impl ferroui_base::data::core::ValueTypeRegistration for crate::TableViewEditAction {
+    fn register_value_conversions() {
+        ValueTypes::register_nullable::<crate::TableViewEditAction>();
     }
 }
 

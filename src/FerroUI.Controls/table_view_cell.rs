@@ -1,12 +1,17 @@
-use crate::primitives::TemplatedControlImpl;
-use crate::{ContentControl, ContentControlImpl, ControlImpl, TableViewColumn, ToolTip};
-use ferroui_base::data::CompiledBinding;
-use ferroui_base::input::InputElementImpl;
-use ferroui_base::interactivity::InteractiveImpl;
+use crate::primitives::{RangeBase, SelectingItemsControl, TemplatedControlImpl, ToggleButton};
+use crate::{
+    ContentControl, ContentControlImpl, Control, ControlImpl, TableView, TableViewColumn, TableViewRow, TextBox, ToolTip,
+};
+use ferroui_base::data::core::ValueTypes;
+use ferroui_base::data::{BindingOperations, CompiledBinding};
+use ferroui_base::input::{
+    InputElement, InputElementImpl, InputElementImplExt, Key, KeyEventArgs, PointerPressedEventArgs,
+};
+use ferroui_base::interactivity::{InteractiveImpl, RoutedEventHandlerToken};
 use ferroui_base::layout::LayoutableImpl;
 use ferroui_base::{
-    ferro_class, ferro_class_info, ferro_impl_classes, ferro_properties, instantiate, DirectProperty, FerroObjectImpl,
-    FerroProperty, Ref, StyledElement, StyledElementImpl, Visual, VisualImpl,
+    ferro_class, ferro_class_info, ferro_impl_classes, ferro_properties, instantiate, BoxedValue, DirectProperty,
+    FerroObject, FerroObjectImpl, FerroProperty, Ref, StyledElement, StyledElementImpl, Visual, VisualImpl,
 };
 use std::cell::{Cell, RefCell};
 use std::rc::Rc;
@@ -24,13 +29,23 @@ pub struct TableViewCell {
     column: RefCell<Option<Ref<TableViewColumn>>>,
     /// Whether the tool tip is bound to the `CellToolTipBinding` of the column (WinUI).
     has_column_tool_tip: Cell<bool>,
+    /// The editor while the cell is edited (WinUI's in-place editing).
+    editor: RefCell<Option<CellEditor>>,
+}
+
+/// The editor of a cell being edited.
+enum CellEditor {
+    /// The text box of a text column, with the handler of its lost focus.
+    Text(Ref<TextBox>, RoutedEventHandlerToken),
+    /// The `CellEditingTemplate` of the column.
+    Template,
 }
 
 ferro_class!(TableViewCell: ContentControl);
 ferro_class_info!(TableViewCell {
     new: TableViewCell::new,
     markup: {
-        attributes: [PseudoClasses(":frozen")],
+        attributes: [PseudoClasses(":frozen", ":editing")],
     },
 });
 ferro_impl_classes!(
@@ -39,11 +54,51 @@ ferro_impl_classes!(
     VisualImpl,
     LayoutableImpl,
     InteractiveImpl,
-    InputElementImpl,
     ControlImpl,
     TemplatedControlImpl,
     ContentControlImpl
 );
+
+impl InputElementImpl for TableViewCell {
+    fn on_pointer_pressed(this: &Self, e: &PointerPressedEventArgs) {
+        Self::parent_on_pointer_pressed(this, e);
+
+        let Some(table_view) = this.table_view() else { return };
+        // The cell a press lands on is the current cell, the one F2 edits.
+        table_view.set_current_cell(this);
+        if !e.handled()
+            && !this.is_editing()
+            && e.click_count() == 2
+            && e.get_current_point(Some(this)).properties.is_left_button_pressed
+            && table_view.begin_edit_cell(this)
+        {
+            e.set_handled(true);
+        }
+    }
+
+    fn on_key_down(this: &Self, e: &KeyEventArgs) {
+        Self::parent_on_key_down(this, e);
+
+        // An open editor owns the keys: Enter commits, Escape cancels, and the rows are not
+        // navigated.
+        if e.handled() || !this.is_editing() {
+            return;
+        }
+        let Some(table_view) = this.table_view() else { return };
+        match e.key {
+            Key::Enter => {
+                table_view.commit_edit();
+                e.set_handled(true);
+            }
+            Key::Escape => {
+                table_view.cancel_edit();
+                e.set_handled(true);
+            }
+            Key::Up | Key::Down | Key::PageUp | Key::PageDown => e.set_handled(true),
+            _ => {}
+        }
+    }
+}
 
 ferro_properties! {
     impl TableViewCell {
@@ -57,7 +112,12 @@ ferro_properties! {
 impl TableViewCell {
     /// Creates the class data; see [`ferroui_base::FerroObject::construct`].
     pub fn construct() -> Self {
-        Self { base: ContentControl::construct(), column: RefCell::new(None), has_column_tool_tip: Cell::new(false) }
+        Self {
+            base: ContentControl::construct(),
+            column: RefCell::new(None),
+            has_column_tool_tip: Cell::new(false),
+            editor: RefCell::new(None),
+        }
     }
 
     pub fn new() -> Ref<Self> {
@@ -75,7 +135,14 @@ impl TableViewCell {
             return;
         }
 
-        if old_value.is_some() {
+        if let Some(old_value) = &old_value {
+            // A cell that is recycled or loses its column while it is edited abandons the edit.
+            if self.is_editing() {
+                if let Some(table_view) = old_value.table_view() {
+                    table_view.abandon_edit(self);
+                }
+                self.remove_editor();
+            }
             self.clear_properties();
         }
 
@@ -142,8 +209,109 @@ impl TableViewCell {
     }
 
     pub(crate) fn refresh(&self) {
+        if self.is_editing() {
+            return;
+        }
         if let Some(column) = self.column() {
             self.set_properties(&column);
         }
+    }
+
+    /// The table of the column of the cell.
+    pub(crate) fn table_view(&self) -> Option<Ref<TableView>> {
+        self.column().and_then(|column| column.table_view())
+    }
+
+    /// Gets whether the cell is being edited (WinUI's in-place editing); the cell then has the
+    /// pseudo-class `:editing`.
+    pub fn is_editing(&self) -> bool {
+        self.editor.borrow().is_some()
+    }
+
+    /// The row the cell belongs to.
+    pub(crate) fn row(&self) -> Option<Ref<TableViewRow>> {
+        self.find_ancestor_of_type::<TableViewRow>(false)
+    }
+
+    /// Presents the editor of `column` for `item`: the `CellEditingTemplate`, or a text box with
+    /// the text of the value, all of it selected so that the first key replaces it.
+    pub(crate) fn begin_editor(&self, column: &TableViewColumn, item: &Option<BoxedValue>) {
+        let content = ContentControl::content_property();
+        let content_template = ContentControl::content_template_property();
+        if let Some(template) = column.cell_editing_template() {
+            // The template edits the item of the row.
+            self.clear_value(content);
+            self.set_value(content, item.clone());
+            self.set_value(content_template, Some(template));
+            *self.editor.borrow_mut() = Some(CellEditor::Template);
+        } else {
+            let value = column.edit_accessor().and_then(|accessor| accessor.read(item));
+            let text = value
+                .as_ref()
+                .map(|value| ValueTypes::try_to_string(&**value).unwrap_or_else(|| ValueTypes::to_display_string(Some(value))))
+                .unwrap_or_default();
+            let text_box = TextBox::new();
+            text_box.set_text(Some(&text));
+            // Moving the focus off the editor commits.
+            let weak = self.to_ref().downgrade();
+            let token = text_box.add_handler(InputElement::lost_focus_event(), move |_, _| {
+                let Some(this) = weak.upgrade() else { return };
+                if let Some(table_view) = this.table_view() {
+                    table_view.commit_edit_of(&this);
+                }
+            });
+            self.clear_value(content);
+            self.set_value(content_template, None);
+            self.set_value(content, Some(Control::boxed(&text_box)));
+            text_box.select_all();
+            *self.editor.borrow_mut() = Some(CellEditor::Text(text_box.clone(), token));
+            text_box.focus();
+        }
+        self.pseudo_classes().set(":editing", true);
+    }
+
+    /// The text of the text box of the editor.
+    pub(crate) fn editor_text(&self) -> Option<String> {
+        match &*self.editor.borrow() {
+            Some(CellEditor::Text(text_box, _)) => Some(text_box.text().unwrap_or_default()),
+            _ => None,
+        }
+    }
+
+    /// Writes the values of the controls of a `CellEditingTemplate` to their sources: the
+    /// bindings of their editable properties (the text of a text box, the state of a toggle
+    /// button, the selection of a selector, the value of a range) are updated.
+    pub(crate) fn update_editor_sources(&self) {
+        let properties: [&'static FerroProperty; 5] = [
+            TextBox::text_property().as_property(),
+            ToggleButton::is_checked_property().as_property(),
+            SelectingItemsControl::selected_item_property().as_property(),
+            SelectingItemsControl::selected_index_property().as_property(),
+            RangeBase::value_property().as_property(),
+        ];
+        for visual in self.get_visual_descendants() {
+            let object: &FerroObject = &visual;
+            for property in properties {
+                if let Some(expression) = BindingOperations::get_binding_expression_base(object, property) {
+                    expression.update_source();
+                }
+            }
+        }
+    }
+
+    /// Closes the editor and presents the value again.
+    pub(crate) fn end_editor(&self) {
+        self.remove_editor();
+        if let Some(column) = self.column() {
+            self.set_properties(&column);
+        }
+    }
+
+    fn remove_editor(&self) {
+        let editor = self.editor.borrow_mut().take();
+        if let Some(CellEditor::Text(text_box, token)) = editor {
+            text_box.remove_handler(InputElement::lost_focus_event(), token);
+        }
+        self.pseudo_classes().set(":editing", false);
     }
 }

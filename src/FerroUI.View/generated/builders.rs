@@ -9333,6 +9333,11 @@ pub trait TableViewProps: ElementBuilder {
         self.prop(<ferroui_controls::TableView>::empty_template_property(), value)
     }
 
+    /// Sets [`TableView::is_read_only_property`](ferroui_controls::TableView::is_read_only_property).
+    fn is_read_only<M>(self, value: impl IntoProp<bool, M>) -> Self {
+        self.prop(<ferroui_controls::TableView>::is_read_only_property(), value)
+    }
+
     /// Sets [`TableView::group_header_template_property`](ferroui_controls::TableView::group_header_template_property).
     fn group_header_template<M>(self, value: impl IntoProp<Option<std::rc::Rc<dyn ferroui_controls::templates::IDataTemplate>>, M>) -> Self {
         self.prop(<ferroui_controls::TableView>::group_header_template_property(), value)
@@ -9410,6 +9415,16 @@ pub trait TableViewColumnProps: ElementBuilder {
     /// Sets [`TableViewColumn::header_tool_tip_property`](ferroui_controls::TableViewColumn::header_tool_tip_property).
     fn header_tool_tip<M>(self, value: impl IntoProp<Option<ferroui_base::BoxedValue>, M>) -> Self {
         self.prop(<ferroui_controls::TableViewColumn>::header_tool_tip_property(), value)
+    }
+
+    /// Sets [`TableViewColumn::is_read_only_property`](ferroui_controls::TableViewColumn::is_read_only_property).
+    fn is_read_only<M>(self, value: impl IntoProp<bool, M>) -> Self {
+        self.prop(<ferroui_controls::TableViewColumn>::is_read_only_property(), value)
+    }
+
+    /// Sets [`TableViewColumn::cell_editing_template_property`](ferroui_controls::TableViewColumn::cell_editing_template_property).
+    fn cell_editing_template<M>(self, value: impl IntoProp<Option<std::rc::Rc<dyn ferroui_controls::templates::IDataTemplate>>, M>) -> Self {
+        self.prop(<ferroui_controls::TableViewColumn>::cell_editing_template_property(), value)
     }
 
     /// Sets [`TableViewColumn::horizontal_content_alignment_property`](ferroui_controls::TableViewColumn::horizontal_content_alignment_property).

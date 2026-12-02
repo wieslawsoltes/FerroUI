@@ -2,24 +2,44 @@
 //! value it selects from an item is read (the value a column sorts by) and written (an edited
 //! cell), by the framework's binding system, without a cell.
 
-use ferroui_base::data::{BindingBase, BindingExpressionBase, BindingMode, BindingNotification, BindingOperations};
+use ferroui_base::data::{
+    BindingBase, BindingError, BindingExpressionBase, BindingMode, BindingNotification, BindingOperations,
+    BindingValueType,
+};
 use ferroui_base::data::core::ValueTypes;
-use ferroui_base::reactive::IDisposable;
 use ferroui_base::{
     ferro_class, ferro_class_info, ferro_impl_classes, ferro_properties, instantiate, BoxedValue, FerroObjectImpl,
-    FerroProperty, Ref, StyledElement, StyledElementImpl, StyledProperty, StyledPropertyOptions,
+    FerroObjectImplExt, FerroProperty, Ref, StyledElement, StyledElementImpl, StyledProperty, StyledPropertyOptions,
 };
+use std::cell::Cell;
 use std::rc::Rc;
 
 /// A styled element with a two-way `Value` property.
 #[repr(C)]
 pub struct TableViewBindingProbe {
     base: StyledElement,
+    /// Whether the binding reported an error (a value it could not convert, or a validation
+    /// error of the item) since it was last cleared.
+    has_error: Cell<bool>,
 }
 
 ferro_class!(TableViewBindingProbe: StyledElement);
 ferro_class_info!(TableViewBindingProbe { new: TableViewBindingProbe::new });
-ferro_impl_classes!(TableViewBindingProbe: FerroObjectImpl, StyledElementImpl);
+ferro_impl_classes!(TableViewBindingProbe: StyledElementImpl);
+
+impl FerroObjectImpl for TableViewBindingProbe {
+    fn update_data_validation(
+        this: &Self,
+        property: &'static ferroui_base::FerroProperty,
+        state: BindingValueType,
+        error: Option<&BindingError>,
+    ) {
+        Self::parent_update_data_validation(this, property, state, error);
+        if property == Self::value_property().as_property() {
+            this.has_error.set(state.contains(BindingValueType::HAS_ERROR));
+        }
+    }
+}
 
 ferro_properties! {
     impl TableViewBindingProbe {
@@ -27,7 +47,7 @@ ferro_properties! {
         pub fn value_property() -> StyledProperty<Option<BoxedValue>> {
             FerroProperty::register_with::<TableViewBindingProbe, _>(
                 "Value",
-                StyledPropertyOptions::new(None).default_binding_mode(BindingMode::TwoWay),
+                StyledPropertyOptions::new(None).default_binding_mode(BindingMode::TwoWay).enable_data_validation(true),
             )
         }
     }
@@ -36,7 +56,7 @@ ferro_properties! {
 impl TableViewBindingProbe {
     /// Creates the class data; see [`ferroui_base::FerroObject::construct`].
     pub fn construct() -> Self {
-        Self { base: StyledElement::construct() }
+        Self { base: StyledElement::construct(), has_error: Cell::new(false) }
     }
 
     pub fn new() -> Ref<Self> {
@@ -81,12 +101,20 @@ impl TableViewBindingAccessor {
     }
 
     /// Writes `value` to `item` through the binding (which converts it to the type of the
-    /// source), then reads the value back.
-    pub(crate) fn write(&self, item: &Option<BoxedValue>, value: Option<BoxedValue>) -> Option<BoxedValue> {
+    /// source), then reads the value back. An error of the binding (a value it cannot convert, a
+    /// validation error the item reports) is `Err`.
+    pub(crate) fn write(&self, item: &Option<BoxedValue>, value: Option<BoxedValue>) -> Result<Option<BoxedValue>, ()> {
         self.set_item(item);
+        self.probe.has_error.set(false);
         self.probe.set_current_value(TableViewBindingProbe::value_property(), value);
         self.expression.update_source();
-        self.read(item)
+        let failed = self.probe.has_error.get();
+        let value = self.read(item);
+        if failed || self.probe.has_error.get() {
+            Err(())
+        } else {
+            Ok(value)
+        }
     }
 }
 

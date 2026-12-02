@@ -6,9 +6,12 @@ use crate::templates::IDataTemplate;
 use crate::table_view_source::TableViewSortDescription;
 use crate::{
     AssignedBinding, ContentControl, Control, ControlImpl, ItemsControl, ItemsControlImpl, ItemsControlImplExt, ItemsSource, ListBox,
-    TableViewColumn, TableViewColumnHeader, TableViewGroupHeader, TableViewGroupInfo, TableViewRow,
+    TableViewBeginningEditEventArgs, TableViewCell, TableViewCellEditEndingEventArgs, TableViewColumn,
+    TableViewColumnHeader, TableViewEditAction, TableViewGroupHeader, TableViewGroupInfo, TableViewRow,
     TableViewSortDirection, TableViewSortedEventArgs, TableViewSource,
 };
+use ferroui_base::data::model::ModelTypes;
+use ferroui_base::input::{InputElementImplExt, Key, KeyEventArgs};
 use ferroui_base::interactivity::{Interactive, RoutedEvent, RoutedEventHandlerToken, RoutingStrategies};
 use ferroui_base::collections::{FerroList, NotifyCollectionChangedAction, ResetBehavior};
 use ferroui_base::input::InputElementImpl;
@@ -78,6 +81,19 @@ pub struct TableView {
     /// The sorted view the table presents over an items source that is not a
     /// [`TableViewSource`] while it is sorted (WinUI's sorting).
     sort_view: RefCell<Option<Rc<TableViewSource>>>,
+    /// The cell being edited (WinUI's in-place editing).
+    edit: RefCell<Option<EditSession>>,
+    is_editing: Cell<bool>,
+    /// The cell the last press landed on, the one F2 edits.
+    current_cell: RefCell<Option<WeakRef<TableViewCell>>>,
+}
+
+/// The edit of a cell.
+#[derive(Clone)]
+struct EditSession {
+    cell: Ref<TableViewCell>,
+    column: Ref<TableViewColumn>,
+    item: Option<BoxedValue>,
 }
 
 ferro_class!(TableView: ListBox);
@@ -86,7 +102,6 @@ ferro_impl_classes!(
     TableView: VisualImpl,
     LayoutableImpl,
     InteractiveImpl,
-    InputElementImpl,
     ControlImpl,
     TemplatedControlImpl,
     SelectingItemsControlImpl
@@ -111,7 +126,17 @@ impl FerroObjectImpl for TableView {
                     column.update_can_user_effectively_sort();
                 }
             }
+        } else if property == Self::is_read_only_property().as_property() {
+            // A table made read-only closes the open edit.
+            if this.is_read_only() {
+                this.cancel_edit();
+            }
         } else if property == ItemsControl::items_source_property().as_property() {
+            // An edit of an item of the old source is abandoned.
+            if let Some(session) = this.edit.borrow().clone() {
+                this.abandon_edit(&session.cell);
+                session.cell.end_editor();
+            }
             // The items collection presents the new source; a sorted table sorts it again.
             *this.sort_view.borrow_mut() = None;
             if let Some(column) = this.sorted_column() {
@@ -134,6 +159,21 @@ impl FerroObjectImpl for TableView {
                 }
             }
         }
+    }
+}
+
+impl InputElementImpl for TableView {
+    fn on_key_down(this: &Self, e: &KeyEventArgs) {
+        // F2 edits the current cell (WinUI); an open editor owns the keys, so the rows are not
+        // navigated while it is open.
+        if !e.handled() && e.key == Key::F2 && !this.is_editing() && this.begin_edit_current_cell() {
+            e.set_handled(true);
+            return;
+        }
+        if this.is_editing() {
+            return;
+        }
+        Self::parent_on_key_down(this, e);
     }
 }
 
@@ -256,6 +296,17 @@ ferro_properties! {
             FerroProperty::register::<TableView, _>("EmptyTemplate", None)
         }
 
+        /// Defines the `IsReadOnly` property (WinUI): `true` by default, so the cells are not
+        /// edited.
+        pub fn is_read_only_property() -> StyledProperty<bool> {
+            FerroProperty::register::<TableView, _>("IsReadOnly", true)
+        }
+
+        /// Defines the `IsEditing` property (WinUI): whether a cell is being edited.
+        pub fn is_editing_property() -> DirectProperty<TableView, bool> {
+            FerroProperty::register_direct::<TableView, _>("IsEditing", |o| o.is_editing(), None, false)
+        }
+
         /// Defines the `GroupHeaderTemplate` property (WinUI).
         pub fn group_header_template_property() -> StyledProperty<Option<Rc<dyn IDataTemplate>>> {
             FerroProperty::register::<TableView, _>("GroupHeaderTemplate", None)
@@ -271,6 +322,22 @@ impl TableView {
             RoutedEvent::register::<TableView, _>("Sorted", RoutingStrategies::BUBBLE)
         }
     );
+
+    ferro_routed_event!(
+        /// Defines the `BeginningEdit` event (WinUI): raised before a cell is edited; setting
+        /// `Cancel` keeps it from being edited.
+        pub fn beginning_edit_event() -> RoutedEvent<TableViewBeginningEditEventArgs> {
+            RoutedEvent::register::<TableView, _>("BeginningEdit", RoutingStrategies::BUBBLE)
+        }
+    );
+
+    ferro_routed_event!(
+        /// Defines the `CellEditEnding` event (WinUI): raised before the edit of a cell is
+        /// closed; setting `Cancel` keeps the editor open.
+        pub fn cell_edit_ending_event() -> RoutedEvent<TableViewCellEditEndingEventArgs> {
+            RoutedEvent::register::<TableView, _>("CellEditEnding", RoutingStrategies::BUBBLE)
+        }
+    );
 }
 
 impl TableView {
@@ -282,6 +349,9 @@ impl TableView {
             columns: RefCell::new(None),
             headers_presenter: RefCell::new(None),
             sort_view: RefCell::new(None),
+            edit: RefCell::new(None),
+            is_editing: Cell::new(false),
+            current_cell: RefCell::new(None),
         }
     }
 
@@ -545,6 +615,188 @@ impl TableView {
 
     pub fn set_empty_template(&self, value: Option<Rc<dyn IDataTemplate>>) {
         self.set_value(Self::empty_template_property(), value)
+    }
+
+    /// Gets or sets whether the cells are not edited (WinUI's `IsReadOnly`). The default is
+    /// `true`, where WinUI's is `false`: an upstream table does not edit. While it is `false`, a
+    /// double click on a cell or F2 on the current cell edit a cell of an editable column
+    /// ([`TableViewColumn::is_read_only`], `CellEditingTemplate`, the text box of a
+    /// [`TableViewTextColumn`](crate::TableViewTextColumn)); `Enter` commits, `Escape` cancels and
+    /// moving the focus off the text box commits. Setting it to `true` cancels the open edit.
+    pub fn is_read_only(&self) -> bool {
+        self.get_value(Self::is_read_only_property())
+    }
+
+    pub fn set_is_read_only(&self, value: bool) {
+        self.set_value(Self::is_read_only_property(), value)
+    }
+
+    /// Gets whether a cell is being edited (WinUI's `IsEditing`).
+    pub fn is_editing(&self) -> bool {
+        self.is_editing.get()
+    }
+
+    /// Adds a handler of the `BeginningEdit` event.
+    pub fn beginning_edit(
+        &self,
+        handler: impl Fn(&Interactive, &TableViewBeginningEditEventArgs) + 'static,
+    ) -> RoutedEventHandlerToken {
+        self.add_handler(Self::beginning_edit_event(), handler)
+    }
+
+    /// Adds a handler of the `CellEditEnding` event.
+    pub fn cell_edit_ending(
+        &self,
+        handler: impl Fn(&Interactive, &TableViewCellEditEndingEventArgs) + 'static,
+    ) -> RoutedEventHandlerToken {
+        self.add_handler(Self::cell_edit_ending_event(), handler)
+    }
+
+    /// Closes the open edit, writing the value to the item (WinUI's `CommitEdit`). Returns
+    /// `false` when no cell is edited, a `CellEditEnding` handler cancelled the close, or the
+    /// value was rejected: the binding could not convert it, or the item reports a validation
+    /// error (`INotifyDataErrorInfo`) for the edited property. The editor then stays open.
+    pub fn commit_edit(&self) -> bool {
+        let Some(session) = self.edit.borrow().clone() else { return false };
+        if !self.raise_edit_ending(&session, TableViewEditAction::Commit) {
+            return false;
+        }
+        // A handler may have closed the edit or begun another one.
+        if !self.edit.borrow().as_ref().is_some_and(|current| current.cell == session.cell) {
+            return false;
+        }
+
+        if session.column.has_text_editor() {
+            let text = session.cell.editor_text().unwrap_or_default();
+            let Some(accessor) = session.column.edit_accessor() else { return false };
+            if accessor.write(&session.item, Some(Rc::new(text) as BoxedValue)).is_err() {
+                return false;
+            }
+        } else {
+            session.cell.update_editor_sources();
+        }
+        if Self::has_validation_errors(&session) {
+            return false;
+        }
+
+        self.close_edit(&session);
+        true
+    }
+
+    /// Closes the open edit, discarding the editor (WinUI's `CancelEdit`). Returns `false` when
+    /// no cell is edited or a `CellEditEnding` handler cancelled the close.
+    pub fn cancel_edit(&self) -> bool {
+        let Some(session) = self.edit.borrow().clone() else { return false };
+        if !self.raise_edit_ending(&session, TableViewEditAction::Cancel) {
+            return false;
+        }
+        if !self.edit.borrow().as_ref().is_some_and(|current| current.cell == session.cell) {
+            return false;
+        }
+        self.close_edit(&session);
+        true
+    }
+
+    /// Commits the edit of `cell` if it is the edited one (the focus left its text box).
+    pub(crate) fn commit_edit_of(&self, cell: &TableViewCell) {
+        if self.edit.borrow().as_ref().is_some_and(|session| std::ptr::eq(&*session.cell, cell)) {
+            self.commit_edit();
+        }
+    }
+
+    /// Edits `cell`: commits the open edit of another cell first, then raises `BeginningEdit`.
+    /// Returns whether the cell is edited.
+    pub(crate) fn begin_edit_cell(&self, cell: &TableViewCell) -> bool {
+        if self.is_read_only() {
+            return false;
+        }
+        let Some(column) = cell.column() else { return false };
+        if !column.is_editable() || column.table_view().is_none_or(|table_view| table_view != self.to_ref()) {
+            return false;
+        }
+        let current = self.edit.borrow().as_ref().map(|session| session.cell.clone());
+        if let Some(current) = current {
+            if std::ptr::eq(&*current, cell) {
+                return true;
+            }
+            if !self.commit_edit() {
+                return false;
+            }
+        }
+
+        let item = cell.data_context();
+        let args = TableViewBeginningEditEventArgs::new(Some(Self::beginning_edit_event()), item.clone(), column.clone());
+        self.raise_event(&args);
+        if args.cancel() {
+            return false;
+        }
+
+        let cell = cell.to_ref();
+        cell.begin_editor(&column, &item);
+        *self.edit.borrow_mut() = Some(EditSession { cell, column, item });
+        self.set_and_raise_cell(Self::is_editing_property(), &self.is_editing, true);
+        true
+    }
+
+    /// The cell `cell` is cleared while it is edited (its row is recycled, its column removed):
+    /// the edit is closed without writing the value, and `CellEditEnding` reports `Cancel`.
+    pub(crate) fn abandon_edit(&self, cell: &TableViewCell) {
+        let session = self.edit.borrow().clone();
+        let Some(session) = session.filter(|session| std::ptr::eq(&*session.cell, cell)) else { return };
+        self.raise_edit_ending(&session, TableViewEditAction::Cancel);
+        *self.edit.borrow_mut() = None;
+        self.set_and_raise_cell(Self::is_editing_property(), &self.is_editing, false);
+    }
+
+    pub(crate) fn set_current_cell(&self, cell: &TableViewCell) {
+        *self.current_cell.borrow_mut() = Some(cell.to_ref().downgrade());
+    }
+
+    /// Edits the current cell (F2): the cell the last press landed on while its row is the
+    /// selected one, or else the first editable cell of the selected row.
+    fn begin_edit_current_cell(&self) -> bool {
+        if self.is_read_only() {
+            return false;
+        }
+        let selected = self.container_from_index(self.selected_index());
+        let row = selected.as_ref().and_then(|row| row.downcast_ref::<TableViewRow>().map(|row| row.to_ref()));
+        let current = self.current_cell.borrow().as_ref().and_then(WeakRef::upgrade);
+        let cell = match (current, &row) {
+            (Some(current), Some(row)) if current.row().is_some_and(|parent| parent == *row) => Some(current),
+            (_, Some(row)) => row.cells().into_iter().find(|cell| cell.column().is_some_and(|column| column.is_editable())),
+            (current, None) => current,
+        };
+        cell.is_some_and(|cell| self.begin_edit_cell(&cell))
+    }
+
+    /// Raises `CellEditEnding`; returns whether the close goes on.
+    fn raise_edit_ending(&self, session: &EditSession, action: TableViewEditAction) -> bool {
+        let args = TableViewCellEditEndingEventArgs::new(
+            Some(Self::cell_edit_ending_event()),
+            session.item.clone(),
+            session.column.clone(),
+            action,
+        );
+        self.raise_event(&args);
+        !args.cancel()
+    }
+
+    /// Whether the item reports validation errors for the edited property.
+    fn has_validation_errors(session: &EditSession) -> bool {
+        let Some(item) = &session.item else { return false };
+        let Some(name) = session.column.edited_property_name() else { return false };
+        let Some(model) = ModelTypes::find(&**item) else { return false };
+        model.as_notify_data_error_info(&**item).is_some_and(|info| !info.get_errors(Some(&name)).is_empty())
+    }
+
+    fn close_edit(&self, session: &EditSession) {
+        *self.edit.borrow_mut() = None;
+        self.set_and_raise_cell(Self::is_editing_property(), &self.is_editing, false);
+        session.cell.end_editor();
+        // The focus goes back to the row.
+        if let Some(row) = session.cell.row() {
+            row.focus();
+        }
     }
 
     /// Gets or sets the template of the content of the header of each group (WinUI's

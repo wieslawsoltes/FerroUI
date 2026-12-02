@@ -52,6 +52,7 @@ ferro_class_info!(TableViewColumn {
             CellTemplate: [InheritDataTypeFromItems("ItemsSource", AncestorType = type(Ref<TableView>))],
             Binding: [InheritDataTypeFromItems("ItemsSource", AncestorType = type(Ref<TableView>))],
             CellToolTipBinding: [InheritDataTypeFromItems("ItemsSource", AncestorType = type(Ref<TableView>))],
+            CellEditingTemplate: [InheritDataTypeFromItems("ItemsSource", AncestorType = type(Ref<TableView>))],
         ],
     },
 });
@@ -186,6 +187,16 @@ ferro_properties! {
                 "CellToolTipBinding",
                 StyledPropertyOptions::new(None).assign_binding(true),
             )
+        }
+
+        /// Defines the `IsReadOnly` property (WinUI): a read-only column is not edited.
+        pub fn is_read_only_property() -> StyledProperty<bool> {
+            FerroProperty::register::<TableViewColumn, _>("IsReadOnly", false)
+        }
+
+        /// Defines the `CellEditingTemplate` property (WinUI): the editor of a cell.
+        pub fn cell_editing_template_property() -> StyledProperty<Option<Rc<dyn IDataTemplate>>> {
+            FerroProperty::register::<TableViewColumn, _>("CellEditingTemplate", None)
         }
 
         /// Defines the `CanUserEffectivelySort` property (WinUI).
@@ -505,6 +516,63 @@ impl TableViewColumn {
     /// Sets the edge the column stays at while the rows scroll horizontally.
     pub fn set_frozen_edge(&self, value: TableViewFrozenEdge) {
         self.set_value(Self::frozen_edge_property(), value);
+    }
+
+    /// Gets or sets whether the cells of the column are not edited (WinUI's `IsReadOnly` of a
+    /// column). The default is `false`; the table edits only while its own
+    /// [`TableView::is_read_only`] is `false`.
+    pub fn is_read_only(&self) -> bool {
+        self.get_value(Self::is_read_only_property())
+    }
+
+    pub fn set_is_read_only(&self, value: bool) {
+        self.set_value(Self::is_read_only_property(), value);
+    }
+
+    /// Gets or sets the template of the editor of a cell (WinUI's `CellEditingTemplate`), whose
+    /// data context is the item of the row. It replaces the text box of a
+    /// [`TableViewTextColumn`](crate::TableViewTextColumn); a column with neither is not edited.
+    /// Its bindings should write on commit (`UpdateSourceTrigger=Explicit`): the commit updates
+    /// the sources of the bindings of the editable properties of its controls.
+    pub fn cell_editing_template(&self) -> Option<Rc<dyn IDataTemplate>> {
+        self.get_value(Self::cell_editing_template_property())
+    }
+
+    pub fn set_cell_editing_template(&self, value: Option<Rc<dyn IDataTemplate>>) {
+        self.set_value(Self::cell_editing_template_property(), value);
+    }
+
+    /// Whether the cells of the column can be edited: the column is not read-only and has an
+    /// editor, its `CellEditingTemplate` or the text box of a text column with a binding.
+    pub(crate) fn is_editable(&self) -> bool {
+        !self.is_read_only() && (self.cell_editing_template().is_some() || self.has_text_editor())
+    }
+
+    /// Whether the column edits its cells with the built-in text box: a text column with a
+    /// binding and no `CellEditingTemplate`.
+    pub(crate) fn has_text_editor(&self) -> bool {
+        self.cell_editing_template().is_none()
+            && self.binding().is_some()
+            && self.to_ref().is::<crate::TableViewTextColumn>()
+    }
+
+    /// Reads and writes the value the binding of the column selects from an item (the value a
+    /// text cell edits).
+    pub(crate) fn edit_accessor(&self) -> Option<TableViewBindingAccessor> {
+        self.binding().map(|binding| TableViewBindingAccessor::new(&*binding.0))
+    }
+
+    /// The name of the property of an item the column edits, for the validation of the item:
+    /// [`sort_member_path`](Self::sort_member_path), or the last step of the path of a
+    /// reflection binding against the item.
+    pub(crate) fn edited_property_name(&self) -> Option<String> {
+        if let Some(path) = self.sort_member_path().filter(|path| !path.is_empty()) {
+            return Some(path.rsplit('.').next().unwrap_or(&path).to_string());
+        }
+        let binding = self.binding()?;
+        let reflection = binding.0.as_any()?.downcast_ref::<ReflectionBinding>()?;
+        let path = reflection.path();
+        (!path.is_empty()).then(|| path.rsplit('.').next().unwrap_or(&path).to_string())
     }
 
     fn is_cell_property(property: &'static FerroProperty) -> bool {

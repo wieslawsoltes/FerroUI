@@ -5,7 +5,7 @@
 
 /// The fingerprint of the tables below ([`ferro_api_fingerprint`](crate::ferro_api_fingerprint)):
 /// a binding generated from the same model has the same one.
-pub(crate) const API_FINGERPRINT: i64 = -4916964597998204024;
+pub(crate) const API_FINGERPRINT: i64 = -5526605104467636906;
 
 /// The classes, by type ID.
 pub(crate) static TYPE_NAMES: [&str; 522] = [
@@ -534,7 +534,7 @@ pub(crate) static TYPE_NAMES: [&str; 522] = [
 ];
 
 /// The properties, by property ID (`Owner.Name` for an attached one).
-pub(crate) static PROPERTY_NAMES: [&str; 1096] = [
+pub(crate) static PROPERTY_NAMES: [&str; 1098] = [
     "AcceptsExpression",
     "AcceptsReturn",
     "AcceptsTab",
@@ -668,6 +668,7 @@ pub(crate) static PROPERTY_NAMES: [&str; 1096] = [
     "CaretBlinkInterval",
     "CaretBrush",
     "CaretIndex",
+    "CellEditingTemplate",
     "CellTemplate",
     "CellTheme",
     "CellToolTipBinding",
@@ -952,6 +953,7 @@ pub(crate) static PROPERTY_NAMES: [&str; 1096] = [
     "IsDropDownOpen",
     "IsDynamicOverflowEnabled",
     "IsEditable",
+    "IsEditing",
     "IsEffectivelyEnabled",
     "IsEnabled",
     "IsExpandable",
@@ -1634,10 +1636,12 @@ pub(crate) static PROPERTY_NAMES: [&str; 1096] = [
 ];
 
 /// The routed events, by event ID.
-pub(crate) static EVENT_NAMES: [&str; 98] = [
+pub(crate) static EVENT_NAMES: [&str; 100] = [
     "AccessKey",
     "AccessKeyPressed",
     "BackRequested",
+    "BeginningEdit",
+    "CellEditEnding",
     "Click",
     "Closed",
     "Closing",

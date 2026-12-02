@@ -24746,6 +24746,16 @@
         "values": [],
         "attached": false
       },
+      "IsReadOnly": {
+        "name": "IsReadOnly",
+        "type_name": "bool",
+        "documentation": "TableView.IsReadOnly: bool",
+        "values": [
+          "True",
+          "False"
+        ],
+        "attached": false
+      },
       "GroupHeaderTemplate": {
         "name": "GroupHeaderTemplate",
         "type_name": "Option<Rc<dyn IDataTemplate>>",
@@ -24769,6 +24779,18 @@
         "name": "Sorted",
         "type_name": "TableViewSortedEventArgs",
         "documentation": "TableView.Sorted routed event",
+        "event": true
+      },
+      "BeginningEdit": {
+        "name": "BeginningEdit",
+        "type_name": "TableViewBeginningEditEventArgs",
+        "documentation": "TableView.BeginningEdit routed event",
+        "event": true
+      },
+      "CellEditEnding": {
+        "name": "CellEditEnding",
+        "type_name": "TableViewCellEditEndingEventArgs",
+        "documentation": "TableView.CellEditEnding routed event",
         "event": true
       }
     },
@@ -24953,6 +24975,23 @@
         "name": "CellToolTipBinding",
         "type_name": "Option<AssignedBinding>",
         "documentation": "TableViewColumn.CellToolTipBinding: Option<AssignedBinding>",
+        "values": [],
+        "attached": false
+      },
+      "IsReadOnly": {
+        "name": "IsReadOnly",
+        "type_name": "bool",
+        "documentation": "TableViewColumn.IsReadOnly: bool",
+        "values": [
+          "True",
+          "False"
+        ],
+        "attached": false
+      },
+      "CellEditingTemplate": {
+        "name": "CellEditingTemplate",
+        "type_name": "Option<Rc<dyn IDataTemplate>>",
+        "documentation": "TableViewColumn.CellEditingTemplate: Option<Rc<dyn IDataTemplate>>",
         "values": [],
         "attached": false
       },
