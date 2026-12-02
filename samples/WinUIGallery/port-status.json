@@ -906,7 +906,7 @@
       ]
     },
     "ThemeTransition": {
-      "status": "partial",
+      "status": "ported",
       "implementation": [
         "samples/WinUIGallery/Pages/ThemeTransition.xaml",
         "samples/WinUIGallery/examples.rs",
@@ -923,7 +923,7 @@
           "name": "each_theme_transition_example_has_its_collection_and_its_handlers"
         }
       ],
-      "notes": "Four of the five source examples are ported on the composition API. The popup example animates the opening only: the popup root is released when the popup closes. UIElement.Transitions of the second example is written ThemeTransitions.Transitions, and the timings are this port's, because WinUI reads them from the system theme (docs/porting/DEVIATIONS.md, Theme transitions). The markup follows the catalog's sample text.",
+      "notes": "The five source examples are ported on the composition API. The popup example animates the opening and the closing: the closed popup keeps its host while its child fades out (Popup.defer_close). UIElement.Transitions of the second example is written ThemeTransitions.Transitions, and the timings are this port's, because WinUI reads them from the system theme (docs/porting/DEVIATIONS.md, Theme transitions). The markup follows the catalog's sample text.",
       "examples": [
         {
           "source": "WinUIGallery/Samples/ThemeTransition/EntrancethemetransitionAddingItemsYour.txt",
@@ -996,7 +996,7 @@
         {
           "source": "WinUIGallery/Samples/ThemeTransition/PopupthemetransitionAnimateOpeningClosing.txt",
           "source_sha256": "69c5f27a3a8fb5b08763778b8e747a06120697d202851b0a3a95130006e8db81",
-          "status": "partial",
+          "status": "ported",
           "target_control": "Example5",
           "tests": [
             {
@@ -1006,9 +1006,13 @@
             {
               "path": "samples/WinUIGallery/motion_samples_tests.rs",
               "name": "each_theme_transition_example_has_its_collection_and_its_handlers"
+            },
+            {
+              "path": "src/FerroUI.Controls.Motion/theme_transitions_tests.rs",
+              "name": "a_popup_child_enters_when_it_opens_and_fades_out_before_its_host_goes"
             }
           ],
-          "notes": "PopupThemeTransition in ChildTransitions animates the opening. The closing is not animated."
+          "notes": "PopupThemeTransition in ChildTransitions animates the opening, and the closing while the popup keeps its host."
         }
       ]
     },

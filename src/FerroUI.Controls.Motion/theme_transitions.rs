@@ -22,9 +22,9 @@ use ferroui_base::rendering::composition::animations::{
 };
 use ferroui_base::rendering::composition::expressions::ExpressionVariant;
 use ferroui_base::rendering::composition::{
-    CompositionVisual, Compositor, ElementComposition, ICompositionObjectAnimations,
+    CompositionBatchTypes, CompositionVisual, Compositor, ElementComposition, ICompositionObjectAnimations,
 };
-use ferroui_base::threading::{Dispatcher, DispatcherPriority};
+use ferroui_base::threading::{Dispatcher, DispatcherPriority, DispatcherTimer};
 use ferroui_base::{
     ferro_class, ferro_class_info, ferro_markup_type, ferro_properties, ferro_static_type, ferro_thread_local,
     instantiate, AttachedProperty, FerroObject, FerroObjectImpl, FerroObjectImplExt, FerroProperty,
@@ -41,6 +41,9 @@ use std::time::Duration;
 // are not in its sources; these are this port's values (DEVIATIONS.md, "Theme transitions").
 const SHOW_DURATION: Duration = Duration::from_millis(300);
 const HIDE_DURATION: Duration = Duration::from_millis(150);
+/// How long after its hide animation a closed popup releases its host when the compositor
+/// reports no completion.
+const HIDE_RELEASE_MARGIN: Duration = Duration::from_millis(250);
 const REPOSITION_DURATION: Duration = Duration::from_millis(300);
 const STAGGER_STEP: Duration = Duration::from_millis(50);
 /// The elements after this many start together with the last delayed one.
@@ -303,7 +306,8 @@ impl AddDeleteThemeTransition {
     }
 }
 
-/// `PopupThemeTransition`: the child of a popup fades in from an offset when the popup opens.
+/// `PopupThemeTransition`: the child of a popup fades in from an offset when the popup opens,
+/// and fades out when it closes, the host of the popup kept shown meanwhile.
 #[repr(C)]
 pub struct PopupThemeTransition {
     base: ThemeTransition,
@@ -897,7 +901,54 @@ impl Host {
                 host.play(&child, 0);
             }
         });
-        self.subscriptions.borrow_mut().push(opened.detach());
+        let weak = Rc::downgrade(self);
+        let weak_popup = popup.to_ref().downgrade();
+        let closing = popup.closing(move |_| {
+            let (Some(host), Some(popup)) = (weak.upgrade(), weak_popup.upgrade()) else { return };
+            host.close_popup(&popup);
+        });
+        let mut subscriptions = self.subscriptions.borrow_mut();
+        subscriptions.push(opened.detach());
+        subscriptions.push(closing.detach());
+    }
+
+    /// The popup is closing: its child fades out on the compositor while the popup keeps its
+    /// host (WinUI keeps the child in its unloading storage until the transition completes).
+    fn close_popup(&self, popup: &Popup) {
+        let Some(child) = popup.child() else { return };
+        if !child.is_visible() || !child.has_composition_visual() {
+            return;
+        }
+        let Some(compositor) = self.compositor_for(&child) else { return };
+        let Some(hide) = self.compiled(&compositor).hide.clone() else { return };
+        let weak_child = child.downgrade();
+        popup.defer_close(move |deferral| {
+            let Some(comp) = weak_child.upgrade().and_then(|child| child.composition_visual()) else { return };
+            let deferral = Rc::new(RefCell::new(Some(deferral)));
+            let batch = comp.compositor().create_scoped_batch(CompositionBatchTypes::ANIMATION);
+            comp.start_animation_group(&*hide);
+            batch.end();
+            let held = deferral.clone();
+            batch
+                .completed(move |_| {
+                    if let Some(deferral) = held.borrow_mut().take() {
+                        deferral.complete();
+                    }
+                })
+                .detach();
+            // A compositor that stops rendering (its window closed) completes no batch: the host
+            // is released after the duration of the animation anyway.
+            DispatcherTimer::run_once(
+                move || {
+                    if let Some(deferral) = deferral.borrow_mut().take() {
+                        deferral.complete();
+                    }
+                },
+                HIDE_DURATION + HIDE_RELEASE_MARGIN,
+                DispatcherPriority::BACKGROUND,
+            )
+            .detach();
+        });
     }
 
     fn owner_attached(self: &Rc<Self>) {

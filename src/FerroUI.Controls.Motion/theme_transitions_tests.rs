@@ -12,6 +12,7 @@ use ferroui_base::{BoxedValue, Ref, ScalarTransition, Visual};
 use ferroui_controls::presenters::ItemsPresenter;
 use ferroui_controls::templates::{FuncControlTemplate, FuncTemplateNameScopeExtensions};
 use ferroui_controls::testing::{CompositorTestServices, MockWindowImpl, TestServices, UnitTestApplication};
+use ferroui_controls::primitives::Popup;
 use ferroui_controls::{Border, Canvas, Control, ItemsControl, StackPanel, Window};
 use std::rc::Rc;
 use std::time::{Duration, Instant};
@@ -206,4 +207,60 @@ fn an_item_added_to_an_items_control_enters() {
     let added = block();
     items.items().add(Some(Control::boxed(&added.clone().upcast::<Control>()) as BoxedValue));
     assert_eq!(first_frame(&services, &added), (0.0, 28.0));
+}
+
+/// Runs frames until `done` or three seconds.
+fn run_until(services: &CompositorTestServices, done: impl Fn() -> bool) {
+    let started = Instant::now();
+    while !done() && started.elapsed() < Duration::from_secs(3) {
+        services.run_jobs();
+    }
+}
+
+#[test]
+fn a_popup_child_enters_when_it_opens_and_fades_out_before_its_host_goes() {
+    let services = CompositorTestServices::start(TestServices::styled_window());
+    let canvas = Canvas::new();
+    let popup = Popup::new();
+    let child = block();
+    popup.set_child(child.clone());
+    canvas.children().add(popup.clone());
+    ThemeTransitions::set_child_transitions(&popup, collection(PopupThemeTransition::new().upcast()));
+    let _window = show(&services, canvas.upcast());
+
+    popup.open();
+    services.run_jobs();
+    assert_eq!(first_frame(&services, &child), (0.0, 40.0));
+    let visual = element_visual(&child);
+    run_until(&services, || server(&visual).opacity() == 1.0);
+    assert_eq!(server(&visual).opacity(), 1.0, "the child is in");
+
+    popup.close();
+    assert!(!popup.is_open());
+    assert!(child.is_attached_to_visual_tree(), "the host stays while the child fades");
+    run_until(&services, || !child.is_attached_to_visual_tree());
+    assert!(!child.is_attached_to_visual_tree(), "the host goes once the child faded");
+}
+
+#[test]
+fn a_cancelled_close_leaves_the_popup_child_as_it_is() {
+    let services = CompositorTestServices::start(TestServices::styled_window());
+    let canvas = Canvas::new();
+    let popup = Popup::new();
+    let child = block();
+    popup.set_child(child.clone());
+    canvas.children().add(popup.clone());
+    ThemeTransitions::set_child_transitions(&popup, collection(PopupThemeTransition::new().upcast()));
+    let _window = show(&services, canvas.upcast());
+    popup.open();
+    services.run_jobs();
+    let visual = element_visual(&child);
+    run_until(&services, || server(&visual).opacity() == 1.0);
+
+    let _cancel = popup.closing(|e| e.set_cancel(true));
+    popup.close();
+    services.run_jobs();
+    services.run_jobs();
+    assert!(popup.is_open());
+    assert_eq!(server(&visual).opacity(), 1.0, "no fade for a close that does not happen");
 }
