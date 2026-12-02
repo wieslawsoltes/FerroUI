@@ -913,13 +913,15 @@ mod table_view_cell;
 mod table_view_column;
 mod table_view_column_header;
 mod table_view_column_types;
+mod table_view_grouping;
 mod table_view_row;
 mod table_view_sorting;
 mod table_view_source;
 pub use table_view::{TableView, TableViewDensity, TableViewGridLinesVisibility};
 pub use table_view_column_types::{TableViewTemplateColumn, TableViewTextColumn};
 pub use table_view_sorting::{TableViewSortCycle, TableViewSortDirection, TableViewSortedEventArgs};
-pub use table_view_source::TableViewSource;
+pub use table_view_grouping::{TableViewGroupHeader, TableViewGroupHeaderToggleRequestedEventArgs, TableViewGroupInfo};
+pub use table_view_source::{TableViewFilterPredicate, TableViewIdentitySelector, TableViewKeySelector, TableViewSource};
 pub use table_view_cell::TableViewCell;
 pub use table_view_column::{TableViewColumn, TableViewFrozenEdge};
 pub use table_view_column_header::TableViewColumnHeader;
@@ -935,6 +937,8 @@ pub use visual_state::{
 mod table_view_column_header_tests;
 #[cfg(test)]
 mod table_view_sorting_tests;
+#[cfg(test)]
+mod table_view_grouping_tests;
 #[cfg(test)]
 mod table_view_tests;
 #[cfg(test)]

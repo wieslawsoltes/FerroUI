@@ -1921,6 +1921,19 @@ pub fn table_view_column_headers_presenter() -> El<ferroui_controls::presenters:
     El::new()
 }
 
+pub use ferroui_controls::TableViewGroupHeader;
+
+impl ViewClass for ferroui_controls::TableViewGroupHeader {
+    fn create() -> ferroui_base::Ref<Self> {
+        <ferroui_controls::TableViewGroupHeader>::new()
+    }
+}
+
+/// Starts an element of [`TableViewGroupHeader`](ferroui_controls::TableViewGroupHeader).
+pub fn table_view_group_header() -> El<ferroui_controls::TableViewGroupHeader> {
+    El::new()
+}
+
 pub use ferroui_controls::TableViewRow;
 
 impl ViewClass for ferroui_controls::TableViewRow {
@@ -9319,6 +9332,11 @@ pub trait TableViewProps: ElementBuilder {
     fn empty_template<M>(self, value: impl IntoProp<Option<std::rc::Rc<dyn ferroui_controls::templates::IDataTemplate>>, M>) -> Self {
         self.prop(<ferroui_controls::TableView>::empty_template_property(), value)
     }
+
+    /// Sets [`TableView::group_header_template_property`](ferroui_controls::TableView::group_header_template_property).
+    fn group_header_template<M>(self, value: impl IntoProp<Option<std::rc::Rc<dyn ferroui_controls::templates::IDataTemplate>>, M>) -> Self {
+        self.prop(<ferroui_controls::TableView>::group_header_template_property(), value)
+    }
 }
 impl<T: ObjectType + Upcast<ferroui_controls::TableView>> TableViewProps for El<T> {}
 
@@ -9400,6 +9418,20 @@ pub trait TableViewColumnProps: ElementBuilder {
     }
 }
 impl<T: ObjectType + Upcast<ferroui_controls::TableViewColumn>> TableViewColumnProps for El<T> {}
+
+/// The properties and routed events of [`TableViewGroupHeader`](ferroui_controls::TableViewGroupHeader).
+pub trait TableViewGroupHeaderProps: ElementBuilder {
+    /// Sets [`TableViewGroupHeader::is_expanded_property`](ferroui_controls::TableViewGroupHeader::is_expanded_property).
+    fn is_expanded<M>(self, value: impl IntoProp<bool, M>) -> Self {
+        self.prop(<ferroui_controls::TableViewGroupHeader>::is_expanded_property(), value)
+    }
+
+    /// Sets [`TableViewGroupHeader::is_expandable_property`](ferroui_controls::TableViewGroupHeader::is_expandable_property).
+    fn is_expandable<M>(self, value: impl IntoProp<bool, M>) -> Self {
+        self.prop(<ferroui_controls::TableViewGroupHeader>::is_expandable_property(), value)
+    }
+}
+impl<T: ObjectType + Upcast<ferroui_controls::TableViewGroupHeader>> TableViewGroupHeaderProps for El<T> {}
 
 /// The properties and routed events of [`TemplatedControl`](ferroui_controls::primitives::TemplatedControl).
 pub trait TemplatedControlProps: ElementBuilder {
