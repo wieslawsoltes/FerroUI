@@ -424,6 +424,9 @@ Yank every crate of that version (the owner, with `cargo yank --version <version
 
 ## 11. What is not done yet
 
+The C ABI (with its prebuilt libraries and bindings), Dock, Ribbon and FerroBoard are not released yet. The design
+of their release in 0.7 is docs/release-components.md (#1578); each part moves into this document as it lands.
+
 - Per-crate README files: every package carries the README of the repository.
 - The site assembly scripts of the browser platform are not in a package (section 6.1).
 - The documentation build of `ferroui-ios` on docs.rs fails (section 7); the crates that were placeholders in the first preview have not been built there yet.
