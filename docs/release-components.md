@@ -23,7 +23,7 @@ the version of the framework.
 | C ABI for other languages | Prebuilt libraries in one archive per target on the GitHub release: a dynamic library (all classes, found by name) and two static libraries (all classes; by use). |
 | Targets of the archives in 0.7 | macOS arm64 and x86_64 (and a universal dynamic library), Linux x86_64 and aarch64, Windows x64 and arm64, iOS (an xcframework of the static libraries). Android follows in 0.8 (section 1.2). |
 | What the libraries link | The desktop platform with Skia (the patched binding of the release, built from source on macOS) and HarfBuzz, statically. No font is bundled: the libraries use the fonts of the system. |
-| Library name | `ferroui` (`libferroui.dylib`, `libferroui.so.1`, `ferroui.dll`; `libferroui.a`, `ferroui.lib`), not the crate's `ferroui_capi`. |
+| Library name | `ferroui` on macOS, Linux and iOS (`libferroui.1.dylib`, `libferroui.so.1`, `libferroui.a`), not the crate's `ferroui_capi`. On Windows the crate's names (`ferroui_capi.dll` with its import library): an import library names its DLL, so the DLL cannot be renamed afterwards. |
 | Build integration | `ferroui.pc` and `ferroui-static.pc` for pkg-config; `FerroUIConfig.cmake` with the imported targets `FerroUI::ferroui` and `FerroUI::ferroui_static`. |
 | ABI version | `FERRO_ABI_VERSION` (1) in the header and `ferro_abi_version()` at run time, as today. The major version of the shared library (SONAME, install name) is the ABI version. |
 | Header check | The existing test (the header equals what cbindgen writes) runs in the release. A new script compares the header of the release with that of the last release and fails on a change that is not an addition, unless the ABI version was raised. |
@@ -97,7 +97,7 @@ ferroui-capi-0.7.0-aarch64-apple-darwin/
 | `universal-apple-darwin` | macos-15 (`lipo` of the two) | `.tar.gz`, the dynamic library and the static library with the type tables | yes |
 | `x86_64-unknown-linux-gnu` | ubuntu-24.04 | `.tar.gz` | yes |
 | `aarch64-unknown-linux-gnu` | ubuntu-24.04-arm | `.tar.gz` | yes |
-| `x86_64-pc-windows-msvc` | windows-2025 | `.zip` (`ferroui.dll` with `ferroui.dll.lib`, `ferroui.lib`) | yes |
+| `x86_64-pc-windows-msvc` | windows-2025 | `.zip` (`ferroui_capi.dll` with `ferroui_capi.dll.lib`, `ferroui_capi.lib`) | yes |
 | `aarch64-pc-windows-msvc` | windows-11-arm | `.zip` | yes |
 | iOS (`aarch64-apple-ios`, `aarch64-apple-ios-sim`, `x86_64-apple-ios`) | macos-15 | `FerroUI.xcframework` of the static libraries (an iOS application links statically), `.zip` | yes |
 | Android (`aarch64`, `armv7`, `x86_64`) | ubuntu-24.04 with the NDK | per-ABI `libferroui.so`, later an AAR | 0.8 |
@@ -234,8 +234,8 @@ line is `cargo rustc --print native-static-libs`, so it cannot drift from what t
   never loads a library with another ABI:
   - Linux SONAME `libferroui.so.1`, with `libferroui.so` linking to it;
   - macOS install name `@rpath/libferroui.1.dylib` (the archive holds `libferroui.dylib` linking to it);
-  - Windows `ferroui.dll`, with the ABI version in its version resource (Windows has no SONAME; a raised ABI version
-    renames the DLL to `ferroui1.dll` from version 2 on).
+  - Windows `ferroui_capi.dll` (Windows has no SONAME). A raised ABI version renames the crate's library (`[lib]
+    name`) to carry it, from version 2 on.
 - **The crate's version and the ABI's are independent.** The library of 0.7.0 and of 0.8.0 both have ABI 1 as long as
   the C surface only grows.
 - **The check.** `cargo test -p ferroui-capi --lib header` already fails when `ferroui.h` differs from what cbindgen
@@ -411,6 +411,23 @@ The dry run of the release (`publish.sh --dry-run`, and the release workflow run
 includes all of them before 0.7.0 (#1578, step 4).
 
 ## 5. Order of the work
+
+**State.** Step 2 is in a draft pull request stacked on this note. It covers:
+- the crates published;
+- `capi_package.py` and `capi_abi_check.py` with its tests;
+- the `capi-binaries`, `capi-test` and `capi-abi` jobs for the six desktop targets;
+- the header check in `capi.yml`;
+- docs/c-abi.md, section 1.1.
+
+The packaging was run on macOS arm64 with `release`. Its samples were built with the archive's CMake config, and
+the C tests of the ABI passed against its static library (243 checks). The programs were 36.1 MB stripped with the
+full library and 17.9 MB by use. Its dynamic library has the misaligned string table of section 1.2 on this
+machine's linker.
+
+Left for later pull requests:
+- the iOS xcframework;
+- the universal macOS archive;
+- the first dry run of the matrix, which measures `dist` and the other targets.
 
 1. This note.
 2. The C ABI: the crates published; `capi_package.py` with the pkg-config and CMake files; `capi_abi_check.py`; the

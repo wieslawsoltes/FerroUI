@@ -328,7 +328,7 @@ The job `packaging` of `ci.yml` runs `publish.sh --dry-run --no-verify` on Linux
 
 ### 8.3 The release workflow
 
-`release.yml` is started by hand (`workflow_dispatch`, with the `version` and `dry_run`, which is on by default) or by a pushed tag `v<version>`, which is a real release. Two jobs:
+`release.yml` is started by hand (`workflow_dispatch`, with the `version` and `dry_run`, which is on by default) or by a pushed tag `v<version>`, which is a real release. The jobs of the crates:
 
 **`verify`** (macOS, the platform every crate builds on with its real backend):
 
@@ -343,6 +343,24 @@ The job `packaging` of `ci.yml` runs `publish.sh --dry-run --no-verify` on Linux
 
 1. Runs `publish.sh --publish --no-verify` with `CARGO_REGISTRY_TOKEN` taken from the repository secret into the environment of that one step. The token is never printed or passed on a command line. `--no-verify` because `verify` has just built every crate from the same packages; building them again on the runner that waits for crates.io adds nothing.
 2. Creates the GitHub release `v<version>` with generated notes (marked as a pre-release for a preview), unless it exists.
+3. Attaches the patched Skia binding and the C ABI archives of `capi-binaries` to the release.
+
+**The C ABI** (docs/release-components.md, sections 1.2 to 1.7), after `verify`, on a dry run as on a release:
+
+- **`capi-binaries`**, one job per target (macOS arm64 and x86_64, Linux x86_64 and aarch64, Windows x64 and arm64).
+  It runs `scripts/release/capi_package.py --target <target>`, which builds the full and the by-use library with
+  `dist` and writes the archive of the target: the header, the C++ and Osprey bindings, the API model, the
+  libraries, the pkg-config and CMake files, the C samples, `LICENSE`, `NOTICE.md` and `THIRD-PARTY.md`. The archive
+  and its SHA-256 are a workflow artifact.
+- **`capi-test`**, one job per target:
+  - unpacks the archive;
+  - builds its samples with its CMake package config (and, on Linux, the hello world with its pkg-config files);
+  - runs the C tests of the ABI against the dynamic and the static library;
+  - shows the hello world for three seconds where there is a display.
+- **`capi-abi`** compares the header with the one of the last release that has it
+  (`scripts/release/capi_abi_check.py`); a change other than an addition needs a raised `FERRO_ABI_VERSION`.
+
+`publish` waits for all three.
 
 **Order and waiting.** The crates are published one at a time in the order of section 1.3 with `cargo publish -p <crate>`. Cargo waits after an upload until the index has the new version before it returns (since Cargo 1.66; the toolchain of the workflow is the current stable, and the dry run requires 1.90 anyway). Because that wait has a timeout, the script also asks the index itself before it goes on to the next crate.
 

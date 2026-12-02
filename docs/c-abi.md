@@ -41,6 +41,42 @@ platform of the operating system with Skia and HarfBuzz, and the Fluent theme. W
 everything else works on a thread the host drives (`ferro_init`, `ferro_run_jobs`), which is
 how the tests and the benchmark run.
 
+### 1.1 Getting the library
+
+The crate is on crates.io from 0.7: a Rust build (`cargo build -p ferroui-capi`, or a dependency on
+it) makes the libraries for any target. Each release also has the prebuilt C ABI of every desktop
+target as a file of its GitHub release, `ferroui-capi-<version>-<target>.tar.gz` (`.zip` on
+Windows), with its SHA-256 (docs/release-components.md, section 1.2):
+
+| In the archive | What |
+| --- | --- |
+| `include/ferroui.h`, `include/ferroui.hpp` | the header and the C++ bindings |
+| `lib/libferroui.1.dylib`, `lib/libferroui.so.1` (Windows: `ferroui_capi.dll` with `ferroui_capi.dll.lib`) | the dynamic library, every class |
+| `lib/libferroui.a` (Windows: `ferroui_capi.lib`) | the static library, every class |
+| `lib/libferroui-by-use.a` (Windows: `ferroui_capi-by-use.lib`) | the static library by use (section 16) |
+| `lib/pkgconfig/`, `lib/cmake/FerroUI/` | the build integration below |
+| `share/ferroui/` | the Osprey bindings, the API model and the C samples with a `CMakeLists.txt` |
+| `LICENSE`, `NOTICE.md`, `THIRD-PARTY.md` | the licence and the notices, with those of Skia and HarfBuzz |
+
+With CMake:
+
+```cmake
+find_package(FerroUI 0.7 CONFIG REQUIRED)   # CMAKE_PREFIX_PATH=<the archive's folder>
+target_link_libraries(app PRIVATE FerroUI::ferroui)          # dynamic
+target_link_libraries(app PRIVATE FerroUI::ferroui_static)   # static, every class
+target_link_libraries(app PRIVATE FerroUI::ferroui_by_use)   # static, by use
+```
+
+With pkg-config (`PKG_CONFIG_PATH=<the archive's folder>/lib/pkgconfig`):
+
+```sh
+cc app.c $(pkg-config --cflags --libs ferroui)          # dynamic
+cc app.c $(pkg-config --cflags --libs ferroui-static)   # static, with the native libraries it needs
+```
+
+The dynamic library's name carries the ABI version (`FERRO_ABI_VERSION`, section 7): its install
+name is `@rpath/libferroui.1.dylib`, its SONAME `libferroui.so.1`.
+
 ## 2. Handles and lifetime
 
 - A `FerroHandle` is a `uint64_t`: the index of a slot of the handle table of the UI thread
