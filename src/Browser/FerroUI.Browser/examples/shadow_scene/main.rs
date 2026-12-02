@@ -5,8 +5,10 @@
 //! Built without Skia: `scripts/build-browser.sh shadow_scene --features vello --no-default-features`.
 //! The query string: `?Renderer=Vello` (required), `RenderingMode=WebGL2` (the hybrid route on the
 //! WebGL2 context) or `Software2D` (the CPU mode, the reference), `Animate=true` (the grid moves
-//! at every tick). `shadowSceneReport()` answers the frames, their times and the shadows that
-//! the CPU drew in a GPU mode, once the counted ticks are over (`scene.rs`), else an empty string.
+//! at every tick), `Scene=lights` (the lit boxes of #1158 instead of the shadows).
+//! `shadowSceneReport()` answers the frames, their times, the shadows that the CPU drew in a GPU
+//! mode and the lighting of the scene, once the counted ticks are over (`scene.rs`), else an
+//! empty string.
 //! `scripts/browser/tests/shadow_scene.test.mjs` drives it.
 
 #![cfg_attr(target_os = "emscripten", no_main)]
@@ -22,6 +24,7 @@ use wasm_bindgen::prelude::*;
 
 ferroui_base::ferro_thread_local! {
     static ANIMATE: Cell<bool> = const { Cell::new(false) };
+    static LIGHTS: Cell<bool> = const { Cell::new(false) };
 }
 
 #[repr(C)]
@@ -43,7 +46,9 @@ impl ApplicationImpl for App {
         let lifetime = this.application_lifetime();
         if let Some(single_view) = lifetime.as_ref().and_then(|lifetime| lifetime.as_single_view_application_lifetime())
         {
-            single_view.set_main_view(Some(scene::create(ANIMATE.with(Cell::get))));
+            let animate = ANIMATE.with(Cell::get);
+            let view = if LIGHTS.with(Cell::get) { scene::create_lit(animate) } else { scene::create(animate) };
+            single_view.set_main_view(Some(view));
         }
         Self::parent_on_framework_initialization_completed(this);
     }
@@ -76,6 +81,7 @@ pub fn run_main(query: &str) {
     }
     options.render_thread = false;
     ANIMATE.with(|animate| animate.set(query_value(query, "Animate").is_some_and(|value| value == "true")));
+    LIGHTS.with(|lights| lights.set(query_value(query, "Scene").is_some_and(|value| value == "lights")));
     AppBuilder::configure::<App>().start_browser_app("out", Some(options));
 }
 

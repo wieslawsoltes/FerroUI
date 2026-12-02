@@ -6,6 +6,10 @@
 //! The grid moves by half a pixel at every tick of a timer when it is animated, so every frame
 //! draws the shadows again; still, it is the picture the browser test compares between the
 //! WebGL2 route and the CPU mode.
+//!
+//! The scene `lights` (#1158) is a grid of plain boxes under twelve point and spot lights and an
+//! ambient light, more than the uniform block of the lighting programs holds: the check that the
+//! lights are evaluated by the backend in a browser, not left to the compositor's light map.
 
 use ferroui_base::layout::Orientation;
 use ferroui_base::media::immutable::ImmutableSolidColorBrush;
@@ -39,6 +43,8 @@ pub const COUNTED_TICKS: u32 = 300;
 ferroui_base::ferro_thread_local! {
     static REPORT: RefCell<Option<String>> = const { RefCell::new(None) };
     static TIMER: RefCell<Option<ferroui_base::reactive::Subscription>> = const { RefCell::new(None) };
+    /// The lights of the scene `lights`, kept while it runs.
+    static LIGHTS: RefCell<Vec<Box<dyn std::any::Any>>> = const { RefCell::new(Vec::new()) };
 }
 
 /// Turns the counters of the backend on: before its first frame, so that a shadow drawn by the
@@ -69,17 +75,96 @@ pub fn create(animate: bool) -> Ref<Control> {
     let page = Border::new();
     page.set_background(Some(Rc::new(ImmutableSolidColorBrush::new(Color::from_rgb(0xf0, 0xf0, 0xf0)))));
     page.set_child(Some(rows.clone().upcast()));
-    start(&rows, animate);
+    start(&rows, animate, None);
     page.upcast()
 }
 
-/// Counts the ticks, moves the grid when animated, and writes the report after the counted ticks.
-fn start(rows: &Ref<StackPanel>, animate: bool) {
+/// The colours of the boxes of the scene `lights`.
+const LIT_COLORS: [(u8, u8, u8); 6] =
+    [(0xE8, 0x5D, 0x3A), (0x2E, 0x86, 0xDE), (0x3F, 0x9E, 0x5A), (0xF2, 0xC1, 0x4E), (0x9B, 0x59, 0xB6), (0xEC, 0xF0, 0xF1)];
+
+/// The scene `lights`: a grid of plain boxes lit by more lights than the uniform block of the
+/// lighting programs holds (#1158). The lights are added when the page has its composition visual.
+pub fn create_lit(animate: bool) -> Ref<Control> {
+    let rows = StackPanel::new();
+    rows.set_margin(Thickness::uniform(24.0));
+    for (row_index, corner) in CORNERS.into_iter().enumerate() {
+        let row = StackPanel::new();
+        row.set_orientation(Orientation::Horizontal);
+        for column in 0..SHADOWS.len() {
+            let (r, g, b) = LIT_COLORS[(row_index + column) % LIT_COLORS.len()];
+            let lit = Border::new();
+            lit.set_width(96.0);
+            lit.set_height(64.0);
+            lit.set_margin(Thickness::uniform(18.0));
+            lit.set_corner_radius(CornerRadius::uniform(corner));
+            lit.set_background(Some(Rc::new(ImmutableSolidColorBrush::new(Color::from_rgb(r, g, b)))));
+            row.children().add(lit);
+        }
+        rows.children().add(row);
+    }
+    let page = Border::new();
+    page.set_background(Some(Rc::new(ImmutableSolidColorBrush::new(Color::from_rgb(0xB0, 0xB4, 0xC0)))));
+    page.set_child(Some(rows.clone().upcast()));
+    start(&rows, animate, Some(page.clone()));
+    page.upcast()
+}
+
+/// Adds an ambient light and twelve point and spot lights over the page, in its coordinates.
+/// `false` while the page has no composition visual yet.
+fn add_lights(page: &Ref<Border>) -> bool {
+    use ferroui_base::Vector3D;
+    use ferroui_controls::hosting::ElementCompositionPreview;
+    let Some(visual) = ElementCompositionPreview::get_element_visual(page) else {
+        return false;
+    };
+    let compositor = visual.compositor().clone();
+    let mut lights: Vec<Box<dyn std::any::Any>> = Vec::new();
+    let ambient = compositor.create_ambient_light();
+    ambient.set_color(Color::from_rgb(0x30, 0x30, 0x38));
+    ambient.targets().add(visual.clone());
+    lights.push(Box::new(ambient));
+    for index in 0..12u8 {
+        let at = f64::from(index);
+        let offset = Vector3D::new(60.0 + f64::from(index % 4) * 300.0, 80.0 + f64::from(index / 4) * 240.0, 90.0 + at * 4.0);
+        let tint = 0x40 + index * 0x10;
+        if index % 3 == 2 {
+            let light = compositor.create_spot_light();
+            light.set_offset(offset);
+            light.set_direction(Vector3D::new(0.1, 0.2, -1.0));
+            light.set_inner_cone_angle_in_degrees(20.0);
+            light.set_outer_cone_angle_in_degrees(48.0);
+            light.set_inner_cone_color(Color::from_rgb(0xFF, 0xF0, tint));
+            light.set_outer_cone_color(Color::from_rgb(0x30, 0x50, 0xA0));
+            light.set_coordinate_space(Some(visual.clone()));
+            light.targets().add(visual.clone());
+            lights.push(Box::new(light));
+        } else {
+            let light = compositor.create_point_light();
+            light.set_color(Color::from_rgb(tint, 0xC0, 0xFF - tint));
+            light.set_offset(offset);
+            light.set_coordinate_space(Some(visual.clone()));
+            light.targets().add(visual.clone());
+            lights.push(Box::new(light));
+        }
+    }
+    LIGHTS.with(|slot| *slot.borrow_mut() = lights);
+    true
+}
+
+/// Counts the ticks, moves the grid when animated, adds the lights of `lit` once it has its
+/// composition visual, and writes the report after the counted ticks.
+fn start(rows: &Ref<StackPanel>, animate: bool, lit: Option<Ref<Border>>) {
     let transform = TranslateTransform::new();
     rows.set_render_transform(Some(transform.clone().into()));
     let ticks = Rc::new(Cell::new(0u32));
+    let lit = RefCell::new(lit);
     let timer = DispatcherTimer::run(
         move || {
+            let added = lit.borrow().as_ref().is_some_and(add_lights);
+            if added {
+                *lit.borrow_mut() = None;
+            }
             let tick = ticks.get() + 1;
             ticks.set(tick);
             if animate {
@@ -96,6 +181,12 @@ fn start(rows: &Ref<StackPanel>, animate: bool) {
                     "shadows on the CPU in a GPU mode: {} (pixels {})\n",
                     summary.phase(Phase::ShadowOnCpu).count,
                     summary.phase(Phase::ShadowOnCpu).bytes / 4
+                ));
+                report.push_str(&format!(
+                    "lighting evaluated by the context: {} (lights {}); left to the compositor's light map: {}\n",
+                    summary.phase(Phase::LightingOnDevice).count,
+                    summary.phase(Phase::LightingOnDevice).bytes,
+                    summary.phase(Phase::LightingLeftToCompositor).count
                 ));
                 println!("{report}");
                 REPORT.with(|slot| *slot.borrow_mut() = Some(report));

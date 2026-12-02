@@ -231,6 +231,12 @@ jobs:
           python3 -m unittest discover -s scripts/release -p 'test_*.py'
       - name: No private references (home directories, local tools, other hosts, tokens)
         run: python3 scripts/conventions/private-references.py
+      # The mechanical binary size rules (docs/binary-size.md, section 10; #1549): no embedded
+      # file of 256 kB or more outside tests unless it is behind a cfg or recorded with its reason,
+      # and no crate in two versions in the browser catalog, the desktop facade or a component
+      # unless recorded (scripts/conventions/size-rules-allowlist.txt).
+      - name: Binary size rules (embedded files, duplicate crate versions)
+        run: python3 scripts/conventions/size-rules.py --check --duplicates
       # The types and mechanisms of the API become idiomatic Rust and std, under the .NET names of
       # the control API (docs/idiomatic-rust.md, #423): a new declaration of a .NET-shaped
       # infrastructure type (a `...Exception`, or a port of a `System.*` type such as `TimeSpan`,
@@ -251,11 +257,11 @@ jobs:
       - name: Package the published crates without building
         run: scripts/release/publish.sh --dry-run --no-verify
 
-  # The API gate (docs/release.md, "API stability"): within 0.5 the public API of the published
+  # The API gate (docs/release.md, "API stability"): within 0.6 the public API of the published
   # crates only grows. cargo-semver-checks compares the rustdoc JSON of each published crate with
-  # that of the sources of 0.5.0 (scripts/api-gate/semver_checks.py: the tag v0.5.0), with the
-  # release type `minor`. While the workspace is at a preview of 0.6.0 it passes without building:
-  # the previews may change the API, and the release of 0.6.0 moves the baseline to it. The script documents all the
+  # that of the sources of 0.6.0 (scripts/api-gate/semver_checks.py: the commit of 0.6.0), with the
+  # release type `minor`. While the workspace is at a preview of 0.7.0 it passes without building:
+  # the previews may change the API, and the release of 0.7.0 moves the baseline to it. The script documents all the
   # crates in one `cargo doc` for each side, so the dependencies are checked once and not once per
   # crate, and the documentation of the baseline is cached under the baseline commit and the rustc
   # version: a run documents the pull request only. It runs when a pull request changes the sources
@@ -378,8 +384,18 @@ jobs:
       # on (ferroui-hot-reload and ferroui-designer ask for them, and features unify), and both
       # switch the indexed resource groups of compiled dictionaries off. The crate on its own is
       # built as an application builds it, so these are the tests of that path.
+      # The web fonts check of #1205 (docs/porting/web-fonts.md, section 11.1) with Skia and Vello.
+      - name: The web fonts check (Skia and Vello)
+        run: cargo test --locked -p ferroui-web-fonts-platform-tests --features skia,vello -- --nocapture --test-threads=1
+
       - name: Test the compiled resource groups (ferroui-markup-xaml on its own)
         run: xvfb-run -a cargo test --locked -p ferroui-markup-xaml --lib
+
+      # The same run builds ferroui-base with `hot-reload`, which adds a field to every object of a
+      # debug build. The size guards of the object and the elements take that field off, and they
+      # also run here with the two packages on their own, as an application builds them (#1503).
+      - name: The size guards of the object and the elements (ferroui-base and ferroui-controls on their own)
+        run: cargo test --locked -p ferroui-base -p ferroui-controls --lib -- element_size_tests instance_data_adds_nothing_to_an_object
 
       - name: Test the detachable FerroBoard component
         env:
@@ -434,11 +450,47 @@ jobs:
             -p ferroui-native -p ferroui-metal -p ferroui-desktop -p ferroui-skia -p virtualization-demo \
             -p ferroui-hot-reload
           cargo check --locked -p control-catalog-desktop
+      # The web fonts check of #1205 (tests/FerroUI.WebFonts.Platforms, docs/porting/web-fonts.md,
+      # section 11.1) with Skia and Vello: its lines (WEBFONTS ...) are the evidence of the table.
+      # On its own it resolves the build script of skia-bindings as the step above does (the same
+      # units, checked with cargo's unit graph), so it reuses that Skia build from source.
+      - name: The web fonts check (Skia and Vello)
+        if: github.event_name == 'pull_request'
+        run: cargo test --locked -p ferroui-web-fonts-platform-tests --features skia,vello -- --nocapture --test-threads=1
+      # In the run of the workspace the check is built with its features in the same selection: a
+      # build of it alone would resolve the build dependencies of skia-bindings differently and build
+      # Skia from source a second time. Its binary is then run once more for its lines.
       - name: Test the workspace
         if: github.event_name != 'pull_request'
         run: |
           python3 scripts/ci/parallel_tests.py --jobs 3 --workspace --locked --lib --tests \
-            --exclude ferroui-render-backends-comparison --exclude ferroui-vello
+            --exclude ferroui-render-backends-comparison --exclude ferroui-vello \
+            --features ferroui-web-fonts-platform-tests/skia,ferroui-web-fonts-platform-tests/vello
+      # The executable is the one cargo reports for the selection of the step above (the same
+      # arguments, so the same units, and nothing is built again): test executables are not under
+      # `target/debug/deps` with every cargo.
+      - name: The web fonts check (Skia and Vello, from the run of the workspace)
+        if: github.event_name != 'pull_request'
+        run: |
+          bin="$(cargo test --no-run --message-format=json --workspace --locked --lib --tests \
+            --exclude ferroui-render-backends-comparison --exclude ferroui-vello \
+            --features ferroui-web-fonts-platform-tests/skia,ferroui-web-fonts-platform-tests/vello \
+            | python3 -c '
+          import json, sys
+          for line in sys.stdin:
+              try:
+                  message = json.loads(line)
+              except ValueError:
+                  continue
+              target = message.get("target") or {}
+              if message.get("executable") and target.get("name") == "ferroui_web_fonts_platform_tests":
+                  print(message["executable"])
+          ' | tail -n 1)"
+          if [ -z "$bin" ] || [ ! -x "$bin" ]; then
+            echo "::error::cargo reported no test executable of ferroui-web-fonts-platform-tests"
+            exit 1
+          fi
+          "$bin" --nocapture --test-threads=1
 
   # The Windows platform backend (docs/porting/win32-platform.md, section 10.3). This job is the
   # only place the backend runs: it is written and checked for the Windows target on other
@@ -649,6 +701,12 @@ jobs:
         run: cargo test --locked -p ferroui-desktop --lib
       - name: The desktop crate with Vello and without Skia (#306)
         run: cargo check --locked -p ferroui-desktop --no-default-features --features vello --example hello_window
+      # The web fonts check of #1205 (docs/porting/web-fonts.md, section 11.1) with Skia, Vello and
+      # Direct2D, where the Skia backend is built.
+      - name: The web fonts check (Skia, Vello and Direct2D)
+        if: ${{ steps.skia.outputs.raster == 'true' }}
+        timeout-minutes: 30
+        run: cargo test --locked -p ferroui-web-fonts-platform-tests --features skia,vello,direct2d -- --nocapture --test-threads=1
       - name: hello_window for two seconds
         if: ${{ steps.skia.outputs.raster == 'true' }}
         timeout-minutes: 30
@@ -678,6 +736,13 @@ jobs:
         if: ${{ !cancelled() }}
         timeout-minutes: 30
         run: cargo build --locked -p hello-world --no-default-features --features direct2d
+      # The tests of the Direct2D backend, which the step above only builds against: on the device
+      # of the runner (the crate asks for a hardware D3D11 device; the image has no GPU, and its
+      # display adapter answers). Without this step a broken test of the crate reached main unseen.
+      - name: Tests of the Direct2D backend
+        if: ${{ !cancelled() }}
+        timeout-minutes: 30
+        run: cargo test --locked -p ferroui-direct2d --lib
       # Upstream's integration tests of the backend (tests/FerroUI.IntegrationTests.Win32): windows
       # of the window class on the desktop of the runner, in every state, with every kind of
       # decorations, their client area and bounds compared with the screen. One binary without

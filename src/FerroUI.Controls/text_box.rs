@@ -79,11 +79,20 @@ const SPACE: u16 = b' ' as u16;
 #[repr(C)]
 pub struct TextBox {
     base: TemplatedControl,
+    // Not upstream (docs/porting/desktop-performance.md, section 9.107): in a box of its own. In
+    // the element it was 408 bytes, which kept the text box in a block of 1,536.
+    state: Box<TextBoxState>,
+    presenter: RefCell<Option<Ref<TextPresenter>>>,
+    scroll_viewer: RefCell<Option<Ref<ScrollViewer>>>,
+}
+
+/// What a text box keeps beside its parts: the undo history, the input method client, the
+/// password privacy, the selection and touch state and the flags of its commands
+/// (`TextBox::state`).
+struct TextBoxState {
     /// The radius for touch input. Used to determine if the selection should
     /// change from moving a touch pointer.
     touch_radius: OnceCell<i32>,
-    presenter: RefCell<Option<Ref<TextPresenter>>>,
-    scroll_viewer: RefCell<Option<Ref<ScrollViewer>>>,
     im_client: Rc<TextBoxTextInputMethodClient>,
     password_input_privacy: RefCell<Option<Subscription>>,
     updating_password_privacy: Cell<bool>,
@@ -196,11 +205,11 @@ impl FerroObjectImpl for TextBox {
         );
 
         let host: Rc<dyn IUndoRedoHost<UndoRedoState>> = Rc::new(TextBoxUndoRedoHost(this.to_ref().downgrade()));
-        this.undo_redo_helper.set_host(Rc::downgrade(&host));
-        *this.undo_redo_host.borrow_mut() = Some(host);
+        this.state.undo_redo_helper.set_host(Rc::downgrade(&host));
+        *this.state.undo_redo_host.borrow_mut() = Some(host);
 
-        this.selected_text_changes_made_since_last_undo_snapshot.set(0);
-        this.has_done_snapshot_once.set(false);
+        this.state.selected_text_changes_made_since_last_undo_snapshot.set(0);
+        this.state.has_done_snapshot_once.set(false);
         this.update_command_states();
         this.update_pseudoclasses();
     }
@@ -211,12 +220,12 @@ impl FerroObjectImpl for TextBox {
         let property = change.property();
 
         if property == Self::text_property().as_property() {
-            this.text_change_generation.set(this.text_change_generation.get().wrapping_add(1));
+            this.state.text_change_generation.set(this.state.text_change_generation.get().wrapping_add(1));
             // Do not expose a selection with only one endpoint coerced to the new text.
-            let _change = this.im_client.begin_change();
+            let _change = this.state.im_client.begin_change();
 
-            if this.needs_undo_redo_snapshot_after_text_change.get() {
-                this.needs_undo_redo_snapshot_after_text_change.set(false);
+            if this.state.needs_undo_redo_snapshot_after_text_change.get() {
+                this.state.needs_undo_redo_snapshot_after_text_change.set(false);
                 this.snapshot_undo_redo(true);
             }
 
@@ -224,7 +233,7 @@ impl FerroObjectImpl for TextBox {
             // TextChanging handlers must see the provisional presenter text.
             // Otherwise a TwoWay caret binding can snap a valid new position
             // against an obsolete Unicode cluster and write it back here.
-            if !this.im_client.synchronize_preparing_presenter_text(this) {
+            if !this.state.im_client.synchronize_preparing_presenter_text(this) {
                 return;
             }
             this.coerce_value(Self::caret_index_property().as_property());
@@ -242,11 +251,11 @@ impl FerroObjectImpl for TextBox {
         {
             if property == Self::password_char_property().as_property() {
                 this.update_password_input_privacy();
-                ferroui_base::input::text_input::TextInputMethodClient::request_reset(&*this.im_client);
+                ferroui_base::input::text_input::TextInputMethodClient::request_reset(&*this.state.im_client);
                 // What the input method holds was the real text, or is now out of date.
                 if change.get_old_value::<char>().is_some_and(|old| old != '\0') != (this.password_char() != '\0') {
                     ferroui_base::input::text_input::TextInputMethodClient::raise_surrounding_text_changed(
-                        &*this.im_client,
+                        &*this.state.im_client,
                     );
                 }
             }
@@ -255,10 +264,10 @@ impl FerroObjectImpl for TextBox {
             this.on_caret_index_changed(change);
         } else if property == Self::selection_start_property().as_property() {
             this.on_selection_start_changed(change);
-            this.im_client.on_selection_changed();
+            this.state.im_client.on_selection_changed();
         } else if property == Self::selection_end_property().as_property() {
             this.on_selection_end_changed(change);
-            this.im_client.on_selection_changed();
+            this.state.im_client.on_selection_changed();
         } else if property == Self::max_lines_property().as_property() {
             this.invalidate_measure();
         } else if property == Self::min_lines_property().as_property() {
@@ -296,7 +305,7 @@ impl VisualImpl for TextBox {
         }
         this.subscribe_presenter_property_changes(None);
 
-        this.im_client.set_presenter(None, None);
+        this.state.im_client.set_presenter(None, None);
     }
 }
 
@@ -319,12 +328,12 @@ impl LayoutableImpl for TextBox {
                 // its confirmed text/selection and cleared provisional state.
                 // Drop the cached references before synchronous notifications,
                 // so callbacks may safely install a different template.
-                this.im_client.set_presenter(None, None);
+                this.state.im_client.set_presenter(None, None);
                 if this.is_attached_to_visual_tree() {
                     if let Some(current) = this.presenter() {
                         // A restoration callback installed a new template.
                         // The outer detach must not leave its client cleared.
-                        this.im_client.set_presenter(Some(&current), Some(&this.to_ref()));
+                        this.state.im_client.set_presenter(Some(&current), Some(&this.to_ref()));
                     }
                 }
             }
@@ -388,7 +397,7 @@ impl InputElementImpl for TextBox {
 
         let presenter = this.presenter();
 
-        this.im_client.set_presenter(presenter.as_ref(), Some(&this.to_ref()));
+        this.state.im_client.set_presenter(presenter.as_ref(), Some(&this.to_ref()));
 
         if let Some(presenter) = &presenter {
             presenter.show_caret();
@@ -406,7 +415,7 @@ impl InputElementImpl for TextBox {
 
         // Restore a still-pending composition before applying normal blur
         // selection policy or notifying application LostFocus handlers.
-        this.im_client.set_presenter(None, None);
+        this.state.im_client.set_presenter(None, None);
 
         if !this.context_flyout().is_some_and(|flyout| flyout.is_open())
             && !this.context_menu().is_some_and(|menu| menu.is_open())
@@ -465,7 +474,7 @@ impl InputElementImpl for TextBox {
             .expect("the platform settings of the application")
             .hotkey_configuration();
 
-        let _change = this.im_client.begin_change();
+        let _change = this.state.im_client.begin_change();
 
         let matches = |gestures: &[KeyGesture]| gestures.iter().any(|g| g.matches(Some(e)));
         let detect_selection = || e.key_modifiers.contains(keymap.selection_modifiers);
@@ -747,15 +756,15 @@ impl InputElementImpl for TextBox {
         let presenter = match this.presenter() {
             Some(presenter) if e.holding_state() == HoldingState::Started => presenter,
             _ => {
-                this.is_in_touch_selection_mode.set(e.holding_state() == HoldingState::Canceled);
-                this.has_touch_selection.set(false);
+                this.state.is_in_touch_selection_mode.set(e.holding_state() == HoldingState::Canceled);
+                this.state.has_touch_selection.set(false);
                 return;
             }
         };
 
         let text = this.text();
 
-        let _change = this.im_client.begin_change();
+        let _change = this.state.im_client.begin_change();
 
         if let Some(text) = text {
             let text: Vec<u16> = text.encode_utf16().collect();
@@ -772,7 +781,7 @@ impl InputElementImpl for TextBox {
             } else {
                 // We select the current held word, or the whole hidden content.
                 if this.is_password_box() {
-                    this.word_selection_start.set(-1);
+                    this.state.word_selection_start.set(-1);
 
                     this.select_all();
                 } else {
@@ -791,7 +800,7 @@ impl InputElementImpl for TextBox {
                 }
             }
 
-            this.has_touch_selection.set(true);
+            this.state.has_touch_selection.set(true);
 
             e.set_handled(true);
             let element: &InputElement = this;
@@ -820,12 +829,12 @@ impl InputElementImpl for TextBox {
         let text = this.text();
         let click_info = e.get_current_point(Some(this));
 
-        let _change = this.im_client.begin_change();
+        let _change = this.state.im_client.begin_change();
 
-        this.is_in_touch_mode.set(false);
-        this.is_in_touch_selection_mode.set(false);
-        this.is_double_tapped.set(e.click_count() == 2);
-        this.selection_at_pointer_press.set(this.get_selection_range());
+        this.state.is_in_touch_mode.set(false);
+        this.state.is_in_touch_selection_mode.set(false);
+        this.state.is_double_tapped.set(e.click_count() == 2);
+        this.state.selection_at_pointer_press.set(this.get_selection_range());
 
         if let Some(text) = text.filter(|_| !click_info.pointer.captured().is_some_and(|c| c.is::<Border>())) {
             let text: Vec<u16> = text.encode_utf16().collect();
@@ -834,7 +843,7 @@ impl InputElementImpl for TextBox {
                 if let Some(canvas) = presenter.text_selection_handle_canvas() {
                     canvas.hide();
                 }
-                this.current_click_count.set(e.click_count());
+                this.state.current_click_count.set(e.click_count());
                 let point = e.get_position(Some(&presenter));
 
                 presenter.move_caret_to_point(point);
@@ -847,7 +856,7 @@ impl InputElementImpl for TextBox {
                 match e.click_count() {
                     1 => {
                         if click_to_select {
-                            if this.word_selection_start.get() >= 0 {
+                            if this.state.word_selection_start.get() >= 0 {
                                 this.update_word_selection_range(
                                     caret_index,
                                     &mut selection_start,
@@ -862,25 +871,25 @@ impl InputElementImpl for TextBox {
                         } else {
                             this.set_current_value(Self::selection_start_property(), caret_index);
                             this.set_current_value(Self::selection_end_property(), caret_index);
-                            this.word_selection_start.set(-1);
+                            this.state.word_selection_start.set(-1);
                         }
                     }
                     2 => {
                         this.select_word(&text, caret_index, selection_start, selection_end);
                     }
                     3 => {
-                        this.word_selection_start.set(-1);
+                        this.state.word_selection_start.set(-1);
 
                         this.select_all();
                     }
                     _ => {}
                 }
             } else if e.pointer().type_() != PointerType::Mouse {
-                this.is_in_touch_mode.set(true);
-                this.last_point.set(e.get_current_point(Some(&presenter)).position);
+                this.state.is_in_touch_mode.set(true);
+                this.state.last_point.set(e.get_current_point(Some(&presenter)).position);
 
-                if this.is_double_tapped.get() {
-                    presenter.move_caret_to_point(this.last_point.get());
+                if this.state.is_double_tapped.get() {
+                    presenter.move_caret_to_point(this.state.last_point.get());
                     let caret_index = presenter.caret_index();
 
                     let selection_start = this.selection_start();
@@ -907,7 +916,7 @@ impl InputElementImpl for TextBox {
             return;
         };
 
-        let _change = this.im_client.begin_change();
+        let _change = this.state.im_client.begin_change();
         let mut point = e.get_position(Some(&presenter));
 
         if e.pointer().type_() == PointerType::Mouse {
@@ -925,11 +934,11 @@ impl InputElementImpl for TextBox {
                     e.prevent_gesture_recognition();
                 }
 
-                if e.pointer().type_() == PointerType::Mouse || this.is_double_tapped.get() {
+                if e.pointer().type_() == PointerType::Mouse || this.state.is_double_tapped.get() {
                     let mut selection_start = this.selection_start();
                     let mut selection_end = this.selection_end();
 
-                    if this.word_selection_start.get() >= 0 {
+                    if this.state.word_selection_start.get() >= 0 {
                         this.update_word_selection_range(caret_index, &mut selection_start, &mut selection_end);
 
                         this.set_current_value(Self::selection_start_property(), selection_start);
@@ -942,8 +951,8 @@ impl InputElementImpl for TextBox {
                     this.set_current_value(Self::selection_end_property(), caret_index);
                 }
             }
-        } else if this.is_in_touch_mode.get() {
-            if this.is_in_touch_selection_mode.get() {
+        } else if this.state.is_in_touch_mode.get() {
+            if this.state.is_in_touch_selection_mode.get() {
                 point = clamp_to_bounds(point, &presenter);
 
                 let previous_index = presenter.caret_index();
@@ -959,7 +968,7 @@ impl InputElementImpl for TextBox {
                 let mut selection_start = this.selection_start();
                 let mut selection_end = this.selection_end();
 
-                if this.word_selection_start.get() >= 0 {
+                if this.state.word_selection_start.get() >= 0 {
                     this.update_word_selection_range(caret_index, &mut selection_start, &mut selection_end);
 
                     this.set_current_value(Self::selection_start_property(), selection_start);
@@ -968,8 +977,8 @@ impl InputElementImpl for TextBox {
                     this.set_current_value(Self::selection_end_property(), caret_index);
                 }
             } else {
-                if !this.is_in_touch_caret_mode.get() {
-                    let last_point = this.last_point.get();
+                if !this.state.is_in_touch_caret_mode.get() {
+                    let last_point = this.state.last_point.get();
                     let touch_rect =
                         Rect::new(last_point.x, last_point.y, 0.0, 0.0).inflate(f64::from(this.touch_radius()));
                     let is_in_rect = touch_rect.x < point.x
@@ -978,11 +987,11 @@ impl InputElementImpl for TextBox {
                         && touch_rect.bottom() > point.y;
 
                     if !is_in_rect {
-                        this.is_in_touch_caret_mode.set(true);
+                        this.state.is_in_touch_caret_mode.set(true);
                     }
                 }
 
-                if this.is_in_touch_caret_mode.get() {
+                if this.state.is_in_touch_caret_mode.get() {
                     e.prevent_gesture_recognition();
                     presenter.move_caret_to_point(point);
                     let caret_index = presenter.caret_index();
@@ -1002,12 +1011,12 @@ impl InputElementImpl for TextBox {
             return;
         }
 
-        let _change = this.im_client.begin_change();
+        let _change = this.state.im_client.begin_change();
 
         if e.pointer().type_() != PointerType::Mouse
-            && !this.is_in_touch_selection_mode.get()
-            && !this.is_double_tapped.get()
-            && !this.has_touch_selection.get()
+            && !this.state.is_in_touch_selection_mode.get()
+            && !this.state.is_double_tapped.get()
+            && !this.state.has_touch_selection.get()
         {
             let point = e.get_position(Some(&presenter));
 
@@ -1065,7 +1074,7 @@ impl InputElementImpl for TextBox {
             // selecting is no request to copy, so a revealed password is not published either.
             if this.password_char() == '\0'
                 && selection.0 != selection.1
-                && selection != this.selection_at_pointer_press.get()
+                && selection != this.state.selection_at_pointer_press.get()
             {
                 // The pointer gesture changed the selection, publish it to the primary selection.
                 let target = this.to_ref();
@@ -1073,9 +1082,9 @@ impl InputElementImpl for TextBox {
             }
         }
 
-        this.is_in_touch_selection_mode.set(false);
-        this.is_in_touch_caret_mode.set(false);
-        this.has_touch_selection.set(false);
+        this.state.is_in_touch_selection_mode.set(false);
+        this.state.is_in_touch_caret_mode.set(false);
+        this.state.has_touch_selection.set(false);
     }
 }
 
@@ -1093,7 +1102,7 @@ impl TemplatedControlImpl for TextBox {
         let scroll_viewer = e.name_scope().find_as::<ScrollViewer>("PART_ScrollViewer");
         *this.scroll_viewer.borrow_mut() = scroll_viewer;
 
-        this.im_client.set_presenter(Some(&presenter), Some(&this.to_ref()));
+        this.state.im_client.set_presenter(Some(&presenter), Some(&this.to_ref()));
         this.update_pseudoclasses();
 
         if this.is_focused() {
@@ -1104,13 +1113,13 @@ impl TemplatedControlImpl for TextBox {
 
 impl TextBoxImpl for TextBox {
     fn coerce_text(this: &Self, value: Option<String>) -> Option<String> {
-        if !this.is_undoing_redoing.get() {
-            match this.text_mutation_kind.get() {
+        if !this.state.is_undoing_redoing.get() {
+            match this.state.text_mutation_kind.get() {
                 TextMutationKind::Edit => {
                     this.snapshot_undo_redo(true);
 
-                    if !this.undo_redo_helper.can_undo() && this.text() != value {
-                        this.needs_undo_redo_snapshot_after_text_change.set(true);
+                    if !this.state.undo_redo_helper.can_undo() && this.text() != value {
+                        this.state.needs_undo_redo_snapshot_after_text_change.set(true);
                     }
                 }
 
@@ -1124,7 +1133,7 @@ impl TextBoxImpl for TextBox {
                     // deferred snapshot flag for an unrelated later change.
                     if this.text() != value {
                         this.clear_undo_redo();
-                        this.needs_undo_redo_snapshot_after_text_change.set(true);
+                        this.state.needs_undo_redo_snapshot_after_text_change.set(true);
                     }
                 }
             }
@@ -1154,14 +1163,14 @@ impl IUndoRedoHost<UndoRedoState> for TextBoxUndoRedoHost {
     /// Called from the undo/redo helper when the undo stack is modified.
     fn on_undo_stack_changed(&self) {
         if let Some(text_box) = self.0.upgrade() {
-            text_box.set_can_undo(text_box.undo_redo_helper.can_undo());
+            text_box.set_can_undo(text_box.state.undo_redo_helper.can_undo());
         }
     }
 
     /// Called from the undo/redo helper when the redo stack is modified.
     fn on_redo_stack_changed(&self) {
         if let Some(text_box) = self.0.upgrade() {
-            text_box.set_can_redo(text_box.undo_redo_helper.can_redo());
+            text_box.set_can_redo(text_box.state.undo_redo_helper.can_redo());
         }
     }
 }
@@ -1559,7 +1568,7 @@ impl TextBox {
         // Not ported: the `Auto` default of `PlatformFeedback.FeedbackType` (waits for `PlatformFeedback`).
         InputElement::text_input_method_client_requested_event().add_class_handler::<TextBox>(|tb, e| {
             if !tb.is_read_only() {
-                e.set_client(Some(tb.im_client.clone()));
+                e.set_client(Some(tb.state.im_client.clone()));
             }
         }).detach();
     }
@@ -1567,22 +1576,22 @@ impl TextBox {
     // A visual mask must also make the native input context private. Preserve
     // the caller's underlying value source while the mask temporarily owns it.
     fn update_password_input_privacy(&self) {
-        if self.updating_password_privacy.replace(true) { return; }
+        if self.state.updating_password_privacy.replace(true) { return; }
         struct Reset<'a>(&'a Cell<bool>);
         impl Drop for Reset<'_> { fn drop(&mut self) { self.0.set(false); } }
-        let _reset = Reset(&self.updating_password_privacy);
+        let _reset = Reset(&self.state.updating_password_privacy);
         loop {
             let masked = self.password_char() != '\0';
-            if masked == self.password_input_privacy.borrow().is_some() { break; }
+            if masked == self.state.password_input_privacy.borrow().is_some() { break; }
             if masked {
                 let value = self.set_value_with_priority(
                     ferroui_base::input::text_input::TextInputOptions::is_sensitive_property(),
                     true, BindingPriority::Animation,
                 ).expect("password input privacy requires an owned priority value");
-                *self.password_input_privacy.borrow_mut() = Some(Subscription::new(value));
+                *self.state.password_input_privacy.borrow_mut() = Some(Subscription::new(value));
             } else {
                 // Taken first: dropping the guard notifies, and a handler may change the mask.
-                drop(self.password_input_privacy.take());
+                drop(self.state.password_input_privacy.take());
             }
         }
     }
@@ -1591,37 +1600,39 @@ impl TextBox {
     pub fn construct() -> Self {
         Self {
             base: TemplatedControl::construct(),
-            touch_radius: OnceCell::new(),
+            state: Box::new(TextBoxState {
+                touch_radius: OnceCell::new(),
+                im_client: TextBoxTextInputMethodClient::new(),
+                password_input_privacy: RefCell::new(None),
+                updating_password_privacy: Cell::new(false),
+                undo_redo_helper: UndoRedoHelper::unattached(),
+                undo_redo_host: RefCell::new(None),
+                is_undoing_redoing: Cell::new(false),
+                text_mutation_kind: Cell::new(TextMutationKind::ExternalReplacement),
+                native_text_change: RefCell::new(None),
+                text_change_generation: Cell::new(0),
+                text_undo_state: RefCell::new(None),
+                needs_undo_redo_snapshot_after_text_change: Cell::new(false),
+                can_cut: Cell::new(false),
+                can_copy: Cell::new(false),
+                can_paste: Cell::new(false),
+                can_undo: Cell::new(false),
+                can_redo: Cell::new(false),
+                word_selection_start: Cell::new(-1),
+                selection_at_pointer_press: Cell::new((0, 0)),
+                selected_text_changes_made_since_last_undo_snapshot: Cell::new(0),
+                has_done_snapshot_once: Cell::new(false),
+                current_click_count: Cell::new(0),
+                is_double_tapped: Cell::new(false),
+                is_in_touch_mode: Cell::new(false),
+                last_point: Cell::new(Point::default()),
+                is_in_touch_selection_mode: Cell::new(false),
+                is_in_touch_caret_mode: Cell::new(false),
+                has_touch_selection: Cell::new(false),
+                presenter_property_changed: RefCell::new(None),
+            }),
             presenter: RefCell::new(None),
             scroll_viewer: RefCell::new(None),
-            im_client: TextBoxTextInputMethodClient::new(),
-            password_input_privacy: RefCell::new(None),
-            updating_password_privacy: Cell::new(false),
-            undo_redo_helper: UndoRedoHelper::unattached(),
-            undo_redo_host: RefCell::new(None),
-            is_undoing_redoing: Cell::new(false),
-            text_mutation_kind: Cell::new(TextMutationKind::ExternalReplacement),
-            native_text_change: RefCell::new(None),
-            text_change_generation: Cell::new(0),
-            text_undo_state: RefCell::new(None),
-            needs_undo_redo_snapshot_after_text_change: Cell::new(false),
-            can_cut: Cell::new(false),
-            can_copy: Cell::new(false),
-            can_paste: Cell::new(false),
-            can_undo: Cell::new(false),
-            can_redo: Cell::new(false),
-            word_selection_start: Cell::new(-1),
-            selection_at_pointer_press: Cell::new((0, 0)),
-            selected_text_changes_made_since_last_undo_snapshot: Cell::new(0),
-            has_done_snapshot_once: Cell::new(false),
-            current_click_count: Cell::new(0),
-            is_double_tapped: Cell::new(false),
-            is_in_touch_mode: Cell::new(false),
-            last_point: Cell::new(Point::default()),
-            is_in_touch_selection_mode: Cell::new(false),
-            is_in_touch_caret_mode: Cell::new(false),
-            has_touch_selection: Cell::new(false),
-            presenter_property_changed: RefCell::new(None),
         }
     }
 
@@ -1679,14 +1690,14 @@ impl TextBox {
 
     fn on_caret_index_changed(&self, e: &FerroPropertyChangedEventArgs<'_>) {
         if self.is_undo_enabled() {
-            if let Some(state) = self.undo_redo_helper.try_get_last_state() {
+            if let Some(state) = self.state.undo_redo_helper.try_get_last_state() {
                 if state.text == self.text() {
-                    self.undo_redo_helper.update_last_state();
+                    self.state.undo_redo_helper.update_last_state();
                 }
             }
         }
 
-        let _change = self.im_client.begin_change();
+        let _change = self.state.im_client.begin_change();
 
         let new_value = e.get_new_value::<i32>();
         self.set_current_value(Self::selection_start_property(), new_value);
@@ -1769,7 +1780,7 @@ impl TextBox {
     /// [`Subscription::detach`] keeps it for the life of the text box.
     pub fn selection_changed(&self, handler: impl Fn() + 'static) -> Subscription {
         use ferroui_base::input::text_input::TextInputMethodClient;
-        Subscription::new(self.im_client.selection_changed(Rc::new(handler)))
+        Subscription::new(self.state.im_client.selection_changed(Rc::new(handler)))
     }
 
     /// Sets the UTF-16 range and caret as one native selection operation. Property
@@ -1780,7 +1791,7 @@ impl TextBox {
         selection: ferroui_base::input::text_input::TextSelection,
         caret_index: i32,
     ) {
-        let _change = self.im_client.begin_change();
+        let _change = self.state.im_client.begin_change();
         self.set_caret_index(caret_index);
         self.set_selection_start(selection.start);
         self.set_selection_end(selection.end);
@@ -1869,7 +1880,7 @@ impl TextBox {
     /// from its presenter. Unlike the presenter's visual preedit, this state
     /// survives selection and caret synchronization during `TextChanging`.
     pub fn is_composing_text(&self) -> bool {
-        self.im_client.has_pending_preedit()
+        self.state.im_client.has_pending_preedit()
     }
 
     fn coerce_text_callback(sender: &FerroObject, value: Option<String>) -> Option<String> {
@@ -1889,8 +1900,8 @@ impl TextBox {
         match value {
             Some(value) if !value.is_empty() => self.handle_text_input(Some(value)),
             _ => {
-                self.selected_text_changes_made_since_last_undo_snapshot
-                    .set(self.selected_text_changes_made_since_last_undo_snapshot.get() + 1);
+                self.state.selected_text_changes_made_since_last_undo_snapshot
+                    .set(self.state.selected_text_changes_made_since_last_undo_snapshot.get() + 1);
                 self.snapshot_undo_redo(false);
                 self.delete_selection();
             }
@@ -2067,29 +2078,29 @@ impl TextBox {
 
     /// Whether the cut command can be executed.
     pub fn can_cut(&self) -> bool {
-        self.can_cut.get()
+        self.state.can_cut.get()
     }
 
     fn set_can_cut(&self, value: bool) {
-        self.set_and_raise_cell(Self::can_cut_property(), &self.can_cut, value);
+        self.set_and_raise_cell(Self::can_cut_property(), &self.state.can_cut, value);
     }
 
     /// Whether the copy command can be executed.
     pub fn can_copy(&self) -> bool {
-        self.can_copy.get()
+        self.state.can_copy.get()
     }
 
     fn set_can_copy(&self, value: bool) {
-        self.set_and_raise_cell(Self::can_copy_property(), &self.can_copy, value);
+        self.set_and_raise_cell(Self::can_copy_property(), &self.state.can_copy, value);
     }
 
     /// Whether the paste command can be executed.
     pub fn can_paste(&self) -> bool {
-        self.can_paste.get()
+        self.state.can_paste.get()
     }
 
     fn set_can_paste(&self, value: bool) {
-        self.set_and_raise_cell(Self::can_paste_property(), &self.can_paste, value);
+        self.set_and_raise_cell(Self::can_paste_property(), &self.state.can_paste, value);
     }
 
     /// Whether undo/redo is enabled.
@@ -2111,7 +2122,7 @@ impl TextBox {
     }
 
     fn on_undo_limit_changed(&self, new_value: i32) {
-        self.undo_redo_helper.set_limit(new_value);
+        self.state.undo_redo_helper.set_limit(new_value);
 
         // "Setting UndoLimit clears the undo queue."
         self.clear_undo_redo();
@@ -2119,20 +2130,20 @@ impl TextBox {
 
     /// Whether the undo stack has an action that can be undone.
     pub fn can_undo(&self) -> bool {
-        self.can_undo.get()
+        self.state.can_undo.get()
     }
 
     fn set_can_undo(&self, value: bool) {
-        self.set_and_raise_cell(Self::can_undo_property(), &self.can_undo, value);
+        self.set_and_raise_cell(Self::can_undo_property(), &self.state.can_undo, value);
     }
 
     /// Whether the redo stack has an action that can be redone.
     pub fn can_redo(&self) -> bool {
-        self.can_redo.get()
+        self.state.can_redo.get()
     }
 
     fn set_can_redo(&self, value: bool) {
-        self.set_and_raise_cell(Self::can_redo_property(), &self.can_redo, value);
+        self.set_and_raise_cell(Self::can_redo_property(), &self.state.can_redo, value);
     }
 
     /// The number of lines in the text box, or -1 if no layout information
@@ -2223,7 +2234,7 @@ impl TextBox {
     }
 
     fn touch_radius(&self) -> i32 {
-        *self.touch_radius.get_or_init(|| {
+        *self.state.touch_radius.get_or_init(|| {
             let height = FerroLocator::current()
                 .get_service::<dyn IPlatformSettings>()
                 .map_or(10.0, |settings| settings.get_tap_size(PointerType::Touch).height);
@@ -2233,7 +2244,7 @@ impl TextBox {
     }
 
     fn subscribe_presenter_property_changes(&self, presenter: Option<&Ref<TextPresenter>>) {
-        let previous = self.presenter_property_changed.borrow_mut().take();
+        let previous = self.state.presenter_property_changed.borrow_mut().take();
         if let Some(previous) = previous {
             previous.dispose();
         }
@@ -2244,7 +2255,7 @@ impl TextBox {
                     this.presenter_property_changed(e);
                 }
             });
-            *self.presenter_property_changed.borrow_mut() = Some(Subscription::new(subscription));
+            *self.state.presenter_property_changed.borrow_mut() = Some(Subscription::new(subscription));
         }
     }
 
@@ -2283,8 +2294,8 @@ impl TextBox {
             return;
         };
 
-        self.selected_text_changes_made_since_last_undo_snapshot
-            .set(self.selected_text_changes_made_since_last_undo_snapshot.get() + 1);
+        self.state.selected_text_changes_made_since_last_undo_snapshot
+            .set(self.state.selected_text_changes_made_since_last_undo_snapshot.get() + 1);
         self.snapshot_undo_redo(false);
 
         let mut text = self.text_utf16();
@@ -2323,7 +2334,7 @@ impl TextBox {
             self.clear_selection();
 
             if self.is_undo_enabled() {
-                self.undo_redo_helper.discard_redo();
+                self.state.undo_redo_helper.discard_redo();
             }
 
             let presenter = self.presenter();
@@ -2520,7 +2531,7 @@ impl TextBox {
     fn select_word(&self, text: &[u16], caret_index: i32, mut selection_start: i32, mut selection_end: i32) {
         if self.is_password_box() {
             // Double-clicking in a cloaked single-line password box selects all text.
-            self.word_selection_start.set(-1);
+            self.state.word_selection_start.set(-1);
 
             self.select_all();
         }
@@ -2534,7 +2545,7 @@ impl TextBox {
         }
 
         if selection_start != selection_end {
-            self.word_selection_start.set(selection_start);
+            self.state.word_selection_start.set(selection_start);
         }
 
         self.set_current_value(Self::selection_start_property(), selection_start);
@@ -2548,7 +2559,7 @@ impl TextBox {
             return;
         }
 
-        let word_selection_start = self.word_selection_start.get();
+        let word_selection_start = self.state.word_selection_start.get();
 
         if caret_index > word_selection_start {
             let next_word = StringUtils::next_word(&text, caret_index);
@@ -2617,7 +2628,7 @@ impl TextBox {
             return;
         };
 
-        let _change = self.im_client.begin_change();
+        let _change = self.state.im_client.begin_change();
 
         let selection_start = self.selection_start();
         let selection_end = self.selection_end();
@@ -2796,7 +2807,7 @@ impl TextBox {
 
     /// Selects all text in the text box.
     pub fn select_all(&self) {
-        let _change = self.im_client.begin_change();
+        let _change = self.state.im_client.begin_change();
 
         self.set_current_value(Self::selection_start_property(), 0);
         self.set_current_value(Self::selection_end_property(), self.text_length());
@@ -2825,7 +2836,7 @@ impl TextBox {
         if self.is_read_only() {
             return Ok(self.text_change_generation());
         }
-        let change = self.im_client.begin_change();
+        let change = self.state.im_client.begin_change();
         let (start, end) = self.get_selection_range();
         let selection = || (self.caret_index(), self.selection_start(), self.selection_end());
         let original_selection = selection();
@@ -2895,7 +2906,7 @@ impl TextBox {
             return true;
         }
 
-        let _change = self.im_client.begin_change();
+        let _change = self.state.im_client.begin_change();
 
         let (start, end) = self.get_selection_range();
 
@@ -2970,21 +2981,21 @@ impl TextBox {
     }
 
     fn set_text_from_range_change(&self, value: Option<String>, replaced: std::ops::Range<i32>, inserted_length: i32, mutation_kind: TextMutationKind) -> bool {
-        let generation = self.text_change_generation.get();
+        let generation = self.state.text_change_generation.get();
         let change = TextBoxTextChange::new(self.text().unwrap_or_default(), replaced, inserted_length);
-        let previous = self.native_text_change.replace(Some(change));
+        let previous = self.state.native_text_change.replace(Some(change));
         struct Restore<'a>(&'a RefCell<Option<TextBoxTextChange>>, Option<TextBoxTextChange>);
         impl Drop for Restore<'_> {
             fn drop(&mut self) { self.0.replace(self.1.take()); }
         }
-        let _restore = Restore(&self.native_text_change, previous);
+        let _restore = Restore(&self.state.native_text_change, previous);
         self.set_text_core(value.clone(), mutation_kind);
         // Synchronous handlers or subclass coercion may replace the result.
         // The caller must not overwrite their presenter/selection afterward.
-        self.text_change_generation.get().wrapping_sub(generation) <= 1 && self.text() == value
+        self.state.text_change_generation.get().wrapping_sub(generation) <= 1 && self.text() == value
     }
 
-    pub(crate) fn text_change_generation(&self) -> u64 { self.text_change_generation.get() }
+    pub(crate) fn text_change_generation(&self) -> u64 { self.state.text_change_generation.get() }
 
     /// Sets the text as a synchronization of the control with itself: the
     /// undo history is neither extended nor cleared.
@@ -2994,7 +3005,7 @@ impl TextBox {
 
     fn set_text_core(&self, value: Option<String>, mutation_kind: TextMutationKind) {
         // Stays set through the synchronous TwoWay source echo so it isn't mistaken for an external replacement.
-        let previous_mutation_kind = self.text_mutation_kind.replace(mutation_kind);
+        let previous_mutation_kind = self.state.text_mutation_kind.replace(mutation_kind);
 
         // Restores the mutation kind when the scope ends, also by a panic of a handler.
         struct Restore<'a>(&'a Cell<TextMutationKind>, TextMutationKind);
@@ -3005,7 +3016,7 @@ impl TextBox {
             }
         }
 
-        let _restore = Restore(&self.text_mutation_kind, previous_mutation_kind);
+        let _restore = Restore(&self.state.text_mutation_kind, previous_mutation_kind);
 
         self.set_current_value(Self::text_property(), value);
     }
@@ -3089,7 +3100,7 @@ impl TextBox {
         //    This occurs after the Text property is set.
         // 2. TextChanged occurs asynchronously after text changes and the new text is rendered.
 
-        let change = self.native_text_change.borrow().as_ref()
+        let change = self.state.native_text_change.borrow().as_ref()
             .filter(|change| change.matches(previous, next)).cloned();
         let text_changing_event_args = TextChangingEventArgs::with_event(Self::text_changing_event()).with_text_change(change);
         self.raise_event(&text_changing_event_args);
@@ -3109,7 +3120,7 @@ impl TextBox {
         let text = self.text_utf16();
         let selection_start = self.caret_index();
 
-        let _change = self.im_client.begin_change();
+        let _change = self.state.im_client.begin_change();
 
         self.move_horizontal(-1, true, false, false);
 
@@ -3130,7 +3141,7 @@ impl TextBox {
             return;
         }
 
-        let _change = self.im_client.begin_change();
+        let _change = self.state.im_client.begin_change();
 
         self.set_current_value(Self::selection_start_property(), self.caret_index());
 
@@ -3148,7 +3159,7 @@ impl TextBox {
             presenter.preedit_text().is_some_and(|preedit| !preedit.is_empty())
         });
         self.pseudo_classes().set(":empty", !has_preedit && self.text().is_none_or(|text| text.is_empty()));
-        self.pseudo_classes().set(":touch-mode", self.is_in_touch_mode.get());
+        self.pseudo_classes().set(":touch-mode", self.state.is_in_touch_mode.get());
     }
 
     fn is_password_box(&self) -> bool {
@@ -3158,19 +3169,19 @@ impl TextBox {
     fn snapshot_undo_redo(&self, ignore_change_count: bool) {
         if self.is_undo_enabled()
             && (ignore_change_count
-                || !self.has_done_snapshot_once.get()
-                || self.selected_text_changes_made_since_last_undo_snapshot.get() >= MAX_CHARS_BEFORE_UNDO_SNAPSHOT)
+                || !self.state.has_done_snapshot_once.get()
+                || self.state.selected_text_changes_made_since_last_undo_snapshot.get() >= MAX_CHARS_BEFORE_UNDO_SNAPSHOT)
         {
-            self.undo_redo_helper.snapshot();
-            self.selected_text_changes_made_since_last_undo_snapshot.set(0);
-            self.has_done_snapshot_once.set(true);
+            self.state.undo_redo_helper.snapshot();
+            self.state.selected_text_changes_made_since_last_undo_snapshot.set(0);
+            self.state.has_done_snapshot_once.set(true);
         }
     }
 
     fn clear_undo_redo(&self) {
-        self.undo_redo_helper.clear();
-        self.selected_text_changes_made_since_last_undo_snapshot.set(0);
-        self.has_done_snapshot_once.set(false);
+        self.state.undo_redo_helper.clear();
+        self.state.selected_text_changes_made_since_last_undo_snapshot.set(0);
+        self.state.has_done_snapshot_once.set(false);
     }
 
     /// Undoes the first action in the undo stack.
@@ -3180,16 +3191,16 @@ impl TextBox {
             // when we call undo below.
             self.snapshot_undo_redo(true);
 
-            let _undoing_redoing = UndoingRedoing::enter(&self.is_undoing_redoing);
-            self.undo_redo_helper.undo();
+            let _undoing_redoing = UndoingRedoing::enter(&self.state.is_undoing_redoing);
+            self.state.undo_redo_helper.undo();
         }
     }
 
     /// Reapplies the first item on the redo stack.
     pub fn redo(&self) {
         if self.is_undo_enabled() && self.can_redo() {
-            let _undoing_redoing = UndoingRedoing::enter(&self.is_undoing_redoing);
-            self.undo_redo_helper.redo();
+            let _undoing_redoing = UndoingRedoing::enter(&self.state.is_undoing_redoing);
+            self.state.undo_redo_helper.redo();
         }
     }
 }

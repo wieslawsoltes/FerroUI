@@ -411,6 +411,144 @@ mod template_binds {
         }
     }
 
+    /// A brush bound to the resource `key` as an object of the place: pushed, bound, popped, as
+    /// the value of a setter or a property element is.
+    fn bound_brush(context: &Rc<XamlIlContext>, bind: Bind, key: &str) -> Ref<SolidColorBrush> {
+        let brush = SolidColorBrush::new();
+        context.push_parent(to_value(brush.clone()));
+        bind(context, brush.upcast_ref::<FerroObject>(), SolidColorBrush::color_property(), key);
+        context.pop_parent();
+        brush
+    }
+
+    fn host(color: Color) -> Ref<Border> {
+        let host = Border::new();
+        host.resources().add("accent", Some(boxed(color)));
+        host
+    }
+
+    #[test]
+    fn the_objects_of_one_parent_share_its_place_and_a_parent_pushed_between_them_is_their_anchor() {
+        for (name, bind) in BINDS {
+            let outer = host(Colors::BLUE);
+            let context = create_context(Some(TestServiceProvider::new().sp()), None, NAMESPACES);
+            context.push_parent(to_value(outer.clone()));
+            let first = bound_brush(&context, bind, "accent");
+            let second = bound_brush(&context, bind, "accent");
+            // A parent pushed between two resources is the anchor of the ones under it.
+            let inner = host(Colors::RED);
+            context.push_parent(to_value(inner.clone()));
+            let third = bound_brush(&context, bind, "accent");
+            context.pop_parent();
+            // And no longer once it is popped.
+            let fourth = bound_brush(&context, bind, "accent");
+            for (brush, color) in [(&first, Colors::BLUE), (&second, Colors::BLUE), (&third, Colors::RED), (&fourth, Colors::BLUE)] {
+                assert_eq!(brush.color(), color, "{name}");
+            }
+            // Each follows the resources of its own anchor.
+            outer.resources().set("accent", Some(boxed(Colors::GREEN)));
+            inner.resources().set("accent", Some(boxed(Colors::YELLOW)));
+            for (brush, color) in [(&first, Colors::GREEN), (&second, Colors::GREEN), (&third, Colors::YELLOW), (&fourth, Colors::GREEN)] {
+                assert_eq!(brush.color(), color, "{name}");
+            }
+        }
+    }
+
+    #[test]
+    fn a_resource_of_a_parent_dictionary_is_found_and_follows_the_theme_variant() {
+        for (name, bind) in BINDS {
+            // The resource is in a theme dictionary of the element above the anchor.
+            let themed = ResourceDictionary::new();
+            let dark = ResourceDictionary::new();
+            dark.add("accent", Some(boxed(Colors::BLUE)));
+            let light = ResourceDictionary::new();
+            light.add("accent", Some(boxed(Colors::RED)));
+            themed.add_theme_dictionary(ThemeVariant::dark(), dark);
+            themed.add_theme_dictionary(ThemeVariant::light(), light);
+            let outer = Border::new();
+            outer.resources().add_merged_dictionary(themed);
+            outer.set_value(ThemeVariant::requested_theme_variant_property(), Some(ThemeVariant::light()));
+            let anchor = Border::new();
+            outer.set_child(Some(anchor.clone().upcast()));
+
+            let context = create_context(Some(TestServiceProvider::new().sp()), None, NAMESPACES);
+            context.push_parent(to_value(anchor.clone()));
+            let brushes = [bound_brush(&context, bind, "accent"), bound_brush(&context, bind, "accent")];
+            for brush in &brushes {
+                assert_eq!(brush.color(), Colors::RED, "{name}");
+            }
+            outer.set_value(ThemeVariant::requested_theme_variant_property(), Some(ThemeVariant::dark()));
+            for brush in &brushes {
+                assert_eq!(brush.color(), Colors::BLUE, "{name}");
+            }
+        }
+    }
+
+    #[test]
+    fn theme_dictionaries_pushed_one_after_another_give_their_own_variant() {
+        for (name, bind) in BINDS {
+            let themed = ResourceDictionary::new();
+            let dark = ResourceDictionary::new();
+            dark.add("accent", Some(boxed(Colors::BLUE)));
+            dark.set_key(Some(ThemeVariant::dark()));
+            let light = ResourceDictionary::new();
+            light.add("accent", Some(boxed(Colors::RED)));
+            light.set_key(Some(ThemeVariant::light()));
+            themed.add_theme_dictionary(ThemeVariant::dark(), dark.clone());
+            themed.add_theme_dictionary(ThemeVariant::light(), light.clone());
+            let host = Border::new();
+            host.resources().add_merged_dictionary(themed);
+
+            let context = create_context(Some(TestServiceProvider::new().sp()), None, NAMESPACES);
+            context.push_parent(to_value(dark.clone()));
+            let in_dark = bound_brush(&context, bind, "accent");
+            context.pop_parent();
+            context.push_parent(to_value(light.clone()));
+            let in_light = bound_brush(&context, bind, "accent");
+            context.pop_parent();
+            assert_eq!(in_dark.color(), Colors::BLUE, "{name}");
+            assert_eq!(in_light.color(), Colors::RED, "{name}");
+        }
+    }
+
+    #[test]
+    fn a_nested_context_takes_the_parents_of_the_context_above_it_as_they_are_now() {
+        for (name, bind) in BINDS {
+            let outer_host = host(Colors::BLUE);
+            let outer = create_context(Some(TestServiceProvider::new().sp()), None, NAMESPACES);
+            outer.push_parent(to_value(outer_host.clone()));
+            // A template built inside: its own stack is empty, the anchor is above it.
+            let inner = create_context(Some(outer.clone() as Rc<dyn IServiceProvider>), None, NAMESPACES);
+            let first = bound_brush(&inner, bind, "accent");
+            // The context above changes between two resources of the one inside.
+            let other_host = host(Colors::RED);
+            outer.push_parent(to_value(other_host.clone()));
+            let second = bound_brush(&inner, bind, "accent");
+            outer.pop_parent();
+            let third = bound_brush(&inner, bind, "accent");
+            assert_eq!(first.color(), Colors::BLUE, "{name}");
+            assert_eq!(second.color(), Colors::RED, "{name}");
+            assert_eq!(third.color(), Colors::BLUE, "{name}");
+        }
+    }
+
+    #[test]
+    fn the_objects_of_one_parent_in_a_template_share_the_template_priority() {
+        for (name, bind) in BINDS {
+            let (border, context) = element(TestServiceProvider::new().in_control_template().sp());
+            border.resources().add("tint", Some(boxed(Colors::BLUE)));
+            let brushes = [bound_brush(&context, bind, "tint"), bound_brush(&context, bind, "tint")];
+            for brush in &brushes {
+                assert_eq!(brush.color(), Colors::BLUE, "{name}");
+                // A local value is above a binding of a template, and does not replace it.
+                brush.set_value(SolidColorBrush::color_property(), Colors::RED);
+                assert_eq!(brush.color(), Colors::RED, "{name}");
+                brush.clear_value(SolidColorBrush::color_property());
+                assert_eq!(brush.color(), Colors::BLUE, "{name}");
+            }
+        }
+    }
+
     #[test]
     fn a_template_binding_is_bound_as_the_statements_of_generated_code_bind_it() {
         fn direct(target: &Ref<FerroObject>, property: &'static FerroProperty, source: &'static FerroProperty) {
