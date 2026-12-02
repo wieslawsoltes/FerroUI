@@ -5,7 +5,7 @@
 use crate::{examples, map_samples, tests::start};
 use ferroui_base::Ref;
 use ferroui_controls::{Control, ToggleSwitch};
-use ferroui_controls_map::{MapControl, MapElement, TileSource};
+use ferroui_controls_map::{EmbeddedTileLoader, MapControl, MapElement, TileId, TileSource};
 use std::rc::Rc;
 
 fn page() -> Ref<Control> {
@@ -62,4 +62,20 @@ fn map_control_page_switches_between_online_and_bundled_tiles() {
     assert_eq!(toggle.is_checked(), Some(false));
     assert!(!toggle.is_enabled());
     map_samples::set_online_maps(true);
+}
+
+#[test]
+fn the_bundled_tiles_are_the_png_tiles_of_open_street_map_for_zoom_levels_0_to_2() {
+    let tiles = crate::map_tiles::OFFLINE_TILES;
+    assert_eq!(tiles.len(), 21);
+    let loader = EmbeddedTileLoader::new(tiles);
+    for zoom in 0..=2u8 {
+        for x in 0..1u32 << zoom {
+            for y in 0..1u32 << zoom {
+                let bytes = loader.get(TileId::new(zoom, x, y)).unwrap();
+                assert!(bytes.starts_with(b"\x89PNG\r\n\x1a\n"), "{zoom}/{x}/{y}");
+            }
+        }
+    }
+    assert!(loader.get(TileId::new(3, 0, 0)).is_none());
 }
