@@ -11,7 +11,7 @@ import type { RuntimeConnections, RuntimeSummary } from './runtimeConnections';
 import type { RuntimePanels } from './runtimePanels';
 import { RuntimeMcpActions } from './runtimeMcpActions';
 import type { RuntimeViewChange } from './runtimeProtocol';
-import type { AppRuntime } from './runtimeTargets';
+import type { AppRuntime, RuntimeTarget } from './runtimeTargets';
 import { workspaceViewIds } from './workspaceViews';
 
 class AppItem extends vscode.TreeItem {
@@ -44,7 +44,7 @@ export class AppSessions implements vscode.Disposable {
             this.changed.fire();
         };
         const command = (name: string, action: (session: RuntimeSummary, expectedGeneration?: number) => unknown) =>
-            vscode.commands.registerCommand(`ferroui.appSessions.${name}`, (item?: AppItem | AppRuntime) => {
+            vscode.commands.registerCommand(`ferroui.appSessions.${name}`, (item?: AppItem | RuntimeTarget) => {
                 const shown = typeof item === 'string' ? undefined : item?.session;
                 const runtime = typeof item === 'string' ? item : shown?.runtime;
                 if (!runtime) return;

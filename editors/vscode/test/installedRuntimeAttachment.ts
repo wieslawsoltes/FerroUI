@@ -82,10 +82,7 @@ export async function openInstalledRuntimeAttachment(profile: string, receipts: 
         labels.add(`Live App · ${summary.label}`);
         const show = async (runtime: AppRuntime | 'managed') => {
             const option = runtime === 'managed' ? 'option[value^="managed:"]' : `option[value=${JSON.stringify(runtime)}]`;
-            if (runtime === 'managed') {
-                await vscode.commands.executeCommand('ferroui.showAppSessions');
-                await page.getByRole('treeitem', { name: /^Release Review\./ }).click({ timeout: 12_000 });
-            } else await vscode.commands.executeCommand('ferroui.appSessions.preview', runtime);
+            await vscode.commands.executeCommand('ferroui.appSessions.preview', runtime);
             const selection = `#runtime-target:has(> ${option}:only-child)`;
             const frame = await visibleFrame(page, selection).catch(error => {
                 const active = vscode.window.tabGroups.all.flatMap(group => group.activeTab?.label ?? []);
