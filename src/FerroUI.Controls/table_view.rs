@@ -144,12 +144,12 @@ impl FerroObjectImpl for TableView {
             }
         } else if property == Self::grid_lines_visibility_property().as_property() {
             this.update_grid_lines_pseudo_classes();
-            this.update_headers_presentation();
+            this.update_presentation();
         } else if property == Self::density_property().as_property() {
             let density = this.density();
             this.pseudo_classes().set(":compact", density == TableViewDensity::Compact);
             this.pseudo_classes().set(":comfortable", density == TableViewDensity::Comfortable);
-            this.update_headers_presentation();
+            this.update_presentation();
         } else if property == Self::row_background_property().as_property()
             || property == Self::alternating_row_background_property().as_property()
         {
@@ -213,6 +213,7 @@ impl ItemsControlImpl for TableView {
         if let Some(row) = container.downcast_ref::<TableViewRow>() {
             row.set_columns(Some(this.columns()));
             row.rebuild_cells();
+            row.update_presentation_pseudo_classes(Some(this));
             this.apply_row_background(row, index);
         } else if let Some(header) = container.downcast_ref::<TableViewGroupHeader>() {
             this.prepare_group_header(header, item);
@@ -241,6 +242,7 @@ impl ItemsControlImpl for TableView {
         if let Some(row) = element.downcast_ref::<TableViewRow>() {
             row.set_columns(None);
             row.clear_cells();
+            row.update_presentation_pseudo_classes(None);
         } else if let Some(header) = element.downcast_ref::<TableViewGroupHeader>() {
             header.set_group(None, None);
             header.clear_value(ContentControl::content_property());
@@ -859,12 +861,20 @@ impl TableView {
         self.pseudo_classes().set(":noverticalgridlines", !vertical);
     }
 
-    /// Gives the headers the pseudo-classes of the presentation options.
-    fn update_headers_presentation(&self) {
-        let Some(headers_presenter) = self.headers_presenter() else { return };
-        for child in headers_presenter.children().snapshot().iter() {
-            if let Some(header) = child.downcast_ref::<TableViewColumnHeader>() {
-                header.update_presentation_pseudo_classes(Some(self));
+    /// Gives the headers, the realized rows and their cells the pseudo-classes of the
+    /// presentation options.
+    fn update_presentation(&self) {
+        if let Some(headers_presenter) = self.headers_presenter() {
+            for child in headers_presenter.children().snapshot().iter() {
+                if let Some(header) = child.downcast_ref::<TableViewColumnHeader>() {
+                    header.update_presentation_pseudo_classes(Some(self));
+                }
+            }
+        }
+        for row in self.get_realized_containers() {
+            if let Some(table_view_row) = row.downcast_ref::<TableViewRow>() {
+                table_view_row.update_presentation_pseudo_classes(Some(self));
+                table_view_row.update_cells_presentation_pseudo_classes(Some(self));
             }
         }
     }
@@ -1026,6 +1036,30 @@ impl TableView {
                 table_view_row.refresh_cell(column_index);
             }
         }
+    }
+}
+
+/// The pseudo-classes of the presentation options a row takes from its table.
+pub(crate) const ROW_PRESENTATION_PSEUDO_CLASSES: [&str; 3] = [":nohorizontalgridlines", ":compact", ":comfortable"];
+
+/// The pseudo-classes of the presentation options a cell or a column header takes from its table.
+pub(crate) const CELL_PRESENTATION_PSEUDO_CLASSES: [&str; 3] = [":noverticalgridlines", ":compact", ":comfortable"];
+
+/// Gives a column header, a row or a cell the pseudo-classes `names` of the presentation options
+/// of its table (WinUI's `GridLinesVisibility` and `Density`), or clears them without a table.
+///
+/// The styles of the control theme of the table reach only the table and the parts of its
+/// template: the rows are item containers and the cells and the headers are created by their
+/// presenters, so their own control themes style these pseudo-classes.
+pub(crate) fn set_presentation_pseudo_classes(
+    element: &StyledElement,
+    table_view: Option<&TableView>,
+    names: &[&str],
+) {
+    let classes = table_view.map(|table_view| table_view.classes());
+    let pseudo_classes = element.pseudo_classes();
+    for &name in names {
+        pseudo_classes.set(name, classes.as_ref().is_some_and(|classes| classes.contains(name)));
     }
 }
 

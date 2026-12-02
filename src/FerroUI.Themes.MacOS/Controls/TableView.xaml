@@ -26,9 +26,12 @@
   - The WinUI additions of FerroUI's TableView (docs/porting/winui-controls.md, section 10.11):
     PART_EmptyStatePresenter overlays the scroll viewer and shows EmptyTemplate while the table is
     :empty; GridLinesVisibility and Density are the pseudo-classes :nohorizontalgridlines,
-    :noverticalgridlines, :compact and :comfortable, whose styles set the borders, the minimum
-    heights and the paddings of the rows, the cells and the headers from the resources of the
-    densities. The hierarchy of WinUI's TableView has no counterpart in FerroUI's TableView.
+    :noverticalgridlines, :compact and :comfortable, which the table also gives its rows, cells
+    and headers: their control themes (TableViewRow.xaml, TableViewCell.xaml,
+    TableViewColumnHeader.xaml) set the borders, the minimum heights and the paddings from the
+    resources of the densities, as the styles of this control theme reach only the table and
+    its template, not the rows and the cells. The hierarchy of WinUI's TableView has no
+    counterpart in FerroUI's TableView.
     IsTabStop="False" (the table is a focus scope of two tab stops) is left out: FerroUI's ListBox
     keeps its own keyboard handling.
 -->
@@ -182,36 +185,6 @@
       </ControlTemplate>
     </Setter>
 
-    <!-- GridLinesVisibility (WinUI): the lines the table leaves out. -->
-    <Style Selector="^:nohorizontalgridlines">
-      <Style Selector="^ TableViewRow">
-        <Setter Property="BorderThickness" Value="0" />
-      </Style>
-    </Style>
-    <Style Selector="^:noverticalgridlines">
-      <Style Selector="^ TableViewCell">
-        <Setter Property="BorderThickness" Value="0" />
-      </Style>
-    </Style>
-    <!-- Density (WinUI): the compact and comfortable sizes of the resources. -->
-    <Style Selector="^:compact">
-      <Style Selector="^ TableViewRow">
-        <Setter Property="MinHeight" Value="{DynamicResource TableViewRowMinHeightCompact}" />
-      </Style>
-      <Style Selector="^ TableViewCell">
-        <Setter Property="MinHeight" Value="{DynamicResource TableViewRowMinHeightCompact}" />
-        <Setter Property="Padding" Value="{DynamicResource TableViewCellPaddingCompact}" />
-      </Style>
-    </Style>
-    <Style Selector="^:comfortable">
-      <Style Selector="^ TableViewRow">
-        <Setter Property="MinHeight" Value="{DynamicResource TableViewRowMinHeightComfortable}" />
-      </Style>
-      <Style Selector="^ TableViewCell">
-        <Setter Property="MinHeight" Value="{DynamicResource TableViewRowMinHeightComfortable}" />
-        <Setter Property="Padding" Value="{DynamicResource TableViewCellPaddingComfortable}" />
-      </Style>
-    </Style>
     <!-- EmptyTemplate (WinUI). -->
     <Style Selector="^:empty /template/ ContentPresenter#PART_EmptyStatePresenter">
       <Setter Property="IsVisible" Value="True" />
