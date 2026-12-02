@@ -1,7 +1,8 @@
 //! The bindings of the Fluent dock theme follow the models without the tables of types
 //! (`ferroui-base/type-tables` off, which these tests are built without; #1549, item 2): the
 //! active tool of a tool dock (`ToolControl.xaml`, the tab strip's
-//! `SelectedItem="{Binding ActiveDockable, Mode=TwoWay}"`) and the pinned dock of a root dock
+//! `SelectedItem="{Binding ActiveDockable, Mode=TwoWay}"` and the content's
+//! `DataContext="{Binding ActiveDockable}"`) and the pinned dock of a root dock
 //! (`PinnedDockControl.xaml`, `Content="{Binding PinnedDock}"`).
 use crate::DockFluentTheme;
 use ferrodock_ferro::controls::{DockableControl, PinnedDockControl, ToolControl, ToolTabStrip};
@@ -156,6 +157,13 @@ fn the_active_tool_follows_the_tool_dock() {
         };
         if dockable_of(strip.selected_item()).map(|d| d.id()).as_deref() != Some("second") {
             return Err(format!("the tab switch did not reach the tab strip: {}", state()));
+        }
+        // The content follows too (`DataContext="{Binding ActiveDockable}"` of the dockable
+        // control in `PART_Border`, #1568). A binding of the data context reads the data context
+        // of the parent; once the store had stopped and started it again, the rest of its path had
+        // no source and the content kept the first tool.
+        if dockable_of(dockable.data_context()).map(|d| d.id()).as_deref() != Some("second") {
+            return Err(format!("the tab switch did not reach the content: {}", state()));
         }
         Ok(())
     });
