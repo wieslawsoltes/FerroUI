@@ -141,7 +141,7 @@ ferroui_base::ferro_thread_local! {
 
 /// Whether `uri` is at the callback address: the same address, or below it, ignoring the case of
 /// the scheme and the host.
-fn is_callback(uri: &str, callback: &str) -> bool {
+pub(crate) fn is_callback(uri: &str, callback: &str) -> bool {
     let normalize = |text: &str| -> String {
         match text.split_once("://") {
             Some((scheme, rest)) => {
@@ -254,6 +254,71 @@ impl WebAuthenticationBroker {
         ));
         flow.tokens.set((starting, completed, initialized));
         FLOWS.with(|flows| flows.borrow_mut().push(flow));
+        task
+    }
+
+    /// Whether the platform has a sign-in session of its own for
+    /// [`authenticate_with_system_session_async`](Self::authenticate_with_system_session_async):
+    /// `ASWebAuthenticationSession` on macOS and iOS, a Custom Tab on Android, a popup window in
+    /// the browser.
+    pub fn is_system_session_available() -> bool {
+        crate::engines::has_system_authentication()
+    }
+
+    /// Signs in through the platform's own session (the system browser with its saved sign-ins,
+    /// which the application cannot read), and on a platform without one through
+    /// [`authenticate_async`](Self::authenticate_async).
+    ///
+    /// - macOS and iOS: `ASWebAuthenticationSession`. A callback with a scheme of its own is
+    ///   caught by the session; an `https` callback needs macOS 14.4 or iOS 17.4 and an
+    ///   associated domain of the application.
+    /// - Android: a Custom Tab. The callback comes back as an activation of the application, so
+    ///   its activity declares an intent filter for the callback address; returning to the
+    ///   application without it is the user's cancel.
+    /// - Browser: a popup window; the callback is an address of the application's own origin,
+    ///   where the popup can be read again.
+    pub fn authenticate_with_system_session_async(
+        request_uri: &str,
+        callback_uri: &str,
+    ) -> Shared<WebAuthenticationResult> {
+        use crate::engines::SystemAuthenticationOutcome as Outcome;
+        let (sender, task) = Shared::channel();
+        let sender = Rc::new(RefCell::new(Some(sender)));
+        let answer = sender.clone();
+        let started = crate::engines::authenticate_in_system_session(
+            request_uri,
+            callback_uri,
+            Box::new(move |outcome| {
+                let Some(sender) = answer.borrow_mut().take() else {
+                    return;
+                };
+                sender.send(match outcome {
+                    Outcome::Callback(uri) => WebAuthenticationResult {
+                        response_status: WebAuthenticationStatus::Success,
+                        response_data: uri,
+                        response_error_detail: None,
+                    },
+                    Outcome::Canceled => WebAuthenticationResult::cancel(),
+                    Outcome::Failed(detail) => WebAuthenticationResult::error(detail),
+                });
+            }),
+        );
+        if started.is_err() {
+            let sender = sender.borrow_mut().take();
+            if let Some(sender) = sender {
+                let fallback = Self::authenticate_async(request_uri, callback_uri);
+                // Dropping the handle lets the task run on.
+                drop(
+                    ferroui_base::threading::Dispatcher::ui_thread().spawn_local(async move {
+                        sender.send(
+                            fallback
+                                .await
+                                .unwrap_or_else(|_| WebAuthenticationResult::cancel()),
+                        );
+                    }),
+                );
+            }
+        }
         task
     }
 

@@ -1,12 +1,24 @@
 package org.ferroui.webview;
 
 import android.annotation.SuppressLint;
+import android.app.Activity;
+import android.content.ActivityNotFoundException;
 import android.content.Context;
+import android.content.ContextWrapper;
+import android.content.Intent;
 import android.graphics.Bitmap;
+import android.graphics.Canvas;
+import android.graphics.Rect;
+import android.net.Uri;
 import android.net.http.SslError;
+import android.os.Build;
+import android.os.Bundle;
 import android.os.Handler;
 import android.os.Looper;
+import android.os.Message;
+import android.view.PixelCopy;
 import android.view.View;
+import android.view.Window;
 import android.webkit.JavascriptInterface;
 import android.webkit.SslErrorHandler;
 import android.webkit.WebBackForwardList;
@@ -16,6 +28,10 @@ import android.webkit.WebResourceRequest;
 import android.webkit.WebSettings;
 import android.webkit.WebView;
 import android.webkit.WebViewClient;
+import java.io.ByteArrayOutputStream;
+import java.util.HashMap;
+import java.util.Map;
+import java.util.concurrent.Executor;
 import org.ferroui.android.NativeCallback;
 
 /** The system web view of one web view control; every method runs on the main thread. */
@@ -31,6 +47,12 @@ public final class WebViewEngine {
     private static final int TITLE_CHANGED = 4;
     private static final int WEB_MESSAGE = 5;
     private static final int SCRIPT_COMPLETED = 6;
+    private static final int STATUS_TEXT = 7;
+    private static final int NEW_WINDOW = 8;
+    private static final int SNAPSHOT_COMPLETED = 9;
+
+    /** The extra that makes a browser show an address as a Custom Tab, without a session. */
+    private static final String CUSTOM_TABS_SESSION = "android.support.customtabs.extra.SESSION";
 
     private final WebView view;
     private final Handler main = new Handler(Looper.getMainLooper());
@@ -39,6 +61,7 @@ public final class WebViewEngine {
     private long nextNavigation = 1;
     private long navigation;
     private boolean isCompleted = true;
+    private final Map<Long, byte[]> snapshots = new HashMap<>();
 
     @SuppressLint({"SetJavaScriptEnabled", "AddJavascriptInterface"})
     public WebViewEngine(Context context, long owner, String documentScript) {
@@ -50,6 +73,9 @@ public final class WebViewEngine {
         settings.setDomStorageEnabled(true);
         settings.setAllowFileAccess(false);
         settings.setAllowContentAccess(false);
+        // Requests for new windows reach onCreateWindow, which opens none of its own.
+        settings.setSupportMultipleWindows(true);
+        settings.setJavaScriptCanOpenWindowsAutomatically(true);
         view.addJavascriptInterface(new Host(), "ferrouiWebViewHost");
         view.setWebViewClient(new Client());
         view.setWebChromeClient(new ChromeClient());
@@ -132,9 +158,146 @@ public final class WebViewEngine {
         view.evaluateJavascript(script, null);
     }
 
+    /**
+     * Takes a PNG snapshot of the visible part of the view: copied from the window's surface by
+     * PixelCopy where the system has it (Android 8), else drawn into a bitmap. The image is then
+     * taken by {@link #takeSnapshot}.
+     */
+    public void snapshot(final long id) {
+        int width = view.getWidth();
+        int height = view.getHeight();
+        if (width <= 0 || height <= 0) {
+            finishSnapshot(id, null, "the web view has no size");
+            return;
+        }
+        final Bitmap bitmap = Bitmap.createBitmap(width, height, Bitmap.Config.ARGB_8888);
+        Window window = windowOf(view.getContext());
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O && window != null && view.isAttachedToWindow()) {
+            int[] location = new int[2];
+            view.getLocationInWindow(location);
+            Rect area = new Rect(location[0], location[1], location[0] + width, location[1] + height);
+            try {
+                PixelCopy.request(window, area, bitmap, result -> {
+                    if (result == PixelCopy.SUCCESS) {
+                        encodeSnapshot(id, bitmap);
+                    } else {
+                        finishSnapshot(id, null, "PixelCopy failed with " + result);
+                    }
+                }, main);
+                return;
+            } catch (IllegalArgumentException error) {
+                // The window has no surface yet: drawn below.
+            }
+        }
+        view.draw(new Canvas(bitmap));
+        encodeSnapshot(id, bitmap);
+    }
+
+    /** The image of a finished snapshot, once. */
+    public byte[] takeSnapshot(long id) {
+        return snapshots.remove(id);
+    }
+
+    private void encodeSnapshot(final long id, final Bitmap bitmap) {
+        new Thread(() -> {
+            ByteArrayOutputStream stream = new ByteArrayOutputStream();
+            boolean isEncoded = bitmap.compress(Bitmap.CompressFormat.PNG, 100, stream);
+            bitmap.recycle();
+            final byte[] bytes = isEncoded ? stream.toByteArray() : null;
+            main.post(() -> finishSnapshot(id, bytes, isEncoded ? null : "the snapshot could not be encoded"));
+        }, "ferroui-webview-snapshot").start();
+    }
+
+    private void finishSnapshot(long id, byte[] bytes, String error) {
+        if (owner == 0) {
+            return;
+        }
+        if (bytes != null) {
+            snapshots.put(id, bytes);
+        }
+        NativeCallback.invoke(owner, SNAPSHOT_COMPLETED, id, 0, bytes != null, false, error, null);
+    }
+
+    private static Window windowOf(Context context) {
+        while (context instanceof ContextWrapper) {
+            if (context instanceof Activity) {
+                return ((Activity) context).getWindow();
+            }
+            context = ((ContextWrapper) context).getBaseContext();
+        }
+        return null;
+    }
+
+    /**
+     * Whether the proxy of the web views can be set: {@code androidx.webkit} is in the application
+     * and the system web view supports {@code PROXY_OVERRIDE}.
+     */
+    public static boolean hasProxyOverride() {
+        try {
+            Class<?> feature = Class.forName("androidx.webkit.WebViewFeature");
+            Object isSupported = feature.getMethod("isFeatureSupported", String.class).invoke(null, "PROXY_OVERRIDE");
+            return Boolean.TRUE.equals(isSupported);
+        } catch (ReflectiveOperationException | RuntimeException | LinkageError error) {
+            return false;
+        }
+    }
+
+    /**
+     * Sets the proxy of every web view of the process ({@code ProxyController} of
+     * {@code androidx.webkit}, reached by reflection so that the class has no dependency on it).
+     * Returns false where it is not available.
+     */
+    public static boolean setProxy(String rule, String[] bypassRules) {
+        if (!hasProxyOverride()) {
+            return false;
+        }
+        try {
+            Class<?> builderClass = Class.forName("androidx.webkit.ProxyConfig$Builder");
+            Object builder = builderClass.getConstructor().newInstance();
+            builderClass.getMethod("addProxyRule", String.class).invoke(builder, rule);
+            for (String bypass : bypassRules) {
+                builderClass.getMethod("addBypassRule", String.class).invoke(builder, bypass);
+            }
+            Object config = builderClass.getMethod("build").invoke(builder);
+            Class<?> configClass = Class.forName("androidx.webkit.ProxyConfig");
+            Class<?> controllerClass = Class.forName("androidx.webkit.ProxyController");
+            Object controller = controllerClass.getMethod("getInstance").invoke(null);
+            Executor direct = Runnable::run;
+            Runnable done = () -> { };
+            controllerClass
+                    .getMethod("setProxyOverride", configClass, Executor.class, Runnable.class)
+                    .invoke(controller, config, direct, done);
+            return true;
+        } catch (ReflectiveOperationException | RuntimeException | LinkageError error) {
+            return false;
+        }
+    }
+
+    /**
+     * Opens an address in a Custom Tab of the default browser (the session extra without a
+     * session, so no library is needed). The sign-in comes back as an activation of the
+     * application at its callback address.
+     */
+    public static boolean openCustomTab(Context context, String uri) {
+        Intent intent = new Intent(Intent.ACTION_VIEW, Uri.parse(uri));
+        Bundle extras = new Bundle();
+        extras.putBinder(CUSTOM_TABS_SESSION, null);
+        intent.putExtras(extras);
+        if (!(context instanceof Activity)) {
+            intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+        }
+        try {
+            context.startActivity(intent);
+            return true;
+        } catch (ActivityNotFoundException | SecurityException error) {
+            return false;
+        }
+    }
+
     /** After this no callback reaches the owner. */
     public void close() {
         owner = 0;
+        snapshots.clear();
         main.removeCallbacksAndMessages(null);
         view.stopLoading();
         view.setWebViewClient(new WebViewClient());
@@ -158,6 +321,16 @@ public final class WebViewEngine {
     }
 
     private final class Host {
+        @JavascriptInterface
+        public void status(final String text) {
+            // Called on a thread of the web view.
+            main.post(() -> {
+                if (owner != 0) {
+                    NativeCallback.invoke(owner, STATUS_TEXT, 0, 0, false, false, text == null ? "" : text, null);
+                }
+            });
+        }
+
         @JavascriptInterface
         public void postMessage(final String json) {
             // Called on a thread of the web view.
@@ -224,6 +397,46 @@ public final class WebViewEngine {
     }
 
     private final class ChromeClient extends WebChromeClient {
+        /**
+         * A request for a new window: its address is read by a web view that loads nothing, and
+         * reported; no window is opened (the control decides).
+         */
+        @Override
+        public boolean onCreateWindow(WebView webView, boolean isDialog, final boolean isUserGesture, Message result) {
+            final WebView reader = new WebView(webView.getContext());
+            reader.setWebViewClient(new WebViewClient() {
+                private boolean isReported;
+
+                private boolean report(String uri) {
+                    if (!isReported) {
+                        isReported = true;
+                        main.post(() -> {
+                            if (owner != 0 && uri != null) {
+                                NativeCallback.invoke(owner, NEW_WINDOW, 0, 0, isUserGesture, false, uri, null);
+                            }
+                            reader.destroy();
+                        });
+                    }
+                    return true;
+                }
+
+                @Override
+                public boolean shouldOverrideUrlLoading(WebView view, WebResourceRequest request) {
+                    return report(request.getUrl().toString());
+                }
+
+                @Override
+                public void onPageStarted(WebView view, String url, Bitmap favicon) {
+                    view.stopLoading();
+                    report(url);
+                }
+            });
+            WebView.WebViewTransport transport = (WebView.WebViewTransport) result.obj;
+            transport.setWebView(reader);
+            result.sendToTarget();
+            return true;
+        }
+
         @Override
         public void onReceivedTitle(WebView webView, String title) {
             if (owner != 0) {

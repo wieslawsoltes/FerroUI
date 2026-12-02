@@ -4,11 +4,15 @@
 //! interface. For a page from an address the browser reports only that a load ended: not its
 //! errors, its navigations inside the frame, its title or its history, and scripts and messages
 //! are refused.
+//!
+//! A document given as text also reports the link under the pointer as the status text, and its
+//! requests for new windows (links with a target and `window.open`), which open nothing of their
+//! own. Sign-in runs in a popup window of the browser ([`authenticate`]).
 
-use super::bridge;
+use super::{bridge, SystemAuthenticationCompletion, SystemAuthenticationOutcome};
 use crate::engine::{
     CoreWebView2WebErrorStatus, IWebViewEngine, IWebViewEngineEvents, IWebViewEngineFactory, ScriptCompletion,
-    WebViewError, WebViewNavigation,
+    WebViewCapabilities, WebViewError, WebViewNavigation,
 };
 use ferroui_base::threading::{Dispatcher, DispatcherPriority};
 use ferroui_browser::JsObjectControlHandle;
@@ -32,6 +36,8 @@ extern "C" {
         on_message: &Closure<dyn FnMut(String)>,
         on_result: &Closure<dyn FnMut(f64, String)>,
         on_title: &Closure<dyn FnMut(String)>,
+        on_status: &Closure<dyn FnMut(String)>,
+        on_new_window: &Closure<dyn FnMut(String, bool)>,
     ) -> WebFrame;
     #[wasm_bindgen(method, getter)]
     fn element(this: &WebFrame) -> JsValue;
@@ -49,6 +55,34 @@ extern "C" {
     fn close(this: &WebFrame);
     #[wasm_bindgen(js_name = frameBridge)]
     fn frame_bridge() -> String;
+    #[wasm_bindgen(js_name = openAuthentication)]
+    fn open_authentication(request_uri: &str, callback_uri: &str, done: &JsValue) -> bool;
+}
+
+/// Starts a sign-in in a popup window; see `openAuthentication` in `browser.js`.
+pub(super) fn authenticate(
+    request_uri: &str,
+    callback_uri: &str,
+    completion: SystemAuthenticationCompletion,
+) -> Result<(), WebViewError> {
+    let completion = Rc::new(RefCell::new(Some(completion)));
+    let answer = completion.clone();
+    let done = Closure::once_into_js(move |kind: u32, text: String| {
+        if let Some(completion) = answer.borrow_mut().take() {
+            completion(if kind == 0 {
+                SystemAuthenticationOutcome::Callback(text)
+            } else {
+                SystemAuthenticationOutcome::Canceled
+            });
+        }
+    });
+    if open_authentication(request_uri, callback_uri, &done) {
+        Ok(())
+    } else {
+        // Not called: the closure is freed with the page.
+        completion.borrow_mut().take();
+        Err(WebViewError::Unavailable("the browser blocked the sign-in window".to_owned()))
+    }
 }
 
 struct State {
@@ -90,6 +124,8 @@ struct BrowserEngine {
     _on_message: Closure<dyn FnMut(String)>,
     _on_result: Closure<dyn FnMut(f64, String)>,
     _on_title: Closure<dyn FnMut(String)>,
+    _on_status: Closure<dyn FnMut(String)>,
+    _on_new_window: Closure<dyn FnMut(String, bool)>,
 }
 
 impl IWebViewEngine for BrowserEngine {
@@ -154,6 +190,19 @@ impl IWebViewEngine for BrowserEngine {
             self.frame.post_message(json);
         }
     }
+
+    fn capabilities(&self) -> WebViewCapabilities {
+        factory_capabilities()
+    }
+}
+
+/// The status text and new-window requests, for documents given as text.
+fn factory_capabilities() -> WebViewCapabilities {
+    WebViewCapabilities {
+        status_text: true,
+        new_window_requests: true,
+        ..WebViewCapabilities::default()
+    }
 }
 
 impl Drop for BrowserEngine {
@@ -166,6 +215,10 @@ impl Drop for BrowserEngine {
 pub(super) struct BrowserEngineFactory;
 
 impl IWebViewEngineFactory for BrowserEngineFactory {
+    fn capabilities(&self) -> WebViewCapabilities {
+        factory_capabilities()
+    }
+
     fn create(
         &self,
         _parent: Rc<dyn IPlatformHandle>,
@@ -206,7 +259,24 @@ impl IWebViewEngineFactory for BrowserEngineFactory {
             title_state.events.document_title_changed(&title);
         });
 
-        let frame = WebFrame::new(&document_script, &on_load, &on_message, &on_result, &on_title);
+        let status_state = state.clone();
+        let on_status = Closure::<dyn FnMut(String)>::new(move |text: String| {
+            status_state.events.status_text_changed(&text);
+        });
+        let window_state = state.clone();
+        let on_new_window = Closure::<dyn FnMut(String, bool)>::new(move |uri: String, is_user_initiated: bool| {
+            window_state.events.new_window_requested(&uri, is_user_initiated);
+        });
+
+        let frame = WebFrame::new(
+            &document_script,
+            &on_load,
+            &on_message,
+            &on_result,
+            &on_title,
+            &on_status,
+            &on_new_window,
+        );
         let control = Rc::new(JsObjectControlHandle::new(frame.element()));
         let is_closed = Rc::new(Cell::new(false));
         let engine = Rc::new(BrowserEngine {
@@ -219,6 +289,8 @@ impl IWebViewEngineFactory for BrowserEngineFactory {
             _on_message: on_message,
             _on_result: on_result,
             _on_title: on_title,
+            _on_status: on_status,
+            _on_new_window: on_new_window,
         });
         Dispatcher::ui_thread().post_local(
             move || {
