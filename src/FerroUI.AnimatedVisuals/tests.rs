@@ -272,8 +272,13 @@ fn the_player_plays_pauses_resumes_seeks_and_stops() {
     assert_eq!(player.progress(), paused);
     player.resume();
     assert!(!player.is_paused());
+    // SetProgress shows the frame and ends the play (WinUI).
     player.set_progress(0.6);
     assert_eq!(player.progress(), 0.6);
+    assert!(!player.is_playing());
+    assert!(play.is_completed(), "setting the progress ends the play");
+    // Stop shows the start of the play and ends it.
+    let play = player.play_async(0.25, 0.75, false);
     player.stop();
     assert!(!player.is_playing());
     assert_eq!(player.progress(), 0.25);
@@ -282,4 +287,22 @@ fn the_player_plays_pauses_resumes_seeks_and_stops() {
     let first = player.play_async(0.0, 1.0, true);
     let second = player.play_async(0.0, 1.0, true);
     assert!(first.is_completed() && !second.is_completed());
+}
+
+#[test]
+fn a_document_is_compiled_once_into_composition_visuals() {
+    let fixture = crate::visual_tests::Fixture::new();
+    let source = LottieVisualSource::from_json(MOVING_RECT).unwrap();
+    let visual = source.try_create_animated_visual(fixture.compositor()).expect("a compiled visual");
+    assert_eq!(visual.size(), Size::new(100.0, 50.0));
+    assert_eq!(visual.duration(), Duration::from_secs(2));
+    // The root, the segment, the layer and its group, and the shape visuals of the fill and the
+    // stroke: built once, the move is an animation of the layer's offset.
+    let root = visual.root_visual();
+    assert!(crate::visual_tests::count_visuals(&root) >= 5, "{}", crate::visual_tests::count_visuals(&root));
+    fixture.services.run_jobs();
+    // A source that failed to load has no visual.
+    let broken = LottieVisualSource::new();
+    let _ = broken.set_json("{");
+    assert!(broken.try_create_animated_visual(fixture.compositor()).is_none());
 }
