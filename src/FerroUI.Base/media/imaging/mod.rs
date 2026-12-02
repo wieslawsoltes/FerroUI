@@ -19,6 +19,7 @@ pub(crate) mod pixel_format_transcoder;
 mod pixel_format_writer;
 mod png_bitmap_encoder_options;
 mod render_target_bitmap;
+mod vector_images;
 mod writeable_bitmap;
 
 pub use bitmap::Bitmap;
@@ -30,6 +31,7 @@ pub use i_bitmap::IBitmap;
 pub use jpeg_bitmap_encoder_options::JpegBitmapEncoderOptions;
 pub use png_bitmap_encoder_options::{CompressionLevel, PngBitmapEncoderOptions};
 pub use render_target_bitmap::RenderTargetBitmap;
+pub use vector_images::{VectorImageDecoder, VectorImages, MAX_VECTOR_IMAGE_BYTES};
 pub use writeable_bitmap::WriteableBitmap;
 
 #[cfg(test)]

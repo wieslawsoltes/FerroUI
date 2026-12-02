@@ -48,10 +48,12 @@ fn image_page_preserves_all_six_compositions_and_marks_unavailable_decoders() {
         let image = root.get_control::<Image>(name);
         assert_eq!((image.width(), image.height()), (164.0, 164.0));
     }
-    assert!(root.get_control::<Image>("SvgImage").source().is_none());
-    let svg = root.get_control::<TextBlock>("SvgImageDiagnostic");
-    assert!(svg.is_visible());
-    assert!(svg.text().unwrap().contains("MirrorPCConsent.svg"));
+    // The SVG image is decoded as vectors (no renderer is needed to decode it), at the size of
+    // the document's view box.
+    let svg = root.get_control::<Image>("SvgImage").source().expect("the SVG image");
+    assert_eq!(svg.size(), ferroui_base::Size::new(328.0, 164.0));
+    assert!(svg.as_any().downcast_ref::<ferroui_media_svg::SvgImage>().is_some());
+    assert!(!root.get_control::<TextBlock>("SvgImageDiagnostic").is_visible());
     for name in ["GifAutoPreview", "GifPausedPreview", "GifManualPreview"] {
         assert_eq!(root.get_control::<Image>(name).height(), 40.0);
     }
