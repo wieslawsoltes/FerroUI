@@ -36,7 +36,14 @@ export async function verifyInstalledStageKeyboard(page: Page, workspace: vscode
         });
         if (reader) {
             const name = ['Keyboard input for Desktop'];
-            if (reader.hearFocus) await reader.hearFocus(name, () => keyboard.focus());
+            if (reader.name === 'VoiceOver') {
+                await interact.focus();
+                await reader.hear(name, async () => {
+                    await reader.press('Tab');
+                    await until(() => keyboard.evaluate(button => button === button.ownerDocument.activeElement), 5_000);
+                    await reader.reportFocus();
+                });
+            } else if (reader.hearFocus) await reader.hearFocus(name, () => keyboard.focus());
             else {
                 await keyboard.focus();
                 await reader.hear(name, () => reader.reportFocus());

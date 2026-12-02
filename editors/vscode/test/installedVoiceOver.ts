@@ -14,7 +14,7 @@ const keys: Record<InstalledKey, string> = {
 interface VoiceOver {
     start(options: { timeout: number; capture: boolean }): Promise<void>;
     stop(): Promise<void>;
-    capture(action: () => Promise<void>, options: { capture: boolean }): Promise<{ spokenPhrase: string }>;
+    capture(action: () => Promise<void>, options: { capture: boolean }): Promise<{ spokenPhrase: string; itemText: string }>;
 }
 
 export async function macScreenReader(page: Page, codePid: number): Promise<InstalledScreenReader> {
@@ -32,6 +32,24 @@ export async function macScreenReader(page: Page, codePid: number): Promise<Inst
 end tell`;
         await exec('/usr/bin/osascript', ['-e', script], { timeout: 8000 });
     };
+    const voiceOverCommand = async (command: string) => {
+        const script = `tell application "VoiceOver"
+    with transaction
+        ${command}
+    end transaction
+end tell`;
+        return (await exec('/usr/bin/osascript', ['-e', script], { timeout: 8000 })).stdout.trim();
+    };
+    async function hear(terms: readonly string[], action: () => Promise<void>): Promise<void> {
+        await send();
+        const { spokenPhrase, itemText } = await voiceOver.capture(action, { capture: true });
+        const speech = spokenPhrase.toLowerCase().replace(/\s+/g, ' ').replace(/\b(stepper|incrementor)\b/g, 'spin button');
+        if (!terms.every(term => speech.includes(term.toLowerCase()))) {
+            const lastPhrase = await voiceOverCommand('return content of last phrase').catch(error => String(error));
+            assert.fail(`VoiceOver expected ${terms.join(', ')}. Spoken phrase: ${spokenPhrase}. Cursor: ${itemText}. Last phrase: ${lastPhrase}`);
+        }
+        console.log(`Installed VoiceOver heard ${terms.join(', ')}.`);
+    }
 
     const start = () => voiceOver.start({ timeout: 30_000, capture: false });
     try { await start(); }
@@ -40,8 +58,11 @@ end tell`;
         await start();
     }
     try {
+        await voiceOverCommand('set enabled of caption window to true');
         await page.bringToFront();
-        await send();
+        await hear(['FerroUI voice calibration'], async () => {
+            await voiceOverCommand('output "FerroUI voice calibration"');
+        });
     } catch (error) {
         await voiceOver.stop();
         throw error;
@@ -53,21 +74,10 @@ end tell`;
         press: key => send(`key code ${keys[key]}`),
         async reportFocus() {
             await send();
-            await exec('/usr/bin/osascript', ['-e', `tell application "VoiceOver"
-    with transaction
-        tell commander to perform command "describe item with keyboard focus"
-    end transaction
-end tell`], { timeout: 8000 });
+            await voiceOverCommand('tell commander to perform command "move voiceover cursor to keyboard focus"');
+            await voiceOverCommand('tell commander to perform command "describe item with keyboard focus"');
         },
-        async hear(terms, action) {
-            await send();
-            const { spokenPhrase } = await voiceOver.capture(action, { capture: true });
-            const speech = spokenPhrase.toLowerCase().replace(/\s+/g, ' ').replace(/\b(stepper|incrementor)\b/g, 'spin button');
-            for (const term of terms) {
-                assert.ok(speech.includes(term.toLowerCase()), `VoiceOver expected ${term}. Spoken phrase: ${spokenPhrase}`);
-            }
-            console.log(`Installed VoiceOver heard ${terms.join(', ')}.`);
-        },
+        hear,
         close: () => voiceOver.stop(),
     };
 }

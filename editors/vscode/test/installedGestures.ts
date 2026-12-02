@@ -23,6 +23,7 @@ export async function verifyInstalledGestures(workspace: vscode.WorkspaceFolder,
     const workbench = await openWorkbench(profile);
     const script = process.env.FERROUI_TEST_WINDOWS_POINTER_SCRIPT;
     const nvda = process.env.FERROUI_TEST_INSTALLED_NVDA;
+    const voiceOver = process.env.FERROUI_TEST_INSTALLED_VOICEOVER === '1';
     const full = mode === 'full';
     let native: Awaited<ReturnType<typeof windowsPointer>> | undefined;
     try {
@@ -30,16 +31,18 @@ export async function verifyInstalledGestures(workspace: vscode.WorkspaceFolder,
             native = await windowsPointer(workbench.page, await workbench.processId(), script);
             console.log('Installed gestures are using Windows desktop mouse and keyboard events.');
         }
-        const pointer = native ?? rendererPointer(workbench.page);
-        if (full) await verifyInstalledOutlineScroll(workbench.page, workspace, pointer);
-        for (const name of ['PlacementWorkbench.xaml', 'placement_workbench.rs']) {
-            const uri = vscode.Uri.joinPath(workspace.uri, name);
-            try { await verifyPlacement(workbench.page, await vscode.workspace.openTextDocument(uri), pointer, full, full && !native); }
-            catch (error) { throw new Error('Installed placement failed for ' + name + '\n' + String(error), { cause: error }); }
-            const tabs = vscode.window.tabGroups.all.flatMap(group => group.tabs).filter(tab => tab.label.endsWith(name));
-            await vscode.window.tabGroups.close(tabs);
-            const routes = full ? 'mouse and destination-picker placement' : 'cross-view mouse placement';
-            console.log(`Installed ${routes}, exact Undo and Escape passed for ${name}`);
+        if (!voiceOver) {
+            const pointer = native ?? rendererPointer(workbench.page);
+            if (full) await verifyInstalledOutlineScroll(workbench.page, workspace, pointer);
+            for (const name of ['PlacementWorkbench.xaml', 'placement_workbench.rs']) {
+                const uri = vscode.Uri.joinPath(workspace.uri, name);
+                try { await verifyPlacement(workbench.page, await vscode.workspace.openTextDocument(uri), pointer, full, full && !native); }
+                catch (error) { throw new Error('Installed placement failed for ' + name + '\n' + String(error), { cause: error }); }
+                const tabs = vscode.window.tabGroups.all.flatMap(group => group.tabs).filter(tab => tab.label.endsWith(name));
+                await vscode.window.tabGroups.close(tabs);
+                const routes = full ? 'mouse and destination-picker placement' : 'cross-view mouse placement';
+                console.log(`Installed ${routes}, exact Undo and Escape passed for ${name}`);
+            }
         }
         if (full) {
             let reader: InstalledScreenReader | undefined;
@@ -53,14 +56,14 @@ export async function verifyInstalledGestures(workspace: vscode.WorkspaceFolder,
             } else if (FERROUI_TEST_ORCA_PROFILE && FERROUI_TEST_ORCA_CUSTOMIZATION) {
                 reader = await linuxScreenReader(workbench.page, FERROUI_TEST_ORCA_PROFILE, FERROUI_TEST_ORCA_CUSTOMIZATION,
                     await workbench.processId());
-            } else if (process.env.FERROUI_TEST_INSTALLED_VOICEOVER === '1') {
+            } else if (voiceOver) {
                 reader = await macScreenReader(workbench.page, await workbench.processId());
             }
             try {
                 await verifyInstalledStageKeyboard(workbench.page, workspace, reader);
                 await verifyInstalledTimelineKeyboard(workbench.page, workspace, reader);
             } finally { await reader?.close(); }
-            await verifyInstalledPrototype(workbench.page, workspace);
+            if (!voiceOver) await verifyInstalledPrototype(workbench.page, workspace);
         }
     } finally {
         try { await native?.close(); }
