@@ -35,6 +35,11 @@ compiler = ["dep:ferroui-build-scan", "dep:syn", "dep:quote"]
 emitter = ["runtime", "compiler", "ferroui-base/compiler-metadata"]
 # Exposes the test framework fixture (`ferroui_markup_xaml_loader::testing`) to dependent crates.
 testing = []
+# The run-time loader names the crate to add when a document names a built-in type of a crate the
+# process does not link (#1285), as the build-time compiler always does. For tools that load documents
+# written for other applications, such as the designer. Applications leave it off, so they do not link
+# the table of built-in names (about 36 KB).
+built-in-type-hints = ["runtime"]
 
 [dependencies]
 xamlx = { workspace = true, features = ["testing"] }

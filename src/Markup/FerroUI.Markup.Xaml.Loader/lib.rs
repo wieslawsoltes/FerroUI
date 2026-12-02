@@ -28,9 +28,10 @@ pub mod parsers;
 #[cfg(all(debug_assertions, feature = "hot-reload"))]
 pub mod binding_capture;
 
-/// Which built-in crate a type is in, for the errors of the build-time compiler. Never compiled into
-/// the run-time loader, so no application links the table.
-#[cfg(any(feature = "compiler", test))]
+/// Which built-in crate a type is in, for the errors of the build-time compiler and, with the
+/// feature `built-in-type-hints`, of the run-time loader. Without that feature the run-time loader
+/// does not compile it, so no application links the table.
+#[cfg(any(feature = "compiler", feature = "built-in-type-hints", test))]
 mod built_in_types;
 
 /// The run-time back end: the run-time type system and the AST interpreter.
