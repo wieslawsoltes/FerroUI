@@ -2729,6 +2729,8 @@ dependencies = [
  "ferroui-base",
  "ferroui-build-scan",
  "ferroui-controls",
+ "ferroui-markup-xaml",
+ "ferroui-markup-xaml-loader",
  "ferroui-reactive",
  "ferroui-reactiveui",
  "ferroui-splat",
