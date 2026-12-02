@@ -104,17 +104,6 @@
       </ControlTemplate>
     </Setter>
 
-    <!-- Density (WinUI): the theme draws no grid lines, so GridLinesVisibility changes nothing. -->
-    <Style Selector="^:compact">
-      <Style Selector="^ TableViewRow">
-        <Setter Property="Padding" Value="2,0" />
-      </Style>
-    </Style>
-    <Style Selector="^:comfortable">
-      <Style Selector="^ TableViewRow">
-        <Setter Property="Padding" Value="2,4" />
-      </Style>
-    </Style>
     <!-- EmptyTemplate (WinUI). -->
     <Style Selector="^:empty /template/ ContentPresenter#PART_EmptyStatePresenter">
       <Setter Property="IsVisible" Value="True" />
