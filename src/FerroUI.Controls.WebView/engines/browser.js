@@ -9,7 +9,7 @@ const SANDBOX = "allow-scripts allow-forms allow-popups";
 const PROBE_MILLISECONDS = 1000;
 
 export class WebFrame {
-    constructor(bridgeScript, onLoad, onMessage, onResult, onTitle) {
+    constructor(bridgeScript, onLoad, onMessage, onResult, onTitle, onStatus, onNewWindow) {
         this.bridgeScript = bridgeScript;
         this.onResult = onResult;
         this.hasBridge = false;
@@ -43,6 +43,10 @@ export class WebFrame {
                 onResult(data.id, String(data.text));
             } else if (data.type === "title") {
                 onTitle(String(data.title));
+            } else if (data.type === "status") {
+                onStatus(String(data.text));
+            } else if (data.type === "newWindow") {
+                onNewWindow(String(data.uri), data.isUserInitiated === true);
             }
         };
         this.frame.addEventListener("load", this.loadListener);
@@ -149,6 +153,61 @@ export function frameBridge() {
         "title();var t=document.querySelector('title');" +
         "if(t)new MutationObserver(title).observe(t,{childList:true,characterData:true,subtree:true});" +
         "});" +
+        // The link under the pointer, and links and window.open that ask for a new window: the
+        // frame opens no window of the browser, the application decides.
+        "var last='';var status=function(text){if(text!==last){last=text;send({type:'status',text:text});}};" +
+        "var link=function(node){while(node&&!((node.tagName==='A'||node.tagName==='AREA')&&typeof node.href==='string'&&node.href))node=node.parentElement;return node;};" +
+        "document.addEventListener('mouseover',function(e){var a=link(e.target);status(a?a.href:'');},true);" +
+        "document.addEventListener('mouseout',function(e){if(!e.relatedTarget)status('');},true);" +
+        "document.addEventListener('click',function(e){var a=link(e.target);if(!a)return;" +
+        "var t=(a.getAttribute('target')||'').toLowerCase();" +
+        "if(t&&t!=='_self'&&t!=='_parent'&&t!=='_top'){e.preventDefault();" +
+        "send({type:'newWindow',uri:a.href,isUserInitiated:true});}},true);" +
+        "window.open=function(uri){send({type:'newWindow',uri:uri?String(new URL(String(uri),document.baseURI)):''," +
+        "isUserInitiated:!!(navigator.userActivation&&navigator.userActivation.isActive)});return null;};" +
         "send({type:'ready',title:document.title});" +
         "})();";
+}
+
+// Signs in in a popup window of the browser: it ends when the popup is at the callback address
+// (an address of the application's own origin, where the popup can be read again), with
+// `done(0, address)`, or when the user closes it, with `done(1, "")`. Returns false when the
+// browser blocked the popup.
+export function openAuthentication(requestUri, callbackUri, done) {
+    let target;
+    try {
+        target = new URL(callbackUri, window.location.href);
+    } catch (error) {
+        return false;
+    }
+    const popup = window.open(requestUri, "ferrouiSignIn", "popup,width=480,height=640");
+    if (!popup) {
+        return false;
+    }
+    const base = target.pathname.replace(/\/$/, "");
+    const timer = setInterval(() => {
+        if (popup.closed) {
+            clearInterval(timer);
+            done(1, "");
+            return;
+        }
+        let href;
+        try {
+            // Throws while the popup shows a page of another origin.
+            href = popup.location.href;
+        } catch (error) {
+            return;
+        }
+        if (!href || href === "about:blank") {
+            return;
+        }
+        const at = new URL(href);
+        const path = at.pathname.replace(/\/$/, "");
+        if (at.origin === target.origin && (path === base || path.startsWith(base + "/"))) {
+            clearInterval(timer);
+            popup.close();
+            done(0, href);
+        }
+    }, 200);
+    return true;
 }

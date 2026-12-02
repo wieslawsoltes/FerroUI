@@ -73,7 +73,9 @@ impl WebViewDiagnostics {
 
     /// The status matrix of a platform: the control and its messaging, the cross-platform layer
     /// (cancellation reports, re-hosting, the dialog and the broker), and what each engine does
-    /// for the airspace modes, snapshots, status text and proxies.
+    /// for the airspace modes, snapshots, status text, proxies, new-window requests and the
+    /// sign-in session of the system. `Implemented` means written against the platform's API;
+    /// runs on each platform are recorded with the validation of #555.
     pub fn platform_status(platform: WebViewPlatform) -> Vec<WebViewFeatureStatus> {
         let common = [
             row(
@@ -110,24 +112,37 @@ impl WebViewDiagnostics {
                     "a FerroUI window with a web view",
                 ),
                 row(
-                    "airspace: GpuSurface, Offscreen",
+                    "system sign-in session",
                     NotImplemented,
-                    "falls back to Embedded",
+                    "authenticate_with_system_session_async uses the web dialog",
                 ),
                 row(
-                    "snapshots",
-                    NotImplemented,
-                    "CapturePreview of WebView2 is not wired yet",
+                    "airspace: GpuSurface",
+                    Partial,
+                    "a composition controller renders into a DirectComposition visual of the host \
+                     window and takes the forwarded mouse; FerroUI content does not draw over it \
+                     until the window's own composition tree takes that visual",
                 ),
+                row(
+                    "airspace: Offscreen",
+                    NotImplemented,
+                    "falls back to Embedded; a CPU copy of the frames is not used",
+                ),
+                row("snapshots", Implemented, "CapturePreview as PNG"),
                 row(
                     "status text",
-                    NotImplemented,
-                    "StatusBarTextChanged of WebView2 is not wired yet",
+                    Implemented,
+                    "StatusBarTextChanged of ICoreWebView2_12 (runtime 1.0.1185 and later)",
                 ),
                 row(
                     "per-instance proxy",
-                    NotImplemented,
-                    "the --proxy-server argument of the environment is not wired yet",
+                    Implemented,
+                    "--proxy-server in the environment options, with a profile folder per proxy",
+                ),
+                row(
+                    "new-window requests",
+                    Implemented,
+                    "NewWindowRequested, handled: WebView2 opens no window of its own",
                 ),
             ],
             WebViewPlatform::MacOS => &[
@@ -137,52 +152,73 @@ impl WebViewDiagnostics {
                     "a FerroUI window with a web view",
                 ),
                 row(
-                    "airspace: GpuSurface, Offscreen",
-                    NotImplemented,
-                    "falls back to Embedded",
+                    "system sign-in session",
+                    Implemented,
+                    "ASWebAuthenticationSession; an https callback needs macOS 14.4",
                 ),
                 row(
-                    "snapshots",
+                    "airspace: GpuSurface",
                     NotImplemented,
-                    "takeSnapshotWithConfiguration is not wired yet",
+                    "falls back to Embedded: WKWebView's layer is composed by Core Animation above \
+                     the FerroUI layer, and the window's layer tree has no slot for a layer under \
+                     FerroUI content yet",
                 ),
+                row(
+                    "airspace: Offscreen",
+                    NotImplemented,
+                    "falls back to Embedded; a CPU copy of the frames is not used",
+                ),
+                row("snapshots", Implemented, "takeSnapshotWithConfiguration as PNG"),
                 row(
                     "status text",
-                    NotApplicable,
-                    "WKWebView reports no status text",
+                    Partial,
+                    "the link under the pointer, reported by a script: WKWebView reports no \
+                     status text",
                 ),
                 row(
                     "per-instance proxy",
-                    NotImplemented,
-                    "proxyConfigurations of the data store (macOS 14) is not wired yet",
+                    Implemented,
+                    "proxyConfigurations of a data store per identifier (macOS 14 and later; \
+                     ignored before)",
                 ),
+                row("new-window requests", Implemented, "WKUIDelegate createWebView"),
             ],
             WebViewPlatform::IOS => &[
                 row(
                     "web dialog and authentication broker",
                     Partial,
-                    "the broker runs in a web view; ASWebAuthenticationSession is not used yet",
+                    "the broker runs in a web view; the system session is the better choice",
                 ),
                 row(
-                    "airspace: GpuSurface, Offscreen",
-                    NotImplemented,
-                    "falls back to Embedded",
+                    "system sign-in session",
+                    Implemented,
+                    "ASWebAuthenticationSession; an https callback needs iOS 17.4",
                 ),
                 row(
-                    "snapshots",
+                    "airspace: GpuSurface",
                     NotImplemented,
-                    "takeSnapshotWithConfiguration is not wired yet",
+                    "falls back to Embedded: WKWebView's layer is composed by Core Animation above \
+                     the FerroUI layer, and the window's layer tree has no slot for a layer under \
+                     FerroUI content yet",
                 ),
+                row(
+                    "airspace: Offscreen",
+                    NotImplemented,
+                    "falls back to Embedded; a CPU copy of the frames is not used",
+                ),
+                row("snapshots", Implemented, "takeSnapshotWithConfiguration as PNG"),
                 row(
                     "status text",
-                    NotApplicable,
-                    "WKWebView reports no status text",
+                    Partial,
+                    "the link under a pointer (trackpad or mouse), reported by a script",
                 ),
                 row(
                     "per-instance proxy",
-                    NotImplemented,
-                    "proxyConfigurations of the data store (iOS 17) is not wired yet",
+                    Implemented,
+                    "proxyConfigurations of a data store per identifier (iOS 17 and later; \
+                     ignored before)",
                 ),
+                row("new-window requests", Implemented, "WKUIDelegate createWebView"),
             ],
             WebViewPlatform::Linux => &[
                 row(
@@ -191,63 +227,108 @@ impl WebViewDiagnostics {
                     "a FerroUI window with a web view (X11)",
                 ),
                 row(
-                    "airspace: GpuSurface, Offscreen",
+                    "system sign-in session",
                     NotImplemented,
-                    "falls back to Embedded",
+                    "authenticate_with_system_session_async uses the web dialog",
+                ),
+                row(
+                    "airspace: GpuSurface",
+                    NotImplemented,
+                    "falls back to Embedded: the page is a GTK window embedded by its XID, which \
+                     X11 does not compose into the FerroUI surface",
+                ),
+                row(
+                    "airspace: Offscreen",
+                    NotImplemented,
+                    "falls back to Embedded; a CPU copy of the frames is not used",
                 ),
                 row(
                     "snapshots",
-                    NotImplemented,
-                    "webkit_web_view_get_snapshot is not wired yet",
+                    Implemented,
+                    "webkit_web_view_get_snapshot, encoded as PNG by cairo",
                 ),
                 row(
                     "status text",
-                    NotImplemented,
-                    "mouse-target-changed of WebKitGTK is not wired yet",
+                    Implemented,
+                    "the link of mouse-target-changed",
                 ),
                 row(
                     "per-instance proxy",
-                    NotImplemented,
-                    "the proxy settings of the network session are not wired yet",
+                    Implemented,
+                    "a web context of its own with custom network proxy settings",
+                ),
+                row(
+                    "new-window requests",
+                    Implemented,
+                    "the create signal, answered without a view",
                 ),
             ],
             WebViewPlatform::Android => &[
                 row(
                     "web dialog and authentication broker",
                     Partial,
-                    "the broker runs in a web view; Custom Tabs are not used",
+                    "the broker runs in a web view; the system session is the better choice",
                 ),
                 row(
-                    "airspace: GpuSurface, Offscreen",
+                    "system sign-in session",
+                    Implemented,
+                    "a Custom Tab; the callback comes back as an activation, so the application \
+                     declares an intent filter for it",
+                ),
+                row(
+                    "airspace: GpuSurface",
                     NotImplemented,
-                    "falls back to Embedded",
+                    "falls back to Embedded: android.webkit.WebView draws in the view hierarchy, \
+                     and rendering it into a SurfaceControl or VirtualDisplay surface that \
+                     FerroUI composes is not done yet",
+                ),
+                row(
+                    "airspace: Offscreen",
+                    NotImplemented,
+                    "falls back to Embedded; a CPU copy of the frames is not used",
                 ),
                 row(
                     "snapshots",
-                    NotApplicable,
-                    "NativeWebView has none on Android",
+                    Implemented,
+                    "PixelCopy of the window (Android 8), else the view drawn into a bitmap",
                 ),
                 row(
                     "status text",
-                    NotApplicable,
-                    "android.webkit.WebView reports no status text",
+                    Partial,
+                    "the link under a pointer (mouse or stylus), reported by a script",
                 ),
                 row(
                     "per-instance proxy",
-                    NotApplicable,
-                    "the proxy of android.webkit is per process",
+                    Partial,
+                    "ProxyController of androidx.webkit when the application has it; it applies \
+                     to every web view of the process",
+                ),
+                row(
+                    "new-window requests",
+                    Implemented,
+                    "onCreateWindow, answered with a web view that only reads the address",
                 ),
             ],
             WebViewPlatform::Browser => &[
                 row(
                     "web dialog and authentication broker",
                     NotApplicable,
-                    "the page is the browser's; a popup of the browser would be used",
+                    "the page is the browser's; the system session is a popup of the browser",
                 ),
                 row(
-                    "airspace: GpuSurface, Offscreen",
+                    "system sign-in session",
+                    Implemented,
+                    "a popup window, read again at a callback of the application's own origin",
+                ),
+                row(
+                    "airspace: GpuSurface",
                     NotApplicable,
-                    "an iframe over the canvas",
+                    "an iframe over the canvas, composed by the browser",
+                ),
+                row(
+                    "airspace: Offscreen",
+                    NotApplicable,
+                    "a cross-origin frame cannot be drawn",
                 ),
                 row(
                     "snapshots",
@@ -256,10 +337,15 @@ impl WebViewDiagnostics {
                 ),
                 row(
                     "status text",
-                    NotApplicable,
-                    "an iframe reports no status text",
+                    Partial,
+                    "the link under the pointer, for documents given as text",
                 ),
                 row("per-instance proxy", NotApplicable, "the browser's network"),
+                row(
+                    "new-window requests",
+                    Partial,
+                    "links with a target and window.open, for documents given as text",
+                ),
             ],
         };
         common.into_iter().chain(specific.iter().copied()).collect()
@@ -285,7 +371,11 @@ mod tests {
                 "snapshots",
                 "status text",
                 "per-instance proxy",
+                "new-window requests",
                 "web dialog and authentication broker",
+                "system sign-in session",
+                "airspace: GpuSurface",
+                "airspace: Offscreen",
             ] {
                 assert!(
                     rows.iter().any(|r| r.feature == feature),
@@ -295,5 +385,39 @@ mod tests {
             assert!(rows.iter().all(|r| !r.note.is_empty()));
         }
         assert!(WebViewDiagnostics::current_platform().is_some());
+    }
+
+    /// The table states what the engine of this platform says it can do.
+    #[test]
+    fn the_table_of_this_platform_matches_its_engine() {
+        let (Some(platform), Some(factory)) = (
+            WebViewDiagnostics::current_platform(),
+            crate::engines::default_factory(),
+        ) else {
+            return;
+        };
+        let capabilities = factory.capabilities();
+        let rows = WebViewDiagnostics::platform_status(platform);
+        let is_available = |feature: &str| {
+            rows.iter()
+                .find(|row| row.feature == feature)
+                .is_some_and(|row| matches!(row.state, Implemented | Partial))
+        };
+        assert_eq!(is_available("snapshots"), capabilities.snapshot);
+        assert_eq!(is_available("status text"), capabilities.status_text);
+        assert_eq!(
+            is_available("new-window requests"),
+            capabilities.new_window_requests
+        );
+        assert_eq!(
+            is_available("airspace: GpuSurface"),
+            capabilities
+                .airspace_modes
+                .contains(&crate::WebViewAirspaceMode::GpuSurface)
+        );
+        assert_eq!(
+            is_available("system sign-in session"),
+            crate::engines::has_system_authentication()
+        );
     }
 }
