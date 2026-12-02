@@ -1246,6 +1246,48 @@ fn bitmap_cache_renders_the_subtree_once_and_redraws_from_the_layer() {
     assert!(s.server_visual(&control).cache().is_none());
 }
 
+#[test]
+fn a_bitmap_cache_is_rendered_again_when_its_root_changes_what_the_layer_holds() {
+    use crate::media::{BitmapCache, CacheMode, IEffect, ImmutableBlurEffect};
+
+    let s = CompositorCanvas::new();
+    let log = s.render_interface.log().clone();
+    let (control, _child) = decorator_with_child();
+    control.set_cache_mode(BitmapCache::new().upcast::<CacheMode>());
+    s.canvas.add(&control);
+    s.run_jobs();
+    assert_eq!(1, log.count("DrawRectangle Red"), "{:?}", log.entries());
+    log.clear();
+
+    // The effect of the root is applied inside the layer: a new effect renders the subtree
+    // into the layer again, with the effect around it.
+    let effect: Rc<dyn IEffect> = Rc::new(ImmutableBlurEffect::new(4.0));
+    control.set_effect(Some(effect));
+    s.run_jobs();
+    assert_eq!(1, log.count("DrawRectangle Red"), "{:?}", log.entries());
+    assert_eq!(1, log.entries().iter().filter(|e| e.starts_with("PushEffect")).count(), "{:?}", log.entries());
+    log.clear();
+
+    // Removing it renders the layer again without it.
+    control.set_effect(None);
+    s.run_jobs();
+    assert_eq!(1, log.count("DrawRectangle Red"), "{:?}", log.entries());
+    assert!(!log.entries().iter().any(|e| e.starts_with("PushEffect")), "{:?}", log.entries());
+    log.clear();
+
+    // The opacity mask of the root is in the layer as well.
+    control.set_opacity_mask(Some(Brushes::green()));
+    s.run_jobs();
+    assert_eq!(1, log.count("DrawRectangle Red"), "{:?}", log.entries());
+    assert!(log.entries().iter().any(|e| e.starts_with("PushOpacityMask")), "{:?}", log.entries());
+    log.clear();
+
+    // Opacity is applied when the layer is drawn: the layer is not rendered again.
+    control.set_opacity(0.5);
+    s.run_jobs();
+    assert_eq!(0, log.count("DrawRectangle Red"), "{:?}", log.entries());
+}
+
 // --- other visual classes ------------------------------------------------------------
 
 #[test]
