@@ -48,7 +48,7 @@
       "Disposable": 1,
       "Encoding": 1,
       "EventHandler": 1,
-      "ExpressionParseException": 2,
+      "ExpressionParseException": 1,
       "FerroInternalException": 1,
       "GregorianCalendar": 1,
       "IServiceProvider": 1,
@@ -134,6 +134,9 @@
     },
     "ferroui-markup": {
       "Version": 1
+    },
+    "ferroui-markup-syntax": {
+      "ExpressionParseException": 1
     },
     "ferroui-markup-xaml": {
       "XamlLoadException": 1

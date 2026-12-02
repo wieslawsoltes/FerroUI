@@ -1,0 +1,8 @@
+{
+  "name": "ferroui-macos-screen-reader-test",
+  "private": true,
+  "dependencies": {
+    "@guidepup/guidepup": "0.40.0",
+    "@guidepup/setup": "0.29.3"
+  }
+}

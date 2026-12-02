@@ -66,6 +66,8 @@
 extern crate self as ferroui_view;
 
 mod animation;
+#[cfg(feature = "behaviors")]
+pub mod behavior;
 pub mod async_data;
 pub mod builder;
 mod component_host;
@@ -77,6 +79,7 @@ pub mod error_boundary;
 mod extras;
 pub mod hooks;
 pub mod hot;
+mod image;
 pub mod inspect;
 mod model_binding;
 mod mount;
@@ -87,7 +90,12 @@ mod resources;
 pub mod router;
 mod rust_paths;
 mod style;
+mod style_resources;
+mod table_columns;
 mod template;
+#[cfg(feature = "treedatagrid")]
+mod tree_data_grid_columns;
+mod visual_states;
 mod theme;
 mod values;
 pub mod xaml;
@@ -114,6 +122,8 @@ pub mod generated {
 }
 
 pub use builder::{Bind, Builder, El, ElementBuilder, FromValue, IntoProp, IntoValue, TypedProperty, ViewClass};
+#[doc(hidden)]
+pub use ferroui_base::diagnostics::{RsxSourceInfo, RsxSourceLocation};
 pub use control_flow::{dynamic, for_each, show, show_else, NodeRef};
 pub use diagnostics::{clear_diagnostics_handler, set_diagnostics_handler, Diagnostic};
 pub use element::{rerender, ComponentElement, Element, IntoChild, IntoChildren, IntoElement, Key};
@@ -122,6 +132,7 @@ pub use hooks::{
     use_data_context, use_data_context_value, use_effect, use_effect_with, use_hook, use_memo, use_parent_control,
     use_parent_property, use_resource, use_resource_as, use_signal, use_theme_resource, use_theme_variant,
 };
+pub use image::{asset_image, embedded_image};
 pub use animation::{
     animation, ms, transition, transition_eased, transitions, use_animation, AnimationBuilder, KeyFrameBuilder,
     Transitionable,
@@ -134,6 +145,7 @@ pub use style::{
     any, any_of, is_type, nesting, of, parse_selector, style, style_of, AnySelector, IntoSelector, StyleBuilder,
     TypedSelector,
 };
+pub use visual_states::{set_visual_state, visual_state, visual_state_group, ViewState, ViewStateGroup};
 pub use inspect::{inspector, mounted_trees, InstanceKind, InstanceNode, MountedTree, PropertyInfo};
 #[cfg(feature = "desktop-platform")]
 pub use inspect::{attach_inspector, open_inspector};
@@ -141,6 +153,15 @@ pub use model_binding::{BindableTo, ModelBinding, ModelProperty, ReadOnlyModelPr
 pub use mount::{view_stats, ViewStats};
 pub use path_data::{path_data, PathBuilder, PathData};
 pub use template::template;
+#[doc(hidden)]
+pub use template::template_with_editor_source;
+pub use table_columns::{TableViewColumnBuilder, table_column, table_columns};
+#[cfg(feature = "treedatagrid")]
+pub use tree_data_grid_columns::{
+    TreeDataGridColumnBuilder, tree_data_grid_check_box_column, tree_data_grid_columns,
+    tree_data_grid_expander_column, tree_data_grid_row_header_column, tree_data_grid_template_column,
+    tree_data_grid_text_column,
+};
 pub use theme::{
     control_template, control_template_with, control_theme, control_theme_of, resource_dictionary, ControlThemeBuilder,
     ResourceDictionaryBuilder,
@@ -167,7 +188,7 @@ pub use reactive::{
 #[cfg(feature = "desktop-platform")]
 pub use app::{launch, launch_themed, launch_with, mount_window, open_window};
 
-pub use ferroui_view_macros::{component, path, rsx, Route, ViewModel};
+pub use ferroui_view_macros::{component, path, rsx, template, Route, ViewModel};
 
 /// What the expansion of `#[derive(ViewModel)]` names.
 #[doc(hidden)]
@@ -184,7 +205,9 @@ pub mod __path {
 
 /// Everything an application written with the builders or the macro uses.
 pub mod prelude {
+    pub use crate::{table_column, table_columns};
     pub use crate::generated::builders::*;
+    pub use crate::{set_visual_state, visual_state, visual_state_group, ViewState, ViewStateGroup};
     #[cfg(feature = "color-picker")]
     pub use crate::generated::color_picker::*;
     #[cfg(feature = "dialogs")]
@@ -197,6 +220,11 @@ pub mod prelude {
     pub use crate::generated::repeater::*;
     #[cfg(feature = "treedatagrid")]
     pub use crate::generated::treedatagrid::*;
+    #[cfg(feature = "treedatagrid")]
+    pub use crate::{
+        tree_data_grid_check_box_column, tree_data_grid_columns, tree_data_grid_expander_column,
+        tree_data_grid_row_header_column, tree_data_grid_template_column, tree_data_grid_text_column,
+    };
     pub use crate::{
         animation, batch, component, dynamic, effect, for_each, memo, ms, on_cleanup, provide_context, rerender, rsx, show,
         show_else, style, transition, transitions, use_animation, use_resource, use_resource_as, use_theme_variant,

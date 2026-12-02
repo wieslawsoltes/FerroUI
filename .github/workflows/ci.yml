@@ -322,7 +322,7 @@ jobs:
           workspaces: ". -> target/api-gate/target-current"
           save-if: ${{ github.ref == 'refs/heads/main' }}
           cache-on-failure: true
-      - name: Documentation of 0.5.0
+      - name: Document the published API baseline
         if: steps.changes.outputs.run == 'true' && steps.baseline-cache.outputs.cache-hit != 'true'
         run: python3 scripts/api-gate/semver_checks.py --fetch --baseline-only
       - uses: actions/cache/save@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.3.0
@@ -330,7 +330,7 @@ jobs:
         with:
           path: target/api-gate/baseline
           key: ${{ steps.baseline.outputs.key }}
-      - name: Signatures against 0.5.0
+      - name: Compare published signatures
         if: steps.changes.outputs.run == 'true'
         run: python3 scripts/api-gate/semver_checks.py --fetch
 
@@ -811,7 +811,16 @@ jobs:
           FERROUI_SMOKE_EXIT_MS: 120000
           RUST_BACKTRACE: 1
         run: |
-          cargo build --locked -p control-catalog-desktop
+          build_log="$RUNNER_TEMP/control-catalog-build.log"
+          if ! cargo build --locked -p control-catalog-desktop 2>&1 | tee "$build_log"; then
+            # A failed release-asset redirect can make the binding fall back to a Skia source build.
+            if ! grep -Fq 'DOWNLOAD AND INSTALL FAILED' "$build_log" ||
+               ! grep -Fq 'The requested URL returned error: 618' "$build_log"; then
+              exit 1
+            fi
+            echo '::warning::The Skia binary download returned HTTP 618. Retrying the catalog build once.'
+            cargo build --locked -p control-catalog-desktop
+          fi
           result=0
           for mode in software angle; do
             echo "::group::The catalog with the rendering mode $mode"

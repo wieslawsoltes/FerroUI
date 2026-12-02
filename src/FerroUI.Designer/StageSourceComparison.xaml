@@ -1,0 +1,19 @@
+<Grid xmlns="https://github.com/ferroui" RowDefinitions="Auto,*" Background="{DynamicResource DesignerChromeBrush}">
+  <Border Padding="12,8" BorderBrush="{DynamicResource DesignerBorderBrush}" BorderThickness="0,0,0,1">
+    <Grid ColumnDefinitions="220,Auto,*" ColumnSpacing="8">
+      <TextBox Name="StageSourceReference" Text="HEAD" ToolTip.Tip="Local Git branch, tag, or commit" AutomationProperties.Name="Git reference" />
+      <Button Name="CompareStageSource" Grid.Column="1" Classes="designer-icon-button" ToolTip.Tip="Compare stage source" AutomationProperties.Name="Compare stage source" />
+      <TextBlock Name="StageSourceStatus" Grid.Column="2" VerticalAlignment="Center" TextWrapping="Wrap" />
+    </Grid>
+  </Border>
+  <Grid Grid.Row="1" ColumnDefinitions="*,*" ColumnSpacing="12" Margin="12">
+    <Grid RowDefinitions="Auto,*" RowSpacing="6">
+      <TextBlock Name="StageSourceOriginalTitle" Text="Git source" FontWeight="SemiBold" />
+      <TextBox Name="StageSourceOriginal" Grid.Row="1" IsReadOnly="True" AcceptsReturn="True" FontFamily="monospace" TextWrapping="NoWrap" VerticalContentAlignment="Top" ScrollViewer.HorizontalScrollBarVisibility="Auto" ScrollViewer.VerticalScrollBarVisibility="Auto" AutomationProperties.Name="Git source" />
+    </Grid>
+    <Grid Grid.Column="1" RowDefinitions="Auto,*" RowSpacing="6">
+      <TextBlock Text="Stage source" FontWeight="SemiBold" />
+      <TextBox Name="StageSourceCurrent" Grid.Row="1" IsReadOnly="True" AcceptsReturn="True" FontFamily="monospace" TextWrapping="NoWrap" VerticalContentAlignment="Top" ScrollViewer.HorizontalScrollBarVisibility="Auto" ScrollViewer.VerticalScrollBarVisibility="Auto" AutomationProperties.Name="Stage source" />
+    </Grid>
+  </Grid>
+</Grid>

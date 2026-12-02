@@ -55,10 +55,14 @@
 //!   of the scan (the signatures of the handlers of an `x:Class` type).
 
 mod constants;
+mod class_registration;
+mod authored;
 mod declarations;
 mod modules;
 mod source;
 mod tokens;
+
+pub use class_registration::{ClassRegistration, DeclarationList, RegisteredMethod, class_registration, rust_identifier};
 
 #[cfg(test)]
 mod tests;
@@ -70,7 +74,7 @@ use std::path::PathBuf;
 use proc_macro2::TokenTree;
 
 use crate::model::{
-    AccessorModel, AliasModel, AssemblyModel, AttributeModel, AttributeValueModel, CallableModel, CastModel, EnumMemberModel, ExportModel, GenericModel,
+    AccessorModel, AliasModel, AssemblyModel, AttributeModel, AttributeValueModel, CallableModel, CastModel, EnumMemberModel, GenericModel,
     HandleModel, MacroModel, MemberModel, ParameterModel, PropertyModel, RegisteredKind, RegisteredModel, RegistrationModel, RustType, TypeKind, TypeModel,
     ValueTypeModel, XmlnsDefinitionModel, XmlnsPrefixModel,
 };
@@ -82,6 +86,21 @@ use declarations::{
 use modules::{Modules, Target};
 use source::{Located, Site, Source, Text};
 use tokens::{pieces, plain_path, text_of, text_of_pieces, tokens_of, Tokens};
+
+fn framework_text(path: &[String]) -> Option<&'static str> {
+    if path.first()?.as_str() != "ferroui_base" {
+        return None;
+    }
+    match path {
+        [.., name] if name == "FERRO_XML_NAMESPACE" => Some(crate::FERRO_XML_NAMESPACE),
+        [.., owner, name] if owner == "MarkupAssembly" => match name.as_str() {
+            "CREATE_SOURCE_INFO" => Some(crate::CREATE_SOURCE_INFO),
+            "USE_COMPILED_BINDINGS_BY_DEFAULT" => Some(crate::USE_COMPILED_BINDINGS_BY_DEFAULT),
+            _ => None,
+        },
+        _ => None,
+    }
+}
 
 /// The names of the declaration macros: the macros whose invocations are counted
 /// ([`ScannedFile::invocations`]) and read.
@@ -413,6 +432,8 @@ pub struct Scan {
     /// The names and the string literals of the code; empty unless the options asked for them
     /// ([`ScanOptions::source_references`]).
     pub references: SourceReferences,
+    authored_definitions: Vec<crate::authored_symbols::AuthoredDefinition>,
+    authored_assembly: Option<crate::authored_symbols::AuthoredAssembly>,
     modules: Modules,
 }
 
@@ -549,6 +570,16 @@ fn dereferenced_call(tokens: &[TokenTree]) -> Option<Vec<String>> {
 /// Scans the crate `options` describes. The scan does not fail: what it cannot read is in
 /// the diagnostics of the result.
 pub fn scan_crate(options: &ScanOptions) -> Scan {
+    scan(options, false)
+}
+
+/// Scans a crate and retains source locations for its authored XAML types and properties.
+/// Read the locations through [`Scan::authored_symbols`].
+pub fn scan_crate_with_authored_symbols(options: &ScanOptions) -> Scan {
+    scan(options, true)
+}
+
+fn scan(options: &ScanOptions, capture_definitions: bool) -> Scan {
     let mut source = Source::read(options);
     let declarations = std::mem::take(&mut source.declarations);
     let mut builder = Builder {
@@ -556,6 +587,9 @@ pub fn scan_crate(options: &ScanOptions) -> Scan {
         model: AssemblyModel::new(options.assembly_name.as_deref().unwrap_or(""), &options.crate_name),
         index: BTreeMap::new(),
         files: Vec::new(),
+        authored_definitions: Vec::new(),
+        authored_assembly: None,
+        capture_definitions,
         reported: BTreeSet::new(),
         statistics: Statistics::default(),
     };
@@ -628,6 +662,9 @@ struct Builder {
     index: BTreeMap<String, usize>,
     /// The file each type of the model is declared in, by the index of the type.
     files: Vec<usize>,
+    authored_definitions: Vec<crate::authored_symbols::AuthoredDefinition>,
+    authored_assembly: Option<crate::authored_symbols::AuthoredAssembly>,
+    capture_definitions: bool,
     /// The unresolved paths already reported, by file, line and path.
     reported: BTreeSet<(usize, usize, String)>,
     statistics: Statistics,
@@ -728,7 +765,14 @@ impl Builder {
         type_.object_model = true;
         type_.cfg = site.cfg.clone();
         type_.base = base.map(|base| self.rust_type(base, site, None));
+        let index = self.model.types.len();
         self.add_type(type_, site);
+        let kind = if kind == TypeKind::Static {
+            crate::authored_symbols::DeclarationKind::Static
+        } else {
+            crate::authored_symbols::DeclarationKind::Class
+        };
+        self.record_definition(index, site, kind, name, None, None);
     }
 
     /// The types whose runtime type is implemented by hand: a class when the type
@@ -792,12 +836,14 @@ impl Builder {
     }
 
     fn markup_type(&mut self, kind: TypeKind, type_: &Tokens, is_dyn: bool, name: Option<&str>, body: &MarkupBody, site: &Site) {
+        let origin = crate::authored_symbols::DeclarationKind::MarkupType;
+        let written = text_of(type_);
         // The metadata of a static type that owns attached properties belongs to its
         // runtime type (`type_info: X`).
         if let Some(type_info) = &body.type_info {
             if let Some(index) = plain_path(type_info).filter(|path| path.len() == 1).and_then(|path| self.find_declared(site, &path[0])) {
                 let self_type = self.model.types[index].rust_path.text.clone();
-                self.apply_markup(index, body, site, &self_type);
+                self.apply_markup(index, body, site, &self_type, (origin, &written));
                 return;
             }
         }
@@ -812,7 +858,8 @@ impl Builder {
         model.cfg = site.cfg.clone();
         let index = self.model.types.len();
         self.add_type(model, site);
-        self.apply_markup(index, body, site, &self_type);
+        self.record_definition(index, site, origin, &written, None, None);
+        self.apply_markup(index, body, site, &self_type, (origin, &written));
     }
 
     fn markup_enum(&mut self, name: &str, flags: bool, members: &[EnumMember], body: &MarkupBody, site: &Site) {
@@ -867,7 +914,9 @@ impl Builder {
         let self_type = model.rust_path.text.clone();
         let index = self.model.types.len();
         self.add_type(model, site);
-        self.apply_markup(index, body, site, &self_type);
+        let origin = crate::authored_symbols::DeclarationKind::MarkupEnum;
+        self.record_definition(index, site, origin, name, None, None);
+        self.apply_markup(index, body, site, &self_type, (origin, name));
     }
 
     fn class_info(&mut self, name: &str, new: Option<&[TokenTree]>, interfaces: &[Tokens], markup: Option<&MarkupBody>, site: &Site) {
@@ -885,12 +934,15 @@ impl Builder {
         self.model.types[index].interfaces.extend(interfaces);
         if let Some(markup) = markup {
             self.model.types[index].class_markup = true;
-            self.apply_markup(index, markup, site, &self_type);
+            self.apply_markup(index, markup, site, &self_type, (crate::authored_symbols::DeclarationKind::ClassInfo, name));
         }
     }
 
     /// Adds the parts of markup metadata to the type `index`.
-    fn apply_markup(&mut self, index: usize, body: &MarkupBody, site: &Site, self_type: &str) {
+    fn apply_markup(&mut self, index: usize, body: &MarkupBody, site: &Site, self_type: &str, origin: (crate::authored_symbols::DeclarationKind, &str)) {
+        for property in &body.properties {
+            self.record_definition(index, site, origin.0, origin.1, Some(&property.name), None);
+        }
         let self_type = Some(self_type);
         let handles = self.rust_types(&body.handles, site, self_type);
         let interfaces = self.rust_types(&body.interfaces, site, self_type);
@@ -1076,6 +1128,8 @@ impl Builder {
                     self.source.diagnostic(Severity::Warning, codes::REGISTRATION, &site, message);
                 }
             }
+            self.record_definition(index, &site, crate::authored_symbols::DeclarationKind::Registered, owner,
+                Some(&accessor.name), model.name.as_deref());
             self.model.types[index].registered.push(model);
         }
     }
@@ -1223,17 +1277,7 @@ impl Builder {
                 let value = match self.source.modules.resolve(module, segments) {
                     Some(Target::Item { module, name, rest }) if rest.is_empty() => self.source.constants.get(&(module, name)).cloned(),
                     Some(Target::Item { name, rest, .. }) if rest.len() == 1 => self.source.associated_constants.get(&(name, rest[0].clone())).cloned(),
-                    Some(Target::External(segments)) if segments.first().map(String::as_str) == Some("ferroui_base") => {
-                        let last: Vec<&str> = segments.iter().rev().take(2).map(String::as_str).collect();
-                        match last.as_slice() {
-                            ["FERRO_XML_NAMESPACE", ..] => Some(crate::FERRO_XML_NAMESPACE.to_string()),
-                            ["CREATE_SOURCE_INFO", "MarkupAssembly"] => Some(crate::CREATE_SOURCE_INFO.to_string()),
-                            ["USE_COMPILED_BINDINGS_BY_DEFAULT", "MarkupAssembly"] => {
-                                Some(crate::USE_COMPILED_BINDINGS_BY_DEFAULT.to_string())
-                            }
-                            _ => None,
-                        }
-                    }
+                    Some(Target::External(segments)) => framework_text(&segments).map(str::to_owned),
                     _ => None,
                 };
                 value.ok_or(written)
@@ -1291,6 +1335,9 @@ impl Builder {
         let prefixes = self.text_pairs(&assembly.xmlns_prefixes, &assembly.site, "the xmlns prefixes of the assembly");
         self.model.xmlns_prefixes = prefixes.into_iter().map(|(xml_namespace, prefix)| XmlnsPrefixModel { xml_namespace, prefix }).collect();
         self.model.metadata = self.text_pairs(&assembly.metadata, &assembly.site, "the metadata of the assembly");
+        if self.capture_definitions {
+            self.authored_assembly = self.assembly_source(assembly);
+        }
     }
 
     /// What the models of the crates the crate is built on give the model: every type
@@ -1432,7 +1479,7 @@ impl Builder {
                 declared.stated_path = Some(format!("::{}", path.trim_start_matches("::")));
             }
         }
-        self.model.exports = self.source.modules.export_table().into_iter().map(|(path, declared)| ExportModel { path, declared }).collect();
+        self.model.exports = self.source.modules.export_table();
         self.aliases_and_handles();
         self.exported_macros();
         self.link_dependencies(dependencies);
@@ -1533,6 +1580,8 @@ impl Builder {
         let references = self.source.references.take().unwrap_or_default();
         let mut diagnostics = self.source.diagnostics;
         diagnostics.sort_by(|left, right| (&left.file, left.line, left.severity).cmp(&(&right.file, right.line, right.severity)));
-        Scan { model: self.model, diagnostics, files: self.source.files, functions, statistics, references, modules: self.source.modules }
+        Scan { model: self.model, diagnostics, files: self.source.files, functions, statistics, references,
+            authored_definitions: self.authored_definitions, authored_assembly: self.authored_assembly,
+            modules: self.source.modules }
     }
 }
