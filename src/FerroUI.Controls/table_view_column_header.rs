@@ -1,7 +1,8 @@
 use crate::primitives::{TemplateAppliedEventArgs, TemplatedControlImpl, TemplatedControlImplExt, Thumb};
 use crate::utils::debug_display::{append_optional_boxed_value, build_base_debug_display};
 use crate::{
-    ContentControl, ContentControlImpl, ControlImpl, GridLength, GridUnitType, TableViewColumn, TableViewSortDirection, ToolTip,
+    ContentControl, ContentControlImpl, ControlImpl, GridLength, GridUnitType, TableView, TableViewColumn,
+    TableViewSortDirection, ToolTip,
 };
 use ferroui_base::input::{
     InputElementImpl, InputElementImplExt, MouseButton, PointerCaptureLostEventArgs, PointerPressedEventArgs,
@@ -37,7 +38,15 @@ ferro_class_info!(TableViewColumnHeader {
     markup: {
         attributes: [
             TemplatePart("PART_Resizer", type(Ref<Thumb>)),
-            PseudoClasses(":sortable", ":sortascending", ":sortdescending", ":pressed"),
+            PseudoClasses(
+                ":sortable",
+                ":sortascending",
+                ":sortdescending",
+                ":pressed",
+                ":noverticalgridlines",
+                ":compact",
+                ":comfortable"
+            ),
         ],
     },
 });
@@ -231,6 +240,7 @@ impl TableViewColumnHeader {
             None if self.has_column_tool_tip.replace(false) => self.clear_value(ToolTip::tip_property()),
             None => {}
         }
+        self.update_presentation_pseudo_classes(column.table_view().as_deref());
     }
 
     /// The pseudo-classes of WinUI's sorting: `:sortable` for a column the user can sort by,
@@ -242,6 +252,19 @@ impl TableViewColumnHeader {
         pseudo_classes.set(":sortable", sortable);
         pseudo_classes.set(":sortascending", direction == TableViewSortDirection::Ascending);
         pseudo_classes.set(":sortdescending", direction == TableViewSortDirection::Descending);
+    }
+
+    /// The pseudo-classes of the presentation options of the table (WinUI's
+    /// `GridLinesVisibility` and `Density`): the header is in the template of the scroll viewer
+    /// of the table, out of reach of the styles of the table, so the table gives it its own
+    /// `:noverticalgridlines`, `:compact` and `:comfortable`.
+    pub(crate) fn update_presentation_pseudo_classes(&self, table_view: Option<&TableView>) {
+        let classes = table_view.map(|table_view| table_view.classes());
+        let has = |name: &str| classes.as_ref().is_some_and(|classes| classes.contains(name));
+        let pseudo_classes = self.pseudo_classes();
+        for name in [":noverticalgridlines", ":compact", ":comfortable"] {
+            pseudo_classes.set(name, has(name));
+        }
     }
 
     pub(crate) fn refresh(&self) {
