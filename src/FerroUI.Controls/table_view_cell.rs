@@ -1,5 +1,6 @@
 use crate::primitives::TemplatedControlImpl;
-use crate::{ContentControl, ContentControlImpl, ControlImpl, TableViewColumn, ToolTip};
+use crate::table_view::{set_presentation_pseudo_classes, CELL_PRESENTATION_PSEUDO_CLASSES};
+use crate::{ContentControl, ContentControlImpl, ControlImpl, TableView, TableViewColumn, ToolTip};
 use ferroui_base::data::CompiledBinding;
 use ferroui_base::input::InputElementImpl;
 use ferroui_base::interactivity::InteractiveImpl;
@@ -27,7 +28,12 @@ pub struct TableViewCell {
 }
 
 ferro_class!(TableViewCell: ContentControl);
-ferro_class_info!(TableViewCell { new: TableViewCell::new });
+ferro_class_info!(TableViewCell {
+    new: TableViewCell::new,
+    markup: {
+        attributes: [PseudoClasses(":noverticalgridlines", ":compact", ":comfortable")],
+    },
+});
 ferro_impl_classes!(
     TableViewCell: FerroObjectImpl,
     StyledElementImpl,
@@ -80,6 +86,7 @@ impl TableViewCell {
     }
 
     fn clear_properties(&self) {
+        self.update_presentation_pseudo_classes(None);
         if self.has_column_tool_tip.replace(false) {
             self.clear_value(ToolTip::tip_property());
         }
@@ -124,6 +131,15 @@ impl TableViewCell {
             None if self.has_column_tool_tip.replace(false) => self.clear_value(ToolTip::tip_property()),
             None => {}
         }
+
+        self.update_presentation_pseudo_classes(column.table_view().as_deref());
+    }
+
+    /// Sets the pseudo-classes of the presentation options of `table_view`, the table of the
+    /// column (WinUI's `GridLinesVisibility` and `Density`): `:noverticalgridlines`, `:compact`
+    /// and `:comfortable`, which the control theme of the cell styles; `None` clears them.
+    pub(crate) fn update_presentation_pseudo_classes(&self, table_view: Option<&TableView>) {
+        set_presentation_pseudo_classes(self, table_view, &CELL_PRESENTATION_PSEUDO_CLASSES);
     }
 
     pub(crate) fn refresh(&self) {

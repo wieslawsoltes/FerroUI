@@ -204,3 +204,112 @@ fn the_headers_get_the_pseudo_classes_of_the_presentation_options() {
     assert!(!header(&presenter, 1).classes().contains(":noverticalgridlines"));
     assert!(!header(&presenter, 1).classes().contains(":compact"));
 }
+
+/// The presentation pseudo-classes of the rows and the cells: the styles of the control theme of
+/// the table do not reach them, so the control themes of the rows and the cells style them.
+fn assert_row_and_cells_presentation(
+    target: &TableView,
+    no_horizontal: bool,
+    no_vertical: bool,
+    compact: bool,
+    comfortable: bool,
+) {
+    let rows = rows(target);
+    assert!(!rows.is_empty());
+    for row in &rows {
+        let classes = row.classes();
+        assert_eq!(classes.contains(":nohorizontalgridlines"), no_horizontal, "row :nohorizontalgridlines");
+        assert_eq!(classes.contains(":compact"), compact, "row :compact");
+        assert_eq!(classes.contains(":comfortable"), comfortable, "row :comfortable");
+        let presenter = get_cells_presenter(row);
+        for index in 0..presenter.children().count() {
+            let classes = cell(&presenter, index).classes();
+            assert_eq!(classes.contains(":noverticalgridlines"), no_vertical, "cell {index} :noverticalgridlines");
+            assert_eq!(classes.contains(":compact"), compact, "cell {index} :compact");
+            assert_eq!(classes.contains(":comfortable"), comfortable, "cell {index} :comfortable");
+        }
+    }
+}
+
+#[test]
+fn the_rows_and_cells_get_the_pseudo_classes_of_the_presentation_options() {
+    let _app = start();
+    let target = table(&["a", "b"]);
+    target.columns().add(column());
+    let _root = prepare(&target);
+
+    assert_row_and_cells_presentation(&target, false, false, false, false);
+
+    let cases = [
+        (TableViewGridLinesVisibility::Horizontal, false, true),
+        (TableViewGridLinesVisibility::Vertical, true, false),
+        (TableViewGridLinesVisibility::None, true, true),
+        (TableViewGridLinesVisibility::All, false, false),
+    ];
+    for (visibility, no_horizontal, no_vertical) in cases {
+        target.set_grid_lines_visibility(visibility);
+        assert_row_and_cells_presentation(&target, no_horizontal, no_vertical, false, false);
+    }
+
+    target.set_density(TableViewDensity::Compact);
+    assert_row_and_cells_presentation(&target, false, false, true, false);
+    target.set_density(TableViewDensity::Comfortable);
+    assert_row_and_cells_presentation(&target, false, false, false, true);
+    target.set_density(TableViewDensity::Standard);
+    assert_row_and_cells_presentation(&target, false, false, false, false);
+}
+
+#[test]
+fn rows_and_cells_created_later_get_the_pseudo_classes_of_the_presentation_options() {
+    use ferroui_base::collections::FerroList;
+
+    let _app = start();
+    let items = Rc::new(FerroList::<String>::new());
+    items.add("a".to_string());
+    let target = create_target(crate::ItemsSource::from(items.clone()));
+    target.columns().add(column());
+    // Set before the rows are realized.
+    target.set_grid_lines_visibility(TableViewGridLinesVisibility::None);
+    target.set_density(TableViewDensity::Compact);
+    let root = prepare(&target);
+    assert_row_and_cells_presentation(&target, true, true, true, false);
+
+    // A new row and a new column.
+    items.add("b".to_string());
+    target.columns().add(column());
+    layout(&root);
+    assert_eq!(rows(&target).len(), 2);
+    assert_row_and_cells_presentation(&target, true, true, true, false);
+
+    target.set_grid_lines_visibility(TableViewGridLinesVisibility::All);
+    target.set_density(TableViewDensity::Standard);
+    assert_row_and_cells_presentation(&target, false, false, false, false);
+}
+
+#[test]
+fn a_cleared_row_and_its_cells_lose_the_pseudo_classes_of_the_presentation_options() {
+    use ferroui_base::collections::FerroList;
+
+    let _app = start();
+    let items = Rc::new(FerroList::<String>::new());
+    items.add("a".to_string());
+    let target = create_target(crate::ItemsSource::from(items.clone()));
+    target.columns().add(column());
+    target.set_grid_lines_visibility(TableViewGridLinesVisibility::None);
+    target.set_density(TableViewDensity::Comfortable);
+    let root = prepare(&target);
+    let row = single_row(&target);
+    let first_cell = cell(&get_cells_presenter(&row), 0);
+    assert!(row.classes().contains(":comfortable"));
+    assert!(first_cell.classes().contains(":comfortable"));
+
+    // The item is removed: the table clears the container and the cells lose their column.
+    items.remove_at(0);
+    layout(&root);
+    for class in [":nohorizontalgridlines", ":compact", ":comfortable"] {
+        assert!(!row.classes().contains(class), "row {class}");
+    }
+    for class in [":noverticalgridlines", ":compact", ":comfortable"] {
+        assert!(!first_cell.classes().contains(class), "cell {class}");
+    }
+}

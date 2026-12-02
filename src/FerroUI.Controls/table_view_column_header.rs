@@ -1,4 +1,5 @@
 use crate::primitives::{TemplateAppliedEventArgs, TemplatedControlImpl, TemplatedControlImplExt, Thumb};
+use crate::table_view::{set_presentation_pseudo_classes, CELL_PRESENTATION_PSEUDO_CLASSES};
 use crate::utils::debug_display::{append_optional_boxed_value, build_base_debug_display};
 use crate::{
     ContentControl, ContentControlImpl, ControlImpl, GridLength, GridUnitType, TableView, TableViewColumn,
@@ -259,12 +260,7 @@ impl TableViewColumnHeader {
     /// of the table, out of reach of the styles of the table, so the table gives it its own
     /// `:noverticalgridlines`, `:compact` and `:comfortable`.
     pub(crate) fn update_presentation_pseudo_classes(&self, table_view: Option<&TableView>) {
-        let classes = table_view.map(|table_view| table_view.classes());
-        let has = |name: &str| classes.as_ref().is_some_and(|classes| classes.contains(name));
-        let pseudo_classes = self.pseudo_classes();
-        for name in [":noverticalgridlines", ":compact", ":comfortable"] {
-            pseudo_classes.set(name, has(name));
-        }
+        set_presentation_pseudo_classes(self, table_view, &CELL_PRESENTATION_PSEUDO_CLASSES);
     }
 
     pub(crate) fn refresh(&self) {
