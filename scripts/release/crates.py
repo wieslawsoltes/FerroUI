@@ -340,8 +340,10 @@ def set_version(version):
     problems = [problem for problem in check(packages) if "requirement" in problem or "semantic" in problem]
     if problems:
         fail("the workspace is not consistent after the change:\n  " + "\n  ".join(problems))
-    subprocess.run(["cargo", "update", "--workspace"], cwd=ROOT, check=True)
+    # The component workspaces first: crates of the root workspace depend on some of them by path,
+    # so the root lock file is refreshed after their versions changed.
     components = set_component_versions(version)
+    subprocess.run(["cargo", "update", "--workspace"], cwd=ROOT, check=True)
     print(f"{len(packages)} crates at {version}; {pins} dependency pins at ={version}; "
           f"{components} versions written in {', '.join(COMPONENTS)}")
 

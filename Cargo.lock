@@ -1084,7 +1084,7 @@ checksum = "f4beca3cb2444e3304ac30843cc091f44ed58932353cd492ce740067bfce6b12"
 
 [[package]]
 name = "ferroboard-controls"
-version = "0.1.0"
+version = "0.7.0-preview.1"
 dependencies = [
  "ferroboard-core",
  "ferroboard-core-ferro",
@@ -1099,7 +1099,7 @@ dependencies = [
 
 [[package]]
 name = "ferroboard-core"
-version = "0.1.0"
+version = "0.7.0-preview.1"
 dependencies = [
  "ferroui-system",
  "flate2",
@@ -1119,7 +1119,7 @@ dependencies = [
 
 [[package]]
 name = "ferroboard-core-ferro"
-version = "0.1.0"
+version = "0.7.0-preview.1"
 dependencies = [
  "ferroboard-core",
  "ferroui-base",
