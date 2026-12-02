@@ -2,13 +2,14 @@
 
 use crate::core_web_view2::{run_script, CoreWebView2, PendingScripts};
 use crate::engine::{
-    CoreWebView2WebErrorStatus, IWebViewEngine, IWebViewEngineEvents, IWebViewEngineFactory,
+    CoreWebView2EnvironmentOptions, CoreWebView2WebErrorStatus, IWebViewEngine,
+    IWebViewEngineEvents, IWebViewEngineFactory, WebViewAirspaceMode, WebViewCapabilities,
     WebViewError, WebViewNavigation,
 };
 use crate::engines;
 use crate::event_args::{
     CoreWebView2InitializedEventArgs, NavigationCompletedEventArgs, NavigationStartingEventArgs,
-    WebMessageReceivedEventArgs,
+    NewWindowRequestedEventArgs, WebMessageReceivedEventArgs,
 };
 use crate::json;
 use ferroui_base::input::InputElementImpl;
@@ -27,6 +28,7 @@ use ferroui_controls::{
 use ferroui_system::events::Event;
 use ferroui_system::task::{Shared, SharedSender};
 use std::cell::{Cell, RefCell};
+use std::collections::HashSet;
 use std::rc::Rc;
 
 /// What the control was last told to show, shown again by a new engine.
@@ -68,6 +70,15 @@ pub struct WebView2 {
     navigation_starting: Event<NavigationStartingEventArgs>,
     navigation_completed: Event<NavigationCompletedEventArgs>,
     web_message_received: Event<WebMessageReceivedEventArgs>,
+    /// The navigations a handler canceled: their completion was reported when they were
+    /// canceled, so the engine's own report of them is not raised again.
+    canceled_navigations: RefCell<HashSet<u64>>,
+    status_bar_text: RefCell<String>,
+    status_bar_text_changed: Event<String>,
+    new_window_requested: Event<NewWindowRequestedEventArgs>,
+    options: RefCell<CoreWebView2EnvironmentOptions>,
+    /// The airspace mode of the engine of this attachment.
+    effective_airspace_mode: Cell<WebViewAirspaceMode>,
 }
 
 ferro_class!(WebView2: NativeControlHost);
@@ -86,6 +97,15 @@ ferro_properties! { impl WebView2 {
         /// Defines the `Source` property.
         pub fn source_property() -> StyledProperty<Option<String>> {
             FerroProperty::register::<WebView2, _>("Source", None)
+        }
+    );
+
+    ferro_property!(
+        /// Defines the `AirspaceMode` property: how the page is composed with FerroUI, from the
+        /// next time the control is attached. A mode the engine does not support falls back to
+        /// `Embedded` ([`WebView2::effective_airspace_mode`]).
+        pub fn airspace_mode_property() -> StyledProperty<WebViewAirspaceMode> {
+            FerroProperty::register::<WebView2, _>("AirspaceMode", WebViewAirspaceMode::Embedded)
         }
     );
 
@@ -134,6 +154,12 @@ impl WebView2 {
             navigation_starting: Event::new(),
             navigation_completed: Event::new(),
             web_message_received: Event::new(),
+            canceled_navigations: RefCell::new(HashSet::new()),
+            status_bar_text: RefCell::new(String::new()),
+            status_bar_text_changed: Event::new(),
+            new_window_requested: Event::new(),
+            options: RefCell::new(CoreWebView2EnvironmentOptions::default()),
+            effective_airspace_mode: Cell::new(WebViewAirspaceMode::Embedded),
         }
     }
 
@@ -188,6 +214,90 @@ impl WebView2 {
     /// Raised when the page posts a message.
     pub fn web_message_received(&self) -> &Event<WebMessageReceivedEventArgs> {
         &self.web_message_received
+    }
+
+    /// Raised when the status text changes (`StatusBarTextChanged`), with the new text.
+    pub fn status_bar_text_changed(&self) -> &Event<String> {
+        &self.status_bar_text_changed
+    }
+
+    /// The status text of the page (`StatusBarText`): the address of the link under the
+    /// pointer, or a message of the page; empty when there is none, and always on an engine that
+    /// does not report it.
+    pub fn status_bar_text(&self) -> String {
+        self.status_bar_text.borrow().clone()
+    }
+
+    /// Raised when the page asks for a new window (`NewWindowRequested`). Unhandled, the web view
+    /// shows the address itself.
+    pub fn new_window_requested(&self) -> &Event<NewWindowRequestedEventArgs> {
+        &self.new_window_requested
+    }
+
+    /// How the page is composed with FerroUI.
+    pub fn airspace_mode(&self) -> WebViewAirspaceMode {
+        self.get_value(Self::airspace_mode_property())
+    }
+
+    /// Sets how the page is composed with FerroUI, from the next attachment.
+    pub fn set_airspace_mode(&self, value: WebViewAirspaceMode) {
+        self.set_value(Self::airspace_mode_property(), value);
+    }
+
+    /// The airspace mode of the engine of this attachment: the requested mode when the engine
+    /// supports it, else `Embedded`.
+    pub fn effective_airspace_mode(&self) -> WebViewAirspaceMode {
+        self.effective_airspace_mode.get()
+    }
+
+    /// The options of the engine (the proxy of this web view, the folder of its profile), used
+    /// from the next time the control is attached.
+    pub fn environment_options(&self) -> CoreWebView2EnvironmentOptions {
+        self.options.borrow().clone()
+    }
+
+    /// Sets the options of the engine, from the next attachment.
+    pub fn set_environment_options(&self, options: CoreWebView2EnvironmentOptions) {
+        *self.options.borrow_mut() = options;
+    }
+
+    /// What the engine can do: the running engine's capabilities, else those of the factory
+    /// that would make it, else none beyond the common commands.
+    pub fn capabilities(&self) -> WebViewCapabilities {
+        if let Some(engine) = self.engine.borrow().as_ref() {
+            return engine.capabilities();
+        }
+        Self::factory().map_or_else(WebViewCapabilities::default, |factory| {
+            factory.capabilities()
+        })
+    }
+
+    /// Takes a PNG snapshot of the visible part of the page (`CapturePreviewAsync`). The task ends
+    /// with an error when the engine is not ready or takes no snapshots.
+    pub fn capture_preview_async(&self) -> Shared<Result<Vec<u8>, WebViewError>> {
+        let engine = self
+            .is_ready
+            .get()
+            .then(|| self.engine.borrow().clone())
+            .flatten();
+        let Some(engine) = engine else {
+            let error = self
+                .failure
+                .borrow()
+                .clone()
+                .unwrap_or(WebViewError::Unavailable(
+                    "the web engine is not ready".to_owned(),
+                ));
+            return Shared::ready(Err(error));
+        };
+        let (sender, task) = Shared::channel();
+        engine.capture_preview(Box::new(move |result| sender.send(result)));
+        task
+    }
+
+    /// Goes to an address (`CoreWebView2.Navigate`).
+    pub fn navigate(&self, uri: &str) {
+        self.set_source(Some(uri.to_owned()));
     }
 
     /// The engine, once it is ready. The task waits for the control to be attached to a window.
@@ -305,7 +415,24 @@ impl WebView2 {
         let events: Rc<dyn IWebViewEngineEvents> = Rc::new(EngineEvents {
             owner: self.to_ref().downgrade(),
         });
-        let engine = factory.create(parent, events)?;
+        let mut options = self.options.borrow().clone();
+        options.airspace_mode = self.airspace_mode();
+        let supported = factory.capabilities();
+        // A mode the engines of the factory do not support is not asked for.
+        if !supported.airspace_modes.contains(&options.airspace_mode) {
+            options.airspace_mode = WebViewAirspaceMode::Embedded;
+        }
+        let engine = factory.create_with_options(parent, events, &options)?;
+        let mode = if engine
+            .capabilities()
+            .airspace_modes
+            .contains(&options.airspace_mode)
+        {
+            options.airspace_mode
+        } else {
+            WebViewAirspaceMode::Embedded
+        };
+        self.effective_airspace_mode.set(mode);
         let control = engine.native_control();
         *self.engine.borrow_mut() = Some(engine);
         Ok(control)
@@ -383,6 +510,16 @@ impl WebView2 {
             .retain(|command| !matches!(command, Command::Script(..)));
         self.scripts.close();
         self.set_history(false, false);
+        self.canceled_navigations.borrow_mut().clear();
+        self.set_status_bar_text("");
+    }
+
+    fn set_status_bar_text(&self, text: &str) {
+        if *self.status_bar_text.borrow() == text {
+            return;
+        }
+        *self.status_bar_text.borrow_mut() = text.to_owned();
+        self.status_bar_text_changed.raise(&text.to_owned());
     }
 
     fn set_history(&self, can_go_back: bool, can_go_forward: bool) {
@@ -480,11 +617,30 @@ impl IWebViewEngineEvents for EngineEvents {
             navigation.is_redirected,
         );
         owner.navigation_starting.raise(&args);
-        !args.cancel()
+        if !args.cancel() {
+            return true;
+        }
+        // A canceled navigation is reported as completed at once (NativeWebView's explicit
+        // cancellation report), whether or not the engine reports it too.
+        owner
+            .canceled_navigations
+            .borrow_mut()
+            .insert(navigation.id);
+        owner
+            .navigation_completed
+            .raise(&NavigationCompletedEventArgs {
+                navigation_id: navigation.id,
+                is_success: false,
+                web_error_status: CoreWebView2WebErrorStatus::OperationCanceled,
+            });
+        false
     }
 
     fn navigation_completed(&self, id: u64, is_success: bool, status: CoreWebView2WebErrorStatus) {
         if let Some(owner) = self.owner.upgrade() {
+            if owner.canceled_navigations.borrow_mut().remove(&id) {
+                return;
+            }
             owner
                 .navigation_completed
                 .raise(&NavigationCompletedEventArgs {
@@ -515,6 +671,26 @@ impl IWebViewEngineEvents for EngineEvents {
         {
             core.set_document_title(title);
         }
+    }
+
+    fn status_text_changed(&self, text: &str) {
+        if let Some(owner) = self.owner.upgrade() {
+            owner.set_status_bar_text(text);
+        }
+    }
+
+    fn new_window_requested(&self, uri: &str, is_user_initiated: bool) -> bool {
+        let Some(owner) = self.owner.upgrade() else {
+            return false;
+        };
+        let args = NewWindowRequestedEventArgs::new(uri.to_owned(), is_user_initiated);
+        owner.new_window_requested.raise(&args);
+        if !args.handled() && !uri.is_empty() {
+            // Unhandled: the address is shown in this web view, so the page never opens a
+            // window of the system that the application does not know of.
+            owner.navigate(uri);
+        }
+        true
     }
 
     fn web_message_received(&self, source: &str, json: &str) {

@@ -78,3 +78,35 @@ pub struct CoreWebView2InitializedEventArgs {
     /// Why the engine could not be started, or `None` when it is ready.
     pub exception: Option<WebViewError>,
 }
+
+/// The arguments of `NewWindowRequested`: the page asked for a new window. A handler that sets
+/// `handled` takes care of it (a `WebDialog`, the system browser); otherwise the web view shows
+/// the address itself.
+#[derive(Debug)]
+pub struct NewWindowRequestedEventArgs {
+    /// The address of the new window.
+    pub uri: String,
+    /// Whether the user asked for it.
+    pub is_user_initiated: bool,
+    handled: Cell<bool>,
+}
+
+impl NewWindowRequestedEventArgs {
+    pub(crate) fn new(uri: String, is_user_initiated: bool) -> Self {
+        Self {
+            uri,
+            is_user_initiated,
+            handled: Cell::new(false),
+        }
+    }
+
+    /// Whether a handler took care of the request.
+    pub fn handled(&self) -> bool {
+        self.handled.get()
+    }
+
+    /// Takes care of the request, or leaves it to the web view.
+    pub fn set_handled(&self, value: bool) {
+        self.handled.set(value);
+    }
+}
