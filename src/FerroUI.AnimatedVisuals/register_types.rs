@@ -1,7 +1,10 @@
 //! The type table of this crate: its namespace, its classes and what it states about itself for
 //! markup.
 
-use ferroui_base::metadata::{MarkupAssembly, XmlnsDefinition, FERRO_XML_NAMESPACE};
+use ferroui_base::data::core::ValueTypes;
+use ferroui_base::metadata::{
+    MarkupAssembly, MarkupType, MarkupTyped, XmlnsDefinition, FERRO_XML_NAMESPACE,
+};
 use ferroui_base::{StaticType, TypeInfo};
 
 const NAMESPACES: &[(&str, &str)] = &[("ferroui_animated_visuals", "FerroUI.Controls")];
@@ -18,7 +21,24 @@ pub static ASSEMBLY: MarkupAssembly = MarkupAssembly {
     metadata: &[],
 };
 
-const TYPES: &[&TypeInfo] = &[<crate::AnimatedVisualPlayer as StaticType>::TYPE];
+const TYPES: &[&TypeInfo] = &[
+    <crate::AnimatedVisualPlayer as StaticType>::TYPE,
+    <crate::AnimatedIcon as StaticType>::TYPE,
+    <crate::AnimatedIconSource as StaticType>::TYPE,
+];
+
+const MARKUP_TYPES: &[&MarkupType] = &[
+    <dyn crate::IAnimatedVisualSource as MarkupTyped>::MARKUP,
+    <crate::LottieVisualSource as MarkupTyped>::MARKUP,
+    <crate::AnimatedAcceptVisualSource as MarkupTyped>::MARKUP,
+    <crate::AnimatedBackVisualSource as MarkupTyped>::MARKUP,
+    <crate::AnimatedChevronDownSmallVisualSource as MarkupTyped>::MARKUP,
+    <crate::AnimatedChevronRightDownSmallVisualSource as MarkupTyped>::MARKUP,
+    <crate::AnimatedChevronUpDownSmallVisualSource as MarkupTyped>::MARKUP,
+    <crate::AnimatedFindVisualSource as MarkupTyped>::MARKUP,
+    <crate::AnimatedGlobalNavigationButtonVisualSource as MarkupTyped>::MARKUP,
+    <crate::AnimatedSettingsVisualSource as MarkupTyped>::MARKUP,
+];
 
 /// Registers the types of this crate for markup.
 pub fn register_types() {
@@ -27,7 +47,9 @@ pub fn register_types() {
         ferroui_controls::register_types();
         TypeInfo::register_namespaces(NAMESPACES);
         TypeInfo::register_table(TYPES);
+        MarkupType::register_table(MARKUP_TYPES);
         crate::rust_paths::register_rust_paths();
         MarkupAssembly::register_table(&ASSEMBLY);
+        ValueTypes::register_global(crate::markup::register_value_types);
     });
 }
