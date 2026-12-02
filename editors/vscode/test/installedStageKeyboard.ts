@@ -24,9 +24,16 @@ export async function verifyInstalledStageKeyboard(page: Page, workspace: vscode
         const announcement = stage.locator('.preview-keyboard-announcement[role=status][aria-atomic=true]');
         if (mac) await announcement.waitFor({ state: 'attached' });
         const interact = stage.getByRole('button', { name: 'Interact with Desktop', exact: true });
-        if (await interact.getAttribute('aria-pressed') !== 'true') await press('Enter', interact);
+        if (await interact.getAttribute('aria-pressed') !== 'true') {
+            // Stages opens beside the focused source editor. Clicking the mode
+            // button activates its editor group before sending macOS keyboard input.
+            if (reader?.name === 'VoiceOver') await interact.click();
+            else await press('Enter', interact);
+        }
         const keyboard = stage.getByRole('button', { name: 'Keyboard input for Desktop', exact: true });
-        await until(async () => await keyboard.isVisible() && await keyboard.isEnabled());
+        await until(async () => await keyboard.isVisible() && await keyboard.isEnabled()).catch(error => {
+            throw new Error(`Keyboard input did not become available in Stages for ${name}.`, { cause: error });
+        });
         if (reader) {
             const name = ['Keyboard input for Desktop'];
             if (reader.hearFocus) await reader.hearFocus(name, () => keyboard.focus());

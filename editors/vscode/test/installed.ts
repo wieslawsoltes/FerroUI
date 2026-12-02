@@ -60,7 +60,7 @@ export async function run(): Promise<void> {
         try { await verifyInstalledGestures(workspace, gestureProfile, mode); }
         catch (error) {
             gestureFailure = new Error(`Installed gesture checks failed on VS Code ${vscode.version}.\n${String(error)}`, { cause: error });
-            console.error(gestureFailure.message);
+            console.error(gestureFailure);
         }
     }
     const document = await vscode.workspace.openTextDocument(vscode.Uri.joinPath(workspace.uri, 'SettingsView.xaml'));

@@ -33,7 +33,12 @@ end tell`;
         await exec('/usr/bin/osascript', ['-e', script], { timeout: 8000 });
     };
 
-    await voiceOver.start({ timeout: 15_000, capture: false });
+    const start = () => voiceOver.start({ timeout: 30_000, capture: false });
+    try { await start(); }
+    catch (error) {
+        console.error('First VoiceOver startup failed.', error);
+        await start();
+    }
     try {
         await page.bringToFront();
         await send();
@@ -46,7 +51,14 @@ end tell`;
     return {
         name: 'VoiceOver',
         press: key => send(`key code ${keys[key]}`),
-        reportFocus: () => send('key code 118 using {control down, option down}'),
+        async reportFocus() {
+            await send();
+            await exec('/usr/bin/osascript', ['-e', `tell application "VoiceOver"
+    with transaction
+        tell commander to perform command "describe item with keyboard focus"
+    end transaction
+end tell`], { timeout: 8000 });
+        },
         async hear(terms, action) {
             await send();
             const { spokenPhrase } = await voiceOver.capture(action, { capture: true });
