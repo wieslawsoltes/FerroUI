@@ -484,11 +484,16 @@ fn draw_item(item: &SvgItem, context: &mut DrawingContext<'_>) {
             if *opacity <= 0.0 {
                 return;
             }
-            let _transform = (!transform.is_identity()).then(|| context.push_transform(*transform));
-            let _opacity = (*opacity < 1.0).then(|| context.push_opacity(*opacity));
-            let _clip = clip.as_ref().map(|clip| context.push_geometry_clip(clip));
+            // Each push is popped in the reverse order: a state left on the stack would move what
+            // the caller draws after the image, and its own pop would fail.
+            let transform = (!transform.is_identity()).then(|| context.push_transform(*transform));
+            let opacity = (*opacity < 1.0).then(|| context.push_opacity(*opacity));
+            let clip = clip.as_ref().map(|clip| context.push_geometry_clip(clip));
             for child in children {
                 draw_item(child, context);
+            }
+            for state in [clip, opacity, transform].into_iter().flatten() {
+                context.pop(state);
             }
         }
         SvgItem::Shape {
@@ -540,9 +545,11 @@ impl IImage for SvgImage {
             destination.x - source.x * scale_x,
             destination.y - source.y * scale_y,
         );
-        let _clip = context.push_clip(destination);
-        let _placement = context.push_transform(placement);
+        let clip = context.push_clip(destination);
+        let placement = context.push_transform(placement);
         draw_item(&self.root, context);
+        context.pop(placement);
+        context.pop(clip);
     }
 
     fn as_any(&self) -> &dyn Any {
@@ -602,6 +609,24 @@ mod tests {
                 "clipped to the destination: {entries:?}"
             );
         }
+    }
+
+    /// Every state the image pushes is popped: a state the caller pushed before drawing it pops
+    /// after it (`Image::render` pops its render options).
+    #[test]
+    fn drawing_pops_every_state_it_pushes() {
+        let image = SvgImage::from_data(ICON).expect("the image parses");
+        let log = DrawingLog::new();
+        let mut platform_impl = MockDrawingContextImpl::new(log.clone());
+        let mut core = PlatformDrawingContext::borrowed(&mut platform_impl);
+        let mut context = DrawingContext::new(&mut core);
+        let outer = context.push_opacity(0.5);
+        image.draw(&mut context, Rect::new(0.0, 0.0, 16.0, 16.0), Rect::new(0.0, 0.0, 32.0, 32.0));
+        context.pop(outer);
+        context.dispose();
+        let entries = log.entries();
+        assert_eq!(log.count("PushClip"), log.count("PopClip"), "{entries:?}");
+        assert_eq!(log.count("PushOpacity"), log.count("PopOpacity"), "{entries:?}");
     }
 
     /// Malformed input fails with an error, never a panic.
