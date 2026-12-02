@@ -189,6 +189,16 @@ jobs:
         env:
           FERROUI_SMOKE_EXIT_MS: 3000
         run: xvfb-run -a make -C samples/CApi run-swift
+      # The Zig bindings (#1490): the toolchain is installed here, and this is their only check.
+      - uses: mlugg/setup-zig@d1434d08867e3ee9daa34448df10607b98908d29 # v2.2.1
+        with:
+          version: 0.16.0
+      - name: Tests of the Zig bindings
+        run: make -C samples/CApi test-zig
+      - name: The Zig hello world for three seconds
+        env:
+          FERROUI_SMOKE_EXIT_MS: 3000
+        run: xvfb-run -a make -C samples/CApi run-zig
       # The Go bindings (#636): the toolchain is installed here, and this is their only check.
       - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
         with:

@@ -6,7 +6,8 @@ pub fn build(b: *std.Build) void {
     const optimize = b.standardOptimizeOption(.{});
     const exe = b.addExecutable(.{
         .name = "hello_world",
-        .root_module = b.createModule(.{ .root_source_file = b.path("main.zig"), .target = target, .optimize = optimize }),
+        // The library is a C library: the program links the C library of the system with it.
+        .root_module = b.createModule(.{ .root_source_file = b.path("main.zig"), .target = target, .optimize = optimize, .link_libc = true }),
     });
     if (b.option([]const u8, "lib", "the folder of the FerroUI library")) |folder| {
         exe.root_module.addLibraryPath(.{ .cwd_relative = folder });

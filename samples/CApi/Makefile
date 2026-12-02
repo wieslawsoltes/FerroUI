@@ -16,7 +16,7 @@
 #   make -C samples/CApi test-python # the tests of the Python bindings (no window, no display)
 #   make -C samples/CApi run-swift   # the hello world window in Swift (needs a Swift toolchain)
 #   make -C samples/CApi test-swift  # the tests of the Swift bindings (no window, no display)
-#   make -C samples/CApi run-zig     # the hello world window in Zig (needs a Zig toolchain, 0.14 or later)
+#   make -C samples/CApi run-zig     # the hello world window in Zig (needs a Zig toolchain, 0.15 or later)
 #   make -C samples/CApi test-zig    # the tests of the Zig bindings (no window, no display)
 #   make -C samples/CApi bench CARGO_FLAGS="--release --no-default-features --features type-tables" PROFILE=release
 #                                  # the cost of the calls from C (call_overhead.c)
