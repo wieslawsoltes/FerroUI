@@ -5,7 +5,7 @@ use crate::layout::{Layoutable, LayoutableImpl};
 use crate::{
     ferro_class, ferro_impl_classes, instantiate, FerroObjectImpl, Ref, StyledElementImpl, VisualImpl,
 };
-use std::cell::{Cell, RefCell};
+use std::cell::{Cell, OnceCell, RefCell};
 use std::rc::Rc;
 
 /// Identifies a handler added with [`Interactive::add_handler`], for
@@ -42,7 +42,9 @@ crate::ferro_thread_local! {
 #[repr(C)]
 pub struct Interactive {
     base: Layoutable,
-    event_handlers: RefCell<Vec<EventSubscriptions>>,
+    /// The handlers of the routed events of the instance, made with the first one. Not upstream
+    /// (section 9.107): most elements have none, and the list in the element was 32 bytes.
+    event_handlers: OnceCell<Box<RefCell<Vec<EventSubscriptions>>>>,
 }
 
 ferro_class! {
@@ -75,7 +77,7 @@ impl Interactive {
     // controls in the gate).
     #[inline(never)]
     pub fn construct() -> Self {
-        Self { base: Layoutable::construct(), event_handlers: RefCell::new(Vec::new()) }
+        Self { base: Layoutable::construct(), event_handlers: OnceCell::new() }
     }
 
     pub fn new() -> Ref<Self> {
@@ -248,7 +250,8 @@ impl Interactive {
         // The removed subscription is dropped after the borrow is released:
         // dropping a handler can run arbitrary code.
         let removed = {
-            let mut event_handlers = self.event_handlers.borrow_mut();
+            let Some(event_handlers) = self.event_handlers.get() else { return false };
+            let mut event_handlers = event_handlers.borrow_mut();
             event_handlers.iter_mut().find(|entry| entry.routed_event == routed_event).and_then(|entry| {
                 let index = entry.subscriptions.iter().rposition(|s| s.token == handler)?;
                 Some(entry.subscriptions.remove(index))
@@ -272,6 +275,35 @@ impl Interactive {
 
         let route = self.build_event_route(&routed_event);
         route.raise_event(&self.to_ref(), e);
+    }
+
+    /// Invokes a snapshot of this object's handlers without visiting ancestors.
+    ///
+    /// This is local notification using the existing event identity and native
+    /// subscriptions, rather than routed input. Every local instance handler is
+    /// invoked in subscription order, regardless of its route filters or the
+    /// current `handled` value. `handled` remains shared and visible to handlers.
+    /// The source is this object and the route is initially `DIRECT`.
+    ///
+    /// Local class/raised observers run before instance handlers; route-finished
+    /// observers run after them. Additions and removals during delivery affect
+    /// the next raise. Nested raises have independent snapshots. A panic stops
+    /// delivery and propagates, releasing the snapshot during unwinding.
+    ///
+    /// This opt-in operation does not change [`raise_event`](Self::raise_event),
+    /// event registration, handler tokens, or the event's routing strategies.
+    /// Panics if the args have no routed event.
+    pub fn raise_event_local(&self, e: &dyn IRoutedEventArgs) {
+        let routed_event = e
+            .routed_event()
+            .expect("Cannot raise an event whose RoutedEvent is null.");
+        let source = self.to_ref();
+        let mut route = EventRoute::new(&routed_event);
+        if routed_event.has_raised_subscriptions() {
+            route.add_class_handler(&source);
+        }
+        self.add_to_event_route(&source, routed_event, &mut route);
+        route.raise_event_local(&source, e);
     }
 
     /// Builds an event route for a routed event: the handlers the event
@@ -316,7 +348,7 @@ impl Interactive {
     }
 
     fn add_event_subscription(&self, routed_event: RoutedEvent, subscription: EventSubscription) {
-        let mut event_handlers = self.event_handlers.borrow_mut();
+        let mut event_handlers = self.event_handlers.get_or_init(Default::default).borrow_mut();
 
         match event_handlers.iter_mut().find(|entry| entry.routed_event == routed_event) {
             Some(entry) => entry.subscriptions.push(subscription),
@@ -331,7 +363,8 @@ impl Interactive {
         // The route takes its own references to the handlers, so handlers
         // may add or remove handlers while the event is being raised; no
         // user code runs while the list is borrowed here.
-        let event_handlers = self.event_handlers.borrow();
+        let Some(event_handlers) = self.event_handlers.get() else { return };
+        let event_handlers = event_handlers.borrow();
 
         if let Some(entry) = event_handlers.iter().find(|entry| entry.routed_event == routed_event) {
             for sub in &entry.subscriptions {

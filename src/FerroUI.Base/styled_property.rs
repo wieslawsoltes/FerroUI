@@ -131,12 +131,21 @@ impl<T: PropertyValue> StyledProperty<T> {
     // Inlined into every read of a value: an unset property is the common case of the reads of a
     // layout pass, per child. With `#[inline]` alone it became a call of its own when the typed
     // read of the codec added a caller (`PanelMeasureArrange`, +3 % instructions, #997).
+    // The metadata lookup (a table search and an `Rc`) is out of line, so the always-inlined read
+    // stays small enough for every caller of `ValueStore::get_value`.
     #[inline(always)]
     fn default_for(&self, host: impl FnOnce() -> &'static TypeInfo) -> T {
         if let Some(value) = &*self.single_default_value.borrow() {
             return value.clone();
         }
-        self.get_metadata(host()).default_value().clone()
+        self.metadata_default(host())
+    }
+
+    // The default of a property whose metadata is overridden for some class: the cold branch of
+    // `default_for`.
+    #[inline(never)]
+    fn metadata_default(&self, type_: &'static TypeInfo) -> T {
+        self.get_metadata(type_).default_value().clone()
     }
 
     /// A binding keeps the first fallback it observes for its owner, even if
