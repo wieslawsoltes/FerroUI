@@ -483,6 +483,7 @@ dependencies = [
  "ferroui-controls-color-picker",
  "ferroui-controls-inking",
  "ferroui-controls-livecharts",
+ "ferroui-controls-map",
  "ferroui-controls-repeater",
  "ferroui-controls-treedatagrid",
  "ferroui-dialogs",

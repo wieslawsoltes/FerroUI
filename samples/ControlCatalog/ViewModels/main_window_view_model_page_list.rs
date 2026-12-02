@@ -114,6 +114,8 @@ pub(super) fn page_sections() -> (Vec<Rc<HomeSection>>, Vec<UnavailablePage>) {
             s.add("/Pages/SankeyChartPage.xaml", "SankeyChart", Icons::GRID, "Flows between nodes in columns or on arcs");
             s.add("/Pages/TreemapChartPage.xaml", "TreemapChart", Icons::GRID, "Weighted rectangles of flat and nested nodes");
             s.add("/Pages/GeoMapPage.xaml", "GeoMap", Icons::GRID, "Heat lands on Mercator, globe and flat world maps");
+            // Not from upstream: the MapControl of ferroui-controls-map (#556).
+            s.add("/Pages/MapControlPage.xaml", "MapControl", Icons::GRID, "A map of raster tiles with a pin, pan, zoom and rotation");
             s.add("/Pages/TreeViewPage.xaml", "TreeView", Icons::TREE, "Hierarchical data with expandable nodes");
         }),
         section("Date & Time", Icons::DATE, &mut unavailable, |s| {

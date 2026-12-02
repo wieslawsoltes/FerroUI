@@ -1,0 +1,34 @@
+<ContentPage Theme="{StaticResource ScrollPage}" xmlns="https://github.com/ferroui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             Header="MapControl"
+             x:Class="ControlCatalog.Pages.MapControlPage">
+  <!-- Not from upstream: the MapControl of ferroui-controls-map (#556), from the default XML
+       namespace. The catalog makes no network requests: the map shows the tiles of OpenStreetMap
+       for zoom levels 0 to 2 that the samples bundle (map_control_page.rs), with their attribution,
+       and its background beyond them. -->
+  <ScrollViewer HorizontalScrollBarVisibility="Disabled">
+    <StackPanel Orientation="Vertical" Spacing="16">
+      <TextBlock Classes="h2">A map of raster tiles with a pin, pan, zoom and rotation</TextBlock>
+      <TextBlock TextWrapping="Wrap"
+                 Text="Drag to pan, use the wheel or two fingers to zoom, Ctrl+Left and Ctrl+Right or two fingers to rotate. The tiles are the bundled offline tiles of OpenStreetMap (zoom levels 0 to 2)." />
+      <MapControl x:Name="Map" Height="420" ZoomLevel="1" MaxZoomLevel="6"
+                  AutomationProperties.AutomationId="CatalogMapControl"
+                  AutomationProperties.Name="World map with a pin in Porto Alegre" />
+      <WrapPanel Orientation="Horizontal" ItemSpacing="16" LineSpacing="8">
+        <StackPanel Spacing="4" Width="240">
+          <TextBlock Text="Zoom level" />
+          <Slider x:Name="ZoomSlider" Minimum="1" Maximum="6"
+                  Value="{Binding #Map.ZoomLevel, Mode=TwoWay}"
+                  AutomationProperties.Name="Zoom level" />
+        </StackPanel>
+        <StackPanel Spacing="4" Width="240">
+          <TextBlock Text="Heading (degrees)" />
+          <Slider x:Name="HeadingSlider" Minimum="0" Maximum="360"
+                  Value="{Binding #Map.Heading, Mode=TwoWay}"
+                  AutomationProperties.Name="Heading" />
+        </StackPanel>
+        <Button x:Name="ResetMap" Content="Reset the view" VerticalAlignment="Bottom" />
+      </WrapPanel>
+    </StackPanel>
+  </ScrollViewer>
+</ContentPage>
