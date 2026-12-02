@@ -80,6 +80,7 @@ PERF_SCENARIO=patchwork PERF_TIER=17 PERF_FONTS=path/to/fonts PERF_CHAT=path/to/
 | `PERF_SCENARIO` | `wall` for the still wall, `patchwork` for the patchwork, else the gauntlet | the gauntlet |
 | `PERF_FONTS` | The folder of `Roboto-Regular.ttf`, `Roboto-Bold.ttf` and `DejaVuSansMono.ttf` | `fonts` |
 | `PERF_CHAT` | The folder of the chat's `spin.gif` and `progress.svg` (the patchwork only) | `chat-assets` |
+| `PERF_BANDS` | The bands of a pipelined Skia frame, kept as given (the default follows what frames cost) | the default |
 
 The fonts are those of the benchmark's `fonts` folder (the monospaced face only the patchwork
 loads), the chat's pictures those of its `chat-assets` folder.
