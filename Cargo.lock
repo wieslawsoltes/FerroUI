@@ -1247,6 +1247,8 @@ version = "0.6.0-preview.1"
 dependencies = [
  "bitflags 2.13.2",
  "ferrodock-controls-recycling-model",
+ "ferroui-base",
+ "ferroui-controls",
  "ferroui-reactive",
  "ferroui-reactiveui",
  "ferroui-system",
@@ -1263,6 +1265,7 @@ dependencies = [
  "ferrodock-runtime",
  "ferroui-base",
  "ferroui-build-scan",
+ "ferroui-controls",
  "ferroui-reactiveui",
  "ferroui-system",
  "syn 2.0.119",
@@ -1289,6 +1292,7 @@ dependencies = [
  "ferrodock-model-reactiveui",
  "ferroui-base",
  "ferroui-build-scan",
+ "ferroui-controls",
  "ferroui-reactiveui",
  "ferroui-system",
 ]

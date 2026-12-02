@@ -6824,7 +6824,7 @@
     {
       "source": "src/Dock.Model/Core/Events/WindowClosingEventArgs.cs",
       "targets": [
-        "src/Dock/FerroDock.Model/core/events/window_closing_event_args.rs",
+        "src/Dock/FerroDock.Model/core/events/dock_window_closing_event_args.rs",
         "src/Dock/FerroDock.Model/core/event_context_tests.rs",
         "src/Dock/FerroDock.Model.Ferro/event_metadata.rs",
         "src/Dock/FerroDock.Model.Ferro/factory_events_tests.rs"
@@ -6835,7 +6835,8 @@
         "Window",
         "Cancel"
       ],
-      "notes": "Event reference identity is retained by a shared handle. Mutable cancellation/context values are shared across clones; readonly context values preserve the original references. Native Core integration metadata now exports the actual shared argument constructors and all declared properties, including mutable cancellation/context, with source inner identity rather than adapter-box identity. CLR EventArgs base casts and broad CLR lifetime parity remain outside this metadata checkpoint."
+      "notes": "Event reference identity is retained by a shared handle. Mutable cancellation/context values are shared across clones; readonly context values preserve the original references. Native Core integration metadata now exports the actual shared argument constructors and all declared properties, including mutable cancellation/context, with source inner identity rather than adapter-box identity. CLR EventArgs base casts and broad CLR lifetime parity remain outside this metadata checkpoint. The Rust type is DockWindowClosingEventArgs: it differs from the framework's WindowClosingEventArgs, so it takes a Dock prefix (decision 5).",
+      "rust_name": "DockWindowClosingEventArgs"
     },
     {
       "source": "src/Dock.Model/Core/Events/WindowDeactivatedEventArgs.cs",
@@ -6957,15 +6958,16 @@
         "Columns",
         "Rows"
       ],
-      "notes": "Numeric values and default values preserved. Checked integer conversion rejects unknown enum values; flag masks retain unknown bits.",
+      "notes": "Numeric values and default values preserved. Checked integer conversion rejects unknown enum values; flag masks retain unknown bits. The Rust type is DockGridResizeDirection: it differs from the framework's GridResizeDirection (no Auto, other numbers), so it takes a Dock prefix (decision 5 of docs/porting/default-xml-namespace.md).",
       "targets": [
-        "src/Dock/FerroDock.Model/core/grid_resize_direction.rs",
+        "src/Dock/FerroDock.Model/core/dock_grid_resize_direction.rs",
         "src/Dock/FerroDock.Model.Ferro/foreign_enum_build.rs",
         "src/Dock/FerroDock.Model.Ferro/enum_text.rs",
         "src/Dock/FerroDock.Settings/enum_metadata_tests.rs",
         "src/Dock/FerroDock.Ferro.Diagnostics/inspector_view_tests.rs",
         "src/Dock/FerroDock.Model.Ferro/enum_metadata_tests.rs"
-      ]
+      ],
+      "rust_name": "DockGridResizeDirection"
     },
     {
       "source": "src/Dock.Model/Core/GripMode.cs",
@@ -7987,9 +7989,10 @@
         "Horizontal",
         "Vertical"
       ],
-      "notes": "Numeric values and default values preserved. Checked integer conversion rejects unknown enum values; flag masks retain unknown bits.",
+      "notes": "Numeric values and default values preserved. Checked integer conversion rejects unknown enum values; flag masks retain unknown bits. The model uses the framework type, which has the same members and numbers (decision 5 of docs/porting/default-xml-namespace.md); ferrodock_model::core re-exports it.",
       "targets": [
-        "src/Dock/FerroDock.Model/core/orientation.rs",
+        "src/FerroUI.Base/layout/orientation.rs",
+        "src/Dock/FerroDock.Model/core/mod.rs",
         "src/Dock/FerroDock.Model.Ferro/foreign_enum_build.rs",
         "src/Dock/FerroDock.Model.Ferro/enum_text.rs",
         "src/Dock/FerroDock.Settings/enum_metadata_tests.rs",
@@ -8050,9 +8053,10 @@
         "Overlay",
         "CompactOverlay"
       ],
-      "notes": "Numeric values and default values preserved. Checked integer conversion rejects unknown enum values; flag masks retain unknown bits. Original values are now generated into the shared native model metadata SDK and exported under the original logical model assembly; enum definitions remain UI independent.",
+      "notes": "Numeric values and default values preserved. Checked integer conversion rejects unknown enum values; flag masks retain unknown bits. Original values are now generated into the shared native model metadata SDK and exported under the original logical model assembly; enum definitions remain UI independent. The model uses the framework type, which has the same members and numbers (decision 5 of docs/porting/default-xml-namespace.md); ferrodock_model::core re-exports it.",
       "targets": [
-        "src/Dock/FerroDock.Model/core/split_view_display_mode.rs",
+        "src/FerroUI.Controls/split_view/split_view_display_mode.rs",
+        "src/Dock/FerroDock.Model/core/mod.rs",
         "src/Dock/FerroDock.Model.Ferro/foreign_enum_build.rs",
         "src/Dock/FerroDock.Model.Ferro/register_types.rs",
         "src/Dock/FerroDock.Model.Ferro/enum_metadata_tests.rs",
@@ -8068,9 +8072,10 @@
         "Top",
         "Bottom"
       ],
-      "notes": "Numeric values and default values preserved. Checked integer conversion rejects unknown enum values; flag masks retain unknown bits. Original values are now generated into the shared native model metadata SDK and exported under the original logical model assembly; enum definitions remain UI independent.",
+      "notes": "Numeric values and default values preserved. Checked integer conversion rejects unknown enum values; flag masks retain unknown bits. Original values are now generated into the shared native model metadata SDK and exported under the original logical model assembly; enum definitions remain UI independent. The model uses the framework type, which has the same members and numbers (decision 5 of docs/porting/default-xml-namespace.md); ferrodock_model::core re-exports it.",
       "targets": [
-        "src/Dock/FerroDock.Model/core/split_view_pane_placement.rs",
+        "src/FerroUI.Controls/split_view/split_view_pane_placement.rs",
+        "src/Dock/FerroDock.Model/core/mod.rs",
         "src/Dock/FerroDock.Model.Ferro/foreign_enum_build.rs",
         "src/Dock/FerroDock.Model.Ferro/register_types.rs",
         "src/Dock/FerroDock.Model.Ferro/enum_metadata_tests.rs",

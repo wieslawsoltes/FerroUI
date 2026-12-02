@@ -196,6 +196,10 @@ All notable changes to FerroUI are recorded in this file. The format follows [Ke
 
 - **The camera preview on iOS is upright in every interface orientation** (`ferroui-media-camera-apple`): the preview showed the buffers in the orientation of the sensor, a quarter turn off in a portrait interface, and did not follow the interface when the device turned. Each frame now carries the rotation the presenter applies on the GPU, from the interface orientation and the mounting of the selected camera (on iOS 17 and later, the rotation coordinator of AVFoundation, read per frame); before iOS 17 the connection rotates the buffers, and a turn during a recording waits for its end. macOS is unchanged.
 
+### Migration
+
+- **Dock's model uses the framework's `Orientation`, `SplitViewDisplayMode` and `SplitViewPanePlacement`; its `GridResizeDirection` and `WindowClosingEventArgs` are `DockGridResizeDirection` and `DockWindowClosingEventArgs`** (#1280, decision 5, `ferrodock-model`, `ferrodock-model-ferro`, `ferrodock-model-reactiveui`, `ferrodock-ferro`, `ferrodock-serializer-system-text-json-reactiveui`): `ferrodock_model::core::Orientation` is `ferroui_base::layout::Orientation`, and the split view enumerations are those of `ferroui_controls`, with the same members and numbers, so stored JSON layouts read as before. Code that matched on Dock's and the framework's type side by side, or implemented a trait for both, has one type now. Rename `GridResizeDirection` to `DockGridResizeDirection` and `WindowClosingEventArgs` (of `IFactory::window_closing`) to `DockWindowClosingEventArgs`, in Rust and in markup. `FerroDock.Model.Core` and `FerroDock.Model.Core.Events` are in the default XML namespace: `core:Orientation.Vertical` becomes `Orientation.Vertical`, and the model types need no prefix. `ferrodock-model` depends on `ferroui-base` and `ferroui-controls`.
+
 ## [0.5.0] - 2026-11-14
 
 The fifth release. It adds, among the entries below:

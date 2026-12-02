@@ -265,11 +265,11 @@ fn all_source_factory_events_expose_the_original_sender_shared_arguments_and_dis
         |v: &WindowOpenedEventArgs, _, window| assert!(Rc::ptr_eq(&v.window().unwrap(), &window))
     );
     check!(
-        WindowClosingEventArgs,
+        DockWindowClosingEventArgs,
         "WindowClosing",
         "OnWindowClosing",
         window,
-        |v: &WindowClosingEventArgs, _, window| assert!(Rc::ptr_eq(&v.window().unwrap(), &window))
+        |v: &DockWindowClosingEventArgs, _, window| assert!(Rc::ptr_eq(&v.window().unwrap(), &window))
     );
     check!(
         WindowClosedEventArgs,
@@ -623,7 +623,7 @@ fn every_event_argument_constructor_property_and_tracking_snapshot_uses_its_actu
             assert!(Rc::ptr_eq(&v.window().unwrap(), &window));
         },
     );
-    check_argument::<WindowClosingEventArgs>(
+    check_argument::<DockWindowClosingEventArgs>(
         <dyn WindowClosingEventArgsMetadata as MarkupTyped>::MARKUP,
         &[Some(Rc::new(Some(window.clone())))],
         |v| {
