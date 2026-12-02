@@ -9290,6 +9290,11 @@ pub trait TableViewProps: ElementBuilder {
         self.prop(<ferroui_controls::TableView>::can_user_resize_columns_property(), value)
     }
 
+    /// Sets [`TableView::can_user_sort_columns_property`](ferroui_controls::TableView::can_user_sort_columns_property).
+    fn can_user_sort_columns<M>(self, value: impl IntoProp<bool, M>) -> Self {
+        self.prop(<ferroui_controls::TableView>::can_user_sort_columns_property(), value)
+    }
+
     /// Sets [`TableView::grid_lines_visibility_property`](ferroui_controls::TableView::grid_lines_visibility_property).
     fn grid_lines_visibility<M>(self, value: impl IntoProp<ferroui_controls::TableViewGridLinesVisibility, M>) -> Self {
         self.prop(<ferroui_controls::TableView>::grid_lines_visibility_property(), value)
@@ -9357,6 +9362,31 @@ pub trait TableViewColumnProps: ElementBuilder {
     /// Sets [`TableViewColumn::can_user_resize_property`](ferroui_controls::TableViewColumn::can_user_resize_property).
     fn can_user_resize<M>(self, value: impl IntoProp<Option<bool>, M>) -> Self {
         self.prop(<ferroui_controls::TableViewColumn>::can_user_resize_property(), value)
+    }
+
+    /// Sets [`TableViewColumn::can_sort_property`](ferroui_controls::TableViewColumn::can_sort_property).
+    fn can_sort<M>(self, value: impl IntoProp<Option<bool>, M>) -> Self {
+        self.prop(<ferroui_controls::TableViewColumn>::can_sort_property(), value)
+    }
+
+    /// Sets [`TableViewColumn::sort_cycle_property`](ferroui_controls::TableViewColumn::sort_cycle_property).
+    fn sort_cycle<M>(self, value: impl IntoProp<ferroui_controls::TableViewSortCycle, M>) -> Self {
+        self.prop(<ferroui_controls::TableViewColumn>::sort_cycle_property(), value)
+    }
+
+    /// Sets [`TableViewColumn::sort_direction_property`](ferroui_controls::TableViewColumn::sort_direction_property).
+    fn sort_direction<M>(self, value: impl IntoProp<ferroui_controls::TableViewSortDirection, M>) -> Self {
+        self.prop(<ferroui_controls::TableViewColumn>::sort_direction_property(), value)
+    }
+
+    /// Sets [`TableViewColumn::sort_member_path_property`](ferroui_controls::TableViewColumn::sort_member_path_property).
+    fn sort_member_path<M>(self, value: impl IntoProp<Option<String>, M>) -> Self {
+        self.prop(<ferroui_controls::TableViewColumn>::sort_member_path_property(), value)
+    }
+
+    /// Sets [`TableViewColumn::header_tool_tip_property`](ferroui_controls::TableViewColumn::header_tool_tip_property).
+    fn header_tool_tip<M>(self, value: impl IntoProp<Option<ferroui_base::BoxedValue>, M>) -> Self {
+        self.prop(<ferroui_controls::TableViewColumn>::header_tool_tip_property(), value)
     }
 
     /// Sets [`TableViewColumn::horizontal_content_alignment_property`](ferroui_controls::TableViewColumn::horizontal_content_alignment_property).

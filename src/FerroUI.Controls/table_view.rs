@@ -243,16 +243,14 @@ ferro_properties! {
     }
 }
 
-ferro_properties! {
-    impl TableView {
-        ferro_routed_event!(
-            /// Defines the `Sorted` event (WinUI): raised after the rows were sorted by a column,
-            /// or put in the order of the source again.
-            pub fn sorted_event() -> RoutedEvent<TableViewSortedEventArgs> {
-                RoutedEvent::register::<TableView, _>("Sorted", RoutingStrategies::BUBBLE)
-            }
-        );
-    }
+impl TableView {
+    ferro_routed_event!(
+        /// Defines the `Sorted` event (WinUI): raised after the rows were sorted by a column,
+        /// or put in the order of the source again.
+        pub fn sorted_event() -> RoutedEvent<TableViewSortedEventArgs> {
+            RoutedEvent::register::<TableView, _>("Sorted", RoutingStrategies::BUBBLE)
+        }
+    );
 }
 
 impl TableView {

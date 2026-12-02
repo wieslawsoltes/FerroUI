@@ -5,10 +5,10 @@
 
 /// The fingerprint of the tables below ([`ferro_api_fingerprint`](crate::ferro_api_fingerprint)):
 /// a binding generated from the same model has the same one.
-pub(crate) const API_FINGERPRINT: i64 = 6207598451971747717;
+pub(crate) const API_FINGERPRINT: i64 = 8188249985642527968;
 
 /// The classes, by type ID.
-pub(crate) static TYPE_NAMES: [&str; 517] = [
+pub(crate) static TYPE_NAMES: [&str; 520] = [
     "AccessText",
     "AcrylicBrush",
     "AdaptiveTrigger",
@@ -430,12 +430,15 @@ pub(crate) static TYPE_NAMES: [&str; 517] = [
     "TabbedPage",
     "TabbedPageAutomationPeer",
     "TableView",
+    "TableViewBindingProbe",
     "TableViewCell",
     "TableViewCellsPresenter",
     "TableViewColumn",
     "TableViewColumnHeader",
     "TableViewColumnHeadersPresenter",
     "TableViewRow",
+    "TableViewTemplateColumn",
+    "TableViewTextColumn",
     "TemplatedControl",
     "TestCanvas",
     "TestContainer",
@@ -529,7 +532,7 @@ pub(crate) static TYPE_NAMES: [&str; 517] = [
 ];
 
 /// The properties, by property ID (`Owner.Name` for an attached one).
-pub(crate) static PROPERTY_NAMES: [&str; 1082] = [
+pub(crate) static PROPERTY_NAMES: [&str; 1090] = [
     "AcceptsExpression",
     "AcceptsReturn",
     "AcceptsTab",
@@ -645,11 +648,14 @@ pub(crate) static PROPERTY_NAMES: [&str; 1082] = [
     "CanReorderItems",
     "CanReorderTabs",
     "CanResize",
+    "CanSort",
     "CanTearOutTabs",
     "CanUndo",
     "CanUserEffectivelyResize",
+    "CanUserEffectivelySort",
     "CanUserResize",
     "CanUserResizeColumns",
+    "CanUserSortColumns",
     "CanVerticallyScroll",
     "CanVerticallySwipe",
     "Canvas.Bottom",
@@ -662,6 +668,7 @@ pub(crate) static PROPERTY_NAMES: [&str; 1082] = [
     "CaretIndex",
     "CellTemplate",
     "CellTheme",
+    "CellToolTipBinding",
     "Center",
     "CenterX",
     "CenterY",
@@ -879,6 +886,7 @@ pub(crate) static PROPERTY_NAMES: [&str; 1082] = [
     "HeaderFocusVisualPlacement",
     "HeaderTemplate",
     "HeaderTheme",
+    "HeaderToolTip",
     "Height",
     "HideDelay",
     "HidePromptOnLeave",
@@ -1355,6 +1363,9 @@ pub(crate) static PROPERTY_NAMES: [&str; 1082] = [
     "SmallerPaneToggleButtonWidth",
     "SnapsTo",
     "SnapsToDevicePixels",
+    "SortCycle",
+    "SortDirection",
+    "SortMemberPath",
     "Source",
     "SourceDisplayPicture",
     "SourcePageType",
@@ -1615,7 +1626,7 @@ pub(crate) static PROPERTY_NAMES: [&str; 1082] = [
 ];
 
 /// The routed events, by event ID.
-pub(crate) static EVENT_NAMES: [&str; 96] = [
+pub(crate) static EVENT_NAMES: [&str; 97] = [
     "AccessKey",
     "AccessKeyPressed",
     "BackRequested",
@@ -1691,6 +1702,7 @@ pub(crate) static EVENT_NAMES: [&str; 96] = [
     "SelectionChanged",
     "SelectionChanging",
     "SizeChanged",
+    "Sorted",
     "Spin",
     "SubmenuOpened",
     "SwipeGesture",
