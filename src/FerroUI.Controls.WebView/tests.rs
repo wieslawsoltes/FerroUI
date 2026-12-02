@@ -574,3 +574,167 @@ fn the_run_time_loader_resolves_the_control_without_a_prefix() {
     let view = root.cast::<WebView2>().expect("a web view");
     assert_eq!(view.source().as_deref(), Some("https://example.test/page"));
 }
+
+#[test]
+fn a_canceled_navigation_is_reported_as_completed_once() {
+    let scene = scene();
+    let view = WebView2::new();
+    attach(&scene, &view);
+    let events = scene.factory.engine().events.clone();
+    events.initialized(Ok(()));
+    view.navigation_starting()
+        .add(Rc::new(|args: &NavigationStartingEventArgs| {
+            args.set_cancel(true)
+        }));
+    let completed = Rc::new(RefCell::new(Vec::new()));
+    let recorded = completed.clone();
+    view.navigation_completed()
+        .add(Rc::new(move |args: &NavigationCompletedEventArgs| {
+            recorded.borrow_mut().push(*args)
+        }));
+    let navigation = WebViewNavigation {
+        id: 9,
+        uri: "https://example.test/no".into(),
+        is_user_initiated: true,
+        is_redirected: false,
+    };
+    assert!(!events.navigation_starting(&navigation));
+    assert_eq!(
+        *completed.borrow(),
+        [NavigationCompletedEventArgs {
+            navigation_id: 9,
+            is_success: false,
+            web_error_status: CoreWebView2WebErrorStatus::OperationCanceled
+        }]
+    );
+    // The engine's own report of the canceled navigation is not raised again.
+    events.navigation_completed(9, false, CoreWebView2WebErrorStatus::OperationCanceled);
+    assert_eq!(completed.borrow().len(), 1);
+    events.navigation_completed(10, true, CoreWebView2WebErrorStatus::Unknown);
+    assert_eq!(completed.borrow().len(), 2);
+}
+
+#[test]
+fn status_text_and_new_window_requests_follow_the_engine() {
+    let scene = scene();
+    let view = WebView2::new();
+    attach(&scene, &view);
+    let events = scene.factory.engine().events.clone();
+    events.initialized(Ok(()));
+    scene.factory.take_log();
+    let texts = Rc::new(RefCell::new(Vec::new()));
+    let recorded = texts.clone();
+    view.status_bar_text_changed()
+        .add(Rc::new(move |text: &String| {
+            recorded.borrow_mut().push(text.clone())
+        }));
+    events.status_text_changed("https://example.test/link");
+    events.status_text_changed("https://example.test/link");
+    assert_eq!(view.status_bar_text(), "https://example.test/link");
+    assert_eq!(*texts.borrow(), ["https://example.test/link"]);
+    // An unhandled request shows the address in the web view; a handled one does not.
+    assert!(events.new_window_requested("https://example.test/popup", true));
+    assert_eq!(
+        scene.factory.take_log(),
+        ["navigate https://example.test/popup"]
+    );
+    view.new_window_requested()
+        .add(Rc::new(|args: &NewWindowRequestedEventArgs| {
+            args.set_handled(true)
+        }));
+    assert!(events.new_window_requested("https://example.test/other", true));
+    assert!(scene.factory.take_log().is_empty());
+    // Detaching clears the status text.
+    detach(&scene);
+    assert_eq!(view.status_bar_text(), "");
+}
+
+#[test]
+fn options_and_airspace_modes_reach_the_factory_and_fall_back_to_embedded() {
+    let scene = scene();
+    let view = WebView2::new();
+    view.set_airspace_mode(WebViewAirspaceMode::Offscreen);
+    view.set_environment_options(CoreWebView2EnvironmentOptions {
+        proxy: Some(WebViewProxy {
+            server: "http://proxy.test:8080".into(),
+            bypass_list: vec!["localhost".into()],
+        }),
+        ..Default::default()
+    });
+    attach(&scene, &view);
+    // The fake factory supports only the embedded mode.
+    assert_eq!(
+        view.effective_airspace_mode(),
+        WebViewAirspaceMode::Embedded
+    );
+    assert_eq!(view.capabilities(), WebViewCapabilities::default());
+    assert_eq!(
+        view.environment_options().proxy.unwrap().server,
+        "http://proxy.test:8080"
+    );
+    // An engine without snapshots answers with an error, and so does one that is not ready.
+    let preview = view.capture_preview_async();
+    assert!(matches!(
+        preview.outcome().unwrap().unwrap(),
+        Err(WebViewError::Unavailable(_))
+    ));
+    scene.factory.engine().events.initialized(Ok(()));
+    let preview = view.capture_preview_async();
+    assert!(matches!(
+        preview.outcome().unwrap().unwrap(),
+        Err(WebViewError::Unavailable(_))
+    ));
+}
+
+#[test]
+fn the_authentication_broker_ends_at_the_callback_without_loading_it() {
+    let scene = scene();
+    let view = WebView2::new();
+    attach(&scene, &view);
+    let events = scene.factory.engine().events.clone();
+    events.initialized(Ok(()));
+    let closed = Rc::new(Cell::new(0));
+    let counter = closed.clone();
+    let task = WebAuthenticationBroker::authenticate_with(
+        &view,
+        "https://app.example/done",
+        Box::new(move || counter.set(counter.get() + 1)),
+    );
+    let navigation = |id: u64, uri: &str| WebViewNavigation {
+        id,
+        uri: uri.into(),
+        is_user_initiated: false,
+        is_redirected: true,
+    };
+    assert!(events.navigation_starting(&navigation(1, "https://provider.example/login")));
+    assert!(task.outcome().is_none());
+    assert!(!events.navigation_starting(&navigation(2, "https://app.example/done?code=abc")));
+    let result = task.outcome().unwrap().unwrap();
+    assert_eq!(result.response_status, WebAuthenticationStatus::Success);
+    assert_eq!(result.response_data, "https://app.example/done?code=abc");
+    assert_eq!(closed.get(), 1);
+    // The handlers of the flow are gone: a later callback is an ordinary navigation.
+    assert!(events.navigation_starting(&navigation(3, "https://app.example/done?code=again")));
+
+    // A failed navigation ends a flow with an error, and a cancel ends one as the user's.
+    let failed = WebAuthenticationBroker::authenticate_with(
+        &view,
+        "https://app.example/done",
+        Box::new(|| {}),
+    );
+    events.navigation_completed(4, false, CoreWebView2WebErrorStatus::ServerUnreachable);
+    assert_eq!(
+        failed.outcome().unwrap().unwrap().response_status,
+        WebAuthenticationStatus::ErrorHttp
+    );
+    let canceled = WebAuthenticationBroker::authenticate_with(
+        &view,
+        "https://app.example/done",
+        Box::new(|| {}),
+    );
+    WebAuthenticationBroker::cancel(&view);
+    assert_eq!(
+        canceled.outcome().unwrap().unwrap().response_status,
+        WebAuthenticationStatus::UserCancel
+    );
+}
