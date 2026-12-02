@@ -502,7 +502,7 @@ Each step is one draft pull request, stacked on the one below.
 
 ## 11. What must be measured
 
-Nothing below has been measured yet.
+Only the platform check in section 11.1 has been run. Nothing else below has been measured yet.
 
 - **Size:** hello world, gallery and catalog, release stripped and `__text`, before and after
   each part that touches `ferroui-base` or a backend. Any growth without the crate drops the
@@ -521,6 +521,79 @@ Nothing below has been measured yet.
 - **Browser:** the `fetch()` credentials and CORS behaviour, Content Security Policy behaviour,
   reuse of preloaded responses, and cache hits on a second load.
 - **Platforms:** macOS, Windows VM, Linux VM, iOS simulator, Android emulator, browser.
+
+### 11.1 The platform check
+
+`tests/FerroUI.WebFonts.Platforms` checks that a declared web font draws the text on a platform
+and backend. A `WebFontCollection` over the font manager of the backend declares three families:
+
+- a WOFF2 face (Inter, encoded at run time with the encoder of the WOFF2 decoder tests);
+- a variable face (Inter Variable, `font-weight: 100 900`);
+- a family whose first source is missing and whose second source is Inter.
+
+The shaper of the backend then shapes one text in each family. The check passes when:
+
+- the WOFF2 face and the fallback family each shape the text with the glyphs and advances of
+  Inter loaded directly through the same backend;
+- the variable face at weight 700 has no simulated bold and is wider than at 400;
+- a family that no style sheet declares gets no face;
+- the default family of the backend, where the backend has system fonts, shapes the text
+  differently.
+
+The browser runs the same check as a module, through `browser-check.mjs` in headless Chrome.
+
+CI runs the check in `ci.yml`:
+
+- the macOS job, with Skia and Vello, in the pull-request part and in the workspace part;
+- the Linux job, with Skia and Vello;
+- the Windows job, with Skia, Vello and Direct2D, where its Skia backend is built.
+
+Each run prints `WEBFONTS <backend> PASS|FAIL <check>: <evidence>` lines. The iOS and Android
+workflows run nothing on a simulator or emulator, so those runs are local.
+
+Results with Direct2D's variable instances (#1514), 2026-11-29:
+
+| Platform | Skia | Vello | Direct2D |
+|---|---|---|---|
+| macOS (CI, macOS 15 runner; Vello also locally) | pass | pass | - |
+| Linux (VM: Ubuntu 24.04 ARM64; CI: x86-64) | pass | pass | - |
+| Windows (VM: Windows 11 ARM64; CI: x86-64) | pass | pass | pass |
+| Browser (headless Chrome) | not run | pass | - |
+| iOS simulator (iOS 26.4) | not run | pass | - |
+| Android emulator (Android 16) | not run | pass | - |
+
+On every platform and backend:
+
+- the WOFF2 face and the fallback shape the text as Inter does, with 20 glyphs and an advance of
+  171.75 at 16 px;
+- the variable face reports `wght` 700, and its advance is 170.84 at 400 and 178.08 at 700
+  (178.09 on Direct2D).
+
+The control texts differ from Inter:
+
+| Platform | Default family | Advance |
+|---|---|---|
+| macOS and iOS | Helvetica | 160.98 |
+| Linux VM | Noto Sans | 172.37 |
+| Linux CI | DejaVu Sans | 183.91 |
+| Windows, Skia and Direct2D | Segoe UI | 161.16 |
+| Windows, Vello | Arial | 160.98 |
+| Android | Roboto Flex | 161.73 |
+| Browser | none: the module has no system fonts | - |
+
+In the browser an application sets its default family through the font manager options.
+
+Before #1514, Direct2D failed the variable face. At 700 the text had the advances of 400, because
+the Direct2D typeface made no instances of its variation space, and the face's `wght` axis also
+ruled out a simulated bold. The same gap kept the optical size from being applied on Direct2D.
+
+"Not run" is for Skia where no CI job runs the check and no local Skia build matches it:
+
+- the browser (the Emscripten Skia build predates the current bindings);
+- the iOS simulator (no Skia build for the simulator);
+- the Android emulator (the Android Skia builds predate the current bindings).
+
+Local Skia builds are not made for this check.
 
 ## 12. Deliberately not supported
 
