@@ -78,9 +78,18 @@ static int q_css_weight(double weight) {
     }
   return 900;
 }
-static bool q_system_family(const char *name) {
+// The default family: no name, or the names FerroUI gives it. It resolves as
+// the Skia backend resolves it (`legacy_make_typeface` with no family: a Core
+// Text descriptor without a name), so the two backends lay the same text out
+// with the same face (#640: the system UI font made the lines of Quartz about
+// 7 % taller than Skia's).
+static bool q_default_family(const char *name) {
   return !name || !*name || !strcmp(name, "Default") ||
-         !strcmp(name, "$Default") || !strcmp(name, ".AppleSystemUIFont");
+         !strcmp(name, "$Default");
+}
+// The hidden family of the system UI font, asked for by its name.
+static bool q_system_family(const char *name) {
+  return name && !strcmp(name, ".AppleSystemUIFont");
 }
 static CFDataRef empty_data(void) { return CFDataCreate(NULL, NULL, 0); }
 void *q_font(const char *name, int weight, int italic, int stretch) {
@@ -123,8 +132,10 @@ void *q_font(const char *name, int weight, int italic, int stretch) {
           }
         }
       } else {
-        CFStringRef family = string(name);
-        if (!family)
+        // The default family has no name in its descriptor: Core Text gives
+        // its default face for the traits, as it does for the Skia backend.
+        CFStringRef family = q_default_family(name) ? NULL : string(name);
+        if (!family && !q_default_family(name))
           return NULL;
         double w = q_native_weight(weight);
         NSDictionary *traits = @{
@@ -132,16 +143,19 @@ void *q_font(const char *name, int weight, int italic, int stretch) {
           (__bridge id)kCTFontWidthTrait : @((stretch - 5) / 5.0),
           (__bridge id)kCTFontSymbolicTrait : @(italic ? kCTFontItalicTrait : 0)
         };
-        NSDictionary *attrs = @{
-          (__bridge id)kCTFontFamilyNameAttribute : (__bridge id)family,
-          (__bridge id)kCTFontTraitsAttribute : traits
-        };
+        NSDictionary *attrs =
+            family ? @{
+              (__bridge id)kCTFontFamilyNameAttribute : (__bridge id)family,
+              (__bridge id)kCTFontTraitsAttribute : traits
+            }
+                   : @{(__bridge id)kCTFontTraitsAttribute : traits};
         CTFontDescriptorRef desc = CTFontDescriptorCreateWithAttributes(
             (__bridge CFDictionaryRef)attrs);
         font = desc ? CTFontCreateWithFontDescriptor(desc, 12, NULL) : NULL;
         if (desc)
           CFRelease(desc);
-        CFRelease(family);
+        if (family)
+          CFRelease(family);
       }
       return (void *)font;
     }
@@ -1232,8 +1246,21 @@ void *q_font_family_faces(const char *family) {
         NSData *data = [styles dataUsingEncoding:NSUTF8StringEncoding];
         return (void *)CFDataCreate(NULL, data.bytes, data.length);
       }
+      // The default family lists the faces of the family its face is of.
+      NSString *name = nil;
+      if (q_default_family(family)) {
+        CTFontRef standard = (CTFontRef)q_font(NULL, 400, 0, 5);
+        if (standard) {
+          name = CFBridgingRelease(CTFontCopyFamilyName(standard));
+          CFRelease(standard);
+        }
+      } else {
+        name = @(family);
+      }
+      if (!name)
+        return (void *)CFDataCreate(NULL, NULL, 0);
       NSDictionary *attrs =
-          @{(__bridge id)kCTFontFamilyNameAttribute : @(family)};
+          @{(__bridge id)kCTFontFamilyNameAttribute : name};
       CTFontDescriptorRef d =
           CTFontDescriptorCreateWithAttributes((__bridge CFDictionaryRef)attrs);
       NSSet *mandatory =

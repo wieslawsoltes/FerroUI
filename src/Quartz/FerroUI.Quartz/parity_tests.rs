@@ -1889,7 +1889,12 @@ fn core_text_and_harfbuzz_measure_the_same_font_alike() {
             ferroui_base::media::FontStretch::Normal,
         )
     };
-    let faces = [("Inter", Some(inter)), ("Helvetica", named("Helvetica")), ("default", named(&default_name))];
+    let faces = [
+        ("Inter", Some(inter)),
+        ("Helvetica", named("Helvetica")),
+        ("default", named(&default_name)),
+        ("system", named(".AppleSystemUIFont")),
+    ];
     let text = "The quick brown fox jumps over the lazy dog. AVATAR 0123456789";
     let units: Vec<u16> = text.encode_utf16().collect();
     // A glyph typeface takes the shaper of the locator when it is made, so each shaper has its own.
@@ -1913,7 +1918,7 @@ fn core_text_and_harfbuzz_measure_the_same_font_alike() {
             assert_eq!(ours.2, theirs.2, "{name} at {size}: the glyphs");
             // The system font is variable: Core Text applies its optical size, and HarfBuzz
             // reads the default instance, so only its line height is compared.
-            if name != "default" {
+            if name != "system" {
                 assert!((ours.1 - theirs.1).abs() < 0.01, "{name} at {size}: {} / {}", ours.1, theirs.1);
             }
         }
