@@ -52,6 +52,7 @@ mod foreign;
 mod frame;
 mod handles;
 mod ids;
+mod markup;
 mod signals;
 mod strings;
 mod thread;
@@ -73,6 +74,7 @@ pub use frame::{
 };
 pub use handles::{ferro_create, ferro_release, ferro_retain, ferro_type_of, handle_of, object_of};
 pub use ids::{ferro_api_fingerprint, ferro_event_id, ferro_property_id, ferro_selection_fingerprint, ferro_type_id};
+pub use markup::{ferro_markup_find, ferro_markup_load};
 pub use signals::{
     ferro_signal_bind, ferro_signal_free, ferro_signal_get_bool, ferro_signal_get_cstr, ferro_signal_get_f64,
     ferro_signal_get_i64, ferro_signal_new, ferro_signal_set_bool, ferro_signal_set_f64, ferro_signal_set_handle,

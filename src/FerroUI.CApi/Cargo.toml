@@ -40,6 +40,10 @@ type-tables = ["ferroui-base/type-tables"]
 # `FERRO_NOT_SUPPORTED`, and everything else works on a thread the host drives
 # (`ferro_run_jobs`): the C tests of the ABI and the benchmark build without a renderer.
 desktop = ["dep:ferroui-desktop", "dep:ferroui-themes-fluent", "dep:ferroui-markup-xaml"]
+# `ferro_markup_load` and `ferro_markup_find` (#1490, docs/c-abi.md, section 18): XAML loaded at run
+# time with the run-time loader. Off by default, so a library of controls built in code does not
+# carry the XAML compiler; without it both functions return `FERRO_NOT_SUPPORTED`.
+markup = ["dep:ferroui-markup-xaml-loader"]
 
 [dependencies]
 ferroui-base = { workspace = true }
@@ -49,6 +53,8 @@ ferroui-themes-fluent = { workspace = true, optional = true }
 # The units of the Fluent theme the class entries name (`api_types.rs`), and the parts table the
 # theme is constructed with in the by-use mode.
 ferroui-markup-xaml = { workspace = true, optional = true }
+# The run-time XAML loader of `ferro_markup_load` (feature `markup`).
+ferroui-markup-xaml-loader = { workspace = true, optional = true, features = ["runtime"] }
 
 [dev-dependencies]
 # The C header is generated from the sources of this crate (`include/ferroui.h`); a unit test

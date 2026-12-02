@@ -3,3 +3,7 @@ bin/
 obj/
 .dart_tool/
 pubspec.lock
+# Swift and Zig build folders.
+.build/
+.zig-cache/
+zig-out/

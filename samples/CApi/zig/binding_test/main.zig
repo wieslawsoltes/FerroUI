@@ -1,0 +1,127 @@
+//! The tests of the Zig bindings over the library (no window, no display):
+//!
+//!   make -C samples/CApi test-zig CARGO_FLAGS="--no-default-features --features type-tables"
+//!
+//! With a library built with the feature `markup` the markup test runs as well (FERROUI_MARKUP=1).
+
+const std = @import("std");
+const ui = @import("ferroui");
+const props = ui.props;
+
+comptime {
+    // Every declaration of the full bindings is analysed, not only what the tests call.
+    std.testing.refAllDecls(ui);
+    std.testing.refAllDecls(ui.props);
+    std.testing.refAllDecls(ui.events);
+}
+
+var checks: usize = 0;
+
+fn check(condition: bool, what: []const u8) void {
+    checks += 1;
+    if (!condition) {
+        std.debug.print("failed: {s}\n", .{what});
+        std.process.exit(1);
+    }
+}
+
+fn testValues() !void {
+    const text = try ui.TextBlock.create();
+    try text.set(props.text, "Hello");
+    try text.set(props.font_size, 20);
+    try text.set(props.opacity, 0.5);
+    try text.set(props.is_visible, false);
+    var buffer: [1024]u8 = undefined;
+    check(std.mem.eql(u8, try text.getText(props.text, &buffer), "Hello"), "text");
+    check(text.get(props.font_size) == 20, "font size");
+    check(text.get(props.opacity) == 0.5, "a property of a base");
+    check(!text.get(props.is_visible), "a boolean");
+    const longer = "x" ** 500;
+    try text.set(props.text, longer);
+    check(std.mem.eql(u8, try text.getText(props.text, &buffer), longer), "a long text");
+    try text.set(props.text, "Zażółć");
+    check(std.mem.eql(u8, try text.getText(props.text, &buffer), "Zażółć"), "UTF-8");
+    var small: [4]u8 = undefined;
+    check(if (text.getText(props.text, &small)) |_| false else |_| true, "a buffer too small is an error");
+    try text.release();
+
+    const button = try ui.Button.create();
+    try button.set(props.horizontal_alignment, .center);
+    check(button.get(props.horizontal_alignment) == .center, "an enumeration");
+    try button.release();
+}
+
+fn testChildrenAndAttached() !void {
+    const grid = try ui.Grid.create();
+    const child = try ui.Border.create();
+    try grid.addChild(child);
+    try child.set(props.grid_row, 2);
+    try child.set(props.grid_column, 1);
+    check(child.get(props.grid_row) == 2, "attached row");
+    check(child.get(props.grid_column) == 1, "attached column");
+    try grid.removeChild(child);
+    try child.release();
+    try grid.release();
+}
+
+fn testWrappers() !void {
+    const border = try ui.Border.create();
+    try border.set(props.width, 10);
+    const control = ui.Control.of(border);
+    check(control.handle == border.handle, "the same handle");
+    check(control.get(props.width) == 10, "through another wrapper");
+    try border.release();
+}
+
+var clicks: i64 = 0;
+
+fn clicked(_: ?*anyopaque, _: ui.Handle, _: i64) callconv(.c) i64 {
+    clicks += 1;
+    return 0;
+}
+
+fn testEvents() !void {
+    const button = try ui.Button.create();
+    const subscription = try button.on(ui.events.click, clicked, null);
+    try ui.raiseEvent(button, ui.events.click);
+    check(clicks == 1, "the handler ran");
+    try subscription.cancel();
+    try ui.raiseEvent(button, ui.events.click);
+    check(clicks == 1, "cancelled");
+    try button.release();
+}
+
+fn testErrors() !void {
+    const border = try ui.Border.create();
+    // `Text` is not a property of a border: a struct of another class is the way to try it.
+    check(if (ui.TextBlock.of(border).set(props.text, "no")) |_| false else |_| true, "a failed call");
+    check(std.mem.indexOf(u8, ui.lastError(), "Text") != null, "with the message of the library");
+    try border.release();
+}
+
+fn testMarkup() !void {
+    const root = try ui.loadMarkup(
+        "<StackPanel xmlns=\"https://github.com/ferroui\" xmlns:x=\"http://schemas.microsoft.com/winfx/2006/xaml\">" ++
+            "<TextBlock x:Name=\"Title\" Text=\"From markup\" /></StackPanel>",
+    );
+    const title = ui.TextBlock.of(try root.find("Title"));
+    var buffer: [64]u8 = undefined;
+    check(std.mem.eql(u8, try title.getText(props.text, &buffer), "From markup"), "a named element of markup");
+    check(if (root.find("Missing")) |_| false else |_| true, "a missing name is an error");
+    try title.release();
+    try root.release();
+}
+
+pub fn main() !void {
+    try ui.init();
+    try ui.checkLibrary();
+    try testValues();
+    try testChildrenAndAttached();
+    try testWrappers();
+    try testEvents();
+    try testErrors();
+    if (std.c.getenv("FERROUI_MARKUP")) |markup| {
+        if (std.mem.eql(u8, std.mem.span(markup), "1")) try testMarkup();
+    }
+    std.debug.print("ok: {d} checks\n", .{checks});
+}

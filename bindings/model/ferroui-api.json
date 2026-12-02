@@ -1298,6 +1298,40 @@
     "doc": "The event ID of the name `name` (`Click`): a routed event of the class of the object or of a base class, or an event its metadata declares; `Button.Click` is the routed event a class owns, for a handler on an ancestor of the objects that raise it. As for [`ferro_property_id`], the ID is the name, checked when it is first used with a class. Any thread."
    },
    {
+    "name": "ferro_markup_load",
+    "returns": "handle",
+    "params": [
+     {
+      "name": "text",
+      "type": "utf8"
+     },
+     {
+      "name": "length",
+      "type": "i64"
+     }
+    ],
+    "doc": "Loads `text` as XAML and returns the handle of the object of its root element, with one reference counted. `length` is the length of the text in bytes; a negative length means a NUL-terminated text. `0` on a failure: [`FERRO_INVALID_VALUE`] for markup that does not load (the message of the loader, with its line and position, is the last error), [`FERRO_NOT_SUPPORTED`] in a library without the feature `markup`. UI thread only."
+   },
+   {
+    "name": "ferro_markup_find",
+    "returns": "handle",
+    "params": [
+     {
+      "name": "root",
+      "type": "handle"
+     },
+     {
+      "name": "name",
+      "type": "utf8"
+     },
+     {
+      "name": "length",
+      "type": "i64"
+     }
+    ],
+    "doc": "The handle of the element named `name` (its `x:Name` or `Name`) in the name scope of `root`, an object [`ferro_markup_load`] made, with one reference counted. `length` as for [`ferro_markup_load`]. `0` on a failure: [`FERRO_NOT_FOUND`] when no element has the name, [`FERRO_TYPE_MISMATCH`] when `root` has no name scope. UI thread only."
+   },
+   {
     "name": "ferro_signal_table",
     "returns": "const FerroSignalTable*",
     "params": [

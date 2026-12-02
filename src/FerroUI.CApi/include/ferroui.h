@@ -2094,6 +2094,19 @@ int64_t ferro_property_id(const char *name, int64_t length);
 int64_t ferro_event_id(const char *name,
                        int64_t length);
 
+// Loads `text` as XAML and returns the handle of the object of its root element, with one
+// reference counted. `length` is the length of the text in bytes; a negative length means a
+// NUL-terminated text. `0` on a failure: [`FERRO_INVALID_VALUE`] for markup that does not load
+// (the message of the loader, with its line and position, is the last error),
+// [`FERRO_NOT_SUPPORTED`] in a library without the feature `markup`. UI thread only.
+FerroHandle ferro_markup_load(const char *text, int64_t length);
+
+// The handle of the element named `name` (its `x:Name` or `Name`) in the name scope of `root`,
+// an object [`ferro_markup_load`] made, with one reference counted. `length` as for
+// [`ferro_markup_load`]. `0` on a failure: [`FERRO_NOT_FOUND`] when no element has the name,
+// [`FERRO_TYPE_MISMATCH`] when `root` has no name scope. UI thread only.
+FerroHandle ferro_markup_find(FerroHandle root, const char *name, int64_t length);
+
 // Creates the signal table of the process with room for `capacity` slots (rounded up to a
 // multiple of 64), or returns the one that exists (whose capacity then stays). The arrays stay
 // at their addresses until the process ends. `NULL` on a failure (a capacity that is not

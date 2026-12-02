@@ -516,6 +516,17 @@ extern fn ferro_property_id(name: string, length: int) -> int
 // [`ferro_property_id`], the ID is the name, checked when it is first used with a class. Any
 // thread.
 extern fn ferro_event_id(name: string, length: int) -> int
+// Loads `text` as XAML and returns the handle of the object of its root element, with one
+// reference counted. `length` is the length of the text in bytes; a negative length means a
+// NUL-terminated text. `0` on a failure: [`FERRO_INVALID_VALUE`] for markup that does not load
+// (the message of the loader, with its line and position, is the last error),
+// [`FERRO_NOT_SUPPORTED`] in a library without the feature `markup`. UI thread only.
+extern fn ferro_markup_load(text: string, length: int) -> int
+// The handle of the element named `name` (its `x:Name` or `Name`) in the name scope of `root`,
+// an object [`ferro_markup_load`] made, with one reference counted. `length` as for
+// [`ferro_markup_load`]. `0` on a failure: [`FERRO_NOT_FOUND`] when no element has the name,
+// [`FERRO_TYPE_MISMATCH`] when `root` has no name scope. UI thread only.
+extern fn ferro_markup_find(root: int, name: string, length: int) -> int
 // [`ferro_signal_table`] for a language that cannot read memory (it calls `ferro_signal_set_*`
 // and `ferro_signal_get_*`): creates the table, or keeps the one that exists, and returns a
 // status. UI thread only.

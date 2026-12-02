@@ -334,8 +334,8 @@ machine: the numbers say how large the overhead is, not its exact value.
 
 ## 10. What the ABI is not (yet)
 
-- No markup: controls are created and composed through the calls above. XAML through the C
-  API is step 7 of #636.
+- Markup is loaded at run time in a library built with the feature `markup` (section 18); there
+  is no compiled markup through the ABI.
 - No typed per-control functions in C: bindings generate them from the API model (section 12;
   Osprey first), and a selection trims them in phase 2.
 - No batch of writes (`ferro_set_values`): each scalar write is one direct call, which also
@@ -355,8 +355,14 @@ machine: the numbers say how large the overhead is, not its exact value.
   extension types over `dart:ffi`; a standalone Dart program is not on the main thread of the
   process, so its windows run on Linux and Windows and not on macOS), and C# (`bindings/csharp/`,
   `scripts/generate_csharp_bindings.py`: `LibraryImport`, value-type wrappers, constrained
-  extension methods that do not box). Still to come: Flutter
-  (`dart:ffi`, `ffigen`); C#, Python, Swift and Zig as demand shows.
+  extension methods that do not box). Python (`bindings/python/`,
+  `scripts/generate_python_bindings.py`: `ctypes`, classes with properties, `IntEnum`), Swift
+  (`bindings/swift/`, `scripts/generate_swift_bindings.py`: the library opened with `dlopen`, a
+  struct and a protocol per class) and Zig (`bindings/zig/`, `scripts/generate_zig_bindings.py`:
+  `extern` functions, properties and events checked against the chain of a class at compile time)
+  are there too (#1490). Still to come: the Flutter embedding, which needs a main loop that the
+  host drives (`ferro_app_run` owns the loop of its thread) and the shipping of the library in a
+  Flutter bundle (#1578).
 - **Osprey (#950):** the generated bindings of section 12 (shape 1: an Osprey executable over
   the dynamic library with named-function callbacks); FerroUI owning the process with Osprey as
   a library is shape 2.
@@ -953,3 +959,42 @@ the bindings of a manifest with or without them. The code of a class's propertie
 class, which is what the `classes` of the manifest select.
 
 How to ship the library in each language is docs/c-abi-languages.md, section 8.
+
+## 18. Markup through the ABI
+
+A library built with the feature `markup` loads XAML at run time with the run-time loader of the
+framework (`ferroui-markup-xaml-loader`), so a binding can describe a screen as markup and keep
+the calls of the ABI for what changes:
+
+| Function | What it does |
+| --- | --- |
+| `ferro_markup_load(text, length)` | loads the text as XAML and returns the handle of its root object, with one reference counted; `0` and `FERRO_INVALID_VALUE` for markup that does not load, with the message of the loader (its line and position) as the last error |
+| `ferro_markup_find(root, name, length)` | the handle of the element named `name` (`x:Name` or `Name`) in the name scope of `root`, with one reference counted; `FERRO_NOT_FOUND` when no element has the name, `FERRO_TYPE_MISMATCH` when `root` was not loaded from markup |
+
+Both are UI thread only, and both are in every library: without the feature they return
+`FERRO_NOT_SUPPORTED` (as `ferro_app_run` does without the desktop platform), so a binding is the
+same for every build. The feature is off by default: the loader brings the XAML compiler of the
+framework, which a library of controls built with calls does not need. A type named in markup is
+found as `ferro_type_id` finds it: every type with `type-tables`, and in the by-use mode (section
+16) the classes the library has.
+
+```c
+const char *xaml =
+    "<StackPanel xmlns=\"https://github.com/ferroui\" "
+    "xmlns:x=\"http://schemas.microsoft.com/winfx/2006/xaml\">"
+    "<TextBlock x:Name=\"Title\" Text=\"Hello\" /></StackPanel>";
+FerroHandle root = ferro_markup_load(xaml, -1);
+FerroHandle title = ferro_markup_find(root, "Title", -1);
+ferro_set_str(title, ferro_property_id("Text", -1), "Hello from C", -1);
+```
+
+The generated bindings have it as `load_markup` and `find` (Python), `loadMarkup` and `find`
+(Swift, Zig). The Rust tests are `src/FerroUI.CApi/tests/markup_tests.rs`; the binding tests of
+Python, Swift and Zig run it when `FERROUI_MARKUP=1` and the library has the feature.
+
+**To measure (validation of #1490).** The size of the library with and without `markup` (the
+loader and the XAML compiler), the time of a load of a screen of the samples against the same
+screen built with calls, and the call overhead of the new bindings against C (section 8):
+`ctypes` costs microseconds a call, so a Python program builds a screen from markup or from frames
+(section 12) rather than with a call per property.
+
