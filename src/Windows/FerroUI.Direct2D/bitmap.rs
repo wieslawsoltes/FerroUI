@@ -104,6 +104,7 @@ impl Bitmap {
         let replacement = unsafe {
             match &*recovery {
                 Some(Recovery::Encoded(bytes)) => {
+                    count_thread_transfer(UPLOADS);
                     Owned::try_new(ffi::d2_decode(bytes.as_ptr(), bytes.len()))
                 }
                 pixels => {
@@ -114,6 +115,7 @@ impl Bitmap {
                     if let (Some(replacement), Some(Recovery::Pixels(bytes))) =
                         (&replacement, pixels)
                     {
+                        count_thread_transfer(UPLOADS);
                         ffi::d2_write_pixels(replacement.0, bytes.as_ptr(), bytes.len());
                     }
                     replacement
@@ -200,8 +202,10 @@ impl Bitmap {
     /// The pixels, or `None` when the bitmap has no surface or the device could not read them.
     fn read_pixels(&self) -> Option<Vec<u8>> {
         let mut bytes = vec![0; self.byte_length()];
-        let read =
-            self.context(|p| unsafe { ffi::d2_read_pixels(p, bytes.as_mut_ptr(), bytes.len()) });
+        let read = self.context(|p| {
+            count_thread_transfer(READS);
+            unsafe { ffi::d2_read_pixels(p, bytes.as_mut_ptr(), bytes.len()) }
+        });
         (read != 0).then_some(bytes)
     }
     /// The pixels as premultiplied BGRA, transparent black when they cannot be read.
@@ -211,7 +215,10 @@ impl Bitmap {
     }
     pub fn write(&self, bytes: &[u8]) {
         assert_eq!(bytes.len(), self.byte_length());
-        self.context(|p| unsafe { ffi::d2_write_pixels(p, bytes.as_ptr(), bytes.len()) });
+        self.context(|p| {
+            count_thread_transfer(UPLOADS);
+            unsafe { ffi::d2_write_pixels(p, bytes.as_ptr(), bytes.len()) }
+        });
         *lock(&self.recovery) = Some(Recovery::Pixels(bytes.to_vec()));
         // Every pixel is written: nothing of the lost content is left to draw again.
         self.content_lost.store(false, Ordering::Release);
@@ -247,6 +254,7 @@ impl Bitmap {
         let mut bytes = Vec::new();
         stream.read_to_end(&mut bytes)?;
         unsafe {
+            count_thread_transfer(UPLOADS);
             let p = ffi::d2_decode(bytes.as_ptr(), bytes.len());
             if p.is_null() {
                 return Err(io::Error::new(
@@ -522,4 +530,38 @@ impl Drop for BitmapLock {
     fn drop(&mut self) {
         self.dispose()
     }
+}
+
+/// The kinds of pixel transfers the tests count per thread: reads of GPU pixels
+/// (`d2_read_pixels`, the native counter `statistics()[4]`) and uploads (`d2_write_pixels` and
+/// `d2_decode`, `statistics()[5]`).
+const READS: usize = 0;
+const UPLOADS: usize = 1;
+
+#[cfg(test)]
+ferroui_base::ferro_thread_local! {
+    /// The pixel transfers made on this thread ([`READS`], [`UPLOADS`]). The native counters of
+    /// them are process-wide, and the tests of the crate run side by side: a test that checks
+    /// that it reads or uploads no pixels compares these, which count its own work only. Every
+    /// call of the native functions is in this file.
+    static THREAD_TRANSFERS: Cell<[u64; 2]> = const { Cell::new([0; 2]) };
+}
+
+/// Counts a pixel transfer of the calling thread (nothing in a build without tests).
+#[inline(always)]
+fn count_thread_transfer(kind: usize) {
+    #[cfg(test)]
+    THREAD_TRANSFERS.with(|transfers| {
+        let mut counts = transfers.get();
+        counts[kind] += 1;
+        transfers.set(counts);
+    });
+    #[cfg(not(test))]
+    let _ = kind;
+}
+
+/// The pixel transfers made on the calling thread so far: `[reads, uploads]`.
+#[cfg(test)]
+pub(crate) fn thread_transfers() -> [u64; 2] {
+    THREAD_TRANSFERS.with(Cell::get)
 }

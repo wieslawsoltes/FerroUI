@@ -99,6 +99,11 @@ cdp = ["dep:ferroui-devtools"]
 # With the 3D scenes of the pages of the section "3D", drawn on the GPU by its wgpu executor
 # (`media3d`).
 vello = ["dep:ferroui-vello", "ferroui-vello/media3d"]
+# Vello alone, without Skia: `--no-default-features --features vello-gpu` (or `vello-only`, the CPU
+# mode, and `vello-hybrid`). The platform then starts on Vello without `FERROUI_RENDERER`.
+vello-only = ["vello", "ferroui-desktop/vello"]
+vello-hybrid = ["vello-only", "ferroui-desktop/vello-hybrid"]
+vello-gpu = ["vello-only", "ferroui-desktop/vello-gpu"]
 # The Vulkan rendering mode on Windows (`FERROUI_SMOKE_RENDERING=vulkan`): the feature `vulkan` of
 # the Windows backend, with which Skia is compiled from source (docs/porting/vulkan.md, section 2).
 # Elsewhere it changes nothing.
