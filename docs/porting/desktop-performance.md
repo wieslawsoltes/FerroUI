@@ -1029,6 +1029,28 @@ The harness measures a window on a display from outside the application, so this
 suite of the gate; it is where a change to the declarative layer or to the start is measured
 as the comparison will measure it.
 
+#### 8.3.1 A first start, counted (#806)
+
+What is left of #806 is measured on a first start: the start of a program file the system has
+never run. `scripts/perf/first_start.py` copies the program to a new folder under a new name for
+each round, so each round is a first start, and starts the same copy again for the second start
+beside it:
+
+```sh
+python3 scripts/perf/first_start.py target/release/gauntlet-benchmark --env PERF_SCENARIO=patchwork --env PERF_TIER=17
+python3 scripts/perf/first_start.py <program> --rounds 5 --seconds 6 --within 2000
+```
+
+For each start it gives the time from the start of the process to `PERF first_frame` and the
+frames a second of the first seconds, and, through `FERROUI_PIPELINE_RECORD`, the pipelines made
+within the first two seconds by what a record can do about them: made on a draw with a key (a
+record would have made them ahead), left out (pipelines Skia does not make from a key today:
+textures through `CoordNormalize`, its own runtime effects), and those a record made already.
+The first frame of a first start less that of a second start is the part before the program's
+own code; the program's own phases by instructions are the start lines of the gate (section 8.1).
+Numbers: to be measured in the validation of 0.7.0, for the gauntlet sample and the comparison's
+program, and written here with what pays.
+
 ### 8.4 The rules of an optimization
 
 These hold for every change that is made for speed, memory or size.
