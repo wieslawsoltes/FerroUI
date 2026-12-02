@@ -163,8 +163,9 @@ impl TableViewGroupInfo {
         self.set_and_raise_cell(Self::is_expandable_property(), &self.is_expandable, item_count > 0);
     }
 
-    /// The group held by an item of a table, if it is one.
-    pub(crate) fn from_item(item: &Option<BoxedValue>) -> Option<Ref<Self>> {
+    /// The group an item of a grouped [`TableViewSource`](crate::TableViewSource) holds, if it
+    /// is the entry of a group rather than an item of the source.
+    pub fn from_item(item: &Option<BoxedValue>) -> Option<Ref<Self>> {
         let item = item.as_ref()?;
         ValueTypes::as_object(&**item)?.cast::<Self>()
     }

@@ -47,6 +47,7 @@ mod performance_pages;
 mod shell;
 mod support;
 mod survey;
+mod table_view_page;
 mod view_models;
 
 mod documents {
