@@ -43,7 +43,7 @@ fn same(data: &[u8]) -> Vec<u8> {
 }
 
 fn listed(patches: Vec<(String, Vec<u8>)>) -> Vec<(PlannedPatch, Vec<u8>)> {
-    patches.into_iter().map(|(url, bytes)| (PlannedPatch { url, table: IFT_TABLE }, bytes)).collect()
+    patches.into_iter().map(|(url, bytes)| (PlannedPatch { url, table: IFT_TABLE, table_keyed: false }, bytes)).collect()
 }
 
 /// The URLs a target needs, those to apply first.
@@ -177,7 +177,7 @@ fn one_entry_can_name_several_patches_and_string_ids() {
     let target = SubsetTarget::new([], [], Vec::new());
     let plan = plan_patches(&[map], &target, |_| false).unwrap();
     let id = |bytes: &[u8]| expand_template(&[128], EntryId::Bytes(bytes)).unwrap();
-    assert_eq!(plan.apply, [PlannedPatch { url: id(b"a"), table: IFT_TABLE }], "only the first is applied");
+    assert_eq!(plan.apply, [PlannedPatch { url: id(b"a"), table: IFT_TABLE, table_keyed: false }], "only the first is applied");
     assert_eq!(plan.prefetch, [id(b"bc")], "the other is loaded ahead");
     // A second entry without ids repeats the last one, so that URL is the first of an entry.
     let body = [1 << 2, 0x80, 0, 1, 0, 0, 2, 0];
@@ -302,7 +302,7 @@ fn a_patch_must_carry_the_id_of_the_table_that_lists_it() {
     let file = add_table(&fixture.font, IFTX_TABLE, second);
     let (url, bytes) = fixture.patches[0].clone();
     let maps = read_patch_maps(&file, &WebFontLimits::DEFAULT).unwrap();
-    let wrong = vec![(PlannedPatch { url, table: IFTX_TABLE }, bytes)];
+    let wrong = vec![(PlannedPatch { url, table: IFTX_TABLE, table_keyed: false }, bytes)];
     assert!(GlyphPatchJob::new(file.clone(), maps, wrong, plain, WebFontLimits::DEFAULT).is_err());
 }
 
@@ -392,14 +392,10 @@ fn an_ignored_entry_is_not_loaded_and_still_counts_for_its_id() {
 }
 
 #[test]
-fn a_font_with_a_table_keyed_entry_is_refused() {
-    let inter = font(INTER);
-    let map = patch_map(&FIXTURE_ID, &[128], &[&[97]], 2, None);
-    let mut tables = font_tables(&inter);
-    tables.push((IFT_TABLE, map));
-    let mut references: Vec<(Tag, &[u8])> = tables.iter().map(|(tag, data)| (*tag, data.as_slice())).collect();
-    let file = assemble(TRUETYPE, &mut references, &WebFontLimits::DEFAULT).unwrap();
-    assert!(matches!(read_patch_maps(&file, &WebFontLimits::DEFAULT), Err(FontDecodeError::Unsupported(_))));
+fn a_font_with_a_table_keyed_entry_is_read() {
+    let file = add_table(&font(INTER), IFT_TABLE, patch_map(&FIXTURE_ID, &[128], &[&[97]], 2, None));
+    let maps = read_patch_maps(&file, &WebFontLimits::DEFAULT).unwrap();
+    assert!(maps[0].needs_table_keyed_patch());
 }
 
 #[test]
@@ -643,4 +639,200 @@ fn corrupt_maps_and_patches_never_panic() {
         }
         let _ = apply(&fixture.font, vec![(url.clone(), bytes)]);
     }
+}
+
+// --- table-keyed patches ---------------------------------------------------------------------
+
+/// A stand-in for a Brotli decoder with a dictionary: the dictionary, then the stream after its
+/// first byte (the byte of WBITS). It shows that a table patch is decoded with the table of the
+/// font as its dictionary; real streams are decoded in the web font crate.
+struct DictionaryEcho {
+    output: Vec<u8>,
+    at: usize,
+    started: bool,
+}
+
+impl IBrotliDecoder for DictionaryEcho {
+    fn decompress(&mut self, input: &[u8], in_at: &mut usize, output: &mut [u8], out_at: &mut usize) -> BrotliStatus {
+        if !self.started {
+            self.output.extend_from_slice(&input[*in_at + 1..]);
+            *in_at = input.len();
+            self.started = true;
+        }
+        let count = (self.output.len() - self.at).min(output.len() - *out_at);
+        output[*out_at..*out_at + count].copy_from_slice(&self.output[self.at..self.at + count]);
+        self.at += count;
+        *out_at += count;
+        if self.at == self.output.len() {
+            BrotliStatus::Finished
+        } else {
+            BrotliStatus::NeedsMoreOutput
+        }
+    }
+}
+
+fn echo(dictionary: &[u8]) -> Box<dyn IBrotliDecoder> {
+    Box::new(DictionaryEcho { output: dictionary.to_vec(), at: 0, started: false })
+}
+
+/// WBITS 16 (a window of 65,520 bytes) and WBITS 24 (16 MiB less 16), as the first byte of a stream.
+const WINDOW_16: u8 = 0b0;
+const WINDOW_24: u8 = 0b1111;
+
+/// The decoder of streams decoded alone in these tests: the stream after its first byte.
+fn unwrapped() -> Box<dyn IBrotliDecoder> {
+    echo(&[])
+}
+
+fn table_keyed(url: &str) -> PlannedPatch {
+    PlannedPatch { url: url.to_string(), table: IFT_TABLE, table_keyed: true }
+}
+
+/// Inter with a map of one full-invalidation entry, and that map.
+fn table_keyed_font() -> Vec<u8> {
+    add_table(&font(INTER), IFT_TABLE, patch_map(&FIXTURE_ID, &[128], &[&[97]], 1, None))
+}
+
+fn apply_table_patch(font: &[u8], patch: Vec<u8>) -> Result<Vec<u8>, FontDecodeError> {
+    let maps = read_patch_maps(font, &WebFontLimits::DEFAULT)?;
+    let mut job =
+        PatchJob::new(font.to_vec(), maps, vec![(table_keyed("1"), patch)], unwrapped, echo, WebFontLimits::DEFAULT)?;
+    loop {
+        if let Some(font) = job.step(97)? {
+            return Ok(font);
+        }
+    }
+}
+
+#[test]
+fn the_window_of_a_stream_is_read_from_its_first_bits() {
+    assert_eq!(stream_window_bits(&[0b0]), Some(16));
+    assert_eq!(stream_window_bits(&[0b1011]), Some(22), "1, then 5: 17 + 5");
+    assert_eq!(stream_window_bits(&[WINDOW_24]), Some(24));
+    assert_eq!(stream_window_bits(&[0b0000_0001]), Some(17), "1, 000, 000");
+    assert_eq!(stream_window_bits(&[0b0010_0001]), Some(10), "1, 000, 010");
+    assert_eq!(stream_window_bits(&[0b0111_0001]), Some(15));
+    assert_eq!(stream_window_bits(&[0b0001_0001]), None, "1, 000, 001: the large window");
+    assert_eq!(stream_window_bits(&[]), None);
+    assert_eq!(stream_window(&[0b0]), Some(65_520));
+    assert_eq!(stream_window_bits(&crate::woff2::testing::dictionary_brotli(22, 0, &[])), Some(22));
+    assert_eq!(stream_window_bits(&crate::woff2::testing::stored_brotli(b"x")), Some(16));
+}
+
+#[test]
+fn invalidating_entries_are_planned_alone_full_then_partial_then_glyph_keyed() {
+    // The first entry is glyph-keyed, the second partial invalidation, the third full.
+    let map = patch_map_with_formats(&FIXTURE_ID, &[128], &[&[97], &[97], &[97]], 3, &[None, Some(2), Some(1)], None);
+    let file = add_table(&font(INTER), IFT_TABLE, map);
+    let maps = read_patch_maps(&file, &WebFontLimits::DEFAULT).unwrap();
+    let target = SubsetTarget::new([97], [], Vec::new());
+    let url = |index: u32| expand_template(&[128], EntryId::Number(index)).unwrap();
+    let plan = plan_patches(&maps, &target, |_| false).unwrap();
+    assert_eq!(plan.apply, [PlannedPatch { url: url(3), table: IFT_TABLE, table_keyed: true }], "full invalidation first");
+    let plan = plan_patches(&maps, &target, |applied| applied == url(3)).unwrap();
+    assert_eq!(plan.apply, [PlannedPatch { url: url(2), table: IFT_TABLE, table_keyed: true }], "then partial");
+    let plan = plan_patches(&maps, &target, |applied| applied == url(3) || applied == url(2)).unwrap();
+    assert_eq!(plan.apply, [PlannedPatch { url: url(1), table: IFT_TABLE, table_keyed: false }], "then glyph-keyed");
+}
+
+#[test]
+fn a_table_patch_is_decoded_with_the_table_of_the_font_as_its_dictionary() {
+    let base = table_keyed_font();
+    let post = font_table(&base, b"post").unwrap();
+    let mut stream = vec![WINDOW_24];
+    stream.extend_from_slice(b"+more");
+    let patch = table_patch(&FIXTURE_ID, &[(*b"post", 0, (post.len() + 5) as u32, stream)]);
+    let patched = apply_table_patch(&base, patch).unwrap();
+    let mut expected = post.clone();
+    expected.extend_from_slice(b"+more");
+    assert_eq!(font_table(&patched, b"post").unwrap(), expected);
+    assert_eq!(font_table(&patched, b"glyf"), font_table(&base, b"glyf"), "what the patch does not name stays");
+}
+
+#[test]
+fn a_replaced_table_has_no_dictionary_and_a_new_table_is_added() {
+    let base = table_keyed_font();
+    let mut stream = vec![WINDOW_16];
+    stream.extend_from_slice(b"new name");
+    let patch = table_patch(
+        &FIXTURE_ID,
+        &[(*b"name", REPLACE_TABLE, 8, stream.clone()), (*b"Zzzz", REPLACE_TABLE, 8, stream)],
+    );
+    let patched = apply_table_patch(&base, patch).unwrap();
+    assert_eq!(font_table(&patched, b"name").unwrap(), b"new name");
+    assert_eq!(font_table(&patched, b"Zzzz").unwrap(), b"new name");
+}
+
+#[test]
+fn a_dropped_table_is_removed_and_its_stream_is_not_read() {
+    let base = table_keyed_font();
+    let patch = table_patch(&FIXTURE_ID, &[(*b"post", DROP_TABLE, 0, Vec::new())]);
+    let patched = apply_table_patch(&base, patch).unwrap();
+    assert!(font_table(&patched, b"post").is_none());
+    assert!(font_table(&patched, b"glyf").is_some());
+}
+
+#[test]
+fn a_patch_whose_dictionary_and_output_exceed_the_window_is_refused_before_decoding() {
+    let base = table_keyed_font();
+    let glyf = font_table(&base, b"glyf").unwrap();
+    assert!(glyf.len() > 65_520, "the fixture's glyf is larger than a window of 16 bits");
+    let patch = table_patch(&FIXTURE_ID, &[(*b"glyf", 0, glyf.len() as u32, vec![WINDOW_16, 0])]);
+    assert!(matches!(apply_table_patch(&base, patch), Err(FontDecodeError::Unsupported(_))));
+    // The same patch with a window of 24 bits fits.
+    let patch = table_patch(&FIXTURE_ID, &[(*b"glyf", 0, glyf.len() as u32 + 1, vec![WINDOW_24, 0])]);
+    assert!(apply_table_patch(&base, patch).is_ok());
+    // A stream of the large-window format is refused when it has a dictionary.
+    let patch = table_patch(&FIXTURE_ID, &[(*b"post", 0, 1000, vec![0b0001_0001, 0])]);
+    assert!(matches!(apply_table_patch(&base, patch), Err(FontDecodeError::Unsupported(_))));
+    // A stream decoded alone has no dictionary to fit.
+    let patch = table_patch(&FIXTURE_ID, &[(*b"glyf", REPLACE_TABLE, 2, vec![WINDOW_16, 0])]);
+    assert!(apply_table_patch(&base, patch).is_ok());
+}
+
+#[test]
+fn table_patches_are_checked_before_they_are_decoded() {
+    let base = table_keyed_font();
+    let other_font = *b"another font!!!!";
+    let patch = table_patch(&other_font, &[(*b"name", REPLACE_TABLE, 4, vec![WINDOW_16])]);
+    assert!(matches!(apply_table_patch(&base, patch), Err(FontDecodeError::Malformed(_))), "another font's patch");
+    let twice = table_patch(
+        &FIXTURE_ID,
+        &[(*b"name", REPLACE_TABLE, 4, vec![WINDOW_16]), (*b"name", DROP_TABLE, 0, Vec::new())],
+    );
+    assert!(matches!(apply_table_patch(&base, twice), Err(FontDecodeError::Malformed(_))), "a table twice");
+    let long = table_patch(&FIXTURE_ID, &[(*b"name", REPLACE_TABLE, 2, vec![WINDOW_16, 1, 2, 3])]);
+    assert!(matches!(apply_table_patch(&base, long), Err(FontDecodeError::LimitExceeded(_))), "longer than its limit");
+    let mut cut = table_patch(&FIXTURE_ID, &[(*b"name", REPLACE_TABLE, 4, vec![WINDOW_16])]);
+    cut.truncate(28);
+    assert!(apply_table_patch(&base, cut).is_err(), "cut short");
+    let glyph = glyph_patch(&FIXTURE_ID, &[], &same);
+    assert!(matches!(apply_table_patch(&base, glyph), Err(FontDecodeError::Unsupported(_))), "a glyph-keyed patch");
+}
+
+#[test]
+fn a_table_keyed_patch_is_applied_alone() {
+    let base = table_keyed_font();
+    let maps = read_patch_maps(&base, &WebFontLimits::DEFAULT).unwrap();
+    let patch = table_patch(&FIXTURE_ID, &[(*b"post", DROP_TABLE, 0, Vec::new())]);
+    let two = vec![(table_keyed("1"), patch.clone()), (table_keyed("2"), patch)];
+    assert!(PatchJob::new(base, maps, two, plain, echo, WebFontLimits::DEFAULT).is_err());
+}
+
+#[test]
+fn the_maps_of_the_patched_font_are_read_again() {
+    let base = table_keyed_font();
+    // The patch replaces the map with one of a new id whose entry is glyph-keyed.
+    let new_id = *b"after the patch!";
+    let new_map = patch_map(&new_id, &[128], &[&[98]], 3, None);
+    let mut stream = vec![WINDOW_16];
+    stream.extend_from_slice(&new_map);
+    let patch = table_patch(&FIXTURE_ID, &[(IFT_TABLE, REPLACE_TABLE, new_map.len() as u32, stream)]);
+    let patched = apply_table_patch(&base, patch).unwrap();
+    assert_eq!(font_table(&patched, &IFT_TABLE).unwrap(), new_map);
+    let maps = read_patch_maps(&patched, &WebFontLimits::DEFAULT).unwrap();
+    assert_eq!(maps[0].compatibility_id(), &new_id);
+    let plan = plan_patches(&maps, &SubsetTarget::new([98], [], Vec::new()), |_| false).unwrap();
+    assert_eq!(plan.apply.len(), 1);
+    assert!(!plan.apply[0].table_keyed, "what the new map plans is glyph-keyed");
 }

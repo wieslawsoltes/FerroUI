@@ -1,11 +1,14 @@
 //! Incremental Font Transfer (W3C Candidate Recommendation Draft, 13 October 2026), the client
-//! side, for **glyph-keyed patches only**.
+//! side: glyph-keyed and table-keyed patches.
 //!
-//! An incremental font is an ordinary font with some glyphs left empty and one or two patch map
-//! tables that say which patch holds what. Table-keyed patches use the LZ77 dictionary of Shared
-//! Brotli, which the decoder of this project does not have, so a font that still needs one is
-//! refused as a whole by [`read_patch_maps`] and the face moves on to its next `src` entry. It is
-//! never decoded approximately.
+//! An incremental font is an ordinary font with some glyphs or tables left out and one or two
+//! patch map tables that say which patch holds what. Glyph-keyed patches (`ifgk`, [`GlyphPatchJob`])
+//! are applied together; a table-keyed patch (`iftk`, [`TableKeyedPatchJob`]) is applied alone,
+//! and the patch maps of the font it makes are read again before the next plan. Table-keyed
+//! patches use the raw LZ77 dictionary of Shared Brotli, which the decoder of this project has as a
+//! dictionary before the output in the window: a table patch whose dictionary and output do not
+//! fit in the window of its stream is refused, and the face moves on to its next `src` entry
+//! (`table.rs`). Nothing is decoded approximately.
 //!
 //! Everything here reads untrusted bytes: it validates, it does not panic, and every allocation
 //! is bounded by [`WebFontLimits`].
@@ -13,6 +16,7 @@
 mod map;
 mod patch;
 mod sparse;
+mod table;
 mod template;
 
 #[cfg(any(test, feature = "testing"))]
@@ -22,8 +26,10 @@ mod tests;
 
 pub use map::{parse_patch_map, plan_patches, PatchMap, PatchPlan, PlannedPatch, SubsetTarget};
 pub use patch::GlyphPatchJob;
+pub use table::{stream_window, stream_window_bits, TableKeyedPatchJob, DROP_TABLE, REPLACE_TABLE};
 
 use crate::sfnt::{read_directory, Tag};
+use crate::woff2::{BrotliDecoderFactory, BrotliDictionaryDecoderFactory};
 use crate::{FontDecodeError, WebFontLimits};
 
 /// The patch map table every incremental font has.
@@ -45,8 +51,7 @@ pub const DEFAULT_FEATURES: &[Tag] = &[
 pub const MAX_PATCHES: usize = 2000;
 
 /// The patch maps of a font, `IFT ` first. Empty when the font is not incremental. Fails when the
-/// maps are invalid, when both have the same compatibility id, and when an entry still needs a
-/// table-keyed patch.
+/// maps are invalid and when both have the same compatibility id.
 pub fn read_patch_maps(font: &[u8], limits: &WebFontLimits) -> Result<Vec<PatchMap>, FontDecodeError> {
     let (_, records) = read_directory(font, 0, limits)?;
     let table = |tag: &Tag| {
@@ -69,8 +74,43 @@ pub fn patch_maps_from_tables(first: &[u8], second: Option<&[u8]>) -> Result<Vec
         }
         maps.push(second);
     }
-    if maps.iter().any(PatchMap::needs_table_keyed_patch) {
-        return Err(FontDecodeError::Unsupported("table-keyed patches"));
-    }
     Ok(maps)
+}
+
+/// The application of what one plan applies: a batch of glyph-keyed patches, or one table-keyed
+/// patch.
+pub enum PatchJob {
+    Glyph(GlyphPatchJob),
+    Table(TableKeyedPatchJob),
+}
+
+impl PatchJob {
+    /// Starts applying `patches` to `font`, whose maps are `maps`. A table-keyed patch is applied
+    /// alone, as [`plan_patches`] plans it.
+    pub fn new(
+        font: Vec<u8>,
+        maps: Vec<PatchMap>,
+        mut patches: Vec<(PlannedPatch, Vec<u8>)>,
+        brotli: BrotliDecoderFactory,
+        dictionary_brotli: BrotliDictionaryDecoderFactory,
+        limits: WebFontLimits,
+    ) -> Result<Self, FontDecodeError> {
+        if patches.iter().any(|(planned, _)| planned.table_keyed) {
+            if patches.len() != 1 {
+                return Err(FontDecodeError::Malformed("a table-keyed patch is applied alone"));
+            }
+            let (planned, encoded) = patches.remove(0);
+            return TableKeyedPatchJob::new(font, &maps, &planned, encoded, brotli, dictionary_brotli, limits)
+                .map(PatchJob::Table);
+        }
+        GlyphPatchJob::new(font, maps, patches, brotli, limits).map(PatchJob::Glyph)
+    }
+
+    /// Does up to about `budget` bytes of work. Returns the extended font when it is finished.
+    pub fn step(&mut self, budget: usize) -> Result<Option<Vec<u8>>, FontDecodeError> {
+        match self {
+            PatchJob::Glyph(job) => job.step(budget),
+            PatchJob::Table(job) => job.step(budget),
+        }
+    }
 }

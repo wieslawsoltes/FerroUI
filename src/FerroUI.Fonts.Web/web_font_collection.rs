@@ -93,6 +93,10 @@ struct Slot {
     /// The URL of the source being loaded, when it declares `tech(incremental)`.
     #[cfg(feature = "incremental")]
     incremental_source: Option<String>,
+    /// The file of an incremental source as it arrived, until its extension is set up: patches
+    /// apply to the font it holds before sanitizing.
+    #[cfg(feature = "incremental")]
+    incremental_file: Option<Arc<[u8]>>,
     #[cfg(feature = "incremental")]
     incremental: Option<Box<incremental::IncrementalState>>,
 }
@@ -468,6 +472,8 @@ impl Shared {
             return;
         };
         let bytes: Arc<[u8]> = bytes.into();
+        #[cfg(feature = "incremental")]
+        this.with_slot(id, |slot| slot.incremental_file = slot.incremental_source.is_some().then(|| bytes.clone()));
         #[cfg(any(not(target_family = "wasm"), target_feature = "atomics"))]
         if this.use_dispatcher && Self::decode_off_thread(this, id, bytes.clone()) {
             return;
@@ -588,24 +594,20 @@ impl Shared {
                 None => continue,
             };
             #[cfg(not(feature = "incremental"))]
-            let extending = {
-                let _ = generation;
-                false
-            };
+            let _ = generation;
             let mut size = 0;
             let mut axes = None;
             let typeface = result.ok().and_then(|mut font| {
-                // An extended font already has what was written into it when it was first loaded.
-                if !extending {
-                    // A font that cannot take the overrides is used as it is.
-                    let _ = this.with_slot(id, |slot| apply_metric_overrides(&mut font, &slot.descriptors));
-                    if let Some(palette) = this.palette_of(id) {
-                        apply_font_palette(&mut font, &palette);
-                    }
-                    #[cfg(feature = "incremental")]
-                    if !this.begin_incremental(id, &font) {
-                        return None;
-                    }
+                // A font that cannot take the overrides is used as it is. An extended font is
+                // written from the font as it arrived (the patches are made against it), so it
+                // takes them again.
+                let _ = this.with_slot(id, |slot| apply_metric_overrides(&mut font, &slot.descriptors));
+                if let Some(palette) = this.palette_of(id) {
+                    apply_font_palette(&mut font, &palette);
+                }
+                #[cfg(feature = "incremental")]
+                if !extending && !this.begin_incremental(id, &font) {
+                    return None;
                 }
                 size = font.len();
                 axes = read_fvar(&font).map(Rc::new);
@@ -1000,6 +1002,8 @@ impl WebFontCollection {
             evicted: false,
             #[cfg(feature = "incremental")]
             incremental_source: None,
+            #[cfg(feature = "incremental")]
+            incremental_file: None,
             #[cfg(feature = "incremental")]
             incremental: None,
         });
@@ -1810,7 +1814,9 @@ mod tests {
     #[cfg(feature = "incremental")]
     mod incremental_fonts {
         use super::*;
-        use ferroui_fonts_web_core::ift::testing::{add_table, incremental_font, patch_map, FIXTURE_ID};
+        use ferroui_fonts_web_core::ift::testing::{
+            incremental_font, patch_map, replace_table, table_patch, FIXTURE_ID,
+        };
         use ferroui_fonts_web_core::ift::IFT_TABLE;
         use ferroui_fonts_web_core::woff2::testing::outlines;
         use std::io::Read;
@@ -1903,16 +1909,79 @@ mod tests {
             assert_eq!(harness.urls(), ["b.ttf"]);
         }
 
+        /// The fixture of the glyph-keyed tests with its one entry made table-keyed (full
+        /// invalidation), and a table-keyed patch that brings the glyphs back: `glyf` and `loca`
+        /// replaced, `post` decoded with the table of the font as its dictionary (a Brotli
+        /// stream with a window of `lgwin` bits), and the map replaced by one with no entry.
+        fn table_keyed_fixture(original: &[u8], lgwin: u32) -> (Vec<u8>, String, Vec<u8>, Vec<u8>) {
+            use ferroui_fonts_web_core::ift::REPLACE_TABLE;
+            use ferroui_fonts_web_core::woff2::testing::{dictionary_brotli, font_table, BrotliPart};
+            let template = [2, b'p', b'/', 128];
+            let fixture = incremental_font(original, &[&points("fi")], &stored_brotli);
+            let url = fixture.patches[0].0.clone();
+            let map = patch_map(&FIXTURE_ID, &template, &[&points("fi")], 1, None);
+            let base = replace_table(&fixture.font, IFT_TABLE, map);
+            let (glyf, loca) = (font_table(original, b"glyf").unwrap(), font_table(original, b"loca").unwrap());
+            let post = font_table(&base, b"post").unwrap();
+            let done = patch_map(b"extended, done!!", &template, &[], 3, None);
+            let post_stream = if lgwin == 16 {
+                // The base glyf, larger than a window of 16 bits, as the dictionary of a stream.
+                Vec::new()
+            } else {
+                dictionary_brotli(lgwin, post.len(), &[BrotliPart::Copy { start: 0, length: post.len() }])
+            };
+            let mut tables = vec![
+                (*b"glyf", REPLACE_TABLE, glyf.len() as u32, stored_brotli(&glyf)),
+                (*b"loca", REPLACE_TABLE, loca.len() as u32, stored_brotli(&loca)),
+                (IFT_TABLE, REPLACE_TABLE, done.len() as u32, stored_brotli(&done)),
+            ];
+            if lgwin == 16 {
+                tables[0] = (*b"glyf", 0, glyf.len() as u32, stored_brotli(&glyf));
+            } else {
+                tables.push((*b"post", 0, post.len() as u32, post_stream));
+            }
+            (base, url, table_patch(&FIXTURE_ID, &tables), done)
+        }
+
         #[test]
-        fn a_font_that_needs_a_table_keyed_patch_moves_on_to_the_next_source() {
+        fn a_table_keyed_patch_is_applied_alone_and_the_maps_of_its_font_are_read_again() {
             bind_harfbuzz();
             let harness = Harness::new();
             let original = inter();
-            let map = patch_map(&FIXTURE_ID, &[128], &[&points("a")], 1, None);
+            let (base, url, patch, done) = table_keyed_fixture(&original, 18);
             harness.collection.add_style_sheet(SHEET);
             harness.lookup("A");
-            harness.finish(&HashMap::from([("a.ttf", Ok(add_table(&original, IFT_TABLE, map)))]));
-            assert_eq!(harness.urls(), ["b.ttf"]);
+            harness.finish(&HashMap::from([("a.ttf", Ok(base))]));
+            let typeface = harness.lookup("A").expect("the font with a table-keyed map is used");
+            let f = glyph_of(&typeface, 'f');
+            shaped(&*installed(), &typeface, "en");
+            harness.collection.run_pending_work();
+            assert_eq!(harness.urls(), [url.clone()]);
+            harness.finish(&HashMap::from([(url.as_str(), Ok(patch))]));
+            let extended = harness.lookup("A").expect("the extended font");
+            assert!(!Rc::ptr_eq(&typeface, &extended), "the font was swapped");
+            assert_eq!(outlines(&bytes_of(&extended))[f], outlines(&original)[f], "glyf and loca replaced");
+            let tag = OpenTypeTag::new(u32::from_be_bytes(IFT_TABLE));
+            let map = extended.platform_typeface().try_get_table(tag).expect("the new map");
+            assert_eq!(map.span(), &done[..], "the map the patch wrote");
+            harness.collection.run_pending_work();
+            assert!(harness.urls().is_empty(), "the new map has nothing more to fetch");
+        }
+
+        #[test]
+        fn a_table_patch_beyond_the_window_of_its_stream_moves_on_to_the_next_source() {
+            bind_harfbuzz();
+            let harness = Harness::new();
+            let (base, url, patch, _) = table_keyed_fixture(&inter(), 16);
+            harness.collection.add_style_sheet(SHEET);
+            harness.lookup("A");
+            harness.finish(&HashMap::from([("a.ttf", Ok(base))]));
+            let typeface = harness.lookup("A").expect("the font");
+            shaped(&*installed(), &typeface, "en");
+            harness.collection.run_pending_work();
+            assert_eq!(harness.urls(), [url.clone()]);
+            harness.finish(&HashMap::from([(url.as_str(), Ok(patch))]));
+            assert_eq!(harness.urls(), ["b.ttf"], "the glyf of the font and its patch do not fit a window of 16 bits");
         }
 
         #[test]
