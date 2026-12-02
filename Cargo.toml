@@ -125,6 +125,8 @@ members = [
     "src/FerroUI.Controls.SplitMenu",
     "src/FerroUI.Controls.PasswordBox",
     "src/FerroUI.Controls.TeachingTip",
+    "src/FerroUI.Controls.ContextHelp",
+    "src/FerroUI.Controls.Wizard",
     "src/FerroUI.Controls.FlipView",
     "src/FerroUI.Controls.Icons",
     "src/TreeDataGrid/FerroUI.TreeDataGrid.Core",
@@ -392,6 +394,8 @@ ferroui-controls-inking = { version = "=0.7.0-preview.1", path = "src/FerroUI.Co
 ferroui-controls-split-menu = { version = "=0.7.0-preview.1", path = "src/FerroUI.Controls.SplitMenu" }
 ferroui-controls-password-box = { version = "=0.7.0-preview.1", path = "src/FerroUI.Controls.PasswordBox" }
 ferroui-controls-teaching-tip = { version = "=0.7.0-preview.1", path = "src/FerroUI.Controls.TeachingTip" }
+ferroui-controls-context-help = { version = "=0.7.0-preview.1", path = "src/FerroUI.Controls.ContextHelp" }
+ferroui-controls-wizard = { version = "=0.7.0-preview.1", path = "src/FerroUI.Controls.Wizard" }
 ferroui-controls-flip-view = { version = "=0.7.0-preview.1", path = "src/FerroUI.Controls.FlipView" }
 ferroui-controls-icons = { version = "=0.7.0-preview.1", path = "src/FerroUI.Controls.Icons" }
 ferroui-treedatagrid-core = { version = "=0.7.0-preview.1", path = "src/TreeDataGrid/FerroUI.TreeDataGrid.Core" }

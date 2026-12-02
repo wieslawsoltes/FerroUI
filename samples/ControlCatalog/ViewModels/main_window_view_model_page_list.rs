@@ -147,6 +147,8 @@ pub(super) fn page_sections() -> (Vec<Rc<HomeSection>>, Vec<UnavailablePage>) {
             s.add("/Pages/TabStripPage.xaml", "TabStrip", Icons::TAB, "A standalone strip of selectable tabs");
             // Not from upstream: TabView of WinUI (#418).
             s.add("/Pages/TabViewPage.xaml", "TabView", Icons::TAB, "Tabs that can be added and closed, with three width modes");
+            // Not from upstream: guided workflows (docs/wizard.md).
+            s.add("/Pages/WizardPage.xaml", "Wizard", Icons::NAVIGATION, "Guided workflows over the application's own controls");
         }),
         section("Layout", Icons::LAYOUTS, &mut unavailable, |s| {
             s.add("/Pages/BorderPage.xaml", "Border", Icons::BORDER, "Decorate elements with borders and corner radii");
@@ -240,6 +242,9 @@ pub(super) fn page_sections() -> (Vec<Rc<HomeSection>>, Vec<UnavailablePage>) {
             // Not from upstream: InfoBadge and InfoBar of WinUI (docs/porting/winui-controls.md).
             s.add("/Pages/InfoBadgePage.xaml", "InfoBadge", Icons::DOTS, "A dot, number or icon that draws attention");
             s.add("/Pages/InfoBarPage.xaml", "InfoBar", Icons::INFO, "Inline app-wide messages by severity");
+            // Not from upstream: the contextual help library (docs/context-help.md).
+            s.add("/Pages/HelpCardPage.xaml", "HelpCard", Icons::INFO, "The help of one topic with history and actions");
+            s.add("/Pages/HelpOverlayPage.xaml", "HelpOverlay", Icons::TARGET, "Help beside the control it explains, with a spotlight");
             s.add("/Pages/NotificationsPage.xaml", "Notifications", Icons::BELL, "Toast-style in-app notifications");
             s.add("/Pages/ProgressBarPage.xaml", "ProgressBar", Icons::PROGRESS, "Determinate and indeterminate progress");
             // Not from upstream: ProgressRing of WinUI (docs/porting/winui-controls.md).
