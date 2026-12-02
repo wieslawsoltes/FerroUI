@@ -152,4 +152,6 @@ pub mod prelude {
 }
 
 #[cfg(test)]
+mod default_xml_namespace_tests;
+#[cfg(test)]
 mod tests;

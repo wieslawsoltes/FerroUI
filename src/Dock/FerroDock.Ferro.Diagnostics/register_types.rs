@@ -27,6 +27,10 @@ pub static ASSEMBLY: MarkupAssembly = MarkupAssembly {
             xml_namespace: "https://github.com/ferroui",
             namespace: "FerroDock.Ferro.Diagnostics.Controls",
         },
+        XmlnsDefinition {
+            xml_namespace: "https://github.com/ferroui",
+            namespace: "FerroDock.Ferro.Diagnostics.Behaviors",
+        },
     ],
     xmlns_prefixes: &[],
     metadata: &[],

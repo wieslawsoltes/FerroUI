@@ -52,6 +52,36 @@ pub static ASSEMBLY: MarkupAssembly = MarkupAssembly {
             xml_namespace: "https://github.com/ferroui",
             namespace: "FerroDock.Ferro.Themes",
         },
+        // The command bars, commands, contracts, the MDI layout, the selector and the model
+        // types this crate declares (#1280, ground rule 7 of docs/porting/PORTING-GUIDE.md).
+        XmlnsDefinition {
+            xml_namespace: "https://github.com/ferroui",
+            namespace: "FerroDock.Ferro.CommandBars",
+        },
+        XmlnsDefinition {
+            xml_namespace: "https://github.com/ferroui",
+            namespace: "FerroDock.Ferro.Commands",
+        },
+        XmlnsDefinition {
+            xml_namespace: "https://github.com/ferroui",
+            namespace: "FerroDock.Ferro.Contract",
+        },
+        XmlnsDefinition {
+            xml_namespace: "https://github.com/ferroui",
+            namespace: "FerroDock.Ferro.Mdi",
+        },
+        XmlnsDefinition {
+            xml_namespace: "https://github.com/ferroui",
+            namespace: "FerroDock.Ferro.Selectors",
+        },
+        XmlnsDefinition {
+            xml_namespace: "https://github.com/ferroui",
+            namespace: "FerroDock.Model.CommandBars",
+        },
+        XmlnsDefinition {
+            xml_namespace: "https://github.com/ferroui",
+            namespace: "FerroDock.Model.Services",
+        },
     ],
     xmlns_prefixes: &[],
     metadata: &[],

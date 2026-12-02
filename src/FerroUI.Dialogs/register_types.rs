@@ -9,7 +9,7 @@ use crate::internal::{
 use crate::{AboutFerroDialog, ManagedFileChooser, ManagedFileChooserOverwritePrompt};
 use ferroui_base::data::converters::IValueConverter;
 use ferroui_base::data::core::ValueTypes;
-use ferroui_base::metadata::{MarkupAssembly, MarkupType, MarkupTyped};
+use ferroui_base::metadata::{MarkupAssembly, MarkupType, MarkupTyped, XmlnsDefinition, FERRO_XML_NAMESPACE};
 use ferroui_base::TypeInfo;
 use ferroui_controls::primitives::SelectedItemsList;
 use std::rc::Rc;
@@ -20,13 +20,17 @@ const NAMESPACES: &[(&str, &str)] = &[
     ("ferroui_dialogs::internal", "FerroUI.Dialogs.Internal"),
 ];
 
-/// What this crate states about itself for markup: its assembly name. The
-/// upstream project maps no XML namespace; its documents name it with
-/// `using:`.
+/// What this crate states about itself for markup: its assembly name and the
+/// namespace the XML namespace of the framework maps to, so documents name the
+/// dialogs with no prefix (ground rule 7 of `docs/porting/PORTING-GUIDE.md`).
+/// `FerroUI.Dialogs.Internal` stays out: it holds the parts of the dialogs'
+/// own documents.
 pub static ASSEMBLY: MarkupAssembly = MarkupAssembly {
     name: "FerroUI.Dialogs",
     crate_name: "ferroui_dialogs",
-    xmlns_definitions: &[],
+    xmlns_definitions: &[
+        XmlnsDefinition { xml_namespace: FERRO_XML_NAMESPACE, namespace: "FerroUI.Dialogs" },
+    ],
     xmlns_prefixes: &[],
     metadata: &[],
 };

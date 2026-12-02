@@ -54,3 +54,27 @@ These need no decision:
   with the ribbon's own icons, before that component lands.
 - `ICommand`: neither of its two namespaces joins the default XML namespace.
 - A generic type listed once per instantiation is one type.
+
+## The last framework and Dock namespaces (#1280, part 3)
+
+- **Mapped:** `FerroUI.Dialogs`, `FerroUI.View`, `FerroUI.OpenGL.Controls`, and Dock's
+  `FerroDock.Ferro.CommandBars`, `.Commands`, `.Contract`, `.Mdi`, `.Selectors`,
+  `FerroDock.Ferro.Diagnostics.Behaviors`, `FerroDock.Model`, `.CommandBars`, `.Controls`,
+  `.Services`, `FerroDock.Model.ReactiveUI`, `.Controls`, `.Core` and
+  `FerroDock.Model.ReactiveUI.Services.Ferro.Controls`. None of their names is in another
+  namespace of the default XML namespace.
+- **Left out, with the reason in `scripts/conventions/xml-namespaces.txt`:** the developer
+  tools (`FerroUI.Diagnostics` and its converters, models, view models and views), which an
+  application attaches from code and whose types are the parts of their own documents, and
+  `FerroUI.Xaml.Interactions.DragAndDrop.Controls`, the preview window the drag behaviors
+  create from code. `FerroUI.Markup.Xaml.WinUI` declares no markup type.
+- **Still open, decision needed (proposed decision 5):** `FerroDock.Model.Core` and
+  `FerroDock.Model.Core.Events`. The model of Dock is independent of the user interface, so it
+  has its own `Orientation`, `GridResizeDirection`, `SplitViewDisplayMode`,
+  `SplitViewPanePlacement` and `WindowClosingEventArgs`, which are framework names too. The
+  source scanner does not see the enumerations, because Dock's build registers them, so the
+  guard does not list them as collisions. Mapping these namespaces would make the names
+  ambiguous. The proposal is the same as decision 1: Dock's types take a `Dock` prefix
+  (`DockOrientation` and so on), and the two namespaces are mapped after that rename. Until
+  then documents name them with a prefix, and the framework keeps its names, which a test of
+  `ferrodock-markup-tests` checks.
