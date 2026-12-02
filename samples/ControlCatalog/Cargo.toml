@@ -90,6 +90,9 @@ custom-effects = { path = "../CustomEffects", default-features = false }
 ferroui-controls-repeater = { workspace = true }
 # The inking controls and their WinUI styles (the page Inking, not in the original).
 ferroui-controls-inking = { workspace = true }
+# AnimatedIcon, AnimatedVisualPlayer and the animated visuals of WinUI (the pages AnimatedIcon and
+# AnimatedVisualPlayer, not in the original).
+ferroui-animated-visuals = { workspace = true }
 # The Cartesian, pie, polar, Sankey and treemap charts and the geographic map of the LiveCharts2
 # port (the pages CartesianChart, PieChart, PolarChart, SankeyChart, TreemapChart and GeoMap, not
 # in the original).

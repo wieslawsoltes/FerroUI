@@ -477,6 +477,7 @@ dependencies = [
  "ferroboard-controls",
  "ferroboard-core",
  "ferroboard-core-ferro",
+ "ferroui-animated-visuals",
  "ferroui-base",
  "ferroui-build",
  "ferroui-controls",
@@ -8336,6 +8337,7 @@ dependencies = [
 name = "winui-gallery"
 version = "0.7.0-preview.1"
 dependencies = [
+ "ferroui-animated-visuals",
  "ferroui-base",
  "ferroui-controls",
  "ferroui-controls-charts",
