@@ -17,6 +17,8 @@ mod graphite_vulkan;
 mod graphite_vulkan_gpu;
 #[cfg(all(test, feature = "graphite-vulkan"))]
 mod graphite_vulkan_layer_tests;
+#[cfg(target_os = "linux")]
+mod dma_buf_frames;
 mod vulkan_skia_external_objects_feature;
 mod vulkan_skia_gpu;
 mod vulkan_skia_render_target;
