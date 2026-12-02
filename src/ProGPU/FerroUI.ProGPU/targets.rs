@@ -154,25 +154,24 @@ mod metal {
     use crate::groups::GroupTree;
     use ferroui_base::RenderTargetCorruptedError;
     use ferroui_metal::IMetalPlatformSurfaceRenderTarget;
-    use progpu_native_sys::webgpu::{WGPUTextureFormat_BGRA8Unorm, WGPUTextureUsage_RenderAttachment};
+    use progpu_native_sys::webgpu::{
+        WGPUTexture, WGPUTextureFormat_BGRA8Unorm, WGPUTextureUsage_CopyDst, WGPUTextureUsage_RenderAttachment, WGPUTextureView,
+    };
 
-    /// The target of the Metal surface of a window. The platform owns the drawables and presents
-    /// them (so its resize stays cooperative): a frame begins a session of the surface, the
-    /// engine renders the scene into the texture of the drawable, which is the size of the
-    /// surface at that moment, and ending the session presents it. The device is on the Metal
-    /// device and the command queue of the platform, so the presentation is ordered after the
-    /// frame by the queue.
-    ///
-    /// A drawable holds nothing of the frame before and the target keeps no copy: every frame
-    /// draws the whole scene. With `FERROUI_PROGPU_GROUPS=1` the frame is sent as a tree of groups
-    /// (`groups.rs`, #1543), the difference to the frame before: a prototype, off by default
-    /// until it is faster (docs/porting/progpu-backend.md, section 2.3.13).
+    struct RetainedBacking {
+        texture: WGPUTexture,
+        view: WGPUTextureView,
+        width: u32,
+        height: u32,
+    }
+
     pub(crate) struct MetalRenderTarget {
         gpu: Rc<Gpu>,
         engine: Rc<ProGpuEngine>,
         target: RefCell<Option<Rc<dyn IMetalPlatformSurfaceRenderTarget>>>,
         scene: Rc<RefCell<Option<SceneBuilder>>>,
         tree: Rc<RefCell<GroupTree>>,
+        backing: Rc<RefCell<Option<RetainedBacking>>>,
     }
 
     /// Whether frames of windows are sent as groups: with `FERROUI_PROGPU_GROUPS=1`.
@@ -191,13 +190,25 @@ mod metal {
                 target: RefCell::new(Some(target)),
                 scene: Rc::new(RefCell::new(None)),
                 tree: Rc::new(RefCell::new(GroupTree::new())),
+                backing: Rc::new(RefCell::new(None)),
             })
+        }
+
+        fn release_backing(&self) {
+            if let Some(old) = self.backing.borrow_mut().take() {
+                self.gpu.device().release_texture(old.texture, old.view);
+            }
+        }
+    }
+
+    impl Drop for MetalRenderTarget {
+        fn drop(&mut self) {
+            self.release_backing();
         }
     }
 
     impl IRenderTarget for MetalRenderTarget {
         fn properties(&self) -> RenderTargetProperties {
-            // The compositor draws straight into the drawable, without a layer of its own.
             RenderTargetProperties { retains_previous_frame_contents: true, is_suitable_for_direct_rendering: true }
         }
 
@@ -241,8 +252,27 @@ mod metal {
                 return Err(RenderTargetNotReadyError::new_with_message("The Metal surface has no drawable.").into());
             }
 
+            let use_groups = groups_on();
+            let (retained_backing, previous_frame_is_retained) = if use_groups {
+                self.release_backing();
+                (None, false)
+            } else {
+                let mut slot = self.backing.borrow_mut();
+                let valid = slot.as_ref().is_some_and(|b| b.width == width && b.height == height);
+                if !valid {
+                    if let Some(old) = slot.take() {
+                        self.gpu.device().release_texture(old.texture, old.view);
+                    }
+                    let (texture, view) = self.gpu.device().create_target_with_format(width, height, WGPUTextureFormat_BGRA8Unorm);
+                    *slot = Some(RetainedBacking { texture, view, width, height });
+                }
+                let entry = slot.as_ref().unwrap();
+                (Some((entry.texture, entry.view)), valid)
+            };
+
             let scene = self.scene.borrow_mut().take().unwrap_or_default();
-            let (gpu, engine, slot, tree) = (self.gpu.clone(), self.engine.clone(), self.scene.clone(), self.tree.clone());
+            let (gpu, engine, slot, tree, backing_slot) =
+                (self.gpu.clone(), self.engine.clone(), self.scene.clone(), self.tree.clone(), self.backing.clone());
             let context = ProGpuDrawingContext::with_gpu(
                 scene,
                 Some(self.gpu.clone()),
@@ -250,19 +280,40 @@ mod metal {
                     // SAFETY: the session keeps its texture, a texture of the Metal device the
                     // device is on, alive until it is disposed, which is after the wrapper is
                     // released; drawables are `BGRA8Unorm` render attachments of that size.
-                    let wrapped = unsafe {
-                        gpu.device().wrap_metal_texture(raw_texture, width, height, WGPUTextureFormat_BGRA8Unorm, WGPUTextureUsage_RenderAttachment)
+                    let usage = if retained_backing.is_some() {
+                        WGPUTextureUsage_RenderAttachment | WGPUTextureUsage_CopyDst
+                    } else {
+                        WGPUTextureUsage_RenderAttachment
                     };
-                    match wrapped {
-                        Some((texture, view)) => {
+                    let wrapped = unsafe {
+                        gpu.device().wrap_metal_texture(raw_texture, width, height, WGPUTextureFormat_BGRA8Unorm, usage)
+                    };
+                    match (wrapped, retained_backing) {
+                        (Some((drawable_texture, drawable_view)), Some((backing_texture, backing_view))) => {
+                            let drawn = match recording.render(&engine, backing_view, width, height, previous_frame_is_retained) {
+                                Ok(()) => {
+                                    gpu.device().copy_texture(backing_texture, drawable_texture, width, height);
+                                    true
+                                }
+                                Err(error) => {
+                                    notes::failure(&format!("a frame of a window was not drawn: {error}"));
+                                    false
+                                }
+                            };
+                            if !drawn {
+                                if let Some(old) = backing_slot.borrow_mut().take() {
+                                    gpu.device().release_texture(old.texture, old.view);
+                                }
+                            }
+                            gpu.device().release_texture(drawable_texture, drawable_view);
+                        }
+                        (Some((texture, view)), None) => {
                             if let Err(error) = recording.render_whole(&engine, view, width, height, &mut tree.borrow_mut()) {
                                 notes::failure(&format!("a frame of a window was not drawn: {error}"));
                             }
-                            // The reference of the wrapper is given back before the drawable is
-                            // presented.
                             gpu.device().release_texture(texture, view);
                         }
-                        None => notes::failure("the texture of a drawable could not be drawn to"),
+                        (None, _) => notes::failure("the texture of a drawable could not be drawn to"),
                     }
                     // Ending the session presents the frame.
                     session.dispose();
@@ -271,8 +322,8 @@ mod metal {
                 })),
             )
             .with_viewport(PixelSize::new(width as i32, height as i32));
-            let context = if groups_on() { context.with_groups() } else { context };
-            Ok((Box::new(context), RenderTargetDrawingContextProperties { previous_frame_is_retained: false }))
+            let context = if use_groups { context.with_groups() } else { context };
+            Ok((Box::new(context), RenderTargetDrawingContextProperties { previous_frame_is_retained }))
         }
 
         fn platform_render_target_state(&self) -> PlatformRenderTargetState {
@@ -285,6 +336,7 @@ mod metal {
         fn dispose(&self) {
             *self.scene.borrow_mut() = None;
             self.tree.borrow_mut().forget();
+            self.release_backing();
             if let Some(target) = self.target.borrow_mut().take() {
                 target.dispose();
             }

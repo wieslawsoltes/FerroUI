@@ -353,6 +353,11 @@ impl ProGpuDevice {
     /// Creates a texture of `RGBA8Unorm` that can be rendered to, sampled, written and read back,
     /// with its view.
     pub fn create_target(&self, width: u32, height: u32) -> (WGPUTexture, WGPUTextureView) {
+        self.create_target_with_format(width, height, WGPUTextureFormat_RGBA8Unorm)
+    }
+
+    /// Creates a 2D target texture of `format` that can be rendered to, copied and sampled.
+    pub fn create_target_with_format(&self, width: u32, height: u32, format: WGPUTextureFormat) -> (WGPUTexture, WGPUTextureView) {
         self.enter();
         // SAFETY: the calls of the WebGPU C ABI with the device; the descriptor is borrowed.
         unsafe {
@@ -367,7 +372,7 @@ impl ProGpuDevice {
                         | WGPUTextureUsage_TextureBinding,
                     dimension: WGPUTextureDimension_2D,
                     size: WGPUExtent3D { width, height, depthOrArrayLayers: 1 },
-                    format: WGPUTextureFormat_RGBA8Unorm,
+                    format,
                     mipLevelCount: 1,
                     sampleCount: 1,
                     viewFormatCount: 0,
@@ -376,6 +381,42 @@ impl ProGpuDevice {
             );
             let view = wgpuTextureCreateView(texture, ptr::null());
             (texture, view)
+        }
+    }
+
+    /// Copies the top-left `width` by `height` texels from `src` to `dst` on the device queue.
+    pub fn copy_texture(&self, src: WGPUTexture, dst: WGPUTexture, width: u32, height: u32) {
+        self.enter();
+        if width == 0 || height == 0 || src.is_null() || dst.is_null() {
+            return;
+        }
+        // SAFETY: both textures belong to `self.device` with matching format and dimensions.
+        unsafe {
+            let encoder = wgpuDeviceCreateCommandEncoder(
+                self.device,
+                &WGPUCommandEncoderDescriptor { nextInChain: ptr::null_mut(), label: no_label() },
+            );
+            let source = WGPUTexelCopyTextureInfo {
+                texture: src,
+                mipLevel: 0,
+                origin: WGPUOrigin3D { x: 0, y: 0, z: 0 },
+                aspect: WGPUTextureAspect_All,
+            };
+            let destination = WGPUTexelCopyTextureInfo {
+                texture: dst,
+                mipLevel: 0,
+                origin: WGPUOrigin3D { x: 0, y: 0, z: 0 },
+                aspect: WGPUTextureAspect_All,
+            };
+            let extent = WGPUExtent3D { width, height, depthOrArrayLayers: 1 };
+            wgpuCommandEncoderCopyTextureToTexture(encoder, &source, &destination, &extent);
+            let commands = wgpuCommandEncoderFinish(
+                encoder,
+                &WGPUCommandBufferDescriptor { nextInChain: ptr::null_mut(), label: no_label() },
+            );
+            wgpuQueueSubmit(self.queue, 1, &commands);
+            wgpuCommandBufferRelease(commands);
+            wgpuCommandEncoderRelease(encoder);
         }
     }
 
