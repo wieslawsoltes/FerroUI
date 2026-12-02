@@ -57,6 +57,15 @@ on:
           scripts/build-browser.sh), for a package that links code which throws exceptions.
         type: boolean
         default: false
+      browser-brotli:
+        description: >
+          Package the browser site with brotli (`--brotli` of scripts/build-browser.sh, #1550): the
+          WebAssembly module as `<module>.wasm.br`, which the loader of the page decodes while it
+          downloads, about a third smaller on the wire than gzip. For GitHub Pages and other hosts that
+          compress with gzip only; a host that negotiates brotli itself should get the plain site. A page
+          that imports the script of its module without the loader cannot use it (docs/apps.md).
+        type: boolean
+        default: false
       browser-script:
         description: >
           Commands run after the site is built and before it is uploaded (bash, in the root of the
@@ -257,10 +266,11 @@ jobs:
           PACKAGE: ${{ inputs.browser-package }}
           FEATURES: ${{ inputs.browser-features }}
           UNWIND: ${{ inputs.browser-unwind && '1' || '' }}
+          BROTLI: ${{ inputs.browser-brotli && '1' || '' }}
         run: |
           site="$GITHUB_WORKSPACE/target/site"
           FERROUI_BROWSER_WORKSPACE="$GITHUB_WORKSPACE" FerroUI/scripts/build-browser.sh "$PACKAGE" \
-            --out "$site" ${FEATURES:+--features "$FEATURES"} ${UNWIND:+--unwind}
+            --out "$site" ${FEATURES:+--features "$FEATURES"} ${UNWIND:+--unwind} ${BROTLI:+--brotli}
           echo "dir=$site" >> "$GITHUB_OUTPUT"
       - name: Script
         if: inputs.browser-script != ''

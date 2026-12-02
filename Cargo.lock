@@ -1659,6 +1659,13 @@ dependencies = [
 ]
 
 [[package]]
+name = "ferroui-browser-brotli"
+version = "0.7.0-preview.1"
+dependencies = [
+ "brotli-decompressor",
+]
+
+[[package]]
 name = "ferroui-build"
 version = "0.7.0-preview.1"
 dependencies = [
