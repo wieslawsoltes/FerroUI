@@ -46,6 +46,7 @@ extern "C" {
         feature_starts: *const u32,
         feature_ends: *const u32,
         features: usize,
+        owner_analysis: Ptr,
         info: Ptr,
         emit: extern "C" fn(Ptr, Glyph),
     ) -> i32;
@@ -82,6 +83,19 @@ extern "C" {
     pub fn d2_font(name: *const i8, weight: i32, italic: i32, stretch: i32) -> Ptr;
     pub fn d2_font_variations(font: Ptr, tags: *const u32, values: *const f64, count: usize)
         -> Ptr;
+    /// The axes of a variable face (tag, value of the face, minimum, default, maximum, hidden):
+    /// writes at most `capacity` and returns how many the face has, 0 for a face without
+    /// variations.
+    pub fn d2_font_axes(
+        font: Ptr,
+        tags: *mut u32,
+        values: *mut f64,
+        mins: *mut f64,
+        defaults: *mut f64,
+        maxes: *mut f64,
+        hidden: *mut u8,
+        capacity: usize,
+    ) -> usize;
     pub fn d2_font_family_faces(family: *const i8) -> Ptr;
     pub fn d2_path_intercepts(path: Ptr, lower: f64, upper: f64) -> Ptr;
     /// A font over bytes it does not copy. `release` is called with `context` when the font is
@@ -98,6 +112,7 @@ extern "C" {
     pub fn d2_font_match(font: Ptr, text: *const u16, n: usize, locale: *const i8) -> Ptr;
     pub fn d2_data_len(data: Ptr) -> usize;
     pub fn d2_data_bytes(data: Ptr) -> *const u8;
+    pub fn d2_analyze_shape_owner(text: *const u16, n: usize, language: *const i8, rtl: i32) -> Ptr;
     pub fn d2_shape(
         font: Ptr,
         text: *const u16,
@@ -112,6 +127,7 @@ extern "C" {
         feature_starts: *const u32,
         feature_ends: *const u32,
         features: usize,
+        owner_analysis: Ptr,
         info: Ptr,
         emit: extern "C" fn(Ptr, Glyph),
     ) -> i32;

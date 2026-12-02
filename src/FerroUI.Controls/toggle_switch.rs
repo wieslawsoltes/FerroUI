@@ -14,7 +14,8 @@ use ferroui_base::{
     FerroProperty, FerroPropertyChangedEventArgs, Point, Ref, StyledElement, StyledElementImpl, StyledProperty, Visual,
     VisualImpl,
 };
-use std::cell::{Cell, RefCell};
+use ferroui_base::utilities::OptionCell;
+use std::cell::Cell;
 use std::rc::Rc;
 
 const PC_DRAGGING: &str = ":dragging";
@@ -23,14 +24,15 @@ const PC_DRAGGING: &str = ":dragging";
 #[repr(C)]
 pub struct ToggleSwitch {
     base: ToggleButton,
-    knobs_panel: RefCell<Option<Ref<Panel>>>,
-    switch_knob: RefCell<Option<Ref<Panel>>>,
-    knobs_panel_pressed: Cell<bool>,
+    knobs_panel: OptionCell<Ref<Panel>>,
+    switch_knob: OptionCell<Ref<Panel>>,
     switch_start_point: Cell<Point>,
     init_left: Cell<f64>,
+    off_content_presenter: OptionCell<Ref<ContentPresenter>>,
+    on_content_presenter: OptionCell<Ref<ContentPresenter>>,
+    // The small fields, together (section 9.107).
+    knobs_panel_pressed: Cell<bool>,
     is_dragging: Cell<bool>,
-    off_content_presenter: RefCell<Option<Ref<ContentPresenter>>>,
-    on_content_presenter: RefCell<Option<Ref<ContentPresenter>>>,
 }
 
 ferro_class!(ToggleSwitch: ToggleButton);
@@ -70,9 +72,9 @@ impl TemplatedControlImpl for ToggleSwitch {
     fn on_apply_template(this: &Self, e: &TemplateAppliedEventArgs) {
         Self::parent_on_apply_template(this, e);
 
-        *this.switch_knob.borrow_mut() = e.name_scope().find_as::<Panel>("PART_SwitchKnob");
+        this.switch_knob.set(e.name_scope().find_as::<Panel>("PART_SwitchKnob"));
         let knobs_panel = e.name_scope().get_as::<Panel>("PART_MovingKnobs");
-        *this.knobs_panel.borrow_mut() = Some(knobs_panel.clone());
+        this.knobs_panel.set(Some(knobs_panel.clone()));
 
         // The handlers refer to the switch weakly: the panel is a part of
         // the switch and must not keep it alive.
@@ -111,10 +113,10 @@ impl ContentControlImpl for ToggleSwitch {
 
         let name = presenter.name();
         if name.as_deref() == Some("PART_OnContentPresenter") {
-            *this.on_content_presenter.borrow_mut() = Some(presenter.to_ref());
+            this.on_content_presenter.set(Some(presenter.to_ref()));
             result = true;
         } else if name.as_deref() == Some("PART_OffContentPresenter") {
-            *this.off_content_presenter.borrow_mut() = Some(presenter.to_ref());
+            this.off_content_presenter.set(Some(presenter.to_ref()));
             result = true;
         }
 
@@ -177,14 +179,14 @@ impl ToggleSwitch {
     pub fn construct() -> Self {
         Self {
             base: ToggleButton::construct(),
-            knobs_panel: RefCell::new(None),
-            switch_knob: RefCell::new(None),
+            knobs_panel: OptionCell::new(),
+            switch_knob: OptionCell::new(),
             knobs_panel_pressed: Cell::new(false),
             switch_start_point: Cell::new(Point::default()),
             init_left: Cell::new(-1.0),
             is_dragging: Cell::new(false),
-            off_content_presenter: RefCell::new(None),
-            on_content_presenter: RefCell::new(None),
+            off_content_presenter: OptionCell::new(),
+            on_content_presenter: OptionCell::new(),
         }
     }
 
@@ -212,12 +214,12 @@ impl ToggleSwitch {
 
     /// The presenter of the off content from the control's template.
     pub fn off_content_presenter(&self) -> Option<Ref<ContentPresenter>> {
-        self.off_content_presenter.borrow().clone()
+        self.off_content_presenter.get()
     }
 
     /// The presenter of the on content from the control's template.
     pub fn on_content_presenter(&self) -> Option<Ref<ContentPresenter>> {
-        self.on_content_presenter.borrow().clone()
+        self.on_content_presenter.get()
     }
 
     /// The data template used to display the off content.
@@ -269,18 +271,18 @@ impl ToggleSwitch {
     }
 
     fn update_knob_transitions(&self) {
-        let knobs_panel = self.knobs_panel.borrow().clone();
+        let knobs_panel = self.knobs_panel.get();
         if let Some(knobs_panel) = knobs_panel {
             knobs_panel.set_transitions(self.knob_transitions());
         }
     }
 
     fn switch_knob_visual(&self) -> Option<Ref<Visual>> {
-        self.switch_knob.borrow().clone().map(Ref::upcast)
+        self.switch_knob.get().map(Ref::upcast)
     }
 
     fn knobs_panel_pointer_pressed(&self, e: &PointerPressedEventArgs) {
-        let knobs_panel = self.knobs_panel.borrow().clone().expect("the knobs panel raised the event");
+        let knobs_panel = self.knobs_panel.get().expect("the knobs panel raised the event");
         self.switch_start_point.set(e.get_position(self.switch_knob_visual().as_deref()));
         self.init_left.set(Canvas::get_left(&knobs_panel));
         self.is_dragging.set(false);
@@ -291,8 +293,8 @@ impl ToggleSwitch {
         if self.is_dragging.get() {
             e.set_handled(true);
 
-            let knobs_panel = self.knobs_panel.borrow().clone().expect("the knobs panel raised the event");
-            let switch_knob = self.switch_knob.borrow().clone().expect("dragging requires the switch knob");
+            let knobs_panel = self.knobs_panel.get().expect("the knobs panel raised the event");
+            let switch_knob = self.switch_knob.get().expect("dragging requires the switch knob");
             let should_become_checked = Canvas::get_left(&knobs_panel) >= (switch_knob.bounds().width / 2.0);
             knobs_panel.clear_value(Canvas::left_property());
 
@@ -316,7 +318,7 @@ impl ToggleSwitch {
             let difference = e.get_position(self.switch_knob_visual().as_deref()) - self.switch_start_point.get();
 
             if !self.is_dragging.get() && difference.x.abs() > 3.0 {
-                let knobs_panel = self.knobs_panel.borrow().clone();
+                let knobs_panel = self.knobs_panel.get();
                 if let Some(knobs_panel) = knobs_panel {
                     knobs_panel.set_transitions(None);
                 }
@@ -325,8 +327,8 @@ impl ToggleSwitch {
             }
 
             if self.is_dragging.get() {
-                let knobs_panel = self.knobs_panel.borrow().clone().expect("the knobs panel raised the event");
-                let switch_knob = self.switch_knob.borrow().clone().expect("dragging requires the switch knob");
+                let knobs_panel = self.knobs_panel.get().expect("the knobs panel raised the event");
+                let switch_knob = self.switch_knob.get().expect("dragging requires the switch knob");
                 // The minimum and the maximum propagate a position that is
                 // not a number (the knob of an indeterminate switch has none).
                 Canvas::set_left(
@@ -338,8 +340,8 @@ impl ToggleSwitch {
     }
 
     fn update_knob_pos(&self, value: bool) {
-        let switch_knob = self.switch_knob.borrow().clone();
-        let knobs_panel = self.knobs_panel.borrow().clone();
+        let switch_knob = self.switch_knob.get();
+        let knobs_panel = self.knobs_panel.get();
         if let (Some(switch_knob), Some(knobs_panel)) = (switch_knob, knobs_panel) {
             if value {
                 Canvas::set_left(&knobs_panel, switch_knob.bounds().width);

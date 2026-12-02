@@ -15,6 +15,9 @@
 //! <StyleInclude Source="ferres://FerroUI.Controls.ColorPicker/Themes/Fluent/Fluent.xaml" />
 //! ```
 //!
+//! or, in code, `styles.add(ColorPickerFluentTheme::new().as_style())`
+//! ([`ColorPickerFluentTheme`]), which links the Fluent styles alone.
+//!
 //! The theme documents are compiled by the build of the crate (`build.rs`):
 //! [`register_types`] registers the loader table of the compiled markup,
 //! which answers a load of a document of the assembly
@@ -43,6 +46,7 @@ mod color_component;
 mod color_model;
 mod color_palettes;
 mod color_picker;
+mod color_picker_fluent_theme;
 mod color_previewer;
 mod color_slider;
 mod color_spectrum;
@@ -64,6 +68,7 @@ pub use color_palettes::{
     MaterialColorPalette, MaterialHalfColorPalette, SixteenColorPalette,
 };
 pub use color_picker::ColorPicker;
+pub use color_picker_fluent_theme::ColorPickerFluentTheme;
 pub use color_spectrum::{ColorSpectrumComponents, ColorSpectrumShape};
 pub use color_view::{ColorView, ColorViewImpl, ColorViewTab};
 pub use hsv_component::HsvComponent;
