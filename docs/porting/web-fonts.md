@@ -110,7 +110,7 @@ core (phases B and C). Section 12 lists what is deliberately left out.
 | `features-aat`, `features-graphite` | Reported only where the shaper build supports them |
 | `color-COLRv0`, `color-COLRv1`, `color-CBDT`, `color-sbix`, `color-SVG` | Per backend, section 5.3 |
 | `palettes` | Phase C |
-| `incremental` | Phase C, glyph-keyed patches only (section 9) |
+| `incremental` | Phase C, glyph-keyed and table-keyed patches (section 9) |
 
 A `tech()` the active backend cannot draw makes the entry unsupported, so the next `src` entry
 is used. That is what the standard intends, and it keeps a color font that cannot be drawn from
@@ -390,14 +390,29 @@ IFT is in milestone 0.7.0 (#1204), behind the feature `incremental` of `ferroui-
 is off by default and needs `woff2`. It follows the Candidate Recommendation Draft of
 13 October 2026, whose test suite is still in development.
 
-Scope of the client: **glyph-keyed patches only**. Table-keyed patches use the LZ77 dictionary of
-the Shared Brotli format (draft 15, section 3.2). The custom dictionary of `brotli-decompressor`
-5.0.3 is a prefix of its ring buffer: the addressing is the same only while the dictionary and
-the output fit in the window, so those patches need a decoder with real Shared Brotli support.
-FerroUI does not write its own Shared Brotli addressing and does not take a second decoder for it.
-A font with an active table-keyed entry is never decoded approximately: the face moves on to its
-next `src` entry. Without the feature, an entry with `tech(incremental)` is skipped, as the
-standard requires of an unsupported technology.
+Scope of the client: **glyph-keyed and table-keyed patches**. Without the feature, an entry with
+`tech(incremental)` is skipped, as the standard requires of an unsupported technology.
+
+**Table-keyed patches and the window.** A table-keyed patch (`iftk`) holds a Brotli stream for
+each table it names: `DROP_TABLE` removes the table, `REPLACE_TABLE` decodes the stream alone,
+and otherwise the stream is decoded with the table of the font as its dictionary, the raw LZ77
+dictionary of Shared Brotli (draft 15, section 3.2). `brotli-decompressor` 5.0.3, the approved
+decoder, takes a dictionary as the bytes before the output in its window
+(`BrotliState::new_with_custom_dictionary`). That addresses the same bytes as a raw dictionary,
+and the static dictionary at the same distances, as long as the dictionary and the whole output
+fit in the window the stream declares (`(1 << WBITS) - 16` bytes) and the stream is not of the
+large-window format. So a table patch is decoded only when the length of the table plus its
+`maxUncompressedLength` fits that window (`ift::stream_window`). A patch with a table beyond it is
+refused before anything is decoded: the extension ends and the face moves on to its next `src`
+entry, as for any failed patch. Nothing is decoded approximately. A stream decoded alone has no
+dictionary and no such limit.
+
+A table-keyed patch invalidates patch maps, so it is applied alone: an entry of full invalidation
+first, then one of partial invalidation, the first in the order of the maps, and only then the
+glyph-keyed patches together. The next turn of the extension reads the maps of the font the patch
+made. Patches apply to the font as it arrived (unpacked from WOFF2, not sanitized), which the
+face keeps and extends; what is shown is that font sanitized, with the metric overrides and the
+palette written in again.
 
 How it works:
 
@@ -446,6 +461,9 @@ intersection are tests.
 | 5.3.3 | Sparse bit set | Matches. **Fixed:** reserved bit 7 of the header was refused |
 | 5.3.4 | Opcodes, id32, d1 to d4, id64 | Matches. **Fixed:** a bad template was an error even with no entry to expand |
 | 6.1 | Format numbers | Matches |
+| 4.3, step 8 | Invalidating entries first: full, then partial, one at a time; the maps read again after each | Matches; the first entry in the order of the maps is chosen |
+| 6.2 | `iftk` header, compatibility id against the listing map, `patchesCount + 1` offsets, `TablePatch` tag, flags and `maxUncompressedLength` | Written from the text of this draft; not yet checked against a file of a reference encoder |
+| 6.2.1 | `DROP_TABLE`, `REPLACE_TABLE`, the base table as dictionary, tables not named copied | As above. A table named twice is an error; a table beyond the window of its stream is refused (section 9) |
 | 6.3 | Patch header and `GlyphPatches` | Matches. **Fixed:** offsets had to start after the header, which the text does not require |
 | 6.3.1, step 2 | The id is compared with the table that listed the patch | **Fixed:** any table was accepted |
 | 6.3.1, step 4 | An id past the last glyph has no glyph to replace | **Fixed:** it was an error, and is now ignored |
@@ -454,7 +472,8 @@ intersection are tests.
 
 Stricter than the text, on purpose: patch URLs stay on the origin of the font; a failed patch
 ends the extension; an offset past the end of a patch is an error; a patch of more than 65536
-glyphs is refused as a limit on work; and table-keyed patches are not supported.
+glyphs is refused as a limit on work; and a table-keyed patch whose dictionary and output do not
+fit in the window of its stream is refused (above).
 
 No file from a real encoder has been loaded: that is still to be done (section 11).
 
@@ -491,7 +510,7 @@ Each step is one draft pull request, stacked on the one below.
 
 **Phase D, milestone 0.7.0**
 
-19. Incremental Font Transfer, glyph-keyed patches only (#1204).
+19. Incremental Font Transfer, glyph-keyed and table-keyed patches (#1204).
 20. Size-aware font lookup for the `font-size` descriptor (#1292), measured against hello world,
     start-up and layout.
 21. The whole language of a culture in the HarfBuzz path, cached per culture, then `ZHT` and `ZHH`
@@ -598,7 +617,5 @@ Local Skia builds are not made for this check.
   dropped or never shipped widely. They are skipped so that the next `src` entry is used.
 - **A CPU glyph path for any format.** A font that cannot be drawn on a backend's GPU path gets
   no new CPU path.
-- **Table-keyed IFT patches.** They need the Shared Brotli LZ77 dictionary, which the planned
-  decoder does not implement. Such a font falls through to the next `src` entry.
 - **Sharing fetched fonts between applications**, as Android's provider model does. It needs a
   trusted system service.
