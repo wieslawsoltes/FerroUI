@@ -24,6 +24,8 @@ mod animated_chevron_up_down_small_visual_source;
 mod animated_find_visual_source;
 mod animated_global_navigation_button_visual_source;
 mod animated_settings_visual_source;
+mod progress_ring_determinate;
+mod progress_ring_indeterminate;
 
 /// The members of a ported source `$name` whose tree, size, duration, markers and colours are in
 /// the generated module `$module`.
@@ -188,7 +190,47 @@ pub struct AnimatedSettingsVisualSource {
     theme: ThemeProperties,
 }
 
+/// The ring of a determinate `ProgressRing` (WinUI's `ProgressRingDeterminate`): the track in the
+/// `Background` colour and the arc of the progress in the `Foreground` colour, from no arc at the
+/// progress 0 to the full ring at 1, over two seconds.
+pub struct ProgressRingDeterminate {
+    theme: ThemeProperties,
+}
+
+/// The spinning arc of an indeterminate `ProgressRing` (WinUI's `ProgressRingIndeterminate`): the
+/// track in the `Background` colour and an arc in the `Foreground` colour that grows to half the
+/// ring and shrinks again while it turns, looped over two seconds.
+pub struct ProgressRingIndeterminate {
+    theme: ThemeProperties,
+}
+
+impl ProgressRingDeterminate {
+    /// The colour of the track (`Background`).
+    pub fn background(&self) -> Color {
+        self.theme.color("Background").unwrap_or_default()
+    }
+
+    /// Sets the colour of the track (`Background`), also of the visuals shown.
+    pub fn set_background(&self, value: Color) {
+        self.theme.set_color("Background", value);
+    }
+}
+
+impl ProgressRingIndeterminate {
+    /// The colour of the track (`Background`).
+    pub fn background(&self) -> Color {
+        self.theme.color("Background").unwrap_or_default()
+    }
+
+    /// Sets the colour of the track (`Background`), also of the visuals shown.
+    pub fn set_background(&self, value: Color) {
+        self.theme.set_color("Background", value);
+    }
+}
+
 animated_visual_sources! {
+    ProgressRingDeterminate => progress_ring_determinate;
+    ProgressRingIndeterminate => progress_ring_indeterminate;
     AnimatedAcceptVisualSource => animated_accept_visual_source;
     AnimatedBackVisualSource => animated_back_visual_source;
     AnimatedChevronDownSmallVisualSource => animated_chevron_down_small_visual_source;

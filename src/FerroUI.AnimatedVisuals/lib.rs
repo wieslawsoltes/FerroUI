@@ -7,6 +7,10 @@
 //! visuals WinUI ships for its icons (`AnimatedBackVisualSource`, ...), ported as the
 //! composition trees LottieGen generated for them (`visuals`).
 //!
+//! [`register_types`] also installs the host that shows WinUI's `ProgressRingIndeterminate` and
+//! `ProgressRingDeterminate` in the `ProgressRing`s of the application, which otherwise draw an
+//! arc.
+//!
 //! A document is parsed once into a model of its layers, shapes and keyframes. Each frame is
 //! evaluated into a tree of groups (transform, opacity, mask and matte clips) and paint
 //! operations, and drawn through the drawing context: geometry, solid and gradient brushes and
@@ -23,6 +27,7 @@ mod evaluate;
 mod markup;
 mod model;
 mod player;
+mod progress_ring_host;
 mod register_types;
 mod render;
 mod rust_paths;
@@ -37,7 +42,7 @@ pub use visuals::{
     AnimatedAcceptVisualSource, AnimatedBackVisualSource, AnimatedChevronDownSmallVisualSource,
     AnimatedChevronRightDownSmallVisualSource, AnimatedChevronUpDownSmallVisualSource,
     AnimatedFindVisualSource, AnimatedGlobalNavigationButtonVisualSource,
-    AnimatedSettingsVisualSource,
+    AnimatedSettingsVisualSource, ProgressRingDeterminate, ProgressRingIndeterminate,
 };
 pub use player::{AnimatedVisualPlayer, PlayFuture};
 pub use register_types::{register_types, ASSEMBLY};
