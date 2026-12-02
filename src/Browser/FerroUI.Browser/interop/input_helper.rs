@@ -95,6 +95,18 @@ extern "C" {
         language: &str,
     );
 
+    /// Sets the keyboard hints of the input element of a client without the exact-edit
+    /// connection as attributes: `inputmode`, `enterkeyhint`, `autocapitalize` (not while the
+    /// input is masked) and `lang`. Never suggestions.
+    #[wasm_bindgen(js_namespace = InputHelper, js_name = setInputElementOptions)]
+    pub fn set_input_element_options(
+        html_element: &JsObject,
+        input_mode: &str,
+        enter_key_hint: &str,
+        capitalization: &str,
+        language: &str,
+    );
+
     /// Installs the handlers of the page that are not bound to a view.
     #[wasm_bindgen(js_namespace = InputHelper, js_name = initializeBackgroundHandlers)]
     pub fn initialize_background_handlers(global_this: &JsObject);
