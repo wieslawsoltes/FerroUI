@@ -554,6 +554,10 @@ if (args[0] === "metadata") {
         assert.deepEqual(target(symbols), target(ordinary));
         assert.deepEqual(symbols.slice(-5), ["--message-format=json-render-diagnostics",
             "--", "-Cdebuginfo=2", "-Cstrip=none", "-Clink-arg=-g3"]);
+        const messages = path.join(root, "editor-messages.jsonl");
+        assert.deepEqual(selection(workspace, "--debug-symbols", "--reuse-webapp", "--editor-messages", messages,
+            "--brotli", "--brotli-quality", "5", "--keep-raw-wasm"), symbols);
+        assert.ok(fs.existsSync(messages), "the editor receives Cargo messages with Brotli packaging enabled");
     }
 });
 
