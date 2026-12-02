@@ -9384,6 +9384,11 @@ pub trait TableViewColumnProps: ElementBuilder {
         self.prop(<ferroui_controls::TableViewColumn>::sort_member_path_property(), value)
     }
 
+    /// Sets [`TableViewColumn::frozen_edge_property`](ferroui_controls::TableViewColumn::frozen_edge_property).
+    fn frozen_edge<M>(self, value: impl IntoProp<ferroui_controls::TableViewFrozenEdge, M>) -> Self {
+        self.prop(<ferroui_controls::TableViewColumn>::frozen_edge_property(), value)
+    }
+
     /// Sets [`TableViewColumn::header_tool_tip_property`](ferroui_controls::TableViewColumn::header_tool_tip_property).
     fn header_tool_tip<M>(self, value: impl IntoProp<Option<ferroui_base::BoxedValue>, M>) -> Self {
         self.prop(<ferroui_controls::TableViewColumn>::header_tool_tip_property(), value)

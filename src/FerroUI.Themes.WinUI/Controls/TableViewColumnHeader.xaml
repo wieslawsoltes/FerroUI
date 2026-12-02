@@ -156,5 +156,9 @@
       <Setter Property="MinHeight" Value="{DynamicResource TableViewRowMinHeightComfortable}" />
       <Setter Property="Padding" Value="{DynamicResource TableViewHeaderCellPaddingComfortable}" />
     </Style>
+    <!-- A frozen header (FrozenEdge of its column) covers the headers that scroll under it. -->
+    <Style Selector="^:frozen">
+      <Setter Property="Background" Value="{DynamicResource TabularSurfaceHeaderBackgroundBrush}" />
+    </Style>
   </ControlTheme>
 </ResourceDictionary>

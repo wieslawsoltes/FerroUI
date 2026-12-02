@@ -27,7 +27,12 @@ pub struct TableViewCell {
 }
 
 ferro_class!(TableViewCell: ContentControl);
-ferro_class_info!(TableViewCell { new: TableViewCell::new });
+ferro_class_info!(TableViewCell {
+    new: TableViewCell::new,
+    markup: {
+        attributes: [PseudoClasses(":frozen")],
+    },
+});
 ferro_impl_classes!(
     TableViewCell: FerroObjectImpl,
     StyledElementImpl,
@@ -84,6 +89,8 @@ impl TableViewCell {
             self.clear_value(ToolTip::tip_property());
         }
         self.clear_value(Visual::is_visible_property());
+        self.clear_value(Visual::z_index_property());
+        self.pseudo_classes().set(":frozen", false);
         self.clear_value(StyledElement::theme_property());
         self.clear_value(ContentControl::horizontal_content_alignment_property());
         self.clear_value(ContentControl::content_template_property());
@@ -99,6 +106,14 @@ impl TableViewCell {
         // Instead, values are updated manually via `refresh`.
 
         self.set_value(Visual::is_visible_property(), column.is_visible());
+        // A frozen cell draws above the cells that scroll under it (WinUI's `FrozenEdge`).
+        let frozen = column.frozen_edge() != crate::TableViewFrozenEdge::None;
+        self.pseudo_classes().set(":frozen", frozen);
+        if frozen {
+            self.set_value(Visual::z_index_property(), 1);
+        } else {
+            self.clear_value(Visual::z_index_property());
+        }
         self.set_value(StyledElement::theme_property(), column.cell_theme());
         self.set_value(ContentControl::horizontal_content_alignment_property(), column.horizontal_content_alignment());
 

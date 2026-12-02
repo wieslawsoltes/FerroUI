@@ -45,7 +45,8 @@ ferro_class_info!(TableViewColumnHeader {
                 ":pressed",
                 ":noverticalgridlines",
                 ":compact",
-                ":comfortable"
+                ":comfortable",
+                ":frozen"
             ),
         ],
     },
@@ -231,6 +232,15 @@ impl TableViewColumnHeader {
         }
 
         self.update_sort_pseudo_classes(Some(column));
+
+        // A frozen header draws above the headers that scroll under it (WinUI's `FrozenEdge`).
+        let frozen = column.frozen_edge() != crate::TableViewFrozenEdge::None;
+        self.pseudo_classes().set(":frozen", frozen);
+        if frozen {
+            self.set_value(Visual::z_index_property(), 1);
+        } else {
+            self.clear_value(Visual::z_index_property());
+        }
 
         match column.header_tool_tip() {
             Some(tip) => {

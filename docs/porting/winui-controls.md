@@ -584,7 +584,7 @@ One stacked pull request per part (`gh stack link`), each with its tests and the
 
 1. This analysis, and the presentation options: `GridLinesVisibility` (`TableViewGridLinesVisibility`: `All`, `Horizontal`, `Vertical`, `None`), `Density` (`TableViewDensity`: `Standard`, `Compact`, `Comfortable`, the three sizes of the WinUI resources), `RowBackground`, `AlternatingRowBackground` and `EmptyTemplate`.
 2. Sorting and the WinUI column types.
-3. Frozen columns.
+3. Frozen columns: `TableViewColumn.FrozenEdge` (`TableViewFrozenEdge`: `None`, `Leading`, `Trailing`). A leading column stays at the left of the visible part of the rows once they scroll past it, after the leading columns before it; a trailing column stays at the right, before the trailing columns after it; a frozen column that is where it would be anyway does not move. Frozen cells and headers draw above the others (`ZIndex` 1) with the `:frozen` pseudo-class, which the WinUI and Fluent themes give an opaque background. The presenter of the cells of a row follows the horizontal offset of the scroll viewer only while the table has a frozen column.
 4. `TableViewSource`: filtering and grouping.
 5. In-place editing.
 6. The WinUI Gallery page with native examples, the ControlCatalog page, and `port-status.json`.
