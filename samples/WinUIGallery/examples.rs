@@ -138,6 +138,7 @@ pub static ADAPTATIONS: &[PageAdaptation] = &[
     page!(ported "ItemsRepeater", "All six catalog examples (and the nested repeaters of the source page, which has no sample definition of its own) use the native ItemsRepeater of ferroui-controls-repeater with the layouts, element factories and selectors of the port; the Gallery layouts ActivityFeedLayout and VariedImageSizeLayout are Rust VirtualizingLayouts; x:Bind becomes {Binding} over markup types and the C# handlers are Rust. The announcements are polite live regions and the content-heavy example's source has the stable keys of its IKeyIndexMapping. ThemeResource becomes DynamicResource; text styles are written as their sizes and weights. Rendering and host accessibility acceptance remain pending."),
     page!(ported "LayoutPanel", "The source example uses the native LayoutPanel with the FeaturedTileLayout of the source ported to a Rust NonVirtualizingLayout; the options switch to a vertical StackLayout and set the spacing, as the C# handlers do."),
     page!(ported "InkCanvas", "All three source examples use the native InkCanvas, InkPresenter and InkToolbar with the handlers of InkCanvasPage.xaml.cs in Rust: input devices, ink colour, stroke width, inking enabled and clear; the toolbar's available tools, active tool in both directions, flyout placement and clear; save, clear and restore with the source's messages. Header is composed, TargetInkCanvas is set in Rust and the saved strokes are the bytes of InkStrokeContainer::save in memory. Routed window input and rendering acceptance remain pending."),
+    page!(ported "MapControl", "The source example on the native MapControl of ferroui-controls-map, from the default XML namespace, with the code behind of MapControlPage.xaml.cs in Rust (map_samples.rs): the world at zoom level 1 and a MapElementsLayer with a MapIcon in Porto Alegre. WinUI's map service (MapServiceToken, kept and unused) is replaced by the tiles of OpenStreetMap with their attribution, loaded over HTTPS with the map control's user agent within the OpenStreetMap tile usage policy (two connections, no prefetch, a seven-day disk cache), falling back to the 21 tiles of zoom levels 0 to 2 bundled with the gallery when there is no network; a switch turns the online tiles off, and the capture of the gallery never loads them. Pan, zoom and rotate come from the pointer, the wheel, the keyboard and pinch gestures."),
     page!(ported "Chart", "The seven source examples on the native charts of ferroui-controls-charts, from the default XML namespace, with the data and the option handlers of ChartPage.xaml.cs in Rust (chart_samples.rs): legends with titles, axis, tick and grid brushes, marker shapes, and the per-point Peak label and marker."),
 ];
 
@@ -167,6 +168,7 @@ pub fn create(sample: &PageAdaptation) -> Result<Ref<Control>, XamlLoadError> {
     ferroui_controls_items_view::register_types();
     ferroui_controls_inking::register_types();
     ferroui_controls_charts::register_types();
+    ferroui_controls_map::register_types();
     ferroui_media_video_controls::register_types();
     ferroui_media_camera_controls::register_types();
     let root = FerroRuntimeXamlLoader::parse_as::<Ref<Control>>(sample.xaml, None)?;
@@ -200,6 +202,7 @@ pub fn create(sample: &PageAdaptation) -> Result<Ref<Control>, XamlLoadError> {
     crate::menu_samples::wire(sample.page_id, &root);
     crate::date_samples::wire(sample.page_id, &root);
     crate::list_samples::wire(sample.page_id, &root);
+    crate::map_samples::wire(sample.page_id, &root);
     crate::tree_samples::wire(sample.page_id, &root);
     crate::split_view_samples::wire(sample.page_id, &root);
     crate::shape_samples::wire(sample.page_id, &root);

@@ -1,0 +1,22 @@
+<!-- Ported from the pinned MapControl example of WinUI Gallery (14061eea); see ../NOTICE.md. The
+     example "Showing a pin on the map" on the native MapControl of ferroui-controls-map, from the
+     default XML namespace, with the code behind of MapControlPage.xaml.cs in Rust
+     (map_samples.rs). WinUI's map service is replaced by the tiles of OpenStreetMap: online when
+     the switch is on and the network is there, else the tiles bundled with the gallery. -->
+<StackPanel xmlns="https://github.com/ferroui"
+            xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" Spacing="16">
+  <!-- Example 1: MapControlShowingPinMap.txt -->
+  <TextBlock Text="Showing a pin on the map" FontSize="18" />
+  <TextBlock TextWrapping="Wrap"
+             Text="Drag to pan, use the wheel or two fingers to zoom, Ctrl+Left and Ctrl+Right or two fingers to rotate." />
+  <StackPanel Orientation="Horizontal" Spacing="12">
+    <TextBlock Text="Tiles" VerticalAlignment="Center" />
+    <ToggleSwitch x:Name="MapOnlineToggle" IsChecked="True"
+                  OnContent="OpenStreetMap, online" OffContent="Bundled offline tiles"
+                  AutomationProperties.AutomationId="MapOnlineToggle"
+                  AutomationProperties.Name="Load map tiles from OpenStreetMap" />
+  </StackPanel>
+  <MapControl x:Name="map1" MapServiceToken="MapServiceToken" Height="600"
+              AutomationProperties.AutomationId="MapControlPin"
+              AutomationProperties.Name="World map with a pin in Porto Alegre" />
+</StackPanel>

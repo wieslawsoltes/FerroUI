@@ -1839,6 +1839,7 @@ dependencies = [
  "ferroui-base",
  "ferroui-build-scan",
  "ferroui-controls",
+ "ureq",
 ]
 
 [[package]]
@@ -8343,6 +8344,7 @@ dependencies = [
  "ferroui-controls-icons",
  "ferroui-controls-inking",
  "ferroui-controls-items-view",
+ "ferroui-controls-map",
  "ferroui-controls-password-box",
  "ferroui-controls-repeater",
  "ferroui-controls-split-menu",

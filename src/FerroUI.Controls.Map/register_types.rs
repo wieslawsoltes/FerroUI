@@ -6,7 +6,10 @@ use ferroui_base::metadata::{
 };
 use ferroui_base::{StaticType, TypeInfo};
 
-const NAMESPACES: &[(&str, &str)] = &[("ferroui_controls_map", "FerroUI.Controls")];
+const NAMESPACES: &[(&str, &str)] = &[
+    ("ferroui_controls_map", "FerroUI.Controls"),
+    ("ferroui_controls_map::automation", "FerroUI.Automation.Peers"),
+];
 
 /// What this crate states about itself for markup.
 pub static ASSEMBLY: MarkupAssembly = MarkupAssembly {
@@ -20,7 +23,10 @@ pub static ASSEMBLY: MarkupAssembly = MarkupAssembly {
     metadata: &[],
 };
 
-const TYPES: &[&TypeInfo] = &[<crate::MapControl as StaticType>::TYPE];
+const TYPES: &[&TypeInfo] = &[
+    <crate::MapControl as StaticType>::TYPE,
+    <crate::MapControlAutomationPeer as StaticType>::TYPE,
+];
 
 /// The markup types of this crate besides its classes.
 const MARKUP_TYPES: &[&MarkupType] = &[<crate::MapInteractionMode as MarkupTyped>::MARKUP];
