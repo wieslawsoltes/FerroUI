@@ -1,7 +1,7 @@
 import { filterOutline } from '../src/outlineFilter';
 import type { DragGesture, FromOutline, OutlineMode, OutlinePosition, OutlineRow, OutlineState, ToOutline } from '../src/protocol';
 import { create, element } from './dom';
-import { cancelDragOnEscape, cancelDragOnPointerEnd, DragSource, finishDrop, matchDrag, matchesPointer } from './drag';
+import { cancelDragOnEscape, cancelDragOnPointerEnd, dragGrip, DragSource, finishDrop, matchDrag, matchesPointer } from './drag';
 
 interface OutlineSettings { mode?: OutlineMode; filter?: string }
 declare function acquireVsCodeApi(): {
@@ -66,7 +66,7 @@ function cancelDrop(): boolean {
     return true;
 }
 
-tree.addEventListener('pointerdown', cancelDrop, true);
+tree.addEventListener('pointerdown', event => { if (event.isPrimary) cancelDrop(); }, true);
 cancelDragOnEscape(cancelDrop);
 cancelDragOnPointerEnd(() => drag, cancelDrop);
 
@@ -267,7 +267,9 @@ function render(focus = (document.activeElement as HTMLElement | null)?.dataset.
             const open = !collapsedRows().has(row.id);
             const twisty = glyph(branch ? (open ? 'chevron-down' : 'chevron-right') : '', 'twisty');
             if (branch) item.setAttribute('aria-expanded', String(open));
-            item.append(twisty, glyph(row.canInsert || branch ? 'symbol-structure' : 'symbol-field'), create('span', row.label));
+            const label = create('span', row.label);
+            label.className = 'outline-label';
+            item.append(twisty, glyph(row.canInsert || branch ? 'symbol-structure' : 'symbol-field'), label);
             if (row.name) item.append(Object.assign(create('span', row.name), { className: 'outline-name' }));
             if (row.runtime) {
                 const runtime = row.runtime;
@@ -277,6 +279,7 @@ function render(focus = (document.activeElement as HTMLElement | null)?.dataset.
                 origin.title = provenance;
                 item.append(origin);
             }
+            if (row.source !== undefined) item.append(dragGrip());
             visible.push(item);
             elements.set(row.id, item);
             if (open) add(row.id, level + 1);

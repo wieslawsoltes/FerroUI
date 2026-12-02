@@ -1,6 +1,6 @@
 import type { AssetsState, FromAssets, ProjectAsset, ToAssets } from '../src/protocol';
 import { create, element } from './dom';
-import { DragSource } from './drag';
+import { dragGrip, DragSource } from './drag';
 
 declare function acquireVsCodeApi(): { postMessage(message: FromAssets): void };
 const vscode = acquireVsCodeApi();
@@ -117,6 +117,7 @@ function render(): void {
         const text = create('div');
         text.append(create('strong', asset.label), create('small', asset.path));
         button.append(icon, text);
+        if (asset.source && state.frame) button.append(dragGrip());
         row.append(button);
         return row;
     }));

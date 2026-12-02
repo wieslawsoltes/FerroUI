@@ -28,6 +28,11 @@
 .asset svg { inline-size: 16px; block-size: 16px; flex: 0 0 auto; fill: currentColor; fill-rule: evenodd; }
 .asset span { overflow: hidden; text-overflow: ellipsis; }
 .asset[aria-disabled=true] { opacity: .55; cursor: default; }
+.asset[aria-disabled=true] .drag-grip { display: none; }
 .tiles .assets { grid-template-columns: repeat(auto-fill, minmax(min(94px, 100%), 1fr)); gap: 3px; }
 .tiles .asset { flex-direction: column; justify-content: center; min-block-size: 53px; border-color: var(--line); }
 .tiles .asset span { max-inline-size: 100%; }
+@media (any-pointer: coarse) {
+    .tiles .asset[aria-disabled=false] { position: relative; padding-inline-end: 28px; }
+    .tiles .drag-grip { position: absolute; inset-inline-end: 0; inset-block-start: 0; margin: 0; }
+}

@@ -9,6 +9,7 @@ import { verifyInstalledPrototype } from './installedPrototype';
 import type { InstalledScreenReader } from './installedScreenReader';
 import { verifyInstalledStageKeyboard } from './installedStageKeyboard';
 import { verifyInstalledTimelineKeyboard } from './installedTimelineKeyboard';
+import { verifyTouchPlacement } from './installedTouchPlacement';
 import { windowsPointer } from './installedWindowsPointer';
 import { windowsScreenReader } from './installedWindowsScreenReader';
 import { until } from './wait';
@@ -139,6 +140,10 @@ async function verifyPlacement(page: Page, document: vscode.TextDocument, pointe
     await drag(pointer, toolboxOrigin, canvasTarget, toolbox, canvas, hint, { route: 'Toolbox to canvas' });
     await verifyAndUndo(verifyInsertion);
     assert.equal(await textBox.getAttribute('data-placement-test'), 'initial', 'Toolbox retains the original control across frames.');
+    if (full) {
+        await verifyTouchPlacement(toolbox, textBox, image, hint);
+        await verifyAndUndo(verifyInsertion);
+    }
     async function verifyCancellation(route: string, destination: Frame, marker: Locator, landing: typeof canvasTarget,
         focus?: () => Promise<void>): Promise<void> {
         const revision = document.version;

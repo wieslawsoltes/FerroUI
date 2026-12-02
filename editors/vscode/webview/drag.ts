@@ -1,4 +1,5 @@
 import type { DragGesture, DragMessage, DragPointer, DragStartGesture, DropTarget, FrameTarget } from '../src/protocol';
+import { icon } from './dom';
 
 type Send = (message: DragMessage) => void;
 
@@ -22,14 +23,17 @@ export class DragSource {
             if (!event.isPrimary || event.button !== 0) return;
             this.suppressClick = false;
             this.cancel();
+            const target = event.target instanceof Element ? event.target : undefined;
+            if (event.pointerType === 'touch' && !target?.closest('[data-touch-drag]')) return;
             const item = candidate(event);
             if (!item) return;
+            // Direct contacts arrive with implicit capture. Let the other webviews
+            // receive the same pointer as it moves onto a landing surface.
+            if (target?.hasPointerCapture(event.pointerId)) target.releasePointerCapture(event.pointerId);
             if (event.pointerType === 'mouse') {
                 // A default mouse press can capture the pointer in the source webview.
                 event.preventDefault();
-                if (event.target instanceof Element) {
-                    event.target.closest<HTMLElement>('button, [tabindex]')?.focus({ preventScroll: true });
-                }
+                target?.closest<HTMLElement>('button, [tabindex]')?.focus({ preventScroll: true });
             }
             this.press = {
                 ...item, pointerId: event.pointerId, pointerType: event.pointerType, x: event.clientX, y: event.clientY,
@@ -47,7 +51,8 @@ export class DragSource {
         window.addEventListener('blur', () => { if (!this.active) this.clear(); });
         window.addEventListener('keydown', event => { if (event.key === 'Escape') this.cancel(); });
         root.addEventListener('click', event => {
-            if (this.suppressClick && event.detail) {
+            const grip = event.target instanceof Element && event.target.closest('.drag-grip');
+            if (event.detail && (this.suppressClick || grip)) {
                 this.suppressClick = false;
                 event.preventDefault();
                 event.stopImmediatePropagation();
@@ -83,6 +88,13 @@ export class DragSource {
         if (this.active) this.send({ type: 'endDrag', id: this.active.id, reason });
         this.clear();
     }
+}
+
+export function dragGrip(): HTMLElement {
+    const grip = icon('gripper');
+    grip.classList.add('drag-grip');
+    grip.setAttribute('data-touch-drag', '');
+    return grip;
 }
 
 export function matchesPointer(owner: DragPointer | undefined, event: PointerEvent): boolean {

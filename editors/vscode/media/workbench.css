@@ -60,6 +60,20 @@ input[readonly], textarea[readonly] { color: var(--muted); }
 .dock-message { margin: 6px 10px; color: var(--muted); line-height: 1.4; overflow-wrap: anywhere; }
 .dock-message.error { color: var(--vscode-errorForeground); }
 .drag-source, .drag-source * { cursor: grabbing !important; user-select: none; }
+[data-touch-drag] { touch-action: none; }
+.drag-grip { display: none; }
+@media (any-pointer: coarse) {
+    .drag-grip {
+        display: inline-grid;
+        place-items: center;
+        flex: 0 0 auto;
+        inline-size: 28px;
+        block-size: 28px;
+        margin-inline-start: auto;
+        cursor: grab;
+        color: var(--muted);
+    }
+}
 
 .toolbar {
     display: flex;

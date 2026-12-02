@@ -1,6 +1,6 @@
 import type { Asset, FromToolbox, ToolboxState, ToToolbox } from '../src/protocol';
 import { create, element } from './dom';
-import { DragSource } from './drag';
+import { dragGrip, DragSource } from './drag';
 
 declare function acquireVsCodeApi(): {
     postMessage(message: FromToolbox): void;
@@ -102,7 +102,7 @@ function control(asset: Asset): HTMLButtonElement {
     const path = document.createElementNS(svg.namespaceURI, 'path');
     path.setAttribute('d', asset.icon);
     svg.append(path);
-    button.append(svg, create('span', asset.title));
+    button.append(svg, create('span', asset.title), dragGrip());
     button.addEventListener('keydown', event => {
         if (event.key !== 'Enter' || !event.shiftKey || !state.frame) return;
         event.preventDefault();

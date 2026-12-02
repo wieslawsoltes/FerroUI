@@ -56,7 +56,7 @@ export function designerHtml(webview: vscode.Webview, root: vscode.Uri, language
         <div id="stage" class="stage">
             <div id="placeholder" class="placeholder">${icon('preview')}<span id="empty-state">Rendering preview…</span></div>
             <div id="artboard" class="artboard" hidden>
-                <canvas id="frame" role="img" aria-label="Rendered FerroUI view"></canvas>
+                <canvas id="frame" role="img" aria-label="Rendered FerroUI view" data-touch-drag></canvas>
                 <div id="canvas-grid" aria-hidden="true" hidden></div>
                 <div id="hover-box" class="control-outline hover-outline" hidden></div>
                 <div id="selection-box" class="control-outline" hidden><div id="resize-handles" role="group" aria-label="Resize handles" hidden></div></div>

@@ -26,7 +26,7 @@ export class CanvasDrag {
                 return { frame: this.frame, origin: { type: 'node', node: node.id, grab } };
             }
         }, send, gesture => this.setGesture(gesture));
-        board.addEventListener('pointerdown', () => this.cancelGesture(), true);
+        board.addEventListener('pointerdown', event => { if (event.isPrimary) this.cancelGesture(); }, true);
         cancelDragOnEscape(() => this.cancelGesture());
         cancelDragOnPointerEnd(() => this.gesture, () => this.cancelGesture());
         artboard.surface.addEventListener('pointermove', event => {
