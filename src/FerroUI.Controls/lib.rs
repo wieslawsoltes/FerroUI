@@ -921,7 +921,7 @@ pub use table_view_column_types::{TableViewTemplateColumn, TableViewTextColumn};
 pub use table_view_sorting::{TableViewSortCycle, TableViewSortDirection, TableViewSortedEventArgs};
 pub use table_view_source::TableViewSource;
 pub use table_view_cell::TableViewCell;
-pub use table_view_column::TableViewColumn;
+pub use table_view_column::{TableViewColumn, TableViewFrozenEdge};
 pub use table_view_column_header::TableViewColumnHeader;
 pub use table_view_row::TableViewRow;
 // WinUI's visual state manager (docs/porting/winui-calculator-gaps.md).

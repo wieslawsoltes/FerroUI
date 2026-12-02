@@ -667,6 +667,15 @@ impl TableView {
         }
     }
 
+    /// The visible part of the rows for frozen columns: the horizontal offset of the scroll
+    /// viewer and the width of its viewport.
+    pub(crate) fn frozen_viewport(&self) -> Option<(f64, f64)> {
+        let scroll = self.scroll()?;
+        let scrollable = scroll.as_scrollable()?;
+        let viewport = scrollable.viewport();
+        (viewport.width > 0.0).then(|| (scrollable.offset().x, viewport.width))
+    }
+
     pub(crate) fn invalidate_cells_measure(&self) {
         for row in self.get_realized_containers() {
             if let Some(table_view_row) = row.downcast_ref::<TableViewRow>() {

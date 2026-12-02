@@ -515,6 +515,7 @@ ferroui_base::ferro_rust_paths! {
         crate::TabViewTabCloseRequestedEventArgs,
         crate::TabViewWidthMode,
         crate::TableViewDensity,
+        crate::TableViewFrozenEdge,
         crate::TableViewGridLinesVisibility,
         crate::TableViewSortCycle,
         crate::TableViewSortDirection,

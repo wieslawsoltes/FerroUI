@@ -47,5 +47,10 @@
     <Style Selector="^:nth-last-child(1) /template/ Border#CellWrapper">
       <Setter Property="BorderBrush" Value="Transparent" />
     </Style>
+
+    <!-- A frozen cell (FrozenEdge of its column) covers the cells that scroll under it. -->
+    <Style Selector="^:frozen">
+      <Setter Property="Background" Value="{DynamicResource TabularSurfaceRowBackgroundBrush}" />
+    </Style>
   </ControlTheme>
 </ResourceDictionary>

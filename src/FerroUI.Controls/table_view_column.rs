@@ -16,6 +16,22 @@ use ferroui_base::{
 use std::cell::{Cell, RefCell};
 use std::rc::Rc;
 
+/// The edge of a table a column stays at while the rows scroll horizontally (WinUI's
+/// `FrozenEdge` of a column, `TableViewFrozenEdge`).
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Hash)]
+#[repr(i32)]
+pub enum TableViewFrozenEdge {
+    /// The column scrolls with the others (the default).
+    #[default]
+    None = 0,
+    /// The column stays at the leading edge, after the other leading columns.
+    Leading = 1,
+    /// The column stays at the trailing edge, before the other trailing columns.
+    Trailing = 2,
+}
+
+ferroui_base::ferro_markup_enum!(TableViewFrozenEdge { None, Leading, Trailing }, { namespace: "FerroUI.Controls" });
+
 /// Defines a column in a [`TableView`].
 #[repr(C)]
 pub struct TableViewColumn {
@@ -61,6 +77,12 @@ impl FerroObjectImpl for TableViewColumn {
         } else if property == Self::sort_direction_property().as_property() {
             if let Some(table_view) = this.table_view() {
                 table_view.refresh_column_headers(&this.to_ref());
+            }
+        } else if property == Self::frozen_edge_property().as_property() {
+            if let Some(table_view) = this.table_view() {
+                table_view.refresh_column_headers(&this.to_ref());
+                table_view.refresh_column_cells(&this.to_ref());
+                table_view.on_columns_size_changed();
             }
         } else {
             if Self::is_header_property(property) {
@@ -145,6 +167,12 @@ ferro_properties! {
         /// Defines the `SortMemberPath` property (WinUI).
         pub fn sort_member_path_property() -> StyledProperty<Option<String>> {
             FerroProperty::register::<TableViewColumn, _>("SortMemberPath", None)
+        }
+
+        /// Defines the `FrozenEdge` property (WinUI): the edge the column stays at while the rows
+        /// scroll horizontally.
+        pub fn frozen_edge_property() -> StyledProperty<TableViewFrozenEdge> {
+            FerroProperty::register::<TableViewColumn, _>("FrozenEdge", TableViewFrozenEdge::None)
         }
 
         /// Defines the `HeaderToolTip` property (WinUI).
@@ -467,6 +495,16 @@ impl TableViewColumn {
             &self.can_user_effectively_resize,
             value,
         );
+    }
+
+    /// The edge the column stays at while the rows scroll horizontally.
+    pub fn frozen_edge(&self) -> TableViewFrozenEdge {
+        self.get_value(Self::frozen_edge_property())
+    }
+
+    /// Sets the edge the column stays at while the rows scroll horizontally.
+    pub fn set_frozen_edge(&self, value: TableViewFrozenEdge) {
+        self.set_value(Self::frozen_edge_property(), value);
     }
 
     fn is_cell_property(property: &'static FerroProperty) -> bool {
