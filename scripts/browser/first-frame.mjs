@@ -52,7 +52,9 @@
 //   requests: the number of requests the page started before the first frame, the document included
 //             (resource timing);
 //   transferred: the bytes of those requests on the wire (resource timing `transferSize`: headers and
-//             the body as sent, compressed or not; 0 for a file the HTTP cache or a service worker gave).
+//             the body as sent, compressed or not; 0 for a file the HTTP cache or a service worker gave);
+//   sent:     the body bytes the server sent for the load up to its first frame, the documents of a page
+//             that reloads itself included (what went over the network, also through a service worker).
 // The module is the `.wasm` file, or the `.wasm.br` file of a site packaged with brotli (#1550).
 // With --phases, also: a line per load with "splash closed" and "first frame" (the one the module reports),
 // how far the first is after the second and how many frames were drawn when the splash closed; "splash
@@ -149,7 +151,12 @@ if (pages) {
 }
 const etagOf = (file) => { const stat = fs.statSync(file); return `"${stat.size.toString(16)}-${Math.floor(stat.mtimeMs).toString(16)}"`; };
 const served = new Map();
+// The body bytes the server sent, as they went on the wire (compressed or not): a page whose requests a
+// service worker answers reports no transfer sizes of its own.
+let sentBytes = 0;
 const server = http.createServer((req, res) => {
+    const end = res.end.bind(res);
+    res.end = (body, ...rest) => { if (body) sentBytes += body.length; return end(body, ...rest); };
     const url = new URL(req.url, "http://localhost");
     const name = url.pathname === "/" ? "index.html" : decodeURIComponent(url.pathname.slice(1));
     const file = path.resolve(site, name);
@@ -373,7 +380,10 @@ async function load(takeScreenshot, profile_, wasmProfile) {
             await send("Page.navigate", { url: "about:blank" });
             await sleep(200);
         }
+        const sentBefore = sentBytes;
         const timing = await visit();
+        // Up to the first frame (the poll sees it within 50 ms).
+        const sent = sentBytes - sentBefore;
         const product = (await send("Browser.getVersion")).product;
         let threads = null;
         if (trace) {
@@ -412,7 +422,7 @@ async function load(takeScreenshot, profile_, wasmProfile) {
         const long = timing.longTasks.filter(([start]) => start < first).map(([, duration]) => duration);
         const longTasks = { count: long.length, sum: long.reduce((a, b) => a + b, 0), longest: Math.max(0, ...long) };
         const inWorker = reported.kind === "webgl" ? `webgl (OpenGL ES ${reported.gl}) in a worker` : reported.kind === "software" ? "2d in a worker" : undefined;
-        const result = { requests, transferred, warm, mode: timing.contexts[0] ?? inWorker, contexts: timing.contexts, wasm: module, product,
+        const result = { requests, transferred, sent, warm, mode: timing.contexts[0] ?? inWorker, contexts: timing.contexts, wasm: module, product,
             draw: shift(timing.draw), frame: shift(timing.frame), splash: shift(timing.splash), splashFrames: timing.splashFrames, rendered: shift(timing.rendered),
             framesReported: Number(reported.frames ?? 0), longTasks, threads, pageLoads: timing.pageLoads, renderThread: reported.on_render_thread === "true" && reported.other_thread === "true",
             phases: { ...shifted(resources), "compile start": shift(timing.compileStart), compiled: shift(timing.compiled),
@@ -487,9 +497,9 @@ const report = { site, query, runs, chromium: chromePath, product: last.product,
     streaming: !results.some((r) => r.streamingFailed) };
 const median = (key) => { const v = results.map(key).filter((x) => x != null).sort((a, b) => a - b); return v.length ? v[Math.floor(v.length / 2)] : null; };
 report.median = { wasm: median((r) => r.wasm?.end), draw: median((r) => r.draw), frame: median((r) => r.frame), splash: median((r) => r.splash),
-    rendered: median((r) => r.rendered), requests: median((r) => r.requests), transferred: median((r) => r.transferred),
+    rendered: median((r) => r.rendered), requests: median((r) => r.requests), transferred: median((r) => r.transferred), sent: median((r) => r.sent),
     wasmTransferred: median((r) => r.wasm?.transfer) };
-report.loads = results.map((r) => ({ wasm: r.wasm?.end, wasmTransferred: r.wasm?.transfer, transferred: r.transferred, draw: r.draw, frame: r.frame, splash: r.splash, splashFrames: r.splashFrames, rendered: r.rendered, requests: r.requests, mode: r.mode,
+report.loads = results.map((r) => ({ wasm: r.wasm?.end, wasmTransferred: r.wasm?.transfer, transferred: r.transferred, sent: r.sent, draw: r.draw, frame: r.frame, splash: r.splash, splashFrames: r.splashFrames, rendered: r.rendered, requests: r.requests, mode: r.mode,
     pageLoads: r.pageLoads, renderThread: r.renderThread, framesReported: r.framesReported, longTasks: r.longTasks, ...(r.threads ? { threads: r.threads } : {}),
     ...(phases ? { phases: r.phases } : {}) }));
 if (phases) {
@@ -527,7 +537,7 @@ if (json) {
     console.log(`${report.product}, WebGL on ${report.angle}${isolated ? ", served cross-origin isolated" : ""}${report.renderThread ? ", drawn by a render thread" : ""}${report.pageLoads > 1 ? `, the page loaded ${report.pageLoads} times` : ""}`);
     const mb = (v) => (v == null ? "-" : `${(v / 1_000_000).toFixed(2)} MB`);
     console.log(`${site}${query}: ${runs} ${warm ? "second visits" : "loads"}${throttle ? ` at ${throttle[0]} Mbit/s and ${throttle[1]} ms` : ""}${pages ? ", served as GitHub Pages serves it" : ""}, ${report.mode} context, streaming compilation ${report.streaming ? "used" : "FAILED"}, served ${JSON.stringify(report.served)}`);
-    report.loads.forEach((l, i) => console.log(`  load ${i + 1}: wasm ${ms(l.wasm)} (${mb(l.wasmTransferred)} on the wire), first draw ${ms(l.draw)}, first frame ${ms(l.frame)}, first frame reported by the module ${ms(l.rendered)}, splash closed ${ms(l.splash)}, ${l.requests} requests and ${mb(l.transferred)} before the first frame`));
+    report.loads.forEach((l, i) => console.log(`  load ${i + 1}: wasm ${ms(l.wasm)} (${mb(l.wasmTransferred)} on the wire), first draw ${ms(l.draw)}, first frame ${ms(l.frame)}, first frame reported by the module ${ms(l.rendered)}, splash closed ${ms(l.splash)}, ${l.requests} requests and ${mb(l.transferred)} before the first frame, ${mb(l.sent)} sent by the server`));
     console.log(`  long tasks of the page before the first frame (median): ${Math.round(median((r) => r.longTasks.count))}, ${ms(median((r) => r.longTasks.sum))} in all, longest ${ms(median((r) => r.longTasks.longest))}`);
     if (trace) {
         const m = (key) => ms(median((r) => r.threads[key]));

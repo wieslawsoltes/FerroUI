@@ -24,8 +24,7 @@
 // and, for a second visit, `--warm`) on two copies of the site: "gzip", the site as it is, and
 // "brotli", the copy packaged with `scripts/browser/brotli-site.mjs`. A site that is packaged
 // already is measured as "brotli" alone. The first frame is the one the module reports, or the
-// first frame on screen when the host reports none; the bytes are the bytes on the wire up to it
-// (resource timing). The crossover is the highest speed of the list at which brotli still gives
+// first frame on screen when the host reports none; the bytes are what the server sent up to it. The crossover is the highest speed of the list at which brotli still gives
 // the earlier first frame.
 //
 // Before the brotli packaging and its loader exist in the tree (scripts/browser/brotli-site.mjs),
@@ -93,7 +92,8 @@ function measure(directory, speed, visit) {
     return {
         firstFrame: firsts[Math.floor(firsts.length / 2)],
         loads: report.loads.map(first),
-        transferred: report.median.transferred,
+        // What the server sent: a page whose requests its service worker answers reports no transfer sizes.
+        transferred: report.median.sent ?? report.median.transferred,
         wasmTransferred: report.median.wasmTransferred,
         wasmEnd: report.median.wasm,
         product: report.product,
@@ -128,7 +128,7 @@ const lines = [];
 const first = cells[0]?.results[variants[0].name];
 lines.push(`#### ${label}: ${both ? "gzip `.wasm` against `.wasm.br`" : `${variants[0].name} only`}`);
 lines.push("");
-lines.push(`${first?.product ?? "Chromium"}, ${first?.mode ?? "?"} context${first?.renderThread ? " drawn by a render thread" : ""}, served as GitHub Pages serves it${isolated ? " (cross-origin isolated)" : ""}; median of ${runs} loads per cell, milliseconds from the start of navigation to the first frame; MB on the wire up to the first frame (the module and everything else the page fetched).`);
+lines.push(`${first?.product ?? "Chromium"}, ${first?.mode ?? "?"} context${first?.renderThread ? " drawn by a render thread" : ""}, served as GitHub Pages serves it${isolated ? " (cross-origin isolated)" : ""}; median of ${runs} loads per cell, milliseconds from the start of navigation to the first frame; MB the server sent up to the first frame (the module and everything else the page fetched).`);
 lines.push("");
 if (both) {
     lines.push("| Network | Visit | gzip: MB | gzip: first frame | brotli: MB | brotli: first frame | brotli - gzip |");
