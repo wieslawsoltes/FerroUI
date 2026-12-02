@@ -411,6 +411,144 @@ mod template_binds {
         }
     }
 
+    /// A brush bound to the resource `key` as an object of the place: pushed, bound, popped, as
+    /// the value of a setter or a property element is.
+    fn bound_brush(context: &Rc<XamlIlContext>, bind: Bind, key: &str) -> Ref<SolidColorBrush> {
+        let brush = SolidColorBrush::new();
+        context.push_parent(to_value(brush.clone()));
+        bind(context, brush.upcast_ref::<FerroObject>(), SolidColorBrush::color_property(), key);
+        context.pop_parent();
+        brush
+    }
+
+    fn host(color: Color) -> Ref<Border> {
+        let host = Border::new();
+        host.resources().add("accent", Some(boxed(color)));
+        host
+    }
+
+    #[test]
+    fn the_objects_of_one_parent_share_its_place_and_a_parent_pushed_between_them_is_their_anchor() {
+        for (name, bind) in BINDS {
+            let outer = host(Colors::BLUE);
+            let context = create_context(Some(TestServiceProvider::new().sp()), None, NAMESPACES);
+            context.push_parent(to_value(outer.clone()));
+            let first = bound_brush(&context, bind, "accent");
+            let second = bound_brush(&context, bind, "accent");
+            // A parent pushed between two resources is the anchor of the ones under it.
+            let inner = host(Colors::RED);
+            context.push_parent(to_value(inner.clone()));
+            let third = bound_brush(&context, bind, "accent");
+            context.pop_parent();
+            // And no longer once it is popped.
+            let fourth = bound_brush(&context, bind, "accent");
+            for (brush, color) in [(&first, Colors::BLUE), (&second, Colors::BLUE), (&third, Colors::RED), (&fourth, Colors::BLUE)] {
+                assert_eq!(brush.color(), color, "{name}");
+            }
+            // Each follows the resources of its own anchor.
+            outer.resources().set("accent", Some(boxed(Colors::GREEN)));
+            inner.resources().set("accent", Some(boxed(Colors::YELLOW)));
+            for (brush, color) in [(&first, Colors::GREEN), (&second, Colors::GREEN), (&third, Colors::YELLOW), (&fourth, Colors::GREEN)] {
+                assert_eq!(brush.color(), color, "{name}");
+            }
+        }
+    }
+
+    #[test]
+    fn a_resource_of_a_parent_dictionary_is_found_and_follows_the_theme_variant() {
+        for (name, bind) in BINDS {
+            // The resource is in a theme dictionary of the element above the anchor.
+            let themed = ResourceDictionary::new();
+            let dark = ResourceDictionary::new();
+            dark.add("accent", Some(boxed(Colors::BLUE)));
+            let light = ResourceDictionary::new();
+            light.add("accent", Some(boxed(Colors::RED)));
+            themed.add_theme_dictionary(ThemeVariant::dark(), dark);
+            themed.add_theme_dictionary(ThemeVariant::light(), light);
+            let outer = Border::new();
+            outer.resources().add_merged_dictionary(themed);
+            outer.set_value(ThemeVariant::requested_theme_variant_property(), Some(ThemeVariant::light()));
+            let anchor = Border::new();
+            outer.set_child(Some(anchor.clone().upcast()));
+
+            let context = create_context(Some(TestServiceProvider::new().sp()), None, NAMESPACES);
+            context.push_parent(to_value(anchor.clone()));
+            let brushes = [bound_brush(&context, bind, "accent"), bound_brush(&context, bind, "accent")];
+            for brush in &brushes {
+                assert_eq!(brush.color(), Colors::RED, "{name}");
+            }
+            outer.set_value(ThemeVariant::requested_theme_variant_property(), Some(ThemeVariant::dark()));
+            for brush in &brushes {
+                assert_eq!(brush.color(), Colors::BLUE, "{name}");
+            }
+        }
+    }
+
+    #[test]
+    fn theme_dictionaries_pushed_one_after_another_give_their_own_variant() {
+        for (name, bind) in BINDS {
+            let themed = ResourceDictionary::new();
+            let dark = ResourceDictionary::new();
+            dark.add("accent", Some(boxed(Colors::BLUE)));
+            dark.set_key(Some(ThemeVariant::dark()));
+            let light = ResourceDictionary::new();
+            light.add("accent", Some(boxed(Colors::RED)));
+            light.set_key(Some(ThemeVariant::light()));
+            themed.add_theme_dictionary(ThemeVariant::dark(), dark.clone());
+            themed.add_theme_dictionary(ThemeVariant::light(), light.clone());
+            let host = Border::new();
+            host.resources().add_merged_dictionary(themed);
+
+            let context = create_context(Some(TestServiceProvider::new().sp()), None, NAMESPACES);
+            context.push_parent(to_value(dark.clone()));
+            let in_dark = bound_brush(&context, bind, "accent");
+            context.pop_parent();
+            context.push_parent(to_value(light.clone()));
+            let in_light = bound_brush(&context, bind, "accent");
+            context.pop_parent();
+            assert_eq!(in_dark.color(), Colors::BLUE, "{name}");
+            assert_eq!(in_light.color(), Colors::RED, "{name}");
+        }
+    }
+
+    #[test]
+    fn a_nested_context_takes_the_parents_of_the_context_above_it_as_they_are_now() {
+        for (name, bind) in BINDS {
+            let outer_host = host(Colors::BLUE);
+            let outer = create_context(Some(TestServiceProvider::new().sp()), None, NAMESPACES);
+            outer.push_parent(to_value(outer_host.clone()));
+            // A template built inside: its own stack is empty, the anchor is above it.
+            let inner = create_context(Some(outer.clone() as Rc<dyn IServiceProvider>), None, NAMESPACES);
+            let first = bound_brush(&inner, bind, "accent");
+            // The context above changes between two resources of the one inside.
+            let other_host = host(Colors::RED);
+            outer.push_parent(to_value(other_host.clone()));
+            let second = bound_brush(&inner, bind, "accent");
+            outer.pop_parent();
+            let third = bound_brush(&inner, bind, "accent");
+            assert_eq!(first.color(), Colors::BLUE, "{name}");
+            assert_eq!(second.color(), Colors::RED, "{name}");
+            assert_eq!(third.color(), Colors::BLUE, "{name}");
+        }
+    }
+
+    #[test]
+    fn the_objects_of_one_parent_in_a_template_share_the_template_priority() {
+        for (name, bind) in BINDS {
+            let (border, context) = element(TestServiceProvider::new().in_control_template().sp());
+            border.resources().add("tint", Some(boxed(Colors::BLUE)));
+            let brushes = [bound_brush(&context, bind, "tint"), bound_brush(&context, bind, "tint")];
+            for brush in &brushes {
+                assert_eq!(brush.color(), Colors::BLUE, "{name}");
+                // A local value is above a binding of a template, and does not replace it.
+                brush.set_value(SolidColorBrush::color_property(), Colors::RED);
+                assert_eq!(brush.color(), Colors::RED, "{name}");
+                brush.clear_value(SolidColorBrush::color_property());
+                assert_eq!(brush.color(), Colors::BLUE, "{name}");
+            }
+        }
+    }
+
     #[test]
     fn a_template_binding_is_bound_as_the_statements_of_generated_code_bind_it() {
         fn direct(target: &Ref<FerroObject>, property: &'static FerroProperty, source: &'static FerroProperty) {
@@ -462,5 +600,79 @@ mod template_binds {
         context.pop_parent();
         assert!(eager.direct_parents_stack().is_empty());
         assert_eq!(values(&held), [1, 2]);
+    }
+}
+
+mod conditional_indexer_regression {
+    // Pure SDK reproducer: declared read-only metadata, runtime-conditional notifications.
+    use ferroui_base::{
+        data::{
+            core::ValueType,
+            model::{BindableList, IBindableList, INotifyCollectionChanged, ModelTypes},
+            CompiledBinding, CompiledBindingPathBuilder,
+        },
+        metadata::{MarkupType, MarkupTyped},
+        BoxedValue,
+    };
+    use ferroui_controls::{Border, Control};
+    use std::rc::Rc;
+    struct ConditionalList {
+        items: Rc<BindableList<i32>>,
+        notifying: bool,
+    }
+    impl PartialEq for ConditionalList {
+        fn eq(&self, o: &Self) -> bool {
+            std::ptr::eq(self, o)
+        }
+    }
+    impl IBindableList for ConditionalList {
+        fn count(&self) -> usize {
+            self.items.items().count()
+        }
+        fn item_type(&self) -> ValueType {
+            ValueType::of::<i32>()
+        }
+        fn get_item(&self, index: usize) -> Option<BoxedValue> {
+            self.items.get_item(index)
+        }
+        fn set_item(&self, _: usize, _: &BoxedValue) -> bool {
+            false
+        }
+        fn as_notify_collection_changed(&self) -> Option<&dyn INotifyCollectionChanged> {
+            self.notifying
+                .then_some(self.items.as_ref() as &dyn INotifyCollectionChanged)
+        }
+    }
+    ferroui_base::ferro_markup_type!(class ConditionalList{this:Rc<ConditionalList>,handles:[ConditionalList,Rc<ConditionalList>],indexers:[(i32)->i32{get:|v:&Rc<ConditionalList>,i|*v.items.get_item(usize::try_from(i).unwrap()).unwrap().downcast_ref::<i32>().unwrap()}]});
+    #[test]
+    fn compiled_indexer_uses_runtime_notifications_even_when_declared_type_does_not() {
+        ferroui_controls::register_types();
+        MarkupType::register(ConditionalList::MARKUP);
+        ModelTypes::register::<ConditionalList>(|b| b.list());
+        for notifying in [true, false] {
+            let source = Rc::new(ConditionalList {
+                items: BindableList::new([1]),
+                notifying,
+            });
+            let builder = CompiledBindingPathBuilder::new();
+            let path = crate::xaml_il::runtime::compiled::path_indexer(
+                &builder,
+                ConditionalList::MARKUP,
+                0,
+                false,
+            )
+            .build();
+            let binding = CompiledBinding::new(path).with_source(Some(source.clone()));
+            let target = Border::new();
+            let expression = target.bind_binding(Control::tag_property(), &binding);
+            assert_eq!(target.tag().unwrap().downcast_ref::<i32>(), Some(&1));
+            source.items.items().set(0, 2);
+            assert_eq!(
+                target.tag().unwrap().downcast_ref::<i32>(),
+                Some(if notifying { &2 } else { &1 })
+            );
+            expression.dispose();
+            assert!(!source.items.collection_changed().has_handlers());
+        }
     }
 }
