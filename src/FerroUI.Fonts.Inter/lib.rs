@@ -4,6 +4,12 @@
 //! application adds this collection with
 //! [`AppBuilder::with_inter_font`](ferroui_controls::AppBuilder) and names
 //! the family as `fonts:Inter#Inter`.
+//!
+//! Features: `all-weights` (default) adds Thin and Light to the four standard
+//! weights (Regular, Medium, SemiBold, Bold); `separate-assets` makes the
+//! font files files of a browser site, fetched and registered by the loader
+//! of the module before the application starts, instead of data of the
+//! module (`build.rs`).
 
 mod app_builder_extension;
 mod assets;

@@ -10,6 +10,8 @@
 
 #[cfg(feature = "graphite-vulkan")]
 mod graphite_vulkan;
+#[cfg(target_os = "linux")]
+mod dma_buf_frames;
 mod vulkan_skia_external_objects_feature;
 mod vulkan_skia_gpu;
 mod vulkan_skia_render_target;
