@@ -1066,18 +1066,16 @@ impl Chart {
                 *current = current.retarget(scene.clone());
             }
         } else {
-            // The first draw of a Cartesian chart takes the heat cells in from transparent and
-            // grows its financial and OHLC bars from their open.
-            let financial = series.iter().any(|s| {
-                use ferroui_livecharts::SeriesKind::{Financial, Ohlc};
-                matches!(s.kind, Financial | Ohlc)
+            // The first draw of a Cartesian chart enters its visuals as the source's do
+            // (`CartesianChartEngine::first_draw`: the bars from the pivot, the lines and
+            // markers from the pivot, the financial bars from their open, ...) and takes the
+            // heat cells in from transparent.
+            let previous = previous.or_else(|| {
+                (self.chart_kind() == ChartKind::Cartesian).then(|| {
+                    let seed = CartesianChartEngine::first_draw(&scene, &series, &x_scales, &y_scales);
+                    self.heat_first_draw(&models, &seed).unwrap_or_else(|| Rc::new(seed))
+                })
             });
-            let previous = previous
-                .or_else(|| self.heat_first_draw(&models, &scene))
-                .or_else(|| {
-                    (self.chart_kind() == ChartKind::Cartesian && financial)
-                        .then(|| Rc::new(CartesianChartEngine::first_draw_seed(&scene, &series, &y_scales)))
-                });
             if previous.as_deref() != Some(&*scene) {
                 self.start_transition(previous, scene.clone());
             }
@@ -1153,7 +1151,9 @@ impl Chart {
             hover: self.hover_revision.get(),
             measurement: self.measurement.borrow().as_ref().map(|m| m.revision),
             control: size,
-            text: self.text_color(),
+            text: self.tooltip_text_paint().unwrap_or_else(|| self.text_color()),
+            text_size: self.tooltip_text_size(),
+            background: self.tooltip_background_paint(),
             position,
         };
         if self
@@ -1190,17 +1190,18 @@ impl Chart {
             self.start_tooltip_timer(duration);
             return;
         };
-        let layout = crate::decorations::tooltip_layout(&hovered, legend, self.chart_kind());
+        let layout =
+            crate::decorations::tooltip_layout(&hovered, legend, self.chart_kind(), key.text_size);
         let (origin, placement) = self.default_tooltip_location(&hovered, &layout, size);
         let tooltip = layout.size(placement, size);
-        let scene = crate::decorations::tooltip_scene(
+        let frame = Rc::new(crate::decorations::tooltip_native(
             size,
             &layout,
             Point::new(0.0, 0.0),
             placement,
-            self.text_color(),
-        );
-        let frame = Rc::new(NativeScene::compile(&scene));
+            key.text,
+            key.background,
+        ));
         {
             let mut motion = self.tooltip_motion.borrow_mut();
             match motion.as_mut() {
@@ -1863,7 +1864,11 @@ impl Chart {
             .or(previous)
             .or_else(|| node_motion.then(|| Rc::new(Scene::new(next.size, next.plot_bounds))));
         if let Some(from) = from {
-            let transition = SceneTransition::new(from, next, now, duration);
+            // The `EasingFunction` of the chart, else the native cubic out.
+            let mut transition = SceneTransition::new(from, next, now, duration);
+            if let Some(easing) = self.easing_function() {
+                transition = transition.with_easing(easing.function());
+            }
             *self.transition.borrow_mut() = Some(if node_motion {
                 transition.with_node_motion()
             } else {
