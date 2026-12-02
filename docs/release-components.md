@@ -168,15 +168,23 @@ What the numbers mean:
 for each library. A release runner also builds Skia from source on macOS, as the macOS job of the `C ABI` workflow
 does today; the matrix's first run gives that time per target.
 
-**A linker finding.** The newest Apple linker (ld-27106, macOS 27.2 SDK) refuses to link a program against the
-dynamic library as cargo writes it: "mis-aligned LINKEDIT string pool". Its string table starts at an offset that is
-4-byte but not 8-byte aligned. The same happens after `strip -x`, and with the classic linker (`-ld_classic`). The
-same linker writes the library, and the same error appeared with another Rust-built `.dylib` (wgpu-native's) on this
-machine. The `C ABI` workflow on macos-15 links the dynamic library without it. Before the archives ship:
+**A linker finding.** The newest Apple linker (ld-27106, macOS 27.2 SDK) refuses to link a program against the full
+dynamic library: "mis-aligned LINKEDIT string pool".
 
-- the cause (the linker that writes a dynamic library, or a step after it);
-- a fix in `capi_package.py` if one is needed;
-- a test that links the archive's dynamic library with the newest toolchain of the runners (section 1.7).
+- **The cause.** The library's string table starts right after its indirect symbol table, whose entries are 4 bytes.
+  With an odd number of entries the table is 4-byte aligned, not 8.
+  - Both the new linker and the classic one (`-ld_classic`) write the library that way.
+  - The new linker refuses it as an input. `strip -x` keeps the misalignment.
+  - Only the full library has an odd count here: the libraries by use and without a renderer are aligned and link,
+    and so does a small Rust `cdylib`. The same error appeared with another large Rust-built `.dylib`
+    (wgpu-native's) on this machine.
+  - The `C ABI` workflow's macos-15 runner has an older linker, which accepts it.
+- **What the release does.**
+  - `capi_package.py` checks the alignment of the string table of every Mach-O library it packages, and fails the
+    build when it is misaligned. This is a check of the file, not of a toolchain.
+  - The workaround, if a release hits it, is a relink that changes the count of indirect symbols, until the linker
+    pads the table.
+  - `capi-test` links the archive's dynamic library with the newest toolchain of the runners (section 1.7).
 
 **Not measured here.** The other targets need the Rust standard library of the target and Skia built for it, and
 neither is on the machine of this note (only `aarch64-apple-darwin` is installed, and Skia is built for it alone).
