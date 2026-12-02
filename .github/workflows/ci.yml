@@ -233,6 +233,12 @@ jobs:
           python3 -m unittest discover -s scripts/release -p 'test_*.py'
       - name: No private references (home directories, local tools, other hosts, tokens)
         run: python3 scripts/conventions/private-references.py
+      # The mechanical binary size rules (docs/binary-size.md, section 10; #1549): no embedded
+      # file of 256 kB or more outside tests unless it is behind a cfg or recorded with its reason,
+      # and no crate in two versions in the browser catalog, the desktop facade or a component
+      # unless recorded (scripts/conventions/size-rules-allowlist.txt).
+      - name: Binary size rules (embedded files, duplicate crate versions)
+        run: python3 scripts/conventions/size-rules.py --check --duplicates
       # The types and mechanisms of the API become idiomatic Rust and std, under the .NET names of
       # the control API (docs/idiomatic-rust.md, #423): a new declaration of a .NET-shaped
       # infrastructure type (a `...Exception`, or a port of a `System.*` type such as `TimeSpan`,

@@ -5,7 +5,7 @@
 Within a minor version (0.5) the public API of the published crates only grows. This script runs
 `cargo semver-checks` for every published crate that the baseline release has, with the release
 type `minor` (additions allowed, nothing removed or changed). While the workspace is at a preview of
-the next minor version (0.6.0-preview.1 after the baseline 0.5.0) it compares nothing: the previews
+the next minor version (0.7.0-preview.1 after the baseline 0.6.0) it compares nothing: the previews
 may change any part of the API (docs/release.md, "Version scheme"), and the release that starts the
 minor version moves the baseline to it.
 
@@ -55,13 +55,13 @@ import sys
 
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
-# The release the gate compares with, and the commit of its sources: the tag v0.6.0 (2026-11-30).
+# The release the gate compares with, and the commit of its sources: the tag v0.6.0 (2026-12-01).
 # Until the tag exists, the commit of main the release pull request was made from, whose sources
 # have the API of 0.5.0 (the release changes versions and documents only); the pull request after
 # the release sets the commit of the tag. Updated by the release that starts the next minor version
 # (docs/release.md, "API stability").
 BASELINE_VERSION = "0.6.0"
-BASELINE_COMMIT = "aee4b394d44f808c46d5a92302c10226c53ba49c"
+BASELINE_COMMIT = "20effafc0955225a17b5ebe77108d9ddfaa9cadf"
 
 # Lints that are not counted for the virtual tables of the classes (`*VTable` structs written by
 # `ferro_class!`): a new virtual member adds a field to the table and may move the others.
@@ -249,8 +249,8 @@ def workspace_version():
 
 
 def is_next_minor_preview(version):
-    """Whether `version` is a preview of a minor version after the baseline's (0.6.0-preview.1 after
-    0.5.0), which may change any part of the API."""
+    """Whether `version` is a preview of a minor version after the baseline's (0.7.0-preview.1 after
+    0.6.0), which may change any part of the API."""
     core, _, pre = version.partition("-")
     return bool(pre) and tuple(map(int, core.split(".")[:2])) > tuple(map(int, BASELINE_VERSION.split(".")[:2]))
 

@@ -38,7 +38,10 @@ if (threads === null) {
     // Resolves to false with a message in the page, or reloads the page once and does not resolve.
     if (await threads.ensureCrossOriginIsolated({ register, element: out })) {
         // Imported only now: creating a module with shared memory fails in a page that is not isolated.
-        const { default: createRuntime } = await import("./render_worker_clear.js");
+        // Through the loader, which loads the module of a site packaged with brotli (--brotli) from
+        // its .wasm.br file and leaves any other site as it is.
+        const { withSiteModule } = await import("./ferroui-loader.js");
+        const createRuntime = withSiteModule((await import("./render_worker_clear.js")).default, "./render_worker_clear.js");
         const { FerroExports } = await import("./ferroui.js");
         const runtime = await createRuntime();
 

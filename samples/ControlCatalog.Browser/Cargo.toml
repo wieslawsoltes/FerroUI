@@ -27,7 +27,9 @@ ferroui-devtools = { workspace = true, optional = true, default-features = false
 ferroui-base = { workspace = true }
 ferroui-controls = { workspace = true }
 ferroui-browser = { workspace = true, features = ["skia"] }
-ferroui-fonts-inter = { workspace = true }
+# The Inter faces are files of the site that the loader registers before the start, not data of
+# the module (#1549, item 1).
+ferroui-fonts-inter = { workspace = true, features = ["separate-assets"] }
 control-catalog = { path = "../ControlCatalog" }
 wasm-bindgen = { workspace = true }
 # Named to turn on the 3D scenes (`media3d`) of the Skia backend for the pages of the section "3D"
