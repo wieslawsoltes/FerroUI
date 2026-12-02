@@ -10,9 +10,8 @@ homepage.workspace = true
 readme.workspace = true
 keywords.workspace = true
 categories.workspace = true
-# Phase 1 of #636: the ABI is versioned (`ferro_abi_version`) but not yet published; the C library
-# is built from the workspace (docs/c-abi.md).
-publish = false
+# Published from 0.7 (#1578, docs/release-components.md): `cargo` builds the static and the dynamic
+# library for any target; the prebuilt libraries of the release are made from this crate.
 # Unit tests live in `tests/` as a module tree of the library (`mod tests;`), not as integration test
 # targets: an integration test would build the static and the dynamic library as well.
 autotests = false
@@ -56,7 +55,9 @@ ferroui-markup-xaml = { workspace = true, optional = true }
 cbindgen = { version = "0.28", default-features = false }
 # The class entries (`api_types.rs`) are generated from the API model and the theme units each class
 # roots (`tests/types_tests.rs`), with the unit closure of the build tool.
-ferroui-build = { workspace = true }
+# By path without a version: a development dependency that is not in the uploaded manifest
+# (docs/release.md, section 1.3).
+ferroui-build = { path = "../FerroUI.Build.Tasks" }
 serde_json = { workspace = true }
 # The unit tests look types up by name, as the full mode does.
 ferroui-base = { workspace = true, features = ["type-tables"] }
@@ -66,3 +67,6 @@ ferroui-base = { workspace = true, features = ["type-tables"] }
 name = "call_overhead"
 path = "benches/call_overhead.rs"
 harness = false
+
+[package.metadata.release]
+group = "tools"
