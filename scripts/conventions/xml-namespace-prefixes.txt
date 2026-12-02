@@ -3,6 +3,7 @@
 docs/porting/macos26-theme.md	FerroUI.Themes.MacOS	1
 docs/porting/material-chips.md	FerroUI.Themes.Material	1
 docs/porting/material-theme.md	FerroUI.Themes.Material	3
+docs/porting/media3d.md	FerroUI.Media.Media3D	1
 docs/porting/winui-theme.md	FerroUI.Themes.WinUI	1
 docs/protranslate.md	https://github.com/protranslate/xaml	1
 samples/BehaviorsGallery/pages/AttentionAnimationsView.xaml	FerroUI.Xaml.Interactions.Custom	1

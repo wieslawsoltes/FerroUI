@@ -22,6 +22,20 @@ exception System.Windows.Input # the runtime library: names the language and con
 exception XamlX.Runtime # the runtime of compiled markup, which no document names
 
 # Work still open: map each, or move it to an exception with the reason (#1280, #1281).
+open FerroBoard.Controls # #1280, FerroBoard: its assembly is declared outside register_types.rs and was not read before
+open FerroBoard.Controls.Icons # #1280, FerroBoard: its assembly is declared outside register_types.rs and was not read before
+open FerroBoard.Controls.Primitives # #1280, FerroBoard: its assembly is declared outside register_types.rs and was not read before
+open FerroBoard.Controls.Themes # #1280, FerroBoard: its assembly is declared outside register_types.rs and was not read before
+open FerroBoard.Controls.Views # #1280, FerroBoard: its assembly is declared outside register_types.rs and was not read before
+open FerroBoard.Core # #1280, FerroBoard: its assembly is declared outside register_types.rs and was not read before
+open FerroBoard.Editor # #1280, FerroBoard: its assembly is declared outside register_types.rs and was not read before
+open FerroBoard.Emoji # #1280, FerroBoard: its assembly is declared outside register_types.rs and was not read before
+open FerroBoard.Engine # #1280, FerroBoard: its assembly is declared outside register_types.rs and was not read before
+open FerroBoard.Input # #1280, FerroBoard: its assembly is declared outside register_types.rs and was not read before
+open FerroBoard.Keys # #1280, FerroBoard: its assembly is declared outside register_types.rs and was not read before
+open FerroBoard.Layouts # #1280, FerroBoard: its assembly is declared outside register_types.rs and was not read before
+open FerroBoard.Settings # #1280, FerroBoard: its assembly is declared outside register_types.rs and was not read before
+open FerroBoard.Text # #1280, FerroBoard: its assembly is declared outside register_types.rs and was not read before
 open FerroDock.Ferro.CommandBars # #1280, Dock
 open FerroDock.Ferro.Commands # #1280, Dock
 open FerroDock.Ferro.Contract # #1280, Dock
