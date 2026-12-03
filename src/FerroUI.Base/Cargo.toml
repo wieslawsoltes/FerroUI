@@ -26,6 +26,9 @@ autotests = false
 path = "lib.rs"
 
 [features]
+# The prototype of #1038: geometry and layout flags in flat columns per window, behind the same
+# methods. Off by default, and not for release until it has its own PR and gate.
+layout-columns = []
 # The JSON of Chromium's custom clipboard format map, which exchanges application formats with a
 # browser. Off by default: an application that does not enable it neither publishes nor reads the
 # map and links no JSON library. Enabled by `ferroui-edit`.
