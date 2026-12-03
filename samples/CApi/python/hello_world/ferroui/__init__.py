@@ -150,7 +150,7 @@ def _get_object(handle, prop):
     return FerroObject(result.value)
 
 
-def _enum(kind, value):
+def _enum_value(kind, value):
     try:
         return kind(value)
     except ValueError:
@@ -665,7 +665,7 @@ class Visual(StyledElement):
     @staticmethod
     def get_flow_direction(target: "FerroObject") -> "FlowDirection":
         """Visual.FlowDirection (attached). Defines the `FlowDirection` attached property."""
-        return _enum(FlowDirection, _get_i64(target.handle, 1048))
+        return _enum_value(FlowDirection, _get_i64(target.handle, 1048))
 
     @staticmethod
     def set_flow_direction(target: "FerroObject", value: "FlowDirection") -> None:
@@ -709,7 +709,7 @@ class Layoutable(Visual):
     @property
     def horizontal_alignment(self) -> "HorizontalAlignment":
         """HorizontalAlignment. Defines the `HorizontalAlignment` property."""
-        return _enum(HorizontalAlignment, _get_i64(self.handle, 351))
+        return _enum_value(HorizontalAlignment, _get_i64(self.handle, 351))
 
     @horizontal_alignment.setter
     def horizontal_alignment(self, value: "HorizontalAlignment") -> None:
@@ -784,7 +784,7 @@ class Layoutable(Visual):
     @property
     def vertical_alignment(self) -> "VerticalAlignment":
         """VerticalAlignment. Defines the `VerticalAlignment` property."""
-        return _enum(VerticalAlignment, _get_i64(self.handle, 1037))
+        return _enum_value(VerticalAlignment, _get_i64(self.handle, 1037))
 
     @vertical_alignment.setter
     def vertical_alignment(self, value: "VerticalAlignment") -> None:
@@ -1172,7 +1172,7 @@ class TemplatedControl(Control):
     @property
     def background_sizing(self) -> "BackgroundSizing":
         """BackgroundSizing. Defines the `BackgroundSizing` property."""
-        return _enum(BackgroundSizing, _get_i64(self.handle, 69))
+        return _enum_value(BackgroundSizing, _get_i64(self.handle, 69))
 
     @background_sizing.setter
     def background_sizing(self, value: "BackgroundSizing") -> None:
@@ -1235,7 +1235,7 @@ class TemplatedControl(Control):
     @property
     def font_stretch(self) -> "FontStretch":
         """FontStretch. Defines the `FontStretch` property."""
-        return _enum(FontStretch, _get_i64(self.handle, 304))
+        return _enum_value(FontStretch, _get_i64(self.handle, 304))
 
     @font_stretch.setter
     def font_stretch(self, value: "FontStretch") -> None:
@@ -1244,7 +1244,7 @@ class TemplatedControl(Control):
     @property
     def font_style(self) -> "FontStyle":
         """FontStyle. Defines the `FontStyle` property."""
-        return _enum(FontStyle, _get_i64(self.handle, 305))
+        return _enum_value(FontStyle, _get_i64(self.handle, 305))
 
     @font_style.setter
     def font_style(self, value: "FontStyle") -> None:
@@ -1330,7 +1330,7 @@ class ContentControl(TemplatedControl):
     @property
     def horizontal_content_alignment(self) -> "HorizontalAlignment":
         """HorizontalContentAlignment. Defines the `HorizontalContentAlignment` property."""
-        return _enum(HorizontalAlignment, _get_i64(self.handle, 352))
+        return _enum_value(HorizontalAlignment, _get_i64(self.handle, 352))
 
     @horizontal_content_alignment.setter
     def horizontal_content_alignment(self, value: "HorizontalAlignment") -> None:
@@ -1339,7 +1339,7 @@ class ContentControl(TemplatedControl):
     @property
     def vertical_content_alignment(self) -> "VerticalAlignment":
         """VerticalContentAlignment. Defines the `VerticalContentAlignment` property."""
-        return _enum(VerticalAlignment, _get_i64(self.handle, 1038))
+        return _enum_value(VerticalAlignment, _get_i64(self.handle, 1038))
 
     @vertical_content_alignment.setter
     def vertical_content_alignment(self, value: "VerticalAlignment") -> None:
@@ -1355,7 +1355,7 @@ class Button(ContentControl):
     @property
     def click_mode(self) -> "ClickMode":
         """ClickMode. Defines the `ClickMode` property."""
-        return _enum(ClickMode, _get_i64(self.handle, 141))
+        return _enum_value(ClickMode, _get_i64(self.handle, 141))
 
     @click_mode.setter
     def click_mode(self, value: "ClickMode") -> None:
@@ -1469,7 +1469,7 @@ class StackPanel(Panel):
     @property
     def orientation(self) -> "Orientation":
         """Orientation. Defines the `Orientation` property."""
-        return _enum(Orientation, _get_i64(self.handle, 614))
+        return _enum_value(Orientation, _get_i64(self.handle, 614))
 
     @orientation.setter
     def orientation(self, value: "Orientation") -> None:
@@ -1542,7 +1542,7 @@ class TextBlock(Control):
     @property
     def font_stretch(self) -> "FontStretch":
         """FontStretch. Defines the `FontStretch` property."""
-        return _enum(FontStretch, _get_i64(self.handle, 304))
+        return _enum_value(FontStretch, _get_i64(self.handle, 304))
 
     @font_stretch.setter
     def font_stretch(self, value: "FontStretch") -> None:
@@ -1551,7 +1551,7 @@ class TextBlock(Control):
     @property
     def font_style(self) -> "FontStyle":
         """FontStyle. Defines the `FontStyle` property."""
-        return _enum(FontStyle, _get_i64(self.handle, 305))
+        return _enum_value(FontStyle, _get_i64(self.handle, 305))
 
     @font_style.setter
     def font_style(self, value: "FontStyle") -> None:
@@ -1626,7 +1626,7 @@ class TextBlock(Control):
         attached property: where a text block puts the height layout rounding adds to it (a
         FerroUI addition). Inherited, so that a theme sets it once on the top-level.
         """
-        return _enum(TextLayoutRoundingPlacement, _get_i64(target.handle, 883))
+        return _enum_value(TextLayoutRoundingPlacement, _get_i64(target.handle, 883))
 
     @staticmethod
     def set_layout_rounding_placement(target: "FerroObject", value: "TextLayoutRoundingPlacement") -> None:
@@ -1662,7 +1662,7 @@ class TextBlock(Control):
     @staticmethod
     def get_text_alignment(target: "FerroObject") -> "TextAlignment":
         """TextBlock.TextAlignment (attached). Defines the `TextAlignment` property."""
-        return _enum(TextAlignment, _get_i64(target.handle, 887))
+        return _enum_value(TextAlignment, _get_i64(target.handle, 887))
 
     @staticmethod
     def set_text_alignment(target: "FerroObject", value: "TextAlignment") -> None:
@@ -1675,7 +1675,7 @@ class TextBlock(Control):
         `TextBlock.TextLineBounds`, DEVIATIONS.md, Text block). Inherited, as the other attached
         text properties, so that a content presenter sets it for the text of its content.
         """
-        return _enum(TextLineBounds, _get_i64(target.handle, 888))
+        return _enum_value(TextLineBounds, _get_i64(target.handle, 888))
 
     @staticmethod
     def set_text_line_bounds(target: "FerroObject", value: "TextLineBounds") -> None:
@@ -1684,7 +1684,7 @@ class TextBlock(Control):
     @staticmethod
     def get_text_wrapping(target: "FerroObject") -> "TextWrapping":
         """TextBlock.TextWrapping (attached). Defines the `TextWrapping` property."""
-        return _enum(TextWrapping, _get_i64(target.handle, 890))
+        return _enum_value(TextWrapping, _get_i64(target.handle, 890))
 
     @staticmethod
     def set_text_wrapping(target: "FerroObject", value: "TextWrapping") -> None:
@@ -1834,7 +1834,7 @@ class Window(WindowBase):
     @property
     def closing_behavior(self) -> "WindowClosingBehavior":
         """ClosingBehavior. Defines the `ClosingBehavior` property."""
-        return _enum(WindowClosingBehavior, _get_i64(self.handle, 157))
+        return _enum_value(WindowClosingBehavior, _get_i64(self.handle, 157))
 
     @closing_behavior.setter
     def closing_behavior(self, value: "WindowClosingBehavior") -> None:
@@ -1916,7 +1916,7 @@ class Window(WindowBase):
     @property
     def window_decorations(self) -> "WindowDecorations":
         """WindowDecorations. Defines the `WindowDecorations` property."""
-        return _enum(WindowDecorations, _get_i64(self.handle, 1060))
+        return _enum_value(WindowDecorations, _get_i64(self.handle, 1060))
 
     @window_decorations.setter
     def window_decorations(self, value: "WindowDecorations") -> None:
@@ -1934,7 +1934,7 @@ class Window(WindowBase):
     @property
     def window_startup_location(self) -> "WindowStartupLocation":
         """WindowStartupLocation. Defines the `WindowStartupLocation` property."""
-        return _enum(WindowStartupLocation, _get_i64(self.handle, 1064))
+        return _enum_value(WindowStartupLocation, _get_i64(self.handle, 1064))
 
     @window_startup_location.setter
     def window_startup_location(self, value: "WindowStartupLocation") -> None:
@@ -1945,7 +1945,7 @@ class Window(WindowBase):
         """WindowState. Represents the currently effective window state (normal, minimized,
         maximized).
         """
-        return _enum(WindowState, _get_i64(self.handle, 1065))
+        return _enum_value(WindowState, _get_i64(self.handle, 1065))
 
     @window_state.setter
     def window_state(self, value: "WindowState") -> None:

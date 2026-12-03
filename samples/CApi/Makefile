@@ -44,6 +44,7 @@ DART ?= dart
 DOTNET ?= dotnet
 PYTHON ?= python3
 SWIFT ?= swift
+SWIFTC ?= swiftc
 ZIG ?= zig
 LIBRARY_FILE := $(LIBDIR)/$(if $(filter Darwin,$(shell uname -s)),libferroui_capi.dylib,libferroui_capi.so)
 GO_ENV = CGO_ENABLED=1 CGO_CFLAGS="-I$(INCLUDE)" CGO_LDFLAGS="-L$(LIBDIR) -lferroui_capi -Wl,-rpath,$(LIBDIR) -lpthread"
@@ -119,8 +120,12 @@ test-python: library
 run-swift: library
 	cd swift/hello_world && FERROUI_LIBRARY=$(LIBRARY_FILE) $(SWIFT) run
 
+# The binding test compiles the full bindings (bindings/swift/full), which are outside its folder: a
+# Swift package cannot take sources from outside its root, so it is built with swiftc.
 test-swift: library
-	cd swift/binding_test && FERROUI_LIBRARY=$(LIBRARY_FILE) $(SWIFT) run
+	mkdir -p $(OUT)
+	$(SWIFTC) swift/binding_test/main.swift $(ROOT)/bindings/swift/full/FerroUI.swift -o $(OUT)/swift_binding_test
+	FERROUI_LIBRARY=$(LIBRARY_FILE) $(OUT)/swift_binding_test
 
 run-zig: library
 	cd zig/hello_world && $(ZIG) build run -Dlib=$(LIBDIR)

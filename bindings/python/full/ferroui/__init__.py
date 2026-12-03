@@ -150,7 +150,7 @@ def _get_object(handle, prop):
     return FerroObject(result.value)
 
 
-def _enum(kind, value):
+def _enum_value(kind, value):
     try:
         return kind(value)
     except ValueError:
@@ -1739,7 +1739,7 @@ class Visual(StyledElement):
     @staticmethod
     def get_flow_direction(target: "FerroObject") -> "FlowDirection":
         """Visual.FlowDirection (attached). Defines the `FlowDirection` attached property."""
-        return _enum(FlowDirection, _get_i64(target.handle, 1048))
+        return _enum_value(FlowDirection, _get_i64(target.handle, 1048))
 
     @staticmethod
     def set_flow_direction(target: "FerroObject", value: "FlowDirection") -> None:
@@ -1783,7 +1783,7 @@ class Layoutable(Visual):
     @property
     def horizontal_alignment(self) -> "HorizontalAlignment":
         """HorizontalAlignment. Defines the `HorizontalAlignment` property."""
-        return _enum(HorizontalAlignment, _get_i64(self.handle, 351))
+        return _enum_value(HorizontalAlignment, _get_i64(self.handle, 351))
 
     @horizontal_alignment.setter
     def horizontal_alignment(self, value: "HorizontalAlignment") -> None:
@@ -1858,7 +1858,7 @@ class Layoutable(Visual):
     @property
     def vertical_alignment(self) -> "VerticalAlignment":
         """VerticalAlignment. Defines the `VerticalAlignment` property."""
-        return _enum(VerticalAlignment, _get_i64(self.handle, 1037))
+        return _enum_value(VerticalAlignment, _get_i64(self.handle, 1037))
 
     @vertical_alignment.setter
     def vertical_alignment(self, value: "VerticalAlignment") -> None:
@@ -2273,7 +2273,7 @@ class TextBlock(Control):
     @property
     def font_stretch(self) -> "FontStretch":
         """FontStretch. Defines the `FontStretch` property."""
-        return _enum(FontStretch, _get_i64(self.handle, 304))
+        return _enum_value(FontStretch, _get_i64(self.handle, 304))
 
     @font_stretch.setter
     def font_stretch(self, value: "FontStretch") -> None:
@@ -2282,7 +2282,7 @@ class TextBlock(Control):
     @property
     def font_style(self) -> "FontStyle":
         """FontStyle. Defines the `FontStyle` property."""
-        return _enum(FontStyle, _get_i64(self.handle, 305))
+        return _enum_value(FontStyle, _get_i64(self.handle, 305))
 
     @font_style.setter
     def font_style(self, value: "FontStyle") -> None:
@@ -2357,7 +2357,7 @@ class TextBlock(Control):
         attached property: where a text block puts the height layout rounding adds to it (a
         FerroUI addition). Inherited, so that a theme sets it once on the top-level.
         """
-        return _enum(TextLayoutRoundingPlacement, _get_i64(target.handle, 883))
+        return _enum_value(TextLayoutRoundingPlacement, _get_i64(target.handle, 883))
 
     @staticmethod
     def set_layout_rounding_placement(target: "FerroObject", value: "TextLayoutRoundingPlacement") -> None:
@@ -2393,7 +2393,7 @@ class TextBlock(Control):
     @staticmethod
     def get_text_alignment(target: "FerroObject") -> "TextAlignment":
         """TextBlock.TextAlignment (attached). Defines the `TextAlignment` property."""
-        return _enum(TextAlignment, _get_i64(target.handle, 887))
+        return _enum_value(TextAlignment, _get_i64(target.handle, 887))
 
     @staticmethod
     def set_text_alignment(target: "FerroObject", value: "TextAlignment") -> None:
@@ -2406,7 +2406,7 @@ class TextBlock(Control):
         `TextBlock.TextLineBounds`, DEVIATIONS.md, Text block). Inherited, as the other attached
         text properties, so that a content presenter sets it for the text of its content.
         """
-        return _enum(TextLineBounds, _get_i64(target.handle, 888))
+        return _enum_value(TextLineBounds, _get_i64(target.handle, 888))
 
     @staticmethod
     def set_text_line_bounds(target: "FerroObject", value: "TextLineBounds") -> None:
@@ -2415,7 +2415,7 @@ class TextBlock(Control):
     @staticmethod
     def get_text_wrapping(target: "FerroObject") -> "TextWrapping":
         """TextBlock.TextWrapping (attached). Defines the `TextWrapping` property."""
-        return _enum(TextWrapping, _get_i64(target.handle, 890))
+        return _enum_value(TextWrapping, _get_i64(target.handle, 890))
 
     @staticmethod
     def set_text_wrapping(target: "FerroObject", value: "TextWrapping") -> None:
@@ -2549,7 +2549,7 @@ class AcrylicBrush(XamlCompositionBrushBase):
         """BackgroundSource. `BackgroundSource` (WinUI 2; default `Backdrop`): what the brush
         blurs.
         """
-        return _enum(AcrylicBrushBackgroundSource, _get_i64(self.handle, 70))
+        return _enum_value(AcrylicBrushBackgroundSource, _get_i64(self.handle, 70))
 
     @background_source.setter
     def background_source(self, value: "AcrylicBrushBackgroundSource") -> None:
@@ -2770,7 +2770,7 @@ class TemplatedControl(Control):
     @property
     def background_sizing(self) -> "BackgroundSizing":
         """BackgroundSizing. Defines the `BackgroundSizing` property."""
-        return _enum(BackgroundSizing, _get_i64(self.handle, 69))
+        return _enum_value(BackgroundSizing, _get_i64(self.handle, 69))
 
     @background_sizing.setter
     def background_sizing(self, value: "BackgroundSizing") -> None:
@@ -2833,7 +2833,7 @@ class TemplatedControl(Control):
     @property
     def font_stretch(self) -> "FontStretch":
         """FontStretch. Defines the `FontStretch` property."""
-        return _enum(FontStretch, _get_i64(self.handle, 304))
+        return _enum_value(FontStretch, _get_i64(self.handle, 304))
 
     @font_stretch.setter
     def font_stretch(self, value: "FontStretch") -> None:
@@ -2842,7 +2842,7 @@ class TemplatedControl(Control):
     @property
     def font_style(self) -> "FontStyle":
         """FontStyle. Defines the `FontStyle` property."""
-        return _enum(FontStyle, _get_i64(self.handle, 305))
+        return _enum_value(FontStyle, _get_i64(self.handle, 305))
 
     @font_style.setter
     def font_style(self, value: "FontStyle") -> None:
@@ -3223,7 +3223,7 @@ class Shape(Control):
     @property
     def stretch(self) -> "Stretch":
         """Stretch. Defines the `Stretch` property."""
-        return _enum(Stretch, _get_i64(self.handle, 838))
+        return _enum_value(Stretch, _get_i64(self.handle, 838))
 
     @stretch.setter
     def stretch(self, value: "Stretch") -> None:
@@ -3250,7 +3250,7 @@ class Shape(Control):
     @property
     def stroke_join(self) -> "PenLineJoin":
         """StrokeJoin. Defines the `StrokeJoin` property."""
-        return _enum(PenLineJoin, _get_i64(self.handle, 843))
+        return _enum_value(PenLineJoin, _get_i64(self.handle, 843))
 
     @stroke_join.setter
     def stroke_join(self, value: "PenLineJoin") -> None:
@@ -3259,7 +3259,7 @@ class Shape(Control):
     @property
     def stroke_line_cap(self) -> "PenLineCap":
         """StrokeLineCap. Defines the `StrokeLineCap` property."""
-        return _enum(PenLineCap, _get_i64(self.handle, 844))
+        return _enum_value(PenLineCap, _get_i64(self.handle, 844))
 
     @stroke_line_cap.setter
     def stroke_line_cap(self, value: "PenLineCap") -> None:
@@ -3370,7 +3370,7 @@ class ArcSegment(PathSegment):
     @property
     def sweep_direction(self) -> "SweepDirection":
         """SweepDirection."""
-        return _enum(SweepDirection, _get_i64(self.handle, 853))
+        return _enum_value(SweepDirection, _get_i64(self.handle, 853))
 
     @sweep_direction.setter
     def sweep_direction(self, value: "SweepDirection") -> None:
@@ -3415,7 +3415,7 @@ class AutoCompleteBox(TemplatedControl):
     @property
     def filter_mode(self) -> "AutoCompleteFilterMode":
         """FilterMode. Gets the identifier for the `FilterMode` property."""
-        return _enum(AutoCompleteFilterMode, _get_i64(self.handle, 283))
+        return _enum_value(AutoCompleteFilterMode, _get_i64(self.handle, 283))
 
     @filter_mode.setter
     def filter_mode(self, value: "AutoCompleteFilterMode") -> None:
@@ -3788,7 +3788,7 @@ class EasingFunctionBase(FerroObject):
         """EasingMode. Defines the `EasingMode` property. Default [`EasingMode::EaseOut`], as
         WinUI.
         """
-        return _enum(EasingMode, _get_i64(self.handle, 262))
+        return _enum_value(EasingMode, _get_i64(self.handle, 262))
 
     @easing_mode.setter
     def easing_mode(self, value: "EasingMode") -> None:
@@ -3961,7 +3961,7 @@ class TextElement(StyledElement):
     @staticmethod
     def get_font_stretch(target: "FerroObject") -> "FontStretch":
         """TextElement.FontStretch (attached). Defines the `FontStretch` property."""
-        return _enum(FontStretch, _get_i64(target.handle, 899))
+        return _enum_value(FontStretch, _get_i64(target.handle, 899))
 
     @staticmethod
     def set_font_stretch(target: "FerroObject", value: "FontStretch") -> None:
@@ -3970,7 +3970,7 @@ class TextElement(StyledElement):
     @staticmethod
     def get_font_style(target: "FerroObject") -> "FontStyle":
         """TextElement.FontStyle (attached). Defines the `FontStyle` property."""
-        return _enum(FontStyle, _get_i64(target.handle, 900))
+        return _enum_value(FontStyle, _get_i64(target.handle, 900))
 
     @staticmethod
     def set_font_style(target: "FerroObject", value: "FontStyle") -> None:
@@ -4028,7 +4028,7 @@ class Block(TextElement):
     @property
     def flow_direction(self) -> "FlowDirection":
         """FlowDirection."""
-        return _enum(FlowDirection, _get_i64(self.handle, 295))
+        return _enum_value(FlowDirection, _get_i64(self.handle, 295))
 
     @flow_direction.setter
     def flow_direction(self, value: "FlowDirection") -> None:
@@ -4046,7 +4046,7 @@ class Block(TextElement):
     @property
     def line_stacking_strategy(self) -> "LineStackingStrategy":
         """LineStackingStrategy."""
-        return _enum(LineStackingStrategy, _get_i64(self.handle, 526))
+        return _enum_value(LineStackingStrategy, _get_i64(self.handle, 526))
 
     @line_stacking_strategy.setter
     def line_stacking_strategy(self, value: "LineStackingStrategy") -> None:
@@ -4064,7 +4064,7 @@ class Block(TextElement):
     @property
     def text_alignment(self) -> "TextAlignment":
         """TextAlignment."""
-        return _enum(TextAlignment, _get_i64(self.handle, 881))
+        return _enum_value(TextAlignment, _get_i64(self.handle, 881))
 
     @text_alignment.setter
     def text_alignment(self, value: "TextAlignment") -> None:
@@ -4103,7 +4103,7 @@ class Inline(TextElement):
     @property
     def baseline_alignment(self) -> "BaselineAlignment":
         """BaselineAlignment. `StyledProperty` for the `BaselineAlignment` property."""
-        return _enum(BaselineAlignment, _get_i64(self.handle, 76))
+        return _enum_value(BaselineAlignment, _get_i64(self.handle, 76))
 
     @baseline_alignment.setter
     def baseline_alignment(self, value: "BaselineAlignment") -> None:
@@ -4189,7 +4189,7 @@ class Border(Decorator):
     @property
     def background_sizing(self) -> "BackgroundSizing":
         """BackgroundSizing. Defines the `BackgroundSizing` property."""
-        return _enum(BackgroundSizing, _get_i64(self.handle, 69))
+        return _enum_value(BackgroundSizing, _get_i64(self.handle, 69))
 
     @background_sizing.setter
     def background_sizing(self, value: "BackgroundSizing") -> None:
@@ -4285,7 +4285,7 @@ class ContentControl(TemplatedControl):
     @property
     def horizontal_content_alignment(self) -> "HorizontalAlignment":
         """HorizontalContentAlignment. Defines the `HorizontalContentAlignment` property."""
-        return _enum(HorizontalAlignment, _get_i64(self.handle, 352))
+        return _enum_value(HorizontalAlignment, _get_i64(self.handle, 352))
 
     @horizontal_content_alignment.setter
     def horizontal_content_alignment(self, value: "HorizontalAlignment") -> None:
@@ -4294,7 +4294,7 @@ class ContentControl(TemplatedControl):
     @property
     def vertical_content_alignment(self) -> "VerticalAlignment":
         """VerticalContentAlignment. Defines the `VerticalContentAlignment` property."""
-        return _enum(VerticalAlignment, _get_i64(self.handle, 1038))
+        return _enum_value(VerticalAlignment, _get_i64(self.handle, 1038))
 
     @vertical_content_alignment.setter
     def vertical_content_alignment(self, value: "VerticalAlignment") -> None:
@@ -4310,7 +4310,7 @@ class Button(ContentControl):
     @property
     def click_mode(self) -> "ClickMode":
         """ClickMode. Defines the `ClickMode` property."""
-        return _enum(ClickMode, _get_i64(self.handle, 141))
+        return _enum_value(ClickMode, _get_i64(self.handle, 141))
 
     @click_mode.setter
     def click_mode(self, value: "ClickMode") -> None:
@@ -4433,7 +4433,7 @@ class ButtonSpinner(Spinner):
     @property
     def button_spinner_location(self) -> "Location":
         """ButtonSpinnerLocation. Defines the `ButtonSpinnerLocation` property."""
-        return _enum(Location, _get_i64(self.handle, 95))
+        return _enum_value(Location, _get_i64(self.handle, 95))
 
     @button_spinner_location.setter
     def button_spinner_location(self, value: "Location") -> None:
@@ -4513,7 +4513,7 @@ class Calendar(TemplatedControl):
     @property
     def display_mode(self) -> "CalendarMode":
         """DisplayMode. Defines the `DisplayMode` property."""
-        return _enum(CalendarMode, _get_i64(self.handle, 231))
+        return _enum_value(CalendarMode, _get_i64(self.handle, 231))
 
     @display_mode.setter
     def display_mode(self, value: "CalendarMode") -> None:
@@ -4522,7 +4522,7 @@ class Calendar(TemplatedControl):
     @property
     def first_day_of_week(self) -> "DayOfWeek":
         """FirstDayOfWeek. Defines the `FirstDayOfWeek` property."""
-        return _enum(DayOfWeek, _get_i64(self.handle, 288))
+        return _enum_value(DayOfWeek, _get_i64(self.handle, 288))
 
     @first_day_of_week.setter
     def first_day_of_week(self, value: "DayOfWeek") -> None:
@@ -4567,7 +4567,7 @@ class Calendar(TemplatedControl):
     @property
     def selection_mode(self) -> "CalendarSelectionMode":
         """SelectionMode. Defines the `SelectionMode` property."""
-        return _enum(CalendarSelectionMode, _get_i64(self.handle, 793))
+        return _enum_value(CalendarSelectionMode, _get_i64(self.handle, 793))
 
     @selection_mode.setter
     def selection_mode(self, value: "CalendarSelectionMode") -> None:
@@ -4576,7 +4576,7 @@ class Calendar(TemplatedControl):
     @property
     def week_number_rule(self) -> "CalendarWeekRule":
         """WeekNumberRule. Defines the `WeekNumberRule` property."""
-        return _enum(CalendarWeekRule, _get_i64(self.handle, 1054))
+        return _enum_value(CalendarWeekRule, _get_i64(self.handle, 1054))
 
     @week_number_rule.setter
     def week_number_rule(self, value: "CalendarWeekRule") -> None:
@@ -4642,7 +4642,7 @@ class CalendarDatePicker(TemplatedControl):
     @property
     def first_day_of_week(self) -> "DayOfWeek":
         """FirstDayOfWeek. Defines the `FirstDayOfWeek` property."""
-        return _enum(DayOfWeek, _get_i64(self.handle, 288))
+        return _enum_value(DayOfWeek, _get_i64(self.handle, 288))
 
     @first_day_of_week.setter
     def first_day_of_week(self, value: "DayOfWeek") -> None:
@@ -4651,7 +4651,7 @@ class CalendarDatePicker(TemplatedControl):
     @property
     def horizontal_content_alignment(self) -> "HorizontalAlignment":
         """HorizontalContentAlignment. Defines the `HorizontalContentAlignment` property."""
-        return _enum(HorizontalAlignment, _get_i64(self.handle, 352))
+        return _enum_value(HorizontalAlignment, _get_i64(self.handle, 352))
 
     @horizontal_content_alignment.setter
     def horizontal_content_alignment(self, value: "HorizontalAlignment") -> None:
@@ -4714,7 +4714,7 @@ class CalendarDatePicker(TemplatedControl):
     @property
     def selected_date_format(self) -> "CalendarDatePickerFormat":
         """SelectedDateFormat. Defines the `SelectedDateFormat` property."""
-        return _enum(CalendarDatePickerFormat, _get_i64(self.handle, 773))
+        return _enum_value(CalendarDatePickerFormat, _get_i64(self.handle, 773))
 
     @selected_date_format.setter
     def selected_date_format(self, value: "CalendarDatePickerFormat") -> None:
@@ -4741,7 +4741,7 @@ class CalendarDatePicker(TemplatedControl):
     @property
     def vertical_content_alignment(self) -> "VerticalAlignment":
         """VerticalContentAlignment. Defines the `VerticalContentAlignment` property."""
-        return _enum(VerticalAlignment, _get_i64(self.handle, 1038))
+        return _enum_value(VerticalAlignment, _get_i64(self.handle, 1038))
 
     @vertical_content_alignment.setter
     def vertical_content_alignment(self, value: "VerticalAlignment") -> None:
@@ -4750,7 +4750,7 @@ class CalendarDatePicker(TemplatedControl):
     @property
     def week_number_rule(self) -> "CalendarWeekRule":
         """WeekNumberRule. Defines the `WeekNumberRule` property."""
-        return _enum(CalendarWeekRule, _get_i64(self.handle, 1054))
+        return _enum_value(CalendarWeekRule, _get_i64(self.handle, 1054))
 
     @week_number_rule.setter
     def week_number_rule(self, value: "CalendarWeekRule") -> None:
@@ -5141,7 +5141,7 @@ class Timeline(FerroObject):
         """FillBehavior. Defines the `FillBehavior` property: what the timeline does after its
         active period. Default [`FillBehavior::HoldEnd`].
         """
-        return _enum(FillBehavior, _get_i64(self.handle, 281))
+        return _enum_value(FillBehavior, _get_i64(self.handle, 281))
 
     @fill_behavior.setter
     def fill_behavior(self, value: "FillBehavior") -> None:
@@ -5381,7 +5381,7 @@ class CombinedGeometry(Geometry):
     @property
     def geometry_combine_mode(self) -> "GeometryCombineMode":
         """GeometryCombineMode."""
-        return _enum(GeometryCombineMode, _get_i64(self.handle, 322))
+        return _enum_value(GeometryCombineMode, _get_i64(self.handle, 322))
 
     @geometry_combine_mode.setter
     def geometry_combine_mode(self, value: "GeometryCombineMode") -> None:
@@ -5397,7 +5397,7 @@ class ComboBox(SelectingItemsControl):
     @property
     def horizontal_content_alignment(self) -> "HorizontalAlignment":
         """HorizontalContentAlignment. Defines the `HorizontalContentAlignment` property."""
-        return _enum(HorizontalAlignment, _get_i64(self.handle, 352))
+        return _enum_value(HorizontalAlignment, _get_i64(self.handle, 352))
 
     @horizontal_content_alignment.setter
     def horizontal_content_alignment(self, value: "HorizontalAlignment") -> None:
@@ -5469,7 +5469,7 @@ class ComboBox(SelectingItemsControl):
     @property
     def vertical_content_alignment(self) -> "VerticalAlignment":
         """VerticalContentAlignment. Defines the `VerticalContentAlignment` property."""
-        return _enum(VerticalAlignment, _get_i64(self.handle, 1038))
+        return _enum_value(VerticalAlignment, _get_i64(self.handle, 1038))
 
     @vertical_content_alignment.setter
     def vertical_content_alignment(self, value: "VerticalAlignment") -> None:
@@ -5548,7 +5548,7 @@ class CommandBar(TemplatedControl):
     @property
     def default_label_position(self) -> "CommandBarDefaultLabelPosition":
         """DefaultLabelPosition. Defines the `DefaultLabelPosition` property."""
-        return _enum(CommandBarDefaultLabelPosition, _get_i64(self.handle, 206))
+        return _enum_value(CommandBarDefaultLabelPosition, _get_i64(self.handle, 206))
 
     @default_label_position.setter
     def default_label_position(self, value: "CommandBarDefaultLabelPosition") -> None:
@@ -5621,7 +5621,7 @@ class CommandBar(TemplatedControl):
     @property
     def overflow_button_visibility(self) -> "CommandBarOverflowButtonVisibility":
         """OverflowButtonVisibility. Defines the `OverflowButtonVisibility` property."""
-        return _enum(CommandBarOverflowButtonVisibility, _get_i64(self.handle, 616))
+        return _enum_value(CommandBarOverflowButtonVisibility, _get_i64(self.handle, 616))
 
     @overflow_button_visibility.setter
     def overflow_button_visibility(self, value: "CommandBarOverflowButtonVisibility") -> None:
@@ -5732,7 +5732,7 @@ class CommandBarButton(Button):
     @property
     def label_position(self) -> "CommandBarDefaultLabelPosition":
         """LabelPosition. Defines the `LabelPosition` property."""
-        return _enum(CommandBarDefaultLabelPosition, _get_i64(self.handle, 504))
+        return _enum_value(CommandBarDefaultLabelPosition, _get_i64(self.handle, 504))
 
     @label_position.setter
     def label_position(self, value: "CommandBarDefaultLabelPosition") -> None:
@@ -5833,7 +5833,7 @@ class CommandBarToggleButton(ToggleButton):
     @property
     def label_position(self) -> "CommandBarDefaultLabelPosition":
         """LabelPosition. Defines the `LabelPosition` property."""
-        return _enum(CommandBarDefaultLabelPosition, _get_i64(self.handle, 504))
+        return _enum_value(CommandBarDefaultLabelPosition, _get_i64(self.handle, 504))
 
     @label_position.setter
     def label_position(self, value: "CommandBarDefaultLabelPosition") -> None:
@@ -5858,7 +5858,7 @@ class GradientBrush(Brush):
     @property
     def spread_method(self) -> "GradientSpreadMethod":
         """SpreadMethod."""
-        return _enum(GradientSpreadMethod, _get_i64(self.handle, 830))
+        return _enum_value(GradientSpreadMethod, _get_i64(self.handle, 830))
 
     @spread_method.setter
     def spread_method(self, value: "GradientSpreadMethod") -> None:
@@ -6022,7 +6022,7 @@ class ContentDialog(ContentControl):
     @property
     def default_button(self) -> "ContentDialogButton":
         """DefaultButton. Defines the `DefaultButton` property."""
-        return _enum(ContentDialogButton, _get_i64(self.handle, 203))
+        return _enum_value(ContentDialogButton, _get_i64(self.handle, 203))
 
     @default_button.setter
     def default_button(self, value: "ContentDialogButton") -> None:
@@ -6179,7 +6179,7 @@ class ContentPage(Page):
     @property
     def horizontal_content_alignment(self) -> "HorizontalAlignment":
         """HorizontalContentAlignment. Defines the `HorizontalContentAlignment` property."""
-        return _enum(HorizontalAlignment, _get_i64(self.handle, 352))
+        return _enum_value(HorizontalAlignment, _get_i64(self.handle, 352))
 
     @horizontal_content_alignment.setter
     def horizontal_content_alignment(self, value: "HorizontalAlignment") -> None:
@@ -6205,7 +6205,7 @@ class ContentPage(Page):
     @property
     def vertical_content_alignment(self) -> "VerticalAlignment":
         """VerticalContentAlignment. Defines the `VerticalContentAlignment` property."""
-        return _enum(VerticalAlignment, _get_i64(self.handle, 1038))
+        return _enum_value(VerticalAlignment, _get_i64(self.handle, 1038))
 
     @vertical_content_alignment.setter
     def vertical_content_alignment(self, value: "VerticalAlignment") -> None:
@@ -6237,7 +6237,7 @@ class ContentPresenter(Control):
     @property
     def background_sizing(self) -> "BackgroundSizing":
         """BackgroundSizing. Defines the `BackgroundSizing` property."""
-        return _enum(BackgroundSizing, _get_i64(self.handle, 69))
+        return _enum_value(BackgroundSizing, _get_i64(self.handle, 69))
 
     @background_sizing.setter
     def background_sizing(self, value: "BackgroundSizing") -> None:
@@ -6322,7 +6322,7 @@ class ContentPresenter(Control):
     @property
     def font_stretch(self) -> "FontStretch":
         """FontStretch. Defines the `FontStretch` property."""
-        return _enum(FontStretch, _get_i64(self.handle, 304))
+        return _enum_value(FontStretch, _get_i64(self.handle, 304))
 
     @font_stretch.setter
     def font_stretch(self, value: "FontStretch") -> None:
@@ -6331,7 +6331,7 @@ class ContentPresenter(Control):
     @property
     def font_style(self) -> "FontStyle":
         """FontStyle. Defines the `FontStyle` property."""
-        return _enum(FontStyle, _get_i64(self.handle, 305))
+        return _enum_value(FontStyle, _get_i64(self.handle, 305))
 
     @font_style.setter
     def font_style(self, value: "FontStyle") -> None:
@@ -6358,7 +6358,7 @@ class ContentPresenter(Control):
     @property
     def horizontal_content_alignment(self) -> "HorizontalAlignment":
         """HorizontalContentAlignment. Defines the `HorizontalContentAlignment` property."""
-        return _enum(HorizontalAlignment, _get_i64(self.handle, 352))
+        return _enum_value(HorizontalAlignment, _get_i64(self.handle, 352))
 
     @horizontal_content_alignment.setter
     def horizontal_content_alignment(self, value: "HorizontalAlignment") -> None:
@@ -6412,7 +6412,7 @@ class ContentPresenter(Control):
     @property
     def text_alignment(self) -> "TextAlignment":
         """TextAlignment. Defines the `TextAlignment` property."""
-        return _enum(TextAlignment, _get_i64(self.handle, 881))
+        return _enum_value(TextAlignment, _get_i64(self.handle, 881))
 
     @text_alignment.setter
     def text_alignment(self, value: "TextAlignment") -> None:
@@ -6421,7 +6421,7 @@ class ContentPresenter(Control):
     @property
     def text_wrapping(self) -> "TextWrapping":
         """TextWrapping. Defines the `TextWrapping` property."""
-        return _enum(TextWrapping, _get_i64(self.handle, 929))
+        return _enum_value(TextWrapping, _get_i64(self.handle, 929))
 
     @text_wrapping.setter
     def text_wrapping(self, value: "TextWrapping") -> None:
@@ -6430,7 +6430,7 @@ class ContentPresenter(Control):
     @property
     def vertical_content_alignment(self) -> "VerticalAlignment":
         """VerticalContentAlignment. Defines the `VerticalContentAlignment` property."""
-        return _enum(VerticalAlignment, _get_i64(self.handle, 1038))
+        return _enum_value(VerticalAlignment, _get_i64(self.handle, 1038))
 
     @vertical_content_alignment.setter
     def vertical_content_alignment(self, value: "VerticalAlignment") -> None:
@@ -6484,7 +6484,7 @@ class ContextMenu(MenuBase):
     @property
     def placement(self) -> "PlacementMode":
         """Placement. Defines the `Placement` property."""
-        return _enum(PlacementMode, _get_i64(self.handle, 654))
+        return _enum_value(PlacementMode, _get_i64(self.handle, 654))
 
     @placement.setter
     def placement(self, value: "PlacementMode") -> None:
@@ -6733,7 +6733,7 @@ class DatePicker(TemplatedControl):
     @property
     def vertical_content_alignment(self) -> "VerticalAlignment":
         """VerticalContentAlignment. Defines the `VerticalContentAlignment` property."""
-        return _enum(VerticalAlignment, _get_i64(self.handle, 1038))
+        return _enum_value(VerticalAlignment, _get_i64(self.handle, 1038))
 
     @vertical_content_alignment.setter
     def vertical_content_alignment(self, value: "VerticalAlignment") -> None:
@@ -6887,7 +6887,7 @@ class DateTimePickerPanel(Panel):
     @property
     def panel_type(self) -> "DateTimePickerPanelType":
         """PanelType. Defines the `PanelType` property."""
-        return _enum(DateTimePickerPanelType, _get_i64(self.handle, 641))
+        return _enum_value(DateTimePickerPanelType, _get_i64(self.handle, 641))
 
     @panel_type.setter
     def panel_type(self, value: "DateTimePickerPanelType") -> None:
@@ -7065,7 +7065,7 @@ class DockPanel(Panel):
     @staticmethod
     def get_dock(target: "FerroObject") -> "Dock":
         """DockPanel.Dock (attached). Defines the `Dock` attached property."""
-        return _enum(Dock, _get_i64(target.handle, 234))
+        return _enum_value(Dock, _get_i64(target.handle, 234))
 
     @staticmethod
     def set_dock(target: "FerroObject", value: "Dock") -> None:
@@ -7226,7 +7226,7 @@ class DrawerPage(Page):
     @property
     def display_mode(self) -> "SplitViewDisplayMode":
         """DisplayMode. Defines the `DisplayMode` property."""
-        return _enum(SplitViewDisplayMode, _get_i64(self.handle, 231))
+        return _enum_value(SplitViewDisplayMode, _get_i64(self.handle, 231))
 
     @display_mode.setter
     def display_mode(self, value: "SplitViewDisplayMode") -> None:
@@ -7261,7 +7261,7 @@ class DrawerPage(Page):
     @property
     def drawer_behavior(self) -> "DrawerBehavior":
         """DrawerBehavior. Defines the `DrawerBehavior` property."""
-        return _enum(DrawerBehavior, _get_i64(self.handle, 241))
+        return _enum_value(DrawerBehavior, _get_i64(self.handle, 241))
 
     @drawer_behavior.setter
     def drawer_behavior(self, value: "DrawerBehavior") -> None:
@@ -7366,7 +7366,7 @@ class DrawerPage(Page):
     @property
     def drawer_layout_behavior(self) -> "DrawerLayoutBehavior":
         """DrawerLayoutBehavior. Defines the `DrawerLayoutBehavior` property."""
-        return _enum(DrawerLayoutBehavior, _get_i64(self.handle, 253))
+        return _enum_value(DrawerLayoutBehavior, _get_i64(self.handle, 253))
 
     @drawer_layout_behavior.setter
     def drawer_layout_behavior(self, value: "DrawerLayoutBehavior") -> None:
@@ -7384,7 +7384,7 @@ class DrawerPage(Page):
     @property
     def drawer_placement(self) -> "DrawerPlacement":
         """DrawerPlacement. Defines the `DrawerPlacement` property."""
-        return _enum(DrawerPlacement, _get_i64(self.handle, 255))
+        return _enum_value(DrawerPlacement, _get_i64(self.handle, 255))
 
     @drawer_placement.setter
     def drawer_placement(self, value: "DrawerPlacement") -> None:
@@ -7393,7 +7393,7 @@ class DrawerPage(Page):
     @property
     def horizontal_content_alignment(self) -> "HorizontalAlignment":
         """HorizontalContentAlignment. Defines the `HorizontalContentAlignment` property."""
-        return _enum(HorizontalAlignment, _get_i64(self.handle, 352))
+        return _enum_value(HorizontalAlignment, _get_i64(self.handle, 352))
 
     @horizontal_content_alignment.setter
     def horizontal_content_alignment(self, value: "HorizontalAlignment") -> None:
@@ -7420,7 +7420,7 @@ class DrawerPage(Page):
     @property
     def vertical_content_alignment(self) -> "VerticalAlignment":
         """VerticalContentAlignment. Defines the `VerticalContentAlignment` property."""
-        return _enum(VerticalAlignment, _get_i64(self.handle, 1038))
+        return _enum_value(VerticalAlignment, _get_i64(self.handle, 1038))
 
     @vertical_content_alignment.setter
     def vertical_content_alignment(self, value: "VerticalAlignment") -> None:
@@ -7468,7 +7468,7 @@ class TileBrush(Brush):
     @property
     def alignment_x(self) -> "AlignmentX":
         """AlignmentX."""
-        return _enum(AlignmentX, _get_i64(self.handle, 19))
+        return _enum_value(AlignmentX, _get_i64(self.handle, 19))
 
     @alignment_x.setter
     def alignment_x(self, value: "AlignmentX") -> None:
@@ -7477,7 +7477,7 @@ class TileBrush(Brush):
     @property
     def alignment_y(self) -> "AlignmentY":
         """AlignmentY."""
-        return _enum(AlignmentY, _get_i64(self.handle, 20))
+        return _enum_value(AlignmentY, _get_i64(self.handle, 20))
 
     @alignment_y.setter
     def alignment_y(self, value: "AlignmentY") -> None:
@@ -7504,7 +7504,7 @@ class TileBrush(Brush):
     @property
     def stretch(self) -> "Stretch":
         """Stretch."""
-        return _enum(Stretch, _get_i64(self.handle, 838))
+        return _enum_value(Stretch, _get_i64(self.handle, 838))
 
     @stretch.setter
     def stretch(self, value: "Stretch") -> None:
@@ -7513,7 +7513,7 @@ class TileBrush(Brush):
     @property
     def tile_mode(self) -> "TileMode":
         """TileMode."""
-        return _enum(TileMode, _get_i64(self.handle, 938))
+        return _enum_value(TileMode, _get_i64(self.handle, 938))
 
     @tile_mode.setter
     def tile_mode(self, value: "TileMode") -> None:
@@ -7964,7 +7964,7 @@ class Expander(HeaderedContentControl):
     @property
     def expand_direction(self) -> "ExpandDirection":
         """ExpandDirection. Defines the `ExpandDirection` property."""
-        return _enum(ExpandDirection, _get_i64(self.handle, 272))
+        return _enum_value(ExpandDirection, _get_i64(self.handle, 272))
 
     @expand_direction.setter
     def expand_direction(self, value: "ExpandDirection") -> None:
@@ -8049,7 +8049,7 @@ class ExperimentalAcrylicMaterial(FerroObject):
     @property
     def background_source(self) -> "AcrylicBackgroundSource":
         """BackgroundSource. Defines the `BackgroundSource` property."""
-        return _enum(AcrylicBackgroundSource, _get_i64(self.handle, 70))
+        return _enum_value(AcrylicBackgroundSource, _get_i64(self.handle, 70))
 
     @background_source.setter
     def background_source(self, value: "AcrylicBackgroundSource") -> None:
@@ -8132,7 +8132,7 @@ class FlexPanel(Panel):
     @property
     def align_content(self) -> "FlexAlignContent":
         """AlignContent. Defines the `AlignContent` property."""
-        return _enum(FlexAlignContent, _get_i64(self.handle, 17))
+        return _enum_value(FlexAlignContent, _get_i64(self.handle, 17))
 
     @align_content.setter
     def align_content(self, value: "FlexAlignContent") -> None:
@@ -8141,7 +8141,7 @@ class FlexPanel(Panel):
     @property
     def align_items(self) -> "FlexAlignItems":
         """AlignItems. Defines the `AlignItems` property."""
-        return _enum(FlexAlignItems, _get_i64(self.handle, 18))
+        return _enum_value(FlexAlignItems, _get_i64(self.handle, 18))
 
     @align_items.setter
     def align_items(self, value: "FlexAlignItems") -> None:
@@ -8159,7 +8159,7 @@ class FlexPanel(Panel):
     @property
     def direction(self) -> "FlexDirection":
         """Direction. Defines the `Direction` property."""
-        return _enum(FlexDirection, _get_i64(self.handle, 223))
+        return _enum_value(FlexDirection, _get_i64(self.handle, 223))
 
     @direction.setter
     def direction(self, value: "FlexDirection") -> None:
@@ -8168,7 +8168,7 @@ class FlexPanel(Panel):
     @property
     def justify_content(self) -> "FlexJustifyContent":
         """JustifyContent. Defines the `JustifyContent` property."""
-        return _enum(FlexJustifyContent, _get_i64(self.handle, 493))
+        return _enum_value(FlexJustifyContent, _get_i64(self.handle, 493))
 
     @justify_content.setter
     def justify_content(self, value: "FlexJustifyContent") -> None:
@@ -8186,7 +8186,7 @@ class FlexPanel(Panel):
     @property
     def wrap(self) -> "FlexWrap":
         """Wrap. Defines the `Wrap` property."""
-        return _enum(FlexWrap, _get_i64(self.handle, 1066))
+        return _enum_value(FlexWrap, _get_i64(self.handle, 1066))
 
     @wrap.setter
     def wrap(self, value: "FlexWrap") -> None:
@@ -8261,7 +8261,7 @@ class PopupFlyoutBase(FlyoutBase):
     @property
     def placement(self) -> "PlacementMode":
         """Placement. Defines the `Placement` property."""
-        return _enum(PlacementMode, _get_i64(self.handle, 654))
+        return _enum_value(PlacementMode, _get_i64(self.handle, 654))
 
     @placement.setter
     def placement(self, value: "PlacementMode") -> None:
@@ -8297,7 +8297,7 @@ class PopupFlyoutBase(FlyoutBase):
     @property
     def show_mode(self) -> "FlyoutShowMode":
         """ShowMode. Defines the `ShowMode` property."""
-        return _enum(FlyoutShowMode, _get_i64(self.handle, 809))
+        return _enum_value(FlyoutShowMode, _get_i64(self.handle, 809))
 
     @show_mode.setter
     def show_mode(self, value: "FlyoutShowMode") -> None:
@@ -8455,7 +8455,7 @@ class FontIconSource(IconSource):
     @property
     def font_style(self) -> "FontStyle":
         """FontStyle. Defines the `FontStyle` property."""
-        return _enum(FontStyle, _get_i64(self.handle, 305))
+        return _enum_value(FontStyle, _get_i64(self.handle, 305))
 
     @font_style.setter
     def font_style(self, value: "FontStyle") -> None:
@@ -8607,7 +8607,7 @@ class FramePage(UserControl):
         """NavigationCacheMode. Defines the `NavigationCacheMode` property: whether the frame keeps
         the page to show it again. `Disabled` by default.
         """
-        return _enum(NavigationCacheMode, _get_i64(self.handle, 582))
+        return _enum_value(NavigationCacheMode, _get_i64(self.handle, 582))
 
     @navigation_cache_mode.setter
     def navigation_cache_mode(self, value: "NavigationCacheMode") -> None:
@@ -8657,7 +8657,7 @@ class GeometryGroup(Geometry):
     @property
     def fill_rule(self) -> "FillRule":
         """FillRule."""
-        return _enum(FillRule, _get_i64(self.handle, 282))
+        return _enum_value(FillRule, _get_i64(self.handle, 282))
 
     @fill_rule.setter
     def fill_rule(self, value: "FillRule") -> None:
@@ -8840,7 +8840,7 @@ class Thumb(TemplatedControl):
     @property
     def drag_start_policy(self) -> "ThumbDragStartPolicy":
         """DragStartPolicy. Optional press policy. Defaults to the unchanged native behavior."""
-        return _enum(ThumbDragStartPolicy, _get_i64(self.handle, 238))
+        return _enum_value(ThumbDragStartPolicy, _get_i64(self.handle, 238))
 
     @drag_start_policy.setter
     def drag_start_policy(self, value: "ThumbDragStartPolicy") -> None:
@@ -8894,7 +8894,7 @@ class GridSplitter(Thumb):
     @property
     def resize_behavior(self) -> "GridResizeBehavior":
         """ResizeBehavior. Defines the `ResizeBehavior` property."""
-        return _enum(GridResizeBehavior, _get_i64(self.handle, 727))
+        return _enum_value(GridResizeBehavior, _get_i64(self.handle, 727))
 
     @resize_behavior.setter
     def resize_behavior(self, value: "GridResizeBehavior") -> None:
@@ -8903,7 +8903,7 @@ class GridSplitter(Thumb):
     @property
     def resize_direction(self) -> "GridResizeDirection":
         """ResizeDirection. Defines the `ResizeDirection` property."""
-        return _enum(GridResizeDirection, _get_i64(self.handle, 728))
+        return _enum_value(GridResizeDirection, _get_i64(self.handle, 728))
 
     @resize_direction.setter
     def resize_direction(self, value: "GridResizeDirection") -> None:
@@ -9012,7 +9012,7 @@ class ListViewBase(SelectingItemsControl):
         """IncrementalLoadingTrigger. Defines the `IncrementalLoadingTrigger` property. Accepted;
         incremental loading is not ported.
         """
-        return _enum(IncrementalLoadingTrigger, _get_i64(self.handle, 369))
+        return _enum_value(IncrementalLoadingTrigger, _get_i64(self.handle, 369))
 
     @incremental_loading_trigger.setter
     def incremental_loading_trigger(self, value: "IncrementalLoadingTrigger") -> None:
@@ -9052,7 +9052,7 @@ class ListViewBase(SelectingItemsControl):
     @property
     def reorder_mode(self) -> "ListViewReorderMode":
         """ReorderMode. Defines the `ReorderMode` property. Accepted; reordering is not ported."""
-        return _enum(ListViewReorderMode, _get_i64(self.handle, 721))
+        return _enum_value(ListViewReorderMode, _get_i64(self.handle, 721))
 
     @reorder_mode.setter
     def reorder_mode(self, value: "ListViewReorderMode") -> None:
@@ -9061,7 +9061,7 @@ class ListViewBase(SelectingItemsControl):
     @property
     def selection_mode(self) -> "ListViewSelectionMode":
         """SelectionMode. Defines the `SelectionMode` property (WinUI's `ListViewSelectionMode`)."""
-        return _enum(ListViewSelectionMode, _get_i64(self.handle, 793))
+        return _enum_value(ListViewSelectionMode, _get_i64(self.handle, 793))
 
     @selection_mode.setter
     def selection_mode(self, value: "ListViewSelectionMode") -> None:
@@ -9255,7 +9255,7 @@ class Hyperlink(Span):
     @property
     def underline_style(self) -> "UnderlineStyle":
         """UnderlineStyle."""
-        return _enum(UnderlineStyle, _get_i64(self.handle, 1022))
+        return _enum_value(UnderlineStyle, _get_i64(self.handle, 1022))
 
     @underline_style.setter
     def underline_style(self, value: "UnderlineStyle") -> None:
@@ -9306,7 +9306,7 @@ class Image(Control):
     @property
     def blend_mode(self) -> "BitmapBlendingMode":
         """BlendMode. Defines the `BlendMode` property."""
-        return _enum(BitmapBlendingMode, _get_i64(self.handle, 82))
+        return _enum_value(BitmapBlendingMode, _get_i64(self.handle, 82))
 
     @blend_mode.setter
     def blend_mode(self, value: "BitmapBlendingMode") -> None:
@@ -9324,7 +9324,7 @@ class Image(Control):
     @property
     def stretch(self) -> "Stretch":
         """Stretch. Defines the `Stretch` property."""
-        return _enum(Stretch, _get_i64(self.handle, 838))
+        return _enum_value(Stretch, _get_i64(self.handle, 838))
 
     @stretch.setter
     def stretch(self, value: "Stretch") -> None:
@@ -9333,7 +9333,7 @@ class Image(Control):
     @property
     def stretch_direction(self) -> "StretchDirection":
         """StretchDirection. Defines the `StretchDirection` property."""
-        return _enum(StretchDirection, _get_i64(self.handle, 839))
+        return _enum_value(StretchDirection, _get_i64(self.handle, 839))
 
     @stretch_direction.setter
     def stretch_direction(self, value: "StretchDirection") -> None:
@@ -9596,7 +9596,7 @@ class InfoBar(ContentControl):
         """Severity. Defines the `Severity` property: the kind of the message, which selects its
         icon and colours. `Informational` by default.
         """
-        return _enum(InfoBarSeverity, _get_i64(self.handle, 797))
+        return _enum_value(InfoBarSeverity, _get_i64(self.handle, 797))
 
     @severity.setter
     def severity(self, value: "InfoBarSeverity") -> None:
@@ -9738,7 +9738,7 @@ class InputPaneAwareDecorator(Decorator):
     @property
     def behavior(self) -> "InputPaneAwareBehavior":
         """Behavior. Defines the `Behavior` property."""
-        return _enum(InputPaneAwareBehavior, _get_i64(self.handle, 79))
+        return _enum_value(InputPaneAwareBehavior, _get_i64(self.handle, 79))
 
     @behavior.setter
     def behavior(self, value: "InputPaneAwareBehavior") -> None:
@@ -9765,7 +9765,7 @@ class InputScopeName(FerroObject):
     @property
     def name_value(self) -> "InputScopeNameValue":
         """NameValue."""
-        return _enum(InputScopeNameValue, _get_i64(self.handle, 576))
+        return _enum_value(InputScopeNameValue, _get_i64(self.handle, 576))
 
     @name_value.setter
     def name_value(self, value: "InputScopeNameValue") -> None:
@@ -9899,7 +9899,7 @@ class VirtualizingStackPanel(VirtualizingPanel):
     @property
     def orientation(self) -> "Orientation":
         """Orientation. Defines the `Orientation` property."""
-        return _enum(Orientation, _get_i64(self.handle, 614))
+        return _enum_value(Orientation, _get_i64(self.handle, 614))
 
     @orientation.setter
     def orientation(self, value: "Orientation") -> None:
@@ -9943,7 +9943,7 @@ class ItemsStackPanel(VirtualizingStackPanel):
     @property
     def group_header_placement(self) -> "GroupHeaderPlacement":
         """GroupHeaderPlacement. Defines the `GroupHeaderPlacement` property. Accepted."""
-        return _enum(GroupHeaderPlacement, _get_i64(self.handle, 333))
+        return _enum_value(GroupHeaderPlacement, _get_i64(self.handle, 333))
 
     @group_header_placement.setter
     def group_header_placement(self, value: "GroupHeaderPlacement") -> None:
@@ -9961,7 +9961,7 @@ class ItemsStackPanel(VirtualizingStackPanel):
     @property
     def items_updating_scroll_mode(self) -> "ItemsUpdatingScrollMode":
         """ItemsUpdatingScrollMode. Defines the `ItemsUpdatingScrollMode` property."""
-        return _enum(ItemsUpdatingScrollMode, _get_i64(self.handle, 492))
+        return _enum_value(ItemsUpdatingScrollMode, _get_i64(self.handle, 492))
 
     @items_updating_scroll_mode.setter
     def items_updating_scroll_mode(self, value: "ItemsUpdatingScrollMode") -> None:
@@ -10007,7 +10007,7 @@ class WrapPanel(Panel):
     @property
     def items_alignment(self) -> "WrapPanelItemsAlignment":
         """ItemsAlignment. Defines the `ItemsAlignment` property."""
-        return _enum(WrapPanelItemsAlignment, _get_i64(self.handle, 488))
+        return _enum_value(WrapPanelItemsAlignment, _get_i64(self.handle, 488))
 
     @items_alignment.setter
     def items_alignment(self, value: "WrapPanelItemsAlignment") -> None:
@@ -10016,7 +10016,7 @@ class WrapPanel(Panel):
     @property
     def items_stretch(self) -> "WrapPanelItemsStretch":
         """ItemsStretch. Defines the `ItemsStretch` property."""
-        return _enum(WrapPanelItemsStretch, _get_i64(self.handle, 491))
+        return _enum_value(WrapPanelItemsStretch, _get_i64(self.handle, 491))
 
     @items_stretch.setter
     def items_stretch(self, value: "WrapPanelItemsStretch") -> None:
@@ -10034,7 +10034,7 @@ class WrapPanel(Panel):
     @property
     def orientation(self) -> "Orientation":
         """Orientation. Defines the `Orientation` property."""
-        return _enum(Orientation, _get_i64(self.handle, 614))
+        return _enum_value(Orientation, _get_i64(self.handle, 614))
 
     @orientation.setter
     def orientation(self, value: "Orientation") -> None:
@@ -10455,7 +10455,7 @@ class TextBox(TemplatedControl):
     @property
     def horizontal_content_alignment(self) -> "HorizontalAlignment":
         """HorizontalContentAlignment. Defines the `HorizontalContentAlignment` property."""
-        return _enum(HorizontalAlignment, _get_i64(self.handle, 352))
+        return _enum_value(HorizontalAlignment, _get_i64(self.handle, 352))
 
     @horizontal_content_alignment.setter
     def horizontal_content_alignment(self, value: "HorizontalAlignment") -> None:
@@ -10644,7 +10644,7 @@ class TextBox(TemplatedControl):
     @staticmethod
     def get_text_alignment(target: "FerroObject") -> "TextAlignment":
         """TextBox.TextAlignment (attached). Defines the `TextAlignment` property."""
-        return _enum(TextAlignment, _get_i64(target.handle, 892))
+        return _enum_value(TextAlignment, _get_i64(target.handle, 892))
 
     @staticmethod
     def set_text_alignment(target: "FerroObject", value: "TextAlignment") -> None:
@@ -10653,7 +10653,7 @@ class TextBox(TemplatedControl):
     @staticmethod
     def get_text_wrapping(target: "FerroObject") -> "TextWrapping":
         """TextBox.TextWrapping (attached). Defines the `TextWrapping` property."""
-        return _enum(TextWrapping, _get_i64(target.handle, 893))
+        return _enum_value(TextWrapping, _get_i64(target.handle, 893))
 
     @staticmethod
     def set_text_wrapping(target: "FerroObject", value: "TextWrapping") -> None:
@@ -10702,7 +10702,7 @@ class TextBox(TemplatedControl):
     @property
     def vertical_content_alignment(self) -> "VerticalAlignment":
         """VerticalContentAlignment. Defines the `VerticalContentAlignment` property."""
-        return _enum(VerticalAlignment, _get_i64(self.handle, 1038))
+        return _enum_value(VerticalAlignment, _get_i64(self.handle, 1038))
 
     @vertical_content_alignment.setter
     def vertical_content_alignment(self, value: "VerticalAlignment") -> None:
@@ -10979,7 +10979,7 @@ class MenuItem(HeaderedSelectingItemsControl):
     @property
     def toggle_type(self) -> "MenuItemToggleType":
         """ToggleType. Defines the `ToggleType` property."""
-        return _enum(MenuItemToggleType, _get_i64(self.handle, 949))
+        return _enum_value(MenuItemToggleType, _get_i64(self.handle, 949))
 
     @toggle_type.setter
     def toggle_type(self, value: "MenuItemToggleType") -> None:
@@ -11026,7 +11026,7 @@ class MicaBackdrop(SystemBackdrop):
     @property
     def kind(self) -> "MicaKind":
         """Kind. `Kind` (default `Base`)."""
-        return _enum(MicaKind, _get_i64(self.handle, 501))
+        return _enum_value(MicaKind, _get_i64(self.handle, 501))
 
     @kind.setter
     def kind(self, value: "MicaKind") -> None:
@@ -11193,7 +11193,7 @@ class NativeMenuItem(NativeMenuItemBase):
     @property
     def toggle_type(self) -> "MenuItemToggleType":
         """ToggleType. Defines the `ToggleType` property."""
-        return _enum(MenuItemToggleType, _get_i64(self.handle, 949))
+        return _enum_value(MenuItemToggleType, _get_i64(self.handle, 949))
 
     @toggle_type.setter
     def toggle_type(self, value: "MenuItemToggleType") -> None:
@@ -11328,7 +11328,7 @@ class NavigationPage(MultiPage):
         """NavigationPage.BarLayoutBehavior (attached). Defines the `BarLayoutBehavior` attached
         property.
         """
-        return _enum(BarLayoutBehavior, _get_i64(target.handle, 585))
+        return _enum_value(BarLayoutBehavior, _get_i64(target.handle, 585))
 
     @staticmethod
     def set_bar_layout_behavior(target: "FerroObject", value: "BarLayoutBehavior") -> None:
@@ -11475,7 +11475,7 @@ class NavigationView(ContentControl):
     @property
     def display_mode(self) -> "NavigationViewDisplayMode":
         """DisplayMode. Defines the `DisplayMode` property: the display mode (read-only)."""
-        return _enum(NavigationViewDisplayMode, _get_i64(self.handle, 231))
+        return _enum_value(NavigationViewDisplayMode, _get_i64(self.handle, 231))
 
     @property
     def expanded_mode_threshold_width(self) -> float:
@@ -11524,7 +11524,7 @@ class NavigationView(ContentControl):
     @property
     def is_back_button_visible(self) -> "NavigationViewBackButtonVisible":
         """IsBackButtonVisible. Defines the `IsBackButtonVisible` property. `Auto` by default."""
-        return _enum(NavigationViewBackButtonVisible, _get_i64(self.handle, 393))
+        return _enum_value(NavigationViewBackButtonVisible, _get_i64(self.handle, 393))
 
     @is_back_button_visible.setter
     def is_back_button_visible(self, value: "NavigationViewBackButtonVisible") -> None:
@@ -11631,7 +11631,7 @@ class NavigationView(ContentControl):
     @property
     def pane_display_mode(self) -> "NavigationViewPaneDisplayMode":
         """PaneDisplayMode. Defines the `PaneDisplayMode` property. `Auto` by default."""
-        return _enum(NavigationViewPaneDisplayMode, _get_i64(self.handle, 631))
+        return _enum_value(NavigationViewPaneDisplayMode, _get_i64(self.handle, 631))
 
     @pane_display_mode.setter
     def pane_display_mode(self, value: "NavigationViewPaneDisplayMode") -> None:
@@ -11699,7 +11699,7 @@ class NavigationView(ContentControl):
         """SelectionFollowsFocus. Defines the `SelectionFollowsFocus` property. `Disabled` by
         default.
         """
-        return _enum(NavigationViewSelectionFollowsFocus, _get_i64(self.handle, 789))
+        return _enum_value(NavigationViewSelectionFollowsFocus, _get_i64(self.handle, 789))
 
     @selection_follows_focus.setter
     def selection_follows_focus(self, value: "NavigationViewSelectionFollowsFocus") -> None:
@@ -12056,7 +12056,7 @@ class NotificationCard(ContentControl):
     @property
     def notification_type(self) -> "NotificationType":
         """NotificationType. Defines the `NotificationType` property."""
-        return _enum(NotificationType, _get_i64(self.handle, 597))
+        return _enum_value(NotificationType, _get_i64(self.handle, 597))
 
     @notification_type.setter
     def notification_type(self, value: "NotificationType") -> None:
@@ -12208,7 +12208,7 @@ class NumberBox(TemplatedControl):
         """SpinButtonPlacementMode. Defines the `SpinButtonPlacementMode` property. `Hidden` by
         default.
         """
-        return _enum(NumberBoxSpinButtonPlacementMode, _get_i64(self.handle, 829))
+        return _enum_value(NumberBoxSpinButtonPlacementMode, _get_i64(self.handle, 829))
 
     @spin_button_placement_mode.setter
     def spin_button_placement_mode(self, value: "NumberBoxSpinButtonPlacementMode") -> None:
@@ -12230,7 +12230,7 @@ class NumberBox(TemplatedControl):
         """TextAlignment. Defines the `TextAlignment` property: the alignment of the text. Left by
         default.
         """
-        return _enum(TextAlignment, _get_i64(self.handle, 881))
+        return _enum_value(TextAlignment, _get_i64(self.handle, 881))
 
     @text_alignment.setter
     def text_alignment(self, value: "TextAlignment") -> None:
@@ -12241,7 +12241,7 @@ class NumberBox(TemplatedControl):
         """ValidationMode. Defines the `ValidationMode` property. `InvalidInputOverwritten` by
         default.
         """
-        return _enum(NumberBoxValidationMode, _get_i64(self.handle, 1034))
+        return _enum_value(NumberBoxValidationMode, _get_i64(self.handle, 1034))
 
     @validation_mode.setter
     def validation_mode(self, value: "NumberBoxValidationMode") -> None:
@@ -12304,7 +12304,7 @@ class NumericUpDown(TemplatedControl):
     @property
     def button_spinner_location(self) -> "Location":
         """ButtonSpinnerLocation. Defines the `ButtonSpinnerLocation` property."""
-        return _enum(Location, _get_i64(self.handle, 95))
+        return _enum_value(Location, _get_i64(self.handle, 95))
 
     @button_spinner_location.setter
     def button_spinner_location(self, value: "Location") -> None:
@@ -12331,7 +12331,7 @@ class NumericUpDown(TemplatedControl):
     @property
     def horizontal_content_alignment(self) -> "HorizontalAlignment":
         """HorizontalContentAlignment. Defines the `HorizontalContentAlignment` property."""
-        return _enum(HorizontalAlignment, _get_i64(self.handle, 352))
+        return _enum_value(HorizontalAlignment, _get_i64(self.handle, 352))
 
     @horizontal_content_alignment.setter
     def horizontal_content_alignment(self, value: "HorizontalAlignment") -> None:
@@ -12435,7 +12435,7 @@ class NumericUpDown(TemplatedControl):
     @staticmethod
     def get_text_alignment(target: "FerroObject") -> "TextAlignment":
         """NumericUpDown.TextAlignment (attached). Defines the `TextAlignment` property."""
-        return _enum(TextAlignment, _get_i64(target.handle, 602))
+        return _enum_value(TextAlignment, _get_i64(target.handle, 602))
 
     @staticmethod
     def set_text_alignment(target: "FerroObject", value: "TextAlignment") -> None:
@@ -12498,7 +12498,7 @@ class NumericUpDown(TemplatedControl):
     @property
     def vertical_content_alignment(self) -> "VerticalAlignment":
         """VerticalContentAlignment. Defines the `VerticalContentAlignment` property."""
-        return _enum(VerticalAlignment, _get_i64(self.handle, 1038))
+        return _enum_value(VerticalAlignment, _get_i64(self.handle, 1038))
 
     @vertical_content_alignment.setter
     def vertical_content_alignment(self, value: "VerticalAlignment") -> None:
@@ -12628,7 +12628,7 @@ class PagerControl(TemplatedControl):
         """DisplayMode. Defines the `DisplayMode` property: how the pages are shown. `Auto` by
         default.
         """
-        return _enum(PagerControlDisplayMode, _get_i64(self.handle, 231))
+        return _enum_value(PagerControlDisplayMode, _get_i64(self.handle, 231))
 
     @display_mode.setter
     def display_mode(self, value: "PagerControlDisplayMode") -> None:
@@ -12650,7 +12650,7 @@ class PagerControl(TemplatedControl):
         """FirstButtonVisibility. Defines the `FirstButtonVisibility` property: when the button to
         the first page is shown.
         """
-        return _enum(PagerControlButtonVisibility, _get_i64(self.handle, 286))
+        return _enum_value(PagerControlButtonVisibility, _get_i64(self.handle, 286))
 
     @first_button_visibility.setter
     def first_button_visibility(self, value: "PagerControlButtonVisibility") -> None:
@@ -12672,7 +12672,7 @@ class PagerControl(TemplatedControl):
         """LastButtonVisibility. Defines the `LastButtonVisibility` property: when the button to
         the last page is shown.
         """
-        return _enum(PagerControlButtonVisibility, _get_i64(self.handle, 510))
+        return _enum_value(PagerControlButtonVisibility, _get_i64(self.handle, 510))
 
     @last_button_visibility.setter
     def last_button_visibility(self, value: "PagerControlButtonVisibility") -> None:
@@ -12694,7 +12694,7 @@ class PagerControl(TemplatedControl):
         """NextButtonVisibility. Defines the `NextButtonVisibility` property: when the button to
         the next page is shown.
         """
-        return _enum(PagerControlButtonVisibility, _get_i64(self.handle, 595))
+        return _enum_value(PagerControlButtonVisibility, _get_i64(self.handle, 595))
 
     @next_button_visibility.setter
     def next_button_visibility(self, value: "PagerControlButtonVisibility") -> None:
@@ -12738,7 +12738,7 @@ class PagerControl(TemplatedControl):
         """PreviousButtonVisibility. Defines the `PreviousButtonVisibility` property: when the
         button to the previous page is shown.
         """
-        return _enum(PagerControlButtonVisibility, _get_i64(self.handle, 682))
+        return _enum_value(PagerControlButtonVisibility, _get_i64(self.handle, 682))
 
     @previous_button_visibility.setter
     def previous_button_visibility(self, value: "PagerControlButtonVisibility") -> None:
@@ -12842,7 +12842,7 @@ class Paragraph(Block):
     @property
     def line_spacing_rule(self) -> "LineSpacingRule":
         """LineSpacingRule."""
-        return _enum(LineSpacingRule, _get_i64(self.handle, 525))
+        return _enum_value(LineSpacingRule, _get_i64(self.handle, 525))
 
     @line_spacing_rule.setter
     def line_spacing_rule(self, value: "LineSpacingRule") -> None:
@@ -12962,7 +12962,7 @@ class PathGeometry(StreamGeometry):
     @property
     def fill_rule(self) -> "FillRule":
         """FillRule."""
-        return _enum(FillRule, _get_i64(self.handle, 282))
+        return _enum_value(FillRule, _get_i64(self.handle, 282))
 
     @fill_rule.setter
     def fill_rule(self, value: "FillRule") -> None:
@@ -13021,7 +13021,7 @@ class Pen(FerroObject):
     @property
     def line_cap(self) -> "PenLineCap":
         """LineCap."""
-        return _enum(PenLineCap, _get_i64(self.handle, 521))
+        return _enum_value(PenLineCap, _get_i64(self.handle, 521))
 
     @line_cap.setter
     def line_cap(self, value: "PenLineCap") -> None:
@@ -13030,7 +13030,7 @@ class Pen(FerroObject):
     @property
     def line_join(self) -> "PenLineJoin":
         """LineJoin."""
-        return _enum(PenLineJoin, _get_i64(self.handle, 523))
+        return _enum_value(PenLineJoin, _get_i64(self.handle, 523))
 
     @line_join.setter
     def line_join(self, value: "PenLineJoin") -> None:
@@ -13263,7 +13263,7 @@ class PipsPager(TemplatedControl):
     @property
     def next_button_visibility(self) -> "PipsPagerButtonVisibility":
         """NextButtonVisibility. Defines the `NextButtonVisibility` property."""
-        return _enum(PipsPagerButtonVisibility, _get_i64(self.handle, 595))
+        return _enum_value(PipsPagerButtonVisibility, _get_i64(self.handle, 595))
 
     @next_button_visibility.setter
     def next_button_visibility(self, value: "PipsPagerButtonVisibility") -> None:
@@ -13281,7 +13281,7 @@ class PipsPager(TemplatedControl):
     @property
     def orientation(self) -> "Orientation":
         """Orientation. Defines the `Orientation` property."""
-        return _enum(Orientation, _get_i64(self.handle, 614))
+        return _enum_value(Orientation, _get_i64(self.handle, 614))
 
     @orientation.setter
     def orientation(self, value: "Orientation") -> None:
@@ -13299,7 +13299,7 @@ class PipsPager(TemplatedControl):
     @property
     def previous_button_visibility(self) -> "PipsPagerButtonVisibility":
         """PreviousButtonVisibility. Defines the `PreviousButtonVisibility` property."""
-        return _enum(PipsPagerButtonVisibility, _get_i64(self.handle, 682))
+        return _enum_value(PipsPagerButtonVisibility, _get_i64(self.handle, 682))
 
     @previous_button_visibility.setter
     def previous_button_visibility(self, value: "PipsPagerButtonVisibility") -> None:
@@ -13322,7 +13322,7 @@ class PipsPager(TemplatedControl):
     @property
     def wrap_mode(self) -> "PipsPagerWrapMode":
         """WrapMode. Defines the `WrapMode` property."""
-        return _enum(PipsPagerWrapMode, _get_i64(self.handle, 1067))
+        return _enum_value(PipsPagerWrapMode, _get_i64(self.handle, 1067))
 
     @wrap_mode.setter
     def wrap_mode(self, value: "PipsPagerWrapMode") -> None:
@@ -13374,7 +13374,7 @@ class Pivot(SelectingItemsControl):
     @property
     def header_focus_visual_placement(self) -> "PivotHeaderFocusVisualPlacement":
         """HeaderFocusVisualPlacement. Defines the `HeaderFocusVisualPlacement` property."""
-        return _enum(PivotHeaderFocusVisualPlacement, _get_i64(self.handle, 345))
+        return _enum_value(PivotHeaderFocusVisualPlacement, _get_i64(self.handle, 345))
 
     @header_focus_visual_placement.setter
     def header_focus_visual_placement(self, value: "PivotHeaderFocusVisualPlacement") -> None:
@@ -13424,7 +13424,7 @@ class Pivot(SelectingItemsControl):
         """Pivot.SlideInAnimationGroup (attached). Defines the attached `SlideInAnimationGroup`
         property of the elements of a pivot item.
         """
-        return _enum(PivotSlideInAnimationGroup, _get_i64(target.handle, 648))
+        return _enum_value(PivotSlideInAnimationGroup, _get_i64(target.handle, 648))
 
     @staticmethod
     def set_slide_in_animation_group(target: "FerroObject", value: "PivotSlideInAnimationGroup") -> None:
@@ -13696,7 +13696,7 @@ class Polygon(Shape):
     @property
     def fill_rule(self) -> "FillRule":
         """FillRule. Defines the `FillRule` property."""
-        return _enum(FillRule, _get_i64(self.handle, 282))
+        return _enum_value(FillRule, _get_i64(self.handle, 282))
 
     @fill_rule.setter
     def fill_rule(self, value: "FillRule") -> None:
@@ -13721,7 +13721,7 @@ class Polyline(Shape):
     @property
     def fill_rule(self) -> "FillRule":
         """FillRule. Defines the `FillRule` property."""
-        return _enum(FillRule, _get_i64(self.handle, 282))
+        return _enum_value(FillRule, _get_i64(self.handle, 282))
 
     @fill_rule.setter
     def fill_rule(self, value: "FillRule") -> None:
@@ -13848,7 +13848,7 @@ class Popup(Control):
     @property
     def placement(self) -> "PlacementMode":
         """Placement. Defines the `Placement` property."""
-        return _enum(PlacementMode, _get_i64(self.handle, 654))
+        return _enum_value(PlacementMode, _get_i64(self.handle, 654))
 
     @placement.setter
     def placement(self, value: "PlacementMode") -> None:
@@ -14138,7 +14138,7 @@ class ProgressBar(RangeBase):
     @property
     def orientation(self) -> "Orientation":
         """Orientation. Defines the `Orientation` property."""
-        return _enum(Orientation, _get_i64(self.handle, 614))
+        return _enum_value(Orientation, _get_i64(self.handle, 614))
 
     @orientation.setter
     def orientation(self, value: "Orientation") -> None:
@@ -14412,7 +14412,7 @@ class PullGestureRecognizer(GestureRecognizer):
     @property
     def pull_direction(self) -> "PullDirection":
         """PullDirection. Defines the `PullDirection` property."""
-        return _enum(PullDirection, _get_i64(self.handle, 692))
+        return _enum_value(PullDirection, _get_i64(self.handle, 692))
 
     @pull_direction.setter
     def pull_direction(self, value: "PullDirection") -> None:
@@ -14963,7 +14963,7 @@ class RefreshContainer(ContentControl):
     @property
     def pull_direction(self) -> "PullDirection":
         """PullDirection. Defines the `PullDirection` property."""
-        return _enum(PullDirection, _get_i64(self.handle, 692))
+        return _enum_value(PullDirection, _get_i64(self.handle, 692))
 
     @pull_direction.setter
     def pull_direction(self, value: "PullDirection") -> None:
@@ -15019,7 +15019,7 @@ class RefreshInfoProvider(Interactive):
     @property
     def pull_direction(self) -> "PullDirection":
         """PullDirection."""
-        return _enum(PullDirection, _get_i64(self.handle, 692))
+        return _enum_value(PullDirection, _get_i64(self.handle, 692))
 
     @pull_direction.setter
     def pull_direction(self, value: "PullDirection") -> None:
@@ -15056,7 +15056,7 @@ class RefreshVisualizer(ContentControl):
     @property
     def orientation(self) -> "RefreshVisualizerOrientation":
         """Orientation. Defines the `Orientation` property."""
-        return _enum(RefreshVisualizerOrientation, _get_i64(self.handle, 614))
+        return _enum_value(RefreshVisualizerOrientation, _get_i64(self.handle, 614))
 
     @orientation.setter
     def orientation(self, value: "RefreshVisualizerOrientation") -> None:
@@ -15065,7 +15065,7 @@ class RefreshVisualizer(ContentControl):
     @property
     def refresh_visualizer_state(self) -> "RefreshVisualizerState":
         """RefreshVisualizerState. Defines the `RefreshVisualizerState` property."""
-        return _enum(RefreshVisualizerState, _get_i64(self.handle, 700))
+        return _enum_value(RefreshVisualizerState, _get_i64(self.handle, 700))
 
     def on_refresh_requested(self, handler) -> Subscription:
         """RefreshRequested: `handler(sender)`, the sender valid for the call. Defines the
@@ -15343,7 +15343,7 @@ class RevealBrush(XamlCompositionBrushBase):
         """RevealBrush.State (attached). `State` (attached): the Reveal state of an element, which
         drives its hover and press lights.
         """
-        return _enum(RevealBrushState, _get_i64(target.handle, 730))
+        return _enum_value(RevealBrushState, _get_i64(target.handle, 730))
 
     @staticmethod
     def set_state(target: "FerroObject", value: "RevealBrushState") -> None:
@@ -15354,7 +15354,7 @@ class RevealBrush(XamlCompositionBrushBase):
         """TargetTheme. `TargetTheme` (default light): the theme the brush is drawn for; the border
         light of the light theme darkens.
         """
-        return _enum(ApplicationTheme, _get_i64(self.handle, 875))
+        return _enum_value(ApplicationTheme, _get_i64(self.handle, 875))
 
     @target_theme.setter
     def target_theme(self, value: "ApplicationTheme") -> None:
@@ -15450,7 +15450,7 @@ class StackPanel(Panel):
     @property
     def orientation(self) -> "Orientation":
         """Orientation. Defines the `Orientation` property."""
-        return _enum(Orientation, _get_i64(self.handle, 614))
+        return _enum_value(Orientation, _get_i64(self.handle, 614))
 
     @orientation.setter
     def orientation(self, value: "Orientation") -> None:
@@ -15581,7 +15581,7 @@ class RichEditBox(TemplatedControl):
     @property
     def character_casing(self) -> "RichEditCharacterCasing":
         """CharacterCasing."""
-        return _enum(RichEditCharacterCasing, _get_i64(self.handle, 137))
+        return _enum_value(RichEditCharacterCasing, _get_i64(self.handle, 137))
 
     @character_casing.setter
     def character_casing(self, value: "RichEditCharacterCasing") -> None:
@@ -15590,7 +15590,7 @@ class RichEditBox(TemplatedControl):
     @property
     def clipboard_copy_format(self) -> "RichEditClipboardFormat":
         """ClipboardCopyFormat."""
-        return _enum(RichEditClipboardFormat, _get_i64(self.handle, 147))
+        return _enum_value(RichEditClipboardFormat, _get_i64(self.handle, 147))
 
     @clipboard_copy_format.setter
     def clipboard_copy_format(self, value: "RichEditClipboardFormat") -> None:
@@ -15725,7 +15725,7 @@ class RichEditBox(TemplatedControl):
     @property
     def line_stacking_strategy(self) -> "LineStackingStrategy":
         """LineStackingStrategy."""
-        return _enum(LineStackingStrategy, _get_i64(self.handle, 526))
+        return _enum_value(LineStackingStrategy, _get_i64(self.handle, 526))
 
     @line_stacking_strategy.setter
     def line_stacking_strategy(self, value: "LineStackingStrategy") -> None:
@@ -15835,7 +15835,7 @@ class RichEditBox(TemplatedControl):
     @property
     def text_alignment(self) -> "TextAlignment":
         """TextAlignment."""
-        return _enum(TextAlignment, _get_i64(self.handle, 881))
+        return _enum_value(TextAlignment, _get_i64(self.handle, 881))
 
     @text_alignment.setter
     def text_alignment(self, value: "TextAlignment") -> None:
@@ -15862,7 +15862,7 @@ class RichEditBox(TemplatedControl):
     @property
     def text_wrapping(self) -> "TextWrapping":
         """TextWrapping."""
-        return _enum(TextWrapping, _get_i64(self.handle, 929))
+        return _enum_value(TextWrapping, _get_i64(self.handle, 929))
 
     @text_wrapping.setter
     def text_wrapping(self, value: "TextWrapping") -> None:
@@ -15998,7 +15998,7 @@ class RichTextBlock(Control):
     @property
     def font_stretch(self) -> "FontStretch":
         """FontStretch."""
-        return _enum(FontStretch, _get_i64(self.handle, 304))
+        return _enum_value(FontStretch, _get_i64(self.handle, 304))
 
     @font_stretch.setter
     def font_stretch(self, value: "FontStretch") -> None:
@@ -16007,7 +16007,7 @@ class RichTextBlock(Control):
     @property
     def font_style(self) -> "FontStyle":
         """FontStyle."""
-        return _enum(FontStyle, _get_i64(self.handle, 305))
+        return _enum_value(FontStyle, _get_i64(self.handle, 305))
 
     @font_style.setter
     def font_style(self, value: "FontStyle") -> None:
@@ -16071,7 +16071,7 @@ class RichTextBlock(Control):
     @property
     def line_stacking_strategy(self) -> "LineStackingStrategy":
         """LineStackingStrategy."""
-        return _enum(LineStackingStrategy, _get_i64(self.handle, 526))
+        return _enum_value(LineStackingStrategy, _get_i64(self.handle, 526))
 
     @line_stacking_strategy.setter
     def line_stacking_strategy(self, value: "LineStackingStrategy") -> None:
@@ -16160,7 +16160,7 @@ class RichTextBlock(Control):
     @property
     def text_alignment(self) -> "TextAlignment":
         """TextAlignment."""
-        return _enum(TextAlignment, _get_i64(self.handle, 881))
+        return _enum_value(TextAlignment, _get_i64(self.handle, 881))
 
     @text_alignment.setter
     def text_alignment(self, value: "TextAlignment") -> None:
@@ -16187,7 +16187,7 @@ class RichTextBlock(Control):
     @property
     def text_line_bounds(self) -> "TextLineBounds":
         """TextLineBounds."""
-        return _enum(TextLineBounds, _get_i64(self.handle, 917))
+        return _enum_value(TextLineBounds, _get_i64(self.handle, 917))
 
     @text_line_bounds.setter
     def text_line_bounds(self, value: "TextLineBounds") -> None:
@@ -16196,7 +16196,7 @@ class RichTextBlock(Control):
     @property
     def text_wrapping(self) -> "TextWrapping":
         """TextWrapping."""
-        return _enum(TextWrapping, _get_i64(self.handle, 929))
+        return _enum_value(TextWrapping, _get_i64(self.handle, 929))
 
     @text_wrapping.setter
     def text_wrapping(self, value: "TextWrapping") -> None:
@@ -16485,7 +16485,7 @@ class ScrollBar(RangeBase):
     @property
     def orientation(self) -> "Orientation":
         """Orientation. Defines the `Orientation` property."""
-        return _enum(Orientation, _get_i64(self.handle, 614))
+        return _enum_value(Orientation, _get_i64(self.handle, 614))
 
     @orientation.setter
     def orientation(self, value: "Orientation") -> None:
@@ -16512,7 +16512,7 @@ class ScrollBar(RangeBase):
     @property
     def visibility(self) -> "ScrollBarVisibility":
         """Visibility. Defines the `Visibility` property."""
-        return _enum(ScrollBarVisibility, _get_i64(self.handle, 1046))
+        return _enum_value(ScrollBarVisibility, _get_i64(self.handle, 1046))
 
     @visibility.setter
     def visibility(self, value: "ScrollBarVisibility") -> None:
@@ -16573,7 +16573,7 @@ class ScrollContentPresenter(ContentPresenter):
         """ScrollContentPresenter.HorizontalSnapPointsAlignment (attached). Defines the
         `HorizontalSnapPointsAlignment` property.
         """
-        return _enum(SnapPointsAlignment, _get_i64(target.handle, 746))
+        return _enum_value(SnapPointsAlignment, _get_i64(target.handle, 746))
 
     @staticmethod
     def set_horizontal_snap_points_alignment(target: "FerroObject", value: "SnapPointsAlignment") -> None:
@@ -16584,7 +16584,7 @@ class ScrollContentPresenter(ContentPresenter):
         """ScrollContentPresenter.HorizontalSnapPointsType (attached). Defines the
         `HorizontalSnapPointsType` property.
         """
-        return _enum(SnapPointsType, _get_i64(target.handle, 747))
+        return _enum_value(SnapPointsType, _get_i64(target.handle, 747))
 
     @staticmethod
     def set_horizontal_snap_points_type(target: "FerroObject", value: "SnapPointsType") -> None:
@@ -16606,7 +16606,7 @@ class ScrollContentPresenter(ContentPresenter):
         """ScrollContentPresenter.VerticalSnapPointsAlignment (attached). Defines the
         `VerticalSnapPointsAlignment` property.
         """
-        return _enum(SnapPointsAlignment, _get_i64(target.handle, 749))
+        return _enum_value(SnapPointsAlignment, _get_i64(target.handle, 749))
 
     @staticmethod
     def set_vertical_snap_points_alignment(target: "FerroObject", value: "SnapPointsAlignment") -> None:
@@ -16617,7 +16617,7 @@ class ScrollContentPresenter(ContentPresenter):
         """ScrollContentPresenter.VerticalSnapPointsType (attached). Defines the
         `VerticalSnapPointsType` property.
         """
-        return _enum(SnapPointsType, _get_i64(target.handle, 750))
+        return _enum_value(SnapPointsType, _get_i64(target.handle, 750))
 
     @staticmethod
     def set_vertical_snap_points_type(target: "FerroObject", value: "SnapPointsType") -> None:
@@ -16785,7 +16785,7 @@ class ScrollViewer(ContentControl):
         """ScrollViewer.HorizontalScrollBarVisibility (attached). Defines the
         `HorizontalScrollBarVisibility` property.
         """
-        return _enum(ScrollBarVisibility, _get_i64(target.handle, 754))
+        return _enum_value(ScrollBarVisibility, _get_i64(target.handle, 754))
 
     @staticmethod
     def set_horizontal_scroll_bar_visibility(target: "FerroObject", value: "ScrollBarVisibility") -> None:
@@ -16796,7 +16796,7 @@ class ScrollViewer(ContentControl):
         """ScrollViewer.HorizontalSnapPointsAlignment (attached). Defines the
         `HorizontalSnapPointsAlignment` property.
         """
-        return _enum(SnapPointsAlignment, _get_i64(target.handle, 755))
+        return _enum_value(SnapPointsAlignment, _get_i64(target.handle, 755))
 
     @staticmethod
     def set_horizontal_snap_points_alignment(target: "FerroObject", value: "SnapPointsAlignment") -> None:
@@ -16807,7 +16807,7 @@ class ScrollViewer(ContentControl):
         """ScrollViewer.HorizontalSnapPointsType (attached). Defines the `HorizontalSnapPointsType`
         property.
         """
-        return _enum(SnapPointsType, _get_i64(target.handle, 756))
+        return _enum_value(SnapPointsType, _get_i64(target.handle, 756))
 
     @staticmethod
     def set_horizontal_snap_points_type(target: "FerroObject", value: "SnapPointsType") -> None:
@@ -16851,7 +16851,7 @@ class ScrollViewer(ContentControl):
         """ScrollViewer.VerticalScrollBarVisibility (attached). Defines the
         `VerticalScrollBarVisibility` property.
         """
-        return _enum(ScrollBarVisibility, _get_i64(target.handle, 760))
+        return _enum_value(ScrollBarVisibility, _get_i64(target.handle, 760))
 
     @staticmethod
     def set_vertical_scroll_bar_visibility(target: "FerroObject", value: "ScrollBarVisibility") -> None:
@@ -16862,7 +16862,7 @@ class ScrollViewer(ContentControl):
         """ScrollViewer.VerticalSnapPointsAlignment (attached). Defines the
         `VerticalSnapPointsAlignment` property.
         """
-        return _enum(SnapPointsAlignment, _get_i64(target.handle, 761))
+        return _enum_value(SnapPointsAlignment, _get_i64(target.handle, 761))
 
     @staticmethod
     def set_vertical_snap_points_alignment(target: "FerroObject", value: "SnapPointsAlignment") -> None:
@@ -16873,7 +16873,7 @@ class ScrollViewer(ContentControl):
         """ScrollViewer.VerticalSnapPointsType (attached). Defines the `VerticalSnapPointsType`
         property.
         """
-        return _enum(SnapPointsType, _get_i64(target.handle, 762))
+        return _enum_value(SnapPointsType, _get_i64(target.handle, 762))
 
     @staticmethod
     def set_vertical_snap_points_type(target: "FerroObject", value: "SnapPointsType") -> None:
@@ -16901,7 +16901,7 @@ class ScrollViewer(ContentControl):
         """ZoomMode. Defines the `ZoomMode` property (WinUI `ScrollViewer.ZoomMode`, not upstream):
         whether the user can zoom the content.
         """
-        return _enum(ZoomMode, _get_i64(self.handle, 1080))
+        return _enum_value(ZoomMode, _get_i64(self.handle, 1080))
 
     @zoom_mode.setter
     def zoom_mode(self, value: "ZoomMode") -> None:
@@ -16930,7 +16930,7 @@ class ScrollablePullGestureRecognizer(GestureRecognizer):
     @property
     def pull_direction(self) -> "PullDirection":
         """PullDirection. Defines the `PullDirection` property."""
-        return _enum(PullDirection, _get_i64(self.handle, 692))
+        return _enum_value(PullDirection, _get_i64(self.handle, 692))
 
     @pull_direction.setter
     def pull_direction(self, value: "PullDirection") -> None:
@@ -17163,7 +17163,7 @@ class Slider(RangeBase):
     @property
     def orientation(self) -> "Orientation":
         """Orientation. Defines the `Orientation` property."""
-        return _enum(Orientation, _get_i64(self.handle, 614))
+        return _enum_value(Orientation, _get_i64(self.handle, 614))
 
     @orientation.setter
     def orientation(self, value: "Orientation") -> None:
@@ -17172,7 +17172,7 @@ class Slider(RangeBase):
     @property
     def snaps_to(self) -> "SliderSnapsTo":
         """SnapsTo. Defines the `SnapsTo` property."""
-        return _enum(SliderSnapsTo, _get_i64(self.handle, 821))
+        return _enum_value(SliderSnapsTo, _get_i64(self.handle, 821))
 
     @snaps_to.setter
     def snaps_to(self, value: "SliderSnapsTo") -> None:
@@ -17199,7 +17199,7 @@ class Slider(RangeBase):
     @property
     def tick_placement(self) -> "TickPlacement":
         """TickPlacement. Defines the `TickPlacement` property."""
-        return _enum(TickPlacement, _get_i64(self.handle, 936))
+        return _enum_value(TickPlacement, _get_i64(self.handle, 936))
 
     @tick_placement.setter
     def tick_placement(self, value: "TickPlacement") -> None:
@@ -17365,7 +17365,7 @@ class SplitView(ContentControl):
     @property
     def display_mode(self) -> "SplitViewDisplayMode":
         """DisplayMode. Defines the `DisplayMode` property."""
-        return _enum(SplitViewDisplayMode, _get_i64(self.handle, 231))
+        return _enum_value(SplitViewDisplayMode, _get_i64(self.handle, 231))
 
     @display_mode.setter
     def display_mode(self, value: "SplitViewDisplayMode") -> None:
@@ -17418,7 +17418,7 @@ class SplitView(ContentControl):
     @property
     def pane_placement(self) -> "SplitViewPanePlacement":
         """PanePlacement. Defines the `PanePlacement` property."""
-        return _enum(SplitViewPanePlacement, _get_i64(self.handle, 634))
+        return _enum_value(SplitViewPanePlacement, _get_i64(self.handle, 634))
 
     @pane_placement.setter
     def pane_placement(self, value: "SplitViewPanePlacement") -> None:
@@ -17730,7 +17730,7 @@ class SwipeItem(FerroObject):
         """BehaviorOnInvoked. Defines the `BehaviorOnInvoked` property. Default
         [`SwipeBehaviorOnInvoked::Auto`].
         """
-        return _enum(SwipeBehaviorOnInvoked, _get_i64(self.handle, 80))
+        return _enum_value(SwipeBehaviorOnInvoked, _get_i64(self.handle, 80))
 
     @behavior_on_invoked.setter
     def behavior_on_invoked(self, value: "SwipeBehaviorOnInvoked") -> None:
@@ -17798,7 +17798,7 @@ class SwipeItems(FerroObject):
     @property
     def mode(self) -> "SwipeMode":
         """Mode. Defines the `Mode` property. Default [`SwipeMode::Reveal`]."""
-        return _enum(SwipeMode, _get_i64(self.handle, 571))
+        return _enum_value(SwipeMode, _get_i64(self.handle, 571))
 
     @mode.setter
     def mode(self, value: "SwipeMode") -> None:
@@ -17826,7 +17826,7 @@ class SymbolIcon(IconElement):
         """Symbol. Defines the `Symbol` property: the symbol the icon shows. `Emoji` by default, as
         in WinUI (`CSymbolIcon::m_nSymbol`).
         """
-        return _enum(Symbol, _get_i64(self.handle, 854))
+        return _enum_value(Symbol, _get_i64(self.handle, 854))
 
     @symbol.setter
     def symbol(self, value: "Symbol") -> None:
@@ -17842,7 +17842,7 @@ class SymbolIconSource(IconSource):
     @property
     def symbol(self) -> "Symbol":
         """Symbol. Defines the `Symbol` property: `Emoji` by default, as `SymbolIcon`."""
-        return _enum(Symbol, _get_i64(self.handle, 854))
+        return _enum_value(Symbol, _get_i64(self.handle, 854))
 
     @symbol.setter
     def symbol(self, value: "Symbol") -> None:
@@ -17892,7 +17892,7 @@ class TabControl(SelectingItemsControl):
     @property
     def horizontal_content_alignment(self) -> "HorizontalAlignment":
         """HorizontalContentAlignment. Defines the `HorizontalContentAlignment` property."""
-        return _enum(HorizontalAlignment, _get_i64(self.handle, 352))
+        return _enum_value(HorizontalAlignment, _get_i64(self.handle, 352))
 
     @horizontal_content_alignment.setter
     def horizontal_content_alignment(self, value: "HorizontalAlignment") -> None:
@@ -17910,7 +17910,7 @@ class TabControl(SelectingItemsControl):
     @property
     def tab_strip_placement(self) -> "Dock":
         """TabStripPlacement. Defines the `TabStripPlacement` property."""
-        return _enum(Dock, _get_i64(self.handle, 867))
+        return _enum_value(Dock, _get_i64(self.handle, 867))
 
     @tab_strip_placement.setter
     def tab_strip_placement(self, value: "Dock") -> None:
@@ -17919,7 +17919,7 @@ class TabControl(SelectingItemsControl):
     @property
     def vertical_content_alignment(self) -> "VerticalAlignment":
         """VerticalContentAlignment. Defines the `VerticalContentAlignment` property."""
-        return _enum(VerticalAlignment, _get_i64(self.handle, 1038))
+        return _enum_value(VerticalAlignment, _get_i64(self.handle, 1038))
 
     @vertical_content_alignment.setter
     def vertical_content_alignment(self, value: "VerticalAlignment") -> None:
@@ -17961,7 +17961,7 @@ class TabItem(HeaderedContentControl):
     @property
     def tab_strip_placement(self) -> "Dock":
         """TabStripPlacement. Defines the `TabStripPlacement` property."""
-        return _enum(Dock, _get_i64(self.handle, 867))
+        return _enum_value(Dock, _get_i64(self.handle, 867))
 
 
 class TabView(TemplatedControl):
@@ -18048,7 +18048,7 @@ class TabView(TemplatedControl):
     @property
     def close_button_overlay_mode(self) -> "TabViewCloseButtonOverlayMode":
         """CloseButtonOverlayMode. Defines the `CloseButtonOverlayMode` property."""
-        return _enum(TabViewCloseButtonOverlayMode, _get_i64(self.handle, 152))
+        return _enum_value(TabViewCloseButtonOverlayMode, _get_i64(self.handle, 152))
 
     @close_button_overlay_mode.setter
     def close_button_overlay_mode(self, value: "TabViewCloseButtonOverlayMode") -> None:
@@ -18146,7 +18146,7 @@ class TabView(TemplatedControl):
     @property
     def tab_width_mode(self) -> "TabViewWidthMode":
         """TabWidthMode. Defines the `TabWidthMode` property."""
-        return _enum(TabViewWidthMode, _get_i64(self.handle, 869))
+        return _enum_value(TabViewWidthMode, _get_i64(self.handle, 869))
 
     @tab_width_mode.setter
     def tab_width_mode(self, value: "TabViewWidthMode") -> None:
@@ -18292,7 +18292,7 @@ class TabbedPage(SelectingMultiPage):
     @property
     def tab_placement(self) -> "TabPlacement":
         """TabPlacement. Defines the `TabPlacement` property."""
-        return _enum(TabPlacement, _get_i64(self.handle, 861))
+        return _enum_value(TabPlacement, _get_i64(self.handle, 861))
 
     @tab_placement.setter
     def tab_placement(self, value: "TabPlacement") -> None:
@@ -18425,7 +18425,7 @@ class TableViewColumn(StyledElement):
     @property
     def horizontal_content_alignment(self) -> "HorizontalAlignment":
         """HorizontalContentAlignment. Defines the `HorizontalContentAlignment` property."""
-        return _enum(HorizontalAlignment, _get_i64(self.handle, 352))
+        return _enum_value(HorizontalAlignment, _get_i64(self.handle, 352))
 
     @horizontal_content_alignment.setter
     def horizontal_content_alignment(self, value: "HorizontalAlignment") -> None:
@@ -18576,7 +18576,7 @@ class TextDecoration(FerroObject):
     @property
     def location(self) -> "TextDecorationLocation":
         """Location. Defines the `Location` property."""
-        return _enum(TextDecorationLocation, _get_i64(self.handle, 527))
+        return _enum_value(TextDecorationLocation, _get_i64(self.handle, 527))
 
     @location.setter
     def location(self, value: "TextDecorationLocation") -> None:
@@ -18603,7 +18603,7 @@ class TextDecoration(FerroObject):
     @property
     def stroke_line_cap(self) -> "PenLineCap":
         """StrokeLineCap. Defines the `StrokeLineCap` property."""
-        return _enum(PenLineCap, _get_i64(self.handle, 844))
+        return _enum_value(PenLineCap, _get_i64(self.handle, 844))
 
     @stroke_line_cap.setter
     def stroke_line_cap(self, value: "PenLineCap") -> None:
@@ -18621,7 +18621,7 @@ class TextDecoration(FerroObject):
     @property
     def stroke_offset_unit(self) -> "TextDecorationUnit":
         """StrokeOffsetUnit. Defines the `StrokeOffsetUnit` property."""
-        return _enum(TextDecorationUnit, _get_i64(self.handle, 847))
+        return _enum_value(TextDecorationUnit, _get_i64(self.handle, 847))
 
     @stroke_offset_unit.setter
     def stroke_offset_unit(self, value: "TextDecorationUnit") -> None:
@@ -18639,7 +18639,7 @@ class TextDecoration(FerroObject):
     @property
     def stroke_thickness_unit(self) -> "TextDecorationUnit":
         """StrokeThicknessUnit. Defines the `StrokeThicknessUnit` property."""
-        return _enum(TextDecorationUnit, _get_i64(self.handle, 849))
+        return _enum_value(TextDecorationUnit, _get_i64(self.handle, 849))
 
     @stroke_thickness_unit.setter
     def stroke_thickness_unit(self, value: "TextDecorationUnit") -> None:
@@ -18831,7 +18831,7 @@ class TextPresenter(Control):
     @staticmethod
     def get_text_alignment(target: "FerroObject") -> "TextAlignment":
         """TextPresenter.TextAlignment (attached). Defines the `TextAlignment` property."""
-        return _enum(TextAlignment, _get_i64(target.handle, 922))
+        return _enum_value(TextAlignment, _get_i64(target.handle, 922))
 
     @staticmethod
     def set_text_alignment(target: "FerroObject", value: "TextAlignment") -> None:
@@ -18840,7 +18840,7 @@ class TextPresenter(Control):
     @staticmethod
     def get_text_wrapping(target: "FerroObject") -> "TextWrapping":
         """TextPresenter.TextWrapping (attached). Defines the `TextWrapping` property."""
-        return _enum(TextWrapping, _get_i64(target.handle, 923))
+        return _enum_value(TextWrapping, _get_i64(target.handle, 923))
 
     @staticmethod
     def set_text_wrapping(target: "FerroObject", value: "TextWrapping") -> None:
@@ -18969,7 +18969,7 @@ class TickBar(Control):
     @property
     def orientation(self) -> "Orientation":
         """Orientation. Defines the `Orientation` property."""
-        return _enum(Orientation, _get_i64(self.handle, 614))
+        return _enum_value(Orientation, _get_i64(self.handle, 614))
 
     @orientation.setter
     def orientation(self, value: "Orientation") -> None:
@@ -18978,7 +18978,7 @@ class TickBar(Control):
     @property
     def placement(self) -> "TickBarPlacement":
         """Placement. Defines the `Placement` property."""
-        return _enum(TickBarPlacement, _get_i64(self.handle, 654))
+        return _enum_value(TickBarPlacement, _get_i64(self.handle, 654))
 
     @placement.setter
     def placement(self, value: "TickBarPlacement") -> None:
@@ -19066,7 +19066,7 @@ class TimePicker(TemplatedControl):
     @property
     def vertical_content_alignment(self) -> "VerticalAlignment":
         """VerticalContentAlignment. Defines the `VerticalContentAlignment` property."""
-        return _enum(VerticalAlignment, _get_i64(self.handle, 1038))
+        return _enum_value(VerticalAlignment, _get_i64(self.handle, 1038))
 
     @vertical_content_alignment.setter
     def vertical_content_alignment(self, value: "VerticalAlignment") -> None:
@@ -19450,7 +19450,7 @@ class ToolTip(ContentControl):
     @staticmethod
     def get_placement(target: "FerroObject") -> "PlacementMode":
         """ToolTip.Placement (attached). Defines the `ToolTip.Placement` property."""
-        return _enum(PlacementMode, _get_i64(target.handle, 955))
+        return _enum_value(PlacementMode, _get_i64(target.handle, 955))
 
     @staticmethod
     def set_placement(target: "FerroObject", value: "PlacementMode") -> None:
@@ -19643,7 +19643,7 @@ class Track(Control):
     @property
     def orientation(self) -> "Orientation":
         """Orientation. Defines the `Orientation` property."""
-        return _enum(Orientation, _get_i64(self.handle, 614))
+        return _enum_value(Orientation, _get_i64(self.handle, 614))
 
     @orientation.setter
     def orientation(self, value: "Orientation") -> None:
@@ -20049,7 +20049,7 @@ class Viewbox(Control):
     @property
     def stretch(self) -> "Stretch":
         """Stretch. Defines the `Stretch` property."""
-        return _enum(Stretch, _get_i64(self.handle, 838))
+        return _enum_value(Stretch, _get_i64(self.handle, 838))
 
     @stretch.setter
     def stretch(self, value: "Stretch") -> None:
@@ -20058,7 +20058,7 @@ class Viewbox(Control):
     @property
     def stretch_direction(self) -> "StretchDirection":
         """StretchDirection. Defines the `StretchDirection` property."""
-        return _enum(StretchDirection, _get_i64(self.handle, 839))
+        return _enum_value(StretchDirection, _get_i64(self.handle, 839))
 
     @stretch_direction.setter
     def stretch_direction(self, value: "StretchDirection") -> None:
@@ -20231,7 +20231,7 @@ class Window(WindowBase):
     @property
     def closing_behavior(self) -> "WindowClosingBehavior":
         """ClosingBehavior. Defines the `ClosingBehavior` property."""
-        return _enum(WindowClosingBehavior, _get_i64(self.handle, 157))
+        return _enum_value(WindowClosingBehavior, _get_i64(self.handle, 157))
 
     @closing_behavior.setter
     def closing_behavior(self, value: "WindowClosingBehavior") -> None:
@@ -20313,7 +20313,7 @@ class Window(WindowBase):
     @property
     def window_decorations(self) -> "WindowDecorations":
         """WindowDecorations. Defines the `WindowDecorations` property."""
-        return _enum(WindowDecorations, _get_i64(self.handle, 1060))
+        return _enum_value(WindowDecorations, _get_i64(self.handle, 1060))
 
     @window_decorations.setter
     def window_decorations(self, value: "WindowDecorations") -> None:
@@ -20331,7 +20331,7 @@ class Window(WindowBase):
     @property
     def window_startup_location(self) -> "WindowStartupLocation":
         """WindowStartupLocation. Defines the `WindowStartupLocation` property."""
-        return _enum(WindowStartupLocation, _get_i64(self.handle, 1064))
+        return _enum_value(WindowStartupLocation, _get_i64(self.handle, 1064))
 
     @window_startup_location.setter
     def window_startup_location(self, value: "WindowStartupLocation") -> None:
@@ -20342,7 +20342,7 @@ class Window(WindowBase):
         """WindowState. Represents the currently effective window state (normal, minimized,
         maximized).
         """
-        return _enum(WindowState, _get_i64(self.handle, 1065))
+        return _enum_value(WindowState, _get_i64(self.handle, 1065))
 
     @window_state.setter
     def window_state(self, value: "WindowState") -> None:
@@ -20485,7 +20485,7 @@ class WindowNotificationManager(TemplatedControl):
     @property
     def position(self) -> "NotificationPosition":
         """Position. Defines the `Position` property."""
-        return _enum(NotificationPosition, _get_i64(self.handle, 672))
+        return _enum_value(NotificationPosition, _get_i64(self.handle, 672))
 
     @position.setter
     def position(self, value: "NotificationPosition") -> None:

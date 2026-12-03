@@ -61,3 +61,19 @@ fn only_controls_are_children_and_only_containers_hold_them() {
         }
     });
 }
+
+#[test]
+fn a_control_is_not_added_to_itself_or_below_itself() {
+    ui(|| {
+        let border = create("Border");
+        assert_eq!(ferro_add_child(border, border), FERRO_INVALID_VALUE);
+        let panel = create("StackPanel");
+        let inner = create("Border");
+        assert_eq!(ferro_add_child(panel, inner), FERRO_OK, "{}", last_error());
+        assert_eq!(ferro_add_child(inner, panel), FERRO_INVALID_VALUE, "an ancestor below its descendant");
+        assert_eq!(ferro_add_child(border, panel), FERRO_OK, "{}", last_error());
+        for handle in [inner, panel, border] {
+            assert_eq!(ferro_release(handle), FERRO_OK);
+        }
+    });
+}

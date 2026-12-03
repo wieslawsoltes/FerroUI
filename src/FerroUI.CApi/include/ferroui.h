@@ -2357,8 +2357,9 @@ FerroStatus ferro_timer_stop(int64_t timer);
 // Adds the control `child` to the children of `parent`: at the end of the `Children` of a panel
 // or of the `Items` of an items control; as the one `Content` of a content control (a window)
 // or of a content presenter, or the `Child` of a decorator or a popup, which must not hold one
-// yet ([`FERRO_INVALID_STATE`]). The parent holds its own reference: the handle of the child can
-// be released afterwards. UI thread only.
+// yet ([`FERRO_INVALID_STATE`]). A control cannot be added to itself or below itself
+// ([`FERRO_INVALID_VALUE`]). The parent holds its own reference: the handle of the child can be
+// released afterwards. UI thread only.
 FerroStatus ferro_add_child(FerroHandle parent, FerroHandle child);
 
 // Removes the control `child` from the children of `parent` (see [`ferro_add_child`]);

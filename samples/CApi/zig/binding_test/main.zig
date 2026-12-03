@@ -36,7 +36,9 @@ fn testValues() !void {
     check(text.get(props.font_size) == 20, "font size");
     check(text.get(props.opacity) == 0.5, "a property of a base");
     check(!text.get(props.is_visible), "a boolean");
-    const longer = "x" ** 500;
+    // An array of 500 bytes (`@splat`: the operator `**` is gone from Zig 0.17).
+    const longer_bytes: [500]u8 = @splat('x');
+    const longer: []const u8 = &longer_bytes;
     try text.set(props.text, longer);
     check(std.mem.eql(u8, try text.getText(props.text, &buffer), longer), "a long text");
     try text.set(props.text, "Zażółć");

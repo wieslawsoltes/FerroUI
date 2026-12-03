@@ -205,7 +205,7 @@ def _get_object(handle, prop):
     return FerroObject(result.value)
 
 
-def _enum(kind, value):
+def _enum_value(kind, value):
     try:
         return kind(value)
     except ValueError:
@@ -422,7 +422,7 @@ def docstring(text, indent):
 
 def read(kind, handle, id_):
     if kind.startswith("enum:"):
-        return f"_enum({kind[5:]}, _get_i64({handle}, {id_}))"
+        return f"_enum_value({kind[5:]}, _get_i64({handle}, {id_}))"
     getter = {"bool": "_get_bool", "int": "_get_i64", "float": "_get_f64", "string": "_get_str"}[kind]
     return f"{getter}({handle}, {id_})"
 
