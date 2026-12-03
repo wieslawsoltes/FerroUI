@@ -2272,7 +2272,8 @@ On glibc Linux, a deployment with glibc 2.36 or later and a linker that supports
 `-z pack-relative-relocs` can also pack the position-independent executable's relative
 relocations. The packed table encodes where the loader must adjust addresses, including many
 addresses used by vtables and static descriptors. GNU-compatible linkers add the
-`GLIBC_ABI_DT_RELR` dependency to declare this runtime requirement.
+`GLIBC_ABI_DT_RELR` dependency to declare this runtime requirement. Use the same linker
+flag with `--profile dist` for the relocation-only saving.
 
 ```sh
 for sample in hello-world control-catalog-desktop; do
@@ -2302,7 +2303,8 @@ These are separate default-feature Skia builds on Debian 13 (glibc 2.41), at
 For the relocation comparison, lld relinks the same object files and the
 resulting executables are stripped with GNU `strip`. The compact trial uses
 `CARGO_PROFILE_DIST_OPT_LEVEL=z` on `dist`, the optimisation settings of
-`dist-compact`.
+`dist-compact`. Both Catalog configurations used the same system libraries, including
+ICU 76.1 for FerroBoard and the fallback native media and camera bridges.
 
 | HelloWorld build | File bytes | `.text` bytes | `.rela.dyn` + `.relr.dyn` bytes |
 |---|---:|---:|---:|
@@ -2315,12 +2317,48 @@ Relocation packing saves 5.9% of the file. With compact code generation the tota
 saving is 25.3% of the file and 29.0% of its machine code. All four builds captured
 pixel-identical 400 × 240 frames and closed under Xvfb.
 
+| ControlCatalog build | File bytes | `.text` bytes | `.rela.dyn` + `.relr.dyn` bytes |
+|---|---:|---:|---:|
+| `dist` | 85,904,448 | 55,042,546 | 7,769,184 |
+| `dist` with packed relocations | 78,224,304 | 55,042,546 | 88,872 |
+| `dist` with packed relocations and safe ICF | 78,073,264 | 54,957,042 | 88,472 |
+| Compact with packed relocations | 57,325,520 | 32,974,610 | 88,064 |
+
+Relocation packing saves 8.9% of the Catalog executable. Compact code generation and
+packing together save 33.3% of the file and 40.1% of its machine code. All four builds
+visited Buttons, TextBox and Buttons in order and closed under Xvfb.
+
+The table gives time to first frame in milliseconds (median and range) from seven warm
+launches of each build, alternated with its baseline. Both comparisons use an Xvfb display
+and a shared writable font and graphics cache.
+
+| Comparison | Sample | `dist` | Candidate |
+|---|---|---:|---:|
+| Compact with packed relocations | HelloWorld | 188 (117–240) | 238 (131–390) |
+| Compact with packed relocations | ControlCatalog | 355 (332–685) | 314 (215–504) |
+| Packed relocations alone | HelloWorld | 164 (91–489) | 159 (112–240) |
+| Packed relocations alone | ControlCatalog | 338 (253–647) | 293 (211–622) |
+
+Two comparisons of the compact profile registered a HelloWorld first-frame regression of
+about 27%, with overlapping ranges. The relocation-only comparison passed the runner's 15%
+first-frame tolerance in both applications. These launches measure startup. Steady-state
+layout and rendering throughput require separate benchmarks.
+
+##### Generic families in the baseline
+
 The unstripped baseline has 4.86 MiB in Rust families with at least two instances,
 48.4% of the Rust text attributed by `scripts/generic_instances.py`. The largest
 families include `FnOnce::call_once` (539 KiB), drop glue (320 KiB), nullable operations
 (111 KiB), and `AnyValue::any_value_eq` (87 KiB). The binary has 125 named class
 initialisation symbols. That is a symbol-table count, with initialisers inlined
 away by LLVM outside the count.
+
+ControlCatalog has 21.86 MiB in such families (46.3% of attributed Rust text).
+`ferroui_base` accounts for 8.94 MiB and `wayland_sys` for 3.48 MiB. The largest
+individual families are `FnOnce::call_once` (3.57 MiB across 12,299 instances),
+drop glue (1.01 MiB across 5,718), nullable operations (495 KiB across 1,521) and
+`AnyValue::any_value_eq` (375 KiB across 3,994). The grouping uses named symbols and
+includes padding to the next symbol.
 
 #### Parameterised function merging
 
@@ -2344,10 +2382,14 @@ has a different literal call argument. On the same Linux toolchain:
 
 All variants print the same result. Safe ICF alone leaves all 32 bodies in this
 probe. Running the exact IR merge immediately after parameterisation shares the
-body without enabling address-insensitive ICF in the linker. The `-C passes`
-sequence is available on stable and applies within the fat-LTO compilation.
-The probe measures a deliberately favourable family; application results require
-measurement of representative workloads.
+body without enabling address-insensitive ICF in the linker. The probe measures a
+deliberately favourable family.
+
+On the real `dist` HelloWorld build, passing `-C passes=global-merge-func,mergefunc`
+to the final Cargo target produced a stripped binary with the same SHA-256 as the
+packed-relocation baseline and zero `.Tgm` symbols. Rust registers the extra passes
+at the optimizer-last extension point. The whole-program experiment needs the
+full-LTO extension point.
 
 With the 2026-12-03 nightly (LLVM 23.1.6), the parameterisation-only variant
 also produces 2,065 bytes of `.text` and one body. Forcing

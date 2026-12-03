@@ -98,7 +98,15 @@ APPLICATIONS = [
         ["--fluent"],
         r"Window opened",
     ),
-    ("control-catalog-desktop", ["-p", "control-catalog-desktop"], "control-catalog-desktop", [], r"App activated"),
+    (
+        "control-catalog-desktop",
+        ["-p", "control-catalog-desktop"],
+        "control-catalog-desktop",
+        [],
+        # The X11 smoke run reports its close timer during setup, and the
+        # compositor reports the first frame separately.
+        r"Will close the main window" if sys.platform.startswith("linux") else r"App activated",
+    ),
 ]
 HELLO_WORLD = (
     "hello-world",
