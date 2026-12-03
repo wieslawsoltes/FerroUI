@@ -193,7 +193,7 @@ a folder outside the repository:
 |--------|----------------|---------|
 | PDFium's `testing/resources` (the pinned revision) | PDFium's own regression documents: fonts, shadings, transparency, annotations | BSD 3-Clause |
 | pdf.js `test/pdfs` (the files in the repository, not the linked ones) | Real-world rendering regressions: broken fonts, Type 3, CID, mesh shadings, blend modes | Apache 2.0 |
-| The Ghent Workgroup output suite (GWG 5.0) | Print-production transparency, overprint, blend modes, soft masks, spot colours | Free for testing |
+| The Ghent Workgroup output suite (GWG 5.0) | Print-production transparency, overprint, blend modes, soft masks, spot colours | Its own terms, to check before use |
 | The PDF Association's `pdf-differences` | Constructs that renderers handle differently | Apache 2.0 |
 | A few large public documents (a manual of several hundred pages, a scanned book, a map) | Virtualization, image-heavy and vector-heavy pages, memory | Per document |
 
