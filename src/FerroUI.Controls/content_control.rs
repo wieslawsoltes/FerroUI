@@ -14,7 +14,7 @@ use ferroui_base::{
     FerroProperty, FerroPropertyChangedEventArgs, Ref, StaticType, StyledElement, StyledElementImpl, StyledProperty,
     VisualImpl,
 };
-use std::cell::RefCell;
+use ferroui_base::utilities::OptionCell;
 use std::rc::Rc;
 
 const PC_EMPTY: &str = ":empty";
@@ -23,7 +23,7 @@ const PC_EMPTY: &str = ":empty";
 #[repr(C)]
 pub struct ContentControl {
     base: TemplatedControl,
-    presenter: RefCell<Option<Ref<ContentPresenter>>>,
+    presenter: OptionCell<Ref<ContentPresenter>>,
 }
 
 ferro_class! {
@@ -64,7 +64,7 @@ ferroui_base::ferro_overrides! { impl FerroObjectImpl for ContentControl {
 impl ContentControlImpl for ContentControl {
     fn register_content_presenter(this: &Self, presenter: &ContentPresenter) -> bool {
         if presenter.name().as_deref() == Some("PART_ContentPresenter") {
-            *this.presenter.borrow_mut() = Some(presenter.to_ref());
+            this.presenter.set(Some(presenter.to_ref()));
             return true;
         }
 
@@ -185,7 +185,7 @@ impl ContentControl {
 
     /// Creates the class data; see [`ferroui_base::FerroObject::construct`].
     pub fn construct() -> Self {
-        Self { base: TemplatedControl::construct(), presenter: RefCell::new(None) }
+        Self { base: TemplatedControl::construct(), presenter: OptionCell::new() }
     }
 
     pub fn new() -> Ref<Self> {
@@ -212,7 +212,7 @@ impl ContentControl {
 
     /// The presenter from the control's template.
     pub fn presenter(&self) -> Option<Ref<ContentPresenter>> {
-        self.presenter.borrow().clone()
+        self.presenter.get()
     }
 
     /// The horizontal alignment of the content within the control.

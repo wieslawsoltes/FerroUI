@@ -44,6 +44,8 @@ jobs:
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          submodules: true
       # The scripts read the original Dock beside this checkout (../Dock), at the revision the
       # inventory records (docs/porting/dock/upstream-files.json).
       - name: The original sources at the recorded revision
@@ -68,6 +70,8 @@ jobs:
     timeout-minutes: 60
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          submodules: true
       - uses: dtolnay/rust-toolchain@89b12181fb390509a0842a86cc55eeb8eb928c1d # stable
       - uses: Swatinem/rust-cache@6323deb102c322ba6fcbdcafc7e3dddab59af2b6 # v2
         with:
@@ -97,3 +101,11 @@ jobs:
         run: cargo test --locked --no-run ${{ steps.crates.outputs.packages }}
       - name: Tests
         run: cargo test --locked --no-fail-fast ${{ steps.crates.outputs.packages }}
+      # The bindings of the Fluent dock theme without the tables of types (#1549, item 2): built
+      # alone, so that no other package of the run turns `ferroui-base/type-tables` on through
+      # feature unification (the sample does, through the run-time XAML loader).
+      - name: The dock Fluent theme without the tables of types
+        if: success() || failure()
+        env:
+          FERROUI_EXPECT_NO_TYPE_TABLES: "1"
+        run: cargo test --locked -p ferrodock-ferro-themes-fluent --lib bindings_without_type_tables
