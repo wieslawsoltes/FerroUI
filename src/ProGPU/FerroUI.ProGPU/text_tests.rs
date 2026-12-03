@@ -256,3 +256,28 @@ fn a_glyph_run_places_its_glyphs_and_its_geometry_is_their_outlines() {
     assert!(geometry.fill_contains(stem), "the stem of the capital is filled at {stem:?}");
     assert!(!geometry.fill_contains(Point::new(origin.x + 0.36 * 32.0, origin.y - 3.0)), "between the stems, under the bar, is empty");
 }
+
+#[test]
+fn font_manager_caches_character_fallback_and_compact_shaper_handles_zwj_emoji() {
+    // Regression for #1675: repeated character fallback reuses the cached typeface and shaping
+    // large color emoji fonts uses a compact SFNT without dropping AAT/OpenType ligatures.
+    let manager = ProGpuFontManager::new();
+    let Some(first) = manager.try_match_character(0x1F600, FontStyle::Normal, FontWeight::Normal, FontStretch::Normal, None, None) else {
+        return;
+    };
+    let second = manager
+        .try_match_character(0x1F600, FontStyle::Normal, FontWeight::Normal, FontStretch::Normal, None, None)
+        .expect("cached emoji typeface");
+    assert!(Rc::ptr_eq(&first, &second), "try_match_character should reuse the cached typeface instance");
+
+    let scope = FerroLocator::enter_scope();
+    let shaper: Rc<dyn ITextShaperImpl> = Rc::new(ProGpuTextShaper::new());
+    FerroLocator::current_mutable().bind::<dyn ITextShaperImpl>().to_constant(shaper.clone());
+    let glyph_typeface = GlyphTypeface::new(first, FontSimulations::None).expect("emoji glyph typeface");
+    let units: Vec<u16> = "👌🏻 👨‍👩‍👧‍👦".encode_utf16().collect();
+    let options = TextShaperOptions::with_all(glyph_typeface.clone(), 16.0, 0, None, 0.0, 0.0, None);
+    let shaped = shaper.shape_text(&ReadOnlyMemory::from_vec(units), &options);
+    assert!(!shaped.glyph_infos().is_empty(), "compact shaping SFNT must still shape ZWJ and skin-tone emoji sequences");
+    glyph_typeface.dispose();
+    scope.dispose();
+}

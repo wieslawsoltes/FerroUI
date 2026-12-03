@@ -193,3 +193,58 @@ fn a_bitmap_source_beyond_the_bitmap_draws_its_part_inside() {
     assert_eq!([255, 0, 0, 255], surface.rgba(20, 20));
     assert_eq!([255, 255, 255, 255], surface.rgba(70, 20));
 }
+
+#[test]
+fn large_blur_and_drop_shadow_cascade_within_kernel_contract() {
+    // Regression for #1673: AcrylicBrush uses blur_amount = 30 DIPs (radius ~102.2 DIPs),
+    // which at 2x Retina scale produces sigma = 60 physical px (> 128/3 = 42.67).
+    let Some(surface) = frame(|frame| {
+        frame.set_transform(ferroui_base::Matrix::create_scale(2.0, 2.0));
+        let effects = frame.as_drawing_context_impl_with_effects().expect("effects");
+        effects.push_effect(None, &ImmutableBlurEffect::new(102.2));
+        fill(effects, &solid(0, 0, 0), Rect::new(10.0, 10.0, 28.0, 28.0));
+        effects.pop_effect();
+    }) else {
+        return;
+    };
+    let center = surface.rgba(48, 48);
+    assert!(center[0] < 250 && center[0] > 5, "cascaded 2x Acrylic blur should soften the black square over white: {center:?}");
+
+    // Extreme blur and drop-shadow radii must also stay inside the physical kernel contract.
+    let Some(extreme) = frame(|frame| {
+        frame.set_transform(ferroui_base::Matrix::create_scale(2.0, 2.0));
+        let effects = frame.as_drawing_context_impl_with_effects().expect("effects");
+        effects.push_effect(None, &ImmutableBlurEffect::new(500.0));
+        fill(effects, &solid(0, 0, 0), Rect::new(10.0, 10.0, 28.0, 28.0));
+        effects.pop_effect();
+        effects.push_effect(None, &ImmutableDropShadowEffect::new(4.0, 4.0, 250.0, Color::from_rgb(0, 0, 255), 1.0));
+        fill(effects, &solid(255, 0, 0), Rect::new(20.0, 20.0, 16.0, 16.0));
+        effects.pop_effect();
+    }) else {
+        return;
+    };
+    assert_eq!([255, 0, 0, 255], extreme.rgba(56, 56), "extreme effect frame rendered without failing");
+}
+
+#[test]
+fn clear_under_rounded_clip_replaces_inside_and_preserves_outside() {
+    // Regression for #1676: ExperimentalAcrylicBorder (Digger) clears through a rounded clip.
+    use ferroui_base::RoundedRect;
+    let radius = ferroui_base::Vector::new(12.0, 12.0);
+    let Some(surface) = frame(|frame| {
+        fill(frame, &solid(255, 0, 0), Rect::new(0.0, 0.0, 96.0, 96.0));
+        frame.push_clip_rounded(RoundedRect::new(Rect::new(16.0, 16.0, 64.0, 64.0), radius, radius, radius, radius));
+        frame.clear(Color::from_argb(255, 0, 128, 255));
+        frame.pop_clip();
+    }) else {
+        return;
+    };
+    assert_eq!([0, 128, 255, 255], surface.rgba(48, 48), "inside rounded clip should be cleared");
+    assert_eq!([255, 0, 0, 255], surface.rgba(4, 4), "outside rounded clip should stay red");
+    assert_eq!([255, 0, 0, 255], surface.rgba(17, 17), "outside rounded corner should stay red");
+    // Verify no hairline bleed along the left/right edges above or below the rounded clip bounds.
+    for x in [15, 16, 17, 79, 80, 81] {
+        assert_eq!([255, 0, 0, 255], surface.rgba(x, 4), "no bleed above rounded clip at x={x}");
+        assert_eq!([255, 0, 0, 255], surface.rgba(x, 90), "no bleed below rounded clip at x={x}");
+    }
+}

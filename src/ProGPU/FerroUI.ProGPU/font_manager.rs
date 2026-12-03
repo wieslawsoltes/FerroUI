@@ -6,7 +6,8 @@ use crate::typeface::ProGpuTypeface;
 use ferroui_base::media::{FontSimulations, FontStretch, FontStyle, FontWeight, IPlatformTypeface, Typeface};
 use ferroui_base::platform::IFontManagerImpl;
 use ferroui_base::utilities::{current_ui_locale, Locale};
-use std::cell::OnceCell;
+use std::cell::{OnceCell, RefCell};
+use std::collections::HashMap;
 use std::io::Read;
 use std::rc::Rc;
 
@@ -16,11 +17,29 @@ const DEFAULT_FAMILIES: [&str; 6] = ["Helvetica", "Arial", "Segoe UI", "DejaVu S
 /// The font manager over the catalog of the engine.
 #[derive(Default)]
 pub struct ProGpuFontManager {
+    default_family: OnceCell<String>,
     families: OnceCell<Vec<String>>,
+    typefaces: RefCell<HashMap<(u32, FaceStyle, bool), Rc<dyn IPlatformTypeface>>>,
+    family_matches: RefCell<HashMap<(String, FaceStyle), Option<CatalogFace>>>,
+    char_matches: RefCell<HashMap<(u32, FaceStyle, String, String), Option<CatalogFace>>>,
 }
 
 fn face_style(style: FontStyle, weight: FontWeight, stretch: FontStretch) -> FaceStyle {
     FaceStyle { weight: weight.0.clamp(1, 1000), width: stretch as i32, italic: style != FontStyle::Normal }
+}
+
+/// Returns the BCP-47 language tag only when ProGPU's fallback preference table branches on it
+/// (`ar`, `ja`, `ko`, `zh`). Passing an empty tag for other locales (`en-US`, etc.) lets
+/// `system_font_catalog::try_match_character` use its internal character cache instead of scanning
+/// every system font face on disk.
+fn fallback_language_tag(culture: &Locale) -> String {
+    if *culture == Locale::UNKNOWN {
+        return String::new();
+    }
+    match culture.id.language.as_str() {
+        "ar" | "ja" | "ko" | "zh" => culture.to_string(),
+        _ => String::new(),
+    }
 }
 
 impl ProGpuFontManager {
@@ -34,8 +53,12 @@ impl ProGpuFontManager {
     }
 
     /// The typeface of a face of the catalog at `style`, with the simulations of what the face
-    /// cannot give.
-    fn typeface_of(catalog: &FontCatalog, entry: &CatalogFace, style: FaceStyle, simulate: bool) -> Option<Rc<dyn IPlatformTypeface>> {
+    /// cannot give, cached per `(catalog_index, style, simulate)`.
+    fn typeface_of(&self, catalog: &FontCatalog, entry: &CatalogFace, style: FaceStyle, simulate: bool) -> Option<Rc<dyn IPlatformTypeface>> {
+        let key = (entry.index, style, simulate);
+        if let Some(cached) = self.typefaces.borrow().get(&key) {
+            return Some(cached.clone());
+        }
         let face = catalog.load(entry.index)?;
         let (_, applied) = face.resolve_style(style);
         let mut font_simulations = FontSimulations::None;
@@ -47,22 +70,28 @@ impl ProGpuFontManager {
                 font_simulations |= FontSimulations::Oblique;
             }
         }
-        Some(ProGpuTypeface::new(face, Some(entry.family.clone()), Some(style), font_simulations))
+        let typeface: Rc<dyn IPlatformTypeface> = ProGpuTypeface::new(face, Some(entry.family.clone()), Some(style), font_simulations);
+        self.typefaces.borrow_mut().insert(key, typeface.clone());
+        Some(typeface)
     }
 }
 
 impl IFontManagerImpl for ProGpuFontManager {
     fn get_default_font_family_name(&self) -> String {
-        let Some(catalog) = FontCatalog::system() else {
-            return String::new();
-        };
-        let regular = FaceStyle { weight: 400, width: 5, italic: false };
-        DEFAULT_FAMILIES
-            .iter()
-            .find_map(|family| catalog.match_family(family, regular))
-            .or_else(|| catalog.face(0))
-            .map(|face| face.family)
-            .unwrap_or_default()
+        self.default_family
+            .get_or_init(|| {
+                let Some(catalog) = FontCatalog::system() else {
+                    return String::new();
+                };
+                let regular = FaceStyle { weight: 400, width: 5, italic: false };
+                DEFAULT_FAMILIES
+                    .iter()
+                    .find_map(|family| catalog.match_family(family, regular))
+                    .or_else(|| catalog.face(0))
+                    .map(|face| face.family)
+                    .unwrap_or_default()
+            })
+            .clone()
     }
 
     fn get_installed_font_family_names(&self, _check_for_updates: bool) -> Vec<String> {
@@ -99,18 +128,36 @@ impl IFontManagerImpl for ProGpuFontManager {
                 &current_culture
             }
         };
-        // The BCP-47 tag of the locale; empty for the unknown locale.
-        let language = if *culture == Locale::UNKNOWN { String::new() } else { culture.to_string() };
+        let language = fallback_language_tag(culture);
+        let family = family_name.unwrap_or("");
         let style = face_style(font_style, font_weight, font_stretch);
-        let entry = catalog.match_character(family_name.unwrap_or(""), style, &language, code_point)?;
-        Self::typeface_of(catalog, &entry, style, false)
+        let key = (code_point, style, family.to_ascii_lowercase(), language.clone());
+        let cached = self.char_matches.borrow().get(&key).cloned();
+        let entry = match cached {
+            Some(entry) => entry?,
+            None => {
+                let matched = catalog.match_character(family, style, &language, code_point);
+                self.char_matches.borrow_mut().insert(key, matched.clone());
+                matched?
+            }
+        };
+        self.typeface_of(catalog, &entry, style, false)
     }
 
     fn try_create_glyph_typeface(&self, family_name: &str, style: FontStyle, weight: FontWeight, stretch: FontStretch) -> Option<Rc<dyn IPlatformTypeface>> {
         let catalog = FontCatalog::system()?;
         let style = face_style(style, weight, stretch);
-        let entry = catalog.match_family(family_name, style)?;
-        Self::typeface_of(catalog, &entry, style, true)
+        let key = (family_name.to_ascii_lowercase(), style);
+        let cached = self.family_matches.borrow().get(&key).cloned();
+        let entry = match cached {
+            Some(entry) => entry?,
+            None => {
+                let matched = catalog.match_family(family_name, style);
+                self.family_matches.borrow_mut().insert(key, matched.clone());
+                matched?
+            }
+        };
+        self.typeface_of(catalog, &entry, style, true)
     }
 
     fn try_create_glyph_typeface_from_stream(&self, stream: &mut dyn Read, font_simulations: FontSimulations) -> Option<Rc<dyn IPlatformTypeface>> {

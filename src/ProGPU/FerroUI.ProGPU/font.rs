@@ -52,7 +52,7 @@ static NEXT_INSTANCE: AtomicU64 = AtomicU64::new(1);
 pub(crate) const OBLIQUE_SKEW: f32 = 0.3;
 
 /// A requested style: an OpenType weight (1 to 1000), a width class (1 to 9) and a slant.
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
 pub(crate) struct FaceStyle {
     pub weight: i32,
     pub width: i32,
@@ -145,8 +145,13 @@ pub(crate) struct FontFace {
     id: u64,
     metrics: progpu_native_font_face_metrics,
     design_box: [f32; 4],
+    has_sbix: bool,
+    has_cbdt: bool,
+    has_colr: bool,
     /// The outlines read so far, by variation instance.
     outlines: Mutex<OutlineCache>,
+    /// Decoded `sbix`/`CBDT` color bitmap glyphs cached by `(strike_ppem, glyph_id)`.
+    bitmap_glyphs: Mutex<FastGlyphMap<(u16, u16), Option<Arc<crate::color_glyph::BitmapGlyph>>>>,
 }
 
 type OutlineCache = HashMap<Box<[i16]>, Instance>;
@@ -174,9 +179,22 @@ impl FontFace {
             unsafe { progpu_native_font_face_destroy(raw) };
             return None;
         }
-        let mut face =
-            FontFace { raw, id: NEXT_FACE_ID.fetch_add(1, Ordering::Relaxed), metrics, design_box: [0.0; 4], outlines: Mutex::new(HashMap::new()) };
+        let mut face = FontFace {
+            raw,
+            id: NEXT_FACE_ID.fetch_add(1, Ordering::Relaxed),
+            metrics,
+            design_box: [0.0; 4],
+            has_sbix: false,
+            has_cbdt: false,
+            has_colr: false,
+            outlines: Mutex::new(HashMap::new()),
+            bitmap_glyphs: Mutex::new(FastGlyphMap::default()),
+        };
         face.design_box = face.read_design_box();
+        let (has_sbix, has_cbdt, has_colr) = crate::color_glyph::detect_color_tables(&face);
+        face.has_sbix = has_sbix;
+        face.has_cbdt = has_cbdt;
+        face.has_colr = has_colr;
         Some(Arc::new(face))
     }
 
@@ -212,6 +230,65 @@ impl FontFace {
     /// The design units of an em.
     pub fn units_per_em(&self) -> u16 {
         self.metrics.units_per_em
+    }
+
+    /// The ascender of the face in design units (positive upwards).
+    pub fn ascender(&self) -> i16 {
+        self.metrics.ascender
+    }
+
+    /// The descender of the face in design units (negative downwards).
+    pub fn descender(&self) -> i16 {
+        self.metrics.descender
+    }
+
+    /// Whether the face contains an `sbix` bitmap glyph table.
+    #[inline]
+    pub fn has_sbix(&self) -> bool {
+        self.has_sbix
+    }
+
+    /// Whether the face contains `CBLC`/`CBDT` bitmap glyph tables.
+    #[inline]
+    pub fn has_cbdt(&self) -> bool {
+        self.has_cbdt
+    }
+
+    /// Whether the face contains `COLR`/`CPAL` color layer tables.
+    #[inline]
+    pub fn has_colr(&self) -> bool {
+        self.has_colr
+    }
+
+    /// Whether the face carries any color/bitmap glyph tables (`sbix`, `CBDT`, or `COLR`).
+    #[inline]
+    pub fn has_color_tables(&self) -> bool {
+        self.has_sbix || self.has_cbdt || self.has_colr
+    }
+
+    /// Returns a cached decoded bitmap glyph (`sbix` or `CBDT`) for `glyph` near `target_ppem`.
+    pub(crate) fn bitmap_glyph(&self, glyph: u16, target_ppem: f32) -> Option<Arc<crate::color_glyph::BitmapGlyph>> {
+        if !(self.has_sbix || self.has_cbdt) {
+            return None;
+        }
+        let strike_key = crate::color_glyph::select_strike_ppem(self, target_ppem)?;
+        {
+            let cache = self.bitmap_glyphs.lock().unwrap_or_else(|poisoned| poisoned.into_inner());
+            if let Some(entry) = cache.get(&(strike_key, glyph)) {
+                return entry.clone();
+            }
+        }
+        let decoded = crate::color_glyph::decode_bitmap_glyph(self, glyph, target_ppem);
+        let mut cache = self.bitmap_glyphs.lock().unwrap_or_else(|poisoned| poisoned.into_inner());
+        cache.entry((strike_key, glyph)).or_insert_with(|| decoded.clone()).clone()
+    }
+
+    /// Returns `COLR` v0 / `CPAL` layers for `glyph`, if present.
+    pub(crate) fn colr_layers(&self, glyph: u16) -> Option<Vec<crate::color_glyph::ColrLayer>> {
+        if !self.has_colr {
+            return None;
+        }
+        crate::color_glyph::colr_v0_layers(self, glyph)
     }
 
     /// The number of glyphs.

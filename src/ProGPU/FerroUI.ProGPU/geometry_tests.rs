@@ -66,7 +66,8 @@ fn combination_widening_and_transforms() {
     let b = ProGpuGeometry::new(PathData::rectangle(Rect::new(50.0, 50.0, 100.0, 100.0)));
     let inside = ProGpuGeometry::new(PathData::rectangle(Rect::new(10.0, 10.0, 10.0, 10.0)));
     assert_eq!(IntersectionResult::Intersects, a.get_fill_intersection_result(b.as_ref()));
-    assert_eq!(IntersectionResult::FullyContains, a.get_fill_intersection_result(inside.as_ref()));
+    assert_eq!(IntersectionResult::FullyInside, a.get_fill_intersection_result(inside.as_ref()));
+    assert_eq!(IntersectionResult::FullyContains, inside.get_fill_intersection_result(a.as_ref()));
     let both = a.intersect(b.as_ref()).unwrap();
     assert_eq!(Rect::new(50.0, 50.0, 50.0, 50.0), both.bounds());
     let union = a.data().combine(b.data(), GeometryCombineMode::Union).unwrap();

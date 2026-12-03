@@ -1,5 +1,6 @@
 //! The text shaper of the backend: the OpenType shaper of the engine.
 
+use crate::font::FontFace;
 use crate::notes;
 use crate::typeface::ProGpuTypeface;
 use ferroui_base::media::fonts::OpenTypeTag;
@@ -11,10 +12,11 @@ use ferroui_base::utilities::{current_locale, Locale, ReadOnlyMemory};
 use ferroui_base::Vector;
 use progpu_native_sys::progpu::*;
 use std::any::Any;
-use std::cell::{Cell, RefCell};
+use std::cell::RefCell;
+use std::collections::HashMap;
 use std::io::Read;
 use std::ptr;
-use std::rc::Rc;
+use std::rc::{Rc, Weak};
 use std::sync::atomic::{AtomicU64, Ordering};
 use std::sync::Arc;
 
@@ -75,13 +77,135 @@ fn shape_cache_hash(
 
 ferroui_base::ferro_thread_local! {
     static BUFFERS: RefCell<Buffers> = RefCell::new(Buffers::default());
+    static SHAPER_CONTEXTS: RefCell<HashMap<u64, Weak<ShaperContext>>> = RefCell::new(HashMap::new());
+}
+
+/// Owned handle to a native shaping context, shared across glyph typefaces backed by the same
+/// [`FontFace`] on the current thread so large faces are parsed once.
+struct ShaperContext {
+    face_id: Option<u64>,
+    raw: *mut progpu_native_text_context,
+}
+
+impl Drop for ShaperContext {
+    fn drop(&mut self) {
+        if let Some(id) = self.face_id {
+            let _ = SHAPER_CONTEXTS.try_with(|cache| {
+                if let Ok(mut map) = cache.try_borrow_mut() {
+                    if map.get(&id).is_some_and(|w| w.strong_count() == 0) {
+                        map.remove(&id);
+                    }
+                }
+            });
+        }
+        if !self.raw.is_null() {
+            // SAFETY: owned by this `ShaperContext` and destroyed once on last drop.
+            unsafe { progpu_native_text_context_destroy(self.raw) };
+        }
+    }
+}
+
+/// Tables required by ProGPU's OpenType/AAT text shaper and horizontal/vertical metrics.
+/// Omitting giant outline/bitmap payload tables (`sbix`, `CBDT`, `CBLC`, `SVG `, `glyf`, `CFF `,
+/// etc.) reduces e.g. `Apple Color Emoji.ttc` from ~183 MB to ~540 KB and CJK `.ttc` faces from
+/// ~22 MB to ~150 KB before `progpu_native_text_context_create` copies the bytes.
+const SHAPING_TABLE_TAGS: [[u8; 4]; 37] = [
+    *b"BASE", *b"GDEF", *b"GPOS", *b"GSUB", *b"HVAR", *b"JSTF", *b"LTSH", *b"MATH",
+    *b"MVAR", *b"OS/2", *b"STAT", *b"VDMX", *b"VORG", *b"VVAR", *b"avar", *b"cmap",
+    *b"feat", *b"fvar", *b"gasp", *b"hdmx", *b"head", *b"hhea", *b"hmtx", *b"just",
+    *b"kern", *b"kerx", *b"lcar", *b"maxp", *b"mort", *b"morx", *b"name", *b"opbd",
+    *b"post", *b"prop", *b"trak", *b"vhea", *b"vmtx",
+];
+
+const COMPACT_SFNT_THRESHOLD: usize = 256 * 1024;
+
+/// Builds a compact single-face SFNT containing only the tables used for text shaping when the
+/// source font file is large (or contains bitmap strikes). Returns `None` if the face is small or
+/// needs outline tables for variable-font phantom points (`fvar` without `HVAR`).
+fn compact_shaping_sfnt(face: &FontFace) -> Option<Vec<u8>> {
+    let (raw, _) = face.data();
+    if raw.len() <= COMPACT_SFNT_THRESHOLD && !face.has_sbix() && !face.has_cbdt() {
+        return None;
+    }
+    // Variable TrueType fonts without `HVAR` compute variable advances from `glyf`/`gvar` phantom
+    // points; fall back to the full bytes for those faces.
+    if face.table(u32::from_be_bytes(*b"fvar")).is_some() && face.table(u32::from_be_bytes(*b"HVAR")).is_none() {
+        return None;
+    }
+    let mut tables: Vec<(u32, &[u8])> = Vec::with_capacity(SHAPING_TABLE_TAGS.len());
+    for tag_bytes in SHAPING_TABLE_TAGS {
+        let tag = u32::from_be_bytes(tag_bytes);
+        if let Some(data) = face.table(tag) {
+            if !data.is_empty() {
+                tables.push((tag, data));
+            }
+        }
+    }
+    let has_required = [*b"cmap", *b"head", *b"hhea", *b"hmtx", *b"maxp"]
+        .iter()
+        .all(|t| tables.iter().any(|(tag, _)| *tag == u32::from_be_bytes(*t)));
+    if !has_required || tables.len() > u16::MAX as usize {
+        return None;
+    }
+    tables.sort_by_key(|(tag, _)| *tag);
+
+    let align4 = |n: usize| (n + 3) & !3;
+    let dir_size = 12 + tables.len() * 16;
+    let mut total = align4(dir_size);
+    for (_, data) in &tables {
+        total = align4(total.checked_add(data.len())?);
+    }
+    if total >= raw.len() || total > u32::MAX as usize {
+        return None;
+    }
+
+    let mut out = vec![0u8; total];
+    let num_tables = tables.len() as u16;
+    let mut max_pow2 = 1u16;
+    let mut selector = 0u16;
+    while max_pow2 <= num_tables / 2 {
+        max_pow2 *= 2;
+        selector += 1;
+    }
+    let search_range = max_pow2 * 16;
+    let range_shift = num_tables * 16 - search_range;
+
+    out[0..4].copy_from_slice(&0x0001_0000u32.to_be_bytes());
+    out[4..6].copy_from_slice(&num_tables.to_be_bytes());
+    out[6..8].copy_from_slice(&search_range.to_be_bytes());
+    out[8..10].copy_from_slice(&selector.to_be_bytes());
+    out[10..12].copy_from_slice(&range_shift.to_be_bytes());
+
+    let mut offset = align4(dir_size);
+    for (i, &(tag, data)) in tables.iter().enumerate() {
+        let rec = 12 + i * 16;
+        out[rec..rec + 4].copy_from_slice(&tag.to_be_bytes());
+        out[rec + 8..rec + 12].copy_from_slice(&(offset as u32).to_be_bytes());
+        out[rec + 12..rec + 16].copy_from_slice(&(data.len() as u32).to_be_bytes());
+        out[offset..offset + data.len()].copy_from_slice(data);
+        offset = align4(offset + data.len());
+    }
+    Some(out)
+}
+
+fn create_native_context(bytes: &[u8], face_index: u32) -> *mut progpu_native_text_context {
+    if bytes.is_empty() {
+        return ptr::null_mut();
+    }
+    let mut context = ptr::null_mut();
+    // SAFETY: the bytes are borrowed for the call (the context copies them); the context is
+    // written by the call and checked.
+    let status = unsafe {
+        progpu_native_text_context_create(PROGPU_NATIVE_ABI_VERSION, bytes.as_ptr(), bytes.len(), face_index, ptr::null(), 0, &mut context)
+    };
+    if status == PROGPU_NATIVE_STATUS_SUCCESS { context } else { ptr::null_mut() }
 }
 
 /// The shaping context of the engine for one glyph typeface: its font, parsed once, and the
 /// shaping plans made on it.
 pub struct ProGpuShaperTypeface {
     id: u64,
-    context: Cell<*mut progpu_native_text_context>,
+    context: RefCell<Option<Rc<ShaperContext>>>,
     coordinates: Arc<[i16]>,
     units_per_em: f64,
 }
@@ -90,26 +214,33 @@ impl ProGpuShaperTypeface {
     fn new(glyph_typeface: &GlyphTypeface) -> Self {
         let platform_typeface = glyph_typeface.platform_typeface();
         let units_per_em = f64::from(glyph_typeface.metrics().design_em_height);
-        let mut context = ptr::null_mut();
         let mut coordinates: Arc<[i16]> = Arc::from(Vec::new());
-        let mut create = |bytes: &[u8], face_index: u32| {
-            if bytes.is_empty() {
-                return;
-            }
-            // SAFETY: the bytes are borrowed for the call (the context copies them); the context
-            // is written by the call and checked.
-            let status = unsafe {
-                progpu_native_text_context_create(PROGPU_NATIVE_ABI_VERSION, bytes.as_ptr(), bytes.len(), face_index, ptr::null(), 0, &mut context)
-            };
-            if status != PROGPU_NATIVE_STATUS_SUCCESS {
-                context = ptr::null_mut();
-            }
-        };
-        match ProGpuTypeface::try_get(&**platform_typeface) {
+        let shared = match ProGpuTypeface::try_get(&**platform_typeface) {
             Some(typeface) => {
-                let (bytes, face_index) = typeface.face().data();
-                create(bytes, face_index);
                 coordinates = typeface.coordinates().clone();
+                let face = typeface.face();
+                let face_id = face.id();
+                let cached = SHAPER_CONTEXTS.with(|cache| cache.borrow().get(&face_id).and_then(Weak::upgrade));
+                if let Some(ctx) = cached {
+                    Some(ctx)
+                } else {
+                    let mut raw = compact_shaping_sfnt(face)
+                        .map(|compact| create_native_context(&compact, 0))
+                        .unwrap_or(ptr::null_mut());
+                    if raw.is_null() {
+                        let (bytes, face_index) = face.data();
+                        raw = create_native_context(bytes, face_index);
+                    }
+                    if raw.is_null() {
+                        None
+                    } else {
+                        let ctx = Rc::new(ShaperContext { face_id: Some(face_id), raw });
+                        SHAPER_CONTEXTS.with(|cache| {
+                            cache.borrow_mut().insert(face_id, Rc::downgrade(&ctx));
+                        });
+                        Some(ctx)
+                    }
+                }
             }
             None => {
                 // A typeface of another font manager: the shaper reads the bytes of its font.
@@ -119,23 +250,25 @@ impl ProGpuShaperTypeface {
                         bytes.clear();
                     }
                 }
-                create(&bytes, 0);
+                let raw = create_native_context(&bytes, 0);
+                (!raw.is_null()).then(|| Rc::new(ShaperContext { face_id: None, raw }))
             }
-        }
-        if context.is_null() {
+        };
+        if shared.is_none() {
             notes::failure("the text shaper of ProGPU cannot read the font of a typeface: its text is shaped to nothing");
         }
-        ProGpuShaperTypeface { id: NEXT_SHAPER_TYPEFACE_ID.fetch_add(1, Ordering::Relaxed), context: Cell::new(context), coordinates, units_per_em }
+        ProGpuShaperTypeface {
+            id: NEXT_SHAPER_TYPEFACE_ID.fetch_add(1, Ordering::Relaxed),
+            context: RefCell::new(shared),
+            coordinates,
+            units_per_em,
+        }
     }
 }
 
 impl ITextShaperTypeface for ProGpuShaperTypeface {
     fn dispose(&self) {
-        let context = self.context.replace(ptr::null_mut());
-        if !context.is_null() {
-            // SAFETY: the context is owned here and released once.
-            unsafe { progpu_native_text_context_destroy(context) };
-        }
+        self.context.borrow_mut().take();
     }
 
     fn as_any(&self) -> &dyn Any {
@@ -282,7 +415,11 @@ impl ITextShaperImpl for ProGpuTextShaper {
             .as_any()
             .downcast_ref::<ProGpuShaperTypeface>()
             .unwrap_or_else(|| panic!("The provided GlyphTypeface is not supported by this text shaper."));
-        let context = typeface.context.get();
+        let context_guard = typeface.context.borrow();
+        let Some(context_rc) = context_guard.as_ref() else {
+            return empty();
+        };
+        let context = context_rc.raw;
         if context.is_null() || typeface.units_per_em <= 0.0 {
             return empty();
         }
