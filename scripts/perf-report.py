@@ -100,17 +100,27 @@ APPLICATIONS = [
     ),
     ("control-catalog-desktop", ["-p", "control-catalog-desktop"], "control-catalog-desktop", [], r"App activated"),
 ]
+HELLO_WORLD = (
+    "hello-world",
+    ["-p", "hello-world"],
+    "hello-world",
+    [],
+    r"Will close the main window",
+)
 
 
 def target_directory():
     return os.environ.get("CARGO_TARGET_DIR") or os.path.join(ROOT, "target")
 
 
-def applications(backends):
+def applications(backends, selected=None):
     """The applications measured: those that can choose ProGPU when a set is launched on it."""
+    candidates = APPLICATIONS
+    if selected:
+        candidates = [application for application in [HELLO_WORLD, *APPLICATIONS] if application[0] in selected]
     if "progpu" not in (backends or {}).values():
-        return APPLICATIONS
-    return [application for application in APPLICATIONS if application[0] in PROGPU_FEATURES]
+        return candidates
+    return [application for application in candidates if application[0] in PROGPU_FEATURES]
 
 
 def build(cargo_arguments, backend="skia", name=None):
@@ -170,9 +180,9 @@ def time_to_marker(command, marker, exit_ms, backend="skia"):
             if first_frame is None and FIRST_FRAME.search(text):
                 first_frame = (time.monotonic() - start) * 1000.0
             line = b""
-    process.wait()
+    status = process.wait()
     watchdog.cancel()
-    return (None, None) if killed.is_set() else (elapsed, first_frame)
+    return (None, None) if killed.is_set() or status != 0 else (elapsed, first_frame)
 
 
 def settle(max_seconds, threshold):
@@ -186,13 +196,13 @@ def settle(max_seconds, threshold):
         time.sleep(5)
 
 
-def locate(target, directory, label, measured=APPLICATIONS):
+def locate(target, directory, label, measured=APPLICATIONS, profile=None):
     """Stripped copies of the executables under the target directory `target`, in `directory`/`label`."""
     copies = os.path.join(directory, label)
     os.makedirs(copies, exist_ok=True)
     found = {}
     for name, _, relative_path, arguments, marker in measured:
-        executable = os.path.join(target, PROFILE, relative_path)
+        executable = os.path.join(target, profile or PROFILE, relative_path)
         if not os.path.exists(executable):
             sys.exit(f"{executable} does not exist; build it first (or run without --no-build)")
         stripped = stripped_copy(executable, copies)
@@ -200,7 +210,10 @@ def locate(target, directory, label, measured=APPLICATIONS):
     return found
 
 
-def measure(runs, exit_ms, do_build, size_only, settle_seconds, settle_load, baseline_target=None, backends=None):
+def measure(
+    runs, exit_ms, do_build, size_only, settle_seconds, settle_load,
+    baseline_target=None, backends=None, selected=None, baseline_profile=None,
+):
     """Sizes and start-up times of the applications, as {set: {application: numbers}}.
 
     The set "measured" is the build of the checkout; with `baseline_target`,
@@ -209,7 +222,7 @@ def measure(runs, exit_ms, do_build, size_only, settle_seconds, settle_load, bas
     (default: the backend of the build for both).
     """
     backends = backends or {}
-    measured = applications(backends)
+    measured = applications(backends, selected)
     with tempfile.TemporaryDirectory(prefix="ferroui-perf-") as directory:
         # Everything is built before anything is launched, so that no launch
         # runs on a machine that is still busy with a build.
@@ -221,7 +234,7 @@ def measure(runs, exit_ms, do_build, size_only, settle_seconds, settle_load, bas
                     built.append(cargo_arguments)
         sets = {}
         if baseline_target:
-            sets["baseline"] = locate(baseline_target, directory, "baseline", measured)
+            sets["baseline"] = locate(baseline_target, directory, "baseline", measured, baseline_profile)
         sets["measured"] = locate(target_directory(), directory, "measured", measured)
         results = {
             label: {name: {"size_bytes": os.path.getsize(stripped)} for name, (stripped, _, _) in found.items()}
@@ -410,10 +423,15 @@ def main():
     )
     parser.add_argument("--source", metavar="DIR", help="build and measure this checkout (default: the one of the script)")
     parser.add_argument(
+        "--application",
+        action="append",
+        choices=[entry[0] for entry in [HELLO_WORLD, *APPLICATIONS]],
+        help="select an application (repeatable); defaults to the standard application set",
+    )
+    parser.add_argument(
         "--profile",
         default=PROFILE,
-        help="cargo profile to build and measure: release (default, set up for build time) or dist (whole-program "
-        "optimisation, the smallest executables); --baseline-target is read with the same profile",
+        help="Cargo profile to build and measure (default: release)",
     )
     parser.add_argument("--size-only", action="store_true", help="measure the sizes only; launch nothing")
     parser.add_argument("--save", metavar="FILE", help="store the numbers as a baseline")
@@ -423,6 +441,10 @@ def main():
         metavar="DIR",
         help="cargo target directory of a baseline build; its executables are launched alternately with the "
         "measured ones and compared with them",
+    )
+    parser.add_argument(
+        "--baseline-profile",
+        help="Cargo profile under --baseline-target (default: the selected --profile)",
     )
     parser.add_argument("--save-baseline", metavar="FILE", help="store the numbers of --baseline-target")
     parser.add_argument("--markdown", metavar="FILE", help="append the table (and the comparison) as Markdown")
@@ -435,6 +457,13 @@ def main():
     options = parser.parse_args()
     if options.runs < 1:
         parser.error("--runs must be at least 1")
+    if options.baseline_profile and not options.baseline_target:
+        parser.error("--baseline-profile requires --baseline-target")
+    backends = {"measured": options.backend, "baseline": options.baseline_backend or options.backend}
+    if options.application:
+        supported = {entry[0] for entry in applications(backends, options.application)}
+        if unsupported := set(options.application) - supported:
+            parser.error("unsupported by the selected backend: " + ", ".join(sorted(unsupported)))
     PROFILE = options.profile
     if options.source:
         ROOT = os.path.abspath(options.source)
@@ -447,7 +476,9 @@ def main():
         options.settle_seconds,
         options.settle_load,
         options.baseline_target,
-        {"measured": options.backend, "baseline": options.baseline_backend or options.backend},
+        backends,
+        options.application,
+        options.baseline_profile,
     )
     results = measured["measured"]
     machine = describe_machine()

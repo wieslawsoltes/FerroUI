@@ -2287,6 +2287,14 @@ dependency graphs. Compare against a separate `cargo build --locked --profile di
 for each executable. Report the stripped file bytes and the sizes of `.text`, `.rela.dyn`, and
 `.relr.dyn` with `size -A` so packed relocations and machine-code savings are visible.
 
+With both builds in `target`, use the same display and alternate launches of the two profiles:
+
+```sh
+xvfb-run -a python3 scripts/perf-report.py --no-build \
+    --application hello-world --application control-catalog-desktop \
+    --profile dist-compact --baseline-profile dist --baseline-target target
+```
+
 ## 7. Memory, and Direct3D 12 versus the other backends
 
 **No Direct3D 12.** The Windows backend renders through ANGLE (OpenGL ES on Direct3D 11) by
