@@ -2262,6 +2262,31 @@ Not measured or not established:
 - An application that has its pictures and fonts on disk instead of in the executable can register
   them with the asset loader at start (as the browser host of the catalog does).
 
+### 6.1 Compact native builds
+
+`dist-compact` is the size-first shipping profile. It inherits fat LTO, stripping and the
+panic policy of `dist` and uses LLVM's `z` optimisation level throughout the Rust code. Use
+`dist` when layout and rendering throughput take priority.
+
+On glibc Linux, a deployment with glibc 2.36 or later and a linker that supports
+`-z pack-relative-relocs` can also pack the position-independent executable's relative
+relocations. The packed table encodes where the loader must adjust addresses, including many
+addresses used by vtables and static descriptors. GNU-compatible linkers add the
+`GLIBC_ABI_DT_RELR` dependency to declare this runtime requirement.
+
+```sh
+for sample in hello-world control-catalog-desktop; do
+    cargo rustc --locked --profile dist-compact -p "$sample" --bin "$sample" -- \
+        -C link-arg=-Wl,-z,pack-relative-relocs
+done
+```
+
+The resulting executables are in `target/dist-compact`. Build the samples individually for
+size comparisons. Building both in one Cargo invocation can unify features across the two
+dependency graphs. Compare against a separate `cargo build --locked --profile dist -p <sample>`
+for each executable. Report the stripped file bytes and the sizes of `.text`, `.rela.dyn`, and
+`.relr.dyn` with `size -A` so packed relocations and machine-code savings are visible.
+
 ## 7. Memory, and Direct3D 12 versus the other backends
 
 **No Direct3D 12.** The Windows backend renders through ANGLE (OpenGL ES on Direct3D 11) by

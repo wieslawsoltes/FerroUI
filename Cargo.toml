@@ -670,6 +670,13 @@ panic = "abort"
 inherits = "dist"
 panic = "unwind"
 
+# Opt in when the executable's size matters more than throughput. LLVM also
+# optimises the property store, layout and rendering hot paths for size here.
+# Deployment-specific linker flags (such as ELF RELR) are selected separately.
+[profile.dist-compact]
+inherits = "dist"
+opt-level = "z"
+
 # Compiled theme markup runs once, when a theme is constructed, and is a large share of an
 # executable: the theme crates are optimised for size in the shipped build (#581). Their start-up
 # cost is within noise (docs/binary-size.md, section 4.14).
