@@ -6,11 +6,23 @@
 
 ferroui_base::ferro_rust_paths! {
     classes: [
+        crate::AnimatedIcon,
+        crate::AnimatedIconSource,
         crate::AnimatedVisualPlayer,
     ],
     types: [
+        crate::AnimatedAcceptVisualSource,
+        crate::AnimatedBackVisualSource,
+        crate::AnimatedChevronDownSmallVisualSource,
+        crate::AnimatedChevronRightDownSmallVisualSource,
+        crate::AnimatedChevronUpDownSmallVisualSource,
+        crate::AnimatedFindVisualSource,
+        crate::AnimatedGlobalNavigationButtonVisualSource,
+        crate::AnimatedSettingsVisualSource,
+        crate::LottieVisualSource,
     ],
     contracts: [
+        crate::IAnimatedVisualSource,
     ],
     generics: [
     ],
