@@ -14,6 +14,37 @@
 // version; a change that breaks a binding raises it.
 #define FERRO_ABI_VERSION 1
 
+// A flag of [`ferro_app_init_hosted`] on Linux: the events of the platform are a source of the
+// main context of GLib, which a GTK host (a Flutter application) runs. Without it they come
+// through [`ferro_app_pump`] and [`ferro_app_wait_handle`]. Ignored elsewhere.
+#define FERRO_HOSTED_GLIB 1
+
+// [`ferro_app_next_wake`]: nothing is scheduled; the wake callback tells when that changes.
+#define FERRO_WAKE_NONE 9223372036854775807
+
+// [`ferro_app_loop_kind`]: the host's loop of the system (the run loop of the main thread, the
+// message queue of the thread, the main looper, the main context of GLib) delivers the events of
+// the platform; [`ferro_app_pump`] is optional.
+#define FERRO_LOOP_SYSTEM 0
+
+// [`ferro_app_loop_kind`]: the events of the platform come only through [`ferro_app_pump`].
+#define FERRO_LOOP_PUMPED 1
+
+// [`ferro_view_create`]: a view not placed in a parent yet (`parent` is `NULL`).
+#define FERRO_VIEW_DETACHED 0
+
+// [`ferro_view_create`]: `parent` is an `NSView *` (macOS).
+#define FERRO_VIEW_NSVIEW 1
+
+// [`ferro_view_create`]: `parent` is an `HWND` (Windows).
+#define FERRO_VIEW_HWND 2
+
+// [`ferro_view_create`]: `parent` is an X11 `Window` (Linux).
+#define FERRO_VIEW_X11 3
+
+// [`ferro_view_create`]: `parent` is the native handle of a `FerroView` (Android).
+#define FERRO_VIEW_ANDROID 4
+
 // A pointer was pressed on the instance.
 #define FERRO_POINTER_PRESSED 1
 
@@ -87,6 +118,11 @@ typedef uint64_t FerroHandle;
 // up, with the token given to `ferro_app_run`. It returns `0` to run the main loop; any other
 // value ends `ferro_app_run` with [`FERRO_START_FAILED`].
 typedef int64_t (*FerroStartFn)(int64_t token);
+
+// The wake callback of a host-driven application ([`ferro_app_set_wake`]): called with its token
+// on any thread when the UI thread needs [`ferro_app_pump`]. It returns nothing, so that a
+// language can make it a message to its event loop (a listener of Dart).
+typedef void (*FerroWakeFn)(int64_t token);
 
 // The handler of an event ([`ferro_subscribe`]): called on the UI thread with the token of the
 // subscription, the handle of the object the handler is attached to (borrowed for the call:
@@ -242,7 +278,8 @@ int32_t ferro_abi_version(void);
 
 // Shows the window `window` ([`ferro_create`](crate::ferro_create) of the type `Window`). While
 // it is open the library holds it (its handle can be released), and the main loop of [`ferro_app_run`] runs until the last
-// window shown this way closes. [`FERRO_INVALID_STATE`] before `ferro_app_run` has started.
+// window shown this way closes. [`FERRO_INVALID_STATE`] before `ferro_app_run` has started (or
+// the host-driven mode was set up, [`ferro_app_init_hosted`](crate::ferro_app_init_hosted)).
 // UI thread only.
 FerroStatus ferro_show(FerroHandle window);
 
@@ -269,6 +306,93 @@ FerroStatus ferro_quit(void);
 // A build without the desktop platform (the feature `desktop` of `ferroui-capi`) returns
 // [`FERRO_NOT_SUPPORTED`](crate::FERRO_NOT_SUPPORTED).
 FerroStatus ferro_app_run(const void *options, FerroStartFn on_start, int64_t token);
+
+// Sets the framework up on the calling thread for a host that owns its loop: makes it the UI
+// thread ([`ferro_init`](crate::ferro_init)), sets the platform of the operating system up as
+// [`ferro_app_run`](crate::ferro_app_run) does (with the Fluent theme), but runs no loop and
+// returns. The host then drives the thread from its loop ([`ferro_app_pump`]), creates content,
+// and shows it in views placed in its windows ([`ferro_view_create`]) or in windows of the
+// framework ([`ferro_show`](crate::ferro_show)).
+//
+// The UI thread is the thread of the host's loop: the main thread on macOS, iOS and Android; the
+// thread of the windows on Windows and Linux. On macOS the platform does not install its
+// application delegate, its menu or its process name: those belong to the host.
+//
+// `flags` is `0` or [`FERRO_HOSTED_GLIB`]. Once per process, and not after `ferro_app_run`
+// ([`FERRO_INVALID_STATE`]). A build without a platform (without the feature `desktop`) runs
+// the managed loop of the framework: posted work, timers and frames work, views do not. UI
+// thread only.
+FerroStatus ferro_app_init_hosted(int64_t flags);
+
+// Runs one step of the loop of the UI thread: the work that is ready (posted work, due timers,
+// layout and rendering, events of the platform). When the platform's events come through a loop
+// of the framework's own ([`FERRO_LOOP_PUMPED`]), waits at most `timeout_ms` milliseconds for
+// one when nothing is ready (`0`: no wait); under a loop of the system nothing is waited for.
+// Not from inside a callback of a pump ([`FERRO_INVALID_STATE`]). UI thread only.
+FerroStatus ferro_app_pump(int64_t timeout_ms);
+
+// The milliseconds until the UI thread needs [`ferro_app_pump`]: `0` when work is ready, the time
+// until the next timer, or [`FERRO_WAKE_NONE`] when nothing is scheduled (the wake callback
+// tells when that changes). A negative status on a failure. UI thread only.
+int64_t ferro_app_next_wake(void);
+
+// Sets the wake callback of the host: `wake(token)` is called on any thread, the UI thread
+// included, whenever the UI thread has new work or a new timer. It must not call the library;
+// it schedules [`ferro_app_pump`] on the loop of the host (posts a task to it, signals an event
+// it waits on). `NULL` removes the callback. UI thread only.
+FerroStatus ferro_app_set_wake(FerroWakeFn wake, int64_t token);
+
+// A file descriptor that becomes readable when the platform has events, for a host that waits
+// with `poll` or registers descriptors with its loop (Linux without [`FERRO_HOSTED_GLIB`]: the
+// connection to the X server and the wake-up pipe); [`FERRO_NOT_SUPPORTED`] where there is none.
+// UI thread only.
+int64_t ferro_app_wait_handle(void);
+
+// Who runs the loop of the platform: [`FERRO_LOOP_SYSTEM`] when the host's loop of the system
+// delivers its events (a pump is optional), [`FERRO_LOOP_PUMPED`] when they come only through
+// [`ferro_app_pump`]. A negative status on a failure. UI thread only.
+int64_t ferro_app_loop_kind(void);
+
+// Creates a view for content of the framework inside a window of the host, and returns its
+// handle with one reference counted: a root that holds one control (its property `Content`).
+// `kind` says what `parent` is:
+//
+// - [`FERRO_VIEW_DETACHED`](crate::FERRO_VIEW_DETACHED), `parent` `NULL`: a view not placed yet;
+//   the host places its native view ([`ferro_view_native_handle`]) itself, as a platform view of
+//   Flutter on macOS does.
+// - [`FERRO_VIEW_NSVIEW`](crate::FERRO_VIEW_NSVIEW): an `NSView *` on macOS; the view is added
+//   as its subview.
+// - [`FERRO_VIEW_HWND`](crate::FERRO_VIEW_HWND): an `HWND` on Windows; the view is a child
+//   window of it.
+// - [`FERRO_VIEW_X11`](crate::FERRO_VIEW_X11): an X11 `Window` (an XID, cast to a pointer) on
+//   Linux; the view is embedded in it (XEmbed).
+// - [`FERRO_VIEW_ANDROID`](crate::FERRO_VIEW_ANDROID): the native handle of a `FerroView` the
+//   host created (its `getNativeHandle()`, cast to a pointer) on Android.
+//
+// Input reaches the view from the system, as it does any native view; the host sizes it
+// ([`ferro_view_set_bounds`]). `0` on a failure: [`FERRO_NOT_SUPPORTED`] for a kind of another
+// platform or a build without one, [`FERRO_INVALID_STATE`] before [`ferro_app_init_hosted`]. UI
+// thread only.
+FerroHandle ferro_view_create(void *parent, int64_t kind);
+
+// Writes the native view of `view` to `*handle`: the `NSView *` on macOS, the `HWND` on Windows,
+// the X11 `Window` on Linux, the native handle it was created with on Android. UI thread only.
+FerroStatus ferro_view_native_handle(FerroHandle view, void **handle);
+
+// Places the view in its parent: `x`, `y`, `width` and `height` in the units and the coordinate
+// space of the parent (points from the bottom-left corner of an `NSView` that is not flipped,
+// pixels of the client area of an `HWND` or an X11 window). The content is laid out for the new
+// size. On Android the parent lays the view out, and this does nothing. UI thread only.
+FerroStatus ferro_view_set_bounds(FerroHandle view,
+                                  double x,
+                                  double y,
+                                  double width,
+                                  double height);
+
+// Closes the view: takes it out of its parent, stops its rendering and releases what the library
+// held for it. The handle stays valid until it is released ([`ferro_release`](crate::ferro_release)).
+// UI thread only.
+FerroStatus ferro_view_close(FerroHandle view);
 
 // Registers `AccessText` (with its default constructor) and returns its type ID, 1.
 int64_t ferro_type_access_text(void);
