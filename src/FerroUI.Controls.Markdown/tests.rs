@@ -1,12 +1,22 @@
 //! The document the control builds, and what it does with hostile text.
 
+use crate::autolink::find_autolink;
 use crate::builder::{is_safe_link, MAX_INLINE_DEPTH, MAX_TABLE_COLUMNS, MAX_TABLE_ROWS};
-use crate::{register_types, MarkdownTextBlock};
-use ferroui_base::Ref;
-use ferroui_controls::documents::{Hyperlink, Inline, InlineUIContainer, Paragraph, Span};
+use crate::{register_types, MarkdownCodeToken, MarkdownHeadingAutomationPeer, MarkdownTextBlock, ASSEMBLY};
+use ferroui_base::input::ICommand;
+use ferroui_base::media::immutable::ImmutableSolidColorBrush;
+use ferroui_base::media::{Color, FontVariants, IBrush, TextWrapping};
+use ferroui_base::metadata::from_markup_value;
+use ferroui_base::reactive::{Disposable, IDisposable};
+use ferroui_base::styling::{IStyle, Styles};
+use ferroui_base::{BoxedValue, Ref};
+use ferroui_controls::automation::peers::{AutomationControlType, ControlAutomationPeer};
+use ferroui_controls::documents::{Hyperlink, Inline, InlineUIContainer, Paragraph, Run, Span, Typography};
 use ferroui_controls::testing::{TestServices, UnitTestApplication, UnitTestApplicationScope};
-use ferroui_controls::Grid;
-use std::cell::Cell;
+use ferroui_controls::{Application, Border, Grid};
+use ferroui_markup_xaml::{RuntimeXamlLoaderConfiguration, RuntimeXamlLoaderDocument};
+use ferroui_markup_xaml_loader::FerroRuntimeXamlLoader;
+use std::cell::{Cell, RefCell};
 use std::rc::Rc;
 
 fn start() -> UnitTestApplicationScope {
@@ -41,6 +51,25 @@ fn all_inlines(paragraph: &Paragraph) -> Vec<Ref<Inline>> {
     found
 }
 
+/// The grid of the table in `paragraph`, inside the border of the table.
+fn table_grid(paragraph: &Paragraph) -> Ref<Grid> {
+    all_inlines(paragraph)
+        .into_iter()
+        .find_map(|inline| inline.cast::<InlineUIContainer>())
+        .and_then(|container| container.child())
+        .and_then(|child| child.cast::<Border>())
+        .and_then(|frame| frame.child())
+        .and_then(|child| child.cast::<Grid>())
+        .expect("the table is a grid in a border")
+}
+
+fn links(paragraph: &Paragraph) -> Vec<Ref<Hyperlink>> {
+    let mut found: Vec<Ref<Hyperlink>> =
+        all_inlines(paragraph).into_iter().filter_map(|inline| inline.cast::<Hyperlink>()).collect();
+    found.reverse();
+    found
+}
+
 fn span_depth(paragraph: &Paragraph) -> usize {
     let mut depth = 0;
     let mut level: Vec<Ref<Inline>> = paragraph.inlines().snapshot().iter().cloned().collect();
@@ -66,7 +95,7 @@ fn paragraphs_headings_and_emphasis_become_rich_text() {
 
     assert_eq!(3, blocks.len());
     assert_eq!("Title", text(&blocks[0]));
-    assert_eq!(28.0, blocks[0].font_size());
+    assert_eq!(target.font_size() * 2.0, blocks[0].font_size());
     assert_eq!("Some emphasis and strong text.", text(&blocks[1]));
     assert_eq!("Second gone one.", text(&blocks[2]));
 }
@@ -110,9 +139,7 @@ fn a_table_is_a_grid_with_its_cells() {
     let blocks = paragraphs(&target);
 
     assert_eq!(1, blocks.len());
-    let container = all_inlines(&blocks[0]).into_iter().find_map(|inline| inline.cast::<InlineUIContainer>());
-    let grid = container.and_then(|container| container.child()).and_then(|child| child.cast::<Grid>());
-    let grid = grid.expect("the table is a grid");
+    let grid = table_grid(&blocks[0]);
     assert_eq!(2, grid.column_definitions().count());
     assert_eq!(3, grid.row_definitions().count());
     assert_eq!(6, grid.children().count());
@@ -127,12 +154,7 @@ fn a_table_past_its_limits_is_cut_and_says_so() {
     let target = control(&(head + &rows));
     let blocks = paragraphs(&target);
 
-    let grid = all_inlines(&blocks[0])
-        .into_iter()
-        .find_map(|inline| inline.cast::<InlineUIContainer>())
-        .and_then(|container| container.child())
-        .and_then(|child| child.cast::<Grid>())
-        .expect("the table is a grid");
+    let grid = table_grid(&blocks[0]);
     assert_eq!(MAX_TABLE_COLUMNS, grid.column_definitions().count());
     assert_eq!(MAX_TABLE_ROWS, grid.row_definitions().count());
     // The head is one of the rows kept, so six rows are left out.
@@ -243,4 +265,227 @@ fn a_new_text_replaces_the_document() {
 
     target.set_markdown(None);
     assert!(paragraphs(&target).is_empty());
+}
+
+#[test]
+fn web_and_mail_addresses_in_text_become_links() {
+    let _application = start();
+    let target = control("See https://example.com/a_(b), www.example.org. or me@example.com!");
+    let blocks = paragraphs(&target);
+    let found: Vec<Option<String>> = links(&blocks[0]).iter().map(|link| link.navigate_uri()).collect();
+
+    assert_eq!(
+        vec![
+            Some("https://example.com/a_(b)".to_string()),
+            Some("http://www.example.org".to_string()),
+            Some("mailto:me@example.com".to_string()),
+        ],
+        found
+    );
+    assert_eq!("See https://example.com/a_(b), www.example.org. or me@example.com!", text(&blocks[0]));
+}
+
+#[test]
+fn the_autolink_rules_of_github_hold() {
+    let found = |text: &str| find_autolink(text).map(|link| text[link.start..link.end].to_string());
+
+    assert_eq!(Some("www.commonmark.org".to_string()), found("Visit www.commonmark.org."));
+    assert_eq!(Some("www.google.com/search?q=Markup+(business)".to_string()), found("www.google.com/search?q=Markup+(business))"));
+    assert_eq!(Some("https://example.com".to_string()), found("(https://example.com)"));
+    assert_eq!(Some("foo@bar.baz".to_string()), found("foo@bar.baz"));
+    assert_eq!(Some("http://a.b.c".to_string()), found("http://a.b.c&amp;"));
+    // No period in the domain, an underscore in its last segments, a word before the address.
+    assert_eq!(None, found("http://localhost/page"));
+    assert_eq!(None, found("www.a_b.c_d"));
+    assert_eq!(None, found("xhttps://example.com"));
+    assert_eq!(None, found("a@b"));
+}
+
+#[test]
+fn an_address_inside_a_link_or_code_stays_text() {
+    let _application = start();
+    let target = control("[go to https://example.com](https://example.org) `www.example.com`");
+    let found: Vec<Option<String>> = links(&paragraphs(&target)[0]).iter().map(|link| link.navigate_uri()).collect();
+
+    assert_eq!(vec![Some("https://example.org".to_string())], found);
+}
+
+#[test]
+fn footnotes_are_numbered_and_listed_at_the_end() {
+    let _application = start();
+    let target = control("First[^b] and second[^a].\n\n[^a]: Note a.\n[^b]: Note b.\n\nAfter.");
+    let lines: Vec<String> = paragraphs(&target).iter().map(|block| text(block)).collect();
+
+    assert_eq!("First[1] and second[2].", lines[0]);
+    assert_eq!("After.", lines[1]);
+    // A thematic break, then the notes by number.
+    assert_eq!(vec!["1. Note b.".to_string(), "2. Note a.".to_string()], lines[3..].to_vec());
+    let reference = all_inlines(&paragraphs(&target)[0])
+        .into_iter()
+        .filter_map(|inline| inline.cast::<Run>())
+        .find(|run| run.text().as_deref() == Some("[1]"))
+        .expect("the reference");
+    assert_eq!(FontVariants::Superscript, Typography::get_variants(&reference));
+}
+
+#[test]
+fn an_alert_has_its_title() {
+    let _application = start();
+    let target = control("> [!WARNING]\n> Mind the gap.");
+    let lines: Vec<String> = paragraphs(&target).iter().map(|block| text(block)).collect();
+
+    assert_eq!(vec!["Warning", "Mind the gap."], lines);
+    assert!(paragraphs(&target)[1].left_indent() > 0.0);
+}
+
+#[test]
+fn an_html_block_is_text_line_by_line() {
+    let _application = start();
+    let target = control("<div>\n<b>bold</b>\n</div>");
+
+    assert_eq!("<div>\u{b}<b>bold</b>\u{b}</div>", text(&paragraphs(&target)[0]));
+}
+
+#[test]
+fn the_highlighter_colours_the_tokens_of_a_fenced_block() {
+    let _application = start();
+    let asked = Rc::new(RefCell::new(Vec::new()));
+    let seen = asked.clone();
+    let red = Color::from_argb(0xFF, 0xFF, 0, 0);
+    let target = MarkdownTextBlock::new();
+    target.set_code_highlighter(Some(Rc::new(move |language: &str, code: &str| {
+        seen.borrow_mut().push((language.to_string(), code.to_string()));
+        vec![MarkdownCodeToken::new(0..2, Some(red)), MarkdownCodeToken::new(1..4, Some(red))]
+    })));
+    target.set_markdown(Some("```rust title\nfn a() {}\nb\n```\n\n    indented"));
+
+    assert_eq!(vec![("rust".to_string(), "fn a() {}\nb".to_string())], *asked.borrow());
+    let runs: Vec<Ref<Run>> = paragraphs(&target)[0]
+        .inlines()
+        .snapshot()
+        .iter()
+        .filter_map(|inline| inline.cast::<Run>())
+        .collect();
+    let texts: Vec<String> = runs.iter().map(|run| run.text().unwrap_or_default()).collect();
+    // The overlapping second token is left out.
+    assert_eq!(vec!["fn", " a() {}", "b"], texts);
+    let brush = runs[0].foreground().expect("the token colour");
+    assert_eq!(Some(red), brush.as_any().downcast_ref::<ImmutableSolidColorBrush>().map(|solid| solid.color()));
+    assert_eq!("indented", text(&paragraphs(&target)[1]));
+}
+
+struct RecordingCommand(RefCell<Vec<String>>);
+
+impl ICommand for RecordingCommand {
+    fn can_execute(&self, _parameter: Option<&BoxedValue>) -> bool {
+        true
+    }
+    fn execute(&self, parameter: Option<&BoxedValue>) {
+        let address = parameter.and_then(|value| value.as_any().downcast_ref::<String>().cloned());
+        self.0.borrow_mut().push(address.unwrap_or_default());
+    }
+    fn can_execute_changed(&self, _handler: Rc<dyn Fn()>) -> Rc<dyn IDisposable> {
+        Disposable::empty()
+    }
+}
+
+#[test]
+fn a_link_runs_the_link_command_with_its_address() {
+    let _application = start();
+    let target = control("[page](docs/page.md)");
+    let command = Rc::new(RecordingCommand(RefCell::new(Vec::new())));
+    target.set_link_command(Some(command.clone()));
+    let link = links(&paragraphs(&target)[0]).pop().expect("the link");
+
+    assert!(link.navigate());
+    assert_eq!(vec!["docs/page.md".to_string()], *command.0.borrow());
+}
+
+#[test]
+fn headings_have_their_level_for_automation() {
+    let _application = start();
+    let target = control("# One\n\ntext\n\n### Three");
+    let peer = ControlAutomationPeer::create_peer_for_element(&target);
+    let headings: Vec<(String, i32)> = peer
+        .get_children()
+        .iter()
+        .filter(|child| child.cast::<MarkdownHeadingAutomationPeer>().is_some())
+        .map(|child| (child.get_name(), child.get_heading_level()))
+        .collect();
+
+    assert_eq!(vec![("One".to_string(), 1), ("Three".to_string(), 3)], headings);
+    assert_eq!(AutomationControlType::Text, peer.get_children()[0].get_automation_control_type());
+
+    target.set_markdown(Some("## Two"));
+    let headings: Vec<i32> = peer.get_children().iter().map(|child| child.get_heading_level()).collect();
+    assert_eq!(vec![2], headings);
+}
+
+#[test]
+fn the_brushes_of_the_control_style_code_quotes_and_tables() {
+    let _application = start();
+    let target = control("`code`\n\n> quote\n\n| a |\n|---|\n| 1 |");
+    let green: Rc<dyn IBrush> = Rc::new(ImmutableSolidColorBrush::new(Color::from_argb(0xFF, 0, 0x80, 0)));
+    target.set_code_background(Some(green.clone()));
+    target.set_quote_foreground(Some(green.clone()));
+    target.set_table_border_brush(Some(green.clone()));
+    let blocks = paragraphs(&target);
+
+    let code = all_inlines(&blocks[0]).into_iter().find_map(|inline| inline.cast::<Run>()).expect("the code");
+    assert!(code.background().is_some_and(|brush| Rc::ptr_eq(&brush, &green)));
+    assert!(blocks[1].foreground().is_some_and(|brush| Rc::ptr_eq(&brush, &green)));
+    let frame = table_grid(&blocks[2]).parent().and_then(|parent| parent.cast::<Border>()).expect("the frame");
+    assert!(frame.border_brush().is_some_and(|brush| Rc::ptr_eq(&brush, &green)));
+}
+
+#[test]
+fn every_theme_document_gives_the_control_its_theme() {
+    let _application = start();
+    FerroRuntimeXamlLoader::register();
+    for theme in ["Fluent", "Simple", "WinUI", "MacOS", "Material"] {
+        let xaml = format!(
+            "<Styles xmlns=\"https://github.com/ferroui\">\
+               <StyleInclude Source=\"ferres://FerroUI.Controls.Markdown/Themes/{theme}/{theme}.xaml\" />\
+             </Styles>"
+        );
+        let mut configuration = RuntimeXamlLoaderConfiguration::new();
+        configuration.local_assembly = Some(&ASSEMBLY);
+        let loaded = FerroRuntimeXamlLoader::load_document(RuntimeXamlLoaderDocument::new(&xaml), Some(configuration))
+            .unwrap_or_else(|error| panic!("{theme}.xaml failed to load: {}", error.message()));
+        let styles = from_markup_value::<Ref<Styles>>(&Some(loaded)).expect("a Styles");
+        let style: Rc<dyn IStyle> = styles.clone().into();
+        let application = Application::current().expect("the application");
+        application.styles().add(style.clone());
+
+        let target = control("text");
+        let window = ferroui_controls::Window::new();
+        window.set_content(Some(ferroui_controls::Control::boxed(&target)));
+        window.show();
+        window.update_layout();
+        assert_eq!(TextWrapping::Wrap, target.text_wrapping(), "{theme}");
+        window.close();
+    }
+}
+
+#[test]
+fn the_theme_classes_build_their_documents() {
+    let _application = start();
+    let styles = [
+        crate::MarkdownTextBlockFluentTheme::new().as_style(),
+        crate::MarkdownTextBlockSimpleTheme::new().as_style(),
+        crate::MarkdownTextBlockWinUITheme::new().as_style(),
+        crate::MarkdownTextBlockMacOSTheme::new().as_style(),
+        crate::MarkdownTextBlockMaterialTheme::new().as_style(),
+    ];
+    let application = Application::current().expect("the application");
+    for style in styles {
+        application.styles().add(style);
+        let target = control("text");
+        let window = ferroui_controls::Window::new();
+        window.set_content(Some(ferroui_controls::Control::boxed(&target)));
+        window.show();
+        window.update_layout();
+        assert_eq!(TextWrapping::Wrap, target.text_wrapping());
+        window.close();
+    }
 }

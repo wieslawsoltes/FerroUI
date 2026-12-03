@@ -483,6 +483,7 @@ dependencies = [
  "ferroui-controls-color-picker",
  "ferroui-controls-inking",
  "ferroui-controls-livecharts",
+ "ferroui-controls-markdown",
  "ferroui-controls-repeater",
  "ferroui-controls-treedatagrid",
  "ferroui-dialogs",
@@ -1839,8 +1840,11 @@ name = "ferroui-controls-markdown"
 version = "0.7.0-preview.1"
 dependencies = [
  "ferroui-base",
- "ferroui-build-scan",
+ "ferroui-build",
  "ferroui-controls",
+ "ferroui-markup-xaml",
+ "ferroui-markup-xaml-loader",
+ "ferroui-textmate",
  "pulldown-cmark",
 ]
 
@@ -3423,6 +3427,7 @@ dependencies = [
  "ferroui-controls",
  "ferroui-controls-color-picker",
  "ferroui-controls-inking",
+ "ferroui-controls-markdown",
  "ferroui-controls-repeater",
  "ferroui-controls-treedatagrid",
  "ferroui-desktop",
