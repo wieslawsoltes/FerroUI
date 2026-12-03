@@ -34,6 +34,9 @@ pub(crate) const DIPS_PER_POINT: f64 = 96.0 / 72.0;
 /// How many page visuals are kept for reuse.
 const POOL: usize = 4;
 
+/// The paper and the border of the pages.
+type PageBrushes = (Option<Rc<dyn IBrush>>, Option<Rc<dyn IBrush>>);
+
 /// What a click on a link of a page reports to the view.
 pub(crate) type LinkHandler = Rc<dyn Fn(&PdfLink)>;
 
@@ -280,7 +283,7 @@ impl PdfPagesPresenter {
         }
     }
 
-    fn page_brushes(&self) -> (Option<Rc<dyn IBrush>>, Option<Rc<dyn IBrush>>) {
+    fn page_brushes(&self) -> PageBrushes {
         (self.page_background.borrow().clone(), self.page_border.borrow().clone())
     }
 
