@@ -168,23 +168,30 @@ What the numbers mean:
 for each library. A release runner also builds Skia from source on macOS, as the macOS job of the `C ABI` workflow
 does today; the matrix's first run gives that time per target.
 
-**A linker finding.** The newest Apple linker (ld-27106, macOS 27.2 SDK) refuses to link a program against the full
-dynamic library: "mis-aligned LINKEDIT string pool".
+**A linker finding, and its fix.** The newest Apple linker (ld-27106, macOS 27.2 SDK) refused to link a program
+against the full dynamic library: "mis-aligned LINKEDIT string pool".
 
-- **The cause.** The library's string table starts right after its indirect symbol table, whose entries are 4 bytes.
-  With an odd number of entries the table is 4-byte aligned, not 8.
-  - Both the new linker and the classic one (`-ld_classic`) write the library that way.
-  - The new linker refuses it as an input. `strip -x` keeps the misalignment.
-  - Only the full library has an odd count here: the libraries by use and without a renderer are aligned and link,
-    and so does a small Rust `cdylib`. The same error appeared with another large Rust-built `.dylib`
-    (wgpu-native's) on this machine.
-  - The `C ABI` workflow's macos-15 runner has an older linker, which accepts it.
-- **What the release does.**
-  - `capi_package.py` checks the alignment of the string table of every Mach-O library it packages, and fails the
-    build when it is misaligned. This is a check of the file, not of a toolchain.
-  - The workaround, if a release hits it, is a relink that changes the count of indirect symbols, until the linker
-    pads the table.
-  - `capi-test` links the archive's dynamic library with the newest toolchain of the runners (section 1.7).
+- **Where it came from.** The string table of a Mach-O file follows its indirect symbol table, whose entries are 4
+  bytes. The full library has 1,089 of them (the library by use has 1,054).
+  - The linker pads before the string table, so the library as linked is aligned.
+  - The misalignment is made after the link, by Apple's `strip`. `rustc` runs `strip` on a dynamic library when
+    the profile strips: `release` strips the debug information by default, and `dist` strips the symbols. `strip`
+    rewrites the link-edit data without the padding.
+  - With an even count there is nothing to pad. That is why the library by use, the library without a renderer and
+    a small Rust `cdylib` were not affected, and why `strip -x` by hand and the classic linker showed the same thing.
+  - The newest linker is the first to refuse such a file as an input; the `C ABI` workflow's macos-15 runner accepts
+    it.
+- **The fix.** `capi_package.py` builds the dynamic library with the linker's own stripping:
+  - `-Wl,-x` (no local symbols) and `-Wl,-S` (no debug information);
+  - `-C strip=none`, so that `rustc` does not run `strip`.
+
+  The library is the same size, 35.3 MB in `release`. Its string table is aligned. With the newest linker, programs
+  link against it, and the C tests of the ABI and the hello world run against it.
+- **The check stays.** `capi_package.py` fails on a Mach-O library whose string table is not 8-byte aligned, and
+  `capi-test` links the archive's dynamic library on each runner (section 1.7).
+- **Beyond the C ABI.** Any dynamic library built with a stripping profile on macOS is affected the same way when a
+  program links against it. The release ships no other one. A Rust application is an executable, which nothing links
+  against.
 
 **Not measured here.** The other targets need the Rust standard library of the target and Skia built for it, and
 neither is on the machine of this note (only `aarch64-apple-darwin` is installed, and Skia is built for it alone).
@@ -421,8 +428,9 @@ includes all of them before 0.7.0 (#1578, step 4).
 
 The packaging was run on macOS arm64 with `release`. Its samples were built with the archive's CMake config, and
 the C tests of the ABI passed against its static library (243 checks). The programs were 36.1 MB stripped with the
-full library and 17.9 MB by use. Its dynamic library has the misaligned string table of section 1.2 on this
-machine's linker.
+full library and 17.9 MB by use. Its dynamic library is stripped by the linker (section 1.2): with the newest Apple linker,
+programs link against it, and the C tests of the ABI (243 checks) and the hello world run with the dynamic, the
+static and the by-use library.
 
 Left for later pull requests:
 - the iOS xcframework;

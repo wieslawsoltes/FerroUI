@@ -21,8 +21,9 @@ Without `--target` the host is built, in the target directory of the host (`<tar
 which reuses a build made without `--target`. Cargo is `$CARGO` or `cargo`; the target directory is
 `$CARGO_TARGET_DIR` or `<repository>/target`.
 
-On macOS the string table of every Mach-O library is checked for 8-byte alignment: the newest Apple
-linker refuses to link against a library whose table is not (docs/release-components.md, section 1.2).
+On macOS the dynamic library is stripped by the linker, not by `strip`, and its string table is checked
+for 8-byte alignment: the newest Apple linker refuses to link against a library whose table is not,
+which is what Apple's `strip` leaves (docs/release-components.md, section 1.2).
 
 On Windows the libraries keep the crate's names (`ferroui_capi.dll`, its import library
 `ferroui_capi.dll.lib` and `ferroui_capi.lib`): an import library names its DLL, so the DLL cannot be
@@ -82,13 +83,13 @@ def kind(target):
     return "linux"
 
 
-def build(target, explicit_target, profile, features, link_args):
+def build(target, explicit_target, profile, features, link_args, rustc_args=()):
     """Builds the library with `features`; returns the native libraries rustc names for a static link."""
     cargo = os.environ.get("CARGO", "cargo")
     command = [cargo, "rustc", "--locked", "-p", CRATE, "--profile", profile, "--lib", *features]
     if explicit_target:
         command += ["--target", target]
-    command += ["--", "--print", "native-static-libs"]
+    command += ["--", "--print", "native-static-libs", *rustc_args]
     for argument in link_args:
         command += ["-C", f"link-arg={argument}"]
     result = run(command, cwd=ROOT, capture_output=True, text=True, env={**os.environ, "CARGO_TERM_COLOR": "never"})
@@ -114,11 +115,18 @@ def file_names(system):
 
 
 def dynamic_link_args(system, abi):
+    """The link arguments and the other rustc arguments of the dynamic library of the release.
+
+    On macOS the linker drops the local symbols and the debug information itself (`-x`, `-S`), and
+    rustc does not run `strip` afterwards (`-C strip=none`): Apple's `strip` rewrites the link-edit
+    data without the padding the linker puts before the string table, and the newest Apple linker
+    refuses to link against a library whose string table is not 8-byte aligned
+    (docs/release-components.md, section 1.2). The linker's own stripping gives the same size."""
     if system == "macos":
-        return [f"-Wl,-install_name,@rpath/libferroui.{abi}.dylib"]
+        return [f"-Wl,-install_name,@rpath/libferroui.{abi}.dylib", "-Wl,-x", "-Wl,-S"], ["-C", "strip=none"]
     if system == "linux":
-        return [f"-Wl,-soname,libferroui.so.{abi}"]
-    return []
+        return [f"-Wl,-soname,libferroui.so.{abi}"], []
+    return [], []
 
 
 def macho_string_table_aligned(path):
@@ -221,8 +229,11 @@ def write_cmake(directory, version, system, names, native):
             lines += [f'    IMPORTED_LOCATION "${{_ferroui_prefix}}/lib/{names["shared"]}"',
                       f'    IMPORTED_IMPLIB "${{_ferroui_prefix}}/lib/{names["import"]}")']
         else:
+            # The install name (macOS) or SONAME (Linux) of the library: with `@rpath/` CMake puts the
+            # library's folder into the build RPATH of the programs that link it.
+            soname = f"@rpath/{names['shared']}" if system == "macos" else names["shared"]
             lines += [f'    IMPORTED_LOCATION "${{_ferroui_prefix}}/lib/{names["shared"]}"',
-                      f'    IMPORTED_SONAME "{names["shared"]}")']
+                      f'    IMPORTED_SONAME "{soname}")']
         lines += ["endif()", ""]
     for target, key in (("ferroui_static", "static"), ("ferroui_by_use", "by_use")):
         lines += [
@@ -341,9 +352,6 @@ def main():
     parser.add_argument("--target", help="the target triple (default: the host, built without --target)")
     parser.add_argument("--profile", default="dist")
     parser.add_argument("--libs-from", help="the stage folder of an earlier run (full/, by-use-<static library>, native-libs.json)")
-    parser.add_argument("--allow-misaligned", action="store_true",
-                        help="report a Mach-O string table that is not 8-byte aligned instead of failing: for testing "
-                             "the packaging on a machine whose linker the release does not use")
     options = parser.parse_args()
 
     target = options.target or host_triple()
@@ -371,7 +379,8 @@ def main():
         build(target, explicit, options.profile, BY_USE, [])
         by_use_static = os.path.join(stage, "by-use-" + static)
         shutil.copy2(os.path.join(built, static), by_use_static)
-        native = build(target, explicit, options.profile, [], dynamic_link_args(system, abi))
+        link_args, rustc_args = dynamic_link_args(system, abi)
+        native = build(target, explicit, options.profile, [], link_args, rustc_args)
         full_dir = os.path.join(stage, "full")
         os.makedirs(full_dir, exist_ok=True)
         for file in (static, dynamic, import_lib):
@@ -384,9 +393,7 @@ def main():
     names = place_libraries(system, abi, full_dir, by_use_static, os.path.join(folder, "lib"))
     if system == "macos" and "shared" in names:
         aligned = macho_string_table_aligned(os.path.join(folder, "lib", names["shared"]))
-        if aligned is False and options.allow_misaligned:
-            print(f"warning: {names['shared']}: the string table is not 8-byte aligned (--allow-misaligned)")
-        elif aligned is False:
+        if aligned is False:
             raise SystemExit(f"{names['shared']}: the string table is not 8-byte aligned; the newest Apple linker "
                              "refuses to link against it (docs/release-components.md, section 1.2)")
 
