@@ -1,10 +1,10 @@
-# Profile-guided LLVM function merging
+# Profile-guided LLVM size optimisation
 
-This experimental Linux x86-64 pass runs at the end of full LTO. It uses LLVM's
-instrumentation profile and block frequencies to select cold functions for
-parameterised merging. Functions with a hot entry, a hot block or missing
-profile information remain outside both candidate sets. LLVM's exact merger
-only sees the bodies created by the parameteriser.
+These experimental Linux x86-64 plugins use LLVM instrumentation profiles and
+block frequencies to select functions with cold entries and cold blocks.
+`FerroUIProfileSize` adds LLVM's size optimisation attributes before full-LTO
+inlining. `FerroUIColdMerge` parameterises eligible cold functions at the end
+of full LTO and shares the identical bodies created by the parameteriser.
 
 ## Build against the pinned nightly
 
@@ -36,18 +36,21 @@ cmake -S toolchain/llvm-cold-merge -B target/llvm-cold-merge -G Ninja \
 cmake --build target/llvm-cold-merge
 ```
 
-Run the check from the repository root:
+Verify the plugins with the probe from the repository root.
 
 ```bash
 RUSTUP_TOOLCHAIN="$toolchain" python3 scripts/perf/global_merge_probe.py \
     --cold-plugin target/llvm-cold-merge/libFerroUIColdMerge.so
+RUSTUP_TOOLCHAIN="$toolchain" python3 scripts/perf/global_merge_probe.py \
+    --cold-plugin target/llvm-cold-merge/libFerroUIProfileSize.so
 ```
 
 The probe builds a hot function and 32 cold variants with distinct call targets
 and constant arguments. On the pinned nightly, the ordinary profiled build has
-239,120 bytes of `.text`. With the plugin it has 231,712 bytes and one
-parameterised body. All runs return the same result. An unprofiled run reports
-that it has no instrumentation profile and leaves the module alone.
+239,120 bytes of `.text`. With `FerroUIColdMerge` it has 231,712 bytes and one
+parameterised body. With `FerroUIProfileSize` it has 238,352 bytes. All runs
+return the same result. The passes need an instrumentation profile to select
+candidates.
 
 ## Exercise a FerroUI application
 
@@ -60,7 +63,9 @@ host=x86_64-unknown-linux-gnu
 pgo=$(mktemp -d)
 exe="target/$host/dist/hello-world"
 llvm_profdata="$rust_sysroot/lib/rustlib/$host/bin/llvm-profdata"
-plugin="$PWD/target/llvm-cold-merge/libFerroUIColdMerge.so"
+merge_plugin="$PWD/target/llvm-cold-merge/libFerroUIColdMerge.so"
+size_plugin="$PWD/target/llvm-cold-merge/libFerroUIProfileSize.so"
+plugins="$merge_plugin"
 
 RUSTFLAGS="-Cprofile-generate=$pgo" cargo +"$toolchain" build \
     --locked --target "$host" --profile dist -p hello-world
@@ -74,12 +79,15 @@ export RUSTFLAGS="-Cprofile-use=$pgo/hello.profdata -Cllvm-args=-pgso=true"
 cargo +"$toolchain" build --locked --target "$host" --profile dist -p hello-world
 cp "$exe" "$pgo/hello-world-pgso"
 cargo +"$toolchain" rustc --locked --target "$host" --profile dist -p hello-world --bin hello-world -- \
-    -Zllvm-plugins="$plugin" -Zverify-llvm-ir
+    -Zllvm-plugins="$plugins" -Zverify-llvm-ir
 ```
 
-The plugin reports how many functions the profile marked cold and how many it
-protected. The HelloWorld training loop covers startup and drawing. The
-plugin saved 533,056 `.text` bytes against a build using the same profile data.
-Both executables captured pixel-identical frames. Performance on other
-application paths depends on representative training and benchmarks.
+Set `plugins="$size_plugin"` to measure the early pass or
+`plugins="$size_plugin $merge_plugin"` to measure both. The HelloWorld training
+loop covers startup and drawing. Separately, `FerroUIColdMerge` and
+`FerroUIProfileSize` saved 533,056 and 472,464 `.text` bytes against the same
+profiled build. Together they saved 962,832 `.text` bytes. Their executables
+captured pixel-identical frames. The two-pass build took 14–16% longer to draw
+its first frame in repeated comparisons. Performance on other application
+paths depends on representative training and benchmarks.
 [Linux measurements](../../docs/binary-size.md#parameterised-function-merging)

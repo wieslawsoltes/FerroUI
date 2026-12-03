@@ -6,7 +6,7 @@ passes change. The linker uses safe ICF for every variant. Report executable
 .text sizes and the number of parameterised bodies in the Rust object.
 
 With --cold-plugin, train an instrumented version with a separate hot function
-and apply the plugin at the end of fat LTO. Use the same nightly for both builds.
+and apply the plugin during fat LTO. Use the same nightly for both builds.
 """
 
 import argparse
@@ -97,7 +97,7 @@ def profiled_probe(directory, llvm_bin, native_object, plugin):
     variants = {
         "no profile": plugin_flags,
         "profiled": [f"-Cprofile-use={profile}"],
-        "profiled and merged": [f"-Cprofile-use={profile}", *plugin_flags],
+        "profiled with plugin": [f"-Cprofile-use={profile}", *plugin_flags],
     }
     print(f"{'passes':25} {'text bytes':>12} {'bodies':>8}")
     for index, (name, flags) in enumerate(variants.items()):

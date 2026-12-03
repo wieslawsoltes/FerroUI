@@ -1,7 +1,6 @@
+#include "profile_cold.h"
 #include "llvm/ADT/SmallPtrSet.h"
 #include "llvm/ADT/SmallVector.h"
-#include "llvm/Analysis/BlockFrequencyInfo.h"
-#include "llvm/Analysis/ProfileSummaryInfo.h"
 #include "llvm/CodeGen/GlobalMergeFunctions.h"
 #include "llvm/IR/Attributes.h"
 #include "llvm/IR/Module.h"
@@ -30,10 +29,7 @@ struct FerroUIColdMergePass : OptionalPassInfoMixin<FerroUIColdMergePass> {
       if (F.isDeclaration() || F.hasFnAttribute(Attribute::NoMerge))
         continue;
 
-      // A cold entry alone is insufficient when a function contains a hot loop.
-      if (!F.hasFnAttribute(Attribute::NoIPA) &&
-          Summary.isFunctionEntryCold(&F) &&
-          Summary.isFunctionColdInCallGraph(&F, FAM.getResult<BlockFrequencyAnalysis>(F))) {
+      if (isProfiledCold(F, Summary, FAM)) {
         ++ColdFunctions;
         continue;
       }
