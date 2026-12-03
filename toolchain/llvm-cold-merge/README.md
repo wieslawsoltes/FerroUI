@@ -78,6 +78,8 @@ cargo +"$toolchain" rustc --locked --target "$host" --profile dist -p hello-worl
 ```
 
 The plugin reports how many functions the profile marked cold and how many it
-protected. The HelloWorld training loop covers startup and drawing. Train on
-representative interactions and hot benchmarks before treating the sizes or
-times as release results.
+protected. The HelloWorld training loop covers startup and drawing. The
+plugin saved 533,056 `.text` bytes against a build using the same profile data.
+Both executables captured pixel-identical frames. Performance on other
+application paths depends on representative training and benchmarks.
+[Linux measurements](../../docs/binary-size.md#parameterised-function-merging)

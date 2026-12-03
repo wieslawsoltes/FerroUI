@@ -2328,7 +2328,16 @@ Relocation packing saves 8.9% of the Catalog executable. Compact code generation
 packing together save 33.3% of the file and 40.1% of its machine code. All four builds
 visited Buttons, TextBox and Buttons in order and closed under Xvfb. The
 composed Buttons and TextBox screenshots matched pixel-for-pixel between
-`dist` and the compact build.
+`dist` and the compact build. The first two snapshots made with the immediate
+renderer each differed by 48 pixels. In an Xvfb session with a D-Bus session
+bus and `GSETTINGS_BACKEND=memory`, these two builds also visited all 141 pages
+in the same order and closed.
+
+`readelf` shows 54,672 relative relocations in the HelloWorld baseline and
+323,133 in ControlCatalog. Of these, 40,845 and 234,085 respectively point from
+`.data.rel.ro` into `.text`. These are addresses stored in relocated static
+data such as vtables and descriptors. RELR packs the relocation locations and
+retains their address adjustments at load time.
 
 The table gives time to first frame in milliseconds (median and range) from seven warm
 launches of each build, alternated with its baseline. Both comparisons use an Xvfb display
@@ -2403,9 +2412,32 @@ With the 2026-12-03 nightly (LLVM 23.1.6), the parameterisation-only variant
 also produces 2,065 bytes of `.text` and one body. Forcing
 `-Zmerge-functions=disabled` on that variant brings back the 32 bodies.
 
-The [experimental LLVM plugin](../toolchain/llvm-cold-merge/README.md) runs
-parameterisation at the full-LTO extension point. It uses instrumentation
-profiles and block frequencies to protect hot and unprofiled functions.
+The experimental LLVM plugin runs parameterisation at the full-LTO extension
+point. It uses instrumentation profiles and block frequencies to protect hot
+and unprofiled functions. Its exact merge considers only the new parameterised
+bodies. [Plugin build and training commands](../toolchain/llvm-cold-merge/README.md)
+
+HelloWorld was trained on three Xvfb launches through drawing and timed exit.
+Both builds below used the same profile data, the pinned nightly and
+`-Cllvm-args=-pgso=true`. Relative relocations use the ordinary ELF table in
+both builds.
+
+| Profiled HelloWorld build | File bytes after GNU `strip` | `.text` bytes | `.Tgm` symbols |
+|---|---:|---:|---:|
+| Nightly `dist` with PGSO | 23,214,768 | 17,062,402 | — |
+| Same build with the full-LTO plugin | 22,675,248 | 16,529,346 | 2,381 |
+
+The plugin marked 31,296 functions as cold candidates and protected 2,632.
+LLVM's IR verifier passed, and both executables captured the same 400 × 240
+frame and closed. The plugin saved 539,520 file bytes (2.32%) and 533,056
+machine-code bytes (3.12%) against this profiled baseline. In nine alternating
+warm launches per build, the median time to first frame was 111 ms (76–253 ms)
+for the control and 110 ms (83–168 ms) with the plugin.
+
+On the pinned nightly, `-Cllvm-args=-enable-machine-outliner=always` schedules
+the x86 machine outliner, and a standalone `-Cllvm-args=-ir-outliner` build
+ran successfully. The application measurements use the default outliner
+settings.
 
 #### Nightly virtual-function elimination
 
