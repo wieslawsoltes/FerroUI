@@ -268,6 +268,40 @@ impl EffectiveValueState {
         has(&self.value_entry).or_else(|| has(&self.base_value_entry)).unwrap_or(false)
     }
 
+    #[inline(never)]
+    fn notify_changed(
+        &self,
+        owner: &FerroObject,
+        old: &dyn Any,
+        new: &dyn Any,
+        get_current: &mut dyn FnMut(&mut dyn FnMut(&dyn Any)),
+    ) {
+        let property = self.property;
+        let notifying = property.notifying();
+        if let Some(notifying) = notifying {
+            notifying(owner, true);
+        }
+        let priority = self.priority.get();
+        owner.raise_property_changed_values(property, Some(old), new, priority, true);
+        if property.inherits() {
+            // A change handler may have changed the value again: inheritance
+            // children are told the value as it is now, not the value that
+            // was announced to the handlers of this object.
+            get_current(&mut |current| {
+                owner.values().on_inherited_effective_value_changed(owner, property, old, current);
+            });
+        }
+        if let Some(notifying) = notifying {
+            notifying(owner, false);
+        }
+    }
+
+    #[inline(never)]
+    fn notify_base_changed(&self, owner: &FerroObject, base: &dyn Any) {
+        owner.raise_property_changed_values(self.property, None, base, self.base_priority.get(), false);
+    }
+
+    #[inline(never)]
     fn finish_unset(
         &self,
         owner: &FerroObject,
@@ -463,13 +497,25 @@ impl<T: Clone + 'static> EffectiveValue<T> {
         }
     }
 
+    #[inline(never)]
+    fn base_value_equals(&self, other: &T, equals: fn(&T, &T) -> bool) -> bool {
+        if self.state.base_is_value.get() {
+            equals(&self.value.borrow(), other)
+        } else {
+            let base = self.base_value.get();
+            base.as_deref().is_some_and(|base| equals(base, other))
+        }
+    }
+
     /// A clone of the base value.
+    #[inline(never)]
     fn base_value(&self) -> Option<T> {
         self.with_base_value(|base| base.cloned())
     }
 
     /// Replaces the value alone. A base value that was the value stays what it was: the value that is replaced
     /// becomes it.
+    #[inline(never)]
     fn set_value_alone(&self, value: T) {
         // `replace` releases the borrow before the previous value is dropped: dropping a value may run code
         // that reads the property.
@@ -481,6 +527,7 @@ impl<T: Clone + 'static> EffectiveValue<T> {
     }
 
     /// Replaces the base value alone, with a value of its own.
+    #[inline(never)]
     pub(crate) fn set_base_value(&self, base: T) {
         let previous = self.base_value.replace(Some(Rc::new(base)));
         self.state.base_is_value.set(false);
@@ -488,6 +535,7 @@ impl<T: Clone + 'static> EffectiveValue<T> {
     }
 
     /// Makes the value the base value as well.
+    #[inline(never)]
     fn set_base_to_value(&self) {
         self.state.base_is_value.set(true);
         self.base_value.set(None);
@@ -689,8 +737,7 @@ impl<T: Clone + 'static> EffectiveValue<T> {
                 } else {
                     drop(self.value.replace(v));
                     let value = self.value.borrow();
-                    base_value_changed =
-                        !self.with_base_value(|base| base.is_some_and(|base| (operations.equals)(base, &value)));
+                    base_value_changed = !self.base_value_equals(&value, operations.equals);
                     drop(value);
                     self.set_base_to_value();
                 }
@@ -713,7 +760,7 @@ impl<T: Clone + 'static> EffectiveValue<T> {
                 }
             }
         } else if sets_base(&self.state) {
-            base_value_changed = !self.with_base_value(|base| base.is_some_and(|base| (operations.equals)(base, &v)));
+            base_value_changed = !self.base_value_equals(&v, operations.equals);
             self.set_base_value(v);
             self.state.base_priority.set(priority);
             if let Some((uncommon, value)) = uncoerced {
@@ -772,7 +819,7 @@ impl<T: Clone + 'static> EffectiveValue<T> {
             }
         }
 
-        if !self.with_base_value(|base| base.is_some_and(|base| (operations.equals)(base, &bv))) {
+        if !self.base_value_equals(&bv, operations.equals) {
             // A base value under an animation keeps its own value and its own input.
             if priority == base_priority {
                 self.set_base_to_value();
@@ -994,10 +1041,27 @@ impl<T: StyledValue> EffectiveValue<T> {
         self.state.is_coerced_default_value.set(is_coerced_default_value);
 
         let sets_base = priority <= self.state.base_priority.get() && priority >= BindingPriority::LocalValue;
+        // Hot common path (~99% of writes): non-animation write replacing both value and base value
+        // when no separate base value is held.
+        if priority <= self.state.priority.get() && sets_base && self.state.base_is_value.get() {
+            let value_changed = !value_equals(&*self.value.borrow(), &value);
+            owner.values().advance_value_generation();
+            let previous = self.value.replace(value);
+            self.state.priority.set(priority);
+            self.state.base_priority.set(priority);
+            if value_changed {
+                self.notify_value_changed(owner, previous);
+            }
+            return;
+        }
+        self.set_and_raise_animated(owner, value, priority, sets_base);
+    }
+
+    #[cold]
+    #[inline(never)]
+    fn set_and_raise_animated(&self, owner: &FerroObject, value: T, priority: BindingPriority, sets_base: bool) {
         let mut value_changed = false;
         let mut base_value_changed = false;
-        // The value that is replaced is the old value of the change. It is kept to the end, as the copy of it
-        // was that this function began with: what dropping it does happens after the notification.
         let mut old_value = None;
 
         if priority <= self.state.priority.get() {
@@ -1006,17 +1070,10 @@ impl<T: StyledValue> EffectiveValue<T> {
             owner.values().advance_value_generation();
             let previous = self.value.replace(value);
             if sets_base {
-                // The value and the base value at once, which is every set without an animation over the
-                // value: the value is kept once, and a base value that was the value changed if the value did.
-                if self.state.base_is_value.get() {
-                    base_value_changed = value_changed;
-                } else {
-                    let value = self.value.borrow();
-                    base_value_changed =
-                        !self.with_base_value(|base| base.is_some_and(|base| value_equals(base, &value)));
-                    drop(value);
-                    self.set_base_to_value();
-                }
+                let value = self.value.borrow();
+                base_value_changed = !self.base_value_equals(&value, value_equals::<T>);
+                drop(value);
+                self.set_base_to_value();
                 self.state.priority.set(priority);
                 self.state.base_priority.set(priority);
                 old_value = Some(previous);
@@ -1033,7 +1090,7 @@ impl<T: StyledValue> EffectiveValue<T> {
                 self.state.priority.set(priority);
             }
         } else if sets_base {
-            base_value_changed = !self.with_base_value(|base| base.is_some_and(|base| value_equals(base, &value)));
+            base_value_changed = !self.base_value_equals(&value, value_equals::<T>);
             self.set_base_value(value);
             self.state.base_priority.set(priority);
         }
@@ -1045,38 +1102,46 @@ impl<T: StyledValue> EffectiveValue<T> {
         }
     }
 
+    #[inline(never)]
     fn notify_value_changed(&self, owner: &FerroObject, old_value: T) {
-        let notifying = self.state.property.notifying();
-        if let Some(notifying) = notifying {
-            notifying(owner, true);
-        }
         let property = self.state.property;
         let new_value = self.value();
-        let priority = self.state.priority.get();
-        with_values(property, Some(&old_value), &new_value, |old, new| {
-            owner.raise_property_changed_values(property, old, new, priority, true);
-        });
-        if property.inherits() {
-            // A change handler may have changed the value again: inheritance
-            // children are told the value as it is now, not the value that
-            // was announced to the handlers of this object.
-            let new_value = self.value();
+        if T::SHARED_STORAGE {
+            let notifying = property.notifying();
+            if let Some(notifying) = notifying {
+                notifying(owner, true);
+            }
+            let priority = self.state.priority.get();
             with_values(property, Some(&old_value), &new_value, |old, new| {
-                owner.values().on_inherited_effective_value_changed(owner, property, old.expect("the old value"), new);
+                owner.raise_property_changed_values(property, old, new, priority, true);
             });
-        }
-        if let Some(notifying) = notifying {
-            notifying(owner, false);
+            if property.inherits() {
+                let new_value = self.value();
+                with_values(property, Some(&old_value), &new_value, |old, new| {
+                    owner.values().on_inherited_effective_value_changed(owner, property, old.expect("the old value"), new);
+                });
+            }
+            if let Some(notifying) = notifying {
+                notifying(owner, false);
+            }
+        } else {
+            self.state.notify_changed(owner, &old_value, &new_value, &mut |emit| {
+                let current = self.value();
+                emit(&current);
+            });
         }
     }
 
+    #[inline(never)]
     fn notify_base_value_changed(&self, owner: &FerroObject) {
-        let base = self.base_value();
-        if let Some(base) = base {
+        let Some(base) = self.base_value() else { return };
+        if T::SHARED_STORAGE {
             let (property, priority) = (self.state.property, self.state.base_priority.get());
             with_values(property, None, &base, |_, base| {
                 owner.raise_property_changed_values(property, None, base, priority, false);
             });
+        } else {
+            self.state.notify_base_changed(owner, &base);
         }
     }
 }

@@ -282,15 +282,31 @@ enum NullableRequest<'a> {
 
 type NullableOperation = for<'a> fn(NullableRequest<'a>) -> Option<BoxedValue>;
 
+/// Out-of-line type check for [`nullable_operation`] so each of its ~1,300
+/// monomorphizations avoids duplicating `TypeId` comparison and vtable dispatch.
+#[inline(never)]
+fn downcast_any_data(value: &dyn std::any::Any, expected: TypeId) -> Option<std::ptr::NonNull<()>> {
+    (value.type_id() == expected).then(|| std::ptr::NonNull::from(value).cast())
+}
+
 /// The typed leaf of `Option<T>`: the only nullable code compiled per type.
 fn nullable_operation<T: PropertyValue>(request: NullableRequest<'_>) -> Option<BoxedValue> {
     match request {
-        NullableRequest::Unwrap(value) => match value.downcast_ref::<Option<T>>() {
-            Some(Some(v)) => Some(Rc::new(v.clone())),
-            _ => None,
-        },
+        NullableRequest::Unwrap(value) => {
+            let ptr = downcast_any_data(value.as_any(), TypeId::of::<Option<T>>())?;
+            // SAFETY: `downcast_any_data` verified the runtime type is `Option<T>`.
+            match unsafe { ptr.cast::<Option<T>>().as_ref() } {
+                Some(v) => Some(Rc::new(v.clone())),
+                None => None,
+            }
+        }
         NullableRequest::Null => Some(Rc::new(Option::<T>::None)),
-        NullableRequest::Wrap(value) => Some(Rc::new(Some(value.downcast_ref::<T>()?.clone()))),
+        NullableRequest::Wrap(value) => {
+            let ptr = downcast_any_data(value, TypeId::of::<T>())?;
+            // SAFETY: `downcast_any_data` verified the runtime type is `T`.
+            let v = unsafe { ptr.cast::<T>().as_ref() };
+            Some(Rc::new(Some(v.clone())))
+        }
     }
 }
 type ObjectFn = fn(&dyn AnyValue) -> Option<Ref<FerroObject>>;
@@ -971,10 +987,14 @@ impl ValueTypes {
     /// and can convert them to base class handles and nullable handles.
     pub fn register_object<T: ObjectType>() {
         fn as_object<T: ObjectType>(value: &dyn AnyValue) -> Option<Ref<FerroObject>> {
-            value.downcast_ref::<Ref<T>>().map(|v| FerroObject::to_ref(Upcast::<FerroObject>::upcast(&**v)))
+            let ptr = downcast_any_data(value.as_any(), TypeId::of::<Ref<T>>())?;
+            // SAFETY: `downcast_any_data` verified the runtime type is `Ref<T>`.
+            Some(unsafe { ptr.cast::<Ref<T>>().as_ref() }.clone().upcast::<FerroObject>())
         }
         fn from_object<T: ObjectType>(value: Ref<FerroObject>) -> Option<BoxedValue> {
-            value.cast::<T>().map(|v| Rc::new(v) as BoxedValue)
+            let ptr = value.clone_if_derives(T::IDENTITY)?;
+            // SAFETY: `clone_if_derives` verified the runtime class derives from `T`.
+            Some(Rc::new(unsafe { Ref::<T>::from_checked_ptr(ptr) }) as BoxedValue)
         }
         insert_object(TypeId::of::<Ref<T>>(), as_object::<T>, from_object::<T>, T::TYPE);
         Self::register_nullable::<Ref<T>>();

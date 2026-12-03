@@ -177,8 +177,26 @@ impl Interactive {
         routes: RoutingStrategies,
         handled_events_too: bool,
     ) -> RoutedEventHandlerToken {
+        // Erase the closure and event-arg marker immediately so validation, downcasting,
+        // and route registration are compiled once per `THandlerArgs` instead of per call site.
+        self.add_typed_handler::<THandlerArgs>(
+            routed_event.as_routed_event(),
+            Rc::new(handler),
+            routes,
+            handled_events_too,
+        )
+    }
+
+    #[inline(never)]
+    fn add_typed_handler<THandlerArgs: IRoutedEventArgs>(
+        &self,
+        routed_event: RoutedEvent,
+        handler: Rc<dyn Fn(&Interactive, &THandlerArgs)>,
+        routes: RoutingStrategies,
+        handled_events_too: bool,
+    ) -> RoutedEventHandlerToken {
         if !routed_event.event_args_is::<THandlerArgs>() {
-            handler_cannot_be_attached(std::any::type_name::<THandlerArgs>(), routed_event.as_routed_event());
+            handler_cannot_be_attached(std::any::type_name::<THandlerArgs>(), routed_event);
         }
 
         let adapter: RouteHandler = Rc::new(move |sender: &Interactive, args: &dyn IRoutedEventArgs| {
@@ -188,7 +206,7 @@ impl Interactive {
             }
         });
 
-        self.add_route_handler(routed_event, adapter, routes, handled_events_too)
+        self.add_erased_handler(routed_event, adapter, routes, handled_events_too)
     }
 
     /// Adds an untyped handler for a routed event: what markup attaches for

@@ -771,6 +771,7 @@ impl<'a> MarkupArguments<'a> {
 
     /// The error of an argument that is not assignable to the type asked for.
     #[cold]
+    #[inline(never)]
     fn argument_error(index: usize, expected: &'static str, value: &MarkupValue) -> MarkupInvokeError {
         MarkupInvokeError::Argument {
             index,
