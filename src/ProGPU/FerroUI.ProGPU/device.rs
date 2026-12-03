@@ -410,6 +410,20 @@ impl ProGpuDevice {
         }
     }
 
+    /// The WebGPU instance.
+    #[cfg(any(target_os = "linux", windows))]
+    pub(crate) fn instance(&self) -> WGPUInstance {
+        self.enter();
+        self.instance
+    }
+
+    /// The WebGPU adapter.
+    #[cfg(any(target_os = "linux", windows))]
+    pub(crate) fn adapter(&self) -> WGPUAdapter {
+        self.enter();
+        self.adapter
+    }
+
     /// The WebGPU device.
     pub fn device(&self) -> WGPUDevice {
         self.enter();
@@ -782,6 +796,18 @@ impl ProGpuEngine {
         }
         registration.outlines.clear();
         registration.segments.clear();
+    }
+
+    /// Releases any retained state the engine kept for `scene_id`.
+    pub(crate) fn release_scene(&self, scene_id: u64) {
+        if thread_is_ending() || scene_id == 0 {
+            return;
+        }
+        let engine = self.enter();
+        // SAFETY: the engine is alive and entered on this thread.
+        unsafe {
+            progpu_native_engine_release_scene(engine, scene_id);
+        }
     }
 
     /// Sends a scene stream to the engine (`progpu_native_engine_update_scene`): only when its

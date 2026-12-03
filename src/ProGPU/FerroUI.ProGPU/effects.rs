@@ -7,7 +7,7 @@
 //! texture where the content was (`drawing_context.rs`, the frames of the effects). Everything is
 //! drawn by the GPU: the passes read and write textures texel for texel.
 
-use crate::device::ProGpuEngine;
+use crate::device::{ProGpuDevice, ProGpuEngine};
 use crate::gpu::{Gpu, GpuTexture};
 use crate::notes;
 use ferroui_base::media::effects::{EffectImage, ImmutableCustomEffect, ShaderUniformType, ShaderUniformValue};
@@ -17,10 +17,70 @@ use ferroui_base::rendering::composition::server::LightSource;
 use ferroui_base::Matrix;
 use progpu_native_sys::layer_effects::*;
 use progpu_native_sys::progpu::*;
+use progpu_native_sys::webgpu::*;
 use std::any::TypeId;
 use std::cell::RefCell;
 use std::collections::HashMap;
+use std::ffi::{c_char, c_void};
 use std::rc::Rc;
+
+/// Side length in pixels of the cached Acrylic material noise tile.
+pub(crate) const NOISE_TILE_SIDE: u32 = 256;
+const NOISE_OPACITY: f32 = 0.0225;
+
+/// Converts a Rust string slice into a WebGPU string view.
+pub(crate) fn text(value: &str) -> WGPUStringView {
+    WGPUStringView { data: value.as_ptr() as *const c_char, length: value.len() }
+}
+
+/// Runs `f` inside a WebGPU validation error scope and returns any captured message.
+pub(crate) fn with_error_scope<R>(device: &ProGpuDevice, f: impl FnOnce() -> R) -> (R, Option<String>) {
+    unsafe extern "C" fn on_scope(
+        status: WGPUPopErrorScopeStatus,
+        error_type: WGPUErrorType,
+        message: WGPUStringView,
+        userdata1: *mut c_void,
+        _: *mut c_void,
+    ) {
+        if userdata1.is_null() {
+            return;
+        }
+        // SAFETY: `userdata1` is the raw Rc cloned for this callback.
+        let slot = unsafe { Rc::from_raw(userdata1 as *const RefCell<Option<String>>) };
+        if status == WGPUPopErrorScopeStatus_Success && error_type != WGPUErrorType_NoError {
+            let text = if message.data.is_null() || message.length == 0 {
+                format!("WebGPU validation error ({error_type})")
+            } else {
+                // SAFETY: WebGPU guarantees `data` is valid for `length` bytes for the callback duration.
+                let bytes = unsafe { std::slice::from_raw_parts(message.data as *const u8, message.length) };
+                String::from_utf8_lossy(bytes).into_owned()
+            };
+            *slot.borrow_mut() = Some(text);
+        }
+    }
+
+    let raw = device.device();
+    let error_slot = Rc::new(RefCell::new(None::<String>));
+    // SAFETY: `raw` is a live WebGPU device.
+    unsafe { wgpuDevicePushErrorScope(raw, WGPUErrorFilter_Validation) };
+    let result = f();
+    let userdata1 = Rc::into_raw(error_slot.clone()) as *mut c_void;
+    // SAFETY: `raw` is live; callback releases the cloned `Rc` once.
+    unsafe {
+        wgpuDevicePopErrorScope(
+            raw,
+            WGPUPopErrorScopeCallbackInfo {
+                nextInChain: std::ptr::null_mut(),
+                mode: WGPUCallbackMode_AllowSpontaneous,
+                callback: Some(on_scope),
+                userdata1,
+                userdata2: std::ptr::null_mut(),
+            },
+        );
+    }
+    let error = error_slot.borrow().clone();
+    (result, error)
+}
 
 /// The affine of the engine for a matrix of the base library (rows are points: `p' = p M`).
 fn affine(matrix: &Matrix) -> progpu_native_affine_2d {
@@ -62,6 +122,8 @@ pub(crate) struct LayerEffects {
     images: RefCell<Vec<ImageTexture>>,
     /// The transparent texture of one pixel an image without pixels is.
     empty: RefCell<Option<Rc<GpuTexture>>>,
+    /// Cached GPU noise tile for Acrylic materials.
+    noise_tile: RefCell<Option<Rc<GpuTexture>>>,
 }
 
 /// The offsets of the uniforms of `layout` in a WGSL uniform block that declares them in that
@@ -95,7 +157,38 @@ impl LayerEffects {
             notes::failure(&format!("the layer effects of the engine are not available (status {status}): {}", engine.last_error()));
             return None;
         }
-        Some(Self { engine, raw, programs: RefCell::new(HashMap::new()), images: RefCell::new(Vec::new()), empty: RefCell::new(None) })
+        Some(Self {
+            engine,
+            raw,
+            programs: RefCell::new(HashMap::new()),
+            images: RefCell::new(Vec::new()),
+            empty: RefCell::new(None),
+            noise_tile: RefCell::new(None),
+        })
+    }
+
+    /// Cached tile of Acrylic material noise rendered once by the engine's material noise shader.
+    pub(crate) fn noise_tile(&self, gpu: &Gpu) -> Option<Rc<GpuTexture>> {
+        if let Some(tile) = self.noise_tile.borrow().as_ref() {
+            return Some(tile.clone());
+        }
+        let tile = GpuTexture::new(gpu.device(), NOISE_TILE_SIDE, NOISE_TILE_SIDE);
+        let target = Self::target(&tile, None, None, NOISE_TILE_SIDE, NOISE_TILE_SIDE);
+        let noise = progpu_native_layer_material_noise {
+            struct_size: std::mem::size_of::<progpu_native_layer_material_noise>() as u32,
+            opacity: NOISE_OPACITY,
+            color: [1.0; 3],
+            origin_x: 0.0,
+            origin_y: 0.0,
+        };
+        // SAFETY: `self.enter()` enters the engine and returns a live layer effects handle.
+        let status = unsafe { progpu_native_layer_effects_material_noise(self.enter(), &target, &noise) };
+        if !self.check("material noise", status) {
+            return None;
+        }
+        tile.changed();
+        *self.noise_tile.borrow_mut() = Some(tile.clone());
+        Some(tile)
     }
 
     /// The effects object, entered by the calling thread.

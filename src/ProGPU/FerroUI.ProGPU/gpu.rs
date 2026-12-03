@@ -223,6 +223,8 @@ pub(crate) struct Gpu {
     /// The builders of the scenes of the content of effects, reused frame after frame (each
     /// keeps its scene on the engine).
     scenes: RefCell<Vec<SceneBuilder>>,
+    /// GPU 3D scene pass cache (`Viewport3D`).
+    scenes_3d: crate::scene3d::Scene3DPasses,
 }
 
 impl Gpu {
@@ -234,7 +236,13 @@ impl Gpu {
             textures: RefCell::new(Vec::new()),
             bitmap_textures: RefCell::new(HashMap::new()),
             scenes: RefCell::new(Vec::new()),
+            scenes_3d: crate::scene3d::Scene3DPasses::default(),
         })
+    }
+
+    /// The GPU 3D scene pass cache of this device (`Viewport3D`).
+    pub(crate) fn scenes_3d(&self) -> &crate::scene3d::Scene3DPasses {
+        &self.scenes_3d
     }
 
     /// Returns a cached GPU texture for `(bitmap_id, version)`, uploading pixels on first use or

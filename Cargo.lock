@@ -2891,12 +2891,12 @@ dependencies = [
  "ferroui-harfbuzz",
  "ferroui-metal",
  "ferroui-native",
+ "ferroui-render3d",
  "ferroui-skia",
- "jpeg-encoder",
  "objc2",
  "objc2-metal",
- "png",
  "progpu-native-sys",
+ "x11-dl",
 ]
 
 [[package]]
