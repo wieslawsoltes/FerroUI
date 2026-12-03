@@ -200,8 +200,10 @@ impl VelloWgpuDevice {
         if reads.is_empty() {
             return false;
         }
-        if !self.is_lost() && self.device.poll(wgpu::PollType::Poll).is_err() {
-            self.mark_lost();
+        // A poll that fails is not a lost device: `wgpu` reports a loss through the callback of
+        // `new` (see `wait_until`).
+        if !self.is_lost() {
+            let _ = self.device.poll(wgpu::PollType::Poll);
         }
         if self.is_lost() {
             for completion in reads.drain(..) {
@@ -234,11 +236,48 @@ impl VelloWgpuDevice {
     /// Not for the path of a frame: for what measures or reads a frame
     /// (a benchmark that times the work of the device, a test).
     pub fn wait_for_submitted_work(&self) -> bool {
-        if self.device.poll(wgpu::PollType::wait_indefinitely()).is_err() {
-            self.mark_lost();
-            return false;
+        let done = Arc::new(AtomicBool::new(false));
+        let flag = done.clone();
+        self.queue.on_submitted_work_done(move || flag.store(true, Ordering::SeqCst));
+        self.wait_until(|| done.load(Ordering::SeqCst))
+    }
+
+    /// Polls the device without blocking until `done` holds, giving the processor up between
+    /// polls: it yields for the first two milliseconds, then sleeps a tenth of a millisecond at a
+    /// time. Returns `false` when the device is lost, and on a browser when nothing is done after
+    /// five seconds (a browser's device runs its callbacks from the event loop, which a wait does
+    /// not reach).
+    ///
+    /// Not `PollType::Wait` (#983): on Metal, `wgpu`'s blocking wait (wgpu-hal 30,
+    /// `metal::Device::wait`) finds no command buffer for the value it waits for when another
+    /// thread's poll or submission retired that buffer between its completion and its completion
+    /// handler, and reports the device lost ("No active command buffers for fence value"). The
+    /// loss is permanent: every texture pool and renderer state of the device is thrown away and
+    /// it draws nothing from then on. Threads that poll and submit on one device while another
+    /// waits (the GPU tests running in parallel on the headless device, a reader of frames beside
+    /// the render thread) hit it at random. A poll that does not block never reaches that code.
+    /// Nor is a poll that fails, or a wait that takes long, a lost device: `wgpu` reports a loss
+    /// through the callback of [`new`](Self::new) alone.
+    fn wait_until(&self, done: impl Fn() -> bool) -> bool {
+        let started = std::time::Instant::now();
+        loop {
+            if self.is_lost() {
+                return false;
+            }
+            let _ = self.device.poll(wgpu::PollType::Poll);
+            if done() {
+                return !self.is_lost();
+            }
+            let waited = started.elapsed();
+            if cfg!(target_arch = "wasm32") && waited > std::time::Duration::from_secs(5) {
+                return false;
+            }
+            if waited < std::time::Duration::from_millis(2) {
+                std::thread::yield_now();
+            } else {
+                std::thread::sleep(std::time::Duration::from_micros(100));
+            }
         }
-        true
     }
 
     /// [`wait_for_submitted_work`](Self::wait_for_submitted_work) of the
@@ -486,21 +525,14 @@ impl VelloWgpuDevice {
             flag.store(if result.is_ok() { MAPPED } else { FAILED }, Ordering::SeqCst)
         });
 
-        if self.device.poll(wgpu::PollType::wait_indefinitely()).is_err() {
-            self.mark_lost();
+        // The callback runs on the thread whose poll finds the copy done, which may be another
+        // thread of this device. A slow device is not a lost one (#983, `wait_until`): this waited
+        // five seconds at most and then marked the device lost, for good.
+        if !self.wait_until(|| mapped.load(Ordering::SeqCst) != PENDING) {
             return false;
         }
-        // The callback runs on the thread whose poll finds the work done, which may be another
-        // thread of this device that is still on its way to it: that is not a lost device.
-        let waiting = std::time::Instant::now();
-        while mapped.load(Ordering::SeqCst) == PENDING {
-            if waiting.elapsed() > std::time::Duration::from_secs(5) || self.device.poll(wgpu::PollType::Poll).is_err() {
-                self.mark_lost();
-                return false;
-            }
-            std::thread::yield_now();
-        }
         if mapped.load(Ordering::SeqCst) != MAPPED {
+            // The mapping failed: the device can no longer hand memory over.
             self.mark_lost();
             return false;
         }

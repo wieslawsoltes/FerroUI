@@ -1,5 +1,6 @@
 import { BrowserRenderingMode } from "./renderingMode";
 import { WebGlRenderTarget } from "./webGlRenderTarget";
+import { WebGpuRenderTarget } from "./webGpuRenderTarget";
 import { WebRenderTarget } from "./webRenderTarget";
 import { SoftwareRenderTarget } from "./softwareRenderTarget";
 import { FerroExports } from "../ferroExports";
@@ -48,7 +49,7 @@ export class WebRenderTargetRegistry {
                 canvas
             };
             WebRenderTargetRegistry.targets[id] = WebRenderTargetRegistry.createRenderTarget(
-                canvas, preferredModes, WebRenderTargetRegistry.failIfMajorPerformanceCaveat);
+                id, canvas, preferredModes, WebRenderTargetRegistry.failIfMajorPerformanceCaveat);
             return id;
         }
         // Not in the original: the page's side of the cooperative resize (`CanvasPresenter`), and the
@@ -147,13 +148,14 @@ export class WebRenderTargetRegistry {
             const msg = ev;
             if (msg.data.ferrouiCmd === "registerCanvas") {
                 const target = WebRenderTargetRegistry.createRenderTarget(
-                    msg.data.canvas, msg.data.modes, msg.data.failIfMajorPerformanceCaveat !== false);
+                    msg.data.id, msg.data.canvas, msg.data.modes, msg.data.failIfMajorPerformanceCaveat !== false);
                 if (msg.data.port != null) { target.connectPresenter(msg.data.port); }
                 WebRenderTargetRegistry.targets[msg.data.id] = target;
                 // Not in the original, which asks its registry for the target on each frame. Here
                 // the thread that created the canvas has a registry of its own, which never has
-                // the target, so the worker reports it: 2 for WebGL, 1 for software.
-                FerroExports.CanvasHelper?.OnRenderTargetRegistered(msg.data.id, target.renderTargetType === "webgl" ? 2 : 1);
+                // the target, so the worker reports it: 3 for WebGPU, 2 for WebGL, 1 for software.
+                const kind = target.renderTargetType === "webgpu" ? 3 : (target.renderTargetType === "webgl" ? 2 : 1);
+                FerroExports.CanvasHelper?.OnRenderTargetRegistered(msg.data.id, kind);
             } else if (msg.data.ferrouiCmd === "mediaFrame") {
                 // #601: a media frame of the page, for the compositor of this worker to import.
                 SharedGlFrames.receive(msg.data.id, msg.data.frame, msg.data.receipt);
@@ -211,11 +213,12 @@ export class WebRenderTargetRegistry {
         return WebRenderTargetRegistry.targets[id];
     }
 
-    private static createRenderTarget(canvas: HTMLCanvasElement | OffscreenCanvas, modes: BrowserRenderingMode[],
+    private static createRenderTarget(id: number, canvas: HTMLCanvasElement | OffscreenCanvas, modes: BrowserRenderingMode[],
         failIfMajorPerformanceCaveat: boolean): WebRenderTarget {
         for (const mode of modes) {
             try {
                 if (mode === BrowserRenderingMode.Software2D) { return new SoftwareRenderTarget(canvas); }
+                if (mode === BrowserRenderingMode.WebGPU) { return new WebGpuRenderTarget(id, canvas); }
                 return new WebGlRenderTarget(canvas, mode, failIfMajorPerformanceCaveat);
             } catch (e) {
                 let message = "";

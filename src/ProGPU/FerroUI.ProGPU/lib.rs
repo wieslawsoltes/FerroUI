@@ -1,0 +1,65 @@
+//! The ProGPU render backend (docs/porting/progpu-backend.md): the render contracts of the base
+//! library on the native engine of ProGPU, its WGSL shaders and its text stack, on a WebGPU device.
+
+mod app;
+mod bitmap;
+mod context;
+mod device;
+mod drawing_context;
+mod effects;
+mod font;
+mod font_manager;
+mod geometry;
+mod glyph_run;
+mod gpu;
+mod groups;
+mod layer;
+mod notes;
+mod outline_log;
+mod perf;
+#[cfg(target_os = "macos")]
+mod pipelined_layer;
+mod platform;
+mod region;
+mod scene;
+mod scene3d;
+mod targets;
+mod text_shaper;
+mod typeface;
+#[cfg(any(target_os = "linux", windows))]
+mod window_surface;
+
+pub use app::{initialize, initialize_text_shaping, ProGpuApplicationExtensions};
+pub use bitmap::ProGpuBitmap;
+pub use context::ProGpuContext;
+pub use device::{ExternalImage, ProGpuDevice, ProGpuDeviceError, ProGpuEngine, TargetFormat};
+pub use drawing_context::ProGpuDrawingContext;
+pub use font_manager::ProGpuFontManager;
+pub use glyph_run::{ProGpuGlyphRun, RunGlyph};
+pub use layer::ProGpuLayer;
+pub use platform::ProGpuPlatformRenderInterface;
+pub use region::ProGpuRegion;
+pub use targets::IBrowserWebGpuPlatformSurface;
+pub use geometry::{path_data_of, PathBuilder, PathData, ProGpuGeometry, ProGpuStreamGeometryBuilder, ProGpuTransformedGeometry};
+pub use scene::{SceneBuildError, SceneBuilder};
+pub use text_shaper::{ProGpuShaperTypeface, ProGpuTextShaper};
+pub use typeface::ProGpuTypeface;
+
+#[cfg(test)]
+mod drawing_tests;
+#[cfg(test)]
+mod effect_tests;
+#[cfg(test)]
+mod geometry_tests;
+#[cfg(test)]
+mod group_tests;
+#[cfg(test)]
+mod platform_tests;
+#[cfg(test)]
+mod shaping_edit_tests;
+#[cfg(test)]
+mod tests;
+#[cfg(test)]
+mod text_draw_tests;
+#[cfg(test)]
+mod text_tests;

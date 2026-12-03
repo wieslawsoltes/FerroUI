@@ -1,5 +1,7 @@
 use super::{BrowserSoftwareRenderTarget, BrowserWebGlRenderTarget};
-use crate::interop::canvas_helper::{RENDER_TARGET_KIND_SOFTWARE, RENDER_TARGET_KIND_WEB_GL};
+use crate::interop::canvas_helper::{
+    RENDER_TARGET_KIND_SOFTWARE, RENDER_TARGET_KIND_WEB_GL, RENDER_TARGET_KIND_WEB_GPU,
+};
 use crate::interop::{non_null, JsObject};
 use ferroui_base::logging::{LogArea, LogEventLevel, Logger};
 use ferroui_base::platform::IPlatformGraphicsContext;
@@ -94,37 +96,56 @@ pub(crate) fn unregister_canvas(id: i32) {
     unregister(id);
 }
 
+/// A canvas rendered directly through browser WebGPU via ProGPU's binary JS-WebGPU bridge.
+pub struct BrowserWebGpuRenderTarget {
+    js: JsObject,
+}
+
+impl BrowserWebGpuRenderTarget {
+    pub fn new(js: JsObject) -> Rc<Self> {
+        Rc::new(Self { js })
+    }
+
+    pub(crate) fn js(&self) -> &JsObject {
+        &self.js
+    }
+}
+
 /// The render target of a canvas, as the thread that draws to it holds it.
 ///
-/// Upstream has an abstract class with the two kinds as subclasses; the two
-/// kinds are closed here, so they are the variants of an enum. A value
-/// belongs to its thread (it holds an object of the script side of that
-/// thread) and is handed out by [`get_render_target`].
+/// Upstream has an abstract class with the two kinds as subclasses; the kinds
+/// are closed here, so they are the variants of an enum. A value belongs to
+/// its thread (it holds an object of the script side of that thread) and is
+/// handed out by [`get_render_target`].
 #[derive(Clone)]
 pub enum BrowserRenderTarget {
     /// A canvas that is rendered to with WebGL.
     WebGl(Rc<BrowserWebGlRenderTarget>),
     /// A canvas that is rendered to in memory.
     Software(Rc<BrowserSoftwareRenderTarget>),
+    /// A canvas that is rendered to with WebGPU (ProGPU).
+    WebGpu(Rc<BrowserWebGpuRenderTarget>),
 }
 
 impl BrowserRenderTarget {
-    /// The graphics context the target renders with; `None` for a target
-    /// that is rendered to in software.
+    /// The graphics context the target renders with; `None` for targets that
+    /// do not use an OpenGL context (software and WebGPU).
     pub fn platform_graphics_context(&self) -> Option<Rc<dyn IPlatformGraphicsContext>> {
         match self {
             Self::WebGl(target) => Some(target.gl_context()),
-            Self::Software(_) => None,
+            Self::Software(_) | Self::WebGpu(_) => None,
         }
     }
 
     /// The kind of the target as a worker reports it and as
     /// [`BrowserSurfaceShared`](super::BrowserSurfaceShared) publishes it:
-    /// [`RENDER_TARGET_KIND_WEB_GL`] or [`RENDER_TARGET_KIND_SOFTWARE`].
+    /// [`RENDER_TARGET_KIND_WEB_GL`], [`RENDER_TARGET_KIND_SOFTWARE`], or
+    /// [`RENDER_TARGET_KIND_WEB_GPU`].
     pub fn kind(&self) -> i32 {
         match self {
             Self::WebGl(_) => RENDER_TARGET_KIND_WEB_GL,
             Self::Software(_) => RENDER_TARGET_KIND_SOFTWARE,
+            Self::WebGpu(_) => RENDER_TARGET_KIND_WEB_GPU,
         }
     }
 }
@@ -170,6 +191,9 @@ fn wrap_script_render_target(id: i32) -> Option<BrowserRenderTarget> {
     }
     if type_ == "software" {
         return Some(BrowserRenderTarget::Software(BrowserSoftwareRenderTarget::new(js)));
+    }
+    if type_ == "webgpu" {
+        return Some(BrowserRenderTarget::WebGpu(BrowserWebGpuRenderTarget::new(js)));
     }
     panic!("{type_}");
 }

@@ -36,7 +36,9 @@ ferroui-base = { workspace = true }
 ferroui-controls = { workspace = true }
 ferroui-themes-fluent = { workspace = true }
 ferroui-desktop = { path = "../../src/FerroUI.Desktop", default-features = false }
+ferroui-skia = { workspace = true, optional = true }
 ferroui-vello = { workspace = true, optional = true, features = ["hybrid", "gpu"] }
+ferroui-progpu = { workspace = true, optional = true }
 url = { workspace = true }
 
 # The frame gate: the test services of the framework (a headless window over a compositor), the
@@ -51,6 +53,10 @@ ferroui-harfbuzz = { workspace = true }
 [target.'cfg(target_os = "macos")'.dependencies]
 ferroui-native = { workspace = true, optional = true }
 
+# The Metal surface of the frame gate (`GATE_SURFACE=metal`).
+[target.'cfg(target_os = "macos")'.dev-dependencies]
+ferroui-metal = { workspace = true, features = ["offscreen"] }
+
 # Windows alone: the Direct2D render backend (the feature `direct2d`) and what the renderer
 # measurement needs (the feature `renderer-measurement`). A default build has none of them.
 [target.'cfg(windows)'.dependencies]
@@ -60,7 +66,7 @@ serde_json = { workspace = true, optional = true }
 
 [features]
 default = ["skia"]
-skia = ["ferroui-desktop/skia"]
+skia = ["ferroui-desktop/skia", "dep:ferroui-skia"]
 direct2d = ["ferroui-desktop/direct2d", "dep:ferroui-direct2d"]
 direct2d-runtime-shaders = ["direct2d", "ferroui-direct2d/runtime-shaders"]
 # The fixed-frame renderer measurement on Windows (`measurement.rs`), which
@@ -73,5 +79,8 @@ quartz-metal = ["quartz", "ferroui-desktop/quartz-metal"]
 # The Vello render backend beside Skia: `FERROUI_RENDERER=vello` (the default order of its modes),
 # `vello-hybrid`, `vello-gpu` or `vello-cpu` then chooses it at start.
 vello = ["dep:ferroui-vello"]
+# The ProGPU render backend beside Skia: `FERROUI_RENDERER=progpu` then chooses it at start. It
+# builds the native engine of the backend, which needs CMake and a C++ toolchain.
+progpu = ["dep:ferroui-progpu"]
 # The framework's work counters in the frame gate: `--features counters` prints them per frame.
 counters = ["ferroui-base/perf-counters"]
