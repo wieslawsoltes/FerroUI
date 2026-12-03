@@ -1118,6 +1118,35 @@ impl SceneBuilder {
         )
     }
 
+    /// Draws filtered LCD subpixel glyph tiles from a glyph outline resource.
+    pub(crate) fn draw_rgb_glyph_run(
+        &mut self,
+        glyph_resource_index: u32,
+        draw: &progpu_native_scene_rgb_glyph_draw,
+        glyphs: &[progpu_native_scene_rgb_glyph_tile],
+        bounds: progpu_native_image_rect,
+        state_index: u32,
+    ) -> Result<(), SceneBuildError> {
+        if glyphs.is_empty()
+            || glyphs.len() != draw.glyph_count as usize
+            || !finite_rect(bounds)
+            || glyph_resource_index as usize >= self.resources.len()
+        {
+            return Err(Self::err("draw_rgb_glyph_run", 1));
+        }
+        let (off, sz) = self.arena_append_two(as_bytes(draw), slice_as_bytes(glyphs));
+        self.push_command(
+            "draw_rgb_glyph_run",
+            PROGPU_NATIVE_SCENE_COMMAND_DRAW_RGB_GLYPH_RUN as u32,
+            PROGPU_NATIVE_SCENE_RECORD_REQUIRED as u32,
+            state_index,
+            glyph_resource_index,
+            off,
+            sz,
+            bounds,
+        )
+    }
+
     /// The commands recorded in the generation.
     pub(crate) fn command_count(&self) -> u32 {
         self.commands.len() as u32

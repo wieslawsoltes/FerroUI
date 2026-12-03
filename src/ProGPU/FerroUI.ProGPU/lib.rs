@@ -22,9 +22,12 @@ mod pipelined_layer;
 mod platform;
 mod region;
 mod scene;
+mod scene3d;
 mod targets;
 mod text_shaper;
 mod typeface;
+#[cfg(any(target_os = "linux", windows))]
+mod window_surface;
 
 pub use app::{initialize, initialize_text_shaping, ProGpuApplicationExtensions};
 pub use bitmap::ProGpuBitmap;

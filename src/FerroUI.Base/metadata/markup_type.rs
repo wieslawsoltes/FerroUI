@@ -971,7 +971,7 @@ pub struct MarkupProperty {
     pub emit_set: CompilerMetadata<Option<MarkupEmit>>,
     /// The metadata of the value type of the property, when it has metadata
     /// ([`MarkupTyped`]: `T`, `Option<T>`, `Rc<T>` or `Option<Rc<T>>`). With the tables of
-    /// types trimmed (without `type-tables`), registering a type registers the metadata of
+    /// types trimmed (without `full-reflection`), registering a type registers the metadata of
     /// the value types of its properties, which a binding through the property finds by
     /// handle. The declaration forms generate it; `|| None` otherwise.
     pub value_markup: fn() -> Option<&'static MarkupType>,
@@ -1568,18 +1568,18 @@ impl MarkupType {
     /// Registers the table of types of a crate of the framework, at start-up
     /// from the crate's `register_types()` function; as
     /// [`register_all`](Self::register_all). Without the feature
-    /// `type-tables` the table is trimmed: this does nothing, and what only
+    /// `full-reflection` the table is trimmed: this does nothing, and what only
     /// the table reaches is left out of the binary. An application registers
     /// its own types with [`register`](Self::register) or
     /// [`register_all`](Self::register_all), which always register.
-    #[cfg(any(all(feature = "type-tables", not(ferroui_bounded_reflection)), test))]
+    #[cfg(any(all(feature = "full-reflection", not(ferroui_bounded_reflection)), test))]
     #[inline(always)]
     pub fn register_table(types: &[&'static MarkupType]) {
         Self::register_all_tables(types);
     }
 
-    /// Trimmed (without `type-tables`): the table is not kept.
-    #[cfg(not(any(all(feature = "type-tables", not(ferroui_bounded_reflection)), test)))]
+    /// Trimmed (without `full-reflection`): the table is not kept.
+    #[cfg(not(any(all(feature = "full-reflection", not(ferroui_bounded_reflection)), test)))]
     #[inline(always)]
     pub fn register_table(types: &[&'static MarkupType]) {
         let _ = types;
@@ -1595,16 +1595,16 @@ impl MarkupType {
     /// Registers the metadata of a type that is used: the value type of a property, when the
     /// property is registered ([`ferro_property!`](crate::ferro_property)). What finds metadata
     /// by handle (the text of an enumeration member, the parsing of text) then knows the type
-    /// with the tables of types trimmed. With `type-tables` the tables already hold
+    /// with the tables of types trimmed. With `full-reflection` the tables already hold
     /// every type, and this does nothing.
-    #[cfg(any(all(feature = "type-tables", not(ferroui_bounded_reflection)), test))]
+    #[cfg(any(all(feature = "full-reflection", not(ferroui_bounded_reflection)), test))]
     #[inline(always)]
     pub fn register_used(type_: &'static MarkupType) {
         let _ = type_;
     }
 
-    /// Trimmed (without `type-tables`): see the other definition.
-    #[cfg(not(any(all(feature = "type-tables", not(ferroui_bounded_reflection)), test)))]
+    /// Trimmed (without `full-reflection`): see the other definition.
+    #[cfg(not(any(all(feature = "full-reflection", not(ferroui_bounded_reflection)), test)))]
     pub fn register_used(type_: &'static MarkupType) {
         registry().write().unwrap_or_else(|e| e.into_inner()).insert(type_);
     }
@@ -1612,12 +1612,12 @@ impl MarkupType {
     /// [`Self::register_used`] for the metadata of `T`, which is asked of the crate that
     /// declares `T` ([`MarkupTyped::__markup`]). With the tables of types every type is
     /// registered already and nothing is asked.
-    #[cfg(any(all(feature = "type-tables", not(ferroui_bounded_reflection)), test))]
+    #[cfg(any(all(feature = "full-reflection", not(ferroui_bounded_reflection)), test))]
     #[inline(always)]
     pub fn register_used_of<T: MarkupTyped + ?Sized>() {}
 
-    /// Trimmed (without `type-tables`): see the other definition.
-    #[cfg(not(any(all(feature = "type-tables", not(ferroui_bounded_reflection)), test)))]
+    /// Trimmed (without `full-reflection`): see the other definition.
+    #[cfg(not(any(all(feature = "full-reflection", not(ferroui_bounded_reflection)), test)))]
     #[inline]
     pub fn register_used_of<T: MarkupTyped + ?Sized>() {
         Self::register_used(T::__markup());
@@ -1800,7 +1800,7 @@ impl MarkupRegistry {
         }
         // Trimmed, the metadata of the value types of the properties is not in a table: it
         // is registered with the type, as a binding through a property finds it by handle.
-        #[cfg(not(any(all(feature = "type-tables", not(ferroui_bounded_reflection)), test)))]
+        #[cfg(not(any(all(feature = "full-reflection", not(ferroui_bounded_reflection)), test)))]
         for property in type_.properties.iter().chain(type_.static_properties) {
             if let Some(value) = (property.value_markup)() {
                 self.insert(value);

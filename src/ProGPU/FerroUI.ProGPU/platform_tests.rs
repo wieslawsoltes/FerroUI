@@ -1061,3 +1061,6 @@ mod metal {
         context.dispose();
     }
 }
+
+#[path = "scene3d_tests.rs"]
+mod scene3d_tests;

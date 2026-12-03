@@ -186,34 +186,40 @@ pub(crate) fn encode(
             rgba.extend_from_slice(&[scale(r), scale(g), scale(b), a]);
         }
     }
-    match options {
-        BitmapEncoderOptions::Png(options) => {
-            let mut encoder = png::Encoder::new(stream, width, height);
-            encoder.set_color(png::ColorType::Rgba);
-            encoder.set_depth(png::BitDepth::Eight);
-            encoder.set_compression(match options.compression_level {
-                CompressionLevel::NoCompression => png::Compression::NoCompression,
-                CompressionLevel::Fastest => png::Compression::Fast,
-                CompressionLevel::Optimal => png::Compression::Balanced,
-                CompressionLevel::SmallestSize => png::Compression::High,
-            });
-            let mut writer = encoder.write_header().map_err(io::Error::other)?;
-            writer.write_image_data(&rgba).map_err(io::Error::other)?;
-            writer.finish().map_err(io::Error::other)
-        }
-        BitmapEncoderOptions::Jpeg(options) => {
-            if !(0..=100).contains(&options.quality) {
-                return Err(io::Error::new(io::ErrorKind::InvalidInput, "Unknown quality"));
+    use progpu_native_sys::image::*;
+    let (mut output, mut size, mut error) = (std::ptr::null_mut(), 0usize, 0u32);
+    // SAFETY: `rgba` is a live slice of the size given, and the out pointers are live locals.
+    let written = unsafe {
+        match options {
+            BitmapEncoderOptions::Png(options) => {
+                let level = match options.compression_level {
+                    CompressionLevel::NoCompression => PROGPU_NATIVE_IMAGE_PNG_NO_COMPRESSION,
+                    CompressionLevel::Fastest => PROGPU_NATIVE_IMAGE_PNG_FASTEST,
+                    CompressionLevel::Optimal => PROGPU_NATIVE_IMAGE_PNG_OPTIMAL,
+                    CompressionLevel::SmallestSize => PROGPU_NATIVE_IMAGE_PNG_SMALLEST,
+                };
+                progpu_native_image_encode_png(rgba.as_ptr(), rgba.len(), width, height, level, &mut output, &mut size, &mut error)
             }
-            let (Ok(width), Ok(height)) = (u16::try_from(width), u16::try_from(height)) else {
-                return Err(io::Error::other("Could not encode image: a JPEG is at most 65535 pixels wide and high"));
-            };
-            let mut encoder = jpeg_encoder::Encoder::new(stream, (options.quality as u8).max(1));
-            encoder.set_sampling_factor(jpeg_encoder::SamplingFactor::F_2_2);
-            encoder.set_chroma_subsampling_method(jpeg_encoder::ChromaSubsamplingMethod::Average);
-            encoder.encode(&rgba, width, height, jpeg_encoder::ColorType::Rgba).map_err(io::Error::other)
+            BitmapEncoderOptions::Jpeg(options) => {
+                if !(0..=100).contains(&options.quality) {
+                    return Err(io::Error::new(io::ErrorKind::InvalidInput, "Unknown quality"));
+                }
+                if width > u16::MAX as u32 || height > u16::MAX as u32 {
+                    return Err(io::Error::other("Could not encode image: a JPEG is at most 65535 pixels wide and high"));
+                }
+                let quality = options.quality.clamp(1, 100) as u32;
+                progpu_native_image_encode_jpeg(rgba.as_ptr(), rgba.len(), width, height, quality, &mut output, &mut size, &mut error)
+            }
         }
+    };
+    if written == 0 {
+        return Err(io::Error::other(format!("the image could not be encoded (image error {error})")));
     }
+    // SAFETY: on success the encoder handed out `size` bytes at `output`; they are released once,
+    // after the write, whatever its result.
+    let result = stream.write_all(unsafe { std::slice::from_raw_parts(output, size) });
+    unsafe { progpu_native_image_free(output) };
+    result
 }
 
 /// The error of what the image module of ProGPU does not do, noted once.
