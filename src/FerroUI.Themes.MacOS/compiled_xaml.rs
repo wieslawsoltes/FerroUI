@@ -8,14 +8,14 @@ use ::ferroui_markup_xaml::xaml_il::runtime::compiled as rt;
 
 /// The XML namespaces of documents of this file, as the compiler resolved them.
 const XML_NAMESPACES_0: rt::XmlNamespaceTable = &[
-    ("", &[("https://github.com/ferroui", "FerroUI.Base", &[]), ("https://github.com/ferroui", "FerroUI.Controls", &[]), ("https://github.com/ferroui", "FerroUI.Markup.Xaml", &[]), ("https://github.com/ferroui", "FerroUI.Media.Camera.Controls", &[]), ("https://github.com/ferroui", "FerroUI.Media.Video.Controls", &[]), ("https://github.com/ferroui", "FerroUI.Themes.MacOS", &[])]),
+    ("", &[("https://github.com/ferroui", "FerroUI.Base", &[]), ("https://github.com/ferroui", "FerroUI.Controls", &[]), ("https://github.com/ferroui", "FerroUI.Markup.Xaml", &[]), ("https://github.com/ferroui", "FerroUI.Dialogs", &[]), ("https://github.com/ferroui", "FerroUI.Media.Camera.Controls", &[]), ("https://github.com/ferroui", "FerroUI.Media.Video.Controls", &[]), ("https://github.com/ferroui", "FerroUI.Themes.MacOS", &[])]),
     ("accents", &[("FerroUI.Themes.MacOS.Accents", "", &[])]),
     ("x", &[]),
 ];
 
 /// The XML namespaces of documents of this file, as the compiler resolved them.
 const XML_NAMESPACES_1: rt::XmlNamespaceTable = &[
-    ("", &[("https://github.com/ferroui", "FerroUI.Base", &[]), ("https://github.com/ferroui", "FerroUI.Controls", &[]), ("https://github.com/ferroui", "FerroUI.Markup.Xaml", &[]), ("https://github.com/ferroui", "FerroUI.Media.Camera.Controls", &[]), ("https://github.com/ferroui", "FerroUI.Media.Video.Controls", &[]), ("https://github.com/ferroui", "FerroUI.Themes.MacOS", &[])]),
+    ("", &[("https://github.com/ferroui", "FerroUI.Base", &[]), ("https://github.com/ferroui", "FerroUI.Controls", &[]), ("https://github.com/ferroui", "FerroUI.Markup.Xaml", &[]), ("https://github.com/ferroui", "FerroUI.Dialogs", &[]), ("https://github.com/ferroui", "FerroUI.Media.Camera.Controls", &[]), ("https://github.com/ferroui", "FerroUI.Media.Video.Controls", &[]), ("https://github.com/ferroui", "FerroUI.Themes.MacOS", &[])]),
     ("x", &[]),
 ];
 
@@ -49,20 +49,20 @@ pub fn populate_with_parts(
 
 /// A lexical XML namespace scope used by `MacOSTheme.xaml`.
 const POPULATE_MACOSTHEME_XAML_XML_NAMESPACES_0: rt::XmlNamespaceTable = &[
-    ("", &[("https://github.com/ferroui", "FerroUI.Base", &[]), ("https://github.com/ferroui", "FerroUI.Controls", &[]), ("https://github.com/ferroui", "FerroUI.Markup.Xaml", &[]), ("https://github.com/ferroui", "FerroUI.Media.Camera.Controls", &[]), ("https://github.com/ferroui", "FerroUI.Media.Video.Controls", &[]), ("https://github.com/ferroui", "FerroUI.Themes.MacOS", &[])]),
+    ("", &[("https://github.com/ferroui", "FerroUI.Base", &[]), ("https://github.com/ferroui", "FerroUI.Controls", &[]), ("https://github.com/ferroui", "FerroUI.Markup.Xaml", &[]), ("https://github.com/ferroui", "FerroUI.Dialogs", &[]), ("https://github.com/ferroui", "FerroUI.Media.Camera.Controls", &[]), ("https://github.com/ferroui", "FerroUI.Media.Video.Controls", &[]), ("https://github.com/ferroui", "FerroUI.Themes.MacOS", &[])]),
     ("x", &[]),
 ];
 
 /// A lexical XML namespace scope used by `MacOSTheme.xaml`.
 const POPULATE_MACOSTHEME_XAML_XML_NAMESPACES_1: rt::XmlNamespaceTable = &[
-    ("", &[("https://github.com/ferroui", "FerroUI.Base", &[]), ("https://github.com/ferroui", "FerroUI.Controls", &[]), ("https://github.com/ferroui", "FerroUI.Markup.Xaml", &[]), ("https://github.com/ferroui", "FerroUI.Media.Camera.Controls", &[]), ("https://github.com/ferroui", "FerroUI.Media.Video.Controls", &[]), ("https://github.com/ferroui", "FerroUI.Themes.MacOS", &[])]),
+    ("", &[("https://github.com/ferroui", "FerroUI.Base", &[]), ("https://github.com/ferroui", "FerroUI.Controls", &[]), ("https://github.com/ferroui", "FerroUI.Markup.Xaml", &[]), ("https://github.com/ferroui", "FerroUI.Dialogs", &[]), ("https://github.com/ferroui", "FerroUI.Media.Camera.Controls", &[]), ("https://github.com/ferroui", "FerroUI.Media.Video.Controls", &[]), ("https://github.com/ferroui", "FerroUI.Themes.MacOS", &[])]),
     ("winui", &[("FerroUI.Themes.MacOS", "", &[])]),
     ("x", &[]),
 ];
 
 /// A lexical XML namespace scope used by `MacOSTheme.xaml`.
 const POPULATE_MACOSTHEME_XAML_XML_NAMESPACES_2: rt::XmlNamespaceTable = &[
-    ("", &[("https://github.com/ferroui", "FerroUI.Base", &[]), ("https://github.com/ferroui", "FerroUI.Controls", &[]), ("https://github.com/ferroui", "FerroUI.Markup.Xaml", &[]), ("https://github.com/ferroui", "FerroUI.Media.Camera.Controls", &[]), ("https://github.com/ferroui", "FerroUI.Media.Video.Controls", &[]), ("https://github.com/ferroui", "FerroUI.Themes.MacOS", &[])]),
+    ("", &[("https://github.com/ferroui", "FerroUI.Base", &[]), ("https://github.com/ferroui", "FerroUI.Controls", &[]), ("https://github.com/ferroui", "FerroUI.Markup.Xaml", &[]), ("https://github.com/ferroui", "FerroUI.Dialogs", &[]), ("https://github.com/ferroui", "FerroUI.Media.Camera.Controls", &[]), ("https://github.com/ferroui", "FerroUI.Media.Video.Controls", &[]), ("https://github.com/ferroui", "FerroUI.Themes.MacOS", &[])]),
     ("converters", &[("FerroUI.Controls.Converters", "", &[])]),
     ("winui", &[("FerroUI.Themes.MacOS", "", &[])]),
     ("winuiconverters", &[("FerroUI.Themes.MacOS.Converters", "", &[])]),
@@ -71,7 +71,7 @@ const POPULATE_MACOSTHEME_XAML_XML_NAMESPACES_2: rt::XmlNamespaceTable = &[
 
 /// A lexical XML namespace scope used by `MacOSTheme.xaml`.
 const POPULATE_MACOSTHEME_XAML_XML_NAMESPACES_3: rt::XmlNamespaceTable = &[
-    ("", &[("https://github.com/ferroui", "FerroUI.Base", &[]), ("https://github.com/ferroui", "FerroUI.Controls", &[]), ("https://github.com/ferroui", "FerroUI.Markup.Xaml", &[]), ("https://github.com/ferroui", "FerroUI.Media.Camera.Controls", &[]), ("https://github.com/ferroui", "FerroUI.Media.Video.Controls", &[]), ("https://github.com/ferroui", "FerroUI.Themes.MacOS", &[])]),
+    ("", &[("https://github.com/ferroui", "FerroUI.Base", &[]), ("https://github.com/ferroui", "FerroUI.Controls", &[]), ("https://github.com/ferroui", "FerroUI.Markup.Xaml", &[]), ("https://github.com/ferroui", "FerroUI.Dialogs", &[]), ("https://github.com/ferroui", "FerroUI.Media.Camera.Controls", &[]), ("https://github.com/ferroui", "FerroUI.Media.Video.Controls", &[]), ("https://github.com/ferroui", "FerroUI.Themes.MacOS", &[])]),
     ("macos", &[("FerroUI.Themes.MacOS", "", &[])]),
     ("sys", &[("System", "", &[])]),
     ("x", &[]),
@@ -20084,42 +20084,42 @@ fn populate_macostheme_xaml_deferred_5805(
 
 /// A lexical XML namespace scope used by `Controls/MacOSControls.xaml`.
 const BUILD_CONTROLS_MACOSCONTROLS_XAML_XML_NAMESPACES_0: rt::XmlNamespaceTable = &[
-    ("", &[("https://github.com/ferroui", "FerroUI.Base", &[]), ("https://github.com/ferroui", "FerroUI.Controls", &[]), ("https://github.com/ferroui", "FerroUI.Markup.Xaml", &[]), ("https://github.com/ferroui", "FerroUI.Media.Camera.Controls", &[]), ("https://github.com/ferroui", "FerroUI.Media.Video.Controls", &[]), ("https://github.com/ferroui", "FerroUI.Themes.MacOS", &[])]),
+    ("", &[("https://github.com/ferroui", "FerroUI.Base", &[]), ("https://github.com/ferroui", "FerroUI.Controls", &[]), ("https://github.com/ferroui", "FerroUI.Markup.Xaml", &[]), ("https://github.com/ferroui", "FerroUI.Dialogs", &[]), ("https://github.com/ferroui", "FerroUI.Media.Camera.Controls", &[]), ("https://github.com/ferroui", "FerroUI.Media.Video.Controls", &[]), ("https://github.com/ferroui", "FerroUI.Themes.MacOS", &[])]),
     ("primitives", &[("FerroUI.Themes.MacOS.Primitives", "", &[])]),
     ("x", &[]),
 ];
 
 /// A lexical XML namespace scope used by `Controls/MacOSControls.xaml`.
 const BUILD_CONTROLS_MACOSCONTROLS_XAML_XML_NAMESPACES_1: rt::XmlNamespaceTable = &[
-    ("", &[("https://github.com/ferroui", "FerroUI.Base", &[]), ("https://github.com/ferroui", "FerroUI.Controls", &[]), ("https://github.com/ferroui", "FerroUI.Markup.Xaml", &[]), ("https://github.com/ferroui", "FerroUI.Media.Camera.Controls", &[]), ("https://github.com/ferroui", "FerroUI.Media.Video.Controls", &[]), ("https://github.com/ferroui", "FerroUI.Themes.MacOS", &[])]),
+    ("", &[("https://github.com/ferroui", "FerroUI.Base", &[]), ("https://github.com/ferroui", "FerroUI.Controls", &[]), ("https://github.com/ferroui", "FerroUI.Markup.Xaml", &[]), ("https://github.com/ferroui", "FerroUI.Dialogs", &[]), ("https://github.com/ferroui", "FerroUI.Media.Camera.Controls", &[]), ("https://github.com/ferroui", "FerroUI.Media.Video.Controls", &[]), ("https://github.com/ferroui", "FerroUI.Themes.MacOS", &[])]),
     ("media", &[("FerroUI.Media.Video.Controls", "", &[])]),
     ("x", &[]),
 ];
 
 /// A lexical XML namespace scope used by `Controls/MacOSControls.xaml`.
 const BUILD_CONTROLS_MACOSCONTROLS_XAML_XML_NAMESPACES_2: rt::XmlNamespaceTable = &[
-    ("", &[("https://github.com/ferroui", "FerroUI.Base", &[]), ("https://github.com/ferroui", "FerroUI.Controls", &[]), ("https://github.com/ferroui", "FerroUI.Markup.Xaml", &[]), ("https://github.com/ferroui", "FerroUI.Media.Camera.Controls", &[]), ("https://github.com/ferroui", "FerroUI.Media.Video.Controls", &[]), ("https://github.com/ferroui", "FerroUI.Themes.MacOS", &[])]),
+    ("", &[("https://github.com/ferroui", "FerroUI.Base", &[]), ("https://github.com/ferroui", "FerroUI.Controls", &[]), ("https://github.com/ferroui", "FerroUI.Markup.Xaml", &[]), ("https://github.com/ferroui", "FerroUI.Dialogs", &[]), ("https://github.com/ferroui", "FerroUI.Media.Camera.Controls", &[]), ("https://github.com/ferroui", "FerroUI.Media.Video.Controls", &[]), ("https://github.com/ferroui", "FerroUI.Themes.MacOS", &[])]),
     ("camera", &[("FerroUI.Media.Camera.Controls", "", &[])]),
     ("x", &[]),
 ];
 
 /// A lexical XML namespace scope used by `Controls/MacOSControls.xaml`.
 const BUILD_CONTROLS_MACOSCONTROLS_XAML_XML_NAMESPACES_3: rt::XmlNamespaceTable = &[
-    ("", &[("https://github.com/ferroui", "FerroUI.Base", &[]), ("https://github.com/ferroui", "FerroUI.Controls", &[]), ("https://github.com/ferroui", "FerroUI.Markup.Xaml", &[]), ("https://github.com/ferroui", "FerroUI.Media.Camera.Controls", &[]), ("https://github.com/ferroui", "FerroUI.Media.Video.Controls", &[]), ("https://github.com/ferroui", "FerroUI.Themes.MacOS", &[])]),
+    ("", &[("https://github.com/ferroui", "FerroUI.Base", &[]), ("https://github.com/ferroui", "FerroUI.Controls", &[]), ("https://github.com/ferroui", "FerroUI.Markup.Xaml", &[]), ("https://github.com/ferroui", "FerroUI.Dialogs", &[]), ("https://github.com/ferroui", "FerroUI.Media.Camera.Controls", &[]), ("https://github.com/ferroui", "FerroUI.Media.Video.Controls", &[]), ("https://github.com/ferroui", "FerroUI.Themes.MacOS", &[])]),
     ("converters", &[("FerroUI.Controls.Converters", "", &[])]),
     ("x", &[]),
 ];
 
 /// A lexical XML namespace scope used by `Controls/MacOSControls.xaml`.
 const BUILD_CONTROLS_MACOSCONTROLS_XAML_XML_NAMESPACES_4: rt::XmlNamespaceTable = &[
-    ("", &[("https://github.com/ferroui", "FerroUI.Base", &[]), ("https://github.com/ferroui", "FerroUI.Controls", &[]), ("https://github.com/ferroui", "FerroUI.Markup.Xaml", &[]), ("https://github.com/ferroui", "FerroUI.Media.Camera.Controls", &[]), ("https://github.com/ferroui", "FerroUI.Media.Video.Controls", &[]), ("https://github.com/ferroui", "FerroUI.Themes.MacOS", &[])]),
+    ("", &[("https://github.com/ferroui", "FerroUI.Base", &[]), ("https://github.com/ferroui", "FerroUI.Controls", &[]), ("https://github.com/ferroui", "FerroUI.Markup.Xaml", &[]), ("https://github.com/ferroui", "FerroUI.Dialogs", &[]), ("https://github.com/ferroui", "FerroUI.Media.Camera.Controls", &[]), ("https://github.com/ferroui", "FerroUI.Media.Video.Controls", &[]), ("https://github.com/ferroui", "FerroUI.Themes.MacOS", &[])]),
     ("collections", &[("System.Collections", "", &[])]),
     ("x", &[]),
 ];
 
 /// A lexical XML namespace scope used by `Controls/MacOSControls.xaml`.
 const BUILD_CONTROLS_MACOSCONTROLS_XAML_XML_NAMESPACES_5: rt::XmlNamespaceTable = &[
-    ("", &[("https://github.com/ferroui", "FerroUI.Base", &[]), ("https://github.com/ferroui", "FerroUI.Controls", &[]), ("https://github.com/ferroui", "FerroUI.Markup.Xaml", &[]), ("https://github.com/ferroui", "FerroUI.Media.Camera.Controls", &[]), ("https://github.com/ferroui", "FerroUI.Media.Video.Controls", &[]), ("https://github.com/ferroui", "FerroUI.Themes.MacOS", &[])]),
+    ("", &[("https://github.com/ferroui", "FerroUI.Base", &[]), ("https://github.com/ferroui", "FerroUI.Controls", &[]), ("https://github.com/ferroui", "FerroUI.Markup.Xaml", &[]), ("https://github.com/ferroui", "FerroUI.Dialogs", &[]), ("https://github.com/ferroui", "FerroUI.Media.Camera.Controls", &[]), ("https://github.com/ferroui", "FerroUI.Media.Video.Controls", &[]), ("https://github.com/ferroui", "FerroUI.Themes.MacOS", &[])]),
     ("converters", &[("FerroUI.Controls.Converters", "FerroUI.Controls", &[])]),
     ("dialogs", &[("FerroUI.Dialogs", "", &[])]),
     ("internal", &[("FerroUI.Dialogs.Internal", "", &[])]),
@@ -20128,7 +20128,7 @@ const BUILD_CONTROLS_MACOSCONTROLS_XAML_XML_NAMESPACES_5: rt::XmlNamespaceTable 
 
 /// A lexical XML namespace scope used by `Controls/MacOSControls.xaml`.
 const BUILD_CONTROLS_MACOSCONTROLS_XAML_XML_NAMESPACES_6: rt::XmlNamespaceTable = &[
-    ("", &[("https://github.com/ferroui", "FerroUI.Base", &[]), ("https://github.com/ferroui", "FerroUI.Controls", &[]), ("https://github.com/ferroui", "FerroUI.Markup.Xaml", &[]), ("https://github.com/ferroui", "FerroUI.Media.Camera.Controls", &[]), ("https://github.com/ferroui", "FerroUI.Media.Video.Controls", &[]), ("https://github.com/ferroui", "FerroUI.Themes.MacOS", &[])]),
+    ("", &[("https://github.com/ferroui", "FerroUI.Base", &[]), ("https://github.com/ferroui", "FerroUI.Controls", &[]), ("https://github.com/ferroui", "FerroUI.Markup.Xaml", &[]), ("https://github.com/ferroui", "FerroUI.Dialogs", &[]), ("https://github.com/ferroui", "FerroUI.Media.Camera.Controls", &[]), ("https://github.com/ferroui", "FerroUI.Media.Video.Controls", &[]), ("https://github.com/ferroui", "FerroUI.Themes.MacOS", &[])]),
     ("converters", &[("FerroUI.Controls.Converters", "", &[])]),
     ("primitives", &[("FerroUI.Themes.MacOS.Primitives", "", &[])]),
     ("x", &[]),
