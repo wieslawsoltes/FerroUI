@@ -102,6 +102,8 @@ mod app_notification_manager;
 #[cfg(target_os = "macos")]
 mod badge_notification_manager;
 #[cfg(target_os = "macos")]
+mod jump_list;
+#[cfg(target_os = "macos")]
 mod storage_item;
 
 #[cfg(target_os = "macos")]
@@ -125,6 +127,7 @@ pub use ferro_native_platform_extensions::{FerroNativePlatformOptions, FerroNati
 pub use self::{
     app_notification_manager::MacOSAppNotificationManager,
     badge_notification_manager::MacOSBadgeNotificationManager,
+    jump_list::MacOSJumpList,
     clipboard_impl::ClipboardImpl,
     cursor::{CursorFactory, FerroNativeCursor},
     dispatcher_impl::DispatcherImpl,

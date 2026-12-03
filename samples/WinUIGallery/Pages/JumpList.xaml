@@ -1,20 +1,19 @@
 <!-- Ported from the two pinned JumpList examples of WinUI Gallery (14061eea) and the handlers of
-     JumpListPage.xaml.cs (notification_samples.rs); see ../NOTICE.md. The jump list of the app is
-     its dock menu (NativeDock.Menu of the application), which FerroUI shows on macOS: a saved list
-     becomes the menu, the items of a group below a disabled header with the group's name, the
-     tasks (an empty GroupName) at the bottom after a separator, the description the item's tool
-     tip. The app is running when its dock menu is used, so an item's arguments are reported by
-     the page instead of a new launch. Other platforms have no jump list FerroUI sets: the InfoBar
-     says so (JumpList.IsSupported is false there). The intro text describes the dock menu where
-     the source describes its recent and favourite items, which the gallery does not keep. Style is
-     Theme. -->
+     JumpListPage.xaml.cs (notification_samples.rs); see ../NOTICE.md. The handlers load, change and
+     save the app's JumpList (#1276), which the platform shows where it shows the shortcuts of an
+     app: the jump list of the taskbar button on Windows, the dock menu on macOS, the launcher's
+     shortcuts on Android and the quick actions on iOS. Linux and the browser have none
+     (JumpList.IsSupported is false): the InfoBar says so and the buttons do nothing, as the
+     source's do for an app without a package. An item chosen while the app runs (macOS, Android,
+     iOS) is reported on the page; on Windows it starts WinUI Gallery with its arguments. The
+     items have no logo: the source's image is not in the gallery's assets. Style is Theme. -->
 <StackPanel xmlns="https://github.com/ferroui"
             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" Spacing="24">
   <InfoBar x:Name="JumpListSupportInfoBar" Margin="0,10,0,0" IsOpen="True" IsClosable="False"
            Severity="Warning" />
 
   <TextBlock Margin="0,12,0,0" TextWrapping="Wrap"
-             Text="On macOS, WinUI Gallery shows the jump list of this page in its dock menu while it runs; the menu is empty again when the app restarts." />
+             Text="The jump list holds shortcuts to the common tasks of an app and to the items a user works with. The platform shows it on the app's icon: the taskbar button on Windows, the Dock on macOS and the home screen on Android and iOS." />
 
   <StackPanel x:Name="JumpListExample1" Spacing="8">
     <TextBlock Text="Adding tasks to the jump list" FontSize="18" />

@@ -9,26 +9,29 @@
 //! `BadgeNotificationManager` (#1276): the system shows it on the app's icon where the app
 //! registered the platform's badge service (`use_platform_badge_notifications`) and the service
 //! can serve the app, and an `InfoBadge` on a preview of the app's icon shows it on the page in
-//! any case. FerroUI has no service for the jump lists of Windows yet: the jump list of the app
-//! is its dock menu (`NativeDock.Menu` of the application), which the macOS platform shows.
+//! any case. The jump list is that of `JumpList` (#1276): the platform shows it where the app
+//! registered the platform's jump list service (`use_platform_jump_list`) and the platform has
+//! one (the jump list of the taskbar button on Windows, the dock menu on macOS, the launcher's
+//! shortcuts on Android and the quick actions on iOS).
 //! Everything the pages draw is ordinary controls, drawn by each backend's GPU renderer.
 
 use ferroui_base::layout::{HorizontalAlignment, VerticalAlignment};
 use ferroui_base::media::{FontFamily, FontWeight, IBrush, ImageBrush, Stretch, TextWrapping};
+use ferroui_base::platform::jump_list::{JumpList, JumpListItem, JumpListItemInvokedEventArgs};
 use ferroui_base::platform::notifications::{
     AppNotification, AppNotificationBuilder, AppNotificationButton, AppNotificationComboBox,
     AppNotificationImageCrop, AppNotificationManager, AppNotificationProgressBar,
     AppNotificationSoundEvent, BadgeNotificationGlyph, BadgeNotificationManager,
 };
 use ferroui_base::utilities::{CultureInfo, DateTime};
+use ferroui_base::reactive::Subscription;
 use ferroui_base::{BoxedValue, Ref, WeakRef};
 use ferroui_controls::automation::AutomationProperties;
 use ferroui_controls::primitives::SelectingItemsControl;
 use ferroui_controls::shapes::Ellipse;
 use ferroui_controls::{
-    Application, Button, ColumnDefinitions, ComboBox, Control, FontIconSource, Grid, Image,
-    InfoBadge, InfoBar, InfoBarSeverity, NativeDock, NativeMenu, NativeMenuItem,
-    NativeMenuItemSeparator, NotificationCard, NotificationPosition, NotificationType, NumberBox,
+    Button, ColumnDefinitions, ComboBox, Control, FontIconSource, Grid, Image,
+    InfoBadge, InfoBar, InfoBarSeverity, NotificationCard, NotificationPosition, NotificationType, NumberBox,
     ProgressBar, StackPanel, TextBlock, TextBox, TopLevel, WindowNotificationManager,
 };
 use std::cell::{Cell, RefCell};
@@ -680,118 +683,43 @@ fn wire_badge_notification_manager(root: &Ref<Control>) {
 
 // --- JumpList ---
 
-/// A `JumpListItem`: the arguments the app is given, the name shown, the description and the
-/// group (an empty group name is a task).
-#[derive(Clone, Debug, PartialEq, Eq)]
-pub(crate) struct JumpListItem {
-    pub arguments: String,
-    pub display_name: String,
-    pub description: String,
-    pub group_name: String,
-}
-
-impl JumpListItem {
-    /// `JumpListItem.CreateWithArguments`.
-    pub(crate) fn create_with_arguments(arguments: &str, display_name: &str) -> Self {
-        Self {
-            arguments: arguments.into(),
-            display_name: display_name.into(),
-            description: String::new(),
-            group_name: String::new(),
-        }
-    }
-
-    fn described(mut self, description: &str) -> Self {
-        self.description = description.into();
-        self
-    }
-
-    fn in_group(mut self, group_name: &str) -> Self {
-        self.group_name = group_name.into();
-        self
-    }
-}
-
 ferroui_base::ferro_thread_local! {
-    /// The saved jump list of the app (`JumpList.LoadCurrentAsync` reads it, `SaveAsync` writes it).
-    static JUMP_LIST: RefCell<Vec<JumpListItem>> = const { RefCell::new(Vec::new()) };
     /// The status line of the page that is open, where an invoked item's arguments are reported.
     static JUMP_LIST_STATUS: RefCell<Option<WeakRef<TextBlock>>> = const { RefCell::new(None) };
+    /// The gallery's handler of the items chosen in the jump list, subscribed when the page first
+    /// opens (an item that started the app is reported then).
+    static JUMP_LIST_INVOKED: RefCell<Option<Subscription>> = const { RefCell::new(None) };
 }
 
-/// `JumpList.IsSupported`: the dock menu of the app is shown on macOS only.
+/// `JumpList.IsSupported`: the app registered the jump list service of a platform that has one.
 pub(crate) fn is_supported() -> bool {
-    cfg!(target_os = "macos")
+    JumpList::is_supported()
 }
 
-/// `JumpList.LoadCurrentAsync`: the items of the saved list.
-pub(crate) fn load_current() -> Vec<JumpListItem> {
-    JUMP_LIST.with(|list| list.borrow().clone())
-}
+/// Where the platform shows the jump list of the app.
+pub(crate) const JUMP_LIST_PLACE: &str = if cfg!(target_os = "macos") {
+    "the dock menu of WinUI Gallery"
+} else if cfg!(windows) {
+    "the jump list of WinUI Gallery's taskbar button"
+} else if cfg!(target_os = "android") {
+    "the shortcuts of WinUI Gallery's launcher icon"
+} else if cfg!(target_os = "ios") {
+    "the quick actions of WinUI Gallery's home screen icon"
+} else {
+    "the shortcuts of WinUI Gallery's icon"
+};
 
-/// `JumpList.SaveAsync`: the list becomes the dock menu of the app.
-pub(crate) fn save(items: Vec<JumpListItem>) {
-    let menu = dock_menu(&items);
-    JUMP_LIST.with(|list| *list.borrow_mut() = items);
-    if let Some(application) = Application::current() {
-        NativeDock::set_menu(&application, Some(menu));
-    }
-}
-
-/// The dock menu of a jump list: the items of each group, in the order the groups first appear,
-/// below a disabled header with the group's name; then the tasks, after a separator when there
-/// are groups. The description is the item's tool tip.
-pub(crate) fn dock_menu(items: &[JumpListItem]) -> Ref<NativeMenu> {
-    let menu = NativeMenu::new();
-    let mut groups: Vec<&str> = Vec::new();
-    for item in items {
-        if !item.group_name.is_empty() && !groups.contains(&item.group_name.as_str()) {
-            groups.push(&item.group_name);
-        }
-    }
-    for group in &groups {
-        let header = NativeMenuItem::with_header(group);
-        header.set_is_enabled(false);
-        menu.add(header);
-        for item in items.iter().filter(|item| item.group_name == *group) {
-            menu.add(menu_item(item));
-        }
-    }
-    let tasks: Vec<_> = items
-        .iter()
-        .filter(|item| item.group_name.is_empty())
-        .collect();
-    if !groups.is_empty() && !tasks.is_empty() {
-        menu.add(NativeMenuItemSeparator::new());
-    }
-    for item in tasks {
-        menu.add(menu_item(item));
-    }
-    menu
-}
-
-fn menu_item(item: &JumpListItem) -> Ref<NativeMenuItem> {
-    let menu_item = NativeMenuItem::with_header(&item.display_name);
-    if !item.description.is_empty() {
-        menu_item.set_tool_tip(Some(item.description.clone()));
-    }
-    let arguments = item.arguments.clone();
-    menu_item.click(move |_| invoked(&arguments)).detach();
-    menu_item
-}
-
-/// The text of the status line when the item with `arguments` is chosen in the dock menu.
+/// The text of the status line when the item with `arguments` is chosen in the jump list.
 pub(crate) fn invoked_text(arguments: &str) -> String {
     format!("The app was activated from its jump list with the arguments {arguments}.")
 }
 
-/// A jump list item launches the app with its arguments; the app is running when its dock menu is
-/// used, so the open page reports them.
-fn invoked(arguments: &str) {
+/// Reports a chosen item on the open page.
+fn invoked(args: &JumpListItemInvokedEventArgs) {
     let status =
         JUMP_LIST_STATUS.with(|status| status.borrow().as_ref().and_then(WeakRef::upgrade));
     if let Some(status) = status {
-        status.set_text(Some(&invoked_text(arguments)));
+        status.set_text(Some(&invoked_text(args.arguments())));
     }
 }
 
@@ -802,28 +730,37 @@ pub(crate) fn saved_text(count: usize) -> String {
     } else {
         format!("{count} items")
     };
-    if is_supported() {
-        format!("The jump list has {items}: they are in the dock menu of WinUI Gallery.")
-    } else {
-        format!("The jump list has {items}; this platform does not show them.")
-    }
+    format!("The jump list has {items}: they are in {JUMP_LIST_PLACE}.")
 }
 
 /// The InfoBar of the page: where the jump list is shown, or why it is not.
-pub(crate) fn support_info() -> (InfoBarSeverity, &'static str, &'static str) {
+pub(crate) fn support_info() -> (InfoBarSeverity, String, &'static str) {
     if is_supported() {
+        let message = if cfg!(target_os = "macos") {
+            "Right-click the icon of WinUI Gallery in the Dock, or click and hold it, to see the items \
+             the examples add."
+        } else if cfg!(windows) {
+            "Right-click the button of WinUI Gallery on the taskbar to see the items the examples \
+             add; an item starts WinUI Gallery with its arguments."
+        } else {
+            "Touch and hold the icon of WinUI Gallery to see the items the examples add."
+        };
         (
             InfoBarSeverity::Informational,
-            "The jump list is the dock menu of the app.",
-            "Right-click the icon of WinUI Gallery in the Dock, or click and hold it, to see the items \
-             the examples add.",
+            format!("The jump list is {JUMP_LIST_PLACE}."),
+            message,
         )
     } else {
+        let message = if cfg!(target_os = "linux") || cfg!(target_family = "wasm") {
+            "This platform has no jump list an app changes while it runs: the actions of a desktop \
+             entry and the shortcuts of a web app manifest are static."
+        } else {
+            "WinUI Gallery did not register the jump list service of this platform."
+        };
         (
             InfoBarSeverity::Warning,
-            "JumpList is not available on this platform.",
-            "FerroUI shows the jump list of an app as its dock menu on macOS; this platform has no jump \
-             list that FerroUI sets.",
+            "JumpList is not available on this platform.".to_string(),
+            message,
         )
     }
 }
@@ -832,20 +769,29 @@ fn wire_jump_list(root: &Ref<Control>) {
     let (severity, title, message) = support_info();
     let info_bar = root.get_control::<InfoBar>("JumpListSupportInfoBar");
     info_bar.set_severity(severity);
-    info_bar.set_title(title);
+    info_bar.set_title(&title);
     info_bar.set_message(message);
     let status = root.get_control::<TextBlock>("JumpListStatus");
     JUMP_LIST_STATUS.with(|current| *current.borrow_mut() = Some(status.downgrade()));
+    JUMP_LIST_INVOKED.with(|subscription| {
+        subscription.borrow_mut().get_or_insert_with(|| JumpList::item_invoked(invoked));
+    });
 
     let on_click = |name: &str, handler: fn(&mut Vec<JumpListItem>)| {
         let weak_status = status.downgrade();
         root.get_control::<Button>(name).click(move |_, _| {
-            let mut items = load_current();
-            handler(&mut items);
-            let count = items.len();
-            save(items);
+            // The source's handlers return when the app has no jump list.
+            if !is_supported() {
+                return;
+            }
+            let mut list = JumpList::load_current();
+            handler(list.items_mut());
+            let text = match list.save() {
+                Ok(()) => saved_text(list.items().len()),
+                Err(error) => error.to_string(),
+            };
             if let Some(status) = weak_status.upgrade() {
-                status.set_text(Some(&saved_text(count)));
+                status.set_text(Some(&text));
             }
         });
     };
@@ -855,14 +801,15 @@ fn wire_jump_list(root: &Ref<Control>) {
 }
 
 /// `AddTasksButton_Click`. The source's logo (`AppList.targetsize-48.png`) is not in the gallery's
-/// assets: the menu items have no image.
+/// assets, and `JumpListItem` has no logo: the items show the app's icon.
 pub(crate) fn add_tasks(items: &mut Vec<JumpListItem>) {
     items.push(
         JumpListItem::create_with_arguments("/compose", "New Message")
-            .described("Compose a new message"),
+            .with_description("Compose a new message"),
     );
     items.push(
-        JumpListItem::create_with_arguments("/search", "Search").described("Search for items"),
+        JumpListItem::create_with_arguments("/search", "Search")
+            .with_description("Search for items"),
     );
 }
 
@@ -870,21 +817,22 @@ pub(crate) fn add_tasks(items: &mut Vec<JumpListItem>) {
 pub(crate) fn add_custom_group(items: &mut Vec<JumpListItem>) {
     items.push(
         JumpListItem::create_with_arguments("/project-alpha", "Project Alpha")
-            .in_group("Projects")
-            .described("Open Project Alpha"),
+            .with_group_name("Projects")
+            .with_description("Open Project Alpha"),
     );
     items.push(
         JumpListItem::create_with_arguments("/project-beta", "Project Beta")
-            .in_group("Projects")
-            .described("Open Project Beta"),
+            .with_group_name("Projects")
+            .with_description("Open Project Beta"),
     );
 }
 
-/// Clears the app's jump list and its dock menu (for the tests).
+/// Clears the app's notifications, badge and jump list (for the tests).
 #[cfg(test)]
 pub(crate) fn reset() {
     REGISTERED.with(|registered| registered.set(false));
-    JUMP_LIST.with(|list| list.borrow_mut().clear());
+    JumpList::reset_for_tests();
+    JUMP_LIST_INVOKED.with(|subscription| subscription.borrow_mut().take());
     clear_badge();
     MANAGERS.with(|managers| managers.borrow_mut().clear());
 }
