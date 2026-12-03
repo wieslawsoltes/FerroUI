@@ -10,8 +10,12 @@ on:
     paths:
       - 'src/Vello/**'
       - 'tests/FerroUI.RenderBackends.Comparison/**'
-      # The renderer of 3D scenes, whose wgpu executor the GPU modes of Vello draw with.
+      # The renderer of 3D scenes, whose wgpu executor the GPU modes of Vello draw with, and the Metal
+      # executor Skia draws them with on Graphite (step D5 of #608).
       - 'src/FerroUI.Rendering3D/**'
+      - 'src/FerroUI.Metal/**'
+      - 'src/Skia/FerroUI.Skia/scene3d.rs'
+      - 'src/Skia/FerroUI.Skia/gpu/metal/scene3d_tests.rs'
       - 'src/FerroUI.Themes.Fluent/**'
       - 'src/FerroUI.Themes.Simple/**'
       - 'samples/ControlCatalog/ClassicShell/**'
@@ -47,6 +51,8 @@ jobs:
       CARGO_PROFILE_TEST_DEBUG: 0
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          submodules: true
       - uses: dtolnay/rust-toolchain@89b12181fb390509a0842a86cc55eeb8eb928c1d # stable
       - uses: Swatinem/rust-cache@6323deb102c322ba6fcbdcafc7e3dddab59af2b6 # v2
         with:
@@ -57,16 +63,15 @@ jobs:
       # the settings page that switches between the three themes, with the feature.
       - name: Test (the ControlCatalog with its feature classic-themes)
         run: cargo test --locked -p control-catalog --features classic-themes --lib -- classic_themes the_settings_page
-      # The tests of the Vello backend and its comparison with the Skia backend, apart from the other tests: on
-      # the runner one scene of a GPU mode now and then comes out wholly different or differs
-      # between two draws (docs/porting/vello-backend.md, section 13). A failure is tried again,
-      # twice at most; a scene that fails three times in a row fails the job.
-      - name: Test (the Vello backend and the render backends compared)
+      # The Metal executor of 3D scenes (step D5 of #608, docs/porting/media3d.md, section 3.19) on the
+      # device of the runner, and the Skia backend drawing 3D scenes with it on Graphite.
+      - name: Test (the Metal executor of 3D scenes, Skia on Graphite)
         run: |
-          for attempt in 1 2 3; do
-            if cargo test --locked -p ferroui-vello -p ferroui-render-backends-comparison --no-fail-fast --lib --tests; then
-              exit 0
-            fi
-            echo "::warning::the tests of the Vello backend or the comparison of the render backends failed in attempt $attempt"
-          done
-          exit 1
+          cargo test --locked -p ferroui-metal --features scene3d --lib scene3d
+          cargo test --locked -p ferroui-skia --features media3d --lib scene3d
+      # The tests of the Vello backend and its comparison with the Skia backend, apart from the other tests. They
+      # ran up to three times: scenes of a GPU mode now and then came out wholly different, because a wait of the
+      # shared device reported it lost while other tests polled and submitted on it (#983,
+      # docs/porting/vello-backend.md, section 13.1, C9). The waits no longer block in wgpu, so one run decides.
+      - name: Test (the Vello backend and the render backends compared)
+        run: cargo test --locked -p ferroui-vello -p ferroui-render-backends-comparison --no-fail-fast --lib --tests
