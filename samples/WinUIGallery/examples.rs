@@ -138,6 +138,8 @@ pub static ADAPTATIONS: &[PageAdaptation] = &[
     page!(ported "ItemsRepeater", "All six catalog examples (and the nested repeaters of the source page, which has no sample definition of its own) use the native ItemsRepeater of ferroui-controls-repeater with the layouts, element factories and selectors of the port; the Gallery layouts ActivityFeedLayout and VariedImageSizeLayout are Rust VirtualizingLayouts; x:Bind becomes {Binding} over markup types and the C# handlers are Rust. The announcements are polite live regions and the content-heavy example's source has the stable keys of its IKeyIndexMapping. ThemeResource becomes DynamicResource; text styles are written as their sizes and weights. Rendering and host accessibility acceptance remain pending."),
     page!(ported "LayoutPanel", "The source example uses the native LayoutPanel with the FeaturedTileLayout of the source ported to a Rust NonVirtualizingLayout; the options switch to a vertical StackLayout and set the spacing, as the C# handlers do."),
     page!(ported "InkCanvas", "All three source examples use the native InkCanvas, InkPresenter and InkToolbar with the handlers of InkCanvasPage.xaml.cs in Rust: input devices, ink colour, stroke width, inking enabled and clear; the toolbar's available tools, active tool in both directions, flyout placement and clear; save, clear and restore with the source's messages. Header is composed, TargetInkCanvas is set in Rust and the saved strokes are the bytes of InkStrokeContainer::save in memory. Routed window input and rendering acceptance remain pending."),
+    page!(ported "AnimatedIcon", "Both source examples use the native AnimatedIcon of ferroui-animated-visuals with the code behind of AnimatedIconPage.xaml.cs in Rust (animated_visual_samples.rs): the button's icon whose Source follows the Kind ComboBox (the source's OneWay x:Bind of GetAnimationSourceFromString, the seven animated visuals of WinUI, ported from their LottieGen code to composition trees), Button_PointerEntered and Button_PointerExited setting its State to PointerOver and Normal, and the SymbolIconSource fallback; and the NavigationViewItem whose AnimatedIcon plays AnimatedSettingsVisualSource, created by name in markup, with its FontIconSource fallback. FerroUI's themes style pseudo-classes, so the icon follows the states of the item (Normal, PointerOver, Pressed) where WinUI's template sets AnimatedIcon.State. The compositor plays the visuals on the GPU path of the backend."),
+    page!(ported "AnimatedVisualPlayer", "The source example uses the native AnimatedVisualPlayer of ferroui-animated-visuals with the code behind of AnimatedVisualPlayerPage.xaml.cs in Rust (animated_visual_samples.rs): the Gallery's LottieLogo1, ported from its LottieGen code to a composition tree (lottie_logo1.rs), PlayButton_Click (rate 1), PauseButton_Checked and PauseButton_Unchecked (Pause and Resume, which do not complete the play), StopButton_Click (Stop and the pause button unchecked) and ReverseButton_Click (rate -1, live in a play in progress), with EnsurePlaying. The player animates the visual's progress on the compositor. ToolTipService.ToolTip is ToolTip.Tip and the card brushes are DynamicResources."),
     page!(ported "Chart", "The seven source examples on the native charts of ferroui-controls-charts, from the default XML namespace, with the data and the option handlers of ChartPage.xaml.cs in Rust (chart_samples.rs): legends with titles, axis, tick and grid brushes, marker shapes, and the per-point Peak label and marker."),
 ];
 
@@ -163,6 +165,7 @@ pub fn create(sample: &PageAdaptation) -> Result<Ref<Control>, XamlLoadError> {
     ferroui_controls_color_picker::register_classes();
     ferroui_controls_flip_view::register_types();
     ferroui_controls_icons::register_types();
+    ferroui_animated_visuals::register_types();
     ferroui_controls_password_box::register_types();
     ferroui_controls_split_menu::register_types();
     ferroui_controls_teaching_tip::register_types();
@@ -208,6 +211,7 @@ pub fn create(sample: &PageAdaptation) -> Result<Ref<Control>, XamlLoadError> {
     crate::shape_samples::wire(sample.page_id, &root);
     crate::scroll_samples::wire(sample.page_id, &root);
     crate::brush_samples::wire(sample.page_id, &root);
+    crate::animated_visual_samples::wire(sample.page_id, &root);
     crate::binding_samples::wire(sample.page_id, &root);
     crate::accessibility_samples::wire(sample.page_id, &root);
     crate::color_samples::wire(sample.page_id, &root);

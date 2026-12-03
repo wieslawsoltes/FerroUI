@@ -1093,7 +1093,7 @@ def port(source, header, crate_path, attribution, lead_doc):
         for line in lead_doc.splitlines():
             lines.append("//! " + line if line else "//!")
     lines.append("")
-    lines.append("#![allow(clippy::all, unused_variables)]")
+    lines.append("#![allow(clippy::all, dead_code, unused_variables)]")
     lines.append("")
     lines.append(f"use {crate_path}::codegen::*;")
     lines.append("")
