@@ -565,11 +565,19 @@ pub(crate) fn device_descriptor(adapter: &wgpu::Adapter) -> wgpu::DeviceDescript
     // the limits of WebGL2, the device it also draws on in a web page.
     let compute = adapter.get_downlevel_capabilities().flags.contains(wgpu::DownlevelFlags::COMPUTE_SHADERS);
     let base = if compute { wgpu::Limits::default() } else { wgpu::Limits::downlevel_webgl2_defaults() };
+    let mut required_limits = wgpu::Limits {
+        max_texture_dimension_2d: adapter_limits.max_texture_dimension_2d,
+        ..base
+    };
+    if compute {
+        required_limits.max_buffer_size = adapter_limits.max_buffer_size;
+        required_limits.max_storage_buffer_binding_size = adapter_limits.max_storage_buffer_binding_size;
+    }
 
     wgpu::DeviceDescriptor {
         label: Some("FerroUI Vello"),
         required_features: adapter.features() & optional,
-        required_limits: wgpu::Limits { max_texture_dimension_2d: adapter_limits.max_texture_dimension_2d, ..base },
+        required_limits,
         ..Default::default()
     }
 }

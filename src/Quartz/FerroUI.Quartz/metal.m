@@ -46,6 +46,9 @@ typedef struct {
   QImageParams image;
   vector_float4 clip;
 } QRectImageParams;
+typedef struct {
+  vector_float4 bounds, color, caster, cutout, params, sclip;
+} QShadowParams;
 static QRectImageParams rect_image_params(QParams p, id<MTLTexture> image);
 static QImageParams image_params(QParams p, id<MTLTexture> image) {
   vector_float2 size = {image.width, image.height};
@@ -215,7 +218,7 @@ void qm_record_fault(uint64_t generation) {
 @interface QState : NSObject
 @property(nonatomic) CGAffineTransform transform;
 @property(nonatomic) id<MTLTexture> clip;
-@property(nonatomic) CGRect clipRect;
+@property(nonatomic) CGRect clipRect, clipMaskRect;
 // The analytic clip: a rounded rectangle in canvas pixels (`rclipped`).
 @property(nonatomic) vector_float4 rclip, rradius, sclip, rmap;
 @property(nonatomic) int rclipped, sclipped;
@@ -302,16 +305,28 @@ static void recycle_texture(id<MTLTexture> texture, uint64_t generation);
 // What is kept for one font at one size: glyph images, glyph paths or prepared
 // runs. The caches drop the strikes used longest ago, so a frame with many
 // sizes does not empty them.
-@interface QStrikeCache : NSObject
+@interface QStrikeCache : NSObject {
+@public
+  QGlyphImage *__strong _fast[256];
+  uint32_t _fastKeys[256];
+  BOOL _fastValid[256];
+}
 @property(nonatomic, strong) NSMutableDictionary *entries;
 @property(nonatomic) uint64_t lastUse;
 @property(nonatomic) NSUInteger cost;
+- (void)clearFast;
 @end
 @implementation QStrikeCache
 - (instancetype)init {
   if ((self = [super init]))
     _entries = [NSMutableDictionary new];
   return self;
+}
+- (void)clearFast {
+  for (int i = 0; i < 256; i++) {
+    _fast[i] = nil;
+    _fastValid[i] = NO;
+  }
 }
 @end
 @interface QPreparedDraw : NSObject
@@ -363,7 +378,8 @@ static void recycle_texture(id<MTLTexture> texture, uint64_t generation);
 @property(nonatomic) id<MTLLibrary> library;
 @property(nonatomic) id<MTLComputePipelineState> paint;
 @property(nonatomic) id<MTLRenderPipelineState> draw, pathPipeline,
-    imagePipeline, clearPipeline, rectImagePipeline, solidPipeline;
+    imagePipeline, clearPipeline, rectImagePipeline, solidPipeline,
+    shadowPipeline;
 @property(nonatomic) NSUInteger drawKind, drawCount;
 @property(nonatomic) QTexture *drawStorage;
 @property(nonatomic) NSMutableData *drawParams, *drawEdges, *drawImages;
@@ -387,6 +403,7 @@ static void recycle_texture(id<MTLTexture> texture, uint64_t generation);
 // by identity: one copy a strike, and they retain their keys.
 @property(nonatomic) CFMutableDictionaryRef strikes;
 @property(nonatomic) QPreparedDraw *capture;
+@property(nonatomic) NSMutableData *scratchKey;
 @property(nonatomic) uint64_t strikeClock;
 @property(nonatomic) NSUInteger glyphPathCount;
 @property(nonatomic) NSUInteger preparedBytes, pathBytes, pathEntries,
@@ -514,8 +531,12 @@ static QMetalRenderer *renderer(void) {
       draw.fragmentFunction = [r.library newFunctionWithName:@"solid_fragment"];
       r.solidPipeline = [r.device newRenderPipelineStateWithDescriptor:draw
                                                                  error:&error];
+      draw.vertexFunction = [r.library newFunctionWithName:@"shadow_vertex"];
+      draw.fragmentFunction = [r.library newFunctionWithName:@"shadow_fragment"];
+      r.shadowPipeline = [r.device newRenderPipelineStateWithDescriptor:draw
+                                                                  error:&error];
       if (!r.pathPipeline || !r.imagePipeline || !r.rectImagePipeline ||
-          !r.solidPipeline) {
+          !r.solidPipeline || !r.shadowPipeline) {
         NSLog(@"Quartz specialized pipeline failed: %@", error);
         r = nil;
         return;
@@ -532,6 +553,7 @@ static QMetalRenderer *renderer(void) {
       r.drawParams = [NSMutableData new];
       r.drawEdges = [NSMutableData new];
       r.drawImages = [NSMutableData new];
+      r.scratchKey = [NSMutableData dataWithCapacity:1024];
       r.convertFrame =
           [r.device newComputePipelineStateWithFunction:
                         [r.library newFunctionWithName:@"convert_frame"]
@@ -856,6 +878,7 @@ static void flush_draws(void) {
                                 : r.drawKind == 2 ? r.imagePipeline
                                 : r.drawKind == 3 ? r.rectImagePipeline
                                 : r.drawKind == 4 ? r.solidPipeline
+                                : r.drawKind == 5 ? r.shadowPipeline
                                                   : r.draw];
     if (r.drawCount) {
       if (inlineDraws)
@@ -1176,6 +1199,7 @@ static QState *copy_state(QState *s) {
   n.transform = s.transform;
   n.clip = s.clip;
   n.clipRect = s.clipRect;
+  n.clipMaskRect = s.clipMaskRect;
   n.shadow = s.shadow;
   n.shadowColor = s.shadowColor;
   n.gradientOptions = s.gradientOptions;
@@ -1208,7 +1232,7 @@ static QParams params(QMetalSurface *s) {
   p.translation = (vector_float4){inv.tx, inv.ty, 0, 1};
   if (state.clip) {
     p.clipped |= 1;
-    CGRect c = state.clipRect;
+    CGRect c = state.clipMaskRect;
     p.clip =
         (vector_float4){c.origin.x, c.origin.y, c.size.width, c.size.height};
   }
@@ -1450,6 +1474,25 @@ static QCoverageImage *path_coverage(QParams p, NSData *edges) {
 
   return cached;
 }
+static inline void elide_redundant_clips(QParams *p) {
+  if (!p->clipped)
+    return;
+  float x0 = (float)p->origin.x, y0 = (float)p->origin.y;
+  float x1 = x0 + (float)p->extent.x, y1 = y0 + (float)p->extent.y;
+  if ((p->clipped & 4) && p->sclip.x <= x0 && p->sclip.y <= y0 &&
+      p->sclip.z >= x1 && p->sclip.w >= y1)
+    p->clipped &= ~4u;
+  if ((p->clipped & 2) && p->rmap.x == 0 && p->rmap.y == 0 && p->rmap.z == 0 &&
+      p->rmap.w == 0) {
+    float rx = p->rradius.x, ry = p->rradius.y;
+    BOOL inH = (p->rclip.x + rx <= x0 && p->rclip.z - rx >= x1 &&
+                p->rclip.y <= y0 && p->rclip.w >= y1);
+    BOOL inV = (p->rclip.x <= x0 && p->rclip.z >= x1 &&
+                p->rclip.y + ry <= y0 && p->rclip.w - ry >= y1);
+    if (inH || inV)
+      p->clipped &= ~2u;
+  }
+}
 static void dispatch(QMetalSurface *s, id<MTLTexture> target, QParams p,
                      NSData *edges, NSData *stops, id<MTLTexture> image) {
   QTexture *storage = s.storage;
@@ -1513,6 +1556,7 @@ static void dispatch(QMetalSurface *s, id<MTLTexture> target, QParams p,
   edges = binned_edges(&p, edges);
   if (!p.extent.x || !p.extent.y)
     return;
+  elide_redundant_clips(&p);
   if (p.blend == 0 && (p.mode == 0 || p.mode == 4) && image != target) {
     if (r.capture) {
       NSUInteger capturedKind =
@@ -1548,6 +1592,7 @@ static void dispatch(QMetalSurface *s, id<MTLTexture> target, QParams p,
     }
     NSUInteger kind =
         p.mode == 0 ? ((!p.clipped && !(p.reserved & 32) &&
+                        !((p.reserved & 64) && (p.flipped & 1)) &&
                         (!p.edges || (p.reserved & 8)))
                            ? 4
                            : 0)
@@ -1593,8 +1638,12 @@ static void dispatch(QMetalSurface *s, id<MTLTexture> target, QParams p,
            high.y - low.y},
           {p.color.x * p.color.w, p.color.y * p.color.w, p.color.z * p.color.w,
            p.color.w},
-          (p.reserved & 16) ? (vector_float4){p.src.x, p.src.y, 0, 0}
-                            : (vector_float4){0, 0, 0, 0},
+          (p.reserved & 64)
+              ? (vector_float4){(p.reserved & 16) ? p.src.x : 0,
+                                (p.reserved & 16) ? p.src.y : 0, p.src.z,
+                                p.src.w}
+              : ((p.reserved & 16) ? (vector_float4){p.src.x, p.src.y, 0, 0}
+                                   : (vector_float4){0, 0, 0, 0}),
           p.gradient - (vector_float4){p.target.x, p.target.y, p.target.x,
                                        p.target.y}};
       [drawImages appendBytes:&compact length:sizeof(compact)];
@@ -2004,7 +2053,12 @@ void qm_clear(void *surface, double red, double green, double blue,
   p.mode = 5;
   p.blend = 17;
   p.color = (vector_float4){red, green, blue, alpha};
-  if (!p.clipped && s.texture) {
+  CGRect canvas =
+      CGRectMake(0, 0, s.storage.canvas.width, s.storage.canvas.height);
+  CGRect area = crop(s, canvas);
+  bounds(&p, area);
+  elide_redundant_clips(&p);
+  if (!p.clipped && s.texture && CGRectEqualToRect(area, canvas)) {
     flush_draws();
     r.drawStorage = s.storage;
     r.drawTarget = s.texture;
@@ -2014,8 +2068,9 @@ void qm_clear(void *surface, double red, double green, double blue,
     s.storage.mipmap = nil;
     s.storage.dirty = CGRectMake(0, 0, s.texture.width, s.texture.height);
     atomic_fetch_add(&counters[1], 1);
-  } else
+  } else {
     dispatch(s, s.texture, p, nil, nil, nil);
+  }
   UNLOCK
 }
 void qm_clip(void *surface, CGPathRef path, int evenodd) {
@@ -2032,6 +2087,7 @@ void qm_clip(void *surface, CGPathRef path, int evenodd) {
   id<MTLTexture> mask = texture(MAX(1, p.extent.x), MAX(1, p.extent.y));
   dispatch(s, mask, p, edges, nil, nil);
   s.state.clip = mask;
+  s.state.clipMaskRect = box;
   s.state.clipRect = box;
   // The mask was drawn through the analytic clips: it holds them now.
   s.state.rclipped = 0;
@@ -2040,9 +2096,9 @@ void qm_clip(void *surface, CGPathRef path, int evenodd) {
 }
 // A rectangle clip with equal elliptical corners (x, y, width, height, rx, ry
 // in user space), as a coverage function of the shaders instead of a mask:
-// no texture, no path and no pass for it. Applied when the transform keeps
-// axes and no other clip is in effect; returns 0 otherwise, and the caller
-// clips with the path (whose mask then takes the analytic clip in).
+// no texture, no path and no pass for it. Applied alongside any existing mask
+// clip because shaders combine `clip`, `rclip` and `sclip` independently;
+// returns 0 only when two non-nested rounded clips must be rasterized.
 int qm_clip_rounded(void *surface, const double *rect) {
   int applied = 0;
   LOCK if (!r || !surface || !rect) return 0;
@@ -2056,13 +2112,11 @@ int qm_clip_rounded(void *surface, const double *rect) {
                 isfinite(w) && isfinite(h);
   double determinant = t.a * t.d - t.b * t.c;
   // A clip under a transform that turns it is the analytic clip in its own
-  // space, mapped through the inverse transform, when no other is in effect.
-  BOOL turned = !axes && finite && !s.state.clip && !s.state.rclipped &&
+  // space, mapped through the inverse transform, when no other rclip is active.
+  BOOL turned = !axes && finite && !s.state.rclipped &&
                 fabs(determinant) > 1e-12 && isfinite(determinant);
-  // A mask holds every clip before it; a rounded clip in a rounded clip is
-  // not one rounded rectangle. Those clip with the path.
   if (turned) {
-    BOOL clipped = s.state.sclipped;
+    BOOL clipped = (s.state.clip != nil) || s.state.sclipped;
     CGRect device = CGRectApplyAffineTransform(CGRectMake(x, y, w, h), t);
     CGAffineTransform inverse = CGAffineTransformInvert(t);
     double radiusX = rounded ? MIN(rx, w / 2) : 0;
@@ -2079,39 +2133,59 @@ int qm_clip_rounded(void *surface, const double *rect) {
       box = CGRectIntersection(box, s.state.clipRect);
     s.state.clipRect = CGRectIsNull(box) ? CGRectZero : box;
     applied = 1;
-  } else if (axes && !s.state.clip && !(rounded && s.state.rclipped) &&
-             finite) {
-    BOOL clipped = s.state.rclipped || s.state.sclipped;
+  } else if (axes && finite) {
     CGPoint a = CGPointApplyAffineTransform(CGPointMake(x, y), t);
     CGPoint b = CGPointApplyAffineTransform(CGPointMake(x + w, y + h), t);
     double left = MIN(a.x, b.x), top = MIN(a.y, b.y), right = MAX(a.x, b.x),
            bottom = MAX(a.y, b.y);
-    if (rounded) {
-      double radiusX = MIN(rx * fabs(t.a), (right - left) / 2);
-      double radiusY = MIN(ry * fabs(t.d), (bottom - top) / 2);
-      s.state.rclip = (vector_float4){left, top, right, bottom};
-      s.state.rradius = (vector_float4){radiusX, radiusY, 0, 0};
-      s.state.rmap = (vector_float4){0, 0, 0, 0};
-      s.state.rclipped = 1;
-    } else if (s.state.sclipped) {
-      vector_float4 old = s.state.sclip;
-      left = MAX(left, old.x);
-      top = MAX(top, old.y);
-      right = MAX(left, MIN(right, old.z));
-      bottom = MAX(top, MIN(bottom, old.w));
-      s.state.sclip = (vector_float4){left, top, right, bottom};
-    } else {
-      s.state.sclip = (vector_float4){left, top, right, bottom};
-      s.state.sclipped = 1;
+    BOOL nestedRclipRedundant = NO;
+    if (rounded && s.state.rclipped && s.state.rmap.x == 0 &&
+        s.state.rmap.y == 0 && s.state.rmap.z == 0 && s.state.rmap.w == 0) {
+      vector_float4 pr = s.state.rclip;
+      float prx = s.state.rradius.x, pry = s.state.rradius.y;
+      BOOL inH = (left >= pr.x + prx && right <= pr.z - prx && top >= pr.y &&
+                  bottom <= pr.w);
+      BOOL inV = (left >= pr.x && right <= pr.z && top >= pr.y + pry &&
+                  bottom <= pr.w - pry);
+      nestedRclipRedundant = inH || inV;
     }
-    CGRect box = CGRectIntersection(
-        CGRectIntegral(CGRectMake(left, top, right - left, bottom - top)),
-        CGRectMake(0, 0, s.storage.canvas.width, s.storage.canvas.height));
-    // The pixels any clip in effect leaves: the work of a draw is cropped to them.
-    if (clipped)
-      box = CGRectIntersection(box, s.state.clipRect);
-    s.state.clipRect = CGRectIsNull(box) ? CGRectZero : box;
-    applied = 1;
+    if (!(rounded && s.state.rclipped && !nestedRclipRedundant)) {
+      if (!rounded && !s.state.sclipped && left <= 0 && top <= 0 &&
+          right >= s.storage.canvas.width &&
+          bottom >= s.storage.canvas.height) {
+        applied = 1;
+      } else {
+        BOOL clipped =
+            (s.state.clip != nil) || s.state.rclipped || s.state.sclipped;
+        if (rounded) {
+          double radiusX = MIN(rx * fabs(t.a), (right - left) / 2);
+          double radiusY = MIN(ry * fabs(t.d), (bottom - top) / 2);
+          s.state.rclip = (vector_float4){left, top, right, bottom};
+          s.state.rradius = (vector_float4){radiusX, radiusY, 0, 0};
+          s.state.rmap = (vector_float4){0, 0, 0, 0};
+          s.state.rclipped = 1;
+        } else if (s.state.sclipped) {
+          vector_float4 old = s.state.sclip;
+          left = MAX(left, old.x);
+          top = MAX(top, old.y);
+          right = MAX(left, MIN(right, old.z));
+          bottom = MAX(top, MIN(bottom, old.w));
+          s.state.sclip = (vector_float4){left, top, right, bottom};
+        } else {
+          s.state.sclip = (vector_float4){left, top, right, bottom};
+          s.state.sclipped = 1;
+        }
+        CGRect box = CGRectIntersection(
+            CGRectIntegral(CGRectMake(left, top, right - left, bottom - top)),
+            CGRectMake(0, 0, s.storage.canvas.width, s.storage.canvas.height));
+        // The pixels any clip in effect leaves: the work of a draw is cropped
+        // to them.
+        if (clipped)
+          box = CGRectIntersection(box, s.state.clipRect);
+        s.state.clipRect = CGRectIsNull(box) ? CGRectZero : box;
+        applied = 1;
+      }
+    }
   }
   UNLOCK
   return applied;
@@ -2214,6 +2288,116 @@ void qm_rectangle(void *surface, const double *rect, double red, double green,
   qm_fill(surface, path, 0, red, green, blue, alpha);
   UNLOCK
 }
+void qm_rectangle_stroke(void *surface, const double *rect, double thickness,
+                         double red, double green, double blue, double alpha) {
+  LOCK if (!r || !surface || !rect || !(rect[2] > 0) || !(rect[3] > 0) ||
+           !(thickness > 0) || !isfinite(thickness)) return;
+  double x = rect[0], y = rect[1], w = rect[2], h = rect[3], rx = rect[4],
+         ry = rect[5];
+  if (!(rx > 0) || !(ry > 0) || !isfinite(rx) || !isfinite(ry))
+    rx = ry = 0;
+  QMetalSurface *s = (__bridge QMetalSurface *)surface;
+  double scale =
+      MIN(1, MIN(rx > 0 ? w / (2 * rx) : 1, ry > 0 ? h / (2 * ry) : 1));
+  rx *= scale;
+  ry *= scale;
+  double half = thickness * 0.5;
+  double ox = x - half, oy = y - half, ow = w + thickness, oh = h + thickness;
+  double orx = (rx > 0 && ry > 0) ? rx + half : 0;
+  double ory = (rx > 0 && ry > 0) ? ry + half : 0;
+  CGAffineTransform transform = s.state.transform;
+  QParams p = params(s);
+  CGRect local = CGRectMake(ox, oy, ow, oh);
+  CGRect box = CGRectApplyAffineTransform(local, transform);
+  if (transform.b == 0 && transform.c == 0) {
+    double sx = fabs(transform.a), sy = fabs(transform.d);
+    p.reserved = (orx > 0 ? (8 | 16) : 8) | 64;
+    p.gradient = (vector_float4){box.origin.x, box.origin.y,
+                                 CGRectGetMaxX(box), CGRectGetMaxY(box)};
+    p.src = (vector_float4){orx * sx, ory * sy, thickness * sx, thickness * sy};
+  } else {
+    p.reserved = (orx > 0 ? (8 | 16) : 8) | 32 | 64;
+    p.gradient = (vector_float4){ox, oy, ox + ow, oy + oh};
+    p.src = (vector_float4){orx, ory, thickness, thickness};
+  }
+  p.color = (vector_float4){red, green, blue, alpha};
+  bounds(&p, crop(s, box));
+  dispatch(s, s.texture, p, nil, nil, nil);
+  UNLOCK
+}
+int qm_box_shadow(void *surface, const double *caster, const double *cutout,
+                  double sigma, double red, double green, double blue,
+                  double alpha) {
+  int drawn = 0;
+  LOCK if (!r || !surface || !caster || !cutout) return 0;
+  QMetalSurface *s = (__bridge QMetalSurface *)surface;
+  QTexture *storage = s.storage;
+  QState *state = s.state;
+  id<MTLTexture> target = storage.handle;
+  if (!target || storage.cropped || r.capture || state.clip != nil ||
+      state.aliased)
+    return 0;
+  double pad = sigma > 0.0 ? ceil(3.5 * sigma) + 2.0 : 2.0;
+  double bx0 = floor(caster[0] - pad);
+  double by0 = floor(caster[1] - pad);
+  double bx1 = ceil(caster[2] + pad);
+  double by1 = ceil(caster[3] + pad);
+  CGRect box = crop(s, CGRectMake(bx0, by0, bx1 - bx0, by1 - by0));
+  if (CGRectIsEmpty(box) || CGRectIsNull(box)) {
+    drawn = 1;
+    return 1;
+  }
+  float x0 = (float)box.origin.x, y0 = (float)box.origin.y;
+  float x1 = x0 + (float)box.size.width, y1 = y0 + (float)box.size.height;
+  if (state.rclipped) {
+    if (state.rmap.x != 0 || state.rmap.y != 0 || state.rmap.z != 0 ||
+        state.rmap.w != 0)
+      return 0;
+    float rrx = state.rradius.x, rry = state.rradius.y;
+    BOOL inH = (state.rclip.x + rrx <= x0 && state.rclip.z - rrx >= x1 &&
+                state.rclip.y <= y0 && state.rclip.w >= y1);
+    BOOL inV = (state.rclip.x <= x0 && state.rclip.z >= x1 &&
+                state.rclip.y + rry <= y0 && state.rclip.w - rry >= y1);
+    if (!inH && !inV)
+      return 0;
+  }
+  BOOL hasSclip = NO;
+  vector_float4 sc = {0, 0, 0, 0};
+  if (state.sclipped) {
+    sc = state.sclip;
+    if (!(sc.x <= x0 && sc.y <= y0 && sc.z >= x1 && sc.w >= y1))
+      hasSclip = YES;
+  }
+  float tx = (float)(storage.origin.x - storage.region.origin.x);
+  float ty = (float)(storage.origin.y - storage.region.origin.y);
+  if (r.drawTarget != target ||
+      (r.drawCount && (r.drawKind != 5 || r.drawClip != nil ||
+                       r.drawImage != nil || r.drawCount >= 4096)))
+    flush_draws();
+  QShadowParams compact = {
+      {x0 - tx, y0 - ty, x1 - x0, y1 - y0},
+      {(float)(red * alpha), (float)(green * alpha), (float)(blue * alpha),
+       (float)alpha},
+      {(float)caster[0] - tx, (float)caster[1] - ty, (float)caster[2] - tx,
+       (float)caster[3] - ty},
+      {(float)cutout[0] - tx, (float)cutout[1] - ty, (float)cutout[2] - tx,
+       (float)cutout[3] - ty},
+      {(float)caster[4], (float)cutout[4], (float)sigma, hasSclip ? 1.0f : 0.0f},
+      {sc.x - tx, sc.y - ty, sc.z - tx, sc.w - ty}};
+  [r.drawImages appendBytes:&compact length:sizeof(compact)];
+  r.drawKind = 5;
+  r.drawStorage = storage;
+  r.drawTarget = target;
+  r.drawClip = nil;
+  r.drawImage = nil;
+  r.drawCount++;
+  storage.dirty = CGRectUnion(storage.dirty, box);
+  storage.mipmap = nil;
+  atomic_fetch_add(&counters[1], 1);
+  drawn = 1;
+  UNLOCK
+  return drawn;
+}
 void qm_gradient(void *surface, const double *colors, const double *locations,
                  size_t n, double x1, double y1, double x2, double y2,
                  double radius, int radial) {
@@ -2289,6 +2473,7 @@ void qm_begin_layer(void *surface, double opacity, int blend) {
   // identity opacity group, and unnecessarily truncates filter inputs.
   s.state.clip = nil;
   s.state.clipRect = CGRectZero;
+  s.state.clipMaskRect = CGRectZero;
   s.state.rclipped = 0;
   s.state.sclipped = 0;
   s.storage.dirty = CGRectNull;
@@ -2411,6 +2596,79 @@ void qm_draw_surface(void *surface, void *source, double sx, double sy,
     id<MTLTexture> copy = texture(image.width, image.height);
     copy_texture(copy, image);
     image = copy;
+  }
+  // Fast hardware blit for 1:1 device-pixel presentation of an offscreen layer
+  // onto a target (handles both 1x and Retina/HiDPI scale transforms, plus
+  // integer-aligned dirty-rect `sclip` sub-regions).
+  CGAffineTransform t = s.state.transform;
+  if (image && s.texture && !s.storage.cropped &&
+      (s.state.blendMode == 0 || s.state.blendMode == 17) && alpha >= 1.0 &&
+      !s.state.clip && !s.state.rclipped && t.b == 0.0 && t.c == 0.0 &&
+      t.a > 0.0 && t.d > 0.0 && image.pixelFormat == s.texture.pixelFormat) {
+    double ddx = dx * t.a + t.tx, ddy = dy * t.d + t.ty;
+    double ddw = dw * t.a, ddh = dh * t.d;
+    BOOL exactPixels = fabs(ddw - sw) < 1e-4 && fabs(ddh - sh) < 1e-4 &&
+                       ddx == floor(ddx) && ddy == floor(ddy) &&
+                       sx == floor(sx) && sy == floor(sy) &&
+                       sw == floor(sw) && sh == floor(sh) && sw > 0 && sh > 0;
+    BOOL clipOk = YES;
+    double bx0 = ddx, by0 = ddy, bx1 = ddx + sw, by1 = ddy + sh;
+    if (exactPixels && s.state.sclipped) {
+      vector_float4 sc = s.state.sclip;
+      clipOk = floorf(sc.x) == sc.x && floorf(sc.y) == sc.y &&
+               floorf(sc.z) == sc.z && floorf(sc.w) == sc.w;
+      if (clipOk) {
+        bx0 = MAX(bx0, (double)sc.x);
+        by0 = MAX(by0, (double)sc.y);
+        bx1 = MIN(bx1, (double)sc.z);
+        by1 = MIN(by1, (double)sc.w);
+      }
+    }
+    if (exactPixels && clipOk) {
+      bx0 = MAX(bx0, 0.0);
+      by0 = MAX(by0, 0.0);
+      bx1 = MIN(bx1, (double)s.texture.width);
+      by1 = MIN(by1, (double)s.texture.height);
+      double srcX = sx + (bx0 - ddx), srcY = sy + (by0 - ddy);
+      double bw = bx1 - bx0, bh = by1 - by0;
+      if (bw > 0 && bh > 0 && srcX >= 0 && srcY >= 0 &&
+          srcX + bw <= (double)image.width &&
+          srcY + bh <= (double)image.height) {
+        BOOL coversFull = (bx0 == 0 && by0 == 0 &&
+                           bw == (double)s.texture.width &&
+                           bh == (double)s.texture.height);
+        BOOL freshTransparent =
+            (r.drawTarget == s.texture && r.drawClear && !r.drawCount &&
+             r.drawClearColor.alpha == 0.0);
+        if (s.state.blendMode == 17 || (freshTransparent && coversFull)) {
+          if (freshTransparent && coversFull) {
+            r.drawClear = NO;
+            r.drawTarget = nil;
+            r.drawStorage = nil;
+          }
+          id<MTLCommandBuffer> cb = batch_buffer();
+          id<MTLBlitCommandEncoder> e = [cb blitCommandEncoder];
+          [e copyFromTexture:image
+                    sourceSlice:0
+                    sourceLevel:0
+                   sourceOrigin:MTLOriginMake((NSUInteger)srcX,
+                                              (NSUInteger)srcY, 0)
+                     sourceSize:MTLSizeMake((NSUInteger)bw, (NSUInteger)bh, 1)
+                      toTexture:s.texture
+               destinationSlice:0
+               destinationLevel:0
+              destinationOrigin:MTLOriginMake((NSUInteger)bx0, (NSUInteger)by0,
+                                              0)];
+          [e endEncoding];
+          finish_operation();
+          s.storage.mipmap = nil;
+          s.storage.dirty = CGRectUnion(s.storage.dirty,
+                                        CGRectMake(bx0, by0, bw, bh));
+          atomic_fetch_add(&counters[2], 1);
+          return;
+        }
+      }
+    }
   }
   draw_texture(s, image, sx, sy, sw, sh, dx, dy, dw, dh, alpha,
                s.state.blendMode);
@@ -2630,6 +2888,7 @@ static BOOL alpha_glyph(QGlyphImage *image, const uint8_t *pixels, NSUInteger w,
     if (r.atlasBytes + 1024 * 1024 > glyph_atlas_limit()) {
       flush_draws();
       [strike.entries removeAllObjects];
+      [strike clearFast];
       strike.cost = 0;
       CFDictionaryRemoveAllValues(r.glyphImages);
       CFDictionaryRemoveAllValues(r.preparedRuns);
@@ -2690,12 +2949,22 @@ static BOOL alpha_glyph(QGlyphImage *image, const uint8_t *pixels, NSUInteger w,
 }
 static QGlyphImage *glyph_image(QMetalSurface *target, CTFontRef font,
                                 CGGlyph glyph, QStrikeCache *strike) {
+  uint32_t rawKey = (uint32_t)glyph | ((target.state.hinting > 1) << 16) |
+                    (target.state.aliased << 17);
+  uint32_t slot = rawKey & 255u;
+  if (strike->_fastValid[slot] && strike->_fastKeys[slot] == rawKey)
+    return strike->_fast[slot];
   CTFontRef f = font;
   NSMutableDictionary *images = strike.entries;
   QMetalRenderer *r = renderer();
-  NSNumber *key = @(glyph | ((target.state.hinting > 1) << 16) |
-                    (target.state.aliased << 17));
+  NSNumber *key = @(rawKey);
   QGlyphImage *image = images[key];
+  if (image) {
+    strike->_fast[slot] = image;
+    strike->_fastKeys[slot] = rawKey;
+    strike->_fastValid[slot] = YES;
+    return image;
+  }
   if (!image) {
     CGRect b = CTFontGetBoundingRectsForGlyphs(f, kCTFontOrientationHorizontal,
                                                &glyph, NULL, 1);
@@ -2739,6 +3008,7 @@ static QGlyphImage *glyph_image(QMetalSurface *target, CTFontRef font,
               if (r.atlasBytes + 4 * 1024 * 1024 > glyph_atlas_limit()) {
                 flush_draws();
                 [images removeAllObjects];
+                [strike clearFast];
                 strike.cost = 0;
                 CFDictionaryRemoveAllValues(r.glyphImages);
                 CFDictionaryRemoveAllValues(r.preparedRuns);
@@ -2784,6 +3054,9 @@ static QGlyphImage *glyph_image(QMetalSurface *target, CTFontRef font,
             CFDictionarySetValue(r.glyphImages, f,
                                  (__bridge const void *)strike);
           images[key] = image;
+          strike->_fast[slot] = image;
+          strike->_fastKeys[slot] = rawKey;
+          strike->_fastValid[slot] = YES;
           strike.cost += cost;
           r.glyphImageBytes += cost;
         }
@@ -2792,9 +3065,12 @@ static QGlyphImage *glyph_image(QMetalSurface *target, CTFontRef font,
   }
   return image;
 }
-static void draw_glyph_image(QMetalSurface *s, QGlyphImage *image, double scale,
-                             double x, double y, bool colored,
-                             vector_float4 tint) {
+static void draw_glyph_image_with_params(QMetalSurface *s,
+                                         const QParams *baseParams,
+                                         QGlyphImage *image, double invScale,
+                                         double x, double y, bool colored,
+                                         vector_float4 tint,
+                                         BOOL axisAlignedFast) {
   if (!image.atlas && !image.surface.texture)
     return;
   // Non-atlased images can return to the texture pool after this draw. They
@@ -2802,9 +3078,10 @@ static void draw_glyph_image(QMetalSurface *s, QGlyphImage *image, double scale,
   if (!image.atlas)
     renderer().capture = nil;
   CGRect b = image.bounds;
-  double dx = x + b.origin.x / scale, dy = y - CGRectGetMaxY(b) / scale,
-         w = b.size.width / scale, h = b.size.height / scale;
-  QParams p = params(s);
+  double dx = x + b.origin.x * invScale,
+         dy = y - CGRectGetMaxY(b) * invScale,
+         w = b.size.width * invScale, h = b.size.height * invScale;
+  QParams p = *baseParams;
   p.mode = 4;
   p.color = colored ? (vector_float4){1, 1, 1, 1} : tint;
   p.reserved = (image.monochrome ? 2 : !colored) | (image.atlas ? 4 : 0);
@@ -2817,8 +3094,7 @@ static void draw_glyph_image(QMetalSurface *s, QGlyphImage *image, double scale,
   // Native raster inputs carry two transparent padding pixels. For an
   // axis-aligned, linearly/nearest sampled mask the outer quad cannot affect
   // coverage; keep every interior Core Text sample and omit redundant edges.
-  if (s.state.transform.b == 0 && s.state.transform.c == 0 &&
-      s.state.interpolation < 3)
+  if (axisAlignedFast)
     box = axis_box(s, CGRectMake(dx, dy, w, h));
   else
     edges = rect_edges(s, CGRectMake(dx, dy, w, h), &box);
@@ -2833,44 +3109,103 @@ void qm_text_options(void *surface, int hinting) {
 }
 // Foundation may hash only a prefix of NSData. Prepared glyph runs share
 // that prefix, so include a whole-content discriminator before those bytes.
-void qm_glyphs(void *surface, void *font, double size, const uint16_t *glyphs,
-               const double *positions, size_t n, double red, double green,
-               double blue, double alpha) {
-  LOCK if (!r || !surface) return;
+static inline void flush_local_glyphs(QMetalRenderer *r, QTexture *storage,
+                                      id<MTLTexture> target,
+                                      id<MTLTexture> stateClip,
+                                      id<MTLTexture> localAtlas,
+                                      const QImageParams *localBuf,
+                                      NSUInteger *localCount,
+                                      uint64_t *emitted) {
+  NSUInteger count = *localCount;
+  if (!count)
+    return;
+  if (r.drawTarget != target ||
+      (r.drawCount &&
+       (r.drawKind != 2 || r.drawClip != stateClip ||
+        r.drawImage != localAtlas || r.drawCount + count > 4096)))
+    flush_draws();
+  [r.drawImages appendBytes:localBuf length:count * sizeof(QImageParams)];
+  r.drawKind = 2;
+  r.drawStorage = storage;
+  r.drawTarget = target;
+  r.drawClip = stateClip;
+  r.drawImage = localAtlas;
+  r.drawCount += count;
+  *emitted += count;
+  *localCount = 0;
+}
+static inline void flush_local_general_glyphs(QMetalRenderer *r,
+                                              QTexture *storage,
+                                              id<MTLTexture> target,
+                                              id<MTLTexture> stateClip,
+                                              id<MTLTexture> localAtlas,
+                                              const QParams *localBuf,
+                                              NSUInteger *localCount,
+                                              uint64_t *emitted) {
+  NSUInteger count = *localCount;
+  if (!count)
+    return;
+  BOOL general = r.drawKind < 2;
+  BOOL sameImage = general && (!r.drawImage || r.drawImage == localAtlas);
+  if (r.drawTarget != target ||
+      (r.drawCount && (!general || r.drawClip != stateClip || !sameImage ||
+                       r.drawCount + count > 4096)))
+    flush_draws();
+  [r.drawParams appendBytes:localBuf length:count * sizeof(QParams)];
+  r.drawKind = 1;
+  r.drawStorage = storage;
+  r.drawTarget = target;
+  r.drawClip = stateClip;
+  r.drawImage = localAtlas;
+  r.drawCount += count;
+  *emitted += count;
+  *localCount = 0;
+}
+static void qm_glyphs_locked(QMetalRenderer *r, void *surface, void *font,
+                             double size, const uint16_t *glyphs,
+                             const double *positions, size_t n, double red,
+                             double green, double blue, double alpha) {
   QMetalSurface *s = (__bridge QMetalSurface *)surface;
   CGAffineTransform ctm = s.state.transform;
   double scale = MAX(hypot(ctm.a, ctm.b), hypot(ctm.c, ctm.d));
-  if (!(scale > 0) || !isfinite(scale))
+  if (!(scale > 0) || !isfinite(scale) || !font || !n)
     return;
-  // Cache prepared placement/coverage, never shaped text. The key owns the
-  // complete glyph and position bytes, face, transform, paint and clip bounds;
-  // pointer reuse and changing DPI/AA/viewport cannot reuse stale geometry.
-  NSMutableData *runKey = nil;
+  QParams baseParams = params(s);
+  BOOL axisAlignedFast =
+      ctm.b == 0 && ctm.c == 0 && s.state.interpolation < 3;
+  BOOL fastDirectEligible = s.state.hinting >= 2 && axisAlignedFast &&
+                            !s.storage.cropped && ctm.a > 0 && ctm.d > 0;
+  // Cache prepared placement/coverage, never shaped text. Skip for the direct
+  // axis-aligned fast path where stack-batched emission is faster than hashing
+  // and avoids prepared-run dictionary churn and memory overhead.
+  NSData *runKey = nil;
   QStrikeCache *preparedStrike = nil;
-  if (font && !s.storage.cropped && s.state.hinting >= 2 && n && n <= 4096) {
+  if (!fastDirectEligible && !s.storage.cropped && s.state.hinting >= 2 &&
+      n <= 4096) {
     if (r.preparedBytes >= QGlyphBytes ||
         CFDictionaryGetCount(r.preparedRuns) >= QMostGlyphStrikes) {
       NSUInteger held = r.preparedBytes;
       evict_strikes(r.preparedRuns, font, &held, QGlyphBytes);
       r.preparedBytes = held;
     }
-    QParams keyParams = params(s);
+    QParams keyParams = baseParams;
     keyParams.color = (vector_float4){red, green, blue, alpha};
     uint64_t discriminator = 0;
-    runKey = [NSMutableData dataWithBytes:&discriminator
-                                   length:sizeof(discriminator)];
-    [runKey appendBytes:&keyParams length:sizeof(keyParams)];
-    [runKey appendBytes:&ctm length:sizeof(ctm)];
-    [runKey appendBytes:&size length:sizeof(size)];
-    [runKey appendBytes:glyphs length:n * sizeof(*glyphs)];
-    [runKey appendBytes:positions length:n * 2 * sizeof(*positions)];
+    NSMutableData *scratch = r.scratchKey;
+    [scratch setLength:0];
+    [scratch appendBytes:&discriminator length:sizeof(discriminator)];
+    [scratch appendBytes:&keyParams length:sizeof(keyParams)];
+    [scratch appendBytes:&ctm length:sizeof(ctm)];
+    [scratch appendBytes:&size length:sizeof(size)];
+    [scratch appendBytes:glyphs length:n * sizeof(*glyphs)];
+    [scratch appendBytes:positions length:n * 2 * sizeof(*positions)];
     discriminator =
-        content_hash((const uint8_t *)runKey.bytes + 8, runKey.length - 8);
-    memcpy(runKey.mutableBytes, &discriminator, 8);
+        content_hash((const uint8_t *)scratch.bytes + 8, scratch.length - 8);
+    memcpy(scratch.mutableBytes, &discriminator, 8);
     preparedStrike =
         (__bridge QStrikeCache *)CFDictionaryGetValue(r.preparedRuns, font);
     preparedStrike.lastUse = ++r.strikeClock;
-    QPreparedDraw *ready = preparedStrike.entries[runKey];
+    QPreparedDraw *ready = preparedStrike.entries[scratch];
     if (!ready) {
       // Prepare a run when it repeats: one seen once is remembered by its
       // hash and drawn directly. Text that changes or moves every frame never
@@ -2879,8 +3214,8 @@ void qm_glyphs(void *surface, void *font, double size, const uint16_t *glyphs,
       uint64_t *slot = &seen[discriminator & 4095];
       BOOL repeated = *slot == discriminator;
       *slot = discriminator;
-      if (!repeated)
-        runKey = nil;
+      if (repeated)
+        runKey = [scratch copy];
     }
     if (ready) {
       const QParams *first = ready.params.bytes;
@@ -2918,8 +3253,6 @@ void qm_glyphs(void *surface, void *font, double size, const uint16_t *glyphs,
       return;
     }
   }
-  if (!font)
-    return;
   struct {
     const void *font;
     double size, scale;
@@ -2949,21 +3282,6 @@ void qm_glyphs(void *surface, void *font, double size, const uint16_t *glyphs,
     CFAutorelease(strike);
   }
   CTFontRef f = CFArrayGetValueAtIndex(strike, 1);
-  if (r.glyphPathCount >= QMostGlyphPaths ||
-      CFDictionaryGetCount(r.glyphCache) >= QMostGlyphStrikes) {
-    NSUInteger held = r.glyphPathCount;
-    evict_strikes(r.glyphCache, f, &held, QMostGlyphPaths);
-    r.glyphPathCount = held;
-  }
-  QStrikeCache *pathStrike =
-      (__bridge QStrikeCache *)CFDictionaryGetValue(r.glyphCache, f);
-  if (!pathStrike) {
-    pathStrike = [QStrikeCache new];
-    CFDictionarySetValue(r.glyphCache, f, (__bridge const void *)pathStrike);
-  }
-  pathStrike.lastUse = ++r.strikeClock;
-  CFMutableDictionaryRef glyphsOfFont =
-      (__bridge CFMutableDictionaryRef)pathStrike.entries;
   CTFontRef scaledFont = CFArrayGetValueAtIndex(strike, 2);
   if (r.glyphImageBytes >= QGlyphBytes ||
       CFDictionaryGetCount(r.glyphImages) >= QMostGlyphStrikes) {
@@ -2987,35 +3305,251 @@ void qm_glyphs(void *surface, void *font, double size, const uint16_t *glyphs,
     r.capture.edges = [NSMutableData new];
     r.capture.images = [NSMutableData new];
   }
-  CGMutablePathRef combined = CGPathCreateMutable();
-  for (size_t i = 0; i < n; i++) {
-    CGAffineTransform transform = CGAffineTransformMake(
-        1, 0, 0, -1, positions[i * 2], positions[i * 2 + 1]);
-    NSNumber *key = @(glyphs[i]);
-    CFTypeRef value =
-        CFDictionaryGetValue(glyphsOfFont, (__bridge CFNumberRef)key);
-    if (!value) {
-      CGPathRef outline = CTFontCreatePathForGlyph(f, glyphs[i], NULL);
-      if (CFDictionaryGetCount(glyphsOfFont) >= 1024) {
-        r.glyphPathCount -= MIN(r.glyphPathCount, pathStrike.cost);
-        pathStrike.cost = 0;
-        CFDictionaryRemoveAllValues(glyphsOfFont);
+  double invScale = 1.0 / scale;
+  vector_float4 tint = (vector_float4){red, green, blue, alpha};
+  BOOL mayHaveColor =
+      (CTFontGetSymbolicTraits(f) & kCTFontTraitColorGlyphs) != 0;
+  if (s.state.hinting >= 2 && !mayHaveColor) {
+    // Fast path for hinted non-color text: zero CGPath extraction, zero
+    // NSNumber/CFDictionary outline lookups, and when uncaptured + positive
+    // axis-aligned CTM on a non-cropped target, emit compact QImageParams (kind
+    // 2) or clipped QParams (kind 1) directly into stack batches without
+    // per-glyph dispatch() overhead.
+    QTexture *storage = s.storage;
+    QState *state = s.state;
+    id<MTLTexture> target = storage.handle;
+    if (axisAlignedFast && !storage.cropped && !r.capture && target &&
+        ctm.a > 0 && ctm.d > 0) {
+      double cropX0 = 0.0, cropY0 = 0.0, cropX1 = storage.canvas.width,
+             cropY1 = storage.canvas.height;
+      if (state.clip || state.rclipped || state.sclipped) {
+        CGRect cr = state.clipRect;
+        cropX0 = MAX(cropX0, cr.origin.x);
+        cropY0 = MAX(cropY0, cr.origin.y);
+        cropX1 = MIN(cropX1, CGRectGetMaxX(cr));
+        cropY1 = MIN(cropY1, CGRectGetMaxY(cr));
       }
-      value = outline ? (CFTypeRef)outline : kCFNull;
-      CFDictionarySetValue(glyphsOfFont, (__bridge CFNumberRef)key, value);
-      pathStrike.cost++;
-      r.glyphPathCount++;
-      if (outline)
-        CGPathRelease(outline);
-    }
-    if (value != kCFNull && s.state.hinting < 2) {
-      CGPathAddPath(combined, &transform, (CGPathRef)value);
+      if (cropX0 >= cropX1 || cropY0 >= cropY1)
+        return;
+      BOOL hasMaskClip = (state.clip != nil);
+      BOOL canElideRclip =
+          !state.rclipped ||
+          (baseParams.rmap.x == 0 && baseParams.rmap.y == 0 &&
+           baseParams.rmap.z == 0 && baseParams.rmap.w == 0);
+      BOOL hasSclip = state.sclipped != 0;
+      BOOL hasRclip = state.rclipped != 0;
+      vector_float4 sclip = baseParams.sclip;
+      vector_float4 rclip = baseParams.rclip;
+      float rrx = baseParams.rradius.x, rry = baseParams.rradius.y;
+      float targetX = baseParams.target.x, targetY = baseParams.target.y;
+      float invA = baseParams.inverse.x, invD = baseParams.inverse.w;
+      float invTx = baseParams.translation.x, invTy = baseParams.translation.y;
+      double a = ctm.a, d = ctm.d, tx = ctm.tx, ty = ctm.ty;
+      vector_float4 premulTint = {tint.x * tint.w, tint.y * tint.w,
+                                  tint.z * tint.w, tint.w};
+      uint32_t nearestFlag = baseParams.flipped & 2;
+      uint32_t keyMask =
+          ((uint32_t)(state.hinting > 1) << 16) | ((uint32_t)state.aliased << 17);
+      QParams genTemplate = baseParams;
+      genTemplate.mode = 4;
+      genTemplate.color = tint;
+      genTemplate.edges = 0;
+      genTemplate.translation.w = 1.0f;
+      QImageParams localBuf[256];
+      NSUInteger localCount = 0;
+      id<MTLTexture> localAtlas = nil;
+      QParams localGenBuf[64];
+      NSUInteger localGenCount = 0;
+      id<MTLTexture> localGenAtlas = nil;
+      float invAw = 0.0f, invAh = 0.0f;
+      double dirtyX0 = INFINITY, dirtyY0 = INFINITY, dirtyX1 = -INFINITY,
+             dirtyY1 = -INFINITY;
+      uint64_t emitted = 0;
+      id<MTLTexture> stateClip = state.clip;
+      for (size_t i = 0; i < n; i++) {
+        uint32_t rawKey = (uint32_t)glyphs[i] | keyMask;
+        uint32_t slot = rawKey & 255u;
+        QGlyphImage *__attribute__((objc_precise_lifetime)) image =
+            (images->_fastValid[slot] && images->_fastKeys[slot] == rawKey)
+                ? images->_fast[slot]
+                : glyph_image(s, scaledFont, glyphs[i], images);
+        if (!image)
+          continue;
+        id<MTLTexture> atlas = image.atlas;
+        if (!atlas) {
+          flush_local_glyphs(r, storage, target, stateClip, localAtlas,
+                             localBuf, &localCount, &emitted);
+          flush_local_general_glyphs(r, storage, target, stateClip,
+                                     localGenAtlas, localGenBuf, &localGenCount,
+                                     &emitted);
+          draw_glyph_image_with_params(s, &baseParams, image, invScale,
+                                       positions[i * 2], positions[i * 2 + 1],
+                                       false, tint, axisAlignedFast);
+          continue;
+        }
+        CGRect b = image.bounds;
+        double dx = positions[i * 2] + b.origin.x * invScale;
+        double dy =
+            positions[i * 2 + 1] - (b.origin.y + b.size.height) * invScale;
+        double w = b.size.width * invScale, h = b.size.height * invScale;
+        double ox0 = floor(dx * a + tx), oy0 = floor(dy * d + ty);
+        double ox1 = ceil((dx + w) * a + tx), oy1 = ceil((dy + h) * d + ty);
+        if (ox0 < cropX0)
+          ox0 = cropX0;
+        if (oy0 < cropY0)
+          oy0 = cropY0;
+        if (ox1 > cropX1)
+          ox1 = cropX1;
+        if (oy1 > cropY1)
+          oy1 = cropY1;
+        if (ox0 >= ox1 || oy0 >= oy1)
+          continue;
+        uint32_t glyphClipped = baseParams.clipped;
+        if (hasSclip && sclip.x <= (float)ox0 && sclip.y <= (float)oy0 &&
+            sclip.z >= (float)ox1 && sclip.w >= (float)oy1)
+          glyphClipped &= ~4u;
+        if (hasRclip && canElideRclip &&
+            ((rclip.x + rrx <= (float)ox0 && rclip.z - rrx >= (float)ox1 &&
+              rclip.y <= (float)oy0 && rclip.w >= (float)oy1) ||
+             (rclip.x <= (float)ox0 && rclip.z >= (float)ox1 &&
+              rclip.y + rry <= (float)oy0 && rclip.w - rry >= (float)oy1)))
+          glyphClipped &= ~2u;
+        if (!hasMaskClip && glyphClipped == 0) {
+          if (localGenCount)
+            flush_local_general_glyphs(r, storage, target, stateClip,
+                                       localGenAtlas, localGenBuf,
+                                       &localGenCount, &emitted);
+          if (localCount == 256 || (localCount > 0 && localAtlas != atlas))
+            flush_local_glyphs(r, storage, target, stateClip, localAtlas,
+                               localBuf, &localCount, &emitted);
+          if (localAtlas != atlas) {
+            localAtlas = atlas;
+            invAw = 1.0f / (float)atlas.width;
+            invAh = 1.0f / (float)atlas.height;
+          }
+          float loX = (float)ox0, loY = (float)oy0, hiX = (float)ox1,
+                hiY = (float)oy1;
+          float firstX = invA * loX + invTx, firstY = invD * loY + invTy;
+          float lastX = invA * hiX + invTx, lastY = invD * hiY + invTy;
+          float srcX = (float)image.atlasRect.origin.x,
+                srcY = (float)image.atlasRect.origin.y;
+          float extX = (float)b.size.width, extY = (float)b.size.height;
+          float dstX = (float)dx, dstY = (float)dy, spanX = (float)w,
+                spanY = (float)h;
+          float u0 = (srcX + (firstX - dstX) / spanX * extX) * invAw;
+          float v0 = (srcY + (firstY - dstY) / spanY * extY) * invAh;
+          float u1 = (srcX + (lastX - dstX) / spanX * extX) * invAw;
+          float v1 = (srcY + (lastY - dstY) / spanY * extY) * invAh;
+          localBuf[localCount++] = (QImageParams){
+              {loX - targetX, loY - targetY, hiX - loX, hiY - loY},
+              {u0, v0, u1 - u0, v1 - v0},
+              {srcX * invAw, srcY * invAh, (srcX + extX) * invAw,
+               (srcY + extY) * invAh},
+              premulTint,
+              {nearestFlag, image.monochrome ? 1u : 0u, 1u, 0u}};
+        } else {
+          if (localCount)
+            flush_local_glyphs(r, storage, target, stateClip, localAtlas,
+                               localBuf, &localCount, &emitted);
+          if (localGenCount == 64 ||
+              (localGenCount > 0 && localGenAtlas != atlas))
+            flush_local_general_glyphs(r, storage, target, stateClip,
+                                       localGenAtlas, localGenBuf,
+                                       &localGenCount, &emitted);
+          localGenAtlas = atlas;
+          QParams gp = genTemplate;
+          gp.origin = (vector_uint2){(uint32_t)ox0, (uint32_t)oy0};
+          gp.extent =
+              (vector_uint2){(uint32_t)(ox1 - ox0), (uint32_t)(oy1 - oy0)};
+          gp.reserved = (image.monochrome ? 2u : 1u) | 4u;
+          gp.src = (vector_float4){(float)image.atlasRect.origin.x,
+                                   (float)image.atlasRect.origin.y,
+                                   (float)b.size.width, (float)b.size.height};
+          gp.dst = (vector_float4){(float)dx, (float)dy, (float)w, (float)h};
+          gp.clipped = glyphClipped;
+          localGenBuf[localGenCount++] = gp;
+        }
+        if (ox0 < dirtyX0)
+          dirtyX0 = ox0;
+        if (oy0 < dirtyY0)
+          dirtyY0 = oy0;
+        if (ox1 > dirtyX1)
+          dirtyX1 = ox1;
+        if (oy1 > dirtyY1)
+          dirtyY1 = oy1;
+      }
+      flush_local_glyphs(r, storage, target, stateClip, localAtlas, localBuf,
+                         &localCount, &emitted);
+      flush_local_general_glyphs(r, storage, target, stateClip, localGenAtlas,
+                                 localGenBuf, &localGenCount, &emitted);
+      if (emitted) {
+        storage.dirty = CGRectUnion(
+            storage.dirty,
+            CGRectMake(dirtyX0, dirtyY0, dirtyX1 - dirtyX0, dirtyY1 - dirtyY0));
+        storage.mipmap = nil;
+        atomic_fetch_add(&counters[2], emitted);
+      }
     } else {
-      QGlyphImage *__attribute__((objc_precise_lifetime)) image =
-          glyph_image(s, scaledFont, glyphs[i], images);
-      draw_glyph_image(s, image, scale, positions[i * 2], positions[i * 2 + 1],
-                       value == kCFNull,
-                       (vector_float4){red, green, blue, alpha});
+      for (size_t i = 0; i < n; i++) {
+        QGlyphImage *__attribute__((objc_precise_lifetime)) image =
+            glyph_image(s, scaledFont, glyphs[i], images);
+        draw_glyph_image_with_params(s, &baseParams, image, invScale,
+                                     positions[i * 2], positions[i * 2 + 1],
+                                     false, tint, axisAlignedFast);
+      }
+    }
+  } else {
+    if (r.glyphPathCount >= QMostGlyphPaths ||
+        CFDictionaryGetCount(r.glyphCache) >= QMostGlyphStrikes) {
+      NSUInteger held = r.glyphPathCount;
+      evict_strikes(r.glyphCache, f, &held, QMostGlyphPaths);
+      r.glyphPathCount = held;
+    }
+    QStrikeCache *pathStrike =
+        (__bridge QStrikeCache *)CFDictionaryGetValue(r.glyphCache, f);
+    if (!pathStrike) {
+      pathStrike = [QStrikeCache new];
+      CFDictionarySetValue(r.glyphCache, f, (__bridge const void *)pathStrike);
+    }
+    pathStrike.lastUse = ++r.strikeClock;
+    CFMutableDictionaryRef glyphsOfFont =
+        (__bridge CFMutableDictionaryRef)pathStrike.entries;
+    CGMutablePathRef combined =
+        s.state.hinting < 2 ? CGPathCreateMutable() : NULL;
+    for (size_t i = 0; i < n; i++) {
+      NSNumber *key = @(glyphs[i]);
+      CFTypeRef value =
+          CFDictionaryGetValue(glyphsOfFont, (__bridge CFNumberRef)key);
+      if (!value) {
+        CGPathRef outline = CTFontCreatePathForGlyph(f, glyphs[i], NULL);
+        if (CFDictionaryGetCount(glyphsOfFont) >= 1024) {
+          r.glyphPathCount -= MIN(r.glyphPathCount, pathStrike.cost);
+          pathStrike.cost = 0;
+          CFDictionaryRemoveAllValues(glyphsOfFont);
+        }
+        value = outline ? (CFTypeRef)outline : kCFNull;
+        CFDictionarySetValue(glyphsOfFont, (__bridge CFNumberRef)key, value);
+        pathStrike.cost++;
+        r.glyphPathCount++;
+        if (outline)
+          CGPathRelease(outline);
+      }
+      if (value != kCFNull && combined) {
+        CGAffineTransform transform = CGAffineTransformMake(
+            1, 0, 0, -1, positions[i * 2], positions[i * 2 + 1]);
+        CGPathAddPath(combined, &transform, (CGPathRef)value);
+      } else {
+        QGlyphImage *__attribute__((objc_precise_lifetime)) image =
+            glyph_image(s, scaledFont, glyphs[i], images);
+        draw_glyph_image_with_params(s, &baseParams, image, invScale,
+                                     positions[i * 2], positions[i * 2 + 1],
+                                     value == kCFNull, tint, axisAlignedFast);
+      }
+    }
+    if (combined) {
+      if (!CGPathIsEmpty(combined))
+        qm_fill(surface, combined, 0, red, green, blue, alpha);
+      CGPathRelease(combined);
     }
   }
   QPreparedDraw *captured = r.capture;
@@ -3038,9 +3572,13 @@ void qm_glyphs(void *surface, void *font, double size, const uint16_t *glyphs,
       r.preparedBytes += bytes;
     }
   }
-  if (!CGPathIsEmpty(combined))
-    qm_fill(surface, combined, 0, red, green, blue, alpha);
-  CGPathRelease(combined);
+}
+void qm_glyphs(void *surface, void *font, double size, const uint16_t *glyphs,
+               const double *positions, size_t n, double red, double green,
+               double blue, double alpha) {
+  LOCK if (!r || !surface) return;
+  qm_glyphs_locked(r, surface, font, size, glyphs, positions, n, red, green,
+                   blue, alpha);
   UNLOCK
 }
 void qm_glyphs_options(void *surface, void *font, double size,
@@ -3052,17 +3590,14 @@ void qm_glyphs_options(void *surface, void *font, double size,
   QState *state = ((__bridge QMetalSurface *)surface).state;
   int oldHint = state.hinting, oldAlias = state.aliased,
       oldInterpolation = state.interpolation;
-  @try {
-    state.hinting = hinting;
-    state.aliased = aliased;
-    state.interpolation = interpolation;
-    qm_glyphs(surface, font, size, glyphs, positions, n, red, green, blue,
-              alpha);
-  } @finally {
-    state.hinting = oldHint;
-    state.aliased = oldAlias;
-    state.interpolation = oldInterpolation;
-  }
+  state.hinting = hinting;
+  state.aliased = aliased;
+  state.interpolation = interpolation;
+  qm_glyphs_locked(r, surface, font, size, glyphs, positions, n, red, green,
+                   blue, alpha);
+  state.hinting = oldHint;
+  state.aliased = oldAlias;
+  state.interpolation = oldInterpolation;
   UNLOCK
 }
 void qm_shadow(void *surface, double x, double y, double blur, double red,
@@ -3665,6 +4200,7 @@ void qm_reset_effect_input_clip(void *surface) {
   QMetalSurface *s = (__bridge QMetalSurface *)surface;
   s.state.clip = nil;
   s.state.clipRect = CGRectZero;
+  s.state.clipMaskRect = CGRectZero;
   s.state.rclipped = 0;
   s.state.sclipped = 0;
   UNLOCK
