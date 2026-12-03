@@ -2406,11 +2406,19 @@ done
 
 In HelloWorld's Base bitcode before full LTO, the compact build marked all
 91,366 definitions `minsize`. With the Base override, 261 of 49,344 definitions
-carried the attribute. The stripped HelloWorld file with the override measured
-18,246,552 bytes and contained 13,323,442 bytes of `.text`. The file was 16.5%
-smaller than `dist` and drew the same screenshot. In nine alternating warm
-launches per build, median time to first frame went from 90 ms (79–266 ms) in
-`dist` to 115 ms (87–143 ms) with the override.
+carried the attribute.
+
+| Compact with Base at `3` and packed relocations | File bytes | `.text` bytes | File saving from `dist` |
+|---|---:|---:|---:|
+| HelloWorld | 18,246,552 | 13,323,442 | 16.5% |
+| ControlCatalog | 61,311,984 | 36,749,010 | 28.6% |
+
+HelloWorld drew the same screenshot as `dist`. ControlCatalog visited all 141
+pages in the same order as `dist` and closed. In nine alternating warm
+HelloWorld launches per build, median time to first frame went from 90 ms
+(79–266 ms) in `dist` to 115 ms (87–143 ms) with the override. In the same
+comparison for ControlCatalog, it went from 261 ms (203–568 ms) to 275 ms
+(187–664 ms).
 
 In another eleven-run comparison, the same binding probes linked against the
 Catalog build's speed-optimised Base crate and its size-optimised dependencies.
