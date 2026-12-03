@@ -1,19 +1,25 @@
 //! The animated visual sources of WinUI (`IAnimatedVisualSource`, `IAnimatedVisualSource2`,
 //! `IDynamicAnimatedVisualSource`) and `LottieVisualSource`, which loads a Lottie document and
-//! draws its frames.
+//! compiles it into composition visuals.
 
-use crate::animated_visual::IAnimatedVisual;
+use crate::animated_visual::{AnimatedVisual, IAnimatedVisual};
 use crate::evaluate::evaluate;
 use crate::model::{Composition, LottieMarker};
+#[cfg(test)]
 use crate::render::{draw, ImageLookup};
+#[cfg(test)]
 use ferroui_base::media::imaging::Bitmap;
+#[cfg(test)]
 use ferroui_base::media::DrawingContext;
 use ferroui_base::platform::AssetLoader;
 use ferroui_base::rendering::composition::Compositor;
 use ferroui_base::utilities::{HandlerList, UriRef};
-use ferroui_base::{Matrix, Rect, Size};
+#[cfg(test)]
+use ferroui_base::{Matrix, Rect};
+use ferroui_base::Size;
 use std::any::Any;
 use std::cell::RefCell;
+#[cfg(test)]
 use std::collections::HashMap;
 use std::fmt;
 use std::io::Read;
@@ -55,8 +61,7 @@ impl std::error::Error for LottieError {}
 ///
 /// A source builds its visual as a tree of composition visuals once
 /// ([`try_create_animated_visual`](Self::try_create_animated_visual), as in WinUI), which the
-/// compositor animates from the visual's `Progress`. A source that has no such tree draws each
-/// frame instead ([`draw_frame`](Self::draw_frame)). The size and the duration are on the source
+/// compositor animates from the visual's `Progress`. The size and the duration are on the source
 /// as well (in WinUI they are on the visual it creates), so a host can lay the visual out before
 /// it has a compositor.
 pub trait IAnimatedVisualSource: 'static {
@@ -66,15 +71,9 @@ pub trait IAnimatedVisualSource: 'static {
     /// The length of the animation at a playback rate of one.
     fn duration(&self) -> Duration;
 
-    /// Builds the visual on `compositor` (`TryCreateAnimatedVisual`); `None` when the source
-    /// cannot (it draws its frames instead).
-    fn try_create_animated_visual(&self, _compositor: &Rc<Compositor>) -> Option<Box<dyn IAnimatedVisual>> {
-        None
-    }
-
-    /// Draws the frame at `progress` (0 to 1) into `destination`, the visual's rectangle scaled
-    /// to it, for a source that has no composition tree.
-    fn draw_frame(&self, _context: &mut DrawingContext<'_>, _progress: f64, _destination: Rect) {}
+    /// Builds the visual on `compositor` (`TryCreateAnimatedVisual`); `None` when the source has
+    /// no visual (a document that failed to load).
+    fn try_create_animated_visual(&self, compositor: &Rc<Compositor>) -> Option<Box<dyn IAnimatedVisual>>;
 
     /// The markers of the visual (`IAnimatedVisualSource2.Markers`), if it has any.
     fn as_markers(&self) -> Option<&dyn IAnimatedVisualSource2> {
@@ -130,9 +129,11 @@ pub trait IDynamicAnimatedVisualSource {
 /// What a `LottieVisualSource` holds once a document is loaded.
 struct Loaded {
     composition: Composition,
+    #[cfg(test)]
     bitmaps: RefCell<HashMap<String, Option<Rc<Bitmap>>>>,
 }
 
+#[cfg(test)]
 impl ImageLookup for Loaded {
     fn bitmap(&self, asset: &str) -> Option<Rc<Bitmap>> {
         if let Some(bitmap) = self.bitmaps.borrow().get(asset) {
@@ -153,7 +154,8 @@ impl ImageLookup for Loaded {
 }
 
 /// A Lottie (Bodymovin JSON) document as an animated visual (WinUI's `LottieVisualSource`):
-/// loaded from a URI, a stream or text, and drawn frame by frame through the drawing context.
+/// loaded from a URI, a stream or text, and compiled into a tree of composition visuals whose
+/// properties the compositor animates (`compile`), as LottieGen compiles a document for WinUI.
 ///
 /// Supported: shape, solid, null, precomposition (with time remapping and stretch) and image
 /// layers (embedded images only); groups, rectangles, ellipses, paths, stars and polygons, solid
@@ -267,6 +269,7 @@ impl LottieVisualSource {
             Ok(composition) => {
                 *self.loaded.borrow_mut() = Some(Rc::new(Loaded {
                     composition,
+                    #[cfg(test)]
                     bitmaps: RefCell::new(HashMap::new()),
                 }));
                 *self.error.borrow_mut() = None;
@@ -345,6 +348,30 @@ impl LottieVisualSource {
     }
 }
 
+#[cfg(test)]
+impl LottieVisualSource {
+    /// Draws the frame at `progress` into `destination` through a drawing context: the reference
+    /// the tests check the evaluation of the document with.
+    pub(crate) fn draw_frame(&self, context: &mut DrawingContext<'_>, progress: f64, destination: Rect) {
+        let Some(loaded) = self.loaded.borrow().clone() else {
+            return;
+        };
+        let c = &loaded.composition;
+        if destination.width <= 0.0 || destination.height <= 0.0 {
+            return;
+        }
+        let nodes = evaluate(c, self.frame_at(progress));
+        let placement =
+            Matrix::create_scale(destination.width / c.width, destination.height / c.height)
+                * Matrix::create_translation(destination.x, destination.y);
+        let clip = context.push_clip(destination);
+        let transform = context.push_transform(placement);
+        draw(&nodes, context, &*loaded);
+        context.pop(transform);
+        context.pop(clip);
+    }
+}
+
 impl IAnimatedVisualSource for LottieVisualSource {
     fn size(&self) -> Size {
         self.loaded
@@ -362,23 +389,10 @@ impl IAnimatedVisualSource for LottieVisualSource {
         })
     }
 
-    fn draw_frame(&self, context: &mut DrawingContext<'_>, progress: f64, destination: Rect) {
-        let Some(loaded) = self.loaded.borrow().clone() else {
-            return;
-        };
-        let c = &loaded.composition;
-        if destination.width <= 0.0 || destination.height <= 0.0 {
-            return;
-        }
-        let nodes = evaluate(c, self.frame_at(progress));
-        let placement =
-            Matrix::create_scale(destination.width / c.width, destination.height / c.height)
-                * Matrix::create_translation(destination.x, destination.y);
-        let clip = context.push_clip(destination);
-        let transform = context.push_transform(placement);
-        draw(&nodes, context, &*loaded);
-        context.pop(transform);
-        context.pop(clip);
+    fn try_create_animated_visual(&self, compositor: &Rc<Compositor>) -> Option<Box<dyn IAnimatedVisual>> {
+        let loaded = self.loaded.borrow().clone()?;
+        let root = crate::compile::compile(&loaded.composition, compositor);
+        Some(Box::new(AnimatedVisual::new(root, self.size(), self.duration())))
     }
 
     fn as_markers(&self) -> Option<&dyn IAnimatedVisualSource2> {

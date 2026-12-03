@@ -16,13 +16,13 @@ use ferroui_controls::{Button, ContentControl, Control, IconSource, SymbolIconSo
 use std::rc::Rc;
 
 /// A window rendered through the compositing renderer of a test compositor.
-struct Fixture {
-    root: Ref<EmbeddableControlRoot>,
-    services: CompositorTestServices,
+pub(crate) struct Fixture {
+    pub(crate) root: Ref<EmbeddableControlRoot>,
+    pub(crate) services: CompositorTestServices,
 }
 
 impl Fixture {
-    fn new() -> Fixture {
+    pub(crate) fn new() -> Fixture {
         crate::register_types();
         let services = CompositorTestServices::start(TestServices::mock_platform_render_interface());
         let platform_impl = MockWindowImpl::bare(MockImplKind::TopLevel);
@@ -44,13 +44,13 @@ impl Fixture {
         Fixture { root, services }
     }
 
-    fn show(&self, content: &Control) {
+    pub(crate) fn show(&self, content: &Control) {
         self.root.set_content(Some(Control::boxed(content.to_ref())));
         self.services.run_jobs();
         self.services.run_jobs();
     }
 
-    fn compositor(&self) -> &Rc<Compositor> {
+    pub(crate) fn compositor(&self) -> &Rc<Compositor> {
         self.services.compositor()
     }
 }
@@ -68,7 +68,7 @@ fn icon_sources() -> Vec<(&'static str, Rc<dyn IAnimatedVisualSource>)> {
     ]
 }
 
-fn count_visuals(visual: &Rc<CompositionVisual>) -> usize {
+pub(crate) fn count_visuals(visual: &Rc<CompositionVisual>) -> usize {
     1 + visual.children().items().iter().map(count_visuals).sum::<usize>()
 }
 
