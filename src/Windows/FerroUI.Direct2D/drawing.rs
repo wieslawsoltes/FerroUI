@@ -1007,7 +1007,8 @@ impl IDrawingContextImpl for DrawingContext {
     fn push_clip_region(&mut self, region: &dyn IPlatformRenderInterfaceRegion) {
         // A single-rectangle dirty region stays in the deferred axis-aligned clip
         // stack without flushing the batch or allocating a geometry clip layer.
-        if let [r] = region.rects()[..] {
+        let rects = region.rects();
+        if let [r] = rects.as_slice() {
             self.push_clip(Rect::new(
                 r.left as f64,
                 r.top as f64,
@@ -1017,7 +1018,7 @@ impl IDrawingContextImpl for DrawingContext {
             return;
         }
         let mut path = BezPath::new();
-        for r in region.rects() {
+        for r in rects {
             path.extend(
                 Geometry::rectangle(Rect::new(
                     r.left as f64,
