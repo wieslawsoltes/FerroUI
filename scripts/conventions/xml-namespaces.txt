@@ -13,6 +13,7 @@ exception FerroUI.Controls.Embedding.Offscreen # a top level created from code t
 exception FerroUI.Controls.Utils # a helper that controls use from code
 exception FerroUI.Data.Core # the property system behind bindings, used from code
 exception FerroUI.Data.Core.Plugins # the property system behind bindings, used from code
+exception FerroUI.Edit.Automation # automation peers are created by controls and are not markup
 exception FerroUI.Markup.Xaml # the contract of the markup language: loader and extension base types, used from code
 exception FerroUI.Markup.Xaml.Converters # type converters, which the compiler names and no document does
 exception FerroUI.Markup.Xaml.Diagnostics # source information of the loader, used from code
@@ -73,6 +74,8 @@ open FerroUI.Xaml.Interactions.DragAndDrop.Controls # #1280
 open ReactiveUI.FerroUI # #1281
 
 # Other XML namespaces, kept as aliases once their types are mapped (#1281).
+uri http://schemas.microsoft.com/winfx/2006/xaml/presentation/global # #1578: Ribbon's markup from before it joined the workspace; every type is also in the default namespace
+uri https://github.com/wieslawsoltes/RibbonSpace # #1578: Ribbon's markup from before it joined the workspace; every type is also in the default namespace
 uri http://reactiveui.net # #1281
 uri https://ferroui.dev/livecharts # #1281
 uri https://ferroui.dev/livecharts/core # #1281
