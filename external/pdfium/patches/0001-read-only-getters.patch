@@ -24,10 +24,10 @@ index fa21e20..24f8cd3 100644
      "fpdf_javascript.cpp",
 diff --git a/fpdfsdk/fpdf_ferroui.cpp b/fpdfsdk/fpdf_ferroui.cpp
 new file mode 100644
-index 0000000..01b4acb
+index 0000000..d6a221c
 --- /dev/null
 +++ b/fpdfsdk/fpdf_ferroui.cpp
-@@ -0,0 +1,733 @@
+@@ -0,0 +1,770 @@
 +// Copyright 2026 The FerroUI Authors
 +// Use of this source code is governed by a BSD-style license that can be
 +// found in the LICENSE file.
@@ -46,6 +46,7 @@ index 0000000..01b4acb
 +#include "constants/annotation_flags.h"
 +#include "core/fpdfapi/font/cpdf_font.h"
 +#include "core/fpdfapi/page/cpdf_annotcontext.h"
++#include "core/fpdfapi/page/cpdf_clippath.h"
 +#include "core/fpdfapi/page/cpdf_color.h"
 +#include "core/fpdfapi/page/cpdf_colorspace.h"
 +#include "core/fpdfapi/page/cpdf_colorstate.h"
@@ -71,6 +72,7 @@ index 0000000..01b4acb
 +#include "core/fxcrt/retain_ptr.h"
 +#include "core/fxcrt/span.h"
 +#include "core/fxcrt/fx_system.h"
++#include "core/fxge/cfx_fillrenderoptions.h"
 +#include "core/fxge/cfx_font.h"
 +#include "core/fxge/cfx_path.h"
 +#include "core/fxge/dib/cfx_dibbase.h"
@@ -79,6 +81,7 @@ index 0000000..01b4acb
 +#include "core/fxge/text_char_pos.h"
 +#include "fpdfsdk/cpdfsdk_helpers.h"
 +#include "public/fpdf_annot.h"
++#include "public/fpdf_edit.h"
 +
 +namespace {
 +
@@ -631,6 +634,40 @@ index 0000000..01b4acb
 +  delete GlyphsFromHandle(glyphs);
 +}
 +
++FPDF_EXPORT int FPDF_CALLCONV
++FPDFFerroUI_ClipPath_GetFillMode(FPDF_CLIPPATH clip_path, int path_index) {
++  const CPDF_ClipPath* clip = CPDFClipPathFromFPDFClipPath(clip_path);
++  if (!clip || path_index < 0 ||
++      static_cast<size_t>(path_index) >= clip->GetPathCount()) {
++    return -1;
++  }
++  switch (clip->GetClipType(static_cast<size_t>(path_index))) {
++    case CFX_FillRenderOptions::FillType::kEvenOdd:
++      return FPDF_FILLMODE_ALTERNATE;
++    case CFX_FillRenderOptions::FillType::kWinding:
++      return FPDF_FILLMODE_WINDING;
++    default:
++      return FPDF_FILLMODE_NONE;
++  }
++}
++
++FPDF_EXPORT int FPDF_CALLCONV
++FPDFFerroUI_ClipPath_CountTexts(FPDF_CLIPPATH clip_path) {
++  const CPDF_ClipPath* clip = CPDFClipPathFromFPDFClipPath(clip_path);
++  return clip ? static_cast<int>(clip->GetTextCount()) : -1;
++}
++
++FPDF_EXPORT FPDF_PAGEOBJECT FPDF_CALLCONV
++FPDFFerroUI_ClipPath_GetText(FPDF_CLIPPATH clip_path, int index) {
++  const CPDF_ClipPath* clip = CPDFClipPathFromFPDFClipPath(clip_path);
++  if (!clip || index < 0 ||
++      static_cast<size_t>(index) >= clip->GetTextCount()) {
++    return nullptr;
++  }
++  return FPDFPageObjectFromCPDFPageObject(
++      clip->GetText(static_cast<size_t>(index)));
++}
++
 +FPDF_EXPORT FPDF_BOOL FPDF_CALLCONV
 +FPDFFerroUI_ImageObj_IsStencilMask(FPDF_PAGEOBJECT image_object) {
 +  const CPDF_PageObject* object =
@@ -763,10 +800,10 @@ index 0000000..01b4acb
 +}
 diff --git a/public/fpdf_ferroui.h b/public/fpdf_ferroui.h
 new file mode 100644
-index 0000000..356b58d
+index 0000000..cf8b4f2
 --- /dev/null
 +++ b/public/fpdf_ferroui.h
-@@ -0,0 +1,267 @@
+@@ -0,0 +1,284 @@
 +// Copyright 2026 The FerroUI Authors
 +// Use of this source code is governed by a BSD-style license that can be
 +// found in the LICENSE file.
@@ -984,6 +1021,23 @@ index 0000000..356b58d
 +// Releases the glyphs.
 +FPDF_EXPORT void FPDF_CALLCONV
 +FPDFFerroUI_Glyphs_Close(FPDF_FERROUI_GLYPHS glyphs);
++
++// Returns the fill rule of a path of a clip path: FPDF_FILLMODE_ALTERNATE
++// (even-odd, W*) or FPDF_FILLMODE_WINDING (nonzero, W); -1 for an invalid
++// path. Read the path with FPDFClipPath_GetPathSegment().
++FPDF_EXPORT int FPDF_CALLCONV
++FPDFFerroUI_ClipPath_GetFillMode(FPDF_CLIPPATH clip_path, int path_index);
++
++// Returns the number of text objects that clip (text render modes 4 to 7):
++// the clip is the union of their glyph outlines, intersected with the paths.
++FPDF_EXPORT int FPDF_CALLCONV
++FPDFFerroUI_ClipPath_CountTexts(FPDF_CLIPPATH clip_path);
++
++// Returns a clipping text object, or NULL for an index past the end or a
++// separator between the text of two BT/ET blocks; valid while the page
++// object that owns the clip path lives.
++FPDF_EXPORT FPDF_PAGEOBJECT FPDF_CALLCONV
++FPDFFerroUI_ClipPath_GetText(FPDF_CLIPPATH clip_path, int index);
 +
 +// Returns whether an image object is a stencil mask (ImageMask): its bitmap
 +// is then coverage, painted with the fill colour.
