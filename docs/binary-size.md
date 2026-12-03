@@ -455,6 +455,11 @@ that looks types up by name itself enables the feature:
 ferroui-base = { workspace = true, features = ["type-tables"] }
 ```
 
+Since #1489 (section 4.34) `type-tables` is bounded reflection and registers no table of the
+framework; the tables are kept by `full-reflection`, which `full-themes` implies, so the run-time
+loader and the tools above keep them. An application that looks up by name types of the framework
+it neither registers nor uses enables `full-reflection` instead.
+
 | `samples/HelloWorld`, `dist`, macOS ARM64 | Size | Start-up (median of 9) |
 |---|---:|---:|
 | with the tables (before #566) | 50.78 MB | 214 ms |
@@ -799,7 +804,7 @@ Code that names a class creates it statically:
 The constructor is not registered when a class is initialised: the initialisation is reachable from
 the `TypeInfo` too, and would link every constructor again. Reflection over a class that nothing
 registered fails with an error that names the fix: `NavigationError::MissingConstructor` names
-`PageType::of` and `type-tables`.
+`PageType::of` and `type-tables` (`full-reflection` since #1489, section 4.34).
 
 | `samples/HelloWorld`, macOS ARM64 | before | after | Change |
 |---|---:|---:|---:|
@@ -1802,9 +1807,7 @@ Only what loads arbitrary markup needs all of them. #851 counted who turns them 
 #890 measured a switch that leaves them out (`--cfg ferroui_bounded_reflection`): the themed
 windows of the start-up gate, which link the tables through a dev-dependency without using them,
 went from 40.49 to 37.89 MB in `release` (-2.60 MB, -6.4 %) with start-up within the noise.
-#1489 makes that the default of `type-tables`. This section is the design; the first part of
-#1489 adds the opt-out (`full-reflection`) and the errors, and changes no build; the second part
-makes bounded reflection the default and measures it.
+#1489 makes that the default of `type-tables`.
 
 **Three modes.**
 
@@ -1895,7 +1898,56 @@ without using it, and for running a test suite in the bounded mode.
 4. Behaviour: every built-in feature works in XAML without an xmlns prefix: compiled markup does
    not depend on the mode, and the run-time loader keeps full reflection.
 
-**Results.** With the second part of #1489.
+**Results** (macOS arm64, main `0562a0be4` against this change, same toolchain and flags on each
+side). The applications of the first gate enable neither feature; the few bytes are the error
+path of property paths and the message of `MissingConstructor`:
+
+| Vello, no Skia | `dist` `__text` | `dist` file | `release` `__text` | `release` file, stripped |
+|---|---:|---:|---:|---:|
+| hello world | 12,850,964 -> 12,850,976 (+12) | 16,039,680 (0) | 15,130,324 (0) | 18,945,064 (0) |
+| todo-mvc | 15,683,752 -> 15,683,780 (+28) | 19,504,304 (0) | 18,904,732 -> 18,904,716 (-16) | 23,456,600 (0) |
+| WinUI theme gallery | 22,091,868 -> 22,091,896 (+28) | 27,613,328 (0) | 27,755,024 (0) | 34,304,648 (0) |
+| control catalog | 51,939,496 -> 51,939,804 (+308) | 69,277,520 -> 69,277,536 (+16) | 62,338,156 -> 62,335,084 (-3,072) | 82,479,416 (0) |
+
+Where the change acts, through the behaviors (`ferroui-xaml-interactivity` enables `type-tables`),
+the tables of the framework go:
+
+| Behaviors gallery, `dist`, Skia | main | bounded reflection | Change |
+|---|---:|---:|---:|
+| `__text` | 34,590,728 | 26,698,348 | -7,892,380 (-22.8 %) |
+| file | 44,399,888 | 34,632,608 | -9,767,280 (-22.0 %) |
+
+The gallery starts, draws and exits with the same log on both sides.
+
+Tests, in the default mode and with `--cfg ferroui_bounded_reflection` (which forces the bounded
+mode where `full-themes` turns full reflection on):
+
+| Suite | Default | Bounded (forced) |
+|---|---:|---:|
+| `ferroui-base` (`type-tables` / `full-reflection`) | 5,598 / 5,598 passed | 5,598 passed |
+| `ferroui-xaml-interactivity` | 123 passed | 121 passed, 2 failed |
+| `ferroui-controls` | 6,086 passed | 6,068 passed, 18 failed |
+| `ferroui-markup-xaml` | 319 passed | 310 passed, 9 failed |
+| run-time XAML loader | 527 passed | 480 passed, 47 failed |
+
+Every failure under the forced cfg is a test that looks types of the framework up by name or creates
+a class by reflection by design, which is what full reflection is for:
+- the tables themselves: a crate's types and assembly found by namespace and name after its
+  `register_types()`, or a name the compiler did not resolve that falls back to them (interactivity 2,
+  controls 13, markup 7);
+- creation by reflection: four frame tests navigate to a page from its runtime type and get
+  `MissingConstructor`, whose message names `full-reflection`;
+- value-type forms the tables register at start-up and a compiled application registers on first
+  use (#566): the property-defaults snapshot prints value types by their registered names, and two
+  markup tests box a nullable brush no property of the test uses (the same as in an application
+  without the tables today);
+- the run-time XAML loader and the emitter (47): they find every type by name, and keep full
+  reflection through `full-themes`.
+
+The new tests of the bounded mode (an unknown owner reported as `TypeNotFound` in the behaviors and
+in a storyboard path, a used owner found) pass in both modes.
+
+Start-up (gate 2) is still to be measured.
 
 ## 5. What an executable is made of
 

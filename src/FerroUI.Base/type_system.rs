@@ -97,7 +97,7 @@ pub struct TypeInfo {
     class_init: Option<fn()>,
     /// The default constructor, kept only with the type tables
     /// ([`with_constructor`](Self::with_constructor)).
-    #[cfg(all(feature = "type-tables", not(ferroui_bounded_reflection)))]
+    #[cfg(all(feature = "full-reflection", not(ferroui_bounded_reflection)))]
     constructor: Option<fn() -> Ref<FerroObject>>,
     handles: Option<fn() -> [TypeId; 2]>,
     handle_registration: Option<fn()>,
@@ -231,7 +231,7 @@ impl TypeInfo {
             identity: None,
             module_path: "",
             class_init: None,
-            #[cfg(all(feature = "type-tables", not(ferroui_bounded_reflection)))]
+            #[cfg(all(feature = "full-reflection", not(ferroui_bounded_reflection)))]
             constructor: None,
             handles: None,
             handle_registration: None,
@@ -321,7 +321,7 @@ impl TypeInfo {
     /// it statically ([`DefaultConstructible`]), or makes its constructor
     /// reachable by reflection with
     /// [`register_constructor`](Self::register_constructor).
-    #[cfg(all(feature = "type-tables", not(ferroui_bounded_reflection)))]
+    #[cfg(all(feature = "full-reflection", not(ferroui_bounded_reflection)))]
     pub const fn with_constructor(mut self, constructor: Option<fn() -> Ref<FerroObject>>) -> Self {
         self.constructor = constructor;
         self
@@ -329,7 +329,7 @@ impl TypeInfo {
 
     /// Without the tables of types the constructor is not kept; see the
     /// other definition.
-    #[cfg(not(all(feature = "type-tables", not(ferroui_bounded_reflection))))]
+    #[cfg(not(all(feature = "full-reflection", not(ferroui_bounded_reflection))))]
     pub const fn with_constructor(self, constructor: Option<fn() -> Ref<FerroObject>>) -> Self {
         let _ = constructor;
         self
@@ -527,11 +527,11 @@ impl TypeInfo {
     /// tables of types, none without them.
     #[inline]
     fn stored_constructor(&self) -> Option<fn() -> Ref<FerroObject>> {
-        #[cfg(all(feature = "type-tables", not(ferroui_bounded_reflection)))]
+        #[cfg(all(feature = "full-reflection", not(ferroui_bounded_reflection)))]
         {
             self.constructor
         }
-        #[cfg(not(all(feature = "type-tables", not(ferroui_bounded_reflection))))]
+        #[cfg(not(all(feature = "full-reflection", not(ferroui_bounded_reflection))))]
         {
             None
         }
@@ -638,14 +638,14 @@ impl TypeInfo {
     /// the table reaches is left out of the binary. An application registers
     /// its own types with [`register_all`](Self::register_all), which always
     /// registers.
-    #[cfg(any(all(feature = "type-tables", not(ferroui_bounded_reflection)), test))]
+    #[cfg(any(all(feature = "full-reflection", not(ferroui_bounded_reflection)), test))]
     #[inline(always)]
     pub fn register_table(types: &[&'static TypeInfo]) {
         Self::register_all_tables(types);
     }
 
     /// Trimmed (without `full-reflection`): the table is not kept.
-    #[cfg(not(any(all(feature = "type-tables", not(ferroui_bounded_reflection)), test)))]
+    #[cfg(not(any(all(feature = "full-reflection", not(ferroui_bounded_reflection)), test)))]
     #[inline(always)]
     pub fn register_table(types: &[&'static TypeInfo]) {
         let _ = types;
@@ -710,12 +710,13 @@ impl TypeInfo {
     }
 
     /// Whether this build registers the tables of types of every crate of the framework at
-    /// start-up (full reflection: the feature `type-tables` of this crate, and `full-reflection`,
-    /// which implies it): every class is then found by name and created by reflection. Without
-    /// it (bounded reflection, docs/binary-size.md, section 4.34) a type is found by name once the
-    /// application registered it ([`register_all`](Self::register_all)) or used it (its class was
-    /// initialised), and a miss is reported as [`TypeNotFound`].
-    pub const FULL_REFLECTION: bool = cfg!(any(all(feature = "type-tables", not(ferroui_bounded_reflection)), test));
+    /// start-up (full reflection, the feature `full-reflection` of this crate, which
+    /// `full-themes` and so the run-time XAML loader, hot reload, the designer and the tools
+    /// enable): every class is then found by name and created by reflection. Without it
+    /// (bounded reflection, the default, docs/binary-size.md, section 4.34) a type is found by
+    /// name once the application registered it ([`register_all`](Self::register_all)) or used
+    /// it (its class was initialised), and a miss is reported as [`TypeNotFound`].
+    pub const FULL_REFLECTION: bool = cfg!(any(all(feature = "full-reflection", not(ferroui_bounded_reflection)), test));
 
     /// Finds a known type by namespace and name.
     pub fn find(namespace: &str, name: &str) -> Option<&'static TypeInfo> {
