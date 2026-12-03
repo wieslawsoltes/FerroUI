@@ -18,6 +18,7 @@ exception FerroUI.Diagnostics.Converters # the developer tools: converters of th
 exception FerroUI.Diagnostics.Models # the developer tools: models of their own documents
 exception FerroUI.Diagnostics.ViewModels # the developer tools: view models of their own documents
 exception FerroUI.Diagnostics.Views # the developer tools: their own views
+exception FerroUI.Edit.Automation # automation peers are created by controls and are not markup
 exception FerroUI.Markup.Xaml # the contract of the markup language: loader and extension base types, used from code
 exception FerroUI.Markup.Xaml.Converters # type converters, which the compiler names and no document does
 exception FerroUI.Markup.Xaml.Diagnostics # source information of the loader, used from code
@@ -56,6 +57,8 @@ open FerroUI.Themes.WinUI.Primitives # #1280, decision 4: theme details, propose
 open ReactiveUI.FerroUI # #1281
 
 # Other XML namespaces, kept as aliases once their types are mapped (#1281).
+uri http://schemas.microsoft.com/winfx/2006/xaml/presentation/global # #1578: Ribbon's markup from before it joined the workspace; every type is also in the default namespace
+uri https://github.com/wieslawsoltes/RibbonSpace # #1578: Ribbon's markup from before it joined the workspace; every type is also in the default namespace
 uri http://reactiveui.net # #1281
 uri https://ferroui.dev/livecharts # #1281
 uri https://ferroui.dev/livecharts/core # #1281

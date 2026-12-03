@@ -20276,9 +20276,7 @@ pub fn build_controls_macoscontrols_xaml(
     rt::apply_theme_unit(active_theme_units(), 174, 0, &context, &resource_dictionary_0)?;
     rt::apply_theme_unit(active_theme_units(), 175, 0, &context, &resource_dictionary_0)?;
     rt::apply_theme_unit(active_theme_units(), 176, 0, &context, &resource_dictionary_0)?;
-    let namespace_scope_10 = rt::push_namespace_scope(&context, BUILD_CONTROLS_MACOSCONTROLS_XAML_XML_NAMESPACES_3);
     rt::apply_theme_unit(active_theme_units(), 177, 0, &context, &resource_dictionary_0)?;
-    ::core::mem::drop(namespace_scope_10);
     context.pop_parent();
     rt::invoked(::ferroui_base::styling::Styles::__markup_set_Resources(&styles_0, rt::cast(resource_dictionary_0.clone(), 12, 6)?), 12, 6)?;
     // Controls/MacOSControls.xaml(135,4) Content
@@ -22084,17 +22082,17 @@ fn build_controls_macoscontrols_xaml_unit_101(
 ) -> ::core::result::Result<(), ::ferroui_markup_xaml::XamlLoadError> {
     let context = ::core::clone::Clone::clone(context);
     let resource_dictionary_0 = ::core::clone::Clone::clone(dictionary);
-    // Controls/MacOSControls.xaml(75,4) Content (resource)
-    rt::add_deferred_resource(&resource_dictionary_0, "TabViewScrollViewerStyle", ::ferroui_base::data::core::ValueType::object(), &context, build_controls_macoscontrols_xaml_deferred_596, 75, 4)?;
-    // Controls/MacOSControls.xaml(161,4) Content (resource)
-    let deferred_321 = rt::defer(::ferroui_base::data::core::ValueType::object(), &context, build_controls_macoscontrols_xaml_deferred_598, 161, 4)?;
-    rt::invoked(::ferroui_base::controls::ResourceDictionary::__markup_AddDeferred_1(&resource_dictionary_0, rt::boxed(<::ferroui_controls::TabView as ::ferroui_base::StaticType>::TYPE), ::core::clone::Clone::clone(&deferred_321) as ::std::rc::Rc<dyn ::ferroui_base::controls::IDeferredContent>), 161, 4)?;
-    // Controls/MacOSControls.xaml(237,4) Content (resource)
-    let deferred_322 = rt::defer(::ferroui_base::data::core::ValueType::object(), &context, build_controls_macoscontrols_xaml_deferred_600, 237, 4)?;
-    rt::invoked(::ferroui_base::controls::ResourceDictionary::__markup_AddDeferred_1(&resource_dictionary_0, rt::boxed(<::ferroui_controls::TabViewListView as ::ferroui_base::StaticType>::TYPE), ::core::clone::Clone::clone(&deferred_322) as ::std::rc::Rc<dyn ::ferroui_base::controls::IDeferredContent>), 237, 4)?;
-    // Controls/MacOSControls.xaml(298,4) Content (resource)
-    let deferred_323 = rt::defer(::ferroui_base::data::core::ValueType::object(), &context, build_controls_macoscontrols_xaml_deferred_603, 298, 4)?;
-    rt::invoked(::ferroui_base::controls::ResourceDictionary::__markup_AddDeferred_1(&resource_dictionary_0, rt::boxed(<::ferroui_controls::TabViewItem as ::ferroui_base::StaticType>::TYPE), ::core::clone::Clone::clone(&deferred_323) as ::std::rc::Rc<dyn ::ferroui_base::controls::IDeferredContent>), 298, 4)?;
+    // Controls/MacOSControls.xaml(74,4) Content (resource)
+    rt::add_deferred_resource(&resource_dictionary_0, "TabViewScrollViewerStyle", ::ferroui_base::data::core::ValueType::object(), &context, build_controls_macoscontrols_xaml_deferred_596, 74, 4)?;
+    // Controls/MacOSControls.xaml(160,4) Content (resource)
+    let deferred_321 = rt::defer(::ferroui_base::data::core::ValueType::object(), &context, build_controls_macoscontrols_xaml_deferred_598, 160, 4)?;
+    rt::invoked(::ferroui_base::controls::ResourceDictionary::__markup_AddDeferred_1(&resource_dictionary_0, rt::boxed(<::ferroui_controls::TabView as ::ferroui_base::StaticType>::TYPE), ::core::clone::Clone::clone(&deferred_321) as ::std::rc::Rc<dyn ::ferroui_base::controls::IDeferredContent>), 160, 4)?;
+    // Controls/MacOSControls.xaml(236,4) Content (resource)
+    let deferred_322 = rt::defer(::ferroui_base::data::core::ValueType::object(), &context, build_controls_macoscontrols_xaml_deferred_600, 236, 4)?;
+    rt::invoked(::ferroui_base::controls::ResourceDictionary::__markup_AddDeferred_1(&resource_dictionary_0, rt::boxed(<::ferroui_controls::TabViewListView as ::ferroui_base::StaticType>::TYPE), ::core::clone::Clone::clone(&deferred_322) as ::std::rc::Rc<dyn ::ferroui_base::controls::IDeferredContent>), 236, 4)?;
+    // Controls/MacOSControls.xaml(297,4) Content (resource)
+    let deferred_323 = rt::defer(::ferroui_base::data::core::ValueType::object(), &context, build_controls_macoscontrols_xaml_deferred_603, 297, 4)?;
+    rt::invoked(::ferroui_base::controls::ResourceDictionary::__markup_AddDeferred_1(&resource_dictionary_0, rt::boxed(<::ferroui_controls::TabViewItem as ::ferroui_base::StaticType>::TYPE), ::core::clone::Clone::clone(&deferred_323) as ::std::rc::Rc<dyn ::ferroui_base::controls::IDeferredContent>), 297, 4)?;
     ::core::result::Result::Ok(())
 }
 
@@ -51740,9 +51738,9 @@ static BUILD_CONTROLS_MACOSCONTROLS_XAML_DEFERRED_595_THEME: rt::ControlThemeTab
 
 /// The template bindings of a run of `Controls/MacOSControls.xaml`, bound in order by `rt::bind_template_bindings` (#568).
 static BUILD_CONTROLS_MACOSCONTROLS_XAML_BINDINGS_519: &[rt::TemplateBindingRow] = &[
-    rt::TemplateBindingRow { target: build_controls_macoscontrols_xaml_property_25, source: build_controls_macoscontrols_xaml_property_4, line: 80, position: 17 },
-    rt::TemplateBindingRow { target: build_controls_macoscontrols_xaml_property_0, source: build_controls_macoscontrols_xaml_property_26, line: 81, position: 17 },
-    rt::TemplateBindingRow { target: build_controls_macoscontrols_xaml_property_27, source: build_controls_macoscontrols_xaml_property_28, line: 82, position: 17 },
+    rt::TemplateBindingRow { target: build_controls_macoscontrols_xaml_property_25, source: build_controls_macoscontrols_xaml_property_4, line: 79, position: 17 },
+    rt::TemplateBindingRow { target: build_controls_macoscontrols_xaml_property_0, source: build_controls_macoscontrols_xaml_property_26, line: 80, position: 17 },
+    rt::TemplateBindingRow { target: build_controls_macoscontrols_xaml_property_27, source: build_controls_macoscontrols_xaml_property_28, line: 81, position: 17 },
 ];
 
 /// The control theme built by `build_controls_macoscontrols_xaml_deferred_596`, interpreted by `rt::build_control_theme` (#568).
@@ -51750,15 +51748,15 @@ static BUILD_CONTROLS_MACOSCONTROLS_XAML_DEFERRED_596_THEME: rt::ControlThemeTab
     parent: true,
     members: &[
         rt::StyleMember::TargetType(<::ferroui_controls::ScrollViewer as ::ferroui_base::StaticType>::TYPE),
-        rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_macoscontrols_xaml_property_9, form: rt::SetterForm::Parented, value: rt::ThemeValue::Template(rt::ThemeTemplate { target_type: ::core::option::Option::None, content_type: <::ferroui_controls::Control as ::ferroui_base::StaticType>::TYPE, build: build_controls_macoscontrols_xaml_deferred_597, parent: true, line: 78, position: 10 }) }),
+        rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_macoscontrols_xaml_property_9, form: rt::SetterForm::Parented, value: rt::ThemeValue::Template(rt::ThemeTemplate { target_type: ::core::option::Option::None, content_type: <::ferroui_controls::Control as ::ferroui_base::StaticType>::TYPE, build: build_controls_macoscontrols_xaml_deferred_597, parent: true, line: 77, position: 10 }) }),
     ],
 };
 
 /// The template bindings of a run of `Controls/MacOSControls.xaml`, bound in order by `rt::bind_template_bindings` (#568).
 static BUILD_CONTROLS_MACOSCONTROLS_XAML_BINDINGS_520: &[rt::TemplateBindingRow] = &[
-    rt::TemplateBindingRow { target: build_controls_macoscontrols_xaml_property_35, source: build_controls_macoscontrols_xaml_property_26, line: 221, position: 29 },
-    rt::TemplateBindingRow { target: build_controls_macoscontrols_xaml_property_36, source: build_controls_macoscontrols_xaml_property_28, line: 222, position: 29 },
-    rt::TemplateBindingRow { target: build_controls_macoscontrols_xaml_property_37, source: build_controls_macoscontrols_xaml_property_29, line: 223, position: 29 },
+    rt::TemplateBindingRow { target: build_controls_macoscontrols_xaml_property_35, source: build_controls_macoscontrols_xaml_property_26, line: 220, position: 29 },
+    rt::TemplateBindingRow { target: build_controls_macoscontrols_xaml_property_36, source: build_controls_macoscontrols_xaml_property_28, line: 221, position: 29 },
+    rt::TemplateBindingRow { target: build_controls_macoscontrols_xaml_property_37, source: build_controls_macoscontrols_xaml_property_29, line: 222, position: 29 },
 ];
 
 /// A selector chain of `Controls/MacOSControls.xaml`, built by `rt::build_selector` (#568).
@@ -51776,11 +51774,11 @@ static BUILD_CONTROLS_MACOSCONTROLS_XAML_DEFERRED_598_THEME: rt::ControlThemeTab
         rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_macoscontrols_xaml_property_19, form: rt::SetterForm::Plain, value: rt::ThemeValue::Dynamic("TabViewHeaderPadding") }),
         rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_macoscontrols_xaml_property_30, form: rt::SetterForm::Plain, value: rt::ThemeValue::Bool(false) }),
         rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_macoscontrols_xaml_property_4, form: rt::SetterForm::Plain, value: rt::ThemeValue::Dynamic("TabViewBackground") }),
-        rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_macoscontrols_xaml_property_9, form: rt::SetterForm::Parented, value: rt::ThemeValue::Template(rt::ThemeTemplate { target_type: ::core::option::Option::None, content_type: <::ferroui_controls::Control as ::ferroui_base::StaticType>::TYPE, build: build_controls_macoscontrols_xaml_deferred_599, parent: true, line: 168, position: 10 }) }),
+        rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_macoscontrols_xaml_property_9, form: rt::SetterForm::Parented, value: rt::ThemeValue::Template(rt::ThemeTemplate { target_type: ::core::option::Option::None, content_type: <::ferroui_controls::Control as ::ferroui_base::StaticType>::TYPE, build: build_controls_macoscontrols_xaml_deferred_599, parent: true, line: 167, position: 10 }) }),
         rt::StyleMember::Style {
             parent: false,
             selector: ::core::option::Option::Some(BUILD_CONTROLS_MACOSCONTROLS_XAML_SELECTOR_619),
-            line: 229,
+            line: 228,
             position: 6,
             members: &[
                 rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_macoscontrols_xaml_property_212, form: rt::SetterForm::Plain, value: rt::ThemeValue::Int(4_i32) }),
@@ -51789,7 +51787,7 @@ static BUILD_CONTROLS_MACOSCONTROLS_XAML_DEFERRED_598_THEME: rt::ControlThemeTab
         rt::StyleMember::Style {
             parent: false,
             selector: ::core::option::Option::Some(BUILD_CONTROLS_MACOSCONTROLS_XAML_SELECTOR_620),
-            line: 232,
+            line: 231,
             position: 6,
             members: &[
                 rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_macoscontrols_xaml_property_55, form: rt::SetterForm::Plain, value: rt::ThemeValue::Bool(false) }),
@@ -51805,18 +51803,18 @@ fn build_controls_macoscontrols_xaml_deferred_598_value_0() -> ::ferroui_base::m
 
 /// The template bindings of a run of `Controls/MacOSControls.xaml`, bound in order by `rt::bind_template_bindings` (#568).
 static BUILD_CONTROLS_MACOSCONTROLS_XAML_BINDINGS_521: &[rt::TemplateBindingRow] = &[
-    rt::TemplateBindingRow { target: build_controls_macoscontrols_xaml_property_0, source: build_controls_macoscontrols_xaml_property_26, line: 253, position: 17 },
-    rt::TemplateBindingRow { target: build_controls_macoscontrols_xaml_property_25, source: build_controls_macoscontrols_xaml_property_4, line: 254, position: 17 },
-    rt::TemplateBindingRow { target: build_controls_macoscontrols_xaml_property_27, source: build_controls_macoscontrols_xaml_property_28, line: 255, position: 17 },
-    rt::TemplateBindingRow { target: build_controls_macoscontrols_xaml_property_1, source: build_controls_macoscontrols_xaml_property_29, line: 256, position: 17 },
+    rt::TemplateBindingRow { target: build_controls_macoscontrols_xaml_property_0, source: build_controls_macoscontrols_xaml_property_26, line: 252, position: 17 },
+    rt::TemplateBindingRow { target: build_controls_macoscontrols_xaml_property_25, source: build_controls_macoscontrols_xaml_property_4, line: 253, position: 17 },
+    rt::TemplateBindingRow { target: build_controls_macoscontrols_xaml_property_27, source: build_controls_macoscontrols_xaml_property_28, line: 254, position: 17 },
+    rt::TemplateBindingRow { target: build_controls_macoscontrols_xaml_property_1, source: build_controls_macoscontrols_xaml_property_29, line: 255, position: 17 },
 ];
 
 /// The template bindings of a run of `Controls/MacOSControls.xaml`, bound in order by `rt::bind_template_bindings` (#568).
 static BUILD_CONTROLS_MACOSCONTROLS_XAML_BINDINGS_522: &[rt::TemplateBindingRow] = &[
-    rt::TemplateBindingRow { target: build_controls_macoscontrols_xaml_property_77, source: build_controls_macoscontrols_xaml_property_77, line: 260, position: 25 },
-    rt::TemplateBindingRow { target: build_controls_macoscontrols_xaml_property_78, source: build_controls_macoscontrols_xaml_property_78, line: 261, position: 25 },
-    rt::TemplateBindingRow { target: build_controls_macoscontrols_xaml_property_103, source: build_controls_macoscontrols_xaml_property_103, line: 262, position: 25 },
-    rt::TemplateBindingRow { target: build_controls_macoscontrols_xaml_property_194, source: build_controls_macoscontrols_xaml_property_194, line: 263, position: 25 },
+    rt::TemplateBindingRow { target: build_controls_macoscontrols_xaml_property_77, source: build_controls_macoscontrols_xaml_property_77, line: 259, position: 25 },
+    rt::TemplateBindingRow { target: build_controls_macoscontrols_xaml_property_78, source: build_controls_macoscontrols_xaml_property_78, line: 260, position: 25 },
+    rt::TemplateBindingRow { target: build_controls_macoscontrols_xaml_property_103, source: build_controls_macoscontrols_xaml_property_103, line: 261, position: 25 },
+    rt::TemplateBindingRow { target: build_controls_macoscontrols_xaml_property_194, source: build_controls_macoscontrols_xaml_property_194, line: 262, position: 25 },
 ];
 
 /// A selector chain of `Controls/MacOSControls.xaml`, built by `rt::build_selector` (#568).
@@ -51839,11 +51837,11 @@ static BUILD_CONTROLS_MACOSCONTROLS_XAML_DEFERRED_600_THEME: rt::ControlThemeTab
         rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_macoscontrols_xaml_property_103, form: rt::SetterForm::Plain, value: rt::ThemeValue::Bool(false) }),
         rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_macoscontrols_xaml_property_194, form: rt::SetterForm::Plain, value: rt::ThemeValue::Bool(true) }),
         rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_macoscontrols_xaml_property_71, form: rt::SetterForm::Created, value: rt::ThemeValue::Computed(build_controls_macoscontrols_xaml_deferred_600_value_4) }),
-        rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_macoscontrols_xaml_property_9, form: rt::SetterForm::Parented, value: rt::ThemeValue::Template(rt::ThemeTemplate { target_type: ::core::option::Option::None, content_type: <::ferroui_controls::Control as ::ferroui_base::StaticType>::TYPE, build: build_controls_macoscontrols_xaml_deferred_602, parent: true, line: 253, position: 10 }) }),
+        rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_macoscontrols_xaml_property_9, form: rt::SetterForm::Parented, value: rt::ThemeValue::Template(rt::ThemeTemplate { target_type: ::core::option::Option::None, content_type: <::ferroui_controls::Control as ::ferroui_base::StaticType>::TYPE, build: build_controls_macoscontrols_xaml_deferred_602, parent: true, line: 252, position: 10 }) }),
         rt::StyleMember::Style {
             parent: false,
             selector: ::core::option::Option::Some(BUILD_CONTROLS_MACOSCONTROLS_XAML_SELECTOR_621),
-            line: 290,
+            line: 289,
             position: 6,
             members: &[
                 rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_macoscontrols_xaml_property_58, form: rt::SetterForm::Plain, value: rt::ThemeValue::Double(2.0_f64) }),
@@ -51852,7 +51850,7 @@ static BUILD_CONTROLS_MACOSCONTROLS_XAML_DEFERRED_600_THEME: rt::ControlThemeTab
         rt::StyleMember::Style {
             parent: false,
             selector: ::core::option::Option::Some(BUILD_CONTROLS_MACOSCONTROLS_XAML_SELECTOR_622),
-            line: 293,
+            line: 292,
             position: 6,
             members: &[
                 rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_macoscontrols_xaml_property_58, form: rt::SetterForm::Plain, value: rt::ThemeValue::Double(2.0_f64) }),
@@ -51886,16 +51884,16 @@ fn build_controls_macoscontrols_xaml_deferred_600_value_4(
     context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
     let items_panel_template_0 = ::ferroui_markup_xaml::templates::ItemsPanelTemplate::__markup_new_0();
-    let deferred_0 = rt::defer(rt::class_handle(<::ferroui_controls::Control as ::ferroui_base::StaticType>::TYPE), &context, build_controls_macoscontrols_xaml_deferred_601, 248, 10)?;
+    let deferred_0 = rt::defer(rt::class_handle(<::ferroui_controls::Control as ::ferroui_base::StaticType>::TYPE), &context, build_controls_macoscontrols_xaml_deferred_601, 247, 10)?;
     ::ferroui_markup_xaml::templates::ItemsPanelTemplate::__markup_set_Content(&items_panel_template_0, rt::to_object(::core::clone::Clone::clone(&deferred_0)));
     ::core::result::Result::Ok(rt::to_object(::core::clone::Clone::clone(&items_panel_template_0)))
 }
 
 /// The template bindings of a run of `Controls/MacOSControls.xaml`, bound in order by `rt::bind_template_bindings` (#568).
 static BUILD_CONTROLS_MACOSCONTROLS_XAML_BINDINGS_523: &[rt::TemplateBindingRow] = &[
-    rt::TemplateBindingRow { target: build_controls_macoscontrols_xaml_property_25, source: build_controls_macoscontrols_xaml_property_4, line: 353, position: 21 },
-    rt::TemplateBindingRow { target: build_controls_macoscontrols_xaml_property_0, source: build_controls_macoscontrols_xaml_property_26, line: 354, position: 21 },
-    rt::TemplateBindingRow { target: build_controls_macoscontrols_xaml_property_27, source: build_controls_macoscontrols_xaml_property_28, line: 355, position: 21 },
+    rt::TemplateBindingRow { target: build_controls_macoscontrols_xaml_property_25, source: build_controls_macoscontrols_xaml_property_4, line: 352, position: 21 },
+    rt::TemplateBindingRow { target: build_controls_macoscontrols_xaml_property_0, source: build_controls_macoscontrols_xaml_property_26, line: 353, position: 21 },
+    rt::TemplateBindingRow { target: build_controls_macoscontrols_xaml_property_27, source: build_controls_macoscontrols_xaml_property_28, line: 354, position: 21 },
 ];
 
 /// A property definition of the tables of `Controls/MacOSControls.xaml` (#568).
@@ -51905,29 +51903,29 @@ fn build_controls_macoscontrols_xaml_property_333() -> &'static ::ferroui_base::
 
 /// The template bindings of a run of `Controls/MacOSControls.xaml`, bound in order by `rt::bind_template_bindings` (#568).
 static BUILD_CONTROLS_MACOSCONTROLS_XAML_BINDINGS_524: &[rt::TemplateBindingRow] = &[
-    rt::TemplateBindingRow { target: build_controls_macoscontrols_xaml_property_48, source: build_controls_macoscontrols_xaml_property_21, line: 373, position: 35 },
-    rt::TemplateBindingRow { target: build_controls_macoscontrols_xaml_property_57, source: build_controls_macoscontrols_xaml_property_23, line: 374, position: 35 },
-    rt::TemplateBindingRow { target: build_controls_macoscontrols_xaml_property_11, source: build_controls_macoscontrols_xaml_property_333, line: 375, position: 35 },
-    rt::TemplateBindingRow { target: build_controls_macoscontrols_xaml_property_56, source: build_controls_macoscontrols_xaml_property_13, line: 376, position: 35 },
+    rt::TemplateBindingRow { target: build_controls_macoscontrols_xaml_property_48, source: build_controls_macoscontrols_xaml_property_21, line: 372, position: 35 },
+    rt::TemplateBindingRow { target: build_controls_macoscontrols_xaml_property_57, source: build_controls_macoscontrols_xaml_property_23, line: 373, position: 35 },
+    rt::TemplateBindingRow { target: build_controls_macoscontrols_xaml_property_11, source: build_controls_macoscontrols_xaml_property_333, line: 374, position: 35 },
+    rt::TemplateBindingRow { target: build_controls_macoscontrols_xaml_property_56, source: build_controls_macoscontrols_xaml_property_13, line: 375, position: 35 },
 ];
 
 /// The dynamic resources of a run of `Controls/MacOSControls.xaml`, bound in order by `rt::bind_dynamic_resources` (#568).
 static BUILD_CONTROLS_MACOSCONTROLS_XAML_RESOURCES_525: &[rt::DynamicResourceRow] = &[
-    rt::DynamicResourceRow { property: build_controls_macoscontrols_xaml_property_25, key: "TabViewItemSeparator", line: 347, position: 21 },
-    rt::DynamicResourceRow { property: build_controls_macoscontrols_xaml_property_18, key: "TabViewItemSeparatorMargin", line: 348, position: 21 },
+    rt::DynamicResourceRow { property: build_controls_macoscontrols_xaml_property_25, key: "TabViewItemSeparator", line: 346, position: 21 },
+    rt::DynamicResourceRow { property: build_controls_macoscontrols_xaml_property_18, key: "TabViewItemSeparatorMargin", line: 347, position: 21 },
 ];
 
 /// The dynamic resources of a run of `Controls/MacOSControls.xaml`, bound in order by `rt::bind_dynamic_resources` (#568).
 static BUILD_CONTROLS_MACOSCONTROLS_XAML_RESOURCES_526: &[rt::DynamicResourceRow] = &[
-    rt::DynamicResourceRow { property: build_controls_macoscontrols_xaml_property_82, key: "TabViewItemHeaderIconSize", line: 361, position: 28 },
-    rt::DynamicResourceRow { property: build_controls_macoscontrols_xaml_property_83, key: "TabViewItemHeaderIconSize", line: 362, position: 28 },
-    rt::DynamicResourceRow { property: build_controls_macoscontrols_xaml_property_18, key: "TabViewItemHeaderIconMargin", line: 363, position: 28 },
+    rt::DynamicResourceRow { property: build_controls_macoscontrols_xaml_property_82, key: "TabViewItemHeaderIconSize", line: 360, position: 28 },
+    rt::DynamicResourceRow { property: build_controls_macoscontrols_xaml_property_83, key: "TabViewItemHeaderIconSize", line: 361, position: 28 },
+    rt::DynamicResourceRow { property: build_controls_macoscontrols_xaml_property_18, key: "TabViewItemHeaderIconMargin", line: 362, position: 28 },
 ];
 
 /// The dynamic resources of a run of `Controls/MacOSControls.xaml`, bound in order by `rt::bind_dynamic_resources` (#568).
 static BUILD_CONTROLS_MACOSCONTROLS_XAML_RESOURCES_527: &[rt::DynamicResourceRow] = &[
-    rt::DynamicResourceRow { property: build_controls_macoscontrols_xaml_property_196, key: "TabViewItemHeaderFontSize", line: 377, position: 35 },
-    rt::DynamicResourceRow { property: build_controls_macoscontrols_xaml_property_41, key: "TabViewItemHeaderForeground", line: 378, position: 35 },
+    rt::DynamicResourceRow { property: build_controls_macoscontrols_xaml_property_196, key: "TabViewItemHeaderFontSize", line: 376, position: 35 },
+    rt::DynamicResourceRow { property: build_controls_macoscontrols_xaml_property_41, key: "TabViewItemHeaderForeground", line: 377, position: 35 },
 ];
 
 /// A selector chain of `Controls/MacOSControls.xaml`, built by `rt::build_selector` (#568).
@@ -51989,17 +51987,17 @@ static BUILD_CONTROLS_MACOSCONTROLS_XAML_DEFERRED_603_THEME: rt::ControlThemeTab
         rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_macoscontrols_xaml_property_29, form: rt::SetterForm::Plain, value: rt::ThemeValue::Dynamic("OverlayCornerRadius") }),
         rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_macoscontrols_xaml_property_28, form: rt::SetterForm::Plain, value: rt::ThemeValue::Dynamic("TabViewItemBorderThickness") }),
         rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_macoscontrols_xaml_property_26, form: rt::SetterForm::Plain, value: rt::ThemeValue::Dynamic("TabViewItemBorderBrush") }),
-        rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_macoscontrols_xaml_property_9, form: rt::SetterForm::Parented, value: rt::ThemeValue::Template(rt::ThemeTemplate { target_type: ::core::option::Option::None, content_type: <::ferroui_controls::Control as ::ferroui_base::StaticType>::TYPE, build: build_controls_macoscontrols_xaml_deferred_604, parent: true, line: 309, position: 10 }) }),
+        rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_macoscontrols_xaml_property_9, form: rt::SetterForm::Parented, value: rt::ThemeValue::Template(rt::ThemeTemplate { target_type: ::core::option::Option::None, content_type: <::ferroui_controls::Control as ::ferroui_base::StaticType>::TYPE, build: build_controls_macoscontrols_xaml_deferred_604, parent: true, line: 308, position: 10 }) }),
         rt::StyleMember::Style {
             parent: true,
             selector: ::core::option::Option::Some(BUILD_CONTROLS_MACOSCONTROLS_XAML_SELECTOR_0),
-            line: 398,
+            line: 397,
             position: 6,
             members: &[
                 rt::StyleMember::Style {
                     parent: true,
                     selector: ::core::option::Option::Some(BUILD_CONTROLS_MACOSCONTROLS_XAML_SELECTOR_623),
-                    line: 399,
+                    line: 398,
                     position: 8,
                     members: &[
                         rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_macoscontrols_xaml_property_25, form: rt::SetterForm::Plain, value: rt::ThemeValue::Dynamic("TabViewItemHeaderBackgroundPointerOver") }),
@@ -52008,7 +52006,7 @@ static BUILD_CONTROLS_MACOSCONTROLS_XAML_DEFERRED_603_THEME: rt::ControlThemeTab
                 rt::StyleMember::Style {
                     parent: true,
                     selector: ::core::option::Option::Some(BUILD_CONTROLS_MACOSCONTROLS_XAML_SELECTOR_624),
-                    line: 402,
+                    line: 401,
                     position: 8,
                     members: &[
                         rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_macoscontrols_xaml_property_41, form: rt::SetterForm::Plain, value: rt::ThemeValue::Dynamic("TabViewItemHeaderForegroundPointerOver") }),
@@ -52017,7 +52015,7 @@ static BUILD_CONTROLS_MACOSCONTROLS_XAML_DEFERRED_603_THEME: rt::ControlThemeTab
                 rt::StyleMember::Style {
                     parent: true,
                     selector: ::core::option::Option::Some(BUILD_CONTROLS_MACOSCONTROLS_XAML_SELECTOR_625),
-                    line: 405,
+                    line: 404,
                     position: 8,
                     members: &[
                         rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_macoscontrols_xaml_property_41, form: rt::SetterForm::Plain, value: rt::ThemeValue::Dynamic("TabViewItemIconForegroundPointerOver") }),
@@ -52026,7 +52024,7 @@ static BUILD_CONTROLS_MACOSCONTROLS_XAML_DEFERRED_603_THEME: rt::ControlThemeTab
                 rt::StyleMember::Style {
                     parent: true,
                     selector: ::core::option::Option::Some(BUILD_CONTROLS_MACOSCONTROLS_XAML_SELECTOR_626),
-                    line: 408,
+                    line: 407,
                     position: 8,
                     members: &[
                         rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_macoscontrols_xaml_property_4, form: rt::SetterForm::Plain, value: rt::ThemeValue::Dynamic("TabViewItemHeaderPointerOverCloseButtonBackground") }),
@@ -52036,7 +52034,7 @@ static BUILD_CONTROLS_MACOSCONTROLS_XAML_DEFERRED_603_THEME: rt::ControlThemeTab
                 rt::StyleMember::Style {
                     parent: false,
                     selector: ::core::option::Option::Some(BUILD_CONTROLS_MACOSCONTROLS_XAML_SELECTOR_627),
-                    line: 412,
+                    line: 411,
                     position: 8,
                     members: &[
                         rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_macoscontrols_xaml_property_31, form: rt::SetterForm::Plain, value: rt::ThemeValue::Double(0.0_f64) }),
@@ -52047,13 +52045,13 @@ static BUILD_CONTROLS_MACOSCONTROLS_XAML_DEFERRED_603_THEME: rt::ControlThemeTab
         rt::StyleMember::Style {
             parent: true,
             selector: ::core::option::Option::Some(BUILD_CONTROLS_MACOSCONTROLS_XAML_SELECTOR_3),
-            line: 417,
+            line: 416,
             position: 6,
             members: &[
                 rt::StyleMember::Style {
                     parent: true,
                     selector: ::core::option::Option::Some(BUILD_CONTROLS_MACOSCONTROLS_XAML_SELECTOR_623),
-                    line: 418,
+                    line: 417,
                     position: 8,
                     members: &[
                         rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_macoscontrols_xaml_property_25, form: rt::SetterForm::Plain, value: rt::ThemeValue::Dynamic("TabViewItemHeaderBackgroundPressed") }),
@@ -52062,7 +52060,7 @@ static BUILD_CONTROLS_MACOSCONTROLS_XAML_DEFERRED_603_THEME: rt::ControlThemeTab
                 rt::StyleMember::Style {
                     parent: true,
                     selector: ::core::option::Option::Some(BUILD_CONTROLS_MACOSCONTROLS_XAML_SELECTOR_624),
-                    line: 421,
+                    line: 420,
                     position: 8,
                     members: &[
                         rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_macoscontrols_xaml_property_41, form: rt::SetterForm::Plain, value: rt::ThemeValue::Dynamic("TabViewItemHeaderForegroundPressed") }),
@@ -52071,7 +52069,7 @@ static BUILD_CONTROLS_MACOSCONTROLS_XAML_DEFERRED_603_THEME: rt::ControlThemeTab
                 rt::StyleMember::Style {
                     parent: true,
                     selector: ::core::option::Option::Some(BUILD_CONTROLS_MACOSCONTROLS_XAML_SELECTOR_625),
-                    line: 424,
+                    line: 423,
                     position: 8,
                     members: &[
                         rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_macoscontrols_xaml_property_41, form: rt::SetterForm::Plain, value: rt::ThemeValue::Dynamic("TabViewItemIconForegroundPressed") }),
@@ -52080,7 +52078,7 @@ static BUILD_CONTROLS_MACOSCONTROLS_XAML_DEFERRED_603_THEME: rt::ControlThemeTab
                 rt::StyleMember::Style {
                     parent: true,
                     selector: ::core::option::Option::Some(BUILD_CONTROLS_MACOSCONTROLS_XAML_SELECTOR_626),
-                    line: 427,
+                    line: 426,
                     position: 8,
                     members: &[
                         rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_macoscontrols_xaml_property_4, form: rt::SetterForm::Plain, value: rt::ThemeValue::Dynamic("TabViewItemHeaderPressedCloseButtonBackground") }),
@@ -52090,7 +52088,7 @@ static BUILD_CONTROLS_MACOSCONTROLS_XAML_DEFERRED_603_THEME: rt::ControlThemeTab
                 rt::StyleMember::Style {
                     parent: false,
                     selector: ::core::option::Option::Some(BUILD_CONTROLS_MACOSCONTROLS_XAML_SELECTOR_627),
-                    line: 431,
+                    line: 430,
                     position: 8,
                     members: &[
                         rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_macoscontrols_xaml_property_31, form: rt::SetterForm::Plain, value: rt::ThemeValue::Double(0.0_f64) }),
@@ -52101,14 +52099,14 @@ static BUILD_CONTROLS_MACOSCONTROLS_XAML_DEFERRED_603_THEME: rt::ControlThemeTab
         rt::StyleMember::Style {
             parent: true,
             selector: ::core::option::Option::Some(BUILD_CONTROLS_MACOSCONTROLS_XAML_SELECTOR_15),
-            line: 436,
+            line: 435,
             position: 6,
             members: &[
                 rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_macoscontrols_xaml_property_334, form: rt::SetterForm::Plain, value: rt::ThemeValue::Int(20_i32) }),
                 rt::StyleMember::Style {
                     parent: false,
                     selector: ::core::option::Option::Some(BUILD_CONTROLS_MACOSCONTROLS_XAML_SELECTOR_628),
-                    line: 439,
+                    line: 438,
                     position: 8,
                     members: &[
                         rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_macoscontrols_xaml_property_55, form: rt::SetterForm::Plain, value: rt::ThemeValue::Bool(false) }),
@@ -52117,7 +52115,7 @@ static BUILD_CONTROLS_MACOSCONTROLS_XAML_DEFERRED_603_THEME: rt::ControlThemeTab
                 rt::StyleMember::Style {
                     parent: false,
                     selector: ::core::option::Option::Some(BUILD_CONTROLS_MACOSCONTROLS_XAML_SELECTOR_629),
-                    line: 442,
+                    line: 441,
                     position: 8,
                     members: &[
                         rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_macoscontrols_xaml_property_55, form: rt::SetterForm::Plain, value: rt::ThemeValue::Bool(true) }),
@@ -52126,7 +52124,7 @@ static BUILD_CONTROLS_MACOSCONTROLS_XAML_DEFERRED_603_THEME: rt::ControlThemeTab
                 rt::StyleMember::Style {
                     parent: true,
                     selector: ::core::option::Option::Some(BUILD_CONTROLS_MACOSCONTROLS_XAML_SELECTOR_623),
-                    line: 445,
+                    line: 444,
                     position: 8,
                     members: &[
                         rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_macoscontrols_xaml_property_25, form: rt::SetterForm::Plain, value: rt::ThemeValue::Dynamic("TabViewItemHeaderBackground") }),
@@ -52138,7 +52136,7 @@ static BUILD_CONTROLS_MACOSCONTROLS_XAML_DEFERRED_603_THEME: rt::ControlThemeTab
                 rt::StyleMember::Style {
                     parent: true,
                     selector: ::core::option::Option::Some(BUILD_CONTROLS_MACOSCONTROLS_XAML_SELECTOR_624),
-                    line: 451,
+                    line: 450,
                     position: 8,
                     members: &[
                         rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_macoscontrols_xaml_property_41, form: rt::SetterForm::Plain, value: rt::ThemeValue::Dynamic("TabViewItemHeaderForegroundSelected") }),
@@ -52148,7 +52146,7 @@ static BUILD_CONTROLS_MACOSCONTROLS_XAML_DEFERRED_603_THEME: rt::ControlThemeTab
                 rt::StyleMember::Style {
                     parent: true,
                     selector: ::core::option::Option::Some(BUILD_CONTROLS_MACOSCONTROLS_XAML_SELECTOR_625),
-                    line: 455,
+                    line: 454,
                     position: 8,
                     members: &[
                         rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_macoscontrols_xaml_property_41, form: rt::SetterForm::Plain, value: rt::ThemeValue::Dynamic("TabViewItemIconForegroundSelected") }),
@@ -52157,7 +52155,7 @@ static BUILD_CONTROLS_MACOSCONTROLS_XAML_DEFERRED_603_THEME: rt::ControlThemeTab
                 rt::StyleMember::Style {
                     parent: true,
                     selector: ::core::option::Option::Some(BUILD_CONTROLS_MACOSCONTROLS_XAML_SELECTOR_626),
-                    line: 458,
+                    line: 457,
                     position: 8,
                     members: &[
                         rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_macoscontrols_xaml_property_4, form: rt::SetterForm::Plain, value: rt::ThemeValue::Dynamic("TabViewItemHeaderSelectedCloseButtonBackground") }),
@@ -52169,13 +52167,13 @@ static BUILD_CONTROLS_MACOSCONTROLS_XAML_DEFERRED_603_THEME: rt::ControlThemeTab
         rt::StyleMember::Style {
             parent: true,
             selector: ::core::option::Option::Some(BUILD_CONTROLS_MACOSCONTROLS_XAML_SELECTOR_6),
-            line: 465,
+            line: 464,
             position: 6,
             members: &[
                 rt::StyleMember::Style {
                     parent: true,
                     selector: ::core::option::Option::Some(BUILD_CONTROLS_MACOSCONTROLS_XAML_SELECTOR_623),
-                    line: 466,
+                    line: 465,
                     position: 8,
                     members: &[
                         rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_macoscontrols_xaml_property_25, form: rt::SetterForm::Plain, value: rt::ThemeValue::Dynamic("TabViewItemHeaderBackgroundDisabled") }),
@@ -52184,7 +52182,7 @@ static BUILD_CONTROLS_MACOSCONTROLS_XAML_DEFERRED_603_THEME: rt::ControlThemeTab
                 rt::StyleMember::Style {
                     parent: true,
                     selector: ::core::option::Option::Some(BUILD_CONTROLS_MACOSCONTROLS_XAML_SELECTOR_625),
-                    line: 469,
+                    line: 468,
                     position: 8,
                     members: &[
                         rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_macoscontrols_xaml_property_41, form: rt::SetterForm::Plain, value: rt::ThemeValue::Dynamic("TabViewButtonForegroundDisabled") }),
@@ -52193,7 +52191,7 @@ static BUILD_CONTROLS_MACOSCONTROLS_XAML_DEFERRED_603_THEME: rt::ControlThemeTab
                 rt::StyleMember::Style {
                     parent: true,
                     selector: ::core::option::Option::Some(BUILD_CONTROLS_MACOSCONTROLS_XAML_SELECTOR_624),
-                    line: 472,
+                    line: 471,
                     position: 8,
                     members: &[
                         rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_macoscontrols_xaml_property_41, form: rt::SetterForm::Plain, value: rt::ThemeValue::Dynamic("TabViewItemHeaderForegroundDisabled") }),
@@ -52202,7 +52200,7 @@ static BUILD_CONTROLS_MACOSCONTROLS_XAML_DEFERRED_603_THEME: rt::ControlThemeTab
                 rt::StyleMember::Style {
                     parent: true,
                     selector: ::core::option::Option::Some(BUILD_CONTROLS_MACOSCONTROLS_XAML_SELECTOR_626),
-                    line: 475,
+                    line: 474,
                     position: 8,
                     members: &[
                         rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_macoscontrols_xaml_property_4, form: rt::SetterForm::Plain, value: rt::ThemeValue::Dynamic("TabViewItemHeaderDisabledCloseButtonBackground") }),
@@ -52215,7 +52213,7 @@ static BUILD_CONTROLS_MACOSCONTROLS_XAML_DEFERRED_603_THEME: rt::ControlThemeTab
         rt::StyleMember::Style {
             parent: false,
             selector: ::core::option::Option::Some(BUILD_CONTROLS_MACOSCONTROLS_XAML_SELECTOR_630),
-            line: 483,
+            line: 482,
             position: 6,
             members: &[
                 rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_macoscontrols_xaml_property_55, form: rt::SetterForm::Plain, value: rt::ThemeValue::Bool(true) }),
@@ -52224,13 +52222,13 @@ static BUILD_CONTROLS_MACOSCONTROLS_XAML_DEFERRED_603_THEME: rt::ControlThemeTab
         rt::StyleMember::Style {
             parent: true,
             selector: ::core::option::Option::Some(BUILD_CONTROLS_MACOSCONTROLS_XAML_SELECTOR_631),
-            line: 487,
+            line: 486,
             position: 6,
             members: &[
                 rt::StyleMember::Style {
                     parent: false,
                     selector: ::core::option::Option::Some(BUILD_CONTROLS_MACOSCONTROLS_XAML_SELECTOR_563),
-                    line: 488,
+                    line: 487,
                     position: 8,
                     members: &[
                         rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_macoscontrols_xaml_property_18, form: rt::SetterForm::Plain, value: rt::ThemeValue::Thickness([0.0_f64, 0.0_f64, 0.0_f64, 0.0_f64]) }),
@@ -52239,7 +52237,7 @@ static BUILD_CONTROLS_MACOSCONTROLS_XAML_DEFERRED_603_THEME: rt::ControlThemeTab
                 rt::StyleMember::Style {
                     parent: false,
                     selector: ::core::option::Option::Some(BUILD_CONTROLS_MACOSCONTROLS_XAML_SELECTOR_624),
-                    line: 491,
+                    line: 490,
                     position: 8,
                     members: &[
                         rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_macoscontrols_xaml_property_55, form: rt::SetterForm::Plain, value: rt::ThemeValue::Bool(false) }),
@@ -52248,7 +52246,7 @@ static BUILD_CONTROLS_MACOSCONTROLS_XAML_DEFERRED_603_THEME: rt::ControlThemeTab
                 rt::StyleMember::Style {
                     parent: true,
                     selector: ::core::option::Option::Some(BUILD_CONTROLS_MACOSCONTROLS_XAML_SELECTOR_564),
-                    line: 494,
+                    line: 493,
                     position: 8,
                     members: &[
                         rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_macoscontrols_xaml_property_58, form: rt::SetterForm::Plain, value: rt::ThemeValue::Dynamic("TabViewItemHeaderIconSize") }),
@@ -52259,22 +52257,22 @@ static BUILD_CONTROLS_MACOSCONTROLS_XAML_DEFERRED_603_THEME: rt::ControlThemeTab
         rt::StyleMember::Style {
             parent: true,
             selector: ::core::option::Option::Some(BUILD_CONTROLS_MACOSCONTROLS_XAML_SELECTOR_632),
-            line: 499,
+            line: 498,
             position: 6,
             members: &[
                 rt::StyleMember::Style {
                     parent: true,
                     selector: ::core::option::Option::Some(BUILD_CONTROLS_MACOSCONTROLS_XAML_SELECTOR_623),
-                    line: 500,
+                    line: 499,
                     position: 8,
                     members: &[
-                        rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_macoscontrols_xaml_property_39, form: rt::SetterForm::Parented, value: rt::ThemeValue::Static { key: "TabViewItemHeaderPaddingWithoutCloseButton", line: 501, position: 36 } }),
+                        rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_macoscontrols_xaml_property_39, form: rt::SetterForm::Parented, value: rt::ThemeValue::Static { key: "TabViewItemHeaderPaddingWithoutCloseButton", line: 500, position: 36 } }),
                     ],
                 },
                 rt::StyleMember::Style {
                     parent: false,
                     selector: ::core::option::Option::Some(BUILD_CONTROLS_MACOSCONTROLS_XAML_SELECTOR_626),
-                    line: 503,
+                    line: 502,
                     position: 8,
                     members: &[
                         rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_macoscontrols_xaml_property_55, form: rt::SetterForm::Plain, value: rt::ThemeValue::Bool(false) }),
@@ -52285,7 +52283,7 @@ static BUILD_CONTROLS_MACOSCONTROLS_XAML_DEFERRED_603_THEME: rt::ControlThemeTab
         rt::StyleMember::Style {
             parent: true,
             selector: ::core::option::Option::Some(BUILD_CONTROLS_MACOSCONTROLS_XAML_SELECTOR_633),
-            line: 508,
+            line: 507,
             position: 6,
             members: &[
                 rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_macoscontrols_xaml_property_41, form: rt::SetterForm::Parented, value: rt::ThemeValue::Computed(build_controls_macoscontrols_xaml_deferred_603_value_3) }),
@@ -52294,7 +52292,7 @@ static BUILD_CONTROLS_MACOSCONTROLS_XAML_DEFERRED_603_THEME: rt::ControlThemeTab
         rt::StyleMember::Style {
             parent: false,
             selector: ::core::option::Option::Some(BUILD_CONTROLS_MACOSCONTROLS_XAML_SELECTOR_634),
-            line: 513,
+            line: 512,
             position: 6,
             members: &[
                 rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_macoscontrols_xaml_property_18, form: rt::SetterForm::Plain, value: rt::ThemeValue::Thickness([0.0_f64, 0.0_f64, 2.0_f64, 0.0_f64]) }),
@@ -52303,7 +52301,7 @@ static BUILD_CONTROLS_MACOSCONTROLS_XAML_DEFERRED_603_THEME: rt::ControlThemeTab
         rt::StyleMember::Style {
             parent: false,
             selector: ::core::option::Option::Some(BUILD_CONTROLS_MACOSCONTROLS_XAML_SELECTOR_635),
-            line: 516,
+            line: 515,
             position: 6,
             members: &[
                 rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_macoscontrols_xaml_property_18, form: rt::SetterForm::Plain, value: rt::ThemeValue::Thickness([2.0_f64, 0.0_f64, 0.0_f64, 0.0_f64]) }),
@@ -52312,7 +52310,7 @@ static BUILD_CONTROLS_MACOSCONTROLS_XAML_DEFERRED_603_THEME: rt::ControlThemeTab
         rt::StyleMember::Style {
             parent: false,
             selector: ::core::option::Option::Some(BUILD_CONTROLS_MACOSCONTROLS_XAML_SELECTOR_636),
-            line: 519,
+            line: 518,
             position: 6,
             members: &[
                 rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_macoscontrols_xaml_property_55, form: rt::SetterForm::Plain, value: rt::ThemeValue::Bool(false) }),
@@ -52335,7 +52333,7 @@ fn build_controls_macoscontrols_xaml_deferred_603_value_1() -> ::ferroui_base::m
 fn build_controls_macoscontrols_xaml_deferred_603_value_2(
     _context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
-    let value_0 = rt::invoked(::ferroui_base::media::FontWeight::__markup_parse(::std::string::String::from("SemiBold")), 453, 39)?;
+    let value_0 = rt::invoked(::ferroui_base::media::FontWeight::__markup_parse(::std::string::String::from("SemiBold")), 452, 39)?;
     ::core::result::Result::Ok(rt::to_object(::core::clone::Clone::clone(&value_0)))
 }
 
@@ -87887,135 +87885,135 @@ fn build_controls_macoscontrols_xaml_deferred_595(
     rt::build_control_theme(&context, &BUILD_CONTROLS_MACOSCONTROLS_XAML_DEFERRED_595_THEME)
 }
 
-/// Builds the deferred content at `Controls/MacOSControls.xaml(75,4)` (a template or a deferred resource).
+/// Builds the deferred content at `Controls/MacOSControls.xaml(74,4)` (a template or a deferred resource).
 fn build_controls_macoscontrols_xaml_deferred_596(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
-    let context = rt::deferred_context(service_provider, &rt::DocumentInfo { base_uri: BUILD_CONTROLS_MACOSCONTROLS_XAML_DOCUMENT.base_uri, namespaces: BUILD_CONTROLS_MACOSCONTROLS_XAML_XML_NAMESPACES_3 });
-    // Controls/MacOSControls.xaml(75,4) ControlTheme
+    let context = rt::deferred_context(service_provider, &BUILD_CONTROLS_MACOSCONTROLS_XAML_DOCUMENT);
+    // Controls/MacOSControls.xaml(74,4) ControlTheme
     rt::build_control_theme(&context, &BUILD_CONTROLS_MACOSCONTROLS_XAML_DEFERRED_596_THEME)
 }
 
-/// Builds the deferred content at `Controls/MacOSControls.xaml(78,10)` (a template or a deferred resource).
+/// Builds the deferred content at `Controls/MacOSControls.xaml(77,10)` (a template or a deferred resource).
 fn build_controls_macoscontrols_xaml_deferred_597(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
-    let context = rt::deferred_context(service_provider, &rt::DocumentInfo { base_uri: BUILD_CONTROLS_MACOSCONTROLS_XAML_DOCUMENT.base_uri, namespaces: BUILD_CONTROLS_MACOSCONTROLS_XAML_XML_NAMESPACES_3 });
+    let context = rt::deferred_context(service_provider, &BUILD_CONTROLS_MACOSCONTROLS_XAML_DOCUMENT);
     let name_scope = context.name_scope_field();
-    // Controls/MacOSControls.xaml(78,10) Border
+    // Controls/MacOSControls.xaml(77,10) Border
     let border_0 = ::ferroui_controls::Border::new();
     rt::set_intermediate_root(&context, &border_0);
     border_0.begin_init();
     rt::push_parent(&context, &border_0);
-    // Controls/MacOSControls.xaml(78,17) Name
-    rt::name_element(name_scope.as_ref(), &border_0, &border_0, "Root", 78, 17)?;
-    // Controls/MacOSControls.xaml(78,10) BackgroundSizing
+    // Controls/MacOSControls.xaml(77,17) Name
+    rt::name_element(name_scope.as_ref(), &border_0, &border_0, "Root", 77, 17)?;
+    // Controls/MacOSControls.xaml(77,10) BackgroundSizing
     let priority_0 = ::ferroui_base::data::BindingPriority::Template;
     border_0.set_value_with_priority(::ferroui_controls::Border::background_sizing_property(), ::ferroui_base::media::BackgroundSizing::InnerBorderEdge, priority_0);
-    // Controls/MacOSControls.xaml(80,17) Background
+    // Controls/MacOSControls.xaml(79,17) Background
     rt::bind_template_bindings(border_0.upcast_ref::<::ferroui_base::FerroObject>(), BUILD_CONTROLS_MACOSCONTROLS_XAML_BINDINGS_519)?;
-    // Controls/MacOSControls.xaml(83,12) Child
-    // Controls/MacOSControls.xaml(83,12) Grid
+    // Controls/MacOSControls.xaml(82,12) Child
+    // Controls/MacOSControls.xaml(82,12) Grid
     let grid_0 = ::ferroui_controls::Grid::new();
     grid_0.begin_init();
     border_0.set_value(::ferroui_controls::Decorator::child_property(), ::core::option::Option::Some(::core::clone::Clone::clone(&grid_0).upcast::<::ferroui_controls::Control>()));
     rt::push_parent(&context, &grid_0);
-    // Controls/MacOSControls.xaml(83,12) ColumnDefinitions
+    // Controls/MacOSControls.xaml(82,12) ColumnDefinitions
     let column_definitions_0 = ::ferroui_controls::ColumnDefinitions::__markup_new_0();
-    rt::invoked(<::ferroui_controls::FerroListOf<::ferroui_base::Ref<::ferroui_controls::ColumnDefinition>>>::__markup_set_Capacity(&column_definitions_0, 3_i32), 83, 17)?;
-    // Controls/MacOSControls.xaml(83,17) ColumnDefinition
+    rt::invoked(<::ferroui_controls::FerroListOf<::ferroui_base::Ref<::ferroui_controls::ColumnDefinition>>>::__markup_set_Capacity(&column_definitions_0, 3_i32), 82, 17)?;
+    // Controls/MacOSControls.xaml(82,17) ColumnDefinition
     let column_definition_0 = ::ferroui_controls::ColumnDefinition::__markup_new_1(::ferroui_controls::GridLength::__markup_new_2(0.0_f64, ::ferroui_controls::GridUnitType::Auto));
     ::ferroui_controls::ColumnDefinitions::__markup_Add_0(&column_definitions_0, ::core::clone::Clone::clone(&column_definition_0));
-    // Controls/MacOSControls.xaml(83,17) ColumnDefinition
+    // Controls/MacOSControls.xaml(82,17) ColumnDefinition
     let column_definition_1 = ::ferroui_controls::ColumnDefinition::__markup_new_1(::ferroui_controls::GridLength::__markup_new_2(1.0_f64, ::ferroui_controls::GridUnitType::Star));
     ::ferroui_controls::ColumnDefinitions::__markup_Add_0(&column_definitions_0, ::core::clone::Clone::clone(&column_definition_1));
-    // Controls/MacOSControls.xaml(83,17) ColumnDefinition
+    // Controls/MacOSControls.xaml(82,17) ColumnDefinition
     let column_definition_2 = ::ferroui_controls::ColumnDefinition::__markup_new_1(::ferroui_controls::GridLength::__markup_new_2(0.0_f64, ::ferroui_controls::GridUnitType::Auto));
     ::ferroui_controls::ColumnDefinitions::__markup_Add_0(&column_definitions_0, ::core::clone::Clone::clone(&column_definition_2));
     ::ferroui_controls::Grid::__markup_set_ColumnDefinitions(&grid_0, ::core::clone::Clone::clone(&column_definitions_0));
-    // Controls/MacOSControls.xaml(84,14) Children
+    // Controls/MacOSControls.xaml(83,14) Children
     let children_collection_0 = ::ferroui_controls::Panel::__markup_get_Children(grid_0.upcast_ref::<::ferroui_controls::Panel>());
-    // Controls/MacOSControls.xaml(84,14) Border
+    // Controls/MacOSControls.xaml(83,14) Border
     let border_1 = ::ferroui_controls::Border::new();
     border_1.begin_init();
     ::ferroui_controls::Controls::__markup_Add_0(&children_collection_0, ::core::clone::Clone::clone(&border_1).upcast::<::ferroui_controls::Control>());
     rt::push_parent(&context, &border_1);
-    // Controls/MacOSControls.xaml(84,21) Name
-    rt::name_element(name_scope.as_ref(), &border_1, &border_1, "LeftBottomBorderLine", 84, 21)?;
-    // Controls/MacOSControls.xaml(84,14) MinWidth
+    // Controls/MacOSControls.xaml(83,21) Name
+    rt::name_element(name_scope.as_ref(), &border_1, &border_1, "LeftBottomBorderLine", 83, 21)?;
+    // Controls/MacOSControls.xaml(83,14) MinWidth
     let priority_1 = ::ferroui_base::data::BindingPriority::Template;
     border_1.set_value_with_priority(::ferroui_base::layout::Layoutable::min_width_property(), 2.0_f64, priority_1);
-    // Controls/MacOSControls.xaml(86,21) Background
-    rt::bind_dynamic_resource(&context, border_1.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_controls::Border::background_property(), "TabViewBorderBrush", 86, 21)?;
-    // Controls/MacOSControls.xaml(84,14) Height
+    // Controls/MacOSControls.xaml(85,21) Background
+    rt::bind_dynamic_resource(&context, border_1.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_controls::Border::background_property(), "TabViewBorderBrush", 85, 21)?;
+    // Controls/MacOSControls.xaml(83,14) Height
     let priority_2 = ::ferroui_base::data::BindingPriority::Template;
     border_1.set_value_with_priority(::ferroui_base::layout::Layoutable::height_property(), 1.0_f64, priority_2);
-    // Controls/MacOSControls.xaml(84,14) VerticalAlignment
+    // Controls/MacOSControls.xaml(83,14) VerticalAlignment
     let priority_3 = ::ferroui_base::data::BindingPriority::Template;
     border_1.set_value_with_priority(::ferroui_base::layout::Layoutable::vertical_alignment_property(), ::ferroui_base::layout::VerticalAlignment::Bottom, priority_3);
-    rt::pop_parent_end_init(&context, &border_1, 84, 14)?;
-    // Controls/MacOSControls.xaml(89,14) Children
+    rt::pop_parent_end_init(&context, &border_1, 83, 14)?;
+    // Controls/MacOSControls.xaml(88,14) Children
     let children_collection_1 = ::ferroui_controls::Panel::__markup_get_Children(grid_0.upcast_ref::<::ferroui_controls::Panel>());
-    // Controls/MacOSControls.xaml(89,14) Border
+    // Controls/MacOSControls.xaml(88,14) Border
     let border_2 = ::ferroui_controls::Border::new();
     border_2.begin_init();
     ::ferroui_controls::Controls::__markup_Add_0(&children_collection_1, ::core::clone::Clone::clone(&border_2).upcast::<::ferroui_controls::Control>());
     rt::push_parent(&context, &border_2);
-    // Controls/MacOSControls.xaml(89,21) Name
-    rt::name_element(name_scope.as_ref(), &border_2, &border_2, "RightBottomBorderLine", 89, 21)?;
-    // Controls/MacOSControls.xaml(89,14) Column
+    // Controls/MacOSControls.xaml(88,21) Name
+    rt::name_element(name_scope.as_ref(), &border_2, &border_2, "RightBottomBorderLine", 88, 21)?;
+    // Controls/MacOSControls.xaml(88,14) Column
     let priority_4 = ::ferroui_base::data::BindingPriority::Template;
     border_2.set_value_with_priority(::ferroui_controls::Grid::column_property(), 2_i32, priority_4);
-    // Controls/MacOSControls.xaml(91,21) Background
-    rt::bind_dynamic_resource(&context, border_2.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_controls::Border::background_property(), "TabViewBorderBrush", 91, 21)?;
-    // Controls/MacOSControls.xaml(89,14) Height
+    // Controls/MacOSControls.xaml(90,21) Background
+    rt::bind_dynamic_resource(&context, border_2.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_controls::Border::background_property(), "TabViewBorderBrush", 90, 21)?;
+    // Controls/MacOSControls.xaml(88,14) Height
     let priority_5 = ::ferroui_base::data::BindingPriority::Template;
     border_2.set_value_with_priority(::ferroui_base::layout::Layoutable::height_property(), 1.0_f64, priority_5);
-    // Controls/MacOSControls.xaml(89,14) VerticalAlignment
+    // Controls/MacOSControls.xaml(88,14) VerticalAlignment
     let priority_6 = ::ferroui_base::data::BindingPriority::Template;
     border_2.set_value_with_priority(::ferroui_base::layout::Layoutable::vertical_alignment_property(), ::ferroui_base::layout::VerticalAlignment::Bottom, priority_6);
-    rt::pop_parent_end_init(&context, &border_2, 89, 14)?;
-    // Controls/MacOSControls.xaml(94,14) Children
+    rt::pop_parent_end_init(&context, &border_2, 88, 14)?;
+    // Controls/MacOSControls.xaml(93,14) Children
     let children_collection_2 = ::ferroui_controls::Panel::__markup_get_Children(grid_0.upcast_ref::<::ferroui_controls::Panel>());
-    // Controls/MacOSControls.xaml(94,14) Border
+    // Controls/MacOSControls.xaml(93,14) Border
     let border_3 = ::ferroui_controls::Border::new();
     border_3.begin_init();
     ::ferroui_controls::Controls::__markup_Add_0(&children_collection_2, ::core::clone::Clone::clone(&border_3).upcast::<::ferroui_controls::Control>());
     rt::push_parent(&context, &border_3);
-    // Controls/MacOSControls.xaml(94,21) Name
-    rt::name_element(name_scope.as_ref(), &border_3, &border_3, "ScrollDecreaseButtonContainer", 94, 21)?;
-    // Controls/MacOSControls.xaml(95,21) Padding
-    rt::bind_dynamic_resource(&context, border_3.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_controls::Decorator::padding_property(), "TabViewItemLeftScrollButtonContainerPadding", 95, 21)?;
-    // Controls/MacOSControls.xaml(94,14) VerticalAlignment
+    // Controls/MacOSControls.xaml(93,21) Name
+    rt::name_element(name_scope.as_ref(), &border_3, &border_3, "ScrollDecreaseButtonContainer", 93, 21)?;
+    // Controls/MacOSControls.xaml(94,21) Padding
+    rt::bind_dynamic_resource(&context, border_3.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_controls::Decorator::padding_property(), "TabViewItemLeftScrollButtonContainerPadding", 94, 21)?;
+    // Controls/MacOSControls.xaml(93,14) VerticalAlignment
     let priority_7 = ::ferroui_base::data::BindingPriority::Template;
     border_3.set_value_with_priority(::ferroui_base::layout::Layoutable::vertical_alignment_property(), ::ferroui_base::layout::VerticalAlignment::Bottom, priority_7);
-    // Controls/MacOSControls.xaml(98,18) IsVisible
+    // Controls/MacOSControls.xaml(97,18) IsVisible
     let multi_binding_0 = ::ferroui_base::data::MultiBinding::__markup_new_0();
     context.push_parent(rt::to_value(multi_binding_0.clone()));
-    // Controls/MacOSControls.xaml(98,31) Converter
+    // Controls/MacOSControls.xaml(97,31) Converter
     let value_0 = ::ferroui_controls::converters::MenuScrollingVisibilityConverter::__markup_field_Instance();
     ::ferroui_base::data::MultiBinding::__markup_set_Converter(&multi_binding_0, ::core::option::Option::Some(::core::clone::Clone::clone(&value_0) as ::std::rc::Rc<dyn ::ferroui_base::data::converters::IMultiValueConverter>));
-    // Controls/MacOSControls.xaml(99,31) ConverterParameter
+    // Controls/MacOSControls.xaml(98,31) ConverterParameter
     ::ferroui_base::data::MultiBinding::__markup_set_ConverterParameter(&multi_binding_0, rt::string_object("-1"));
-    // Controls/MacOSControls.xaml(100,20) Bindings
+    // Controls/MacOSControls.xaml(99,20) Bindings
     let bindings_collection_0 = ::ferroui_base::data::MultiBinding::__markup_get_Bindings(&multi_binding_0);
     let compiled_binding_extension_0 = ::ferroui_markup_xaml::markup_extensions::CompiledBindingExtension::__markup_new_0();
-    // Controls/MacOSControls.xaml(100,78) Path
+    // Controls/MacOSControls.xaml(99,78) Path
     let path_0 = {
         let builder = ::ferroui_base::data::CompiledBindingPathBuilder::new();
         let builder = builder.templated_parent();
         let builder = builder.ferro_property(rt::property(::ferroui_controls::ScrollViewer::horizontal_scroll_bar_visibility_property()));
         builder.build()
     };
-    ::ferroui_base::data::CompiledBinding::__markup_set_Path(&rt::cast(::core::clone::Clone::clone(&compiled_binding_extension_0), 100, 78)?, rt::cast(path_0.clone(), 100, 78)?);
+    ::ferroui_base::data::CompiledBinding::__markup_set_Path(&rt::cast(::core::clone::Clone::clone(&compiled_binding_extension_0), 99, 78)?, rt::cast(path_0.clone(), 99, 78)?);
     context.set_target_property(rt::multi_binding_bindings_property());
     let provided_6 = ::ferroui_markup_xaml::markup_extensions::CompiledBindingExtension::__markup_ProvideValue_0(&compiled_binding_extension_0, ::core::option::Option::Some(rt::service_provider(&context)));
     context.set_target_property(::core::option::Option::None);
     <::ferroui_base::collections::FerroList<::std::rc::Rc<dyn ::ferroui_base::data::BindingBase>>>::__markup_Add_0(&bindings_collection_0, ::core::clone::Clone::clone(&provided_6) as ::std::rc::Rc<dyn ::ferroui_base::data::BindingBase>);
-    // Controls/MacOSControls.xaml(101,20) Bindings
+    // Controls/MacOSControls.xaml(100,20) Bindings
     let bindings_collection_1 = ::ferroui_base::data::MultiBinding::__markup_get_Bindings(&multi_binding_0);
     let compiled_binding_extension_1 = ::ferroui_markup_xaml::markup_extensions::CompiledBindingExtension::__markup_new_0();
-    // Controls/MacOSControls.xaml(101,78) Path
+    // Controls/MacOSControls.xaml(100,78) Path
     let path_1 = {
         let builder = ::ferroui_base::data::CompiledBindingPathBuilder::new();
         let builder = builder.templated_parent();
@@ -88023,15 +88021,15 @@ fn build_controls_macoscontrols_xaml_deferred_597(
         let builder = rt::path_property(&builder, <::ferroui_base::Vector as ::ferroui_base::metadata::MarkupTyped>::MARKUP, "X", false, ::ferroui_base::data::core::ValueType::of::<f64>(), false, false, false);
         builder.build()
     };
-    ::ferroui_base::data::CompiledBinding::__markup_set_Path(&rt::cast(::core::clone::Clone::clone(&compiled_binding_extension_1), 101, 78)?, rt::cast(path_1.clone(), 101, 78)?);
+    ::ferroui_base::data::CompiledBinding::__markup_set_Path(&rt::cast(::core::clone::Clone::clone(&compiled_binding_extension_1), 100, 78)?, rt::cast(path_1.clone(), 100, 78)?);
     context.set_target_property(rt::multi_binding_bindings_property());
     let provided_7 = ::ferroui_markup_xaml::markup_extensions::CompiledBindingExtension::__markup_ProvideValue_0(&compiled_binding_extension_1, ::core::option::Option::Some(rt::service_provider(&context)));
     context.set_target_property(::core::option::Option::None);
     <::ferroui_base::collections::FerroList<::std::rc::Rc<dyn ::ferroui_base::data::BindingBase>>>::__markup_Add_0(&bindings_collection_1, ::core::clone::Clone::clone(&provided_7) as ::std::rc::Rc<dyn ::ferroui_base::data::BindingBase>);
-    // Controls/MacOSControls.xaml(102,20) Bindings
+    // Controls/MacOSControls.xaml(101,20) Bindings
     let bindings_collection_2 = ::ferroui_base::data::MultiBinding::__markup_get_Bindings(&multi_binding_0);
     let compiled_binding_extension_2 = ::ferroui_markup_xaml::markup_extensions::CompiledBindingExtension::__markup_new_0();
-    // Controls/MacOSControls.xaml(102,78) Path
+    // Controls/MacOSControls.xaml(101,78) Path
     let path_2 = {
         let builder = ::ferroui_base::data::CompiledBindingPathBuilder::new();
         let builder = builder.templated_parent();
@@ -88039,15 +88037,15 @@ fn build_controls_macoscontrols_xaml_deferred_597(
         let builder = rt::path_property(&builder, <::ferroui_base::Size as ::ferroui_base::metadata::MarkupTyped>::MARKUP, "Width", false, ::ferroui_base::data::core::ValueType::of::<f64>(), false, false, false);
         builder.build()
     };
-    ::ferroui_base::data::CompiledBinding::__markup_set_Path(&rt::cast(::core::clone::Clone::clone(&compiled_binding_extension_2), 102, 78)?, rt::cast(path_2.clone(), 102, 78)?);
+    ::ferroui_base::data::CompiledBinding::__markup_set_Path(&rt::cast(::core::clone::Clone::clone(&compiled_binding_extension_2), 101, 78)?, rt::cast(path_2.clone(), 101, 78)?);
     context.set_target_property(rt::multi_binding_bindings_property());
     let provided_8 = ::ferroui_markup_xaml::markup_extensions::CompiledBindingExtension::__markup_ProvideValue_0(&compiled_binding_extension_2, ::core::option::Option::Some(rt::service_provider(&context)));
     context.set_target_property(::core::option::Option::None);
     <::ferroui_base::collections::FerroList<::std::rc::Rc<dyn ::ferroui_base::data::BindingBase>>>::__markup_Add_0(&bindings_collection_2, ::core::clone::Clone::clone(&provided_8) as ::std::rc::Rc<dyn ::ferroui_base::data::BindingBase>);
-    // Controls/MacOSControls.xaml(103,20) Bindings
+    // Controls/MacOSControls.xaml(102,20) Bindings
     let bindings_collection_3 = ::ferroui_base::data::MultiBinding::__markup_get_Bindings(&multi_binding_0);
     let compiled_binding_extension_3 = ::ferroui_markup_xaml::markup_extensions::CompiledBindingExtension::__markup_new_0();
-    // Controls/MacOSControls.xaml(103,78) Path
+    // Controls/MacOSControls.xaml(102,78) Path
     let path_3 = {
         let builder = ::ferroui_base::data::CompiledBindingPathBuilder::new();
         let builder = builder.templated_parent();
@@ -88055,175 +88053,175 @@ fn build_controls_macoscontrols_xaml_deferred_597(
         let builder = rt::path_property(&builder, <::ferroui_base::Size as ::ferroui_base::metadata::MarkupTyped>::MARKUP, "Width", false, ::ferroui_base::data::core::ValueType::of::<f64>(), false, false, false);
         builder.build()
     };
-    ::ferroui_base::data::CompiledBinding::__markup_set_Path(&rt::cast(::core::clone::Clone::clone(&compiled_binding_extension_3), 103, 78)?, rt::cast(path_3.clone(), 103, 78)?);
+    ::ferroui_base::data::CompiledBinding::__markup_set_Path(&rt::cast(::core::clone::Clone::clone(&compiled_binding_extension_3), 102, 78)?, rt::cast(path_3.clone(), 102, 78)?);
     context.set_target_property(rt::multi_binding_bindings_property());
     let provided_9 = ::ferroui_markup_xaml::markup_extensions::CompiledBindingExtension::__markup_ProvideValue_0(&compiled_binding_extension_3, ::core::option::Option::Some(rt::service_provider(&context)));
     context.set_target_property(::core::option::Option::None);
     <::ferroui_base::collections::FerroList<::std::rc::Rc<dyn ::ferroui_base::data::BindingBase>>>::__markup_Add_0(&bindings_collection_3, ::core::clone::Clone::clone(&provided_9) as ::std::rc::Rc<dyn ::ferroui_base::data::BindingBase>);
     context.pop_parent();
-    rt::bind(border_3.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_base::Visual::is_visible_property(), multi_binding_0, 98, 18)?;
-    // Controls/MacOSControls.xaml(106,16) Child
-    // Controls/MacOSControls.xaml(106,16) RepeatButton
+    rt::bind(border_3.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_base::Visual::is_visible_property(), multi_binding_0, 97, 18)?;
+    // Controls/MacOSControls.xaml(105,16) Child
+    // Controls/MacOSControls.xaml(105,16) RepeatButton
     let repeat_button_0 = ::ferroui_controls::RepeatButton::new();
     repeat_button_0.begin_init();
     border_3.set_value(::ferroui_controls::Decorator::child_property(), ::core::option::Option::Some(::core::clone::Clone::clone(&repeat_button_0).upcast::<::ferroui_controls::Control>()));
     rt::push_parent(&context, &repeat_button_0);
-    // Controls/MacOSControls.xaml(106,29) Name
-    rt::name_element(name_scope.as_ref(), &repeat_button_0, &repeat_button_0, "ScrollDecreaseButton", 106, 29)?;
-    // Controls/MacOSControls.xaml(107,29) Theme (setter chosen at run time)
+    // Controls/MacOSControls.xaml(105,29) Name
+    rt::name_element(name_scope.as_ref(), &repeat_button_0, &repeat_button_0, "ScrollDecreaseButton", 105, 29)?;
+    // Controls/MacOSControls.xaml(106,29) Theme (setter chosen at run time)
     let priority_8 = ::ferroui_base::data::BindingPriority::Template;
-    let value_1: ::ferroui_base::metadata::MarkupValue = rt::static_resource_value(&context, ::ferroui_base::StyledElement::theme_property(), "TabViewScrollButtonStyle", 107, 29)?;
-    rt::assign_resource_value(repeat_button_0.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_base::StyledElement::theme_property(), value_1, &rt::ResourceChoice { name: "Theme", member: "StyledElement.Theme", index: 1, unset: false, instance: rt::ValueHandle::Class(<::ferroui_base::styling::ControlTheme as ::ferroui_base::StaticType>::TYPE), null: true, line: 107, position: 29 }, ::core::option::Option::Some(priority_8))?;
-    // Controls/MacOSControls.xaml(106,16) AccessibilityView
+    let value_1: ::ferroui_base::metadata::MarkupValue = rt::static_resource_value(&context, ::ferroui_base::StyledElement::theme_property(), "TabViewScrollButtonStyle", 106, 29)?;
+    rt::assign_resource_value(repeat_button_0.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_base::StyledElement::theme_property(), value_1, &rt::ResourceChoice { name: "Theme", member: "StyledElement.Theme", index: 1, unset: false, instance: rt::ValueHandle::Class(<::ferroui_base::styling::ControlTheme as ::ferroui_base::StaticType>::TYPE), null: true, line: 106, position: 29 }, ::core::option::Option::Some(priority_8))?;
+    // Controls/MacOSControls.xaml(105,16) AccessibilityView
     let priority_9 = ::ferroui_base::data::BindingPriority::Template;
     repeat_button_0.set_value_with_priority(::ferroui_controls::automation::AutomationProperties::accessibility_view_property(), ::ferroui_controls::automation::AccessibilityView::Raw, priority_9);
-    // Controls/MacOSControls.xaml(106,16) IsTabStop
+    // Controls/MacOSControls.xaml(105,16) IsTabStop
     let priority_10 = ::ferroui_base::data::BindingPriority::Template;
     repeat_button_0.set_value_with_priority(::ferroui_base::input::InputElement::is_tab_stop_property(), ::core::clone::Clone::clone(&false), priority_10);
-    // Controls/MacOSControls.xaml(106,16) Delay
+    // Controls/MacOSControls.xaml(105,16) Delay
     let priority_11 = ::ferroui_base::data::BindingPriority::Template;
     repeat_button_0.set_value_with_priority(::ferroui_controls::RepeatButton::delay_property(), 50_i32, priority_11);
-    // Controls/MacOSControls.xaml(106,16) Interval
+    // Controls/MacOSControls.xaml(105,16) Interval
     let priority_12 = ::ferroui_base::data::BindingPriority::Template;
     repeat_button_0.set_value_with_priority(::ferroui_controls::RepeatButton::interval_property(), 100_i32, priority_12);
-    // Controls/MacOSControls.xaml(112,18) Content
-    // Controls/MacOSControls.xaml(112,18) Path
+    // Controls/MacOSControls.xaml(111,18) Content
+    // Controls/MacOSControls.xaml(111,18) Path
     let path_4 = ::ferroui_controls::shapes::Path::new();
     path_4.begin_init();
     repeat_button_0.set_value(::ferroui_controls::ContentControl::content_property(), rt::to_object(::core::clone::Clone::clone(&path_4)));
     rt::push_parent(&context, &path_4);
-    // Controls/MacOSControls.xaml(112,23) Data (setter chosen at run time)
+    // Controls/MacOSControls.xaml(111,23) Data (setter chosen at run time)
     let priority_13 = ::ferroui_base::data::BindingPriority::Template;
-    let value_2: ::ferroui_base::metadata::MarkupValue = rt::static_resource_value(&context, ::ferroui_controls::shapes::Path::data_property(), "GlyphGeometryEDD9", 112, 23)?;
-    rt::assign_resource_value(path_4.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_controls::shapes::Path::data_property(), value_2, &rt::ResourceChoice { name: "Data", member: "Path.Data", index: 1, unset: false, instance: rt::ValueHandle::Class(<::ferroui_base::media::Geometry as ::ferroui_base::StaticType>::TYPE), null: true, line: 112, position: 23 }, ::core::option::Option::Some(priority_13))?;
-    // Controls/MacOSControls.xaml(113,23) Fill
+    let value_2: ::ferroui_base::metadata::MarkupValue = rt::static_resource_value(&context, ::ferroui_controls::shapes::Path::data_property(), "GlyphGeometryEDD9", 111, 23)?;
+    rt::assign_resource_value(path_4.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_controls::shapes::Path::data_property(), value_2, &rt::ResourceChoice { name: "Data", member: "Path.Data", index: 1, unset: false, instance: rt::ValueHandle::Class(<::ferroui_base::media::Geometry as ::ferroui_base::StaticType>::TYPE), null: true, line: 111, position: 23 }, ::core::option::Option::Some(priority_13))?;
+    // Controls/MacOSControls.xaml(112,23) Fill
     let path_5 = {
         let builder = ::ferroui_base::data::CompiledBindingPathBuilder::new();
         let builder = builder.ancestor(::core::option::Option::Some(<::ferroui_controls::RepeatButton as ::ferroui_base::StaticType>::TYPE), 0);
         let builder = builder.ferro_property(rt::property(::ferroui_controls::primitives::TemplatedControl::foreground_property()));
         builder.build()
     };
-    rt::bind_compiled_binding(&context, path_4.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_controls::shapes::Shape::fill_property(), path_5.clone(), 113, 23)?;
-    // Controls/MacOSControls.xaml(112,18) Stretch
+    rt::bind_compiled_binding(&context, path_4.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_controls::shapes::Shape::fill_property(), path_5.clone(), 112, 23)?;
+    // Controls/MacOSControls.xaml(111,18) Stretch
     let priority_14 = ::ferroui_base::data::BindingPriority::Template;
     path_4.set_value_with_priority(::ferroui_controls::shapes::Shape::stretch_property(), ::ferroui_base::media::Stretch::Uniform, priority_14);
-    // Controls/MacOSControls.xaml(115,23) Height (setter chosen at run time)
+    // Controls/MacOSControls.xaml(114,23) Height (setter chosen at run time)
     let priority_15 = ::ferroui_base::data::BindingPriority::Template;
-    let value_3: ::ferroui_base::metadata::MarkupValue = rt::static_resource_value(&context, ::ferroui_base::layout::Layoutable::height_property(), "TabViewItemScrollButonFontSize", 115, 23)?;
-    rt::assign_resource_value(path_4.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_base::layout::Layoutable::height_property(), value_3, &rt::ResourceChoice { name: "Height", member: "Layoutable.Height", index: 1, unset: false, instance: rt::ValueHandle::Of(::ferroui_base::data::core::ValueType::of::<f64>), null: false, line: 115, position: 23 }, ::core::option::Option::Some(priority_15))?;
-    rt::pop_parent_end_init(&context, &path_4, 112, 18)?;
-    rt::pop_parent_end_init(&context, &repeat_button_0, 106, 16)?;
-    rt::pop_parent_end_init(&context, &border_3, 94, 14)?;
-    // Controls/MacOSControls.xaml(118,14) Children
+    let value_3: ::ferroui_base::metadata::MarkupValue = rt::static_resource_value(&context, ::ferroui_base::layout::Layoutable::height_property(), "TabViewItemScrollButonFontSize", 114, 23)?;
+    rt::assign_resource_value(path_4.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_base::layout::Layoutable::height_property(), value_3, &rt::ResourceChoice { name: "Height", member: "Layoutable.Height", index: 1, unset: false, instance: rt::ValueHandle::Of(::ferroui_base::data::core::ValueType::of::<f64>), null: false, line: 114, position: 23 }, ::core::option::Option::Some(priority_15))?;
+    rt::pop_parent_end_init(&context, &path_4, 111, 18)?;
+    rt::pop_parent_end_init(&context, &repeat_button_0, 105, 16)?;
+    rt::pop_parent_end_init(&context, &border_3, 93, 14)?;
+    // Controls/MacOSControls.xaml(117,14) Children
     let children_collection_3 = ::ferroui_controls::Panel::__markup_get_Children(grid_0.upcast_ref::<::ferroui_controls::Panel>());
-    // Controls/MacOSControls.xaml(118,14) ScrollContentPresenter
+    // Controls/MacOSControls.xaml(117,14) ScrollContentPresenter
     let scroll_content_presenter_0 = ::ferroui_controls::presenters::ScrollContentPresenter::new();
     scroll_content_presenter_0.begin_init();
     ::ferroui_controls::Controls::__markup_Add_0(&children_collection_3, ::core::clone::Clone::clone(&scroll_content_presenter_0).upcast::<::ferroui_controls::Control>());
     rt::push_parent(&context, &scroll_content_presenter_0);
-    // Controls/MacOSControls.xaml(118,37) Name
-    rt::name_element(name_scope.as_ref(), &scroll_content_presenter_0, &scroll_content_presenter_0, "PART_ContentPresenter", 118, 37)?;
-    // Controls/MacOSControls.xaml(118,14) Column
+    // Controls/MacOSControls.xaml(117,37) Name
+    rt::name_element(name_scope.as_ref(), &scroll_content_presenter_0, &scroll_content_presenter_0, "PART_ContentPresenter", 117, 37)?;
+    // Controls/MacOSControls.xaml(117,14) Column
     let priority_16 = ::ferroui_base::data::BindingPriority::Template;
     scroll_content_presenter_0.set_value_with_priority(::ferroui_controls::Grid::column_property(), 1_i32, priority_16);
-    // Controls/MacOSControls.xaml(118,14) Padding
+    // Controls/MacOSControls.xaml(117,14) Padding
     let priority_17 = ::ferroui_base::data::BindingPriority::Template;
     scroll_content_presenter_0.set_value_with_priority(::ferroui_controls::presenters::ContentPresenter::padding_property(), ::ferroui_base::Thickness::__markup_new_3(1.0_f64, 0.0_f64, 0.0_f64, 0.0_f64), priority_17);
-    // Controls/MacOSControls.xaml(121,37) ContentTemplate
-    rt::bind_template_binding(scroll_content_presenter_0.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_controls::presenters::ContentPresenter::content_template_property(), rt::property(::ferroui_controls::ContentControl::content_template_property()), 121, 37)?;
-    // Controls/MacOSControls.xaml(123,18) GestureRecognizers
+    // Controls/MacOSControls.xaml(120,37) ContentTemplate
+    rt::bind_template_binding(scroll_content_presenter_0.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_controls::presenters::ContentPresenter::content_template_property(), rt::property(::ferroui_controls::ContentControl::content_template_property()), 120, 37)?;
+    // Controls/MacOSControls.xaml(122,18) GestureRecognizers
     let gesture_recognizers_collection_0 = ::ferroui_base::input::InputElement::__markup_get_GestureRecognizers(scroll_content_presenter_0.upcast_ref::<::ferroui_base::input::InputElement>());
-    // Controls/MacOSControls.xaml(123,18) ScrollGestureRecognizer
+    // Controls/MacOSControls.xaml(122,18) ScrollGestureRecognizer
     let scroll_gesture_recognizer_0 = ::ferroui_base::input::gesture_recognizers::ScrollGestureRecognizer::new();
     scroll_gesture_recognizer_0.begin_init();
     rt::push_parent(&context, &scroll_gesture_recognizer_0);
-    // Controls/MacOSControls.xaml(123,42) CanHorizontallyScroll
+    // Controls/MacOSControls.xaml(122,42) CanHorizontallyScroll
     let path_6 = {
         let builder = ::ferroui_base::data::CompiledBindingPathBuilder::new();
-        let builder = builder.element_name(rt::path_name_scope(name_scope.as_ref(), 123, 42)?, "PART_ContentPresenter");
+        let builder = builder.element_name(rt::path_name_scope(name_scope.as_ref(), 122, 42)?, "PART_ContentPresenter");
         let builder = builder.ferro_property(rt::property(::ferroui_controls::presenters::ScrollContentPresenter::can_horizontally_scroll_property()));
         builder.build()
     };
-    rt::bind_compiled_binding(&context, scroll_gesture_recognizer_0.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_base::input::gesture_recognizers::ScrollGestureRecognizer::can_horizontally_scroll_property(), path_6.clone(), 123, 42)?;
-    // Controls/MacOSControls.xaml(124,42) CanVerticallyScroll
+    rt::bind_compiled_binding(&context, scroll_gesture_recognizer_0.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_base::input::gesture_recognizers::ScrollGestureRecognizer::can_horizontally_scroll_property(), path_6.clone(), 122, 42)?;
+    // Controls/MacOSControls.xaml(123,42) CanVerticallyScroll
     let path_7 = {
         let builder = ::ferroui_base::data::CompiledBindingPathBuilder::new();
-        let builder = builder.element_name(rt::path_name_scope(name_scope.as_ref(), 124, 42)?, "PART_ContentPresenter");
+        let builder = builder.element_name(rt::path_name_scope(name_scope.as_ref(), 123, 42)?, "PART_ContentPresenter");
         let builder = builder.ferro_property(rt::property(::ferroui_controls::presenters::ScrollContentPresenter::can_vertically_scroll_property()));
         builder.build()
     };
-    rt::bind_compiled_binding(&context, scroll_gesture_recognizer_0.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_base::input::gesture_recognizers::ScrollGestureRecognizer::can_vertically_scroll_property(), path_7.clone(), 124, 42)?;
-    // Controls/MacOSControls.xaml(125,42) Offset
+    rt::bind_compiled_binding(&context, scroll_gesture_recognizer_0.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_base::input::gesture_recognizers::ScrollGestureRecognizer::can_vertically_scroll_property(), path_7.clone(), 123, 42)?;
+    // Controls/MacOSControls.xaml(124,42) Offset
     let path_8 = {
         let builder = ::ferroui_base::data::CompiledBindingPathBuilder::new();
-        let builder = builder.element_name(rt::path_name_scope(name_scope.as_ref(), 125, 42)?, "PART_ContentPresenter");
+        let builder = builder.element_name(rt::path_name_scope(name_scope.as_ref(), 124, 42)?, "PART_ContentPresenter");
         let builder = builder.ferro_property(rt::property(::ferroui_controls::presenters::ScrollContentPresenter::offset_property()));
         builder.build()
     };
-    rt::bind_compiled_binding(&context, scroll_gesture_recognizer_0.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_base::input::gesture_recognizers::ScrollGestureRecognizer::offset_property(), path_8.clone(), 125, 42)?;
-    // Controls/MacOSControls.xaml(126,42) Viewport
+    rt::bind_compiled_binding(&context, scroll_gesture_recognizer_0.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_base::input::gesture_recognizers::ScrollGestureRecognizer::offset_property(), path_8.clone(), 124, 42)?;
+    // Controls/MacOSControls.xaml(125,42) Viewport
     let path_9 = {
         let builder = ::ferroui_base::data::CompiledBindingPathBuilder::new();
-        let builder = builder.element_name(rt::path_name_scope(name_scope.as_ref(), 126, 42)?, "PART_ContentPresenter");
+        let builder = builder.element_name(rt::path_name_scope(name_scope.as_ref(), 125, 42)?, "PART_ContentPresenter");
         let builder = builder.ferro_property(rt::property(::ferroui_controls::presenters::ScrollContentPresenter::viewport_property()));
         builder.build()
     };
-    rt::bind_compiled_binding(&context, scroll_gesture_recognizer_0.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_base::input::gesture_recognizers::ScrollGestureRecognizer::viewport_property(), path_9.clone(), 126, 42)?;
-    // Controls/MacOSControls.xaml(127,42) Extent
+    rt::bind_compiled_binding(&context, scroll_gesture_recognizer_0.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_base::input::gesture_recognizers::ScrollGestureRecognizer::viewport_property(), path_9.clone(), 125, 42)?;
+    // Controls/MacOSControls.xaml(126,42) Extent
     let path_10 = {
         let builder = ::ferroui_base::data::CompiledBindingPathBuilder::new();
-        let builder = builder.element_name(rt::path_name_scope(name_scope.as_ref(), 127, 42)?, "PART_ContentPresenter");
+        let builder = builder.element_name(rt::path_name_scope(name_scope.as_ref(), 126, 42)?, "PART_ContentPresenter");
         let builder = builder.ferro_property(rt::property(::ferroui_controls::presenters::ScrollContentPresenter::extent_property()));
         builder.build()
     };
-    rt::bind_compiled_binding(&context, scroll_gesture_recognizer_0.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_base::input::gesture_recognizers::ScrollGestureRecognizer::extent_property(), path_10.clone(), 127, 42)?;
-    rt::pop_parent_end_init(&context, &scroll_gesture_recognizer_0, 123, 18)?;
+    rt::bind_compiled_binding(&context, scroll_gesture_recognizer_0.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_base::input::gesture_recognizers::ScrollGestureRecognizer::extent_property(), path_10.clone(), 126, 42)?;
+    rt::pop_parent_end_init(&context, &scroll_gesture_recognizer_0, 122, 18)?;
     ::ferroui_base::input::gesture_recognizers::GestureRecognizerCollection::__markup_Add_0(&gesture_recognizers_collection_0, ::core::clone::Clone::clone(&scroll_gesture_recognizer_0).upcast::<::ferroui_base::input::gesture_recognizers::GestureRecognizer>());
-    rt::pop_parent_end_init(&context, &scroll_content_presenter_0, 118, 14)?;
-    // Controls/MacOSControls.xaml(130,14) Children
+    rt::pop_parent_end_init(&context, &scroll_content_presenter_0, 117, 14)?;
+    // Controls/MacOSControls.xaml(129,14) Children
     let children_collection_4 = ::ferroui_controls::Panel::__markup_get_Children(grid_0.upcast_ref::<::ferroui_controls::Panel>());
-    // Controls/MacOSControls.xaml(130,14) Border
+    // Controls/MacOSControls.xaml(129,14) Border
     let border_4 = ::ferroui_controls::Border::new();
     border_4.begin_init();
     ::ferroui_controls::Controls::__markup_Add_0(&children_collection_4, ::core::clone::Clone::clone(&border_4).upcast::<::ferroui_controls::Control>());
     rt::push_parent(&context, &border_4);
-    // Controls/MacOSControls.xaml(130,21) Name
-    rt::name_element(name_scope.as_ref(), &border_4, &border_4, "ScrollIncreaseButtonContainer", 130, 21)?;
-    // Controls/MacOSControls.xaml(130,14) Column
+    // Controls/MacOSControls.xaml(129,21) Name
+    rt::name_element(name_scope.as_ref(), &border_4, &border_4, "ScrollIncreaseButtonContainer", 129, 21)?;
+    // Controls/MacOSControls.xaml(129,14) Column
     let priority_18 = ::ferroui_base::data::BindingPriority::Template;
     border_4.set_value_with_priority(::ferroui_controls::Grid::column_property(), 2_i32, priority_18);
-    // Controls/MacOSControls.xaml(132,21) Padding
-    rt::bind_dynamic_resource(&context, border_4.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_controls::Decorator::padding_property(), "TabViewItemRightScrollButtonContainerPadding", 132, 21)?;
-    // Controls/MacOSControls.xaml(130,14) VerticalAlignment
+    // Controls/MacOSControls.xaml(131,21) Padding
+    rt::bind_dynamic_resource(&context, border_4.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_controls::Decorator::padding_property(), "TabViewItemRightScrollButtonContainerPadding", 131, 21)?;
+    // Controls/MacOSControls.xaml(129,14) VerticalAlignment
     let priority_19 = ::ferroui_base::data::BindingPriority::Template;
     border_4.set_value_with_priority(::ferroui_base::layout::Layoutable::vertical_alignment_property(), ::ferroui_base::layout::VerticalAlignment::Bottom, priority_19);
-    // Controls/MacOSControls.xaml(135,18) IsVisible
+    // Controls/MacOSControls.xaml(134,18) IsVisible
     let multi_binding_1 = ::ferroui_base::data::MultiBinding::__markup_new_0();
     context.push_parent(rt::to_value(multi_binding_1.clone()));
-    // Controls/MacOSControls.xaml(135,31) Converter
+    // Controls/MacOSControls.xaml(134,31) Converter
     let value_4 = ::ferroui_controls::converters::MenuScrollingVisibilityConverter::__markup_field_Instance();
     ::ferroui_base::data::MultiBinding::__markup_set_Converter(&multi_binding_1, ::core::option::Option::Some(::core::clone::Clone::clone(&value_4) as ::std::rc::Rc<dyn ::ferroui_base::data::converters::IMultiValueConverter>));
-    // Controls/MacOSControls.xaml(136,31) ConverterParameter
+    // Controls/MacOSControls.xaml(135,31) ConverterParameter
     ::ferroui_base::data::MultiBinding::__markup_set_ConverterParameter(&multi_binding_1, rt::string_object("-1"));
-    // Controls/MacOSControls.xaml(137,20) Bindings
+    // Controls/MacOSControls.xaml(136,20) Bindings
     let bindings_collection_4 = ::ferroui_base::data::MultiBinding::__markup_get_Bindings(&multi_binding_1);
     let compiled_binding_extension_10 = ::ferroui_markup_xaml::markup_extensions::CompiledBindingExtension::__markup_new_0();
-    // Controls/MacOSControls.xaml(137,78) Path
+    // Controls/MacOSControls.xaml(136,78) Path
     let path_11 = {
         let builder = ::ferroui_base::data::CompiledBindingPathBuilder::new();
         let builder = builder.templated_parent();
         let builder = builder.ferro_property(rt::property(::ferroui_controls::ScrollViewer::horizontal_scroll_bar_visibility_property()));
         builder.build()
     };
-    ::ferroui_base::data::CompiledBinding::__markup_set_Path(&rt::cast(::core::clone::Clone::clone(&compiled_binding_extension_10), 137, 78)?, rt::cast(path_11.clone(), 137, 78)?);
+    ::ferroui_base::data::CompiledBinding::__markup_set_Path(&rt::cast(::core::clone::Clone::clone(&compiled_binding_extension_10), 136, 78)?, rt::cast(path_11.clone(), 136, 78)?);
     context.set_target_property(rt::multi_binding_bindings_property());
     let provided_21 = ::ferroui_markup_xaml::markup_extensions::CompiledBindingExtension::__markup_ProvideValue_0(&compiled_binding_extension_10, ::core::option::Option::Some(rt::service_provider(&context)));
     context.set_target_property(::core::option::Option::None);
     <::ferroui_base::collections::FerroList<::std::rc::Rc<dyn ::ferroui_base::data::BindingBase>>>::__markup_Add_0(&bindings_collection_4, ::core::clone::Clone::clone(&provided_21) as ::std::rc::Rc<dyn ::ferroui_base::data::BindingBase>);
-    // Controls/MacOSControls.xaml(138,20) Bindings
+    // Controls/MacOSControls.xaml(137,20) Bindings
     let bindings_collection_5 = ::ferroui_base::data::MultiBinding::__markup_get_Bindings(&multi_binding_1);
     let compiled_binding_extension_11 = ::ferroui_markup_xaml::markup_extensions::CompiledBindingExtension::__markup_new_0();
-    // Controls/MacOSControls.xaml(138,78) Path
+    // Controls/MacOSControls.xaml(137,78) Path
     let path_12 = {
         let builder = ::ferroui_base::data::CompiledBindingPathBuilder::new();
         let builder = builder.templated_parent();
@@ -88231,15 +88229,15 @@ fn build_controls_macoscontrols_xaml_deferred_597(
         let builder = rt::path_property(&builder, <::ferroui_base::Vector as ::ferroui_base::metadata::MarkupTyped>::MARKUP, "X", false, ::ferroui_base::data::core::ValueType::of::<f64>(), false, false, false);
         builder.build()
     };
-    ::ferroui_base::data::CompiledBinding::__markup_set_Path(&rt::cast(::core::clone::Clone::clone(&compiled_binding_extension_11), 138, 78)?, rt::cast(path_12.clone(), 138, 78)?);
+    ::ferroui_base::data::CompiledBinding::__markup_set_Path(&rt::cast(::core::clone::Clone::clone(&compiled_binding_extension_11), 137, 78)?, rt::cast(path_12.clone(), 137, 78)?);
     context.set_target_property(rt::multi_binding_bindings_property());
     let provided_22 = ::ferroui_markup_xaml::markup_extensions::CompiledBindingExtension::__markup_ProvideValue_0(&compiled_binding_extension_11, ::core::option::Option::Some(rt::service_provider(&context)));
     context.set_target_property(::core::option::Option::None);
     <::ferroui_base::collections::FerroList<::std::rc::Rc<dyn ::ferroui_base::data::BindingBase>>>::__markup_Add_0(&bindings_collection_5, ::core::clone::Clone::clone(&provided_22) as ::std::rc::Rc<dyn ::ferroui_base::data::BindingBase>);
-    // Controls/MacOSControls.xaml(139,20) Bindings
+    // Controls/MacOSControls.xaml(138,20) Bindings
     let bindings_collection_6 = ::ferroui_base::data::MultiBinding::__markup_get_Bindings(&multi_binding_1);
     let compiled_binding_extension_12 = ::ferroui_markup_xaml::markup_extensions::CompiledBindingExtension::__markup_new_0();
-    // Controls/MacOSControls.xaml(139,78) Path
+    // Controls/MacOSControls.xaml(138,78) Path
     let path_13 = {
         let builder = ::ferroui_base::data::CompiledBindingPathBuilder::new();
         let builder = builder.templated_parent();
@@ -88247,15 +88245,15 @@ fn build_controls_macoscontrols_xaml_deferred_597(
         let builder = rt::path_property(&builder, <::ferroui_base::Size as ::ferroui_base::metadata::MarkupTyped>::MARKUP, "Width", false, ::ferroui_base::data::core::ValueType::of::<f64>(), false, false, false);
         builder.build()
     };
-    ::ferroui_base::data::CompiledBinding::__markup_set_Path(&rt::cast(::core::clone::Clone::clone(&compiled_binding_extension_12), 139, 78)?, rt::cast(path_13.clone(), 139, 78)?);
+    ::ferroui_base::data::CompiledBinding::__markup_set_Path(&rt::cast(::core::clone::Clone::clone(&compiled_binding_extension_12), 138, 78)?, rt::cast(path_13.clone(), 138, 78)?);
     context.set_target_property(rt::multi_binding_bindings_property());
     let provided_23 = ::ferroui_markup_xaml::markup_extensions::CompiledBindingExtension::__markup_ProvideValue_0(&compiled_binding_extension_12, ::core::option::Option::Some(rt::service_provider(&context)));
     context.set_target_property(::core::option::Option::None);
     <::ferroui_base::collections::FerroList<::std::rc::Rc<dyn ::ferroui_base::data::BindingBase>>>::__markup_Add_0(&bindings_collection_6, ::core::clone::Clone::clone(&provided_23) as ::std::rc::Rc<dyn ::ferroui_base::data::BindingBase>);
-    // Controls/MacOSControls.xaml(140,20) Bindings
+    // Controls/MacOSControls.xaml(139,20) Bindings
     let bindings_collection_7 = ::ferroui_base::data::MultiBinding::__markup_get_Bindings(&multi_binding_1);
     let compiled_binding_extension_13 = ::ferroui_markup_xaml::markup_extensions::CompiledBindingExtension::__markup_new_0();
-    // Controls/MacOSControls.xaml(140,78) Path
+    // Controls/MacOSControls.xaml(139,78) Path
     let path_14 = {
         let builder = ::ferroui_base::data::CompiledBindingPathBuilder::new();
         let builder = builder.templated_parent();
@@ -88263,670 +88261,670 @@ fn build_controls_macoscontrols_xaml_deferred_597(
         let builder = rt::path_property(&builder, <::ferroui_base::Size as ::ferroui_base::metadata::MarkupTyped>::MARKUP, "Width", false, ::ferroui_base::data::core::ValueType::of::<f64>(), false, false, false);
         builder.build()
     };
-    ::ferroui_base::data::CompiledBinding::__markup_set_Path(&rt::cast(::core::clone::Clone::clone(&compiled_binding_extension_13), 140, 78)?, rt::cast(path_14.clone(), 140, 78)?);
+    ::ferroui_base::data::CompiledBinding::__markup_set_Path(&rt::cast(::core::clone::Clone::clone(&compiled_binding_extension_13), 139, 78)?, rt::cast(path_14.clone(), 139, 78)?);
     context.set_target_property(rt::multi_binding_bindings_property());
     let provided_24 = ::ferroui_markup_xaml::markup_extensions::CompiledBindingExtension::__markup_ProvideValue_0(&compiled_binding_extension_13, ::core::option::Option::Some(rt::service_provider(&context)));
     context.set_target_property(::core::option::Option::None);
     <::ferroui_base::collections::FerroList<::std::rc::Rc<dyn ::ferroui_base::data::BindingBase>>>::__markup_Add_0(&bindings_collection_7, ::core::clone::Clone::clone(&provided_24) as ::std::rc::Rc<dyn ::ferroui_base::data::BindingBase>);
     context.pop_parent();
-    rt::bind(border_4.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_base::Visual::is_visible_property(), multi_binding_1, 135, 18)?;
-    // Controls/MacOSControls.xaml(143,16) Child
-    // Controls/MacOSControls.xaml(143,16) RepeatButton
+    rt::bind(border_4.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_base::Visual::is_visible_property(), multi_binding_1, 134, 18)?;
+    // Controls/MacOSControls.xaml(142,16) Child
+    // Controls/MacOSControls.xaml(142,16) RepeatButton
     let repeat_button_1 = ::ferroui_controls::RepeatButton::new();
     repeat_button_1.begin_init();
     border_4.set_value(::ferroui_controls::Decorator::child_property(), ::core::option::Option::Some(::core::clone::Clone::clone(&repeat_button_1).upcast::<::ferroui_controls::Control>()));
     rt::push_parent(&context, &repeat_button_1);
-    // Controls/MacOSControls.xaml(143,29) Name
-    rt::name_element(name_scope.as_ref(), &repeat_button_1, &repeat_button_1, "ScrollIncreaseButton", 143, 29)?;
-    // Controls/MacOSControls.xaml(144,29) Theme (setter chosen at run time)
+    // Controls/MacOSControls.xaml(142,29) Name
+    rt::name_element(name_scope.as_ref(), &repeat_button_1, &repeat_button_1, "ScrollIncreaseButton", 142, 29)?;
+    // Controls/MacOSControls.xaml(143,29) Theme (setter chosen at run time)
     let priority_20 = ::ferroui_base::data::BindingPriority::Template;
-    let value_5: ::ferroui_base::metadata::MarkupValue = rt::static_resource_value(&context, ::ferroui_base::StyledElement::theme_property(), "TabViewScrollButtonStyle", 144, 29)?;
-    rt::assign_resource_value(repeat_button_1.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_base::StyledElement::theme_property(), value_5, &rt::ResourceChoice { name: "Theme", member: "StyledElement.Theme", index: 1, unset: false, instance: rt::ValueHandle::Class(<::ferroui_base::styling::ControlTheme as ::ferroui_base::StaticType>::TYPE), null: true, line: 144, position: 29 }, ::core::option::Option::Some(priority_20))?;
-    // Controls/MacOSControls.xaml(143,16) AccessibilityView
+    let value_5: ::ferroui_base::metadata::MarkupValue = rt::static_resource_value(&context, ::ferroui_base::StyledElement::theme_property(), "TabViewScrollButtonStyle", 143, 29)?;
+    rt::assign_resource_value(repeat_button_1.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_base::StyledElement::theme_property(), value_5, &rt::ResourceChoice { name: "Theme", member: "StyledElement.Theme", index: 1, unset: false, instance: rt::ValueHandle::Class(<::ferroui_base::styling::ControlTheme as ::ferroui_base::StaticType>::TYPE), null: true, line: 143, position: 29 }, ::core::option::Option::Some(priority_20))?;
+    // Controls/MacOSControls.xaml(142,16) AccessibilityView
     let priority_21 = ::ferroui_base::data::BindingPriority::Template;
     repeat_button_1.set_value_with_priority(::ferroui_controls::automation::AutomationProperties::accessibility_view_property(), ::ferroui_controls::automation::AccessibilityView::Raw, priority_21);
-    // Controls/MacOSControls.xaml(143,16) IsTabStop
+    // Controls/MacOSControls.xaml(142,16) IsTabStop
     let priority_22 = ::ferroui_base::data::BindingPriority::Template;
     repeat_button_1.set_value_with_priority(::ferroui_base::input::InputElement::is_tab_stop_property(), ::core::clone::Clone::clone(&false), priority_22);
-    // Controls/MacOSControls.xaml(143,16) Delay
+    // Controls/MacOSControls.xaml(142,16) Delay
     let priority_23 = ::ferroui_base::data::BindingPriority::Template;
     repeat_button_1.set_value_with_priority(::ferroui_controls::RepeatButton::delay_property(), 50_i32, priority_23);
-    // Controls/MacOSControls.xaml(143,16) Interval
+    // Controls/MacOSControls.xaml(142,16) Interval
     let priority_24 = ::ferroui_base::data::BindingPriority::Template;
     repeat_button_1.set_value_with_priority(::ferroui_controls::RepeatButton::interval_property(), 100_i32, priority_24);
-    // Controls/MacOSControls.xaml(149,18) Content
-    // Controls/MacOSControls.xaml(149,18) Path
+    // Controls/MacOSControls.xaml(148,18) Content
+    // Controls/MacOSControls.xaml(148,18) Path
     let path_15 = ::ferroui_controls::shapes::Path::new();
     path_15.begin_init();
     repeat_button_1.set_value(::ferroui_controls::ContentControl::content_property(), rt::to_object(::core::clone::Clone::clone(&path_15)));
     rt::push_parent(&context, &path_15);
-    // Controls/MacOSControls.xaml(149,23) Data (setter chosen at run time)
+    // Controls/MacOSControls.xaml(148,23) Data (setter chosen at run time)
     let priority_25 = ::ferroui_base::data::BindingPriority::Template;
-    let value_6: ::ferroui_base::metadata::MarkupValue = rt::static_resource_value(&context, ::ferroui_controls::shapes::Path::data_property(), "GlyphGeometryEDDA", 149, 23)?;
-    rt::assign_resource_value(path_15.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_controls::shapes::Path::data_property(), value_6, &rt::ResourceChoice { name: "Data", member: "Path.Data", index: 1, unset: false, instance: rt::ValueHandle::Class(<::ferroui_base::media::Geometry as ::ferroui_base::StaticType>::TYPE), null: true, line: 149, position: 23 }, ::core::option::Option::Some(priority_25))?;
-    // Controls/MacOSControls.xaml(150,23) Fill
+    let value_6: ::ferroui_base::metadata::MarkupValue = rt::static_resource_value(&context, ::ferroui_controls::shapes::Path::data_property(), "GlyphGeometryEDDA", 148, 23)?;
+    rt::assign_resource_value(path_15.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_controls::shapes::Path::data_property(), value_6, &rt::ResourceChoice { name: "Data", member: "Path.Data", index: 1, unset: false, instance: rt::ValueHandle::Class(<::ferroui_base::media::Geometry as ::ferroui_base::StaticType>::TYPE), null: true, line: 148, position: 23 }, ::core::option::Option::Some(priority_25))?;
+    // Controls/MacOSControls.xaml(149,23) Fill
     let path_16 = {
         let builder = ::ferroui_base::data::CompiledBindingPathBuilder::new();
         let builder = builder.ancestor(::core::option::Option::Some(<::ferroui_controls::RepeatButton as ::ferroui_base::StaticType>::TYPE), 0);
         let builder = builder.ferro_property(rt::property(::ferroui_controls::primitives::TemplatedControl::foreground_property()));
         builder.build()
     };
-    rt::bind_compiled_binding(&context, path_15.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_controls::shapes::Shape::fill_property(), path_16.clone(), 150, 23)?;
-    // Controls/MacOSControls.xaml(149,18) Stretch
+    rt::bind_compiled_binding(&context, path_15.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_controls::shapes::Shape::fill_property(), path_16.clone(), 149, 23)?;
+    // Controls/MacOSControls.xaml(148,18) Stretch
     let priority_26 = ::ferroui_base::data::BindingPriority::Template;
     path_15.set_value_with_priority(::ferroui_controls::shapes::Shape::stretch_property(), ::ferroui_base::media::Stretch::Uniform, priority_26);
-    // Controls/MacOSControls.xaml(152,23) Height (setter chosen at run time)
+    // Controls/MacOSControls.xaml(151,23) Height (setter chosen at run time)
     let priority_27 = ::ferroui_base::data::BindingPriority::Template;
-    let value_7: ::ferroui_base::metadata::MarkupValue = rt::static_resource_value(&context, ::ferroui_base::layout::Layoutable::height_property(), "TabViewItemScrollButonFontSize", 152, 23)?;
-    rt::assign_resource_value(path_15.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_base::layout::Layoutable::height_property(), value_7, &rt::ResourceChoice { name: "Height", member: "Layoutable.Height", index: 1, unset: false, instance: rt::ValueHandle::Of(::ferroui_base::data::core::ValueType::of::<f64>), null: false, line: 152, position: 23 }, ::core::option::Option::Some(priority_27))?;
-    rt::pop_parent_end_init(&context, &path_15, 149, 18)?;
-    rt::pop_parent_end_init(&context, &repeat_button_1, 143, 16)?;
-    rt::pop_parent_end_init(&context, &border_4, 130, 14)?;
-    rt::pop_parent_end_init(&context, &grid_0, 83, 12)?;
-    rt::pop_parent_end_init(&context, &border_0, 78, 10)?;
+    let value_7: ::ferroui_base::metadata::MarkupValue = rt::static_resource_value(&context, ::ferroui_base::layout::Layoutable::height_property(), "TabViewItemScrollButonFontSize", 151, 23)?;
+    rt::assign_resource_value(path_15.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_base::layout::Layoutable::height_property(), value_7, &rt::ResourceChoice { name: "Height", member: "Layoutable.Height", index: 1, unset: false, instance: rt::ValueHandle::Of(::ferroui_base::data::core::ValueType::of::<f64>), null: false, line: 151, position: 23 }, ::core::option::Option::Some(priority_27))?;
+    rt::pop_parent_end_init(&context, &path_15, 148, 18)?;
+    rt::pop_parent_end_init(&context, &repeat_button_1, 142, 16)?;
+    rt::pop_parent_end_init(&context, &border_4, 129, 14)?;
+    rt::pop_parent_end_init(&context, &grid_0, 82, 12)?;
+    rt::pop_parent_end_init(&context, &border_0, 77, 10)?;
     ::core::result::Result::Ok(rt::to_value(border_0.clone()))
 }
 
-/// Builds the deferred content at `Controls/MacOSControls.xaml(161,4)` (a template or a deferred resource).
+/// Builds the deferred content at `Controls/MacOSControls.xaml(160,4)` (a template or a deferred resource).
 fn build_controls_macoscontrols_xaml_deferred_598(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
-    let context = rt::deferred_context(service_provider, &rt::DocumentInfo { base_uri: BUILD_CONTROLS_MACOSCONTROLS_XAML_DOCUMENT.base_uri, namespaces: BUILD_CONTROLS_MACOSCONTROLS_XAML_XML_NAMESPACES_3 });
-    // Controls/MacOSControls.xaml(161,4) ControlTheme
+    let context = rt::deferred_context(service_provider, &BUILD_CONTROLS_MACOSCONTROLS_XAML_DOCUMENT);
+    // Controls/MacOSControls.xaml(160,4) ControlTheme
     rt::build_control_theme(&context, &BUILD_CONTROLS_MACOSCONTROLS_XAML_DEFERRED_598_THEME)
 }
 
-/// Builds the deferred content at `Controls/MacOSControls.xaml(168,10)` (a template or a deferred resource).
+/// Builds the deferred content at `Controls/MacOSControls.xaml(167,10)` (a template or a deferred resource).
 fn build_controls_macoscontrols_xaml_deferred_599(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
-    let context = rt::deferred_context(service_provider, &rt::DocumentInfo { base_uri: BUILD_CONTROLS_MACOSCONTROLS_XAML_DOCUMENT.base_uri, namespaces: BUILD_CONTROLS_MACOSCONTROLS_XAML_XML_NAMESPACES_3 });
+    let context = rt::deferred_context(service_provider, &BUILD_CONTROLS_MACOSCONTROLS_XAML_DOCUMENT);
     let name_scope = context.name_scope_field();
-    // Controls/MacOSControls.xaml(168,10) Grid
+    // Controls/MacOSControls.xaml(167,10) Grid
     let grid_0 = ::ferroui_controls::Grid::new();
     rt::set_intermediate_root(&context, &grid_0);
     grid_0.begin_init();
     rt::push_parent(&context, &grid_0);
-    // Controls/MacOSControls.xaml(168,10) RowDefinitions
+    // Controls/MacOSControls.xaml(167,10) RowDefinitions
     let row_definitions_0 = ::ferroui_controls::RowDefinitions::__markup_new_0();
-    rt::invoked(<::ferroui_controls::FerroListOf<::ferroui_base::Ref<::ferroui_controls::RowDefinition>>>::__markup_set_Capacity(&row_definitions_0, 2_i32), 168, 15)?;
-    // Controls/MacOSControls.xaml(168,15) RowDefinition
+    rt::invoked(<::ferroui_controls::FerroListOf<::ferroui_base::Ref<::ferroui_controls::RowDefinition>>>::__markup_set_Capacity(&row_definitions_0, 2_i32), 167, 15)?;
+    // Controls/MacOSControls.xaml(167,15) RowDefinition
     let row_definition_0 = ::ferroui_controls::RowDefinition::__markup_new_1(::ferroui_controls::GridLength::__markup_new_2(0.0_f64, ::ferroui_controls::GridUnitType::Auto));
     ::ferroui_controls::RowDefinitions::__markup_Add_0(&row_definitions_0, ::core::clone::Clone::clone(&row_definition_0));
-    // Controls/MacOSControls.xaml(168,15) RowDefinition
+    // Controls/MacOSControls.xaml(167,15) RowDefinition
     let row_definition_1 = ::ferroui_controls::RowDefinition::__markup_new_1(::ferroui_controls::GridLength::__markup_new_2(1.0_f64, ::ferroui_controls::GridUnitType::Star));
     ::ferroui_controls::RowDefinitions::__markup_Add_0(&row_definitions_0, ::core::clone::Clone::clone(&row_definition_1));
     ::ferroui_controls::Grid::__markup_set_RowDefinitions(&grid_0, ::core::clone::Clone::clone(&row_definitions_0));
-    // Controls/MacOSControls.xaml(169,12) Children
+    // Controls/MacOSControls.xaml(168,12) Children
     let children_collection_0 = ::ferroui_controls::Panel::__markup_get_Children(grid_0.upcast_ref::<::ferroui_controls::Panel>());
-    // Controls/MacOSControls.xaml(169,12) Grid
+    // Controls/MacOSControls.xaml(168,12) Grid
     let grid_1 = ::ferroui_controls::Grid::new();
     grid_1.begin_init();
     ::ferroui_controls::Controls::__markup_Add_0(&children_collection_0, ::core::clone::Clone::clone(&grid_1).upcast::<::ferroui_controls::Control>());
     rt::push_parent(&context, &grid_1);
-    // Controls/MacOSControls.xaml(169,17) Name
-    rt::name_element(name_scope.as_ref(), &grid_1, &grid_1, "TabContainerGrid", 169, 17)?;
-    // Controls/MacOSControls.xaml(169,43) Background
-    rt::bind_template_binding(grid_1.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_controls::Panel::background_property(), rt::property(::ferroui_controls::primitives::TemplatedControl::background_property()), 169, 43)?;
-    // Controls/MacOSControls.xaml(173,16) ColumnDefinitions
+    // Controls/MacOSControls.xaml(168,17) Name
+    rt::name_element(name_scope.as_ref(), &grid_1, &grid_1, "TabContainerGrid", 168, 17)?;
+    // Controls/MacOSControls.xaml(168,43) Background
+    rt::bind_template_binding(grid_1.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_controls::Panel::background_property(), rt::property(::ferroui_controls::primitives::TemplatedControl::background_property()), 168, 43)?;
+    // Controls/MacOSControls.xaml(172,16) ColumnDefinitions
     let column_definitions_collection_0 = ::ferroui_controls::Grid::__markup_get_ColumnDefinitions(&grid_1);
-    // Controls/MacOSControls.xaml(173,16) ColumnDefinition
+    // Controls/MacOSControls.xaml(172,16) ColumnDefinition
     let column_definition_0 = ::ferroui_controls::ColumnDefinition::new();
-    // Controls/MacOSControls.xaml(173,16) Width
+    // Controls/MacOSControls.xaml(172,16) Width
     let priority_0 = ::ferroui_base::data::BindingPriority::Template;
     column_definition_0.set_value_with_priority(::ferroui_controls::ColumnDefinition::width_property(), ::ferroui_controls::GridLength::__markup_new_2(0.0_f64, ::ferroui_controls::GridUnitType::Auto), priority_0);
-    // Controls/MacOSControls.xaml(173,16) MinWidth
+    // Controls/MacOSControls.xaml(172,16) MinWidth
     let priority_1 = ::ferroui_base::data::BindingPriority::Template;
     column_definition_0.set_value_with_priority(::ferroui_controls::ColumnDefinition::min_width_property(), 2.0_f64, priority_1);
     ::ferroui_controls::ColumnDefinitions::__markup_Add_0(&column_definitions_collection_0, ::core::clone::Clone::clone(&column_definition_0));
-    // Controls/MacOSControls.xaml(174,16) ColumnDefinitions
+    // Controls/MacOSControls.xaml(173,16) ColumnDefinitions
     let column_definitions_collection_1 = ::ferroui_controls::Grid::__markup_get_ColumnDefinitions(&grid_1);
-    // Controls/MacOSControls.xaml(174,16) ColumnDefinition
+    // Controls/MacOSControls.xaml(173,16) ColumnDefinition
     let column_definition_1 = ::ferroui_controls::ColumnDefinition::new();
-    // Controls/MacOSControls.xaml(174,16) Width
+    // Controls/MacOSControls.xaml(173,16) Width
     let priority_2 = ::ferroui_base::data::BindingPriority::Template;
     column_definition_1.set_value_with_priority(::ferroui_controls::ColumnDefinition::width_property(), ::ferroui_controls::GridLength::__markup_new_2(0.0_f64, ::ferroui_controls::GridUnitType::Auto), priority_2);
     ::ferroui_controls::ColumnDefinitions::__markup_Add_0(&column_definitions_collection_1, ::core::clone::Clone::clone(&column_definition_1));
-    // Controls/MacOSControls.xaml(175,16) ColumnDefinitions
+    // Controls/MacOSControls.xaml(174,16) ColumnDefinitions
     let column_definitions_collection_2 = ::ferroui_controls::Grid::__markup_get_ColumnDefinitions(&grid_1);
-    // Controls/MacOSControls.xaml(175,16) ColumnDefinition
+    // Controls/MacOSControls.xaml(174,16) ColumnDefinition
     let column_definition_2 = ::ferroui_controls::ColumnDefinition::new();
-    // Controls/MacOSControls.xaml(175,16) Width
+    // Controls/MacOSControls.xaml(174,16) Width
     let priority_3 = ::ferroui_base::data::BindingPriority::Template;
     column_definition_2.set_value_with_priority(::ferroui_controls::ColumnDefinition::width_property(), ::ferroui_controls::GridLength::__markup_new_2(0.0_f64, ::ferroui_controls::GridUnitType::Auto), priority_3);
     ::ferroui_controls::ColumnDefinitions::__markup_Add_0(&column_definitions_collection_2, ::core::clone::Clone::clone(&column_definition_2));
-    // Controls/MacOSControls.xaml(176,16) ColumnDefinitions
+    // Controls/MacOSControls.xaml(175,16) ColumnDefinitions
     let column_definitions_collection_3 = ::ferroui_controls::Grid::__markup_get_ColumnDefinitions(&grid_1);
-    // Controls/MacOSControls.xaml(176,16) ColumnDefinition
+    // Controls/MacOSControls.xaml(175,16) ColumnDefinition
     let column_definition_3 = ::ferroui_controls::ColumnDefinition::new();
-    // Controls/MacOSControls.xaml(176,16) Width
+    // Controls/MacOSControls.xaml(175,16) Width
     let priority_4 = ::ferroui_base::data::BindingPriority::Template;
     column_definition_3.set_value_with_priority(::ferroui_controls::ColumnDefinition::width_property(), ::ferroui_controls::GridLength::__markup_new_2(1.0_f64, ::ferroui_controls::GridUnitType::Star), priority_4);
     ::ferroui_controls::ColumnDefinitions::__markup_Add_0(&column_definitions_collection_3, ::core::clone::Clone::clone(&column_definition_3));
-    // Controls/MacOSControls.xaml(178,14) Children
+    // Controls/MacOSControls.xaml(177,14) Children
     let children_collection_1 = ::ferroui_controls::Panel::__markup_get_Children(grid_1.upcast_ref::<::ferroui_controls::Panel>());
-    // Controls/MacOSControls.xaml(178,14) Border
+    // Controls/MacOSControls.xaml(177,14) Border
     let border_0 = ::ferroui_controls::Border::new();
     border_0.begin_init();
     ::ferroui_controls::Controls::__markup_Add_0(&children_collection_1, ::core::clone::Clone::clone(&border_0).upcast::<::ferroui_controls::Control>());
     rt::push_parent(&context, &border_0);
-    // Controls/MacOSControls.xaml(178,21) Name
-    rt::name_element(name_scope.as_ref(), &border_0, &border_0, "LeftBottomBorderLine", 178, 21)?;
-    // Controls/MacOSControls.xaml(179,21) Background
-    rt::bind_dynamic_resource(&context, border_0.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_controls::Border::background_property(), "TabViewBorderBrush", 179, 21)?;
-    // Controls/MacOSControls.xaml(178,14) Height
+    // Controls/MacOSControls.xaml(177,21) Name
+    rt::name_element(name_scope.as_ref(), &border_0, &border_0, "LeftBottomBorderLine", 177, 21)?;
+    // Controls/MacOSControls.xaml(178,21) Background
+    rt::bind_dynamic_resource(&context, border_0.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_controls::Border::background_property(), "TabViewBorderBrush", 178, 21)?;
+    // Controls/MacOSControls.xaml(177,14) Height
     let priority_5 = ::ferroui_base::data::BindingPriority::Template;
     border_0.set_value_with_priority(::ferroui_base::layout::Layoutable::height_property(), 1.0_f64, priority_5);
-    // Controls/MacOSControls.xaml(178,14) VerticalAlignment
+    // Controls/MacOSControls.xaml(177,14) VerticalAlignment
     let priority_6 = ::ferroui_base::data::BindingPriority::Template;
     border_0.set_value_with_priority(::ferroui_base::layout::Layoutable::vertical_alignment_property(), ::ferroui_base::layout::VerticalAlignment::Bottom, priority_6);
-    rt::pop_parent_end_init(&context, &border_0, 178, 14)?;
-    // Controls/MacOSControls.xaml(182,14) Children
+    rt::pop_parent_end_init(&context, &border_0, 177, 14)?;
+    // Controls/MacOSControls.xaml(181,14) Children
     let children_collection_2 = ::ferroui_controls::Panel::__markup_get_Children(grid_1.upcast_ref::<::ferroui_controls::Panel>());
-    // Controls/MacOSControls.xaml(182,14) Border
+    // Controls/MacOSControls.xaml(181,14) Border
     let border_1 = ::ferroui_controls::Border::new();
     border_1.begin_init();
     ::ferroui_controls::Controls::__markup_Add_0(&children_collection_2, ::core::clone::Clone::clone(&border_1).upcast::<::ferroui_controls::Control>());
     rt::push_parent(&context, &border_1);
-    // Controls/MacOSControls.xaml(182,21) Name
-    rt::name_element(name_scope.as_ref(), &border_1, &border_1, "RightBottomBorderLine", 182, 21)?;
-    // Controls/MacOSControls.xaml(182,14) Column
+    // Controls/MacOSControls.xaml(181,21) Name
+    rt::name_element(name_scope.as_ref(), &border_1, &border_1, "RightBottomBorderLine", 181, 21)?;
+    // Controls/MacOSControls.xaml(181,14) Column
     let priority_7 = ::ferroui_base::data::BindingPriority::Template;
     border_1.set_value_with_priority(::ferroui_controls::Grid::column_property(), 2_i32, priority_7);
-    // Controls/MacOSControls.xaml(182,14) ColumnSpan
+    // Controls/MacOSControls.xaml(181,14) ColumnSpan
     let priority_8 = ::ferroui_base::data::BindingPriority::Template;
     border_1.set_value_with_priority(::ferroui_controls::Grid::column_span_property(), 2_i32, priority_8);
-    // Controls/MacOSControls.xaml(185,21) Background
-    rt::bind_dynamic_resource(&context, border_1.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_controls::Border::background_property(), "TabViewBorderBrush", 185, 21)?;
-    // Controls/MacOSControls.xaml(182,14) Height
+    // Controls/MacOSControls.xaml(184,21) Background
+    rt::bind_dynamic_resource(&context, border_1.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_controls::Border::background_property(), "TabViewBorderBrush", 184, 21)?;
+    // Controls/MacOSControls.xaml(181,14) Height
     let priority_9 = ::ferroui_base::data::BindingPriority::Template;
     border_1.set_value_with_priority(::ferroui_base::layout::Layoutable::height_property(), 1.0_f64, priority_9);
-    // Controls/MacOSControls.xaml(182,14) VerticalAlignment
+    // Controls/MacOSControls.xaml(181,14) VerticalAlignment
     let priority_10 = ::ferroui_base::data::BindingPriority::Template;
     border_1.set_value_with_priority(::ferroui_base::layout::Layoutable::vertical_alignment_property(), ::ferroui_base::layout::VerticalAlignment::Bottom, priority_10);
-    rt::pop_parent_end_init(&context, &border_1, 182, 14)?;
-    // Controls/MacOSControls.xaml(188,14) Children
+    rt::pop_parent_end_init(&context, &border_1, 181, 14)?;
+    // Controls/MacOSControls.xaml(187,14) Children
     let children_collection_3 = ::ferroui_controls::Panel::__markup_get_Children(grid_1.upcast_ref::<::ferroui_controls::Panel>());
-    // Controls/MacOSControls.xaml(188,14) ContentPresenter
+    // Controls/MacOSControls.xaml(187,14) ContentPresenter
     let content_presenter_0 = ::ferroui_controls::presenters::ContentPresenter::new();
     content_presenter_0.begin_init();
     ::ferroui_controls::Controls::__markup_Add_0(&children_collection_3, ::core::clone::Clone::clone(&content_presenter_0).upcast::<::ferroui_controls::Control>());
-    // Controls/MacOSControls.xaml(188,31) Name
-    rt::name_element(name_scope.as_ref(), &content_presenter_0, &content_presenter_0, "LeftContentPresenter", 188, 31)?;
-    // Controls/MacOSControls.xaml(188,14) Column
+    // Controls/MacOSControls.xaml(187,31) Name
+    rt::name_element(name_scope.as_ref(), &content_presenter_0, &content_presenter_0, "LeftContentPresenter", 187, 31)?;
+    // Controls/MacOSControls.xaml(187,14) Column
     let priority_11 = ::ferroui_base::data::BindingPriority::Template;
     content_presenter_0.set_value_with_priority(::ferroui_controls::Grid::column_property(), 0_i32, priority_11);
-    // Controls/MacOSControls.xaml(190,31) Content (setter chosen at run time)
+    // Controls/MacOSControls.xaml(189,31) Content (setter chosen at run time)
     let priority_12 = ::ferroui_base::data::BindingPriority::Template;
     let template_binding_1 = ::ferroui_base::data::TemplateBinding::__markup_new_1(rt::property(::ferroui_controls::TabView::tab_strip_header_property()));
     let provided_3 = ::ferroui_base::data::TemplateBinding::__markup_ProvideValue_0(&template_binding_1);
     let value_0: ::ferroui_base::metadata::MarkupValue = rt::to_value(provided_3);
     if value_0.is_some() {
-        rt::bind(content_presenter_0.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_controls::presenters::ContentPresenter::content_property(), value_0.clone(), 190, 31)?;
+        rt::bind(content_presenter_0.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_controls::presenters::ContentPresenter::content_property(), value_0.clone(), 189, 31)?;
     } else {
-        content_presenter_0.set_value_with_priority(::ferroui_controls::presenters::ContentPresenter::content_property(), rt::exact(value_0.clone(), "ContentControl.Content", 1, 190, 31)?, priority_12);
+        content_presenter_0.set_value_with_priority(::ferroui_controls::presenters::ContentPresenter::content_property(), rt::exact(value_0.clone(), "ContentControl.Content", 1, 189, 31)?, priority_12);
     }
-    // Controls/MacOSControls.xaml(191,31) ContentTemplate
-    rt::bind_template_binding(content_presenter_0.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_controls::presenters::ContentPresenter::content_template_property(), rt::property(::ferroui_controls::TabView::tab_strip_header_template_property()), 191, 31)?;
-    rt::end_init(&content_presenter_0, 188, 14)?;
-    // Controls/MacOSControls.xaml(192,14) Children
+    // Controls/MacOSControls.xaml(190,31) ContentTemplate
+    rt::bind_template_binding(content_presenter_0.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_controls::presenters::ContentPresenter::content_template_property(), rt::property(::ferroui_controls::TabView::tab_strip_header_template_property()), 190, 31)?;
+    rt::end_init(&content_presenter_0, 187, 14)?;
+    // Controls/MacOSControls.xaml(191,14) Children
     let children_collection_4 = ::ferroui_controls::Panel::__markup_get_Children(grid_1.upcast_ref::<::ferroui_controls::Panel>());
-    // Controls/MacOSControls.xaml(192,14) TabViewListView
+    // Controls/MacOSControls.xaml(191,14) TabViewListView
     let tab_view_list_view_0 = ::ferroui_controls::TabViewListView::new();
     tab_view_list_view_0.begin_init();
     ::ferroui_controls::Controls::__markup_Add_0(&children_collection_4, ::core::clone::Clone::clone(&tab_view_list_view_0).upcast::<::ferroui_controls::Control>());
-    // Controls/MacOSControls.xaml(192,30) Name
-    rt::name_element(name_scope.as_ref(), &tab_view_list_view_0, &tab_view_list_view_0, "TabListView", 192, 30)?;
-    // Controls/MacOSControls.xaml(192,14) Column
+    // Controls/MacOSControls.xaml(191,30) Name
+    rt::name_element(name_scope.as_ref(), &tab_view_list_view_0, &tab_view_list_view_0, "TabListView", 191, 30)?;
+    // Controls/MacOSControls.xaml(191,14) Column
     let priority_13 = ::ferroui_base::data::BindingPriority::Template;
     tab_view_list_view_0.set_value_with_priority(::ferroui_controls::Grid::column_property(), 1_i32, priority_13);
-    // Controls/MacOSControls.xaml(192,14) HorizontalAlignment
+    // Controls/MacOSControls.xaml(191,14) HorizontalAlignment
     let priority_14 = ::ferroui_base::data::BindingPriority::Template;
     tab_view_list_view_0.set_value_with_priority(::ferroui_base::layout::Layoutable::horizontal_alignment_property(), ::ferroui_base::layout::HorizontalAlignment::Stretch, priority_14);
-    // Controls/MacOSControls.xaml(195,30) Padding
-    rt::bind_template_binding(tab_view_list_view_0.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_controls::primitives::TemplatedControl::padding_property(), rt::property(::ferroui_controls::primitives::TemplatedControl::padding_property()), 195, 30)?;
-    rt::end_init(&tab_view_list_view_0, 192, 14)?;
-    // Controls/MacOSControls.xaml(196,14) Children
+    // Controls/MacOSControls.xaml(194,30) Padding
+    rt::bind_template_binding(tab_view_list_view_0.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_controls::primitives::TemplatedControl::padding_property(), rt::property(::ferroui_controls::primitives::TemplatedControl::padding_property()), 194, 30)?;
+    rt::end_init(&tab_view_list_view_0, 191, 14)?;
+    // Controls/MacOSControls.xaml(195,14) Children
     let children_collection_5 = ::ferroui_controls::Panel::__markup_get_Children(grid_1.upcast_ref::<::ferroui_controls::Panel>());
-    // Controls/MacOSControls.xaml(196,14) Border
+    // Controls/MacOSControls.xaml(195,14) Border
     let border_2 = ::ferroui_controls::Border::new();
     border_2.begin_init();
     ::ferroui_controls::Controls::__markup_Add_0(&children_collection_5, ::core::clone::Clone::clone(&border_2).upcast::<::ferroui_controls::Control>());
     rt::push_parent(&context, &border_2);
-    // Controls/MacOSControls.xaml(196,14) Column
+    // Controls/MacOSControls.xaml(195,14) Column
     let priority_15 = ::ferroui_base::data::BindingPriority::Template;
     border_2.set_value_with_priority(::ferroui_controls::Grid::column_property(), 2_i32, priority_15);
-    // Controls/MacOSControls.xaml(197,21) IsVisible
-    rt::bind_template_binding(border_2.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_base::Visual::is_visible_property(), rt::property(::ferroui_controls::TabView::is_add_tab_button_visible_property()), 197, 21)?;
-    // Controls/MacOSControls.xaml(198,21) Padding
-    rt::bind_dynamic_resource(&context, border_2.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_controls::Decorator::padding_property(), "TabViewItemAddButtonContainerPadding", 198, 21)?;
-    // Controls/MacOSControls.xaml(196,14) VerticalAlignment
+    // Controls/MacOSControls.xaml(196,21) IsVisible
+    rt::bind_template_binding(border_2.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_base::Visual::is_visible_property(), rt::property(::ferroui_controls::TabView::is_add_tab_button_visible_property()), 196, 21)?;
+    // Controls/MacOSControls.xaml(197,21) Padding
+    rt::bind_dynamic_resource(&context, border_2.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_controls::Decorator::padding_property(), "TabViewItemAddButtonContainerPadding", 197, 21)?;
+    // Controls/MacOSControls.xaml(195,14) VerticalAlignment
     let priority_16 = ::ferroui_base::data::BindingPriority::Template;
     border_2.set_value_with_priority(::ferroui_base::layout::Layoutable::vertical_alignment_property(), ::ferroui_base::layout::VerticalAlignment::Bottom, priority_16);
-    // Controls/MacOSControls.xaml(200,16) Child
-    // Controls/MacOSControls.xaml(200,16) Button
+    // Controls/MacOSControls.xaml(199,16) Child
+    // Controls/MacOSControls.xaml(199,16) Button
     let button_0 = ::ferroui_controls::Button::new();
     button_0.begin_init();
     border_2.set_value(::ferroui_controls::Decorator::child_property(), ::core::option::Option::Some(::core::clone::Clone::clone(&button_0).upcast::<::ferroui_controls::Control>()));
     rt::push_parent(&context, &button_0);
-    // Controls/MacOSControls.xaml(200,23) Name
-    rt::name_element(name_scope.as_ref(), &button_0, &button_0, "AddButton", 200, 23)?;
-    // Controls/MacOSControls.xaml(201,23) Theme (setter chosen at run time)
+    // Controls/MacOSControls.xaml(199,23) Name
+    rt::name_element(name_scope.as_ref(), &button_0, &button_0, "AddButton", 199, 23)?;
+    // Controls/MacOSControls.xaml(200,23) Theme (setter chosen at run time)
     let priority_17 = ::ferroui_base::data::BindingPriority::Template;
-    let value_1: ::ferroui_base::metadata::MarkupValue = rt::static_resource_value(&context, ::ferroui_base::StyledElement::theme_property(), "TabViewButtonStyle", 201, 23)?;
-    rt::assign_resource_value(button_0.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_base::StyledElement::theme_property(), value_1, &rt::ResourceChoice { name: "Theme", member: "StyledElement.Theme", index: 1, unset: false, instance: rt::ValueHandle::Class(<::ferroui_base::styling::ControlTheme as ::ferroui_base::StaticType>::TYPE), null: true, line: 201, position: 23 }, ::core::option::Option::Some(priority_17))?;
-    // Controls/MacOSControls.xaml(200,16) HorizontalAlignment
+    let value_1: ::ferroui_base::metadata::MarkupValue = rt::static_resource_value(&context, ::ferroui_base::StyledElement::theme_property(), "TabViewButtonStyle", 200, 23)?;
+    rt::assign_resource_value(button_0.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_base::StyledElement::theme_property(), value_1, &rt::ResourceChoice { name: "Theme", member: "StyledElement.Theme", index: 1, unset: false, instance: rt::ValueHandle::Class(<::ferroui_base::styling::ControlTheme as ::ferroui_base::StaticType>::TYPE), null: true, line: 200, position: 23 }, ::core::option::Option::Some(priority_17))?;
+    // Controls/MacOSControls.xaml(199,16) HorizontalAlignment
     let priority_18 = ::ferroui_base::data::BindingPriority::Template;
     button_0.set_value_with_priority(::ferroui_base::layout::Layoutable::horizontal_alignment_property(), ::ferroui_base::layout::HorizontalAlignment::Center, priority_18);
-    // Controls/MacOSControls.xaml(200,16) VerticalAlignment
+    // Controls/MacOSControls.xaml(199,16) VerticalAlignment
     let priority_19 = ::ferroui_base::data::BindingPriority::Template;
     button_0.set_value_with_priority(::ferroui_base::layout::Layoutable::vertical_alignment_property(), ::ferroui_base::layout::VerticalAlignment::Center, priority_19);
-    // Controls/MacOSControls.xaml(204,23) Command
-    rt::bind_template_binding(button_0.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_controls::Button::command_property(), rt::property(::ferroui_controls::TabView::add_tab_button_command_property()), 204, 23)?;
-    // Controls/MacOSControls.xaml(205,23) CommandParameter (setter chosen at run time)
+    // Controls/MacOSControls.xaml(203,23) Command
+    rt::bind_template_binding(button_0.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_controls::Button::command_property(), rt::property(::ferroui_controls::TabView::add_tab_button_command_property()), 203, 23)?;
+    // Controls/MacOSControls.xaml(204,23) CommandParameter (setter chosen at run time)
     let priority_20 = ::ferroui_base::data::BindingPriority::Template;
     let template_binding_6 = ::ferroui_base::data::TemplateBinding::__markup_new_1(rt::property(::ferroui_controls::TabView::add_tab_button_command_parameter_property()));
     let provided_10 = ::ferroui_base::data::TemplateBinding::__markup_ProvideValue_0(&template_binding_6);
     let value_2: ::ferroui_base::metadata::MarkupValue = rt::to_value(provided_10);
     if value_2.is_some() {
-        rt::bind(button_0.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_controls::Button::command_parameter_property(), value_2.clone(), 205, 23)?;
+        rt::bind(button_0.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_controls::Button::command_parameter_property(), value_2.clone(), 204, 23)?;
     } else {
-        button_0.set_value_with_priority(::ferroui_controls::Button::command_parameter_property(), rt::exact(value_2.clone(), "Button.CommandParameter", 1, 205, 23)?, priority_20);
+        button_0.set_value_with_priority(::ferroui_controls::Button::command_parameter_property(), rt::exact(value_2.clone(), "Button.CommandParameter", 1, 204, 23)?, priority_20);
     }
-    // Controls/MacOSControls.xaml(207,18) Content
-    // Controls/MacOSControls.xaml(207,18) Path
+    // Controls/MacOSControls.xaml(206,18) Content
+    // Controls/MacOSControls.xaml(206,18) Path
     let path_0 = ::ferroui_controls::shapes::Path::new();
     path_0.begin_init();
     button_0.set_value(::ferroui_controls::ContentControl::content_property(), rt::to_object(::core::clone::Clone::clone(&path_0)));
     rt::push_parent(&context, &path_0);
-    // Controls/MacOSControls.xaml(207,23) Data (setter chosen at run time)
+    // Controls/MacOSControls.xaml(206,23) Data (setter chosen at run time)
     let priority_21 = ::ferroui_base::data::BindingPriority::Template;
-    let value_3: ::ferroui_base::metadata::MarkupValue = rt::static_resource_value(&context, ::ferroui_controls::shapes::Path::data_property(), "GlyphGeometryE710", 207, 23)?;
-    rt::assign_resource_value(path_0.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_controls::shapes::Path::data_property(), value_3, &rt::ResourceChoice { name: "Data", member: "Path.Data", index: 1, unset: false, instance: rt::ValueHandle::Class(<::ferroui_base::media::Geometry as ::ferroui_base::StaticType>::TYPE), null: true, line: 207, position: 23 }, ::core::option::Option::Some(priority_21))?;
-    // Controls/MacOSControls.xaml(208,23) Fill
+    let value_3: ::ferroui_base::metadata::MarkupValue = rt::static_resource_value(&context, ::ferroui_controls::shapes::Path::data_property(), "GlyphGeometryE710", 206, 23)?;
+    rt::assign_resource_value(path_0.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_controls::shapes::Path::data_property(), value_3, &rt::ResourceChoice { name: "Data", member: "Path.Data", index: 1, unset: false, instance: rt::ValueHandle::Class(<::ferroui_base::media::Geometry as ::ferroui_base::StaticType>::TYPE), null: true, line: 206, position: 23 }, ::core::option::Option::Some(priority_21))?;
+    // Controls/MacOSControls.xaml(207,23) Fill
     let path_1 = {
         let builder = ::ferroui_base::data::CompiledBindingPathBuilder::new();
         let builder = builder.ancestor(::core::option::Option::Some(<::ferroui_controls::Button as ::ferroui_base::StaticType>::TYPE), 0);
         let builder = builder.ferro_property(rt::property(::ferroui_controls::primitives::TemplatedControl::foreground_property()));
         builder.build()
     };
-    rt::bind_compiled_binding(&context, path_0.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_controls::shapes::Shape::fill_property(), path_1.clone(), 208, 23)?;
-    // Controls/MacOSControls.xaml(207,18) Stretch
+    rt::bind_compiled_binding(&context, path_0.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_controls::shapes::Shape::fill_property(), path_1.clone(), 207, 23)?;
+    // Controls/MacOSControls.xaml(206,18) Stretch
     let priority_22 = ::ferroui_base::data::BindingPriority::Template;
     path_0.set_value_with_priority(::ferroui_controls::shapes::Shape::stretch_property(), ::ferroui_base::media::Stretch::Uniform, priority_22);
-    // Controls/MacOSControls.xaml(210,23) Height
-    rt::bind_dynamic_resource(&context, path_0.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_base::layout::Layoutable::height_property(), "TabViewItemAddButtonFontSize", 210, 23)?;
-    rt::pop_parent_end_init(&context, &path_0, 207, 18)?;
-    rt::pop_parent_end_init(&context, &button_0, 200, 16)?;
-    rt::pop_parent_end_init(&context, &border_2, 196, 14)?;
-    // Controls/MacOSControls.xaml(213,14) Children
+    // Controls/MacOSControls.xaml(209,23) Height
+    rt::bind_dynamic_resource(&context, path_0.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_base::layout::Layoutable::height_property(), "TabViewItemAddButtonFontSize", 209, 23)?;
+    rt::pop_parent_end_init(&context, &path_0, 206, 18)?;
+    rt::pop_parent_end_init(&context, &button_0, 199, 16)?;
+    rt::pop_parent_end_init(&context, &border_2, 195, 14)?;
+    // Controls/MacOSControls.xaml(212,14) Children
     let children_collection_6 = ::ferroui_controls::Panel::__markup_get_Children(grid_1.upcast_ref::<::ferroui_controls::Panel>());
-    // Controls/MacOSControls.xaml(213,14) ContentPresenter
+    // Controls/MacOSControls.xaml(212,14) ContentPresenter
     let content_presenter_1 = ::ferroui_controls::presenters::ContentPresenter::new();
     content_presenter_1.begin_init();
     ::ferroui_controls::Controls::__markup_Add_0(&children_collection_6, ::core::clone::Clone::clone(&content_presenter_1).upcast::<::ferroui_controls::Control>());
-    // Controls/MacOSControls.xaml(213,31) Name
-    rt::name_element(name_scope.as_ref(), &content_presenter_1, &content_presenter_1, "RightContentPresenter", 213, 31)?;
-    // Controls/MacOSControls.xaml(213,14) Column
+    // Controls/MacOSControls.xaml(212,31) Name
+    rt::name_element(name_scope.as_ref(), &content_presenter_1, &content_presenter_1, "RightContentPresenter", 212, 31)?;
+    // Controls/MacOSControls.xaml(212,14) Column
     let priority_23 = ::ferroui_base::data::BindingPriority::Template;
     content_presenter_1.set_value_with_priority(::ferroui_controls::Grid::column_property(), 3_i32, priority_23);
-    // Controls/MacOSControls.xaml(213,14) HorizontalAlignment
+    // Controls/MacOSControls.xaml(212,14) HorizontalAlignment
     let priority_24 = ::ferroui_base::data::BindingPriority::Template;
     content_presenter_1.set_value_with_priority(::ferroui_base::layout::Layoutable::horizontal_alignment_property(), ::ferroui_base::layout::HorizontalAlignment::Stretch, priority_24);
-    // Controls/MacOSControls.xaml(216,31) Content (setter chosen at run time)
+    // Controls/MacOSControls.xaml(215,31) Content (setter chosen at run time)
     let priority_25 = ::ferroui_base::data::BindingPriority::Template;
     let template_binding_7 = ::ferroui_base::data::TemplateBinding::__markup_new_1(rt::property(::ferroui_controls::TabView::tab_strip_footer_property()));
     let provided_14 = ::ferroui_base::data::TemplateBinding::__markup_ProvideValue_0(&template_binding_7);
     let value_4: ::ferroui_base::metadata::MarkupValue = rt::to_value(provided_14);
     if value_4.is_some() {
-        rt::bind(content_presenter_1.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_controls::presenters::ContentPresenter::content_property(), value_4.clone(), 216, 31)?;
+        rt::bind(content_presenter_1.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_controls::presenters::ContentPresenter::content_property(), value_4.clone(), 215, 31)?;
     } else {
-        content_presenter_1.set_value_with_priority(::ferroui_controls::presenters::ContentPresenter::content_property(), rt::exact(value_4.clone(), "ContentControl.Content", 1, 216, 31)?, priority_25);
+        content_presenter_1.set_value_with_priority(::ferroui_controls::presenters::ContentPresenter::content_property(), rt::exact(value_4.clone(), "ContentControl.Content", 1, 215, 31)?, priority_25);
     }
-    // Controls/MacOSControls.xaml(217,31) ContentTemplate
-    rt::bind_template_binding(content_presenter_1.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_controls::presenters::ContentPresenter::content_template_property(), rt::property(::ferroui_controls::TabView::tab_strip_footer_template_property()), 217, 31)?;
-    rt::end_init(&content_presenter_1, 213, 14)?;
-    rt::pop_parent_end_init(&context, &grid_1, 169, 12)?;
-    // Controls/MacOSControls.xaml(219,12) Children
+    // Controls/MacOSControls.xaml(216,31) ContentTemplate
+    rt::bind_template_binding(content_presenter_1.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_controls::presenters::ContentPresenter::content_template_property(), rt::property(::ferroui_controls::TabView::tab_strip_footer_template_property()), 216, 31)?;
+    rt::end_init(&content_presenter_1, 212, 14)?;
+    rt::pop_parent_end_init(&context, &grid_1, 168, 12)?;
+    // Controls/MacOSControls.xaml(218,12) Children
     let children_collection_7 = ::ferroui_controls::Panel::__markup_get_Children(grid_0.upcast_ref::<::ferroui_controls::Panel>());
-    // Controls/MacOSControls.xaml(219,12) ContentPresenter
+    // Controls/MacOSControls.xaml(218,12) ContentPresenter
     let content_presenter_2 = ::ferroui_controls::presenters::ContentPresenter::new();
     content_presenter_2.begin_init();
     ::ferroui_controls::Controls::__markup_Add_0(&children_collection_7, ::core::clone::Clone::clone(&content_presenter_2).upcast::<::ferroui_controls::Control>());
-    // Controls/MacOSControls.xaml(219,29) Name
-    rt::name_element(name_scope.as_ref(), &content_presenter_2, &content_presenter_2, "TabContentPresenter", 219, 29)?;
-    // Controls/MacOSControls.xaml(219,12) Row
+    // Controls/MacOSControls.xaml(218,29) Name
+    rt::name_element(name_scope.as_ref(), &content_presenter_2, &content_presenter_2, "TabContentPresenter", 218, 29)?;
+    // Controls/MacOSControls.xaml(218,12) Row
     let priority_26 = ::ferroui_base::data::BindingPriority::Template;
     content_presenter_2.set_value_with_priority(::ferroui_controls::Grid::row_property(), 1_i32, priority_26);
-    // Controls/MacOSControls.xaml(221,29) BorderBrush
+    // Controls/MacOSControls.xaml(220,29) BorderBrush
     rt::bind_template_bindings(content_presenter_2.upcast_ref::<::ferroui_base::FerroObject>(), BUILD_CONTROLS_MACOSCONTROLS_XAML_BINDINGS_520)?;
-    rt::end_init(&content_presenter_2, 219, 12)?;
-    rt::pop_parent_end_init(&context, &grid_0, 168, 10)?;
+    rt::end_init(&content_presenter_2, 218, 12)?;
+    rt::pop_parent_end_init(&context, &grid_0, 167, 10)?;
     ::core::result::Result::Ok(rt::to_value(grid_0.clone()))
 }
 
-/// Builds the deferred content at `Controls/MacOSControls.xaml(237,4)` (a template or a deferred resource).
+/// Builds the deferred content at `Controls/MacOSControls.xaml(236,4)` (a template or a deferred resource).
 fn build_controls_macoscontrols_xaml_deferred_600(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
-    let context = rt::deferred_context(service_provider, &rt::DocumentInfo { base_uri: BUILD_CONTROLS_MACOSCONTROLS_XAML_DOCUMENT.base_uri, namespaces: BUILD_CONTROLS_MACOSCONTROLS_XAML_XML_NAMESPACES_3 });
-    // Controls/MacOSControls.xaml(237,4) ControlTheme
+    let context = rt::deferred_context(service_provider, &BUILD_CONTROLS_MACOSCONTROLS_XAML_DOCUMENT);
+    // Controls/MacOSControls.xaml(236,4) ControlTheme
     rt::build_control_theme(&context, &BUILD_CONTROLS_MACOSCONTROLS_XAML_DEFERRED_600_THEME)
 }
 
-/// Builds the deferred content at `Controls/MacOSControls.xaml(248,10)` (a template or a deferred resource).
+/// Builds the deferred content at `Controls/MacOSControls.xaml(247,10)` (a template or a deferred resource).
 fn build_controls_macoscontrols_xaml_deferred_601(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
-    let context = rt::deferred_context(service_provider, &rt::DocumentInfo { base_uri: BUILD_CONTROLS_MACOSCONTROLS_XAML_DOCUMENT.base_uri, namespaces: BUILD_CONTROLS_MACOSCONTROLS_XAML_XML_NAMESPACES_3 });
-    // Controls/MacOSControls.xaml(248,10) ItemsStackPanel
+    let context = rt::deferred_context(service_provider, &BUILD_CONTROLS_MACOSCONTROLS_XAML_DOCUMENT);
+    // Controls/MacOSControls.xaml(247,10) ItemsStackPanel
     let items_stack_panel_0 = ::ferroui_controls::ItemsStackPanel::new();
     rt::set_intermediate_root(&context, &items_stack_panel_0);
     items_stack_panel_0.begin_init();
-    // Controls/MacOSControls.xaml(248,10) Orientation
+    // Controls/MacOSControls.xaml(247,10) Orientation
     let priority_0 = ::ferroui_base::data::BindingPriority::Template;
     items_stack_panel_0.set_value_with_priority(::ferroui_controls::VirtualizingStackPanel::orientation_property(), ::ferroui_base::layout::Orientation::Horizontal, priority_0);
-    rt::end_init(&items_stack_panel_0, 248, 10)?;
+    rt::end_init(&items_stack_panel_0, 247, 10)?;
     ::core::result::Result::Ok(rt::to_value(items_stack_panel_0.clone()))
 }
 
-/// Builds the deferred content at `Controls/MacOSControls.xaml(253,10)` (a template or a deferred resource).
+/// Builds the deferred content at `Controls/MacOSControls.xaml(252,10)` (a template or a deferred resource).
 fn build_controls_macoscontrols_xaml_deferred_602(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
-    let context = rt::deferred_context(service_provider, &rt::DocumentInfo { base_uri: BUILD_CONTROLS_MACOSCONTROLS_XAML_DOCUMENT.base_uri, namespaces: BUILD_CONTROLS_MACOSCONTROLS_XAML_XML_NAMESPACES_3 });
+    let context = rt::deferred_context(service_provider, &BUILD_CONTROLS_MACOSCONTROLS_XAML_DOCUMENT);
     let name_scope = context.name_scope_field();
-    // Controls/MacOSControls.xaml(253,10) Border
+    // Controls/MacOSControls.xaml(252,10) Border
     let border_0 = ::ferroui_controls::Border::new();
     rt::set_intermediate_root(&context, &border_0);
     border_0.begin_init();
     rt::push_parent(&context, &border_0);
-    // Controls/MacOSControls.xaml(253,17) BorderBrush
+    // Controls/MacOSControls.xaml(252,17) BorderBrush
     rt::bind_template_bindings(border_0.upcast_ref::<::ferroui_base::FerroObject>(), BUILD_CONTROLS_MACOSCONTROLS_XAML_BINDINGS_521)?;
-    // Controls/MacOSControls.xaml(257,12) Child
-    // Controls/MacOSControls.xaml(257,12) ScrollViewer
+    // Controls/MacOSControls.xaml(256,12) Child
+    // Controls/MacOSControls.xaml(256,12) ScrollViewer
     let scroll_viewer_0 = ::ferroui_controls::ScrollViewer::new();
     scroll_viewer_0.begin_init();
     border_0.set_value(::ferroui_controls::Decorator::child_property(), ::core::option::Option::Some(::core::clone::Clone::clone(&scroll_viewer_0).upcast::<::ferroui_controls::Control>()));
     rt::push_parent(&context, &scroll_viewer_0);
-    // Controls/MacOSControls.xaml(257,25) Name
-    rt::name_element(name_scope.as_ref(), &scroll_viewer_0, &scroll_viewer_0, "ScrollViewer", 257, 25)?;
-    // Controls/MacOSControls.xaml(258,25) Theme (setter chosen at run time)
+    // Controls/MacOSControls.xaml(256,25) Name
+    rt::name_element(name_scope.as_ref(), &scroll_viewer_0, &scroll_viewer_0, "ScrollViewer", 256, 25)?;
+    // Controls/MacOSControls.xaml(257,25) Theme (setter chosen at run time)
     let priority_0 = ::ferroui_base::data::BindingPriority::Template;
-    let value_0: ::ferroui_base::metadata::MarkupValue = rt::static_resource_value(&context, ::ferroui_base::StyledElement::theme_property(), "TabViewScrollViewerStyle", 258, 25)?;
-    rt::assign_resource_value(scroll_viewer_0.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_base::StyledElement::theme_property(), value_0, &rt::ResourceChoice { name: "Theme", member: "StyledElement.Theme", index: 1, unset: false, instance: rt::ValueHandle::Class(<::ferroui_base::styling::ControlTheme as ::ferroui_base::StaticType>::TYPE), null: true, line: 258, position: 25 }, ::core::option::Option::Some(priority_0))?;
-    // Controls/MacOSControls.xaml(257,12) AccessibilityView
+    let value_0: ::ferroui_base::metadata::MarkupValue = rt::static_resource_value(&context, ::ferroui_base::StyledElement::theme_property(), "TabViewScrollViewerStyle", 257, 25)?;
+    rt::assign_resource_value(scroll_viewer_0.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_base::StyledElement::theme_property(), value_0, &rt::ResourceChoice { name: "Theme", member: "StyledElement.Theme", index: 1, unset: false, instance: rt::ValueHandle::Class(<::ferroui_base::styling::ControlTheme as ::ferroui_base::StaticType>::TYPE), null: true, line: 257, position: 25 }, ::core::option::Option::Some(priority_0))?;
+    // Controls/MacOSControls.xaml(256,12) AccessibilityView
     let priority_1 = ::ferroui_base::data::BindingPriority::Template;
     scroll_viewer_0.set_value_with_priority(::ferroui_controls::automation::AutomationProperties::accessibility_view_property(), ::ferroui_controls::automation::AccessibilityView::Raw, priority_1);
-    // Controls/MacOSControls.xaml(260,25) HorizontalScrollBarVisibility
+    // Controls/MacOSControls.xaml(259,25) HorizontalScrollBarVisibility
     rt::bind_template_bindings(scroll_viewer_0.upcast_ref::<::ferroui_base::FerroObject>(), BUILD_CONTROLS_MACOSCONTROLS_XAML_BINDINGS_522)?;
-    // Controls/MacOSControls.xaml(257,12) IsTabStop
+    // Controls/MacOSControls.xaml(256,12) IsTabStop
     let priority_2 = ::ferroui_base::data::BindingPriority::Template;
     scroll_viewer_0.set_value_with_priority(::ferroui_base::input::InputElement::is_tab_stop_property(), ::core::clone::Clone::clone(&false), priority_2);
-    // Controls/MacOSControls.xaml(265,14) Content
-    // Controls/MacOSControls.xaml(265,14) StackPanel
+    // Controls/MacOSControls.xaml(264,14) Content
+    // Controls/MacOSControls.xaml(264,14) StackPanel
     let stack_panel_0 = ::ferroui_controls::StackPanel::new();
     stack_panel_0.begin_init();
     scroll_viewer_0.set_value(::ferroui_controls::ContentControl::content_property(), rt::to_object(::core::clone::Clone::clone(&stack_panel_0)));
     rt::push_parent(&context, &stack_panel_0);
-    // Controls/MacOSControls.xaml(265,25) Name
-    rt::name_element(name_scope.as_ref(), &stack_panel_0, &stack_panel_0, "TabsItemsPresenter", 265, 25)?;
-    // Controls/MacOSControls.xaml(265,14) Orientation
+    // Controls/MacOSControls.xaml(264,25) Name
+    rt::name_element(name_scope.as_ref(), &stack_panel_0, &stack_panel_0, "TabsItemsPresenter", 264, 25)?;
+    // Controls/MacOSControls.xaml(264,14) Orientation
     let priority_3 = ::ferroui_base::data::BindingPriority::Template;
     stack_panel_0.set_value_with_priority(::ferroui_controls::StackPanel::orientation_property(), ::ferroui_base::layout::Orientation::Horizontal, priority_3);
-    // Controls/MacOSControls.xaml(265,78) Margin
-    rt::bind_template_binding(stack_panel_0.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_base::layout::Layoutable::margin_property(), rt::property(::ferroui_controls::primitives::TemplatedControl::padding_property()), 265, 78)?;
-    // Controls/MacOSControls.xaml(266,16) Children
+    // Controls/MacOSControls.xaml(264,78) Margin
+    rt::bind_template_binding(stack_panel_0.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_base::layout::Layoutable::margin_property(), rt::property(::ferroui_controls::primitives::TemplatedControl::padding_property()), 264, 78)?;
+    // Controls/MacOSControls.xaml(265,16) Children
     let children_collection_0 = ::ferroui_controls::Panel::__markup_get_Children(stack_panel_0.upcast_ref::<::ferroui_controls::Panel>());
-    // Controls/MacOSControls.xaml(266,16) Panel
+    // Controls/MacOSControls.xaml(265,16) Panel
     let panel_0 = ::ferroui_controls::Panel::new();
     panel_0.begin_init();
     ::ferroui_controls::Controls::__markup_Add_0(&children_collection_0, ::core::clone::Clone::clone(&panel_0).upcast::<::ferroui_controls::Control>());
     rt::push_parent(&context, &panel_0);
-    // Controls/MacOSControls.xaml(266,22) Name
-    rt::name_element(name_scope.as_ref(), &panel_0, &panel_0, "TabsItemsPresenterHeader", 266, 22)?;
-    // Controls/MacOSControls.xaml(266,16) Width
+    // Controls/MacOSControls.xaml(265,22) Name
+    rt::name_element(name_scope.as_ref(), &panel_0, &panel_0, "TabsItemsPresenterHeader", 265, 22)?;
+    // Controls/MacOSControls.xaml(265,16) Width
     let priority_4 = ::ferroui_base::data::BindingPriority::Template;
     panel_0.set_value_with_priority(::ferroui_base::layout::Layoutable::width_property(), 4.0_f64, priority_4);
-    // Controls/MacOSControls.xaml(267,18) Children
+    // Controls/MacOSControls.xaml(266,18) Children
     let children_collection_1 = ::ferroui_controls::Panel::__markup_get_Children(&panel_0);
-    // Controls/MacOSControls.xaml(267,18) Border
+    // Controls/MacOSControls.xaml(266,18) Border
     let border_1 = ::ferroui_controls::Border::new();
     border_1.begin_init();
     ::ferroui_controls::Controls::__markup_Add_0(&children_collection_1, ::core::clone::Clone::clone(&border_1).upcast::<::ferroui_controls::Control>());
     rt::push_parent(&context, &border_1);
-    // Controls/MacOSControls.xaml(267,25) Name
-    rt::name_element(name_scope.as_ref(), &border_1, &border_1, "LeftBottomBorderLine", 267, 25)?;
-    // Controls/MacOSControls.xaml(268,25) Background
-    rt::bind_dynamic_resource(&context, border_1.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_controls::Border::background_property(), "TabViewBorderBrush", 268, 25)?;
-    // Controls/MacOSControls.xaml(267,18) Width
+    // Controls/MacOSControls.xaml(266,25) Name
+    rt::name_element(name_scope.as_ref(), &border_1, &border_1, "LeftBottomBorderLine", 266, 25)?;
+    // Controls/MacOSControls.xaml(267,25) Background
+    rt::bind_dynamic_resource(&context, border_1.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_controls::Border::background_property(), "TabViewBorderBrush", 267, 25)?;
+    // Controls/MacOSControls.xaml(266,18) Width
     let priority_5 = ::ferroui_base::data::BindingPriority::Template;
     border_1.set_value_with_priority(::ferroui_base::layout::Layoutable::width_property(), 4.0_f64, priority_5);
-    // Controls/MacOSControls.xaml(267,18) Height
+    // Controls/MacOSControls.xaml(266,18) Height
     let priority_6 = ::ferroui_base::data::BindingPriority::Template;
     border_1.set_value_with_priority(::ferroui_base::layout::Layoutable::height_property(), 1.0_f64, priority_6);
-    // Controls/MacOSControls.xaml(267,18) VerticalAlignment
+    // Controls/MacOSControls.xaml(266,18) VerticalAlignment
     let priority_7 = ::ferroui_base::data::BindingPriority::Template;
     border_1.set_value_with_priority(::ferroui_base::layout::Layoutable::vertical_alignment_property(), ::ferroui_base::layout::VerticalAlignment::Bottom, priority_7);
-    // Controls/MacOSControls.xaml(267,18) HorizontalAlignment
+    // Controls/MacOSControls.xaml(266,18) HorizontalAlignment
     let priority_8 = ::ferroui_base::data::BindingPriority::Template;
     border_1.set_value_with_priority(::ferroui_base::layout::Layoutable::horizontal_alignment_property(), ::ferroui_base::layout::HorizontalAlignment::Left, priority_8);
-    rt::pop_parent_end_init(&context, &border_1, 267, 18)?;
-    rt::pop_parent_end_init(&context, &panel_0, 266, 16)?;
-    // Controls/MacOSControls.xaml(274,16) Children
+    rt::pop_parent_end_init(&context, &border_1, 266, 18)?;
+    rt::pop_parent_end_init(&context, &panel_0, 265, 16)?;
+    // Controls/MacOSControls.xaml(273,16) Children
     let children_collection_2 = ::ferroui_controls::Panel::__markup_get_Children(stack_panel_0.upcast_ref::<::ferroui_controls::Panel>());
-    // Controls/MacOSControls.xaml(274,16) ItemsPresenter
+    // Controls/MacOSControls.xaml(273,16) ItemsPresenter
     let items_presenter_0 = ::ferroui_controls::presenters::ItemsPresenter::new();
     items_presenter_0.begin_init();
     ::ferroui_controls::Controls::__markup_Add_0(&children_collection_2, ::core::clone::Clone::clone(&items_presenter_0).upcast::<::ferroui_controls::Control>());
-    // Controls/MacOSControls.xaml(274,31) Name
-    rt::name_element(name_scope.as_ref(), &items_presenter_0, &items_presenter_0, "PART_ItemsPresenter", 274, 31)?;
-    // Controls/MacOSControls.xaml(274,60) ItemsPanel
-    rt::bind_template_binding(items_presenter_0.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_controls::presenters::ItemsPresenter::items_panel_property(), rt::property(::ferroui_controls::ItemsControl::items_panel_property()), 274, 60)?;
-    rt::end_init(&items_presenter_0, 274, 16)?;
-    // Controls/MacOSControls.xaml(275,16) Children
+    // Controls/MacOSControls.xaml(273,31) Name
+    rt::name_element(name_scope.as_ref(), &items_presenter_0, &items_presenter_0, "PART_ItemsPresenter", 273, 31)?;
+    // Controls/MacOSControls.xaml(273,60) ItemsPanel
+    rt::bind_template_binding(items_presenter_0.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_controls::presenters::ItemsPresenter::items_panel_property(), rt::property(::ferroui_controls::ItemsControl::items_panel_property()), 273, 60)?;
+    rt::end_init(&items_presenter_0, 273, 16)?;
+    // Controls/MacOSControls.xaml(274,16) Children
     let children_collection_3 = ::ferroui_controls::Panel::__markup_get_Children(stack_panel_0.upcast_ref::<::ferroui_controls::Panel>());
-    // Controls/MacOSControls.xaml(275,16) Panel
+    // Controls/MacOSControls.xaml(274,16) Panel
     let panel_1 = ::ferroui_controls::Panel::new();
     panel_1.begin_init();
     ::ferroui_controls::Controls::__markup_Add_0(&children_collection_3, ::core::clone::Clone::clone(&panel_1).upcast::<::ferroui_controls::Control>());
     rt::push_parent(&context, &panel_1);
-    // Controls/MacOSControls.xaml(275,22) Name
-    rt::name_element(name_scope.as_ref(), &panel_1, &panel_1, "TabsItemsPresenterFooter", 275, 22)?;
-    // Controls/MacOSControls.xaml(275,16) Width
+    // Controls/MacOSControls.xaml(274,22) Name
+    rt::name_element(name_scope.as_ref(), &panel_1, &panel_1, "TabsItemsPresenterFooter", 274, 22)?;
+    // Controls/MacOSControls.xaml(274,16) Width
     let priority_9 = ::ferroui_base::data::BindingPriority::Template;
     panel_1.set_value_with_priority(::ferroui_base::layout::Layoutable::width_property(), 4.0_f64, priority_9);
-    // Controls/MacOSControls.xaml(276,18) Children
+    // Controls/MacOSControls.xaml(275,18) Children
     let children_collection_4 = ::ferroui_controls::Panel::__markup_get_Children(&panel_1);
-    // Controls/MacOSControls.xaml(276,18) Border
+    // Controls/MacOSControls.xaml(275,18) Border
     let border_2 = ::ferroui_controls::Border::new();
     border_2.begin_init();
     ::ferroui_controls::Controls::__markup_Add_0(&children_collection_4, ::core::clone::Clone::clone(&border_2).upcast::<::ferroui_controls::Control>());
     rt::push_parent(&context, &border_2);
-    // Controls/MacOSControls.xaml(276,25) Name
-    rt::name_element(name_scope.as_ref(), &border_2, &border_2, "RightBottomBorderLine", 276, 25)?;
-    // Controls/MacOSControls.xaml(277,25) Background
-    rt::bind_dynamic_resource(&context, border_2.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_controls::Border::background_property(), "TabViewBorderBrush", 277, 25)?;
-    // Controls/MacOSControls.xaml(276,18) Width
+    // Controls/MacOSControls.xaml(275,25) Name
+    rt::name_element(name_scope.as_ref(), &border_2, &border_2, "RightBottomBorderLine", 275, 25)?;
+    // Controls/MacOSControls.xaml(276,25) Background
+    rt::bind_dynamic_resource(&context, border_2.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_controls::Border::background_property(), "TabViewBorderBrush", 276, 25)?;
+    // Controls/MacOSControls.xaml(275,18) Width
     let priority_10 = ::ferroui_base::data::BindingPriority::Template;
     border_2.set_value_with_priority(::ferroui_base::layout::Layoutable::width_property(), 4.0_f64, priority_10);
-    // Controls/MacOSControls.xaml(276,18) Height
+    // Controls/MacOSControls.xaml(275,18) Height
     let priority_11 = ::ferroui_base::data::BindingPriority::Template;
     border_2.set_value_with_priority(::ferroui_base::layout::Layoutable::height_property(), 1.0_f64, priority_11);
-    // Controls/MacOSControls.xaml(276,18) VerticalAlignment
+    // Controls/MacOSControls.xaml(275,18) VerticalAlignment
     let priority_12 = ::ferroui_base::data::BindingPriority::Template;
     border_2.set_value_with_priority(::ferroui_base::layout::Layoutable::vertical_alignment_property(), ::ferroui_base::layout::VerticalAlignment::Bottom, priority_12);
-    // Controls/MacOSControls.xaml(276,18) HorizontalAlignment
+    // Controls/MacOSControls.xaml(275,18) HorizontalAlignment
     let priority_13 = ::ferroui_base::data::BindingPriority::Template;
     border_2.set_value_with_priority(::ferroui_base::layout::Layoutable::horizontal_alignment_property(), ::ferroui_base::layout::HorizontalAlignment::Right, priority_13);
-    rt::pop_parent_end_init(&context, &border_2, 276, 18)?;
-    rt::pop_parent_end_init(&context, &panel_1, 275, 16)?;
-    rt::pop_parent_end_init(&context, &stack_panel_0, 265, 14)?;
-    rt::pop_parent_end_init(&context, &scroll_viewer_0, 257, 12)?;
-    rt::pop_parent_end_init(&context, &border_0, 253, 10)?;
+    rt::pop_parent_end_init(&context, &border_2, 275, 18)?;
+    rt::pop_parent_end_init(&context, &panel_1, 274, 16)?;
+    rt::pop_parent_end_init(&context, &stack_panel_0, 264, 14)?;
+    rt::pop_parent_end_init(&context, &scroll_viewer_0, 256, 12)?;
+    rt::pop_parent_end_init(&context, &border_0, 252, 10)?;
     ::core::result::Result::Ok(rt::to_value(border_0.clone()))
 }
 
-/// Builds the deferred content at `Controls/MacOSControls.xaml(298,4)` (a template or a deferred resource).
+/// Builds the deferred content at `Controls/MacOSControls.xaml(297,4)` (a template or a deferred resource).
 fn build_controls_macoscontrols_xaml_deferred_603(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
-    let context = rt::deferred_context(service_provider, &rt::DocumentInfo { base_uri: BUILD_CONTROLS_MACOSCONTROLS_XAML_DOCUMENT.base_uri, namespaces: BUILD_CONTROLS_MACOSCONTROLS_XAML_XML_NAMESPACES_3 });
-    // Controls/MacOSControls.xaml(298,4) ControlTheme
+    let context = rt::deferred_context(service_provider, &BUILD_CONTROLS_MACOSCONTROLS_XAML_DOCUMENT);
+    // Controls/MacOSControls.xaml(297,4) ControlTheme
     rt::build_control_theme(&context, &BUILD_CONTROLS_MACOSCONTROLS_XAML_DEFERRED_603_THEME)
 }
 
-/// Builds the deferred content at `Controls/MacOSControls.xaml(309,10)` (a template or a deferred resource).
+/// Builds the deferred content at `Controls/MacOSControls.xaml(308,10)` (a template or a deferred resource).
 fn build_controls_macoscontrols_xaml_deferred_604(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
-    let context = rt::deferred_context(service_provider, &rt::DocumentInfo { base_uri: BUILD_CONTROLS_MACOSCONTROLS_XAML_DOCUMENT.base_uri, namespaces: BUILD_CONTROLS_MACOSCONTROLS_XAML_XML_NAMESPACES_3 });
+    let context = rt::deferred_context(service_provider, &BUILD_CONTROLS_MACOSCONTROLS_XAML_DOCUMENT);
     let name_scope = context.name_scope_field();
-    // Controls/MacOSControls.xaml(309,10) Border
+    // Controls/MacOSControls.xaml(308,10) Border
     let border_0 = ::ferroui_controls::Border::new();
     rt::set_intermediate_root(&context, &border_0);
     border_0.begin_init();
     rt::push_parent(&context, &border_0);
-    // Controls/MacOSControls.xaml(309,17) Name
-    rt::name_element(name_scope.as_ref(), &border_0, &border_0, "LayoutRoot", 309, 17)?;
-    // Controls/MacOSControls.xaml(310,17) Padding
-    rt::bind_template_binding(border_0.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_controls::Decorator::padding_property(), rt::property(::ferroui_controls::primitives::TemplatedControl::padding_property()), 310, 17)?;
-    // Controls/MacOSControls.xaml(309,10) UseLayoutRounding
+    // Controls/MacOSControls.xaml(308,17) Name
+    rt::name_element(name_scope.as_ref(), &border_0, &border_0, "LayoutRoot", 308, 17)?;
+    // Controls/MacOSControls.xaml(309,17) Padding
+    rt::bind_template_binding(border_0.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_controls::Decorator::padding_property(), rt::property(::ferroui_controls::primitives::TemplatedControl::padding_property()), 309, 17)?;
+    // Controls/MacOSControls.xaml(308,10) UseLayoutRounding
     let priority_0 = ::ferroui_base::data::BindingPriority::Template;
     border_0.set_value_with_priority(::ferroui_base::layout::Layoutable::use_layout_rounding_property(), ::core::clone::Clone::clone(&false), priority_0);
-    // Controls/MacOSControls.xaml(312,12) Child
-    // Controls/MacOSControls.xaml(312,12) Grid
+    // Controls/MacOSControls.xaml(311,12) Child
+    // Controls/MacOSControls.xaml(311,12) Grid
     let grid_0 = ::ferroui_controls::Grid::new();
     grid_0.begin_init();
     border_0.set_value(::ferroui_controls::Decorator::child_property(), ::core::option::Option::Some(::core::clone::Clone::clone(&grid_0).upcast::<::ferroui_controls::Control>()));
     rt::push_parent(&context, &grid_0);
-    // Controls/MacOSControls.xaml(312,12) ColumnDefinitions
+    // Controls/MacOSControls.xaml(311,12) ColumnDefinitions
     let column_definitions_0 = ::ferroui_controls::ColumnDefinitions::__markup_new_0();
-    rt::invoked(<::ferroui_controls::FerroListOf<::ferroui_base::Ref<::ferroui_controls::ColumnDefinition>>>::__markup_set_Capacity(&column_definitions_0, 3_i32), 312, 17)?;
-    // Controls/MacOSControls.xaml(312,17) ColumnDefinition
+    rt::invoked(<::ferroui_controls::FerroListOf<::ferroui_base::Ref<::ferroui_controls::ColumnDefinition>>>::__markup_set_Capacity(&column_definitions_0, 3_i32), 311, 17)?;
+    // Controls/MacOSControls.xaml(311,17) ColumnDefinition
     let column_definition_0 = ::ferroui_controls::ColumnDefinition::__markup_new_1(::ferroui_controls::GridLength::__markup_new_2(0.0_f64, ::ferroui_controls::GridUnitType::Auto));
     ::ferroui_controls::ColumnDefinitions::__markup_Add_0(&column_definitions_0, ::core::clone::Clone::clone(&column_definition_0));
-    // Controls/MacOSControls.xaml(312,17) ColumnDefinition
+    // Controls/MacOSControls.xaml(311,17) ColumnDefinition
     let column_definition_1 = ::ferroui_controls::ColumnDefinition::__markup_new_1(::ferroui_controls::GridLength::__markup_new_2(1.0_f64, ::ferroui_controls::GridUnitType::Star));
     ::ferroui_controls::ColumnDefinitions::__markup_Add_0(&column_definitions_0, ::core::clone::Clone::clone(&column_definition_1));
-    // Controls/MacOSControls.xaml(312,17) ColumnDefinition
+    // Controls/MacOSControls.xaml(311,17) ColumnDefinition
     let column_definition_2 = ::ferroui_controls::ColumnDefinition::__markup_new_1(::ferroui_controls::GridLength::__markup_new_2(0.0_f64, ::ferroui_controls::GridUnitType::Auto));
     ::ferroui_controls::ColumnDefinitions::__markup_Add_0(&column_definitions_0, ::core::clone::Clone::clone(&column_definition_2));
     ::ferroui_controls::Grid::__markup_set_ColumnDefinitions(&grid_0, ::core::clone::Clone::clone(&column_definitions_0));
-    // Controls/MacOSControls.xaml(313,14) Children
+    // Controls/MacOSControls.xaml(312,14) Children
     let children_collection_0 = ::ferroui_controls::Panel::__markup_get_Children(grid_0.upcast_ref::<::ferroui_controls::Panel>());
-    // Controls/MacOSControls.xaml(313,14) Border
+    // Controls/MacOSControls.xaml(312,14) Border
     let border_1 = ::ferroui_controls::Border::new();
     border_1.begin_init();
     ::ferroui_controls::Controls::__markup_Add_0(&children_collection_0, ::core::clone::Clone::clone(&border_1).upcast::<::ferroui_controls::Control>());
     rt::push_parent(&context, &border_1);
-    // Controls/MacOSControls.xaml(313,21) Name
-    rt::name_element(name_scope.as_ref(), &border_1, &border_1, "BottomBorderLine", 313, 21)?;
-    // Controls/MacOSControls.xaml(313,14) ColumnSpan
+    // Controls/MacOSControls.xaml(312,21) Name
+    rt::name_element(name_scope.as_ref(), &border_1, &border_1, "BottomBorderLine", 312, 21)?;
+    // Controls/MacOSControls.xaml(312,14) ColumnSpan
     let priority_1 = ::ferroui_base::data::BindingPriority::Template;
     border_1.set_value_with_priority(::ferroui_controls::Grid::column_span_property(), 3_i32, priority_1);
-    // Controls/MacOSControls.xaml(315,21) Background
-    rt::bind_dynamic_resource(&context, border_1.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_controls::Border::background_property(), "TabViewBorderBrush", 315, 21)?;
-    // Controls/MacOSControls.xaml(313,14) Height
+    // Controls/MacOSControls.xaml(314,21) Background
+    rt::bind_dynamic_resource(&context, border_1.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_controls::Border::background_property(), "TabViewBorderBrush", 314, 21)?;
+    // Controls/MacOSControls.xaml(312,14) Height
     let priority_2 = ::ferroui_base::data::BindingPriority::Template;
     border_1.set_value_with_priority(::ferroui_base::layout::Layoutable::height_property(), 1.0_f64, priority_2);
-    // Controls/MacOSControls.xaml(313,14) VerticalAlignment
+    // Controls/MacOSControls.xaml(312,14) VerticalAlignment
     let priority_3 = ::ferroui_base::data::BindingPriority::Template;
     border_1.set_value_with_priority(::ferroui_base::layout::Layoutable::vertical_alignment_property(), ::ferroui_base::layout::VerticalAlignment::Bottom, priority_3);
-    rt::pop_parent_end_init(&context, &border_1, 313, 14)?;
-    // Controls/MacOSControls.xaml(318,14) Children
+    rt::pop_parent_end_init(&context, &border_1, 312, 14)?;
+    // Controls/MacOSControls.xaml(317,14) Children
     let children_collection_1 = ::ferroui_controls::Panel::__markup_get_Children(grid_0.upcast_ref::<::ferroui_controls::Panel>());
-    // Controls/MacOSControls.xaml(318,14) Path
+    // Controls/MacOSControls.xaml(317,14) Path
     let path_0 = ::ferroui_controls::shapes::Path::new();
     path_0.begin_init();
     ::ferroui_controls::Controls::__markup_Add_0(&children_collection_1, ::core::clone::Clone::clone(&path_0).upcast::<::ferroui_controls::Control>());
     rt::push_parent(&context, &path_0);
-    // Controls/MacOSControls.xaml(318,19) Name
-    rt::name_element(name_scope.as_ref(), &path_0, &path_0, "LeftRadiusRenderArc", 318, 19)?;
-    // Controls/MacOSControls.xaml(318,14) IsVisible
+    // Controls/MacOSControls.xaml(317,19) Name
+    rt::name_element(name_scope.as_ref(), &path_0, &path_0, "LeftRadiusRenderArc", 317, 19)?;
+    // Controls/MacOSControls.xaml(317,14) IsVisible
     let priority_4 = ::ferroui_base::data::BindingPriority::Template;
     path_0.set_value_with_priority(::ferroui_base::Visual::is_visible_property(), ::core::clone::Clone::clone(&false), priority_4);
-    // Controls/MacOSControls.xaml(320,19) Fill
-    rt::bind_dynamic_resource(&context, path_0.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_controls::shapes::Shape::fill_property(), "TabViewBorderBrush", 320, 19)?;
-    // Controls/MacOSControls.xaml(318,14) VerticalAlignment
+    // Controls/MacOSControls.xaml(319,19) Fill
+    rt::bind_dynamic_resource(&context, path_0.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_controls::shapes::Shape::fill_property(), "TabViewBorderBrush", 319, 19)?;
+    // Controls/MacOSControls.xaml(317,14) VerticalAlignment
     let priority_5 = ::ferroui_base::data::BindingPriority::Template;
     path_0.set_value_with_priority(::ferroui_base::layout::Layoutable::vertical_alignment_property(), ::ferroui_base::layout::VerticalAlignment::Bottom, priority_5);
-    // Controls/MacOSControls.xaml(318,14) Margin
+    // Controls/MacOSControls.xaml(317,14) Margin
     let priority_6 = ::ferroui_base::data::BindingPriority::Template;
     path_0.set_value_with_priority(::ferroui_base::layout::Layoutable::margin_property(), ::ferroui_base::Thickness::__markup_new_3(-4.0_f64, 0.0_f64, 0.0_f64, 0.0_f64), priority_6);
-    // Controls/MacOSControls.xaml(318,14) Height
+    // Controls/MacOSControls.xaml(317,14) Height
     let priority_7 = ::ferroui_base::data::BindingPriority::Template;
     path_0.set_value_with_priority(::ferroui_base::layout::Layoutable::height_property(), 4.0_f64, priority_7);
-    // Controls/MacOSControls.xaml(318,14) Width
+    // Controls/MacOSControls.xaml(317,14) Width
     let priority_8 = ::ferroui_base::data::BindingPriority::Template;
     path_0.set_value_with_priority(::ferroui_base::layout::Layoutable::width_property(), 4.0_f64, priority_8);
-    // Controls/MacOSControls.xaml(318,14) Data
+    // Controls/MacOSControls.xaml(317,14) Data
     let value_0 = { const COMMANDS: &[::ferroui_base::media::PathCommand] = &[::ferroui_base::media::PathCommand::BeginFigure(::ferroui_base::Point::new(4.0_f64, 0.0_f64), true), ::ferroui_base::media::PathCommand::CubicBezierTo(::ferroui_base::Point::new(4.0_f64, 1.19469_f64), ::ferroui_base::Point::new(3.47624_f64, 2.26706_f64), ::ferroui_base::Point::new(2.64582_f64, 3.0_f64), true), ::ferroui_base::media::PathCommand::LineTo(::ferroui_base::Point::new(0.0_f64, 3.0_f64), true), ::ferroui_base::media::PathCommand::CubicBezierTo(::ferroui_base::Point::new(1.65685_f64, 3.0_f64), ::ferroui_base::Point::new(3.0_f64, 1.65685_f64), ::ferroui_base::Point::new(3.0_f64, 0.0_f64), true), ::ferroui_base::media::PathCommand::LineTo(::ferroui_base::Point::new(4.0_f64, 0.0_f64), true), ::ferroui_base::media::PathCommand::EndFigure(true)]; ::ferroui_base::media::Geometry::from_commands(COMMANDS) };
     let priority_9 = ::ferroui_base::data::BindingPriority::Template;
     path_0.set_value_with_priority(::ferroui_controls::shapes::Path::data_property(), ::core::option::Option::Some(::core::clone::Clone::clone(&value_0)), priority_9);
-    rt::pop_parent_end_init(&context, &path_0, 318, 14)?;
-    // Controls/MacOSControls.xaml(326,14) Children
+    rt::pop_parent_end_init(&context, &path_0, 317, 14)?;
+    // Controls/MacOSControls.xaml(325,14) Children
     let children_collection_2 = ::ferroui_controls::Panel::__markup_get_Children(grid_0.upcast_ref::<::ferroui_controls::Panel>());
-    // Controls/MacOSControls.xaml(326,14) Path
+    // Controls/MacOSControls.xaml(325,14) Path
     let path_1 = ::ferroui_controls::shapes::Path::new();
     path_1.begin_init();
     ::ferroui_controls::Controls::__markup_Add_0(&children_collection_2, ::core::clone::Clone::clone(&path_1).upcast::<::ferroui_controls::Control>());
     rt::push_parent(&context, &path_1);
-    // Controls/MacOSControls.xaml(326,19) Name
-    rt::name_element(name_scope.as_ref(), &path_1, &path_1, "RightRadiusRenderArc", 326, 19)?;
-    // Controls/MacOSControls.xaml(326,14) Column
+    // Controls/MacOSControls.xaml(325,19) Name
+    rt::name_element(name_scope.as_ref(), &path_1, &path_1, "RightRadiusRenderArc", 325, 19)?;
+    // Controls/MacOSControls.xaml(325,14) Column
     let priority_10 = ::ferroui_base::data::BindingPriority::Template;
     path_1.set_value_with_priority(::ferroui_controls::Grid::column_property(), 2_i32, priority_10);
-    // Controls/MacOSControls.xaml(326,14) IsVisible
+    // Controls/MacOSControls.xaml(325,14) IsVisible
     let priority_11 = ::ferroui_base::data::BindingPriority::Template;
     path_1.set_value_with_priority(::ferroui_base::Visual::is_visible_property(), ::core::clone::Clone::clone(&false), priority_11);
-    // Controls/MacOSControls.xaml(329,19) Fill
-    rt::bind_dynamic_resource(&context, path_1.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_controls::shapes::Shape::fill_property(), "TabViewBorderBrush", 329, 19)?;
-    // Controls/MacOSControls.xaml(326,14) VerticalAlignment
+    // Controls/MacOSControls.xaml(328,19) Fill
+    rt::bind_dynamic_resource(&context, path_1.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_controls::shapes::Shape::fill_property(), "TabViewBorderBrush", 328, 19)?;
+    // Controls/MacOSControls.xaml(325,14) VerticalAlignment
     let priority_12 = ::ferroui_base::data::BindingPriority::Template;
     path_1.set_value_with_priority(::ferroui_base::layout::Layoutable::vertical_alignment_property(), ::ferroui_base::layout::VerticalAlignment::Bottom, priority_12);
-    // Controls/MacOSControls.xaml(326,14) Margin
+    // Controls/MacOSControls.xaml(325,14) Margin
     let priority_13 = ::ferroui_base::data::BindingPriority::Template;
     path_1.set_value_with_priority(::ferroui_base::layout::Layoutable::margin_property(), ::ferroui_base::Thickness::__markup_new_3(0.0_f64, 0.0_f64, -4.0_f64, 0.0_f64), priority_13);
-    // Controls/MacOSControls.xaml(326,14) Height
+    // Controls/MacOSControls.xaml(325,14) Height
     let priority_14 = ::ferroui_base::data::BindingPriority::Template;
     path_1.set_value_with_priority(::ferroui_base::layout::Layoutable::height_property(), 4.0_f64, priority_14);
-    // Controls/MacOSControls.xaml(326,14) Width
+    // Controls/MacOSControls.xaml(325,14) Width
     let priority_15 = ::ferroui_base::data::BindingPriority::Template;
     path_1.set_value_with_priority(::ferroui_base::layout::Layoutable::width_property(), 4.0_f64, priority_15);
-    // Controls/MacOSControls.xaml(326,14) Data
+    // Controls/MacOSControls.xaml(325,14) Data
     let value_1 = { const COMMANDS: &[::ferroui_base::media::PathCommand] = &[::ferroui_base::media::PathCommand::BeginFigure(::ferroui_base::Point::new(0.0_f64, 0.0_f64), true), ::ferroui_base::media::PathCommand::CubicBezierTo(::ferroui_base::Point::new(0.0_f64, 1.19469_f64), ::ferroui_base::Point::new(0.523755_f64, 2.26706_f64), ::ferroui_base::Point::new(1.35418_f64, 3.0_f64), true), ::ferroui_base::media::PathCommand::LineTo(::ferroui_base::Point::new(4.0_f64, 3.0_f64), true), ::ferroui_base::media::PathCommand::CubicBezierTo(::ferroui_base::Point::new(2.34315_f64, 3.0_f64), ::ferroui_base::Point::new(1.0_f64, 1.65685_f64), ::ferroui_base::Point::new(1.0_f64, 0.0_f64), true), ::ferroui_base::media::PathCommand::LineTo(::ferroui_base::Point::new(0.0_f64, 0.0_f64), true), ::ferroui_base::media::PathCommand::EndFigure(true)]; ::ferroui_base::media::Geometry::from_commands(COMMANDS) };
     let priority_16 = ::ferroui_base::data::BindingPriority::Template;
     path_1.set_value_with_priority(::ferroui_controls::shapes::Path::data_property(), ::core::option::Option::Some(::core::clone::Clone::clone(&value_1)), priority_16);
-    rt::pop_parent_end_init(&context, &path_1, 326, 14)?;
-    // Controls/MacOSControls.xaml(336,14) Children
+    rt::pop_parent_end_init(&context, &path_1, 325, 14)?;
+    // Controls/MacOSControls.xaml(335,14) Children
     let children_collection_3 = ::ferroui_controls::Panel::__markup_get_Children(grid_0.upcast_ref::<::ferroui_controls::Panel>());
-    // Controls/MacOSControls.xaml(336,14) Canvas
+    // Controls/MacOSControls.xaml(335,14) Canvas
     let canvas_0 = ::ferroui_controls::Canvas::new();
     canvas_0.begin_init();
     ::ferroui_controls::Controls::__markup_Add_0(&children_collection_3, ::core::clone::Clone::clone(&canvas_0).upcast::<::ferroui_controls::Control>());
     rt::push_parent(&context, &canvas_0);
-    // Controls/MacOSControls.xaml(336,14) ColumnSpan
+    // Controls/MacOSControls.xaml(335,14) ColumnSpan
     let priority_17 = ::ferroui_base::data::BindingPriority::Template;
     canvas_0.set_value_with_priority(::ferroui_controls::Grid::column_span_property(), 3_i32, priority_17);
-    // Controls/MacOSControls.xaml(337,16) Children
+    // Controls/MacOSControls.xaml(336,16) Children
     let children_collection_4 = ::ferroui_controls::Panel::__markup_get_Children(canvas_0.upcast_ref::<::ferroui_controls::Panel>());
-    // Controls/MacOSControls.xaml(337,16) Path
+    // Controls/MacOSControls.xaml(336,16) Path
     let path_2 = ::ferroui_controls::shapes::Path::new();
     path_2.begin_init();
     ::ferroui_controls::Controls::__markup_Add_0(&children_collection_4, ::core::clone::Clone::clone(&path_2).upcast::<::ferroui_controls::Control>());
     rt::push_parent(&context, &path_2);
-    // Controls/MacOSControls.xaml(337,21) Name
-    rt::name_element(name_scope.as_ref(), &path_2, &path_2, "SelectedBackgroundPath", 337, 21)?;
-    // Controls/MacOSControls.xaml(338,21) Fill
-    rt::bind_dynamic_resource(&context, path_2.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_controls::shapes::Shape::fill_property(), "TabViewItemHeaderBackgroundSelected", 338, 21)?;
-    // Controls/MacOSControls.xaml(337,16) Margin
+    // Controls/MacOSControls.xaml(336,21) Name
+    rt::name_element(name_scope.as_ref(), &path_2, &path_2, "SelectedBackgroundPath", 336, 21)?;
+    // Controls/MacOSControls.xaml(337,21) Fill
+    rt::bind_dynamic_resource(&context, path_2.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_controls::shapes::Shape::fill_property(), "TabViewItemHeaderBackgroundSelected", 337, 21)?;
+    // Controls/MacOSControls.xaml(336,16) Margin
     let priority_18 = ::ferroui_base::data::BindingPriority::Template;
     path_2.set_value_with_priority(::ferroui_base::layout::Layoutable::margin_property(), ::ferroui_base::Thickness::__markup_new_3(-4.0_f64, 0.0_f64, -4.0_f64, 0.0_f64), priority_18);
-    // Controls/MacOSControls.xaml(337,16) IsVisible
+    // Controls/MacOSControls.xaml(336,16) IsVisible
     let priority_19 = ::ferroui_base::data::BindingPriority::Template;
     path_2.set_value_with_priority(::ferroui_base::Visual::is_visible_property(), ::core::clone::Clone::clone(&false), priority_19);
-    // Controls/MacOSControls.xaml(341,21) Data
+    // Controls/MacOSControls.xaml(340,21) Data
     let path_3 = {
         let builder = ::ferroui_base::data::CompiledBindingPathBuilder::new();
         let builder = builder.templated_parent();
@@ -88934,111 +88932,111 @@ fn build_controls_macoscontrols_xaml_deferred_604(
         let builder = builder.ferro_property(rt::property(::ferroui_controls::TabViewItemTemplateSettings::tab_geometry_property()));
         builder.build()
     };
-    rt::bind_compiled_binding(&context, path_2.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_controls::shapes::Path::data_property(), path_3.clone(), 341, 21)?;
-    rt::pop_parent_end_init(&context, &path_2, 337, 16)?;
-    rt::pop_parent_end_init(&context, &canvas_0, 336, 14)?;
-    // Controls/MacOSControls.xaml(343,14) Children
+    rt::bind_compiled_binding(&context, path_2.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_controls::shapes::Path::data_property(), path_3.clone(), 340, 21)?;
+    rt::pop_parent_end_init(&context, &path_2, 336, 16)?;
+    rt::pop_parent_end_init(&context, &canvas_0, 335, 14)?;
+    // Controls/MacOSControls.xaml(342,14) Children
     let children_collection_5 = ::ferroui_controls::Panel::__markup_get_Children(grid_0.upcast_ref::<::ferroui_controls::Panel>());
-    // Controls/MacOSControls.xaml(343,14) Border
+    // Controls/MacOSControls.xaml(342,14) Border
     let border_2 = ::ferroui_controls::Border::new();
     border_2.begin_init();
     ::ferroui_controls::Controls::__markup_Add_0(&children_collection_5, ::core::clone::Clone::clone(&border_2).upcast::<::ferroui_controls::Control>());
     rt::push_parent(&context, &border_2);
-    // Controls/MacOSControls.xaml(343,21) Name
-    rt::name_element(name_scope.as_ref(), &border_2, &border_2, "TabSeparator", 343, 21)?;
-    // Controls/MacOSControls.xaml(343,14) Column
+    // Controls/MacOSControls.xaml(342,21) Name
+    rt::name_element(name_scope.as_ref(), &border_2, &border_2, "TabSeparator", 342, 21)?;
+    // Controls/MacOSControls.xaml(342,14) Column
     let priority_20 = ::ferroui_base::data::BindingPriority::Template;
     border_2.set_value_with_priority(::ferroui_controls::Grid::column_property(), 1_i32, priority_20);
-    // Controls/MacOSControls.xaml(343,14) HorizontalAlignment
+    // Controls/MacOSControls.xaml(342,14) HorizontalAlignment
     let priority_21 = ::ferroui_base::data::BindingPriority::Template;
     border_2.set_value_with_priority(::ferroui_base::layout::Layoutable::horizontal_alignment_property(), ::ferroui_base::layout::HorizontalAlignment::Right, priority_21);
-    // Controls/MacOSControls.xaml(343,14) Width
+    // Controls/MacOSControls.xaml(342,14) Width
     let priority_22 = ::ferroui_base::data::BindingPriority::Template;
     border_2.set_value_with_priority(::ferroui_base::layout::Layoutable::width_property(), 1.0_f64, priority_22);
-    // Controls/MacOSControls.xaml(347,21) Background
+    // Controls/MacOSControls.xaml(346,21) Background
     rt::bind_dynamic_resources(&context, border_2.upcast_ref::<::ferroui_base::FerroObject>(), BUILD_CONTROLS_MACOSCONTROLS_XAML_RESOURCES_525)?;
-    rt::pop_parent_end_init(&context, &border_2, 343, 14)?;
-    // Controls/MacOSControls.xaml(350,14) Children
+    rt::pop_parent_end_init(&context, &border_2, 342, 14)?;
+    // Controls/MacOSControls.xaml(349,14) Children
     let children_collection_6 = ::ferroui_controls::Panel::__markup_get_Children(grid_0.upcast_ref::<::ferroui_controls::Panel>());
-    // Controls/MacOSControls.xaml(350,14) Border
+    // Controls/MacOSControls.xaml(349,14) Border
     let border_3 = ::ferroui_controls::Border::new();
     border_3.begin_init();
     ::ferroui_controls::Controls::__markup_Add_0(&children_collection_6, ::core::clone::Clone::clone(&border_3).upcast::<::ferroui_controls::Control>());
     rt::push_parent(&context, &border_3);
-    // Controls/MacOSControls.xaml(350,21) Name
-    rt::name_element(name_scope.as_ref(), &border_3, &border_3, "TabContainer", 350, 21)?;
-    // Controls/MacOSControls.xaml(350,14) BackgroundSizing
+    // Controls/MacOSControls.xaml(349,21) Name
+    rt::name_element(name_scope.as_ref(), &border_3, &border_3, "TabContainer", 349, 21)?;
+    // Controls/MacOSControls.xaml(349,14) BackgroundSizing
     let priority_23 = ::ferroui_base::data::BindingPriority::Template;
     border_3.set_value_with_priority(::ferroui_controls::Border::background_sizing_property(), ::ferroui_base::media::BackgroundSizing::InnerBorderEdge, priority_23);
-    // Controls/MacOSControls.xaml(350,14) Column
+    // Controls/MacOSControls.xaml(349,14) Column
     let priority_24 = ::ferroui_base::data::BindingPriority::Template;
     border_3.set_value_with_priority(::ferroui_controls::Grid::column_property(), 1_i32, priority_24);
-    // Controls/MacOSControls.xaml(353,21) Background
+    // Controls/MacOSControls.xaml(352,21) Background
     rt::bind_template_bindings(border_3.upcast_ref::<::ferroui_base::FerroObject>(), BUILD_CONTROLS_MACOSCONTROLS_XAML_BINDINGS_523)?;
-    // Controls/MacOSControls.xaml(356,21) Padding (setter chosen at run time)
+    // Controls/MacOSControls.xaml(355,21) Padding (setter chosen at run time)
     let priority_25 = ::ferroui_base::data::BindingPriority::Template;
-    let value_2: ::ferroui_base::metadata::MarkupValue = rt::static_resource_value(&context, ::ferroui_controls::Decorator::padding_property(), "TabViewItemHeaderPaddingWithCloseButton", 356, 21)?;
-    rt::assign_resource_value(border_3.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_controls::Decorator::padding_property(), value_2, &rt::ResourceChoice { name: "Padding", member: "Decorator.Padding", index: 1, unset: false, instance: rt::ValueHandle::Markup(<::ferroui_base::Thickness as ::ferroui_base::metadata::MarkupTyped>::MARKUP), null: false, line: 356, position: 21 }, ::core::option::Option::Some(priority_25))?;
-    // Controls/MacOSControls.xaml(357,21) CornerRadius
+    let value_2: ::ferroui_base::metadata::MarkupValue = rt::static_resource_value(&context, ::ferroui_controls::Decorator::padding_property(), "TabViewItemHeaderPaddingWithCloseButton", 355, 21)?;
+    rt::assign_resource_value(border_3.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_controls::Decorator::padding_property(), value_2, &rt::ResourceChoice { name: "Padding", member: "Decorator.Padding", index: 1, unset: false, instance: rt::ValueHandle::Markup(<::ferroui_base::Thickness as ::ferroui_base::metadata::MarkupTyped>::MARKUP), null: false, line: 355, position: 21 }, ::core::option::Option::Some(priority_25))?;
+    // Controls/MacOSControls.xaml(356,21) CornerRadius
     let template_binding_4 = ::ferroui_base::data::TemplateBinding::__markup_new_1(rt::property(::ferroui_controls::primitives::TemplatedControl::corner_radius_property()));
     context.push_parent(rt::to_value(template_binding_4.clone()));
-    // Controls/MacOSControls.xaml(357,21) Converter
+    // Controls/MacOSControls.xaml(356,21) Converter
     let static_resource_extension_1 = ::ferroui_markup_xaml::markup_extensions::StaticResourceExtension::__markup_new_1(rt::string_object("TopCornerRadiusFilterConverter"));
-    let provided_12 = rt::provide_value_invoked(&context, rt::template_binding_converter_property(), &static_resource_extension_1, ::ferroui_markup_xaml::markup_extensions::StaticResourceExtension::__markup_ProvideValue_0, 357, 21)?;
-    ::ferroui_base::data::TemplateBinding::__markup_set_Converter(&template_binding_4, rt::exact(rt::cast_checked(provided_12, rt::markup_handle(<dyn ::ferroui_base::data::converters::IValueConverter as ::ferroui_base::metadata::MarkupTyped>::MARKUP), "FerroUI.Data.Converters.IValueConverter", 357, 21)?, "FerroUI.Data.TemplateBinding.set_Converter", 0, 357, 21)?);
+    let provided_12 = rt::provide_value_invoked(&context, rt::template_binding_converter_property(), &static_resource_extension_1, ::ferroui_markup_xaml::markup_extensions::StaticResourceExtension::__markup_ProvideValue_0, 356, 21)?;
+    ::ferroui_base::data::TemplateBinding::__markup_set_Converter(&template_binding_4, rt::exact(rt::cast_checked(provided_12, rt::markup_handle(<dyn ::ferroui_base::data::converters::IValueConverter as ::ferroui_base::metadata::MarkupTyped>::MARKUP), "FerroUI.Data.Converters.IValueConverter", 356, 21)?, "FerroUI.Data.TemplateBinding.set_Converter", 0, 356, 21)?);
     context.pop_parent();
     let provided_13 = ::ferroui_base::data::TemplateBinding::__markup_ProvideValue_0(&template_binding_4);
-    rt::bind(border_3.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_controls::Border::corner_radius_property(), provided_13, 357, 21)?;
-    // Controls/MacOSControls.xaml(358,16) Child
-    // Controls/MacOSControls.xaml(358,16) Grid
+    rt::bind(border_3.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_controls::Border::corner_radius_property(), provided_13, 356, 21)?;
+    // Controls/MacOSControls.xaml(357,16) Child
+    // Controls/MacOSControls.xaml(357,16) Grid
     let grid_1 = ::ferroui_controls::Grid::new();
     grid_1.begin_init();
     border_3.set_value(::ferroui_controls::Decorator::child_property(), ::core::option::Option::Some(::core::clone::Clone::clone(&grid_1).upcast::<::ferroui_controls::Control>()));
     rt::push_parent(&context, &grid_1);
-    // Controls/MacOSControls.xaml(358,16) ColumnDefinitions
+    // Controls/MacOSControls.xaml(357,16) ColumnDefinitions
     let column_definitions_1 = ::ferroui_controls::ColumnDefinitions::__markup_new_0();
-    rt::invoked(<::ferroui_controls::FerroListOf<::ferroui_base::Ref<::ferroui_controls::ColumnDefinition>>>::__markup_set_Capacity(&column_definitions_1, 3_i32), 358, 21)?;
-    // Controls/MacOSControls.xaml(358,21) ColumnDefinition
+    rt::invoked(<::ferroui_controls::FerroListOf<::ferroui_base::Ref<::ferroui_controls::ColumnDefinition>>>::__markup_set_Capacity(&column_definitions_1, 3_i32), 357, 21)?;
+    // Controls/MacOSControls.xaml(357,21) ColumnDefinition
     let column_definition_3 = ::ferroui_controls::ColumnDefinition::__markup_new_1(::ferroui_controls::GridLength::__markup_new_2(0.0_f64, ::ferroui_controls::GridUnitType::Auto));
     ::ferroui_controls::ColumnDefinitions::__markup_Add_0(&column_definitions_1, ::core::clone::Clone::clone(&column_definition_3));
-    // Controls/MacOSControls.xaml(358,21) ColumnDefinition
+    // Controls/MacOSControls.xaml(357,21) ColumnDefinition
     let column_definition_4 = ::ferroui_controls::ColumnDefinition::__markup_new_1(::ferroui_controls::GridLength::__markup_new_2(1.0_f64, ::ferroui_controls::GridUnitType::Star));
     ::ferroui_controls::ColumnDefinitions::__markup_Add_0(&column_definitions_1, ::core::clone::Clone::clone(&column_definition_4));
-    // Controls/MacOSControls.xaml(358,21) ColumnDefinition
+    // Controls/MacOSControls.xaml(357,21) ColumnDefinition
     let column_definition_5 = ::ferroui_controls::ColumnDefinition::__markup_new_1(::ferroui_controls::GridLength::__markup_new_2(0.0_f64, ::ferroui_controls::GridUnitType::Auto));
     ::ferroui_controls::ColumnDefinitions::__markup_Add_0(&column_definitions_1, ::core::clone::Clone::clone(&column_definition_5));
     ::ferroui_controls::Grid::__markup_set_ColumnDefinitions(&grid_1, ::core::clone::Clone::clone(&column_definitions_1));
-    // Controls/MacOSControls.xaml(359,18) Children
+    // Controls/MacOSControls.xaml(358,18) Children
     let children_collection_7 = ::ferroui_controls::Panel::__markup_get_Children(grid_1.upcast_ref::<::ferroui_controls::Panel>());
-    // Controls/MacOSControls.xaml(359,18) Border
+    // Controls/MacOSControls.xaml(358,18) Border
     let border_4 = ::ferroui_controls::Border::new();
     border_4.begin_init();
     ::ferroui_controls::Controls::__markup_Add_0(&children_collection_7, ::core::clone::Clone::clone(&border_4).upcast::<::ferroui_controls::Control>());
     rt::push_parent(&context, &border_4);
-    // Controls/MacOSControls.xaml(359,25) Name
-    rt::name_element(name_scope.as_ref(), &border_4, &border_4, "IconColumn", 359, 25)?;
-    // Controls/MacOSControls.xaml(360,20) Child
-    // Controls/MacOSControls.xaml(360,20) Viewbox
+    // Controls/MacOSControls.xaml(358,25) Name
+    rt::name_element(name_scope.as_ref(), &border_4, &border_4, "IconColumn", 358, 25)?;
+    // Controls/MacOSControls.xaml(359,20) Child
+    // Controls/MacOSControls.xaml(359,20) Viewbox
     let viewbox_0 = ::ferroui_controls::Viewbox::new();
     viewbox_0.begin_init();
     border_4.set_value(::ferroui_controls::Decorator::child_property(), ::core::option::Option::Some(::core::clone::Clone::clone(&viewbox_0).upcast::<::ferroui_controls::Control>()));
     rt::push_parent(&context, &viewbox_0);
-    // Controls/MacOSControls.xaml(360,28) Name
-    rt::name_element(name_scope.as_ref(), &viewbox_0, &viewbox_0, "IconBox", 360, 28)?;
-    // Controls/MacOSControls.xaml(361,28) MaxWidth
+    // Controls/MacOSControls.xaml(359,28) Name
+    rt::name_element(name_scope.as_ref(), &viewbox_0, &viewbox_0, "IconBox", 359, 28)?;
+    // Controls/MacOSControls.xaml(360,28) MaxWidth
     rt::bind_dynamic_resources(&context, viewbox_0.upcast_ref::<::ferroui_base::FerroObject>(), BUILD_CONTROLS_MACOSCONTROLS_XAML_RESOURCES_526)?;
-    // Controls/MacOSControls.xaml(360,20) IsVisible
+    // Controls/MacOSControls.xaml(359,20) IsVisible
     let priority_26 = ::ferroui_base::data::BindingPriority::Template;
     viewbox_0.set_value_with_priority(::ferroui_base::Visual::is_visible_property(), ::core::clone::Clone::clone(&false), priority_26);
-    // Controls/MacOSControls.xaml(365,22) Child
-    // Controls/MacOSControls.xaml(365,22) ContentPresenter
+    // Controls/MacOSControls.xaml(364,22) Child
+    // Controls/MacOSControls.xaml(364,22) ContentPresenter
     let content_presenter_0 = ::ferroui_controls::presenters::ContentPresenter::new();
     content_presenter_0.begin_init();
     viewbox_0.set_value(::ferroui_controls::Viewbox::child_property(), ::core::option::Option::Some(::core::clone::Clone::clone(&content_presenter_0).upcast::<::ferroui_controls::Control>()));
     rt::push_parent(&context, &content_presenter_0);
-    // Controls/MacOSControls.xaml(365,39) Name
-    rt::name_element(name_scope.as_ref(), &content_presenter_0, &content_presenter_0, "IconControl", 365, 39)?;
-    // Controls/MacOSControls.xaml(366,39) Content (setter chosen at run time)
+    // Controls/MacOSControls.xaml(364,39) Name
+    rt::name_element(name_scope.as_ref(), &content_presenter_0, &content_presenter_0, "IconControl", 364, 39)?;
+    // Controls/MacOSControls.xaml(365,39) Content (setter chosen at run time)
     let priority_27 = ::ferroui_base::data::BindingPriority::Template;
     let path_4 = {
         let builder = ::ferroui_base::data::CompiledBindingPathBuilder::new();
@@ -89053,82 +89051,82 @@ fn build_controls_macoscontrols_xaml_deferred_604(
     context.set_target_property(::core::option::Option::None);
     let value_3: ::ferroui_base::metadata::MarkupValue = rt::to_value(provided_17);
     if value_3.is_some() {
-        rt::bind(content_presenter_0.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_controls::presenters::ContentPresenter::content_property(), value_3.clone(), 366, 39)?;
+        rt::bind(content_presenter_0.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_controls::presenters::ContentPresenter::content_property(), value_3.clone(), 365, 39)?;
     } else {
-        content_presenter_0.set_value_with_priority(::ferroui_controls::presenters::ContentPresenter::content_property(), rt::exact(value_3.clone(), "ContentControl.Content", 1, 366, 39)?, priority_27);
+        content_presenter_0.set_value_with_priority(::ferroui_controls::presenters::ContentPresenter::content_property(), rt::exact(value_3.clone(), "ContentControl.Content", 1, 365, 39)?, priority_27);
     }
-    // Controls/MacOSControls.xaml(367,39) Foreground
-    rt::bind_dynamic_resource(&context, content_presenter_0.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_controls::presenters::ContentPresenter::foreground_property(), "TabViewItemIconForeground", 367, 39)?;
-    rt::pop_parent_end_init(&context, &content_presenter_0, 365, 22)?;
-    rt::pop_parent_end_init(&context, &viewbox_0, 360, 20)?;
-    rt::pop_parent_end_init(&context, &border_4, 359, 18)?;
-    // Controls/MacOSControls.xaml(371,18) Children
+    // Controls/MacOSControls.xaml(366,39) Foreground
+    rt::bind_dynamic_resource(&context, content_presenter_0.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_controls::presenters::ContentPresenter::foreground_property(), "TabViewItemIconForeground", 366, 39)?;
+    rt::pop_parent_end_init(&context, &content_presenter_0, 364, 22)?;
+    rt::pop_parent_end_init(&context, &viewbox_0, 359, 20)?;
+    rt::pop_parent_end_init(&context, &border_4, 358, 18)?;
+    // Controls/MacOSControls.xaml(370,18) Children
     let children_collection_8 = ::ferroui_controls::Panel::__markup_get_Children(grid_1.upcast_ref::<::ferroui_controls::Panel>());
-    // Controls/MacOSControls.xaml(371,18) ContentPresenter
+    // Controls/MacOSControls.xaml(370,18) ContentPresenter
     let content_presenter_1 = ::ferroui_controls::presenters::ContentPresenter::new();
     content_presenter_1.begin_init();
     ::ferroui_controls::Controls::__markup_Add_0(&children_collection_8, ::core::clone::Clone::clone(&content_presenter_1).upcast::<::ferroui_controls::Control>());
     rt::push_parent(&context, &content_presenter_1);
-    // Controls/MacOSControls.xaml(371,35) Name
-    rt::name_element(name_scope.as_ref(), &content_presenter_1, &content_presenter_1, "ContentPresenter", 371, 35)?;
-    // Controls/MacOSControls.xaml(371,18) Column
+    // Controls/MacOSControls.xaml(370,35) Name
+    rt::name_element(name_scope.as_ref(), &content_presenter_1, &content_presenter_1, "ContentPresenter", 370, 35)?;
+    // Controls/MacOSControls.xaml(370,18) Column
     let priority_28 = ::ferroui_base::data::BindingPriority::Template;
     content_presenter_1.set_value_with_priority(::ferroui_controls::Grid::column_property(), 1_i32, priority_28);
-    // Controls/MacOSControls.xaml(373,35) HorizontalAlignment
+    // Controls/MacOSControls.xaml(372,35) HorizontalAlignment
     rt::bind_template_bindings(content_presenter_1.upcast_ref::<::ferroui_base::FerroObject>(), BUILD_CONTROLS_MACOSCONTROLS_XAML_BINDINGS_524)?;
-    // Controls/MacOSControls.xaml(377,35) FontSize
+    // Controls/MacOSControls.xaml(376,35) FontSize
     rt::bind_dynamic_resources(&context, content_presenter_1.upcast_ref::<::ferroui_base::FerroObject>(), BUILD_CONTROLS_MACOSCONTROLS_XAML_RESOURCES_527)?;
-    rt::pop_parent_end_init(&context, &content_presenter_1, 371, 18)?;
-    // Controls/MacOSControls.xaml(379,18) Children
+    rt::pop_parent_end_init(&context, &content_presenter_1, 370, 18)?;
+    // Controls/MacOSControls.xaml(378,18) Children
     let children_collection_9 = ::ferroui_controls::Panel::__markup_get_Children(grid_1.upcast_ref::<::ferroui_controls::Panel>());
-    // Controls/MacOSControls.xaml(379,18) Button
+    // Controls/MacOSControls.xaml(378,18) Button
     let button_0 = ::ferroui_controls::Button::new();
     button_0.begin_init();
     ::ferroui_controls::Controls::__markup_Add_0(&children_collection_9, ::core::clone::Clone::clone(&button_0).upcast::<::ferroui_controls::Control>());
     rt::push_parent(&context, &button_0);
-    // Controls/MacOSControls.xaml(379,25) Name
-    rt::name_element(name_scope.as_ref(), &button_0, &button_0, "CloseButton", 379, 25)?;
-    // Controls/MacOSControls.xaml(379,18) Column
+    // Controls/MacOSControls.xaml(378,25) Name
+    rt::name_element(name_scope.as_ref(), &button_0, &button_0, "CloseButton", 378, 25)?;
+    // Controls/MacOSControls.xaml(378,18) Column
     let priority_29 = ::ferroui_base::data::BindingPriority::Template;
     button_0.set_value_with_priority(::ferroui_controls::Grid::column_property(), 2_i32, priority_29);
-    // Controls/MacOSControls.xaml(381,25) Theme (setter chosen at run time)
+    // Controls/MacOSControls.xaml(380,25) Theme (setter chosen at run time)
     let priority_30 = ::ferroui_base::data::BindingPriority::Template;
-    let value_4: ::ferroui_base::metadata::MarkupValue = rt::static_resource_value(&context, ::ferroui_base::StyledElement::theme_property(), "TabViewCloseButtonStyle", 381, 25)?;
-    rt::assign_resource_value(button_0.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_base::StyledElement::theme_property(), value_4, &rt::ResourceChoice { name: "Theme", member: "StyledElement.Theme", index: 1, unset: false, instance: rt::ValueHandle::Class(<::ferroui_base::styling::ControlTheme as ::ferroui_base::StaticType>::TYPE), null: true, line: 381, position: 25 }, ::core::option::Option::Some(priority_30))?;
-    // Controls/MacOSControls.xaml(382,25) Margin
-    rt::bind_dynamic_resource(&context, button_0.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_base::layout::Layoutable::margin_property(), "TabViewItemHeaderCloseMargin", 382, 25)?;
-    // Controls/MacOSControls.xaml(379,18) IsTabStop
+    let value_4: ::ferroui_base::metadata::MarkupValue = rt::static_resource_value(&context, ::ferroui_base::StyledElement::theme_property(), "TabViewCloseButtonStyle", 380, 25)?;
+    rt::assign_resource_value(button_0.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_base::StyledElement::theme_property(), value_4, &rt::ResourceChoice { name: "Theme", member: "StyledElement.Theme", index: 1, unset: false, instance: rt::ValueHandle::Class(<::ferroui_base::styling::ControlTheme as ::ferroui_base::StaticType>::TYPE), null: true, line: 380, position: 25 }, ::core::option::Option::Some(priority_30))?;
+    // Controls/MacOSControls.xaml(381,25) Margin
+    rt::bind_dynamic_resource(&context, button_0.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_base::layout::Layoutable::margin_property(), "TabViewItemHeaderCloseMargin", 381, 25)?;
+    // Controls/MacOSControls.xaml(378,18) IsTabStop
     let priority_31 = ::ferroui_base::data::BindingPriority::Template;
     button_0.set_value_with_priority(::ferroui_base::input::InputElement::is_tab_stop_property(), ::core::clone::Clone::clone(&false), priority_31);
-    // Controls/MacOSControls.xaml(385,20) Content
-    // Controls/MacOSControls.xaml(385,20) Path
+    // Controls/MacOSControls.xaml(384,20) Content
+    // Controls/MacOSControls.xaml(384,20) Path
     let path_5 = ::ferroui_controls::shapes::Path::new();
     path_5.begin_init();
     button_0.set_value(::ferroui_controls::ContentControl::content_property(), rt::to_object(::core::clone::Clone::clone(&path_5)));
     rt::push_parent(&context, &path_5);
-    // Controls/MacOSControls.xaml(385,25) Data (setter chosen at run time)
+    // Controls/MacOSControls.xaml(384,25) Data (setter chosen at run time)
     let priority_32 = ::ferroui_base::data::BindingPriority::Template;
-    let value_5: ::ferroui_base::metadata::MarkupValue = rt::static_resource_value(&context, ::ferroui_controls::shapes::Path::data_property(), "GlyphGeometryE711", 385, 25)?;
-    rt::assign_resource_value(path_5.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_controls::shapes::Path::data_property(), value_5, &rt::ResourceChoice { name: "Data", member: "Path.Data", index: 1, unset: false, instance: rt::ValueHandle::Class(<::ferroui_base::media::Geometry as ::ferroui_base::StaticType>::TYPE), null: true, line: 385, position: 25 }, ::core::option::Option::Some(priority_32))?;
-    // Controls/MacOSControls.xaml(386,25) Fill
+    let value_5: ::ferroui_base::metadata::MarkupValue = rt::static_resource_value(&context, ::ferroui_controls::shapes::Path::data_property(), "GlyphGeometryE711", 384, 25)?;
+    rt::assign_resource_value(path_5.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_controls::shapes::Path::data_property(), value_5, &rt::ResourceChoice { name: "Data", member: "Path.Data", index: 1, unset: false, instance: rt::ValueHandle::Class(<::ferroui_base::media::Geometry as ::ferroui_base::StaticType>::TYPE), null: true, line: 384, position: 25 }, ::core::option::Option::Some(priority_32))?;
+    // Controls/MacOSControls.xaml(385,25) Fill
     let path_6 = {
         let builder = ::ferroui_base::data::CompiledBindingPathBuilder::new();
         let builder = builder.ancestor(::core::option::Option::Some(<::ferroui_controls::Button as ::ferroui_base::StaticType>::TYPE), 0);
         let builder = builder.ferro_property(rt::property(::ferroui_controls::primitives::TemplatedControl::foreground_property()));
         builder.build()
     };
-    rt::bind_compiled_binding(&context, path_5.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_controls::shapes::Shape::fill_property(), path_6.clone(), 386, 25)?;
-    // Controls/MacOSControls.xaml(385,20) Stretch
+    rt::bind_compiled_binding(&context, path_5.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_controls::shapes::Shape::fill_property(), path_6.clone(), 385, 25)?;
+    // Controls/MacOSControls.xaml(384,20) Stretch
     let priority_33 = ::ferroui_base::data::BindingPriority::Template;
     path_5.set_value_with_priority(::ferroui_controls::shapes::Shape::stretch_property(), ::ferroui_base::media::Stretch::Uniform, priority_33);
-    // Controls/MacOSControls.xaml(388,25) Height
-    rt::bind_dynamic_resource(&context, path_5.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_base::layout::Layoutable::height_property(), "TabViewItemHeaderCloseFontSize", 388, 25)?;
-    rt::pop_parent_end_init(&context, &path_5, 385, 20)?;
-    rt::pop_parent_end_init(&context, &button_0, 379, 18)?;
-    rt::pop_parent_end_init(&context, &grid_1, 358, 16)?;
-    rt::pop_parent_end_init(&context, &border_3, 350, 14)?;
-    rt::pop_parent_end_init(&context, &grid_0, 312, 12)?;
-    rt::pop_parent_end_init(&context, &border_0, 309, 10)?;
+    // Controls/MacOSControls.xaml(387,25) Height
+    rt::bind_dynamic_resource(&context, path_5.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_base::layout::Layoutable::height_property(), "TabViewItemHeaderCloseFontSize", 387, 25)?;
+    rt::pop_parent_end_init(&context, &path_5, 384, 20)?;
+    rt::pop_parent_end_init(&context, &button_0, 378, 18)?;
+    rt::pop_parent_end_init(&context, &grid_1, 357, 16)?;
+    rt::pop_parent_end_init(&context, &border_3, 349, 14)?;
+    rt::pop_parent_end_init(&context, &grid_0, 311, 12)?;
+    rt::pop_parent_end_init(&context, &border_0, 308, 10)?;
     ::core::result::Result::Ok(rt::to_value(border_0.clone()))
 }
 
