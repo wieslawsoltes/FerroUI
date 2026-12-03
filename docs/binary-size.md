@@ -2355,7 +2355,7 @@ away by LLVM outside the count.
 
 ControlCatalog has 21.86 MiB in such families (46.3% of attributed Rust text).
 `ferroui_base` accounts for 8.94 MiB and `wayland_sys` for 3.48 MiB. The largest
-individual families are `FnOnce::call_once` (3.57 MiB across 12,299 instances),
+individual families are `FnOnce::call_once` (3.48 MiB across 12,299 instances),
 drop glue (1.01 MiB across 5,718), nullable operations (495 KiB across 1,521) and
 `AnyValue::any_value_eq` (375 KiB across 3,994). The grouping uses named symbols and
 includes padding to the next symbol.
@@ -2394,6 +2394,10 @@ full-LTO extension point.
 With the 2026-12-03 nightly (LLVM 23.1.6), the parameterisation-only variant
 also produces 2,065 bytes of `.text` and one body. Forcing
 `-Zmerge-functions=disabled` on that variant brings back the 32 bodies.
+
+The [experimental LLVM plugin](../toolchain/llvm-cold-merge/README.md) runs
+parameterisation at the full-LTO extension point. It uses instrumentation
+profiles and block frequencies to protect hot and unprofiled functions.
 
 #### Nightly virtual-function elimination
 
