@@ -310,7 +310,7 @@ impl TypeInfo {
     /// creates an instance as its parameterless `new()` does.
     ///
     /// The type keeps it only with the tables of types (the feature
-    /// `type-tables` of this crate, which the run-time XAML loader, the
+    /// `full-reflection` of this crate, which the run-time XAML loader, the
     /// designer, DevTools and hot reload enable): those builds create any
     /// class by reflection. Without the feature the constructor is dropped
     /// here, so a runtime type names no constructor and the linker leaves out
@@ -465,7 +465,7 @@ impl TypeInfo {
     /// The default constructor of the class (see [`ferro_class_info!`]):
     /// creates an instance as the parameterless `new()` of the class does.
     ///
-    /// With the tables of types (the feature `type-tables`), the constructor
+    /// With the tables of types (the feature `full-reflection`), the constructor
     /// of every class that declares one. Without them a runtime type names
     /// no constructor ([`with_constructor`](Self::with_constructor)): this is
     /// the constructor registered for the class with
@@ -634,7 +634,7 @@ impl TypeInfo {
     /// Registers the table of types of a crate of the framework, at start-up
     /// from the crate's `register_types()` function; as
     /// [`register_all`](Self::register_all). Without the feature
-    /// `type-tables` the table is trimmed: this does nothing, and what only
+    /// `full-reflection` the table is trimmed: this does nothing, and what only
     /// the table reaches is left out of the binary. An application registers
     /// its own types with [`register_all`](Self::register_all), which always
     /// registers.
@@ -644,7 +644,7 @@ impl TypeInfo {
         Self::register_all_tables(types);
     }
 
-    /// Trimmed (without `type-tables`): the table is not kept.
+    /// Trimmed (without `full-reflection`): the table is not kept.
     #[cfg(not(any(all(feature = "type-tables", not(ferroui_bounded_reflection)), test)))]
     #[inline(always)]
     pub fn register_table(types: &[&'static TypeInfo]) {
@@ -708,6 +708,14 @@ impl TypeInfo {
     pub fn all_rust_paths() -> Vec<(&'static TypeInfo, &'static str)> {
         read_registry().rust_paths.values().copied().collect()
     }
+
+    /// Whether this build registers the tables of types of every crate of the framework at
+    /// start-up (full reflection: the feature `type-tables` of this crate, and `full-reflection`,
+    /// which implies it): every class is then found by name and created by reflection. Without
+    /// it (bounded reflection, docs/binary-size.md, section 4.34) a type is found by name once the
+    /// application registered it ([`register_all`](Self::register_all)) or used it (its class was
+    /// initialised), and a miss is reported as [`TypeNotFound`].
+    pub const FULL_REFLECTION: bool = cfg!(any(all(feature = "type-tables", not(ferroui_bounded_reflection)), test));
 
     /// Finds a known type by namespace and name.
     pub fn find(namespace: &str, name: &str) -> Option<&'static TypeInfo> {
@@ -783,6 +791,50 @@ impl fmt::Display for TypeInfo {
         f.write_str(self.name)
     }
 }
+
+/// A type looked up by name that this build does not know, as an error that says why
+/// (docs/binary-size.md, section 4.34): with bounded reflection, the default, a type is known
+/// once the application registered it or used it, and the message says how to register it or
+/// to opt into full reflection; with full reflection no crate declares a type of the name.
+///
+/// What looks a type up by name reports a miss with this error instead of treating it as a
+/// missing member: the attached owners of the behaviors and of the property paths of
+/// storyboards.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct TypeNotFound {
+    name: String,
+}
+
+impl TypeNotFound {
+    /// The error for the type `name` (a name alone, or with its namespace).
+    pub fn new(name: impl Into<String>) -> Self {
+        Self { name: name.into() }
+    }
+
+    /// The name that was looked up.
+    pub fn name(&self) -> &str {
+        &self.name
+    }
+}
+
+impl fmt::Display for TypeNotFound {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        if TypeInfo::FULL_REFLECTION {
+            write!(f, "the type '{}' is not known: no registered crate declares a type of that name", self.name)
+        } else {
+            write!(
+                f,
+                "the type '{}' is not known: this build uses bounded reflection, which finds a type by name \
+                 only once the application has registered it (TypeInfo::register_all) or used it; register \
+                 the type, or enable the feature `full-reflection` of ferroui-base (docs/binary-size.md, \
+                 section 4.34)",
+                self.name
+            )
+        }
+    }
+}
+
+impl std::error::Error for TypeNotFound {}
 
 /// The process-wide table of known types. Runtime types are immutable
 /// statics, so unlike the property registry the table is not per thread.
@@ -1796,7 +1848,7 @@ macro_rules! ferro_class {
 ///   instance. It implements [`DefaultConstructible`] for the class, the
 ///   static path to the constructor, and becomes
 ///   [`TypeInfo::default_constructor`] with the tables of types (the feature
-///   `type-tables`; see [`TypeInfo::with_constructor`]).
+///   `full-reflection`; see [`TypeInfo::with_constructor`]).
 /// * `interfaces` lists the handle types `I` that `Ref<Class>` converts to
 ///   with `Into<I>`, or, as `I => function`, with the given
 ///   `fn(Ref<Class>) -> I` (for an interface of another crate, for which

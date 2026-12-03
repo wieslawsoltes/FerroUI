@@ -680,7 +680,7 @@ fn insert_ordering(id: TypeId, compare: OrderingFn) {
 ///   the value type of a property of a registered type, a type an application registers, every
 ///   type of the tables of types.
 ///
-/// With the tables of types (`type-tables`) each crate registers all of its types at start-up
+/// With the tables of types (`full-reflection`) each crate registers all of its types at start-up
 /// ([`ValueTypes::register_table`]). What a crate cannot register on first use stays in the
 /// list it registers at start-up ([`ValueTypes::register_global`]): the casts and nullable
 /// forms of the types that members of markup types hold, which compiled markup converts a
@@ -810,14 +810,14 @@ impl ValueTypes {
         Self::register_global(<T as ValueTypeRegistration>::register_value_conversions);
     }
 
-    /// Whether the tables of types are kept: the feature `type-tables` of this crate (and its
+    /// Whether the tables of types are kept: the feature `full-reflection` of this crate (and its
     /// own unit tests), decided where this crate is built, whatever crate asks.
     pub const TYPE_TABLES: bool = cfg!(any(all(feature = "type-tables", not(ferroui_bounded_reflection)), test));
 
     /// Registers the table of value types of a crate of the framework (`register`, a function
     /// that registers every type of the crate that registers on first use, with
     /// [`register_used`](Self::register_used)) at start-up from the crate's `register_types()`,
-    /// with the feature `type-tables` (section 4.6 of `docs/binary-size.md`): what looks types
+    /// with the feature `full-reflection` (section 4.6 of `docs/binary-size.md`): what looks types
     /// up by name finds every type converted from the start. Without the feature the table is
     /// trimmed: this does nothing, and what only the table reaches is left out of the binary;
     /// a type registers when it is first used (#566).
@@ -827,7 +827,7 @@ impl ValueTypes {
         Self::register_global(register);
     }
 
-    /// Trimmed (without `type-tables`): the table is not kept.
+    /// Trimmed (without `full-reflection`): the table is not kept.
     #[cfg(not(any(all(feature = "type-tables", not(ferroui_bounded_reflection)), test)))]
     #[inline(always)]
     pub fn register_table(register: fn()) {
