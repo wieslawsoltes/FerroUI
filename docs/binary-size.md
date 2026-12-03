@@ -2295,6 +2295,47 @@ xvfb-run -a python3 scripts/perf-report.py --no-build \
     --profile dist-compact --baseline-profile dist --baseline-target target
 ```
 
+#### Nightly virtual-function elimination
+
+The 2026-12-03 nightly (`1.102.0-nightly`, `064405c5f`) traps on Linux x86-64 when
+fat LTO and `-Zvirtual-function-elimination` are enabled for this small trait-object
+program. Both stable 1.100.1 and the same nightly with fat LTO alone print `7`.
+
+```rust
+trait Value {
+    fn get(&self) -> u64;
+}
+
+struct Seven;
+
+impl Value for Seven {
+    fn get(&self) -> u64 {
+        7
+    }
+}
+
+fn main() {
+    let value = std::hint::black_box(&Seven as &dyn Value);
+    println!("{}", value.get());
+}
+```
+
+Save it as `vfe.rs` and compare the two executions:
+
+```sh
+rustc +nightly-2026-12-03 -O -Clto=fat vfe.rs -o ordinary
+./ordinary
+rustc +nightly-2026-12-03 -O -Clto=fat -Zvirtual-function-elimination vfe.rs -o vfe
+./vfe
+```
+
+The VFE executable exits with `SIGILL` (132). The compiler also rejects
+`-Cllvm-args=-wholeprogramdevirt` as an unknown option. Rust's VFE applies to Rust
+trait tables. FerroUI's custom class tables are separate data and the presence of a class
+constructor in a profile cannot establish the liveness of those tables. In particular,
+attached-property lookup can require a class initializer without constructing the owner
+(section 4.25).
+
 ## 7. Memory, and Direct3D 12 versus the other backends
 
 **No Direct3D 12.** The Windows backend renders through ANGLE (OpenGL ES on Direct3D 11) by
