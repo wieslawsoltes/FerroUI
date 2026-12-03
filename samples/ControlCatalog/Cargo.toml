@@ -53,6 +53,7 @@ runtime-markup = [
     "dep:ferroui-markup-xaml-loader",
     "ferroui-controls-color-picker/document-assets",
     "ferroui-controls-inking/document-assets",
+    "ferroui-controls-pdf/document-assets",
     "ferroui-controls-treedatagrid/document-assets",
 ]
 
@@ -90,6 +91,9 @@ custom-effects = { path = "../CustomEffects", default-features = false }
 ferroui-controls-repeater = { workspace = true }
 # The inking controls and their WinUI styles (the page Inking, not in the original).
 ferroui-controls-inking = { workspace = true }
+# The PDF control and its control themes, with the generated documents of its tests (the page
+# PdfView, not in the original). Without a linked PDFium the page shows why no document opens.
+ferroui-controls-pdf = { workspace = true, features = ["testing"] }
 # The Cartesian, pie, polar, Sankey and treemap charts and the geographic map of the LiveCharts2
 # port (the pages CartesianChart, PieChart, PolarChart, SankeyChart, TreemapChart and GeoMap, not
 # in the original).
@@ -151,6 +155,7 @@ ferroui-vello = { workspace = true, features = ["hybrid", "gpu", "media3d"] }
 ferroui-controls-color-picker = { workspace = true, features = ["document-assets"] }
 ferroui-controls-treedatagrid = { workspace = true, features = ["document-assets"] }
 ferroui-controls-inking = { workspace = true, features = ["document-assets"] }
+ferroui-controls-pdf = { workspace = true, features = ["document-assets", "testing"] }
 # The run-time loader of the tests: every document is loaded with it too, and each class populated by
 # its compiled markup is compared with the class the loader populates (`tests/compiled_markup.rs`);
 # the reproductions of the gaps load markup text.

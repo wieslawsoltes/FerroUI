@@ -64,6 +64,7 @@ mod tab_view_page;
 mod navigation_view_page;
 mod auto_suggest_box_page;
 mod rich_edit_box_page;
+mod pdf_view_page;
 mod rich_text_block_page;
 mod number_box_page;
 mod radio_buttons_page;
@@ -240,6 +241,7 @@ pub use viewport_3d_page::{Viewport3DPage, Viewport3DScene, MATERIAL_COLOURS};
 pub use navigation_view_page::NavigationViewPage;
 pub use auto_suggest_box_page::AutoSuggestBoxPage;
 pub use rich_edit_box_page::RichEditBoxPage;
+pub use pdf_view_page::PdfViewPage;
 pub use rich_text_block_page::RichTextBlockPage;
 pub use number_box_page::NumberBoxPage;
 pub use radio_buttons_page::RadioButtonsPage;
@@ -363,6 +365,7 @@ const ROOT_TYPES: &[&TypeInfo] = &[
     RichEditBoxPage::TYPE,
     FerroBoardPage::TYPE,
     FerroEditPage::TYPE,
+    PdfViewPage::TYPE,
     RichTextBlockPage::TYPE,
     NumberBoxPage::TYPE,
     RadioButtonsPage::TYPE,
@@ -483,6 +486,7 @@ const ROOT_CLASSES: &[&XamlClass] = &[
     &RichEditBoxPage::XAML_CLASS,
     &FerroBoardPage::XAML_CLASS,
     &FerroEditPage::XAML_CLASS,
+    &PdfViewPage::XAML_CLASS,
     &RichTextBlockPage::XAML_CLASS,
     &NumberBoxPage::XAML_CLASS,
     &RadioButtonsPage::XAML_CLASS,
