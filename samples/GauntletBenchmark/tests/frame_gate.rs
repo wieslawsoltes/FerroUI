@@ -354,18 +354,53 @@ struct Run {
 }
 
 /// The render interface, the font manager and the text shaper of the gate: those of the desktop
-/// program (Skia and HarfBuzz) or, built with the feature `progpu` and run with
-/// `FERROUI_RENDERER=progpu`, those of the ProGPU backend, whose engine draws the frames on the GPU
-/// and reads them back into the framebuffer of the window. One build measures both
-/// (`scripts/perf/gate.py --backend`).
+/// program (Skia and HarfBuzz) or, selected by `FERROUI_RENDERER` when the matching Cargo feature
+/// is enabled:
+/// - `progpu` (feature `progpu`): ProGPU render interface, font manager and text shaper;
+/// - `vello`, `vello-hybrid`, `vello-gpu`, `vello-cpu` (feature `vello`): Vello render interface
+///   and font manager with HarfBuzz text shaping;
+/// - `quartz` / `quartz-metal` (macOS, feature `quartz` / `quartz-metal`): Quartz render interface,
+///   CoreText font manager and CoreText text shaper.
 fn with_backend(services: TestServices) -> TestServices {
+    let renderer = std::env::var("FERROUI_RENDERER").ok();
+    let renderer = renderer.as_deref().map(str::trim);
+
     #[cfg(feature = "progpu")]
-    if std::env::var("FERROUI_RENDERER").is_ok_and(|value| value.trim() == "progpu") {
+    if renderer == Some("progpu") {
         return services
             .with_render_interface(Rc::new(ferroui_progpu::ProGpuPlatformRenderInterface::new()))
             .with_font_manager_impl(Rc::new(ferroui_progpu::ProGpuFontManager::new()))
             .with_text_shaper_impl(Rc::new(ferroui_progpu::ProGpuTextShaper::new()));
     }
+
+    #[cfg(feature = "vello")]
+    if let Some(options) = match renderer {
+        Some("vello") => Some(ferroui_vello::VelloOptions::default()),
+        Some("vello-hybrid") => {
+            Some(ferroui_vello::VelloOptions::with_rendering_mode(ferroui_vello::VelloRenderingMode::Hybrid))
+        }
+        Some("vello-gpu") => {
+            Some(ferroui_vello::VelloOptions::with_rendering_mode(ferroui_vello::VelloRenderingMode::Gpu))
+        }
+        Some("vello-cpu") => {
+            Some(ferroui_vello::VelloOptions::with_rendering_mode(ferroui_vello::VelloRenderingMode::Cpu))
+        }
+        _ => None,
+    } {
+        return services
+            .with_render_interface(Rc::new(ferroui_vello::PlatformRenderInterface::new(options)))
+            .with_font_manager_impl(Rc::new(ferroui_vello::FontManagerImpl::new()))
+            .with_text_shaper_impl(Rc::new(ferroui_harfbuzz::HarfBuzzTextShaper::new()));
+    }
+
+    #[cfg(all(target_os = "macos", feature = "quartz"))]
+    if matches!(renderer, Some("quartz" | "quartz-metal")) {
+        return services
+            .with_render_interface(Rc::new(ferroui_quartz::QuartzRenderInterface))
+            .with_font_manager_impl(Rc::new(ferroui_quartz::QuartzFontManager::default()))
+            .with_text_shaper_impl(Rc::new(ferroui_quartz::QuartzTextShaper));
+    }
+
     services
         .with_render_interface(Rc::new(ferroui_skia::PlatformRenderInterface::new(None, None)))
         .with_font_manager_impl(Rc::new(ferroui_skia::FontManagerImpl::new()))

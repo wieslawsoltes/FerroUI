@@ -3820,6 +3820,7 @@ dependencies = [
  "ferroui-metal",
  "ferroui-native",
  "ferroui-progpu",
+ "ferroui-quartz",
  "ferroui-skia",
  "ferroui-themes-fluent",
  "ferroui-vello",
