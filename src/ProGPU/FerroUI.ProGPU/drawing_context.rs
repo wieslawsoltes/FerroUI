@@ -1333,6 +1333,88 @@ impl ProGpuDrawingContext {
         Some(index)
     }
 
+    /// Draws color/bitmap glyphs (`COLR`/`CPAL`, `sbix`, `CBDT`/`CBLC`) in a run whose face
+    /// carries color tables. Returns `true` if every glyph in the run was handled here, or `false`
+    /// if the run had no color glyphs and should fall through to the normal monochrome glyph atlas.
+    fn draw_color_run(&mut self, run: &ProGpuGlyphRun, color: progpu_native_color) -> bool {
+        let Some(font) = run.font() else { return false };
+        if !font.face.has_color_tables() {
+            return false;
+        }
+        let em_size = ferroui_base::platform::IGlyphRunImpl::font_rendering_em_size(run);
+        if !(em_size.is_finite() && em_size > 0.0) {
+            return true;
+        }
+        let origin = ferroui_base::platform::IGlyphRunImpl::baseline_origin(run);
+        let transform = self.current.transform;
+        let device_scale = transform.m11.hypot(transform.m12).max(transform.m21.hypot(transform.m22));
+        let target_ppem = (em_size * device_scale.max(1.0)) as f32;
+        let fg_opacity = f64::from(color.a.clamp(0.0, 1.0));
+        let fg_color = Color::from_argb(
+            (color.a.clamp(0.0, 1.0) * 255.0).round() as u8,
+            (color.r.clamp(0.0, 1.0) * 255.0).round() as u8,
+            (color.g.clamp(0.0, 1.0) * 255.0).round() as u8,
+            (color.b.clamp(0.0, 1.0) * 255.0).round() as u8,
+        );
+
+        let mut drew_any_color = false;
+        let mut fallback_outline_indices: Vec<usize> = Vec::new();
+        for (idx, glyph) in run.glyphs().iter().enumerate() {
+            if font.face.has_colr() {
+                if let Some(layers) = font.face.colr_layers(glyph.glyph) {
+                    drew_any_color = true;
+                    for layer in layers {
+                        let Some(path) = run.single_glyph_path(layer.glyph, glyph.x, glyph.y) else {
+                            continue;
+                        };
+                        let layer_color = match layer.color {
+                            Some(c) => Color::from_argb((f64::from(c.a) * fg_opacity).round() as u8, c.r, c.g, c.b),
+                            None => fg_color,
+                        };
+                        if layer_color.a > 0 {
+                            let brush = ImmutableSolidColorBrush::new(layer_color);
+                            self.fill_path(&path, &brush);
+                        }
+                    }
+                    continue;
+                }
+            }
+            if font.face.has_sbix() || font.face.has_cbdt() {
+                if let Some(bmp) = font.face.bitmap_glyph(glyph.glyph, target_ppem) {
+                    drew_any_color = true;
+                    let size = bmp.bitmap.pixel_size();
+                    let scale_x = em_size / f64::from(bmp.ppem_x.max(1.0));
+                    let scale_y = em_size / f64::from(bmp.ppem_y.max(1.0));
+                    let dest_rect = Rect::new(
+                        origin.x + f64::from(glyph.x) + f64::from(bmp.bearing_x) * scale_x,
+                        origin.y + f64::from(glyph.y) - f64::from(bmp.bearing_y) * scale_y,
+                        f64::from(size.width) * scale_x,
+                        f64::from(size.height) * scale_y,
+                    );
+                    let src_rect = Rect::new(0.0, 0.0, f64::from(size.width), f64::from(size.height));
+                    self.draw_bitmap(bmp.bitmap.as_ref(), fg_opacity, src_rect, dest_rect);
+                    continue;
+                }
+            }
+            fallback_outline_indices.push(idx);
+        }
+
+        if !drew_any_color {
+            return false;
+        }
+        // Mixed color + monochrome glyphs in the same run: draw remaining monochrome outline glyphs.
+        if !fallback_outline_indices.is_empty() && fg_color.a > 0 {
+            let brush = ImmutableSolidColorBrush::new(fg_color);
+            for idx in fallback_outline_indices {
+                let glyph = run.glyphs()[idx];
+                if let Some(path) = run.single_glyph_path(glyph.glyph, glyph.x, glyph.y) {
+                    self.fill_path(&path, &brush);
+                }
+            }
+        }
+        true
+    }
+
     /// Draws a run in one colour from the glyph atlas of the engine.
     fn draw_run(&mut self, run: &ProGpuGlyphRun, color: progpu_native_color) {
         let transform = self.current.transform;
@@ -1370,6 +1452,10 @@ impl ProGpuDrawingContext {
         if self.clipped_out(bounds) {
             return;
         }
+        let Some(font) = run.font() else { return };
+        if font.face.has_color_tables() && self.draw_color_run(run, color) {
+            return;
+        }
         if upright && self.subpixel_text(aliased) && self.clip_region.is_none() {
             if self.draw_lcd_run(run, placement, base, color) {
                 return;
@@ -1387,7 +1473,6 @@ impl ProGpuDrawingContext {
         } else {
             None
         };
-        let Some(font) = run.font() else { return };
         let Some(state) = (if upright {
             self.glyph_state_for_bounds_with_clip(bounds, 0.0, region_clip)
         } else {
@@ -2470,8 +2555,10 @@ impl IDrawingContextImpl for ProGpuDrawingContext {
 
     fn clear(&mut self, color: Color) {
         if self.current.mask != NO_INDEX {
-            // The engine clears through a clip rectangle; under a coverage mask it needs a layer.
-            notes::note_once("clear-under-mask", "a clear under a rounded or geometry clip is not drawn by the ProGPU backend yet");
+            // The engine clears through a clip rectangle; under a coverage mask, compose a
+            // source-mode layer masked by the active clip so pixels inside the mask are replaced
+            // with `color` while pixels outside stay untouched.
+            self.draw_color(color, BitmapBlendingMode::Source);
             return;
         }
         let color = native_color(color, 1.0);
@@ -2535,18 +2622,49 @@ impl IDrawingContextImpl for ProGpuDrawingContext {
         if blend == BitmapBlendingMode::Destination {
             return;
         }
-        // A layer over the whole target, composed with the blend mode and masked by the coverage
-        // clip of the state, holds the colour cleared through the clip rectangle: the colour covers
-        // the clip whatever the transform, and a destination-dependent mode sees what is below.
+        // A layer bounded to the active clip rectangle (and analytic clip masks, when present),
+        // composed with the blend mode and masked by the coverage clip of the state, holds the
+        // colour cleared through the clip: the colour covers the clip whatever the transform,
+        // a destination-dependent mode sees what is below, and pixels outside the clip are never
+        // touched.
         let blend_mode = native_blend(blend);
         if blend_mode != PROGPU_NATIVE_BLEND_SRC_OVER as u32 {
             self.has_effects = true;
         }
+        let mut layer_bounds = self.current.clip_rect;
+        for m in &self.analytic {
+            let transform = Matrix::new(
+                f64::from(m.transform.m11),
+                f64::from(m.transform.m12),
+                f64::from(m.transform.m21),
+                f64::from(m.transform.m22),
+                f64::from(m.transform.m31),
+                f64::from(m.transform.m32),
+            );
+            let mask_rect = Rect::new(
+                f64::from(m.bounds.x),
+                f64::from(m.bounds.y),
+                f64::from(m.bounds.width),
+                f64::from(m.bounds.height),
+            );
+            let dev = transform_bounds(mask_rect, &transform);
+            layer_bounds = Some(match layer_bounds {
+                Some(current) => intersect(current, dev),
+                None => dev,
+            });
+        }
+        if let Some(bounds) = layer_bounds {
+            if !has_area(bounds) {
+                return;
+            }
+        }
         let Some(mask_resource_index) = self.resolve_analytic_mask() else { return };
         let layer = progpu_native_scene_layer {
             struct_size: std::mem::size_of::<progpu_native_scene_layer>() as u32,
-            flags: 0,
-            bounds: progpu_native_image_rect { x: 0.0, y: 0.0, width: 0.0, height: 0.0 },
+            flags: if layer_bounds.is_some() { PROGPU_NATIVE_SCENE_LAYER_BOUNDS as u32 } else { 0 },
+            bounds: layer_bounds
+                .map(image_rect)
+                .unwrap_or(progpu_native_image_rect { x: 0.0, y: 0.0, width: 0.0, height: 0.0 }),
             opacity: 1.0,
             blend_mode,
             mask_resource_index,
@@ -2560,10 +2678,15 @@ impl IDrawingContextImpl for ProGpuDrawingContext {
         if self.record(result).is_none() {
             return;
         }
+        let saved_clip = self.current.clip_rect;
+        if let Some(bounds) = layer_bounds {
+            self.current.clip_rect = Some(bounds);
+        }
         let mask = std::mem::replace(&mut self.current.mask, NO_INDEX);
         let analytic = std::mem::take(&mut self.analytic);
         self.changed();
         self.clear(color);
+        self.current.clip_rect = saved_clip;
         self.current.mask = mask;
         self.analytic = analytic;
         self.changed();
@@ -2773,8 +2896,14 @@ impl IDrawingContextImpl for ProGpuDrawingContext {
                 }
             }
             // A gradient fills the outlines of the run as a path: its coordinates are those of
-            // the run.
+            // the run. Color/bitmap glyphs render with their intrinsic colors at the brush opacity.
             None => {
+                if run.font().is_some_and(|f| f.face.has_color_tables()) {
+                    let opacity = foreground.opacity().clamp(0.0, 1.0) as f32;
+                    if opacity > 0.0 && self.draw_color_run(run, progpu_native_color { r: 0.0, g: 0.0, b: 0.0, a: opacity }) {
+                        return;
+                    }
+                }
                 if let Some(path) = run.outline_path() {
                     self.fill_path(&path, foreground);
                 }
@@ -3582,6 +3711,11 @@ impl ProGpuDrawingContext {
     /// and the offset of the effect are in the coordinates of the drawing, the engine's in device
     /// pixels. None for an effect that changes nothing.
     fn group_effect(&mut self, effect: &dyn IEffect) -> Option<u32> {
+        // ProGPU's finite physical kernel contract caps Gaussian/drop-shadow sigma at 128/3 px
+        // (~42.6667) per effect node; stay safely inside the limit to avoid rounding rejections.
+        const MAX_GAUSSIAN_SIGMA: f32 = 42.5;
+        const MAX_CHAIN: usize = PROGPU_NATIVE_MAX_GROUP_EFFECTS as usize;
+
         let transform = self.current.transform;
         let scale_x = transform.m11.hypot(transform.m12);
         let scale_y = transform.m21.hypot(transform.m22);
@@ -3592,14 +3726,43 @@ impl ProGpuDrawingContext {
         if let Some(blur) = effect.as_blur_effect() {
             let sigma = blur_radius_to_sigma(blur.radius());
             let (sigma_x, sigma_y) = ((sigma as f64 * scale_x) as f32, (sigma as f64 * scale_y) as f32);
-            if blur.radius() <= 0.0 || sigma_x <= 0.01 || sigma_y <= 0.01 {
+            if blur.radius() <= 0.0
+                || !sigma_x.is_finite()
+                || !sigma_y.is_finite()
+                || sigma_x <= 0.01
+                || sigma_y <= 0.01
+            {
                 return None;
             }
             native.kind = PROGPU_NATIVE_GROUP_EFFECT_GAUSSIAN_BLUR as u32;
-            native.sigma_x = sigma_x;
-            native.sigma_y = sigma_y;
+            let max_sigma = sigma_x.max(sigma_y);
+            if max_sigma <= MAX_GAUSSIAN_SIGMA {
+                native.sigma_x = sigma_x;
+                native.sigma_y = sigma_y;
+                let result = self.scene().add_effect_chain(&[native], 1);
+                return self.record(result);
+            }
+            // Cascading N identical Gaussian passes produces variance N * sigma_pass^2 = sigma^2,
+            // matching large blurs (such as WinUI AcrylicBrush sigma=30 DIPs -> 60 px on 2x DPI)
+            // exactly while keeping every pass within the finite physical kernel contract.
+            let ratio = max_sigma / MAX_GAUSSIAN_SIGMA;
+            let passes = ((ratio * ratio).ceil() as usize).clamp(1, MAX_CHAIN);
+            let inv_sqrt = 1.0 / (passes as f32).sqrt();
+            native.sigma_x = (sigma_x * inv_sqrt).clamp(0.0, MAX_GAUSSIAN_SIGMA);
+            native.sigma_y = (sigma_y * inv_sqrt).clamp(0.0, MAX_GAUSSIAN_SIGMA);
+            let chain = [native; MAX_CHAIN];
+            let result = self.scene().add_effect_chain(&chain[..passes], 1);
+            return self.record(result);
         } else if let Some(drop) = effect.as_drop_shadow_effect() {
             let sigma = if drop.blur_radius() > 0.0 { blur_radius_to_sigma(drop.blur_radius()) as f64 } else { 0.0 };
+            let sanitize_sigma = |value: f64| {
+                let s = value as f32;
+                if s.is_finite() && s > 0.0 { s.min(MAX_GAUSSIAN_SIGMA) } else { 0.0 }
+            };
+            let sanitize_offset = |value: f64| {
+                let v = value as f32;
+                if v.is_finite() { v } else { 0.0 }
+            };
             // The offset is a vector of the drawing: the linear part of the transform moves it.
             let (dx, dy) = (drop.offset_x(), drop.offset_y());
             let color = drop.color();
@@ -3609,10 +3772,10 @@ impl ProGpuDrawingContext {
                 (if value <= 0.04045 { value / 12.92 } else { ((value + 0.055) / 1.055).powf(2.4) }) as f32
             };
             native.kind = PROGPU_NATIVE_GROUP_EFFECT_DROP_SHADOW as u32;
-            native.sigma_x = (sigma * scale_x) as f32;
-            native.sigma_y = (sigma * scale_y) as f32;
-            native.offset_x = (dx * transform.m11 + dy * transform.m21) as f32;
-            native.offset_y = (dx * transform.m12 + dy * transform.m22) as f32;
+            native.sigma_x = sanitize_sigma(sigma * scale_x);
+            native.sigma_y = sanitize_sigma(sigma * scale_y);
+            native.offset_x = sanitize_offset(dx * transform.m11 + dy * transform.m21);
+            native.offset_y = sanitize_offset(dx * transform.m12 + dy * transform.m22);
             native.color_r = linear(color.r);
             native.color_g = linear(color.g);
             native.color_b = linear(color.b);

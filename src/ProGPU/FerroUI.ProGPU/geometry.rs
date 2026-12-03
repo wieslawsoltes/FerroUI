@@ -459,10 +459,13 @@ impl PathData {
         if status != PROGPU_NATIVE_STATUS_SUCCESS {
             return IntersectionResult::NotCalculated;
         }
+        // In FerroUI's `get_fill_intersection_result` contract (matching Skia, Vello, and
+        // Direct2D), `FullyInside` means the argument is fully inside the receiver (`CONTAINS`)
+        // and `FullyContains` means the argument fully contains the receiver (`IS_CONTAINED`).
         match relation as i32 {
             r if r == PROGPU_NATIVE_GEOMETRY_RELATION_DISJOINT as i32 => IntersectionResult::Empty,
-            r if r == PROGPU_NATIVE_GEOMETRY_RELATION_IS_CONTAINED as i32 => IntersectionResult::FullyInside,
-            r if r == PROGPU_NATIVE_GEOMETRY_RELATION_CONTAINS as i32 => IntersectionResult::FullyContains,
+            r if r == PROGPU_NATIVE_GEOMETRY_RELATION_CONTAINS as i32 => IntersectionResult::FullyInside,
+            r if r == PROGPU_NATIVE_GEOMETRY_RELATION_IS_CONTAINED as i32 => IntersectionResult::FullyContains,
             r if r == PROGPU_NATIVE_GEOMETRY_RELATION_OVERLAP as i32 => IntersectionResult::Intersects,
             _ => IntersectionResult::NotCalculated,
         }

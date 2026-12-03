@@ -395,7 +395,11 @@ impl ProGpuGlyphRun {
         }
         let units = f64::from(font.face.units_per_em().max(1));
         let scale = em_size / units;
-        let [min_x, min_y, max_x, max_y] = font.face.design_box().map(f64::from);
+        let [min_x, mut min_y, max_x, mut max_y] = font.face.design_box().map(f64::from);
+        if font.face.has_color_tables() {
+            min_y = min_y.min(f64::from(font.face.descender()));
+            max_y = max_y.max(f64::from(font.face.ascender()));
+        }
         // Y up in the face, Y down in the run.
         let (mut left, top, mut right, bottom) = (min_x * scale, -max_y * scale, max_x * scale, -min_y * scale);
         if font.simulations.contains(FontSimulations::Oblique) {
@@ -433,6 +437,22 @@ impl ProGpuGlyphRun {
                 add_outline(&mut builder, &outline.segments, scale, skew, x, y);
             }
         }
+        Some(builder.finish())
+    }
+
+    /// The outline of a single glyph of this run's face placed at `(offset_x, offset_y)` from the
+    /// baseline origin, in the units of the run (used for `COLR` color layers and mixed runs).
+    pub(crate) fn single_glyph_path(&self, glyph_id: u16, offset_x: f32, offset_y: f32) -> Option<PathData> {
+        let font = self.font.as_ref()?;
+        let outline = font.face.cached_outline(glyph_id, &font.coordinates, 0, false)?;
+        if !outline.drawable() {
+            return None;
+        }
+        let scale = self.font_rendering_em_size / f64::from(font.face.units_per_em().max(1));
+        let skew = if font.simulations.contains(FontSimulations::Oblique) { f64::from(OBLIQUE_SKEW) } else { 0.0 };
+        let mut builder = PathBuilder::default();
+        let (x, y) = (self.baseline_origin.x + f64::from(offset_x), self.baseline_origin.y + f64::from(offset_y));
+        add_outline(&mut builder, &outline.segments, scale, skew, x, y);
         Some(builder.finish())
     }
 

@@ -3,6 +3,7 @@
 
 mod app;
 mod bitmap;
+mod color_glyph;
 mod context;
 mod device;
 mod drawing_context;

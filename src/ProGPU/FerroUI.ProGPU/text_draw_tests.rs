@@ -489,3 +489,52 @@ fn an_underline_band_is_crossed_by_descenders_and_not_by_the_rest() {
     // The order of the limits does not matter.
     assert_eq!(below, run("xpx", 40.0, Point::new(10.0, 50.0)).get_intersections(4.0, 2.0));
 }
+
+#[test]
+fn color_emoji_glyphs_render_visible_colored_pixels() {
+    // Regression for #1674: sbix / CBDT / COLR emoji glyphs must render instead of blank space.
+    use ferroui_base::media::{FontStretch, FontStyle, FontWeight};
+    let Some(engine) = engine() else { return };
+    let font_manager = ProGpuFontManager::new();
+    let Some(typeface) = font_manager.try_match_character(
+        0x1F600,
+        FontStyle::Normal,
+        FontWeight::Normal,
+        FontStretch::Normal,
+        None,
+        None,
+    ) else {
+        return;
+    };
+    let scope = FerroLocator::enter_scope();
+    let shaper: Rc<dyn ITextShaperImpl> = Rc::new(ProGpuTextShaper::new());
+    FerroLocator::current_mutable().bind::<dyn ITextShaperImpl>().to_constant(shaper.clone());
+    let glyph_typeface = GlyphTypeface::new(typeface, FontSimulations::None).expect("emoji glyph typeface");
+    let units: Vec<u16> = "😀".encode_utf16().collect();
+    let options = TextShaperOptions::with_all(glyph_typeface.clone(), 32.0, 0, None, 0.0, 0.0, None);
+    let glyphs: Vec<GlyphInfo> = shaper.shape_text(&ReadOnlyMemory::from_vec(units), &options).glyph_infos().to_vec();
+    assert!(!glyphs.is_empty(), "emoji should shape to at least one glyph");
+    let emoji_run = ProGpuGlyphRun::new(&glyph_typeface, 32.0, &glyphs, Point::new(16.0, 44.0));
+    let black = black();
+    let frame = render(&engine, |context| context.draw_glyph_run(Some(&black), &emoji_run));
+    glyph_typeface.dispose();
+    scope.dispose();
+
+    let mut non_white = 0usize;
+    let mut colored = 0usize;
+    for y in 0..HEIGHT {
+        for x in 0..WIDTH {
+            let [r, g, b, _] = frame.rgba(x, y);
+            if r < 250 || g < 250 || b < 250 {
+                non_white += 1;
+            }
+            if r.abs_diff(g) > 20 || g.abs_diff(b) > 20 || r.abs_diff(b) > 20 {
+                colored += 1;
+            }
+        }
+    }
+    assert!(non_white > 100, "emoji glyph should draw visible pixels, got {non_white}");
+    if cfg!(target_os = "macos") {
+        assert!(colored > 100, "Apple Color Emoji sbix glyph should render in color, got {colored} colored pixels");
+    }
+}
