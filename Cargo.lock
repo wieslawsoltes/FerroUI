@@ -1861,6 +1861,16 @@ dependencies = [
 ]
 
 [[package]]
+name = "ferroui-controls-pdf-comparison"
+version = "0.7.0-preview.1"
+dependencies = [
+ "ferroui-base",
+ "ferroui-controls-pdf",
+ "ferroui-pdfium-sys",
+ "ferroui-render-backends-comparison",
+]
+
+[[package]]
 name = "ferroui-controls-pdf-default-namespace-tests"
 version = "0.7.0-preview.1"
 dependencies = [
