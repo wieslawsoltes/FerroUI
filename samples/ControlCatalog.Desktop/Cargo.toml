@@ -55,6 +55,8 @@ ferroui-media-camera-apple.workspace=true
 ferroui-media-qr-apple.workspace=true
 ferroui-native = { workspace = true }
 ferroui-quartz = { workspace = true, optional = true }
+# The ProGPU render backend (the feature `progpu`).
+ferroui-progpu = { workspace = true, optional = true }
 
 # The native control demo of Linux: a window of the X server and a file chooser of GTK.
 [target.'cfg(target_os = "linux")'.dependencies]
@@ -99,6 +101,10 @@ cdp = ["dep:ferroui-devtools"]
 # With the 3D scenes of the pages of the section "3D", drawn on the GPU by its wgpu executor
 # (`media3d`).
 vello = ["dep:ferroui-vello", "ferroui-vello/media3d"]
+# The ProGPU render backend beside the backend of the build: `FERROUI_RENDERER=progpu` then chooses
+# it at start (`--no-default-features --features vello-gpu,progpu` builds it without Skia). It builds
+# the native engine of the backend, which needs CMake and a C++ toolchain.
+progpu = ["dep:ferroui-progpu"]
 # Vello alone, without Skia: `--no-default-features --features vello-gpu` (or `vello-only`, the CPU
 # mode, and `vello-hybrid`). The platform then starts on Vello without `FERROUI_RENDERER`.
 vello-only = ["vello", "ferroui-desktop/vello"]
