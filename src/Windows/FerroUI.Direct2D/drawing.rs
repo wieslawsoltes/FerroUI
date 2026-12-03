@@ -2,7 +2,7 @@ use crate::{
     bitmap::Bitmap,
     ffi,
     fonts::{NativeFont, Typeface},
-    geometry::{self, Geometry},
+    geometry::{self, Geometry, NativePath},
 };
 use ferroui_base::{
     media::{imaging::BitmapBlendingMode, *},
@@ -34,9 +34,6 @@ pub(crate) struct PositionedRun(ffi::Owned);
 // SAFETY: native glyph data is immutable. Its bounded ink-bounds cache and all
 // native access/release are serialized by the Windows bridge.
 unsafe impl Sync for PositionedRun {}
-pub(crate) struct NativePath(ffi::Owned);
-// A finished Direct2D path is immutable. Bridge access and release are serialized.
-unsafe impl Sync for NativePath {}
 pub(crate) enum DrawResource {
     Glyphs(Arc<PositionedRun>),
     Path(Arc<NativePath>),
@@ -792,6 +789,27 @@ impl IDrawingContextImpl for DrawingContext {
         self.pop_opacity_mask()
     }
     fn draw_line(&mut self, pen: Option<&dyn IPen>, a: Point, b: Point) {
+        if let Some(pen) = pen {
+            let thickness = pen.thickness();
+            if thickness.is_finite()
+                && thickness > 0.
+                && pen.dash_style().is_none()
+                && pen.line_cap() == PenLineCap::Flat
+            {
+                if let Some(brush) = pen.brush() {
+                    if let Some(paint) = solid_color(&*brush) {
+                        if let Some(mut command) = self.command(8) {
+                            command.params = color(paint, brush.opacity());
+                            command.shape = [a.x, a.y, b.x, b.y, thickness, 0.];
+                            self.bitmap.queue(command, None);
+                            return;
+                        }
+                    }
+                } else {
+                    return;
+                }
+            }
+        }
         let mut path = BezPath::new();
         path.move_to((a.x, a.y));
         path.line_to((b.x, b.y));
@@ -804,6 +822,16 @@ impl IDrawingContextImpl for DrawingContext {
         g: &dyn IGeometryImpl,
     ) {
         if let Some(g) = g.as_any().downcast_ref::<Geometry>() {
+            if pen.is_none() {
+                if let Some(brush) = brush {
+                    if let Some(paint) = solid_color(brush) {
+                        if let Some(native) = g.native_fill() {
+                            self.queue_solid(|| native, paint, brush.opacity(), g.rule);
+                        }
+                        return;
+                    }
+                }
+            }
             self.shape(brush, pen, &g.stroke, g.fill.as_ref(), g.rule)
         } else {
             unsupported("foreign geometry")
@@ -822,7 +850,33 @@ impl IDrawingContextImpl for DrawingContext {
         let mut path = None;
         if let Some(brush) = brush {
             if let Some(paint) = solid_color(brush) {
-                self.queue_solid(|| rounded_native(r), paint, brush.opacity(), FillRule::NonZero);
+                if r.rect.width > 0. && r.rect.height > 0. && !r.is_rounded() {
+                    if let Some(mut command) = self.command(5) {
+                        command.params = color(paint, brush.opacity());
+                        command.shape = [r.rect.x, r.rect.y, r.rect.right(), r.rect.bottom(), 0., 0.];
+                        self.bitmap.queue(command, None);
+                    }
+                } else if r.rect.width > 0. && r.rect.height > 0. && r.is_uniform() {
+                    let rx = r.radii_top_left.x.max(0.);
+                    let ry = r.radii_top_left.y.max(0.);
+                    let scale = 1.0_f64
+                        .min(if rx > 0. { r.rect.width / (2. * rx) } else { 1. })
+                        .min(if ry > 0. { r.rect.height / (2. * ry) } else { 1. });
+                    if let Some(mut command) = self.command(6) {
+                        command.params = color(paint, brush.opacity());
+                        command.shape = [
+                            r.rect.x,
+                            r.rect.y,
+                            r.rect.right(),
+                            r.rect.bottom(),
+                            rx * scale,
+                            ry * scale,
+                        ];
+                        self.bitmap.queue(command, None);
+                    }
+                } else {
+                    self.queue_solid(|| rounded_native(r), paint, brush.opacity(), FillRule::NonZero);
+                }
             } else {
                 let path = path.insert(rounded(r));
                 self.shape(Some(brush), None, path, Some(path), FillRule::NonZero);
@@ -857,6 +911,22 @@ impl IDrawingContextImpl for DrawingContext {
         }
     }
     fn draw_ellipse(&mut self, brush: Option<&dyn IBrush>, pen: Option<&dyn IPen>, r: Rect) {
+        if pen.is_none() && r.width > 0. && r.height > 0. {
+            if let Some(brush) = brush {
+                if let Some(paint) = solid_color(brush) {
+                    if let Some(mut command) = self.command(7) {
+                        let rx = r.width * 0.5;
+                        let ry = r.height * 0.5;
+                        command.params = color(paint, brush.opacity());
+                        command.shape = [r.x + rx, r.y + ry, rx, ry, 0., 0.];
+                        self.bitmap.queue(command, None);
+                    }
+                    return;
+                }
+            } else {
+                return;
+            }
+        }
         let g = Geometry::ellipse(r);
         self.draw_geometry(brush, pen, &*g)
     }
@@ -935,6 +1005,17 @@ impl IDrawingContextImpl for DrawingContext {
         self.push_geometry_clip(&*Geometry::new(rounded(r), FillRule::NonZero))
     }
     fn push_clip_region(&mut self, region: &dyn IPlatformRenderInterfaceRegion) {
+        // A single-rectangle dirty region stays in the deferred axis-aligned clip
+        // stack without flushing the batch or allocating a geometry clip layer.
+        if let [r] = region.rects()[..] {
+            self.push_clip(Rect::new(
+                r.left as f64,
+                r.top as f64,
+                (r.right - r.left) as f64,
+                (r.bottom - r.top) as f64,
+            ));
+            return;
+        }
         let mut path = BezPath::new();
         for r in region.rects() {
             path.extend(
@@ -1041,15 +1122,12 @@ impl IDrawingContextImpl for DrawingContext {
         // The save is always made so that the pop stays balanced. A geometry
         // without a fill, such as a line, has no area and does not clip.
         self.bitmap.context(|c| unsafe { ffi::d2_save(c) });
-        if let Some((fill, rule)) = g
-            .as_any()
-            .downcast_ref::<Geometry>()
-            .and_then(|g| g.fill.as_ref().map(|fill| (fill, g.rule)))
-        {
-            let path = geometry::native(fill);
-            self.bitmap.context(|c| unsafe {
-                ffi::d2_clip(c, path.0, i32::from(rule == FillRule::EvenOdd))
-            })
+        if let Some(g) = g.as_any().downcast_ref::<Geometry>() {
+            if let Some(path) = g.native_fill() {
+                self.bitmap.context(|c| unsafe {
+                    ffi::d2_clip(c, path.0 .0, i32::from(g.rule == FillRule::EvenOdd))
+                })
+            }
         }
     }
     fn pop_geometry_clip(&mut self) {
