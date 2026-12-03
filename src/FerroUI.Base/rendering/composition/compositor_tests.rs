@@ -1249,8 +1249,119 @@ fn bitmap_cache_renders_the_subtree_once_and_redraws_from_the_layer() {
 #[test]
 fn a_bitmap_cache_is_rendered_again_when_its_root_changes_what_the_layer_holds() {
     use crate::media::{BitmapCache, CacheMode, IEffect, ImmutableBlurEffect};
+    use crate::platform::surfaces::IPlatformRenderSurface;
+    use crate::platform::{
+        IBitmapImpl, IDrawingContextImpl, IDrawingContextLayerImpl, IOptionalFeatureProvider,
+        IPlatformGraphicsContext, IPlatformRenderInterfaceContext, IRenderTarget,
+        RenderTargetDrawingContextProperties, RenderTargetProperties, RenderTargetSceneInfo,
+    };
+    use crate::rendering::testing::{DrawingLog, MockDrawingContextImpl, MockDrawingContextLayerImpl};
+    use std::any::{Any, TypeId};
 
-    let s = CompositorCanvas::new();
+    struct EffectsLayer {
+        inner: MockDrawingContextLayerImpl,
+        log: DrawingLog,
+    }
+    impl IBitmapImpl for EffectsLayer {
+        fn dpi(&self) -> Vector {
+            self.inner.dpi()
+        }
+        fn pixel_size(&self) -> PixelSize {
+            self.inner.pixel_size()
+        }
+        fn version(&self) -> i32 {
+            self.inner.version()
+        }
+        fn save(
+            &self,
+            stream: &mut dyn std::io::Write,
+            options: &crate::media::imaging::BitmapEncoderOptions,
+        ) -> std::io::Result<()> {
+            self.inner.save(stream, options)
+        }
+        fn dispose(&self) {
+            self.inner.dispose();
+        }
+        fn as_any(&self) -> &dyn Any {
+            self
+        }
+    }
+    impl IDrawingContextLayerImpl for EffectsLayer {
+        fn blit(&self, context: &mut dyn IDrawingContextImpl) {
+            self.inner.blit(context);
+        }
+        fn can_blit(&self) -> bool {
+            self.inner.can_blit()
+        }
+        fn is_corrupted(&self) -> bool {
+            self.inner.is_corrupted()
+        }
+        fn create_drawing_context(&self) -> Box<dyn IDrawingContextImpl> {
+            let mut context = MockDrawingContextImpl::new(self.log.clone());
+            context.supports_effects = true;
+            context.supports_layer_effects = true;
+            Box::new(context)
+        }
+        fn create_shared_snapshot(&self) -> std::sync::Arc<crate::platform::SharedBitmapImpl> {
+            self.inner.create_shared_snapshot()
+        }
+    }
+    struct EffectsContext {
+        log: DrawingLog,
+    }
+    impl IOptionalFeatureProvider for EffectsContext {
+        fn try_get_feature(&self, _feature_type: TypeId) -> Option<Rc<dyn Any>> {
+            None
+        }
+    }
+    impl IPlatformRenderInterfaceContext for EffectsContext {
+        fn create_render_target(&self, _surfaces: &[Arc<dyn IPlatformRenderSurface>]) -> Rc<dyn IRenderTarget> {
+            Rc::new(EffectsTarget { log: self.log.clone() })
+        }
+        fn create_offscreen_render_target(
+            &self,
+            pixel_size: PixelSize,
+            _scaling: Vector,
+            _enable_text_antialiasing: bool,
+        ) -> Rc<dyn IDrawingContextLayerImpl> {
+            Rc::new(EffectsLayer {
+                inner: MockDrawingContextLayerImpl::new(self.log.clone(), pixel_size),
+                log: self.log.clone(),
+            })
+        }
+        fn is_lost(&self) -> bool {
+            false
+        }
+        fn max_offscreen_render_target_pixel_size(&self) -> Option<PixelSize> {
+            None
+        }
+        fn dispose(&self) {}
+    }
+    struct EffectsTarget {
+        log: DrawingLog,
+    }
+    impl IRenderTarget for EffectsTarget {
+        fn properties(&self) -> RenderTargetProperties {
+            RenderTargetProperties::default()
+        }
+        fn create_drawing_context(
+            &self,
+            _scene_info: &RenderTargetSceneInfo,
+        ) -> (Box<dyn IDrawingContextImpl>, RenderTargetDrawingContextProperties) {
+            let mut context = MockDrawingContextImpl::new(self.log.clone());
+            context.supports_effects = true;
+            context.supports_layer_effects = true;
+            (Box::new(context), RenderTargetDrawingContextProperties::default())
+        }
+        fn dispose(&self) {}
+    }
+
+    let s = CompositorCanvas::with_size_and_setup(Size::new(1000.0, 1000.0), |render_interface| {
+        render_interface.set_backend_context_factory(|log: &DrawingLog, _: Option<Rc<dyn IPlatformGraphicsContext>>| {
+            let context: Rc<dyn IPlatformRenderInterfaceContext> = Rc::new(EffectsContext { log: log.clone() });
+            context
+        });
+    });
     let log = s.render_interface.log().clone();
     let (control, _child) = decorator_with_child();
     control.set_cache_mode(BitmapCache::new().upcast::<CacheMode>());
