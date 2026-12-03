@@ -46,6 +46,39 @@ python3 scripts/pdfium/apply_patch.py --verify                   # the read-only
 
 Applying is idempotent. The checkout must be at the commit in `REVISION`.
 
+## The built libraries
+
+`.github/workflows/pdfium.yml` runs `scripts/pdfium/build.py` for each target: `checkout` (depot_tools'
+`gclient`, the pinned commit, shallow), `build` (the patch, `gn gen`, `ninja pdfium`) and `package`. The
+gn arguments are `pdf_enable_v8=false pdf_enable_xfa=false is_component_build=false
+pdf_is_complete_lib=true`, a release build without symbols, with the platform's C++ library
+(`use_custom_libcxx=false`). `python3 scripts/pdfium/build.py gn-args <target>` prints them.
+
+| Target | Runner |
+|--------|--------|
+| `aarch64-apple-darwin`, `x86_64-apple-darwin` | macOS |
+| `aarch64-apple-ios`, `aarch64-apple-ios-sim` | macOS |
+| `x86_64-pc-windows-msvc`, `aarch64-pc-windows-msvc` | Windows |
+| `x86_64-unknown-linux-gnu`, `aarch64-unknown-linux-gnu` (Chromium's arm64 sysroot) | Linux |
+| `aarch64-linux-android`, `x86_64-linux-android` | Linux |
+
+Each target gives `<release>-<target>.tar.gz` and its `.sha256`: `lib/` (`libpdfium.a`, or
+`pdfium.lib`), `include/` (the public headers with `fpdf_ferroui.h`), `pdfium.link` (the system
+libraries of the target), `REVISION` and PDFium's `LICENSE`. The archive is reproducible: entries
+in a fixed order, without time stamps. With the input `publish`, the workflow uploads the archives
+and a `SHA256SUMS` file to the release `release` of `REVISION` (a pre-release); without it they stay
+workflow artifacts for 30 days.
+
+The workflow runs only when started by hand (`workflow_dispatch`, optionally for a list of targets)
+or called by another workflow (`workflow_call`), never on a pull request. The browser target
+(`wasm32-unknown-emscripten`) is not built yet: PDFium's build has no Emscripten toolchain, and
+adding one means patching its build files beyond the read-only patch.
+
+Open points for the first run, recorded here so that the validation settles them: the static C
+runtime of the Windows build (the link manifest drops `libcmt`/`libcpmt` so that the library links
+into a Rust binary with the dynamic runtime), and the C++ runtime the Android build links
+(`c++_shared`).
+
 ## Moving to a new revision
 
 1. Change `branch` and `commit` in `REVISION`, and give `release` a new tag.
