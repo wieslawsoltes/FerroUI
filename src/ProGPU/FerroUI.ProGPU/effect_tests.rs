@@ -248,3 +248,205 @@ fn clear_under_rounded_clip_replaces_inside_and_preserves_outside() {
         assert_eq!([255, 0, 0, 255], surface.rgba(x, 90), "no bleed below rounded clip at x={x}");
     }
 }
+
+#[test]
+fn draw_bitmap_source_in_masks_to_layer_alpha() {
+    // Regression for #1679: ServerDropShadow::render_shadow_of draws a color bitmap with SourceIn
+    // over a shape alpha mask inside a layer.
+    use crate::ProGpuBitmap;
+    use ferroui_base::media::imaging::BitmapBlendingMode;
+    use ferroui_base::media::RenderOptions;
+    use ferroui_base::platform::{AlphaFormat, PixelFormat};
+    use ferroui_base::{PixelSize, Vector};
+
+    let black_pixels = [0u8, 0, 0, 255].repeat(16);
+    let color_bitmap = ProGpuBitmap::from_pixels(
+        PixelFormat::RGBA8888,
+        AlphaFormat::Premul,
+        &black_pixels,
+        PixelSize::new(4, 4),
+        Vector::new(96.0, 96.0),
+        16,
+    )
+    .expect("color bitmap");
+
+    let Some(surface) = frame(|frame| {
+        fill(frame, &solid(255, 255, 255), Rect::new(0.0, 0.0, 96.0, 96.0));
+        let layer_rect = Rect::new(16.0, 16.0, 64.0, 64.0);
+        frame.push_layer(layer_rect);
+        // Paint a small alpha shape in the center of the layer.
+        fill(frame, &solid(0, 128, 255), Rect::new(36.0, 36.0, 24.0, 24.0));
+        frame.push_render_options(RenderOptions {
+            bitmap_blending_mode: BitmapBlendingMode::SourceIn,
+            ..RenderOptions::default()
+        });
+        frame.draw_bitmap(&color_bitmap, 1.0, Rect::new(1.0, 1.0, 2.0, 2.0), layer_rect);
+        frame.pop_render_options();
+        frame.pop_layer();
+    }) else {
+        return;
+    };
+
+    // Inside the alpha shape: recolored black by SourceIn.
+    assert_eq!([0, 0, 0, 255], surface.rgba(48, 48), "inside alpha mask should be recolored black");
+    // Inside layer_rect but outside the alpha shape: must stay white (NOT a solid black box!).
+    assert_eq!([255, 255, 255, 255], surface.rgba(22, 22), "outside alpha mask must stay white");
+}
+
+#[test]
+fn translated_and_scaled_gradient_opacity_mask_stays_visible() {
+    // Regression for #1680: gradient opacity masks under translation/DPI scale must map target
+    // coordinates back to local brush space.
+    use ferroui_base::media::immutable::{ImmutableGradientStop, ImmutableLinearGradientBrush};
+    use ferroui_base::media::GradientSpreadMethod;
+    use ferroui_base::{Matrix, RelativePoint, RelativeUnit};
+
+    let mask = ImmutableLinearGradientBrush::new(
+        &[
+            ImmutableGradientStop::new(0.0, Color::from_argb(255, 0, 0, 0)),
+            ImmutableGradientStop::new(1.0, Color::from_argb(0, 0, 0, 0)),
+        ],
+        1.0,
+        None,
+        None,
+        GradientSpreadMethod::Pad,
+        Some(RelativePoint::new(0.0, 0.0, RelativeUnit::Relative)),
+        Some(RelativePoint::new(1.0, 0.0, RelativeUnit::Relative)),
+        None,
+    );
+    let Some(surface) = frame(|frame| {
+        fill(frame, &solid(255, 255, 0), Rect::new(0.0, 0.0, 96.0, 96.0));
+        // Scale 2x and translate to (24, 24) in device pixels (local 24x24 -> device [24..72]).
+        frame.set_transform(Matrix::create_scale(2.0, 2.0) * Matrix::create_translation(24.0, 24.0));
+        let local = Rect::new(0.0, 0.0, 24.0, 24.0);
+        frame.push_opacity_mask(&mask, local);
+        fill(frame, &solid(0, 0, 255), local);
+        frame.pop_opacity_mask();
+    }) else {
+        return;
+    };
+
+    let left = surface.rgba(26, 48);
+    let mid = surface.rgba(48, 48);
+    let right = surface.rgba(70, 48);
+    assert!(left[2] > 200, "left edge of translated gradient mask should be strongly blue: {left:?}");
+    assert!(mid[2] > 80 && mid[2] < 200, "middle should fade smoothly: {mid:?}");
+    assert!(right[2] < 50 && right[0] > 200, "right edge should fade to yellow background: {right:?}");
+}
+
+#[test]
+fn hard_blur_under_clip_reads_halo_and_clips_output() {
+    // Regression for #1681: EffectBorderMode::Hard (AcrylicBrush) pushes an isolated blend layer
+    // (`push_layer(card)`), then `push_clip(card)` and `push_effect(wide, blur)` so the blur reads
+    // halo pixels outside `card` and clips output to `card`.
+    use ferroui_base::media::effects::ImmutableBlurEffect;
+
+    let Some(surface) = frame(|frame| {
+        fill(frame, &solid(255, 0, 0), Rect::new(0.0, 0.0, 96.0, 96.0));
+        let card = Rect::new(28.0, 28.0, 40.0, 40.0);
+        let wide = card.inflate(24.0);
+        frame.push_layer(card);
+        frame.push_clip(card);
+        frame.as_drawing_context_impl_with_effects().unwrap().push_effect(Some(wide), &ImmutableBlurEffect::new(30.0));
+        // Fill the entire expanded halo with opaque green; if the outer layer or inner clip stayed
+        // tight to `card`, blurring would fade green alpha at the edges and leak red through the card.
+        fill(frame, &solid(0, 255, 0), wide);
+        frame.as_drawing_context_impl_with_effects().unwrap().pop_effect();
+        frame.pop_clip();
+        frame.pop_layer();
+    }) else {
+        return;
+    };
+
+    // Inside the card (even near its corner): must be pure opaque green, zero red bleed-through!
+    let inside_corner = surface.rgba(30, 30);
+    let inside_center = surface.rgba(48, 48);
+    assert!(inside_center[1] > 250 && inside_center[0] < 5, "center should be pure green: {inside_center:?}");
+    assert!(inside_corner[1] > 250 && inside_corner[0] < 5, "card corner should stay opaque green (halo read): {inside_corner:?}");
+    // Outside the card: must be pure red, zero green halo bleeding outside `card`!
+    let outside = surface.rgba(20, 48);
+    assert_eq!([255, 0, 0, 255], outside, "blur halo must not bleed outside parent clip");
+}
+
+#[test]
+fn box_shadow_under_clip_mask_excludes_element_interior() {
+    // Regression for #1682: Pointer position visual has both a rounded-rect clip and a drop shadow.
+    use ferroui_base::media::{BoxShadow, BoxShadows};
+    use ferroui_base::{RoundedRect, Vector};
+
+    let Some(surface) = frame(|frame| {
+        fill(frame, &solid(0, 0, 64), Rect::new(0.0, 0.0, 96.0, 96.0));
+        let r = Vector::new(24.0, 24.0);
+        let rect = Rect::new(24.0, 24.0, 48.0, 48.0);
+        frame.push_clip_rounded(RoundedRect::new(rect, r, r, r, r));
+        let shadows = BoxShadows::new(BoxShadow {
+            offset_x: 0.0,
+            offset_y: 0.0,
+            blur: 16.0,
+            spread: 0.0,
+            color: Color::from_rgb(255, 220, 0),
+            is_inset: false,
+        });
+        frame.draw_rectangle(None, None, RoundedRect::from_rect(rect), &shadows);
+        frame.pop_clip();
+    }) else {
+        return;
+    };
+
+    // Interior of `rect` must NOT be filled by the yellow shadow even when a clip mask is active.
+    assert_eq!([0, 0, 64, 255], surface.rgba(48, 48), "shadow must stay outside element interior under clip mask");
+}
+
+#[test]
+fn singular_and_degenerate_paths_do_not_reject_frame() {
+    // Regression for #1683: a zero-scale path transform must be skipped instead of failing the frame.
+    use crate::geometry::{PathData, ProGpuGeometry};
+    use ferroui_base::Matrix;
+
+    let geometry = ProGpuGeometry::new(PathData::ellipse(Rect::new(0.0, 0.0, 20.0, 20.0)));
+    let Some(surface) = frame(|frame| {
+        fill(frame, &solid(255, 255, 255), Rect::new(0.0, 0.0, 96.0, 96.0));
+        frame.set_transform(Matrix::create_scale(0.0, 1.0) * Matrix::create_translation(20.0, 20.0));
+        frame.draw_geometry(Some(&solid(255, 0, 0)), None, geometry.as_ref());
+        frame.set_transform(Matrix::IDENTITY);
+        fill(frame, &solid(0, 160, 0), Rect::new(32.0, 32.0, 32.0, 32.0));
+    }) else {
+        return;
+    };
+
+    assert_eq!([0, 160, 0, 255], surface.rgba(48, 48), "valid draws must still render when a singular path is skipped");
+}
+
+#[test]
+fn rgb565_bitmap_draws_accurate_colors() {
+    // Regression for #1684: RGB565 writeable bitmap support for Renderer parity.
+    use crate::ProGpuBitmap;
+    use ferroui_base::platform::{AlphaFormat, PixelFormat};
+    use ferroui_base::{PixelSize, Vector};
+
+    // 2x1 RGB565: pixel 0 = pure red (0xF800), pixel 1 = pure blue (0x001F).
+    let mut bytes = Vec::with_capacity(4);
+    bytes.extend_from_slice(&0xF800u16.to_le_bytes());
+    bytes.extend_from_slice(&0x001Fu16.to_le_bytes());
+    let bitmap = ProGpuBitmap::from_pixels(
+        PixelFormat::RGB565,
+        AlphaFormat::Opaque,
+        &bytes,
+        PixelSize::new(2, 1),
+        Vector::new(96.0, 96.0),
+        4,
+    )
+    .expect("RGB565 bitmap");
+
+    let Some(surface) = frame(|frame| {
+        fill(frame, &solid(255, 255, 255), Rect::new(0.0, 0.0, 96.0, 96.0));
+        frame.draw_bitmap(&bitmap, 1.0, Rect::new(0.0, 0.0, 2.0, 1.0), Rect::new(0.0, 0.0, 96.0, 96.0));
+    }) else {
+        return;
+    };
+
+    let left = surface.rgba(8, 48);
+    let right = surface.rgba(88, 48);
+    assert!(left[0] > 240 && left[1] < 10 && left[2] < 10, "left pixel should be red: {left:?}");
+    assert!(right[2] > 240 && right[0] < 10 && right[1] < 10, "right pixel should be blue: {right:?}");
+}
