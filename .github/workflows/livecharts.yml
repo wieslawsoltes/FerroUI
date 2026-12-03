@@ -1,7 +1,12 @@
 name: LiveCharts2 port
 
 on:
+  # Called by stack-top.yml for the top part of a stack (docs/ci.md).
+  workflow_call:
   pull_request:
+    # Based on main only: a part of a stack runs these jobs through stack-top.yml.
+    branches: [main]
+    types: [opened, synchronize, reopened, ready_for_review]
     # The port of LiveCharts2 (docs/porting/livecharts2.md): the accounting against the pinned
     # sources, the generated declarations of the controls, the tests of the crates and the sample,
     # the browser target, and the renders of the sample and of the upstream snapshot scenarios.
@@ -30,10 +35,33 @@ env:
   RUST_BACKTRACE: '1'
 
 jobs:
+  # The pull request gate (.github/actions/pr-gate, docs/ci.md): nothing for a draft, nothing for
+  # a part of a stack with a pull request above it (the top part runs this workflow through
+  # stack-top.yml); every other event runs the jobs below.
+  gate:
+    name: Pull request gate
+    if: ${{ !github.event.pull_request.draft }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      pull-requests: read
+    outputs:
+      run: ${{ github.event_name != 'pull_request' || steps.gate.outputs.run == 'true' }}
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        if: github.event_name == 'pull_request'
+        with:
+          sparse-checkout: .github/actions
+      - id: gate
+        if: github.event_name == 'pull_request'
+        uses: ./.github/actions/pr-gate
+
   tests:
+    needs: gate
     name: Engines, controls and sample (${{ matrix.os }})
     # The nightly run is for the drift of the accounting only.
-    if: github.event_name != 'schedule'
+    if: needs.gate.outputs.run == 'true' && (github.event_name != 'schedule')
     strategy:
       fail-fast: false
       matrix:
@@ -51,9 +79,10 @@ jobs:
         run: cargo test --locked -p ferroui-livecharts -p ferroui-controls-livecharts -p livecharts-demo --lib --tests --no-fail-fast
 
   browser:
+    needs: gate
     name: Browser target compilation
     # The nightly run is for the drift of the accounting only.
-    if: github.event_name != 'schedule'
+    if: needs.gate.outputs.run == 'true' && (github.event_name != 'schedule')
     runs-on: ubuntu-latest
     timeout-minutes: 45
     steps:
@@ -69,9 +98,10 @@ jobs:
         run: cargo check --locked --target wasm32-unknown-emscripten -p ferroui-livecharts -p ferroui-controls-livecharts -p livecharts-demo
 
   render:
+    needs: gate
     name: Renders of the sample and the upstream snapshot scenarios
     # The nightly run is for the drift of the accounting only.
-    if: github.event_name != 'schedule'
+    if: needs.gate.outputs.run == 'true' && (github.event_name != 'schedule')
     runs-on: ubuntu-latest
     timeout-minutes: 45
     steps:
@@ -118,6 +148,8 @@ jobs:
           retention-days: 14
 
   generated:
+    needs: gate
+    if: needs.gate.outputs.run == 'true'
     name: Generated chart control declarations
     runs-on: ubuntu-latest
     timeout-minutes: 10
@@ -132,6 +164,8 @@ jobs:
         run: python3 scripts/livecharts2/generate_controls.py --check
 
   scan:
+    needs: gate
+    if: needs.gate.outputs.run == 'true'
     name: Source, API and test accounting against the pinned LiveCharts2
     runs-on: ubuntu-latest
     timeout-minutes: 20

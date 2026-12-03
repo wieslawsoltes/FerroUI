@@ -744,6 +744,7 @@ impl Inner {
             None => {
                 if let Some(tex) = &self.texture {
                     tex.changed();
+                    self.has_rendered_once.set(true);
                 }
             }
             Some(error) => {
@@ -792,6 +793,7 @@ impl Inner {
         *self.in_flight_images.borrow_mut() = staged.images;
         let workers = self.workers.borrow();
         let can_band = !staged.has_effects
+            && staged.shared.frame_clear.is_none()
             && staged.shared.stream.len() >= MIN_MULTI_BAND_STREAM_BYTES
             && workers.len() > 1
             && staged.shared.height >= MIN_BAND_HEIGHT * 2;
@@ -854,6 +856,10 @@ pub(crate) struct ProGpuPipelinedLayer {
 
 impl ProGpuPipelinedLayer {
     pub(crate) fn new(gpu: Option<Rc<Gpu>>, size: PixelSize, dpi: Vector) -> Self {
+        Self::new_with_mode(gpu, size, dpi, pipelining_mode())
+    }
+
+    fn new_with_mode(gpu: Option<Rc<Gpu>>, size: PixelSize, dpi: Vector, mode: PipeliningMode) -> Self {
         let engine = gpu.as_ref().and_then(|g| g.engine(TargetFormat::Bgra8));
         let texture = gpu.as_ref().filter(|_| engine.is_some()).map(|g| {
             GpuTexture::new_with_format(
@@ -872,7 +878,7 @@ impl ProGpuPipelinedLayer {
                 texture,
                 scene: RefCell::new(None),
                 recycled_stream: RefCell::new(Vec::new()),
-                policy: RefCell::new(PipelinePolicy::new(pipelining_mode())),
+                policy: RefCell::new(PipelinePolicy::new(mode)),
                 last_frame_cost: Cell::new(None),
                 workers: RefCell::new(Vec::new()),
                 busy_workers: Cell::new(0),
@@ -975,11 +981,15 @@ impl IDrawingContextLayerImpl for ProGpuPipelinedLayer {
     }
 
     fn has_pending_frame(&self) -> bool {
-        self.inner.staged.borrow().is_some() || self.inner.busy_workers.get() > 0
+        self.inner.staged.borrow().is_some()
+            || self.inner.staged_direct.borrow().is_some()
+            || self.inner.busy_workers.get() > 0
     }
 
     fn draws_ahead_of_target(&self) -> bool {
-        self.inner.texture.is_some() && self.inner.policy.borrow().is_pipelined()
+        self.inner.texture.is_some()
+            && self.inner.has_rendered_once.get()
+            && self.inner.policy.borrow().is_pipelined()
     }
 
     fn complete_pending_frame(&self) {
@@ -1000,10 +1010,21 @@ impl IDrawingContextLayerImpl for ProGpuPipelinedLayer {
         if !pipelined {
             // Make sure any previously pipelined work finishes before direct rendering touches `texture`.
             self.complete_pending_frame();
+        } else {
+            // Never leave an unexecuted direct frame behind on a direct -> pipelined transition.
+            self.inner.execute_staged_direct(None);
+            // If an earlier pipelined frame remained staged without being dispatched (e.g. the
+            // previous tick returned early on `NotReady` before `blit_replacing`), start rendering
+            // it now so it overlaps this frame's recording and is never overwritten.
+            if self.inner.staged.borrow().is_some() {
+                let _ = self.inner.finish_workers();
+                self.inner.dispatch_staged();
+            }
         }
+        let use_band_clear = pipelined && self.inner.workers.borrow().len() > 1;
         let scene = self.inner.scene.borrow_mut().take().unwrap_or_default();
         let inner = self.inner.clone();
-        let ctx = ProGpuDrawingContext::with_gpu(
+        let mut ctx = ProGpuDrawingContext::with_gpu(
             scene,
             self.inner.gpu.clone(),
             Some(Box::new(move |mut recording| {
@@ -1045,10 +1066,16 @@ impl IDrawingContextLayerImpl for ProGpuPipelinedLayer {
                                 });
                                 // Wait for the previous in-flight frame to finish submitting so `texture`
                                 // is ready for `blit_replacing`; the new frame stays staged and will be
-                                // dispatched to the band workers immediately after `blit_replacing`
-                                // presents the previous frame.
+                                // dispatched immediately after `blit_replacing` presents the previous
+                                // frame (or at the start of the next `create_drawing_context` if this
+                                // tick skipped `blit_replacing`).
                                 let worker_elapsed = inner.finish_workers().unwrap_or_default();
                                 inner.last_frame_cost.set(Some(record_elapsed + worker_elapsed));
+                                // Defensive: never overwrite an undispatched staged frame.
+                                if inner.staged.borrow().is_some() {
+                                    inner.dispatch_staged();
+                                    let _ = inner.finish_workers();
+                                }
                                 *inner.staged.borrow_mut() = Some(StagedFrame {
                                     shared,
                                     has_effects: recording.has_effects,
@@ -1071,6 +1098,9 @@ impl IDrawingContextLayerImpl for ProGpuPipelinedLayer {
             })),
         )
         .with_viewport(self.inner.size);
+        if use_band_clear {
+            ctx = ctx.with_band_clear();
+        }
         Box::new(ctx)
     }
 
@@ -1304,5 +1334,193 @@ mod tests {
             rect_a_only, rect_b_only,
             "rect B must match rect A: rect_a={rect_a_only:?}, rect_b={rect_b_only:?}"
         );
+    }
+
+    #[test]
+    fn pipelined_layer_never_drops_staged_frame_across_early_return_and_not_ready() {
+        let Ok(device) = ProGpuDevice::new() else {
+            return;
+        };
+        let gpu = Gpu::new(device);
+        let width = 160u32;
+        let height = 160u32;
+        let layer = ProGpuPipelinedLayer::new_with_mode(
+            Some(gpu),
+            PixelSize::new(width as i32, height as i32),
+            Vector::new(96.0, 96.0),
+            PipeliningMode::On,
+        );
+        // Frame 0: must not draw ahead before the backing texture has been rendered once.
+        assert!(!layer.draws_ahead_of_target());
+        {
+            let mut ctx = layer.create_drawing_context();
+            ctx.clear(Color::from_argb(255, 20, 20, 20));
+            ctx.dispose();
+        }
+        layer.complete_pending_frame();
+        assert!(layer.draws_ahead_of_target());
+        assert!(!layer.has_pending_frame());
+
+        // Frame 1: pipelined draw-ahead when `held_before == false`. `ServerCompositionTarget`
+        // returns early without calling `blit_replacing`. Must still render into `texture`.
+        let red = ImmutableSolidColorBrush::new(Color::from_argb(255, 220, 30, 30));
+        {
+            let mut ctx = layer.create_drawing_context();
+            ctx.push_clip(Rect::new(0.0, 0.0, 160.0, 50.0));
+            ctx.clear(Color::from_argb(0, 0, 0, 0));
+            ctx.draw_rectangle(Some(&red), None, RoundedRect::from_rect(Rect::new(10.0, 10.0, 140.0, 30.0)), &BoxShadows::default());
+            ctx.pop_clip();
+            ctx.dispose();
+        }
+        assert!(layer.has_pending_frame());
+
+        // Frame 2: next tick arrives (simulating `ServerCompositionTarget` draw-ahead) AND
+        // simulates a `NotReady` tick that skips `blit_replacing`.
+        let green = ImmutableSolidColorBrush::new(Color::from_argb(255, 30, 220, 30));
+        {
+            let mut ctx = layer.create_drawing_context();
+            ctx.push_clip(Rect::new(0.0, 55.0, 160.0, 50.0));
+            ctx.clear(Color::from_argb(0, 0, 0, 0));
+            ctx.draw_rectangle(Some(&green), None, RoundedRect::from_rect(Rect::new(10.0, 65.0, 140.0, 30.0)), &BoxShadows::default());
+            ctx.pop_clip();
+            ctx.dispose();
+        }
+
+        // Frame 3: arrives even though Frame 2 was never blitted (`NotReady`). Must NOT drop Frame 2!
+        let blue = ImmutableSolidColorBrush::new(Color::from_argb(255, 30, 80, 230));
+        {
+            let mut ctx = layer.create_drawing_context();
+            ctx.push_clip(Rect::new(0.0, 110.0, 160.0, 50.0));
+            ctx.clear(Color::from_argb(0, 0, 0, 0));
+            ctx.draw_rectangle(Some(&blue), None, RoundedRect::from_rect(Rect::new(10.0, 120.0, 140.0, 30.0)), &BoxShadows::default());
+            ctx.pop_clip();
+            ctx.dispose();
+        }
+
+        layer.complete_pending_frame();
+        assert!(!layer.is_corrupted());
+
+        // BGRA8Unorm texture bytes: [B, G, R, A].
+        let px = layer.inner.texture.as_ref().unwrap().read();
+        let sample = |x: u32, y: u32| -> [u8; 4] {
+            let i = ((y * width + x) * 4) as usize;
+            [px[i + 2], px[i + 1], px[i], px[i + 3]] // R, G, B, A
+        };
+        let top = sample(80, 25);
+        let mid = sample(80, 80);
+        let bot = sample(80, 135);
+        assert!(top[0] > 200 && top[1] < 50 && top[2] < 50, "Frame 1 (red) was dropped: {top:?}");
+        assert!(mid[1] > 200 && mid[0] < 50 && mid[2] < 50, "Frame 2 (green) was dropped: {mid:?}");
+        assert!(bot[2] > 200 && bot[0] < 50 && bot[1] < 100, "Frame 3 (blue) was dropped: {bot:?}");
+    }
+
+    #[test]
+    fn pipelined_layer_multi_band_renders_full_viewport_clear_without_error() {
+        let Ok(device) = ProGpuDevice::new() else {
+            return;
+        };
+        let gpu = Gpu::new(device);
+        let width = 320u32;
+        let height = 320u32;
+        let layer = ProGpuPipelinedLayer::new_with_mode(
+            Some(gpu),
+            PixelSize::new(width as i32, height as i32),
+            Vector::new(96.0, 96.0),
+            PipeliningMode::On,
+        );
+        // Prime direct Frame 0.
+        {
+            let mut ctx = layer.create_drawing_context();
+            ctx.clear(Color::from_argb(255, 10, 10, 10));
+            ctx.dispose();
+        }
+        layer.complete_pending_frame();
+
+        // Frame 1: full-viewport clear + >256 KB stream so multi-band path activates.
+        let fill = ImmutableSolidColorBrush::new(Color::from_argb(255, 40, 160, 220));
+        {
+            let mut ctx = layer.create_drawing_context();
+            ctx.clear(Color::from_argb(255, 30, 40, 50));
+            // Emit enough distinct rounded-rect commands with varied clips to exceed 256 KB.
+            for i in 0..3200 {
+                let y = ((i * 7) % 300) as f64;
+                let x = ((i * 13) % 280) as f64;
+                ctx.push_clip(Rect::new(x, y, 24.0, 12.0));
+                ctx.draw_rectangle(
+                    Some(&fill),
+                    None,
+                    RoundedRect::from_radius_xy(Rect::new(x, y, 24.0, 12.0), 3.0, 3.0),
+                    &BoxShadows::default(),
+                );
+                ctx.pop_clip();
+            }
+            ctx.dispose();
+        }
+        layer.complete_pending_frame();
+        assert!(!layer.is_corrupted(), "multi-band frame with full-viewport clear must not fail");
+        let px = layer.inner.texture.as_ref().unwrap().read();
+        // Bottom margin (y = 315) was never covered by rectangles, so it must hold the clear color [30, 40, 50, 255].
+        let i = ((315 * width + 160) * 4) as usize;
+        let rgba = [px[i + 2], px[i + 1], px[i], px[i + 3]];
+        assert_eq!(rgba, [30, 40, 50, 255], "band clear color mismatch: {rgba:?}");
+    }
+
+    #[test]
+    fn push_layer_respects_multi_rect_clip_region() {
+        let Ok(device) = ProGpuDevice::new() else {
+            return;
+        };
+        let gpu = Gpu::new(device);
+        let engine = gpu.engine(TargetFormat::Rgba8).unwrap();
+        let width = 128u32;
+        let height = 128u32;
+        let texture = GpuTexture::new(gpu.device(), width, height);
+
+        let region = crate::region::ProGpuRegion::default();
+        use ferroui_base::platform::{IPlatformRenderInterfaceRegion, LtrbPixelRect};
+        region.add_rect(LtrbPixelRect::new(8, 8, 48, 120));
+        region.add_rect(LtrbPixelRect::new(80, 8, 120, 120));
+
+        let scene = SceneBuilder::new();
+        let mut ctx = ProGpuDrawingContext::with_gpu(scene, Some(gpu.clone()), None)
+            .with_viewport(PixelSize::new(width as i32, height as i32))
+            .with_band_clear();
+        ctx.clear(Color::from_argb(255, 25, 25, 25));
+        ctx.push_clip_region(&region);
+        ctx.push_layer(Rect::new(0.0, 0.0, width as f64, height as f64));
+        let red = ImmutableSolidColorBrush::new(Color::from_argb(255, 220, 40, 40));
+        ctx.draw_rectangle(
+            Some(&red),
+            None,
+            RoundedRect::from_rect(Rect::new(0.0, 0.0, width as f64, height as f64)),
+            &BoxShadows::default(),
+        );
+        ctx.pop_layer();
+        ctx.pop_clip();
+        let (scene, err) = ctx.finish();
+        assert!(err.is_none());
+        let mut rec = Recording {
+            scene,
+            error: None,
+            images: Vec::new(),
+            groups: None,
+            frame_clear: None,
+            has_effects: true,
+            #[cfg(target_os = "macos")]
+            present_blit: None,
+        };
+        rec.render(&engine, texture.view(), width, height, false).unwrap();
+
+        let px = texture.read();
+        let sample = |x: u32, y: u32| -> [u8; 4] {
+            let i = ((y * width + x) * 4) as usize;
+            [px[i], px[i + 1], px[i + 2], px[i + 3]]
+        };
+        let left = sample(28, 64);
+        let gap = sample(64, 64);
+        let right = sample(100, 64);
+        assert!(left[0] > 200 && left[1] < 60, "left dirty rect must be red: {left:?}");
+        assert_eq!(gap, [25, 25, 25, 255], "gap between dirty rects must stay clear color: {gap:?}");
+        assert!(right[0] > 200 && right[1] < 60, "right dirty rect must be red: {right:?}");
     }
 }

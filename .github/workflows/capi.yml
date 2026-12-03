@@ -5,7 +5,12 @@ name: C ABI
 # sample, the workflow or the dependencies; main runs it on a push of those and every night.
 
 on:
+  # Called by stack-top.yml for the top part of a stack (docs/ci.md).
+  workflow_call:
   pull_request:
+    # Based on main only: a part of a stack runs these jobs through stack-top.yml.
+    branches: [main]
+    types: [opened, synchronize, reopened, ready_for_review]
     paths:
       - 'src/FerroUI.CApi/**'
       - 'samples/CApi/**'
@@ -39,11 +44,35 @@ env:
   RUST_BACKTRACE: 1
 
 jobs:
+  # The pull request gate (.github/actions/pr-gate, docs/ci.md): nothing for a draft, nothing for
+  # a part of a stack with a pull request above it (the top part runs this workflow through
+  # stack-top.yml); every other event runs the jobs below.
+  gate:
+    name: Pull request gate
+    if: ${{ !github.event.pull_request.draft }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      pull-requests: read
+    outputs:
+      run: ${{ github.event_name != 'pull_request' || steps.gate.outputs.run == 'true' }}
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        if: github.event_name == 'pull_request'
+        with:
+          sparse-checkout: .github/actions
+      - id: gate
+        if: github.event_name == 'pull_request'
+        uses: ./.github/actions/pr-gate
+
   # The ABI without the desktop platform (no renderer): the Rust tests of the crate, the check that
   # the header is the one of the sources, the C tests of the ABI and the benchmark, on Linux. The
   # macOS job below runs the same tests against the library with the desktop platform, so that the
   # workflow asks for one macOS runner.
   abi:
+    needs: gate
+    if: needs.gate.outputs.run == 'true'
     name: ABI tests (Linux)
     runs-on: ubuntu-latest
     timeout-minutes: 45
@@ -72,6 +101,8 @@ jobs:
   # linked against it, and a smoke run of three seconds (FERROUI_SMOKE_EXIT_MS); on macOS also the
   # Rust and C tests of the ABI and the Osprey samples.
   sample-macos:
+    needs: gate
+    if: needs.gate.outputs.run == 'true'
     name: ABI tests and C hello world (macOS)
     runs-on: macos-15
     timeout-minutes: 90
@@ -140,6 +171,8 @@ jobs:
           make -C samples/CApi run-cpp CARGO_FLAGS="--no-default-features --features desktop"
 
   sample-linux:
+    needs: gate
+    if: needs.gate.outputs.run == 'true'
     name: C hello world (Linux, X11 under Xvfb)
     runs-on: ubuntu-latest
     timeout-minutes: 90

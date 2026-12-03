@@ -5,7 +5,12 @@ on:
     branches: [main]
     # A change of the documentation alone builds and tests nothing.
     paths-ignore: ['docs/**', '**/*.md']
+  # Called by stack-top.yml for the top part of a stack whose own diff did not start this workflow
+  # (a top part that changes documentation alone): the parts below it changed code (docs/ci.md).
+  workflow_call:
   pull_request:
+    # A draft runs nothing; marking it ready for review starts the run (docs/ci.md).
+    types: [opened, synchronize, reopened, ready_for_review]
     # No `edited`: a run for an edit of the title skipped every job, and the skipped checks of that
     # run replaced the results of the real run of the same commit (a failure looked like a skip). A
     # pull request of a stack that is retargeted to main gets a new run from scripts/stack/stack.py,
@@ -46,8 +51,8 @@ on:
 
 concurrency:
   # The nightly run has a group of its own, so that it and a run of a push to main do not cancel
-  # each other.
-  group: ci-${{ github.ref }}-${{ github.event_name == 'schedule' && 'nightly' || 'run' }}
+  # each other. A run called by stack-top.yml (whose name is then the workflow's) has one too.
+  group: ci-${{ github.ref }}-${{ github.workflow }}-${{ github.event_name == 'schedule' && 'nightly' || 'run' }}
   cancel-in-progress: true
 
 permissions:
@@ -72,6 +77,8 @@ env:
 jobs:
   changes:
     name: Changed areas
+    # A draft runs nothing (docs/ci.md): every other job needs this one.
+    if: ${{ !github.event.pull_request.draft }}
     runs-on: ubuntu-latest
     timeout-minutes: 10
     permissions:
@@ -84,6 +91,7 @@ jobs:
       windows: ${{ steps.areas.outputs.windows }}
       browser: ${{ steps.areas.outputs.browser }}
       x11: ${{ steps.areas.outputs.x11 }}
+      conventions: ${{ steps.areas.outputs.conventions }}
       reduced: ${{ steps.areas.outputs.reduced }}
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
@@ -121,20 +129,13 @@ jobs:
           touch "$RUNNER_TEMP/files.txt"
           wc -l < "$RUNNER_TEMP/files.txt"
       # A part of a stack with a part above it: the head of the top part contains this code, and
-      # its checks decide when the stack lands (scripts/stack/stack.py, docs/ci.md). A pull request
-      # based on this branch that is not a part of its stack carries the label `stack-independent`.
-      # A branch of a fork can have the name of a branch here, so only this repository's count.
+      # its checks decide when the stack lands (scripts/stack/stack.py, docs/ci.md). The gate is the
+      # one every pull request workflow uses (.github/actions/pr-gate); a pull request based on
+      # this branch that is not a part of its stack carries the label `stack-independent`.
       - name: A pull request above this one
         id: stack
-        if: github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository
-        env:
-          GH_TOKEN: ${{ github.token }}
-          HEAD: ${{ github.head_ref }}
-        run: |
-          above=$(gh pr list --repo "$GITHUB_REPOSITORY" --state open --base "$HEAD" --limit 20 --json number,labels \
-            --jq '[.[] | select(all(.labels[]; .name != "stack-independent")) | .number | tostring] | join(",")')
-          echo "above=$above" >> "$GITHUB_OUTPUT"
-          echo "pull requests above: ${above:-none}"
+        if: github.event_name == 'pull_request'
+        uses: ./.github/actions/pr-gate
       - name: The jobs this run needs
         id: areas
         env:
@@ -149,9 +150,11 @@ jobs:
             echo "::warning::the changed areas could not be worked out: every job runs"
             printf '%s=true\n' api-gate linux macos windows browser x11 > "$RUNNER_TEMP/areas.txt"
           fi
+          echo 'conventions=true' >> "$RUNNER_TEMP/areas.txt"
           if [ -n "$ABOVE" ]; then
-            echo "::notice::#$ABOVE is above this pull request and runs the full checks; this run keeps the conventions"
-            printf '%s=false\n' api-gate linux macos windows browser x11 > "$RUNNER_TEMP/areas.txt"
+            # The top part runs the conventions too, on a head that holds this code.
+            echo "::notice::#$ABOVE is above this pull request and runs the full checks, the conventions included"
+            printf '%s=false\n' api-gate linux macos windows browser x11 conventions > "$RUNNER_TEMP/areas.txt"
             echo 'reduced=true' >> "$RUNNER_TEMP/areas.txt"
             printf '\nReduced run: #%s above this pull request runs the full checks.\n' "$ABOVE" >> "$GITHUB_STEP_SUMMARY"
           fi
@@ -159,6 +162,8 @@ jobs:
 
   conventions:
     name: Source conventions and packages
+    needs: changes
+    if: needs.changes.outputs.conventions == 'true'
     timeout-minutes: 20
     runs-on: ubuntu-latest
     steps:
@@ -1344,7 +1349,7 @@ jobs:
 
   result:
     name: CI result
-    if: ${{ !cancelled() }}
+    if: ${{ !cancelled() && !github.event.pull_request.draft }}
     needs: [changes, conventions, api-gate, linux, macos, windows, browser, x11]
     runs-on: ubuntu-latest
     timeout-minutes: 5
