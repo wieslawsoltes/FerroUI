@@ -40,11 +40,13 @@ const MARKUP_TYPES: &[&MarkupType] = &[
     <crate::AnimatedSettingsVisualSource as MarkupTyped>::MARKUP,
 ];
 
-/// Registers the types of this crate for markup.
+/// Registers the types of this crate for markup, and installs the host that shows WinUI's animated
+/// visuals in the `ProgressRing`s of the application.
 pub fn register_types() {
     static ONCE: std::sync::Once = std::sync::Once::new();
     ONCE.call_once(|| {
         ferroui_controls::register_types();
+        ferroui_controls::ProgressRing::set_visual_host(&crate::progress_ring_host::HOST);
         TypeInfo::register_namespaces(NAMESPACES);
         TypeInfo::register_table(TYPES);
         MarkupType::register_table(MARKUP_TYPES);

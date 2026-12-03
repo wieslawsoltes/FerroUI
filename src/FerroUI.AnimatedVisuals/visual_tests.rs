@@ -228,3 +228,36 @@ fn a_player_in_a_window_shows_the_tree_of_its_source_and_drives_its_progress() {
     assert!(!player.is_playing());
     assert_eq!(0.0, player.progress());
 }
+
+#[test]
+fn a_progress_ring_shows_the_animated_visuals_of_winui_when_the_runtime_is_registered() {
+    let fixture = Fixture::new();
+    let ring = ferroui_controls::ProgressRing::new();
+    fixture.show(&ring.clone().upcast());
+    assert!(ring.shows_animated_visual(), "the indeterminate visual replaces the arc");
+    let indeterminate = ElementComposition::get_element_child_visual(&ring).expect("a visual");
+    // A determinate ring shows the other visual.
+    ring.set_is_indeterminate(false);
+    ring.set_range_value(40.0);
+    fixture.services.run_jobs();
+    let determinate = ElementComposition::get_element_child_visual(&ring).expect("a visual");
+    assert!(!Rc::ptr_eq(&indeterminate, &determinate));
+    assert!(ring.shows_animated_visual());
+    // Out of the window the visual is released and the ring draws its arc again when shown.
+    fixture.root.set_content(None);
+    fixture.services.run_jobs();
+    assert!(ElementComposition::get_element_child_visual(&ring).is_none());
+    assert!(!ring.shows_animated_visual());
+}
+
+#[test]
+fn the_progress_ring_visuals_have_the_colours_of_winui() {
+    let indeterminate = ProgressRingIndeterminate::new();
+    assert_eq!(Color::from_argb(255, 0, 120, 215), indeterminate.foreground());
+    assert_eq!(Color::from_argb(255, 211, 211, 211), indeterminate.background());
+    indeterminate.set_background(Color::from_argb(255, 1, 1, 1));
+    assert_eq!(Color::from_argb(255, 1, 1, 1), indeterminate.background());
+    let determinate = ProgressRingDeterminate::new();
+    assert_eq!(std::time::Duration::from_secs(2), determinate.duration());
+    assert_eq!(ferroui_base::Size::new(32.0, 32.0), determinate.size());
+}
