@@ -2295,6 +2295,60 @@ xvfb-run -a python3 scripts/perf-report.py --no-build \
     --profile dist-compact --baseline-profile dist --baseline-target target
 ```
 
+#### Linux x86-64 measurements
+
+These are separate default-feature Skia builds on Debian 13 (glibc 2.41), at
+`d5114f772` plus the build tooling. They use stable Rust 1.100.1 (LLVM 23.1.5).
+For the relocation comparison, lld relinks the same object files and the
+resulting executables are stripped with GNU `strip`. The compact trial uses
+`CARGO_PROFILE_DIST_OPT_LEVEL=z` on `dist`, the optimisation settings of
+`dist-compact`.
+
+| HelloWorld build | File bytes | `.text` bytes | `.rela.dyn` + `.relr.dyn` bytes |
+|---|---:|---:|---:|
+| `dist` | 21,860,136 | 15,940,258 | 1,325,520 |
+| `dist` with packed relocations | 20,560,792 | 15,940,258 | 26,000 |
+| `dist` with packed relocations and safe ICF | 20,409,656 | 15,854,722 | 25,608 |
+| Compact with packed relocations | 16,332,440 | 11,324,034 | 26,208 |
+
+Relocation packing saves 5.9% of the file. With compact code generation the total
+saving is 25.3% of the file and 29.0% of its machine code. The baseline, packed
+baseline and compact build each captured a 400 × 240 frame and closed under Xvfb.
+
+The unstripped baseline has 4.86 MiB in Rust families with at least two instances,
+48.4% of the Rust text attributed by `scripts/generic_instances.py`. The largest
+families include `FnOnce::call_once` (539 KiB), drop glue (320 KiB), nullable operations
+(111 KiB), and `AnyValue::any_value_eq` (87 KiB). The binary has 125 named class
+initialisation symbols. That is a symbol-table count, with initialisers inlined
+away by LLVM outside the count.
+
+#### Parameterised function merging
+
+LLVM's `global-merge-func` can turn functions with the same structure and different
+call targets or literal call arguments into small wrappers and parameterised bodies.
+In LLVM 23.1.5 the pass can parameterise constants used by loads, stores, calls and
+invokes. Differences in arithmetic or branch operands can still prevent the match.
+
+```sh
+python3 scripts/perf/global_merge_probe.py
+```
+
+In the probe, each of 32 functions calls a distinct external callback, and each
+has a different literal call argument. On the same Linux toolchain:
+
+| LLVM passes | Executable `.text` bytes | Parameterised bodies in the Rust object |
+|---|---:|---:|
+| Default | 9,493 | 0 |
+| `global-merge-func` | 9,877 | 32 |
+| `global-merge-func,mergefunc` | 2,065 | 1 |
+
+All variants print the same result. Safe ICF alone leaves all 32 bodies in this
+probe. Running the exact IR merge immediately after parameterisation shares the
+body without enabling address-insensitive ICF in the linker. The `-C passes`
+sequence is available on stable and applies within the fat-LTO compilation.
+The probe measures a deliberately favourable family; application results require
+measurement of representative workloads.
+
 #### Nightly virtual-function elimination
 
 The 2026-12-03 nightly (`1.102.0-nightly`, `064405c5f`) traps on Linux x86-64 when
