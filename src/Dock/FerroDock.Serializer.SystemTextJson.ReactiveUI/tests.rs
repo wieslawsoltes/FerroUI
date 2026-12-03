@@ -301,7 +301,7 @@ fn framework_enumerations_keep_the_numbers_of_stored_layouts() {
     let serializer = create_serializer().unwrap();
     let has = |text: &str, property: &str, number: i32| {
         assert!(
-            text.contains(&format!("\"{property}\":{number}")),
+            text.contains(&format!("\"{property}\": {number}")),
             "{property} {number}: {text}"
         );
     };

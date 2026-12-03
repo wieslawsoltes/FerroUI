@@ -624,7 +624,7 @@ fn every_event_argument_constructor_property_and_tracking_snapshot_uses_its_actu
         },
     );
     check_argument::<DockWindowClosingEventArgs>(
-        <dyn WindowClosingEventArgsMetadata as MarkupTyped>::MARKUP,
+        <dyn DockWindowClosingEventArgsMetadata as MarkupTyped>::MARKUP,
         &[Some(Rc::new(Some(window.clone())))],
         |v| {
             assert!(Rc::ptr_eq(&v.window().unwrap(), &window));
