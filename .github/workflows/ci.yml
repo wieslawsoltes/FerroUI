@@ -236,6 +236,11 @@ jobs:
         run: |
           python3 scripts/release/skia_bindings_archive.py --check
           python3 -m unittest discover -s scripts/release -p 'test_*.py'
+      # FerroUI's patch of PDFium only adds read-only getters (#285, external/pdfium/README.md).
+      - name: The PDFium patch is read-only
+        run: |
+          python3 scripts/pdfium/apply_patch.py --verify
+          python3 -m unittest discover -s scripts/pdfium -p 'test_*.py'
       - name: No private references (home directories, local tools, other hosts, tokens)
         run: python3 scripts/conventions/private-references.py
       # The mechanical binary size rules (docs/binary-size.md, section 10; #1549): no embedded

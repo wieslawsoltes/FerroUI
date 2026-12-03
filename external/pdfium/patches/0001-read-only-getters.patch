@@ -1,0 +1,903 @@
+diff --git a/BUILD.gn b/BUILD.gn
+index a929c27..f5c36bf 100644
+--- a/BUILD.gn
++++ b/BUILD.gn
+@@ -198,6 +198,7 @@ source_set("pdfium_public_headers_impl") {
+     "public/fpdf_doc.h",
+     "public/fpdf_edit.h",
+     "public/fpdf_ext.h",
++    "public/fpdf_ferroui.h",
+     "public/fpdf_flatten.h",
+     "public/fpdf_formfill.h",
+     "public/fpdf_fwlevent.h",
+diff --git a/fpdfsdk/BUILD.gn b/fpdfsdk/BUILD.gn
+index fa21e20..24f8cd3 100644
+--- a/fpdfsdk/BUILD.gn
++++ b/fpdfsdk/BUILD.gn
+@@ -45,6 +45,7 @@ source_set("fpdfsdk") {
+     "fpdf_editpath.cpp",
+     "fpdf_edittext.cpp",
+     "fpdf_ext.cpp",
++    "fpdf_ferroui.cpp",
+     "fpdf_flatten.cpp",
+     "fpdf_formfill.cpp",
+     "fpdf_javascript.cpp",
+diff --git a/fpdfsdk/fpdf_ferroui.cpp b/fpdfsdk/fpdf_ferroui.cpp
+new file mode 100644
+index 0000000..4afcd35
+--- /dev/null
++++ b/fpdfsdk/fpdf_ferroui.cpp
+@@ -0,0 +1,635 @@
++// Copyright 2026 The FerroUI Authors
++// Use of this source code is governed by a BSD-style license that can be
++// found in the LICENSE file.
++
++// Read-only getters for the FerroUI PDF control (public/fpdf_ferroui.h).
++// Nothing here changes a document, a page or a page object.
++
++#include "public/fpdf_ferroui.h"
++
++#include <algorithm>
++#include <memory>
++#include <optional>
++#include <utility>
++#include <vector>
++
++#include "core/fpdfapi/font/cpdf_font.h"
++#include "core/fpdfapi/page/cpdf_color.h"
++#include "core/fpdfapi/page/cpdf_colorspace.h"
++#include "core/fpdfapi/page/cpdf_colorstate.h"
++#include "core/fpdfapi/page/cpdf_form.h"
++#include "core/fpdfapi/page/cpdf_function.h"
++#include "core/fpdfapi/page/cpdf_generalstate.h"
++#include "core/fpdfapi/page/cpdf_image.h"
++#include "core/fpdfapi/page/cpdf_imageobject.h"
++#include "core/fpdfapi/page/cpdf_page.h"
++#include "core/fpdfapi/page/cpdf_pageobject.h"
++#include "core/fpdfapi/page/cpdf_pattern.h"
++#include "core/fpdfapi/page/cpdf_shadingobject.h"
++#include "core/fpdfapi/page/cpdf_shadingpattern.h"
++#include "core/fpdfapi/page/cpdf_textobject.h"
++#include "core/fpdfapi/parser/cpdf_array.h"
++#include "core/fpdfapi/parser/cpdf_dictionary.h"
++#include "core/fpdfapi/parser/cpdf_document.h"
++#include "core/fpdfapi/parser/cpdf_stream.h"
++#include "core/fpdfapi/render/charposlist.h"
++#include "core/fxcrt/compiler_specific.h"
++#include "core/fxcrt/fx_coordinates.h"
++#include "core/fxcrt/retain_ptr.h"
++#include "core/fxcrt/span.h"
++#include "core/fxge/cfx_font.h"
++#include "core/fxge/cfx_path.h"
++#include "core/fxge/dib/cfx_dibbase.h"
++#include "core/fxge/dib/cfx_dibitmap.h"
++#include "core/fxge/dib/fx_dib.h"
++#include "core/fxge/text_char_pos.h"
++#include "fpdfsdk/cpdfsdk_helpers.h"
++
++namespace {
++
++// An open soft mask: the parsed mask group and what the graphics state said
++// about it.
++struct FerroUISoftMask {
++  std::unique_ptr<CPDF_Form> form;
++  RetainPtr<const CPDF_Dictionary> dict;
++  CFX_Matrix matrix;
++};
++
++// The glyphs of a text object, positioned as CPDF_TextRenderer positions
++// them.
++struct FerroUIGlyphs {
++  RetainPtr<CPDF_Font> font;
++  float font_size = 0;
++  std::vector<TextCharPos> positions;
++  std::vector<uint32_t> char_codes;
++};
++
++FerroUISoftMask* SoftMaskFromHandle(FPDF_FERROUI_SOFTMASK mask) {
++  return reinterpret_cast<FerroUISoftMask*>(mask);
++}
++
++FerroUIGlyphs* GlyphsFromHandle(FPDF_FERROUI_GLYPHS glyphs) {
++  return reinterpret_cast<FerroUIGlyphs*>(glyphs);
++}
++
++const CPDF_ShadingPattern* ShadingFromHandle(FPDF_FERROUI_SHADING shading) {
++  return reinterpret_cast<const CPDF_ShadingPattern*>(shading);
++}
++
++FPDF_FERROUI_SHADING HandleFromShading(const CPDF_ShadingPattern* shading) {
++  return reinterpret_cast<FPDF_FERROUI_SHADING>(shading);
++}
++
++FPDF_GLYPHPATH GlyphPathFromCFXPath(const CFX_Path* path) {
++  return reinterpret_cast<FPDF_GLYPHPATH>(path);
++}
++
++RetainPtr<const CPDF_Dictionary> ShadingDict(
++    const CPDF_ShadingPattern* shading) {
++  RetainPtr<const CPDF_Object> object = shading->GetShadingObject();
++  return object ? object->GetDict() : nullptr;
++}
++
++// The shading pattern behind a page object: the shading of a shading object
++// or the pattern of its fill or stroke colour. Loads the pattern's functions
++// and colour space as the renderer does before it draws one.
++CPDF_ShadingPattern* ShadingOf(const CPDF_PageObject* object, int which) {
++  if (!object) {
++    return nullptr;
++  }
++  if (which == FPDF_FERROUI_SHADING_OBJECT) {
++    const CPDF_ShadingObject* shading_object = object->AsShading();
++    if (!shading_object) {
++      return nullptr;
++    }
++    // The parser loaded the shading of a shading object already.
++    return const_cast<CPDF_ShadingPattern*>(shading_object->pattern());
++  }
++  if (which != FPDF_FERROUI_SHADING_FILL &&
++      which != FPDF_FERROUI_SHADING_STROKE) {
++    return nullptr;
++  }
++  const CPDF_ColorState& colors = object->color_state();
++  if (!colors.HasRef()) {
++    return nullptr;
++  }
++  const CPDF_Color* color = which == FPDF_FERROUI_SHADING_FILL
++                                ? colors.GetFillColor()
++                                : colors.GetStrokeColor();
++  if (!color || !color->IsPattern()) {
++    return nullptr;
++  }
++  RetainPtr<CPDF_Pattern> pattern = color->GetPattern();
++  if (!pattern) {
++    return nullptr;
++  }
++  CPDF_ShadingPattern* shading = pattern->AsShadingPattern();
++  if (!shading || !shading->Load()) {
++    return nullptr;
++  }
++  return shading;
++}
++
++// RGB in [0, 1] of the colour components of |array|: gray, RGB or CMYK by
++// their count, as the backdrop of a mask and the background of a shading are
++// given in the colour space of their group or shading.
++bool RgbFromComponents(const CPDF_Array* array, float* rgb) {
++  if (!array || !rgb) {
++    return false;
++  }
++  switch (array->size()) {
++    case 1:
++      rgb[0] = rgb[1] = rgb[2] = array->GetFloatAt(0);
++      return true;
++    case 3:
++      rgb[0] = array->GetFloatAt(0);
++      rgb[1] = array->GetFloatAt(1);
++      rgb[2] = array->GetFloatAt(2);
++      return true;
++    case 4: {
++      const float k = array->GetFloatAt(3);
++      rgb[0] = (1.0f - array->GetFloatAt(0)) * (1.0f - k);
++      rgb[1] = (1.0f - array->GetFloatAt(1)) * (1.0f - k);
++      rgb[2] = (1.0f - array->GetFloatAt(2)) * (1.0f - k);
++      return true;
++    }
++    default:
++      return false;
++  }
++}
++
++// Decodes an image as FPDFImageObj_GetBitmap() does: without a palette, in a
++// format FPDFBitmap_CreateEx() creates.
++RetainPtr<CFX_DIBitmap> DecodeWithoutPalette(const CPDF_Image* image) {
++  RetainPtr<CFX_DIBBase> source = image->LoadDIBBase();
++  if (!source) {
++    return nullptr;
++  }
++  switch (source->GetFormat()) {
++    case FXDIB_Format::k1bppMask:
++    case FXDIB_Format::k8bppMask:
++      return source->ConvertTo(FXDIB_Format::k8bppRgb);
++    case FXDIB_Format::k1bppRgb:
++      return source->HasPalette() ? source->ConvertTo(FXDIB_Format::kBgr)
++                                  : source->ConvertTo(FXDIB_Format::k8bppRgb);
++    case FXDIB_Format::k8bppRgb:
++    case FXDIB_Format::kBgra:
++    case FXDIB_Format::kBgr:
++    case FXDIB_Format::kBgrx:
++      return source->HasPalette() ? source->ConvertTo(FXDIB_Format::kBgr)
++                                  : source->Realize();
++    default:
++      return nullptr;
++  }
++}
++
++}  // namespace
++
++FPDF_EXPORT int FPDF_CALLCONV FPDFFerroUI_GetVersion() {
++  return FPDF_FERROUI_VERSION;
++}
++
++FPDF_EXPORT int FPDF_CALLCONV
++FPDFFerroUI_PageObj_GetBlendMode(FPDF_PAGEOBJECT page_object) {
++  const CPDF_PageObject* object = CPDFPageObjectFromFPDFPageObject(page_object);
++  if (!object) {
++    return -1;
++  }
++  const CPDF_GeneralState& state = object->general_state();
++  if (!state.HasRef()) {
++    return FPDF_FERROUI_BLEND_NORMAL;
++  }
++  return static_cast<int>(state.GetBlendType());
++}
++
++FPDF_EXPORT FPDF_BOOL FPDF_CALLCONV
++FPDFFerroUI_PageObj_GetAlpha(FPDF_PAGEOBJECT page_object,
++                             float* fill_alpha,
++                             float* stroke_alpha) {
++  const CPDF_PageObject* object = CPDFPageObjectFromFPDFPageObject(page_object);
++  if (!object) {
++    return false;
++  }
++  const CPDF_GeneralState& state = object->general_state();
++  if (fill_alpha) {
++    *fill_alpha = state.HasRef() ? state.GetFillAlpha() : 1.0f;
++  }
++  if (stroke_alpha) {
++    *stroke_alpha = state.HasRef() ? state.GetStrokeAlpha() : 1.0f;
++  }
++  return true;
++}
++
++FPDF_EXPORT FPDF_FERROUI_SOFTMASK FPDF_CALLCONV
++FPDFFerroUI_PageObj_OpenSoftMask(FPDF_PAGE page, FPDF_PAGEOBJECT page_object) {
++  CPDF_Page* pdf_page = CPDFPageFromFPDFPage(page);
++  const CPDF_PageObject* object = CPDFPageObjectFromFPDFPageObject(page_object);
++  if (!pdf_page || !object) {
++    return nullptr;
++  }
++  const CPDF_GeneralState& state = object->general_state();
++  if (!state.HasRef()) {
++    return nullptr;
++  }
++  RetainPtr<const CPDF_Dictionary> dict = state.GetSoftMask();
++  if (!dict) {
++    return nullptr;
++  }
++  RetainPtr<const CPDF_Stream> group = dict->GetStreamFor("G");
++  if (!group) {
++    return nullptr;
++  }
++  auto mask = std::make_unique<FerroUISoftMask>();
++  mask->dict = dict;
++  const CFX_Matrix* matrix = state.GetSMaskMatrix();
++  mask->matrix = matrix ? *matrix : CFX_Matrix();
++  // CPDF_Form takes a mutable stream, as CPDF_RenderStatus::LoadSMask() gives
++  // it; parsing reads the stream and changes nothing.
++  mask->form = std::make_unique<CPDF_Form>(
++      pdf_page->GetDocument(), pdf_page->GetMutablePageResources(),
++      pdfium::WrapRetain(const_cast<CPDF_Stream*>(group.Get())));
++  mask->form->ParseContent();
++  return reinterpret_cast<FPDF_FERROUI_SOFTMASK>(mask.release());
++}
++
++FPDF_EXPORT int FPDF_CALLCONV
++FPDFFerroUI_SoftMask_GetSubtype(FPDF_FERROUI_SOFTMASK mask) {
++  const FerroUISoftMask* soft_mask = SoftMaskFromHandle(mask);
++  if (!soft_mask) {
++    return -1;
++  }
++  return soft_mask->dict->GetByteStringFor("S") == "Alpha"
++             ? FPDF_FERROUI_SOFTMASK_ALPHA
++             : FPDF_FERROUI_SOFTMASK_LUMINOSITY;
++}
++
++FPDF_EXPORT FPDF_BOOL FPDF_CALLCONV
++FPDFFerroUI_SoftMask_GetMatrix(FPDF_FERROUI_SOFTMASK mask, FS_MATRIX* matrix) {
++  const FerroUISoftMask* soft_mask = SoftMaskFromHandle(mask);
++  if (!soft_mask || !matrix) {
++    return false;
++  }
++  *matrix = FSMatrixFromCFXMatrix(soft_mask->matrix);
++  return true;
++}
++
++FPDF_EXPORT FPDF_BOOL FPDF_CALLCONV
++FPDFFerroUI_SoftMask_GetBackdrop(FPDF_FERROUI_SOFTMASK mask, float* rgb) {
++  const FerroUISoftMask* soft_mask = SoftMaskFromHandle(mask);
++  if (!soft_mask) {
++    return false;
++  }
++  RetainPtr<const CPDF_Array> backdrop = soft_mask->dict->GetArrayFor("BC");
++  return RgbFromComponents(backdrop.Get(), rgb);
++}
++
++FPDF_EXPORT FPDF_BOOL FPDF_CALLCONV
++FPDFFerroUI_SoftMask_GetTransfer(FPDF_FERROUI_SOFTMASK mask, uint8_t* table) {
++  const FerroUISoftMask* soft_mask = SoftMaskFromHandle(mask);
++  if (!soft_mask || !table) {
++    return false;
++  }
++  RetainPtr<const CPDF_Object> transfer =
++      soft_mask->dict->GetDirectObjectFor("TR");
++  if (!transfer || !(transfer->IsDictionary() || transfer->IsStream())) {
++    return false;
++  }
++  std::unique_ptr<CPDF_Function> function =
++      CPDF_Function::Load(std::move(transfer));
++  if (!function || function->OutputCount() < 1) {
++    return false;
++  }
++  std::vector<float> results(function->OutputCount());
++  for (int i = 0; i < 256; ++i) {
++    float input = i / 255.0f;
++    if (!function->Call(pdfium::span_from_ref(input), results)) {
++      return false;
++    }
++    const float value = std::clamp(results[0], 0.0f, 1.0f);
++    UNSAFE_TODO(table[i] = static_cast<uint8_t>(value * 255.0f + 0.5f));
++  }
++  return true;
++}
++
++FPDF_EXPORT int FPDF_CALLCONV
++FPDFFerroUI_SoftMask_CountObjects(FPDF_FERROUI_SOFTMASK mask) {
++  const FerroUISoftMask* soft_mask = SoftMaskFromHandle(mask);
++  if (!soft_mask) {
++    return -1;
++  }
++  return static_cast<int>(soft_mask->form->GetPageObjectCount());
++}
++
++FPDF_EXPORT FPDF_PAGEOBJECT FPDF_CALLCONV
++FPDFFerroUI_SoftMask_GetObject(FPDF_FERROUI_SOFTMASK mask, int index) {
++  const FerroUISoftMask* soft_mask = SoftMaskFromHandle(mask);
++  if (!soft_mask || index < 0) {
++    return nullptr;
++  }
++  return FPDFPageObjectFromCPDFPageObject(
++      soft_mask->form->GetPageObjectByIndex(static_cast<size_t>(index)));
++}
++
++FPDF_EXPORT void FPDF_CALLCONV
++FPDFFerroUI_SoftMask_Close(FPDF_FERROUI_SOFTMASK mask) {
++  delete SoftMaskFromHandle(mask);
++}
++
++FPDF_EXPORT FPDF_FERROUI_SHADING FPDF_CALLCONV
++FPDFFerroUI_PageObj_GetShading(FPDF_PAGEOBJECT page_object, int which) {
++  return HandleFromShading(
++      ShadingOf(CPDFPageObjectFromFPDFPageObject(page_object), which));
++}
++
++FPDF_EXPORT FPDF_BOOL FPDF_CALLCONV
++FPDFFerroUI_PageObj_GetShadingMatrix(FPDF_PAGEOBJECT page_object,
++                                     int which,
++                                     FS_MATRIX* matrix) {
++  const CPDF_PageObject* object = CPDFPageObjectFromFPDFPageObject(page_object);
++  const CPDF_ShadingPattern* shading = ShadingOf(object, which);
++  if (!shading || !matrix) {
++    return false;
++  }
++  // As CPDF_RenderStatus::ProcessShading() and DrawShadingPattern().
++  *matrix = FSMatrixFromCFXMatrix(which == FPDF_FERROUI_SHADING_OBJECT
++                                      ? object->AsShading()->matrix()
++                                      : shading->pattern_to_form());
++  return true;
++}
++
++FPDF_EXPORT int FPDF_CALLCONV
++FPDFFerroUI_Shading_GetType(FPDF_FERROUI_SHADING shading) {
++  const CPDF_ShadingPattern* pattern = ShadingFromHandle(shading);
++  return pattern ? static_cast<int>(pattern->GetShadingType()) : 0;
++}
++
++FPDF_EXPORT int FPDF_CALLCONV
++FPDFFerroUI_Shading_GetCoords(FPDF_FERROUI_SHADING shading,
++                              float* coords,
++                              int count) {
++  const CPDF_ShadingPattern* pattern = ShadingFromHandle(shading);
++  if (!pattern) {
++    return -1;
++  }
++  RetainPtr<const CPDF_Dictionary> dict = ShadingDict(pattern);
++  if (!dict) {
++    return -1;
++  }
++  RetainPtr<const CPDF_Array> array = dict->GetArrayFor("Coords");
++  if (!array) {
++    return -1;
++  }
++  const int size = static_cast<int>(array->size());
++  if (coords) {
++    for (int i = 0; i < std::min(size, count); ++i) {
++      UNSAFE_TODO(coords[i] = array->GetFloatAt(i));
++    }
++  }
++  return size;
++}
++
++FPDF_EXPORT FPDF_BOOL FPDF_CALLCONV
++FPDFFerroUI_Shading_GetDomain(FPDF_FERROUI_SHADING shading,
++                              float* t0,
++                              float* t1) {
++  const CPDF_ShadingPattern* pattern = ShadingFromHandle(shading);
++  if (!pattern || !t0 || !t1) {
++    return false;
++  }
++  RetainPtr<const CPDF_Dictionary> dict = ShadingDict(pattern);
++  if (!dict) {
++    return false;
++  }
++  RetainPtr<const CPDF_Array> domain = dict->GetArrayFor("Domain");
++  *t0 = domain && domain->size() >= 2 ? domain->GetFloatAt(0) : 0.0f;
++  *t1 = domain && domain->size() >= 2 ? domain->GetFloatAt(1) : 1.0f;
++  return true;
++}
++
++FPDF_EXPORT FPDF_BOOL FPDF_CALLCONV
++FPDFFerroUI_Shading_GetExtend(FPDF_FERROUI_SHADING shading,
++                              FPDF_BOOL* extend_start,
++                              FPDF_BOOL* extend_end) {
++  const CPDF_ShadingPattern* pattern = ShadingFromHandle(shading);
++  if (!pattern || !extend_start || !extend_end) {
++    return false;
++  }
++  RetainPtr<const CPDF_Dictionary> dict = ShadingDict(pattern);
++  if (!dict) {
++    return false;
++  }
++  RetainPtr<const CPDF_Array> extend = dict->GetArrayFor("Extend");
++  *extend_start = extend && extend->GetBooleanAt(0, false);
++  *extend_end = extend && extend->GetBooleanAt(1, false);
++  return true;
++}
++
++FPDF_EXPORT FPDF_BOOL FPDF_CALLCONV
++FPDFFerroUI_Shading_GetBackground(FPDF_FERROUI_SHADING shading, float* rgb) {
++  const CPDF_ShadingPattern* pattern = ShadingFromHandle(shading);
++  if (!pattern) {
++    return false;
++  }
++  RetainPtr<const CPDF_Dictionary> dict = ShadingDict(pattern);
++  if (!dict) {
++    return false;
++  }
++  RetainPtr<const CPDF_Array> background = dict->GetArrayFor("Background");
++  return RgbFromComponents(background.Get(), rgb);
++}
++
++FPDF_EXPORT FPDF_BOOL FPDF_CALLCONV
++FPDFFerroUI_Shading_SampleColors(FPDF_FERROUI_SHADING shading,
++                                 int count,
++                                 float* rgb) {
++  const CPDF_ShadingPattern* pattern = ShadingFromHandle(shading);
++  if (!pattern || !rgb || count < 2 || count > 1024) {
++    return false;
++  }
++  const ShadingType type = pattern->GetShadingType();
++  if (type != kAxialShading && type != kRadialShading) {
++    return false;
++  }
++  RetainPtr<CPDF_ColorSpace> color_space = pattern->GetCS();
++  const auto& functions = pattern->GetFuncs();
++  if (!color_space || functions.empty()) {
++    return false;
++  }
++  // As GetShadingSteps() in cpdf_rendershading.cpp.
++  uint32_t outputs = 0;
++  for (const auto& function : functions) {
++    if (function) {
++      outputs += function->OutputCount();
++    }
++  }
++  if (outputs == 0) {
++    return false;
++  }
++  std::vector<float> results(std::max(outputs, color_space->ComponentCount()));
++  float t0 = 0.0f;
++  float t1 = 1.0f;
++  FPDFFerroUI_Shading_GetDomain(shading, &t0, &t1);
++  for (int i = 0; i < count; ++i) {
++    float input = t0 + (t1 - t0) * i / (count - 1);
++    std::fill(results.begin(), results.end(), 0.0f);
++    pdfium::span<float> remaining = pdfium::span(results);
++    for (const auto& function : functions) {
++      if (!function) {
++        continue;
++      }
++      std::optional<uint32_t> written =
++          function->Call(pdfium::span_from_ref(input), remaining);
++      if (written.has_value()) {
++        remaining = remaining.subspan(written.value());
++      }
++    }
++    FX_RGB_STRUCT<float> color = color_space->GetRGBOrZerosOnError(results);
++    UNSAFE_TODO({
++      rgb[i * 3] = color.red;
++      rgb[i * 3 + 1] = color.green;
++      rgb[i * 3 + 2] = color.blue;
++    });
++  }
++  return true;
++}
++
++FPDF_EXPORT FPDF_FERROUI_GLYPHS FPDF_CALLCONV
++FPDFFerroUI_TextObj_OpenGlyphs(FPDF_PAGEOBJECT text_object) {
++  const CPDF_PageObject* object = CPDFPageObjectFromFPDFPageObject(text_object);
++  const CPDF_TextObject* text = object ? object->AsText() : nullptr;
++  if (!text) {
++    return nullptr;
++  }
++  RetainPtr<CPDF_Font> font = text->GetFont();
++  if (!font) {
++    return nullptr;
++  }
++  auto glyphs = std::make_unique<FerroUIGlyphs>();
++  glyphs->font = font;
++  glyphs->font_size = text->GetFontSize();
++  // As CPDF_RenderStatus::ProcessText() hands them to the text renderer.
++  glyphs->positions =
++      GetCharPosList(text->GetCharCodes(), text->GetCharPositions(),
++                     font.Get(), glyphs->font_size);
++  for (uint32_t code : text->GetCharCodes()) {
++    if (code != CPDF_Font::kInvalidCharCode) {
++      glyphs->char_codes.push_back(code);
++    }
++  }
++  return reinterpret_cast<FPDF_FERROUI_GLYPHS>(glyphs.release());
++}
++
++FPDF_EXPORT int FPDF_CALLCONV
++FPDFFerroUI_Glyphs_Count(FPDF_FERROUI_GLYPHS glyphs) {
++  const FerroUIGlyphs* list = GlyphsFromHandle(glyphs);
++  return list ? static_cast<int>(list->positions.size()) : -1;
++}
++
++FPDF_EXPORT FPDF_BOOL FPDF_CALLCONV
++FPDFFerroUI_Glyphs_Get(FPDF_FERROUI_GLYPHS glyphs,
++                       int index,
++                       FS_MATRIX* matrix,
++                       uint32_t* glyph_index,
++                       uint32_t* char_code,
++                       FPDF_BOOL* from_font_program) {
++  const FerroUIGlyphs* list = GlyphsFromHandle(glyphs);
++  if (!list || index < 0 ||
++      static_cast<size_t>(index) >= list->positions.size()) {
++    return false;
++  }
++  const TextCharPos& position = list->positions[index];
++  if (matrix) {
++    // As CFX_RenderDevice::DrawTextPath().
++    CFX_Matrix glyph_matrix(list->font_size, 0, 0, list->font_size,
++                            position.origin_.x, position.origin_.y);
++    *matrix = FSMatrixFromCFXMatrix(position.GetEffectiveMatrix(glyph_matrix));
++  }
++  if (glyph_index) {
++    *glyph_index = position.glyph_index_;
++  }
++  if (char_code) {
++    *char_code = static_cast<size_t>(index) < list->char_codes.size()
++                     ? list->char_codes[index]
++                     : CPDF_Font::kInvalidCharCode;
++  }
++  if (from_font_program) {
++    *from_font_program = position.fallback_font_position_ == -1 &&
++                         list->font->IsEmbedded() &&
++                         !list->font->IsType3Font();
++  }
++  return true;
++}
++
++FPDF_EXPORT FPDF_GLYPHPATH FPDF_CALLCONV
++FPDFFerroUI_Glyphs_GetPath(FPDF_FERROUI_GLYPHS glyphs, int index) {
++  FerroUIGlyphs* list = GlyphsFromHandle(glyphs);
++  if (!list || index < 0 ||
++      static_cast<size_t>(index) >= list->positions.size()) {
++    return nullptr;
++  }
++  const TextCharPos& position = list->positions[index];
++  // As FPDFFont_GetGlyphPath(), from the glyph's own position.
++  CFX_Font* font = position.fallback_font_position_ == -1
++                       ? list->font->GetFont()
++                       : list->font->GetFontFallback(
++                             position.fallback_font_position_);
++  if (!font) {
++    return nullptr;
++  }
++  return GlyphPathFromCFXPath(
++      font->LoadGlyphPath(position.glyph_index_, position.font_char_width_));
++}
++
++FPDF_EXPORT void FPDF_CALLCONV
++FPDFFerroUI_Glyphs_Close(FPDF_FERROUI_GLYPHS glyphs) {
++  delete GlyphsFromHandle(glyphs);
++}
++
++FPDF_EXPORT FPDF_BOOL FPDF_CALLCONV
++FPDFFerroUI_ImageObj_IsStencilMask(FPDF_PAGEOBJECT image_object) {
++  const CPDF_PageObject* object =
++      CPDFPageObjectFromFPDFPageObject(image_object);
++  const CPDF_ImageObject* image = object ? object->AsImage() : nullptr;
++  if (!image) {
++    return false;
++  }
++  RetainPtr<CPDF_Image> pdf_image = image->GetImage();
++  return pdf_image && pdf_image->IsMask();
++}
++
++FPDF_EXPORT FPDF_BITMAP FPDF_CALLCONV
++FPDFFerroUI_ImageObj_GetMaskBitmap(FPDF_PAGEOBJECT image_object) {
++  const CPDF_PageObject* object =
++      CPDFPageObjectFromFPDFPageObject(image_object);
++  const CPDF_ImageObject* image = object ? object->AsImage() : nullptr;
++  if (!image) {
++    return nullptr;
++  }
++  RetainPtr<CPDF_Image> pdf_image = image->GetImage();
++  if (!pdf_image) {
++    return nullptr;
++  }
++  RetainPtr<const CPDF_Dictionary> dict = pdf_image->GetDict();
++  if (!dict) {
++    return nullptr;
++  }
++  RetainPtr<const CPDF_Stream> mask = dict->GetStreamFor("SMask");
++  if (!mask) {
++    // A stencil mask given as a stream (Mask); a colour key mask is an array
++    // and has no bitmap.
++    mask = dict->GetStreamFor("Mask");
++  }
++  if (!mask) {
++    return nullptr;
++  }
++  // CPDF_Image takes a mutable stream; decoding reads it and changes nothing.
++  auto mask_image = pdfium::MakeRetain<CPDF_Image>(
++      pdf_image->GetDocument(),
++      pdfium::WrapRetain(const_cast<CPDF_Stream*>(mask.Get())));
++  RetainPtr<CFX_DIBitmap> bitmap = DecodeWithoutPalette(mask_image.Get());
++  if (!bitmap) {
++    return nullptr;
++  }
++  // Caller takes ownership.
++  return FPDFBitmapFromCFXDIBitmap(bitmap.Leak());
++}
+diff --git a/public/fpdf_ferroui.h b/public/fpdf_ferroui.h
+new file mode 100644
+index 0000000..14f14ea
+--- /dev/null
++++ b/public/fpdf_ferroui.h
+@@ -0,0 +1,232 @@
++// Copyright 2026 The FerroUI Authors
++// Use of this source code is governed by a BSD-style license that can be
++// found in the LICENSE file.
++
++// Read-only getters for the FerroUI PDF control.
++//
++// The public API of PDFium describes paths, text, images and form XObjects,
++// but it does not return the blend mode of a page object, its soft mask, the
++// shading behind a shading object or a shading pattern, the soft mask of an
++// image, or the glyphs of a text object as PDFium itself positions them. The
++// functions in this header return that data so that an embedder can draw the
++// page objects with its own renderer.
++//
++// Every function here only reads. None of them changes the document, a page,
++// a page object or the output of any other PDFium function. Some load data
++// the renderer of PDFium also loads lazily (the functions of a shading
++// pattern, the content of a soft mask group), exactly as rendering does.
++
++#ifndef PUBLIC_FPDF_FERROUI_H_
++#define PUBLIC_FPDF_FERROUI_H_
++
++#include <stdint.h>
++
++// NOLINTNEXTLINE(build/include_directory)
++#include "fpdfview.h"
++
++#ifdef __cplusplus
++extern "C" {
++#endif  // __cplusplus
++
++// The version of this header. An embedder checks it with
++// FPDFFerroUI_GetVersion() before using the other functions.
++#define FPDF_FERROUI_VERSION 1
++
++// Blend modes, in the order of PDFium's BlendMode and of the PDF
++// specification (ISO 32000-2, 11.3.5).
++#define FPDF_FERROUI_BLEND_NORMAL 0
++#define FPDF_FERROUI_BLEND_MULTIPLY 1
++#define FPDF_FERROUI_BLEND_SCREEN 2
++#define FPDF_FERROUI_BLEND_OVERLAY 3
++#define FPDF_FERROUI_BLEND_DARKEN 4
++#define FPDF_FERROUI_BLEND_LIGHTEN 5
++#define FPDF_FERROUI_BLEND_COLORDODGE 6
++#define FPDF_FERROUI_BLEND_COLORBURN 7
++#define FPDF_FERROUI_BLEND_HARDLIGHT 8
++#define FPDF_FERROUI_BLEND_SOFTLIGHT 9
++#define FPDF_FERROUI_BLEND_DIFFERENCE 10
++#define FPDF_FERROUI_BLEND_EXCLUSION 11
++#define FPDF_FERROUI_BLEND_HUE 12
++#define FPDF_FERROUI_BLEND_SATURATION 13
++#define FPDF_FERROUI_BLEND_COLOR 14
++#define FPDF_FERROUI_BLEND_LUMINOSITY 15
++
++// Soft mask subtypes.
++#define FPDF_FERROUI_SOFTMASK_ALPHA 0
++#define FPDF_FERROUI_SOFTMASK_LUMINOSITY 1
++
++// Which shading FPDFFerroUI_PageObj_GetShading() returns.
++#define FPDF_FERROUI_SHADING_OBJECT 0
++#define FPDF_FERROUI_SHADING_FILL 1
++#define FPDF_FERROUI_SHADING_STROKE 2
++
++// A soft mask opened with FPDFFerroUI_PageObj_OpenSoftMask(); owned by the
++// caller, released with FPDFFerroUI_SoftMask_Close().
++typedef struct fpdf_ferroui_softmask_t__* FPDF_FERROUI_SOFTMASK;
++
++// A shading; borrowed from its page object and valid while it lives.
++typedef const struct fpdf_ferroui_shading_t__* FPDF_FERROUI_SHADING;
++
++// The positioned glyphs of a text object; owned by the caller, released with
++// FPDFFerroUI_Glyphs_Close().
++typedef struct fpdf_ferroui_glyphs_t__* FPDF_FERROUI_GLYPHS;
++
++// Returns FPDF_FERROUI_VERSION of the library that was built.
++FPDF_EXPORT int FPDF_CALLCONV FPDFFerroUI_GetVersion();
++
++// Returns the blend mode of |page_object| (FPDF_FERROUI_BLEND_*), or -1 for
++// an invalid object.
++FPDF_EXPORT int FPDF_CALLCONV
++FPDFFerroUI_PageObj_GetBlendMode(FPDF_PAGEOBJECT page_object);
++
++// Gets the constant fill and stroke alpha of the graphics state of
++// |page_object| (CA and ca), each in [0, 1]. Either pointer may be NULL.
++FPDF_EXPORT FPDF_BOOL FPDF_CALLCONV
++FPDFFerroUI_PageObj_GetAlpha(FPDF_PAGEOBJECT page_object,
++                             float* fill_alpha,
++                             float* stroke_alpha);
++
++// Opens the soft mask of the graphics state of |page_object| on |page|, or
++// returns NULL when it has none. The objects of the mask group are parsed as
++// PDFium's renderer parses them; their coordinates are in the space of the
++// group, which FPDFFerroUI_SoftMask_GetMatrix() maps to the space of
++// |page_object|'s parent.
++FPDF_EXPORT FPDF_FERROUI_SOFTMASK FPDF_CALLCONV
++FPDFFerroUI_PageObj_OpenSoftMask(FPDF_PAGE page, FPDF_PAGEOBJECT page_object);
++
++// Returns FPDF_FERROUI_SOFTMASK_ALPHA or FPDF_FERROUI_SOFTMASK_LUMINOSITY,
++// or -1 for an invalid mask.
++FPDF_EXPORT int FPDF_CALLCONV
++FPDFFerroUI_SoftMask_GetSubtype(FPDF_FERROUI_SOFTMASK mask);
++
++// Gets the matrix from the space of the mask group to the space of the
++// masked object's parent.
++FPDF_EXPORT FPDF_BOOL FPDF_CALLCONV
++FPDFFerroUI_SoftMask_GetMatrix(FPDF_FERROUI_SOFTMASK mask, FS_MATRIX* matrix);
++
++// Gets the backdrop colour of a luminosity mask (BC) as RGB in [0, 1].
++// Returns false when the mask has no backdrop: black then applies.
++FPDF_EXPORT FPDF_BOOL FPDF_CALLCONV
++FPDFFerroUI_SoftMask_GetBackdrop(FPDF_FERROUI_SOFTMASK mask, float* rgb);
++
++// Fills |table| (256 entries) with the transfer function of the mask (TR).
++// Returns false when the mask has none: the identity then applies.
++FPDF_EXPORT FPDF_BOOL FPDF_CALLCONV
++FPDFFerroUI_SoftMask_GetTransfer(FPDF_FERROUI_SOFTMASK mask, uint8_t* table);
++
++// Returns the number of page objects of the mask group, or -1.
++FPDF_EXPORT int FPDF_CALLCONV
++FPDFFerroUI_SoftMask_CountObjects(FPDF_FERROUI_SOFTMASK mask);
++
++// Returns a page object of the mask group; valid while the mask is open.
++FPDF_EXPORT FPDF_PAGEOBJECT FPDF_CALLCONV
++FPDFFerroUI_SoftMask_GetObject(FPDF_FERROUI_SOFTMASK mask, int index);
++
++// Releases a soft mask.
++FPDF_EXPORT void FPDF_CALLCONV
++FPDFFerroUI_SoftMask_Close(FPDF_FERROUI_SOFTMASK mask);
++
++// Returns a shading of |page_object|: the shading of a shading object
++// (FPDF_FERROUI_SHADING_OBJECT), or the shading pattern of its fill or stroke
++// colour (FPDF_FERROUI_SHADING_FILL, FPDF_FERROUI_SHADING_STROKE). Returns
++// NULL when there is none, including for a tiling pattern.
++FPDF_EXPORT FPDF_FERROUI_SHADING FPDF_CALLCONV
++FPDFFerroUI_PageObj_GetShading(FPDF_PAGEOBJECT page_object, int which);
++
++// Returns the shading type (1 to 7, ISO 32000-2, 8.7.4.5), or 0.
++FPDF_EXPORT int FPDF_CALLCONV
++FPDFFerroUI_Shading_GetType(FPDF_FERROUI_SHADING shading);
++
++// Gets the matrix from the space of a shading of |page_object| (|which| as
++// for FPDFFerroUI_PageObj_GetShading()) to the space of the page object's
++// parent: the matrix of a shading object, or the pattern matrix of a shading
++// pattern.
++FPDF_EXPORT FPDF_BOOL FPDF_CALLCONV
++FPDFFerroUI_PageObj_GetShadingMatrix(FPDF_PAGEOBJECT page_object,
++                                     int which,
++                                     FS_MATRIX* matrix);
++
++// Copies up to |count| numbers of the Coords array into |coords| and returns
++// how many the array has (4 for an axial and 6 for a radial shading), or -1.
++FPDF_EXPORT int FPDF_CALLCONV
++FPDFFerroUI_Shading_GetCoords(FPDF_FERROUI_SHADING shading,
++                              float* coords,
++                              int count);
++
++// Gets the domain of the shading's parameter (Domain, default [0 1]).
++FPDF_EXPORT FPDF_BOOL FPDF_CALLCONV
++FPDFFerroUI_Shading_GetDomain(FPDF_FERROUI_SHADING shading,
++                              float* t0,
++                              float* t1);
++
++// Gets whether the shading extends beyond its start and its end (Extend).
++FPDF_EXPORT FPDF_BOOL FPDF_CALLCONV
++FPDFFerroUI_Shading_GetExtend(FPDF_FERROUI_SHADING shading,
++                              FPDF_BOOL* extend_start,
++                              FPDF_BOOL* extend_end);
++
++// Gets the background colour of a shading pattern (Background) as RGB in
++// [0, 1]. Returns false when there is none.
++FPDF_EXPORT FPDF_BOOL FPDF_CALLCONV
++FPDFFerroUI_Shading_GetBackground(FPDF_FERROUI_SHADING shading, float* rgb);
++
++// Evaluates the functions of an axial or radial shading at |count| (2 to
++// 1024) parameters spread evenly over its domain and writes their colours as
++// RGB triples in [0, 1] to |rgb| (3 * |count| floats). Returns false for
++// another shading type or when the functions cannot be evaluated.
++FPDF_EXPORT FPDF_BOOL FPDF_CALLCONV
++FPDFFerroUI_Shading_SampleColors(FPDF_FERROUI_SHADING shading,
++                                 int count,
++                                 float* rgb);
++
++// Opens the glyphs of a text object as PDFium's text renderer positions
++// them, or returns NULL for an object that is not text.
++FPDF_EXPORT FPDF_FERROUI_GLYPHS FPDF_CALLCONV
++FPDFFerroUI_TextObj_OpenGlyphs(FPDF_PAGEOBJECT text_object);
++
++// Returns the number of glyphs, or -1.
++FPDF_EXPORT int FPDF_CALLCONV
++FPDFFerroUI_Glyphs_Count(FPDF_FERROUI_GLYPHS glyphs);
++
++// Gets a glyph: |matrix| maps the glyph's outline (in em units, as
++// FPDFFerroUI_Glyphs_GetPath() returns it) to the space of the text object,
++// to which FPDFPageObj_GetMatrix() then applies. |glyph_index| is the index of
++// the glyph in the font program; |from_font_program| is false when PDFium
++// drew the glyph from a substitute or fallback font. Any out pointer may be
++// NULL.
++FPDF_EXPORT FPDF_BOOL FPDF_CALLCONV
++FPDFFerroUI_Glyphs_Get(FPDF_FERROUI_GLYPHS glyphs,
++                       int index,
++                       FS_MATRIX* matrix,
++                       uint32_t* glyph_index,
++                       uint32_t* char_code,
++                       FPDF_BOOL* from_font_program);
++
++// Returns the outline of a glyph, in em units; valid while the document is
++// open. Read it with FPDFGlyphPath_CountGlyphSegments() and
++// FPDFGlyphPath_GetGlyphPathSegment().
++FPDF_EXPORT FPDF_GLYPHPATH FPDF_CALLCONV
++FPDFFerroUI_Glyphs_GetPath(FPDF_FERROUI_GLYPHS glyphs, int index);
++
++// Releases the glyphs.
++FPDF_EXPORT void FPDF_CALLCONV
++FPDFFerroUI_Glyphs_Close(FPDF_FERROUI_GLYPHS glyphs);
++
++// Returns whether an image object is a stencil mask (ImageMask): its bitmap
++// is then coverage, painted with the fill colour.
++FPDF_EXPORT FPDF_BOOL FPDF_CALLCONV
++FPDFFerroUI_ImageObj_IsStencilMask(FPDF_PAGEOBJECT image_object);
++
++// Returns the soft mask of an image object (SMask, or a stencil Mask) decoded
++// as FPDFImageObj_GetBitmap() decodes an image, or NULL when the image has
++// none: usually FPDFBitmap_Gray, else FPDFBitmap_BGR with equal channels
++// (FPDFBitmap_GetFormat() tells). 255 is opaque. The caller owns the bitmap
++// and releases it with FPDFBitmap_Destroy().
++FPDF_EXPORT FPDF_BITMAP FPDF_CALLCONV
++FPDFFerroUI_ImageObj_GetMaskBitmap(FPDF_PAGEOBJECT image_object);
++
++#ifdef __cplusplus
++}  // extern "C"
++#endif  // __cplusplus
++
++#endif  // PUBLIC_FPDF_FERROUI_H_
