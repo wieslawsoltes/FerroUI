@@ -52,6 +52,7 @@
         <Button Name="TimelineToggle" Classes="icon active" ToolTip.Tip="Show or hide the animation timeline">
           <PathIcon Classes="designer-icon" Width="16" Height="16" Data="F1 M1,2 L19,2 19,4 1,4 Z M1,8 L4,8 4,10 1,10 Z M1,14 L4,14 4,16 1,16 Z M8,6 L11,9 8,12 5,9 Z M15,12 L18,15 15,18 12,15 Z" />
         </Button>
+        <Button Name="MotionStudioToggle" Classes="nav" Content="Motion" ToolTip.Tip="Open the compositor Motion Editor workspace" />
         <Button Name="NativePreview" Classes="nav" ToolTip.Tip="Open an interactive native preview window">
           <StackPanel Orientation="Horizontal" Spacing="6"><PathIcon Classes="designer-icon" Width="12" Height="12" Data="F1 M4,2 L17,10 4,18 Z" /><TextBlock Text="Preview" /></StackPanel>
         </Button>
@@ -523,6 +524,7 @@
     </Border>
   </Grid>
 
+  <ContentControl Name="MotionStudioHost" Grid.Row="2" Grid.RowSpan="3" IsVisible="False" HorizontalContentAlignment="Stretch" VerticalContentAlignment="Stretch" />
   <ContentControl Name="SharingHost" Grid.Row="2" Grid.RowSpan="3" IsVisible="False" HorizontalAlignment="Center" VerticalAlignment="Center" />
   <Border Classes="designer-chrome" Name="BuildDrawer" Grid.Row="2" Grid.RowSpan="3" IsVisible="False" VerticalAlignment="Bottom" Height="240" Background="{DynamicResource DesignerChromeBrush}" BorderBrush="{DynamicResource DesignerBorderBrush}" BorderThickness="0,1,0,0" Padding="12,6">
     <Grid RowDefinitions="36,*">
