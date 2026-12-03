@@ -2355,6 +2355,38 @@ about 27%, with overlapping ranges. The relocation-only comparison passed the ru
 first-frame tolerance in both applications. These launches measure startup. Steady-state
 layout and rendering throughput require separate benchmarks.
 
+##### Binding throughput
+
+The two-way typed `i32` binding probes link against the Base crate artifacts
+from the two Catalog builds. Each arm uses the corresponding optimisation level
+and fat LTO. The propagation driver warms up four million updates and measures
+one million in each direction. The lifecycle driver measures 10,000 retargets
+and 10,000 attach/dispose cycles. The table shows median nanoseconds per operation
+and the range over eleven alternating runs. [Propagation driver](../scripts/themes/compact-spike/binding_bench.rs) · [Warm-up](../scripts/perf/typed-binding-size/warm_probe.py) · [Lifecycle driver](../scripts/perf/typed-binding-size/lifecycle.rs)
+
+| Operation | `dist` | Compact |
+|---|---:|---:|
+| Model to property | 63 (59–80) | 113 (105–127) |
+| Property to model | 93 (88–97) | 161 (152–186) |
+| Retarget data context | 145 (139–186) | 310 (281–337) |
+| Attach and dispose | 358 (336–448) | 622 (570–744) |
+
+Both builds passed the typed binding assertions with identical allocation
+counts and a 192-byte binding expression. The propagation loops performed zero
+allocations. These measurements cover the binding and property paths exercised
+by the probes.
+
+A separate nine-run trial swapped the optimisation level of the driver and
+the Base dependency graph independently. Keeping the Base graph at level 3
+recovered most of the throughput even when the driver used `z`.
+
+| Base dependency graph | Driver | Model to property (ns) | Property to model (ns) |
+|---|---|---:|---:|
+| `3` | `3` | 65 (59–71) | 96 (89–102) |
+| `3` | `z` | 66 (59–103) | 107 (86–136) |
+| `z` | `3` | 105 (93–124) | 139 (126–173) |
+| `z` | `z` | 115 (106–126) | 164 (150–183) |
+
 ##### Generic families in the baseline
 
 The unstripped baseline has 4.86 MiB in Rust families with at least two instances,
@@ -2412,10 +2444,10 @@ With the 2026-12-03 nightly (LLVM 23.1.6), the parameterisation-only variant
 also produces 2,065 bytes of `.text` and one body. Forcing
 `-Zmerge-functions=disabled` on that variant brings back the 32 bodies.
 
-The experimental LLVM plugin runs parameterisation at the full-LTO extension
-point. It uses instrumentation profiles and block frequencies to protect hot
-and unprofiled functions. Its exact merge considers only the new parameterised
-bodies. [Plugin build and training commands](../toolchain/llvm-cold-merge/README.md)
+The experimental `FerroUIColdMerge` plugin runs parameterisation at the
+full-LTO extension point. It uses instrumentation profiles and block frequencies
+to protect hot and unprofiled functions. Its exact merge considers only the
+new parameterised bodies. [Plugin build and training commands](../toolchain/llvm-cold-merge/README.md)
 
 HelloWorld was trained on three Xvfb launches through drawing and timed exit.
 Both builds below used the same profile data, the pinned nightly and
@@ -2425,7 +2457,9 @@ both builds.
 | Profiled HelloWorld build | File bytes after GNU `strip` | `.text` bytes | `.Tgm` symbols |
 |---|---:|---:|---:|
 | Nightly `dist` with PGSO | 23,214,768 | 17,062,402 | — |
-| Same build with the full-LTO plugin | 22,675,248 | 16,529,346 | 2,381 |
+| With `FerroUIColdMerge` | 22,675,248 | 16,529,346 | 2,381 |
+| With `FerroUIProfileSize` | 22,914,832 | 16,589,938 | 0 |
+| With both passes | 22,398,992 | 16,099,570 | 2,082 |
 
 The plugin marked 31,296 functions as cold candidates and protected 2,632.
 LLVM's IR verifier passed, and both executables captured the same 400 × 240
@@ -2433,6 +2467,17 @@ frame and closed. The plugin saved 539,520 file bytes (2.32%) and 533,056
 machine-code bytes (3.12%) against this profiled baseline. In nine alternating
 warm launches per build, the median time to first frame was 111 ms (76–253 ms)
 for the control and 110 ms (83–168 ms) with the plugin.
+
+`FerroUIProfileSize` marks cold functions with LLVM's `optsize` and `minsize`
+attributes at the start of full LTO, before the inliner. It annotated 139,442
+functions in this trial. The result saved 299,936 file bytes (1.29%) and
+472,464 machine-code bytes (2.77%), passed LLVM's verifier and produced a
+pixel-identical first frame. Together the passes saved 815,776 file bytes
+(3.51%) and 962,832 machine-code bytes (5.64%). The combined build passed the
+same checks. In two alternating-launch comparisons, with nine and eleven
+warm launches per build, the median first frame went from 163 to 186 ms
+(+14.0%) and from 123 to 143 ms (+16.4%) respectively. The ranges overlapped
+in both trials.
 
 On the pinned nightly, `-Cllvm-args=-enable-machine-outliner=always` schedules
 the x86 machine outliner, and a standalone `-Cllvm-args=-ir-outliner` build
@@ -2492,6 +2537,20 @@ The compiler rejects `-Cllvm-args=-wholeprogramdevirt`. The pass name
 FerroUI's class tables need their own liveness proof. In particular,
 attached-property lookup can require a class initializer without constructing
 the owner (section 4.25).
+
+For a matched application comparison, build `hello-world` with `--profile dist`
+on the pinned nightly. Rebuild `std,panic_abort` for both builds and set
+`-Clto=fat -Cembed-bitcode=yes -Clink-arg=-Wl,-z,pack-relative-relocs` in
+`RUSTFLAGS`. Append `-Zvirtual-function-elimination` for the VFE build.
+
+| HelloWorld with rebuilt std | File bytes | `.text` bytes | `.data.rel.ro` bytes |
+|---|---:|---:|---:|
+| Fat LTO | 20,474,664 | 15,853,392 | 782,640 |
+| Fat LTO and VFE | 22,513,608 | 17,391,536 | 933,728 |
+
+Both builds produced the same 400 × 240 pixels and closed normally. VFE grew
+the file by 2,038,944 bytes (9.96%) and `.text` by 1,538,144 bytes (9.70%)
+under this configuration.
 
 ## 7. Memory, and Direct3D 12 versus the other backends
 

@@ -434,7 +434,7 @@ def main():
         "--application",
         action="append",
         choices=[entry[0] for entry in [HELLO_WORLD, *APPLICATIONS]],
-        help="select an application (repeatable); defaults to the standard application set",
+        help="select an application (repeatable). Defaults to the standard application set",
     )
     parser.add_argument(
         "--profile",
