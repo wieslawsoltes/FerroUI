@@ -2312,8 +2312,8 @@ resulting executables are stripped with GNU `strip`. The compact trial uses
 | Compact with packed relocations | 16,332,440 | 11,324,034 | 26,208 |
 
 Relocation packing saves 5.9% of the file. With compact code generation the total
-saving is 25.3% of the file and 29.0% of its machine code. The baseline, packed
-baseline and compact build each captured a 400 × 240 frame and closed under Xvfb.
+saving is 25.3% of the file and 29.0% of its machine code. All four builds captured
+pixel-identical 400 × 240 frames and closed under Xvfb.
 
 The unstripped baseline has 4.86 MiB in Rust families with at least two instances,
 48.4% of the Rust text attributed by `scripts/generic_instances.py`. The largest
@@ -2349,11 +2349,16 @@ sequence is available on stable and applies within the fat-LTO compilation.
 The probe measures a deliberately favourable family; application results require
 measurement of representative workloads.
 
+With the 2026-12-03 nightly (LLVM 23.1.6), the parameterisation-only variant
+also produces 2,065 bytes of `.text` and one body. Forcing
+`-Zmerge-functions=disabled` on that variant brings back the 32 bodies.
+
 #### Nightly virtual-function elimination
 
-The 2026-12-03 nightly (`1.102.0-nightly`, `064405c5f`) traps on Linux x86-64 when
-fat LTO and `-Zvirtual-function-elimination` are enabled for this small trait-object
-program. Both stable 1.100.1 and the same nightly with fat LTO alone print `7`.
+The 2026-12-03 nightly (`1.102.0-nightly`, `064405c5f`) traps on Linux x86-64 with
+its prebuilt standard library when fat LTO and `-Zvirtual-function-elimination`
+are enabled for this trait-object program. Stable 1.100.1 and the same nightly
+with fat LTO alone both print `7`.
 
 ```rust
 trait Value {
@@ -2383,12 +2388,24 @@ rustc +nightly-2026-12-03 -O -Clto=fat -Zvirtual-function-elimination vfe.rs -o 
 ./vfe
 ```
 
-The VFE executable exits with `SIGILL` (132). The compiler also rejects
-`-Cllvm-args=-wholeprogramdevirt` as an unknown option. Rust's VFE applies to Rust
-trait tables. FerroUI's custom class tables are separate data and the presence of a class
-constructor in a profile cannot establish the liveness of those tables. In particular,
-attached-property lookup can require a class initializer without constructing the owner
-(section 4.25).
+The VFE executable exits with `SIGILL` (132), also with `-Cpanic=abort`. In the
+optimised IR, the standard-library startup vtable has null call targets in the
+VFE build. The program prints `7` when the standard library is rebuilt with the
+same VFE settings. Put the program in a Cargo binary with `lto = "fat"`,
+`codegen-units = 1` and `panic = "abort"` in its release profile, install
+the pinned nightly's `rust-src` component, and build:
+
+```sh
+RUSTFLAGS="-Clto=fat -Cembed-bitcode=yes -Zvirtual-function-elimination" \
+    cargo +nightly-2026-12-03 build --release -Zbuild-std=std,panic_abort \
+    --target x86_64-unknown-linux-gnu
+```
+
+The compiler rejects `-Cllvm-args=-wholeprogramdevirt`. The pass name
+`-Cpasses=wholeprogramdevirt` is accepted. Rust's VFE works on Rust trait tables.
+FerroUI's class tables need their own liveness proof. In particular,
+attached-property lookup can require a class initializer without constructing
+the owner (section 4.25).
 
 ## 7. Memory, and Direct3D 12 versus the other backends
 
