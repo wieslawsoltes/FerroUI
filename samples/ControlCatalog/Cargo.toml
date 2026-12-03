@@ -95,6 +95,9 @@ ferroui-controls-inking = { workspace = true }
 # in the original).
 ferroui-controls-livecharts = { workspace = true }
 ferroui-livecharts = { workspace = true }
+# The MapControl (the page MapControl, not in the original), without its feature `http`: the catalog
+# makes no network requests, and the map shows the tiles bundled in `Media/MapTiles`.
+ferroui-controls-map = { workspace = true }
 # The about dialog.
 ferroui-dialogs = { workspace = true }
 ferroui-markup = { workspace = true }

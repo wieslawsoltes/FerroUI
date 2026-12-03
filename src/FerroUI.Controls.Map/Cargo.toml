@@ -21,9 +21,18 @@ autoexamples = false
 [lib]
 path = "lib.rs"
 
+[features]
+# Tiles over `https:` on desktop and mobile (`HttpTileLoader`). Off by default: it brings a TLS
+# stack. Without it an application gives a loader of its own.
+http = ["dep:ureq"]
+
 [dependencies]
 ferroui-base = { workspace = true }
 ferroui-controls = { workspace = true }
+
+# HTTPS only, with limits on redirects, size and time.
+[target.'cfg(not(target_family = "wasm"))'.dependencies]
+ureq = { version = "2.12.1", default-features = false, features = ["tls"], optional = true }
 
 [build-dependencies]
 ferroui-build-scan = { workspace = true }

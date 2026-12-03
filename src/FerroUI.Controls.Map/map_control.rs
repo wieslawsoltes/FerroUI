@@ -3,11 +3,13 @@
 //!
 //! The tiles are bitmaps drawn as textures and the elements geometry, through the drawing
 //! context: the GPU path of every backend. A tile is decoded once and kept in the cache; a tile
-//! that has not arrived yet is drawn from a loaded tile of a lower zoom level, scaled up.
+//! that has not arrived yet is drawn from a loaded tile of a lower zoom level, scaled up. Two
+//! touch contacts zoom and rotate the map about the point between them.
 
 use crate::elements::{MapElement, MapElementsLayer};
 use crate::geo::{project, unproject, visible_tiles, world_size, Geopoint, TileId, TILE_SIZE};
 use crate::tiles::{ITileLoader, TileCache, TileSource};
+use ferroui_base::input::gesture_recognizers::PinchGestureRecognizer;
 use ferroui_base::input::{
     InputElement, InputElementImpl, InputElementImplExt, Key, KeyEventArgs, KeyModifiers,
     PointerEventArgs, PointerPressedEventArgs, PointerReleasedEventArgs, PointerWheelEventArgs,
@@ -29,6 +31,7 @@ use ferroui_base::{
     Matrix, Point, Rect, Ref, Size, StyledElementImpl, StyledProperty, StyledPropertyOptions,
     Visual, VisualImpl,
 };
+use ferroui_controls::automation::peers::AutomationPeer;
 use ferroui_controls::{Control, ControlImpl};
 use std::cell::{Cell, RefCell};
 use std::collections::HashSet;
@@ -64,6 +67,10 @@ ferro_markup_enum!(MapInteractionMode {
 impl MapInteractionMode {
     fn allows_pointer(self) -> bool {
         !matches!(self, Self::Disabled | Self::ControlOnly)
+    }
+
+    fn allows_gesture(self) -> bool {
+        matches!(self, Self::Auto | Self::GestureOnly | Self::GestureAndControl)
     }
 
     fn allows_keyboard(self) -> bool {
@@ -201,13 +208,21 @@ pub struct MapControl {
     drag: Cell<Option<(Point, f64)>>,
     velocity: Cell<(f64, f64)>,
     inertia: RefCell<Option<Rc<DispatcherTimer>>>,
+    /// The zoom level at the start of a pinch.
+    pinch_start: Cell<Option<f64>>,
 }
 
 ferro_class!(MapControl: Control);
 ferroui_base::ferro_class_info!(MapControl {
     new: MapControl::new
 });
-ferro_impl_classes!(MapControl: StyledElementImpl, InteractiveImpl, LayoutableImpl, ControlImpl);
+ferro_impl_classes!(MapControl: StyledElementImpl, InteractiveImpl, LayoutableImpl);
+
+impl ControlImpl for MapControl {
+    fn on_create_automation_peer(this: &Self) -> Ref<AutomationPeer> {
+        crate::automation::MapControlAutomationPeer::new(this).upcast()
+    }
+}
 
 ferro_properties! { impl MapControl {
     ferro_property!(
@@ -282,6 +297,23 @@ ferro_properties! { impl MapControl {
 } }
 
 impl FerroObjectImpl for MapControl {
+    fn constructed(this: &Self) {
+        Self::parent_constructed(this);
+        // Two touch contacts zoom (their distance) and rotate (their angle) the map.
+        this.gesture_recognizers().add(PinchGestureRecognizer::new());
+        this.add_handler(InputElement::pinch_event(), |sender, e| {
+            if let Some(this) = sender.downcast_ref::<MapControl>() {
+                this.on_pinch(e.scale(), e.scale_origin(), e.angle_delta());
+                e.set_handled(true);
+            }
+        });
+        this.add_handler(InputElement::pinch_ended_event(), |sender, _| {
+            if let Some(this) = sender.downcast_ref::<MapControl>() {
+                this.end_pinch();
+            }
+        });
+    }
+
     fn on_property_changed(this: &Self, change: &FerroPropertyChangedEventArgs<'_>) {
         Self::parent_on_property_changed(this, change);
         let property = change.property();
@@ -468,6 +500,7 @@ impl MapControl {
             drag: Cell::new(None),
             velocity: Cell::new((0.0, 0.0)),
             inertia: RefCell::new(None),
+            pinch_start: Cell::new(None),
         }
     }
 
@@ -542,6 +575,9 @@ impl MapControl {
     }
 
     /// The loader of the tiles of the `TileSource`.
+    pub fn tile_loader(&self) -> Option<Rc<dyn ITileLoader>> {
+        self.loader.borrow().clone()
+    }
     pub fn set_tile_loader(&self, loader: Option<Rc<dyn ITileLoader>>) {
         *self.loader.borrow_mut() = loader;
         self.failed.borrow_mut().clear();
@@ -635,6 +671,46 @@ impl MapControl {
         let center = zoom_about(&view, zoom, anchor, self.max_level());
         self.set_center(center);
         self.set_zoom_level(zoom);
+    }
+
+    /// Rotates the map by `degrees` clockwise on the screen, keeping the position under the screen
+    /// point `anchor` in place.
+    pub fn rotate_about(&self, degrees: f64, anchor: Point) {
+        if degrees == 0.0 || !degrees.is_finite() {
+            return;
+        }
+        let position = self.get_location_from_offset(anchor);
+        // The map turns clockwise when the direction at its top turns counterclockwise.
+        self.set_heading((self.heading() - degrees).rem_euclid(360.0));
+        let moved = self.get_offset_from_location(position);
+        self.pan_by(anchor.x - moved.x, anchor.y - moved.y);
+    }
+
+    /// A step of a pinch: `scale` is the distance of the contacts against their distance at the
+    /// start, `origin` the point between them at the start, and `angle_delta` how far their line
+    /// turned clockwise since the last step.
+    pub(crate) fn on_pinch(&self, scale: f64, origin: Point, angle_delta: f64) {
+        self.stop_inertia();
+        self.drag.set(None);
+        let start = match self.pinch_start.get() {
+            Some(start) => start,
+            None => {
+                let start = self.zoom_level();
+                self.pinch_start.set(Some(start));
+                start
+            }
+        };
+        if self.zoom_interaction_mode().allows_gesture() && scale > 0.0 && scale.is_finite() {
+            self.zoom_to_about(start + scale.log2(), origin);
+        }
+        if self.rotate_interaction_mode().allows_gesture() {
+            self.rotate_about(angle_delta, origin);
+        }
+    }
+
+    /// Ends a pinch (the contacts were lifted).
+    pub(crate) fn end_pinch(&self) {
+        self.pinch_start.set(None);
     }
 
     fn start_inertia(&self) {
@@ -784,10 +860,27 @@ impl MapControl {
                 self.tile_cache().insert(source, tile, Rc::new(bitmap));
                 self.invalidate_visual();
             }
+            // A tile the loader dropped is asked for again while the map shows it.
+            Err(error) if error.kind() == std::io::ErrorKind::Interrupted => {}
             Err(_) => {
                 self.failed.borrow_mut().insert(tile);
             }
         }
+    }
+
+    #[cfg(test)]
+    pub(crate) fn tile_arrived_for_tests(
+        &self,
+        source: &TileSource,
+        tile: TileId,
+        result: std::io::Result<Vec<u8>>,
+    ) {
+        self.tile_arrived(source, tile, result, false);
+    }
+
+    #[cfg(test)]
+    pub(crate) fn has_failed_for_tests(&self, tile: TileId) -> bool {
+        self.failed.borrow().contains(&tile)
     }
 
     fn draw_elements(&self, context: &mut DrawingContext<'_>, view: &View) {

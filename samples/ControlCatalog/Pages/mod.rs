@@ -17,6 +17,7 @@ mod polar_chart_page;
 mod sankey_chart_page;
 mod treemap_chart_page;
 mod geo_map_page;
+mod map_control_page;
 mod button_spinner_page;
 mod buttons_page;
 mod calendar_date_picker_page;
@@ -170,6 +171,7 @@ pub use polar_chart_page::PolarChartPage;
 pub use sankey_chart_page::SankeyChartPage;
 pub use treemap_chart_page::TreemapChartPage;
 pub use geo_map_page::GeoMapPage;
+pub use map_control_page::MapControlPage;
 pub use button_spinner_page::ButtonSpinnerPage;
 pub use buttons_page::{ButtonsPage, RelayCommand};
 pub use calendar_date_picker_page::CalendarDatePickerPage;
@@ -399,6 +401,7 @@ const ROOT_TYPES: &[&TypeInfo] = &[
     SankeyChartPage::TYPE,
     TreemapChartPage::TYPE,
     GeoMapPage::TYPE,
+    MapControlPage::TYPE,
     ButtonSpinnerPage::TYPE,
     ButtonsPage::TYPE,
     CanvasPage::TYPE,
@@ -519,6 +522,7 @@ const ROOT_CLASSES: &[&XamlClass] = &[
     &SankeyChartPage::XAML_CLASS,
     &TreemapChartPage::XAML_CLASS,
     &GeoMapPage::XAML_CLASS,
+    &MapControlPage::XAML_CLASS,
     &ButtonSpinnerPage::XAML_CLASS,
     &ButtonsPage::XAML_CLASS,
     &CanvasPage::XAML_CLASS,

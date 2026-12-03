@@ -272,6 +272,7 @@ PORT_DOCUMENTS = [
     ("Pages/SankeyChartPage.xaml", "the page of the Sankey chart of the LiveCharts2 port (docs/porting/livecharts2.md)"),
     ("Pages/TreemapChartPage.xaml", "the page of the treemap chart of the LiveCharts2 port (docs/porting/livecharts2.md)"),
     ("Pages/GeoMapPage.xaml", "the page of the geographic map of the LiveCharts2 port (docs/porting/livecharts2.md)"),
+    ("Pages/MapControlPage.xaml", "the page of the MapControl of ferroui-controls-map (#556)"),
 ]
 
 

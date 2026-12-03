@@ -51,6 +51,8 @@ ferroui-controls = { workspace = true }
 ferroui-controls-color-picker = { workspace = true, features = ["document-assets"] }
 ferroui-controls-inking = { workspace = true, features = ["document-assets"] }
 ferroui-controls-charts = { workspace = true }
+# The MapControl page: OpenStreetMap over HTTPS, with bundled tiles for when there is no network.
+ferroui-controls-map = { workspace = true, features = ["http"] }
 ferroui-controls-items-view = { workspace = true, features = ["document-assets"] }
 ferroui-controls-flip-view = { workspace = true, features = ["document-assets"] }
 ferroui-controls-icons = { workspace = true }
