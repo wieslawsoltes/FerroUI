@@ -27,6 +27,7 @@ needs stays inside PDFium. The patch adds getters for it, under the prefix `FPDF
 | Shadings (shading objects and shading patterns) | `FPDFFerroUI_PageObj_GetShading`, `FPDFFerroUI_PageObj_GetShadingMatrix`, `FPDFFerroUI_Shading_*` | Not exposed. Axial and radial shadings return their coordinates, domain, extension and their colours sampled from the shading functions, which become GPU gradients. |
 | Glyphs of a text object | `FPDFFerroUI_TextObj_OpenGlyphs`, `FPDFFerroUI_Glyphs_*` | `FPDFFont_GetGlyphPath` maps a Unicode value back to a glyph, which loses glyphs without a Unicode mapping; these return each glyph as PDFium's text renderer positions it, with its outline and glyph index. |
 | Image masks | `FPDFFerroUI_ImageObj_IsStencilMask`, `FPDFFerroUI_ImageObj_GetMaskBitmap` | `FPDFImageObj_GetBitmap` ignores an image's soft mask; `FPDFImageObj_GetRenderedBitmap` applies it only by rendering on the CPU. |
+| Annotation appearances | `FPDFFerroUI_Annot_OpenAppearance`, `FPDFFerroUI_Appearance_*` | `FPDFAnnot_GetObjectCount` parses the appearance stream only after resetting its `Matrix` in the document; these parse it unchanged and return the matrix that places it in the annotation's rectangle. |
 
 Every function only reads. None changes the document, a page, a page object or what another PDFium
 function returns. Where PDFium's renderer loads something lazily before it draws (the functions of

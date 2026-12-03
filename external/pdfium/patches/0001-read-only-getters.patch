@@ -24,10 +24,10 @@ index fa21e20..24f8cd3 100644
      "fpdf_javascript.cpp",
 diff --git a/fpdfsdk/fpdf_ferroui.cpp b/fpdfsdk/fpdf_ferroui.cpp
 new file mode 100644
-index 0000000..4afcd35
+index 0000000..01b4acb
 --- /dev/null
 +++ b/fpdfsdk/fpdf_ferroui.cpp
-@@ -0,0 +1,635 @@
+@@ -0,0 +1,733 @@
 +// Copyright 2026 The FerroUI Authors
 +// Use of this source code is governed by a BSD-style license that can be
 +// found in the LICENSE file.
@@ -43,7 +43,9 @@ index 0000000..4afcd35
 +#include <utility>
 +#include <vector>
 +
++#include "constants/annotation_flags.h"
 +#include "core/fpdfapi/font/cpdf_font.h"
++#include "core/fpdfapi/page/cpdf_annotcontext.h"
 +#include "core/fpdfapi/page/cpdf_color.h"
 +#include "core/fpdfapi/page/cpdf_colorspace.h"
 +#include "core/fpdfapi/page/cpdf_colorstate.h"
@@ -63,10 +65,12 @@ index 0000000..4afcd35
 +#include "core/fpdfapi/parser/cpdf_document.h"
 +#include "core/fpdfapi/parser/cpdf_stream.h"
 +#include "core/fpdfapi/render/charposlist.h"
++#include "core/fpdfdoc/cpdf_annot.h"
 +#include "core/fxcrt/compiler_specific.h"
 +#include "core/fxcrt/fx_coordinates.h"
 +#include "core/fxcrt/retain_ptr.h"
 +#include "core/fxcrt/span.h"
++#include "core/fxcrt/fx_system.h"
 +#include "core/fxge/cfx_font.h"
 +#include "core/fxge/cfx_path.h"
 +#include "core/fxge/dib/cfx_dibbase.h"
@@ -74,6 +78,7 @@ index 0000000..4afcd35
 +#include "core/fxge/dib/fx_dib.h"
 +#include "core/fxge/text_char_pos.h"
 +#include "fpdfsdk/cpdfsdk_helpers.h"
++#include "public/fpdf_annot.h"
 +
 +namespace {
 +
@@ -93,6 +98,17 @@ index 0000000..4afcd35
 +  std::vector<TextCharPos> positions;
 +  std::vector<uint32_t> char_codes;
 +};
++
++// An open annotation appearance: the parsed appearance stream and the matrix
++// that places it on the page.
++struct FerroUIAppearance {
++  std::unique_ptr<CPDF_Form> form;
++  CFX_Matrix matrix;
++};
++
++FerroUIAppearance* AppearanceFromHandle(FPDF_FERROUI_APPEARANCE appearance) {
++  return reinterpret_cast<FerroUIAppearance*>(appearance);
++}
 +
 +FerroUISoftMask* SoftMaskFromHandle(FPDF_FERROUI_SOFTMASK mask) {
 +  return reinterpret_cast<FerroUISoftMask*>(mask);
@@ -663,12 +679,94 @@ index 0000000..4afcd35
 +  // Caller takes ownership.
 +  return FPDFBitmapFromCFXDIBitmap(bitmap.Leak());
 +}
++
++FPDF_EXPORT FPDF_FERROUI_APPEARANCE FPDF_CALLCONV
++FPDFFerroUI_Annot_OpenAppearance(FPDF_PAGE page,
++                                 FPDF_ANNOTATION annot,
++                                 int appearance_mode) {
++  CPDF_Page* pdf_page = CPDFPageFromFPDFPage(page);
++  CPDF_AnnotContext* context = CPDFAnnotContextFromFPDFAnnotation(annot);
++  if (!pdf_page || !context) {
++    return nullptr;
++  }
++  RetainPtr<CPDF_Dictionary> annot_dict = context->GetMutableAnnotDict();
++  if (!annot_dict) {
++    return nullptr;
++  }
++  CPDF_Annot::AppearanceMode mode = CPDF_Annot::AppearanceMode::kNormal;
++  if (appearance_mode == FPDF_ANNOT_APPEARANCEMODE_ROLLOVER) {
++    mode = CPDF_Annot::AppearanceMode::kRollover;
++  } else if (appearance_mode == FPDF_ANNOT_APPEARANCEMODE_DOWN) {
++    mode = CPDF_Annot::AppearanceMode::kDown;
++  }
++  // Reads /AP and /AS; changes neither.
++  RetainPtr<CPDF_Stream> stream = GetAnnotAP(annot_dict.Get(), mode);
++  if (!stream) {
++    return nullptr;
++  }
++  auto appearance = std::make_unique<FerroUIAppearance>();
++  // As AnnotGetMatrix() in cpdf_annot.cpp: the bounding box of the stream,
++  // through its matrix, onto the rectangle of the annotation. The parsed
++  // objects carry the stream's matrix already.
++  RetainPtr<const CPDF_Dictionary> stream_dict = stream->GetDict();
++  const CFX_Matrix form_matrix = stream_dict->GetMatrixFor("Matrix");
++  const CFX_FloatRect form_bbox =
++      form_matrix.TransformRect(stream_dict->GetRectFor("BBox"));
++  CFX_FloatRect annot_rect = annot_dict->GetRectFor("Rect");
++  annot_rect.Normalize();
++  appearance->matrix.MatchRect(annot_rect, form_bbox);
++  if ((annot_dict->GetIntegerFor("F") & pdfium::annotation_flags::kNoRotate) &&
++      pdf_page->GetPageRotation() != 0) {
++    const float offset_x = annot_rect.Left();
++    const float offset_y = annot_rect.Top();
++    appearance->matrix.Concat({1, 0, 0, 1, -offset_x, -offset_y});
++    appearance->matrix.Rotate(FXSYS_PI / 2 * pdf_page->GetPageRotation());
++    appearance->matrix.Concat({1, 0, 0, 1, offset_x, offset_y});
++  }
++  appearance->form = std::make_unique<CPDF_Form>(
++      pdf_page->GetDocument(), pdf_page->GetMutablePageResources(), stream);
++  appearance->form->ParseContent();
++  return reinterpret_cast<FPDF_FERROUI_APPEARANCE>(appearance.release());
++}
++
++FPDF_EXPORT FPDF_BOOL FPDF_CALLCONV
++FPDFFerroUI_Appearance_GetMatrix(FPDF_FERROUI_APPEARANCE appearance,
++                                 FS_MATRIX* matrix) {
++  const FerroUIAppearance* open = AppearanceFromHandle(appearance);
++  if (!open || !matrix) {
++    return false;
++  }
++  *matrix = FSMatrixFromCFXMatrix(open->matrix);
++  return true;
++}
++
++FPDF_EXPORT int FPDF_CALLCONV
++FPDFFerroUI_Appearance_CountObjects(FPDF_FERROUI_APPEARANCE appearance) {
++  const FerroUIAppearance* open = AppearanceFromHandle(appearance);
++  return open ? static_cast<int>(open->form->GetPageObjectCount()) : -1;
++}
++
++FPDF_EXPORT FPDF_PAGEOBJECT FPDF_CALLCONV
++FPDFFerroUI_Appearance_GetObject(FPDF_FERROUI_APPEARANCE appearance,
++                                 int index) {
++  const FerroUIAppearance* open = AppearanceFromHandle(appearance);
++  if (!open || index < 0) {
++    return nullptr;
++  }
++  return FPDFPageObjectFromCPDFPageObject(
++      open->form->GetPageObjectByIndex(static_cast<size_t>(index)));
++}
++
++FPDF_EXPORT void FPDF_CALLCONV
++FPDFFerroUI_Appearance_Close(FPDF_FERROUI_APPEARANCE appearance) {
++  delete AppearanceFromHandle(appearance);
++}
 diff --git a/public/fpdf_ferroui.h b/public/fpdf_ferroui.h
 new file mode 100644
-index 0000000..14f14ea
+index 0000000..356b58d
 --- /dev/null
 +++ b/public/fpdf_ferroui.h
-@@ -0,0 +1,232 @@
+@@ -0,0 +1,267 @@
 +// Copyright 2026 The FerroUI Authors
 +// Use of this source code is governed by a BSD-style license that can be
 +// found in the LICENSE file.
@@ -741,6 +839,10 @@ index 0000000..14f14ea
 +// The positioned glyphs of a text object; owned by the caller, released with
 +// FPDFFerroUI_Glyphs_Close().
 +typedef struct fpdf_ferroui_glyphs_t__* FPDF_FERROUI_GLYPHS;
++
++// The appearance of an annotation, parsed; owned by the caller, released
++// with FPDFFerroUI_Appearance_Close().
++typedef struct fpdf_ferroui_appearance_t__* FPDF_FERROUI_APPEARANCE;
 +
 +// Returns FPDF_FERROUI_VERSION of the library that was built.
 +FPDF_EXPORT int FPDF_CALLCONV FPDFFerroUI_GetVersion();
@@ -895,6 +997,37 @@ index 0000000..14f14ea
 +// and releases it with FPDFBitmap_Destroy().
 +FPDF_EXPORT FPDF_BITMAP FPDF_CALLCONV
 +FPDFFerroUI_ImageObj_GetMaskBitmap(FPDF_PAGEOBJECT image_object);
++
++// Opens the appearance stream of |annot| on |page| for |appearance_mode|
++// (FPDF_ANNOT_APPEARANCEMODE_*; another mode falls back to the normal one, as
++// PDFium's renderer does), or returns NULL when the annotation has none.
++// Unlike FPDFAnnot_GetObjectCount(), this leaves the appearance stream as it
++// is: the matrix of the stream stays in the document and is returned by
++// FPDFFerroUI_Appearance_GetMatrix() instead.
++FPDF_EXPORT FPDF_FERROUI_APPEARANCE FPDF_CALLCONV
++FPDFFerroUI_Annot_OpenAppearance(FPDF_PAGE page,
++                                 FPDF_ANNOTATION annot,
++                                 int appearance_mode);
++
++// Gets the matrix from the space of the appearance's objects to the space of
++// the page, as PDFium's renderer places an appearance in the rectangle of its
++// annotation (ISO 32000-2, 12.5.5), with the compensation of NoRotate.
++FPDF_EXPORT FPDF_BOOL FPDF_CALLCONV
++FPDFFerroUI_Appearance_GetMatrix(FPDF_FERROUI_APPEARANCE appearance,
++                                 FS_MATRIX* matrix);
++
++// Returns the number of page objects of the appearance, or -1.
++FPDF_EXPORT int FPDF_CALLCONV
++FPDFFerroUI_Appearance_CountObjects(FPDF_FERROUI_APPEARANCE appearance);
++
++// Returns a page object of the appearance; valid while it is open.
++FPDF_EXPORT FPDF_PAGEOBJECT FPDF_CALLCONV
++FPDFFerroUI_Appearance_GetObject(FPDF_FERROUI_APPEARANCE appearance,
++                                 int index);
++
++// Releases an appearance.
++FPDF_EXPORT void FPDF_CALLCONV
++FPDFFerroUI_Appearance_Close(FPDF_FERROUI_APPEARANCE appearance);
 +
 +#ifdef __cplusplus
 +}  // extern "C"
