@@ -1068,11 +1068,13 @@ The tables go into section 6 and the pull request as each step lands.
 The measurements of the ProGPU epic (wieslawsoltes/ProGPU#462) compare the two backends on the
 same build of the same commit:
 
-- **A desktop program.** The catalog has the feature `progpu`: with `FERROUI_RENDERER=progpu` it
-  takes the render interface, the font manager and the text shaper of the ProGPU backend on macOS
-  in place of those of the build. The switch is in the program, not in `ferroui-desktop`: a
-  published crate cannot depend on the backend until it is published (#436), so `hello_window`
-  and the themed windows have no ProGPU switch.
+- **A desktop program.** The catalog keeps Skia as its default backend (`default = ["skia"]`) and
+  has the optional feature `progpu` (`--features progpu`) for dual-backend builds (and `progpu-only`
+  for a build without Skia): `--progpu`, `--renderer progpu` or `FERROUI_RENDERER=progpu` takes the
+  render interface, the font manager and the text shaper of the ProGPU backend in place of those of
+  the build, and the Settings page switches between compiled-in backends. The switch is in the
+  program, not in `ferroui-desktop`: a published crate cannot depend on the backend until it is
+  published (#436), so `hello_window` and the themed windows have no ProGPU switch.
 - **The frame gate.** The frame benchmarks have the feature `progpu`: the frames test (the engine
   draws each frame on the GPU and reads it back into the window's framebuffer) and the window
   program (`PERF backend progpu`). `scripts/perf/gate.py --only frames,window --base HEAD
