@@ -2326,7 +2326,9 @@ pixel-identical 400 × 240 frames and closed under Xvfb.
 
 Relocation packing saves 8.9% of the Catalog executable. Compact code generation and
 packing together save 33.3% of the file and 40.1% of its machine code. All four builds
-visited Buttons, TextBox and Buttons in order and closed under Xvfb.
+visited Buttons, TextBox and Buttons in order and closed under Xvfb. The
+composed Buttons and TextBox screenshots matched pixel-for-pixel between
+`dist` and the compact build.
 
 The table gives time to first frame in milliseconds (median and range) from seven warm
 launches of each build, alternated with its baseline. Both comparisons use an Xvfb display
@@ -2390,6 +2392,12 @@ to the final Cargo target produced a stripped binary with the same SHA-256 as th
 packed-relocation baseline and zero `.Tgm` symbols. Rust registers the extra passes
 at the optimizer-last extension point. The whole-program experiment needs the
 full-LTO extension point.
+
+The same final-target flags in `dist` ControlCatalog produced 20 `.Tgm` symbols,
+including drop glue, `FnOnce` shims and `Debug` formatting. Compared with
+`dist` with packed relocations, the file went from 78,224,304 to 78,084,752
+bytes (−0.18%) and `.text` from 55,042,546 to 54,923,314 bytes (−0.22%). The
+build passed the Buttons, TextBox and Buttons smoke tour under Xvfb.
 
 With the 2026-12-03 nightly (LLVM 23.1.6), the parameterisation-only variant
 also produces 2,065 bytes of `.text` and one body. Forcing

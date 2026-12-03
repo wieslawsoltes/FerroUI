@@ -1,3 +1,4 @@
+#include "llvm/ADT/SmallPtrSet.h"
 #include "llvm/ADT/SmallVector.h"
 #include "llvm/Analysis/BlockFrequencyInfo.h"
 #include "llvm/Analysis/ProfileSummaryInfo.h"
@@ -21,14 +22,17 @@ struct FerroUIColdMergePass : OptionalPassInfoMixin<FerroUIColdMergePass> {
     }
 
     auto &FAM = MAM.getResult<FunctionAnalysisManagerModuleProxy>(M).getManager();
+    SmallPtrSet<Function *, 32> OriginalFunctions;
     SmallVector<Function *, 0> Protected;
     unsigned ColdFunctions = 0;
     for (Function &F : M) {
+      OriginalFunctions.insert(&F);
       if (F.isDeclaration() || F.hasFnAttribute(Attribute::NoMerge))
         continue;
 
       // A cold entry alone is insufficient when a function contains a hot loop.
-      if (Summary.isFunctionEntryCold(&F) &&
+      if (!F.hasFnAttribute(Attribute::NoIPA) &&
+          Summary.isFunctionEntryCold(&F) &&
           Summary.isFunctionColdInCallGraph(&F, FAM.getResult<BlockFrequencyAnalysis>(F))) {
         ++ColdFunctions;
         continue;
@@ -47,9 +51,14 @@ struct FerroUIColdMergePass : OptionalPassInfoMixin<FerroUIColdMergePass> {
     if (Preserved.areAllPreserved())
       return Preserved;
 
-    // The parameteriser can emit one copy of an identical body per wrapper.
-    // Use LLVM's exact function merger to keep a single copy.
-    MergeFunctionsPass().run(M, MAM);
+    SmallVector<Function *, 0> ParameterisedBodies;
+    for (Function &F : M)
+      if (!OriginalFunctions.contains(&F))
+        ParameterisedBodies.push_back(&F);
+
+    // Consolidate identical bodies emitted by the parameteriser. The existing
+    // functions are outside the exact merger's candidate set.
+    MergeFunctionsPass::runOnFunctions(ParameterisedBodies);
     return PreservedAnalyses::none();
   }
 };

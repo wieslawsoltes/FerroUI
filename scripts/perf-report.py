@@ -40,9 +40,9 @@ set. One build measures Skia against ProGPU:
 Only the Python standard library, `cargo` and `strip` are used. The startup
 figures depend on the load of the machine and are only comparable between
 runs made on the same idle machine; the sizes are exact. Measuring startup
-needs a desktop session in which the applications can open a window (only
-macOS has a windowing backend); `--size-only` builds and measures the sizes
-alone and works on every operating system the applications build on.
+needs a display where the applications can open a window. On Linux, Xvfb can
+provide that display. `--size-only` skips the launches and works on every
+operating system the applications build on.
 """
 
 import argparse

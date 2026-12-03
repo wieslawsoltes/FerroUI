@@ -3,8 +3,8 @@
 This experimental Linux x86-64 pass runs at the end of full LTO. It uses LLVM's
 instrumentation profile and block frequencies to select cold functions for
 parameterised merging. Functions with a hot entry, a hot block or missing
-profile information keep their original code through parameterisation.
-LLVM's exact merger then shares identical parameterised bodies.
+profile information remain outside both candidate sets. LLVM's exact merger
+only sees the bodies created by the parameteriser.
 
 ## Build against the pinned nightly
 
