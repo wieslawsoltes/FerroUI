@@ -1141,7 +1141,7 @@ impl DrawingContextImpl {
             return;
         };
         let paint = VelloScenePaint { brush, transform: image_transform };
-        self.sink().fill(&rect_path(dest_rect), Fill::NonZero, transform, &paint, blend_mode, anti_alias);
+        self.sink().fill_rect(to_kurbo_rect(dest_rect), transform, &paint, blend_mode, anti_alias);
     }
 
     /// Draws `texture` (premultiplied RGBA of the device the scene is drawn on) as a bitmap: its
@@ -1174,7 +1174,7 @@ impl DrawingContextImpl {
             alpha,
         });
         let paint = VelloScenePaint { brush, transform: image_transform };
-        self.sink().fill(&rect_path(dest_rect), Fill::NonZero, transform, &paint, blend_mode, anti_alias);
+        self.sink().fill_rect(to_kurbo_rect(dest_rect), transform, &paint, blend_mode, anti_alias);
     }
 
     fn geometry_impl(geometry: &dyn IGeometryImpl) -> &dyn GeometryImpl {
