@@ -11175,7 +11175,8 @@
         "src/Dock/FerroDock.Ferro.Themes.Fluent/dock_fluent_theme.rs",
         "tests/Dock/FerroDock.Markup.Tests/full_theme_tests.rs",
         "tests/Dock/FerroDock.Markup.Tests/docking_graph_tests.rs",
-        "src/Dock/FerroDock.Ferro.Themes.Fluent/theme_manager_tests.rs"
+        "src/Dock/FerroDock.Ferro.Themes.Fluent/theme_manager_tests.rs",
+        "src/Dock/FerroDock.Ferro.Themes.Fluent/bindings_without_type_tables_tests.rs"
       ],
       "status": "partial",
       "members": [

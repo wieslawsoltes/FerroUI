@@ -4,7 +4,67 @@ All notable changes to FerroUI are recorded in this file. The format follows [Ke
 
 ## [Unreleased]
 
+### Changed
+
+- `samples/WinUIGallery`: the ColorPicker page constructs the colour picker's Fluent styles in code (`ColorPickerFluentTheme`) instead of including `Themes/Fluent/Fluent.xaml` by its URI, and the gallery registers the classes of the colour picker with `register_classes()` instead of `register_types()`, so it no longer links the crate's loader table and its Simple styles.
+- Hard rules for binary size and browser modules (docs/binary-size.md, section 10; CONTRIBUTING.md; the porting guide, rule 8), with the audit of #1549, and a check in the conventions job of CI: `scripts/conventions/size-rules.py` fails on an embedded file of 256 kB or more outside tests and on a crate in two versions in the browser catalog, the desktop facade or a component, unless the case is recorded with its reason (`scripts/conventions/size-rules-allowlist.txt`).
+- docs/apps.md: theme trimming in an application without markup (`Build::theme`, `with_parts`) and the typed constructors of the themes of control libraries (#1549, item 7).
+- FerroDock works without `ferroui-base/type-tables`: the markup metadata of the dock model contracts and of the ReactiveUI model classes is registered with `MarkupType::register_all`, so the bindings of the dock themes (the tab strip's active tool, the pinned flyout) follow the models with the tables trimmed; tests run without the tables in the Dock workflow (#1549, item 2).
+- `FerroDock.Serializer.SystemTextJson.ReactiveUI`: the property lists of the model interfaces (`IDockable`, `IDock`, the docking restrictions and the selector) are made once per serializer and adapted to each class (`JsonPropertyInfo::map_model`, new), instead of a copy of every accessor per class: the LLVM IR of the crate goes from 350,760 to 178,138 lines, with the same JSON (#1549, item 5).
+- `ferroui-view`: `dynamic` and `ComponentHost::set_view` keep only the call of the closure at each call site; the part that makes the children of a dynamic element and the unmount and mount of a host are made once (#1549, item 6).
+- FerroRibbon: `usvg` is optional, behind the new feature `svg-icons` (off by default; the gallery's desktop build turns it on), and is built without `system-fonts` on `wasm32`: a ribbon application without SVG icons links neither usvg, HarfRust, read-fonts nor fontdb, and the browser graph has one roxmltree. **Breaking:** an application with `.svg` icons enables `ferroribbon/svg-icons` (#1549, item 4).
+- **FerroRibbon collates, searches and reads number conventions with the browser's `Intl` on Emscripten, without ICU in the module** (#1547). The browser build of `ferroribbon-platform` linked the ICU 68.2 port and embedded its whole data package; a module with it had a data section of 28.02 MB and 0.79 MB of ICU code, now 0.02 MB and none (gzip: 11.95 MB to 0.04 MB). The command profile is applied over `Intl.Collator`, search follows ICU string search, and a parity table recorded from the desktop backend is checked in JavaScriptCore and Node.js. Desktop targets are unchanged.
+
 ### Added
+
+- `ferroui_controls_color_picker::register_classes()` is public: what `register_types()` registers without the assets and the loader table, for an application that styles the controls with `ColorPickerFluentTheme` and loads its own markup at run time.
+- docs/porting/browser-platform.md, section 24: how brotli sites work and what they were measured at (first and second visits, without and with threads, 10 to 200 Mbit/s and unthrottled, and the crossover); docs/apps.md, section 6: when to turn `browser-brotli` on and when to serve the plain `.wasm` (#1550, #1557).
+- The reusable application workflow (`.github/workflows/app.yml`) has the input `browser-brotli` (default `false`), which builds the browser site with `--brotli` for GitHub Pages and other hosts that compress with gzip only. FerroUI's own Pages site (the ControlCatalog) is published packaged with brotli: on the measurements of #1551 its module is 5.07 MB smaller on the wire and the first frame of a first visit is 0.5 to 4 s earlier at 10 to 200 Mbit/s (#1550, #1556).
+- Repeat visits of a brotli site: the loader keeps the module it decoded in Cache Storage (`ferroui-modules`, under the address of the `.wasm` file, with the content hash of the marker), and a later visit with the same hash compiles it from there without downloading or decoding anything; where `ferroui-sw.js` controls the page it answers that request from the cache, so the browser's code cache applies. A new build of the site (another hash) downloads its module again and replaces the kept one (#1550, #1555).
+- `ferroui-loader.js` loads the modules of a site packaged with brotli: it starts the download of the `.wasm.br` file and the decoder with the import of the script of the module and hands the decoded stream to `WebAssembly.instantiateStreaming` through Emscripten's `instantiateWasm` (the whole buffer where fetch has no streams); the web workers of a module with threads get the compiled module, a failed download or decode rejects `createRuntime` with an error that names the file, and a site that kept the plain `.wasm` falls back to it. Application `main.js` files need no change; a page that imports the script of its module itself wraps the factory with the new `withSiteModule` (the `thread_spawn` and `render_worker_clear` examples). `scripts/browser/tests/brotli_site.test.mjs`, and the Browser workflow runs the catalog, loader, thread and smoke tests on brotli sites without and with threads (#1550, #1554).
+- `scripts/build-browser.sh --brotli` (with `--brotli-quality`, `--keep-raw-wasm`, and with `--threads` or `--both`) packages a site for a static host that compresses with gzip only: each WebAssembly module as `<module>.wasm.br` (brotli 11 with a 16 MB window: the ControlCatalog module 10.16 MB against 15.79 MB with gzip -9), the decoder with its licence, the marker `<meta name="ferroui-wasm-encoding">` with the content hash of each module, and the preload of the module rewritten (`scripts/browser/brotli-site.mjs`). `module-sizes.mjs` reports the bytes on the wire of each module (`wasm_wire_bytes`, `wasm_wire_max_bytes`), and the Pages budget checks them; `combine-site.mjs` refuses sites packaged with brotli (#1550, #1553).
+- `ferroui-browser-brotli` (not published): the brotli decoder of browser sites packaged with brotli, built in the repository from `brotli-decompressor` for `wasm32-unknown-unknown` (197 kB, 90 kB with gzip, no imports) with a streaming interface (chunks in, chunks out, the result codes `NeedsMoreInput`, `NeedsMoreOutput`, `ResultSuccess`), wrapped by `ferroui-brotli.js`, which uses the browser's own brotli `DecompressionStream` where there is one. `scripts/browser/brotli-decoder.mjs` builds it with its licence notice; `scripts/browser/setup.sh` adds the target (#1550, #1552).
+- `scripts/browser/first-frame.mjs --pages` serves a site as GitHub Pages serves it (gzip on the fly, `max-age=600` with an ETag), `--warm` measures a second visit in the same browser profile, and every load reports the bytes on the wire up to the first frame; `scripts/browser/brotli-measure.mjs` measures a site as it is against the site packaged with brotli at several network speeds, first and second visits, and the Browser workflow runs it by hand (input `brotli-measurement`) on the ControlCatalog sites without and with threads (#1550, #1551).
+- `ferroui-fonts-inter`: the feature `all-weights` (default) adds Thin and Light to the four standard weights, so an application that turns the default features off leaves 0.62 MB of fonts out; the feature `separate-assets` makes the faces files of a browser site instead of data of the module. A crate's build can leave asset files for the site with an asset list that says `"loader": true`; `scripts/build-browser.sh` names them in the host page (`<meta name="ferroui-assets">`), and `ferroui-loader.js` fetches them while the module downloads and registers them through the new export `ferrouiRegisterAsset` of `ferroui-browser` before `createRuntime` resolves. The ControlCatalog site uses it (#1549, item 1; docs/apps.md, section 5).
+- `ColorPickerFluentTheme` (`ferroui-controls-color-picker`) and `TreeDataGridFluentTheme` (`ferroui-controls-treedatagrid`): the Fluent styles of the two libraries as classes an application constructs in code (`styles.add(ColorPickerFluentTheme::new().as_style())`). They build the Fluent document alone and register no loader table, so the Simple styles of the colour picker are not linked; `register_types()` of the two crates still registers the loader table for loads by URI (#1549, item 3).
+
+## [0.6.0] - 2026-12-01
+
+The sixth release. No 0.5.x release came before it: the work of the 0.5.1 milestone is released here with that of 0.6.0 (owner decision, 2026-11-19), 413 merged pull requests since `v0.5.0`, the parts of stacked pull requests counted. Breaking changes of the public API were allowed again; the section "Migration" names each one and what to use instead. It adds, among the entries below:
+- web fonts on every platform and backend: `@font-face`, the CSS Font Loading API, WOFF and WOFF2, with faces loaded on demand and decoded off the UI thread (#1205);
+- 3D (`Viewport3D` and the Media3D model) drawn on the GPU in every backend (Skia Graphite on Metal, Ganesh on OpenGL and Vulkan, Vello), with 3D hit testing, interactive 3D elements, and video and visual brushes as materials (#608, steps D5 to D11; [docs/porting/media3d.md](docs/porting/media3d.md));
+- the universal C ABI with generated C++, Go, Dart and C# bindings, controls written in other languages, signals shared through memory, and a library made for one application (#636, #974; the C library is not published to crates.io);
+- WinUI controls and their WinUI Gallery pages: `TabView`, the overflow of the top pane of `NavigationView`, `ItemsView` and `ItemContainer`, `SystemBackdropElement`, `FlipView`, `TeachingTip`, `PasswordBox`, `BitmapIcon` and `ImageIcon`, the modes of `PipsPager`, `ShowPaused` and `ShowError` of `ProgressBar`, and `ItemsStretch` of `WrapPanel`;
+- a code editor: `TextEditor` on a persistent document model with TextMate grammars for 51 languages, 21 themes, folding, completion and snippets (#1051 to #1057);
+- typed forms of the declarative API: selectors, grid definitions, path geometry, setter values, bindings to view models, routes, resource keys, and control themes in Rust (#1087 to #1141);
+- the end of the idiomatic Rust work under the .NET-named control API (#423; [docs/idiomatic-rust.md](docs/idiomatic-rust.md));
+- a ribbon control library as a component of the repository, with what it needed from the framework (#1067, #1066, #1496 to #1499; not published);
+- the Vello backend without Skia on the desktop and in the browser (#306), and the effects, 3D and media frames of Vello on the GPU of a web page (#623, #575);
+- smaller executables at their roots with no slower start-up, and faster first frames (section "Performance and size").
+
+13 crates join, so 138 are published: `ferroui-controls-flip-view`, `ferroui-controls-icons`, `ferroui-controls-items-view`, `ferroui-controls-password-box`, `ferroui-controls-split-menu`, `ferroui-controls-teaching-tip`, `ferroui-edit`, `ferroui-edit-core`, `ferroui-fonts-web`, `ferroui-fonts-web-core`, `ferroui-ident-macros`, `ferroui-textmate` and `ferroui-textmate-grammars`.
+
+### Added
+
+- **A code editor** (#1051 to #1057, `ferroui-edit-core`, `ferroui-edit`, `ferroui-textmate`, `ferroui-textmate-grammars`, [docs/porting/editor-source-map.md](docs/porting/editor-source-map.md), [docs/porting/textmate-engine.md](docs/porting/textmate-engine.md)):
+  - `ferroui-edit-core`: persistent UTF-16 documents, anchors, undo, search, folding, completion, snippets and XSHD highlighting definitions;
+  - `ferroui-textmate`: grammar execution with Oniguruma scanning, themes and incremental tokenization; `ferroui-textmate-grammars`: 51 language packages and 21 themes with their component licenses;
+  - `ferroui-edit`: `TextEditor` and `TextArea` with input, clipboard, automation and the completion, insight and search popups; the `EditorDemo` sample with its browser host, and a catalog page;
+  - what the editor needs from the platform is linked only with it: the text ranges of an editor for VoiceOver and the tag of an input method's commit on macOS (the `text-editor` feature of `ferroui-native`), and the browser's web custom formats on the clipboard (the `chromium-clipboard-map` features of `ferroui-base` and `ferroui-native`); `ferroui-edit` turns them on;
+  - new public API in the framework: `FormattedText::draw`, `PropertyChangedObservable::has_observers`, `RawTextInputEventArgs::with_input_method_origin` and `is_from_input_method`, `input::platform::chromium_clipboard`, `web_clipboard_format` and `with_chromium_clipboard_formats`, and `TextLine::vertical_padding`, `TextParagraphProperties::minimum_line_height` and `ITextDrawingSink::draw_rounded_rectangle` (all three with defaults) in `ferroui-base`; `TextEditDelta`, `ViewGeometry`, `EmbeddedControlRunLengthError`, default methods on the text automation providers, `ControlAutomationPeer::register_automation_target` (`AutomationTargetResolver`) and `Popup::follows_placement_target_layout` / `set_follows_placement_target_layout` in `ferroui-controls`.
+
+- **Typed forms of the declarative API** (#1087 to #1141, `ferroui-view`, `ferroui-base`, the theme crates):
+  - selectors: `style(of::<Button>().class("accent").pressed())`, with `is_type`, `nesting`, `any`, `any_of` and a method for each declared pseudo-class; text selectors keep working (#1087);
+  - grid definitions: `row_definitions([auto(), star(1.0), px(40.0)])` in builders and `rsx!`, updating existing definitions in place with no text formatted or parsed (#1089);
+  - path geometry: `path!("M...")` checks path data at compile time and keeps it as static data, and `path_data()` is a fluent builder; neither links the path parser (#1093);
+  - setter values: `ctrl(KeyCode::S)`, `translate(x, y).rotate(deg)`, `shadow(..)`, `blur(..)`, `drop_shadow(..)`, `rgb(0x1E293B)`, `argb(..)` and `linear_gradient(..)` (#1095);
+  - bindings to view models: `#[derive(ViewModel)]` declares the accessors, the change notification and a typed property from one field, used as `Person::NAME.two_way()`, with no reflection and no path text (#1099);
+  - routes: `#[derive(Route)]` with `#[route("/people/:id")]` checks a pattern against its fields at compile time, with `typed_route`, `navigate_to` and `current_route` (#1101);
+  - resource keys: each theme crate has a generated `keys` module with the value type of each key; `.dynamic_resource(property, keys::Name)` and `.static_resource(..)` use them, and theme trimming reads typed keys as exact roots (#1108);
+  - control themes, control templates and resource dictionaries in Rust: `control_theme::<T>()`, `control_template`, `.template_bind(..)` and `resource_dictionary()`, producing the same objects as compiled markup (#1126);
+  - the documentation of a setter names its typed forms, compile errors of the builders say what to write, and the examples of the guides are compiled (#1141).
+
+- **Icons from a URI, and icon sources** (#1320, `ferroui-controls-icons`): `BitmapIcon.UriSource`, `BitmapIconSource` (`UriSource`, `ShowAsMonochrome`) and `ImageIconSource` (`ImageSource`), the WinUI members, available from the default XML namespace.
 
 - **High contrast** (#560, `ferroui-base`, `ferroui-controls`, `ferroui-themes-winui`, `ferroui-native`): `SystemColors` and `PlatformColorValues::system_colors`; a theme's high contrast variant (`ThemeVariant::set_high_contrast_variant`), which the application and the top levels select while the platform asks for high contrast; the WinUI theme follows the system's high contrast (`UseSystemHighContrast`, on by default) with the system colours of `Accents/SystemColors`; `DefaultPlatformSettings::set_color_values` simulates the setting. On macOS, "Increase contrast" is reported as high contrast, with the system colours under the effective appearance.
 
@@ -90,6 +150,29 @@ All notable changes to FerroUI are recorded in this file. The format follows [Ke
 
 - Off by default, for measuring: `--cfg ferroui_bounded_reflection` builds `ferroui-base` with `type-tables` but without the tables of the framework, so that an application registers only the types it looks up by name (`TypeInfo::register_all`, `TypeInfo::register_constructor`, `MarkupType::register_all`) (#851); and `scripts/material-theme/generate.py` can write the compatibility palette of the Material theme as a packed table (`PACKED_INSTALLER`, #856). Neither is measured yet.
 
+- **A ribbon control library** (#1499, `components/FerroRibbon`, a Cargo workspace of its own, as `components/FerroBoard`; not published): adaptive layout, command controls, Quick Access, menus, backstage, search, customization and persistence, from Rust and XAML, with a gallery sample. Nothing in the FerroUI workspace depends on it, and hello world links none of it. Icons named by `http(s)` URIs are behind its non-default `http-images` feature. Known gaps are listed in the pull request: focus across popup roots, some automation patterns, Windows contrast broadcasts and non-integer display scales are not validated on every platform, and CI does not build the component yet.
+
+- **What the ribbon needed from the framework** (#1067, #1066, #1496, #1497, #1498):
+  - property system (`ferroui-base`): opt-in explicit coercion, clearing a local value and a binding, instance data, and culture-aware parsing of floating-point numbers (#1067);
+  - markup: open enumerations, value constructors, typed resource arguments, nominal delegates and resource includes that can fail (#1066);
+  - input and automation: pointer captures by element, wheel data, the Window pattern on Win32, `AutomationProperties.IsDialog`, `Thumb.DragStartPolicy` (`ThumbDragStartPolicy`: `AnyPress`, `PrimaryPressWhenIdle`) and activation through the browser's accessibility tree (#1496);
+  - rendering: `draw_color` on every backend, image load events and scale variants of image sources, corrections of the SVG path grammar, and the high contrast palette on Windows (#1497);
+  - layout and text: WinUI's measure rounding as an opt-in, `Grid.Padding`, and automatic optical sizing of fonts (#1498).
+
+- **The Vello backend without Skia** (#306, #1106, #1226): the features `vello`, `vello-hybrid` and `vello-gpu` of `ferroui-desktop` select Vello in `use_platform_detect`, so a desktop application can leave Skia out; in the browser, the `browser-vello` feature of `ferroui` (or `ferroui-browser` with `default-features = false` and `vello`) builds a module that links no Skia, and the media browser crates have `skia` and `vello` features. Published crates keep `skia` as their default.
+
+- **Vello on the GPU of a web page** (#623, #575, #1139, #1146, #1161, #1165, #1167; `ferroui-vello`, `ferroui-build`, `ferroui-base`): in the hybrid mode of a web page (WebGL2), colour matrix layers, the multiply layers of lit visuals, the pixel operations of two sources (blend modes, the arithmetic composite, `MaskInvert`), the matrix convolution and the luminance mask are drawn on the context with GLSL ES 3.0 ports of the device route's programs, through pooled textures of the context (#900, #958); the shader effects of the library that sample no image run their GLSL ES 3.0, translated when the application is built (#1133); 3D scenes are drawn on the GPU with the GL executor (#1134); the shared frames of videos and cameras are drawn on the GPU (#1135); box shadows are drawn on the context of a canvas (#1149). With the compute renderer alone, blur, drop shadow, luminance to alpha, colour matrix, convolution, shader, lit and pixel operation layers stay on the device (#1155), and the multiply layer of factors is composed on the GPU in every GPU mode (#1157). Video and camera frames on a 3D mesh are copied on the GPU into textures the GL executor samples, once per bitmap (#1161). The lighting fill of a scene lighting effect runs per pixel on the context (#1165), and since #1179 the multiply layer and the lighting fill take more than 8 lights on the device in every GPU mode and in WebGL2: a context answers `IDrawingContextImplWithLayerEffects::evaluates_lighting` for the lights it evaluates, and the CPU light map stays only for a context that does not. A lit scene of 12 lights takes 13.1 ms a frame on Vello GPU on an Apple M1, against 237.9 ms with the CPU light map, and 3.2 ms in WebGL2 in headless Chrome, against 135.6 ms in the CPU mode; the light code adds about 8.4 kB of `__text` to a `vello-gpu` application, and 128 to 256 bytes to the default Skia build. Page transitions (`DissolveTransitionEffect`, `MaskTransitionEffect`) and application shader effects run on the context: an application effect writes its GLSL ES 3.0 stages from its build script with `ferroui_build::write_shader_effect_stages` and passes them to `ShaderEffectDescription::with_glsl`, so the browser module carries no shader translator; an effect without them keeps its CPU reference (#1167). The lighting route has run in a browser with more than 8 lights (#1179): a scene of 12 lights through the WebGL2 route in headless Chrome, on ANGLE Metal and on SwiftShader, has an error of 0.0014 against the CPU mode (largest channel difference 3), and all 900 of its lighting draws were evaluated by the WebGL2 programs, none left to the compositor. The page transitions and application shader effects of #1167 and the frames on 3D meshes of #1161 have not yet run in a browser. New public API: `ferroui_vello::web_gl::{VelloWebGlTexture, VelloWebGlExternalObjectsFeature, VelloWebGlFrameBitmap}`, the provided members `web_gl_gpu`, `fill_with_web_gl_texture` and `render_to_web_gl_texture` of `IVelloSceneSink` (under `hybrid-webgl`), `ferroui_build::{library_shader_effects, shader_module_hash, LibraryShaderEffect}` (feature `shader-effects`), `perf::Phase::ShadowOnCpu`, from #1179 `IDrawingContextImplWithLayerEffects::evaluates_lighting` (a trait method with a default) and `perf::Phase::{LightingOnDevice, LightingLeftToCompositor}`, and from #1167 `ferroui_base::media::effects::{ShaderEffectGlslStages, ShaderEffectGlslParts}`, `ShaderEffectDescription::glsl` and `with_glsl`, `ferroui_build::{write_shader_effect_stages, ShaderEffectBindings}`, `ShaderEffectGlsl::bindings` and `LibraryShaderEffect::children`.
+
+- **Media frames shared with Vello's own devices on Linux and Windows, and with Skia on Vulkan, off by default** (#575, #1136, #1137, #1160, #1163): on Linux an optional DMA-BUF route to Vello's Vulkan device (`FERROUI_MEDIA_DMA_BUF=1` and `FERROUI_VELLO_DMA_BUF_IMPORT=1`; `ferroui_media_linux::{LinuxFrameSource, DmaBufFrameProducer}`, `ferroui_vello::gpu::dma_buf_external_objects`), on Windows an optional NT handle route to Vello's Direct3D 12 device (`FERROUI_MEDIA_NT_HANDLE=1` and `FERROUI_VELLO_NT_HANDLE_IMPORT=1`; `WindowsFrameProducer::from_interop`, `WindowsFrameProducer::SharedHandle`, `ferroui_vello::gpu::d3d12_external_objects`). NV12, the format of hardware decoders, goes on the DMA-BUF route: its two planes are imported as `R8` and `R8G8` images and converted on the GPU with the BT.709 matrix, in full or limited range (#1160). Skia on Vulkan imports DMA-BUF frames too, in 2D (NV12 through Ganesh's YUVA pipeline) and on 3D meshes, behind `FERROUI_VULKAN_DMA_BUF=1` (#1163; `ferroui_vulkan::dma_buf`); a frame that cannot be imported is refused, with no CPU path. The OpenGL route stays the default wherever the renderer has an OpenGL context. No DMA-BUF has been imported on a Linux machine yet.
+
+- **Prepared paragraphs** (#1164, part of #649, `ferroui-base`): `PreparedParagraph` prepares a text once and gives its `layout`, `lines`, `line_count` and `height` at a width, and its `natural_width`, with the lines a new `TextLayout` at that width has. `PreparedParagraph::shared` keeps one prepared paragraph for a text and its properties from its second use (512 paragraphs, 1 MB of text, aged by use); an application that does not call it links none of it. A line now measures its ink, extent and overhangs when they are first read, and makes its platform glyph run when it is first drawn, so a layout that is only measured makes none ([docs/porting/text-layout-performance.md](docs/porting/text-layout-performance.md), steps 3, 5 and 6). New public API: `ferroui_base::media::text_formatting::{PreparedParagraph, PreparedLine}`.
+
+- **Vello without Skia in the applications of the size measurements** (#1510, part of #1146, `ferroui-view`, the samples): `ferroui-view` has the features `desktop-platform` (the entry points `launch` and `open_window` without a render backend), `vello`, `vello-hybrid` and `vello-gpu`; `desktop` is `desktop-platform` with Skia, as before. The ten applications of the size measurements (the five HelloWorld samples, `todo-mvc`, `winui-theme-gallery`, `winui-gallery`, `control-catalog-desktop` and `hello_window`) keep Skia as their default and build without it with `--no-default-features --features vello-gpu`. The Performance workflow has a `backend` input (`skia` or `vello-gpu`) for them. New public API: the `ferroui-view` features `desktop-platform`, `vello`, `vello-hybrid` and `vello-gpu`.
+
+- **A scene of box shadows on Vello, in a browser and on the desktop** (#1512, #1139): the examples `shadow_scene` of `ferroui-browser` (feature `vello`) and of `ferroui-desktop` (feature `vello-gpu`), 48 boxes with outer and inset shadows of blurs 4 to 80, and `scripts/browser/tests/shadow_scene.test.mjs`, which checks the WebGL2 route against Vello's CPU mode in headless Chrome (an error of 0.0031 against the allowed 0.022, no shadow drawn by the CPU) and times its frames (median 5.4 ms on the GPU against 17.2 ms in the CPU mode). `scripts/build-browser.sh --no-default-features` builds a module with Vello alone.
+
+- **More WinUI controls and members** (#418, `ferroui-controls`, `ferroui-controls-split-menu`, the WinUI theme, the WinUI Gallery): `ContentDialog` with its theme (#1316), `SelectorBar` and `SelectorBarItem` (#1302), `SplitMenuFlyoutItem` in the new crate `ferroui-controls-split-menu` with `MenuItem::close_parent_menu` (#1237), `StepFrequency` and `SnapsTo` of `Slider` (#1233), `TextSubmitted` of `ComboBox` (#1335), navigation transitions of `Frame` (#1244) and `IsTextSelectionEnabled` of `SelectableTextBlock` (#1251), each with its gallery page ported.
+
 ### Changed
 
 - **`paste` is gone from the framework (#1026, RUSTSEC-2024-0436)**: the crate is archived and unmaintained. The new crate `ferroui-ident-macros` (no dependencies) has the one macro the framework needs, `ferro_idents!`, which joins identifiers with the same `[< ... >]` syntax and token rules for the forms FerroUI uses. `ferroui-base`, `ferroui-opengl` and `ferroui-reactiveui` use it; no public API changes. Only the unpublished comparison harness `tests/FerroUI.TreeDataGrid.GpuiComparison` still resolves `paste`, through its third-party `gpui-component` and `pulp`.
@@ -162,6 +245,10 @@ All notable changes to FerroUI are recorded in this file. The format follows [Ke
 - **Templates of compiled markup share the statements every element repeats** (#568, `ferroui-markup-xaml`, `ferroui-markup-xaml-loader`, [docs/porting/xaml.md](docs/porting/xaml.md) section 9.3.7): the native emitter writes the push on the parent stack, the intermediate root, the end of the initialisation and the name of each styled element of a template, a `{CompiledBinding}` bound to a registered property, the value of a `{StaticResource}` for a property and runs of `{DynamicResource}` values on one object as calls of shared helpers of the runtime, which make the same calls in the same order. The code statements of the four checked-in themes go from 98,251 to 88,029. Stripped (`dist`, macOS): the WinUI theme gallery 27.26 -> 27.01 MB, the control catalog 63.37 -> 61.80 MB, hello world unchanged at 17.15 MB. New in `rt`, for generated code: `push_parent`, `set_intermediate_root`, `end_init`, `pop_parent_end_init`, `name_element`, `bind_compiled_binding`, `bind_dynamic_resources`, `static_resource_value`, `DynamicResourceRow`.
 
 - **Packed tables for the deferred resource rows of themes** (#855, `ferroui-markup-xaml`, `ferroui-markup-xaml-loader`, [docs/xaml-themes.md](docs/xaml-themes.md) section 2.2): the resource alias rows and the three kinds of brush rows of a theme are written as one string pool and records of 16-bit fields per table, where each row was a struct with a pointer for every string; a record is decoded with checked ranges, and one that does not decode is an error of the table, not a panic. On by default (`DEFAULT_PACKED_THEME_ROWS`); the checked-in themes are regenerated. Stripped (release, macOS): hello world 20.44 -> 20.40 MB, the WinUI theme gallery 34.25 -> 34.15 MB, the control catalog 77.04 -> 76.92 MB; start-up is not slower. New: `rt::PackedRows`, `rt::add_packed_resource_aliases`, `add_packed_literal_brushes`, `add_packed_dynamic_brushes`, `add_packed_static_brushes`; `DEFAULT_PACKED_THEME_ROWS`, `packed_theme_rows` and `with_packed_theme_rows` in the emitter.
+- **The rows of a packed theme table share one deferred capture** (#1519, #1521, `ferroui-markup-xaml`, from the time attribution of #994): deferred content captures the resource nodes on the parent stack, the root object and the name scope, and the rows of a packed table took that capture again before every row. `XamlIlContext` now counts the changes to what a capture reads (a push or pop of a parent, the root object, the inner service provider, a scoped static provider, an extension) and keeps its last capture with that generation; compiled `deferred_content` and the row tables reuse it while the generation is unchanged. On an Apple M1 (release) the WinUI theme is constructed and added in 2.44 ms instead of 6.36 ms (-61.6 %, instructions -70.2 %); the gate's `init_winui_theme` is -70.3 %, `init_fluent_theme` -69.7 % and `init_simple_theme` -48.1 %. Start-up is not slower. Hello world `dist` grows by 2,304 bytes of `__text`.
+- **A dynamic resource of compiled markup takes its place once per parent** (#1520, #1522, `ferroui-markup-xaml`, from the time attribution of #994): the setters of one control theme and the elements of one template have the same parents, and each dynamic resource looked up its anchor (the nearest element, resource provider and host) and its theme variant again. The place now comes from the context, kept per parent stack, with one non-generic walk of the parents that asks each parent only for what can still be the anchor. The new gate benchmark `themes::FirstWindowBenchmark.first_window` (a new Fluent theme, then a window of eleven common controls) is -4.41 % in instructions. Start-up is not slower. Hello world `dist` grows by 3,388 bytes of `__text`.
+- **The common elements fit a 1,024-byte allocator block** (#1503, #1524, #1525, #1527, #1528, `ferroui-base`, `ferroui-controls`): the layers every element shares are 208 bytes smaller (`InputElement` 1,008 to 800 bytes): inheritance children, the resources and styles of a styled element, the composition extras of a visual, the layout events of a layoutable and the instance handlers of an interactive element move into boxes made when they are first used, and a kept measure or arrange size needs no tag (a NaN first coordinate means none). 43 common classes, from `Border` (1,248 to 1,016 bytes) and `TextBlock` (1,272 to 984) to `TextBox` (1,312 to 904), `ListBox` (1,424 to 1,000), `ComboBox` and `MenuItem` (1,648 to 984 and 992), keep the state a layout pass does not read in a box of their own, and a size test in CI holds them to 1,024 bytes. Reads across 10,000 elements are 11 to 35 % faster (`ControlRead.inherited_held` 10.07 to 8.24 ns on one Mac), `trees::Propagation.is_visible` is 46 % faster, and the start heap is 4.1 % smaller. The gate benchmark `property_subsystem::ElementRead` reads 10,000 elements of five classes. Start-up is not slower.
+- **The priority check of a reevaluated value is inlined again** (#1529, `ferroui-base`): since #737 `ValueStore::has_higher_priority` was out of line in the reevaluation loops of the `dist` build, because its rare case (a current value set by `set_current_value`, with an `Rc` clone and drop) made it large. That case is now a cold function of its own. `SetterApply.under_local_value` takes 3.35 % fewer instructions in `dist`, and hello world `dist` `__text` is 6,016 bytes smaller.
 
 - **A Skia typeface keeps the glyph bounds of its runs** (#807, `ferroui-skia`): a glyph run measured the ink bounds of its glyphs through Skia's strike cache, one cache of the process under one lock, which the threads that draw a pipelined frame take for every text blob; in the declarative gauntlet of the framework comparison the UI thread waited for it in 12.5 % of its samples. A typeface now keeps the bounds its runs measured, by size (the last eight sizes that are used again, a bounded number of pages each), and asks Skia only for glyphs it has not measured, in one call. The bounds, and everything laid out from them, are the same. Creating the glyph runs of a line at a size used before takes 34 to 39 % fewer instructions.
 
@@ -169,9 +256,18 @@ All notable changes to FerroUI are recorded in this file. The format follows [Ke
 
 - **Emptied buffers give their storage back once a burst is over** (#836, `ferroui-base`, `ferroui-controls`): a buffer of the layout manager, the compositor, the renderer or the loaded queue of controls that a burst took beyond 4 MB is still given back to that limit at once; its holder then posts one job at the idle priority of the dispatcher, which takes the emptied buffers of the thread down to 64 kB and asks the allocator to give its free pages back to the system (`malloc_zone_pressure_relief` on Apple platforms, `malloc_trim` with the GNU C library, nothing elsewhere). The render thread does the same when no tick is pending. Nothing is registered, posted or asked of the allocator until a buffer goes beyond the limit, and a layout pass with nothing queued takes 16 % fewer instructions; a switch of the theme variant over 1,000 controls, a burst itself, takes 2.9 % more. `FERROUI_RELEASE_FREE_PAGES=0` turns the call to the allocator off. New in `ferroui_base::utilities`: `ReleaseAtRest`, `RESTING_BUFFER_BYTES`, `register_resting_buffers`, `rest_after_burst`, `release_resting_buffers`, `release_free_pages`.
 
-- **Tooling**: a pull request runs only the CI jobs its changed files need (`scripts/ci/changed_areas.py`, from the packages each job compiles; a last `CI result` job sums them up), while pushes to `main`, nightly runs and manual runs still run everything ([docs/ci.md](docs/ci.md)). The Performance workflow measures the declarative TodoMVC beside the hello worlds, prints the machine code of each executable, measures a baseline in a job of its own and keeps the unstripped executables as an artifact (#954). `scripts/generic_instances.py` counts the instances of generic functions by family in a link map or an unstripped binary ([docs/binary-size.md](docs/binary-size.md) section 5.6; #986).
+- **A check of declared web fonts on each platform and backend** (#1513, `tests/FerroUI.WebFonts.Platforms`, not published, part of #1205): a WOFF2 face, a variable face at weights 400 and 700 and a family whose first source is missing shape a text as Inter does, and a family that no style sheet declares gets no face. It passes with Skia and Vello on macOS, Linux and Windows, with Direct2D on Windows, and with Vello in headless Chrome, the iOS simulator and the Android emulator; Skia was not run in the browser, on iOS or on Android. CI runs it on macOS, Linux and Windows. The results are in [docs/porting/web-fonts.md](docs/porting/web-fonts.md), section 11.1.
+- **Tooling**: a pull request runs only the CI jobs its changed files need (`scripts/ci/changed_areas.py`, from the packages each job compiles; a last `CI result` job sums them up), while pushes to `main`, nightly runs and manual runs still run everything ([docs/ci.md](docs/ci.md)). The Performance workflow measures the declarative TodoMVC beside the hello worlds, prints the machine code of each executable, measures a baseline in a job of its own and keeps the unstripped executables as an artifact (#954). `scripts/generic_instances.py` counts the instances of generic functions by family in a link map or an unstripped binary ([docs/binary-size.md](docs/binary-size.md) section 5.6; #986). The macOS job of a full run frees disk space before the workspace tests (#1508). Two tests that failed now and then measure only their own work: the allocation count of the static view locator tests, whose tests now take turns, and the accent read by the Win32 settings tests (#1511, part of #996).
+
+- **Security: a masked `TextBox` keeps its text to itself** (#1317, `ferroui-base`, `ferroui-controls`, the platforms): the real text of a masked text box no longer reaches accessibility caches, input methods, the browser DOM, the primary selection or the context menu actions of a platform. `TextInputMethodClient::surrounding_text` returns a mask, `copy` and `cut` do nothing while the text is masked, and a secure entry turns the input method off on Win32 and composing input sources off on macOS. New public API: `ferroui_base::input::text_input::masked_surrounding_text`, and `FrnTextInputContentSecure` in the native interface.
 
 ### Fixed
+
+- The archive of the patched Skia binding gives every entry the commit's time, so two archives of one commit are identical (#1493, `scripts/release`).
+
+- The `ApplyStyling` benchmark checks the border thickness the theme style sets on a text box instead of a fixed value the Simple theme does not use, so the class runs in the gate again (#1494).
+
+- **Behavior change: `PinchEventArgs::angle_delta` follows its documentation** (#1234, `ferroui-base`): the value is the shortest signed turn in degrees, in the range (-180, 180], and positive for clockwise rotation. It had the opposite sign and jumped by nearly 360 degrees when a turn crossed the wrap of the angle. Code that negated the value to correct the sign should stop doing so.
 
 - **Dependency advisories**: the lock files take `rustix` 1.1.6 (RUSTSEC-2026-0486), `rustls-webpki` 0.103.16 (RUSTSEC-2026-0382), `webpki-roots` 1.0.10 (RUSTSEC-2026-0381), `libz-sys` 1.1.33 (RUSTSEC-2026-0418, RUSTSEC-2026-0544) and `tar` 0.4.46 (GHSA-3pv8-6f4r-ffg2).
 
@@ -196,9 +292,246 @@ All notable changes to FerroUI are recorded in this file. The format follows [Ke
 
 - **The camera preview on iOS is upright in every interface orientation** (`ferroui-media-camera-apple`): the preview showed the buffers in the orientation of the sensor, a quarter turn off in a portrait interface, and did not follow the interface when the device turned. Each frame now carries the rotation the presenter applies on the GPU, from the interface orientation and the mounting of the selected camera (on iOS 17 and later, the rotation coordinator of AVFoundation, read per frame); before iOS 17 the connection rotates the buffers, and a turn during a recording waits for its end. macOS is unchanged.
 
+- **A text block finds its typeface again when the fonts change** (#1504, `ferroui-base`, `ferroui-controls`, related to #1205): text blocks with the same typeface, size and foreground share their run properties, and the shared properties kept the glyph typeface of the fonts they were made with. A web font face that loaded or was deleted, a font collection added, removed or replaced, or a disposed font manager did not reach the text blocks that shared them. The shared properties are now let go when the glyph typeface generation changes, as the text layout cache already did, and disposing of a font manager advances the generation. Hello world `dist` grows by 164 bytes.
+- **A variable font on Direct2D is drawn at its instance** (#1514, `ferroui-direct2d`, related to #1205): the Direct2D typeface implements `IPlatformTypeface::with_variation_settings`, `variation_settings` and `variation_design` for every variable face, loaded from data or of the system (the axes of `fvar` only, as on Skia and Vello). A variable web font asked for at weight 700 was drawn at its default instance, with the advances of 400 and no simulated bold; it is drawn at 700 now. The optical size of a font with an `opsz` axis is applied on Direct2D too, with the same advances as on Skia and Vello.
+- **The Direct2D tests count their own pixel reads, and CI runs them** (#1518, `ferroui-direct2d`, part of #996): the canonical lock test compared the process-wide counters of pixel reads and uploads, which a test beside it could move; it failed in 12 of 50 parallel runs on Windows. Each read and upload of `bitmap.rs` now also counts for the calling thread in a counter of the tests only (an empty inline function in other builds), and the test compares its own counts. The Windows CI job runs the library tests of `ferroui-direct2d` (68 tests).
+- **The canvas of a page reports its frames to Vello's counters** (#1512, `ferroui-vello`): with `FERROUI_VELLO_PERF`, the WebGL2 target of a page ended no frame of the backend's counters, unlike the window, framebuffer, GL and Metal targets, so a page reported no frame.
+- **Recoercion of a property under an animation** (#1067, `ferroui-base`): for a property with a coercion callback, the base value under an animation is no longer given the coerced value of the animation, the input of the animation is no longer overwritten with the base input, and a recoercion that changes nothing raises no base value notification. Ending the animation now returns to the coerced local value.
+- **`FontIcon` and `SymbolIcon` in the Fluent and Simple themes** (#1318, fixes #1290): both controls rendered blank there; the themes have their control themes and the resource key `SymbolThemeFontFamily` (the symbol font is not bundled: off Windows an application supplies one).
+
 ### Migration
 
+#### Dock's model uses the framework's enumerations (#1280, decision 5)
+
 - **Dock's model uses the framework's `Orientation`, `SplitViewDisplayMode` and `SplitViewPanePlacement`; its `GridResizeDirection` and `WindowClosingEventArgs` are `DockGridResizeDirection` and `DockWindowClosingEventArgs`** (#1280, decision 5, `ferrodock-model`, `ferrodock-model-ferro`, `ferrodock-model-reactiveui`, `ferrodock-ferro`, `ferrodock-serializer-system-text-json-reactiveui`): `ferrodock_model::core::Orientation` is `ferroui_base::layout::Orientation`, and the split view enumerations are those of `ferroui_controls`, with the same members and numbers, so stored JSON layouts read as before. Code that matched on Dock's and the framework's type side by side, or implemented a trait for both, has one type now. Rename `GridResizeDirection` to `DockGridResizeDirection` and `WindowClosingEventArgs` (of `IFactory::window_closing`) to `DockWindowClosingEventArgs`, in Rust and in markup. `FerroDock.Model.Core` and `FerroDock.Model.Core.Events` are in the default XML namespace: `core:Orientation.Vertical` becomes `Orientation.Vertical`, and the model types need no prefix. `ferrodock-model` depends on `ferroui-base` and `ferroui-controls`.
+
+#### Errors are values, not panics (#971)
+
+- `IAnimator::apply` and `Animator::apply` return `Result<Option<Rc<dyn IDisposable>>, AnimationError>`.
+- `XamlIlRuntimeHelpers::deferred_transformation_factory_v1`, `_v2` and `_v3` return
+  `Result<Rc<DeferredContent>, XamlLoadError>`.
+- Removed; use the `try_` form, which returns the error: `deferred_transformation_factory_for`,
+  `StyleInclude::loaded`, `ResourceInclude::loaded`, `RelativeSourceExtension::provide_value`,
+  `OnFormFactorExtension::should_provide_option` (and that of `OnFormFactorExtensionOf<T>`),
+  `PropertyInfoAccessorFactory::create_ferro_property_accessor`, and the hidden `xaml_error_scope::throw`.
+- Behaviour: a failing `MarkupDelegate::invoke`, a failing XAML runtime member outside a load, and an
+  animation that an animator rejects in `Animation::apply` are errors on the dispatcher, fatal unless a
+  handler handles them. A run-time load returns the errors of its deferred content as `Err`.
+
+#### Property values implement `StyledValue` (#989)
+
+- The value type of a styled or attached property implements `StyledValue`. The types of the framework,
+  `Option`, handles, the standard types and enumerations declared with `ferro_markup_enum!` have it. A type
+  of an application declares `ferroui_base::styled_value!(Type);` (or `styled_enum!(Type { .. })`).
+- `FerroProperty::register*`, `StyledPropertyOptions`, `FerroObject::get_value`, `set_value`,
+  `set_value_with_priority`, `set_current_value`, `get_base_value`, `with_value`, `bind`, `bind_value`,
+  `Animator::Value` and `Transition<T>` require `T: StyledValue`. `FerroObject::try_set_value_typed` keeps
+  `T: PropertyValue`.
+- `IValueEntry::try_get_value` of a styled property fills an `Option` of the storage type (`T::Storage`).
+
+#### Converters are constructed, not written as unit structs (#1008)
+
+`BorderGapMaskConverter`, `EnumToBoolConverter`, `MenuScrollingVisibilityConverter`,
+`PlatformKeyGestureConverter`, `StringFormatConverter` and `TreeViewItemIndentConverter` of
+`ferroui_controls::converters` are `#[non_exhaustive]`.
+
+| Before | After |
+|---|---|
+| `BorderGapMaskConverter` | `BorderGapMaskConverter::new()` or `::default()` |
+| `EnumToBoolConverter` | `EnumToBoolConverter::new()` or `::default()` |
+| `PlatformKeyGestureConverter` | `PlatformKeyGestureConverter::new()` or `::default()` |
+| `StringFormatConverter` | `StringFormatConverter::new()` or `::default()` |
+| `MenuScrollingVisibilityConverter` | `MenuScrollingVisibilityConverter::instance()` or `::default()` |
+| `TreeViewItemIndentConverter` | `TreeViewItemIndentConverter::instance()` or `::default()` |
+
+A pattern on one of them outside the crate is written `BorderGapMaskConverter { .. }`. Markup is unchanged.
+
+#### Control themes and templates (#1112)
+
+An element of a template no longer receives the setters of its templated parent's control theme. A theme
+that relied on this sets the element with a nested style, `^ /template/ TypeName`. Themes whose target is a
+base class of an element in their own template can look different.
+
+#### Declarative typed forms (#1087, #1089, #1108, #1126)
+
+- `style` takes `impl IntoSelector` (#1087). Literals, `&String` and `String` work as before; a `&&str`
+  argument or `style` used as a `fn(&str)` value no longer compiles.
+- `GridDefinitions::row_definitions` and `column_definitions` take `impl IntoGridLengths` instead of `&str`
+  (#1089); text works as before. `row_definitions(text)` sets `GridDefinitionSizes` and no longer
+  `GridDefinitionsText::rows_property()` (likewise for columns): code that read the text back gets `None`.
+- `PropValue` has the new variants `Resource` (#1108), `TemplateValue` and `TemplateBinding`, and
+  `PropValue::Resource` the field `priority` (#1126): an exhaustive `match` needs arms.
+- `SourceReferences` (`ferroui-build-scan`) has two new public fields (#1108): a struct literal needs
+  `..Default::default()`.
+
+#### Code editor prerequisites (#1057)
+
+- `ferroui-native`: the inherent `raw_text_input_event` helper of the top-level is no longer public and
+  takes the origin of the text (keyboard or input method).
+
+#### Platforms and build
+
+- `ferroui-freedesktop` exposes the types of zbus 6 (#1030): `DBusHelper`, `DBusCallError::DBus`,
+  `with_connection`, `new_top_level` and the input method wrappers. `DBusHelper::with_object_server` takes
+  and returns `zbus::connection::Builder` without a `Result`. Depend on `zbus = "6"`; use `zbus::block_on`
+  in place of `zbus::blocking`.
+- Executables on macOS and iOS have no export trie (#1083). An application whose plug-ins resolve names
+  from its executable sets `executable-exports = true`.
+- A workspace member that names `ferroui-browser`, `ferroui-media-browser`, `ferroui-media-video-browser` or
+  `ferroui-media-camera-browser` with `workspace = true` asks for a backend (`skia` or `vello`) (#1226).
+  Published crates keep `skia` as their default.
+- A custom rendering backend implements `IDrawingContextImpl::draw_color`, a new required method (#1497).
+- Media on Linux (#1136): `LinuxVideoProvider::frames` and `LinuxCameraProvider::frames` are
+  `LinuxFrameSource`; `LinuxCameraProvider::new` and `LinuxFrameStream::new` take
+  `impl Into<LinuxFrameSource>`; `admitted_caps` takes `&LinuxFrameSource`. `NativeGlTextureImporter` of
+  `ferroui-media-linux` and of `ferroui-media-windows` (#1137) is the crate's own importer, which delegates
+  OpenGL frames.
+
+#### Values, coercion and masked text
+
+- `InvariantF64` writes numbers below 1e17 without an exponent, as the shortest round-trip format of .NET
+  does (#1067): `1e15` is written `1000000000000000` (was `1E+15`); `1e17` is still `1E+17`. This reaches
+  the text of `Point`, `Size`, `Rect`, `LtrbRect`, `Vector`, `Vector3D`, `Thickness`, `CornerRadius`,
+  `Matrix`, `RelativePoint`, `RelativeScalar`, `GridLength`, HSL and HSV colours, composition expression
+  values and the Media3D values. Parsing these texts is unchanged.
+- A property with a coercion callback returns to its coerced local value when an animation of it ends,
+  and raises no base value notification when a recoercion changes nothing (#1067, section "Fixed").
+- A masked `TextBox` (#1317): `TextInputMethodClient::surrounding_text` returns a mask, `TextBox::copy` and
+  `cut` do nothing while the text is masked, a revealed password is no longer published to the primary
+  selection, and a secure entry has no input method on Win32 and no composing input sources on macOS.
+
+#### Generated-code runtime and metadata models
+
+- `rt::method_delegate` takes a plain function and no longer accepts a closure that captures (#1091); the
+  XAML emitter never writes one.
+- `MarkupReferencesModel` has a new public field, `classes` (#1003), and `TypeModel` a new public field,
+  `not_created_on` (#1011): build them with `..Default::default()` or `TypeModel::new`.
+
+#### Public structs and enums with new members
+
+- `Scene3DChange` has a new variant, `Output` (#1114): an exhaustive `match` needs an arm.
+- `ferroui_livecharts::GeoMarker` has two new public fields (#1127) and `HitRegion` the field
+  `label_parts` (#1138): struct literals need `..Default::default()` or `..`.
+- `MarkupEvent` has new public fields (#1066): struct literals written outside the macros need them.
+- `ferroui_build::ShaderEffectGlsl` has two new public fields, `uniforms_size` and `uniform_offsets`
+  (#1133).
+- `WindowsFrameProducer` of `ferroui-media-windows` has a new variant, `SharedHandle` (#1137): an
+  exhaustive `match` needs an arm.
+- `ferroui_build::LibraryShaderEffect` has a new public field, `children` (#1167): code that builds the
+  struct by hand sets it.
+- The test-support table `ferroui_controls::testing::WINUI_ONLY_CONTROLS` no longer lists `FontIcon` and
+  `SymbolIcon` (#1318).
+
+#### C ABI and bindings
+
+The C ABI (`ferroui-capi`) and the generated bindings are not published to crates.io; these are changes against the previews.
+
+- The type and property IDs of the C ABI are assigned in sorted order, so a new class or property moves the
+  IDs after it and changes the API fingerprint (#1130, #1131, #1174, #1180, #1496, #1497, #1498): C clients
+  are rebuilt against the new header.
+- `ferroui-capi` built with `--no-default-features` leaves out the tables of types (#979); code that looks
+  classes up by name without the desktop platform builds with `--no-default-features --features type-tables`.
+- Bindings generated from this release call `ferro_selection_fingerprint()` in their start check (#981) and
+  need a library that exports it.
+- Osprey bindings: getters return plain values (#969), and the `Attr` union has a new variant `AttrBind`
+  (#972), which a `match` over `Attr` handles.
+
+### Performance and size
+
+Numbers as the pull requests report them (macOS on Apple silicon unless stated; sizes are stripped files).
+
+#### Binary size
+
+- Hello world (`samples/HelloWorld`, release) went from 20,529,288 bytes to 17,758,584 bytes through the
+  roots work of #612: class initialisation reached only through the class's own use (#1006, -579,464 bytes,
+  -2.8 %), interface casts of page transitions and converters registered by construction (#1008,
+  -1,385,976 bytes, -6.9 %), setter targets from `Setter.Value` (#1014, -102,640 bytes), state mappers
+  (#1016, -563,520 bytes, -3.1 %) and the tool tip service (#1017, -139,104 bytes).
+- The property store stack (#989, #1010, #1013, #1015): hello world -362 kB (-1.95 %), the WinUI Gallery
+  -1.08 MB (-1.89 %), the control catalog -1.40 MB (-1.85 %) at #1015.
+- Compiled markup shared helpers (#963): the code statements of the four themes -10.4 %; the control catalog
+  in `dist` 63.37 MB to 61.80 MB (-2.5 %).
+- Executables without an export trie (#1083): `hello-world` `dist` -64,432 bytes (-0.46 %).
+- A style written as text no longer keeps every control (#790): a declarative application 30.53 MB to
+  23.05 MB (-7.5 MB).
+- C ABI (#979, #981): a statically linked `hello_world.c` from 36.97 MB to 20.12 MB; a library made for one
+  application adds 0.04 MB to its program instead of 19.83 MB.
+- Rejected after measurement and recorded: every crate at `opt-level = "z"` (-50 % size, +29 % start-up,
+  #877); identical code folding beyond the defaults (#1001, docs/binary-size.md 5.6).
+
+#### Start-up and frames
+
+- Pipelines compiled on a thread pool and asked for from a record when the platform starts (#784, #789): the
+  first paint of a sampled first start from 814 ms to 259 ms, then to 137 ms. Shader libraries made ahead
+  for Metal ship with the crate (#794), so a first start on macOS does not wait for the shader compiler. iOS
+  devices and the simulator get their own tables, from the same 77 texts compiled with their SDKs, about
+  115 KB each, chosen by the build script for the kind of device (#959, #786); the first frame of a first
+  start on an iOS device is not measured yet.
+- Packed row tables of deferred theme resources (#878): start-up of `hello_window` 217 to 186 ms,
+  `themed_window` Simple 288 to 250 ms, Fluent 346 to 304 ms, the control catalog 636 to 614 ms (median of 9).
+- An inherited value is raised only where something can hear it (#863): `Propagation.theme_variant` -49.8 %,
+  `font_family` and `font_weight` -10.6 %, `switch_theme_variant` -9.7 %.
+- Size limits of an element made in measure and arrange (#751): panel measure and arrange of 1,000 children
+  -6.7 to -10.5 %.
+- A panel removes a lost child at its index (#781): 4,000 children 21.9 to 4.95 ms.
+- A property read is small enough to be inlined again in the `dist` build (#1506): the metadata lookup of a
+  default and the miss of the hot copies are out of line. Instructions per read on macOS, `dist`:
+  `unset_empty_store` -30 % and `local_value` -29 %, about the counts of 0.5.0 (34.4 and 38.4),
+  `attached_unset` -18 %, `inherited_held` -7 %; panel measure and arrange -15 to -21 %. Start-up is
+  not slower (the first frame of `hello_window` -1.18 %, the control catalog +0.55 % within its interval).
+- Graphite on the GPU (#1388 to #1391): frame boundaries and periodic cleanup, pipelined bands submitted at
+  the next frame start, unchanged bands skipped, and band workers that spin then park.
+- The C ABI frames cost what changed (#969): one changed text block of a 100-element frame 21.6 µs to
+  3.18 µs; a bound slot store (#972) 3.05 µs to 52.5 ns.
+- The Skia drawing context (#1382 to #1386): the transform is read back from the canvas only when it is
+  asked for after a restore, and the DPI post transform is inverted once; rounded rectangles are built on
+  the stack, equal corners without shadows use Skia's round rectangle call, and rounded clips without
+  rounding are rectangle clips; solid fills and undashed strokes set only the paint values that changed;
+  images, gradients, dashed strokes and the drawing context of a frame no longer allocate per draw or per
+  frame; a cached glyph run takes the lock of its text blob cache once instead of twice.
+- Vulkan (#1367, #1368, #1370): up to two frames in flight with no per-frame wait on the GPU and no command
+  buffer, fence or vector made per frame; barriers of the present path use the stages of their layouts, the
+  present waits for the acquired image at the transfer stage, and a frame of the swap chain's size and
+  format is copied instead of blitted; Skia on Vulkan keeps the window's wrapped surface across frames and
+  submits a frame once instead of twice.
+- WrapPanel arranges the items of a line in one loop again (#1501): `SizeChange.wrap` and
+  `Text.narrow_and_lay_out` are back at their earlier instruction counts (1,472,226 to 1,440,723 and
+  788,877 to 772,879 instructions an operation) after the `ItemsStretch` work of #1313.
+- Boxing an item of a source is short again (#1542): `ItemsSource::from_values` boxes each item through
+  `ValueTypes::try_cast`. Since #1499, that call made one out-of-line call per item with its own registry
+  access, about 60 instructions. Now one inline check inside the registry access that already happens
+  answers whether a value is its own untyped form, and only handles, nullable values and declared
+  reference views go out of line. `frames/list` build takes 14.6 % fewer instructions than before
+  (20,000 items) and `frames/rows` 13.9 % fewer (2,000 items), both below 0.5.0. Start-up is not slower.
+  Hello world grows by 2,304 bytes of `dist` `__text` (the stripped file unchanged) and 3,456 bytes of
+  `release` `__text`.
+
+#### Known trades
+
+Costs this release keeps for what it gains, measured on macOS (Apple M1).
+
+- **The shared type check of a boxed comparison** (#1102, the size work of #566): the comparison of two
+  boxed values calls one out-of-line type check shared by every value type, so that each typed copy is
+  small. Each comparison pays one call for it: `property_subsystem::BoxedCompare` `equal` 55.2 to 63.2
+  instructions an operation (+14.5 %), `different` 57.2 to 65.2, `different_type` 51.2 to 57.2,
+  `not_a_number` 57.2 to 65.2, `nullable` 62.2 to 70.2. An inline check for the common scalar types gave
+  the instructions back but grew hello world `dist` `__text` by 2,856 bytes and was not adopted (#1502).
+- **Element layers in power-of-two blocks** (#739, #1503): rarely used state of an element is kept behind one word, and the common elements fit the allocator's 1,024-byte block (#1503). Reads across 10,000 elements are as fast as in 0.5.0 or faster, and the start heap is 4.1 % smaller than before #1503. The boxes cost one pointer read more where an element raises `LayoutUpdated` or `EffectiveViewportChanged` (`LayoutListeners.layout_updated_idle` +5.8 % instructions, `effective_viewport_moved` +3.4 %, time equal), and one box more to free in teardown (`trees::Lifetime.clear` about +4 % instructions, less time). The release build of hello world has 21 kB more `__text`; the `dist` build has 1,856 bytes less.
+- **A local write in the `dist` build** (#1015): a write of a local value whose value does not change makes one call more in `dist` (`ControlWrite.local_unchanged` 180 to 186 instructions, +3.3 %; time 11.49 to 10.72 ns). The `release` build is 10 % faster. Inlining the frame path back gave the instructions back in `dist` but made template application 2 to 6 % slower in `release`, so it was not adopted.
+- **The GPU context before the window opens** (#789): the platform makes the render context when it
+  starts, so that the pipelines of the record compile while the application builds its first screen. The
+  "Window opened" line of `themed_window` comes about 3 % later than in 0.5.0 (Simple 207.4 to 212.7 ms,
+  +3.06 % [+1.64, +3.83]; Fluent +2.58 %; the median of 40 paired starts and its 95 % interval), and the
+  first frame is drawn at the same time as in 0.5.0 (Simple 249.1 to 249.3 ms, +0.57 % [-0.94, +0.97];
+  Fluent +0.24 % [-2.93, +1.89]).
+
+### Known limitations
+
+- **Vello stays optional.** Skia is the default backend; Vello is experimental ([docs/porting/vello-backend.md](docs/porting/vello-backend.md)).
+- **The native renderers are experimental.** `ferroui-quartz` and `ferroui-direct2d` are opt-in backends ([docs/porting/quartz-prototype.md](docs/porting/quartz-prototype.md), [docs/porting/windows-native-renderer.md](docs/porting/windows-native-renderer.md)).
+- **Portable media is an initial implementation**; the verification of each platform and the outstanding native work are recorded in [docs/media/README.md](docs/media/README.md).
+- **3D** is at the steps of #608 that [docs/porting/media3d.md](docs/porting/media3d.md) records as done; the ProGPU mapping and browser WebGPU are not in this release. Vello on WebGL2 draws 3D scenes on the GPU with the GL executor (#1134); the route is compiled for the browser in CI and has not yet been run in a browser.
+- **The C ABI is not published.** `ferroui-capi` and the generated bindings are built from the repository ([docs/c-abi.md](docs/c-abi.md)).
 
 ## [0.5.0] - 2026-11-14
 
@@ -1137,7 +1470,8 @@ The preview makes the framework available as crates so that it can be tried outs
 - **Documentation.** The API documentation is the documentation comments carried over by the port; there are no guides beyond the README and the documents under `docs/`. Not every crate is expected to build on docs.rs (see `docs/release.md`).
 - **Tests of the published crates.** The packages hold the sources of the tests but not the test fonts and images of the Skia backend; the test suites are run from the repository.
 
-[Unreleased]: https://github.com/wieslawsoltes/FerroUI/compare/v0.5.0...main
+[Unreleased]: https://github.com/wieslawsoltes/FerroUI/compare/v0.6.0...main
+[0.6.0]: https://github.com/wieslawsoltes/FerroUI/releases/tag/v0.6.0
 [0.5.0]: https://github.com/wieslawsoltes/FerroUI/releases/tag/v0.5.0
 [0.4.0]: https://github.com/wieslawsoltes/FerroUI/releases/tag/v0.4.0
 [0.4.0-preview.1]: https://github.com/wieslawsoltes/FerroUI/releases/tag/v0.4.0-preview.1

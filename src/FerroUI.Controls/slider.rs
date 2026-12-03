@@ -11,13 +11,13 @@ use ferroui_base::input::{
 use ferroui_base::interactivity::{InteractiveImpl, RoutingStrategies};
 use ferroui_base::layout::{LayoutableImpl, Orientation};
 use ferroui_base::reactive::Subscription;
-use ferroui_base::utilities::MathUtilities;
+use ferroui_base::utilities::{MathUtilities, OptionCell};
 use ferroui_base::{
     ferro_class, ferro_impl_classes, ferro_property, instantiate, FerroObjectImpl, FerroObjectImplExt, FerroProperty,
     FerroPropertyChangedEventArgs, Ref, StaticType, StyledElementImpl, StyledProperty, StyledPropertyMetadata, Visual,
     VisualImpl,
 };
-use std::cell::{Cell, RefCell};
+use std::cell::Cell;
 
 const PC_VERTICAL: &str = ":vertical";
 const PC_HORIZONTAL: &str = ":horizontal";
@@ -42,6 +42,17 @@ pub enum TickPlacement {
     Outside = 3,
 }
 
+/// What the thumb of a [`Slider`] stops at (WinUI `SliderSnapsTo`).
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Hash)]
+#[repr(i32)]
+pub enum SliderSnapsTo {
+    /// The multiples of [`Slider::step_frequency`] from the minimum.
+    #[default]
+    StepValues = 0,
+    /// The tick marks.
+    Ticks = 1,
+}
+
 /// A control that lets the user select from a range of values by moving a
 /// thumb control along a track.
 #[repr(C)]
@@ -50,14 +61,14 @@ pub struct Slider {
     // Slider required parts
     is_dragging: Cell<bool>,
     is_focus_engaged: Cell<bool>,
-    track: RefCell<Option<Ref<Track>>>,
-    decrease_button: RefCell<Option<Ref<Button>>>,
-    increase_button: RefCell<Option<Ref<Button>>>,
-    decrease_button_press_dispose: RefCell<Option<Subscription>>,
-    decrease_button_release_dispose: RefCell<Option<Subscription>>,
-    increase_button_subscription: RefCell<Option<Subscription>>,
-    increase_button_release_dispose: RefCell<Option<Subscription>>,
-    pointer_moved_dispose: RefCell<Option<Subscription>>,
+    // Not upstream (docs/porting/desktop-performance.md, section 9.107): the parts are read by
+    // cloning and written whole, so they are cells without a borrow flag, and the subscriptions
+    // of the template (to the buttons and to the moves of the pointer) are one list, made when
+    // the template is applied: five cells of them were 160 bytes of every slider.
+    track: OptionCell<Ref<Track>>,
+    decrease_button: OptionCell<Ref<Button>>,
+    increase_button: OptionCell<Ref<Button>>,
+    template_subscriptions: OptionCell<Box<[Subscription]>>,
 }
 
 ferro_class! {
@@ -66,6 +77,16 @@ ferro_class! {
         fn on_thumb_drag_started(this, e: &VectorEventArgs);
         /// Called when the user stops dragging the thumb.
         fn on_thumb_drag_completed(this, e: &VectorEventArgs);
+        /// Called for a thumb delta before the slider's instance handlers.
+        /// The default slider uses absolute pointer motion; its delta policy is empty.
+        fn on_thumb_drag_delta(this, e: &VectorEventArgs);
+        /// Applies keyboard increments. The default preserves native tick behavior.
+        fn move_to_next_tick(this, direction: f64);
+        /// Applies tick snapping. The default preserves the native grid and tie policy.
+        fn snap_to_tick(this, value: f64) -> f64;
+        /// Applies track/drag input using the original routed arguments.
+        /// Adapters can use precise coordinates; the default retains legacy pixel reads.
+        fn move_to_pointer(this, e: &PointerEventArgs);
     }
 }
 ferroui_base::ferro_class_info!(Slider { new: Slider::new });
@@ -97,21 +118,16 @@ impl TemplatedControlImpl for Slider {
     fn on_apply_template(this: &Self, e: &TemplateAppliedEventArgs) {
         Self::parent_on_apply_template(this, e);
 
-        for slot in [
-            &this.decrease_button_press_dispose,
-            &this.decrease_button_release_dispose,
-            &this.increase_button_subscription,
-            &this.increase_button_release_dispose,
-            &this.pointer_moved_dispose,
-        ] {
-            let previous = slot.borrow_mut().take();
-            if let Some(previous) = previous {
-                previous.dispose();
-            }
+        let previous = this.template_subscriptions.take();
+        for previous in previous.into_iter().flat_map(|previous| previous.into_vec()) {
+            previous.dispose();
         }
+        // In the order of the five cells they replace: the presses and releases of the decrease
+        // button, those of the increase button, then the moves of the pointer.
+        let mut subscriptions = Vec::new();
 
         let track = e.name_scope().find_as::<Track>("PART_Track");
-        *this.track.borrow_mut() = track.clone();
+        this.track.set(track.clone());
 
         let weak = this.to_ref().downgrade();
 
@@ -120,8 +136,8 @@ impl TemplatedControlImpl for Slider {
 
             let decrease_button = e.name_scope().find_as::<Button>("PART_DecreaseButton");
             let increase_button = e.name_scope().find_as::<Button>("PART_IncreaseButton");
-            *this.decrease_button.borrow_mut() = decrease_button.clone();
-            *this.increase_button.borrow_mut() = increase_button.clone();
+            this.decrease_button.set(decrease_button.clone());
+            this.increase_button.set(increase_button.clone());
 
             let subscribe = |button: &Button| {
                 let pressed_weak = weak.clone();
@@ -151,14 +167,12 @@ impl TemplatedControlImpl for Slider {
 
             if let Some(decrease_button) = &decrease_button {
                 let (press, release) = subscribe(decrease_button);
-                *this.decrease_button_press_dispose.borrow_mut() = Some(press);
-                *this.decrease_button_release_dispose.borrow_mut() = Some(release);
+                subscriptions.extend([press, release]);
             }
 
             if let Some(increase_button) = &increase_button {
                 let (press, release) = subscribe(increase_button);
-                *this.increase_button_subscription.borrow_mut() = Some(press);
-                *this.increase_button_release_dispose.borrow_mut() = Some(release);
+                subscriptions.extend([press, release]);
             }
         }
 
@@ -172,7 +186,8 @@ impl TemplatedControlImpl for Slider {
             RoutingStrategies::TUNNEL,
             false,
         );
-        *this.pointer_moved_dispose.borrow_mut() = Some(pointer_moved);
+        subscriptions.push(pointer_moved);
+        this.template_subscriptions.set(Some(subscriptions.into_boxed_slice()));
     }
 }
 
@@ -242,6 +257,20 @@ impl InputElementImpl for Slider {
 }
 
 impl SliderImpl for Slider {
+    fn on_thumb_drag_delta(_this: &Self, _e: &VectorEventArgs) {}
+
+    fn move_to_next_tick(this: &Self, direction: f64) {
+        this.move_to_next_tick_core(direction);
+    }
+
+    fn snap_to_tick(this: &Self, value: f64) -> f64 {
+        this.snap_to_tick_core(value)
+    }
+
+    fn move_to_pointer(this: &Self, e: &PointerEventArgs) {
+        this.move_to_point(e.get_current_point(this.track_visual().as_deref()));
+    }
+
     fn on_thumb_drag_started(this: &Self, _e: &VectorEventArgs) {
         this.is_dragging.set(true);
     }
@@ -287,6 +316,20 @@ ferroui_base::ferro_properties! { impl Slider {
     );
 
     ferro_property!(
+        /// Defines the `StepFrequency` property.
+        pub fn step_frequency_property() -> StyledProperty<f64> {
+            FerroProperty::register::<Slider, _>("StepFrequency", 0.0)
+        }
+    );
+
+    ferro_property!(
+        /// Defines the `SnapsTo` property.
+        pub fn snaps_to_property() -> StyledProperty<SliderSnapsTo> {
+            FerroProperty::register::<Slider, _>("SnapsTo", SliderSnapsTo::StepValues)
+        }
+    );
+
+    ferro_property!(
         /// Defines the `TickFrequency` property.
         pub fn tick_frequency_property() -> StyledProperty<f64> {
             FerroProperty::register::<Slider, _>("TickFrequency", 0.0)
@@ -319,6 +362,11 @@ impl Slider {
             RoutingStrategies::BUBBLE,
             false,
         ).detach();
+        Thumb::drag_delta_event().add_class_handler_with::<Slider>(
+            |x, e| x.on_thumb_drag_delta(e),
+            RoutingStrategies::BUBBLE,
+            false,
+        ).detach();
         Thumb::drag_completed_event().add_class_handler_with::<Slider>(
             |x, e| x.on_thumb_drag_completed(e),
             RoutingStrategies::BUBBLE,
@@ -337,14 +385,10 @@ impl Slider {
             base: RangeBase::construct(),
             is_dragging: Cell::new(false),
             is_focus_engaged: Cell::new(false),
-            track: RefCell::new(None),
-            decrease_button: RefCell::new(None),
-            increase_button: RefCell::new(None),
-            decrease_button_press_dispose: RefCell::new(None),
-            decrease_button_release_dispose: RefCell::new(None),
-            increase_button_subscription: RefCell::new(None),
-            increase_button_release_dispose: RefCell::new(None),
-            pointer_moved_dispose: RefCell::new(None),
+            track: OptionCell::new(),
+            decrease_button: OptionCell::new(),
+            increase_button: OptionCell::new(),
+            template_subscriptions: OptionCell::new(),
         }
     }
 
@@ -393,6 +437,37 @@ impl Slider {
         self.set_value(Self::is_snap_to_tick_enabled_property(), value)
     }
 
+    /// The interval of the values the thumb stops at when [`snaps_to`](Self::snaps_to) is
+    /// `StepValues`, counted from the minimum. `0`, the default, is no steps (WinUI's default is
+    /// 1: a slider of FerroUI does not snap unless it is asked to).
+    pub fn step_frequency(&self) -> f64 {
+        self.get_value(Self::step_frequency_property())
+    }
+
+    pub fn set_step_frequency(&self, value: f64) {
+        self.set_value(Self::step_frequency_property(), value)
+    }
+
+    /// What the thumb stops at: the step values or the tick marks.
+    pub fn snaps_to(&self) -> SliderSnapsTo {
+        self.get_value(Self::snaps_to_property())
+    }
+
+    pub fn set_snaps_to(&self, value: SliderSnapsTo) {
+        self.set_value(Self::snaps_to_property(), value)
+    }
+
+    /// Whether the thumb stops at the tick marks.
+    fn snaps_to_ticks(&self) -> bool {
+        self.is_snap_to_tick_enabled() || self.snaps_to() == SliderSnapsTo::Ticks
+    }
+
+    /// The step of the values the thumb stops at, when it stops at step values.
+    fn step_interval(&self) -> Option<f64> {
+        let step = self.step_frequency();
+        (!self.snaps_to_ticks() && step.is_finite() && MathUtilities::greater_than(step, 0.0)).then_some(step)
+    }
+
     /// The interval between tick marks.
     pub fn tick_frequency(&self) -> f64 {
         self.get_value(Self::tick_frequency_property())
@@ -418,11 +493,11 @@ impl Slider {
 
     /// The track part of the slider.
     pub fn track(&self) -> Option<Ref<Track>> {
-        self.track.borrow().clone()
+        self.track.get()
     }
 
 
-    fn move_to_next_tick(&self, direction: f64) {
+    fn move_to_next_tick_core(&self, direction: f64) {
         if direction == 0.0 {
             return;
         }
@@ -445,8 +520,9 @@ impl Slider {
             // Stop if searching down if already at Min.
             && !(!greater_than && (value - minimum).abs() < TOLERANCE)
         {
-            let ticks = self.ticks().filter(|ticks| ticks.count() > 0);
-            let tick_frequency = self.tick_frequency();
+            let step = self.step_interval();
+            let ticks = self.ticks().filter(|ticks| step.is_none() && ticks.count() > 0);
+            let tick_frequency = step.unwrap_or_else(|| self.tick_frequency());
 
             // If the ticks collection is available, use it. Note that the
             // ticks may be unsorted.
@@ -485,7 +561,7 @@ impl Slider {
     }
 
     fn track_visual(&self) -> Option<Ref<Visual>> {
-        self.track.borrow().clone().map(Ref::upcast)
+        self.track.get().map(Ref::upcast)
     }
 
     fn track_moved(&self, e: &PointerEventArgs) {
@@ -495,7 +571,7 @@ impl Slider {
         }
 
         if self.is_dragging.get() {
-            self.move_to_point(e.get_current_point(self.track_visual().as_deref()));
+            self.move_to_pointer(e);
         }
     }
 
@@ -505,13 +581,13 @@ impl Slider {
 
     fn track_pressed(&self, e: &PointerPressedEventArgs) {
         if e.get_current_point(Some(self)).properties.is_left_button_pressed {
-            self.move_to_point(e.get_current_point(self.track_visual().as_deref()));
+            self.move_to_pointer(e);
             self.is_dragging.set(true);
         }
     }
 
     fn move_to_point(&self, pos_on_track: PointerPoint) {
-        let Some(track) = self.track.borrow().clone() else {
+        let Some(track) = self.track.get() else {
             return;
         };
 
@@ -530,13 +606,20 @@ impl Slider {
 
         self.set_current_value(
             RangeBase::value_property(),
-            if self.is_snap_to_tick_enabled() { self.snap_to_tick(final_value) } else { final_value },
+            self.snap_to_tick(final_value),
         );
     }
 
     /// Snaps the input value to the closest tick.
-    fn snap_to_tick(&self, mut value: f64) -> f64 {
-        if self.is_snap_to_tick_enabled() {
+    fn snap_to_tick_core(&self, mut value: f64) -> f64 {
+        if let Some(step) = self.step_interval() {
+            let (minimum, maximum) = (self.minimum(), self.maximum());
+            let previous = minimum + ((value - minimum) / step).floor() * step;
+            let next = f64::min(maximum, previous + step);
+            return if MathUtilities::greater_than_or_close(value, (previous + next) * 0.5) { next } else { previous };
+        }
+
+        if self.snaps_to_ticks() {
             let mut previous = self.minimum();
             let mut next = self.maximum();
 

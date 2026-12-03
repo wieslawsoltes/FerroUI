@@ -128,7 +128,7 @@ pub fn register_types() {
             (TrackingModeMetadata::MARKUP, "::ferrodock_model_ferro::TrackingModeMetadata", false),
         ]);
     }
-    MarkupType::register_table(&[
+    MarkupType::register_all(&[
         DockCapabilityValueSourceMetadata::MARKUP,
         DockTrackingChangeReasonMetadata::MARKUP,
         AlignmentMetadata::MARKUP,

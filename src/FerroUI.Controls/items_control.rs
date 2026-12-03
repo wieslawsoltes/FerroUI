@@ -45,9 +45,17 @@ pub struct ItemsControl {
     item_container_generator: OnceCell<Rc<ItemContainerGenerator>>,
     child_index_changed: Rc<ChildIndexChangedHandlers>,
     child_index_provider: OnceCell<Rc<ItemsControlChildIndexProvider>>,
-    display_member_item_template: RefCell<Option<Rc<dyn IDataTemplate>>>,
+    // Not upstream (docs/porting/desktop-performance.md, section 9.107): in a box of its own, so
+    // that the item controls built on this class fit a block of 1,024 bytes.
+    extras: Box<ItemsControlExtras>,
     items_presenter: RefCell<Option<Ref<ItemsPresenter>>>,
     presenter: RefCell<Option<Ref<ItemsPresenter>>>,
+}
+
+/// What an items control keeps beside its items, its generator and its presenter: the template of a
+/// display member path, the container events and the focus wrapping (`ItemsControl::extras`).
+struct ItemsControlExtras {
+    display_member_item_template: RefCell<Option<Rc<dyn IDataTemplate>>>,
     wrap_focus: Cell<bool>,
     preparing_container: HandlerList<dyn Fn(&ContainerPreparedEventArgs)>,
     container_prepared: HandlerList<dyn Fn(&ContainerPreparedEventArgs)>,
@@ -138,7 +146,7 @@ impl FerroObjectImpl for ItemsControl {
             if change.get_new_value::<Option<AssignedBinding>>().is_some() && this.item_template().is_some() {
                 panic!("Cannot set both DisplayMemberBinding and ItemTemplate.");
             }
-            *this.display_member_item_template.borrow_mut() = None;
+            *this.extras.display_member_item_template.borrow_mut() = None;
             this.refresh_containers();
         }
     }
@@ -422,19 +430,21 @@ impl ItemsControl {
     pub fn construct() -> Self {
         Self {
             base: TemplatedControl::construct(),
+            extras: Box::new(ItemsControlExtras {
+                display_member_item_template: RefCell::new(None),
+                wrap_focus: Cell::new(false),
+                preparing_container: HandlerList::new(),
+                container_prepared: HandlerList::new(),
+                container_index_changed: HandlerList::new(),
+                container_clearing: HandlerList::new(),
+            }),
             items: ItemCollection::new(),
             item_count: Cell::new(0),
             item_container_generator: OnceCell::new(),
             child_index_changed: Rc::new(HandlerList::new()),
             child_index_provider: OnceCell::new(),
-            display_member_item_template: RefCell::new(None),
             items_presenter: RefCell::new(None),
             presenter: RefCell::new(None),
-            wrap_focus: Cell::new(false),
-            preparing_container: HandlerList::new(),
-            container_prepared: HandlerList::new(),
-            container_index_changed: HandlerList::new(),
-            container_clearing: HandlerList::new(),
         }
     }
 
@@ -552,11 +562,11 @@ impl ItemsControl {
     /// Whether directional navigation wraps around at the first and last
     /// items.
     pub fn wrap_focus(&self) -> bool {
-        self.wrap_focus.get()
+        self.extras.wrap_focus.get()
     }
 
     pub fn set_wrap_focus(&self, value: bool) {
-        self.wrap_focus.set(value)
+        self.extras.wrap_focus.set(value)
     }
 
     /// Occurs immediately before a container is prepared for use.
@@ -567,11 +577,11 @@ impl ItemsControl {
     /// Dropping the returned guard removes the handler; [`Subscription::detach`] keeps it for the
     /// life of the control.
     pub fn preparing_container(&self, handler: impl Fn(&ContainerPreparedEventArgs) + 'static) -> Subscription {
-        let token = self.preparing_container.add(Rc::new(handler));
+        let token = self.extras.preparing_container.add(Rc::new(handler));
         let weak = self.to_ref().downgrade();
         Subscription::new(Disposable::create(move || {
             if let Some(this) = weak.upgrade() {
-                this.preparing_container.remove(token);
+                this.extras.preparing_container.remove(token);
             }
         }))
     }
@@ -584,11 +594,11 @@ impl ItemsControl {
     /// Dropping the returned guard removes the handler; [`Subscription::detach`] keeps it for the
     /// life of the control.
     pub fn container_prepared(&self, handler: impl Fn(&ContainerPreparedEventArgs) + 'static) -> Subscription {
-        let token = self.container_prepared.add(Rc::new(handler));
+        let token = self.extras.container_prepared.add(Rc::new(handler));
         let weak = self.to_ref().downgrade();
         Subscription::new(Disposable::create(move || {
             if let Some(this) = weak.upgrade() {
-                this.container_prepared.remove(token);
+                this.extras.container_prepared.remove(token);
             }
         }))
     }
@@ -607,11 +617,11 @@ impl ItemsControl {
         &self,
         handler: impl Fn(&ContainerIndexChangedEventArgs) + 'static,
     ) -> Subscription {
-        let token = self.container_index_changed.add(Rc::new(handler));
+        let token = self.extras.container_index_changed.add(Rc::new(handler));
         let weak = self.to_ref().downgrade();
         Subscription::new(Disposable::create(move || {
             if let Some(this) = weak.upgrade() {
-                this.container_index_changed.remove(token);
+                this.extras.container_index_changed.remove(token);
             }
         }))
     }
@@ -625,11 +635,11 @@ impl ItemsControl {
     /// Dropping the returned guard removes the handler; [`Subscription::detach`] keeps it for the
     /// life of the control.
     pub fn container_clearing(&self, handler: impl Fn(&ContainerClearingEventArgs) + 'static) -> Subscription {
-        let token = self.container_clearing.add(Rc::new(handler));
+        let token = self.extras.container_clearing.add(Rc::new(handler));
         let weak = self.to_ref().downgrade();
         Subscription::new(Disposable::create(move || {
             if let Some(this) = weak.upgrade() {
-                this.container_clearing.remove(token);
+                this.extras.container_clearing.remove(token);
             }
         }))
     }
@@ -769,9 +779,9 @@ impl ItemsControl {
     }
 
     pub(crate) fn prepare_item_container(&self, container: &Ref<Control>, item: &Option<BoxedValue>, index: i32) {
-        if !self.preparing_container.is_empty() {
+        if !self.extras.preparing_container.is_empty() {
             let e = ContainerPreparedEventArgs::new(container.clone(), index);
-            for (_, handler) in self.preparing_container.snapshot().iter() {
+            for (_, handler) in self.extras.preparing_container.snapshot().iter() {
                 handler(&e);
             }
         }
@@ -814,9 +824,9 @@ impl ItemsControl {
         if !self.child_index_changed.is_empty() {
             self.raise_child_index_changed(&ChildIndexChangedEventArgs::new(container.clone().upcast(), index));
         }
-        if !self.container_prepared.is_empty() {
+        if !self.extras.container_prepared.is_empty() {
             let e = ContainerPreparedEventArgs::new(container.clone(), index);
-            for (_, handler) in self.container_prepared.snapshot().iter() {
+            for (_, handler) in self.extras.container_prepared.snapshot().iter() {
                 handler(&e);
             }
         }
@@ -827,9 +837,9 @@ impl ItemsControl {
         if !self.child_index_changed.is_empty() {
             self.raise_child_index_changed(&ChildIndexChangedEventArgs::new(container.clone().upcast(), new_index));
         }
-        if !self.container_index_changed.is_empty() {
+        if !self.extras.container_index_changed.is_empty() {
             let e = ContainerIndexChangedEventArgs::new(container.clone(), old_index, new_index);
-            for (_, handler) in self.container_index_changed.snapshot().iter() {
+            for (_, handler) in self.extras.container_index_changed.snapshot().iter() {
                 handler(&e);
             }
         }
@@ -837,9 +847,9 @@ impl ItemsControl {
 
     pub(crate) fn clear_item_container(&self, container: &Ref<Control>) {
         self.clear_container_for_item_override(container);
-        if !self.container_clearing.is_empty() {
+        if !self.extras.container_clearing.is_empty() {
             let e = ContainerClearingEventArgs::new(container.clone());
-            for (_, handler) in self.container_clearing.snapshot().iter() {
+            for (_, handler) in self.extras.container_clearing.snapshot().iter() {
                 handler(&e);
             }
         }
@@ -889,7 +899,7 @@ impl ItemsControl {
             return Some(item_template);
         }
 
-        if self.display_member_item_template.borrow().is_none() {
+        if self.extras.display_member_item_template.borrow().is_none() {
             if let Some(binding) = self.display_member_binding() {
                 let template: Rc<dyn IDataTemplate> = FuncDataTemplate::new(
                     |_| true,
@@ -900,11 +910,11 @@ impl ItemsControl {
                     },
                     false,
                 );
-                *self.display_member_item_template.borrow_mut() = Some(template);
+                *self.extras.display_member_item_template.borrow_mut() = Some(template);
             }
         }
 
-        self.display_member_item_template.borrow().clone()
+        self.extras.display_member_item_template.borrow().clone()
     }
 
     fn update_pseudo_classes(&self) {
