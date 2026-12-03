@@ -856,7 +856,6 @@ impl ProGpuDrawingContext {
     }
 
     #[cfg(target_os = "macos")]
-    #[cfg(test)]
     pub(crate) fn with_band_clear(mut self) -> Self {
         self.defer_frame_clear_to_scene = true;
         self
@@ -3202,13 +3201,32 @@ impl IDrawingContextImpl for ProGpuDrawingContext {
     fn push_layer(&mut self, bounds: Rect) {
         // Keep the isolated layer's allocation extent unbounded so nested Hard-border blur effects
         // (e.g. `AcrylicBrush`) can allocate their inflated halo (`wide = rect.inflate(reach)`),
-        // while clipping the layer's composite output to `bounds` via `COMPOSITE_STATE`.
+        // while clipping the layer's composite output to `bounds` (and any active clip region)
+        // via `COMPOSITE_STATE` / `mask_resource_index`.
         self.has_effects = true;
         let target = transform_bounds(bounds, &self.current.transform);
-        let clip = match self.current.clip_rect {
+        let mut clip = match self.current.clip_rect {
             Some(current) => intersect(current, target),
             None => target,
         };
+        let mut mask_resource_index = NO_INDEX;
+        if let Some(rects) = self.clip_region.clone() {
+            match self.region_hits(clip) {
+                RegionHits::Empty => {
+                    clip = Rect::new(0.0, 0.0, 0.0, 0.0);
+                }
+                RegionHits::Single(r) => {
+                    clip = intersect(clip, r);
+                }
+                RegionHits::Many(hits) => {
+                    if let Some(mask) = self.region_vector_mask(&hits) {
+                        mask_resource_index = mask;
+                    } else if let Some(mask) = self.region_vector_mask(&rects) {
+                        mask_resource_index = mask;
+                    }
+                }
+            }
+        }
         let mut flags = PROGPU_NATIVE_SCENE_LAYER_FORCE_ISOLATION as u32;
         let mut reserved0 = 0u32;
         let clip = Rect::new(clip.x, clip.y, clip.width.max(0.0), clip.height.max(0.0));
@@ -3229,7 +3247,7 @@ impl IDrawingContextImpl for ProGpuDrawingContext {
             bounds: progpu_native_image_rect { x: 0.0, y: 0.0, width: 0.0, height: 0.0 },
             opacity: 1.0,
             blend_mode: PROGPU_NATIVE_BLEND_SRC_OVER as u32,
-            mask_resource_index: NO_INDEX,
+            mask_resource_index,
             effect_resource_index: NO_INDEX,
             content_revision: 0,
             composite_revision: 0,
