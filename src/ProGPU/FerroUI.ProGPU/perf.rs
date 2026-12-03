@@ -10,7 +10,10 @@
 //! With the counts on, every frame asks the engine for the times of its stages, which costs the
 //! engine a few clock readings a frame; with them off nothing here runs but one load of a flag.
 
-use progpu_native_sys::progpu::{progpu_native_layer_metrics, progpu_native_scene_frame_metrics, progpu_native_scene_metrics};
+use progpu_native_sys::progpu::{
+    progpu_native_frame_counters, progpu_native_layer_metrics, progpu_native_scene_frame_metrics,
+    progpu_native_scene_metrics,
+};
 use std::sync::{Mutex, OnceLock};
 use std::time::Duration;
 
@@ -53,6 +56,12 @@ struct Totals {
     /// and the textures they allocated.
     layer_passes: [u64; 5],
     layer_allocations: u64,
+    /// Host-readable engine frame counters (`progpu_native_engine_read_frame_counters`, #478-#481).
+    pipelines_created: u64,
+    shader_modules_created: u64,
+    pipeline_create_ns: u64,
+    prewarm_waits: u64,
+    prewarm_wait_ns: u64,
 }
 
 impl Totals {
@@ -87,6 +96,11 @@ impl Totals {
             fragment_counts: [0; 6],
             layer_passes: [0; 5],
             layer_allocations: 0,
+            pipelines_created: 0,
+            shader_modules_created: 0,
+            pipeline_create_ns: 0,
+            prewarm_waits: 0,
+            prewarm_wait_ns: 0,
         }
     }
 }
@@ -193,6 +207,19 @@ pub(crate) fn layers(metrics: &progpu_native_layer_metrics) {
     totals.layer_allocations += u64::from(metrics.allocation_count + metrics.effect_allocation_count + metrics.blend_source_allocation_count);
 }
 
+/// Counts host-readable engine frame counters (`progpu_native_engine_read_frame_counters`, #478-#481).
+pub(crate) fn frame_counters(counters: &progpu_native_frame_counters) {
+    if !enabled() {
+        return;
+    }
+    let mut totals = TOTALS.lock().unwrap_or_else(|poisoned| poisoned.into_inner());
+    totals.pipelines_created += counters.render_pipelines_created + counters.compute_pipelines_created;
+    totals.shader_modules_created += counters.shader_modules_created;
+    totals.pipeline_create_ns += counters.pipeline_create_nanoseconds;
+    totals.prewarm_waits += counters.prewarm_waits;
+    totals.prewarm_wait_ns += counters.prewarm_wait_nanoseconds;
+}
+
 /// Counts a frame of a window and, at the chosen number of frames, writes the means of a frame
 /// and starts the sums again.
 pub(crate) fn window_frame() {
@@ -211,7 +238,8 @@ pub(crate) fn window_frame() {
          update {:.2} ms, render {:.2} ms (preflight {:.2}, resources {:.2}, encode {:.2}, flush {:.2}, finalize {:.2}); \
          group frames {:.2} (apart {:.2}), groups {:.0}, added {:.1}, removed {:.1}, moved {:.1}, content {:.0} kB, submit {:.2} ms; \
          fragments drawn {:.0}, refused here {:.0}, refused key {:.0}, not started {:.0}, started {:.0}, kept {:.0}; \
-         layer passes: content {:.1}, composite {:.1}, clip {:.1}, effect {:.1}, blend source {:.1}; layer textures allocated {:.1}",
+         layer passes: content {:.1}, composite {:.1}, clip {:.1}, effect {:.1}, blend source {:.1}; layer textures allocated {:.1}; \
+         pipelines created {} ({:.2} ms), modules created {}, prewarm waits {} ({:.2} ms)",
         totals.frames,
         mean(totals.scenes),
         mean(totals.commands),
@@ -250,6 +278,11 @@ pub(crate) fn window_frame() {
         mean(totals.layer_passes[3]),
         mean(totals.layer_passes[4]),
         mean(totals.layer_allocations),
+        totals.pipelines_created,
+        totals.pipeline_create_ns as f64 / 1.0e6,
+        totals.shader_modules_created,
+        totals.prewarm_waits,
+        totals.prewarm_wait_ns as f64 / 1.0e6,
     );
     *totals = Totals::new();
 }

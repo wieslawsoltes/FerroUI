@@ -193,6 +193,9 @@ impl Recording {
             if let Some(layers) = engine.layer_metrics() {
                 crate::perf::layers(&layers);
             }
+            if let Some(counters) = engine.read_frame_counters() {
+                crate::perf::frame_counters(&counters);
+            }
         }
         Ok(())
     }

@@ -681,9 +681,113 @@ impl ProGpuEngine {
         // SAFETY: the options are borrowed for the call; the handles are those of the device.
         let status = unsafe { progpu_native_dawn_engine_create(&options, &mut engine) };
         if status == PROGPU_NATIVE_STATUS_SUCCESS {
-            Ok(Self { device: device.clone(), engine, format, thread: Cell::new(std::thread::current().id()), outlines_seen: Cell::new(0) })
+            let instance = Self {
+                device: device.clone(),
+                engine,
+                format,
+                thread: Cell::new(std::thread::current().id()),
+                outlines_seen: Cell::new(0),
+            };
+            instance.maybe_prewarm_from_env();
+            Ok(instance)
         } else {
             Err(ProGpuDeviceError::Engine(status))
+        }
+    }
+
+    /// If `FERROUI_PROGPU_PIPELINE_CACHE` points to an existing pipeline record file, loads it
+    /// and starts worker-thread pipeline prewarming before the first frame (#480, #481, #1586).
+    #[cfg(not(target_os = "emscripten"))]
+    fn maybe_prewarm_from_env(&self) {
+        let Some(path) = std::env::var_os("FERROUI_PROGPU_PIPELINE_CACHE") else {
+            return;
+        };
+        if let Ok(bytes) = std::fs::read(&path) {
+            if !bytes.is_empty() && self.read_pipeline_record(&bytes) {
+                let _ = self.prewarm();
+            }
+        }
+    }
+
+    /// Reads the engine's host-readable per-frame counters (`progpu_native_engine_read_frame_counters`, #478).
+    pub fn read_frame_counters(&self) -> Option<progpu_native_frame_counters> {
+        // SAFETY: `self.enter()` enters the engine on this thread and returns a live handle.
+        unsafe {
+            let mut counters: progpu_native_frame_counters = std::mem::zeroed();
+            counters.struct_size = std::mem::size_of::<progpu_native_frame_counters>() as u32;
+            if progpu_native_engine_read_frame_counters(self.enter(), &mut counters) == PROGPU_NATIVE_STATUS_SUCCESS {
+                Some(counters)
+            } else {
+                None
+            }
+        }
+    }
+
+    /// Serializes the pipeline variant keys observed by this engine into a binary record (#480).
+    pub fn write_pipeline_record(&self) -> Vec<u8> {
+        // SAFETY: two-step size query + write on a live engine handle.
+        unsafe {
+            let engine = self.enter();
+            let mut needed = 0usize;
+            if progpu_native_engine_write_pipeline_record(engine, ptr::null_mut(), 0, &mut needed) != PROGPU_NATIVE_STATUS_SUCCESS
+                || needed == 0
+            {
+                return Vec::new();
+            }
+            let mut buffer = vec![0u8; needed];
+            let mut written = 0usize;
+            if progpu_native_engine_write_pipeline_record(
+                engine,
+                buffer.as_mut_ptr() as *mut c_void,
+                buffer.len(),
+                &mut written,
+            ) == PROGPU_NATIVE_STATUS_SUCCESS
+            {
+                buffer.truncate(written);
+                buffer
+            } else {
+                Vec::new()
+            }
+        }
+    }
+
+    /// Loads a previously serialized pipeline record into this engine (#480).
+    pub fn read_pipeline_record(&self, bytes: &[u8]) -> bool {
+        if bytes.is_empty() {
+            return false;
+        }
+        // SAFETY: `bytes` is borrowed for the duration of the FFI call on a live engine handle.
+        unsafe {
+            progpu_native_engine_read_pipeline_record(self.enter(), bytes.as_ptr() as *const c_void, bytes.len())
+                == PROGPU_NATIVE_STATUS_SUCCESS
+        }
+    }
+
+    /// Starts asynchronous worker-thread compilation of the pipelines listed in the loaded record (#481).
+    pub fn prewarm(&self) -> bool {
+        // SAFETY: `self.enter()` returns a live engine handle.
+        unsafe { progpu_native_engine_prewarm(self.enter()) == PROGPU_NATIVE_STATUS_SUCCESS }
+    }
+
+    /// Queries the progress of background pipeline prewarming (#481).
+    pub fn prewarm_status(&self) -> Option<progpu_native_prewarm_status> {
+        // SAFETY: `self.enter()` returns a live engine handle.
+        unsafe {
+            let mut status: progpu_native_prewarm_status = std::mem::zeroed();
+            status.struct_size = std::mem::size_of::<progpu_native_prewarm_status>() as u32;
+            if progpu_native_engine_get_prewarm_status(self.enter(), &mut status) == PROGPU_NATIVE_STATUS_SUCCESS {
+                Some(status)
+            } else {
+                None
+            }
+        }
+    }
+
+    /// Waits for any in-flight background pipeline prewarm worker to finish (#481).
+    pub fn wait_prewarm(&self) {
+        // SAFETY: `self.enter()` returns a live engine handle.
+        unsafe {
+            let _ = progpu_native_engine_wait_prewarm(self.enter());
         }
     }
 
@@ -1027,6 +1131,13 @@ impl Drop for ProGpuEngine {
         // objects of the device (`thread_is_ending`).
         if thread_is_ending() {
             return;
+        }
+        #[cfg(not(target_os = "emscripten"))]
+        if let Some(path) = std::env::var_os("FERROUI_PROGPU_PIPELINE_CACHE") {
+            let record = self.write_pipeline_record();
+            if !record.is_empty() {
+                let _ = std::fs::write(&path, &record);
+            }
         }
         // SAFETY: the engine is owned here and goes before the device it retains.
         unsafe { progpu_native_engine_destroy(self.enter()) };
