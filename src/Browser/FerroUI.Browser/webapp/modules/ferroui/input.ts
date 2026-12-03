@@ -1,4 +1,5 @@
 import { CaretHelper } from "./caretHelper";
+import { keyboardRectOf } from "./inputPaneGeometry";
 import { FerroExports } from "./ferroExports";
 import { StorageItem } from "../storage/storageItem";
 import {
@@ -947,6 +948,26 @@ export class InputHelper {
             (navigator as any).virtualKeyboard.addEventListener("geometrychange", listener);
             return () => {
                 (navigator as any).virtualKeyboard.removeEventListener("geometrychange", listener);
+            };
+        }
+
+        // Not in the original, which reports no keyboard without the VirtualKeyboard API. There
+        // (Safari on iOS, Firefox on Android) the keyboard shows as a visual viewport that ends
+        // above it (`keyboardRectOf`). Only changes are reported.
+        const viewport = globalThis.visualViewport;
+        if (viewport != null) {
+            let last = "0,0,0,0";
+            const update = () => {
+                const rect = keyboardRectOf(element.getBoundingClientRect(), viewport);
+                if (rect == null || rect.join() === last) { return; }
+                last = rect.join();
+                FerroExports.InputHelper?.OnKeyboardGeometryChange(topLevelId, rect[0], rect[1], rect[2], rect[3]);
+            };
+            viewport.addEventListener("resize", update);
+            viewport.addEventListener("scroll", update);
+            return () => {
+                viewport.removeEventListener("resize", update);
+                viewport.removeEventListener("scroll", update);
             };
         }
 
