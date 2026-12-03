@@ -37,7 +37,7 @@ pub use cartesian_chart_engine::{
     CartesianChartEngine, CartesianMeasurement, CartesianOptions, CartesianSeriesBounds,
     CartesianSeriesOptions, Section,
 };
-pub use easing_functions::{EasingFunctions, KeyFrame};
+pub use easing_functions::{ChartEasingFunction, EasingFunctions, KeyFrame, DEFAULT_EASING};
 pub use geo::{
     DrawnMap, GeographicBounds, LandData, LandDefinition, MapLayer, MapProjection, MapProjector,
     Maps,

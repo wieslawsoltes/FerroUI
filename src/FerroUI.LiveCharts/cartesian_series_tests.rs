@@ -971,6 +971,7 @@ fn source_ohlc_first_draw_bars_grow_from_their_open() {
         let seed = CartesianChartEngine::first_draw_seed(
             &measured.scene,
             std::slice::from_ref(&series),
+            &measured.x_scales,
             &measured.y_scales,
         );
         let y = measured.y_scales[0];

@@ -20,9 +20,9 @@
   },
   "test_declarations": 1066,
   "test_status": {
-    "partial": 112,
-    "pending": 722,
-    "ported": 232
+    "partial": 115,
+    "pending": 692,
+    "ported": 259
   },
   "test_declarations_by_suite": {
     "ConsoleTests": 33,

@@ -3247,6 +3247,102 @@
       ],
       "status": "ported"
     },
+    "tests/CoreTests/SeriesTests/AxisAnimationTests.cs::CoreTests.SeriesTests.AxisAnimationTests::void XAxis_FirstDraw_SeparatorsAndLabelsAppearAtFinalPositions()#L35": {
+      "reason": "The separators and labels of the axes are where they end in every frame of the first draw while the bars grow (every primitive of the scene that is not a point is the same in each frame).",
+      "remaining": [
+        "The positions of the baseline (XAxis_FirstDraw.json, YAxis_FirstDraw.json) are not compared: the source keeps a separator for each step beyond the limits and places its labels by SkiaSharp's text metrics."
+      ],
+      "rust": [
+        "src/FerroUI.Controls.LiveCharts/animation_tests.rs::source_axes_first_draw_separators_and_labels_appear_at_final_positions"
+      ],
+      "status": "partial"
+    },
+    "tests/CoreTests/SeriesTests/AxisAnimationTests.cs::CoreTests.SeriesTests.AxisAnimationTests::void YAxis_FirstDraw_SeparatorsAndLabelsAppearAtFinalPositions()#L84": {
+      "reason": "The separators and labels of the axes are where they end in every frame of the first draw while the bars grow (every primitive of the scene that is not a point is the same in each frame).",
+      "remaining": [
+        "The positions of the baseline (XAxis_FirstDraw.json, YAxis_FirstDraw.json) are not compared: the source keeps a separator for each step beyond the limits and places its labels by SkiaSharp's text metrics."
+      ],
+      "rust": [
+        "src/FerroUI.Controls.LiveCharts/animation_tests.rs::source_axes_first_draw_separators_and_labels_appear_at_final_positions"
+      ],
+      "status": "partial"
+    },
+    "tests/CoreTests/SeriesTests/AxisAnimationTests.cs::CoreTests.SeriesTests.AxisAnimationTests::void YAxis_LimitsChange_SeparatorsAnimateFromOldToNewPositions()#L118": {
+      "reason": "Reviewed, not ported.",
+      "remaining": [
+        "The source moves each separator, keyed by its label, from its old to its new position when the limits change; the native separators have no identity of their own (a scene transition pairs them in order), so the trajectory of YAxis_LimitsChange.json is not reproduced."
+      ],
+      "rust": [],
+      "status": "pending"
+    },
+    "tests/CoreTests/SeriesTests/BarSeriesAnimationTests.cs::CoreTests.SeriesTests.BarSeriesAnimationTests::void ColumnSeries_DataChange_BarsAnimateFromPreviousToNewHeight()#L84": {
+      "reason": "The source's chart, with the Lineal easing and an AnimationsSpeed of 1000 ms, sampled every 100 ms of the transition and compared with the source's frame baseline (ColumnSeries_DataChange.json) within its tolerance, every dimension of every visual of every frame; the plot of the source is the native plot mapped onto the final frame of the baseline (axis labels measured by SkiaSharp), and the series take the values of the source's theme and series where the native defaults differ (animation_tests.rs).",
+      "remaining": [],
+      "rust": [
+        "src/FerroUI.Controls.LiveCharts/animation_tests.rs::source_column_series_data_change_bars_animate_from_previous_to_new_height"
+      ],
+      "status": "ported"
+    },
+    "tests/CoreTests/SeriesTests/BarSeriesAnimationTests.cs::CoreTests.SeriesTests.BarSeriesAnimationTests::void ColumnSeries_FirstDraw_BarsGrowFromPivotToFinalHeight()#L40": {
+      "reason": "The source's chart, with the Lineal easing and an AnimationsSpeed of 1000 ms, sampled every 100 ms of the transition and compared with the source's frame baseline (ColumnSeries_FirstDraw.json) within its tolerance, every dimension of every visual of every frame; the plot of the source is the native plot mapped onto the final frame of the baseline (axis labels measured by SkiaSharp), and the series take the values of the source's theme and series where the native defaults differ (animation_tests.rs).",
+      "remaining": [],
+      "rust": [
+        "src/FerroUI.Controls.LiveCharts/animation_tests.rs::source_column_series_first_draw_bars_grow_from_pivot_to_final_height"
+      ],
+      "status": "ported"
+    },
+    "tests/CoreTests/SeriesTests/BarSeriesAnimationTests.cs::CoreTests.SeriesTests.BarSeriesAnimationTests::void RowSeries_DataChange_BarsAnimateFromPreviousToNewWidth()#L187": {
+      "reason": "The source's chart, with the Lineal easing and an AnimationsSpeed of 1000 ms, sampled every 100 ms of the transition and compared with the source's frame baseline (RowSeries_DataChange.json) within its tolerance, every dimension of every visual of every frame; the plot of the source is the native plot mapped onto the final frame of the baseline (axis labels measured by SkiaSharp), and the series take the values of the source's theme and series where the native defaults differ (animation_tests.rs).",
+      "remaining": [],
+      "rust": [
+        "src/FerroUI.Controls.LiveCharts/animation_tests.rs::source_row_series_data_change_bars_animate_from_previous_to_new_width"
+      ],
+      "status": "ported"
+    },
+    "tests/CoreTests/SeriesTests/BarSeriesAnimationTests.cs::CoreTests.SeriesTests.BarSeriesAnimationTests::void RowSeries_FirstDraw_BarsGrowFromPivotToFinalWidth()#L143": {
+      "reason": "The source's chart, with the Lineal easing and an AnimationsSpeed of 1000 ms, sampled every 100 ms of the transition and compared with the source's frame baseline (RowSeries_FirstDraw.json) within its tolerance, every dimension of every visual of every frame; the plot of the source is the native plot mapped onto the final frame of the baseline (axis labels measured by SkiaSharp), and the series take the values of the source's theme and series where the native defaults differ (animation_tests.rs).",
+      "remaining": [],
+      "rust": [
+        "src/FerroUI.Controls.LiveCharts/animation_tests.rs::source_row_series_first_draw_bars_grow_from_pivot_to_final_width"
+      ],
+      "status": "ported"
+    },
+    "tests/CoreTests/SeriesTests/BarSeriesAnimationTests.cs::CoreTests.SeriesTests.BarSeriesAnimationTests::void StackedColumnSeries_FirstDraw_StackedBarsGrowFromPivot()#L241": {
+      "reason": "The source's chart, with the Lineal easing and an AnimationsSpeed of 1000 ms, sampled every 100 ms of the transition and compared with the source's frame baseline (StackedColumnSeries_FirstDraw_Layer1, StackedColumnSeries_FirstDraw_Layer2.json) within its tolerance, every dimension of every visual of every frame; the plot of the source is the native plot mapped onto the final frame of the baseline (axis labels measured by SkiaSharp), and the series take the values of the source's theme and series where the native defaults differ (animation_tests.rs).",
+      "remaining": [],
+      "rust": [
+        "src/FerroUI.Controls.LiveCharts/animation_tests.rs::source_stacked_column_series_first_draw_stacked_bars_grow_from_pivot"
+      ],
+      "status": "ported"
+    },
+    "tests/CoreTests/SeriesTests/BarSeriesAnimationTests.cs::CoreTests.SeriesTests.BarSeriesAnimationTests::void StackedRowSeries_FirstDraw_StackedBarsGrowFromPivot()#L294": {
+      "reason": "The source's chart, with the Lineal easing and an AnimationsSpeed of 1000 ms, sampled every 100 ms of the transition and compared with the source's frame baseline (StackedRowSeries_FirstDraw_Layer1, StackedRowSeries_FirstDraw_Layer2.json) within its tolerance, every dimension of every visual of every frame; the plot of the source is the native plot mapped onto the final frame of the baseline (axis labels measured by SkiaSharp), and the series take the values of the source's theme and series where the native defaults differ (animation_tests.rs).",
+      "remaining": [],
+      "rust": [
+        "src/FerroUI.Controls.LiveCharts/animation_tests.rs::source_stacked_row_series_first_draw_stacked_bars_grow_from_pivot"
+      ],
+      "status": "ported"
+    },
+    "tests/CoreTests/SeriesTests/BoxSeriesAnimationTests.cs::CoreTests.SeriesTests.BoxSeriesAnimationTests::void BoxSeries_DataChange_BoxesAnimateQuartilesToNewValues()#L93": {
+      "reason": "The source's chart, with the Lineal easing and an AnimationsSpeed of 1000 ms, sampled every 100 ms of the transition and compared with the source's frame baseline (BoxSeries_DataChange.json) within its tolerance, every dimension of every visual of every frame; the plot of the source is the native plot mapped onto the final frame of the baseline (axis labels measured by SkiaSharp), and the series take the values of the source's theme and series where the native defaults differ (animation_tests.rs). A box enters collapsed on its median, and the replaced models of a data change enter again.",
+      "remaining": [
+        "The left of a box is compared in the last frame only: in the source it moves 2.5 px from the first frame, because the source measures the chart a second time at the first frame and the visual created by the first measure moves to the left of the second; the native chart measures once."
+      ],
+      "rust": [
+        "src/FerroUI.Controls.LiveCharts/animation_tests.rs::source_box_series_data_change_boxes_animate_quartiles_to_new_values"
+      ],
+      "status": "partial"
+    },
+    "tests/CoreTests/SeriesTests/BoxSeriesAnimationTests.cs::CoreTests.SeriesTests.BoxSeriesAnimationTests::void BoxSeries_FirstDraw_BoxesAppearWithQuartiles()#L43": {
+      "reason": "The source's chart, with the Lineal easing and an AnimationsSpeed of 1000 ms, sampled every 100 ms of the transition and compared with the source's frame baseline (BoxSeries_FirstDraw.json) within its tolerance, every dimension of every visual of every frame; the plot of the source is the native plot mapped onto the final frame of the baseline (axis labels measured by SkiaSharp), and the series take the values of the source's theme and series where the native defaults differ (animation_tests.rs). A box enters collapsed on its median, and the replaced models of a data change enter again.",
+      "remaining": [
+        "The left of a box is compared in the last frame only: in the source it moves 2.5 px from the first frame, because the source measures the chart a second time at the first frame and the visual created by the first measure moves to the left of the second; the native chart measures once."
+      ],
+      "rust": [
+        "src/FerroUI.Controls.LiveCharts/animation_tests.rs::source_box_series_first_draw_boxes_appear_with_quartiles"
+      ],
+      "status": "partial"
+    },
     "tests/CoreTests/SeriesTests/BoxSeriesTests.cs::CoreTests.SeriesTests.BoxSeriesTest::void ShouldPlaceToolTips()#L87": {
       "reason": "The source boxes, with the assertions of the financial series (ConfigureHoverAnchor).",
       "remaining": [],
@@ -3260,6 +3356,22 @@
       "remaining": [],
       "rust": [
         "src/FerroUI.LiveCharts/cartesian_series_tests.rs::source_box_should_scale"
+      ],
+      "status": "ported"
+    },
+    "tests/CoreTests/SeriesTests/CandlestickSeriesAnimationTests.cs::CoreTests.SeriesTests.CandlestickSeriesAnimationTests::void CandlestickSeries_DataChange_CandlesAnimateOHLCToNewValues()#L94": {
+      "reason": "The source's chart, with the Lineal easing and an AnimationsSpeed of 1000 ms, sampled every 100 ms of the transition and compared with the source's frame baseline (CandlestickSeries_DataChange.json) within its tolerance, every dimension of every visual of every frame; the plot of the source is the native plot mapped onto the final frame of the baseline (axis labels measured by SkiaSharp), and the series take the values of the source's theme and series where the native defaults differ (animation_tests.rs).",
+      "remaining": [],
+      "rust": [
+        "src/FerroUI.Controls.LiveCharts/animation_tests.rs::source_candlestick_series_data_change_candles_animate_ohlc_to_new_values"
+      ],
+      "status": "ported"
+    },
+    "tests/CoreTests/SeriesTests/CandlestickSeriesAnimationTests.cs::CoreTests.SeriesTests.CandlestickSeriesAnimationTests::void CandlestickSeries_FirstDraw_CandlesAppearWithOHLC()#L44": {
+      "reason": "The source's chart, with the Lineal easing and an AnimationsSpeed of 1000 ms, sampled every 100 ms of the transition and compared with the source's frame baseline (CandlestickSeries_FirstDraw.json) within its tolerance, every dimension of every visual of every frame; the plot of the source is the native plot mapped onto the final frame of the baseline (axis labels measured by SkiaSharp), and the series take the values of the source's theme and series where the native defaults differ (animation_tests.rs).",
+      "remaining": [],
+      "rust": [
+        "src/FerroUI.Controls.LiveCharts/animation_tests.rs::source_candlestick_series_first_draw_candles_appear_with_ohlc"
       ],
       "status": "ported"
     },
@@ -3320,10 +3432,10 @@
       "status": "ported"
     },
     "tests/CoreTests/SeriesTests/HeatSeriesAnimationTests.cs::CoreTests.SeriesTests.HeatSeriesAnimationTests::void HeatSeries_FirstDraw_CellColorsInterpolateAcrossGradient()#L45": {
-      "reason": "The four cells of the source with axes from -0.5 to 1.5 and an animation of 1000 ms: at the first draw the cells keep their rectangles while their colours come in from transparent (EnsureVisualForPoint), and the lowest and highest weights end at distinct colours. The frame-by-frame JSON baseline of the source is not compared; the native transition eases with its own curve.",
+      "reason": "The source's chart, with the Lineal easing and an AnimationsSpeed of 1000 ms, sampled every 100 ms of the transition and compared with the source's frame baseline (HeatSeries_FirstDraw.json) within its tolerance, every dimension of every visual of every frame; the plot of the source is the native plot mapped onto the final frame of the baseline (axis labels measured by SkiaSharp), and the series take the values of the source's theme and series where the native defaults differ (animation_tests.rs).",
       "remaining": [],
       "rust": [
-        "src/FerroUI.Controls.LiveCharts/chart_input_tests.rs::heat_cells_take_their_colours_at_the_first_draw"
+        "src/FerroUI.Controls.LiveCharts/animation_tests.rs::source_heat_series_first_draw_cell_colors_interpolate_across_gradient"
       ],
       "status": "ported"
     },
@@ -3371,6 +3483,22 @@
       ],
       "status": "partial"
     },
+    "tests/CoreTests/SeriesTests/LineSeriesAnimationTests.cs::CoreTests.SeriesTests.LineSeriesAnimationTests::void LineSeries_DataChange_MarkersAnimateFromPreviousToNew()#L85": {
+      "reason": "The source's chart, with the Lineal easing and an AnimationsSpeed of 1000 ms, sampled every 100 ms of the transition and compared with the source's frame baseline (LineSeries_DataChange.json) within its tolerance, every dimension of every visual of every frame; the plot of the source is the native plot mapped onto the final frame of the baseline (axis labels measured by SkiaSharp), and the series take the values of the source's theme and series where the native defaults differ (animation_tests.rs).",
+      "remaining": [],
+      "rust": [
+        "src/FerroUI.Controls.LiveCharts/animation_tests.rs::source_line_series_data_change_markers_animate_from_previous_to_new"
+      ],
+      "status": "ported"
+    },
+    "tests/CoreTests/SeriesTests/LineSeriesAnimationTests.cs::CoreTests.SeriesTests.LineSeriesAnimationTests::void LineSeries_FirstDraw_MarkersRiseFromPivotToValues()#L36": {
+      "reason": "The source's chart, with the Lineal easing and an AnimationsSpeed of 1000 ms, sampled every 100 ms of the transition and compared with the source's frame baseline (LineSeries_FirstDraw.json) within its tolerance, every dimension of every visual of every frame; the plot of the source is the native plot mapped onto the final frame of the baseline (axis labels measured by SkiaSharp), and the series take the values of the source's theme and series where the native defaults differ (animation_tests.rs).",
+      "remaining": [],
+      "rust": [
+        "src/FerroUI.Controls.LiveCharts/animation_tests.rs::source_line_series_first_draw_markers_rise_from_pivot_to_values"
+      ],
+      "status": "ported"
+    },
     "tests/CoreTests/SeriesTests/LineSeriesTest.cs::CoreTests.SeriesTests.LineSeriesTest::void MarkerColorMatchesUserStroke()#L538": {
       "reason": "Pinned source fixture values and numerical assertions are adapted to owned Rust scenes; native rendering resources are asserted through scene geometry.",
       "remaining": [],
@@ -3397,15 +3525,37 @@
       ],
       "status": "partial"
     },
-    "tests/CoreTests/SeriesTests/OhlcSeriesAnimationTests.cs::CoreTests.SeriesTests.OhlcSeriesAnimationTests::void OhlcSeries_FirstDraw_BarsAppearWithOHLC()#L43": {
-      "reason": "The source's three I-bars with a Y axis from 0 to 40: the first draw starts with the high, the close and the low of each bar at its open and ends with the low below the high (CartesianChartEngine::first_draw_seed, the start of the scene transition of the first draw).",
-      "remaining": [
-        "The frame-by-frame baseline of the source (OhlcSeries_FirstDraw.json, with the Lineal easing of the chart) is not compared: the native transition eases with cubic out and the chart has no EasingFunction."
-      ],
+    "tests/CoreTests/SeriesTests/OhlcSeriesAnimationTests.cs::CoreTests.SeriesTests.OhlcSeriesAnimationTests::void OhlcSeries_DataChange_BarsAnimateOHLCToNewValues()#L89": {
+      "reason": "The source's chart, with the Lineal easing and an AnimationsSpeed of 1000 ms, sampled every 100 ms of the transition and compared with the source's frame baseline (OhlcSeries_DataChange.json) within its tolerance, every dimension of every visual of every frame; the plot of the source is the native plot mapped onto the final frame of the baseline (axis labels measured by SkiaSharp), and the series take the values of the source's theme and series where the native defaults differ (animation_tests.rs).",
+      "remaining": [],
       "rust": [
-        "src/FerroUI.LiveCharts/cartesian_series_tests.rs::source_ohlc_first_draw_bars_grow_from_their_open"
+        "src/FerroUI.Controls.LiveCharts/animation_tests.rs::source_ohlc_series_data_change_bars_animate_ohlc_to_new_values"
       ],
-      "status": "partial"
+      "status": "ported"
+    },
+    "tests/CoreTests/SeriesTests/OhlcSeriesAnimationTests.cs::CoreTests.SeriesTests.OhlcSeriesAnimationTests::void OhlcSeries_FirstDraw_BarsAppearWithOHLC()#L43": {
+      "reason": "The source's chart, with the Lineal easing and an AnimationsSpeed of 1000 ms, sampled every 100 ms of the transition and compared with the source's frame baseline (OhlcSeries_FirstDraw.json) within its tolerance, every dimension of every visual of every frame; the plot of the source is the native plot mapped onto the final frame of the baseline (axis labels measured by SkiaSharp), and the series take the values of the source's theme and series where the native defaults differ (animation_tests.rs).",
+      "remaining": [],
+      "rust": [
+        "src/FerroUI.Controls.LiveCharts/animation_tests.rs::source_ohlc_series_first_draw_bars_appear_with_ohlc"
+      ],
+      "status": "ported"
+    },
+    "tests/CoreTests/SeriesTests/PieSeriesAnimationTests.cs::CoreTests.SeriesTests.PieSeriesAnimationTests::void PieSeries_DataChange_SlicesResweepToNewAngles()#L90": {
+      "reason": "Reviewed, not ported.",
+      "remaining": [
+        "The source interpolates the start angle, sweep, push-out and inner radius of each slice; a native slice is a path of cubic arcs whose number depends on its sweep, so a scene transition cannot move it by its angles. The pie suites need an arc geometry in the scene."
+      ],
+      "rust": [],
+      "status": "pending"
+    },
+    "tests/CoreTests/SeriesTests/PieSeriesAnimationTests.cs::CoreTests.SeriesTests.PieSeriesAnimationTests::void PieSeries_FirstDraw_SlicesSweepFromZeroAngle()#L46": {
+      "reason": "Reviewed, not ported.",
+      "remaining": [
+        "The source interpolates the start angle, sweep, push-out and inner radius of each slice; a native slice is a path of cubic arcs whose number depends on its sweep, so a scene transition cannot move it by its angles. The pie suites need an arc geometry in the scene."
+      ],
+      "rust": [],
+      "status": "pending"
     },
     "tests/CoreTests/SeriesTests/PieSeriesTest.cs::CoreTests.SeriesTests.PieSeriesTest::void ShouldPlaceDataLabel()#L132": {
       "reason": "The source fixture: thirteen one-value pie series in a 500 by 500 chart with a draw margin of 50, the hidden case and the five label positions for the normal, inner, outer and inner-and-outer radii, with the source assertions on each label location. Labels are measured with fixed native text metrics; angles are compared on the circle so that 360 and 0 degrees agree in f64.",
@@ -3432,6 +3582,22 @@
       ],
       "status": "ported"
     },
+    "tests/CoreTests/SeriesTests/PolarLineSeriesAnimationTests.cs::CoreTests.SeriesTests.PolarLineSeriesAnimationTests::void PolarLineSeries_DataChange_MarkersMigrateOnPolarSurface()#L69": {
+      "reason": "The source's chart, with the Lineal easing and an AnimationsSpeed of 1000 ms, sampled every 100 ms of the transition and compared with the source's frame baseline (PolarLineSeries_DataChange.json) within its tolerance, every dimension of every visual of every frame; the plot of the source is the native plot mapped onto the final frame of the baseline (axis labels measured by SkiaSharp), and the series take the values of the source's theme and series where the native defaults differ (animation_tests.rs).",
+      "remaining": [],
+      "rust": [
+        "src/FerroUI.Controls.LiveCharts/animation_tests.rs::source_polar_line_series_data_change_markers_migrate_on_polar_surface"
+      ],
+      "status": "ported"
+    },
+    "tests/CoreTests/SeriesTests/PolarLineSeriesAnimationTests.cs::CoreTests.SeriesTests.PolarLineSeriesAnimationTests::void PolarLineSeries_FirstDraw_MarkersAppearAtMappedPolarCoords()#L32": {
+      "reason": "The source's chart, with the Lineal easing and an AnimationsSpeed of 1000 ms, sampled every 100 ms of the transition and compared with the source's frame baseline (PolarLineSeries_FirstDraw.json) within its tolerance, every dimension of every visual of every frame; the plot of the source is the native plot mapped onto the final frame of the baseline (axis labels measured by SkiaSharp), and the series take the values of the source's theme and series where the native defaults differ (animation_tests.rs).",
+      "remaining": [],
+      "rust": [
+        "src/FerroUI.Controls.LiveCharts/animation_tests.rs::source_polar_line_series_first_draw_markers_appear_at_mapped_polar_coords"
+      ],
+      "status": "ported"
+    },
     "tests/CoreTests/SeriesTests/PolarLineSeriesTest.cs::CoreTests.SeriesTests.PolarLineSeriesTest::void ShouldPlaceToolTipsCorrectly()#L68": {
       "reason": "The source series with the radius axis from 1 to 5: the point of the lowest radius is at the centre, and the tooltip is above, below, at the left, at the right and on it for the five positions.",
       "remaining": [],
@@ -3445,6 +3611,38 @@
       "remaining": [],
       "rust": [
         "src/FerroUI.LiveCharts/polar_chart_engine.rs::tests::source_should_scale_properly"
+      ],
+      "status": "ported"
+    },
+    "tests/CoreTests/SeriesTests/RangeBarSeriesAnimationTests.cs::CoreTests.SeriesTests.RangeBarSeriesAnimationTests::void RangeColumnSeries_DataChange_BarsAnimateBetweenRanges()#L129": {
+      "reason": "The source's chart, with the Lineal easing and an AnimationsSpeed of 1000 ms, sampled every 100 ms of the transition and compared with the source's frame baseline (RangeColumnSeries_DataChange.json) within its tolerance, every dimension of every visual of every frame; the plot of the source is the native plot mapped onto the final frame of the baseline (axis labels measured by SkiaSharp), and the series take the values of the source's theme and series where the native defaults differ (animation_tests.rs).",
+      "remaining": [],
+      "rust": [
+        "src/FerroUI.Controls.LiveCharts/animation_tests.rs::source_range_column_series_data_change_bars_animate_between_ranges"
+      ],
+      "status": "ported"
+    },
+    "tests/CoreTests/SeriesTests/RangeBarSeriesAnimationTests.cs::CoreTests.SeriesTests.RangeBarSeriesAnimationTests::void RangeColumnSeries_FirstDraw_BarsGrowFromMidpointToFullHeight()#L37": {
+      "reason": "The source's chart, with the Lineal easing and an AnimationsSpeed of 1000 ms, sampled every 100 ms of the transition and compared with the source's frame baseline (RangeColumnSeries_FirstDraw.json) within its tolerance, every dimension of every visual of every frame; the plot of the source is the native plot mapped onto the final frame of the baseline (axis labels measured by SkiaSharp), and the series take the values of the source's theme and series where the native defaults differ (animation_tests.rs).",
+      "remaining": [],
+      "rust": [
+        "src/FerroUI.Controls.LiveCharts/animation_tests.rs::source_range_column_series_first_draw_bars_grow_from_midpoint_to_full_height"
+      ],
+      "status": "ported"
+    },
+    "tests/CoreTests/SeriesTests/RangeBarSeriesAnimationTests.cs::CoreTests.SeriesTests.RangeBarSeriesAnimationTests::void RangeRowSeries_DataChange_BarsAnimateBetweenRanges()#L190": {
+      "reason": "The source's chart, with the Lineal easing and an AnimationsSpeed of 1000 ms, sampled every 100 ms of the transition and compared with the source's frame baseline (RangeRowSeries_DataChange.json) within its tolerance, every dimension of every visual of every frame; the plot of the source is the native plot mapped onto the final frame of the baseline (axis labels measured by SkiaSharp), and the series take the values of the source's theme and series where the native defaults differ (animation_tests.rs).",
+      "remaining": [],
+      "rust": [
+        "src/FerroUI.Controls.LiveCharts/animation_tests.rs::source_range_row_series_data_change_bars_animate_between_ranges"
+      ],
+      "status": "ported"
+    },
+    "tests/CoreTests/SeriesTests/RangeBarSeriesAnimationTests.cs::CoreTests.SeriesTests.RangeBarSeriesAnimationTests::void RangeRowSeries_FirstDraw_BarsGrowFromMidpointToFullWidth()#L85": {
+      "reason": "The source's chart, with the Lineal easing and an AnimationsSpeed of 1000 ms, sampled every 100 ms of the transition and compared with the source's frame baseline (RangeRowSeries_FirstDraw.json) within its tolerance, every dimension of every visual of every frame; the plot of the source is the native plot mapped onto the final frame of the baseline (axis labels measured by SkiaSharp), and the series take the values of the source's theme and series where the native defaults differ (animation_tests.rs).",
+      "remaining": [],
+      "rust": [
+        "src/FerroUI.Controls.LiveCharts/animation_tests.rs::source_range_row_series_first_draw_bars_grow_from_midpoint_to_full_width"
       ],
       "status": "ported"
     },
@@ -3512,6 +3710,22 @@
       ],
       "status": "ported"
     },
+    "tests/CoreTests/SeriesTests/RangeLineSeriesAnimationTests.cs::CoreTests.SeriesTests.RangeLineSeriesAnimationTests::void RangeLineSeries_DataChange_MarkersAnimateBetweenEndpoints()#L116": {
+      "reason": "The source's chart, with the Lineal easing and an AnimationsSpeed of 1000 ms, sampled every 100 ms of the transition and compared with the source's frame baseline (RangeLineSeries_DataChange.json) within its tolerance, every dimension of every visual of every frame; the plot of the source is the native plot mapped onto the final frame of the baseline (axis labels measured by SkiaSharp), and the series take the values of the source's theme and series where the native defaults differ (animation_tests.rs).",
+      "remaining": [],
+      "rust": [
+        "src/FerroUI.Controls.LiveCharts/animation_tests.rs::source_range_line_series_data_change_markers_animate_between_endpoints"
+      ],
+      "status": "ported"
+    },
+    "tests/CoreTests/SeriesTests/RangeLineSeriesAnimationTests.cs::CoreTests.SeriesTests.RangeLineSeriesAnimationTests::void RangeLineSeries_FirstDraw_MarkersGrowFromMidpointToEndpoints()#L66": {
+      "reason": "The source's chart, with the Lineal easing and an AnimationsSpeed of 1000 ms, sampled every 100 ms of the transition and compared with the source's frame baseline (RangeLineSeries_FirstDraw.json) within its tolerance, every dimension of every visual of every frame; the plot of the source is the native plot mapped onto the final frame of the baseline (axis labels measured by SkiaSharp), and the series take the values of the source's theme and series where the native defaults differ (animation_tests.rs).",
+      "remaining": [],
+      "rust": [
+        "src/FerroUI.Controls.LiveCharts/animation_tests.rs::source_range_line_series_first_draw_markers_grow_from_midpoint_to_endpoints"
+      ],
+      "status": "ported"
+    },
     "tests/CoreTests/SeriesTests/RangeRowDateTimeAxisTests.cs::CoreTests.SeriesTests.RangeRowDateTimeAxisTests::void RangeRow_WithDateTimeXAxis_HoverAreaStaysInPixelRange()#L28": {
       "reason": "The source values (days from 2026-06-01), the DateTimeAxis of two days, the named Y axis and the 400 by 400 chart: every hover area and anchor stays in the pixels of the chart.",
       "remaining": [],
@@ -3541,6 +3755,22 @@
       "remaining": [],
       "rust": [
         "src/FerroUI.LiveCharts/upstream_regression_tests.rs::range_row_series_auto_bounds_include_lowest_low_endpoint"
+      ],
+      "status": "ported"
+    },
+    "tests/CoreTests/SeriesTests/ScatterSeriesAnimationTests.cs::CoreTests.SeriesTests.ScatterSeriesAnimationTests::void ScatterSeries_DataChange_PointsMigrateToNewCoordinates()#L87": {
+      "reason": "The source's chart, with the Lineal easing and an AnimationsSpeed of 1000 ms, sampled every 100 ms of the transition and compared with the source's frame baseline (ScatterSeries_DataChange.json) within its tolerance, every dimension of every visual of every frame; the plot of the source is the native plot mapped onto the final frame of the baseline (axis labels measured by SkiaSharp), and the series take the values of the source's theme and series where the native defaults differ (animation_tests.rs).",
+      "remaining": [],
+      "rust": [
+        "src/FerroUI.Controls.LiveCharts/animation_tests.rs::source_scatter_series_data_change_points_migrate_to_new_coordinates"
+      ],
+      "status": "ported"
+    },
+    "tests/CoreTests/SeriesTests/ScatterSeriesAnimationTests.cs::CoreTests.SeriesTests.ScatterSeriesAnimationTests::void ScatterSeries_FirstDraw_PointsAppearAtMappedCoordinates()#L33": {
+      "reason": "The source's chart, with the Lineal easing and an AnimationsSpeed of 1000 ms, sampled every 100 ms of the transition and compared with the source's frame baseline (ScatterSeries_FirstDraw.json) within its tolerance, every dimension of every visual of every frame; the plot of the source is the native plot mapped onto the final frame of the baseline (axis labels measured by SkiaSharp), and the series take the values of the source's theme and series where the native defaults differ (animation_tests.rs).",
+      "remaining": [],
+      "rust": [
+        "src/FerroUI.Controls.LiveCharts/animation_tests.rs::source_scatter_series_first_draw_points_appear_at_mapped_coordinates"
       ],
       "status": "ported"
     },
@@ -3664,6 +3894,22 @@
       ],
       "status": "ported"
     },
+    "tests/CoreTests/SeriesTests/StackedAreaSeriesAnimationTests.cs::CoreTests.SeriesTests.StackedAreaSeriesAnimationTests::void StackedAreaSeries_DataChange_MarkersAnimateFromPreviousToNew()#L77": {
+      "reason": "The source's chart, with the Lineal easing and an AnimationsSpeed of 1000 ms, sampled every 100 ms of the transition and compared with the source's frame baseline (StackedAreaSeries_DataChange_Layer2.json) within its tolerance, every dimension of every visual of every frame; the plot of the source is the native plot mapped onto the final frame of the baseline (axis labels measured by SkiaSharp), and the series take the values of the source's theme and series where the native defaults differ (animation_tests.rs).",
+      "remaining": [],
+      "rust": [
+        "src/FerroUI.Controls.LiveCharts/animation_tests.rs::source_stacked_area_series_data_change_markers_animate_from_previous_to_new"
+      ],
+      "status": "ported"
+    },
+    "tests/CoreTests/SeriesTests/StackedAreaSeriesAnimationTests.cs::CoreTests.SeriesTests.StackedAreaSeriesAnimationTests::void StackedAreaSeries_FirstDraw_MarkersStackFromPivot()#L32": {
+      "reason": "The source's chart, with the Lineal easing and an AnimationsSpeed of 1000 ms, sampled every 100 ms of the transition and compared with the source's frame baseline (StackedAreaSeries_FirstDraw_Layer1, StackedAreaSeries_FirstDraw_Layer2.json) within its tolerance, every dimension of every visual of every frame; the plot of the source is the native plot mapped onto the final frame of the baseline (axis labels measured by SkiaSharp), and the series take the values of the source's theme and series where the native defaults differ (animation_tests.rs).",
+      "remaining": [],
+      "rust": [
+        "src/FerroUI.Controls.LiveCharts/animation_tests.rs::source_stacked_area_series_first_draw_markers_stack_from_pivot"
+      ],
+      "status": "ported"
+    },
     "tests/CoreTests/SeriesTests/StackedColumnSeriesTest.cs::CoreTests.SeriesTests.StackedColumnSeriesTest::void ShouldScale()#L18": {
       "reason": "The series, values, chart size and axis limits of the source test, with its assertions on the measured visuals read from the retained scene by point identity.",
       "remaining": [],
@@ -3677,6 +3923,30 @@
       "remaining": [],
       "rust": [
         "src/FerroUI.LiveCharts/cartesian_series_tests.rs::source_stacked_row_should_scale_properly"
+      ],
+      "status": "ported"
+    },
+    "tests/CoreTests/SeriesTests/StackedStepAreaSeriesAnimationTests.cs::CoreTests.SeriesTests.StackedStepAreaSeriesAnimationTests::void StackedStepAreaSeries_FirstDraw_MarkersStackFromPivot()#L29": {
+      "reason": "The source's chart, with the Lineal easing and an AnimationsSpeed of 1000 ms, sampled every 100 ms of the transition and compared with the source's frame baseline (StackedStepAreaSeries_FirstDraw_Layer1, StackedStepAreaSeries_FirstDraw_Layer2.json) within its tolerance, every dimension of every visual of every frame; the plot of the source is the native plot mapped onto the final frame of the baseline (axis labels measured by SkiaSharp), and the series take the values of the source's theme and series where the native defaults differ (animation_tests.rs).",
+      "remaining": [],
+      "rust": [
+        "src/FerroUI.Controls.LiveCharts/animation_tests.rs::source_stacked_step_area_series_first_draw_markers_stack_from_pivot"
+      ],
+      "status": "ported"
+    },
+    "tests/CoreTests/SeriesTests/StepLineSeriesAnimationTests.cs::CoreTests.SeriesTests.StepLineSeriesAnimationTests::void StepLineSeries_DataChange_MarkersAnimateFromPreviousToNew()#L73": {
+      "reason": "The source's chart, with the Lineal easing and an AnimationsSpeed of 1000 ms, sampled every 100 ms of the transition and compared with the source's frame baseline (StepLineSeries_DataChange.json) within its tolerance, every dimension of every visual of every frame; the plot of the source is the native plot mapped onto the final frame of the baseline (axis labels measured by SkiaSharp), and the series take the values of the source's theme and series where the native defaults differ (animation_tests.rs).",
+      "remaining": [],
+      "rust": [
+        "src/FerroUI.Controls.LiveCharts/animation_tests.rs::source_step_line_series_data_change_markers_animate_from_previous_to_new"
+      ],
+      "status": "ported"
+    },
+    "tests/CoreTests/SeriesTests/StepLineSeriesAnimationTests.cs::CoreTests.SeriesTests.StepLineSeriesAnimationTests::void StepLineSeries_FirstDraw_MarkersRiseFromPivotToValues()#L32": {
+      "reason": "The source's chart, with the Lineal easing and an AnimationsSpeed of 1000 ms, sampled every 100 ms of the transition and compared with the source's frame baseline (StepLineSeries_FirstDraw.json) within its tolerance, every dimension of every visual of every frame; the plot of the source is the native plot mapped onto the final frame of the baseline (axis labels measured by SkiaSharp), and the series take the values of the source's theme and series where the native defaults differ (animation_tests.rs).",
+      "remaining": [],
+      "rust": [
+        "src/FerroUI.Controls.LiveCharts/animation_tests.rs::source_step_line_series_first_draw_markers_rise_from_pivot_to_values"
       ],
       "status": "ported"
     },

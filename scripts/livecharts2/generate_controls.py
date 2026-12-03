@@ -437,11 +437,14 @@ chart_props = [
  ('tooltip_text_size','TooltipTextSize','Option<f64>','None'),
  ('tooltip_text_paint','TooltipTextPaint','Option<Color>','None'),
  ('tooltip_background_paint','TooltipBackgroundPaint','Option<Color>','None'),
+ # The EasingFunction of IChartView (code only): None is the ExponentialOut of LiveChartsSettings
+ # (#1491).
+ ('easing_function','EasingFunction','Option<ChartEasingFunction>','None'),
 ]
 chart_properties=HEADER+'''use crate::{Chart,ChartKind,ChartLegend,ChartSeriesCollection,ChartVisualElements,Axes,GeoMarkers,LegendPosition,MapInteractionMode,TooltipPosition,ZoomAndPanMode};
 use ferroui_base::{ferro_properties,FerroProperty,Ref,StyledProperty,Rect};
 use ferroui_base::media::Color;
-use ferroui_livecharts::{DrawnMap,FindingStrategy,GeoTooltipFormatter,MapProjection,Section};
+use ferroui_livecharts::{ChartEasingFunction,DrawnMap,FindingStrategy,GeoTooltipFormatter,MapProjection,Section};
 use std::rc::Rc;
 '''+properties('Chart',chart_props)
 

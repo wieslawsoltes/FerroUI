@@ -89,6 +89,8 @@ pub struct SceneTransition {
     exits: Vec<usize>,
     hit_pairs: Vec<Option<usize>>,
     node_motion: bool,
+    /// Where each primitive of `to` starts when it enters ([`with_entries`](Self::with_entries)).
+    entries: Option<Rc<Scene>>,
 }
 
 impl SceneTransition {
@@ -151,7 +153,21 @@ impl SceneTransition {
             exits,
             hit_pairs,
             node_motion: false,
+            entries: None,
         }
+    }
+
+    /// The entry state of the primitives of `to`: `entries` has the primitives of `to` in their
+    /// order, each where it starts when it enters (the first draw seed of the chart engines,
+    /// `EnsureVisualForPoint` of the source). A primitive of a point that has no counterpart in
+    /// `from` moves from its entry to its place, where it would fade in, and one whose entry is
+    /// the primitive itself is in place from the start: the source creates every visual of a
+    /// point where it starts, none fades in. Entries of another length than `to` are ignored.
+    pub fn with_entries(mut self, entries: Rc<Scene>) -> Self {
+        if entries.primitives.len() == self.to.primitives.len() {
+            self.entries = Some(entries);
+        }
+        self
     }
 
     pub fn with_easing(mut self, easing: EasingFunction) -> Self {
@@ -165,6 +181,9 @@ impl SceneTransition {
         let mut transition = Self::new(self.from.clone(), to, self.started_ms, self.duration_ms)
             .with_easing(self.easing.clone());
         transition.node_motion = self.node_motion;
+        if let Some(entries) = &self.entries {
+            transition = transition.with_entries(entries.clone());
+        }
         transition
     }
 
@@ -194,7 +213,8 @@ impl SceneTransition {
             return (*self.to).clone();
         }
         let progress = ((now_ms - self.started_ms) / self.duration_ms).clamp(0.0, 1.0);
-        if progress <= 0.0 {
+        // Entering primitives with an entry state are drawn at it from the start.
+        if progress <= 0.0 && self.entries.is_none() {
             return (*self.from).clone();
         }
         let eased = (self.easing)(progress);
@@ -267,6 +287,28 @@ impl SceneTransition {
             }
             let mut entering = target.clone();
             entering.entity_key = primitive_entity_key(&self.to, target);
+            if let (None, Some(entry)) = (
+                old_index,
+                self.entries.as_ref().map(|entries| &entries.primitives[new_index]),
+            ) {
+                if target.id.is_some() {
+                    // A part of a point that starts where it ends (the median of a box, the
+                    // open of a financial bar, a data label) is there from the start.
+                    if entry == target {
+                        scene.primitives.push(entering);
+                        continue;
+                    }
+                    if let (Some(geometry), Some(style)) = (
+                        interpolate_geometry(&entry.geometry, &target.geometry, geometry_progress),
+                        interpolate_style(&entry.style, &target.style, geometry_progress),
+                    ) {
+                        entering.geometry = geometry;
+                        entering.style = style;
+                        scene.primitives.push(entering);
+                        continue;
+                    }
+                }
+            }
             if self.node_motion && old_index.is_none() {
                 if let Some(geometry) = collapsed(&self.to, target, true).and_then(|start| {
                     interpolate_geometry(&start, &target.geometry, geometry_progress)

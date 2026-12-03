@@ -152,11 +152,14 @@ pub struct Chart {
     needle_timer: RefCell<Option<Rc<DispatcherTimer>>>,
     /// Set by a frame of the needles, whose scene only moves a needle.
     needle_frame: Cell<bool>,
+    /// The time of the chart's motion in a test, in place of the clock of the dispatcher.
+    #[cfg(test)]
+    pub(crate) test_now: Cell<Option<f64>>,
 }
 
 /// The motion of a needle (`BaseNeedleVisual` animates the rotation of its geometry): from the
-/// value it was drawn at to its value over the animations speed of the chart, in the cubic out
-/// easing of the scene transitions.
+/// value it was drawn at to its value over the animations speed of the chart, in the
+/// `EasingFunction` of the chart.
 #[derive(Clone, Copy, Debug)]
 struct NeedleMotion {
     from: f64,
@@ -165,7 +168,7 @@ struct NeedleMotion {
     duration_ms: f64,
 }
 impl NeedleMotion {
-    fn at(&self, now_ms: f64) -> f64 {
+    fn at(&self, now_ms: f64, easing: &dyn Fn(f64) -> f64) -> f64 {
         let elapsed = now_ms - self.started_ms;
         if self.duration_ms.is_nan()
             || self.duration_ms <= 0.0
@@ -174,7 +177,8 @@ impl NeedleMotion {
         {
             return self.to;
         }
-        let progress = EasingFunctions::cubic_out((elapsed / self.duration_ms).clamp(0.0, 1.0));
+        let progress = easing((elapsed / self.duration_ms).clamp(0.0, 1.0));
+        let progress = if progress.is_finite() { progress } else { 1.0 };
         self.from + (self.to - self.from) * progress
     }
     fn is_moving(&self, now_ms: f64) -> bool {
@@ -271,7 +275,7 @@ impl VisualImpl for Chart {
                 return;
             }
         };
-        let presentation = this.presentation_scene(Dispatcher::ui_thread().now() as f64, scene);
+        let presentation = this.presentation_scene(this.now_ms(), scene);
         let animating = this.transition.borrow().is_some();
         let native = if animating {
             Rc::new(NativeScene::compile(&presentation))
@@ -547,7 +551,28 @@ impl Chart {
             needles: RefCell::new(Vec::new()),
             needle_timer: RefCell::new(None),
             needle_frame: Cell::new(false),
+            #[cfg(test)]
+            test_now: Cell::new(None),
         }
+    }
+
+    /// The time of the motion of the chart (its scene transitions and needles), in milliseconds:
+    /// the clock of the dispatcher.
+    fn now_ms(&self) -> f64 {
+        #[cfg(test)]
+        if let Some(now) = self.test_now.get() {
+            return now;
+        }
+        Dispatcher::ui_thread().now() as f64
+    }
+
+    /// The easing of the motion of the chart: its `EasingFunction`, else the source's default
+    /// (`ExponentialOut` of `LiveChartsSettings`).
+    fn easing(&self) -> ferroui_livecharts::easing_functions::EasingFunction {
+        self.easing_function().map_or_else(
+            || Rc::new(ferroui_livecharts::DEFAULT_EASING) as _,
+            |easing| easing.function(),
+        )
     }
     pub fn new() -> Ref<Self> {
         instantiate(Self::construct())
@@ -1066,20 +1091,20 @@ impl Chart {
                 *current = current.retarget(scene.clone());
             }
         } else {
-            // The first draw of a Cartesian chart takes the heat cells in from transparent and
-            // grows its financial and OHLC bars from their open.
-            let financial = series.iter().any(|s| {
-                use ferroui_livecharts::SeriesKind::{Financial, Ohlc};
-                matches!(s.kind, Financial | Ohlc)
+            // Where the points of a Cartesian or polar chart enter (`EnsureVisualForPoint`): the
+            // first draw starts from there, and so does a point that enters later.
+            let entries = self.animates().then(|| match self.chart_kind() {
+                ChartKind::Cartesian => Some(Rc::new(CartesianChartEngine::first_draw_seed(
+                    &scene, &series, &x_scales, &y_scales,
+                ))),
+                ChartKind::Polar => polar_origin
+                    .map(|(center, _)| Rc::new(PolarChartEngine::first_draw_seed(&scene, center))),
+                _ => None,
             });
-            let previous = previous
-                .or_else(|| self.heat_first_draw(&models, &scene))
-                .or_else(|| {
-                    (self.chart_kind() == ChartKind::Cartesian && financial)
-                        .then(|| Rc::new(CartesianChartEngine::first_draw_seed(&scene, &series, &y_scales)))
-                });
+            let entries = entries.flatten().filter(|entries| **entries != *scene);
+            let previous = previous.or_else(|| entries.clone());
             if previous.as_deref() != Some(&*scene) {
-                self.start_transition(previous, scene.clone());
+                self.start_transition(previous, scene.clone(), entries);
             }
         }
         let tooltip_series = series
@@ -1349,7 +1374,7 @@ impl Chart {
         };
         match self.scene(size) {
             Ok(scene) => self
-                .presentation_scene(Dispatcher::ui_thread().now() as f64, scene)
+                .presentation_scene(self.now_ms(), scene)
                 .hit_test(position, strategy, self.tooltip_tolerance())
                 .into_iter()
                 .cloned()
@@ -1757,7 +1782,8 @@ impl Chart {
     /// whose value changed turns to it over the animations speed of the chart (its first value is
     /// drawn at once).
     fn pie_visuals(&self) -> Vec<ferroui_livecharts::PieVisual> {
-        let now = Dispatcher::ui_thread().now() as f64;
+        let now = self.now_ms();
+        let easing = self.easing();
         let duration = self.animations_speed();
         let animate = self.attached.get() && duration.is_finite() && duration > 0.0;
         let mut visuals: Vec<_> = self
@@ -1782,7 +1808,7 @@ impl Chart {
                     duration_ms: 0.0,
                 });
             } else if needles[index].to != target {
-                let from = needles[index].at(now);
+                let from = needles[index].at(now, &*easing);
                 needles[index] = NeedleMotion {
                     from,
                     to: target,
@@ -1790,7 +1816,7 @@ impl Chart {
                     duration_ms: if animate { duration } else { 0.0 },
                 };
             }
-            needle.value = needles[index].at(now);
+            needle.value = needles[index].at(now, &*easing);
             moving |= needles[index].is_moving(now);
             index += 1;
         }
@@ -1827,45 +1853,32 @@ impl Chart {
             timer.stop();
         }
     }
-    /// The first draw of a Cartesian chart with heat series (`HeatSeriesAnimationTests`): the
-    /// cells start transparent in their colour (`EnsureVisualForPoint`) and take it as the scene
-    /// transition runs; everything else of the scene is in place from the start.
-    fn heat_first_draw(&self, models: &[Ref<ChartSeries>], scene: &Scene) -> Option<Rc<Scene>> {
-        if self.chart_kind() != ChartKind::Cartesian {
-            return None;
-        }
-        let heat: Vec<usize> = models
-            .iter()
-            .enumerate()
-            .filter(|(_, model)| model.kind() == ferroui_livecharts::SeriesKind::Heat)
-            .map(|(index, _)| index)
-            .collect();
-        if heat.is_empty() {
-            return None;
-        }
-        let mut seed = scene.clone();
-        for primitive in &mut seed.primitives {
-            let cell = primitive.id.is_some_and(|id| heat.contains(&id.series))
-                && !matches!(primitive.geometry, ferroui_livecharts::Geometry::Text { .. });
-            if let (true, Some(color)) = (cell, primitive.style.fill) {
-                primitive.style.fill = Some(Color::from_argb(0, color.r, color.g, color.b));
-            }
-        }
-        Some(Rc::new(seed))
-    }
-    fn start_transition(&self, previous: Option<Rc<Scene>>, next: Rc<Scene>) {
+    /// Whether the scene of the chart moves to a new one: a chart in a tree with an
+    /// `AnimationsSpeed`, of any kind but a map, whose lands take their colours at once
+    /// (`GeoMapAnimationTests`).
+    fn animates(&self) -> bool {
         let duration = self.animations_speed();
-        // The lands of a map take their colours at once (GeoMapAnimationTests): a map has no
-        // scene transition.
-        if !self.attached.get()
-            || !duration.is_finite()
-            || duration <= 0.0
-            || self.chart_kind() == ChartKind::GeoMap
-        {
+        self.attached.get()
+            && duration.is_finite()
+            && duration > 0.0
+            && self.chart_kind() != ChartKind::GeoMap
+    }
+
+    /// Moves the scene from `previous` (or the scene drawn now) to `next` over the animations
+    /// speed in the easing of the chart; a point of `next` without a counterpart starts from its
+    /// state in `entries`.
+    fn start_transition(
+        &self,
+        previous: Option<Rc<Scene>>,
+        next: Rc<Scene>,
+        entries: Option<Rc<Scene>>,
+    ) {
+        if !self.animates() {
             self.stop_animation();
             return;
         }
-        let now = Dispatcher::ui_thread().now() as f64;
+        let duration = self.animations_speed();
+        let now = self.now_ms();
         // The nodes, ribbons and tiles of a Sankey or treemap chart enter and leave as the
         // source's visuals do, also at the first draw (`SceneTransition::with_node_motion`).
         let node_motion = matches!(self.chart_kind(), ChartKind::Sankey | ChartKind::Treemap);
@@ -1877,7 +1890,11 @@ impl Chart {
             .or(previous)
             .or_else(|| node_motion.then(|| Rc::new(Scene::new(next.size, next.plot_bounds))));
         if let Some(from) = from {
-            let transition = SceneTransition::new(from, next, now, duration);
+            let mut transition =
+                SceneTransition::new(from, next, now, duration).with_easing(self.easing());
+            if let Some(entries) = entries {
+                transition = transition.with_entries(entries);
+            }
             *self.transition.borrow_mut() = Some(if node_motion {
                 transition.with_node_motion()
             } else {
@@ -2372,3 +2389,6 @@ fn pointer_action(
 #[cfg(test)]
 #[path = "chart_input_tests.rs"]
 mod input_tests;
+#[cfg(test)]
+#[path = "animation_tests.rs"]
+mod animation_tests;

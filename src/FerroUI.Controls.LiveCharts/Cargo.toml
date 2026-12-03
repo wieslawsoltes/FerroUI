@@ -33,6 +33,7 @@ ferroui-build-scan.workspace = true
 ferroui-base = { workspace = true, features = ["testing"] }
 ferroui-controls = { workspace = true, features = ["testing"] }
 ferroui-markup-xaml-loader = { workspace = true, features = ["runtime", "testing", "emitter"] }
+serde_json = { workspace = true }
 
 [package.metadata.release]
 group = "controls"

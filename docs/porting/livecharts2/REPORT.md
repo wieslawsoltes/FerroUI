@@ -42,9 +42,9 @@ Counts are source/API/test declarations, not executed tests or behavioral equiva
 
 | Disposition | Count |
 |---|---:|
-| partial | 112 |
-| pending | 722 |
-| ported | 232 |
+| partial | 115 |
+| pending | 692 |
+| ported | 259 |
 
 ## Test declarations by suite
 

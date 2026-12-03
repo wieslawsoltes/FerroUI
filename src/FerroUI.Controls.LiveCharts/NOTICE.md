@@ -7,6 +7,8 @@ https://github.com/Live-Charts/LiveCharts2 at commit
 Source-header attribution: Copyright(c) 2021 Alberto Rodriguez Orozco & LiveCharts Contributors.
 The Rust/FerroUI adaptations and their current parity are recorded in
 `docs/porting/livecharts2.md` and the source/API/test maps beside it.
+The frame baselines in `tests/animation_baselines` are the `AnimationBaselines` of its
+`tests/CoreTests` at that commit, which the animation tests of this crate compare with.
 
 MIT License
 
