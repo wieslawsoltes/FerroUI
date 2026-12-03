@@ -296,7 +296,7 @@ struct Current {
 
 /// The image a scene draws: its resource and the measures its draws repeat.
 #[derive(Clone, Copy)]
-struct SceneImage {
+pub(super) struct SceneImage {
     index: u32,
     width: u32,
     height: u32,

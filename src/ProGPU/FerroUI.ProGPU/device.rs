@@ -729,9 +729,8 @@ impl ProGpuEngine {
         unsafe {
             let engine = self.enter();
             let mut needed = 0usize;
-            if progpu_native_engine_write_pipeline_record(engine, ptr::null_mut(), 0, &mut needed) != PROGPU_NATIVE_STATUS_SUCCESS
-                || needed == 0
-            {
+            let _ = progpu_native_engine_write_pipeline_record(engine, ptr::null_mut(), 0, &mut needed);
+            if needed == 0 {
                 return Vec::new();
             }
             let mut buffer = vec![0u8; needed];

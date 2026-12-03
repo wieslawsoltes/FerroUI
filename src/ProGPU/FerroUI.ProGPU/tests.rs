@@ -177,6 +177,12 @@ fn the_engine_renders_into_a_host_metal_texture_on_the_host_queue() {
 
 #[test]
 fn frame_counters_and_worker_prewarm_leave_first_frame_zero_pipelines() {
+    use crate::scene::{SceneBuilder, NO_INDEX};
+    use progpu_native_sys::progpu::{
+        progpu_native_analytic_primitive, progpu_native_color, progpu_native_image_rect,
+        PROGPU_NATIVE_PRIMITIVE_ROUNDED_RECTANGLE,
+    };
+
     let device = Rc::new(ProGpuDevice::new().expect("WebGPU device"));
     let engine_a = ProGpuEngine::new(&device, TargetFormat::Rgba8).expect("ProGPU engine A");
     let initial = engine_a.read_frame_counters().expect("frame counters");
@@ -186,20 +192,18 @@ fn frame_counters_and_worker_prewarm_leave_first_frame_zero_pipelines() {
     let (texture, view) = device.create_target(32, 32);
     let mut builder = SceneBuilder::new();
     builder.begin_generation().unwrap();
-    let brush = builder.add_solid_brush(progpu_native_color { r: 0.2, g: 0.6, b: 0.9, a: 1.0 }, 1.0).unwrap();
+    let color = progpu_native_color { r: 0.2, g: 0.6, b: 0.9, a: 1.0 };
+    let brush = builder.add_solid_brush(color, 1.0).unwrap();
     let primitive = progpu_native_analytic_primitive {
         kind: PROGPU_NATIVE_PRIMITIVE_ROUNDED_RECTANGLE as u32,
-        stroke: 0,
-        reserved0: 0,
-        reserved1: 0,
+        flags: 0,
         x: 2.0,
         y: 2.0,
         width: 28.0,
         height: 28.0,
-        radius: 6.0,
-        stroke_width: 0.0,
-        reserved2: 0.0,
-        reserved3: 0.0,
+        corner_radius: 6.0,
+        stroke_thickness: 0.0,
+        color,
         transform: SceneBuilder::identity_transform(),
     };
     let bounds = progpu_native_image_rect { x: 2.0, y: 2.0, width: 28.0, height: 28.0 };
@@ -222,7 +226,7 @@ fn frame_counters_and_worker_prewarm_leave_first_frame_zero_pipelines() {
     assert!(engine_b.prewarm(), "worker prewarm started");
     engine_b.wait_prewarm();
     let status = engine_b.prewarm_status().expect("prewarm status");
-    assert!(status.completed > 0 && status.failed == 0, "prewarm built pipelines without failures: {status:?}");
+    assert!(status.made > 0 && status.running == 0, "prewarm built pipelines without failures: {status:?}");
 
     let (texture_b, view_b) = device_b.create_target(32, 32);
     engine_b.update_scene(&stream).unwrap();
