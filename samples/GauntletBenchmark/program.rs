@@ -51,6 +51,7 @@ fn main() -> std::process::ExitCode {
     let builder = builder.use_platform_detect();
     // `PERF_BANDS`: the bands of a pipelined Skia frame (a number keeps them, desktop-performance.md
     // section 9.33), for the counts that compare two and four bands (#821, #1364).
+    #[cfg(feature = "skia")]
     let builder = match std::env::var("PERF_BANDS").ok().and_then(|value| value.trim().parse::<usize>().ok()) {
         Some(bands) => builder
             .with(std::rc::Rc::new(ferroui_skia::SkiaOptions { frame_pipelining_bands: bands, ..Default::default() })),

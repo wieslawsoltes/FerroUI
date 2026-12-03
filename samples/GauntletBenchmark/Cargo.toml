@@ -36,6 +36,7 @@ ferroui-base = { workspace = true }
 ferroui-controls = { workspace = true }
 ferroui-themes-fluent = { workspace = true }
 ferroui-desktop = { path = "../../src/FerroUI.Desktop", default-features = false }
+ferroui-skia = { workspace = true, optional = true }
 ferroui-vello = { workspace = true, optional = true, features = ["hybrid", "gpu"] }
 ferroui-progpu = { workspace = true, optional = true }
 url = { workspace = true }
@@ -65,7 +66,7 @@ serde_json = { workspace = true, optional = true }
 
 [features]
 default = ["skia"]
-skia = ["ferroui-desktop/skia"]
+skia = ["ferroui-desktop/skia", "dep:ferroui-skia"]
 direct2d = ["ferroui-desktop/direct2d", "dep:ferroui-direct2d"]
 direct2d-runtime-shaders = ["direct2d", "ferroui-direct2d/runtime-shaders"]
 # The fixed-frame renderer measurement on Windows (`measurement.rs`), which
