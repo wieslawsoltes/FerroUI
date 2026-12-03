@@ -2301,9 +2301,11 @@ xvfb-run -a python3 scripts/perf-report.py --no-build \
 These are separate default-feature Skia builds on Debian 13 (glibc 2.41), at
 `d5114f772` plus the build tooling. They use stable Rust 1.100.1 (LLVM 23.1.5).
 For the relocation comparison, lld relinks the same object files and the
-resulting executables are stripped with GNU `strip`. The compact trial uses
-`CARGO_PROFILE_DIST_OPT_LEVEL=z` on `dist`, the optimisation settings of
-`dist-compact`. Both Catalog configurations used the same system libraries, including
+resulting executables are stripped with GNU `strip`. The compact rows use the
+documented `dist-compact` build. The compact timing trials used the same
+optimisation settings by setting `CARGO_PROFILE_DIST_OPT_LEVEL=z` on `dist`.
+Their `.text` sizes matched the named profile. Both Catalog configurations
+used the same system libraries, including
 ICU 76.1 for FerroBoard and the fallback native media and camera bridges.
 
 | HelloWorld build | File bytes | `.text` bytes | `.rela.dyn` + `.relr.dyn` bytes |
@@ -2311,7 +2313,7 @@ ICU 76.1 for FerroBoard and the fallback native media and camera bridges.
 | `dist` | 21,860,136 | 15,940,258 | 1,325,520 |
 | `dist` with packed relocations | 20,560,792 | 15,940,258 | 26,000 |
 | `dist` with packed relocations and safe ICF | 20,409,656 | 15,854,722 | 25,608 |
-| Compact with packed relocations | 16,332,440 | 11,324,034 | 26,208 |
+| `dist-compact` with packed relocations | 16,332,504 | 11,324,034 | 26,208 |
 
 Relocation packing saves 5.9% of the file. With compact code generation the total
 saving is 25.3% of the file and 29.0% of its machine code. All four builds captured
@@ -2322,16 +2324,16 @@ pixel-identical 400 × 240 frames and closed under Xvfb.
 | `dist` | 85,904,448 | 55,042,546 | 7,769,184 |
 | `dist` with packed relocations | 78,224,304 | 55,042,546 | 88,872 |
 | `dist` with packed relocations and safe ICF | 78,073,264 | 54,957,042 | 88,472 |
-| Compact with packed relocations | 57,325,520 | 32,974,610 | 88,064 |
+| `dist-compact` with packed relocations | 57,325,520 | 32,974,610 | 88,064 |
 
 Relocation packing saves 8.9% of the Catalog executable. Compact code generation and
 packing together save 33.3% of the file and 40.1% of its machine code. All four builds
 visited Buttons, TextBox and Buttons in order and closed under Xvfb. The
 composed Buttons and TextBox screenshots matched pixel-for-pixel between
-`dist` and the compact build. The first two snapshots made with the immediate
-renderer each differed by 48 pixels. In an Xvfb session with a D-Bus session
-bus and `GSETTINGS_BACKEND=memory`, these two builds also visited all 141 pages
-in the same order and closed.
+`dist` and the compact timing build. The first two snapshots made with the
+immediate renderer each differed by 48 pixels. In an Xvfb session with a D-Bus
+session bus and `GSETTINGS_BACKEND=memory`, `dist` and the named `dist-compact`
+build visited all 141 pages in the same order and closed.
 
 `readelf` shows 54,672 relative relocations in the HelloWorld baseline and
 323,133 in ControlCatalog. Of these, 40,845 and 234,085 respectively point from
@@ -2386,6 +2388,42 @@ recovered most of the throughput even when the driver used `z`.
 | `3` | `z` | 66 (59–103) | 107 (86–136) |
 | `z` | `3` | 105 (93–124) | 139 (126–173) |
 | `z` | `z` | 115 (106–126) | 164 (150–183) |
+
+##### Compact builds with the Base crate at opt-level 3
+
+Cargo can optimise `ferroui-base` for speed while using the compact settings
+for the rest of the Rust dependency graph. This is the command used for the
+measurement, with packed relative relocations enabled.
+
+```sh
+for sample in hello-world control-catalog-desktop; do
+    CARGO_TARGET_DIR=target/compact-base-speed CARGO_PROFILE_DIST_OPT_LEVEL=z \
+        cargo --config 'profile.dist.package.ferroui-base.opt-level=3' rustc \
+        --locked --profile dist -p "$sample" --bin "$sample" -- \
+        -C link-arg=-Wl,-z,pack-relative-relocs
+done
+```
+
+In HelloWorld's Base bitcode before full LTO, the compact build marked all
+91,366 definitions `minsize`. With the Base override, 261 of 49,344 definitions
+carried the attribute. The stripped HelloWorld file with the override measured
+18,246,552 bytes and contained 13,323,442 bytes of `.text`. The file was 16.5%
+smaller than `dist` and drew the same screenshot. In nine alternating warm
+launches per build, median time to first frame went from 90 ms (79–266 ms) in
+`dist` to 115 ms (87–143 ms) with the override.
+
+In another eleven-run comparison, the same binding probes linked against the
+Catalog build's speed-optimised Base crate and its size-optimised dependencies.
+The table gives median nanoseconds per operation and the observed range.
+
+| Operation | `dist` | Compact | Compact with Base at `3` |
+|---|---:|---:|---:|
+| Model to property | 67 (59–72) | 116 (106–129) | 65 (61–97) |
+| Property to model | 99 (90–115) | 164 (150–179) | 94 (87–105) |
+| Retarget data context | 146 (137–161) | 309 (295–340) | 163 (146–193) |
+| Attach and dispose | 343 (318–545) | 654 (586–817) | 344 (334–428) |
+
+All three variants passed the assertions and kept the same allocation counts.
 
 ##### Generic families in the baseline
 
