@@ -60,14 +60,14 @@ pub use polar_chart_engine::{
     PolarChartEngine, PolarMeasurement, PolarOptions, PolarScale, PolarToolTipLabelFormatters,
     COTANGENT_ANGLE, TANGENT_ANGLE,
 };
-pub use default_tooltip::DefaultTooltip;
+pub use default_tooltip::{DefaultTooltip, TOOLTIP_BACKGROUND, TOOLTIP_SHADOW, TOOLTIP_TEXT_SIZE};
 pub use sankey_chart_engine::{
     SankeyChartEngine, SankeyLabelPosition, SankeyLayoutKind, SankeyLink, SankeyNode,
     SankeyOptions, SankeySeries, SankeySeriesOptions,
 };
 pub use scene::{
-    ChartError, FindingStrategy, Geometry, HitRegion, HitShape, LegendItem, PaintStyle,
-    PathCommand, PointId, Primitive, Scene, TextAnchor, TooltipLabelParts,
+    ChartError, DropShadow, FindingStrategy, Geometry, HitRegion, HitShape, LegendItem,
+    PaintStyle, PathCommand, PointId, Primitive, Scene, TextAnchor, TooltipLabelParts,
 };
 pub use series::{DataLabelsPosition, PolarLabelsPosition, RadialAlignment, Series, SeriesKind};
 pub use tooltips::{

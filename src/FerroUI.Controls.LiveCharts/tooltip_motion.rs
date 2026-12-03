@@ -69,6 +69,8 @@ pub(crate) struct TooltipKey {
     pub(crate) measurement: Option<u64>,
     pub(crate) control: Size,
     pub(crate) text: Color,
+    pub(crate) text_size: Option<f64>,
+    pub(crate) background: Option<Color>,
     pub(crate) position: TooltipPosition,
 }
 
@@ -161,6 +163,8 @@ mod tests {
             measurement: None,
             control: Size::new(100.0, 100.0),
             text: Color::from_rgb(0, 0, 0),
+            text_size: None,
+            background: None,
             position: TooltipPosition::Auto,
         }
     }

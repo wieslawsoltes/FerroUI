@@ -1145,6 +1145,12 @@ impl Chart {
         }
     }
 
+    /// The colour of the texts of the tooltip: the `TooltipTextPaint` of the chart, else its
+    /// `TextColor`.
+    fn tooltip_text_color(&self) -> Color {
+        self.tooltip_text_paint().unwrap_or_else(|| self.text_color())
+    }
+
     /// Brings the tooltip up to the hover: a found point shows it, compiled at the origin, and
     /// no point hides it where it is. `TooltipPosition::Hidden` removes it at once.
     fn update_tooltip(&self, size: Size, legend: &[ferroui_livecharts::LegendItem], now: f64) {
@@ -1153,7 +1159,9 @@ impl Chart {
             hover: self.hover_revision.get(),
             measurement: self.measurement.borrow().as_ref().map(|m| m.revision),
             control: size,
-            text: self.text_color(),
+            text: self.tooltip_text_color(),
+            text_size: self.tooltip_text_size(),
+            background: self.tooltip_background_paint(),
             position,
         };
         if self
@@ -1190,7 +1198,12 @@ impl Chart {
             self.start_tooltip_timer(duration);
             return;
         };
-        let layout = crate::decorations::tooltip_layout(&hovered, legend, self.chart_kind());
+        let layout = crate::decorations::tooltip_layout(
+            &hovered,
+            legend,
+            self.chart_kind(),
+            self.tooltip_text_size(),
+        );
         let (origin, placement) = self.default_tooltip_location(&hovered, &layout, size);
         let tooltip = layout.size(placement, size);
         let scene = crate::decorations::tooltip_scene(
@@ -1198,7 +1211,8 @@ impl Chart {
             &layout,
             Point::new(0.0, 0.0),
             placement,
-            self.text_color(),
+            key.text,
+            key.background,
         );
         let frame = Rc::new(NativeScene::compile(&scene));
         {

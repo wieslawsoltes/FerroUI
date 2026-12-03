@@ -134,6 +134,15 @@ ferro_properties! { impl Chart {
     pub fn tooltip_formatter_property() -> StyledProperty<Option<GeoTooltipFormatter>> {
         FerroProperty::register::<Chart, _>("TooltipFormatter", None)
     }
+    pub fn tooltip_text_size_property() -> StyledProperty<Option<f64>> {
+        FerroProperty::register::<Chart, _>("TooltipTextSize", None)
+    }
+    pub fn tooltip_text_paint_property() -> StyledProperty<Option<Color>> {
+        FerroProperty::register::<Chart, _>("TooltipTextPaint", None)
+    }
+    pub fn tooltip_background_paint_property() -> StyledProperty<Option<Color>> {
+        FerroProperty::register::<Chart, _>("TooltipBackgroundPaint", None)
+    }
 } }
 impl Chart {
     pub fn chart_kind(&self) -> ChartKind {
@@ -387,5 +396,23 @@ impl Chart {
     }
     pub fn set_tooltip_formatter(&self, value: Option<GeoTooltipFormatter>) {
         self.set_value(Self::tooltip_formatter_property(), value);
+    }
+    pub fn tooltip_text_size(&self) -> Option<f64> {
+        self.get_value(Self::tooltip_text_size_property())
+    }
+    pub fn set_tooltip_text_size(&self, value: Option<f64>) {
+        self.set_value(Self::tooltip_text_size_property(), value);
+    }
+    pub fn tooltip_text_paint(&self) -> Option<Color> {
+        self.get_value(Self::tooltip_text_paint_property())
+    }
+    pub fn set_tooltip_text_paint(&self, value: Option<Color>) {
+        self.set_value(Self::tooltip_text_paint_property(), value);
+    }
+    pub fn tooltip_background_paint(&self) -> Option<Color> {
+        self.get_value(Self::tooltip_background_paint_property())
+    }
+    pub fn set_tooltip_background_paint(&self, value: Option<Color>) {
+        self.set_value(Self::tooltip_background_paint_property(), value);
     }
 }

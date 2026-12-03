@@ -1440,15 +1440,46 @@
       ],
       "status": "native-replacement"
     },
-    "src/skiasharp/LiveChartsCore.SkiaSharp/SKCharts/SKDefaultGeoTooltip.cs": {
-      "reason": "The text of the tooltip: the name of the land in title case, then a line for each series value, {name}: {value:N2} or the text of the TooltipFormatter of the map; placed as Show places it (tooltips::geo_tooltip_location): centred above the centre of the land, below it with TooltipPosition.Bottom, Auto turned below at the top of the control and above at its bottom, kept inside the control horizontally and at the bottom.",
+    "src/skiasharp/LiveChartsCore.SkiaSharp/Painting/ImageFilters/DropShadow.cs": {
+      "reason": "DropShadow (dx, dy, the deviation and the colour of the shadow) is the shadow of a PaintStyle (scene.rs, DropShadow, with one deviation for the two the source's paints give alike); the native renderer draws the shadow of a rectangle as its box shadow (renderer.rs), the blur radius whose deviation the backends compute is the deviation of the shadow, on the GPU path of Skia and of every GPU mode of Vello (#1491).",
       "remaining": [
-        "The pop-up geometry with its wedge, its drop shadow and its animation, the tooltip paints and text size of the view."
+        "The shadow of geometry other than a rectangle, rounded or not: no paint of the port casts one."
       ],
       "rust": [
-        "src/FerroUI.LiveCharts/geo_map_chart_engine.rs",
+        "src/FerroUI.LiveCharts/scene.rs",
+        "src/FerroUI.Controls.LiveCharts/renderer.rs"
+      ],
+      "status": "partial"
+    },
+    "src/skiasharp/LiveChartsCore.SkiaSharp/SKCharts/SKDefaultGeoTooltip.cs": {
+      "reason": "The text of the tooltip: the name of the land in title case, then a line for each series value, {name}: {value:N2} or the text of the TooltipFormatter of the map; placed as Show places it (tooltips::geo_tooltip_location): centred above the centre of the land, below it with TooltipPosition.Bottom, Auto turned below at the top of the control and above at its bottom, kept inside the control horizontally and at the bottom. The pop-up is the default tooltip of the chart (default_tooltip.rs, tooltip_motion.rs): the rounded box with its wedge, the theme's background with its drop shadow, the eased show and hide, and the TooltipTextSize (zero or less is the theme's 16), TooltipTextPaint and TooltipBackgroundPaint of the view (#1491).",
+      "remaining": [
+        "The Easing, AnimationsSpeed and Wedge of the tooltip object are the native constants of the source's defaults (EaseOut, 150 ms, 10), not properties; a custom tooltip object has no native counterpart (TooltipPosition Hidden and HoveredPointsChanged serve)."
+      ],
+      "rust": [
+        "src/FerroUI.Controls.LiveCharts/chart.rs",
         "src/FerroUI.Controls.LiveCharts/decorations.rs",
+        "src/FerroUI.Controls.LiveCharts/tooltip_motion.rs",
+        "src/FerroUI.LiveCharts/default_tooltip.rs",
+        "src/FerroUI.LiveCharts/geo_map_chart_engine.rs",
         "src/FerroUI.LiveCharts/tooltips.rs"
+      ],
+      "status": "partial"
+    },
+    "src/skiasharp/LiveChartsCore.SkiaSharp/SKCharts/SKDefaultTooltip.cs": {
+      "reason": "GetLayout, AlignWedge and the outline of PopUpGeometry (default_tooltip.rs): the header of the first point over a table of a miniature, the series name and the value of each point, with the source's paddings and label widths, in a rounded box whose wedge points at the points; Show measures and locates it again when the placement leaves the first side. The text is at the TooltipTextSize of the view (below zero the theme's 16) in its TooltipTextPaint (else the TextColor of the chart) on its TooltipBackgroundPaint, or on the theme's (235, 235, 235, 230) with its DropShadow(2, 2, 6, 6, (0, 0, 0, 100)), which the rounded box casts as a box shadow on the GPU path of every backend (#1491). The position, opacity and scale ease out over 150 ms (tooltip_motion.rs).",
+      "remaining": [
+        "The miniature is the square of the native legend in the colour of the series, not the geometry of the series.",
+        "The rows do not swap their columns for right-to-left text.",
+        "The wedge casts no shadow: the shadow is the box shadow of the rounded box.",
+        "The first measurement assumes the wedge at the top, where the source starts from the placement of the previous tooltip.",
+        "Easing, AnimationsSpeed and Wedge are the native constants of the source's defaults, not properties of a tooltip object; there is no custom tooltip object."
+      ],
+      "rust": [
+        "src/FerroUI.LiveCharts/default_tooltip.rs",
+        "src/FerroUI.Controls.LiveCharts/decorations.rs",
+        "src/FerroUI.Controls.LiveCharts/tooltip_motion.rs",
+        "src/FerroUI.Controls.LiveCharts/chart.rs"
       ],
       "status": "partial"
     },

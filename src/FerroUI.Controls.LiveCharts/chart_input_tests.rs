@@ -784,8 +784,9 @@ fn tooltip_is_placed_by_the_hover_areas_of_the_found_points() {
         position: pointer,
         points: found.into_iter().cloned().collect(),
     };
-    let tooltip = crate::decorations::tooltip_layout(&hovered, &scene.legend, ChartKind::Cartesian)
-        .size(ferroui_livecharts::PopUpPlacement::Top, size);
+    let tooltip =
+        crate::decorations::tooltip_layout(&hovered, &scene.legend, ChartKind::Cartesian, None)
+            .size(ferroui_livecharts::PopUpPlacement::Top, size);
     chart.set_tooltip_position(TooltipPosition::Top);
     let top = chart.tooltip_location(&hovered, tooltip, size).origin;
     assert!((top.x + tooltip.width * 0.5 - (bar.x + bar.width * 0.5)).abs() < 1e-6);
@@ -860,6 +861,115 @@ fn tooltip_animation_reuses_its_compiled_frame() {
     assert!(done);
     chart.finish_tooltip_motion();
     assert!(chart.tooltip_motion.borrow().is_none());
+    chart.attached.set(false);
+    chart.stop_tooltip_motion();
+}
+
+/// `TooltipTextSize`, `TooltipTextPaint` and `TooltipBackgroundPaint` of the chart
+/// (`IChartView`, read by `SKDefaultTooltip`): without them the tooltip writes at the theme's 16
+/// in the `TextColor` of the chart on the theme's light grey with its shadow; with them at their
+/// size and colour on their background, which casts no shadow, as in the source. A change of any
+/// of them compiles the tooltip again.
+#[test]
+fn tooltip_takes_the_text_size_text_paint_and_background_of_the_chart() {
+    use ferroui_livecharts::{
+        Geometry, PopUpPlacement, TOOLTIP_BACKGROUND, TOOLTIP_SHADOW, TOOLTIP_TEXT_SIZE,
+    };
+    let _app = UnitTestApplication::start(TestServices::styled_window());
+    let size = Size::new(300.0, 300.0);
+    let chart = Chart::new();
+    chart.set_animations_speed(300.0);
+    let series = ChartSeries::new();
+    series.set_kind(SeriesKind::Column);
+    series.set_name("Sales".to_owned());
+    series.set_numeric_values([1.0, 2.0, 3.0, 4.0, 5.0]);
+    chart.series().add(series);
+    let scene = chart.scene(size).unwrap();
+    let pointer = Point::new(150.0, 150.0);
+    let hovered = ChartPointerEventArgs {
+        position: pointer,
+        points: scene
+            .hit_test(pointer, FindingStrategy::Automatic, 0.0)
+            .into_iter()
+            .cloned()
+            .collect(),
+    };
+    assert_eq!(hovered.points.len(), 1);
+    let tooltip = |chart: &Chart| {
+        let layout = crate::decorations::tooltip_layout(
+            &hovered,
+            &scene.legend,
+            ChartKind::Cartesian,
+            chart.tooltip_text_size(),
+        );
+        crate::decorations::tooltip_scene(
+            size,
+            &layout,
+            Point::new(0.0, 0.0),
+            PopUpPlacement::Top,
+            chart.tooltip_text_color(),
+            chart.tooltip_background_paint(),
+        )
+    };
+    let texts = |scene: &ferroui_livecharts::Scene| -> Vec<(f64, Option<Color>)> {
+        scene
+            .primitives
+            .iter()
+            .filter_map(|p| match p.geometry {
+                Geometry::Text { size, .. } => Some((size, p.style.fill)),
+                _ => None,
+            })
+            .collect()
+    };
+
+    let default = tooltip(&chart);
+    assert_eq!(default.primitives[0].style.shadow, Some(TOOLTIP_SHADOW));
+    assert!(matches!(default.primitives[0].geometry, Geometry::Rectangle { .. }));
+    assert!(matches!(default.primitives[1].geometry, Geometry::Path(_)));
+    assert_eq!(default.primitives[1].style.fill, Some(TOOLTIP_BACKGROUND));
+    let written = texts(&default);
+    assert!(!written.is_empty());
+    assert!(written
+        .iter()
+        .all(|&text| text == (TOOLTIP_TEXT_SIZE, Some(chart.text_color()))));
+
+    let (red, blue) = (Color::from_rgb(200, 0, 0), Color::from_rgb(0, 0, 200));
+    chart.set_tooltip_text_size(Some(24.0));
+    chart.set_tooltip_text_paint(Some(red));
+    chart.set_tooltip_background_paint(Some(blue));
+    let set = tooltip(&chart);
+    assert!(set.primitives.iter().all(|p| p.style.shadow.is_none()));
+    assert!(matches!(set.primitives[0].geometry, Geometry::Path(_)));
+    assert_eq!(set.primitives[0].style.fill, Some(blue));
+    assert!(texts(&set).iter().all(|&text| text == (24.0, Some(red))));
+    // A negative size is the theme's; zero is the theme's on a map only (`SKDefaultGeoTooltip`).
+    chart.set_tooltip_text_size(Some(-1.0));
+    assert!(texts(&tooltip(&chart))
+        .iter()
+        .all(|&(size, _)| size == TOOLTIP_TEXT_SIZE));
+    for (kind, expected) in [(ChartKind::Cartesian, 0.0), (ChartKind::GeoMap, TOOLTIP_TEXT_SIZE)] {
+        let layout = crate::decorations::tooltip_layout(&hovered, &scene.legend, kind, Some(0.0));
+        assert_eq!(layout.text_size(), expected, "{kind:?}");
+    }
+
+    // The compiled tooltip depends on the three properties.
+    chart.attached.set(true);
+    *chart.hover.borrow_mut() = Some(hovered.clone());
+    chart.hover_revision.set(1);
+    chart.update_tooltip(size, &scene.legend, 1000.0);
+    let mut frame = chart.tooltip_motion.borrow().as_ref().unwrap().frame.clone();
+    let changes: [&dyn Fn(); 3] = [
+        &|| chart.set_tooltip_text_size(Some(20.0)),
+        &|| chart.set_tooltip_text_paint(None),
+        &|| chart.set_tooltip_background_paint(None),
+    ];
+    for (i, change) in changes.iter().enumerate() {
+        change();
+        chart.update_tooltip(size, &scene.legend, 1010.0 + i as f64);
+        let compiled = chart.tooltip_motion.borrow().as_ref().unwrap().frame.clone();
+        assert!(!Rc::ptr_eq(&frame, &compiled), "change {i} kept the compiled tooltip");
+        frame = compiled;
+    }
     chart.attached.set(false);
     chart.stop_tooltip_motion();
 }

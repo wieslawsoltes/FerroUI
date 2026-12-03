@@ -6,15 +6,24 @@
 use crate::axis::format_number;
 use crate::label_lines::LabelLines;
 use crate::scene::{
-    Geometry, HitRegion, LegendItem, PaintStyle, PathCommand, Primitive, TextAnchor,
+    DropShadow, Geometry, HitRegion, LegendItem, PaintStyle, PathCommand, Primitive, TextAnchor,
 };
 use crate::series::DATA_LABELS_MAX_WIDTH;
 use crate::tooltips::PopUpPlacement;
 use ferroui_base::media::Color;
 use ferroui_base::{Point, Rect, Size};
 
-/// The native text size of a tooltip.
-const TEXT_SIZE: f64 = 12.0;
+/// `TooltipTextSize` of the default theme: the size of the text of a tooltip when the chart sets
+/// none (`TooltipTextSize` below zero).
+pub const TOOLTIP_TEXT_SIZE: f64 = 16.0;
+/// `TooltipBackgroundPaint` of the default (light) theme, with its shadow
+/// ([`TOOLTIP_SHADOW`]): the fill of a tooltip when the chart sets none.
+pub const TOOLTIP_BACKGROUND: Color = Color::from_argb(230, 235, 235, 235);
+/// The `DropShadow(2, 2, 6, 6, (0, 0, 0, 100))` of the theme's tooltip background. A
+/// background the chart sets has no shadow, as in the source, whose paint of the chart has no
+/// image filter.
+pub const TOOLTIP_SHADOW: DropShadow =
+    DropShadow::new(2.0, 2.0, 6.0, Color::from_argb(100, 0, 0, 0));
 /// `Px` and `Py` of `SKDefaultTooltip`.
 const PADDING_X: f64 = 8.0;
 const PADDING_Y: f64 = 4.0;
@@ -45,6 +54,7 @@ struct Row {
 /// The measured content of a tooltip. Its size depends on the side the wedge is at.
 #[derive(Clone, Debug, PartialEq)]
 pub struct DefaultTooltip {
+    text_size: f64,
     header: Option<LabelLines>,
     rows: Vec<Row>,
     miniature_width: f64,
@@ -54,20 +64,39 @@ pub struct DefaultTooltip {
 }
 
 impl DefaultTooltip {
-    /// Lays out the found `points`. With `miniatures`, each row starts with the colour of its
-    /// series in `legend`; a point whose label has no parts is a value cell of its whole label.
+    /// Lays out the found `points` at the theme's text size ([`TOOLTIP_TEXT_SIZE`]); see
+    /// [`with_text_size`](Self::with_text_size).
     pub fn new(
         points: &[HitRegion],
         legend: &[LegendItem],
         miniatures: bool,
         measure: &mut impl FnMut(&str, f64) -> Size,
     ) -> Self {
+        Self::with_text_size(points, legend, miniatures, TOOLTIP_TEXT_SIZE, measure)
+    }
+
+    /// Lays out the found `points` with their texts at `text_size` (the `TooltipTextSize` of the
+    /// chart; one below zero, or not finite, is the theme's [`TOOLTIP_TEXT_SIZE`]). With
+    /// `miniatures`, each row starts with the colour of its series in `legend`; a point whose
+    /// label has no parts is a value cell of its whole label.
+    pub fn with_text_size(
+        points: &[HitRegion],
+        legend: &[LegendItem],
+        miniatures: bool,
+        text_size: f64,
+        measure: &mut impl FnMut(&str, f64) -> Size,
+    ) -> Self {
+        let text_size = if text_size.is_finite() && text_size >= 0.0 {
+            text_size
+        } else {
+            TOOLTIP_TEXT_SIZE
+        };
         // A label breaks at `MaxTooltipsAndLegendsLabelsWidth` less its padding.
         let mut wrap = |text: &str, padding: f64| {
             LabelLines::wrap(
                 &mut *measure,
                 text,
-                TEXT_SIZE,
+                text_size,
                 DATA_LABELS_MAX_WIDTH - padding,
             )
         };
@@ -120,6 +149,7 @@ impl DefaultTooltip {
             0.0
         };
         Self {
+            text_size,
             header,
             rows,
             miniature_width,
@@ -152,8 +182,18 @@ impl DefaultTooltip {
         )
     }
 
+    /// The text size of the tooltip.
+    pub fn text_size(&self) -> f64 {
+        self.text_size
+    }
+
     /// The box, the miniatures and the texts of the tooltip with its top left corner at `origin`.
     /// The content is clipped to the box of a tooltip the control is too small for.
+    ///
+    /// The shadow of `background` is cast by the rounded box: the first primitive is then that
+    /// box with the shadow alone, under the box and its wedge in the background without it. The
+    /// box shadow of a rectangle draws on the GPU path of every backend, which a shadow of the
+    /// whole outline would not; the wedge, 10 long and 30 wide at its base, casts none.
     pub fn primitives(
         &self,
         origin: Point,
@@ -165,11 +205,24 @@ impl DefaultTooltip {
         let size = self.size(placement, control);
         let bounds = Rect::new(origin.x, origin.y, size.width, size.height);
         let body = pop_up_body(bounds, placement);
-        let mut primitives = vec![Primitive::new(
+        let mut primitives = Vec::with_capacity(2 + self.rows.len() * 3);
+        let mut background = background;
+        if let Some(shadow) = background.shadow.take() {
+            primitives.push(Primitive::new(
+                Geometry::Rectangle {
+                    rect: body,
+                    radius: corner_radius(body),
+                },
+                PaintStyle {
+                    shadow: Some(shadow),
+                    ..PaintStyle::default()
+                },
+            ));
+        }
+        primitives.push(Primitive::new(
             Geometry::Path(pop_up_path(bounds, placement)),
             background,
-        )];
-        primitives.reserve(self.rows.len() * 3);
+        ));
         let (left, top, _, _) = Self::padding(placement);
         let (x, mut y) = (origin.x + left, origin.y + top);
         let lines = |block: &LabelLines, at: Point, primitives: &mut Vec<Primitive>| {
@@ -179,7 +232,7 @@ impl DefaultTooltip {
                         Geometry::Text {
                             origin: Point::new(at.x, at.y + i as f64 * block.line_height),
                             text: line.clone(),
-                            size: TEXT_SIZE,
+                            size: self.text_size,
                             rotation: 0.0,
                             anchor: TextAnchor::Start,
                         },
@@ -231,6 +284,11 @@ impl DefaultTooltip {
     }
 }
 
+/// The radius of the corners of the rounded box `body` of a pop-up.
+fn corner_radius(body: Rect) -> f64 {
+    (BORDER_RADIUS * 0.5).min(body.width * 0.5).min(body.height * 0.5)
+}
+
 /// The rounded box of a pop-up of `bounds`, without its wedge.
 fn pop_up_body(bounds: Rect, placement: PopUpPlacement) -> Rect {
     let (x, y, width, height) = (bounds.x, bounds.y, bounds.width, bounds.height);
@@ -247,7 +305,7 @@ fn pop_up_body(bounds: Rect, placement: PopUpPlacement) -> Rect {
 fn pop_up_path(bounds: Rect, placement: PopUpPlacement) -> Vec<PathCommand> {
     let body = pop_up_body(bounds, placement);
     let (x, y, w, h) = (body.x, body.y, body.width, body.height);
-    let r = (BORDER_RADIUS * 0.5).min(w * 0.5).min(h * 0.5);
+    let r = corner_radius(body);
     let half = WEDGE * WEDGE_THICKNESS * 0.5;
     let p = Point::new;
     let corner = |start: Point, corner: Point, end: Point| PathCommand::CubicTo {
@@ -482,5 +540,95 @@ mod tests {
             tooltip.size(PopUpPlacement::Left, Size::new(0.0, 0.0)),
             Size::new(0.0, 0.0)
         );
+    }
+
+    /// `TooltipTextSize` (`GetLayout`): the texts are measured and drawn at the size of the
+    /// chart; one below zero is the theme's 16, as is the size of `new`.
+    #[test]
+    fn texts_are_measured_and_drawn_at_the_text_size_of_the_chart() {
+        let points = [point(0, "Name", "Mon", "42")];
+        for (asked, expected) in [
+            (24.0, 24.0),
+            (-1.0, TOOLTIP_TEXT_SIZE),
+            (f64::NAN, TOOLTIP_TEXT_SIZE),
+        ] {
+            let mut measured = Vec::new();
+            let mut measure = |text: &str, size: f64| {
+                measured.push(size);
+                Size::new(text.chars().count() as f64 * size * 0.5, size * 1.25)
+            };
+            let tooltip = DefaultTooltip::with_text_size(&points, &[], false, asked, &mut measure);
+            assert_eq!(tooltip.text_size(), expected);
+            assert!(!measured.is_empty() && measured.iter().all(|&size| size == expected));
+            let drawn = tooltip.primitives(
+                Point::new(0.0, 0.0),
+                PopUpPlacement::Top,
+                Size::new(500.0, 500.0),
+                PaintStyle::default(),
+                Color::from_rgb(0, 0, 0),
+            );
+            let sizes: Vec<_> = drawn
+                .iter()
+                .filter_map(|primitive| match primitive.geometry {
+                    Geometry::Text { size, .. } => Some(size),
+                    _ => None,
+                })
+                .collect();
+            assert_eq!(sizes, [expected; 3]);
+            // The header line is as high as its text: the content grows with the size.
+            assert_eq!(
+                tooltip.content.height,
+                expected * 1.25 * 2.0 + HEADER_GAP + VALUE_PADDING_Y * 2.0
+            );
+        }
+        let tooltip = DefaultTooltip::new(&points, &[], false, &mut measure);
+        assert_eq!(tooltip.text_size(), TOOLTIP_TEXT_SIZE);
+    }
+
+    /// The shadow of the theme's background (`DropShadow` of `SKDefaultTooltip.Initialize`) is
+    /// cast by the rounded box: a rectangle with the shadow alone comes first, then the outline
+    /// with its wedge in the background without the shadow. A background without a shadow draws
+    /// the outline alone.
+    #[test]
+    fn the_shadow_of_the_background_is_cast_by_the_rounded_box() {
+        let tooltip = DefaultTooltip::new(&[point(0, "Name", "", "42")], &[], false, &mut measure);
+        let control = Size::new(500.0, 500.0);
+        for placement in [
+            PopUpPlacement::Top,
+            PopUpPlacement::Bottom,
+            PopUpPlacement::Left,
+            PopUpPlacement::Right,
+        ] {
+            let background = PaintStyle {
+                shadow: Some(TOOLTIP_SHADOW),
+                ..PaintStyle::fill(TOOLTIP_BACKGROUND)
+            };
+            let origin = Point::new(30.0, 40.0);
+            let black = Color::from_rgb(0, 0, 0);
+            let drawn = tooltip.primitives(origin, placement, control, background, black);
+            let size = tooltip.size(placement, control);
+            let bounds = Rect::new(origin.x, origin.y, size.width, size.height);
+            let body = pop_up_body(bounds, placement);
+            assert_eq!(
+                drawn[0].geometry,
+                Geometry::Rectangle { rect: body, radius: BORDER_RADIUS * 0.5 },
+                "{placement:?}"
+            );
+            assert_eq!(drawn[0].style.shadow, Some(TOOLTIP_SHADOW));
+            assert_eq!((drawn[0].style.fill, drawn[0].style.stroke), (None, None));
+            assert!(matches!(drawn[1].geometry, Geometry::Path(_)));
+            assert_eq!(drawn[1].style.fill, Some(TOOLTIP_BACKGROUND));
+            assert_eq!(drawn[1].style.shadow, None);
+            assert!(drawn.iter().skip(1).all(|primitive| primitive.style.shadow.is_none()));
+
+            let plain = PaintStyle::fill(TOOLTIP_BACKGROUND);
+            let plain = tooltip.primitives(origin, placement, control, plain, black);
+            assert!(matches!(plain[0].geometry, Geometry::Path(_)));
+            assert_eq!(plain.len(), drawn.len() - 1);
+        }
+        // The theme's paint: (235, 235, 235, 230) under a shadow of (0, 0, 0, 100) moved by 2
+        // and 2 and blurred by a deviation of 6.
+        assert_eq!(TOOLTIP_BACKGROUND, Color::from_argb(230, 235, 235, 235));
+        assert_eq!(TOOLTIP_SHADOW, DropShadow::new(2.0, 2.0, 6.0, Color::from_argb(100, 0, 0, 0)));
     }
 }

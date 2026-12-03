@@ -489,6 +489,7 @@ impl Series {
             opacity: self.opacity,
             dashes: self.dashes.clone(),
             dash_offset: self.dash_offset,
+            shadow: None,
         }
     }
 }
