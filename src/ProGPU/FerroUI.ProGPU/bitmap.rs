@@ -49,7 +49,32 @@ pub struct ProGpuBitmap {
 
 /// Whether the backend keeps pixels of `format` (the formats a scene samples).
 pub(crate) fn is_supported(format: PixelFormat) -> bool {
-    format == PixelFormat::RGBA8888 || format == PixelFormat::BGRA8888
+    format == PixelFormat::RGBA8888 || format == PixelFormat::BGRA8888 || format == PixelFormat::RGB565
+}
+
+fn bytes_per_pixel(format: PixelFormat) -> usize {
+    if format == PixelFormat::RGB565 { 2 } else { 4 }
+}
+
+/// Expands little-endian `RGB565` pixels (rows of `row_bytes`) into tightly packed opaque
+/// `RGBA8888` pixels (`width * height * 4` bytes).
+pub(crate) fn rgb565_to_rgba8888(src: &[u8], width: usize, height: usize, row_bytes: usize) -> Vec<u8> {
+    let mut out = vec![0u8; width * height * 4];
+    for row in 0..height {
+        let row_src = &src[row * row_bytes..row * row_bytes + width * 2];
+        let row_dst = &mut out[row * width * 4..(row + 1) * width * 4];
+        for (px, dst) in row_src.chunks_exact(2).zip(row_dst.chunks_exact_mut(4)) {
+            let v = u16::from_le_bytes([px[0], px[1]]);
+            let r5 = ((v >> 11) & 0x1F) as u8;
+            let g6 = ((v >> 5) & 0x3F) as u8;
+            let b5 = (v & 0x1F) as u8;
+            dst[0] = (r5 << 3) | (r5 >> 2);
+            dst[1] = (g6 << 2) | (g6 >> 4);
+            dst[2] = (b5 << 3) | (b5 >> 2);
+            dst[3] = 255;
+        }
+    }
+    out
 }
 
 impl ProGpuBitmap {
@@ -57,14 +82,16 @@ impl ProGpuBitmap {
     pub fn new(size: PixelSize, dpi: Vector, format: PixelFormat, alpha_format: AlphaFormat) -> Self {
         let format = if is_supported(format) { format } else { PixelFormat::RGBA8888 };
         let (width, height) = (size.width.max(0) as usize, size.height.max(0) as usize);
+        let bpp = bytes_per_pixel(format);
+        let row_bytes = width * bpp;
         ProGpuBitmap {
             id: NEXT_BITMAP_ID.fetch_add(1, Ordering::Relaxed),
             size,
             dpi,
             format,
             alpha_format,
-            row_bytes: width * 4,
-            pixels: Arc::new(Pixels { data: Mutex::new(vec![0; width * height * 4]), version: AtomicI32::new(0) }),
+            row_bytes,
+            pixels: Arc::new(Pixels { data: Mutex::new(vec![0; row_bytes * height]), version: AtomicI32::new(0) }),
         }
     }
 
@@ -167,25 +194,31 @@ pub(crate) fn encode(
     options: &BitmapEncoderOptions,
 ) -> io::Result<()> {
     use ferroui_base::media::imaging::CompressionLevel;
-    if width == 0 || height == 0 || !is_supported(format) || row_bytes < width as usize * 4 || pixels.len() < row_bytes * (height as usize - 1) + width as usize * 4 {
+    let bpp = bytes_per_pixel(format);
+    if width == 0 || height == 0 || !is_supported(format) || row_bytes < width as usize * bpp || pixels.len() < row_bytes * (height as usize - 1) + width as usize * bpp {
         return Err(io::Error::new(io::ErrorKind::InvalidInput, "the bitmap has no pixels to encode"));
     }
     let straight = matches!(options, BitmapEncoderOptions::Png(_));
-    let mut rgba = Vec::with_capacity(width as usize * height as usize * 4);
-    for row in 0..height as usize {
-        for pixel in pixels[row * row_bytes..row * row_bytes + width as usize * 4].chunks_exact(4) {
-            let (r, g, b, a) = if format == PixelFormat::BGRA8888 { (pixel[2], pixel[1], pixel[0], pixel[3]) } else { (pixel[0], pixel[1], pixel[2], pixel[3]) };
-            let a = if alpha_format == AlphaFormat::Opaque { 255 } else { a };
-            let scale = |value: u8| match (alpha_format, straight) {
-                // Premultiplied to straight for a PNG.
-                (AlphaFormat::Premul, true) if a != 0 && a != 255 => ((value as u32 * 255 + a as u32 / 2) / a as u32).min(255) as u8,
-                // Straight to premultiplied for a JPEG.
-                (AlphaFormat::Unpremul, false) => ((value as u32 * a as u32 + 127) / 255) as u8,
-                _ => value,
-            };
-            rgba.extend_from_slice(&[scale(r), scale(g), scale(b), a]);
+    let rgba = if format == PixelFormat::RGB565 {
+        rgb565_to_rgba8888(pixels, width as usize, height as usize, row_bytes)
+    } else {
+        let mut rgba = Vec::with_capacity(width as usize * height as usize * 4);
+        for row in 0..height as usize {
+            for pixel in pixels[row * row_bytes..row * row_bytes + width as usize * 4].chunks_exact(4) {
+                let (r, g, b, a) = if format == PixelFormat::BGRA8888 { (pixel[2], pixel[1], pixel[0], pixel[3]) } else { (pixel[0], pixel[1], pixel[2], pixel[3]) };
+                let a = if alpha_format == AlphaFormat::Opaque { 255 } else { a };
+                let scale = |value: u8| match (alpha_format, straight) {
+                    // Premultiplied to straight for a PNG.
+                    (AlphaFormat::Premul, true) if a != 0 && a != 255 => ((value as u32 * 255 + a as u32 / 2) / a as u32).min(255) as u8,
+                    // Straight to premultiplied for a JPEG.
+                    (AlphaFormat::Unpremul, false) => ((value as u32 * a as u32 + 127) / 255) as u8,
+                    _ => value,
+                };
+                rgba.extend_from_slice(&[scale(r), scale(g), scale(b), a]);
+            }
         }
-    }
+        rgba
+    };
     use progpu_native_sys::image::*;
     let (mut output, mut size, mut error) = (std::ptr::null_mut(), 0usize, 0u32);
     // SAFETY: `rgba` is a live slice of the size given, and the out pointers are live locals.
@@ -362,11 +395,23 @@ pub(crate) fn write_frame(
     format: PixelFormat,
     alpha_format: AlphaFormat,
 ) -> bool {
-    if !is_supported(format) || row_bytes < width * 4 || frame.len() < width * height * 4 {
+    let bpp = bytes_per_pixel(format);
+    if !is_supported(format) || row_bytes < width * bpp || frame.len() < width * height * 4 {
         return false;
     }
-    if height > 0 && target.len() < row_bytes * (height - 1) + width * 4 {
+    if height > 0 && target.len() < row_bytes * (height - 1) + width * bpp {
         return false;
+    }
+    if format == PixelFormat::RGB565 {
+        for row in 0..height {
+            let source = &frame[row * width * 4..(row + 1) * width * 4];
+            let destination = &mut target[row * row_bytes..row * row_bytes + width * 2];
+            for (pixel, out) in source.chunks_exact(4).zip(destination.chunks_exact_mut(2)) {
+                let v = ((u16::from(pixel[0]) >> 3) << 11) | ((u16::from(pixel[1]) >> 2) << 5) | (u16::from(pixel[2]) >> 3);
+                out.copy_from_slice(&v.to_le_bytes());
+            }
+        }
+        return true;
     }
     let bgra = format == PixelFormat::BGRA8888;
     for row in 0..height {
