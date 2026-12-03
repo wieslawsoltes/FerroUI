@@ -43,7 +43,7 @@ fn flatten(path: &BezPath, transform: Affine) -> Option<BezPath> {
     Some(flattened)
 }
 
-thread_local! {
+ferroui_base::ferro_thread_local! {
     static SCRATCH_FLATTEN: RefCell<BezPath> = RefCell::new(BezPath::with_capacity(128));
 }
 
