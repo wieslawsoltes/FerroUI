@@ -124,7 +124,7 @@ pub fn register_types() {
             (SplitViewPanePlacementMetadata::MARKUP, "::ferrodock_model_ferro::SplitViewPanePlacementMetadata", false),
         ]);
     }
-    MarkupType::register_table(&[
+    MarkupType::register_all(&[
         DockCapabilityValueSourceMetadata::MARKUP,
         DockTrackingChangeReasonMetadata::MARKUP,
         AlignmentMetadata::MARKUP,
