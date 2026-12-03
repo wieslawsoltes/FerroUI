@@ -1181,6 +1181,28 @@ that does not has what limits it named and measured. The rules of section 8.4 ho
 step: the change is in the mechanism, the connected places get it, a benchmark of the gate
 holds it.
 
+### 8.6 The count of unchanged drawings (#821)
+
+Experiment #821 builds a kept GPU surface for content that rests only if a count shows that the
+drawings that did not change are more than a third of what a frame replays. The count is in the
+framework (`unchanged_drawings.rs`, `FERROUI_UNCHANGED_DRAWINGS` with `perf-counters`); the run is
+a script:
+
+```sh
+python3 scripts/perf/count_unchanged_drawings.py --build                       # the sample with `counters`
+python3 scripts/perf/count_unchanged_drawings.py --bands 2,4                   # patchwork 17 and 20, gauntlet 16
+python3 scripts/perf/count_unchanged_drawings.py --scenes wall:20 --settled 120
+```
+
+It runs the gauntlet sample (`samples/GauntletBenchmark`) at each scene and tier, with the bands
+of a pipelined Skia frame set by `PERF_BANDS` when `--bands` is given, reads the report the
+render thread prints every 300 frames (the first one, before the screen rests, is left out), and
+prints a table: drawings a frame, the settled ones and their share of the drawings, of the bytes
+of their operations and of the replay time, and whether the kept surface pays. The share of the
+bytes stands for the share of the band time, since the bands play the recording the render thread
+makes. Numbers: to be measured on a quiet machine (validation of 0.7.0); they go here, with the
+decision.
+
 ## 9. Deviations from upstream for frame cost
 
 Each deviation keeps the observable behaviour of upstream (the same events, the same order, the
