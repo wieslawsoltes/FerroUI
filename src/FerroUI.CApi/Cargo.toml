@@ -29,12 +29,12 @@ crate-type = ["cdylib", "staticlib", "rlib"]
 
 [features]
 default = ["desktop", "type-tables"]
-# The tables of every type (`ferroui-base/type-tables`): every class, property and event is found
+# The tables of every type (`ferroui-base/full-reflection`): every class, property and event is found
 # by name from the start (`ferro_type_id`), and markup can name any type. Without it (the by-use
 # mode, docs/c-abi.md, section 16) a class is known once it is registered by its entry
 # (`ferro_type_<class>()`, which the generated bindings of a selection call) or used, and the
 # linker of an application removes every class the application does not reach.
-type-tables = ["ferroui-base/type-tables"]
+type-tables = ["ferroui-base/full-reflection"]
 # `ferro_app_run`: an application on the platform of the operating system (`ferroui-desktop`, which
 # renders with Skia) with the Fluent theme. Without it `ferro_app_run` returns
 # `FERRO_NOT_SUPPORTED`, and everything else works on a thread the host drives
@@ -65,7 +65,7 @@ cbindgen = { version = "0.28", default-features = false }
 ferroui-build = { workspace = true }
 serde_json = { workspace = true }
 # The unit tests look types up by name, as the full mode does.
-ferroui-base = { workspace = true, features = ["type-tables"] }
+ferroui-base = { workspace = true, features = ["full-reflection"] }
 
 # The cost of a call through the ABI against the same operation in Rust (docs/c-abi.md, section 8).
 [[bench]]

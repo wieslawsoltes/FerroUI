@@ -55,7 +55,8 @@ mod windowing_platform;
 pub use browser_accessibility::BrowserAccessibility;
 pub use browser_activatable_lifetime::BrowserActivatableLifetime;
 pub use browser_app_builder::{
-    BrowserAccessibilityMode, BrowserAppBuilder, BrowserPlatformOptions, BrowserRenderer, BrowserRenderingMode,
+    register_progpu_renderer, BrowserAccessibilityMode, BrowserAppBuilder, BrowserPlatformOptions, BrowserRenderer,
+    BrowserRenderingMode,
 };
 pub use browser_input_handler::BrowserInputHandler;
 pub use browser_insets_manager::BrowserInsetsManager;
