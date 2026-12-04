@@ -8586,6 +8586,8 @@ pub trait ScrollPresenterProps: ElementBuilder {
     }
 
     /// Sets [`ScrollPresenter::background_property`](ferroui_controls::primitives::ScrollPresenter::background_property).
+    ///
+    /// Takes a color (`rgb(0x1E293B)`, `Colors::RED`), a gradient (`linear_gradient(..)`), or color text.
     fn background<M>(self, value: impl IntoProp<Option<std::rc::Rc<dyn ferroui_base::media::IBrush>>, M>) -> Self {
         self.prop(<ferroui_controls::primitives::ScrollPresenter>::background_property(), value)
     }
