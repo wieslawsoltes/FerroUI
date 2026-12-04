@@ -190,6 +190,10 @@ public:
 - (void)setNeedsDisplay {
 }
 
+- (void)setInLiveResize:(bool)inLiveResize {
+    (void)inLiveResize;
+}
+
 - (uint64_t)mainThreadFrames {
     return 0;
 }
