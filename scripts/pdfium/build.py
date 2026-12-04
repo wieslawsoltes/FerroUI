@@ -55,6 +55,10 @@ COMMON_ARGS = {
     # The C++ library of the platform, as the Rust binary links it: Chromium's own libc++ lives in
     # its own namespace and would need its runtime linked beside it.
     "use_custom_libcxx": False,
+    # Clang modules are built from Chromium's libc++ headers and the SDK's module maps; with the
+    # platform's C++ library they do not build (Linux), and the runners' macOS SDK lacks module
+    # maps they name.
+    "use_clang_modules": False,
 }
 
 # The targets: the Rust target triple, the runner, gn's target_os and target_cpu, extra gn
