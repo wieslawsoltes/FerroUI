@@ -14,6 +14,37 @@
 // version; a change that breaks a binding raises it.
 #define FERRO_ABI_VERSION 1
 
+// A flag of [`ferro_app_init_hosted`] on Linux: the events of the platform are a source of the
+// main context of GLib, which a GTK host (a Flutter application) runs. Without it they come
+// through [`ferro_app_pump`] and [`ferro_app_wait_handle`]. Ignored elsewhere.
+#define FERRO_HOSTED_GLIB 1
+
+// [`ferro_app_next_wake`]: nothing is scheduled; the wake callback tells when that changes.
+#define FERRO_WAKE_NONE 9223372036854775807
+
+// [`ferro_app_loop_kind`]: the host's loop of the system (the run loop of the main thread, the
+// message queue of the thread, the main looper, the main context of GLib) delivers the events of
+// the platform; [`ferro_app_pump`] is optional.
+#define FERRO_LOOP_SYSTEM 0
+
+// [`ferro_app_loop_kind`]: the events of the platform come only through [`ferro_app_pump`].
+#define FERRO_LOOP_PUMPED 1
+
+// [`ferro_view_create`]: a view not placed in a parent yet (`parent` is `NULL`).
+#define FERRO_VIEW_DETACHED 0
+
+// [`ferro_view_create`]: `parent` is an `NSView *` (macOS).
+#define FERRO_VIEW_NSVIEW 1
+
+// [`ferro_view_create`]: `parent` is an `HWND` (Windows).
+#define FERRO_VIEW_HWND 2
+
+// [`ferro_view_create`]: `parent` is an X11 `Window` (Linux).
+#define FERRO_VIEW_X11 3
+
+// [`ferro_view_create`]: `parent` is the native handle of a `FerroView` (Android).
+#define FERRO_VIEW_ANDROID 4
+
 // A pointer was pressed on the instance.
 #define FERRO_POINTER_PRESSED 1
 
@@ -87,6 +118,11 @@ typedef uint64_t FerroHandle;
 // up, with the token given to `ferro_app_run`. It returns `0` to run the main loop; any other
 // value ends `ferro_app_run` with [`FERRO_START_FAILED`].
 typedef int64_t (*FerroStartFn)(int64_t token);
+
+// The wake callback of a host-driven application ([`ferro_app_set_wake`]): called with its token
+// on any thread when the UI thread needs [`ferro_app_pump`]. It returns nothing, so that a
+// language can make it a message to its event loop (a listener of Dart).
+typedef void (*FerroWakeFn)(int64_t token);
 
 // The handler of an event ([`ferro_subscribe`]): called on the UI thread with the token of the
 // subscription, the handle of the object the handler is attached to (borrowed for the call:
@@ -242,7 +278,8 @@ int32_t ferro_abi_version(void);
 
 // Shows the window `window` ([`ferro_create`](crate::ferro_create) of the type `Window`). While
 // it is open the library holds it (its handle can be released), and the main loop of [`ferro_app_run`] runs until the last
-// window shown this way closes. [`FERRO_INVALID_STATE`] before `ferro_app_run` has started.
+// window shown this way closes. [`FERRO_INVALID_STATE`] before `ferro_app_run` has started (or
+// the host-driven mode was set up, [`ferro_app_init_hosted`](crate::ferro_app_init_hosted)).
 // UI thread only.
 FerroStatus ferro_show(FerroHandle window);
 
@@ -269,6 +306,93 @@ FerroStatus ferro_quit(void);
 // A build without the desktop platform (the feature `desktop` of `ferroui-capi`) returns
 // [`FERRO_NOT_SUPPORTED`](crate::FERRO_NOT_SUPPORTED).
 FerroStatus ferro_app_run(const void *options, FerroStartFn on_start, int64_t token);
+
+// Sets the framework up on the calling thread for a host that owns its loop: makes it the UI
+// thread ([`ferro_init`](crate::ferro_init)), sets the platform of the operating system up as
+// [`ferro_app_run`](crate::ferro_app_run) does (with the Fluent theme), but runs no loop and
+// returns. The host then drives the thread from its loop ([`ferro_app_pump`]), creates content,
+// and shows it in views placed in its windows ([`ferro_view_create`]) or in windows of the
+// framework ([`ferro_show`](crate::ferro_show)).
+//
+// The UI thread is the thread of the host's loop: the main thread on macOS, iOS and Android; the
+// thread of the windows on Windows and Linux. On macOS the platform does not install its
+// application delegate, its menu or its process name: those belong to the host.
+//
+// `flags` is `0` or [`FERRO_HOSTED_GLIB`]. Once per process, and not after `ferro_app_run`
+// ([`FERRO_INVALID_STATE`]). A build without a platform (without the feature `desktop`) runs
+// the managed loop of the framework: posted work, timers and frames work, views do not. UI
+// thread only.
+FerroStatus ferro_app_init_hosted(int64_t flags);
+
+// Runs one step of the loop of the UI thread: the work that is ready (posted work, due timers,
+// layout and rendering, events of the platform). When the platform's events come through a loop
+// of the framework's own ([`FERRO_LOOP_PUMPED`]), waits at most `timeout_ms` milliseconds for
+// one when nothing is ready (`0`: no wait); under a loop of the system nothing is waited for.
+// Not from inside a callback of a pump ([`FERRO_INVALID_STATE`]). UI thread only.
+FerroStatus ferro_app_pump(int64_t timeout_ms);
+
+// The milliseconds until the UI thread needs [`ferro_app_pump`]: `0` when work is ready, the time
+// until the next timer, or [`FERRO_WAKE_NONE`] when nothing is scheduled (the wake callback
+// tells when that changes). A negative status on a failure. UI thread only.
+int64_t ferro_app_next_wake(void);
+
+// Sets the wake callback of the host: `wake(token)` is called on any thread, the UI thread
+// included, whenever the UI thread has new work or a new timer. It must not call the library;
+// it schedules [`ferro_app_pump`] on the loop of the host (posts a task to it, signals an event
+// it waits on). `NULL` removes the callback. UI thread only.
+FerroStatus ferro_app_set_wake(FerroWakeFn wake, int64_t token);
+
+// A file descriptor that becomes readable when the platform has events, for a host that waits
+// with `poll` or registers descriptors with its loop (Linux without [`FERRO_HOSTED_GLIB`]: the
+// connection to the X server and the wake-up pipe); [`FERRO_NOT_SUPPORTED`] where there is none.
+// UI thread only.
+int64_t ferro_app_wait_handle(void);
+
+// Who runs the loop of the platform: [`FERRO_LOOP_SYSTEM`] when the host's loop of the system
+// delivers its events (a pump is optional), [`FERRO_LOOP_PUMPED`] when they come only through
+// [`ferro_app_pump`]. A negative status on a failure. UI thread only.
+int64_t ferro_app_loop_kind(void);
+
+// Creates a view for content of the framework inside a window of the host, and returns its
+// handle with one reference counted: a root that holds one control (its property `Content`).
+// `kind` says what `parent` is:
+//
+// - [`FERRO_VIEW_DETACHED`](crate::FERRO_VIEW_DETACHED), `parent` `NULL`: a view not placed yet;
+//   the host places its native view ([`ferro_view_native_handle`]) itself, as a platform view of
+//   Flutter on macOS does.
+// - [`FERRO_VIEW_NSVIEW`](crate::FERRO_VIEW_NSVIEW): an `NSView *` on macOS; the view is added
+//   as its subview.
+// - [`FERRO_VIEW_HWND`](crate::FERRO_VIEW_HWND): an `HWND` on Windows; the view is a child
+//   window of it.
+// - [`FERRO_VIEW_X11`](crate::FERRO_VIEW_X11): an X11 `Window` (an XID, cast to a pointer) on
+//   Linux; the view is embedded in it (XEmbed).
+// - [`FERRO_VIEW_ANDROID`](crate::FERRO_VIEW_ANDROID): the native handle of a `FerroView` the
+//   host created (its `getNativeHandle()`, cast to a pointer) on Android.
+//
+// Input reaches the view from the system, as it does any native view; the host sizes it
+// ([`ferro_view_set_bounds`]). `0` on a failure: [`FERRO_NOT_SUPPORTED`] for a kind of another
+// platform or a build without one, [`FERRO_INVALID_STATE`] before [`ferro_app_init_hosted`]. UI
+// thread only.
+FerroHandle ferro_view_create(void *parent, int64_t kind);
+
+// Writes the native view of `view` to `*handle`: the `NSView *` on macOS, the `HWND` on Windows,
+// the X11 `Window` on Linux, the native handle it was created with on Android. UI thread only.
+FerroStatus ferro_view_native_handle(FerroHandle view, void **handle);
+
+// Places the view in its parent: `x`, `y`, `width` and `height` in the units and the coordinate
+// space of the parent (points from the bottom-left corner of an `NSView` that is not flipped,
+// pixels of the client area of an `HWND` or an X11 window). The content is laid out for the new
+// size. On Android the parent lays the view out, and this does nothing. UI thread only.
+FerroStatus ferro_view_set_bounds(FerroHandle view,
+                                  double x,
+                                  double y,
+                                  double width,
+                                  double height);
+
+// Closes the view: takes it out of its parent, stops its rendering and releases what the library
+// held for it. The handle stays valid until it is released ([`ferro_release`](crate::ferro_release)).
+// UI thread only.
+FerroStatus ferro_view_close(FerroHandle view);
 
 // Registers `AccessText` (with its default constructor) and returns its type ID, 1.
 int64_t ferro_type_access_text(void);
@@ -1407,244 +1531,262 @@ int64_t ferro_type_tab_strip(void);
 // Registers `TabStripItem` (with its default constructor) and returns its type ID, 412.
 int64_t ferro_type_tab_strip_item(void);
 
-// Registers `TabbedPage` (with its default constructor) and returns its type ID, 413.
+// Registers `TabView` (with its default constructor) and returns its type ID, 413.
+int64_t ferro_type_tab_view(void);
+
+// Registers `TabViewAutomationPeer` (without a constructor) and returns its type ID, 414.
+int64_t ferro_type_tab_view_automation_peer(void);
+
+// Registers `TabViewItem` (with its default constructor) and returns its type ID, 415.
+int64_t ferro_type_tab_view_item(void);
+
+// Registers `TabViewItemAutomationPeer` (without a constructor) and returns its type ID, 416.
+int64_t ferro_type_tab_view_item_automation_peer(void);
+
+// Registers `TabViewItemTemplateSettings` (with its default constructor) and returns its type ID, 417.
+int64_t ferro_type_tab_view_item_template_settings(void);
+
+// Registers `TabViewListView` (with its default constructor) and returns its type ID, 418.
+int64_t ferro_type_tab_view_list_view(void);
+
+// Registers `TabbedPage` (with its default constructor) and returns its type ID, 419.
 int64_t ferro_type_tabbed_page(void);
 
-// Registers `TabbedPageAutomationPeer` (without a constructor) and returns its type ID, 414.
+// Registers `TabbedPageAutomationPeer` (without a constructor) and returns its type ID, 420.
 int64_t ferro_type_tabbed_page_automation_peer(void);
 
-// Registers `TableView` (with its default constructor) and returns its type ID, 415.
+// Registers `TableView` (with its default constructor) and returns its type ID, 421.
 int64_t ferro_type_table_view(void);
 
-// Registers `TableViewCell` (with its default constructor) and returns its type ID, 416.
+// Registers `TableViewCell` (with its default constructor) and returns its type ID, 422.
 int64_t ferro_type_table_view_cell(void);
 
-// Registers `TableViewCellsPresenter` (with its default constructor) and returns its type ID, 417.
+// Registers `TableViewCellsPresenter` (with its default constructor) and returns its type ID, 423.
 int64_t ferro_type_table_view_cells_presenter(void);
 
-// Registers `TableViewColumn` (with its default constructor) and returns its type ID, 418.
+// Registers `TableViewColumn` (with its default constructor) and returns its type ID, 424.
 int64_t ferro_type_table_view_column(void);
 
-// Registers `TableViewColumnHeader` (with its default constructor) and returns its type ID, 419.
+// Registers `TableViewColumnHeader` (with its default constructor) and returns its type ID, 425.
 int64_t ferro_type_table_view_column_header(void);
 
-// Registers `TableViewColumnHeadersPresenter` (with its default constructor) and returns its type ID, 420.
+// Registers `TableViewColumnHeadersPresenter` (with its default constructor) and returns its type ID, 426.
 int64_t ferro_type_table_view_column_headers_presenter(void);
 
-// Registers `TableViewRow` (with its default constructor) and returns its type ID, 421.
+// Registers `TableViewRow` (with its default constructor) and returns its type ID, 427.
 int64_t ferro_type_table_view_row(void);
 
-// Registers `TemplatedControl` (with its default constructor) and returns its type ID, 422.
+// Registers `TemplatedControl` (with its default constructor) and returns its type ID, 428.
 int64_t ferro_type_templated_control(void);
 
-// Registers `TextBlock` (with its default constructor) and returns its type ID, 433.
+// Registers `TextBlock` (with its default constructor) and returns its type ID, 439.
 int64_t ferro_type_text_block(void);
 
-// Registers `TextBlockAutomationPeer` (without a constructor) and returns its type ID, 434.
+// Registers `TextBlockAutomationPeer` (without a constructor) and returns its type ID, 440.
 int64_t ferro_type_text_block_automation_peer(void);
 
-// Registers `TextBox` (with its default constructor) and returns its type ID, 435.
+// Registers `TextBox` (with its default constructor) and returns its type ID, 441.
 int64_t ferro_type_text_box(void);
 
-// Registers `TextBoxAutomationPeer` (without a constructor) and returns its type ID, 436.
+// Registers `TextBoxAutomationPeer` (without a constructor) and returns its type ID, 442.
 int64_t ferro_type_text_box_automation_peer(void);
 
-// Registers `TextDecoration` (with its default constructor) and returns its type ID, 437.
+// Registers `TextDecoration` (with its default constructor) and returns its type ID, 443.
 int64_t ferro_type_text_decoration(void);
 
-// Registers `TextElement` (without a constructor) and returns its type ID, 438.
+// Registers `TextElement` (without a constructor) and returns its type ID, 444.
 int64_t ferro_type_text_element(void);
 
-// Registers `TextHighlighter` (with its default constructor) and returns its type ID, 439.
+// Registers `TextHighlighter` (with its default constructor) and returns its type ID, 445.
 int64_t ferro_type_text_highlighter(void);
 
-// Registers `TextPresenter` (with its default constructor) and returns its type ID, 440.
+// Registers `TextPresenter` (with its default constructor) and returns its type ID, 446.
 int64_t ferro_type_text_presenter(void);
 
-// Registers `TextSelectionHandle` (with its default constructor) and returns its type ID, 441.
+// Registers `TextSelectionHandle` (with its default constructor) and returns its type ID, 447.
 int64_t ferro_type_text_selection_handle(void);
 
-// Registers `TextSelectionHandleCanvas` (with its default constructor) and returns its type ID, 442.
+// Registers `TextSelectionHandleCanvas` (with its default constructor) and returns its type ID, 448.
 int64_t ferro_type_text_selection_handle_canvas(void);
 
-// Registers `TextSelectorLayer` (with its default constructor) and returns its type ID, 443.
+// Registers `TextSelectorLayer` (with its default constructor) and returns its type ID, 449.
 int64_t ferro_type_text_selector_layer(void);
 
-// Registers `ThemeShadow` (with its default constructor) and returns its type ID, 444.
+// Registers `ThemeShadow` (with its default constructor) and returns its type ID, 450.
 int64_t ferro_type_theme_shadow(void);
 
-// Registers `ThemeVariantScope` (with its default constructor) and returns its type ID, 445.
+// Registers `ThemeVariantScope` (with its default constructor) and returns its type ID, 451.
 int64_t ferro_type_theme_variant_scope(void);
 
-// Registers `Thumb` (with its default constructor) and returns its type ID, 448.
+// Registers `Thumb` (with its default constructor) and returns its type ID, 454.
 int64_t ferro_type_thumb(void);
 
-// Registers `ThumbAutomationPeer` (without a constructor) and returns its type ID, 449.
+// Registers `ThumbAutomationPeer` (without a constructor) and returns its type ID, 455.
 int64_t ferro_type_thumb_automation_peer(void);
 
-// Registers `TickBar` (with its default constructor) and returns its type ID, 450.
+// Registers `TickBar` (with its default constructor) and returns its type ID, 456.
 int64_t ferro_type_tick_bar(void);
 
-// Registers `TileBrush` (without a constructor) and returns its type ID, 451.
+// Registers `TileBrush` (without a constructor) and returns its type ID, 457.
 int64_t ferro_type_tile_brush(void);
 
-// Registers `TimePicker` (with its default constructor) and returns its type ID, 452.
+// Registers `TimePicker` (with its default constructor) and returns its type ID, 458.
 int64_t ferro_type_time_picker(void);
 
-// Registers `TimePickerAutomationPeer` (without a constructor) and returns its type ID, 453.
+// Registers `TimePickerAutomationPeer` (without a constructor) and returns its type ID, 459.
 int64_t ferro_type_time_picker_automation_peer(void);
 
-// Registers `TimePickerPresenter` (with its default constructor) and returns its type ID, 454.
+// Registers `TimePickerPresenter` (with its default constructor) and returns its type ID, 460.
 int64_t ferro_type_time_picker_presenter(void);
 
-// Registers `Timeline` (without a constructor) and returns its type ID, 455.
+// Registers `Timeline` (without a constructor) and returns its type ID, 461.
 int64_t ferro_type_timeline(void);
 
-// Registers `TitleBar` (with its default constructor) and returns its type ID, 456.
+// Registers `TitleBar` (with its default constructor) and returns its type ID, 462.
 int64_t ferro_type_title_bar(void);
 
-// Registers `TitleBarAutomationPeer` (without a constructor) and returns its type ID, 457.
+// Registers `TitleBarAutomationPeer` (without a constructor) and returns its type ID, 463.
 int64_t ferro_type_title_bar_automation_peer(void);
 
-// Registers `TitleBarTemplateSettings` (with its default constructor) and returns its type ID, 458.
+// Registers `TitleBarTemplateSettings` (with its default constructor) and returns its type ID, 464.
 int64_t ferro_type_title_bar_template_settings(void);
 
-// Registers `ToggleButton` (with its default constructor) and returns its type ID, 459.
+// Registers `ToggleButton` (with its default constructor) and returns its type ID, 465.
 int64_t ferro_type_toggle_button(void);
 
-// Registers `ToggleButtonAutomationPeer` (without a constructor) and returns its type ID, 460.
+// Registers `ToggleButtonAutomationPeer` (without a constructor) and returns its type ID, 466.
 int64_t ferro_type_toggle_button_automation_peer(void);
 
-// Registers `ToggleSplitButton` (with its default constructor) and returns its type ID, 461.
+// Registers `ToggleSplitButton` (with its default constructor) and returns its type ID, 467.
 int64_t ferro_type_toggle_split_button(void);
 
-// Registers `ToggleSplitButtonAutomationPeer` (without a constructor) and returns its type ID, 462.
+// Registers `ToggleSplitButtonAutomationPeer` (without a constructor) and returns its type ID, 468.
 int64_t ferro_type_toggle_split_button_automation_peer(void);
 
-// Registers `ToggleSwitch` (with its default constructor) and returns its type ID, 463.
+// Registers `ToggleSwitch` (with its default constructor) and returns its type ID, 469.
 int64_t ferro_type_toggle_switch(void);
 
-// Registers `ToolTip` (with its default constructor) and returns its type ID, 464.
+// Registers `ToolTip` (with its default constructor) and returns its type ID, 470.
 int64_t ferro_type_tool_tip(void);
 
-// Registers `ToolTipAutomationPeer` (without a constructor) and returns its type ID, 465.
+// Registers `ToolTipAutomationPeer` (without a constructor) and returns its type ID, 471.
 int64_t ferro_type_tool_tip_automation_peer(void);
 
-// Registers `TopLevel` (without a constructor) and returns its type ID, 466.
+// Registers `TopLevel` (without a constructor) and returns its type ID, 472.
 int64_t ferro_type_top_level(void);
 
-// Registers `Track` (with its default constructor) and returns its type ID, 469.
+// Registers `Track` (with its default constructor) and returns its type ID, 475.
 int64_t ferro_type_track(void);
 
-// Registers `Transform` (without a constructor) and returns its type ID, 471.
+// Registers `Transform` (without a constructor) and returns its type ID, 477.
 int64_t ferro_type_transform(void);
 
-// Registers `TransformGroup` (with its default constructor) and returns its type ID, 472.
+// Registers `TransformGroup` (with its default constructor) and returns its type ID, 478.
 int64_t ferro_type_transform_group(void);
 
-// Registers `TransitionBase` (without a constructor) and returns its type ID, 473.
+// Registers `TransitionBase` (without a constructor) and returns its type ID, 479.
 int64_t ferro_type_transition_base(void);
 
-// Registers `TransitioningContentControl` (with its default constructor) and returns its type ID, 474.
+// Registers `TransitioningContentControl` (with its default constructor) and returns its type ID, 480.
 int64_t ferro_type_transitioning_content_control(void);
 
-// Registers `TranslateTransform` (with its default constructor) and returns its type ID, 475.
+// Registers `TranslateTransform` (with its default constructor) and returns its type ID, 481.
 int64_t ferro_type_translate_transform(void);
 
-// Registers `TrayIcon` (with its default constructor) and returns its type ID, 476.
+// Registers `TrayIcon` (with its default constructor) and returns its type ID, 482.
 int64_t ferro_type_tray_icon(void);
 
-// Registers `TreeView` (with its default constructor) and returns its type ID, 477.
+// Registers `TreeView` (with its default constructor) and returns its type ID, 483.
 int64_t ferro_type_tree_view(void);
 
-// Registers `TreeViewAutomationPeer` (without a constructor) and returns its type ID, 478.
+// Registers `TreeViewAutomationPeer` (without a constructor) and returns its type ID, 484.
 int64_t ferro_type_tree_view_automation_peer(void);
 
-// Registers `TreeViewItem` (with its default constructor) and returns its type ID, 479.
+// Registers `TreeViewItem` (with its default constructor) and returns its type ID, 485.
 int64_t ferro_type_tree_view_item(void);
 
-// Registers `TreeViewItemAutomationPeer` (without a constructor) and returns its type ID, 480.
+// Registers `TreeViewItemAutomationPeer` (without a constructor) and returns its type ID, 486.
 int64_t ferro_type_tree_view_item_automation_peer(void);
 
-// Registers `Underline` (with its default constructor) and returns its type ID, 481.
+// Registers `Underline` (with its default constructor) and returns its type ID, 487.
 int64_t ferro_type_underline(void);
 
-// Registers `UniformGrid` (with its default constructor) and returns its type ID, 482.
+// Registers `UniformGrid` (with its default constructor) and returns its type ID, 488.
 int64_t ferro_type_uniform_grid(void);
 
-// Registers `UnrealizedElementAutomationPeer` (without a constructor) and returns its type ID, 484.
+// Registers `UnrealizedElementAutomationPeer` (without a constructor) and returns its type ID, 490.
 int64_t ferro_type_unrealized_element_automation_peer(void);
 
-// Registers `UserControl` (with its default constructor) and returns its type ID, 486.
+// Registers `UserControl` (with its default constructor) and returns its type ID, 492.
 int64_t ferro_type_user_control(void);
 
-// Registers `UserControlAutomationPeer` (without a constructor) and returns its type ID, 487.
+// Registers `UserControlAutomationPeer` (without a constructor) and returns its type ID, 493.
 int64_t ferro_type_user_control_automation_peer(void);
 
-// Registers `Viewbox` (with its default constructor) and returns its type ID, 488.
+// Registers `Viewbox` (with its default constructor) and returns its type ID, 494.
 int64_t ferro_type_viewbox(void);
 
-// Registers `VirtualizingCarouselPanel` (with its default constructor) and returns its type ID, 490.
+// Registers `VirtualizingCarouselPanel` (with its default constructor) and returns its type ID, 496.
 int64_t ferro_type_virtualizing_carousel_panel(void);
 
-// Registers `VirtualizingPanel` (without a constructor) and returns its type ID, 491.
+// Registers `VirtualizingPanel` (without a constructor) and returns its type ID, 497.
 int64_t ferro_type_virtualizing_panel(void);
 
-// Registers `VirtualizingStackPanel` (with its default constructor) and returns its type ID, 492.
+// Registers `VirtualizingStackPanel` (with its default constructor) and returns its type ID, 498.
 int64_t ferro_type_virtualizing_stack_panel(void);
 
-// Registers `Visual` (with its default constructor) and returns its type ID, 494.
+// Registers `Visual` (with its default constructor) and returns its type ID, 500.
 int64_t ferro_type_visual(void);
 
-// Registers `VisualBrush` (with its default constructor) and returns its type ID, 495.
+// Registers `VisualBrush` (with its default constructor) and returns its type ID, 501.
 int64_t ferro_type_visual_brush(void);
 
-// Registers `VisualLayerManager` (with its default constructor) and returns its type ID, 496.
+// Registers `VisualLayerManager` (with its default constructor) and returns its type ID, 502.
 int64_t ferro_type_visual_layer_manager(void);
 
-// Registers `VisualState` (with its default constructor) and returns its type ID, 497.
+// Registers `VisualState` (with its default constructor) and returns its type ID, 503.
 int64_t ferro_type_visual_state(void);
 
-// Registers `VisualStateGroup` (with its default constructor) and returns its type ID, 498.
+// Registers `VisualStateGroup` (with its default constructor) and returns its type ID, 504.
 int64_t ferro_type_visual_state_group(void);
 
-// Registers `VisualStateManager` (with its default constructor) and returns its type ID, 499.
+// Registers `VisualStateManager` (with its default constructor) and returns its type ID, 505.
 int64_t ferro_type_visual_state_manager(void);
 
-// Registers `VisualTransition` (with its default constructor) and returns its type ID, 500.
+// Registers `VisualTransition` (with its default constructor) and returns its type ID, 506.
 int64_t ferro_type_visual_transition(void);
 
-// Registers `Window` (with its default constructor) and returns its type ID, 501.
+// Registers `Window` (with its default constructor) and returns its type ID, 507.
 int64_t ferro_type_window(void);
 
-// Registers `WindowAutomationPeer` (without a constructor) and returns its type ID, 502.
+// Registers `WindowAutomationPeer` (without a constructor) and returns its type ID, 508.
 int64_t ferro_type_window_automation_peer(void);
 
-// Registers `WindowBase` (without a constructor) and returns its type ID, 503.
+// Registers `WindowBase` (without a constructor) and returns its type ID, 509.
 int64_t ferro_type_window_base(void);
 
-// Registers `WindowBaseAutomationPeer` (without a constructor) and returns its type ID, 504.
+// Registers `WindowBaseAutomationPeer` (without a constructor) and returns its type ID, 510.
 int64_t ferro_type_window_base_automation_peer(void);
 
-// Registers `WindowDrawnDecorations` (with its default constructor) and returns its type ID, 505.
+// Registers `WindowDrawnDecorations` (with its default constructor) and returns its type ID, 511.
 int64_t ferro_type_window_drawn_decorations(void);
 
-// Registers `WindowDrawnDecorationsContent` (with its default constructor) and returns its type ID, 506.
+// Registers `WindowDrawnDecorationsContent` (with its default constructor) and returns its type ID, 512.
 int64_t ferro_type_window_drawn_decorations_content(void);
 
-// Registers `WindowNotificationManager` (with its default constructor) and returns its type ID, 507.
+// Registers `WindowNotificationManager` (with its default constructor) and returns its type ID, 513.
 int64_t ferro_type_window_notification_manager(void);
 
-// Registers `WrapPanel` (with its default constructor) and returns its type ID, 508.
+// Registers `WrapPanel` (with its default constructor) and returns its type ID, 514.
 int64_t ferro_type_wrap_panel(void);
 
-// Registers `XamlAmbientLight` (with its default constructor) and returns its type ID, 509.
+// Registers `XamlAmbientLight` (with its default constructor) and returns its type ID, 515.
 int64_t ferro_type_xaml_ambient_light(void);
 
-// Registers `XamlCompositionBrushBase` (without a constructor) and returns its type ID, 510.
+// Registers `XamlCompositionBrushBase` (without a constructor) and returns its type ID, 516.
 int64_t ferro_type_xaml_composition_brush_base(void);
 
-// Registers `XamlLight` (without a constructor) and returns its type ID, 511.
+// Registers `XamlLight` (without a constructor) and returns its type ID, 517.
 int64_t ferro_type_xaml_light(void);
 
 // The message of the last call that failed on the calling thread, as UTF-8 with a NUL at the end;
@@ -2076,6 +2218,19 @@ int64_t ferro_property_id(const char *name, int64_t length);
 int64_t ferro_event_id(const char *name,
                        int64_t length);
 
+// Loads `text` as XAML and returns the handle of the object of its root element, with one
+// reference counted. `length` is the length of the text in bytes; a negative length means a
+// NUL-terminated text. `0` on a failure: [`FERRO_INVALID_VALUE`] for markup that does not load
+// (the message of the loader, with its line and position, is the last error),
+// [`FERRO_NOT_SUPPORTED`] in a library without the feature `markup`. UI thread only.
+FerroHandle ferro_markup_load(const char *text, int64_t length);
+
+// The handle of the element named `name` (its `x:Name` or `Name`) in the name scope of `root`,
+// an object [`ferro_markup_load`] made, with one reference counted. `length` as for
+// [`ferro_markup_load`]. `0` on a failure: [`FERRO_NOT_FOUND`] when no element has the name,
+// [`FERRO_TYPE_MISMATCH`] when `root` has no name scope. UI thread only.
+FerroHandle ferro_markup_find(FerroHandle root, const char *name, int64_t length);
+
 // Creates the signal table of the process with room for `capacity` slots (rounded up to a
 // multiple of 64), or returns the one that exists (whose capacity then stays). The arrays stay
 // at their addresses until the process ends. `NULL` on a failure (a capacity that is not
@@ -2202,8 +2357,9 @@ FerroStatus ferro_timer_stop(int64_t timer);
 // Adds the control `child` to the children of `parent`: at the end of the `Children` of a panel
 // or of the `Items` of an items control; as the one `Content` of a content control (a window)
 // or of a content presenter, or the `Child` of a decorator or a popup, which must not hold one
-// yet ([`FERRO_INVALID_STATE`]). The parent holds its own reference: the handle of the child can
-// be released afterwards. UI thread only.
+// yet ([`FERRO_INVALID_STATE`]). A control cannot be added to itself or below itself
+// ([`FERRO_INVALID_VALUE`]). The parent holds its own reference: the handle of the child can be
+// released afterwards. UI thread only.
 FerroStatus ferro_add_child(FerroHandle parent, FerroHandle child);
 
 // Removes the control `child` from the children of `parent` (see [`ferro_add_child`]);

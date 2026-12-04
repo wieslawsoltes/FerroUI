@@ -1,0 +1,98 @@
+"""Tests of the PDFium build and packaging script (`build.py`), without building PDFium."""
+
+import gzip
+import hashlib
+import io
+import json
+import os
+import sys
+import tarfile
+import tempfile
+import unittest
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+
+import build  # noqa: E402
+
+
+class ArgumentTests(unittest.TestCase):
+    def test_every_target_builds_without_v8_and_xfa_as_one_static_library(self):
+        for target in build.TARGETS:
+            args = build.gn_args(target)
+            self.assertIn("pdf_enable_v8 = false\n", args, target)
+            self.assertIn("pdf_enable_xfa = false\n", args, target)
+            self.assertIn("is_component_build = false\n", args, target)
+            self.assertIn("pdf_is_complete_lib = true\n", args, target)
+            self.assertIn(f'target_cpu = "{build.TARGETS[target]["cpu"]}"\n', args, target)
+
+    def test_the_mobile_targets_check_out_their_platform(self):
+        self.assertIn('target_os = ["android"]', build.gclient_file("aarch64-linux-android"))
+        self.assertIn('target_os = ["ios"]', build.gclient_file("aarch64-apple-ios"))
+        self.assertNotIn("target_os", build.gclient_file("x86_64-unknown-linux-gnu"))
+
+    def test_the_matrix_lists_every_target_once(self):
+        matrix = json.loads(_capture(lambda: build.main(["targets"])))["include"]
+        self.assertEqual(sorted(build.TARGETS), sorted(entry["target"] for entry in matrix))
+
+    def test_the_library_name_follows_the_platform(self):
+        self.assertEqual("pdfium.lib", build.library_name("x86_64-pc-windows-msvc"))
+        self.assertEqual("libpdfium.a", build.library_name("aarch64-apple-darwin"))
+
+
+class PackageTests(unittest.TestCase):
+    def test_the_archive_is_reproducible_and_has_its_digest(self):
+        target = "x86_64-unknown-linux-gnu"
+        with tempfile.TemporaryDirectory() as work:
+            pdfium = os.path.join(work, "pdfium")
+            _write(os.path.join(pdfium, "out", target, "obj", "libpdfium.a"), b"!<arch>\n")
+            _write(os.path.join(pdfium, "public", "fpdfview.h"), b"// view\n")
+            _write(os.path.join(pdfium, "public", "fpdf_ferroui.h"), b"// ferroui\n")
+            _write(os.path.join(pdfium, "public", "cpp", "fpdf_scopers.h"), b"// scopers\n")
+            _write(os.path.join(pdfium, "public", "cpp", "fpdf_deleters.h"), b"// deleters\n")
+            _write(os.path.join(pdfium, "LICENSE"), b"BSD\n")
+            first = os.path.join(work, "first")
+            second = os.path.join(work, "second")
+            path = _quiet(lambda: build.package(work, target, first))
+            _quiet(lambda: build.package(work, target, second))
+            with open(path, "rb") as handle:
+                data = handle.read()
+            with open(os.path.join(second, os.path.basename(path)), "rb") as handle:
+                self.assertEqual(data, handle.read())
+            with open(path + ".sha256", encoding="utf-8") as handle:
+                self.assertEqual(hashlib.sha256(data).hexdigest(), handle.read().split()[0])
+            with tarfile.open(fileobj=io.BytesIO(gzip.decompress(data))) as archive:
+                names = archive.getnames()
+                manifest = archive.extractfile("pdfium.link").read().decode()
+            for name in ("lib/libpdfium.a", "include/fpdf_ferroui.h", "include/fpdfview.h", "LICENSE",
+                         "REVISION", "pdfium.link"):
+                self.assertIn(name, names)
+            self.assertIn("lib:dylib=stdc++", manifest)
+
+
+def _write(path, data):
+    os.makedirs(os.path.dirname(path), exist_ok=True)
+    with open(path, "wb") as handle:
+        handle.write(data)
+
+
+def _capture(function):
+    buffer, previous = io.StringIO(), sys.stdout
+    sys.stdout = buffer
+    try:
+        function()
+    finally:
+        sys.stdout = previous
+    return buffer.getvalue()
+
+
+def _quiet(function):
+    previous = sys.stdout
+    sys.stdout = io.StringIO()
+    try:
+        return function()
+    finally:
+        sys.stdout = previous
+
+
+if __name__ == "__main__":
+    unittest.main()

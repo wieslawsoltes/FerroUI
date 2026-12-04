@@ -5,10 +5,10 @@
 
 /// The fingerprint of the tables below ([`ferro_api_fingerprint`](crate::ferro_api_fingerprint)):
 /// a binding generated from the same model has the same one.
-pub(crate) const API_FINGERPRINT: i64 = -5451091071318546145;
+pub(crate) const API_FINGERPRINT: i64 = -2903654145985797389;
 
 /// The classes, by type ID.
-pub(crate) static TYPE_NAMES: [&str; 511] = [
+pub(crate) static TYPE_NAMES: [&str; 517] = [
     "AccessText",
     "AcrylicBrush",
     "AdaptiveTrigger",
@@ -421,6 +421,12 @@ pub(crate) static TYPE_NAMES: [&str; 511] = [
     "TabItem",
     "TabStrip",
     "TabStripItem",
+    "TabView",
+    "TabViewAutomationPeer",
+    "TabViewItem",
+    "TabViewItemAutomationPeer",
+    "TabViewItemTemplateSettings",
+    "TabViewListView",
     "TabbedPage",
     "TabbedPageAutomationPeer",
     "TableView",
@@ -523,7 +529,7 @@ pub(crate) static TYPE_NAMES: [&str; 511] = [
 ];
 
 /// The properties, by property ID (`Owner.Name` for an attached one).
-pub(crate) static PROPERTY_NAMES: [&str; 1059] = [
+pub(crate) static PROPERTY_NAMES: [&str; 1080] = [
     "AcceptsExpression",
     "AcceptsReturn",
     "AcceptsTab",
@@ -535,6 +541,8 @@ pub(crate) static PROPERTY_NAMES: [&str; 1059] = [
     "ActualThemeVariant",
     "ActualTransparencyLevel",
     "ActualWidth",
+    "AddTabButtonCommand",
+    "AddTabButtonCommandParameter",
     "AdornerLayer.AdornedElement",
     "AdornerLayer.Adorner",
     "AdornerLayer.IsClipEnabled",
@@ -543,6 +551,7 @@ pub(crate) static PROPERTY_NAMES: [&str; 1059] = [
     "AlignmentX",
     "AlignmentY",
     "AllowAutoHide",
+    "AllowDropTabs",
     "AllowFocusOnInteraction",
     "AllowSpin",
     "AllowTapRangeSelection",
@@ -573,6 +582,7 @@ pub(crate) static PROPERTY_NAMES: [&str; 1059] = [
     "AutomationProperties.HelpText",
     "AutomationProperties.IsColumnHeader",
     "AutomationProperties.IsControlElementOverride",
+    "AutomationProperties.IsDialog",
     "AutomationProperties.IsOffscreenBehavior",
     "AutomationProperties.IsRequiredForForm",
     "AutomationProperties.IsRowHeader",
@@ -622,6 +632,7 @@ pub(crate) static PROPERTY_NAMES: [&str; 1059] = [
     "CanCopy",
     "CanCut",
     "CanDragItems",
+    "CanDragTabs",
     "CanFormat",
     "CanGoBack",
     "CanGoForward",
@@ -632,7 +643,9 @@ pub(crate) static PROPERTY_NAMES: [&str; 1059] = [
     "CanPaste",
     "CanRedo",
     "CanReorderItems",
+    "CanReorderTabs",
     "CanResize",
+    "CanTearOutTabs",
     "CanUndo",
     "CanUserEffectivelyResize",
     "CanUserResize",
@@ -668,6 +681,7 @@ pub(crate) static PROPERTY_NAMES: [&str; 1059] = [
     "ClockIdentifier",
     "CloseButtonCommand",
     "CloseButtonCommandParameter",
+    "CloseButtonOverlayMode",
     "CloseButtonStyle",
     "CloseButtonText",
     "ClosedPaneHeight",
@@ -753,6 +767,7 @@ pub(crate) static PROPERTY_NAMES: [&str; 1059] = [
     "Double",
     "DragDrop.AllowDrop",
     "DragIncrement",
+    "DragStartPolicy",
     "Drawer",
     "DrawerBackground",
     "DrawerBehavior",
@@ -904,6 +919,7 @@ pub(crate) static PROPERTY_NAMES: [&str; 1059] = [
     "InteractionRatio",
     "Interval",
     "IsActive",
+    "IsAddTabButtonVisible",
     "IsBackButtonEffectivelyVisible",
     "IsBackButtonEnabled",
     "IsBackButtonVisible",
@@ -1369,10 +1385,20 @@ pub(crate) static PROPERTY_NAMES: [&str; 1059] = [
     "SweepDirection",
     "Symbol",
     "SystemBackdrop",
+    "TabGeometry",
     "TabIndex",
+    "TabItemTemplate",
+    "TabItems",
+    "TabItemsSource",
     "TabPlacement",
     "TabStops",
+    "TabStripFooter",
+    "TabStripFooterTemplate",
+    "TabStripHeader",
+    "TabStripHeaderTemplate",
     "TabStripPlacement",
+    "TabViewTemplateSettings",
+    "TabWidthMode",
     "TabbedPage.IsTabEnabled",
     "TableView",
     "Tag",
@@ -1535,6 +1561,7 @@ pub(crate) static PROPERTY_NAMES: [&str; 1059] = [
     "UseLightDismissOverlayMode",
     "UseRenderTransform",
     "UseSeconds",
+    "UseWinUiMeasureRounding",
     "ValidSpinDirection",
     "ValidationMode",
     "Value",
@@ -1586,7 +1613,7 @@ pub(crate) static PROPERTY_NAMES: [&str; 1059] = [
 ];
 
 /// The routed events, by event ID.
-pub(crate) static EVENT_NAMES: [&str; 96] = [
+pub(crate) static EVENT_NAMES: [&str; 98] = [
     "AccessKey",
     "AccessKeyPressed",
     "BackRequested",
@@ -1614,6 +1641,8 @@ pub(crate) static EVENT_NAMES: [&str; 96] = [
     "GotFocus",
     "Holding",
     "HorizontalSnapPointsChanged",
+    "ImageFailed",
+    "ImageOpened",
     "IsCheckedChanged",
     "IsSelectedChanged",
     "IsTextTrimmedChanged",

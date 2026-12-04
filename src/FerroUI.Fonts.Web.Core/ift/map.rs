@@ -22,7 +22,11 @@ const HAS_CODE_POINTS: u8 = 1 << 4;
 const HAS_BIAS: u8 = 1 << 5;
 pub(super) const IGNORED: u8 = 1 << 6;
 
-/// The patch format of glyph-keyed patches; 1 and 2 are table-keyed.
+/// The patch format of table-keyed patches that invalidate both patch maps.
+pub(super) const FULL_INVALIDATION: u8 = 1;
+/// The patch format of table-keyed patches that invalidate the map that lists them.
+pub(super) const PARTIAL_INVALIDATION: u8 = 2;
+/// The patch format of glyph-keyed patches, which invalidate nothing.
 pub(super) const GLYPH_KEYED: u8 = 3;
 
 /// A segment of the design space: an axis and an inclusive range, in 16.16.
@@ -415,12 +419,14 @@ pub(super) fn matching_entries(map: &PatchMap, target: &SubsetTarget) -> Vec<boo
     matches
 }
 
-/// A patch to apply: the URL the map writes for it, and the table that lists it, whose
-/// compatibility id the patch has to carry.
+/// A patch to apply: the URL the map writes for it, the table that lists it, whose
+/// compatibility id the patch has to carry, and whether it is table-keyed (applied alone, after
+/// which the patch maps are read again).
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct PlannedPatch {
     pub url: String,
     pub table: Tag,
+    pub table_keyed: bool,
 }
 
 /// What a target needs next (steps 5 to 9 of the extension algorithm, section 4.3).
@@ -435,13 +441,17 @@ pub struct PatchPlan {
 
 /// The patches a target needs. An entry with a URL that was already applied is left out, as the
 /// algorithm says, whichever of its URLs that is.
+///
+/// Patches that invalidate come first (section 4.3, step 8): an entry of full invalidation, then
+/// one of partial invalidation, is applied alone, the first one in the order of the maps, and the
+/// maps of the font it makes are read again before the next plan. Only when no such entry
+/// matches are the glyph-keyed patches of the target applied together.
 pub fn plan_patches(
     maps: &[PatchMap],
     target: &SubsetTarget,
     applied: impl Fn(&str) -> bool,
 ) -> Result<PatchPlan, FontDecodeError> {
-    let mut plan = PatchPlan::default();
-    let (mut firsts, mut others) = (HashSet::new(), HashSet::new());
+    let mut candidates: Vec<(u8, Tag, Vec<String>)> = Vec::new();
     for map in maps {
         let matches = matching_entries(map, target);
         for (entry, matched) in map.entries.iter().zip(matches) {
@@ -449,20 +459,34 @@ pub fn plan_patches(
                 continue;
             }
             let urls = map.urls(entry).collect::<Result<Vec<String>, FontDecodeError>>()?;
-            if urls.iter().any(|url| applied(url)) {
+            if urls.is_empty() || urls.iter().any(|url| applied(url)) {
                 continue;
             }
-            let mut urls = urls.into_iter();
-            let Some(first) = urls.next() else {
-                continue;
-            };
-            if firsts.insert(first.clone()) {
-                plan.apply.push(PlannedPatch { url: first, table: map.tag });
-            }
-            for url in urls {
-                if others.insert(url.clone()) {
-                    plan.prefetch.push(url);
-                }
+            candidates.push((entry.format, map.tag, urls));
+        }
+    }
+    let mut plan = PatchPlan::default();
+    for invalidating in [FULL_INVALIDATION, PARTIAL_INVALIDATION] {
+        if let Some((_, table, urls)) = candidates.iter().find(|(format, _, _)| *format == invalidating) {
+            let mut urls = urls.iter().cloned();
+            let first = urls.next().unwrap_or_default();
+            plan.apply.push(PlannedPatch { url: first.clone(), table: *table, table_keyed: true });
+            plan.prefetch = urls.filter(|url| *url != first).collect();
+            return Ok(plan);
+        }
+    }
+    let (mut firsts, mut others) = (HashSet::new(), HashSet::new());
+    for (_, table, urls) in candidates {
+        let mut urls = urls.into_iter();
+        let Some(first) = urls.next() else {
+            continue;
+        };
+        if firsts.insert(first.clone()) {
+            plan.apply.push(PlannedPatch { url: first, table, table_keyed: false });
+        }
+        for url in urls {
+            if others.insert(url.clone()) {
+                plan.prefetch.push(url);
             }
         }
     }

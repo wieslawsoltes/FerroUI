@@ -6,12 +6,20 @@
 //! there are threads and in slices where there are none, and the extended font goes through the
 //! sanitizer again. A patch that fails ends the extension: the face moves on to its next `src`
 //! entry, as the standard does not allow a font that failed to be extended further.
+//!
+//! Patches apply to the font as it arrived, not to the sanitized one in use: a table-keyed patch
+//! decodes a table with the table as it was sent as its dictionary. The state keeps that font,
+//! and each extension replaces it with the font the patches made; what is shown is that font
+//! sanitized. A table-keyed patch is applied alone, and the next turn plans from the maps of the
+//! font it made.
 
 use super::*;
+use crate::brotli_dictionary_decoder_factory;
 use ferroui_fonts_web_core::ift::{
-    patch_maps_from_tables, plan_patches, read_patch_maps, GlyphPatchJob, PatchMap, SubsetTarget, DEFAULT_FEATURES,
+    patch_maps_from_tables, plan_patches, read_patch_maps, PatchJob, PatchMap, SubsetTarget, DEFAULT_FEATURES,
     IFTX_TABLE, IFT_TABLE, MAX_PATCHES,
 };
+use ferroui_fonts_web_core::unpack_font_with_brotli;
 use ferroui_base::media::FontFeature;
 use ferroui_base::platform::ITextShaperImpl;
 use ferroui_fonts_web_core::ift::PlannedPatch;
@@ -43,13 +51,18 @@ pub(super) struct IncrementalState {
     in_flight: usize,
     pub(super) applying: bool,
     dirty: bool,
+    /// The font as it arrived, extended by the patches applied so far: what the next patches
+    /// apply to.
+    raw: Arc<[u8]>,
+    /// The font a batch of patches made, while it is sanitized and swapped in.
+    next_raw: Option<Arc<[u8]>>,
 }
 
 /// A batch of patches being applied on the UI thread.
 pub(super) struct PatchWork {
     id: FontFaceId,
     generation: u64,
-    job: GlyphPatchJob,
+    job: PatchJob,
 }
 
 fn tag_of(name: &str) -> Option<Tag> {
@@ -93,17 +106,24 @@ fn maps_of(typeface: &GlyphTypeface) -> Result<Vec<PatchMap>, FontDecodeError> {
 }
 
 impl Shared {
-    /// Sets up the extension of a font that was just decoded. False when it cannot be used: it
-    /// needs a table-keyed patch, or nothing here can see the text set in it.
+    /// Sets up the extension of a font that was just decoded. False when it cannot be used: its
+    /// patch maps are invalid, the file it came from cannot be unpacked again, or nothing here can
+    /// see the text set in it.
     pub(super) fn begin_incremental(&self, id: FontFaceId, font: &[u8]) -> bool {
         let Some(Some(url)) = self.with_slot(id, |slot| slot.incremental_source.clone()) else {
             return true;
         };
+        let file = self.with_slot(id, |slot| slot.incremental_file.take()).flatten();
         match read_patch_maps(font, &self.options.limits) {
             Ok(maps) if maps.is_empty() => return true,
             Ok(_) => {}
             Err(_) => return false,
         }
+        // The font as it arrived, which the patches are made against.
+        let Some(raw) = file.and_then(|file| unpack_font_with_brotli(&file, &self.options, brotli_decoder_factory()).ok())
+        else {
+            return false;
+        };
         if FerroLocator::current().get_service::<dyn ITextShaperImpl>().is_none() {
             return false;
         }
@@ -133,6 +153,8 @@ impl Shared {
                 in_flight: 0,
                 applying: false,
                 dirty: false,
+                raw: raw.into(),
+                next_raw: None,
             }));
         });
         true
@@ -305,22 +327,22 @@ impl Shared {
 
     fn apply_patches(this: &Rc<Self>, id: FontFaceId, patches: Vec<(PlannedPatch, Vec<u8>)>) {
         let taken = this.with_slot(id, |slot| {
-            let typeface = slot.glyph_typeface.clone()?;
             let state = slot.incremental.as_mut()?;
             state.applying = true;
             state.applied.extend(patches.iter().map(|(patch, _)| patch.url.clone()));
-            Some((typeface, state.generation))
+            Some((state.raw.clone(), state.generation))
         });
-        let Some(Some((typeface, generation))) = taken else {
+        let Some(Some((raw, generation))) = taken else {
             return;
         };
         let limits = this.options.limits;
         let job = (|| {
-            // The font in use stays in use until the extended one is ready.
-            let mut font = Vec::new();
-            typeface.platform_typeface().try_get_stream()?.read_to_end(&mut font).ok()?;
+            // The font in use stays in use until the extended one is ready. The patches apply to
+            // the font as it arrived, extended by the patches before them.
+            let font = raw.to_vec();
             let maps = read_patch_maps(&font, &limits).ok()?;
-            GlyphPatchJob::new(font, maps, patches, brotli_decoder_factory()?, limits).ok()
+            let (brotli, dictionary) = (brotli_decoder_factory()?, brotli_dictionary_decoder_factory()?);
+            PatchJob::new(font, maps, patches, brotli, dictionary, limits).ok()
         })();
         let Some(job) = job else {
             return Self::fail_extension(this, id);
@@ -330,17 +352,22 @@ impl Shared {
             let options = this.options_for(id);
             let weak = Rc::downgrade(this);
             let started = crate::off_thread::run_off_thread(
-                move || {
+                move || -> Result<(Vec<u8>, Vec<u8>), FontDecodeError> {
                     let mut job = job;
                     let font = loop {
                         if let Some(font) = job.step(usize::MAX)? {
                             break font;
                         }
                     };
-                    decode_font_with_brotli(&font, &options, brotli_decoder_factory())
+                    let sanitized = decode_font_with_brotli(&font, &options, brotli_decoder_factory())?;
+                    Ok((font, sanitized))
                 },
                 move |result| {
                     if let Some(this) = weak.upgrade() {
+                        let result = result.map(|(raw, sanitized)| {
+                            this.keep_extended(id, generation, raw);
+                            sanitized
+                        });
                         this.finished.borrow_mut().push((id, result, generation));
                         Shared::schedule_work(&this);
                     }
@@ -365,6 +392,7 @@ impl Shared {
             match work.job.step(DECODE_STEP) {
                 Ok(None) => this.patch_jobs.borrow_mut().push_front(work),
                 Ok(Some(font)) => {
+                    this.keep_extended(work.id, work.generation, font.clone());
                     let options = this.options_for(work.id);
                     match FontDecoder::with_brotli(Arc::<[u8]>::from(font), options, brotli_decoder_factory()) {
                         Ok(decoder) => this.jobs.borrow_mut().push_back(DecodeJob {
@@ -383,6 +411,16 @@ impl Shared {
         }
     }
 
+    /// Keeps the font a batch of patches made, before sanitizing, for the patches after it once
+    /// the extension is taken.
+    fn keep_extended(&self, id: FontFaceId, generation: u64, raw: Vec<u8>) {
+        self.with_slot(id, |slot| {
+            if let Some(state) = slot.incremental.as_mut().filter(|state| state.generation == generation) {
+                state.next_raw = Some(raw.into());
+            }
+        });
+    }
+
     /// Whether a result is the extension this face is waiting for. A result of a state that was
     /// replaced is `None`: it is dropped.
     pub(super) fn take_extension(&self, id: FontFaceId, generation: u64) -> Option<bool> {
@@ -392,6 +430,9 @@ impl Shared {
         self.with_slot(id, |slot| {
             let state = slot.incremental.as_mut().filter(|state| state.generation == generation)?;
             state.applying = false;
+            if let Some(raw) = state.next_raw.take() {
+                state.raw = raw;
+            }
             Some(true)
         })
         .flatten()

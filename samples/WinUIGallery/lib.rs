@@ -25,6 +25,7 @@ mod custom_controls;
 mod date_samples;
 pub mod examples;
 mod feedback_samples;
+mod tab_view_samples;
 mod frame_sample;
 pub mod gallery;
 mod ink_samples;
@@ -36,7 +37,7 @@ mod materials_samples;
 mod menu_samples;
 mod media_samples;
 pub mod playback_samples;
-#[cfg(feature = "desktop")]
+#[cfg(feature = "desktop-platform")]
 #[path = "../media_desktop.rs"]
 mod desktop_media;
 pub mod navigation;
@@ -58,13 +59,13 @@ mod text_samples;
 mod tree_samples;
 mod window_samples;
 
-#[cfg(any(feature = "desktop", feature = "capture"))]
+#[cfg(any(feature = "desktop-platform", feature = "capture"))]
 mod app;
 
 pub use catalog::{CatalogEntry, DocumentationLink, SampleDefinition, CATALOG, SOURCE_COMMIT};
 pub use gallery::GalleryView;
 
-#[cfg(any(feature = "desktop", feature = "capture"))]
+#[cfg(any(feature = "desktop-platform", feature = "capture"))]
 pub use app::App;
 
 #[cfg(test)]
@@ -82,6 +83,9 @@ mod feedback_samples_tests;
 // The Color page is tested on the WinUI theme, which the `theme` feature brings.
 #[cfg(all(test, feature = "theme"))]
 mod color_samples_tests;
+#[cfg(test)]
+mod tab_view_samples_tests;
+
 #[cfg(test)]
 mod navigation_view_samples_tests;
 
