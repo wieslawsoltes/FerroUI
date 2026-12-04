@@ -1,0 +1,10 @@
+# The PDFium revision that FerroUI builds and patches (#285). scripts/pdfium/apply_patch.py and
+# scripts/pdfium/build.py read this file; the CI workflow .github/workflows/pdfium.yml builds it.
+#
+# branch:  the release branch of PDFium the commit belongs to.
+# commit:  the exact commit, checked before the patch is applied.
+# release: the tag of the GitHub release of this repository that holds the built libraries;
+#          ferroui-pdfium-sys downloads from it. A new commit or a change of the patch gets a new tag.
+branch=chromium/7533
+commit=21a5abba11669e5c1ebb28babccaee6108045583
+release=pdfium-7533-ferroui1
