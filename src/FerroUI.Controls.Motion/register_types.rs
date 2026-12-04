@@ -34,8 +34,8 @@ const TYPES: &[&TypeInfo] = &[
 ];
 
 ferroui_base::ferro_rust_paths! {
-    classes: [crate::ParallaxView, crate::ScalarTransition, crate::Vector3Transition],
-    types: [crate::ParallaxSourceOffsetKind, crate::ImplicitTransitions, crate::Vector3TransitionComponents],
+    classes: [crate::ParallaxView, crate::ScalarTransition, crate::Vector3Transition, crate::ImplicitTransitions],
+    types: [crate::ParallaxSourceOffsetKind, crate::Vector3TransitionComponents],
     contracts: [], generics: [], generic_contracts: [],
 }
 
