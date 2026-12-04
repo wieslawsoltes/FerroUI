@@ -68,14 +68,14 @@ WINDOWS_LINK = ["lib:dylib=gdi32", "lib:dylib=user32", "lib:dylib=advapi32",
                 "arg:/NODEFAULTLIB:libcmt.lib", "arg:/NODEFAULTLIB:libcpmt.lib"]
 
 TARGETS = {
-    "aarch64-apple-darwin": {"runner": "macos-14", "os": "mac", "cpu": "arm64", "link": APPLE_LINK},
-    "x86_64-apple-darwin": {"runner": "macos-14", "os": "mac", "cpu": "x64", "link": APPLE_LINK},
+    "aarch64-apple-darwin": {"runner": "macos-15", "os": "mac", "cpu": "arm64", "link": APPLE_LINK},
+    "x86_64-apple-darwin": {"runner": "macos-15", "os": "mac", "cpu": "x64", "link": APPLE_LINK},
     "aarch64-apple-ios": {
-        "runner": "macos-14", "os": "ios", "cpu": "arm64", "gclient_os": "ios", "link": APPLE_LINK,
+        "runner": "macos-15", "os": "ios", "cpu": "arm64", "gclient_os": "ios", "link": APPLE_LINK,
         "args": {"ios_enable_code_signing": False, "target_environment": "device"},
     },
     "aarch64-apple-ios-sim": {
-        "runner": "macos-14", "os": "ios", "cpu": "arm64", "gclient_os": "ios", "link": APPLE_LINK,
+        "runner": "macos-15", "os": "ios", "cpu": "arm64", "gclient_os": "ios", "link": APPLE_LINK,
         "args": {"ios_enable_code_signing": False, "target_environment": "simulator"},
     },
     "x86_64-pc-windows-msvc": {"runner": "windows-2022", "os": "win", "cpu": "x64", "link": WINDOWS_LINK},
