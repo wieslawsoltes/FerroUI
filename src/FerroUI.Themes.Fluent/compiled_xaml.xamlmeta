@@ -504,10 +504,10 @@
           "name": "Controls/TabItem.xaml",
           "index": 51,
           "documents": ["Controls/TabItem.xaml"],
-          "keys": ["TabItemMinHeight", "TabItemPipeThickness", "TabItemVerticalPipeHeight"],
+          "keys": ["TabItemHeaderSpacing", "TabItemIconVisualMargin", "TabItemMinHeight", "TabItemPipeThickness", "TabItemVerticalPipeHeight"],
           "type_keys": ["TabItem"],
-          "references": ["ControlCornerRadius", "TabItemHeaderBackgroundDisabled", "TabItemHeaderBackgroundSelected", "TabItemHeaderBackgroundSelectedPointerOver", "TabItemHeaderBackgroundSelectedPressed", "TabItemHeaderBackgroundUnselected", "TabItemHeaderBackgroundUnselectedPointerOver", "TabItemHeaderBackgroundUnselectedPressed", "TabItemHeaderFontSize", "TabItemHeaderForegroundDisabled", "TabItemHeaderForegroundSelected", "TabItemHeaderForegroundSelectedPointerOver", "TabItemHeaderForegroundSelectedPressed", "TabItemHeaderForegroundUnselected", "TabItemHeaderForegroundUnselectedPointerOver", "TabItemHeaderForegroundUnselectedPressed", "TabItemHeaderMargin", "TabItemHeaderSelectedPipeFill", "TabItemHeaderThemeFontWeight", "TabItemMinHeight", "TabItemPipeThickness", "TabItemVerticalPipeHeight"],
-          "types": ["Border", "ContentPresenter", "ControlTemplate", "ControlTheme", "Panel", "ResourceDictionary", "Setter", "Style", "TabItem"]
+          "references": ["ControlCornerRadius", "TabItemHeaderBackgroundDisabled", "TabItemHeaderBackgroundSelected", "TabItemHeaderBackgroundSelectedPointerOver", "TabItemHeaderBackgroundSelectedPressed", "TabItemHeaderBackgroundUnselected", "TabItemHeaderBackgroundUnselectedPointerOver", "TabItemHeaderBackgroundUnselectedPressed", "TabItemHeaderFontSize", "TabItemHeaderForegroundDisabled", "TabItemHeaderForegroundSelected", "TabItemHeaderForegroundSelectedPointerOver", "TabItemHeaderForegroundSelectedPressed", "TabItemHeaderForegroundUnselected", "TabItemHeaderForegroundUnselectedPointerOver", "TabItemHeaderForegroundUnselectedPressed", "TabItemHeaderMargin", "TabItemHeaderSelectedPipeFill", "TabItemHeaderSpacing", "TabItemHeaderThemeFontWeight", "TabItemIconVisualMargin", "TabItemMinHeight", "TabItemPipeThickness", "TabItemVerticalPipeHeight"],
+          "types": ["Border", "ContentPresenter", "ControlTemplate", "ControlTheme", "DockPanel", "Panel", "ResourceDictionary", "Setter", "Style", "TabItem", "Thickness"]
         },
         {
           "name": "Controls/TableView.xaml",
@@ -558,10 +558,10 @@
           "name": "Controls/TabStripItem.xaml",
           "index": 57,
           "documents": ["Controls/TabStripItem.xaml"],
-          "keys": ["TabStripItemMinHeight", "TabStripItemPipeThickness"],
+          "keys": ["TabStripItemIconVisualMargin", "TabStripItemMinHeight", "TabStripItemPipeThickness", "TabStripItemSpacing"],
           "type_keys": ["TabStripItem"],
-          "references": ["ControlCornerRadius", "TabItemHeaderBackgroundDisabled", "TabItemHeaderBackgroundSelected", "TabItemHeaderBackgroundSelectedPointerOver", "TabItemHeaderBackgroundSelectedPressed", "TabItemHeaderBackgroundUnselected", "TabItemHeaderBackgroundUnselectedPointerOver", "TabItemHeaderBackgroundUnselectedPressed", "TabItemHeaderFontSize", "TabItemHeaderForegroundDisabled", "TabItemHeaderForegroundSelected", "TabItemHeaderForegroundSelectedPointerOver", "TabItemHeaderForegroundSelectedPressed", "TabItemHeaderForegroundUnselected", "TabItemHeaderForegroundUnselectedPointerOver", "TabItemHeaderForegroundUnselectedPressed", "TabItemHeaderMargin", "TabItemHeaderSelectedPipeFill", "TabItemHeaderThemeFontWeight", "TabStripItemMinHeight", "TabStripItemPipeThickness"],
-          "types": ["Border", "ContentPresenter", "ControlTemplate", "ControlTheme", "Panel", "ResourceDictionary", "Setter", "Style", "TabStripItem"]
+          "references": ["ControlCornerRadius", "TabItemHeaderBackgroundDisabled", "TabItemHeaderBackgroundSelected", "TabItemHeaderBackgroundSelectedPointerOver", "TabItemHeaderBackgroundSelectedPressed", "TabItemHeaderBackgroundUnselected", "TabItemHeaderBackgroundUnselectedPointerOver", "TabItemHeaderBackgroundUnselectedPressed", "TabItemHeaderFontSize", "TabItemHeaderForegroundDisabled", "TabItemHeaderForegroundSelected", "TabItemHeaderForegroundSelectedPointerOver", "TabItemHeaderForegroundSelectedPressed", "TabItemHeaderForegroundUnselected", "TabItemHeaderForegroundUnselectedPointerOver", "TabItemHeaderForegroundUnselectedPressed", "TabItemHeaderMargin", "TabItemHeaderSelectedPipeFill", "TabItemHeaderThemeFontWeight", "TabStripItemIconVisualMargin", "TabStripItemMinHeight", "TabStripItemPipeThickness", "TabStripItemSpacing"],
+          "types": ["Border", "ContentPresenter", "ControlTemplate", "ControlTheme", "DockPanel", "Panel", "ResourceDictionary", "Setter", "Style", "TabStripItem", "Thickness"]
         },
         {
           "name": "Controls/TextBox.xaml",
