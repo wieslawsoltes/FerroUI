@@ -1104,6 +1104,7 @@ FerroUI.Controls.ToolTip.BetweenShowDelay: i32 = 100; OneWay; attached
 FerroUI.Controls.ToolTip.CustomPopupPlacementCallback: Option<CustomPopupPlacementCallbackValue> = (null); OneWay; attached
 FerroUI.Controls.ToolTip.HorizontalOffset: f64 = 0; OneWay; attached
 FerroUI.Controls.ToolTip.IsOpen: bool = False; OneWay; attached
+FerroUI.Controls.ToolTip.KeyboardAcceleratorPlacementMode: KeyboardAcceleratorPlacementMode = Hidden; OneWay; attached
 FerroUI.Controls.ToolTip.Placement: PlacementMode = Pointer; OneWay; attached
 FerroUI.Controls.ToolTip.ServiceEnabled: bool = True; OneWay; inherits; attached
 FerroUI.Controls.ToolTip.ShouldUseOverlayLayer: bool = False; OneWay; attached
