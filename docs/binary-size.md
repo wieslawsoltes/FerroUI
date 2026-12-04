@@ -2636,6 +2636,21 @@ the x86 machine outliner, and a standalone `-Cllvm-args=-ir-outliner` build
 ran successfully. The profile-guided IR comparisons above used the default
 outliner settings.
 
+An explicit IR outliner at the end of full LTO was also tested on the same
+profiled HelloWorld. It marked the profiled hot and unprofiled functions
+`NoOutline` before calling LLVM's outliner. LLVM's verifier rejected the
+first build because an outlined helper passed a parameter to
+`llvm.threadlocal.address`, which requires a global. Repeating the same
+compiler invocation with `-Cllvm-args=-no-ir-sim-intrinsics` passed the
+verifier and matched the original screenshot. The file decreased from
+21,898,592 to 21,826,848 bytes, with `.text` down 120,704 bytes and
+`.eh_frame` up 41,208 bytes.
+
+On the same profiled HelloWorld inputs, a tighter final-LTO inlining budget
+(`-inline-threshold=50`, `-inlinehint-threshold=90` and
+`-inline-cold-callsite-threshold=0`) decreased `.text` by 17,280 bytes.
+The complete file was 21,895,520 bytes, a saving of 3,072 bytes.
+
 ##### Integer and address operands
 
 The LLVM 23.1.6 parameteriser shares constants in loads, stores and permitted
@@ -2795,6 +2810,16 @@ These are paired copies of the same linked executables. The savings are
 screenshot matched the original. ControlCatalog completed the same 141-page
 tour. The C++ fixture captured the same 1,024 named calls and caught the same
 exception after running all 25 destructors in both binaries.
+
+| First frame on Xvfb | Main median | Compacted median | Median paired change (95% interval) |
+|---|---:|---:|---:|
+| HelloWorld | 90.8 ms | 93.2 ms | +1.3% (−6.9% to +7.8%) |
+| ControlCatalog.Desktop | 200.8 ms | 189.5 ms | −5.4% (−18.7% to +11.9%) |
+
+Each comparison used 18 shuffled pairs and paused the build jobs while
+sampling. Both Catalog processes used WinUI Light and Skia software rendering.
+The intervals are paired bootstrap intervals and admit differences larger
+than 1%. [Raw samples](../scripts/perf/elf-unwind-size-results.json)
 
 ```sh
 cargo rustc --locked --profile dist -p hello-world --bin hello-world -- -Cstrip=none

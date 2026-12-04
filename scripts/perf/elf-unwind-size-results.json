@@ -1,0 +1,558 @@
+{
+  "main": "3f44f0b022ac3cd3aa14f357123b1a79418299ed",
+  "rustc": "1.100.1",
+  "target": "x86_64-unknown-linux-gnu",
+  "profile": "dist",
+  "display": "Xvfb",
+  "catalog_theme": "WinUI Light",
+  "catalog_rendering": "software",
+  "shuffle_seed": 1696,
+  "applications": {
+    "hello-world": {
+      "baseline": "main-3f44",
+      "rounds": 18,
+      "exit_ms": 1000,
+      "summary": {
+        "main-3f44": {
+          "startup_ms": {
+            "median": 75.2,
+            "min": 59.4,
+            "max": 124.5
+          },
+          "first_frame_ms": {
+            "median": 90.8,
+            "min": 76.9,
+            "max": 155.0
+          },
+          "after_setup_ms": {
+            "median": 16.7,
+            "min": 13.7,
+            "max": 30.5
+          },
+          "median_paired_frame_change_percent": 0.0,
+          "paired_frame_change_percent_bootstrap_95pct": [
+            0.0,
+            0.0
+          ]
+        },
+        "main-3f44-unwind": {
+          "startup_ms": {
+            "median": 76.6,
+            "min": 62.7,
+            "max": 153.0
+          },
+          "first_frame_ms": {
+            "median": 93.2,
+            "min": 79.3,
+            "max": 185.7
+          },
+          "after_setup_ms": {
+            "median": 16.6,
+            "min": 15.1,
+            "max": 33.3
+          },
+          "median_paired_frame_change_percent": 1.3,
+          "paired_frame_change_percent_bootstrap_95pct": [
+            -6.9,
+            7.8
+          ]
+        }
+      },
+      "records": [
+        {
+          "main-3f44-unwind": {
+            "startup_ms": 113.8254110046546,
+            "first_frame_ms": 144.1774400009308,
+            "after_setup_ms": 30.352028996276204
+          },
+          "main-3f44": {
+            "startup_ms": 124.48206800036132,
+            "first_frame_ms": 155.0210560017149,
+            "after_setup_ms": 30.538988001353573
+          }
+        },
+        {
+          "main-3f44-unwind": {
+            "startup_ms": 73.09413000621134,
+            "first_frame_ms": 89.49664499959908,
+            "after_setup_ms": 16.40251499338774
+          },
+          "main-3f44": {
+            "startup_ms": 79.39904100203421,
+            "first_frame_ms": 96.10588999930769,
+            "after_setup_ms": 16.706848997273482
+          }
+        },
+        {
+          "main-3f44": {
+            "startup_ms": 83.63136000116356,
+            "first_frame_ms": 113.9385080023203,
+            "after_setup_ms": 30.307148001156747
+          },
+          "main-3f44-unwind": {
+            "startup_ms": 88.31245700275758,
+            "first_frame_ms": 103.41068799607456,
+            "after_setup_ms": 15.098230993316974
+          }
+        },
+        {
+          "main-3f44-unwind": {
+            "startup_ms": 68.57322099676821,
+            "first_frame_ms": 85.64291699440219,
+            "after_setup_ms": 17.06969599763397
+          },
+          "main-3f44": {
+            "startup_ms": 66.77132099866867,
+            "first_frame_ms": 83.36319599766284,
+            "after_setup_ms": 16.59187499899417
+          }
+        },
+        {
+          "main-3f44-unwind": {
+            "startup_ms": 72.76352600456448,
+            "first_frame_ms": 89.36747899861075,
+            "after_setup_ms": 16.603952994046267
+          },
+          "main-3f44": {
+            "startup_ms": 107.8398319950793,
+            "first_frame_ms": 138.00996499776375,
+            "after_setup_ms": 30.17013300268445
+          }
+        },
+        {
+          "main-3f44-unwind": {
+            "startup_ms": 89.42744900559774,
+            "first_frame_ms": 106.3149500041618,
+            "after_setup_ms": 16.887500998564065
+          },
+          "main-3f44": {
+            "startup_ms": 83.29855699412292,
+            "first_frame_ms": 100.86331999627873,
+            "after_setup_ms": 17.564763002155814
+          }
+        },
+        {
+          "main-3f44": {
+            "startup_ms": 73.32990499708103,
+            "first_frame_ms": 87.03319199412363,
+            "after_setup_ms": 13.703286997042596
+          },
+          "main-3f44-unwind": {
+            "startup_ms": 66.72219599568052,
+            "first_frame_ms": 83.99437899788609,
+            "after_setup_ms": 17.272183002205566
+          }
+        },
+        {
+          "main-3f44": {
+            "startup_ms": 63.6663640034385,
+            "first_frame_ms": 81.71078200393822,
+            "after_setup_ms": 18.044418000499718
+          },
+          "main-3f44-unwind": {
+            "startup_ms": 62.70484199922066,
+            "first_frame_ms": 79.34232000116026,
+            "after_setup_ms": 16.6374780019396
+          }
+        },
+        {
+          "main-3f44-unwind": {
+            "startup_ms": 67.78805200156057,
+            "first_frame_ms": 84.45026800472988,
+            "after_setup_ms": 16.662216003169306
+          },
+          "main-3f44": {
+            "startup_ms": 59.4295629998669,
+            "first_frame_ms": 76.90335299412254,
+            "after_setup_ms": 17.47378999425564
+          }
+        },
+        {
+          "main-3f44": {
+            "startup_ms": 67.46073199610692,
+            "first_frame_ms": 83.95527699758532,
+            "after_setup_ms": 16.4945450014784
+          },
+          "main-3f44-unwind": {
+            "startup_ms": 81.92544899793575,
+            "first_frame_ms": 97.875021994696,
+            "after_setup_ms": 15.949572996760253
+          }
+        },
+        {
+          "main-3f44-unwind": {
+            "startup_ms": 65.57561599765904,
+            "first_frame_ms": 82.20663799875183,
+            "after_setup_ms": 16.631022001092788
+          },
+          "main-3f44": {
+            "startup_ms": 65.5844189968775,
+            "first_frame_ms": 82.20125899970299,
+            "after_setup_ms": 16.616840002825484
+          }
+        },
+        {
+          "main-3f44": {
+            "startup_ms": 71.65547300246544,
+            "first_frame_ms": 88.4352389984997,
+            "after_setup_ms": 16.779765996034257
+          },
+          "main-3f44-unwind": {
+            "startup_ms": 152.95807900110958,
+            "first_frame_ms": 185.69942700560205,
+            "after_setup_ms": 32.741348004492465
+          }
+        },
+        {
+          "main-3f44": {
+            "startup_ms": 86.89909699751297,
+            "first_frame_ms": 103.39494599611498,
+            "after_setup_ms": 16.495848998602014
+          },
+          "main-3f44-unwind": {
+            "startup_ms": 68.20869199873414,
+            "first_frame_ms": 84.77762000256917,
+            "after_setup_ms": 16.568928003835026
+          }
+        },
+        {
+          "main-3f44-unwind": {
+            "startup_ms": 80.18161299696658,
+            "first_frame_ms": 96.85859899764182,
+            "after_setup_ms": 16.676986000675242
+          },
+          "main-3f44": {
+            "startup_ms": 80.00287799950456,
+            "first_frame_ms": 94.41702899493976,
+            "after_setup_ms": 14.414150995435193
+          }
+        },
+        {
+          "main-3f44": {
+            "startup_ms": 70.24786400143057,
+            "first_frame_ms": 86.90953200130025,
+            "after_setup_ms": 16.661667999869678
+          },
+          "main-3f44-unwind": {
+            "startup_ms": 85.94991900463356,
+            "first_frame_ms": 102.47907700249925,
+            "after_setup_ms": 16.529157997865696
+          }
+        },
+        {
+          "main-3f44-unwind": {
+            "startup_ms": 91.40672099601943,
+            "first_frame_ms": 109.04835799738066,
+            "after_setup_ms": 17.641637001361232
+          },
+          "main-3f44": {
+            "startup_ms": 88.05409100023098,
+            "first_frame_ms": 103.13899900211254,
+            "after_setup_ms": 15.084908001881558
+          }
+        },
+        {
+          "main-3f44-unwind": {
+            "startup_ms": 70.24301899946295,
+            "first_frame_ms": 86.87400999770034,
+            "after_setup_ms": 16.630990998237394
+          },
+          "main-3f44": {
+            "startup_ms": 77.1243150011287,
+            "first_frame_ms": 93.24851200653939,
+            "after_setup_ms": 16.12419700541068
+          }
+        },
+        {
+          "main-3f44-unwind": {
+            "startup_ms": 89.95749400492059,
+            "first_frame_ms": 123.29852700349875,
+            "after_setup_ms": 33.34103299857816
+          },
+          "main-3f44": {
+            "startup_ms": 66.64819300203817,
+            "first_frame_ms": 83.3533660043031,
+            "after_setup_ms": 16.705173002264928
+          }
+        }
+      ],
+      "file_bytes": {
+        "main": 21866376,
+        "compacted": 21280648
+      }
+    },
+    "control-catalog-desktop": {
+      "baseline": "main-3f44",
+      "rounds": 18,
+      "exit_ms": 1000,
+      "summary": {
+        "main-3f44": {
+          "startup_ms": {
+            "median": 46.4,
+            "min": 35.5,
+            "max": 192.5
+          },
+          "first_frame_ms": {
+            "median": 200.8,
+            "min": 145.3,
+            "max": 373.4
+          },
+          "after_setup_ms": {
+            "median": 136.3,
+            "min": 109.8,
+            "max": 180.9
+          },
+          "median_paired_frame_change_percent": 0.0,
+          "paired_frame_change_percent_bootstrap_95pct": [
+            0.0,
+            0.0
+          ]
+        },
+        "main-3f44-unwind": {
+          "startup_ms": {
+            "median": 50.1,
+            "min": 38.6,
+            "max": 87.9
+          },
+          "first_frame_ms": {
+            "median": 189.5,
+            "min": 133.9,
+            "max": 258.1
+          },
+          "after_setup_ms": {
+            "median": 135.9,
+            "min": 94.5,
+            "max": 174.1
+          },
+          "median_paired_frame_change_percent": -5.4,
+          "paired_frame_change_percent_bootstrap_95pct": [
+            -18.7,
+            11.9
+          ]
+        }
+      },
+      "records": [
+        {
+          "main-3f44-unwind": {
+            "startup_ms": 69.32939000398619,
+            "first_frame_ms": 243.42452300334116,
+            "after_setup_ms": 174.09513299935497
+          },
+          "main-3f44": {
+            "startup_ms": 50.54165299952729,
+            "first_frame_ms": 202.57092999963788,
+            "after_setup_ms": 152.0292770001106
+          }
+        },
+        {
+          "main-3f44-unwind": {
+            "startup_ms": 39.460590000089724,
+            "first_frame_ms": 133.9364130035392,
+            "after_setup_ms": 94.47582300344948
+          },
+          "main-3f44": {
+            "startup_ms": 53.300115003366955,
+            "first_frame_ms": 220.08075900521362,
+            "after_setup_ms": 166.78064400184667
+          }
+        },
+        {
+          "main-3f44": {
+            "startup_ms": 35.54052399704233,
+            "first_frame_ms": 145.30704299977515,
+            "after_setup_ms": 109.76651900273282
+          },
+          "main-3f44-unwind": {
+            "startup_ms": 38.583486995776184,
+            "first_frame_ms": 148.63970300211804,
+            "after_setup_ms": 110.05621600634186
+          }
+        },
+        {
+          "main-3f44-unwind": {
+            "startup_ms": 54.93981100153178,
+            "first_frame_ms": 208.72214600240113,
+            "after_setup_ms": 153.78233500086935
+          },
+          "main-3f44": {
+            "startup_ms": 39.86289299791679,
+            "first_frame_ms": 149.7681909968378,
+            "after_setup_ms": 109.90529799892101
+          }
+        },
+        {
+          "main-3f44-unwind": {
+            "startup_ms": 52.34508000285132,
+            "first_frame_ms": 221.4687790037715,
+            "after_setup_ms": 169.12369900092017
+          },
+          "main-3f44": {
+            "startup_ms": 58.799919999728445,
+            "first_frame_ms": 232.90383299899986,
+            "after_setup_ms": 174.10391299927142
+          }
+        },
+        {
+          "main-3f44-unwind": {
+            "startup_ms": 43.85294399980921,
+            "first_frame_ms": 161.60964500159025,
+            "after_setup_ms": 117.75670100178104
+          },
+          "main-3f44": {
+            "startup_ms": 192.46382999699563,
+            "first_frame_ms": 373.3814009974594,
+            "after_setup_ms": 180.9175710004638
+          }
+        },
+        {
+          "main-3f44": {
+            "startup_ms": 94.3771850070334,
+            "first_frame_ms": 212.35531200363766,
+            "after_setup_ms": 117.97812699660426
+          },
+          "main-3f44-unwind": {
+            "startup_ms": 76.70277600118425,
+            "first_frame_ms": 199.86021200020332,
+            "after_setup_ms": 123.15743599901907
+          }
+        },
+        {
+          "main-3f44": {
+            "startup_ms": 89.51026699651266,
+            "first_frame_ms": 223.57876900059637,
+            "after_setup_ms": 134.0685020040837
+          },
+          "main-3f44-unwind": {
+            "startup_ms": 55.62380600167671,
+            "first_frame_ms": 164.53353100223467,
+            "after_setup_ms": 108.90972500055796
+          }
+        },
+        {
+          "main-3f44-unwind": {
+            "startup_ms": 39.76004400465172,
+            "first_frame_ms": 148.24953000061214,
+            "after_setup_ms": 108.48948599596042
+          },
+          "main-3f44": {
+            "startup_ms": 38.13148699555313,
+            "first_frame_ms": 198.99337199603906,
+            "after_setup_ms": 160.86188500048593
+          }
+        },
+        {
+          "main-3f44": {
+            "startup_ms": 42.2238129976904,
+            "first_frame_ms": 167.74096099834424,
+            "after_setup_ms": 125.51714800065383
+          },
+          "main-3f44-unwind": {
+            "startup_ms": 87.8526239976054,
+            "first_frame_ms": 258.0507989987382,
+            "after_setup_ms": 170.19817500113277
+          }
+        },
+        {
+          "main-3f44-unwind": {
+            "startup_ms": 44.640906002314296,
+            "first_frame_ms": 174.81686599785462,
+            "after_setup_ms": 130.17595999554032
+          },
+          "main-3f44": {
+            "startup_ms": 79.76941100059776,
+            "first_frame_ms": 215.22632199776126,
+            "after_setup_ms": 135.4569109971635
+          }
+        },
+        {
+          "main-3f44": {
+            "startup_ms": 42.049282004882116,
+            "first_frame_ms": 183.33052500383928,
+            "after_setup_ms": 141.28124299895717
+          },
+          "main-3f44-unwind": {
+            "startup_ms": 44.52144699462224,
+            "first_frame_ms": 169.23149099602597,
+            "after_setup_ms": 124.71004400140373
+          }
+        },
+        {
+          "main-3f44": {
+            "startup_ms": 38.87865599972429,
+            "first_frame_ms": 176.03006700664992,
+            "after_setup_ms": 137.15141100692563
+          },
+          "main-3f44-unwind": {
+            "startup_ms": 39.76406300353119,
+            "first_frame_ms": 182.29047999921022,
+            "after_setup_ms": 142.52641699567903
+          }
+        },
+        {
+          "main-3f44-unwind": {
+            "startup_ms": 47.80175700580003,
+            "first_frame_ms": 196.655184001429,
+            "after_setup_ms": 148.85342699562898
+          },
+          "main-3f44": {
+            "startup_ms": 39.2693359972327,
+            "first_frame_ms": 149.4259660030366,
+            "after_setup_ms": 110.15663000580389
+          }
+        },
+        {
+          "main-3f44": {
+            "startup_ms": 110.40948099980596,
+            "first_frame_ms": 269.1863590007415,
+            "after_setup_ms": 158.77687800093554
+          },
+          "main-3f44-unwind": {
+            "startup_ms": 61.99213900254108,
+            "first_frame_ms": 218.7884259983548,
+            "after_setup_ms": 156.79628699581372
+          }
+        },
+        {
+          "main-3f44-unwind": {
+            "startup_ms": 40.4347340008826,
+            "first_frame_ms": 150.27849999751197,
+            "after_setup_ms": 109.84376599662937
+          },
+          "main-3f44": {
+            "startup_ms": 36.28432999539655,
+            "first_frame_ms": 179.83360999642173,
+            "after_setup_ms": 143.54928000102518
+          }
+        },
+        {
+          "main-3f44-unwind": {
+            "startup_ms": 52.736839999852236,
+            "first_frame_ms": 212.59014100360218,
+            "after_setup_ms": 159.85330100374995
+          },
+          "main-3f44": {
+            "startup_ms": 36.91054600494681,
+            "first_frame_ms": 149.59869399899617,
+            "after_setup_ms": 112.68814799404936
+          }
+        },
+        {
+          "main-3f44-unwind": {
+            "startup_ms": 64.85207900550449,
+            "first_frame_ms": 206.52927800256293,
+            "after_setup_ms": 141.67719899705844
+          },
+          "main-3f44": {
+            "startup_ms": 84.20217800448881,
+            "first_frame_ms": 209.03411399922334,
+            "after_setup_ms": 124.83193599473452
+          }
+        }
+      ],
+      "file_bytes": {
+        "main": 85912864,
+        "compacted": 84004128
+      }
+    }
+  }
+}
