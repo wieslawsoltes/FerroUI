@@ -26,8 +26,8 @@ pub static ASSEMBLY: ferroui_base::metadata::MarkupAssembly =
         metadata: &[],
     };
 ferroui_base::ferro_rust_paths! {
-    classes: [crate::KeyTipOverlay],
-    types: [crate::AccessKeyManager, crate::KeyTipPlacementMode],
+    classes: [crate::KeyTipOverlay, crate::AccessKeyManager],
+    types: [crate::KeyTipPlacementMode],
     contracts: [], generics: [], generic_contracts: [],
 }
 const TYPES: &[&ferroui_base::TypeInfo] = &[
