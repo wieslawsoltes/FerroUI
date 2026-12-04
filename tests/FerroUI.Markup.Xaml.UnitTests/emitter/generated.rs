@@ -17,33 +17,33 @@ pub type BuildDocument = fn(
 
 /// The XML namespaces of documents of this file, as the compiler resolved them.
 const XML_NAMESPACES_0: rt::XmlNamespaceTable = &[
-    ("", &[("FerroUI", "FerroUI.Base", &[]), ("FerroUI.Animation", "FerroUI.Base", &[]), ("FerroUI.Animation.Easings", "FerroUI.Base", &[]), ("FerroUI.Controls", "FerroUI.Base", &[]), ("FerroUI.Data", "FerroUI.Base", &[]), ("FerroUI.Data.Converters", "FerroUI.Base", &[]), ("FerroUI.Input", "FerroUI.Base", &[]), ("FerroUI.Input.GestureRecognizers", "FerroUI.Base", &[]), ("FerroUI.Input.TextInput", "FerroUI.Base", &[]), ("FerroUI.Layout", "FerroUI.Base", &[]), ("FerroUI.LogicalTree", "FerroUI.Base", &[]), ("FerroUI.Media", "FerroUI.Base", &[]), ("FerroUI.Media.Imaging", "FerroUI.Base", &[]), ("FerroUI.Media.Transformation", "FerroUI.Base", &[]), ("FerroUI.Styling", "FerroUI.Base", &[]), ("FerroUI", "FerroUI.Controls", &[]), ("FerroUI.Automation", "FerroUI.Controls", &[]), ("FerroUI.Controls", "FerroUI.Controls", &[]), ("FerroUI.Controls.Embedding", "FerroUI.Controls", &[]), ("FerroUI.Controls.Presenters", "FerroUI.Controls", &[]), ("FerroUI.Controls.Primitives", "FerroUI.Controls", &[]), ("FerroUI.Controls.Shapes", "FerroUI.Controls", &[]), ("FerroUI.Controls.Templates", "FerroUI.Controls", &[]), ("FerroUI.Controls.Notifications", "FerroUI.Controls", &[]), ("FerroUI.Controls.Chrome", "FerroUI.Controls", &[]), ("FerroUI.Controls.Documents", "FerroUI.Controls", &[]), ("FerroUI.Media", "FerroUI.Controls", &[]), ("FerroUI.Markup.Xaml.MarkupExtensions", "FerroUI.Markup.Xaml", &[]), ("FerroUI.Markup.Xaml.Styling", "FerroUI.Markup.Xaml", &[]), ("FerroUI.Markup.Xaml.Templates", "FerroUI.Markup.Xaml", &[])]),
+    ("", &[("https://github.com/ferroui", "FerroUI.Base", &[]), ("https://github.com/ferroui", "FerroUI.Controls", &[]), ("https://github.com/ferroui", "FerroUI.Markup.Xaml", &[])]),
     ("x", &[]),
 ];
 
 /// The XML namespaces of documents of this file, as the compiler resolved them.
 const XML_NAMESPACES_1: rt::XmlNamespaceTable = &[
-    ("", &[("FerroUI", "FerroUI.Base", &[]), ("FerroUI.Animation", "FerroUI.Base", &[]), ("FerroUI.Animation.Easings", "FerroUI.Base", &[]), ("FerroUI.Controls", "FerroUI.Base", &[]), ("FerroUI.Data", "FerroUI.Base", &[]), ("FerroUI.Data.Converters", "FerroUI.Base", &[]), ("FerroUI.Input", "FerroUI.Base", &[]), ("FerroUI.Input.GestureRecognizers", "FerroUI.Base", &[]), ("FerroUI.Input.TextInput", "FerroUI.Base", &[]), ("FerroUI.Layout", "FerroUI.Base", &[]), ("FerroUI.LogicalTree", "FerroUI.Base", &[]), ("FerroUI.Media", "FerroUI.Base", &[]), ("FerroUI.Media.Imaging", "FerroUI.Base", &[]), ("FerroUI.Media.Transformation", "FerroUI.Base", &[]), ("FerroUI.Styling", "FerroUI.Base", &[]), ("FerroUI", "FerroUI.Controls", &[]), ("FerroUI.Automation", "FerroUI.Controls", &[]), ("FerroUI.Controls", "FerroUI.Controls", &[]), ("FerroUI.Controls.Embedding", "FerroUI.Controls", &[]), ("FerroUI.Controls.Presenters", "FerroUI.Controls", &[]), ("FerroUI.Controls.Primitives", "FerroUI.Controls", &[]), ("FerroUI.Controls.Shapes", "FerroUI.Controls", &[]), ("FerroUI.Controls.Templates", "FerroUI.Controls", &[]), ("FerroUI.Controls.Notifications", "FerroUI.Controls", &[]), ("FerroUI.Controls.Chrome", "FerroUI.Controls", &[]), ("FerroUI.Controls.Documents", "FerroUI.Controls", &[]), ("FerroUI.Media", "FerroUI.Controls", &[]), ("FerroUI.Markup.Xaml.MarkupExtensions", "FerroUI.Markup.Xaml", &[]), ("FerroUI.Markup.Xaml.Styling", "FerroUI.Markup.Xaml", &[]), ("FerroUI.Markup.Xaml.Templates", "FerroUI.Markup.Xaml", &[])]),
+    ("", &[("https://github.com/ferroui", "FerroUI.Base", &[]), ("https://github.com/ferroui", "FerroUI.Controls", &[]), ("https://github.com/ferroui", "FerroUI.Markup.Xaml", &[])]),
     ("t", &[("FerroUI.Markup.Xaml.UnitTests", "FerroUI.Markup.Xaml.UnitTests", &[])]),
 ];
 
 /// The XML namespaces of documents of this file, as the compiler resolved them.
 const XML_NAMESPACES_2: rt::XmlNamespaceTable = &[
-    ("", &[("FerroUI", "FerroUI.Base", &[]), ("FerroUI.Animation", "FerroUI.Base", &[]), ("FerroUI.Animation.Easings", "FerroUI.Base", &[]), ("FerroUI.Controls", "FerroUI.Base", &[]), ("FerroUI.Data", "FerroUI.Base", &[]), ("FerroUI.Data.Converters", "FerroUI.Base", &[]), ("FerroUI.Input", "FerroUI.Base", &[]), ("FerroUI.Input.GestureRecognizers", "FerroUI.Base", &[]), ("FerroUI.Input.TextInput", "FerroUI.Base", &[]), ("FerroUI.Layout", "FerroUI.Base", &[]), ("FerroUI.LogicalTree", "FerroUI.Base", &[]), ("FerroUI.Media", "FerroUI.Base", &[]), ("FerroUI.Media.Imaging", "FerroUI.Base", &[]), ("FerroUI.Media.Transformation", "FerroUI.Base", &[]), ("FerroUI.Styling", "FerroUI.Base", &[]), ("FerroUI", "FerroUI.Controls", &[]), ("FerroUI.Automation", "FerroUI.Controls", &[]), ("FerroUI.Controls", "FerroUI.Controls", &[]), ("FerroUI.Controls.Embedding", "FerroUI.Controls", &[]), ("FerroUI.Controls.Presenters", "FerroUI.Controls", &[]), ("FerroUI.Controls.Primitives", "FerroUI.Controls", &[]), ("FerroUI.Controls.Shapes", "FerroUI.Controls", &[]), ("FerroUI.Controls.Templates", "FerroUI.Controls", &[]), ("FerroUI.Controls.Notifications", "FerroUI.Controls", &[]), ("FerroUI.Controls.Chrome", "FerroUI.Controls", &[]), ("FerroUI.Controls.Documents", "FerroUI.Controls", &[]), ("FerroUI.Media", "FerroUI.Controls", &[]), ("FerroUI.Markup.Xaml.MarkupExtensions", "FerroUI.Markup.Xaml", &[]), ("FerroUI.Markup.Xaml.Styling", "FerroUI.Markup.Xaml", &[]), ("FerroUI.Markup.Xaml.Templates", "FerroUI.Markup.Xaml", &[])]),
+    ("", &[("https://github.com/ferroui", "FerroUI.Base", &[]), ("https://github.com/ferroui", "FerroUI.Controls", &[]), ("https://github.com/ferroui", "FerroUI.Markup.Xaml", &[])]),
     ("c", &[("FerroUI.Controls.Converters", "", &[])]),
     ("x", &[]),
 ];
 
 /// The XML namespaces of documents of this file, as the compiler resolved them.
 const XML_NAMESPACES_3: rt::XmlNamespaceTable = &[
-    ("", &[("FerroUI", "FerroUI.Base", &[]), ("FerroUI.Animation", "FerroUI.Base", &[]), ("FerroUI.Animation.Easings", "FerroUI.Base", &[]), ("FerroUI.Controls", "FerroUI.Base", &[]), ("FerroUI.Data", "FerroUI.Base", &[]), ("FerroUI.Data.Converters", "FerroUI.Base", &[]), ("FerroUI.Input", "FerroUI.Base", &[]), ("FerroUI.Input.GestureRecognizers", "FerroUI.Base", &[]), ("FerroUI.Input.TextInput", "FerroUI.Base", &[]), ("FerroUI.Layout", "FerroUI.Base", &[]), ("FerroUI.LogicalTree", "FerroUI.Base", &[]), ("FerroUI.Media", "FerroUI.Base", &[]), ("FerroUI.Media.Imaging", "FerroUI.Base", &[]), ("FerroUI.Media.Transformation", "FerroUI.Base", &[]), ("FerroUI.Styling", "FerroUI.Base", &[]), ("FerroUI", "FerroUI.Controls", &[]), ("FerroUI.Automation", "FerroUI.Controls", &[]), ("FerroUI.Controls", "FerroUI.Controls", &[]), ("FerroUI.Controls.Embedding", "FerroUI.Controls", &[]), ("FerroUI.Controls.Presenters", "FerroUI.Controls", &[]), ("FerroUI.Controls.Primitives", "FerroUI.Controls", &[]), ("FerroUI.Controls.Shapes", "FerroUI.Controls", &[]), ("FerroUI.Controls.Templates", "FerroUI.Controls", &[]), ("FerroUI.Controls.Notifications", "FerroUI.Controls", &[]), ("FerroUI.Controls.Chrome", "FerroUI.Controls", &[]), ("FerroUI.Controls.Documents", "FerroUI.Controls", &[]), ("FerroUI.Media", "FerroUI.Controls", &[]), ("FerroUI.Markup.Xaml.MarkupExtensions", "FerroUI.Markup.Xaml", &[]), ("FerroUI.Markup.Xaml.Styling", "FerroUI.Markup.Xaml", &[]), ("FerroUI.Markup.Xaml.Templates", "FerroUI.Markup.Xaml", &[])]),
+    ("", &[("https://github.com/ferroui", "FerroUI.Base", &[]), ("https://github.com/ferroui", "FerroUI.Controls", &[]), ("https://github.com/ferroui", "FerroUI.Markup.Xaml", &[])]),
     ("t", &[("FerroUI.Markup.Xaml.UnitTests", "FerroUI.Markup.Xaml.UnitTests", &[])]),
     ("x", &[]),
 ];
 
 /// The XML namespaces of documents of this file, as the compiler resolved them.
 const XML_NAMESPACES_4: rt::XmlNamespaceTable = &[
-    ("", &[("FerroUI", "FerroUI.Base", &[]), ("FerroUI.Animation", "FerroUI.Base", &[]), ("FerroUI.Animation.Easings", "FerroUI.Base", &[]), ("FerroUI.Controls", "FerroUI.Base", &[]), ("FerroUI.Data", "FerroUI.Base", &[]), ("FerroUI.Data.Converters", "FerroUI.Base", &[]), ("FerroUI.Input", "FerroUI.Base", &[]), ("FerroUI.Input.GestureRecognizers", "FerroUI.Base", &[]), ("FerroUI.Input.TextInput", "FerroUI.Base", &[]), ("FerroUI.Layout", "FerroUI.Base", &[]), ("FerroUI.LogicalTree", "FerroUI.Base", &[]), ("FerroUI.Media", "FerroUI.Base", &[]), ("FerroUI.Media.Imaging", "FerroUI.Base", &[]), ("FerroUI.Media.Transformation", "FerroUI.Base", &[]), ("FerroUI.Styling", "FerroUI.Base", &[]), ("FerroUI", "FerroUI.Controls", &[]), ("FerroUI.Automation", "FerroUI.Controls", &[]), ("FerroUI.Controls", "FerroUI.Controls", &[]), ("FerroUI.Controls.Embedding", "FerroUI.Controls", &[]), ("FerroUI.Controls.Presenters", "FerroUI.Controls", &[]), ("FerroUI.Controls.Primitives", "FerroUI.Controls", &[]), ("FerroUI.Controls.Shapes", "FerroUI.Controls", &[]), ("FerroUI.Controls.Templates", "FerroUI.Controls", &[]), ("FerroUI.Controls.Notifications", "FerroUI.Controls", &[]), ("FerroUI.Controls.Chrome", "FerroUI.Controls", &[]), ("FerroUI.Controls.Documents", "FerroUI.Controls", &[]), ("FerroUI.Media", "FerroUI.Controls", &[]), ("FerroUI.Markup.Xaml.MarkupExtensions", "FerroUI.Markup.Xaml", &[]), ("FerroUI.Markup.Xaml.Styling", "FerroUI.Markup.Xaml", &[]), ("FerroUI.Markup.Xaml.Templates", "FerroUI.Markup.Xaml", &[])]),
+    ("", &[("https://github.com/ferroui", "FerroUI.Base", &[]), ("https://github.com/ferroui", "FerroUI.Controls", &[]), ("https://github.com/ferroui", "FerroUI.Markup.Xaml", &[])]),
     ("col", &[("System.Collections", "", &[])]),
     ("generic", &[("System.Collections.Generic", "netstandard", &[])]),
     ("sys", &[("System", "", &[])]),
@@ -52,7 +52,7 @@ const XML_NAMESPACES_4: rt::XmlNamespaceTable = &[
 
 /// The XML namespaces of documents of this file, as the compiler resolved them.
 const XML_NAMESPACES_5: rt::XmlNamespaceTable = &[
-    ("", &[("FerroUI", "FerroUI.Base", &[]), ("FerroUI.Animation", "FerroUI.Base", &[]), ("FerroUI.Animation.Easings", "FerroUI.Base", &[]), ("FerroUI.Controls", "FerroUI.Base", &[]), ("FerroUI.Data", "FerroUI.Base", &[]), ("FerroUI.Data.Converters", "FerroUI.Base", &[]), ("FerroUI.Input", "FerroUI.Base", &[]), ("FerroUI.Input.GestureRecognizers", "FerroUI.Base", &[]), ("FerroUI.Input.TextInput", "FerroUI.Base", &[]), ("FerroUI.Layout", "FerroUI.Base", &[]), ("FerroUI.LogicalTree", "FerroUI.Base", &[]), ("FerroUI.Media", "FerroUI.Base", &[]), ("FerroUI.Media.Imaging", "FerroUI.Base", &[]), ("FerroUI.Media.Transformation", "FerroUI.Base", &[]), ("FerroUI.Styling", "FerroUI.Base", &[]), ("FerroUI", "FerroUI.Controls", &[]), ("FerroUI.Automation", "FerroUI.Controls", &[]), ("FerroUI.Controls", "FerroUI.Controls", &[]), ("FerroUI.Controls.Embedding", "FerroUI.Controls", &[]), ("FerroUI.Controls.Presenters", "FerroUI.Controls", &[]), ("FerroUI.Controls.Primitives", "FerroUI.Controls", &[]), ("FerroUI.Controls.Shapes", "FerroUI.Controls", &[]), ("FerroUI.Controls.Templates", "FerroUI.Controls", &[]), ("FerroUI.Controls.Notifications", "FerroUI.Controls", &[]), ("FerroUI.Controls.Chrome", "FerroUI.Controls", &[]), ("FerroUI.Controls.Documents", "FerroUI.Controls", &[]), ("FerroUI.Media", "FerroUI.Controls", &[]), ("FerroUI.Markup.Xaml.MarkupExtensions", "FerroUI.Markup.Xaml", &[]), ("FerroUI.Markup.Xaml.Styling", "FerroUI.Markup.Xaml", &[]), ("FerroUI.Markup.Xaml.Templates", "FerroUI.Markup.Xaml", &[])]),
+    ("", &[("https://github.com/ferroui", "FerroUI.Base", &[]), ("https://github.com/ferroui", "FerroUI.Controls", &[]), ("https://github.com/ferroui", "FerroUI.Markup.Xaml", &[])]),
     ("generic", &[("System.Collections.Generic", "netstandard", &[])]),
     ("t", &[("FerroUI.Markup.Xaml.UnitTests", "FerroUI.Markup.Xaml.UnitTests", &[])]),
     ("x", &[]),
@@ -60,15 +60,20 @@ const XML_NAMESPACES_5: rt::XmlNamespaceTable = &[
 
 /// The XML namespaces of documents of this file, as the compiler resolved them.
 const XML_NAMESPACES_6: rt::XmlNamespaceTable = &[
-    ("", &[("FerroUI", "FerroUI.Base", &[]), ("FerroUI.Animation", "FerroUI.Base", &[]), ("FerroUI.Animation.Easings", "FerroUI.Base", &[]), ("FerroUI.Controls", "FerroUI.Base", &[]), ("FerroUI.Data", "FerroUI.Base", &[]), ("FerroUI.Data.Converters", "FerroUI.Base", &[]), ("FerroUI.Input", "FerroUI.Base", &[]), ("FerroUI.Input.GestureRecognizers", "FerroUI.Base", &[]), ("FerroUI.Input.TextInput", "FerroUI.Base", &[]), ("FerroUI.Layout", "FerroUI.Base", &[]), ("FerroUI.LogicalTree", "FerroUI.Base", &[]), ("FerroUI.Media", "FerroUI.Base", &[]), ("FerroUI.Media.Imaging", "FerroUI.Base", &[]), ("FerroUI.Media.Transformation", "FerroUI.Base", &[]), ("FerroUI.Styling", "FerroUI.Base", &[]), ("FerroUI", "FerroUI.Controls", &[]), ("FerroUI.Automation", "FerroUI.Controls", &[]), ("FerroUI.Controls", "FerroUI.Controls", &[]), ("FerroUI.Controls.Embedding", "FerroUI.Controls", &[]), ("FerroUI.Controls.Presenters", "FerroUI.Controls", &[]), ("FerroUI.Controls.Primitives", "FerroUI.Controls", &[]), ("FerroUI.Controls.Shapes", "FerroUI.Controls", &[]), ("FerroUI.Controls.Templates", "FerroUI.Controls", &[]), ("FerroUI.Controls.Notifications", "FerroUI.Controls", &[]), ("FerroUI.Controls.Chrome", "FerroUI.Controls", &[]), ("FerroUI.Controls.Documents", "FerroUI.Controls", &[]), ("FerroUI.Media", "FerroUI.Controls", &[]), ("FerroUI.Markup.Xaml.MarkupExtensions", "FerroUI.Markup.Xaml", &[]), ("FerroUI.Markup.Xaml.Styling", "FerroUI.Markup.Xaml", &[]), ("FerroUI.Markup.Xaml.Templates", "FerroUI.Markup.Xaml", &[])]),
+    ("", &[("https://github.com/ferroui", "FerroUI.Base", &[]), ("https://github.com/ferroui", "FerroUI.Controls", &[]), ("https://github.com/ferroui", "FerroUI.Markup.Xaml", &[])]),
     ("p", &[("FerroUI.Controls", "FerroUI.Controls", &[])]),
     ("x", &[]),
 ];
 
 /// The XML namespaces of documents of this file, as the compiler resolved them.
 const XML_NAMESPACES_7: rt::XmlNamespaceTable = &[
-    ("", &[("FerroUI", "FerroUI.Base", &[]), ("FerroUI.Animation", "FerroUI.Base", &[]), ("FerroUI.Animation.Easings", "FerroUI.Base", &[]), ("FerroUI.Controls", "FerroUI.Base", &[]), ("FerroUI.Data", "FerroUI.Base", &[]), ("FerroUI.Data.Converters", "FerroUI.Base", &[]), ("FerroUI.Input", "FerroUI.Base", &[]), ("FerroUI.Input.GestureRecognizers", "FerroUI.Base", &[]), ("FerroUI.Input.TextInput", "FerroUI.Base", &[]), ("FerroUI.Layout", "FerroUI.Base", &[]), ("FerroUI.LogicalTree", "FerroUI.Base", &[]), ("FerroUI.Media", "FerroUI.Base", &[]), ("FerroUI.Media.Imaging", "FerroUI.Base", &[]), ("FerroUI.Media.Transformation", "FerroUI.Base", &[]), ("FerroUI.Styling", "FerroUI.Base", &[]), ("FerroUI", "FerroUI.Controls", &[]), ("FerroUI.Automation", "FerroUI.Controls", &[]), ("FerroUI.Controls", "FerroUI.Controls", &[("Grid", || ::ferroui_base::data::core::expression_nodes::CastTarget::Class(<::ferroui_controls::Grid as ::ferroui_base::StaticType>::TYPE))]), ("FerroUI.Controls.Embedding", "FerroUI.Controls", &[]), ("FerroUI.Controls.Presenters", "FerroUI.Controls", &[]), ("FerroUI.Controls.Primitives", "FerroUI.Controls", &[]), ("FerroUI.Controls.Shapes", "FerroUI.Controls", &[]), ("FerroUI.Controls.Templates", "FerroUI.Controls", &[]), ("FerroUI.Controls.Notifications", "FerroUI.Controls", &[]), ("FerroUI.Controls.Chrome", "FerroUI.Controls", &[]), ("FerroUI.Controls.Documents", "FerroUI.Controls", &[]), ("FerroUI.Media", "FerroUI.Controls", &[]), ("FerroUI.Markup.Xaml.MarkupExtensions", "FerroUI.Markup.Xaml", &[]), ("FerroUI.Markup.Xaml.Styling", "FerroUI.Markup.Xaml", &[]), ("FerroUI.Markup.Xaml.Templates", "FerroUI.Markup.Xaml", &[])]),
+    ("", &[("https://github.com/ferroui", "FerroUI.Base", &[]), ("https://github.com/ferroui", "FerroUI.Controls", &[]), ("FerroUI.Controls", "FerroUI.Controls", &[("Grid", || ::ferroui_base::data::core::expression_nodes::CastTarget::Class(<::ferroui_controls::Grid as ::ferroui_base::StaticType>::TYPE))]), ("https://github.com/ferroui", "FerroUI.Markup.Xaml", &[])]),
     ("p", &[("Wrong.Scope", "", &[])]),
+];
+
+/// The XML namespaces of documents of this file, as the compiler resolved them.
+const XML_NAMESPACES_8: rt::XmlNamespaceTable = &[
+    ("", &[("https://github.com/ferroui", "FerroUI.Base", &[]), ("https://github.com/ferroui", "FerroUI.Controls", &[]), ("https://github.com/ferroui", "FerroUI.Markup.Xaml", &[])]),
 ];
 
 /// The base URI and the XML namespaces of `border_empty.xaml`.
@@ -2928,7 +2933,7 @@ fn build_type_extension_xaml_untyped(
 
 /// A lexical XML namespace scope used by `static_resource_local.xaml`.
 const BUILD_STATIC_RESOURCE_LOCAL_XAML_XML_NAMESPACES_0: rt::XmlNamespaceTable = &[
-    ("", &[("FerroUI", "FerroUI.Base", &[]), ("FerroUI.Animation", "FerroUI.Base", &[]), ("FerroUI.Animation.Easings", "FerroUI.Base", &[]), ("FerroUI.Controls", "FerroUI.Base", &[]), ("FerroUI.Data", "FerroUI.Base", &[]), ("FerroUI.Data.Converters", "FerroUI.Base", &[]), ("FerroUI.Input", "FerroUI.Base", &[]), ("FerroUI.Input.GestureRecognizers", "FerroUI.Base", &[]), ("FerroUI.Input.TextInput", "FerroUI.Base", &[]), ("FerroUI.Layout", "FerroUI.Base", &[]), ("FerroUI.LogicalTree", "FerroUI.Base", &[]), ("FerroUI.Media", "FerroUI.Base", &[]), ("FerroUI.Media.Imaging", "FerroUI.Base", &[]), ("FerroUI.Media.Transformation", "FerroUI.Base", &[]), ("FerroUI.Styling", "FerroUI.Base", &[]), ("FerroUI", "FerroUI.Controls", &[]), ("FerroUI.Automation", "FerroUI.Controls", &[]), ("FerroUI.Controls", "FerroUI.Controls", &[]), ("FerroUI.Controls.Embedding", "FerroUI.Controls", &[]), ("FerroUI.Controls.Presenters", "FerroUI.Controls", &[]), ("FerroUI.Controls.Primitives", "FerroUI.Controls", &[]), ("FerroUI.Controls.Shapes", "FerroUI.Controls", &[]), ("FerroUI.Controls.Templates", "FerroUI.Controls", &[]), ("FerroUI.Controls.Notifications", "FerroUI.Controls", &[]), ("FerroUI.Controls.Chrome", "FerroUI.Controls", &[]), ("FerroUI.Controls.Documents", "FerroUI.Controls", &[]), ("FerroUI.Media", "FerroUI.Controls", &[]), ("FerroUI.Markup.Xaml.MarkupExtensions", "FerroUI.Markup.Xaml", &[]), ("FerroUI.Markup.Xaml.Styling", "FerroUI.Markup.Xaml", &[]), ("FerroUI.Markup.Xaml.Templates", "FerroUI.Markup.Xaml", &[])]),
+    ("", &[("https://github.com/ferroui", "FerroUI.Base", &[]), ("https://github.com/ferroui", "FerroUI.Controls", &[]), ("https://github.com/ferroui", "FerroUI.Markup.Xaml", &[])]),
     ("p", &[("FerroUI.Controls", "FerroUI.Controls", &[])]),
     ("x", &[]),
 ];
@@ -4015,6 +4020,154 @@ fn build_control_theme_template_xaml_untyped(
     service_provider: ::core::option::Option<::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>>,
 ) -> ::core::result::Result<::ferroui_base::BoxedValue, ::ferroui_markup_xaml::XamlLoadError> {
     let root = build_control_theme_template_xaml(service_provider)?;
+    ::core::result::Result::Ok(::std::rc::Rc::new(root) as ::ferroui_base::BoxedValue)
+}
+
+/// The base URI and the XML namespaces of `control_theme_base_class_template.xaml`.
+static BUILD_CONTROL_THEME_BASE_CLASS_TEMPLATE_XAML_DOCUMENT: rt::DocumentInfo = rt::DocumentInfo { base_uri: ::core::option::Option::Some("ferres://FerroUI.Markup.Xaml.UnitTests/Emitter/control_theme_base_class_template.xaml"), namespaces: XML_NAMESPACES_0 };
+
+/// Generated from `control_theme_base_class_template.xaml`.
+pub fn build_control_theme_base_class_template_xaml(
+    service_provider: ::core::option::Option<::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>>,
+) -> ::core::result::Result<::ferroui_base::Ref<::ferroui_controls::Border>, ::ferroui_markup_xaml::XamlLoadError> {
+    // control_theme_base_class_template.xaml(1,2) Border
+    let border_0 = ::ferroui_controls::Border::new();
+    let context = rt::populate_context(service_provider, &BUILD_CONTROL_THEME_BASE_CLASS_TEMPLATE_XAML_DOCUMENT, rt::to_value(border_0.clone()));
+    let name_scope = context.name_scope_field();
+    border_0.begin_init();
+    rt::push_parent(&context, &border_0);
+    let resources_0: ::ferroui_base::metadata::MarkupValue = rt::to_value(::ferroui_base::StyledElement::__markup_get_Resources(border_0.upcast_ref::<::ferroui_base::StyledElement>()));
+    if rt::is_instance(&resources_0, rt::class_handle(<::ferroui_base::controls::ResourceDictionary as ::ferroui_base::StaticType>::TYPE)) {
+        let count_0: i32 = ::ferroui_base::controls::ResourceDictionary::__markup_get_Count(&rt::exact(resources_0.clone(), "FerroUI.Controls.ResourceDictionary.get_Count", 0, 1, 2)?);
+        ::ferroui_base::controls::ResourceDictionary::__markup_EnsureCapacity_3(&rt::exact(resources_0.clone(), "FerroUI.Controls.ResourceDictionary.EnsureCapacity", 0, 1, 2)?, count_0.wrapping_add(2_i32));
+    }
+    // control_theme_base_class_template.xaml(1,118) Resources (resource)
+    let dictionary_0 = ::ferroui_base::StyledElement::__markup_get_Resources(border_0.upcast_ref::<::ferroui_base::StyledElement>());
+    let deferred_0 = rt::defer(::ferroui_base::data::core::ValueType::object(), &context, build_control_theme_base_class_template_xaml_deferred_0, 1, 118)?;
+    rt::invoked(::ferroui_base::controls::ResourceDictionary::__markup_AddDeferred_1(&rt::argument(dictionary_0.clone(), "FerroUI.Controls.ResourceDictionary.AddDeferred", 0, 1, 118)?, rt::boxed(<::ferroui_controls::TextBox as ::ferroui_base::StaticType>::TYPE), ::core::clone::Clone::clone(&deferred_0) as ::std::rc::Rc<dyn ::ferroui_base::controls::IDeferredContent>), 1, 118)?;
+    // control_theme_base_class_template.xaml(1,307) Resources (resource)
+    let dictionary_1 = ::ferroui_base::StyledElement::__markup_get_Resources(border_0.upcast_ref::<::ferroui_base::StyledElement>());
+    let deferred_1 = rt::defer(::ferroui_base::data::core::ValueType::object(), &context, build_control_theme_base_class_template_xaml_deferred_2, 1, 307)?;
+    rt::invoked(::ferroui_base::controls::ResourceDictionary::__markup_AddDeferred_1(&rt::argument(dictionary_1.clone(), "FerroUI.Controls.ResourceDictionary.AddDeferred", 0, 1, 307)?, rt::string_object("PasswordTheme"), ::core::clone::Clone::clone(&deferred_1) as ::std::rc::Rc<dyn ::ferroui_base::controls::IDeferredContent>), 1, 307)?;
+    // control_theme_base_class_template.xaml(1,630) Child
+    // control_theme_base_class_template.xaml(1,630) TemplatedControl
+    let templated_control_0 = ::ferroui_controls::primitives::TemplatedControl::new();
+    templated_control_0.begin_init();
+    border_0.set_value(::ferroui_controls::Decorator::child_property(), ::core::option::Option::Some(::core::clone::Clone::clone(&templated_control_0).upcast::<::ferroui_controls::Control>()));
+    rt::push_parent(&context, &templated_control_0);
+    // control_theme_base_class_template.xaml(1,647) Theme (setter chosen at run time)
+    let static_resource_extension_0 = ::ferroui_markup_xaml::markup_extensions::StaticResourceExtension::__markup_new_1(rt::string_object("PasswordTheme"));
+    let provided_0 = rt::provide_value_invoked(&context, rt::property_value(::ferroui_base::StyledElement::theme_property()), &static_resource_extension_0, ::ferroui_markup_xaml::markup_extensions::StaticResourceExtension::__markup_ProvideValue_0, 1, 647)?;
+    let value_0: ::ferroui_base::metadata::MarkupValue = rt::to_value(provided_0);
+    rt::assign_resource_value(templated_control_0.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_base::StyledElement::theme_property(), value_0, &rt::ResourceChoice { name: "Theme", member: "FerroUI.StyledElement.set_Theme", index: 0, unset: true, instance: rt::ValueHandle::Class(<::ferroui_base::styling::ControlTheme as ::ferroui_base::StaticType>::TYPE), null: true, line: 1, position: 647 }, ::core::option::Option::None)?;
+    rt::pop_parent_end_init(&context, &templated_control_0, 1, 630)?;
+    rt::pop_parent_end_init(&context, &border_0, 1, 2)?;
+    rt::complete_root_name_scope(::core::option::Option::Some(&border_0), name_scope.as_ref(), 1, 2)?;
+    ::core::result::Result::Ok(border_0)
+}
+
+/// A property definition of the tables of `control_theme_base_class_template.xaml` (#568).
+fn build_control_theme_base_class_template_xaml_property_0() -> &'static ::ferroui_base::FerroProperty {
+    rt::property(::ferroui_controls::primitives::TemplatedControl::template_property())
+}
+
+/// The control theme built by `build_control_theme_base_class_template_xaml_deferred_0`, interpreted by `rt::build_control_theme` (#568).
+static BUILD_CONTROL_THEME_BASE_CLASS_TEMPLATE_XAML_DEFERRED_0_THEME: rt::ControlThemeTable = rt::ControlThemeTable {
+    parent: false,
+    members: &[
+        rt::StyleMember::TargetType(<::ferroui_controls::TextBox as ::ferroui_base::StaticType>::TYPE),
+        rt::StyleMember::Setter(rt::ThemeSetter { property: build_control_theme_base_class_template_xaml_property_0, form: rt::SetterForm::Created, value: rt::ThemeValue::Template(rt::ThemeTemplate { target_type: ::core::option::Option::None, content_type: <::ferroui_controls::Control as ::ferroui_base::StaticType>::TYPE, build: build_control_theme_base_class_template_xaml_deferred_1, parent: false, line: 1, position: 223 }) }),
+    ],
+};
+
+/// A property definition of the tables of `control_theme_base_class_template.xaml` (#568).
+fn build_control_theme_base_class_template_xaml_property_1() -> &'static ::ferroui_base::FerroProperty {
+    rt::property(::ferroui_base::input::InputElement::is_tab_stop_property())
+}
+
+/// The control theme built by `build_control_theme_base_class_template_xaml_deferred_2`, interpreted by `rt::build_control_theme` (#568).
+static BUILD_CONTROL_THEME_BASE_CLASS_TEMPLATE_XAML_DEFERRED_2_THEME: rt::ControlThemeTable = rt::ControlThemeTable {
+    parent: false,
+    members: &[
+        rt::StyleMember::TargetType(<::ferroui_controls::primitives::TemplatedControl as ::ferroui_base::StaticType>::TYPE),
+        rt::StyleMember::Setter(rt::ThemeSetter { property: build_control_theme_base_class_template_xaml_property_1, form: rt::SetterForm::Plain, value: rt::ThemeValue::Bool(false) }),
+        rt::StyleMember::Setter(rt::ThemeSetter { property: build_control_theme_base_class_template_xaml_property_0, form: rt::SetterForm::Created, value: rt::ThemeValue::Template(rt::ThemeTemplate { target_type: ::core::option::Option::None, content_type: <::ferroui_controls::Control as ::ferroui_base::StaticType>::TYPE, build: build_control_theme_base_class_template_xaml_deferred_3, parent: false, line: 1, position: 462 }) }),
+    ],
+};
+
+/// Builds the deferred content at `control_theme_base_class_template.xaml(1,118)` (a template or a deferred resource).
+fn build_control_theme_base_class_template_xaml_deferred_0(
+    service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
+) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
+    let context = rt::deferred_context(service_provider, &BUILD_CONTROL_THEME_BASE_CLASS_TEMPLATE_XAML_DOCUMENT);
+    // control_theme_base_class_template.xaml(1,118) ControlTheme
+    rt::build_control_theme(&context, &BUILD_CONTROL_THEME_BASE_CLASS_TEMPLATE_XAML_DEFERRED_0_THEME)
+}
+
+/// Builds the deferred content at `control_theme_base_class_template.xaml(1,223)` (a template or a deferred resource).
+fn build_control_theme_base_class_template_xaml_deferred_1(
+    service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
+) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
+    let context = rt::deferred_context(service_provider, &BUILD_CONTROL_THEME_BASE_CLASS_TEMPLATE_XAML_DOCUMENT);
+    let name_scope = context.name_scope_field();
+    // control_theme_base_class_template.xaml(1,223) TextPresenter
+    let text_presenter_0 = ::ferroui_controls::presenters::TextPresenter::new();
+    rt::set_intermediate_root(&context, &text_presenter_0);
+    text_presenter_0.begin_init();
+    // control_theme_base_class_template.xaml(1,237) Name
+    rt::name_element(name_scope.as_ref(), &text_presenter_0, &text_presenter_0, "PART_TextPresenter", 1, 237)?;
+    rt::end_init(&text_presenter_0, 1, 223)?;
+    ::core::result::Result::Ok(rt::to_value(text_presenter_0.clone()))
+}
+
+/// Builds the deferred content at `control_theme_base_class_template.xaml(1,307)` (a template or a deferred resource).
+fn build_control_theme_base_class_template_xaml_deferred_2(
+    service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
+) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
+    let context = rt::deferred_context(service_provider, &BUILD_CONTROL_THEME_BASE_CLASS_TEMPLATE_XAML_DOCUMENT);
+    // control_theme_base_class_template.xaml(1,307) ControlTheme
+    rt::build_control_theme(&context, &BUILD_CONTROL_THEME_BASE_CLASS_TEMPLATE_XAML_DEFERRED_2_THEME)
+}
+
+/// Builds the deferred content at `control_theme_base_class_template.xaml(1,462)` (a template or a deferred resource).
+fn build_control_theme_base_class_template_xaml_deferred_3(
+    service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
+) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
+    let context = rt::deferred_context(service_provider, &BUILD_CONTROL_THEME_BASE_CLASS_TEMPLATE_XAML_DOCUMENT);
+    let name_scope = context.name_scope_field();
+    // control_theme_base_class_template.xaml(1,462) StackPanel
+    let stack_panel_0 = ::ferroui_controls::StackPanel::new();
+    rt::set_intermediate_root(&context, &stack_panel_0);
+    stack_panel_0.begin_init();
+    // control_theme_base_class_template.xaml(1,474) Children
+    let children_collection_0 = ::ferroui_controls::Panel::__markup_get_Children(stack_panel_0.upcast_ref::<::ferroui_controls::Panel>());
+    // control_theme_base_class_template.xaml(1,474) TextBlock
+    let text_block_0 = ::ferroui_controls::TextBlock::new();
+    text_block_0.begin_init();
+    ::ferroui_controls::Controls::__markup_Add_0(&children_collection_0, ::core::clone::Clone::clone(&text_block_0).upcast::<::ferroui_controls::Control>());
+    // control_theme_base_class_template.xaml(1,484) Name
+    rt::name_element(name_scope.as_ref(), &text_block_0, &text_block_0, "HeaderText", 1, 484)?;
+    rt::end_init(&text_block_0, 1, 474)?;
+    // control_theme_base_class_template.xaml(1,506) Children
+    let children_collection_1 = ::ferroui_controls::Panel::__markup_get_Children(stack_panel_0.upcast_ref::<::ferroui_controls::Panel>());
+    // control_theme_base_class_template.xaml(1,506) TextBox
+    let text_box_0 = ::ferroui_controls::TextBox::new();
+    text_box_0.begin_init();
+    ::ferroui_controls::Controls::__markup_Add_0(&children_collection_1, ::core::clone::Clone::clone(&text_box_0).upcast::<::ferroui_controls::Control>());
+    // control_theme_base_class_template.xaml(1,514) Name
+    rt::name_element(name_scope.as_ref(), &text_box_0, &text_box_0, "PasswordInput", 1, 514)?;
+    // control_theme_base_class_template.xaml(1,506) PasswordChar
+    let priority_0 = ::ferroui_base::data::BindingPriority::Template;
+    text_box_0.set_value_with_priority(::ferroui_controls::TextBox::password_char_property(), '*', priority_0);
+    rt::end_init(&text_box_0, 1, 506)?;
+    rt::end_init(&stack_panel_0, 1, 462)?;
+    ::core::result::Result::Ok(rt::to_value(stack_panel_0.clone()))
+}
+
+fn build_control_theme_base_class_template_xaml_untyped(
+    service_provider: ::core::option::Option<::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>>,
+) -> ::core::result::Result<::ferroui_base::BoxedValue, ::ferroui_markup_xaml::XamlLoadError> {
+    let root = build_control_theme_base_class_template_xaml(service_provider)?;
     ::core::result::Result::Ok(::std::rc::Rc::new(root) as ::ferroui_base::BoxedValue)
 }
 
@@ -5792,7 +5945,7 @@ fn build_items_source_indexer_xaml_untyped(
 
 /// A lexical XML namespace scope used by `scoped_namespace_types.xaml`.
 const BUILD_SCOPED_NAMESPACE_TYPES_XAML_XML_NAMESPACES_0: rt::XmlNamespaceTable = &[
-    ("", &[("FerroUI", "FerroUI.Base", &[]), ("FerroUI.Animation", "FerroUI.Base", &[]), ("FerroUI.Animation.Easings", "FerroUI.Base", &[]), ("FerroUI.Controls", "FerroUI.Base", &[]), ("FerroUI.Data", "FerroUI.Base", &[]), ("FerroUI.Data.Converters", "FerroUI.Base", &[]), ("FerroUI.Input", "FerroUI.Base", &[]), ("FerroUI.Input.GestureRecognizers", "FerroUI.Base", &[]), ("FerroUI.Input.TextInput", "FerroUI.Base", &[]), ("FerroUI.Layout", "FerroUI.Base", &[]), ("FerroUI.LogicalTree", "FerroUI.Base", &[]), ("FerroUI.Media", "FerroUI.Base", &[]), ("FerroUI.Media.Imaging", "FerroUI.Base", &[]), ("FerroUI.Media.Transformation", "FerroUI.Base", &[]), ("FerroUI.Styling", "FerroUI.Base", &[]), ("FerroUI", "FerroUI.Controls", &[]), ("FerroUI.Automation", "FerroUI.Controls", &[]), ("FerroUI.Controls", "FerroUI.Controls", &[]), ("FerroUI.Controls.Embedding", "FerroUI.Controls", &[]), ("FerroUI.Controls.Presenters", "FerroUI.Controls", &[]), ("FerroUI.Controls.Primitives", "FerroUI.Controls", &[]), ("FerroUI.Controls.Shapes", "FerroUI.Controls", &[]), ("FerroUI.Controls.Templates", "FerroUI.Controls", &[]), ("FerroUI.Controls.Notifications", "FerroUI.Controls", &[]), ("FerroUI.Controls.Chrome", "FerroUI.Controls", &[]), ("FerroUI.Controls.Documents", "FerroUI.Controls", &[]), ("FerroUI.Media", "FerroUI.Controls", &[]), ("FerroUI.Markup.Xaml.MarkupExtensions", "FerroUI.Markup.Xaml", &[]), ("FerroUI.Markup.Xaml.Styling", "FerroUI.Markup.Xaml", &[]), ("FerroUI.Markup.Xaml.Templates", "FerroUI.Markup.Xaml", &[])]),
+    ("", &[("https://github.com/ferroui", "FerroUI.Base", &[]), ("https://github.com/ferroui", "FerroUI.Controls", &[]), ("https://github.com/ferroui", "FerroUI.Markup.Xaml", &[])]),
     ("p", &[("FerroUI.Media", "FerroUI.Base", &[])]),
     ("x", &[]),
 ];
@@ -5843,7 +5996,7 @@ fn build_scoped_namespace_types_xaml_untyped(
 
 /// A lexical XML namespace scope used by `scoped_namespace_bindings.xaml`.
 const BUILD_SCOPED_NAMESPACE_BINDINGS_XAML_XML_NAMESPACES_0: rt::XmlNamespaceTable = &[
-    ("", &[("FerroUI", "FerroUI.Base", &[]), ("FerroUI.Animation", "FerroUI.Base", &[]), ("FerroUI.Animation.Easings", "FerroUI.Base", &[]), ("FerroUI.Controls", "FerroUI.Base", &[]), ("FerroUI.Data", "FerroUI.Base", &[]), ("FerroUI.Data.Converters", "FerroUI.Base", &[]), ("FerroUI.Input", "FerroUI.Base", &[]), ("FerroUI.Input.GestureRecognizers", "FerroUI.Base", &[]), ("FerroUI.Input.TextInput", "FerroUI.Base", &[]), ("FerroUI.Layout", "FerroUI.Base", &[]), ("FerroUI.LogicalTree", "FerroUI.Base", &[]), ("FerroUI.Media", "FerroUI.Base", &[]), ("FerroUI.Media.Imaging", "FerroUI.Base", &[]), ("FerroUI.Media.Transformation", "FerroUI.Base", &[]), ("FerroUI.Styling", "FerroUI.Base", &[]), ("FerroUI", "FerroUI.Controls", &[]), ("FerroUI.Automation", "FerroUI.Controls", &[]), ("FerroUI.Controls", "FerroUI.Controls", &[("Grid", || ::ferroui_base::data::core::expression_nodes::CastTarget::Class(<::ferroui_controls::Grid as ::ferroui_base::StaticType>::TYPE))]), ("FerroUI.Controls.Embedding", "FerroUI.Controls", &[]), ("FerroUI.Controls.Presenters", "FerroUI.Controls", &[]), ("FerroUI.Controls.Primitives", "FerroUI.Controls", &[]), ("FerroUI.Controls.Shapes", "FerroUI.Controls", &[]), ("FerroUI.Controls.Templates", "FerroUI.Controls", &[]), ("FerroUI.Controls.Notifications", "FerroUI.Controls", &[]), ("FerroUI.Controls.Chrome", "FerroUI.Controls", &[]), ("FerroUI.Controls.Documents", "FerroUI.Controls", &[]), ("FerroUI.Media", "FerroUI.Controls", &[]), ("FerroUI.Markup.Xaml.MarkupExtensions", "FerroUI.Markup.Xaml", &[]), ("FerroUI.Markup.Xaml.Styling", "FerroUI.Markup.Xaml", &[]), ("FerroUI.Markup.Xaml.Templates", "FerroUI.Markup.Xaml", &[])]),
+    ("", &[("https://github.com/ferroui", "FerroUI.Base", &[]), ("https://github.com/ferroui", "FerroUI.Controls", &[]), ("FerroUI.Controls", "FerroUI.Controls", &[("Grid", || ::ferroui_base::data::core::expression_nodes::CastTarget::Class(<::ferroui_controls::Grid as ::ferroui_base::StaticType>::TYPE))]), ("https://github.com/ferroui", "FerroUI.Markup.Xaml", &[])]),
     ("p", &[("FerroUI.Controls", "FerroUI.Controls", &[("Grid", || ::ferroui_base::data::core::expression_nodes::CastTarget::Class(<::ferroui_controls::Grid as ::ferroui_base::StaticType>::TYPE))])]),
 ];
 
@@ -5875,7 +6028,7 @@ pub fn build_scoped_namespace_bindings_xaml(
     context.push_parent(rt::to_value(reflection_binding_extension_0.clone()));
     // scoped_namespace_bindings.xaml(1,175) RelativeSource
     let relative_source_extension_0 = ::ferroui_markup_xaml::markup_extensions::RelativeSourceExtension::__markup_new_1(::ferroui_base::data::RelativeSourceMode::SelfMode);
-    let provided_0 = rt::provide_value_invoked(&context, rt::boxed(rt::clr_property_info(<::ferroui_base::data::ReflectionBinding as ::ferroui_base::metadata::MarkupTyped>::MARKUP, "RelativeSource", false, rt::markup_handle(<::ferroui_base::data::RelativeSource as ::ferroui_base::metadata::MarkupTyped>::MARKUP), false)), &relative_source_extension_0, ::ferroui_markup_xaml::markup_extensions::RelativeSourceExtension::__markup_ProvideValue_0, 1, 175)?;
+    let provided_0 = rt::provide_value_invoked(&context, rt::reflection_binding_relative_source_property(), &relative_source_extension_0, ::ferroui_markup_xaml::markup_extensions::RelativeSourceExtension::__markup_ProvideValue_0, 1, 175)?;
     ::ferroui_base::data::ReflectionBinding::__markup_set_RelativeSource(&rt::cast(::core::clone::Clone::clone(&reflection_binding_extension_0), 1, 175)?, rt::cast(::core::clone::Clone::clone(&provided_0), 1, 175)?);
     context.pop_parent();
     let provided_1 = rt::provide_value(&context, rt::property_value(::ferroui_controls::TextBlock::text_property()), &reflection_binding_extension_0, ::ferroui_markup_xaml::markup_extensions::ReflectionBindingExtension::__markup_ProvideValue_0);
@@ -5895,7 +6048,7 @@ pub fn build_scoped_namespace_bindings_xaml(
     context.push_parent(rt::to_value(reflection_binding_extension_1.clone()));
     // scoped_namespace_bindings.xaml(1,335) RelativeSource
     let relative_source_extension_1 = ::ferroui_markup_xaml::markup_extensions::RelativeSourceExtension::__markup_new_1(::ferroui_base::data::RelativeSourceMode::SelfMode);
-    let provided_2 = rt::provide_value_invoked(&context, rt::boxed(rt::clr_property_info(<::ferroui_base::data::ReflectionBinding as ::ferroui_base::metadata::MarkupTyped>::MARKUP, "RelativeSource", false, rt::markup_handle(<::ferroui_base::data::RelativeSource as ::ferroui_base::metadata::MarkupTyped>::MARKUP), false)), &relative_source_extension_1, ::ferroui_markup_xaml::markup_extensions::RelativeSourceExtension::__markup_ProvideValue_0, 1, 335)?;
+    let provided_2 = rt::provide_value_invoked(&context, rt::reflection_binding_relative_source_property(), &relative_source_extension_1, ::ferroui_markup_xaml::markup_extensions::RelativeSourceExtension::__markup_ProvideValue_0, 1, 335)?;
     ::ferroui_base::data::ReflectionBinding::__markup_set_RelativeSource(&rt::cast(::core::clone::Clone::clone(&reflection_binding_extension_1), 1, 335)?, rt::cast(::core::clone::Clone::clone(&provided_2), 1, 335)?);
     context.pop_parent();
     let provided_3 = rt::provide_value(&context, rt::property_value(::ferroui_controls::TextBlock::text_property()), &reflection_binding_extension_1, ::ferroui_markup_xaml::markup_extensions::ReflectionBindingExtension::__markup_ProvideValue_0);
@@ -5946,7 +6099,7 @@ fn build_scoped_namespace_bindings_xaml_deferred_0(
     context.push_parent(rt::to_value(reflection_binding_extension_0.clone()));
     // scoped_namespace_bindings.xaml(1,556) RelativeSource
     let relative_source_extension_0 = ::ferroui_markup_xaml::markup_extensions::RelativeSourceExtension::__markup_new_1(::ferroui_base::data::RelativeSourceMode::SelfMode);
-    let provided_0 = rt::provide_value_invoked(&context, rt::boxed(rt::clr_property_info(<::ferroui_base::data::ReflectionBinding as ::ferroui_base::metadata::MarkupTyped>::MARKUP, "RelativeSource", false, rt::markup_handle(<::ferroui_base::data::RelativeSource as ::ferroui_base::metadata::MarkupTyped>::MARKUP), false)), &relative_source_extension_0, ::ferroui_markup_xaml::markup_extensions::RelativeSourceExtension::__markup_ProvideValue_0, 1, 556)?;
+    let provided_0 = rt::provide_value_invoked(&context, rt::reflection_binding_relative_source_property(), &relative_source_extension_0, ::ferroui_markup_xaml::markup_extensions::RelativeSourceExtension::__markup_ProvideValue_0, 1, 556)?;
     ::ferroui_base::data::ReflectionBinding::__markup_set_RelativeSource(&rt::cast(::core::clone::Clone::clone(&reflection_binding_extension_0), 1, 556)?, rt::cast(::core::clone::Clone::clone(&provided_0), 1, 556)?);
     context.pop_parent();
     let provided_1 = rt::provide_value(&context, rt::property_value(::ferroui_controls::TextBlock::text_property()), &reflection_binding_extension_0, ::ferroui_markup_xaml::markup_extensions::ReflectionBindingExtension::__markup_ProvideValue_0);
@@ -5959,6 +6112,137 @@ fn build_scoped_namespace_bindings_xaml_untyped(
     service_provider: ::core::option::Option<::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>>,
 ) -> ::core::result::Result<::ferroui_base::BoxedValue, ::ferroui_markup_xaml::XamlLoadError> {
     let root = build_scoped_namespace_bindings_xaml(service_provider)?;
+    ::core::result::Result::Ok(::std::rc::Rc::new(root) as ::ferroui_base::BoxedValue)
+}
+
+/// The base URI and the XML namespaces of `static_resource_collection.xaml`.
+static BUILD_STATIC_RESOURCE_COLLECTION_XAML_DOCUMENT: rt::DocumentInfo = rt::DocumentInfo { base_uri: ::core::option::Option::Some("ferres://FerroUI.Markup.Xaml.UnitTests/Emitter/static_resource_collection.xaml"), namespaces: XML_NAMESPACES_0 };
+
+/// Generated from `static_resource_collection.xaml`.
+pub fn build_static_resource_collection_xaml(
+    service_provider: ::core::option::Option<::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>>,
+) -> ::core::result::Result<::ferroui_base::Ref<::ferroui_controls::StackPanel>, ::ferroui_markup_xaml::XamlLoadError> {
+    // static_resource_collection.xaml(1,2) StackPanel
+    let stack_panel_0 = ::ferroui_controls::StackPanel::new();
+    let context = rt::populate_context(service_provider, &BUILD_STATIC_RESOURCE_COLLECTION_XAML_DOCUMENT, rt::to_value(stack_panel_0.clone()));
+    let name_scope = context.name_scope_field();
+    stack_panel_0.begin_init();
+    rt::push_parent(&context, &stack_panel_0);
+    // static_resource_collection.xaml(2,25) Resources (resource)
+    let dictionary_0 = ::ferroui_base::StyledElement::__markup_get_Resources(stack_panel_0.upcast_ref::<::ferroui_base::StyledElement>());
+    let deferred_0 = rt::defer(::ferroui_base::data::core::ValueType::object(), &context, build_static_resource_collection_xaml_deferred_0, 2, 25)?;
+    rt::invoked(::ferroui_base::controls::ResourceDictionary::__markup_AddDeferred_1(&rt::argument(dictionary_0.clone(), "FerroUI.Controls.ResourceDictionary.AddDeferred", 0, 2, 25)?, rt::string_object("Shared"), ::core::clone::Clone::clone(&deferred_0) as ::std::rc::Rc<dyn ::ferroui_base::controls::IDeferredContent>), 2, 25)?;
+    // static_resource_collection.xaml(3,3) Children
+    let children_collection_0 = ::ferroui_controls::Panel::__markup_get_Children(stack_panel_0.upcast_ref::<::ferroui_controls::Panel>());
+    let static_resource_extension_0 = ::ferroui_markup_xaml::markup_extensions::StaticResourceExtension::__markup_new_0();
+    // static_resource_collection.xaml(3,18) ResourceKey
+    ::ferroui_markup_xaml::markup_extensions::StaticResourceExtension::__markup_set_ResourceKey(&static_resource_extension_0, rt::string_object("Shared"));
+    let provided_0 = rt::provide_value_invoked(&context, rt::boxed(rt::clr_property_info(rt::class_markup(<::ferroui_controls::Panel as ::ferroui_base::StaticType>::TYPE), "Children", false, rt::markup_handle(<::ferroui_controls::Controls as ::ferroui_base::metadata::MarkupTyped>::MARKUP), false)), &static_resource_extension_0, ::ferroui_markup_xaml::markup_extensions::StaticResourceExtension::__markup_ProvideValue_0, 3, 3)?;
+    ::ferroui_controls::Controls::__markup_Add_0(&children_collection_0, rt::exact(rt::cast_checked(provided_0, rt::class_handle(<::ferroui_controls::Control as ::ferroui_base::StaticType>::TYPE), "FerroUI.Controls.Control", 3, 3)?, "FerroUI.Controls.Controls.Add", 0, 3, 3)?);
+    rt::pop_parent_end_init(&context, &stack_panel_0, 1, 2)?;
+    rt::complete_root_name_scope(::core::option::Option::Some(&stack_panel_0), name_scope.as_ref(), 1, 2)?;
+    ::core::result::Result::Ok(stack_panel_0)
+}
+
+/// Builds the deferred content at `static_resource_collection.xaml(2,25)` (a template or a deferred resource).
+fn build_static_resource_collection_xaml_deferred_0(
+    service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
+) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
+    let _context = rt::deferred_context(service_provider, &BUILD_STATIC_RESOURCE_COLLECTION_XAML_DOCUMENT);
+    // static_resource_collection.xaml(2,25) Border
+    let border_0 = ::ferroui_controls::Border::new();
+    border_0.begin_init();
+    // static_resource_collection.xaml(2,25) Width
+    border_0.set_value(::ferroui_base::layout::Layoutable::width_property(), 17.0_f64);
+    rt::end_init(&border_0, 2, 25)?;
+    ::core::result::Result::Ok(rt::to_value(border_0.clone()))
+}
+
+fn build_static_resource_collection_xaml_untyped(
+    service_provider: ::core::option::Option<::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>>,
+) -> ::core::result::Result<::ferroui_base::BoxedValue, ::ferroui_markup_xaml::XamlLoadError> {
+    let root = build_static_resource_collection_xaml(service_provider)?;
+    ::core::result::Result::Ok(::std::rc::Rc::new(root) as ::ferroui_base::BoxedValue)
+}
+
+/// The base URI and the XML namespaces of `static_resource_collection_invalid.xaml`.
+static BUILD_STATIC_RESOURCE_COLLECTION_INVALID_XAML_DOCUMENT: rt::DocumentInfo = rt::DocumentInfo { base_uri: ::core::option::Option::Some("ferres://FerroUI.Markup.Xaml.UnitTests/Emitter/static_resource_collection_invalid.xaml"), namespaces: XML_NAMESPACES_0 };
+
+/// Generated from `static_resource_collection_invalid.xaml`.
+pub fn build_static_resource_collection_invalid_xaml(
+    service_provider: ::core::option::Option<::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>>,
+) -> ::core::result::Result<::ferroui_base::Ref<::ferroui_controls::StackPanel>, ::ferroui_markup_xaml::XamlLoadError> {
+    // static_resource_collection_invalid.xaml(1,2) StackPanel
+    let stack_panel_0 = ::ferroui_controls::StackPanel::new();
+    let context = rt::populate_context(service_provider, &BUILD_STATIC_RESOURCE_COLLECTION_INVALID_XAML_DOCUMENT, rt::to_value(stack_panel_0.clone()));
+    let name_scope = context.name_scope_field();
+    stack_panel_0.begin_init();
+    rt::push_parent(&context, &stack_panel_0);
+    // static_resource_collection_invalid.xaml(2,25) Resources (resource)
+    let dictionary_0 = ::ferroui_base::StyledElement::__markup_get_Resources(stack_panel_0.upcast_ref::<::ferroui_base::StyledElement>());
+    let deferred_0 = rt::defer(::ferroui_base::data::core::ValueType::object(), &context, build_static_resource_collection_invalid_xaml_deferred_0, 2, 25)?;
+    rt::invoked(::ferroui_base::controls::ResourceDictionary::__markup_AddDeferred_1(&rt::argument(dictionary_0.clone(), "FerroUI.Controls.ResourceDictionary.AddDeferred", 0, 2, 25)?, rt::string_object("Shared"), ::core::clone::Clone::clone(&deferred_0) as ::std::rc::Rc<dyn ::ferroui_base::controls::IDeferredContent>), 2, 25)?;
+    // static_resource_collection_invalid.xaml(3,3) Children
+    let children_collection_0 = ::ferroui_controls::Panel::__markup_get_Children(stack_panel_0.upcast_ref::<::ferroui_controls::Panel>());
+    let static_resource_extension_0 = ::ferroui_markup_xaml::markup_extensions::StaticResourceExtension::__markup_new_0();
+    // static_resource_collection_invalid.xaml(3,18) ResourceKey
+    ::ferroui_markup_xaml::markup_extensions::StaticResourceExtension::__markup_set_ResourceKey(&static_resource_extension_0, rt::string_object("Shared"));
+    let provided_0 = rt::provide_value_invoked(&context, rt::boxed(rt::clr_property_info(rt::class_markup(<::ferroui_controls::Panel as ::ferroui_base::StaticType>::TYPE), "Children", false, rt::markup_handle(<::ferroui_controls::Controls as ::ferroui_base::metadata::MarkupTyped>::MARKUP), false)), &static_resource_extension_0, ::ferroui_markup_xaml::markup_extensions::StaticResourceExtension::__markup_ProvideValue_0, 3, 3)?;
+    ::ferroui_controls::Controls::__markup_Add_0(&children_collection_0, rt::exact(rt::cast_checked(provided_0, rt::class_handle(<::ferroui_controls::Control as ::ferroui_base::StaticType>::TYPE), "FerroUI.Controls.Control", 3, 3)?, "FerroUI.Controls.Controls.Add", 0, 3, 3)?);
+    rt::pop_parent_end_init(&context, &stack_panel_0, 1, 2)?;
+    rt::complete_root_name_scope(::core::option::Option::Some(&stack_panel_0), name_scope.as_ref(), 1, 2)?;
+    ::core::result::Result::Ok(stack_panel_0)
+}
+
+/// Builds the deferred content at `static_resource_collection_invalid.xaml(2,25)` (a template or a deferred resource).
+fn build_static_resource_collection_invalid_xaml_deferred_0(
+    service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
+) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
+    let _context = rt::deferred_context(service_provider, &BUILD_STATIC_RESOURCE_COLLECTION_INVALID_XAML_DOCUMENT);
+    // static_resource_collection_invalid.xaml(2,25) SolidColorBrush
+    let solid_color_brush_0 = ::ferroui_base::media::SolidColorBrush::new();
+    // static_resource_collection_invalid.xaml(2,25) Color
+    let value_0 = ::ferroui_base::media::Color::__markup_FromUInt32_2(4294901760_u32);
+    solid_color_brush_0.set_value(::ferroui_base::media::SolidColorBrush::color_property(), ::core::clone::Clone::clone(&value_0));
+    ::core::result::Result::Ok(rt::to_value(solid_color_brush_0.clone()))
+}
+
+fn build_static_resource_collection_invalid_xaml_untyped(
+    service_provider: ::core::option::Option<::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>>,
+) -> ::core::result::Result<::ferroui_base::BoxedValue, ::ferroui_markup_xaml::XamlLoadError> {
+    let root = build_static_resource_collection_invalid_xaml(service_provider)?;
+    ::core::result::Result::Ok(::std::rc::Rc::new(root) as ::ferroui_base::BoxedValue)
+}
+
+/// The base URI and the XML namespaces of `static_resource_collection_missing.xaml`.
+static BUILD_STATIC_RESOURCE_COLLECTION_MISSING_XAML_DOCUMENT: rt::DocumentInfo = rt::DocumentInfo { base_uri: ::core::option::Option::Some("ferres://FerroUI.Markup.Xaml.UnitTests/Emitter/static_resource_collection_missing.xaml"), namespaces: XML_NAMESPACES_8 };
+
+/// Generated from `static_resource_collection_missing.xaml`.
+pub fn build_static_resource_collection_missing_xaml(
+    service_provider: ::core::option::Option<::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>>,
+) -> ::core::result::Result<::ferroui_base::Ref<::ferroui_controls::StackPanel>, ::ferroui_markup_xaml::XamlLoadError> {
+    // static_resource_collection_missing.xaml(1,2) StackPanel
+    let stack_panel_0 = ::ferroui_controls::StackPanel::new();
+    let context = rt::populate_context(service_provider, &BUILD_STATIC_RESOURCE_COLLECTION_MISSING_XAML_DOCUMENT, rt::to_value(stack_panel_0.clone()));
+    let name_scope = context.name_scope_field();
+    stack_panel_0.begin_init();
+    rt::push_parent(&context, &stack_panel_0);
+    // static_resource_collection_missing.xaml(2,3) Children
+    let children_collection_0 = ::ferroui_controls::Panel::__markup_get_Children(stack_panel_0.upcast_ref::<::ferroui_controls::Panel>());
+    let static_resource_extension_0 = ::ferroui_markup_xaml::markup_extensions::StaticResourceExtension::__markup_new_0();
+    // static_resource_collection_missing.xaml(2,18) ResourceKey
+    ::ferroui_markup_xaml::markup_extensions::StaticResourceExtension::__markup_set_ResourceKey(&static_resource_extension_0, rt::string_object("Missing"));
+    let provided_0 = rt::provide_value_invoked(&context, rt::boxed(rt::clr_property_info(rt::class_markup(<::ferroui_controls::Panel as ::ferroui_base::StaticType>::TYPE), "Children", false, rt::markup_handle(<::ferroui_controls::Controls as ::ferroui_base::metadata::MarkupTyped>::MARKUP), false)), &static_resource_extension_0, ::ferroui_markup_xaml::markup_extensions::StaticResourceExtension::__markup_ProvideValue_0, 2, 3)?;
+    ::ferroui_controls::Controls::__markup_Add_0(&children_collection_0, rt::exact(rt::cast_checked(provided_0, rt::class_handle(<::ferroui_controls::Control as ::ferroui_base::StaticType>::TYPE), "FerroUI.Controls.Control", 2, 3)?, "FerroUI.Controls.Controls.Add", 0, 2, 3)?);
+    rt::pop_parent_end_init(&context, &stack_panel_0, 1, 2)?;
+    rt::complete_root_name_scope(::core::option::Option::Some(&stack_panel_0), name_scope.as_ref(), 1, 2)?;
+    ::core::result::Result::Ok(stack_panel_0)
+}
+
+fn build_static_resource_collection_missing_xaml_untyped(
+    service_provider: ::core::option::Option<::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>>,
+) -> ::core::result::Result<::ferroui_base::BoxedValue, ::ferroui_markup_xaml::XamlLoadError> {
+    let root = build_static_resource_collection_missing_xaml(service_provider)?;
     ::core::result::Result::Ok(::std::rc::Rc::new(root) as ::ferroui_base::BoxedValue)
 }
 
@@ -6070,6 +6354,7 @@ pub const DOCUMENTS: &[(&str, BuildDocument)] = &[
     ("control_template_parts.xaml", build_control_template_parts_xaml_untyped as BuildDocument),
     ("data_template.xaml", build_data_template_xaml_untyped as BuildDocument),
     ("control_theme_template.xaml", build_control_theme_template_xaml_untyped as BuildDocument),
+    ("control_theme_base_class_template.xaml", build_control_theme_base_class_template_xaml_untyped as BuildDocument),
     ("style_selectors.xaml", build_style_selectors_xaml_untyped as BuildDocument),
     ("style_nested.xaml", build_style_nested_xaml_untyped as BuildDocument),
     ("style_resources.xaml", build_style_resources_xaml_untyped as BuildDocument),
@@ -6096,6 +6381,9 @@ pub const DOCUMENTS: &[(&str, BuildDocument)] = &[
     ("items_source_indexer.xaml", build_items_source_indexer_xaml_untyped as BuildDocument),
     ("scoped_namespace_types.xaml", build_scoped_namespace_types_xaml_untyped as BuildDocument),
     ("scoped_namespace_bindings.xaml", build_scoped_namespace_bindings_xaml_untyped as BuildDocument),
+    ("static_resource_collection.xaml", build_static_resource_collection_xaml_untyped as BuildDocument),
+    ("static_resource_collection_invalid.xaml", build_static_resource_collection_invalid_xaml_untyped as BuildDocument),
+    ("static_resource_collection_missing.xaml", build_static_resource_collection_missing_xaml_untyped as BuildDocument),
 ];
 
 /// The loader of the compiled markup of the assembly: builds the document with the URI

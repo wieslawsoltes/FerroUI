@@ -366,6 +366,13 @@ single-threaded build now, the threaded build after #601. WebGPU comes when Ferr
 path ([browser-graphite-webgpu.md](browser-graphite-webgpu.md)); the shader is WGSL, so it then
 runs unchanged.
 
+A browser application turns the executor on as every host does, with the feature `media3d` of
+`ferroui-skia`; without it a `Viewport3D` draws nothing (`scenes_not_drawn`). The ControlCatalog site
+(`samples/ControlCatalog.Browser`) names `ferroui-skia` with the feature for the pages of its section
+"3D", and its headless Chrome test checks that the Viewport3D page is drawn by the GL executor on
+WebGL2: scenes counted on the GPU, none by the CPU reference, none left undrawn, and a shaded
+viewport (export `catalogScene3D`, `scripts/browser/tests/control_catalog.test.mjs`).
+
 ### 3.11 Shared-texture materials
 
 Video frames reach every shipped route as GPU textures in the backend's own device or context
@@ -420,6 +427,12 @@ upload, and an unchanged slot draws the kept output. The material shows the fram
 does: its visible region, turned and mirrored by `FrameMetadata::orient`. A frame that is turned or
 mirrored is drawn as one tile (the tile modes are not applied to it). A frame that is not on the
 device of the renderer is never read back: the material is drawn with its colour and counted.
+
+**On Vello (WebGL2).** The same executor draws on the context of the canvas (`web_gl/scene3d.rs` of
+`ferroui-vello`). The renderer of Vello names its objects through `web-sys` and the executor through
+the OpenGL contracts, so an output is read through a framebuffer of the contracts and copied with
+`copyTexSubImage2D` into a texture of the pool, which the scene paints with. Each render takes a new
+texture of the pool, so a scene of the same frame that already paints the old copy keeps it.
 
 The render thread acquires a frame once while something shows it, by `FrameIdentity`, device
 generation and context, so a frame shown flat and on a mesh shares one bitmap, which is disposed
@@ -1265,8 +1278,10 @@ Vulkan context of version 1.1 or later.
 **On Skia (Ganesh Vulkan).** The output is borrowed once as a Ganesh image with a top left origin and
 drawn like any image. As on GL, an output drawn since the last flush is read by a recording not yet
 submitted, so a scene drawn again before the flush takes another output. The outputs and the executor
-are released after the context's last flush. **Recorded gap:** a frame of a video or camera has no
-image on this route, so its material is drawn with its colour and counted (#575).
+are released after the context's last flush. A frame of a video or camera arrives as a DMA-BUF
+(`ferroui_vulkan::dma_buf`, off by default behind `FERROUI_VULKAN_DMA_BUF=1`): Ganesh draws it, NV12 through its
+YUVA pipeline, into an image of the device, which the executor samples on a mesh. With the route off a
+frame has no image here and its material is drawn with its colour.
 
 ## 4. Steps
 
