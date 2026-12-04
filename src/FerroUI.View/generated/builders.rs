@@ -634,6 +634,19 @@ pub fn grid_view() -> El<ferroui_controls::GridView> {
     El::new()
 }
 
+pub use ferroui_controls::GridViewHeaderItem;
+
+impl ViewClass for ferroui_controls::GridViewHeaderItem {
+    fn create() -> ferroui_base::Ref<Self> {
+        <ferroui_controls::GridViewHeaderItem>::new()
+    }
+}
+
+/// Starts an element of [`GridViewHeaderItem`](ferroui_controls::GridViewHeaderItem).
+pub fn grid_view_header_item() -> El<ferroui_controls::GridViewHeaderItem> {
+    El::new()
+}
+
 pub use ferroui_controls::GridViewItem;
 
 impl ViewClass for ferroui_controls::GridViewItem {
@@ -917,6 +930,19 @@ impl ViewClass for ferroui_controls::ListView {
 
 /// Starts an element of [`ListView`](ferroui_controls::ListView).
 pub fn list_view() -> El<ferroui_controls::ListView> {
+    El::new()
+}
+
+pub use ferroui_controls::ListViewHeaderItem;
+
+impl ViewClass for ferroui_controls::ListViewHeaderItem {
+    fn create() -> ferroui_base::Ref<Self> {
+        <ferroui_controls::ListViewHeaderItem>::new()
+    }
+}
+
+/// Starts an element of [`ListViewHeaderItem`](ferroui_controls::ListViewHeaderItem).
+pub fn list_view_header_item() -> El<ferroui_controls::ListViewHeaderItem> {
     El::new()
 }
 
@@ -1671,6 +1697,19 @@ impl ViewClass for ferroui_controls::SelectorBarItem {
 
 /// Starts an element of [`SelectorBarItem`](ferroui_controls::SelectorBarItem).
 pub fn selector_bar_item() -> El<ferroui_controls::SelectorBarItem> {
+    El::new()
+}
+
+pub use ferroui_controls::SemanticZoom;
+
+impl ViewClass for ferroui_controls::SemanticZoom {
+    fn create() -> ferroui_base::Ref<Self> {
+        <ferroui_controls::SemanticZoom>::new()
+    }
+}
+
+/// Starts an element of [`SemanticZoom`](ferroui_controls::SemanticZoom).
+pub fn semantic_zoom() -> El<ferroui_controls::SemanticZoom> {
     El::new()
 }
 
@@ -3163,6 +3202,25 @@ pub trait CarouselPageProps: ElementBuilder {
     }
 }
 impl<T: ObjectType + Upcast<ferroui_controls::CarouselPage>> CarouselPageProps for El<T> {}
+
+/// The properties and routed events of [`CollectionViewSource`](ferroui_controls::CollectionViewSource).
+pub trait CollectionViewSourceProps: ElementBuilder {
+    /// Sets [`CollectionViewSource::source_property`](ferroui_controls::CollectionViewSource::source_property).
+    fn source<M>(self, value: impl IntoProp<Option<ferroui_controls::ItemsSource>, M>) -> Self {
+        self.prop(<ferroui_controls::CollectionViewSource>::source_property(), value)
+    }
+
+    /// Sets [`CollectionViewSource::is_source_grouped_property`](ferroui_controls::CollectionViewSource::is_source_grouped_property).
+    fn is_source_grouped<M>(self, value: impl IntoProp<bool, M>) -> Self {
+        self.prop(<ferroui_controls::CollectionViewSource>::is_source_grouped_property(), value)
+    }
+
+    /// Sets [`CollectionViewSource::items_path_property`](ferroui_controls::CollectionViewSource::items_path_property).
+    fn items_path<M>(self, value: impl IntoProp<String, M>) -> Self {
+        self.prop(<ferroui_controls::CollectionViewSource>::items_path_property(), value)
+    }
+}
+impl<T: ObjectType + Upcast<ferroui_controls::CollectionViewSource>> CollectionViewSourceProps for El<T> {}
 
 /// The properties and routed events of [`ColorAnimation`](ferroui_controls::animation::ColorAnimation).
 pub trait ColorAnimationProps: ElementBuilder {
@@ -4925,6 +4983,25 @@ pub trait GridSplitterProps: ElementBuilder {
 }
 impl<T: ObjectType + Upcast<ferroui_controls::GridSplitter>> GridSplitterProps for El<T> {}
 
+/// The properties and routed events of [`GroupStyle`](ferroui_controls::GroupStyle).
+pub trait GroupStyleProps: ElementBuilder {
+    /// Sets [`GroupStyle::header_template_property`](ferroui_controls::GroupStyle::header_template_property).
+    fn header_template<M>(self, value: impl IntoProp<Option<std::rc::Rc<dyn ferroui_controls::templates::IDataTemplate>>, M>) -> Self {
+        self.prop(<ferroui_controls::GroupStyle>::header_template_property(), value)
+    }
+
+    /// Sets [`GroupStyle::header_container_style_property`](ferroui_controls::GroupStyle::header_container_style_property).
+    fn header_container_style<M>(self, value: impl IntoProp<Option<ferroui_base::Ref<ferroui_base::styling::ControlTheme>>, M>) -> Self {
+        self.prop(<ferroui_controls::GroupStyle>::header_container_style_property(), value)
+    }
+
+    /// Sets [`GroupStyle::hides_if_empty_property`](ferroui_controls::GroupStyle::hides_if_empty_property).
+    fn hides_if_empty<M>(self, value: impl IntoProp<bool, M>) -> Self {
+        self.prop(<ferroui_controls::GroupStyle>::hides_if_empty_property(), value)
+    }
+}
+impl<T: ObjectType + Upcast<ferroui_controls::GroupStyle>> GroupStyleProps for El<T> {}
+
 /// The properties and routed events of [`HeaderedContentControl`](ferroui_controls::primitives::HeaderedContentControl).
 pub trait HeaderedContentControlProps: ElementBuilder {
     /// Sets [`HeaderedContentControl::header_property`](ferroui_controls::primitives::HeaderedContentControl::header_property).
@@ -5518,6 +5595,18 @@ pub trait ItemsWrapGridProps: ElementBuilder {
     /// Sets [`ItemsWrapGrid::maximum_rows_or_columns_property`](ferroui_controls::ItemsWrapGrid::maximum_rows_or_columns_property).
     fn maximum_rows_or_columns<M>(self, value: impl IntoProp<i32, M>) -> Self {
         self.prop(<ferroui_controls::ItemsWrapGrid>::maximum_rows_or_columns_property(), value)
+    }
+
+    /// Sets [`ItemsWrapGrid::group_padding_property`](ferroui_controls::ItemsWrapGrid::group_padding_property).
+    ///
+    /// Takes `8.0`, `(8.0, 4.0)` or `(left, top, right, bottom)`.
+    fn group_padding<M>(self, value: impl IntoProp<ferroui_base::Thickness, M>) -> Self {
+        self.prop(<ferroui_controls::ItemsWrapGrid>::group_padding_property(), value)
+    }
+
+    /// Sets [`ItemsWrapGrid::group_header_placement_property`](ferroui_controls::ItemsWrapGrid::group_header_placement_property).
+    fn group_header_placement<M>(self, value: impl IntoProp<ferroui_controls::GroupHeaderPlacement, M>) -> Self {
+        self.prop(<ferroui_controls::ItemsWrapGrid>::group_header_placement_property(), value)
     }
 }
 impl<T: ObjectType + Upcast<ferroui_controls::ItemsWrapGrid>> ItemsWrapGridProps for El<T> {}
@@ -6794,6 +6883,36 @@ pub trait ParagraphProps: ElementBuilder {
     /// Sets [`Paragraph::right_indent_property`](ferroui_controls::documents::Paragraph::right_indent_property).
     fn right_indent<M>(self, value: impl IntoProp<f64, M>) -> Self {
         self.prop(<ferroui_controls::documents::Paragraph>::right_indent_property(), value)
+    }
+
+    /// Sets [`Paragraph::list_type_property`](ferroui_controls::documents::Paragraph::list_type_property).
+    fn list_type<M>(self, value: impl IntoProp<ferroui_controls::documents::MarkerType, M>) -> Self {
+        self.prop(<ferroui_controls::documents::Paragraph>::list_type_property(), value)
+    }
+
+    /// Sets [`Paragraph::list_style_property`](ferroui_controls::documents::Paragraph::list_style_property).
+    fn list_style<M>(self, value: impl IntoProp<ferroui_controls::documents::MarkerStyle, M>) -> Self {
+        self.prop(<ferroui_controls::documents::Paragraph>::list_style_property(), value)
+    }
+
+    /// Sets [`Paragraph::list_start_property`](ferroui_controls::documents::Paragraph::list_start_property).
+    fn list_start<M>(self, value: impl IntoProp<i32, M>) -> Self {
+        self.prop(<ferroui_controls::documents::Paragraph>::list_start_property(), value)
+    }
+
+    /// Sets [`Paragraph::list_tab_property`](ferroui_controls::documents::Paragraph::list_tab_property).
+    fn list_tab<M>(self, value: impl IntoProp<f64, M>) -> Self {
+        self.prop(<ferroui_controls::documents::Paragraph>::list_tab_property(), value)
+    }
+
+    /// Sets [`Paragraph::list_level_index_property`](ferroui_controls::documents::Paragraph::list_level_index_property).
+    fn list_level_index<M>(self, value: impl IntoProp<i32, M>) -> Self {
+        self.prop(<ferroui_controls::documents::Paragraph>::list_level_index_property(), value)
+    }
+
+    /// Sets [`Paragraph::list_alignment_property`](ferroui_controls::documents::Paragraph::list_alignment_property).
+    fn list_alignment<M>(self, value: impl IntoProp<ferroui_controls::documents::MarkerAlignment, M>) -> Self {
+        self.prop(<ferroui_controls::documents::Paragraph>::list_alignment_property(), value)
     }
 }
 impl<T: ObjectType + Upcast<ferroui_controls::documents::Paragraph>> ParagraphProps for El<T> {}
@@ -8996,6 +9115,35 @@ pub trait SelectorBarItemProps: ElementBuilder {
     }
 }
 impl<T: ObjectType + Upcast<ferroui_controls::SelectorBarItem>> SelectorBarItemProps for El<T> {}
+
+/// The properties and routed events of [`SemanticZoom`](ferroui_controls::SemanticZoom).
+pub trait SemanticZoomProps: ElementBuilder {
+    /// Sets [`SemanticZoom::zoomed_in_view_property`](ferroui_controls::SemanticZoom::zoomed_in_view_property).
+    fn zoomed_in_view<M>(self, value: impl IntoProp<Option<ferroui_base::Ref<ferroui_controls::Control>>, M>) -> Self {
+        self.prop(<ferroui_controls::SemanticZoom>::zoomed_in_view_property(), value)
+    }
+
+    /// Sets [`SemanticZoom::zoomed_out_view_property`](ferroui_controls::SemanticZoom::zoomed_out_view_property).
+    fn zoomed_out_view<M>(self, value: impl IntoProp<Option<ferroui_base::Ref<ferroui_controls::Control>>, M>) -> Self {
+        self.prop(<ferroui_controls::SemanticZoom>::zoomed_out_view_property(), value)
+    }
+
+    /// Sets [`SemanticZoom::is_zoomed_in_view_active_property`](ferroui_controls::SemanticZoom::is_zoomed_in_view_active_property).
+    fn is_zoomed_in_view_active<M>(self, value: impl IntoProp<bool, M>) -> Self {
+        self.prop(<ferroui_controls::SemanticZoom>::is_zoomed_in_view_active_property(), value)
+    }
+
+    /// Sets [`SemanticZoom::can_change_views_property`](ferroui_controls::SemanticZoom::can_change_views_property).
+    fn can_change_views<M>(self, value: impl IntoProp<bool, M>) -> Self {
+        self.prop(<ferroui_controls::SemanticZoom>::can_change_views_property(), value)
+    }
+
+    /// Sets [`SemanticZoom::is_zoom_out_button_enabled_property`](ferroui_controls::SemanticZoom::is_zoom_out_button_enabled_property).
+    fn is_zoom_out_button_enabled<M>(self, value: impl IntoProp<bool, M>) -> Self {
+        self.prop(<ferroui_controls::SemanticZoom>::is_zoom_out_button_enabled_property(), value)
+    }
+}
+impl<T: ObjectType + Upcast<ferroui_controls::SemanticZoom>> SemanticZoomProps for El<T> {}
 
 /// The properties and routed events of [`Shape`](ferroui_controls::shapes::Shape).
 pub trait ShapeProps: ElementBuilder {

@@ -7,9 +7,9 @@
 
 use crate::{
     AutoSuggestBox, ContentDialog, Frame, InfoBadge, InfoBar, NavigationView, NavigationViewItem,
-    NavigationViewItemHeader, GridView, GridViewItem, ListView, ListViewItem, NavigationViewItemSeparator, NumberBox,
+    NavigationViewItemHeader, GridView, GridViewHeaderItem, GridViewItem, ListView, ListViewHeaderItem, ListViewItem, NavigationViewItemSeparator, NumberBox,
     PagerControl, PersonPicture, Pivot, PivotHeaderItem, PivotItem, ProgressRing, RadioButtons, RatingControl,
-    RichEditBox, ScrollView, SwipeControl, TabView, TabViewItem, TabViewListView, TitleBar,
+    RichEditBox, ScrollView, SemanticZoom, SwipeControl, TabView, TabViewItem, TabViewListView, TitleBar,
 };
 use ferroui_base::TypeInfo;
 
@@ -32,8 +32,16 @@ pub const WINUI_ONLY_CONTROLS: &[(&TypeInfo, &str)] = &[
     (RichEditBox::TYPE, "WinUI's RichEditBox: its template is ported from WinUI's RichEditBox_themeresources.xaml into the WinUI theme (docs/porting/winui-rich-text.md, decision D4)"),
     (TitleBar::TYPE, "WinUI's TitleBar: its template is converted from WinUI's TitleBar.xaml into the WinUI theme and its derived themes"),
     (ListView::TYPE, "WinUI's ListView: its template is ported from the ListView style of WinUI's generic.xaml into the WinUI theme and its derived themes"),
+    (
+        ListViewHeaderItem::TYPE,
+        "WinUI's ListViewHeaderItem: its template is ported from generic.xaml into the WinUI-derived themes",
+    ),
     (ListViewItem::TYPE, "WinUI's ListViewItem: its implicit theme is DefaultListViewItemStyle of the WinUI theme and its derived themes"),
     (GridView::TYPE, "WinUI's GridView: its template is ported from the GridView style of WinUI's generic.xaml into the WinUI theme and its derived themes"),
+    (
+        GridViewHeaderItem::TYPE,
+        "WinUI's GridViewHeaderItem: its template is ported from generic.xaml into the WinUI-derived themes",
+    ),
     (GridViewItem::TYPE, "WinUI's GridViewItem: its template is ported from WinUI's GridViewItem_themeresources.xaml into the WinUI theme and its derived themes"),
     (Pivot::TYPE, "WinUI's Pivot: its template is ported from WinUI's Pivot_themeresources.xaml into the WinUI theme and its derived themes"),
     (PivotItem::TYPE, "WinUI's PivotItem: its template is ported from WinUI's Pivot_themeresources.xaml into the WinUI theme and its derived themes"),
@@ -44,6 +52,7 @@ pub const WINUI_ONLY_CONTROLS: &[(&TypeInfo, &str)] = &[
     (TabViewItem::TYPE, "WinUI's TabViewItem: its template is ported from WinUI's TabView.xaml into the WinUI theme"),
     (TabViewListView::TYPE, "WinUI's TabViewListView: its template is ported from WinUI's TabView.xaml into the WinUI theme"),
     (ScrollView::TYPE, "WinUI's ScrollView: its template is converted from WinUI's ScrollView.xaml into the WinUI theme and its derived themes"),
+    (SemanticZoom::TYPE, "WinUI's SemanticZoom: its template is ported from the SemanticZoom style of WinUI's generic.xaml into the WinUI theme and its derived themes"),
 ];
 
 /// Whether only the WinUI theme and the themes derived from it style `control`.

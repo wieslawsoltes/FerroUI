@@ -28,11 +28,14 @@ mod feedback_samples;
 mod tab_view_samples;
 mod frame_sample;
 pub mod gallery;
+mod iconography_samples;
+mod icons_data;
 mod ink_samples;
 mod input_samples;
 mod items_view_samples;
 mod layout_samples;
 mod list_samples;
+mod semantic_zoom_samples;
 mod materials_samples;
 mod menu_samples;
 mod media_samples;
@@ -152,6 +155,12 @@ mod date_samples_tests;
 
 #[cfg(test)]
 mod list_samples_tests;
+
+#[cfg(test)]
+mod semantic_zoom_samples_tests;
+
+#[cfg(test)]
+mod iconography_samples_tests;
 
 #[cfg(test)]
 mod tree_samples_tests;

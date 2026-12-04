@@ -175,6 +175,7 @@ pub(crate) const TYPES: &[&TypeInfo] = types![
     crate::automation::peers::PersonPictureAutomationPeer,
     crate::automation::peers::PagerControlAutomationPeer,
     crate::automation::peers::ScrollBarAutomationPeer,
+    crate::automation::peers::SemanticZoomAutomationPeer,
     crate::automation::peers::ScrollViewerAutomationPeer,
     crate::automation::peers::SelectingItemsControlAutomationPeer,
     crate::automation::peers::SplitButtonAutomationPeer,
@@ -278,9 +279,14 @@ pub(crate) const TYPES: &[&TypeInfo] = types![
     crate::tab_view::TabViewListView,
     crate::tab_view::TabViewItemTemplateSettings,
     crate::list_view::ItemsStackPanel,
+    crate::list_view::ListViewBaseHeaderItem,
+    crate::list_view::ListViewHeaderItem,
+    crate::list_view::CollectionViewSource,
+    crate::list_view::GroupStyle,
     // --- grid view (WinUI, docs/porting/winui-calculator-gaps.md, LV-2) ---
     crate::list_view::GridView,
     crate::list_view::GridViewItem,
+    crate::list_view::GridViewHeaderItem,
     crate::list_view::ItemsWrapGrid,
     crate::platform::MacOSProperties,
     crate::masked_text_box::MaskedTextBox,
@@ -510,6 +516,8 @@ pub(crate) const TYPES: &[&TypeInfo] = types![
     crate::pips_pager::PipsPager,
     // FerroUI.Controls.Primitives
     crate::pips_pager::PipsPagerTemplateSettings,
+    // --- WinUI's SemanticZoom (docs/porting/winui-controls.md, section 10.20) ---
+    crate::semantic_zoom::SemanticZoom,
     // --- connected-animation ---
     // --- tableview ---
     crate::TableView,
