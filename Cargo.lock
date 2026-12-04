@@ -2449,7 +2449,7 @@ dependencies = [
 
 [[package]]
 name = "ferroui-markup-property-alias-library"
-version = "0.6.0-preview.1"
+version = "0.7.0-preview.1"
 dependencies = [
  "ferroui-base",
  "ferroui-build-scan",
@@ -2458,7 +2458,7 @@ dependencies = [
 
 [[package]]
 name = "ferroui-markup-property-alias-tests"
-version = "0.6.0-preview.1"
+version = "0.7.0-preview.1"
 dependencies = [
  "ferroui-base",
  "ferroui-build",
