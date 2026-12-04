@@ -35,9 +35,48 @@ fn include(theme: &str) -> String {
     )
 }
 
+/// The global clock of the themed application: the transitions of the control themes need one.
+/// It never pulses, so a transition keeps its start value.
+struct MockGlobalClock {
+    subject: ferroui_base::reactive::LightweightSubject<ferroui_base::animation::SignedDuration>,
+    play_state: std::cell::Cell<ferroui_base::animation::PlayState>,
+}
+
+impl MockGlobalClock {
+    fn new() -> Self {
+        Self {
+            subject: ferroui_base::reactive::LightweightSubject::new(),
+            play_state: std::cell::Cell::new(ferroui_base::animation::PlayState::Run),
+        }
+    }
+}
+
+impl ferroui_base::reactive::IObservable<ferroui_base::animation::SignedDuration> for MockGlobalClock {
+    fn subscribe(
+        &self,
+        observer: Rc<dyn ferroui_base::reactive::IObserver<ferroui_base::animation::SignedDuration>>,
+    ) -> Rc<dyn ferroui_base::reactive::IDisposable> {
+        self.subject.subscribe(observer)
+    }
+}
+
+impl ferroui_base::animation::IClock for MockGlobalClock {
+    fn play_state(&self) -> ferroui_base::animation::PlayState {
+        self.play_state.get()
+    }
+
+    fn set_play_state(&self, value: ferroui_base::animation::PlayState) {
+        self.play_state.set(value)
+    }
+}
+
+impl ferroui_base::animation::IGlobalClock for MockGlobalClock {}
+
 fn start() -> UnitTestApplicationScope {
     register_types();
-    let services = TestServices::styled_window().with_theme(|| ferroui_themes_winui::WinUITheme::new().as_style());
+    let services = TestServices::styled_window()
+        .with_global_clock(Rc::new(MockGlobalClock::new()))
+        .with_theme(|| ferroui_themes_winui::WinUITheme::new().as_style());
     let scope = UnitTestApplication::start(services);
     FerroRuntimeXamlLoader::register();
     let styles = from_markup_value::<Ref<Styles>>(&load(&include("WinUI"))).expect("a Styles");
