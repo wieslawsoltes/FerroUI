@@ -633,6 +633,12 @@ pub trait PseudoClassSelectors: Sized {
         self.with_pseudo_class(":minimal-with-back-button")
     }
 
+    /// The pseudo-class `:multiselect`.
+    #[inline]
+    fn multiselect(self) -> Selector {
+        self.with_pseudo_class(":multiselect")
+    }
+
     /// The pseudo-class `:nav-bar-compact`.
     #[inline]
     fn nav_bar_compact(self) -> Selector {
@@ -1075,6 +1081,18 @@ pub trait PseudoClassSelectors: Sized {
     #[inline]
     fn warning(self) -> Selector {
         self.with_pseudo_class(":warning")
+    }
+
+    /// The pseudo-class `:zoom-out-button-visible`.
+    #[inline]
+    fn zoom_out_button_visible(self) -> Selector {
+        self.with_pseudo_class(":zoom-out-button-visible")
+    }
+
+    /// The pseudo-class `:zoomed-out`.
+    #[inline]
+    fn zoomed_out(self) -> Selector {
+        self.with_pseudo_class(":zoomed-out")
     }
 }
 
