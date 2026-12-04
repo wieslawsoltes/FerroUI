@@ -86,9 +86,14 @@ jobs:
       DEPOT_TOOLS_WIN_TOOLCHAIN: "0"
       WORK: ${{ github.workspace }}/../pdfium-work
     steps:
-      - name: Long paths for git
+      # Git on the Windows runners converts line endings on checkout (core.autocrlf), and the
+      # patch then no longer applies to PDFium's files: both checkouts keep the bytes of the
+      # repositories.
+      - name: Long paths and line endings for git
         if: runner.os == 'Windows'
-        run: git config --global core.longpaths true
+        run: |
+          git config --global core.longpaths true
+          git config --global core.autocrlf false
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
       - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5
         with:
@@ -102,6 +107,13 @@ jobs:
         run: |
           git clone --depth 1 https://chromium.googlesource.com/chromium/tools/depot_tools.git "$RUNNER_TEMP/depot_tools"
           echo "$RUNNER_TEMP/depot_tools" >> "$GITHUB_PATH"
+          # DEPOT_TOOLS_UPDATE=0 also skips the bootstrap of depot_tools (its Python and tools),
+          # which the gn and ninja wrappers need: it runs here once, on the fresh clone.
+          if [ "$RUNNER_OS" = "Windows" ]; then
+            DEPOT_TOOLS_UPDATE=1 cmd //c "$(cygpath -w "$RUNNER_TEMP/depot_tools/update_depot_tools.bat")"
+          else
+            "$RUNNER_TEMP/depot_tools/ensure_bootstrap"
+          fi
       - name: Check out PDFium
         run: python3 scripts/pdfium/build.py checkout "$WORK" "${{ matrix.target }}"
       - name: Build
