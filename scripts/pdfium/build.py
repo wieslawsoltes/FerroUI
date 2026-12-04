@@ -160,9 +160,32 @@ def checkout(work, target):
             cwd=os.path.join(work, "pdfium"))
 
 
+# PDFium's test template reads `ios_automatically_manage_certs`, which no `declare_args()` of its
+# pinned build tree declares, so `gn gen` fails for iOS before it reaches the library (#1710). The
+# library does not use the template; the guard makes the variable read as unset, the default.
+IOS_TEST_TEMPLATE = os.path.join("testing", "test.gni")
+IOS_CERTS_USE = "if (ios_automatically_manage_certs) {"
+IOS_CERTS_GUARD = "if (defined(ios_automatically_manage_certs) && ios_automatically_manage_certs) {"
+
+
+def guard_ios_test_template(pdfium):
+    """Guards the undeclared iOS variable in PDFium's test template; a no-op when already guarded."""
+    path = os.path.join(pdfium, IOS_TEST_TEMPLATE)
+    with open(path, encoding="utf-8") as handle:
+        text = handle.read()
+    if IOS_CERTS_GUARD in text:
+        return
+    if text.count(IOS_CERTS_USE) != 1:
+        raise SystemExit(f"{IOS_TEST_TEMPLATE}: expected one `{IOS_CERTS_USE}`; PDFium changed, see #1710")
+    with open(path, "w", encoding="utf-8", newline="") as handle:
+        handle.write(text.replace(IOS_CERTS_USE, IOS_CERTS_GUARD))
+
+
 def build(work, target):
     pdfium = os.path.join(work, "pdfium")
     run([sys.executable, os.path.join(ROOT, "scripts", "pdfium", "apply_patch.py"), pdfium])
+    if TARGETS[target]["os"] == "ios":
+        guard_ios_test_template(pdfium)
     out = os.path.join(pdfium, "out", target)
     os.makedirs(out, exist_ok=True)
     with open(os.path.join(out, "args.gn"), "w", encoding="utf-8") as handle:
