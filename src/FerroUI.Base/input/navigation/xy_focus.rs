@@ -18,6 +18,7 @@ struct XYFocusParams {
     element: Element,
     bounds: Rect,
     score: f64,
+    in_preferred_scroller: bool,
 }
 
 crate::ferro_thread_local! {
@@ -201,11 +202,14 @@ impl XYFocus {
 
     // --- find elements ------------------------------------------------------
 
+    #[allow(clippy::too_many_arguments)]
     fn find_elements(
         focus_list: &mut Vec<XYFocusParams>,
         start_root: &InputElement,
         current_element: Option<&Element>,
         active_scroller: Option<&Element>,
+        preferred_scroller: Option<&Element>,
+        in_preferred_scroller: bool,
         ignore_clipping: bool,
         input_key_device_type: Option<KeyDeviceType>,
     ) {
@@ -225,20 +229,33 @@ impl XYFocus {
                             || !Self::is_occluded(&child, bounds)
                             || Self::is_candidate_child_of_ancestor_scroller(&child, active_scroller)
                         {
-                            focus_list.push(XYFocusParams { element: child.clone(), bounds, score: 0.0 });
+                            focus_list.push(XYFocusParams {
+                                element: child.clone(),
+                                bounds,
+                                score: 0.0,
+                                in_preferred_scroller,
+                            });
                         }
                     } else {
-                        focus_list.push(XYFocusParams { element: child.clone(), bounds, score: 0.0 });
+                        focus_list.push(XYFocusParams {
+                            element: child.clone(),
+                            bounds,
+                            score: 0.0,
+                            in_preferred_scroller,
+                        });
                     }
                 }
             }
 
             if Self::is_valid_focus_subtree(&child) && !is_engagement_enabled_but_not_engaged {
+                let child_in_preferred_scroller = in_preferred_scroller || preferred_scroller == Some(&child);
                 Self::find_elements(
                     focus_list,
                     &child,
                     current_element,
                     active_scroller,
+                    preferred_scroller,
+                    child_in_preferred_scroller,
                     ignore_clipping,
                     input_key_device_type,
                 );
@@ -526,6 +543,12 @@ impl XYFocus {
         }
 
         let active_scroller = Self::get_active_scroller_for_scroll(direction, element);
+        let preferred_scroller = matches!(
+            xy_focus_options.key_device_type,
+            Some(KeyDeviceType::Gamepad | KeyDeviceType::Remote)
+        )
+        .then(|| Self::get_preferred_scroller_for_scroll(direction, element))
+        .flatten();
         let is_processing_input_for_scroll = active_scroller.is_some();
         let mut element = Some(element);
 
@@ -554,6 +577,7 @@ impl XYFocus {
             engaged_control,
             search_root,
             active_scroller.as_ref(),
+            preferred_scroller.as_ref(),
             ignore_clipping,
             xy_focus_options.key_device_type,
         );
@@ -590,6 +614,7 @@ impl XYFocus {
                 ignore_occlusivity,
                 is_right_to_left,
                 xy_focus_options.update_manifold && update_manifolds,
+                preferred_scroller.is_some(),
             );
 
             if let Some(element) = element {
@@ -616,12 +641,27 @@ impl XYFocus {
         ignore_occlusivity: bool,
         is_right_to_left: bool,
         update_manifolds: bool,
+        prefer_active_scroller: bool,
     ) -> Option<Element> {
         let compare = |a: f64, b: f64| a.partial_cmp(&b).unwrap_or(Ordering::Equal);
+        let tier = |param: &XYFocusParams| -> u8 {
+            if param.score <= 0.0 {
+                0
+            } else if prefer_active_scroller && param.in_preferred_scroller {
+                2
+            } else {
+                1
+            }
+        };
 
         score_list.sort_by(|element_a, element_b| {
             if element_a.element == element_b.element {
                 return Ordering::Equal;
+            }
+
+            let tier_cmp = tier(element_b).cmp(&tier(element_a));
+            if tier_cmp != Ordering::Equal {
+                return tier_cmp;
             }
 
             let compared = compare(element_b.score, element_a.score);
@@ -684,12 +724,16 @@ impl XYFocus {
         engaged_control: Option<&Element>,
         search_scope: Option<&Element>,
         active_scroller: Option<&Element>,
+        preferred_scroller: Option<&Element>,
         ignore_clipping: bool,
         input_key_device_type: Option<KeyDeviceType>,
     ) {
         // If asked to scope the search within the given container, honor it
         // without any exceptions
         let root_for_tree_walk = search_scope.unwrap_or(start_root);
+        let is_inside_preferred = |root: &Element| {
+            preferred_scroller.is_some_and(|scroller| scroller == root || scroller.is_visual_ancestor_of(root))
+        };
 
         match engaged_control {
             None => Self::find_elements(
@@ -697,6 +741,8 @@ impl XYFocus {
                 root_for_tree_walk,
                 current_element,
                 active_scroller,
+                preferred_scroller,
+                is_inside_preferred(root_for_tree_walk),
                 ignore_clipping,
                 input_key_device_type,
             ),
@@ -704,18 +750,27 @@ impl XYFocus {
                 // Only run through this when you are an engaged element.
                 // Being an engaged element means that you should only look
                 // at the children of the engaged element.
+                let engaged_in_preferred = is_inside_preferred(engaged_control);
                 Self::find_elements(
                     candidate_list,
                     engaged_control,
                     current_element,
                     active_scroller,
+                    preferred_scroller,
+                    engaged_in_preferred,
                     ignore_clipping,
                     input_key_device_type,
                 );
 
                 if current_element != Some(engaged_control) {
                     if let Some(bounds) = Self::get_bounds_for_ranking(engaged_control, ignore_clipping) {
-                        candidate_list.push(XYFocusParams { element: engaged_control.clone(), bounds, score: 0.0 });
+                        candidate_list.push(XYFocusParams {
+                            element: engaged_control.clone(),
+                            bounds,
+                            score: 0.0,
+                            in_preferred_scroller: preferred_scroller
+                                .is_some_and(|scroller| scroller.is_visual_ancestor_of(engaged_control)),
+                        });
                     }
                 }
             }
@@ -814,6 +869,36 @@ impl XYFocus {
                         && scrollable.can_vertically_scroll();
 
                 if is_horizontally_scrollable_for_direction || is_vertically_scrollable_for_direction {
+                    return Some(element);
+                }
+            }
+
+            parent = element.get_visual_parent_of_type::<InputElement>();
+        }
+
+        None
+    }
+
+    /// The closest scrollable ancestor that actually overflows along `direction`'s axis.
+    ///
+    /// For gamepad and remote navigation, candidates inside this scroller are ranked ahead of
+    /// elements outside it so directional focus exhausts the scroller's content before leaving.
+    fn get_preferred_scroller_for_scroll(direction: NavigationDirection, focused_element: &Element) -> Option<Element> {
+        let mut parent = Some(focused_element.clone());
+
+        while let Some(element) = parent {
+            if let Some(scrollable) = element.as_scrollable() {
+                let extent = scrollable.extent();
+                let viewport = scrollable.viewport();
+                let overflows_horizontally =
+                    matches!(direction, NavigationDirection::Left | NavigationDirection::Right)
+                        && scrollable.can_horizontally_scroll()
+                        && MathUtilities::greater_than(extent.width, viewport.width);
+                let overflows_vertically = matches!(direction, NavigationDirection::Up | NavigationDirection::Down)
+                    && scrollable.can_vertically_scroll()
+                    && MathUtilities::greater_than(extent.height, viewport.height);
+
+                if overflows_horizontally || overflows_vertically {
                     return Some(element);
                 }
             }
