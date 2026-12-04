@@ -26,7 +26,7 @@ macro_rules! units {
 /// The units of the Fluent theme that no class roots: the structure of the theme and what it
 /// applies to every window.
 #[allow(dead_code)]
-pub(crate) static AMBIENT_UNITS: Units = units!(THEME_UNIT_0, THEME_UNIT_1, THEME_UNIT_2, THEME_UNIT_4, THEME_UNIT_39, THEME_UNIT_63);
+pub(crate) static AMBIENT_UNITS: Units = units!(THEME_UNIT_0, THEME_UNIT_1, THEME_UNIT_2, THEME_UNIT_4, THEME_UNIT_39, THEME_UNIT_66);
 
 /// Registers `AccessText` (with its default constructor) and returns its type ID, 1.
 #[no_mangle]
@@ -91,7 +91,7 @@ pub extern "C" fn ferro_type_arc_segment() -> i64 {
 /// Registers `AutoCompleteBox` (with its default constructor) and returns its type ID, 13.
 #[no_mangle]
 pub extern "C" fn ferro_type_auto_complete_box() -> i64 {
-    entry::<::ferroui_controls::AutoCompleteBox>(13, units!(THEME_UNIT_3, THEME_UNIT_14, THEME_UNIT_22, THEME_UNIT_27, THEME_UNIT_29, THEME_UNIT_30, THEME_UNIT_31, THEME_UNIT_32, THEME_UNIT_33, THEME_UNIT_34, THEME_UNIT_37, THEME_UNIT_38, THEME_UNIT_41, THEME_UNIT_42, THEME_UNIT_43, THEME_UNIT_44, THEME_UNIT_55, THEME_UNIT_56, THEME_UNIT_58, THEME_UNIT_66, THEME_UNIT_67, THEME_UNIT_77))
+    entry::<::ferroui_controls::AutoCompleteBox>(13, units!(THEME_UNIT_3, THEME_UNIT_14, THEME_UNIT_22, THEME_UNIT_27, THEME_UNIT_29, THEME_UNIT_30, THEME_UNIT_31, THEME_UNIT_32, THEME_UNIT_33, THEME_UNIT_34, THEME_UNIT_37, THEME_UNIT_38, THEME_UNIT_44, THEME_UNIT_45, THEME_UNIT_46, THEME_UNIT_47, THEME_UNIT_58, THEME_UNIT_59, THEME_UNIT_61, THEME_UNIT_69, THEME_UNIT_70, THEME_UNIT_80))
 }
 
 /// Registers `AutoCompleteBoxAutomationPeer` (without a constructor) and returns its type ID, 14.
@@ -193,7 +193,7 @@ pub extern "C" fn ferro_type_button_automation_peer() -> i64 {
 /// Registers `ButtonSpinner` (with its default constructor) and returns its type ID, 30.
 #[no_mangle]
 pub extern "C" fn ferro_type_button_spinner() -> i64 {
-    entry::<::ferroui_controls::ButtonSpinner>(30, units!(THEME_UNIT_15, THEME_UNIT_27, THEME_UNIT_37, THEME_UNIT_38, THEME_UNIT_41, THEME_UNIT_58, THEME_UNIT_67))
+    entry::<::ferroui_controls::ButtonSpinner>(30, units!(THEME_UNIT_15, THEME_UNIT_27, THEME_UNIT_37, THEME_UNIT_38, THEME_UNIT_44, THEME_UNIT_61, THEME_UNIT_70))
 }
 
 /// Registers `CacheMode` (without a constructor) and returns its type ID, 31.
@@ -223,7 +223,7 @@ pub extern "C" fn ferro_type_calendar_button() -> i64 {
 /// Registers `CalendarDatePicker` (with its default constructor) and returns its type ID, 35.
 #[no_mangle]
 pub extern "C" fn ferro_type_calendar_date_picker() -> i64 {
-    entry::<::ferroui_controls::CalendarDatePicker>(35, units!(THEME_UNIT_3, THEME_UNIT_16, THEME_UNIT_17, THEME_UNIT_18, THEME_UNIT_19, THEME_UNIT_20, THEME_UNIT_22, THEME_UNIT_27, THEME_UNIT_31, THEME_UNIT_32, THEME_UNIT_33, THEME_UNIT_34, THEME_UNIT_37, THEME_UNIT_38, THEME_UNIT_41, THEME_UNIT_42, THEME_UNIT_43, THEME_UNIT_44, THEME_UNIT_55, THEME_UNIT_56, THEME_UNIT_58, THEME_UNIT_66, THEME_UNIT_67, THEME_UNIT_77))
+    entry::<::ferroui_controls::CalendarDatePicker>(35, units!(THEME_UNIT_3, THEME_UNIT_16, THEME_UNIT_17, THEME_UNIT_18, THEME_UNIT_19, THEME_UNIT_20, THEME_UNIT_22, THEME_UNIT_27, THEME_UNIT_31, THEME_UNIT_32, THEME_UNIT_33, THEME_UNIT_34, THEME_UNIT_37, THEME_UNIT_38, THEME_UNIT_44, THEME_UNIT_45, THEME_UNIT_46, THEME_UNIT_47, THEME_UNIT_58, THEME_UNIT_59, THEME_UNIT_61, THEME_UNIT_69, THEME_UNIT_70, THEME_UNIT_80))
 }
 
 /// Registers `CalendarDatePickerAutomationPeer` (without a constructor) and returns its type ID, 36.
@@ -259,13 +259,13 @@ pub extern "C" fn ferro_type_canvas() -> i64 {
 /// Registers `Carousel` (with its default constructor) and returns its type ID, 41.
 #[no_mangle]
 pub extern "C" fn ferro_type_carousel() -> i64 {
-    entry::<::ferroui_controls::Carousel>(41, units!(THEME_UNIT_3, THEME_UNIT_21, THEME_UNIT_22, THEME_UNIT_27, THEME_UNIT_31, THEME_UNIT_32, THEME_UNIT_33, THEME_UNIT_34, THEME_UNIT_37, THEME_UNIT_38, THEME_UNIT_41, THEME_UNIT_42, THEME_UNIT_43, THEME_UNIT_44, THEME_UNIT_56, THEME_UNIT_66))
+    entry::<::ferroui_controls::Carousel>(41, units!(THEME_UNIT_3, THEME_UNIT_21, THEME_UNIT_22, THEME_UNIT_27, THEME_UNIT_31, THEME_UNIT_32, THEME_UNIT_33, THEME_UNIT_34, THEME_UNIT_37, THEME_UNIT_38, THEME_UNIT_44, THEME_UNIT_45, THEME_UNIT_46, THEME_UNIT_47, THEME_UNIT_59, THEME_UNIT_69))
 }
 
 /// Registers `CarouselPage` (with its default constructor) and returns its type ID, 42.
 #[no_mangle]
 pub extern "C" fn ferro_type_carousel_page() -> i64 {
-    entry::<::ferroui_controls::CarouselPage>(42, units!(THEME_UNIT_3, THEME_UNIT_6, THEME_UNIT_21, THEME_UNIT_22, THEME_UNIT_27, THEME_UNIT_31, THEME_UNIT_32, THEME_UNIT_33, THEME_UNIT_34, THEME_UNIT_37, THEME_UNIT_38, THEME_UNIT_41, THEME_UNIT_42, THEME_UNIT_43, THEME_UNIT_44, THEME_UNIT_56, THEME_UNIT_66))
+    entry::<::ferroui_controls::CarouselPage>(42, units!(THEME_UNIT_3, THEME_UNIT_6, THEME_UNIT_21, THEME_UNIT_22, THEME_UNIT_27, THEME_UNIT_31, THEME_UNIT_32, THEME_UNIT_33, THEME_UNIT_34, THEME_UNIT_37, THEME_UNIT_38, THEME_UNIT_44, THEME_UNIT_45, THEME_UNIT_46, THEME_UNIT_47, THEME_UNIT_59, THEME_UNIT_69))
 }
 
 /// Registers `CarouselPageAutomationPeer` (without a constructor) and returns its type ID, 43.
@@ -277,7 +277,7 @@ pub extern "C" fn ferro_type_carousel_page_automation_peer() -> i64 {
 /// Registers `CheckBox` (with its default constructor) and returns its type ID, 44.
 #[no_mangle]
 pub extern "C" fn ferro_type_check_box() -> i64 {
-    entry::<::ferroui_controls::CheckBox>(44, units!(THEME_UNIT_22, THEME_UNIT_56))
+    entry::<::ferroui_controls::CheckBox>(44, units!(THEME_UNIT_22, THEME_UNIT_59))
 }
 
 /// Registers `CircleEase` (with its default constructor) and returns its type ID, 45.
@@ -286,118 +286,118 @@ pub extern "C" fn ferro_type_circle_ease() -> i64 {
     entry::<::ferroui_controls::animation::CircleEase>(45, units!())
 }
 
-/// Registers `CollectionViewSource` (with its default constructor) and returns its type ID, 49.
-#[no_mangle]
-pub extern "C" fn ferro_type_collection_view_source() -> i64 {
-    entry::<::ferroui_controls::CollectionViewSource>(49, units!())
-}
-
-/// Registers `ColorAnimation` (with its default constructor) and returns its type ID, 50.
+/// Registers `ColorAnimation` (with its default constructor) and returns its type ID, 49.
 #[no_mangle]
 pub extern "C" fn ferro_type_color_animation() -> i64 {
-    entry::<::ferroui_controls::animation::ColorAnimation>(50, units!())
+    entry::<::ferroui_controls::animation::ColorAnimation>(49, units!())
 }
 
-/// Registers `ColorAnimationUsingKeyFrames` (with its default constructor) and returns its type ID, 51.
+/// Registers `ColorAnimationUsingKeyFrames` (with its default constructor) and returns its type ID, 50.
 #[no_mangle]
 pub extern "C" fn ferro_type_color_animation_using_key_frames() -> i64 {
-    entry::<::ferroui_controls::animation::ColorAnimationUsingKeyFrames>(51, units!())
+    entry::<::ferroui_controls::animation::ColorAnimationUsingKeyFrames>(50, units!())
 }
 
-/// Registers `ColorKeyFrame` (without a constructor) and returns its type ID, 52.
+/// Registers `ColorKeyFrame` (without a constructor) and returns its type ID, 51.
 #[no_mangle]
 pub extern "C" fn ferro_type_color_key_frame() -> i64 {
-    entry_static::<::ferroui_controls::animation::ColorKeyFrame>(52, units!())
+    entry_static::<::ferroui_controls::animation::ColorKeyFrame>(51, units!())
 }
 
-/// Registers `ColumnDefinition` (with its default constructor) and returns its type ID, 53.
+/// Registers `ColumnDefinition` (with its default constructor) and returns its type ID, 52.
 #[no_mangle]
 pub extern "C" fn ferro_type_column_definition() -> i64 {
-    entry::<::ferroui_controls::ColumnDefinition>(53, units!())
+    entry::<::ferroui_controls::ColumnDefinition>(52, units!())
 }
 
-/// Registers `CombinedGeometry` (with its default constructor) and returns its type ID, 54.
+/// Registers `CombinedGeometry` (with its default constructor) and returns its type ID, 53.
 #[no_mangle]
 pub extern "C" fn ferro_type_combined_geometry() -> i64 {
-    entry::<::ferroui_base::media::CombinedGeometry>(54, units!())
+    entry::<::ferroui_base::media::CombinedGeometry>(53, units!())
 }
 
-/// Registers `ComboBox` (with its default constructor) and returns its type ID, 55.
+/// Registers `ComboBox` (with its default constructor) and returns its type ID, 54.
 #[no_mangle]
 pub extern "C" fn ferro_type_combo_box() -> i64 {
-    entry::<::ferroui_controls::ComboBox>(55, units!(THEME_UNIT_3, THEME_UNIT_22, THEME_UNIT_27, THEME_UNIT_30, THEME_UNIT_31, THEME_UNIT_32, THEME_UNIT_33, THEME_UNIT_34, THEME_UNIT_37, THEME_UNIT_38, THEME_UNIT_41, THEME_UNIT_42, THEME_UNIT_43, THEME_UNIT_44, THEME_UNIT_55, THEME_UNIT_56, THEME_UNIT_58, THEME_UNIT_64, THEME_UNIT_65, THEME_UNIT_66, THEME_UNIT_67, THEME_UNIT_77))
+    entry::<::ferroui_controls::ComboBox>(54, units!(THEME_UNIT_3, THEME_UNIT_22, THEME_UNIT_27, THEME_UNIT_30, THEME_UNIT_31, THEME_UNIT_32, THEME_UNIT_33, THEME_UNIT_34, THEME_UNIT_37, THEME_UNIT_38, THEME_UNIT_44, THEME_UNIT_45, THEME_UNIT_46, THEME_UNIT_47, THEME_UNIT_58, THEME_UNIT_59, THEME_UNIT_61, THEME_UNIT_67, THEME_UNIT_68, THEME_UNIT_69, THEME_UNIT_70, THEME_UNIT_80))
 }
 
-/// Registers `ComboBoxAutomationPeer` (without a constructor) and returns its type ID, 56.
+/// Registers `ComboBoxAutomationPeer` (without a constructor) and returns its type ID, 55.
 #[no_mangle]
 pub extern "C" fn ferro_type_combo_box_automation_peer() -> i64 {
-    entry_static::<::ferroui_controls::automation::peers::ComboBoxAutomationPeer>(56, units!())
+    entry_static::<::ferroui_controls::automation::peers::ComboBoxAutomationPeer>(55, units!())
 }
 
-/// Registers `ComboBoxItem` (with its default constructor) and returns its type ID, 57.
+/// Registers `ComboBoxItem` (with its default constructor) and returns its type ID, 56.
 #[no_mangle]
 pub extern "C" fn ferro_type_combo_box_item() -> i64 {
-    entry::<::ferroui_controls::ComboBoxItem>(57, units!(THEME_UNIT_30, THEME_UNIT_65))
+    entry::<::ferroui_controls::ComboBoxItem>(56, units!(THEME_UNIT_30, THEME_UNIT_68))
 }
 
-/// Registers `CommandBar` (with its default constructor) and returns its type ID, 58.
+/// Registers `CommandBar` (with its default constructor) and returns its type ID, 57.
 #[no_mangle]
 pub extern "C" fn ferro_type_command_bar() -> i64 {
-    entry::<::ferroui_controls::CommandBar>(58, units!(THEME_UNIT_5, THEME_UNIT_27, THEME_UNIT_37, THEME_UNIT_38, THEME_UNIT_44, THEME_UNIT_56))
+    entry::<::ferroui_controls::CommandBar>(57, units!(THEME_UNIT_5, THEME_UNIT_27, THEME_UNIT_37, THEME_UNIT_38, THEME_UNIT_47, THEME_UNIT_59))
 }
 
-/// Registers `CommandBarButton` (with its default constructor) and returns its type ID, 59.
+/// Registers `CommandBarButton` (with its default constructor) and returns its type ID, 58.
 #[no_mangle]
 pub extern "C" fn ferro_type_command_bar_button() -> i64 {
-    entry::<::ferroui_controls::CommandBarButton>(59, units!(THEME_UNIT_5, THEME_UNIT_27, THEME_UNIT_37, THEME_UNIT_38, THEME_UNIT_44, THEME_UNIT_56))
+    entry::<::ferroui_controls::CommandBarButton>(58, units!(THEME_UNIT_5, THEME_UNIT_27, THEME_UNIT_37, THEME_UNIT_38, THEME_UNIT_47, THEME_UNIT_59))
 }
 
-/// Registers `CommandBarSeparator` (with its default constructor) and returns its type ID, 60.
+/// Registers `CommandBarSeparator` (with its default constructor) and returns its type ID, 59.
 #[no_mangle]
 pub extern "C" fn ferro_type_command_bar_separator() -> i64 {
-    entry::<::ferroui_controls::CommandBarSeparator>(60, units!(THEME_UNIT_5, THEME_UNIT_27, THEME_UNIT_37, THEME_UNIT_38, THEME_UNIT_44, THEME_UNIT_56))
+    entry::<::ferroui_controls::CommandBarSeparator>(59, units!(THEME_UNIT_5, THEME_UNIT_27, THEME_UNIT_37, THEME_UNIT_38, THEME_UNIT_47, THEME_UNIT_59))
 }
 
-/// Registers `CommandBarToggleButton` (with its default constructor) and returns its type ID, 61.
+/// Registers `CommandBarToggleButton` (with its default constructor) and returns its type ID, 60.
 #[no_mangle]
 pub extern "C" fn ferro_type_command_bar_toggle_button() -> i64 {
-    entry::<::ferroui_controls::CommandBarToggleButton>(61, units!(THEME_UNIT_5, THEME_UNIT_27, THEME_UNIT_37, THEME_UNIT_38, THEME_UNIT_44, THEME_UNIT_56))
+    entry::<::ferroui_controls::CommandBarToggleButton>(60, units!(THEME_UNIT_5, THEME_UNIT_27, THEME_UNIT_37, THEME_UNIT_38, THEME_UNIT_47, THEME_UNIT_59))
 }
 
-/// Registers `ConicGradientBrush` (with its default constructor) and returns its type ID, 62.
+/// Registers `ConicGradientBrush` (with its default constructor) and returns its type ID, 61.
 #[no_mangle]
 pub extern "C" fn ferro_type_conic_gradient_brush() -> i64 {
-    entry::<::ferroui_base::media::ConicGradientBrush>(62, units!())
+    entry::<::ferroui_base::media::ConicGradientBrush>(61, units!())
 }
 
-/// Registers `ConnectedAnimationService` (without a constructor) and returns its type ID, 64.
+/// Registers `ConnectedAnimationService` (without a constructor) and returns its type ID, 63.
 #[no_mangle]
 pub extern "C" fn ferro_type_connected_animation_service() -> i64 {
-    entry_static::<::ferroui_controls::animation::ConnectedAnimationService>(64, units!())
+    entry_static::<::ferroui_controls::animation::ConnectedAnimationService>(63, units!())
 }
 
-/// Registers `Contact` (with its default constructor) and returns its type ID, 65.
+/// Registers `Contact` (with its default constructor) and returns its type ID, 64.
 #[no_mangle]
 pub extern "C" fn ferro_type_contact() -> i64 {
-    entry::<::ferroui_controls::Contact>(65, units!())
+    entry::<::ferroui_controls::Contact>(64, units!())
 }
 
-/// Registers `ContainerQuery` (with its default constructor) and returns its type ID, 66.
+/// Registers `ContainerQuery` (with its default constructor) and returns its type ID, 65.
 #[no_mangle]
 pub extern "C" fn ferro_type_container_query() -> i64 {
-    entry::<::ferroui_base::styling::ContainerQuery>(66, units!())
+    entry::<::ferroui_base::styling::ContainerQuery>(65, units!())
 }
 
-/// Registers `ContentControl` (with its default constructor) and returns its type ID, 67.
+/// Registers `ContentControl` (with its default constructor) and returns its type ID, 66.
 #[no_mangle]
 pub extern "C" fn ferro_type_content_control() -> i64 {
-    entry::<::ferroui_controls::ContentControl>(67, units!())
+    entry::<::ferroui_controls::ContentControl>(66, units!())
 }
 
-/// Registers `ContentControlAutomationPeer` (without a constructor) and returns its type ID, 68.
+/// Registers `ContentControlAutomationPeer` (without a constructor) and returns its type ID, 67.
 #[no_mangle]
 pub extern "C" fn ferro_type_content_control_automation_peer() -> i64 {
-    entry_static::<::ferroui_controls::automation::peers::ContentControlAutomationPeer>(68, units!())
+    entry_static::<::ferroui_controls::automation::peers::ContentControlAutomationPeer>(67, units!())
+}
+
+/// Registers `ContentDialog` (with its default constructor) and returns its type ID, 68.
+#[no_mangle]
+pub extern "C" fn ferro_type_content_dialog() -> i64 {
+    entry::<::ferroui_controls::ContentDialog>(68, units!())
 }
 
 /// Registers `ContentPage` (with its default constructor) and returns its type ID, 69.
@@ -421,7 +421,7 @@ pub extern "C" fn ferro_type_content_presenter() -> i64 {
 /// Registers `ContextMenu` (with its default constructor) and returns its type ID, 72.
 #[no_mangle]
 pub extern "C" fn ferro_type_context_menu() -> i64 {
-    entry::<::ferroui_controls::ContextMenu>(72, units!(THEME_UNIT_3, THEME_UNIT_22, THEME_UNIT_27, THEME_UNIT_31, THEME_UNIT_32, THEME_UNIT_33, THEME_UNIT_34, THEME_UNIT_37, THEME_UNIT_38, THEME_UNIT_41, THEME_UNIT_42, THEME_UNIT_43, THEME_UNIT_44, THEME_UNIT_56, THEME_UNIT_66))
+    entry::<::ferroui_controls::ContextMenu>(72, units!(THEME_UNIT_3, THEME_UNIT_22, THEME_UNIT_27, THEME_UNIT_31, THEME_UNIT_32, THEME_UNIT_33, THEME_UNIT_34, THEME_UNIT_37, THEME_UNIT_38, THEME_UNIT_44, THEME_UNIT_45, THEME_UNIT_46, THEME_UNIT_47, THEME_UNIT_59, THEME_UNIT_69))
 }
 
 /// Registers `Control` (with its default constructor) and returns its type ID, 73.
@@ -463,13 +463,13 @@ pub extern "C" fn ferro_type_dash_style() -> i64 {
 /// Registers `DataValidationErrors` (with its default constructor) and returns its type ID, 79.
 #[no_mangle]
 pub extern "C" fn ferro_type_data_validation_errors() -> i64 {
-    entry::<::ferroui_controls::DataValidationErrors>(79, units!(THEME_UNIT_27, THEME_UNIT_37, THEME_UNIT_38, THEME_UNIT_58, THEME_UNIT_67))
+    entry::<::ferroui_controls::DataValidationErrors>(79, units!(THEME_UNIT_27, THEME_UNIT_37, THEME_UNIT_38, THEME_UNIT_61, THEME_UNIT_70))
 }
 
 /// Registers `DatePicker` (with its default constructor) and returns its type ID, 80.
 #[no_mangle]
 pub extern "C" fn ferro_type_date_picker() -> i64 {
-    entry::<::ferroui_controls::DatePicker>(80, units!(THEME_UNIT_3, THEME_UNIT_22, THEME_UNIT_27, THEME_UNIT_30, THEME_UNIT_31, THEME_UNIT_32, THEME_UNIT_33, THEME_UNIT_34, THEME_UNIT_37, THEME_UNIT_38, THEME_UNIT_41, THEME_UNIT_42, THEME_UNIT_43, THEME_UNIT_44, THEME_UNIT_56, THEME_UNIT_58, THEME_UNIT_66, THEME_UNIT_67, THEME_UNIT_68, THEME_UNIT_69))
+    entry::<::ferroui_controls::DatePicker>(80, units!(THEME_UNIT_3, THEME_UNIT_22, THEME_UNIT_27, THEME_UNIT_30, THEME_UNIT_31, THEME_UNIT_32, THEME_UNIT_33, THEME_UNIT_34, THEME_UNIT_37, THEME_UNIT_38, THEME_UNIT_44, THEME_UNIT_45, THEME_UNIT_46, THEME_UNIT_47, THEME_UNIT_59, THEME_UNIT_61, THEME_UNIT_69, THEME_UNIT_70, THEME_UNIT_71, THEME_UNIT_72))
 }
 
 /// Registers `DatePickerAutomationPeer` (without a constructor) and returns its type ID, 81.
@@ -481,7 +481,7 @@ pub extern "C" fn ferro_type_date_picker_automation_peer() -> i64 {
 /// Registers `DatePickerPresenter` (with its default constructor) and returns its type ID, 82.
 #[no_mangle]
 pub extern "C" fn ferro_type_date_picker_presenter() -> i64 {
-    entry::<::ferroui_controls::DatePickerPresenter>(82, units!(THEME_UNIT_3, THEME_UNIT_22, THEME_UNIT_27, THEME_UNIT_30, THEME_UNIT_31, THEME_UNIT_32, THEME_UNIT_33, THEME_UNIT_34, THEME_UNIT_37, THEME_UNIT_38, THEME_UNIT_41, THEME_UNIT_42, THEME_UNIT_43, THEME_UNIT_44, THEME_UNIT_56, THEME_UNIT_58, THEME_UNIT_66, THEME_UNIT_67, THEME_UNIT_68, THEME_UNIT_69))
+    entry::<::ferroui_controls::DatePickerPresenter>(82, units!(THEME_UNIT_3, THEME_UNIT_22, THEME_UNIT_27, THEME_UNIT_30, THEME_UNIT_31, THEME_UNIT_32, THEME_UNIT_33, THEME_UNIT_34, THEME_UNIT_37, THEME_UNIT_38, THEME_UNIT_44, THEME_UNIT_45, THEME_UNIT_46, THEME_UNIT_47, THEME_UNIT_59, THEME_UNIT_61, THEME_UNIT_69, THEME_UNIT_70, THEME_UNIT_71, THEME_UNIT_72))
 }
 
 /// Registers `DateTimePickerPanel` (with its default constructor) and returns its type ID, 83.
@@ -559,7 +559,7 @@ pub extern "C" fn ferro_type_double_key_frame() -> i64 {
 /// Registers `DrawerPage` (with its default constructor) and returns its type ID, 96.
 #[no_mangle]
 pub extern "C" fn ferro_type_drawer_page() -> i64 {
-    entry::<::ferroui_controls::DrawerPage>(96, units!(THEME_UNIT_8, THEME_UNIT_37, THEME_UNIT_38, THEME_UNIT_46, THEME_UNIT_56, THEME_UNIT_58))
+    entry::<::ferroui_controls::DrawerPage>(96, units!(THEME_UNIT_8, THEME_UNIT_37, THEME_UNIT_38, THEME_UNIT_49, THEME_UNIT_59, THEME_UNIT_61))
 }
 
 /// Registers `DrawerPageAutomationPeer` (without a constructor) and returns its type ID, 97.
@@ -595,7 +595,7 @@ pub extern "C" fn ferro_type_drawing_image() -> i64 {
 /// Registers `DropDownButton` (with its default constructor) and returns its type ID, 102.
 #[no_mangle]
 pub extern "C" fn ferro_type_drop_down_button() -> i64 {
-    entry::<::ferroui_controls::DropDownButton>(102, units!(THEME_UNIT_71))
+    entry::<::ferroui_controls::DropDownButton>(102, units!(THEME_UNIT_74))
 }
 
 /// Registers `DropShadowDirectionEffect` (with its default constructor) and returns its type ID, 103.
@@ -679,7 +679,7 @@ pub extern "C" fn ferro_type_embeddable_control_root_automation_peer() -> i64 {
 /// Registers `Expander` (with its default constructor) and returns its type ID, 116.
 #[no_mangle]
 pub extern "C" fn ferro_type_expander() -> i64 {
-    entry::<::ferroui_controls::Expander>(116, units!(THEME_UNIT_12, THEME_UNIT_56, THEME_UNIT_76))
+    entry::<::ferroui_controls::Expander>(116, units!(THEME_UNIT_12, THEME_UNIT_59, THEME_UNIT_79))
 }
 
 /// Registers `ExpanderAutomationPeer` (without a constructor) and returns its type ID, 117.
@@ -715,7 +715,7 @@ pub extern "C" fn ferro_type_flex_panel() -> i64 {
 /// Registers `Flyout` (with its default constructor) and returns its type ID, 122.
 #[no_mangle]
 pub extern "C" fn ferro_type_flyout() -> i64 {
-    entry::<::ferroui_controls::Flyout>(122, units!(THEME_UNIT_3, THEME_UNIT_22, THEME_UNIT_23, THEME_UNIT_27, THEME_UNIT_31, THEME_UNIT_32, THEME_UNIT_33, THEME_UNIT_34, THEME_UNIT_37, THEME_UNIT_38, THEME_UNIT_41, THEME_UNIT_42, THEME_UNIT_43, THEME_UNIT_44, THEME_UNIT_56, THEME_UNIT_66))
+    entry::<::ferroui_controls::Flyout>(122, units!(THEME_UNIT_3, THEME_UNIT_22, THEME_UNIT_23, THEME_UNIT_27, THEME_UNIT_31, THEME_UNIT_32, THEME_UNIT_33, THEME_UNIT_34, THEME_UNIT_37, THEME_UNIT_38, THEME_UNIT_44, THEME_UNIT_45, THEME_UNIT_46, THEME_UNIT_47, THEME_UNIT_59, THEME_UNIT_69))
 }
 
 /// Registers `FlyoutBase` (without a constructor) and returns its type ID, 123.
@@ -727,19 +727,19 @@ pub extern "C" fn ferro_type_flyout_base() -> i64 {
 /// Registers `FlyoutPresenter` (with its default constructor) and returns its type ID, 124.
 #[no_mangle]
 pub extern "C" fn ferro_type_flyout_presenter() -> i64 {
-    entry::<::ferroui_controls::FlyoutPresenter>(124, units!(THEME_UNIT_3, THEME_UNIT_22, THEME_UNIT_23, THEME_UNIT_27, THEME_UNIT_31, THEME_UNIT_32, THEME_UNIT_33, THEME_UNIT_34, THEME_UNIT_37, THEME_UNIT_38, THEME_UNIT_41, THEME_UNIT_42, THEME_UNIT_43, THEME_UNIT_44, THEME_UNIT_56, THEME_UNIT_66))
+    entry::<::ferroui_controls::FlyoutPresenter>(124, units!(THEME_UNIT_3, THEME_UNIT_22, THEME_UNIT_23, THEME_UNIT_27, THEME_UNIT_31, THEME_UNIT_32, THEME_UNIT_33, THEME_UNIT_34, THEME_UNIT_37, THEME_UNIT_38, THEME_UNIT_44, THEME_UNIT_45, THEME_UNIT_46, THEME_UNIT_47, THEME_UNIT_59, THEME_UNIT_69))
 }
 
 /// Registers `FontIcon` (with its default constructor) and returns its type ID, 125.
 #[no_mangle]
 pub extern "C" fn ferro_type_font_icon() -> i64 {
-    entry::<::ferroui_controls::FontIcon>(125, units!())
+    entry::<::ferroui_controls::FontIcon>(125, units!(THEME_UNIT_40, THEME_UNIT_41))
 }
 
 /// Registers `FontIconSource` (with its default constructor) and returns its type ID, 126.
 #[no_mangle]
 pub extern "C" fn ferro_type_font_icon_source() -> i64 {
-    entry::<::ferroui_controls::FontIconSource>(126, units!())
+    entry::<::ferroui_controls::FontIconSource>(126, units!(THEME_UNIT_40, THEME_UNIT_41))
 }
 
 /// Registers `Frame` (with its default constructor) and returns its type ID, 127.
@@ -814,1976 +814,2006 @@ pub extern "C" fn ferro_type_grid_view() -> i64 {
     entry::<::ferroui_controls::GridView>(139, units!(THEME_UNIT_27, THEME_UNIT_30))
 }
 
-/// Registers `GridViewHeaderItem` (with its default constructor) and returns its type ID, 141.
-#[no_mangle]
-pub extern "C" fn ferro_type_grid_view_header_item() -> i64 {
-    entry::<::ferroui_controls::GridViewHeaderItem>(141, units!(THEME_UNIT_27, THEME_UNIT_30))
-}
-
-/// Registers `GridViewItem` (with its default constructor) and returns its type ID, 142.
+/// Registers `GridViewItem` (with its default constructor) and returns its type ID, 141.
 #[no_mangle]
 pub extern "C" fn ferro_type_grid_view_item() -> i64 {
-    entry::<::ferroui_controls::GridViewItem>(142, units!(THEME_UNIT_27, THEME_UNIT_30))
+    entry::<::ferroui_controls::GridViewItem>(141, units!(THEME_UNIT_27, THEME_UNIT_30))
 }
 
-/// Registers `GroupBox` (with its default constructor) and returns its type ID, 144.
+/// Registers `GroupBox` (with its default constructor) and returns its type ID, 143.
 #[no_mangle]
 pub extern "C" fn ferro_type_group_box() -> i64 {
-    entry::<::ferroui_controls::GroupBox>(144, units!(THEME_UNIT_24, THEME_UNIT_76))
+    entry::<::ferroui_controls::GroupBox>(143, units!(THEME_UNIT_24, THEME_UNIT_79))
 }
 
-/// Registers `GroupStyle` (with its default constructor) and returns its type ID, 145.
-#[no_mangle]
-pub extern "C" fn ferro_type_group_style() -> i64 {
-    entry::<::ferroui_controls::GroupStyle>(145, units!())
-}
-
-/// Registers `HeaderedContentControl` (with its default constructor) and returns its type ID, 146.
+/// Registers `HeaderedContentControl` (with its default constructor) and returns its type ID, 144.
 #[no_mangle]
 pub extern "C" fn ferro_type_headered_content_control() -> i64 {
-    entry::<::ferroui_controls::primitives::HeaderedContentControl>(146, units!(THEME_UNIT_76))
+    entry::<::ferroui_controls::primitives::HeaderedContentControl>(144, units!(THEME_UNIT_79))
 }
 
-/// Registers `HeaderedItemsControl` (with its default constructor) and returns its type ID, 147.
+/// Registers `HeaderedItemsControl` (with its default constructor) and returns its type ID, 145.
 #[no_mangle]
 pub extern "C" fn ferro_type_headered_items_control() -> i64 {
-    entry::<::ferroui_controls::primitives::HeaderedItemsControl>(147, units!(THEME_UNIT_27))
+    entry::<::ferroui_controls::primitives::HeaderedItemsControl>(145, units!(THEME_UNIT_27))
 }
 
-/// Registers `HeaderedSelectingItemsControl` (with its default constructor) and returns its type ID, 148.
+/// Registers `HeaderedSelectingItemsControl` (with its default constructor) and returns its type ID, 146.
 #[no_mangle]
 pub extern "C" fn ferro_type_headered_selecting_items_control() -> i64 {
-    entry::<::ferroui_controls::primitives::HeaderedSelectingItemsControl>(148, units!(THEME_UNIT_27))
+    entry::<::ferroui_controls::primitives::HeaderedSelectingItemsControl>(146, units!(THEME_UNIT_27))
 }
 
-/// Registers `Hyperlink` (with its default constructor) and returns its type ID, 149.
+/// Registers `Hyperlink` (with its default constructor) and returns its type ID, 147.
 #[no_mangle]
 pub extern "C" fn ferro_type_hyperlink() -> i64 {
-    entry::<::ferroui_controls::documents::Hyperlink>(149, units!())
+    entry::<::ferroui_controls::documents::Hyperlink>(147, units!())
 }
 
-/// Registers `HyperlinkAutomationPeer` (without a constructor) and returns its type ID, 150.
+/// Registers `HyperlinkAutomationPeer` (without a constructor) and returns its type ID, 148.
 #[no_mangle]
 pub extern "C" fn ferro_type_hyperlink_automation_peer() -> i64 {
-    entry_static::<::ferroui_controls::automation::peers::HyperlinkAutomationPeer>(150, units!())
+    entry_static::<::ferroui_controls::automation::peers::HyperlinkAutomationPeer>(148, units!())
 }
 
-/// Registers `HyperlinkButton` (with its default constructor) and returns its type ID, 151.
+/// Registers `HyperlinkButton` (with its default constructor) and returns its type ID, 149.
 #[no_mangle]
 pub extern "C" fn ferro_type_hyperlink_button() -> i64 {
-    entry::<::ferroui_controls::HyperlinkButton>(151, units!(THEME_UNIT_26))
+    entry::<::ferroui_controls::HyperlinkButton>(149, units!(THEME_UNIT_26))
 }
 
-/// Registers `IconElement` (without a constructor) and returns its type ID, 152.
+/// Registers `IconElement` (without a constructor) and returns its type ID, 150.
 #[no_mangle]
 pub extern "C" fn ferro_type_icon_element() -> i64 {
-    entry_static::<::ferroui_controls::IconElement>(152, units!())
+    entry_static::<::ferroui_controls::IconElement>(150, units!())
 }
 
-/// Registers `IconSource` (without a constructor) and returns its type ID, 153.
+/// Registers `IconSource` (without a constructor) and returns its type ID, 151.
 #[no_mangle]
 pub extern "C" fn ferro_type_icon_source() -> i64 {
-    entry_static::<::ferroui_controls::IconSource>(153, units!())
+    entry_static::<::ferroui_controls::IconSource>(151, units!(THEME_UNIT_40, THEME_UNIT_41))
 }
 
-/// Registers `Image` (with its default constructor) and returns its type ID, 154.
+/// Registers `Image` (with its default constructor) and returns its type ID, 152.
 #[no_mangle]
 pub extern "C" fn ferro_type_image() -> i64 {
-    entry::<::ferroui_controls::Image>(154, units!())
+    entry::<::ferroui_controls::Image>(152, units!())
 }
 
-/// Registers `ImageAutomationPeer` (without a constructor) and returns its type ID, 155.
+/// Registers `ImageAutomationPeer` (without a constructor) and returns its type ID, 153.
 #[no_mangle]
 pub extern "C" fn ferro_type_image_automation_peer() -> i64 {
-    entry_static::<::ferroui_controls::automation::peers::ImageAutomationPeer>(155, units!())
+    entry_static::<::ferroui_controls::automation::peers::ImageAutomationPeer>(153, units!())
 }
 
-/// Registers `ImageBrush` (with its default constructor) and returns its type ID, 156.
+/// Registers `ImageBrush` (with its default constructor) and returns its type ID, 154.
 #[no_mangle]
 pub extern "C" fn ferro_type_image_brush() -> i64 {
-    entry::<::ferroui_base::media::ImageBrush>(156, units!())
+    entry::<::ferroui_base::media::ImageBrush>(154, units!())
 }
 
-/// Registers `ImageDrawing` (with its default constructor) and returns its type ID, 157.
+/// Registers `ImageDrawing` (with its default constructor) and returns its type ID, 155.
 #[no_mangle]
 pub extern "C" fn ferro_type_image_drawing() -> i64 {
-    entry::<::ferroui_base::media::ImageDrawing>(157, units!())
+    entry::<::ferroui_base::media::ImageDrawing>(155, units!())
 }
 
-/// Registers `ImmutableGeometry` (without a constructor) and returns its type ID, 158.
+/// Registers `ImmutableGeometry` (without a constructor) and returns its type ID, 156.
 #[no_mangle]
 pub extern "C" fn ferro_type_immutable_geometry() -> i64 {
-    entry_static::<::ferroui_base::media::ImmutableGeometry>(158, units!())
+    entry_static::<::ferroui_base::media::ImmutableGeometry>(156, units!())
 }
 
-/// Registers `InfoBadge` (with its default constructor) and returns its type ID, 159.
+/// Registers `InfoBadge` (with its default constructor) and returns its type ID, 157.
 #[no_mangle]
 pub extern "C" fn ferro_type_info_badge() -> i64 {
-    entry::<::ferroui_controls::InfoBadge>(159, units!())
+    entry::<::ferroui_controls::InfoBadge>(157, units!())
 }
 
-/// Registers `InfoBadgeTemplateSettings` (with its default constructor) and returns its type ID, 160.
+/// Registers `InfoBadgeTemplateSettings` (with its default constructor) and returns its type ID, 158.
 #[no_mangle]
 pub extern "C" fn ferro_type_info_badge_template_settings() -> i64 {
-    entry::<::ferroui_controls::primitives::InfoBadgeTemplateSettings>(160, units!())
+    entry::<::ferroui_controls::primitives::InfoBadgeTemplateSettings>(158, units!())
 }
 
-/// Registers `InfoBar` (with its default constructor) and returns its type ID, 161.
+/// Registers `InfoBar` (with its default constructor) and returns its type ID, 159.
 #[no_mangle]
 pub extern "C" fn ferro_type_info_bar() -> i64 {
-    entry::<::ferroui_controls::InfoBar>(161, units!())
+    entry::<::ferroui_controls::InfoBar>(159, units!())
 }
 
-/// Registers `InfoBarAutomationPeer` (without a constructor) and returns its type ID, 162.
+/// Registers `InfoBarAutomationPeer` (without a constructor) and returns its type ID, 160.
 #[no_mangle]
 pub extern "C" fn ferro_type_info_bar_automation_peer() -> i64 {
-    entry_static::<::ferroui_controls::automation::peers::InfoBarAutomationPeer>(162, units!())
+    entry_static::<::ferroui_controls::automation::peers::InfoBarAutomationPeer>(160, units!())
 }
 
-/// Registers `InfoBarPanel` (with its default constructor) and returns its type ID, 163.
+/// Registers `InfoBarPanel` (with its default constructor) and returns its type ID, 161.
 #[no_mangle]
 pub extern "C" fn ferro_type_info_bar_panel() -> i64 {
-    entry::<::ferroui_controls::primitives::InfoBarPanel>(163, units!())
+    entry::<::ferroui_controls::primitives::InfoBarPanel>(161, units!())
 }
 
-/// Registers `InfoBarTemplateSettings` (with its default constructor) and returns its type ID, 164.
+/// Registers `InfoBarTemplateSettings` (with its default constructor) and returns its type ID, 162.
 #[no_mangle]
 pub extern "C" fn ferro_type_info_bar_template_settings() -> i64 {
-    entry::<::ferroui_controls::primitives::InfoBarTemplateSettings>(164, units!())
+    entry::<::ferroui_controls::primitives::InfoBarTemplateSettings>(162, units!())
 }
 
-/// Registers `Inline` (without a constructor) and returns its type ID, 165.
+/// Registers `Inline` (without a constructor) and returns its type ID, 163.
 #[no_mangle]
 pub extern "C" fn ferro_type_inline() -> i64 {
-    entry_static::<::ferroui_controls::documents::Inline>(165, units!())
+    entry_static::<::ferroui_controls::documents::Inline>(163, units!())
 }
 
-/// Registers `InlineUIContainer` (with its default constructor) and returns its type ID, 166.
+/// Registers `InlineUIContainer` (with its default constructor) and returns its type ID, 164.
 #[no_mangle]
 pub extern "C" fn ferro_type_inline_ui_container() -> i64 {
-    entry::<::ferroui_controls::documents::InlineUIContainer>(166, units!())
+    entry::<::ferroui_controls::documents::InlineUIContainer>(164, units!())
 }
 
-/// Registers `InputElement` (with its default constructor) and returns its type ID, 167.
+/// Registers `InputElement` (with its default constructor) and returns its type ID, 165.
 #[no_mangle]
 pub extern "C" fn ferro_type_input_element() -> i64 {
-    entry::<::ferroui_base::input::InputElement>(167, units!())
+    entry::<::ferroui_base::input::InputElement>(165, units!())
 }
 
-/// Registers `InputPaneAwareDecorator` (with its default constructor) and returns its type ID, 168.
+/// Registers `InputPaneAwareDecorator` (with its default constructor) and returns its type ID, 166.
 #[no_mangle]
 pub extern "C" fn ferro_type_input_pane_aware_decorator() -> i64 {
-    entry::<::ferroui_controls::InputPaneAwareDecorator>(168, units!())
+    entry::<::ferroui_controls::InputPaneAwareDecorator>(166, units!())
 }
 
-/// Registers `InputScope` (with its default constructor) and returns its type ID, 169.
+/// Registers `InputScope` (with its default constructor) and returns its type ID, 167.
 #[no_mangle]
 pub extern "C" fn ferro_type_input_scope() -> i64 {
-    entry::<::ferroui_base::input::InputScope>(169, units!())
+    entry::<::ferroui_base::input::InputScope>(167, units!())
 }
 
-/// Registers `InputScopeName` (with its default constructor) and returns its type ID, 170.
+/// Registers `InputScopeName` (with its default constructor) and returns its type ID, 168.
 #[no_mangle]
 pub extern "C" fn ferro_type_input_scope_name() -> i64 {
-    entry::<::ferroui_base::input::InputScopeName>(170, units!())
+    entry::<::ferroui_base::input::InputScopeName>(168, units!())
 }
 
-/// Registers `Interactive` (with its default constructor) and returns its type ID, 171.
+/// Registers `Interactive` (with its default constructor) and returns its type ID, 169.
 #[no_mangle]
 pub extern "C" fn ferro_type_interactive() -> i64 {
-    entry::<::ferroui_base::interactivity::Interactive>(171, units!())
+    entry::<::ferroui_base::interactivity::Interactive>(169, units!())
 }
 
-/// Registers `InteractiveBurningFlameEffect` (without a constructor) and returns its type ID, 172.
+/// Registers `InteractiveBurningFlameEffect` (without a constructor) and returns its type ID, 170.
 #[no_mangle]
 pub extern "C" fn ferro_type_interactive_burning_flame_effect() -> i64 {
-    entry_static::<::ferroui_base::media::effects::library::InteractiveBurningFlameEffect>(172, units!())
+    entry_static::<::ferroui_base::media::effects::library::InteractiveBurningFlameEffect>(170, units!())
 }
 
-/// Registers `InteractivePointerSpotlightEffect` (without a constructor) and returns its type ID, 173.
+/// Registers `InteractivePointerSpotlightEffect` (without a constructor) and returns its type ID, 171.
 #[no_mangle]
 pub extern "C" fn ferro_type_interactive_pointer_spotlight_effect() -> i64 {
-    entry_static::<::ferroui_base::media::effects::library::InteractivePointerSpotlightEffect>(173, units!())
+    entry_static::<::ferroui_base::media::effects::library::InteractivePointerSpotlightEffect>(171, units!())
 }
 
-/// Registers `InteractiveReactiveGridEffect` (without a constructor) and returns its type ID, 174.
+/// Registers `InteractiveReactiveGridEffect` (without a constructor) and returns its type ID, 172.
 #[no_mangle]
 pub extern "C" fn ferro_type_interactive_reactive_grid_effect() -> i64 {
-    entry_static::<::ferroui_base::media::effects::library::InteractiveReactiveGridEffect>(174, units!())
+    entry_static::<::ferroui_base::media::effects::library::InteractiveReactiveGridEffect>(172, units!())
 }
 
-/// Registers `InteractiveWaterRippleEffect` (without a constructor) and returns its type ID, 175.
+/// Registers `InteractiveWaterRippleEffect` (without a constructor) and returns its type ID, 173.
 #[no_mangle]
 pub extern "C" fn ferro_type_interactive_water_ripple_effect() -> i64 {
-    entry_static::<::ferroui_base::media::effects::library::InteractiveWaterRippleEffect>(175, units!())
+    entry_static::<::ferroui_base::media::effects::library::InteractiveWaterRippleEffect>(173, units!())
 }
 
-/// Registers `InteropAutomationPeer` (without a constructor) and returns its type ID, 176.
+/// Registers `InteropAutomationPeer` (without a constructor) and returns its type ID, 174.
 #[no_mangle]
 pub extern "C" fn ferro_type_interop_automation_peer() -> i64 {
-    entry_static::<::ferroui_controls::automation::peers::InteropAutomationPeer>(176, units!())
+    entry_static::<::ferroui_controls::automation::peers::InteropAutomationPeer>(174, units!())
 }
 
-/// Registers `Italic` (with its default constructor) and returns its type ID, 177.
+/// Registers `Italic` (with its default constructor) and returns its type ID, 175.
 #[no_mangle]
 pub extern "C" fn ferro_type_italic() -> i64 {
-    entry::<::ferroui_controls::documents::Italic>(177, units!())
+    entry::<::ferroui_controls::documents::Italic>(175, units!())
 }
 
-/// Registers `ItemsControl` (with its default constructor) and returns its type ID, 178.
+/// Registers `ItemsControl` (with its default constructor) and returns its type ID, 176.
 #[no_mangle]
 pub extern "C" fn ferro_type_items_control() -> i64 {
-    entry::<::ferroui_controls::ItemsControl>(178, units!(THEME_UNIT_27))
+    entry::<::ferroui_controls::ItemsControl>(176, units!(THEME_UNIT_27))
 }
 
-/// Registers `ItemsControlAutomationPeer` (without a constructor) and returns its type ID, 179.
+/// Registers `ItemsControlAutomationPeer` (without a constructor) and returns its type ID, 177.
 #[no_mangle]
 pub extern "C" fn ferro_type_items_control_automation_peer() -> i64 {
-    entry_static::<::ferroui_controls::automation::peers::ItemsControlAutomationPeer>(179, units!())
+    entry_static::<::ferroui_controls::automation::peers::ItemsControlAutomationPeer>(177, units!())
 }
 
-/// Registers `ItemsPresenter` (with its default constructor) and returns its type ID, 180.
+/// Registers `ItemsPresenter` (with its default constructor) and returns its type ID, 178.
 #[no_mangle]
 pub extern "C" fn ferro_type_items_presenter() -> i64 {
-    entry::<::ferroui_controls::presenters::ItemsPresenter>(180, units!())
+    entry::<::ferroui_controls::presenters::ItemsPresenter>(178, units!())
 }
 
-/// Registers `ItemsStackPanel` (with its default constructor) and returns its type ID, 181.
+/// Registers `ItemsStackPanel` (with its default constructor) and returns its type ID, 179.
 #[no_mangle]
 pub extern "C" fn ferro_type_items_stack_panel() -> i64 {
-    entry::<::ferroui_controls::ItemsStackPanel>(181, units!(THEME_UNIT_27, THEME_UNIT_30))
+    entry::<::ferroui_controls::ItemsStackPanel>(179, units!())
 }
 
-/// Registers `ItemsWrapGrid` (with its default constructor) and returns its type ID, 182.
+/// Registers `ItemsWrapGrid` (with its default constructor) and returns its type ID, 180.
 #[no_mangle]
 pub extern "C" fn ferro_type_items_wrap_grid() -> i64 {
-    entry::<::ferroui_controls::ItemsWrapGrid>(182, units!())
+    entry::<::ferroui_controls::ItemsWrapGrid>(180, units!())
 }
 
-/// Registers `KeyBinding` (with its default constructor) and returns its type ID, 183.
+/// Registers `KeyBinding` (with its default constructor) and returns its type ID, 181.
 #[no_mangle]
 pub extern "C" fn ferro_type_key_binding() -> i64 {
-    entry::<::ferroui_base::input::KeyBinding>(183, units!())
+    entry::<::ferroui_base::input::KeyBinding>(181, units!())
 }
 
-/// Registers `KeyFrame` (with its default constructor) and returns its type ID, 184.
+/// Registers `KeyFrame` (with its default constructor) and returns its type ID, 182.
 #[no_mangle]
 pub extern "C" fn ferro_type_key_frame() -> i64 {
-    entry::<::ferroui_base::animation::KeyFrame>(184, units!())
+    entry::<::ferroui_base::animation::KeyFrame>(182, units!())
 }
 
-/// Registers `KeySpline` (with its default constructor) and returns its type ID, 185.
+/// Registers `KeySpline` (with its default constructor) and returns its type ID, 183.
 #[no_mangle]
 pub extern "C" fn ferro_type_key_spline() -> i64 {
-    entry::<::ferroui_base::animation::KeySpline>(185, units!())
+    entry::<::ferroui_base::animation::KeySpline>(183, units!())
 }
 
-/// Registers `Label` (with its default constructor) and returns its type ID, 186.
+/// Registers `Label` (with its default constructor) and returns its type ID, 184.
 #[no_mangle]
 pub extern "C" fn ferro_type_label() -> i64 {
-    entry::<::ferroui_controls::Label>(186, units!(THEME_UNIT_28))
+    entry::<::ferroui_controls::Label>(184, units!(THEME_UNIT_28))
 }
 
-/// Registers `LabelAutomationPeer` (without a constructor) and returns its type ID, 187.
+/// Registers `LabelAutomationPeer` (without a constructor) and returns its type ID, 185.
 #[no_mangle]
 pub extern "C" fn ferro_type_label_automation_peer() -> i64 {
-    entry_static::<::ferroui_controls::automation::peers::LabelAutomationPeer>(187, units!())
+    entry_static::<::ferroui_controls::automation::peers::LabelAutomationPeer>(185, units!())
 }
 
-/// Registers `LayoutTransformControl` (with its default constructor) and returns its type ID, 191.
+/// Registers `LayoutTransformControl` (with its default constructor) and returns its type ID, 189.
 #[no_mangle]
 pub extern "C" fn ferro_type_layout_transform_control() -> i64 {
-    entry::<::ferroui_controls::LayoutTransformControl>(191, units!())
+    entry::<::ferroui_controls::LayoutTransformControl>(189, units!())
 }
 
-/// Registers `Layoutable` (with its default constructor) and returns its type ID, 192.
+/// Registers `Layoutable` (with its default constructor) and returns its type ID, 190.
 #[no_mangle]
 pub extern "C" fn ferro_type_layoutable() -> i64 {
-    entry::<::ferroui_base::layout::Layoutable>(192, units!())
+    entry::<::ferroui_base::layout::Layoutable>(190, units!())
 }
 
-/// Registers `LightDismissOverlayLayer` (with its default constructor) and returns its type ID, 193.
+/// Registers `LightDismissOverlayLayer` (with its default constructor) and returns its type ID, 191.
 #[no_mangle]
 pub extern "C" fn ferro_type_light_dismiss_overlay_layer() -> i64 {
-    entry::<::ferroui_controls::primitives::LightDismissOverlayLayer>(193, units!())
+    entry::<::ferroui_controls::primitives::LightDismissOverlayLayer>(191, units!())
 }
 
-/// Registers `Line` (with its default constructor) and returns its type ID, 194.
+/// Registers `Line` (with its default constructor) and returns its type ID, 192.
 #[no_mangle]
 pub extern "C" fn ferro_type_line() -> i64 {
-    entry::<::ferroui_controls::shapes::Line>(194, units!())
+    entry::<::ferroui_controls::shapes::Line>(192, units!())
 }
 
-/// Registers `LineBreak` (with its default constructor) and returns its type ID, 195.
+/// Registers `LineBreak` (with its default constructor) and returns its type ID, 193.
 #[no_mangle]
 pub extern "C" fn ferro_type_line_break() -> i64 {
-    entry::<::ferroui_controls::documents::LineBreak>(195, units!())
+    entry::<::ferroui_controls::documents::LineBreak>(193, units!())
 }
 
-/// Registers `LineGeometry` (with its default constructor) and returns its type ID, 196.
+/// Registers `LineGeometry` (with its default constructor) and returns its type ID, 194.
 #[no_mangle]
 pub extern "C" fn ferro_type_line_geometry() -> i64 {
-    entry::<::ferroui_base::media::LineGeometry>(196, units!())
+    entry::<::ferroui_base::media::LineGeometry>(194, units!())
 }
 
-/// Registers `LineSegment` (with its default constructor) and returns its type ID, 197.
+/// Registers `LineSegment` (with its default constructor) and returns its type ID, 195.
 #[no_mangle]
 pub extern "C" fn ferro_type_line_segment() -> i64 {
-    entry::<::ferroui_base::media::LineSegment>(197, units!())
+    entry::<::ferroui_base::media::LineSegment>(195, units!())
 }
 
-/// Registers `LinearColorKeyFrame` (with its default constructor) and returns its type ID, 198.
+/// Registers `LinearColorKeyFrame` (with its default constructor) and returns its type ID, 196.
 #[no_mangle]
 pub extern "C" fn ferro_type_linear_color_key_frame() -> i64 {
-    entry::<::ferroui_controls::animation::LinearColorKeyFrame>(198, units!())
+    entry::<::ferroui_controls::animation::LinearColorKeyFrame>(196, units!())
 }
 
-/// Registers `LinearDoubleKeyFrame` (with its default constructor) and returns its type ID, 199.
+/// Registers `LinearDoubleKeyFrame` (with its default constructor) and returns its type ID, 197.
 #[no_mangle]
 pub extern "C" fn ferro_type_linear_double_key_frame() -> i64 {
-    entry::<::ferroui_controls::animation::LinearDoubleKeyFrame>(199, units!())
+    entry::<::ferroui_controls::animation::LinearDoubleKeyFrame>(197, units!())
 }
 
-/// Registers `LinearGradientBrush` (with its default constructor) and returns its type ID, 200.
+/// Registers `LinearGradientBrush` (with its default constructor) and returns its type ID, 198.
 #[no_mangle]
 pub extern "C" fn ferro_type_linear_gradient_brush() -> i64 {
-    entry::<::ferroui_base::media::LinearGradientBrush>(200, units!())
+    entry::<::ferroui_base::media::LinearGradientBrush>(198, units!())
 }
 
-/// Registers `LinearPointKeyFrame` (with its default constructor) and returns its type ID, 201.
+/// Registers `LinearPointKeyFrame` (with its default constructor) and returns its type ID, 199.
 #[no_mangle]
 pub extern "C" fn ferro_type_linear_point_key_frame() -> i64 {
-    entry::<::ferroui_controls::animation::LinearPointKeyFrame>(201, units!())
+    entry::<::ferroui_controls::animation::LinearPointKeyFrame>(199, units!())
 }
 
-/// Registers `ListBox` (with its default constructor) and returns its type ID, 202.
+/// Registers `ListBox` (with its default constructor) and returns its type ID, 200.
 #[no_mangle]
 pub extern "C" fn ferro_type_list_box() -> i64 {
-    entry::<::ferroui_controls::ListBox>(202, units!(THEME_UNIT_3, THEME_UNIT_22, THEME_UNIT_27, THEME_UNIT_29, THEME_UNIT_30, THEME_UNIT_31, THEME_UNIT_32, THEME_UNIT_33, THEME_UNIT_34, THEME_UNIT_37, THEME_UNIT_38, THEME_UNIT_41, THEME_UNIT_42, THEME_UNIT_43, THEME_UNIT_44, THEME_UNIT_56, THEME_UNIT_66))
+    entry::<::ferroui_controls::ListBox>(200, units!(THEME_UNIT_3, THEME_UNIT_22, THEME_UNIT_27, THEME_UNIT_29, THEME_UNIT_30, THEME_UNIT_31, THEME_UNIT_32, THEME_UNIT_33, THEME_UNIT_34, THEME_UNIT_37, THEME_UNIT_38, THEME_UNIT_44, THEME_UNIT_45, THEME_UNIT_46, THEME_UNIT_47, THEME_UNIT_59, THEME_UNIT_69))
 }
 
-/// Registers `ListBoxAutomationPeer` (without a constructor) and returns its type ID, 203.
+/// Registers `ListBoxAutomationPeer` (without a constructor) and returns its type ID, 201.
 #[no_mangle]
 pub extern "C" fn ferro_type_list_box_automation_peer() -> i64 {
-    entry_static::<::ferroui_controls::automation::peers::ListBoxAutomationPeer>(203, units!())
+    entry_static::<::ferroui_controls::automation::peers::ListBoxAutomationPeer>(201, units!())
 }
 
-/// Registers `ListBoxItem` (with its default constructor) and returns its type ID, 204.
+/// Registers `ListBoxItem` (with its default constructor) and returns its type ID, 202.
 #[no_mangle]
 pub extern "C" fn ferro_type_list_box_item() -> i64 {
-    entry::<::ferroui_controls::ListBoxItem>(204, units!(THEME_UNIT_30))
+    entry::<::ferroui_controls::ListBoxItem>(202, units!(THEME_UNIT_30))
 }
 
-/// Registers `ListItemAutomationPeer` (without a constructor) and returns its type ID, 205.
+/// Registers `ListItemAutomationPeer` (without a constructor) and returns its type ID, 203.
 #[no_mangle]
 pub extern "C" fn ferro_type_list_item_automation_peer() -> i64 {
-    entry_static::<::ferroui_controls::automation::peers::ListItemAutomationPeer>(205, units!())
+    entry_static::<::ferroui_controls::automation::peers::ListItemAutomationPeer>(203, units!())
 }
 
-/// Registers `ListView` (with its default constructor) and returns its type ID, 206.
+/// Registers `ListView` (with its default constructor) and returns its type ID, 204.
 #[no_mangle]
 pub extern "C" fn ferro_type_list_view() -> i64 {
-    entry::<::ferroui_controls::ListView>(206, units!(THEME_UNIT_27, THEME_UNIT_30))
+    entry::<::ferroui_controls::ListView>(204, units!(THEME_UNIT_27, THEME_UNIT_30))
 }
 
-/// Registers `ListViewBase` (without a constructor) and returns its type ID, 208.
+/// Registers `ListViewBase` (without a constructor) and returns its type ID, 206.
 #[no_mangle]
 pub extern "C" fn ferro_type_list_view_base() -> i64 {
-    entry_static::<::ferroui_controls::ListViewBase>(208, units!(THEME_UNIT_27))
+    entry_static::<::ferroui_controls::ListViewBase>(206, units!(THEME_UNIT_27))
 }
 
-/// Registers `ListViewBaseHeaderItem` (without a constructor) and returns its type ID, 210.
-#[no_mangle]
-pub extern "C" fn ferro_type_list_view_base_header_item() -> i64 {
-    entry_static::<::ferroui_controls::ListViewBaseHeaderItem>(210, units!(THEME_UNIT_27, THEME_UNIT_30))
-}
-
-/// Registers `ListViewBaseItem` (without a constructor) and returns its type ID, 211.
+/// Registers `ListViewBaseItem` (without a constructor) and returns its type ID, 208.
 #[no_mangle]
 pub extern "C" fn ferro_type_list_view_base_item() -> i64 {
-    entry_static::<::ferroui_controls::ListViewBaseItem>(211, units!(THEME_UNIT_27, THEME_UNIT_30))
+    entry_static::<::ferroui_controls::ListViewBaseItem>(208, units!(THEME_UNIT_27, THEME_UNIT_30))
 }
 
-/// Registers `ListViewHeaderItem` (with its default constructor) and returns its type ID, 213.
-#[no_mangle]
-pub extern "C" fn ferro_type_list_view_header_item() -> i64 {
-    entry::<::ferroui_controls::ListViewHeaderItem>(213, units!(THEME_UNIT_27, THEME_UNIT_30))
-}
-
-/// Registers `ListViewItem` (with its default constructor) and returns its type ID, 214.
+/// Registers `ListViewItem` (with its default constructor) and returns its type ID, 210.
 #[no_mangle]
 pub extern "C" fn ferro_type_list_view_item() -> i64 {
-    entry::<::ferroui_controls::ListViewItem>(214, units!(THEME_UNIT_27, THEME_UNIT_30))
+    entry::<::ferroui_controls::ListViewItem>(210, units!(THEME_UNIT_27, THEME_UNIT_30))
 }
 
-/// Registers `MaskedTextBox` (with its default constructor) and returns its type ID, 216.
+/// Registers `MaskedTextBox` (with its default constructor) and returns its type ID, 212.
 #[no_mangle]
 pub extern "C" fn ferro_type_masked_text_box() -> i64 {
-    entry::<::ferroui_controls::MaskedTextBox>(216, units!(THEME_UNIT_3, THEME_UNIT_22, THEME_UNIT_27, THEME_UNIT_31, THEME_UNIT_32, THEME_UNIT_33, THEME_UNIT_34, THEME_UNIT_37, THEME_UNIT_38, THEME_UNIT_41, THEME_UNIT_42, THEME_UNIT_43, THEME_UNIT_44, THEME_UNIT_55, THEME_UNIT_56, THEME_UNIT_58, THEME_UNIT_66, THEME_UNIT_67, THEME_UNIT_77))
+    entry::<::ferroui_controls::MaskedTextBox>(212, units!(THEME_UNIT_3, THEME_UNIT_22, THEME_UNIT_27, THEME_UNIT_31, THEME_UNIT_32, THEME_UNIT_33, THEME_UNIT_34, THEME_UNIT_37, THEME_UNIT_38, THEME_UNIT_44, THEME_UNIT_45, THEME_UNIT_46, THEME_UNIT_47, THEME_UNIT_58, THEME_UNIT_59, THEME_UNIT_61, THEME_UNIT_69, THEME_UNIT_70, THEME_UNIT_80))
 }
 
-/// Registers `MatrixTransform` (with its default constructor) and returns its type ID, 217.
+/// Registers `MatrixTransform` (with its default constructor) and returns its type ID, 213.
 #[no_mangle]
 pub extern "C" fn ferro_type_matrix_transform() -> i64 {
-    entry::<::ferroui_base::media::MatrixTransform>(217, units!())
+    entry::<::ferroui_base::media::MatrixTransform>(213, units!())
 }
 
-/// Registers `Menu` (with its default constructor) and returns its type ID, 218.
+/// Registers `Menu` (with its default constructor) and returns its type ID, 214.
 #[no_mangle]
 pub extern "C" fn ferro_type_menu() -> i64 {
-    entry::<::ferroui_controls::Menu>(218, units!(THEME_UNIT_3, THEME_UNIT_22, THEME_UNIT_27, THEME_UNIT_31, THEME_UNIT_32, THEME_UNIT_33, THEME_UNIT_34, THEME_UNIT_37, THEME_UNIT_38, THEME_UNIT_41, THEME_UNIT_42, THEME_UNIT_43, THEME_UNIT_44, THEME_UNIT_56, THEME_UNIT_66))
+    entry::<::ferroui_controls::Menu>(214, units!(THEME_UNIT_3, THEME_UNIT_22, THEME_UNIT_27, THEME_UNIT_31, THEME_UNIT_32, THEME_UNIT_33, THEME_UNIT_34, THEME_UNIT_37, THEME_UNIT_38, THEME_UNIT_44, THEME_UNIT_45, THEME_UNIT_46, THEME_UNIT_47, THEME_UNIT_59, THEME_UNIT_69))
 }
 
-/// Registers `MenuBase` (without a constructor) and returns its type ID, 219.
+/// Registers `MenuBase` (without a constructor) and returns its type ID, 215.
 #[no_mangle]
 pub extern "C" fn ferro_type_menu_base() -> i64 {
-    entry_static::<::ferroui_controls::MenuBase>(219, units!(THEME_UNIT_3, THEME_UNIT_22, THEME_UNIT_27, THEME_UNIT_31, THEME_UNIT_32, THEME_UNIT_33, THEME_UNIT_34, THEME_UNIT_37, THEME_UNIT_38, THEME_UNIT_41, THEME_UNIT_42, THEME_UNIT_43, THEME_UNIT_44, THEME_UNIT_56, THEME_UNIT_66))
+    entry_static::<::ferroui_controls::MenuBase>(215, units!(THEME_UNIT_3, THEME_UNIT_22, THEME_UNIT_27, THEME_UNIT_31, THEME_UNIT_32, THEME_UNIT_33, THEME_UNIT_34, THEME_UNIT_37, THEME_UNIT_38, THEME_UNIT_44, THEME_UNIT_45, THEME_UNIT_46, THEME_UNIT_47, THEME_UNIT_59, THEME_UNIT_69))
 }
 
-/// Registers `MenuFlyout` (with its default constructor) and returns its type ID, 220.
+/// Registers `MenuFlyout` (with its default constructor) and returns its type ID, 216.
 #[no_mangle]
 pub extern "C" fn ferro_type_menu_flyout() -> i64 {
-    entry::<::ferroui_controls::MenuFlyout>(220, units!(THEME_UNIT_3, THEME_UNIT_22, THEME_UNIT_27, THEME_UNIT_31, THEME_UNIT_32, THEME_UNIT_33, THEME_UNIT_34, THEME_UNIT_37, THEME_UNIT_38, THEME_UNIT_41, THEME_UNIT_42, THEME_UNIT_43, THEME_UNIT_44, THEME_UNIT_56, THEME_UNIT_66))
+    entry::<::ferroui_controls::MenuFlyout>(216, units!(THEME_UNIT_3, THEME_UNIT_22, THEME_UNIT_27, THEME_UNIT_31, THEME_UNIT_32, THEME_UNIT_33, THEME_UNIT_34, THEME_UNIT_37, THEME_UNIT_38, THEME_UNIT_44, THEME_UNIT_45, THEME_UNIT_46, THEME_UNIT_47, THEME_UNIT_59, THEME_UNIT_69))
 }
 
-/// Registers `MenuFlyoutPresenter` (with its default constructor) and returns its type ID, 221.
+/// Registers `MenuFlyoutPresenter` (with its default constructor) and returns its type ID, 217.
 #[no_mangle]
 pub extern "C" fn ferro_type_menu_flyout_presenter() -> i64 {
-    entry::<::ferroui_controls::MenuFlyoutPresenter>(221, units!(THEME_UNIT_3, THEME_UNIT_22, THEME_UNIT_27, THEME_UNIT_31, THEME_UNIT_32, THEME_UNIT_33, THEME_UNIT_34, THEME_UNIT_37, THEME_UNIT_38, THEME_UNIT_41, THEME_UNIT_42, THEME_UNIT_43, THEME_UNIT_44, THEME_UNIT_56, THEME_UNIT_66))
+    entry::<::ferroui_controls::MenuFlyoutPresenter>(217, units!(THEME_UNIT_3, THEME_UNIT_22, THEME_UNIT_27, THEME_UNIT_31, THEME_UNIT_32, THEME_UNIT_33, THEME_UNIT_34, THEME_UNIT_37, THEME_UNIT_38, THEME_UNIT_44, THEME_UNIT_45, THEME_UNIT_46, THEME_UNIT_47, THEME_UNIT_59, THEME_UNIT_69))
 }
 
-/// Registers `MenuItem` (with its default constructor) and returns its type ID, 222.
+/// Registers `MenuItem` (with its default constructor) and returns its type ID, 218.
 #[no_mangle]
 pub extern "C" fn ferro_type_menu_item() -> i64 {
-    entry::<::ferroui_controls::MenuItem>(222, units!(THEME_UNIT_3, THEME_UNIT_22, THEME_UNIT_27, THEME_UNIT_31, THEME_UNIT_32, THEME_UNIT_33, THEME_UNIT_34, THEME_UNIT_37, THEME_UNIT_38, THEME_UNIT_41, THEME_UNIT_42, THEME_UNIT_43, THEME_UNIT_44, THEME_UNIT_56, THEME_UNIT_66))
+    entry::<::ferroui_controls::MenuItem>(218, units!(THEME_UNIT_3, THEME_UNIT_22, THEME_UNIT_27, THEME_UNIT_31, THEME_UNIT_32, THEME_UNIT_33, THEME_UNIT_34, THEME_UNIT_37, THEME_UNIT_38, THEME_UNIT_44, THEME_UNIT_45, THEME_UNIT_46, THEME_UNIT_47, THEME_UNIT_59, THEME_UNIT_69))
 }
 
-/// Registers `MenuItemAutomationPeer` (without a constructor) and returns its type ID, 223.
+/// Registers `MenuItemAutomationPeer` (without a constructor) and returns its type ID, 219.
 #[no_mangle]
 pub extern "C" fn ferro_type_menu_item_automation_peer() -> i64 {
-    entry_static::<::ferroui_controls::automation::peers::MenuItemAutomationPeer>(223, units!())
+    entry_static::<::ferroui_controls::automation::peers::MenuItemAutomationPeer>(219, units!())
 }
 
-/// Registers `MicaBackdrop` (with its default constructor) and returns its type ID, 224.
+/// Registers `MicaBackdrop` (with its default constructor) and returns its type ID, 220.
 #[no_mangle]
 pub extern "C" fn ferro_type_mica_backdrop() -> i64 {
-    entry::<::ferroui_controls::media::MicaBackdrop>(224, units!())
+    entry::<::ferroui_controls::media::MicaBackdrop>(220, units!())
 }
 
-/// Registers `MultiPage` (without a constructor) and returns its type ID, 227.
+/// Registers `MultiPage` (without a constructor) and returns its type ID, 223.
 #[no_mangle]
 pub extern "C" fn ferro_type_multi_page() -> i64 {
-    entry_static::<::ferroui_controls::MultiPage>(227, units!())
+    entry_static::<::ferroui_controls::MultiPage>(223, units!())
 }
 
-/// Registers `NativeControlHost` (with its default constructor) and returns its type ID, 228.
+/// Registers `NativeControlHost` (with its default constructor) and returns its type ID, 224.
 #[no_mangle]
 pub extern "C" fn ferro_type_native_control_host() -> i64 {
-    entry::<::ferroui_controls::NativeControlHost>(228, units!())
+    entry::<::ferroui_controls::NativeControlHost>(224, units!())
 }
 
-/// Registers `NativeControlHostPeer` (without a constructor) and returns its type ID, 229.
+/// Registers `NativeControlHostPeer` (without a constructor) and returns its type ID, 225.
 #[no_mangle]
 pub extern "C" fn ferro_type_native_control_host_peer() -> i64 {
-    entry_static::<::ferroui_controls::automation::peers::NativeControlHostPeer>(229, units!())
+    entry_static::<::ferroui_controls::automation::peers::NativeControlHostPeer>(225, units!())
 }
 
-/// Registers `NativeMenu` (with its default constructor) and returns its type ID, 230.
+/// Registers `NativeMenu` (with its default constructor) and returns its type ID, 226.
 #[no_mangle]
 pub extern "C" fn ferro_type_native_menu() -> i64 {
-    entry::<::ferroui_controls::NativeMenu>(230, units!())
+    entry::<::ferroui_controls::NativeMenu>(226, units!())
 }
 
-/// Registers `NativeMenuBar` (with its default constructor) and returns its type ID, 231.
+/// Registers `NativeMenuBar` (with its default constructor) and returns its type ID, 227.
 #[no_mangle]
 pub extern "C" fn ferro_type_native_menu_bar() -> i64 {
-    entry::<::ferroui_controls::NativeMenuBar>(231, units!(THEME_UNIT_3, THEME_UNIT_22, THEME_UNIT_27, THEME_UNIT_31, THEME_UNIT_32, THEME_UNIT_33, THEME_UNIT_34, THEME_UNIT_37, THEME_UNIT_38, THEME_UNIT_41, THEME_UNIT_42, THEME_UNIT_43, THEME_UNIT_44, THEME_UNIT_56, THEME_UNIT_66))
+    entry::<::ferroui_controls::NativeMenuBar>(227, units!(THEME_UNIT_3, THEME_UNIT_22, THEME_UNIT_27, THEME_UNIT_31, THEME_UNIT_32, THEME_UNIT_33, THEME_UNIT_34, THEME_UNIT_37, THEME_UNIT_38, THEME_UNIT_44, THEME_UNIT_45, THEME_UNIT_46, THEME_UNIT_47, THEME_UNIT_59, THEME_UNIT_69))
 }
 
-/// Registers `NativeMenuBarAutomationPeer` (without a constructor) and returns its type ID, 232.
+/// Registers `NativeMenuBarAutomationPeer` (without a constructor) and returns its type ID, 228.
 #[no_mangle]
 pub extern "C" fn ferro_type_native_menu_bar_automation_peer() -> i64 {
-    entry_static::<::ferroui_controls::automation::peers::NativeMenuBarAutomationPeer>(232, units!())
+    entry_static::<::ferroui_controls::automation::peers::NativeMenuBarAutomationPeer>(228, units!())
 }
 
-/// Registers `NativeMenuItem` (with its default constructor) and returns its type ID, 234.
+/// Registers `NativeMenuItem` (with its default constructor) and returns its type ID, 230.
 #[no_mangle]
 pub extern "C" fn ferro_type_native_menu_item() -> i64 {
-    entry::<::ferroui_controls::NativeMenuItem>(234, units!())
+    entry::<::ferroui_controls::NativeMenuItem>(230, units!())
 }
 
-/// Registers `NativeMenuItemBase` (without a constructor) and returns its type ID, 235.
+/// Registers `NativeMenuItemBase` (without a constructor) and returns its type ID, 231.
 #[no_mangle]
 pub extern "C" fn ferro_type_native_menu_item_base() -> i64 {
-    entry_static::<::ferroui_controls::NativeMenuItemBase>(235, units!())
+    entry_static::<::ferroui_controls::NativeMenuItemBase>(231, units!())
 }
 
-/// Registers `NativeMenuItemSeparator` (with its default constructor) and returns its type ID, 237.
+/// Registers `NativeMenuItemSeparator` (with its default constructor) and returns its type ID, 233.
 #[no_mangle]
 pub extern "C" fn ferro_type_native_menu_item_separator() -> i64 {
-    entry::<::ferroui_controls::NativeMenuItemSeparator>(237, units!())
+    entry::<::ferroui_controls::NativeMenuItemSeparator>(233, units!())
 }
 
-/// Registers `NavigationPage` (with its default constructor) and returns its type ID, 238.
+/// Registers `NavigationPage` (with its default constructor) and returns its type ID, 234.
 #[no_mangle]
 pub extern "C" fn ferro_type_navigation_page() -> i64 {
-    entry::<::ferroui_controls::NavigationPage>(238, units!(THEME_UNIT_9, THEME_UNIT_37, THEME_UNIT_38, THEME_UNIT_58))
+    entry::<::ferroui_controls::NavigationPage>(234, units!(THEME_UNIT_9, THEME_UNIT_37, THEME_UNIT_38, THEME_UNIT_61))
 }
 
-/// Registers `NavigationPageAutomationPeer` (without a constructor) and returns its type ID, 239.
+/// Registers `NavigationPageAutomationPeer` (without a constructor) and returns its type ID, 235.
 #[no_mangle]
 pub extern "C" fn ferro_type_navigation_page_automation_peer() -> i64 {
-    entry_static::<::ferroui_controls::automation::peers::NavigationPageAutomationPeer>(239, units!())
+    entry_static::<::ferroui_controls::automation::peers::NavigationPageAutomationPeer>(235, units!())
 }
 
-/// Registers `NavigationView` (with its default constructor) and returns its type ID, 240.
+/// Registers `NavigationView` (with its default constructor) and returns its type ID, 236.
 #[no_mangle]
 pub extern "C" fn ferro_type_navigation_view() -> i64 {
-    entry::<::ferroui_controls::NavigationView>(240, units!())
+    entry::<::ferroui_controls::NavigationView>(236, units!())
 }
 
-/// Registers `NavigationViewAutomationPeer` (without a constructor) and returns its type ID, 241.
+/// Registers `NavigationViewAutomationPeer` (without a constructor) and returns its type ID, 237.
 #[no_mangle]
 pub extern "C" fn ferro_type_navigation_view_automation_peer() -> i64 {
-    entry_static::<::ferroui_controls::automation::peers::NavigationViewAutomationPeer>(241, units!())
+    entry_static::<::ferroui_controls::automation::peers::NavigationViewAutomationPeer>(237, units!())
 }
 
-/// Registers `NavigationViewItem` (with its default constructor) and returns its type ID, 242.
+/// Registers `NavigationViewItem` (with its default constructor) and returns its type ID, 238.
 #[no_mangle]
 pub extern "C" fn ferro_type_navigation_view_item() -> i64 {
-    entry::<::ferroui_controls::NavigationViewItem>(242, units!())
+    entry::<::ferroui_controls::NavigationViewItem>(238, units!())
 }
 
-/// Registers `NavigationViewItemAutomationPeer` (without a constructor) and returns its type ID, 243.
+/// Registers `NavigationViewItemAutomationPeer` (without a constructor) and returns its type ID, 239.
 #[no_mangle]
 pub extern "C" fn ferro_type_navigation_view_item_automation_peer() -> i64 {
-    entry_static::<::ferroui_controls::automation::peers::NavigationViewItemAutomationPeer>(243, units!())
+    entry_static::<::ferroui_controls::automation::peers::NavigationViewItemAutomationPeer>(239, units!())
 }
 
-/// Registers `NavigationViewItemBase` (without a constructor) and returns its type ID, 244.
+/// Registers `NavigationViewItemBase` (without a constructor) and returns its type ID, 240.
 #[no_mangle]
 pub extern "C" fn ferro_type_navigation_view_item_base() -> i64 {
-    entry_static::<::ferroui_controls::NavigationViewItemBase>(244, units!())
+    entry_static::<::ferroui_controls::NavigationViewItemBase>(240, units!())
 }
 
-/// Registers `NavigationViewItemHeader` (with its default constructor) and returns its type ID, 245.
+/// Registers `NavigationViewItemHeader` (with its default constructor) and returns its type ID, 241.
 #[no_mangle]
 pub extern "C" fn ferro_type_navigation_view_item_header() -> i64 {
-    entry::<::ferroui_controls::NavigationViewItemHeader>(245, units!())
+    entry::<::ferroui_controls::NavigationViewItemHeader>(241, units!())
 }
 
-/// Registers `NavigationViewItemSeparator` (with its default constructor) and returns its type ID, 246.
+/// Registers `NavigationViewItemSeparator` (with its default constructor) and returns its type ID, 242.
 #[no_mangle]
 pub extern "C" fn ferro_type_navigation_view_item_separator() -> i64 {
-    entry::<::ferroui_controls::NavigationViewItemSeparator>(246, units!())
+    entry::<::ferroui_controls::NavigationViewItemSeparator>(242, units!())
 }
 
-/// Registers `NavigationViewTemplateSettings` (with its default constructor) and returns its type ID, 247.
+/// Registers `NavigationViewTemplateSettings` (with its default constructor) and returns its type ID, 243.
 #[no_mangle]
 pub extern "C" fn ferro_type_navigation_view_template_settings() -> i64 {
-    entry::<::ferroui_controls::primitives::NavigationViewTemplateSettings>(247, units!())
+    entry::<::ferroui_controls::primitives::NavigationViewTemplateSettings>(243, units!())
 }
 
-/// Registers `NoneAutomationPeer` (without a constructor) and returns its type ID, 248.
+/// Registers `NoneAutomationPeer` (without a constructor) and returns its type ID, 244.
 #[no_mangle]
 pub extern "C" fn ferro_type_none_automation_peer() -> i64 {
-    entry_static::<::ferroui_controls::automation::peers::NoneAutomationPeer>(248, units!())
+    entry_static::<::ferroui_controls::automation::peers::NoneAutomationPeer>(244, units!())
 }
 
-/// Registers `NotificationCard` (with its default constructor) and returns its type ID, 249.
+/// Registers `NotificationCard` (with its default constructor) and returns its type ID, 245.
 #[no_mangle]
 pub extern "C" fn ferro_type_notification_card() -> i64 {
-    entry::<::ferroui_controls::NotificationCard>(249, units!(THEME_UNIT_35))
+    entry::<::ferroui_controls::NotificationCard>(245, units!(THEME_UNIT_35))
 }
 
-/// Registers `NumberBox` (with its default constructor) and returns its type ID, 250.
+/// Registers `NumberBox` (with its default constructor) and returns its type ID, 246.
 #[no_mangle]
 pub extern "C" fn ferro_type_number_box() -> i64 {
-    entry::<::ferroui_controls::NumberBox>(250, units!())
+    entry::<::ferroui_controls::NumberBox>(246, units!())
 }
 
-/// Registers `NumberBoxAutomationPeer` (without a constructor) and returns its type ID, 251.
+/// Registers `NumberBoxAutomationPeer` (without a constructor) and returns its type ID, 247.
 #[no_mangle]
 pub extern "C" fn ferro_type_number_box_automation_peer() -> i64 {
-    entry_static::<::ferroui_controls::automation::peers::NumberBoxAutomationPeer>(251, units!())
+    entry_static::<::ferroui_controls::automation::peers::NumberBoxAutomationPeer>(247, units!())
 }
 
-/// Registers `NumericUpDown` (with its default constructor) and returns its type ID, 252.
+/// Registers `NumericUpDown` (with its default constructor) and returns its type ID, 248.
 #[no_mangle]
 pub extern "C" fn ferro_type_numeric_up_down() -> i64 {
-    entry::<::ferroui_controls::NumericUpDown>(252, units!(THEME_UNIT_3, THEME_UNIT_15, THEME_UNIT_22, THEME_UNIT_27, THEME_UNIT_31, THEME_UNIT_32, THEME_UNIT_33, THEME_UNIT_34, THEME_UNIT_36, THEME_UNIT_37, THEME_UNIT_38, THEME_UNIT_41, THEME_UNIT_42, THEME_UNIT_43, THEME_UNIT_44, THEME_UNIT_55, THEME_UNIT_56, THEME_UNIT_58, THEME_UNIT_66, THEME_UNIT_67, THEME_UNIT_77))
+    entry::<::ferroui_controls::NumericUpDown>(248, units!(THEME_UNIT_3, THEME_UNIT_15, THEME_UNIT_22, THEME_UNIT_27, THEME_UNIT_31, THEME_UNIT_32, THEME_UNIT_33, THEME_UNIT_34, THEME_UNIT_36, THEME_UNIT_37, THEME_UNIT_38, THEME_UNIT_44, THEME_UNIT_45, THEME_UNIT_46, THEME_UNIT_47, THEME_UNIT_58, THEME_UNIT_59, THEME_UNIT_61, THEME_UNIT_69, THEME_UNIT_70, THEME_UNIT_80))
 }
 
-/// Registers `NumericUpDownAutomationPeer` (without a constructor) and returns its type ID, 253.
+/// Registers `NumericUpDownAutomationPeer` (without a constructor) and returns its type ID, 249.
 #[no_mangle]
 pub extern "C" fn ferro_type_numeric_up_down_automation_peer() -> i64 {
-    entry_static::<::ferroui_controls::automation::peers::NumericUpDownAutomationPeer>(253, units!())
+    entry_static::<::ferroui_controls::automation::peers::NumericUpDownAutomationPeer>(249, units!())
 }
 
-/// Registers `ObjectAnimationUsingKeyFrames` (with its default constructor) and returns its type ID, 254.
+/// Registers `ObjectAnimationUsingKeyFrames` (with its default constructor) and returns its type ID, 250.
 #[no_mangle]
 pub extern "C" fn ferro_type_object_animation_using_key_frames() -> i64 {
-    entry::<::ferroui_controls::animation::ObjectAnimationUsingKeyFrames>(254, units!())
+    entry::<::ferroui_controls::animation::ObjectAnimationUsingKeyFrames>(250, units!())
 }
 
-/// Registers `ObjectKeyFrame` (without a constructor) and returns its type ID, 255.
+/// Registers `ObjectKeyFrame` (without a constructor) and returns its type ID, 251.
 #[no_mangle]
 pub extern "C" fn ferro_type_object_key_frame() -> i64 {
-    entry_static::<::ferroui_controls::animation::ObjectKeyFrame>(255, units!())
+    entry_static::<::ferroui_controls::animation::ObjectKeyFrame>(251, units!())
 }
 
-/// Registers `OffscreenTopLevel` (without a constructor) and returns its type ID, 256.
+/// Registers `OffscreenTopLevel` (without a constructor) and returns its type ID, 252.
 #[no_mangle]
 pub extern "C" fn ferro_type_offscreen_top_level() -> i64 {
-    entry_static::<::ferroui_controls::embedding::offscreen::OffscreenTopLevel>(256, units!())
+    entry_static::<::ferroui_controls::embedding::offscreen::OffscreenTopLevel>(252, units!())
 }
 
-/// Registers `OverlayLayer` (without a constructor) and returns its type ID, 257.
+/// Registers `OverlayLayer` (without a constructor) and returns its type ID, 253.
 #[no_mangle]
 pub extern "C" fn ferro_type_overlay_layer() -> i64 {
-    entry_static::<::ferroui_controls::primitives::OverlayLayer>(257, units!())
+    entry_static::<::ferroui_controls::primitives::OverlayLayer>(253, units!())
 }
 
-/// Registers `OverlayPopupHost` (without a constructor) and returns its type ID, 258.
+/// Registers `OverlayPopupHost` (without a constructor) and returns its type ID, 254.
 #[no_mangle]
 pub extern "C" fn ferro_type_overlay_popup_host() -> i64 {
-    entry_static::<::ferroui_controls::primitives::OverlayPopupHost>(258, units!(THEME_UNIT_37, THEME_UNIT_38))
+    entry_static::<::ferroui_controls::primitives::OverlayPopupHost>(254, units!(THEME_UNIT_37, THEME_UNIT_38))
 }
 
-/// Registers `Page` (without a constructor) and returns its type ID, 259.
+/// Registers `Page` (without a constructor) and returns its type ID, 255.
 #[no_mangle]
 pub extern "C" fn ferro_type_page() -> i64 {
-    entry_static::<::ferroui_controls::Page>(259, units!())
+    entry_static::<::ferroui_controls::Page>(255, units!())
 }
 
-/// Registers `PageNavigationHost` (with its default constructor) and returns its type ID, 260.
+/// Registers `PageNavigationHost` (with its default constructor) and returns its type ID, 256.
 #[no_mangle]
 pub extern "C" fn ferro_type_page_navigation_host() -> i64 {
-    entry::<::ferroui_controls::PageNavigationHost>(260, units!())
+    entry::<::ferroui_controls::PageNavigationHost>(256, units!())
 }
 
-/// Registers `PageStackEntry` (without a constructor) and returns its type ID, 261.
+/// Registers `PageStackEntry` (without a constructor) and returns its type ID, 257.
 #[no_mangle]
 pub extern "C" fn ferro_type_page_stack_entry() -> i64 {
-    entry_static::<::ferroui_controls::navigation::PageStackEntry>(261, units!())
+    entry_static::<::ferroui_controls::navigation::PageStackEntry>(257, units!())
 }
 
-/// Registers `PagerControl` (with its default constructor) and returns its type ID, 262.
+/// Registers `PagerControl` (with its default constructor) and returns its type ID, 258.
 #[no_mangle]
 pub extern "C" fn ferro_type_pager_control() -> i64 {
-    entry::<::ferroui_controls::PagerControl>(262, units!())
+    entry::<::ferroui_controls::PagerControl>(258, units!(THEME_UNIT_40, THEME_UNIT_42))
 }
 
-/// Registers `PagerControlAutomationPeer` (without a constructor) and returns its type ID, 263.
+/// Registers `PagerControlAutomationPeer` (without a constructor) and returns its type ID, 259.
 #[no_mangle]
 pub extern "C" fn ferro_type_pager_control_automation_peer() -> i64 {
-    entry_static::<::ferroui_controls::automation::peers::PagerControlAutomationPeer>(263, units!())
+    entry_static::<::ferroui_controls::automation::peers::PagerControlAutomationPeer>(259, units!())
 }
 
-/// Registers `PagerControlTemplateSettings` (with its default constructor) and returns its type ID, 264.
+/// Registers `PagerControlTemplateSettings` (with its default constructor) and returns its type ID, 260.
 #[no_mangle]
 pub extern "C" fn ferro_type_pager_control_template_settings() -> i64 {
-    entry::<::ferroui_controls::primitives::PagerControlTemplateSettings>(264, units!())
+    entry::<::ferroui_controls::primitives::PagerControlTemplateSettings>(260, units!())
 }
 
-/// Registers `Panel` (with its default constructor) and returns its type ID, 266.
+/// Registers `Panel` (with its default constructor) and returns its type ID, 262.
 #[no_mangle]
 pub extern "C" fn ferro_type_panel() -> i64 {
-    entry::<::ferroui_controls::Panel>(266, units!())
+    entry::<::ferroui_controls::Panel>(262, units!())
 }
 
-/// Registers `Paragraph` (with its default constructor) and returns its type ID, 267.
+/// Registers `Paragraph` (with its default constructor) and returns its type ID, 263.
 #[no_mangle]
 pub extern "C" fn ferro_type_paragraph() -> i64 {
-    entry::<::ferroui_controls::documents::Paragraph>(267, units!())
+    entry::<::ferroui_controls::documents::Paragraph>(263, units!())
 }
 
-/// Registers `Path` (with its default constructor) and returns its type ID, 268.
+/// Registers `Path` (with its default constructor) and returns its type ID, 264.
 #[no_mangle]
 pub extern "C" fn ferro_type_path() -> i64 {
-    entry::<::ferroui_controls::shapes::Path>(268, units!())
+    entry::<::ferroui_controls::shapes::Path>(264, units!())
 }
 
-/// Registers `PathFigure` (with its default constructor) and returns its type ID, 269.
+/// Registers `PathFigure` (with its default constructor) and returns its type ID, 265.
 #[no_mangle]
 pub extern "C" fn ferro_type_path_figure() -> i64 {
-    entry::<::ferroui_base::media::PathFigure>(269, units!())
+    entry::<::ferroui_base::media::PathFigure>(265, units!())
 }
 
-/// Registers `PathGeometry` (with its default constructor) and returns its type ID, 270.
+/// Registers `PathGeometry` (with its default constructor) and returns its type ID, 266.
 #[no_mangle]
 pub extern "C" fn ferro_type_path_geometry() -> i64 {
-    entry::<::ferroui_base::media::PathGeometry>(270, units!())
+    entry::<::ferroui_base::media::PathGeometry>(266, units!())
 }
 
-/// Registers `PathIcon` (with its default constructor) and returns its type ID, 271.
+/// Registers `PathIcon` (with its default constructor) and returns its type ID, 267.
 #[no_mangle]
 pub extern "C" fn ferro_type_path_icon() -> i64 {
-    entry::<::ferroui_controls::PathIcon>(271, units!())
+    entry::<::ferroui_controls::PathIcon>(267, units!())
 }
 
-/// Registers `PathIconSource` (with its default constructor) and returns its type ID, 272.
+/// Registers `PathIconSource` (with its default constructor) and returns its type ID, 268.
 #[no_mangle]
 pub extern "C" fn ferro_type_path_icon_source() -> i64 {
-    entry::<::ferroui_controls::PathIconSource>(272, units!())
+    entry::<::ferroui_controls::PathIconSource>(268, units!(THEME_UNIT_40, THEME_UNIT_41))
 }
 
-/// Registers `PathSegment` (without a constructor) and returns its type ID, 273.
+/// Registers `PathSegment` (without a constructor) and returns its type ID, 269.
 #[no_mangle]
 pub extern "C" fn ferro_type_path_segment() -> i64 {
-    entry_static::<::ferroui_base::media::PathSegment>(273, units!())
+    entry_static::<::ferroui_base::media::PathSegment>(269, units!())
 }
 
-/// Registers `Pen` (with its default constructor) and returns its type ID, 274.
+/// Registers `Pen` (with its default constructor) and returns its type ID, 270.
 #[no_mangle]
 pub extern "C" fn ferro_type_pen() -> i64 {
-    entry::<::ferroui_base::media::Pen>(274, units!())
+    entry::<::ferroui_base::media::Pen>(270, units!())
 }
 
-/// Registers `PersonPicture` (with its default constructor) and returns its type ID, 275.
+/// Registers `PersonPicture` (with its default constructor) and returns its type ID, 271.
 #[no_mangle]
 pub extern "C" fn ferro_type_person_picture() -> i64 {
-    entry::<::ferroui_controls::PersonPicture>(275, units!())
+    entry::<::ferroui_controls::PersonPicture>(271, units!())
 }
 
-/// Registers `PersonPictureAutomationPeer` (without a constructor) and returns its type ID, 276.
+/// Registers `PersonPictureAutomationPeer` (without a constructor) and returns its type ID, 272.
 #[no_mangle]
 pub extern "C" fn ferro_type_person_picture_automation_peer() -> i64 {
-    entry_static::<::ferroui_controls::automation::peers::PersonPictureAutomationPeer>(276, units!())
+    entry_static::<::ferroui_controls::automation::peers::PersonPictureAutomationPeer>(272, units!())
 }
 
-/// Registers `PersonPictureTemplateSettings` (with its default constructor) and returns its type ID, 277.
+/// Registers `PersonPictureTemplateSettings` (with its default constructor) and returns its type ID, 273.
 #[no_mangle]
 pub extern "C" fn ferro_type_person_picture_template_settings() -> i64 {
-    entry::<::ferroui_controls::primitives::PersonPictureTemplateSettings>(277, units!())
+    entry::<::ferroui_controls::primitives::PersonPictureTemplateSettings>(273, units!())
 }
 
-/// Registers `PickerPresenterBase` (without a constructor) and returns its type ID, 278.
+/// Registers `PickerPresenterBase` (without a constructor) and returns its type ID, 274.
 #[no_mangle]
 pub extern "C" fn ferro_type_picker_presenter_base() -> i64 {
-    entry_static::<::ferroui_controls::date_time_pickers::PickerPresenterBase>(278, units!())
+    entry_static::<::ferroui_controls::date_time_pickers::PickerPresenterBase>(274, units!())
 }
 
-/// Registers `PinchGestureRecognizer` (with its default constructor) and returns its type ID, 279.
+/// Registers `PinchGestureRecognizer` (with its default constructor) and returns its type ID, 275.
 #[no_mangle]
 pub extern "C" fn ferro_type_pinch_gesture_recognizer() -> i64 {
-    entry::<::ferroui_base::input::gesture_recognizers::PinchGestureRecognizer>(279, units!())
+    entry::<::ferroui_base::input::gesture_recognizers::PinchGestureRecognizer>(275, units!())
 }
 
-/// Registers `PipsPager` (with its default constructor) and returns its type ID, 280.
+/// Registers `PipsPager` (with its default constructor) and returns its type ID, 276.
 #[no_mangle]
 pub extern "C" fn ferro_type_pips_pager() -> i64 {
-    entry::<::ferroui_controls::PipsPager>(280, units!(THEME_UNIT_3, THEME_UNIT_22, THEME_UNIT_27, THEME_UNIT_29, THEME_UNIT_30, THEME_UNIT_31, THEME_UNIT_32, THEME_UNIT_33, THEME_UNIT_34, THEME_UNIT_37, THEME_UNIT_38, THEME_UNIT_40, THEME_UNIT_41, THEME_UNIT_42, THEME_UNIT_43, THEME_UNIT_44, THEME_UNIT_56, THEME_UNIT_66))
+    entry::<::ferroui_controls::PipsPager>(276, units!(THEME_UNIT_3, THEME_UNIT_22, THEME_UNIT_27, THEME_UNIT_29, THEME_UNIT_30, THEME_UNIT_31, THEME_UNIT_32, THEME_UNIT_33, THEME_UNIT_34, THEME_UNIT_37, THEME_UNIT_38, THEME_UNIT_43, THEME_UNIT_44, THEME_UNIT_45, THEME_UNIT_46, THEME_UNIT_47, THEME_UNIT_59, THEME_UNIT_69))
 }
 
-/// Registers `PipsPagerAutomationPeer` (without a constructor) and returns its type ID, 281.
+/// Registers `PipsPagerAutomationPeer` (without a constructor) and returns its type ID, 277.
 #[no_mangle]
 pub extern "C" fn ferro_type_pips_pager_automation_peer() -> i64 {
-    entry_static::<::ferroui_controls::automation::peers::PipsPagerAutomationPeer>(281, units!())
+    entry_static::<::ferroui_controls::automation::peers::PipsPagerAutomationPeer>(277, units!())
 }
 
-/// Registers `PipsPagerTemplateSettings` (without a constructor) and returns its type ID, 282.
+/// Registers `PipsPagerTemplateSettings` (without a constructor) and returns its type ID, 278.
 #[no_mangle]
 pub extern "C" fn ferro_type_pips_pager_template_settings() -> i64 {
-    entry_static::<::ferroui_controls::PipsPagerTemplateSettings>(282, units!())
+    entry_static::<::ferroui_controls::PipsPagerTemplateSettings>(278, units!())
 }
 
-/// Registers `Pivot` (with its default constructor) and returns its type ID, 283.
+/// Registers `Pivot` (with its default constructor) and returns its type ID, 279.
 #[no_mangle]
 pub extern "C" fn ferro_type_pivot() -> i64 {
-    entry::<::ferroui_controls::Pivot>(283, units!(THEME_UNIT_27))
+    entry::<::ferroui_controls::Pivot>(279, units!(THEME_UNIT_27))
 }
 
-/// Registers `PivotHeaderItem` (with its default constructor) and returns its type ID, 285.
+/// Registers `PivotHeaderItem` (with its default constructor) and returns its type ID, 281.
 #[no_mangle]
 pub extern "C" fn ferro_type_pivot_header_item() -> i64 {
-    entry::<::ferroui_controls::PivotHeaderItem>(285, units!())
+    entry::<::ferroui_controls::PivotHeaderItem>(281, units!())
 }
 
-/// Registers `PivotHeaderPanel` (with its default constructor) and returns its type ID, 286.
+/// Registers `PivotHeaderPanel` (with its default constructor) and returns its type ID, 282.
 #[no_mangle]
 pub extern "C" fn ferro_type_pivot_header_panel() -> i64 {
-    entry::<::ferroui_controls::PivotHeaderPanel>(286, units!())
+    entry::<::ferroui_controls::PivotHeaderPanel>(282, units!())
 }
 
-/// Registers `PivotItem` (with its default constructor) and returns its type ID, 287.
+/// Registers `PivotItem` (with its default constructor) and returns its type ID, 283.
 #[no_mangle]
 pub extern "C" fn ferro_type_pivot_item() -> i64 {
-    entry::<::ferroui_controls::PivotItem>(287, units!())
+    entry::<::ferroui_controls::PivotItem>(283, units!())
 }
 
-/// Registers `PivotPanel` (with its default constructor) and returns its type ID, 289.
+/// Registers `PivotPanel` (with its default constructor) and returns its type ID, 285.
 #[no_mangle]
 pub extern "C" fn ferro_type_pivot_panel() -> i64 {
-    entry::<::ferroui_controls::PivotPanel>(289, units!())
+    entry::<::ferroui_controls::PivotPanel>(285, units!())
 }
 
-/// Registers `PlatformGeometry` (without a constructor) and returns its type ID, 290.
+/// Registers `PlatformGeometry` (without a constructor) and returns its type ID, 286.
 #[no_mangle]
 pub extern "C" fn ferro_type_platform_geometry() -> i64 {
-    entry_static::<::ferroui_base::media::PlatformGeometry>(290, units!())
+    entry_static::<::ferroui_base::media::PlatformGeometry>(286, units!())
 }
 
-/// Registers `PointAnimation` (with its default constructor) and returns its type ID, 291.
+/// Registers `PointAnimation` (with its default constructor) and returns its type ID, 287.
 #[no_mangle]
 pub extern "C" fn ferro_type_point_animation() -> i64 {
-    entry::<::ferroui_controls::animation::PointAnimation>(291, units!())
+    entry::<::ferroui_controls::animation::PointAnimation>(287, units!())
 }
 
-/// Registers `PointAnimationUsingKeyFrames` (with its default constructor) and returns its type ID, 292.
+/// Registers `PointAnimationUsingKeyFrames` (with its default constructor) and returns its type ID, 288.
 #[no_mangle]
 pub extern "C" fn ferro_type_point_animation_using_key_frames() -> i64 {
-    entry::<::ferroui_controls::animation::PointAnimationUsingKeyFrames>(292, units!())
+    entry::<::ferroui_controls::animation::PointAnimationUsingKeyFrames>(288, units!())
 }
 
-/// Registers `PointKeyFrame` (without a constructor) and returns its type ID, 293.
+/// Registers `PointKeyFrame` (without a constructor) and returns its type ID, 289.
 #[no_mangle]
 pub extern "C" fn ferro_type_point_key_frame() -> i64 {
-    entry_static::<::ferroui_controls::animation::PointKeyFrame>(293, units!())
+    entry_static::<::ferroui_controls::animation::PointKeyFrame>(289, units!())
 }
 
-/// Registers `PolyBezierSegment` (with its default constructor) and returns its type ID, 294.
+/// Registers `PolyBezierSegment` (with its default constructor) and returns its type ID, 290.
 #[no_mangle]
 pub extern "C" fn ferro_type_poly_bezier_segment() -> i64 {
-    entry::<::ferroui_base::media::PolyBezierSegment>(294, units!())
+    entry::<::ferroui_base::media::PolyBezierSegment>(290, units!())
 }
 
-/// Registers `PolyLineSegment` (with its default constructor) and returns its type ID, 295.
+/// Registers `PolyLineSegment` (with its default constructor) and returns its type ID, 291.
 #[no_mangle]
 pub extern "C" fn ferro_type_poly_line_segment() -> i64 {
-    entry::<::ferroui_base::media::PolyLineSegment>(295, units!())
+    entry::<::ferroui_base::media::PolyLineSegment>(291, units!())
 }
 
-/// Registers `Polygon` (with its default constructor) and returns its type ID, 296.
+/// Registers `Polygon` (with its default constructor) and returns its type ID, 292.
 #[no_mangle]
 pub extern "C" fn ferro_type_polygon() -> i64 {
-    entry::<::ferroui_controls::shapes::Polygon>(296, units!())
+    entry::<::ferroui_controls::shapes::Polygon>(292, units!())
 }
 
-/// Registers `Polyline` (with its default constructor) and returns its type ID, 297.
+/// Registers `Polyline` (with its default constructor) and returns its type ID, 293.
 #[no_mangle]
 pub extern "C" fn ferro_type_polyline() -> i64 {
-    entry::<::ferroui_controls::shapes::Polyline>(297, units!())
+    entry::<::ferroui_controls::shapes::Polyline>(293, units!())
 }
 
-/// Registers `PolylineGeometry` (with its default constructor) and returns its type ID, 298.
+/// Registers `PolylineGeometry` (with its default constructor) and returns its type ID, 294.
 #[no_mangle]
 pub extern "C" fn ferro_type_polyline_geometry() -> i64 {
-    entry::<::ferroui_base::media::PolylineGeometry>(298, units!())
+    entry::<::ferroui_base::media::PolylineGeometry>(294, units!())
 }
 
-/// Registers `Popup` (with its default constructor) and returns its type ID, 299.
+/// Registers `Popup` (with its default constructor) and returns its type ID, 295.
 #[no_mangle]
 pub extern "C" fn ferro_type_popup() -> i64 {
-    entry::<::ferroui_controls::primitives::Popup>(299, units!(THEME_UNIT_37, THEME_UNIT_38))
+    entry::<::ferroui_controls::primitives::Popup>(295, units!(THEME_UNIT_37, THEME_UNIT_38))
 }
 
-/// Registers `PopupAutomationPeer` (without a constructor) and returns its type ID, 300.
+/// Registers `PopupAutomationPeer` (without a constructor) and returns its type ID, 296.
 #[no_mangle]
 pub extern "C" fn ferro_type_popup_automation_peer() -> i64 {
-    entry_static::<::ferroui_controls::automation::peers::PopupAutomationPeer>(300, units!())
+    entry_static::<::ferroui_controls::automation::peers::PopupAutomationPeer>(296, units!())
 }
 
-/// Registers `PopupFlyoutBase` (without a constructor) and returns its type ID, 301.
+/// Registers `PopupFlyoutBase` (without a constructor) and returns its type ID, 297.
 #[no_mangle]
 pub extern "C" fn ferro_type_popup_flyout_base() -> i64 {
-    entry_static::<::ferroui_controls::primitives::PopupFlyoutBase>(301, units!(THEME_UNIT_37, THEME_UNIT_38))
+    entry_static::<::ferroui_controls::primitives::PopupFlyoutBase>(297, units!(THEME_UNIT_37, THEME_UNIT_38))
 }
 
-/// Registers `PopupOverlayLayer` (with its default constructor) and returns its type ID, 303.
+/// Registers `PopupOverlayLayer` (with its default constructor) and returns its type ID, 299.
 #[no_mangle]
 pub extern "C" fn ferro_type_popup_overlay_layer() -> i64 {
-    entry::<::ferroui_controls::primitives::PopupOverlayLayer>(303, units!())
+    entry::<::ferroui_controls::primitives::PopupOverlayLayer>(299, units!())
 }
 
-/// Registers `PopupRoot` (without a constructor) and returns its type ID, 304.
+/// Registers `PopupRoot` (without a constructor) and returns its type ID, 300.
 #[no_mangle]
 pub extern "C" fn ferro_type_popup_root() -> i64 {
-    entry_static::<::ferroui_controls::primitives::PopupRoot>(304, units!(THEME_UNIT_38))
+    entry_static::<::ferroui_controls::primitives::PopupRoot>(300, units!(THEME_UNIT_38))
 }
 
-/// Registers `PopupRootAutomationPeer` (without a constructor) and returns its type ID, 305.
+/// Registers `PopupRootAutomationPeer` (without a constructor) and returns its type ID, 301.
 #[no_mangle]
 pub extern "C" fn ferro_type_popup_root_automation_peer() -> i64 {
-    entry_static::<::ferroui_controls::automation::peers::PopupRootAutomationPeer>(305, units!())
+    entry_static::<::ferroui_controls::automation::peers::PopupRootAutomationPeer>(301, units!())
 }
 
-/// Registers `PowerEase` (with its default constructor) and returns its type ID, 306.
+/// Registers `PowerEase` (with its default constructor) and returns its type ID, 302.
 #[no_mangle]
 pub extern "C" fn ferro_type_power_ease() -> i64 {
-    entry::<::ferroui_controls::animation::PowerEase>(306, units!())
+    entry::<::ferroui_controls::animation::PowerEase>(302, units!())
 }
 
-/// Registers `ProgressBar` (with its default constructor) and returns its type ID, 308.
+/// Registers `ProgressBar` (with its default constructor) and returns its type ID, 304.
 #[no_mangle]
 pub extern "C" fn ferro_type_progress_bar() -> i64 {
-    entry::<::ferroui_controls::ProgressBar>(308, units!(THEME_UNIT_13))
+    entry::<::ferroui_controls::ProgressBar>(304, units!(THEME_UNIT_13))
 }
 
-/// Registers `ProgressBarAutomationPeer` (without a constructor) and returns its type ID, 309.
+/// Registers `ProgressBarAutomationPeer` (without a constructor) and returns its type ID, 305.
 #[no_mangle]
 pub extern "C" fn ferro_type_progress_bar_automation_peer() -> i64 {
-    entry_static::<::ferroui_controls::automation::peers::ProgressBarAutomationPeer>(309, units!())
+    entry_static::<::ferroui_controls::automation::peers::ProgressBarAutomationPeer>(305, units!())
 }
 
-/// Registers `ProgressBarTemplateSettings` (with its default constructor) and returns its type ID, 310.
+/// Registers `ProgressBarTemplateSettings` (with its default constructor) and returns its type ID, 306.
 #[no_mangle]
 pub extern "C" fn ferro_type_progress_bar_template_settings() -> i64 {
-    entry::<::ferroui_controls::ProgressBarTemplateSettings>(310, units!(THEME_UNIT_13))
+    entry::<::ferroui_controls::ProgressBarTemplateSettings>(306, units!(THEME_UNIT_13))
 }
 
-/// Registers `ProgressRing` (with its default constructor) and returns its type ID, 311.
+/// Registers `ProgressRing` (with its default constructor) and returns its type ID, 307.
 #[no_mangle]
 pub extern "C" fn ferro_type_progress_ring() -> i64 {
-    entry::<::ferroui_controls::ProgressRing>(311, units!())
+    entry::<::ferroui_controls::ProgressRing>(307, units!())
 }
 
-/// Registers `ProgressRingAutomationPeer` (without a constructor) and returns its type ID, 312.
+/// Registers `ProgressRingAutomationPeer` (without a constructor) and returns its type ID, 308.
 #[no_mangle]
 pub extern "C" fn ferro_type_progress_ring_automation_peer() -> i64 {
-    entry_static::<::ferroui_controls::automation::peers::ProgressRingAutomationPeer>(312, units!())
+    entry_static::<::ferroui_controls::automation::peers::ProgressRingAutomationPeer>(308, units!())
 }
 
-/// Registers `ProgressRingTemplateSettings` (with its default constructor) and returns its type ID, 313.
+/// Registers `ProgressRingTemplateSettings` (with its default constructor) and returns its type ID, 309.
 #[no_mangle]
 pub extern "C" fn ferro_type_progress_ring_template_settings() -> i64 {
-    entry::<::ferroui_controls::primitives::ProgressRingTemplateSettings>(313, units!())
+    entry::<::ferroui_controls::primitives::ProgressRingTemplateSettings>(309, units!())
 }
 
-/// Registers `PullGestureRecognizer` (with its default constructor) and returns its type ID, 314.
+/// Registers `PullGestureRecognizer` (with its default constructor) and returns its type ID, 310.
 #[no_mangle]
 pub extern "C" fn ferro_type_pull_gesture_recognizer() -> i64 {
-    entry::<::ferroui_base::input::gesture_recognizers::PullGestureRecognizer>(314, units!())
+    entry::<::ferroui_base::input::gesture_recognizers::PullGestureRecognizer>(310, units!())
 }
 
-/// Registers `QuadraticBezierSegment` (with its default constructor) and returns its type ID, 315.
+/// Registers `QuadraticBezierSegment` (with its default constructor) and returns its type ID, 311.
 #[no_mangle]
 pub extern "C" fn ferro_type_quadratic_bezier_segment() -> i64 {
-    entry::<::ferroui_base::media::QuadraticBezierSegment>(315, units!())
+    entry::<::ferroui_base::media::QuadraticBezierSegment>(311, units!())
 }
 
-/// Registers `QuadraticEase` (with its default constructor) and returns its type ID, 316.
+/// Registers `QuadraticEase` (with its default constructor) and returns its type ID, 312.
 #[no_mangle]
 pub extern "C" fn ferro_type_quadratic_ease() -> i64 {
-    entry::<::ferroui_controls::animation::QuadraticEase>(316, units!())
+    entry::<::ferroui_controls::animation::QuadraticEase>(312, units!())
 }
 
-/// Registers `QuarticEase` (with its default constructor) and returns its type ID, 317.
+/// Registers `QuarticEase` (with its default constructor) and returns its type ID, 313.
 #[no_mangle]
 pub extern "C" fn ferro_type_quartic_ease() -> i64 {
-    entry::<::ferroui_controls::animation::QuarticEase>(317, units!())
+    entry::<::ferroui_controls::animation::QuarticEase>(313, units!())
 }
 
-/// Registers `QuinticEase` (with its default constructor) and returns its type ID, 318.
+/// Registers `QuinticEase` (with its default constructor) and returns its type ID, 314.
 #[no_mangle]
 pub extern "C" fn ferro_type_quintic_ease() -> i64 {
-    entry::<::ferroui_controls::animation::QuinticEase>(318, units!())
+    entry::<::ferroui_controls::animation::QuinticEase>(314, units!())
 }
 
-/// Registers `RadialGradientBrush` (with its default constructor) and returns its type ID, 319.
+/// Registers `RadialGradientBrush` (with its default constructor) and returns its type ID, 315.
 #[no_mangle]
 pub extern "C" fn ferro_type_radial_gradient_brush() -> i64 {
-    entry::<::ferroui_base::media::RadialGradientBrush>(319, units!())
+    entry::<::ferroui_base::media::RadialGradientBrush>(315, units!())
 }
 
-/// Registers `RadioButton` (with its default constructor) and returns its type ID, 320.
+/// Registers `RadioButton` (with its default constructor) and returns its type ID, 316.
 #[no_mangle]
 pub extern "C" fn ferro_type_radio_button() -> i64 {
-    entry::<::ferroui_controls::RadioButton>(320, units!(THEME_UNIT_11, THEME_UNIT_56))
+    entry::<::ferroui_controls::RadioButton>(316, units!(THEME_UNIT_11, THEME_UNIT_59))
 }
 
-/// Registers `RadioButtonAutomationPeer` (without a constructor) and returns its type ID, 321.
+/// Registers `RadioButtonAutomationPeer` (without a constructor) and returns its type ID, 317.
 #[no_mangle]
 pub extern "C" fn ferro_type_radio_button_automation_peer() -> i64 {
-    entry_static::<::ferroui_controls::automation::peers::RadioButtonAutomationPeer>(321, units!())
+    entry_static::<::ferroui_controls::automation::peers::RadioButtonAutomationPeer>(317, units!())
 }
 
-/// Registers `RadioButtons` (with its default constructor) and returns its type ID, 322.
+/// Registers `RadioButtons` (with its default constructor) and returns its type ID, 318.
 #[no_mangle]
 pub extern "C" fn ferro_type_radio_buttons() -> i64 {
-    entry::<::ferroui_controls::RadioButtons>(322, units!(THEME_UNIT_11, THEME_UNIT_27, THEME_UNIT_56))
+    entry::<::ferroui_controls::RadioButtons>(318, units!(THEME_UNIT_11, THEME_UNIT_27, THEME_UNIT_59))
 }
 
-/// Registers `RadioButtonsAutomationPeer` (without a constructor) and returns its type ID, 323.
+/// Registers `RadioButtonsAutomationPeer` (without a constructor) and returns its type ID, 319.
 #[no_mangle]
 pub extern "C" fn ferro_type_radio_buttons_automation_peer() -> i64 {
-    entry_static::<::ferroui_controls::automation::peers::RadioButtonsAutomationPeer>(323, units!())
+    entry_static::<::ferroui_controls::automation::peers::RadioButtonsAutomationPeer>(319, units!())
 }
 
-/// Registers `RadioButtonsPanel` (with its default constructor) and returns its type ID, 324.
+/// Registers `RadioButtonsPanel` (with its default constructor) and returns its type ID, 320.
 #[no_mangle]
 pub extern "C" fn ferro_type_radio_buttons_panel() -> i64 {
-    entry::<::ferroui_controls::primitives::RadioButtonsPanel>(324, units!())
+    entry::<::ferroui_controls::primitives::RadioButtonsPanel>(320, units!())
 }
 
-/// Registers `RangeBase` (without a constructor) and returns its type ID, 325.
+/// Registers `RangeBase` (without a constructor) and returns its type ID, 321.
 #[no_mangle]
 pub extern "C" fn ferro_type_range_base() -> i64 {
-    entry_static::<::ferroui_controls::primitives::RangeBase>(325, units!())
+    entry_static::<::ferroui_controls::primitives::RangeBase>(321, units!())
 }
 
-/// Registers `RangeBaseAutomationPeer` (without a constructor) and returns its type ID, 326.
+/// Registers `RangeBaseAutomationPeer` (without a constructor) and returns its type ID, 322.
 #[no_mangle]
 pub extern "C" fn ferro_type_range_base_automation_peer() -> i64 {
-    entry_static::<::ferroui_controls::automation::peers::RangeBaseAutomationPeer>(326, units!())
+    entry_static::<::ferroui_controls::automation::peers::RangeBaseAutomationPeer>(322, units!())
 }
 
-/// Registers `RatingControl` (with its default constructor) and returns its type ID, 327.
+/// Registers `RatingControl` (with its default constructor) and returns its type ID, 323.
 #[no_mangle]
 pub extern "C" fn ferro_type_rating_control() -> i64 {
-    entry::<::ferroui_controls::RatingControl>(327, units!())
+    entry::<::ferroui_controls::RatingControl>(323, units!())
 }
 
-/// Registers `RatingControlAutomationPeer` (without a constructor) and returns its type ID, 328.
+/// Registers `RatingControlAutomationPeer` (without a constructor) and returns its type ID, 324.
 #[no_mangle]
 pub extern "C" fn ferro_type_rating_control_automation_peer() -> i64 {
-    entry_static::<::ferroui_controls::automation::peers::RatingControlAutomationPeer>(328, units!())
+    entry_static::<::ferroui_controls::automation::peers::RatingControlAutomationPeer>(324, units!())
 }
 
-/// Registers `RatingItemFontInfo` (with its default constructor) and returns its type ID, 329.
+/// Registers `RatingItemFontInfo` (with its default constructor) and returns its type ID, 325.
 #[no_mangle]
 pub extern "C" fn ferro_type_rating_item_font_info() -> i64 {
-    entry::<::ferroui_controls::RatingItemFontInfo>(329, units!())
+    entry::<::ferroui_controls::RatingItemFontInfo>(325, units!())
 }
 
-/// Registers `RatingItemImageInfo` (with its default constructor) and returns its type ID, 330.
+/// Registers `RatingItemImageInfo` (with its default constructor) and returns its type ID, 326.
 #[no_mangle]
 pub extern "C" fn ferro_type_rating_item_image_info() -> i64 {
-    entry::<::ferroui_controls::RatingItemImageInfo>(330, units!())
+    entry::<::ferroui_controls::RatingItemImageInfo>(326, units!())
 }
 
-/// Registers `RatingItemInfo` (with its default constructor) and returns its type ID, 331.
+/// Registers `RatingItemInfo` (with its default constructor) and returns its type ID, 327.
 #[no_mangle]
 pub extern "C" fn ferro_type_rating_item_info() -> i64 {
-    entry::<::ferroui_controls::RatingItemInfo>(331, units!())
+    entry::<::ferroui_controls::RatingItemInfo>(327, units!())
 }
 
-/// Registers `Rectangle` (with its default constructor) and returns its type ID, 332.
+/// Registers `Rectangle` (with its default constructor) and returns its type ID, 328.
 #[no_mangle]
 pub extern "C" fn ferro_type_rectangle() -> i64 {
-    entry::<::ferroui_controls::shapes::Rectangle>(332, units!())
+    entry::<::ferroui_controls::shapes::Rectangle>(328, units!())
 }
 
-/// Registers `RectangleGeometry` (with its default constructor) and returns its type ID, 333.
+/// Registers `RectangleGeometry` (with its default constructor) and returns its type ID, 329.
 #[no_mangle]
 pub extern "C" fn ferro_type_rectangle_geometry() -> i64 {
-    entry::<::ferroui_base::media::RectangleGeometry>(333, units!())
+    entry::<::ferroui_base::media::RectangleGeometry>(329, units!())
 }
 
-/// Registers `RefreshContainer` (with its default constructor) and returns its type ID, 334.
+/// Registers `RefreshContainer` (with its default constructor) and returns its type ID, 330.
 #[no_mangle]
 pub extern "C" fn ferro_type_refresh_container() -> i64 {
-    entry::<::ferroui_controls::RefreshContainer>(334, units!(THEME_UNIT_75))
+    entry::<::ferroui_controls::RefreshContainer>(330, units!(THEME_UNIT_78))
 }
 
-/// Registers `RefreshVisualizer` (with its default constructor) and returns its type ID, 336.
+/// Registers `RefreshVisualizer` (with its default constructor) and returns its type ID, 332.
 #[no_mangle]
 pub extern "C" fn ferro_type_refresh_visualizer() -> i64 {
-    entry::<::ferroui_controls::RefreshVisualizer>(336, units!())
+    entry::<::ferroui_controls::RefreshVisualizer>(332, units!())
 }
 
-/// Registers `RelativePanel` (with its default constructor) and returns its type ID, 337.
+/// Registers `RelativePanel` (with its default constructor) and returns its type ID, 333.
 #[no_mangle]
 pub extern "C" fn ferro_type_relative_panel() -> i64 {
-    entry::<::ferroui_controls::RelativePanel>(337, units!())
+    entry::<::ferroui_controls::RelativePanel>(333, units!())
 }
 
-/// Registers `RepeatButton` (with its default constructor) and returns its type ID, 339.
+/// Registers `RepeatButton` (with its default constructor) and returns its type ID, 335.
 #[no_mangle]
 pub extern "C" fn ferro_type_repeat_button() -> i64 {
-    entry::<::ferroui_controls::RepeatButton>(339, units!(THEME_UNIT_41))
+    entry::<::ferroui_controls::RepeatButton>(335, units!(THEME_UNIT_44))
 }
 
-/// Registers `ResourceDictionary` (with its default constructor) and returns its type ID, 341.
+/// Registers `ResourceDictionary` (with its default constructor) and returns its type ID, 337.
 #[no_mangle]
 pub extern "C" fn ferro_type_resource_dictionary() -> i64 {
-    entry::<::ferroui_base::controls::ResourceDictionary>(341, units!())
+    entry::<::ferroui_base::controls::ResourceDictionary>(337, units!())
 }
 
-/// Registers `ResourceProvider` (without a constructor) and returns its type ID, 342.
+/// Registers `ResourceProvider` (without a constructor) and returns its type ID, 338.
 #[no_mangle]
 pub extern "C" fn ferro_type_resource_provider() -> i64 {
-    entry_static::<::ferroui_base::controls::ResourceProvider>(342, units!())
+    entry_static::<::ferroui_base::controls::ResourceProvider>(338, units!())
 }
 
-/// Registers `RevealBackgroundBrush` (with its default constructor) and returns its type ID, 343.
+/// Registers `RevealBackgroundBrush` (with its default constructor) and returns its type ID, 339.
 #[no_mangle]
 pub extern "C" fn ferro_type_reveal_background_brush() -> i64 {
-    entry::<::ferroui_controls::media::RevealBackgroundBrush>(343, units!())
+    entry::<::ferroui_controls::media::RevealBackgroundBrush>(339, units!())
 }
 
-/// Registers `RevealBorderBrush` (with its default constructor) and returns its type ID, 344.
+/// Registers `RevealBorderBrush` (with its default constructor) and returns its type ID, 340.
 #[no_mangle]
 pub extern "C" fn ferro_type_reveal_border_brush() -> i64 {
-    entry::<::ferroui_controls::media::RevealBorderBrush>(344, units!())
+    entry::<::ferroui_controls::media::RevealBorderBrush>(340, units!())
 }
 
-/// Registers `RevealBorderLight` (with its default constructor) and returns its type ID, 345.
+/// Registers `RevealBorderLight` (with its default constructor) and returns its type ID, 341.
 #[no_mangle]
 pub extern "C" fn ferro_type_reveal_border_light() -> i64 {
-    entry::<::ferroui_controls::media::RevealBorderLight>(345, units!())
+    entry::<::ferroui_controls::media::RevealBorderLight>(341, units!())
 }
 
-/// Registers `RevealBrush` (without a constructor) and returns its type ID, 346.
+/// Registers `RevealBrush` (without a constructor) and returns its type ID, 342.
 #[no_mangle]
 pub extern "C" fn ferro_type_reveal_brush() -> i64 {
-    entry_static::<::ferroui_controls::media::RevealBrush>(346, units!())
+    entry_static::<::ferroui_controls::media::RevealBrush>(342, units!())
 }
 
-/// Registers `RevealHoverLight` (with its default constructor) and returns its type ID, 347.
+/// Registers `RevealHoverLight` (with its default constructor) and returns its type ID, 343.
 #[no_mangle]
 pub extern "C" fn ferro_type_reveal_hover_light() -> i64 {
-    entry::<::ferroui_controls::media::RevealHoverLight>(347, units!())
+    entry::<::ferroui_controls::media::RevealHoverLight>(343, units!())
 }
 
-/// Registers `ReversibleStackPanel` (with its default constructor) and returns its type ID, 348.
+/// Registers `ReversibleStackPanel` (with its default constructor) and returns its type ID, 344.
 #[no_mangle]
 pub extern "C" fn ferro_type_reversible_stack_panel() -> i64 {
-    entry::<::ferroui_controls::ReversibleStackPanel>(348, units!())
+    entry::<::ferroui_controls::ReversibleStackPanel>(344, units!())
 }
 
-/// Registers `RichEditBox` (with its default constructor) and returns its type ID, 349.
+/// Registers `RichEditBox` (with its default constructor) and returns its type ID, 345.
 #[no_mangle]
 pub extern "C" fn ferro_type_rich_edit_box() -> i64 {
-    entry::<::ferroui_controls::RichEditBox>(349, units!())
+    entry::<::ferroui_controls::RichEditBox>(345, units!())
 }
 
-/// Registers `RichEditBoxAutomationPeer` (without a constructor) and returns its type ID, 350.
+/// Registers `RichEditBoxAutomationPeer` (without a constructor) and returns its type ID, 346.
 #[no_mangle]
 pub extern "C" fn ferro_type_rich_edit_box_automation_peer() -> i64 {
-    entry_static::<::ferroui_controls::automation::peers::RichEditBoxAutomationPeer>(350, units!())
+    entry_static::<::ferroui_controls::automation::peers::RichEditBoxAutomationPeer>(346, units!())
 }
 
-/// Registers `RichEditBoxTextPresenter` (with its default constructor) and returns its type ID, 351.
+/// Registers `RichEditBoxTextPresenter` (with its default constructor) and returns its type ID, 347.
 #[no_mangle]
 pub extern "C" fn ferro_type_rich_edit_box_text_presenter() -> i64 {
-    entry::<::ferroui_controls::RichEditBoxTextPresenter>(351, units!())
+    entry::<::ferroui_controls::RichEditBoxTextPresenter>(347, units!())
 }
 
-/// Registers `RichEditBoxTextPresenterAutomationPeer` (without a constructor) and returns its type ID, 352.
+/// Registers `RichEditBoxTextPresenterAutomationPeer` (without a constructor) and returns its type ID, 348.
 #[no_mangle]
 pub extern "C" fn ferro_type_rich_edit_box_text_presenter_automation_peer() -> i64 {
-    entry_static::<::ferroui_controls::automation::peers::RichEditBoxTextPresenterAutomationPeer>(352, units!())
+    entry_static::<::ferroui_controls::automation::peers::RichEditBoxTextPresenterAutomationPeer>(348, units!())
 }
 
-/// Registers `RichTextBlock` (with its default constructor) and returns its type ID, 353.
+/// Registers `RichTextBlock` (with its default constructor) and returns its type ID, 349.
 #[no_mangle]
 pub extern "C" fn ferro_type_rich_text_block() -> i64 {
-    entry::<::ferroui_controls::RichTextBlock>(353, units!())
+    entry::<::ferroui_controls::RichTextBlock>(349, units!())
 }
 
-/// Registers `RichTextBlockAutomationPeer` (without a constructor) and returns its type ID, 354.
+/// Registers `RichTextBlockAutomationPeer` (without a constructor) and returns its type ID, 350.
 #[no_mangle]
 pub extern "C" fn ferro_type_rich_text_block_automation_peer() -> i64 {
-    entry_static::<::ferroui_controls::automation::peers::RichTextBlockAutomationPeer>(354, units!())
+    entry_static::<::ferroui_controls::automation::peers::RichTextBlockAutomationPeer>(350, units!())
 }
 
-/// Registers `RichTextBlockOverflow` (with its default constructor) and returns its type ID, 355.
+/// Registers `RichTextBlockOverflow` (with its default constructor) and returns its type ID, 351.
 #[no_mangle]
 pub extern "C" fn ferro_type_rich_text_block_overflow() -> i64 {
-    entry::<::ferroui_controls::RichTextBlockOverflow>(355, units!())
+    entry::<::ferroui_controls::RichTextBlockOverflow>(351, units!())
 }
 
-/// Registers `Rotate3DTransform` (with its default constructor) and returns its type ID, 356.
+/// Registers `Rotate3DTransform` (with its default constructor) and returns its type ID, 352.
 #[no_mangle]
 pub extern "C" fn ferro_type_rotate3_d_transform() -> i64 {
-    entry::<::ferroui_base::media::Rotate3DTransform>(356, units!())
+    entry::<::ferroui_base::media::Rotate3DTransform>(352, units!())
 }
 
-/// Registers `RotateTransform` (with its default constructor) and returns its type ID, 357.
+/// Registers `RotateTransform` (with its default constructor) and returns its type ID, 353.
 #[no_mangle]
 pub extern "C" fn ferro_type_rotate_transform() -> i64 {
-    entry::<::ferroui_base::media::RotateTransform>(357, units!())
+    entry::<::ferroui_base::media::RotateTransform>(353, units!())
 }
 
-/// Registers `RowDefinition` (with its default constructor) and returns its type ID, 358.
+/// Registers `RowDefinition` (with its default constructor) and returns its type ID, 354.
 #[no_mangle]
 pub extern "C" fn ferro_type_row_definition() -> i64 {
-    entry::<::ferroui_controls::RowDefinition>(358, units!())
+    entry::<::ferroui_controls::RowDefinition>(354, units!())
 }
 
-/// Registers `Run` (with its default constructor) and returns its type ID, 359.
+/// Registers `Run` (with its default constructor) and returns its type ID, 355.
 #[no_mangle]
 pub extern "C" fn ferro_type_run() -> i64 {
-    entry::<::ferroui_controls::documents::Run>(359, units!())
+    entry::<::ferroui_controls::documents::Run>(355, units!())
 }
 
-/// Registers `ScaleTransform` (with its default constructor) and returns its type ID, 361.
+/// Registers `ScaleTransform` (with its default constructor) and returns its type ID, 357.
 #[no_mangle]
 pub extern "C" fn ferro_type_scale_transform() -> i64 {
-    entry::<::ferroui_base::media::ScaleTransform>(361, units!())
+    entry::<::ferroui_base::media::ScaleTransform>(357, units!())
 }
 
-/// Registers `ScrollBar` (with its default constructor) and returns its type ID, 362.
+/// Registers `ScrollBar` (with its default constructor) and returns its type ID, 358.
 #[no_mangle]
 pub extern "C" fn ferro_type_scroll_bar() -> i64 {
-    entry::<::ferroui_controls::primitives::ScrollBar>(362, units!(THEME_UNIT_3, THEME_UNIT_22, THEME_UNIT_27, THEME_UNIT_31, THEME_UNIT_32, THEME_UNIT_33, THEME_UNIT_34, THEME_UNIT_37, THEME_UNIT_38, THEME_UNIT_41, THEME_UNIT_42, THEME_UNIT_43, THEME_UNIT_44, THEME_UNIT_56, THEME_UNIT_66))
+    entry::<::ferroui_controls::primitives::ScrollBar>(358, units!(THEME_UNIT_3, THEME_UNIT_22, THEME_UNIT_27, THEME_UNIT_31, THEME_UNIT_32, THEME_UNIT_33, THEME_UNIT_34, THEME_UNIT_37, THEME_UNIT_38, THEME_UNIT_44, THEME_UNIT_45, THEME_UNIT_46, THEME_UNIT_47, THEME_UNIT_59, THEME_UNIT_69))
 }
 
-/// Registers `ScrollBarAutomationPeer` (without a constructor) and returns its type ID, 363.
+/// Registers `ScrollBarAutomationPeer` (without a constructor) and returns its type ID, 359.
 #[no_mangle]
 pub extern "C" fn ferro_type_scroll_bar_automation_peer() -> i64 {
-    entry_static::<::ferroui_controls::automation::peers::ScrollBarAutomationPeer>(363, units!())
+    entry_static::<::ferroui_controls::automation::peers::ScrollBarAutomationPeer>(359, units!())
 }
 
-/// Registers `ScrollContentPresenter` (with its default constructor) and returns its type ID, 364.
+/// Registers `ScrollContentPresenter` (with its default constructor) and returns its type ID, 360.
 #[no_mangle]
 pub extern "C" fn ferro_type_scroll_content_presenter() -> i64 {
-    entry::<::ferroui_controls::presenters::ScrollContentPresenter>(364, units!())
+    entry::<::ferroui_controls::presenters::ScrollContentPresenter>(360, units!())
 }
 
-/// Registers `ScrollGestureRecognizer` (with its default constructor) and returns its type ID, 365.
+/// Registers `ScrollGestureRecognizer` (with its default constructor) and returns its type ID, 361.
 #[no_mangle]
 pub extern "C" fn ferro_type_scroll_gesture_recognizer() -> i64 {
-    entry::<::ferroui_base::input::gesture_recognizers::ScrollGestureRecognizer>(365, units!())
+    entry::<::ferroui_base::input::gesture_recognizers::ScrollGestureRecognizer>(361, units!())
 }
 
-/// Registers `ScrollViewer` (with its default constructor) and returns its type ID, 366.
+/// Registers `ScrollViewer` (with its default constructor) and returns its type ID, 362.
 #[no_mangle]
 pub extern "C" fn ferro_type_scroll_viewer() -> i64 {
-    entry::<::ferroui_controls::ScrollViewer>(366, units!(THEME_UNIT_3, THEME_UNIT_22, THEME_UNIT_27, THEME_UNIT_31, THEME_UNIT_32, THEME_UNIT_33, THEME_UNIT_34, THEME_UNIT_37, THEME_UNIT_38, THEME_UNIT_41, THEME_UNIT_42, THEME_UNIT_43, THEME_UNIT_44, THEME_UNIT_56, THEME_UNIT_66))
+    entry::<::ferroui_controls::ScrollViewer>(362, units!(THEME_UNIT_3, THEME_UNIT_22, THEME_UNIT_27, THEME_UNIT_31, THEME_UNIT_32, THEME_UNIT_33, THEME_UNIT_34, THEME_UNIT_37, THEME_UNIT_38, THEME_UNIT_44, THEME_UNIT_45, THEME_UNIT_46, THEME_UNIT_47, THEME_UNIT_59, THEME_UNIT_69))
 }
 
-/// Registers `ScrollViewerAutomationPeer` (without a constructor) and returns its type ID, 367.
+/// Registers `ScrollViewerAutomationPeer` (without a constructor) and returns its type ID, 363.
 #[no_mangle]
 pub extern "C" fn ferro_type_scroll_viewer_automation_peer() -> i64 {
-    entry_static::<::ferroui_controls::automation::peers::ScrollViewerAutomationPeer>(367, units!())
+    entry_static::<::ferroui_controls::automation::peers::ScrollViewerAutomationPeer>(363, units!())
 }
 
-/// Registers `Sector` (with its default constructor) and returns its type ID, 369.
+/// Registers `Sector` (with its default constructor) and returns its type ID, 365.
 #[no_mangle]
 pub extern "C" fn ferro_type_sector() -> i64 {
-    entry::<::ferroui_controls::shapes::Sector>(369, units!())
+    entry::<::ferroui_controls::shapes::Sector>(365, units!())
 }
 
-/// Registers `SelectableTextBlock` (with its default constructor) and returns its type ID, 370.
+/// Registers `SelectableTextBlock` (with its default constructor) and returns its type ID, 366.
 #[no_mangle]
 pub extern "C" fn ferro_type_selectable_text_block() -> i64 {
-    entry::<::ferroui_controls::SelectableTextBlock>(370, units!(THEME_UNIT_3, THEME_UNIT_22, THEME_UNIT_27, THEME_UNIT_31, THEME_UNIT_32, THEME_UNIT_33, THEME_UNIT_34, THEME_UNIT_37, THEME_UNIT_38, THEME_UNIT_41, THEME_UNIT_42, THEME_UNIT_43, THEME_UNIT_44, THEME_UNIT_56, THEME_UNIT_66, THEME_UNIT_74))
+    entry::<::ferroui_controls::SelectableTextBlock>(366, units!(THEME_UNIT_3, THEME_UNIT_22, THEME_UNIT_27, THEME_UNIT_31, THEME_UNIT_32, THEME_UNIT_33, THEME_UNIT_34, THEME_UNIT_37, THEME_UNIT_38, THEME_UNIT_44, THEME_UNIT_45, THEME_UNIT_46, THEME_UNIT_47, THEME_UNIT_59, THEME_UNIT_69, THEME_UNIT_77))
 }
 
-/// Registers `SelectingItemsControl` (with its default constructor) and returns its type ID, 371.
+/// Registers `SelectingItemsControl` (with its default constructor) and returns its type ID, 367.
 #[no_mangle]
 pub extern "C" fn ferro_type_selecting_items_control() -> i64 {
-    entry::<::ferroui_controls::primitives::SelectingItemsControl>(371, units!(THEME_UNIT_27))
+    entry::<::ferroui_controls::primitives::SelectingItemsControl>(367, units!(THEME_UNIT_27))
 }
 
-/// Registers `SelectingItemsControlAutomationPeer` (without a constructor) and returns its type ID, 372.
+/// Registers `SelectingItemsControlAutomationPeer` (without a constructor) and returns its type ID, 368.
 #[no_mangle]
 pub extern "C" fn ferro_type_selecting_items_control_automation_peer() -> i64 {
-    entry_static::<::ferroui_controls::automation::peers::SelectingItemsControlAutomationPeer>(372, units!())
+    entry_static::<::ferroui_controls::automation::peers::SelectingItemsControlAutomationPeer>(368, units!())
 }
 
-/// Registers `SelectingMultiPage` (without a constructor) and returns its type ID, 373.
+/// Registers `SelectingMultiPage` (without a constructor) and returns its type ID, 369.
 #[no_mangle]
 pub extern "C" fn ferro_type_selecting_multi_page() -> i64 {
-    entry_static::<::ferroui_controls::SelectingMultiPage>(373, units!())
+    entry_static::<::ferroui_controls::SelectingMultiPage>(369, units!())
 }
 
-/// Registers `SelectionIndicator` (with its default constructor) and returns its type ID, 374.
+/// Registers `SelectionIndicator` (with its default constructor) and returns its type ID, 370.
 #[no_mangle]
 pub extern "C" fn ferro_type_selection_indicator() -> i64 {
-    entry::<::ferroui_controls::SelectionIndicator>(374, units!())
+    entry::<::ferroui_controls::SelectionIndicator>(370, units!())
 }
 
-/// Registers `Separator` (with its default constructor) and returns its type ID, 375.
+/// Registers `SelectorBar` (with its default constructor) and returns its type ID, 371.
+#[no_mangle]
+pub extern "C" fn ferro_type_selector_bar() -> i64 {
+    entry::<::ferroui_controls::SelectorBar>(371, units!(THEME_UNIT_27, THEME_UNIT_30, THEME_UNIT_56, THEME_UNIT_57))
+}
+
+/// Registers `SelectorBarItem` (with its default constructor) and returns its type ID, 372.
+#[no_mangle]
+pub extern "C" fn ferro_type_selector_bar_item() -> i64 {
+    entry::<::ferroui_controls::SelectorBarItem>(372, units!(THEME_UNIT_27, THEME_UNIT_30, THEME_UNIT_56, THEME_UNIT_57))
+}
+
+/// Registers `Separator` (with its default constructor) and returns its type ID, 373.
 #[no_mangle]
 pub extern "C" fn ferro_type_separator() -> i64 {
-    entry::<::ferroui_controls::Separator>(375, units!(THEME_UNIT_44))
+    entry::<::ferroui_controls::Separator>(373, units!(THEME_UNIT_47))
 }
 
-/// Registers `Shadow` (without a constructor) and returns its type ID, 376.
+/// Registers `Shadow` (without a constructor) and returns its type ID, 374.
 #[no_mangle]
 pub extern "C" fn ferro_type_shadow() -> i64 {
-    entry_static::<::ferroui_base::media::Shadow>(376, units!())
+    entry_static::<::ferroui_base::media::Shadow>(374, units!())
 }
 
-/// Registers `Shape` (without a constructor) and returns its type ID, 377.
+/// Registers `Shape` (without a constructor) and returns its type ID, 375.
 #[no_mangle]
 pub extern "C" fn ferro_type_shape() -> i64 {
-    entry_static::<::ferroui_controls::shapes::Shape>(377, units!())
+    entry_static::<::ferroui_controls::shapes::Shape>(375, units!())
 }
 
-/// Registers `SineEase` (with its default constructor) and returns its type ID, 378.
+/// Registers `SineEase` (with its default constructor) and returns its type ID, 376.
 #[no_mangle]
 pub extern "C" fn ferro_type_sine_ease() -> i64 {
-    entry::<::ferroui_controls::animation::SineEase>(378, units!())
+    entry::<::ferroui_controls::animation::SineEase>(376, units!())
 }
 
-/// Registers `SkewTransform` (with its default constructor) and returns its type ID, 379.
+/// Registers `SkewTransform` (with its default constructor) and returns its type ID, 377.
 #[no_mangle]
 pub extern "C" fn ferro_type_skew_transform() -> i64 {
-    entry::<::ferroui_base::media::SkewTransform>(379, units!())
+    entry::<::ferroui_base::media::SkewTransform>(377, units!())
 }
 
-/// Registers `Slider` (with its default constructor) and returns its type ID, 380.
+/// Registers `Slider` (with its default constructor) and returns its type ID, 378.
 #[no_mangle]
 pub extern "C" fn ferro_type_slider() -> i64 {
-    entry::<::ferroui_controls::Slider>(380, units!(THEME_UNIT_27, THEME_UNIT_37, THEME_UNIT_38, THEME_UNIT_41, THEME_UNIT_58, THEME_UNIT_67, THEME_UNIT_72))
+    entry::<::ferroui_controls::Slider>(378, units!(THEME_UNIT_27, THEME_UNIT_37, THEME_UNIT_38, THEME_UNIT_44, THEME_UNIT_61, THEME_UNIT_70, THEME_UNIT_75))
 }
 
-/// Registers `SliderAutomationPeer` (without a constructor) and returns its type ID, 381.
+/// Registers `SliderAutomationPeer` (without a constructor) and returns its type ID, 379.
 #[no_mangle]
 pub extern "C" fn ferro_type_slider_automation_peer() -> i64 {
-    entry_static::<::ferroui_controls::automation::peers::SliderAutomationPeer>(381, units!())
+    entry_static::<::ferroui_controls::automation::peers::SliderAutomationPeer>(379, units!())
 }
 
-/// Registers `SolidColorBrush` (with its default constructor) and returns its type ID, 382.
+/// Registers `SolidColorBrush` (with its default constructor) and returns its type ID, 380.
 #[no_mangle]
 pub extern "C" fn ferro_type_solid_color_brush() -> i64 {
-    entry::<::ferroui_base::media::SolidColorBrush>(382, units!())
+    entry::<::ferroui_base::media::SolidColorBrush>(380, units!())
 }
 
-/// Registers `Span` (with its default constructor) and returns its type ID, 383.
+/// Registers `Span` (with its default constructor) and returns its type ID, 381.
 #[no_mangle]
 pub extern "C" fn ferro_type_span() -> i64 {
-    entry::<::ferroui_controls::documents::Span>(383, units!())
+    entry::<::ferroui_controls::documents::Span>(381, units!())
 }
 
-/// Registers `Spinner` (without a constructor) and returns its type ID, 384.
+/// Registers `Spinner` (without a constructor) and returns its type ID, 382.
 #[no_mangle]
 pub extern "C" fn ferro_type_spinner() -> i64 {
-    entry_static::<::ferroui_controls::Spinner>(384, units!())
+    entry_static::<::ferroui_controls::Spinner>(382, units!())
 }
 
-/// Registers `SplineColorKeyFrame` (with its default constructor) and returns its type ID, 385.
+/// Registers `SplineColorKeyFrame` (with its default constructor) and returns its type ID, 383.
 #[no_mangle]
 pub extern "C" fn ferro_type_spline_color_key_frame() -> i64 {
-    entry::<::ferroui_controls::animation::SplineColorKeyFrame>(385, units!())
+    entry::<::ferroui_controls::animation::SplineColorKeyFrame>(383, units!())
 }
 
-/// Registers `SplineDoubleKeyFrame` (with its default constructor) and returns its type ID, 386.
+/// Registers `SplineDoubleKeyFrame` (with its default constructor) and returns its type ID, 384.
 #[no_mangle]
 pub extern "C" fn ferro_type_spline_double_key_frame() -> i64 {
-    entry::<::ferroui_controls::animation::SplineDoubleKeyFrame>(386, units!())
+    entry::<::ferroui_controls::animation::SplineDoubleKeyFrame>(384, units!())
 }
 
-/// Registers `SplinePointKeyFrame` (with its default constructor) and returns its type ID, 387.
+/// Registers `SplinePointKeyFrame` (with its default constructor) and returns its type ID, 385.
 #[no_mangle]
 pub extern "C" fn ferro_type_spline_point_key_frame() -> i64 {
-    entry::<::ferroui_controls::animation::SplinePointKeyFrame>(387, units!())
+    entry::<::ferroui_controls::animation::SplinePointKeyFrame>(385, units!())
 }
 
-/// Registers `SplitButton` (with its default constructor) and returns its type ID, 388.
+/// Registers `SplitButton` (with its default constructor) and returns its type ID, 386.
 #[no_mangle]
 pub extern "C" fn ferro_type_split_button() -> i64 {
-    entry::<::ferroui_controls::SplitButton>(388, units!(THEME_UNIT_45))
+    entry::<::ferroui_controls::SplitButton>(386, units!(THEME_UNIT_48))
 }
 
-/// Registers `SplitButtonAutomationPeer` (without a constructor) and returns its type ID, 389.
+/// Registers `SplitButtonAutomationPeer` (without a constructor) and returns its type ID, 387.
 #[no_mangle]
 pub extern "C" fn ferro_type_split_button_automation_peer() -> i64 {
-    entry_static::<::ferroui_controls::automation::peers::SplitButtonAutomationPeer>(389, units!())
+    entry_static::<::ferroui_controls::automation::peers::SplitButtonAutomationPeer>(387, units!())
 }
 
-/// Registers `SplitView` (with its default constructor) and returns its type ID, 390.
+/// Registers `SplitView` (with its default constructor) and returns its type ID, 388.
 #[no_mangle]
 pub extern "C" fn ferro_type_split_view() -> i64 {
-    entry::<::ferroui_controls::SplitView>(390, units!(THEME_UNIT_46))
+    entry::<::ferroui_controls::SplitView>(388, units!(THEME_UNIT_49))
 }
 
-/// Registers `SplitViewTemplateSettings` (without a constructor) and returns its type ID, 391.
+/// Registers `SplitViewTemplateSettings` (without a constructor) and returns its type ID, 389.
 #[no_mangle]
 pub extern "C" fn ferro_type_split_view_template_settings() -> i64 {
-    entry_static::<::ferroui_controls::primitives::SplitViewTemplateSettings>(391, units!())
+    entry_static::<::ferroui_controls::primitives::SplitViewTemplateSettings>(389, units!())
 }
 
-/// Registers `StackPanel` (with its default constructor) and returns its type ID, 392.
+/// Registers `StackPanel` (with its default constructor) and returns its type ID, 390.
 #[no_mangle]
 pub extern "C" fn ferro_type_stack_panel() -> i64 {
-    entry::<::ferroui_controls::StackPanel>(392, units!())
+    entry::<::ferroui_controls::StackPanel>(390, units!())
 }
 
-/// Registers `StateTrigger` (with its default constructor) and returns its type ID, 393.
+/// Registers `StateTrigger` (with its default constructor) and returns its type ID, 391.
 #[no_mangle]
 pub extern "C" fn ferro_type_state_trigger() -> i64 {
-    entry::<::ferroui_controls::StateTrigger>(393, units!())
+    entry::<::ferroui_controls::StateTrigger>(391, units!())
 }
 
-/// Registers `StateTriggerBase` (without a constructor) and returns its type ID, 394.
+/// Registers `StateTriggerBase` (without a constructor) and returns its type ID, 392.
 #[no_mangle]
 pub extern "C" fn ferro_type_state_trigger_base() -> i64 {
-    entry_static::<::ferroui_controls::StateTriggerBase>(394, units!())
+    entry_static::<::ferroui_controls::StateTriggerBase>(392, units!())
 }
 
-/// Registers `Storyboard` (with its default constructor) and returns its type ID, 395.
+/// Registers `Storyboard` (with its default constructor) and returns its type ID, 393.
 #[no_mangle]
 pub extern "C" fn ferro_type_storyboard() -> i64 {
-    entry::<::ferroui_controls::animation::Storyboard>(395, units!())
+    entry::<::ferroui_controls::animation::Storyboard>(393, units!())
 }
 
-/// Registers `StreamGeometry` (with its default constructor) and returns its type ID, 396.
+/// Registers `StreamGeometry` (with its default constructor) and returns its type ID, 394.
 #[no_mangle]
 pub extern "C" fn ferro_type_stream_geometry() -> i64 {
-    entry::<::ferroui_base::media::StreamGeometry>(396, units!())
+    entry::<::ferroui_base::media::StreamGeometry>(394, units!())
 }
 
-/// Registers `Style` (with its default constructor) and returns its type ID, 397.
+/// Registers `Style` (with its default constructor) and returns its type ID, 395.
 #[no_mangle]
 pub extern "C" fn ferro_type_style() -> i64 {
-    entry::<::ferroui_base::styling::Style>(397, units!())
+    entry::<::ferroui_base::styling::Style>(395, units!())
 }
 
-/// Registers `StyleBase` (without a constructor) and returns its type ID, 398.
+/// Registers `StyleBase` (without a constructor) and returns its type ID, 396.
 #[no_mangle]
 pub extern "C" fn ferro_type_style_base() -> i64 {
-    entry_static::<::ferroui_base::styling::StyleBase>(398, units!())
+    entry_static::<::ferroui_base::styling::StyleBase>(396, units!())
 }
 
-/// Registers `StyledElement` (with its default constructor) and returns its type ID, 400.
+/// Registers `StyledElement` (with its default constructor) and returns its type ID, 398.
 #[no_mangle]
 pub extern "C" fn ferro_type_styled_element() -> i64 {
-    entry::<::ferroui_base::StyledElement>(400, units!())
+    entry::<::ferroui_base::StyledElement>(398, units!())
 }
 
-/// Registers `Styles` (with its default constructor) and returns its type ID, 401.
+/// Registers `Styles` (with its default constructor) and returns its type ID, 399.
 #[no_mangle]
 pub extern "C" fn ferro_type_styles() -> i64 {
-    entry::<::ferroui_base::styling::Styles>(401, units!())
+    entry::<::ferroui_base::styling::Styles>(399, units!())
 }
 
-/// Registers `SwipeControl` (with its default constructor) and returns its type ID, 402.
+/// Registers `SwipeControl` (with its default constructor) and returns its type ID, 400.
 #[no_mangle]
 pub extern "C" fn ferro_type_swipe_control() -> i64 {
-    entry::<::ferroui_controls::SwipeControl>(402, units!(THEME_UNIT_5, THEME_UNIT_27, THEME_UNIT_37, THEME_UNIT_38, THEME_UNIT_44, THEME_UNIT_56))
+    entry::<::ferroui_controls::SwipeControl>(400, units!(THEME_UNIT_5, THEME_UNIT_27, THEME_UNIT_37, THEME_UNIT_38, THEME_UNIT_47, THEME_UNIT_59))
 }
 
-/// Registers `SwipeGestureRecognizer` (with its default constructor) and returns its type ID, 403.
+/// Registers `SwipeGestureRecognizer` (with its default constructor) and returns its type ID, 401.
 #[no_mangle]
 pub extern "C" fn ferro_type_swipe_gesture_recognizer() -> i64 {
-    entry::<::ferroui_base::input::gesture_recognizers::SwipeGestureRecognizer>(403, units!())
+    entry::<::ferroui_base::input::gesture_recognizers::SwipeGestureRecognizer>(401, units!())
 }
 
-/// Registers `SwipeItem` (with its default constructor) and returns its type ID, 404.
+/// Registers `SwipeItem` (with its default constructor) and returns its type ID, 402.
 #[no_mangle]
 pub extern "C" fn ferro_type_swipe_item() -> i64 {
-    entry::<::ferroui_controls::SwipeItem>(404, units!())
+    entry::<::ferroui_controls::SwipeItem>(402, units!())
 }
 
-/// Registers `SwipeItems` (with its default constructor) and returns its type ID, 405.
+/// Registers `SwipeItems` (with its default constructor) and returns its type ID, 403.
 #[no_mangle]
 pub extern "C" fn ferro_type_swipe_items() -> i64 {
-    entry::<::ferroui_controls::SwipeItems>(405, units!())
+    entry::<::ferroui_controls::SwipeItems>(403, units!())
 }
 
-/// Registers `SymbolIcon` (with its default constructor) and returns its type ID, 406.
+/// Registers `SymbolIcon` (with its default constructor) and returns its type ID, 404.
 #[no_mangle]
 pub extern "C" fn ferro_type_symbol_icon() -> i64 {
-    entry::<::ferroui_controls::SymbolIcon>(406, units!())
+    entry::<::ferroui_controls::SymbolIcon>(404, units!(THEME_UNIT_40, THEME_UNIT_42))
 }
 
-/// Registers `SymbolIconSource` (with its default constructor) and returns its type ID, 407.
+/// Registers `SymbolIconSource` (with its default constructor) and returns its type ID, 405.
 #[no_mangle]
 pub extern "C" fn ferro_type_symbol_icon_source() -> i64 {
-    entry::<::ferroui_controls::SymbolIconSource>(407, units!())
+    entry::<::ferroui_controls::SymbolIconSource>(405, units!(THEME_UNIT_40, THEME_UNIT_41))
 }
 
-/// Registers `SystemBackdrop` (without a constructor) and returns its type ID, 408.
+/// Registers `SystemBackdrop` (without a constructor) and returns its type ID, 406.
 #[no_mangle]
 pub extern "C" fn ferro_type_system_backdrop() -> i64 {
-    entry_static::<::ferroui_controls::media::SystemBackdrop>(408, units!())
+    entry_static::<::ferroui_controls::media::SystemBackdrop>(406, units!())
 }
 
-/// Registers `TabControl` (with its default constructor) and returns its type ID, 410.
+/// Registers `SystemBackdropElement` (with its default constructor) and returns its type ID, 407.
+#[no_mangle]
+pub extern "C" fn ferro_type_system_backdrop_element() -> i64 {
+    entry::<::ferroui_controls::SystemBackdropElement>(407, units!())
+}
+
+/// Registers `TabControl` (with its default constructor) and returns its type ID, 409.
 #[no_mangle]
 pub extern "C" fn ferro_type_tab_control() -> i64 {
-    entry::<::ferroui_controls::TabControl>(410, units!(THEME_UNIT_27, THEME_UNIT_47, THEME_UNIT_48, THEME_UNIT_76))
+    entry::<::ferroui_controls::TabControl>(409, units!(THEME_UNIT_27, THEME_UNIT_50, THEME_UNIT_51, THEME_UNIT_79))
 }
 
-/// Registers `TabItem` (with its default constructor) and returns its type ID, 411.
+/// Registers `TabItem` (with its default constructor) and returns its type ID, 410.
 #[no_mangle]
 pub extern "C" fn ferro_type_tab_item() -> i64 {
-    entry::<::ferroui_controls::TabItem>(411, units!(THEME_UNIT_48, THEME_UNIT_76))
+    entry::<::ferroui_controls::TabItem>(410, units!(THEME_UNIT_51, THEME_UNIT_79))
 }
 
-/// Registers `TabStrip` (with its default constructor) and returns its type ID, 412.
+/// Registers `TabStrip` (with its default constructor) and returns its type ID, 411.
 #[no_mangle]
 pub extern "C" fn ferro_type_tab_strip() -> i64 {
-    entry::<::ferroui_controls::primitives::TabStrip>(412, units!(THEME_UNIT_27, THEME_UNIT_30, THEME_UNIT_53, THEME_UNIT_54))
+    entry::<::ferroui_controls::primitives::TabStrip>(411, units!(THEME_UNIT_27, THEME_UNIT_30, THEME_UNIT_56, THEME_UNIT_57))
 }
 
-/// Registers `TabStripItem` (with its default constructor) and returns its type ID, 413.
+/// Registers `TabStripItem` (with its default constructor) and returns its type ID, 412.
 #[no_mangle]
 pub extern "C" fn ferro_type_tab_strip_item() -> i64 {
-    entry::<::ferroui_controls::primitives::TabStripItem>(413, units!(THEME_UNIT_30, THEME_UNIT_54))
+    entry::<::ferroui_controls::primitives::TabStripItem>(412, units!(THEME_UNIT_30, THEME_UNIT_57))
 }
 
-/// Registers `TabbedPage` (with its default constructor) and returns its type ID, 414.
+/// Registers `TabView` (with its default constructor) and returns its type ID, 413.
+#[no_mangle]
+pub extern "C" fn ferro_type_tab_view() -> i64 {
+    entry::<::ferroui_controls::TabView>(413, units!())
+}
+
+/// Registers `TabViewAutomationPeer` (without a constructor) and returns its type ID, 414.
+#[no_mangle]
+pub extern "C" fn ferro_type_tab_view_automation_peer() -> i64 {
+    entry_static::<::ferroui_controls::automation::peers::TabViewAutomationPeer>(414, units!())
+}
+
+/// Registers `TabViewItem` (with its default constructor) and returns its type ID, 415.
+#[no_mangle]
+pub extern "C" fn ferro_type_tab_view_item() -> i64 {
+    entry::<::ferroui_controls::TabViewItem>(415, units!(THEME_UNIT_27, THEME_UNIT_30))
+}
+
+/// Registers `TabViewItemAutomationPeer` (without a constructor) and returns its type ID, 416.
+#[no_mangle]
+pub extern "C" fn ferro_type_tab_view_item_automation_peer() -> i64 {
+    entry_static::<::ferroui_controls::automation::peers::TabViewItemAutomationPeer>(416, units!())
+}
+
+/// Registers `TabViewItemTemplateSettings` (with its default constructor) and returns its type ID, 417.
+#[no_mangle]
+pub extern "C" fn ferro_type_tab_view_item_template_settings() -> i64 {
+    entry::<::ferroui_controls::TabViewItemTemplateSettings>(417, units!(THEME_UNIT_27, THEME_UNIT_30))
+}
+
+/// Registers `TabViewListView` (with its default constructor) and returns its type ID, 418.
+#[no_mangle]
+pub extern "C" fn ferro_type_tab_view_list_view() -> i64 {
+    entry::<::ferroui_controls::TabViewListView>(418, units!(THEME_UNIT_27, THEME_UNIT_30))
+}
+
+/// Registers `TabbedPage` (with its default constructor) and returns its type ID, 419.
 #[no_mangle]
 pub extern "C" fn ferro_type_tabbed_page() -> i64 {
-    entry::<::ferroui_controls::TabbedPage>(414, units!(THEME_UNIT_10, THEME_UNIT_27, THEME_UNIT_47, THEME_UNIT_48, THEME_UNIT_76))
+    entry::<::ferroui_controls::TabbedPage>(419, units!(THEME_UNIT_10, THEME_UNIT_27, THEME_UNIT_50, THEME_UNIT_51, THEME_UNIT_79))
 }
 
-/// Registers `TabbedPageAutomationPeer` (without a constructor) and returns its type ID, 415.
+/// Registers `TabbedPageAutomationPeer` (without a constructor) and returns its type ID, 420.
 #[no_mangle]
 pub extern "C" fn ferro_type_tabbed_page_automation_peer() -> i64 {
-    entry_static::<::ferroui_controls::automation::peers::TabbedPageAutomationPeer>(415, units!())
+    entry_static::<::ferroui_controls::automation::peers::TabbedPageAutomationPeer>(420, units!())
 }
 
-/// Registers `TableView` (with its default constructor) and returns its type ID, 416.
+/// Registers `TableView` (with its default constructor) and returns its type ID, 421.
 #[no_mangle]
 pub extern "C" fn ferro_type_table_view() -> i64 {
-    entry::<::ferroui_controls::TableView>(416, units!(THEME_UNIT_3, THEME_UNIT_22, THEME_UNIT_27, THEME_UNIT_29, THEME_UNIT_30, THEME_UNIT_31, THEME_UNIT_32, THEME_UNIT_33, THEME_UNIT_34, THEME_UNIT_37, THEME_UNIT_38, THEME_UNIT_41, THEME_UNIT_42, THEME_UNIT_43, THEME_UNIT_44, THEME_UNIT_49, THEME_UNIT_50, THEME_UNIT_51, THEME_UNIT_52, THEME_UNIT_56, THEME_UNIT_66))
+    entry::<::ferroui_controls::TableView>(421, units!(THEME_UNIT_3, THEME_UNIT_22, THEME_UNIT_27, THEME_UNIT_29, THEME_UNIT_30, THEME_UNIT_31, THEME_UNIT_32, THEME_UNIT_33, THEME_UNIT_34, THEME_UNIT_37, THEME_UNIT_38, THEME_UNIT_44, THEME_UNIT_45, THEME_UNIT_46, THEME_UNIT_47, THEME_UNIT_52, THEME_UNIT_53, THEME_UNIT_54, THEME_UNIT_55, THEME_UNIT_59, THEME_UNIT_69))
 }
 
-/// Registers `TableViewCell` (with its default constructor) and returns its type ID, 417.
+/// Registers `TableViewCell` (with its default constructor) and returns its type ID, 422.
 #[no_mangle]
 pub extern "C" fn ferro_type_table_view_cell() -> i64 {
-    entry::<::ferroui_controls::TableViewCell>(417, units!(THEME_UNIT_50))
+    entry::<::ferroui_controls::TableViewCell>(422, units!(THEME_UNIT_53))
 }
 
-/// Registers `TableViewCellsPresenter` (with its default constructor) and returns its type ID, 418.
+/// Registers `TableViewCellsPresenter` (with its default constructor) and returns its type ID, 423.
 #[no_mangle]
 pub extern "C" fn ferro_type_table_view_cells_presenter() -> i64 {
-    entry::<::ferroui_controls::presenters::TableViewCellsPresenter>(418, units!(THEME_UNIT_50))
+    entry::<::ferroui_controls::presenters::TableViewCellsPresenter>(423, units!(THEME_UNIT_53))
 }
 
-/// Registers `TableViewColumn` (with its default constructor) and returns its type ID, 419.
+/// Registers `TableViewColumn` (with its default constructor) and returns its type ID, 424.
 #[no_mangle]
 pub extern "C" fn ferro_type_table_view_column() -> i64 {
-    entry::<::ferroui_controls::TableViewColumn>(419, units!())
+    entry::<::ferroui_controls::TableViewColumn>(424, units!())
 }
 
-/// Registers `TableViewColumnHeader` (with its default constructor) and returns its type ID, 420.
+/// Registers `TableViewColumnHeader` (with its default constructor) and returns its type ID, 425.
 #[no_mangle]
 pub extern "C" fn ferro_type_table_view_column_header() -> i64 {
-    entry::<::ferroui_controls::TableViewColumnHeader>(420, units!(THEME_UNIT_50, THEME_UNIT_51))
+    entry::<::ferroui_controls::TableViewColumnHeader>(425, units!(THEME_UNIT_53, THEME_UNIT_54))
 }
 
-/// Registers `TableViewColumnHeadersPresenter` (with its default constructor) and returns its type ID, 421.
+/// Registers `TableViewColumnHeadersPresenter` (with its default constructor) and returns its type ID, 426.
 #[no_mangle]
 pub extern "C" fn ferro_type_table_view_column_headers_presenter() -> i64 {
-    entry::<::ferroui_controls::presenters::TableViewColumnHeadersPresenter>(421, units!(THEME_UNIT_50, THEME_UNIT_51))
+    entry::<::ferroui_controls::presenters::TableViewColumnHeadersPresenter>(426, units!(THEME_UNIT_53, THEME_UNIT_54))
 }
 
-/// Registers `TableViewRow` (with its default constructor) and returns its type ID, 422.
+/// Registers `TableViewRow` (with its default constructor) and returns its type ID, 427.
 #[no_mangle]
 pub extern "C" fn ferro_type_table_view_row() -> i64 {
-    entry::<::ferroui_controls::TableViewRow>(422, units!(THEME_UNIT_30, THEME_UNIT_50, THEME_UNIT_52))
+    entry::<::ferroui_controls::TableViewRow>(427, units!(THEME_UNIT_30, THEME_UNIT_53, THEME_UNIT_55))
 }
 
-/// Registers `TemplatedControl` (with its default constructor) and returns its type ID, 423.
+/// Registers `TemplatedControl` (with its default constructor) and returns its type ID, 428.
 #[no_mangle]
 pub extern "C" fn ferro_type_templated_control() -> i64 {
-    entry::<::ferroui_controls::primitives::TemplatedControl>(423, units!())
+    entry::<::ferroui_controls::primitives::TemplatedControl>(428, units!())
 }
 
-/// Registers `TextBlock` (with its default constructor) and returns its type ID, 434.
+/// Registers `TextBlock` (with its default constructor) and returns its type ID, 439.
 #[no_mangle]
 pub extern "C" fn ferro_type_text_block() -> i64 {
-    entry::<::ferroui_controls::TextBlock>(434, units!())
+    entry::<::ferroui_controls::TextBlock>(439, units!())
 }
 
-/// Registers `TextBlockAutomationPeer` (without a constructor) and returns its type ID, 435.
+/// Registers `TextBlockAutomationPeer` (without a constructor) and returns its type ID, 440.
 #[no_mangle]
 pub extern "C" fn ferro_type_text_block_automation_peer() -> i64 {
-    entry_static::<::ferroui_controls::automation::peers::TextBlockAutomationPeer>(435, units!())
+    entry_static::<::ferroui_controls::automation::peers::TextBlockAutomationPeer>(440, units!())
 }
 
-/// Registers `TextBox` (with its default constructor) and returns its type ID, 436.
+/// Registers `TextBox` (with its default constructor) and returns its type ID, 441.
 #[no_mangle]
 pub extern "C" fn ferro_type_text_box() -> i64 {
-    entry::<::ferroui_controls::TextBox>(436, units!(THEME_UNIT_3, THEME_UNIT_22, THEME_UNIT_27, THEME_UNIT_31, THEME_UNIT_32, THEME_UNIT_33, THEME_UNIT_34, THEME_UNIT_37, THEME_UNIT_38, THEME_UNIT_41, THEME_UNIT_42, THEME_UNIT_43, THEME_UNIT_44, THEME_UNIT_55, THEME_UNIT_56, THEME_UNIT_58, THEME_UNIT_66, THEME_UNIT_67, THEME_UNIT_77))
+    entry::<::ferroui_controls::TextBox>(441, units!(THEME_UNIT_3, THEME_UNIT_22, THEME_UNIT_27, THEME_UNIT_31, THEME_UNIT_32, THEME_UNIT_33, THEME_UNIT_34, THEME_UNIT_37, THEME_UNIT_38, THEME_UNIT_44, THEME_UNIT_45, THEME_UNIT_46, THEME_UNIT_47, THEME_UNIT_58, THEME_UNIT_59, THEME_UNIT_61, THEME_UNIT_69, THEME_UNIT_70, THEME_UNIT_80))
 }
 
-/// Registers `TextBoxAutomationPeer` (without a constructor) and returns its type ID, 437.
+/// Registers `TextBoxAutomationPeer` (without a constructor) and returns its type ID, 442.
 #[no_mangle]
 pub extern "C" fn ferro_type_text_box_automation_peer() -> i64 {
-    entry_static::<::ferroui_controls::automation::peers::TextBoxAutomationPeer>(437, units!())
+    entry_static::<::ferroui_controls::automation::peers::TextBoxAutomationPeer>(442, units!())
 }
 
-/// Registers `TextDecoration` (with its default constructor) and returns its type ID, 438.
+/// Registers `TextDecoration` (with its default constructor) and returns its type ID, 443.
 #[no_mangle]
 pub extern "C" fn ferro_type_text_decoration() -> i64 {
-    entry::<::ferroui_base::media::TextDecoration>(438, units!())
+    entry::<::ferroui_base::media::TextDecoration>(443, units!())
 }
 
-/// Registers `TextElement` (without a constructor) and returns its type ID, 439.
+/// Registers `TextElement` (without a constructor) and returns its type ID, 444.
 #[no_mangle]
 pub extern "C" fn ferro_type_text_element() -> i64 {
-    entry_static::<::ferroui_controls::documents::TextElement>(439, units!())
+    entry_static::<::ferroui_controls::documents::TextElement>(444, units!())
 }
 
-/// Registers `TextHighlighter` (with its default constructor) and returns its type ID, 440.
+/// Registers `TextHighlighter` (with its default constructor) and returns its type ID, 445.
 #[no_mangle]
 pub extern "C" fn ferro_type_text_highlighter() -> i64 {
-    entry::<::ferroui_controls::documents::TextHighlighter>(440, units!())
+    entry::<::ferroui_controls::documents::TextHighlighter>(445, units!())
 }
 
-/// Registers `TextPresenter` (with its default constructor) and returns its type ID, 441.
+/// Registers `TextPresenter` (with its default constructor) and returns its type ID, 446.
 #[no_mangle]
 pub extern "C" fn ferro_type_text_presenter() -> i64 {
-    entry::<::ferroui_controls::presenters::TextPresenter>(441, units!(THEME_UNIT_77))
+    entry::<::ferroui_controls::presenters::TextPresenter>(446, units!(THEME_UNIT_80))
 }
 
-/// Registers `TextSelectionHandle` (with its default constructor) and returns its type ID, 442.
+/// Registers `TextSelectionHandle` (with its default constructor) and returns its type ID, 447.
 #[no_mangle]
 pub extern "C" fn ferro_type_text_selection_handle() -> i64 {
-    entry::<::ferroui_controls::primitives::TextSelectionHandle>(442, units!(THEME_UNIT_77))
+    entry::<::ferroui_controls::primitives::TextSelectionHandle>(447, units!(THEME_UNIT_80))
 }
 
-/// Registers `TextSelectionHandleCanvas` (with its default constructor) and returns its type ID, 443.
+/// Registers `TextSelectionHandleCanvas` (with its default constructor) and returns its type ID, 448.
 #[no_mangle]
 pub extern "C" fn ferro_type_text_selection_handle_canvas() -> i64 {
-    entry::<::ferroui_controls::primitives::TextSelectionHandleCanvas>(443, units!(THEME_UNIT_77))
+    entry::<::ferroui_controls::primitives::TextSelectionHandleCanvas>(448, units!(THEME_UNIT_80))
 }
 
-/// Registers `TextSelectorLayer` (with its default constructor) and returns its type ID, 444.
+/// Registers `TextSelectorLayer` (with its default constructor) and returns its type ID, 449.
 #[no_mangle]
 pub extern "C" fn ferro_type_text_selector_layer() -> i64 {
-    entry::<::ferroui_controls::primitives::TextSelectorLayer>(444, units!())
+    entry::<::ferroui_controls::primitives::TextSelectorLayer>(449, units!())
 }
 
-/// Registers `ThemeShadow` (with its default constructor) and returns its type ID, 445.
+/// Registers `ThemeShadow` (with its default constructor) and returns its type ID, 450.
 #[no_mangle]
 pub extern "C" fn ferro_type_theme_shadow() -> i64 {
-    entry::<::ferroui_base::media::ThemeShadow>(445, units!())
+    entry::<::ferroui_base::media::ThemeShadow>(450, units!())
 }
 
-/// Registers `ThemeVariantScope` (with its default constructor) and returns its type ID, 446.
+/// Registers `ThemeVariantScope` (with its default constructor) and returns its type ID, 451.
 #[no_mangle]
 pub extern "C" fn ferro_type_theme_variant_scope() -> i64 {
-    entry::<::ferroui_controls::ThemeVariantScope>(446, units!())
+    entry::<::ferroui_controls::ThemeVariantScope>(451, units!())
 }
 
-/// Registers `Thumb` (with its default constructor) and returns its type ID, 449.
+/// Registers `Thumb` (with its default constructor) and returns its type ID, 454.
 #[no_mangle]
 pub extern "C" fn ferro_type_thumb() -> i64 {
-    entry::<::ferroui_controls::primitives::Thumb>(449, units!())
+    entry::<::ferroui_controls::primitives::Thumb>(454, units!())
 }
 
-/// Registers `ThumbAutomationPeer` (without a constructor) and returns its type ID, 450.
+/// Registers `ThumbAutomationPeer` (without a constructor) and returns its type ID, 455.
 #[no_mangle]
 pub extern "C" fn ferro_type_thumb_automation_peer() -> i64 {
-    entry_static::<::ferroui_controls::automation::peers::ThumbAutomationPeer>(450, units!())
+    entry_static::<::ferroui_controls::automation::peers::ThumbAutomationPeer>(455, units!())
 }
 
-/// Registers `TickBar` (with its default constructor) and returns its type ID, 451.
+/// Registers `TickBar` (with its default constructor) and returns its type ID, 456.
 #[no_mangle]
 pub extern "C" fn ferro_type_tick_bar() -> i64 {
-    entry::<::ferroui_controls::TickBar>(451, units!())
+    entry::<::ferroui_controls::TickBar>(456, units!())
 }
 
-/// Registers `TileBrush` (without a constructor) and returns its type ID, 452.
+/// Registers `TileBrush` (without a constructor) and returns its type ID, 457.
 #[no_mangle]
 pub extern "C" fn ferro_type_tile_brush() -> i64 {
-    entry_static::<::ferroui_base::media::TileBrush>(452, units!())
+    entry_static::<::ferroui_base::media::TileBrush>(457, units!())
 }
 
-/// Registers `TimePicker` (with its default constructor) and returns its type ID, 453.
+/// Registers `TimePicker` (with its default constructor) and returns its type ID, 458.
 #[no_mangle]
 pub extern "C" fn ferro_type_time_picker() -> i64 {
-    entry::<::ferroui_controls::TimePicker>(453, units!(THEME_UNIT_3, THEME_UNIT_22, THEME_UNIT_27, THEME_UNIT_30, THEME_UNIT_31, THEME_UNIT_32, THEME_UNIT_33, THEME_UNIT_34, THEME_UNIT_37, THEME_UNIT_38, THEME_UNIT_41, THEME_UNIT_42, THEME_UNIT_43, THEME_UNIT_44, THEME_UNIT_56, THEME_UNIT_58, THEME_UNIT_66, THEME_UNIT_67, THEME_UNIT_68, THEME_UNIT_69, THEME_UNIT_70))
+    entry::<::ferroui_controls::TimePicker>(458, units!(THEME_UNIT_3, THEME_UNIT_22, THEME_UNIT_27, THEME_UNIT_30, THEME_UNIT_31, THEME_UNIT_32, THEME_UNIT_33, THEME_UNIT_34, THEME_UNIT_37, THEME_UNIT_38, THEME_UNIT_44, THEME_UNIT_45, THEME_UNIT_46, THEME_UNIT_47, THEME_UNIT_59, THEME_UNIT_61, THEME_UNIT_69, THEME_UNIT_70, THEME_UNIT_71, THEME_UNIT_72, THEME_UNIT_73))
 }
 
-/// Registers `TimePickerAutomationPeer` (without a constructor) and returns its type ID, 454.
+/// Registers `TimePickerAutomationPeer` (without a constructor) and returns its type ID, 459.
 #[no_mangle]
 pub extern "C" fn ferro_type_time_picker_automation_peer() -> i64 {
-    entry_static::<::ferroui_controls::automation::peers::TimePickerAutomationPeer>(454, units!())
+    entry_static::<::ferroui_controls::automation::peers::TimePickerAutomationPeer>(459, units!())
 }
 
-/// Registers `TimePickerPresenter` (with its default constructor) and returns its type ID, 455.
+/// Registers `TimePickerPresenter` (with its default constructor) and returns its type ID, 460.
 #[no_mangle]
 pub extern "C" fn ferro_type_time_picker_presenter() -> i64 {
-    entry::<::ferroui_controls::TimePickerPresenter>(455, units!(THEME_UNIT_3, THEME_UNIT_22, THEME_UNIT_27, THEME_UNIT_30, THEME_UNIT_31, THEME_UNIT_32, THEME_UNIT_33, THEME_UNIT_34, THEME_UNIT_37, THEME_UNIT_38, THEME_UNIT_41, THEME_UNIT_42, THEME_UNIT_43, THEME_UNIT_44, THEME_UNIT_56, THEME_UNIT_58, THEME_UNIT_66, THEME_UNIT_67, THEME_UNIT_68, THEME_UNIT_69, THEME_UNIT_70))
+    entry::<::ferroui_controls::TimePickerPresenter>(460, units!(THEME_UNIT_3, THEME_UNIT_22, THEME_UNIT_27, THEME_UNIT_30, THEME_UNIT_31, THEME_UNIT_32, THEME_UNIT_33, THEME_UNIT_34, THEME_UNIT_37, THEME_UNIT_38, THEME_UNIT_44, THEME_UNIT_45, THEME_UNIT_46, THEME_UNIT_47, THEME_UNIT_59, THEME_UNIT_61, THEME_UNIT_69, THEME_UNIT_70, THEME_UNIT_71, THEME_UNIT_72, THEME_UNIT_73))
 }
 
-/// Registers `Timeline` (without a constructor) and returns its type ID, 456.
+/// Registers `Timeline` (without a constructor) and returns its type ID, 461.
 #[no_mangle]
 pub extern "C" fn ferro_type_timeline() -> i64 {
-    entry_static::<::ferroui_controls::animation::Timeline>(456, units!())
+    entry_static::<::ferroui_controls::animation::Timeline>(461, units!())
 }
 
-/// Registers `TitleBar` (with its default constructor) and returns its type ID, 457.
+/// Registers `TitleBar` (with its default constructor) and returns its type ID, 462.
 #[no_mangle]
 pub extern "C" fn ferro_type_title_bar() -> i64 {
-    entry::<::ferroui_controls::TitleBar>(457, units!())
+    entry::<::ferroui_controls::TitleBar>(462, units!())
 }
 
-/// Registers `TitleBarAutomationPeer` (without a constructor) and returns its type ID, 458.
+/// Registers `TitleBarAutomationPeer` (without a constructor) and returns its type ID, 463.
 #[no_mangle]
 pub extern "C" fn ferro_type_title_bar_automation_peer() -> i64 {
-    entry_static::<::ferroui_controls::automation::peers::TitleBarAutomationPeer>(458, units!())
+    entry_static::<::ferroui_controls::automation::peers::TitleBarAutomationPeer>(463, units!())
 }
 
-/// Registers `TitleBarTemplateSettings` (with its default constructor) and returns its type ID, 459.
+/// Registers `TitleBarTemplateSettings` (with its default constructor) and returns its type ID, 464.
 #[no_mangle]
 pub extern "C" fn ferro_type_title_bar_template_settings() -> i64 {
-    entry::<::ferroui_controls::primitives::TitleBarTemplateSettings>(459, units!())
+    entry::<::ferroui_controls::primitives::TitleBarTemplateSettings>(464, units!())
 }
 
-/// Registers `ToggleButton` (with its default constructor) and returns its type ID, 460.
+/// Registers `ToggleButton` (with its default constructor) and returns its type ID, 465.
 #[no_mangle]
 pub extern "C" fn ferro_type_toggle_button() -> i64 {
-    entry::<::ferroui_controls::primitives::ToggleButton>(460, units!(THEME_UNIT_56))
+    entry::<::ferroui_controls::primitives::ToggleButton>(465, units!(THEME_UNIT_59))
 }
 
-/// Registers `ToggleButtonAutomationPeer` (without a constructor) and returns its type ID, 461.
+/// Registers `ToggleButtonAutomationPeer` (without a constructor) and returns its type ID, 466.
 #[no_mangle]
 pub extern "C" fn ferro_type_toggle_button_automation_peer() -> i64 {
-    entry_static::<::ferroui_controls::automation::peers::ToggleButtonAutomationPeer>(461, units!())
+    entry_static::<::ferroui_controls::automation::peers::ToggleButtonAutomationPeer>(466, units!())
 }
 
-/// Registers `ToggleSplitButton` (with its default constructor) and returns its type ID, 462.
+/// Registers `ToggleSplitButton` (with its default constructor) and returns its type ID, 467.
 #[no_mangle]
 pub extern "C" fn ferro_type_toggle_split_button() -> i64 {
-    entry::<::ferroui_controls::ToggleSplitButton>(462, units!(THEME_UNIT_45))
+    entry::<::ferroui_controls::ToggleSplitButton>(467, units!(THEME_UNIT_48))
 }
 
-/// Registers `ToggleSplitButtonAutomationPeer` (without a constructor) and returns its type ID, 463.
+/// Registers `ToggleSplitButtonAutomationPeer` (without a constructor) and returns its type ID, 468.
 #[no_mangle]
 pub extern "C" fn ferro_type_toggle_split_button_automation_peer() -> i64 {
-    entry_static::<::ferroui_controls::automation::peers::ToggleSplitButtonAutomationPeer>(463, units!())
+    entry_static::<::ferroui_controls::automation::peers::ToggleSplitButtonAutomationPeer>(468, units!())
 }
 
-/// Registers `ToggleSwitch` (with its default constructor) and returns its type ID, 464.
+/// Registers `ToggleSwitch` (with its default constructor) and returns its type ID, 469.
 #[no_mangle]
 pub extern "C" fn ferro_type_toggle_switch() -> i64 {
-    entry::<::ferroui_controls::ToggleSwitch>(464, units!(THEME_UNIT_56, THEME_UNIT_57))
+    entry::<::ferroui_controls::ToggleSwitch>(469, units!(THEME_UNIT_59, THEME_UNIT_60))
 }
 
-/// Registers `ToolTip` (with its default constructor) and returns its type ID, 465.
+/// Registers `ToolTip` (with its default constructor) and returns its type ID, 470.
 #[no_mangle]
 pub extern "C" fn ferro_type_tool_tip() -> i64 {
-    entry::<::ferroui_controls::ToolTip>(465, units!(THEME_UNIT_37, THEME_UNIT_38, THEME_UNIT_58))
+    entry::<::ferroui_controls::ToolTip>(470, units!(THEME_UNIT_37, THEME_UNIT_38, THEME_UNIT_61))
 }
 
-/// Registers `ToolTipAutomationPeer` (without a constructor) and returns its type ID, 466.
+/// Registers `ToolTipAutomationPeer` (without a constructor) and returns its type ID, 471.
 #[no_mangle]
 pub extern "C" fn ferro_type_tool_tip_automation_peer() -> i64 {
-    entry_static::<::ferroui_controls::automation::peers::ToolTipAutomationPeer>(466, units!())
+    entry_static::<::ferroui_controls::automation::peers::ToolTipAutomationPeer>(471, units!())
 }
 
-/// Registers `TopLevel` (without a constructor) and returns its type ID, 467.
+/// Registers `TopLevel` (without a constructor) and returns its type ID, 472.
 #[no_mangle]
 pub extern "C" fn ferro_type_top_level() -> i64 {
-    entry_static::<::ferroui_controls::TopLevel>(467, units!())
+    entry_static::<::ferroui_controls::TopLevel>(472, units!())
 }
 
-/// Registers `Track` (with its default constructor) and returns its type ID, 470.
+/// Registers `Track` (with its default constructor) and returns its type ID, 475.
 #[no_mangle]
 pub extern "C" fn ferro_type_track() -> i64 {
-    entry::<::ferroui_controls::primitives::Track>(470, units!())
+    entry::<::ferroui_controls::primitives::Track>(475, units!())
 }
 
-/// Registers `Transform` (without a constructor) and returns its type ID, 472.
+/// Registers `Transform` (without a constructor) and returns its type ID, 477.
 #[no_mangle]
 pub extern "C" fn ferro_type_transform() -> i64 {
-    entry_static::<::ferroui_base::media::Transform>(472, units!())
+    entry_static::<::ferroui_base::media::Transform>(477, units!())
 }
 
-/// Registers `TransformGroup` (with its default constructor) and returns its type ID, 473.
+/// Registers `TransformGroup` (with its default constructor) and returns its type ID, 478.
 #[no_mangle]
 pub extern "C" fn ferro_type_transform_group() -> i64 {
-    entry::<::ferroui_base::media::TransformGroup>(473, units!())
+    entry::<::ferroui_base::media::TransformGroup>(478, units!())
 }
 
-/// Registers `TransitionBase` (without a constructor) and returns its type ID, 474.
+/// Registers `TransitionBase` (without a constructor) and returns its type ID, 479.
 #[no_mangle]
 pub extern "C" fn ferro_type_transition_base() -> i64 {
-    entry_static::<::ferroui_base::animation::TransitionBase>(474, units!())
+    entry_static::<::ferroui_base::animation::TransitionBase>(479, units!())
 }
 
-/// Registers `TransitioningContentControl` (with its default constructor) and returns its type ID, 475.
+/// Registers `TransitioningContentControl` (with its default constructor) and returns its type ID, 480.
 #[no_mangle]
 pub extern "C" fn ferro_type_transitioning_content_control() -> i64 {
-    entry::<::ferroui_controls::TransitioningContentControl>(475, units!(THEME_UNIT_59))
+    entry::<::ferroui_controls::TransitioningContentControl>(480, units!(THEME_UNIT_62))
 }
 
-/// Registers `TranslateTransform` (with its default constructor) and returns its type ID, 476.
+/// Registers `TranslateTransform` (with its default constructor) and returns its type ID, 481.
 #[no_mangle]
 pub extern "C" fn ferro_type_translate_transform() -> i64 {
-    entry::<::ferroui_base::media::TranslateTransform>(476, units!())
+    entry::<::ferroui_base::media::TranslateTransform>(481, units!())
 }
 
-/// Registers `TrayIcon` (with its default constructor) and returns its type ID, 477.
+/// Registers `TrayIcon` (with its default constructor) and returns its type ID, 482.
 #[no_mangle]
 pub extern "C" fn ferro_type_tray_icon() -> i64 {
-    entry::<::ferroui_controls::TrayIcon>(477, units!())
+    entry::<::ferroui_controls::TrayIcon>(482, units!())
 }
 
-/// Registers `TreeView` (with its default constructor) and returns its type ID, 478.
+/// Registers `TreeView` (with its default constructor) and returns its type ID, 483.
 #[no_mangle]
 pub extern "C" fn ferro_type_tree_view() -> i64 {
-    entry::<::ferroui_controls::TreeView>(478, units!(THEME_UNIT_3, THEME_UNIT_22, THEME_UNIT_27, THEME_UNIT_31, THEME_UNIT_32, THEME_UNIT_33, THEME_UNIT_34, THEME_UNIT_37, THEME_UNIT_38, THEME_UNIT_41, THEME_UNIT_42, THEME_UNIT_43, THEME_UNIT_44, THEME_UNIT_56, THEME_UNIT_60, THEME_UNIT_61, THEME_UNIT_66))
+    entry::<::ferroui_controls::TreeView>(483, units!(THEME_UNIT_3, THEME_UNIT_22, THEME_UNIT_27, THEME_UNIT_31, THEME_UNIT_32, THEME_UNIT_33, THEME_UNIT_34, THEME_UNIT_37, THEME_UNIT_38, THEME_UNIT_44, THEME_UNIT_45, THEME_UNIT_46, THEME_UNIT_47, THEME_UNIT_59, THEME_UNIT_63, THEME_UNIT_64, THEME_UNIT_69))
 }
 
-/// Registers `TreeViewAutomationPeer` (without a constructor) and returns its type ID, 479.
+/// Registers `TreeViewAutomationPeer` (without a constructor) and returns its type ID, 484.
 #[no_mangle]
 pub extern "C" fn ferro_type_tree_view_automation_peer() -> i64 {
-    entry_static::<::ferroui_controls::automation::peers::TreeViewAutomationPeer>(479, units!())
+    entry_static::<::ferroui_controls::automation::peers::TreeViewAutomationPeer>(484, units!())
 }
 
-/// Registers `TreeViewItem` (with its default constructor) and returns its type ID, 480.
+/// Registers `TreeViewItem` (with its default constructor) and returns its type ID, 485.
 #[no_mangle]
 pub extern "C" fn ferro_type_tree_view_item() -> i64 {
-    entry::<::ferroui_controls::TreeViewItem>(480, units!(THEME_UNIT_27, THEME_UNIT_56, THEME_UNIT_61))
+    entry::<::ferroui_controls::TreeViewItem>(485, units!(THEME_UNIT_27, THEME_UNIT_59, THEME_UNIT_64))
 }
 
-/// Registers `TreeViewItemAutomationPeer` (without a constructor) and returns its type ID, 481.
+/// Registers `TreeViewItemAutomationPeer` (without a constructor) and returns its type ID, 486.
 #[no_mangle]
 pub extern "C" fn ferro_type_tree_view_item_automation_peer() -> i64 {
-    entry_static::<::ferroui_controls::automation::peers::TreeViewItemAutomationPeer>(481, units!())
+    entry_static::<::ferroui_controls::automation::peers::TreeViewItemAutomationPeer>(486, units!())
 }
 
-/// Registers `Underline` (with its default constructor) and returns its type ID, 482.
+/// Registers `Underline` (with its default constructor) and returns its type ID, 487.
 #[no_mangle]
 pub extern "C" fn ferro_type_underline() -> i64 {
-    entry::<::ferroui_controls::documents::Underline>(482, units!())
+    entry::<::ferroui_controls::documents::Underline>(487, units!())
 }
 
-/// Registers `UniformGrid` (with its default constructor) and returns its type ID, 483.
+/// Registers `UniformGrid` (with its default constructor) and returns its type ID, 488.
 #[no_mangle]
 pub extern "C" fn ferro_type_uniform_grid() -> i64 {
-    entry::<::ferroui_controls::primitives::UniformGrid>(483, units!())
+    entry::<::ferroui_controls::primitives::UniformGrid>(488, units!())
 }
 
-/// Registers `UnrealizedElementAutomationPeer` (without a constructor) and returns its type ID, 485.
+/// Registers `UnrealizedElementAutomationPeer` (without a constructor) and returns its type ID, 490.
 #[no_mangle]
 pub extern "C" fn ferro_type_unrealized_element_automation_peer() -> i64 {
-    entry_static::<::ferroui_controls::automation::peers::UnrealizedElementAutomationPeer>(485, units!())
+    entry_static::<::ferroui_controls::automation::peers::UnrealizedElementAutomationPeer>(490, units!())
 }
 
-/// Registers `UserControl` (with its default constructor) and returns its type ID, 487.
+/// Registers `UserControl` (with its default constructor) and returns its type ID, 492.
 #[no_mangle]
 pub extern "C" fn ferro_type_user_control() -> i64 {
-    entry::<::ferroui_controls::UserControl>(487, units!())
+    entry::<::ferroui_controls::UserControl>(492, units!())
 }
 
-/// Registers `UserControlAutomationPeer` (without a constructor) and returns its type ID, 488.
+/// Registers `UserControlAutomationPeer` (without a constructor) and returns its type ID, 493.
 #[no_mangle]
 pub extern "C" fn ferro_type_user_control_automation_peer() -> i64 {
-    entry_static::<::ferroui_controls::automation::peers::UserControlAutomationPeer>(488, units!())
+    entry_static::<::ferroui_controls::automation::peers::UserControlAutomationPeer>(493, units!())
 }
 
-/// Registers `Viewbox` (with its default constructor) and returns its type ID, 489.
+/// Registers `Viewbox` (with its default constructor) and returns its type ID, 494.
 #[no_mangle]
 pub extern "C" fn ferro_type_viewbox() -> i64 {
-    entry::<::ferroui_controls::Viewbox>(489, units!())
+    entry::<::ferroui_controls::Viewbox>(494, units!())
 }
 
-/// Registers `VirtualizingCarouselPanel` (with its default constructor) and returns its type ID, 491.
+/// Registers `VirtualizingCarouselPanel` (with its default constructor) and returns its type ID, 496.
 #[no_mangle]
 pub extern "C" fn ferro_type_virtualizing_carousel_panel() -> i64 {
-    entry::<::ferroui_controls::VirtualizingCarouselPanel>(491, units!())
+    entry::<::ferroui_controls::VirtualizingCarouselPanel>(496, units!())
 }
 
-/// Registers `VirtualizingPanel` (without a constructor) and returns its type ID, 492.
+/// Registers `VirtualizingPanel` (without a constructor) and returns its type ID, 497.
 #[no_mangle]
 pub extern "C" fn ferro_type_virtualizing_panel() -> i64 {
-    entry_static::<::ferroui_controls::VirtualizingPanel>(492, units!())
+    entry_static::<::ferroui_controls::VirtualizingPanel>(497, units!())
 }
 
-/// Registers `VirtualizingStackPanel` (with its default constructor) and returns its type ID, 493.
+/// Registers `VirtualizingStackPanel` (with its default constructor) and returns its type ID, 498.
 #[no_mangle]
 pub extern "C" fn ferro_type_virtualizing_stack_panel() -> i64 {
-    entry::<::ferroui_controls::VirtualizingStackPanel>(493, units!())
+    entry::<::ferroui_controls::VirtualizingStackPanel>(498, units!())
 }
 
-/// Registers `Visual` (with its default constructor) and returns its type ID, 495.
+/// Registers `Visual` (with its default constructor) and returns its type ID, 500.
 #[no_mangle]
 pub extern "C" fn ferro_type_visual() -> i64 {
-    entry::<::ferroui_base::Visual>(495, units!())
+    entry::<::ferroui_base::Visual>(500, units!())
 }
 
-/// Registers `VisualBrush` (with its default constructor) and returns its type ID, 496.
+/// Registers `VisualBrush` (with its default constructor) and returns its type ID, 501.
 #[no_mangle]
 pub extern "C" fn ferro_type_visual_brush() -> i64 {
-    entry::<::ferroui_base::media::VisualBrush>(496, units!())
+    entry::<::ferroui_base::media::VisualBrush>(501, units!())
 }
 
-/// Registers `VisualLayerManager` (with its default constructor) and returns its type ID, 497.
+/// Registers `VisualLayerManager` (with its default constructor) and returns its type ID, 502.
 #[no_mangle]
 pub extern "C" fn ferro_type_visual_layer_manager() -> i64 {
-    entry::<::ferroui_controls::primitives::VisualLayerManager>(497, units!())
+    entry::<::ferroui_controls::primitives::VisualLayerManager>(502, units!())
 }
 
-/// Registers `VisualState` (with its default constructor) and returns its type ID, 498.
+/// Registers `VisualState` (with its default constructor) and returns its type ID, 503.
 #[no_mangle]
 pub extern "C" fn ferro_type_visual_state() -> i64 {
-    entry::<::ferroui_controls::VisualState>(498, units!())
+    entry::<::ferroui_controls::VisualState>(503, units!())
 }
 
-/// Registers `VisualStateGroup` (with its default constructor) and returns its type ID, 499.
+/// Registers `VisualStateGroup` (with its default constructor) and returns its type ID, 504.
 #[no_mangle]
 pub extern "C" fn ferro_type_visual_state_group() -> i64 {
-    entry::<::ferroui_controls::VisualStateGroup>(499, units!())
+    entry::<::ferroui_controls::VisualStateGroup>(504, units!())
 }
 
-/// Registers `VisualStateManager` (with its default constructor) and returns its type ID, 500.
+/// Registers `VisualStateManager` (with its default constructor) and returns its type ID, 505.
 #[no_mangle]
 pub extern "C" fn ferro_type_visual_state_manager() -> i64 {
-    entry::<::ferroui_controls::VisualStateManager>(500, units!())
+    entry::<::ferroui_controls::VisualStateManager>(505, units!())
 }
 
-/// Registers `VisualTransition` (with its default constructor) and returns its type ID, 501.
+/// Registers `VisualTransition` (with its default constructor) and returns its type ID, 506.
 #[no_mangle]
 pub extern "C" fn ferro_type_visual_transition() -> i64 {
-    entry::<::ferroui_controls::VisualTransition>(501, units!())
+    entry::<::ferroui_controls::VisualTransition>(506, units!())
 }
 
-/// Registers `Window` (with its default constructor) and returns its type ID, 502.
+/// Registers `Window` (with its default constructor) and returns its type ID, 507.
 #[no_mangle]
 pub extern "C" fn ferro_type_window() -> i64 {
-    entry::<::ferroui_controls::Window>(502, units!())
+    entry::<::ferroui_controls::Window>(507, units!())
 }
 
-/// Registers `WindowAutomationPeer` (without a constructor) and returns its type ID, 503.
+/// Registers `WindowAutomationPeer` (without a constructor) and returns its type ID, 508.
 #[no_mangle]
 pub extern "C" fn ferro_type_window_automation_peer() -> i64 {
-    entry_static::<::ferroui_controls::automation::peers::WindowAutomationPeer>(503, units!())
+    entry_static::<::ferroui_controls::automation::peers::WindowAutomationPeer>(508, units!())
 }
 
-/// Registers `WindowBase` (without a constructor) and returns its type ID, 504.
+/// Registers `WindowBase` (without a constructor) and returns its type ID, 509.
 #[no_mangle]
 pub extern "C" fn ferro_type_window_base() -> i64 {
-    entry_static::<::ferroui_controls::WindowBase>(504, units!())
+    entry_static::<::ferroui_controls::WindowBase>(509, units!())
 }
 
-/// Registers `WindowBaseAutomationPeer` (without a constructor) and returns its type ID, 505.
+/// Registers `WindowBaseAutomationPeer` (without a constructor) and returns its type ID, 510.
 #[no_mangle]
 pub extern "C" fn ferro_type_window_base_automation_peer() -> i64 {
-    entry_static::<::ferroui_controls::automation::peers::WindowBaseAutomationPeer>(505, units!())
+    entry_static::<::ferroui_controls::automation::peers::WindowBaseAutomationPeer>(510, units!())
 }
 
-/// Registers `WindowDrawnDecorations` (with its default constructor) and returns its type ID, 506.
+/// Registers `WindowDrawnDecorations` (with its default constructor) and returns its type ID, 511.
 #[no_mangle]
 pub extern "C" fn ferro_type_window_drawn_decorations() -> i64 {
-    entry::<::ferroui_controls::chrome::WindowDrawnDecorations>(506, units!())
+    entry::<::ferroui_controls::chrome::WindowDrawnDecorations>(511, units!())
 }
 
-/// Registers `WindowDrawnDecorationsContent` (with its default constructor) and returns its type ID, 507.
+/// Registers `WindowDrawnDecorationsContent` (with its default constructor) and returns its type ID, 512.
 #[no_mangle]
 pub extern "C" fn ferro_type_window_drawn_decorations_content() -> i64 {
-    entry::<::ferroui_controls::chrome::WindowDrawnDecorationsContent>(507, units!())
+    entry::<::ferroui_controls::chrome::WindowDrawnDecorationsContent>(512, units!())
 }
 
-/// Registers `WindowNotificationManager` (with its default constructor) and returns its type ID, 508.
+/// Registers `WindowNotificationManager` (with its default constructor) and returns its type ID, 513.
 #[no_mangle]
 pub extern "C" fn ferro_type_window_notification_manager() -> i64 {
-    entry::<::ferroui_controls::WindowNotificationManager>(508, units!(THEME_UNIT_35, THEME_UNIT_62))
+    entry::<::ferroui_controls::WindowNotificationManager>(513, units!(THEME_UNIT_35, THEME_UNIT_65))
 }
 
-/// Registers `WrapPanel` (with its default constructor) and returns its type ID, 509.
+/// Registers `WrapPanel` (with its default constructor) and returns its type ID, 514.
 #[no_mangle]
 pub extern "C" fn ferro_type_wrap_panel() -> i64 {
-    entry::<::ferroui_controls::WrapPanel>(509, units!())
+    entry::<::ferroui_controls::WrapPanel>(514, units!())
 }
 
-/// Registers `XamlAmbientLight` (with its default constructor) and returns its type ID, 510.
+/// Registers `XamlAmbientLight` (with its default constructor) and returns its type ID, 515.
 #[no_mangle]
 pub extern "C" fn ferro_type_xaml_ambient_light() -> i64 {
-    entry::<::ferroui_controls::media::XamlAmbientLight>(510, units!())
+    entry::<::ferroui_controls::media::XamlAmbientLight>(515, units!())
 }
 
-/// Registers `XamlCompositionBrushBase` (without a constructor) and returns its type ID, 511.
+/// Registers `XamlCompositionBrushBase` (without a constructor) and returns its type ID, 516.
 #[no_mangle]
 pub extern "C" fn ferro_type_xaml_composition_brush_base() -> i64 {
-    entry_static::<::ferroui_base::media::XamlCompositionBrushBase>(511, units!())
+    entry_static::<::ferroui_base::media::XamlCompositionBrushBase>(516, units!())
 }
 
-/// Registers `XamlLight` (without a constructor) and returns its type ID, 512.
+/// Registers `XamlLight` (without a constructor) and returns its type ID, 517.
 #[no_mangle]
 pub extern "C" fn ferro_type_xaml_light() -> i64 {
-    entry_static::<::ferroui_base::media::XamlLight>(512, units!())
+    entry_static::<::ferroui_base::media::XamlLight>(517, units!())
 }
