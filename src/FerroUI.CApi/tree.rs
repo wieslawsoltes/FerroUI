@@ -6,8 +6,10 @@
 use crate::error::{status, Error, Result};
 use crate::handles;
 use crate::thread;
-use crate::{FerroHandle, FerroStatus, FERRO_INVALID_STATE, FERRO_NOT_FOUND, FERRO_NOT_SUPPORTED, FERRO_TYPE_MISMATCH};
-use ferroui_base::{FerroObject, Ref};
+use crate::{
+    FerroHandle, FerroStatus, FERRO_INVALID_STATE, FERRO_INVALID_VALUE, FERRO_NOT_FOUND, FERRO_NOT_SUPPORTED, FERRO_TYPE_MISMATCH,
+};
+use ferroui_base::{FerroObject, Ref, StyledElement};
 use ferroui_controls::presenters::ContentPresenter;
 use ferroui_controls::primitives::Popup;
 use ferroui_controls::{ContentControl, Control, Decorator, ItemsControl, Panel};
@@ -57,6 +59,20 @@ fn objects(parent: FerroHandle, child: FerroHandle) -> Result<(Ref<FerroObject>,
     Ok((parent, child))
 }
 
+/// Whether `child` is `parent` or one of its ancestors: adding it would make a cycle of the tree,
+/// which the framework does not check (finding the root of such a tree never ends).
+fn is_ancestor_or_self(child: &Ref<Control>, parent: &Ref<FerroObject>) -> bool {
+    let Some(child) = child.cast::<StyledElement>() else { return false };
+    let mut current = parent.cast::<StyledElement>();
+    while let Some(element) = current {
+        if element.ptr_eq(&child) {
+            return true;
+        }
+        current = element.parent();
+    }
+    false
+}
+
 #[cold]
 fn occupied(parent: &Ref<FerroObject>) -> Error {
     Error::new(FERRO_INVALID_STATE, format!("the {} already holds its one child", parent.get_type().name()))
@@ -65,12 +81,16 @@ fn occupied(parent: &Ref<FerroObject>) -> Error {
 /// Adds the control `child` to the children of `parent`: at the end of the `Children` of a panel
 /// or of the `Items` of an items control; as the one `Content` of a content control (a window)
 /// or of a content presenter, or the `Child` of a decorator or a popup, which must not hold one
-/// yet ([`FERRO_INVALID_STATE`]). The parent holds its own reference: the handle of the child can
-/// be released afterwards. UI thread only.
+/// yet ([`FERRO_INVALID_STATE`]). A control cannot be added to itself or below itself
+/// ([`FERRO_INVALID_VALUE`]). The parent holds its own reference: the handle of the child can be
+/// released afterwards. UI thread only.
 #[no_mangle]
 pub extern "C" fn ferro_add_child(parent: FerroHandle, child: FerroHandle) -> FerroStatus {
     status(|| {
         let (parent, child) = objects(parent, child)?;
+        if is_ancestor_or_self(&child, &parent) {
+            return Err(Error::new(FERRO_INVALID_VALUE, "a control cannot be a child of itself or of one of its descendants"));
+        }
         match Host::of(&parent)? {
             Host::Panel(panel) => panel.children().add(child),
             Host::Items(items) => {
