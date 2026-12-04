@@ -14,7 +14,7 @@ use ferroui_base::input::platform::{
 use ferroui_base::input::{DataFormat, DataTransferItem, IAsyncDataTransfer, IAsyncDataTransferItem, LocalBoxFuture};
 use ferroui_base::reactive::{IDisposable, Subscription};
 use ferroui_base::threading::{DispatcherPriority, DispatcherTimer};
-use ferroui_microcom::ComPtr;
+use ferroui_microcom::{ComPtr, RawHResult, E_FAIL, E_POINTER};
 use std::cell::{Cell, RefCell};
 use std::future::Future;
 use std::pin::Pin;
@@ -43,8 +43,8 @@ pub(crate) fn is_roaming_enabled() -> bool {
     statics().and_then(|statics| statics.is_roaming_enabled().ok()).is_some_and(|enabled| enabled != 0)
 }
 
-fn platform_error(code: i32) -> ClipboardError {
-    ClipboardError::platform(code, "A call of the clipboard history of Windows failed")
+fn platform_error(code: RawHResult) -> ClipboardError {
+    ClipboardError::platform(code as i32, "A call of the clipboard history of Windows failed")
 }
 
 /// Waits on the UI thread for an operation of the Windows Runtime, whose completion handler may
@@ -59,7 +59,7 @@ async fn completed(info: ComPtr<IAsyncInfo>) -> Result<(), ClipboardError> {
             1 => return Ok(()),
             // Canceled.
             2 => return Err(ClipboardError::new(ClipboardErrorKind::Canceled, "The clipboard history operation was canceled.")),
-            _ => return Err(platform_error(info.error_code().unwrap_or(0x8000_4005_u32 as i32))),
+            _ => return Err(platform_error(info.error_code().map_or(E_FAIL, |code| code as RawHResult))),
         }
     }
 }
@@ -110,7 +110,7 @@ pub(crate) fn get_history_items_async() -> LocalBoxFuture<Result<ClipboardHistor
         let operation = statics
             .get_history_items_async()
             .map_err(|error| platform_error(error.0))?
-            .ok_or_else(|| platform_error(0x8000_4003_u32 as i32))?;
+            .ok_or_else(|| platform_error(E_POINTER))?;
         completed(operation.cast::<IAsyncInfo>().map_err(|error| platform_error(error.0))?).await?;
         let Some(result) = operation.get_results().map_err(|error| platform_error(error.0))? else {
             return Ok(ClipboardHistoryItemsResult::empty(ClipboardHistoryItemsResultStatus::Success));
@@ -182,7 +182,7 @@ impl FerroHistoryItem for HistoryItem {
             let operation = content
                 .get_text_async()
                 .map_err(|error| platform_error(error.0))?
-                .ok_or_else(|| platform_error(0x8000_4003_u32 as i32))?;
+                .ok_or_else(|| platform_error(E_POINTER))?;
             completed(operation.cast::<IAsyncInfo>().map_err(|error| platform_error(error.0))?).await?;
             let text = operation.get_results().map_err(|error| platform_error(error.0))?;
             Ok(HStringInterop::from_handle(text, true).value())
