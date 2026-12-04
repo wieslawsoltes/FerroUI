@@ -11,6 +11,8 @@ fn start() -> impl Drop {
     let application = UnitTestApplication::start(TestServices::styled_window());
     register_assets("SvgMarkupTests", &[("/square.svg", SQUARE), ("/broken.svg", b"<svg")]);
     ferroui_svg::register_types();
+    // The gallery pages use BitmapIcon and ImageIcon, the types of ferroui-controls-icons.
+    ferroui_controls_icons::register_types();
     application
 }
 

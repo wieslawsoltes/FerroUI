@@ -3243,6 +3243,7 @@ dependencies = [
  "ferroui-base",
  "ferroui-build",
  "ferroui-controls",
+ "ferroui-controls-icons",
  "ferroui-markup-xaml",
  "ferroui-markup-xaml-loader",
  "ferroui-svg",
