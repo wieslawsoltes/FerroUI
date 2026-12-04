@@ -17,7 +17,11 @@ same facts and a new language is one backend:
    locked, `samples/CApi/go/`); Dart is the fourth (`scripts/generate_dart_bindings.py`,
    `bindings/dart/`, extension types over `dart:ffi`, `samples/CApi/dart/`); C# is the fifth
    (`scripts/generate_csharp_bindings.py`, `bindings/csharp/`, value-type wrappers with
-   constrained extension methods, `samples/CApi/csharp/`).
+   constrained extension methods, `samples/CApi/csharp/`). Python is the sixth (`scripts/generate_python_bindings.py`, `bindings/python/`, `ctypes`,
+   `samples/CApi/python/`), Swift the seventh (`scripts/generate_swift_bindings.py`,
+   `bindings/swift/`, a struct and a protocol per class over the library opened with `dlopen`,
+   `samples/CApi/swift/`) and Zig the eighth (`scripts/generate_zig_bindings.py`, `bindings/zig/`,
+   properties and events checked against the chain of a class at compile time, `samples/CApi/zig/`).
 
 ```sh
 python3 scripts/generate_api_model.py          # the model and the ID table of the library
@@ -26,6 +30,9 @@ python3 scripts/generate_cpp_bindings.py       # the C++ bindings: full, and eac
 python3 scripts/generate_go_bindings.py        # the Go bindings: full, and each sample's selection
 python3 scripts/generate_dart_bindings.py      # the Dart bindings: full, and each sample's selection
 python3 scripts/generate_csharp_bindings.py    # the C# bindings: full, and each sample's selection
+python3 scripts/generate_python_bindings.py    # the Python bindings: full, and each sample's selection
+python3 scripts/generate_swift_bindings.py     # the Swift bindings: full, and each sample's selection
+python3 scripts/generate_zig_bindings.py       # the Zig bindings: full, and each sample's selection
 python3 scripts/test_generate_bindings.py      # the tests of both
 ```
 

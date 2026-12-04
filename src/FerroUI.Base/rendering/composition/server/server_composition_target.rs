@@ -617,12 +617,14 @@ impl ServerCompositionTarget {
                 *self.layer.borrow_mut() = Some(render_target_context.create_layer(pixel_size));
                 self.layer_size.set(pixel_size);
                 self.layer_unpresented.set(false);
+                drawn_ahead = false;
                 full_redraw = true;
             } else if !need_layer {
                 if let Some(layer) = self.layer.borrow_mut().take() {
                     layer.dispose();
                 }
                 self.layer_unpresented.set(false);
+                drawn_ahead = false;
             }
 
             if self.full_redraw_requested.get() || (!need_layer && !properties.previous_frame_is_retained) {

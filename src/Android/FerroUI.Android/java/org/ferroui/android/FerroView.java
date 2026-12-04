@@ -39,7 +39,11 @@ public final class FerroView extends FrameLayout implements ViewTreeObserver.OnG
         sendConfigurationChanged(getResources().getConfiguration());
     }
 
-    long getNativeHandle() {
+    /**
+     * The handle of the native side of the view: what a host passes to {@code ferro_view_create}
+     * of the C ABI ({@code FERRO_VIEW_ANDROID}) to show content in it.
+     */
+    public long getNativeHandle() {
         return nativeHandle;
     }
 
