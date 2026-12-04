@@ -116,6 +116,13 @@ impl Drop for LockGuard {
 
 impl IPlatformRenderSurfaceRenderTarget for VulkanKhrRenderTarget {
     fn state(&self) -> PlatformRenderTargetState {
+        if self.display.borrow().is_none() {
+            return PlatformRenderTargetState::DISPOSED;
+        }
+        let size = self.platform_surface.size();
+        if !self.platform_surface.is_ready() || size.width <= 0 || size.height <= 0 {
+            return PlatformRenderTargetState::NOT_READY_TRY_LATER;
+        }
         PlatformRenderTargetState::READY
     }
 }
