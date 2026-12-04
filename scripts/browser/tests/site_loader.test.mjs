@@ -49,6 +49,10 @@ if (marker === null) {
     process.exit(2);
 }
 const modules = JSON.parse(marker[1]);
+// A site packaged with brotli (scripts/build-browser.sh --both --brotli): each module is a .wasm.br file,
+// which the loader downloads itself (no preload) and decodes.
+const brotli = hostPage.includes("name=\"ferroui-wasm-encoding\"");
+const moduleFile = `${modules.wasm}${brotli ? ".br" : ""}`;
 const threadsDirectory = modules.threads.replace(/^\.\//, "");
 const script = fs.readdirSync(site).find((name) => name.endsWith(".js") && fs.existsSync(path.join(site, threadsDirectory, name)) && name !== "ferroui.js");
 
@@ -123,15 +127,24 @@ async function expectModule(page, threads) {
     const chosen = threads ? threadsDirectory : "";
     const other = threads ? "" : threadsDirectory;
     const files = requested(page);
-    for (const name of [script, modules.wasm]) {
+    for (const name of [script, moduleFile]) {
         assert(files.includes(chosen + name), `${chosen + name} was not requested; requested: ${files.join(", ")}`);
         assert(!files.includes(other + name), `${other + name}, a file of the module that was not chosen, was requested`);
     }
     if (!threads) { assert(!files.some((name) => name.startsWith(threadsDirectory)), `files of ${threadsDirectory} were requested: ${files.filter((name) => name.startsWith(threadsDirectory)).join(", ")}`); }
     // A preload that does not match the request of the script of the module would download the file twice.
     const downloads = JSON.parse(await page.evaluate(`JSON.stringify(performance.getEntriesByType("resource")
-        .filter((e) => new URL(e.name).pathname.endsWith(${JSON.stringify("/" + chosen + modules.wasm)})).map((e) => e.initiatorType))`));
-    assert(downloads.length === 1 && downloads[0] === "link", `${chosen + modules.wasm} was downloaded ${downloads.length} times (${downloads.join(", ")}), expected once by the preload of the loader`);
+        .filter((e) => new URL(e.name).pathname.endsWith(${JSON.stringify("/" + chosen + moduleFile)})).map((e) => e.initiatorType))`));
+    if (brotli) {
+        // Downloaded and decoded, or at a later visit compiled from the module kept in Cache Storage (#1555).
+        const wasm = JSON.parse(await page.evaluate("JSON.stringify(ferrouiModule.wasm)"));
+        assert(wasm.module === chosen + modules.wasm && wasm.encoding === "br", `the loader did not load ${chosen + modules.wasm} from its .wasm.br file: ${JSON.stringify(wasm)}`);
+        const expected = wasm.source === "cache" ? 0 : 1;
+        assert(downloads.length === expected && downloads.every((initiator) => initiator === "fetch"),
+            `${chosen + moduleFile} was downloaded ${downloads.length} times (${downloads.join(", ")}), expected ${expected} by the fetch of the loader (${JSON.stringify(wasm)})`);
+    } else {
+        assert(downloads.length === 1 && downloads[0] === "link", `${chosen + moduleFile} was downloaded ${downloads.length} times (${downloads.join(", ")}), expected once by the preload of the loader`);
+    }
     if (threads) {
         assert(await page.evaluate("self.crossOriginIsolated") === true, "the page is not cross-origin isolated");
         assert(rendering.on_render_thread === "true" && rendering.other_thread === "true" && rendering.frame_thread === rendering.render_thread
@@ -159,7 +172,7 @@ const check = (name, body, options = {}) => checks.push([name, async () => {
 }]);
 
 checks.push(["the site has the module with threads in its own directory and its page preloads neither module", async () => {
-    for (const name of [script, modules.wasm]) {
+    for (const name of [script, moduleFile]) {
         assert(fs.existsSync(path.join(site, name)), `the site has no ${name}`);
         assert(fs.existsSync(path.join(site, threadsDirectory, name)), `the site has no ${threadsDirectory}${name}`);
         assert(!new RegExp(`<link\\b[^>]*href=["'](?:\\./)?${name.replace(/[.]/g, "\\.")}["']`).test(hostPage), `the host page has a preload element for ${name}`);
@@ -192,6 +205,11 @@ check("without the headers the service worker isolates the page after one reload
     await expectModule(page, true);
     loads(page, 3);
     assert(await page.evaluate(SERVICE_WORKERS) === 1, "the site does not have one service worker after the second visit");
+    if (brotli) {
+        // The module kept at the first visit, answered by the service worker from Cache Storage (#1555).
+        const wasm = JSON.parse(await page.evaluate("JSON.stringify(ferrouiModule.wasm)"));
+        assert(wasm.source === "cache" && wasm.via === "service worker", `the second visit did not compile the kept module through the service worker: ${JSON.stringify(wasm)}`);
+    }
 });
 
 check("Threads=false loads the module without threads in an isolated page", async (page) => {
