@@ -17,6 +17,11 @@
       "reason": "Reveal styles other than ButtonRevealStyle, RepeatButtonRevealStyle and ToggleButtonRevealStyle (ListViewItemRevealStyle, AppBarButtonRevealStyle, ...): deprecated in WinUI 3, and their controls have themes of their own (see the Reveal brushes); the default styles they duplicate are ported. The three button styles are ported by hand in Controls/RevealStyles.xaml (docs/porting/winui-materials.md)."
     },
     {
+      "document": "controls/dev/NavigationView/NavigationView_themeresources.xaml",
+      "key": "NavigationViewOverflowButtonNoLabelStyleWhenPaneOnTop",
+      "reason": "The style of OverflowButtonNoLabel (OverflowLabelGroup), chosen by OverflowLabelMode NoLabel, which FerroUI's NavigationView does not have: the overflow button is always NavigationViewOverflowButtonStyleWhenPaneOnTop (Controls/NavigationView.xaml), from which the NoLabel style differs only in the vertical alignment of the button."
+    },
+    {
       "document": "controls/dev/CommonStyles/Deprecated_themeresources.xaml",
       "key": "re:MUX_NavigationViewItemPresenterStyle.*WithRevealFocus",
       "reason": "Reveal focus variants of the NavigationView item presenter: deprecated (Reveal focus); the template of NavigationViewItem (Controls/NavigationView.xaml) is drawn after the presenter styles without Reveal focus."
@@ -38,13 +43,13 @@
     },
     {
       "document": "dxaml/xcp/dxaml/themes/generic.xaml",
-      "key": "re:\\{(Hub|HubSection|SemanticZoom|ListViewHeaderItem|GridViewHeaderItem|GroupItem|AppBar|AppBarElementContainer|ListPickerFlyoutPresenter|PickerFlyoutPresenter)\\}|GridViewItemExpanded|FlyoutPickerListViewItemContentPresenterStyle|FlyoutPickerTitleTextBlockStyle|ListPickerFlyoutPresenterContentTemplate|BaseRichTextBlockStyle|BodyRichTextBlockStyle|LanguageSwitcherMenuFlyoutItemStyle|LanguageSwitcherMenuFlyoutSettingsRowStyle",
-      "reason": "Styles of WinUI controls FerroUI does not have (Hub, SemanticZoom, group headers, AppBar, the list and picker flyouts, RichTextBlock, the language switcher of the input method menu)."
+      "key": "re:\\{(Hub|HubSection|ListViewHeaderItem|GridViewHeaderItem|GroupItem|AppBar|AppBarElementContainer|ListPickerFlyoutPresenter|PickerFlyoutPresenter)\\}|GridViewItemExpanded|FlyoutPickerListViewItemContentPresenterStyle|FlyoutPickerTitleTextBlockStyle|ListPickerFlyoutPresenterContentTemplate|BaseRichTextBlockStyle|BodyRichTextBlockStyle|LanguageSwitcherMenuFlyoutItemStyle|LanguageSwitcherMenuFlyoutSettingsRowStyle",
+      "reason": "Styles of WinUI controls FerroUI does not have (Hub, group headers, AppBar, the list and picker flyouts, RichTextBlock, the language switcher of the input method menu)."
     },
     {
       "document": "dxaml/xcp/dxaml/themes/generic.xaml",
-      "key": "re:(Hub|SemanticZoom|ListViewHeader|GridViewHeader|ListPickerFlyout|PickerFlyout|FlyoutPicker|RichTextBlock|LanguageSwitcher|IMECandidate|KeyTip|Phone).*",
-      "reason": "Resources of WinUI controls FerroUI does not have (Hub, SemanticZoom, ListView and GridView headers, the picker flyouts, RichTextBlock, the input method candidate list, key tips, the phone resources of the platform theme)."
+      "key": "re:(Hub|ListViewHeader|GridViewHeader|ListPickerFlyout|PickerFlyout|FlyoutPicker|RichTextBlock|LanguageSwitcher|IMECandidate|KeyTip|Phone).*",
+      "reason": "Resources of WinUI controls FerroUI does not have (Hub, ListView and GridView headers, the picker flyouts, RichTextBlock, the input method candidate list, key tips, the phone resources of the platform theme)."
     },
     {
       "document": "controls/dev/MapControl/MapControl.xaml",
@@ -65,16 +70,6 @@
       "document": "controls/dev/TwoPaneView/TwoPaneView.xaml",
       "key": "*",
       "reason": "TwoPaneView: no FerroUI control."
-    },
-    {
-      "document": "controls/dev/AnnotatedScrollBar/AnnotatedScrollBar.xaml",
-      "key": "*",
-      "reason": "AnnotatedScrollBar: no FerroUI control."
-    },
-    {
-      "document": "controls/dev/AnnotatedScrollBar/AnnotatedScrollBar_themeresources.xaml",
-      "key": "*",
-      "reason": "AnnotatedScrollBar: no FerroUI control."
     },
     {
       "document": "controls/dev/ItemsView/ItemsView.xaml",
@@ -140,16 +135,6 @@
       "document": "controls/dev/ImageIcon/ImageIcon.xaml",
       "key": "*",
       "reason": "ImageIcon: no FerroUI control."
-    },
-    {
-      "document": "controls/dev/ScrollView/ScrollView.xaml",
-      "key": "*",
-      "reason": "ScrollView (the ScrollPresenter based scroller): no FerroUI control; FerroUI's ScrollViewer is ported from WinUI's ScrollViewer."
-    },
-    {
-      "document": "controls/dev/ScrollView/ScrollView_themeresources.xaml",
-      "key": "*",
-      "reason": "ScrollView (the ScrollPresenter based scroller): no FerroUI control; FerroUI's ScrollViewer is ported from WinUI's ScrollViewer."
     },
     {
       "document": "*",

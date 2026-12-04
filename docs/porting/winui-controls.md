@@ -46,7 +46,7 @@ The work comes from pull request #286 (branch `feat/winui-gallery-compat`), whic
 | `PersonPicture`, `PersonPictureTemplateSettings`, the contact it shows (`Contact`) | `controls/dev/PersonPicture` | none | New; `Contact` holds the members of the Windows Runtime contact the control reads (section 10.10). | G2a of #418 |
 | `PagerControl`, `PagerControlTemplateSettings`, `PagerControlDisplayMode`, `PagerControlButtonVisibility`, the selected-index-changed arguments | `controls/dev/PagerControl` | `PipsPager` (upstream; WinUI's PipsPager, another control in WinUI too) | New; the number panel is an items control (section 10.9). | G2a of #418 |
 | `Frame`, `FramePage` (WinUI `Page`), the navigation types (`NavigationMode`, `NavigationCacheMode`, `NavigationEventArgs`, `NavigatingCancelEventArgs`, `NavigationFailedEventArgs`, `PageStackEntry`) | `dxaml/xcp/dxaml/lib/Frame_Partial.cpp`, `Page_Partial.cpp`, `NavigationHistory.cpp` | `Page`, `NavigationPage`, `PageNavigationHost` (upstream) | Separate types (section 7). `FramePage` keeps the name `Page` for upstream; the navigation types are in `ferroui_controls::navigation`, so `navigation::NavigationEventArgs` does not collide with the upstream `NavigationEventArgs`. | W8 |
-| `NavigationView`, `NavigationViewItemBase`, `NavigationViewItem`, `NavigationViewItemHeader`, `NavigationViewItemSeparator`, their events and arguments | `controls/dev/NavigationView` | `SplitView` (upstream; NavigationView builds on it), `DrawerPage` (upstream; its WinUI template is drawn after the pane of NavigationView) | New. Items are hosted without ItemsRepeater and `SelectionModel` until F1; the overflow of the top pane, the transitions and `NavigationViewItemPresenter` are recorded as missing. | W8 |
+| `NavigationView`, `NavigationViewItemBase`, `NavigationViewItem`, `NavigationViewItemHeader`, `NavigationViewItemSeparator`, their events and arguments | `controls/dev/NavigationView` | `SplitView` (upstream; NavigationView builds on it), `DrawerPage` (upstream; its WinUI template is drawn after the pane of NavigationView) | New. Items are hosted without ItemsRepeater and `SelectionModel` until F1; the transitions and `NavigationViewItemPresenter` are recorded as missing. | W8 |
 | Automation peers of the controls above | `controls/dev/*/*AutomationPeer.cpp` | | New peers in `ferroui_controls::automation::peers`. | W4 to W8 |
 | WinUI XAML importer, `x:Bind` | (FerroUI) | | `ferroui-markup-xaml-winui` (the importer); `x:Bind` is the x:Bind core of `ferroui-markup-xaml` since #525 ([x-bind.md](x-bind.md)). | W9 |
 
@@ -78,8 +78,6 @@ A separate namespace for the controls (`ferroui_controls::winui`, `FerroUI.Contr
 <!-- winui-only:begin -->
 | Control | Why only the WinUI, macOS and Material themes | Since |
 |---|---|---|
-| `FontIcon` | WinUI's FontIcon: its text part is in the WinUI-derived themes only | W4 |
-| `SymbolIcon` | WinUI's SymbolIcon: its text part is in the WinUI-derived themes only | W4 |
 | `InfoBar` | WinUI's InfoBar: its template is converted from InfoBar.xaml into the WinUI theme and its derived themes | W5 |
 | `InfoBadge` | WinUI's InfoBadge: its template is converted from InfoBadge_themeresources.xaml into the WinUI theme and its derived themes | W5 |
 | `ProgressRing` | WinUI's ProgressRing: its template (arcs for the Lottie player) is in the WinUI-derived themes only | W5 |
@@ -97,15 +95,52 @@ A separate namespace for the controls (`ferroui_controls::winui`, `FerroUI.Contr
 | `RichEditBox` | WinUI's RichEditBox: its template is ported from WinUI's RichEditBox_themeresources.xaml into the WinUI theme (docs/porting/winui-rich-text.md, decision D4) | R8 of #243 |
 | `TitleBar` | WinUI's TitleBar: its template is converted from WinUI's TitleBar.xaml into the WinUI theme and its derived themes | W8c |
 | `ListView` | WinUI's ListView: its template is ported from the ListView style of WinUI's generic.xaml into the WinUI theme and its derived themes | LV-1 (#443) |
-| `ListViewItem` | WinUI's ListViewItem: its implicit theme is DefaultListViewItemStyle of the WinUI theme and its derived themes | LV-1 (#443) |
+| `ListViewHeaderItem` | WinUI's ListViewHeaderItem: its template is ported from generic.xaml into the WinUI theme and its derived themes | #1258 |
+| `ListViewItem` | WinUI's ListViewItem: its implicit theme is DefaultListViewItemStyle of the WinUI theme and its derived themes; under the `:multiselect` pseudo-class (a list in `Multiple` with `IsMultiSelectCheckBoxEnabled`) it takes the template with the check box of WinUI's item chrome (`ListViewBaseItemChrome.cpp`) | LV-1 (#443), #1424 |
 | `GridView` | WinUI's GridView: its template is ported from the GridView style of WinUI's generic.xaml into the WinUI theme and its derived themes | LV-2 (#443) |
-| `GridViewItem` | WinUI's GridViewItem: its template is ported from WinUI's GridViewItem_themeresources.xaml into the WinUI theme and its derived themes | LV-2 (#443) |
+| `GridViewHeaderItem` | WinUI's GridViewHeaderItem: its template is ported from generic.xaml into the WinUI theme and its derived themes | #1424 |
+| `GridViewItem` | WinUI's GridViewItem: its template is ported from WinUI's GridViewItem_themeresources.xaml into the WinUI theme and its derived themes; under the `:multiselect` pseudo-class (a grid in `Multiple` with `IsMultiSelectCheckBoxEnabled`) it takes the template with the overlay check box of WinUI's item chrome (`ListViewBaseItemChrome.cpp`) | LV-2 (#443), #1424 |
 | `Pivot` | WinUI's Pivot: its template is ported from WinUI's Pivot_themeresources.xaml into the WinUI theme and its derived themes | PV-3 (#443) |
 | `PivotItem` | WinUI's PivotItem: its template is ported from WinUI's Pivot_themeresources.xaml into the WinUI theme and its derived themes | PV-3 (#443) |
 | `PivotHeaderItem` | WinUI's PivotHeaderItem: its template is ported from WinUI's Pivot_themeresources.xaml into the WinUI theme and its derived themes | PV-3 (#443) |
 | `SwipeControl` | WinUI's SwipeControl: its template is converted from WinUI's SwipeControl.xaml into the WinUI theme and its derived themes | SW-1 (#443) |
+| `ContentDialog` | WinUI's ContentDialog: its template is ported from WinUI's ContentDialog.xaml into the WinUI theme and its derived themes | G2c of #418 |
+| `TabView` | WinUI's TabView: its template is ported from WinUI's TabView.xaml into the WinUI theme and its derived themes (macOS 26, Material) | #418 |
+| `TabViewItem` | WinUI's TabViewItem: its template is ported from WinUI's TabView.xaml into the WinUI theme and its derived themes (macOS 26, Material) | #418 |
+| `TabViewListView` | WinUI's TabViewListView: its template is ported from WinUI's TabView.xaml into the WinUI theme and its derived themes (macOS 26, Material) | #418 |
+| `ScrollView` | WinUI's ScrollView: its template is converted from WinUI's ScrollView.xaml into the WinUI theme and its derived themes | #1268 |
+| `AnnotatedScrollBar` | WinUI's AnnotatedScrollBar: its template is converted from WinUI's AnnotatedScrollBar.xaml into the WinUI theme and its derived themes | #1268 |
+| `SemanticZoom` | WinUI's SemanticZoom: its template is ported from the SemanticZoom style of WinUI's generic.xaml into the WinUI theme and its derived themes | #1271 |
 <!-- winui-only:end -->
 - The tables of `winui-theme.md` that say "no FerroUI control" for these controls (NavigationView and its items, RadioButtons, RatingControl; DRP-1, DRP-2, DRP-11, DRP-13, NVP-1 and G-23 of the theme's DEVIATIONS) are updated in the pull request that lands each control; W5 updated them for InfoBar, InfoBadge and ProgressRing, W6 for RadioButtons and RatingControl, W8 for NavigationView and its items.
+
+The list view members of #1424 follow WinUI with these differences:
+
+- `ItemsStackPanel.ItemsUpdatingScrollMode`: WinUI's panel moves its window during the measure
+  of a change (`ModernCollectionBasePanel_ViewportManagement_Partial.cpp`); FerroUI's panel
+  records the first visible item (or, with `KeepLastItemInView` at the end, the end of the list)
+  when the items change and corrects the scroll offset after the layout pass, by the distance
+  the scroll anchoring of the scroll viewer left. With `KeepScrollOffset` its items are no
+  anchor candidates. A list whose items do not change pays nothing.
+- The check boxes of `Multiple`: WinUI's `ListViewItemPresenter` draws them as chrome; the
+  themes draw them with elements in the template of the `:multiselect` pseudo-class of
+  `ListViewItem` (MultiSelectSquare and MultiSelectCheck, with the sizes of
+  `ListViewBaseItemChrome.cpp`), so only lists in `Multiple` create them.
+- `CollectionViewSource.ItemsPath` is a path string read with a reflection binding (WinUI's
+  `PropertyPath`); the group is the header.
+- The groups of a grid view: the `ItemsWrapGrid` of a grouped source starts each group on a
+  new line with its `GridViewHeaderItem` and `GroupPadding` around it, as WinUI's
+  `WrappingLayoutStrategyImpl`: `GroupHeaderPlacement.Top` in rows and `Left` in columns are
+  the inline headers (before the items along the lines), the others the parallel ones (beside
+  the items, which move by the header). The panel does not virtualize (decision D5 of LV-2), so
+  every group has its header; a parallel header is as wide as the widest one, where WinUI
+  takes the first; `AreStickyGroupHeadersEnabled` is not ported for this panel. The headers are
+  children of the panel after the items and logical children of the grid.
+- The check boxes of a grid in `Multiple`: the template of the `:multiselect` pseudo-class of
+  `GridViewItem` has WinUI's overlay check box (`CheckMode` Overlay of the rounded chrome): a
+  square of 20 px in the top right corner, at the inner selection border (1 px) plus
+  `GridViewItemSelectedBorderThickness` plus 1 px from the edges, with the `GridViewItemCheck*`
+  brushes; the content does not move.
 
 The optional media controls (`MediaPlayerElement`, `MediaPlayerPresenter`,
 `MediaTransportControls` and `CameraCaptureUI`) are listed in their respective
@@ -141,6 +176,8 @@ When one of these fails, the WinUI control is a separate type. The additions (W7
 | `NumericUpDown` | `AcceptsExpression: bool` | `false`: the upstream parsing | `NumberBox.AcceptsExpression` |
 | `NumericUpDown` | `LargeChange: Option<Decimal>` with PageUp and PageDown | `None`: the keys stay unhandled and bubble, as upstream | `NumberBox.LargeChange` |
 | `NumericUpDown` | `IsWrapEnabled: bool` | `false`: no wrapping | `NumberBox.IsWrapEnabled` |
+| `ItemsControl` | `ItemTemplateSelector: Option<Rc<dyn IDataTemplateSelector>>` | `None`: the template of an item is the item template or a data template that matches, as upstream | `ItemsControl.ItemTemplateSelector` |
+| `ContentControl`, `ContentPresenter` | `ContentTemplateSelector: Option<Rc<dyn IDataTemplateSelector>>` | `None`: the template of data content is the content template or a data template that matches, as upstream | `ContentControl.ContentTemplateSelector` |
 | `AutoCompleteBox` | `QuerySubmitted` (routed, bubbling) with `AutoCompleteBoxQuerySubmittedEventArgs` | no handler: nothing changes; Enter is marked handled only when the drop-down is open, as upstream | `AutoSuggestBox.QuerySubmitted` |
 
 Not added: the WinUI text-changed reason of AutoSuggestBox (AutoCompleteBox's routed `TextChanged` keeps its upstream arguments), the NaN semantics and validation mode of NumberBox, and the header and description of NumberBox (they belong to the layout of the upstream templates).
@@ -213,7 +250,7 @@ Each pull request carries its tests, its `DEVIATIONS.md` rows and a line in `CHA
 
 ### 10.1 Icons (W4)
 
-`src/FerroUI.Controls/font_icon.rs`, `symbol_icon.rs`, `icon_source.rs`; themes `Controls/FontIcon.xaml` and `Controls/SymbolIcon.xaml` of the WinUI theme. Tests: `font_icon_tests`, `symbol_icon_tests`, `icon_source_tests` (`ferroui-controls`), `the_icons_draw_in_the_symbol_font_of_the_theme` (`ferroui-themes-winui`). `Symbol` is checked against WinUI by `scripts/winui-controls/symbol_map.py --check` and the table `docs/porting/data/winui-controls/symbol-glyphs.tsv`.
+`src/FerroUI.Controls/font_icon.rs`, `symbol_icon.rs`, `icon_source.rs`; themes `Controls/FontIcon.xaml` and `Controls/SymbolIcon.xaml` of the WinUI theme, and the same two documents with `Controls/IconResources.xaml` (the key `SymbolThemeFontFamily`) in the Fluent and Simple themes (#1290). Tests: `font_icon_tests`, `symbol_icon_tests`, `icon_source_tests` (`ferroui-controls`), `the_icons_draw_in_the_symbol_font_of_the_theme` (`ferroui-themes-winui`). `Symbol` is checked against WinUI by `scripts/winui-controls/symbol_map.py --check` and the table `docs/porting/data/winui-controls/symbol-glyphs.tsv`.
 
 | WinUI | Port | Kind | Why |
 |---|---|---|---|
@@ -222,7 +259,7 @@ Each pull request carries its tests, its `DEVIATIONS.md` rows and a line in `CHA
 | `FontIcon.IsTextScaleFactorEnabled`, `FontIconSource.IsTextScaleFactorEnabled` | Not ported. | Missing | FerroUI has no text scale factor. |
 | `FontIconSource.FontFamily` is a nullable font family; null leaves the icon's own. | `Option<FontFamily>`, `None` by default; a change to `None` clears the value it had set on the icons. | Representation | Rust has no null font family. |
 | `IconSource::CreateIconElementCore` of the abstract base returns `E_NOTIMPL`, and `CreateIconElement` no element. | `create_icon_element` returns `Option<Ref<IconElement>>`: `None` for the base. | Representation | #286 panicked there; WinUI's base creates no element. |
-| `BitmapIconSource`, `ImageIconSource`, `AnimatedIconSource`, `BitmapIcon`, `ImageIcon`, `AnimatedIcon` | Not ported. | Missing | Not in #286; candidates for later. |
+| `AnimatedIconSource`, `AnimatedIcon` | Not ported. | Missing | Not in #286; candidates for later. |
 
 ### 10.2 Status (W5)
 
@@ -303,19 +340,21 @@ Where #286 differed from WinUI, the port follows WinUI: the text of NumberBox's 
 | Setting `Frame.SourcePageType` navigates; a null or invalid type fails with the error of `Navigate`. | The setter of the property (markup) logs the error and leaves the frame as it is; `set_source_page_type` returns it. | Behaviour | #286 panicked in the setter; a value from markup must not end the application. |
 | `Navigate`, `GoBack`, `GoForward` return `bool` or fail with an `HRESULT`; the page is activated from its type name. | `Result<bool, NavigationError>` and `Result<(), NavigationError>`; the page comes from a `PageFactory` registered for its type (`register_page_factory`) or from the default constructor of the type; a factory of another type is `FactoryTypeMismatch`. | Representation | Rust errors; FerroUI types have no activation by name, and a factory lets an application inject its pages. |
 | A navigation requested from a handler of a navigation. | Ignored: `navigate` returns `Ok(false)`, `go_back` and `go_forward` `Ok(())`. | Behaviour | #286's guard of the synchronous navigation. |
-| `Navigate(Type, Object, NavigationTransitionInfo)`, `FrameNavigationOptions.TransitionInfoOverride`, `PageStackEntry.NavigationTransitionInfo`, `ContentTransitions`, `RecommendedNavigationTransitionInfo` of the arguments of NavigationView. | Not ported. | Missing | FerroUI's frame has no navigation transitions. |
+| `Navigate(Type, Object, NavigationTransitionInfo)`, `PageStackEntry.NavigationTransitionInfo`. | `Frame::navigate_with_transition`, `PageStackEntry::navigation_transition_info`, `NavigationTransitionInfo` (Entrance, DrillIn, Suppress, SlideFromRight, SlideFromLeft, SlideFromBottom). | Adapted | The new page's opacity and translation animate for 300 ms; going back plays the reverse of the entry's slide. DrillIn fades without WinUI's scale. |
+| `RecommendedNavigationTransitionInfo` of the arguments of NavigationView (`CreateNavigationTransitionInfo`). | `recommended_navigation_transition_info()` of `NavigationViewSelectionChangedEventArgs` and `NavigationViewItemInvokedEventArgs`: in the top pane `SlideFromRight` or `SlideFromLeft` by the order of the previous and the next item, `SlideFromRight` from the overflow menu, otherwise `Entrance`. | Ported | Passed to `Frame::navigate_with_transition`. |
+| `FrameNavigationOptions.TransitionInfoOverride`, `ContentTransitions`. | Not ported. | Missing | The transition is passed to the navigation; there is no transition collection on the frame. |
 | `Frame.GetNavigationState`, `SetNavigationState`; `Page.TopAppBar`, `BottomAppBar`. | Not ported. | Missing | No serialization of the journal; no app bars of pages. |
 | The events of `Frame` and `NavigationView` are `EventHandler` and `TypedEventHandler` events. | Handler lists (`navigating`, `navigated`, `selection_changed`, ...) that return a `Subscription` guard (dropping it removes the handler, `detach()` keeps it); markup subscribes with the event names and gets the sender. Clones of the arguments share `Cancel` and `Handled`. | Representation | The plain events of FerroUI's controls. |
 | `Frame.BackStack` and `ForwardStack` are `IVector<PageStackEntry>`. | `navigation::NavigationStack`, a live list whose edits return a `Result` (`NavigationPending`, `IndexOutOfRange`, `EntryOwnedByAnotherFrame`); it is also an items source of bindings. | Representation | Rust errors where WinUI fails a collection call. |
 | `Page.Frame` and the entries of the journal reference their frame. | Held weakly: a page or a journal kept by the application keeps no frame alive. | Representation | Reference counting without cycles. |
 | NavigationView realizes its items with `ItemsRepeater`s and selects with a hierarchical `SelectionModel` (`IndexPath`); `NavigationViewItemsFactory`. | Stack panels whose children the control realizes from `MenuItems`, `MenuItemsSource`, `FooterMenuItems` and the child items; the containers of data items are reused across edits; the selection is `SelectedItem` with `IsSelected` and `IsChildSelected` of the containers. | Missing | Follow-up F1, on the repeater crate (#269). |
 | `NavigationViewItemPresenter` (primitives) and `NavigationViewItemPresenterTemplateSettings` (`IconWidth`, `SmallerIconWidth`). | Not ported: the template of the item holds the presenter's template, the item sets the presenter's states, and the pointer-over state is that of the row (`LayoutRoot:pointerover`), since an item is under the pointer while an item below its row is; the icon column is bound to `SmallerPaneToggleButtonWidth` of the navigation view, the same value (NVI-1, NVI-4). | Missing | The presenter is a template part of WinUI's item with no use of its own; a public presenter type is a candidate for F1. |
-| The overflow of the top pane: `TopNavOverflowButton` and its flyout, `TopNavigationViewDataProvider`, `OverflowLabelMode`, the measure that moves items to the overflow. | Not ported: every item stays in `TopNavMenuItemsHost` (NVW-4). | Missing | A candidate for later. |
+| The overflow of the top pane: `TopNavOverflowButton` and its flyout, `TopNavigationViewDataProvider`, `OverflowLabelMode`, the measure that moves items to the overflow (`HandleTopNavigationMeasureOverride`, `ShrinkTopNavigationSize`, `SelectOverflowItem`). | The measure computes, from the widths of the top-level items cached while they were in the pane, which items stay in `TopNavMenuItemsHost`: in their order, the selected item always, at least one, and back only with the 5 px grace width of WinUI; the others are in `TopNavMenuItemsOverflowHost` of the popup `TopNavOverflowFlyout`, in the state `:on-top-navigation-overflow`. The button opens the popup, an item invoked there closes it, and a selected item moves into the pane. No data provider: the containers move between the two hosts. `OverflowLabelMode` (deprecated in WinUI) is not ported (NVW-4). | Adapted | The same end state as WinUI's incremental moves, from one pure function (`navigation_view_top_overflow`). |
 | The selection indicator (`AnimateSelectionChanged`, `PlayIndicatorAnimations`). | Composition scalar keyframes of `Offset`, `Scale`, `CenterPoint` and outgoing `Opacity`, completed by a composition scoped batch. Shared with TabControl templates that expose an indicator. | Representation | The original keyframes include the indicator's local layout offset. See [selection-indicator-animations.md](selection-indicator-animations.md). |
 | The remaining animations: the pane and its shadow, the header text, the `AnimatedIcon`s of the chevron, the settings item and the back button. | Not ported; the chevron glyph turns by a rotation (NVI-3, NVI-6). | Missing | Separate pane motion and Lottie work. |
 | The shadow of the overlaying pane and of the children flyout (`ThemeShadow`, `ShadowCaster`). | Not drawn (NVW-5). | Missing | Follow-up F3 (#326). |
 | The acrylic background of the pane (`NavigationViewDefaultPaneBackground`, `NavigationViewTopPaneBackground`). | The fallback colours of the converted resources. | Missing | Follow-up F2 (#325). |
-| The title bar padding (`IsTitleBarAutoPaddingEnabled`, `TemplateSettings.TopPadding` from the title bar of an extended window), `ShoulderNavigationEnabled`, the gamepad and the system back key, `MenuItemTemplateSelector`, `MenuItemContainerStyleSelector`. | Not ported; `TopPadding` stays 0. | Missing | No extended title bar, gamepad shoulder navigation or template selectors of this kind in FerroUI. |
+| The title bar padding (`IsTitleBarAutoPaddingEnabled`, `TemplateSettings.TopPadding` from the title bar of an extended window), `ShoulderNavigationEnabled`, the gamepad and the system back key, `MenuItemContainerStyleSelector`. | Not ported; `TopPadding` stays 0. | Missing | No extended title bar, gamepad shoulder navigation or style selectors in FerroUI. `MenuItemTemplateSelector` is ported (section 10.18). |
 | `TemplateSettings` visibilities are `Visibility`. | `bool`s with WinUI's names, bound to `IsVisible`. | Representation | FerroUI's visibility is `IsVisible`. |
 | `RootSplitView.IsPaneOpen` is bound two way to `IsPaneOpen`; `PaneOpening`, `PaneOpened`, `PaneClosed` and `PaneClosing` are forwarded from the split view. | The control sets the current value of the split view's `IsPaneOpen` and follows its changes (a light dismissal); it raises `PaneOpening` and `PaneOpened` when `IsPaneOpen` becomes true, `PaneClosing` (unless the split view's closing raised it) and `PaneClosed` when it becomes false (NVW-12). | Behaviour | #286's model: one source of the pane state and of its events, also without a split view. |
 | `NavigationViewItem` is invoked by the pointer through its presenter (`OnPresenterPointerPressed`, `OnPresenterPointerReleased`, `OnNavigationViewItemClicked`) and by the keys of `NavigationView::OnNavigationViewItemKeyDown`. | The item handles the pointer itself (pressed and released over it with the primary button; a release over `ExpandCollapseChevron` that was pressed there toggles the expansion), Enter and Space invoke it, the arrows expand, collapse and move as #286 did. | Behaviour | No presenter control; #286's keyboard handling. |
@@ -398,29 +437,51 @@ Phase G1 of the full port (#418) gives the pending pages whose control is on mai
 | Acrylic | 3 of 3 | ported | `materials_samples.rs` | `materials_samples_tests.rs` |
 | SystemBackdrops | 3 of 3 | ported | `window_samples.rs` | `window_samples_tests.rs` |
 | TitleBar | 3 of 3 | ported | `window_samples.rs` | `window_samples_tests.rs` |
+| AppWindow | 7 of 7; no compact overlay presenter (a topmost window), no icon file | ported | `app_window_samples.rs` | `app_window_samples_tests.rs` |
+| AppWindowTitleBar | 3 of 3; no colours of a system title bar (the TitleBar control), none of the caption buttons | ported | `app_window_samples.rs` | `app_window_samples_tests.rs` |
+| Windowing | 2 of 2 | ported | `app_window_samples.rs` | `app_window_samples_tests.rs` |
 | RichTextBlock | 4 of 4 | ported | `text_samples.rs` | `text_samples_tests.rs` |
 | RichEditBox | 2 ported, 1 partial, 2 not applicable | partial | `text_samples.rs` | `text_samples_tests.rs` |
-| ItemsRepeater | 4 ported, 2 partial | partial | `repeater_samples.rs` | `repeater_samples_tests.rs` |
+| ItemsRepeater | 6 of 6 | ported | `repeater_samples.rs` | `repeater_samples_tests.rs` |
 | LayoutPanel | 1 of 1 | ported | `repeater_samples.rs` | `repeater_samples_tests.rs` |
 | InkCanvas | 3 of 3 | ported | `ink_samples.rs` | `ink_samples_tests.rs` |
 | Chart | 3 ported, 4 partial | partial | `chart_samples.rs` | `chart_samples_tests.rs` |
+| XamlCompInterop | 5 of 5; the expressions read `Size` and `Offset` of the element's visual for `ActualSize` and `ActualOffset` | ported | `composition_interop_samples.rs` | `composition_interop_samples_tests.rs` |
+| ContentIsland | not applicable: no content islands (the page keeps its cards with a diagnostic) | ported | `Pages/ContentIsland.xaml` | `composition_interop_samples_tests.rs` |
 | ItemsView | 0 of 3 | pending | | |
 | SystemBackdropElement | no catalog sample | pending | | |
 
 ItemsView and SystemBackdropElement stay `pending`: WinUI's `ItemsView` (with `ItemContainer`) and `SystemBackdropElement` are not on main (the system backdrop of an element is crate-private, for the menu flyout presenter), so they are G2 work. The other pending pages are G2 and G3 (#418); the owner's deferrals (media, WebView2, maps, TableView) are unchanged.
 
+The XamlCompInterop examples run on the compositor of the window: the scale and the translation are transforms of composition visuals, which each backend's renderer applies on its GPU path, and nothing of the page is drawn on the CPU. A window rendered without a compositor (a test host) shows a line that says so. Their hover examples need a mouse, pen or touchpad pointer: a touch does not raise `PointerEntered`, so on iOS and Android, and on touch screens elsewhere, the scale examples need such a pointer, while the circle and the popup follow their sliders on every platform. The popup is in the overlay layer of the window on every platform, also where other popups are platform windows.
+
 | WinUI Gallery | Port | Why |
 |---|---|---|
 | The sample windows of SystemBackdrops and TitleBar (`SampleSupport/SamplePages`). | Native windows built by `window_samples.rs` from `Pages/*Window.xaml`, extended into the title bar; a window lives until it closes. | The windows are the examples. |
+| `AppWindow` of a window: `Title`, `Resize`, `ResizeClient`, `Move`, `Hide`, `Show`, `SetPresenter`, the overlapped presenter's `IsAlwaysOnTop`, `IsMaximizable`, `IsMinimizable`, `IsResizable`, `SetBorderAndTitleBar`, `Maximize`, `Minimize`, `Restore` and preferred sizes, the full screen presenter, `IsModal` with an owner, and `DisplayArea` (AppWindow, Windowing). | The window itself: `Title`, `Width` and `Height`, `Position`, `Hide`, `Show`, `Topmost`, `CanMaximize`, `CanMinimize`, `CanResize`, `WindowDecorations` (Full, BorderOnly, None), `WindowState`, `MinWidth` to `MaxHeight`, `ShowDialog` with the owner, and the working area of the window's screen (`Screens`). The physical pixels of `AppWindow` sizes are taken over the render scaling of the gallery's window, as the size of the client area. | `AppWindow` is the Windows App SDK's window object; FerroUI's `Window` has its members. |
+| `CompactOverlayPresenter` with its `InitialSize`. | A topmost window without minimize and maximize that covers the share of the working area of the size (5, 15 and 25 percent, the page's own description). | FerroUI has no compact overlay presenter. |
+| `AppWindowTitleBar` colours (`BackgroundColor` to `ButtonPressedForegroundColor`). | The colour window extends its content into the title bar; its `TitleBar` control takes the background and foreground colours of the active and the inactive window. The eight caption button colours have no counterpart. | FerroUI has no colours of a system title bar; the caption buttons are the system's (macOS) or the drawn decorations' (Windows, Linux), whose colours are the theme's. |
+| `AppWindowTitleBar.ExtendsContentIntoTitleBar`, `PreferredHeightOption` and `PreferredTheme`. | `ExtendClientAreaToDecorationsHint`, the title bar height hint (Standard the platform's height, Tall 48, Collapsed 0) and the window's theme (Legacy is light), which its title bar and its content follow. | The window's chrome is FerroUI's. |
+| `AppWindow.SetIcon`, `SetTaskbarIcon` and `SetTitleBarIcon` with `GalleryIcon.ico`. | Not called: the windows keep the application's icon (`Window.Icon`). | The gallery embeds no icon file. |
 | `SampleSystemBackdropsWindow` adds its Activated, Closed and ActualThemeChanged handlers for every backdrop it sets. | Added once per window. | The repeated handlers of the source are a leak, not behaviour. |
 | `UIHelper.AnnounceActionForAccessibility` (a UIA notification). | The text of a polite live region. | FerroUI has no notification event; live regions are its announcement. |
 | `TitleBarHelper.ApplySystemThemeToCaptionButtons`. | Not called: the decorations of the window follow its theme. | The caption buttons are the window's. |
 | `ImageIconSource` of the gallery icon and `PersonPicture` in the TitleBar examples. | A `PathIconSource` and a composed circle with the initials. | Neither type was on main when G1 landed (PersonPicture is G2a since). |
+| `UIElement.StartAnimation` and an element given to `SetExpressionReferenceParameter` (XamlCompInterop). | The animation started with its `Target` on the element's composition visual (`ElementCompositionPreview.GetElementVisual`), and that visual as the reference; the expressions read its `Size` and `Offset`, which the renderer writes from the element's layout, for `ActualSize` and `ActualOffset`. | FerroUI's elements have no animation methods of their own and the port has no `IAnimationObject` (`winui-composition.md`, section 7); the element's `Scale` and `Translation` are those of its visual while the facades are not set. |
+| `Popup.StartAnimation` of the ActualOffset example. | The `Translation` of the popup's content, started when the popup opens, in the window's overlay layer at the top left corner of the popup's grid moved by its margin of 5 (`AnchorAndGravity` with the offsets). | A FerroUI popup shows its child in a popup host, not in its own visual; the overlay layer keeps it in the window, as WinUI's popup in its XAML root. |
+| The `doubleToThicknessConverter` of the ActualOffset example. | The slider's `ValueChanged` sets a uniform margin. | The gallery's converter is a class of the gallery app. |
+| `ContentIsland`, `ChildSiteLink` and the `SceneNode` model (ContentIsland). | `not-applicable`, with a diagnostic on the page; the button is disabled. | They host the content of another framework or process, which FerroUI does not; a FerroUI composition tree is hosted with `ElementCompositionPreview.SetElementChildVisual`. |
 | The ThemeShadow, the AcrylicBrush resources and the SolidColorBrush items with `ColorTemplate`. | A ThemeShadow resource set as `Shadow`; the brushes made in Rust with the source's values, page resources under the source's keys; composed swatch items, the handlers map the index to the colour. | As the templates of the WinUI theme share their shadow; the C# handlers change the brushes. |
 | The Hyperlink of the Acrylic and TitleBar intros to other gallery pages. | Text. | A page of the gallery cannot navigate its shell. |
 | Math mode and MathML of RichEditBox. | `not-applicable`, with a diagnostic on the page. | They are the math engine of the Windows RichEdit control. |
 | `FileOpenPicker` and `FileSavePicker` of the RichEditBox editor. | The storage provider of the window (RTF). | The pickers are Windows APIs; the provider is FerroUI's. |
+| `FileOpenPicker`, `FileSavePicker` and `FolderPicker` of `Microsoft.Windows.Storage.Pickers` (StoragePickers page). | The file, save and folder pickers of the window's storage provider, opened only where it has them (`can_open`, `can_save`, `can_pick_folder`); otherwise the example says that the platform has none. `CommitButtonText` is the picker's title, `SuggestedStartLocation` a well-known folder (`ComputerFolder`, `Objects` and `Unspecified` none), `SuggestedFolder` the start location when one is selected, and the default extension is given without its dot. `ViewMode` has no counterpart. | The pickers are Windows App SDK APIs; the provider is FerroUI's, and its pickers are the platform's dialogs. |
+| `StorageFile.GetThumbnailAsync` with a `ThumbnailMode`. | The picked file decoded as an image and scaled within the requested size, the same for every mode; a file that is not an image has no thumbnail. | FerroUI has no shell thumbnails; the image is drawn by the `Image` element of the page. |
 | The InkToolbar styles. | The application includes `ferres://FerroUI.Controls.Inking/Themes/WinUI.xaml` after the WinUI theme. | The inking crate has its own control themes. |
+
+The storage providers on main have all three pickers on macOS, Windows, Linux (GTK, and the desktop portal, which picks folders from its version 3), the browser, iOS and Android (files from API 19, folders from API 21). A window without a platform storage provider (the headless and test platforms) gets one without pickers, and the StoragePickers examples say so in their output.
+
+The AppWindow, AppWindowTitleBar and Windowing pages open their windows only where the gallery runs in a window of a windowing platform (macOS, Windows, Linux with X11 or Wayland). On the browser, iOS and Android the gallery is a single view, which has no windows: each button says so on the page instead of opening one. Where a platform has no counterpart of a window setting, the platform's window ignores it: a window manager on Linux may keep its minimize and maximize buttons, Wayland gives an application no position for its windows (Move, centring), the native decorations of macOS keep their caption buttons in a collapsed title bar, and the title bar theme follows the window's theme in the system title bars of macOS and Windows and in the drawn decorations, while the title bar a Linux window manager draws keeps the desktop's theme.
 
 #### G2: the WinUI controls not on main (#418)
 
@@ -433,7 +494,7 @@ Phase G2 ports the WinUI controls the pending pages need, one control (or one sm
 
 #### G4: the partial pages (#418)
 
-Phase G4 completes the pages that had native examples for a reviewed subset only: each catalog example of the source page gets its native adaptation with the handlers of the page's code behind in Rust and the source's x:Bind, as for G1. Where the source's x:Bind path is one the x:Bind core does not compile, the page records the binding it uses instead: `IsChecked.Value.Equals(x:False)` (there is no member `Value` on a nullable boolean) is the OneWay x:Bind of `IsChecked` with the `BoolConverters.Not` converter, and a cast to a number (`(x:Int32)Slider.Value`, a type test on the core) is the path without the cast, which the binding converts. A button that opens another page of the gallery, as the source's `App.MainWindow.Navigate`, is listed in `examples::GALLERY_LINKS` and wired by the gallery. A container FerroUI does not have is composed from one it has and recorded in the page's notes: GridView and VariableSizedWrapGrid of the SplitButton flyouts are a UniformGrid of buttons, as on the RichEditBox page. An x:Bind of a static member of a .NET type (`sys:DateTime.Now.TimeOfDay`), which the core does not compile, is the value set once in Rust, as that OneTime binding. A `KeyboardAccelerator` is the `HotKey` of the button, the key gesture FerroUI's buttons invoke. WinUI's `CharacterSpacing`, in thousandths of an em, is FerroUI's `LetterSpacing` in pixels: the value times the font size over 1000 (200 at 24 is 4.8). WinUI's ListView is FerroUI's ListBox: Multiple is Multiple with Toggle (a click toggles an item), Extended is Multiple, and None, which FerroUI's SelectionMode does not have, is a class of the page whose items are not selected, hit or focused. WinUI's TreeViewNodes are TreeViewItems with the node's content as the Header, and an item template that is a TreeViewItem with the x:Bind of its children is a hierarchical data template (`FuncTreeDataTemplate`). A `DataTemplateSelector` is a pair of data templates that match the items, which an items control picks from its `DataTemplates`. As for the ItemsRepeater page, a template of a code-behind model binds with `{Binding}` over the markup types of the sample module. A page's `VisualStateManager` states whose setters change one element are classes of that element with the setters as styles, set by the handlers that call `GoToState`. WinUI's `ScrollMode` of an axis, which FerroUI's ScrollViewer does not have, is the bar's visibility: Disabled turns the axis's scrolling off. The `X1`, `Y1`, `X2` and `Y2` of a WinUI Line are FerroUI's `StartPoint` and `EndPoint`, set by the sample from the coordinates. An image of a page's `ThemeDictionaries` is set by the sample for the page's theme and again when the theme changes. A brush's `MappingMode` is the unit of its points and radii. A custom control of a page (CustomUserControls) is a Rust class with styled properties whose default style is a control theme of the page; the sample creates it in its host, since a native page has no XAML namespace of its own types. `SetThemeResourceBinding` is a resource observable of the element bound to the property, and a Color resource set as a brush is the Color of a SolidColorBrush. A keyed `Style` based on a control's default style is the style of a class that the control applies with `Classes`, and an implicit `Style` of a type is the style of that type's selector in the panel's `Styles`. A ToolTip's own `Placement`, `VerticalOffset` and `HorizontalOffset` are the attached `ToolTip` properties of its element, and a `PlacementRect` that is the element's bounds is the element as the target of the placement. A native page has no `x:Class`: an x:Bind of the page's own members (a property, a function, a view model) is the code behind in Rust, and a view model is the page's `DataContext`, read with `{Binding}` over a markup type.
+Phase G4 completes the pages that had native examples for a reviewed subset only: each catalog example of the source page gets its native adaptation with the handlers of the page's code behind in Rust and the source's x:Bind, as for G1. Where the source's x:Bind path is one the x:Bind core does not compile, the page records the binding it uses instead: `IsChecked.Value.Equals(x:False)` (there is no member `Value` on a nullable boolean) is the OneWay x:Bind of `IsChecked` with the `BoolConverters.Not` converter, and a cast to a number (`(x:Int32)Slider.Value`, a type test on the core) is the path without the cast, which the binding converts. A button that opens another page of the gallery, as the source's `App.MainWindow.Navigate`, is listed in `examples::GALLERY_LINKS` and wired by the gallery. A container FerroUI does not have is composed from one it has and recorded in the page's notes: GridView and VariableSizedWrapGrid of the SplitButton flyouts are a UniformGrid of buttons, as on the RichEditBox page. An x:Bind of a static member of a .NET type (`sys:DateTime.Now.TimeOfDay`), which the core does not compile, is the value set once in Rust, as that OneTime binding. A `KeyboardAccelerator` is the `HotKey` of the button, the key gesture FerroUI's buttons invoke. WinUI's `CharacterSpacing`, in thousandths of an em, is FerroUI's `LetterSpacing` in pixels: the value times the font size over 1000 (200 at 24 is 4.8). WinUI's ListView is FerroUI's ListBox: Multiple is Multiple with Toggle (a click toggles an item), Extended is Multiple, and None, which FerroUI's SelectionMode does not have, is a class of the page whose items are not selected, hit or focused. WinUI's TreeViewNodes are TreeViewItems with the node's content as the Header, and an item template that is a TreeViewItem with the x:Bind of its children is a hierarchical data template (`FuncTreeDataTemplate`). A `DataTemplateSelector` is a `DataTemplateSelector` subclass set as the selector property of the control where the control has one (section 10.18), and otherwise a pair of data templates that match the items, which an items control picks from its `DataTemplates`. As for the ItemsRepeater page, a template of a code-behind model binds with `{Binding}` over the markup types of the sample module. A page's `VisualStateManager` states whose setters change one element are classes of that element with the setters as styles, set by the handlers that call `GoToState`. WinUI's `ScrollMode` of an axis, which FerroUI's ScrollViewer does not have, is the bar's visibility: Disabled turns the axis's scrolling off. The `X1`, `Y1`, `X2` and `Y2` of a WinUI Line are FerroUI's `StartPoint` and `EndPoint`, set by the sample from the coordinates. An image of a page's `ThemeDictionaries` is set by the sample for the page's theme and again when the theme changes. A brush's `MappingMode` is the unit of its points and radii. A custom control of a page (CustomUserControls) is a Rust class with styled properties whose default style is a control theme of the page; the sample creates it in its host, since a native page has no XAML namespace of its own types. `SetThemeResourceBinding` is a resource observable of the element bound to the property, and a Color resource set as a brush is the Color of a SolidColorBrush. A keyed `Style` based on a control's default style is the style of a class that the control applies with `Classes`, and an implicit `Style` of a type is the style of that type's selector in the panel's `Styles`. A ToolTip's own `Placement`, `VerticalOffset` and `HorizontalOffset` are the attached `ToolTip` properties of its element, and a `PlacementRect` that is the element's bounds is the element as the target of the placement. A native page has no `x:Class`: an x:Bind of the page's own members (a property, a function, a view model) is the code behind in Rust, and a view model is the page's `DataContext`, read with `{Binding}` over a markup type.
 
 | Page | Examples | State | Rust | Tests |
 |---|---:|---|---|---|
@@ -441,24 +502,28 @@ Phase G4 completes the pages that had native examples for a reviewed subset only
 | AccessibilityKeyboard | 4 ported, 2 partial: no Key Tips (access keys are letters of the header), no accelerator tooltips | partial | `accessibility_samples.rs` | `accessibility_samples_tests.rs` |
 | AccessibilityScreenReader | 9 ported, 2 partial: no FullDescription (HelpText), no Custom landmark or LocalizedLandmarkType, no TextBox Header (LabeledBy) | partial | `accessibility_samples.rs` | `accessibility_samples_tests.rs` |
 | Clipboard | 4 ported, 2 partial: no clipboard history, roaming or ContentChanged | partial | `platform_samples.rs` | `tests.rs` |
+| StoragePickers | 5 of 5; no ViewMode or commit button text (the title), no shell thumbnails (the decoded image) | ported | `storage_picker_samples.rs` | `storage_picker_samples_tests.rs` |
 | Button | 4 of 4 | ported | `button_samples.rs` | `tests.rs`, `button_samples_tests.rs` |
 | RepeatButton | 1 of 1 | ported | `button_samples.rs` | `button_samples_tests.rs` |
 | HyperlinkButton | 2 of 2 | ported | `gallery.rs` (`examples::GALLERY_LINKS`) | `button_samples_tests.rs` |
 | ToggleButton | 1 of 1 | ported | `button_samples.rs` | `button_samples_tests.rs` |
 | DropDownButton | 2 of 2 | ported | `Pages/DropDownButton.xaml` (no code-behind upstream) | `button_samples_tests.rs` |
 | SplitButton | 2 of 2 | ported | `button_samples.rs` | `button_samples_tests.rs` |
-| ToggleSplitButton | 1 partial: RichEditBox has no paragraph list type | partial | `button_samples.rs` | `button_samples_tests.rs` |
+| ToggleSplitButton | 1 ported: the bullet buttons and the checked state set and remove the list type of the RichEditBox paragraphs (#1257) | ported | `button_samples.rs` | `button_samples_tests.rs` |
 | CheckBox | 3 of 3 | ported | `input_samples.rs` | `tests.rs` |
 | RadioButton | 2 of 2 | ported | `examples.rs` | `tests.rs` |
+| ScratchPad | the page and its code behind; unindent keeps non-whitespace text | ported | `scratch_pad_samples.rs` | `scratch_pad_samples_tests.rs` |
+| SelectorBar | 3 of 3; the third example's ItemsView is an ItemsControl | ported | `selector_bar_samples.rs` | `selector_bar_samples_tests.rs` |
 | Slider | 2 ported, 2 partial: no StepFrequency, SnapsTo or Header | partial | `button_samples.rs` | `button_samples_tests.rs` |
 | ToggleSwitch | 2 of 2 | ported | `Pages/ToggleSwitch.xaml` (no code-behind upstream) | `button_samples_tests.rs` |
-| ComboBox | 2 ported, 1 partial: no TextSubmitted, no ContentDialog | partial | `button_samples.rs` | `button_samples_tests.rs` |
+| ComboBox | 3 of 3; a custom size is the output's current value | ported | `button_samples.rs` | `button_samples_tests.rs` |
+| ContentDialog | 2 of 2 | ported | `content_dialog_samples.rs` | `content_dialog_samples_tests.rs` |
 | Border | 1 of 1 | ported | `layout_samples.rs` | `layout_samples_tests.rs` |
 | Canvas | 1 of 1 | ported | `layout_samples.rs` | `layout_samples_tests.rs` |
 | Grid | 1 of 1 | ported | `Pages/Grid.xaml` (no code-behind upstream) | `layout_samples_tests.rs` |
 | StackPanel | 1 of 1 | ported | `layout_samples.rs` | `layout_samples_tests.rs` |
 | RelativePanel | 1 of 1 | ported | `Pages/RelativePanel.xaml` (no code-behind upstream) | `layout_samples_tests.rs` |
-| TextBlock | 4 ported, 1 partial: no IsTextSelectionEnabled on TextBlock (a RichTextBlock) | partial | `Pages/TextBlock.xaml` (no code-behind upstream) | `text_input_samples_tests.rs` |
+| TextBlock | 5 of 5; the selectable text is a `SelectableTextBlock` with `IsTextSelectionEnabled` | ported | `Pages/TextBlock.xaml` (no code-behind upstream) | `text_input_samples_tests.rs` |
 | TextBox | 3 ported, 1 partial: no IsSpellCheckEnabled | partial | `Pages/TextBox.xaml` (no code-behind upstream) | `text_input_samples_tests.rs` |
 | PasswordBox | 3 partial: no PasswordBox (a TextBox with a PasswordChar) | partial | `input_samples.rs` | `tests.rs`, `text_input_samples_tests.rs` |
 | NumberBox | 3 of 3 | ported | `text_input_samples.rs` | `text_input_samples_tests.rs` |
@@ -479,8 +544,9 @@ Phase G4 completes the pages that had native examples for a reviewed subset only
 | CalendarDatePicker | 1 of 1 | ported | `Pages/CalendarDatePicker.xaml` (no code-behind upstream) | `date_samples_tests.rs` |
 | CalendarView | 1 partial: no IsGroupLabelVisible, IsOutOfScopeEnabled, CalendarIdentifier or Language | partial | `date_samples.rs` | `date_samples_tests.rs` |
 | AutoSuggestBox | 2 of 2 | ported | `control_samples.rs` | `tests.rs` |
-| ListView | 5 ported, 5 partial: a ListBox; no grouping or sticky headers, no IsTextTrimmed, no ItemsUpdatingScrollMode, no None selection mode or check boxes | partial | `list_samples.rs` | `list_samples_tests.rs` |
-| TreeView | 3 ported, 1 partial: no drag and drop of the items | partial | `tree_samples.rs` | `tree_samples_tests.rs` |
+| ListView | 10 of 10 on ListView: grouping and sticky headers (#1258), `TextBlock.IsTextTrimmed`, `ItemsUpdatingScrollMode` and the check boxes of `Multiple` (#1424) | ported | `list_samples.rs` | `list_samples_tests.rs` |
+| SemanticZoom | 1 of 1: the groups of the gallery in a GridView and a ListView; no pinch (section 10.20) | ported | `semantic_zoom_samples.rs` | `semantic_zoom_samples_tests.rs` |
+| TreeView | 4 of 4; the first tree's drag and drop is in the sample | ported | `tree_samples.rs` | `tree_samples_tests.rs` |
 | SplitView | 1 of 1 | ported | `split_view_samples.rs` | `split_view_samples_tests.rs`, `x_bind_tests.rs` |
 | ScrollViewer | 1 of 1 | ported | `scroll_samples.rs` | `scroll_samples_tests.rs` |
 | Shape | 3 of 3 | ported | `Pages/Shape.xaml` (no code-behind upstream) | `shape_samples_tests.rs` |
@@ -489,13 +555,15 @@ Phase G4 completes the pages that had native examples for a reviewed subset only
 | RadialGradientBrush | 1 of 1 | ported | `brush_samples.rs` | `brush_samples_tests.rs` |
 | IconElement | 3 ported, 3 partial: no BitmapIcon or ImageIcon (Images), no SVG | partial | `brush_samples.rs` | `tests.rs`, `brush_samples_tests.rs` |
 | Spacing | 1 of 1 | ported | `brush_samples.rs` (no code-behind upstream) | `brush_samples_tests.rs` |
+| Iconography | the page (no catalog example): the 1574 icons of `IconsData.json` in an `ItemsView`, the search over code, name and tags, the side panel with the `FontIcon` and `SymbolIcon` code, the tags in a `FlowLayout` (the source's `WrapLayout`) | ported | `iconography_samples.rs`, `icons_data.rs` (generated, gallery only) | `iconography_samples_tests.rs` |
 | Typography | 1 partial: no TeachingTip (a Flyout) | partial | `brush_samples.rs` | `brush_samples_tests.rs` |
 | Binding | 7 of 7 | ported | `binding_samples.rs` | `x_bind_tests.rs`, `binding_samples_tests.rs` |
 | Templates | 4 of 4 | ported | `binding_samples.rs` | `binding_samples_tests.rs` |
-| CustomUserControls | 2 ported, 1 partial: no PasswordBox (a TextBox with a PasswordChar) | partial | `custom_controls.rs` | `custom_controls_tests.rs` |
+| CustomUserControls | 3 of 3 | ported | `custom_controls.rs` | `custom_controls_tests.rs` |
+| CustomXamlConditionals | 3 of 3 | ported | `Pages/CustomXamlConditionals.xaml`, `binding_samples.rs` | `binding_samples_tests.rs` |
 | XamlResources | 4 of 4 | ported | `binding_samples.rs` | `binding_samples_tests.rs` |
 | XamlStyles | 2 of 2 | ported | `Pages/XamlStyles.xaml` (no code-behind upstream) | `binding_samples_tests.rs` |
-| PageTransition | 1 partial: no navigation transitions on Frame | partial | `frame_sample.rs` | `tests.rs` |
+| PageTransition | 1 ported: `Frame::navigate_with_transition` plays the selected `NavigationTransitionInfo`, reversed going back | ported | `frame_sample.rs` | `tests.rs` |
 | Pivot | 1 of 1 | ported | `Pages/Pivot.xaml` (no code-behind upstream) | `layout_samples_tests.rs` |
 | InfoBadge | 4 of 4 | ported | `feedback_samples.rs` | `feedback_samples_tests.rs` |
 | ProgressRing | 2 of 2 | ported | `feedback_samples.rs` | `feedback_samples_tests.rs`, `x_bind_tests.rs` |
@@ -503,6 +571,7 @@ Phase G4 completes the pages that had native examples for a reviewed subset only
 | ToolTip | 3 of 3 | ported | `status_samples.rs` (no code-behind upstream) | `status_samples_tests.rs` |
 | Viewbox | 1 of 1 | ported | `layout_samples.rs` | `layout_samples_tests.rs`, `x_bind_tests.rs` |
 | WrapPanel | 1 ported, 1 partial: no ItemsStretch (and no Padding: the host Border's) | partial | `layout_samples.rs` | `layout_samples_tests.rs` |
+| TabView | 7 ported, 3 pending: no TabItemsSource example, no BitmapIconSource, no windowing (tear-out) | partial | `tab_view_samples.rs` | `tab_view_samples_tests.rs`, `src/Markup/FerroUI.Markup.Xaml.WinUI/compiled_tests.rs` |
 
 ### 10.8 WinUI API and Gallery scanner (W10b)
 
@@ -545,3 +614,135 @@ The workflow `winui-gallery-scan.yml` checks out the pins (microsoft-ui-xaml spa
 | The plural forms of the localized badge strings (`BadgeItemPlural1` to `BadgeItemPlural7`). | The English strings ("item", "items"). | As the other WinUI controls. |
 | The number of the badge is 0.6 of the badge high for every text, so the three characters of "99+" are wider than the circle they are on. | "99+" is 0.42 of the badge high; a number up to 99 is 0.6, as in WinUI. The size is set when the badge changes as well as when the control is resized. | The text of a badge is inside its circle. |
 | `UpdateBadge` shows the first of the image, the number and the glyph that is set, and leaves the glyph of the icon as it was: a control whose `BadgeGlyph` was shown and that then gets a `BadgeNumber` or a `BadgeImageSource` draws the glyph under the number or over the image. | The glyph of the icon is empty while the badge shows a number or an image, and the text of the number is empty while it shows an image; the properties keep their values, so the glyph is shown again when the number is 0 and the image is gone. | One badge at a time, which is what the order of `UpdateBadge` says. |
+
+### 10.12 ScrollView and ScrollPresenter (#1268)
+
+`src/FerroUI.Controls/scroll_view/` (`ScrollView`, WinUI's `ScrollBarController`, the
+`Scrolling*` enumerations, options and event arguments), `primitives/scroll_presenter.rs`
+(`ScrollPresenter`) and `primitives/i_scroll_controller.rs` (`IScrollController` and the
+`ScrollController*RequestedEventArgs`) port `controls/dev/ScrollView/` and
+`controls/dev/ScrollPresenter/` at the pin. The names are WinUI's; the template of the view is
+`Controls/ScrollView.xaml` of the WinUI theme, from WinUI's `ScrollView.xaml`, with its parts
+`PART_ScrollPresenter`, `PART_HorizontalScrollBar`, `PART_VerticalScrollBar` and
+`PART_ScrollBarsSeparator`. Each bar is driven by a scroll controller, as in WinUI, and an
+`AnnotatedScrollBar` (or any other `IScrollController`) can take the place of a bar through
+`ScrollPresenter.VerticalScrollController`.
+
+| WinUI | FerroUI | Why |
+|---|---|---|
+| `ScrollPresenter` drives an `InteractionTracker` and a `VisualInteractionSource`. | It hosts a `ScrollViewer` without scroll bars (scroll bar visibility `Hidden`, or `Disabled` on the axes `ContentOrientation` constrains), whose scroll content presenter, gestures, wheel, keyboard, zoom and anchoring do the scrolling; the offsets are composited as for any scroll viewer. | One scrolling engine: the GPU-composited path of the scroll viewer stays the only one. |
+| An animated `ScrollTo`, `ScrollBy`, `ZoomTo` or `ZoomBy` runs the composition animation on the interaction tracker. | The animation (WinUI's default, or the one a handler of `ScrollAnimationStarting` or `ZoomAnimationStarting` sets) is a `Vector3KeyFrameAnimation` or `ScalarKeyFrameAnimation` of the compositor; its key frames are evaluated on each animation frame, each segment with the easing of its end frame, and set as the offsets or the zoom. Out of a window, or before the view has a composition visual, the change is applied at once. | The offsets drive the layout of the content (anchoring, the scroll bars, the effective viewport), so they are set on the UI thread; the scrolling itself stays composited. |
+| `AddScrollVelocity` and `AddZoomVelocity` add inertia to the tracker. | The velocity moves the view on each frame and decays by the rate per second (0.95 when not given, 0 keeps it), until it is under 1 pixel per second or the view reaches the end of the content. | WinUI's decay rate, without the tracker. |
+| The `Animation` of the animation-starting arguments is a `CompositionAnimation`. | The concrete `Vector3KeyFrameAnimation` (scroll) or `ScalarKeyFrameAnimation` (zoom); `None` applies the change at once. | Typed; the gallery casts it to `Vector3KeyFrameAnimation` anyway. |
+| `IScrollController` events (`ScrollToRequested`, `ScrollByRequested`, `AddScrollVelocityRequested`). | Trait methods that add a handler and return a `Subscription`; `ScrollControllerRequests` keeps the handlers for an implementation. `PanningInfo`, `CanScrollChanged` and `IsScrollingWithMouseChanged` are left out: the view updates its bars after each change of the view or the extent. | Idiomatic Rust; the presenter's own gestures pan the content. |
+| `ComputedHorizontalScrollBarVisibility` and `ComputedVerticalScrollBarVisibility` are `Visibility`. | `bool` (`true` is `Visible`), bound to `IsVisible` of the bar's grid. | FerroUI has no `Visibility` type. |
+| `HorizontalScrollMode` and `VerticalScrollMode` `Disabled` stop every user input of the axis; `IgnoredInputKinds` every listed kind. | They stop the mouse wheel (the presenter handles the wheel in the tunnel phase); touch and the keyboard still scroll. | The scroll viewer has no per-axis switch of its input without a change of its layout. |
+| The chain modes chain per axis and for the zoom; the rail modes keep a pan on its axis; the anchor ratios place the anchor. | Chaining is off only when both axes are `Never`; the rail modes and the anchor ratios are kept without effect (the scroll viewer anchors at the top left). | The scroll viewer has one `IsScrollChainingEnabled`. |
+| `ExpressionAnimationSources`, the snap points collections, `BringingIntoView`, `AnchorRequested`, `CanContentRenderOutsideBounds`. | Left out. | No user in the gallery; follow-ups. |
+| The ScrollingIndicatorStates of the template (mouse and touch indicators) and the delays of ScrollBarsSeparatorStates. | The bars show while they are visible; the separator shows when both bars do. | As the scroll viewer of the WinUI theme (its translation notes). |
+
+### 10.13 AnnotatedScrollBar (#1268)
+
+`src/FerroUI.Controls/annotated_scroll_bar/` (`AnnotatedScrollBar`, `AnnotatedScrollBarLabel`,
+`AnnotatedScrollBarScrollingEventArgs`, `AnnotatedScrollBarDetailLabelRequestedEventArgs` and
+`AnnotatedScrollBarScrollingEventKind`) ports `controls/dev/AnnotatedScrollBar/` at the pin. The
+names are WinUI's; the template is `Controls/AnnotatedScrollBar.xaml` of the WinUI theme, from
+WinUI's `AnnotatedScrollBar.xaml`, with its parts `PART_VerticalIncrementRepeatButton`,
+`PART_VerticalGrid`, `PART_LabelsGrid`, `PART_ToolTipRail`, `PART_TooltipContentPresenter`,
+`PART_VerticalThumbGhost`, `PART_VerticalThumb` and `PART_VerticalDecrementRepeatButton`; its
+resources are converted from `AnnotatedScrollBar_themeresources.xaml`. The bar scrolls a view
+through `ScrollController`, which a `ScrollPresenter` takes as its `VerticalScrollController`
+(section 10.12): a press or a drag on the rail requests a scroll to the offset under the pointer,
+the buttons add a velocity of `SmallChange` (a scroll by it when animations are off), and the
+handlers of `Scrolling` can cancel each request.
+
+| WinUI | FerroUI | Why |
+|---|---|---|
+| The bar is its own `IScrollController`. | `ScrollController()` returns a controller that refers to the bar weakly (the same one each time). | A presenter keeps its controllers; the bar is a framework object. |
+| `PanningInfo` moves the thumb with the interaction tracker (`PanningElementOffsetMultiplier`). | `SetValues` moves the thumb with a `TranslateTransform` by the offset times the factor of the rail; `PanningInfo` is left out (section 10.12). | The thumb follows the view without a layout pass; the rail handles the pointer itself, as in WinUI for the mouse. |
+| `CanScrollChanged` and `IsScrollingWithMouseChanged`. | Left out, as for every scroll controller here (section 10.12). | The presenter reads `CanScroll` and `IsScrollingWithMouse`. |
+| `Labels` is an `IVector` set in the constructor; `LabelTemplate` and `DetailLabelTemplate` are `IElementFactory`. | `Labels` is a `FerroList<AnnotatedScrollBarLabel>` created when first read; the templates are data templates (`IDataTemplate`, a selector included). | The collection and template types of FerroUI. |
+| The detail label is the `ToolTip` of `PART_ToolTipRail`, opened at a `PlacementRect`. | The tip of `PART_ToolTipRail` (`ToolTip.Tip`, the service off), opened with `ToolTip.IsOpen` above the rail with the offsets of WinUI's placement rectangle. | FerroUI's tooltips are attached; the position is WinUI's. |
+| `QueueLayoutLabels` waits on a thread-pool timer. | A one-shot dispatcher timer of the same wait. | The UI thread lays the labels out in both. |
+
+### 10.18 DataTemplateSelector (#1393)
+
+`src/FerroUI.Controls/templates/data_template_selector.rs` holds WinUI's `DataTemplateSelector`
+contract: the trait `IDataTemplateSelector` with `SelectTemplate(item)` and
+`SelectTemplate(item, container)` (and fallible forms for the hosts that report errors), and
+the class `DataTemplateSelector`, the base of the selectors that markup creates and
+applications derive from. Its `SelectTemplate` calls the matching `SelectTemplateCore`, which a
+derived class overrides through `DataTemplateSelectorImpl`; the base selects no template. A
+`DataTemplateSelector` is usable from XAML in the default namespace and converts to the
+contract where a property takes one, so a selector declared as a resource is set with
+`{StaticResource}`. The repeater's `IDataTemplateSelector` is this trait (one model): the
+repeater's item template wrapper asks it for the item, then for the item without a
+container, and maps its errors to `ElementFactoryError`.
+
+The selector properties:
+
+| WinUI | FerroUI | Asked with |
+|---|---|---|
+| `ItemsControl.ItemTemplateSelector` | `ItemsControl::item_template_selector_property` | the item and its container |
+| `ContentControl.ContentTemplateSelector` | `ContentControl::content_template_selector_property`, read by the presenter of its template | the content and the content control |
+| `ContentPresenter.ContentTemplateSelector` | `ContentPresenter::content_template_selector_property` (an owner of the content control's property) | the content and the presenter |
+| `NavigationView.MenuItemTemplateSelector` | `NavigationView::menu_item_template_selector_property` | the data item, then the data item without a container, as WinUI's items factory |
+
+A control asks its selector only when the selector is set and the control has no template of
+its own (`ItemTemplate`, `ContentTemplate`, `MenuItemTemplate`): a control without a selector
+does no work on its template path, and the template of a control with one wins over the
+selector. A control or presenter whose content is a control does not ask the selector. The
+template the controls use is the selector's choice for the item in the container, else its
+choice for the item alone (`select_data_template`), so a selector may override either form of
+`SelectTemplateCore`. Changing the selector rebuilds the containers of an items control and the
+child of a content presenter; a NavigationView rebuilds its menu items.
+
+| WinUI | FerroUI | Why |
+|---|---|---|
+| The selector properties of `ListViewBase` headers, `ItemsRepeater`'s `ItemTemplate` taking a selector, `HeaderTemplateSelector`, `GroupStyleSelector`, `ItemContainerStyleSelector`, `MenuItemContainerStyleSelector`. | The repeater takes a selector as its item template, as before; the other selector properties are not ported. | The issue covers the template selectors of items, content and menu items. |
+| The selector is a `DependencyObject` with no data templates of its own in the base. | `DataTemplateSelector` derives from `FerroObject`; a derived selector keeps its templates in plain properties, as WinUI applications do. | The object model of FerroUI. |
+
+The WinUI Gallery's NavigationView page sets `MenuItemTemplateSelector` to a
+`DataTemplateSelector` subclass with the item, header and separator templates of the source's
+`MenuItemTemplateSelector` (`samples/WinUIGallery/navigation_view_samples.rs`). Tests:
+`content_control_tests` (`content_template_selector_*`), `items_control_tests`
+(`item_template_selector_*`, the subclass test), `navigation_view_tests`
+(`menu_item_template_selector_*`), and the differential test
+`a_template_selector_selects_by_item_and_by_container_in_both_back_ends` of
+`ferroui-markup-xaml-tests`, which loads a selector subclass of markup by the run-time loader
+and by the compiled (Rust) form of the document.
+
+### 10.20 SemanticZoom (#1271)
+
+`src/FerroUI.Controls/semantic_zoom/` (`SemanticZoom`, the trait `ISemanticZoomInformation`,
+`SemanticZoomLocation`, `SemanticZoomViewChangedEventArgs` and the zoom of a change on the
+compositor), `list_view/list_view_base_semantic_zoom.rs` (`ListViewBase` as a view) and
+`SemanticZoomAutomationPeer`, from `dxaml/xcp/dxaml/lib/SemanticZoom_Partial.cpp`,
+`ListViewBase_Partial_SemanticZoomInformation.cpp`, the semantic zoom parts of
+`ListViewBase_Partial_Interaction.cpp` and `SemanticZoomAutomationPeer_Partial.cpp`. The template
+is the implicit style of `generic.xaml` in the WinUI theme (`Controls/SemanticZoom.xaml`) and its
+macOS and Material copies; its resources (`SemanticZoomButton*`) are in the WinUI theme's
+`Resources/Generic.xaml`. A change keeps WinUI's order of calls: `InitializeViewChange` of both
+views, `StartViewChangeFrom` of the source and `StartViewChangeTo` of the destination,
+`ViewChangeStarted`, the active views, `MakeVisible` of the destination, `CompleteViewChangeFrom`
+and `CompleteViewChangeTo`, and when the zoom has ended `ViewChangeCompleted` and
+`CompleteViewChange`. A `ListView` or `GridView` of a grouped source is the jump list of WinUI:
+zooming out from the grid goes to the group of its first item (or of the tapped header, at the
+bottom of the list), zooming in from a group of the list (`View.CollectionGroups`) goes to the
+object of the group's header, whose header comes to the start of the grid. The tests are
+`semantic_zoom/semantic_zoom_tests.rs` (after `SemanticZoomIntegrationTests.cpp` where it needs no
+DirectManipulation), a theme test of the WinUI theme, the gallery page and a ControlCatalog page
+(`SemanticZoomPage`).
+
+| WinUI | FerroUI | Why |
+|---|---|---|
+| The pinch of DirectManipulation changes the views at zoom thresholds (`NotifyStateChange`, `UpdateThresholds`, the correction transforms of the remainder). | Not ported: the views change through `IsZoomedInViewActive`, `ToggleActiveView`, the keyboard, Ctrl+wheel, the zoom-out button and the taps on items and headers. | FerroUI has no DirectManipulation; a pinch can follow with the gesture recognizers. |
+| A programmatic change animates the ScrollViewer of the template from 1 to 0.5 or back (`BringIntoViewport`) while the states `ZoomInView` and `ZoomOutView` cross-fade the presenters; `ViewChangeCompleted` follows the storyboards. | The template has no ScrollViewer; the control animates `Scale.X`, `Scale.Y` (about the centre) and `Opacity` of the composition visuals of the two presenters, 300 ms with the spline 0.1,0.9 0.2,1.0 for the scale and linear for the opacity, and raises `ViewChangeCompleted` at the end of the scoped batch. Without a composition visual or with animations off the change completes at once. | The motion runs on the compositor (GPU) and the views are not drawn again; the duration is the port's, as WinUI takes it from DirectManipulation and the platform's animation library. |
+| Ctrl+wheel changes the views when the ScrollViewer of the template allows zooming (the default style disables it). | The same with an optional `ScrollViewer` part of a custom template; the default template has none, so Ctrl+wheel does nothing, as in WinUI's default. | The same behaviour of the default style. |
+| Both presenters start collapsed and an alternate-view timer (150 ms) shows them; the inactive view is faded out, without hits, and skipped by focus (`SetSkipFocusSubtree`). | Both presenters are visible; the inactive one has the opacity 0, no hit testing and the tab navigation `None`. | FerroUI has no `SetSkipFocusSubtree`; the timer only delays the realization of the inactive view. |
+| The fades of the zoom-out button and the hidden state after 3 s (`ZoomOutButtonStates`). | `:zoom-out-button-visible` while shown, cleared 3 s after the last pointer move; the opacity changes without a fade. | |
+| `ISemanticZoomInformation` is a COM interface of any element; `ListViewBase` implements it with dependency properties (`IsActiveView`, `IsZoomedInView`, `SemanticZoomOwner`). | A Rust trait; a class registers its implementation (`register_semantic_zoom_information`, as `ListViewBase` from the class initialization of `SemanticZoom`); the list keeps the three values in a state it allocates when a semantic zoom takes it, and the owner as a weak reference. | No cycle between the semantic zoom and its views, and no memory for a list without a semantic zoom. |
+| `ListViewBase` blocks its scroll indicators and turns off its scrolling placeholders during a change, and searches the nested `GroupItem`s of the old grouping panels. | Left out. | FerroUI's lists have neither, and their panels hold the headers themselves. |
+| `GetLastFocusedIndex`: the index of the last focused item. | The focused item, else the item a tap on the zoomed-out view jumped from, else the selected item, else the first. | FerroUI's lists keep no last focused index. |
+| The automation control type `SemanticZoom`. | `Group`, with the toggle pattern and the children of the active view as in WinUI. | A control type of UI Automation alone; every platform's accessibility knows a group. |
+| The back button of a phone cancels the jump list (`OnBackButtonPressedImpl`). | Left out. | No back button integration. |
