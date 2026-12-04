@@ -2450,7 +2450,20 @@ The final fat-LTO speed build saved 15.7% of the original `dist` file and drew
 the same screenshot. The timings are medians and ranges from sixteen shuffled
 rounds on one Xvfb display. Each round launched every build once with a shared
 writable graphics cache. The median time from the after-setup marker to the
-first frame was 16.5–16.7 ms for these three builds.
+first frame was 16.5–16.7 ms for these three builds. For the final fat-LTO speed
+build, the median paired first-frame change from packed `dist` was +2.3%, with
+a 95% bootstrap interval of −6.0% to +12.0%.
+
+| Packed ControlCatalog build | File bytes | `.text` bytes | First frame in ms |
+|---|---:|---:|---:|
+| `dist` | 78,224,304 | 55,042,546 | 179.2 (151.1–316.5) |
+| Compact with Base at `3` | 61,311,984 | 36,749,010 | 200.9 (167.4–267.3) |
+| Compact with Base and final fat LTO at `3` | 61,618,160 | 37,027,842 | 197.3 (166.0–285.4) |
+
+ControlCatalog with final fat LTO at level 3 was 28.3% smaller than the original
+`dist` executable and completed the same 141-page tour. In twelve shuffled
+rounds, the median paired first-frame change from packed `dist` was +7.4%, with
+a 95% bootstrap interval of −6.6% to +26.6%.
 
 ##### Generic families in the baseline
 
@@ -2475,10 +2488,12 @@ sequences after register allocation. The final Cargo invocation can enable it
 without changing the optimisation level of the input libraries.
 
 ```sh
-cargo rustc --locked --profile dist -p hello-world --bin hello-world -- \
-    -Cllvm-args=-enable-machine-outliner=always \
-    -Cllvm-args=-outliner-benefit-threshold=32 \
-    -C link-arg=-Wl,-z,pack-relative-relocs
+for sample in hello-world control-catalog-desktop; do
+    cargo rustc --locked --profile dist -p "$sample" --bin "$sample" -- \
+        -Cllvm-args=-enable-machine-outliner=always \
+        -Cllvm-args=-outliner-benefit-threshold=32 \
+        -C link-arg=-Wl,-z,pack-relative-relocs
+done
 ```
 
 | Packed HelloWorld build | File bytes | `.text` bytes | `.eh_frame` + `.eh_frame_hdr` bytes | Outlined functions |
@@ -2493,6 +2508,52 @@ candidates and saved a further 123,968 file bytes. Both outlined builds drew
 the same screenshot. In the sixteen-round fat-LTO comparison, the default
 outliner's first frame took a median of 99.4 ms (84.6–142.4 ms) against
 94.4 ms (86.0–143.1 ms) for packed `dist`.
+
+| Packed ControlCatalog build | File bytes | `.text` bytes | `.eh_frame` + `.eh_frame_hdr` bytes | Outlined functions |
+|---|---:|---:|---:|---:|
+| `dist` | 78,224,304 | 55,042,546 | 7,874,452 | 0 |
+| Outliner with 32-byte threshold | 73,119,664 | 49,679,666 | 8,131,380 | 9,696 |
+
+The threshold saved a further 5,104,640 file bytes (6.5%) and 5,362,880 bytes
+of machine code (9.7%) over packed `dist`. The build completed the same 141-page
+tour. In the same twelve-round Catalog startup comparison, the outlined build's
+median first frame was 222.6 ms (164.5–321.1 ms) against 179.2 ms (151.1–316.5 ms)
+for the packed control. The median paired change was +7.7%, with a 95% bootstrap
+interval of −0.6% to +40.6%.
+
+The isolated Catalog binding probes used thirteen shuffled rounds to compare
+the outlining settings and the final fat-LTO tuning. The table gives median
+nanoseconds per operation and the observed range.
+
+| Operation | `dist` | Compact with Base and final fat LTO at `3` | Outliner with default threshold | Outliner with 32-byte threshold |
+|---|---:|---:|---:|---:|
+| Model to property | 61 (59–68) | 61 (59–67) | 131 (128–142) | 80 (79–103) |
+| Property to model | 90 (88–103) | 93 (88–105) | 178 (175–186) | 113 (112–158) |
+| Retarget data context | 148 (138–501) | 148 (137–178) | 318 (301–417) | 201 (190–239) |
+| Attach and dispose | 332 (320–825) | 315 (301–369) | 592 (567–648) | 428 (404–613) |
+
+Both unconditional outlining presets increased the cost of the binding updates.
+All four variants passed the assertions and kept the same allocation counts.
+
+The pinned nightly also accepts
+`-Cllvm-args=-enable-machine-outliner=conservative-pgo`. The mode selects blocks
+with cold profile counts and functions marked `cold`. The HelloWorld comparison
+reused the same instrumentation profile and `-pgso=true` settings in both builds
+and packed their relocations. The outliner build also used the 32-byte threshold.
+
+| Packed nightly HelloWorld build | File bytes | `.text` bytes | Outlined functions | First frame in ms |
+|---|---:|---:|---:|---:|
+| PGSO | 21,898,592 | 17,062,402 | 0 | 104.1 (88.9–174.1) |
+| PGSO with conservative outlining | 21,155,232 | 16,258,498 | 2,257 | 112.7 (82.5–167.9) |
+
+Conservative outlining saved 743,360 file bytes (3.4%) and 803,904 `.text`
+bytes (4.7%) against the matched PGSO build. Both executables drew the same
+screenshot. In these ten shuffled Xvfb rounds, packed stable `dist` had a
+median first frame of 117.4 ms (82.6–209.0 ms). With the unconditional stable
+outliner and the 32-byte threshold it was 112.6 ms (81.2–180.8 ms). The median
+paired first-frame change was +13.5% for stable outlining and +8.7% for
+conservative outlining against PGSO. Their 95% bootstrap intervals were
+−22.2% to +36.5% and −20.6% to +33.0% respectively.
 
 #### Parameterised function merging
 
@@ -2572,8 +2633,8 @@ in both trials.
 
 On the pinned nightly, `-Cllvm-args=-enable-machine-outliner=always` schedules
 the x86 machine outliner, and a standalone `-Cllvm-args=-ir-outliner` build
-ran successfully. The application measurements use the default outliner
-settings.
+ran successfully. The profile-guided IR comparisons above used the default
+outliner settings.
 
 #### Nightly virtual-function elimination
 
