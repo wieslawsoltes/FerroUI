@@ -729,7 +729,37 @@ impl Compositor {
     /// Serializes the pending changes into a batch and hands it to the
     /// server compositor.
     pub fn commit(&self) -> Arc<CompositionBatch> {
-        let result = self.commit_core();
+        let (result, committed) = self.prepare_commit();
+        self.enqueue_batch(committed);
+        self.finish_commit();
+        result
+    }
+
+    /// Serializes the pending changes and renders them on this thread while holding the server
+    /// compositor lock so a background render loop cannot steal the synchronous batch between
+    /// enqueueing and rendering (e.g. macOS AppKit `updateLayer` live resize).
+    ///
+    /// # Panics
+    ///
+    /// When the compositor is confined to its render thread.
+    pub(crate) fn commit_and_render_on_this_thread(&self) -> Arc<CompositionBatch> {
+        assert!(
+            !self.is_confined_to_render_thread(),
+            "a compositor that is confined to its render thread is not rendered by the thread of the compositor"
+        );
+        let (result, committed) = self.prepare_commit();
+        self.server.with(|server| {
+            let _ = self.batches.enqueue(committed);
+            let _ = server.render();
+            if server.has_pending_frames() {
+                let _ = server.render();
+            }
+        });
+        self.finish_commit();
+        result
+    }
+
+    fn finish_commit(&self) {
         if !self.invoke_before_commit_write.borrow().is_empty() {
             self.ensure_commit_requested();
         }
@@ -738,10 +768,9 @@ impl Compositor {
                 handler();
             }
         }
-        result
     }
 
-    fn commit_core(&self) -> Arc<CompositionBatch> {
+    fn prepare_commit(&self) -> (Arc<CompositionBatch>, CommittedBatch) {
         self.dispatcher.verify_access();
 
         let commit = self.next_commit.borrow_mut().get_or_insert_with(CompositionBatch::new).clone();
@@ -850,7 +879,7 @@ impl Compositor {
             crate::diagnostics::perf_counters::PerfCounter::CompositionBatchValueBytes,
             changes.structs.len() as u64,
         );
-        self.enqueue_batch(CommittedBatch { batch: commit.clone(), changes, committed_at: self.clock_elapsed() });
+        let committed = CommittedBatch { batch: commit.clone(), changes, committed_at: self.clock_elapsed() };
 
         *self.pending_batch.lock().unwrap_or_else(|e| e.into_inner()) = Some(commit.clone());
         let pending_batch = self.pending_batch.clone();
@@ -866,7 +895,7 @@ impl Compositor {
         // batch of the frame is ended.
         self.animation_batches.on_commit();
 
-        commit
+        (commit, committed)
     }
 
     fn write_pending_creations(&self, writer: &mut BatchStreamWriter<'_>) {
