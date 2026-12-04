@@ -426,6 +426,136 @@
     ]
   },
   {
+    "name": "AnnotatedScrollBar",
+    "namespace": "https://github.com/ferroui",
+    "documentation": "ferroui_controls::AnnotatedScrollBar",
+    "base": "TemplatedControl",
+    "constructible": true,
+    "properties": {
+      "Labels": {
+        "name": "Labels",
+        "type_name": "Option<FerroList<AnnotatedScrollBarLabel>>",
+        "documentation": "AnnotatedScrollBar.Labels: Option<FerroList<AnnotatedScrollBarLabel>>",
+        "values": [],
+        "attached": false
+      },
+      "LabelTemplate": {
+        "name": "LabelTemplate",
+        "type_name": "Option<Rc<dyn IDataTemplate>>",
+        "documentation": "AnnotatedScrollBar.LabelTemplate: Option<Rc<dyn IDataTemplate>>",
+        "values": [],
+        "attached": false
+      },
+      "DetailLabelTemplate": {
+        "name": "DetailLabelTemplate",
+        "type_name": "Option<Rc<dyn IDataTemplate>>",
+        "documentation": "AnnotatedScrollBar.DetailLabelTemplate: Option<Rc<dyn IDataTemplate>>",
+        "values": [],
+        "attached": false
+      },
+      "SmallChange": {
+        "name": "SmallChange",
+        "type_name": "f64",
+        "documentation": "AnnotatedScrollBar.SmallChange: f64",
+        "values": [],
+        "attached": false
+      }
+    },
+    "namespace_aliases": [
+      "using:FerroUI.Controls",
+      "clr-namespace:FerroUI.Controls;assembly=FerroUI.Controls"
+    ]
+  },
+  {
+    "name": "AnnotatedScrollBarDetailLabelRequestedEventArgs",
+    "namespace": "https://github.com/ferroui",
+    "documentation": "ferroui_controls::AnnotatedScrollBarDetailLabelRequestedEventArgs",
+    "base": null,
+    "constructible": false,
+    "properties": {
+      "ScrollOffset": {
+        "name": "ScrollOffset",
+        "type_name": "f64",
+        "documentation": "AnnotatedScrollBarDetailLabelRequestedEventArgs.ScrollOffset: f64",
+        "values": []
+      },
+      "Content": {
+        "name": "Content",
+        "type_name": "Option<BoxedValue>",
+        "documentation": "AnnotatedScrollBarDetailLabelRequestedEventArgs.Content: Option<BoxedValue>",
+        "values": []
+      }
+    },
+    "namespace_aliases": [
+      "using:FerroUI.Controls",
+      "clr-namespace:FerroUI.Controls;assembly=FerroUI.Controls"
+    ]
+  },
+  {
+    "name": "AnnotatedScrollBarLabel",
+    "namespace": "https://github.com/ferroui",
+    "documentation": "ferroui_controls::AnnotatedScrollBarLabel",
+    "base": null,
+    "constructible": false,
+    "properties": {
+      "Content": {
+        "name": "Content",
+        "type_name": "Option<BoxedValue>",
+        "documentation": "AnnotatedScrollBarLabel.Content: Option<BoxedValue>",
+        "values": []
+      },
+      "ScrollOffset": {
+        "name": "ScrollOffset",
+        "type_name": "f64",
+        "documentation": "AnnotatedScrollBarLabel.ScrollOffset: f64",
+        "values": []
+      }
+    },
+    "namespace_aliases": [
+      "using:FerroUI.Controls",
+      "clr-namespace:FerroUI.Controls;assembly=FerroUI.Controls"
+    ]
+  },
+  {
+    "name": "AnnotatedScrollBarScrollingEventArgs",
+    "namespace": "https://github.com/ferroui",
+    "documentation": "ferroui_controls::AnnotatedScrollBarScrollingEventArgs",
+    "base": null,
+    "constructible": false,
+    "properties": {
+      "ScrollOffset": {
+        "name": "ScrollOffset",
+        "type_name": "f64",
+        "documentation": "AnnotatedScrollBarScrollingEventArgs.ScrollOffset: f64",
+        "values": []
+      },
+      "ScrollingEventKind": {
+        "name": "ScrollingEventKind",
+        "type_name": "AnnotatedScrollBarScrollingEventKind",
+        "documentation": "AnnotatedScrollBarScrollingEventArgs.ScrollingEventKind: AnnotatedScrollBarScrollingEventKind",
+        "values": [
+          "Click",
+          "Drag",
+          "IncrementButton",
+          "DecrementButton"
+        ]
+      },
+      "Cancel": {
+        "name": "Cancel",
+        "type_name": "bool",
+        "documentation": "AnnotatedScrollBarScrollingEventArgs.Cancel: bool",
+        "values": [
+          "True",
+          "False"
+        ]
+      }
+    },
+    "namespace_aliases": [
+      "using:FerroUI.Controls",
+      "clr-namespace:FerroUI.Controls;assembly=FerroUI.Controls"
+    ]
+  },
+  {
     "name": "Application",
     "namespace": "https://github.com/ferroui",
     "documentation": "ferroui_controls::Application",
@@ -2543,6 +2673,62 @@
     "namespace_aliases": [
       "using:FerroUI.Data.Core",
       "clr-namespace:FerroUI.Data.Core;assembly=FerroUI.Base"
+    ]
+  },
+  {
+    "name": "CollectionViewGroup",
+    "namespace": "https://github.com/ferroui",
+    "documentation": "CollectionViewGroup",
+    "base": null,
+    "constructible": false,
+    "properties": {
+      "Group": {
+        "name": "Group",
+        "type_name": "Option<BoxedValue>",
+        "documentation": "CollectionViewGroup.Group: Option<BoxedValue>",
+        "values": []
+      }
+    },
+    "namespace_aliases": [
+      "using:FerroUI.Controls",
+      "clr-namespace:FerroUI.Controls;assembly=FerroUI.Controls"
+    ]
+  },
+  {
+    "name": "CollectionViewSource",
+    "namespace": "https://github.com/ferroui",
+    "documentation": "ferroui_controls::CollectionViewSource",
+    "base": "FerroObject",
+    "constructible": true,
+    "properties": {
+      "Source": {
+        "name": "Source",
+        "type_name": "Option<ItemsSource>",
+        "documentation": "CollectionViewSource.Source: Option<ItemsSource>",
+        "values": [],
+        "attached": false
+      },
+      "IsSourceGrouped": {
+        "name": "IsSourceGrouped",
+        "type_name": "bool",
+        "documentation": "CollectionViewSource.IsSourceGrouped: bool",
+        "values": [
+          "True",
+          "False"
+        ],
+        "attached": false
+      },
+      "ItemsPath": {
+        "name": "ItemsPath",
+        "type_name": "String",
+        "documentation": "CollectionViewSource.ItemsPath: String",
+        "values": [],
+        "attached": false
+      }
+    },
+    "namespace_aliases": [
+      "using:FerroUI.Controls",
+      "clr-namespace:FerroUI.Controls;assembly=FerroUI.Controls"
     ]
   },
   {
@@ -8455,6 +8641,18 @@
     ]
   },
   {
+    "name": "GridViewHeaderItem",
+    "namespace": "https://github.com/ferroui",
+    "documentation": "ferroui_controls::GridViewHeaderItem",
+    "base": "ListViewBaseHeaderItem",
+    "constructible": true,
+    "properties": {},
+    "namespace_aliases": [
+      "using:FerroUI.Controls",
+      "clr-namespace:FerroUI.Controls;assembly=FerroUI.Controls"
+    ]
+  },
+  {
     "name": "GridViewItem",
     "namespace": "https://github.com/ferroui",
     "documentation": "ferroui_controls::GridViewItem",
@@ -8504,6 +8702,43 @@
     "base": "HeaderedContentControl",
     "constructible": true,
     "properties": {},
+    "namespace_aliases": [
+      "using:FerroUI.Controls",
+      "clr-namespace:FerroUI.Controls;assembly=FerroUI.Controls"
+    ]
+  },
+  {
+    "name": "GroupStyle",
+    "namespace": "https://github.com/ferroui",
+    "documentation": "ferroui_controls::GroupStyle",
+    "base": "FerroObject",
+    "constructible": true,
+    "properties": {
+      "HeaderTemplate": {
+        "name": "HeaderTemplate",
+        "type_name": "Option<Rc<dyn IDataTemplate>>",
+        "documentation": "GroupStyle.HeaderTemplate: Option<Rc<dyn IDataTemplate>>",
+        "values": [],
+        "attached": false
+      },
+      "HeaderContainerStyle": {
+        "name": "HeaderContainerStyle",
+        "type_name": "Option<Ref<ControlTheme>>",
+        "documentation": "GroupStyle.HeaderContainerStyle: Option<Ref<ControlTheme>>",
+        "values": [],
+        "attached": false
+      },
+      "HidesIfEmpty": {
+        "name": "HidesIfEmpty",
+        "type_name": "bool",
+        "documentation": "GroupStyle.HidesIfEmpty: bool",
+        "values": [
+          "True",
+          "False"
+        ],
+        "attached": false
+      }
+    },
     "namespace_aliases": [
       "using:FerroUI.Controls",
       "clr-namespace:FerroUI.Controls;assembly=FerroUI.Controls"
@@ -11639,6 +11874,23 @@
         "documentation": "ItemsWrapGrid.MaximumRowsOrColumns: i32",
         "values": [],
         "attached": false
+      },
+      "GroupPadding": {
+        "name": "GroupPadding",
+        "type_name": "Thickness",
+        "documentation": "ItemsWrapGrid.GroupPadding: Thickness",
+        "values": [],
+        "attached": false
+      },
+      "GroupHeaderPlacement": {
+        "name": "GroupHeaderPlacement",
+        "type_name": "GroupHeaderPlacement",
+        "documentation": "ItemsWrapGrid.GroupHeaderPlacement: GroupHeaderPlacement",
+        "values": [
+          "Top",
+          "Left"
+        ],
+        "attached": false
       }
     },
     "namespace_aliases": [
@@ -12880,6 +13132,12 @@
         "documentation": "ListViewBase.DataFetchSize: f64",
         "values": [],
         "attached": false
+      },
+      "GroupStyle": {
+        "name": "GroupStyle",
+        "type_name": "FerroList<Ref<GroupStyle>>",
+        "documentation": "ListViewBase.GroupStyle: FerroList<Ref<GroupStyle>>",
+        "values": []
       }
     },
     "namespace_aliases": [
@@ -12897,6 +13155,18 @@
     "namespace_aliases": [
       "using:FerroUI.Automation.Peers",
       "clr-namespace:FerroUI.Automation.Peers;assembly=FerroUI.Controls"
+    ]
+  },
+  {
+    "name": "ListViewBaseHeaderItem",
+    "namespace": "https://github.com/ferroui",
+    "documentation": "ferroui_controls::ListViewBaseHeaderItem",
+    "base": "ContentControl",
+    "constructible": false,
+    "properties": {},
+    "namespace_aliases": [
+      "using:FerroUI.Controls",
+      "clr-namespace:FerroUI.Controls;assembly=FerroUI.Controls"
     ]
   },
   {
@@ -12921,6 +13191,18 @@
     "namespace_aliases": [
       "using:FerroUI.Automation.Peers",
       "clr-namespace:FerroUI.Automation.Peers;assembly=FerroUI.Controls"
+    ]
+  },
+  {
+    "name": "ListViewHeaderItem",
+    "namespace": "https://github.com/ferroui",
+    "documentation": "ferroui_controls::ListViewHeaderItem",
+    "base": "ListViewBaseHeaderItem",
+    "constructible": true,
+    "properties": {},
+    "namespace_aliases": [
+      "using:FerroUI.Controls",
+      "clr-namespace:FerroUI.Controls;assembly=FerroUI.Controls"
     ]
   },
   {
@@ -21554,6 +21836,403 @@
     ]
   },
   {
+    "name": "ScrollPresenter",
+    "namespace": "https://github.com/ferroui",
+    "documentation": "ferroui_controls::primitives::ScrollPresenter",
+    "base": "Control",
+    "constructible": true,
+    "properties": {
+      "Content": {
+        "name": "Content",
+        "type_name": "Option<Ref<Control>>",
+        "documentation": "ScrollPresenter.Content: Option<Ref<Control>>",
+        "values": [],
+        "attached": false
+      },
+      "Background": {
+        "name": "Background",
+        "type_name": "Option<Rc<dyn IBrush>>",
+        "documentation": "ScrollPresenter.Background: Option<Rc<dyn IBrush>>",
+        "values": [],
+        "attached": false
+      },
+      "ContentOrientation": {
+        "name": "ContentOrientation",
+        "type_name": "ScrollingContentOrientation",
+        "documentation": "ScrollPresenter.ContentOrientation: ScrollingContentOrientation",
+        "values": [
+          "Vertical",
+          "Horizontal",
+          "None",
+          "Both"
+        ],
+        "attached": false
+      },
+      "HorizontalScrollChainMode": {
+        "name": "HorizontalScrollChainMode",
+        "type_name": "ScrollingChainMode",
+        "documentation": "ScrollPresenter.HorizontalScrollChainMode: ScrollingChainMode",
+        "values": [
+          "Auto",
+          "Always",
+          "Never"
+        ],
+        "attached": false
+      },
+      "VerticalScrollChainMode": {
+        "name": "VerticalScrollChainMode",
+        "type_name": "ScrollingChainMode",
+        "documentation": "ScrollPresenter.VerticalScrollChainMode: ScrollingChainMode",
+        "values": [
+          "Auto",
+          "Always",
+          "Never"
+        ],
+        "attached": false
+      },
+      "HorizontalScrollRailMode": {
+        "name": "HorizontalScrollRailMode",
+        "type_name": "ScrollingRailMode",
+        "documentation": "ScrollPresenter.HorizontalScrollRailMode: ScrollingRailMode",
+        "values": [
+          "Enabled",
+          "Disabled"
+        ],
+        "attached": false
+      },
+      "VerticalScrollRailMode": {
+        "name": "VerticalScrollRailMode",
+        "type_name": "ScrollingRailMode",
+        "documentation": "ScrollPresenter.VerticalScrollRailMode: ScrollingRailMode",
+        "values": [
+          "Enabled",
+          "Disabled"
+        ],
+        "attached": false
+      },
+      "HorizontalScrollMode": {
+        "name": "HorizontalScrollMode",
+        "type_name": "ScrollingScrollMode",
+        "documentation": "ScrollPresenter.HorizontalScrollMode: ScrollingScrollMode",
+        "values": [
+          "Enabled",
+          "Disabled",
+          "Auto"
+        ],
+        "attached": false
+      },
+      "VerticalScrollMode": {
+        "name": "VerticalScrollMode",
+        "type_name": "ScrollingScrollMode",
+        "documentation": "ScrollPresenter.VerticalScrollMode: ScrollingScrollMode",
+        "values": [
+          "Enabled",
+          "Disabled",
+          "Auto"
+        ],
+        "attached": false
+      },
+      "ComputedHorizontalScrollMode": {
+        "name": "ComputedHorizontalScrollMode",
+        "type_name": "ScrollingScrollMode",
+        "documentation": "ScrollPresenter.ComputedHorizontalScrollMode: ScrollingScrollMode",
+        "values": [
+          "Enabled",
+          "Disabled",
+          "Auto"
+        ],
+        "attached": false
+      },
+      "ComputedVerticalScrollMode": {
+        "name": "ComputedVerticalScrollMode",
+        "type_name": "ScrollingScrollMode",
+        "documentation": "ScrollPresenter.ComputedVerticalScrollMode: ScrollingScrollMode",
+        "values": [
+          "Enabled",
+          "Disabled",
+          "Auto"
+        ],
+        "attached": false
+      },
+      "ZoomChainMode": {
+        "name": "ZoomChainMode",
+        "type_name": "ScrollingChainMode",
+        "documentation": "ScrollPresenter.ZoomChainMode: ScrollingChainMode",
+        "values": [
+          "Auto",
+          "Always",
+          "Never"
+        ],
+        "attached": false
+      },
+      "ZoomMode": {
+        "name": "ZoomMode",
+        "type_name": "ScrollingZoomMode",
+        "documentation": "ScrollPresenter.ZoomMode: ScrollingZoomMode",
+        "values": [
+          "Enabled",
+          "Disabled"
+        ],
+        "attached": false
+      },
+      "IgnoredInputKinds": {
+        "name": "IgnoredInputKinds",
+        "type_name": "ScrollingInputKinds",
+        "documentation": "ScrollPresenter.IgnoredInputKinds: ScrollingInputKinds",
+        "values": [],
+        "attached": false
+      },
+      "MinZoomFactor": {
+        "name": "MinZoomFactor",
+        "type_name": "f64",
+        "documentation": "ScrollPresenter.MinZoomFactor: f64",
+        "values": [],
+        "attached": false
+      },
+      "MaxZoomFactor": {
+        "name": "MaxZoomFactor",
+        "type_name": "f64",
+        "documentation": "ScrollPresenter.MaxZoomFactor: f64",
+        "values": [],
+        "attached": false
+      },
+      "HorizontalAnchorRatio": {
+        "name": "HorizontalAnchorRatio",
+        "type_name": "f64",
+        "documentation": "ScrollPresenter.HorizontalAnchorRatio: f64",
+        "values": [],
+        "attached": false
+      },
+      "VerticalAnchorRatio": {
+        "name": "VerticalAnchorRatio",
+        "type_name": "f64",
+        "documentation": "ScrollPresenter.VerticalAnchorRatio: f64",
+        "values": [],
+        "attached": false
+      }
+    },
+    "namespace_aliases": [
+      "using:FerroUI.Controls.Primitives",
+      "clr-namespace:FerroUI.Controls.Primitives;assembly=FerroUI.Controls"
+    ]
+  },
+  {
+    "name": "ScrollView",
+    "namespace": "https://github.com/ferroui",
+    "documentation": "ferroui_controls::ScrollView",
+    "base": "TemplatedControl",
+    "constructible": true,
+    "properties": {
+      "Content": {
+        "name": "Content",
+        "type_name": "Option<Ref<Control>>",
+        "documentation": "ScrollView.Content: Option<Ref<Control>>",
+        "values": [],
+        "attached": false
+      },
+      "HorizontalScrollBarVisibility": {
+        "name": "HorizontalScrollBarVisibility",
+        "type_name": "ScrollingScrollBarVisibility",
+        "documentation": "ScrollView.HorizontalScrollBarVisibility: ScrollingScrollBarVisibility",
+        "values": [
+          "Auto",
+          "Visible",
+          "Hidden"
+        ],
+        "attached": false
+      },
+      "VerticalScrollBarVisibility": {
+        "name": "VerticalScrollBarVisibility",
+        "type_name": "ScrollingScrollBarVisibility",
+        "documentation": "ScrollView.VerticalScrollBarVisibility: ScrollingScrollBarVisibility",
+        "values": [
+          "Auto",
+          "Visible",
+          "Hidden"
+        ],
+        "attached": false
+      },
+      "ComputedHorizontalScrollBarVisibility": {
+        "name": "ComputedHorizontalScrollBarVisibility",
+        "type_name": "bool",
+        "documentation": "ScrollView.ComputedHorizontalScrollBarVisibility: bool",
+        "values": [
+          "True",
+          "False"
+        ],
+        "attached": false
+      },
+      "ComputedVerticalScrollBarVisibility": {
+        "name": "ComputedVerticalScrollBarVisibility",
+        "type_name": "bool",
+        "documentation": "ScrollView.ComputedVerticalScrollBarVisibility: bool",
+        "values": [
+          "True",
+          "False"
+        ],
+        "attached": false
+      },
+      "ComputedHorizontalScrollMode": {
+        "name": "ComputedHorizontalScrollMode",
+        "type_name": "ScrollingScrollMode",
+        "documentation": "ScrollView.ComputedHorizontalScrollMode: ScrollingScrollMode",
+        "values": [
+          "Enabled",
+          "Disabled",
+          "Auto"
+        ],
+        "attached": false
+      },
+      "ComputedVerticalScrollMode": {
+        "name": "ComputedVerticalScrollMode",
+        "type_name": "ScrollingScrollMode",
+        "documentation": "ScrollView.ComputedVerticalScrollMode: ScrollingScrollMode",
+        "values": [
+          "Enabled",
+          "Disabled",
+          "Auto"
+        ],
+        "attached": false
+      },
+      "ContentOrientation": {
+        "name": "ContentOrientation",
+        "type_name": "ScrollingContentOrientation",
+        "documentation": "ScrollView.ContentOrientation: ScrollingContentOrientation",
+        "values": [
+          "Vertical",
+          "Horizontal",
+          "None",
+          "Both"
+        ],
+        "attached": false
+      },
+      "HorizontalScrollChainMode": {
+        "name": "HorizontalScrollChainMode",
+        "type_name": "ScrollingChainMode",
+        "documentation": "ScrollView.HorizontalScrollChainMode: ScrollingChainMode",
+        "values": [
+          "Auto",
+          "Always",
+          "Never"
+        ],
+        "attached": false
+      },
+      "VerticalScrollChainMode": {
+        "name": "VerticalScrollChainMode",
+        "type_name": "ScrollingChainMode",
+        "documentation": "ScrollView.VerticalScrollChainMode: ScrollingChainMode",
+        "values": [
+          "Auto",
+          "Always",
+          "Never"
+        ],
+        "attached": false
+      },
+      "HorizontalScrollRailMode": {
+        "name": "HorizontalScrollRailMode",
+        "type_name": "ScrollingRailMode",
+        "documentation": "ScrollView.HorizontalScrollRailMode: ScrollingRailMode",
+        "values": [
+          "Enabled",
+          "Disabled"
+        ],
+        "attached": false
+      },
+      "VerticalScrollRailMode": {
+        "name": "VerticalScrollRailMode",
+        "type_name": "ScrollingRailMode",
+        "documentation": "ScrollView.VerticalScrollRailMode: ScrollingRailMode",
+        "values": [
+          "Enabled",
+          "Disabled"
+        ],
+        "attached": false
+      },
+      "HorizontalScrollMode": {
+        "name": "HorizontalScrollMode",
+        "type_name": "ScrollingScrollMode",
+        "documentation": "ScrollView.HorizontalScrollMode: ScrollingScrollMode",
+        "values": [
+          "Enabled",
+          "Disabled",
+          "Auto"
+        ],
+        "attached": false
+      },
+      "VerticalScrollMode": {
+        "name": "VerticalScrollMode",
+        "type_name": "ScrollingScrollMode",
+        "documentation": "ScrollView.VerticalScrollMode: ScrollingScrollMode",
+        "values": [
+          "Enabled",
+          "Disabled",
+          "Auto"
+        ],
+        "attached": false
+      },
+      "ZoomChainMode": {
+        "name": "ZoomChainMode",
+        "type_name": "ScrollingChainMode",
+        "documentation": "ScrollView.ZoomChainMode: ScrollingChainMode",
+        "values": [
+          "Auto",
+          "Always",
+          "Never"
+        ],
+        "attached": false
+      },
+      "ZoomMode": {
+        "name": "ZoomMode",
+        "type_name": "ScrollingZoomMode",
+        "documentation": "ScrollView.ZoomMode: ScrollingZoomMode",
+        "values": [
+          "Enabled",
+          "Disabled"
+        ],
+        "attached": false
+      },
+      "IgnoredInputKinds": {
+        "name": "IgnoredInputKinds",
+        "type_name": "ScrollingInputKinds",
+        "documentation": "ScrollView.IgnoredInputKinds: ScrollingInputKinds",
+        "values": [],
+        "attached": false
+      },
+      "MinZoomFactor": {
+        "name": "MinZoomFactor",
+        "type_name": "f64",
+        "documentation": "ScrollView.MinZoomFactor: f64",
+        "values": [],
+        "attached": false
+      },
+      "MaxZoomFactor": {
+        "name": "MaxZoomFactor",
+        "type_name": "f64",
+        "documentation": "ScrollView.MaxZoomFactor: f64",
+        "values": [],
+        "attached": false
+      },
+      "HorizontalAnchorRatio": {
+        "name": "HorizontalAnchorRatio",
+        "type_name": "f64",
+        "documentation": "ScrollView.HorizontalAnchorRatio: f64",
+        "values": [],
+        "attached": false
+      },
+      "VerticalAnchorRatio": {
+        "name": "VerticalAnchorRatio",
+        "type_name": "f64",
+        "documentation": "ScrollView.VerticalAnchorRatio: f64",
+        "values": [],
+        "attached": false
+      }
+    },
+    "namespace_aliases": [
+      "using:FerroUI.Controls",
+      "clr-namespace:FerroUI.Controls;assembly=FerroUI.Controls"
+    ]
+  },
+  {
     "name": "ScrollViewer",
     "namespace": "https://github.com/ferroui",
     "documentation": "ferroui_controls::ScrollViewer",
@@ -21775,6 +22454,81 @@
     "namespace_aliases": [
       "using:FerroUI.Controls.PullToRefresh",
       "clr-namespace:FerroUI.Controls.PullToRefresh;assembly=FerroUI.Controls"
+    ]
+  },
+  {
+    "name": "ScrollingScrollCompletedEventArgs",
+    "namespace": "https://github.com/ferroui",
+    "documentation": "ferroui_controls::ScrollingScrollCompletedEventArgs",
+    "base": null,
+    "constructible": false,
+    "properties": {
+      "CorrelationId": {
+        "name": "CorrelationId",
+        "type_name": "i32",
+        "documentation": "ScrollingScrollCompletedEventArgs.CorrelationId: i32",
+        "values": []
+      }
+    },
+    "namespace_aliases": [
+      "using:FerroUI.Controls",
+      "clr-namespace:FerroUI.Controls;assembly=FerroUI.Controls"
+    ]
+  },
+  {
+    "name": "ScrollingScrollStartingEventArgs",
+    "namespace": "https://github.com/ferroui",
+    "documentation": "ferroui_controls::ScrollingScrollStartingEventArgs",
+    "base": null,
+    "constructible": false,
+    "properties": {
+      "CorrelationId": {
+        "name": "CorrelationId",
+        "type_name": "i32",
+        "documentation": "ScrollingScrollStartingEventArgs.CorrelationId: i32",
+        "values": []
+      },
+      "HorizontalOffset": {
+        "name": "HorizontalOffset",
+        "type_name": "f64",
+        "documentation": "ScrollingScrollStartingEventArgs.HorizontalOffset: f64",
+        "values": []
+      },
+      "VerticalOffset": {
+        "name": "VerticalOffset",
+        "type_name": "f64",
+        "documentation": "ScrollingScrollStartingEventArgs.VerticalOffset: f64",
+        "values": []
+      },
+      "ZoomFactor": {
+        "name": "ZoomFactor",
+        "type_name": "f32",
+        "documentation": "ScrollingScrollStartingEventArgs.ZoomFactor: f32",
+        "values": []
+      }
+    },
+    "namespace_aliases": [
+      "using:FerroUI.Controls",
+      "clr-namespace:FerroUI.Controls;assembly=FerroUI.Controls"
+    ]
+  },
+  {
+    "name": "ScrollingZoomCompletedEventArgs",
+    "namespace": "https://github.com/ferroui",
+    "documentation": "ferroui_controls::ScrollingZoomCompletedEventArgs",
+    "base": null,
+    "constructible": false,
+    "properties": {
+      "CorrelationId": {
+        "name": "CorrelationId",
+        "type_name": "i32",
+        "documentation": "ScrollingZoomCompletedEventArgs.CorrelationId: i32",
+        "values": []
+      }
+    },
+    "namespace_aliases": [
+      "using:FerroUI.Controls",
+      "clr-namespace:FerroUI.Controls;assembly=FerroUI.Controls"
     ]
   },
   {
@@ -22261,6 +23015,134 @@
         "documentation": "SelectorBarItem.Icon: Option<Ref<IconElement>>",
         "values": [],
         "attached": false
+      }
+    },
+    "namespace_aliases": [
+      "using:FerroUI.Controls",
+      "clr-namespace:FerroUI.Controls;assembly=FerroUI.Controls"
+    ]
+  },
+  {
+    "name": "SemanticZoom",
+    "namespace": "https://github.com/ferroui",
+    "documentation": "ferroui_controls::SemanticZoom",
+    "base": "TemplatedControl",
+    "constructible": true,
+    "properties": {
+      "ZoomedInView": {
+        "name": "ZoomedInView",
+        "type_name": "Option<Ref<Control>>",
+        "documentation": "SemanticZoom.ZoomedInView: Option<Ref<Control>>",
+        "values": [],
+        "attached": false
+      },
+      "ZoomedOutView": {
+        "name": "ZoomedOutView",
+        "type_name": "Option<Ref<Control>>",
+        "documentation": "SemanticZoom.ZoomedOutView: Option<Ref<Control>>",
+        "values": [],
+        "attached": false
+      },
+      "IsZoomedInViewActive": {
+        "name": "IsZoomedInViewActive",
+        "type_name": "bool",
+        "documentation": "SemanticZoom.IsZoomedInViewActive: bool",
+        "values": [
+          "True",
+          "False"
+        ],
+        "attached": false
+      },
+      "CanChangeViews": {
+        "name": "CanChangeViews",
+        "type_name": "bool",
+        "documentation": "SemanticZoom.CanChangeViews: bool",
+        "values": [
+          "True",
+          "False"
+        ],
+        "attached": false
+      },
+      "IsZoomOutButtonEnabled": {
+        "name": "IsZoomOutButtonEnabled",
+        "type_name": "bool",
+        "documentation": "SemanticZoom.IsZoomOutButtonEnabled: bool",
+        "values": [
+          "True",
+          "False"
+        ],
+        "attached": false
+      }
+    },
+    "namespace_aliases": [
+      "using:FerroUI.Controls",
+      "clr-namespace:FerroUI.Controls;assembly=FerroUI.Controls"
+    ]
+  },
+  {
+    "name": "SemanticZoomAutomationPeer",
+    "namespace": "https://github.com/ferroui",
+    "documentation": "ferroui_controls::automation::peers::SemanticZoomAutomationPeer",
+    "base": "ControlAutomationPeer",
+    "constructible": false,
+    "properties": {},
+    "namespace_aliases": [
+      "using:FerroUI.Automation.Peers",
+      "clr-namespace:FerroUI.Automation.Peers;assembly=FerroUI.Controls"
+    ]
+  },
+  {
+    "name": "SemanticZoomLocation",
+    "namespace": "https://github.com/ferroui",
+    "documentation": "SemanticZoomLocation",
+    "base": null,
+    "constructible": false,
+    "properties": {
+      "Item": {
+        "name": "Item",
+        "type_name": "Option<BoxedValue>",
+        "documentation": "SemanticZoomLocation.Item: Option<BoxedValue>",
+        "values": []
+      },
+      "Bounds": {
+        "name": "Bounds",
+        "type_name": "Rect",
+        "documentation": "SemanticZoomLocation.Bounds: Rect",
+        "values": []
+      }
+    },
+    "namespace_aliases": [
+      "using:FerroUI.Controls",
+      "clr-namespace:FerroUI.Controls;assembly=FerroUI.Controls"
+    ]
+  },
+  {
+    "name": "SemanticZoomViewChangedEventArgs",
+    "namespace": "https://github.com/ferroui",
+    "documentation": "SemanticZoomViewChangedEventArgs",
+    "base": null,
+    "constructible": false,
+    "properties": {
+      "IsSourceZoomedInView": {
+        "name": "IsSourceZoomedInView",
+        "type_name": "bool",
+        "documentation": "SemanticZoomViewChangedEventArgs.IsSourceZoomedInView: bool",
+        "values": [
+          "True",
+          "False"
+        ]
+      },
+      "SourceItem": {
+        "name": "SourceItem",
+        "type_name": "SemanticZoomLocation",
+        "documentation": "SemanticZoomViewChangedEventArgs.SourceItem: SemanticZoomLocation",
+        "values": []
+      },
+      "DestinationItem": {
+        "name": "DestinationItem",
+        "type_name": "SemanticZoomLocation",
+        "documentation": "SemanticZoomViewChangedEventArgs.DestinationItem: SemanticZoomLocation",
+        "values": []
       }
     },
     "namespace_aliases": [
@@ -25680,6 +26562,12 @@
         "documentation": "TextBlock.Inlines: Option<InlineCollection>",
         "values": [],
         "attached": false
+      },
+      "IsTextTrimmedChanged": {
+        "name": "IsTextTrimmedChanged",
+        "type_name": "IsTextTrimmedChangedEventArgs",
+        "documentation": "TextBlock.IsTextTrimmedChanged routed event",
+        "event": true
       }
     },
     "namespace_aliases": [
