@@ -1,0 +1,50 @@
+--- a/src/main.rs
++++ b/src/main.rs
+@@ -549,30 +549,30 @@
+             (content - 2.0 * gap - (tier.columns as f64 - 1.0) * gap) / tier.columns as f64;
+         column - 2.0 * 10.0 * s - 2.0
+     };
+-    let line = move || {
++    // One series of the samples a card update, from which the open line and the closed area
++    // are both made: 48 evaluations where there were 96.
++    let samples = memo(move |_| {
+         let (width, frame) = (width(), frame.get());
+         let step = width / (GAUNTLET_SPARK_POINTS - 1) as f64;
+-        Some(Points::from_items((0..GAUNTLET_SPARK_POINTS).map(
+-            |index| {
++        (0..GAUNTLET_SPARK_POINTS)
++            .map(|index| {
+                 ferroui_base::Point::new(
+                     index as f64 * step,
+                     height * (1.0 - f64::from(spark_value(card, index, frame))),
+                 )
+-            },
+-        )))
+-    };
++            })
++            .collect::<Vec<_>>()
++    });
++    let line = move || Some(Points::from_items(samples.with(|points| points.clone())));
+     let area = move || {
+-        let (width, frame) = (width(), frame.get());
+-        let step = width / (GAUNTLET_SPARK_POINTS - 1) as f64;
+-        let mut points = vec![ferroui_base::Point::new(0.0, height)];
+-        points.extend((0..GAUNTLET_SPARK_POINTS).map(|index| {
+-            ferroui_base::Point::new(
+-                index as f64 * step,
+-                height * (1.0 - f64::from(spark_value(card, index, frame))),
+-            )
+-        }));
+-        points.push(ferroui_base::Point::new(width, height));
+-        Some(Points::from_items(points))
++        samples.with(|points| {
++            let width = points.last().map_or(0.0, |point| point.x);
++            let mut closed = Vec::with_capacity(points.len() + 2);
++            closed.push(ferroui_base::Point::new(0.0, height));
++            closed.extend_from_slice(points);
++            closed.push(ferroui_base::Point::new(width, height));
++            Some(Points::from_items(closed))
++        })
+     };
+     let faded = format!("#40{}", &color[1..]);
+     canvas()
