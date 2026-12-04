@@ -3,8 +3,9 @@
 # release: the tag of the GitHub release of FerroUI that holds them; equal to `release` in
 #          external/pdfium/REVISION (scripts/pdfium/test_build.py checks it).
 # <target> <sha256>: the SHA-256 of `<release>-<target>.tar.gz`, from the release's SHA256SUMS.
-#          A target without a line has no published archive: the build script downloads nothing
-#          for it, and a local archive for it is used with a warning.
+#          The build script downloads the archive of a target with a line by default (online
+#          builds); a target without a line has no published archive: nothing is downloaded for
+#          it, and a local archive for it is used with a warning.
 #
 # No archive is published yet: the first run of .github/workflows/pdfium.yml with `publish`
 # creates the release, and its SHA256SUMS lines are copied here.
