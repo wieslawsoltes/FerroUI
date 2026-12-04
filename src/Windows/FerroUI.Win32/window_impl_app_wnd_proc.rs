@@ -1109,6 +1109,10 @@ mod imp {
                     }
                 }
 
+                WindowsMessage::WM_ERASEBKGND => {
+                    return 1;
+                }
+
                 WindowsMessage::WM_PAINT => {
                     if let Some(paint) = begin_paint(self.hwnd()) {
                         let rect = paint_rect(paint.rc_paint(), self.scaling());
