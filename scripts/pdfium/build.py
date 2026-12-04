@@ -76,11 +76,11 @@ TARGETS = {
     "x86_64-apple-darwin": {"runner": "macos-15", "os": "mac", "cpu": "x64", "link": APPLE_LINK},
     "aarch64-apple-ios": {
         "runner": "macos-15", "os": "ios", "cpu": "arm64", "gclient_os": "ios", "link": APPLE_LINK,
-        "args": {"ios_enable_code_signing": False, "target_environment": "device"},
+        "args": {"ios_enable_code_signing": False, "target_environment": "device", "use_blink": True},
     },
     "aarch64-apple-ios-sim": {
         "runner": "macos-15", "os": "ios", "cpu": "arm64", "gclient_os": "ios", "link": APPLE_LINK,
-        "args": {"ios_enable_code_signing": False, "target_environment": "simulator"},
+        "args": {"ios_enable_code_signing": False, "target_environment": "simulator", "use_blink": True},
     },
     "x86_64-pc-windows-msvc": {"runner": "windows-2022", "os": "win", "cpu": "x64", "link": WINDOWS_LINK},
     "aarch64-pc-windows-msvc": {"runner": "windows-2022", "os": "win", "cpu": "arm64", "link": WINDOWS_LINK},
@@ -163,6 +163,9 @@ def checkout(work, target):
 # PDFium's test template reads `ios_automatically_manage_certs`, which no `declare_args()` of its
 # pinned build tree declares, so `gn gen` fails for iOS before it reaches the library (#1710). The
 # library does not use the template; the guard makes the variable read as unset, the default.
+# On iOS Chromium turns `use_blink` off, and PDFium's third_party then refuses libjpeg-turbo (an
+# assertion in its BUILD.gn): the iOS targets turn it on, which only picks the third-party
+# libraries PDFium builds everywhere else; PDFium has no Blink.
 IOS_TEST_TEMPLATE = os.path.join("testing", "test.gni")
 IOS_CERTS_USE = "if (ios_automatically_manage_certs) {"
 IOS_CERTS_GUARD = "if (defined(ios_automatically_manage_certs) && ios_automatically_manage_certs) {"
