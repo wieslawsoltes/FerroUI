@@ -222,6 +222,9 @@ control_tests! {
     list_view => "ListView";
     list_view_item => "ListViewItem";
     list_view_header_item => "ListViewHeaderItem";
+    tab_view => "TabView";
+    tab_view_item => "TabViewItem";
+    tab_view_list_view => "TabViewListView";
     menu => "Menu";
     menu_flyout_presenter => "MenuFlyoutPresenter";
     menu_item => "MenuItem";
@@ -258,6 +261,7 @@ control_tests! {
     transitioning_content_control => "TransitioningContentControl";
     // B6: window decorations, notifications, tables and dialogs
     info_bar => "InfoBar";
+    content_dialog => "ContentDialog";
     rich_edit_box => "RichEditBox";
     number_box => "NumberBox";
     auto_suggest_box => "AutoSuggestBox";
