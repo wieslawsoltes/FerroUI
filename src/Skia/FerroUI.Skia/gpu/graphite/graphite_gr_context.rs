@@ -16,6 +16,65 @@ use std::rc::Rc;
 use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
 use std::time::Instant;
 
+/// Every how many flushes without an upload the uploaded images that nothing else holds are
+/// dropped.
+pub(crate) const UPLOADED_IMAGE_SWEEP_INTERVAL: u64 = 60;
+/// Whether flush number `flush` drops the textures of the uploaded images nothing else holds,
+/// when the last image was uploaded before flush number `last_upload_flush + 1`: with every
+/// flush until UPLOADED_IMAGE_SWEEP_INTERVAL flushes after an upload, then every
+/// UPLOADED_IMAGE_SWEEP_INTERVAL flushes.
+pub(crate) fn uploaded_image_sweep_due(flush: u64, last_upload_flush: u64) -> bool {
+    flush.saturating_sub(last_upload_flush) <= UPLOADED_IMAGE_SWEEP_INTERVAL
+        || flush % UPLOADED_IMAGE_SWEEP_INTERVAL == 0
+}
+
+/// Every how many flushes Graphite is asked to free what it has not used for
+/// DEFERRED_CLEANUP_AGE_MS (scratch textures, atlas pages): about two seconds at 60 frames a
+/// second.
+pub(crate) const DEFERRED_CLEANUP_INTERVAL: u64 = 120;
+/// How long a resource has to be unused before the periodic cleanup frees it.
+const DEFERRED_CLEANUP_AGE_MS: i64 = 15_000;
+
+/// The submit info of a flush: a frame boundary with the frame's id (`fMarkBoundary`,
+/// `fFrameID`), so that Graphite knows where a frame ends. skia-safe has no setter, so the
+/// native fields are set through `skia-bindings`, as for `fRequireOrderedRecordings`
+/// (desktop-performance.md, section 9.17).
+fn frame_submit_info(frame_id: u64) -> graphite::SubmitInfo {
+    // `SubmitInfo` is a struct of the one native field: of the same size, the field is at offset 0.
+    const _: () = assert!(
+        std::mem::size_of::<graphite::SubmitInfo>()
+            == std::mem::size_of::<skia_bindings::skgpu_graphite_SubmitInfo>()
+    );
+    let mut info = graphite::SubmitInfo::new();
+    // SAFETY: by the assertion the value is the native structure; both fields are plain values.
+    unsafe {
+        let native = &mut *(&mut info as *mut graphite::SubmitInfo).cast::<skia_bindings::skgpu_graphite_SubmitInfo>();
+        native.fMarkBoundary = skia_bindings::skgpu_graphite_MarkFrameBoundary::kYes;
+        native.fFrameID = frame_id;
+    }
+    info
+}
+
+/// Asks the context and the recorder to free the resources they have not used for
+/// DEFERRED_CLEANUP_AGE_MS (`performDeferredCleanup`, which skia-safe does not have). It frees
+/// on the CPU what the GPU no longer uses and waits for nothing.
+fn perform_deferred_cleanup(context: &mut graphite::Context, recorder: &mut graphite::Recorder) {
+    // A `std::chrono::milliseconds` is its count; a disengaged `std::optional` of the longest
+    // purge time is all zeros (no limit).
+    // SAFETY: the duration is an `i64` in a structure of that size (checked by `transmute`). A closure, because
+    // the binding of the duration is not `Copy` with every standard library (libstdc++ on Linux).
+    let age = || unsafe { std::mem::transmute::<i64, skia_bindings::std_chrono_milliseconds>(DEFERRED_CLEANUP_AGE_MS) };
+    let no_limit = || skia_bindings::__BindgenOpaqueArray([0u64; 2]);
+    // SAFETY: `RefHandle` is `repr(transparent)` over the pointer to the native object, which
+    // both handles own and which is alive for the call; the context is behind its lock.
+    unsafe {
+        let context = *(context as *mut graphite::Context).cast::<*mut skia_bindings::skgpu_graphite_Context>();
+        (*context).performDeferredCleanup(age(), no_limit());
+        let recorder = *(recorder as *mut graphite::Recorder).cast::<*mut skia_bindings::skgpu_graphite_Recorder>();
+        (*recorder).performDeferredCleanup(age(), no_limit());
+    }
+}
+
 /// An image that was uploaded for drawing: the image it was made from and
 /// its textures on the recorder.
 struct UploadedImage {
@@ -84,6 +143,11 @@ struct GraphiteState {
     context: Arc<SharedContext>,
     frame_completion: GpuCompletion,
     completion_handler: Option<Box<dyn Fn(GpuCompletion)>>,
+    /// The flushes of the context so far: the id of the frame each one ends, and the clock of the
+    /// periodic cleanup and sweep.
+    flushes: u64,
+    /// The value of `flushes` when an image was last uploaded.
+    last_upload_flush: u64,
     /// A recording failed to insert. With ordered recordings (section 9.17) the context refuses
     /// every later recording of the recorder, so the context reports itself lost and is made
     /// again, as after a lost device.
@@ -131,6 +195,50 @@ pub struct GraphiteGrContext {
     /// When the last flush ended: where the cost of a frame that a layer
     /// drew directly ends.
     last_flush_end: Cell<Option<Instant>>,
+    /// The context draws with a Vulkan device (#1365): the images of its layers are not held by the
+    /// GPU's work ([`retire`](Self::retire)), and its disposal waits for the GPU.
+    #[cfg(feature = "graphite-vulkan")]
+    vulkan: bool,
+    /// What the layers let go of since the last flush and the GPU may still use: dropped after the
+    /// next flush has waited for the GPU (Vulkan only).
+    #[cfg(feature = "graphite-vulkan")]
+    retired: RefCell<Vec<Box<dyn Any>>>,
+    /// The window surface the next flush leaves in a given state (Vulkan only).
+    #[cfg(feature = "graphite-vulkan")]
+    frame_target: RefCell<Option<FrameTarget>>,
+    /// The flushes so far: a texture drawn since the last one is read by
+    /// commands not submitted yet (the outputs of 3D scenes, `scene3d.rs`).
+    flushes: Cell<u64>,
+}
+
+/// The surface of a window frame and the state its texture is left in once the frame's recording
+/// has run (`fTargetSurface` and `fTargetTextureState` of the insertion): on Vulkan the layout the
+/// present path expects the image in, which Graphite's record of the layout keeps from then on.
+#[cfg_attr(not(feature = "graphite-vulkan"), allow(dead_code))]
+pub(crate) struct FrameTarget {
+    pub(crate) surface: Surface,
+    pub(crate) state: skia_safe::gpu::MutableTextureState,
+}
+
+/// Names the target of an insertion and the state its texture is left in once the recording has
+/// run (skia-safe sets neither; through `skia-bindings`, as for `fRequireOrderedRecordings`,
+/// desktop-performance.md section 9.17). A recording without a deferred canvas draws where it drew:
+/// the target only names the surface whose texture is transitioned.
+fn set_target_state(info: &mut InsertRecordingInfo, target: &FrameTarget) {
+    // The wrapper holds the pointer to the native structure and a marker of no size: of the size of a
+    // pointer, the pointer is at offset 0. Surface and state handles are `repr(transparent)` over the
+    // pointer to their native objects.
+    const _: () = assert!(std::mem::size_of::<InsertRecordingInfo<'static>>() == std::mem::size_of::<*mut ()>());
+    // SAFETY: by the assertion the first word of the wrapper is the native structure it owns; the surface and the
+    // state outlive the insertion (the caller holds them), which reads them and takes references of its own.
+    unsafe {
+        let native =
+            *(info as *mut InsertRecordingInfo).cast::<*mut skia_bindings::skgpu_graphite_InsertRecordingInfo>();
+        (*native).fTargetSurface = *(&target.surface as *const Surface).cast::<*mut skia_bindings::SkSurface>();
+        let state = *(&target.state as *const skia_safe::gpu::MutableTextureState)
+            .cast::<*mut skia_bindings::skgpu_MutableTextureState>();
+        (*native).fTargetTextureState = state as _;
+    }
 }
 
 impl GraphiteGrContext {
@@ -147,6 +255,8 @@ impl GraphiteGrContext {
                 context: Arc::new(SharedContext(Mutex::new(context))),
                 frame_completion: GpuCompletion::new(),
                 completion_handler: None,
+                flushes: 0,
+                last_upload_flush: 0,
                 recording_failed: false,
             })),
             frame_context_id: crate::gpu::next_frame_context_id(),
@@ -154,7 +264,52 @@ impl GraphiteGrContext {
             direct_only_draws: Cell::new(0),
             layer_blit: Cell::new(false),
             last_flush_end: Cell::new(None),
+            #[cfg(feature = "graphite-vulkan")]
+            vulkan: false,
+            #[cfg(feature = "graphite-vulkan")]
+            retired: RefCell::new(Vec::new()),
+            #[cfg(feature = "graphite-vulkan")]
+            frame_target: RefCell::new(None),
+            flushes: Cell::new(0),
         })
+    }
+
+    /// Wraps a Graphite context of a Vulkan device (#1365): as [`new`](Self::new), with the threads
+    /// of the pipelined layers drawing on no shared target (`BandInsert::with_shared_target`), the
+    /// images of the layers kept until the GPU has finished with them, and a disposal that waits
+    /// for the GPU.
+    #[cfg(feature = "graphite-vulkan")]
+    pub(crate) fn on_vulkan(context: graphite::Context) -> Option<Self> {
+        let mut this = Self::new(context)?;
+        this.vulkan = true;
+        if let Some(state) = this.state.get_mut().as_mut() {
+            state.bands.forbid_shared_target();
+        }
+        Some(this)
+    }
+
+    /// Keeps what a layer let go of, which the GPU may still use (the image of a layer on Vulkan),
+    /// until the next flush has submitted the last use and waited for the GPU. Dropped at once when
+    /// the context has been disposed (its disposal waited for the GPU).
+    pub(super) fn retire(&self, value: Box<dyn Any>) {
+        if self.is_disposed() {
+            return;
+        }
+        #[cfg(feature = "graphite-vulkan")]
+        self.retired.borrow_mut().push(value);
+        // Only a Vulkan image is retired (Metal's textures are held by the GPU's work).
+        #[cfg(not(feature = "graphite-vulkan"))]
+        drop(value);
+    }
+
+    /// Flushes the recorder, leaving the texture of the window surface `target` in `state` once the
+    /// recording has run (the end of a window frame on Vulkan).
+    #[cfg(feature = "graphite-vulkan")]
+    pub(crate) fn flush_to_target(&self, target: FrameTarget) {
+        *self.frame_target.borrow_mut() = Some(target);
+        self.flush();
+        // A flush that found the context disposed leaves the target behind.
+        self.frame_target.borrow_mut().take();
     }
 
     /// The count of the draws only this recorder draws as an ordinary layer
@@ -171,6 +326,13 @@ impl GraphiteGrContext {
     /// When the last flush of the context ended; `None` before the first.
     pub(super) fn last_flush_end(&self) -> Option<Instant> {
         self.last_flush_end.get()
+    }
+
+    /// How many times the context was flushed: what is drawn with it after
+    /// a flush is submitted by a later one.
+    #[cfg_attr(not(feature = "media3d"), allow(dead_code))]
+    pub(crate) fn flush_count(&self) -> u64 {
+        self.flushes.get()
     }
 
     /// Runs `f` with what pipelining a frame of a layer needs: the threads,
@@ -197,6 +359,35 @@ impl GraphiteGrContext {
             .expect("the Graphite context has been disposed"))
     }
 
+    /// Submits the band recordings the threads of the pipelined layers inserted since the last
+    /// submit, without waiting for anything (the threads may still be inserting the rest of a
+    /// frame; those go with the next submit). Called at the start of a frame, so that the GPU
+    /// draws the bands of the frame before while this one is recorded. Nothing happens when no
+    /// band was inserted, or when the context is in use.
+    pub(crate) fn submit_inserted_bands(&self) {
+        let Ok(state) = self.state.try_borrow() else { return };
+        let Some(state) = state.as_ref() else { return };
+        if state.bands.take_unsubmitted() == 0 {
+            return;
+        }
+        let _ = state.context.lock().submit(None);
+    }
+
+    /// Chooses how the band threads, when they are made, insert (for the tests; #1363).
+    #[cfg(test)]
+    pub(crate) fn set_band_insert_for_tests(&self, mode: super::pipelined_layer::BandInsert) {
+        if let Some(state) = self.state.borrow_mut().as_mut() {
+            state.bands.set_insert_mode(mode);
+        }
+    }
+
+    /// How many band recordings the threads inserted that no submit has taken (for the tests;
+    /// reading it takes them).
+    #[cfg(test)]
+    pub(crate) fn take_unsubmitted_band_inserts(&self) -> usize {
+        self.state.borrow().as_ref().map_or(0, |state| state.bands.take_unsubmitted())
+    }
+
     /// Runs `f` with the recorder, for creating surfaces that wrap platform
     /// textures.
     pub fn with_recorder<R>(&self, f: impl FnOnce(&mut graphite::Recorder) -> R) -> R {
@@ -204,17 +395,30 @@ impl GraphiteGrContext {
     }
 
     /// Installs native asynchronous completion on this context's actual queue.
+    #[cfg_attr(not(target_vendor = "apple"), allow(dead_code))]
     pub(crate) fn set_frame_completion_handler(&self, handler: Box<dyn Fn(GpuCompletion)>) {
         self.with_state(|state| state.completion_handler = Some(handler));
     }
 
     /// Releases the recorder and the context.
     pub fn dispose(&self) {
+        // The outputs of 3D scenes drawn with the context go before it.
+        #[cfg(feature = "media3d")]
+        crate::scene3d::release_context(self.frame_context_id);
         let mut state = self.state.borrow_mut();
         if let Some(state) = state.as_mut() {
             self.flush_now(state);
+            #[cfg(feature = "graphite-vulkan")]
+            if self.vulkan {
+                // The disposal of the GPU waits for it: no image of FerroUI that Graphite drew on (a layer's, a
+                // window's) is destroyed while the GPU uses it.
+                let _ = state.context.lock().submit_and_wait();
+            }
         }
         *state = None;
+        drop(state);
+        #[cfg(feature = "graphite-vulkan")]
+        self.retired.borrow_mut().clear();
     }
 
     /// Whether the context has been disposed.
@@ -223,27 +427,62 @@ impl GraphiteGrContext {
     }
 
     /// Flushes the recorder and notes when the flush ended.
+    #[cfg(not(feature = "graphite-vulkan"))]
     fn flush_now(&self, state: &mut GraphiteState) {
-        Self::flush_state(state, self.layer_blit.take());
+        Self::flush_state(state, self.layer_blit.take(), None);
+        self.flushes.set(self.flushes.get().wrapping_add(1));
+        self.last_flush_end.set(Some(Instant::now()));
+    }
+
+    /// Flushes the recorder and notes when the flush ended; on Vulkan with the frame target, and
+    /// with what the layers let go of dropped once the GPU has finished with it.
+    #[cfg(feature = "graphite-vulkan")]
+    fn flush_now(&self, state: &mut GraphiteState) {
+        let retiring = std::mem::take(&mut *self.retired.borrow_mut());
+        let target = self.frame_target.borrow_mut().take();
+        Self::flush_state(state, self.layer_blit.take(), target.as_ref());
+        self.flushes.set(self.flushes.get().wrapping_add(1));
+        if !retiring.is_empty() {
+            // What the layers let go of since the last flush (the images of layers on Vulkan) goes once the GPU
+            // has finished its last use, which this flush submitted: a wait of a resize or of the disposal of a
+            // layer, once, never one of an ordinary frame.
+            let _ = state.context.lock().submit_and_wait();
+        }
+        drop(retiring);
+        drop(target);
         self.last_flush_end.set(Some(Instant::now()));
     }
 
     /// `blitted`: a pipelined layer was drawn onto a canvas of the recorder
     /// since the last flush.
-    fn flush_state(state: &mut GraphiteState, blitted: bool) {
+    /// `target`: the window surface whose texture the recording leaves in a given state.
+    fn flush_state(state: &mut GraphiteState, blitted: bool, target: Option<&FrameTarget>) {
         // The recordings the threads of the pipelined layers were told to
         // insert come before the recording of this recorder, all of them:
         // what it draws may be the texture they are drawing on, or what a
         // frame they are playing sampled, drawn anew. Nothing is waited for
         // when no frame is in the threads.
         state.bands.wait_for_released();
+        state.flushes += 1;
+        let flush = state.flushes;
+        // Every flush ends a frame of the window (or a read-back): Graphite is told where, with the frame's id.
+        let submit_info = frame_submit_info(flush);
         let completion = std::mem::take(&mut state.frame_completion);
         if let Some(mut recording) = state.recorder.snap() {
-            let info = InsertRecordingInfo::new(&mut recording);
+            let mut info = InsertRecordingInfo::new(&mut recording);
+            if let Some(target) = target {
+                set_target_state(&mut info, target);
+            }
             let (inserted, submitted) = {
                 let mut context = state.context.lock();
                 let inserted = context.insert_recording(&info) == graphite::InsertStatus::Success;
-                (inserted, context.submit(None))
+                // The submit takes the band recordings inserted before it too.
+                state.bands.take_unsubmitted();
+                let submitted = context.submit(Some(&submit_info));
+                if flush % DEFERRED_CLEANUP_INTERVAL == 0 {
+                    perform_deferred_cleanup(&mut context, &mut state.recorder);
+                }
+                (inserted, submitted)
             };
             state.recording_failed |= !inserted;
             if inserted && submitted {
@@ -260,7 +499,13 @@ impl GraphiteGrContext {
             }
         } else {
             // Preserve the context's ordinary empty-flush processing too.
-            let _ = state.context.lock().submit(None);
+            let mut context = state.context.lock();
+            state.bands.take_unsubmitted();
+            let _ = context.submit(Some(&submit_info));
+            if flush % DEFERRED_CLEANUP_INTERVAL == 0 {
+                perform_deferred_cleanup(&mut context, &mut state.recorder);
+            }
+            drop(context);
             // A fully clipped draw can retain a lease without recording a GPU
             // read. No recording means no read was submitted, so no fence is
             // required and an empty-submit result must not quarantine storage.
@@ -275,10 +520,15 @@ impl GraphiteGrContext {
 
         // The texture of an image nothing else holds cannot be asked for
         // again. The recording that was just inserted keeps the textures it
-        // draws with alive by itself.
-        state
-            .uploaded_images
-            .retain(|_, uploaded| uploaded.is_source_in_use());
+        // draws with alive by itself. The map is walked with every flush while
+        // images are uploaded (content that changes, whose old images go as
+        // fast as the new ones come), and every UPLOADED_IMAGE_SWEEP_INTERVAL
+        // flushes once nothing was uploaded for that long.
+        if uploaded_image_sweep_due(flush, state.last_upload_flush) {
+            state
+                .uploaded_images
+                .retain(|_, uploaded| uploaded.is_source_in_use());
+        }
     }
 
     /// Makes a copy of a texture image that has mipmaps.
@@ -417,6 +667,8 @@ impl ISkiaGrContext for GraphiteGrContext {
         let Some(GraphiteState {
             uploaded_images,
             recorder,
+            flushes,
+            last_upload_flush,
             ..
         }) = state.as_mut()
         else {
@@ -427,6 +679,7 @@ impl ISkiaGrContext for GraphiteGrContext {
         // another image while the entry holds the image.
         let uploaded = uploaded_images.entry(image.unique_id()).or_insert_with(|| {
             self.uploads.set(self.uploads.get() + 1);
+            *last_upload_flush = *flushes;
             let texture = graphite::images::texture_from_image(recorder, image);
             if texture.is_none() {
                 Self::log_upload_failure(
@@ -498,5 +751,42 @@ impl ISkiaGrContext for GraphiteGrContext {
 
     fn as_any(&self) -> &dyn Any {
         self
+    }
+}
+
+#[cfg(test)]
+mod schedule_tests {
+    use super::*;
+
+    #[test]
+    fn released_images_are_swept_with_every_flush_while_images_are_uploaded() {
+        for flush in 1..=UPLOADED_IMAGE_SWEEP_INTERVAL {
+            assert!(uploaded_image_sweep_due(flush, 0), "flush {flush}");
+        }
+        assert!(uploaded_image_sweep_due(1000, 999));
+        assert!(uploaded_image_sweep_due(1000 + UPLOADED_IMAGE_SWEEP_INTERVAL, 1000));
+    }
+
+    #[test]
+    fn without_uploads_released_images_are_swept_every_interval() {
+        let last_upload = 10;
+        let first_idle = last_upload + UPLOADED_IMAGE_SWEEP_INTERVAL + 1;
+        let idle = first_idle..(last_upload + 10 * UPLOADED_IMAGE_SWEEP_INTERVAL);
+        let swept: Vec<u64> = idle.filter(|flush| uploaded_image_sweep_due(*flush, last_upload)).collect();
+        assert!(swept.iter().all(|flush| flush % UPLOADED_IMAGE_SWEEP_INTERVAL == 0), "{swept:?}");
+        // At least one sweep in every interval: a released image goes within that many flushes.
+        assert!(swept.windows(2).all(|pair| pair[1] - pair[0] == UPLOADED_IMAGE_SWEEP_INTERVAL));
+        assert!(!swept.is_empty());
+    }
+
+    #[test]
+    fn a_flush_marks_a_frame_boundary_with_its_id() {
+        let info = frame_submit_info(42);
+        // SAFETY: as in `frame_submit_info`, the value is the native structure.
+        let native =
+            unsafe { &*(&info as *const graphite::SubmitInfo).cast::<skia_bindings::skgpu_graphite_SubmitInfo>() };
+        assert_eq!(native.fMarkBoundary, skia_bindings::skgpu_graphite_MarkFrameBoundary::kYes);
+        assert_eq!(native.fFrameID, 42);
+        assert_eq!(native.fSync, skia_bindings::skgpu_graphite_SyncToCpu::No);
     }
 }

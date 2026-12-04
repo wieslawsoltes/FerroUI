@@ -1029,6 +1029,28 @@ The harness measures a window on a display from outside the application, so this
 suite of the gate; it is where a change to the declarative layer or to the start is measured
 as the comparison will measure it.
 
+#### 8.3.1 A first start, counted (#806)
+
+What is left of #806 is measured on a first start: the start of a program file the system has
+never run. `scripts/perf/first_start.py` copies the program to a new folder under a new name for
+each round, so each round is a first start, and starts the same copy again for the second start
+beside it:
+
+```sh
+python3 scripts/perf/first_start.py target/release/gauntlet-benchmark --env PERF_SCENARIO=patchwork --env PERF_TIER=17
+python3 scripts/perf/first_start.py <program> --rounds 5 --seconds 6 --within 2000
+```
+
+For each start it gives the time from the start of the process to `PERF first_frame` and the
+frames a second of the first seconds, and, through `FERROUI_PIPELINE_RECORD`, the pipelines made
+within the first two seconds by what a record can do about them: made on a draw with a key (a
+record would have made them ahead), left out (pipelines Skia does not make from a key today:
+textures through `CoordNormalize`, its own runtime effects), and those a record made already.
+The first frame of a first start less that of a second start is the part before the program's
+own code; the program's own phases by instructions are the start lines of the gate (section 8.1).
+Numbers: to be measured in the validation of 0.7.0, for the gauntlet sample and the comparison's
+program, and written here with what pays.
+
 ### 8.4 The rules of an optimization
 
 These hold for every change that is made for speed, memory or size.
@@ -1180,6 +1202,28 @@ on a second start, with a first start within two frames a second of it, or when 
 that does not has what limits it named and measured. The rules of section 8.4 hold for every
 step: the change is in the mechanism, the connected places get it, a benchmark of the gate
 holds it.
+
+### 8.6 The count of unchanged drawings (#821)
+
+Experiment #821 builds a kept GPU surface for content that rests only if a count shows that the
+drawings that did not change are more than a third of what a frame replays. The count is in the
+framework (`unchanged_drawings.rs`, `FERROUI_UNCHANGED_DRAWINGS` with `perf-counters`); the run is
+a script:
+
+```sh
+python3 scripts/perf/count_unchanged_drawings.py --build                       # the sample with `counters`
+python3 scripts/perf/count_unchanged_drawings.py --bands 2,4                   # patchwork 17 and 20, gauntlet 16
+python3 scripts/perf/count_unchanged_drawings.py --scenes wall:20 --settled 120
+```
+
+It runs the gauntlet sample (`samples/GauntletBenchmark`) at each scene and tier, with the bands
+of a pipelined Skia frame set by `PERF_BANDS` when `--bands` is given, reads the report the
+render thread prints every 300 frames (the first one, before the screen rests, is left out), and
+prints a table: drawings a frame, the settled ones and their share of the drawings, of the bytes
+of their operations and of the replay time, and whether the kept surface pays. The share of the
+bytes stands for the share of the band time, since the bands play the recording the render thread
+makes. Numbers: to be measured on a quiet machine (validation of 0.7.0); they go here, with the
+decision.
 
 ## 9. Deviations from upstream for frame cost
 
@@ -8266,7 +8310,12 @@ the machine).
   rest of part (b) and part (c)). Text blocks with the same typeface, size and foreground share
   their default run properties. No line of the gate is worse; `trees::Text.create_and_measure`
   -5.56 %, `change_and_lay_out` -1.83 %. What the descriptions kept is memory, which this gate does
-  not count; it is to be counted with the heap of the wall.
+  not count; it is to be counted with the heap of the wall. The shared properties are kept with
+  the glyph typeface generation of the thread and let go when it changes (a web font face loaded
+  or deleted, a font collection added, removed or replaced, a font manager disposed of), as the
+  text layout cache does: they found their glyph typeface once, and a text block made again for
+  new fonts would otherwise find the typeface of the old ones (#1205). Test:
+  `shared_run_properties_are_let_go_when_the_fonts_change`.
 - **A selectable text block keeps the shaped runs of its text between layouts** (#649, the first
   fix of step 4): `text::SelectableTextBlockWidths.measure_at_the_other_width` -72.4 %; the rest of
   `text::` and `trees::Text` within its tolerance (the largest rise +1.5 %).
@@ -8336,3 +8385,209 @@ and +0.3 % for the show.
 
 The objects made a frame by an animated progress ring and by a resized border, which the ticket
 also names, were not counted. Kept (PR 871).
+
+### 9.106 A dynamic resource of compiled markup takes its place once per parent (#1520)
+
+Every `{DynamicResource}` of compiled markup found its place through the service provider of the
+compiled context (`Place::of`):
+
+- the control template service;
+- three walks of the parents for the anchor (an element, a resource provider, a host);
+- a walk for the theme variant of its dictionary.
+
+The time attribution of #994 put this at 0.37 ms across the first window of the WinUI theme. The
+setters of one control theme and the elements of one template have the same parents, so the answer
+was the same for each of them.
+
+**How the context keeps it.** `XamlIlContext::for_stack` keeps what is computed from the parents
+and services of the context:
+
+- Every pushed entry gets an id, which names the stack below it.
+- A kind of value names the parents it looks at:
+  - theme variant providers for the variant and the control template flag;
+  - elements, resource providers and hosts for the anchor.
+- The value is kept for the stack up to the nearest such entry. The setters and the elements of a
+  template, pushed and popped above it, do not change it. Whether an entry is one is asked once per
+  entry and kind.
+- The key also has the changes of the services that are not on the stack (scoped static providers,
+  the inner service provider) and the changes of the context above it, whose stack is part of the
+  parents.
+- The key of a theme variant provider is still read for each resource. Whether the target is an
+  element stays per resource.
+- A service provider that is not a context walks as before.
+- The capture of deferred content of #1519 is keyed on the same record: the ids of the stack, its
+  pops and the counter of the changes off the stack (which also counts the root object and an
+  extension, the cases the capture needs). Its generation is derived from them, so each change
+  bumps one counter. The place of a dynamic resource adds the changes of a context above it,
+  whose stack is part of its parents. The capture does not need them: it keeps the parent
+  service provider and reads through it when the deferred content is built.
+
+**Code size.** The first version added 6.9 KB of `__text` to every application with compiled markup:
+three generic walks of the parents for the anchor in their own function, a second copy of the walk
+for the theme variant, and the cache of `for_stack` instantiated per kind. Now:
+
+- the anchor is found in one walk, which keeps the nearest element, resource provider and resource
+  host. Each parent is asked only for what can still be the anchor: a resource provider until one
+  is found, a host while there is neither. A walk that asked every parent for all three kept the
+  code smaller (2.7 KB in all) but gave back three of the four points of instructions of
+  `first_window`;
+- `StaticResourceExtension::walk_parents` is the one walk for the anchor, the theme variant
+  providers and the dictionary variant of a static resource;
+- the keeping of a value of `for_stack` is one non-generic function with a slot per kind; the
+  generic part only boxes and downcasts.
+
+That is 3.4 KB of `__text` against #1519 in the dist HelloWorld and TodoMvc of the Vello backend
+(9,943,548 to 9,946,936 bytes for HelloWorld), from 6.9 KB.
+
+A key on every push would not do: each setter of a control theme is pushed before its
+`ProvideValue` and popped after it, and the elements of a template are each pushed on the one
+before. With only the top entry skipped, the variant part was still computed 319 times for the 696
+dynamic resources of the first window of the WinUI theme. With the key on the nearest entry a kind
+looks at, it is computed 75 times; the anchor part is computed 242 times.
+
+**Measured** (macOS arm64):
+
+- The local gate, dist, 2 rounds, counters and the framework benchmarks of markup and themes,
+  against `main`:
+  - the new `themes::FirstWindowBenchmark.first_window` (a new Fluent theme, then a window of
+    eleven common controls: the setters of their control themes and their templates are made for
+    the first time) went from 3.792 ms to 3.619 ms (-4.6 %), with -2.75 % instructions;
+  - none of the other 15 lines moved beyond its tolerance; the largest change in instructions is
+    +0.65 %.
+- The same gate against #1519 (one deferred capture for the packed rows), which this change lands
+  on, with the smaller code: `first_window` -4.41 % instructions (3.451 to 3.091 ms, on a machine
+  that also ran a virtual machine and other builds); `init_winui_theme` +0.07 % instructions; none
+  of the 17 lines beyond its tolerance. Before the code was made smaller: -4.26 % and -0.04 %.
+- The first window of the WinUI theme (`set_content` and `show` of a window of 16 controls),
+  7 alternating launches each: the medians moved within the noise of the launches, from -1.2 % to
+  +0.4 % in one series of 7 and from -0.2 % to +5.0 % in another. The time is too short against
+  the noise of a launch to show a change of this size; the gate counts the instructions.
+- Paired dist start-up, the first frame, 60 rounds alternating, the medians of the paired
+  differences:
+  - `hello_window` +0.47 %;
+  - `themed_window` with Simple -5.56 % and with Fluent -1.84 %;
+  - the HelloWorld sample of the WinUI theme -0.28 %.
+  None is slower. The 95 % intervals reach from about -4 % to +4 % (Simple from -13 % to
+  +10 %): the machine ran other builds and a busy browser tab in the first 20 rounds, which were
+  not decisive.
+
+**Left as it is.** `{StaticResource}` also walks the parents for the theme variant of its
+dictionary, and its lookup by name was +0.06 ms in the attribution of #994, too small for a ticket
+there. It can take the same `for_stack` when a measurement shows it.
+
+### 9.107 The common elements in a block of 1,024 bytes (#1503)
+
+Section 9.65 moved the common elements from the allocator's blocks of 2,048 bytes to those of
+1,792, and sections 9.67 to 9.71 to 1,280. Reads across 10,000 elements that reach the heap
+buffers of their value stores then took up to twice as long in time with the same instructions
+(`ControlRead.inherited_held` 10.4 to 11.7 ns in 0.5.0 on an Apple M1, 23.9 to 24.7 ns on main).
+Section 9.65 found the cause in the stride of the elements, not in the code: the same build with
+`Border` padded into a block of 2,048 or 4,096 bytes read at the earlier speed, at 1,536 or 1,792
+it did not. A stand-in on the M1 with the same pattern of memory read at 5.7 ns with allocations
+of 960 to 1,024 bytes (a stride of 1,024) and at 14.0 ns with 1,040 to 1,792. Padding back to
+2,048 would cost every element 60 per cent more memory; a block of 1,024 costs less than the
+1,280 of main.
+
+**The layers.** `InputElement`, the layers every element has, was 1,008 bytes, a whole block of
+1,024 before a class added a field. The layers are `repr(C)` in the order their fields are
+declared, so a small field between two words was padding, and several words held what few
+elements have. 208 bytes less:
+
+| Layer | Change | Bytes |
+| --- | --- | ---: |
+| `FerroObject` | The inheritance children, a `RefCell` of a deque (40 bytes), are made with the first child: a `OnceCell` of a box. The leaves of a tree never have one. | -32 |
+| `StyledElement` | The resource dictionary and the styles join the box of the events few elements have a handler for (now `RareState`). The implicit theme is an option cell and a flag, where a `RefCell` of a three-state enum was 32 bytes. The name is a box of one word. The small fields are together. | -72 |
+| `Visual` | The composition extras, kept once made, are a `OnceCell` of a box with the borrow flag inside. The small fields are together. | -24 |
+| `Layoutable` | The previous measure, the previous arrangement and the measure hold have no tag: `AbsentCell`, where a first coordinate that is not a number is none (a measure at a size that is not a number and an arrangement in a rectangle that is not one panic before they are kept). The two events few elements have a handler for and the subscription one of them needs are behind one word. The small fields are together. | -48 |
+| `Interactive` | The handlers of the routed events of the instance are made with the first one. | -24 |
+| `InputElement` | The effect input is an option cell. | -8 |
+
+**The classes.** With `InputElement` at 800 bytes:
+
+- *Options without a borrow flag.* A part, a timer or an owner kept as a `RefCell` of an option
+  is read by cloning and written whole: an `OptionCell`, eight bytes less each (`TemplatedControl`,
+  `ContentControl`, `ContentPresenter`, `ScrollBar`, `Slider`, `ToggleSwitch`, `AccessText`). The
+  layout thickness of `Border` and `ContentPresenter` is an `AbsentCell`.
+- *What few have, behind one word.* `Control`'s data templates join its rare state (every control,
+  -8). A button's command subscription, `IsDefault` / `IsCancel` handlers and flyout
+  subscriptions (-144). An image's variant and its two subscriptions (-88). The UTF-16 form of
+  the text of a text block, whose box is reused for the next text (-56).
+- *What a layout pass does not read, in a box made with the element.* The classes that were in
+  blocks of 1,536 and 1,792 (`ScrollContentPresenter`, `TextPresenter`, `ScrollViewer`, `TextBox`,
+  `ItemsControl` and the selecting item controls, `ComboBox`, `MenuItem`,
+  `VirtualizingStackPanel`) keep their gestures, anchors, snap points, caret and selection, undo
+  history, change notification values and subscriptions in a box of their own. The fields a
+  layout pass reads stay in the element: the extent, the viewport, the zoom, the text layout,
+  the realized elements. Each of these elements costs one allocation more, and less memory than
+  before: a scroll content presenter is a block of 1,024 and a box of 432 bytes where it was a
+  block of 1,536.
+
+Every class the default themes build most is now at most 1,024 bytes with its counts:
+
+| Element, with its counts | Bytes before | Bytes after | Block before | Block after |
+| --- | ---: | ---: | ---: | ---: |
+| `Border` | 1,248 | 1,016 | 1,280 | 1,024 |
+| `TextBlock` | 1,272 | 984 | 1,280 | 1,024 |
+| `ContentPresenter` | 1,216 | 968 | 1,280 | 1,024 |
+| `Grid` | 1,224 | 1,008 | 1,280 | 1,024 |
+| `Panel`, `StackPanel`, `Canvas` | 1,080 | 864 | 1,280 | 1,024 |
+| `Button`, `ToggleButton`, `CheckBox` | 1,264 | 888 | 1,280 | 1,024 |
+| `ContentControl`, `Label`, `ListBoxItem` | 1,096 | 864 | 1,280 | 1,024 |
+| `ScrollBar` | 1,320 | 1,016 | 1,536 | 1,024 |
+| `ScrollViewer` | 1,392 | 944 | 1,536 | 1,024 |
+| `ScrollContentPresenter` | 1,744 | 1,024 | 1,792 | 1,024 |
+| `TextBox` | 1,536 | 904 | 1,536 | 1,024 |
+| `ListBox` | 1,648 | 1,000 | 1,792 | 1,024 |
+| `ComboBox`, `MenuItem` | 1,872 | 984, 992 | 2,048 | 1,024 |
+
+`element_size_tests.rs` holds 43 classes to 1,024 bytes; its ignored test `element_sizes_report`
+prints the size and block of every layer and class.
+
+**Not padded.** A class far below 1,024 bytes (a button is 888) is kept in a block of the
+allocator's steps of 16 bytes, so its elements are not a power of two apart; the stand-in found
+896 bytes slow. Padding them to 1,024 would add memory to every element and fit the sizes to one
+allocator: Windows and Linux place blocks differently. The allocator side, a size-class arena for
+elements, would be a ticket of its own.
+
+**Measured** (macOS arm64; the machine had a load of 9 to 17 from other work):
+
+- *Direct runs* of the layers and the common controls (the first two parts) against main, dist,
+  5 rounds a side, alternating. `ControlRead[Objects=10000]` (borders, 1,016 bytes): every read
+  11 to 35 per cent faster with the same instructions, `inherited_held` 10.07 to 8.24 ns, below
+  the 10.29 ns this Mac measured in blocks of 2,048 before section 9.65. `trees::Propagation`
+  (tiles of borders, text blocks and panels): `is_visible` 416.8 to 226.3 us, six of the other
+  seven lines faster beyond their tolerance. The new `property_subsystem::ElementRead` reads
+  10,000 elements of one class: `Border` (1,016) and `Grid` (1,008) 15 to 35 per cent faster,
+  `TextBlock` (984) and `ContentPresenter` (992) 5 to 22 per cent, `Button` (888) 16 per cent
+  faster on one read and inside tolerance on the other two (+4.6 and +9.5 per cent).
+- *The reduced gate* of the whole change against main (counters, the property, tree, layout
+  and styling benchmarks), dist and release, with main merged in. The counter checks pass. The
+  machine had a load of 11 to 40, so the times decide nothing and the instructions do. Over two
+  per cent in both profiles, and the same in the median of five runs of each line:
+  - the elements with handlers of `layout_updated` or of the effective viewport read them
+    through their new box: `LayoutListeners.layout_updated_idle` +5.9 per cent,
+    `effective_viewport_moved` +3.4 per cent, with 1,000 such elements;
+  - taking a tree down frees the boxes made for it: `trees::Lifetime.clear` and
+    `Scaling.clear` +4.1 per cent, `remove_half` +3.8 per cent, in less time.
+  A measure and an arrangement that do nothing compare the kept size or rectangle directly
+  (`AbsentCell::holds`): `Invalidation.resize_one_leaf` -1.0 per cent, where asking whether one
+  is kept first had cost it +3 per cent. The first gate also had two lines over in dist only
+  (`Propagation.is_visible` +10.6 and `Scaling.toggle_class[Tiles=4000]` +9.0 per cent, in its
+  first and only round). They are not in the code: under that load the instruction count of
+  one run of the same binary moves by up to 30 per cent, and the median of five runs of each of
+  the two binaries of that gate is the same within 0.1 per cent (`is_visible` 1,118,592 and
+  1,117,705 instructions), as it is for a build of both with symbols and for the gate of the
+  merged change (0.00 and -0.09 per cent).
+- *The heap of a start* (`startup/controls`, 1,600 templated controls, section 9.61): 150.77 to
+  146.38 MB asked for (-2.9 per cent), in 33,698 blocks more (the boxes); 150.01 to 143.81 MB in
+  the blocks of the allocator (-4.1 per cent). The elements alone: 27.87 to 22.59 MB in their
+  blocks.
+
+**What stays as it was.** What the elements do. No public API changes; `AbsentCell` is a new
+hidden utility beside `HotValue`. The value store is not touched.
+
+**Not upstream.** Upstream has these as fields of the classes; what they hold is the same.
+
+**Tests.** `absent_cell.rs` (a cell holds none until a value is set, and after none is set, in
+the bytes of the value), `instance_data_adds_nothing_to_an_object` (`FerroObject` at 216 bytes),
+`element_size_tests.rs`. The base and control suites cover the rest.

@@ -54,7 +54,7 @@
       "Monitor": 1,
       "Nullable": 1,
       "NumberFormatInfo": 1,
-      "NumberStyles": 2,
+      "NumberStyles": 1,
       "Quaternion": 1,
       "ReadOnlyMemory": 1,
       "SerialDisposable": 1,

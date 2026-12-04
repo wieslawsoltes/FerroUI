@@ -84,7 +84,7 @@ pub use corner_radius::CornerRadius;
 pub use direct_property::{DirectProperty, DirectPropertyBase};
 pub use ferro_internal_exception::FerroInternalError;
 pub use ferro_locator::{FerroLocator, IFerroDependencyResolver, LocatorExtensions, RegistrationHelper, ServiceHandle};
-pub use ferro_object::{FerroObject, FerroObjectImpl, FerroObjectImplExt, FerroObjectVTable};
+pub use ferro_object::{FerroObject, FerroObjectImpl, FerroObjectImplExt, FerroObjectVTable, DEVELOPMENT_OBJECT_BYTES};
 pub use ferro_object_extensions::{to_binding, FerroObjectExtensions, ObjectPropertyChangedObservable, TypedProperty};
 pub use ferro_property::{
     AnyValue, BoxedValue, DoNothingType, FerroProperty, NotifyingCallback, PropertyChangedObservable,
@@ -131,7 +131,7 @@ pub use thickness::Thickness;
 pub use element_ref::ElementRef;
 pub use type_system::{
     __change_handler_layer, __forwards_to_parent, __parent_vtable_part, __register_class, __vtable_prefix, cast_this, instantiate, parent_vtable, ClassDefaults, DefaultConstructible, IntoRef,
-    ChangeHandlerLayer, InheritedReaction, InheritedReactions, Nullable, ObjectType, Ref, StaticType, Subclassable, TypeIdentity, TypeInfo,
+    ChangeHandlerLayer, InheritedReaction, InheritedReactions, Nullable, ObjectType, Ref, StaticType, Subclassable, TypeIdentity, TypeInfo, TypeNotFound,
     Upcast, WeakRef,
 };
 #[cfg(feature = "tagged-weak-references")]
