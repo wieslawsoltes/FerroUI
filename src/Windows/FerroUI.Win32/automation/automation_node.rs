@@ -39,6 +39,7 @@ use super::interop::{
 use super::interop_automation_node::InteropAutomationNode;
 use super::marshalling::{ComVariant, ComVariantMarshaller, SafeArrayMarshaller, SafeArrayRef, VariantArray, VariantValue};
 use super::root_automation_node::RootAutomationNode;
+use super::trace::{self, traced, Node};
 use ferroui_base::reactive::IDisposable;
 use ferroui_base::threading::Dispatcher;
 use ferroui_base::utilities::{current_locale, CultureInfo};
@@ -618,17 +619,32 @@ impl AutomationNode {
 
     pub(crate) fn raise_children_changed(id: i32) {
         Self::raise(id, |provider| {
-            UiaCoreProviderApi::uia_raise_structure_changed_event(provider, StructureChangeType::ChildrenInvalidated, None);
+            let status = UiaCoreProviderApi::uia_raise_structure_changed_event(
+                provider,
+                StructureChangeType::ChildrenInvalidated,
+                None,
+            );
+            trace::event(Node(id), "StructureChanged ChildrenInvalidated", status);
         });
     }
 
     pub(crate) fn raise_focus_changed(focused: Option<&ComPtr<IRawElementProviderSimple>>) {
-        UiaCoreProviderApi::uia_raise_automation_event(focused.map(|focused| &**focused), UiaEventId::AutomationFocusChanged.0);
+        let status = UiaCoreProviderApi::uia_raise_automation_event(
+            focused.map(|focused| &**focused),
+            UiaEventId::AutomationFocusChanged.0,
+        );
+        if cfg!(feature = "uia-trace") {
+            let id = focused.and_then(|focused| {
+                S_NODES.with(|nodes| nodes.borrow().by_identity.get(&(focused.as_ptr() as usize)).copied())
+            });
+            trace::event(Node(id.unwrap_or(0)), "AutomationFocusChanged", status);
+        }
     }
 
     pub(crate) fn raise_live_region_changed(id: i32) {
         Self::raise(id, |provider| {
-            UiaCoreProviderApi::uia_raise_automation_event(provider, UiaEventId::LiveRegionChanged.0);
+            let status = UiaCoreProviderApi::uia_raise_automation_event(provider, UiaEventId::LiveRegionChanged.0);
+            trace::event(Node(id), "LiveRegionChanged", status);
         });
     }
 
@@ -665,12 +681,13 @@ impl AutomationNode {
         if let Some(property_id) = property_id {
             let (old_value, new_value) = (value(e.old_value()), value(e.new_value()));
             Self::raise(id, |provider| {
-                UiaCoreProviderApi::uia_raise_automation_property_changed_event(
+                let status = UiaCoreProviderApi::uia_raise_automation_property_changed_event(
                     provider,
                     property_id.0,
                     old_value.as_ref(),
                     new_value.as_ref(),
                 );
+                trace::event(Node(id), format_args!("AutomationPropertyChanged {}", property_id.0), status);
             });
         }
 
@@ -812,76 +829,89 @@ impl NodeTable {
 // The interfaces of the element and of the fragment: the values of the
 // methods above as the system passes them.
 
+// Each call is traced with the feature `uia-trace` (`trace.rs`, #430).
+
 impl IRawElementProviderSimpleImpl for AutomationNode {
     fn get_provider_options(&self) -> Result<ProviderOptions, HResult> {
-        Ok(AutomationNode::get_provider_options(self))
+        traced(Node(self.id()), "GetProviderOptions", || Ok(AutomationNode::get_provider_options(self)))
     }
 
     fn get_pattern_provider(&self, pattern_id: i32) -> Result<Option<ComPtr<IUnknown>>, HResult> {
-        AutomationNode::get_pattern_provider(self, pattern_id)
+        traced(Node(self.id()), format_args!("GetPatternProvider {pattern_id}"), || {
+            AutomationNode::get_pattern_provider(self, pattern_id)
+        })
     }
 
     fn get_property_value(&self, property_id: i32) -> Result<ComVariant, HResult> {
-        let value = AutomationNode::get_property_value(self, property_id)?;
-        ComVariantMarshaller::convert_to_unmanaged(value.as_ref()).map_err(|_| HResult(E_INVALIDARG))
+        traced(Node(self.id()), format_args!("GetPropertyValue {property_id}"), || {
+            let value = AutomationNode::get_property_value(self, property_id)?;
+            ComVariantMarshaller::convert_to_unmanaged(value.as_ref()).map_err(|_| HResult(E_INVALIDARG))
+        })
     }
 
     fn get_host_raw_element_provider(&self) -> Result<Option<ComPtr<IRawElementProviderSimple>>, HResult> {
-        AutomationNode::get_host_raw_element_provider(self)
+        traced(Node(self.id()), "GetHostRawElementProvider", || AutomationNode::get_host_raw_element_provider(self))
     }
 }
 
 impl IRawElementProviderSimple2Impl for AutomationNode {
     fn show_context_menu(&self) -> Result<(), HResult> {
-        AutomationNode::show_context_menu(self)
+        traced(Node(self.id()), "ShowContextMenu", || AutomationNode::show_context_menu(self))
     }
 }
 
 impl IRawElementProviderFragmentImpl for AutomationNode {
     fn navigate(&self, direction: NavigateDirection) -> Result<Option<ComPtr<IRawElementProviderFragment>>, HResult> {
-        AutomationNode::navigate(self, direction)
+        traced(Node(self.id()), format_args!("Navigate {}", direction.0), || AutomationNode::navigate(self, direction))
     }
 
     fn get_runtime_id(&self) -> Result<SafeArrayRef, HResult> {
-        SafeArrayMarshaller::<i32>::convert_to_unmanaged(Some(&AutomationNode::get_runtime_id(self))).map_err(|_| HResult(E_FAIL))
+        traced(Node(self.id()), "GetRuntimeId", || {
+            SafeArrayMarshaller::<i32>::convert_to_unmanaged(Some(&AutomationNode::get_runtime_id(self)))
+                .map_err(|_| HResult(E_FAIL))
+        })
     }
 
     fn get_bounding_rectangle(&self) -> Result<UiaRect, HResult> {
-        let rect = AutomationNode::get_bounding_rectangle(self)?;
-        Ok(UiaRect { left: rect.x, top: rect.y, width: rect.width, height: rect.height })
+        traced(Node(self.id()), "BoundingRectangle", || {
+            let rect = AutomationNode::get_bounding_rectangle(self)?;
+            Ok(UiaRect { left: rect.x, top: rect.y, width: rect.width, height: rect.height })
+        })
     }
 
     fn get_embedded_fragment_roots(&self) -> Result<SafeArrayRef, HResult> {
-        // No node has embedded roots: the reference answers no array.
-        let roots = match self.kind {
-            NodeKind::Interop { .. } => InteropAutomationNode::get_embedded_fragment_roots(),
-            _ => None,
-        };
-        SafeArrayMarshaller::convert_to_unmanaged(roots.as_deref()).map_err(|_| HResult(E_FAIL))
+        traced(Node(self.id()), "GetEmbeddedFragmentRoots", || {
+            // No node has embedded roots: the reference answers no array.
+            let roots = match self.kind {
+                NodeKind::Interop { .. } => InteropAutomationNode::get_embedded_fragment_roots(),
+                _ => None,
+            };
+            SafeArrayMarshaller::convert_to_unmanaged(roots.as_deref()).map_err(|_| HResult(E_FAIL))
+        })
     }
 
     fn set_focus(&self) -> Result<(), HResult> {
-        AutomationNode::set_focus(self)
+        traced(Node(self.id()), "SetFocus", || AutomationNode::set_focus(self))
     }
 
     fn get_fragment_root(&self) -> Result<Option<ComPtr<IRawElementProviderFragmentRoot>>, HResult> {
-        AutomationNode::get_fragment_root(self)
+        traced(Node(self.id()), "FragmentRoot", || AutomationNode::get_fragment_root(self))
     }
 }
 
 impl IRawElementProviderFragmentRootImpl for AutomationNode {
     fn element_provider_from_point(&self, x: f64, y: f64) -> Result<Option<ComPtr<IRawElementProviderFragment>>, HResult> {
-        match self.kind {
+        traced(Node(self.id()), format_args!("ElementProviderFromPoint {x} {y}"), || match self.kind {
             NodeKind::Root => RootAutomationNode::element_provider_from_point(self, x, y),
             _ => Ok(InteropAutomationNode::element_provider_from_point(x, y)),
-        }
+        })
     }
 
     fn get_focus(&self) -> Result<Option<ComPtr<IRawElementProviderFragment>>, HResult> {
-        match self.kind {
+        traced(Node(self.id()), "GetFocus", || match self.kind {
             NodeKind::Root => RootAutomationNode::get_focus(self),
             _ => Ok(InteropAutomationNode::get_focus()),
-        }
+        })
     }
 }
 

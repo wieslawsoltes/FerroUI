@@ -19,8 +19,9 @@ use ferroui_controls::automation::provider::{
     IEmbeddedRootProvider, IExpandCollapseProvider, IInvokeProvider, IRangeValueProvider, IRootProvider,
     ISelectionItemProvider, IToggleProvider, IValueProvider,
 };
+use ferroui_controls::automation::provider::{ITextProvider, ITextProvider2};
 #[cfg(feature = "text-editor")]
-use ferroui_controls::automation::provider::{ITextProvider, ITextProvider2, TextSpanOps, TextStyleSpan, TextUnit};
+use ferroui_controls::automation::provider::{TextSpanOps, TextStyleSpan, TextUnit};
 use ferroui_controls::automation::{
     AutomationElementIdentifiers, AutomationProperty, AutomationPropertyChangedEventArgs, ElementNotEnabledError,
     ExpandCollapsePatternIdentifiers, ExpandCollapseState,
@@ -32,7 +33,6 @@ use ferroui_microcom::{ComPtr, HResult};
 use std::cell::RefCell;
 use std::collections::HashMap;
 use std::ffi::c_void;
-#[cfg(feature = "text-editor")]
 use std::ops::Range;
 use std::rc::{Rc, Weak};
 
@@ -145,12 +145,14 @@ impl FrnAutomationPeer {
                 }))));
             }
 
+            // The caret moves reach VoiceOver in every application (#430): the selection of any
+            // text provider is reported; the span operations stay with the `text-editor` feature.
+            let text_provider = inner.get_provider::<dyn ITextProvider>();
             #[cfg(feature = "text-editor")]
-            let span_text = inner
-                .get_provider::<dyn ITextProvider>()
+            let span_text = text_provider
+                .clone()
                 .filter(|text| text.text_span_ops().is_some_and(|ops| ops.supports_spans(text.as_ref())));
-            #[cfg(feature = "text-editor")]
-            if let Some(text) = span_text.as_ref() {
+            if let Some(text) = text_provider.as_ref() {
                 let weak = this.clone();
                 if let Ok(selection) = text.text_selection_changed(Rc::new(move || {
                     if let Some(node) = weak.upgrade().and_then(|this| this.node()) {
@@ -227,6 +229,49 @@ impl FrnAutomationPeer {
 
     fn is_provider<T: ?Sized + 'static>(&self) -> bool {
         self.inner.get_provider::<T>().is_some()
+    }
+
+    /// The UTF-16 span of the whole text, through the text pattern: the caret part of the text
+    /// accessibility, in every application (#430).
+    fn caret_document_span(&self) -> Option<Range<usize>> {
+        self.guard_live(None, || {
+            self.inner.get_provider::<dyn ITextProvider>()?.document_range().ok()?.text_offsets().ok()?
+        })
+    }
+
+    /// The selected spans of the text and the primary one (the selection, or else the caret).
+    fn caret_selection(&self) -> Option<(Vec<Range<usize>>, Option<Range<usize>>)> {
+        self.guard_live(None, || {
+            let text = self.inner.get_provider::<dyn ITextProvider>()?;
+            let spans: Vec<Range<usize>> = text
+                .get_selection()
+                .ok()?
+                .iter()
+                .filter_map(|range| range.text_offsets().ok().flatten())
+                .collect();
+            let caret = self
+                .inner
+                .get_provider::<dyn ITextProvider2>()
+                .and_then(|text| text.get_caret_range().ok()?.range?.text_offsets().ok()?);
+            let primary = spans.first().cloned().or(caret);
+            Some((spans, primary))
+        })
+    }
+
+    /// The text of a UTF-16 span; a span that splits a surrogate pair is not answered.
+    fn caret_string(&self, span: Range<usize>) -> Option<String> {
+        self.guard_live(None, || {
+            let text = self.inner.get_provider::<dyn ITextProvider>()?.document_range().ok()?.get_text(None).ok()?;
+            let units: Vec<u16> = text.encode_utf16().collect();
+            String::from_utf16(units.get(span)?).ok()
+        })
+    }
+
+    fn caret_selection_array(&self) -> Option<ComPtr<IFrnTextSpanArray>> {
+        let (spans, primary) = self.caret_selection()?;
+        let spans = spans.into_iter().filter_map(text_span_from_offsets).collect();
+        let primary = primary.and_then(text_span_from_offsets);
+        Some(IFrnTextSpanArray::from_impl(TextSpanArray { spans, primary }))
     }
 
     #[cfg(feature = "text-editor")]
@@ -751,8 +796,9 @@ impl IFrnAutomationPeerImpl for FrnAutomationPeer {
 }
 
 /// The text ranges of a text provider with span operations (an editor's), for native
-/// accessibility. With the `text-editor` feature off, native code never asks for them (its
-/// Objective-C text range methods are compiled out) and these answer with nothing.
+/// accessibility. With the `text-editor` feature off, native code asks only for the caret part
+/// (the document span, the selection and the text of a span, #430), answered through the text
+/// pattern; the rest is compiled out of the Objective-C side and answers with nothing.
 trait TextRanges {
     fn text_provider_has_ranges(&self) -> bool;
     fn text_provider_is_multiline(&self) -> bool;
@@ -790,6 +836,7 @@ impl TextRanges for FrnAutomationPeer {
 
     fn text_provider_get_document_span(&self) -> FrnTextSpan {
         self.with_text_ops(|text, ops| ops.document_span(text))
+            .or_else(|| self.caret_document_span())
             .and_then(text_span_from_offsets)
             .unwrap_or(UNAVAILABLE_TEXT_SPAN)
     }
@@ -801,6 +848,7 @@ impl TextRanges for FrnAutomationPeer {
             let primary = selection.primary.and_then(text_span_from_offsets);
             Some(IFrnTextSpanArray::from_impl(TextSpanArray { spans, primary }))
         })
+        .or_else(|| self.caret_selection_array())
     }
 
     fn text_provider_get_visible_span(&self) -> FrnTextSpan {
@@ -811,6 +859,7 @@ impl TextRanges for FrnAutomationPeer {
 
     fn text_provider_get_string(&self, span: FrnTextSpan) -> Option<ComPtr<IFrnString>> {
         self.with_text_ops(|text, ops| to_frn_string(Some(&ops.string(text, text_offsets(span)?)?)))
+            .or_else(|| to_frn_string(Some(&self.caret_string(text_offsets(span)?)?)))
     }
 
     fn text_provider_get_bounds(&self, span: FrnTextSpan) -> FrnRect {
@@ -888,17 +937,16 @@ impl TextRanges for FrnAutomationPeer {
         false
     }
     fn text_provider_get_document_span(&self) -> FrnTextSpan {
-        UNAVAILABLE_TEXT_SPAN
+        self.caret_document_span().and_then(text_span_from_offsets).unwrap_or(UNAVAILABLE_TEXT_SPAN)
     }
     fn text_provider_get_selection(&self) -> Option<ComPtr<IFrnTextSpanArray>> {
-        None
+        self.caret_selection_array()
     }
     fn text_provider_get_visible_span(&self) -> FrnTextSpan {
         UNAVAILABLE_TEXT_SPAN
     }
     fn text_provider_get_string(&self, span: FrnTextSpan) -> Option<ComPtr<IFrnString>> {
-        let _ = (span,);
-        None
+        to_frn_string(Some(&self.caret_string(text_offsets(span)?)?))
     }
     fn text_provider_get_bounds(&self, span: FrnTextSpan) -> FrnRect {
         let _ = (span,);
@@ -945,14 +993,12 @@ impl TextRanges for FrnAutomationPeer {
 
 const UNAVAILABLE_TEXT_SPAN: FrnTextSpan = FrnTextSpan { start: -1, end: -1 };
 
-#[cfg(feature = "text-editor")]
 fn text_offsets(span: FrnTextSpan) -> Option<Range<usize>> {
     let start = usize::try_from(span.start).ok()?;
     let end = usize::try_from(span.end).ok()?;
     (start <= end).then_some(start..end)
 }
 
-#[cfg(feature = "text-editor")]
 fn text_span_from_offsets(offsets: Range<usize>) -> Option<FrnTextSpan> {
     Some(FrnTextSpan {
         start: i64::try_from(offsets.start).ok()?,
@@ -960,13 +1006,11 @@ fn text_span_from_offsets(offsets: Range<usize>) -> Option<FrnTextSpan> {
     })
 }
 
-#[cfg(feature = "text-editor")]
 struct TextSpanArray {
     spans: Vec<FrnTextSpan>,
     primary: Option<FrnTextSpan>,
 }
 
-#[cfg(feature = "text-editor")]
 impl IFrnTextSpanArrayImpl for TextSpanArray {
     fn get_count(&self) -> u32 {
         self.spans.len().min(u32::MAX as usize) as u32

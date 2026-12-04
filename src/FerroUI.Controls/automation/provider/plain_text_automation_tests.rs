@@ -305,3 +305,23 @@ fn text_and_selection_changes_are_observed_until_disposed() {
     assert_eq!(changes.get(), 1);
     assert_eq!(selections.get(), before);
 }
+
+#[test]
+fn ranges_report_their_utf16_offsets_for_the_native_caret() {
+    let _scope = test_scope();
+    let text_box = TextBox::new();
+    text_box.set_text(Some("a😀b plain"));
+    let text = provider(&text_box);
+    assert_eq!(text.document_range().unwrap().text_offsets().unwrap(), Some(0..10));
+    assert_eq!(found(&*text, "😀").text_offsets().unwrap(), Some(1..3));
+    assert_eq!(found(&*text, "plain").text_offsets().unwrap(), Some(5..10));
+    text_box.set_caret_index(4);
+    let caret = peer_text2(&text_box).get_caret_range().unwrap().range.unwrap();
+    assert_eq!(caret.text_offsets().unwrap(), Some(4..4));
+}
+
+fn peer_text2(text_box: &TextBox) -> Rc<dyn ITextProvider2> {
+    ControlAutomationPeer::create_peer_for_element(text_box)
+        .get_provider::<dyn ITextProvider2>()
+        .expect("a text box exposes the Text2 pattern")
+}
