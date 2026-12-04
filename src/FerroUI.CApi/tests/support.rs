@@ -22,6 +22,16 @@ static UI: LazyLock<Mutex<Sender<Job>>> = LazyLock::new(|| {
     Mutex::new(sender)
 });
 
+/// The tests that post work to the UI thread from another thread, outside a job of the UI thread,
+/// and the tests that count the wakes such a post causes: one at a time. A post into a queue that is
+/// already signaled does not signal it again, so a post of another test would hide the wake.
+pub(crate) static CROSS_THREAD_POSTS: Mutex<()> = Mutex::new(());
+
+/// Holds [`CROSS_THREAD_POSTS`] (a failed test that held it does not stop the others).
+pub(crate) fn cross_thread_posts() -> std::sync::MutexGuard<'static, ()> {
+    CROSS_THREAD_POSTS.lock().unwrap_or_else(|error| error.into_inner())
+}
+
 /// Runs `body` on the UI thread of the tests and returns its result; a panic of `body` (a failed
 /// assertion) is the panic of the caller.
 pub(crate) fn ui<R: Send + 'static>(body: impl FnOnce() -> R + Send + 'static) -> R {
