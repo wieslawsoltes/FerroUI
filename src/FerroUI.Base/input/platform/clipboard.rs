@@ -57,7 +57,8 @@ impl Clipboard {
     }
 
     /// `operation`, reporting the change it makes when the application listens and the platform
-    /// does not report it.
+    /// does not report it. Out of line: one copy for the operations that change the content.
+    #[inline(never)]
     fn report_own_change(&self, operation: Operation) -> Operation {
         match self.report_own.get() {
             Some(report_own) => report_own(self, operation),
