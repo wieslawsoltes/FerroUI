@@ -1696,12 +1696,16 @@ name = "ferroui-capi"
 version = "0.7.0-preview.1"
 dependencies = [
  "cbindgen",
+ "ferroui-android",
  "ferroui-base",
  "ferroui-build",
  "ferroui-controls",
  "ferroui-desktop",
  "ferroui-markup-xaml",
+ "ferroui-markup-xaml-loader",
+ "ferroui-native",
  "ferroui-themes-fluent",
+ "ferroui-x11",
  "serde_json",
 ]
 

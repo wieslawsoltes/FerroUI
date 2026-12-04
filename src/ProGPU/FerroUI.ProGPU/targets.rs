@@ -430,7 +430,9 @@ mod metal {
                                         )
                                     };
                                     if let Some(drawable_texture) = wrapped {
-                                        gpu.device().copy_texture(src_texture.raw(), drawable_texture, width, height);
+                                        let copy_w = width.min(src_texture.width());
+                                        let copy_h = height.min(src_texture.height());
+                                        gpu.device().copy_texture(src_texture.raw(), drawable_texture, copy_w, copy_h);
                                         gpu.device().release_texture_only(drawable_texture);
                                     } else {
                                         notes::failure("the texture of a drawable could not be blitted to");
@@ -446,7 +448,9 @@ mod metal {
                                         )
                                     };
                                     if let Some((drawable_texture, drawable_view)) = wrapped {
-                                        gpu.device().copy_texture(src_texture.raw(), drawable_texture, width, height);
+                                        let copy_w = width.min(src_texture.width());
+                                        let copy_h = height.min(src_texture.height());
+                                        gpu.device().copy_texture(src_texture.raw(), drawable_texture, copy_w, copy_h);
                                         if let Err(error) = recording.render(&engine, drawable_view, width, height, true) {
                                             notes::failure(&format!("an overlay frame of a window was not drawn: {error}"));
                                         }
@@ -470,7 +474,7 @@ mod metal {
                                         )
                                     };
                                     if let Some(drawable_texture) = wrapped {
-                                        on_present_done = Some(render_and_copy(drawable_texture));
+                                        on_present_done = Some(render_and_copy(drawable_texture, width, height));
                                         gpu.device().release_texture_only(drawable_texture);
                                     } else {
                                         notes::failure("the texture of a drawable could not be blitted to");
@@ -486,7 +490,7 @@ mod metal {
                                         )
                                     };
                                     if let Some((drawable_texture, drawable_view)) = wrapped {
-                                        on_present_done = Some(render_and_copy(drawable_texture));
+                                        on_present_done = Some(render_and_copy(drawable_texture, width, height));
                                         if let Err(error) = recording.render(&engine, drawable_view, width, height, true) {
                                             notes::failure(&format!("an overlay frame of a window was not drawn: {error}"));
                                         }
