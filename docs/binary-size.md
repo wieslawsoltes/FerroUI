@@ -2636,6 +2636,38 @@ the x86 machine outliner, and a standalone `-Cllvm-args=-ir-outliner` build
 ran successfully. The profile-guided IR comparisons above used the default
 outliner settings.
 
+##### Integer and address operands
+
+The LLVM 23.1.6 parameteriser shares constants in loads, stores and permitted
+calls. This [experimental patch](../toolchain/llvm-cold-merge/experiments/integer-operands.patch)
+also allows integer constants in arithmetic, comparisons and non-struct GEP
+indices. Both analysis and transformation use the same operand predicate.
+The existing cold-function guard and exact body comparison still apply.
+
+`scripts/perf/global_merge_probe.py --cold-plugin PATH --operands offsets`
+uses 32 instances that read different addresses in a patterned array.
+`--operands arithmetic` varies an integer operand while using the same
+addresses and call targets. In each fixture the stock pass produced zero
+shared bodies, and the extension produced one. LLVM's verifier passed, and
+the profiled builds returned the same checksum in each comparison.
+
+HelloWorld was measured on `736982740`, using the same nightly, the same
+instrumentation profile and the same packed-relocation link for all three
+builds. The experimental LLVM code was built as a private copy of the
+parameteriser in the plugin, with the bundled LLVM library kept intact.
+
+| HelloWorld `dist` with PGO, PGSO and RELR | Stripped file bytes | `.text` bytes |
+|---|---:|---:|
+| Without a plugin | 21,898,592 | 17,062,402 |
+| Stock cold merge | 21,359,072 | 16,529,346 |
+| Cold merge with integer and address operands | 21,247,968 | 16,410,178 |
+
+Both plugins classified 31,296 functions as cold and protected 2,632.
+The extension saved 111,104 file bytes (0.52%) over the stock plugin.
+The extended build matched the baseline's 400 × 240 screenshot. This
+measurement establishes a size difference and screenshot equality. Startup
+and binding throughput remain separate performance gates.
+
 #### Nightly virtual-function elimination
 
 The 2026-12-03 nightly (`1.102.0-nightly`, `064405c5f`) traps on Linux x86-64 with
@@ -2703,6 +2735,38 @@ on the pinned nightly. Rebuild `std,panic_abort` for both builds and set
 Both builds produced the same 400 × 240 pixels and closed normally. VFE grew
 the file by 2,038,944 bytes (9.96%) and `.text` by 1,538,144 bytes (9.70%)
 under this configuration.
+
+#### x86-64 ELF unwind records
+
+`python3 scripts/perf/elf_unwind_census.py PATH` matches unwind frame
+records (FDEs) to function symbol ranges in the unstripped executable.
+`.eh_frame_hdr` indexes the records by code address. The counts below are
+from default-feature Skia `dist` builds with `panic = "abort"`.
+
+| Executable and revision | FDEs | `.eh_frame` bytes | `.eh_frame_hdr` bytes | FDE bytes attributed to Rust |
+|---|---:|---:|---:|---:|
+| HelloWorld, `main` at `3f44f0b02` | 44,017 | 2,005,728 | 352,148 | 1,347,248 |
+| ControlCatalog.Desktop, earlier `d5114f772` comparison | 143,137 | 6,729,344 | 1,145,108 | 6,055,964 |
+
+FerroUI.Base accounts for 760,520 of the Rust-attributed FDE bytes in
+HelloWorld and 2,803,548 in the earlier Catalog. The remaining records
+include native libraries and functions without a Rust symbol name.
+
+A Rust 1.100.1 fixture that formats a string kept its 56-byte `.eh_frame`
+under `-Cforce-unwind-tables=no`. The flag removed the LLVM `uwtable`
+attribute, and the function still had a Rust exception personality.
+LLVM's DWARF emitter also checks the personality when deciding which
+records to emit. A nightly build with `-Cllvm-args=-gsframe` added a 63-byte
+`.sframe` alongside the existing 56-byte `.eh_frame`.
+
+In the linked HelloWorld, 570 adjacent FDE pairs use the same
+personality-free CIE and have no instructions other than padding. Their
+redundant records and indexes occupy up to 15,964 bytes. The earlier Catalog
+has 2,023 such pairs occupying up to 56,648 bytes. Including gaps of at most
+15 bytes raises those ceilings to 196,736 and 586,508 bytes respectively.
+That larger estimate would require proving each gap is padding or retaining
+the original unwind behavior there. These are counts from the existing
+files and leave their unwind data intact.
 
 ## 7. Memory, and Direct3D 12 versus the other backends
 

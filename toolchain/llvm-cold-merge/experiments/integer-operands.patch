@@ -1,0 +1,36 @@
+--- a/llvm/lib/CodeGen/GlobalMergeFunctions.cpp
++++ b/llvm/lib/CodeGen/GlobalMergeFunctions.cpp
+@@ -16,6 +16,7 @@
+ #include "llvm/CGData/CodeGenData.h"
+ #include "llvm/CGData/CodeGenDataWriter.h"
+ #include "llvm/CodeGen/Passes.h"
++#include "llvm/IR/GetElementPtrTypeIterator.h"
+ #include "llvm/IR/IRBuilder.h"
+ #include "llvm/IR/StructuralHash.h"
+ #include "llvm/InitializePasses.h"
+@@ -133,6 +134,25 @@
+ static bool ignoreOp(const Instruction *I, unsigned OpIdx) {
+   if (OpIdx >= I->getNumOperands())
+     return false;
++
++  if (isa<ConstantInt>(I->getOperand(OpIdx))) {
++    switch (I->getOpcode()) {
++    case Instruction::Add:
++    case Instruction::Sub:
++    case Instruction::Mul:
++    case Instruction::And:
++    case Instruction::Or:
++    case Instruction::Xor:
++    case Instruction::ICmp:
++      return true;
++    case Instruction::GetElementPtr:
++      if (OpIdx != 0)
++        return std::next(gep_type_begin(I), OpIdx - 1).isSequential();
++      break;
++    default:
++      break;
++    }
++  }
+
+   if (!isEligibleInstructionForConstantSharing(I))
+     return false;

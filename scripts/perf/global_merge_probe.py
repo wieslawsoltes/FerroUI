@@ -27,26 +27,40 @@ def output(*command):
     return subprocess.check_output(command, text=True).strip()
 
 
-def write_programs(directory, instances, profiled):
+def write_programs(directory, instances, profiled, operands):
+    callbacks = instances if operands == "calls" else 1
     rust = ['extern "C" {']
-    rust += [f"    fn callback_{index}(value: u64, mode: u64) -> u64;" for index in range(instances)]
+    rust += [f"    fn callback_{index}(value: u64, mode: u64) -> u64;" for index in range(callbacks)]
     rust.append("}")
     c = ["#include <stdint.h>", "#include <stdio.h>"]
+    for index in range(callbacks):
+        c.append(
+            f"uint64_t callback_{index}(uint64_t value, uint64_t mode) {{ return value + mode + {index}; }}"
+        )
     for index in range(instances):
+        callback = index if operands == "calls" else 0
+        mode = index + 1 if operands == "calls" else 1
         if profiled:
             rust.append("#[inline(never)]")
         rust += [
             "#[no_mangle]",
             f'pub unsafe extern "C" fn body_{index}(data: *const u64, start: u64) -> u64 {{',
-            f"    let mut value = callback_{index}(start, 0);",
+            f"    let mut value = callback_{callback}(start, 0);",
         ]
-        rust += [f"    value = value.rotate_left(7) ^ data.add({offset}).read_volatile();" for offset in range(24)]
-        rust += [f"    callback_{index}(value, {index + 1})", "}"]
-        c += [
-            f"uint64_t callback_{index}(uint64_t value, uint64_t mode) {{ return value + mode + {index}; }}",
-            f"uint64_t body_{index}(const uint64_t *data, uint64_t start);",
+        value = f"value.wrapping_add({(index + 3) * 1027})" if operands == "arithmetic" else "value"
+        begin = index if operands == "offsets" else 0
+        rust += [
+            f"    value = {value}.rotate_left(7) ^ data.add({offset}).read_volatile();"
+            for offset in range(begin, begin + 24)
         ]
+        rust += [f"    callback_{callback}(value, {mode})", "}"]
+        c.append(f"uint64_t body_{index}(const uint64_t *data, uint64_t start);")
+    data_size = 24 + (instances - 1 if operands == "offsets" else 0)
     if profiled:
+        if operands == "offsets":
+            data = f"    let data: [u64; {data_size}] = std::array::from_fn(|i| 1 + i as u64 * 3);"
+        else:
+            data = "    let data = [1u64; 24];"
         # A separate native object keeps the call targets distinct during Rust LTO.
         rust += [
             "#[no_mangle]",
@@ -57,7 +71,7 @@ def write_programs(directory, instances, profiled):
             "    for input in 0..1_000_000 {",
             "        total = total.wrapping_add(hot_probe(std::hint::black_box(input)));",
             "    }",
-            "    let data = [1u64; 24];",
+            data,
             "    let bodies = [" + ", ".join(f"body_{index}" for index in range(instances)) + "];",
             "    for (index, body) in std::hint::black_box(bodies).into_iter().enumerate() {",
             "        total = total.wrapping_add(unsafe { body(data.as_ptr(), index as u64) });",
@@ -66,7 +80,14 @@ def write_programs(directory, instances, profiled):
             "}",
         ]
     else:
-        c += ["int main(void) {", "    uint64_t data[24] = {1, 2, 3}, total = 0;"]
+        c.append("int main(void) {")
+        if operands == "offsets":
+            c += [
+                f"    uint64_t data[{data_size}], total = 0;",
+                f"    for (size_t i = 0; i < {data_size}; ++i) data[i] = 1 + i * 3;",
+            ]
+        else:
+            c.append("    uint64_t data[24] = {1, 2, 3}, total = 0;")
         c += [f"    total += body_{index}(data, {index});" for index in range(instances)]
         c += ['    printf("%llu\\n", (unsigned long long)total);', "    return 0;", "}"]
     (directory / "probe.rs").write_text("\n".join(rust) + "\n", encoding="utf-8")
@@ -113,11 +134,14 @@ def profiled_probe(directory, llvm_bin, native_object, plugin):
 def main():
     parser = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     parser.add_argument("--cold-plugin", type=Path, help="fat-LTO plugin to test with an instrumentation profile")
-    plugin = parser.parse_args().cold_plugin
+    parser.add_argument("--operands", choices=("calls", "arithmetic", "offsets"), default="calls",
+                        help="kind of constant operands that differ between instances")
+    args = parser.parse_args()
+    plugin = args.cold_plugin
     llvm_bin = Path(output("rustc", "--print", "target-libdir")).parent / "bin"
     with tempfile.TemporaryDirectory(prefix="ferroui-global-merge-") as temporary:
         directory = Path(temporary)
-        write_programs(directory, 32, profiled=plugin is not None)
+        write_programs(directory, 32, profiled=plugin is not None, operands=args.operands)
         main_object = directory / "main.o"
         subprocess.run(["cc", "-O2", "-ffunction-sections", "-c", directory / "main.c", "-o", main_object], check=True)
         if plugin:
