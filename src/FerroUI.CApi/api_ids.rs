@@ -5,10 +5,10 @@
 
 /// The fingerprint of the tables below ([`ferro_api_fingerprint`](crate::ferro_api_fingerprint)):
 /// a binding generated from the same model has the same one.
-pub(crate) const API_FINGERPRINT: i64 = -2903654145985797389;
+pub(crate) const API_FINGERPRINT: i64 = -6975986738143119156;
 
 /// The classes, by type ID.
-pub(crate) static TYPE_NAMES: [&str; 517] = [
+pub(crate) static TYPE_NAMES: [&str; 518] = [
     "AccessText",
     "AcrylicBrush",
     "AdaptiveTrigger",
@@ -87,6 +87,7 @@ pub(crate) static TYPE_NAMES: [&str; 517] = [
     "CroppedBitmap",
     "CubicEase",
     "DashStyle",
+    "DataTemplateSelector",
     "DataValidationErrors",
     "DatePicker",
     "DatePickerAutomationPeer",
@@ -529,7 +530,7 @@ pub(crate) static TYPE_NAMES: [&str; 517] = [
 ];
 
 /// The properties, by property ID (`Owner.Name` for an attached one).
-pub(crate) static PROPERTY_NAMES: [&str; 1080] = [
+pub(crate) static PROPERTY_NAMES: [&str; 1089] = [
     "AcceptsExpression",
     "AcceptsReturn",
     "AcceptsTab",
@@ -709,6 +710,7 @@ pub(crate) static PROPERTY_NAMES: [&str; 1080] = [
     "ContentOverlay",
     "ContentSource",
     "ContentTemplate",
+    "ContentTemplateSelector",
     "ContentTransition",
     "ContextFlyout",
     "ContextMenu",
@@ -1013,6 +1015,7 @@ pub(crate) static PROPERTY_NAMES: [&str; 1080] = [
     "ItemSelector",
     "ItemSpacing",
     "ItemTemplate",
+    "ItemTemplateSelector",
     "ItemWidth",
     "ItemWidthBottom",
     "ItemWidthCollapsed",
@@ -1056,6 +1059,12 @@ pub(crate) static PROPERTY_NAMES: [&str; 1080] = [
     "LineSpacing",
     "LineSpacingRule",
     "LineStackingStrategy",
+    "ListAlignment",
+    "ListLevelIndex",
+    "ListStart",
+    "ListStyle",
+    "ListTab",
+    "ListType",
     "Location",
     "MacOSProperties.IsTemplateIcon",
     "Margin",
@@ -1083,6 +1092,7 @@ pub(crate) static PROPERTY_NAMES: [&str; 1080] = [
     "Menu",
     "MenuItemContainerStyle",
     "MenuItemTemplate",
+    "MenuItemTemplateSelector",
     "MenuItems",
     "MenuItemsSource",
     "Message",

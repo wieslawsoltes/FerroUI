@@ -1846,7 +1846,7 @@
       "examples": []
     },
     "ToggleSplitButton": {
-      "status": "partial",
+      "status": "ported",
       "implementation": [
         "samples/WinUIGallery/Pages/ToggleSplitButton.xaml",
         "samples/WinUIGallery/examples.rs",
@@ -1859,10 +1859,10 @@
         },
         {
           "path": "samples/WinUIGallery/button_samples_tests.rs",
-          "name": "toggle_split_button_bullets_set_the_symbol_the_name_and_the_checked_state"
+          "name": "toggle_split_button_bullets_set_the_symbol_the_name_the_checked_state_and_the_list"
         }
       ],
-      "notes": "The source example uses native ToggleSplitButton with BulletButton_Click of ToggleSplitButtonPage.xaml.cs in Rust: the clicked bullet button sets the symbol (List or Bullets) and the automation name (Bullets or Roman Numerals), checks the button, closes the flyout and focuses the RichEditBox. Missing: FerroUI's RichEditBox has no paragraph list type (ITextParagraphFormat.ListType, MarkerType), so neither BulletButton_Click nor MyListButton_IsCheckedChanged sets or removes the list of the text; the page stays partial until RichEditBox has it.",
+      "notes": "The source example uses native ToggleSplitButton with BulletButton_Click and MyListButton_IsCheckedChanged of ToggleSplitButtonPage.xaml.cs in Rust: the clicked bullet button picks the list type (MarkerType.Bullet or UppercaseRoman), sets the symbol (List or Bullets) and the automation name (Bullets or Roman Numerals), sets the list type of the selection's paragraphs (Selection.ParagraphFormat.ListType), checks the button, closes the flyout and focuses the RichEditBox; checking the button applies the list type, unchecking it removes the list (MarkerType.None). The editor continues a list on Enter, ends it in an empty item and on Backspace at the start of an item, and changes the level with Tab and Shift+Tab where it accepts tabs (#1257).",
       "examples": []
     },
     "ToggleSwitch": {
@@ -2015,6 +2015,25 @@
       ],
       "notes": "Both source examples use native WrapPanel with the handlers of WrapPanelPage.xaml.cs in Rust (layout_samples.rs): the ten items of the first panel with OrientationGroup_SelectionChanged (the Tag of the selected option is the Orientation, and the host is 360 high for Vertical and 200 otherwise) and the ValueChanged handlers of the item spacing, line spacing and padding sliders, and the five fixed items and the accent-colored final item of the second panel. ThemeResource is DynamicResource and ControlCornerRadius is its value, 4; the sliders' Headers are composed, SnapsTo Ticks with StepFrequency 2 is IsSnapToTickEnabled with TickFrequency 2, and the ToggleSwitch's IsOn is IsChecked. FerroUI's WrapPanel has no Padding: the uniform padding of PaddingSlider_ValueChanged is the Padding of the host Border, the same layout. The final item stretches with the native ItemsStretch and StretchLastItemToggle_Toggled.",
       "examples": []
+    },
+    "CustomXamlConditionals": {
+      "status": "ported",
+      "implementation": [
+        "samples/WinUIGallery/Pages/CustomXamlConditionals.xaml",
+        "samples/WinUIGallery/examples.rs",
+        "samples/WinUIGallery/binding_samples.rs"
+      ],
+      "tests": [
+        {
+          "path": "samples/WinUIGallery/tests.rs",
+          "name": "all_reviewed_native_adaptations_load_real_controls"
+        },
+        {
+          "path": "samples/WinUIGallery/binding_samples_tests.rs",
+          "name": "custom_xaml_conditionals_keep_the_branches_of_the_active_flag"
+        }
+      ],
+      "notes": "All three source examples with the flags of CustomXamlConditionalsPage.xaml.cs (binding_samples.rs), through conditional XAML namespaces (#559): a FeatureFlagCondition registered by name with NewExperience true and LegacyMode false, the conditional InfoBars, the conditional Background attributes of a Button, and the conditional Setters of a Style. The keyed ConditionalHeadingStyle is the style of a class, applied with Classes."
     },
     "XamlResources": {
       "status": "ported",
@@ -2392,7 +2411,7 @@
           "name": "navigation_view_page_releases_controls_frames_and_category_models"
         }
       ],
-      "notes": "All eight original compositions now use native NavigationView and the exact source menu data, Frame destinations and option handlers. The top pane moves the items that do not fit to its overflow menu (TopNavOverflowButton), and samples 7 and 9 navigate with RecommendedNavigationTransitionInfo. Category template selection and adaptive triggers are explicitly implemented in Rust; MenuItemTemplateSelector waits for a DataTemplateSelector in ferroui-controls, and the pane animations and full platform/visual acceptance remain partial. Actual running source quirks are preserved and separately noted in example entries.",
+      "notes": "All eight original compositions now use native NavigationView and the exact source menu data, Frame destinations and option handlers. The top pane moves the items that do not fit to its overflow menu (TopNavOverflowButton), and samples 7 and 9 navigate with RecommendedNavigationTransitionInfo. Category template selection and adaptive triggers are explicitly implemented in Rust; the data-bound sample sets MenuItemTemplateSelector to a DataTemplateSelector subclass as the source does, and the pane animations and full platform/visual acceptance remain partial. Actual running source quirks are preserved and separately noted in example entries.",
       "examples": [
         {
           "source": "WinUIGallery/Samples/NavigationView/NavigationviewDefaultPanedisplaymode.txt",
@@ -2456,7 +2475,7 @@
               "name": "navigation_view_category_template_preserves_models_headers_and_separator"
             }
           ],
-          "notes": "Observable native collection retains original Category 1/Home, Category 2/Keyboard, Separator, More categories header, Category 3/Library and Category 4/Mail with exact tooltips. MenuItemsSource and native FuncDataTemplate dispatch retain model identity and selected-item behavior; all categories navigate SamplePage1 as in source. Custom DataTemplateSelector plus category x:Bind expressions are explicit Rust adaptations, not complete XAML/template-selector parity."
+          "notes": "Observable native collection retains original Category 1/Home, Category 2/Keyboard, Separator, More categories header, Category 3/Library and Category 4/Mail with exact tooltips. MenuItemsSource and the MenuItemTemplateSelector (a DataTemplateSelector subclass with the item, header and separator templates, as the source's MenuItemTemplateSelector) retain model identity and selected-item behavior; all categories navigate SamplePage1 as in source. The category x:Bind expressions of the item template are Rust code that reads the category."
         },
         {
           "source": "WinUIGallery/Samples/NavigationView/NavigationviewFooterMenuItems.txt",
