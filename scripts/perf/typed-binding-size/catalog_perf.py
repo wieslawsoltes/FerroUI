@@ -18,11 +18,14 @@ parser.add_argument('--pairs', type=int, default=21)
 parser.add_argument('--rendering', default='metal', help='Catalog smoke renderer for both executables')
 parser.add_argument('--page', action='append', help='page to visit between Home visits, repeatable')
 parser.add_argument('--page-ms', type=int, default=350, help='milliseconds between page changes')
+parser.add_argument('--exit-ms', type=int, help='override the window close timer for slower runners')
 args = parser.parse_args()
 if args.pairs < 1:
     parser.error('--pairs must be positive')
 if args.page_ms < 1:
     parser.error('--page-ms must be positive')
+if args.exit_ms is not None and args.exit_ms < 1:
+    parser.error('--exit-ms must be positive')
 args.output.mkdir(parents=True, exist_ok=True)
 binaries = {'stock': args.stock.resolve(), 'candidate': args.candidate.resolve()}
 base_env = {k: v for k, v in os.environ.items() if not k.startswith(('FERROUI_CATALOG_', 'FERROUI_SMOKE_'))}
@@ -30,12 +33,13 @@ base_env.update(FERROUI_CATALOG_THEME='winui', FERROUI_CATALOG_THEME_VARIANT='li
                 FERROUI_SMOKE_RENDERING=args.rendering)
 pages = args.page or ['ListBox', 'TreeDataGrid', 'Data Validation']
 sequence = [p for visit in range(2) for page in pages for p in (page, 'Home')]
+exit_ms = 180
 if args.mode in ('navigation', 'frames'):
     base_env.update(FERROUI_CATALOG_NAV_TIMING='1', FERROUI_SMOKE_PAGE_SEQUENCE=','.join(sequence),
-                    FERROUI_SMOKE_PAGES=str(args.page_ms),
-                    FERROUI_SMOKE_EXIT_MS=str(args.page_ms * (len(sequence) + 2) + 850))
-else:
-    base_env['FERROUI_SMOKE_EXIT_MS'] = '180'
+                    FERROUI_SMOKE_PAGES=str(args.page_ms))
+    exit_ms = args.page_ms * (len(sequence) + 2) + 850
+exit_ms = args.exit_ms or exit_ms
+base_env['FERROUI_SMOKE_EXIT_MS'] = str(exit_ms)
 if args.mode == 'frames':
     base_env['FERROUI_SLOW_FRAME_MS'] = '0'
 frame_pattern = re.compile(r'slow frame of composition target (\d+): frame (\d+) took ([0-9.]+) ms$')
@@ -49,7 +53,7 @@ for pair in range(-1, args.pairs):
         with subprocess.Popen([binaries[arm]], stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
                               env=base_env, text=True) as proc:
             lines = []
-            deadline = threading.Timer(45, proc.kill)
+            deadline = threading.Timer(max(45, exit_ms / 1000 + 15), proc.kill)
             deadline.start()
             try:
                 for line in proc.stdout:

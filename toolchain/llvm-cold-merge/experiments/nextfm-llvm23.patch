@@ -1,0 +1,431 @@
+--- a/include/llvm/Transforms/IPO/FunctionSizeEstimation.h
++++ b/include/llvm/Transforms/IPO/FunctionSizeEstimation.h
+@@ -20,7 +20,7 @@
+                   const std::vector<Function *> &Exclusions,
+                   EstimationMethod Method);
+   size_t estimateApproximateFunctionSize(Function &F);
+-  static Optional<size_t>
++  static std::optional<size_t>
+   estimateExactFunctionSize(const std::vector<Function *> &Functions,
+                             const std::vector<Function *> &Exclusions,
+                             bool GlobalExact);
+--- a/lib/Transforms/IPO/ExtractGV2.cpp
++++ b/lib/Transforms/IPO/ExtractGV2.cpp
+@@ -76,7 +76,7 @@
+
+     // Visit the global inline asm.
+     if (!deleteStuff)
+-      M.setModuleInlineAsm("");
++      M.removeModuleInlineAsm();
+
+     // For simplicity, just give all GlobalValues ExternalLinkage. A trickier
+     // implementation could figure out which GlobalValues are actually
+--- a/lib/Transforms/IPO/FunctionMerging.cpp
++++ b/lib/Transforms/IPO/FunctionMerging.cpp
+@@ -110,7 +110,6 @@
+ #include "llvm/Transforms/Scalar.h"
+ #include "llvm/Transforms/Utils.h"
+
+-#include "llvm/Analysis/InlineSizeEstimatorAnalysis.h"
+
+ #include "llvm/ADT/SANeedlemanWunsch.h"
+ #include "llvm/Transforms/IPO/Fingerprint.h"
+@@ -175,7 +174,7 @@
+     MaxParamScore("func-merging-max-param", cl::init(true), cl::Hidden,
+                   cl::desc("Maximizing the score for merging parameters"));
+
+-static cl::opt<bool> Debug("func-merging-debug", cl::init(true), cl::Hidden,
++static cl::opt<bool> Debug("func-merging-debug", cl::init(false), cl::Hidden,
+                            cl::desc("Outputs debug information"));
+
+ static cl::opt<bool> Verbose("func-merging-verbose", cl::init(false),
+@@ -199,7 +198,7 @@
+                  cl::desc("Enable HyFM with the Pairwise Alignment"));
+
+ static cl::opt<bool>
+-    EnableHyFMNW("func-merging-hyfm-nw", cl::init(false), cl::Hidden,
++    EnableHyFMNW("func-merging-hyfm-nw", cl::init(true), cl::Hidden,
+                  cl::desc("Enable HyFM with the Needleman-Wunsch alignment"));
+
+ static cl::opt<bool> ReuseMergedFunctions(
+@@ -211,7 +210,7 @@
+     cl::desc("Try to reuse merged functions for another merge operation"));
+
+ static cl::opt<bool>
+-    EnableF3M("func-merging-f3m", cl::init(false), cl::Hidden,
++    EnableF3M("func-merging-f3m", cl::init(true), cl::Hidden,
+               cl::desc("Enable function pairing based on MinHashes and LSH"));
+
+ static cl::opt<unsigned>
+@@ -536,9 +535,6 @@
+     // visitDbgIntrinsic("declare",
+     // cast<DbgInfoIntrinsic>(*CS.getInstruction()));
+     break;
+-  case Intrinsic::dbg_addr: // llvm.dbg.addr
+-    // visitDbgIntrinsic("addr", cast<DbgInfoIntrinsic>(*CS.getInstruction()));
+-    break;
+   case Intrinsic::dbg_value: // llvm.dbg.value
+     // visitDbgIntrinsic("value", cast<DbgInfoIntrinsic>(*CS.getInstruction()));
+     break;
+@@ -555,14 +551,12 @@
+   case Intrinsic::memcpy_element_unordered_atomic:
+   case Intrinsic::memmove_element_unordered_atomic:
+   case Intrinsic::memset_element_unordered_atomic: {
+-    const auto *AMI1 = cast<AtomicMemIntrinsic>(CI1);
+-    const auto *AMI2 = cast<AtomicMemIntrinsic>(CI2);
+
+     auto *ElementSizeCI1 =
+-        dyn_cast<ConstantInt>(AMI1->getRawElementSizeInBytes());
++        dyn_cast<ConstantInt>(CI1->getArgOperand(3));
+
+     auto *ElementSizeCI2 =
+-        dyn_cast<ConstantInt>(AMI2->getRawElementSizeInBytes());
++        dyn_cast<ConstantInt>(CI2->getArgOperand(3));
+
+     return (ElementSizeCI1 != nullptr && ElementSizeCI1 == ElementSizeCI2);
+   }
+@@ -605,7 +599,7 @@
+       Assert(AI && AI->isStaticAlloca(),
+              "llvm.localescape only accepts static allocas", CS);
+     }
+-    FrameEscapeInfo[BB->getParent()].first = CS.getNumArgOperands();
++    FrameEscapeInfo[BB->getParent()].first = CS.arg_size();
+     SawFrameEscape = true;
+     */
+     break;
+@@ -658,7 +652,7 @@
+       break;
+     }
+     case Intrinsic::experimental_gc_relocate: {
+-      Assert(CS.getNumArgOperands() == 3, "wrong number of arguments", CS);
++      Assert(CS.arg_size() == 3, "wrong number of arguments", CS);
+
+       Assert(isa<PointerType>(CS.getType()->getScalarType()),
+              "gc.relocate must return a pointer or a vector of pointers", CS);
+@@ -874,13 +868,13 @@
+
+ static bool matchLoadInsts(const LoadInst *LI1, const LoadInst *LI2) {
+   return LI1->isVolatile() == LI2->isVolatile() &&
+-         LI1->getAlignment() == LI2->getAlignment() &&
++         LI1->getAlign() == LI2->getAlign() &&
+          LI1->getOrdering() == LI2->getOrdering();
+ }
+
+ static bool matchStoreInsts(const StoreInst *SI1, const StoreInst *SI2) {
+   return SI1->isVolatile() == SI2->isVolatile() &&
+-         SI1->getAlignment() == SI2->getAlignment() &&
++         SI1->getAlign() == SI2->getAlign() &&
+          SI1->getOrdering() == SI2->getOrdering();
+ }
+
+@@ -888,7 +882,7 @@
+                              const DataLayout *DL,
+                              const FunctionMergingOptions &Options) {
+   if (AI1->getArraySize() != AI2->getArraySize() ||
+-      AI1->getAlignment() != AI2->getAlignment())
++      AI1->getAlign() != AI2->getAlign())
+     return false;
+
+   /*
+@@ -974,7 +968,7 @@
+     }
+   }
+
+-  return CI1->getNumArgOperands() == CI2->getNumArgOperands() &&
++  return CI1->arg_size() == CI2->arg_size() &&
+          CI1->getCallingConv() == CI2->getCallingConv() &&
+          CI1->getAttributes() == CI2->getAttributes();
+ }
+@@ -1347,8 +1341,8 @@
+         continue;
+       }
+
+-      auto AttrSet1 = AttrList1.getParamAttributes(F1->getArg(i)->getArgNo());
+-      auto AttrSet2 = AttrList2.getParamAttributes((*I).getArgNo());
++      auto AttrSet1 = AttrList1.getParamAttrs(F1->getArg(i)->getArgNo());
++      auto AttrSet2 = AttrList2.getParamAttrs((*I).getArgNo());
+       if (AttrSet1 != AttrSet2)
+         continue;
+
+@@ -1409,13 +1403,15 @@
+
+ static void SetFunctionAttributes(Function *F1, Function *F2,
+                                   Function *MergedFunc) {
+-  unsigned MaxAlignment = std::max(F1->getAlignment(), F2->getAlignment());
+-  if (F1->getAlignment() != F2->getAlignment()) {
++  MaybeAlign MaxAlignment;
++  if (F1->getAlign() || F2->getAlign())
++    MaxAlignment = std::max(F1->getAlign().valueOrOne(), F2->getAlign().valueOrOne());
++  if (F1->getAlign() != F2->getAlign()) {
+     if (Debug)
+       errs() << "WARNING: different function alignment!\n";
+   }
+   if (MaxAlignment)
+-    MergedFunc->setAlignment(Align(MaxAlignment));
++    MergedFunc->setAlignment(MaxAlignment);
+
+   if (F1->getCallingConv() == F2->getCallingConv()) {
+     MergedFunc->setCallingConv(F1->getCallingConv());
+@@ -2430,7 +2426,7 @@
+     VMap[&(*I)] = Arg;
+
+     assignArgName(Arg, I);
+-    // auto AttrSet1 = AttrList1.getParamAttributes((*I).getArgNo());
++    // auto AttrSet1 = AttrList1.getParamAttrs((*I).getArgNo());
+     // AttrBuilder Attrs(AttrSet1);
+     // AttrListM = AttrListM.addParamAttributes(
+     //     Context, ArgsList[ParamMap1[ArgId]]->getArgNo(), Attrs);
+@@ -2444,7 +2440,7 @@
+     VMap[&(*I)] = Arg;
+
+     assignArgName(Arg, I);
+-    // auto AttrSet2 = AttrList2.getParamAttributes((*I).getArgNo());
++    // auto AttrSet2 = AttrList2.getParamAttrs((*I).getArgNo());
+     // AttrBuilder Attrs(AttrSet2);
+     // AttrListM = AttrListM.addParamAttributes(
+     //     Context, ArgsList[ParamMap2[ArgId]]->getArgNo(), Attrs);
+@@ -2487,8 +2483,7 @@
+     }
+   };
+
+-  SALSSACodeGen<Function::BasicBlockListType> CG(F1->getBasicBlockList(),
+-                                                 F2->getBasicBlockList());
++  SALSSACodeGen<Function> CG(*F1, *F2);
+   Gen(CG);
+
+   /*
+@@ -2767,7 +2762,7 @@
+     default:
+       auto cost = TTI->getInstructionCost(
+           &I, TargetTransformInfo::TargetCostKind::TCK_CodeSize);
+-      size += cost.getValue().getValue();
++      size += cost.isValid() ? cost.getValue() : 1;
+     }
+   }
+   return size_t(std::ceil(size));
+@@ -2827,7 +2822,7 @@
+
+     const LoadInst *LI = dyn_cast<LoadInst>(I);
+     uint32_t lValue = LI->isVolatile() ? 1 : 10;        // Volatility
+-    lValue += LI->getAlignment();                       // Alignment
++    lValue += LI->getAlign().value();                       // Alignment
+     lValue += static_cast<unsigned>(LI->getOrdering()); // Ordering
+
+     value = value * lValue;
+@@ -2839,7 +2834,7 @@
+
+     const StoreInst *SI = dyn_cast<StoreInst>(I);
+     uint32_t sValue = SI->isVolatile() ? 2 : 20;        // Volatility
+-    sValue += SI->getAlignment();                       // Alignment
++    sValue += SI->getAlign().value();                       // Alignment
+     sValue += static_cast<unsigned>(SI->getOrdering()); // Ordering
+
+     value = value * sValue;
+@@ -2849,7 +2844,7 @@
+
+   case Instruction::Alloca: {
+     const AllocaInst *AI = dyn_cast<AllocaInst>(I);
+-    uint32_t aValue = AI->getAlignment(); // Alignment
++    uint32_t aValue = AI->getAlign().value(); // Alignment
+
+     if (AI->getArraySize() && !Deterministic) {
+       aValue += reinterpret_cast<std::uintptr_t>(AI->getArraySize());
+@@ -3130,7 +3125,7 @@
+   StringSet<> AlwaysPreserved;
+   AlwaysPreserved.insert("main");
+
+-  srand(time(nullptr));
++  srand(0);
+
+   FunctionMergingOptions Options =
+       FunctionMergingOptions()
+@@ -3249,7 +3244,7 @@
+     if (F.isDeclaration() || F.isVarArg() ||
+         (!HasWholeProgram && F.hasAvailableExternallyLinkage()))
+       continue;
+-    if (ignoreFunction(F))
++    if (F.hasFnAttribute(Attribute::NoMerge) || ignoreFunction(F))
+       continue;
+     matcher->add_candidate(&F, FSE.estimateApproximateFunctionSize(F));
+     count++;
+@@ -3321,6 +3316,9 @@
+       MatchInfo<Function *> match = Rank.back();
+       Rank.pop_back();
+       Function *F2 = match.candidate;
++      if (F1->getFunctionType() != F2->getFunctionType() ||
++          F1->getCallingConv() != F2->getCallingConv())
++        continue;
+
+       std::string F1Name(GetValueName(F1));
+       std::string F2Name(GetValueName(F2));
+@@ -3556,7 +3554,8 @@
+   TimeTotal.clear();
+ #endif
+
+-  return true;
++  errs() << "FerroUI NextFM: " << count << " candidates, " << TotalMerges << " merges\n";
++  return TotalMerges != 0;
+ }
+
+ PreservedAnalyses FunctionMergingPass::run(Module &M,
+--- a/lib/Transforms/IPO/FunctionSizeEstimation.cpp
++++ b/lib/Transforms/IPO/FunctionSizeEstimation.cpp
+@@ -8,10 +8,12 @@
+ #include "llvm/Support/CodeGen.h"
+ #include "llvm/Support/FileSystem.h"
+ #include "llvm/Support/PrettyStackTrace.h"
+-#include "llvm/Support/TargetRegistry.h"
++#include "llvm/MC/TargetRegistry.h"
+ #include "llvm/Support/raw_ostream.h"
++#include "llvm/Support/TimeProfiler.h"
+ #include "llvm/Target/TargetMachine.h"
+-#include "llvm/Transforms/IPO.h"
++#include "llvm/Transforms/IPO/GlobalDCE.h"
++#include "llvm/Passes/PassBuilder.h"
+ #include "llvm/Transforms/IPO/ExtractGV2.h"
+ #include "llvm/Transforms/Utils/Cloning.h"
+
+@@ -112,7 +114,7 @@
+ };
+ }; // namespace
+
+-Optional<size_t> FunctionSizeEstimation::estimateExactFunctionSize(
++std::optional<size_t> FunctionSizeEstimation::estimateExactFunctionSize(
+     const std::vector<Function *> &Functions,
+     const std::vector<Function *> &Exclusions, bool GlobalExact) {
+   // This estimation actually emits the object code for the given function
+@@ -142,23 +144,30 @@
+       TargetRegistry::lookupTarget(NewM->getTargetTriple(), Error);
+   if (!TheTarget) {
+     errs() << "Error: " << Error << "\n";
+-    return None;
++    return std::nullopt;
+   }
+   auto Target = std::unique_ptr<TargetMachine>(TheTarget->createTargetMachine(
+       NewM->getTargetTriple(), codegen::getCPUStr(), codegen::getFeaturesStr(),
+       TargetOptions(), Reloc::PIC_));
+   PM.add(createGVExtraction2Pass(GVs, GlobalExact));
+-  PM.add(createGlobalDCEPass());
++  PM.run(*NewM);
++  ModuleAnalysisManager MAM;
++  PassBuilder PB;
++  PB.registerModuleAnalyses(MAM);
++  ModulePassManager IPO;
++  IPO.addPass(GlobalDCEPass());
++  IPO.run(*NewM, MAM);
++  legacy::PassManager CodeGen;
+
+   std::string ObjectCode;
+   {
+     raw_string_ostream OS(ObjectCode);
+     buffer_ostream POS(OS);
+-    if (Target->addPassesToEmitFile(PM, POS, nullptr, CGFT_ObjectFile)) {
++    if (Target->addPassesToEmitFile(CodeGen, POS, nullptr, CodeGenFileType::ObjectFile)) {
+       errs() << "Error: cannot emit a file of this type\n";
+-      return None;
+-    }
+-    PM.run(*NewM);
++      return std::nullopt;
++    }
++    CodeGen.run(*NewM);
+   }
+
+   Expected<std::unique_ptr<object::ObjectFile>> ObjectFile =
+@@ -169,7 +178,7 @@
+     logAllUnhandledErrors(
+         ObjectFile.takeError(), errs(),
+         "Error: cannot create object file for function size estimation\n");
+-    return None;
++    return std::nullopt;
+   }
+
+   // check env var LLVM_FSE_DUMP_DIR
+@@ -185,7 +194,7 @@
+     raw_fd_ostream OS(fileName(), EC, sys::fs::OF_None);
+     if (EC) {
+       errs() << "Error: cannot open file for dumping\n";
+-      return None;
++      return std::nullopt;
+     }
+     OS << ObjectCode;
+     OS.close();
+@@ -202,15 +211,15 @@
+         StringRef SecName;
+         if (auto NameOrErr = Sec.getName())
+           SecName = *NameOrErr;
+-        if (SecName.startswith(".rel") || SecName.startswith(".symtab") ||
+-            SecName.startswith(".strtab") || SecName.equals(".comment"))
++        if (SecName.starts_with(".rel") || SecName.starts_with(".symtab") ||
++            SecName.starts_with(".strtab") || SecName == ".comment")
+           continue;
+
+         Size += Sec.getSize();
+       }
+     } else {
+       errs() << "Error: unsupported object file format\n";
+-      return None;
++      return std::nullopt;
+     }
+   }
+
+--- a/lib/Transforms/IPO/SALSSACodeGen.cpp
++++ b/lib/Transforms/IPO/SALSSACodeGen.cpp
+@@ -893,10 +893,10 @@
+           if (InsertionPt == I)
+             continue;
+           IRBuilder<> Builder(InsertionPt);
+-          UI.set(Builder.CreateLoad(Addr->getType()->getPointerElementType(), Addr));
++          UI.set(Builder.CreateLoad(Addr->getAllocatedType(), Addr));
+         } else {
+           IRBuilder<> Builder(User);
+-          UI.set(Builder.CreateLoad(Addr->getType()->getPointerElementType(), Addr));
++          UI.set(Builder.CreateLoad(Addr->getAllocatedType(), Addr));
+         }
+       }
+     }
+@@ -997,4 +997,4 @@
+   return MergedFunc != nullptr;
+ }
+
+-template class FunctionMerger::SALSSACodeGen<llvm::SymbolTableList<llvm::BasicBlock>>;
++template class FunctionMerger::SALSSACodeGen<llvm::Function>;
+--- a/lib/Transforms/IPO/MSA/BlockAlignment.h
++++ b/lib/Transforms/IPO/MSA/BlockAlignment.h
+@@ -16,10 +16,10 @@
+
+ template <MSAAlignmentEntryType Type> class BlockAlignment {
+   SmallVector<BasicBlock *, 4> Blocks;
+-  Optional<std::vector<MSAAlignmentEntry<Type>>> InstAlignment;
++  std::optional<std::vector<MSAAlignmentEntry<Type>>> InstAlignment;
+
+ public:
+-  BlockAlignment(size_t Size) : Blocks(Size, nullptr), InstAlignment(None) {
++  BlockAlignment(size_t Size) : Blocks(Size, nullptr), InstAlignment(std::nullopt) {
+     assert(Size > 0 && "BlockAlignment must have at least one block");
+   }
+
+@@ -35,7 +35,7 @@
+
+   bool isMatched() const {
+     // fast-path for the case after alignment is done.
+-    if (InstAlignment.hasValue())
++    if (InstAlignment.has_value())
+       return true;
+     return std::all_of(Blocks.begin(), Blocks.end(),
+                        [](BasicBlock *BB) { return BB != nullptr; });
+--- a/lib/Transforms/IPO/MSA/HyFMMultipleSequenceAligner.cpp
++++ b/lib/Transforms/IPO/MSA/HyFMMultipleSequenceAligner.cpp
+@@ -1,6 +1,5 @@
+ #include "BlockAlignment.h"
+ #include "llvm/ADT/ArrayRef.h"
+-#include "llvm/ADT/None.h"
+ #include "llvm/ADT/SmallSet.h"
+ #include "llvm/ADT/SmallVector.h"
+ #include "llvm/Analysis/OptimizationRemarkEmitter.h"
+--- a/lib/Transforms/IPO/MSA/NeedlemanWunschMultipleSequenceAligner.cpp
++++ b/lib/Transforms/IPO/MSA/NeedlemanWunschMultipleSequenceAligner.cpp
+@@ -1,3 +1,4 @@
++#include "llvm/Support/TimeProfiler.h"
+ #include "llvm/ADT/TensorTable.h"
+ #include "llvm/IR/BasicBlock.h"
+ #include "llvm/Support/Debug.h"

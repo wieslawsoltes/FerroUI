@@ -28,7 +28,8 @@ def output(*command):
 
 
 def write_programs(directory, instances, profiled, operands):
-    callbacks = instances if operands == "calls" else 1
+    distinct_calls = operands in ("calls", "cfg")
+    callbacks = instances if distinct_calls else 1
     rust = ['extern "C" {']
     rust += [f"    fn callback_{index}(value: u64, mode: u64) -> u64;" for index in range(callbacks)]
     rust.append("}")
@@ -38,27 +39,35 @@ def write_programs(directory, instances, profiled, operands):
             f"uint64_t callback_{index}(uint64_t value, uint64_t mode) {{ return value + mode + {index}; }}"
         )
     for index in range(instances):
-        callback = index if operands == "calls" else 0
-        mode = index + 1 if operands == "calls" else 1
+        callback = index if distinct_calls else 0
+        mode = index + 1 if distinct_calls else 1
         if profiled:
             rust.append("#[inline(never)]")
+        if operands != "cfg":
+            rust.append("#[no_mangle]")
+        visibility = "" if operands == "cfg" else "pub "
         rust += [
-            "#[no_mangle]",
-            f'pub unsafe extern "C" fn body_{index}(data: *const u64, start: u64) -> u64 {{',
+            f'{visibility}unsafe extern "C" fn body_{index}(data: *const u64, start: u64) -> u64 {{',
             f"    let mut value = callback_{callback}(start, 0);",
         ]
         value = f"value.wrapping_add({(index + 3) * 1027})" if operands == "arithmetic" else "value"
         begin = index if operands == "offsets" else 0
+        mix = "wrapping_mul(1_000_003)" if operands == "cfg" else "rotate_left(7)"
         rust += [
-            f"    value = {value}.rotate_left(7) ^ data.add({offset}).read_volatile();"
+            f"    value = {value}.{mix} ^ data.add({offset}).read_volatile();"
             for offset in range(begin, begin + 24)
         ]
+        if operands == "cfg" and index == 1:
+            rust.append("    if value & 8 == 0 { value = callback_1(value, 19); }")
         rust += [f"    callback_{callback}(value, {mode})", "}"]
         c.append(f"uint64_t body_{index}(const uint64_t *data, uint64_t start);")
     data_size = 24 + (instances - 1 if operands == "offsets" else 0)
     if profiled:
         if operands == "offsets":
             data = f"    let data: [u64; {data_size}] = std::array::from_fn(|i| 1 + i as u64 * 3);"
+        elif operands == "cfg":
+            data = ("    let seed: u64 = std::env::args().nth(1).map(|s| s.parse().unwrap()).unwrap_or(1);\n"
+                    "    let data = [seed; 24];")
         else:
             data = "    let data = [1u64; 24];"
         # A separate native object keeps the call targets distinct during Rust LTO.
@@ -97,11 +106,12 @@ def write_programs(directory, instances, profiled, operands):
 def measure(executable, symbols):
     sections = (line.split() for line in output("size", "-A", executable).splitlines())
     text = next(int(fields[1]) for fields in sections if fields and fields[0] == ".text")
-    bodies = sum(".Tgm" in line for line in output("nm", "--defined-only", symbols).splitlines())
+    bodies = sum(".Tgm" in line or "__fm_merge_" in line
+                 for line in output("nm", "--defined-only", symbols).splitlines())
     return text, bodies
 
 
-def profiled_probe(directory, llvm_bin, native_object, plugin):
+def profiled_probe(directory, llvm_bin, native_object, plugin, check_branches):
     command = [
         "rustc", "--edition=2021", "--crate-name=cold_merge_probe", "-O", "-Clto=fat", "-Cpanic=abort",
         f"-Clink-arg={native_object}", directory / "probe.rs",
@@ -129,23 +139,32 @@ def profiled_probe(directory, llvm_bin, native_object, plugin):
         text, bodies = measure(executable, executable)
         print(f"{name:25} {text:12,} {bodies:8}")
     print(f"Result from all variants: {expected}")
+    if check_branches:
+        baseline, optimized = directory / "profiled-1", directory / "profiled-2"
+        for seed in range(32):
+            if output(baseline, str(seed)) != output(optimized, str(seed)):
+                raise SystemExit(f"Branch fixture differs for input {seed}")
+        print("32 additional branch inputs matched")
 
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     parser.add_argument("--cold-plugin", type=Path, help="fat-LTO plugin to test with an instrumentation profile")
-    parser.add_argument("--operands", choices=("calls", "arithmetic", "offsets"), default="calls",
-                        help="kind of constant operands that differ between instances")
+    parser.add_argument("--operands", choices=("calls", "arithmetic", "offsets", "cfg"), default="calls",
+                        help="difference between generated instances")
     args = parser.parse_args()
     plugin = args.cold_plugin
+    if args.operands == "cfg" and plugin is None:
+        parser.error("--operands cfg requires --cold-plugin")
     llvm_bin = Path(output("rustc", "--print", "target-libdir")).parent / "bin"
     with tempfile.TemporaryDirectory(prefix="ferroui-global-merge-") as temporary:
         directory = Path(temporary)
-        write_programs(directory, 32, profiled=plugin is not None, operands=args.operands)
+        instances = 2 if args.operands == "cfg" else 32
+        write_programs(directory, instances, profiled=plugin is not None, operands=args.operands)
         main_object = directory / "main.o"
         subprocess.run(["cc", "-O2", "-ffunction-sections", "-c", directory / "main.c", "-o", main_object], check=True)
         if plugin:
-            profiled_probe(directory, llvm_bin, main_object, plugin.resolve(strict=True))
+            profiled_probe(directory, llvm_bin, main_object, plugin.resolve(strict=True), args.operands == "cfg")
             return
         expected = None
         print(f"{'passes':25} {'text bytes':>12} {'bodies':>8}")

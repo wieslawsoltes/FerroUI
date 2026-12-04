@@ -83,7 +83,7 @@ cargo +"$toolchain" rustc --locked --target "$host" --profile dist -p hello-worl
 ```
 
 Set `plugins="$size_plugin"` to measure the early pass or
-`plugins="$size_plugin $merge_plugin"` to measure both. The HelloWorld training
+`plugins="$size_plugin,$merge_plugin"` to measure both. The HelloWorld training
 loop covers startup and drawing. Separately, `FerroUIColdMerge` and
 `FerroUIProfileSize` saved 533,056 and 472,464 `.text` bytes against the same
 profiled build. Together they saved 962,832 `.text` bytes. Their executables
@@ -91,3 +91,37 @@ captured pixel-identical frames. The two-pass build took 14–16% longer to draw
 its first frame in repeated comparisons. Performance on other application
 paths depends on representative training and benchmarks.
 [Linux measurements](../../docs/binary-size.md#parameterised-function-merging)
+
+## Experimental F3M and HyFM pass
+
+The optional `FerroUIF3M` target uses the candidate finder and sequence
+alignment merger from LLVM Next Function Merging. The patch adapts the
+selected sources to LLVM 23, including opaque pointer types. The pass limits
+the experiment to profiled cold local functions with ordinary control flow.
+It compares pairs with the same function type and calling convention.
+[LLVM Next Function Merging](https://github.com/kateinoigakukun/llvm-next-function-merging/tree/75a5be7c868353661426c58491ebce9d2e300a38)
+
+From the FerroUI repository root, clone the pinned sources into an experiment
+directory and configure the existing plugin build with `NEXTFM_SOURCE_DIR`.
+The sources use the Apache 2.0 license with LLVM exceptions.
+
+```bash
+nextfm="$PWD/target/llvm-next-function-merging"
+git clone https://github.com/kateinoigakukun/llvm-next-function-merging.git "$nextfm"
+git -C "$nextfm" checkout --detach 75a5be7c868353661426c58491ebce9d2e300a38
+git -C "$nextfm" apply "$PWD/toolchain/llvm-cold-merge/experiments/nextfm-llvm23.patch"
+
+cmake -S toolchain/llvm-cold-merge -B target/llvm-cold-merge -G Ninja \
+    -DCMAKE_BUILD_TYPE=Release -DLLVM_SOURCE_DIR="$llvm_checkout/llvm" \
+    -DLLVM_GENERATED_DIR="$llvm_headers" \
+    -DRUST_LLVM_LIBRARY="$rust_sysroot/lib/libLLVM.so.23.1-rust-1.102.0-nightly" \
+    -DNEXTFM_SOURCE_DIR="$nextfm"
+cmake --build target/llvm-cold-merge --target FerroUIF3M
+RUSTUP_TOOLCHAIN="$toolchain" python3 scripts/perf/global_merge_probe.py \
+    --operands cfg --cold-plugin target/llvm-cold-merge/libFerroUIF3M.so
+```
+
+In the branch fixture, one cold function contains an extra conditional call.
+The pass combined the pair into one body and reduced `.text` from 230,794 to
+230,543 bytes. LLVM verified the output and all 32 additional inputs gave the
+same results as the profiled baseline.

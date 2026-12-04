@@ -2911,6 +2911,12 @@ unwind coalescing had nine byte-identical screenshots in common with the
 native main build across Buttons, TextBox, ListBox, Calendar and FerroEdit.
 The candidate captured an additional composed FerroEdit frame.
 
+With `dist-compact`, bytecode, RELR and unwind coalescing, HelloWorld is
+15,494,712 bytes and ControlCatalog is 51,550,544 bytes. These are 5.1% and
+10.1% below the earlier compact minima. HelloWorld drew the same 400 × 240
+pixels. ControlCatalog again completed all 141 pages. The compact binding
+measurements above apply to the size profile.
+
 For the nightly Catalog, Rust 1.102.0-nightly instrumented `dist` on
 `3f44f0b02`. The training run measured startup and the 141-page tour. The
 LLVM profile merges those two inputs with weights 8 and 1 and contains
@@ -2919,6 +2925,15 @@ packed executable is 78,856,696 bytes and completes the same tour. That is
 625,640 bytes larger than the stable native build with packed relocations.
 Toolchain and optimization pipeline both varied in that comparison. With
 unwind coalescing, the profiled build is 76,702,200 bytes.
+
+On the same nightly profile and input libraries, `FerroUIProfileSize`
+annotated 234,831 functions in the early full-LTO module. At the end of full
+LTO, `FerroUIColdMerge` considered 109,807 cold functions and protected 26,560.
+LLVM verified the result. The packed file fell from 78,856,696 to 73,997,656
+bytes, and `.text` fell from 55,173,922 to 49,526,898 bytes. The executable
+completed the 141-page tour. Coalescing unwind records verified 1,448,904
+original states and reduced the file to 71,511,384 bytes. The matched profile
+comparison saves 5,190,816 bytes after unwind coalescing.
 
 The initial 15-round first-frame comparison used one Xvfb display and paused
 the Rust app links. Skia was compiling in the background. Median first frame
