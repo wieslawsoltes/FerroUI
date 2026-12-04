@@ -1366,6 +1366,9 @@ impl X11Window {
             if let Some(resized) = get(&self.resized) {
                 resized(self.client_size_value(), WindowResizeReason::Unspecified);
             }
+            // Coalesced by `triggered_expose`: ensures cooperative repaint on WMs that do not
+            // send `_NET_WM_SYNC_REQUEST` or `Expose` when shrinking with `NorthWestGravity`.
+            self.enqueue_paint();
         }
     }
 
@@ -1654,6 +1657,7 @@ impl X11Window {
         if self.x_sync_counter.get() != 0 && self.x_sync_state.get() == XSyncState::WaitPaint {
             self.x_sync_state.set(XSyncState::None);
             xlib::x_sync_set_counter(self.display(), self.x_sync_counter.get(), self.x_sync_value.get());
+            xlib::x_flush(self.display());
         }
     }
 
