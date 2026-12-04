@@ -3519,6 +3519,11 @@ pub trait ContentControlProps: ElementBuilder {
         self.prop(<ferroui_controls::ContentControl>::content_template_property(), value)
     }
 
+    /// Sets [`ContentControl::content_template_selector_property`](ferroui_controls::ContentControl::content_template_selector_property).
+    fn content_template_selector<M>(self, value: impl IntoProp<Option<std::rc::Rc<dyn ferroui_controls::templates::IDataTemplateSelector>>, M>) -> Self {
+        self.prop(<ferroui_controls::ContentControl>::content_template_selector_property(), value)
+    }
+
     /// Sets [`ContentControl::horizontal_content_alignment_property`](ferroui_controls::ContentControl::horizontal_content_alignment_property).
     fn horizontal_content_alignment<M>(self, value: impl IntoProp<ferroui_base::layout::HorizontalAlignment, M>) -> Self {
         self.prop(<ferroui_controls::ContentControl>::horizontal_content_alignment_property(), value)
@@ -3761,6 +3766,11 @@ pub trait ContentPresenterProps: ElementBuilder {
     /// Sets [`ContentPresenter::content_template_property`](ferroui_controls::presenters::ContentPresenter::content_template_property).
     fn content_template<M>(self, value: impl IntoProp<Option<std::rc::Rc<dyn ferroui_controls::templates::IDataTemplate>>, M>) -> Self {
         self.prop(<ferroui_controls::presenters::ContentPresenter>::content_template_property(), value)
+    }
+
+    /// Sets [`ContentPresenter::content_template_selector_property`](ferroui_controls::presenters::ContentPresenter::content_template_selector_property).
+    fn content_template_selector<M>(self, value: impl IntoProp<Option<std::rc::Rc<dyn ferroui_controls::templates::IDataTemplateSelector>>, M>) -> Self {
+        self.prop(<ferroui_controls::presenters::ContentPresenter>::content_template_selector_property(), value)
     }
 
     /// Sets [`ContentPresenter::horizontal_content_alignment_property`](ferroui_controls::presenters::ContentPresenter::horizontal_content_alignment_property).
@@ -5439,6 +5449,11 @@ pub trait ItemsControlProps: ElementBuilder {
     fn item_template<M>(self, value: impl IntoProp<Option<std::rc::Rc<dyn ferroui_controls::templates::IDataTemplate>>, M>) -> Self {
         self.prop(<ferroui_controls::ItemsControl>::item_template_property(), value)
     }
+
+    /// Sets [`ItemsControl::item_template_selector_property`](ferroui_controls::ItemsControl::item_template_selector_property).
+    fn item_template_selector<M>(self, value: impl IntoProp<Option<std::rc::Rc<dyn ferroui_controls::templates::IDataTemplateSelector>>, M>) -> Self {
+        self.prop(<ferroui_controls::ItemsControl>::item_template_selector_property(), value)
+    }
 }
 impl<T: ObjectType + Upcast<ferroui_controls::ItemsControl>> ItemsControlProps for El<T> {}
 
@@ -6182,6 +6197,11 @@ pub trait NavigationViewProps: ElementBuilder {
         self.prop(<ferroui_controls::NavigationView>::menu_item_template_property(), value)
     }
 
+    /// Sets [`NavigationView::menu_item_template_selector_property`](ferroui_controls::NavigationView::menu_item_template_selector_property).
+    fn menu_item_template_selector<M>(self, value: impl IntoProp<Option<std::rc::Rc<dyn ferroui_controls::templates::IDataTemplateSelector>>, M>) -> Self {
+        self.prop(<ferroui_controls::NavigationView>::menu_item_template_selector_property(), value)
+    }
+
     /// Sets [`NavigationView::pane_toggle_button_style_property`](ferroui_controls::NavigationView::pane_toggle_button_style_property).
     fn pane_toggle_button_style<M>(self, value: impl IntoProp<Option<ferroui_base::Ref<ferroui_base::styling::ControlTheme>>, M>) -> Self {
         self.prop(<ferroui_controls::NavigationView>::pane_toggle_button_style_property(), value)
@@ -6753,6 +6773,36 @@ pub trait ParagraphProps: ElementBuilder {
     /// Sets [`Paragraph::right_indent_property`](ferroui_controls::documents::Paragraph::right_indent_property).
     fn right_indent<M>(self, value: impl IntoProp<f64, M>) -> Self {
         self.prop(<ferroui_controls::documents::Paragraph>::right_indent_property(), value)
+    }
+
+    /// Sets [`Paragraph::list_type_property`](ferroui_controls::documents::Paragraph::list_type_property).
+    fn list_type<M>(self, value: impl IntoProp<ferroui_controls::documents::MarkerType, M>) -> Self {
+        self.prop(<ferroui_controls::documents::Paragraph>::list_type_property(), value)
+    }
+
+    /// Sets [`Paragraph::list_style_property`](ferroui_controls::documents::Paragraph::list_style_property).
+    fn list_style<M>(self, value: impl IntoProp<ferroui_controls::documents::MarkerStyle, M>) -> Self {
+        self.prop(<ferroui_controls::documents::Paragraph>::list_style_property(), value)
+    }
+
+    /// Sets [`Paragraph::list_start_property`](ferroui_controls::documents::Paragraph::list_start_property).
+    fn list_start<M>(self, value: impl IntoProp<i32, M>) -> Self {
+        self.prop(<ferroui_controls::documents::Paragraph>::list_start_property(), value)
+    }
+
+    /// Sets [`Paragraph::list_tab_property`](ferroui_controls::documents::Paragraph::list_tab_property).
+    fn list_tab<M>(self, value: impl IntoProp<f64, M>) -> Self {
+        self.prop(<ferroui_controls::documents::Paragraph>::list_tab_property(), value)
+    }
+
+    /// Sets [`Paragraph::list_level_index_property`](ferroui_controls::documents::Paragraph::list_level_index_property).
+    fn list_level_index<M>(self, value: impl IntoProp<i32, M>) -> Self {
+        self.prop(<ferroui_controls::documents::Paragraph>::list_level_index_property(), value)
+    }
+
+    /// Sets [`Paragraph::list_alignment_property`](ferroui_controls::documents::Paragraph::list_alignment_property).
+    fn list_alignment<M>(self, value: impl IntoProp<ferroui_controls::documents::MarkerAlignment, M>) -> Self {
+        self.prop(<ferroui_controls::documents::Paragraph>::list_alignment_property(), value)
     }
 }
 impl<T: ObjectType + Upcast<ferroui_controls::documents::Paragraph>> ParagraphProps for El<T> {}
