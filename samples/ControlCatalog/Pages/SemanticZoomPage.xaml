@@ -28,10 +28,12 @@
         </GridView>
       </SemanticZoom.ZoomedInView>
       <SemanticZoom.ZoomedOutView>
+        <!-- The items of the zoomed-out view are the groups of the source (CollectionViewGroup), which
+             have no markup type: the group's name is bound by reflection. -->
         <ListView x:Name="FruitGroups" SelectionMode="None">
           <ListView.ItemTemplate>
             <DataTemplate>
-              <TextBlock FontSize="20" FontWeight="SemiBold" Text="{Binding Group}" />
+              <TextBlock FontSize="20" FontWeight="SemiBold" Text="{ReflectionBinding Group}" />
             </DataTemplate>
           </ListView.ItemTemplate>
         </ListView>
