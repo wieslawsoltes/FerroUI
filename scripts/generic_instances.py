@@ -277,6 +277,10 @@ def family_of(symbol):
         if not crate:
             return None
         family = family_of_v0(symbol)
+        if family and family.startswith('<_ as '):
+            # A trait shim can have receivers from many crates. Attribute
+            # its family to the trait that defines the entry point.
+            crate = crate_of(family.removeprefix('<_ as '))
         # A name that cannot be read counts as a family of its own, never as part of another.
         return (family or symbol, crate)
     return None

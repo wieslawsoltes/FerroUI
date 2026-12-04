@@ -2475,11 +2475,14 @@ initialisation symbols. That is a symbol-table count, with initialisers inlined
 away by LLVM outside the count.
 
 ControlCatalog has 21.86 MiB in such families (46.3% of attributed Rust text).
-`ferroui_base` accounts for 8.94 MiB and `wayland_sys` for 3.48 MiB. The largest
-individual families are `FnOnce::call_once` (3.48 MiB across 12,299 instances),
-drop glue (1.01 MiB across 5,718), nullable operations (495 KiB across 1,521) and
-`AnyValue::any_value_eq` (375 KiB across 3,994). The grouping uses named symbols and
-includes padding to the next symbol.
+`ferroui_base` accounts for 8.95 MiB and `core` for 6.99 MiB. The latter includes
+`FnOnce::call_once` (3.48 MiB across 12,299 instances) and its vtable shims
+(692 KiB across 4,662 instances). The report attributes those cross-crate
+shim families to the trait's defining crate. Earlier reports assigned the
+entire family to the crate of its last receiver. Other large families include
+drop glue (1.01 MiB across 5,718), nullable operations (495 KiB across 1,521)
+and `AnyValue::any_value_eq` (375 KiB across 3,994). The grouping uses named
+symbols and includes padding to the next symbol.
 
 #### x86 machine outlining
 
