@@ -850,10 +850,10 @@ fn custom_refresh_sample_uses_its_visualizer_and_inserts_a_new_friend() {
         );
     }
     assert_eq!(items.items().count(), 10);
-    // A request goes from Idle to Refreshing through a peek, and back (one request each, also
-    // for a visualizer set in markup before the template).
+    // A request goes from Idle to Refreshing and back, as WinUI's RequestRefresh (one change
+    // each, also for a visualizer set in markup before the template).
     use RefreshVisualizerState::*;
-    assert_eq!(*states.borrow(), [Peeking, Refreshing, Idle, Peeking, Refreshing, Idle]);
+    assert_eq!(*states.borrow(), [Refreshing, Idle, Refreshing, Idle]);
     assert_eq!(
         root.get_control::<TextBlock>("CustomRefreshOutput")
             .text()
