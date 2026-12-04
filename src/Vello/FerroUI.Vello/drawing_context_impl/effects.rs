@@ -616,7 +616,7 @@ impl DrawingContextImpl {
             return true;
         }
 
-        // On the WebGL2 context of the canvas: an effect of the library, whose program compiled.
+        // On the WebGL2 context of the canvas: an effect with GLSL stages, whose program compiled.
         #[cfg(feature = "hybrid-webgl")]
         if let Some(gpu) = self.scene().web_gl_gpu() {
             if self.sink_origin == Vec2::ZERO && gpu.prepare_shader(effect) {
@@ -1082,6 +1082,12 @@ impl DrawingContextImpl {
     }
 }
 
+/// The lights the uniform block of the lighting programs holds.
+#[cfg(feature = "hybrid-webgl")]
+fn blocks_max_lights() -> usize {
+    crate::effect_uniforms::MAX_LIGHTS
+}
+
 impl LayerOperation {
     /// The program of the WebGL2 context that draws the operation; `None` for a multiply layer
     /// of factors (drawn on the processor).
@@ -1090,7 +1096,11 @@ impl LayerOperation {
         use crate::web_gl::LayerProgram;
         match self {
             LayerOperation::Matrix { .. } => Some(LayerProgram::ColorMatrix),
-            LayerOperation::LightingMultiply { .. } => Some(LayerProgram::LightMultiply),
+            LayerOperation::LightingMultiply { lighting, .. } => Some(if lighting.lights.len() > blocks_max_lights() {
+                LayerProgram::ManyLightMultiply
+            } else {
+                LayerProgram::LightMultiply
+            }),
             LayerOperation::Convolve(_) => Some(LayerProgram::Convolution),
             LayerOperation::Multiply { .. } => Some(LayerProgram::MultiplyFactors),
         }
@@ -1203,7 +1213,16 @@ impl DrawingContextImpl {
             LayerOperation::LightingMultiply { lighting, scene_to_local } => {
                 // The pass evaluates the lights at the pixels of the area, from its top left.
                 let to_local = *scene_to_local * Affine::translate((f64::from(layer.x), f64::from(layer.y)));
-                (LayerProgram::LightMultiply, blocks::light_multiply(lighting, size, to_local))
+                if lighting.lights.len() > blocks::MAX_LIGHTS {
+                    let lights = blocks::many_light_multiply(lighting, size, to_local);
+                    if !layer.gpu.write_light_rows(&lights.rows) {
+                        crate::web_gl::log_render_failure("the context did not take the lights");
+                        return;
+                    }
+                    (LayerProgram::ManyLightMultiply, Some(lights.head.to_vec()))
+                } else {
+                    (LayerProgram::LightMultiply, blocks::light_multiply(lighting, size, to_local))
+                }
             }
             LayerOperation::Convolve(convolution) => {
                 (LayerProgram::Convolution, Some(blocks::convolution(convolution, size)))
@@ -1223,6 +1242,59 @@ impl DrawingContextImpl {
             Ok(None) => {}
             Err(error) => crate::web_gl::log_render_failure(&error),
         }
+    }
+
+    /// The lights of `lighting` evaluated per pixel on the WebGL2 context into a texture of the
+    /// pool, which the scene paints the area with, one texel per pixel, with the opacity and the
+    /// bitmap blending mode in effect. `false` leaves it to the compositor's light map: a scene
+    /// that is not the canvas's, more lights than the program holds, or a program that did not
+    /// compile.
+    fn draw_lighting_on_web_gl(&mut self, rect: Rect, lighting: &ferroui_base::platform::LightingParameters) -> bool {
+        use crate::effect_uniforms::{self as blocks, LightingOutput};
+        use crate::web_gl::LayerProgram;
+        let Some(gpu) = self.scene().web_gl_gpu() else {
+            return false;
+        };
+        let many = lighting.lights.len() > blocks::MAX_LIGHTS;
+        let program = if many { LayerProgram::ManyLightFill } else { LayerProgram::LightFill };
+        if self.sink_origin != Vec2::ZERO || !gpu.holds_lights(lighting.lights.len()) || !gpu.prepare(program) {
+            return false;
+        }
+        let transform = self.device_transform();
+        let m = transform.as_coeffs();
+        let matrix = ferroui_base::Matrix::new(m[0], m[1], m[2], m[3], m[4], m[5]);
+        let viewport = PixelSize::new(self.scene().width() as i32, self.scene().height() as i32);
+        let Some(region) = ferroui_base::platform::EffectRasterRegion::new(rect, matrix, viewport) else {
+            return true;
+        };
+        let (x0, y0) = (region.origin.x as f64, region.origin.y as f64);
+        let size = (region.size.width as u32, region.size.height as u32);
+        let origin = (x0 as u32, y0 as u32);
+        let uniforms = if many {
+            let lights = blocks::many_lighting(lighting, LightingOutput::Light, origin, transform.inverse());
+            if !gpu.write_light_rows(&lights.rows) {
+                return false;
+            }
+            lights.head.to_vec()
+        } else {
+            blocks::lighting(lighting, LightingOutput::Light, origin, transform.inverse())
+        };
+        let texture = match gpu.layer_texture(program, &[], size, &uniforms) {
+            Ok(Some(texture)) => texture,
+            Ok(None) => return false,
+            Err(error) => {
+                crate::web_gl::log_render_failure(&error);
+                return false;
+            }
+        };
+        // As a bitmap of the light map would be drawn: with the opacity and the blending mode in
+        // effect, one texel per device pixel.
+        let alpha = ((255.0 * self.current_opacity) as u8) as f32 / 255.0;
+        let blend = crate::vello_extensions::to_blend_mode(self.render_options.bitmap_blending_mode);
+        let place = transform.inverse() * Affine::translate((x0, y0));
+        let (path, quality) = (rect_path(rect), peniko::ImageQuality::Low);
+        self.sink().fill_with_web_gl_texture(&path, transform, &texture, size, place, alpha, blend, quality);
+        true
     }
 
     /// Ends a multiply layer on the context: the content rendered, the samples of the factors
@@ -1726,6 +1798,14 @@ impl ferroui_base::platform::IDrawingContextImplWithLayerEffects for DrawingCont
         self.restore();
     }
 
+    /// The renderer's own lighting programs evaluate any number of lights in the GPU modes and on
+    /// WebGL2 (#1158): a draw it cannot make on the device returns `false`, and the compositor's
+    /// light map draws it, as in the CPU mode.
+    #[cfg(any(feature = "hybrid", feature = "gpu", feature = "hybrid-webgl"))]
+    fn evaluates_lighting(&mut self, _lighting: &LightingParameters) -> bool {
+        true
+    }
+
     /// In a GPU mode: the content is recorded into a scene of the device,
     /// and the light multiply pass of `gpu/effect_passes.rs` multiplies it
     /// by the lights it evaluates at each pixel; in the hybrid mode of a web
@@ -1735,23 +1815,34 @@ impl ferroui_base::platform::IDrawingContextImplWithLayerEffects for DrawingCont
     /// (`push_multiply_layer`).
     #[cfg(any(feature = "hybrid", feature = "gpu", feature = "hybrid-webgl"))]
     fn push_lighting_multiply_layer(&mut self, bounds: Rect, lighting: &LightingParameters) -> bool {
-        if lighting.lights.len() > LightingParameters::MAX_LIGHTS {
-            return false;
-        }
         let entered = 'entered: {
             #[cfg(any(feature = "hybrid", feature = "gpu"))]
             if let Some(layer) = self.device_layer(Some(bounds)) {
+                if !crate::gpu::effect_passes::holds_lights(&layer.device, lighting.lights.len()) {
+                    break 'entered None;
+                }
                 break 'entered Some((self.enter_device_scene(&layer), Some(layer), None));
             }
             #[cfg(feature = "hybrid-webgl")]
-            if let Some(layer) = self.web_gl_layer(Some(bounds), crate::web_gl::LayerProgram::LightMultiply) {
-                break 'entered Some((self.enter_web_gl_scene(), None, Some(layer)));
+            {
+                use crate::web_gl::LayerProgram;
+                let many = lighting.lights.len() > crate::effect_uniforms::MAX_LIGHTS;
+                let program = if many { LayerProgram::ManyLightMultiply } else { LayerProgram::LightMultiply };
+                let held = self.scene().web_gl_gpu().is_none_or(|gpu| gpu.holds_lights(lighting.lights.len()));
+                if held {
+                    if let Some(layer) = self.web_gl_layer(Some(bounds), program) {
+                        break 'entered Some((self.enter_web_gl_scene(), None, Some(layer)));
+                    }
+                }
             }
             None
         };
+        let lights = lighting.lights.len() as u64;
         let Some((outer, device, web_gl)) = entered else {
+            crate::perf::count(crate::perf::Phase::LightingLeftToCompositor, lights);
             return false;
         };
+        crate::perf::count(crate::perf::Phase::LightingOnDevice, lights);
         let scene_to_local = self.device_transform().inverse();
         self.color_matrix_stack.push(ColorMatrixFrame {
             outer,
@@ -1873,13 +1964,33 @@ impl ferroui_base::platform::IDrawingContextImplWithLayerEffects for DrawingCont
         }
     }
 
+    /// On the WebGL2 context of the canvas, by the lighting fill program.
+    #[cfg(all(feature = "hybrid-webgl", not(any(feature = "hybrid", feature = "gpu"))))]
+    fn draw_lighting(&mut self, rect: Rect, lighting: &ferroui_base::platform::LightingParameters) -> bool {
+        count_lighting(self.draw_lighting_on_web_gl(rect, lighting), lighting)
+    }
+
     /// In a GPU mode, the lights are evaluated per pixel by a render pass of
     /// the device into a texture the scene paints the area with
-    /// (`gpu/effect_passes.rs`); the CPU mode, WebGL2 and a scene of the CPU
-    /// renderer (inside a layer drawn on the processor) leave it to the
+    /// (`gpu/effect_passes.rs`); on WebGL2 by the same program on the context; the CPU mode and a
+    /// scene of the CPU renderer (inside a layer drawn on the processor) leave it to the
     /// compositor's light map.
     #[cfg(any(feature = "hybrid", feature = "gpu"))]
     fn draw_lighting(&mut self, rect: Rect, lighting: &ferroui_base::platform::LightingParameters) -> bool {
+        let drawn = self.draw_lighting_on_device(rect, lighting);
+        count_lighting(drawn, lighting)
+    }
+}
+
+/// Scene lighting on the device or the WebGL2 context of the canvas, for the counting
+/// [`draw_lighting`](ferroui_base::platform::IDrawingContextImplWithLayerEffects::draw_lighting).
+impl DrawingContextImpl {
+    #[cfg(any(feature = "hybrid", feature = "gpu"))]
+    fn draw_lighting_on_device(&mut self, rect: Rect, lighting: &ferroui_base::platform::LightingParameters) -> bool {
+        #[cfg(feature = "hybrid-webgl")]
+        if self.scene().web_gl_gpu().is_some() {
+            return self.draw_lighting_on_web_gl(rect, lighting);
+        }
         use crate::scene::{VelloSceneBrush, VelloScenePaint, VelloSceneTexture};
         let device = {
             let scene = self.scene();
@@ -1891,7 +2002,7 @@ impl ferroui_base::platform::IDrawingContextImplWithLayerEffects for DrawingCont
                 None => return false,
             }
         };
-        if lighting.lights.len() > ferroui_base::platform::LightingParameters::MAX_LIGHTS {
+        if !crate::gpu::effect_passes::holds_lights(&device, lighting.lights.len()) {
             return false;
         }
         let transform = self.device_transform();
@@ -1927,4 +2038,13 @@ impl ferroui_base::platform::IDrawingContextImplWithLayerEffects for DrawingCont
         self.sink().fill(&rect_path(rect), peniko::Fill::NonZero, transform, &paint, blend_mode, anti_alias);
         true
     }
+}
+
+/// Counts scene lighting a drawing context evaluated, or left to the compositor's light map
+/// (`perf`, #1158), and passes the answer on.
+#[cfg(any(feature = "hybrid", feature = "gpu", feature = "hybrid-webgl"))]
+fn count_lighting(drawn: bool, lighting: &LightingParameters) -> bool {
+    let phase = if drawn { crate::perf::Phase::LightingOnDevice } else { crate::perf::Phase::LightingLeftToCompositor };
+    crate::perf::count(phase, lighting.lights.len() as u64);
+    drawn
 }

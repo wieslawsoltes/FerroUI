@@ -653,9 +653,10 @@ fn a_confined_compositor_keeps_what_renders_on_the_render_thread() {
     root.set_size(Vector::new(200.0, 150.0));
     target.set_size(Size::new(200.0, 150.0));
     MediaContext::instance().immediate_render_requested(&confined.compositor);
-    // Each wait asked the loop for a frame out of turn first, and so did
-    // each of the two batches that followed a tick with nothing to draw
-    // (the render thread of this test ticks all the time).
+    // Each wait asked the loop for a frame out of turn first. A batch that
+    // missed its display frame asks for one more, once, whether it followed
+    // an idle tick or landed inside a tick (the render thread of this test
+    // ticks all the time, so it depends on the timing which of the two batches do).
     let out_of_turn = confined.render_loop.frames_requested_out_of_turn();
     assert!((2..=4).contains(&out_of_turn), "{out_of_turn} frames were requested out of turn");
 
@@ -1701,4 +1702,73 @@ fn a_compositor_that_renders_on_its_own_thread_asks_for_no_frame_out_of_turn() {
     let _visual = compositor.create_container_visual();
     compositor.commit();
     assert_eq!(0, render_loop.frames_requested_out_of_turn());
+}
+
+#[test]
+fn commit_and_render_on_this_thread_is_not_stolen_by_background_render_thread() {
+    let _dispatcher_scope = Dispatcher::unit_test_scope();
+    let (_locator_scope, render_interface) = MockPlatformRenderInterface::install();
+    let render_loop = ManualRenderLoop::background();
+    let compositor = render_thread_compositor(&render_loop, true);
+    let ui_thread = thread::current().id();
+    let render_threads: Arc<Mutex<Vec<ThreadId>>> = Arc::new(Mutex::new(Vec::new()));
+    let threads_for_hook = render_threads.clone();
+    render_interface.log().on_entry("Blit", move || {
+        threads_for_hook.lock().unwrap().push(thread::current().id());
+    });
+
+    // Spin a competing background render thread ticking continuously while the UI thread runs
+    // synchronous commits (mirroring CVDisplayLink vs AppKit updateLayer during macOS live resize).
+    let stop = Arc::new(AtomicBool::new(false));
+    let stop_bg = stop.clone();
+    let loop_bg = render_loop.clone();
+    let bg = thread::spawn(move || {
+        while !stop_bg.load(Ordering::Relaxed) {
+            loop_bg.tick();
+            thread::yield_now();
+        }
+    });
+
+    let (target, root) = shown_target(&compositor);
+    compositor.commit_and_render_on_this_thread();
+    for step in 0..20 {
+        resize_shown_target(&target, &root, 120.0 + step as f64 * 10.0);
+        compositor.commit_and_render_on_this_thread();
+    }
+
+    stop.store(true, Ordering::Relaxed);
+    bg.join().unwrap();
+
+    let recorded = render_threads.lock().unwrap();
+    assert!(
+        recorded.len() >= 21,
+        "expected every synchronous resize commit to blit, got {} blits",
+        recorded.len()
+    );
+    assert!(
+        recorded.iter().all(|id| *id == ui_thread),
+        "a background render thread stole a synchronous commit: {recorded:?} (ui={ui_thread:?})"
+    );
+}
+
+#[test]
+fn clean_redraw_blits_retained_layer_into_non_retained_render_target() {
+    let _dispatcher_scope = Dispatcher::unit_test_scope();
+    let (_locator_scope, render_interface) = MockPlatformRenderInterface::install();
+    let log = render_interface.log().clone();
+    let render_loop = ManualRenderLoop::new();
+    let compositor = render_thread_compositor(&render_loop, true);
+
+    let (target, _root) = shown_target(&compositor);
+    compositor.commit();
+    render_loop.tick();
+    assert_eq!(1, log.count("Blit"), "{:?}", log.entries());
+
+    // Request a repaint without dirtying any visual (e.g. AppKit display/updateLayer requesting
+    // a fresh swapchain drawable): the retained backing layer must still be blitted so the fresh
+    // non-retained drawable is not presented unwritten.
+    log.clear();
+    target.request_redraw();
+    compositor.commit_and_render_on_this_thread();
+    assert_eq!(1, log.count("Blit"), "expected retained layer blit on clean redraw: {:?}", log.entries());
 }
