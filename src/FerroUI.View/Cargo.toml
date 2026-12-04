@@ -30,8 +30,16 @@ required-features = ["desktop"]
 
 [features]
 default = []
-# `launch`, `open_window`: an application on the platform of the operating system with the Fluent theme.
-desktop = ["dep:ferroui-desktop", "dep:ferroui-themes-fluent"]
+# `launch`, `open_window`: an application on the platform of the operating system with the Fluent
+# theme, rendered by Skia.
+desktop = ["desktop-platform", "ferroui-desktop/skia"]
+# The same entry points without a render backend; one of the features below, or `desktop`, adds it.
+desktop-platform = ["dep:ferroui-desktop", "dep:ferroui-themes-fluent"]
+# The entry points rendered by Vello instead of Skia, which is then not linked: its CPU mode, and
+# with `vello-hybrid` and `vello-gpu` its GPU modes (the features of `ferroui-desktop`).
+vello = ["desktop-platform", "ferroui-desktop/vello"]
+vello-hybrid = ["vello", "ferroui-desktop/vello-hybrid"]
+vello-gpu = ["vello", "ferroui-desktop/vello-gpu"]
 # XAML in a component (`load_xaml`, `use_xaml`): the XAML runtime library and its run-time loader.
 xaml = ["dep:ferroui-markup-xaml", "dep:ferroui-markup-xaml-loader", "ferroui-base/type-tables"]
 # The builders of the other crates of controls (`scripts/generate_view_builders.py`, GROUPS).
@@ -50,7 +58,8 @@ ferroui-controls = { workspace = true }
 # The parser of selectors of `style("Button.accent")`.
 ferroui-markup = { workspace = true }
 ferroui-view-macros = { workspace = true }
-ferroui-desktop = { workspace = true, optional = true }
+# Without its default backend, so that `vello` leaves Skia out; `desktop` adds Skia.
+ferroui-desktop = { path = "../FerroUI.Desktop", version = "=0.7.0-preview.1", default-features = false, optional = true }
 ferroui-themes-fluent = { workspace = true, optional = true }
 ferroui-markup-xaml = { workspace = true, optional = true }
 ferroui-markup-xaml-loader = { workspace = true, optional = true, features = ["runtime"] }

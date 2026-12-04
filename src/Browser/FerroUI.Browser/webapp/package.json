@@ -5,7 +5,7 @@
     "build": "node build.js",
     "typecheck": "tsc --noEmit -p tsconfig.json",
     "lint": "eslint --ext .ts modules",
-    "test:pixels": "node tests/software-blit.test.mjs",
+    "test:pixels": "node tests/software-blit.test.mjs && node --test tests/render-target.test.mjs tests/webgl-context.test.mjs",
     "test:media": "node --test tests/media-transfer.test.mjs tests/qr-worker.test.mjs",
     "test:input": "node tests/text-input.test.mjs && node tests/text-input-connection.test.mjs && node tests/input-options.test.mjs && node tests/pointer-position.test.mjs && node --test tests/resize-handler.test.mjs"
   },

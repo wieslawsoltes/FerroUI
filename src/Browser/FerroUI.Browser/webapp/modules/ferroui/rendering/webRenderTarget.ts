@@ -28,9 +28,13 @@ export class WebRenderTarget {
         }
     }
 
+    // Differs from the original, which assigns both sizes on every call. The platform calls this
+    // before every frame, and assigning `width` or `height` resets the canvas even when the value
+    // is the current one: a WebGL drawing buffer is reallocated and a 2D context loses its state.
+    // Only a size that changed is assigned.
     static setSize(target: WebRenderTarget, w: number, h: number) {
-        target.canvas.width = w;
-        target.canvas.height = h;
+        if (target.canvas.width !== w) { target.canvas.width = w; }
+        if (target.canvas.height !== h) { target.canvas.height = h; }
     }
 
     // Not in the original. Called by the thread that draws when it has drawn a frame of `w` by `h`

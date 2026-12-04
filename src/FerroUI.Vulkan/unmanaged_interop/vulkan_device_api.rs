@@ -203,6 +203,12 @@ impl VulkanDeviceApi {
         unsafe { (self.fp.destroy_image)(device, image, ptr::null()) };
     }
 
+    /// The entry points `vkDestroyImage` and `vkFreeMemory`, for a value that releases its image
+    /// on another thread than the one of the context (`VulkanOffscreenImage`).
+    pub(crate) fn destroy_entry_points(&self) -> (vk::PFN_vkDestroyImage, vk::PFN_vkFreeMemory) {
+        (self.fp.destroy_image, self.fp.free_memory)
+    }
+
     /// `vkGetImageMemoryRequirements`.
     pub fn get_image_memory_requirements(&self, device: vk::Device, image: vk::Image) -> vk::MemoryRequirements {
         let mut requirements = vk::MemoryRequirements::default();
@@ -424,6 +430,30 @@ impl VulkanDeviceApi {
             (self.swapchain.acquire_next_image_khr)(device, swapchain, timeout, semaphore, fence, &mut image_index)
         };
         (result, image_index)
+    }
+
+    /// `vkCmdCopyImage`.
+    pub fn cmd_copy_image(
+        &self,
+        command_buffer: vk::CommandBuffer,
+        src_image: vk::Image,
+        src_image_layout: vk::ImageLayout,
+        dst_image: vk::Image,
+        dst_image_layout: vk::ImageLayout,
+        regions: &[vk::ImageCopy],
+    ) {
+        // SAFETY: the pointer and the count are those of the slice.
+        unsafe {
+            (self.fp.cmd_copy_image)(
+                command_buffer,
+                src_image,
+                src_image_layout,
+                dst_image,
+                dst_image_layout,
+                regions.len() as u32,
+                regions.as_ptr(),
+            )
+        };
     }
 
     /// `vkCmdBlitImage`.

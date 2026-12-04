@@ -84,3 +84,7 @@ void qm_end_context(void *surface);
 
 void qm_rectangle(void *surface, const double *rect, double r, double g,
                   double b, double a);
+void qm_rectangle_stroke(void *surface, const double *rect, double thickness,
+                         double r, double g, double b, double a);
+int qm_box_shadow(void *surface, const double *caster, const double *cutout,
+                  double sigma, double r, double g, double b, double a);

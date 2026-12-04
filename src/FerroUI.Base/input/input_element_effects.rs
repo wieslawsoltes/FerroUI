@@ -42,7 +42,7 @@ fn route_effect_input(
     deliver: impl FnOnce(&dyn IEffectInputHandler, &EffectHostContext<'_>),
 ) {
     let Some(host) = sender.downcast_ref::<InputElement>() else { return };
-    let Some(effect) = host.effect_input.borrow().as_ref().map(|attachment| attachment.effect.clone()) else {
+    let Some(effect) = host.effect_input.with(|attachment| attachment.map(|attachment| attachment.effect.clone())) else {
         return;
     };
     let Some(handler) = effect.input_handler() else { return };
@@ -87,12 +87,12 @@ impl InputElement {
     /// upstream): its `Effect` when that is an interactive custom effect class
     /// ([`Effect::construct_interactive`]).
     pub fn interactive_effect(&self) -> Option<Ref<Effect>> {
-        self.effect_input.borrow().as_ref().map(|attachment| attachment.effect.clone())
+        self.effect_input.with(|attachment| attachment.map(|attachment| attachment.effect.clone()))
     }
 
     /// Whether `effect` is the interactive effect attached to the element.
     pub(crate) fn has_effect_input_attached(&self, effect: &Effect) -> bool {
-        self.effect_input.borrow().as_ref().is_some_and(|attachment| std::ptr::eq(&*attachment.effect, effect))
+        self.effect_input.with(|attachment| attachment.is_some_and(|attachment| std::ptr::eq(&*attachment.effect, effect)))
     }
 
     /// Detaches the interactive effect attached to the element, if it is no longer its effect,
@@ -105,7 +105,7 @@ impl InputElement {
             return;
         }
 
-        let old = self.effect_input.borrow_mut().take();
+        let old = self.effect_input.take();
         if let Some(old) = old {
             let effect = old.effect.clone();
             // The handlers are removed before the effect hears of it.

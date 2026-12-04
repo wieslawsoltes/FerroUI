@@ -32,24 +32,33 @@ use std::rc::Rc;
 #[repr(C)]
 pub struct ScrollViewer {
     base: ContentControl,
+    // Not upstream (docs/porting/desktop-performance.md, section 9.107): in a box of its own. In
+    // the element it was 232 bytes, which kept the scroll viewer in a block of 1,280.
+    state: Box<ScrollViewerState>,
+    extent: Cell<Size>,
+    viewport: Cell<Size>,
+    large_change: Cell<Size>,
+    small_change: Cell<Size>,
+    /// The zoom factor of the content (WinUI `ZoomFactor`, not upstream).
+    zoom_factor: Cell<f32>,
+}
+
+/// What a scroll viewer keeps beside the values its scroll bars and its presenter read in every
+/// pass: the values its change notifications compare with, the scroll bars, the logically
+/// scrolling child and the subscriptions (`ScrollViewer::state`).
+struct ScrollViewerState {
     child_subscription: RefCell<Option<Subscription>>,
     /// The logically scrolling child and the subscription to its scroll
     /// invalidated event.
     logical_scrollable: RefCell<Option<(Ref<Control>, Rc<dyn IDisposable>)>>,
-    extent: Cell<Size>,
-    viewport: Cell<Size>,
     old_extent: Cell<Size>,
     old_offset: Cell<Vector>,
     old_maximum: Cell<Vector>,
     old_viewport: Cell<Size>,
-    large_change: Cell<Size>,
-    small_change: Cell<Size>,
     is_expanded: Cell<bool>,
     scroll_bar_expand_subscription: RefCell<Option<Subscription>>,
     horizontal_scroll_bar: RefCell<Option<Ref<ScrollBar>>>,
     vertical_scroll_bar: RefCell<Option<Ref<ScrollBar>>>,
-    /// The zoom factor of the content (WinUI `ZoomFactor`, not upstream).
-    zoom_factor: Cell<f32>,
 }
 
 ferro_class! {
@@ -224,19 +233,19 @@ impl TemplatedControlImpl for ScrollViewer {
     fn on_apply_template(this: &Self, e: &TemplateAppliedEventArgs) {
         Self::parent_on_apply_template(this, e);
 
-        let old_subscription = this.scroll_bar_expand_subscription.borrow_mut().take();
+        let old_subscription = this.state.scroll_bar_expand_subscription.borrow_mut().take();
         if let Some(old_subscription) = old_subscription {
             old_subscription.dispose();
         }
 
         let subscription = this.subscribe_to_scroll_bars(e);
-        *this.scroll_bar_expand_subscription.borrow_mut() = subscription.map(Subscription::new);
+        *this.state.scroll_bar_expand_subscription.borrow_mut() = subscription.map(Subscription::new);
     }
 }
 
 impl ContentControlImpl for ScrollViewer {
     fn register_content_presenter(this: &Self, presenter: &ContentPresenter) -> bool {
-        let old_subscription = this.child_subscription.borrow_mut().take();
+        let old_subscription = this.state.child_subscription.borrow_mut().take();
         if let Some(old_subscription) = old_subscription {
             old_subscription.dispose();
         }
@@ -251,7 +260,7 @@ impl ContentControlImpl for ScrollViewer {
                                 this.child_changed(child);
                             }
                         });
-                *this.child_subscription.borrow_mut() = Some(Subscription::new(subscription));
+                *this.state.child_subscription.borrow_mut() = Some(Subscription::new(subscription));
             }
             return true;
         }
@@ -527,20 +536,22 @@ impl ScrollViewer {
     pub fn construct() -> Self {
         Self {
             base: ContentControl::construct(),
-            child_subscription: RefCell::new(None),
-            logical_scrollable: RefCell::new(None),
+            state: Box::new(ScrollViewerState {
+                child_subscription: RefCell::new(None),
+                logical_scrollable: RefCell::new(None),
+                old_extent: Cell::new(Size::default()),
+                old_offset: Cell::new(Vector::default()),
+                old_maximum: Cell::new(Vector::default()),
+                old_viewport: Cell::new(Size::default()),
+                is_expanded: Cell::new(false),
+                scroll_bar_expand_subscription: RefCell::new(None),
+                horizontal_scroll_bar: RefCell::new(None),
+                vertical_scroll_bar: RefCell::new(None),
+            }),
             extent: Cell::new(Size::default()),
             viewport: Cell::new(Size::default()),
-            old_extent: Cell::new(Size::default()),
-            old_offset: Cell::new(Vector::default()),
-            old_maximum: Cell::new(Vector::default()),
-            old_viewport: Cell::new(Size::default()),
             large_change: Cell::new(Size::default()),
             small_change: Cell::new(Size::new(Self::DEFAULT_SMALL_CHANGE, Self::DEFAULT_SMALL_CHANGE)),
-            is_expanded: Cell::new(false),
-            scroll_bar_expand_subscription: RefCell::new(None),
-            horizontal_scroll_bar: RefCell::new(None),
-            vertical_scroll_bar: RefCell::new(None),
             zoom_factor: Cell::new(1.0),
         }
     }
@@ -552,12 +563,12 @@ impl ScrollViewer {
 
     /// Gets the horizontal scroll bar from the applied template, if any.
     pub(crate) fn horizontal_scroll_bar(&self) -> Option<Ref<ScrollBar>> {
-        self.horizontal_scroll_bar.borrow().clone()
+        self.state.horizontal_scroll_bar.borrow().clone()
     }
 
     /// Gets the vertical scroll bar from the applied template, if any.
     pub(crate) fn vertical_scroll_bar(&self) -> Option<Ref<ScrollBar>> {
-        self.vertical_scroll_bar.borrow().clone()
+        self.state.vertical_scroll_bar.borrow().clone()
     }
 
     /// Occurs when changes are detected to the scroll position, extent, or
@@ -769,11 +780,11 @@ impl ScrollViewer {
 
     /// Gets a value that indicates whether any scrollbar is expanded.
     pub fn is_expanded(&self) -> bool {
-        self.is_expanded.get()
+        self.state.is_expanded.get()
     }
 
     fn set_is_expanded(&self, value: bool) {
-        self.set_and_raise_cell(ScrollBar::is_expanded_property(), &self.is_expanded, value);
+        self.set_and_raise_cell(ScrollBar::is_expanded_property(), &self.state.is_expanded, value);
     }
 
     /// Gets how scroll gesture reacts to the snap points along the
@@ -1135,7 +1146,7 @@ impl ScrollViewer {
     }
 
     fn child_changed(&self, child: Option<Ref<Control>>) {
-        let old = self.logical_scrollable.borrow_mut().take();
+        let old = self.state.logical_scrollable.borrow_mut().take();
         if let Some((_, subscription)) = old {
             subscription.dispose();
         }
@@ -1148,7 +1159,7 @@ impl ScrollViewer {
                         this.calculated_properties_changed();
                     }
                 }));
-                *self.logical_scrollable.borrow_mut() = Some((child.clone(), subscription));
+                *self.state.logical_scrollable.borrow_mut() = Some((child.clone(), subscription));
             }
         }
 
@@ -1157,14 +1168,14 @@ impl ScrollViewer {
 
     fn calculated_properties_changed(&self) {
         let new_maximum = self.scroll_bar_maximum();
-        let old_maximum = self.old_maximum.get();
+        let old_maximum = self.state.old_maximum.get();
         if new_maximum != old_maximum {
             self.raise_direct_property_changed(Self::scroll_bar_maximum_property(), &old_maximum, &new_maximum);
-            self.old_maximum.set(new_maximum);
+            self.state.old_maximum.set(new_maximum);
         }
 
         let logical_scrollable = self
-            .logical_scrollable
+            .state.logical_scrollable
             .borrow()
             .as_ref()
             .map(|(child, _)| child.clone());
@@ -1194,8 +1205,8 @@ impl ScrollViewer {
         let horizontal_scroll_bar = e.name_scope().find_as::<ScrollBar>("PART_HorizontalScrollBar");
         let vertical_scroll_bar = e.name_scope().find_as::<ScrollBar>("PART_VerticalScrollBar");
 
-        *self.horizontal_scroll_bar.borrow_mut() = horizontal_scroll_bar.clone();
-        *self.vertical_scroll_bar.borrow_mut() = vertical_scroll_bar.clone();
+        *self.state.horizontal_scroll_bar.borrow_mut() = horizontal_scroll_bar.clone();
+        *self.state.vertical_scroll_bar.borrow_mut() = vertical_scroll_bar.clone();
 
         let horizontal_expanded = horizontal_scroll_bar.map(|scroll_bar| {
             FerroObjectExtensions::get_observable(fo(&scroll_bar), ScrollBar::is_expanded_property())
@@ -1250,11 +1261,11 @@ impl ScrollViewer {
         let extent = self.extent();
         let offset = self.offset();
         let viewport = self.viewport();
-        let old_extent = self.old_extent.get();
-        let old_viewport = self.old_viewport.get();
+        let old_extent = self.state.old_extent.get();
+        let old_viewport = self.state.old_viewport.get();
 
         let extent_delta = Vector::new(extent.width - old_extent.width, extent.height - old_extent.height);
-        let offset_delta = offset - self.old_offset.get();
+        let offset_delta = offset - self.state.old_offset.get();
         let viewport_delta = Vector::new(
             viewport.width - old_viewport.width,
             viewport.height - old_viewport.height,
@@ -1267,9 +1278,9 @@ impl ScrollViewer {
             let e = ScrollChangedEventArgs::new(extent_delta, offset_delta, viewport_delta);
             self.on_scroll_changed(&e);
 
-            self.old_extent.set(self.extent());
-            self.old_offset.set(self.offset());
-            self.old_viewport.set(self.viewport());
+            self.state.old_extent.set(self.extent());
+            self.state.old_offset.set(self.offset());
+            self.state.old_viewport.set(self.viewport());
         }
     }
 }

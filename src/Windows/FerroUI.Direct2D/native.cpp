@@ -55,8 +55,9 @@ struct DrawCommand {
     double matrix[6],params[4];
     Ptr resource;double shift;
     int textAliased,fillEvenOdd;
+    double shape[6];
 };
-static_assert(sizeof(DrawCommand)==120,"Rust/native draw command layout mismatch");
+static_assert(sizeof(DrawCommand)==168,"Rust/native draw command layout mismatch");
 static void check(HRESULT hr) {
     if (FAILED(hr)) {
         char message[64]; sprintf_s(message, "Windows graphics HRESULT 0x%08lx", hr);
@@ -416,7 +417,6 @@ struct ShapeScratchLease {
 struct Font : Object {
     ComPtr<IDWriteFontFace> face;
     ComPtr<IDWriteFontFile> file;
-    std::shared_ptr<std::vector<uint8_t>> bytes;
     std::wstring family;
     // Font faces (including each variation instance) are immutable. Keep a
     // bounded design-unit cache, shared by runs at every requested em size.
@@ -520,11 +520,14 @@ struct PositionedGlyphRun : Object {
     DWRITE_GLYPH_RUN run() const {return {face.Get(),size,(UINT32)ids.size(),ids.data(),advances.data(),offsets.data(),FALSE,0};}
     bool bounds(Frame& frame,const D2D1_MATRIX_3X2_F& matrix,const D2D1_MATRIX_3X2_F& current,double shift,int alias,D2D1_RECT_F& result) const;
 };
+// Holds font bytes owned by the caller: DirectWrite keeps this object while it reads them.
 class FontBytes final : public IUnknown {
     std::atomic<ULONG> refs{1};
+    void* context;
+    void (*release)(void*);
 public:
-    std::shared_ptr<std::vector<uint8_t>> bytes;
-    explicit FontBytes(std::shared_ptr<std::vector<uint8_t>> b):bytes(std::move(b)) {}
+    FontBytes(void* c,void (*r)(void*)):context(c),release(r) {}
+    ~FontBytes() { release(context); }
     IFACEMETHOD(QueryInterface)(REFIID iid,void** out) override { *out=nullptr;if(iid!=__uuidof(IUnknown))return E_NOINTERFACE;*out=this;AddRef();return S_OK; }
     IFACEMETHOD_(ULONG,AddRef)() override { return ++refs; }
     IFACEMETHOD_(ULONG,Release)() override { auto count=--refs;if(!count)delete this;return count; }
@@ -622,12 +625,12 @@ API Ptr d2_font_family_faces(const char* family) try { std::lock_guard<std::recu
         result+=std::to_string(f->GetWeight())+","+std::to_string(style)+","+std::to_string(f->GetStretch())+"\n";
     } return new Data(result);
 } CATCH_PTR
-API Ptr d2_font_data(const uint8_t* bytes,size_t n) try { std::lock_guard<std::recursive_mutex> nativeGuard(nativeMutex);
-    if(n>UINT32_MAX) return nullptr;
+API Ptr d2_font_data(const uint8_t* bytes,size_t n,void* context,void (*release)(void*)) try { std::lock_guard<std::recursive_mutex> nativeGuard(nativeMutex);
+    // The owner calls `release` when DirectWrite is done with the bytes, or at once on failure.
+    ComPtr<IUnknown> owner;owner.Attach(new FontBytes(context,release));
+    if(!bytes||!n||n>UINT32_MAX) return nullptr;
     auto result=std::make_unique<Font>();
-    result->bytes=std::make_shared<std::vector<uint8_t>>(bytes,bytes+n);
-    ComPtr<IUnknown> owner;owner.Attach(new FontBytes(result->bytes));
-    check(engine().loader->CreateInMemoryFontFileReference(engine().fonts.Get(),result->bytes->data(),(UINT32)n,owner.Get(),&result->file));
+    check(engine().loader->CreateInMemoryFontFileReference(engine().fonts.Get(),bytes,(UINT32)n,owner.Get(),&result->file));
     BOOL supported=FALSE; DWRITE_FONT_FILE_TYPE type; DWRITE_FONT_FACE_TYPE faceType; UINT32 faces=0;
     check(result->file->Analyze(&supported,&type,&faceType,&faces)); if(!supported||!faces) return nullptr;
     auto file=result->file.Get();
@@ -638,7 +641,7 @@ API Ptr d2_font_data(const uint8_t* bytes,size_t n) try { std::lock_guard<std::r
 } CATCH_PTR
 API Ptr d2_font_variations(Ptr p,const uint32_t* tags,const double* values,size_t n) try { std::lock_guard<std::recursive_mutex> nativeGuard(nativeMutex);
     auto original=static_cast<Font*>(p); auto result=std::make_unique<Font>();
-    result->face=original->face; result->bytes=original->bytes; result->file=original->file; result->family=original->family;
+    result->face=original->face; result->file=original->file; result->family=original->family;
     if(n) {
         ComPtr<IDWriteFontFace5> face5; check(original->face.As(&face5));
         ComPtr<IDWriteFontResource> resource; check(face5->GetFontResource(&resource));
@@ -657,6 +660,37 @@ API Ptr d2_font_variations(Ptr p,const uint32_t* tags,const double* values,size_
     }
     return result.release();
 } CATCH_PTR
+// The axes of a variable face: per axis its tag (big-endian, as OpenType writes it), the value of
+// this face, the range, the default and whether the font hides it. Writes at most `capacity` axes
+// and returns how many the face has: 0 for a face without variations, which DirectWrite also gives
+// implicit axis values. Only the axes that vary (those of `fvar`) are reported, as on the other
+// backends: DirectWrite also lists the implicit ones of the face (`ital`, `slnt`) with an empty range.
+API size_t d2_font_axes(Ptr p,uint32_t* tags,double* values,double* mins,double* defaults,double* maxes,uint8_t* hidden,size_t capacity) try { std::lock_guard<std::recursive_mutex> nativeGuard(nativeMutex);
+    auto f=static_cast<Font*>(p); ComPtr<IDWriteFontFace5> face5;
+    if(FAILED(f->face.As(&face5)) || !face5->HasVariations()) return 0;
+    ComPtr<IDWriteFontResource> resource; check(face5->GetFontResource(&resource));
+    UINT32 n=resource->GetFontAxisCount(); if(!n || face5->GetFontAxisValueCount()!=n) return 0;
+    std::vector<DWRITE_FONT_AXIS_VALUE> current(n),defaultValues(n); std::vector<DWRITE_FONT_AXIS_RANGE> ranges(n);
+    check(face5->GetFontAxisValues(current.data(),n));
+    check(resource->GetDefaultFontAxisValues(defaultValues.data(),n));
+    check(resource->GetFontAxisRanges(ranges.data(),n));
+    size_t count=0;
+    for(UINT32 i=0;i<n;++i) {
+        auto attributes=resource->GetFontAxisAttributes(i);
+        if(!(attributes&DWRITE_FONT_AXIS_ATTRIBUTES_VARIABLE)) continue;
+        if(count<capacity) {
+            tags[count]=_byteswap_ulong(ranges[i].axisTag);
+            auto value=std::find_if(current.begin(),current.end(),[&](auto v){return v.axisTag==ranges[i].axisTag;});
+            auto standard=std::find_if(defaultValues.begin(),defaultValues.end(),[&](auto v){return v.axisTag==ranges[i].axisTag;});
+            defaults[count]=standard==defaultValues.end()?ranges[i].minValue:standard->value;
+            values[count]=value==current.end()?defaults[count]:value->value;
+            mins[count]=ranges[i].minValue; maxes[count]=ranges[i].maxValue;
+            hidden[count]=(attributes&DWRITE_FONT_AXIS_ATTRIBUTES_HIDDEN)?1:0;
+        }
+        ++count;
+    }
+    return count;
+} catch(...) { return 0; }
 API Ptr d2_font_table(Ptr p,uint32_t tag) try { std::lock_guard<std::recursive_mutex> nativeGuard(nativeMutex);
     auto f=static_cast<Font*>(p); const void* data=nullptr; UINT32 n=0; void* context=nullptr; BOOL exists=FALSE;
     check(f->face->TryGetFontTable(_byteswap_ulong(tag),&data,&n,&context,&exists));
@@ -690,6 +724,49 @@ public:
     IFACEMETHOD(SetBidiLevel)(UINT32,UINT32,UINT8,UINT8) override { return S_OK; }
     IFACEMETHOD(SetNumberSubstitution)(UINT32,UINT32,IDWriteNumberSubstitution*) override { return S_OK; }
 };
+static bool paragraphBreak(uint16_t ch) { return ch==10||ch==13||ch==0x2028||ch==0x2029; }
+static std::vector<Analysis::Run> scriptRuns(const uint16_t* text,size_t begin,size_t end,
+        const std::wstring& locale,bool rtl) {
+    Analysis analysis((const WCHAR*)text+begin,(UINT32)(end-begin),locale.c_str(),rtl);
+    check(engine().analyzer->AnalyzeScript(&analysis,0,analysis.length,&analysis));
+    std::vector<Analysis::Run> runs;
+    for(auto run:analysis.runs) {
+        run.start+=(UINT32)begin;
+        // Joining does not cross paragraph delimiters, even when script analysis
+        // groups identical scripts across them.
+        UINT32 start=run.start,stop=run.start+run.length;
+        for(UINT32 i=start;i<stop;++i)if(paragraphBreak(text[i])) {
+            if(i>start)runs.push_back({start,i-start,run.script});
+            runs.push_back({i,1,run.script});start=i+1;
+        }
+        if(start<stop)runs.push_back({start,stop-start,run.script});
+    }
+    return runs;
+}
+struct ShapeAnalysis : Object {
+    const uint16_t* text;
+    size_t length;
+    std::wstring locale;
+    bool rtl;
+    std::vector<Analysis::Run> runs;
+    ShapeAnalysis(const uint16_t* text,size_t length,std::wstring locale,bool rtl,
+            std::vector<Analysis::Run> runs):text(text),length(length),locale(std::move(locale)),
+            rtl(rtl),runs(std::move(runs)) {}
+};
+API Ptr d2_analyze_shape_owner(const uint16_t* text,size_t n,const char* language,int rtl) try {
+    std::lock_guard<std::recursive_mutex> nativeGuard(nativeMutex);
+    if(!n||n>UINT32_MAX||std::any_of(text,text+n,paragraphBreak))return nullptr;
+    auto locale=localeName(language);
+    auto runs=scriptRuns(text,0,n,locale,rtl!=0);
+    // Binary lookup requires logical, nonoverlapping runs covering the owner.
+    size_t end=0;
+    for(const auto& run:runs) {
+        if(run.start!=end||!run.length||run.length>n-end)return nullptr;
+        end+=run.length;
+    }
+    if(end!=n)return nullptr;
+    return new ShapeAnalysis(text,n,std::move(locale),rtl!=0,std::move(runs));
+} CATCH_PTR
 API Ptr d2_font_match(Ptr p,const uint16_t* text,size_t n,const char* language) try { std::lock_guard<std::recursive_mutex> nativeGuard(nativeMutex);
     if(!n || n>UINT32_MAX) return nullptr;
     auto locale=localeName(language);
@@ -708,7 +785,7 @@ API Ptr d2_font_match(Ptr p,const uint16_t* text,size_t n,const char* language) 
 } CATCH_PTR
 static int shapeCore(bool optimize,Ptr p,const uint16_t* text,size_t n,size_t start,size_t length,const char* language,
         double size,int rtl,const uint32_t* tags,const int* values,const uint32_t* featureStarts,const uint32_t* featureEnds,
-        size_t features,Ptr info,void(*emit)(Ptr,Glyph)) try { std::lock_guard<std::recursive_mutex> nativeGuard(nativeMutex);
+        size_t features,Ptr ownerAnalysis,Ptr info,void(*emit)(Ptr,Glyph)) try { std::lock_guard<std::recursive_mutex> nativeGuard(nativeMutex);
     NativeTiming timing(10);
     if(n>UINT32_MAX || start>n || length>n-start) return 0;
     if(!length) return 1;
@@ -760,13 +837,17 @@ static int shapeCore(bool optimize,Ptr p,const uint16_t* text,size_t n,size_t st
             return 1;
         }
     }
-    auto paragraphBreak=[](uint16_t ch){return ch==10||ch==13||ch==0x2028||ch==0x2029;};
-    size_t contextStart=start,contextEnd=start+length;
-    while(contextStart&&!paragraphBreak(text[contextStart-1]))--contextStart;
-    while(contextEnd<n&&!paragraphBreak(text[contextEnd]))++contextEnd;
-    Analysis analysis((const WCHAR*)text+contextStart,(UINT32)(contextEnd-contextStart),locale.c_str(),rtl!=0);
+    const auto* cached=static_cast<const ShapeAnalysis*>(ownerAnalysis);
+    if(cached&&(cached->text!=text||cached->length!=n||cached->rtl!=(rtl!=0)||cached->locale!=locale))cached=nullptr;
+    std::vector<Analysis::Run> localRuns;
+    if(!cached) {
+        size_t contextStart=start,contextEnd=start+length;
+        while(contextStart&&!paragraphBreak(text[contextStart-1]))--contextStart;
+        while(contextEnd<n&&!paragraphBreak(text[contextEnd]))++contextEnd;
+        localRuns=scriptRuns(text,contextStart,contextEnd,locale,rtl!=0);
+    }
+    const auto& runs=cached?cached->runs:localRuns;
     auto analyzer=engine().analyzer.Get();
-    check(analyzer->AnalyzeScript(&analysis,0,analysis.length,&analysis));
     struct FeatureRanges {
         std::vector<std::vector<DWRITE_FONT_FEATURE>> data;
         std::vector<DWRITE_TYPOGRAPHIC_FEATURES> descriptions;
@@ -812,19 +893,12 @@ static int shapeCore(bool optimize,Ptr p,const uint16_t* text,size_t n,size_t st
         return ranges;
     };
     auto& result=scratch.result;result.clear();result.reserve(std::min(length,(size_t)256));
-    std::vector<Analysis::Run> runs;
-    for(auto run:analysis.runs) {
-        run.start+=(UINT32)contextStart;
-        // Script analysis can group identical scripts across paragraph delimiters.
-        // Joining does not cross those delimiters, and each paragraph owns its clusters.
-        UINT32 begin=run.start,end=run.start+run.length;
-        for(UINT32 i=begin;i<end;++i)if(paragraphBreak(text[i])) {
-            if(i>begin)runs.push_back({begin,i-begin,run.script});
-            runs.push_back({i,1,run.script});begin=i+1;
-        }
-        if(begin<end)runs.push_back({begin,end-begin,run.script});
-    }
-    for(auto run:runs) {
+    auto first=cached?std::partition_point(runs.begin(),runs.end(),[&](const auto& run) {
+        return run.start+run.length<=start;
+    }):runs.begin();
+    for(auto current=first;current!=runs.end();++current) {
+        const auto& run=*current;
+        if(cached&&run.start>=start+length)break;
         if(run.start>=start+length || run.start+run.length<=start) continue;
         // DirectWrite's cluster map is 16 bit and some implementations reject
         // smaller runs too. Keep the full context where it fits; for long runs,
@@ -901,15 +975,15 @@ static int shapeCore(bool optimize,Ptr p,const uint16_t* text,size_t n,size_t st
 } catch(const std::exception& e) { fprintf(stderr,"DirectWrite: %s\n",e.what()); return 0; }
 API int d2_shape(Ptr p,const uint16_t* text,size_t n,size_t start,size_t length,const char* language,
         double size,int rtl,const uint32_t* tags,const int* values,const uint32_t* featureStarts,const uint32_t* featureEnds,
-        size_t features,Ptr info,void(*emit)(Ptr,Glyph)) {
-    return shapeCore(true,p,text,n,start,length,language,size,rtl,tags,values,featureStarts,featureEnds,features,info,emit);
+        size_t features,Ptr ownerAnalysis,Ptr info,void(*emit)(Ptr,Glyph)) {
+    return shapeCore(true,p,text,n,start,length,language,size,rtl,tags,values,featureStarts,featureEnds,features,ownerAnalysis,info,emit);
 }
 // Independent full-pipeline reference for exact shaping regression tests. It
 // deliberately bypasses both optimization and the shape-result cache.
 API int d2_shape_reference(Ptr p,const uint16_t* text,size_t n,size_t start,size_t length,const char* language,
         double size,int rtl,const uint32_t* tags,const int* values,const uint32_t* featureStarts,const uint32_t* featureEnds,
-        size_t features,Ptr info,void(*emit)(Ptr,Glyph)) {
-    return shapeCore(false,p,text,n,start,length,language,size,rtl,tags,values,featureStarts,featureEnds,features,info,emit);
+        size_t features,Ptr,Ptr info,void(*emit)(Ptr,Glyph)) {
+    return shapeCore(false,p,text,n,start,length,language,size,rtl,tags,values,featureStarts,featureEnds,features,nullptr,info,emit);
 }
 API Ptr d2_path(const Command* commands,size_t n) try { std::lock_guard<std::recursive_mutex> nativeGuard(nativeMutex);
     NativeTiming timing(12);
@@ -1606,13 +1680,8 @@ API void d2_draw_positioned_glyph_run(Ptr p,Ptr glyphs,double shift,int aliased,
 API void d2_glyphs(Ptr p,Ptr font,double size,const uint16_t* ids,const double* positions,size_t n,double r,double g,double b,double a) try {std::lock_guard<std::recursive_mutex> nativeGuard(nativeMutex);
     NativeTiming timing(7);PositionedGlyphRun run(*static_cast<Font*>(font),size,ids,positions,n);drawGlyphs(surface(p).frame(),run,0,r,g,b,a);
 } CATCH_VOID
-static bool fillWithinClip(Path& path,const D2D1_MATRIX_3X2_F& matrix,const D2D1_RECT_F& clip) {
+static bool rectWithinClip(const D2D1_RECT_F& local,const D2D1_MATRIX_3X2_F& matrix,const D2D1_RECT_F& clip) {
     if(matrix._12!=0||matrix._21!=0||matrix._11<=0||matrix._22<=0)return false;
-    if(!path.hasLocalBounds) {
-        if(FAILED(path.geometry->GetBounds(nullptr,&path.localBounds)))return false;
-        path.hasLocalBounds=true;
-    }
-    const auto& local=path.localBounds;
     const double left=(double)local.left*matrix._11,top=(double)local.top*matrix._22;
     const double right=(double)local.right*matrix._11,bottom=(double)local.bottom*matrix._22;
     constexpr double limit=1<<20;
@@ -1621,6 +1690,14 @@ static bool fillWithinClip(Path& path,const D2D1_MATRIX_3X2_F& matrix,const D2D1
     // Keep a full device pixel for coverage and float transform rounding.
     return left+matrix._31>=clip.left+1.&&top+matrix._32>=clip.top+1.&&
         right+matrix._31<=clip.right-1.&&bottom+matrix._32<=clip.bottom-1.;
+}
+static bool fillWithinClip(Path& path,const D2D1_MATRIX_3X2_F& matrix,const D2D1_RECT_F& clip) {
+    if(matrix._12!=0||matrix._21!=0||matrix._11<=0||matrix._22<=0)return false;
+    if(!path.hasLocalBounds) {
+        if(FAILED(path.geometry->GetBounds(nullptr,&path.localBounds)))return false;
+        path.hasLocalBounds=true;
+    }
+    return rectWithinClip(path.localBounds,matrix,clip);
 }
 API void d2_draw_batch(Ptr p,const DrawCommand* commands,size_t count) try {std::lock_guard<std::recursive_mutex> nativeGuard(nativeMutex);
     auto& e=engine();auto& s=surface(p);auto& f=s.frame();auto dc=f.dc.Get();
@@ -1760,6 +1837,42 @@ API void d2_draw_batch(Ptr p,const DrawCommand* commands,size_t count) try {std:
             Clip clip{path.geometry,matrix};
             f.clips.push_back(clip);
             Surface::applyClip(f,clip);
+        }
+        else if(c.kind==5) {
+            flush();
+            auto rect=RectF((float)c.shape[0],(float)c.shape[1],(float)c.shape[2],(float)c.shape[3]);
+            if(pendingClips()&&!rectWithinClip(rect,matrix,clipInterior))applyPendingClips();
+            setActual(matrix);
+            dc->FillRectangle(rect,f.solid(color(c.params[0],c.params[1],c.params[2],c.params[3])));
+            ++statistics[1];
+        }
+        else if(c.kind==6) {
+            flush();
+            auto rect=RectF((float)c.shape[0],(float)c.shape[1],(float)c.shape[2],(float)c.shape[3]);
+            if(pendingClips()&&!rectWithinClip(rect,matrix,clipInterior))applyPendingClips();
+            setActual(matrix);
+            auto rounded=RoundedRect(rect,(float)c.shape[4],(float)c.shape[5]);
+            dc->FillRoundedRectangle(rounded,f.solid(color(c.params[0],c.params[1],c.params[2],c.params[3])));
+            ++statistics[1];
+        }
+        else if(c.kind==7) {
+            flush();
+            float cx=(float)c.shape[0],cy=(float)c.shape[1],rx=(float)c.shape[2],ry=(float)c.shape[3];
+            auto bounds=RectF(cx-rx,cy-ry,cx+rx,cy+ry);
+            if(pendingClips()&&!rectWithinClip(bounds,matrix,clipInterior))applyPendingClips();
+            setActual(matrix);
+            dc->FillEllipse(Ellipse(Point2F(cx,cy),rx,ry),f.solid(color(c.params[0],c.params[1],c.params[2],c.params[3])));
+            ++statistics[1];
+        }
+        else if(c.kind==8) {
+            flush();
+            float x0=(float)c.shape[0],y0=(float)c.shape[1],x1=(float)c.shape[2],y1=(float)c.shape[3],w=(float)c.shape[4];
+            float pad=w*0.5f+1.f;
+            auto bounds=RectF(std::min(x0,x1)-pad,std::min(y0,y1)-pad,std::max(x0,x1)+pad,std::max(y0,y1)+pad);
+            if(pendingClips()&&!rectWithinClip(bounds,matrix,clipInterior))applyPendingClips();
+            setActual(matrix);
+            dc->DrawLine(Point2F(x0,y0),Point2F(x1,y1),f.solid(color(c.params[0],c.params[1],c.params[2],c.params[3])),w,nullptr);
+            ++statistics[1];
         }
         else throw std::runtime_error("Invalid native drawing command");
     }

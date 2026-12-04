@@ -19,7 +19,7 @@ use crate::{
     FerroObjectImplExt, FerroProperty, FerroPropertyChangedEventArgs, Nullable, PropertyChangeHandler, Ref,
     StyledProperty, StyledPropertyOptions, TypeInfo, WeakRef,
 };
-use std::cell::{Cell, OnceCell, RefCell};
+use std::cell::{Cell, OnceCell};
 use std::rc::Rc;
 
 /// Extends an [`Animatable`] with the following features:
@@ -31,8 +31,9 @@ use std::rc::Rc;
 #[repr(C)]
 pub struct StyledElement {
     base: Animatable,
-    init_count: Cell<u32>,
-    name: OptionCell<Box<str>>,
+    /// The name, in a box of one word (section 9.107): a boxed `str` was two words of every
+    /// element, and most elements have no name.
+    name: OptionCell<Box<String>>,
     classes: OnceCell<Classes>,
     // Not upstream (docs/porting/desktop-performance.md, section 9.67): the root, the parent and
     // the templated parent are read by upgrading and written whole, so they are cells without
@@ -40,45 +41,44 @@ pub struct StyledElement {
     logical_root: OptionCell<WeakRef<StyledElement>>,
     logical_children: OnceCell<FerroList<Ref<StyledElement>>>,
     parent: OptionCell<WeakRef<StyledElement>>,
-    resources: OptionCell<Ref<ResourceDictionary>>,
-    styles: OnceCell<Ref<Styles>>,
+    templated_parent: OptionCell<WeakRef<FerroObject>>,
+    /// The control theme found for the element whose `Theme` property is not set, once
+    /// `implicit_theme_known` says it was looked up (`None` then: the lookup found none). Not
+    /// upstream (section 9.107): a cell without a borrow flag and a flag beside the other small
+    /// fields, where a `RefCell` of a three-state enum was 32 bytes.
+    implicit_theme: OptionCell<Ref<ControlTheme>>,
+    // Not upstream (docs/porting/desktop-performance.md, sections 9.67 and 9.107): what few
+    // elements have (the events few have a handler for, a resource dictionary, styles), made
+    // with the first of it. The two lists below it are subscribed to by every dynamic resource
+    // and stay in the element.
+    rare: OnceCell<Box<RareState>>,
+    resources_changed: HandlerList<dyn Fn(&ResourcesChangedEventArgs)>,
+    actual_theme_variant_changed: HandlerList<dyn Fn()>,
+    // The small fields, together (section 9.107): between the words they took 32 bytes.
+    init_count: Cell<u32>,
+    last_resources_changed_event_args: Cell<ResourcesChangedEventArgs>,
     styles_applied: Cell<bool>,
     theme_applied: Cell<bool>,
     templated_parent_theme_applied: Cell<bool>,
-    templated_parent: OptionCell<WeakRef<FerroObject>>,
     data_context_updating: Cell<bool>,
-    implicit_theme: RefCell<ImplicitTheme>,
-    last_resources_changed_event_args: Cell<ResourcesChangedEventArgs>,
+    implicit_theme_known: Cell<bool>,
     is_initialized: Cell<bool>,
     /// True when this element has been removed from a logical children
     /// collection and not added back since. Avoids a costly quadratic
     /// `contains` check when attaching to the logical tree.
     removed_from_logical_parent: Cell<bool>,
-    // Not upstream (docs/porting/desktop-performance.md, section 9.67): the events few elements
-    // have a handler for, made with the first handler. The two below them are subscribed to
-    // by every dynamic resource and stay in the element.
-    rare_events: OnceCell<Box<RareEvents>>,
-    resources_changed: HandlerList<dyn Fn(&ResourcesChangedEventArgs)>,
-    actual_theme_variant_changed: HandlerList<dyn Fn()>,
 }
 
-/// The events of a styled element that few elements have a handler for
-/// (`StyledElement::rare_events`).
+/// What few styled elements have (`StyledElement::rare`): the events few elements have a
+/// handler for, the resource dictionary and the styles of the element.
 #[derive(Default)]
-struct RareEvents {
+struct RareState {
     attached_to_logical_tree: HandlerList<dyn Fn(&LogicalTreeAttachmentEventArgs)>,
     detached_from_logical_tree: HandlerList<dyn Fn(&LogicalTreeAttachmentEventArgs)>,
     data_context_changed: HandlerList<dyn Fn()>,
     initialized: HandlerList<dyn Fn()>,
-}
-
-/// The control theme found for an element whose `Theme` property is not set.
-enum ImplicitTheme {
-    /// The theme has not been looked up yet.
-    Unknown,
-    /// The lookup found no theme.
-    Invalid,
-    Theme(Ref<ControlTheme>),
+    resources: OptionCell<Ref<ResourceDictionary>>,
+    styles: OnceCell<Ref<Styles>>,
 }
 
 ferro_class! {
@@ -226,7 +226,7 @@ impl StyledElementImpl for StyledElement {
     fn on_detached_from_logical_tree(_this: &Self, _e: &LogicalTreeAttachmentEventArgs) {}
 
     fn on_data_context_changed(this: &Self) {
-        if let Some(events) = this.rare_events.get().filter(|events| !events.data_context_changed.is_empty()) {
+        if let Some(events) = this.rare.get().filter(|events| !events.data_context_changed.is_empty()) {
             for (_, handler) in events.data_context_changed.snapshot().iter() {
                 handler();
             }
@@ -370,26 +370,25 @@ impl StyledElement {
     pub fn construct() -> Self {
         Self {
             base: Animatable::construct(),
-            init_count: Cell::new(0),
             name: OptionCell::new(),
             classes: OnceCell::new(),
             logical_root: OptionCell::new(),
             logical_children: OnceCell::new(),
             parent: OptionCell::new(),
-            resources: OptionCell::new(),
-            styles: OnceCell::new(),
+            templated_parent: OptionCell::new(),
+            implicit_theme: OptionCell::new(),
+            rare: OnceCell::new(),
+            resources_changed: HandlerList::new(),
+            actual_theme_variant_changed: HandlerList::new(),
+            init_count: Cell::new(0),
+            last_resources_changed_event_args: Cell::new(ResourcesChangedEventArgs::default()),
             styles_applied: Cell::new(false),
             theme_applied: Cell::new(false),
             templated_parent_theme_applied: Cell::new(false),
-            templated_parent: OptionCell::new(),
             data_context_updating: Cell::new(false),
-            implicit_theme: RefCell::new(ImplicitTheme::Unknown),
-            last_resources_changed_event_args: Cell::new(ResourcesChangedEventArgs::default()),
+            implicit_theme_known: Cell::new(false),
             is_initialized: Cell::new(false),
             removed_from_logical_parent: Cell::new(false),
-            rare_events: OnceCell::new(),
-            resources_changed: HandlerList::new(),
-            actual_theme_variant_changed: HandlerList::new(),
         }
     }
 
@@ -399,15 +398,16 @@ impl StyledElement {
 
     // --- events -----------------------------------------------------------
 
-    /// The events few elements have a handler for, made when one is added.
-    fn rare_events(&self) -> &RareEvents {
-        self.rare_events.get_or_init(Default::default)
+    /// What few elements have, made with the first of it.
+    fn rare(&self) -> &RareState {
+        self.rare.get_or_init(Default::default)
     }
 
-    /// Whether the element keeps the events few elements have a handler for.
+    /// Whether the element keeps what few elements have (an event handler of those events, a
+    /// resource dictionary, styles).
     #[cfg(test)]
     pub(crate) fn has_rare_events(&self) -> bool {
-        self.rare_events.get().is_some()
+        self.rare.get().is_some()
     }
 
     /// Raised when the styled element is attached to a rooted logical tree.
@@ -415,11 +415,11 @@ impl StyledElement {
         &self,
         handler: impl Fn(&LogicalTreeAttachmentEventArgs) + 'static,
     ) -> Subscription {
-        let token = self.rare_events().attached_to_logical_tree.add(Rc::new(handler));
+        let token = self.rare().attached_to_logical_tree.add(Rc::new(handler));
         let weak = self.to_ref().downgrade();
         Subscription::new(Disposable::create(move || {
             if let Some(this) = weak.upgrade() {
-                this.rare_events().attached_to_logical_tree.remove(token);
+                this.rare().attached_to_logical_tree.remove(token);
             }
         }))
     }
@@ -429,33 +429,33 @@ impl StyledElement {
         &self,
         handler: impl Fn(&LogicalTreeAttachmentEventArgs) + 'static,
     ) -> Subscription {
-        let token = self.rare_events().detached_from_logical_tree.add(Rc::new(handler));
+        let token = self.rare().detached_from_logical_tree.add(Rc::new(handler));
         let weak = self.to_ref().downgrade();
         Subscription::new(Disposable::create(move || {
             if let Some(this) = weak.upgrade() {
-                this.rare_events().detached_from_logical_tree.remove(token);
+                this.rare().detached_from_logical_tree.remove(token);
             }
         }))
     }
 
     /// Occurs when the data context property changes.
     pub fn data_context_changed(&self, handler: impl Fn() + 'static) -> Subscription {
-        let token = self.rare_events().data_context_changed.add(Rc::new(handler));
+        let token = self.rare().data_context_changed.add(Rc::new(handler));
         let weak = self.to_ref().downgrade();
         Subscription::new(Disposable::create(move || {
             if let Some(this) = weak.upgrade() {
-                this.rare_events().data_context_changed.remove(token);
+                this.rare().data_context_changed.remove(token);
             }
         }))
     }
 
     /// Occurs when the styled element has finished initialization.
     pub fn initialized(&self, handler: impl Fn() + 'static) -> Subscription {
-        let token = self.rare_events().initialized.add(Rc::new(handler));
+        let token = self.rare().initialized.add(Rc::new(handler));
         let weak = self.to_ref().downgrade();
         Subscription::new(Disposable::create(move || {
             if let Some(this) = weak.upgrade() {
-                this.rare_events().initialized.remove(token);
+                this.rare().initialized.remove(token);
             }
         }))
     }
@@ -537,19 +537,19 @@ impl StyledElement {
     /// An element's name is used to uniquely identify it within its name
     /// scope. Once the element has been styled its name may not be changed.
     pub fn name(&self) -> Option<String> {
-        self.name.with(|name| name.map(|name| String::from(&**name)))
+        self.name.with(|name| name.map(|name| String::clone(name)))
     }
 
     /// Whether the name of the styled element is `name`, without a copy of the name (the name
     /// selectors of styles test it for every element they are evaluated on).
     #[inline]
     pub fn has_name(&self, name: &str) -> bool {
-        self.name.with(|own| own.is_some_and(|own| **own == *name))
+        self.name.with(|own| own.is_some_and(|own| own.as_str() == name))
     }
 
     pub fn set_name(&self, value: Option<String>) {
         assert!(!self.styles_applied.get(), "Cannot set Name : styled element already styled.");
-        self.name.set(value.map(String::into_boxed_str));
+        self.name.set(value.map(Box::new));
     }
 
     /// The styled element's classes.
@@ -606,12 +606,12 @@ impl StyledElement {
     /// Styles for the entire application are added to the application's
     /// styles collection.
     pub fn styles(&self) -> Ref<Styles> {
-        self.styles.get_or_init(|| Styles::with_owner(self.to_ref())).clone()
+        self.rare().styles.get_or_init(|| Styles::with_owner(self.to_ref())).clone()
     }
 
     /// Whether the styles collection of the element has been created.
     pub fn is_styles_initialized(&self) -> bool {
-        self.styles.get().is_some()
+        self.rare.get().is_some_and(|rare| rare.styles.get().is_some())
     }
 
     /// The type by which the element is styled.
@@ -621,27 +621,27 @@ impl StyledElement {
 
     /// The styled element's resource dictionary.
     pub fn resources(&self) -> Ref<ResourceDictionary> {
-        if let Some(resources) = self.resources.get() {
+        if let Some(resources) = self.resources_if_created() {
             return resources;
         }
         let resources = ResourceDictionary::with_owner(self.to_ref());
-        self.resources.set(Some(resources.clone()));
+        self.rare().resources.set(Some(resources.clone()));
         resources
     }
 
     /// The resource dictionary of the element if it has been created; unlike `resources`, this
     /// does not create one.
     pub fn resources_if_created(&self) -> Option<Ref<ResourceDictionary>> {
-        self.resources.get()
+        self.rare.get().and_then(|rare| rare.resources.get())
     }
 
     pub fn set_resources(&self, value: Ref<ResourceDictionary>) {
         let this = ResourceHostRef::Element(self.to_ref());
-        let old = self.resources.take();
+        let old = self.rare().resources.take();
         if let Some(old) = old {
             old.remove_owner(&this);
         }
-        self.resources.set(Some(value.clone()));
+        self.rare().resources.set(Some(value.clone()));
         value.add_owner(&this);
     }
 
@@ -666,20 +666,21 @@ impl StyledElement {
 
     /// Whether the element or its styles have resources.
     pub fn has_resources(&self) -> bool {
-        self.resources.with(|r| r.is_some_and(|r| r.has_resources()))
-            || self.styles.get().is_some_and(|s| s.has_resources())
+        let Some(rare) = self.rare.get() else { return false };
+        rare.resources.with(|r| r.is_some_and(|r| r.has_resources()))
+            || rare.styles.get().is_some_and(|s| s.has_resources())
     }
 
     /// Tries to find a resource within the element: in its resource
     /// dictionary, then in its styles.
     pub fn try_get_resource(&self, key: &ResourceKey, theme: Option<&ThemeVariant>) -> Option<ResourceValue> {
-        let resources = self.resources.get();
-        if let Some(resources) = resources {
+        let rare = self.rare.get()?;
+        if let Some(resources) = rare.resources.get() {
             if let Some(value) = resources.try_get_resource(key, theme) {
                 return Some(value);
             }
         }
-        match self.styles.get() {
+        match rare.styles.get() {
             Some(styles) => styles.try_get_resource(key, theme),
             None => None,
         }
@@ -761,6 +762,18 @@ impl StyledElement {
 
     // --- initialization and styling ---------------------------------------
 
+    /// Updates native style frames in one reevaluation scope.
+    ///
+    /// Reusable controls can replace a contributing theme without exposing an
+    /// intermediate fallback value. Scopes nest, return the closure's result,
+    /// and end during unwinding. Explicit local writes and coercion retain
+    /// their usual immediate behavior; this is not a notification suspension.
+    pub fn with_styling_update<T>(&self, update: impl FnOnce() -> T) -> T {
+        self.values().begin_styling();
+        let _end_styling = EndStyling(self);
+        update()
+    }
+
     /// Applies styling to the control if the control is initialized and
     /// styling is not already applied.
     ///
@@ -821,7 +834,7 @@ impl StyledElement {
         if self.init_count.get() == 0 && !self.is_initialized.get() {
             self.is_initialized.set(true);
             self.on_initialized();
-            if let Some(events) = self.rare_events.get().filter(|events| !events.initialized.is_empty()) {
+            if let Some(events) = self.rare.get().filter(|events| !events.initialized.is_empty()) {
                 for (_, handler) in events.initialized.snapshot().iter() {
                     handler();
                 }
@@ -947,7 +960,7 @@ impl StyledElement {
             // One notification for the subtree, numbered when it was attached.
             self.notify_resources_changed(e.resources_changed(), false);
             self.on_attached_to_logical_tree(e);
-            if let Some(events) = self.rare_events.get().filter(|events| !events.attached_to_logical_tree.is_empty()) {
+            if let Some(events) = self.rare.get().filter(|events| !events.attached_to_logical_tree.is_empty()) {
                 for (_, handler) in events.attached_to_logical_tree.snapshot().iter() {
                     handler(e);
                 }
@@ -972,7 +985,7 @@ impl StyledElement {
             self.logical_root.set(None);
             self.invalidate_styles(false);
             self.on_detached_from_logical_tree(e);
-            if let Some(events) = self.rare_events.get().filter(|events| !events.detached_from_logical_tree.is_empty())
+            if let Some(events) = self.rare.get().filter(|events| !events.detached_from_logical_tree.is_empty())
             {
                 for (_, handler) in events.detached_from_logical_tree.snapshot().iter() {
                     handler(e);
@@ -1020,23 +1033,18 @@ impl StyledElement {
 
         // If the Theme property is not set, try to find a ControlTheme
         // resource with our StyleKey.
-        if matches!(*self.implicit_theme.borrow(), ImplicitTheme::Unknown) {
+        if !self.implicit_theme_known.get() {
             crate::perf_count!(ImplicitThemeLookups);
             let key = ResourceKey::Type(self.style_key());
             let found = self.try_find_resource(&key, None).flatten().and_then(|value| {
                 let value: &dyn AnyValue = &*value;
                 value.downcast_ref::<Ref<ControlTheme>>().cloned()
             });
-            *self.implicit_theme.borrow_mut() = match found {
-                Some(theme) => ImplicitTheme::Theme(theme),
-                None => ImplicitTheme::Invalid,
-            };
+            self.implicit_theme.set(found);
+            self.implicit_theme_known.set(true);
         }
 
-        match &*self.implicit_theme.borrow() {
-            ImplicitTheme::Theme(theme) => Some(theme.clone()),
-            _ => None,
-        }
+        self.implicit_theme.get()
     }
 
     fn apply_control_theme(&self) -> Result<(), DuplicateSetterError> {
@@ -1068,7 +1076,12 @@ impl StyledElement {
             self.apply_control_theme_core(&based_on, type_)?;
         }
 
-        theme.try_attach_checked(self, type_)?;
+        // The setters of a theme are for the control it is applied to. An element of its template
+        // takes the nested styles only: when the target type is a base class of that element,
+        // the setters (a `Template` above all) would replace the element's own theme.
+        if type_ == FrameType::Theme {
+            theme.try_attach_checked(self, type_)?;
+        }
 
         if theme.has_children() {
             match theme.candidates(self) {
@@ -1194,10 +1207,8 @@ impl StyledElement {
         }
 
         // Refetch the implicit theme.
-        let old_implicit_theme = match self.implicit_theme.replace(ImplicitTheme::Unknown) {
-            ImplicitTheme::Theme(theme) => Some(theme),
-            _ => None,
-        };
+        let old_implicit_theme = self.implicit_theme.take();
+        self.implicit_theme_known.set(false);
         let new_implicit_theme = self.get_effective_theme();
 
         // If the implicit theme has changed, detach the existing theme.

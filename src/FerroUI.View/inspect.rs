@@ -236,7 +236,7 @@ fn inspector_view() -> Element {
 }
 
 /// Opens the inspector in a window of its own.
-#[cfg(feature = "desktop")]
+#[cfg(feature = "desktop-platform")]
 pub fn open_inspector() -> ferroui_base::Ref<ferroui_controls::Window> {
     use crate::prelude::*;
     open_window(|| window().title("Components").width(960.0).height(640.0).child(inspector()).into_element())
@@ -244,7 +244,7 @@ pub fn open_inspector() -> ferroui_base::Ref<ferroui_controls::Window> {
 
 /// Opens the inspector on Shift+F12 in `window` (`launch` does it in debug
 /// builds).
-#[cfg(feature = "desktop")]
+#[cfg(feature = "desktop-platform")]
 pub fn attach_inspector(window: &ferroui_base::Ref<ferroui_controls::Window>) {
     use ferroui_base::input::{InputElement, Key as KeyCode, KeyModifiers};
     window.add_handler(InputElement::key_down_event(), |_, e| {

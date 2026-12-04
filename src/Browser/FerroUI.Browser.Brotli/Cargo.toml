@@ -1,0 +1,18 @@
+[package]
+name = "ferroui-browser-brotli"
+description = "The brotli decoder of browser sites packaged with brotli: a small WebAssembly module with a streaming interface, built from brotli-decompressor"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+publish = false
+
+# Built for wasm32-unknown-unknown by scripts/browser/brotli-decoder.mjs (cdylib: the module the page
+# instantiates, with the exports of lib.rs and no imports); the rlib is for the tests on the host.
+[lib]
+path = "lib.rs"
+crate-type = ["cdylib", "rlib"]
+
+[dependencies]
+brotli-decompressor.workspace = true

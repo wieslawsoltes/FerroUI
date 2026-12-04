@@ -38,6 +38,8 @@ url = { workspace = true }
 # `tests/FerroUI.FrameBenchmarks.Android` and `tests/FerroUI.FrameBenchmarks.iOS`.
 [target.'cfg(not(any(target_os = "android", target_os = "ios")))'.dependencies]
 ferroui-desktop = { path = "../../src/FerroUI.Desktop", default-features = false }
+# The ProGPU render backend (the feature `progpu`).
+ferroui-progpu = { workspace = true, optional = true }
 
 [dev-dependencies]
 ferroui-base = { workspace = true, features = ["testing"] }
@@ -48,6 +50,17 @@ ferroui-harfbuzz = { workspace = true }
 [target.'cfg(target_os = "macos")'.dependencies]
 ferroui-native = { workspace = true, optional = true }
 
+# The Metal surface of the frames test (`GATE_SURFACE=metal`).
+[target.'cfg(target_os = "macos")'.dev-dependencies]
+ferroui-metal = { workspace = true, features = ["offscreen"] }
+
+# `FRAMES_RENDERING` (`program.rs`) picks the rendering mode of the window on these platforms.
+[target.'cfg(target_os = "linux")'.dependencies]
+ferroui-x11 = { workspace = true }
+
+[target.'cfg(windows)'.dependencies]
+ferroui-win32 = { workspace = true }
+
 [features]
 default = ["skia"]
 skia = ["ferroui-desktop/skia"]
@@ -55,3 +68,7 @@ quartz = ["ferroui-desktop/quartz", "dep:ferroui-native"]
 quartz-metal = ["quartz", "ferroui-desktop/quartz-metal"]
 # The framework's work counters: `--features counters` prints them per frame.
 counters = ["ferroui-base/perf-counters"]
+# The ProGPU render backend beside the backend of the build: `FERROUI_RENDERER=progpu` then draws
+# the frames test and the window program with it (`scripts/perf/gate.py --backend progpu`). It
+# builds the native engine of the backend, which needs CMake and a C++ toolchain.
+progpu = ["dep:ferroui-progpu"]

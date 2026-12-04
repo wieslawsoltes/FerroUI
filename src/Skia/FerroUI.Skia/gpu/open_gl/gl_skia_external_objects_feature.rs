@@ -618,7 +618,7 @@ impl IPlatformRenderInterfaceImportedObject for GlSkiaImportedImage {
             ImportedImageSource::Shared(image) => {
                 shared_texture(image).dispose_with(&*self.gl_context)
             }
-            ImportedImageSource::Frame { .. } | ImportedImageSource::ExternalFrame(..) => {} // The frame lease owns storage.
+            ImportedImageSource::Frame { .. } => {} // The frame lease owns storage.
             ImportedImageSource::Transferred(_) => {} // The bitmap is a copy; the upload's texture is gone.
         }
     }
@@ -782,8 +782,11 @@ impl IPlatformRenderInterfaceImportedImage for GlSkiaImportedImage {
             .frame_context_id()
             .ok_or(FrameError::MissingSynchronization)?;
         frame.counters().gpu_import();
-        Ok(Arc::new(crate::leased_gpu_bitmap::LeasedGpuBitmap::new(
-            image, frame, context,
+        Ok(Arc::new(crate::leased_gpu_bitmap::LeasedGpuBitmap::with_gl_texture(
+            image,
+            frame,
+            context,
+            *texture_id,
         )))
     }
     /// # Panics

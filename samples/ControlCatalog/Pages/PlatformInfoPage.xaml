@@ -11,6 +11,7 @@
              x:DataType="viewModels:PlatformInformationViewModel">
   <StackPanel Spacing="20">
     <TextBlock Text="{Binding PlatformInfo}" />
+    <TextBlock Text="{Binding RendererInfo}" IsVisible="{Binding HasRendererInfo}" />
 
     <StackPanel TextElement.Foreground="White">
       <StackPanel Orientation="Horizontal">

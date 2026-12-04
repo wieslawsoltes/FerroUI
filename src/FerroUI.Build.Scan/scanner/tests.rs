@@ -1633,6 +1633,33 @@ fn source_references_are_the_names_and_strings_of_the_code() {
     }
 }
 
+/// The typed keys of a theme are read exactly: what follows `keys::`, and no other name.
+#[test]
+fn source_references_read_the_typed_keys_of_a_theme() {
+    let scan = scan_crate(&ScanOptions::new("creates", creates_directory().join("lib.rs")).with_source_references(true));
+    let references = &scan.references;
+    for name in ["PathKey", "MacroKey", "ImportedKey", "RenamedKey"] {
+        assert!(references.key_names.contains(name), "{name}: {:?}", references.key_names);
+    }
+    assert!(!references.key_names.contains("UnrelatedName"), "{:?}", references.key_names);
+    assert!(!references.names_may_be_keys);
+}
+
+/// A `keys` module imported so that its names cannot be told: every name may be a key.
+#[test]
+fn a_glob_or_a_renamed_keys_module_makes_every_name_a_possible_key() {
+    for source in ["use theme::keys::*;", "use theme::keys as k;", "use theme::{keys as k, Other};"] {
+        let mut references = SourceReferences::default();
+        let item: syn::ItemUse = syn::parse_str(source).unwrap();
+        references.add_use_tree(&item.tree, false);
+        assert!(references.names_may_be_keys, "{source}");
+    }
+    let mut references = SourceReferences::default();
+    let item: syn::ItemUse = syn::parse_str("use theme::{keys, other::*};").unwrap();
+    references.add_use_tree(&item.tree, false);
+    assert!(!references.names_may_be_keys, "a glob of another module");
+}
+
 /// Media controls must resolve under the same public namespaces in compiled
 /// markup as they do after runtime register_types().
 #[test]
@@ -1650,4 +1677,55 @@ fn media_controls_publish_their_public_xaml_namespaces() {
         }
         assert!(scan.model.namespaces.iter().any(|(module, name)| module == crate_name && name == namespace));
     }
+}
+
+#[test]
+fn static_events_retain_their_flag_call_arity_and_model_round_trip() {
+    let path = fixture_directory().with_file_name("static_events").join("lib.rs");
+    let scan = scan_crate(&ScanOptions::new("static_events_fixture", path));
+    assert!(!scan.diagnostics.iter().any(|d| d.severity == Severity::Error), "{:?}", scan.diagnostics);
+    let events = &scan.model.types.iter().find(|t| t.name == "Events").unwrap().events;
+    assert_eq!(events.iter().map(|e| (e.name.as_str(), e.is_static, e.fallible)).collect::<Vec<_>>(), [("Changed", true, false), ("Failed", true, true), ("Instance", false, false)]);
+    assert!(matches!(&events[0].call, Some(CallForm::Path(path)) if path.ends_with("::subscribe")), "{:?} / {:?}", events[0], scan.functions);
+    assert!(matches!(&events[2].call, Some(CallForm::Path(path)) if path.ends_with("::instance")));
+    assert_eq!(AssemblyModel::parse(&scan.model.to_json()).unwrap(), scan.model);
+}
+
+#[test]
+fn paired_events_retain_nullable_accessors_call_arity_and_json() {
+    let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/fixtures/paired_events/lib.rs");
+    let result = scan_crate(&ScanOptions::new("paired_events", root));
+    assert!(result.diagnostics.is_empty(), "{:?}", result.diagnostics);
+    let static_ = result.model.types.iter().find(|t| t.name == "Events").unwrap();
+    let event = &static_.events[0];
+    assert!(event.is_static && event.event_handler_nullable);
+    assert!(!event.fallible);
+    let remove=event.event_remove.as_ref().unwrap();assert!(remove.fallible);
+    assert!(matches!(event.call,Some(CallForm::Path(_))));
+    assert!(matches!(remove.call,Some(CallForm::Path(_))));
+    let instance=result.model.types.iter().find(|t|t.name=="Instance").unwrap();
+    assert!(!instance.events[0].is_static);
+    assert!(matches!(instance.events[0].event_remove.as_ref().unwrap().call,Some(CallForm::Path(_))));
+    let json=result.model.to_json();
+    assert!(json.contains("event_remove") && json.contains("event_handler_nullable"));
+    assert_eq!(AssemblyModel::parse(&json).unwrap(),result.model);
+}
+
+#[test]
+fn editor_publishes_named_syntax_highlighting_in_its_xaml_namespace() {
+    let source = Path::new(env!("CARGO_MANIFEST_DIR")).parent().unwrap();
+    let scan = scan_crate(&ScanOptions::new("ferroui_edit", source.join("FerroUI.Edit/lib.rs")));
+    let editor = scan.model.types.iter()
+        .find(|ty| ty.full_name() == "FerroUI.Edit.TextEditor")
+        .unwrap();
+    assert!(editor.registered.iter()
+        .any(|property| property.name.as_deref() == Some("SyntaxHighlighting")));
+    let syntax = scan.model.types.iter()
+        .find(|ty| ty.full_name() == "FerroUI.Edit.SyntaxHighlighting")
+        .unwrap();
+    assert!(syntax.parse.is_some());
+    assert!(scan.model.value_types.iter().any(|value| {
+        value.registration == "nullable"
+            && value.types.first().is_some_and(|ty| ty.text == syntax.rust_path.text)
+    }));
 }

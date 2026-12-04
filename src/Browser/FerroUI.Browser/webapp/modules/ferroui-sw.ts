@@ -96,6 +96,24 @@ globalThis.addEventListener("message", evt => {
 // reload) gives a page that is not isolated.
 const isolates = new URL(self.location.href).searchParams.get("coi") === "1";
 
+// The third task, for every registration: the WebAssembly modules of a site packaged with brotli
+// (`scripts/build-browser.sh --brotli`, #1550). The loader of the page (ferroui-loader.js) keeps a
+// module it decoded in Cache Storage, in MODULE_CACHE under the address of its `.wasm` file with its
+// hash in MODULE_HASH, and at a later visit fetches that address with the hash in the same header.
+// The worker answers with the response of the cache as it is: a response of Cache Storage that the
+// page fetched has an address, and the browser keeps the code it compiled for it, so a repeat visit
+// neither downloads, decodes nor compiles the module again. A request whose hash is not the one kept
+// (a new build of the site) goes to the network.
+const MODULE_CACHE = "ferroui-modules";
+const MODULE_HASH = "x-ferroui-module-hash";
+
+async function keptModule (request: Request, hash: string): Promise<Response> {
+    const cache = await caches.open(MODULE_CACHE);
+    const kept = await cache.match(request.url);
+    if (kept !== undefined && kept.headers.get(MODULE_HASH) === hash) return kept;
+    return await fetch(request);
+}
+
 function isolate (source?: HeadersInit): Headers {
     const headers = new Headers(source);
     headers.set("Cross-Origin-Opener-Policy", "same-origin");
@@ -117,6 +135,11 @@ globalThis.addEventListener("fetch", evt => {
         (evt as any).respondWith(new Response(data.rs, {
             headers: isolates ? isolate(data.headers) : data.headers
         }));
+        return null;
+    }
+    const hash = request.headers.get(MODULE_HASH);
+    if (hash !== null && request.method === "GET") {
+        (evt as any).respondWith(keptModule(request, hash));
         return null;
     }
     if (!isolates) return null;

@@ -47,7 +47,7 @@ pub use hyperlink::{Hyperlink, HyperlinkBehavior, HyperlinkClickEventArgs, Under
 pub use i_inline_host::IInlineHost;
 pub use inline::{Inline, InlineImpl, InlineImplExt, InlineVTable};
 pub use inline_collection::InlineCollection;
-pub use inline_run::EmbeddedControlRun;
+pub use inline_run::{EmbeddedControlRun, EmbeddedControlRunLengthError};
 pub use inline_ui_container::InlineUIContainer;
 pub use italic::Italic;
 pub use line_break::LineBreak;
@@ -97,7 +97,7 @@ pub(crate) fn register_value_types() {
 }
 
 /// Registers every type of this file that registers when it is first used: what the
-/// tables of types (`type-tables`) register at start-up.
+/// tables of types (`full-reflection`) register at start-up.
 pub(crate) fn register_value_type_table() {
     use ferroui_base::data::core::ValueTypes;
     ValueTypes::register_used::<BlockCollection>();

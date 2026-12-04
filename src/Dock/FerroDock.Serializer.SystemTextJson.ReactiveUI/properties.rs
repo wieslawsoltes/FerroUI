@@ -10,6 +10,52 @@ macro_rules! fields {
     };
 }
 pub(crate) use fields;
+
+/// The properties of a model interface for a type that reaches it through `up` (an upcast): one
+/// list of accessors serves every class (#1549, item 5: the lists were instantiated per class,
+/// 0.40 MB of WebAssembly code for 14 classes and their interfaces).
+pub(crate) fn adapt<T: ?Sized + 'static, U: ?Sized + 'static>(
+    fields: &[JsonPropertyInfo<Rc<U>>],
+    up: fn(&Rc<T>) -> Rc<U>,
+) -> Vec<JsonPropertyInfo<Rc<T>>> {
+    fields.iter().map(|field| field.clone().map_model(up)).collect()
+}
+
+/// The two interfaces of the docking restrictions and of the selector as one object type, for
+/// the four properties of [`Shared::concrete`].
+pub(crate) trait ConcreteDockable: IDockableDockingRestrictions + IDockSelectorInfo {}
+impl<T: IDockableDockingRestrictions + IDockSelectorInfo + ?Sized> ConcreteDockable for T {}
+
+/// The property lists of the model interfaces, made once per serializer and adapted to each
+/// class ([`adapt`]).
+pub(crate) struct Shared {
+    pub dockable: Vec<JsonPropertyInfo<Rc<dyn IDockable>>>,
+    pub concrete: Vec<JsonPropertyInfo<Rc<dyn ConcreteDockable>>>,
+    pub dock_own: Vec<JsonPropertyInfo<Rc<dyn IDock>>>,
+}
+
+impl Shared {
+    pub fn new() -> Self {
+        Self { dockable: dockable::<dyn IDockable>(), concrete: concrete_own(), dock_own: dock_own::<dyn IDock>() }
+    }
+
+    /// The properties of a concrete dockable class: those of `IDockable`, then those of the
+    /// restrictions and the selector.
+    pub fn concrete_dockable<T: IDockable + ConcreteDockable + 'static>(&self) -> Vec<JsonPropertyInfo<Rc<T>>> {
+        let mut fields = adapt(&self.dockable, |v: &Rc<T>| -> Rc<dyn IDockable> { v.clone() });
+        fields.extend(adapt(&self.concrete, |v: &Rc<T>| -> Rc<dyn ConcreteDockable> { v.clone() }));
+        fields
+    }
+
+    /// The properties of a concrete dock class: those of `IDock`, then those of a concrete
+    /// dockable.
+    pub fn concrete_dock<T: IDock + ConcreteDockable + 'static>(&self) -> Vec<JsonPropertyInfo<Rc<T>>> {
+        let mut fields = adapt(&self.dock_own, |v: &Rc<T>| -> Rc<dyn IDock> { v.clone() });
+        fields.extend(self.concrete_dockable::<T>());
+        fields
+    }
+}
+
 pub(crate) fn dockable<T: IDockable + ?Sized + 'static>() -> Vec<JsonPropertyInfo<Rc<T>>> {
     fields!(T;
         "Id" => id, set_id;
@@ -45,17 +91,13 @@ pub(crate) fn dockable<T: IDockable + ?Sized + 'static>() -> Vec<JsonPropertyInf
     )
 }
 
-pub(crate) fn concrete_dockable<
-    T: IDockable + IDockableDockingRestrictions + IDockSelectorInfo + 'static,
->() -> Vec<JsonPropertyInfo<Rc<T>>> {
-    let mut fields = dockable::<T>();
-    fields.extend(fields!(T;
+fn concrete_own() -> Vec<JsonPropertyInfo<Rc<dyn ConcreteDockable>>> {
+    fields!(dyn ConcreteDockable;
         "AllowedDockOperations" => allowed_dock_operations, set_allowed_dock_operations;
         "AllowedDropOperations" => allowed_drop_operations, set_allowed_drop_operations;
         "ShowInSelector" => show_in_selector, set_show_in_selector;
         "SelectorTitle" => selector_title, set_selector_title;
-    ));
-    fields
+    )
 }
 pub(crate) fn dock_own<T: IDock + ?Sized + 'static>() -> Vec<JsonPropertyInfo<Rc<T>>> {
     fields!(T;
@@ -71,13 +113,6 @@ pub(crate) fn dock_own<T: IDock + ?Sized + 'static>() -> Vec<JsonPropertyInfo<Rc
     )
 }
 
-pub(crate) fn concrete_dock<
-    T: IDock + IDockableDockingRestrictions + IDockSelectorInfo + 'static,
->() -> Vec<JsonPropertyInfo<Rc<T>>> {
-    let mut fields = dock_own::<T>();
-    fields.extend(concrete_dockable::<T>());
-    fields
-}
 pub(crate) fn root_own<T: IRootDock + ?Sized + 'static>() -> Vec<JsonPropertyInfo<Rc<T>>> {
     fields!(T;
         "IsFocusableRoot" => is_focusable_root, set_is_focusable_root;
@@ -140,4 +175,14 @@ pub(crate) fn document_dock_own<T: IDocumentDock + ?Sized + 'static>(
         "LayoutMode" => layout_mode, set_layout_mode;
         "CloseButtonShowMode" => close_button_show_mode, set_close_button_show_mode;
     )
+}
+
+/// [`Shared::concrete_dockable`] for one class (an application's model registration).
+pub(crate) fn concrete_dockable<T: IDockable + ConcreteDockable + 'static>() -> Vec<JsonPropertyInfo<Rc<T>>> {
+    Shared::new().concrete_dockable::<T>()
+}
+
+/// [`Shared::concrete_dock`] for one class (an application's model registration).
+pub(crate) fn concrete_dock<T: IDock + ConcreteDockable + 'static>() -> Vec<JsonPropertyInfo<Rc<T>>> {
+    Shared::new().concrete_dock::<T>()
 }
