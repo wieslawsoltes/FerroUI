@@ -23,6 +23,14 @@ use std::rc::Rc;
 #[repr(C)]
 pub struct HeaderedSelectingItemsControl {
     base: SelectingItemsControl,
+    // Not upstream (docs/porting/desktop-performance.md, section 9.107): in a box of its own, so
+    // that the class fits a block of 1,024 bytes.
+    state: Box<HeaderedSelectingState>,
+}
+
+/// What a headered selecting items control keeps: the binding of its items, the preparation of its
+/// container and the header presenter (`HeaderedSelectingItemsControl::state`).
+struct HeaderedSelectingState {
     items_binding: RefCell<Option<Subscription>>,
     prepare_item_container_on_attach: RefCell<Option<WeakRef<ItemsControl>>>,
     header_presenter: RefCell<Option<Ref<ContentPresenter>>>,
@@ -55,7 +63,7 @@ impl StyledElementImpl for HeaderedSelectingItemsControl {
     fn on_attached_to_logical_tree(this: &Self, e: &LogicalTreeAttachmentEventArgs) {
         Self::parent_on_attached_to_logical_tree(this, e);
 
-        let pending = this.prepare_item_container_on_attach.take();
+        let pending = this.state.prepare_item_container_on_attach.take();
         if let Some(parent) = pending.and_then(|parent| parent.upgrade()) {
             this.prepare_item_container(&parent);
         }
@@ -65,7 +73,7 @@ impl StyledElementImpl for HeaderedSelectingItemsControl {
 impl HeaderedSelectingItemsControlImpl for HeaderedSelectingItemsControl {
     fn register_content_presenter(this: &Self, presenter: &ContentPresenter) -> bool {
         if presenter.name().as_deref() == Some("PART_HeaderPresenter") {
-            *this.header_presenter.borrow_mut() = Some(presenter.to_ref());
+            *this.state.header_presenter.borrow_mut() = Some(presenter.to_ref());
             return true;
         }
 
@@ -115,9 +123,11 @@ impl HeaderedSelectingItemsControl {
     pub fn construct() -> Self {
         Self {
             base: SelectingItemsControl::construct(),
-            items_binding: RefCell::new(None),
-            prepare_item_container_on_attach: RefCell::new(None),
-            header_presenter: RefCell::new(None),
+            state: Box::new(HeaderedSelectingState {
+                items_binding: RefCell::new(None),
+                prepare_item_container_on_attach: RefCell::new(None),
+                header_presenter: RefCell::new(None),
+            }),
         }
     }
 
@@ -146,16 +156,16 @@ impl HeaderedSelectingItemsControl {
 
     /// Gets the header presenter from the control's template.
     pub fn header_presenter(&self) -> Option<Ref<ContentPresenter>> {
-        self.header_presenter.borrow().clone()
+        self.state.header_presenter.borrow().clone()
     }
 
     pub(crate) fn prepare_item_container(&self, parent: &ItemsControl) {
-        if let Some(items_binding) = self.items_binding.take() {
+        if let Some(items_binding) = self.state.items_binding.take() {
             items_binding.dispose();
         }
 
         let Some(item) = self.header() else {
-            *self.prepare_item_container_on_attach.borrow_mut() = None;
+            *self.state.prepare_item_container_on_attach.borrow_mut() = None;
             return;
         };
 
@@ -165,7 +175,7 @@ impl HeaderedSelectingItemsControl {
             if self.is_attached_to_logical_tree() {
                 header_template = self.find_data_template(Some(&item), None);
             } else {
-                *self.prepare_item_container_on_attach.borrow_mut() = Some(parent.to_ref().downgrade());
+                *self.state.prepare_item_container_on_attach.borrow_mut() = Some(parent.to_ref().downgrade());
             }
         }
 
@@ -173,7 +183,7 @@ impl HeaderedSelectingItemsControl {
             if tree_template.match_(Some(&item)) {
                 let items_binding =
                     tree_template.bind_children(self, ItemsControl::items_source_property().as_property(), &item);
-                *self.items_binding.borrow_mut() = Some(Subscription::new(items_binding));
+                *self.state.items_binding.borrow_mut() = Some(Subscription::new(items_binding));
             }
         }
     }
