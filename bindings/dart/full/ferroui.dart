@@ -2,6 +2,7 @@
 // generated, do not edit. Write it again with python3 scripts/generate_dart_bindings.py.
 // ignore_for_file: type=lint
 
+import 'dart:async' show Timer;
 import 'dart:convert' show utf8;
 import 'dart:ffi' as ffi;
 import 'dart:io' show Platform, stderr;
@@ -34,6 +35,7 @@ final ffi.DynamicLibrary _lib = _open();
 typedef _EventNative = ffi.Int64 Function(ffi.Pointer<ffi.Void>, ffi.Uint64, ffi.Int64);
 typedef _ReleaseNative = ffi.Void Function(ffi.Pointer<ffi.Void>);
 typedef _StartNative = ffi.Int64 Function(ffi.Int64);
+typedef _WakeNative = ffi.Void Function(ffi.Int64);
 
 final _ferroLastError =
     _lib.lookupFunction<ffi.Pointer<pkg.Utf8> Function(), ffi.Pointer<pkg.Utf8> Function()>('ferro_last_error', isLeaf: true);
@@ -286,6 +288,156 @@ void runApp(void Function() start) {
   } finally {
     callable.close();
   }
+}
+
+final _ferroAppInitHosted =
+    _lib.lookupFunction<ffi.Int32 Function(ffi.Int64), int Function(int)>('ferro_app_init_hosted');
+final _ferroAppPump = _lib.lookupFunction<ffi.Int32 Function(ffi.Int64), int Function(int)>('ferro_app_pump');
+final _ferroAppNextWake = _lib.lookupFunction<ffi.Int64 Function(), int Function()>('ferro_app_next_wake');
+final _ferroAppSetWake = _lib.lookupFunction<
+    ffi.Int32 Function(ffi.Pointer<ffi.NativeFunction<_WakeNative>>, ffi.Int64),
+    int Function(ffi.Pointer<ffi.NativeFunction<_WakeNative>>, int)>('ferro_app_set_wake');
+final _ferroAppLoopKind = _lib.lookupFunction<ffi.Int64 Function(), int Function()>('ferro_app_loop_kind');
+final _ferroViewCreate = _lib.lookupFunction<ffi.Uint64 Function(ffi.Pointer<ffi.Void>, ffi.Int64),
+    int Function(ffi.Pointer<ffi.Void>, int)>('ferro_view_create');
+final _ferroViewNativeHandle = _lib.lookupFunction<
+    ffi.Int32 Function(ffi.Uint64, ffi.Pointer<ffi.Pointer<ffi.Void>>),
+    int Function(int, ffi.Pointer<ffi.Pointer<ffi.Void>>)>('ferro_view_native_handle');
+final _ferroViewSetBounds = _lib.lookupFunction<
+    ffi.Int32 Function(ffi.Uint64, ffi.Double, ffi.Double, ffi.Double, ffi.Double),
+    int Function(int, double, double, double, double)>('ferro_view_set_bounds');
+final _ferroViewClose = _lib.lookupFunction<ffi.Int32 Function(ffi.Uint64), int Function(int)>('ferro_view_close');
+
+/// `FERRO_WAKE_NONE`: nothing is scheduled.
+const int _wakeNone = 0x7FFFFFFFFFFFFFFF;
+
+/// The host-driven mode (docs/c-abi.md, section 19): the framework in an application whose loop
+/// is the host's, such as a Flutter application. Every call is made on the UI thread of the host:
+/// in Flutter, the platform thread, which runs Dart when the platform and UI threads are merged.
+abstract final class FerroHost {
+  /// A flag of [init] on Linux: the events of the platform are a source of the main context of
+  /// GLib, which the GTK runner of a Flutter application runs.
+  static const int glib = 1;
+
+  /// [loopKind]: the host's loop of the system delivers the events of the platform.
+  static const int loopSystem = 0;
+
+  /// [loopKind]: the events of the platform come only through a pump.
+  static const int loopPumped = 1;
+
+  static ffi.NativeCallable<_WakeNative>? _wake;
+  static Timer? _timer;
+  static bool _scheduled = false;
+
+  /// Sets the framework up without a loop of its own, registers the classes of the selection, and
+  /// keeps the UI thread pumped from the event loop of this isolate: a wake from any thread
+  /// schedules a pump, and a timer waits for the next timer of the framework.
+  static void init({int flags = 0}) {
+    checkLibrary();
+    _registerTypes();
+    _check(_ferroAppInitHosted(flags));
+    // The library wakes the host on any thread: a listener posts the call to this isolate.
+    final wake = ffi.NativeCallable<_WakeNative>.listener((int token) => _schedule());
+    _wake = wake;
+    _check(_ferroAppSetWake(wake.nativeFunction, 0));
+    _schedule();
+  }
+
+  /// Who runs the loop of the platform: [loopSystem] or [loopPumped].
+  static int get loopKind {
+    final kind = _ferroAppLoopKind();
+    if (kind < 0) {
+      throw FerroError(kind, _lastError());
+    }
+    return kind;
+  }
+
+  static void _schedule() {
+    if (_scheduled) {
+      return;
+    }
+    _scheduled = true;
+    Timer.run(pump);
+  }
+
+  /// Runs what is ready on the UI thread now, and schedules the next pump.
+  static void pump() {
+    _scheduled = false;
+    _timer?.cancel();
+    _timer = null;
+    _check(_ferroAppPump(0));
+    final next = _ferroAppNextWake();
+    if (next < 0) {
+      throw FerroError(next, _lastError());
+    }
+    if (next == 0) {
+      _schedule();
+    } else if (next != _wakeNone) {
+      _timer = Timer(Duration(milliseconds: next), pump);
+    }
+  }
+
+  /// Stops pumping: the wake callback is removed and the timer cancelled.
+  static void shutdown() {
+    _check(_ferroAppSetWake(ffi.nullptr, 0));
+    _wake?.close();
+    _wake = null;
+    _timer?.cancel();
+    _timer = null;
+  }
+}
+
+/// The kinds of parents of [HostView.create].
+abstract final class HostViewKind {
+  /// Not placed yet: the host places the native view itself (a platform view on macOS).
+  static const int detached = 0;
+
+  /// An `NSView *` (macOS).
+  static const int nsView = 1;
+
+  /// An `HWND` (Windows).
+  static const int hwnd = 2;
+
+  /// An X11 window (Linux).
+  static const int x11 = 3;
+
+  /// The native handle of a `FerroView` (Android).
+  static const int android = 4;
+}
+
+/// A view of the framework in a window of the host ([FerroHost]): a root that holds one control.
+extension type HostView(int handle) implements FerroObject {
+  /// Creates a view in [parent], a native view or window of the kind [kind] (an address or an
+  /// identifier; `0` with [HostViewKind.detached]).
+  static HostView create({int parent = 0, int kind = HostViewKind.detached}) {
+    final view = _ferroViewCreate(ffi.Pointer<ffi.Void>.fromAddress(parent), kind);
+    if (view == 0) {
+      throw FerroError(-1, _lastError());
+    }
+    return HostView(view);
+  }
+
+  /// The native view: an `NSView *`, an `HWND`, an X11 window, or the handle of a `FerroView`.
+  int get nativeHandle {
+    final out = pkg.malloc<ffi.Pointer<ffi.Void>>();
+    try {
+      _check(_ferroViewNativeHandle(handle, out));
+      return out.value.address;
+    } finally {
+      pkg.malloc.free(out);
+    }
+  }
+
+  /// Places the view in its parent, in the units of the parent (points on macOS, pixels on Windows
+  /// and Linux).
+  void setBounds(double x, double y, double width, double height) =>
+      _check(_ferroViewSetBounds(handle, x, y, width, height));
+
+  /// Shows [content] in the view.
+  void setContent(FerroObject content) => _setObject(handle, propertyId('Content'), content.handle);
+
+  /// Closes the view; its handle is released with [release].
+  void closeView() => _check(_ferroViewClose(handle));
 }
 
 const int _abiVersion = 1;

@@ -5,12 +5,18 @@ name: C ABI
 # sample, the workflow or the dependencies; main runs it on a push of those and every night.
 
 on:
+  # Called by stack-top.yml for the top part of a stack (docs/ci.md).
+  workflow_call:
   pull_request:
+    # Based on main only: a part of a stack runs these jobs through stack-top.yml.
+    branches: [main]
+    types: [opened, synchronize, reopened, ready_for_review]
     paths:
       - 'src/FerroUI.CApi/**'
       - 'samples/CApi/**'
       - 'bindings/**'
       - 'docs/c-abi.md'
+      - 'scripts/release/capi_*.py'
       - '.github/workflows/capi.yml'
   push:
     branches: [main]
@@ -39,11 +45,35 @@ env:
   RUST_BACKTRACE: 1
 
 jobs:
+  # The pull request gate (.github/actions/pr-gate, docs/ci.md): nothing for a draft, nothing for
+  # a part of a stack with a pull request above it (the top part runs this workflow through
+  # stack-top.yml); every other event runs the jobs below.
+  gate:
+    name: Pull request gate
+    if: ${{ !github.event.pull_request.draft }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      pull-requests: read
+    outputs:
+      run: ${{ github.event_name != 'pull_request' || steps.gate.outputs.run == 'true' }}
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        if: github.event_name == 'pull_request'
+        with:
+          sparse-checkout: .github/actions
+      - id: gate
+        if: github.event_name == 'pull_request'
+        uses: ./.github/actions/pr-gate
+
   # The ABI without the desktop platform (no renderer): the Rust tests of the crate, the check that
   # the header is the one of the sources, the C tests of the ABI and the benchmark, on Linux. The
   # macOS job below runs the same tests against the library with the desktop platform, so that the
   # workflow asks for one macOS runner.
   abi:
+    needs: gate
+    if: needs.gate.outputs.run == 'true'
     name: ABI tests (Linux)
     runs-on: ubuntu-latest
     timeout-minutes: 45
@@ -59,10 +89,29 @@ jobs:
           cache-on-failure: true
       - name: Rust tests of the ABI and the header check
         run: cargo test --locked -p ferroui-capi --no-default-features --lib
+      # Only additions keep FERRO_ABI_VERSION (docs/release-components.md, section 1.4).
+      - name: The C surface against main
+        if: github.event_name == 'pull_request'
+        run: |
+          git fetch --no-tags --depth=1 origin main
+          python3 scripts/release/capi_abi_check.py --git FETCH_HEAD
       - name: C tests of the ABI
         run: make -C samples/CApi test CARGO_FLAGS="--no-default-features --features type-tables"
       - name: Tests of the C++ bindings
         run: make -C samples/CApi test-cpp CARGO_FLAGS="--no-default-features --features type-tables"
+      # Markup through the ABI (#1490): the library with the run-time XAML loader.
+      - name: Rust tests of markup through the ABI
+        run: cargo test --locked -p ferroui-capi --no-default-features --features type-tables,markup --lib markup
+      # The Python bindings (#1490): ctypes, nothing to install; with the markup library.
+      - name: Tests of the Python bindings
+        env:
+          FERROUI_MARKUP: 1
+        run: make -C samples/CApi test-python CARGO_FLAGS="--no-default-features --features type-tables,markup"
+      # The Swift bindings (#1490): the toolchain of the runner image.
+      - name: Tests of the Swift bindings
+        env:
+          FERROUI_MARKUP: 1
+        run: make -C samples/CApi test-swift CARGO_FLAGS="--no-default-features --features type-tables,markup"
       # The cost of a call through the ABI against Rust (docs/c-abi.md, section 8): informative,
       # a shared runner is not a quiet machine.
       - name: Call overhead (informative)
@@ -72,6 +121,8 @@ jobs:
   # linked against it, and a smoke run of three seconds (FERROUI_SMOKE_EXIT_MS); on macOS also the
   # Rust and C tests of the ABI and the Osprey samples.
   sample-macos:
+    needs: gate
+    if: needs.gate.outputs.run == 'true'
     name: ABI tests and C hello world (macOS)
     runs-on: macos-15
     timeout-minutes: 90
@@ -140,6 +191,8 @@ jobs:
           make -C samples/CApi run-cpp CARGO_FLAGS="--no-default-features --features desktop"
 
   sample-linux:
+    needs: gate
+    if: needs.gate.outputs.run == 'true'
     name: C hello world (Linux, X11 under Xvfb)
     runs-on: ubuntu-latest
     timeout-minutes: 90
@@ -174,6 +227,24 @@ jobs:
         env:
           FERROUI_SMOKE_EXIT_MS: 3000
         run: xvfb-run -a make -C samples/CApi run-cpp
+      - name: The Python hello world for three seconds
+        env:
+          FERROUI_SMOKE_EXIT_MS: 3000
+        run: xvfb-run -a make -C samples/CApi run-python
+      - name: The Swift hello world for three seconds
+        env:
+          FERROUI_SMOKE_EXIT_MS: 3000
+        run: xvfb-run -a make -C samples/CApi run-swift
+      # The Zig bindings (#1490): the toolchain is installed here, and this is their only check.
+      - uses: mlugg/setup-zig@d1434d08867e3ee9daa34448df10607b98908d29 # v2.2.1
+        with:
+          version: 0.16.0
+      - name: Tests of the Zig bindings
+        run: make -C samples/CApi test-zig
+      - name: The Zig hello world for three seconds
+        env:
+          FERROUI_SMOKE_EXIT_MS: 3000
+        run: xvfb-run -a make -C samples/CApi run-zig
       # The Go bindings (#636): the toolchain is installed here, and this is their only check.
       - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
         with:
