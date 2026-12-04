@@ -820,26 +820,32 @@ impl Inner {
         *self.in_flight_job.borrow_mut() = Some(staged.shared);
     }
 
-    fn execute_staged_direct(&self, present_dst: Option<(WGPUTexture, u32, u32)>) -> Option<Instant> {
+    fn execute_staged_direct(&self, present_dst: Option<(WGPUTexture, Option<WGPUTextureView>, u32, u32)>) -> Option<Instant> {
         let Some((mut recording, started)) = self.staged_direct.borrow_mut().take() else {
             return None;
         };
         if let (Some(engine), Some(texture)) = (&self.engine, &self.texture) {
             let (tw, th) = (texture.width(), texture.height());
-            let mut deferred_resize_copy: Option<(WGPUTexture, u32, u32)> = None;
-            if let Some((dst, dw, dh)) = present_dst {
+            let mut deferred_resize_copy: Option<(WGPUTexture, Option<WGPUTextureView>, u32, u32, bool)> = None;
+            if let Some((dst, dst_view, dw, dh)) = present_dst {
                 if dw == tw && dh == th {
                     engine.set_present_copy(texture.raw(), dst);
                 } else {
-                    deferred_resize_copy = Some((dst, dw.min(tw), dh.min(th)));
+                    deferred_resize_copy = Some((dst, dst_view, dw.min(tw), dh.min(th), dw > tw || dh > th));
                 }
             }
             match recording.render(engine, texture.view(), tw, th, true) {
                 Ok(()) => {
                     texture.changed();
                     self.has_rendered_once.set(true);
-                    if let (Some((dst, cw, ch)), Some(gpu)) = (deferred_resize_copy, &self.gpu) {
-                        if cw > 0 && ch > 0 {
+                    if let (Some((dst, dst_view, cw, ch, needs_clear)), Some(gpu)) = (deferred_resize_copy, &self.gpu) {
+                        if needs_clear {
+                            if let Some(view) = dst_view {
+                                gpu.device().copy_texture_cleared(texture.raw(), dst, view, cw, ch);
+                            } else if cw > 0 && ch > 0 {
+                                gpu.device().copy_texture(texture.raw(), dst, cw, ch);
+                            }
+                        } else if cw > 0 && ch > 0 {
                             gpu.device().copy_texture(texture.raw(), dst, cw, ch);
                         }
                     }
@@ -871,7 +877,7 @@ impl ProGpuPipelinedLayer {
     }
 
     fn new_with_mode(gpu: Option<Rc<Gpu>>, size: PixelSize, dpi: Vector, mode: PipeliningMode) -> Self {
-        let engine = gpu.as_ref().and_then(|g| g.engine(TargetFormat::Bgra8));
+        let engine = gpu.as_ref().and_then(|g| g.bgra_layer().cloned());
         let texture = gpu.as_ref().filter(|_| engine.is_some()).map(|g| {
             GpuTexture::new_with_format(
                 g.device(),
@@ -955,15 +961,20 @@ impl IDrawingContextLayerImpl for ProGpuPipelinedLayer {
             return false;
         };
         if self.inner.staged_direct.borrow().is_some() {
+            let (src_w, src_h) = (texture.width(), texture.height());
             let inner = self.inner.clone();
-            progpu_ctx.set_present_blit(PresentBlit::RenderAndCopy(Box::new(move |drawable, width, height| {
-                let started = inner.execute_staged_direct(Some((drawable, width, height)));
-                Box::new(move || {
-                    if let Some(started) = started {
-                        inner.last_frame_cost.set(Some(started.elapsed()));
-                    }
-                })
-            })));
+            progpu_ctx.set_present_blit(PresentBlit::RenderAndCopy(
+                src_w,
+                src_h,
+                Box::new(move |drawable, drawable_view, width, height| {
+                    let started = inner.execute_staged_direct(Some((drawable, drawable_view, width, height)));
+                    Box::new(move || {
+                        if let Some(started) = started {
+                            inner.last_frame_cost.set(Some(started.elapsed()));
+                        }
+                    })
+                }),
+            ));
             return true;
         }
         // Ensure all bands currently rendering into `texture` have finished submitting to the
@@ -1673,5 +1684,61 @@ mod tests {
         assert_eq!(sample(20, 64), [243, 243, 243, 255], "untouched left area must remain #F3F3F3");
         assert_eq!(sample(64, 64), [243, 243, 243, 255], "untouched center area must remain #F3F3F3");
         assert_eq!(sample(112, 40), [110, 110, 110, 255], "scrollbar thumb inside dirty rect must be drawn");
+    }
+
+    #[test]
+    fn copy_texture_cleared_zeroes_uncovered_pixels_on_size_mismatch() {
+        let Ok(device) = ProGpuDevice::new() else {
+            return;
+        };
+        let gpu = Gpu::new(device);
+        let src = GpuTexture::new(gpu.device(), 64, 64);
+        let dst = GpuTexture::new(gpu.device(), 96, 96);
+
+        // Fill `src` with solid red and pre-fill `dst` with bright magenta (#EA33F7) to simulate
+        // uninitialized swapchain drawable memory on a size mismatch.
+        let src_pixels: Vec<u8> = [255u8, 0, 0, 255].into_iter().cycle().take(64 * 64 * 4).collect();
+        let dst_poison: Vec<u8> = [234u8, 51, 247, 255].into_iter().cycle().take(96 * 96 * 4).collect();
+        src.write(&src_pixels);
+        dst.write(&dst_poison);
+
+        gpu.device().copy_texture_cleared(src.raw(), dst.raw(), dst.view(), 64, 64);
+
+        let px = dst.read();
+        let sample = |x: u32, y: u32| -> [u8; 4] {
+            let i = ((y * 96 + x) * 4) as usize;
+            [px[i], px[i + 1], px[i + 2], px[i + 3]]
+        };
+        assert_eq!(sample(0, 0), [255, 0, 0, 255], "top-left copied pixel must match src");
+        assert_eq!(sample(63, 63), [255, 0, 0, 255], "bottom-right of copied region must match src");
+        assert_eq!(sample(64, 32), [0, 0, 0, 0], "right uncovered strip must be cleared, not magenta");
+        assert_eq!(sample(32, 64), [0, 0, 0, 0], "bottom uncovered strip must be cleared, not magenta");
+        assert_eq!(sample(95, 95), [0, 0, 0, 0], "bottom-right uncovered corner must be cleared");
+    }
+
+    #[test]
+    fn bgra_layer_engine_is_cached_across_layer_recreations() {
+        let Ok(device) = ProGpuDevice::new() else {
+            return;
+        };
+        let gpu = Gpu::new(device);
+        let layer1 = ProGpuPipelinedLayer::new_with_mode(
+            Some(gpu.clone()),
+            PixelSize::new(320, 240),
+            Vector::new(96.0, 96.0),
+            PipeliningMode::Off,
+        );
+        let layer2 = ProGpuPipelinedLayer::new_with_mode(
+            Some(gpu.clone()),
+            PixelSize::new(640, 480),
+            Vector::new(96.0, 96.0),
+            PipeliningMode::Off,
+        );
+        let e1 = layer1.inner.engine.as_ref().expect("layer1 engine");
+        let e2 = layer2.inner.engine.as_ref().expect("layer2 engine");
+        assert!(
+            Rc::ptr_eq(e1, e2),
+            "recreating ProGpuPipelinedLayer on resize must reuse the cached BGRA8 ProGpuEngine"
+        );
     }
 }
