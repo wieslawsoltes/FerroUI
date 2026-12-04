@@ -125,18 +125,23 @@ pub struct DeferredContent {
     declaration: RefCell<Option<crate::reload_templates::Declaration>>,
 }
 
-/// Inline declaration context for compiled resource rows. Development capture
-/// and source-overlay builds retain DeferredContent, including all reload hooks.
-#[cfg(not(any(feature = "source-overlays", all(feature = "hot-reload", debug_assertions))))]
+/// What deferred content captures where it is declared: the name scope, the root object and
+/// the resource nodes above the declaration, all held weakly (see [`DeferredContent`]).
+///
+/// The declarations of one context share one capture while nothing it is made of changes
+/// (#1519): [`XamlIlContext::deferred_capture`](super::XamlIlContext::deferred_capture) takes
+/// it again only after a parent was pushed or popped, or the root object or the services of the
+/// context changed. The rows of a packed table share it the same way.
 #[derive(Clone)]
-pub(crate) struct CompactDeferredContext {
+pub(crate) struct DeferredCapture {
     parent_name_scope: Option<Weak<dyn INameScope>>,
     root_object: Option<WeakValue>,
     parent_resource_nodes: Rc<CapturedResourceNodes>,
 }
 
-#[cfg(not(any(feature = "source-overlays", all(feature = "hot-reload", debug_assertions))))]
-impl CompactDeferredContext {
+impl DeferredCapture {
+    /// The capture at `provider`: its parent stack, root object and name scope. A provider
+    /// without a parent stack or root object service is an error (#567).
     pub(crate) fn capture(provider: &Rc<dyn IServiceProvider>) -> Result<Self, XamlLoadError> {
         let missing = |service: &str| XamlLoadError::with_message(format!("Service {service} hasn't been registered"));
         let parent_stack = provider.get_service_of::<Rc<dyn IFerroXamlIlParentStackProvider>>()
@@ -152,6 +157,9 @@ impl CompactDeferredContext {
         })
     }
 
+    /// Whether the capture owns a value (a plain value as the root object or as a resource
+    /// node): content with such a capture is not built from a shared row group.
+    #[cfg(not(any(feature = "source-overlays", all(feature = "hot-reload", debug_assertions))))]
     pub(crate) fn has_owned_values(&self) -> bool {
         matches!(self.root_object, Some(WeakValue::Value(_)))
             || self.parent_resource_nodes.nodes.iter().any(|node| matches!(node, WeakValue::Value(_)))
@@ -159,14 +167,14 @@ impl CompactDeferredContext {
 
     /// Owning plain-value captures must retain their original per-resource
     /// release point, rather than living until the last row in a group is used.
+    #[cfg(not(any(feature = "source-overlays", all(feature = "hot-reload", debug_assertions))))]
     pub(crate) fn into_deferred(self, builder: DeferredContentBuilder) -> Rc<DeferredContent> {
-        Rc::new_cyclic(|this| DeferredContent {
-            this: this.clone(), parent_name_scope: self.parent_name_scope,
-            root_object: self.root_object, parent_resource_nodes: self.parent_resource_nodes,
-            builder, result_type: ValueType::object(),
-        })
+        DeferredContent::new(self, builder, ValueType::object())
     }
 
+    /// Builds content of a compiled resource row with this capture: what
+    /// [`DeferredContent::try_build_with`] does, without the content object.
+    #[cfg(not(any(feature = "source-overlays", all(feature = "hot-reload", debug_assertions))))]
     pub(crate) fn try_build(
         &self,
         service_provider: Option<&Rc<dyn IServiceProvider>>,
@@ -209,18 +217,17 @@ impl CapturedResourceNodes {
 
 impl DeferredContent {
     fn new(
-        parent_resource_nodes: Rc<CapturedResourceNodes>,
-        root_object: Option<BoxedValue>,
-        parent_name_scope: Option<NameScopeRef>,
+        capture: DeferredCapture,
         builder: DeferredContentBuilder,
         result_type: ValueType,
         #[cfg(all(feature = "hot-reload", debug_assertions))]
         event_context: crate::reload_events::DeferredEventContext,
     ) -> Rc<Self> {
+        let DeferredCapture { parent_name_scope, root_object, parent_resource_nodes } = capture;
         let content = Rc::new_cyclic(|this| Self {
             this: this.clone(),
-            parent_name_scope: parent_name_scope.map(|scope| Rc::downgrade(&scope.0)),
-            root_object: root_object.as_ref().map(WeakValue::new),
+            parent_name_scope,
+            root_object,
             parent_resource_nodes,
             builder,
             result_type,
@@ -319,6 +326,12 @@ impl DeferredContent {
         }
 
         Ok(DeferredResult { result: obj, name_scope: scope })
+    }
+
+    /// The number of resource nodes the content captured.
+    #[cfg(test)]
+    pub(crate) fn captured_resource_node_count(&self) -> usize {
+        self.parent_resource_nodes.nodes.len()
     }
 
     /// The content as the deferred content contract.
@@ -581,20 +594,24 @@ impl XamlIlRuntimeHelpers {
         builder: DeferredContentBuilder,
         provider: &Rc<dyn IServiceProvider>,
     ) -> Result<Rc<DeferredContent>, XamlLoadError> {
-        let missing = |service: &str| XamlLoadError::with_message(format!("Service {service} hasn't been registered"));
-        let parent_stack = provider
-            .get_service_of::<Rc<dyn IFerroXamlIlParentStackProvider>>()
-            .ok_or_else(|| missing("IFerroXamlIlParentStackProvider"))?;
-        let resource_nodes = Self::as_resource_nodes_stack(&parent_stack);
-        let root_object = provider
-            .get_service_of::<Rc<dyn IRootObjectProvider>>()
-            .ok_or_else(|| missing("IRootObjectProvider"))?
-            .root_object();
-        let parent_scope = provider.get_name_scope().map(NameScopeRef);
-
-        Ok(DeferredContent::new(resource_nodes, root_object, parent_scope, builder, result_type,
+        Ok(DeferredContent::new(DeferredCapture::capture(provider)?, builder, result_type,
             #[cfg(all(feature = "hot-reload", debug_assertions))]
             crate::reload_events::DeferredEventContext::capture(&**provider),
+        ))
+    }
+
+    /// [`try_deferred_transformation_factory_for`](Self::try_deferred_transformation_factory_for)
+    /// with the context of compiled markup as the provider: the same capture, taken from the
+    /// context, which shares it among the declarations made while its parent stack, root
+    /// object and services stay the same (#1519).
+    pub(crate) fn deferred_content_in(
+        result_type: ValueType,
+        builder: DeferredContentBuilder,
+        context: &Rc<super::XamlIlContext>,
+    ) -> Result<Rc<DeferredContent>, XamlLoadError> {
+        Ok(DeferredContent::new(context.deferred_capture()?, builder, result_type,
+            #[cfg(all(feature = "hot-reload", debug_assertions))]
+            crate::reload_events::DeferredEventContext::capture(&**context),
         ))
     }
 
