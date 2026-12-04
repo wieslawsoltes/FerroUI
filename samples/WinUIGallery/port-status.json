@@ -133,6 +133,259 @@
       "notes": "All four source examples use native CommandBarToggleButton (WinUI's AppBarToggleButton) with AppBarButton_Click of AppBarToggleButtonPage.xaml.cs in Rust (IsChecked = True, False or empty for the third state, as C#'s bool?.ToString()): the symbol, font and three-state path icons (the source's Content of the path icon is the Icon). The bitmap icon is BitmapIcon (ferroui-controls-icons) with the source's Slices2.png, drawn in the foreground's single color. The symbol glyph needs the platform's symbol font.",
       "examples": []
     },
+    "AppWindow": {
+      "status": "ported",
+      "implementation": [
+        "samples/WinUIGallery/Pages/AppWindow.xaml",
+        "samples/WinUIGallery/Pages/AppWindowSampleWindow1.xaml",
+        "samples/WinUIGallery/Pages/AppWindowSampleWindow3.xaml",
+        "samples/WinUIGallery/Pages/AppWindowModalWindow.xaml",
+        "samples/WinUIGallery/Pages/AppWindowSampleWindow6.xaml",
+        "samples/WinUIGallery/examples.rs",
+        "samples/WinUIGallery/app_window_samples.rs",
+        "samples/WinUIGallery/window_samples.rs",
+        "src/FerroUI.Controls/window.rs",
+        "src/FerroUI.Controls/window_base.rs",
+        "src/FerroUI.Controls/screens.rs"
+      ],
+      "tests": [
+        {
+          "path": "samples/WinUIGallery/tests.rs",
+          "name": "all_reviewed_native_adaptations_load_real_controls"
+        },
+        {
+          "path": "samples/WinUIGallery/app_window_samples_tests.rs",
+          "name": "app_window_page_reports_a_platform_without_windows"
+        },
+        {
+          "path": "samples/WinUIGallery/app_window_samples_tests.rs",
+          "name": "app_window_creates_the_customized_window_and_hides_and_shows_it"
+        },
+        {
+          "path": "samples/WinUIGallery/app_window_samples_tests.rs",
+          "name": "app_window_centers_the_window_in_the_work_area"
+        },
+        {
+          "path": "samples/WinUIGallery/app_window_samples_tests.rs",
+          "name": "app_window_overlapped_presenter_applies_the_options_and_drives_the_window_state"
+        },
+        {
+          "path": "samples/WinUIGallery/app_window_samples_tests.rs",
+          "name": "app_window_sets_the_minimum_and_maximum_size_without_maximize"
+        },
+        {
+          "path": "samples/WinUIGallery/app_window_samples_tests.rs",
+          "name": "app_window_opens_the_modal_window_owned_by_the_gallery_window"
+        },
+        {
+          "path": "samples/WinUIGallery/app_window_samples_tests.rs",
+          "name": "app_window_opens_the_full_screen_and_compact_overlay_windows"
+        }
+      ],
+      "notes": "All seven source examples open the source's sample windows with the handlers of AppWindowPage.xaml.cs and of SampleWindow1 to SampleWindow7 and ModalWindow in Rust (app_window_samples.rs), over FerroUI's Window: the title, the size (Resize, physical pixels over the scaling of the gallery's window, of the client area), the position (Move), Hide, and Show after three seconds; the window centred in the working area of the gallery's screen (DisplayArea, with the area's origin, which the source leaves out); the overlapped presenter's IsAlwaysOnTop, IsMaximizable, IsMinimizable and IsResizable (Topmost, CanMaximize, CanMinimize, CanResize), SetBorderAndTitleBar (WindowDecorations Full, BorderOnly, None) with HasBorder_Toggled and HasTitleBar_Toggled, Maximize, Minimize and Restore (WindowState) and the button that follows the state; the preferred minimum and maximum sizes (MinWidth to MaxHeight) without maximize; the modal window (ShowDialog with the gallery's window as its owner, no resizing, minimize or maximize, the owner activated when it closes); the full screen presenter (WindowState FullScreen); and InitialSize_SelectionChanged. FerroUI has no compact overlay presenter: the Picture-in-Picture window is topmost, without minimize and maximize, and covers the share of the working area of its InitialSize. SetIcon, SetTaskbarIcon and SetTitleBarIcon are the window's Icon, which the gallery leaves to the application (it embeds no icon file), and TitleBar.PreferredTheme UseDefaultAppMode is the window's theme. A platform with a single view (the browser, iOS, Android) opens no windows: the page says so. ToggleSwitch's Header is its Content and ComboBox's Header a text.",
+      "examples": [
+        {
+          "source": "WinUIGallery/Samples/AppWindow/CreatingCustomizingAppwindowWindow.txt",
+          "source_sha256": "518d0299f95d9d3c70b298243703e4239d9c6a2094c1836142c9065179e96d2e",
+          "status": "ported",
+          "notes": "SampleWindow1: Title, Resize (physical pixels of the client area over the gallery window's scaling), Move, Hide, Show after three seconds and Close. The icons are the window's Icon, left to the application.",
+          "tests": [
+            {
+              "path": "samples/WinUIGallery/tests.rs",
+              "name": "all_reviewed_native_adaptations_load_real_controls"
+            },
+            {
+              "path": "samples/WinUIGallery/app_window_samples_tests.rs",
+              "name": "app_window_creates_the_customized_window_and_hides_and_shows_it"
+            },
+            {
+              "path": "samples/WinUIGallery/app_window_samples_tests.rs",
+              "name": "app_window_page_reports_a_platform_without_windows"
+            }
+          ]
+        },
+        {
+          "source": "WinUIGallery/Samples/AppWindow/CenteringAppwindowScreenAvailable.txt",
+          "source_sha256": "bd490f38c7f77addfea5dd1b66a15d1023f0a5f201679709ed72aafb9ea5e754",
+          "status": "ported",
+          "notes": "SampleWindow2: centred in the working area of the gallery window's screen (the primary screen when none is known), with the area's origin.",
+          "tests": [
+            {
+              "path": "samples/WinUIGallery/tests.rs",
+              "name": "all_reviewed_native_adaptations_load_real_controls"
+            },
+            {
+              "path": "samples/WinUIGallery/app_window_samples_tests.rs",
+              "name": "app_window_centers_the_window_in_the_work_area"
+            }
+          ]
+        },
+        {
+          "source": "WinUIGallery/Samples/AppWindow/AppwindowOverlapedpresenter.txt",
+          "source_sha256": "222b446731067f6786c617062ae696d32de61ff2cb7037491e50456b13f0142d",
+          "status": "ported",
+          "notes": "SampleWindow3: Topmost, CanMaximize, CanMinimize, CanResize and WindowDecorations of the options with HasBorder_Toggled and HasTitleBar_Toggled; Maximize, Restore and Minimize (WindowState), the button that follows the state, minimize and restore after three seconds, Close.",
+          "tests": [
+            {
+              "path": "samples/WinUIGallery/tests.rs",
+              "name": "all_reviewed_native_adaptations_load_real_controls"
+            },
+            {
+              "path": "samples/WinUIGallery/app_window_samples_tests.rs",
+              "name": "app_window_overlapped_presenter_applies_the_options_and_drives_the_window_state"
+            }
+          ]
+        },
+        {
+          "source": "WinUIGallery/Samples/AppWindow/AppWindowSettingMinimumMaximumWidth.txt",
+          "source_sha256": "9d9b7aa835546f9d898fab6eb4d552315b0fc1b648c6da76fb0a7d03664b1f2e",
+          "status": "ported",
+          "notes": "SampleWindow4: an 800 by 500 window with MinWidth, MinHeight, MaxWidth and MaxHeight of the options (physical pixels over the scaling) and no maximize.",
+          "tests": [
+            {
+              "path": "samples/WinUIGallery/tests.rs",
+              "name": "all_reviewed_native_adaptations_load_real_controls"
+            },
+            {
+              "path": "samples/WinUIGallery/app_window_samples_tests.rs",
+              "name": "app_window_sets_the_minimum_and_maximum_size_without_maximize"
+            }
+          ]
+        },
+        {
+          "source": "WinUIGallery/Samples/AppWindow/ModalWindowOverlappedpresenterAppwindow.txt",
+          "source_sha256": "56ad3c34fb78d895a6e510c28082bbbf8fe347d02f776dde87a86a182a73c38f",
+          "status": "ported",
+          "notes": "ModalWindow: a 400 by 300 dialog of the gallery's window (ShowDialog), not resizable, without minimize and maximize; OK and Cancel close it and the owner is activated.",
+          "tests": [
+            {
+              "path": "samples/WinUIGallery/tests.rs",
+              "name": "all_reviewed_native_adaptations_load_real_controls"
+            },
+            {
+              "path": "samples/WinUIGallery/app_window_samples_tests.rs",
+              "name": "app_window_opens_the_modal_window_owned_by_the_gallery_window"
+            }
+          ]
+        },
+        {
+          "source": "WinUIGallery/Samples/AppWindow/AppwindowFullscreenpresenter.txt",
+          "source_sha256": "3f15dc98c31589c70f23431d86d12a0d5a9316d0fd9ae04dfc3b2ed778ac188c",
+          "status": "ported",
+          "notes": "SampleWindow6: WindowState FullScreen with its Close button.",
+          "tests": [
+            {
+              "path": "samples/WinUIGallery/tests.rs",
+              "name": "all_reviewed_native_adaptations_load_real_controls"
+            },
+            {
+              "path": "samples/WinUIGallery/app_window_samples_tests.rs",
+              "name": "app_window_opens_the_full_screen_and_compact_overlay_windows"
+            }
+          ]
+        },
+        {
+          "source": "WinUIGallery/Samples/AppWindow/AppwindowCompactoverlaypresenter.txt",
+          "source_sha256": "10d66156b6c09fe44c7f3d2f700f354016de670889585ad9bd32835ba46bbfd6",
+          "status": "ported",
+          "notes": "SampleWindow7: FerroUI has no compact overlay presenter; a topmost window without minimize and maximize that covers the share of the working area of InitialSize (5, 15, 25 percent), and InitialSize_SelectionChanged.",
+          "tests": [
+            {
+              "path": "samples/WinUIGallery/tests.rs",
+              "name": "all_reviewed_native_adaptations_load_real_controls"
+            },
+            {
+              "path": "samples/WinUIGallery/app_window_samples_tests.rs",
+              "name": "app_window_opens_the_full_screen_and_compact_overlay_windows"
+            }
+          ]
+        }
+      ]
+    },
+    "AppWindowTitleBar": {
+      "status": "ported",
+      "implementation": [
+        "samples/WinUIGallery/Pages/AppWindowTitleBar.xaml",
+        "samples/WinUIGallery/Pages/AppWindowTitleBarWindow.xaml",
+        "samples/WinUIGallery/gallery.rs",
+        "src/FerroUI.Controls/title_bar.rs",
+        "samples/WinUIGallery/examples.rs",
+        "samples/WinUIGallery/app_window_samples.rs",
+        "samples/WinUIGallery/window_samples.rs",
+        "src/FerroUI.Controls/window.rs",
+        "src/FerroUI.Controls/window_base.rs",
+        "src/FerroUI.Controls/screens.rs"
+      ],
+      "tests": [
+        {
+          "path": "samples/WinUIGallery/tests.rs",
+          "name": "all_reviewed_native_adaptations_load_real_controls"
+        },
+        {
+          "path": "samples/WinUIGallery/app_window_samples_tests.rs",
+          "name": "app_window_page_reports_a_platform_without_windows"
+        },
+        {
+          "path": "samples/WinUIGallery/app_window_samples_tests.rs",
+          "name": "app_window_title_bar_colors_follow_the_options_and_the_activation"
+        },
+        {
+          "path": "samples/WinUIGallery/app_window_samples_tests.rs",
+          "name": "app_window_title_bar_extends_the_content_and_sets_the_height_and_theme"
+        }
+      ],
+      "notes": "All three source examples open the source's sample windows with the handlers of AppWindowTitleBarPage.xaml.cs in Rust (app_window_samples.rs): topmost windows of 600 by 400 pixels that cannot be resized, each button disabled while its window is open. FerroUI has no colours of a system title bar: the colour window extends its content into the title bar, whose TitleBar control takes BackgroundColor and ForegroundColor while the window is active and InactiveBackgroundColor and InactiveForegroundColor while it is not, set again by each ColorChanged handler (a default colour is left out, as the source does). The caption buttons are the platform's (macOS) or the window's drawn decorations (Windows, Linux), which take their colours from the theme, so the eight Button* colours are kept by the page but have no window to apply to. ExtendsContentIntoTitleBar is ExtendClientAreaToDecorationsHint, changed by the check box, and TitleBarHeightOption the title bar height hint (Standard the platform's, Tall 48, Collapsed 0), changed only while the content extends into the title bar. PreferredTheme is the window's theme, which its title bar and its content follow (Legacy: light; UseDefaultAppMode: the application's). Each ColorSelector is its composition, a SplitButton with the colour whose flyout is a ColorView; the TitleBar page link (Hyperlink_Click) is a HyperlinkButton that the gallery wires (examples::GALLERY_LINKS). A platform with a single view opens no windows: the page says so.",
+      "examples": [
+        {
+          "source": "WinUIGallery/Samples/AppWindowTitleBar/AppwindowtitlebarColorCustomization.txt",
+          "source_sha256": "cd5a0a4cc686c01e0283687fa9e7e59981bafe3c8553cb0a9ba6419c0f63657a",
+          "status": "ported",
+          "notes": "AppWindowTitleBarWindow: topmost, not resizable, 600 by 400; its TitleBar control takes BackgroundColor and ForegroundColor while active and the Inactive colours while not, set again by each ColorChanged. The caption buttons are the platform's or the drawn decorations' with the theme's colours: the eight Button* colours have no window to apply to.",
+          "tests": [
+            {
+              "path": "samples/WinUIGallery/tests.rs",
+              "name": "all_reviewed_native_adaptations_load_real_controls"
+            },
+            {
+              "path": "samples/WinUIGallery/app_window_samples_tests.rs",
+              "name": "app_window_title_bar_colors_follow_the_options_and_the_activation"
+            }
+          ]
+        },
+        {
+          "source": "WinUIGallery/Samples/AppWindowTitleBar/ExtendingContentAppwindowtitlebarArea.txt",
+          "source_sha256": "2f74d85699b64ce35a815fc3c8498e337bd305bfac6e21450c263e6a58f760a7",
+          "status": "ported",
+          "notes": "AppWindowTitleBarExtendWindow: ExtendClientAreaToDecorationsHint of the check box and the title bar height hint of TitleBarHeightOption (Standard the platform's, Tall 48, Collapsed 0) while extended.",
+          "tests": [
+            {
+              "path": "samples/WinUIGallery/tests.rs",
+              "name": "all_reviewed_native_adaptations_load_real_controls"
+            },
+            {
+              "path": "samples/WinUIGallery/app_window_samples_tests.rs",
+              "name": "app_window_title_bar_extends_the_content_and_sets_the_height_and_theme"
+            }
+          ]
+        },
+        {
+          "source": "WinUIGallery/Samples/AppWindowTitleBar/AppwindowtitlebarPreferredThemeHeight.txt",
+          "source_sha256": "4863a60667a3e7e28a87e8b54f3bca005d89183fedcdab111ef039948e5088a7",
+          "status": "ported",
+          "notes": "AppWindowTitleBarThemeWindow: PreferredTheme is the window's theme (Legacy light, UseDefaultAppMode the application's, Light, Dark), changed while the window is open.",
+          "tests": [
+            {
+              "path": "samples/WinUIGallery/tests.rs",
+              "name": "all_reviewed_native_adaptations_load_real_controls"
+            },
+            {
+              "path": "samples/WinUIGallery/app_window_samples_tests.rs",
+              "name": "app_window_title_bar_extends_the_content_and_sets_the_height_and_theme"
+            }
+          ]
+        }
+      ]
+    },
     "AutoSuggestBox": {
       "status": "ported",
       "implementation": [
@@ -635,6 +888,91 @@
       "notes": "Both source examples use native DropDownButton with a MenuFlyout placed BottomEdgeAlignedLeft: the text button and the icon button, with the source's FontIcon glyphs on the button and on the items. WinUI's MenuFlyoutItem is MenuItem (Text is Header). The page has no code-behind upstream. The glyphs need the symbol font of the platform (Segoe Fluent Icons on Windows).",
       "examples": []
     },
+    "GridView": {
+      "status": "ported",
+      "implementation": [
+        "samples/WinUIGallery/Pages/GridView.xaml",
+        "samples/WinUIGallery/examples.rs",
+        "samples/WinUIGallery/grid_view_samples.rs",
+        "samples/WinUIGallery/list_samples.rs"
+      ],
+      "tests": [
+        {
+          "path": "samples/WinUIGallery/tests.rs",
+          "name": "all_reviewed_native_adaptations_load_real_controls"
+        },
+        {
+          "path": "samples/WinUIGallery/grid_view_samples_tests.rs",
+          "name": "each_grid_gets_the_data_objects_of_the_source"
+        }
+      ],
+      "notes": "The three source examples use the native GridView of WinUI with its ItemsWrapGrid. x:Bind becomes {Binding} over CustomDataObject; the option controls stand for the $(...) values of the samples and were not compared with the source page.",
+      "examples": [
+        {
+          "source": "WinUIGallery/Samples/GridView/BasicGridviewSimpleDatatemplate.txt",
+          "source_sha256": "a95a582338730abe871b1d0c6413fc96eb7c5006e451c43f357f0b83f9111d63",
+          "status": "ported",
+          "target_control": "Example1",
+          "tests": [
+            {
+              "path": "samples/WinUIGallery/tests.rs",
+              "name": "all_reviewed_native_adaptations_load_real_controls"
+            },
+            {
+              "path": "samples/WinUIGallery/grid_view_samples_tests.rs",
+              "name": "each_grid_gets_the_data_objects_of_the_source"
+            },
+            {
+              "path": "samples/WinUIGallery/grid_view_samples_tests.rs",
+              "name": "a_click_in_the_basic_grid_shows_the_title_of_the_item"
+            }
+          ],
+          "notes": "ImageTemplate items, single selection; a click shows the title of the item."
+        },
+        {
+          "source": "WinUIGallery/Samples/GridView/GridviewLayoutCustomization.txt",
+          "source_sha256": "a82c237f49cb81b7323677393083303fea43a78e6ea00e6f3abbf675f825d1f7",
+          "status": "ported",
+          "target_control": "Example2",
+          "tests": [
+            {
+              "path": "samples/WinUIGallery/tests.rs",
+              "name": "all_reviewed_native_adaptations_load_real_controls"
+            },
+            {
+              "path": "samples/WinUIGallery/grid_view_samples_tests.rs",
+              "name": "each_grid_gets_the_data_objects_of_the_source"
+            },
+            {
+              "path": "samples/WinUIGallery/grid_view_samples_tests.rs",
+              "name": "the_layout_options_set_the_margins_and_the_items_of_a_row"
+            }
+          ],
+          "notes": "The margins of the ItemContainerStyle are set on each prepared container; MaximumRowsOrColumns of the ItemsWrapGrid follows its option."
+        },
+        {
+          "source": "WinUIGallery/Samples/GridView/ContentInsideGridview.txt",
+          "source_sha256": "6690f33db7361d7c2139eff860108d00134557a497b45f3ead3a8215f7004f19",
+          "status": "ported",
+          "target_control": "Example3",
+          "tests": [
+            {
+              "path": "samples/WinUIGallery/tests.rs",
+              "name": "all_reviewed_native_adaptations_load_real_controls"
+            },
+            {
+              "path": "samples/WinUIGallery/grid_view_samples_tests.rs",
+              "name": "each_grid_gets_the_data_objects_of_the_source"
+            },
+            {
+              "path": "samples/WinUIGallery/grid_view_samples_tests.rs",
+              "name": "the_content_options_reach_the_grid"
+            }
+          ],
+          "notes": "Item template, IsItemClickEnabled, CanDragItems, AllowDrop, CanReorderItems, SelectionMode and FlowDirection as options; SelectionChanged and ItemClick write below the grid."
+        }
+      ]
+    },
     "SwipeControl": {
       "status": "ported",
       "implementation": [
@@ -899,7 +1237,7 @@
           "name": "icon_element_monochrome_option_draws_the_bitmap_icon_in_one_color"
         }
       ],
-      "notes": "All six source examples with MonochromeButton_CheckedChanged of IconElementPage.xaml.cs in Rust (brush_samples.rs): the FontIcon with the source's font family and glyph, the PathIcon and the SymbolIcon in their buttons use the native icons. The bitmap icon is BitmapIcon and the PNG image icon is ImageIcon (ferroui-controls-icons), with the check box setting ShowAsMonochrome. FerroUI decodes no SVG and the remote SVG of the source is not loaded: its button says so, which is what keeps the page partial. The glyphs need the source's icon fonts.",
+      "notes": "All six source examples with MonochromeButton_CheckedChanged of IconElementPage.xaml.cs in Rust (brush_samples.rs): the FontIcon with the source's font family and glyph, the PathIcon and the SymbolIcon in their buttons use the native icons. The bitmap icon is BitmapIcon and the PNG image icon is ImageIcon (ferroui-controls-icons), with the check box setting ShowAsMonochrome. An SVG is read only from the application's assets, so the remote SVG of the source is replaced in its button by the SVG asset of the gallery, drawn as vectors by {SvgImage} (ferroui-svg), which is what keeps the page partial. The glyphs need the source's icon fonts.",
       "examples": []
     },
     "InfoBar": {
@@ -955,7 +1293,7 @@
       "examples": []
     },
     "ListView": {
-      "status": "partial",
+      "status": "ported",
       "implementation": [
         "samples/WinUIGallery/Pages/ListView.xaml",
         "samples/WinUIGallery/examples.rs",
@@ -1000,7 +1338,7 @@
           "name": "list_view_context_menu_and_scrolling_act_on_the_realized_items"
         }
       ],
-      "notes": "All ten source examples use native ListBox (FerroUI has no ListView) with the code behind of ListViewPage.xaml.cs in Rust (list_samples.rs): the basic list, which takes the focus when it is loaded; SelectionModeComboBox_SelectionChanged (Single; Multiple as Multiple with Toggle; Extended as Multiple; None as items that are not selected, hit or focused, a class of the page, because FerroUI's SelectionMode has no None); ListView_Drop between and within the two lists with the source's insertion index, the contacts in an in-process data format, and a drag that starts when the pointer pressed on an item moves (DragItemsStarting); the grouped contacts after their group headers in one list, the headers not selectable; OnFilterChanged with Remove_NonMatching, AddBack_Contacts and the count in a polite live region (UIHelper.AnnounceActionForAccessibility); the inverted list with AddItemToEnd and MessageReceived, which keeps its last item in view; the images of CustomDataObject; ContactDeleteMenuItem_Click of the items' context menu; the scroll position of ListViewPersistenceHelper (the key of the first visible item and the offset in it), saved and restored; and ScrollIntoView with the Default and Leading alignments. The contacts of Contacts.txt are a table, x:Bind in the templates is {Binding} over markup types and WinUI's StackPanel with a background, padding and corners is a Border. FerroUI has no grouping (CollectionViewSource, GroupStyle) and no sticky group headers (the Sticky Headers switch changes nothing), no IsTextTrimmed on TextBlock (TextBlock_IsTextTrimmedChanged does not set the description's tooltip), no ItemsUpdatingScrollMode and no check boxes of the Multiple mode, so the page is partial.",
+      "notes": "All ten source examples use native ListView with the code behind of ListViewPage.xaml.cs in Rust (list_samples.rs): the basic list, which takes the focus when it is loaded; SelectionModeComboBox_SelectionChanged with WinUI's ListViewSelectionMode (None, Single, Multiple, Extended); ListView_Drop between and within the two lists with the source's insertion index, the contacts in an in-process data format, and a drag that starts when the pointer pressed on an item moves (DragItemsStarting); the grouped contacts of a CollectionViewSource with IsSourceGrouped, under the headers of the page's GroupStyle.HeaderTemplate, which are not items, and the Sticky Headers switch setting AreStickyGroupHeadersEnabled of the ItemsStackPanel (#1258); OnFilterChanged with Remove_NonMatching, AddBack_Contacts and the count in a polite live region (UIHelper.AnnounceActionForAccessibility); the inverted list with AddItemToEnd and MessageReceived, whose ItemsStackPanel keeps its last item in view (ItemsUpdatingScrollMode KeepLastItemInView, #1424); the images of CustomDataObject; ContactDeleteMenuItem_Click of the items' context menu; the scroll position of ListViewPersistenceHelper (the key of the first visible item and the offset in it), saved and restored; and ScrollIntoView with the Default and Leading alignments. The contacts of Contacts.txt are a table, x:Bind in the templates is {Binding} over markup types and WinUI's StackPanel with a background, padding and corners is a Border. TextBlock_IsTextTrimmedChanged makes the whole description the tooltip of a trimmed Description (TextBlock.IsTextTrimmed). In the Multiple mode the items show the check boxes of WinUI's item chrome (#1424).",
       "examples": []
     },
     "MenuBar": {
@@ -1537,6 +1875,87 @@
       "notes": "The source example uses native ScrollViewer with the source's cliff.jpg and the code behind of ScrollViewerPage.xaml.cs in Rust (scroll_samples.rs): the constructor's ZoomToFactor(4) (once the scroll viewer is first loaded, when it has its presenter), ZoomModeComboBox_SelectionChanged (the zoom mode, the slider enabled only with zooming, the factor 2 otherwise), ZoomSlider_ValueChanged (ChangeView), ScrollViewerControl_ViewChanged (the slider follows a change of ZoomFactor) and the four scroll mode and bar visibility handlers; the slider keeps the source's OneWay x:Bind of MinZoomFactor and MaxZoomFactor (its Header is composed). FerroUI's ScrollViewer has no HorizontalScrollMode or VerticalScrollMode: a Disabled scroll mode is the bar's Disabled visibility, which turns the scrolling of the axis off, and Enabled and Auto keep the visibility of the bar's box. IsVerticalScrollChainingEnabled is IsScrollChainingEnabled.",
       "examples": []
     },
+    "AnnotatedScrollBar": {
+      "status": "ported",
+      "implementation": [
+        "samples/WinUIGallery/Pages/AnnotatedScrollBar.xaml",
+        "samples/WinUIGallery/examples.rs",
+        "samples/WinUIGallery/annotated_scroll_bar_samples.rs"
+      ],
+      "tests": [
+        {
+          "path": "samples/WinUIGallery/tests.rs",
+          "name": "all_reviewed_native_adaptations_load_real_controls"
+        },
+        {
+          "path": "samples/WinUIGallery/annotated_scroll_bar_samples_tests.rs",
+          "name": "annotated_scroll_bar_code_behind_keeps_the_source_s_arithmetic"
+        },
+        {
+          "path": "samples/WinUIGallery/annotated_scroll_bar_samples_tests.rs",
+          "name": "annotated_scroll_bar_page_has_the_source_s_controls_and_labels"
+        },
+        {
+          "path": "samples/WinUIGallery/annotated_scroll_bar_samples_tests.rs",
+          "name": "annotated_scroll_bar_drives_the_view_with_the_winui_theme"
+        }
+      ],
+      "notes": "The source example uses native AnnotatedScrollBar and ScrollView (WinUI's controls in ferroui-controls) with an ItemsRepeater and UniformGridLayout of the source's 250 colored items and the code behind of AnnotatedScrollBarPage.xaml.cs in Rust (annotated_scroll_bar_samples.rs): AnnotatedScrollBarPage_Loaded (the bar becomes the VerticalScrollController of the view's ScrollPresenter), AnnotatedScrollBar_DetailLabelRequested (the color of the section under the pointer), ItemsRepeater_SizeChanged with PopulateLabelCollection (a label at the row of the first item of each color) and the maximum height slider. The items are color names drawn as borders of that color (the source binds SolidColorBrush items); the Header of the slider is a TextBlock above it.",
+      "examples": []
+    },
+    "ScrollView": {
+      "status": "ported",
+      "implementation": [
+        "samples/WinUIGallery/Pages/ScrollView.xaml",
+        "samples/WinUIGallery/examples.rs",
+        "samples/WinUIGallery/scroll_view_samples.rs",
+        "samples/WinUIGallery/assets.rs"
+      ],
+      "tests": [
+        {
+          "path": "samples/WinUIGallery/tests.rs",
+          "name": "all_reviewed_native_adaptations_load_real_controls"
+        },
+        {
+          "path": "samples/WinUIGallery/scroll_view_samples_tests.rs",
+          "name": "scroll_view_options_set_the_modes_and_visibilities_of_the_first_view"
+        },
+        {
+          "path": "samples/WinUIGallery/scroll_view_samples_tests.rs",
+          "name": "scroll_view_code_behind_keeps_the_source_s_arithmetic"
+        },
+        {
+          "path": "samples/WinUIGallery/scroll_view_samples_tests.rs",
+          "name": "scroll_view_examples_scroll_with_the_winui_theme"
+        }
+      ],
+      "notes": "All three source examples use native ScrollView (WinUI's control in ferroui-controls) with the source's SampleMedia images and the code behind of ScrollViewPage.xaml.cs in Rust (scroll_view_samples.rs): ScrollViewPage_Loaded (the animated ZoomTo(4)), the zoom mode, zoom factor, scroll mode and scroll bar visibility handlers of the first view, NbVerticalVelocity_ValueChanged (a ScrollBy that stops the view and AddScrollVelocity with an empty inertia decay rate) of the second, and BtnScrollWithAnimation_Click with ScrollView_ScrollAnimationStarting of the third, which sets the duration of the stock Vector3KeyFrameAnimation or replaces it with the Accordion or Teleportation key frames (cubic Bezier and step easings of the compositor). The zoom factor box keeps FerroUI's number formatting (no DecimalFormatter); the C# snippets of Example3 are not shown.",
+      "examples": []
+    },
+    "SemanticZoom": {
+      "status": "ported",
+      "implementation": [
+        "samples/WinUIGallery/Pages/SemanticZoom.xaml",
+        "samples/WinUIGallery/examples.rs",
+        "samples/WinUIGallery/semantic_zoom_samples.rs"
+      ],
+      "tests": [
+        {
+          "path": "samples/WinUIGallery/tests.rs",
+          "name": "all_reviewed_native_adaptations_load_real_controls"
+        },
+        {
+          "path": "samples/WinUIGallery/semantic_zoom_samples_tests.rs",
+          "name": "semantic_zoom_shows_the_controls_grouped_and_the_list_of_the_groups"
+        },
+        {
+          "path": "samples/WinUIGallery/semantic_zoom_samples_tests.rs",
+          "name": "semantic_zoom_templates_show_the_titles_of_the_controls_and_the_groups"
+        }
+      ],
+      "notes": "The source example uses native SemanticZoom with the code behind of SemanticZoomPage.xaml.cs in Rust (semantic_zoom_samples.rs): the zoomed-in GridView shows the View of the page's cvsGroups, a CollectionViewSource with IsSourceGrouped and ItemsPath Items, under the headers of its GroupStyle.HeaderTemplate (#1424), and the zoomed-out ListView its View.CollectionGroups; a tap on a group of the list or on a header of the grid changes the view, and List_GotFocus brings the semantic zoom into view. The groups of ControlInfoDataSource are the categories of the gallery's catalog with their controls; x:Bind in the templates is {Binding} over markup types (ControlInfoDataGroup, ControlInfoDataItem, CollectionViewGroup). The pinch of DirectManipulation is not ported (Ctrl+Plus and Ctrl+Minus, the taps and the API change the views, zooming the two views on the compositor; docs/porting/winui-controls.md, section 10.20).",
+      "examples": []
+    },
     "Shape": {
       "status": "ported",
       "implementation": [
@@ -1609,6 +2028,44 @@
         }
       ],
       "notes": "The source page with its text, the two layout images of the theme (the source's Cards and Dialog PNGs of the Default and Light ThemeDictionaries, which the gallery's SampleThemeListener follows, set in Rust by brush_samples.rs) and the table of the seven spacing values with their bars and usages. The page has no code-behind upstream and no x:Bind (the earlier slider adaptation is gone). The keyed styles are style classes, the card and tile styles Borders with the card brushes, ScrollView is a ScrollViewer, ControlCornerRadius is 4, CaptionTextBlockStyle 12 and SubtitleTextBlockStyle 20 semibold; HorizontalScrollMode is the bar's visibility.",
+      "examples": []
+    },
+    "Iconography": {
+      "status": "ported",
+      "implementation": [
+        "samples/WinUIGallery/Pages/Iconography.xaml",
+        "samples/WinUIGallery/examples.rs",
+        "samples/WinUIGallery/iconography_samples.rs",
+        "samples/WinUIGallery/icons_data.rs",
+        "samples/WinUIGallery/generate_catalog.py"
+      ],
+      "tests": [
+        {
+          "path": "samples/WinUIGallery/tests.rs",
+          "name": "all_reviewed_native_adaptations_load_real_controls"
+        },
+        {
+          "path": "samples/WinUIGallery/iconography_samples_tests.rs",
+          "name": "icons_data_keeps_the_entries_of_the_source"
+        },
+        {
+          "path": "samples/WinUIGallery/iconography_samples_tests.rs",
+          "name": "filter_keeps_the_icons_with_every_word_in_their_code_name_or_tags"
+        },
+        {
+          "path": "samples/WinUIGallery/iconography_samples_tests.rs",
+          "name": "iconography_shows_the_icons_and_the_first_icon_in_the_side_panel"
+        },
+        {
+          "path": "samples/WinUIGallery/iconography_samples_tests.rs",
+          "name": "iconography_search_filters_the_icons_and_selects_the_first"
+        },
+        {
+          "path": "samples/WinUIGallery/iconography_samples_tests.rs",
+          "name": "iconography_tags_search_for_their_text_when_invoked"
+        }
+      ],
+      "notes": "The source page uses the native ItemsView and ItemContainer of ferroui-controls-items-view with their control themes, included by the page, and the code behind of IconographyPage.xaml.cs in Rust (iconography_samples.rs): the 1574 icons of the source's IconsData.json (icons_data.rs, generated by generate_catalog.py and linked only by the gallery) in an ItemsView with a UniformGridLayout, the first selected when the page opens; SearchTextBox_TextChanged and Filter, which keep the icons whose code, name or a tag contains every space-separated word of the search, ignoring case, select the first and announce the count in a polite live region (UIHelper.AnnounceActionForAccessibility); IconsItemsView_SelectionChanged, whose current item is the icon of the side panel; the side panel with the icon at 48, the Segoe Fluent Icons only note, the name, text glyph and code glyph, and the FontIcon and SymbolIcon code of SetSampleCodePresenterCode (the SymbolIcon rows only for a name of Symbol); and the tags in an ItemsView whose ItemInvoked puts a tag into the search box. The source's WrapLayout of the tags is the repeater's FlowLayout, SampleCodePresenter is a selectable text in a monospaced font without syntax colours, x:Bind is {Binding} over the markup type IconData, x:Load is the visibility set in Rust, and the page has a height of its own in the gallery's scrolling page instead of suppressing the host's scrolling. The filter runs on the UI thread instead of a thread of its own. The glyphs need the platform's symbol font.",
       "examples": []
     },
     "SplitButton": {
@@ -1689,6 +2146,50 @@
         }
       ],
       "notes": "The source example uses native StackPanel with the source's OneWay x:Bind of Spacing to the slider and OrientationGroup_SelectionChanged of StackPanelPage.xaml.cs in Rust: the Tag of the checked option is the orientation. FerroUI's Slider has no Header (composed) and no StepFrequency or SnapsTo: the steps of 1 of the source are TickFrequency 1 with IsSnapToTickEnabled, the same values.",
+      "examples": []
+    },
+    "StoragePickers": {
+      "status": "ported",
+      "implementation": [
+        "samples/WinUIGallery/Pages/StoragePickers.xaml",
+        "samples/WinUIGallery/examples.rs",
+        "samples/WinUIGallery/storage_picker_samples.rs"
+      ],
+      "tests": [
+        {
+          "path": "samples/WinUIGallery/tests.rs",
+          "name": "all_reviewed_native_adaptations_load_real_controls"
+        },
+        {
+          "path": "samples/WinUIGallery/storage_picker_samples_tests.rs",
+          "name": "storage_pickers_page_fills_the_option_lists_of_the_source"
+        },
+        {
+          "path": "samples/WinUIGallery/storage_picker_samples_tests.rs",
+          "name": "storage_pickers_pick_files_with_the_filter_title_and_start_location"
+        },
+        {
+          "path": "samples/WinUIGallery/storage_picker_samples_tests.rs",
+          "name": "storage_pickers_save_the_content_with_the_choices_and_the_suggested_folder"
+        },
+        {
+          "path": "samples/WinUIGallery/storage_picker_samples_tests.rs",
+          "name": "storage_pickers_pick_a_folder_and_keep_the_button_disabled_while_it_is_open"
+        },
+        {
+          "path": "samples/WinUIGallery/storage_picker_samples_tests.rs",
+          "name": "storage_pickers_thumbnail_reports_the_file_without_an_image_and_a_failed_read"
+        },
+        {
+          "path": "samples/WinUIGallery/storage_picker_samples_tests.rs",
+          "name": "storage_pickers_report_a_window_or_a_platform_without_pickers"
+        },
+        {
+          "path": "samples/WinUIGallery/storage_picker_samples_tests.rs",
+          "name": "storage_pickers_map_the_file_types_and_the_thumbnail_size"
+        }
+      ],
+      "notes": "All five source examples with the handlers of StoragePickersPage.xaml.cs in Rust (storage_picker_samples.rs), over the window's storage provider (TopLevel.StorageProvider): PickSingleFileButton_Click and PickMultipleFilesButton_Click with the file type filter of the selected item's Tag (txt, jpg and png, or all files), SaveFileButton_Click with the checked file type choices, the default extension, the suggested file name and SelectSuggestedFolderButton_Click's suggested folder (the start location when one is selected), writing the file content to the picked file, PickFolderButton_Click, and PickFileForThumbnailButton_Click. Each button is disabled while its picker is open; a picker the provider does not have (CanOpen, CanSave, CanPickFolder) is reported in the example's output. CommitButtonText is the picker's title (FerroUI's pickers have no commit button text), SuggestedStartLocation is the provider's well-known folder of the location (ComputerFolder, Objects and Unspecified leave it to the platform) and FerroUI's pickers have no ViewMode (the view mode options feed the source viewer's substitutions only, as the code substitutions of the file types do). FerroUI has no shell thumbnails: the thumbnail of an image file is the image decoded within the requested size, the same for each ThumbnailMode, and a file that is not an image has none. The location, view mode and thumbnail mode lists are filled in Rust; the Headers are composed where the control has none; the announcements of UIHelper.AnnounceActionForAccessibility are polite live regions.",
       "examples": []
     },
     "TabView": {
@@ -1969,7 +2470,7 @@
       "examples": []
     },
     "ToggleSplitButton": {
-      "status": "partial",
+      "status": "ported",
       "implementation": [
         "samples/WinUIGallery/Pages/ToggleSplitButton.xaml",
         "samples/WinUIGallery/examples.rs",
@@ -1982,10 +2483,10 @@
         },
         {
           "path": "samples/WinUIGallery/button_samples_tests.rs",
-          "name": "toggle_split_button_bullets_set_the_symbol_the_name_and_the_checked_state"
+          "name": "toggle_split_button_bullets_set_the_symbol_the_name_the_checked_state_and_the_list"
         }
       ],
-      "notes": "The source example uses native ToggleSplitButton with BulletButton_Click of ToggleSplitButtonPage.xaml.cs in Rust: the clicked bullet button sets the symbol (List or Bullets) and the automation name (Bullets or Roman Numerals), checks the button, closes the flyout and focuses the RichEditBox. Missing: FerroUI's RichEditBox has no paragraph list type (ITextParagraphFormat.ListType, MarkerType), so neither BulletButton_Click nor MyListButton_IsCheckedChanged sets or removes the list of the text; the page stays partial until RichEditBox has it.",
+      "notes": "The source example uses native ToggleSplitButton with BulletButton_Click and MyListButton_IsCheckedChanged of ToggleSplitButtonPage.xaml.cs in Rust: the clicked bullet button picks the list type (MarkerType.Bullet or UppercaseRoman), sets the symbol (List or Bullets) and the automation name (Bullets or Roman Numerals), sets the list type of the selection's paragraphs (Selection.ParagraphFormat.ListType), checks the button, closes the flyout and focuses the RichEditBox; checking the button applies the list type, unchecking it removes the list (MarkerType.None). The editor continues a list on Enter, ends it in an empty item and on Backspace at the start of an item, and changes the level with Tab and Shift+Tab where it accepts tabs (#1257).",
       "examples": []
     },
     "ToggleSwitch": {
@@ -2138,6 +2639,25 @@
       ],
       "notes": "Both source examples use native WrapPanel with the handlers of WrapPanelPage.xaml.cs in Rust (layout_samples.rs): the ten items of the first panel with OrientationGroup_SelectionChanged (the Tag of the selected option is the Orientation, and the host is 360 high for Vertical and 200 otherwise) and the ValueChanged handlers of the item spacing, line spacing and padding sliders, and the five fixed items and the accent-colored final item of the second panel. ThemeResource is DynamicResource and ControlCornerRadius is its value, 4; the sliders' Headers are composed, SnapsTo Ticks with StepFrequency 2 is IsSnapToTickEnabled with TickFrequency 2, and the ToggleSwitch's IsOn is IsChecked. FerroUI's WrapPanel has no Padding: the uniform padding of PaddingSlider_ValueChanged is the Padding of the host Border, the same layout. The final item stretches with the native ItemsStretch and StretchLastItemToggle_Toggled.",
       "examples": []
+    },
+    "CustomXamlConditionals": {
+      "status": "ported",
+      "implementation": [
+        "samples/WinUIGallery/Pages/CustomXamlConditionals.xaml",
+        "samples/WinUIGallery/examples.rs",
+        "samples/WinUIGallery/binding_samples.rs"
+      ],
+      "tests": [
+        {
+          "path": "samples/WinUIGallery/tests.rs",
+          "name": "all_reviewed_native_adaptations_load_real_controls"
+        },
+        {
+          "path": "samples/WinUIGallery/binding_samples_tests.rs",
+          "name": "custom_xaml_conditionals_keep_the_branches_of_the_active_flag"
+        }
+      ],
+      "notes": "All three source examples with the flags of CustomXamlConditionalsPage.xaml.cs (binding_samples.rs), through conditional XAML namespaces (#559): a FeatureFlagCondition registered by name with NewExperience true and LegacyMode false, the conditional InfoBars, the conditional Background attributes of a Button, and the conditional Setters of a Style. The keyed ConditionalHeadingStyle is the style of a class, applied with Classes."
     },
     "XamlResources": {
       "status": "ported",
@@ -2515,7 +3035,7 @@
           "name": "navigation_view_page_releases_controls_frames_and_category_models"
         }
       ],
-      "notes": "All eight original compositions now use native NavigationView and the exact source menu data, Frame destinations and option handlers. The top pane moves the items that do not fit to its overflow menu (TopNavOverflowButton), and samples 7 and 9 navigate with RecommendedNavigationTransitionInfo. Category template selection and adaptive triggers are explicitly implemented in Rust; MenuItemTemplateSelector waits for a DataTemplateSelector in ferroui-controls, and the pane animations and full platform/visual acceptance remain partial. Actual running source quirks are preserved and separately noted in example entries.",
+      "notes": "All eight original compositions now use native NavigationView and the exact source menu data, Frame destinations and option handlers. The top pane moves the items that do not fit to its overflow menu (TopNavOverflowButton), and samples 7 and 9 navigate with RecommendedNavigationTransitionInfo. Category template selection and adaptive triggers are explicitly implemented in Rust; the data-bound sample sets MenuItemTemplateSelector to a DataTemplateSelector subclass as the source does, and the pane animations and full platform/visual acceptance remain partial. Actual running source quirks are preserved and separately noted in example entries.",
       "examples": [
         {
           "source": "WinUIGallery/Samples/NavigationView/NavigationviewDefaultPanedisplaymode.txt",
@@ -2579,7 +3099,7 @@
               "name": "navigation_view_category_template_preserves_models_headers_and_separator"
             }
           ],
-          "notes": "Observable native collection retains original Category 1/Home, Category 2/Keyboard, Separator, More categories header, Category 3/Library and Category 4/Mail with exact tooltips. MenuItemsSource and native FuncDataTemplate dispatch retain model identity and selected-item behavior; all categories navigate SamplePage1 as in source. Custom DataTemplateSelector plus category x:Bind expressions are explicit Rust adaptations, not complete XAML/template-selector parity."
+          "notes": "Observable native collection retains original Category 1/Home, Category 2/Keyboard, Separator, More categories header, Category 3/Library and Category 4/Mail with exact tooltips. MenuItemsSource and the MenuItemTemplateSelector (a DataTemplateSelector subclass with the item, header and separator templates, as the source's MenuItemTemplateSelector) retain model identity and selected-item behavior; all categories navigate SamplePage1 as in source. The category x:Bind expressions of the item template are Rust code that reads the category."
         },
         {
           "source": "WinUIGallery/Samples/NavigationView/NavigationviewFooterMenuItems.txt",
@@ -3027,7 +3547,7 @@
           "name": "media_page_callbacks_do_not_keep_the_page_and_controls_alive"
         }
       ],
-      "notes": "All six original source compositions are represented with native Image controls and explicit adaptation states. Basic bitmap loading, rendering-size decode, all four Stretch options and fixed nine-grid drawings use existing native APIs. The SVG example remains pending with the original asset and an explicit unavailable-decoder diagnostic. All three animated GIF positions are static first-frame previews only; playback controls are disabled. BitmapImage URI lifecycle/events, generalized Image.NineGrid, SVG decoding, animated playback, exact pixels and host accessibility remain pending. Named test anchors describe the intended logical coverage; this entry asserts no successful execution record or full page, rendering, input or accessibility parity.",
+      "notes": "All six original source compositions are represented with native Image controls and explicit adaptation states. Basic bitmap loading, rendering-size decode, all four Stretch options and fixed nine-grid drawings use existing native APIs. The SVG example draws the original asset as vectors with {SvgImage}. All three animated GIF positions are static first-frame previews only; playback controls are disabled. BitmapImage URI lifecycle/events, generalized Image.NineGrid, animated playback, exact pixels and host accessibility remain pending. Named test anchors describe the intended logical coverage; this entry asserts no successful execution record or full page, rendering, input or accessibility parity.",
       "examples": [
         {
           "source": "WinUIGallery/Samples/Image/BasicImageLocalFile.txt",
@@ -3100,7 +3620,7 @@
         {
           "source": "WinUIGallery/Samples/Image/SvgImage.txt",
           "source_sha256": "db60168af9cb6fc84ac39c26e9b31280cb20726dfab6c7716beeece7ea9ab4cc",
-          "status": "pending",
+          "status": "ported",
           "target_control": "ImageExample5",
           "tests": [
             {
@@ -3108,7 +3628,7 @@
               "name": "image_page_preserves_all_six_compositions_and_marks_unavailable_decoders"
             }
           ],
-          "notes": "Pending: original MirrorPCConsent.svg bytes are retained, but the native host has no SVG image decoder. SvgImage remains empty and SvgImageDiagnostic explicitly explains the limitation; no raster substitute or implemented SVG rendering is claimed."
+          "notes": "The original MirrorPCConsent.svg is drawn as vectors through the drawing context by {SvgImage} (ferroui-svg), from the default XML namespace."
         },
         {
           "source": "WinUIGallery/Samples/Image/AnimatedGif.txt",
@@ -3622,6 +4142,71 @@
         {
           "path": "WinUIGallery/SampleSupport/SamplePages/TitleBarWindow.xaml.cs",
           "sha256": "5efa8c95799f15187d1baa24b8eec0e11a78bb866b00cd0fb7955c9f16be5cdb"
+        }
+      ]
+    },
+    "Windowing": {
+      "status": "ported",
+      "implementation": [
+        "samples/WinUIGallery/Pages/Windowing.xaml",
+        "samples/WinUIGallery/examples.rs",
+        "samples/WinUIGallery/app_window_samples.rs",
+        "samples/WinUIGallery/window_samples.rs",
+        "src/FerroUI.Controls/window.rs",
+        "src/FerroUI.Controls/window_base.rs",
+        "src/FerroUI.Controls/screens.rs"
+      ],
+      "tests": [
+        {
+          "path": "samples/WinUIGallery/tests.rs",
+          "name": "all_reviewed_native_adaptations_load_real_controls"
+        },
+        {
+          "path": "samples/WinUIGallery/app_window_samples_tests.rs",
+          "name": "app_window_page_reports_a_platform_without_windows"
+        },
+        {
+          "path": "samples/WinUIGallery/app_window_samples_tests.rs",
+          "name": "windowing_creates_a_child_window_with_a_physical_client_size"
+        },
+        {
+          "path": "samples/WinUIGallery/app_window_samples_tests.rs",
+          "name": "windowing_validates_the_dimensions_and_opens_the_configured_window"
+        }
+      ],
+      "notes": "Both source examples with the handlers of WindowingPage.xaml.cs in Rust (app_window_samples.rs): CreateNewWindow_Click opens a window extended into the title bar with Mica and the centred text in the page's theme, with a client area of 500 by 500 physical pixels (ResizeClient, over the scaling of the gallery's window); OpenConfiguredWindow_Click checks the six dimensions with the source's messages in the InfoBar and opens a window with the client size and the minimum and maximum sizes in device-independent pixels, which cannot be maximized. WindowHelper's tracking is the sample's list of open windows; the IsExperimental badge is the example's heading. A platform with a single view opens no windows: the page says so.",
+      "examples": [
+        {
+          "source": "WinUIGallery/Samples/Windowing/CreateMultipleWindows.txt",
+          "source_sha256": "da1831a96b06abd45e51fe16a2d1d333060da70a71e927a532d359df76b0c26b",
+          "status": "ported",
+          "notes": "A window extended into the title bar with Mica and the text in the page's theme, with a client area of 500 by 500 physical pixels over the gallery window's scaling.",
+          "tests": [
+            {
+              "path": "samples/WinUIGallery/tests.rs",
+              "name": "all_reviewed_native_adaptations_load_real_controls"
+            },
+            {
+              "path": "samples/WinUIGallery/app_window_samples_tests.rs",
+              "name": "windowing_creates_a_child_window_with_a_physical_client_size"
+            }
+          ]
+        },
+        {
+          "source": "WinUIGallery/Samples/Windowing/WindowSizing.txt",
+          "source_sha256": "3d8679a2ba946de556db851609d5a7cf8a568acbd974b92f102b9c3cced6a09e",
+          "status": "ported",
+          "notes": "The six dimensions checked with the source's messages in the InfoBar; a window with the client size and constraints in device-independent pixels, not maximizable.",
+          "tests": [
+            {
+              "path": "samples/WinUIGallery/tests.rs",
+              "name": "all_reviewed_native_adaptations_load_real_controls"
+            },
+            {
+              "path": "samples/WinUIGallery/app_window_samples_tests.rs",
+              "name": "windowing_validates_the_dimensions_and_opens_the_configured_window"
+            }
+          ]
         }
       ]
     },
@@ -4698,6 +5283,180 @@
             }
           ],
           "notes": "Replace file? without a default button, and the result text of each button."
+        }
+      ]
+    },
+    "XamlCompInterop": {
+      "status": "ported",
+      "implementation": [
+        "samples/WinUIGallery/Pages/XamlCompInterop.xaml",
+        "samples/WinUIGallery/examples.rs",
+        "samples/WinUIGallery/composition_interop_samples.rs"
+      ],
+      "tests": [
+        {
+          "path": "samples/WinUIGallery/tests.rs",
+          "name": "all_reviewed_native_adaptations_load_real_controls"
+        },
+        {
+          "path": "samples/WinUIGallery/composition_interop_samples_tests.rs",
+          "name": "xaml_comp_interop_spring_scales_the_hovered_button_with_the_options"
+        },
+        {
+          "path": "samples/WinUIGallery/composition_interop_samples_tests.rs",
+          "name": "xaml_comp_interop_ellipse_scale_is_the_inverse_of_the_hovered_rectangle"
+        },
+        {
+          "path": "samples/WinUIGallery/composition_interop_samples_tests.rs",
+          "name": "xaml_comp_interop_stacked_buttons_follow_the_button_above"
+        },
+        {
+          "path": "samples/WinUIGallery/composition_interop_samples_tests.rs",
+          "name": "xaml_comp_interop_buttons_lie_on_a_circle_of_the_panel_size"
+        },
+        {
+          "path": "samples/WinUIGallery/composition_interop_samples_tests.rs",
+          "name": "xaml_comp_interop_popup_stays_right_of_the_text_as_it_moves_and_grows"
+        },
+        {
+          "path": "samples/WinUIGallery/composition_interop_samples_tests.rs",
+          "name": "xaml_comp_interop_expressions_are_the_source_expressions_over_size_and_offset"
+        },
+        {
+          "path": "samples/WinUIGallery/composition_interop_samples_tests.rs",
+          "name": "xaml_comp_interop_reports_a_window_without_a_compositor"
+        }
+      ],
+      "notes": "All five source examples with the handlers of XamlCompInteropPage.xaml.cs in Rust (composition_interop_samples.rs), over FerroUI's composition layer: the spring (SpringVector3NaturalMotionAnimation) of the scale with element_PointerEntered and element_PointerExited, its damping ratio from the selected option and its period from the slider; the expression that keeps the ellipse's scale the inverse of the rectangle's; the expression that moves each stacked button by the scale and the translation of the button above; the eight buttons on a circle whose radius follows the size of the panel and RadiusSlider_ValueChanged; and the popup kept right of the text, centred on it, whose size follows the font size (the source's OneWay x:Bind) and the margin of the slider. UIElement.StartAnimation is the animation started with its Target on the element's composition visual (ElementCompositionPreview.GetElementVisual), and an element given to SetExpressionReferenceParameter is that visual: the expressions read the visual's Size and Offset, which the renderer writes from the element's layout, where the source reads ActualSize and ActualOffset. The popup is shown in the window's overlay layer at its parent's top left corner moved by its margin (AnchorAndGravity with offsets of 5), as WinUI's popup in its XAML root. The margin converter of the source is the slider's handler; Slider has no Header (a text) and no StepFrequency (TickFrequency with IsSnapToTickEnabled). Hovering needs a mouse, pen or touchpad pointer: a touch does not raise PointerEntered.",
+      "examples": [
+        {
+          "source": "WinUIGallery/Samples/XamlCompInterop/XamlCompInteropNaturalMotionCompositionAnimation.txt",
+          "source_sha256": "dc6af5378f91a5846c7a550e27970256147818029769f417c8cc93dd6b0d4351",
+          "status": "ported",
+          "notes": "CreateSpringVector3Animation with the Target Scale, created on NaturalMotionExample_Loaded; element_PointerEntered (1.5) and element_PointerExited (1) start it on the composition visual of the element, with the damping ratio of the selected option and the period of the slider.",
+          "tests": [
+            {
+              "path": "samples/WinUIGallery/tests.rs",
+              "name": "all_reviewed_native_adaptations_load_real_controls"
+            },
+            {
+              "path": "samples/WinUIGallery/composition_interop_samples_tests.rs",
+              "name": "xaml_comp_interop_spring_scales_the_hovered_button_with_the_options"
+            },
+            {
+              "path": "samples/WinUIGallery/composition_interop_samples_tests.rs",
+              "name": "xaml_comp_interop_reports_a_window_without_a_compositor"
+            }
+          ]
+        },
+        {
+          "source": "WinUIGallery/Samples/XamlCompInterop/XamlCompInteropExpressionanimationEllipseElement.txt",
+          "source_sha256": "ef342c864cf5a5b8f43f0bef0c59b1df329ecd73d3de781a01bb5b82170a2711",
+          "status": "ported",
+          "notes": "The expression Vector3(1/scaleElement.Scale.X, 1/scaleElement.Scale.Y, 1) on the ellipse's Scale, with the rectangle's composition visual as scaleElement; the rectangle scales with the hover handlers.",
+          "tests": [
+            {
+              "path": "samples/WinUIGallery/tests.rs",
+              "name": "all_reviewed_native_adaptations_load_real_controls"
+            },
+            {
+              "path": "samples/WinUIGallery/composition_interop_samples_tests.rs",
+              "name": "xaml_comp_interop_ellipse_scale_is_the_inverse_of_the_hovered_rectangle"
+            }
+          ]
+        },
+        {
+          "source": "WinUIGallery/Samples/XamlCompInterop/XamlCompInteropDrivingSeveralRelatedAnimations.txt",
+          "source_sha256": "58ac538f13d843b3ec5c850f5e787125ee67d0a66fb17e14900fc4bd5354d3a4",
+          "status": "ported",
+          "notes": "One expression animation of Translation.Y started on the second, third and fourth button with the button above as above and its index; its parameters are copied when it starts, as in the source.",
+          "tests": [
+            {
+              "path": "samples/WinUIGallery/tests.rs",
+              "name": "all_reviewed_native_adaptations_load_real_controls"
+            },
+            {
+              "path": "samples/WinUIGallery/composition_interop_samples_tests.rs",
+              "name": "xaml_comp_interop_stacked_buttons_follow_the_button_above"
+            }
+          ]
+        },
+        {
+          "source": "WinUIGallery/Samples/XamlCompInterop/XamlCompInteropReferenceActualsizeExpressionanimationsMake.txt",
+          "source_sha256": "464d8cc06cae1c0d5c33cf9bd4b44f41990aab861e741cb5125132a5eab0c9c6",
+          "status": "ported",
+          "notes": "The eight buttons of ActualSizeExample_Loaded (added once; a page loaded again restarts their animations) on the circle of the source's expression, which reads the panel visual's Size for ActualSize; RadiusSlider_ValueChanged sets the panel's width and height.",
+          "tests": [
+            {
+              "path": "samples/WinUIGallery/tests.rs",
+              "name": "all_reviewed_native_adaptations_load_real_controls"
+            },
+            {
+              "path": "samples/WinUIGallery/composition_interop_samples_tests.rs",
+              "name": "xaml_comp_interop_buttons_lie_on_a_circle_of_the_panel_size"
+            },
+            {
+              "path": "samples/WinUIGallery/composition_interop_samples_tests.rs",
+              "name": "xaml_comp_interop_expressions_are_the_source_expressions_over_size_and_offset"
+            }
+          ]
+        },
+        {
+          "source": "WinUIGallery/Samples/XamlCompInterop/XamlCompInteropReferenceActualoffsetActualsizeExpressionanimations.txt",
+          "source_sha256": "92aad9d0bf9031be05668fd057b8d19ddb85853fc43d4e0dac473f10c04278e1",
+          "status": "ported",
+          "notes": "The expression of ActualOffsetExample_Loaded over the target visual's Offset and Size on the Translation of the popup's content, in the window's overlay layer at the grid's top left corner moved by the popup's margin; the font size keeps the source's OneWay x:Bind and the margin is the slider's handler (the source's doubleToThicknessConverter).",
+          "tests": [
+            {
+              "path": "samples/WinUIGallery/tests.rs",
+              "name": "all_reviewed_native_adaptations_load_real_controls"
+            },
+            {
+              "path": "samples/WinUIGallery/composition_interop_samples_tests.rs",
+              "name": "xaml_comp_interop_popup_stays_right_of_the_text_as_it_moves_and_grows"
+            },
+            {
+              "path": "samples/WinUIGallery/composition_interop_samples_tests.rs",
+              "name": "xaml_comp_interop_expressions_are_the_source_expressions_over_size_and_offset"
+            }
+          ]
+        }
+      ]
+    },
+    "ContentIsland": {
+      "status": "ported",
+      "implementation": [
+        "samples/WinUIGallery/Pages/ContentIsland.xaml",
+        "samples/WinUIGallery/examples.rs"
+      ],
+      "tests": [
+        {
+          "path": "samples/WinUIGallery/tests.rs",
+          "name": "all_reviewed_native_adaptations_load_real_controls"
+        },
+        {
+          "path": "samples/WinUIGallery/composition_interop_samples_tests.rs",
+          "name": "content_island_page_keeps_the_cards_and_says_why_it_has_no_island"
+        }
+      ],
+      "notes": "The source page's example is not applicable: ContentIsland, ChildSiteLink and the SceneNode model the source loads into each card are Windows App SDK APIs that host the content of another framework or process, which FerroUI does not have. The page keeps the source's text, its Load model button (disabled), the six cards of its WrapPanel and a visible diagnostic; content of a FerroUI composition tree is hosted in an element with ElementCompositionPreview.SetElementChildVisual.",
+      "examples": [
+        {
+          "source": "WinUIGallery/Samples/ContentIsland/BasicContentIslandContent.txt",
+          "source_sha256": "7e59bfd55b19d54bb45a73ed77d4903bf9e3b3d7408646e2a501ba99ef293c03",
+          "status": "not-applicable",
+          "reason": "ContentIsland, ChildSiteLink and the SceneNode model of HelmetScenario are Windows App SDK APIs (Microsoft.UI.Content) that host the content of another framework or process; FerroUI has no content islands.",
+          "notes": "The page keeps the source's text, its Load model button (disabled), the six cards of the WrapPanel and a visible diagnostic.",
+          "tests": [
+            {
+              "path": "samples/WinUIGallery/tests.rs",
+              "name": "all_reviewed_native_adaptations_load_real_controls"
+            },
+            {
+              "path": "samples/WinUIGallery/composition_interop_samples_tests.rs",
+              "name": "content_island_page_keeps_the_cards_and_says_why_it_has_no_island"
+            }
+          ]
         }
       ]
     }

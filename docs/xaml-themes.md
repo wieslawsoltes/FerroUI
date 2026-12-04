@@ -14,7 +14,7 @@ the design record of #568, and in [docs/binary-size.md](binary-size.md).
 
 - **No reflection.** Nothing in a theme looks a type, a property or a member up by its name at run
   time. A type is a `&'static TypeInfo`, a property a `&'static FerroProperty`, a binding a
-  compiled path. The tables of types (`ferroui-base/type-tables`) are not needed to run a theme.
+  compiled path. The tables of types (`ferroui-base/full-reflection`) are not needed to run a theme.
 - **Only what is used is linked.** A theme is split into units, and an application links only the
   units its markup and code can reach. The rest is removed by the linker.
 - **Data over code, compile time over run time.** Values are converted when the markup is
@@ -315,14 +315,22 @@ needs. The build computes the table from the roots:
    or a key of the theme (`Button::new()`, `"AccentButtonStyle"`), and the functions and
    methods the sources call, read as class names (`text_block()` is `TextBlock`,
    `.tool_tip("..")` is `ToolTip`): the builders of the declarative layer are named after the
-   classes they make;
+   classes they make. A typed key of a theme is read exactly, as what follows `keys::` in a path,
+   a `use` item or a macro (`keys::ButtonBackground`, #1076). An identifier that merely equals a
+   key is no root, unless the crate imports `keys::*` or `keys as k`, which hide the names;
 5. the creates edges of the type models: the controls a class's code constructs (`ListBox`
    creates `ListBoxItem`), transitively. An edge into a class that no code constructs on the
    target of the build does not hold there (`Export::not_created_on`, #1002): the host of a window
    creates its drawn decorations (`WindowDrawnDecorations`, with the caption buttons and the title
    bar resources they need) everywhere but on macOS, iOS, Android and the browser, so applications
    for those targets keep that theme only when they name it;
-6. the names in `[package.metadata.ferroui] theme-roots = [..]`.
+6. the names in `[package.metadata.ferroui] theme-roots = [..]`;
+7. `ManagedFileChooser`, where a file picker can reach it though nothing names it (#612): on every
+   target when the sources install or construct the managed dialogs
+   (`use_managed_system_dialogs`, `ManagedStorageProvider`), and on the targets whose backends
+   fall back to it without a portal or GTK (X11 and Wayland) when the sources or documents use
+   `TopLevel.StorageProvider` or a picker action or behavior is live. An application without a
+   file picker does not keep it.
 
 From the roots, the closure follows the unit graph. The kept units are listed in
 `$OUT_DIR/xaml/theme_parts.txt`. `$OUT_DIR/xaml/theme_parts_why.txt` (#852) explains each one: its
@@ -385,7 +393,7 @@ them to the applications that depend on it. The documents of a class group that 
 includes root nothing.
 
 The roots are the ones of the list above without the documents: what the sources name and call
-(4), what the code of the live classes creates (5), and `theme-roots` (6). The build reads the
+(4), what the code of the live classes creates (5), `theme-roots` (6) and the chooser (7). The build reads the
 sources from the root file of the crate (`src/lib.rs`, else `lib.rs`, else `src/main.rs`) and
 the modules it declares, and from the root file of each binary of the package (#847). The table is named after
 the full name of the class of the theme, in upper case. With `theme-trimming = false` it holds
@@ -396,7 +404,7 @@ the WinUI theme the XAML version keeps.
 **Reflection-binding paths follow their unit.** A path such as
 `{Binding (controls:TextBox.Text)}` names a class. The generated code yields it through a function
 in a namespace table, so the class (its initialisation and markup; its constructor only with
-`type-tables`, #612 B3) is linked wherever the table is reachable. The table of the document carries only the classes named by paths
+`full-reflection`, #612 B3) is linked wherever the table is reachable. The table of the document carries only the classes named by paths
 outside every unit. Each unit whose documents have such paths gets a table of its own, which its
 entries push around their code and give to their templates and deferred resources. A unit the
 application trims takes the classes its paths name with it (#612, root D: hello world no longer
@@ -434,14 +442,18 @@ Details are in docs/porting/theme-trimming.md, section 22.
   Diagnostics. Looking types up by name (`type-tables`) does not keep every unit:
   `ferroui-view` and the behaviors only need the lookup, and their applications are trimmed.
 - The tables of types themselves keep every class of the framework they register, units or not.
-  Bounded reflection (#851, an experiment) builds with `--cfg ferroui_bounded_reflection` in
-  `RUSTFLAGS`: `type-tables` then registers no table of the framework and keeps no default
-  constructor, as without the feature, and the application registers what its dynamic use needs
-  one by one (`TypeInfo::register_all` for a type found by name, such as the owner of an
-  attached property a behavior names; `TypeInfo::register_constructor` for a class created by
-  reflection; `MarkupType::register_all`). The members a behavior finds by name on a value
-  (`find_markup_property`, `find_markup_methods`, `find_markup_event`) come from the markup
-  metadata of the value's own type and need no table.
+  Since #1489 they are registered only with full reflection (`ferroui-base/full-reflection`,
+  which `full-themes` implies). Looking types up by name (`type-tables`) is bounded reflection,
+  the default: no table of the framework and no default constructor, and the application
+  registers what its dynamic use needs one by one (`TypeInfo::register_all` for a type found by
+  name, such as the owner of an attached property a behavior names, unless the application uses
+  it; `TypeInfo::register_constructor` for a class created by reflection;
+  `MarkupType::register_all`). A lookup outside that set fails with `TypeNotFound`, which says
+  so. The members a behavior finds by name on a value (`find_markup_property`,
+  `find_markup_methods`, `find_markup_event`) come from the markup metadata of the value's own
+  type and need no table. `--cfg ferroui_bounded_reflection` forces the bounded mode where a
+  crate enables full reflection (measuring, tests). The design is section 4.34 of
+  `docs/binary-size.md`.
 
 **What the registration of a crate keeps (#857).** `compiled_markup::register()` registers the
 loader table of the crate and its embedded assets. Without a plan the loader table answers
@@ -621,6 +633,12 @@ start (`docs/binary-size.md`).
   while it is in use (the WinUI theme does so with `UseSystemHighContrast`); the theme variant
   roots then resolve to it while the platform asks for high contrast. A theme without one sets
   nothing, and the contrast setting selects nothing for it.
+- A library with themes of its own (the styles of a control library next to the base themes)
+  gives each theme a typed constructor that builds that theme's compiled document directly,
+  as `ColorPickerFluentTheme` and `TreeDataGridFluentTheme` do (#1549, item 3). The loader table of
+  a crate (`compiled_markup::register()`, which its `register_types()` calls) names the build
+  function of every public document of the crate, so registering it links all of its themes; a
+  code-only application uses the constructor and never the table.
 
 ## 5. Compiled bindings in applications
 
@@ -744,7 +762,8 @@ section 9).
 | Part | Issue / PR | State |
 |---|---|---|
 | Tables of types trimmed by default | #566 | On `main` |
-| Bounded reflection: `type-tables` without the tables of the framework (`--cfg ferroui_bounded_reflection`, an experiment) | #851 | In review, to be measured |
+| Bounded reflection: `type-tables` without the tables of the framework (`--cfg ferroui_bounded_reflection`, an experiment) | #851 | On `main` |
+| Bounded reflection as the default of `type-tables`; `full-reflection` (implied by `full-themes`) to opt out; `TypeNotFound` | #1489 | In review |
 | Resource and constant rows (step 1) | #568 | On `main` |
 | Units and the unit graph, all four checked-in themes (step 2) | #568 | On `main` |
 | Root tables, `with_parts`, debug diagnostic (step 3) | #568, #598 | On `main` |
@@ -758,7 +777,7 @@ section 9).
 | Control theme tables, selector slices, StaticResource setter helper, template binding runs (step 5) | #568, #607 | On `main` |
 | Template bindings whose setter is chosen at run time resolved (`DEFAULT_RESOLVED_TEMPLATE_BINDINGS`, off); the count of repeated template sequences | #854 | In review, to be measured |
 | Namespace tables of reflection-binding paths per unit (root D) | #612 | On `main` |
-| Constructors only with `type-tables`; compiled `{x:Type}` of a page registers its constructor (B3) | #612 | In review |
+| Constructors only with the tables of types (`full-reflection` since #1489); compiled `{x:Type}` of a page registers its constructor (B3) | #612 | In review |
 | Units for the Material theme (step 6): `MaterialTheme::with_parts`, control documents as units | #568 | In review |
 | Material: the packed installer of the compatibility palette (`PACKED_INSTALLER`, off); the embedded font assets as the feature `embedded-font-assets` (on) | #856 | In review, to be measured |
 | `MergeResourceInclude` inside an inline dictionary; the Material theme's inherited resource documents as units | #633 | In review |
