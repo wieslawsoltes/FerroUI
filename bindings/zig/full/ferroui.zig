@@ -285,7 +285,7 @@ pub fn runApp(start: StartFn, token: i64) Error!void {
 }
 
 const abi_version: i32 = 1;
-const api_fingerprint: i64 = -3808076668270675427;
+const api_fingerprint: i64 = -6885544940799907093;
 const selection_fingerprint: i64 = 0;
 
 fn registerTypes() void {
@@ -1096,55 +1096,6 @@ pub const ScrollBarVisibility = enum(i64) {
     _,
 };
 
-/// Whether a scroll or zoom past the end chains to an outer scroller (WinUI's
-/// `ScrollingChainMode`).
-pub const ScrollingChainMode = enum(i64) {
-    auto = 0,
-    always = 1,
-    never = 2,
-    _,
-};
-
-/// The axes on which the content of a scroll presenter is not constrained to the viewport (WinUI's
-/// `ScrollingContentOrientation`).
-pub const ScrollingContentOrientation = enum(i64) {
-    vertical = 0,
-    horizontal = 1,
-    none = 2,
-    both = 3,
-    _,
-};
-
-/// Whether a pan sticks to the axis it starts on (WinUI's `ScrollingRailMode`).
-pub const ScrollingRailMode = enum(i64) {
-    enabled = 0,
-    disabled = 1,
-    _,
-};
-
-/// The visibility of a scroll bar of a `ScrollView` (WinUI's `ScrollingScrollBarVisibility`).
-pub const ScrollingScrollBarVisibility = enum(i64) {
-    auto = 0,
-    visible = 1,
-    hidden = 2,
-    _,
-};
-
-/// Whether the user can scroll on an axis (WinUI's `ScrollingScrollMode`).
-pub const ScrollingScrollMode = enum(i64) {
-    enabled = 0,
-    disabled = 1,
-    auto = 2,
-    _,
-};
-
-/// Whether the user can zoom (WinUI's `ScrollingZoomMode`).
-pub const ScrollingZoomMode = enum(i64) {
-    enabled = 0,
-    disabled = 1,
-    _,
-};
-
 /// What the thumb of a [`Slider`] stops at (WinUI `SliderSnapsTo`).
 pub const SliderSnapsTo = enum(i64) {
     step_values = 0,
@@ -1721,7 +1672,7 @@ pub const props = struct {
     /// BackdropBrush. Defines the `BackdropBrush` property.
     pub const backdrop_brush = Property([]const u8, .text, 67, &.{"DrawerPage"}, false, false);
     /// Background. Defines the `Background` property.
-    pub const background = Property([]const u8, .text, 68, &.{"Border", "ContentPresenter", "Panel", "RichTextBlock", "ScrollPresenter", "SwipeItem", "TemplatedControl", "TextBlock", "TextElement", "TextHighlighter", "TextPresenter"}, false, false);
+    pub const background = Property([]const u8, .text, 68, &.{"Border", "ContentPresenter", "Panel", "RichTextBlock", "SwipeItem", "TemplatedControl", "TextBlock", "TextElement", "TextHighlighter", "TextPresenter"}, false, false);
     /// BackgroundSizing. Defines the `BackgroundSizing` property.
     pub const background_sizing = Property(BackgroundSizing, .enumeration, 69, &.{"Border", "ContentPresenter", "TemplatedControl"}, false, false);
     /// BackgroundSource. `BackgroundSource` (WinUI 2; default `Backdrop`): what the brush blurs.
@@ -1932,1826 +1883,1782 @@ pub const props = struct {
     /// CompactPaneLength. Defines the `CompactPaneLength` property: the width of the closed compact
     /// pane. 48 by default; the WinUI theme sets `NavigationViewCompactPaneLength`.
     pub const compact_pane_length = Property(f64, .number, 166, &.{"NavigationView", "NavigationViewItem", "SplitView"}, false, false);
-    /// ComputedHorizontalScrollBarVisibility. Defines the read-only
-    /// `ComputedHorizontalScrollBarVisibility` property: whether the horizontal bar shows (WinUI's
-    /// `Visibility`).
-    pub const computed_horizontal_scroll_bar_visibility = Property(bool, .boolean, 167, &.{"ScrollView"}, false, false);
-    /// ComputedHorizontalScrollMode. Defines the read-only `ComputedHorizontalScrollMode` property:
-    /// `HorizontalScrollMode` with `Auto` resolved.
-    pub const computed_horizontal_scroll_mode = Property(ScrollingScrollMode, .enumeration, 168, &.{"ScrollPresenter", "ScrollView"}, false, false);
-    /// ComputedVerticalScrollBarVisibility. Defines the read-only
-    /// `ComputedVerticalScrollBarVisibility` property.
-    pub const computed_vertical_scroll_bar_visibility = Property(bool, .boolean, 169, &.{"ScrollView"}, false, false);
-    /// ComputedVerticalScrollMode. Defines the read-only `ComputedVerticalScrollMode` property.
-    pub const computed_vertical_scroll_mode = Property(ScrollingScrollMode, .enumeration, 170, &.{"ScrollPresenter", "ScrollView"}, false, false);
     /// Contact. Defines the `Contact` property: the contact whose picture and initials are shown.
-    pub const contact = Property(Object, .object, 171, &.{"PersonPicture"}, false, false);
+    pub const contact = Property(Object, .object, 167, &.{"PersonPicture"}, false, false);
     /// Container2AnimationEndPosition. Defines the `Container2AnimationEndPosition` property.
-    pub const container2_animation_end_position = Property(f64, .number, 174, &.{"ProgressBarTemplateSettings"}, false, false);
+    pub const container2_animation_end_position = Property(f64, .number, 170, &.{"ProgressBarTemplateSettings"}, false, false);
     /// Container2AnimationStartPosition. Defines the `Container2AnimationStartPosition` property.
-    pub const container2_animation_start_position = Property(f64, .number, 175, &.{"ProgressBarTemplateSettings"}, false, false);
+    pub const container2_animation_start_position = Property(f64, .number, 171, &.{"ProgressBarTemplateSettings"}, false, false);
     /// Container2Width. Defines the `Container2Width` property.
-    pub const container2_width = Property(f64, .number, 176, &.{"ProgressBarTemplateSettings"}, false, false);
+    pub const container2_width = Property(f64, .number, 172, &.{"ProgressBarTemplateSettings"}, false, false);
     /// ContainerAnimationEndPosition. Defines the `ContainerAnimationEndPosition` property.
-    pub const container_animation_end_position = Property(f64, .number, 177, &.{"ProgressBarTemplateSettings"}, false, false);
+    pub const container_animation_end_position = Property(f64, .number, 173, &.{"ProgressBarTemplateSettings"}, false, false);
     /// ContainerAnimationStartPosition. Defines the `ContainerAnimationStartPosition` property.
-    pub const container_animation_start_position = Property(f64, .number, 178, &.{"ProgressBarTemplateSettings"}, false, false);
+    pub const container_animation_start_position = Property(f64, .number, 174, &.{"ProgressBarTemplateSettings"}, false, false);
     /// ContainerWidth. Defines the `ContainerWidth` property.
-    pub const container_width = Property(f64, .number, 179, &.{"ProgressBarTemplateSettings"}, false, false);
+    pub const container_width = Property(f64, .number, 175, &.{"ProgressBarTemplateSettings"}, false, false);
     /// Content. Defines the `Content` property.
-    pub const content = Property([]const u8, .text, 180, &.{"CommandBar", "ContentControl", "ContentPage", "ContentPresenter", "DrawerPage", "Flyout", "NavigationPage"}, false, false);
-    pub const content_object = Property(Object, .object, 180, &.{"CommandBar", "ContentControl", "ContentPage", "ContentPresenter", "DrawerPage", "Flyout", "NavigationPage"}, false, false);
-    /// ContentOrientation. Defines the `ContentOrientation` property (default `Vertical`).
-    pub const content_orientation = Property(ScrollingContentOrientation, .enumeration, 181, &.{"ScrollPresenter", "ScrollView"}, false, false);
+    pub const content = Property([]const u8, .text, 176, &.{"CommandBar", "ContentControl", "ContentPage", "ContentPresenter", "DrawerPage", "Flyout", "NavigationPage"}, false, false);
+    pub const content_object = Property(Object, .object, 176, &.{"CommandBar", "ContentControl", "ContentPage", "ContentPresenter", "DrawerPage", "Flyout", "NavigationPage"}, false, false);
     /// ContentOverlay. Defines the `ContentOverlay` property: content shown under the top pane.
-    pub const content_overlay = Property(Object, .object, 182, &.{"NavigationView"}, false, false);
+    pub const content_overlay = Property(Object, .object, 177, &.{"NavigationView"}, false, false);
     /// ContentSource.
-    pub const content_source = Property(Object, .object, 183, &.{"RichTextBlockOverflow"}, false, true);
+    pub const content_source = Property(Object, .object, 178, &.{"RichTextBlockOverflow"}, false, true);
     /// ContextFlyout. Defines the `ContextFlyout` property.
-    pub const context_flyout = Property(Object, .object, 186, &.{"Control"}, false, false);
+    pub const context_flyout = Property(Object, .object, 182, &.{"Control"}, false, false);
     /// ContextMenu. Defines the `ContextMenu` property.
-    pub const context_menu = Property(Object, .object, 187, &.{"Control"}, false, false);
+    pub const context_menu = Property(Object, .object, 183, &.{"Control"}, false, false);
     /// CornerRadius. Defines the `CornerRadius` property.
-    pub const corner_radius = Property([]const u8, .text, 188, &.{"Border", "ContentPresenter", "ExperimentalAcrylicBorder", "SystemBackdropElement", "TemplatedControl"}, false, false);
+    pub const corner_radius = Property([]const u8, .text, 184, &.{"Border", "ContentPresenter", "ExperimentalAcrylicBorder", "SystemBackdropElement", "TemplatedControl"}, false, false);
     /// Culture. Defines the `Culture` property.
-    pub const culture = Property([]const u8, .text, 189, &.{"MaskedTextBox"}, false, false);
+    pub const culture = Property([]const u8, .text, 185, &.{"MaskedTextBox"}, false, false);
     /// CurrentPage. Defines the `CurrentPage` property.
-    pub const current_page = Property(Object, .object, 190, &.{"Page"}, false, false);
+    pub const current_page = Property(Object, .object, 186, &.{"Page"}, false, false);
     /// CurrentSourcePageType. Defines the `CurrentSourcePageType` property: the type of the page
     /// the frame shows (read-only).
-    pub const current_source_page_type = Property([]const u8, .text, 191, &.{"Frame"}, false, true);
+    pub const current_source_page_type = Property([]const u8, .text, 187, &.{"Frame"}, false, true);
     /// CustomDateFormatString. Defines the `CustomDateFormatString` property.
-    pub const custom_date_format_string = Property([]const u8, .text, 193, &.{"CalendarDatePicker"}, false, false);
+    pub const custom_date_format_string = Property([]const u8, .text, 189, &.{"CalendarDatePicker"}, false, false);
     /// CustomPopupPlacementCallback. Defines the `CustomPopupPlacementCallback` property.
-    pub const custom_popup_placement_callback = Property([]const u8, .text, 194, &.{"ContextMenu", "Popup", "PopupFlyoutBase"}, false, false);
+    pub const custom_popup_placement_callback = Property([]const u8, .text, 190, &.{"ContextMenu", "Popup", "PopupFlyoutBase"}, false, false);
     /// Data. Defines the `Data` property.
-    pub const data = Property(Object, .object, 197, &.{"Path", "PathIcon", "PathIconSource"}, false, false);
+    pub const data = Property(Object, .object, 193, &.{"Path", "PathIcon", "PathIconSource"}, false, false);
     /// DataContext. Defines the `DataContext` property.
-    pub const data_context = Property([]const u8, .text, 198, &.{"Application", "StyledElement"}, false, false);
-    pub const data_context_object = Property(Object, .object, 198, &.{"Application", "StyledElement"}, false, false);
+    pub const data_context = Property([]const u8, .text, 194, &.{"Application", "StyledElement"}, false, false);
+    pub const data_context_object = Property(Object, .object, 194, &.{"Application", "StyledElement"}, false, false);
     /// DataFetchSize. Defines the `DataFetchSize` property. Accepted.
-    pub const data_fetch_size = Property(f64, .number, 199, &.{"ListViewBase"}, false, false);
+    pub const data_fetch_size = Property(f64, .number, 195, &.{"ListViewBase"}, false, false);
     /// DataValidationErrors.ErrorConverter. Defines the `DataValidationErrors.ErrorConverter`
     /// attached property.
-    pub const data_validation_errors_error_converter = Property([]const u8, .text, 200, &.{"DataValidationErrors"}, true, false);
+    pub const data_validation_errors_error_converter = Property([]const u8, .text, 196, &.{"DataValidationErrors"}, true, false);
     /// DataValidationErrors.HasErrors. Defines the `DataValidationErrors.HasErrors` attached
     /// property.
-    pub const data_validation_errors_has_errors = Property(bool, .boolean, 202, &.{"DataValidationErrors"}, true, false);
+    pub const data_validation_errors_has_errors = Property(bool, .boolean, 198, &.{"DataValidationErrors"}, true, false);
     /// Date. Defines the `Date` property.
-    pub const date = Property([]const u8, .text, 203, &.{"DatePickerPresenter"}, false, false);
+    pub const date = Property([]const u8, .text, 199, &.{"DatePickerPresenter"}, false, false);
     /// DayFormat. Defines the `DayFormat` property.
-    pub const day_format = Property([]const u8, .text, 204, &.{"DatePicker", "DatePickerPresenter"}, false, false);
+    pub const day_format = Property([]const u8, .text, 200, &.{"DatePicker", "DatePickerPresenter"}, false, false);
     /// DayVisible. Defines the `DayVisible` property.
-    pub const day_visible = Property(bool, .boolean, 206, &.{"DatePicker", "DatePickerPresenter"}, false, false);
+    pub const day_visible = Property(bool, .boolean, 202, &.{"DatePicker", "DatePickerPresenter"}, false, false);
     /// DecreaseButton. Defines the `DecreaseButton` property.
-    pub const decrease_button = Property(Object, .object, 207, &.{"Track"}, false, false);
+    pub const decrease_button = Property(Object, .object, 203, &.{"Track"}, false, false);
     /// DefaultButton. Defines the `DefaultButton` property.
-    pub const default_button = Property(ContentDialogButton, .enumeration, 208, &.{"ContentDialog"}, false, false);
+    pub const default_button = Property(ContentDialogButton, .enumeration, 204, &.{"ContentDialog"}, false, false);
     /// DefaultFrameThickness. Defines the `DefaultFrameThickness` property.
-    pub const default_frame_thickness = Property([]const u8, .text, 210, &.{"WindowDrawnDecorations"}, false, false);
+    pub const default_frame_thickness = Property([]const u8, .text, 206, &.{"WindowDrawnDecorations"}, false, false);
     /// DefaultLabelPosition. Defines the `DefaultLabelPosition` property.
-    pub const default_label_position = Property(CommandBarDefaultLabelPosition, .enumeration, 211, &.{"CommandBar"}, false, false);
+    pub const default_label_position = Property(CommandBarDefaultLabelPosition, .enumeration, 207, &.{"CommandBar"}, false, false);
     /// DefaultShadowThickness. Defines the `DefaultShadowThickness` property.
-    pub const default_shadow_thickness = Property([]const u8, .text, 212, &.{"WindowDrawnDecorations"}, false, false);
+    pub const default_shadow_thickness = Property([]const u8, .text, 208, &.{"WindowDrawnDecorations"}, false, false);
     /// DefaultTabStop.
-    pub const default_tab_stop = Property(f64, .number, 213, &.{"Paragraph"}, false, false);
+    pub const default_tab_stop = Property(f64, .number, 209, &.{"Paragraph"}, false, false);
     /// DefaultTitleBarHeight. Defines the `DefaultTitleBarHeight` property.
-    pub const default_title_bar_height = Property(f64, .number, 214, &.{"WindowDrawnDecorations"}, false, false);
+    pub const default_title_bar_height = Property(f64, .number, 210, &.{"WindowDrawnDecorations"}, false, false);
     /// DeferThumbDrag. Defines the `DeferThumbDrag` property.
-    pub const defer_thumb_drag = Property(bool, .boolean, 215, &.{"Track"}, false, false);
+    pub const defer_thumb_drag = Property(bool, .boolean, 211, &.{"Track"}, false, false);
     /// DefinitionBase.SharedSizeGroup. Defines the `SharedSizeGroup` property, which marks a column
     /// / row definition as belonging to a group "Foo" or "Bar". The value must satisfy the
     /// following rules: * the string must not be empty; * the string must consist of letters,
     /// digits and underscore ('_') only; * the string must not start with a digit.
-    pub const definition_base_shared_size_group = Property([]const u8, .text, 216, &.{"DefinitionBase"}, true, false);
+    pub const definition_base_shared_size_group = Property([]const u8, .text, 212, &.{"DefinitionBase"}, true, false);
     /// Delay. Defines the `Delay` property.
-    pub const delay = Property(i64, .integer, 217, &.{"RepeatButton"}, false, false);
+    pub const delay = Property(i64, .integer, 213, &.{"RepeatButton"}, false, false);
     /// Delay. Defines the `Delay` property.
-    pub const delay_text = Property([]const u8, .text, 217, &.{"TransitionBase"}, false, false);
+    pub const delay_text = Property([]const u8, .text, 213, &.{"TransitionBase"}, false, false);
     /// Depth.
-    pub const depth = Property(f64, .number, 218, &.{"Rotate3DTransform"}, false, false);
+    pub const depth = Property(f64, .number, 214, &.{"Rotate3DTransform"}, false, false);
     /// Description. Defines the `Description` property: the content below the box.
-    pub const description = Property([]const u8, .text, 219, &.{"AutoSuggestBox", "NumberBox", "RichEditBox"}, false, false);
-    pub const description_object = Property(Object, .object, 219, &.{"AutoSuggestBox", "NumberBox", "RichEditBox"}, false, false);
+    pub const description = Property([]const u8, .text, 215, &.{"AutoSuggestBox", "NumberBox", "RichEditBox"}, false, false);
+    pub const description_object = Property(Object, .object, 215, &.{"AutoSuggestBox", "NumberBox", "RichEditBox"}, false, false);
     /// DesiredSize. Defines the `DesiredSize` property.
-    pub const desired_size = Property([]const u8, .text, 225, &.{"Layoutable"}, false, true);
+    pub const desired_size = Property([]const u8, .text, 221, &.{"Layoutable"}, false, true);
     /// DestinationRect.
-    pub const destination_rect = Property([]const u8, .text, 226, &.{"TileBrush"}, false, false);
+    pub const destination_rect = Property([]const u8, .text, 222, &.{"TileBrush"}, false, false);
     /// Direct.
-    pub const direct = Property([]const u8, .text, 228, &.{"Class1"}, false, false);
+    pub const direct = Property([]const u8, .text, 223, &.{"Class1"}, false, false);
     /// Direction.
-    pub const direction = Property(f64, .number, 229, &.{"DropShadowDirectionEffect"}, false, false);
+    pub const direction = Property(f64, .number, 224, &.{"DropShadowDirectionEffect"}, false, false);
     /// Direction. Defines the `Direction` property.
-    pub const direction_enum = Property(FlexDirection, .enumeration, 229, &.{"FlexPanel"}, false, false);
+    pub const direction_enum = Property(FlexDirection, .enumeration, 224, &.{"FlexPanel"}, false, false);
     /// DisabledFormattingAccelerators.
-    pub const disabled_formatting_accelerators = Property([]const u8, .text, 230, &.{"RichEditBox"}, false, false);
+    pub const disabled_formatting_accelerators = Property([]const u8, .text, 225, &.{"RichEditBox"}, false, false);
     /// DisabledGlyph.
-    pub const disabled_glyph = Property([]const u8, .text, 231, &.{"RatingItemFontInfo"}, false, false);
+    pub const disabled_glyph = Property([]const u8, .text, 226, &.{"RatingItemFontInfo"}, false, false);
     /// DisabledImage.
-    pub const disabled_image = Property([]const u8, .text, 232, &.{"RatingItemImageInfo"}, false, false);
+    pub const disabled_image = Property([]const u8, .text, 227, &.{"RatingItemImageInfo"}, false, false);
     /// DisplayDate. Defines the `DisplayDate` property.
-    pub const display_date = Property([]const u8, .text, 233, &.{"Calendar", "CalendarDatePicker"}, false, false);
+    pub const display_date = Property([]const u8, .text, 228, &.{"Calendar", "CalendarDatePicker"}, false, false);
     /// DisplayDateEnd. Defines the `DisplayDateEnd` property.
-    pub const display_date_end = Property([]const u8, .text, 234, &.{"Calendar", "CalendarDatePicker"}, false, false);
+    pub const display_date_end = Property([]const u8, .text, 229, &.{"Calendar", "CalendarDatePicker"}, false, false);
     /// DisplayDateStart. Defines the `DisplayDateStart` property.
-    pub const display_date_start = Property([]const u8, .text, 235, &.{"Calendar", "CalendarDatePicker"}, false, false);
+    pub const display_date_start = Property([]const u8, .text, 230, &.{"Calendar", "CalendarDatePicker"}, false, false);
     /// DisplayMemberBinding. Defines the `DisplayMemberBinding` property.
-    pub const display_member_binding = Property([]const u8, .text, 236, &.{"ItemsControl"}, false, false);
+    pub const display_member_binding = Property([]const u8, .text, 231, &.{"ItemsControl"}, false, false);
     /// DisplayMode. Defines the `DisplayMode` property.
-    pub const display_mode = Property(SplitViewDisplayMode, .enumeration, 237, &.{"DrawerPage", "SplitView"}, false, false);
+    pub const display_mode = Property(SplitViewDisplayMode, .enumeration, 232, &.{"DrawerPage", "SplitView"}, false, false);
     /// DisplayMode. Defines the `DisplayMode` property.
-    pub const display_mode_enum = Property(CalendarMode, .enumeration, 237, &.{"Calendar"}, false, false);
+    pub const display_mode_enum = Property(CalendarMode, .enumeration, 232, &.{"Calendar"}, false, false);
     /// DisplayName. Defines the `DisplayName` property: the name the initials are made from.
-    pub const display_name = Property([]const u8, .text, 238, &.{"PersonPicture"}, false, false);
+    pub const display_name = Property([]const u8, .text, 233, &.{"PersonPicture"}, false, false);
     /// DisplayNameOverride. Defines the `DisplayNameOverride` property: the display name, when it
     /// is not the first and the last names.
-    pub const display_name_override = Property([]const u8, .text, 239, &.{"Contact"}, false, false);
+    pub const display_name_override = Property([]const u8, .text, 234, &.{"Contact"}, false, false);
     /// DockPanel.Dock. Defines the `Dock` attached property.
-    pub const dock_panel_dock = Property(Dock, .enumeration, 240, &.{"DockPanel"}, true, false);
+    pub const dock_panel_dock = Property(Dock, .enumeration, 235, &.{"DockPanel"}, true, false);
     /// Double.
-    pub const double = Property(f64, .number, 241, &.{"Class1"}, false, false);
+    pub const double = Property(f64, .number, 236, &.{"Class1"}, false, false);
     /// DragIncrement. Defines the `DragIncrement` property.
-    pub const drag_increment = Property(f64, .number, 243, &.{"GridSplitter"}, false, false);
+    pub const drag_increment = Property(f64, .number, 238, &.{"GridSplitter"}, false, false);
     /// DragStartPolicy. Optional press policy. Defaults to the unchanged native behavior.
-    pub const drag_start_policy = Property(ThumbDragStartPolicy, .enumeration, 244, &.{"Thumb"}, false, false);
+    pub const drag_start_policy = Property(ThumbDragStartPolicy, .enumeration, 239, &.{"Thumb"}, false, false);
     /// Drawer. Defines the `Drawer` property.
-    pub const drawer = Property([]const u8, .text, 245, &.{"DrawerPage"}, false, false);
-    pub const drawer_object = Property(Object, .object, 245, &.{"DrawerPage"}, false, false);
+    pub const drawer = Property([]const u8, .text, 240, &.{"DrawerPage"}, false, false);
+    pub const drawer_object = Property(Object, .object, 240, &.{"DrawerPage"}, false, false);
     /// DrawerBackground. Defines the `DrawerBackground` property.
-    pub const drawer_background = Property([]const u8, .text, 246, &.{"DrawerPage"}, false, false);
+    pub const drawer_background = Property([]const u8, .text, 241, &.{"DrawerPage"}, false, false);
     /// DrawerBehavior. Defines the `DrawerBehavior` property.
-    pub const drawer_behavior = Property(DrawerBehavior, .enumeration, 247, &.{"DrawerPage"}, false, false);
+    pub const drawer_behavior = Property(DrawerBehavior, .enumeration, 242, &.{"DrawerPage"}, false, false);
     /// DrawerBreakpointLength. Defines the `DrawerBreakpointLength` property.
-    pub const drawer_breakpoint_length = Property(f64, .number, 248, &.{"DrawerPage"}, false, false);
+    pub const drawer_breakpoint_length = Property(f64, .number, 243, &.{"DrawerPage"}, false, false);
     /// DrawerFooter. Defines the `DrawerFooter` property.
-    pub const drawer_footer = Property([]const u8, .text, 249, &.{"DrawerPage"}, false, false);
-    pub const drawer_footer_object = Property(Object, .object, 249, &.{"DrawerPage"}, false, false);
+    pub const drawer_footer = Property([]const u8, .text, 244, &.{"DrawerPage"}, false, false);
+    pub const drawer_footer_object = Property(Object, .object, 244, &.{"DrawerPage"}, false, false);
     /// DrawerFooterBackground. Defines the `DrawerFooterBackground` property.
-    pub const drawer_footer_background = Property([]const u8, .text, 250, &.{"DrawerPage"}, false, false);
+    pub const drawer_footer_background = Property([]const u8, .text, 245, &.{"DrawerPage"}, false, false);
     /// DrawerFooterForeground. Defines the `DrawerFooterForeground` property.
-    pub const drawer_footer_foreground = Property([]const u8, .text, 251, &.{"DrawerPage"}, false, false);
+    pub const drawer_footer_foreground = Property([]const u8, .text, 246, &.{"DrawerPage"}, false, false);
     /// DrawerHeader. Defines the `DrawerHeader` property.
-    pub const drawer_header = Property([]const u8, .text, 253, &.{"DrawerPage"}, false, false);
-    pub const drawer_header_object = Property(Object, .object, 253, &.{"DrawerPage"}, false, false);
+    pub const drawer_header = Property([]const u8, .text, 248, &.{"DrawerPage"}, false, false);
+    pub const drawer_header_object = Property(Object, .object, 248, &.{"DrawerPage"}, false, false);
     /// DrawerHeaderBackground. Defines the `DrawerHeaderBackground` property.
-    pub const drawer_header_background = Property([]const u8, .text, 254, &.{"DrawerPage"}, false, false);
+    pub const drawer_header_background = Property([]const u8, .text, 249, &.{"DrawerPage"}, false, false);
     /// DrawerHeaderForeground. Defines the `DrawerHeaderForeground` property.
-    pub const drawer_header_foreground = Property([]const u8, .text, 255, &.{"DrawerPage"}, false, false);
+    pub const drawer_header_foreground = Property([]const u8, .text, 250, &.{"DrawerPage"}, false, false);
     /// DrawerIcon. Defines the `DrawerIcon` property.
-    pub const drawer_icon = Property([]const u8, .text, 257, &.{"DrawerPage"}, false, false);
-    pub const drawer_icon_object = Property(Object, .object, 257, &.{"DrawerPage"}, false, false);
+    pub const drawer_icon = Property([]const u8, .text, 252, &.{"DrawerPage"}, false, false);
+    pub const drawer_icon_object = Property(Object, .object, 252, &.{"DrawerPage"}, false, false);
     /// DrawerLayoutBehavior. Defines the `DrawerLayoutBehavior` property.
-    pub const drawer_layout_behavior = Property(DrawerLayoutBehavior, .enumeration, 259, &.{"DrawerPage"}, false, false);
+    pub const drawer_layout_behavior = Property(DrawerLayoutBehavior, .enumeration, 254, &.{"DrawerPage"}, false, false);
     /// DrawerLength. Defines the `DrawerLength` property.
-    pub const drawer_length = Property(f64, .number, 260, &.{"DrawerPage"}, false, false);
+    pub const drawer_length = Property(f64, .number, 255, &.{"DrawerPage"}, false, false);
     /// DrawerPlacement. Defines the `DrawerPlacement` property.
-    pub const drawer_placement = Property(DrawerPlacement, .enumeration, 261, &.{"DrawerPage"}, false, false);
+    pub const drawer_placement = Property(DrawerPlacement, .enumeration, 256, &.{"DrawerPage"}, false, false);
     /// Drawing.
-    pub const drawing = Property(Object, .object, 263, &.{"DrawingBrush", "DrawingImage"}, false, false);
+    pub const drawing = Property(Object, .object, 258, &.{"DrawingBrush", "DrawingImage"}, false, false);
     /// Duration. Defines the `Duration` property: the length of one iteration. Default
     /// [`TimelineDuration::Automatic`] (one second for an animation from, to or by a value, the
     /// last key time for a key frame animation, the end of the last child for a storyboard).
-    pub const duration = Property([]const u8, .text, 264, &.{"Timeline", "TransitionBase"}, false, false);
+    pub const duration = Property([]const u8, .text, 259, &.{"Timeline", "TransitionBase"}, false, false);
     /// DynamicOverflowOrder. Defines the `DynamicOverflowOrder` property.
-    pub const dynamic_overflow_order = Property(i64, .integer, 265, &.{"CommandBarButton", "CommandBarToggleButton"}, false, false);
+    pub const dynamic_overflow_order = Property(i64, .integer, 260, &.{"CommandBarButton", "CommandBarToggleButton"}, false, false);
     /// Easing. Defines the `Easing` property: the easing function to be used.
-    pub const easing = Property([]const u8, .text, 266, &.{"Animation", "TransitionBase"}, false, false);
+    pub const easing = Property([]const u8, .text, 261, &.{"Animation", "TransitionBase"}, false, false);
     /// EasingFunction. Defines the `EasingFunction` property. Default `None` (linear).
-    pub const easing_function = Property(Object, .object, 267, &.{"ColorAnimation", "DoubleAnimation", "EasingColorKeyFrame", "EasingDoubleKeyFrame", "EasingPointKeyFrame", "PointAnimation"}, false, false);
+    pub const easing_function = Property(Object, .object, 262, &.{"ColorAnimation", "DoubleAnimation", "EasingColorKeyFrame", "EasingDoubleKeyFrame", "EasingPointKeyFrame", "PointAnimation"}, false, false);
     /// EasingMode. Defines the `EasingMode` property. Default [`EasingMode::EaseOut`], as WinUI.
-    pub const easing_mode = Property(EasingMode, .enumeration, 268, &.{"EasingFunctionBase"}, false, false);
+    pub const easing_mode = Property(EasingMode, .enumeration, 263, &.{"EasingFunctionBase"}, false, false);
     /// Effect. Defines the `Effect` property.
-    pub const effect = Property([]const u8, .text, 269, &.{"DrawingGroup", "Visual"}, false, false);
+    pub const effect = Property([]const u8, .text, 264, &.{"DrawingGroup", "Visual"}, false, false);
     /// EffectiveBarHeight. Defines the `EffectiveBarHeight` property.
-    pub const effective_bar_height = Property(f64, .number, 270, &.{"NavigationPage"}, false, true);
+    pub const effective_bar_height = Property(f64, .number, 265, &.{"NavigationPage"}, false, true);
     /// EllipseDiameter. Defines the `EllipseDiameter` property (read-only).
-    pub const ellipse_diameter = Property(f64, .number, 271, &.{"ProgressRingTemplateSettings"}, false, true);
+    pub const ellipse_diameter = Property(f64, .number, 266, &.{"ProgressRingTemplateSettings"}, false, true);
     /// EllipseOffset. Defines the `EllipseOffset` property (read-only).
-    pub const ellipse_offset = Property([]const u8, .text, 272, &.{"ProgressRingTemplateSettings"}, false, true);
+    pub const ellipse_offset = Property([]const u8, .text, 267, &.{"ProgressRingTemplateSettings"}, false, true);
     /// EnableClearType. Defines the `EnableClearType` property.
-    pub const enable_clear_type = Property(bool, .boolean, 273, &.{"BitmapCache"}, false, false);
+    pub const enable_clear_type = Property(bool, .boolean, 268, &.{"BitmapCache"}, false, false);
     /// EnableDependentAnimation. Defines the `EnableDependentAnimation` property (no effect).
     /// Default `false`.
-    pub const enable_dependent_animation = Property(bool, .boolean, 274, &.{"ColorAnimation", "ColorAnimationUsingKeyFrames", "DoubleAnimation", "DoubleAnimationUsingKeyFrames", "PointAnimation", "PointAnimationUsingKeyFrames"}, false, false);
+    pub const enable_dependent_animation = Property(bool, .boolean, 269, &.{"ColorAnimation", "ColorAnimationUsingKeyFrames", "DoubleAnimation", "DoubleAnimationUsingKeyFrames", "PointAnimation", "PointAnimationUsingKeyFrames"}, false, false);
     /// EndPoint. Defines the `EndPoint` property.
-    pub const end_point = Property([]const u8, .text, 275, &.{"Line", "LineGeometry", "LinearGradientBrush"}, false, false);
+    pub const end_point = Property([]const u8, .text, 270, &.{"Line", "LineGeometry", "LinearGradientBrush"}, false, false);
     /// ExecutionRatio.
-    pub const execution_ratio = Property(f64, .number, 277, &.{"RefreshInfoProvider"}, false, true);
+    pub const execution_ratio = Property(f64, .number, 272, &.{"RefreshInfoProvider"}, false, true);
     /// ExpandDirection. Defines the `ExpandDirection` property.
-    pub const expand_direction = Property(ExpandDirection, .enumeration, 278, &.{"Expander"}, false, false);
+    pub const expand_direction = Property(ExpandDirection, .enumeration, 273, &.{"Expander"}, false, false);
     /// ExpandedModeThresholdWidth. Defines the `ExpandedModeThresholdWidth` property: the width
     /// from which the display mode of `Auto` is `Expanded`. 1008 by default.
-    pub const expanded_mode_threshold_width = Property(f64, .number, 279, &.{"NavigationView"}, false, false);
+    pub const expanded_mode_threshold_width = Property(f64, .number, 274, &.{"NavigationView"}, false, false);
     /// Exponent. Defines the `Exponent` property. Default 2.
-    pub const exponent = Property(f64, .number, 280, &.{"ExponentialEase"}, false, false);
+    pub const exponent = Property(f64, .number, 275, &.{"ExponentialEase"}, false, false);
     /// ExtendClientAreaTitleBarHeightHint. Defines the `ExtendClientAreaTitleBarHeightHint`
     /// property.
-    pub const extend_client_area_title_bar_height_hint = Property(f64, .number, 281, &.{"Window"}, false, false);
+    pub const extend_client_area_title_bar_height_hint = Property(f64, .number, 276, &.{"Window"}, false, false);
     /// ExtendClientAreaToDecorationsHint. Defines the `ExtendClientAreaToDecorationsHint` property.
-    pub const extend_client_area_to_decorations_hint = Property(bool, .boolean, 282, &.{"Window"}, false, false);
+    pub const extend_client_area_to_decorations_hint = Property(bool, .boolean, 277, &.{"Window"}, false, false);
     /// Extent. Defines the `Extent` property.
-    pub const extent = Property([]const u8, .text, 283, &.{"ScrollContentPresenter", "ScrollGestureRecognizer", "ScrollViewer"}, false, false);
+    pub const extent = Property([]const u8, .text, 278, &.{"ScrollContentPresenter", "ScrollGestureRecognizer", "ScrollViewer"}, false, false);
     /// FallbackColor. Defines the `FallbackColor` property.
-    pub const fallback_color = Property([]const u8, .text, 284, &.{"ExperimentalAcrylicMaterial", "XamlCompositionBrushBase"}, false, false);
+    pub const fallback_color = Property([]const u8, .text, 279, &.{"ExperimentalAcrylicMaterial", "XamlCompositionBrushBase"}, false, false);
     /// Figures.
-    pub const figures = Property([]const u8, .text, 285, &.{"PathGeometry"}, false, false);
+    pub const figures = Property([]const u8, .text, 280, &.{"PathGeometry"}, false, false);
     /// Fill. Defines the `Fill` property.
-    pub const fill = Property([]const u8, .text, 286, &.{"Shape", "TickBar"}, false, false);
+    pub const fill = Property([]const u8, .text, 281, &.{"Shape", "TickBar"}, false, false);
     /// FillBehavior. Defines the `FillBehavior` property: what the timeline does after its active
     /// period. Default [`FillBehavior::HoldEnd`].
-    pub const fill_behavior = Property(FillBehavior, .enumeration, 287, &.{"Timeline"}, false, false);
+    pub const fill_behavior = Property(FillBehavior, .enumeration, 282, &.{"Timeline"}, false, false);
     /// FillRule.
-    pub const fill_rule = Property(FillRule, .enumeration, 288, &.{"GeometryGroup", "PathGeometry", "Polygon", "Polyline"}, false, false);
+    pub const fill_rule = Property(FillRule, .enumeration, 283, &.{"GeometryGroup", "PathGeometry", "Polygon", "Polyline"}, false, false);
     /// FilterMode. Gets the identifier for the `FilterMode` property.
-    pub const filter_mode = Property(AutoCompleteFilterMode, .enumeration, 289, &.{"AutoCompleteBox"}, false, false);
+    pub const filter_mode = Property(AutoCompleteFilterMode, .enumeration, 284, &.{"AutoCompleteBox"}, false, false);
     /// FirstButtonStyle. Defines the `FirstButtonStyle` property: the control theme of the button
     /// to the first page.
-    pub const first_button_style = Property(Object, .object, 291, &.{"PagerControl"}, false, false);
+    pub const first_button_style = Property(Object, .object, 286, &.{"PagerControl"}, false, false);
     /// FirstButtonVisibility. Defines the `FirstButtonVisibility` property: when the button to the
     /// first page is shown.
-    pub const first_button_visibility = Property(PagerControlButtonVisibility, .enumeration, 292, &.{"PagerControl"}, false, false);
+    pub const first_button_visibility = Property(PagerControlButtonVisibility, .enumeration, 287, &.{"PagerControl"}, false, false);
     /// FirstColumn. Defines the `FirstColumn` property.
-    pub const first_column = Property(i64, .integer, 293, &.{"UniformGrid"}, false, false);
+    pub const first_column = Property(i64, .integer, 288, &.{"UniformGrid"}, false, false);
     /// FirstDayOfWeek. Defines the `FirstDayOfWeek` property.
-    pub const first_day_of_week = Property(DayOfWeek, .enumeration, 294, &.{"Calendar", "CalendarDatePicker"}, false, false);
+    pub const first_day_of_week = Property(DayOfWeek, .enumeration, 289, &.{"Calendar", "CalendarDatePicker"}, false, false);
     /// FirstName. Defines the `FirstName` property.
-    pub const first_name = Property([]const u8, .text, 295, &.{"Contact"}, false, false);
+    pub const first_name = Property([]const u8, .text, 290, &.{"Contact"}, false, false);
     /// FlowDirection.
-    pub const flow_direction = Property(FlowDirection, .enumeration, 301, &.{"Block"}, false, false);
+    pub const flow_direction = Property(FlowDirection, .enumeration, 296, &.{"Block"}, false, false);
     /// Flyout. Defines the `Flyout` property.
-    pub const flyout = Property(Object, .object, 302, &.{"Button", "SplitButton"}, false, false);
+    pub const flyout = Property(Object, .object, 297, &.{"Button", "SplitButton"}, false, false);
     /// FlyoutBase.AttachedFlyout. Defines the `AttachedFlyout` attached property.
-    pub const flyout_base_attached_flyout = Property(Object, .object, 303, &.{"FlyoutBase"}, true, false);
+    pub const flyout_base_attached_flyout = Property(Object, .object, 298, &.{"FlyoutBase"}, true, false);
     /// FlyoutPresenterTheme. Defines the `FlyoutPresenterTheme` property.
-    pub const flyout_presenter_theme = Property(Object, .object, 304, &.{"Flyout", "MenuFlyout"}, false, false);
+    pub const flyout_presenter_theme = Property(Object, .object, 299, &.{"Flyout", "MenuFlyout"}, false, false);
     /// Focusable. Defines the `Focusable` property.
-    pub const focusable = Property(bool, .boolean, 306, &.{"InputElement"}, false, false);
+    pub const focusable = Property(bool, .boolean, 301, &.{"InputElement"}, false, false);
     /// FontFamily. Defines the `FontFamily` property.
-    pub const font_family = Property([]const u8, .text, 307, &.{"ContentPresenter", "FontIconSource", "RichTextBlock", "TemplatedControl", "TextBlock"}, false, false);
+    pub const font_family = Property([]const u8, .text, 302, &.{"ContentPresenter", "FontIconSource", "RichTextBlock", "TemplatedControl", "TextBlock"}, false, false);
     /// FontFeatures.
-    pub const font_features = Property([]const u8, .text, 308, &.{"RichTextBlock", "TemplatedControl", "TextBlock"}, false, false);
+    pub const font_features = Property([]const u8, .text, 303, &.{"RichTextBlock", "TemplatedControl", "TextBlock"}, false, false);
     /// FontSize. Defines the `FontSize` property.
-    pub const font_size = Property(f64, .number, 309, &.{"ContentPresenter", "FontIconSource", "RichTextBlock", "TemplatedControl", "TextBlock"}, false, false);
+    pub const font_size = Property(f64, .number, 304, &.{"ContentPresenter", "FontIconSource", "RichTextBlock", "TemplatedControl", "TextBlock"}, false, false);
     /// FontStretch. Defines the `FontStretch` property.
-    pub const font_stretch = Property(FontStretch, .enumeration, 310, &.{"ContentPresenter", "RichTextBlock", "TemplatedControl", "TextBlock"}, false, false);
+    pub const font_stretch = Property(FontStretch, .enumeration, 305, &.{"ContentPresenter", "RichTextBlock", "TemplatedControl", "TextBlock"}, false, false);
     /// FontStyle. Defines the `FontStyle` property.
-    pub const font_style = Property(FontStyle, .enumeration, 311, &.{"ContentPresenter", "FontIconSource", "RichTextBlock", "TemplatedControl", "TextBlock"}, false, false);
+    pub const font_style = Property(FontStyle, .enumeration, 306, &.{"ContentPresenter", "FontIconSource", "RichTextBlock", "TemplatedControl", "TextBlock"}, false, false);
     /// FontWeight. Defines the `FontWeight` property.
-    pub const font_weight = Property([]const u8, .text, 312, &.{"ContentPresenter", "FontIconSource", "RichTextBlock", "TemplatedControl", "TextBlock"}, false, false);
+    pub const font_weight = Property([]const u8, .text, 307, &.{"ContentPresenter", "FontIconSource", "RichTextBlock", "TemplatedControl", "TextBlock"}, false, false);
     /// Foo.
-    pub const foo = Property([]const u8, .text, 313, &.{"Class1"}, false, false);
+    pub const foo = Property([]const u8, .text, 308, &.{"Class1"}, false, false);
     /// Foo.
-    pub const foo_bool = Property(bool, .boolean, 313, &.{"TestGeometry"}, false, false);
+    pub const foo_bool = Property(bool, .boolean, 308, &.{"TestGeometry"}, false, false);
     /// Footer. Defines the `Footer` property: the content below the items.
-    pub const footer = Property([]const u8, .text, 314, &.{"ListViewBase"}, false, false);
-    pub const footer_object = Property(Object, .object, 314, &.{"ListViewBase"}, false, false);
+    pub const footer = Property([]const u8, .text, 309, &.{"ListViewBase"}, false, false);
+    pub const footer_object = Property(Object, .object, 309, &.{"ListViewBase"}, false, false);
     /// FooterMenuItems. Defines the `FooterMenuItems` property (read-only; the collection is
     /// writable).
-    pub const footer_menu_items = Property([]const u8, .text, 315, &.{"NavigationView"}, false, true);
+    pub const footer_menu_items = Property([]const u8, .text, 310, &.{"NavigationView"}, false, true);
     /// FooterMenuItemsSource. Defines the `FooterMenuItemsSource` property.
-    pub const footer_menu_items_source = Property([]const u8, .text, 316, &.{"NavigationView"}, false, false);
+    pub const footer_menu_items_source = Property([]const u8, .text, 311, &.{"NavigationView"}, false, false);
     /// Foreground. Defines the `Foreground` property.
-    pub const foreground = Property([]const u8, .text, 318, &.{"ContentPresenter", "GlyphRunDrawing", "IconSource", "RichTextBlock", "SwipeItem", "TemplatedControl", "TextBlock", "TextHighlighter"}, false, false);
+    pub const foreground = Property([]const u8, .text, 313, &.{"ContentPresenter", "GlyphRunDrawing", "IconSource", "RichTextBlock", "SwipeItem", "TemplatedControl", "TextBlock", "TextHighlighter"}, false, false);
     /// FormatString. Defines the `FormatString` property.
-    pub const format_string = Property([]const u8, .text, 319, &.{"NumericUpDown"}, false, false);
+    pub const format_string = Property([]const u8, .text, 314, &.{"NumericUpDown"}, false, false);
     /// Frame. Defines the `Frame` property: the frame that shows the page (read-only).
-    pub const frame = Property(Object, .object, 320, &.{"FramePage"}, false, true);
+    pub const frame = Property(Object, .object, 315, &.{"FramePage"}, false, true);
     /// FrameSize. Defines the `FrameSize` property.
-    pub const frame_size = Property([]const u8, .text, 321, &.{"TopLevel"}, false, true);
+    pub const frame_size = Property([]const u8, .text, 316, &.{"TopLevel"}, false, true);
     /// FrameThickness. Defines the `FrameThickness` property.
-    pub const frame_thickness = Property([]const u8, .text, 322, &.{"WindowDrawnDecorations"}, false, true);
+    pub const frame_thickness = Property([]const u8, .text, 317, &.{"WindowDrawnDecorations"}, false, true);
     /// From. Defines the `From` property: the start value. Default `None` (the current value).
-    pub const from = Property([]const u8, .text, 323, &.{"ColorAnimation", "PointAnimation"}, false, false);
+    pub const from = Property([]const u8, .text, 318, &.{"ColorAnimation", "PointAnimation"}, false, false);
     /// From. Defines the `From` property: the start value. Default `None` (the current value).
-    pub const from_number = Property(f64, .number, 323, &.{"DoubleAnimation"}, false, false);
+    pub const from_number = Property(f64, .number, 318, &.{"DoubleAnimation"}, false, false);
     /// FullSizeDesired. Defines the `FullSizeDesired` property.
-    pub const full_size_desired = Property(bool, .boolean, 324, &.{"ContentDialog"}, false, false);
+    pub const full_size_desired = Property(bool, .boolean, 319, &.{"ContentDialog"}, false, false);
     /// Geometry. Defines the `Geometry` property.
-    pub const geometry = Property(Object, .object, 325, &.{"GeometryDrawing"}, false, false);
+    pub const geometry = Property(Object, .object, 320, &.{"GeometryDrawing"}, false, false);
     /// Geometry1.
-    pub const geometry1 = Property(Object, .object, 326, &.{"CombinedGeometry"}, false, false);
+    pub const geometry1 = Property(Object, .object, 321, &.{"CombinedGeometry"}, false, false);
     /// Geometry2.
-    pub const geometry2 = Property(Object, .object, 327, &.{"CombinedGeometry"}, false, false);
+    pub const geometry2 = Property(Object, .object, 322, &.{"CombinedGeometry"}, false, false);
     /// GeometryCombineMode.
-    pub const geometry_combine_mode = Property(GeometryCombineMode, .enumeration, 328, &.{"CombinedGeometry"}, false, false);
+    pub const geometry_combine_mode = Property(GeometryCombineMode, .enumeration, 323, &.{"CombinedGeometry"}, false, false);
     /// Gesture. Defines the `Gesture` property.
-    pub const gesture = Property([]const u8, .text, 329, &.{"KeyBinding", "NativeMenuItem"}, false, false);
+    pub const gesture = Property([]const u8, .text, 324, &.{"KeyBinding", "NativeMenuItem"}, false, false);
     /// Glyph. Defines the `Glyph` property: the text drawn with the icon font, one glyph or more.
-    pub const glyph = Property([]const u8, .text, 330, &.{"FontIcon", "FontIconSource", "RatingItemFontInfo"}, false, false);
+    pub const glyph = Property([]const u8, .text, 325, &.{"FontIcon", "FontIconSource", "RatingItemFontInfo"}, false, false);
     /// GradientOrigin.
-    pub const gradient_origin = Property([]const u8, .text, 332, &.{"RadialGradientBrush"}, false, false);
+    pub const gradient_origin = Property([]const u8, .text, 327, &.{"RadialGradientBrush"}, false, false);
     /// GradientStops.
-    pub const gradient_stops = Property([]const u8, .text, 333, &.{"GradientBrush"}, false, false);
+    pub const gradient_stops = Property([]const u8, .text, 328, &.{"GradientBrush"}, false, false);
     /// Grid.Column. Defines the `Column` attached property, which can be set on any element treated
     /// as a cell. It specifies the position of the child with respect to the columns. Columns are
     /// 0-based: in order to appear in the first column, an element should have the property set to
     /// 0, which is the default value.
-    pub const grid_column = Property(i64, .integer, 334, &.{"Grid"}, true, false);
+    pub const grid_column = Property(i64, .integer, 329, &.{"Grid"}, true, false);
     /// Grid.ColumnSpan. Defines the `ColumnSpan` attached property, which can be set on any element
     /// treated as a cell. It specifies the width of the child with respect to the columns: a value
     /// of 2 means that the child spans across two columns. The default value is 1.
-    pub const grid_column_span = Property(i64, .integer, 335, &.{"Grid"}, true, false);
+    pub const grid_column_span = Property(i64, .integer, 330, &.{"Grid"}, true, false);
     /// Grid.IsSharedSizeScope. Defines the `IsSharedSizeScope` attached property, which marks the
     /// scoping element for shared sizes.
-    pub const grid_is_shared_size_scope = Property(bool, .boolean, 336, &.{"Grid"}, true, false);
+    pub const grid_is_shared_size_scope = Property(bool, .boolean, 331, &.{"Grid"}, true, false);
     /// Grid.Row. Defines the `Row` attached property, which can be set on any element treated as a
     /// cell. It specifies the position of the child with respect to the rows. Rows are 0-based: in
     /// order to appear in the first row, an element should have the property set to 0, which is the
     /// default value.
-    pub const grid_row = Property(i64, .integer, 337, &.{"Grid"}, true, false);
+    pub const grid_row = Property(i64, .integer, 332, &.{"Grid"}, true, false);
     /// Grid.RowSpan. Defines the `RowSpan` attached property, which can be set on any element
     /// treated as a cell. It specifies the height of the child with respect to the row grid lines:
     /// a value of 3 means that the child spans across three rows. The default value is 1.
-    pub const grid_row_span = Property(i64, .integer, 338, &.{"Grid"}, true, false);
+    pub const grid_row_span = Property(i64, .integer, 333, &.{"Grid"}, true, false);
     /// GroupHeaderPlacement. Defines the `GroupHeaderPlacement` property. Accepted.
-    pub const group_header_placement = Property(GroupHeaderPlacement, .enumeration, 339, &.{"ItemsStackPanel"}, false, false);
+    pub const group_header_placement = Property(GroupHeaderPlacement, .enumeration, 334, &.{"ItemsStackPanel"}, false, false);
     /// GroupName. Defines the `GroupName` property.
-    pub const group_name = Property([]const u8, .text, 340, &.{"MenuItem", "RadioButton"}, false, false);
+    pub const group_name = Property([]const u8, .text, 335, &.{"MenuItem", "RadioButton"}, false, false);
     /// GroupPadding. Defines the `GroupPadding` property. Accepted.
-    pub const group_padding = Property([]const u8, .text, 341, &.{"ItemsStackPanel"}, false, false);
+    pub const group_padding = Property([]const u8, .text, 336, &.{"ItemsStackPanel"}, false, false);
     /// HasBorder. Defines the `HasBorder` property.
-    pub const has_border = Property(bool, .boolean, 342, &.{"WindowDrawnDecorations"}, false, true);
+    pub const has_border = Property(bool, .boolean, 337, &.{"WindowDrawnDecorations"}, false, true);
     /// HasMirrorTransform. Defines the `HasMirrorTransform` property.
-    pub const has_mirror_transform = Property(bool, .boolean, 343, &.{"Visual"}, false, true);
+    pub const has_mirror_transform = Property(bool, .boolean, 338, &.{"Visual"}, false, true);
     /// HasOverflowContent.
-    pub const has_overflow_content = Property(bool, .boolean, 344, &.{"RichTextBlock"}, false, true);
+    pub const has_overflow_content = Property(bool, .boolean, 339, &.{"RichTextBlock"}, false, true);
     /// HasSecondaryCommands. Defines the `HasSecondaryCommands` property.
-    pub const has_secondary_commands = Property(bool, .boolean, 345, &.{"CommandBar"}, false, true);
+    pub const has_secondary_commands = Property(bool, .boolean, 340, &.{"CommandBar"}, false, true);
     /// HasShadow. Defines the `HasShadow` property.
-    pub const has_shadow = Property(bool, .boolean, 346, &.{"NavigationPage", "WindowDrawnDecorations"}, false, false);
+    pub const has_shadow = Property(bool, .boolean, 341, &.{"NavigationPage", "WindowDrawnDecorations"}, false, false);
     /// HasTitleBar. Defines the `HasTitleBar` property.
-    pub const has_title_bar = Property(bool, .boolean, 347, &.{"WindowDrawnDecorations"}, false, true);
+    pub const has_title_bar = Property(bool, .boolean, 342, &.{"WindowDrawnDecorations"}, false, true);
     /// HasUnrealizedChildren. Defines the `HasUnrealizedChildren` property: whether the item has
     /// children that the application adds when it expands.
-    pub const has_unrealized_children = Property(bool, .boolean, 348, &.{"NavigationViewItem"}, false, false);
+    pub const has_unrealized_children = Property(bool, .boolean, 343, &.{"NavigationViewItem"}, false, false);
     /// Header. Defines the `Header` property.
-    pub const header = Property([]const u8, .text, 349, &.{"HeaderedContentControl", "HeaderedItemsControl", "HeaderedSelectingItemsControl", "ListViewBase", "NavigationView", "NumberBox", "Page", "PivotItem", "RichEditBox", "TabViewItem", "TableViewColumn"}, false, false);
-    pub const header_object = Property(Object, .object, 349, &.{"HeaderedContentControl", "HeaderedItemsControl", "HeaderedSelectingItemsControl", "ListViewBase", "NavigationView", "NumberBox", "Page", "PivotItem", "RichEditBox", "TabViewItem", "TableViewColumn"}, false, false);
+    pub const header = Property([]const u8, .text, 344, &.{"HeaderedContentControl", "HeaderedItemsControl", "HeaderedSelectingItemsControl", "ListViewBase", "NavigationView", "NumberBox", "Page", "PivotItem", "RichEditBox", "TabViewItem", "TableViewColumn"}, false, false);
+    pub const header_object = Property(Object, .object, 344, &.{"HeaderedContentControl", "HeaderedItemsControl", "HeaderedSelectingItemsControl", "ListViewBase", "NavigationView", "NumberBox", "Page", "PivotItem", "RichEditBox", "TabViewItem", "TableViewColumn"}, false, false);
     /// Header. Defines the `Header` property.
-    pub const header_text = Property([]const u8, .text, 349, &.{"NativeMenuItem"}, false, false);
+    pub const header_text = Property([]const u8, .text, 344, &.{"NativeMenuItem"}, false, false);
     /// HeaderBackground. Defines the `HeaderBackground` property.
-    pub const header_background = Property([]const u8, .text, 350, &.{"Calendar", "CalendarItem"}, false, false);
+    pub const header_background = Property([]const u8, .text, 345, &.{"Calendar", "CalendarItem"}, false, false);
     /// HeaderFocusVisualPlacement. Defines the `HeaderFocusVisualPlacement` property.
-    pub const header_focus_visual_placement = Property(PivotHeaderFocusVisualPlacement, .enumeration, 351, &.{"Pivot"}, false, false);
+    pub const header_focus_visual_placement = Property(PivotHeaderFocusVisualPlacement, .enumeration, 346, &.{"Pivot"}, false, false);
     /// HeaderTheme. Defines the `HeaderTheme` property.
-    pub const header_theme = Property(Object, .object, 353, &.{"TableViewColumn"}, false, false);
+    pub const header_theme = Property(Object, .object, 348, &.{"TableViewColumn"}, false, false);
     /// Height. Defines the `Height` property.
-    pub const height = Property(f64, .number, 354, &.{"Layoutable"}, false, false);
+    pub const height = Property(f64, .number, 349, &.{"Layoutable"}, false, false);
     /// Height. Defines the `Height` property.
-    pub const height_text = Property([]const u8, .text, 354, &.{"RowDefinition"}, false, false);
+    pub const height_text = Property([]const u8, .text, 349, &.{"RowDefinition"}, false, false);
     /// HideDelay. Defines the `HideDelay` property.
-    pub const hide_delay = Property([]const u8, .text, 355, &.{"ScrollBar"}, false, false);
+    pub const hide_delay = Property([]const u8, .text, 350, &.{"ScrollBar"}, false, false);
     /// HidePromptOnLeave. Defines the `HidePromptOnLeave` property.
-    pub const hide_prompt_on_leave = Property(bool, .boolean, 356, &.{"MaskedTextBox"}, false, false);
+    pub const hide_prompt_on_leave = Property(bool, .boolean, 351, &.{"MaskedTextBox"}, false, false);
     /// HorizontalAlignment. Defines the `HorizontalAlignment` property.
-    pub const horizontal_alignment = Property(HorizontalAlignment, .enumeration, 357, &.{"Layoutable"}, false, false);
-    /// HorizontalAnchorRatio. Defines the `HorizontalAnchorRatio` property (default 0).
-    pub const horizontal_anchor_ratio = Property(f64, .number, 358, &.{"ScrollPresenter", "ScrollView"}, false, false);
+    pub const horizontal_alignment = Property(HorizontalAlignment, .enumeration, 352, &.{"Layoutable"}, false, false);
     /// HorizontalContentAlignment. Defines the `HorizontalContentAlignment` property.
-    pub const horizontal_content_alignment = Property(HorizontalAlignment, .enumeration, 359, &.{"CalendarDatePicker", "ComboBox", "ContentControl", "ContentPage", "ContentPresenter", "DrawerPage", "NumericUpDown", "TabControl", "TableViewColumn", "TextBox"}, false, false);
+    pub const horizontal_content_alignment = Property(HorizontalAlignment, .enumeration, 353, &.{"CalendarDatePicker", "ComboBox", "ContentControl", "ContentPage", "ContentPresenter", "DrawerPage", "NumericUpDown", "TabControl", "TableViewColumn", "TextBox"}, false, false);
     /// HorizontalOffset. Defines the `HorizontalOffset` property.
-    pub const horizontal_offset = Property(f64, .number, 360, &.{"ContextMenu", "Popup", "PopupFlyoutBase"}, false, false);
+    pub const horizontal_offset = Property(f64, .number, 354, &.{"ContextMenu", "Popup", "PopupFlyoutBase"}, false, false);
     /// HorizontalOrientationPadding. Defines the `HorizontalOrientationPadding` property.
-    pub const horizontal_orientation_padding = Property([]const u8, .text, 361, &.{"InfoBarPanel"}, false, false);
-    /// HorizontalScrollBarVisibility. Defines the `HorizontalScrollBarVisibility` property (default
-    /// `Auto`).
-    pub const horizontal_scroll_bar_visibility = Property(ScrollingScrollBarVisibility, .enumeration, 362, &.{"ScrollView"}, false, false);
-    /// HorizontalScrollChainMode. Defines the `HorizontalScrollChainMode` property (default
-    /// `Auto`).
-    pub const horizontal_scroll_chain_mode = Property(ScrollingChainMode, .enumeration, 363, &.{"ScrollPresenter", "ScrollView"}, false, false);
-    /// HorizontalScrollMode. Defines the `HorizontalScrollMode` property (default `Auto`).
-    pub const horizontal_scroll_mode = Property(ScrollingScrollMode, .enumeration, 364, &.{"ScrollPresenter", "ScrollView"}, false, false);
-    /// HorizontalScrollRailMode. Defines the `HorizontalScrollRailMode` property (default
-    /// `Enabled`).
-    pub const horizontal_scroll_rail_mode = Property(ScrollingRailMode, .enumeration, 365, &.{"ScrollPresenter", "ScrollView"}, false, false);
+    pub const horizontal_orientation_padding = Property([]const u8, .text, 355, &.{"InfoBarPanel"}, false, false);
     /// HorizontalSpacing. Defines the `HorizontalSpacing` property.
-    pub const horizontal_spacing = Property(f64, .number, 366, &.{"DockPanel"}, false, false);
+    pub const horizontal_spacing = Property(f64, .number, 356, &.{"DockPanel"}, false, false);
     /// HotKey. Defines the `HotKey` property.
-    pub const hot_key = Property([]const u8, .text, 367, &.{"Button", "MenuItem", "SplitButton"}, false, false);
+    pub const hot_key = Property([]const u8, .text, 357, &.{"Button", "MenuItem", "SplitButton"}, false, false);
     /// Icon. Defines the `Icon` property.
-    pub const icon = Property([]const u8, .text, 369, &.{"CommandBarButton", "CommandBarToggleButton", "MenuItem", "Page", "TabItem"}, false, false);
-    pub const icon_object = Property(Object, .object, 369, &.{"CommandBarButton", "CommandBarToggleButton", "MenuItem", "Page", "TabItem"}, false, false);
+    pub const icon = Property([]const u8, .text, 359, &.{"CommandBarButton", "CommandBarToggleButton", "MenuItem", "Page", "TabItem"}, false, false);
+    pub const icon_object = Property(Object, .object, 359, &.{"CommandBarButton", "CommandBarToggleButton", "MenuItem", "Page", "TabItem"}, false, false);
     /// IconElement. Defines the `IconElement` property: the icon element of the icon source of the
     /// badge.
-    pub const icon_element = Property(Object, .object, 370, &.{"InfoBadgeTemplateSettings", "InfoBarTemplateSettings", "TabViewItemTemplateSettings", "TitleBarTemplateSettings"}, false, false);
+    pub const icon_element = Property(Object, .object, 360, &.{"InfoBadgeTemplateSettings", "InfoBarTemplateSettings", "TabViewItemTemplateSettings", "TitleBarTemplateSettings"}, false, false);
     /// IconSource. Defines the `IconSource` property: the icon the badge shows when its value is
     /// -1.
-    pub const icon_source = Property(Object, .object, 371, &.{"InfoBadge", "InfoBar", "SwipeItem", "TabViewItem", "TitleBar"}, false, false);
+    pub const icon_source = Property(Object, .object, 361, &.{"InfoBadge", "InfoBar", "SwipeItem", "TabViewItem", "TitleBar"}, false, false);
     /// Id. Defines the `Id` property: the identifier of the contact.
-    pub const id = Property([]const u8, .text, 373, &.{"Contact"}, false, false);
+    pub const id = Property([]const u8, .text, 363, &.{"Contact"}, false, false);
     /// IgnoreThumbDrag. Defines the `IgnoreThumbDrag` property.
-    pub const ignore_thumb_drag = Property(bool, .boolean, 374, &.{"Track"}, false, false);
-    /// IgnoredInputKinds. Defines the `IgnoredInputKinds` property (default `None`).
-    pub const ignored_input_kinds = Property([]const u8, .text, 375, &.{"ScrollPresenter", "ScrollView"}, false, false);
+    pub const ignore_thumb_drag = Property(bool, .boolean, 364, &.{"Track"}, false, false);
     /// Image.
-    pub const image = Property([]const u8, .text, 376, &.{"RatingItemImageInfo"}, false, false);
+    pub const image = Property([]const u8, .text, 365, &.{"RatingItemImageInfo"}, false, false);
     /// ImageSource. Defines the `ImageSource` property.
-    pub const image_source = Property([]const u8, .text, 377, &.{"ImageDrawing"}, false, false);
+    pub const image_source = Property([]const u8, .text, 366, &.{"ImageDrawing"}, false, false);
     /// IncreaseButton. Defines the `IncreaseButton` property.
-    pub const increase_button = Property(Object, .object, 378, &.{"Track"}, false, false);
+    pub const increase_button = Property(Object, .object, 367, &.{"Track"}, false, false);
     /// Increment. Defines the `Increment` property.
-    pub const increment = Property([]const u8, .text, 379, &.{"NumericUpDown"}, false, false);
+    pub const increment = Property([]const u8, .text, 368, &.{"NumericUpDown"}, false, false);
     /// IncrementalLoadingThreshold. Defines the `IncrementalLoadingThreshold` property. Accepted.
-    pub const incremental_loading_threshold = Property(f64, .number, 380, &.{"ListViewBase"}, false, false);
+    pub const incremental_loading_threshold = Property(f64, .number, 369, &.{"ListViewBase"}, false, false);
     /// IncrementalLoadingTrigger. Defines the `IncrementalLoadingTrigger` property. Accepted;
     /// incremental loading is not ported.
-    pub const incremental_loading_trigger = Property(IncrementalLoadingTrigger, .enumeration, 381, &.{"ListViewBase"}, false, false);
+    pub const incremental_loading_trigger = Property(IncrementalLoadingTrigger, .enumeration, 370, &.{"ListViewBase"}, false, false);
     /// IndeterminateEndingOffset. Defines the `IndeterminateEndingOffset` property.
-    pub const indeterminate_ending_offset = Property(f64, .number, 382, &.{"ProgressBarTemplateSettings"}, false, false);
+    pub const indeterminate_ending_offset = Property(f64, .number, 371, &.{"ProgressBarTemplateSettings"}, false, false);
     /// IndeterminateStartingOffset. Defines the `IndeterminateStartingOffset` property.
-    pub const indeterminate_starting_offset = Property(f64, .number, 383, &.{"ProgressBarTemplateSettings"}, false, false);
+    pub const indeterminate_starting_offset = Property(f64, .number, 372, &.{"ProgressBarTemplateSettings"}, false, false);
     /// InfoBadge. Defines the `InfoBadge` property: the badge shown beside the content of the item.
-    pub const info_badge = Property(Object, .object, 385, &.{"NavigationViewItem"}, false, false);
+    pub const info_badge = Property(Object, .object, 374, &.{"NavigationViewItem"}, false, false);
     /// InfoBadgeCornerRadius. Defines the `InfoBadgeCornerRadius` property: the corner radius of
     /// the badge.
-    pub const info_badge_corner_radius = Property([]const u8, .text, 386, &.{"InfoBadgeTemplateSettings"}, false, false);
+    pub const info_badge_corner_radius = Property([]const u8, .text, 375, &.{"InfoBadgeTemplateSettings"}, false, false);
     /// InfoBarPanel.HorizontalOrientationMargin. Defines the `HorizontalOrientationMargin` attached
     /// property.
-    pub const info_bar_panel_horizontal_orientation_margin = Property([]const u8, .text, 387, &.{"InfoBarPanel"}, true, false);
+    pub const info_bar_panel_horizontal_orientation_margin = Property([]const u8, .text, 376, &.{"InfoBarPanel"}, true, false);
     /// InfoBarPanel.VerticalOrientationMargin. Defines the `VerticalOrientationMargin` attached
     /// property.
-    pub const info_bar_panel_vertical_orientation_margin = Property([]const u8, .text, 388, &.{"InfoBarPanel"}, true, false);
+    pub const info_bar_panel_vertical_orientation_margin = Property([]const u8, .text, 377, &.{"InfoBarPanel"}, true, false);
     /// InheritsTransform. Defines the `InheritsTransform` property.
-    pub const inherits_transform = Property(bool, .boolean, 389, &.{"Popup"}, false, false);
+    pub const inherits_transform = Property(bool, .boolean, 378, &.{"Popup"}, false, false);
     /// InitialSetValue. Defines the `InitialSetValue` property: the rating the keys start from
     /// while the rating is not set. 1 by default.
-    pub const initial_set_value = Property(i64, .integer, 390, &.{"RatingControl"}, false, false);
+    pub const initial_set_value = Property(i64, .integer, 379, &.{"RatingControl"}, false, false);
     /// Initials. Defines the `Initials` property: the initials, before those of the display name.
-    pub const initials = Property([]const u8, .text, 391, &.{"PersonPicture"}, false, false);
+    pub const initials = Property([]const u8, .text, 380, &.{"PersonPicture"}, false, false);
     /// Inline.TextDecorations. `AttachedProperty` for the `TextDecorations` property.
-    pub const inline_text_decorations = Property([]const u8, .text, 392, &.{"Inline"}, true, false);
+    pub const inline_text_decorations = Property([]const u8, .text, 381, &.{"Inline"}, true, false);
     /// Inlines. Defines the `Inlines` property.
-    pub const inlines = Property([]const u8, .text, 393, &.{"Span", "TextBlock"}, false, false);
+    pub const inlines = Property([]const u8, .text, 382, &.{"Span", "TextBlock"}, false, false);
     /// InnerLeftContent. Defines the `InnerLeftContent` property.
-    pub const inner_left_content = Property([]const u8, .text, 394, &.{"AutoCompleteBox", "NumericUpDown", "TextBox"}, false, false);
-    pub const inner_left_content_object = Property(Object, .object, 394, &.{"AutoCompleteBox", "NumericUpDown", "TextBox"}, false, false);
+    pub const inner_left_content = Property([]const u8, .text, 383, &.{"AutoCompleteBox", "NumericUpDown", "TextBox"}, false, false);
+    pub const inner_left_content_object = Property(Object, .object, 383, &.{"AutoCompleteBox", "NumericUpDown", "TextBox"}, false, false);
     /// InnerRightContent. Defines the `InnerRightContent` property.
-    pub const inner_right_content = Property([]const u8, .text, 395, &.{"AutoCompleteBox", "NumericUpDown", "TextBox"}, false, false);
-    pub const inner_right_content_object = Property(Object, .object, 395, &.{"AutoCompleteBox", "NumericUpDown", "TextBox"}, false, false);
+    pub const inner_right_content = Property([]const u8, .text, 384, &.{"AutoCompleteBox", "NumericUpDown", "TextBox"}, false, false);
+    pub const inner_right_content_object = Property(Object, .object, 384, &.{"AutoCompleteBox", "NumericUpDown", "TextBox"}, false, false);
     /// InputGesture. Defines the `InputGesture` property.
-    pub const input_gesture = Property([]const u8, .text, 396, &.{"MenuItem"}, false, false);
+    pub const input_gesture = Property([]const u8, .text, 385, &.{"MenuItem"}, false, false);
     /// InputScope.
-    pub const input_scope = Property(Object, .object, 398, &.{"RichEditBox"}, false, false);
+    pub const input_scope = Property(Object, .object, 387, &.{"RichEditBox"}, false, false);
     /// InteractionRatio.
-    pub const interaction_ratio = Property(f64, .number, 399, &.{"RefreshInfoProvider"}, false, false);
+    pub const interaction_ratio = Property(f64, .number, 388, &.{"RefreshInfoProvider"}, false, false);
     /// Interval. Defines the `Interval` property.
-    pub const interval = Property(i64, .integer, 400, &.{"RepeatButton"}, false, false);
+    pub const interval = Property(i64, .integer, 389, &.{"RepeatButton"}, false, false);
     /// IsActive. Defines the `IsActive` property: whether the ring is shown and moves. `true` by
     /// default.
-    pub const is_active = Property(bool, .boolean, 401, &.{"ProgressRing", "StateTrigger", "WindowBase"}, false, false);
+    pub const is_active = Property(bool, .boolean, 390, &.{"ProgressRing", "StateTrigger", "WindowBase"}, false, false);
     /// IsAddTabButtonVisible. Defines the `IsAddTabButtonVisible` property.
-    pub const is_add_tab_button_visible = Property(bool, .boolean, 402, &.{"TabView"}, false, false);
+    pub const is_add_tab_button_visible = Property(bool, .boolean, 391, &.{"TabView"}, false, false);
     /// IsBackButtonEffectivelyVisible. Defines the `IsBackButtonEffectivelyVisible` property.
-    pub const is_back_button_effectively_visible = Property(bool, .boolean, 403, &.{"NavigationPage"}, false, true);
+    pub const is_back_button_effectively_visible = Property(bool, .boolean, 392, &.{"NavigationPage"}, false, true);
     /// IsBackButtonEnabled. Defines the `IsBackButtonEnabled` property (true by default).
-    pub const is_back_button_enabled = Property(bool, .boolean, 404, &.{"TitleBar"}, false, false);
+    pub const is_back_button_enabled = Property(bool, .boolean, 393, &.{"TitleBar"}, false, false);
     /// IsBackButtonVisible. Defines the `IsBackButtonVisible` property.
-    pub const is_back_button_visible = Property(bool, .boolean, 405, &.{"NavigationPage", "TitleBar"}, false, false);
+    pub const is_back_button_visible = Property(bool, .boolean, 394, &.{"NavigationPage", "TitleBar"}, false, false);
     /// IsBackButtonVisible. Defines the `IsBackButtonVisible` property. `Auto` by default.
-    pub const is_back_button_visible_enum = Property(NavigationViewBackButtonVisible, .enumeration, 405, &.{"NavigationView"}, false, false);
+    pub const is_back_button_visible_enum = Property(NavigationViewBackButtonVisible, .enumeration, 394, &.{"NavigationView"}, false, false);
     /// IsBackEnabled. Defines the `IsBackEnabled` property: whether the back button is enabled.
-    pub const is_back_enabled = Property(bool, .boolean, 406, &.{"NavigationView"}, false, false);
+    pub const is_back_enabled = Property(bool, .boolean, 395, &.{"NavigationView"}, false, false);
     /// IsBold.
-    pub const is_bold = Property(bool, .boolean, 407, &.{"RichEditBox"}, false, true);
+    pub const is_bold = Property(bool, .boolean, 396, &.{"RichEditBox"}, false, true);
     /// IsCancel. Defines the `IsCancel` property.
-    pub const is_cancel = Property(bool, .boolean, 408, &.{"Button"}, false, false);
+    pub const is_cancel = Property(bool, .boolean, 397, &.{"Button"}, false, false);
     /// IsChecked. Defines the `IsChecked` property.
-    pub const is_checked = Property(bool, .boolean, 409, &.{"MenuItem", "NativeMenuItem", "ToggleButton", "ToggleSplitButton"}, false, false);
+    pub const is_checked = Property(bool, .boolean, 398, &.{"MenuItem", "NativeMenuItem", "ToggleButton", "ToggleSplitButton"}, false, false);
     /// IsChildSelected. Defines the `IsChildSelected` property: whether a descendant item is
     /// selected.
-    pub const is_child_selected = Property(bool, .boolean, 410, &.{"NavigationViewItem"}, false, false);
+    pub const is_child_selected = Property(bool, .boolean, 399, &.{"NavigationViewItem"}, false, false);
     /// IsClearEnabled. Defines the `IsClearEnabled` property: whether choosing the rating again
     /// clears it. `true` by default.
-    pub const is_clear_enabled = Property(bool, .boolean, 411, &.{"RatingControl"}, false, false);
+    pub const is_clear_enabled = Property(bool, .boolean, 400, &.{"RatingControl"}, false, false);
     /// IsClosable. Defines the `IsClosable` property: whether the close button is shown. `true` by
     /// default.
-    pub const is_closable = Property(bool, .boolean, 412, &.{"InfoBar", "TabViewItem"}, false, false);
+    pub const is_closable = Property(bool, .boolean, 401, &.{"InfoBar", "TabViewItem"}, false, false);
     /// IsClosed. Defines the `IsClosed` property.
-    pub const is_closed = Property(bool, .boolean, 413, &.{"NotificationCard", "PathFigure"}, false, false);
+    pub const is_closed = Property(bool, .boolean, 402, &.{"NotificationCard", "PathFigure"}, false, false);
     /// IsClosing. Defines the `IsClosing` property.
-    pub const is_closing = Property(bool, .boolean, 414, &.{"NotificationCard"}, false, true);
+    pub const is_closing = Property(bool, .boolean, 403, &.{"NotificationCard"}, false, true);
     /// IsCompact. Defines the `IsCompact` property.
-    pub const is_compact = Property(bool, .boolean, 415, &.{"CommandBarButton", "CommandBarSeparator", "CommandBarToggleButton"}, false, false);
+    pub const is_compact = Property(bool, .boolean, 404, &.{"CommandBarButton", "CommandBarSeparator", "CommandBarToggleButton"}, false, false);
     /// IsDefault. Defines the `IsDefault` property.
-    pub const is_default = Property(bool, .boolean, 416, &.{"Button"}, false, false);
+    pub const is_default = Property(bool, .boolean, 405, &.{"Button"}, false, false);
     /// IsDirectionReversed. Defines the `IsDirectionReversed` property.
-    pub const is_direction_reversed = Property(bool, .boolean, 417, &.{"Slider", "TickBar", "Track"}, false, false);
+    pub const is_direction_reversed = Property(bool, .boolean, 406, &.{"Slider", "TickBar", "Track"}, false, false);
     /// IsDropDownOpen. Identifies the `IsDropDownOpen` property.
-    pub const is_drop_down_open = Property(bool, .boolean, 418, &.{"AutoCompleteBox", "CalendarDatePicker", "ComboBox"}, false, false);
+    pub const is_drop_down_open = Property(bool, .boolean, 407, &.{"AutoCompleteBox", "CalendarDatePicker", "ComboBox"}, false, false);
     /// IsDynamicOverflowEnabled. Defines the `IsDynamicOverflowEnabled` property.
-    pub const is_dynamic_overflow_enabled = Property(bool, .boolean, 419, &.{"CommandBar"}, false, false);
+    pub const is_dynamic_overflow_enabled = Property(bool, .boolean, 408, &.{"CommandBar"}, false, false);
     /// IsEditable. Defines the `IsEditable` property.
-    pub const is_editable = Property(bool, .boolean, 420, &.{"ComboBox"}, false, false);
+    pub const is_editable = Property(bool, .boolean, 409, &.{"ComboBox"}, false, false);
     /// IsEffectivelyEnabled. Defines the `IsEffectivelyEnabled` property.
-    pub const is_effectively_enabled = Property(bool, .boolean, 421, &.{"InputElement"}, false, true);
+    pub const is_effectively_enabled = Property(bool, .boolean, 410, &.{"InputElement"}, false, true);
     /// IsEnabled.
-    pub const is_enabled = Property(bool, .boolean, 422, &.{"Hyperlink", "InputElement", "NativeMenuItem", "SwipeGestureRecognizer"}, false, false);
+    pub const is_enabled = Property(bool, .boolean, 411, &.{"Hyperlink", "InputElement", "NativeMenuItem", "SwipeGestureRecognizer"}, false, false);
     /// IsExpanded. Defines the `IsExpanded` property.
-    pub const is_expanded = Property(bool, .boolean, 423, &.{"Expander", "NavigationViewItem", "ScrollBar", "ScrollViewer", "TreeViewItem"}, false, false);
+    pub const is_expanded = Property(bool, .boolean, 412, &.{"Expander", "NavigationViewItem", "ScrollBar", "ScrollViewer", "TreeViewItem"}, false, false);
     /// IsExtendedIntoWindowDecorations. Defines the `IsExtendedIntoWindowDecorations` property.
-    pub const is_extended_into_window_decorations = Property(bool, .boolean, 424, &.{"Window"}, false, true);
+    pub const is_extended_into_window_decorations = Property(bool, .boolean, 413, &.{"Window"}, false, true);
     /// IsFilled.
-    pub const is_filled = Property(bool, .boolean, 425, &.{"PathFigure", "PolylineGeometry"}, false, false);
+    pub const is_filled = Property(bool, .boolean, 414, &.{"PathFigure", "PolylineGeometry"}, false, false);
     /// IsFocused. Defines the `IsFocused` property.
-    pub const is_focused = Property(bool, .boolean, 426, &.{"InputElement"}, false, true);
+    pub const is_focused = Property(bool, .boolean, 415, &.{"InputElement"}, false, true);
     /// IsGestureEnabled. Defines the `IsGestureEnabled` property.
-    pub const is_gesture_enabled = Property(bool, .boolean, 427, &.{"CarouselPage", "DrawerPage", "NavigationPage", "TabbedPage"}, false, false);
+    pub const is_gesture_enabled = Property(bool, .boolean, 416, &.{"CarouselPage", "DrawerPage", "NavigationPage", "TabbedPage"}, false, false);
     /// IsGroup. Defines the `IsGroup` property: whether the picture stands for a group.
-    pub const is_group = Property(bool, .boolean, 428, &.{"PersonPicture"}, false, false);
+    pub const is_group = Property(bool, .boolean, 417, &.{"PersonPicture"}, false, false);
     /// IsHeaderItemsCarouselEnabled. Defines the `IsHeaderItemsCarouselEnabled` property: whether
     /// the headers and the items wrap around (WinUI's default `true`).
-    pub const is_header_items_carousel_enabled = Property(bool, .boolean, 429, &.{"Pivot"}, false, false);
+    pub const is_header_items_carousel_enabled = Property(bool, .boolean, 418, &.{"Pivot"}, false, false);
     /// IsHitTestVisible. Defines the `IsHitTestVisible` property.
-    pub const is_hit_test_visible = Property(bool, .boolean, 430, &.{"InputElement"}, false, false);
+    pub const is_hit_test_visible = Property(bool, .boolean, 419, &.{"InputElement"}, false, false);
     /// IsIconVisible. Defines the `IsIconVisible` property: whether an icon is shown. `true` by
     /// default.
-    pub const is_icon_visible = Property(bool, .boolean, 431, &.{"InfoBar"}, false, false);
+    pub const is_icon_visible = Property(bool, .boolean, 420, &.{"InfoBar"}, false, false);
     /// IsInNavigationPage. Defines the `IsInNavigationPage` property.
-    pub const is_in_navigation_page = Property(bool, .boolean, 432, &.{"Page"}, false, false);
+    pub const is_in_navigation_page = Property(bool, .boolean, 421, &.{"Page"}, false, false);
     /// IsInOverflow. Defines the `IsInOverflow` property.
-    pub const is_in_overflow = Property(bool, .boolean, 433, &.{"CommandBarButton", "CommandBarSeparator", "CommandBarToggleButton"}, false, false);
+    pub const is_in_overflow = Property(bool, .boolean, 422, &.{"CommandBarButton", "CommandBarSeparator", "CommandBarToggleButton"}, false, false);
     /// IsInactiveSelectionHighlightEnabled. Defines the `IsInactiveSelectionHighlightEnabled`
     /// property.
-    pub const is_inactive_selection_highlight_enabled = Property(bool, .boolean, 434, &.{"TextBox"}, false, false);
+    pub const is_inactive_selection_highlight_enabled = Property(bool, .boolean, 423, &.{"TextBox"}, false, false);
     /// IsIndeterminate. Defines the `IsIndeterminate` property.
-    pub const is_indeterminate = Property(bool, .boolean, 435, &.{"ProgressBar", "ProgressRing"}, false, false);
+    pub const is_indeterminate = Property(bool, .boolean, 424, &.{"ProgressBar", "ProgressRing"}, false, false);
     /// IsInteractingForRefresh.
-    pub const is_interacting_for_refresh = Property(bool, .boolean, 436, &.{"RefreshInfoProvider"}, false, false);
+    pub const is_interacting_for_refresh = Property(bool, .boolean, 425, &.{"RefreshInfoProvider"}, false, false);
     /// IsItalic.
-    pub const is_italic = Property(bool, .boolean, 437, &.{"RichEditBox"}, false, true);
+    pub const is_italic = Property(bool, .boolean, 426, &.{"RichEditBox"}, false, true);
     /// IsItemClickEnabled. Defines the `IsItemClickEnabled` property: whether a tap or Enter raises
     /// `ItemClick`.
-    pub const is_item_click_enabled = Property(bool, .boolean, 438, &.{"ListViewBase"}, false, false);
+    pub const is_item_click_enabled = Property(bool, .boolean, 427, &.{"ListViewBase"}, false, false);
     /// IsKeyboardFocusWithin. Defines the `IsKeyboardFocusWithin` property.
-    pub const is_keyboard_focus_within = Property(bool, .boolean, 439, &.{"InputElement"}, false, true);
+    pub const is_keyboard_focus_within = Property(bool, .boolean, 428, &.{"InputElement"}, false, true);
     /// IsKeyboardNavigationEnabled. Defines the `IsKeyboardNavigationEnabled` property.
-    pub const is_keyboard_navigation_enabled = Property(bool, .boolean, 440, &.{"CarouselPage", "TabbedPage"}, false, false);
+    pub const is_keyboard_navigation_enabled = Property(bool, .boolean, 429, &.{"CarouselPage", "TabbedPage"}, false, false);
     /// IsLargeArc.
-    pub const is_large_arc = Property(bool, .boolean, 441, &.{"ArcSegment"}, false, false);
+    pub const is_large_arc = Property(bool, .boolean, 430, &.{"ArcSegment"}, false, false);
     /// IsLightDismissEnabled. Defines the `IsLightDismissEnabled` property.
-    pub const is_light_dismiss_enabled = Property(bool, .boolean, 442, &.{"Popup"}, false, false);
+    pub const is_light_dismiss_enabled = Property(bool, .boolean, 431, &.{"Popup"}, false, false);
     /// IsLocked. Defines the `IsLocked` property: whether the selected item is kept (no pan, no
     /// header taps, the other headers hidden).
-    pub const is_locked = Property(bool, .boolean, 443, &.{"Pivot"}, false, false);
+    pub const is_locked = Property(bool, .boolean, 432, &.{"Pivot"}, false, false);
     /// IsMouseEnabled. Defines the `IsMouseEnabled` property. Allows to enable the pull to refresh
     /// gesture for devices using a mouse. Disabled by default.
-    pub const is_mouse_enabled = Property(bool, .boolean, 444, &.{"RefreshContainer", "SwipeGestureRecognizer"}, false, false);
+    pub const is_mouse_enabled = Property(bool, .boolean, 433, &.{"RefreshContainer", "SwipeGestureRecognizer"}, false, false);
     /// IsMultiSelectCheckBoxEnabled. Defines the `IsMultiSelectCheckBoxEnabled` property (the check
     /// boxes of `Multiple`).
-    pub const is_multi_select_check_box_enabled = Property(bool, .boolean, 445, &.{"ListViewBase"}, false, false);
+    pub const is_multi_select_check_box_enabled = Property(bool, .boolean, 434, &.{"ListViewBase"}, false, false);
     /// IsNavigating. Defines the `IsNavigating` property.
-    pub const is_navigating = Property(bool, .boolean, 446, &.{"NavigationPage"}, false, true);
+    pub const is_navigating = Property(bool, .boolean, 435, &.{"NavigationPage"}, false, true);
     /// IsNavigationStackEnabled. Defines the `IsNavigationStackEnabled` property: whether
     /// navigations are recorded in the journal. `true` by default.
-    pub const is_navigation_stack_enabled = Property(bool, .boolean, 447, &.{"Frame"}, false, false);
+    pub const is_navigation_stack_enabled = Property(bool, .boolean, 436, &.{"Frame"}, false, false);
     /// IsNextButtonVisible. Defines the `IsNextButtonVisible` property.
-    pub const is_next_button_visible = Property(bool, .boolean, 448, &.{"PipsPager"}, false, false);
+    pub const is_next_button_visible = Property(bool, .boolean, 437, &.{"PipsPager"}, false, false);
     /// IsOpen. Defines the `IsOpen` property.
-    pub const is_open = Property(bool, .boolean, 449, &.{"CommandBar", "DrawerPage", "FlyoutBase", "InfoBar", "MenuBase", "Popup"}, false, false);
+    pub const is_open = Property(bool, .boolean, 438, &.{"CommandBar", "DrawerPage", "FlyoutBase", "InfoBar", "MenuBase", "Popup"}, false, false);
     /// IsOverflowButtonVisible. Defines the `IsOverflowButtonVisible` property.
-    pub const is_overflow_button_visible = Property(bool, .boolean, 450, &.{"CommandBar"}, false, true);
+    pub const is_overflow_button_visible = Property(bool, .boolean, 439, &.{"CommandBar"}, false, true);
     /// IsPaneOpen. Defines the `IsPaneOpen` property: whether the pane is open. `true` by default.
-    pub const is_pane_open = Property(bool, .boolean, 451, &.{"NavigationView", "SplitView"}, false, false);
+    pub const is_pane_open = Property(bool, .boolean, 440, &.{"NavigationView", "SplitView"}, false, false);
     /// IsPaneToggleButtonVisible. Defines the `IsPaneToggleButtonVisible` property. `true` by
     /// default.
-    pub const is_pane_toggle_button_visible = Property(bool, .boolean, 452, &.{"NavigationView", "TitleBar"}, false, false);
+    pub const is_pane_toggle_button_visible = Property(bool, .boolean, 441, &.{"NavigationView", "TitleBar"}, false, false);
     /// IsPaneVisible. Defines the `IsPaneVisible` property: whether the pane is shown at all.
     /// `true` by default.
-    pub const is_pane_visible = Property(bool, .boolean, 453, &.{"NavigationView"}, false, false);
+    pub const is_pane_visible = Property(bool, .boolean, 442, &.{"NavigationView"}, false, false);
     /// IsPointerOver. Defines the `IsPointerOver` property.
-    pub const is_pointer_over = Property(bool, .boolean, 454, &.{"InputElement"}, false, true);
+    pub const is_pointer_over = Property(bool, .boolean, 443, &.{"InputElement"}, false, true);
     /// IsPressed. Defines the `IsPressed` property.
-    pub const is_pressed = Property(bool, .boolean, 455, &.{"Button"}, false, true);
+    pub const is_pressed = Property(bool, .boolean, 444, &.{"Button"}, false, true);
     /// IsPreviousButtonVisible. Defines the `IsPreviousButtonVisible` property.
-    pub const is_previous_button_visible = Property(bool, .boolean, 456, &.{"PipsPager"}, false, false);
+    pub const is_previous_button_visible = Property(bool, .boolean, 445, &.{"PipsPager"}, false, false);
     /// IsPrimaryButtonEnabled. Defines the `IsPrimaryButtonEnabled` property.
-    pub const is_primary_button_enabled = Property(bool, .boolean, 457, &.{"ContentDialog"}, false, false);
+    pub const is_primary_button_enabled = Property(bool, .boolean, 446, &.{"ContentDialog"}, false, false);
     /// IsReadOnly. Defines the `IsReadOnly` property.
-    pub const is_read_only = Property(bool, .boolean, 458, &.{"NumericUpDown", "RatingControl", "RichEditBox", "TextBox"}, false, false);
+    pub const is_read_only = Property(bool, .boolean, 447, &.{"NumericUpDown", "RatingControl", "RichEditBox", "TextBox"}, false, false);
     /// IsScrollInertiaEnabled. Defines the `IsScrollInertiaEnabled` property.
-    pub const is_scroll_inertia_enabled = Property(bool, .boolean, 459, &.{"ScrollGestureRecognizer"}, false, false);
+    pub const is_scroll_inertia_enabled = Property(bool, .boolean, 448, &.{"ScrollGestureRecognizer"}, false, false);
     /// IsSecondaryButtonEnabled. Defines the `IsSecondaryButtonEnabled` property.
-    pub const is_secondary_button_enabled = Property(bool, .boolean, 460, &.{"ContentDialog"}, false, false);
+    pub const is_secondary_button_enabled = Property(bool, .boolean, 449, &.{"ContentDialog"}, false, false);
     /// IsSelected. Defines the `IsSelected` property.
-    pub const is_selected = Property(bool, .boolean, 461, &.{"ListBoxItem", "NavigationViewItemBase", "TabItem", "TreeViewItem"}, false, false);
+    pub const is_selected = Property(bool, .boolean, 450, &.{"ListBoxItem", "NavigationViewItemBase", "TabItem", "TreeViewItem"}, false, false);
     /// IsSettingsVisible. Defines the `IsSettingsVisible` property: whether the settings item is
     /// shown. `true` by default.
-    pub const is_settings_visible = Property(bool, .boolean, 462, &.{"NavigationView"}, false, false);
+    pub const is_settings_visible = Property(bool, .boolean, 451, &.{"NavigationView"}, false, false);
     /// IsSnapToTickEnabled. Defines the `IsSnapToTickEnabled` property.
-    pub const is_snap_to_tick_enabled = Property(bool, .boolean, 463, &.{"Slider"}, false, false);
+    pub const is_snap_to_tick_enabled = Property(bool, .boolean, 452, &.{"Slider"}, false, false);
     /// IsSticky. Defines the `IsSticky` property.
-    pub const is_sticky = Property(bool, .boolean, 464, &.{"CommandBar"}, false, false);
+    pub const is_sticky = Property(bool, .boolean, 453, &.{"CommandBar"}, false, false);
     /// IsStroked.
-    pub const is_stroked = Property(bool, .boolean, 465, &.{"PathSegment"}, false, false);
+    pub const is_stroked = Property(bool, .boolean, 454, &.{"PathSegment"}, false, false);
     /// IsSubMenuOpen. Defines the `IsSubMenuOpen` property.
-    pub const is_sub_menu_open = Property(bool, .boolean, 466, &.{"MenuItem"}, false, false);
+    pub const is_sub_menu_open = Property(bool, .boolean, 455, &.{"MenuItem"}, false, false);
     /// IsSuggestionListOpen. Defines the `IsSuggestionListOpen` property: whether the popup of the
     /// suggestions is open.
-    pub const is_suggestion_list_open = Property(bool, .boolean, 467, &.{"AutoSuggestBox"}, false, false);
+    pub const is_suggestion_list_open = Property(bool, .boolean, 456, &.{"AutoSuggestBox"}, false, false);
     /// IsSwipeEnabled. Defines the `IsSwipeEnabled` property.
-    pub const is_swipe_enabled = Property(bool, .boolean, 468, &.{"Carousel", "ListViewBase"}, false, false);
+    pub const is_swipe_enabled = Property(bool, .boolean, 457, &.{"Carousel", "ListViewBase"}, false, false);
     /// IsSwiping. Defines the `IsSwiping` property.
-    pub const is_swiping = Property(bool, .boolean, 469, &.{"Carousel"}, false, true);
+    pub const is_swiping = Property(bool, .boolean, 458, &.{"Carousel"}, false, true);
     /// IsTabStop.
-    pub const is_tab_stop = Property(bool, .boolean, 470, &.{"Hyperlink", "InputElement"}, false, false);
+    pub const is_tab_stop = Property(bool, .boolean, 459, &.{"Hyperlink", "InputElement"}, false, false);
     /// IsTextCompletionEnabled. Identifies the `IsTextCompletionEnabled` property.
-    pub const is_text_completion_enabled = Property(bool, .boolean, 471, &.{"AutoCompleteBox"}, false, false);
+    pub const is_text_completion_enabled = Property(bool, .boolean, 460, &.{"AutoCompleteBox"}, false, false);
     /// IsTextPredictionEnabled.
-    pub const is_text_prediction_enabled = Property(bool, .boolean, 472, &.{"RichEditBox"}, false, false);
+    pub const is_text_prediction_enabled = Property(bool, .boolean, 461, &.{"RichEditBox"}, false, false);
     /// IsTextSearchEnabled. Defines the `IsTextSearchEnabled` property.
-    pub const is_text_search_enabled = Property(bool, .boolean, 473, &.{"SelectingItemsControl"}, false, false);
+    pub const is_text_search_enabled = Property(bool, .boolean, 462, &.{"SelectingItemsControl"}, false, false);
     /// IsTextSelectionEnabled.
-    pub const is_text_selection_enabled = Property(bool, .boolean, 474, &.{"RichEditBox", "RichTextBlock", "SelectableTextBlock"}, false, false);
+    pub const is_text_selection_enabled = Property(bool, .boolean, 463, &.{"RichEditBox", "RichTextBlock", "SelectableTextBlock"}, false, false);
     /// IsTextTrimmed.
-    pub const is_text_trimmed = Property(bool, .boolean, 475, &.{"RichTextBlock"}, false, true);
+    pub const is_text_trimmed = Property(bool, .boolean, 464, &.{"RichTextBlock"}, false, true);
     /// IsThreeState. Defines the `IsThreeState` property.
-    pub const is_three_state = Property(bool, .boolean, 476, &.{"ToggleButton"}, false, false);
+    pub const is_three_state = Property(bool, .boolean, 465, &.{"ToggleButton"}, false, false);
     /// IsTodayHighlighted. Defines the `IsTodayHighlighted` property.
-    pub const is_today_highlighted = Property(bool, .boolean, 477, &.{"Calendar", "CalendarDatePicker"}, false, false);
+    pub const is_today_highlighted = Property(bool, .boolean, 466, &.{"Calendar", "CalendarDatePicker"}, false, false);
     /// IsTransitionReversed. Defines the `IsTransitionReversed` property.
-    pub const is_transition_reversed = Property(bool, .boolean, 478, &.{"TransitioningContentControl"}, false, false);
+    pub const is_transition_reversed = Property(bool, .boolean, 467, &.{"TransitioningContentControl"}, false, false);
     /// IsUnderlined.
-    pub const is_underlined = Property(bool, .boolean, 479, &.{"RichEditBox"}, false, true);
+    pub const is_underlined = Property(bool, .boolean, 468, &.{"RichEditBox"}, false, true);
     /// IsUndoEnabled.
-    pub const is_undo_enabled = Property(bool, .boolean, 480, &.{"RichEditBox", "TextBox"}, false, false);
+    pub const is_undo_enabled = Property(bool, .boolean, 469, &.{"RichEditBox", "TextBox"}, false, false);
     /// IsUsingOverlayLayer. Defines the `IsUsingOverlayLayer` property.
-    pub const is_using_overlay_layer = Property(bool, .boolean, 481, &.{"Popup"}, false, true);
+    pub const is_using_overlay_layer = Property(bool, .boolean, 470, &.{"Popup"}, false, true);
     /// IsVisible. Defines the `IsVisible` property.
-    pub const is_visible = Property(bool, .boolean, 482, &.{"NativeMenuItem", "TableViewColumn", "TrayIcon", "Visual"}, false, false);
+    pub const is_visible = Property(bool, .boolean, 471, &.{"NativeMenuItem", "TableViewColumn", "TrayIcon", "Visual"}, false, false);
     /// IsVisited.
-    pub const is_visited = Property(bool, .boolean, 483, &.{"Hyperlink", "HyperlinkButton"}, false, false);
+    pub const is_visited = Property(bool, .boolean, 472, &.{"Hyperlink", "HyperlinkButton"}, false, false);
     /// IsWeekNumberVisible. Defines the `IsWeekNumberVisible` property.
-    pub const is_week_number_visible = Property(bool, .boolean, 484, &.{"Calendar", "CalendarDatePicker"}, false, false);
+    pub const is_week_number_visible = Property(bool, .boolean, 473, &.{"Calendar", "CalendarDatePicker"}, false, false);
     /// IsWrapEnabled. Defines the `IsWrapEnabled` property: whether a step past one end of the
     /// range goes to the other end. `false` by default.
-    pub const is_wrap_enabled = Property(bool, .boolean, 485, &.{"NumberBox", "NumericUpDown"}, false, false);
+    pub const is_wrap_enabled = Property(bool, .boolean, 474, &.{"NumberBox", "NumericUpDown"}, false, false);
     /// ItalicState.
-    pub const italic_state = Property(bool, .boolean, 486, &.{"RichEditBox"}, false, true);
+    pub const italic_state = Property(bool, .boolean, 475, &.{"RichEditBox"}, false, true);
     /// ItemContainerTheme. Defines the `ItemContainerTheme` property.
-    pub const item_container_theme = Property(Object, .object, 487, &.{"ItemsControl", "MenuFlyout"}, false, false);
+    pub const item_container_theme = Property(Object, .object, 476, &.{"ItemsControl", "MenuFlyout"}, false, false);
     /// ItemCount. Defines the `ItemCount` property.
-    pub const item_count = Property(i64, .integer, 488, &.{"ItemsControl"}, false, true);
+    pub const item_count = Property(i64, .integer, 477, &.{"ItemsControl"}, false, true);
     /// ItemFormat. Defines the `ItemFormat` property.
-    pub const item_format = Property([]const u8, .text, 490, &.{"DateTimePickerPanel"}, false, false);
+    pub const item_format = Property([]const u8, .text, 479, &.{"DateTimePickerPanel"}, false, false);
     /// ItemHeight. Defines the `ItemHeight` property.
-    pub const item_height = Property(f64, .number, 491, &.{"DateTimePickerPanel", "WrapPanel"}, false, false);
+    pub const item_height = Property(f64, .number, 480, &.{"DateTimePickerPanel", "WrapPanel"}, false, false);
     /// ItemInfo. Defines the `ItemInfo` property: the glyphs or the images of the items.
-    pub const item_info = Property(Object, .object, 492, &.{"RatingControl"}, false, false);
+    pub const item_info = Property(Object, .object, 481, &.{"RatingControl"}, false, false);
     /// ItemSpacing. Defines the `ItemSpacing` property.
-    pub const item_spacing = Property(f64, .number, 494, &.{"WrapPanel"}, false, false);
+    pub const item_spacing = Property(f64, .number, 483, &.{"WrapPanel"}, false, false);
     /// ItemWidth. Defines the `ItemWidth` property.
-    pub const item_width = Property(f64, .number, 496, &.{"WrapPanel"}, false, false);
+    pub const item_width = Property(f64, .number, 486, &.{"WrapPanel"}, false, false);
     /// ItemWidthBottom. Defines the `ItemWidthBottom` property.
-    pub const item_width_bottom = Property(f64, .number, 497, &.{"CommandBar"}, false, false);
+    pub const item_width_bottom = Property(f64, .number, 487, &.{"CommandBar"}, false, false);
     /// ItemWidthCollapsed. Defines the `ItemWidthCollapsed` property.
-    pub const item_width_collapsed = Property(f64, .number, 498, &.{"CommandBar"}, false, false);
+    pub const item_width_collapsed = Property(f64, .number, 488, &.{"CommandBar"}, false, false);
     /// ItemWidthRight. Defines the `ItemWidthRight` property.
-    pub const item_width_right = Property(f64, .number, 499, &.{"CommandBar"}, false, false);
+    pub const item_width_right = Property(f64, .number, 489, &.{"CommandBar"}, false, false);
     /// ItemsAlignment. Defines the `ItemsAlignment` property.
-    pub const items_alignment = Property(WrapPanelItemsAlignment, .enumeration, 500, &.{"WrapPanel"}, false, false);
+    pub const items_alignment = Property(WrapPanelItemsAlignment, .enumeration, 490, &.{"WrapPanel"}, false, false);
     /// ItemsSource. Identifies the `ItemsSource` property.
-    pub const items_source = Property([]const u8, .text, 502, &.{"AutoCompleteBox", "ItemsControl", "MenuFlyout", "MultiPage"}, false, false);
+    pub const items_source = Property([]const u8, .text, 492, &.{"AutoCompleteBox", "ItemsControl", "MenuFlyout", "MultiPage"}, false, false);
     /// ItemsStretch. Defines the `ItemsStretch` property.
-    pub const items_stretch = Property(WrapPanelItemsStretch, .enumeration, 503, &.{"WrapPanel"}, false, false);
+    pub const items_stretch = Property(WrapPanelItemsStretch, .enumeration, 493, &.{"WrapPanel"}, false, false);
     /// ItemsUpdatingScrollMode. Defines the `ItemsUpdatingScrollMode` property.
-    pub const items_updating_scroll_mode = Property(ItemsUpdatingScrollMode, .enumeration, 504, &.{"ItemsStackPanel"}, false, false);
+    pub const items_updating_scroll_mode = Property(ItemsUpdatingScrollMode, .enumeration, 494, &.{"ItemsStackPanel"}, false, false);
     /// JustifyContent. Defines the `JustifyContent` property.
-    pub const justify_content = Property(FlexJustifyContent, .enumeration, 505, &.{"FlexPanel"}, false, false);
+    pub const justify_content = Property(FlexJustifyContent, .enumeration, 495, &.{"FlexPanel"}, false, false);
     /// KeySpline. Defines the `KeySpline` property: the Bezier curve of the progress. Default
     /// `None` (linear).
-    pub const key_spline = Property(Object, .object, 506, &.{"SplineColorKeyFrame", "SplineDoubleKeyFrame", "SplinePointKeyFrame"}, false, false);
+    pub const key_spline = Property(Object, .object, 496, &.{"SplineColorKeyFrame", "SplineDoubleKeyFrame", "SplinePointKeyFrame"}, false, false);
     /// KeyTime. Defines the `KeyTime` property: when the value is reached, from the start of the
     /// animation. Default zero.
-    pub const key_time = Property([]const u8, .text, 507, &.{"ColorKeyFrame", "DoubleKeyFrame", "ObjectKeyFrame", "PointKeyFrame"}, false, false);
+    pub const key_time = Property([]const u8, .text, 497, &.{"ColorKeyFrame", "DoubleKeyFrame", "ObjectKeyFrame", "PointKeyFrame"}, false, false);
     /// KeyboardIncrement. Defines the `KeyboardIncrement` property.
-    pub const keyboard_increment = Property(f64, .number, 508, &.{"GridSplitter"}, false, false);
+    pub const keyboard_increment = Property(f64, .number, 498, &.{"GridSplitter"}, false, false);
     /// Kind. `Kind` (default `Base`).
-    pub const kind = Property(MicaKind, .enumeration, 513, &.{"MicaBackdrop"}, false, false);
+    pub const kind = Property(MicaKind, .enumeration, 503, &.{"MicaBackdrop"}, false, false);
     /// KnobTransitions. Defines the `KnobTransitions` property.
-    pub const knob_transitions = Property([]const u8, .text, 514, &.{"ToggleSwitch"}, false, false);
+    pub const knob_transitions = Property([]const u8, .text, 504, &.{"ToggleSwitch"}, false, false);
     /// Label. Defines the `Label` property.
-    pub const label = Property([]const u8, .text, 515, &.{"CommandBarButton", "CommandBarToggleButton"}, false, false);
+    pub const label = Property([]const u8, .text, 505, &.{"CommandBarButton", "CommandBarToggleButton"}, false, false);
     /// LabelPosition. Defines the `LabelPosition` property.
-    pub const label_position = Property(CommandBarDefaultLabelPosition, .enumeration, 516, &.{"CommandBarButton", "CommandBarToggleButton"}, false, false);
+    pub const label_position = Property(CommandBarDefaultLabelPosition, .enumeration, 506, &.{"CommandBarButton", "CommandBarToggleButton"}, false, false);
     /// LargeChange. Defines the `LargeChange` property: the step of PageUp and PageDown. 10 by
     /// default.
-    pub const large_change = Property(f64, .number, 520, &.{"NumberBox", "RangeBase"}, false, false);
+    pub const large_change = Property(f64, .number, 508, &.{"NumberBox", "RangeBase"}, false, false);
     /// LargeChange. Defines the `LargeChange` property: a FerroUI addition after WinUI's
     /// `NumberBox.LargeChange`, the step of PageUp and PageDown. `None` by default: the keys are
     /// not handled and bubble (to a scroll viewer), as upstream.
-    pub const large_change_text = Property([]const u8, .text, 520, &.{"NumericUpDown", "ScrollViewer"}, false, false);
+    pub const large_change_text = Property([]const u8, .text, 508, &.{"NumericUpDown", "ScrollViewer"}, false, false);
     /// LastButtonStyle. Defines the `LastButtonStyle` property: the control theme of the button to
     /// the last page.
-    pub const last_button_style = Property(Object, .object, 523, &.{"PagerControl"}, false, false);
+    pub const last_button_style = Property(Object, .object, 511, &.{"PagerControl"}, false, false);
     /// LastButtonVisibility. Defines the `LastButtonVisibility` property: when the button to the
     /// last page is shown.
-    pub const last_button_visibility = Property(PagerControlButtonVisibility, .enumeration, 524, &.{"PagerControl"}, false, false);
+    pub const last_button_visibility = Property(PagerControlButtonVisibility, .enumeration, 512, &.{"PagerControl"}, false, false);
     /// LastChildFill. Defines the `LastChildFill` property.
-    pub const last_child_fill = Property(bool, .boolean, 525, &.{"DockPanel"}, false, false);
+    pub const last_child_fill = Property(bool, .boolean, 513, &.{"DockPanel"}, false, false);
     /// LastName. Defines the `LastName` property.
-    pub const last_name = Property([]const u8, .text, 526, &.{"Contact"}, false, false);
+    pub const last_name = Property([]const u8, .text, 514, &.{"Contact"}, false, false);
     /// LayoutTransform. Defines the `LayoutTransform` property.
-    pub const layout_transform = Property([]const u8, .text, 527, &.{"LayoutTransformControl"}, false, false);
+    pub const layout_transform = Property([]const u8, .text, 515, &.{"LayoutTransformControl"}, false, false);
     /// LeftHeader. Defines the `LeftHeader` property: an element after the buttons, before the
     /// icon.
-    pub const left_header = Property(Object, .object, 528, &.{"TitleBar"}, false, false);
+    pub const left_header = Property(Object, .object, 516, &.{"TitleBar"}, false, false);
     /// LeftHeader. Defines the `LeftHeader` property: the content left of the headers.
-    pub const left_header_text = Property([]const u8, .text, 528, &.{"Pivot"}, false, false);
-    pub const left_header_text_object = Property(Object, .object, 528, &.{"Pivot"}, false, false);
+    pub const left_header_text = Property([]const u8, .text, 516, &.{"Pivot"}, false, false);
+    pub const left_header_text_object = Property(Object, .object, 516, &.{"Pivot"}, false, false);
     /// LeftIndent.
-    pub const left_indent = Property(f64, .number, 530, &.{"Paragraph"}, false, false);
+    pub const left_indent = Property(f64, .number, 518, &.{"Paragraph"}, false, false);
     /// LeftItems. Defines the `LeftItems` property: the items revealed by swiping to the right.
-    pub const left_items = Property(Object, .object, 531, &.{"SwipeControl"}, false, false);
+    pub const left_items = Property(Object, .object, 519, &.{"SwipeControl"}, false, false);
     /// LeftPaneVisibility. Defines the `LeftPaneVisibility` property: whether the left pane is
     /// shown.
-    pub const left_pane_visibility = Property(bool, .boolean, 532, &.{"NavigationViewTemplateSettings"}, false, false);
+    pub const left_pane_visibility = Property(bool, .boolean, 520, &.{"NavigationViewTemplateSettings"}, false, false);
     /// LetterSpacing. Defines the `LetterSpacing` property.
-    pub const letter_spacing = Property(f64, .number, 533, &.{"ContentPresenter", "RichEditBox", "RichTextBlock", "TemplatedControl", "TextBlock"}, false, false);
+    pub const letter_spacing = Property(f64, .number, 521, &.{"ContentPresenter", "RichEditBox", "RichTextBlock", "TemplatedControl", "TextBlock"}, false, false);
     /// Level. Defines the `Level` property.
-    pub const level = Property(i64, .integer, 534, &.{"TreeViewItem"}, false, true);
+    pub const level = Property(i64, .integer, 522, &.{"TreeViewItem"}, false, true);
     /// LineCap.
-    pub const line_cap = Property(PenLineCap, .enumeration, 535, &.{"Pen"}, false, false);
+    pub const line_cap = Property(PenLineCap, .enumeration, 523, &.{"Pen"}, false, false);
     /// LineHeight.
-    pub const line_height = Property(f64, .number, 536, &.{"Block", "ContentPresenter", "RichEditBox", "RichTextBlock"}, false, false);
+    pub const line_height = Property(f64, .number, 524, &.{"Block", "ContentPresenter", "RichEditBox", "RichTextBlock"}, false, false);
     /// LineJoin.
-    pub const line_join = Property(PenLineJoin, .enumeration, 537, &.{"Pen"}, false, false);
+    pub const line_join = Property(PenLineJoin, .enumeration, 525, &.{"Pen"}, false, false);
     /// LineSpacing.
-    pub const line_spacing = Property(f64, .number, 538, &.{"Paragraph", "WrapPanel"}, false, false);
+    pub const line_spacing = Property(f64, .number, 526, &.{"Paragraph", "WrapPanel"}, false, false);
     /// LineSpacingRule.
-    pub const line_spacing_rule = Property(LineSpacingRule, .enumeration, 539, &.{"Paragraph"}, false, false);
+    pub const line_spacing_rule = Property(LineSpacingRule, .enumeration, 527, &.{"Paragraph"}, false, false);
     /// LineStackingStrategy.
-    pub const line_stacking_strategy = Property(LineStackingStrategy, .enumeration, 540, &.{"Block", "RichEditBox", "RichTextBlock"}, false, false);
+    pub const line_stacking_strategy = Property(LineStackingStrategy, .enumeration, 528, &.{"Block", "RichEditBox", "RichTextBlock"}, false, false);
     /// Location. Defines the `Location` property.
-    pub const location = Property(TextDecorationLocation, .enumeration, 541, &.{"TextDecoration"}, false, false);
+    pub const location = Property(TextDecorationLocation, .enumeration, 529, &.{"TextDecoration"}, false, false);
     /// Margin.
-    pub const margin = Property([]const u8, .text, 543, &.{"Block", "Layoutable"}, false, false);
+    pub const margin = Property([]const u8, .text, 531, &.{"Block", "Layoutable"}, false, false);
     /// Mask. Defines the `Mask` property.
-    pub const mask = Property([]const u8, .text, 544, &.{"MaskedTextBox"}, false, false);
+    pub const mask = Property([]const u8, .text, 532, &.{"MaskedTextBox"}, false, false);
     /// MaskCompleted. Defines the `MaskCompleted` property.
-    pub const mask_completed = Property(bool, .boolean, 545, &.{"MaskedTextBox"}, false, true);
+    pub const mask_completed = Property(bool, .boolean, 533, &.{"MaskedTextBox"}, false, true);
     /// MaskFull. Defines the `MaskFull` property.
-    pub const mask_full = Property(bool, .boolean, 546, &.{"MaskedTextBox"}, false, true);
+    pub const mask_full = Property(bool, .boolean, 534, &.{"MaskedTextBox"}, false, true);
     /// Material. Defines the `Material` property.
-    pub const material = Property(Object, .object, 547, &.{"ExperimentalAcrylicBorder"}, false, false);
+    pub const material = Property(Object, .object, 535, &.{"ExperimentalAcrylicBorder"}, false, false);
     /// MaterialOpacity. Defines the `MaterialOpacity` property.
-    pub const material_opacity = Property(f64, .number, 548, &.{"ExperimentalAcrylicMaterial"}, false, false);
+    pub const material_opacity = Property(f64, .number, 536, &.{"ExperimentalAcrylicMaterial"}, false, false);
     /// Matrix.
-    pub const matrix = Property([]const u8, .text, 549, &.{"MatrixTransform"}, false, false);
+    pub const matrix = Property([]const u8, .text, 537, &.{"MatrixTransform"}, false, false);
     /// MaxColumns. Defines the `MaxColumns` property: the largest number of columns. 1 by default;
     /// a value less than 1 is 1 (WinUI rejects it with an exception).
-    pub const max_columns = Property(i64, .integer, 550, &.{"RadioButtons"}, false, false);
+    pub const max_columns = Property(i64, .integer, 538, &.{"RadioButtons"}, false, false);
     /// MaxDropDownHeight. Identifies the `MaxDropDownHeight` property.
-    pub const max_drop_down_height = Property(f64, .number, 551, &.{"AutoCompleteBox", "ComboBox"}, false, false);
+    pub const max_drop_down_height = Property(f64, .number, 539, &.{"AutoCompleteBox", "ComboBox"}, false, false);
     /// MaxHeight. Defines the `MaxHeight` property.
-    pub const max_height = Property(f64, .number, 552, &.{"Layoutable", "RowDefinition"}, false, false);
+    pub const max_height = Property(f64, .number, 540, &.{"Layoutable", "RowDefinition"}, false, false);
     /// MaxItems. Defines the `MaxItems` property.
-    pub const max_items = Property(i64, .integer, 553, &.{"WindowNotificationManager"}, false, false);
+    pub const max_items = Property(i64, .integer, 541, &.{"WindowNotificationManager"}, false, false);
     /// MaxLength. Defines the `MaxLength` property.
-    pub const max_length = Property(i64, .integer, 554, &.{"AutoCompleteBox", "RichEditBox", "TextBox"}, false, false);
+    pub const max_length = Property(i64, .integer, 542, &.{"AutoCompleteBox", "RichEditBox", "TextBox"}, false, false);
     /// MaxLines. Defines the `MaxLines` property.
-    pub const max_lines = Property(i64, .integer, 555, &.{"ContentPresenter", "RichTextBlock", "TextBox"}, false, false);
+    pub const max_lines = Property(i64, .integer, 543, &.{"ContentPresenter", "RichTextBlock", "TextBox"}, false, false);
     /// MaxRating. Defines the `MaxRating` property: the number of items. 5 by default; a value less
     /// than 1 is 1.
-    pub const max_rating = Property(i64, .integer, 556, &.{"RatingControl"}, false, false);
+    pub const max_rating = Property(i64, .integer, 544, &.{"RatingControl"}, false, false);
     /// MaxSideLength. Defines the `MaxSideLength` property (read-only).
-    pub const max_side_length = Property(f64, .number, 557, &.{"ProgressRingTemplateSettings"}, false, true);
+    pub const max_side_length = Property(f64, .number, 545, &.{"ProgressRingTemplateSettings"}, false, true);
     /// MaxSuggestionListHeight. Defines the `MaxSuggestionListHeight` property: the largest height
     /// of the list of the suggestions; infinite by default, and a negative value is infinite too.
-    pub const max_suggestion_list_height = Property(f64, .number, 558, &.{"AutoSuggestBox"}, false, false);
+    pub const max_suggestion_list_height = Property(f64, .number, 546, &.{"AutoSuggestBox"}, false, false);
     /// MaxVisiblePips. Defines the `MaxVisiblePips` property.
-    pub const max_visible_pips = Property(i64, .integer, 559, &.{"PipsPager"}, false, false);
+    pub const max_visible_pips = Property(i64, .integer, 547, &.{"PipsPager"}, false, false);
     /// MaxWidth. Defines the `MaxWidth` property.
-    pub const max_width = Property(f64, .number, 560, &.{"ColumnDefinition", "Layoutable"}, false, false);
+    pub const max_width = Property(f64, .number, 548, &.{"ColumnDefinition", "Layoutable"}, false, false);
     /// MaxYear. Defines the `MaxYear` property.
-    pub const max_year = Property([]const u8, .text, 561, &.{"DatePicker", "DatePickerPresenter"}, false, false);
-    /// MaxZoomFactor. Defines the `MaxZoomFactor` property (default 10).
-    pub const max_zoom_factor = Property(f64, .number, 562, &.{"ScrollPresenter", "ScrollView", "ScrollViewer"}, false, false);
+    pub const max_year = Property([]const u8, .text, 549, &.{"DatePicker", "DatePickerPresenter"}, false, false);
+    /// MaxZoomFactor. Defines the `MaxZoomFactor` property (WinUI, not upstream).
+    pub const max_zoom_factor = Property(f64, .number, 550, &.{"ScrollViewer"}, false, false);
     /// Maximum. Defines the `Maximum` property: the largest value. The largest `f64` by default.
-    pub const maximum = Property(f64, .number, 563, &.{"NumberBox", "ProgressRing", "RangeBase", "TickBar", "Track"}, false, false);
+    pub const maximum = Property(f64, .number, 551, &.{"NumberBox", "ProgressRing", "RangeBase", "TickBar", "Track"}, false, false);
     /// Maximum. Defines the `Maximum` property.
-    pub const maximum_text = Property([]const u8, .text, 563, &.{"NumericUpDown"}, false, false);
+    pub const maximum_text = Property([]const u8, .text, 551, &.{"NumericUpDown"}, false, false);
     /// MaximumRowsOrColumns. Defines the `MaximumRowsOrColumns` property: the items of a row (or a
     /// column) at most; -1 (WinUI's default) wraps at the edge only.
-    pub const maximum_rows_or_columns = Property(i64, .integer, 564, &.{"ItemsWrapGrid"}, false, false);
+    pub const maximum_rows_or_columns = Property(i64, .integer, 552, &.{"ItemsWrapGrid"}, false, false);
     /// Menu. Defines the `Menu` property.
-    pub const menu = Property(Object, .object, 565, &.{"NativeMenuItem", "TrayIcon"}, false, false);
+    pub const menu = Property(Object, .object, 553, &.{"NativeMenuItem", "TrayIcon"}, false, false);
     /// MenuItemContainerStyle. Defines the `MenuItemContainerStyle` property: the control theme of
     /// the containers.
-    pub const menu_item_container_style = Property(Object, .object, 566, &.{"NavigationView"}, false, false);
+    pub const menu_item_container_style = Property(Object, .object, 554, &.{"NavigationView"}, false, false);
     /// MenuItems. Defines the `MenuItems` property (read-only; the collection is writable).
-    pub const menu_items = Property([]const u8, .text, 568, &.{"NavigationView", "NavigationViewItem"}, false, true);
+    pub const menu_items = Property([]const u8, .text, 557, &.{"NavigationView", "NavigationViewItem"}, false, true);
     /// MenuItemsSource. Defines the `MenuItemsSource` property.
-    pub const menu_items_source = Property([]const u8, .text, 569, &.{"NavigationView", "NavigationViewItem"}, false, false);
+    pub const menu_items_source = Property([]const u8, .text, 558, &.{"NavigationView", "NavigationViewItem"}, false, false);
     /// Message. Defines the `Message` property: the text of the message.
-    pub const message = Property([]const u8, .text, 570, &.{"InfoBar"}, false, false);
+    pub const message = Property([]const u8, .text, 559, &.{"InfoBar"}, false, false);
     /// MinHeight. Defines the `MinHeight` property.
-    pub const min_height = Property(f64, .number, 571, &.{"Layoutable", "RowDefinition"}, false, false);
+    pub const min_height = Property(f64, .number, 560, &.{"Layoutable", "RowDefinition"}, false, false);
     /// MinLines. Defines the `MinLines` property.
-    pub const min_lines = Property(i64, .integer, 572, &.{"TextBox"}, false, false);
+    pub const min_lines = Property(i64, .integer, 561, &.{"TextBox"}, false, false);
     /// MinWidth. Defines the `MinWidth` property.
-    pub const min_width = Property(f64, .number, 573, &.{"ColumnDefinition", "Layoutable"}, false, false);
+    pub const min_width = Property(f64, .number, 562, &.{"ColumnDefinition", "Layoutable"}, false, false);
     /// MinWindowHeight. Defines the `MinWindowHeight` property: the smallest window height at which
     /// the trigger applies. Default -1 (no condition on the height).
-    pub const min_window_height = Property(f64, .number, 574, &.{"AdaptiveTrigger"}, false, false);
+    pub const min_window_height = Property(f64, .number, 563, &.{"AdaptiveTrigger"}, false, false);
     /// MinWindowWidth. Defines the `MinWindowWidth` property: the smallest window width at which
     /// the trigger applies. Default -1 (no condition on the width).
-    pub const min_window_width = Property(f64, .number, 575, &.{"AdaptiveTrigger"}, false, false);
+    pub const min_window_width = Property(f64, .number, 564, &.{"AdaptiveTrigger"}, false, false);
     /// MinYear. Defines the `MinYear` property.
-    pub const min_year = Property([]const u8, .text, 576, &.{"DatePicker", "DatePickerPresenter"}, false, false);
-    /// MinZoomFactor. Defines the `MinZoomFactor` property (default 0.1).
-    pub const min_zoom_factor = Property(f64, .number, 577, &.{"ScrollPresenter", "ScrollView", "ScrollViewer"}, false, false);
+    pub const min_year = Property([]const u8, .text, 565, &.{"DatePicker", "DatePickerPresenter"}, false, false);
+    /// MinZoomFactor. Defines the `MinZoomFactor` property (WinUI, not upstream).
+    pub const min_zoom_factor = Property(f64, .number, 566, &.{"ScrollViewer"}, false, false);
     /// Minimum. Defines the `Minimum` property: the smallest value. The largest negative `f64` by
     /// default.
-    pub const minimum = Property(f64, .number, 578, &.{"NumberBox", "ProgressRing", "RangeBase", "TickBar", "Track"}, false, false);
+    pub const minimum = Property(f64, .number, 567, &.{"NumberBox", "ProgressRing", "RangeBase", "TickBar", "Track"}, false, false);
     /// Minimum. Defines the `Minimum` property.
-    pub const minimum_text = Property([]const u8, .text, 578, &.{"NumericUpDown"}, false, false);
+    pub const minimum_text = Property([]const u8, .text, 567, &.{"NumericUpDown"}, false, false);
     /// MinimumPopulateDelay. Identifies the `MinimumPopulateDelay` property. A `Duration`: a
     /// negative delay, which the reference refuses in its validation
     /// (`IsValidMinimumPopulateDelay`), is not a value of the type.
-    pub const minimum_populate_delay = Property([]const u8, .text, 579, &.{"AutoCompleteBox"}, false, false);
+    pub const minimum_populate_delay = Property([]const u8, .text, 568, &.{"AutoCompleteBox"}, false, false);
     /// MinimumPrefixLength. Identifies the `MinimumPrefixLength` property.
-    pub const minimum_prefix_length = Property(i64, .integer, 580, &.{"AutoCompleteBox"}, false, false);
+    pub const minimum_prefix_length = Property(i64, .integer, 569, &.{"AutoCompleteBox"}, false, false);
     /// MinuteIncrement. Defines the `MinuteIncrement` property.
-    pub const minute_increment = Property(i64, .integer, 581, &.{"TimePicker", "TimePickerPresenter"}, false, false);
+    pub const minute_increment = Property(i64, .integer, 570, &.{"TimePicker", "TimePickerPresenter"}, false, false);
     /// MirroredWhenRightToLeft. Defines the `MirroredWhenRightToLeft` property: whether the glyph
     /// is mirrored when the flow direction is right to left. `false` by default.
-    pub const mirrored_when_right_to_left = Property(bool, .boolean, 582, &.{"FontIcon", "FontIconSource"}, false, false);
+    pub const mirrored_when_right_to_left = Property(bool, .boolean, 571, &.{"FontIcon", "FontIconSource"}, false, false);
     /// MiterLimit.
-    pub const miter_limit = Property(f64, .number, 583, &.{"Pen"}, false, false);
+    pub const miter_limit = Property(f64, .number, 572, &.{"Pen"}, false, false);
     /// Mode. Defines the `Mode` property. Default [`SwipeMode::Reveal`].
-    pub const mode = Property(SwipeMode, .enumeration, 585, &.{"SwipeItems"}, false, false);
+    pub const mode = Property(SwipeMode, .enumeration, 574, &.{"SwipeItems"}, false, false);
     /// MonthFormat. Defines the `MonthFormat` property.
-    pub const month_format = Property([]const u8, .text, 586, &.{"DatePicker", "DatePickerPresenter"}, false, false);
+    pub const month_format = Property([]const u8, .text, 575, &.{"DatePicker", "DatePickerPresenter"}, false, false);
     /// MonthVisible. Defines the `MonthVisible` property.
-    pub const month_visible = Property(bool, .boolean, 587, &.{"DatePicker", "DatePickerPresenter"}, false, false);
+    pub const month_visible = Property(bool, .boolean, 576, &.{"DatePicker", "DatePickerPresenter"}, false, false);
     /// Name. Defines the `Name` property.
-    pub const name = Property([]const u8, .text, 588, &.{"Application", "StyledElement"}, false, false);
+    pub const name = Property([]const u8, .text, 577, &.{"Application", "StyledElement"}, false, false);
     /// NameValue.
-    pub const name_value = Property(InputScopeNameValue, .enumeration, 590, &.{"InputScopeName"}, false, false);
+    pub const name_value = Property(InputScopeNameValue, .enumeration, 579, &.{"InputScopeName"}, false, false);
     /// NavigateUri.
-    pub const navigate_uri = Property([]const u8, .text, 594, &.{"Hyperlink", "HyperlinkButton"}, false, false);
+    pub const navigate_uri = Property([]const u8, .text, 583, &.{"Hyperlink", "HyperlinkButton"}, false, false);
     /// NavigationCacheMode. Defines the `NavigationCacheMode` property: whether the frame keeps the
     /// page to show it again. `Disabled` by default.
-    pub const navigation_cache_mode = Property(NavigationCacheMode, .enumeration, 596, &.{"FramePage"}, false, false);
+    pub const navigation_cache_mode = Property(NavigationCacheMode, .enumeration, 585, &.{"FramePage"}, false, false);
     /// NavigationPage.BackButtonContent. Defines the `BackButtonContent` attached property.
-    pub const navigation_page_back_button_content = Property([]const u8, .text, 597, &.{"NavigationPage"}, true, false);
-    pub const navigation_page_back_button_content_object = Property(Object, .object, 597, &.{"NavigationPage"}, true, false);
+    pub const navigation_page_back_button_content = Property([]const u8, .text, 586, &.{"NavigationPage"}, true, false);
+    pub const navigation_page_back_button_content_object = Property(Object, .object, 586, &.{"NavigationPage"}, true, false);
     /// NavigationPage.BarHeightOverride. Defines the `BarHeightOverride` attached property.
-    pub const navigation_page_bar_height_override = Property(f64, .number, 598, &.{"NavigationPage"}, true, false);
+    pub const navigation_page_bar_height_override = Property(f64, .number, 587, &.{"NavigationPage"}, true, false);
     /// NavigationPage.BarLayoutBehavior. Defines the `BarLayoutBehavior` attached property.
-    pub const navigation_page_bar_layout_behavior = Property(BarLayoutBehavior, .enumeration, 599, &.{"NavigationPage"}, true, false);
+    pub const navigation_page_bar_layout_behavior = Property(BarLayoutBehavior, .enumeration, 588, &.{"NavigationPage"}, true, false);
     /// NavigationPage.BottomCommandBar. Defines the `BottomCommandBar` attached property.
-    pub const navigation_page_bottom_command_bar = Property(Object, .object, 600, &.{"NavigationPage"}, true, false);
+    pub const navigation_page_bottom_command_bar = Property(Object, .object, 589, &.{"NavigationPage"}, true, false);
     /// NavigationPage.HasBackButton. Defines the `HasBackButton` attached property.
-    pub const navigation_page_has_back_button = Property(bool, .boolean, 601, &.{"NavigationPage"}, true, false);
+    pub const navigation_page_has_back_button = Property(bool, .boolean, 590, &.{"NavigationPage"}, true, false);
     /// NavigationPage.HasNavigationBar. Defines the `HasNavigationBar` attached property.
-    pub const navigation_page_has_navigation_bar = Property(bool, .boolean, 602, &.{"NavigationPage"}, true, false);
+    pub const navigation_page_has_navigation_bar = Property(bool, .boolean, 591, &.{"NavigationPage"}, true, false);
     /// NavigationPage.IsBackButtonEnabled. Defines the `IsBackButtonEnabled` attached property.
-    pub const navigation_page_is_back_button_enabled = Property(bool, .boolean, 603, &.{"NavigationPage"}, true, false);
+    pub const navigation_page_is_back_button_enabled = Property(bool, .boolean, 592, &.{"NavigationPage"}, true, false);
     /// NavigationPage.TopCommandBar. Defines the `TopCommandBar` attached property.
-    pub const navigation_page_top_command_bar = Property(Object, .object, 604, &.{"NavigationPage"}, true, false);
+    pub const navigation_page_top_command_bar = Property(Object, .object, 593, &.{"NavigationPage"}, true, false);
     /// NewLine. Defines the `NewLine` property.
-    pub const new_line = Property([]const u8, .text, 605, &.{"TextBox"}, false, false);
+    pub const new_line = Property([]const u8, .text, 594, &.{"TextBox"}, false, false);
     /// NextButtonStyle. Defines the `NextButtonStyle` property: the control theme of the button to
     /// the next page.
-    pub const next_button_style = Property(Object, .object, 607, &.{"PagerControl"}, false, false);
+    pub const next_button_style = Property(Object, .object, 596, &.{"PagerControl"}, false, false);
     /// NextButtonTheme. Defines the `NextButtonTheme` property.
-    pub const next_button_theme = Property(Object, .object, 608, &.{"PipsPager"}, false, false);
+    pub const next_button_theme = Property(Object, .object, 597, &.{"PipsPager"}, false, false);
     /// NextButtonVisibility. Defines the `NextButtonVisibility` property: when the button to the
     /// next page is shown.
-    pub const next_button_visibility = Property(PagerControlButtonVisibility, .enumeration, 609, &.{"PagerControl"}, false, false);
+    pub const next_button_visibility = Property(PagerControlButtonVisibility, .enumeration, 598, &.{"PagerControl"}, false, false);
     /// NextButtonVisibility. Defines the `NextButtonVisibility` property.
-    pub const next_button_visibility_enum = Property(PipsPagerButtonVisibility, .enumeration, 609, &.{"PipsPager"}, false, false);
+    pub const next_button_visibility_enum = Property(PipsPagerButtonVisibility, .enumeration, 598, &.{"PipsPager"}, false, false);
     /// NotificationCard.CloseOnClick. Defines the `CloseOnClick` attached property.
-    pub const notification_card_close_on_click = Property(bool, .boolean, 610, &.{"NotificationCard"}, true, false);
+    pub const notification_card_close_on_click = Property(bool, .boolean, 599, &.{"NotificationCard"}, true, false);
     /// NotificationType. Defines the `NotificationType` property.
-    pub const notification_type = Property(NotificationType, .enumeration, 611, &.{"NotificationCard"}, false, false);
+    pub const notification_type = Property(NotificationType, .enumeration, 600, &.{"NotificationCard"}, false, false);
     /// NumberOfPages. Defines the `NumberOfPages` property: the number of pages, -1 while it is not
     /// known. 0 by default.
-    pub const number_of_pages = Property(i64, .integer, 614, &.{"PagerControl", "PipsPager"}, false, false);
+    pub const number_of_pages = Property(i64, .integer, 603, &.{"PagerControl", "PipsPager"}, false, false);
     /// NumericUpDown.TextAlignment. Defines the `TextAlignment` property.
-    pub const numeric_up_down_text_alignment = Property(TextAlignment, .enumeration, 616, &.{"NumericUpDown"}, true, false);
+    pub const numeric_up_down_text_alignment = Property(TextAlignment, .enumeration, 605, &.{"NumericUpDown"}, true, false);
     /// Off. Defines the `OffContent` property.
-    pub const off = Property([]const u8, .text, 617, &.{"ToggleSwitch"}, false, false);
-    pub const off_object = Property(Object, .object, 617, &.{"ToggleSwitch"}, false, false);
+    pub const off = Property([]const u8, .text, 606, &.{"ToggleSwitch"}, false, false);
+    pub const off_object = Property(Object, .object, 606, &.{"ToggleSwitch"}, false, false);
     /// OffScreenMargin. Defines the `OffScreenMargin` property.
-    pub const off_screen_margin = Property([]const u8, .text, 619, &.{"Window"}, false, true);
+    pub const off_screen_margin = Property([]const u8, .text, 608, &.{"Window"}, false, true);
     /// Offset. Defines the `Offset` property.
-    pub const offset = Property([]const u8, .text, 620, &.{"ScrollContentPresenter", "ScrollGestureRecognizer", "ScrollViewer"}, false, false);
+    pub const offset = Property([]const u8, .text, 609, &.{"ScrollContentPresenter", "ScrollGestureRecognizer", "ScrollViewer"}, false, false);
     /// Offset.
-    pub const offset_number = Property(f64, .number, 620, &.{"DashStyle", "GradientStop"}, false, false);
+    pub const offset_number = Property(f64, .number, 609, &.{"DashStyle", "GradientStop"}, false, false);
     /// OffsetX.
-    pub const offset_x = Property(f64, .number, 621, &.{"DropShadowEffect"}, false, false);
+    pub const offset_x = Property(f64, .number, 610, &.{"DropShadowEffect"}, false, false);
     /// OffsetY.
-    pub const offset_y = Property(f64, .number, 622, &.{"DropShadowEffect"}, false, false);
+    pub const offset_y = Property(f64, .number, 611, &.{"DropShadowEffect"}, false, false);
     /// On. Defines the `OnContent` property.
-    pub const on = Property([]const u8, .text, 623, &.{"ToggleSwitch"}, false, false);
-    pub const on_object = Property(Object, .object, 623, &.{"ToggleSwitch"}, false, false);
+    pub const on = Property([]const u8, .text, 612, &.{"ToggleSwitch"}, false, false);
+    pub const on_object = Property(Object, .object, 612, &.{"ToggleSwitch"}, false, false);
     /// Opacity.
-    pub const opacity = Property(f64, .number, 625, &.{"Brush", "DrawingGroup", "DropShadowEffectBase", "Visual"}, false, false);
+    pub const opacity = Property(f64, .number, 614, &.{"Brush", "DrawingGroup", "DropShadowEffectBase", "Visual"}, false, false);
     /// OpacityMask. Defines the `OpacityMask` property.
-    pub const opacity_mask = Property([]const u8, .text, 626, &.{"DrawingGroup", "Visual"}, false, false);
+    pub const opacity_mask = Property([]const u8, .text, 615, &.{"DrawingGroup", "Visual"}, false, false);
     /// OpenPaneLength. Defines the `OpenPaneLength` property: the width of the open pane. 320 by
     /// default.
-    pub const open_pane_length = Property(f64, .number, 627, &.{"NavigationView", "NavigationViewTemplateSettings", "SplitView"}, false, false);
+    pub const open_pane_length = Property(f64, .number, 616, &.{"NavigationView", "NavigationViewTemplateSettings", "SplitView"}, false, false);
     /// Orientation. Defines the `Orientation` property.
-    pub const orientation = Property(Orientation, .enumeration, 628, &.{"PipsPager", "ProgressBar", "ScrollBar", "Slider", "StackPanel", "TickBar", "Track", "VirtualizingStackPanel", "WrapPanel"}, false, false);
+    pub const orientation = Property(Orientation, .enumeration, 617, &.{"PipsPager", "ProgressBar", "ScrollBar", "Slider", "StackPanel", "TickBar", "Track", "VirtualizingStackPanel", "WrapPanel"}, false, false);
     /// Orientation. Defines the `Orientation` property.
-    pub const orientation_enum = Property(RefreshVisualizerOrientation, .enumeration, 628, &.{"RefreshVisualizer"}, false, false);
+    pub const orientation_enum = Property(RefreshVisualizerOrientation, .enumeration, 617, &.{"RefreshVisualizer"}, false, false);
     /// Oscillations. Defines the `Oscillations` property: the number of oscillations. Default 3.
-    pub const oscillations = Property(i64, .integer, 629, &.{"ElasticEase"}, false, false);
+    pub const oscillations = Property(i64, .integer, 618, &.{"ElasticEase"}, false, false);
     /// OverflowButtonVisibility. Defines the `OverflowButtonVisibility` property.
-    pub const overflow_button_visibility = Property(CommandBarOverflowButtonVisibility, .enumeration, 630, &.{"CommandBar"}, false, false);
+    pub const overflow_button_visibility = Property(CommandBarOverflowButtonVisibility, .enumeration, 619, &.{"CommandBar"}, false, false);
     /// OverflowButtonVisibility. Defines the `OverflowButtonVisibility` property: whether the
     /// overflow button of the top pane is shown: some top-level items of the top pane are in its
     /// overflow menu.
-    pub const overflow_button_visibility_bool = Property(bool, .boolean, 630, &.{"NavigationViewTemplateSettings"}, false, false);
+    pub const overflow_button_visibility_bool = Property(bool, .boolean, 619, &.{"NavigationViewTemplateSettings"}, false, false);
     /// OverflowContentTarget.
-    pub const overflow_content_target = Property(Object, .object, 631, &.{"RichTextBlock"}, false, false);
+    pub const overflow_content_target = Property(Object, .object, 620, &.{"RichTextBlock"}, false, false);
     /// OverlayDismissEventPassThrough. Defines the `OverlayDismissEventPassThrough` property.
-    pub const overlay_dismiss_event_pass_through = Property(bool, .boolean, 632, &.{"Popup", "PopupFlyoutBase"}, false, false);
+    pub const overlay_dismiss_event_pass_through = Property(bool, .boolean, 621, &.{"Popup", "PopupFlyoutBase"}, false, false);
     /// OverlayInputPassThroughElement. Defines the `OverlayInputPassThroughElement` property.
-    pub const overlay_input_pass_through_element = Property(Object, .object, 633, &.{"Popup"}, false, false);
+    pub const overlay_input_pass_through_element = Property(Object, .object, 622, &.{"Popup"}, false, false);
     /// Owner. Defines the `Owner` property. Deviation (DEVIATIONS.md, Data validation): the owner
     /// is the control the errors are shown in, an ancestor of this control, which this control does
     /// not own, so the value is an element reference where the managed property holds the control.
     /// The themes make it the `DataContext` of a part of the template
     /// (`DataContext="{TemplateBinding Owner}"`), which holds the reference as it is.
-    pub const owner = Property(Object, .object, 634, &.{"DataValidationErrors", "WindowBase"}, false, false);
+    pub const owner = Property(Object, .object, 623, &.{"DataValidationErrors", "WindowBase"}, false, false);
     /// Padding. Defines the `Padding` property.
-    pub const padding = Property([]const u8, .text, 635, &.{"ContentPresenter", "Decorator", "Grid", "RichTextBlock", "TemplatedControl", "TextBlock"}, false, false);
+    pub const padding = Property([]const u8, .text, 624, &.{"ContentPresenter", "Decorator", "Grid", "RichTextBlock", "TemplatedControl", "TextBlock"}, false, false);
     /// Page. Defines the `Page` property.
-    pub const page = Property(Object, .object, 636, &.{"PageNavigationHost"}, false, false);
+    pub const page = Property(Object, .object, 625, &.{"PageNavigationHost"}, false, false);
     /// Pages. Defines the `Pages` property.
-    pub const pages = Property([]const u8, .text, 640, &.{"MultiPage"}, false, false);
+    pub const pages = Property([]const u8, .text, 629, &.{"MultiPage"}, false, false);
     /// Pane. Defines the `Pane` property.
-    pub const pane = Property([]const u8, .text, 641, &.{"SplitView"}, false, false);
-    pub const pane_object = Property(Object, .object, 641, &.{"SplitView"}, false, false);
+    pub const pane = Property([]const u8, .text, 630, &.{"SplitView"}, false, false);
+    pub const pane_object = Property(Object, .object, 630, &.{"SplitView"}, false, false);
     /// PaneBackground. Defines the `PaneBackground` property.
-    pub const pane_background = Property([]const u8, .text, 642, &.{"SplitView"}, false, false);
+    pub const pane_background = Property([]const u8, .text, 631, &.{"SplitView"}, false, false);
     /// PaneColumnGridLength. Defines the `PaneColumnGridLength` property.
-    pub const pane_column_grid_length = Property([]const u8, .text, 643, &.{"SplitViewTemplateSettings"}, false, false);
+    pub const pane_column_grid_length = Property([]const u8, .text, 632, &.{"SplitViewTemplateSettings"}, false, false);
     /// PaneCustomContent. Defines the `PaneCustomContent` property.
-    pub const pane_custom_content = Property(Object, .object, 644, &.{"NavigationView"}, false, false);
+    pub const pane_custom_content = Property(Object, .object, 633, &.{"NavigationView"}, false, false);
     /// PaneDisplayMode. Defines the `PaneDisplayMode` property. `Auto` by default.
-    pub const pane_display_mode = Property(NavigationViewPaneDisplayMode, .enumeration, 645, &.{"NavigationView"}, false, false);
+    pub const pane_display_mode = Property(NavigationViewPaneDisplayMode, .enumeration, 634, &.{"NavigationView"}, false, false);
     /// PaneFooter. Defines the `PaneFooter` property.
-    pub const pane_footer = Property(Object, .object, 646, &.{"NavigationView"}, false, false);
+    pub const pane_footer = Property(Object, .object, 635, &.{"NavigationView"}, false, false);
     /// PaneHeader. Defines the `PaneHeader` property.
-    pub const pane_header = Property(Object, .object, 647, &.{"NavigationView"}, false, false);
+    pub const pane_header = Property(Object, .object, 636, &.{"NavigationView"}, false, false);
     /// PanePlacement. Defines the `PanePlacement` property.
-    pub const pane_placement = Property(SplitViewPanePlacement, .enumeration, 648, &.{"SplitView"}, false, false);
+    pub const pane_placement = Property(SplitViewPanePlacement, .enumeration, 637, &.{"SplitView"}, false, false);
     /// PaneRowGridLength. Defines the `PaneRowGridLength` property.
-    pub const pane_row_grid_length = Property([]const u8, .text, 649, &.{"SplitViewTemplateSettings"}, false, false);
+    pub const pane_row_grid_length = Property([]const u8, .text, 638, &.{"SplitViewTemplateSettings"}, false, false);
     /// PaneTitle. Defines the `PaneTitle` property: the title of the pane.
-    pub const pane_title = Property([]const u8, .text, 651, &.{"NavigationView"}, false, false);
+    pub const pane_title = Property([]const u8, .text, 640, &.{"NavigationView"}, false, false);
     /// PaneToggleButtonStyle. Defines the `PaneToggleButtonStyle` property: the control theme of
     /// the pane toggle button (WinUI's style; the WinUI theme sets `PaneToggleButtonStyle`).
-    pub const pane_toggle_button_style = Property(Object, .object, 652, &.{"NavigationView"}, false, false);
+    pub const pane_toggle_button_style = Property(Object, .object, 641, &.{"NavigationView"}, false, false);
     /// PaneToggleButtonVisibility. Defines the `PaneToggleButtonVisibility` property: whether the
     /// pane toggle button is shown.
-    pub const pane_toggle_button_visibility = Property(bool, .boolean, 653, &.{"NavigationViewTemplateSettings"}, false, false);
+    pub const pane_toggle_button_visibility = Property(bool, .boolean, 642, &.{"NavigationViewTemplateSettings"}, false, false);
     /// PaneToggleButtonWidth. Defines the `PaneToggleButtonWidth` property: the width of the pane
     /// toggle button, the compact pane length.
-    pub const pane_toggle_button_width = Property(f64, .number, 654, &.{"NavigationViewTemplateSettings"}, false, false);
+    pub const pane_toggle_button_width = Property(f64, .number, 643, &.{"NavigationViewTemplateSettings"}, false, false);
     /// PanelType. Defines the `PanelType` property.
-    pub const panel_type = Property(DateTimePickerPanelType, .enumeration, 655, &.{"DateTimePickerPanel"}, false, false);
+    pub const panel_type = Property(DateTimePickerPanelType, .enumeration, 644, &.{"DateTimePickerPanel"}, false, false);
     /// Parent. Defines the `Parent` property.
-    pub const parent = Property(Object, .object, 656, &.{"NativeMenu", "NativeMenuItemBase", "StyledElement"}, false, true);
+    pub const parent = Property(Object, .object, 645, &.{"NativeMenu", "NativeMenuItemBase", "StyledElement"}, false, true);
     /// ParsingNumberStyle. Defines the `ParsingNumberStyle` property.
-    pub const parsing_number_style = Property([]const u8, .text, 657, &.{"NumericUpDown"}, false, false);
+    pub const parsing_number_style = Property([]const u8, .text, 646, &.{"NumericUpDown"}, false, false);
     /// Percentage. Defines the `Percentage` property.
-    pub const percentage = Property(f64, .number, 660, &.{"ProgressBar"}, false, true);
+    pub const percentage = Property(f64, .number, 649, &.{"ProgressBar"}, false, true);
     /// Pivot.SlideInAnimationGroup. Defines the attached `SlideInAnimationGroup` property of the
     /// elements of a pivot item.
-    pub const pivot_slide_in_animation_group = Property(PivotSlideInAnimationGroup, .enumeration, 662, &.{"Pivot"}, true, false);
+    pub const pivot_slide_in_animation_group = Property(PivotSlideInAnimationGroup, .enumeration, 651, &.{"Pivot"}, true, false);
     /// PlaceholderForeground. Defines the `PlaceholderForeground` property.
-    pub const placeholder_foreground = Property([]const u8, .text, 663, &.{"AutoCompleteBox", "CalendarDatePicker", "ComboBox", "NumericUpDown", "RichEditBox", "TextBox"}, false, false);
+    pub const placeholder_foreground = Property([]const u8, .text, 652, &.{"AutoCompleteBox", "CalendarDatePicker", "ComboBox", "NumericUpDown", "RichEditBox", "TextBox"}, false, false);
     /// PlaceholderGlyph.
-    pub const placeholder_glyph = Property([]const u8, .text, 664, &.{"RatingItemFontInfo"}, false, false);
+    pub const placeholder_glyph = Property([]const u8, .text, 653, &.{"RatingItemFontInfo"}, false, false);
     /// PlaceholderImage.
-    pub const placeholder_image = Property([]const u8, .text, 665, &.{"RatingItemImageInfo"}, false, false);
+    pub const placeholder_image = Property([]const u8, .text, 654, &.{"RatingItemImageInfo"}, false, false);
     /// PlaceholderText. Defines the `PlaceholderText` property.
-    pub const placeholder_text = Property([]const u8, .text, 666, &.{"AutoCompleteBox", "AutoSuggestBox", "CalendarDatePicker", "ComboBox", "NumberBox", "NumericUpDown", "RichEditBox", "TextBox"}, false, false);
+    pub const placeholder_text = Property([]const u8, .text, 655, &.{"AutoCompleteBox", "AutoSuggestBox", "CalendarDatePicker", "ComboBox", "NumberBox", "NumericUpDown", "RichEditBox", "TextBox"}, false, false);
     /// PlaceholderValue. Defines the `PlaceholderValue` property: the rating shown while the rating
     /// is not set (a community rating), -1 for none (the default). From 0 to `MaxRating`.
-    pub const placeholder_value = Property(f64, .number, 667, &.{"RatingControl"}, false, false);
+    pub const placeholder_value = Property(f64, .number, 656, &.{"RatingControl"}, false, false);
     /// Placement. Defines the `Placement` property.
-    pub const placement = Property(PlacementMode, .enumeration, 668, &.{"ContextMenu", "Popup", "PopupFlyoutBase"}, false, false);
+    pub const placement = Property(PlacementMode, .enumeration, 657, &.{"ContextMenu", "Popup", "PopupFlyoutBase"}, false, false);
     /// Placement. Defines the `Placement` property.
-    pub const placement_enum = Property(TickBarPlacement, .enumeration, 668, &.{"TickBar"}, false, false);
+    pub const placement_enum = Property(TickBarPlacement, .enumeration, 657, &.{"TickBar"}, false, false);
     /// PlacementAnchor. Defines the `PlacementAnchor` property.
-    pub const placement_anchor = Property([]const u8, .text, 669, &.{"ContextMenu", "Popup", "PopupFlyoutBase"}, false, false);
+    pub const placement_anchor = Property([]const u8, .text, 658, &.{"ContextMenu", "Popup", "PopupFlyoutBase"}, false, false);
     /// PlacementConstraintAdjustment. Defines the `PlacementConstraintAdjustment` property.
-    pub const placement_constraint_adjustment = Property([]const u8, .text, 670, &.{"ContextMenu", "Popup", "PopupFlyoutBase"}, false, false);
+    pub const placement_constraint_adjustment = Property([]const u8, .text, 659, &.{"ContextMenu", "Popup", "PopupFlyoutBase"}, false, false);
     /// PlacementGravity. Defines the `PlacementGravity` property.
-    pub const placement_gravity = Property([]const u8, .text, 671, &.{"ContextMenu", "Popup", "PopupFlyoutBase"}, false, false);
+    pub const placement_gravity = Property([]const u8, .text, 660, &.{"ContextMenu", "Popup", "PopupFlyoutBase"}, false, false);
     /// PlacementRect. Defines the `PlacementRect` property.
-    pub const placement_rect = Property([]const u8, .text, 672, &.{"ContextMenu", "Popup"}, false, false);
+    pub const placement_rect = Property([]const u8, .text, 661, &.{"ContextMenu", "Popup"}, false, false);
     /// PlacementTarget. Defines the `PlacementTarget` property. The menu does not own its placement
     /// target, so the value is an element reference.
-    pub const placement_target = Property(Object, .object, 673, &.{"ContextMenu", "Popup"}, false, false);
+    pub const placement_target = Property(Object, .object, 662, &.{"ContextMenu", "Popup"}, false, false);
     /// PlatformTransparencyCompensationLevel. Defines the `PlatformTransparencyCompensationLevel`
     /// property.
-    pub const platform_transparency_compensation_level = Property(f64, .number, 675, &.{"ExperimentalAcrylicMaterial"}, false, false);
+    pub const platform_transparency_compensation_level = Property(f64, .number, 664, &.{"ExperimentalAcrylicMaterial"}, false, false);
     /// Point.
-    pub const point = Property([]const u8, .text, 676, &.{"ArcSegment", "LineSegment"}, false, false);
+    pub const point = Property([]const u8, .text, 665, &.{"ArcSegment", "LineSegment"}, false, false);
     /// Point1.
-    pub const point1 = Property([]const u8, .text, 677, &.{"BezierSegment", "QuadraticBezierSegment"}, false, false);
+    pub const point1 = Property([]const u8, .text, 666, &.{"BezierSegment", "QuadraticBezierSegment"}, false, false);
     /// Point2.
-    pub const point2 = Property([]const u8, .text, 678, &.{"BezierSegment", "QuadraticBezierSegment"}, false, false);
+    pub const point2 = Property([]const u8, .text, 667, &.{"BezierSegment", "QuadraticBezierSegment"}, false, false);
     /// Point3.
-    pub const point3 = Property([]const u8, .text, 679, &.{"BezierSegment"}, false, false);
+    pub const point3 = Property([]const u8, .text, 668, &.{"BezierSegment"}, false, false);
     /// PointerOverGlyph.
-    pub const pointer_over_glyph = Property([]const u8, .text, 680, &.{"RatingItemFontInfo"}, false, false);
+    pub const pointer_over_glyph = Property([]const u8, .text, 669, &.{"RatingItemFontInfo"}, false, false);
     /// PointerOverImage.
-    pub const pointer_over_image = Property([]const u8, .text, 681, &.{"RatingItemImageInfo"}, false, false);
+    pub const pointer_over_image = Property([]const u8, .text, 670, &.{"RatingItemImageInfo"}, false, false);
     /// PointerOverPlaceholderGlyph.
-    pub const pointer_over_placeholder_glyph = Property([]const u8, .text, 682, &.{"RatingItemFontInfo"}, false, false);
+    pub const pointer_over_placeholder_glyph = Property([]const u8, .text, 671, &.{"RatingItemFontInfo"}, false, false);
     /// PointerOverPlaceholderImage.
-    pub const pointer_over_placeholder_image = Property([]const u8, .text, 683, &.{"RatingItemImageInfo"}, false, false);
+    pub const pointer_over_placeholder_image = Property([]const u8, .text, 672, &.{"RatingItemImageInfo"}, false, false);
     /// Points.
-    pub const points = Property([]const u8, .text, 684, &.{"PolyBezierSegment", "PolyLineSegment", "Polygon", "Polyline", "PolylineGeometry"}, false, false);
+    pub const points = Property([]const u8, .text, 673, &.{"PolyBezierSegment", "PolyLineSegment", "Polygon", "Polyline", "PolylineGeometry"}, false, false);
     /// Popup.TakesFocusFromNativeControl. Defines the `TakesFocusFromNativeControl` property.
-    pub const popup_takes_focus_from_native_control = Property(bool, .boolean, 685, &.{"Popup"}, true, false);
+    pub const popup_takes_focus_from_native_control = Property(bool, .boolean, 674, &.{"Popup"}, true, false);
     /// Position. Defines the `Position` property.
-    pub const position = Property(NotificationPosition, .enumeration, 686, &.{"WindowNotificationManager"}, false, false);
+    pub const position = Property(NotificationPosition, .enumeration, 675, &.{"WindowNotificationManager"}, false, false);
     /// Power. Defines the `Power` property (a negative power is 0). Default 2.
-    pub const power = Property(f64, .number, 687, &.{"PowerEase"}, false, false);
+    pub const power = Property(f64, .number, 676, &.{"PowerEase"}, false, false);
     /// PreeditText. Defines the `PreeditText` property.
-    pub const preedit_text = Property([]const u8, .text, 688, &.{"TextPresenter"}, false, false);
+    pub const preedit_text = Property([]const u8, .text, 677, &.{"TextPresenter"}, false, false);
     /// PreeditTextCursorPosition. Defines the `PreeditTextCursorPosition` property.
-    pub const preedit_text_cursor_position = Property(i64, .integer, 689, &.{"TextPresenter"}, false, false);
+    pub const preedit_text_cursor_position = Property(i64, .integer, 678, &.{"TextPresenter"}, false, false);
     /// PreferSmallImage. Defines the `PreferSmallImage` property: whether the small picture of the
     /// contact is shown before the large one.
-    pub const prefer_small_image = Property(bool, .boolean, 690, &.{"PersonPicture"}, false, false);
+    pub const prefer_small_image = Property(bool, .boolean, 679, &.{"PersonPicture"}, false, false);
     /// PrefixText. Defines the `PrefixText` property: the text before the combo box or the number
     /// box ("Page" when the template is applied without one).
-    pub const prefix_text = Property([]const u8, .text, 691, &.{"PagerControl"}, false, false);
+    pub const prefix_text = Property([]const u8, .text, 680, &.{"PagerControl"}, false, false);
     /// PreviousButtonStyle. Defines the `PreviousButtonStyle` property: the control theme of the
     /// button to the previous page.
-    pub const previous_button_style = Property(Object, .object, 694, &.{"PagerControl"}, false, false);
+    pub const previous_button_style = Property(Object, .object, 683, &.{"PagerControl"}, false, false);
     /// PreviousButtonTheme. Defines the `PreviousButtonTheme` property.
-    pub const previous_button_theme = Property(Object, .object, 695, &.{"PipsPager"}, false, false);
+    pub const previous_button_theme = Property(Object, .object, 684, &.{"PipsPager"}, false, false);
     /// PreviousButtonVisibility. Defines the `PreviousButtonVisibility` property: when the button
     /// to the previous page is shown.
-    pub const previous_button_visibility = Property(PagerControlButtonVisibility, .enumeration, 696, &.{"PagerControl"}, false, false);
+    pub const previous_button_visibility = Property(PagerControlButtonVisibility, .enumeration, 685, &.{"PagerControl"}, false, false);
     /// PreviousButtonVisibility. Defines the `PreviousButtonVisibility` property.
-    pub const previous_button_visibility_enum = Property(PipsPagerButtonVisibility, .enumeration, 696, &.{"PipsPager"}, false, false);
+    pub const previous_button_visibility_enum = Property(PipsPagerButtonVisibility, .enumeration, 685, &.{"PipsPager"}, false, false);
     /// PrimaryButtonCommandParameter. Defines the `PrimaryButtonCommandParameter` property.
-    pub const primary_button_command_parameter = Property([]const u8, .text, 698, &.{"ContentDialog"}, false, false);
-    pub const primary_button_command_parameter_object = Property(Object, .object, 698, &.{"ContentDialog"}, false, false);
+    pub const primary_button_command_parameter = Property([]const u8, .text, 687, &.{"ContentDialog"}, false, false);
+    pub const primary_button_command_parameter_object = Property(Object, .object, 687, &.{"ContentDialog"}, false, false);
     /// PrimaryButtonText. Defines the `PrimaryButtonText` property.
-    pub const primary_button_text = Property([]const u8, .text, 699, &.{"ContentDialog"}, false, false);
+    pub const primary_button_text = Property([]const u8, .text, 688, &.{"ContentDialog"}, false, false);
     /// PrimaryCommands. Defines the `PrimaryCommands` property.
-    pub const primary_commands = Property([]const u8, .text, 700, &.{"CommandBar"}, false, false);
+    pub const primary_commands = Property([]const u8, .text, 689, &.{"CommandBar"}, false, false);
     /// Progress. Defines the `Progress` property.
-    pub const progress = Property(f64, .number, 702, &.{"ConnectedAnimationProxy"}, false, false);
+    pub const progress = Property(f64, .number, 691, &.{"ConnectedAnimationProxy"}, false, false);
     /// ProgressTextFormat. Defines the `ProgressTextFormat` property.
-    pub const progress_text_format = Property([]const u8, .text, 703, &.{"ProgressBar"}, false, false);
+    pub const progress_text_format = Property([]const u8, .text, 692, &.{"ProgressBar"}, false, false);
     /// PullDirection. Defines the `PullDirection` property.
-    pub const pull_direction = Property(PullDirection, .enumeration, 706, &.{"PullGestureRecognizer", "RefreshContainer", "RefreshInfoProvider", "ScrollablePullGestureRecognizer"}, false, false);
+    pub const pull_direction = Property(PullDirection, .enumeration, 695, &.{"PullGestureRecognizer", "RefreshContainer", "RefreshInfoProvider", "ScrollablePullGestureRecognizer"}, false, false);
     /// QueryIcon. Defines the `QueryIcon` property: the icon of the query button; no button without
     /// one (the default).
-    pub const query_icon = Property(Object, .object, 707, &.{"AutoSuggestBox"}, false, false);
+    pub const query_icon = Property(Object, .object, 696, &.{"AutoSuggestBox"}, false, false);
     /// Radius.
-    pub const radius = Property(f64, .number, 708, &.{"BlurEffect"}, false, false);
+    pub const radius = Property(f64, .number, 697, &.{"BlurEffect"}, false, false);
     /// RadiusX.
-    pub const radius_x = Property(f64, .number, 709, &.{"EllipseGeometry", "Rectangle", "RectangleGeometry"}, false, false);
+    pub const radius_x = Property(f64, .number, 698, &.{"EllipseGeometry", "Rectangle", "RectangleGeometry"}, false, false);
     /// RadiusX.
-    pub const radius_x_text = Property([]const u8, .text, 709, &.{"RadialGradientBrush"}, false, false);
+    pub const radius_x_text = Property([]const u8, .text, 698, &.{"RadialGradientBrush"}, false, false);
     /// RadiusY.
-    pub const radius_y = Property(f64, .number, 710, &.{"EllipseGeometry", "Rectangle", "RectangleGeometry"}, false, false);
+    pub const radius_y = Property(f64, .number, 699, &.{"EllipseGeometry", "Rectangle", "RectangleGeometry"}, false, false);
     /// RadiusY.
-    pub const radius_y_text = Property([]const u8, .text, 710, &.{"RadialGradientBrush"}, false, false);
+    pub const radius_y_text = Property([]const u8, .text, 699, &.{"RadialGradientBrush"}, false, false);
     /// RecognizesAccessKey. Defines the `RecognizesAccessKey` property.
-    pub const recognizes_access_key = Property(bool, .boolean, 711, &.{"ContentPresenter"}, false, false);
+    pub const recognizes_access_key = Property(bool, .boolean, 700, &.{"ContentPresenter"}, false, false);
     /// Rect.
-    pub const rect = Property([]const u8, .text, 712, &.{"EllipseGeometry", "ImageDrawing", "RectangleGeometry"}, false, false);
+    pub const rect = Property([]const u8, .text, 701, &.{"EllipseGeometry", "ImageDrawing", "RectangleGeometry"}, false, false);
     /// RefreshVisualizerSize.
-    pub const refresh_visualizer_size = Property([]const u8, .text, 713, &.{"RefreshInfoProvider"}, false, false);
+    pub const refresh_visualizer_size = Property([]const u8, .text, 702, &.{"RefreshInfoProvider"}, false, false);
     /// RefreshVisualizerState. Defines the `RefreshVisualizerState` property.
-    pub const refresh_visualizer_state = Property(RefreshVisualizerState, .enumeration, 714, &.{"RefreshVisualizer"}, false, true);
+    pub const refresh_visualizer_state = Property(RefreshVisualizerState, .enumeration, 703, &.{"RefreshVisualizer"}, false, true);
     /// RelativePanel.Above. Defines the `Above` attached property.
-    pub const relative_panel_above = Property([]const u8, .text, 715, &.{"RelativePanel"}, true, false);
-    pub const relative_panel_above_object = Property(Object, .object, 715, &.{"RelativePanel"}, true, false);
+    pub const relative_panel_above = Property([]const u8, .text, 704, &.{"RelativePanel"}, true, false);
+    pub const relative_panel_above_object = Property(Object, .object, 704, &.{"RelativePanel"}, true, false);
     /// RelativePanel.AlignBottomWith. Defines the `AlignBottomWith` attached property.
-    pub const relative_panel_align_bottom_with = Property([]const u8, .text, 716, &.{"RelativePanel"}, true, false);
-    pub const relative_panel_align_bottom_with_object = Property(Object, .object, 716, &.{"RelativePanel"}, true, false);
+    pub const relative_panel_align_bottom_with = Property([]const u8, .text, 705, &.{"RelativePanel"}, true, false);
+    pub const relative_panel_align_bottom_with_object = Property(Object, .object, 705, &.{"RelativePanel"}, true, false);
     /// RelativePanel.AlignBottomWithPanel. Defines the `AlignBottomWithPanel` attached property.
-    pub const relative_panel_align_bottom_with_panel = Property(bool, .boolean, 717, &.{"RelativePanel"}, true, false);
+    pub const relative_panel_align_bottom_with_panel = Property(bool, .boolean, 706, &.{"RelativePanel"}, true, false);
     /// RelativePanel.AlignHorizontalCenterWith. Defines the `AlignHorizontalCenterWith` attached
     /// property.
-    pub const relative_panel_align_horizontal_center_with = Property([]const u8, .text, 718, &.{"RelativePanel"}, true, false);
-    pub const relative_panel_align_horizontal_center_with_object = Property(Object, .object, 718, &.{"RelativePanel"}, true, false);
+    pub const relative_panel_align_horizontal_center_with = Property([]const u8, .text, 707, &.{"RelativePanel"}, true, false);
+    pub const relative_panel_align_horizontal_center_with_object = Property(Object, .object, 707, &.{"RelativePanel"}, true, false);
     /// RelativePanel.AlignHorizontalCenterWithPanel. Defines the `AlignHorizontalCenterWithPanel`
     /// attached property.
-    pub const relative_panel_align_horizontal_center_with_panel = Property(bool, .boolean, 719, &.{"RelativePanel"}, true, false);
+    pub const relative_panel_align_horizontal_center_with_panel = Property(bool, .boolean, 708, &.{"RelativePanel"}, true, false);
     /// RelativePanel.AlignLeftWith. Defines the `AlignLeftWith` attached property.
-    pub const relative_panel_align_left_with = Property([]const u8, .text, 720, &.{"RelativePanel"}, true, false);
-    pub const relative_panel_align_left_with_object = Property(Object, .object, 720, &.{"RelativePanel"}, true, false);
+    pub const relative_panel_align_left_with = Property([]const u8, .text, 709, &.{"RelativePanel"}, true, false);
+    pub const relative_panel_align_left_with_object = Property(Object, .object, 709, &.{"RelativePanel"}, true, false);
     /// RelativePanel.AlignLeftWithPanel. Defines the `AlignLeftWithPanel` attached property.
-    pub const relative_panel_align_left_with_panel = Property(bool, .boolean, 721, &.{"RelativePanel"}, true, false);
+    pub const relative_panel_align_left_with_panel = Property(bool, .boolean, 710, &.{"RelativePanel"}, true, false);
     /// RelativePanel.AlignRightWith. Defines the `AlignRightWith` attached property.
-    pub const relative_panel_align_right_with = Property([]const u8, .text, 722, &.{"RelativePanel"}, true, false);
-    pub const relative_panel_align_right_with_object = Property(Object, .object, 722, &.{"RelativePanel"}, true, false);
+    pub const relative_panel_align_right_with = Property([]const u8, .text, 711, &.{"RelativePanel"}, true, false);
+    pub const relative_panel_align_right_with_object = Property(Object, .object, 711, &.{"RelativePanel"}, true, false);
     /// RelativePanel.AlignRightWithPanel. Defines the `AlignRightWithPanel` attached property.
-    pub const relative_panel_align_right_with_panel = Property(bool, .boolean, 723, &.{"RelativePanel"}, true, false);
+    pub const relative_panel_align_right_with_panel = Property(bool, .boolean, 712, &.{"RelativePanel"}, true, false);
     /// RelativePanel.AlignTopWith. Defines the `AlignTopWith` attached property.
-    pub const relative_panel_align_top_with = Property([]const u8, .text, 724, &.{"RelativePanel"}, true, false);
-    pub const relative_panel_align_top_with_object = Property(Object, .object, 724, &.{"RelativePanel"}, true, false);
+    pub const relative_panel_align_top_with = Property([]const u8, .text, 713, &.{"RelativePanel"}, true, false);
+    pub const relative_panel_align_top_with_object = Property(Object, .object, 713, &.{"RelativePanel"}, true, false);
     /// RelativePanel.AlignTopWithPanel. Defines the `AlignTopWithPanel` attached property.
-    pub const relative_panel_align_top_with_panel = Property(bool, .boolean, 725, &.{"RelativePanel"}, true, false);
+    pub const relative_panel_align_top_with_panel = Property(bool, .boolean, 714, &.{"RelativePanel"}, true, false);
     /// RelativePanel.AlignVerticalCenterWith. Defines the `AlignVerticalCenterWith` attached
     /// property.
-    pub const relative_panel_align_vertical_center_with = Property([]const u8, .text, 726, &.{"RelativePanel"}, true, false);
-    pub const relative_panel_align_vertical_center_with_object = Property(Object, .object, 726, &.{"RelativePanel"}, true, false);
+    pub const relative_panel_align_vertical_center_with = Property([]const u8, .text, 715, &.{"RelativePanel"}, true, false);
+    pub const relative_panel_align_vertical_center_with_object = Property(Object, .object, 715, &.{"RelativePanel"}, true, false);
     /// RelativePanel.AlignVerticalCenterWithPanel. Defines the `AlignVerticalCenterWithPanel`
     /// attached property.
-    pub const relative_panel_align_vertical_center_with_panel = Property(bool, .boolean, 727, &.{"RelativePanel"}, true, false);
+    pub const relative_panel_align_vertical_center_with_panel = Property(bool, .boolean, 716, &.{"RelativePanel"}, true, false);
     /// RelativePanel.Below. Defines the `Below` attached property.
-    pub const relative_panel_below = Property([]const u8, .text, 728, &.{"RelativePanel"}, true, false);
-    pub const relative_panel_below_object = Property(Object, .object, 728, &.{"RelativePanel"}, true, false);
+    pub const relative_panel_below = Property([]const u8, .text, 717, &.{"RelativePanel"}, true, false);
+    pub const relative_panel_below_object = Property(Object, .object, 717, &.{"RelativePanel"}, true, false);
     /// RelativePanel.LeftOf. Defines the `LeftOf` attached property.
-    pub const relative_panel_left_of = Property([]const u8, .text, 729, &.{"RelativePanel"}, true, false);
-    pub const relative_panel_left_of_object = Property(Object, .object, 729, &.{"RelativePanel"}, true, false);
+    pub const relative_panel_left_of = Property([]const u8, .text, 718, &.{"RelativePanel"}, true, false);
+    pub const relative_panel_left_of_object = Property(Object, .object, 718, &.{"RelativePanel"}, true, false);
     /// RelativePanel.RightOf. Defines the `RightOf` attached property.
-    pub const relative_panel_right_of = Property([]const u8, .text, 730, &.{"RelativePanel"}, true, false);
-    pub const relative_panel_right_of_object = Property(Object, .object, 730, &.{"RelativePanel"}, true, false);
+    pub const relative_panel_right_of = Property([]const u8, .text, 719, &.{"RelativePanel"}, true, false);
+    pub const relative_panel_right_of_object = Property(Object, .object, 719, &.{"RelativePanel"}, true, false);
     /// RelativeTransform.
-    pub const relative_transform = Property([]const u8, .text, 731, &.{"Brush"}, false, false);
+    pub const relative_transform = Property([]const u8, .text, 720, &.{"Brush"}, false, false);
     /// RenderAtScale. Defines the `RenderAtScale` property.
-    pub const render_at_scale = Property(f64, .number, 732, &.{"BitmapCache"}, false, false);
+    pub const render_at_scale = Property(f64, .number, 721, &.{"BitmapCache"}, false, false);
     /// RenderTransform. Defines the `RenderTransform` property.
-    pub const render_transform = Property([]const u8, .text, 733, &.{"Visual"}, false, false);
+    pub const render_transform = Property([]const u8, .text, 722, &.{"Visual"}, false, false);
     /// RenderTransformOrigin. Defines the `RenderTransformOrigin` property.
-    pub const render_transform_origin = Property([]const u8, .text, 734, &.{"Visual"}, false, false);
+    pub const render_transform_origin = Property([]const u8, .text, 723, &.{"Visual"}, false, false);
     /// ReorderMode. Defines the `ReorderMode` property. Accepted; reordering is not ported.
-    pub const reorder_mode = Property(ListViewReorderMode, .enumeration, 735, &.{"ListViewBase"}, false, false);
+    pub const reorder_mode = Property(ListViewReorderMode, .enumeration, 724, &.{"ListViewBase"}, false, false);
     /// RepeatBehavior. Defines the `RepeatBehavior` property. Default one iteration (`1x`).
-    pub const repeat_behavior = Property([]const u8, .text, 736, &.{"Timeline"}, false, false);
+    pub const repeat_behavior = Property([]const u8, .text, 725, &.{"Timeline"}, false, false);
     /// RequestedThemeVariant. Defines the `RequestedThemeVariant` property: the UI theme variant
     /// that is requested for the application.
-    pub const requested_theme_variant = Property([]const u8, .text, 737, &.{"Application", "StyledElement"}, false, false);
+    pub const requested_theme_variant = Property([]const u8, .text, 726, &.{"Application", "StyledElement"}, false, false);
     /// ReservedSpace. Defines the `ReservedSpace` property.
-    pub const reserved_space = Property([]const u8, .text, 738, &.{"TickBar"}, false, false);
+    pub const reserved_space = Property([]const u8, .text, 727, &.{"TickBar"}, false, false);
     /// ResetOnPrompt. Defines the `ResetOnPrompt` property.
-    pub const reset_on_prompt = Property(bool, .boolean, 739, &.{"MaskedTextBox"}, false, false);
+    pub const reset_on_prompt = Property(bool, .boolean, 728, &.{"MaskedTextBox"}, false, false);
     /// ResetOnSpace. Defines the `ResetOnSpace` property.
-    pub const reset_on_space = Property(bool, .boolean, 740, &.{"MaskedTextBox"}, false, false);
+    pub const reset_on_space = Property(bool, .boolean, 729, &.{"MaskedTextBox"}, false, false);
     /// ResizeBehavior. Defines the `ResizeBehavior` property.
-    pub const resize_behavior = Property(GridResizeBehavior, .enumeration, 741, &.{"GridSplitter"}, false, false);
+    pub const resize_behavior = Property(GridResizeBehavior, .enumeration, 730, &.{"GridSplitter"}, false, false);
     /// ResizeDirection. Defines the `ResizeDirection` property.
-    pub const resize_direction = Property(GridResizeDirection, .enumeration, 742, &.{"GridSplitter"}, false, false);
+    pub const resize_direction = Property(GridResizeDirection, .enumeration, 731, &.{"GridSplitter"}, false, false);
     /// RevealBrush.IsContainer. `IsContainer` (attached, internal in WinUI): the element holds a
     /// hover and a press light.
-    pub const reveal_brush_is_container = Property(bool, .boolean, 743, &.{"RevealBrush"}, true, false);
+    pub const reveal_brush_is_container = Property(bool, .boolean, 732, &.{"RevealBrush"}, true, false);
     /// RevealBrush.State. `State` (attached): the Reveal state of an element, which drives its
     /// hover and press lights.
-    pub const reveal_brush_state = Property(RevealBrushState, .enumeration, 744, &.{"RevealBrush"}, true, false);
+    pub const reveal_brush_state = Property(RevealBrushState, .enumeration, 733, &.{"RevealBrush"}, true, false);
     /// RevealPassword. Defines the `RevealPassword` property.
-    pub const reveal_password = Property(bool, .boolean, 745, &.{"TextBox", "TextPresenter"}, false, false);
+    pub const reveal_password = Property(bool, .boolean, 734, &.{"TextBox", "TextPresenter"}, false, false);
     /// ReverseOrder. Defines the `ReverseOrder` property.
-    pub const reverse_order = Property(bool, .boolean, 746, &.{"ReversibleStackPanel"}, false, false);
+    pub const reverse_order = Property(bool, .boolean, 735, &.{"ReversibleStackPanel"}, false, false);
     /// RichDocument. The shared document the editor edits (`RichDocument`, a FerroUI addition, D3).
     /// WinUI's `Document` is the text object model: [`RichEditBox::document`].
-    pub const rich_document = Property([]const u8, .text, 747, &.{"RichEditBox", "RichTextBlock"}, false, false);
+    pub const rich_document = Property([]const u8, .text, 736, &.{"RichEditBox", "RichTextBlock"}, false, false);
     /// RightHeader. Defines the `RightHeader` property: an element at the right of the bar, before
     /// the caption buttons.
-    pub const right_header = Property(Object, .object, 748, &.{"TitleBar"}, false, false);
+    pub const right_header = Property(Object, .object, 737, &.{"TitleBar"}, false, false);
     /// RightHeader. Defines the `RightHeader` property: the content right of the headers.
-    pub const right_header_text = Property([]const u8, .text, 748, &.{"Pivot"}, false, false);
-    pub const right_header_text_object = Property(Object, .object, 748, &.{"Pivot"}, false, false);
+    pub const right_header_text = Property([]const u8, .text, 737, &.{"Pivot"}, false, false);
+    pub const right_header_text_object = Property(Object, .object, 737, &.{"Pivot"}, false, false);
     /// RightIndent.
-    pub const right_indent = Property(f64, .number, 750, &.{"Paragraph"}, false, false);
+    pub const right_indent = Property(f64, .number, 739, &.{"Paragraph"}, false, false);
     /// RightItems. Defines the `RightItems` property: the items revealed by swiping to the left.
-    pub const right_items = Property(Object, .object, 751, &.{"SwipeControl"}, false, false);
+    pub const right_items = Property(Object, .object, 740, &.{"SwipeControl"}, false, false);
     /// RotationAngle.
-    pub const rotation_angle = Property(f64, .number, 752, &.{"ArcSegment"}, false, false);
+    pub const rotation_angle = Property(f64, .number, 741, &.{"ArcSegment"}, false, false);
     /// RowSpacing. Defines the `RowSpacing` property.
-    pub const row_spacing = Property(f64, .number, 753, &.{"FlexPanel", "Grid", "RadioButtonsPanel", "UniformGrid"}, false, false);
+    pub const row_spacing = Property(f64, .number, 742, &.{"FlexPanel", "Grid", "RadioButtonsPanel", "UniformGrid"}, false, false);
     /// Rows. Defines the `Rows` property.
-    pub const rows = Property(i64, .integer, 754, &.{"UniformGrid"}, false, false);
+    pub const rows = Property(i64, .integer, 743, &.{"UniformGrid"}, false, false);
     /// SafeAreaPadding. Defines the `SafeAreaPadding` property.
-    pub const safe_area_padding = Property([]const u8, .text, 755, &.{"Page"}, false, false);
+    pub const safe_area_padding = Property([]const u8, .text, 744, &.{"Page"}, false, false);
     /// ScaleX.
-    pub const scale_x = Property(f64, .number, 756, &.{"ScaleTransform"}, false, false);
+    pub const scale_x = Property(f64, .number, 745, &.{"ScaleTransform"}, false, false);
     /// ScaleY.
-    pub const scale_y = Property(f64, .number, 757, &.{"ScaleTransform"}, false, false);
+    pub const scale_y = Property(f64, .number, 746, &.{"ScaleTransform"}, false, false);
     /// Scroll. Defines the `Scroll` property.
-    pub const scroll = Property(Object, .object, 758, &.{"ListBox"}, false, true);
+    pub const scroll = Property(Object, .object, 747, &.{"ListBox"}, false, true);
     /// ScrollBarMaximum. Defines the `ScrollBarMaximum` property.
-    pub const scroll_bar_maximum = Property([]const u8, .text, 759, &.{"ScrollViewer"}, false, true);
+    pub const scroll_bar_maximum = Property([]const u8, .text, 748, &.{"ScrollViewer"}, false, true);
     /// ScrollContentPresenter.HorizontalSnapPointsAlignment. Defines the
     /// `HorizontalSnapPointsAlignment` property.
-    pub const scroll_content_presenter_horizontal_snap_points_alignment = Property(SnapPointsAlignment, .enumeration, 760, &.{"ScrollContentPresenter"}, true, false);
+    pub const scroll_content_presenter_horizontal_snap_points_alignment = Property(SnapPointsAlignment, .enumeration, 749, &.{"ScrollContentPresenter"}, true, false);
     /// ScrollContentPresenter.HorizontalSnapPointsType. Defines the `HorizontalSnapPointsType`
     /// property.
-    pub const scroll_content_presenter_horizontal_snap_points_type = Property(SnapPointsType, .enumeration, 761, &.{"ScrollContentPresenter"}, true, false);
+    pub const scroll_content_presenter_horizontal_snap_points_type = Property(SnapPointsType, .enumeration, 750, &.{"ScrollContentPresenter"}, true, false);
     /// ScrollContentPresenter.IsScrollChainingEnabled. Defines the `IsScrollChainingEnabled`
     /// property.
-    pub const scroll_content_presenter_is_scroll_chaining_enabled = Property(bool, .boolean, 762, &.{"ScrollContentPresenter"}, true, false);
+    pub const scroll_content_presenter_is_scroll_chaining_enabled = Property(bool, .boolean, 751, &.{"ScrollContentPresenter"}, true, false);
     /// ScrollContentPresenter.VerticalSnapPointsAlignment. Defines the
     /// `VerticalSnapPointsAlignment` property.
-    pub const scroll_content_presenter_vertical_snap_points_alignment = Property(SnapPointsAlignment, .enumeration, 763, &.{"ScrollContentPresenter"}, true, false);
+    pub const scroll_content_presenter_vertical_snap_points_alignment = Property(SnapPointsAlignment, .enumeration, 752, &.{"ScrollContentPresenter"}, true, false);
     /// ScrollContentPresenter.VerticalSnapPointsType. Defines the `VerticalSnapPointsType`
     /// property.
-    pub const scroll_content_presenter_vertical_snap_points_type = Property(SnapPointsType, .enumeration, 764, &.{"ScrollContentPresenter"}, true, false);
+    pub const scroll_content_presenter_vertical_snap_points_type = Property(SnapPointsType, .enumeration, 753, &.{"ScrollContentPresenter"}, true, false);
     /// ScrollStartDistance. Defines the `ScrollStartDistance` property.
-    pub const scroll_start_distance = Property(i64, .integer, 765, &.{"ScrollGestureRecognizer"}, false, false);
+    pub const scroll_start_distance = Property(i64, .integer, 754, &.{"ScrollGestureRecognizer"}, false, false);
     /// ScrollViewer.AllowAutoHide. Defines the `AllowAutoHide` property.
-    pub const scroll_viewer_allow_auto_hide = Property(bool, .boolean, 766, &.{"ScrollViewer"}, true, false);
+    pub const scroll_viewer_allow_auto_hide = Property(bool, .boolean, 755, &.{"ScrollViewer"}, true, false);
     /// ScrollViewer.BringIntoViewOnFocusChange. Defines the `BringIntoViewOnFocusChange` property.
-    pub const scroll_viewer_bring_into_view_on_focus_change = Property(bool, .boolean, 767, &.{"ScrollViewer"}, true, false);
+    pub const scroll_viewer_bring_into_view_on_focus_change = Property(bool, .boolean, 756, &.{"ScrollViewer"}, true, false);
     /// ScrollViewer.HorizontalScrollBarVisibility. Defines the `HorizontalScrollBarVisibility`
     /// property.
-    pub const scroll_viewer_horizontal_scroll_bar_visibility = Property(ScrollBarVisibility, .enumeration, 768, &.{"ScrollViewer"}, true, false);
+    pub const scroll_viewer_horizontal_scroll_bar_visibility = Property(ScrollBarVisibility, .enumeration, 757, &.{"ScrollViewer"}, true, false);
     /// ScrollViewer.HorizontalSnapPointsAlignment. Defines the `HorizontalSnapPointsAlignment`
     /// property.
-    pub const scroll_viewer_horizontal_snap_points_alignment = Property(SnapPointsAlignment, .enumeration, 769, &.{"ScrollViewer"}, true, false);
+    pub const scroll_viewer_horizontal_snap_points_alignment = Property(SnapPointsAlignment, .enumeration, 758, &.{"ScrollViewer"}, true, false);
     /// ScrollViewer.HorizontalSnapPointsType. Defines the `HorizontalSnapPointsType` property.
-    pub const scroll_viewer_horizontal_snap_points_type = Property(SnapPointsType, .enumeration, 770, &.{"ScrollViewer"}, true, false);
+    pub const scroll_viewer_horizontal_snap_points_type = Property(SnapPointsType, .enumeration, 759, &.{"ScrollViewer"}, true, false);
     /// ScrollViewer.IsDeferredScrollingEnabled. Defines the `IsDeferredScrollingEnabled` property.
-    pub const scroll_viewer_is_deferred_scrolling_enabled = Property(bool, .boolean, 771, &.{"ScrollViewer"}, true, false);
+    pub const scroll_viewer_is_deferred_scrolling_enabled = Property(bool, .boolean, 760, &.{"ScrollViewer"}, true, false);
     /// ScrollViewer.IsScrollChainingEnabled. Defines the `IsScrollChainingEnabled` property.
-    pub const scroll_viewer_is_scroll_chaining_enabled = Property(bool, .boolean, 772, &.{"ScrollViewer"}, true, false);
+    pub const scroll_viewer_is_scroll_chaining_enabled = Property(bool, .boolean, 761, &.{"ScrollViewer"}, true, false);
     /// ScrollViewer.IsScrollInertiaEnabled. Defines the `IsScrollInertiaEnabled` property.
-    pub const scroll_viewer_is_scroll_inertia_enabled = Property(bool, .boolean, 773, &.{"ScrollViewer"}, true, false);
+    pub const scroll_viewer_is_scroll_inertia_enabled = Property(bool, .boolean, 762, &.{"ScrollViewer"}, true, false);
     /// ScrollViewer.VerticalScrollBarVisibility. Defines the `VerticalScrollBarVisibility`
     /// property.
-    pub const scroll_viewer_vertical_scroll_bar_visibility = Property(ScrollBarVisibility, .enumeration, 774, &.{"ScrollViewer"}, true, false);
+    pub const scroll_viewer_vertical_scroll_bar_visibility = Property(ScrollBarVisibility, .enumeration, 763, &.{"ScrollViewer"}, true, false);
     /// ScrollViewer.VerticalSnapPointsAlignment. Defines the `VerticalSnapPointsAlignment`
     /// property.
-    pub const scroll_viewer_vertical_snap_points_alignment = Property(SnapPointsAlignment, .enumeration, 775, &.{"ScrollViewer"}, true, false);
+    pub const scroll_viewer_vertical_snap_points_alignment = Property(SnapPointsAlignment, .enumeration, 764, &.{"ScrollViewer"}, true, false);
     /// ScrollViewer.VerticalSnapPointsType. Defines the `VerticalSnapPointsType` property.
-    pub const scroll_viewer_vertical_snap_points_type = Property(SnapPointsType, .enumeration, 776, &.{"ScrollViewer"}, true, false);
+    pub const scroll_viewer_vertical_snap_points_type = Property(SnapPointsType, .enumeration, 765, &.{"ScrollViewer"}, true, false);
     /// SearchText. Identifies the `SearchText` property.
-    pub const search_text = Property([]const u8, .text, 777, &.{"AutoCompleteBox"}, false, true);
+    pub const search_text = Property([]const u8, .text, 766, &.{"AutoCompleteBox"}, false, true);
     /// SecondIncrement. Defines the `SecondIncrement` property.
-    pub const second_increment = Property(i64, .integer, 778, &.{"TimePicker", "TimePickerPresenter"}, false, false);
+    pub const second_increment = Property(i64, .integer, 767, &.{"TimePicker", "TimePickerPresenter"}, false, false);
     /// SecondaryButtonCommandParameter. Defines the `SecondaryButtonCommandParameter` property.
-    pub const secondary_button_command_parameter = Property([]const u8, .text, 780, &.{"ContentDialog"}, false, false);
-    pub const secondary_button_command_parameter_object = Property(Object, .object, 780, &.{"ContentDialog"}, false, false);
+    pub const secondary_button_command_parameter = Property([]const u8, .text, 769, &.{"ContentDialog"}, false, false);
+    pub const secondary_button_command_parameter_object = Property(Object, .object, 769, &.{"ContentDialog"}, false, false);
     /// SecondaryButtonText. Defines the `SecondaryButtonText` property.
-    pub const secondary_button_text = Property([]const u8, .text, 781, &.{"ContentDialog"}, false, false);
+    pub const secondary_button_text = Property([]const u8, .text, 770, &.{"ContentDialog"}, false, false);
     /// SecondaryCommands. Defines the `SecondaryCommands` property.
-    pub const secondary_commands = Property([]const u8, .text, 782, &.{"CommandBar"}, false, false);
+    pub const secondary_commands = Property([]const u8, .text, 771, &.{"CommandBar"}, false, false);
     /// Segments.
-    pub const segments = Property([]const u8, .text, 783, &.{"PathFigure"}, false, false);
+    pub const segments = Property([]const u8, .text, 772, &.{"PathFigure"}, false, false);
     /// SelectedContent. Defines the `SelectedContent` property.
-    pub const selected_content = Property([]const u8, .text, 784, &.{"TabControl"}, false, true);
-    pub const selected_content_object = Property(Object, .object, 784, &.{"TabControl"}, false, true);
+    pub const selected_content = Property([]const u8, .text, 773, &.{"TabControl"}, false, true);
+    pub const selected_content_object = Property(Object, .object, 773, &.{"TabControl"}, false, true);
     /// SelectedDate. Defines the `SelectedDate` property.
-    pub const selected_date = Property([]const u8, .text, 786, &.{"Calendar", "CalendarDatePicker", "DatePicker"}, false, false);
+    pub const selected_date = Property([]const u8, .text, 775, &.{"Calendar", "CalendarDatePicker", "DatePicker"}, false, false);
     /// SelectedDateFormat. Defines the `SelectedDateFormat` property.
-    pub const selected_date_format = Property(CalendarDatePickerFormat, .enumeration, 787, &.{"CalendarDatePicker"}, false, false);
+    pub const selected_date_format = Property(CalendarDatePickerFormat, .enumeration, 776, &.{"CalendarDatePicker"}, false, false);
     /// SelectedIndex. Defines the `SelectedIndex` property.
-    pub const selected_index = Property(i64, .integer, 788, &.{"SelectingItemsControl", "SelectingMultiPage", "TabView"}, false, false);
+    pub const selected_index = Property(i64, .integer, 777, &.{"SelectingItemsControl", "SelectingMultiPage", "TabView"}, false, false);
     /// SelectedItem. Identifies the `SelectedItem` property.
-    pub const selected_item = Property([]const u8, .text, 789, &.{"AutoCompleteBox", "NavigationView", "SelectingItemsControl", "TabView", "TreeView"}, false, false);
-    pub const selected_item_object = Property(Object, .object, 789, &.{"AutoCompleteBox", "NavigationView", "SelectingItemsControl", "TabView", "TreeView"}, false, false);
+    pub const selected_item = Property([]const u8, .text, 778, &.{"AutoCompleteBox", "NavigationView", "SelectingItemsControl", "TabView", "TreeView"}, false, false);
+    pub const selected_item_object = Property(Object, .object, 778, &.{"AutoCompleteBox", "NavigationView", "SelectingItemsControl", "TabView", "TreeView"}, false, false);
     /// SelectedItems. Defines the `SelectedItems` property.
-    pub const selected_items = Property([]const u8, .text, 790, &.{"SelectingItemsControl", "TreeView"}, false, false);
+    pub const selected_items = Property([]const u8, .text, 779, &.{"SelectingItemsControl", "TreeView"}, false, false);
     /// SelectedPage. Defines the `SelectedPage` property.
-    pub const selected_page = Property(Object, .object, 791, &.{"SelectingMultiPage"}, false, true);
+    pub const selected_page = Property(Object, .object, 780, &.{"SelectingMultiPage"}, false, true);
     /// SelectedPageIndex. Defines the `SelectedPageIndex` property: the index of the selected page,
     /// from 0.
-    pub const selected_page_index = Property(i64, .integer, 792, &.{"PagerControl", "PipsPager"}, false, false);
+    pub const selected_page_index = Property(i64, .integer, 781, &.{"PagerControl", "PipsPager"}, false, false);
     /// SelectedText.
-    pub const selected_text = Property([]const u8, .text, 793, &.{"RichEditBox", "RichTextBlock", "SelectableTextBlock"}, false, false);
+    pub const selected_text = Property([]const u8, .text, 782, &.{"RichEditBox", "RichTextBlock", "SelectableTextBlock"}, false, false);
     /// SelectedTime. Defines the `SelectedTime` property.
-    pub const selected_time = Property([]const u8, .text, 794, &.{"TimePicker"}, false, false);
+    pub const selected_time = Property([]const u8, .text, 783, &.{"TimePicker"}, false, false);
     /// SelectedValue. Defines the `SelectedValue` property.
-    pub const selected_value = Property([]const u8, .text, 795, &.{"SelectingItemsControl"}, false, false);
-    pub const selected_value_object = Property(Object, .object, 795, &.{"SelectingItemsControl"}, false, false);
+    pub const selected_value = Property([]const u8, .text, 784, &.{"SelectingItemsControl"}, false, false);
+    pub const selected_value_object = Property(Object, .object, 784, &.{"SelectingItemsControl"}, false, false);
     /// SelectedValueBinding. Defines the `SelectedValueBinding` property.
-    pub const selected_value_binding = Property([]const u8, .text, 796, &.{"SelectingItemsControl"}, false, false);
+    pub const selected_value_binding = Property([]const u8, .text, 785, &.{"SelectingItemsControl"}, false, false);
     /// SelectingItemsControl.IsSelected. Defines the `IsSelected` attached property on a container
     /// [`Control`].
-    pub const selecting_items_control_is_selected = Property(bool, .boolean, 797, &.{"SelectingItemsControl"}, true, false);
+    pub const selecting_items_control_is_selected = Property(bool, .boolean, 786, &.{"SelectingItemsControl"}, true, false);
     /// SelectionBoxItem. Defines the `SelectionBoxItem` property.
-    pub const selection_box_item = Property([]const u8, .text, 799, &.{"ComboBox"}, false, true);
-    pub const selection_box_item_object = Property(Object, .object, 799, &.{"ComboBox"}, false, true);
+    pub const selection_box_item = Property([]const u8, .text, 788, &.{"ComboBox"}, false, true);
+    pub const selection_box_item_object = Property(Object, .object, 788, &.{"ComboBox"}, false, true);
     /// SelectionBrush. Defines the `SelectionBrush` property.
-    pub const selection_brush = Property([]const u8, .text, 801, &.{"SelectableTextBlock", "TextBox", "TextPresenter"}, false, false);
+    pub const selection_brush = Property([]const u8, .text, 790, &.{"SelectableTextBlock", "TextBox", "TextPresenter"}, false, false);
     /// SelectionEnd.
-    pub const selection_end = Property(i64, .integer, 802, &.{"RichEditBox", "RichTextBlock", "SelectableTextBlock", "TextBox", "TextPresenter"}, false, false);
+    pub const selection_end = Property(i64, .integer, 791, &.{"RichEditBox", "RichTextBlock", "SelectableTextBlock", "TextBox", "TextPresenter"}, false, false);
     /// SelectionFollowsFocus. Defines the `SelectionFollowsFocus` property. `Disabled` by default.
-    pub const selection_follows_focus = Property(NavigationViewSelectionFollowsFocus, .enumeration, 803, &.{"NavigationView"}, false, false);
+    pub const selection_follows_focus = Property(NavigationViewSelectionFollowsFocus, .enumeration, 792, &.{"NavigationView"}, false, false);
     /// SelectionForegroundBrush.
-    pub const selection_foreground_brush = Property([]const u8, .text, 804, &.{"RichEditBox", "RichTextBlock", "SelectableTextBlock", "TextBox", "TextPresenter"}, false, false);
+    pub const selection_foreground_brush = Property([]const u8, .text, 793, &.{"RichEditBox", "RichTextBlock", "SelectableTextBlock", "TextBox", "TextPresenter"}, false, false);
     /// SelectionHighlightColor.
-    pub const selection_highlight_color = Property([]const u8, .text, 805, &.{"RichEditBox", "RichTextBlock"}, false, false);
+    pub const selection_highlight_color = Property([]const u8, .text, 794, &.{"RichEditBox", "RichTextBlock"}, false, false);
     /// SelectionHighlightColorWhenNotFocused.
-    pub const selection_highlight_color_when_not_focused = Property([]const u8, .text, 806, &.{"RichEditBox"}, false, false);
+    pub const selection_highlight_color_when_not_focused = Property([]const u8, .text, 795, &.{"RichEditBox"}, false, false);
     /// SelectionMode. Defines the `SelectionMode` property.
-    pub const selection_mode = Property([]const u8, .text, 807, &.{"SelectingItemsControl", "TreeView"}, false, false);
+    pub const selection_mode = Property([]const u8, .text, 796, &.{"SelectingItemsControl", "TreeView"}, false, false);
     /// SelectionMode. Defines the `SelectionMode` property (WinUI's `ListViewSelectionMode`).
-    pub const selection_mode_enum = Property(ListViewSelectionMode, .enumeration, 807, &.{"ListViewBase"}, false, false);
+    pub const selection_mode_enum = Property(ListViewSelectionMode, .enumeration, 796, &.{"ListViewBase"}, false, false);
     /// SelectionStart.
-    pub const selection_start = Property(i64, .integer, 808, &.{"RichEditBox", "RichTextBlock", "SelectableTextBlock", "TextBox", "TextPresenter"}, false, false);
+    pub const selection_start = Property(i64, .integer, 797, &.{"RichEditBox", "RichTextBlock", "SelectableTextBlock", "TextBox", "TextPresenter"}, false, false);
     /// SelectsOnInvoked. Defines the `SelectsOnInvoked` property: whether invoking the item selects
     /// it. `true` by default.
-    pub const selects_on_invoked = Property(bool, .boolean, 809, &.{"NavigationViewItem"}, false, false);
+    pub const selects_on_invoked = Property(bool, .boolean, 798, &.{"NavigationViewItem"}, false, false);
     /// SettingsItem. Defines the `SettingsItem` property: the settings item (read-only).
-    pub const settings_item = Property([]const u8, .text, 810, &.{"NavigationView"}, false, true);
-    pub const settings_item_object = Property(Object, .object, 810, &.{"NavigationView"}, false, true);
+    pub const settings_item = Property([]const u8, .text, 799, &.{"NavigationView"}, false, true);
+    pub const settings_item_object = Property(Object, .object, 799, &.{"NavigationView"}, false, true);
     /// Severity. Defines the `Severity` property: the kind of the message, which selects its icon
     /// and colours. `Informational` by default.
-    pub const severity = Property(InfoBarSeverity, .enumeration, 811, &.{"InfoBar"}, false, false);
+    pub const severity = Property(InfoBarSeverity, .enumeration, 800, &.{"InfoBar"}, false, false);
     /// ShadowDepth.
-    pub const shadow_depth = Property(f64, .number, 813, &.{"DropShadowDirectionEffect"}, false, false);
+    pub const shadow_depth = Property(f64, .number, 802, &.{"DropShadowDirectionEffect"}, false, false);
     /// ShadowThickness. Defines the `ShadowThickness` property.
-    pub const shadow_thickness = Property([]const u8, .text, 814, &.{"WindowDrawnDecorations"}, false, true);
+    pub const shadow_thickness = Property([]const u8, .text, 803, &.{"WindowDrawnDecorations"}, false, true);
     /// ShouldLoop. Defines the `ShouldLoop` property.
-    pub const should_loop = Property(bool, .boolean, 815, &.{"DateTimePickerPanel"}, false, false);
+    pub const should_loop = Property(bool, .boolean, 804, &.{"DateTimePickerPanel"}, false, false);
     /// ShouldUseOverlayLayer. Defines the `ShouldUseOverlayLayer` property.
-    pub const should_use_overlay_layer = Property(bool, .boolean, 816, &.{"Popup"}, false, false);
+    pub const should_use_overlay_layer = Property(bool, .boolean, 805, &.{"Popup"}, false, false);
     /// ShowActivated. Defines the `ShowActivated` property.
-    pub const show_activated = Property(bool, .boolean, 817, &.{"Window"}, false, false);
+    pub const show_activated = Property(bool, .boolean, 806, &.{"Window"}, false, false);
     /// ShowButtonSpinner. Defines the `ShowButtonSpinner` property.
-    pub const show_button_spinner = Property(bool, .boolean, 818, &.{"ButtonSpinner", "NumericUpDown"}, false, false);
+    pub const show_button_spinner = Property(bool, .boolean, 807, &.{"ButtonSpinner", "NumericUpDown"}, false, false);
     /// ShowDelay. Defines the `ShowDelay` property.
-    pub const show_delay = Property([]const u8, .text, 819, &.{"ScrollBar"}, false, false);
+    pub const show_delay = Property([]const u8, .text, 808, &.{"ScrollBar"}, false, false);
     /// ShowError. Defines the `ShowError` property.
-    pub const show_error = Property(bool, .boolean, 820, &.{"ProgressBar"}, false, false);
+    pub const show_error = Property(bool, .boolean, 809, &.{"ProgressBar"}, false, false);
     /// ShowGridLines. Defines the `ShowGridLines` property. This property is used mostly for the
     /// simplification of visual debugging. When it is set to true, grid lines are drawn to
     /// visualize the location of the grid lines.
-    pub const show_grid_lines = Property(bool, .boolean, 821, &.{"Grid"}, false, false);
+    pub const show_grid_lines = Property(bool, .boolean, 810, &.{"Grid"}, false, false);
     /// ShowInTaskbar. Enables or disables the taskbar icon.
-    pub const show_in_taskbar = Property(bool, .boolean, 822, &.{"Window"}, false, false);
+    pub const show_in_taskbar = Property(bool, .boolean, 811, &.{"Window"}, false, false);
     /// ShowMode. Defines the `ShowMode` property.
-    pub const show_mode = Property(FlyoutShowMode, .enumeration, 823, &.{"PopupFlyoutBase"}, false, false);
+    pub const show_mode = Property(FlyoutShowMode, .enumeration, 812, &.{"PopupFlyoutBase"}, false, false);
     /// ShowPaused. Defines the `ShowPaused` property.
-    pub const show_paused = Property(bool, .boolean, 824, &.{"ProgressBar"}, false, false);
+    pub const show_paused = Property(bool, .boolean, 813, &.{"ProgressBar"}, false, false);
     /// ShowProgressText. Defines the `ShowProgressText` property.
-    pub const show_progress_text = Property(bool, .boolean, 825, &.{"ProgressBar"}, false, false);
+    pub const show_progress_text = Property(bool, .boolean, 814, &.{"ProgressBar"}, false, false);
     /// ShowSelectionHighlight. Defines the `ShowSelectionHighlight` property.
-    pub const show_selection_highlight = Property(bool, .boolean, 826, &.{"TextPresenter"}, false, false);
+    pub const show_selection_highlight = Property(bool, .boolean, 815, &.{"TextPresenter"}, false, false);
     /// ShowsPreview. Defines the `ShowsPreview` property.
-    pub const shows_preview = Property(bool, .boolean, 827, &.{"GridSplitter"}, false, false);
+    pub const shows_preview = Property(bool, .boolean, 816, &.{"GridSplitter"}, false, false);
     /// ShowsScrollingPlaceholders. Defines the `ShowsScrollingPlaceholders` property. Accepted;
     /// FerroUI shows no placeholders.
-    pub const shows_scrolling_placeholders = Property(bool, .boolean, 828, &.{"ListViewBase"}, false, false);
+    pub const shows_scrolling_placeholders = Property(bool, .boolean, 817, &.{"ListViewBase"}, false, false);
     /// SingleSelectionFollowsFocus. Defines the `SingleSelectionFollowsFocus` property: with
     /// `Single`, moving the focus selects (WinUI's default `true`).
-    pub const single_selection_follows_focus = Property(bool, .boolean, 829, &.{"ListViewBase", "NavigationViewTemplateSettings"}, false, false);
+    pub const single_selection_follows_focus = Property(bool, .boolean, 818, &.{"ListViewBase", "NavigationViewTemplateSettings"}, false, false);
     /// Size.
-    pub const size = Property([]const u8, .text, 830, &.{"ArcSegment"}, false, false);
+    pub const size = Property([]const u8, .text, 819, &.{"ArcSegment"}, false, false);
     /// SizeToContent. Defines the `SizeToContent` property.
-    pub const size_to_content = Property([]const u8, .text, 831, &.{"Window"}, false, false);
-    /// SmallChange. Defines the `SmallChange` property: the scroll of a button (default 0: an
-    /// eighth of the viewport, set on the first click).
-    pub const small_change = Property(f64, .number, 832, &.{"AnnotatedScrollBar", "NumberBox", "RangeBase"}, false, false);
+    pub const size_to_content = Property([]const u8, .text, 820, &.{"Window"}, false, false);
+    /// SmallChange. Defines the `SmallChange` property: the step of the arrow keys, the spin
+    /// buttons and the mouse wheel. 1 by default.
+    pub const small_change = Property(f64, .number, 821, &.{"NumberBox", "RangeBase"}, false, false);
     /// SmallChange. Defines the `SmallChange` property.
-    pub const small_change_text = Property([]const u8, .text, 832, &.{"ScrollViewer"}, false, true);
+    pub const small_change_text = Property([]const u8, .text, 821, &.{"ScrollViewer"}, false, true);
     /// SmallerPaneToggleButtonWidth. Defines the `SmallerPaneToggleButtonWidth` property: the
     /// compact pane length less 8, the width of the back button and of the icon column of the
     /// items.
-    pub const smaller_pane_toggle_button_width = Property(f64, .number, 834, &.{"NavigationViewTemplateSettings"}, false, false);
+    pub const smaller_pane_toggle_button_width = Property(f64, .number, 823, &.{"NavigationViewTemplateSettings"}, false, false);
     /// SnapsTo. Defines the `SnapsTo` property.
-    pub const snaps_to = Property(SliderSnapsTo, .enumeration, 835, &.{"Slider"}, false, false);
+    pub const snaps_to = Property(SliderSnapsTo, .enumeration, 824, &.{"Slider"}, false, false);
     /// SnapsToDevicePixels. Defines the `SnapsToDevicePixels` property.
-    pub const snaps_to_device_pixels = Property(bool, .boolean, 836, &.{"BitmapCache"}, false, false);
+    pub const snaps_to_device_pixels = Property(bool, .boolean, 825, &.{"BitmapCache"}, false, false);
     /// Source. Defines the `Source` property.
-    pub const source = Property([]const u8, .text, 837, &.{"CroppedBitmap", "Image"}, false, false);
+    pub const source = Property([]const u8, .text, 826, &.{"CroppedBitmap", "Image"}, false, false);
     /// SourcePageType. Defines the `SourcePageType` property: the type of the page of the last
     /// navigation; setting it navigates to a page of the type. An invalid value is logged and
     /// ignored (WinUI's setter fails with the error of `Navigate`).
-    pub const source_page_type = Property([]const u8, .text, 839, &.{"Frame"}, false, false);
+    pub const source_page_type = Property([]const u8, .text, 828, &.{"Frame"}, false, false);
     /// SourceRect. Defines the `SourceRect` property.
-    pub const source_rect = Property([]const u8, .text, 840, &.{"CroppedBitmap", "TileBrush"}, false, false);
+    pub const source_rect = Property([]const u8, .text, 829, &.{"CroppedBitmap", "TileBrush"}, false, false);
     /// Spacing. Defines the `Spacing` property.
-    pub const spacing = Property(f64, .number, 841, &.{"StackPanel"}, false, false);
+    pub const spacing = Property(f64, .number, 830, &.{"StackPanel"}, false, false);
     /// SpeedRatio. Defines the `SpeedRatio` property: the speed multiple.
-    pub const speed_ratio = Property(f64, .number, 842, &.{"Animation", "Timeline"}, false, false);
+    pub const speed_ratio = Property(f64, .number, 831, &.{"Animation", "Timeline"}, false, false);
     /// SpinButtonPlacementMode. Defines the `SpinButtonPlacementMode` property. `Hidden` by
     /// default.
-    pub const spin_button_placement_mode = Property(NumberBoxSpinButtonPlacementMode, .enumeration, 843, &.{"NumberBox"}, false, false);
+    pub const spin_button_placement_mode = Property(NumberBoxSpinButtonPlacementMode, .enumeration, 832, &.{"NumberBox"}, false, false);
     /// SpreadMethod.
-    pub const spread_method = Property(GradientSpreadMethod, .enumeration, 844, &.{"GradientBrush"}, false, false);
+    pub const spread_method = Property(GradientSpreadMethod, .enumeration, 833, &.{"GradientBrush"}, false, false);
     /// Springiness. Defines the `Springiness` property: the stiffness of the spring. Default 3.
-    pub const springiness = Property(f64, .number, 845, &.{"ElasticEase"}, false, false);
+    pub const springiness = Property(f64, .number, 834, &.{"ElasticEase"}, false, false);
     /// StartAngle. Defines the `StartAngle` property.
-    pub const start_angle = Property(f64, .number, 846, &.{"Arc", "Sector"}, false, false);
+    pub const start_angle = Property(f64, .number, 835, &.{"Arc", "Sector"}, false, false);
     /// StartPoint. Defines the `StartPoint` property.
-    pub const start_point = Property([]const u8, .text, 847, &.{"Line", "LineGeometry", "LinearGradientBrush", "PathFigure"}, false, false);
+    pub const start_point = Property([]const u8, .text, 836, &.{"Line", "LineGeometry", "LinearGradientBrush", "PathFigure"}, false, false);
     /// StaysOpenOnClick. Defines the `StaysOpenOnClick` property.
-    pub const stays_open_on_click = Property(bool, .boolean, 848, &.{"MenuItem"}, false, false);
+    pub const stays_open_on_click = Property(bool, .boolean, 837, &.{"MenuItem"}, false, false);
     /// StepFrequency. Defines the `StepFrequency` property.
-    pub const step_frequency = Property(f64, .number, 849, &.{"Slider"}, false, false);
+    pub const step_frequency = Property(f64, .number, 838, &.{"Slider"}, false, false);
     /// Storyboard.TargetName. Defines the attached `TargetName` property: the name of the object
     /// the animation (or the animations of a storyboard) animates.
-    pub const storyboard_target_name = Property([]const u8, .text, 850, &.{"Storyboard"}, true, false);
+    pub const storyboard_target_name = Property([]const u8, .text, 839, &.{"Storyboard"}, true, false);
     /// Storyboard.TargetProperty. Defines the attached `TargetProperty` property: the path of the
     /// animated property (`Opacity`, `(Grid.Row)`,
     /// `(Visual.RenderTransform).(ScaleTransform.ScaleX)`).
-    pub const storyboard_target_property = Property([]const u8, .text, 851, &.{"Storyboard"}, true, false);
+    pub const storyboard_target_property = Property([]const u8, .text, 840, &.{"Storyboard"}, true, false);
     /// Stretch. Defines the `Stretch` property.
-    pub const stretch = Property(Stretch, .enumeration, 852, &.{"Image", "Shape", "TileBrush", "Viewbox"}, false, false);
+    pub const stretch = Property(Stretch, .enumeration, 841, &.{"Image", "Shape", "TileBrush", "Viewbox"}, false, false);
     /// StretchDirection. Defines the `StretchDirection` property.
-    pub const stretch_direction = Property(StretchDirection, .enumeration, 853, &.{"Image", "Viewbox"}, false, false);
+    pub const stretch_direction = Property(StretchDirection, .enumeration, 842, &.{"Image", "Viewbox"}, false, false);
     /// Stroke. Defines the `Stroke` property.
-    pub const stroke = Property([]const u8, .text, 854, &.{"Shape", "TextDecoration"}, false, false);
+    pub const stroke = Property([]const u8, .text, 843, &.{"Shape", "TextDecoration"}, false, false);
     /// StrokeDashOffset. Defines the `StrokeDashOffset` property.
-    pub const stroke_dash_offset = Property(f64, .number, 856, &.{"Shape", "TextDecoration"}, false, false);
+    pub const stroke_dash_offset = Property(f64, .number, 845, &.{"Shape", "TextDecoration"}, false, false);
     /// StrokeJoin. Defines the `StrokeJoin` property.
-    pub const stroke_join = Property(PenLineJoin, .enumeration, 857, &.{"Shape"}, false, false);
+    pub const stroke_join = Property(PenLineJoin, .enumeration, 846, &.{"Shape"}, false, false);
     /// StrokeLineCap. Defines the `StrokeLineCap` property.
-    pub const stroke_line_cap = Property(PenLineCap, .enumeration, 858, &.{"Shape", "TextDecoration"}, false, false);
+    pub const stroke_line_cap = Property(PenLineCap, .enumeration, 847, &.{"Shape", "TextDecoration"}, false, false);
     /// StrokeMiterLimit. Defines the `StrokeMiterLimit` property.
-    pub const stroke_miter_limit = Property(f64, .number, 859, &.{"Shape"}, false, false);
+    pub const stroke_miter_limit = Property(f64, .number, 848, &.{"Shape"}, false, false);
     /// StrokeOffset. Defines the `StrokeOffset` property.
-    pub const stroke_offset = Property(f64, .number, 860, &.{"TextDecoration"}, false, false);
+    pub const stroke_offset = Property(f64, .number, 849, &.{"TextDecoration"}, false, false);
     /// StrokeOffsetUnit. Defines the `StrokeOffsetUnit` property.
-    pub const stroke_offset_unit = Property(TextDecorationUnit, .enumeration, 861, &.{"TextDecoration"}, false, false);
+    pub const stroke_offset_unit = Property(TextDecorationUnit, .enumeration, 850, &.{"TextDecoration"}, false, false);
     /// StrokeThickness. Defines the `StrokeThickness` property.
-    pub const stroke_thickness = Property(f64, .number, 862, &.{"Shape", "TextDecoration"}, false, false);
+    pub const stroke_thickness = Property(f64, .number, 851, &.{"Shape", "TextDecoration"}, false, false);
     /// StrokeThicknessUnit. Defines the `StrokeThicknessUnit` property.
-    pub const stroke_thickness_unit = Property(TextDecorationUnit, .enumeration, 863, &.{"TextDecoration"}, false, false);
+    pub const stroke_thickness_unit = Property(TextDecorationUnit, .enumeration, 852, &.{"TextDecoration"}, false, false);
     /// Subtitle. Defines the `Subtitle` property: the text beside the title.
-    pub const subtitle = Property([]const u8, .text, 864, &.{"TitleBar"}, false, false);
+    pub const subtitle = Property([]const u8, .text, 853, &.{"TitleBar"}, false, false);
     /// SuffixText. Defines the `SuffixText` property: the text after the combo box or the number
     /// box, before the number of pages ("of" when the template is applied without one).
-    pub const suffix_text = Property([]const u8, .text, 865, &.{"PagerControl"}, false, false);
+    pub const suffix_text = Property([]const u8, .text, 854, &.{"PagerControl"}, false, false);
     /// SweepAngle. Defines the `SweepAngle` property.
-    pub const sweep_angle = Property(f64, .number, 866, &.{"Arc", "Sector"}, false, false);
+    pub const sweep_angle = Property(f64, .number, 855, &.{"Arc", "Sector"}, false, false);
     /// SweepDirection.
-    pub const sweep_direction = Property(SweepDirection, .enumeration, 867, &.{"ArcSegment"}, false, false);
+    pub const sweep_direction = Property(SweepDirection, .enumeration, 856, &.{"ArcSegment"}, false, false);
     /// Symbol. Defines the `Symbol` property: the symbol the icon shows. `Emoji` by default, as in
     /// WinUI (`CSymbolIcon::m_nSymbol`).
-    pub const symbol = Property(Symbol, .enumeration, 868, &.{"SymbolIcon", "SymbolIconSource"}, false, false);
+    pub const symbol = Property(Symbol, .enumeration, 857, &.{"SymbolIcon", "SymbolIconSource"}, false, false);
     /// SystemBackdrop. Defines the `SystemBackdrop` property.
-    pub const system_backdrop = Property(Object, .object, 869, &.{"SystemBackdropElement"}, false, false);
+    pub const system_backdrop = Property(Object, .object, 858, &.{"SystemBackdropElement"}, false, false);
     /// TabGeometry. Defines the `TabGeometry` property: the outline of the selected tab.
-    pub const tab_geometry = Property(Object, .object, 870, &.{"TabViewItemTemplateSettings"}, false, false);
+    pub const tab_geometry = Property(Object, .object, 859, &.{"TabViewItemTemplateSettings"}, false, false);
     /// TabIndex.
-    pub const tab_index = Property(i64, .integer, 871, &.{"Hyperlink", "InputElement"}, false, false);
+    pub const tab_index = Property(i64, .integer, 860, &.{"Hyperlink", "InputElement"}, false, false);
     /// TabItems. Defines the `TabItems` property: the items of the tabs, when `TabItemsSource` is
     /// not set.
-    pub const tab_items = Property([]const u8, .text, 873, &.{"TabView"}, false, true);
+    pub const tab_items = Property([]const u8, .text, 862, &.{"TabView"}, false, true);
     /// TabItemsSource. Defines the `TabItemsSource` property: the items the tabs show, in place of
     /// `TabItems`.
-    pub const tab_items_source = Property([]const u8, .text, 874, &.{"TabView"}, false, false);
+    pub const tab_items_source = Property([]const u8, .text, 863, &.{"TabView"}, false, false);
     /// TabPlacement. Defines the `TabPlacement` property.
-    pub const tab_placement = Property(TabPlacement, .enumeration, 875, &.{"TabbedPage"}, false, false);
+    pub const tab_placement = Property(TabPlacement, .enumeration, 864, &.{"TabbedPage"}, false, false);
     /// TabStops.
-    pub const tab_stops = Property([]const u8, .text, 876, &.{"Paragraph"}, false, false);
+    pub const tab_stops = Property([]const u8, .text, 865, &.{"Paragraph"}, false, false);
     /// TabStripFooter. Defines the `TabStripFooter` property.
-    pub const tab_strip_footer = Property([]const u8, .text, 877, &.{"TabView"}, false, false);
-    pub const tab_strip_footer_object = Property(Object, .object, 877, &.{"TabView"}, false, false);
+    pub const tab_strip_footer = Property([]const u8, .text, 866, &.{"TabView"}, false, false);
+    pub const tab_strip_footer_object = Property(Object, .object, 866, &.{"TabView"}, false, false);
     /// TabStripHeader. Defines the `TabStripHeader` property.
-    pub const tab_strip_header = Property([]const u8, .text, 879, &.{"TabView"}, false, false);
-    pub const tab_strip_header_object = Property(Object, .object, 879, &.{"TabView"}, false, false);
+    pub const tab_strip_header = Property([]const u8, .text, 868, &.{"TabView"}, false, false);
+    pub const tab_strip_header_object = Property(Object, .object, 868, &.{"TabView"}, false, false);
     /// TabStripPlacement. Defines the `TabStripPlacement` property.
-    pub const tab_strip_placement = Property(Dock, .enumeration, 881, &.{"TabControl", "TabItem"}, false, false);
+    pub const tab_strip_placement = Property(Dock, .enumeration, 870, &.{"TabControl", "TabItem"}, false, false);
     /// TabViewTemplateSettings. Defines the `TabViewTemplateSettings` property, read only.
-    pub const tab_view_template_settings = Property(Object, .object, 882, &.{"TabViewItem"}, false, true);
+    pub const tab_view_template_settings = Property(Object, .object, 871, &.{"TabViewItem"}, false, true);
     /// TabWidthMode. Defines the `TabWidthMode` property.
-    pub const tab_width_mode = Property(TabViewWidthMode, .enumeration, 883, &.{"TabView"}, false, false);
+    pub const tab_width_mode = Property(TabViewWidthMode, .enumeration, 872, &.{"TabView"}, false, false);
     /// TabbedPage.IsTabEnabled. Defines the `IsTabEnabled` attached property.
-    pub const tabbed_page_is_tab_enabled = Property(bool, .boolean, 884, &.{"TabbedPage"}, true, false);
+    pub const tabbed_page_is_tab_enabled = Property(bool, .boolean, 873, &.{"TabbedPage"}, true, false);
     /// TableView. Defines the `TableView` property. The column does not own its table view: the
     /// value is held weakly and read as a handle.
-    pub const table_view = Property(Object, .object, 885, &.{"TableViewColumn"}, false, true);
+    pub const table_view = Property(Object, .object, 874, &.{"TableViewColumn"}, false, true);
     /// Tag. Defines the `Tag` property.
-    pub const tag = Property([]const u8, .text, 886, &.{"Control"}, false, false);
-    pub const tag_object = Property(Object, .object, 886, &.{"Control"}, false, false);
+    pub const tag = Property([]const u8, .text, 875, &.{"Control"}, false, false);
+    pub const tag_object = Property(Object, .object, 875, &.{"Control"}, false, false);
     /// Target. Defines the `Target` property.
-    pub const target = Property(Object, .object, 887, &.{"FlyoutBase"}, false, true);
+    pub const target = Property(Object, .object, 876, &.{"FlyoutBase"}, false, true);
     /// TargetName.
-    pub const target_name = Property([]const u8, .text, 888, &.{"Hyperlink"}, false, false);
+    pub const target_name = Property([]const u8, .text, 877, &.{"Hyperlink"}, false, false);
     /// TargetTheme. `TargetTheme` (default light): the theme the brush is drawn for; the border
     /// light of the light theme darkens.
-    pub const target_theme = Property(ApplicationTheme, .enumeration, 889, &.{"RevealBrush"}, false, false);
+    pub const target_theme = Property(ApplicationTheme, .enumeration, 878, &.{"RevealBrush"}, false, false);
     /// TemplateSettings. Defines the `TemplateSettings` property: the values the template binds to
     /// (read-only).
-    pub const template_settings = Property(Object, .object, 891, &.{"InfoBadge", "InfoBar", "NavigationView", "PagerControl", "PersonPicture", "PipsPager", "ProgressRing", "SplitView", "TitleBar"}, false, false);
+    pub const template_settings = Property(Object, .object, 880, &.{"InfoBadge", "InfoBar", "NavigationView", "PagerControl", "PersonPicture", "PipsPager", "ProgressRing", "SplitView", "TitleBar"}, false, false);
     /// TemplatedControl.IsTemplateFocusTarget. Defines the `IsTemplateFocusTarget` attached
     /// property.
-    pub const templated_control_is_template_focus_target = Property(bool, .boolean, 892, &.{"TemplatedControl"}, true, false);
+    pub const templated_control_is_template_focus_target = Property(bool, .boolean, 881, &.{"TemplatedControl"}, true, false);
     /// TemplatedParent. Defines the `TemplatedParent` property.
-    pub const templated_parent = Property(Object, .object, 893, &.{"StyledElement"}, false, true);
+    pub const templated_parent = Property(Object, .object, 882, &.{"StyledElement"}, false, true);
     /// Text. Identifies the `Text` property.
-    pub const text = Property([]const u8, .text, 894, &.{"AutoCompleteBox", "AutoSuggestBox", "CalendarDatePicker", "ComboBox", "NumberBox", "NumericUpDown", "RichEditBox", "Run", "SelectorBarItem", "SwipeItem", "TextBlock", "TextBox", "TextPresenter"}, false, false);
+    pub const text = Property([]const u8, .text, 883, &.{"AutoCompleteBox", "AutoSuggestBox", "CalendarDatePicker", "ComboBox", "NumberBox", "NumericUpDown", "RichEditBox", "Run", "SelectorBarItem", "SwipeItem", "TextBlock", "TextBox", "TextPresenter"}, false, false);
     /// TextAlignment.
-    pub const text_alignment = Property(TextAlignment, .enumeration, 895, &.{"Block", "ContentPresenter", "NumberBox", "RichEditBox", "RichTextBlock"}, false, false);
+    pub const text_alignment = Property(TextAlignment, .enumeration, 884, &.{"Block", "ContentPresenter", "NumberBox", "RichEditBox", "RichTextBlock"}, false, false);
     /// TextBlock.BaselineOffset. Defines the `BaselineOffset` attached property.
-    pub const text_block_baseline_offset = Property(f64, .number, 896, &.{"TextBlock"}, true, false);
+    pub const text_block_baseline_offset = Property(f64, .number, 885, &.{"TextBlock"}, true, false);
     /// TextBlock.LayoutRoundingPlacement. Defines the `LayoutRoundingPlacement` attached property:
     /// where a text block puts the height layout rounding adds to it (a FerroUI addition).
     /// Inherited, so that a theme sets it once on the top-level.
-    pub const text_block_layout_rounding_placement = Property(TextLayoutRoundingPlacement, .enumeration, 897, &.{"TextBlock"}, true, false);
+    pub const text_block_layout_rounding_placement = Property(TextLayoutRoundingPlacement, .enumeration, 886, &.{"TextBlock"}, true, false);
     /// TextBlock.LineHeight. Defines the `LineHeight` property.
-    pub const text_block_line_height = Property(f64, .number, 898, &.{"TextBlock"}, true, false);
+    pub const text_block_line_height = Property(f64, .number, 887, &.{"TextBlock"}, true, false);
     /// TextBlock.LineSpacing. Defines the `LineSpacing` property.
-    pub const text_block_line_spacing = Property(f64, .number, 899, &.{"TextBlock"}, true, false);
+    pub const text_block_line_spacing = Property(f64, .number, 888, &.{"TextBlock"}, true, false);
     /// TextBlock.MaxLines. Defines the `MaxLines` property.
-    pub const text_block_max_lines = Property(i64, .integer, 900, &.{"TextBlock"}, true, false);
+    pub const text_block_max_lines = Property(i64, .integer, 889, &.{"TextBlock"}, true, false);
     /// TextBlock.TextAlignment. Defines the `TextAlignment` property.
-    pub const text_block_text_alignment = Property(TextAlignment, .enumeration, 901, &.{"TextBlock"}, true, false);
+    pub const text_block_text_alignment = Property(TextAlignment, .enumeration, 890, &.{"TextBlock"}, true, false);
     /// TextBlock.TextLineBounds. Defines the `TextLineBounds` attached property: how the box of
     /// each line is bounded above and below (a FerroUI addition after WinUI's
     /// `TextBlock.TextLineBounds`, DEVIATIONS.md, Text block). Inherited, as the other attached
     /// text properties, so that a content presenter sets it for the text of its content.
-    pub const text_block_text_line_bounds = Property(TextLineBounds, .enumeration, 902, &.{"TextBlock"}, true, false);
+    pub const text_block_text_line_bounds = Property(TextLineBounds, .enumeration, 891, &.{"TextBlock"}, true, false);
     /// TextBlock.TextWrapping. Defines the `TextWrapping` property.
-    pub const text_block_text_wrapping = Property(TextWrapping, .enumeration, 904, &.{"TextBlock"}, true, false);
+    pub const text_block_text_wrapping = Property(TextWrapping, .enumeration, 893, &.{"TextBlock"}, true, false);
     /// TextBox.LineHeight. Defines the `LineHeight` property.
-    pub const text_box_line_height = Property(f64, .number, 905, &.{"TextBox"}, true, false);
+    pub const text_box_line_height = Property(f64, .number, 894, &.{"TextBox"}, true, false);
     /// TextBox.TextAlignment. Defines the `TextAlignment` property.
-    pub const text_box_text_alignment = Property(TextAlignment, .enumeration, 906, &.{"TextBox"}, true, false);
+    pub const text_box_text_alignment = Property(TextAlignment, .enumeration, 895, &.{"TextBox"}, true, false);
     /// TextBox.TextWrapping. Defines the `TextWrapping` property.
-    pub const text_box_text_wrapping = Property(TextWrapping, .enumeration, 907, &.{"TextBox"}, true, false);
+    pub const text_box_text_wrapping = Property(TextWrapping, .enumeration, 896, &.{"TextBox"}, true, false);
     /// TextDecorations.
-    pub const text_decorations = Property([]const u8, .text, 909, &.{"RichEditBox", "RichTextBlock", "TextBlock"}, false, false);
+    pub const text_decorations = Property([]const u8, .text, 898, &.{"RichEditBox", "RichTextBlock", "TextBlock"}, false, false);
     /// TextElement.FontFamily. Defines the `FontFamily` property.
-    pub const text_element_font_family = Property([]const u8, .text, 910, &.{"TextElement"}, true, false);
+    pub const text_element_font_family = Property([]const u8, .text, 899, &.{"TextElement"}, true, false);
     /// TextElement.FontFeatures. Defines the `FontFeatures` property.
-    pub const text_element_font_features = Property([]const u8, .text, 911, &.{"TextElement"}, true, false);
+    pub const text_element_font_features = Property([]const u8, .text, 900, &.{"TextElement"}, true, false);
     /// TextElement.FontSize. Defines the `FontSize` property.
-    pub const text_element_font_size = Property(f64, .number, 912, &.{"TextElement"}, true, false);
+    pub const text_element_font_size = Property(f64, .number, 901, &.{"TextElement"}, true, false);
     /// TextElement.FontStretch. Defines the `FontStretch` property.
-    pub const text_element_font_stretch = Property(FontStretch, .enumeration, 913, &.{"TextElement"}, true, false);
+    pub const text_element_font_stretch = Property(FontStretch, .enumeration, 902, &.{"TextElement"}, true, false);
     /// TextElement.FontStyle. Defines the `FontStyle` property.
-    pub const text_element_font_style = Property(FontStyle, .enumeration, 914, &.{"TextElement"}, true, false);
+    pub const text_element_font_style = Property(FontStyle, .enumeration, 903, &.{"TextElement"}, true, false);
     /// TextElement.FontWeight. Defines the `FontWeight` property.
-    pub const text_element_font_weight = Property([]const u8, .text, 915, &.{"TextElement"}, true, false);
+    pub const text_element_font_weight = Property([]const u8, .text, 904, &.{"TextElement"}, true, false);
     /// TextElement.Foreground. Defines the `Foreground` property.
-    pub const text_element_foreground = Property([]const u8, .text, 916, &.{"TextElement"}, true, false);
+    pub const text_element_foreground = Property([]const u8, .text, 905, &.{"TextElement"}, true, false);
     /// TextElement.Language. The inherited text language, a locale. Markup accepts a BCP-47
     /// language tag (an IETF tag, as for a culture), and an empty tag (the invariant culture, the
     /// unknown locale `und`) resolves to the preferred application language when text is shaped. A
     /// locale is always a valid XML language tag.
-    pub const text_element_language = Property([]const u8, .text, 917, &.{"TextElement"}, true, false);
+    pub const text_element_language = Property([]const u8, .text, 906, &.{"TextElement"}, true, false);
     /// TextElement.LetterSpacing. Defines the `LetterSpacing` property.
-    pub const text_element_letter_spacing = Property(f64, .number, 918, &.{"TextElement"}, true, false);
+    pub const text_element_letter_spacing = Property(f64, .number, 907, &.{"TextElement"}, true, false);
     /// TextIndent.
-    pub const text_indent = Property(f64, .number, 920, &.{"Paragraph", "RichEditBox", "RichTextBlock"}, false, false);
+    pub const text_indent = Property(f64, .number, 909, &.{"Paragraph", "RichEditBox", "RichTextBlock"}, false, false);
     /// TextLineBounds.
-    pub const text_line_bounds = Property(TextLineBounds, .enumeration, 931, &.{"RichTextBlock"}, false, false);
+    pub const text_line_bounds = Property(TextLineBounds, .enumeration, 920, &.{"RichTextBlock"}, false, false);
     /// TextMemberPath. Defines the `TextMemberPath` property: the path of the text of a chosen
     /// suggestion; the text of the item itself when it is empty (the default).
-    pub const text_member_path = Property([]const u8, .text, 932, &.{"AutoSuggestBox"}, false, false);
+    pub const text_member_path = Property([]const u8, .text, 921, &.{"AutoSuggestBox"}, false, false);
     /// TextParagraphStyles. Defines immutable UTF-16 paragraph formatting. Templates bind this to
     /// TextPresenter, keeping rendering, IME and caret geometry shared.
-    pub const text_paragraph_styles = Property([]const u8, .text, 933, &.{"TextBox", "TextPresenter"}, false, false);
+    pub const text_paragraph_styles = Property([]const u8, .text, 922, &.{"TextBox", "TextPresenter"}, false, false);
     /// TextPresenter.LetterSpacing. Defines the `LetterSpacing` property.
-    pub const text_presenter_letter_spacing = Property(f64, .number, 934, &.{"TextPresenter"}, true, false);
+    pub const text_presenter_letter_spacing = Property(f64, .number, 923, &.{"TextPresenter"}, true, false);
     /// TextPresenter.LineHeight. Defines the `LineHeight` property.
-    pub const text_presenter_line_height = Property(f64, .number, 935, &.{"TextPresenter"}, true, false);
+    pub const text_presenter_line_height = Property(f64, .number, 924, &.{"TextPresenter"}, true, false);
     /// TextPresenter.TextAlignment. Defines the `TextAlignment` property.
-    pub const text_presenter_text_alignment = Property(TextAlignment, .enumeration, 936, &.{"TextPresenter"}, true, false);
+    pub const text_presenter_text_alignment = Property(TextAlignment, .enumeration, 925, &.{"TextPresenter"}, true, false);
     /// TextPresenter.TextWrapping. Defines the `TextWrapping` property.
-    pub const text_presenter_text_wrapping = Property(TextWrapping, .enumeration, 937, &.{"TextPresenter"}, true, false);
+    pub const text_presenter_text_wrapping = Property(TextWrapping, .enumeration, 926, &.{"TextPresenter"}, true, false);
     /// TextStyleOverrides. Defines the `TextStyleOverrides` property. Control templates bind this
     /// to the presenter's property, just like `Text` and `TextWrapping`.
-    pub const text_style_overrides = Property([]const u8, .text, 941, &.{"TextBox", "TextPresenter"}, false, false);
+    pub const text_style_overrides = Property([]const u8, .text, 930, &.{"TextBox", "TextPresenter"}, false, false);
     /// TextWrapping. Defines the `TextWrapping` property.
-    pub const text_wrapping = Property(TextWrapping, .enumeration, 943, &.{"ContentPresenter", "RichEditBox", "RichTextBlock"}, false, false);
+    pub const text_wrapping = Property(TextWrapping, .enumeration, 932, &.{"ContentPresenter", "RichEditBox", "RichTextBlock"}, false, false);
     /// Theme. Defines the `Theme` property.
-    pub const theme = Property(Object, .object, 944, &.{"StyledElement"}, false, false);
+    pub const theme = Property(Object, .object, 933, &.{"StyledElement"}, false, false);
     /// Thickness.
-    pub const thickness = Property(f64, .number, 945, &.{"Pen"}, false, false);
+    pub const thickness = Property(f64, .number, 934, &.{"Pen"}, false, false);
     /// Threshold. Defines the `Threshold` property.
-    pub const threshold = Property(f64, .number, 946, &.{"SwipeGestureRecognizer"}, false, false);
+    pub const threshold = Property(f64, .number, 935, &.{"SwipeGestureRecognizer"}, false, false);
     /// Thumb. Defines the `Thumb` property.
-    pub const thumb = Property(Object, .object, 947, &.{"Track"}, false, false);
+    pub const thumb = Property(Object, .object, 936, &.{"Track"}, false, false);
     /// TickFrequency. Defines the `TickFrequency` property.
-    pub const tick_frequency = Property(f64, .number, 949, &.{"Slider", "TickBar"}, false, false);
+    pub const tick_frequency = Property(f64, .number, 938, &.{"Slider", "TickBar"}, false, false);
     /// TickPlacement. Defines the `TickPlacement` property.
-    pub const tick_placement = Property(TickPlacement, .enumeration, 950, &.{"Slider"}, false, false);
+    pub const tick_placement = Property(TickPlacement, .enumeration, 939, &.{"Slider"}, false, false);
     /// Ticks. Defines the `Ticks` property.
-    pub const ticks = Property([]const u8, .text, 951, &.{"Slider", "TickBar"}, false, false);
+    pub const ticks = Property([]const u8, .text, 940, &.{"Slider", "TickBar"}, false, false);
     /// TileMode.
-    pub const tile_mode = Property(TileMode, .enumeration, 952, &.{"TileBrush"}, false, false);
+    pub const tile_mode = Property(TileMode, .enumeration, 941, &.{"TileBrush"}, false, false);
     /// Time. Defines the `Time` property.
-    pub const time = Property([]const u8, .text, 953, &.{"TimePickerPresenter"}, false, false);
+    pub const time = Property([]const u8, .text, 942, &.{"TimePickerPresenter"}, false, false);
     /// TintColor. `TintColor` (default `#CCFFFFFF`).
-    pub const tint_color = Property([]const u8, .text, 954, &.{"AcrylicBrush", "ExperimentalAcrylicMaterial"}, false, false);
+    pub const tint_color = Property([]const u8, .text, 943, &.{"AcrylicBrush", "ExperimentalAcrylicMaterial"}, false, false);
     /// TintLuminosityOpacity. `TintLuminosityOpacity` (default none), coerced to 0..1.
-    pub const tint_luminosity_opacity = Property(f64, .number, 955, &.{"AcrylicBrush"}, false, false);
+    pub const tint_luminosity_opacity = Property(f64, .number, 944, &.{"AcrylicBrush"}, false, false);
     /// TintOpacity. `TintOpacity` (default 1), coerced to 0..1.
-    pub const tint_opacity = Property(f64, .number, 956, &.{"AcrylicBrush", "ExperimentalAcrylicMaterial"}, false, false);
+    pub const tint_opacity = Property(f64, .number, 945, &.{"AcrylicBrush", "ExperimentalAcrylicMaterial"}, false, false);
     /// TintTransitionDuration. `TintTransitionDuration` (default 500 ms): how long a change of the
     /// tint or of the fallback colour animates.
-    pub const tint_transition_duration = Property([]const u8, .text, 957, &.{"AcrylicBrush"}, false, false);
+    pub const tint_transition_duration = Property([]const u8, .text, 946, &.{"AcrylicBrush"}, false, false);
     /// Title. Defines the `Title` property: the title of the message.
-    pub const title = Property([]const u8, .text, 958, &.{"InfoBar", "TitleBar", "Window", "WindowDrawnDecorations"}, false, false);
+    pub const title = Property([]const u8, .text, 947, &.{"InfoBar", "TitleBar", "Window", "WindowDrawnDecorations"}, false, false);
     /// Title. Defines the `Title` property.
-    pub const title_text = Property([]const u8, .text, 958, &.{"ContentDialog", "Pivot"}, false, false);
-    pub const title_text_object = Property(Object, .object, 958, &.{"ContentDialog", "Pivot"}, false, false);
+    pub const title_text = Property([]const u8, .text, 947, &.{"ContentDialog", "Pivot"}, false, false);
+    pub const title_text_object = Property(Object, .object, 947, &.{"ContentDialog", "Pivot"}, false, false);
     /// TitleBar.IsDragRegion. Defines the `IsDragRegion` attached property of an element of the
     /// content: `Some(true)` drags the window (and, on a control, its whole area), `Some(false)`
     /// takes the input, and `None` (the default) leaves it to the bar, which makes the enabled
     /// controls take the input.
-    pub const title_bar_is_drag_region = Property(bool, .boolean, 959, &.{"TitleBar"}, true, false);
+    pub const title_bar_is_drag_region = Property(bool, .boolean, 948, &.{"TitleBar"}, true, false);
     /// TitleBarHeight. Defines the `TitleBarHeight` property.
-    pub const title_bar_height = Property(f64, .number, 960, &.{"WindowDrawnDecorations"}, false, true);
+    pub const title_bar_height = Property(f64, .number, 949, &.{"WindowDrawnDecorations"}, false, true);
     /// To. Defines the `To` property: the end value. Default `None`.
-    pub const to = Property([]const u8, .text, 962, &.{"ColorAnimation", "PointAnimation"}, false, false);
+    pub const to = Property([]const u8, .text, 951, &.{"ColorAnimation", "PointAnimation"}, false, false);
     /// To. Defines the `To` property: the end value. Default `None`.
-    pub const to_number = Property(f64, .number, 962, &.{"DoubleAnimation"}, false, false);
+    pub const to_number = Property(f64, .number, 951, &.{"DoubleAnimation"}, false, false);
     /// ToggleType. Defines the `ToggleType` property.
-    pub const toggle_type = Property(MenuItemToggleType, .enumeration, 963, &.{"MenuItem", "NativeMenuItem"}, false, false);
+    pub const toggle_type = Property(MenuItemToggleType, .enumeration, 952, &.{"MenuItem", "NativeMenuItem"}, false, false);
     /// ToolTip. Defines the `ToolTip` property.
-    pub const tool_tip = Property([]const u8, .text, 964, &.{"NativeMenuItem"}, false, false);
+    pub const tool_tip = Property([]const u8, .text, 953, &.{"NativeMenuItem"}, false, false);
     /// ToolTip.BetweenShowDelay. Defines the `ToolTip.BetweenShowDelay` property.
-    pub const tool_tip_between_show_delay = Property(i64, .integer, 965, &.{"ToolTip"}, true, false);
+    pub const tool_tip_between_show_delay = Property(i64, .integer, 954, &.{"ToolTip"}, true, false);
     /// ToolTip.CustomPopupPlacementCallback. Defines the `ToolTip.CustomPopupPlacementCallback`
     /// property; see [`Popup::custom_popup_placement_callback_property`].
-    pub const tool_tip_custom_popup_placement_callback = Property([]const u8, .text, 966, &.{"ToolTip"}, true, false);
+    pub const tool_tip_custom_popup_placement_callback = Property([]const u8, .text, 955, &.{"ToolTip"}, true, false);
     /// ToolTip.HorizontalOffset. Defines the `ToolTip.HorizontalOffset` property.
-    pub const tool_tip_horizontal_offset = Property(f64, .number, 967, &.{"ToolTip"}, true, false);
+    pub const tool_tip_horizontal_offset = Property(f64, .number, 956, &.{"ToolTip"}, true, false);
     /// ToolTip.IsOpen. Defines the `ToolTip.IsOpen` attached property.
-    pub const tool_tip_is_open = Property(bool, .boolean, 968, &.{"ToolTip"}, true, false);
+    pub const tool_tip_is_open = Property(bool, .boolean, 957, &.{"ToolTip"}, true, false);
     /// ToolTip.Placement. Defines the `ToolTip.Placement` property.
-    pub const tool_tip_placement = Property(PlacementMode, .enumeration, 969, &.{"ToolTip"}, true, false);
+    pub const tool_tip_placement = Property(PlacementMode, .enumeration, 958, &.{"ToolTip"}, true, false);
     /// ToolTip.ServiceEnabled. Defines the `ToolTip.ServiceEnabled` property.
-    pub const tool_tip_service_enabled = Property(bool, .boolean, 970, &.{"ToolTip"}, true, false);
+    pub const tool_tip_service_enabled = Property(bool, .boolean, 959, &.{"ToolTip"}, true, false);
     /// ToolTip.ShouldUseOverlayLayer. Defines the `ToolTip.ShouldUseOverlayLayer` property; see
     /// [`Popup::should_use_overlay_layer`].
-    pub const tool_tip_should_use_overlay_layer = Property(bool, .boolean, 971, &.{"ToolTip"}, true, false);
+    pub const tool_tip_should_use_overlay_layer = Property(bool, .boolean, 960, &.{"ToolTip"}, true, false);
     /// ToolTip.ShowDelay. Defines the `ToolTip.ShowDelay` property.
-    pub const tool_tip_show_delay = Property(i64, .integer, 972, &.{"ToolTip"}, true, false);
+    pub const tool_tip_show_delay = Property(i64, .integer, 961, &.{"ToolTip"}, true, false);
     /// ToolTip.ShowOnDisabled. Defines the `ToolTip.ShowOnDisabled` property.
-    pub const tool_tip_show_on_disabled = Property(bool, .boolean, 973, &.{"ToolTip"}, true, false);
+    pub const tool_tip_show_on_disabled = Property(bool, .boolean, 962, &.{"ToolTip"}, true, false);
     /// ToolTip.Tip. Defines the `ToolTip.Tip` attached property.
-    pub const tool_tip_tip = Property([]const u8, .text, 974, &.{"ToolTip"}, true, false);
-    pub const tool_tip_tip_object = Property(Object, .object, 974, &.{"ToolTip"}, true, false);
+    pub const tool_tip_tip = Property([]const u8, .text, 963, &.{"ToolTip"}, true, false);
+    pub const tool_tip_tip_object = Property(Object, .object, 963, &.{"ToolTip"}, true, false);
     /// ToolTip.ToolTip. Stores the current [`ToolTip`] instance in the control (internal upstream).
-    pub const tool_tip_tool_tip = Property(Object, .object, 975, &.{"ToolTip"}, true, false);
+    pub const tool_tip_tool_tip = Property(Object, .object, 964, &.{"ToolTip"}, true, false);
     /// ToolTip.VerticalOffset. Defines the `ToolTip.VerticalOffset` property.
-    pub const tool_tip_vertical_offset = Property(f64, .number, 976, &.{"ToolTip"}, true, false);
+    pub const tool_tip_vertical_offset = Property(f64, .number, 965, &.{"ToolTip"}, true, false);
     /// ToolTipText. Defines the `ToolTipText` property.
-    pub const tool_tip_text = Property([]const u8, .text, 977, &.{"TrayIcon"}, false, false);
+    pub const tool_tip_text = Property([]const u8, .text, 966, &.{"TrayIcon"}, false, false);
     /// TopCommandBar. Defines the `TopCommandBar` property.
-    pub const top_command_bar = Property([]const u8, .text, 978, &.{"ContentPage"}, false, false);
-    pub const top_command_bar_object = Property(Object, .object, 978, &.{"ContentPage"}, false, false);
+    pub const top_command_bar = Property([]const u8, .text, 967, &.{"ContentPage"}, false, false);
+    pub const top_command_bar_object = Property(Object, .object, 967, &.{"ContentPage"}, false, false);
     /// TopItems. Defines the `TopItems` property: the items revealed by swiping down.
-    pub const top_items = Property(Object, .object, 979, &.{"SwipeControl"}, false, false);
+    pub const top_items = Property(Object, .object, 968, &.{"SwipeControl"}, false, false);
     /// TopLevel.AutoSafeAreaPadding. Defines the AutoSafeAreaPadding attached property.
-    pub const top_level_auto_safe_area_padding = Property(bool, .boolean, 980, &.{"TopLevel"}, true, false);
+    pub const top_level_auto_safe_area_padding = Property(bool, .boolean, 969, &.{"TopLevel"}, true, false);
     /// TopLevel.SystemBarColor. Defines the SystemBarColor attached property.
-    pub const top_level_system_bar_color = Property(Object, .object, 981, &.{"TopLevel"}, true, false);
+    pub const top_level_system_bar_color = Property(Object, .object, 970, &.{"TopLevel"}, true, false);
     /// TopPadding. Defines the `TopPadding` property: the height above the pane and the content
     /// (the title bar of WinUI's window when the content extends into it; 0 in FerroUI).
-    pub const top_padding = Property(f64, .number, 982, &.{"NavigationViewTemplateSettings"}, false, false);
+    pub const top_padding = Property(f64, .number, 971, &.{"NavigationViewTemplateSettings"}, false, false);
     /// TopPaneVisibility. Defines the `TopPaneVisibility` property: whether the top pane is shown.
-    pub const top_pane_visibility = Property(bool, .boolean, 983, &.{"NavigationViewTemplateSettings"}, false, false);
+    pub const top_pane_visibility = Property(bool, .boolean, 972, &.{"NavigationViewTemplateSettings"}, false, false);
     /// Topmost. Defines the `Topmost` property.
-    pub const topmost = Property(bool, .boolean, 984, &.{"Popup", "WindowBase"}, false, false);
+    pub const topmost = Property(bool, .boolean, 973, &.{"Popup", "WindowBase"}, false, false);
     /// Transform.
-    pub const transform = Property([]const u8, .text, 985, &.{"Brush"}, false, false);
+    pub const transform = Property([]const u8, .text, 974, &.{"Brush"}, false, false);
     /// Transform. Defines the `Transform` property.
-    pub const transform_object = Property(Object, .object, 985, &.{"DrawingGroup", "Geometry", "OverlayPopupHost", "PopupRoot"}, false, false);
+    pub const transform_object = Property(Object, .object, 974, &.{"DrawingGroup", "Geometry", "OverlayPopupHost", "PopupRoot"}, false, false);
     /// TransformOrigin.
-    pub const transform_origin = Property([]const u8, .text, 986, &.{"Brush"}, false, false);
+    pub const transform_origin = Property([]const u8, .text, 975, &.{"Brush"}, false, false);
     /// Transitions. Defines the `Transitions` property.
-    pub const transitions = Property([]const u8, .text, 987, &.{"Animatable"}, false, false);
+    pub const transitions = Property([]const u8, .text, 976, &.{"Animatable"}, false, false);
     /// TransparencyBackgroundFallback. Defines the `TransparencyBackgroundFallback` property.
-    pub const transparency_background_fallback = Property([]const u8, .text, 989, &.{"TopLevel"}, false, false);
+    pub const transparency_background_fallback = Property([]const u8, .text, 978, &.{"TopLevel"}, false, false);
     /// TransparencyLevelHint. Defines the `TransparencyLevelHint` property.
-    pub const transparency_level_hint = Property([]const u8, .text, 990, &.{"TopLevel"}, false, false);
+    pub const transparency_level_hint = Property([]const u8, .text, 979, &.{"TopLevel"}, false, false);
     /// UnderlineState.
-    pub const underline_state = Property(bool, .boolean, 1035, &.{"RichEditBox"}, false, true);
+    pub const underline_state = Property(bool, .boolean, 1024, &.{"RichEditBox"}, false, true);
     /// UnderlineStyle.
-    pub const underline_style = Property(UnderlineStyle, .enumeration, 1036, &.{"Hyperlink"}, false, false);
+    pub const underline_style = Property(UnderlineStyle, .enumeration, 1025, &.{"Hyperlink"}, false, false);
     /// UndoLimit.
-    pub const undo_limit = Property(i64, .integer, 1037, &.{"RichEditBox", "TextBox"}, false, false);
+    pub const undo_limit = Property(i64, .integer, 1026, &.{"RichEditBox", "TextBox"}, false, false);
     /// UnsetGlyph.
-    pub const unset_glyph = Property([]const u8, .text, 1038, &.{"RatingItemFontInfo"}, false, false);
+    pub const unset_glyph = Property([]const u8, .text, 1027, &.{"RatingItemFontInfo"}, false, false);
     /// UnsetImage.
-    pub const unset_image = Property([]const u8, .text, 1039, &.{"RatingItemImageInfo"}, false, false);
+    pub const unset_image = Property([]const u8, .text, 1028, &.{"RatingItemImageInfo"}, false, false);
     /// UpdateTextOnSelect. Defines the `UpdateTextOnSelect` property: whether choosing a suggestion
     /// puts its text in the box. `true` by default.
-    pub const update_text_on_select = Property(bool, .boolean, 1040, &.{"AutoSuggestBox"}, false, false);
+    pub const update_text_on_select = Property(bool, .boolean, 1029, &.{"AutoSuggestBox"}, false, false);
     /// UseFloatingPlaceholder. Defines the `UseFloatingPlaceholder` property.
-    pub const use_floating_placeholder = Property(bool, .boolean, 1041, &.{"CalendarDatePicker", "TextBox"}, false, false);
+    pub const use_floating_placeholder = Property(bool, .boolean, 1030, &.{"CalendarDatePicker", "TextBox"}, false, false);
     /// UseLayoutRounding. Defines the `UseLayoutRounding` property.
-    pub const use_layout_rounding = Property(bool, .boolean, 1042, &.{"Layoutable"}, false, false);
+    pub const use_layout_rounding = Property(bool, .boolean, 1031, &.{"Layoutable"}, false, false);
     /// UseLightDismissOverlayMode. Defines the `UseLightDismissOverlayMode` property.
-    pub const use_light_dismiss_overlay_mode = Property(bool, .boolean, 1043, &.{"SplitView"}, false, false);
+    pub const use_light_dismiss_overlay_mode = Property(bool, .boolean, 1032, &.{"SplitView"}, false, false);
     /// UseRenderTransform. Defines the `UseRenderTransform` property.
-    pub const use_render_transform = Property(bool, .boolean, 1044, &.{"LayoutTransformControl"}, false, false);
+    pub const use_render_transform = Property(bool, .boolean, 1033, &.{"LayoutTransformControl"}, false, false);
     /// UseSeconds. Defines the `UseSeconds` property.
-    pub const use_seconds = Property(bool, .boolean, 1045, &.{"TimePicker", "TimePickerPresenter"}, false, false);
+    pub const use_seconds = Property(bool, .boolean, 1034, &.{"TimePicker", "TimePickerPresenter"}, false, false);
     /// UseWinUiMeasureRounding. Defines the inherited `UseWinUiMeasureRounding` property. When
     /// layout rounding is enabled, this uses WinUI's physical-pixel rounding for layout sizes,
     /// offsets and border insets.
-    pub const use_win_ui_measure_rounding = Property(bool, .boolean, 1046, &.{"Layoutable"}, false, false);
+    pub const use_win_ui_measure_rounding = Property(bool, .boolean, 1035, &.{"Layoutable"}, false, false);
     /// ValidSpinDirection. Defines the `ValidSpinDirection` property.
-    pub const valid_spin_direction = Property([]const u8, .text, 1047, &.{"Spinner"}, false, false);
+    pub const valid_spin_direction = Property([]const u8, .text, 1036, &.{"Spinner"}, false, false);
     /// ValidationMode. Defines the `ValidationMode` property. `InvalidInputOverwritten` by default.
-    pub const validation_mode = Property(NumberBoxValidationMode, .enumeration, 1048, &.{"NumberBox"}, false, false);
+    pub const validation_mode = Property(NumberBoxValidationMode, .enumeration, 1037, &.{"NumberBox"}, false, false);
     /// Value. Defines the `Value` property: the value of the key frame.
-    pub const value = Property(f64, .number, 1049, &.{"DoubleKeyFrame", "NumberBox", "ProgressRing", "RangeBase", "RatingControl", "Track"}, false, false);
+    pub const value = Property(f64, .number, 1038, &.{"DoubleKeyFrame", "NumberBox", "ProgressRing", "RangeBase", "RatingControl", "Track"}, false, false);
     /// Value. Defines the `Value` property: the value of the key frame.
-    pub const value_text = Property([]const u8, .text, 1049, &.{"ColorKeyFrame", "NumericUpDown", "PointKeyFrame"}, false, false);
+    pub const value_text = Property([]const u8, .text, 1038, &.{"ColorKeyFrame", "NumericUpDown", "PointKeyFrame"}, false, false);
     /// Value. Defines the `Value` property: the number the badge shows when it is 0 or more; -1
     /// (the default) shows the icon or the dot. A value below -1 is coerced to -1.
-    pub const value_integer = Property(i64, .integer, 1049, &.{"InfoBadge"}, false, false);
+    pub const value_integer = Property(i64, .integer, 1038, &.{"InfoBadge"}, false, false);
     /// ValueMemberBinding.
-    pub const value_member_binding = Property([]const u8, .text, 1050, &.{"AutoCompleteBox"}, false, false);
+    pub const value_member_binding = Property([]const u8, .text, 1039, &.{"AutoCompleteBox"}, false, false);
     /// VerticalAlignment. Defines the `VerticalAlignment` property.
-    pub const vertical_alignment = Property(VerticalAlignment, .enumeration, 1051, &.{"Layoutable"}, false, false);
-    /// VerticalAnchorRatio. Defines the `VerticalAnchorRatio` property (default 0).
-    pub const vertical_anchor_ratio = Property(f64, .number, 1052, &.{"ScrollPresenter", "ScrollView"}, false, false);
+    pub const vertical_alignment = Property(VerticalAlignment, .enumeration, 1040, &.{"Layoutable"}, false, false);
     /// VerticalContentAlignment. Defines the `VerticalContentAlignment` property.
-    pub const vertical_content_alignment = Property(VerticalAlignment, .enumeration, 1053, &.{"CalendarDatePicker", "ComboBox", "ContentControl", "ContentPage", "ContentPresenter", "DatePicker", "DrawerPage", "NumericUpDown", "TabControl", "TextBox", "TimePicker"}, false, false);
+    pub const vertical_content_alignment = Property(VerticalAlignment, .enumeration, 1041, &.{"CalendarDatePicker", "ComboBox", "ContentControl", "ContentPage", "ContentPresenter", "DatePicker", "DrawerPage", "NumericUpDown", "TabControl", "TextBox", "TimePicker"}, false, false);
     /// VerticalOffset. Defines the `VerticalOffset` property.
-    pub const vertical_offset = Property(f64, .number, 1054, &.{"ContextMenu", "Popup", "PopupFlyoutBase"}, false, false);
+    pub const vertical_offset = Property(f64, .number, 1042, &.{"ContextMenu", "Popup", "PopupFlyoutBase"}, false, false);
     /// VerticalOrientationPadding. Defines the `VerticalOrientationPadding` property.
-    pub const vertical_orientation_padding = Property([]const u8, .text, 1055, &.{"InfoBarPanel"}, false, false);
-    /// VerticalScrollBarVisibility. Defines the `VerticalScrollBarVisibility` property (default
-    /// `Auto`).
-    pub const vertical_scroll_bar_visibility = Property(ScrollingScrollBarVisibility, .enumeration, 1056, &.{"ScrollView"}, false, false);
-    /// VerticalScrollChainMode. Defines the `VerticalScrollChainMode` property (default `Auto`).
-    pub const vertical_scroll_chain_mode = Property(ScrollingChainMode, .enumeration, 1057, &.{"ScrollPresenter", "ScrollView"}, false, false);
-    /// VerticalScrollMode. Defines the `VerticalScrollMode` property (default `Auto`).
-    pub const vertical_scroll_mode = Property(ScrollingScrollMode, .enumeration, 1058, &.{"ScrollPresenter", "ScrollView"}, false, false);
-    /// VerticalScrollRailMode. Defines the `VerticalScrollRailMode` property (default `Enabled`).
-    pub const vertical_scroll_rail_mode = Property(ScrollingRailMode, .enumeration, 1059, &.{"ScrollPresenter", "ScrollView"}, false, false);
+    pub const vertical_orientation_padding = Property([]const u8, .text, 1043, &.{"InfoBarPanel"}, false, false);
     /// VerticalSpacing. Defines the `VerticalSpacing` property.
-    pub const vertical_spacing = Property(f64, .number, 1060, &.{"DockPanel"}, false, false);
+    pub const vertical_spacing = Property(f64, .number, 1044, &.{"DockPanel"}, false, false);
     /// Viewbox. Defines the `Viewbox` property.
-    pub const viewbox = Property([]const u8, .text, 1061, &.{"DrawingImage"}, false, false);
+    pub const viewbox = Property([]const u8, .text, 1045, &.{"DrawingImage"}, false, false);
     /// Viewport. Defines the `Viewport` property.
-    pub const viewport = Property([]const u8, .text, 1062, &.{"ScrollContentPresenter", "ScrollGestureRecognizer", "ScrollViewer"}, false, false);
+    pub const viewport = Property([]const u8, .text, 1046, &.{"ScrollContentPresenter", "ScrollGestureRecognizer", "ScrollViewer"}, false, false);
     /// ViewportFraction. Defines the `ViewportFraction` property.
-    pub const viewport_fraction = Property(f64, .number, 1063, &.{"Carousel"}, false, false);
+    pub const viewport_fraction = Property(f64, .number, 1047, &.{"Carousel"}, false, false);
     /// ViewportSize. Defines the `ViewportSize` property.
-    pub const viewport_size = Property(f64, .number, 1064, &.{"ScrollBar", "Track"}, false, false);
+    pub const viewport_size = Property(f64, .number, 1048, &.{"ScrollBar", "Track"}, false, false);
     /// Visibility. Defines the `Visibility` property.
-    pub const visibility = Property(ScrollBarVisibility, .enumeration, 1065, &.{"ScrollBar"}, false, false);
+    pub const visibility = Property(ScrollBarVisibility, .enumeration, 1049, &.{"ScrollBar"}, false, false);
     /// Visual.
-    pub const visual = Property(Object, .object, 1066, &.{"VisualBrush"}, false, false);
+    pub const visual = Property(Object, .object, 1050, &.{"VisualBrush"}, false, false);
     /// Visual.FlowDirection. Defines the `FlowDirection` attached property.
-    pub const visual_flow_direction = Property(FlowDirection, .enumeration, 1067, &.{"Visual"}, true, false);
+    pub const visual_flow_direction = Property(FlowDirection, .enumeration, 1051, &.{"Visual"}, true, false);
     /// VisualParent. Defines the `VisualParent` property.
-    pub const visual_parent = Property(Object, .object, 1068, &.{"Visual"}, false, true);
+    pub const visual_parent = Property(Object, .object, 1052, &.{"Visual"}, false, true);
     /// VisualStateManager.CustomVisualStateManager. Defines the attached `CustomVisualStateManager`
     /// property: the manager that changes the states of the groups of the element it is set on.
-    pub const visual_state_manager_custom_visual_state_manager = Property(Object, .object, 1069, &.{"VisualStateManager"}, true, false);
+    pub const visual_state_manager_custom_visual_state_manager = Property(Object, .object, 1053, &.{"VisualStateManager"}, true, false);
     /// VisualStateManager.VisualStateGroups. Defines the attached `VisualStateGroups` property: the
     /// groups of visual states of an element.
     /// [`get_visual_state_groups`](VisualStateManager::get_visual_state_groups) creates the
     /// collection when the element has none, which is what markup's property element syntax
     /// (`<VisualStateManager.VisualStateGroups>`) adds the groups to.
-    pub const visual_state_manager_visual_state_groups = Property([]const u8, .text, 1070, &.{"VisualStateManager"}, true, false);
+    pub const visual_state_manager_visual_state_groups = Property([]const u8, .text, 1054, &.{"VisualStateManager"}, true, false);
     /// Visualizer. Defines the `Visualizer` property.
-    pub const visualizer = Property(Object, .object, 1071, &.{"RefreshContainer"}, false, false);
+    pub const visualizer = Property(Object, .object, 1055, &.{"RefreshContainer"}, false, false);
     /// WeekNumberRule. Defines the `WeekNumberRule` property.
-    pub const week_number_rule = Property(CalendarWeekRule, .enumeration, 1073, &.{"Calendar", "CalendarDatePicker"}, false, false);
+    pub const week_number_rule = Property(CalendarWeekRule, .enumeration, 1057, &.{"Calendar", "CalendarDatePicker"}, false, false);
     /// Width. Defines the `Width` property.
-    pub const width = Property(f64, .number, 1074, &.{"Layoutable"}, false, false);
+    pub const width = Property(f64, .number, 1058, &.{"Layoutable"}, false, false);
     /// Width. Defines the `Width` property.
-    pub const width_text = Property([]const u8, .text, 1074, &.{"ColumnDefinition", "TableViewColumn"}, false, false);
+    pub const width_text = Property([]const u8, .text, 1058, &.{"ColumnDefinition", "TableViewColumn"}, false, false);
     /// WindowDecorationMargin. Defines the `WindowDecorationMargin` property.
-    pub const window_decoration_margin = Property([]const u8, .text, 1077, &.{"Window"}, false, true);
+    pub const window_decoration_margin = Property([]const u8, .text, 1061, &.{"Window"}, false, true);
     /// WindowDecorations. Defines the `WindowDecorations` property.
-    pub const window_decorations = Property(WindowDecorations, .enumeration, 1079, &.{"Window"}, false, false);
+    pub const window_decorations = Property(WindowDecorations, .enumeration, 1063, &.{"Window"}, false, false);
     /// WindowDecorationsTheme. Defines the `WindowDecorationsTheme` property.
-    pub const window_decorations_theme = Property(Object, .object, 1080, &.{"Window"}, false, false);
+    pub const window_decorations_theme = Property(Object, .object, 1064, &.{"Window"}, false, false);
     /// WindowDrawnDecorations.TitleBarDecorations. Defines the `TitleBarDecorations` attached
     /// property.
-    pub const window_drawn_decorations_title_bar_decorations = Property([]const u8, .text, 1081, &.{"WindowDrawnDecorations"}, true, false);
+    pub const window_drawn_decorations_title_bar_decorations = Property([]const u8, .text, 1065, &.{"WindowDrawnDecorations"}, true, false);
     /// WindowManagerAddShadowHint. Defines the `WindowManagerAddShadowHint` property.
-    pub const window_manager_add_shadow_hint = Property(bool, .boolean, 1082, &.{"ContextMenu", "Popup", "PopupRoot"}, false, false);
+    pub const window_manager_add_shadow_hint = Property(bool, .boolean, 1066, &.{"ContextMenu", "Popup", "PopupRoot"}, false, false);
     /// WindowStartupLocation. Defines the `WindowStartupLocation` property.
-    pub const window_startup_location = Property(WindowStartupLocation, .enumeration, 1083, &.{"Window"}, false, false);
+    pub const window_startup_location = Property(WindowStartupLocation, .enumeration, 1067, &.{"Window"}, false, false);
     /// WindowState. Represents the currently effective window state (normal, minimized, maximized).
-    pub const window_state = Property(WindowState, .enumeration, 1084, &.{"Window"}, false, false);
+    pub const window_state = Property(WindowState, .enumeration, 1068, &.{"Window"}, false, false);
     /// Wrap. Defines the `Wrap` property.
-    pub const wrap = Property(FlexWrap, .enumeration, 1085, &.{"FlexPanel"}, false, false);
+    pub const wrap = Property(FlexWrap, .enumeration, 1069, &.{"FlexPanel"}, false, false);
     /// WrapMode. Defines the `WrapMode` property.
-    pub const wrap_mode = Property(PipsPagerWrapMode, .enumeration, 1086, &.{"PipsPager"}, false, false);
+    pub const wrap_mode = Property(PipsPagerWrapMode, .enumeration, 1070, &.{"PipsPager"}, false, false);
     /// WrapSelection. Defines the `WrapSelection` property.
-    pub const wrap_selection = Property(bool, .boolean, 1087, &.{"SelectingItemsControl"}, false, false);
+    pub const wrap_selection = Property(bool, .boolean, 1071, &.{"SelectingItemsControl"}, false, false);
     /// X.
-    pub const x = Property(f64, .number, 1088, &.{"TranslateTransform"}, false, false);
+    pub const x = Property(f64, .number, 1072, &.{"TranslateTransform"}, false, false);
     /// XamlAmbientLight.IsTarget. `IsTarget` (attached): the ambient lights light the element or
     /// brush it is set on.
-    pub const xaml_ambient_light_is_target = Property(bool, .boolean, 1092, &.{"XamlAmbientLight"}, true, false);
+    pub const xaml_ambient_light_is_target = Property(bool, .boolean, 1076, &.{"XamlAmbientLight"}, true, false);
     /// Y.
-    pub const y = Property(f64, .number, 1094, &.{"TranslateTransform"}, false, false);
+    pub const y = Property(f64, .number, 1078, &.{"TranslateTransform"}, false, false);
     /// YearFormat. Defines the `YearFormat` property.
-    pub const year_format = Property([]const u8, .text, 1095, &.{"DatePicker", "DatePickerPresenter"}, false, false);
+    pub const year_format = Property([]const u8, .text, 1079, &.{"DatePicker", "DatePickerPresenter"}, false, false);
     /// YearVisible. Defines the `YearVisible` property.
-    pub const year_visible = Property(bool, .boolean, 1096, &.{"DatePicker", "DatePickerPresenter"}, false, false);
+    pub const year_visible = Property(bool, .boolean, 1080, &.{"DatePicker", "DatePickerPresenter"}, false, false);
     /// ZIndex. Defines the `ZIndex` property.
-    pub const z_index = Property(i64, .integer, 1097, &.{"Visual"}, false, false);
-    /// ZoomChainMode. Defines the `ZoomChainMode` property (default `Auto`).
-    pub const zoom_chain_mode = Property(ScrollingChainMode, .enumeration, 1098, &.{"ScrollPresenter", "ScrollView"}, false, false);
+    pub const z_index = Property(i64, .integer, 1081, &.{"Visual"}, false, false);
     /// ZoomFactor. Defines the `ZoomFactor` property (WinUI, not upstream): the zoom of the
     /// content, changed with [`change_view`](ScrollViewer::change_view) or by the user.
-    pub const zoom_factor = Property(f64, .number, 1099, &.{"ScrollViewer"}, false, true);
-    /// ZoomMode. Defines the `ZoomMode` property (default `Disabled`).
-    pub const zoom_mode = Property(ScrollingZoomMode, .enumeration, 1100, &.{"ScrollPresenter", "ScrollView"}, false, false);
+    pub const zoom_factor = Property(f64, .number, 1082, &.{"ScrollViewer"}, false, true);
     /// ZoomMode. Defines the `ZoomMode` property (WinUI `ScrollViewer.ZoomMode`, not upstream):
     /// whether the user can zoom the content.
-    pub const zoom_mode_enum = Property(ZoomMode, .enumeration, 1100, &.{"ScrollViewer"}, false, false);
+    pub const zoom_mode = Property(ZoomMode, .enumeration, 1083, &.{"ScrollViewer"}, false, false);
 };
 
 /// The events of the selection, by name.
@@ -3963,12 +3870,12 @@ pub const Animatable = Class(.{ .name = "Animatable", .id = 7, .creatable = true
 /// Extends an [`Animatable`] with the following features: - An inherited `DataContext`. -
 /// Implements the logical tree. - A collection of class strings for custom styling. - Implements
 /// styling: tracks the frames applied by styles and themes.
-pub const StyledElement = Class(.{ .name = "StyledElement", .id = 401, .creatable = true, .chain = &.{"StyledElement", "Animatable"} });
+pub const StyledElement = Class(.{ .name = "StyledElement", .id = 399, .creatable = true, .chain = &.{"StyledElement", "Animatable"} });
 /// Base class for controls that provides rendering and related visual properties. The visual class
 /// represents elements that have a visual on-screen representation and stores all the information
 /// needed for a renderer to render the control. To traverse the visual tree, use the methods in the
 /// `visual_tree` module.
-pub const Visual = Class(.{ .name = "Visual", .id = 503, .creatable = true, .chain = &.{"Visual", "StyledElement", "Animatable"} });
+pub const Visual = Class(.{ .name = "Visual", .id = 501, .creatable = true, .chain = &.{"Visual", "StyledElement", "Animatable"} });
 /// Implements layout-related functionality for a control.
 pub const Layoutable = Class(.{ .name = "Layoutable", .id = 191, .creatable = true, .chain = &.{"Layoutable", "Visual", "StyledElement", "Animatable"} });
 /// Base class for objects that raise routed events.
@@ -3978,13 +3885,13 @@ pub const Interactive = Class(.{ .name = "Interactive", .id = 170, .creatable = 
 pub const InputElement = Class(.{ .name = "InputElement", .id = 166, .creatable = true, .chain = &.{"InputElement", "Interactive", "Layoutable", "Visual", "StyledElement", "Animatable"} });
 /// Base class for controls. The control class extends [`InputElement`] and adds the following
 /// features: - A `Tag` property to allow user-defined data to be attached to the control.
-pub const Control = Class(.{ .name = "Control", .id = 74, .creatable = true, .chain = &.{"Control", "InputElement", "Interactive", "Layoutable", "Visual", "StyledElement", "Animatable"} });
+pub const Control = Class(.{ .name = "Control", .id = 73, .creatable = true, .chain = &.{"Control", "InputElement", "Interactive", "Layoutable", "Visual", "StyledElement", "Animatable"} });
 /// A control that displays a block of text.
-pub const TextBlock = Class(.{ .name = "TextBlock", .id = 442, .creatable = true, .chain = &.{"TextBlock", "Control", "InputElement", "Interactive", "Layoutable", "Visual", "StyledElement", "Animatable"} });
+pub const TextBlock = Class(.{ .name = "TextBlock", .id = 440, .creatable = true, .chain = &.{"TextBlock", "Control", "InputElement", "Interactive", "Layoutable", "Visual", "StyledElement", "Animatable"} });
 /// A text block that displays a character prefixed with an underscore as an access key.
 pub const AccessText = Class(.{ .name = "AccessText", .id = 1, .creatable = true, .chain = &.{"AccessText", "TextBlock", "Control", "InputElement", "Interactive", "Layoutable", "Visual", "StyledElement", "Animatable"} });
 /// Describes how an area is painted. Abstract base class of the mutable brushes.
-pub const Brush = Class(.{ .name = "Brush", .id = 28, .creatable = false, .chain = &.{"Brush", "Animatable"} });
+pub const Brush = Class(.{ .name = "Brush", .id = 27, .creatable = false, .chain = &.{"Brush", "Animatable"} });
 /// A brush that paints an area with a composition brush (WinUI
 /// `Microsoft.UI.Xaml.Media.XamlCompositionBrushBase`). A subclass creates its
 /// [`composition_brush`](Self::composition_brush) when the brush is first used in a window that has
@@ -3993,7 +3900,7 @@ pub const Brush = Class(.{ .name = "Brush", .id = 28, .creatable = false, .chain
 /// fills, as the brushes of WinUI's composition are painted; where no composition brush is set, and
 /// where the brush is drawn without a compositor (an image of a visual drawn by the immediate
 /// renderer), the area is filled with [`fallback_color`](Self::fallback_color).
-pub const XamlCompositionBrushBase = Class(.{ .name = "XamlCompositionBrushBase", .id = 519, .creatable = false, .chain = &.{"XamlCompositionBrushBase", "Brush", "Animatable"} });
+pub const XamlCompositionBrushBase = Class(.{ .name = "XamlCompositionBrushBase", .id = 517, .creatable = false, .chain = &.{"XamlCompositionBrushBase", "Brush", "Animatable"} });
 /// A brush that paints the acrylic material of WinUI (WinUI
 /// `Microsoft.UI.Xaml.Media.AcrylicBrush`): what is behind the element, blurred, with its
 /// luminosity taken from a luminosity colour and its colour from the tint, and a little noise; or,
@@ -4019,7 +3926,7 @@ pub const AcrylicBrush = Class(.{ .name = "AcrylicBrush", .id = 2, .creatable = 
 /// triggers are active, a [`StateTrigger`] or a custom trigger wins over an [`AdaptiveTrigger`];
 /// among adaptive triggers the larger `MinWindowWidth` wins, then the larger `MinWindowHeight`;
 /// then the first in the order of the source.
-pub const StateTriggerBase = Class(.{ .name = "StateTriggerBase", .id = 395, .creatable = false, .chain = &.{"StateTriggerBase"} });
+pub const StateTriggerBase = Class(.{ .name = "StateTriggerBase", .id = 393, .creatable = false, .chain = &.{"StateTriggerBase"} });
 /// A trigger that is active while the window is at least `MinWindowWidth` wide and
 /// `MinWindowHeight` high (WinUI's `AdaptiveTrigger`). The size is the client size of the window
 /// (the presentation source) of the element whose states the trigger selects, not the size of that
@@ -4033,12 +3940,12 @@ pub const Panel = Class(.{ .name = "Panel", .id = 263, .creatable = true, .chain
 /// implementations, the canvas doesn't lay out its children in any particular layout. Instead, the
 /// positioning of each child control is defined by the `Canvas.Left`, `Canvas.Top`, `Canvas.Right`
 /// and `Canvas.Bottom` attached properties.
-pub const Canvas = Class(.{ .name = "Canvas", .id = 41, .creatable = true, .chain = &.{"Canvas", "Panel", "Control", "InputElement", "Interactive", "Layoutable", "Visual", "StyledElement", "Animatable"} });
+pub const Canvas = Class(.{ .name = "Canvas", .id = 40, .creatable = true, .chain = &.{"Canvas", "Panel", "Control", "InputElement", "Interactive", "Layoutable", "Visual", "StyledElement", "Animatable"} });
 /// Represents a surface for showing adorners. Adorners are always on top of the adorned element and
 /// are positioned to stay relative to the adorned element.
 pub const AdornerLayer = Class(.{ .name = "AdornerLayer", .id = 4, .creatable = false, .chain = &.{"AdornerLayer", "Canvas", "Panel", "Control", "InputElement", "Interactive", "Layoutable", "Visual", "StyledElement", "Animatable"} });
 /// A lookless control whose visual appearance is defined by its `Template`.
-pub const TemplatedControl = Class(.{ .name = "TemplatedControl", .id = 431, .creatable = true, .chain = &.{"TemplatedControl", "Control", "InputElement", "Interactive", "Layoutable", "Visual", "StyledElement", "Animatable"} });
+pub const TemplatedControl = Class(.{ .name = "TemplatedControl", .id = 429, .creatable = true, .chain = &.{"TemplatedControl", "Control", "InputElement", "Interactive", "Layoutable", "Visual", "StyledElement", "Animatable"} });
 /// Displays a collection of items.
 pub const ItemsControl = Class(.{ .name = "ItemsControl", .id = 177, .creatable = true, .chain = &.{"ItemsControl", "TemplatedControl", "Control", "InputElement", "Interactive", "Layoutable", "Visual", "StyledElement", "Animatable"} });
 /// An [`ItemsControl`] that maintains a selection. [`SelectingItemsControl`] provides a base class
@@ -4049,25 +3956,13 @@ pub const ItemsControl = Class(.{ .name = "ItemsControl", .id = 177, .creatable 
 /// [`SelectingItemsControl`] maintains a selection respecting the current `selection_mode` but it
 /// does not react to user input; this must be handled in a derived class. It does, however, respond
 /// to `is_selected_changed_event` events from items and updates the selection accordingly.
-pub const SelectingItemsControl = Class(.{ .name = "SelectingItemsControl", .id = 370, .creatable = true, .chain = &.{"SelectingItemsControl", "ItemsControl", "TemplatedControl", "Control", "InputElement", "Interactive", "Layoutable", "Visual", "StyledElement", "Animatable"} });
+pub const SelectingItemsControl = Class(.{ .name = "SelectingItemsControl", .id = 368, .creatable = true, .chain = &.{"SelectingItemsControl", "ItemsControl", "TemplatedControl", "Control", "InputElement", "Interactive", "Layoutable", "Visual", "StyledElement", "Animatable"} });
 pub const AlwaysSelectedTestSelectorDisablingFirstContainers = Class(.{ .name = "AlwaysSelectedTestSelectorDisablingFirstContainers", .id = 5, .creatable = false, .chain = &.{"AlwaysSelectedTestSelectorDisablingFirstContainers", "SelectingItemsControl", "ItemsControl", "TemplatedControl", "Control", "InputElement", "Interactive", "Layoutable", "Visual", "StyledElement", "Animatable"} });
 pub const AlwaysSelectedTestSelectorHidingFirstContainers = Class(.{ .name = "AlwaysSelectedTestSelectorHidingFirstContainers", .id = 6, .creatable = false, .chain = &.{"AlwaysSelectedTestSelectorHidingFirstContainers", "SelectingItemsControl", "ItemsControl", "TemplatedControl", "Control", "InputElement", "Interactive", "Layoutable", "Visual", "StyledElement", "Animatable"} });
 /// Tracks the progress of an animation.
 pub const Animation = Class(.{ .name = "Animation", .id = 8, .creatable = true, .chain = &.{"Animation"} });
 /// Defines a key frame that is used for an animator.
 pub const AnimatorKeyFrame = Class(.{ .name = "AnimatorKeyFrame", .id = 9, .creatable = false, .chain = &.{"AnimatorKeyFrame"} });
-/// A vertical scroll bar with labels (WinUI's `AnnotatedScrollBar`): a rail that shows the `Labels`
-/// at the offsets they mark, a thumb at the current offset, an increment and a decrement button,
-/// and a detail label under the pointer, whose content the
-/// [`detail_label_requested`](Self::detail_label_requested) handlers give. A press or a drag on the
-/// rail scrolls to the offset under the pointer, the buttons scroll by `SmallChange` (an eighth of
-/// the viewport when 0); [`scrolling`](Self::scrolling) handlers can cancel each request. The bar
-/// drives a scroll presenter through its [`scroll_controller`](Self::scroll_controller):
-/// `scroll_view.scroll_presenter().set_vertical_scroll_controller(Some(bar.scroll_controller()))`.
-/// The template is the control theme of the WinUI theme (`Controls/AnnotatedScrollBar.xaml`, from
-/// WinUI's `AnnotatedScrollBar.xaml`); the Fluent and Simple themes have none
-/// (docs/porting/winui-controls.md, section 5.1). Differences: section 10.13 of that document.
-pub const AnnotatedScrollBar = Class(.{ .name = "AnnotatedScrollBar", .id = 10, .creatable = true, .chain = &.{"AnnotatedScrollBar", "TemplatedControl", "Control", "InputElement", "Interactive", "Layoutable", "Visual", "StyledElement", "Animatable"} });
 /// Encapsulates a FerroUI application. The [`Application`] class encapsulates application-specific
 /// functionality, including: - A global set of [`data_templates`](Application::data_templates). - A
 /// global set of [`styles`](Application::styles). - An input manager. - Registers services needed
@@ -4078,28 +3973,28 @@ pub const AnnotatedScrollBar = Class(.{ .name = "AnnotatedScrollBar", .id = 10, 
 /// ApplicationImpl for App { fn initialize(this: &Self) { this.styles().add(theme()); } } impl
 /// NewApplication for App { fn new_application() -> Ref<Self> { instantiate(Self { base:
 /// Application::construct() }) } } ```
-pub const Application = Class(.{ .name = "Application", .id = 11, .creatable = true, .chain = &.{"Application"} });
+pub const Application = Class(.{ .name = "Application", .id = 10, .creatable = true, .chain = &.{"Application"} });
 /// Provides a base class for shape elements, such as `Ellipse`, `Polygon` and `Rectangle`.
-pub const Shape = Class(.{ .name = "Shape", .id = 378, .creatable = false, .chain = &.{"Shape", "Control", "InputElement", "Interactive", "Layoutable", "Visual", "StyledElement", "Animatable"} });
+pub const Shape = Class(.{ .name = "Shape", .id = 376, .creatable = false, .chain = &.{"Shape", "Control", "InputElement", "Interactive", "Layoutable", "Visual", "StyledElement", "Animatable"} });
 /// Represents a circular or elliptical arc (a segment of a curve).
-pub const Arc = Class(.{ .name = "Arc", .id = 12, .creatable = true, .chain = &.{"Arc", "Shape", "Control", "InputElement", "Interactive", "Layoutable", "Visual", "StyledElement", "Animatable"} });
+pub const Arc = Class(.{ .name = "Arc", .id = 11, .creatable = true, .chain = &.{"Arc", "Shape", "Control", "InputElement", "Interactive", "Layoutable", "Visual", "StyledElement", "Animatable"} });
 /// Represents a segment of a [`PathFigure`](crate::media::PathFigure).
 pub const PathSegment = Class(.{ .name = "PathSegment", .id = 270, .creatable = false, .chain = &.{"PathSegment"} });
 /// An elliptical arc segment of a path figure.
-pub const ArcSegment = Class(.{ .name = "ArcSegment", .id = 13, .creatable = true, .chain = &.{"ArcSegment", "PathSegment"} });
+pub const ArcSegment = Class(.{ .name = "ArcSegment", .id = 12, .creatable = true, .chain = &.{"ArcSegment", "PathSegment"} });
 /// Represents a control that provides a text box for user input and a drop-down that contains
 /// possible matches based on the input in the text box.
-pub const AutoCompleteBox = Class(.{ .name = "AutoCompleteBox", .id = 14, .creatable = true, .chain = &.{"AutoCompleteBox", "TemplatedControl", "Control", "InputElement", "Interactive", "Layoutable", "Visual", "StyledElement", "Animatable"} });
+pub const AutoCompleteBox = Class(.{ .name = "AutoCompleteBox", .id = 13, .creatable = true, .chain = &.{"AutoCompleteBox", "TemplatedControl", "Control", "InputElement", "Interactive", "Layoutable", "Visual", "StyledElement", "Animatable"} });
 /// Provides a base class that exposes an element to UI Automation. The members named `*_core` are
 /// the overridable ones; the members without the suffix are the public surface that automation
 /// clients call. The members the reference declares abstract panic in this class: a peer class
 /// overrides every one of them (deriving from `ControlAutomationPeer` does).
-pub const AutomationPeer = Class(.{ .name = "AutomationPeer", .id = 18, .creatable = false, .chain = &.{"AutomationPeer"} });
+pub const AutomationPeer = Class(.{ .name = "AutomationPeer", .id = 17, .creatable = false, .chain = &.{"AutomationPeer"} });
 /// An automation peer which represents a [`Control`]. The peer does not keep its control alive (the
 /// control owns the peer); see [`owner`](Self::owner).
-pub const ControlAutomationPeer = Class(.{ .name = "ControlAutomationPeer", .id = 75, .creatable = false, .chain = &.{"ControlAutomationPeer", "AutomationPeer"} });
+pub const ControlAutomationPeer = Class(.{ .name = "ControlAutomationPeer", .id = 74, .creatable = false, .chain = &.{"ControlAutomationPeer", "AutomationPeer"} });
 /// An automation peer which represents an [`AutoCompleteBox`].
-pub const AutoCompleteBoxAutomationPeer = Class(.{ .name = "AutoCompleteBoxAutomationPeer", .id = 15, .creatable = false, .chain = &.{"AutoCompleteBoxAutomationPeer", "ControlAutomationPeer", "AutomationPeer"} });
+pub const AutoCompleteBoxAutomationPeer = Class(.{ .name = "AutoCompleteBoxAutomationPeer", .id = 14, .creatable = false, .chain = &.{"AutoCompleteBoxAutomationPeer", "ControlAutomationPeer", "AutomationPeer"} });
 /// Represents an [`ItemsControl`] with a related header.
 pub const HeaderedItemsControl = Class(.{ .name = "HeaderedItemsControl", .id = 146, .creatable = true, .chain = &.{"HeaderedItemsControl", "ItemsControl", "TemplatedControl", "Control", "InputElement", "Interactive", "Layoutable", "Visual", "StyledElement", "Animatable"} });
 /// A text box with a list of suggestions the application supplies (WinUI's `AutoSuggestBox`). The
@@ -4116,64 +4011,64 @@ pub const HeaderedItemsControl = Class(.{ .name = "HeaderedItemsControl", .id = 
 /// `AutoMaximizeSuggestionArea`, `LightDismissOverlayMode`, `TextBoxStyle`, `HeaderPlacement`, the
 /// input validation of WinUI and the placement of the list above the box when there is no room
 /// below.
-pub const AutoSuggestBox = Class(.{ .name = "AutoSuggestBox", .id = 16, .creatable = true, .chain = &.{"AutoSuggestBox", "HeaderedItemsControl", "ItemsControl", "TemplatedControl", "Control", "InputElement", "Interactive", "Layoutable", "Visual", "StyledElement", "Animatable"} });
+pub const AutoSuggestBox = Class(.{ .name = "AutoSuggestBox", .id = 15, .creatable = true, .chain = &.{"AutoSuggestBox", "HeaderedItemsControl", "ItemsControl", "TemplatedControl", "Control", "InputElement", "Interactive", "Layoutable", "Visual", "StyledElement", "Animatable"} });
 /// An automation peer which represents an [`AutoSuggestBox`]: a group whose invoke pattern submits
 /// the query.
-pub const AutoSuggestBoxAutomationPeer = Class(.{ .name = "AutoSuggestBoxAutomationPeer", .id = 17, .creatable = false, .chain = &.{"AutoSuggestBoxAutomationPeer", "ControlAutomationPeer", "AutomationPeer"} });
+pub const AutoSuggestBoxAutomationPeer = Class(.{ .name = "AutoSuggestBoxAutomationPeer", .id = 16, .creatable = false, .chain = &.{"AutoSuggestBoxAutomationPeer", "ControlAutomationPeer", "AutomationPeer"} });
 /// The base class of WinUI's easing functions: a curve that maps the linear progress of an
 /// animation, with its [`easing_mode`](Self::easing_mode). An easing function of a storyboard
 /// animation; [`to_easing`](Self::to_easing) also gives it to the transitions and key frame
 /// animations of the framework.
 pub const EasingFunctionBase = Class(.{ .name = "EasingFunctionBase", .id = 109, .creatable = false, .chain = &.{"EasingFunctionBase"} });
 /// Pulls back before it moves (WinUI's `BackEase`).
-pub const BackEase = Class(.{ .name = "BackEase", .id = 19, .creatable = true, .chain = &.{"BackEase", "EasingFunctionBase"} });
+pub const BackEase = Class(.{ .name = "BackEase", .id = 18, .creatable = true, .chain = &.{"BackEase", "EasingFunctionBase"} });
 /// A cubic Bezier curve segment of a path figure.
-pub const BezierSegment = Class(.{ .name = "BezierSegment", .id = 20, .creatable = true, .chain = &.{"BezierSegment", "PathSegment"} });
+pub const BezierSegment = Class(.{ .name = "BezierSegment", .id = 19, .creatable = true, .chain = &.{"BezierSegment", "PathSegment"} });
 /// Evaluates a binding against arbitrary data contexts. The value is untyped;
 /// [`evaluate_string`](Self::evaluate_string) gives its text form for the consumers that evaluate
 /// text.
-pub const BindingEvaluator = Class(.{ .name = "BindingEvaluator", .id = 21, .creatable = true, .chain = &.{"BindingEvaluator", "StyledElement", "Animatable"} });
+pub const BindingEvaluator = Class(.{ .name = "BindingEvaluator", .id = 20, .creatable = true, .chain = &.{"BindingEvaluator", "StyledElement", "Animatable"} });
 /// Represents cached content modes for graphics acceleration features.
-pub const CacheMode = Class(.{ .name = "CacheMode", .id = 32, .creatable = false, .chain = &.{"CacheMode", "StyledElement", "Animatable"} });
+pub const CacheMode = Class(.{ .name = "CacheMode", .id = 31, .creatable = false, .chain = &.{"CacheMode", "StyledElement", "Animatable"} });
 /// Creates and caches a bitmap representation of a visual.
-pub const BitmapCache = Class(.{ .name = "BitmapCache", .id = 22, .creatable = true, .chain = &.{"BitmapCache", "CacheMode", "StyledElement", "Animatable"} });
+pub const BitmapCache = Class(.{ .name = "BitmapCache", .id = 21, .creatable = true, .chain = &.{"BitmapCache", "CacheMode", "StyledElement", "Animatable"} });
 /// `TextElement` is the base class for content in text based controls. It also defines the
 /// inherited font and foreground attached properties used by every control that displays text. This
 /// class is abstract.
-pub const TextElement = Class(.{ .name = "TextElement", .id = 447, .creatable = false, .chain = &.{"TextElement", "StyledElement", "Animatable"} });
+pub const TextElement = Class(.{ .name = "TextElement", .id = 445, .creatable = false, .chain = &.{"TextElement", "StyledElement", "Animatable"} });
 /// Base class for block-level text content. A block owns paragraph formatting; character formatting
 /// continues to use the inherited [`TextElement`] properties.
-pub const Block = Class(.{ .name = "Block", .id = 23, .creatable = false, .chain = &.{"Block", "TextElement", "StyledElement", "Animatable"} });
+pub const Block = Class(.{ .name = "Block", .id = 22, .creatable = false, .chain = &.{"Block", "TextElement", "StyledElement", "Animatable"} });
 /// Base class of the mutable effects.
 pub const Effect = Class(.{ .name = "Effect", .id = 111, .creatable = false, .chain = &.{"Effect", "Animatable"} });
 /// An effect that blurs its content.
-pub const BlurEffect = Class(.{ .name = "BlurEffect", .id = 24, .creatable = true, .chain = &.{"BlurEffect", "Effect", "Animatable"} });
+pub const BlurEffect = Class(.{ .name = "BlurEffect", .id = 23, .creatable = true, .chain = &.{"BlurEffect", "Effect", "Animatable"} });
 /// `Inline` is the base class for inline text elements. This class is abstract.
 pub const Inline = Class(.{ .name = "Inline", .id = 164, .creatable = false, .chain = &.{"Inline", "TextElement", "StyledElement", "Animatable"} });
 /// Span element used for grouping other `Inline` elements.
-pub const Span = Class(.{ .name = "Span", .id = 384, .creatable = true, .chain = &.{"Span", "Inline", "TextElement", "StyledElement", "Animatable"} });
+pub const Span = Class(.{ .name = "Span", .id = 382, .creatable = true, .chain = &.{"Span", "Inline", "TextElement", "StyledElement", "Animatable"} });
 /// `Bold` element - markup helper for indicating bolded content. Equivalent to a `Span` with the
 /// `FontWeight` property set to bold. Can contain other inline elements.
-pub const Bold = Class(.{ .name = "Bold", .id = 25, .creatable = true, .chain = &.{"Bold", "Span", "Inline", "TextElement", "StyledElement", "Animatable"} });
+pub const Bold = Class(.{ .name = "Bold", .id = 24, .creatable = true, .chain = &.{"Bold", "Span", "Inline", "TextElement", "StyledElement", "Animatable"} });
 /// Base class for controls which decorate a single child control.
 pub const Decorator = Class(.{ .name = "Decorator", .id = 86, .creatable = true, .chain = &.{"Decorator", "Control", "InputElement", "Interactive", "Layoutable", "Visual", "StyledElement", "Animatable"} });
 /// A control which decorates a child with a border and background.
-pub const Border = Class(.{ .name = "Border", .id = 26, .creatable = true, .chain = &.{"Border", "Decorator", "Control", "InputElement", "Interactive", "Layoutable", "Visual", "StyledElement", "Animatable"} });
+pub const Border = Class(.{ .name = "Border", .id = 25, .creatable = true, .chain = &.{"Border", "Decorator", "Control", "InputElement", "Interactive", "Layoutable", "Visual", "StyledElement", "Animatable"} });
 /// Bounces (WinUI's `BounceEase`).
-pub const BounceEase = Class(.{ .name = "BounceEase", .id = 27, .creatable = true, .chain = &.{"BounceEase", "EasingFunctionBase"} });
+pub const BounceEase = Class(.{ .name = "BounceEase", .id = 26, .creatable = true, .chain = &.{"BounceEase", "EasingFunctionBase"} });
 /// Displays content according to an [`IDataTemplate`].
-pub const ContentControl = Class(.{ .name = "ContentControl", .id = 67, .creatable = true, .chain = &.{"ContentControl", "TemplatedControl", "Control", "InputElement", "Interactive", "Layoutable", "Visual", "StyledElement", "Animatable"} });
+pub const ContentControl = Class(.{ .name = "ContentControl", .id = 66, .creatable = true, .chain = &.{"ContentControl", "TemplatedControl", "Control", "InputElement", "Interactive", "Layoutable", "Visual", "StyledElement", "Animatable"} });
 /// A standard button control.
-pub const Button = Class(.{ .name = "Button", .id = 29, .creatable = true, .chain = &.{"Button", "ContentControl", "TemplatedControl", "Control", "InputElement", "Interactive", "Layoutable", "Visual", "StyledElement", "Animatable"} });
+pub const Button = Class(.{ .name = "Button", .id = 28, .creatable = true, .chain = &.{"Button", "ContentControl", "TemplatedControl", "Control", "InputElement", "Interactive", "Layoutable", "Visual", "StyledElement", "Animatable"} });
 /// An automation peer which represents a [`ContentControl`].
-pub const ContentControlAutomationPeer = Class(.{ .name = "ContentControlAutomationPeer", .id = 68, .creatable = false, .chain = &.{"ContentControlAutomationPeer", "ControlAutomationPeer", "AutomationPeer"} });
+pub const ContentControlAutomationPeer = Class(.{ .name = "ContentControlAutomationPeer", .id = 67, .creatable = false, .chain = &.{"ContentControlAutomationPeer", "ControlAutomationPeer", "AutomationPeer"} });
 /// An automation peer which represents a [`Button`].
-pub const ButtonAutomationPeer = Class(.{ .name = "ButtonAutomationPeer", .id = 30, .creatable = false, .chain = &.{"ButtonAutomationPeer", "ContentControlAutomationPeer", "ControlAutomationPeer", "AutomationPeer"} });
+pub const ButtonAutomationPeer = Class(.{ .name = "ButtonAutomationPeer", .id = 29, .creatable = false, .chain = &.{"ButtonAutomationPeer", "ContentControlAutomationPeer", "ControlAutomationPeer", "AutomationPeer"} });
 /// Base class for controls that represents controls that can spin. The class is abstract: it has no
 /// `new`.
-pub const Spinner = Class(.{ .name = "Spinner", .id = 385, .creatable = false, .chain = &.{"Spinner", "ContentControl", "TemplatedControl", "Control", "InputElement", "Interactive", "Layoutable", "Visual", "StyledElement", "Animatable"} });
+pub const Spinner = Class(.{ .name = "Spinner", .id = 383, .creatable = false, .chain = &.{"Spinner", "ContentControl", "TemplatedControl", "Control", "InputElement", "Interactive", "Layoutable", "Visual", "StyledElement", "Animatable"} });
 /// Represents a spinner control that includes two buttons.
-pub const ButtonSpinner = Class(.{ .name = "ButtonSpinner", .id = 31, .creatable = true, .chain = &.{"ButtonSpinner", "Spinner", "ContentControl", "TemplatedControl", "Control", "InputElement", "Interactive", "Layoutable", "Visual", "StyledElement", "Animatable"} });
+pub const ButtonSpinner = Class(.{ .name = "ButtonSpinner", .id = 30, .creatable = true, .chain = &.{"ButtonSpinner", "Spinner", "ContentControl", "TemplatedControl", "Control", "InputElement", "Interactive", "Layoutable", "Visual", "StyledElement", "Animatable"} });
 /// Represents a control that enables a user to select a date by using a visual calendar display. A
 /// Calendar control can be used on its own, or as a drop-down part of a date picker control. A
 /// Calendar displays either the days of a month, the months of a year, or the years of a decade,
@@ -4192,145 +4087,149 @@ pub const ButtonSpinner = Class(.{ .name = "ButtonSpinner", .id = 31, .creatable
 /// already Decade, no action. CTRL+DOWN ARROW Any Switch to the next smaller DisplayMode. If
 /// DisplayMode is already Month, no action. SPACEBAR Month Select focused date. SPACEBAR Year or
 /// Decade Switch DisplayMode to the Month or Year represented by focused item. ```
-pub const Calendar = Class(.{ .name = "Calendar", .id = 33, .creatable = true, .chain = &.{"Calendar", "TemplatedControl", "Control", "InputElement", "Interactive", "Layoutable", "Visual", "StyledElement", "Animatable"} });
+pub const Calendar = Class(.{ .name = "Calendar", .id = 32, .creatable = true, .chain = &.{"Calendar", "TemplatedControl", "Control", "InputElement", "Interactive", "Layoutable", "Visual", "StyledElement", "Animatable"} });
 /// An automation peer which represents a [`Calendar`].
-pub const CalendarAutomationPeer = Class(.{ .name = "CalendarAutomationPeer", .id = 34, .creatable = false, .chain = &.{"CalendarAutomationPeer", "ControlAutomationPeer", "AutomationPeer"} });
+pub const CalendarAutomationPeer = Class(.{ .name = "CalendarAutomationPeer", .id = 33, .creatable = false, .chain = &.{"CalendarAutomationPeer", "ControlAutomationPeer", "AutomationPeer"} });
 /// Represents a button on a [`Calendar`].
-pub const CalendarButton = Class(.{ .name = "CalendarButton", .id = 35, .creatable = true, .chain = &.{"CalendarButton", "Button", "ContentControl", "TemplatedControl", "Control", "InputElement", "Interactive", "Layoutable", "Visual", "StyledElement", "Animatable"} });
+pub const CalendarButton = Class(.{ .name = "CalendarButton", .id = 34, .creatable = true, .chain = &.{"CalendarButton", "Button", "ContentControl", "TemplatedControl", "Control", "InputElement", "Interactive", "Layoutable", "Visual", "StyledElement", "Animatable"} });
 /// A control to allow the user to select a date.
-pub const CalendarDatePicker = Class(.{ .name = "CalendarDatePicker", .id = 36, .creatable = true, .chain = &.{"CalendarDatePicker", "TemplatedControl", "Control", "InputElement", "Interactive", "Layoutable", "Visual", "StyledElement", "Animatable"} });
+pub const CalendarDatePicker = Class(.{ .name = "CalendarDatePicker", .id = 35, .creatable = true, .chain = &.{"CalendarDatePicker", "TemplatedControl", "Control", "InputElement", "Interactive", "Layoutable", "Visual", "StyledElement", "Animatable"} });
 /// An automation peer which represents a [`CalendarDatePicker`].
-pub const CalendarDatePickerAutomationPeer = Class(.{ .name = "CalendarDatePickerAutomationPeer", .id = 37, .creatable = false, .chain = &.{"CalendarDatePickerAutomationPeer", "ControlAutomationPeer", "AutomationPeer"} });
+pub const CalendarDatePickerAutomationPeer = Class(.{ .name = "CalendarDatePickerAutomationPeer", .id = 36, .creatable = false, .chain = &.{"CalendarDatePickerAutomationPeer", "ControlAutomationPeer", "AutomationPeer"} });
 /// Represents a day on a [`Calendar`].
-pub const CalendarDayButton = Class(.{ .name = "CalendarDayButton", .id = 38, .creatable = true, .chain = &.{"CalendarDayButton", "Button", "ContentControl", "TemplatedControl", "Control", "InputElement", "Interactive", "Layoutable", "Visual", "StyledElement", "Animatable"} });
+pub const CalendarDayButton = Class(.{ .name = "CalendarDayButton", .id = 37, .creatable = true, .chain = &.{"CalendarDayButton", "Button", "ContentControl", "TemplatedControl", "Control", "InputElement", "Interactive", "Layoutable", "Visual", "StyledElement", "Animatable"} });
 /// An automation peer which represents a [`CalendarDayButton`].
-pub const CalendarDayButtonAutomationPeer = Class(.{ .name = "CalendarDayButtonAutomationPeer", .id = 39, .creatable = false, .chain = &.{"CalendarDayButtonAutomationPeer", "ButtonAutomationPeer", "ContentControlAutomationPeer", "ControlAutomationPeer", "AutomationPeer"} });
+pub const CalendarDayButtonAutomationPeer = Class(.{ .name = "CalendarDayButtonAutomationPeer", .id = 38, .creatable = false, .chain = &.{"CalendarDayButtonAutomationPeer", "ButtonAutomationPeer", "ContentControlAutomationPeer", "ControlAutomationPeer", "AutomationPeer"} });
 /// Represents the currently displayed month or year on a [`Calendar`].
-pub const CalendarItem = Class(.{ .name = "CalendarItem", .id = 40, .creatable = true, .chain = &.{"CalendarItem", "TemplatedControl", "Control", "InputElement", "Interactive", "Layoutable", "Visual", "StyledElement", "Animatable"} });
+pub const CalendarItem = Class(.{ .name = "CalendarItem", .id = 39, .creatable = true, .chain = &.{"CalendarItem", "TemplatedControl", "Control", "InputElement", "Interactive", "Layoutable", "Visual", "StyledElement", "Animatable"} });
 /// An items control that displays its items as pages and can reveal adjacent pages using
 /// `viewport_fraction`.
-pub const Carousel = Class(.{ .name = "Carousel", .id = 42, .creatable = true, .chain = &.{"Carousel", "SelectingItemsControl", "ItemsControl", "TemplatedControl", "Control", "InputElement", "Interactive", "Layoutable", "Visual", "StyledElement", "Animatable"} });
+pub const Carousel = Class(.{ .name = "Carousel", .id = 41, .creatable = true, .chain = &.{"Carousel", "SelectingItemsControl", "ItemsControl", "TemplatedControl", "Control", "InputElement", "Interactive", "Layoutable", "Visual", "StyledElement", "Animatable"} });
 /// Abstract base class for all page types.
 pub const Page = Class(.{ .name = "Page", .id = 256, .creatable = false, .chain = &.{"Page", "TemplatedControl", "Control", "InputElement", "Interactive", "Layoutable", "Visual", "StyledElement", "Animatable"} });
 /// Abstract base class for pages that host a collection of child pages.
 pub const MultiPage = Class(.{ .name = "MultiPage", .id = 224, .creatable = false, .chain = &.{"MultiPage", "Page", "TemplatedControl", "Control", "InputElement", "Interactive", "Layoutable", "Visual", "StyledElement", "Animatable"} });
 /// Base class for multi-page controls with index-based selection. This class is abstract: its
 /// abstract member panics unless overridden.
-pub const SelectingMultiPage = Class(.{ .name = "SelectingMultiPage", .id = 372, .creatable = false, .chain = &.{"SelectingMultiPage", "MultiPage", "Page", "TemplatedControl", "Control", "InputElement", "Interactive", "Layoutable", "Visual", "StyledElement", "Animatable"} });
+pub const SelectingMultiPage = Class(.{ .name = "SelectingMultiPage", .id = 370, .creatable = false, .chain = &.{"SelectingMultiPage", "MultiPage", "Page", "TemplatedControl", "Control", "InputElement", "Interactive", "Layoutable", "Visual", "StyledElement", "Animatable"} });
 /// A page that displays its child pages in a horizontally scrollable carousel, with optional
 /// animated page transitions.
-pub const CarouselPage = Class(.{ .name = "CarouselPage", .id = 43, .creatable = true, .chain = &.{"CarouselPage", "SelectingMultiPage", "MultiPage", "Page", "TemplatedControl", "Control", "InputElement", "Interactive", "Layoutable", "Visual", "StyledElement", "Animatable"} });
+pub const CarouselPage = Class(.{ .name = "CarouselPage", .id = 42, .creatable = true, .chain = &.{"CarouselPage", "SelectingMultiPage", "MultiPage", "Page", "TemplatedControl", "Control", "InputElement", "Interactive", "Layoutable", "Visual", "StyledElement", "Animatable"} });
 /// An automation peer which represents a [`CarouselPage`].
-pub const CarouselPageAutomationPeer = Class(.{ .name = "CarouselPageAutomationPeer", .id = 44, .creatable = false, .chain = &.{"CarouselPageAutomationPeer", "ControlAutomationPeer", "AutomationPeer"} });
+pub const CarouselPageAutomationPeer = Class(.{ .name = "CarouselPageAutomationPeer", .id = 43, .creatable = false, .chain = &.{"CarouselPageAutomationPeer", "ControlAutomationPeer", "AutomationPeer"} });
 /// Represents a control that a user can select (check) or clear (uncheck). Base class for controls
 /// that can switch states.
-pub const ToggleButton = Class(.{ .name = "ToggleButton", .id = 468, .creatable = true, .chain = &.{"ToggleButton", "Button", "ContentControl", "TemplatedControl", "Control", "InputElement", "Interactive", "Layoutable", "Visual", "StyledElement", "Animatable"} });
+pub const ToggleButton = Class(.{ .name = "ToggleButton", .id = 466, .creatable = true, .chain = &.{"ToggleButton", "Button", "ContentControl", "TemplatedControl", "Control", "InputElement", "Interactive", "Layoutable", "Visual", "StyledElement", "Animatable"} });
 /// A check box control.
-pub const CheckBox = Class(.{ .name = "CheckBox", .id = 45, .creatable = true, .chain = &.{"CheckBox", "ToggleButton", "Button", "ContentControl", "TemplatedControl", "Control", "InputElement", "Interactive", "Layoutable", "Visual", "StyledElement", "Animatable"} });
+pub const CheckBox = Class(.{ .name = "CheckBox", .id = 44, .creatable = true, .chain = &.{"CheckBox", "ToggleButton", "Button", "ContentControl", "TemplatedControl", "Control", "InputElement", "Interactive", "Layoutable", "Visual", "StyledElement", "Animatable"} });
 /// A circular curve (WinUI's `CircleEase`).
-pub const CircleEase = Class(.{ .name = "CircleEase", .id = 46, .creatable = true, .chain = &.{"CircleEase", "EasingFunctionBase"} });
+pub const CircleEase = Class(.{ .name = "CircleEase", .id = 45, .creatable = true, .chain = &.{"CircleEase", "EasingFunctionBase"} });
 /// A control with a styled string property, a styled number property and a direct property.
-pub const Class1 = Class(.{ .name = "Class1", .id = 47, .creatable = false, .chain = &.{"Class1", "Layoutable", "Visual", "StyledElement", "Animatable"} });
+pub const Class1 = Class(.{ .name = "Class1", .id = 46, .creatable = false, .chain = &.{"Class1", "Layoutable", "Visual", "StyledElement", "Animatable"} });
 /// A control derived from [`Class1`].
-pub const Class2 = Class(.{ .name = "Class2", .id = 48, .creatable = false, .chain = &.{"Class2", "Class1", "Layoutable", "Visual", "StyledElement", "Animatable"} });
+pub const Class2 = Class(.{ .name = "Class2", .id = 47, .creatable = false, .chain = &.{"Class2", "Class1", "Layoutable", "Visual", "StyledElement", "Animatable"} });
 /// A control unrelated to [`Class1`], styled as itself.
-pub const Class3 = Class(.{ .name = "Class3", .id = 49, .creatable = false, .chain = &.{"Class3", "Layoutable", "Visual", "StyledElement", "Animatable"} });
+pub const Class3 = Class(.{ .name = "Class3", .id = 48, .creatable = false, .chain = &.{"Class3", "Layoutable", "Visual", "StyledElement", "Animatable"} });
 /// The base class of the storyboard family: the timing of a [`Storyboard`](super::Storyboard) and
 /// of the animations it holds. `BeginTime` (`None`: never starts), `Duration`, `AutoReverse`,
 /// `RepeatBehavior`, `SpeedRatio` and `FillBehavior` have WinUI's meaning and defaults; the times
 /// of a timeline are relative to its parent storyboard.
-pub const Timeline = Class(.{ .name = "Timeline", .id = 464, .creatable = false, .chain = &.{"Timeline"} });
+pub const Timeline = Class(.{ .name = "Timeline", .id = 462, .creatable = false, .chain = &.{"Timeline"} });
 /// Animates a [`Color`] property (WinUI's `ColorAnimation`), channel by channel. It animates from
 /// `From` (or the value the property has when it begins) to `To`, or by `By` from the start; with
 /// neither `To` nor `By` it animates back to the value of the property without animations.
 /// `EasingFunction` eases the progress. `EnableDependentAnimation` is accepted and has no effect:
 /// every property is animated on the UI thread.
-pub const ColorAnimation = Class(.{ .name = "ColorAnimation", .id = 50, .creatable = true, .chain = &.{"ColorAnimation", "Timeline"} });
+pub const ColorAnimation = Class(.{ .name = "ColorAnimation", .id = 49, .creatable = true, .chain = &.{"ColorAnimation", "Timeline"} });
 /// Animates a `Color` property through its `KeyFrames` (WinUI's `ColorAnimationUsingKeyFrames`).
 /// Before the first key frame the value goes from the value the property has when the animation
 /// begins; after the last it holds the last value. With an automatic `Duration` the animation lasts
 /// until its last key time. `EnableDependentAnimation` is accepted and has no effect.
-pub const ColorAnimationUsingKeyFrames = Class(.{ .name = "ColorAnimationUsingKeyFrames", .id = 51, .creatable = true, .chain = &.{"ColorAnimationUsingKeyFrames", "Timeline"} });
+pub const ColorAnimationUsingKeyFrames = Class(.{ .name = "ColorAnimationUsingKeyFrames", .id = 50, .creatable = true, .chain = &.{"ColorAnimationUsingKeyFrames", "Timeline"} });
 /// The base class of the key frames of a `Color` property (WinUI's `ColorKeyFrame`): a `Value`
 /// reached at a `KeyTime`.
-pub const ColorKeyFrame = Class(.{ .name = "ColorKeyFrame", .id = 52, .creatable = false, .chain = &.{"ColorKeyFrame"} });
+pub const ColorKeyFrame = Class(.{ .name = "ColorKeyFrame", .id = 51, .creatable = false, .chain = &.{"ColorKeyFrame"} });
 /// Provides the core functionality used internally by `Grid` and the column and row definition
 /// collections. This class is abstract: only its subclasses [`crate::ColumnDefinition`] and
 /// [`crate::RowDefinition`] can be created.
 pub const DefinitionBase = Class(.{ .name = "DefinitionBase", .id = 87, .creatable = false, .chain = &.{"DefinitionBase"} });
 /// Holds a column definition for a `Grid`.
-pub const ColumnDefinition = Class(.{ .name = "ColumnDefinition", .id = 53, .creatable = true, .chain = &.{"ColumnDefinition", "DefinitionBase"} });
+pub const ColumnDefinition = Class(.{ .name = "ColumnDefinition", .id = 52, .creatable = true, .chain = &.{"ColumnDefinition", "DefinitionBase"} });
 /// Defines a geometric shape.
 pub const Geometry = Class(.{ .name = "Geometry", .id = 130, .creatable = false, .chain = &.{"Geometry"} });
 /// Represents a 2-D geometric shape defined by the combination of two geometry objects.
-pub const CombinedGeometry = Class(.{ .name = "CombinedGeometry", .id = 54, .creatable = true, .chain = &.{"CombinedGeometry", "Geometry"} });
+pub const CombinedGeometry = Class(.{ .name = "CombinedGeometry", .id = 53, .creatable = true, .chain = &.{"CombinedGeometry", "Geometry"} });
 /// A drop-down list control.
-pub const ComboBox = Class(.{ .name = "ComboBox", .id = 55, .creatable = true, .chain = &.{"ComboBox", "SelectingItemsControl", "ItemsControl", "TemplatedControl", "Control", "InputElement", "Interactive", "Layoutable", "Visual", "StyledElement", "Animatable"} });
+pub const ComboBox = Class(.{ .name = "ComboBox", .id = 54, .creatable = true, .chain = &.{"ComboBox", "SelectingItemsControl", "ItemsControl", "TemplatedControl", "Control", "InputElement", "Interactive", "Layoutable", "Visual", "StyledElement", "Animatable"} });
 /// An automation peer which represents an [`ItemsControl`].
 pub const ItemsControlAutomationPeer = Class(.{ .name = "ItemsControlAutomationPeer", .id = 178, .creatable = false, .chain = &.{"ItemsControlAutomationPeer", "ControlAutomationPeer", "AutomationPeer"} });
 /// An automation peer which represents a [`SelectingItemsControl`].
-pub const SelectingItemsControlAutomationPeer = Class(.{ .name = "SelectingItemsControlAutomationPeer", .id = 371, .creatable = false, .chain = &.{"SelectingItemsControlAutomationPeer", "ItemsControlAutomationPeer", "ControlAutomationPeer", "AutomationPeer"} });
+pub const SelectingItemsControlAutomationPeer = Class(.{ .name = "SelectingItemsControlAutomationPeer", .id = 369, .creatable = false, .chain = &.{"SelectingItemsControlAutomationPeer", "ItemsControlAutomationPeer", "ControlAutomationPeer", "AutomationPeer"} });
 /// An automation peer which represents a [`ComboBox`].
-pub const ComboBoxAutomationPeer = Class(.{ .name = "ComboBoxAutomationPeer", .id = 56, .creatable = false, .chain = &.{"ComboBoxAutomationPeer", "SelectingItemsControlAutomationPeer", "ItemsControlAutomationPeer", "ControlAutomationPeer", "AutomationPeer"} });
+pub const ComboBoxAutomationPeer = Class(.{ .name = "ComboBoxAutomationPeer", .id = 55, .creatable = false, .chain = &.{"ComboBoxAutomationPeer", "SelectingItemsControlAutomationPeer", "ItemsControlAutomationPeer", "ControlAutomationPeer", "AutomationPeer"} });
 /// A selectable item in a `ListBox`.
 pub const ListBoxItem = Class(.{ .name = "ListBoxItem", .id = 203, .creatable = true, .chain = &.{"ListBoxItem", "ContentControl", "TemplatedControl", "Control", "InputElement", "Interactive", "Layoutable", "Visual", "StyledElement", "Animatable"} });
 /// A selectable item in a [`ComboBox`].
-pub const ComboBoxItem = Class(.{ .name = "ComboBoxItem", .id = 57, .creatable = true, .chain = &.{"ComboBoxItem", "ListBoxItem", "ContentControl", "TemplatedControl", "Control", "InputElement", "Interactive", "Layoutable", "Visual", "StyledElement", "Animatable"} });
+pub const ComboBoxItem = Class(.{ .name = "ComboBoxItem", .id = 56, .creatable = true, .chain = &.{"ComboBoxItem", "ListBoxItem", "ContentControl", "TemplatedControl", "Control", "InputElement", "Interactive", "Layoutable", "Visual", "StyledElement", "Animatable"} });
 /// A command bar that provides primary commands displayed inline and secondary commands accessible
 /// via an overflow menu.
-pub const CommandBar = Class(.{ .name = "CommandBar", .id = 58, .creatable = true, .chain = &.{"CommandBar", "TemplatedControl", "Control", "InputElement", "Interactive", "Layoutable", "Visual", "StyledElement", "Animatable"} });
+pub const CommandBar = Class(.{ .name = "CommandBar", .id = 57, .creatable = true, .chain = &.{"CommandBar", "TemplatedControl", "Control", "InputElement", "Interactive", "Layoutable", "Visual", "StyledElement", "Animatable"} });
 /// A button for use in a [`CommandBar`](super::CommandBar).
-pub const CommandBarButton = Class(.{ .name = "CommandBarButton", .id = 59, .creatable = true, .chain = &.{"CommandBarButton", "Button", "ContentControl", "TemplatedControl", "Control", "InputElement", "Interactive", "Layoutable", "Visual", "StyledElement", "Animatable"} });
+pub const CommandBarButton = Class(.{ .name = "CommandBarButton", .id = 58, .creatable = true, .chain = &.{"CommandBarButton", "Button", "ContentControl", "TemplatedControl", "Control", "InputElement", "Interactive", "Layoutable", "Visual", "StyledElement", "Animatable"} });
 /// A separator control.
-pub const Separator = Class(.{ .name = "Separator", .id = 376, .creatable = true, .chain = &.{"Separator", "TemplatedControl", "Control", "InputElement", "Interactive", "Layoutable", "Visual", "StyledElement", "Animatable"} });
+pub const Separator = Class(.{ .name = "Separator", .id = 374, .creatable = true, .chain = &.{"Separator", "TemplatedControl", "Control", "InputElement", "Interactive", "Layoutable", "Visual", "StyledElement", "Animatable"} });
 /// A visual separator for use in a [`CommandBar`](super::CommandBar).
-pub const CommandBarSeparator = Class(.{ .name = "CommandBarSeparator", .id = 60, .creatable = true, .chain = &.{"CommandBarSeparator", "Separator", "TemplatedControl", "Control", "InputElement", "Interactive", "Layoutable", "Visual", "StyledElement", "Animatable"} });
+pub const CommandBarSeparator = Class(.{ .name = "CommandBarSeparator", .id = 59, .creatable = true, .chain = &.{"CommandBarSeparator", "Separator", "TemplatedControl", "Control", "InputElement", "Interactive", "Layoutable", "Visual", "StyledElement", "Animatable"} });
 /// A toggle button for use in a [`CommandBar`](super::CommandBar).
-pub const CommandBarToggleButton = Class(.{ .name = "CommandBarToggleButton", .id = 61, .creatable = true, .chain = &.{"CommandBarToggleButton", "ToggleButton", "Button", "ContentControl", "TemplatedControl", "Control", "InputElement", "Interactive", "Layoutable", "Visual", "StyledElement", "Animatable"} });
+pub const CommandBarToggleButton = Class(.{ .name = "CommandBarToggleButton", .id = 60, .creatable = true, .chain = &.{"CommandBarToggleButton", "ToggleButton", "Button", "ContentControl", "TemplatedControl", "Control", "InputElement", "Interactive", "Layoutable", "Visual", "StyledElement", "Animatable"} });
 /// Base class for brushes that draw with a gradient.
 pub const GradientBrush = Class(.{ .name = "GradientBrush", .id = 135, .creatable = false, .chain = &.{"GradientBrush", "Brush", "Animatable"} });
 /// Paints an area with a swept circular gradient.
-pub const ConicGradientBrush = Class(.{ .name = "ConicGradientBrush", .id = 62, .creatable = true, .chain = &.{"ConicGradientBrush", "GradientBrush", "Brush", "Animatable"} });
-pub const ConnectedAnimationProxy = Class(.{ .name = "ConnectedAnimationProxy", .id = 63, .creatable = true, .chain = &.{"ConnectedAnimationProxy", "Border", "Decorator", "Control", "InputElement", "Interactive", "Layoutable", "Visual", "StyledElement", "Animatable"} });
+pub const ConicGradientBrush = Class(.{ .name = "ConicGradientBrush", .id = 61, .creatable = true, .chain = &.{"ConicGradientBrush", "GradientBrush", "Brush", "Animatable"} });
+pub const ConnectedAnimationProxy = Class(.{ .name = "ConnectedAnimationProxy", .id = 62, .creatable = true, .chain = &.{"ConnectedAnimationProxy", "Border", "Decorator", "Control", "InputElement", "Interactive", "Layoutable", "Visual", "StyledElement", "Animatable"} });
 /// Coordinates connected animations across views. Each [`TopLevel`] window has its own independent
 /// instance so animations cannot bleed across windows. Typical usage: 1. On the source view, call
 /// [`prepare_to_animate`](Self::prepare_to_animate) to capture the element. 2. Navigate to the
 /// destination view. 3. On the destination view, call [`get_animation`](Self::get_animation) then
 /// [`try_start`](ConnectedAnimation::try_start) on the returned animation to run the animation.
-pub const ConnectedAnimationService = Class(.{ .name = "ConnectedAnimationService", .id = 64, .creatable = false, .chain = &.{"ConnectedAnimationService"} });
+pub const ConnectedAnimationService = Class(.{ .name = "ConnectedAnimationService", .id = 63, .creatable = false, .chain = &.{"ConnectedAnimationService"} });
 /// A contact (the Windows Runtime's `Contact`, the members a person picture reads): its identifier,
 /// its names and its pictures. The Windows contact store has no counterpart off Windows, so an
 /// application fills the contact itself. The pictures are images (the Windows Runtime's are stream
 /// references, which the picture opens and decodes asynchronously); the display name is the
 /// override, or the first and last names joined by a space (the Windows Runtime composes it from
 /// every part of the name).
-pub const Contact = Class(.{ .name = "Contact", .id = 65, .creatable = true, .chain = &.{"Contact"} });
+pub const Contact = Class(.{ .name = "Contact", .id = 64, .creatable = true, .chain = &.{"Contact"} });
 /// Base class for [`Style`](super::Style), [`ControlTheme`](super::ControlTheme) and
 /// [`ContainerQuery`](super::ContainerQuery).
-pub const StyleBase = Class(.{ .name = "StyleBase", .id = 399, .creatable = false, .chain = &.{"StyleBase"} });
+pub const StyleBase = Class(.{ .name = "StyleBase", .id = 397, .creatable = false, .chain = &.{"StyleBase"} });
 /// Defines a container: a set of styles that apply while a query on an ancestor container of the
 /// control matches.
-pub const ContainerQuery = Class(.{ .name = "ContainerQuery", .id = 66, .creatable = true, .chain = &.{"ContainerQuery", "StyleBase"} });
+pub const ContainerQuery = Class(.{ .name = "ContainerQuery", .id = 65, .creatable = true, .chain = &.{"ContainerQuery", "StyleBase"} });
 /// A modal dialog over the content of its window (WinUI's `ContentDialog`).
-pub const ContentDialog = Class(.{ .name = "ContentDialog", .id = 69, .creatable = true, .chain = &.{"ContentDialog", "ContentControl", "TemplatedControl", "Control", "InputElement", "Interactive", "Layoutable", "Visual", "StyledElement", "Animatable"} });
+pub const ContentDialog = Class(.{ .name = "ContentDialog", .id = 68, .creatable = true, .chain = &.{"ContentDialog", "ContentControl", "TemplatedControl", "Control", "InputElement", "Interactive", "Layoutable", "Visual", "StyledElement", "Animatable"} });
 /// A page that displays a single piece of content with optional top and bottom command bars.
-pub const ContentPage = Class(.{ .name = "ContentPage", .id = 70, .creatable = true, .chain = &.{"ContentPage", "Page", "TemplatedControl", "Control", "InputElement", "Interactive", "Layoutable", "Visual", "StyledElement", "Animatable"} });
+pub const ContentPage = Class(.{ .name = "ContentPage", .id = 69, .creatable = true, .chain = &.{"ContentPage", "Page", "TemplatedControl", "Control", "InputElement", "Interactive", "Layoutable", "Visual", "StyledElement", "Animatable"} });
 /// An automation peer which represents a [`ContentPage`].
-pub const ContentPageAutomationPeer = Class(.{ .name = "ContentPageAutomationPeer", .id = 71, .creatable = false, .chain = &.{"ContentPageAutomationPeer", "ControlAutomationPeer", "AutomationPeer"} });
+pub const ContentPageAutomationPeer = Class(.{ .name = "ContentPageAutomationPeer", .id = 70, .creatable = false, .chain = &.{"ContentPageAutomationPeer", "ControlAutomationPeer", "AutomationPeer"} });
 /// Presents a single item of data inside a templated control.
-pub const ContentPresenter = Class(.{ .name = "ContentPresenter", .id = 72, .creatable = true, .chain = &.{"ContentPresenter", "Control", "InputElement", "Interactive", "Layoutable", "Visual", "StyledElement", "Animatable"} });
+pub const ContentPresenter = Class(.{ .name = "ContentPresenter", .id = 71, .creatable = true, .chain = &.{"ContentPresenter", "Control", "InputElement", "Interactive", "Layoutable", "Visual", "StyledElement", "Animatable"} });
 /// Base class for menu controls.
 pub const MenuBase = Class(.{ .name = "MenuBase", .id = 216, .creatable = false, .chain = &.{"MenuBase", "SelectingItemsControl", "ItemsControl", "TemplatedControl", "Control", "InputElement", "Interactive", "Layoutable", "Visual", "StyledElement", "Animatable"} });
 /// A control context menu.
-pub const ContextMenu = Class(.{ .name = "ContextMenu", .id = 73, .creatable = true, .chain = &.{"ContextMenu", "MenuBase", "SelectingItemsControl", "ItemsControl", "TemplatedControl", "Control", "InputElement", "Interactive", "Layoutable", "Visual", "StyledElement", "Animatable"} });
+pub const ContextMenu = Class(.{ .name = "ContextMenu", .id = 72, .creatable = true, .chain = &.{"ContextMenu", "MenuBase", "SelectingItemsControl", "ItemsControl", "TemplatedControl", "Control", "InputElement", "Interactive", "Layoutable", "Visual", "StyledElement", "Animatable"} });
 /// Defines a switchable theme for a control.
-pub const ControlTheme = Class(.{ .name = "ControlTheme", .id = 76, .creatable = true, .chain = &.{"ControlTheme", "StyleBase"} });
+pub const ControlTheme = Class(.{ .name = "ControlTheme", .id = 75, .creatable = true, .chain = &.{"ControlTheme", "StyleBase"} });
 /// Crops a bitmap.
-pub const CroppedBitmap = Class(.{ .name = "CroppedBitmap", .id = 77, .creatable = true, .chain = &.{"CroppedBitmap"} });
+pub const CroppedBitmap = Class(.{ .name = "CroppedBitmap", .id = 76, .creatable = true, .chain = &.{"CroppedBitmap"} });
 /// The curve `t^3` (WinUI's `CubicEase`).
-pub const CubicEase = Class(.{ .name = "CubicEase", .id = 78, .creatable = true, .chain = &.{"CubicEase", "EasingFunctionBase"} });
+pub const CubicEase = Class(.{ .name = "CubicEase", .id = 77, .creatable = true, .chain = &.{"CubicEase", "EasingFunctionBase"} });
 /// Represents the sequence of dashes and gaps that will be applied by a [`Pen`](crate::media::Pen).
-pub const DashStyle = Class(.{ .name = "DashStyle", .id = 79, .creatable = true, .chain = &.{"DashStyle", "Animatable"} });
+pub const DashStyle = Class(.{ .name = "DashStyle", .id = 78, .creatable = true, .chain = &.{"DashStyle", "Animatable"} });
+/// WinUI's `DataTemplateSelector`: the base of the selectors that markup creates and that derived
+/// classes write. `SelectTemplate` calls the matching `SelectTemplateCore`, which a derived class
+/// overrides ([`DataTemplateSelectorImpl`]); the base selects no template.
+pub const DataTemplateSelector = Class(.{ .name = "DataTemplateSelector", .id = 79, .creatable = true, .chain = &.{"DataTemplateSelector"} });
 /// A control which displays an error notifier when there is a data validation error. Provides
 /// attached properties to track errors on a control. You will probably only want to create
 /// instances inside of control templates. Pseudo-classes (on the control with the errors):
@@ -4354,7 +4253,7 @@ pub const DecorationsOverlaysAutomationPeer = Class(.{ .name = "DecorationsOverl
 /// as its target ([`on_target_connected`](SystemBackdropImpl::on_target_connected)) and keeps a
 /// default configuration of the target up to date: the theme of the window, the high contrast
 /// setting of the platform and whether the window is active.
-pub const SystemBackdrop = Class(.{ .name = "SystemBackdrop", .id = 409, .creatable = false, .chain = &.{"SystemBackdrop"} });
+pub const SystemBackdrop = Class(.{ .name = "SystemBackdrop", .id = 407, .creatable = false, .chain = &.{"SystemBackdrop"} });
 /// The desktop acrylic backdrop of a window (WinUI
 /// `Microsoft.UI.Xaml.Media.DesktopAcrylicBackdrop`): a [`DesktopAcrylicController`] for each
 /// target.
@@ -4397,7 +4296,7 @@ pub const DrawerPageAutomationPeer = Class(.{ .name = "DrawerPageAutomationPeer"
 /// Abstract base class of the objects describing drawn content.
 pub const Drawing = Class(.{ .name = "Drawing", .id = 99, .creatable = false, .chain = &.{"Drawing"} });
 /// Base class for brushes which display repeating images.
-pub const TileBrush = Class(.{ .name = "TileBrush", .id = 460, .creatable = false, .chain = &.{"TileBrush", "Brush", "Animatable"} });
+pub const TileBrush = Class(.{ .name = "TileBrush", .id = 458, .creatable = false, .chain = &.{"TileBrush", "Brush", "Animatable"} });
 /// Paints an area with a [`Drawing`].
 pub const DrawingBrush = Class(.{ .name = "DrawingBrush", .id = 100, .creatable = true, .chain = &.{"DrawingBrush", "TileBrush", "Brush", "Animatable"} });
 /// Represents a collection of drawings that can be operated upon as a single drawing.
@@ -4428,7 +4327,7 @@ pub const EllipseGeometry = Class(.{ .name = "EllipseGeometry", .id = 114, .crea
 /// Base class for top-level widgets. This class acts as a base for top level widget. It handles
 /// scheduling layout, styling and rendering as well as tracking the widget's
 /// [`client_size`](TopLevel::client_size).
-pub const TopLevel = Class(.{ .name = "TopLevel", .id = 475, .creatable = false, .chain = &.{"TopLevel", "ContentControl", "TemplatedControl", "Control", "InputElement", "Interactive", "Layoutable", "Visual", "StyledElement", "Animatable"} });
+pub const TopLevel = Class(.{ .name = "TopLevel", .id = 473, .creatable = false, .chain = &.{"TopLevel", "ContentControl", "TemplatedControl", "Control", "InputElement", "Interactive", "Layoutable", "Visual", "StyledElement", "Animatable"} });
 /// A top-level that hosts a control tree inside a surface provided by someone else: a native
 /// control of another toolkit, a single-view platform, an offscreen buffer.
 pub const EmbeddableControlRoot = Class(.{ .name = "EmbeddableControlRoot", .id = 115, .creatable = true, .chain = &.{"EmbeddableControlRoot", "TopLevel", "ContentControl", "TemplatedControl", "Control", "InputElement", "Interactive", "Layoutable", "Visual", "StyledElement", "Animatable"} });
@@ -4504,7 +4403,7 @@ pub const FontIconSource = Class(.{ .name = "FontIconSource", .id = 127, .creata
 pub const Frame = Class(.{ .name = "Frame", .id = 128, .creatable = true, .chain = &.{"Frame", "ContentControl", "TemplatedControl", "Control", "InputElement", "Interactive", "Layoutable", "Visual", "StyledElement", "Animatable"} });
 /// Provides the base class for defining a new control that encapsulates related existing controls
 /// and provides its own logic.
-pub const UserControl = Class(.{ .name = "UserControl", .id = 495, .creatable = true, .chain = &.{"UserControl", "ContentControl", "TemplatedControl", "Control", "InputElement", "Interactive", "Layoutable", "Visual", "StyledElement", "Animatable"} });
+pub const UserControl = Class(.{ .name = "UserControl", .id = 493, .creatable = true, .chain = &.{"UserControl", "ContentControl", "TemplatedControl", "Control", "InputElement", "Interactive", "Layoutable", "Visual", "StyledElement", "Animatable"} });
 /// A page a [`Frame`] navigates to (WinUI's `Page`, a `UserControl`). The name keeps `Page` for the
 /// upstream page of `ferroui-controls` ([`crate::Page`], a templated control with asynchronous
 /// navigation); the two navigation models are separate (docs/porting/winui-controls.md, section 7).
@@ -4531,7 +4430,7 @@ pub const GradientStop = Class(.{ .name = "GradientStop", .id = 136, .creatable 
 pub const Grid = Class(.{ .name = "Grid", .id = 137, .creatable = true, .chain = &.{"Grid", "Panel", "Control", "InputElement", "Interactive", "Layoutable", "Visual", "StyledElement", "Animatable"} });
 pub const GridLinesRenderer = Class(.{ .name = "GridLinesRenderer", .id = 138, .creatable = false, .chain = &.{"GridLinesRenderer", "Control", "InputElement", "Interactive", "Layoutable", "Visual", "StyledElement", "Animatable"} });
 /// A control that can be dragged by the user.
-pub const Thumb = Class(.{ .name = "Thumb", .id = 457, .creatable = true, .chain = &.{"Thumb", "TemplatedControl", "Control", "InputElement", "Interactive", "Layoutable", "Visual", "StyledElement", "Animatable"} });
+pub const Thumb = Class(.{ .name = "Thumb", .id = 455, .creatable = true, .chain = &.{"Thumb", "TemplatedControl", "Control", "InputElement", "Interactive", "Layoutable", "Visual", "StyledElement", "Animatable"} });
 /// Represents the control that redistributes space between columns or rows of a [`Grid`] control.
 pub const GridSplitter = Class(.{ .name = "GridSplitter", .id = 139, .creatable = true, .chain = &.{"GridSplitter", "Thumb", "TemplatedControl", "Control", "InputElement", "Interactive", "Layoutable", "Visual", "StyledElement", "Animatable"} });
 /// The base of [`ListView`](super::ListView) and `GridView` (WinUI's `ListViewBase`): a selecting
@@ -4696,10 +4595,10 @@ pub const ItemsPresenter = Class(.{ .name = "ItemsPresenter", .id = 179, .creata
 /// contract or by listening to the effective viewport changed event. The methods on the
 /// [`ItemContainerGenerator`] should be used to create, prepare and clear containers for items.
 /// This class is abstract: its abstract members panic unless overridden.
-pub const VirtualizingPanel = Class(.{ .name = "VirtualizingPanel", .id = 500, .creatable = false, .chain = &.{"VirtualizingPanel", "Panel", "Control", "InputElement", "Interactive", "Layoutable", "Visual", "StyledElement", "Animatable"} });
+pub const VirtualizingPanel = Class(.{ .name = "VirtualizingPanel", .id = 498, .creatable = false, .chain = &.{"VirtualizingPanel", "Panel", "Control", "InputElement", "Interactive", "Layoutable", "Visual", "StyledElement", "Animatable"} });
 /// Arranges and virtualizes content on a single line that is oriented either horizontally or
 /// vertically.
-pub const VirtualizingStackPanel = Class(.{ .name = "VirtualizingStackPanel", .id = 501, .creatable = true, .chain = &.{"VirtualizingStackPanel", "VirtualizingPanel", "Panel", "Control", "InputElement", "Interactive", "Layoutable", "Visual", "StyledElement", "Animatable"} });
+pub const VirtualizingStackPanel = Class(.{ .name = "VirtualizingStackPanel", .id = 499, .creatable = true, .chain = &.{"VirtualizingStackPanel", "VirtualizingPanel", "Panel", "Control", "InputElement", "Interactive", "Layoutable", "Visual", "StyledElement", "Animatable"} });
 /// The virtualizing items panel of a list view (WinUI's `ItemsStackPanel`): FerroUI's
 /// [`VirtualizingStackPanel`] (orientation, cache length, recycling) with WinUI's visible and cache
 /// indexes. Grouping (`GroupPadding`, `GroupHeaderPlacement`, `AreStickyGroupHeadersEnabled`) is
@@ -4708,7 +4607,7 @@ pub const ItemsStackPanel = Class(.{ .name = "ItemsStackPanel", .id = 180, .crea
 /// Positions child elements in sequential position from left to right, breaking content to the next
 /// line at the edge of the containing box. Subsequent ordering happens sequentially from top to
 /// bottom or from right to left, depending on the value of the `Orientation` property.
-pub const WrapPanel = Class(.{ .name = "WrapPanel", .id = 517, .creatable = true, .chain = &.{"WrapPanel", "Panel", "Control", "InputElement", "Interactive", "Layoutable", "Visual", "StyledElement", "Animatable"} });
+pub const WrapPanel = Class(.{ .name = "WrapPanel", .id = 515, .creatable = true, .chain = &.{"WrapPanel", "Panel", "Control", "InputElement", "Interactive", "Layoutable", "Visual", "StyledElement", "Animatable"} });
 /// The items panel of a grid view (WinUI's `ItemsWrapGrid`): the items in cells of one size, in
 /// rows (`Orientation` horizontal) or columns, wrapping at the edge of the panel or after
 /// [`maximum_rows_or_columns`](Self::maximum_rows_or_columns) items. The cell is `ItemWidth` by
@@ -4735,7 +4634,7 @@ pub const LayerWrapper = Class(.{ .name = "LayerWrapper", .id = 187, .creatable 
 /// arrange can be replaced.
 pub const LayoutTestControl = Class(.{ .name = "LayoutTestControl", .id = 188, .creatable = false, .chain = &.{"LayoutTestControl", "Decorator", "Control", "InputElement", "Interactive", "Layoutable", "Visual", "StyledElement", "Animatable"} });
 /// A logical root.
-pub const TestRoot = Class(.{ .name = "TestRoot", .id = 438, .creatable = false, .chain = &.{"TestRoot", "Decorator", "Control", "InputElement", "Interactive", "Layoutable", "Visual", "StyledElement", "Animatable"} });
+pub const TestRoot = Class(.{ .name = "TestRoot", .id = 436, .creatable = false, .chain = &.{"TestRoot", "Decorator", "Control", "InputElement", "Interactive", "Layoutable", "Visual", "StyledElement", "Animatable"} });
 /// A test root that records whether it has been measured and arranged, and whose measure and
 /// arrange can be replaced.
 pub const LayoutTestRoot = Class(.{ .name = "LayoutTestRoot", .id = 189, .creatable = false, .chain = &.{"LayoutTestRoot", "TestRoot", "Decorator", "Control", "InputElement", "Interactive", "Layoutable", "Visual", "StyledElement", "Animatable"} });
@@ -4776,11 +4675,11 @@ pub const ListViewItemAutomationPeer = Class(.{ .name = "ListViewItemAutomationP
 /// `PART_TextPresenter` (a [`TextPresenter`], required) and `PART_ScrollViewer` (a
 /// [`ScrollViewer`]). Pseudo-classes: `:empty`, `:touch-mode`. Every text position (`CaretIndex`,
 /// `SelectionStart`, `SelectionEnd`, `MaxLength`) is a UTF-16 code unit index.
-pub const TextBox = Class(.{ .name = "TextBox", .id = 444, .creatable = true, .chain = &.{"TextBox", "TemplatedControl", "Control", "InputElement", "Interactive", "Layoutable", "Visual", "StyledElement", "Animatable"} });
+pub const TextBox = Class(.{ .name = "TextBox", .id = 442, .creatable = true, .chain = &.{"TextBox", "TemplatedControl", "Control", "InputElement", "Interactive", "Layoutable", "Visual", "StyledElement", "Animatable"} });
 /// A text box that restricts its input with a mask.
 pub const MaskedTextBox = Class(.{ .name = "MaskedTextBox", .id = 213, .creatable = true, .chain = &.{"MaskedTextBox", "TextBox", "TemplatedControl", "Control", "InputElement", "Interactive", "Layoutable", "Visual", "StyledElement", "Animatable"} });
 /// Represents a transform on a visual or brush. Abstract base class of the mutable transforms.
-pub const Transform = Class(.{ .name = "Transform", .id = 480, .creatable = false, .chain = &.{"Transform", "Animatable"} });
+pub const Transform = Class(.{ .name = "Transform", .id = 478, .creatable = false, .chain = &.{"Transform", "Animatable"} });
 /// Transforms a visual according to a [`Matrix`].
 pub const MatrixTransform = Class(.{ .name = "MatrixTransform", .id = 214, .creatable = true, .chain = &.{"MatrixTransform", "Transform", "Animatable"} });
 /// A top-level menu control.
@@ -4972,7 +4871,7 @@ pub const Path = Class(.{ .name = "Path", .id = 265, .creatable = true, .chain =
 /// Represents a subsection of a geometry: a single connected series of segments.
 pub const PathFigure = Class(.{ .name = "PathFigure", .id = 266, .creatable = true, .chain = &.{"PathFigure"} });
 /// Represents the geometry of an arbitrarily complex shape.
-pub const StreamGeometry = Class(.{ .name = "StreamGeometry", .id = 397, .creatable = true, .chain = &.{"StreamGeometry", "Geometry"} });
+pub const StreamGeometry = Class(.{ .name = "StreamGeometry", .id = 395, .creatable = true, .chain = &.{"StreamGeometry", "Geometry"} });
 /// Represents a complex shape that may be composed of arcs, curves, ellipses, lines, and
 /// rectangles.
 pub const PathGeometry = Class(.{ .name = "PathGeometry", .id = 267, .creatable = true, .chain = &.{"PathGeometry", "StreamGeometry", "Geometry"} });
@@ -5096,11 +4995,11 @@ pub const PopupOverlayLayer = Class(.{ .name = "PopupOverlayLayer", .id = 300, .
 /// Base class for top-level windows. This class acts as a base for top level windows such as
 /// `Window` and `PopupRoot`. It handles scheduling layout, styling and rendering as well as
 /// tracking the window client size and window activation.
-pub const WindowBase = Class(.{ .name = "WindowBase", .id = 512, .creatable = false, .chain = &.{"WindowBase", "TopLevel", "ContentControl", "TemplatedControl", "Control", "InputElement", "Interactive", "Layoutable", "Visual", "StyledElement", "Animatable"} });
+pub const WindowBase = Class(.{ .name = "WindowBase", .id = 510, .creatable = false, .chain = &.{"WindowBase", "TopLevel", "ContentControl", "TemplatedControl", "Control", "InputElement", "Interactive", "Layoutable", "Visual", "StyledElement", "Animatable"} });
 /// The root window of a [`Popup`].
 pub const PopupRoot = Class(.{ .name = "PopupRoot", .id = 301, .creatable = false, .chain = &.{"PopupRoot", "WindowBase", "TopLevel", "ContentControl", "TemplatedControl", "Control", "InputElement", "Interactive", "Layoutable", "Visual", "StyledElement", "Animatable"} });
 /// An automation peer which represents a [`WindowBase`]: the root of an automation tree.
-pub const WindowBaseAutomationPeer = Class(.{ .name = "WindowBaseAutomationPeer", .id = 513, .creatable = false, .chain = &.{"WindowBaseAutomationPeer", "ControlAutomationPeer", "AutomationPeer"} });
+pub const WindowBaseAutomationPeer = Class(.{ .name = "WindowBaseAutomationPeer", .id = 511, .creatable = false, .chain = &.{"WindowBaseAutomationPeer", "ControlAutomationPeer", "AutomationPeer"} });
 /// An automation peer which represents a [`PopupRoot`].
 pub const PopupRootAutomationPeer = Class(.{ .name = "PopupRootAutomationPeer", .id = 302, .creatable = false, .chain = &.{"PopupRootAutomationPeer", "WindowBaseAutomationPeer", "ControlAutomationPeer", "AutomationPeer"} });
 /// The curve `t^Power` (WinUI's `PowerEase`).
@@ -5160,7 +5059,7 @@ pub const RadialGradientBrush = Class(.{ .name = "RadialGradientBrush", .id = 31
 /// Represents a button that allows a user to select a single option from a group of options.
 pub const RadioButton = Class(.{ .name = "RadioButton", .id = 317, .creatable = true, .chain = &.{"RadioButton", "ToggleButton", "Button", "ContentControl", "TemplatedControl", "Control", "InputElement", "Interactive", "Layoutable", "Visual", "StyledElement", "Animatable"} });
 /// An automation peer which represents a [`ToggleButton`].
-pub const ToggleButtonAutomationPeer = Class(.{ .name = "ToggleButtonAutomationPeer", .id = 469, .creatable = false, .chain = &.{"ToggleButtonAutomationPeer", "ContentControlAutomationPeer", "ControlAutomationPeer", "AutomationPeer"} });
+pub const ToggleButtonAutomationPeer = Class(.{ .name = "ToggleButtonAutomationPeer", .id = 467, .creatable = false, .chain = &.{"ToggleButtonAutomationPeer", "ContentControlAutomationPeer", "ControlAutomationPeer", "AutomationPeer"} });
 /// An automation peer which represents a [`RadioButton`].
 pub const RadioButtonAutomationPeer = Class(.{ .name = "RadioButtonAutomationPeer", .id = 318, .creatable = false, .chain = &.{"RadioButtonAutomationPeer", "ToggleButtonAutomationPeer", "ContentControlAutomationPeer", "ControlAutomationPeer", "AutomationPeer"} });
 /// A group of radio buttons with one selection (WinUI's `RadioButtons`). The items are shown as
@@ -5276,7 +5175,7 @@ pub const RevealBorderBrush = Class(.{ .name = "RevealBorderBrush", .id = 341, .
 /// ([`add_target_brush`](Self::add_target_brush)): the scene lighting effects of those brushes
 /// receive the light. The composition light is in the coordinates of the element that holds it (its
 /// `CoordinateSpace` is the composition visual of that element).
-pub const XamlLight = Class(.{ .name = "XamlLight", .id = 520, .creatable = false, .chain = &.{"XamlLight"} });
+pub const XamlLight = Class(.{ .name = "XamlLight", .id = 518, .creatable = false, .chain = &.{"XamlLight"} });
 /// A border light of Reveal (WinUI's internal `RevealBorderLight`): a spot light above the pointer
 /// that lights the Reveal border brushes near it; switched on while the pointer is over the window
 /// (250 ms). [`RevealBrush`](super::RevealBrush) attaches four of them (normal and wide, for the
@@ -5292,7 +5191,7 @@ pub const RevealBorderLight = Class(.{ .name = "RevealBorderLight", .id = 342, .
 /// element and drives them.
 pub const RevealHoverLight = Class(.{ .name = "RevealHoverLight", .id = 344, .creatable = true, .chain = &.{"RevealHoverLight", "XamlLight"} });
 /// A panel which lays out its children horizontally or vertically.
-pub const StackPanel = Class(.{ .name = "StackPanel", .id = 393, .creatable = true, .chain = &.{"StackPanel", "Panel", "Control", "InputElement", "Interactive", "Layoutable", "Visual", "StyledElement", "Animatable"} });
+pub const StackPanel = Class(.{ .name = "StackPanel", .id = 391, .creatable = true, .chain = &.{"StackPanel", "Panel", "Control", "InputElement", "Interactive", "Layoutable", "Visual", "StyledElement", "Animatable"} });
 /// Implements a panel which lays out its children horizontally or vertically and can reverse the
 /// order of its children.
 pub const ReversibleStackPanel = Class(.{ .name = "ReversibleStackPanel", .id = 345, .creatable = true, .chain = &.{"ReversibleStackPanel", "StackPanel", "Panel", "Control", "InputElement", "Interactive", "Layoutable", "Visual", "StyledElement", "Animatable"} });
@@ -5342,97 +5241,62 @@ pub const ScrollBarAutomationPeer = Class(.{ .name = "ScrollBarAutomationPeer", 
 pub const ScrollContentPresenter = Class(.{ .name = "ScrollContentPresenter", .id = 361, .creatable = true, .chain = &.{"ScrollContentPresenter", "ContentPresenter", "Control", "InputElement", "Interactive", "Layoutable", "Visual", "StyledElement", "Animatable"} });
 /// Recognizes the scroll gesture: a touch or pen drag, optionally followed by inertia.
 pub const ScrollGestureRecognizer = Class(.{ .name = "ScrollGestureRecognizer", .id = 362, .creatable = true, .chain = &.{"ScrollGestureRecognizer", "GestureRecognizer", "StyledElement", "Animatable"} });
-/// The scroller of a [`ScrollView`](crate::ScrollView) (WinUI's `ScrollPresenter`): it shows its
-/// `Content` through a viewport, scrolls and zooms it (with the wheel, Ctrl and the wheel when
-/// `ZoomMode` is enabled, touch and the keyboard), changes the view in code (`ScrollTo`,
-/// `ScrollBy`, `AddScrollVelocity`, `ZoomTo`, `ZoomBy`, `AddZoomVelocity`, each returning the
-/// correlation id of the change) and drives a scroll controller on each axis
-/// (`HorizontalScrollController`, `VerticalScrollController`). `ContentOrientation` constrains the
-/// content to the viewport on the axes that do not scroll; `HorizontalScrollMode` and
-/// `VerticalScrollMode` say whether the user scrolls on each axis (`Auto`: when the content is
-/// larger than the viewport, or zooming is enabled). An animated change raises
-/// `ScrollAnimationStarting` (or `ZoomAnimationStarting`) with WinUI's default composition
-/// animation (one key frame at the end, 5 ms per pixel between 50 ms and 1 s; 250 ms per unit of
-/// zoom), which a handler can change or replace; the key frames are then evaluated on each frame
-/// and set as the offsets, which the compositor scrolls as for any other scroll. Differences
-/// (docs/porting/winui-controls.md, section 10.12): the scrolling is FerroUI's `ScrollViewer` (its
-/// presenter and gestures), which the presenter hosts without scroll bars, where WinUI drives an
-/// `InteractionTracker`; `ExpressionAnimationSources`, the snap points collections,
-/// `BringingIntoView` and `AnchorRequested` are left out; the chain and rail modes are kept
-/// (chaining is off only when both axes are `Never`); `IgnoredInputKinds` and a `Disabled` scroll
-/// mode stop the mouse wheel; the anchor ratios are kept without effect.
-pub const ScrollPresenter = Class(.{ .name = "ScrollPresenter", .id = 363, .creatable = true, .chain = &.{"ScrollPresenter", "Control", "InputElement", "Interactive", "Layoutable", "Visual", "StyledElement", "Animatable"} });
-/// A scroller with scroll bars (WinUI's `ScrollView`): it shows its `Content` through a
-/// [`ScrollPresenter`] (`PART_ScrollPresenter` of the template, `ScrollPresenter` here), which
-/// scrolls and zooms it, and a scroll bar on each axis (`PART_HorizontalScrollBar` and
-/// `PART_VerticalScrollBar`), whose scroll controllers drive the presenter. The properties, methods
-/// and events are the presenter's: `ScrollTo`, `ScrollBy`, `AddScrollVelocity`, `ZoomTo`, `ZoomBy`
-/// and `AddZoomVelocity` change the view, `ViewChanged`, `ExtentChanged`, `StateChanged`,
-/// `ScrollAnimationStarting`, `ZoomAnimationStarting`, `ScrollCompleted`, `ZoomCompleted`,
-/// `ScrollStarting` and `ZoomStarting` report it. `HorizontalScrollBarVisibility` and
-/// `VerticalScrollBarVisibility` decide each bar: `Auto` shows it when its axis can scroll
-/// (`ComputedHorizontalScrollBarVisibility` and `ComputedVerticalScrollBarVisibility`, which the
-/// template binds); the separator in the corner shows when both bars do. The template is the
-/// control theme of the WinUI theme (`Controls/ScrollView.xaml`, from WinUI's `ScrollView.xaml`);
-/// the Fluent and Simple themes have none (docs/porting/winui-controls.md, section 5.1).
-/// Differences: section 10.12 of that document and [`ScrollPresenter`].
-pub const ScrollView = Class(.{ .name = "ScrollView", .id = 364, .creatable = true, .chain = &.{"ScrollView", "TemplatedControl", "Control", "InputElement", "Interactive", "Layoutable", "Visual", "StyledElement", "Animatable"} });
 /// A control which scrolls its content if the content is bigger than the space available.
-pub const ScrollViewer = Class(.{ .name = "ScrollViewer", .id = 365, .creatable = true, .chain = &.{"ScrollViewer", "ContentControl", "TemplatedControl", "Control", "InputElement", "Interactive", "Layoutable", "Visual", "StyledElement", "Animatable"} });
+pub const ScrollViewer = Class(.{ .name = "ScrollViewer", .id = 363, .creatable = true, .chain = &.{"ScrollViewer", "ContentControl", "TemplatedControl", "Control", "InputElement", "Interactive", "Layoutable", "Visual", "StyledElement", "Animatable"} });
 /// An automation peer which represents a [`ScrollViewer`].
-pub const ScrollViewerAutomationPeer = Class(.{ .name = "ScrollViewerAutomationPeer", .id = 366, .creatable = false, .chain = &.{"ScrollViewerAutomationPeer", "ControlAutomationPeer", "AutomationPeer"} });
+pub const ScrollViewerAutomationPeer = Class(.{ .name = "ScrollViewerAutomationPeer", .id = 364, .creatable = false, .chain = &.{"ScrollViewerAutomationPeer", "ControlAutomationPeer", "AutomationPeer"} });
 /// Recognizes a pull on a scrollable target that is scrolled to the edge the pull starts from.
-pub const ScrollablePullGestureRecognizer = Class(.{ .name = "ScrollablePullGestureRecognizer", .id = 367, .creatable = true, .chain = &.{"ScrollablePullGestureRecognizer", "GestureRecognizer", "StyledElement", "Animatable"} });
+pub const ScrollablePullGestureRecognizer = Class(.{ .name = "ScrollablePullGestureRecognizer", .id = 365, .creatable = true, .chain = &.{"ScrollablePullGestureRecognizer", "GestureRecognizer", "StyledElement", "Animatable"} });
 /// Represents a circular or elliptical sector (a pie-shaped closed region of a circle or ellipse).
-pub const Sector = Class(.{ .name = "Sector", .id = 368, .creatable = true, .chain = &.{"Sector", "Shape", "Control", "InputElement", "Interactive", "Layoutable", "Visual", "StyledElement", "Animatable"} });
+pub const Sector = Class(.{ .name = "Sector", .id = 366, .creatable = true, .chain = &.{"Sector", "Shape", "Control", "InputElement", "Interactive", "Layoutable", "Visual", "StyledElement", "Animatable"} });
 /// A control that displays a block of formatted text whose content can be selected and copied.
-pub const SelectableTextBlock = Class(.{ .name = "SelectableTextBlock", .id = 369, .creatable = true, .chain = &.{"SelectableTextBlock", "TextBlock", "Control", "InputElement", "Interactive", "Layoutable", "Visual", "StyledElement", "Animatable"} });
+pub const SelectableTextBlock = Class(.{ .name = "SelectableTextBlock", .id = 367, .creatable = true, .chain = &.{"SelectableTextBlock", "TextBlock", "Control", "InputElement", "Interactive", "Layoutable", "Visual", "StyledElement", "Animatable"} });
 /// A rectangle whose rounded caps keep their size during composition scale animations. Layout,
 /// fill, stroke and styling remain those of a normal Rectangle.
-pub const SelectionIndicator = Class(.{ .name = "SelectionIndicator", .id = 373, .creatable = true, .chain = &.{"SelectionIndicator", "Rectangle", "Shape", "Control", "InputElement", "Interactive", "Layoutable", "Visual", "StyledElement", "Animatable"} });
+pub const SelectionIndicator = Class(.{ .name = "SelectionIndicator", .id = 371, .creatable = true, .chain = &.{"SelectionIndicator", "Rectangle", "Shape", "Control", "InputElement", "Interactive", "Layoutable", "Visual", "StyledElement", "Animatable"} });
 /// A strip of tabs: a [`SelectingItemsControl`] that always has a selected item.
-pub const TabStrip = Class(.{ .name = "TabStrip", .id = 414, .creatable = true, .chain = &.{"TabStrip", "SelectingItemsControl", "ItemsControl", "TemplatedControl", "Control", "InputElement", "Interactive", "Layoutable", "Visual", "StyledElement", "Animatable"} });
+pub const TabStrip = Class(.{ .name = "TabStrip", .id = 412, .creatable = true, .chain = &.{"TabStrip", "SelectingItemsControl", "ItemsControl", "TemplatedControl", "Control", "InputElement", "Interactive", "Layoutable", "Visual", "StyledElement", "Animatable"} });
 /// A strip of [`SelectorBarItem`]s of which one can be selected (WinUI's `SelectorBar`).
-pub const SelectorBar = Class(.{ .name = "SelectorBar", .id = 374, .creatable = true, .chain = &.{"SelectorBar", "TabStrip", "SelectingItemsControl", "ItemsControl", "TemplatedControl", "Control", "InputElement", "Interactive", "Layoutable", "Visual", "StyledElement", "Animatable"} });
+pub const SelectorBar = Class(.{ .name = "SelectorBar", .id = 372, .creatable = true, .chain = &.{"SelectorBar", "TabStrip", "SelectingItemsControl", "ItemsControl", "TemplatedControl", "Control", "InputElement", "Interactive", "Layoutable", "Visual", "StyledElement", "Animatable"} });
 /// Represents a tab in a `TabStrip`.
-pub const TabStripItem = Class(.{ .name = "TabStripItem", .id = 415, .creatable = true, .chain = &.{"TabStripItem", "ListBoxItem", "ContentControl", "TemplatedControl", "Control", "InputElement", "Interactive", "Layoutable", "Visual", "StyledElement", "Animatable"} });
+pub const TabStripItem = Class(.{ .name = "TabStripItem", .id = 413, .creatable = true, .chain = &.{"TabStripItem", "ListBoxItem", "ContentControl", "TemplatedControl", "Control", "InputElement", "Interactive", "Layoutable", "Visual", "StyledElement", "Animatable"} });
 /// An item of a [`SelectorBar`]: its `Text` beside its optional `Icon`.
-pub const SelectorBarItem = Class(.{ .name = "SelectorBarItem", .id = 375, .creatable = true, .chain = &.{"SelectorBarItem", "TabStripItem", "ListBoxItem", "ContentControl", "TemplatedControl", "Control", "InputElement", "Interactive", "Layoutable", "Visual", "StyledElement", "Animatable"} });
+pub const SelectorBarItem = Class(.{ .name = "SelectorBarItem", .id = 373, .creatable = true, .chain = &.{"SelectorBarItem", "TabStripItem", "ListBoxItem", "ContentControl", "TemplatedControl", "Control", "InputElement", "Interactive", "Layoutable", "Visual", "StyledElement", "Animatable"} });
 /// The base class of the shadows an element can cast (WinUI `Microsoft.UI.Xaml.Media.Shadow`).
 /// [`ThemeShadow`] is the one shadow.
-pub const Shadow = Class(.{ .name = "Shadow", .id = 377, .creatable = false, .chain = &.{"Shadow"} });
+pub const Shadow = Class(.{ .name = "Shadow", .id = 375, .creatable = false, .chain = &.{"Shadow"} });
 /// A sine curve (WinUI's `SineEase`).
-pub const SineEase = Class(.{ .name = "SineEase", .id = 379, .creatable = true, .chain = &.{"SineEase", "EasingFunctionBase"} });
+pub const SineEase = Class(.{ .name = "SineEase", .id = 377, .creatable = true, .chain = &.{"SineEase", "EasingFunctionBase"} });
 /// Skews a visual.
-pub const SkewTransform = Class(.{ .name = "SkewTransform", .id = 380, .creatable = true, .chain = &.{"SkewTransform", "Transform", "Animatable"} });
+pub const SkewTransform = Class(.{ .name = "SkewTransform", .id = 378, .creatable = true, .chain = &.{"SkewTransform", "Transform", "Animatable"} });
 /// A control that lets the user select from a range of values by moving a thumb control along a
 /// track.
-pub const Slider = Class(.{ .name = "Slider", .id = 381, .creatable = true, .chain = &.{"Slider", "RangeBase", "TemplatedControl", "Control", "InputElement", "Interactive", "Layoutable", "Visual", "StyledElement", "Animatable"} });
+pub const Slider = Class(.{ .name = "Slider", .id = 379, .creatable = true, .chain = &.{"Slider", "RangeBase", "TemplatedControl", "Control", "InputElement", "Interactive", "Layoutable", "Visual", "StyledElement", "Animatable"} });
 /// An automation peer which represents a [`Slider`].
-pub const SliderAutomationPeer = Class(.{ .name = "SliderAutomationPeer", .id = 382, .creatable = false, .chain = &.{"SliderAutomationPeer", "RangeBaseAutomationPeer", "ControlAutomationPeer", "AutomationPeer"} });
+pub const SliderAutomationPeer = Class(.{ .name = "SliderAutomationPeer", .id = 380, .creatable = false, .chain = &.{"SliderAutomationPeer", "RangeBaseAutomationPeer", "ControlAutomationPeer", "AutomationPeer"} });
 /// Fills an area with a solid color.
-pub const SolidColorBrush = Class(.{ .name = "SolidColorBrush", .id = 383, .creatable = true, .chain = &.{"SolidColorBrush", "Brush", "Animatable"} });
+pub const SolidColorBrush = Class(.{ .name = "SolidColorBrush", .id = 381, .creatable = true, .chain = &.{"SolidColorBrush", "Brush", "Animatable"} });
 /// Interpolates along a `KeySpline` from the value before it (WinUI's `SplineColorKeyFrame`).
-pub const SplineColorKeyFrame = Class(.{ .name = "SplineColorKeyFrame", .id = 386, .creatable = true, .chain = &.{"SplineColorKeyFrame", "ColorKeyFrame"} });
+pub const SplineColorKeyFrame = Class(.{ .name = "SplineColorKeyFrame", .id = 384, .creatable = true, .chain = &.{"SplineColorKeyFrame", "ColorKeyFrame"} });
 /// Interpolates along a `KeySpline` from the value before it (WinUI's `SplineDoubleKeyFrame`).
-pub const SplineDoubleKeyFrame = Class(.{ .name = "SplineDoubleKeyFrame", .id = 387, .creatable = true, .chain = &.{"SplineDoubleKeyFrame", "DoubleKeyFrame"} });
+pub const SplineDoubleKeyFrame = Class(.{ .name = "SplineDoubleKeyFrame", .id = 385, .creatable = true, .chain = &.{"SplineDoubleKeyFrame", "DoubleKeyFrame"} });
 /// Interpolates along a `KeySpline` from the value before it (WinUI's `SplinePointKeyFrame`).
-pub const SplinePointKeyFrame = Class(.{ .name = "SplinePointKeyFrame", .id = 388, .creatable = true, .chain = &.{"SplinePointKeyFrame", "PointKeyFrame"} });
+pub const SplinePointKeyFrame = Class(.{ .name = "SplinePointKeyFrame", .id = 386, .creatable = true, .chain = &.{"SplinePointKeyFrame", "PointKeyFrame"} });
 /// A button with primary and secondary parts that can each be pressed separately. The primary part
 /// behaves like a [`Button`] and the secondary part opens a flyout.
-pub const SplitButton = Class(.{ .name = "SplitButton", .id = 389, .creatable = true, .chain = &.{"SplitButton", "ContentControl", "TemplatedControl", "Control", "InputElement", "Interactive", "Layoutable", "Visual", "StyledElement", "Animatable"} });
+pub const SplitButton = Class(.{ .name = "SplitButton", .id = 387, .creatable = true, .chain = &.{"SplitButton", "ContentControl", "TemplatedControl", "Control", "InputElement", "Interactive", "Layoutable", "Visual", "StyledElement", "Animatable"} });
 /// An automation peer which represents a [`SplitButton`].
-pub const SplitButtonAutomationPeer = Class(.{ .name = "SplitButtonAutomationPeer", .id = 390, .creatable = false, .chain = &.{"SplitButtonAutomationPeer", "ContentControlAutomationPeer", "ControlAutomationPeer", "AutomationPeer"} });
+pub const SplitButtonAutomationPeer = Class(.{ .name = "SplitButtonAutomationPeer", .id = 388, .creatable = false, .chain = &.{"SplitButtonAutomationPeer", "ContentControlAutomationPeer", "ControlAutomationPeer", "AutomationPeer"} });
 /// A control with two views: a collapsible pane and an area for content.
-pub const SplitView = Class(.{ .name = "SplitView", .id = 391, .creatable = true, .chain = &.{"SplitView", "ContentControl", "TemplatedControl", "Control", "InputElement", "Interactive", "Layoutable", "Visual", "StyledElement", "Animatable"} });
+pub const SplitView = Class(.{ .name = "SplitView", .id = 389, .creatable = true, .chain = &.{"SplitView", "ContentControl", "TemplatedControl", "Control", "InputElement", "Interactive", "Layoutable", "Visual", "StyledElement", "Animatable"} });
 /// Provides calculated values for use with the control theme or template of the
 /// [`SplitView`](crate::SplitView). This class is NOT intended for general use outside of control
 /// templates.
-pub const SplitViewTemplateSettings = Class(.{ .name = "SplitViewTemplateSettings", .id = 392, .creatable = false, .chain = &.{"SplitViewTemplateSettings"} });
+pub const SplitViewTemplateSettings = Class(.{ .name = "SplitViewTemplateSettings", .id = 390, .creatable = false, .chain = &.{"SplitViewTemplateSettings"} });
 /// A trigger that is active while its [`is_active`](Self::is_active) is `true` (WinUI's
 /// `StateTrigger`): a state bound to a condition of the application (`<StateTrigger
 /// IsActive="{Binding IsWide}"/>`).
-pub const StateTrigger = Class(.{ .name = "StateTrigger", .id = 394, .creatable = true, .chain = &.{"StateTrigger", "StateTriggerBase"} });
+pub const StateTrigger = Class(.{ .name = "StateTrigger", .id = 392, .creatable = true, .chain = &.{"StateTrigger", "StateTriggerBase"} });
 /// A container of timelines that runs them together and gives the animations their targets (WinUI's
 /// `Storyboard`). The children are animations and storyboards. Each animation animates the property
 /// its `Storyboard.TargetProperty` names on the object its `Storyboard.TargetName` names (both
@@ -5443,13 +5307,13 @@ pub const StateTrigger = Class(.{ .name = "StateTrigger", .id = 394, .creatable 
 /// where the setters of the state do. [`begin`](Self::begin) starts it on the global clock (without
 /// a global clock, its time stays at zero until [`seek`](Self::seek) moves it);
 /// [`stop`](Self::stop) removes its values.
-pub const Storyboard = Class(.{ .name = "Storyboard", .id = 396, .creatable = true, .chain = &.{"Storyboard", "Timeline"} });
+pub const Storyboard = Class(.{ .name = "Storyboard", .id = 394, .creatable = true, .chain = &.{"Storyboard", "Timeline"} });
 /// Defines a style.
-pub const Style = Class(.{ .name = "Style", .id = 398, .creatable = true, .chain = &.{"Style", "StyleBase"} });
+pub const Style = Class(.{ .name = "Style", .id = 396, .creatable = true, .chain = &.{"Style", "StyleBase"} });
 /// A control derived from [`Class1`] that is styled as a [`Class1`].
-pub const StyledAsClass1 = Class(.{ .name = "StyledAsClass1", .id = 400, .creatable = false, .chain = &.{"StyledAsClass1", "Class1", "Layoutable", "Visual", "StyledElement", "Animatable"} });
+pub const StyledAsClass1 = Class(.{ .name = "StyledAsClass1", .id = 398, .creatable = false, .chain = &.{"StyledAsClass1", "Class1", "Layoutable", "Visual", "StyledElement", "Animatable"} });
 /// A style that consists of a number of child styles.
-pub const Styles = Class(.{ .name = "Styles", .id = 402, .creatable = true, .chain = &.{"Styles"} });
+pub const Styles = Class(.{ .name = "Styles", .id = 400, .creatable = true, .chain = &.{"Styles"} });
 /// A container that reveals commands when its content is swiped (WinUI's `SwipeControl`).
 /// [`left_items`](Self::left_items) and [`right_items`](Self::right_items) open with a horizontal
 /// swipe, [`top_items`](Self::top_items) and [`bottom_items`](Self::bottom_items) with a vertical
@@ -5463,22 +5327,22 @@ pub const Styles = Class(.{ .name = "Styles", .id = 402, .creatable = true, .cha
 /// compositor. The template parts are `RootGrid`, `SwipeContentRoot`, `SwipeContentStackPanel`,
 /// `ContentRoot` and `InputEater`; each item is a `CommandBarButton` with the theme's
 /// `SwipeItemStyle`.
-pub const SwipeControl = Class(.{ .name = "SwipeControl", .id = 403, .creatable = true, .chain = &.{"SwipeControl", "ContentControl", "TemplatedControl", "Control", "InputElement", "Interactive", "Layoutable", "Visual", "StyledElement", "Animatable"} });
+pub const SwipeControl = Class(.{ .name = "SwipeControl", .id = 401, .creatable = true, .chain = &.{"SwipeControl", "ContentControl", "TemplatedControl", "Control", "InputElement", "Interactive", "Layoutable", "Visual", "StyledElement", "Animatable"} });
 /// A gesture recognizer that detects swipe gestures and raises the swipe gesture event continuously
 /// as the pointer moves.
-pub const SwipeGestureRecognizer = Class(.{ .name = "SwipeGestureRecognizer", .id = 404, .creatable = true, .chain = &.{"SwipeGestureRecognizer", "GestureRecognizer", "StyledElement", "Animatable"} });
+pub const SwipeGestureRecognizer = Class(.{ .name = "SwipeGestureRecognizer", .id = 402, .creatable = true, .chain = &.{"SwipeGestureRecognizer", "GestureRecognizer", "StyledElement", "Animatable"} });
 /// A command of a side of a [`SwipeControl`] (WinUI's `SwipeItem`): drawn as a button with its
 /// [`text`](Self::text), [`icon_source`](Self::icon_source), [`background`](Self::background) and
 /// [`foreground`](Self::foreground); invoking it raises [`invoked`](Self::invoked), runs its
 /// command and closes the control unless [`behavior_on_invoked`](Self::behavior_on_invoked) is
 /// [`SwipeBehaviorOnInvoked::RemainOpen`].
-pub const SwipeItem = Class(.{ .name = "SwipeItem", .id = 405, .creatable = true, .chain = &.{"SwipeItem"} });
+pub const SwipeItem = Class(.{ .name = "SwipeItem", .id = 403, .creatable = true, .chain = &.{"SwipeItem"} });
 /// The items of a side of a [`SwipeControl`] with their [`mode`](Self::mode) (WinUI's `SwipeItems`,
 /// a vector of [`SwipeItem`]s). Execute items have one item at most: [`try_add`](Self::try_add) and
 /// [`try_set_mode`](Self::try_set_mode) refuse a change that breaks it (WinUI throws);
 /// [`add`](Self::add) logs and ignores such an item. Items added to [`items`](Self::items) directly
 /// (as markup does) are not checked; a swipe control uses the first item of execute items.
-pub const SwipeItems = Class(.{ .name = "SwipeItems", .id = 406, .creatable = true, .chain = &.{"SwipeItems"} });
+pub const SwipeItems = Class(.{ .name = "SwipeItems", .id = 404, .creatable = true, .chain = &.{"SwipeItems"} });
 /// Represents an icon that uses a glyph of the symbol font of the theme as its content (WinUI's
 /// `SymbolIcon`). The template of the theme draws the glyph of [`symbol`](Self::symbol)
 /// ([`Symbol::glyph`]) in its text part `PART_Text`, with the font of the theme resource
@@ -5489,18 +5353,18 @@ pub const SwipeItems = Class(.{ .name = "SwipeItems", .id = 406, .creatable = tr
 /// Simple themes have none. Deviation (docs/porting/winui-controls.md, SymbolIcon): WinUI builds
 /// the text block in code (`CSymbolIcon::ApplyTemplate`) with the font `Segoe Fluent Icons` written
 /// in; here the template is the theme's and the font its resource.
-pub const SymbolIcon = Class(.{ .name = "SymbolIcon", .id = 407, .creatable = true, .chain = &.{"SymbolIcon", "IconElement", "TemplatedControl", "Control", "InputElement", "Interactive", "Layoutable", "Visual", "StyledElement", "Animatable"} });
+pub const SymbolIcon = Class(.{ .name = "SymbolIcon", .id = 405, .creatable = true, .chain = &.{"SymbolIcon", "IconElement", "TemplatedControl", "Control", "InputElement", "Interactive", "Layoutable", "Visual", "StyledElement", "Animatable"} });
 /// The description of a [`SymbolIcon`] (WinUI's `SymbolIconSource`).
-pub const SymbolIconSource = Class(.{ .name = "SymbolIconSource", .id = 408, .creatable = true, .chain = &.{"SymbolIconSource", "IconSource"} });
+pub const SymbolIconSource = Class(.{ .name = "SymbolIconSource", .id = 406, .creatable = true, .chain = &.{"SymbolIconSource", "IconSource"} });
 /// An element that hosts a system backdrop (WinUI
 /// `Microsoft.UI.Xaml.Controls.SystemBackdropElement`). It has no template. The backdrop is
 /// connected while the element is in a window, and the element draws its brush.
-pub const SystemBackdropElement = Class(.{ .name = "SystemBackdropElement", .id = 410, .creatable = true, .chain = &.{"SystemBackdropElement", "Control", "InputElement", "Interactive", "Layoutable", "Visual", "StyledElement", "Animatable"} });
-pub const SystemBackdropHostBrush = Class(.{ .name = "SystemBackdropHostBrush", .id = 411, .creatable = false, .chain = &.{"SystemBackdropHostBrush", "XamlCompositionBrushBase", "Brush", "Animatable"} });
+pub const SystemBackdropElement = Class(.{ .name = "SystemBackdropElement", .id = 408, .creatable = true, .chain = &.{"SystemBackdropElement", "Control", "InputElement", "Interactive", "Layoutable", "Visual", "StyledElement", "Animatable"} });
+pub const SystemBackdropHostBrush = Class(.{ .name = "SystemBackdropHostBrush", .id = 409, .creatable = false, .chain = &.{"SystemBackdropHostBrush", "XamlCompositionBrushBase", "Brush", "Animatable"} });
 /// A tab control that displays a tab strip along with the content of the selected tab.
-pub const TabControl = Class(.{ .name = "TabControl", .id = 412, .creatable = true, .chain = &.{"TabControl", "SelectingItemsControl", "ItemsControl", "TemplatedControl", "Control", "InputElement", "Interactive", "Layoutable", "Visual", "StyledElement", "Animatable"} });
+pub const TabControl = Class(.{ .name = "TabControl", .id = 410, .creatable = true, .chain = &.{"TabControl", "SelectingItemsControl", "ItemsControl", "TemplatedControl", "Control", "InputElement", "Interactive", "Layoutable", "Visual", "StyledElement", "Animatable"} });
 /// An item in a `TabControl`.
-pub const TabItem = Class(.{ .name = "TabItem", .id = 413, .creatable = true, .chain = &.{"TabItem", "HeaderedContentControl", "ContentControl", "TemplatedControl", "Control", "InputElement", "Interactive", "Layoutable", "Visual", "StyledElement", "Animatable"} });
+pub const TabItem = Class(.{ .name = "TabItem", .id = 411, .creatable = true, .chain = &.{"TabItem", "HeaderedContentControl", "ContentControl", "TemplatedControl", "Control", "InputElement", "Interactive", "Layoutable", "Visual", "StyledElement", "Animatable"} });
 /// A row of tabs over the content of the selected one (WinUI's `TabView`): the tabs are a
 /// [`TabViewListView`] of [`TabViewItem`]s, from [`tab_items`](Self::tab_items) or
 /// [`tab_items_source`](Self::tab_items_source); the selected tab's content is shown by the
@@ -5517,9 +5381,9 @@ pub const TabItem = Class(.{ .name = "TabItem", .id = 413, .creatable = true, .c
 /// window (`CanDragTabs`, `CanReorderTabs`, `AllowDropTabs`, `CanTearOutTabs` and their events) are
 /// not ported; the keyboard shortcuts are handled in `on_key_down` rather than keyboard
 /// accelerators; UI Automation notifications are not raised.
-pub const TabView = Class(.{ .name = "TabView", .id = 416, .creatable = true, .chain = &.{"TabView", "TemplatedControl", "Control", "InputElement", "Interactive", "Layoutable", "Visual", "StyledElement", "Animatable"} });
+pub const TabView = Class(.{ .name = "TabView", .id = 414, .creatable = true, .chain = &.{"TabView", "TemplatedControl", "Control", "InputElement", "Interactive", "Layoutable", "Visual", "StyledElement", "Animatable"} });
 /// The automation peer of a [`TabView`]: a Tab with the Selection pattern, one tab selected.
-pub const TabViewAutomationPeer = Class(.{ .name = "TabViewAutomationPeer", .id = 417, .creatable = false, .chain = &.{"TabViewAutomationPeer", "ControlAutomationPeer", "AutomationPeer"} });
+pub const TabViewAutomationPeer = Class(.{ .name = "TabViewAutomationPeer", .id = 415, .creatable = false, .chain = &.{"TabViewAutomationPeer", "ControlAutomationPeer", "AutomationPeer"} });
 /// One tab of a [`TabView`] (WinUI's `TabViewItem`): a [`ListViewItem`] with a header, an icon and
 /// a close button. Its content is shown by the tab view while the tab is selected. The states of
 /// WinUI are pseudo-classes for the control theme of the WinUI theme: `:close-button-collapsed`
@@ -5528,75 +5392,75 @@ pub const TabViewAutomationPeer = Class(.{ .name = "TabViewAutomationPeer", .id 
 /// the bottom border line of the tab strip: `:no-bottom-border-line`, `:left-of-selected-tab` and
 /// `:right-of-selected-tab` (none of them is NormalBottomBorderLine). The parts it looks up are
 /// `CloseButton`, `ContentPresenter` (the header), `TabSeparator` and `SelectedBackgroundPath`.
-pub const TabViewItem = Class(.{ .name = "TabViewItem", .id = 418, .creatable = true, .chain = &.{"TabViewItem", "ListViewItem", "ListViewBaseItem", "ListBoxItem", "ContentControl", "TemplatedControl", "Control", "InputElement", "Interactive", "Layoutable", "Visual", "StyledElement", "Animatable"} });
+pub const TabViewItem = Class(.{ .name = "TabViewItem", .id = 416, .creatable = true, .chain = &.{"TabViewItem", "ListViewItem", "ListViewBaseItem", "ListBoxItem", "ContentControl", "TemplatedControl", "Control", "InputElement", "Interactive", "Layoutable", "Visual", "StyledElement", "Animatable"} });
 /// The automation peer of a [`TabViewItem`]: a TabItem, named by its header when it has no name.
-pub const TabViewItemAutomationPeer = Class(.{ .name = "TabViewItemAutomationPeer", .id = 419, .creatable = false, .chain = &.{"TabViewItemAutomationPeer", "ListViewItemAutomationPeer", "ListViewBaseItemAutomationPeer", "ListItemAutomationPeer", "ContentControlAutomationPeer", "ControlAutomationPeer", "AutomationPeer"} });
+pub const TabViewItemAutomationPeer = Class(.{ .name = "TabViewItemAutomationPeer", .id = 417, .creatable = false, .chain = &.{"TabViewItemAutomationPeer", "ListViewItemAutomationPeer", "ListViewBaseItemAutomationPeer", "ListItemAutomationPeer", "ContentControlAutomationPeer", "ControlAutomationPeer", "AutomationPeer"} });
 /// The values the template of a tab binds to (WinUI's `TabViewItemTemplateSettings`): the icon
 /// element of [`TabViewItem::icon_source`] and the outline of the selected tab. Each tab has its
 /// own.
-pub const TabViewItemTemplateSettings = Class(.{ .name = "TabViewItemTemplateSettings", .id = 420, .creatable = true, .chain = &.{"TabViewItemTemplateSettings"} });
+pub const TabViewItemTemplateSettings = Class(.{ .name = "TabViewItemTemplateSettings", .id = 418, .creatable = true, .chain = &.{"TabViewItemTemplateSettings"} });
 /// The list of the tabs of a [`TabView`] (WinUI's `TabViewListView`, a primitive of its template):
 /// a [`ListView`] whose containers are [`TabViewItem`]s. It tells its tab view about the changes of
 /// its items, and sets `:left-bottom-border-line-short` and `:right-bottom-border-line-short` while
 /// the first or the last tab is selected (LeftBottomBorderLineShort and
 /// RightBottomBorderLineShort).
-pub const TabViewListView = Class(.{ .name = "TabViewListView", .id = 421, .creatable = true, .chain = &.{"TabViewListView", "ListView", "ListViewBase", "SelectingItemsControl", "ItemsControl", "TemplatedControl", "Control", "InputElement", "Interactive", "Layoutable", "Visual", "StyledElement", "Animatable"} });
+pub const TabViewListView = Class(.{ .name = "TabViewListView", .id = 419, .creatable = true, .chain = &.{"TabViewListView", "ListView", "ListViewBase", "SelectingItemsControl", "ItemsControl", "TemplatedControl", "Control", "InputElement", "Interactive", "Layoutable", "Visual", "StyledElement", "Animatable"} });
 /// A page that displays its child pages through a tab strip.
-pub const TabbedPage = Class(.{ .name = "TabbedPage", .id = 422, .creatable = true, .chain = &.{"TabbedPage", "SelectingMultiPage", "MultiPage", "Page", "TemplatedControl", "Control", "InputElement", "Interactive", "Layoutable", "Visual", "StyledElement", "Animatable"} });
+pub const TabbedPage = Class(.{ .name = "TabbedPage", .id = 420, .creatable = true, .chain = &.{"TabbedPage", "SelectingMultiPage", "MultiPage", "Page", "TemplatedControl", "Control", "InputElement", "Interactive", "Layoutable", "Visual", "StyledElement", "Animatable"} });
 /// An automation peer which represents a [`TabbedPage`].
-pub const TabbedPageAutomationPeer = Class(.{ .name = "TabbedPageAutomationPeer", .id = 423, .creatable = false, .chain = &.{"TabbedPageAutomationPeer", "ControlAutomationPeer", "AutomationPeer"} });
+pub const TabbedPageAutomationPeer = Class(.{ .name = "TabbedPageAutomationPeer", .id = 421, .creatable = false, .chain = &.{"TabbedPageAutomationPeer", "ControlAutomationPeer", "AutomationPeer"} });
 /// A read-only tabular control that presents items in configurable columns.
-pub const TableView = Class(.{ .name = "TableView", .id = 424, .creatable = true, .chain = &.{"TableView", "ListBox", "SelectingItemsControl", "ItemsControl", "TemplatedControl", "Control", "InputElement", "Interactive", "Layoutable", "Visual", "StyledElement", "Animatable"} });
+pub const TableView = Class(.{ .name = "TableView", .id = 422, .creatable = true, .chain = &.{"TableView", "ListBox", "SelectingItemsControl", "ItemsControl", "TemplatedControl", "Control", "InputElement", "Interactive", "Layoutable", "Visual", "StyledElement", "Animatable"} });
 /// Represents a single cell in a [`TableViewRow`](crate::TableViewRow).
-pub const TableViewCell = Class(.{ .name = "TableViewCell", .id = 425, .creatable = true, .chain = &.{"TableViewCell", "ContentControl", "TemplatedControl", "Control", "InputElement", "Interactive", "Layoutable", "Visual", "StyledElement", "Animatable"} });
+pub const TableViewCell = Class(.{ .name = "TableViewCell", .id = 423, .creatable = true, .chain = &.{"TableViewCell", "ContentControl", "TemplatedControl", "Control", "InputElement", "Interactive", "Layoutable", "Visual", "StyledElement", "Animatable"} });
 /// Lays out the cells of a [`TableViewRow`] according to the column definitions of the parent table
 /// view. The cells are recycled alongside their owning row in a virtualizing stack panel, but are
 /// not virtualized in a single row (i.e. there is no column virtualization).
-pub const TableViewCellsPresenter = Class(.{ .name = "TableViewCellsPresenter", .id = 426, .creatable = true, .chain = &.{"TableViewCellsPresenter", "Panel", "Control", "InputElement", "Interactive", "Layoutable", "Visual", "StyledElement", "Animatable"} });
+pub const TableViewCellsPresenter = Class(.{ .name = "TableViewCellsPresenter", .id = 424, .creatable = true, .chain = &.{"TableViewCellsPresenter", "Panel", "Control", "InputElement", "Interactive", "Layoutable", "Visual", "StyledElement", "Animatable"} });
 /// Defines a column in a [`TableView`].
-pub const TableViewColumn = Class(.{ .name = "TableViewColumn", .id = 427, .creatable = true, .chain = &.{"TableViewColumn", "StyledElement", "Animatable"} });
+pub const TableViewColumn = Class(.{ .name = "TableViewColumn", .id = 425, .creatable = true, .chain = &.{"TableViewColumn", "StyledElement", "Animatable"} });
 /// Represents the header of a [`TableViewColumn`].
-pub const TableViewColumnHeader = Class(.{ .name = "TableViewColumnHeader", .id = 428, .creatable = true, .chain = &.{"TableViewColumnHeader", "ContentControl", "TemplatedControl", "Control", "InputElement", "Interactive", "Layoutable", "Visual", "StyledElement", "Animatable"} });
+pub const TableViewColumnHeader = Class(.{ .name = "TableViewColumnHeader", .id = 426, .creatable = true, .chain = &.{"TableViewColumnHeader", "ContentControl", "TemplatedControl", "Control", "InputElement", "Interactive", "Layoutable", "Visual", "StyledElement", "Animatable"} });
 /// Displays the column headers for a [`TableView`]. Computes column widths (pixel and star) and
 /// exposes them via the actual width of the columns so that the presenters of the cells can align
 /// cells with the headers.
-pub const TableViewColumnHeadersPresenter = Class(.{ .name = "TableViewColumnHeadersPresenter", .id = 429, .creatable = true, .chain = &.{"TableViewColumnHeadersPresenter", "Panel", "Control", "InputElement", "Interactive", "Layoutable", "Visual", "StyledElement", "Animatable"} });
+pub const TableViewColumnHeadersPresenter = Class(.{ .name = "TableViewColumnHeadersPresenter", .id = 427, .creatable = true, .chain = &.{"TableViewColumnHeadersPresenter", "Panel", "Control", "InputElement", "Interactive", "Layoutable", "Visual", "StyledElement", "Animatable"} });
 /// A row container in a [`TableView`](crate::TableView).
-pub const TableViewRow = Class(.{ .name = "TableViewRow", .id = 430, .creatable = true, .chain = &.{"TableViewRow", "ListBoxItem", "ContentControl", "TemplatedControl", "Control", "InputElement", "Interactive", "Layoutable", "Visual", "StyledElement", "Animatable"} });
-pub const TestCanvas = Class(.{ .name = "TestCanvas", .id = 432, .creatable = false, .chain = &.{"TestCanvas", "Canvas", "Panel", "Control", "InputElement", "Interactive", "Layoutable", "Visual", "StyledElement", "Animatable"} });
-pub const TestContainer = Class(.{ .name = "TestContainer", .id = 433, .creatable = false, .chain = &.{"TestContainer", "ContentControl", "TemplatedControl", "Control", "InputElement", "Interactive", "Layoutable", "Visual", "StyledElement", "Animatable"} });
-pub const TestControl = Class(.{ .name = "TestControl", .id = 434, .creatable = false, .chain = &.{"TestControl", "Control", "InputElement", "Interactive", "Layoutable", "Visual", "StyledElement", "Animatable"} });
-pub const TestGeometry = Class(.{ .name = "TestGeometry", .id = 435, .creatable = false, .chain = &.{"TestGeometry", "Geometry"} });
-pub const TestLayoutable = Class(.{ .name = "TestLayoutable", .id = 436, .creatable = false, .chain = &.{"TestLayoutable", "Control", "InputElement", "Interactive", "Layoutable", "Visual", "StyledElement", "Animatable"} });
+pub const TableViewRow = Class(.{ .name = "TableViewRow", .id = 428, .creatable = true, .chain = &.{"TableViewRow", "ListBoxItem", "ContentControl", "TemplatedControl", "Control", "InputElement", "Interactive", "Layoutable", "Visual", "StyledElement", "Animatable"} });
+pub const TestCanvas = Class(.{ .name = "TestCanvas", .id = 430, .creatable = false, .chain = &.{"TestCanvas", "Canvas", "Panel", "Control", "InputElement", "Interactive", "Layoutable", "Visual", "StyledElement", "Animatable"} });
+pub const TestContainer = Class(.{ .name = "TestContainer", .id = 431, .creatable = false, .chain = &.{"TestContainer", "ContentControl", "TemplatedControl", "Control", "InputElement", "Interactive", "Layoutable", "Visual", "StyledElement", "Animatable"} });
+pub const TestControl = Class(.{ .name = "TestControl", .id = 432, .creatable = false, .chain = &.{"TestControl", "Control", "InputElement", "Interactive", "Layoutable", "Visual", "StyledElement", "Animatable"} });
+pub const TestGeometry = Class(.{ .name = "TestGeometry", .id = 433, .creatable = false, .chain = &.{"TestGeometry", "Geometry"} });
+pub const TestLayoutable = Class(.{ .name = "TestLayoutable", .id = 434, .creatable = false, .chain = &.{"TestLayoutable", "Control", "InputElement", "Interactive", "Layoutable", "Visual", "StyledElement", "Animatable"} });
 /// A panel: provides the index of its logical children.
-pub const TestPanel = Class(.{ .name = "TestPanel", .id = 437, .creatable = false, .chain = &.{"TestPanel", "Layoutable", "Visual", "StyledElement", "Animatable"} });
+pub const TestPanel = Class(.{ .name = "TestPanel", .id = 435, .creatable = false, .chain = &.{"TestPanel", "Layoutable", "Visual", "StyledElement", "Animatable"} });
 /// A control that scrolls logically, with settable scroll state.
-pub const TestScrollable = Class(.{ .name = "TestScrollable", .id = 439, .creatable = false, .chain = &.{"TestScrollable", "Control", "InputElement", "Interactive", "Layoutable", "Visual", "StyledElement", "Animatable"} });
-pub const TestSelector = Class(.{ .name = "TestSelector", .id = 440, .creatable = false, .chain = &.{"TestSelector", "SelectingItemsControl", "ItemsControl", "TemplatedControl", "Control", "InputElement", "Interactive", "Layoutable", "Visual", "StyledElement", "Animatable"} });
-pub const TestSelectorWithContainers = Class(.{ .name = "TestSelectorWithContainers", .id = 441, .creatable = false, .chain = &.{"TestSelectorWithContainers", "TestSelector", "SelectingItemsControl", "ItemsControl", "TemplatedControl", "Control", "InputElement", "Interactive", "Layoutable", "Visual", "StyledElement", "Animatable"} });
+pub const TestScrollable = Class(.{ .name = "TestScrollable", .id = 437, .creatable = false, .chain = &.{"TestScrollable", "Control", "InputElement", "Interactive", "Layoutable", "Visual", "StyledElement", "Animatable"} });
+pub const TestSelector = Class(.{ .name = "TestSelector", .id = 438, .creatable = false, .chain = &.{"TestSelector", "SelectingItemsControl", "ItemsControl", "TemplatedControl", "Control", "InputElement", "Interactive", "Layoutable", "Visual", "StyledElement", "Animatable"} });
+pub const TestSelectorWithContainers = Class(.{ .name = "TestSelectorWithContainers", .id = 439, .creatable = false, .chain = &.{"TestSelectorWithContainers", "TestSelector", "SelectingItemsControl", "ItemsControl", "TemplatedControl", "Control", "InputElement", "Interactive", "Layoutable", "Visual", "StyledElement", "Animatable"} });
 /// An automation peer which represents a [`TextBlock`].
-pub const TextBlockAutomationPeer = Class(.{ .name = "TextBlockAutomationPeer", .id = 443, .creatable = false, .chain = &.{"TextBlockAutomationPeer", "ControlAutomationPeer", "AutomationPeer"} });
+pub const TextBlockAutomationPeer = Class(.{ .name = "TextBlockAutomationPeer", .id = 441, .creatable = false, .chain = &.{"TextBlockAutomationPeer", "ControlAutomationPeer", "AutomationPeer"} });
 /// An automation peer which represents a [`TextBox`].
-pub const TextBoxAutomationPeer = Class(.{ .name = "TextBoxAutomationPeer", .id = 445, .creatable = false, .chain = &.{"TextBoxAutomationPeer", "ControlAutomationPeer", "AutomationPeer"} });
+pub const TextBoxAutomationPeer = Class(.{ .name = "TextBoxAutomationPeer", .id = 443, .creatable = false, .chain = &.{"TextBoxAutomationPeer", "ControlAutomationPeer", "AutomationPeer"} });
 /// Represents a text decoration, which is a visual ornamentation that is added to text (such as an
 /// underline).
-pub const TextDecoration = Class(.{ .name = "TextDecoration", .id = 446, .creatable = true, .chain = &.{"TextDecoration"} });
+pub const TextDecoration = Class(.{ .name = "TextDecoration", .id = 444, .creatable = true, .chain = &.{"TextDecoration"} });
 /// Paints foreground and background over its ranges without editing text. A null brush uses the
 /// view's TextControlHighlighterForeground or TextControlHighlighterBackground theme resource. As
 /// in WinUI, only solid color brushes are accepted. Mutable brushes and range changes invalidate
 /// all observing collections; observers never retain this object.
-pub const TextHighlighter = Class(.{ .name = "TextHighlighter", .id = 448, .creatable = true, .chain = &.{"TextHighlighter"} });
+pub const TextHighlighter = Class(.{ .name = "TextHighlighter", .id = 446, .creatable = true, .chain = &.{"TextHighlighter"} });
 /// The control that displays the text of a text box: the text, the selection, the pre-edit text of
 /// an input method and the caret. Every text position (`CaretIndex`, `SelectionStart`,
 /// `SelectionEnd`, the positions of [`CharacterHit`]) is a UTF-16 code unit index.
-pub const TextPresenter = Class(.{ .name = "TextPresenter", .id = 449, .creatable = true, .chain = &.{"TextPresenter", "Control", "InputElement", "Interactive", "Layoutable", "Visual", "StyledElement", "Animatable"} });
+pub const TextPresenter = Class(.{ .name = "TextPresenter", .id = 447, .creatable = true, .chain = &.{"TextPresenter", "Control", "InputElement", "Interactive", "Layoutable", "Visual", "StyledElement", "Animatable"} });
 /// A control that enables easy control over text selection using touch based input.
-pub const TextSelectionHandle = Class(.{ .name = "TextSelectionHandle", .id = 450, .creatable = true, .chain = &.{"TextSelectionHandle", "Thumb", "TemplatedControl", "Control", "InputElement", "Interactive", "Layoutable", "Visual", "StyledElement", "Animatable"} });
+pub const TextSelectionHandle = Class(.{ .name = "TextSelectionHandle", .id = 448, .creatable = true, .chain = &.{"TextSelectionHandle", "Thumb", "TemplatedControl", "Control", "InputElement", "Interactive", "Layoutable", "Visual", "StyledElement", "Animatable"} });
 /// The canvas of the touch selection handles of a text presenter. It lives in the text selector
 /// layer of the top level.
-pub const TextSelectionHandleCanvas = Class(.{ .name = "TextSelectionHandleCanvas", .id = 451, .creatable = true, .chain = &.{"TextSelectionHandleCanvas", "Canvas", "Panel", "Control", "InputElement", "Interactive", "Layoutable", "Visual", "StyledElement", "Animatable"} });
+pub const TextSelectionHandleCanvas = Class(.{ .name = "TextSelectionHandleCanvas", .id = 449, .creatable = true, .chain = &.{"TextSelectionHandleCanvas", "Canvas", "Panel", "Control", "InputElement", "Interactive", "Layoutable", "Visual", "StyledElement", "Animatable"} });
 /// The surface that hosts the text selection handles.
-pub const TextSelectorLayer = Class(.{ .name = "TextSelectorLayer", .id = 452, .creatable = true, .chain = &.{"TextSelectorLayer", "Canvas", "Panel", "Control", "InputElement", "Interactive", "Layoutable", "Visual", "StyledElement", "Animatable"} });
+pub const TextSelectorLayer = Class(.{ .name = "TextSelectorLayer", .id = 450, .creatable = true, .chain = &.{"TextSelectorLayer", "Canvas", "Panel", "Control", "InputElement", "Interactive", "Layoutable", "Visual", "StyledElement", "Animatable"} });
 /// The shadow of the theme (WinUI `Microsoft.UI.Xaml.Media.ThemeShadow`): set as the `Shadow` of an
 /// element, the element casts the shadow of its elevation, the Z of its `Translation`, as the
 /// controls of WinUI do under their popups (32 for a flyout, 16 for a tool tip, 128 for a content
@@ -5607,22 +5471,22 @@ pub const TextSelectorLayer = Class(.{ .name = "TextSelectorLayer", .id = 452, .
 /// the elements the projected shadows of WinUI (the root and the open popups by default) would fall
 /// on. WinUI 3 keeps the collection and its validation but does not draw projected shadows, so the
 /// receivers do not change the drawing here either.
-pub const ThemeShadow = Class(.{ .name = "ThemeShadow", .id = 453, .creatable = true, .chain = &.{"ThemeShadow", "Shadow"} });
+pub const ThemeShadow = Class(.{ .name = "ThemeShadow", .id = 451, .creatable = true, .chain = &.{"ThemeShadow", "Shadow"} });
 /// Decorator control that isolates a subtree of controls with a locally defined [`ThemeVariant`].
-pub const ThemeVariantScope = Class(.{ .name = "ThemeVariantScope", .id = 454, .creatable = true, .chain = &.{"ThemeVariantScope", "Decorator", "Control", "InputElement", "Interactive", "Layoutable", "Visual", "StyledElement", "Animatable"} });
-pub const ThemedControl = Class(.{ .name = "ThemedControl", .id = 455, .creatable = false, .chain = &.{"ThemedControl", "TemplatedControl", "Control", "InputElement", "Interactive", "Layoutable", "Visual", "StyledElement", "Animatable"} });
-pub const ThemedControl2 = Class(.{ .name = "ThemedControl2", .id = 456, .creatable = false, .chain = &.{"ThemedControl2", "TemplatedControl", "Control", "InputElement", "Interactive", "Layoutable", "Visual", "StyledElement", "Animatable"} });
+pub const ThemeVariantScope = Class(.{ .name = "ThemeVariantScope", .id = 452, .creatable = true, .chain = &.{"ThemeVariantScope", "Decorator", "Control", "InputElement", "Interactive", "Layoutable", "Visual", "StyledElement", "Animatable"} });
+pub const ThemedControl = Class(.{ .name = "ThemedControl", .id = 453, .creatable = false, .chain = &.{"ThemedControl", "TemplatedControl", "Control", "InputElement", "Interactive", "Layoutable", "Visual", "StyledElement", "Animatable"} });
+pub const ThemedControl2 = Class(.{ .name = "ThemedControl2", .id = 454, .creatable = false, .chain = &.{"ThemedControl2", "TemplatedControl", "Control", "InputElement", "Interactive", "Layoutable", "Visual", "StyledElement", "Animatable"} });
 /// An automation peer which represents a [`Thumb`].
-pub const ThumbAutomationPeer = Class(.{ .name = "ThumbAutomationPeer", .id = 458, .creatable = false, .chain = &.{"ThumbAutomationPeer", "ControlAutomationPeer", "AutomationPeer"} });
+pub const ThumbAutomationPeer = Class(.{ .name = "ThumbAutomationPeer", .id = 456, .creatable = false, .chain = &.{"ThumbAutomationPeer", "ControlAutomationPeer", "AutomationPeer"} });
 /// An element that is used for drawing the ticks of a [`Slider`](crate::Slider).
-pub const TickBar = Class(.{ .name = "TickBar", .id = 459, .creatable = true, .chain = &.{"TickBar", "Control", "InputElement", "Interactive", "Layoutable", "Visual", "StyledElement", "Animatable"} });
+pub const TickBar = Class(.{ .name = "TickBar", .id = 457, .creatable = true, .chain = &.{"TickBar", "Control", "InputElement", "Interactive", "Layoutable", "Visual", "StyledElement", "Animatable"} });
 /// A control to allow the user to select a time.
-pub const TimePicker = Class(.{ .name = "TimePicker", .id = 461, .creatable = true, .chain = &.{"TimePicker", "TemplatedControl", "Control", "InputElement", "Interactive", "Layoutable", "Visual", "StyledElement", "Animatable"} });
+pub const TimePicker = Class(.{ .name = "TimePicker", .id = 459, .creatable = true, .chain = &.{"TimePicker", "TemplatedControl", "Control", "InputElement", "Interactive", "Layoutable", "Visual", "StyledElement", "Animatable"} });
 /// An automation peer which represents a [`TimePicker`].
-pub const TimePickerAutomationPeer = Class(.{ .name = "TimePickerAutomationPeer", .id = 462, .creatable = false, .chain = &.{"TimePickerAutomationPeer", "ControlAutomationPeer", "AutomationPeer"} });
+pub const TimePickerAutomationPeer = Class(.{ .name = "TimePickerAutomationPeer", .id = 460, .creatable = false, .chain = &.{"TimePickerAutomationPeer", "ControlAutomationPeer", "AutomationPeer"} });
 /// Defines the presenter used for selecting a time. Intended for use with [`TimePicker`] but can be
 /// used independently.
-pub const TimePickerPresenter = Class(.{ .name = "TimePickerPresenter", .id = 463, .creatable = true, .chain = &.{"TimePickerPresenter", "PickerPresenterBase", "TemplatedControl", "Control", "InputElement", "Interactive", "Layoutable", "Visual", "StyledElement", "Animatable"} });
+pub const TimePickerPresenter = Class(.{ .name = "TimePickerPresenter", .id = 461, .creatable = true, .chain = &.{"TimePickerPresenter", "PickerPresenterBase", "TemplatedControl", "Control", "InputElement", "Interactive", "Layoutable", "Visual", "StyledElement", "Animatable"} });
 /// The title bar of a window (WinUI's `TitleBar`): a back button, a pane toggle button, a left
 /// header, an icon, a title and a subtitle, content (a search box, in WinUI Gallery) and a right
 /// header, drawn in the title bar of the window when the client area extends into it. The control
@@ -5645,77 +5509,77 @@ pub const TimePickerPresenter = Class(.{ .name = "TimePickerPresenter", .id = 46
 /// content as elements that take the input ([`WindowDecorationProperties`] roles, which take effect
 /// while the client area extends into the decorations), and follows [`WindowBase::is_active`]. A
 /// title is the title of the window while the bar shows it, as in WinUI.
-pub const TitleBar = Class(.{ .name = "TitleBar", .id = 465, .creatable = true, .chain = &.{"TitleBar", "TemplatedControl", "Control", "InputElement", "Interactive", "Layoutable", "Visual", "StyledElement", "Animatable"} });
+pub const TitleBar = Class(.{ .name = "TitleBar", .id = 463, .creatable = true, .chain = &.{"TitleBar", "TemplatedControl", "Control", "InputElement", "Interactive", "Layoutable", "Visual", "StyledElement", "Animatable"} });
 /// The automation peer of a [`TitleBar`]: a title bar whose name is its title when the application
 /// gives it none, as in WinUI.
-pub const TitleBarAutomationPeer = Class(.{ .name = "TitleBarAutomationPeer", .id = 466, .creatable = false, .chain = &.{"TitleBarAutomationPeer", "ControlAutomationPeer", "AutomationPeer"} });
+pub const TitleBarAutomationPeer = Class(.{ .name = "TitleBarAutomationPeer", .id = 464, .creatable = false, .chain = &.{"TitleBarAutomationPeer", "ControlAutomationPeer", "AutomationPeer"} });
 /// The values the template of a [`TitleBar`](crate::TitleBar) binds to: the icon element created
 /// from its `IconSource`. Each title bar has its own.
-pub const TitleBarTemplateSettings = Class(.{ .name = "TitleBarTemplateSettings", .id = 467, .creatable = true, .chain = &.{"TitleBarTemplateSettings"} });
+pub const TitleBarTemplateSettings = Class(.{ .name = "TitleBarTemplateSettings", .id = 465, .creatable = true, .chain = &.{"TitleBarTemplateSettings"} });
 /// A button with primary and secondary parts that can each be pressed separately. The primary part
 /// behaves like a toggle button with two states and the secondary part opens a flyout.
-pub const ToggleSplitButton = Class(.{ .name = "ToggleSplitButton", .id = 470, .creatable = true, .chain = &.{"ToggleSplitButton", "SplitButton", "ContentControl", "TemplatedControl", "Control", "InputElement", "Interactive", "Layoutable", "Visual", "StyledElement", "Animatable"} });
+pub const ToggleSplitButton = Class(.{ .name = "ToggleSplitButton", .id = 468, .creatable = true, .chain = &.{"ToggleSplitButton", "SplitButton", "ContentControl", "TemplatedControl", "Control", "InputElement", "Interactive", "Layoutable", "Visual", "StyledElement", "Animatable"} });
 /// An automation peer which represents a [`ToggleSplitButton`].
-pub const ToggleSplitButtonAutomationPeer = Class(.{ .name = "ToggleSplitButtonAutomationPeer", .id = 471, .creatable = false, .chain = &.{"ToggleSplitButtonAutomationPeer", "SplitButtonAutomationPeer", "ContentControlAutomationPeer", "ControlAutomationPeer", "AutomationPeer"} });
+pub const ToggleSplitButtonAutomationPeer = Class(.{ .name = "ToggleSplitButtonAutomationPeer", .id = 469, .creatable = false, .chain = &.{"ToggleSplitButtonAutomationPeer", "SplitButtonAutomationPeer", "ContentControlAutomationPeer", "ControlAutomationPeer", "AutomationPeer"} });
 /// A toggle switch control.
-pub const ToggleSwitch = Class(.{ .name = "ToggleSwitch", .id = 472, .creatable = true, .chain = &.{"ToggleSwitch", "ToggleButton", "Button", "ContentControl", "TemplatedControl", "Control", "InputElement", "Interactive", "Layoutable", "Visual", "StyledElement", "Animatable"} });
+pub const ToggleSwitch = Class(.{ .name = "ToggleSwitch", .id = 470, .creatable = true, .chain = &.{"ToggleSwitch", "ToggleButton", "Button", "ContentControl", "TemplatedControl", "Control", "InputElement", "Interactive", "Layoutable", "Visual", "StyledElement", "Animatable"} });
 /// A control which pops up a hint when a control is hovered. You will probably not want to create a
 /// [`ToolTip`] control directly: if added to the tree it will act as a simple [`ContentControl`]
 /// styled to look like a tooltip. To add a tooltip to a control, use the `Tip` attached property
 /// ([`ToolTip::tip_property`]), assigning the content that you want displayed.
-pub const ToolTip = Class(.{ .name = "ToolTip", .id = 473, .creatable = true, .chain = &.{"ToolTip", "ContentControl", "TemplatedControl", "Control", "InputElement", "Interactive", "Layoutable", "Visual", "StyledElement", "Animatable"} });
+pub const ToolTip = Class(.{ .name = "ToolTip", .id = 471, .creatable = true, .chain = &.{"ToolTip", "ContentControl", "TemplatedControl", "Control", "InputElement", "Interactive", "Layoutable", "Visual", "StyledElement", "Animatable"} });
 /// An automation peer which represents a [`ToolTip`].
-pub const ToolTipAutomationPeer = Class(.{ .name = "ToolTipAutomationPeer", .id = 474, .creatable = false, .chain = &.{"ToolTipAutomationPeer", "ControlAutomationPeer", "AutomationPeer"} });
+pub const ToolTipAutomationPeer = Class(.{ .name = "ToolTipAutomationPeer", .id = 472, .creatable = false, .chain = &.{"ToolTipAutomationPeer", "ControlAutomationPeer", "AutomationPeer"} });
 /// Hosts the top-level and, when enabled, the drawn decoration layers (underlay, overlay,
 /// fullscreen popover). Serves as the visual root of the presentation source.
-pub const TopLevelHost = Class(.{ .name = "TopLevelHost", .id = 476, .creatable = false, .chain = &.{"TopLevelHost", "Control", "InputElement", "Interactive", "Layoutable", "Visual", "StyledElement", "Animatable"} });
-pub const TopLevelHostAutomationPeer = Class(.{ .name = "TopLevelHostAutomationPeer", .id = 477, .creatable = false, .chain = &.{"TopLevelHostAutomationPeer", "ControlAutomationPeer", "AutomationPeer"} });
+pub const TopLevelHost = Class(.{ .name = "TopLevelHost", .id = 474, .creatable = false, .chain = &.{"TopLevelHost", "Control", "InputElement", "Interactive", "Layoutable", "Visual", "StyledElement", "Animatable"} });
+pub const TopLevelHostAutomationPeer = Class(.{ .name = "TopLevelHostAutomationPeer", .id = 475, .creatable = false, .chain = &.{"TopLevelHostAutomationPeer", "ControlAutomationPeer", "AutomationPeer"} });
 /// A control that positions a [`Thumb`] and the buttons before and after it along a range: the
 /// building block of scroll bars and sliders.
-pub const Track = Class(.{ .name = "Track", .id = 478, .creatable = true, .chain = &.{"Track", "Control", "InputElement", "Interactive", "Layoutable", "Visual", "StyledElement", "Animatable"} });
-pub const TrackingPage = Class(.{ .name = "TrackingPage", .id = 479, .creatable = false, .chain = &.{"TrackingPage", "ContentPage", "Page", "TemplatedControl", "Control", "InputElement", "Interactive", "Layoutable", "Visual", "StyledElement", "Animatable"} });
+pub const Track = Class(.{ .name = "Track", .id = 476, .creatable = true, .chain = &.{"Track", "Control", "InputElement", "Interactive", "Layoutable", "Visual", "StyledElement", "Animatable"} });
+pub const TrackingPage = Class(.{ .name = "TrackingPage", .id = 477, .creatable = false, .chain = &.{"TrackingPage", "ContentPage", "Page", "TemplatedControl", "Control", "InputElement", "Interactive", "Layoutable", "Visual", "StyledElement", "Animatable"} });
 /// A transform that applies its child transforms in order.
-pub const TransformGroup = Class(.{ .name = "TransformGroup", .id = 481, .creatable = true, .chain = &.{"TransformGroup", "Transform", "Animatable"} });
+pub const TransformGroup = Class(.{ .name = "TransformGroup", .id = 479, .creatable = true, .chain = &.{"TransformGroup", "Transform", "Animatable"} });
 /// Defines how a property should be animated using a transition.
-pub const TransitionBase = Class(.{ .name = "TransitionBase", .id = 482, .creatable = false, .chain = &.{"TransitionBase"} });
+pub const TransitionBase = Class(.{ .name = "TransitionBase", .id = 480, .creatable = false, .chain = &.{"TransitionBase"} });
 /// Displays the content according to a data template, using a page transition to move between the
 /// old and new content.
-pub const TransitioningContentControl = Class(.{ .name = "TransitioningContentControl", .id = 483, .creatable = true, .chain = &.{"TransitioningContentControl", "ContentControl", "TemplatedControl", "Control", "InputElement", "Interactive", "Layoutable", "Visual", "StyledElement", "Animatable"} });
+pub const TransitioningContentControl = Class(.{ .name = "TransitioningContentControl", .id = 481, .creatable = true, .chain = &.{"TransitioningContentControl", "ContentControl", "TemplatedControl", "Control", "InputElement", "Interactive", "Layoutable", "Visual", "StyledElement", "Animatable"} });
 /// Translates (moves) a visual.
-pub const TranslateTransform = Class(.{ .name = "TranslateTransform", .id = 484, .creatable = true, .chain = &.{"TranslateTransform", "Transform", "Animatable"} });
+pub const TranslateTransform = Class(.{ .name = "TranslateTransform", .id = 482, .creatable = true, .chain = &.{"TranslateTransform", "Transform", "Animatable"} });
 /// An icon in the notification area of the platform.
-pub const TrayIcon = Class(.{ .name = "TrayIcon", .id = 485, .creatable = true, .chain = &.{"TrayIcon"} });
+pub const TrayIcon = Class(.{ .name = "TrayIcon", .id = 483, .creatable = true, .chain = &.{"TrayIcon"} });
 /// Displays a hierarchical tree of data.
-pub const TreeView = Class(.{ .name = "TreeView", .id = 486, .creatable = true, .chain = &.{"TreeView", "ItemsControl", "TemplatedControl", "Control", "InputElement", "Interactive", "Layoutable", "Visual", "StyledElement", "Animatable"} });
+pub const TreeView = Class(.{ .name = "TreeView", .id = 484, .creatable = true, .chain = &.{"TreeView", "ItemsControl", "TemplatedControl", "Control", "InputElement", "Interactive", "Layoutable", "Visual", "StyledElement", "Animatable"} });
 /// An automation peer which represents a [`TreeView`].
-pub const TreeViewAutomationPeer = Class(.{ .name = "TreeViewAutomationPeer", .id = 487, .creatable = false, .chain = &.{"TreeViewAutomationPeer", "ItemsControlAutomationPeer", "ControlAutomationPeer", "AutomationPeer"} });
+pub const TreeViewAutomationPeer = Class(.{ .name = "TreeViewAutomationPeer", .id = 485, .creatable = false, .chain = &.{"TreeViewAutomationPeer", "ItemsControlAutomationPeer", "ControlAutomationPeer", "AutomationPeer"} });
 /// An item in a [`TreeView`].
-pub const TreeViewItem = Class(.{ .name = "TreeViewItem", .id = 488, .creatable = true, .chain = &.{"TreeViewItem", "HeaderedItemsControl", "ItemsControl", "TemplatedControl", "Control", "InputElement", "Interactive", "Layoutable", "Visual", "StyledElement", "Animatable"} });
+pub const TreeViewItem = Class(.{ .name = "TreeViewItem", .id = 486, .creatable = true, .chain = &.{"TreeViewItem", "HeaderedItemsControl", "ItemsControl", "TemplatedControl", "Control", "InputElement", "Interactive", "Layoutable", "Visual", "StyledElement", "Animatable"} });
 /// An automation peer which represents a [`TreeViewItem`].
-pub const TreeViewItemAutomationPeer = Class(.{ .name = "TreeViewItemAutomationPeer", .id = 489, .creatable = false, .chain = &.{"TreeViewItemAutomationPeer", "ItemsControlAutomationPeer", "ControlAutomationPeer", "AutomationPeer"} });
+pub const TreeViewItemAutomationPeer = Class(.{ .name = "TreeViewItemAutomationPeer", .id = 487, .creatable = false, .chain = &.{"TreeViewItemAutomationPeer", "ItemsControlAutomationPeer", "ControlAutomationPeer", "AutomationPeer"} });
 /// `Underline` element - markup helper for indicating underlined content. Equivalent to a `Span`
 /// with the `TextDecorations` property set to underline. Can contain other inline elements.
-pub const Underline = Class(.{ .name = "Underline", .id = 490, .creatable = true, .chain = &.{"Underline", "Span", "Inline", "TextElement", "StyledElement", "Animatable"} });
+pub const Underline = Class(.{ .name = "Underline", .id = 488, .creatable = true, .chain = &.{"Underline", "Span", "Inline", "TextElement", "StyledElement", "Animatable"} });
 /// A panel which lays out its children in a grid with all cells having the same size.
-pub const UniformGrid = Class(.{ .name = "UniformGrid", .id = 491, .creatable = true, .chain = &.{"UniformGrid", "Panel", "Control", "InputElement", "Interactive", "Layoutable", "Visual", "StyledElement", "Animatable"} });
+pub const UniformGrid = Class(.{ .name = "UniformGrid", .id = 489, .creatable = true, .chain = &.{"UniformGrid", "Panel", "Control", "InputElement", "Interactive", "Layoutable", "Visual", "StyledElement", "Animatable"} });
 /// The application of unit tests: it registers the services of a [`TestServices`] instead of those
 /// of a real application.
-pub const UnitTestApplication = Class(.{ .name = "UnitTestApplication", .id = 492, .creatable = false, .chain = &.{"UnitTestApplication", "Application"} });
+pub const UnitTestApplication = Class(.{ .name = "UnitTestApplication", .id = 490, .creatable = false, .chain = &.{"UnitTestApplication", "Application"} });
 /// An automation peer which represents an unrealized element.
-pub const UnrealizedElementAutomationPeer = Class(.{ .name = "UnrealizedElementAutomationPeer", .id = 493, .creatable = false, .chain = &.{"UnrealizedElementAutomationPeer", "AutomationPeer"} });
-pub const UnrealizedSelectionPeer = Class(.{ .name = "UnrealizedSelectionPeer", .id = 494, .creatable = false, .chain = &.{"UnrealizedSelectionPeer", "UnrealizedElementAutomationPeer", "AutomationPeer"} });
+pub const UnrealizedElementAutomationPeer = Class(.{ .name = "UnrealizedElementAutomationPeer", .id = 491, .creatable = false, .chain = &.{"UnrealizedElementAutomationPeer", "AutomationPeer"} });
+pub const UnrealizedSelectionPeer = Class(.{ .name = "UnrealizedSelectionPeer", .id = 492, .creatable = false, .chain = &.{"UnrealizedSelectionPeer", "UnrealizedElementAutomationPeer", "AutomationPeer"} });
 /// An automation peer which represents a [`UserControl`].
-pub const UserControlAutomationPeer = Class(.{ .name = "UserControlAutomationPeer", .id = 496, .creatable = false, .chain = &.{"UserControlAutomationPeer", "ControlAutomationPeer", "AutomationPeer"} });
+pub const UserControlAutomationPeer = Class(.{ .name = "UserControlAutomationPeer", .id = 494, .creatable = false, .chain = &.{"UserControlAutomationPeer", "ControlAutomationPeer", "AutomationPeer"} });
 /// A control used to scale a single child.
-pub const Viewbox = Class(.{ .name = "Viewbox", .id = 497, .creatable = true, .chain = &.{"Viewbox", "Control", "InputElement", "Interactive", "Layoutable", "Visual", "StyledElement", "Animatable"} });
-pub const ViewboxContainer = Class(.{ .name = "ViewboxContainer", .id = 498, .creatable = false, .chain = &.{"ViewboxContainer", "Control", "InputElement", "Interactive", "Layoutable", "Visual", "StyledElement", "Animatable"} });
+pub const Viewbox = Class(.{ .name = "Viewbox", .id = 495, .creatable = true, .chain = &.{"Viewbox", "Control", "InputElement", "Interactive", "Layoutable", "Visual", "StyledElement", "Animatable"} });
+pub const ViewboxContainer = Class(.{ .name = "ViewboxContainer", .id = 496, .creatable = false, .chain = &.{"ViewboxContainer", "Control", "InputElement", "Interactive", "Layoutable", "Visual", "StyledElement", "Animatable"} });
 /// A panel used by [`Carousel`] to display the current item.
-pub const VirtualizingCarouselPanel = Class(.{ .name = "VirtualizingCarouselPanel", .id = 499, .creatable = true, .chain = &.{"VirtualizingCarouselPanel", "VirtualizingPanel", "Panel", "Control", "InputElement", "Interactive", "Layoutable", "Visual", "StyledElement", "Animatable"} });
-pub const VisibilityChangingCommandBarButton = Class(.{ .name = "VisibilityChangingCommandBarButton", .id = 502, .creatable = false, .chain = &.{"VisibilityChangingCommandBarButton", "CommandBarButton", "Button", "ContentControl", "TemplatedControl", "Control", "InputElement", "Interactive", "Layoutable", "Visual", "StyledElement", "Animatable"} });
+pub const VirtualizingCarouselPanel = Class(.{ .name = "VirtualizingCarouselPanel", .id = 497, .creatable = true, .chain = &.{"VirtualizingCarouselPanel", "VirtualizingPanel", "Panel", "Control", "InputElement", "Interactive", "Layoutable", "Visual", "StyledElement", "Animatable"} });
+pub const VisibilityChangingCommandBarButton = Class(.{ .name = "VisibilityChangingCommandBarButton", .id = 500, .creatable = false, .chain = &.{"VisibilityChangingCommandBarButton", "CommandBarButton", "Button", "ContentControl", "TemplatedControl", "Control", "InputElement", "Interactive", "Layoutable", "Visual", "StyledElement", "Animatable"} });
 /// Paints an area with a [`Visual`].
-pub const VisualBrush = Class(.{ .name = "VisualBrush", .id = 504, .creatable = true, .chain = &.{"VisualBrush", "TileBrush", "Brush", "Animatable"} });
+pub const VisualBrush = Class(.{ .name = "VisualBrush", .id = 502, .creatable = true, .chain = &.{"VisualBrush", "TileBrush", "Brush", "Animatable"} });
 /// A control that manages multiple layers such as adorners, overlays, text selectors, and popups.
-pub const VisualLayerManager = Class(.{ .name = "VisualLayerManager", .id = 505, .creatable = true, .chain = &.{"VisualLayerManager", "Decorator", "Control", "InputElement", "Interactive", "Layoutable", "Visual", "StyledElement", "Animatable"} });
+pub const VisualLayerManager = Class(.{ .name = "VisualLayerManager", .id = 503, .creatable = true, .chain = &.{"VisualLayerManager", "Decorator", "Control", "InputElement", "Interactive", "Layoutable", "Visual", "StyledElement", "Animatable"} });
 /// A visual state: the values its [`setters`](Self::setters) set while it is the current state of
 /// its [`VisualStateGroup`](super::VisualStateGroup). The [`storyboard`](Self::storyboard) of the
 /// state runs while it is the current state; the storyboard of the state it leaves stops (its
@@ -5726,14 +5590,14 @@ pub const VisualLayerManager = Class(.{ .name = "VisualLayerManager", .id = 505,
 /// (docs/porting/winui-calculator-gaps.md, section 5.5). Deviation (docs/porting/winui-controls.md,
 /// VisualStateManager): `x:Name` names the state but does not register it in the name scope, so
 /// `find_name` does not find it.
-pub const VisualState = Class(.{ .name = "VisualState", .id = 506, .creatable = true, .chain = &.{"VisualState"} });
+pub const VisualState = Class(.{ .name = "VisualState", .id = 504, .creatable = true, .chain = &.{"VisualState"} });
 /// A group of mutually exclusive [`VisualState`]s: at most one of them is the
 /// [`current_state`](Self::current_state) of the group, null at first. The groups of an element are
 /// the attached
 /// [`VisualStateManager::visual_state_groups_property`](super::VisualStateManager::visual_state_groups_property);
 /// `VisualStateManager::go_to_state` changes the state of the group that has the state of the name
 /// it is given.
-pub const VisualStateGroup = Class(.{ .name = "VisualStateGroup", .id = 507, .creatable = true, .chain = &.{"VisualStateGroup"} });
+pub const VisualStateGroup = Class(.{ .name = "VisualStateGroup", .id = 505, .creatable = true, .chain = &.{"VisualStateGroup"} });
 /// Manages the visual states of controls and the transitions between them. The visual states of an
 /// element are the [`visual_state_groups_property`](Self::visual_state_groups_property) attached to
 /// the root of its visual states: for a templated control the root of its template, for a user
@@ -5742,7 +5606,7 @@ pub const VisualStateGroup = Class(.{ .name = "VisualStateGroup", .id = 507, .cr
 /// custom manager derives from this class, overrides
 /// [`go_to_state_core`](VisualStateManagerImpl::go_to_state_core) and is set on the root with
 /// [`set_custom_visual_state_manager`](Self::set_custom_visual_state_manager).
-pub const VisualStateManager = Class(.{ .name = "VisualStateManager", .id = 508, .creatable = true, .chain = &.{"VisualStateManager"} });
+pub const VisualStateManager = Class(.{ .name = "VisualStateManager", .id = 506, .creatable = true, .chain = &.{"VisualStateManager"} });
 /// How a [`VisualStateGroup`](super::VisualStateGroup) changes from one state to another when
 /// `GoToState` is called with transitions (WinUI's `VisualTransition`). A transition applies from
 /// the state named [`from`](Self::from) (empty: any) to the state named [`to`](Self::to) (empty:
@@ -5751,24 +5615,24 @@ pub const VisualStateManager = Class(.{ .name = "VisualStateManager", .id = 508,
 /// [`generated_easing_function`](Self::generated_easing_function), animations it generates from the
 /// values of the old state to those of the new one; the setters and the storyboard of the new state
 /// apply when they have completed.
-pub const VisualTransition = Class(.{ .name = "VisualTransition", .id = 509, .creatable = true, .chain = &.{"VisualTransition"} });
+pub const VisualTransition = Class(.{ .name = "VisualTransition", .id = 507, .creatable = true, .chain = &.{"VisualTransition"} });
 /// A top-level window.
-pub const Window = Class(.{ .name = "Window", .id = 510, .creatable = true, .chain = &.{"Window", "WindowBase", "TopLevel", "ContentControl", "TemplatedControl", "Control", "InputElement", "Interactive", "Layoutable", "Visual", "StyledElement", "Animatable"} });
+pub const Window = Class(.{ .name = "Window", .id = 508, .creatable = true, .chain = &.{"Window", "WindowBase", "TopLevel", "ContentControl", "TemplatedControl", "Control", "InputElement", "Interactive", "Layoutable", "Visual", "StyledElement", "Animatable"} });
 /// An automation peer which represents a [`Window`].
-pub const WindowAutomationPeer = Class(.{ .name = "WindowAutomationPeer", .id = 511, .creatable = false, .chain = &.{"WindowAutomationPeer", "WindowBaseAutomationPeer", "ControlAutomationPeer", "AutomationPeer"} });
+pub const WindowAutomationPeer = Class(.{ .name = "WindowAutomationPeer", .id = 509, .creatable = false, .chain = &.{"WindowAutomationPeer", "WindowBaseAutomationPeer", "ControlAutomationPeer", "AutomationPeer"} });
 /// Manages client-side window decorations (app-drawn window frame). This is a logical element that
 /// holds the decorations template and properties. The host of the top-level extracts the overlay,
 /// underlay and popover visuals from the template content and inserts them into its own visual
 /// tree. Pseudo-classes: `:normal`, `:maximized`, `:fullscreen`, `:has-shadow`, `:has-border`,
 /// `:has-titlebar`, `:has-maximize`, `:has-fullscreen`, `:has-minimize`, `:has-close`,
 /// `:has-title`.
-pub const WindowDrawnDecorations = Class(.{ .name = "WindowDrawnDecorations", .id = 514, .creatable = true, .chain = &.{"WindowDrawnDecorations", "StyledElement", "Animatable"} });
+pub const WindowDrawnDecorations = Class(.{ .name = "WindowDrawnDecorations", .id = 512, .creatable = true, .chain = &.{"WindowDrawnDecorations", "StyledElement", "Animatable"} });
 /// Holds the template content for [`WindowDrawnDecorations`](super::WindowDrawnDecorations).
 /// Contains three visual slots: underlay, overlay, and fullscreen popover.
-pub const WindowDrawnDecorationsContent = Class(.{ .name = "WindowDrawnDecorationsContent", .id = 515, .creatable = true, .chain = &.{"WindowDrawnDecorationsContent", "StyledElement", "Animatable"} });
+pub const WindowDrawnDecorationsContent = Class(.{ .name = "WindowDrawnDecorationsContent", .id = 513, .creatable = true, .chain = &.{"WindowDrawnDecorationsContent", "StyledElement", "Animatable"} });
 /// An [`INotificationManager`] that displays notifications in a window.
-pub const WindowNotificationManager = Class(.{ .name = "WindowNotificationManager", .id = 516, .creatable = true, .chain = &.{"WindowNotificationManager", "TemplatedControl", "Control", "InputElement", "Interactive", "Layoutable", "Visual", "StyledElement", "Animatable"} });
+pub const WindowNotificationManager = Class(.{ .name = "WindowNotificationManager", .id = 514, .creatable = true, .chain = &.{"WindowNotificationManager", "TemplatedControl", "Control", "InputElement", "Interactive", "Layoutable", "Visual", "StyledElement", "Animatable"} });
 /// The ambient light of Reveal (WinUI's internal `XamlAmbientLight`), also usable on its own: an
 /// ambient composition light of its [`color`](Self::color) that lights the targets of its id; the
 /// attached [`is_target`](Self::is_target_property) makes an element or a brush a target.
-pub const XamlAmbientLight = Class(.{ .name = "XamlAmbientLight", .id = 518, .creatable = true, .chain = &.{"XamlAmbientLight", "XamlLight"} });
+pub const XamlAmbientLight = Class(.{ .name = "XamlAmbientLight", .id = 516, .creatable = true, .chain = &.{"XamlAmbientLight", "XamlLight"} });
