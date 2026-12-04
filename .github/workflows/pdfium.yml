@@ -107,9 +107,11 @@ jobs:
         run: |
           git clone --depth 1 https://chromium.googlesource.com/chromium/tools/depot_tools.git "$RUNNER_TEMP/depot_tools"
           echo "$RUNNER_TEMP/depot_tools" >> "$GITHUB_PATH"
-          # DEPOT_TOOLS_UPDATE=0 also skips the bootstrap that gclient's shell wrapper runs, and
-          # the gn and ninja wrappers need its Python. The Windows wrappers bootstrap on their own.
-          if [ "$RUNNER_OS" != "Windows" ]; then
+          # DEPOT_TOOLS_UPDATE=0 also skips the bootstrap of depot_tools (its Python and tools),
+          # which the gn and ninja wrappers need: it runs here once, on the fresh clone.
+          if [ "$RUNNER_OS" = "Windows" ]; then
+            DEPOT_TOOLS_UPDATE=1 cmd //c "$(cygpath -w "$RUNNER_TEMP/depot_tools/update_depot_tools.bat")"
+          else
             "$RUNNER_TEMP/depot_tools/ensure_bootstrap"
           fi
       - name: Check out PDFium
