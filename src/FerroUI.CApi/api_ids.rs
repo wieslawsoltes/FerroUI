@@ -5,10 +5,10 @@
 
 /// The fingerprint of the tables below ([`ferro_api_fingerprint`](crate::ferro_api_fingerprint)):
 /// a binding generated from the same model has the same one.
-pub(crate) const API_FINGERPRINT: i64 = -6885544940799907093;
+pub(crate) const API_FINGERPRINT: i64 = 8714547386368832187;
 
 /// The classes, by type ID.
-pub(crate) static TYPE_NAMES: [&str; 518] = [
+pub(crate) static TYPE_NAMES: [&str; 525] = [
     "AccessText",
     "AcrylicBrush",
     "AdaptiveTrigger",
@@ -57,6 +57,7 @@ pub(crate) static TYPE_NAMES: [&str; 518] = [
     "Class1",
     "Class2",
     "Class3",
+    "CollectionViewSource",
     "ColorAnimation",
     "ColorAnimationUsingKeyFrames",
     "ColorKeyFrame",
@@ -150,9 +151,11 @@ pub(crate) static TYPE_NAMES: [&str; 518] = [
     "GridSplitter",
     "GridView",
     "GridViewAutomationPeer",
+    "GridViewHeaderItem",
     "GridViewItem",
     "GridViewItemAutomationPeer",
     "GroupBox",
+    "GroupStyle",
     "HeaderedContentControl",
     "HeaderedItemsControl",
     "HeaderedSelectingItemsControl",
@@ -217,8 +220,10 @@ pub(crate) static TYPE_NAMES: [&str; 518] = [
     "ListViewAutomationPeer",
     "ListViewBase",
     "ListViewBaseAutomationPeer",
+    "ListViewBaseHeaderItem",
     "ListViewBaseItem",
     "ListViewBaseItemAutomationPeer",
+    "ListViewHeaderItem",
     "ListViewItem",
     "ListViewItemAutomationPeer",
     "MaskedTextBox",
@@ -382,6 +387,8 @@ pub(crate) static TYPE_NAMES: [&str; 518] = [
     "SelectionIndicator",
     "SelectorBar",
     "SelectorBarItem",
+    "SemanticZoom",
+    "SemanticZoomAutomationPeer",
     "Separator",
     "Shadow",
     "Shape",
@@ -530,7 +537,7 @@ pub(crate) static TYPE_NAMES: [&str; 518] = [
 ];
 
 /// The properties, by property ID (`Owner.Name` for an attached one).
-pub(crate) static PROPERTY_NAMES: [&str; 1083] = [
+pub(crate) static PROPERTY_NAMES: [&str; 1092] = [
     "AcceptsExpression",
     "AcceptsReturn",
     "AcceptsTab",
@@ -630,6 +637,7 @@ pub(crate) static PROPERTY_NAMES: [&str; 1083] = [
     "CacheLength",
     "CacheMode",
     "CacheSize",
+    "CanChangeViews",
     "CanCopy",
     "CanCut",
     "CanDragItems",
@@ -876,12 +884,14 @@ pub(crate) static PROPERTY_NAMES: [&str; 1083] = [
     "HasUnrealizedChildren",
     "Header",
     "HeaderBackground",
+    "HeaderContainerStyle",
     "HeaderFocusVisualPlacement",
     "HeaderTemplate",
     "HeaderTheme",
     "Height",
     "HideDelay",
     "HidePromptOnLeave",
+    "HidesIfEmpty",
     "HorizontalAlignment",
     "HorizontalContentAlignment",
     "HorizontalOffset",
@@ -983,6 +993,7 @@ pub(crate) static PROPERTY_NAMES: [&str; 1083] = [
     "IsSelected",
     "IsSettingsVisible",
     "IsSnapToTickEnabled",
+    "IsSourceGrouped",
     "IsSticky",
     "IsStroked",
     "IsSubMenuOpen",
@@ -1005,6 +1016,8 @@ pub(crate) static PROPERTY_NAMES: [&str; 1083] = [
     "IsVisited",
     "IsWeekNumberVisible",
     "IsWrapEnabled",
+    "IsZoomOutButtonEnabled",
+    "IsZoomedInViewActive",
     "ItalicState",
     "ItemContainerTheme",
     "ItemCount",
@@ -1022,6 +1035,7 @@ pub(crate) static PROPERTY_NAMES: [&str; 1083] = [
     "ItemWidthRight",
     "ItemsAlignment",
     "ItemsPanel",
+    "ItemsPath",
     "ItemsSource",
     "ItemsStretch",
     "ItemsUpdatingScrollMode",
@@ -1614,6 +1628,8 @@ pub(crate) static PROPERTY_NAMES: [&str; 1083] = [
     "ZIndex",
     "ZoomFactor",
     "ZoomMode",
+    "ZoomedInView",
+    "ZoomedOutView",
 ];
 
 /// The routed events, by event ID.
