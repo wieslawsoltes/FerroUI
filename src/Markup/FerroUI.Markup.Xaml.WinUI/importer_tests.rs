@@ -31,6 +31,19 @@ fn namespaces_change_only_declarations_not_comments_literals_cdata_or_text() {
 }
 
 #[test]
+fn conditional_namespaces_map_their_base_and_keep_the_condition() {
+    let condition = "?cond:FeatureFlagCondition(NewExperience)";
+    let original = format!(
+        "<Grid xmlns='{WINUI_PRESENTATION_NAMESPACE}' xmlns:new='{WINUI_PRESENTATION_NAMESPACE}{condition}'>\
+         <new:Button Content='a'/></Grid>"
+    );
+    let result = migrate_winui_xaml(&original, &WinUIXamlOptions::default()).unwrap();
+    assert!(!result.has_errors());
+    assert!(result.xaml.contains(&format!("xmlns:new='{FERRO_XML_NAMESPACE}{condition}'")), "{}", result.xaml);
+    assert!(result.xaml.contains("<new:Button"), "{}", result.xaml);
+}
+
+#[test]
 fn native_documents_are_identity_and_migration_is_idempotent() {
     let original = "<TextBox xmlns='https://github.com/ferroui' Text='{Binding Name}'/>";
     let result = migrate_winui_xaml(original, &WinUIXamlOptions::default()).unwrap();
@@ -1067,4 +1080,42 @@ fn migrated_template_xbind_uses_each_deferred_instance_and_typed_item() {
         &XBindings::get_for_root(&first).unwrap(),
         &XBindings::get_for_root(&second).unwrap()
     ));
+}
+
+#[test]
+fn scroll_view_and_its_presenter_migrate_to_the_native_controls() {
+    let result = migrate(
+        "<ScrollView xmlns:primitives='using:Microsoft.UI.Xaml.Controls.Primitives' ContentOrientation='None' ZoomMode='Enabled'><primitives:ScrollPresenter/></ScrollView>",
+    );
+    assert!(!result.has_errors(), "{:?}", result.diagnostics);
+    let document = Document::parse(&result.xaml).unwrap();
+    let view = document.descendants().find(|node| node.tag_name().name() == "ScrollView").unwrap();
+    assert_eq!(view.tag_name().namespace(), Some(CONTROLS_NAMESPACE));
+    let presenter = document.descendants().find(|node| node.tag_name().name() == "ScrollPresenter").unwrap();
+    assert_eq!(presenter.tag_name().namespace(), Some("using:FerroUI.Controls.Primitives"));
+    assert_eq!(migrate_winui_xaml(&result.xaml, &WinUIXamlOptions::default()).unwrap().xaml, result.xaml);
+}
+
+#[test]
+fn annotated_scroll_bar_migrates_to_the_native_control() {
+    let result = migrate("<AnnotatedScrollBar SmallChange='20'/>");
+    assert!(!result.has_errors(), "{:?}", result.diagnostics);
+    let document = Document::parse(&result.xaml).unwrap();
+    let bar = document.descendants().find(|node| node.tag_name().name() == "AnnotatedScrollBar").unwrap();
+    assert_eq!(bar.tag_name().namespace(), Some(CONTROLS_NAMESPACE));
+    assert_eq!(bar.attribute("SmallChange"), Some("20"));
+}
+
+fn semantic_zoom_and_its_views_stay_in_the_default_namespace() {
+    let result = migrate(
+        "<SemanticZoom IsZoomedInViewActive='False' CanChangeViews='True'>\
+         <SemanticZoom.ZoomedInView><GridView/></SemanticZoom.ZoomedInView>\
+         <SemanticZoom.ZoomedOutView><ListView/></SemanticZoom.ZoomedOutView></SemanticZoom>",
+    );
+    assert!(!result.has_errors(), "{:?}", result.diagnostics);
+    let document = Document::parse(&result.xaml).unwrap();
+    let zoom = document.descendants().find(|node| node.tag_name().name() == "SemanticZoom").unwrap();
+    assert_eq!(zoom.tag_name().namespace(), Some(FERRO_XML_NAMESPACE));
+    assert_eq!(zoom.attribute("IsZoomedInViewActive"), Some("False"));
+    assert!(document.descendants().any(|node| node.tag_name().name() == "SemanticZoom.ZoomedOutView"));
 }
