@@ -260,6 +260,32 @@ pub(crate) fn texture_allocations() -> u64 {
     ALLOCATIONS.with(Cell::get)
 }
 
+/// What the texture pools of this thread hold, for the message of a test that found a steady
+/// frame allocating: per device and size the textures, how many something still holds besides
+/// the pool, and whether the device is lost.
+#[cfg(test)]
+pub(crate) fn texture_pool_report() -> String {
+    let mut lines = Vec::new();
+    POOL.with(|pool| {
+        for ((device, width, height), entries) in pool.borrow().iter() {
+            let held = entries.iter().filter(|entry| Arc::strong_count(&entry.texture) > 1).count();
+            let lost = entries.first().is_some_and(|entry| entry.texture.device().is_lost());
+            let count = entries.len();
+            lines.push(format!("lighting {device:#x} {width}x{height}: {count} textures, {held} held, lost {lost}"));
+        }
+    });
+    LAYER_POOL.with(|pool| {
+        for ((device, width, height), entries) in pool.borrow().iter() {
+            let held = entries.iter().filter(|texture| Arc::strong_count(texture) > 1).count();
+            let lost = entries.first().is_some_and(|texture| texture.device().is_lost());
+            let count = entries.len();
+            lines.push(format!("layer {device:#x} {width}x{height}: {count} textures, {held} held, lost {lost}"));
+        }
+    });
+    lines.sort();
+    lines.join("; ")
+}
+
 fn with_pipeline<R>(device: &Arc<VelloWgpuDevice>, f: impl FnOnce(&Pipeline) -> R) -> R {
     PIPELINES.with(|pipelines| {
         let mut pipelines = pipelines.borrow_mut();
@@ -333,13 +359,17 @@ pub(crate) fn lighting_texture(
     lighting: &LightingParameters,
     output: LightingOutput,
 ) -> Option<Arc<VelloDeviceTexture>> {
-    if lighting.lights.len() > MAX_LIGHTS || width == 0 || height == 0 {
+    if width == 0 || height == 0 {
         return None;
     }
     // The sizes of the pool are multiples of 32 pixels: an area that moves
     // by a fraction of a pixel covers one pixel more or less, and takes the
     // same texture (the scene paints the part the area covers).
     let (width, height) = (width.div_ceil(32) * 32, height.div_ceil(32) * 32);
+    if lighting.lights.len() > MAX_LIGHTS {
+        let lights = blocks::many_lighting(lighting, output, origin, to_local);
+        return many_lights_pass(device, None, (width, height), &lights);
+    }
     let floats = blocks::lighting(lighting, output, origin, to_local);
     let bytes: Vec<u8> = floats.iter().flat_map(|value| value.to_ne_bytes()).collect();
     with_pipeline(device, |pipeline| {
@@ -448,6 +478,69 @@ fn fs_main(@builtin(position) fragment: vec4<f32>) -> @location(0) vec4<f32> {
 }
 "#;
 
+/// The BT.1886 reference curve of Rec. 709 video turned into sRGB values (the curve of the Skia
+/// backend's colour filter, `leased_gpu_bitmap.rs`).
+const REC709_TO_SRGB_WGSL: &str = r#"
+fn rec709_to_srgb(c: vec3<f32>) -> vec3<f32> {
+    let v = pow(max(c, vec3<f32>(0.0)), vec3<f32>(2.4));
+    let low = 12.92 * v;
+    let high = 1.055 * pow(v, vec3<f32>(1.0 / 2.4)) - 0.055;
+    return select(high, low, v < vec3<f32>(0.0031308));
+}
+"#;
+
+/// A frame of NV12 in two textures of the device (`Nv12Conversion`, #575): the luma plane and the
+/// chroma plane at half the size, its samples beside the left luma column and between the rows
+/// (the siting of Rec. 709 video), read bilinearly by texel; the BT.709 matrix in full or limited
+/// range; then the curve of `FrameConversion`. The result is opaque.
+const NV12_CONVERSION_WGSL: &str = r#"
+struct Params {
+    // x: 1 for limited range, y: 1 when the first row is the bottom one.
+    mode: vec4<f32>,
+    // x, y: the size of the luma plane in pixels; z, w: that of the chroma plane.
+    size: vec4<f32>,
+}
+
+@group(0) @binding(0) var<uniform> params: Params;
+@group(0) @binding(1) var luma: texture_2d<f32>;
+@group(0) @binding(2) var chroma: texture_2d<f32>;
+
+fn chroma_texel(texel: vec2<i32>) -> vec2<f32> {
+    let last = vec2<i32>(params.size.zw) - vec2<i32>(1);
+    return textureLoad(chroma, clamp(texel, vec2<i32>(0), last), 0).rg;
+}
+
+fn chroma_at(pixel: vec2<i32>) -> vec2<f32> {
+    let place = vec2<f32>(f32(pixel.x) * 0.5, (f32(pixel.y) + 0.5) * 0.5 - 0.5);
+    let base = floor(place);
+    let t = place - base;
+    let texel = vec2<i32>(base);
+    let top = mix(chroma_texel(texel), chroma_texel(texel + vec2<i32>(1, 0)), t.x);
+    let bottom = mix(chroma_texel(texel + vec2<i32>(0, 1)), chroma_texel(texel + vec2<i32>(1, 1)), t.x);
+    return mix(top, bottom, t.y);
+}
+
+@fragment
+fn fs_main(@builtin(position) fragment: vec4<f32>) -> @location(0) vec4<f32> {
+    let pixel = vec2<i32>(floor(fragment.xy));
+    if (f32(pixel.x) >= params.size.x || f32(pixel.y) >= params.size.y) {
+        return vec4<f32>(0.0);
+    }
+    var source = pixel;
+    if (params.mode.y > 0.5) {
+        source.y = i32(params.size.y) - 1 - pixel.y;
+    }
+    var y = textureLoad(luma, source, 0).r;
+    var c = chroma_at(source) - vec2<f32>(128.0 / 255.0);
+    if (params.mode.x > 0.5) {
+        y = (y - 16.0 / 255.0) * (255.0 / 219.0);
+        c = c * (255.0 / 224.0);
+    }
+    let rgb = vec3<f32>(y + 1.5748 * c.y, y - 0.1873 * c.x - 0.4681 * c.y, y + 1.8556 * c.x);
+    return vec4<f32>(rec709_to_srgb(clamp(rgb, vec3<f32>(0.0), vec3<f32>(1.0))), 1.0);
+}
+"#;
+
 /// A frame of a producer (a video or a camera) as premultiplied RGBA of the canvas
 /// (`FrameConversion`): read in whatever format its storage has (BGRA or RGBA), turned upright when
 /// its first row is the bottom one, made opaque when the frame is, and, for full-range Rec. 709
@@ -464,13 +557,6 @@ struct Params {
 
 @group(0) @binding(0) var<uniform> params: Params;
 @group(0) @binding(1) var frame: texture_2d<f32>;
-
-fn rec709_to_srgb(c: vec3<f32>) -> vec3<f32> {
-    let v = pow(max(c, vec3<f32>(0.0)), vec3<f32>(2.4));
-    let low = 12.92 * v;
-    let high = 1.055 * pow(v, vec3<f32>(1.0 / 2.4)) - 0.055;
-    return select(high, low, v < vec3<f32>(0.0031308));
-}
 
 @fragment
 fn fs_main(@builtin(position) fragment: vec4<f32>) -> @location(0) vec4<f32> {
@@ -793,6 +879,7 @@ enum LayerProgram {
     PixelOperation,
     Convolution,
     FrameConversion,
+    Nv12Conversion,
     MultiplyFactors,
 }
 
@@ -804,6 +891,7 @@ impl LayerProgram {
             LayerProgram::PixelOperation => "FerroUI pixel operation",
             LayerProgram::Convolution => "FerroUI convolution",
             LayerProgram::FrameConversion => "FerroUI frame conversion",
+            LayerProgram::Nv12Conversion => "FerroUI NV12 conversion",
             LayerProgram::MultiplyFactors => "FerroUI multiply factors",
         }
     }
@@ -815,7 +903,10 @@ impl LayerProgram {
             LayerProgram::LightMultiply => format!("{LIGHT_COMMON_WGSL}{LIGHT_MULTIPLY_FRAGMENT_WGSL}"),
             LayerProgram::PixelOperation => format!("{LAYER_VERTEX_WGSL}{PIXEL_OPERATION_WGSL}"),
             LayerProgram::Convolution => format!("{LAYER_VERTEX_WGSL}{CONVOLUTION_WGSL}"),
-            LayerProgram::FrameConversion => format!("{LAYER_VERTEX_WGSL}{FRAME_CONVERSION_WGSL}"),
+            LayerProgram::FrameConversion => {
+                format!("{LAYER_VERTEX_WGSL}{REC709_TO_SRGB_WGSL}{FRAME_CONVERSION_WGSL}")
+            }
+            LayerProgram::Nv12Conversion => format!("{LAYER_VERTEX_WGSL}{REC709_TO_SRGB_WGSL}{NV12_CONVERSION_WGSL}"),
             LayerProgram::MultiplyFactors => format!("{LAYER_VERTEX_WGSL}{MULTIPLY_FACTORS_WGSL}"),
         }
     }
@@ -823,7 +914,7 @@ impl LayerProgram {
     /// The textures the program reads.
     fn inputs(self) -> usize {
         match self {
-            LayerProgram::PixelOperation | LayerProgram::MultiplyFactors => 2,
+            LayerProgram::PixelOperation | LayerProgram::Nv12Conversion | LayerProgram::MultiplyFactors => 2,
             _ => 1,
         }
     }
@@ -834,7 +925,7 @@ impl LayerProgram {
             LayerProgram::ColorMatrix => blocks::COLOR_MATRIX_FLOATS,
             LayerProgram::LightMultiply => blocks::LIGHTING_FLOATS,
             LayerProgram::PixelOperation => blocks::PIXEL_OPERATION_FLOATS,
-            LayerProgram::FrameConversion => 2 * 4,
+            LayerProgram::FrameConversion | LayerProgram::Nv12Conversion => 2 * 4,
             LayerProgram::Convolution => blocks::CONVOLUTION_FLOATS,
             LayerProgram::MultiplyFactors => blocks::MULTIPLY_FACTORS_FLOATS,
         }
@@ -1023,12 +1114,11 @@ fn run_layer_pass(
     inputs: &[&Arc<VelloDeviceTexture>],
 ) -> Option<Arc<VelloDeviceTexture>> {
     let first = inputs.first()?;
-    if inputs.len() != program.inputs()
-        || uniforms.len() != program.uniform_floats()
-        // The factors of a multiply layer are an image of their own size.
-        || (program != LayerProgram::MultiplyFactors
-            && inputs.iter().any(|input| input.width() != first.width() || input.height() != first.height()))
-    {
+    // The chroma plane of NV12 and the factors of a multiply layer are inputs with a size of
+    // their own.
+    let same_size = matches!(program, LayerProgram::Nv12Conversion | LayerProgram::MultiplyFactors)
+        || inputs.iter().all(|input| input.width() == first.width() && input.height() == first.height());
+    if inputs.len() != program.inputs() || uniforms.len() != program.uniform_floats() || !same_size {
         return None;
     }
     let output = pooled_texture(device, first.width(), first.height());
@@ -1079,7 +1169,7 @@ fn run_layer_pass(
             pass.draw(0..3, 0..1);
         }
         device.queue().submit(Some(encoder.finish()));
-        if program == LayerProgram::FrameConversion {
+        if matches!(program, LayerProgram::FrameConversion | LayerProgram::Nv12Conversion) {
             // Each frame of a producer is converted once: its bind group would only keep the
             // frame's storage alive.
             pipeline.bind_groups.remove(index);
@@ -1111,6 +1201,30 @@ pub(crate) fn frame_conversion_texture(
     run_layer_pass(device, LayerProgram::FrameConversion, &floats, &[frame])
 }
 
+/// A frame of NV12 (`luma` and `chroma` wrap a producer's storage) as a texture of the pool of its
+/// size, in opaque RGBA: see [`NV12_CONVERSION_WGSL`]. As for
+/// [`frame_conversion_texture`], the storage is no longer read once the queue has done the pass.
+pub(crate) fn nv12_conversion_texture(
+    device: &Arc<VelloWgpuDevice>,
+    luma: &Arc<VelloDeviceTexture>,
+    chroma: &Arc<VelloDeviceTexture>,
+    limited_range: bool,
+    bottom_up: bool,
+) -> Option<Arc<VelloDeviceTexture>> {
+    let flag = |value: bool| if value { 1.0 } else { 0.0 };
+    let floats = [
+        flag(limited_range),
+        flag(bottom_up),
+        0.0,
+        0.0,
+        luma.width() as f32,
+        luma.height() as f32,
+        chroma.width() as f32,
+        chroma.height() as f32,
+    ];
+    run_layer_pass(device, LayerProgram::Nv12Conversion, &floats, &[luma, chroma])
+}
+
 /// `content` through `matrix` in `alpha_mode`.
 pub(crate) fn color_matrix_texture(
     device: &Arc<VelloWgpuDevice>,
@@ -1133,8 +1247,217 @@ pub(crate) fn light_multiply_texture(
     lighting: &LightingParameters,
     to_local: kurbo::Affine,
 ) -> Option<Arc<VelloDeviceTexture>> {
+    if lighting.lights.len() > MAX_LIGHTS {
+        let lights = blocks::many_light_multiply(lighting, (area.width, area.height), to_local);
+        return many_lights_pass(device, Some(content), (content.width(), content.height()), &lights);
+    }
     let floats = blocks::light_multiply(lighting, (area.width, area.height), to_local)?;
     run_layer_pass(device, LayerProgram::LightMultiply, &floats, &[content])
+}
+
+// --- more lights than the uniform block holds (#1158) ------------------------------------
+
+/// The binding of the image of the lights.
+const LIGHT_ROWS_BINDING: u32 = 3;
+/// The texels of a light.
+const LIGHT_ROW_TEXELS: u32 = (blocks::LIGHT_FLOATS / 4) as u32;
+
+/// [`LIGHT_COMMON_WGSL`] with the lights read from an image, one row per light, so that their
+/// number is not bound by the size of a uniform block.
+fn many_lights_common_wgsl() -> String {
+    let replacements = [
+        ("    lights: array<Light, 8>,\n", ""),
+        (
+            "@group(0) @binding(0) var<uniform> params: Params;\n",
+            "@group(0) @binding(0) var<uniform> params: Params;\n\
+             @group(0) @binding(3) var light_rows: texture_2d<f32>;\n\
+             fn light_field(i: i32, field: i32) -> vec4<f32> {\n\
+                 return textureLoad(light_rows, vec2<i32>(field, i), 0);\n\
+             }\n\
+             fn light_of(i: i32) -> Light {\n\
+                 return Light(light_field(i, 0), light_field(i, 1), light_field(i, 2), light_field(i, 3),\n\
+                     light_field(i, 4), light_field(i, 5), light_field(i, 6), light_field(i, 7),\n\
+                     light_field(i, 8), light_field(i, 9));\n\
+             }\n",
+        ),
+        ("for (var i = 0; i < 8; i = i + 1) {", "for (var i = 0; i < count; i = i + 1) {"),
+        ("let l = params.lights[i];", "let l = light_of(i);"),
+    ];
+    let mut source = LIGHT_COMMON_WGSL.to_string();
+    for (from, to) in replacements {
+        debug_assert_eq!(1, source.matches(from).count(), "{from}");
+        source = source.replace(from, to);
+    }
+    source
+}
+
+/// The pipeline of the lights read from an image, with or without content to multiply.
+struct ManyLightsPipeline {
+    device: Weak<VelloWgpuDevice>,
+    multiply: bool,
+    pipeline: wgpu::RenderPipeline,
+    layout: wgpu::BindGroupLayout,
+    buffer: wgpu::Buffer,
+    /// The image of the lights and the rows it holds; it grows and is written each pass.
+    rows: Option<(wgpu::Texture, wgpu::TextureView, u32)>,
+    /// By the id of the content (0 for none).
+    bind_groups: Vec<(u64, wgpu::BindGroup)>,
+}
+
+ferroui_base::ferro_thread_local! {
+    // As `PIPELINES`: not destroyed when the thread ends.
+    static MANY_LIGHTS_PIPELINES: ManuallyDrop<RefCell<Vec<ManyLightsPipeline>>> =
+        ManuallyDrop::new(RefCell::new(Vec::new()));
+}
+
+/// Whether `lights` point and spot lights fit the image of the lights of `device`.
+pub(crate) fn holds_lights(device: &VelloWgpuDevice, lights: usize) -> bool {
+    lights <= MAX_LIGHTS || lights <= device.device().limits().max_texture_dimension_2d as usize
+}
+
+/// The lights of `lights` evaluated per pixel into a texture of the pool of `size`: over `content`
+/// when there is one (the multiply layer), else the light itself (the lighting fill). The cost per
+/// pixel grows with the number of lights, as in the uniform route; what a frame uploads is the one
+/// image of the lights.
+fn many_lights_pass(
+    device: &Arc<VelloWgpuDevice>,
+    content: Option<&Arc<VelloDeviceTexture>>,
+    size: (u32, u32),
+    lights: &blocks::ManyLights,
+) -> Option<Arc<VelloDeviceTexture>> {
+    let rows = lights.row_count();
+    if rows == 0 || !holds_lights(device, rows as usize) {
+        return None;
+    }
+    let output = pooled_texture(device, size.0, size.1);
+    let multiply = content.is_some();
+    MANY_LIGHTS_PIPELINES.with(|pipelines| {
+        let mut pipelines = pipelines.borrow_mut();
+        pipelines.retain(|pipeline| pipeline.device.strong_count() > 0);
+        let found = pipelines.iter().position(|pipeline| {
+            pipeline.multiply == multiply && std::ptr::eq(pipeline.device.as_ptr(), Arc::as_ptr(device))
+        });
+        let index = found.unwrap_or_else(|| {
+            let wgpu_device = device.device();
+            let label = Some(if multiply { "FerroUI many lights multiply" } else { "FerroUI many lights" });
+            let fragment = if multiply { LIGHT_MULTIPLY_FRAGMENT_WGSL } else { LIGHTING_FRAGMENT_WGSL };
+            let mut entries = vec![uniform_entry(0)];
+            if multiply {
+                entries.push(texture_entry(1));
+            }
+            entries.push(texture_entry(LIGHT_ROWS_BINDING));
+            let source = format!("{}{fragment}", many_lights_common_wgsl());
+            let (pipeline, layout) = create_pass_pipeline(wgpu_device, label, source, &entries);
+            let buffer = wgpu_device.create_buffer(&wgpu::BufferDescriptor {
+                label,
+                size: (blocks::HEAD_FLOATS * 4) as u64,
+                usage: wgpu::BufferUsages::UNIFORM | wgpu::BufferUsages::COPY_DST,
+                mapped_at_creation: false,
+            });
+            pipelines.push(ManyLightsPipeline {
+                device: Arc::downgrade(device),
+                multiply,
+                pipeline,
+                layout,
+                buffer,
+                rows: None,
+                bind_groups: Vec::new(),
+            });
+            pipelines.len() - 1
+        });
+        let pipeline = &mut pipelines[index];
+        if pipeline.rows.as_ref().is_none_or(|(_, _, held)| *held < rows) {
+            let held = rows.next_power_of_two().min(device.device().limits().max_texture_dimension_2d);
+            let texture = device.device().create_texture(&wgpu::TextureDescriptor {
+                label: Some("FerroUI light rows"),
+                size: wgpu::Extent3d { width: LIGHT_ROW_TEXELS, height: held, depth_or_array_layers: 1 },
+                mip_level_count: 1,
+                sample_count: 1,
+                dimension: wgpu::TextureDimension::D2,
+                format: wgpu::TextureFormat::Rgba32Float,
+                usage: wgpu::TextureUsages::TEXTURE_BINDING | wgpu::TextureUsages::COPY_DST,
+                view_formats: &[],
+            });
+            let view = texture.create_view(&wgpu::TextureViewDescriptor::default());
+            pipeline.rows = Some((texture, view, held));
+            pipeline.bind_groups.clear();
+            ALLOCATIONS.with(|count| count.set(count.get() + 1));
+        }
+        let (texture, view, _) = pipeline.rows.as_ref()?;
+        let row_bytes: Vec<u8> = lights.rows.iter().flat_map(|value| value.to_ne_bytes()).collect();
+        device.queue().write_texture(
+            wgpu::TexelCopyTextureInfo {
+                texture,
+                mip_level: 0,
+                origin: wgpu::Origin3d::ZERO,
+                aspect: wgpu::TextureAspect::All,
+            },
+            &row_bytes,
+            wgpu::TexelCopyBufferLayout {
+                offset: 0,
+                bytes_per_row: Some(LIGHT_ROW_TEXELS * 16),
+                rows_per_image: Some(rows),
+            },
+            wgpu::Extent3d { width: LIGHT_ROW_TEXELS, height: rows, depth_or_array_layers: 1 },
+        );
+        let id = content.map_or(0, |content| content.id());
+        let group = match pipeline.bind_groups.iter().position(|(key, _)| *key == id) {
+            Some(group) => group,
+            None => {
+                if pipeline.bind_groups.len() >= MAX_BIND_GROUPS {
+                    pipeline.bind_groups.clear();
+                }
+                let mut entries =
+                    vec![wgpu::BindGroupEntry { binding: 0, resource: pipeline.buffer.as_entire_binding() }];
+                if let Some(content) = content {
+                    entries.push(wgpu::BindGroupEntry {
+                        binding: 1,
+                        resource: wgpu::BindingResource::TextureView(content.view()),
+                    });
+                }
+                entries.push(wgpu::BindGroupEntry {
+                    binding: LIGHT_ROWS_BINDING,
+                    resource: wgpu::BindingResource::TextureView(view),
+                });
+                let bind_group = device.device().create_bind_group(&wgpu::BindGroupDescriptor {
+                    label: Some("FerroUI many lights"),
+                    layout: &pipeline.layout,
+                    entries: &entries,
+                });
+                pipeline.bind_groups.push((id, bind_group));
+                pipeline.bind_groups.len() - 1
+            }
+        };
+        let head: Vec<u8> = lights.head.iter().flat_map(|value| value.to_ne_bytes()).collect();
+        device.queue().write_buffer(&pipeline.buffer, 0, &head);
+        let mut encoder = device
+            .device()
+            .create_command_encoder(&wgpu::CommandEncoderDescriptor { label: Some("FerroUI many lights") });
+        {
+            let mut pass = encoder.begin_render_pass(&wgpu::RenderPassDescriptor {
+                label: Some("FerroUI many lights"),
+                color_attachments: &[Some(wgpu::RenderPassColorAttachment {
+                    view: output.view(),
+                    resolve_target: None,
+                    ops: wgpu::Operations {
+                        load: wgpu::LoadOp::Clear(wgpu::Color::TRANSPARENT),
+                        store: wgpu::StoreOp::Store,
+                    },
+                    depth_slice: None,
+                })],
+                depth_stencil_attachment: None,
+                occlusion_query_set: None,
+                timestamp_writes: None,
+                multiview_mask: None,
+            });
+            pass.set_pipeline(&pipeline.pipeline);
+            pass.set_bind_group(0, &pipeline.bind_groups[group].1, &[]);
+            pass.draw(0..3, 0..1);
+        }
+        device.queue().submit(Some(encoder.finish()));
+        Some(())
+    })?;
+    Some(output)
 }
 
 /// `operation` of `source` onto `destination`; `to_local` maps a pixel of

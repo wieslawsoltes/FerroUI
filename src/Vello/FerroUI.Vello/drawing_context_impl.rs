@@ -1141,7 +1141,7 @@ impl DrawingContextImpl {
             return;
         };
         let paint = VelloScenePaint { brush, transform: image_transform };
-        self.sink().fill(&rect_path(dest_rect), Fill::NonZero, transform, &paint, blend_mode, anti_alias);
+        self.sink().fill_rect(to_kurbo_rect(dest_rect), transform, &paint, blend_mode, anti_alias);
     }
 
     /// Draws `texture` (premultiplied RGBA of the device the scene is drawn on) as a bitmap: its
@@ -1174,7 +1174,7 @@ impl DrawingContextImpl {
             alpha,
         });
         let paint = VelloScenePaint { brush, transform: image_transform };
-        self.sink().fill(&rect_path(dest_rect), Fill::NonZero, transform, &paint, blend_mode, anti_alias);
+        self.sink().fill_rect(to_kurbo_rect(dest_rect), transform, &paint, blend_mode, anti_alias);
     }
 
     fn geometry_impl(geometry: &dyn IGeometryImpl) -> &dyn GeometryImpl {
@@ -1248,6 +1248,29 @@ impl IDrawingContextImpl for DrawingContextImpl {
         let path = self.target_path();
         let paint = VelloScenePaint::solid(to_color(color));
         self.sink().fill(&path, Fill::NonZero, Affine::IDENTITY, &paint, BlendMode::new(Mix::Normal, Compose::Copy), false);
+    }
+
+    fn draw_color(
+        &mut self,
+        color: Color,
+        blend: ferroui_base::media::imaging::BitmapBlendingMode,
+    ) {
+        let path = self.target_path();
+        let color = Color::from_argb(
+            (f64::from(color.a) * self.current_opacity) as u8,
+            color.r,
+            color.g,
+            color.b,
+        );
+        let paint = VelloScenePaint::solid(to_color(color));
+        self.sink().fill(
+            &path,
+            Fill::NonZero,
+            Affine::IDENTITY,
+            &paint,
+            to_blend_mode(blend),
+            false,
+        );
     }
 
     fn draw_bitmap(&mut self, source: &dyn IBitmapImpl, opacity: f64, source_rect: Rect, dest_rect: Rect) {

@@ -27,6 +27,9 @@ autoexamples = false
 path = "lib.rs"
 
 [dependencies]
+# Looks types up by name (the owner of an attached property a behavior names by text): bounded
+# reflection, the default, finds an owner the application registered or used
+# (docs/binary-size.md, section 4.34).
 ferroui-base = { workspace = true, features = ["type-tables"] }
 ferroui-controls = { workspace = true }
 # The template content of the collection templates (`TemplateContent`).
