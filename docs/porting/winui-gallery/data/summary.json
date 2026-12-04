@@ -28,9 +28,9 @@
       "xml:space": 8
     },
     "page_statuses": {
-      "partial": 14,
+      "partial": 13,
       "pending": 26,
-      "ported": 86,
+      "ported": 87,
       "verified": 0
     },
     "pages": 126,
@@ -205,8 +205,8 @@
       "verified": 0
     },
     "member_candidates": {
-      "missing-source-candidate": 4367,
-      "source-candidate": 3095
+      "missing-source-candidate": 4366,
+      "source-candidate": 3096
     },
     "members_behavior": {
       "partial": 0,

@@ -5,7 +5,7 @@
 
 /// The fingerprint of the tables below ([`ferro_api_fingerprint`](crate::ferro_api_fingerprint)):
 /// a binding generated from the same model has the same one.
-pub(crate) const API_FINGERPRINT: i64 = 3556858660392365522;
+pub(crate) const API_FINGERPRINT: i64 = 7646506637841263423;
 
 /// The classes, by type ID.
 pub(crate) static TYPE_NAMES: [&str; 528] = [
@@ -540,7 +540,7 @@ pub(crate) static TYPE_NAMES: [&str; 528] = [
 ];
 
 /// The properties, by property ID (`Owner.Name` for an attached one).
-pub(crate) static PROPERTY_NAMES: [&str; 1118] = [
+pub(crate) static PROPERTY_NAMES: [&str; 1119] = [
     "AcceptsExpression",
     "AcceptsReturn",
     "AcceptsTab",
@@ -1009,6 +1009,7 @@ pub(crate) static PROPERTY_NAMES: [&str; 1118] = [
     "IsSettingsVisible",
     "IsSnapToTickEnabled",
     "IsSourceGrouped",
+    "IsSpellCheckEnabled",
     "IsSticky",
     "IsStroked",
     "IsSubMenuOpen",
