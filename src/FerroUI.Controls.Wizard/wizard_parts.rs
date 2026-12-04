@@ -125,8 +125,13 @@ impl WizardHeader {
 }
 
 
-ferro_properties! {
-    impl WizardHeader {
+ferro_properties! { impl WizardHeader, also [
+    WizardHeader::title_property,
+    WizardHeader::progress_text_property,
+    WizardHeader::progress_value_property,
+    WizardHeader::progress_maximum_property,
+    WizardHeader::is_busy_property,
+] {
         /// Defines the `Session` property.
         pub fn session_property() -> StyledProperty<Option<WizardSession>> {
             FerroProperty::register::<WizardHeader, _>("Session", None)
@@ -407,8 +412,14 @@ impl WizardStepView {
 }
 
 
-ferro_properties! {
-    impl WizardStepView {
+ferro_properties! { impl WizardStepView, also [
+    WizardStepView::step_title_property,
+    WizardStepView::instruction_property,
+    WizardStepView::error_text_property,
+    WizardStepView::status_text_property,
+    WizardStepView::has_error_property,
+    WizardStepView::has_status_property,
+] {
         /// Defines the `Session` property.
         pub fn session_property() -> StyledProperty<Option<WizardSession>> {
             FerroProperty::register::<WizardStepView, _>("Session", None)
@@ -655,8 +666,13 @@ impl WizardFooter {
 }
 
 
-ferro_properties! {
-    impl WizardFooter {
+ferro_properties! { impl WizardFooter, also [
+    WizardFooter::can_go_back_property,
+    WizardFooter::can_go_next_property,
+    WizardFooter::is_finished_property,
+    WizardFooter::next_button_text_property,
+    WizardFooter::next_button_help_text_property,
+] {
         /// Defines the `Session` property.
         pub fn session_property() -> StyledProperty<Option<WizardSession>> {
             FerroProperty::register::<WizardFooter, _>("Session", None)

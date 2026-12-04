@@ -160,8 +160,12 @@ impl LayoutableImpl for HelpOverlay {
     }
 }
 
-ferro_properties! {
-    impl HelpOverlay {
+ferro_properties! { impl HelpOverlay, also [
+    HelpOverlay::anchor_visibility_property,
+    HelpOverlay::overlaps_target_property,
+    HelpOverlay::actual_placement_property,
+    HelpOverlay::is_compact_property,
+] {
         /// Defines the `Child` property.
         pub fn child_property() -> StyledProperty<Option<Ref<Control>>> {
             FerroProperty::register::<HelpOverlay, _>("Child", None)

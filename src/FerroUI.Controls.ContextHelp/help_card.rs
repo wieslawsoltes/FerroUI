@@ -151,8 +151,14 @@ impl InputElementImpl for HelpCard {
     }
 }
 
-ferro_properties! {
-    impl HelpCard {
+ferro_properties! { impl HelpCard, also [
+    HelpCard::title_property,
+    HelpCard::category_property,
+    HelpCard::summary_property,
+    HelpCard::notice_property,
+    HelpCard::has_category_property,
+    HelpCard::has_notice_property,
+] {
         /// Defines the `Topic` property.
         pub fn topic_property() -> StyledProperty<Option<HelpTopic>> {
             FerroProperty::register::<HelpCard, _>("Topic", None)
