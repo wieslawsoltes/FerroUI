@@ -921,6 +921,11 @@ FerroUI.Controls.SelectionIndicator overrides FerroUI.Input.InputElement.IsHitTe
 FerroUI.Controls.SelectorBar overrides FerroUI.Controls.Primitives.SelectingItemsControl.SelectionMode = Single; OneWay
 FerroUI.Controls.SelectorBarItem.Icon: Option<Ref<IconElement>> = (null); OneWay
 FerroUI.Controls.SelectorBarItem.Text: Option<String> = (null); OneWay
+FerroUI.Controls.SemanticZoom.CanChangeViews: bool = True; OneWay
+FerroUI.Controls.SemanticZoom.IsZoomOutButtonEnabled: bool = True; OneWay
+FerroUI.Controls.SemanticZoom.IsZoomedInViewActive: bool = True; OneWay
+FerroUI.Controls.SemanticZoom.ZoomedInView: Option<Ref<Control>> = (null); OneWay
+FerroUI.Controls.SemanticZoom.ZoomedOutView: Option<Ref<Control>> = (null); OneWay
 FerroUI.Controls.Shapes.Arc overrides FerroUI.Controls.Shapes.Shape.StrokeThickness = 1; OneWay
 FerroUI.Controls.Shapes.Arc.StartAngle: f64 = 0; OneWay
 FerroUI.Controls.Shapes.Arc.SweepAngle: f64 = 0; OneWay

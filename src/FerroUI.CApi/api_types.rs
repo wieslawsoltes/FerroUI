@@ -1039,13 +1039,13 @@ pub extern "C" fn ferro_type_items_presenter() -> i64 {
 /// Registers `ItemsStackPanel` (with its default constructor) and returns its type ID, 179.
 #[no_mangle]
 pub extern "C" fn ferro_type_items_stack_panel() -> i64 {
-    entry::<::ferroui_controls::ItemsStackPanel>(179, units!())
+    entry::<::ferroui_controls::ItemsStackPanel>(179, units!(THEME_UNIT_27, THEME_UNIT_30))
 }
 
 /// Registers `ItemsWrapGrid` (with its default constructor) and returns its type ID, 180.
 #[no_mangle]
 pub extern "C" fn ferro_type_items_wrap_grid() -> i64 {
-    entry::<::ferroui_controls::ItemsWrapGrid>(180, units!())
+    entry::<::ferroui_controls::ItemsWrapGrid>(180, units!(THEME_UNIT_27, THEME_UNIT_30))
 }
 
 /// Registers `KeyBinding` (with its default constructor) and returns its type ID, 181.
