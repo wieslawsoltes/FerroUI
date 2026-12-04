@@ -791,6 +791,12 @@ export class InputHelper {
             const focusScope = root instanceof ShadowRoot ? root : element.ownerDocument;
             const focused = focusScope.activeElement;
             const [x, y] = positionOf(args);
+            // Not in the original. A primary touch starts a new touch sequence: no other touch
+            // is down then. Touches whose end the page never received (it was hidden, or the
+            // browser dropped the events) are cancelled before this one goes down.
+            if (args.pointerType === "touch" && args.isPrimary && args.isTrusted) {
+                FerroExports.InputHelper?.OnTouchSequenceStart(topLevelId, args.pointerId);
+            }
             FerroExports.InputHelper?.OnPointerDown(
                 topLevelId, args.pointerType, args.pointerId, args.button, x, y,
                 args.pressure, args.tiltX, args.tiltY, args.twist ?? 0, this.getModifiers(args), eventAge(args));
