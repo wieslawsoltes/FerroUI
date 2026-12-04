@@ -53,14 +53,14 @@ fn current_info_uses_the_culture_instance_number_override() {
     struct Restore(CultureInfo);
     impl Drop for Restore {
         fn drop(&mut self) {
-            CultureInfo::set_current_culture(self.0.clone());
+            CultureInfo::set_current_formatting(self.0.clone());
         }
     }
-    let _restore = Restore(CultureInfo::current_culture());
+    let _restore = Restore(CultureInfo::current_formatting());
     let culture =
         CultureInfo::invariant_culture().with_number_format(NumberFormatInfo::new().with_number_decimal_separator(","));
     let expected = culture.number_format();
-    CultureInfo::set_current_culture(culture);
+    CultureInfo::set_current_formatting(culture);
     assert!(NumberFormatInfo::current_info() == expected);
     assert!(NumberFormatInfo::get_instance(None) == expected);
     assert_eq!(
