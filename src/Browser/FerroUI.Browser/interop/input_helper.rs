@@ -1,6 +1,7 @@
 use super::completion_helper::{await_promise, PromiseOutcome};
 use super::{non_null, JsObject};
 use crate::browser_top_level_impl::BrowserTopLevelImpl;
+use ferroui_base::input::text_input::{TextInputMethodState, TextSelection};
 use wasm_bindgen::prelude::*;
 
 #[wasm_bindgen(raw_module = "./ferroui.js")]
@@ -54,6 +55,10 @@ extern "C" {
     /// input element.
     #[wasm_bindgen(js_namespace = InputHelper, js_name = setSurroundingText)]
     pub fn set_surrounding_text(html_element: &JsObject, text: &str, start: i32, end: i32);
+
+    /// Makes the hidden input element a password input while its field is masked.
+    #[wasm_bindgen(js_namespace = InputHelper, js_name = setInputMasked)]
+    pub fn set_input_masked(html_element: &JsObject, masked: bool);
 
     /// Moves the hidden input element so that its caret is where the caret
     /// of the text is.
@@ -305,6 +310,15 @@ pub fn on_key_up(top_level_id: i32, code: Option<String>, key: Option<String>, m
     }
 }
 
+/// A gamepad button or stick direction transitioned. Returns whether the application handled it.
+#[wasm_bindgen(js_name = InputHelper_OnGamepadKey)]
+pub fn on_gamepad_key(top_level_id: i32, is_down: bool, code: Option<String>, key: Option<String>) -> bool {
+    match BrowserTopLevelImpl::try_get_top_level(top_level_id) {
+        Some(top_level) => top_level.input_handler().on_gamepad_key(is_down, code.as_deref(), key.as_deref()),
+        None => false,
+    }
+}
+
 #[wasm_bindgen(js_name = InputHelper_OnBeforeInput)]
 pub fn on_before_input(top_level_id: i32, input_type: &str, start: i32, end: i32) {
     if let Some(top_level) = BrowserTopLevelImpl::try_get_top_level(top_level_id) {
@@ -318,6 +332,34 @@ pub fn on_before_input(top_level_id: i32, input_type: &str, start: i32, end: i32
 pub fn on_text_input(top_level_id: i32, data: Option<String>) -> bool {
     BrowserTopLevelImpl::try_get_top_level(top_level_id)
         .is_some_and(|top_level| top_level.input_handler().text_input_method().on_text_input(data.as_deref()))
+}
+
+#[wasm_bindgen(js_name = InputHelper_OnStandaloneDelete)]
+pub fn on_standalone_delete(top_level_id: i32, backward: bool) -> bool {
+    BrowserTopLevelImpl::try_get_top_level(top_level_id)
+        .is_some_and(|top_level| top_level.input_handler().text_input_method().on_standalone_delete(backward))
+}
+
+#[wasm_bindgen(js_name = InputHelper_OnReplacementText)]
+#[allow(clippy::too_many_arguments)]
+pub fn on_replacement_text(
+    top_level_id: i32,
+    before: String,
+    before_anchor: i32,
+    before_active: i32,
+    native_start: i32,
+    native_end: i32,
+    after: String,
+    after_anchor: i32,
+    after_active: i32,
+) {
+    if let Some(top_level) = BrowserTopLevelImpl::try_get_top_level(top_level_id) {
+        top_level.input_handler().text_input_method().on_replacement_text(
+            &TextInputMethodState { text: before, selection: TextSelection::new(before_anchor, before_active) },
+            (native_start >= 0 && native_end >= 0).then(|| TextSelection::new(native_start, native_end)),
+            &TextInputMethodState { text: after, selection: TextSelection::new(after_anchor, after_active) },
+        );
+    }
 }
 
 #[wasm_bindgen(js_name = InputHelper_OnCompositionStart)]
@@ -414,12 +456,14 @@ pub fn on_pointer_move(
     tilt_x: f64,
     tilt_y: f64,
     twist: f64,
+    contact_width: f64,
+    contact_height: f64,
     modifier: i32,
     event_age: f64,
     args_obj: JsObject,
 ) {
     if let Some(top_level) = BrowserTopLevelImpl::try_get_top_level(top_level_id) {
-        top_level.input_handler().on_pointer_move(
+        top_level.input_handler().on_pointer_move_with_contact(
             pointer_type,
             pointer_id as i64,
             offset_x,
@@ -428,6 +472,8 @@ pub fn on_pointer_move(
             tilt_x,
             tilt_y,
             twist,
+            contact_width,
+            contact_height,
             modifier,
             event_age,
             args_obj,
@@ -450,11 +496,13 @@ pub fn on_pointer_down(
     tilt_x: f64,
     tilt_y: f64,
     twist: f64,
+    contact_width: f64,
+    contact_height: f64,
     modifier: i32,
     event_age: f64,
 ) {
     if let Some(top_level) = BrowserTopLevelImpl::try_get_top_level(top_level_id) {
-        top_level.input_handler().on_pointer_down(
+        top_level.input_handler().on_pointer_down_with_contact(
             pointer_type,
             pointer_id as i64,
             buttons,
@@ -464,6 +512,8 @@ pub fn on_pointer_down(
             tilt_x,
             tilt_y,
             twist,
+            contact_width,
+            contact_height,
             modifier,
             event_age,
         );
@@ -485,11 +535,13 @@ pub fn on_pointer_up(
     tilt_x: f64,
     tilt_y: f64,
     twist: f64,
+    contact_width: f64,
+    contact_height: f64,
     modifier: i32,
     event_age: f64,
 ) {
     if let Some(top_level) = BrowserTopLevelImpl::try_get_top_level(top_level_id) {
-        top_level.input_handler().on_pointer_up(
+        top_level.input_handler().on_pointer_up_with_contact(
             pointer_type,
             pointer_id as i64,
             buttons,
@@ -499,6 +551,8 @@ pub fn on_pointer_up(
             tilt_x,
             tilt_y,
             twist,
+            contact_width,
+            contact_height,
             modifier,
             event_age,
         );
@@ -517,11 +571,13 @@ pub fn on_pointer_cancel(
     tilt_x: f64,
     tilt_y: f64,
     twist: f64,
+    contact_width: f64,
+    contact_height: f64,
     modifier: i32,
     event_age: f64,
 ) {
     if let Some(top_level) = BrowserTopLevelImpl::try_get_top_level(top_level_id) {
-        top_level.input_handler().on_pointer_cancel(
+        top_level.input_handler().on_pointer_cancel_with_contact(
             pointer_type,
             pointer_id as i64,
             offset_x,
@@ -530,6 +586,32 @@ pub fn on_pointer_cancel(
             tilt_x,
             tilt_y,
             twist,
+            contact_width,
+            contact_height,
+            modifier,
+            event_age,
+        );
+    }
+}
+
+/// A pointer left the view element.
+#[wasm_bindgen(js_name = InputHelper_OnPointerLeave)]
+#[allow(clippy::too_many_arguments)]
+pub fn on_pointer_leave(
+    top_level_id: i32,
+    pointer_type: &str,
+    pointer_id: f64,
+    offset_x: f64,
+    offset_y: f64,
+    modifier: i32,
+    event_age: f64,
+) {
+    if let Some(top_level) = BrowserTopLevelImpl::try_get_top_level(top_level_id) {
+        top_level.input_handler().on_pointer_leave(
+            pointer_type,
+            pointer_id as i64,
+            offset_x,
+            offset_y,
             modifier,
             event_age,
         );
