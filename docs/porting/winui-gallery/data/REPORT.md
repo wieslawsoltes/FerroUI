@@ -53,9 +53,9 @@ A verified enum does not verify its consuming controls, installed fonts, inherit
 
 | Page state | Count |
 |---|---:|
-| pending | 29 |
+| pending | 28 |
 | partial | 15 |
-| ported | 82 |
+| ported | 83 |
 | verified | 0 |
 
 Partial pages exercise reviewed native subsets; a ported page has a native adaptation, or a recorded reason why it cannot have one, for every catalog example (`samples/WinUIGallery/port-status.json`). Neither state claims rendering parity.
@@ -98,7 +98,7 @@ Partial pages exercise reviewed native subsets; a ported page has a native adapt
 | ContentDialog | Dialogs & flyouts | ported | 2 |
 | ContentIsland | System | pending | 0 |
 | CustomUserControls | Fundamentals | ported | 3 |
-| CustomXamlConditionals | Fundamentals | pending | 3 |
+| CustomXamlConditionals | Fundamentals | ported | 3 |
 | DatePicker | Date & time | ported | 2 |
 | DropDownButton | Basic input | ported | 2 |
 | EasingFunction | Motion | pending | 3 |
