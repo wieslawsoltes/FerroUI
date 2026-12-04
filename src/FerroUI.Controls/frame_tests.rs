@@ -657,7 +657,7 @@ fn a_runtime_type_without_a_default_constructor_is_a_missing_constructor() {
     assert!(name.ends_with("NoConstructorPage"), "{name}");
     let message = error.to_string();
     assert!(message.contains("PageType::of::<NoConstructorPage>()"), "{message}");
-    assert!(message.contains("type-tables"), "{message}");
+    assert!(message.contains("full-reflection"), "{message}");
     assert!(frame.current_page().is_none());
     assert_eq!(frame.back_stack_depth(), 0);
     assert_eq!(page_type.create().err(), Some(error));
