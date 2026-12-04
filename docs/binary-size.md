@@ -2840,9 +2840,13 @@ Rust.
 
 On the current source, HelloWorld with `dist-compact` and RELR is
 16,335,384 bytes. Coalescing unwind records gives 15,507,992 bytes and the
-same screenshot. This is a size result for the pure size profile. The
-binding gate measures a separate executable using the same Base features
-as HelloWorld and the optimization levels of the corresponding application.
+same screenshot. ControlCatalog with compressed TextMate syntax data is
+56,673,936 bytes before unwind coalescing and 53,958,288 bytes after. It
+visited all 141 pages in the same order as fresh `main`. The compactor
+verified 1,391,252 unwind states and kept GNU RELRO. These builds are 5.0%
+and 5.9% smaller than the previous compact minima. The binding gate uses a
+separate executable with HelloWorld's Base features and the corresponding
+application optimization levels.
 
 | Base library | Final fat-LTO level | Source to target | Target to source |
 |---|---:|---:|---:|
@@ -2896,6 +2900,33 @@ with compression and lazy loading. The probe matched token ranges and scope
 names for Rust, C#, JavaScript and HTML, including CSS and JavaScript inside
 the HTML.
 [Registry probe](../scripts/perf/textmate_registry_probe.rs) · [Timing samples](../scripts/perf/textmate-registry-results.json)
+
+#### ControlCatalog with bytecode and a real startup profile
+
+The stable `dist` build can use the existing `FERROUI_XAML_BACKEND=bytecode`
+setting. With the grammar change and RELR it is 73,510,448 bytes. Unwind
+coalescing takes it to 71,544,368 bytes and verifies 1,214,817 original unwind
+states. The final executable completed the 141-page tour. The build before
+unwind coalescing had nine byte-identical screenshots in common with the
+native main build across Buttons, TextBox, ListBox, Calendar and FerroEdit.
+The candidate captured an additional composed FerroEdit frame.
+
+For the nightly Catalog, Rust 1.102.0-nightly instrumented `dist` on
+`3f44f0b02`. The training run measured startup and the 141-page tour. The
+LLVM profile merges those two inputs with weights 8 and 1 and contains
+288,877 functions. With `-Cprofile-use` and `-Cllvm-args=-pgso=true`, the
+packed executable is 78,856,696 bytes and completes the same tour. That is
+625,640 bytes larger than the stable native build with packed relocations.
+Toolchain and optimization pipeline both varied in that comparison. With
+unwind coalescing, the profiled build is 76,702,200 bytes.
+
+The initial 15-round first-frame comparison used one Xvfb display and paused
+the Rust app links. Skia was compiling in the background. Median first frame
+was 239.6 ms on `main`, 198.3 ms with bytecode, and 165.3 ms with PGSO. The
+paired changes were +6.0% with a 95% bootstrap interval of −46.9% to +24.7%
+for bytecode and −12.6% with an interval of −51.4% to +39.7% for PGSO. The
+variation leaves startup parity unresolved.
+[Timing samples](../scripts/perf/catalog-bytecode-pgso-startup.json)
 
 ## 7. Memory, and Direct3D 12 versus the other backends
 
