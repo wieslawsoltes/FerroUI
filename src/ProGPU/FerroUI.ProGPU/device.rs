@@ -514,6 +514,81 @@ impl ProGpuDevice {
         }
     }
 
+    /// Clears `dst_view` to transparent black `(0, 0, 0, 0)` and then copies the top-left
+    /// `copy_w` by `copy_h` texels from `src` into `dst` within a single command encoder.
+    ///
+    /// Used when `dst` is larger than `src` (for example, a defensive fallback on a transient
+    /// surface/layer size mismatch) so uncovered texels of a fresh swapchain drawable are never
+    /// left uninitialized.
+    #[allow(dead_code)]
+    pub fn copy_texture_cleared(
+        &self,
+        src: WGPUTexture,
+        dst: WGPUTexture,
+        dst_view: WGPUTextureView,
+        copy_w: u32,
+        copy_h: u32,
+    ) {
+        self.enter();
+        if dst.is_null() || dst_view.is_null() {
+            return;
+        }
+        // SAFETY: `dst` and `dst_view` (and `src` when non-null) belong to `self.device`;
+        // `dst` has `RenderAttachment | CopyDst` usage.
+        unsafe {
+            let encoder = wgpuDeviceCreateCommandEncoder(
+                self.device,
+                &WGPUCommandEncoderDescriptor { nextInChain: ptr::null_mut(), label: no_label() },
+            );
+            let attachment = WGPURenderPassColorAttachment {
+                nextInChain: ptr::null_mut(),
+                view: dst_view,
+                depthSlice: WGPU_DEPTH_SLICE_UNDEFINED,
+                resolveTarget: ptr::null_mut(),
+                loadOp: WGPULoadOp_Clear,
+                storeOp: WGPUStoreOp_Store,
+                clearValue: WGPUColor { r: 0.0, g: 0.0, b: 0.0, a: 0.0 },
+            };
+            let pass = wgpuCommandEncoderBeginRenderPass(
+                encoder,
+                &WGPURenderPassDescriptor {
+                    nextInChain: ptr::null_mut(),
+                    label: no_label(),
+                    colorAttachmentCount: 1,
+                    colorAttachments: &attachment,
+                    depthStencilAttachment: ptr::null(),
+                    occlusionQuerySet: ptr::null_mut(),
+                    timestampWrites: ptr::null(),
+                },
+            );
+            wgpuRenderPassEncoderEnd(pass);
+            wgpuRenderPassEncoderRelease(pass);
+            if copy_w > 0 && copy_h > 0 && !src.is_null() {
+                let source = WGPUTexelCopyTextureInfo {
+                    texture: src,
+                    mipLevel: 0,
+                    origin: WGPUOrigin3D { x: 0, y: 0, z: 0 },
+                    aspect: WGPUTextureAspect_All,
+                };
+                let destination = WGPUTexelCopyTextureInfo {
+                    texture: dst,
+                    mipLevel: 0,
+                    origin: WGPUOrigin3D { x: 0, y: 0, z: 0 },
+                    aspect: WGPUTextureAspect_All,
+                };
+                let extent = WGPUExtent3D { width: copy_w, height: copy_h, depthOrArrayLayers: 1 };
+                wgpuCommandEncoderCopyTextureToTexture(encoder, &source, &destination, &extent);
+            }
+            let commands = wgpuCommandEncoderFinish(
+                encoder,
+                &WGPUCommandBufferDescriptor { nextInChain: ptr::null_mut(), label: no_label() },
+            );
+            wgpuQueueSubmit(self.queue, 1, &commands);
+            wgpuCommandBufferRelease(commands);
+            wgpuCommandEncoderRelease(encoder);
+        }
+    }
+
     /// Writes `pixels` (`RGBA`, rows of `width * 4` bytes) into the top left `width` by `height`
     /// pixels of a texture of `RGBA8Unorm` made by [`create_target`](Self::create_target). The
     /// queue copies them before the work submitted after the call.
