@@ -98,6 +98,8 @@ pub(super) fn page_sections() -> (Vec<Rc<HomeSection>>, Vec<UnavailablePage>) {
             // Not from upstream: ListView of WinUI (docs/porting/winui-calculator-gaps.md, LV-1).
             // Not from upstream: GridView of WinUI (docs/porting/winui-calculator-gaps.md, LV-2).
             s.add("/Pages/GridViewPage.xaml", "GridView", Icons::GRID, "WinUI's grid of items in wrapping rows");
+            // Not from upstream: SemanticZoom of WinUI (docs/porting/winui-controls.md, section 10.20).
+            s.add("/Pages/SemanticZoomPage.xaml", "SemanticZoom", Icons::LAYERS, "Two views of grouped items: the items and their groups");
             s.add("/Pages/ListViewPage.xaml", "ListView", Icons::LIST, "WinUI's list with selection modes and item clicks");
             // Not from upstream: PagerControl of WinUI (docs/porting/winui-controls.md, G2).
             s.add("/Pages/PagerControlPage.xaml", "PagerControl", Icons::NUMBER, "Page through content with buttons, a combo box or a number box");
@@ -158,6 +160,10 @@ pub(super) fn page_sections() -> (Vec<Rc<HomeSection>>, Vec<UnavailablePage>) {
             s.add("/Pages/LayoutTransformControlPage.xaml", "LayoutTransformControl", Icons::TRANSFORM, "Apply transforms that affect layout");
             s.add("/Pages/RelativePanelPage.xaml", "RelativePanel", Icons::LAYOUT, "Arrange children relative to each other");
             s.add("/Pages/ScrollViewerPage.xaml", "ScrollViewer", Icons::SCROLL, "Scrollable viewport over large content");
+            // Not from upstream: ScrollView of WinUI (docs/porting/winui-controls.md, section 10.12).
+            s.add("/Pages/ScrollViewPage.xaml", "ScrollView", Icons::SCROLL, "WinUI's scroller with a presenter, scroll bars and animated view changes");
+            // Not from upstream: AnnotatedScrollBar of WinUI (docs/porting/winui-controls.md, section 10.13).
+            s.add("/Pages/AnnotatedScrollBarPage.xaml", "AnnotatedScrollBar", Icons::SCROLL, "WinUI's scroll bar with labels and a detail label for a ScrollView");
             s.add("/Pages/ViewboxPage.xaml", "Viewbox", Icons::VIEWBOX, "Scale content to fit available space");
             // Not from upstream: WinUI's visual state manager.
             s.add("/Pages/VisualStatesPage.xaml", "Visual States", Icons::LAYOUT, "WinUI visual state groups, states and setters");
