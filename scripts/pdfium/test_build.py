@@ -94,5 +94,31 @@ def _quiet(function):
         sys.stdout = previous
 
 
+class IosTemplateTests(unittest.TestCase):
+    def write(self, directory, text):
+        os.makedirs(os.path.join(directory, "testing"), exist_ok=True)
+        with open(os.path.join(directory, "testing", "test.gni"), "w", encoding="utf-8") as handle:
+            handle.write(text)
+
+    def read(self, directory):
+        with open(os.path.join(directory, "testing", "test.gni"), encoding="utf-8") as handle:
+            return handle.read()
+
+    def test_the_undeclared_variable_is_guarded_once(self):
+        with tempfile.TemporaryDirectory() as directory:
+            self.write(directory, "  if (is_ios) {\n    " + build.IOS_CERTS_USE + "\n    }\n  }\n")
+            build.guard_ios_test_template(directory)
+            build.guard_ios_test_template(directory)
+            text = self.read(directory)
+            self.assertEqual(text.count(build.IOS_CERTS_GUARD), 1)
+            self.assertNotIn("\n    " + build.IOS_CERTS_USE, text)
+
+    def test_a_changed_template_stops_the_build(self):
+        with tempfile.TemporaryDirectory() as directory:
+            self.write(directory, "if (is_ios) {}\n")
+            with self.assertRaises(SystemExit):
+                build.guard_ios_test_template(directory)
+
+
 if __name__ == "__main__":
     unittest.main()
