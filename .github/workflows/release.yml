@@ -51,11 +51,15 @@ jobs:
     env:
       CARGO_PROFILE_DEV_DEBUG: 0
       CARGO_PROFILE_TEST_DEBUG: 0
+      # Nothing is built twice on this runner: incremental caches would only take disk.
+      CARGO_INCREMENTAL: 0
     outputs:
       version: ${{ steps.version.outputs.version }}
       publish: ${{ steps.version.outputs.publish }}
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          submodules: true
       - uses: dtolnay/rust-toolchain@89b12181fb390509a0842a86cc55eeb8eb928c1d # stable
       - uses: Swatinem/rust-cache@6323deb102c322ba6fcbdcafc7e3dddab59af2b6 # v2
       # The tag or the input has to name the version the manifests state: the version is set by a
@@ -100,6 +104,22 @@ jobs:
             echo "::error::no successful CI run for $GITHUB_SHA; run the CI workflow on this commit first"
             exit 1
           fi
+      # The test build of the workspace does not fit the disk of the runner as the image comes (in
+      # the dry run of 0.6.0 the linker ran out of space and left test executables that could not
+      # be run). Nothing in this job uses the Android SDK of the image, nor an Xcode other than the
+      # selected one.
+      - name: Free the disk for the test builds
+        run: |
+          df -h /
+          rm -rf "$HOME/Library/Android"
+          selected="$(cd "$(xcode-select -p)/../.." && pwd -P)"
+          echo "Selected Xcode: $selected"
+          for xcode in /Applications/Xcode*.app; do
+            if [ ! -L "$xcode" ] && [ "$(cd "$xcode" && pwd -P)" != "$selected" ]; then
+              sudo rm -rf "$xcode"
+            fi
+          done
+          df -h /
       # The tests of the workspace, as the CI job of a pull request runs them: that job does not
       # run for a push to main, so the commit of a release was not necessarily tested as it is.
       - name: Test
@@ -118,8 +138,8 @@ jobs:
           done
           exit 1
       # The test builds fill the disk of the runner, and building every crate from its package
-      # needs as much again: the test executables are not used again, nor is the Android SDK of the
-      # image (the package builds of 0.4.0 ran out of space otherwise). Cargo writes them to
+      # needs as much again: the test executables are not used again (the package builds of 0.4.0
+      # ran out of space otherwise). Cargo writes them to
       # target/debug/deps, or, with the newer layout of its build directory (Rust 1.100 on the
       # runner), to target/debug/build/<package>/<hash>/out: both are searched, build scripts kept.
       - name: Free the disk for the package builds
@@ -131,16 +151,153 @@ jobs:
                 -name '*-[0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f]' -delete
             fi
           done
-          rm -rf target/debug/incremental "$HOME/Library/Android"
+          rm -rf target/debug/incremental
           df -h /
       - name: Package every crate and build each from its package
         run: scripts/release/publish.sh --dry-run
+
+  # The prebuilt C ABI of every target (docs/release-components.md, section 1.2): the archive of the
+  # target, made by scripts/release/capi_package.py, kept as a workflow artifact. On a release the
+  # publish job attaches them to the GitHub release; on a dry run they stay with the run.
+  capi-binaries:
+    name: C ABI (${{ matrix.target }})
+    needs: verify
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 240
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { target: aarch64-apple-darwin, runner: macos-15 }
+          - { target: x86_64-apple-darwin, runner: macos-15 }
+          - { target: x86_64-unknown-linux-gnu, runner: ubuntu-24.04 }
+          - { target: aarch64-unknown-linux-gnu, runner: ubuntu-24.04-arm }
+          - { target: x86_64-pc-windows-msvc, runner: windows-2025 }
+          - { target: aarch64-pc-windows-msvc, runner: windows-11-arm }
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: dtolnay/rust-toolchain@89b12181fb390509a0842a86cc55eeb8eb928c1d # stable
+        with:
+          targets: ${{ matrix.target }}
+      - name: System packages
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends libfontconfig1-dev libfreetype6-dev pkg-config
+      - name: The archive of the target
+        shell: bash
+        run: |
+          python=python3; command -v python3 > /dev/null || python=python
+          "$python" scripts/release/capi_package.py --out capi-out --target ${{ matrix.target }}
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: capi-${{ matrix.target }}
+          path: |
+            capi-out/*.tar.gz
+            capi-out/*.zip
+            capi-out/*.sha256
+          if-no-files-found: error
+          retention-days: 14
+
+  # Each archive as a user has it (docs/release-components.md, section 1.7): unpacked, its C samples
+  # built with its CMake package config (and on Linux with its pkg-config files), the C tests of
+  # the ABI run against the dynamic and the static library, and the hello world shown for three
+  # seconds where there is a display. The x86_64 macOS archive runs under Rosetta.
+  capi-test:
+    name: C ABI test (${{ matrix.target }})
+    needs: capi-binaries
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { target: aarch64-apple-darwin, runner: macos-15, architectures: arm64 }
+          - { target: x86_64-apple-darwin, runner: macos-15, architectures: x86_64 }
+          - { target: x86_64-unknown-linux-gnu, runner: ubuntu-24.04 }
+          - { target: aarch64-unknown-linux-gnu, runner: ubuntu-24.04-arm }
+          - { target: x86_64-pc-windows-msvc, runner: windows-2025 }
+          - { target: aarch64-pc-windows-msvc, runner: windows-11-arm }
+    steps:
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
+        with:
+          name: capi-${{ matrix.target }}
+          path: capi-in
+      - name: System packages
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends \
+            cmake pkg-config xvfb xauth openbox libfontconfig1 libfreetype6 fonts-dejavu-core \
+            libx11-6 libxi6 libxrandr2 libxcursor1 libxfixes3 libxext6 libgl1 libglx-mesa0 libegl1
+      - name: Unpack and build the samples
+        shell: bash
+        run: |
+          cd capi-in
+          if ls *.zip > /dev/null 2>&1; then unzip -q *.zip; else tar -xzf *.tar.gz; fi
+          root="$(pwd)/$(ls -d ferroui-capi-*/ | head -1)"
+          echo "FERROUI_ROOT=$root" >> "$GITHUB_ENV"
+          options=(-DCMAKE_PREFIX_PATH="$root" -DCMAKE_BUILD_TYPE=Release)
+          if [ -n "${{ matrix.architectures }}" ]; then options+=(-DCMAKE_OSX_ARCHITECTURES=${{ matrix.architectures }}); fi
+          cmake -S "$root/share/ferroui/samples" -B build "${options[@]}"
+          cmake --build build --config Release
+      - name: The C tests of the ABI, dynamic and static
+        shell: bash
+        run: |
+          cd capi-in/build
+          if [ "$RUNNER_OS" = "Windows" ]; then
+            cp "$FERROUI_ROOT"/lib/*.dll Release/
+            Release/abi_test.exe
+            Release/abi_test_static.exe
+          else
+            ./abi_test
+            ./abi_test_static
+          fi
+      - name: The hello world from the pkg-config files
+        if: runner.os == 'Linux'
+        run: |
+          export PKG_CONFIG_PATH="$FERROUI_ROOT/lib/pkgconfig"
+          cc -std=c11 -O1 "$FERROUI_ROOT/share/ferroui/samples/hello_world.c" $(pkg-config --cflags --libs ferroui-static) \
+            -Wl,--gc-sections -o hello_world_pc
+          cc -std=c11 -O1 "$FERROUI_ROOT/share/ferroui/samples/hello_world.c" $(pkg-config --cflags --libs ferroui) \
+            -Wl,-rpath,"$FERROUI_ROOT/lib" -o hello_world_pc_dynamic
+      - name: The hello world for three seconds
+        if: runner.os != 'Windows'
+        shell: bash
+        env:
+          FERROUI_SMOKE_EXIT_MS: 3000
+        run: |
+          cd capi-in/build
+          if [ "$RUNNER_OS" = "Linux" ]; then xvfb-run -a ./hello_world_static; else ./hello_world_static; fi
+
+  # The C surface against the last release (docs/release-components.md, section 1.4): only additions
+  # keep FERRO_ABI_VERSION.
+  capi-abi:
+    name: C ABI against the last release
+    needs: verify
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          fetch-depth: 0
+      - name: The header against the one of the last release
+        env:
+          VERSION: ${{ needs.verify.outputs.version }}
+        run: |
+          last=""
+          for tag in $(git tag --list 'v*' --sort=-v:refname); do
+            [ "$tag" = "v$VERSION" ] && continue
+            if git cat-file -e "$tag:src/FerroUI.CApi/include/ferroui.h" 2> /dev/null; then last="$tag"; break; fi
+          done
+          if [ -z "$last" ]; then echo "no earlier release has the header"; exit 0; fi
+          python3 scripts/release/capi_abi_check.py --git "$last"
 
   # The upload. On Linux: nothing is built here (the job above built every package), and the wait
   # crates.io imposes between new crates is hours for a first release (docs/release.md, "Rate limits").
   publish:
     name: Publish to crates.io
-    needs: verify
+    needs: [verify, capi-test, capi-abi]
     if: needs.verify.outputs.publish == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 350
@@ -149,6 +306,8 @@ jobs:
       contents: write
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          submodules: true
       - uses: dtolnay/rust-toolchain@89b12181fb390509a0842a86cc55eeb8eb928c1d # stable
       # In dependency order, a version that is on crates.io already skipped, so a run that stopped
       # is run again. Not built again here: `verify` built every crate from the same packages.
@@ -178,3 +337,14 @@ jobs:
         run: |
           python3 scripts/release/skia_bindings_archive.py --write "$RUNNER_TEMP/skia-bindings"
           gh release upload "v$VERSION" "$RUNNER_TEMP"/skia-bindings/* --repo "$GITHUB_REPOSITORY" --clobber
+      # The prebuilt C ABI of every target (docs/release-components.md, section 1.2), tested by capi-test.
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
+        with:
+          pattern: capi-*
+          path: capi
+          merge-multiple: true
+      - name: The C ABI archives as files of the release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VERSION: ${{ needs.verify.outputs.version }}
+        run: gh release upload "v$VERSION" capi/* --repo "$GITHUB_REPOSITORY" --clobber

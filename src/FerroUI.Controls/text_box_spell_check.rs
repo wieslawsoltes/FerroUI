@@ -62,7 +62,7 @@ impl TextBox {
     }
 
     fn stop_spell_check(&self) {
-        let state = self.spell_check.borrow_mut().take();
+        let state = self.state.spell_check.borrow_mut().take();
         if let Some(state) = state {
             state.remove_proofing_items();
         }
@@ -74,7 +74,7 @@ impl TextBox {
     /// Keeps the underlines of the words an edit of the text does not touch (moved by the
     /// length the edit adds or removes) and checks the new text.
     pub(super) fn on_spell_check_text_changed(&self, old_text: &str, new_text: &str) {
-        if self.spell_check.borrow().is_none() {
+        if self.state.spell_check.borrow().is_none() {
             return;
         }
         if let Some(presenter) = self.presenter() {
@@ -89,7 +89,7 @@ impl TextBox {
     }
 
     fn schedule_spell_check(&self) {
-        let mut state = self.spell_check.borrow_mut();
+        let mut state = self.state.spell_check.borrow_mut();
         let state = state.get_or_insert_with(Default::default);
         state.generation.set(state.generation.get().wrapping_add(1));
         if state.pending.replace(true) {
@@ -108,7 +108,7 @@ impl TextBox {
 
     fn run_spell_check(&self) {
         let generation = {
-            let state = self.spell_check.borrow();
+            let state = self.state.spell_check.borrow();
             let Some(state) = state.as_ref() else { return };
             state.pending.set(false);
             state.generation.get()
@@ -127,6 +127,7 @@ impl TextBox {
             Box::new(move |errors| {
                 let Some(this) = weak.upgrade() else { return };
                 let current = this
+                    .state
                     .spell_check
                     .borrow()
                     .as_ref()
@@ -174,7 +175,7 @@ impl TextBox {
         if e.handled() {
             return;
         }
-        match self.spell_check.borrow().as_ref() {
+        match self.state.spell_check.borrow().as_ref() {
             Some(state) => state.remove_proofing_items(),
             None => return,
         }
@@ -222,7 +223,7 @@ impl TextBox {
                 Dispatcher::ui_thread().post_local(
                     move || {
                         if let Some(this) = weak.upgrade() {
-                            if let Some(state) = this.spell_check.borrow().as_ref() {
+                            if let Some(state) = this.state.spell_check.borrow().as_ref() {
                                 state.remove_proofing_items();
                             }
                         }
@@ -231,7 +232,7 @@ impl TextBox {
                 );
             }
         });
-        if let Some(state) = self.spell_check.borrow().as_ref() {
+        if let Some(state) = self.state.spell_check.borrow().as_ref() {
             *state.proofing_items.borrow_mut() = Some(ProofingItems {
                 flyout,
                 items,
@@ -343,7 +344,7 @@ impl TextBox {
                 presenter.set_spelling_errors(Some(kept.into()));
             }
         }
-        if self.spell_check.borrow().is_some() {
+        if self.state.spell_check.borrow().is_some() {
             self.schedule_spell_check();
         }
     }
