@@ -6,9 +6,10 @@
 
 use crate::app_window_samples::{
     self, centered, compact_overlay_size, decorations, initial_size_description, title_bar_height,
-    title_bar_theme, validate_dimensions, COMPACT_OVERLAY_SIZES, NO_WINDOWS, TITLE_BAR_COLORS,
+    title_bar_theme, validate_dimensions, COMPACT_OVERLAY_SIZES, TITLE_BAR_COLORS,
     TITLE_BAR_HEIGHT_OPTIONS, TITLE_BAR_THEMES,
 };
+use crate::window_samples::NO_WINDOWS;
 use crate::{examples, tests::start_winui as start, window_samples};
 use ferroui_base::interactivity::RoutedEventArgs;
 use ferroui_base::media::Color;
