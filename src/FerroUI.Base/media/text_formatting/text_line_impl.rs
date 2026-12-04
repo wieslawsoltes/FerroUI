@@ -1866,6 +1866,7 @@ mod size_tests {
         indexed_text_runs: RefCell<Option<Rc<[IndexedTextRun]>>>,
         text_runs: RefCell<Vec<Rc<dyn TextRun>>>,
         paragraph_width: f64,
+        line_indent: f64,
         paragraph_properties: Rc<dyn TextParagraphProperties>,
         text_line_metrics: Cell<TextLineMetrics>,
         text_line_break: RefCell<Option<Rc<TextLineBreak>>>,
