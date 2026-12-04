@@ -655,8 +655,18 @@ impl IFrnAutomationPeerImpl for FrnAutomationPeer {
         self.guard_live(false, || self.provider::<dyn IValueProvider>().is_read_only())
     }
 
+    // NSAccessibility has one help text: the help text, then the full description
+    // (AutomationProperties.FullDescription), each when the element has it. Composed here rather
+    // than by a query of its own, which every application would carry.
     fn get_help_text(&self) -> Option<ComPtr<IFrnString>> {
-        self.guard_live(None, || to_frn_string(Some(&self.inner.get_help_text())))
+        self.guard_live(None, || {
+            let help = self.inner.get_help_text();
+            match self.inner.get_full_description() {
+                Some(description) if help.is_empty() => to_frn_string(Some(&description)),
+                Some(description) => to_frn_string(Some(&format!("{help}\n{description}"))),
+                None => to_frn_string(Some(&help)),
+            }
+        })
     }
 
     fn get_placeholder_text(&self) -> Option<ComPtr<IFrnString>> {
@@ -675,10 +685,6 @@ impl IFrnAutomationPeerImpl for FrnAutomationPeer {
 
     fn get_live_setting(&self) -> FrnLiveSetting {
         self.guard_live(FrnLiveSetting::default(), || FrnLiveSetting(self.inner.get_live_setting() as i32))
-    }
-
-    fn get_full_description(&self) -> Option<ComPtr<IFrnString>> {
-        self.guard_live(None, || to_frn_string(self.inner.get_full_description().as_deref()))
     }
 
     fn get_localized_landmark_type(&self) -> Option<ComPtr<IFrnString>> {

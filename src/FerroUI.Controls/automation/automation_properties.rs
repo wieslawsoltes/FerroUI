@@ -4,6 +4,7 @@ use crate::Control;
 use ferroui_base::data::core::ValueTypes;
 use ferroui_base::{
     ferro_properties, ferro_static_type, AttachedProperty, ElementRef, FerroProperty, Nullable, Ref, StyledElement,
+    StyledProperty, StyledValue,
 };
 
 /// Declares how a control should included in different views of the automation tree.
@@ -217,6 +218,14 @@ ferro_properties! {
     }
 }
 
+/// Reads an automation property: one instance for each value type rather than a copy of the read
+/// in each getter, since the getters are called when an assistive technology asks, not on a hot
+/// path, and the peers of every application reach them (docs/binary-size.md, section 10, rule 6).
+#[inline(never)]
+fn read<T: StyledValue>(element: &StyledElement, property: &'static StyledProperty<T>) -> T {
+    element.get_value(property)
+}
+
 impl AutomationProperties {
     pub(crate) const AUTOMATION_POSITION_IN_SET_DEFAULT: i32 = -1;
     pub(crate) const AUTOMATION_SIZE_OF_SET_DEFAULT: i32 = -1;
@@ -228,7 +237,7 @@ impl AutomationProperties {
 
     /// Helper for reading the value of the [`accelerator_key_property`](Self::accelerator_key_property) on a StyledElement.
     pub fn get_accelerator_key(element: &StyledElement) -> Option<String> {
-        element.get_value(Self::accelerator_key_property())
+        read(element, Self::accelerator_key_property())
     }
 
     /// Helper for setting the value of the [`accessibility_view_property`](Self::accessibility_view_property) on a StyledElement.
@@ -238,7 +247,7 @@ impl AutomationProperties {
 
     /// Helper for reading the value of the [`accessibility_view_property`](Self::accessibility_view_property) on a StyledElement.
     pub fn get_accessibility_view(element: &StyledElement) -> AccessibilityView {
-        element.get_value(Self::accessibility_view_property())
+        read(element, Self::accessibility_view_property())
     }
 
     /// Helper for setting the value of the [`access_key_property`](Self::access_key_property) on a StyledElement.
@@ -248,7 +257,7 @@ impl AutomationProperties {
 
     /// Helper for reading the value of the [`access_key_property`](Self::access_key_property) on a StyledElement.
     pub fn get_access_key(element: &StyledElement) -> Option<String> {
-        element.get_value(Self::access_key_property())
+        read(element, Self::access_key_property())
     }
 
     /// Helper for setting the value of the [`automation_id_property`](Self::automation_id_property) on a StyledElement.
@@ -258,7 +267,7 @@ impl AutomationProperties {
 
     /// Helper for reading the value of the [`automation_id_property`](Self::automation_id_property) on a StyledElement.
     pub fn get_automation_id(element: &StyledElement) -> Option<String> {
-        element.get_value(Self::automation_id_property())
+        read(element, Self::automation_id_property())
     }
 
     /// Helper for setting the value of the [`control_type_override_property`](Self::control_type_override_property) on a StyledElement.
@@ -268,7 +277,7 @@ impl AutomationProperties {
 
     /// Helper for reading the value of the [`control_type_override_property`](Self::control_type_override_property) on a StyledElement.
     pub fn get_control_type_override(element: &StyledElement) -> Option<AutomationControlType> {
-        element.get_value(Self::control_type_override_property())
+        read(element, Self::control_type_override_property())
     }
 
     /// Helper for setting the value of the [`class_name_override_property`](Self::class_name_override_property) on a StyledElement.
@@ -278,7 +287,7 @@ impl AutomationProperties {
 
     /// Helper for reading the value of the [`class_name_override_property`](Self::class_name_override_property) on a StyledElement.
     pub fn get_class_name_override(element: &StyledElement) -> Option<String> {
-        element.get_value(Self::class_name_override_property())
+        read(element, Self::class_name_override_property())
     }
 
     /// Helper for setting the value of the [`is_control_element_override_property`](Self::is_control_element_override_property) on a StyledElement.
@@ -288,7 +297,7 @@ impl AutomationProperties {
 
     /// Helper for reading the value of the [`is_control_element_override_property`](Self::is_control_element_override_property) on a StyledElement.
     pub fn get_is_control_element_override(element: &StyledElement) -> Option<bool> {
-        element.get_value(Self::is_control_element_override_property())
+        read(element, Self::is_control_element_override_property())
     }
 
     /// Helper for setting the value of the [`help_text_property`](Self::help_text_property) on a StyledElement.
@@ -298,7 +307,7 @@ impl AutomationProperties {
 
     /// Helper for reading the value of the [`help_text_property`](Self::help_text_property) on a StyledElement.
     pub fn get_help_text(element: &StyledElement) -> Option<String> {
-        element.get_value(Self::help_text_property())
+        read(element, Self::help_text_property())
     }
 
     /// Helper for setting the value of the [`landmark_type_property`](Self::landmark_type_property) on a StyledElement.
@@ -308,7 +317,7 @@ impl AutomationProperties {
 
     /// Helper for reading the value of the [`landmark_type_property`](Self::landmark_type_property) on a StyledElement.
     pub fn get_landmark_type(element: &StyledElement) -> Option<AutomationLandmarkType> {
-        element.get_value(Self::landmark_type_property())
+        read(element, Self::landmark_type_property())
     }
 
     /// Helper for setting the value of the
@@ -320,7 +329,7 @@ impl AutomationProperties {
     /// Helper for reading the value of the
     /// [`localized_landmark_type_property`](Self::localized_landmark_type_property) on a StyledElement.
     pub fn get_localized_landmark_type(element: &StyledElement) -> Option<String> {
-        element.get_value(Self::localized_landmark_type_property())
+        read(element, Self::localized_landmark_type_property())
     }
 
     /// Helper for setting the value of the [`full_description_property`](Self::full_description_property)
@@ -332,7 +341,7 @@ impl AutomationProperties {
     /// Helper for reading the value of the [`full_description_property`](Self::full_description_property)
     /// on a StyledElement.
     pub fn get_full_description(element: &StyledElement) -> Option<String> {
-        element.get_value(Self::full_description_property())
+        read(element, Self::full_description_property())
     }
 
     /// Helper for setting the value of the [`heading_level_property`](Self::heading_level_property) on a StyledElement.
@@ -342,7 +351,7 @@ impl AutomationProperties {
 
     /// Helper for reading the value of the [`heading_level_property`](Self::heading_level_property) on a StyledElement.
     pub fn get_heading_level(element: &StyledElement) -> i32 {
-        element.get_value(Self::heading_level_property())
+        read(element, Self::heading_level_property())
     }
 
     /// Sets the value of the [IsDialog property](Self::is_dialog_property).
@@ -352,7 +361,7 @@ impl AutomationProperties {
 
     /// Reads the value of the [IsDialog property](Self::is_dialog_property).
     pub fn get_is_dialog(element: &StyledElement) -> bool {
-        element.get_value(Self::is_dialog_property())
+        read(element, Self::is_dialog_property())
     }
 
     /// Helper for setting the value of the [`is_column_header_property`](Self::is_column_header_property) on a StyledElement.
@@ -362,7 +371,7 @@ impl AutomationProperties {
 
     /// Helper for reading the value of the [`is_column_header_property`](Self::is_column_header_property) on a StyledElement.
     pub fn get_is_column_header(element: &StyledElement) -> bool {
-        element.get_value(Self::is_column_header_property())
+        read(element, Self::is_column_header_property())
     }
 
     /// Helper for setting the value of the [`is_required_for_form_property`](Self::is_required_for_form_property) on a StyledElement.
@@ -372,12 +381,12 @@ impl AutomationProperties {
 
     /// Helper for reading the value of the [`is_required_for_form_property`](Self::is_required_for_form_property) on a StyledElement.
     pub fn get_is_required_for_form(element: &StyledElement) -> bool {
-        element.get_value(Self::is_required_for_form_property())
+        read(element, Self::is_required_for_form_property())
     }
 
     /// Helper for reading the value of the [`is_row_header_property`](Self::is_row_header_property) on a StyledElement.
     pub fn get_is_row_header(element: &StyledElement) -> bool {
-        element.get_value(Self::is_row_header_property())
+        read(element, Self::is_row_header_property())
     }
 
     /// Helper for setting the value of the [`is_row_header_property`](Self::is_row_header_property) on a StyledElement.
@@ -392,7 +401,7 @@ impl AutomationProperties {
 
     /// Helper for reading the value of the [`is_offscreen_behavior_property`](Self::is_offscreen_behavior_property) on a StyledElement.
     pub fn get_is_offscreen_behavior(element: &StyledElement) -> IsOffscreenBehavior {
-        element.get_value(Self::is_offscreen_behavior_property())
+        read(element, Self::is_offscreen_behavior_property())
     }
 
     /// Helper for setting the value of the [`item_status_property`](Self::item_status_property) on a StyledElement.
@@ -402,7 +411,7 @@ impl AutomationProperties {
 
     /// Helper for reading the value of the [`item_status_property`](Self::item_status_property) on a StyledElement.
     pub fn get_item_status(element: &StyledElement) -> Option<String> {
-        element.get_value(Self::item_status_property())
+        read(element, Self::item_status_property())
     }
 
     /// Helper for setting the value of the [`item_type_property`](Self::item_type_property) on a StyledElement.
@@ -412,7 +421,7 @@ impl AutomationProperties {
 
     /// Helper for reading the value of the [`item_type_property`](Self::item_type_property) on a StyledElement.
     pub fn get_item_type(element: &StyledElement) -> Option<String> {
-        element.get_value(Self::item_type_property())
+        read(element, Self::item_type_property())
     }
 
     /// Helper for setting the value of the [`labeled_by_property`](Self::labeled_by_property) on a StyledElement.
@@ -422,7 +431,7 @@ impl AutomationProperties {
 
     /// Helper for reading the value of the [`labeled_by_property`](Self::labeled_by_property) on a StyledElement.
     pub fn get_labeled_by(element: &StyledElement) -> Option<Ref<Control>> {
-        ElementRef::resolve(&element.get_value(Self::labeled_by_property()))
+        ElementRef::resolve(&read(element, Self::labeled_by_property()))
     }
 
     /// Helper for setting the value of the [`live_setting_property`](Self::live_setting_property) on a StyledElement.
@@ -432,7 +441,7 @@ impl AutomationProperties {
 
     /// Helper for reading the value of the [`live_setting_property`](Self::live_setting_property) on a StyledElement.
     pub fn get_live_setting(element: &StyledElement) -> AutomationLiveSetting {
-        element.get_value(Self::live_setting_property())
+        read(element, Self::live_setting_property())
     }
 
     /// Helper for setting the value of the [`name_property`](Self::name_property) on a StyledElement.
@@ -442,7 +451,7 @@ impl AutomationProperties {
 
     /// Helper for reading the value of the [`name_property`](Self::name_property) on a StyledElement.
     pub fn get_name(element: &StyledElement) -> Option<String> {
-        element.get_value(Self::name_property())
+        read(element, Self::name_property())
     }
 
     /// Helper for setting the value of the [`position_in_set_property`](Self::position_in_set_property) on a StyledElement.
@@ -452,7 +461,7 @@ impl AutomationProperties {
 
     /// Helper for reading the value of the [`position_in_set_property`](Self::position_in_set_property) on a StyledElement.
     pub fn get_position_in_set(element: &StyledElement) -> i32 {
-        element.get_value(Self::position_in_set_property())
+        read(element, Self::position_in_set_property())
     }
 
     /// Helper for setting the value of the [`size_of_set_property`](Self::size_of_set_property) on a StyledElement.
@@ -462,6 +471,6 @@ impl AutomationProperties {
 
     /// Helper for reading the value of the [`size_of_set_property`](Self::size_of_set_property) on a StyledElement.
     pub fn get_size_of_set(element: &StyledElement) -> i32 {
-        element.get_value(Self::size_of_set_property())
+        read(element, Self::size_of_set_property())
     }
 }
