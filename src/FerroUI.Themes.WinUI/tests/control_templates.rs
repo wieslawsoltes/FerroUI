@@ -318,6 +318,7 @@ control_tests! {
     split_button => "SplitButton";
     swipe_control => "SwipeControl";
     scroll_view => "ScrollView";
+    annotated_scroll_bar => "AnnotatedScrollBar";
     toggle_switch => "ToggleSwitch";
     tree_view => "TreeView";
     tree_view_item => "TreeViewItem";
