@@ -133,6 +133,13 @@ impl IRenderTarget for SkiaGpuRenderTarget {
         &self,
         scene_info: &RenderTargetSceneInfo,
     ) -> Result<(Box<dyn IDrawingContextImpl>, RenderTargetDrawingContextProperties), RenderTargetError> {
+        let state = self.render_target.state();
+        if state.is_corrupted {
+            return Err(ferroui_base::RenderTargetCorruptedError::new().into());
+        }
+        if !state.is_ready {
+            return Err(ferroui_base::RenderTargetNotReadyError::new().into());
+        }
         let text_rendering = self.text_rendering.settings(scene_info.scaling, scene_info.transparency_level);
         self.frame_text_rendering.set(text_rendering);
         let session = self.render_target.try_begin_rendering_session(scene_info, &text_rendering.surface_props())?;
