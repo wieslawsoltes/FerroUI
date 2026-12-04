@@ -95,6 +95,7 @@ impl EglPlatformSurfaceRenderTargetBase {
             size,
             scaling,
             is_y_flipped,
+            disposed: std::cell::Cell::new(false),
         }))
     }
 }
@@ -188,6 +189,7 @@ struct Session {
     size: PixelSize,
     scaling: f64,
     is_y_flipped: bool,
+    disposed: std::cell::Cell<bool>,
 }
 
 impl IGlPlatformSurfaceRenderingSession for Session {
@@ -208,6 +210,9 @@ impl IGlPlatformSurfaceRenderingSession for Session {
     }
 
     fn dispose(&self) {
+        if self.disposed.replace(true) {
+            return;
+        }
         self.context.gl_interface().flush();
         if !self.skip_waits {
             self.display.egl_interface().wait_gl();
