@@ -1,0 +1,134 @@
+{
+  "medians_ms": {
+    "original-eager": 11.940281,
+    "compressed-eager": 24.478115,
+    "compressed-lazy": 1.761268
+  },
+  "samples_ns": [
+    {
+      "compressed-eager": 26759477,
+      "compressed-lazy": 2106169,
+      "original-eager": 59456716
+    },
+    {
+      "compressed-eager": 41456920,
+      "original-eager": 24157811,
+      "compressed-lazy": 1795590
+    },
+    {
+      "compressed-eager": 41834239,
+      "original-eager": 25202878,
+      "compressed-lazy": 1751053
+    },
+    {
+      "original-eager": 41034232,
+      "compressed-lazy": 1761219,
+      "compressed-eager": 31133459
+    },
+    {
+      "original-eager": 84743661,
+      "compressed-eager": 27234654,
+      "compressed-lazy": 7824679
+    },
+    {
+      "original-eager": 104511351,
+      "compressed-eager": 25526196,
+      "compressed-lazy": 1913648
+    },
+    {
+      "compressed-lazy": 2088191,
+      "compressed-eager": 30016503,
+      "original-eager": 24045622
+    },
+    {
+      "compressed-lazy": 8952982,
+      "original-eager": 24159734,
+      "compressed-eager": 24478115
+    },
+    {
+      "compressed-eager": 48207839,
+      "compressed-lazy": 1711043,
+      "original-eager": 24355930
+    },
+    {
+      "compressed-lazy": 1865084,
+      "compressed-eager": 56968790,
+      "original-eager": 24375880
+    },
+    {
+      "compressed-eager": 48075709,
+      "original-eager": 13162656,
+      "compressed-lazy": 1731954
+    },
+    {
+      "original-eager": 11214776,
+      "compressed-lazy": 1682800,
+      "compressed-eager": 29556999
+    },
+    {
+      "compressed-lazy": 1844895,
+      "original-eager": 10868845,
+      "compressed-eager": 12609631
+    },
+    {
+      "compressed-eager": 11786770,
+      "original-eager": 10261717,
+      "compressed-lazy": 1761268
+    },
+    {
+      "compressed-lazy": 1791614,
+      "compressed-eager": 11734671,
+      "original-eager": 11940281
+    },
+    {
+      "original-eager": 11475340,
+      "compressed-lazy": 1697572,
+      "compressed-eager": 11341026
+    },
+    {
+      "compressed-eager": 11953952,
+      "original-eager": 10887091,
+      "compressed-lazy": 1663952
+    },
+    {
+      "compressed-lazy": 1839957,
+      "original-eager": 12222337,
+      "compressed-eager": 11930296
+    },
+    {
+      "compressed-lazy": 1737893,
+      "original-eager": 10905309,
+      "compressed-eager": 12690303
+    },
+    {
+      "compressed-eager": 11908724,
+      "compressed-lazy": 1682970,
+      "original-eager": 10790296
+    },
+    {
+      "compressed-lazy": 1895491,
+      "original-eager": 10409060,
+      "compressed-eager": 11603933
+    },
+    {
+      "original-eager": 10357503,
+      "compressed-eager": 11573818,
+      "compressed-lazy": 1617531
+    },
+    {
+      "compressed-lazy": 1792525,
+      "compressed-eager": 11734140,
+      "original-eager": 10423983
+    },
+    {
+      "compressed-eager": 11265633,
+      "original-eager": 10815033,
+      "compressed-lazy": 1703060
+    },
+    {
+      "original-eager": 11101375,
+      "compressed-eager": 33212397,
+      "compressed-lazy": 1621627
+    }
+  ]
+}

@@ -2836,6 +2836,67 @@ section. The result can be stripped as usual. The compactor uses GNU readelf
 for verification. The C++ fixture also uses G++ and the LLD bundled with
 Rust.
 
+#### Compact profiles and typed binding performance
+
+On the current source, HelloWorld with `dist-compact` and RELR is
+16,335,384 bytes. Coalescing unwind records gives 15,507,992 bytes and the
+same screenshot. This is a size result for the pure size profile. The
+binding gate measures a separate executable using the same Base features
+as HelloWorld and the optimization levels of the corresponding application.
+
+| Base library | Final fat-LTO level | Source to target | Target to source |
+|---|---:|---:|---:|
+| `dist` | `3` | 63 ns | 93 ns |
+| `dist` | `z` | 61 ns | 90 ns |
+| `dist-compact` | `3` | 94 ns | 151 ns |
+| `dist-compact` | `z` | 108 ns | 165 ns |
+
+These are medians from 13 shuffled rounds with the concurrent build jobs
+paused. Each probe warmed up with four million updates and measured one
+million more per direction. The lifecycle probe observed zero allocations
+in both directions on both original profiles. Retargeting took 144 ns in
+`dist` and 302 ns in the pure compact profile. The final speed pipeline
+alone leaves a throughput gap when Base was compiled for size.
+[Binding samples](../scripts/perf/compact-binding-results.json)
+
+#### Profile-guided BOLT layout on Linux
+
+The BOLT 19.1.7 and 21.1.8 instrumentation trials trapped before the first
+frame when the input used packed relocations. With ordinary relocations
+and `--emit-relocs` on the same HelloWorld link, BOLT 21.1.8 collected a
+nonempty startup profile for 4,292 of 44,025 functions. The link stripped to
+21,866,376 bytes before BOLT. Profile-based function and block reordering
+with cold splitting gave 27,461,408 bytes. Reusing the original text region
+with `--use-old-text` gave 24,427,256 bytes. Adding `--lite=false` gave
+24,427,272 bytes. The reused-text layout retains the original unwind data
+alongside the rewritten tables. All three builds drew the same screenshot.
+
+#### Bundled TextMate syntax data
+
+The desktop grammar bundle uses Deflate for large syntax files and caches
+the exact decompressed text at first lookup. The editor demo uses the
+catalog's lazy registry so initial Rust highlighting loads the grammars
+it needs. Language manifests, configurations and snippets still load
+through their existing path. The public eager registry constructor and the
+WebAssembly resource path read the original text table.
+
+In the matched Catalog links with the original eager editor, the six large
+syntax files occupied 744,134 bytes of exact source text in the baseline.
+`.rodata` decreased by 662,976 bytes and the file with ordinary relocations
+by 656,992 bytes. Packed relocations and coalesced unwind records gave
+75,665,264 bytes in the compressed-data build, compared with 85,912,864 bytes
+for fresh `dist` on `3f44f0b02`. The eager comparison isolates the encoding
+change. The FerroEdit screenshot had identical pixels and the packed
+executable completed the 141-page tour.
+
+In 25 interleaved fresh processes, setting up the registry and tokenizing
+the first Rust lines took a median 11.94 ms with the original eager bundle,
+24.48 ms in the experiment that eagerly decoded every grammar, and 1.76 ms
+with compression and lazy loading. The probe matched token ranges and scope
+names for Rust, C#, JavaScript and HTML, including CSS and JavaScript inside
+the HTML.
+[Registry probe](../scripts/perf/textmate_registry_probe.rs) · [Timing samples](../scripts/perf/textmate-registry-results.json)
+
 ## 7. Memory, and Direct3D 12 versus the other backends
 
 **No Direct3D 12.** The Windows backend renders through ANGLE (OpenGL ES on Direct3D 11) by

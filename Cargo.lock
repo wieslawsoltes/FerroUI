@@ -3254,6 +3254,9 @@ dependencies = [
 [[package]]
 name = "ferroui-textmate-grammars"
 version = "0.7.0-preview.1"
+dependencies = [
+ "flate2",
+]
 
 [[package]]
 name = "ferroui-themes-fluent"

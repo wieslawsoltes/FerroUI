@@ -70,7 +70,7 @@ pub struct EditorDemo {
     view: Ref<UserControl>,
     editor: Ref<TextEditor>,
     status: Ref<TextBlock>,
-    catalog: BundledCatalog,
+    catalog: Rc<BundledCatalog>,
     registry: Registry,
     language: Cell<LanguageMode>,
     dark: Cell<bool>,
@@ -95,8 +95,11 @@ impl EditorDemo {
         let status = view
             .find_control::<TextBlock>("Status")
             .ok_or("Status name is missing")?;
-        let catalog = BundledCatalog::new().map_err(|error| error.to_string())?;
-        let registry = catalog.registry().map_err(|error| error.to_string())?;
+        let catalog = Rc::new(BundledCatalog::new().map_err(|error| error.to_string())?);
+        let registry = catalog
+            .clone()
+            .lazy_registry()
+            .map_err(|error| error.to_string())?;
         let demo = Rc::new(Self {
             view,
             editor,
@@ -543,6 +546,8 @@ mod tests {
         demo.toggle_theme().unwrap();
         assert_eq!(demo.view.actual_theme_variant(), Some(ThemeVariant::dark()));
 
+        demo.set_language(LanguageMode::JavaScript).unwrap();
+        assert_eq!(demo.editor.text(), JAVASCRIPT_SOURCE);
         demo.set_language(LanguageMode::Html).unwrap();
         let source = "<script>\n\twork😀();\n</script>";
         let start = "<script>\n\t".len();

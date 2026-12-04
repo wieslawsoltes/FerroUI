@@ -15,18 +15,25 @@ parser.add_argument('stock', type=Path)
 parser.add_argument('candidate', type=Path)
 parser.add_argument('output', type=Path)
 parser.add_argument('--pairs', type=int, default=21)
+parser.add_argument('--rendering', default='metal', help='Catalog smoke renderer for both executables')
+parser.add_argument('--page', action='append', help='page to visit between Home visits, repeatable')
+parser.add_argument('--page-ms', type=int, default=350, help='milliseconds between page changes')
 args = parser.parse_args()
 if args.pairs < 1:
     parser.error('--pairs must be positive')
+if args.page_ms < 1:
+    parser.error('--page-ms must be positive')
 args.output.mkdir(parents=True, exist_ok=True)
 binaries = {'stock': args.stock.resolve(), 'candidate': args.candidate.resolve()}
 base_env = {k: v for k, v in os.environ.items() if not k.startswith(('FERROUI_CATALOG_', 'FERROUI_SMOKE_'))}
-base_env.update(FERROUI_CATALOG_THEME='winui', FERROUI_CATALOG_THEME_VARIANT='light', FERROUI_SMOKE_RENDERING='metal')
-pages = ['ListBox', 'TreeDataGrid', 'Data Validation']
+base_env.update(FERROUI_CATALOG_THEME='winui', FERROUI_CATALOG_THEME_VARIANT='light',
+                FERROUI_SMOKE_RENDERING=args.rendering)
+pages = args.page or ['ListBox', 'TreeDataGrid', 'Data Validation']
 sequence = [p for visit in range(2) for page in pages for p in (page, 'Home')]
 if args.mode in ('navigation', 'frames'):
     base_env.update(FERROUI_CATALOG_NAV_TIMING='1', FERROUI_SMOKE_PAGE_SEQUENCE=','.join(sequence),
-                    FERROUI_SMOKE_PAGES='350', FERROUI_SMOKE_EXIT_MS=str(350 * (len(sequence) + 2) + 850))
+                    FERROUI_SMOKE_PAGES=str(args.page_ms),
+                    FERROUI_SMOKE_EXIT_MS=str(args.page_ms * (len(sequence) + 2) + 850))
 else:
     base_env['FERROUI_SMOKE_EXIT_MS'] = '180'
 if args.mode == 'frames':

@@ -9,9 +9,19 @@ use serde_json::Value;
 use std::{cmp::Reverse, collections::BTreeMap, fmt, rc::Rc};
 
 #[cfg(any(feature = "bundled-grammars", feature = "editor-demo-grammars"))]
-use ferroui_textmate_grammars::RESOURCES;
+use ferroui_textmate_grammars as resources;
 #[cfg(not(any(feature = "bundled-grammars", feature = "editor-demo-grammars")))]
-static RESOURCES: &[(&str, &str)] = &[];
+mod resources {
+    pub fn resource(_path: &str) -> Option<&'static str> {
+        None
+    }
+
+    pub use resource as raw_resource;
+
+    pub fn resource_names() -> impl Iterator<Item = &'static str> {
+        std::iter::empty()
+    }
+}
 
 #[derive(Clone, Debug)]
 pub struct LanguageConfiguration {
@@ -196,12 +206,14 @@ impl BundledCatalog {
         let mut packages = Vec::new();
         let mut grammar_contributions = Vec::new();
         let mut manifests = BTreeMap::new();
-        for (path, source) in RESOURCES {
+        for path in Self::resource_names() {
             if let Some(name) = path
                 .strip_prefix("grammars/")
                 .and_then(|path| path.strip_suffix("/package.json"))
             {
-                manifests.insert(name, *source);
+                let source = resources::resource(path)
+                    .ok_or_else(|| Error::MissingResource(path.into()))?;
+                manifests.insert(name, source);
             }
         }
         let mut package_resources = BTreeMap::new();
@@ -259,7 +271,7 @@ impl BundledCatalog {
                     )));
                 }
                 if from_host {
-                    grammar_resource(&package_resources, &grammar.path)?;
+                    grammar_resource(&package_resources, &grammar.path, resources::resource)?;
                 }
                 grammar_paths.push(grammar.path.clone());
                 grammar_contributions.push(grammar);
@@ -279,7 +291,11 @@ impl BundledCatalog {
                 let configuration = configuration_file
                     .as_deref()
                     .map(|path| {
-                        LanguageConfiguration::from_json(grammar_resource(&package_resources, path)?)
+                        LanguageConfiguration::from_json(grammar_resource(
+                            &package_resources,
+                            path,
+                            resources::resource,
+                        )?)
                     })
                     .transpose()?;
                 let mut snippets = BTreeMap::new();
@@ -290,7 +306,7 @@ impl BundledCatalog {
                 {
                     let path = resolve(&snippet.path)?;
                     if let Value::Object(entries) =
-                        read_json(grammar_resource(&package_resources, &path)?)?
+                        read_json(grammar_resource(&package_resources, &path, resources::resource)?)?
                     {
                         snippets.extend(entries);
                     }
@@ -463,7 +479,7 @@ impl BundledCatalog {
     pub fn registry(&self) -> Result<Registry> {
         let mut registry = Registry::new();
         for path in &self.grammar_paths {
-            registry.add_grammar(self.read_grammar(path)?);
+            registry.add_grammar(self.read_grammar(path, resources::raw_resource)?);
         }
         for grammar in &self.grammar_contributions {
             registry.set_injections(
@@ -485,18 +501,18 @@ impl BundledCatalog {
         })
     }
     pub fn resource(path: &str) -> Result<&'static str> {
-        let path = normalize(path);
-        RESOURCES
-            .binary_search_by_key(&path.as_str(), |(name, _)| *name)
-            .map(|index| RESOURCES[index].1)
-            .map_err(|_| Error::MissingResource(path))
+        lookup_resource(path, resources::resource)
     }
     pub fn resource_names() -> impl Iterator<Item = &'static str> {
-        RESOURCES.iter().map(|(name, _)| *name)
+        resources::resource_names()
     }
 
-    fn read_grammar(&self, path: &str) -> Result<RawGrammar> {
-        let grammar = RawGrammar::from_json(grammar_resource(&self.package_resources, path)?)?;
+    fn read_grammar(
+        &self,
+        path: &str,
+        bundled: fn(&str) -> Option<&'static str>,
+    ) -> Result<RawGrammar> {
+        let grammar = RawGrammar::from_json(grammar_resource(&self.package_resources, path, bundled)?)?;
         if package_resource_parts(path).is_some_and(|(name, _)| self.package_resources.contains_key(name))
         {
             if let Some(declared) = self
@@ -516,7 +532,7 @@ impl BundledCatalog {
 impl IRegistryOptions for BundledCatalog {
     fn get_grammar(&self, scope_name: &str) -> Result<Option<RawGrammar>> {
         self.grammar_by_scope(scope_name)
-            .map(|grammar| self.read_grammar(&grammar.path))
+            .map(|grammar| self.read_grammar(&grammar.path, resources::resource))
             .transpose()
     }
     fn get_injections(&self, scope_name: &str) -> Result<Vec<String>> {
@@ -579,6 +595,7 @@ fn package_path(directory: &str, path: &str) -> Result<String> {
 fn grammar_resource<'a>(
     packages: &'a BTreeMap<String, BTreeMap<String, String>>,
     path: &str,
+    bundled: fn(&str) -> Option<&'static str>,
 ) -> Result<&'a str> {
     let custom = package_resource_parts(path)
         .and_then(|(name, relative)| packages.get(name).map(|resources| (resources, relative)));
@@ -588,7 +605,12 @@ fn grammar_resource<'a>(
             .map(String::as_str)
             .ok_or_else(|| Error::MissingResource(path.into()));
     }
-    BundledCatalog::resource(path)
+    lookup_resource(path, bundled)
+}
+
+fn lookup_resource(path: &str, lookup: fn(&str) -> Option<&'static str>) -> Result<&'static str> {
+    let path = normalize(path);
+    lookup(&path).ok_or(Error::MissingResource(path))
 }
 
 fn package_resource_parts(path: &str) -> Option<(&str, &str)> {

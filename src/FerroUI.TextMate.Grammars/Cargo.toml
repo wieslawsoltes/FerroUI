@@ -19,5 +19,11 @@ default = ["full-catalog"]
 full-catalog = []
 editor-demo = []
 
+[build-dependencies]
+flate2.workspace = true
+
+[target.'cfg(not(target_arch = "wasm32"))'.dependencies]
+flate2.workspace = true
+
 [package.metadata.release]
 group = "controls"
