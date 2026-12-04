@@ -272,6 +272,18 @@ def scan_rust(path: str, src: str) -> RustFile:
     rf = RustFile(path)
     rf.lines = src.count("\n") + 1
     text = blank_comments_and_literals(src)
+    # A function re-exported at the top level of a file is a function of that file (`pub use
+    # other_crate::numbers::{parse_double, try_parse_double};`): a module whose functions moved to another
+    # crate keeps them under its own path. Only lower-case leaf names (or the name after `as`) count; a
+    # glob names nothing.
+    for reexport in re.finditer(r"(?m)^pub(?:\([^)]*\))?\s+use\s+([^;]+);", text):
+        for leaf in re.split(r"[{},]", reexport.group(1)):
+            leaf = " ".join(leaf.split())
+            if not leaf or leaf.endswith("::") or leaf.endswith("*"):
+                continue
+            name = leaf.split(" as ")[-1] if " as " in leaf else leaf.split("::")[-1]
+            if re.fullmatch(r"[a-z_][a-z0-9_]*", name) and name not in ("self", "super", "crate"):
+                rf.free_fns.add(name)
     # stack entries: [kind, owner type name, body start, paren depth to restore, members are public by default]
     stack = [["root", None, 0, 0, False]]
     paren = 0
