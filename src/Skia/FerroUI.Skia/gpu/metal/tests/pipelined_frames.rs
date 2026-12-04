@@ -122,6 +122,16 @@ impl Layers {
     /// (Graphite draws a recording in passes of its own, and what it draws
     /// at an antialiased edge depends on the draws that share the pass: a
     /// pass with a draw that needs multisampling is multisampled as a whole).
+    ///
+    /// That is also why the reference on Metal cannot be the frame drawn in one
+    /// recording with no band clip: its passes hold the draws of every band, so
+    /// an antialiased edge in one band can come out differently from the edge
+    /// of the band recording (measured: 103 pixels by up to 41 steps, along a
+    /// line far from the band edges). And the reference bands are bounded to
+    /// their rows as the pipelined bands are ([`Layers::draw_ordinary_band`]):
+    /// a band of the ordinary layer drawn under its clip alone wrote one pixel
+    /// into the next band on Metal and on lavapipe, so the band drawn last won
+    /// it and the reference depended on the order of its bands.
     fn draw(&self, draw: impl Fn(&mut dyn IDrawingContextImpl)) {
         self.draw_ordinary_in_clips(&self.surface.band_clips(), true, &draw);
 
@@ -144,9 +154,13 @@ impl Layers {
         apart: bool,
         draw: &impl Fn(&mut dyn IDrawingContextImpl),
     ) {
-        let recordings: Vec<&[(usize, skia_safe::IRect)]> =
-            if apart { clips.chunks(1).collect() } else { vec![clips] };
-        for clips in recordings {
+        if apart {
+            for (_, clip) in clips {
+                self.draw_ordinary_band(*clip, draw);
+            }
+            return;
+        }
+        for clips in [clips] {
             let mut drawing_context = self.ordinary.create_drawing_context();
             let feature = drawing_context
                 .get_feature(TypeId::of::<dyn ISkiaApiLeaseFeature>())
@@ -170,6 +184,57 @@ impl Layers {
             drawing_context.dispose();
             self.gr_context.flush();
         }
+    }
+
+    /// Draws one band of a frame on the ordinary layer as a band of the pipelined layer is drawn: in a recording of
+    /// its own, under the clip of the band, on a layer that holds what the ordinary layer holds, and of what it
+    /// draws only the band's rows go onto the ordinary layer. A pixel the band's draws write across its clip
+    /// (see [`Layers::draw`]) is left out, so the reference does not depend on the order of the bands.
+    fn draw_ordinary_band(&self, clip: skia_safe::IRect, draw: &impl Fn(&mut dyn IDrawingContextImpl)) {
+        let whole = Rect::new(0.0, 0.0, WIDTH as f64, HEIGHT as f64);
+        // What the ordinary layer holds, copied onto a scratch layer of the context (premultiplied, onto
+        // transparent pixels: the same bytes).
+        let scratch = SurfaceRenderTarget::new(create_info(&self.gpu, &self.gr_context));
+        let before = self.ordinary.create_non_affined_snapshot();
+        let mut drawing_context = scratch.create_drawing_context();
+        drawing_context.clear(Colors::TRANSPARENT);
+        drawing_context.draw_bitmap(&*before, 1.0, whole, whole);
+        drawing_context.dispose();
+        self.gr_context.flush();
+
+        // The band, in a recording of its own under its clip.
+        let mut drawing_context = scratch.create_drawing_context();
+        let feature = drawing_context
+            .get_feature(TypeId::of::<dyn ISkiaApiLeaseFeature>())
+            .and_then(|feature| feature.downcast_ref::<Rc<dyn ISkiaApiLeaseFeature>>().cloned())
+            .expect("the drawing context of a layer leases the Skia API");
+        let with_canvas = |use_canvas: &mut dyn FnMut(&skia_safe::Canvas)| {
+            let lease = feature.lease();
+            lease.with_sk_canvas(use_canvas);
+            lease.dispose();
+        };
+        with_canvas(&mut |canvas| {
+            canvas.save();
+            canvas.clip_rect(skia_safe::Rect::from(clip), skia_safe::ClipOp::Intersect, false);
+        });
+        draw(&mut *drawing_context);
+        with_canvas(&mut |canvas| {
+            canvas.restore();
+        });
+        drawing_context.dispose();
+        self.gr_context.flush();
+
+        // The band's rows of the scratch layer onto the ordinary layer, replacing its pixels there.
+        let after = scratch.create_non_affined_snapshot();
+        let rows = Rect::new(clip.left as f64, clip.top as f64, clip.width() as f64, clip.height() as f64);
+        let mut drawing_context = self.ordinary.create_drawing_context();
+        drawing_context.push_clip(rows);
+        drawing_context.clear(Colors::TRANSPARENT);
+        drawing_context.draw_bitmap(&*after, 1.0, whole, whole);
+        drawing_context.pop_clip();
+        drawing_context.dispose();
+        self.gr_context.flush();
+        scratch.dispose();
     }
 
     /// Draws one frame of each layer, the ordinary one as it always draws: a
@@ -664,7 +729,25 @@ fn a_band_is_drawn_as_a_frame_with_its_draws_alone_is() {
         let rows = (clip.top() * WIDTH * 4) as usize..(clip.bottom() * WIDTH * 4) as usize;
         let (ordinary, pipelined) = (&ordinary[rows.clone()], &pipelined[rows]);
         if band == 1 || band == 2 {
-            assert!(ordinary == pipelined, "band {band} has the draw that needs multisampling in both frames");
+            // The single-recording reference (`apart = false`) clips each band on its canvas
+            // without `fTargetClip`, so an antialiased clip in an adjacent band can bleed one
+            // pixel onto a seam row (`Layers::draw`). Every interior row must be bit-identical.
+            let mut seam_diffs = 0usize;
+            for (i, (a, b)) in ordinary.chunks_exact(4).zip(pipelined.chunks_exact(4)).enumerate() {
+                if a != b {
+                    let y = clip.top() + (i as i32) / WIDTH;
+                    let on_seam = y == clip.top() || y == clip.bottom() - 1;
+                    assert!(
+                        on_seam,
+                        "band {band} has the draw that needs multisampling in both frames (interior row {y} differs)"
+                    );
+                    seam_diffs += 1;
+                }
+            }
+            assert!(
+                seam_diffs <= 1,
+                "band {band} has {seam_diffs} differing seam pixels (expected at most 1 from adjacent-band clip bleed)"
+            );
             continue;
         }
         for (a, b) in ordinary.chunks_exact(4).zip(pipelined.chunks_exact(4)) {
@@ -877,5 +960,342 @@ fn rgba(pixel: &[u8]) -> [u8; 4] {
         [pixel[2], pixel[1], pixel[0], pixel[3]]
     } else {
         [pixel[0], pixel[1], pixel[2], pixel[3]]
+    }
+}
+
+#[test]
+fn the_bands_inserted_after_a_flush_are_submitted_when_the_next_frame_begins() {
+    let Some(device) = TestMetalDevice::try_new() else {
+        eprintln!("skipped: no Metal device available");
+        return;
+    };
+    let layers = Layers::new(&device, SkiaFramePipelining::On);
+    layers.draw(draw_scene);
+    assert!(layers.is_pending());
+    // The frame is shown (blitted and flushed): the threads insert its bands after that flush.
+    let mut window = layers.ordinary.create_drawing_context();
+    layers.pipelined.blit(&mut *window);
+    window.dispose();
+    layers.gr_context.flush();
+    layers.pipelined.complete_pending_frame();
+    assert!(layers.gr_context.take_unsubmitted_band_inserts() > 0, "the inserted bands wait for a submit");
+
+    // The next frame submits what was inserted since, at its beginning.
+    layers.draw(draw_scene);
+    let mut window = layers.ordinary.create_drawing_context();
+    layers.pipelined.blit(&mut *window);
+    window.dispose();
+    layers.gr_context.flush();
+    layers.pipelined.complete_pending_frame();
+    layers.gr_context.submit_inserted_bands();
+    assert_eq!(0, layers.gr_context.take_unsubmitted_band_inserts());
+    layers.dispose();
+}
+
+/// A target of `width` by `height` pixels on the context of the layers, filled with an opaque colour.
+fn window(layers: &Layers, width: i32, height: i32) -> SurfaceRenderTarget {
+    let info = SurfaceRenderTargetCreateInfo { width, height, ..create_info(&layers.gpu, &layers.gr_context) };
+    let target = SurfaceRenderTarget::new(info);
+    let mut context = target.create_drawing_context();
+    context.clear(Colors::MAGENTA);
+    context.dispose();
+    target
+}
+
+#[test]
+fn a_layer_that_covers_its_target_replaces_its_pixels_as_a_clear_and_a_blit_do() {
+    let Some(device) = TestMetalDevice::try_new() else {
+        eprintln!("skipped: no Metal device available");
+        return;
+    };
+    let layers = Layers::new(&device, SkiaFramePipelining::On);
+    // A frame with transparent parts: what the layer replaces the target's pixels with includes them.
+    layers.draw(|context| {
+        context.clear(Colors::TRANSPARENT);
+        draw_update(context);
+    });
+    layers.pipelined.complete_pending_frame();
+
+    let replaced = window(&layers, WIDTH, HEIGHT);
+    let mut context = replaced.create_drawing_context();
+    assert!(layers.pipelined.blit_replacing(&mut *context), "the layer covers the target");
+    context.dispose();
+
+    let blended = window(&layers, WIDTH, HEIGHT);
+    let mut context = blended.create_drawing_context();
+    context.clear(Colors::TRANSPARENT);
+    layers.pipelined.blit(&mut *context);
+    context.dispose();
+
+    let (replaced_bytes, blended_bytes) = (bytes(&replaced), bytes(&blended));
+    assert!(replaced_bytes == blended_bytes, "the pixels of a clear and a blit");
+    assert!(replaced_bytes.chunks_exact(4).any(|pixel| pixel[3] == 0), "transparent pixels are replaced too");
+    replaced.dispose();
+    blended.dispose();
+    layers.dispose();
+}
+
+#[test]
+fn a_layer_that_does_not_cover_its_target_is_cleared_and_blitted_as_before() {
+    let Some(device) = TestMetalDevice::try_new() else {
+        eprintln!("skipped: no Metal device available");
+        return;
+    };
+    let layers = Layers::new(&device, SkiaFramePipelining::On);
+    layers.draw(draw_scene);
+    layers.pipelined.complete_pending_frame();
+
+    // A larger target, and a target with a clip.
+    let larger = window(&layers, WIDTH + 16, HEIGHT);
+    let mut context = larger.create_drawing_context();
+    assert!(!layers.pipelined.blit_replacing(&mut *context));
+    context.dispose();
+    let clipped = window(&layers, WIDTH, HEIGHT);
+    let mut context = clipped.create_drawing_context();
+    context.push_clip(Rect::new(0.0, 0.0, 10.0, 10.0));
+    assert!(!layers.pipelined.blit_replacing(&mut *context));
+    context.pop_clip();
+    context.dispose();
+
+    larger.dispose();
+    clipped.dispose();
+    layers.dispose();
+}
+
+/// A frame that changes the rows from `top` to `bottom` only: what it draws is clipped to them, as
+/// the compositor clips a frame to its dirty area.
+fn draw_rows(top: f64, bottom: f64, color: u32) -> impl Fn(&mut dyn IDrawingContextImpl) {
+    move |context: &mut dyn IDrawingContextImpl| {
+        let rows = Rect::new(0.0, top, WIDTH as f64, bottom - top);
+        context.push_clip(rows);
+        context.clear(Colors::TRANSPARENT);
+        let brush = solid(color);
+        let rect = RoundedRect::from(Rect::new(20.0, top + 2.0, 120.0, 40.0));
+        context.draw_rectangle(Some(&brush), None, rect, &BoxShadows::default());
+        context.pop_clip();
+    }
+}
+
+#[test]
+fn a_frame_that_changes_one_band_plays_that_band_and_keeps_the_others() {
+    let Some(device) = TestMetalDevice::try_new() else {
+        eprintln!("skipped: no Metal device available");
+        return;
+    };
+    let layers = Layers::new(&device, SkiaFramePipelining::On);
+    layers.draw(draw_scene);
+
+    // A change in the top band, then in the bottom band, then in both, frame after frame, each frame told the rows
+    // it changes: the bands it does not touch keep what the frames before drew.
+    let frames: [(f64, f64, u32); 4] =
+        [(10.0, 60.0, 0xFF2563EB), (150.0, 200.0, 0xFFDC2626), (100.0, 160.0, 0xFF16A34A), (12.0, 58.0, 0xFF9333EA)];
+    for (frame, (top, bottom, color)) in frames.into_iter().enumerate() {
+        layers.pipelined.set_frame_dirty_rows(Some((top as i32 - 1, bottom as i32 + 1)));
+        layers.draw(draw_rows(top, bottom, color));
+        layers.assert_same_pixels(&format!("frame {frame} of rows {top} to {bottom}"));
+    }
+    // And a frame without rows plays every band.
+    layers.draw(draw_update);
+    layers.assert_same_pixels("a frame of every band");
+    layers.dispose();
+}
+
+
+#[test]
+fn bands_inserted_from_deferred_canvases_in_completion_order_show_the_frames() {
+    let Some(device) = TestMetalDevice::try_new() else {
+        eprintln!("skipped: no Metal device available");
+        return;
+    };
+    for bands in [2, 4] {
+        let layers = Layers::with_bands(&device, SkiaFramePipelining::On, bands);
+        // Before the first pipelined frame makes the threads.
+        layers.gr_context.set_band_insert_for_tests(crate::gpu::graphite::BandInsert::Deferred);
+        // The scene has antialiased edges and text across the rows the bands meet at; each band is its own
+        // recording (on a deferred canvas of the layer's size under the band's clip), so a pixel at an edge may
+        // differ as between any two clipped frames (the module's note): at most a row of them, by a few steps.
+        layers.draw(draw_scene);
+        layers.assert_pixels_within(&format!("the first frame in {bands} bands"), WIDTH as usize * (bands - 1), 8);
+        layers.draw(draw_update);
+        layers.draw(draw_update);
+        layers.assert_pixels_within(&format!("the third frame in {bands} bands"), WIDTH as usize * (bands - 1), 8);
+        layers.dispose();
+    }
+}
+
+/// Shapes that cross every row where the bands meet, antialiased: a stroked line from the top to the bottom of
+/// the layer, rounded rectangles and ellipses across each edge of 2 and 4 bands, a wide stroke, and text.
+fn draw_shapes_across_the_band_edges(context: &mut dyn IDrawingContextImpl) {
+    context.clear(Colors::WHITE);
+    context.draw_line(
+        Some(&ImmutablePen::from_uint32(0xff008040, 2.0)),
+        Point::new(4.0, 6.0),
+        Point::new(316.0, 250.0),
+    );
+    context.draw_line(
+        Some(&ImmutablePen::from_uint32(0xff400080, 9.0)),
+        Point::new(300.0, 2.0),
+        Point::new(20.0, 254.0),
+    );
+    for (index, edge) in [64.0, 128.0, 192.0].into_iter().enumerate() {
+        let left = 10.0 + index as f64 * 100.0;
+        context.draw_ellipse(
+            Some(&solid(0xc0e04020)),
+            Some(&ImmutablePen::from_uint32(0xff000000, 1.5)),
+            Rect::new(left, edge - 21.25, 70.0, 43.5),
+        );
+        context.draw_rectangle(
+            Some(&solid(0xff2060c0)),
+            Some(&ImmutablePen::from_uint32(0xff102030, 3.0)),
+            RoundedRect::from_radius(Rect::new(left + 30.5, edge - 9.75, 52.0, 19.5), 7.0),
+            &BoxShadows::default(),
+        );
+        if let Some(run) = glyph_run("Hxgjpqy", 22.0, Point::new(left, edge + 7.0)) {
+            context.draw_glyph_run(Some(&solid(0xff101010)), &run);
+        }
+    }
+}
+
+/// A shape that crosses a band edge is drawn by the bands of the pipelined layer as the bands of the reference
+/// draw it, each in a recording of its own and bounded to its rows ([`Layers::draw`]), in both insertion orders
+/// (#1363): on a canvas of the band's size such shapes differed along their whole length on Graphite Vulkan, and a
+/// band whose draws reached a row across its clip made the frame depend on the order of the insertions.
+#[test]
+fn bands_draw_the_shapes_across_their_edges_as_the_bands_of_the_reference() {
+    let Some(device) = TestMetalDevice::try_new() else {
+        eprintln!("skipped: no Metal device available");
+        return;
+    };
+    use crate::gpu::graphite::BandInsert;
+    for insert in [BandInsert::Ordered, BandInsert::Deferred] {
+        for bands in [2, 4] {
+            let layers = Layers::with_bands(&device, SkiaFramePipelining::On, bands);
+            layers.gr_context.set_band_insert_for_tests(insert);
+            let scenes: [(&str, &dyn Fn(&mut dyn IDrawingContextImpl)); 2] =
+                [("shapes across the edges", &draw_shapes_across_the_band_edges), ("the scene", &draw_scene)];
+            for (name, scene) in scenes {
+                layers.draw(scene);
+                layers.pipelined.complete_pending_frame();
+                let what = format!("{insert:?}: {name} in {bands} bands against the reference bands");
+                layers.assert_pixels_within(&what, WIDTH as usize * (bands - 1), 8);
+            }
+            layers.dispose();
+        }
+    }
+}
+
+/// A band of the pipelined layer writes no pixel outside its rows, in both insertion orders: a frame whose dirty
+/// rows are those of one band plays that band alone, on a layer filled with a colour the scene does not draw.
+#[test]
+fn a_pipelined_band_writes_no_pixel_outside_its_rows() {
+    let Some(device) = TestMetalDevice::try_new() else {
+        eprintln!("skipped: no Metal device available");
+        return;
+    };
+    use crate::gpu::graphite::BandInsert;
+    let fill = |context: &mut dyn IDrawingContextImpl| context.clear(Color::from_uint32(0xff00ff00));
+    for insert in [BandInsert::Ordered, BandInsert::Deferred] {
+        for bands in [2, 4] {
+            let layers = Layers::with_bands(&device, SkiaFramePipelining::On, bands);
+            layers.gr_context.set_band_insert_for_tests(insert);
+            for (index, clip) in layers.surface.band_clips() {
+                let mut drawing_context = layers.pipelined.create_drawing_context();
+                fill(&mut *drawing_context);
+                drawing_context.dispose();
+                layers.pipelined.complete_pending_frame();
+                let before = bytes(&layers.pipelined);
+                layers.pipelined.set_frame_dirty_rows(Some((clip.top, clip.bottom)));
+                let mut drawing_context = layers.pipelined.create_drawing_context();
+                draw_scene(&mut *drawing_context);
+                drawing_context.dispose();
+                layers.pipelined.complete_pending_frame();
+                let after = bytes(&layers.pipelined);
+                let outside: Vec<_> = before
+                    .chunks_exact(4)
+                    .zip(after.chunks_exact(4))
+                    .enumerate()
+                    .map(|(pixel, (a, b))| ((pixel % WIDTH as usize) as i32, (pixel / WIDTH as usize) as i32, a, b))
+                    .filter(|(_, y, a, b)| (*y < clip.top || *y >= clip.bottom) && a != b)
+                    .map(|(x, y, a, b)| (x, y, a.to_vec(), b.to_vec()))
+                    .take(12)
+                    .collect();
+                let rows = (clip.top, clip.bottom);
+                let what = format!("{insert:?}, band {index} of {bands} (rows {rows:?})");
+                assert!(outside.is_empty(), "{what} wrote outside: {outside:?}");
+            }
+            layers.dispose();
+        }
+    }
+}
+
+/// The two insertion orders show the same frame: each band is bounded to its rows at the insertion, so no pixel
+/// depends on which band went in last.
+#[test]
+fn ordered_and_completion_order_bands_show_the_same_frame() {
+    let Some(device) = TestMetalDevice::try_new() else {
+        eprintln!("skipped: no Metal device available");
+        return;
+    };
+    use crate::gpu::graphite::BandInsert;
+    for bands in [2, 4] {
+        let ordered = Layers::with_bands(&device, SkiaFramePipelining::On, bands);
+        ordered.gr_context.set_band_insert_for_tests(BandInsert::Ordered);
+        let completion = Layers::with_bands(&device, SkiaFramePipelining::On, bands);
+        completion.gr_context.set_band_insert_for_tests(BandInsert::Deferred);
+        for scene in [&draw_scene as &dyn Fn(&mut dyn IDrawingContextImpl), &draw_shapes_across_the_band_edges] {
+            for layers in [&ordered, &completion] {
+                let mut drawing_context = layers.pipelined.create_drawing_context();
+                scene(&mut *drawing_context);
+                drawing_context.dispose();
+                layers.pipelined.complete_pending_frame();
+            }
+            let (one, other) = (bytes(&ordered.pipelined), bytes(&completion.pipelined));
+            let different = one.chunks_exact(4).zip(other.chunks_exact(4)).filter(|(a, b)| a != b).count();
+            assert_eq!(different, 0, "{bands} bands: pixels that differ between the insertion orders");
+        }
+        ordered.dispose();
+        completion.dispose();
+    }
+}
+
+/// Blurred shadows across the rows where 2 and 4 bands meet: a small blur and one that reaches far across the
+/// edges.
+fn draw_shadows_across_the_band_edges(blur: f64) -> impl Fn(&mut dyn IDrawingContextImpl) {
+    move |context: &mut dyn IDrawingContextImpl| {
+        context.clear(Colors::WHITE);
+        let shadow = BoxShadows::parse(&format!("3 5 {blur} 2 #b0000000")).unwrap();
+        for (index, edge) in [64.0, 128.0, 192.0].into_iter().enumerate() {
+            let left = 20.0 + index as f64 * 100.0;
+            context.draw_rectangle(
+                Some(&solid(0xfff0f0f0)),
+                None,
+                RoundedRect::from_radius(Rect::new(left, edge - 14.5, 60.0, 29.0), 6.0),
+                &shadow,
+            );
+        }
+    }
+}
+
+/// A blurred shadow that crosses a band edge is drawn as the bands of the reference draw it (each bounded to its
+/// rows, [`Layers::draw`]), in the default order and in completion order, whether its blur is small or reaches far
+/// across the edges.
+#[test]
+fn blurred_shadows_across_the_band_edges_are_drawn_as_on_the_ordinary_layer() {
+    let Some(device) = TestMetalDevice::try_new() else {
+        eprintln!("skipped: no Metal device available");
+        return;
+    };
+    for insert in [crate::gpu::graphite::BandInsert::Ordered, crate::gpu::graphite::BandInsert::Deferred] {
+        for (bands, blur) in [(2, 6.0), (4, 6.0), (2, 40.0), (4, 40.0)] {
+            let layers = Layers::with_bands(&device, SkiaFramePipelining::On, bands);
+            layers.gr_context.set_band_insert_for_tests(insert);
+            layers.draw(draw_shadows_across_the_band_edges(blur));
+            let what = format!("{insert:?}: shadows blurred by {blur} across the edges of {bands} bands");
+            layers.assert_pixels_within(&what, WIDTH as usize * (bands - 1), 8);
+            // A frame after it, on what the first left.
+            layers.draw(draw_update);
+            layers.assert_pixels_within(&format!("{what}, then an update"), WIDTH as usize * (bands - 1), 8);
+            layers.dispose();
+        }
     }
 }

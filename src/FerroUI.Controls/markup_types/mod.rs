@@ -46,6 +46,7 @@ pub(crate) fn register() {
     MarkupType::register_table(crate::navigation::MARKUP_TYPES);
     // The enumerations and the event arguments of WinUI's NavigationView, declared next to them.
     MarkupType::register_table(crate::navigation_view_events::MARKUP_TYPES);
+    MarkupType::register_table(crate::image::MARKUP_TYPES);
     // A binding a property holds as its value is a binding: the wrapper is one more handle of
     // the binding type, so that a property of that type is a property of binding type.
     let binding = <dyn ferroui_base::data::BindingBase as ferroui_base::metadata::MarkupTyped>::MARKUP;
@@ -95,7 +96,7 @@ fn register_value_types() {
 
 /// Registers every type of this crate that registers when it is first used: what the tables of
 /// types register at start-up ([`ValueTypes::register_table`], the `ferroui-base` feature
-/// `type-tables`), for what looks types up by name.
+/// `full-reflection`), for what looks types up by name.
 pub(crate) fn register_value_type_table() {
     enums::register_value_type_table();
     values::register_value_type_table();
