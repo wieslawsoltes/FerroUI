@@ -419,7 +419,10 @@ mod metal {
                         let has_overlay = recording.scene.command_count() > 0;
                         match present_blit {
                             crate::gpu::PresentBlit::Copy(src_texture, post_blit, copy_done) => {
-                                if !has_overlay {
+                                let copy_w = width.min(src_texture.width());
+                                let copy_h = height.min(src_texture.height());
+                                let needs_clear = width > src_texture.width() || height > src_texture.height();
+                                if !has_overlay && !needs_clear {
                                     let wrapped = unsafe {
                                         gpu.device().wrap_metal_texture_only(
                                             raw_texture,
@@ -430,8 +433,6 @@ mod metal {
                                         )
                                     };
                                     if let Some(drawable_texture) = wrapped {
-                                        let copy_w = width.min(src_texture.width());
-                                        let copy_h = height.min(src_texture.height());
                                         gpu.device().copy_texture(src_texture.raw(), drawable_texture, copy_w, copy_h);
                                         gpu.device().release_texture_only(drawable_texture);
                                     } else {
@@ -448,11 +449,21 @@ mod metal {
                                         )
                                     };
                                     if let Some((drawable_texture, drawable_view)) = wrapped {
-                                        let copy_w = width.min(src_texture.width());
-                                        let copy_h = height.min(src_texture.height());
-                                        gpu.device().copy_texture(src_texture.raw(), drawable_texture, copy_w, copy_h);
-                                        if let Err(error) = recording.render(&engine, drawable_view, width, height, true) {
-                                            notes::failure(&format!("an overlay frame of a window was not drawn: {error}"));
+                                        if needs_clear {
+                                            gpu.device().copy_texture_cleared(
+                                                src_texture.raw(),
+                                                drawable_texture,
+                                                drawable_view,
+                                                copy_w,
+                                                copy_h,
+                                            );
+                                        } else {
+                                            gpu.device().copy_texture(src_texture.raw(), drawable_texture, copy_w, copy_h);
+                                        }
+                                        if has_overlay {
+                                            if let Err(error) = recording.render(&engine, drawable_view, width, height, true) {
+                                                notes::failure(&format!("an overlay frame of a window was not drawn: {error}"));
+                                            }
                                         }
                                         gpu.device().release_texture(drawable_texture, drawable_view);
                                     } else {
@@ -462,8 +473,9 @@ mod metal {
                                 on_present_done = Some(copy_done);
                                 Some(post_blit)
                             }
-                            crate::gpu::PresentBlit::RenderAndCopy(render_and_copy) => {
-                                if !has_overlay {
+                            crate::gpu::PresentBlit::RenderAndCopy(src_w, src_h, render_and_copy) => {
+                                let needs_clear = width > src_w || height > src_h;
+                                if !has_overlay && !needs_clear {
                                     let wrapped = unsafe {
                                         gpu.device().wrap_metal_texture_only(
                                             raw_texture,
@@ -474,7 +486,7 @@ mod metal {
                                         )
                                     };
                                     if let Some(drawable_texture) = wrapped {
-                                        on_present_done = Some(render_and_copy(drawable_texture, width, height));
+                                        on_present_done = Some(render_and_copy(drawable_texture, None, width, height));
                                         gpu.device().release_texture_only(drawable_texture);
                                     } else {
                                         notes::failure("the texture of a drawable could not be blitted to");
@@ -490,9 +502,12 @@ mod metal {
                                         )
                                     };
                                     if let Some((drawable_texture, drawable_view)) = wrapped {
-                                        on_present_done = Some(render_and_copy(drawable_texture, width, height));
-                                        if let Err(error) = recording.render(&engine, drawable_view, width, height, true) {
-                                            notes::failure(&format!("an overlay frame of a window was not drawn: {error}"));
+                                        on_present_done =
+                                            Some(render_and_copy(drawable_texture, Some(drawable_view), width, height));
+                                        if has_overlay {
+                                            if let Err(error) = recording.render(&engine, drawable_view, width, height, true) {
+                                                notes::failure(&format!("an overlay frame of a window was not drawn: {error}"));
+                                            }
                                         }
                                         gpu.device().release_texture(drawable_texture, drawable_view);
                                     } else {
