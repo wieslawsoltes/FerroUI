@@ -152,6 +152,8 @@ pub const DOCUMENTS: &[(&str, &str)] = &[
     ("static_resource_collection.xaml", "<StackPanel xmlns='https://github.com/ferroui' xmlns:x='http://schemas.microsoft.com/winfx/2006/xaml'>\n <StackPanel.Resources><Border x:Key='Shared' Width='17'/></StackPanel.Resources>\n <StaticResource ResourceKey='Shared'/>\n</StackPanel>"),
     ("static_resource_collection_invalid.xaml", "<StackPanel xmlns='https://github.com/ferroui' xmlns:x='http://schemas.microsoft.com/winfx/2006/xaml'>\n <StackPanel.Resources><SolidColorBrush x:Key='Shared' Color='Red'/></StackPanel.Resources>\n <StaticResource ResourceKey='Shared'/>\n</StackPanel>"),
     ("static_resource_collection_missing.xaml", "<StackPanel xmlns='https://github.com/ferroui'>\n <StaticResource ResourceKey='Missing'/>\n</StackPanel>"),
+    ("list_view_items_updating_scroll_mode.xaml", "<ItemsStackPanel xmlns='https://github.com/ferroui' xmlns:x='http://schemas.microsoft.com/winfx/2006/xaml' ItemsUpdatingScrollMode='KeepLastItemInView'></ItemsStackPanel>"),
+    ("collection_view_source_items_path.xaml", "<CollectionViewSource xmlns='https://github.com/ferroui' xmlns:x='http://schemas.microsoft.com/winfx/2006/xaml' IsSourceGrouped='True' ItemsPath='Items'></CollectionViewSource>"),
 ];
 
 /// The documents that must be eligible for emission.
@@ -292,6 +294,8 @@ pub const EXPECTED_ELIGIBLE: &[&str] = &[
     "static_resource_collection.xaml",
     "static_resource_collection_invalid.xaml",
     "static_resource_collection_missing.xaml",
+    "list_view_items_updating_scroll_mode.xaml",
+    "collection_view_source_items_path.xaml",
 ];
 
 /// The documents whose values depend on the base URI of the document or on a service of
