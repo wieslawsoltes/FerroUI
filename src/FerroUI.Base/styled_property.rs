@@ -399,7 +399,7 @@ impl<T: StyledValue> StyledCodec for StyledProperty<T> {
     }
 
     fn get_value_boxed(&'static self, o: &FerroObject) -> BoxedValue {
-        Rc::new(o.get_value(self))
+        Rc::new(o.values().get_value_outlined(o, self))
     }
 
     fn set_local_boxed(&'static self, o: &FerroObject, value: BoxedValue) {

@@ -13,7 +13,7 @@ use crate::utilities::CultureInfo;
 use icu_locale_core::Locale;
 use crate::{AnyValue, BoxedValue, FerroObject, ObjectType, PropertyValue, Ref, StyledElement, TypeInfo, Upcast};
 use std::any::TypeId;
-use std::cell::{Cell, RefCell};
+use std::cell::RefCell;
 use std::collections::HashMap;
 use std::fmt;
 use std::hash::{BuildHasherDefault, Hasher};
@@ -282,15 +282,31 @@ enum NullableRequest<'a> {
 
 type NullableOperation = for<'a> fn(NullableRequest<'a>) -> Option<BoxedValue>;
 
+/// Out-of-line type check for [`nullable_operation`] so each of its ~1,300
+/// monomorphizations avoids duplicating `TypeId` comparison and vtable dispatch.
+#[inline(never)]
+fn downcast_any_data(value: &dyn std::any::Any, expected: TypeId) -> Option<std::ptr::NonNull<()>> {
+    (value.type_id() == expected).then(|| std::ptr::NonNull::from(value).cast())
+}
+
 /// The typed leaf of `Option<T>`: the only nullable code compiled per type.
 fn nullable_operation<T: PropertyValue>(request: NullableRequest<'_>) -> Option<BoxedValue> {
     match request {
-        NullableRequest::Unwrap(value) => match value.downcast_ref::<Option<T>>() {
-            Some(Some(v)) => Some(Rc::new(v.clone())),
-            _ => None,
-        },
+        NullableRequest::Unwrap(value) => {
+            let ptr = downcast_any_data(value.as_any(), TypeId::of::<Option<T>>())?;
+            // SAFETY: `downcast_any_data` verified the runtime type is `Option<T>`.
+            match unsafe { ptr.cast::<Option<T>>().as_ref() } {
+                Some(v) => Some(Rc::new(v.clone())),
+                None => None,
+            }
+        }
         NullableRequest::Null => Some(Rc::new(Option::<T>::None)),
-        NullableRequest::Wrap(value) => Some(Rc::new(Some(value.downcast_ref::<T>()?.clone()))),
+        NullableRequest::Wrap(value) => {
+            let ptr = downcast_any_data(value, TypeId::of::<T>())?;
+            // SAFETY: `downcast_any_data` verified the runtime type is `T`.
+            let v = unsafe { ptr.cast::<T>().as_ref() };
+            Some(Rc::new(Some(v.clone())))
+        }
     }
 }
 type ObjectFn = fn(&dyn AnyValue) -> Option<Ref<FerroObject>>;
@@ -312,9 +328,6 @@ struct ErasedRegistry {
 
 crate::ferro_thread_local! {
     static ERASED: RefCell<ErasedRegistry> = RefCell::new(ErasedRegistry::default());
-    /// The lookup of a reference view (`find_reference_view`), installed by the first view
-    /// registered: until then `reference_object` reads no view.
-    static VIEW_LOOKUP: Cell<Option<fn(TypeId) -> Option<ReferenceViewFn>>> = const { Cell::new(None) };
 }
 
 fn find_reference_view(id: TypeId) -> Option<ReferenceViewFn> {
@@ -323,7 +336,7 @@ fn find_reference_view(id: TypeId) -> Option<ReferenceViewFn> {
 
 fn insert_reference_view(id: TypeId, view: ReferenceViewFn) {
     ERASED.with(|r| r.borrow_mut().views.insert(id, view));
-    VIEW_LOOKUP.with(|lookup| lookup.set(Some(find_reference_view)));
+    with_registry(|r| r.view_lookup = Some(find_reference_view));
 }
 
 #[derive(Default)]
@@ -373,6 +386,9 @@ struct Registry {
     interface_objects: IdMap<TypeId, InterfaceObjectFn>,
     /// The order of the values of a type ([`ValueTypes::register_ordering`]).
     orderings: IdMap<TypeId, OrderingFn>,
+    /// The lookup of a reference view (`find_reference_view`), installed by the first view
+    /// registered on the thread: until then no value is a view, and `reference_object` reads none.
+    view_lookup: Option<fn(TypeId) -> Option<ReferenceViewFn>>,
 }
 
 /// A registered cast of a reference type that applies to another form of
@@ -382,6 +398,16 @@ struct Registry {
 type ReferenceCast = (Option<ErasedConversion>, ErasedConversion, Option<ErasedConversion>);
 
 impl Registry {
+    /// Whether a value of the type `id`, which is neither `BoxedValue` nor `Option<BoxedValue>`, is
+    /// its own untyped form: not a registered nullable, not the handle of a model type and, while
+    /// no reference view is registered, not a view. Most values are (numbers, strings, records),
+    /// and the boxing of every item of a source and every binding value asks this first: one
+    /// lookup of each map, with no call out of line.
+    #[inline]
+    fn is_own_untyped_form(&self, id: TypeId) -> bool {
+        self.view_lookup.is_none() && !self.nullable.contains_key(&id) && !self.reference_handles.contains_key(&id)
+    }
+
     /// The other form of a reference type: the handle `Rc<T>` of the object
     /// form `T`, and the reverse.
     fn other_reference_form(&self, id: TypeId) -> Option<TypeId> {
@@ -670,7 +696,7 @@ fn insert_ordering(id: TypeId, compare: OrderingFn) {
 ///   the value type of a property of a registered type, a type an application registers, every
 ///   type of the tables of types.
 ///
-/// With the tables of types (`type-tables`) each crate registers all of its types at start-up
+/// With the tables of types (`full-reflection`) each crate registers all of its types at start-up
 /// ([`ValueTypes::register_table`]). What a crate cannot register on first use stays in the
 /// list it registers at start-up ([`ValueTypes::register_global`]): the casts and nullable
 /// forms of the types that members of markup types hold, which compiled markup converts a
@@ -800,25 +826,25 @@ impl ValueTypes {
         Self::register_global(<T as ValueTypeRegistration>::register_value_conversions);
     }
 
-    /// Whether the tables of types are kept: the feature `type-tables` of this crate (and its
+    /// Whether the tables of types are kept: the feature `full-reflection` of this crate (and its
     /// own unit tests), decided where this crate is built, whatever crate asks.
-    pub const TYPE_TABLES: bool = cfg!(any(all(feature = "type-tables", not(ferroui_bounded_reflection)), test));
+    pub const TYPE_TABLES: bool = cfg!(any(all(feature = "full-reflection", not(ferroui_bounded_reflection)), test));
 
     /// Registers the table of value types of a crate of the framework (`register`, a function
     /// that registers every type of the crate that registers on first use, with
     /// [`register_used`](Self::register_used)) at start-up from the crate's `register_types()`,
-    /// with the feature `type-tables` (section 4.6 of `docs/binary-size.md`): what looks types
+    /// with the feature `full-reflection` (section 4.6 of `docs/binary-size.md`): what looks types
     /// up by name finds every type converted from the start. Without the feature the table is
     /// trimmed: this does nothing, and what only the table reaches is left out of the binary;
     /// a type registers when it is first used (#566).
-    #[cfg(any(all(feature = "type-tables", not(ferroui_bounded_reflection)), test))]
+    #[cfg(any(all(feature = "full-reflection", not(ferroui_bounded_reflection)), test))]
     #[inline(always)]
     pub fn register_table(register: fn()) {
         Self::register_global(register);
     }
 
-    /// Trimmed (without `type-tables`): the table is not kept.
-    #[cfg(not(any(all(feature = "type-tables", not(ferroui_bounded_reflection)), test)))]
+    /// Trimmed (without `full-reflection`): the table is not kept.
+    #[cfg(not(any(all(feature = "full-reflection", not(ferroui_bounded_reflection)), test)))]
     #[inline(always)]
     pub fn register_table(register: fn()) {
         let _ = register;
@@ -961,10 +987,14 @@ impl ValueTypes {
     /// and can convert them to base class handles and nullable handles.
     pub fn register_object<T: ObjectType>() {
         fn as_object<T: ObjectType>(value: &dyn AnyValue) -> Option<Ref<FerroObject>> {
-            value.downcast_ref::<Ref<T>>().map(|v| FerroObject::to_ref(Upcast::<FerroObject>::upcast(&**v)))
+            let ptr = downcast_any_data(value.as_any(), TypeId::of::<Ref<T>>())?;
+            // SAFETY: `downcast_any_data` verified the runtime type is `Ref<T>`.
+            Some(unsafe { ptr.cast::<Ref<T>>().as_ref() }.clone().upcast::<FerroObject>())
         }
         fn from_object<T: ObjectType>(value: Ref<FerroObject>) -> Option<BoxedValue> {
-            value.cast::<T>().map(|v| Rc::new(v) as BoxedValue)
+            let ptr = value.clone_if_derives(T::IDENTITY)?;
+            // SAFETY: `clone_if_derives` verified the runtime class derives from `T`.
+            Some(Rc::new(unsafe { Ref::<T>::from_checked_ptr(ptr) }) as BoxedValue)
         }
         insert_object(TypeId::of::<Ref<T>>(), as_object::<T>, from_object::<T>, T::TYPE);
         Self::register_nullable::<Ref<T>>();
@@ -1098,6 +1128,18 @@ impl ValueTypes {
     /// An untyped handle boxed by typed generated code retains its payload
     /// allocation, rather than becoming a new object representing the handle.
     pub fn normalize(value: BoxedValue) -> Option<BoxedValue> {
+        // A value that is no nullable, the common case, is answered here; the unwrapping is
+        // out of line.
+        let id = value_type_id(&*value);
+        if !is_untyped_wrapper(id) && !with_registry(|r| r.nullable.contains_key(&id)) {
+            return Some(value);
+        }
+        Self::normalize_nullable(value)
+    }
+
+    /// [`normalize`](Self::normalize) of a value that is a nullable or an untyped wrapper.
+    #[inline(never)]
+    fn normalize_nullable(value: BoxedValue) -> Option<BoxedValue> {
         let mut value = value;
         loop {
             let id = value_type_id(&*value);
@@ -1200,23 +1242,32 @@ impl ValueTypes {
         }
     }
 
+    /// The untyped form of a value that may be a nullable, an untyped wrapper, a model handle or
+    /// a reference view (the general case of the object branch of [`try_cast`](Self::try_cast)).
+    #[inline(never)]
+    fn untyped_object_form(value: &BoxedValue) -> Option<BoxedValue> {
+        let untyped = Self::normalize(value.clone())?;
+        Some(Self::reference_object(&untyped).unwrap_or(untyped))
+    }
+
     /// The shared object behind a concrete reference handle or a declared
     /// reference view, including a non-null nullable handle. The raw object
     /// itself and ordinary values return `None`.
     pub fn reference_object(value: &BoxedValue) -> Option<BoxedValue> {
         let handle = value_type_id(&**value);
-        let (cast, nullable) = with_registry(|r| {
+        let (cast, nullable, view_lookup) = with_registry(|r| {
             (
                 r.reference_handles
                     .get(&handle)
                     .and_then(|object| r.casts.get(&(handle, *object)).cloned()),
                 r.nullable_inner.contains_key(&handle),
+                r.view_lookup,
             )
         });
         if let Some(cast) = cast {
             return cast.apply(value);
         }
-        if let Some(view) = VIEW_LOOKUP.with(Cell::get).and_then(|find| find(handle)) {
+        if let Some(view) = view_lookup.and_then(|find| find(handle)) {
             return view(value);
         }
         if nullable {
@@ -1771,13 +1822,14 @@ impl ValueTypes {
         }
         if target.is_object() {
             // The untyped form of the value: null or the contents of a
-            // nullable, and the object itself for a model handle.
-            let mut untyped = Self::normalize(value.clone());
-            if let Some(v) = &untyped {
-                if let Some(object) = Self::reference_object(v) {
-                    untyped = Some(object);
-                }
-            }
+            // nullable, and the object itself for a model handle. A value that
+            // is none of these is its own untyped form, which one registry
+            // access says (the boxing of every item of a source comes here).
+            let untyped = if !is_untyped_wrapper(id) && with_registry(|r| r.is_own_untyped_form(id)) {
+                Some(value.clone())
+            } else {
+                Self::untyped_object_form(value)
+            };
             return if target.is::<Option<BoxedValue>>() {
                 Some(Rc::new(untyped))
             } else {
@@ -2286,6 +2338,13 @@ fn number_text_to_invariant(text: &str, kind: NumberKind, info: &crate::utilitie
         text = text.replace(positive, "+");
     }
     Some(text)
+}
+
+/// Whether `id` is `BoxedValue` or `Option<BoxedValue>`: an untyped value boxed once more, whose
+/// contents are its value.
+#[inline]
+fn is_untyped_wrapper(id: TypeId) -> bool {
+    id == TypeId::of::<BoxedValue>() || id == TypeId::of::<Option<BoxedValue>>()
 }
 
 /// The name of the runtime library type a primitive mirrors.

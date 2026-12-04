@@ -1,13 +1,11 @@
 <!-- Adapted from the pinned ColorPicker example; see ../NOTICE.md.
-     WinUI's inline ColorPicker is ColorPicker with DisplayMode="Inline" (#1266);
-     the library's Fluent templates are scoped here. The horizontal and the previous color
-     examples at the end are FerroUI's (#1449). -->
+     WinUI's inline ColorPicker is ColorPicker with DisplayMode="Inline" (#1266).
+     The library's Fluent templates are scoped here: the page's code
+     (color_picker_samples.rs) adds ColorPickerFluentTheme to the styles of this panel.
+     The horizontal and the previous color examples at the end are FerroUI's (#1449). -->
 <StackPanel xmlns="https://github.com/ferroui"
             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
             x:Name="ColorPickerExample1" Spacing="12">
-  <StackPanel.Styles>
-    <StyleInclude Source="ferres://FerroUI.Controls.ColorPicker/Themes/Fluent/Fluent.xaml" />
-  </StackPanel.Styles>
   <TextBlock Text="ColorPicker Properties." FontSize="18" />
   <Grid ColumnDefinitions="*,250" ColumnSpacing="24">
     <!-- WinUI's hex input is #AARRGGBB; IsAlphaEnabled stays on and the alpha option is
