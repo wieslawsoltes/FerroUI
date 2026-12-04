@@ -224,8 +224,8 @@ protected:
     Self& self() noexcept { return static_cast<Self&>(*this); }
 };
 
-inline constexpr std::int64_t api_fingerprint = 3556858660392365522;
-inline constexpr std::int64_t selection_fingerprint = -3633365644685512092;
+inline constexpr std::int64_t api_fingerprint = 7646506637841263423;
+inline constexpr std::int64_t selection_fingerprint = -7394888812434062114;
 
 /// Defines how a background is drawn relative to its border.
 enum class BackgroundSizing : std::int64_t {
@@ -356,8 +356,8 @@ class AnimatableApi : public ObjectApi<Self> {
 public:
     using ObjectApi<Self>::ObjectApi;
     /// Transitions. Defines the `Transitions` property.
-    std::string transitions() const { return detail::get_string(this->handle(), 1003); }
-    Self& transitions(std::string_view value_) { detail::set_string(this->handle(), 1003, value_); return this->self(); }
+    std::string transitions() const { return detail::get_string(this->handle(), 1004); }
+    Self& transitions(std::string_view value_) { detail::set_string(this->handle(), 1004, value_); return this->self(); }
     Self& transitions(const char* value_) { return transitions(std::string_view(value_)); }
 };
 
@@ -388,21 +388,21 @@ public:
     Self& data_context(const char* value_) { return data_context(std::string_view(value_)); }
     Self& data_context(const Object& value_) { detail::check(ferro_set_handle(this->handle(), 200, value_.handle())); return this->self(); }
     /// Name. Defines the `Name` property.
-    std::string name() const { return detail::get_string(this->handle(), 604); }
-    Self& name(std::string_view value_) { detail::set_string(this->handle(), 604, value_); return this->self(); }
+    std::string name() const { return detail::get_string(this->handle(), 605); }
+    Self& name(std::string_view value_) { detail::set_string(this->handle(), 605, value_); return this->self(); }
     Self& name(const char* value_) { return name(std::string_view(value_)); }
     /// Parent. Defines the `Parent` property.
-    Object parent() const { FerroHandle result = 0; detail::check(ferro_get_handle(this->handle(), 672, &result)); return Object(detail::Adopt{}, result); }
+    Object parent() const { FerroHandle result = 0; detail::check(ferro_get_handle(this->handle(), 673, &result)); return Object(detail::Adopt{}, result); }
     /// RequestedThemeVariant. Defines the RequestedThemeVariant property: the theme variant
     /// requested for an element and its descendants.
-    std::string requested_theme_variant() const { return detail::get_string(this->handle(), 753); }
-    Self& requested_theme_variant(std::string_view value_) { detail::set_string(this->handle(), 753, value_); return this->self(); }
+    std::string requested_theme_variant() const { return detail::get_string(this->handle(), 754); }
+    Self& requested_theme_variant(std::string_view value_) { detail::set_string(this->handle(), 754, value_); return this->self(); }
     Self& requested_theme_variant(const char* value_) { return requested_theme_variant(std::string_view(value_)); }
     /// TemplatedParent. Defines the `TemplatedParent` property.
-    Object templated_parent() const { FerroHandle result = 0; detail::check(ferro_get_handle(this->handle(), 909, &result)); return Object(detail::Adopt{}, result); }
+    Object templated_parent() const { FerroHandle result = 0; detail::check(ferro_get_handle(this->handle(), 910, &result)); return Object(detail::Adopt{}, result); }
     /// Theme. Defines the `Theme` property.
-    Object theme() const { FerroHandle result = 0; detail::check(ferro_get_handle(this->handle(), 960, &result)); return Object(detail::Adopt{}, result); }
-    Self& theme(const Object& value_) { detail::check(ferro_set_handle(this->handle(), 960, value_.handle())); return this->self(); }
+    Object theme() const { FerroHandle result = 0; detail::check(ferro_get_handle(this->handle(), 961, &result)); return Object(detail::Adopt{}, result); }
+    Self& theme(const Object& value_) { detail::check(ferro_set_handle(this->handle(), 961, value_.handle())); return this->self(); }
 };
 
 class StyledElement final : public StyledElementApi<StyledElement> {
@@ -438,31 +438,31 @@ public:
     /// HasMirrorTransform. Defines the `HasMirrorTransform` property.
     bool has_mirror_transform() const { return detail::get_bool(this->handle(), 345); }
     /// IsVisible. Defines the `IsVisible` property.
-    bool is_visible() const { return detail::get_bool(this->handle(), 487); }
-    Self& is_visible(bool value_) { detail::check(ferro_set_bool(this->handle(), 487, value_)); return this->self(); }
+    bool is_visible() const { return detail::get_bool(this->handle(), 488); }
+    Self& is_visible(bool value_) { detail::check(ferro_set_bool(this->handle(), 488, value_)); return this->self(); }
     /// Opacity. Defines the `Opacity` property.
-    double opacity() const { return detail::get_f64(this->handle(), 641); }
-    Self& opacity(double value_) { detail::check(ferro_set_f64(this->handle(), 641, value_)); return this->self(); }
+    double opacity() const { return detail::get_f64(this->handle(), 642); }
+    Self& opacity(double value_) { detail::check(ferro_set_f64(this->handle(), 642, value_)); return this->self(); }
     /// OpacityMask. Defines the `OpacityMask` property.
-    std::string opacity_mask() const { return detail::get_string(this->handle(), 642); }
-    Self& opacity_mask(std::string_view value_) { detail::set_string(this->handle(), 642, value_); return this->self(); }
+    std::string opacity_mask() const { return detail::get_string(this->handle(), 643); }
+    Self& opacity_mask(std::string_view value_) { detail::set_string(this->handle(), 643, value_); return this->self(); }
     Self& opacity_mask(const char* value_) { return opacity_mask(std::string_view(value_)); }
     /// RenderTransform. Defines the `RenderTransform` property.
-    std::string render_transform() const { return detail::get_string(this->handle(), 749); }
-    Self& render_transform(std::string_view value_) { detail::set_string(this->handle(), 749, value_); return this->self(); }
+    std::string render_transform() const { return detail::get_string(this->handle(), 750); }
+    Self& render_transform(std::string_view value_) { detail::set_string(this->handle(), 750, value_); return this->self(); }
     Self& render_transform(const char* value_) { return render_transform(std::string_view(value_)); }
     /// RenderTransformOrigin. Defines the `RenderTransformOrigin` property.
-    std::string render_transform_origin() const { return detail::get_string(this->handle(), 750); }
-    Self& render_transform_origin(std::string_view value_) { detail::set_string(this->handle(), 750, value_); return this->self(); }
+    std::string render_transform_origin() const { return detail::get_string(this->handle(), 751); }
+    Self& render_transform_origin(std::string_view value_) { detail::set_string(this->handle(), 751, value_); return this->self(); }
     Self& render_transform_origin(const char* value_) { return render_transform_origin(std::string_view(value_)); }
     /// Visual.FlowDirection (attached). Defines the `FlowDirection` attached property.
-    static FlowDirection get_flow_direction(const Object& target) { return static_cast<FlowDirection>(detail::get_i64(target.handle(), 1083)); }
-    static void set_flow_direction(const Object& target, FlowDirection value_) { detail::check(ferro_set_i64(target.handle(), 1083, static_cast<std::int64_t>(value_))); }
+    static FlowDirection get_flow_direction(const Object& target) { return static_cast<FlowDirection>(detail::get_i64(target.handle(), 1084)); }
+    static void set_flow_direction(const Object& target, FlowDirection value_) { detail::check(ferro_set_i64(target.handle(), 1084, static_cast<std::int64_t>(value_))); }
     /// VisualParent. Defines the `VisualParent` property.
-    Object visual_parent() const { FerroHandle result = 0; detail::check(ferro_get_handle(this->handle(), 1084, &result)); return Object(detail::Adopt{}, result); }
+    Object visual_parent() const { FerroHandle result = 0; detail::check(ferro_get_handle(this->handle(), 1085, &result)); return Object(detail::Adopt{}, result); }
     /// ZIndex. Defines the `ZIndex` property.
-    std::int64_t z_index() const { return detail::get_i64(this->handle(), 1113); }
-    Self& z_index(std::int64_t value_) { detail::check(ferro_set_i64(this->handle(), 1113, value_)); return this->self(); }
+    std::int64_t z_index() const { return detail::get_i64(this->handle(), 1114); }
+    Self& z_index(std::int64_t value_) { detail::check(ferro_set_i64(this->handle(), 1114, value_)); return this->self(); }
 };
 
 class Visual final : public VisualApi<Visual> {
@@ -486,35 +486,35 @@ public:
     HorizontalAlignment horizontal_alignment() const { return static_cast<HorizontalAlignment>(detail::get_i64(this->handle(), 361)); }
     Self& horizontal_alignment(HorizontalAlignment value_) { detail::check(ferro_set_i64(this->handle(), 361, static_cast<std::int64_t>(value_))); return this->self(); }
     /// Margin. Defines the `Margin` property.
-    std::string margin() const { return detail::get_string(this->handle(), 558); }
-    Self& margin(std::string_view value_) { detail::set_string(this->handle(), 558, value_); return this->self(); }
+    std::string margin() const { return detail::get_string(this->handle(), 559); }
+    Self& margin(std::string_view value_) { detail::set_string(this->handle(), 559, value_); return this->self(); }
     Self& margin(const char* value_) { return margin(std::string_view(value_)); }
     /// MaxHeight. Defines the `MaxHeight` property.
-    double max_height() const { return detail::get_f64(this->handle(), 567); }
-    Self& max_height(double value_) { detail::check(ferro_set_f64(this->handle(), 567, value_)); return this->self(); }
+    double max_height() const { return detail::get_f64(this->handle(), 568); }
+    Self& max_height(double value_) { detail::check(ferro_set_f64(this->handle(), 568, value_)); return this->self(); }
     /// MaxWidth. Defines the `MaxWidth` property.
-    double max_width() const { return detail::get_f64(this->handle(), 575); }
-    Self& max_width(double value_) { detail::check(ferro_set_f64(this->handle(), 575, value_)); return this->self(); }
+    double max_width() const { return detail::get_f64(this->handle(), 576); }
+    Self& max_width(double value_) { detail::check(ferro_set_f64(this->handle(), 576, value_)); return this->self(); }
     /// MinHeight. Defines the `MinHeight` property.
-    double min_height() const { return detail::get_f64(this->handle(), 587); }
-    Self& min_height(double value_) { detail::check(ferro_set_f64(this->handle(), 587, value_)); return this->self(); }
+    double min_height() const { return detail::get_f64(this->handle(), 588); }
+    Self& min_height(double value_) { detail::check(ferro_set_f64(this->handle(), 588, value_)); return this->self(); }
     /// MinWidth. Defines the `MinWidth` property.
-    double min_width() const { return detail::get_f64(this->handle(), 589); }
-    Self& min_width(double value_) { detail::check(ferro_set_f64(this->handle(), 589, value_)); return this->self(); }
+    double min_width() const { return detail::get_f64(this->handle(), 590); }
+    Self& min_width(double value_) { detail::check(ferro_set_f64(this->handle(), 590, value_)); return this->self(); }
     /// UseLayoutRounding. Defines the `UseLayoutRounding` property.
-    bool use_layout_rounding() const { return detail::get_bool(this->handle(), 1058); }
-    Self& use_layout_rounding(bool value_) { detail::check(ferro_set_bool(this->handle(), 1058, value_)); return this->self(); }
+    bool use_layout_rounding() const { return detail::get_bool(this->handle(), 1059); }
+    Self& use_layout_rounding(bool value_) { detail::check(ferro_set_bool(this->handle(), 1059, value_)); return this->self(); }
     /// UseWinUiMeasureRounding. Defines the inherited `UseWinUiMeasureRounding` property. When
     /// layout rounding is enabled, this uses WinUI's physical-pixel rounding for layout sizes,
     /// offsets and border insets.
-    bool use_win_ui_measure_rounding() const { return detail::get_bool(this->handle(), 1062); }
-    Self& use_win_ui_measure_rounding(bool value_) { detail::check(ferro_set_bool(this->handle(), 1062, value_)); return this->self(); }
+    bool use_win_ui_measure_rounding() const { return detail::get_bool(this->handle(), 1063); }
+    Self& use_win_ui_measure_rounding(bool value_) { detail::check(ferro_set_bool(this->handle(), 1063, value_)); return this->self(); }
     /// VerticalAlignment. Defines the `VerticalAlignment` property.
-    VerticalAlignment vertical_alignment() const { return static_cast<VerticalAlignment>(detail::get_i64(this->handle(), 1067)); }
-    Self& vertical_alignment(VerticalAlignment value_) { detail::check(ferro_set_i64(this->handle(), 1067, static_cast<std::int64_t>(value_))); return this->self(); }
+    VerticalAlignment vertical_alignment() const { return static_cast<VerticalAlignment>(detail::get_i64(this->handle(), 1068)); }
+    Self& vertical_alignment(VerticalAlignment value_) { detail::check(ferro_set_i64(this->handle(), 1068, static_cast<std::int64_t>(value_))); return this->self(); }
     /// Width. Defines the `Width` property.
-    double width() const { return detail::get_f64(this->handle(), 1090); }
-    Self& width(double value_) { detail::check(ferro_set_f64(this->handle(), 1090, value_)); return this->self(); }
+    double width() const { return detail::get_f64(this->handle(), 1091); }
+    Self& width(double value_) { detail::check(ferro_set_f64(this->handle(), 1091, value_)); return this->self(); }
 };
 
 class Layoutable final : public LayoutableApi<Layoutable> {
@@ -567,11 +567,11 @@ public:
     /// IsPointerOver. Defines the `IsPointerOver` property.
     bool is_pointer_over() const { return detail::get_bool(this->handle(), 458); }
     /// IsTabStop. Defines the `IsTabStop` property.
-    bool is_tab_stop() const { return detail::get_bool(this->handle(), 475); }
-    Self& is_tab_stop(bool value_) { detail::check(ferro_set_bool(this->handle(), 475, value_)); return this->self(); }
+    bool is_tab_stop() const { return detail::get_bool(this->handle(), 476); }
+    Self& is_tab_stop(bool value_) { detail::check(ferro_set_bool(this->handle(), 476, value_)); return this->self(); }
     /// TabIndex. Defines the `TabIndex` property.
-    std::int64_t tab_index() const { return detail::get_i64(this->handle(), 887); }
-    Self& tab_index(std::int64_t value_) { detail::check(ferro_set_i64(this->handle(), 887, value_)); return this->self(); }
+    std::int64_t tab_index() const { return detail::get_i64(this->handle(), 888); }
+    Self& tab_index(std::int64_t value_) { detail::check(ferro_set_i64(this->handle(), 888, value_)); return this->self(); }
     /// ContextCanceled: the handler takes the object, and may return `true` for handled. Provides
     /// event data for the `ContextCanceled` event.
     template <class Handler>
@@ -798,11 +798,11 @@ public:
     Object context_menu() const { FerroHandle result = 0; detail::check(ferro_get_handle(this->handle(), 189, &result)); return Object(detail::Adopt{}, result); }
     Self& context_menu(const Object& value_) { detail::check(ferro_set_handle(this->handle(), 189, value_.handle())); return this->self(); }
     /// Tag. Defines the `Tag` property.
-    std::string tag() const { return detail::get_string(this->handle(), 902); }
-    Object tag_object() const { FerroHandle result = 0; detail::check(ferro_get_handle(this->handle(), 902, &result)); return Object(detail::Adopt{}, result); }
-    Self& tag(std::string_view value_) { detail::set_string(this->handle(), 902, value_); return this->self(); }
+    std::string tag() const { return detail::get_string(this->handle(), 903); }
+    Object tag_object() const { FerroHandle result = 0; detail::check(ferro_get_handle(this->handle(), 903, &result)); return Object(detail::Adopt{}, result); }
+    Self& tag(std::string_view value_) { detail::set_string(this->handle(), 903, value_); return this->self(); }
     Self& tag(const char* value_) { return tag(std::string_view(value_)); }
-    Self& tag(const Object& value_) { detail::check(ferro_set_handle(this->handle(), 902, value_.handle())); return this->self(); }
+    Self& tag(const Object& value_) { detail::check(ferro_set_handle(this->handle(), 903, value_.handle())); return this->self(); }
     /// Loaded: the handler takes the object, and may return `true` for handled. Defines the
     /// `Loaded` event.
     template <class Handler>
@@ -886,16 +886,16 @@ public:
     Self& foreground(std::string_view value_) { detail::set_string(this->handle(), 320, value_); return this->self(); }
     Self& foreground(const char* value_) { return foreground(std::string_view(value_)); }
     /// LetterSpacing. Defines the `LetterSpacing` property.
-    double letter_spacing() const { return detail::get_f64(this->handle(), 542); }
-    Self& letter_spacing(double value_) { detail::check(ferro_set_f64(this->handle(), 542, value_)); return this->self(); }
+    double letter_spacing() const { return detail::get_f64(this->handle(), 543); }
+    Self& letter_spacing(double value_) { detail::check(ferro_set_f64(this->handle(), 543, value_)); return this->self(); }
     /// Padding. Defines the `Padding` property.
-    std::string padding() const { return detail::get_string(this->handle(), 651); }
-    Self& padding(std::string_view value_) { detail::set_string(this->handle(), 651, value_); return this->self(); }
+    std::string padding() const { return detail::get_string(this->handle(), 652); }
+    Self& padding(std::string_view value_) { detail::set_string(this->handle(), 652, value_); return this->self(); }
     Self& padding(const char* value_) { return padding(std::string_view(value_)); }
     /// TemplatedControl.IsTemplateFocusTarget (attached). Defines the `IsTemplateFocusTarget`
     /// attached property.
-    static bool get_is_template_focus_target(const Object& target) { return detail::get_bool(target.handle(), 908); }
-    static void set_is_template_focus_target(const Object& target, bool value_) { detail::check(ferro_set_bool(target.handle(), 908, value_)); }
+    static bool get_is_template_focus_target(const Object& target) { return detail::get_bool(target.handle(), 909); }
+    static void set_is_template_focus_target(const Object& target, bool value_) { detail::check(ferro_set_bool(target.handle(), 909, value_)); }
     /// TemplateApplied: the handler takes the object, and may return `true` for handled. Defines
     /// the `TemplateApplied` routed event.
     template <class Handler>
@@ -926,8 +926,8 @@ public:
     HorizontalAlignment horizontal_content_alignment() const { return static_cast<HorizontalAlignment>(detail::get_i64(this->handle(), 363)); }
     Self& horizontal_content_alignment(HorizontalAlignment value_) { detail::check(ferro_set_i64(this->handle(), 363, static_cast<std::int64_t>(value_))); return this->self(); }
     /// VerticalContentAlignment. Defines the `VerticalContentAlignment` property.
-    VerticalAlignment vertical_content_alignment() const { return static_cast<VerticalAlignment>(detail::get_i64(this->handle(), 1069)); }
-    Self& vertical_content_alignment(VerticalAlignment value_) { detail::check(ferro_set_i64(this->handle(), 1069, static_cast<std::int64_t>(value_))); return this->self(); }
+    VerticalAlignment vertical_content_alignment() const { return static_cast<VerticalAlignment>(detail::get_i64(this->handle(), 1070)); }
+    Self& vertical_content_alignment(VerticalAlignment value_) { detail::check(ferro_set_i64(this->handle(), 1070, static_cast<std::int64_t>(value_))); return this->self(); }
 };
 
 class ContentControl final : public ContentControlApi<ContentControl> {
@@ -1012,11 +1012,11 @@ public:
     bool are_vertical_snap_points_regular() const { return detail::get_bool(this->handle(), 35); }
     Self& are_vertical_snap_points_regular(bool value_) { detail::check(ferro_set_bool(this->handle(), 35, value_)); return this->self(); }
     /// Orientation. Defines the `Orientation` property.
-    Orientation orientation() const { return static_cast<Orientation>(detail::get_i64(this->handle(), 644)); }
-    Self& orientation(Orientation value_) { detail::check(ferro_set_i64(this->handle(), 644, static_cast<std::int64_t>(value_))); return this->self(); }
+    Orientation orientation() const { return static_cast<Orientation>(detail::get_i64(this->handle(), 645)); }
+    Self& orientation(Orientation value_) { detail::check(ferro_set_i64(this->handle(), 645, static_cast<std::int64_t>(value_))); return this->self(); }
     /// Spacing. Defines the `Spacing` property.
-    double spacing() const { return detail::get_f64(this->handle(), 857); }
-    Self& spacing(double value_) { detail::check(ferro_set_f64(this->handle(), 857, value_)); return this->self(); }
+    double spacing() const { return detail::get_f64(this->handle(), 858); }
+    Self& spacing(double value_) { detail::check(ferro_set_f64(this->handle(), 858, value_)); return this->self(); }
     /// HorizontalSnapPointsChanged: the handler takes the object, and may return `true` for
     /// handled. Defines the `HorizontalSnapPointsChanged` event.
     template <class Handler>
@@ -1078,50 +1078,50 @@ public:
     Self& inlines(const char* value_) { return inlines(std::string_view(value_)); }
     /// IsTextTrimmed. Defines the `IsTextTrimmed` property: whether the layout trimmed the text,
     /// read only.
-    bool is_text_trimmed() const { return detail::get_bool(this->handle(), 480); }
+    bool is_text_trimmed() const { return detail::get_bool(this->handle(), 481); }
     /// LetterSpacing. Defines the `LetterSpacing` property.
-    double letter_spacing() const { return detail::get_f64(this->handle(), 542); }
-    Self& letter_spacing(double value_) { detail::check(ferro_set_f64(this->handle(), 542, value_)); return this->self(); }
+    double letter_spacing() const { return detail::get_f64(this->handle(), 543); }
+    Self& letter_spacing(double value_) { detail::check(ferro_set_f64(this->handle(), 543, value_)); return this->self(); }
     /// Padding. Defines the `Padding` property.
-    std::string padding() const { return detail::get_string(this->handle(), 651); }
-    Self& padding(std::string_view value_) { detail::set_string(this->handle(), 651, value_); return this->self(); }
+    std::string padding() const { return detail::get_string(this->handle(), 652); }
+    Self& padding(std::string_view value_) { detail::set_string(this->handle(), 652, value_); return this->self(); }
     Self& padding(const char* value_) { return padding(std::string_view(value_)); }
     /// Text. Defines the `Text` property.
-    std::string text() const { return detail::get_string(this->handle(), 910); }
-    Self& text(std::string_view value_) { detail::set_string(this->handle(), 910, value_); return this->self(); }
+    std::string text() const { return detail::get_string(this->handle(), 911); }
+    Self& text(std::string_view value_) { detail::set_string(this->handle(), 911, value_); return this->self(); }
     Self& text(const char* value_) { return text(std::string_view(value_)); }
     /// TextBlock.BaselineOffset (attached). Defines the `BaselineOffset` attached property.
-    static double get_baseline_offset(const Object& target) { return detail::get_f64(target.handle(), 912); }
-    static void set_baseline_offset(const Object& target, double value_) { detail::check(ferro_set_f64(target.handle(), 912, value_)); }
+    static double get_baseline_offset(const Object& target) { return detail::get_f64(target.handle(), 913); }
+    static void set_baseline_offset(const Object& target, double value_) { detail::check(ferro_set_f64(target.handle(), 913, value_)); }
     /// TextBlock.LayoutRoundingPlacement (attached). Defines the `LayoutRoundingPlacement` attached
     /// property: where a text block puts the height layout rounding adds to it (a FerroUI
     /// addition). Inherited, so that a theme sets it once on the top-level.
-    static TextLayoutRoundingPlacement get_layout_rounding_placement(const Object& target) { return static_cast<TextLayoutRoundingPlacement>(detail::get_i64(target.handle(), 913)); }
-    static void set_layout_rounding_placement(const Object& target, TextLayoutRoundingPlacement value_) { detail::check(ferro_set_i64(target.handle(), 913, static_cast<std::int64_t>(value_))); }
+    static TextLayoutRoundingPlacement get_layout_rounding_placement(const Object& target) { return static_cast<TextLayoutRoundingPlacement>(detail::get_i64(target.handle(), 914)); }
+    static void set_layout_rounding_placement(const Object& target, TextLayoutRoundingPlacement value_) { detail::check(ferro_set_i64(target.handle(), 914, static_cast<std::int64_t>(value_))); }
     /// TextBlock.LineHeight (attached). Defines the `LineHeight` property.
-    static double get_line_height(const Object& target) { return detail::get_f64(target.handle(), 914); }
-    static void set_line_height(const Object& target, double value_) { detail::check(ferro_set_f64(target.handle(), 914, value_)); }
+    static double get_line_height(const Object& target) { return detail::get_f64(target.handle(), 915); }
+    static void set_line_height(const Object& target, double value_) { detail::check(ferro_set_f64(target.handle(), 915, value_)); }
     /// TextBlock.LineSpacing (attached). Defines the `LineSpacing` property.
-    static double get_line_spacing(const Object& target) { return detail::get_f64(target.handle(), 915); }
-    static void set_line_spacing(const Object& target, double value_) { detail::check(ferro_set_f64(target.handle(), 915, value_)); }
+    static double get_line_spacing(const Object& target) { return detail::get_f64(target.handle(), 916); }
+    static void set_line_spacing(const Object& target, double value_) { detail::check(ferro_set_f64(target.handle(), 916, value_)); }
     /// TextBlock.MaxLines (attached). Defines the `MaxLines` property.
-    static std::int64_t get_max_lines(const Object& target) { return detail::get_i64(target.handle(), 916); }
-    static void set_max_lines(const Object& target, std::int64_t value_) { detail::check(ferro_set_i64(target.handle(), 916, value_)); }
+    static std::int64_t get_max_lines(const Object& target) { return detail::get_i64(target.handle(), 917); }
+    static void set_max_lines(const Object& target, std::int64_t value_) { detail::check(ferro_set_i64(target.handle(), 917, value_)); }
     /// TextBlock.TextAlignment (attached). Defines the `TextAlignment` property.
-    static TextAlignment get_text_alignment(const Object& target) { return static_cast<TextAlignment>(detail::get_i64(target.handle(), 917)); }
-    static void set_text_alignment(const Object& target, TextAlignment value_) { detail::check(ferro_set_i64(target.handle(), 917, static_cast<std::int64_t>(value_))); }
+    static TextAlignment get_text_alignment(const Object& target) { return static_cast<TextAlignment>(detail::get_i64(target.handle(), 918)); }
+    static void set_text_alignment(const Object& target, TextAlignment value_) { detail::check(ferro_set_i64(target.handle(), 918, static_cast<std::int64_t>(value_))); }
     /// TextBlock.TextLineBounds (attached). Defines the `TextLineBounds` attached property: how the
     /// box of each line is bounded above and below (a FerroUI addition after WinUI's
     /// `TextBlock.TextLineBounds`, DEVIATIONS.md, Text block). Inherited, as the other attached
     /// text properties, so that a content presenter sets it for the text of its content.
-    static TextLineBounds get_text_line_bounds(const Object& target) { return static_cast<TextLineBounds>(detail::get_i64(target.handle(), 918)); }
-    static void set_text_line_bounds(const Object& target, TextLineBounds value_) { detail::check(ferro_set_i64(target.handle(), 918, static_cast<std::int64_t>(value_))); }
+    static TextLineBounds get_text_line_bounds(const Object& target) { return static_cast<TextLineBounds>(detail::get_i64(target.handle(), 919)); }
+    static void set_text_line_bounds(const Object& target, TextLineBounds value_) { detail::check(ferro_set_i64(target.handle(), 919, static_cast<std::int64_t>(value_))); }
     /// TextBlock.TextWrapping (attached). Defines the `TextWrapping` property.
-    static TextWrapping get_text_wrapping(const Object& target) { return static_cast<TextWrapping>(detail::get_i64(target.handle(), 920)); }
-    static void set_text_wrapping(const Object& target, TextWrapping value_) { detail::check(ferro_set_i64(target.handle(), 920, static_cast<std::int64_t>(value_))); }
+    static TextWrapping get_text_wrapping(const Object& target) { return static_cast<TextWrapping>(detail::get_i64(target.handle(), 921)); }
+    static void set_text_wrapping(const Object& target, TextWrapping value_) { detail::check(ferro_set_i64(target.handle(), 921, static_cast<std::int64_t>(value_))); }
     /// TextDecorations. Defines the `TextDecorations` property.
-    std::string text_decorations() const { return detail::get_string(this->handle(), 925); }
-    Self& text_decorations(std::string_view value_) { detail::set_string(this->handle(), 925, value_); return this->self(); }
+    std::string text_decorations() const { return detail::get_string(this->handle(), 926); }
+    Self& text_decorations(std::string_view value_) { detail::set_string(this->handle(), 926, value_); return this->self(); }
     Self& text_decorations(const char* value_) { return text_decorations(std::string_view(value_)); }
     /// IsTextTrimmedChanged: the handler takes the object, and may return `true` for handled.
     /// Defines the `IsTextTrimmedChanged` routed event, raised on the text block when
@@ -1153,18 +1153,18 @@ public:
     /// FrameSize. Defines the `FrameSize` property.
     std::string frame_size() const { return detail::get_string(this->handle(), 323); }
     /// TopLevel.AutoSafeAreaPadding (attached). Defines the AutoSafeAreaPadding attached property.
-    static bool get_auto_safe_area_padding(const Object& target) { return detail::get_bool(target.handle(), 996); }
-    static void set_auto_safe_area_padding(const Object& target, bool value_) { detail::check(ferro_set_bool(target.handle(), 996, value_)); }
+    static bool get_auto_safe_area_padding(const Object& target) { return detail::get_bool(target.handle(), 997); }
+    static void set_auto_safe_area_padding(const Object& target, bool value_) { detail::check(ferro_set_bool(target.handle(), 997, value_)); }
     /// TopLevel.SystemBarColor (attached). Defines the SystemBarColor attached property.
-    static Object get_system_bar_color(const Object& target) { FerroHandle result = 0; detail::check(ferro_get_handle(target.handle(), 997, &result)); return Object(detail::Adopt{}, result); }
-    static void set_system_bar_color(const Object& target, const Object& value_) { detail::check(ferro_set_handle(target.handle(), 997, value_.handle())); }
+    static Object get_system_bar_color(const Object& target) { FerroHandle result = 0; detail::check(ferro_get_handle(target.handle(), 998, &result)); return Object(detail::Adopt{}, result); }
+    static void set_system_bar_color(const Object& target, const Object& value_) { detail::check(ferro_set_handle(target.handle(), 998, value_.handle())); }
     /// TransparencyBackgroundFallback. Defines the `TransparencyBackgroundFallback` property.
-    std::string transparency_background_fallback() const { return detail::get_string(this->handle(), 1005); }
-    Self& transparency_background_fallback(std::string_view value_) { detail::set_string(this->handle(), 1005, value_); return this->self(); }
+    std::string transparency_background_fallback() const { return detail::get_string(this->handle(), 1006); }
+    Self& transparency_background_fallback(std::string_view value_) { detail::set_string(this->handle(), 1006, value_); return this->self(); }
     Self& transparency_background_fallback(const char* value_) { return transparency_background_fallback(std::string_view(value_)); }
     /// TransparencyLevelHint. Defines the `TransparencyLevelHint` property.
-    std::string transparency_level_hint() const { return detail::get_string(this->handle(), 1006); }
-    Self& transparency_level_hint(std::string_view value_) { detail::set_string(this->handle(), 1006, value_); return this->self(); }
+    std::string transparency_level_hint() const { return detail::get_string(this->handle(), 1007); }
+    Self& transparency_level_hint(std::string_view value_) { detail::set_string(this->handle(), 1007, value_); return this->self(); }
     Self& transparency_level_hint(const char* value_) { return transparency_level_hint(std::string_view(value_)); }
     /// BackRequested: the handler takes the object, and may return `true` for handled. Defines the
     /// `BackRequested` event.
@@ -1190,10 +1190,10 @@ public:
     /// IsActive. Defines the `IsActive` property.
     bool is_active() const { return detail::get_bool(this->handle(), 405); }
     /// Owner. Defines the `Owner` property.
-    Object owner() const { FerroHandle result = 0; detail::check(ferro_get_handle(this->handle(), 650, &result)); return Object(detail::Adopt{}, result); }
+    Object owner() const { FerroHandle result = 0; detail::check(ferro_get_handle(this->handle(), 651, &result)); return Object(detail::Adopt{}, result); }
     /// Topmost. Defines the `Topmost` property.
-    bool topmost() const { return detail::get_bool(this->handle(), 1000); }
-    Self& topmost(bool value_) { detail::check(ferro_set_bool(this->handle(), 1000, value_)); return this->self(); }
+    bool topmost() const { return detail::get_bool(this->handle(), 1001); }
+    Self& topmost(bool value_) { detail::check(ferro_set_bool(this->handle(), 1001, value_)); return this->self(); }
 };
 
 class WindowBase final : public WindowBaseApi<WindowBase> {
@@ -1229,35 +1229,35 @@ public:
     /// IsExtendedIntoWindowDecorations. Defines the `IsExtendedIntoWindowDecorations` property.
     bool is_extended_into_window_decorations() const { return detail::get_bool(this->handle(), 428); }
     /// OffScreenMargin. Defines the `OffScreenMargin` property.
-    std::string off_screen_margin() const { return detail::get_string(this->handle(), 635); }
+    std::string off_screen_margin() const { return detail::get_string(this->handle(), 636); }
     /// ShowActivated. Defines the `ShowActivated` property.
-    bool show_activated() const { return detail::get_bool(this->handle(), 833); }
-    Self& show_activated(bool value_) { detail::check(ferro_set_bool(this->handle(), 833, value_)); return this->self(); }
+    bool show_activated() const { return detail::get_bool(this->handle(), 834); }
+    Self& show_activated(bool value_) { detail::check(ferro_set_bool(this->handle(), 834, value_)); return this->self(); }
     /// ShowInTaskbar. Enables or disables the taskbar icon.
-    bool show_in_taskbar() const { return detail::get_bool(this->handle(), 838); }
-    Self& show_in_taskbar(bool value_) { detail::check(ferro_set_bool(this->handle(), 838, value_)); return this->self(); }
+    bool show_in_taskbar() const { return detail::get_bool(this->handle(), 839); }
+    Self& show_in_taskbar(bool value_) { detail::check(ferro_set_bool(this->handle(), 839, value_)); return this->self(); }
     /// SizeToContent. Defines the `SizeToContent` property.
-    std::string size_to_content() const { return detail::get_string(this->handle(), 847); }
-    Self& size_to_content(std::string_view value_) { detail::set_string(this->handle(), 847, value_); return this->self(); }
+    std::string size_to_content() const { return detail::get_string(this->handle(), 848); }
+    Self& size_to_content(std::string_view value_) { detail::set_string(this->handle(), 848, value_); return this->self(); }
     Self& size_to_content(const char* value_) { return size_to_content(std::string_view(value_)); }
     /// Title. Defines the `Title` property.
-    std::string title() const { return detail::get_string(this->handle(), 974); }
-    Self& title(std::string_view value_) { detail::set_string(this->handle(), 974, value_); return this->self(); }
+    std::string title() const { return detail::get_string(this->handle(), 975); }
+    Self& title(std::string_view value_) { detail::set_string(this->handle(), 975, value_); return this->self(); }
     Self& title(const char* value_) { return title(std::string_view(value_)); }
     /// WindowDecorationMargin. Defines the `WindowDecorationMargin` property.
-    std::string window_decoration_margin() const { return detail::get_string(this->handle(), 1093); }
+    std::string window_decoration_margin() const { return detail::get_string(this->handle(), 1094); }
     /// WindowDecorations. Defines the `WindowDecorations` property.
-    WindowDecorations window_decorations() const { return static_cast<WindowDecorations>(detail::get_i64(this->handle(), 1095)); }
-    Self& window_decorations(WindowDecorations value_) { detail::check(ferro_set_i64(this->handle(), 1095, static_cast<std::int64_t>(value_))); return this->self(); }
+    WindowDecorations window_decorations() const { return static_cast<WindowDecorations>(detail::get_i64(this->handle(), 1096)); }
+    Self& window_decorations(WindowDecorations value_) { detail::check(ferro_set_i64(this->handle(), 1096, static_cast<std::int64_t>(value_))); return this->self(); }
     /// WindowDecorationsTheme. Defines the `WindowDecorationsTheme` property.
-    Object window_decorations_theme() const { FerroHandle result = 0; detail::check(ferro_get_handle(this->handle(), 1096, &result)); return Object(detail::Adopt{}, result); }
-    Self& window_decorations_theme(const Object& value_) { detail::check(ferro_set_handle(this->handle(), 1096, value_.handle())); return this->self(); }
+    Object window_decorations_theme() const { FerroHandle result = 0; detail::check(ferro_get_handle(this->handle(), 1097, &result)); return Object(detail::Adopt{}, result); }
+    Self& window_decorations_theme(const Object& value_) { detail::check(ferro_set_handle(this->handle(), 1097, value_.handle())); return this->self(); }
     /// WindowStartupLocation. Defines the `WindowStartupLocation` property.
-    WindowStartupLocation window_startup_location() const { return static_cast<WindowStartupLocation>(detail::get_i64(this->handle(), 1099)); }
-    Self& window_startup_location(WindowStartupLocation value_) { detail::check(ferro_set_i64(this->handle(), 1099, static_cast<std::int64_t>(value_))); return this->self(); }
+    WindowStartupLocation window_startup_location() const { return static_cast<WindowStartupLocation>(detail::get_i64(this->handle(), 1100)); }
+    Self& window_startup_location(WindowStartupLocation value_) { detail::check(ferro_set_i64(this->handle(), 1100, static_cast<std::int64_t>(value_))); return this->self(); }
     /// WindowState. Represents the currently effective window state (normal, minimized, maximized).
-    WindowState window_state() const { return static_cast<WindowState>(detail::get_i64(this->handle(), 1100)); }
-    Self& window_state(WindowState value_) { detail::check(ferro_set_i64(this->handle(), 1100, static_cast<std::int64_t>(value_))); return this->self(); }
+    WindowState window_state() const { return static_cast<WindowState>(detail::get_i64(this->handle(), 1101)); }
+    Self& window_state(WindowState value_) { detail::check(ferro_set_i64(this->handle(), 1101, static_cast<std::int64_t>(value_))); return this->self(); }
     /// WindowClosed: the handler takes the object, and may return `true` for handled. Routed event
     /// that can be used for global tracking of window destruction.
     template <class Handler>
