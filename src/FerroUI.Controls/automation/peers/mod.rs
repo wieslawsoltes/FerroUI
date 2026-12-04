@@ -79,6 +79,7 @@ mod hyperlink_automation_peer;
 mod rich_edit_box_automation_peer;
 mod rich_edit_box_text_presenter_automation_peer;
 mod rich_text_block_automation_peer;
+mod semantic_zoom_automation_peer;
 mod text_block_automation_peer;
 mod text_box_automation_peer;
 mod thumb_automation_peer;
@@ -112,7 +113,8 @@ pub(crate) use combo_box_automation_peer::UnrealizedSelectionPeer;
 pub use content_control_automation_peer::ContentControlAutomationPeer;
 pub use content_page_automation_peer::ContentPageAutomationPeer;
 pub use control_automation_peer::{
-    ControlAutomationPeer, ControlAutomationPeerImpl, ControlAutomationPeerImplExt, ControlAutomationPeerVTable,
+    AutomationTargetResolver, ControlAutomationPeer, ControlAutomationPeerImpl, ControlAutomationPeerImplExt,
+    ControlAutomationPeerVTable,
 };
 pub use date_picker_automation_peer::DatePickerAutomationPeer;
 pub use drawer_page_automation_peer::DrawerPageAutomationPeer;
@@ -173,6 +175,7 @@ pub use hyperlink_automation_peer::HyperlinkAutomationPeer;
 pub use rich_edit_box_automation_peer::RichEditBoxAutomationPeer;
 pub use rich_edit_box_text_presenter_automation_peer::RichEditBoxTextPresenterAutomationPeer;
 pub use rich_text_block_automation_peer::RichTextBlockAutomationPeer;
+pub use semantic_zoom_automation_peer::SemanticZoomAutomationPeer;
 pub use text_block_automation_peer::TextBlockAutomationPeer;
 pub use text_box_automation_peer::{
     TextBoxAutomationPeer, TextBoxAutomationPeerImpl, TextBoxAutomationPeerImplExt, TextBoxAutomationPeerVTable,
