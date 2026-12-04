@@ -1106,3 +1106,16 @@ fn annotated_scroll_bar_migrates_to_the_native_control() {
     assert_eq!(bar.attribute("SmallChange"), Some("20"));
 }
 
+fn semantic_zoom_and_its_views_stay_in_the_default_namespace() {
+    let result = migrate(
+        "<SemanticZoom IsZoomedInViewActive='False' CanChangeViews='True'>\
+         <SemanticZoom.ZoomedInView><GridView/></SemanticZoom.ZoomedInView>\
+         <SemanticZoom.ZoomedOutView><ListView/></SemanticZoom.ZoomedOutView></SemanticZoom>",
+    );
+    assert!(!result.has_errors(), "{:?}", result.diagnostics);
+    let document = Document::parse(&result.xaml).unwrap();
+    let zoom = document.descendants().find(|node| node.tag_name().name() == "SemanticZoom").unwrap();
+    assert_eq!(zoom.tag_name().namespace(), Some(FERRO_XML_NAMESPACE));
+    assert_eq!(zoom.attribute("IsZoomedInViewActive"), Some("False"));
+    assert!(document.descendants().any(|node| node.tag_name().name() == "SemanticZoom.ZoomedOutView"));
+}

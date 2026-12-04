@@ -344,10 +344,11 @@ pub use tab_view::{
 };
 mod list_view;
 pub use list_view::{
-    ChoosingItemContainerEventArgs, ContainerContentChangingEventArgs, GridView, GridViewItem, GridViewItemTemplateSettings,
-    GroupHeaderPlacement, IncrementalLoadingTrigger, ItemClickEventArgs, ItemIndexRange, ItemsStackPanel, ItemsWrapGrid, ItemsUpdatingScrollMode, ListView, ListViewBase,
-    ListViewBaseItem, ListViewItem, ListViewItemTemplateSettings, ListViewReorderMode, ListViewSelectionMode,
-    ScrollIntoViewAlignment,
+    ChoosingItemContainerEventArgs, CollectionViewGroup, CollectionViewSource, ContainerContentChangingEventArgs,
+    GridView, GridViewHeaderItem, GridViewItem, GridViewItemTemplateSettings, GroupHeaderPlacement, GroupStyle, GroupedItemsView,
+    IncrementalLoadingTrigger, ItemClickEventArgs, ItemIndexRange, ItemsStackPanel, ItemsWrapGrid,
+    ItemsUpdatingScrollMode, ListView, ListViewBase, ListViewBaseHeaderItem, ListViewBaseItem, ListViewHeaderItem,
+    ListViewItem, ListViewItemTemplateSettings, ListViewReorderMode, ListViewSelectionMode, ScrollIntoViewAlignment,
 };
 // WinUI's Pivot (docs/porting/winui-calculator-gaps.md, section 7.1).
 mod pivot;
@@ -606,6 +607,8 @@ pub use rich_edit_box_text_presenter::RichEditBoxTextPresenter;
 #[cfg(test)]
 mod rich_edit_box_tests;
 #[cfg(test)]
+mod rich_edit_box_list_tests;
+#[cfg(test)]
 mod rich_edit_context_menu_tests;
 pub use context_menu_event_args::{ContextMenuEventArgs, ContextMenuOpeningRoutedEvent};
 pub use rich_text_block::{
@@ -623,7 +626,10 @@ mod text_layout_rounding_placement;
 
 pub use pasting_from_clipboard_event_args::PastingFromClipboardEventArgs;
 pub use selectable_text_block::SelectableTextBlock;
-pub use text_block::{InlinesTextSource, SimpleTextSource, TextBlock, TextBlockImpl, TextBlockImplExt, TextBlockVTable};
+pub use text_block::{
+    InlinesTextSource, IsTextTrimmedChangedEventArgs, SimpleTextSource, TextBlock, TextBlockImpl, TextBlockImplExt,
+    TextBlockVTable,
+};
 pub use text_changed_event_args::TextChangedEventArgs;
 pub use text_changing_event_args::{TextBoxTextChange, TextChangingEventArgs};
 pub use text_layout_rounding_placement::TextLayoutRoundingPlacement;
@@ -915,6 +921,13 @@ mod pips_pager;
 pub use pips_pager::{
     PipsPager, PipsPagerButtonVisibility, PipsPagerSelectedIndexChangedEventArgs, PipsPagerTemplateSettings,
     PipsPagerWrapMode,
+};
+
+// --- WinUI's SemanticZoom (docs/porting/winui-controls.md, section 10.20) ---
+mod semantic_zoom;
+pub use semantic_zoom::{
+    as_semantic_zoom_information, register_semantic_zoom_information, ISemanticZoomInformation, SemanticZoom,
+    SemanticZoomLocation, SemanticZoomViewChangedEventArgs,
 };
 
 // --- connected-animation ---

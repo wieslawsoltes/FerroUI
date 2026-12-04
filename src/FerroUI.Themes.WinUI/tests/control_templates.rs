@@ -221,6 +221,7 @@ control_tests! {
     list_box_item => "ListBoxItem";
     list_view => "ListView";
     list_view_item => "ListViewItem";
+    list_view_header_item => "ListViewHeaderItem";
     tab_view => "TabView";
     tab_view_item => "TabViewItem";
     tab_view_list_view => "TabViewListView";
@@ -242,6 +243,7 @@ control_tests! {
     grid_splitter => "GridSplitter";
     grid_view => "GridView";
     grid_view_item => "GridViewItem";
+    grid_view_header_item => "GridViewHeaderItem";
     group_box => "GroupBox";
     headered_content_control => "HeaderedContentControl";
     info_badge => "InfoBadge";
@@ -310,12 +312,12 @@ control_tests! {
     pivot_item => "PivotItem";
     pips_pager => "PipsPager";
     refresh_container => "RefreshContainer";
+    semantic_zoom => "SemanticZoom";
     refresh_visualizer => "RefreshVisualizer";
     slider => "Slider";
     split_button => "SplitButton";
     swipe_control => "SwipeControl";
     scroll_view => "ScrollView";
-    annotated_scroll_bar => "AnnotatedScrollBar";
     toggle_switch => "ToggleSwitch";
     tree_view => "TreeView";
     tree_view_item => "TreeViewItem";
@@ -1357,3 +1359,147 @@ fn the_annotated_scroll_bar_gets_its_parts_from_the_theme_and_drives_a_presenter
     assert!(thumb_y() > 0.0, "the thumb follows the offset: {}", thumb_y());
 }
 
+/// The check boxes of a list view in `Multiple` (#1424): the items of the `:multiselect`
+/// pseudo-class get the template with the check box, whose check shows the selection; the other
+/// modes keep the template of `DefaultListViewItemStyle`.
+#[test]
+fn the_items_of_a_list_in_multiple_show_check_boxes() {
+    use ferroui_controls::presenters::ContentPresenter;
+    use ferroui_controls::{ListView, ListViewSelectionMode};
+
+    let _app = start_themed_application();
+    let list = ListView::new();
+    for text in ["One", "Two", "Three"] {
+        list.items().add(Some(Rc::new(text.to_string()) as ferroui_base::BoxedValue));
+    }
+    let window = Window::new();
+    window.set_content(Some(Control::boxed(&list)));
+    window.show();
+    window.update_layout();
+
+    let part = |index: i32, name: &str| {
+        let item = list.container_from_index(index).expect("a realized item");
+        let item = item.cast::<TemplatedControl>().expect("a templated item");
+        item.get_template_descendants().into_iter().find(|element| element.name().as_deref() == Some(name))
+    };
+    assert!(part(0, "MultiSelectSquare").is_none(), "Single has no check boxes");
+
+    list.set_selection_mode(ListViewSelectionMode::Multiple);
+    list.selection().select(1);
+    window.update_layout();
+    let check_opacity = |index: i32| part(index, "MultiSelectCheck").expect("the check").opacity();
+    assert!(part(0, "MultiSelectSquare").is_some());
+    assert_eq!(check_opacity(0), 0.0);
+    assert_eq!(check_opacity(1), 1.0);
+    let presenter = part(0, "PART_ContentPresenter").and_then(|element| element.cast::<ContentPresenter>());
+    assert_eq!(presenter.expect("the content").margin().left, 28.0);
+    let square = part(1, "MultiSelectSquare").and_then(|element| element.cast::<Border>()).expect("a square");
+    assert_eq!(square.border_thickness(), Thickness::uniform(0.0), "a selected square has no border");
+
+    list.set_is_multi_select_check_box_enabled(false);
+    window.update_layout();
+    assert!(part(0, "MultiSelectSquare").is_none());
+    window.close();
+}
+
+/// The groups and the check boxes of a grid view (#1424): the `ItemsWrapGrid` of a grouped source
+/// shows a `GridViewHeaderItem` of the theme for each group, and the items of a grid in `Multiple`
+/// get the template with the overlay check box in their top right corner.
+#[test]
+fn the_groups_and_the_check_boxes_of_a_grid_view() {
+    use ferroui_base::Thickness;
+    use ferroui_controls::primitives::TemplatedControl;
+    use ferroui_controls::{
+        Border, CollectionViewGroup, Control, GridView, GridViewHeaderItem, GroupedItemsView, ItemsSource,
+        ItemsWrapGrid, ListViewSelectionMode, Window,
+    };
+
+    let _app = start_themed_application();
+    let group = |name: &str, count: usize| {
+        let items = (0..count).map(|index| Some(Rc::new(format!("{name} {index}")) as ferroui_base::BoxedValue));
+        CollectionViewGroup::new(
+            Some(Rc::new(name.to_string()) as ferroui_base::BoxedValue),
+            ItemsSource::from_items(items),
+        )
+    };
+    let grid = GridView::new();
+    grid.set_items_source(Some(ItemsSource::new(GroupedItemsView::new(vec![group("A", 3), group("B", 2)]))));
+    let window = Window::new();
+    window.set_content(Some(Control::boxed(&grid)));
+    window.show();
+    window.update_layout();
+
+    let panel = grid.items_panel_root().and_then(|panel| panel.cast::<ItemsWrapGrid>()).expect("a wrap grid");
+    let headers: Vec<_> =
+        panel.get_visual_children().iter().filter_map(|child| child.clone().cast::<GridViewHeaderItem>()).collect();
+    assert_eq!(headers.len(), 2, "a header for each group");
+    let header = headers[1].clone().cast::<TemplatedControl>().expect("a templated header");
+    assert!(header
+        .get_template_descendants()
+        .iter()
+        .any(|element| element.name().as_deref() == Some("PART_ContentPresenter")));
+    let first_of_b = grid.container_from_index(3).expect("a realized item").bounds();
+    assert!(first_of_b.y >= headers[1].bounds().bottom(), "the second group under its header");
+
+    let part = |index: i32, name: &str| {
+        let item = grid.container_from_index(index).expect("a realized item");
+        let item = item.cast::<TemplatedControl>().expect("a templated item");
+        item.get_template_descendants().into_iter().find(|element| element.name().as_deref() == Some(name))
+    };
+    assert!(part(0, "MultiSelectSquare").is_none(), "Single has no check boxes");
+    grid.set_selection_mode(ListViewSelectionMode::Multiple);
+    grid.selection().select(1);
+    window.update_layout();
+    let square = |index: i32| part(index, "MultiSelectSquare").and_then(|element| element.cast::<Border>());
+    let unselected = square(0).expect("a square");
+    assert_eq!(unselected.margin(), Thickness::new(0.0, 4.0, 4.0, 0.0), "at the selection border, top right");
+    assert_eq!(unselected.border_thickness(), Thickness::uniform(1.0));
+    assert_eq!(
+        square(1).expect("a square").border_thickness(),
+        Thickness::uniform(0.0),
+        "a selected square has no border"
+    );
+    assert_eq!(part(1, "MultiSelectCheck").expect("the check").opacity(), 1.0);
+    grid.set_selection_mode(ListViewSelectionMode::Single);
+    window.update_layout();
+    assert!(part(0, "MultiSelectSquare").is_none());
+    window.close();
+}
+
+/// WinUI's SemanticZoom (`Controls/SemanticZoom.xaml`; docs/porting/winui-controls.md, section
+/// 10.20) gets its presenters and its zoom-out button from the theme, shows the zoomed-in view,
+/// and changes to the zoomed-out view.
+#[test]
+fn the_semantic_zoom_gets_its_parts_from_the_theme_and_changes_views() {
+    use ferroui_controls::{ListView, SemanticZoom};
+
+    let _app = start_themed_application();
+    let zoom = SemanticZoom::new();
+    let (zoomed_in, zoomed_out) = (ListView::new(), ListView::new());
+    zoom.set_zoomed_in_view(Some(zoomed_in.clone().upcast()));
+    zoom.set_zoomed_out_view(Some(zoomed_out.clone().upcast()));
+    let window = Window::new();
+    window.set_content(Some(Control::boxed(&zoom)));
+    window.show();
+    window.update_layout();
+    // WinUI's default style turns the zoom-out button off.
+    assert!(!zoom.is_zoom_out_button_enabled());
+    let part = |name: &str| {
+        zoom.get_template_descendants()
+            .into_iter()
+            .find(|element| element.name().as_deref() == Some(name))
+            .and_then(|element| element.cast::<Control>())
+            .unwrap_or_else(|| panic!("the part {name} of the semantic zoom"))
+    };
+    let (in_part, out_part, button) = (part("ZoomedInPresenter"), part("ZoomedOutPresenter"), part("ZoomOutButton"));
+    assert_eq!(in_part.opacity(), 1.0);
+    assert_eq!(out_part.opacity(), 0.0);
+    assert!(!out_part.is_hit_test_visible());
+    assert_eq!(button.opacity(), 0.0, "the hidden zoom-out button");
+    let in_visual: Ref<ferroui_base::Visual> = in_part.clone().upcast();
+    assert!(zoomed_in.get_visual_ancestors().any(|ancestor| ancestor == in_visual));
+    zoom.set_is_zoomed_in_view_active(false);
+    window.update_layout();
+    assert!(zoom.pseudo_classes().contains(":zoomed-out"));
+    assert!(out_part.is_hit_test_visible() && !in_part.is_hit_test_visible());
+}
