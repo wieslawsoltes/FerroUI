@@ -28,9 +28,9 @@
       "xml:space": 8
     },
     "page_statuses": {
-      "partial": 16,
-      "pending": 29,
-      "ported": 81,
+      "partial": 14,
+      "pending": 26,
+      "ported": 86,
       "verified": 0
     },
     "pages": 126,
@@ -205,8 +205,8 @@
       "verified": 0
     },
     "member_candidates": {
-      "missing-source-candidate": 4636,
-      "source-candidate": 2826
+      "missing-source-candidate": 4367,
+      "source-candidate": 3095
     },
     "members_behavior": {
       "partial": 0,
@@ -220,8 +220,8 @@
       "verified": 0
     },
     "type_candidates": {
-      "missing-source-candidate": 964,
-      "source-candidate": 581
+      "missing-source-candidate": 922,
+      "source-candidate": 623
     },
     "types_behavior": {
       "partial": 0,

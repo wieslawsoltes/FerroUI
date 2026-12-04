@@ -17,11 +17,60 @@ pub struct NativeFont {
     style: FontStyle,
     stretch: FontStretch,
     data: Option<Arc<[u8]>>,
-    /// The shapes of the glyphs drawn with the font so far (`GlyphShapes`).
+    /// The ink bounds of glyphs drawn with the font so far (fast path, no CGPath extraction).
+    pub(crate) metrics: GlyphMetrics,
+    /// The outline shapes of glyphs when vector outlines are explicitly requested (`GlyphShapes`).
     pub(crate) shapes: GlyphShapes,
 }
 // SAFETY: a CTFont is immutable and Core Text permits concurrent access to font objects.
 unsafe impl Sync for NativeFont {}
+
+/// Cached ink bounds of glyphs by `(size_bits, glyph_id)`, locked once per `GlyphRun::new`.
+#[derive(Default)]
+pub(crate) struct GlyphMetrics(std::sync::Mutex<std::collections::HashMap<(u64, u16), [f64; 4]>>);
+
+impl GlyphMetrics {
+    const LIMIT: usize = 32768;
+
+    /// Looks up ink bounds for every glyph in `glyphs` at `size`, holding the mutex once for all
+    /// cache hits and fetching misses via `fetch` outside the lock.
+    pub(crate) fn get_batch(
+        &self,
+        size: f64,
+        glyphs: &[u16],
+        mut fetch: impl FnMut(u16) -> [f64; 4],
+        mut on_bounds: impl FnMut(usize, [f64; 4]),
+    ) {
+        let size_bits = size.to_bits();
+        let mut misses: Vec<(usize, u16)> = Vec::new();
+        {
+            let map = self.0.lock().unwrap_or_else(|e| e.into_inner());
+            for (index, &glyph) in glyphs.iter().enumerate() {
+                if let Some(&bounds) = map.get(&(size_bits, glyph)) {
+                    on_bounds(index, bounds);
+                } else {
+                    misses.push((index, glyph));
+                }
+            }
+        }
+        if misses.is_empty() {
+            return;
+        }
+        let mut computed = Vec::with_capacity(misses.len());
+        for (index, glyph) in misses {
+            let bounds = fetch(glyph);
+            on_bounds(index, bounds);
+            computed.push((glyph, bounds));
+        }
+        let mut map = self.0.lock().unwrap_or_else(|e| e.into_inner());
+        if map.len() + computed.len() >= Self::LIMIT {
+            map.clear();
+        }
+        for (glyph, bounds) in computed {
+            map.insert((size_bits, glyph), bounds);
+        }
+    }
+}
 
 /// The ink bounds and the outline of one glyph at one size and simulation, relative to its
 /// origin.
@@ -86,6 +135,7 @@ impl NativeFont {
                 FontStyle::Italic
             },
             stretch: FontStretch::from_i32(info[2]).unwrap_or(FontStretch::Normal),
+            metrics: GlyphMetrics::default(),
             shapes: GlyphShapes::default(),
         })
     }
