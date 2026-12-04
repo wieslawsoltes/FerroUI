@@ -35,6 +35,7 @@ pub struct ViewBenchmark {
     changed: Signal<u32>,
     values: Vec<Signal<String>>,
     level: Option<Signal<f64>>,
+    host: Option<Ref<ComponentHost>>,
     _root: Option<Ref<Control>>,
     _app: UnitTestApplicationScope,
 }
@@ -44,7 +45,7 @@ impl ViewBenchmark {
         let app = UnitTestApplication::start(TestServices::mock_threading_interface());
         let owner = Owner::new_root();
         let (order, version, changed) = owner.with(|| (signal((0..ROWS).collect::<Vec<_>>()), signal(0_u64), signal(u32::MAX)));
-        Self { owner, order, version, changed, values: Vec::new(), level: None, _root: None, _app: app }
+        Self { owner, order, version, changed, values: Vec::new(), level: None, host: None, _root: None, _app: app }
     }
 
     /// A list of rows in a component that runs again, mounted.
@@ -52,6 +53,22 @@ impl ViewBenchmark {
         let mut this = Self::empty();
         let (order, version, changed) = (this.order, this.version, this.changed);
         this._root = Some(this.owner.with(|| list_view(order, version, changed).mount()));
+        this
+    }
+
+    /// The rows of the list made by `dynamic`, mounted: every write of `version` makes them
+    /// again, kept by key.
+    fn with_dynamic_list() -> Self {
+        let mut this = Self::empty();
+        let (order, version) = (this.order, this.version);
+        this._root = Some(this.owner.with(|| stack_panel().children(vec![dynamic_rows(order, version)]).into_element().mount()));
+        this
+    }
+
+    /// A component host, mounted in nothing, whose view the benchmark replaces.
+    fn with_component_host() -> Self {
+        let mut this = Self::empty();
+        this.host = Some(this.owner.with(ComponentHost::new));
         this
     }
 
@@ -295,6 +312,29 @@ impl ViewBenchmark {
         owner.dispose();
     }
 
+    /// The rows of the list made by `dynamic`, mounted and taken out.
+    pub fn mount_dynamic_list(&mut self) {
+        let owner = Owner::new_root();
+        let (order, version) = owner.with(|| (signal((0..ROWS).collect::<Vec<_>>()), signal(0_u64)));
+        let _ = owner.with(|| stack_panel().children(vec![dynamic_rows(order, version)]).into_element().mount());
+        owner.dispose();
+    }
+
+    /// A run of the rows made by `dynamic` in which nothing changed: every row is kept.
+    pub fn dynamic_run_unchanged(&mut self) {
+        self.version.update(|v| *v += 1);
+    }
+
+    /// A component host given a new view of one text: the old view taken out, the new one
+    /// mounted.
+    pub fn component_host_set_view(&mut self) {
+        let version = self.version.get_untracked() + 1;
+        self.version.set(version);
+        if let Some(host) = &self.host {
+            host.set_view(move || text_block().text(format!("view {version}")));
+        }
+    }
+
     /// A run of the list component in which nothing changed.
     pub fn run_unchanged(&mut self) {
         self.version.update(|v| *v += 1);
@@ -369,6 +409,14 @@ fn bar_columns(version: u64) -> String {
     format!("{filled}*,{}*", 10 - filled)
 }
 
+/// The rows of the list as children made by `dynamic`, which reads `version` and the order.
+fn dynamic_rows(order: Signal<Vec<u32>>, version: Signal<u64>) -> Element {
+    dynamic(move || {
+        let _ = version.get();
+        order.get().into_iter().map(|i| text_block().key(i).text(format!("row {i}"))).collect::<Vec<_>>()
+    })
+}
+
 fn list_view(order: Signal<Vec<u32>>, version: Signal<u64>, changed: Signal<u32>) -> Element {
     rerender(move || {
         let _ = version.get();
@@ -412,6 +460,9 @@ pub fn register(registry: &mut Registry) {
     class.benchmark("shared_text_changed", "", || ViewBenchmark::with_shared_text(true), |b| b.shared_closure_ran());
     class.benchmark("shared_text_equal", "", || ViewBenchmark::with_shared_text(false), |b| b.shared_closure_ran());
     class.benchmark("shared_brush_equal", "", ViewBenchmark::with_shared_brush, |b| b.shared_closure_ran());
+    class.benchmark("mount_dynamic_list", "", ViewBenchmark::empty, |b| b.mount_dynamic_list());
+    class.benchmark("dynamic_run_unchanged", "", ViewBenchmark::with_dynamic_list, |b| b.dynamic_run_unchanged());
+    class.benchmark("component_host_set_view", "", ViewBenchmark::with_component_host, |b| b.component_host_set_view());
     let replaced = ViewBenchmark::with_replaced_definitions;
     class.benchmark("grid_definitions_replaced", "", replaced, |b| b.bar_weights_changed());
     let followed = ViewBenchmark::with_followed_definitions;
