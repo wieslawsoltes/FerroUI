@@ -46,7 +46,15 @@ mod drag_and_drop_page;
 mod expander_page;
 mod flyouts_page;
 mod focus_page;
+// Not from upstream: input device showcase & live diagnostic pages (Interaction section).
+pub(crate) mod gamepad_page;
+pub(crate) mod input_diagnostics;
+pub(crate) mod keyboard_input_page;
+pub(crate) mod mouse_input_page;
+pub(crate) mod pen_input_page;
+pub(crate) mod touch_input_page;
 mod ferro_board_page;
+mod ferro_edit_page;
 mod headered_content_page;
 mod home_page;
 mod image_page;
@@ -57,6 +65,7 @@ mod info_badge_page;
 mod swipe_control_page;
 mod info_bar_page;
 mod grid_view_page;
+mod semantic_zoom_page;
 mod list_view_page;
 mod pivot_page;
 mod tab_view_page;
@@ -65,6 +74,8 @@ mod auto_suggest_box_page;
 mod rich_edit_box_page;
 mod rich_text_block_page;
 mod number_box_page;
+mod annotated_scroll_bar_page;
+mod scroll_view_page;
 mod radio_buttons_page;
 mod person_picture_page;
 mod pager_control_page;
@@ -217,6 +228,7 @@ pub use flex_page::FlexPage;
 pub use flyouts_page::FlyoutsPage;
 pub use focus_page::FocusPage;
 pub use ferro_board_page::FerroBoardPage;
+pub use ferro_edit_page::FerroEditPage;
 pub use gestures::{GesturePinchRotationPage, GesturePinchZoomPage, GesturePullPage, GestureSwipePage};
 pub use headered_content_page::HeaderedContentPage;
 pub use home_page::HomePage;
@@ -228,6 +240,7 @@ pub use info_badge_page::InfoBadgePage;
 pub use swipe_control_page::SwipeControlPage;
 pub use info_bar_page::InfoBarPage;
 pub use grid_view_page::GridViewPage;
+pub use semantic_zoom_page::SemanticZoomPage;
 pub use list_view_page::ListViewPage;
 pub use pivot_page::PivotPage;
 pub use tab_view_page::TabViewPage;
@@ -277,6 +290,8 @@ pub use winui_composition_page::{
 };
 pub use winui_composition_pages::{smoke_run_section, smoke_section_count, smoke_section_header, smoke_show_section};
 pub use winui_materials_page::smoke_set_materials_backdrop;
+pub use annotated_scroll_bar_page::AnnotatedScrollBarPage;
+pub use scroll_view_page::ScrollViewPage;
 pub use scroll_viewer_page::{ScrollViewerPage, ScrollViewerPageViewModel};
 pub use section_page::SectionPage;
 pub use settings_page::SettingsPage;
@@ -350,6 +365,7 @@ const ROOT_TYPES: &[&TypeInfo] = &[
     InfoBarPage::TYPE,
     ListViewPage::TYPE,
     GridViewPage::TYPE,
+    SemanticZoomPage::TYPE,
     PivotPage::TYPE,
     TabViewPage::TYPE,
     ProgressRingPage::TYPE,
@@ -360,6 +376,7 @@ const ROOT_TYPES: &[&TypeInfo] = &[
     AutoSuggestBoxPage::TYPE,
     RichEditBoxPage::TYPE,
     FerroBoardPage::TYPE,
+    FerroEditPage::TYPE,
     RichTextBlockPage::TYPE,
     NumberBoxPage::TYPE,
     RadioButtonsPage::TYPE,
@@ -367,6 +384,8 @@ const ROOT_TYPES: &[&TypeInfo] = &[
     PagerControlPage::TYPE,
     RatingControlPage::TYPE,
     ItemsRepeaterPage::TYPE,
+    ScrollViewPage::TYPE,
+    AnnotatedScrollBarPage::TYPE,
     ScrollViewerPage::TYPE,
     PointersPage::TYPE,
     CompositionPage::TYPE,
@@ -469,6 +488,7 @@ const ROOT_CLASSES: &[&XamlClass] = &[
     &InfoBarPage::XAML_CLASS,
     &ListViewPage::XAML_CLASS,
     &GridViewPage::XAML_CLASS,
+    &SemanticZoomPage::XAML_CLASS,
     &PivotPage::XAML_CLASS,
     &TabViewPage::XAML_CLASS,
     &ProgressRingPage::XAML_CLASS,
@@ -479,6 +499,7 @@ const ROOT_CLASSES: &[&XamlClass] = &[
     &AutoSuggestBoxPage::XAML_CLASS,
     &RichEditBoxPage::XAML_CLASS,
     &FerroBoardPage::XAML_CLASS,
+    &FerroEditPage::XAML_CLASS,
     &RichTextBlockPage::XAML_CLASS,
     &NumberBoxPage::XAML_CLASS,
     &RadioButtonsPage::XAML_CLASS,
@@ -486,6 +507,8 @@ const ROOT_CLASSES: &[&XamlClass] = &[
     &PagerControlPage::XAML_CLASS,
     &RatingControlPage::XAML_CLASS,
     &ItemsRepeaterPage::XAML_CLASS,
+    &ScrollViewPage::XAML_CLASS,
+    &AnnotatedScrollBarPage::XAML_CLASS,
     &ScrollViewerPage::XAML_CLASS,
     &PointersPage::XAML_CLASS,
     &CompositionPage::XAML_CLASS,

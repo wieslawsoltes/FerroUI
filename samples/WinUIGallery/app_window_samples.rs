@@ -31,13 +31,10 @@ use ferroui_controls::{
 use ferroui_controls_color_picker::ColorView;
 use ferroui_markup_xaml::XamlLoadError;
 use ferroui_markup_xaml_loader::FerroRuntimeXamlLoader;
+use crate::window_samples::{owner_window, NO_WINDOWS};
 use std::cell::{Cell, RefCell};
 use std::rc::Rc;
 use std::time::Duration;
-
-/// The message of a page that is not in a window of a windowing platform.
-pub(crate) const NO_WINDOWS: &str =
-    "This platform shows the gallery in a single view: it has no windows to open.";
 
 /// The delay of the source's `Task.Delay(3000)`.
 pub(crate) const RESTORE_DELAY: Duration = Duration::from_secs(3);
@@ -98,11 +95,6 @@ pub(crate) fn wire(page_id: &str, root: &Ref<Control>) {
 
 fn solid(color: Color) -> Rc<dyn IBrush> {
     Rc::new(ImmutableSolidColorBrush::new(color))
-}
-
-/// The window the page is in, if it is in a window of a windowing platform (`App.MainWindow`).
-pub(crate) fn owner_window(root: &Ref<Control>) -> Option<Ref<Window>> {
-    TopLevel::get_top_level(Some(root)).and_then(|top_level| top_level.cast::<Window>())
 }
 
 /// The render scaling of `owner`: physical pixels per device-independent pixel.
