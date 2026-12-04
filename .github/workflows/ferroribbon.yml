@@ -1,7 +1,12 @@
 name: FerroRibbon
 
 on:
+  # Called by stack-top.yml for the top part of a stack (docs/ci.md).
+  workflow_call:
   pull_request:
+    # Based on main only: a part of a stack runs these jobs through stack-top.yml.
+    branches: [main]
+    types: [opened, synchronize, reopened, ready_for_review]
     # The component is a workspace of its own, which the workspace runs of ci.yml do not build.
     paths:
       - '.github/workflows/ferroribbon.yml'
@@ -32,7 +37,31 @@ env:
   RUST_BACKTRACE: 1
 
 jobs:
+  # The pull request gate (.github/actions/pr-gate, docs/ci.md): nothing for a draft, nothing for
+  # a part of a stack with a pull request above it (the top part runs this workflow through
+  # stack-top.yml); every other event runs the jobs below.
+  gate:
+    name: Pull request gate
+    if: ${{ !github.event.pull_request.draft }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      pull-requests: read
+    outputs:
+      run: ${{ github.event_name != 'pull_request' || steps.gate.outputs.run == 'true' }}
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        if: github.event_name == 'pull_request'
+        with:
+          sparse-checkout: .github/actions
+      - id: gate
+        if: github.event_name == 'pull_request'
+        uses: ./.github/actions/pr-gate
+
   component:
+    needs: gate
+    if: needs.gate.outputs.run == 'true'
     name: Build and test (${{ matrix.name }})
     runs-on: ${{ matrix.os }}
     timeout-minutes: 120
@@ -56,6 +85,8 @@ jobs:
         working-directory: components/FerroRibbon
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          submodules: true
       - uses: dtolnay/rust-toolchain@89b12181fb390509a0842a86cc55eeb8eb928c1d # stable
       - uses: Swatinem/rust-cache@6323deb102c322ba6fcbdcafc7e3dddab59af2b6 # v2
         with:
@@ -78,8 +109,26 @@ jobs:
       - name: Windows build settings
         if: runner.os == 'Windows'
         run: echo "BINDGEN_EXTRA_CLANG_ARGS=-D_ALLOW_COMPILER_AND_STL_VERSION_MISMATCH" >> "$GITHUB_ENV"
+      # With the SVG icons, whose decoder and its tests are behind the feature `svg-icons`; the
+      # browser sample builds the crate without it (#1549, item 4).
       - name: Test the libraries and their consumers
-        run: ${{ matrix.wrapper }} cargo test --locked --no-fail-fast
+        run: ${{ matrix.wrapper }} cargo test --locked --no-fail-fast --features ferroribbon/svg-icons
+      - name: The library without SVG icons (the default)
+        run: ${{ matrix.wrapper }} cargo check --locked -p ferroribbon
+      # The browser's text services (src/FerroRibbon.Platform/browser_text.js) against the parity
+      # table of the desktop backend (tests/fixtures/browser-text-parity.json): in JavaScriptCore
+      # with the system's ICU data on macOS, and the collation in Node.js on Linux, whose ICU data
+      # has other number symbols for some locales than the data of macOS.
+      - name: Browser text parity (JavaScriptCore)
+        if: ${{ !cancelled() && runner.os == 'macOS' }}
+        run: /System/Library/Frameworks/JavaScriptCore.framework/Versions/Current/Helpers/jsc -m tests/browser/browser_text_parity.mjs
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        if: ${{ !cancelled() && runner.os == 'Linux' }}
+        with:
+          node-version: '24'
+      - name: Browser text parity (Node.js)
+        if: ${{ !cancelled() && runner.os == 'Linux' }}
+        run: node --version && node -p process.versions.icu && node tests/browser/browser_text_parity.mjs --collation-only
       # These two build a rendering backend, with Skia.
       - name: Test the sample and the native probe
         if: ${{ !cancelled() }}

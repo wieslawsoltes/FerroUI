@@ -47,6 +47,8 @@ impl IGlobalClock for MockGlobalClock {}
 enum Theme {
     Fluent,
     Simple,
+    /// The Fluent styles constructed in code ([`ColorPickerFluentTheme`](crate::ColorPickerFluentTheme)).
+    FluentClass,
 }
 
 /// Starts a unit test application with the base theme and adds the styles
@@ -56,7 +58,7 @@ fn start_application(theme: Theme) -> UnitTestApplicationScope {
     let clock = Rc::new(MockGlobalClock { subject: LightweightSubject::new(), play_state: Cell::new(PlayState::Run) });
     let services = TestServices::styled_window().with_global_clock(clock);
     let services = match theme {
-        Theme::Fluent => services.with_theme(|| ferroui_themes_fluent::FluentTheme::new().as_style()),
+        Theme::Fluent | Theme::FluentClass => services.with_theme(|| ferroui_themes_fluent::FluentTheme::new().as_style()),
         Theme::Simple => services.with_theme(|| ferroui_themes_simple::SimpleTheme::new().as_style()),
     };
     let scope = UnitTestApplication::start(services);
@@ -65,6 +67,11 @@ fn start_application(theme: Theme) -> UnitTestApplicationScope {
     let name = match theme {
         Theme::Fluent => "Fluent",
         Theme::Simple => "Simple",
+        Theme::FluentClass => {
+            let styles = crate::ColorPickerFluentTheme::new();
+            Application::current().expect("the application").styles().add(styles.as_style());
+            return scope;
+        }
     };
     let xaml = format!(
         "<Styles xmlns=\"https://github.com/ferroui\">\
@@ -278,6 +285,11 @@ fn simple_inline_color_picker() {
 #[test]
 fn fluent_styles_present_every_control() {
     check_controls(Theme::Fluent);
+}
+
+#[test]
+fn fluent_styles_constructed_in_code_present_every_control() {
+    check_controls(Theme::FluentClass);
 }
 
 #[test]

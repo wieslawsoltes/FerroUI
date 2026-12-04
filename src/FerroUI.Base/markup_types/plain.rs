@@ -1153,7 +1153,7 @@ pub(super) fn register_value_types() {
     ValueTypes::register_nullable::<StyleQuery>();
     ValueTypes::register_nullable::<Rc<RelativeSource>>();
     // `Setter.Target` holds an `Option<Rc<TargetPropertyPath>>`: its nullable form is needed before any
-    // first use of the type registers it (the setters of a visual state, without `type-tables`).
+    // first use of the type registers it (the setters of a visual state, without `full-reflection`).
     ValueTypes::register_used::<TargetPropertyPath>();
     ValueTypes::register_cast::<Rc<TransformOperations>, Rc<dyn crate::media::ITransform>>(|operations| operations.clone());
     ValueTypes::register_cast::<Rc<DefaultValueConverter>, Rc<dyn IValueConverter>>(|c| c.clone());
@@ -1170,7 +1170,7 @@ pub(super) fn register_value_types() {
 }
 
 /// Registers every type of this file that registers when it is first used: what the
-/// tables of types (`type-tables`) register at start-up.
+/// tables of types (`full-reflection`) register at start-up.
 pub(super) fn register_value_type_table() {
     ValueTypes::register_used::<Vec<bool>>();
     ValueTypes::register_used::<Vec<u8>>();

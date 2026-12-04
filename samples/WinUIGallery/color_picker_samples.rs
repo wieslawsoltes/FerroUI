@@ -11,7 +11,7 @@ use ferroui_base::Ref;
 use ferroui_controls::primitives::ToggleButton;
 use ferroui_controls::shapes::Rectangle;
 use ferroui_controls::{CheckBox, Control, RadioButtons};
-use ferroui_controls_color_picker::{ColorPicker, ColorSpectrumShape};
+use ferroui_controls_color_picker::{ColorPicker, ColorPickerFluentTheme, ColorSpectrumShape};
 
 /// The option check boxes of the page, by name.
 const OPTIONS: [&str; 7] =
@@ -22,6 +22,9 @@ pub(crate) fn wire(root: &Ref<Control>) {
     else {
         return;
     };
+    // The library's Fluent templates, scoped to the page: the typed constructor builds the Fluent
+    // document alone, without the loader table of the crate and its Simple styles.
+    root.styles().add(ColorPickerFluentTheme::new().as_style());
 
     // `<SolidColorBrush Color="{x:Bind colorPicker.Color, Mode=OneWay}" />`
     let weak_root = root.downgrade();
