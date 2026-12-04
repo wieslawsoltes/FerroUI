@@ -72,6 +72,7 @@ pub(super) fn page_sections() -> (Vec<Rc<HomeSection>>, Vec<UnavailablePage>) {
         }),
         section("Text", Icons::TEXT_BOX, &mut unavailable, |s| {
             s.add("/Pages/FerroBoardPage.xaml", "FerroBoard", Icons::TEXT_INPUT, "On-screen keyboard with suggestions, gestures, emoji and native input targets");
+            s.add("/Pages/FerroEditPage.xaml", "FerroEdit", Icons::TEXT_INPUT, "Code editing with TextMate highlighting, search, snippets and folding");
             s.add("/Pages/AutoCompleteBoxPage.xaml", "AutoCompleteBox", Icons::TEXT_INPUT, "Text input with completion suggestions");
             // Not from upstream: AutoSuggestBox of WinUI (docs/porting/winui-controls.md).
             s.add("/Pages/AutoSuggestBoxPage.xaml", "AutoSuggestBox", Icons::TEXT_INPUT, "Text input with suggestions the app filters");
@@ -139,7 +140,13 @@ pub(super) fn page_sections() -> (Vec<Rc<HomeSection>>, Vec<UnavailablePage>) {
             s.add("/Pages/SplitViewPage.xaml", "SplitView", Icons::SPLIT, "A collapsible pane beside content");
             s.add("/Pages/TabbedDemoPage.xaml", "TabbedPage", Icons::TAB, "Tab-based page navigation");
             s.add("/Pages/TabControlPage.xaml", "TabControl", Icons::TAB, "Switch between tabbed content views");
+            // Not from upstream: ContentDialog of WinUI (docs/porting/winui-controls.md, G2c).
+            s.add("/Pages/ContentDialogPage.xaml", "ContentDialog", Icons::HORIZONTAL_DOTS, "A modal dialog over the content of its window");
+            // Not from upstream: SelectorBar of WinUI (docs/porting/winui-controls.md, G2).
+            s.add("/Pages/SelectorBarPage.xaml", "SelectorBar", Icons::HORIZONTAL_DOTS, "A strip of items of which one can be selected");
             s.add("/Pages/TabStripPage.xaml", "TabStrip", Icons::TAB, "A standalone strip of selectable tabs");
+            // Not from upstream: TabView of WinUI (#418).
+            s.add("/Pages/TabViewPage.xaml", "TabView", Icons::TAB, "Tabs that can be added and closed, with three width modes");
         }),
         section("Layout", Icons::LAYOUTS, &mut unavailable, |s| {
             s.add("/Pages/BorderPage.xaml", "Border", Icons::BORDER, "Decorate elements with borders and corner radii");

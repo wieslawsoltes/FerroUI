@@ -63,13 +63,23 @@ pub enum Phase {
     EffectAsImage,
     /// A box shadow that was blurred as an image (bytes: its pixels).
     ShadowAsImage,
+    /// A box shadow of a GPU mode that the CPU renderer drew (bytes: its pixels): what #1139
+    /// leaves of that route, a WebGL2 scene that is not the canvas.
+    ShadowOnCpu,
+    /// Scene lighting (the lighting fill or the multiply layer of lit visuals) that a drawing
+    /// context evaluated itself, on the device or on the WebGL2 context (bytes: the lights).
+    LightingOnDevice,
+    /// Scene lighting a drawing context left to the compositor's light map, which the CPU
+    /// computes (bytes: the lights): what the CPU mode always does, and a GPU mode only when it
+    /// cannot hold the lights (#1158).
+    LightingLeftToCompositor,
     /// A scene brush or tile brush drawn into an intermediate surface.
     BrushSurface,
     /// A drawing context that was created (a scene).
     Context,
 }
 
-const PHASES: [Phase; 17] = [
+const PHASES: [Phase; 20] = [
     Phase::Scene,
     Phase::Flatten,
     Phase::StrokeOutline,
@@ -85,6 +95,9 @@ const PHASES: [Phase; 17] = [
     Phase::SurfaceOnDevice,
     Phase::EffectAsImage,
     Phase::ShadowAsImage,
+    Phase::ShadowOnCpu,
+    Phase::LightingOnDevice,
+    Phase::LightingLeftToCompositor,
     Phase::BrushSurface,
     Phase::Context,
 ];
@@ -107,6 +120,9 @@ impl Phase {
             Phase::SurfaceOnDevice => "surfaces on device",
             Phase::EffectAsImage => "effects as images",
             Phase::ShadowAsImage => "shadows as images",
+            Phase::ShadowOnCpu => "shadows on the CPU in a GPU mode",
+            Phase::LightingOnDevice => "lighting evaluated by the context",
+            Phase::LightingLeftToCompositor => "lighting left to the compositor's light map",
             Phase::BrushSurface => "brush surfaces",
             Phase::Context => "drawing contexts",
         }
