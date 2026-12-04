@@ -622,7 +622,7 @@
           "name": "Resources/Glyphs.xaml",
           "index": 65,
           "documents": ["Resources/Glyphs.xaml"],
-          "keys": ["GlyphGeometryE700", "GlyphGeometryE70D", "GlyphGeometryE70E", "GlyphGeometryE711", "GlyphGeometryE712", "GlyphGeometryE72B", "GlyphGeometryE72C", "GlyphGeometryE73E", "GlyphGeometryE73F", "GlyphGeometryE740", "GlyphGeometryE74A", "GlyphGeometryE76C", "GlyphGeometryE77F", "GlyphGeometryE787", "GlyphGeometryE7A6", "GlyphGeometryE7A7", "GlyphGeometryE7C3", "GlyphGeometryE894", "GlyphGeometryE8B7", "GlyphGeometryE8BB", "GlyphGeometryE8C6", "GlyphGeometryE8C8", "GlyphGeometryE8FB", "GlyphGeometryE915", "GlyphGeometryE921", "GlyphGeometryE922", "GlyphGeometryE923", "GlyphGeometryE96E", "GlyphGeometryE972", "GlyphGeometryE974", "GlyphGeometryE9AE", "GlyphGeometryEA3B", "GlyphGeometryEC8F", "GlyphGeometryEDA2", "GlyphGeometryEDD9", "GlyphGeometryEDDA", "GlyphGeometryEDDB", "GlyphGeometryEDDC", "GlyphGeometryF136", "GlyphGeometryF13C", "GlyphGeometryF13D", "GlyphGeometryF13E", "GlyphGeometryF13F", "GlyphGeometryF78D", "NavigationPageMenuIcon"],
+          "keys": ["GlyphGeometryE700", "GlyphGeometryE70D", "GlyphGeometryE70E", "GlyphGeometryE710", "GlyphGeometryE711", "GlyphGeometryE712", "GlyphGeometryE72B", "GlyphGeometryE72C", "GlyphGeometryE73E", "GlyphGeometryE73F", "GlyphGeometryE740", "GlyphGeometryE74A", "GlyphGeometryE76C", "GlyphGeometryE77F", "GlyphGeometryE787", "GlyphGeometryE7A6", "GlyphGeometryE7A7", "GlyphGeometryE7C3", "GlyphGeometryE894", "GlyphGeometryE8B7", "GlyphGeometryE8BB", "GlyphGeometryE8C6", "GlyphGeometryE8C8", "GlyphGeometryE8FB", "GlyphGeometryE915", "GlyphGeometryE921", "GlyphGeometryE922", "GlyphGeometryE923", "GlyphGeometryE96E", "GlyphGeometryE972", "GlyphGeometryE974", "GlyphGeometryE9AE", "GlyphGeometryEA3B", "GlyphGeometryEC8F", "GlyphGeometryEDA2", "GlyphGeometryEDD9", "GlyphGeometryEDDA", "GlyphGeometryEDDB", "GlyphGeometryEDDC", "GlyphGeometryF136", "GlyphGeometryF13C", "GlyphGeometryF13D", "GlyphGeometryF13E", "GlyphGeometryF13F", "GlyphGeometryF78D", "NavigationPageMenuIcon"],
           "type_keys": [],
           "references": [],
           "types": ["ResourceDictionary", "StreamGeometry"]
@@ -727,17 +727,8 @@
           "types": ["ResourceDictionary", "StaticResource"]
         },
         {
-          "name": "Resources/ScrollView_themeresources.xaml",
-          "index": 77,
-          "documents": ["Resources/ScrollView_themeresources.xaml"],
-          "keys": ["ScrollViewScrollBarsMargin", "ScrollViewScrollBarsNoTouchDuration", "ScrollViewScrollBarsSeparatorBackground", "ScrollViewScrollBarsSeparatorContractDelay", "ScrollViewScrollBarsSeparatorContractDelayDisabled", "ScrollViewScrollBarsSeparatorContractDelayWithoutAnimation", "ScrollViewScrollBarsSeparatorContractDuration", "ScrollViewScrollBarsSeparatorDisplayDelayWithoutAnimation", "ScrollViewScrollBarsSeparatorExpandDelay", "ScrollViewScrollBarsSeparatorExpandDelayWithoutAnimation", "ScrollViewScrollBarsSeparatorExpandDuration"],
-          "type_keys": [],
-          "references": ["ControlFillColorTransparentBrush", "SystemControlTransparentBrush"],
-          "types": ["ResourceDictionary", "StaticResource", "Thickness"]
-        },
-        {
           "name": "Strings/InvariantResources.xaml",
-          "index": 78,
+          "index": 77,
           "documents": ["Strings/InvariantResources.xaml"],
           "keys": ["StringTextFlyoutCopyText", "StringTextFlyoutCutText", "StringTextFlyoutPasteText", "StringTextFlyoutRedoText", "StringTextFlyoutSelectAllText", "StringTextFlyoutUndoText"],
           "type_keys": [],
@@ -746,7 +737,7 @@
         },
         {
           "name": "Controls/OverlayPopupHost.xaml",
-          "index": 79,
+          "index": 78,
           "documents": ["Controls/OverlayPopupHost.xaml"],
           "keys": [],
           "type_keys": ["OverlayPopupHost"],
@@ -755,7 +746,7 @@
         },
         {
           "name": "Controls/PopupRoot.xaml",
-          "index": 80,
+          "index": 79,
           "documents": ["Controls/PopupRoot.xaml"],
           "keys": [],
           "type_keys": ["PopupRoot"],
@@ -764,7 +755,7 @@
         },
         {
           "name": "Controls/TextBlock.xaml",
-          "index": 81,
+          "index": 80,
           "documents": ["Controls/TextBlock.xaml"],
           "keys": ["BaseTextBlockStyle", "BodyLargeStrongTextBlockStyle", "BodyLargeTextBlockStyle", "BodyStrongTextBlockStyle", "BodyTextBlockStyle", "CaptionTextBlockStyle", "DisplayTextBlockStyle", "HeaderTextBlockStyle", "SubheaderTextBlockStyle", "SubtitleTextBlockStyle", "TitleLargeTextBlockStyle", "TitleTextBlockStyle"],
           "type_keys": [],
@@ -773,7 +764,7 @@
         },
         {
           "name": "Controls/Button.xaml",
-          "index": 82,
+          "index": 81,
           "documents": ["Controls/Button.xaml"],
           "keys": ["AccentButtonStyle", "DefaultButtonStyle", "MacOSBorderlessButtonStyle", "MacOSPrimaryButtonStyle", "SubtleButtonStyle", "TextBlockButtonStyle"],
           "type_keys": ["Button"],
@@ -782,7 +773,7 @@
         },
         {
           "name": "Controls/RepeatButton.xaml",
-          "index": 83,
+          "index": 82,
           "documents": ["Controls/RepeatButton.xaml"],
           "keys": ["DefaultRepeatButtonStyle"],
           "type_keys": ["RepeatButton"],
@@ -791,7 +782,7 @@
         },
         {
           "name": "Controls/ToggleButton.xaml",
-          "index": 84,
+          "index": 83,
           "documents": ["Controls/ToggleButton.xaml"],
           "keys": ["DefaultToggleButtonStyle"],
           "type_keys": ["ToggleButton"],
@@ -800,7 +791,7 @@
         },
         {
           "name": "Controls/HyperlinkButton.xaml",
-          "index": 85,
+          "index": 84,
           "documents": ["Controls/HyperlinkButton.xaml"],
           "keys": ["DefaultHyperlinkButtonStyle"],
           "type_keys": ["HyperlinkButton"],
@@ -809,7 +800,7 @@
         },
         {
           "name": "Controls/CheckBox.xaml",
-          "index": 86,
+          "index": 85,
           "documents": ["Controls/CheckBox.xaml"],
           "keys": ["DefaultCheckBoxStyle"],
           "type_keys": ["CheckBox"],
@@ -818,7 +809,7 @@
         },
         {
           "name": "Controls/RadioButton.xaml",
-          "index": 87,
+          "index": 86,
           "documents": ["Controls/RadioButton.xaml"],
           "keys": ["DefaultRadioButtonStyle"],
           "type_keys": ["RadioButton"],
@@ -827,7 +818,7 @@
         },
         {
           "name": "Controls/Thumb.xaml",
-          "index": 88,
+          "index": 87,
           "documents": ["Controls/Thumb.xaml"],
           "keys": [],
           "type_keys": ["Thumb"],
@@ -836,7 +827,7 @@
         },
         {
           "name": "Controls/ScrollBar.xaml",
-          "index": 89,
+          "index": 88,
           "documents": ["Controls/ScrollBar.xaml"],
           "keys": ["DefaultScrollBarStyle", "ScrollBarHorizontalDecrementTemplate", "ScrollBarHorizontalIncrementTemplate", "ScrollBarHorizontalThumbTemplate", "ScrollBarRepeatButtonTemplate", "ScrollBarTrackCornerRadiusConverter", "ScrollBarVerticalDecrementTemplate", "ScrollBarVerticalIncrementTemplate", "ScrollBarVerticalThumbTemplate"],
           "type_keys": ["ScrollBar"],
@@ -845,7 +836,7 @@
         },
         {
           "name": "Controls/ScrollViewer.xaml",
-          "index": 90,
+          "index": 89,
           "documents": ["Controls/ScrollViewer.xaml"],
           "keys": ["DefaultScrollViewerStyle", "ScrollViewerScrollBarlessTemplate"],
           "type_keys": ["ScrollViewer"],
@@ -854,7 +845,7 @@
         },
         {
           "name": "Controls/TextBox.xaml",
-          "index": 91,
+          "index": 90,
           "documents": ["Controls/TextBox.xaml"],
           "keys": ["DefaultPasswordBoxStyle", "DefaultTextBoxStyle", "PasswordBoxContextFlyout", "PasswordBoxRevealButtonStyle", "TextBoxContextFlyout", "TextBoxDeleteButtonStyle"],
           "type_keys": ["TextBox"],
@@ -863,7 +854,7 @@
         },
         {
           "name": "Controls/ToolTip.xaml",
-          "index": 92,
+          "index": 91,
           "documents": ["Controls/ToolTip.xaml"],
           "keys": ["DefaultToolTipStyle"],
           "type_keys": ["ToolTip"],
@@ -872,7 +863,7 @@
         },
         {
           "name": "Controls/ProgressBar.xaml",
-          "index": 93,
+          "index": 92,
           "documents": ["Controls/ProgressBar.xaml"],
           "keys": ["DefaultProgressBarStyle", "ProgressBarTextFormatConverter"],
           "type_keys": ["ProgressBar"],
@@ -881,7 +872,7 @@
         },
         {
           "name": "Controls/Separator.xaml",
-          "index": 94,
+          "index": 93,
           "documents": ["Controls/Separator.xaml"],
           "keys": [],
           "type_keys": ["Separator"],
@@ -890,7 +881,7 @@
         },
         {
           "name": "Controls/PathIcon.xaml",
-          "index": 95,
+          "index": 94,
           "documents": ["Controls/PathIcon.xaml"],
           "keys": ["PathIconUnscaledTemplate"],
           "type_keys": ["PathIcon"],
@@ -899,7 +890,7 @@
         },
         {
           "name": "Controls/FontIcon.xaml",
-          "index": 96,
+          "index": 95,
           "documents": ["Controls/FontIcon.xaml"],
           "keys": [],
           "type_keys": ["FontIcon"],
@@ -908,7 +899,7 @@
         },
         {
           "name": "Controls/SymbolIcon.xaml",
-          "index": 97,
+          "index": 96,
           "documents": ["Controls/SymbolIcon.xaml"],
           "keys": [],
           "type_keys": ["SymbolIcon"],
@@ -917,7 +908,7 @@
         },
         {
           "name": "Controls/Label.xaml",
-          "index": 98,
+          "index": 97,
           "documents": ["Controls/Label.xaml"],
           "keys": [],
           "type_keys": ["Label"],
@@ -926,7 +917,7 @@
         },
         {
           "name": "Controls/ItemsControl.xaml",
-          "index": 99,
+          "index": 98,
           "documents": ["Controls/ItemsControl.xaml"],
           "keys": [],
           "type_keys": ["ItemsControl"],
@@ -935,7 +926,7 @@
         },
         {
           "name": "Controls/HeaderedContentControl.xaml",
-          "index": 100,
+          "index": 99,
           "documents": ["Controls/HeaderedContentControl.xaml"],
           "keys": [],
           "type_keys": ["HeaderedContentControl"],
@@ -944,7 +935,7 @@
         },
         {
           "name": "Controls/GroupBox.xaml",
-          "index": 101,
+          "index": 100,
           "documents": ["Controls/GroupBox.xaml"],
           "keys": [],
           "type_keys": ["GroupBox"],
@@ -953,7 +944,7 @@
         },
         {
           "name": "Controls/SelectableTextBlock.xaml",
-          "index": 102,
+          "index": 101,
           "documents": ["Controls/SelectableTextBlock.xaml"],
           "keys": [],
           "type_keys": ["SelectableTextBlock"],
@@ -962,7 +953,7 @@
         },
         {
           "name": "Controls/TransitioningContentControl.xaml",
-          "index": 103,
+          "index": 102,
           "documents": ["Controls/TransitioningContentControl.xaml"],
           "keys": [],
           "type_keys": ["TransitioningContentControl"],
@@ -971,7 +962,7 @@
         },
         {
           "name": "Controls/TextSelectionHandle.xaml",
-          "index": 104,
+          "index": 103,
           "documents": ["Controls/TextSelectionHandle.xaml"],
           "keys": [],
           "type_keys": ["TextSelectionHandle"],
@@ -980,7 +971,7 @@
         },
         {
           "name": "Controls/DataValidationErrors.xaml",
-          "index": 105,
+          "index": 104,
           "documents": ["Controls/DataValidationErrors.xaml"],
           "keys": ["TooltipDataValidationErrors"],
           "type_keys": ["DataValidationErrors"],
@@ -989,7 +980,7 @@
         },
         {
           "name": "Controls/GridSplitter.xaml",
-          "index": 106,
+          "index": 105,
           "documents": ["Controls/GridSplitter.xaml"],
           "keys": [],
           "type_keys": ["GridSplitter"],
@@ -998,7 +989,7 @@
         },
         {
           "name": "Controls/DateTimePickerShared.xaml",
-          "index": 107,
+          "index": 106,
           "documents": ["Controls/DateTimePickerShared.xaml"],
           "keys": ["DateTimePickerFlyoutButtonStyle", "DateTimePickerFlyoutLoopingSelectorNavigationButtonStyle", "DateTimePickerLoopingSelectorDownButtonStyle", "DateTimePickerLoopingSelectorItemStyle", "DateTimePickerLoopingSelectorUpButtonStyle"],
           "type_keys": [],
@@ -1007,7 +998,7 @@
         },
         {
           "name": "Controls/CalendarDayButton.xaml",
-          "index": 108,
+          "index": 107,
           "documents": ["Controls/CalendarDayButton.xaml"],
           "keys": [],
           "type_keys": ["CalendarDayButton"],
@@ -1016,7 +1007,7 @@
         },
         {
           "name": "Controls/CalendarButton.xaml",
-          "index": 109,
+          "index": 108,
           "documents": ["Controls/CalendarButton.xaml"],
           "keys": [],
           "type_keys": ["CalendarButton"],
@@ -1025,7 +1016,7 @@
         },
         {
           "name": "Controls/CalendarItem.xaml",
-          "index": 110,
+          "index": 109,
           "documents": ["Controls/CalendarItem.xaml"],
           "keys": ["CalendarItemHeaderNavigationButtonStyle", "CalendarItemNavigationButtonStyle", "CalendarItemWeekDayNameStyle"],
           "type_keys": ["CalendarItem"],
@@ -1034,7 +1025,7 @@
         },
         {
           "name": "Controls/Calendar.xaml",
-          "index": 111,
+          "index": 110,
           "documents": ["Controls/Calendar.xaml"],
           "keys": ["DefaultCalendarViewStyle"],
           "type_keys": ["Calendar"],
@@ -1043,7 +1034,7 @@
         },
         {
           "name": "Controls/CalendarDatePicker.xaml",
-          "index": 112,
+          "index": 111,
           "documents": ["Controls/CalendarDatePicker.xaml"],
           "keys": ["CalendarDatePickerButtonStyle", "CalendarDatePickerTextBoxStyle", "DefaultCalendarDatePicker"],
           "type_keys": ["CalendarDatePicker"],
@@ -1052,7 +1043,7 @@
         },
         {
           "name": "Controls/DatePicker.xaml",
-          "index": 113,
+          "index": 112,
           "documents": ["Controls/DatePicker.xaml"],
           "keys": ["DatePickerFlyoutButtonStyle", "DefaultDatePickerFlyoutPresenterStyle", "DefaultDatePickerStyle"],
           "type_keys": ["DatePicker", "DatePickerPresenter"],
@@ -1061,7 +1052,7 @@
         },
         {
           "name": "Controls/TimePicker.xaml",
-          "index": 114,
+          "index": 113,
           "documents": ["Controls/TimePicker.xaml"],
           "keys": ["TimePickerFlyoutButtonStyle"],
           "type_keys": ["TimePicker", "TimePickerPresenter"],
@@ -1070,7 +1061,7 @@
         },
         {
           "name": "Controls/WindowDrawnDecorations.xaml",
-          "index": 115,
+          "index": 114,
           "documents": ["Controls/WindowDrawnDecorations.xaml"],
           "keys": ["DefaultTitleBarStyle", "MacOSMinimizeCaptionButton", "MacOSTrafficCloseGeometry", "MacOSTrafficMinimizeGeometry", "MacOSTrafficRestoreGeometry", "MacOSTrafficZoomGeometry", "MacOSZoomCaptionButton", "TitleBarBackButtonStyle", "TitleBarPaneToggleButtonStyle", "WindowCaptionButton", "WindowChromeStyle", "WindowDrawnDecorationsCloseButton", "WindowDrawnDecorationsWindowBorderBoxShadow"],
           "type_keys": ["WindowDrawnDecorations"],
@@ -1079,7 +1070,7 @@
         },
         {
           "name": "Controls/NotificationCard.xaml",
-          "index": 116,
+          "index": 115,
           "documents": ["Controls/NotificationCard.xaml"],
           "keys": ["InfoBarCloseButtonStyle"],
           "type_keys": ["NotificationCard"],
@@ -1088,7 +1079,7 @@
         },
         {
           "name": "Controls/WindowNotificationManager.xaml",
-          "index": 117,
+          "index": 116,
           "documents": ["Controls/WindowNotificationManager.xaml"],
           "keys": [],
           "type_keys": ["WindowNotificationManager"],
@@ -1097,7 +1088,7 @@
         },
         {
           "name": "Controls/TableView.xaml",
-          "index": 118,
+          "index": 117,
           "documents": ["Controls/TableView.xaml"],
           "keys": ["TableViewScrollViewerStyle"],
           "type_keys": ["TableView"],
@@ -1106,7 +1097,7 @@
         },
         {
           "name": "Controls/TableViewCell.xaml",
-          "index": 119,
+          "index": 118,
           "documents": ["Controls/TableViewCell.xaml"],
           "keys": [],
           "type_keys": ["TableViewCell"],
@@ -1115,7 +1106,7 @@
         },
         {
           "name": "Controls/TableViewColumnHeader.xaml",
-          "index": 120,
+          "index": 119,
           "documents": ["Controls/TableViewColumnHeader.xaml"],
           "keys": ["TableViewColumnHeaderResizerStyle"],
           "type_keys": ["TableViewColumnHeader"],
@@ -1124,7 +1115,7 @@
         },
         {
           "name": "Controls/TableViewRow.xaml",
-          "index": 121,
+          "index": 120,
           "documents": ["Controls/TableViewRow.xaml"],
           "keys": [],
           "type_keys": ["TableViewRow"],
@@ -1132,13 +1123,22 @@
           "types": ["Border", "ControlTemplate", "ControlTheme", "DoubleTransition", "Panel", "Rectangle", "ResourceDictionary", "Setter", "Style", "TableViewCellsPresenter", "TableViewRow", "Transitions"]
         },
         {
+          "name": "Controls/ContentDialog.xaml",
+          "index": 121,
+          "documents": ["Controls/ContentDialog.xaml"],
+          "keys": ["DefaultContentDialogStyle"],
+          "type_keys": ["ContentDialog"],
+          "references": ["AccentButtonStyle", "ContentControlThemeFontFamily", "ContentDialogBackground", "ContentDialogBorderBrush", "ContentDialogBorderWidth", "ContentDialogForeground", "ContentDialogMaxHeight", "ContentDialogMaxWidth", "ContentDialogMinHeight", "ContentDialogMinWidth", "ContentDialogPadding", "ContentDialogSeparatorBorderBrush", "ContentDialogSeparatorThickness", "ContentDialogSmokeFill", "ContentDialogTitleMargin", "ContentDialogTopOverlay", "ControlContentThemeFontSize", "DefaultContentDialogStyle", "OverlayCornerRadius"],
+          "types": ["Border", "Button", "ContentDialog", "ContentPresenter", "ControlTemplate", "ControlTheme", "Grid", "Rectangle", "ResourceDictionary", "ScrollViewer", "Setter", "Style", "UniformGrid"]
+        },
+        {
           "name": "Controls/ManagedFileChooser.xaml",
           "index": 122,
           "documents": ["Controls/ManagedFileChooser.xaml"],
-          "keys": ["DefaultContentDialogStyle", "ManagedFileChooserListViewItemStyle", "ManagedFileChooserListViewStyle", "StringManagedFileChooserCancelText", "StringManagedFileChooserDateModifiedColumn", "StringManagedFileChooserFileNamePlaceholder", "StringManagedFileChooserNameColumn", "StringManagedFileChooserOkText", "StringManagedFileChooserOverwritePromptCancelText", "StringManagedFileChooserOverwritePromptConfirmText", "StringManagedFileChooserOverwritePromptFileAlreadyExistsText", "StringManagedFileChooserShowHiddenFilesText", "StringManagedFileChooserSizeColumn", "StringManagedFileChooserTypeColumn"],
+          "keys": ["ManagedFileChooserListViewItemStyle", "ManagedFileChooserListViewStyle", "ManagedFileChooserPromptStyle", "ManagedStorageFallback", "StringManagedFileChooserCancelText", "StringManagedFileChooserDateModifiedColumn", "StringManagedFileChooserFileNamePlaceholder", "StringManagedFileChooserNameColumn", "StringManagedFileChooserOkText", "StringManagedFileChooserOverwritePromptCancelText", "StringManagedFileChooserOverwritePromptConfirmText", "StringManagedFileChooserOverwritePromptFileAlreadyExistsText", "StringManagedFileChooserShowHiddenFilesText", "StringManagedFileChooserSizeColumn", "StringManagedFileChooserTypeColumn"],
           "type_keys": ["ManagedFileChooser", "ManagedFileChooserOverwritePrompt"],
-          "references": ["AccentButtonStyle", "ContentControlThemeFontFamily", "ContentDialogBackground", "ContentDialogBorderBrush", "ContentDialogBorderWidth", "ContentDialogForeground", "ContentDialogMaxHeight", "ContentDialogMaxWidth", "ContentDialogMinHeight", "ContentDialogMinWidth", "ContentDialogPadding", "ContentDialogSeparatorBorderBrush", "ContentDialogSeparatorThickness", "ContentDialogTopOverlay", "ControlContentThemeFontSize", "ControlCornerRadius", "DefaultContentDialogStyle", "DividerStrokeColorDefaultBrush", "GlyphGeometryE72C", "GlyphGeometryE74A", "GlyphGeometryE7C3", "GlyphGeometryE8B7", "GlyphGeometryEDA2", "ListViewItemBackground", "ListViewItemBackgroundPointerOver", "ListViewItemBackgroundPressed", "ListViewItemBackgroundSelected", "ListViewItemBackgroundSelectedDisabled", "ListViewItemBackgroundSelectedPointerOver", "ListViewItemBackgroundSelectedPressed", "ListViewItemCornerRadius", "ListViewItemDisabledThemeOpacity", "ListViewItemFocusVisualPrimaryBrush", "ListViewItemFocusVisualSecondaryBrush", "ListViewItemForeground", "ListViewItemForegroundPointerOver", "ListViewItemForegroundPressed", "ListViewItemForegroundSelected", "ListViewItemForegroundSelectedPointerOver", "ListViewItemForegroundSelectedPressed", "ListViewItemMinHeight", "ListViewItemMinWidth", "ListViewItemSelectionIndicatorBrush", "ListViewItemSelectionIndicatorCornerRadius", "ListViewItemSelectionIndicatorDisabledBrush", "ListViewItemSelectionIndicatorPointerOverBrush", "ListViewItemSelectionIndicatorPressedBrush", "MacOSMotionFastDuration", "MacOSMotionStandardDuration", "ManagedFileChooserListViewItemStyle", "ManagedFileChooserListViewStyle", "OverlayCornerRadius", "SolidBackgroundFillColorBaseBrush", "StringManagedFileChooserCancelText", "StringManagedFileChooserDateModifiedColumn", "StringManagedFileChooserFileNamePlaceholder", "StringManagedFileChooserNameColumn", "StringManagedFileChooserOkText", "StringManagedFileChooserOverwritePromptCancelText", "StringManagedFileChooserOverwritePromptConfirmText", "StringManagedFileChooserOverwritePromptFileAlreadyExistsText", "StringManagedFileChooserShowHiddenFilesText", "StringManagedFileChooserSizeColumn", "StringManagedFileChooserTypeColumn", "TextFillColorPrimaryBrush"],
-          "types": ["Animation", "Binding", "Border", "Button", "CheckBox", "ColumnDefinition", "ComboBox", "ContentPresenter", "ControlTemplate", "ControlTheme", "DataTemplate", "DockPanel", "DynamicResource", "FileSizeStringConverter", "FocusAdornerTemplate", "Grid", "GridSplitter", "ItemsPresenter", "KeyBinding", "KeyFrame", "ListBox", "ListBoxItem", "ManagedFileChooser", "ManagedFileChooserOverwritePrompt", "MultiBinding", "Panel", "Path", "Rectangle", "ResourceDictionary", "ScrollViewer", "Setter", "StackPanel", "StringFormatConverter", "Style", "TextBlock", "TextBox"]
+          "references": ["AccentButtonStyle", "ContentControlThemeFontFamily", "ContentDialogBackground", "ContentDialogBorderBrush", "ContentDialogBorderWidth", "ContentDialogForeground", "ContentDialogMaxHeight", "ContentDialogMaxWidth", "ContentDialogMinHeight", "ContentDialogMinWidth", "ContentDialogPadding", "ContentDialogSeparatorBorderBrush", "ContentDialogSeparatorThickness", "ContentDialogTopOverlay", "ControlContentThemeFontSize", "ControlCornerRadius", "DividerStrokeColorDefaultBrush", "GlyphGeometryE72C", "GlyphGeometryE74A", "GlyphGeometryE7C3", "GlyphGeometryE8B7", "GlyphGeometryEDA2", "ListViewItemBackground", "ListViewItemBackgroundPointerOver", "ListViewItemBackgroundPressed", "ListViewItemBackgroundSelected", "ListViewItemBackgroundSelectedDisabled", "ListViewItemBackgroundSelectedPointerOver", "ListViewItemBackgroundSelectedPressed", "ListViewItemCornerRadius", "ListViewItemDisabledThemeOpacity", "ListViewItemFocusVisualPrimaryBrush", "ListViewItemFocusVisualSecondaryBrush", "ListViewItemForeground", "ListViewItemForegroundPointerOver", "ListViewItemForegroundPressed", "ListViewItemForegroundSelected", "ListViewItemForegroundSelectedPointerOver", "ListViewItemForegroundSelectedPressed", "ListViewItemMinHeight", "ListViewItemMinWidth", "ListViewItemSelectionIndicatorBrush", "ListViewItemSelectionIndicatorCornerRadius", "ListViewItemSelectionIndicatorDisabledBrush", "ListViewItemSelectionIndicatorPointerOverBrush", "ListViewItemSelectionIndicatorPressedBrush", "MacOSMotionFastDuration", "MacOSMotionStandardDuration", "ManagedFileChooserListViewItemStyle", "ManagedFileChooserListViewStyle", "ManagedFileChooserPromptStyle", "OverlayCornerRadius", "SolidBackgroundFillColorBaseBrush", "StringManagedFileChooserCancelText", "StringManagedFileChooserDateModifiedColumn", "StringManagedFileChooserFileNamePlaceholder", "StringManagedFileChooserNameColumn", "StringManagedFileChooserOkText", "StringManagedFileChooserOverwritePromptCancelText", "StringManagedFileChooserOverwritePromptConfirmText", "StringManagedFileChooserOverwritePromptFileAlreadyExistsText", "StringManagedFileChooserShowHiddenFilesText", "StringManagedFileChooserSizeColumn", "StringManagedFileChooserTypeColumn", "TextFillColorPrimaryBrush"],
+          "types": ["Animation", "Binding", "Border", "Button", "CheckBox", "ColumnDefinition", "ComboBox", "ContentPresenter", "ControlTemplate", "ControlTheme", "DataTemplate", "DockPanel", "DynamicResource", "FileSizeStringConverter", "FocusAdornerTemplate", "Grid", "GridSplitter", "ItemsPresenter", "KeyBinding", "KeyFrame", "ListBox", "ListBoxItem", "ManagedFileChooser", "ManagedFileChooserOverwritePrompt", "ManagedStorageFallback", "MultiBinding", "Panel", "Path", "Rectangle", "ResourceDictionary", "ScrollViewer", "Setter", "StackPanel", "StringFormatConverter", "Style", "TextBlock", "TextBox"]
         },
         {
           "name": "Controls/TabStrip.xaml",
@@ -1576,10 +1576,10 @@
           "name": "Controls/NavigationView.xaml",
           "index": 171,
           "documents": ["Controls/NavigationView.xaml"],
-          "keys": ["NavigationViewPaneSearchButtonStyle"],
+          "keys": ["NavigationViewOverflowButtonStyleWhenPaneOnTop", "NavigationViewPaneSearchButtonStyle"],
           "type_keys": ["NavigationView", "NavigationViewItem", "NavigationViewItemHeader", "NavigationViewItemSeparator"],
-          "references": ["ContentControlThemeFontFamily", "ControlContentThemeFontSize", "ControlCornerRadius", "DefaultButtonStyle", "FlyoutBorderThemeBrush", "FlyoutBorderThemeThickness", "FlyoutPresenterBackground", "FlyoutThemeMaxHeight", "FlyoutThemeMaxWidth", "FlyoutThemeMinHeight", "FlyoutThemeMinWidth", "ListViewItemDisabledThemeOpacity", "NavigationBackButtonNormalStyle", "NavigationBackButtonSmallStyle", "NavigationBackButtonWidth", "NavigationViewAutoSuggestAreaHeight", "NavigationViewAutoSuggestBoxMargin", "NavigationViewBorderThickness", "NavigationViewButtonHolderGridMargin", "NavigationViewCompactItemContentPresenterMargin", "NavigationViewCompactItemSeparatorMargin", "NavigationViewCompactPaneLength", "NavigationViewContentBackground", "NavigationViewContentGridBorderBrush", "NavigationViewContentGridBorderThickness", "NavigationViewContentGridCornerRadius", "NavigationViewContentMargin", "NavigationViewContentPresenterMargin", "NavigationViewDefaultPaneBackground", "NavigationViewExpandedPaneBackground", "NavigationViewItemBackground", "NavigationViewItemBackgroundDisabled", "NavigationViewItemBackgroundPointerOver", "NavigationViewItemBackgroundPressed", "NavigationViewItemBackgroundSelected", "NavigationViewItemBackgroundSelectedPointerOver", "NavigationViewItemBackgroundSelectedPressed", "NavigationViewItemBorderBrush", "NavigationViewItemBorderBrushDisabled", "NavigationViewItemBorderBrushPointerOver", "NavigationViewItemBorderBrushPressed", "NavigationViewItemBorderThickness", "NavigationViewItemButtonMargin", "NavigationViewItemChildrenMenuFlyoutPadding", "NavigationViewItemContentPresenterMargin", "NavigationViewItemExpandChevronMargin", "NavigationViewItemExpandedGlyph", "NavigationViewItemExpandedGlyphFontSize", "NavigationViewItemForeground", "NavigationViewItemForegroundDisabled", "NavigationViewItemForegroundPointerOver", "NavigationViewItemForegroundPressed", "NavigationViewItemForegroundSelected", "NavigationViewItemForegroundSelectedPointerOver", "NavigationViewItemForegroundSelectedPressed", "NavigationViewItemHeaderForeground", "NavigationViewItemHeaderTextStyle", "NavigationViewItemIconBackground", "NavigationViewItemInnerHeaderMargin", "NavigationViewItemMargin", "NavigationViewItemOnLeftIconBoxHeight", "NavigationViewItemOnLeftIconBoxMargin", "NavigationViewItemOnLeftMinHeight", "NavigationViewItemSeparatorForeground", "NavigationViewItemSeparatorHeight", "NavigationViewItemSeparatorMargin", "NavigationViewMinimalContentGridBorderThickness", "NavigationViewMinimalContentGridCornerRadius", "NavigationViewMinimalContentMargin", "NavigationViewMinimalHeaderMargin", "NavigationViewPaneContentGridMargin", "NavigationViewPaneHeaderRowMinHeight", "NavigationViewPaneSearchButtonStyle", "NavigationViewPaneTitlePresenterMargin", "NavigationViewSelectionIndicatorForeground", "NavigationViewSelectionIndicatorHeight", "NavigationViewSelectionIndicatorRadius", "NavigationViewSelectionIndicatorWidth", "NavigationViewTitleHeaderContentControlTextStyle", "NavigationViewToggleBorderThickness", "NavigationViewTopPaneBackground", "NavigationViewTopPaneHeight", "OverlayCornerRadius", "PaneToggleButtonHeight", "PaneToggleButtonStyle", "PathIconUnscaledTemplate", "RightCornerRadiusFilterConverter", "SymbolThemeFontFamily", "SystemControlFocusVisualPrimaryBrush", "SystemControlFocusVisualSecondaryBrush", "TopNavigationViewAutoSuggestBoxMargin", "TopNavigationViewContentGridBorderThickness", "TopNavigationViewContentGridCornerRadius", "TopNavigationViewContentMargin", "TopNavigationViewItemBackgroundPointerOver", "TopNavigationViewItemBackgroundPressed", "TopNavigationViewItemBackgroundSelected", "TopNavigationViewItemBackgroundSelectedPointerOver", "TopNavigationViewItemBackgroundSelectedPressed", "TopNavigationViewItemContentOnlyContentPresenterMargin", "TopNavigationViewItemContentOnlyExpandChevronMargin", "TopNavigationViewItemContentPresenterMargin", "TopNavigationViewItemExpandChevronMargin", "TopNavigationViewItemForegroundDisabled", "TopNavigationViewItemForegroundPointerOver", "TopNavigationViewItemForegroundPressed", "TopNavigationViewItemForegroundSelected", "TopNavigationViewItemForegroundSelectedPointerOver", "TopNavigationViewItemForegroundSelectedPressed", "TopNavigationViewItemIconOnlyExpandChevronMargin", "TopNavigationViewItemInnerHeaderMargin", "TopNavigationViewItemMargin", "TopNavigationViewItemSeparatorForeground", "TopNavigationViewItemSeparatorMargin", "TopNavigationViewItemSeparatorWidth", "TopNavigationViewPaneCustomContentMinWidth", "TopNavigationViewTopNavGridMargin"],
-          "types": ["Border", "Button", "ContentControl", "ContentPresenter", "ControlTemplate", "ControlTheme", "FocusAdornerTemplate", "Grid", "NavigationView", "NavigationViewItem", "NavigationViewItemHeader", "NavigationViewItemSeparator", "Panel", "Popup", "Rectangle", "ResourceDictionary", "ScrollViewer", "SelectionIndicator", "Setter", "SplitView", "StackPanel", "Style", "TextBlock", "ToolTip", "Viewbox"]
+          "references": ["ContentControlThemeFontFamily", "ControlContentThemeFontSize", "ControlCornerRadius", "DefaultButtonStyle", "FlyoutBorderThemeBrush", "FlyoutBorderThemeThickness", "FlyoutPresenterBackground", "FlyoutThemeMaxHeight", "FlyoutThemeMaxWidth", "FlyoutThemeMinHeight", "FlyoutThemeMinWidth", "GlyphGeometryE712", "ListViewItemDisabledThemeOpacity", "NavigationBackButtonNormalStyle", "NavigationBackButtonSmallStyle", "NavigationBackButtonWidth", "NavigationViewAutoSuggestAreaHeight", "NavigationViewAutoSuggestBoxMargin", "NavigationViewBorderThickness", "NavigationViewButtonHolderGridMargin", "NavigationViewCompactItemContentPresenterMargin", "NavigationViewCompactItemSeparatorMargin", "NavigationViewCompactPaneLength", "NavigationViewContentBackground", "NavigationViewContentGridBorderBrush", "NavigationViewContentGridBorderThickness", "NavigationViewContentGridCornerRadius", "NavigationViewContentMargin", "NavigationViewContentPresenterMargin", "NavigationViewDefaultPaneBackground", "NavigationViewExpandedPaneBackground", "NavigationViewItemBackground", "NavigationViewItemBackgroundDisabled", "NavigationViewItemBackgroundPointerOver", "NavigationViewItemBackgroundPressed", "NavigationViewItemBackgroundSelected", "NavigationViewItemBackgroundSelectedPointerOver", "NavigationViewItemBackgroundSelectedPressed", "NavigationViewItemBorderBrush", "NavigationViewItemBorderBrushDisabled", "NavigationViewItemBorderBrushPointerOver", "NavigationViewItemBorderBrushPressed", "NavigationViewItemBorderThickness", "NavigationViewItemButtonMargin", "NavigationViewItemChildrenMenuFlyoutPadding", "NavigationViewItemContentPresenterMargin", "NavigationViewItemExpandChevronMargin", "NavigationViewItemExpandedGlyph", "NavigationViewItemExpandedGlyphFontSize", "NavigationViewItemForeground", "NavigationViewItemForegroundDisabled", "NavigationViewItemForegroundPointerOver", "NavigationViewItemForegroundPressed", "NavigationViewItemForegroundSelected", "NavigationViewItemForegroundSelectedPointerOver", "NavigationViewItemForegroundSelectedPressed", "NavigationViewItemHeaderForeground", "NavigationViewItemHeaderTextStyle", "NavigationViewItemIconBackground", "NavigationViewItemInnerHeaderMargin", "NavigationViewItemMargin", "NavigationViewItemOnLeftIconBoxHeight", "NavigationViewItemOnLeftIconBoxMargin", "NavigationViewItemOnLeftMinHeight", "NavigationViewItemSeparatorForeground", "NavigationViewItemSeparatorHeight", "NavigationViewItemSeparatorMargin", "NavigationViewMinimalContentGridBorderThickness", "NavigationViewMinimalContentGridCornerRadius", "NavigationViewMinimalContentMargin", "NavigationViewMinimalHeaderMargin", "NavigationViewOverflowButtonStyleWhenPaneOnTop", "NavigationViewPaneContentGridMargin", "NavigationViewPaneHeaderRowMinHeight", "NavigationViewPaneSearchButtonStyle", "NavigationViewPaneTitlePresenterMargin", "NavigationViewSelectionIndicatorForeground", "NavigationViewSelectionIndicatorHeight", "NavigationViewSelectionIndicatorRadius", "NavigationViewSelectionIndicatorWidth", "NavigationViewTitleHeaderContentControlTextStyle", "NavigationViewToggleBorderThickness", "NavigationViewTopPaneBackground", "NavigationViewTopPaneHeight", "OverlayCornerRadius", "PaneToggleButtonHeight", "PaneToggleButtonStyle", "PathIconUnscaledTemplate", "RightCornerRadiusFilterConverter", "SymbolThemeFontFamily", "SystemControlFocusVisualPrimaryBrush", "SystemControlFocusVisualSecondaryBrush", "TopNavigationViewAutoSuggestBoxMargin", "TopNavigationViewContentGridBorderThickness", "TopNavigationViewContentGridCornerRadius", "TopNavigationViewContentMargin", "TopNavigationViewItemBackgroundPointerOver", "TopNavigationViewItemBackgroundPressed", "TopNavigationViewItemBackgroundSelected", "TopNavigationViewItemBackgroundSelectedPointerOver", "TopNavigationViewItemBackgroundSelectedPressed", "TopNavigationViewItemContentOnlyContentPresenterMargin", "TopNavigationViewItemContentOnlyExpandChevronMargin", "TopNavigationViewItemContentPresenterMargin", "TopNavigationViewItemExpandChevronMargin", "TopNavigationViewItemForeground", "TopNavigationViewItemForegroundDisabled", "TopNavigationViewItemForegroundPointerOver", "TopNavigationViewItemForegroundPressed", "TopNavigationViewItemForegroundSelected", "TopNavigationViewItemForegroundSelectedPointerOver", "TopNavigationViewItemForegroundSelectedPressed", "TopNavigationViewItemIconOnlyExpandChevronMargin", "TopNavigationViewItemInnerHeaderMargin", "TopNavigationViewItemMargin", "TopNavigationViewItemOnOverflowContentPresenterMargin", "TopNavigationViewItemOnOverflowExpandChevronMargin", "TopNavigationViewItemOnOverflowExpandChevronPadding", "TopNavigationViewItemOnOverflowNoIconContentPresenterMargin", "TopNavigationViewItemSeparatorForeground", "TopNavigationViewItemSeparatorMargin", "TopNavigationViewItemSeparatorWidth", "TopNavigationViewOverflowButtonHeight", "TopNavigationViewOverflowButtonMargin", "TopNavigationViewOverflowButtonWidth", "TopNavigationViewOverflowMenuPadding", "TopNavigationViewPaneCustomContentMinWidth", "TopNavigationViewTopNavGridMargin"],
+          "types": ["Border", "Button", "ContentControl", "ContentPresenter", "ControlTemplate", "ControlTheme", "FocusAdornerTemplate", "Grid", "NavigationView", "NavigationViewItem", "NavigationViewItemHeader", "NavigationViewItemSeparator", "Panel", "Path", "Popup", "Rectangle", "ResourceDictionary", "ScrollViewer", "SelectionIndicator", "Setter", "SplitView", "StackPanel", "Style", "TextBlock", "ToolTip", "Viewbox"]
         },
         {
           "name": "Controls/TitleBar.xaml",
@@ -1627,13 +1627,13 @@
           "types": ["Border", "CommandBarButton", "ContentPresenter", "ControlTemplate", "ControlTheme", "Grid", "ResourceDictionary", "Setter", "StackPanel", "Style", "SwipeControl", "TextBlock", "Viewbox"]
         },
         {
-          "name": "Controls/ScrollView.xaml",
+          "name": "Controls/TabView.xaml",
           "index": 177,
-          "documents": ["Controls/ScrollView.xaml"],
-          "keys": ["DefaultScrollViewStyle"],
-          "type_keys": ["ScrollView"],
-          "references": ["ControlCornerRadius", "DefaultScrollViewStyle", "ScrollViewScrollBarsMargin", "ScrollViewScrollBarsSeparatorBackground"],
-          "types": ["Border", "ControlTemplate", "ControlTheme", "Grid", "ResourceDictionary", "ScrollBar", "ScrollPresenter", "ScrollView", "Setter"]
+          "documents": ["Controls/TabView.xaml"],
+          "keys": ["TabViewScrollViewerStyle"],
+          "type_keys": ["TabView", "TabViewItem", "TabViewListView"],
+          "references": ["GlyphGeometryE710", "GlyphGeometryE711", "GlyphGeometryEDD9", "GlyphGeometryEDDA", "OverlayCornerRadius", "TabViewBackground", "TabViewBorderBrush", "TabViewButtonForegroundDisabled", "TabViewButtonStyle", "TabViewCloseButtonStyle", "TabViewHeaderPadding", "TabViewItemAddButtonContainerPadding", "TabViewItemAddButtonFontSize", "TabViewItemBorderBrush", "TabViewItemBorderThickness", "TabViewItemHeaderBackground", "TabViewItemHeaderBackgroundDisabled", "TabViewItemHeaderBackgroundPointerOver", "TabViewItemHeaderBackgroundPressed", "TabViewItemHeaderBackgroundSelected", "TabViewItemHeaderCloseButtonBorderBrushDisabled", "TabViewItemHeaderCloseFontSize", "TabViewItemHeaderCloseMargin", "TabViewItemHeaderDisabledCloseButtonBackground", "TabViewItemHeaderDisabledCloseButtonForeground", "TabViewItemHeaderFontSize", "TabViewItemHeaderForeground", "TabViewItemHeaderForegroundDisabled", "TabViewItemHeaderForegroundPointerOver", "TabViewItemHeaderForegroundPressed", "TabViewItemHeaderForegroundSelected", "TabViewItemHeaderIconMargin", "TabViewItemHeaderIconSize", "TabViewItemHeaderPaddingWithCloseButton", "TabViewItemHeaderPaddingWithoutCloseButton", "TabViewItemHeaderPointerOverCloseButtonBackground", "TabViewItemHeaderPointerOverCloseButtonForeground", "TabViewItemHeaderPressedCloseButtonBackground", "TabViewItemHeaderPressedCloseButtonForeground", "TabViewItemHeaderSelectedCloseButtonBackground", "TabViewItemHeaderSelectedCloseButtonForeground", "TabViewItemIconForeground", "TabViewItemIconForegroundPointerOver", "TabViewItemIconForegroundPressed", "TabViewItemIconForegroundSelected", "TabViewItemLeftScrollButtonContainerPadding", "TabViewItemMinHeight", "TabViewItemRightScrollButtonContainerPadding", "TabViewItemScrollButonFontSize", "TabViewItemSeparator", "TabViewItemSeparatorMargin", "TabViewScrollButtonStyle", "TabViewScrollViewerStyle", "TabViewSelectedItemBorderBrush", "TabViewSelectedItemBorderThickness", "TabViewSelectedItemHeaderMargin", "TopCornerRadiusFilterConverter"],
+          "types": ["Binding", "Border", "Button", "Canvas", "ColumnDefinition", "ContentPresenter", "ControlTemplate", "ControlTheme", "Grid", "ItemsPanelTemplate", "ItemsPresenter", "ItemsStackPanel", "MultiBinding", "Panel", "Path", "RepeatButton", "ResourceDictionary", "ScrollContentPresenter", "ScrollGestureRecognizer", "ScrollViewer", "Setter", "StackPanel", "Style", "TabView", "TabViewItem", "TabViewListView", "Viewbox"]
         }
       ]
     }

@@ -59,32 +59,50 @@ pub struct Visual {
     // cloning and written whole, so they are cells without a borrow flag.
     presentation_source: OptionCell<Rc<dyn IPresentationSource>>,
     visual_parent: OptionCell<WeakRef<Visual>>,
-    has_mirror_transform: Cell<bool>,
-    // Deviation (DEVIATIONS.md, Visual tree): whether `RenderTransform` has a value, kept by its
-    // change handler, so that the transforms of the visual tree skip the property read.
-    has_render_transform: Cell<bool>,
     /// The kept value of `IsVisible`, read many times a layout pass (desktop-performance.md, 9.9).
     hot_is_visible: crate::property_store::HotValue<bool>,
     // Not upstream: what the synchronisation of the composition visual reads from the value store
     // (docs/porting/desktop-performance.md, section 9.27).
     hot_composition_inputs: crate::property_store::HotValue<CompositionStyledInputs>,
-    // Not upstream: whether the visual has a manipulation transform (the zoom a scroll presenter
-    // applies to its content), kept so that the transforms of the visual tree skip the lookup.
-    has_manipulation_transform: Cell<bool>,
-    is_effectively_visible: Cell<bool>,
-    has_non_uniform_z_index_children: Cell<bool>,
     visual_children: OnceCell<FerroList<Ref<Visual>>>,
     // Not upstream (docs/porting/desktop-performance.md, section 9.67): the events few visuals
     // have a handler for, made with the first handler.
     rare_events: OnceCell<Box<RareEvents>>,
-    render_options: Cell<RenderOptions>,
-    text_options: Cell<TextOptions>,
     composition_visual: OptionCell<CompositionDrawListVisual>,
     // Not upstream (docs/porting/desktop-performance.md, section 9.42): what the visual drew,
     // as an item of the composition visual of the nearest visual above it that has one, while
     // it has no composition visual of its own. The two slots are as wide as the `RefCell` the
     // first one was.
     composition_item: OptionCell<Rc<CompositionDrawItem>>,
+    child_composition_visual: OptionCell<Rc<CompositionVisual>>,
+    /// What the composition API of WinUI adds to the visual (the `Translation` facade, the
+    /// requests to hide the composition visual, the layer composition visual): boxed and
+    /// created on first use, so that a visual that uses none of it pays one pointer. Kept once
+    /// made: a `OnceCell` of the box, the borrow flag inside it (section 9.107), where a
+    /// `RefCell` of the option was two words.
+    composition_extras: OnceCell<Box<RefCell<CompositionExtras>>>,
+    /// The subscription to the `changed` notification of the render
+    /// transform, held while the visual is attached to a visual tree.
+    // Not upstream (docs/porting/desktop-performance.md, section 9.65): the subscriptions of the
+    // visual to values that tell when they change, made with the first one. Few visuals have one,
+    // and the others keep a word for them.
+    subscriptions: OptionCell<Box<VisualSubscriptions>>,
+    // Not upstream (docs/porting/desktop-performance.md, section 9.40): the sets of its
+    // renderer the visual is in, for the next update pass: the epoch of the sets and a bit for
+    // each (`rendering::composition::compositing_renderer::VisualSets`).
+    pub(crate) renderer_sets: Cell<u64>,
+    // The small fields, together (section 9.107): between the words they took 32 bytes.
+    render_options: Cell<RenderOptions>,
+    text_options: Cell<TextOptions>,
+    has_mirror_transform: Cell<bool>,
+    // Deviation (DEVIATIONS.md, Visual tree): whether `RenderTransform` has a value, kept by its
+    // change handler, so that the transforms of the visual tree skip the property read.
+    has_render_transform: Cell<bool>,
+    // Not upstream: whether the visual has a manipulation transform (the zoom a scroll presenter
+    // applies to its content), kept so that the transforms of the visual tree skip the lookup.
+    has_manipulation_transform: Cell<bool>,
+    is_effectively_visible: Cell<bool>,
+    has_non_uniform_z_index_children: Cell<bool>,
     // Not upstream (docs/porting/desktop-performance.md, section 9.32): the visual left its
     // visual tree and its composition visual is kept, until the next update pass of the renderer
     // or for as long as what took the visual out of the tree keeps it, in case the visual comes
@@ -99,21 +117,6 @@ pub struct Visual {
     // composition visual of its own keeps for the composition visuals below it (`ELIDED_*`),
     // and whether one with a composition visual listed what is below it (`CHILDREN_LISTED`).
     elided_state: Cell<u8>,
-    child_composition_visual: OptionCell<Rc<CompositionVisual>>,
-    /// What the composition API of WinUI adds to the visual (the `Translation` facade, the
-    /// requests to hide the composition visual, the layer composition visual): boxed and
-    /// created on first use, so that a visual that uses none of it pays one pointer.
-    composition_extras: RefCell<Option<Box<CompositionExtras>>>,
-    /// The subscription to the `changed` notification of the render
-    /// transform, held while the visual is attached to a visual tree.
-    // Not upstream (docs/porting/desktop-performance.md, section 9.65): the subscriptions of the
-    // visual to values that tell when they change, made with the first one. Few visuals have one,
-    // and the others keep a word for them.
-    subscriptions: OptionCell<Box<VisualSubscriptions>>,
-    // Not upstream (docs/porting/desktop-performance.md, section 9.40): the sets of its
-    // renderer the visual is in, for the next update pass: the epoch of the sets and a bit for
-    // each (`rendering::composition::compositing_renderer::VisualSets`).
-    pub(crate) renderer_sets: Cell<u64>,
 }
 
 /// The state of the WinUI composition API on a visual (see
@@ -605,7 +608,7 @@ impl VisualImpl for Visual {
         // below (docs/porting/desktop-performance.md, section 9.28).
         if this.visual_children.get().is_none_or(FerroList::is_empty)
             && !this.child_composition_visual.is_some()
-            && this.composition_extras.borrow().is_none()
+            && this.composition_extras.get().is_none()
         {
             if composition_children.count() != 0 {
                 composition_children.clear();
@@ -1213,7 +1216,7 @@ impl Visual {
             composition_visual_handed_out: Cell::new(false),
             elided_state: Cell::new(0),
             child_composition_visual: OptionCell::new(),
-            composition_extras: RefCell::new(None),
+            composition_extras: OnceCell::new(),
             subscriptions: OptionCell::new(),
             renderer_sets: Cell::new(0),
         }
@@ -1616,7 +1619,7 @@ impl Visual {
     pub(crate) fn needs_own_composition_visual(&self) -> bool {
         if !Self::composition_visuals_on_demand()
             || !self.visual_parent.is_some()
-            || self.composition_extras.borrow().is_some()
+            || self.composition_extras.get().is_some()
             || self.child_composition_visual.is_some()
             || self.has_mirror_transform.get()
             || self.has_manipulation_transform.get()
@@ -1644,7 +1647,7 @@ impl Visual {
     /// composition visual: it was handed out, or the visual has state of the composition API.
     #[inline]
     fn is_composition_observable(&self) -> bool {
-        self.composition_visual_handed_out.get() || self.composition_extras.borrow().is_some()
+        self.composition_visual_handed_out.get() || self.composition_extras.get().is_some()
     }
 
     /// Gives the visual parent a composition visual when it has none.
@@ -2055,7 +2058,7 @@ impl Visual {
     fn composition_visual_is_untouched(&self, composition_visual: &CompositionDrawListVisual) -> bool {
         !self.composition_visual_handed_out.get()
             && !self.child_composition_visual.is_some()
-            && self.composition_extras.borrow().is_none()
+            && self.composition_extras.get().is_none()
             && composition_visual.can_be_kept_out_of_tree()
     }
 
@@ -2168,9 +2171,9 @@ impl Visual {
 
     fn with_composition_extras<R>(&self, f: impl FnOnce(&mut CompositionExtras) -> R) -> R {
         let (result, created) = {
-            let mut extras = self.composition_extras.borrow_mut();
-            let created = extras.is_none();
-            (f(extras.get_or_insert_with(Default::default)), created)
+            let created = self.composition_extras.get().is_none();
+            let mut extras = self.composition_extras.get_or_init(Default::default).borrow_mut();
+            (f(&mut extras), created)
         };
         if created {
             self.composition_extras_created();
@@ -2188,7 +2191,7 @@ impl Visual {
     }
 
     fn read_composition_extras<R>(&self, f: impl FnOnce(&CompositionExtras) -> R) -> Option<R> {
-        self.composition_extras.borrow().as_deref().map(f)
+        self.composition_extras.get().map(|extras| f(&extras.borrow()))
     }
 
     /// Changes the composition extras when the visual has them. Taking something away from a
@@ -2196,13 +2199,13 @@ impl Visual {
     /// all of them, are the ones the synchronisation answers on its short paths (sections 9.28
     /// and 9.32 of docs/porting/desktop-performance.md).
     fn change_composition_extras<R>(&self, f: impl FnOnce(&mut CompositionExtras) -> R) -> Option<R> {
-        self.composition_extras.borrow_mut().as_deref_mut().map(f)
+        self.composition_extras.get().map(|extras| f(&mut extras.borrow_mut()))
     }
 
     /// Whether the visual has composition extras.
     #[cfg(test)]
     pub(crate) fn has_composition_extras(&self) -> bool {
-        self.composition_extras.borrow().is_some()
+        self.composition_extras.get().is_some()
     }
 
     /// `UIElement.Lights`: the XAML lights the element holds. A light added

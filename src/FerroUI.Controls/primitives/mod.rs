@@ -104,7 +104,7 @@ pub use scroll_presenter::ScrollPresenter;
 pub(crate) use scroll_presenter::sample_key_frames as scroll_presenter_sample;
 pub use scroll_event_type::ScrollEventType;
 pub use track::{Track, TrackImpl, TrackImplExt, TrackVTable};
-pub use thumb::{Thumb, ThumbImpl, ThumbImplExt, ThumbVTable};
+pub use thumb::{Thumb, ThumbDragStartPolicy, ThumbImpl, ThumbImplExt, ThumbVTable};
 #[cfg(test)]
 mod range_base_tests;
 #[cfg(test)]
