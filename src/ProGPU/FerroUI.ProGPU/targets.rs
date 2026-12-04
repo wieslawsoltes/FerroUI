@@ -232,7 +232,7 @@ mod browser_webgpu {
 
         fn try_create_drawing_context(
             &self,
-            _scene_info: &RenderTargetSceneInfo,
+            scene_info: &RenderTargetSceneInfo,
         ) -> Result<(Box<dyn IDrawingContextImpl>, RenderTargetDrawingContextProperties), RenderTargetError> {
             let Some(surface) = self.surface.borrow().clone() else {
                 return Err(RenderTargetCorruptedError::new_with_message("The browser WebGPU surface was disposed.").into());
@@ -247,7 +247,12 @@ mod browser_webgpu {
             if size.width <= 0 || size.height <= 0 {
                 return Err(RenderTargetNotReadyError::new().into());
             }
-            surface.update_canvas_size(size);
+            if scene_info.size.width > 0
+                && scene_info.size.height > 0
+                && ((scene_info.size.width - size.width).abs() > 1 || (scene_info.size.height - size.height).abs() > 1)
+            {
+                return Err(RenderTargetNotReadyError::new().into());
+            }
             let (width, height) = (size.width as u32, size.height as u32);
             let native_format = match format {
                 TargetFormat::Rgba8 => PROGPU_NATIVE_TEXTURE_FORMAT_RGBA8_UNORM as u32,
@@ -260,6 +265,9 @@ mod browser_webgpu {
                 scene,
                 Some(self.gpu.clone()),
                 Some(Box::new(move |mut recording| {
+                    // Resize the canvas atomically right before acquiring the swapchain texture
+                    // so we never clear the WebGPU canvas before a frame is ready to render.
+                    surface.update_canvas_size(size);
                     let mut tex: usize = 0;
                     let mut view: usize = 0;
                     // SAFETY: acquires swapchain texture/view handle in the PGPU command stream.
