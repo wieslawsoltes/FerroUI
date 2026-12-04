@@ -102,7 +102,7 @@ pub(crate) enum PresentBlit {
     /// Direct-mode deferred recording; renders into the backing layer and copies to the drawable
     /// inside a single WebGPU submission via `progpu_native_engine_set_present_copy`, returning a
     /// completion callback invoked after `session.dispose()` finishes waiting on the GPU.
-    RenderAndCopy(Box<dyn FnOnce(WGPUTexture) -> Box<dyn FnOnce()>>),
+    RenderAndCopy(Box<dyn FnOnce(WGPUTexture, u32, u32) -> Box<dyn FnOnce()>>),
 }
 
 /// What a drawing context recorded: the scene, the first error of the recording and the textures
