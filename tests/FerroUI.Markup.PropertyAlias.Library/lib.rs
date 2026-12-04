@@ -46,8 +46,8 @@ pub static ASSEMBLY: MarkupAssembly = MarkupAssembly {
 };
 
 ferroui_base::ferro_rust_paths! {
-    classes: [],
-    types: [crate::AliasedProperties],
+    classes: [crate::AliasedProperties],
+    types: [],
     contracts: [], generics: [], generic_contracts: [],
 }
 
