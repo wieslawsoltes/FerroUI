@@ -69,6 +69,14 @@ impl ComboBoxTextSubmittedEventArgs {
 #[repr(C)]
 pub struct ComboBox {
     base: SelectingItemsControl,
+    // Not upstream (docs/porting/desktop-performance.md, section 9.107): in a box of its own, so
+    // that the class fits a block of 1,024 bytes.
+    state: Box<ComboBoxState>,
+}
+
+/// What a combo box keeps beside what its base classes keep: its popup and its parts, the editable
+/// text and the subscriptions (`ComboBox::state`).
+struct ComboBoxState {
     popup: RefCell<Option<Ref<Popup>>>,
     // The subscriptions to the opened and closed events of the popup.
     popup_subscriptions: RefCell<Option<(ferroui_base::reactive::Subscription, ferroui_base::reactive::Subscription)>>,
@@ -257,7 +265,7 @@ impl InputElementImpl for ComboBox {
     fn on_pointer_released(this: &Self, e: &PointerReleasedEventArgs) {
         // If the user clicked in the input text we don't want to open the
         // dropdown.
-        let input_text_box = this.input_text_box.borrow().clone();
+        let input_text_box = this.state.input_text_box.borrow().clone();
         if let Some(input_text_box) = input_text_box {
             if !e.handled() {
                 let styled_source = e.source().and_then(|source| source.cast::<StyledElement>());
@@ -288,7 +296,7 @@ impl InputElementImpl for ComboBox {
 
     fn on_got_focus(this: &Self, e: &FocusChangedEventArgs) {
         if this.is_editable() {
-            let input_text_box = this.input_text_box.borrow().clone();
+            let input_text_box = this.state.input_text_box.borrow().clone();
             if let Some(input_text_box) = input_text_box {
                 input_text_box.focus();
                 input_text_box.select_all();
@@ -301,7 +309,7 @@ impl InputElementImpl for ComboBox {
 
 impl TemplatedControlImpl for ComboBox {
     fn on_apply_template(this: &Self, e: &TemplateAppliedEventArgs) {
-        if let Some((opened, closed)) = this.popup_subscriptions.take() {
+        if let Some((opened, closed)) = this.state.popup_subscriptions.take() {
             opened.dispose();
             closed.dispose();
         }
@@ -321,11 +329,11 @@ impl TemplatedControlImpl for ComboBox {
             }
         });
 
-        *this.popup_subscriptions.borrow_mut() = Some((opened, closed));
-        *this.popup.borrow_mut() = Some(popup);
+        *this.state.popup_subscriptions.borrow_mut() = Some((opened, closed));
+        *this.state.popup.borrow_mut() = Some(popup);
 
         let input_text_box = e.name_scope().find_as::<TextBox>("PART_EditableTextBox");
-        *this.input_text_box.borrow_mut() = input_text_box;
+        *this.state.input_text_box.borrow_mut() = input_text_box;
     }
 }
 
@@ -347,7 +355,7 @@ impl ItemsControlImpl for ComboBox {
 impl SelectingItemsControlImpl for ComboBox {
     fn update_selection_from_event(this: &Self, container: &Ref<Control>, event_args: &dyn IRoutedEventArgs) -> bool {
         if Self::parent_update_selection_from_event(this, container, event_args) {
-            let popup = this.popup.borrow().clone();
+            let popup = this.state.popup.borrow().clone();
             if let Some(popup) = popup {
                 popup.close();
             }
@@ -492,17 +500,19 @@ impl ComboBox {
     pub fn construct() -> Self {
         Self {
             base: SelectingItemsControl::construct(),
-            popup: RefCell::new(None),
-            popup_subscriptions: RefCell::new(None),
-            selection_box_item: RefCell::new(None),
-            input_text_box: RefCell::new(None),
-            subscriptions_on_open: CompositeDisposable::new(),
-            text_value_binding_evaluator: RefCell::new(None),
-            skip_next_text_changed: Cell::new(false),
-            drop_down_closed: HandlerList::new(),
-            drop_down_opened: HandlerList::new(),
-            text_submitted: HandlerList::new(),
-            last_submitted: RefCell::new(None),
+            state: Box::new(ComboBoxState {
+                popup: RefCell::new(None),
+                popup_subscriptions: RefCell::new(None),
+                selection_box_item: RefCell::new(None),
+                subscriptions_on_open: CompositeDisposable::new(),
+                input_text_box: RefCell::new(None),
+                text_value_binding_evaluator: RefCell::new(None),
+                skip_next_text_changed: Cell::new(false),
+                drop_down_closed: HandlerList::new(),
+                drop_down_opened: HandlerList::new(),
+                text_submitted: HandlerList::new(),
+                last_submitted: RefCell::new(None),
+            }),
         }
     }
 
@@ -515,11 +525,11 @@ impl ComboBox {
     /// Dropping the returned guard removes the handler; [`Subscription::detach`] keeps it for the
     /// life of the combo box.
     pub fn drop_down_closed(&self, handler: impl Fn() + 'static) -> Subscription {
-        let token = self.drop_down_closed.add(Rc::new(handler));
+        let token = self.state.drop_down_closed.add(Rc::new(handler));
         let weak = self.to_ref().downgrade();
         Subscription::new(Disposable::create(move || {
             if let Some(this) = weak.upgrade() {
-                this.drop_down_closed.remove(token);
+                this.state.drop_down_closed.remove(token);
             }
         }))
     }
@@ -530,11 +540,11 @@ impl ComboBox {
         &self,
         handler: impl Fn(&ComboBoxTextSubmittedEventArgs) + 'static,
     ) -> Subscription {
-        let token = self.text_submitted.add(Rc::new(handler));
+        let token = self.state.text_submitted.add(Rc::new(handler));
         let weak = self.to_ref().downgrade();
         Subscription::new(Disposable::create(move || {
             if let Some(this) = weak.upgrade() {
-                this.text_submitted.remove(token);
+                this.state.text_submitted.remove(token);
             }
         }))
     }
@@ -543,20 +553,20 @@ impl ComboBox {
     /// text that is not blank is submitted, once.
     fn commit_editable_text(&self) {
         if !self.is_editable() || self.selected_index() >= 0 {
-            self.last_submitted.borrow_mut().take();
+            self.state.last_submitted.borrow_mut().take();
             return;
         }
         let text = self.text().unwrap_or_default();
         if text.trim().is_empty() {
-            self.last_submitted.borrow_mut().take();
+            self.state.last_submitted.borrow_mut().take();
             return;
         }
-        if self.last_submitted.borrow().as_deref() == Some(text.as_str()) {
+        if self.state.last_submitted.borrow().as_deref() == Some(text.as_str()) {
             return;
         }
-        *self.last_submitted.borrow_mut() = Some(text.clone());
+        *self.state.last_submitted.borrow_mut() = Some(text.clone());
         let args = ComboBoxTextSubmittedEventArgs { text, handled: Cell::new(false) };
-        for (_, handler) in self.text_submitted.snapshot().iter() {
+        for (_, handler) in self.state.text_submitted.snapshot().iter() {
             handler(&args);
         }
     }
@@ -566,11 +576,11 @@ impl ComboBox {
     /// Dropping the returned guard removes the handler; [`Subscription::detach`] keeps it for the
     /// life of the combo box.
     pub fn drop_down_opened(&self, handler: impl Fn() + 'static) -> Subscription {
-        let token = self.drop_down_opened.add(Rc::new(handler));
+        let token = self.state.drop_down_opened.add(Rc::new(handler));
         let weak = self.to_ref().downgrade();
         Subscription::new(Disposable::create(move || {
             if let Some(this) = weak.upgrade() {
-                this.drop_down_opened.remove(token);
+                this.state.drop_down_opened.remove(token);
             }
         }))
     }
@@ -605,12 +615,12 @@ impl ComboBox {
 
     /// Gets the item to display as the control's content.
     pub fn selection_box_item(&self) -> Option<BoxedValue> {
-        self.selection_box_item.borrow().clone()
+        self.state.selection_box_item.borrow().clone()
     }
 
     /// Sets the item to display as the control's content.
     pub fn set_selection_box_item(&self, value: Option<BoxedValue>) {
-        self.set_and_raise(Self::selection_box_item_property(), &self.selection_box_item, value);
+        self.set_and_raise(Self::selection_box_item_property(), &self.state.selection_box_item, value);
     }
 
     /// Gets or sets the placeholder text.
@@ -679,18 +689,18 @@ impl ComboBox {
 
     /// Whether the popup of the template is open and contains `visual`.
     fn is_inside_popup(&self, visual: &Visual) -> bool {
-        let popup = self.popup.borrow().clone();
+        let popup = self.state.popup.borrow().clone();
         popup.is_some_and(|popup| popup.is_inside_popup(visual))
     }
 
     fn popup_closed(&self) {
-        self.subscriptions_on_open.clear();
+        self.state.subscriptions_on_open.clear();
 
         if self.is_editable() && Self::can_focus(self) {
             self.focus();
         }
 
-        for (_, handler) in self.drop_down_closed.snapshot().iter() {
+        for (_, handler) in self.state.drop_down_closed.snapshot().iter() {
             handler();
         }
     }
@@ -698,7 +708,7 @@ impl ComboBox {
     fn popup_opened(&self) {
         self.try_focus_selected_item();
 
-        self.subscriptions_on_open.clear();
+        self.state.subscriptions_on_open.clear();
 
         let weak = self.to_ref().downgrade();
         let is_visible_changed = Rc::new(move |is_visible: bool| {
@@ -711,7 +721,7 @@ impl ComboBox {
             let handler = is_visible_changed.clone();
             let subscription = FerroObjectExtensions::get_observable(object, Visual::is_visible_property())
                 .subscribe_fn(move |is_visible| handler(is_visible));
-            self.subscriptions_on_open.add(subscription);
+            self.state.subscriptions_on_open.add(subscription);
         };
 
         subscribe(self);
@@ -722,7 +732,7 @@ impl ComboBox {
 
         self.update_flow_direction();
 
-        for (_, handler) in self.drop_down_opened.snapshot().iter() {
+        for (_, handler) in self.state.drop_down_opened.snapshot().iter() {
             handler();
         }
     }
@@ -811,7 +821,7 @@ impl ComboBox {
     fn update_input_text_from_selection(&self, item: &Option<BoxedValue>) {
         // If we are modifying the text box which has deselected a value we
         // don't want to update the text box value.
-        if self.skip_next_text_changed.get() {
+        if self.state.skip_next_text_changed.get() {
             return;
         }
         self.set_current_value(Self::text_property(), Some(self.get_item_text_value(item)));
@@ -885,7 +895,7 @@ impl ComboBox {
             .or_else(|| new_binding(text_search_prop_change))
             .or_else(|| new_binding(display_member_prop_change));
 
-        let evaluator = self.text_value_binding_evaluator.borrow().clone();
+        let evaluator = self.state.text_value_binding_evaluator.borrow().clone();
         let evaluator = match (evaluator, &text_value_binding) {
             (None, binding) => BindingEvaluator::try_create(binding.as_ref()),
             (Some(_), None) => None,
@@ -894,7 +904,7 @@ impl ComboBox {
                 Some(evaluator)
             }
         };
-        *self.text_value_binding_evaluator.borrow_mut() = evaluator.clone();
+        *self.state.text_value_binding_evaluator.borrow_mut() = evaluator.clone();
 
         // If the binding is set we want to set the initial value for the
         // selected item so the text box has the correct value.
@@ -905,7 +915,7 @@ impl ComboBox {
     }
 
     fn text_changed(&self, new_value: Option<String>) {
-        if !self.is_editable() || self.skip_next_text_changed.get() {
+        if !self.is_editable() || self.state.skip_next_text_changed.get() {
             return;
         }
 
@@ -923,8 +933,8 @@ impl ComboBox {
         }
 
         {
-            self.skip_next_text_changed.set(true);
-            let _reset = Reset(&self.skip_next_text_changed);
+            self.state.skip_next_text_changed.set(true);
+            let _reset = Reset(&self.state.skip_next_text_changed);
             self.set_selected_index(selected_idx);
             self.set_selected_item(selected_item);
         }
@@ -938,7 +948,7 @@ impl ComboBox {
     }
 
     fn get_item_text_value(&self, item: &Option<BoxedValue>) -> String {
-        let evaluator = self.text_value_binding_evaluator.borrow().clone();
+        let evaluator = self.state.text_value_binding_evaluator.borrow().clone();
         TextSearch::get_effective_text(item, evaluator.as_ref())
     }
 }

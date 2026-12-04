@@ -1064,6 +1064,16 @@
         ],
         "attached": true
       },
+      "IsDialog": {
+        "name": "IsDialog",
+        "type_name": "bool",
+        "documentation": "AutomationProperties.IsDialog: bool",
+        "values": [
+          "True",
+          "False"
+        ],
+        "attached": true
+      },
       "IsRequiredForForm": {
         "name": "IsRequiredForForm",
         "type_name": "bool",
@@ -2688,6 +2698,18 @@
         "attached": false
       }
     },
+    "namespace_aliases": [
+      "using:FerroUI.Controls",
+      "clr-namespace:FerroUI.Controls;assembly=FerroUI.Controls.ColorPicker"
+    ]
+  },
+  {
+    "name": "ColorPickerFluentTheme",
+    "namespace": "https://github.com/ferroui",
+    "documentation": "ColorPickerFluentTheme",
+    "base": "Styles",
+    "constructible": true,
+    "properties": {},
     "namespace_aliases": [
       "using:FerroUI.Controls",
       "clr-namespace:FerroUI.Controls;assembly=FerroUI.Controls.ColorPicker"
@@ -8216,6 +8238,13 @@
     "base": "Panel",
     "constructible": true,
     "properties": {
+      "Padding": {
+        "name": "Padding",
+        "type_name": "Thickness",
+        "documentation": "Grid.Padding: Thickness",
+        "values": [],
+        "attached": false
+      },
       "ShowGridLines": {
         "name": "ShowGridLines",
         "type_name": "bool",
@@ -8848,6 +8877,18 @@
           "Both"
         ],
         "attached": false
+      },
+      "ImageOpened": {
+        "name": "ImageOpened",
+        "type_name": "RoutedEventArgs",
+        "documentation": "Image.ImageOpened routed event",
+        "event": true
+      },
+      "ImageFailed": {
+        "name": "ImageFailed",
+        "type_name": "ImageFailedEventArgs",
+        "documentation": "Image.ImageFailed routed event",
+        "event": true
       }
     },
     "namespace_aliases": [
@@ -8912,6 +8953,25 @@
     "namespace_aliases": [
       "using:FerroUI.Media",
       "clr-namespace:FerroUI.Media;assembly=FerroUI.Base"
+    ]
+  },
+  {
+    "name": "ImageFailedEventArgs",
+    "namespace": "https://github.com/ferroui",
+    "documentation": "ImageFailedEventArgs",
+    "base": "IRoutedEventArgs",
+    "constructible": false,
+    "properties": {
+      "ErrorMessage": {
+        "name": "ErrorMessage",
+        "type_name": "String",
+        "documentation": "ImageFailedEventArgs.ErrorMessage: String",
+        "values": []
+      }
+    },
+    "namespace_aliases": [
+      "using:FerroUI.Controls",
+      "clr-namespace:FerroUI.Controls;assembly=FerroUI.Controls"
     ]
   },
   {
@@ -12233,6 +12293,16 @@
           "False"
         ],
         "attached": false
+      },
+      "UseWinuiMeasureRounding": {
+        "name": "UseWinuiMeasureRounding",
+        "type_name": "bool",
+        "documentation": "Layoutable.UseWinuiMeasureRounding: bool",
+        "values": [
+          "True",
+          "False"
+        ],
+        "attached": false
       }
     },
     "namespace_aliases": [
@@ -13091,6 +13161,18 @@
         ]
       }
     },
+    "namespace_aliases": [
+      "using:FerroUI.Dialogs.Internal",
+      "clr-namespace:FerroUI.Dialogs.Internal;assembly=FerroUI.Dialogs"
+    ]
+  },
+  {
+    "name": "ManagedStorageFallback",
+    "namespace": "https://github.com/ferroui",
+    "documentation": "ferroui_dialogs::internal::ManagedStorageFallback",
+    "base": null,
+    "constructible": true,
+    "properties": {},
     "namespace_aliases": [
       "using:FerroUI.Dialogs.Internal",
       "clr-namespace:FerroUI.Dialogs.Internal;assembly=FerroUI.Dialogs"
@@ -26667,6 +26749,16 @@
     "base": "TemplatedControl",
     "constructible": true,
     "properties": {
+      "DragStartPolicy": {
+        "name": "DragStartPolicy",
+        "type_name": "ThumbDragStartPolicy",
+        "documentation": "Thumb.DragStartPolicy: ThumbDragStartPolicy",
+        "values": [
+          "AnyPress",
+          "PrimaryPressWhenIdle"
+        ],
+        "attached": false
+      },
       "DragStarted": {
         "name": "DragStarted",
         "type_name": "VectorEventArgs",
@@ -28469,6 +28561,18 @@
     "namespace_aliases": [
       "using:FerroUI.Controls.Primitives",
       "clr-namespace:FerroUI.Controls.Primitives;assembly=FerroUI.Controls.TreeDataGrid"
+    ]
+  },
+  {
+    "name": "TreeDataGridFluentTheme",
+    "namespace": "https://github.com/ferroui",
+    "documentation": "TreeDataGridFluentTheme",
+    "base": "Styles",
+    "constructible": true,
+    "properties": {},
+    "namespace_aliases": [
+      "using:FerroUI.Controls",
+      "clr-namespace:FerroUI.Controls;assembly=FerroUI.Controls.TreeDataGrid"
     ]
   },
   {
