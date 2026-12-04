@@ -76,11 +76,13 @@ TARGETS = {
     "x86_64-apple-darwin": {"runner": "macos-15", "os": "mac", "cpu": "x64", "link": APPLE_LINK},
     "aarch64-apple-ios": {
         "runner": "macos-15", "os": "ios", "cpu": "arm64", "gclient_os": "ios", "link": APPLE_LINK,
-        "args": {"ios_enable_code_signing": False, "target_environment": "device", "use_blink": True},
+        "args": {"ios_enable_code_signing": False, "target_environment": "device", "use_blink": True,
+                 "use_allocator_shim": False, "use_partition_alloc_as_malloc": False},
     },
     "aarch64-apple-ios-sim": {
         "runner": "macos-15", "os": "ios", "cpu": "arm64", "gclient_os": "ios", "link": APPLE_LINK,
-        "args": {"ios_enable_code_signing": False, "target_environment": "simulator", "use_blink": True},
+        "args": {"ios_enable_code_signing": False, "target_environment": "simulator", "use_blink": True,
+                 "use_allocator_shim": False, "use_partition_alloc_as_malloc": False},
     },
     "x86_64-pc-windows-msvc": {"runner": "windows-2022", "os": "win", "cpu": "x64", "link": WINDOWS_LINK},
     "aarch64-pc-windows-msvc": {"runner": "windows-2022", "os": "win", "cpu": "arm64", "link": WINDOWS_LINK},
@@ -166,6 +168,10 @@ def checkout(work, target):
 # On iOS Chromium turns `use_blink` off, and PDFium's third_party then refuses libjpeg-turbo (an
 # assertion in its BUILD.gn): the iOS targets turn it on, which only picks the third-party
 # libraries PDFium builds everywhere else; PDFium has no Blink.
+# The allocator shim of PartitionAlloc redeclares `operator new` and `delete` with another
+# visibility than the libc++ of the iOS SDK, which these builds use (`use_custom_libcxx` is off):
+# the iOS targets build without the shim and without PartitionAlloc as malloc. A library does not
+# replace the allocator of the application; PDFium's own partitions stay.
 IOS_TEST_TEMPLATE = os.path.join("testing", "test.gni")
 IOS_CERTS_USE = "if (ios_automatically_manage_certs) {"
 IOS_CERTS_GUARD = "if (defined(ios_automatically_manage_certs) && ios_automatically_manage_certs) {"
