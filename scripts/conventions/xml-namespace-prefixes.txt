@@ -1,5 +1,6 @@
 # Prefixes for mapped built-in namespaces still in markup and docs (#1282, #1283, #1284).
 # Generated: cargo run -p ferroui-build-scan --example xml_namespaces -- --write-prefixes
+docs/media/README.md	FerroUI.Media.Video.Controls	1
 docs/porting/macos26-theme.md	FerroUI.Themes.MacOS	1
 docs/porting/material-chips.md	FerroUI.Themes.Material	1
 docs/porting/material-theme.md	FerroUI.Themes.Material	3
@@ -41,8 +42,10 @@ samples/MaterialThemeGallery/Pages/TimePickersPage.xaml	FerroUI.Themes.Material	
 samples/ProTranslateDemo/MainWindow.xaml	https://github.com/protranslate/xaml	1
 samples/ReactiveDemo/CrateDetailsView.xaml	http://reactiveui.net	1
 samples/ReactiveDemo/MainWindow.xaml	http://reactiveui.net	1
-samples/WinUIGallery/Pages/Chart.xaml	https://ferroui.dev/livecharts	1
+samples/WinUIGallery/Pages/CaptureElementPreview.xaml	FerroUI.Media.Camera.Controls	1
 samples/WinUIGallery/Pages/ColorPicker.xaml	FerroUI.Controls.Primitives	1
+samples/WinUIGallery/Pages/MediaPlayerElement.xaml	FerroUI.Media.Video.Controls	1
+samples/WinUIGallery/Pages/Sound.xaml	FerroUI.Media.Video.Controls	1
 samples/WinUIThemeGallery/Pages/ComboBoxPage.xaml	FerroUI.Data	1
 samples/WinUIThemeGallery/Pages/NumberInputPage.xaml	FerroUI.Data	1
 samples/WinUIThemeGallery/Pages/TextInputPage.xaml	FerroUI.Data	1
@@ -316,6 +319,8 @@ src/FerroUI.Controls.ColorPicker/Themes/Simple/ColorView.xaml	FerroUI.Controls.P
 src/FerroUI.Controls.Inking/Themes/WinUI/InkToolbarResources.xaml	FerroUI.Themes.WinUI	1
 src/FerroUI.Controls.Inking/Themes/WinUI/InkToolbarRevealFallbacks.xaml	FerroUI.Themes.WinUI	1
 src/FerroUI.Themes.Fluent/FluentTheme.xaml	FerroUI.Themes.Fluent	1
+src/FerroUI.Themes.MacOS/Controls/CameraCaptureUI.xaml	FerroUI.Media.Camera.Controls	1
+src/FerroUI.Themes.MacOS/Controls/MediaTransportControls.xaml	FerroUI.Media.Video.Controls	1
 src/FerroUI.Themes.MacOS/Resources/AcrylicBrush_themeresources.xaml	FerroUI.Themes.MacOS	1
 src/FerroUI.Themes.MacOS/Resources/AppBarButton_themeresources.xaml	FerroUI.Themes.MacOS	1
 src/FerroUI.Themes.MacOS/Resources/AppBarSeparator_themeresources.xaml	FerroUI.Themes.MacOS	1
@@ -390,6 +395,7 @@ src/FerroUI.Themes.MacOS/Resources/TreeView_themeresources.xaml	FerroUI.Themes.M
 src/FerroUI.Themes.Material/Controls/Button.xaml	FerroUI.Themes.Material	1
 src/FerroUI.Themes.Material/Controls/CalendarButton.xaml	FerroUI.Themes.Material	1
 src/FerroUI.Themes.Material/Controls/CalendarDayButton.xaml	FerroUI.Themes.Material	1
+src/FerroUI.Themes.Material/Controls/CameraCaptureUI.xaml	FerroUI.Media.Camera.Controls	1
 src/FerroUI.Themes.Material/Controls/CheckBox.xaml	FerroUI.Themes.Material	1
 src/FerroUI.Themes.Material/Controls/CommandBar.xaml	FerroUI.Themes.Material	1
 src/FerroUI.Themes.Material/Controls/DatePicker.xaml	FerroUI.Themes.Material	1
@@ -408,6 +414,7 @@ src/FerroUI.Themes.Material/Controls/MaterialSearchView.xaml	FerroUI.Themes.Mate
 src/FerroUI.Themes.Material/Controls/MaterialSegmentedGroup.xaml	FerroUI.Themes.Material	1
 src/FerroUI.Themes.Material/Controls/MaterialSnackbar.xaml	FerroUI.Themes.Material	1
 src/FerroUI.Themes.Material/Controls/MaterialTimePicker.xaml	FerroUI.Themes.Material	1
+src/FerroUI.Themes.Material/Controls/MediaTransportControls.xaml	FerroUI.Media.Video.Controls	1
 src/FerroUI.Themes.Material/Controls/MenuItem.xaml	FerroUI.Themes.Material	1
 src/FerroUI.Themes.Material/Controls/NavigationPage.xaml	FerroUI.Themes.Material	1
 src/FerroUI.Themes.Material/Controls/NavigationView.xaml	FerroUI.Themes.Material	1
@@ -494,6 +501,8 @@ src/FerroUI.Themes.Material/Resources/ToggleButton_themeresources.xaml	FerroUI.T
 src/FerroUI.Themes.Material/Resources/ToggleSwitch_themeresources.xaml	FerroUI.Themes.Material	1
 src/FerroUI.Themes.Material/Resources/ToolTip_themeresources.xaml	FerroUI.Themes.Material	1
 src/FerroUI.Themes.Material/Resources/TreeView_themeresources.xaml	FerroUI.Themes.Material	1
+src/FerroUI.Themes.WinUI/Controls/CameraCaptureUI.xaml	FerroUI.Media.Camera.Controls	1
+src/FerroUI.Themes.WinUI/Controls/MediaTransportControls.xaml	FerroUI.Media.Video.Controls	1
 src/FerroUI.Themes.WinUI/Resources/AcrylicBrush_themeresources.xaml	FerroUI.Themes.WinUI	1
 src/FerroUI.Themes.WinUI/Resources/AppBarButton_themeresources.xaml	FerroUI.Themes.WinUI	1
 src/FerroUI.Themes.WinUI/Resources/AppBarSeparator_themeresources.xaml	FerroUI.Themes.WinUI	1

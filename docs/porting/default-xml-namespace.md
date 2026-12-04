@@ -47,6 +47,7 @@ in the default XML namespace. The recommendations below are proposals until the 
 | 2 | `DensityStyle` | One identical enum in each of the four themes | yes | One shared enum in `ferroui-controls`, re-exported by each theme |
 | 3 | `Chart`, `Axis`, `AreaSeries`, `LineSeries`, `DateTimeAxis`, `ChartSeriesCollection` | Charts against LiveCharts | no | Charts keeps the names; LiveCharts gets `LiveChart`, `LiveAxis` and so on, with a per-URI alias so its old XML namespace keeps the old names |
 | 4 | `InfoBarPanel`, `TabViewEqualWidthPanel`, `CornerRadiusToThicknessConverter`, `CornerRadiusToThicknessConverterKind`, `SystemAccentColors`, `Application`, `ColumnDefinition` | Details of the themes and of the developer tools | no | Move their namespaces to `*.Internal`, which the rule leaves out |
+| 6 | `Vector3D` | `FerroUI` (the base library's vector of the composition API) against `FerroUI.Media3D` (WPF's vector of the 3D scene model) | yes | Proposed, pending the owner: both are three doubles and convert into each other (`From`). The base vector keeps the plain name (the first assembly, which the compiler takes today); a property of the 3D model has its own type, so its values convert by the property; markup that names the 3D vector as an element keeps its prefix |
 
 These need no decision:
 

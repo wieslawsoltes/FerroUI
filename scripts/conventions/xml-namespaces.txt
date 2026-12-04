@@ -131,3 +131,4 @@ collision LineSeries # decision 3
 collision OverlayLayer # decision 1, live
 collision SystemAccentColors # decision 4
 collision TabViewEqualWidthPanel # decision 4
+collision Vector3D # decision 6 (proposed, pending the owner)
