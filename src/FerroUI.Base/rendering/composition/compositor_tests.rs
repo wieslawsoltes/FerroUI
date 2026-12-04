@@ -5086,3 +5086,227 @@ fn a_child_that_changes_among_many_does_not_have_the_index_read_the_other_childr
         assert_eq!(read_once, walks(), "frame {frame}");
     }
 }
+
+#[test]
+fn stale_layer_after_draw_ahead_performs_full_redraw_into_replacement() {
+    use crate::media::Color;
+    use crate::platform::surfaces::IPlatformRenderSurface;
+    use crate::platform::{
+        IBitmapImpl, IDrawingContextImpl, IDrawingContextLayerImpl, IOptionalFeatureProvider,
+        IPlatformGraphicsContext, IPlatformRenderInterfaceContext, IRenderTarget,
+        RenderTargetDrawingContextProperties, RenderTargetProperties, RenderTargetSceneInfo,
+    };
+    use crate::rendering::testing::{DrawingLog, MockDrawingContextImpl, MockDrawingContextLayerImpl, MockRenderTarget};
+    use std::any::{Any, TypeId};
+    use std::cell::Cell;
+    use std::sync::atomic::{AtomicU32, Ordering};
+
+    struct CorruptingAheadLayer {
+        inner: MockDrawingContextLayerImpl,
+        corrupt_after_draw: bool,
+        corrupted: Rc<Cell<bool>>,
+        draws: Arc<AtomicU32>,
+    }
+    impl IBitmapImpl for CorruptingAheadLayer {
+        fn dpi(&self) -> Vector {
+            self.inner.dpi()
+        }
+        fn pixel_size(&self) -> PixelSize {
+            self.inner.pixel_size()
+        }
+        fn version(&self) -> i32 {
+            self.inner.version()
+        }
+        fn save(
+            &self,
+            stream: &mut dyn std::io::Write,
+            options: &crate::media::imaging::BitmapEncoderOptions,
+        ) -> std::io::Result<()> {
+            self.inner.save(stream, options)
+        }
+        fn dispose(&self) {
+            self.inner.dispose();
+        }
+        fn as_any(&self) -> &dyn Any {
+            self
+        }
+    }
+    impl IDrawingContextLayerImpl for CorruptingAheadLayer {
+        fn blit(&self, context: &mut dyn IDrawingContextImpl) {
+            self.inner.blit(context);
+        }
+        fn can_blit(&self) -> bool {
+            self.inner.can_blit()
+        }
+        fn is_corrupted(&self) -> bool {
+            self.corrupted.get()
+        }
+        fn draws_ahead_of_target(&self) -> bool {
+            true
+        }
+        fn create_drawing_context(&self) -> Box<dyn IDrawingContextImpl> {
+            let count = self.draws.fetch_add(1, Ordering::Relaxed) + 1;
+            if self.corrupt_after_draw && count >= 2 {
+                // Simulate layer corruption detected during a draw-ahead frame.
+                self.corrupted.set(true);
+            }
+            self.inner.create_drawing_context()
+        }
+        fn create_shared_snapshot(&self) -> std::sync::Arc<crate::platform::SharedBitmapImpl> {
+            self.inner.create_shared_snapshot()
+        }
+    }
+
+    struct AheadTarget {
+        log: DrawingLog,
+        inner: Rc<MockRenderTarget>,
+        created_layers: Arc<AtomicU32>,
+        replacement_draws: Arc<AtomicU32>,
+    }
+    impl IRenderTarget for AheadTarget {
+        fn properties(&self) -> RenderTargetProperties {
+            RenderTargetProperties { retains_previous_frame_contents: false, is_suitable_for_direct_rendering: false }
+        }
+        fn prepare_frame_ahead(&self, _scene_info: &RenderTargetSceneInfo) -> bool {
+            true
+        }
+        fn create_drawing_context(
+            &self,
+            _scene_info: &RenderTargetSceneInfo,
+        ) -> (Box<dyn IDrawingContextImpl>, RenderTargetDrawingContextProperties) {
+            let created_layers = self.created_layers.clone();
+            let replacement_draws = self.replacement_draws.clone();
+            let log = self.log.clone();
+            struct LayerCreatingContext {
+                inner: MockDrawingContextImpl,
+                log: DrawingLog,
+                created_layers: Arc<AtomicU32>,
+                replacement_draws: Arc<AtomicU32>,
+            }
+            impl IDrawingContextImpl for LayerCreatingContext {
+                fn transform(&self) -> Matrix { self.inner.transform() }
+                fn set_transform(&mut self, value: Matrix) { self.inner.set_transform(value); }
+                fn clear(&mut self, color: Color) { self.inner.clear(color); }
+                fn draw_color(&mut self, color: Color, blend: crate::media::imaging::BitmapBlendingMode) { self.inner.draw_color(color, blend); }
+                fn draw_bitmap(&mut self, source: &dyn IBitmapImpl, opacity: f64, source_rect: Rect, dest_rect: Rect) {
+                    self.inner.draw_bitmap(source, opacity, source_rect, dest_rect);
+                }
+                fn draw_bitmap_with_mask(&mut self, source: &dyn IBitmapImpl, opacity_mask: &dyn crate::media::IBrush, opacity_mask_rect: Rect, dest_rect: Rect) {
+                    self.inner.draw_bitmap_with_mask(source, opacity_mask, opacity_mask_rect, dest_rect);
+                }
+                fn draw_line(&mut self, pen: Option<&dyn crate::media::IPen>, p1: Point, p2: Point) { self.inner.draw_line(pen, p1, p2); }
+                fn draw_geometry(&mut self, brush: Option<&dyn crate::media::IBrush>, pen: Option<&dyn crate::media::IPen>, geometry: &dyn crate::platform::IGeometryImpl) {
+                    self.inner.draw_geometry(brush, pen, geometry);
+                }
+                fn draw_rectangle(&mut self, brush: Option<&dyn crate::media::IBrush>, pen: Option<&dyn crate::media::IPen>, rect: RoundedRect, box_shadows: &crate::media::BoxShadows) {
+                    self.inner.draw_rectangle(brush, pen, rect, box_shadows);
+                }
+                fn draw_region(&mut self, brush: Option<&dyn crate::media::IBrush>, pen: Option<&dyn crate::media::IPen>, region: &dyn crate::platform::IPlatformRenderInterfaceRegion) {
+                    self.inner.draw_region(brush, pen, region);
+                }
+                fn draw_ellipse(&mut self, brush: Option<&dyn crate::media::IBrush>, pen: Option<&dyn crate::media::IPen>, rect: Rect) {
+                    self.inner.draw_ellipse(brush, pen, rect);
+                }
+                fn draw_glyph_run(&mut self, foreground: Option<&dyn crate::media::IBrush>, glyph_run: &dyn crate::platform::IGlyphRunImpl) {
+                    self.inner.draw_glyph_run(foreground, glyph_run);
+                }
+                fn create_layer(&mut self, size: PixelSize) -> Rc<dyn IDrawingContextLayerImpl> {
+                    let n = self.created_layers.fetch_add(1, Ordering::Relaxed) + 1;
+                    let draws = if n == 1 { Arc::new(AtomicU32::new(0)) } else { self.replacement_draws.clone() };
+                    Rc::new(CorruptingAheadLayer {
+                        inner: MockDrawingContextLayerImpl::new(self.log.clone(), size),
+                        corrupt_after_draw: n == 1,
+                        corrupted: Rc::new(Cell::new(false)),
+                        draws,
+                    })
+                }
+                fn push_clip(&mut self, clip: Rect) { self.inner.push_clip(clip); }
+                fn push_clip_rounded(&mut self, clip: RoundedRect) { self.inner.push_clip_rounded(clip); }
+                fn push_clip_region(&mut self, region: &dyn crate::platform::IPlatformRenderInterfaceRegion) { self.inner.push_clip_region(region); }
+                fn pop_clip(&mut self) { self.inner.pop_clip(); }
+                fn push_layer(&mut self, bounds: Rect) { self.inner.push_layer(bounds); }
+                fn pop_layer(&mut self) { self.inner.pop_layer(); }
+                fn push_opacity(&mut self, opacity: f64, bounds: Option<Rect>) { self.inner.push_opacity(opacity, bounds); }
+                fn pop_opacity(&mut self) { self.inner.pop_opacity(); }
+                fn push_opacity_mask(&mut self, mask: &dyn crate::media::IBrush, bounds: Rect) { self.inner.push_opacity_mask(mask, bounds); }
+                fn pop_opacity_mask(&mut self) { self.inner.pop_opacity_mask(); }
+                fn push_geometry_clip(&mut self, clip: &dyn crate::platform::IGeometryImpl) { self.inner.push_geometry_clip(clip); }
+                fn pop_geometry_clip(&mut self) { self.inner.pop_geometry_clip(); }
+                fn push_render_options(&mut self, render_options: crate::media::RenderOptions) { self.inner.push_render_options(render_options); }
+                fn pop_render_options(&mut self) { self.inner.pop_render_options(); }
+                fn push_text_options(&mut self, text_options: crate::media::TextOptions) { self.inner.push_text_options(text_options); }
+                fn pop_text_options(&mut self) { self.inner.pop_text_options(); }
+                fn get_feature(&mut self, feature_type: TypeId) -> Option<Rc<dyn Any>> { self.inner.get_feature(feature_type) }
+                fn dispose(&mut self) { self.inner.dispose(); }
+                fn as_any_mut(&mut self) -> &mut dyn Any { self }
+            }
+            (
+                Box::new(LayerCreatingContext {
+                    inner: MockDrawingContextImpl::new(log.clone()),
+                    log,
+                    created_layers,
+                    replacement_draws,
+                }),
+                RenderTargetDrawingContextProperties::default(),
+            )
+        }
+        fn dispose(&self) {
+            self.inner.dispose();
+        }
+    }
+
+    struct AheadContext {
+        log: DrawingLog,
+        created_layers: Arc<AtomicU32>,
+        replacement_draws: Arc<AtomicU32>,
+    }
+    impl IOptionalFeatureProvider for AheadContext {
+        fn try_get_feature(&self, _feature_type: TypeId) -> Option<Rc<dyn Any>> { None }
+    }
+    impl IPlatformRenderInterfaceContext for AheadContext {
+        fn create_render_target(&self, _surfaces: &[Arc<dyn IPlatformRenderSurface>]) -> Rc<dyn IRenderTarget> {
+            Rc::new(AheadTarget {
+                log: self.log.clone(),
+                inner: MockRenderTarget::new(self.log.clone()),
+                created_layers: self.created_layers.clone(),
+                replacement_draws: self.replacement_draws.clone(),
+            })
+        }
+        fn create_offscreen_render_target(&self, pixel_size: PixelSize, _scaling: Vector, _enable_text_antialiasing: bool) -> Rc<dyn IDrawingContextLayerImpl> {
+            Rc::new(MockDrawingContextLayerImpl::new(self.log.clone(), pixel_size))
+        }
+        fn is_lost(&self) -> bool { false }
+        fn max_offscreen_render_target_pixel_size(&self) -> Option<PixelSize> { None }
+        fn dispose(&self) {}
+    }
+
+    let created_layers = Arc::new(AtomicU32::new(0));
+    let replacement_draws = Arc::new(AtomicU32::new(0));
+    let created_for_factory = created_layers.clone();
+    let replacement_for_factory = replacement_draws.clone();
+    let s = CompositorCanvas::with_size_and_setup(Size::new(200.0, 200.0), move |render_interface| {
+        let created_layers = created_for_factory.clone();
+        let replacement_draws = replacement_for_factory.clone();
+        render_interface.set_backend_context_factory(move |log: &DrawingLog, _: Option<Rc<dyn IPlatformGraphicsContext>>| {
+            Rc::new(AheadContext {
+                log: log.clone(),
+                created_layers: created_layers.clone(),
+                replacement_draws: replacement_draws.clone(),
+            }) as Rc<dyn IPlatformRenderInterfaceContext>
+        });
+    });
+    let child = TestBorder::layer(10.0, 10.0, 40.0, 40.0);
+    s.canvas.add(&child);
+    // Frame 1 creates layer #1 and draws normally.
+    s.run_jobs();
+    assert_eq!(created_layers.load(Ordering::Relaxed), 1);
+    assert_eq!(replacement_draws.load(Ordering::Relaxed), 0);
+
+    // Frame 2 draws ahead into layer #1, which becomes corrupted during draw-ahead;
+    // the compositor must replace it with layer #2 and draw a full redraw into layer #2
+    // on the same tick instead of skipping drawing while `drawn_ahead` remained true.
+    child.set_bounds(Rect::new(20.0, 20.0, 40.0, 40.0));
+    s.run_jobs();
+    assert_eq!(created_layers.load(Ordering::Relaxed), 2, "corrupted draw-ahead layer must be replaced");
+    assert_eq!(replacement_draws.load(Ordering::Relaxed), 1, "replacement layer must receive a full redraw on the same tick");
+}

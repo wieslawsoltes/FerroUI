@@ -216,7 +216,8 @@ extern fn ferro_abi_version() -> int32
 // Shows the window `window` ([`ferro_create`](crate::ferro_create) of the type `Window`).
 // While it is open the library holds it (its handle can be released), and the main loop of
 // [`ferro_app_run`] runs until the last window shown this way closes. [`FERRO_INVALID_STATE`]
-// before `ferro_app_run` has started. UI thread only.
+// before `ferro_app_run` has started (or the host-driven mode was set up,
+// [`ferro_app_init_hosted`](crate::ferro_app_init_hosted)). UI thread only.
 extern fn ferro_show(window: int) -> int32
 // Closes the window `window`, as its close button does. UI thread only.
 extern fn ferro_close(window: int) -> int32
@@ -237,6 +238,63 @@ extern fn ferro_quit() -> int32
 // without the desktop platform (the feature `desktop` of `ferroui-capi`) returns
 // [`FERRO_NOT_SUPPORTED`](crate::FERRO_NOT_SUPPORTED).
 extern fn ferro_app_run(options: Ptr, onStart: fn(int) -> int, token: int) -> int32
+// Sets the framework up on the calling thread for a host that owns its loop: makes it the UI
+// thread ([`ferro_init`](crate::ferro_init)), sets the platform of the operating system up as
+// [`ferro_app_run`](crate::ferro_app_run) does (with the Fluent theme), but runs no loop and
+// returns. The host then drives the thread from its loop ([`ferro_app_pump`]), creates
+// content, and shows it in views placed in its windows ([`ferro_view_create`]) or in windows
+// of the framework ([`ferro_show`](crate::ferro_show)). The UI thread is the thread of the
+// host's loop: the main thread on macOS, iOS and Android; the thread of the windows on Windows
+// and Linux. On macOS the platform does not install its application delegate, its menu or its
+// process name: those belong to the host. `flags` is `0` or [`FERRO_HOSTED_GLIB`]. Once per
+// process, and not after `ferro_app_run` ([`FERRO_INVALID_STATE`]). A build without a platform
+// (without the feature `desktop`) runs the managed loop of the framework: posted work, timers
+// and frames work, views do not. UI thread only.
+extern fn ferro_app_init_hosted(flags: int) -> int32
+// Runs one step of the loop of the UI thread: the work that is ready (posted work, due timers,
+// layout and rendering, events of the platform). When the platform's events come through a
+// loop of the framework's own ([`FERRO_LOOP_PUMPED`]), waits at most `timeout_ms` milliseconds
+// for one when nothing is ready (`0`: no wait); under a loop of the system nothing is waited
+// for. Not from inside a callback of a pump ([`FERRO_INVALID_STATE`]). UI thread only.
+extern fn ferro_app_pump(timeoutMs: int) -> int32
+// The milliseconds until the UI thread needs [`ferro_app_pump`]: `0` when work is ready, the
+// time until the next timer, or [`FERRO_WAKE_NONE`] when nothing is scheduled (the wake
+// callback tells when that changes). A negative status on a failure. UI thread only.
+extern fn ferro_app_next_wake() -> int
+// A file descriptor that becomes readable when the platform has events, for a host that waits
+// with `poll` or registers descriptors with its loop (Linux without [`FERRO_HOSTED_GLIB`]: the
+// connection to the X server and the wake-up pipe); [`FERRO_NOT_SUPPORTED`] where there is
+// none. UI thread only.
+extern fn ferro_app_wait_handle() -> int
+// Who runs the loop of the platform: [`FERRO_LOOP_SYSTEM`] when the host's loop of the system
+// delivers its events (a pump is optional), [`FERRO_LOOP_PUMPED`] when they come only through
+// [`ferro_app_pump`]. A negative status on a failure. UI thread only.
+extern fn ferro_app_loop_kind() -> int
+// Creates a view for content of the framework inside a window of the host, and returns its
+// handle with one reference counted: a root that holds one control (its property `Content`).
+// `kind` says what `parent` is: - [`FERRO_VIEW_DETACHED`](crate::FERRO_VIEW_DETACHED),
+// `parent` `NULL`: a view not placed yet; the host places its native view
+// ([`ferro_view_native_handle`]) itself, as a platform view of Flutter on macOS does. -
+// [`FERRO_VIEW_NSVIEW`](crate::FERRO_VIEW_NSVIEW): an `NSView *` on macOS; the view is added
+// as its subview. - [`FERRO_VIEW_HWND`](crate::FERRO_VIEW_HWND): an `HWND` on Windows; the
+// view is a child window of it. - [`FERRO_VIEW_X11`](crate::FERRO_VIEW_X11): an X11 `Window`
+// (an XID, cast to a pointer) on Linux; the view is embedded in it (XEmbed). -
+// [`FERRO_VIEW_ANDROID`](crate::FERRO_VIEW_ANDROID): the native handle of a `FerroView` the
+// host created (its `getNativeHandle()`, cast to a pointer) on Android. Input reaches the view
+// from the system, as it does any native view; the host sizes it ([`ferro_view_set_bounds`]).
+// `0` on a failure: [`FERRO_NOT_SUPPORTED`] for a kind of another platform or a build without
+// one, [`FERRO_INVALID_STATE`] before [`ferro_app_init_hosted`]. UI thread only.
+extern fn ferro_view_create(parent: Ptr, kind: int) -> int
+// Places the view in its parent: `x`, `y`, `width` and `height` in the units and the
+// coordinate space of the parent (points from the bottom-left corner of an `NSView` that is
+// not flipped, pixels of the client area of an `HWND` or an X11 window). The content is laid
+// out for the new size. On Android the parent lays the view out, and this does nothing. UI
+// thread only.
+extern fn ferro_view_set_bounds(view: int, x: float, y: float, width: float, height: float) -> int32
+// Closes the view: takes it out of its parent, stops its rendering and releases what the
+// library held for it. The handle stays valid until it is released
+// ([`ferro_release`](crate::ferro_release)). UI thread only.
+extern fn ferro_view_close(view: int) -> int32
 // The message of the last call that failed on the calling thread, as UTF-8 with a NUL at the
 // end; an empty string when none has failed. Successful calls leave it as it is (as `errno`).
 // The text stays valid until the next failure on the thread. Any thread.
@@ -526,6 +584,17 @@ extern fn ferro_property_id(name: string, length: int) -> int
 // [`ferro_property_id`], the ID is the name, checked when it is first used with a class. Any
 // thread.
 extern fn ferro_event_id(name: string, length: int) -> int
+// Loads `text` as XAML and returns the handle of the object of its root element, with one
+// reference counted. `length` is the length of the text in bytes; a negative length means a
+// NUL-terminated text. `0` on a failure: [`FERRO_INVALID_VALUE`] for markup that does not load
+// (the message of the loader, with its line and position, is the last error),
+// [`FERRO_NOT_SUPPORTED`] in a library without the feature `markup`. UI thread only.
+extern fn ferro_markup_load(text: string, length: int) -> int
+// The handle of the element named `name` (its `x:Name` or `Name`) in the name scope of `root`,
+// an object [`ferro_markup_load`] made, with one reference counted. `length` as for
+// [`ferro_markup_load`]. `0` on a failure: [`FERRO_NOT_FOUND`] when no element has the name,
+// [`FERRO_TYPE_MISMATCH`] when `root` has no name scope. UI thread only.
+extern fn ferro_markup_find(root: int, name: string, length: int) -> int
 // [`ferro_signal_table`] for a language that cannot read memory (it calls `ferro_signal_set_*`
 // and `ferro_signal_get_*`): creates the table, or keeps the one that exists, and returns a
 // status. UI thread only.
@@ -610,8 +679,9 @@ extern fn ferro_timer_stop(timer: int) -> int32
 // Adds the control `child` to the children of `parent`: at the end of the `Children` of a
 // panel or of the `Items` of an items control; as the one `Content` of a content control (a
 // window) or of a content presenter, or the `Child` of a decorator or a popup, which must not
-// hold one yet ([`FERRO_INVALID_STATE`]). The parent holds its own reference: the handle of
-// the child can be released afterwards. UI thread only.
+// hold one yet ([`FERRO_INVALID_STATE`]). A control cannot be added to itself or below itself
+// ([`FERRO_INVALID_VALUE`]). The parent holds its own reference: the handle of the child can
+// be released afterwards. UI thread only.
 extern fn ferro_add_child(parent: int, child: int) -> int32
 // Removes the control `child` from the children of `parent` (see [`ferro_add_child`]);
 // [`FERRO_NOT_FOUND`] if it is not one of them. UI thread only.
@@ -671,7 +741,7 @@ fn registerTypes() = {
 extern fn osprey_ffi_null() -> Ptr
 
 // Not declared, because Osprey cannot pass what they take (a pointer to a result, a buffer,
-// UTF-16, bytes) or return (a string that can be NULL): ferro_subscribe_data, ferro_object_set_data, ferro_frame_str16, ferro_frame_commit_bytes, ferro_signal_table, ferro_post_data, ferro_timer_start, ferro_get_f64, ferro_get_i64, ferro_get_bool, ferro_get_str, ferro_get_cstr, ferro_get_handle, ferro_set_str16.
+// UTF-16, bytes) or return (a string that can be NULL): ferro_app_set_wake, ferro_view_native_handle, ferro_subscribe_data, ferro_object_set_data, ferro_frame_str16, ferro_frame_commit_bytes, ferro_signal_table, ferro_post_data, ferro_timer_start, ferro_get_f64, ferro_get_i64, ferro_get_bool, ferro_get_str, ferro_get_cstr, ferro_get_handle, ferro_set_str16.
 
 // ---- enumerations ----------------------------------------------------------------------------
 

@@ -40,6 +40,9 @@ CPP = load("generate_cpp_bindings")
 GO = load("generate_go_bindings")
 DART = load("generate_dart_bindings")
 CSHARP = load("generate_csharp_bindings")
+PYTHON = load("generate_python_bindings")
+SWIFT = load("generate_swift_bindings")
+ZIG = load("generate_zig_bindings")
 sys.path.insert(0, os.path.join(SCRIPTS, "capi"))
 _collect = importlib.util.spec_from_file_location("collect_manifest", os.path.join(SCRIPTS, "capi", "collect_manifest.py"))
 COLLECT = importlib.util.module_from_spec(_collect)
@@ -317,6 +320,111 @@ class DartTests(unittest.TestCase):
             with open(os.path.join(directory, DART.FILE), encoding="utf-8") as file:
                 self.assertEqual(file.read(), DART.generate(self.model, manifest),
                                  f"{directory} is stale: python3 scripts/generate_dart_bindings.py")
+
+
+def up_to_date(test, backend):
+    for directory, manifest_path in backend.targets():
+        manifest = None
+        if manifest_path:
+            with open(manifest_path, encoding="utf-8") as file:
+                manifest = json.load(file)
+        with open(os.path.join(directory, backend.FILE), encoding="utf-8") as file:
+            test.assertEqual(file.read(), backend.generate(test.model, manifest),
+                             f"{directory} is stale: python3 scripts/{backend.__name__}.py")
+
+
+class PythonTests(unittest.TestCase):
+    """The generated module compiles and has the members of each kind; capi.yml runs it."""
+
+    @classmethod
+    def setUpClass(cls):
+        with open(PYTHON.MODEL, encoding="utf-8") as file:
+            cls.model = json.load(file)
+        cls.text = PYTHON.generate(cls.model)
+
+    def test_names_follow_python(self):
+        self.assertEqual(PYTHON.snake(["font", "size"]), "font_size")
+        self.assertEqual(PYTHON.safe("class"), "class_value")
+        self.assertEqual(PYTHON.safe("handle"), "handle_value")
+
+    def test_the_module_compiles(self):
+        compile(self.text, "ferroui/__init__.py", "exec")
+
+    def test_members(self):
+        self.assertIn("class Button(ContentControl):", self.text)
+        self.assertRegex(self.text, r"def font_size\(self\) -> float:\n(?:.*\n)*?\s+return _get_f64\(self.handle, \d+\)")
+        self.assertRegex(self.text, r"def set_row\(target: \"FerroObject\", value: int\) -> None:")
+        self.assertIn("def on_click(self, handler) -> Subscription:", self.text)
+        self.assertIn("class HorizontalAlignment(_enum.IntEnum):", self.text)
+        self.assertIn('_markup_load = _fn("ferro_markup_load", _H, _c.c_char_p, _I)', self.text)
+
+    def test_a_selection_registers_its_classes(self):
+        text = PYTHON.generate(self.model, {"classes": ["Button"]})
+        self.assertIn('"ferro_type_button"', text)
+        self.assertIn("class ContentControl(", text)
+        self.assertNotIn("class Grid(", text)
+
+    def test_the_generated_files_are_up_to_date(self):
+        up_to_date(self, PYTHON)
+
+
+class SwiftTests(unittest.TestCase):
+    """What can be checked without a Swift toolchain; capi.yml builds and runs it."""
+
+    @classmethod
+    def setUpClass(cls):
+        with open(SWIFT.MODEL, encoding="utf-8") as file:
+            cls.model = json.load(file)
+        cls.text = SWIFT.generate(cls.model)
+
+    def test_members(self):
+        self.assertIn("public protocol ButtonProtocol: ContentControlProtocol {}", self.text)
+        self.assertIn("public struct Button: ButtonProtocol, Hashable {", self.text)
+        self.assertRegex(self.text, r"public var fontSize: Double \{\n\s+get \{ ferroGetF64Value\(handle, \d+\) \}")
+        self.assertRegex(self.text, r"public static func setRow\(_ target: some FerroObjectProtocol, _ newValue: Int64\)")
+        self.assertIn("public func onClick(_ handler: @escaping (Self) -> Void) -> Subscription {", self.text)
+        self.assertIn('"ferro_markup_load"', self.text)
+
+    def test_members_do_not_collide(self):
+        for name, body in re.findall(r"^extension (\w+)Protocol \{\n(.*?)^\}", self.text, re.M | re.S):
+            members = re.findall(r"^    public (?:var|func) (\w+)", body, re.M)
+            self.assertEqual(len(members), len(set(members)), name)
+
+    def test_a_selection_registers_its_classes(self):
+        text = SWIFT.generate(self.model, {"classes": ["Button"]})
+        self.assertIn('Library.function("ferro_type_button"', text)
+        self.assertNotIn("public struct Grid:", text)
+
+    def test_the_generated_files_are_up_to_date(self):
+        up_to_date(self, SWIFT)
+
+
+class ZigTests(unittest.TestCase):
+    """What can be checked without a Zig toolchain."""
+
+    @classmethod
+    def setUpClass(cls):
+        with open(ZIG.MODEL, encoding="utf-8") as file:
+            cls.model = json.load(file)
+        cls.text = ZIG.generate(cls.model)
+
+    def test_members(self):
+        self.assertRegex(self.text, r'pub const Button = Class\(\.\{ \.name = "Button", \.id = \d+, \.creatable = true, '
+                                    r'\.chain = &\.\{"Button", "ContentControl", ')
+        self.assertRegex(self.text, r"pub const font_size = Property\(f64, \.number, \d+, ")
+        # A name of two kinds: the kind most classes have gets the name.
+        self.assertRegex(self.text, r"pub const width = Property\(f64, \.number, \d+, &\.\{\"Layoutable\"\}")
+        self.assertRegex(self.text, r"pub const width_text = Property\(\[\]const u8, \.text, ")
+        self.assertRegex(self.text, r"pub const grid_row = Property\(i64, \.integer, \d+, &\.\{\"Grid\"\}, true, false\);")
+        self.assertRegex(self.text, r"pub const click = Event\(\d+, ")
+        self.assertIn("pub const HorizontalAlignment = enum(i64) {", self.text)
+
+    def test_keywords_are_quoted(self):
+        self.assertEqual(ZIG.ident("type"), '@"type"')
+        self.assertEqual(ZIG.ident("font_size"), "font_size")
+
+    def test_the_generated_files_are_up_to_date(self):
+        up_to_date(self, ZIG)
 
 
 class CSharpTests(unittest.TestCase):

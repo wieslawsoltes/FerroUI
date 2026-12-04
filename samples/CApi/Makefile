@@ -12,6 +12,12 @@
 #   make -C samples/CApi test-dart # the tests of the Dart bindings (no window, no display)
 #   make -C samples/CApi run-csharp  # the hello world window in C# (needs a .NET SDK)
 #   make -C samples/CApi test-csharp # the tests of the C# bindings (no window, no display)
+#   make -C samples/CApi run-python  # the hello world window in Python (ctypes, no other package)
+#   make -C samples/CApi test-python # the tests of the Python bindings (no window, no display)
+#   make -C samples/CApi run-swift   # the hello world window in Swift (needs a Swift toolchain)
+#   make -C samples/CApi test-swift  # the tests of the Swift bindings (no window, no display)
+#   make -C samples/CApi run-zig     # the hello world window in Zig (needs a Zig toolchain, 0.15 or later)
+#   make -C samples/CApi test-zig    # the tests of the Zig bindings (no window, no display)
 #   make -C samples/CApi bench CARGO_FLAGS="--release --no-default-features --features type-tables" PROFILE=release
 #                                  # the cost of the calls from C (call_overhead.c)
 #
@@ -36,12 +42,16 @@ CXXFLAGS ?= -std=c++17 -O1 -g
 GO ?= go
 DART ?= dart
 DOTNET ?= dotnet
+PYTHON ?= python3
+SWIFT ?= swift
+SWIFTC ?= swiftc
+ZIG ?= zig
 LIBRARY_FILE := $(LIBDIR)/$(if $(filter Darwin,$(shell uname -s)),libferroui_capi.dylib,libferroui_capi.so)
 GO_ENV = CGO_ENABLED=1 CGO_CFLAGS="-I$(INCLUDE)" CGO_LDFLAGS="-L$(LIBDIR) -lferroui_capi -Wl,-rpath,$(LIBDIR) -lpthread"
 WARNINGS := -Wall -Wextra -Werror
 LIBS := -L$(LIBDIR) -lferroui_capi -Wl,-rpath,$(LIBDIR) -lpthread
 
-.PHONY: all library run run-gauge run-cpp run-go run-dart run-csharp test test-cpp test-go test-dart test-csharp bench bench-cpp clean
+.PHONY: all library run run-gauge run-cpp run-go run-dart run-csharp run-python run-swift run-zig test test-cpp test-go test-dart test-csharp test-python test-swift test-zig bench bench-cpp clean
 
 all: $(OUT)/hello_world $(OUT)/gauge $(OUT)/abi_test
 
@@ -100,6 +110,28 @@ run-csharp: library
 
 test-csharp: library
 	cd csharp/binding_test && FERROUI_LIBRARY=$(LIBRARY_FILE) $(DOTNET) run
+
+run-python: library
+	cd python/hello_world && FERROUI_LIBRARY=$(LIBRARY_FILE) $(PYTHON) main.py
+
+test-python: library
+	cd python/binding_test && FERROUI_LIBRARY=$(LIBRARY_FILE) $(PYTHON) main.py
+
+run-swift: library
+	cd swift/hello_world && FERROUI_LIBRARY=$(LIBRARY_FILE) $(SWIFT) run
+
+# The binding test compiles the full bindings (bindings/swift/full), which are outside its folder: a
+# Swift package cannot take sources from outside its root, so it is built with swiftc.
+test-swift: library
+	mkdir -p $(OUT)
+	$(SWIFTC) swift/binding_test/main.swift $(ROOT)/bindings/swift/full/FerroUI.swift -o $(OUT)/swift_binding_test
+	FERROUI_LIBRARY=$(LIBRARY_FILE) $(OUT)/swift_binding_test
+
+run-zig: library
+	cd zig/hello_world && $(ZIG) build run -Dlib=$(LIBDIR)
+
+test-zig: library
+	cd zig/binding_test && $(ZIG) build run -Dlib=$(LIBDIR)
 
 bench-cpp: CXXFLAGS = -std=c++17 -O2
 bench-cpp: $(OUT)/call_overhead_cpp

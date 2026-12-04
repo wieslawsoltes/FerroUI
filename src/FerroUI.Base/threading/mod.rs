@@ -24,6 +24,7 @@ mod dispatcher_unhandled_exception_filter_event_args;
 mod ferro_synchronization_context;
 mod i_dispatcher;
 mod i_dispatcher_impl;
+mod hosted_dispatcher_impl;
 
 pub use ferroui_system::task::Canceled;
 // The handle of a task of the dispatcher (`Dispatcher::spawn_local`, `spawn`, `start_local`) and how
@@ -58,8 +59,9 @@ pub use dispatcher_unhandled_exception_filter_event_args::DispatcherUnhandledExc
 pub use i_dispatcher::IDispatcher;
 pub use i_dispatcher_impl::{
     DispatcherImplEvent, IControlledDispatcherImpl, IDispatcherImpl, IDispatcherImplWithExplicitBackgroundProcessing,
-    IDispatcherImplWithPendingInput, IDispatcherSignal, IPlatformThreadingSignal,
+    IDispatcherImplWithPendingInput, IDispatcherSignal, IHostPumpedDispatcherImpl, IPlatformThreadingSignal,
 };
+pub use hosted_dispatcher_impl::{HostWakeFn, HostedDispatcherImpl};
 
 #[cfg(test)]
 mod dispatcher_priority_queue_tests;
