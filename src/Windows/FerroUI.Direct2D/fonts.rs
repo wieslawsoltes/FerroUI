@@ -252,6 +252,7 @@ impl IPlatformTypeface for Typeface {
             simulations: self.simulations,
             data: self.data.clone(),
         }))
+    }
     fn as_simulator(&self) -> Option<&dyn IPlatformTypefaceSimulator> {
         Some(self)
     }
