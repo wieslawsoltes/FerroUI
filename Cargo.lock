@@ -30,6 +30,21 @@ dependencies = [
 ]
 
 [[package]]
+name = "alloc-no-stdlib"
+version = "2.0.4"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "cc7bb162ec39d46ab1ca8c77bf72e890535becd1751bb45f64c597edb4c8c6b3"
+
+[[package]]
+name = "alloc-stdlib"
+version = "0.2.4"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "0e76a019e91224d279006ff972f1e984179a6e9feb050adba6ce8274aef23195"
+dependencies = [
+ "alloc-no-stdlib",
+]
+
+[[package]]
 name = "allocator-api2"
 version = "0.2.21"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -63,7 +78,7 @@ checksum = "940b3a0ca603d1eade50a4846a2afffd5ef57a9feac2c0e2ec2e14f9ead76000"
 
 [[package]]
 name = "app-without-lifetime"
-version = "0.6.0-preview.1"
+version = "0.7.0-preview.1"
 dependencies = [
  "ferroui-base",
  "ferroui-controls",
@@ -128,7 +143,7 @@ checksum = "72b3254f16251a8381aa12e40e3c4d2f0199f8c6508fbecb9d91f575e0fbb8c6"
 
 [[package]]
 name = "behaviors-gallery"
-version = "0.6.0-preview.1"
+version = "0.7.0-preview.1"
 dependencies = [
  "ferroui-base",
  "ferroui-controls",
@@ -178,7 +193,7 @@ dependencies = [
 
 [[package]]
 name = "binding-demo"
-version = "0.6.0-preview.1"
+version = "0.7.0-preview.1"
 dependencies = [
  "ferroui-base",
  "ferroui-controls",
@@ -259,6 +274,16 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "cdeb9d870516001442e364c5220d3574d2da8dc765554b4a617230d33fa58ef5"
 dependencies = [
  "objc2",
+]
+
+[[package]]
+name = "brotli-decompressor"
+version = "5.0.3"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "3a32acac15fe1967bc3986b2a6347dffc965602354ea6f450ad07e8bfd253583"
+dependencies = [
+ "alloc-no-stdlib",
+ "alloc-stdlib",
 ]
 
 [[package]]
@@ -362,7 +387,7 @@ checksum = "f079e83a288787bcd14a6aea84cee5c87a67c5a3e660c30f557a3d24761b3527"
 
 [[package]]
 name = "charts-demo"
-version = "0.6.0-preview.1"
+version = "0.7.0-preview.1"
 dependencies = [
  "ferroui-base",
  "ferroui-build",
@@ -445,9 +470,10 @@ checksum = "a6ef517f0926dd24a1582492c791b6a4818a4d94e789a334894aa15b0d12f55c"
 
 [[package]]
 name = "control-catalog"
-version = "0.6.0-preview.1"
+version = "0.7.0-preview.1"
 dependencies = [
  "custom-effects",
+ "editor-demo",
  "ferroboard-controls",
  "ferroboard-core",
  "ferroboard-core-ferro",
@@ -460,6 +486,7 @@ dependencies = [
  "ferroui-controls-repeater",
  "ferroui-controls-treedatagrid",
  "ferroui-dialogs",
+ "ferroui-edit",
  "ferroui-harfbuzz",
  "ferroui-hot-reload",
  "ferroui-livecharts",
@@ -488,11 +515,12 @@ dependencies = [
  "treedatagrid-demo",
  "unicode-normalization",
  "url",
+ "wasm-bindgen-futures",
 ]
 
 [[package]]
 name = "control-catalog-android"
-version = "0.6.0-preview.1"
+version = "0.7.0-preview.1"
 dependencies = [
  "control-catalog",
  "ferroui-android",
@@ -504,11 +532,12 @@ dependencies = [
  "ferroui-media-camera-android",
  "ferroui-media-video",
  "ferroui-media-video-android",
+ "ferroui-skia",
 ]
 
 [[package]]
 name = "control-catalog-browser"
-version = "0.6.0-preview.1"
+version = "0.7.0-preview.1"
 dependencies = [
  "control-catalog",
  "ferroui-base",
@@ -520,15 +549,18 @@ dependencies = [
  "ferroui-media-camera",
  "ferroui-media-camera-browser",
  "ferroui-media-video-browser",
+ "ferroui-render3d",
+ "ferroui-skia",
  "wasm-bindgen",
 ]
 
 [[package]]
 name = "control-catalog-desktop"
-version = "0.6.0-preview.1"
+version = "0.7.0-preview.1"
 dependencies = [
  "control-catalog",
  "ferroui-base",
+ "ferroui-build",
  "ferroui-controls",
  "ferroui-desktop",
  "ferroui-devtools",
@@ -554,6 +586,7 @@ dependencies = [
  "ferroui-media-video-windows",
  "ferroui-media-windows",
  "ferroui-native",
+ "ferroui-progpu",
  "ferroui-quartz",
  "ferroui-skia",
  "ferroui-vello",
@@ -564,13 +597,15 @@ dependencies = [
 
 [[package]]
 name = "control-catalog-ios"
-version = "0.6.0-preview.1"
+version = "0.7.0-preview.1"
 dependencies = [
  "control-catalog",
  "ferroui-base",
+ "ferroui-build",
  "ferroui-controls",
  "ferroui-ios",
  "ferroui-quartz",
+ "ferroui-skia",
  "objc2",
  "objc2-core-foundation",
  "objc2-foundation",
@@ -579,7 +614,7 @@ dependencies = [
 
 [[package]]
 name = "control-gallery-winui"
-version = "0.6.0-preview.1"
+version = "0.7.0-preview.1"
 dependencies = [
  "control-catalog",
  "ferroui-base",
@@ -594,7 +629,7 @@ dependencies = [
 
 [[package]]
 name = "control-samples"
-version = "0.6.0-preview.1"
+version = "0.7.0-preview.1"
 dependencies = [
  "ferroui-base",
  "ferroui-build",
@@ -630,6 +665,16 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "77745e017f5edba1a9c1d854f6f3a52dac8a12dd5af5d2f54aecf61e43d80d30"
 dependencies = [
  "libm",
+]
+
+[[package]]
+name = "corvus-regex-ecma262"
+version = "0.2.7"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "be72de82781404398482a431a88c1d03b82d474a5fad3003cac18f5893fc71ee"
+dependencies = [
+ "aho-corasick",
+ "memchr",
 ]
 
 [[package]]
@@ -741,7 +786,7 @@ dependencies = [
 
 [[package]]
 name = "custom-effects"
-version = "0.6.0-preview.1"
+version = "0.7.0-preview.1"
 dependencies = [
  "ferroui-base",
  "ferroui-build",
@@ -829,7 +874,7 @@ dependencies = [
 
 [[package]]
 name = "designer-studio"
-version = "0.6.0-preview.1"
+version = "0.7.0-preview.1"
 dependencies = [
  "ferroui-base",
  "ferroui-controls",
@@ -908,6 +953,45 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "75b325c5dbd37f80359721ad39aca5a29fb04c89279657cffdda8736d0c0b9d2"
 
 [[package]]
+name = "editor-demo"
+version = "0.7.0-preview.1"
+dependencies = [
+ "ferroui-base",
+ "ferroui-build",
+ "ferroui-controls",
+ "ferroui-desktop",
+ "ferroui-edit",
+ "ferroui-harfbuzz",
+ "ferroui-headless",
+ "ferroui-markup-xaml",
+ "ferroui-markup-xaml-loader",
+ "ferroui-skia",
+ "ferroui-system",
+ "ferroui-textmate",
+ "ferroui-themes-fluent",
+ "ferroui-wayland",
+ "ferroui-win32",
+ "sample-support",
+ "windows-sys 0.61.2",
+]
+
+[[package]]
+name = "editor-demo-browser"
+version = "0.7.0-preview.1"
+dependencies = [
+ "editor-demo",
+ "ferroui-base",
+ "ferroui-browser",
+ "ferroui-controls",
+ "ferroui-edit",
+ "ferroui-fonts-inter",
+ "ferroui-themes-fluent",
+ "serde_json",
+ "wasm-bindgen",
+ "wasm-bindgen-futures",
+]
+
+[[package]]
 name = "either"
 version = "1.18.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -965,6 +1049,17 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "f1a05365e3b1c6d1650318537c7460c6923f1abdd272ad6842baa2b509957a06"
 dependencies = [
  "num-traits",
+]
+
+[[package]]
+name = "fancy-regex"
+version = "0.19.2"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "d301f5bf187b3c295fce6468d3875037a0bccc5f6b151c63cac2f85babf21912"
+dependencies = [
+ "bit-set 0.8.0",
+ "regex-automata",
+ "regex-syntax",
 ]
 
 [[package]]
@@ -1035,7 +1130,7 @@ dependencies = [
 
 [[package]]
 name = "ferrodock-controls-deferred-content-control"
-version = "0.6.0-preview.1"
+version = "0.7.0-preview.1"
 dependencies = [
  "ferroui-base",
  "ferroui-build-scan",
@@ -1046,7 +1141,7 @@ dependencies = [
 
 [[package]]
 name = "ferrodock-controls-proportional-stack-panel"
-version = "0.6.0-preview.1"
+version = "0.7.0-preview.1"
 dependencies = [
  "ferrodock-model",
  "ferrodock-model-reactiveui",
@@ -1059,7 +1154,7 @@ dependencies = [
 
 [[package]]
 name = "ferrodock-controls-recycling"
-version = "0.6.0-preview.1"
+version = "0.7.0-preview.1"
 dependencies = [
  "ferrodock-controls-recycling-model",
  "ferrodock-controls-recycling-model-ferro",
@@ -1073,11 +1168,11 @@ dependencies = [
 
 [[package]]
 name = "ferrodock-controls-recycling-model"
-version = "0.6.0-preview.1"
+version = "0.7.0-preview.1"
 
 [[package]]
 name = "ferrodock-controls-recycling-model-ferro"
-version = "0.6.0-preview.1"
+version = "0.7.0-preview.1"
 dependencies = [
  "ferrodock-controls-recycling-model",
  "ferrodock-runtime",
@@ -1087,7 +1182,7 @@ dependencies = [
 
 [[package]]
 name = "ferrodock-ferro"
-version = "0.6.0-preview.1"
+version = "0.7.0-preview.1"
 dependencies = [
  "bitflags 2.13.2",
  "ferrodock-controls-deferred-content-control",
@@ -1115,7 +1210,7 @@ dependencies = [
 
 [[package]]
 name = "ferrodock-ferro-diagnostics"
-version = "0.6.0-preview.1"
+version = "0.7.0-preview.1"
 dependencies = [
  "ferrodock-ferro",
  "ferrodock-ferro-themes-fluent",
@@ -1137,7 +1232,7 @@ dependencies = [
 
 [[package]]
 name = "ferrodock-ferro-themes-browser"
-version = "0.6.0-preview.1"
+version = "0.7.0-preview.1"
 dependencies = [
  "ferrodock-controls-deferred-content-control",
  "ferrodock-controls-proportional-stack-panel",
@@ -1157,7 +1252,7 @@ dependencies = [
 
 [[package]]
 name = "ferrodock-ferro-themes-fluent"
-version = "0.6.0-preview.1"
+version = "0.7.0-preview.1"
 dependencies = [
  "ferrodock-controls-deferred-content-control",
  "ferrodock-controls-proportional-stack-panel",
@@ -1165,18 +1260,21 @@ dependencies = [
  "ferrodock-ferro",
  "ferrodock-model",
  "ferrodock-model-ferro",
+ "ferrodock-model-reactiveui",
+ "ferrodock-model-reactiveui-ferro",
  "ferrodock-settings",
  "ferroui-base",
  "ferroui-build",
  "ferroui-controls",
  "ferroui-headless",
  "ferroui-markup-xaml",
+ "ferroui-themes-fluent",
  "url",
 ]
 
 [[package]]
 name = "ferrodock-ferro-themes-simple"
-version = "0.6.0-preview.1"
+version = "0.7.0-preview.1"
 dependencies = [
  "ferrodock-controls-deferred-content-control",
  "ferrodock-controls-proportional-stack-panel",
@@ -1196,7 +1294,7 @@ dependencies = [
 
 [[package]]
 name = "ferrodock-markup-extension"
-version = "0.6.0-preview.1"
+version = "0.7.0-preview.1"
 dependencies = [
  "ferroui-base",
  "ferroui-build-scan",
@@ -1205,7 +1303,7 @@ dependencies = [
 
 [[package]]
 name = "ferrodock-markup-tests"
-version = "0.6.0-preview.1"
+version = "0.7.0-preview.1"
 dependencies = [
  "ferrodock-controls-deferred-content-control",
  "ferrodock-controls-proportional-stack-panel",
@@ -1245,7 +1343,7 @@ dependencies = [
 
 [[package]]
 name = "ferrodock-model"
-version = "0.6.0-preview.1"
+version = "0.7.0-preview.1"
 dependencies = [
  "bitflags 2.13.2",
  "ferrodock-controls-recycling-model",
@@ -1257,7 +1355,7 @@ dependencies = [
 
 [[package]]
 name = "ferrodock-model-ferro"
-version = "0.6.0-preview.1"
+version = "0.7.0-preview.1"
 dependencies = [
  "ferrodock-controls-recycling-model-ferro",
  "ferrodock-model",
@@ -1272,7 +1370,7 @@ dependencies = [
 
 [[package]]
 name = "ferrodock-model-reactiveui"
-version = "0.6.0-preview.1"
+version = "0.7.0-preview.1"
 dependencies = [
  "ferrodock-controls-recycling-model",
  "ferrodock-model",
@@ -1283,7 +1381,7 @@ dependencies = [
 
 [[package]]
 name = "ferrodock-model-reactiveui-ferro"
-version = "0.6.0-preview.1"
+version = "0.7.0-preview.1"
 dependencies = [
  "ferrodock-controls-recycling",
  "ferrodock-model",
@@ -1297,7 +1395,7 @@ dependencies = [
 
 [[package]]
 name = "ferrodock-model-reactiveui-services"
-version = "0.6.0-preview.1"
+version = "0.7.0-preview.1"
 dependencies = [
  "ferrodock-model",
  "ferrodock-model-reactiveui",
@@ -1309,7 +1407,7 @@ dependencies = [
 
 [[package]]
 name = "ferrodock-model-reactiveui-services-ferro"
-version = "0.6.0-preview.1"
+version = "0.7.0-preview.1"
 dependencies = [
  "ferrodock-model-reactiveui-services",
  "ferroui-base",
@@ -1325,7 +1423,7 @@ dependencies = [
 
 [[package]]
 name = "ferrodock-reactiveui-sample"
-version = "0.6.0-preview.1"
+version = "0.7.0-preview.1"
 dependencies = [
  "ferrodock-controls-recycling",
  "ferrodock-ferro",
@@ -1355,14 +1453,14 @@ dependencies = [
 
 [[package]]
 name = "ferrodock-runtime"
-version = "0.6.0-preview.1"
+version = "0.7.0-preview.1"
 dependencies = [
  "ferroui-base",
 ]
 
 [[package]]
 name = "ferrodock-serializer-generated-tests"
-version = "0.6.0-preview.1"
+version = "0.7.0-preview.1"
 dependencies = [
  "ferrodock-model",
  "ferrodock-model-reactiveui",
@@ -1375,7 +1473,7 @@ dependencies = [
 
 [[package]]
 name = "ferrodock-serializer-system-text-json"
-version = "0.6.0-preview.1"
+version = "0.7.0-preview.1"
 dependencies = [
  "ferrodock-model",
  "ferrodock-model-reactiveui",
@@ -1387,14 +1485,14 @@ dependencies = [
 
 [[package]]
 name = "ferrodock-serializer-system-text-json-generators"
-version = "0.6.0-preview.1"
+version = "0.7.0-preview.1"
 dependencies = [
  "serde_json",
 ]
 
 [[package]]
 name = "ferrodock-serializer-system-text-json-generators-rust"
-version = "0.6.0-preview.1"
+version = "0.7.0-preview.1"
 dependencies = [
  "ferrodock-serializer-system-text-json-generators",
  "ferroui-build-scan",
@@ -1406,7 +1504,7 @@ dependencies = [
 
 [[package]]
 name = "ferrodock-serializer-system-text-json-reactiveui"
-version = "0.6.0-preview.1"
+version = "0.7.0-preview.1"
 dependencies = [
  "ferrodock-model",
  "ferrodock-model-reactiveui",
@@ -1416,7 +1514,7 @@ dependencies = [
 
 [[package]]
 name = "ferrodock-settings"
-version = "0.6.0-preview.1"
+version = "0.7.0-preview.1"
 dependencies = [
  "ferrodock-model",
  "ferrodock-model-ferro",
@@ -1429,7 +1527,7 @@ dependencies = [
 
 [[package]]
 name = "ferrodock-settings-markup-tests"
-version = "0.6.0-preview.1"
+version = "0.7.0-preview.1"
 dependencies = [
  "ferrodock-model",
  "ferrodock-model-ferro",
@@ -1443,7 +1541,7 @@ dependencies = [
 
 [[package]]
 name = "ferroui"
-version = "0.6.0-preview.1"
+version = "0.7.0-preview.1"
 dependencies = [
  "ferroui-base",
  "ferroui-browser",
@@ -1494,7 +1592,7 @@ dependencies = [
 
 [[package]]
 name = "ferroui-android"
-version = "0.6.0-preview.1"
+version = "0.7.0-preview.1"
 dependencies = [
  "ferroui-base",
  "ferroui-controls",
@@ -1511,7 +1609,7 @@ dependencies = [
 
 [[package]]
 name = "ferroui-base"
-version = "0.6.0-preview.1"
+version = "0.7.0-preview.1"
 dependencies = [
  "bitflags 2.13.2",
  "ferroui-build-scan",
@@ -1521,6 +1619,7 @@ dependencies = [
  "libc",
  "rust_decimal",
  "rustc-hash 2.1.3",
+ "serde_json",
  "smallvec",
  "time",
  "url",
@@ -1528,7 +1627,7 @@ dependencies = [
 
 [[package]]
 name = "ferroui-benchmarks"
-version = "0.6.0-preview.1"
+version = "0.7.0-preview.1"
 dependencies = [
  "ferroui-base",
  "ferroui-controls",
@@ -1539,19 +1638,21 @@ dependencies = [
  "ferroui-skia",
  "ferroui-themes-fluent",
  "ferroui-themes-simple",
+ "ferroui-themes-winui",
  "ferroui-view",
  "skia-safe",
 ]
 
 [[package]]
 name = "ferroui-browser"
-version = "0.6.0-preview.1"
+version = "0.7.0-preview.1"
 dependencies = [
  "ferroui-base",
  "ferroui-controls",
  "ferroui-fonts-inter",
  "ferroui-harfbuzz",
  "ferroui-opengl",
+ "ferroui-progpu",
  "ferroui-skia",
  "ferroui-themes-fluent",
  "ferroui-vello",
@@ -1560,8 +1661,15 @@ dependencies = [
 ]
 
 [[package]]
+name = "ferroui-browser-brotli"
+version = "0.7.0-preview.1"
+dependencies = [
+ "brotli-decompressor",
+]
+
+[[package]]
 name = "ferroui-build"
-version = "0.6.0-preview.1"
+version = "0.7.0-preview.1"
 dependencies = [
  "ferroui-base",
  "ferroui-build-scan",
@@ -1576,7 +1684,7 @@ dependencies = [
 
 [[package]]
 name = "ferroui-build-scan"
-version = "0.6.0-preview.1"
+version = "0.7.0-preview.1"
 dependencies = [
  "proc-macro2",
  "quote",
@@ -1585,21 +1693,25 @@ dependencies = [
 
 [[package]]
 name = "ferroui-capi"
-version = "0.6.0-preview.1"
+version = "0.7.0-preview.1"
 dependencies = [
  "cbindgen",
+ "ferroui-android",
  "ferroui-base",
  "ferroui-build",
  "ferroui-controls",
  "ferroui-desktop",
  "ferroui-markup-xaml",
+ "ferroui-markup-xaml-loader",
+ "ferroui-native",
  "ferroui-themes-fluent",
+ "ferroui-x11",
  "serde_json",
 ]
 
 [[package]]
 name = "ferroui-controls"
-version = "0.6.0-preview.1"
+version = "0.7.0-preview.1"
 dependencies = [
  "bitflags 2.13.2",
  "encoding_rs",
@@ -1615,7 +1727,7 @@ dependencies = [
 
 [[package]]
 name = "ferroui-controls-charts"
-version = "0.6.0-preview.1"
+version = "0.7.0-preview.1"
 dependencies = [
  "ferroui-base",
  "ferroui-build-scan",
@@ -1625,7 +1737,7 @@ dependencies = [
 
 [[package]]
 name = "ferroui-controls-color-picker"
-version = "0.6.0-preview.1"
+version = "0.7.0-preview.1"
 dependencies = [
  "ferroui-base",
  "ferroui-build",
@@ -1638,7 +1750,7 @@ dependencies = [
 
 [[package]]
 name = "ferroui-controls-default-namespace-tests"
-version = "0.6.0-preview.1"
+version = "0.7.0-preview.1"
 dependencies = [
  "ferroui-base",
  "ferroui-build",
@@ -1654,7 +1766,7 @@ dependencies = [
 
 [[package]]
 name = "ferroui-controls-flip-view"
-version = "0.6.0-preview.1"
+version = "0.7.0-preview.1"
 dependencies = [
  "ferroui-base",
  "ferroui-build",
@@ -1666,16 +1778,17 @@ dependencies = [
 
 [[package]]
 name = "ferroui-controls-icons"
-version = "0.6.0-preview.1"
+version = "0.7.0-preview.1"
 dependencies = [
  "ferroui-base",
  "ferroui-build-scan",
  "ferroui-controls",
+ "url",
 ]
 
 [[package]]
 name = "ferroui-controls-inking"
-version = "0.6.0-preview.1"
+version = "0.7.0-preview.1"
 dependencies = [
  "bitflags 2.13.2",
  "ferroui-base",
@@ -1692,7 +1805,7 @@ dependencies = [
 
 [[package]]
 name = "ferroui-controls-items-view"
-version = "0.6.0-preview.1"
+version = "0.7.0-preview.1"
 dependencies = [
  "ferroui-base",
  "ferroui-build",
@@ -1705,7 +1818,7 @@ dependencies = [
 
 [[package]]
 name = "ferroui-controls-itemsview-default-namespace-tests"
-version = "0.6.0-preview.1"
+version = "0.7.0-preview.1"
 dependencies = [
  "ferroui-base",
  "ferroui-build",
@@ -1717,7 +1830,7 @@ dependencies = [
 
 [[package]]
 name = "ferroui-controls-livecharts"
-version = "0.6.0-preview.1"
+version = "0.7.0-preview.1"
 dependencies = [
  "bitflags 2.13.2",
  "ferroui-base",
@@ -1729,7 +1842,7 @@ dependencies = [
 
 [[package]]
 name = "ferroui-controls-password-box"
-version = "0.6.0-preview.1"
+version = "0.7.0-preview.1"
 dependencies = [
  "ferroui-base",
  "ferroui-build-scan",
@@ -1738,7 +1851,7 @@ dependencies = [
 
 [[package]]
 name = "ferroui-controls-repeater"
-version = "0.6.0-preview.1"
+version = "0.7.0-preview.1"
 dependencies = [
  "bitflags 2.13.2",
  "ferroui-base",
@@ -1751,7 +1864,7 @@ dependencies = [
 
 [[package]]
 name = "ferroui-controls-split-menu"
-version = "0.6.0-preview.1"
+version = "0.7.0-preview.1"
 dependencies = [
  "ferroui-base",
  "ferroui-build-scan",
@@ -1760,7 +1873,7 @@ dependencies = [
 
 [[package]]
 name = "ferroui-controls-teaching-tip"
-version = "0.6.0-preview.1"
+version = "0.7.0-preview.1"
 dependencies = [
  "ferroui-base",
  "ferroui-build",
@@ -1772,7 +1885,7 @@ dependencies = [
 
 [[package]]
 name = "ferroui-controls-treedatagrid"
-version = "0.6.0-preview.1"
+version = "0.7.0-preview.1"
 dependencies = [
  "ferroui-base",
  "ferroui-build",
@@ -1786,7 +1899,7 @@ dependencies = [
 
 [[package]]
 name = "ferroui-dependency-injection"
-version = "0.6.0-preview.1"
+version = "0.7.0-preview.1"
 dependencies = [
  "ferroui-splat",
  "ferroui-system",
@@ -1794,7 +1907,7 @@ dependencies = [
 
 [[package]]
 name = "ferroui-dependency-injection-tests"
-version = "0.6.0-preview.1"
+version = "0.7.0-preview.1"
 dependencies = [
  "ferroui-dependency-injection",
  "ferroui-reactiveui",
@@ -1804,7 +1917,7 @@ dependencies = [
 
 [[package]]
 name = "ferroui-designer"
-version = "0.6.0-preview.1"
+version = "0.7.0-preview.1"
 dependencies = [
  "base64",
  "ferroui-base",
@@ -1838,7 +1951,7 @@ dependencies = [
 
 [[package]]
 name = "ferroui-designer-animation"
-version = "0.6.0-preview.1"
+version = "0.7.0-preview.1"
 dependencies = [
  "ferroui-designer-core",
  "roxmltree 0.20.0",
@@ -1849,17 +1962,17 @@ dependencies = [
 
 [[package]]
 name = "ferroui-designer-collaboration"
-version = "0.6.0-preview.1"
+version = "0.7.0-preview.1"
 dependencies = [
  "ferroui-designer-core",
  "serde",
  "serde_json",
- "sha2",
+ "sha2 0.11.1",
 ]
 
 [[package]]
 name = "ferroui-designer-collaboration-host"
-version = "0.6.0-preview.1"
+version = "0.7.0-preview.1"
 dependencies = [
  "ferroui-designer-collaboration",
  "ferroui-designer-core",
@@ -1867,14 +1980,14 @@ dependencies = [
  "getrandom 0.4.3",
  "serde",
  "serde_json",
- "sha2",
+ "sha2 0.11.1",
  "ureq",
  "url",
 ]
 
 [[package]]
 name = "ferroui-designer-core"
-version = "0.6.0-preview.1"
+version = "0.7.0-preview.1"
 dependencies = [
  "roxmltree 0.20.0",
  "serde",
@@ -1883,7 +1996,7 @@ dependencies = [
 
 [[package]]
 name = "ferroui-designer-language"
-version = "0.6.0-preview.1"
+version = "0.7.0-preview.1"
 dependencies = [
  "ferroui-designer-core",
  "ferroui-designer-project",
@@ -1893,7 +2006,7 @@ dependencies = [
 
 [[package]]
 name = "ferroui-designer-project"
-version = "0.6.0-preview.1"
+version = "0.7.0-preview.1"
 dependencies = [
  "ferroui-designer-core",
  "libc",
@@ -1903,7 +2016,7 @@ dependencies = [
 
 [[package]]
 name = "ferroui-designer-support"
-version = "0.6.0-preview.1"
+version = "0.7.0-preview.1"
 dependencies = [
  "ferroui-base",
  "ferroui-controls",
@@ -1919,7 +2032,7 @@ dependencies = [
 
 [[package]]
 name = "ferroui-designer-support-tests"
-version = "0.6.0-preview.1"
+version = "0.7.0-preview.1"
 dependencies = [
  "control-catalog",
  "ferroui-base",
@@ -1935,7 +2048,7 @@ dependencies = [
 
 [[package]]
 name = "ferroui-designer-tools"
-version = "0.6.0-preview.1"
+version = "0.7.0-preview.1"
 dependencies = [
  "ferroui-designer-core",
  "serde",
@@ -1943,7 +2056,7 @@ dependencies = [
 
 [[package]]
 name = "ferroui-desktop"
-version = "0.6.0-preview.1"
+version = "0.7.0-preview.1"
 dependencies = [
  "ferroui-base",
  "ferroui-controls",
@@ -1952,13 +2065,14 @@ dependencies = [
  "ferroui-native",
  "ferroui-quartz",
  "ferroui-skia",
+ "ferroui-vello",
  "ferroui-win32",
  "ferroui-x11",
 ]
 
 [[package]]
 name = "ferroui-devtools"
-version = "0.6.0-preview.1"
+version = "0.7.0-preview.1"
 dependencies = [
  "base64",
  "ferroui-base",
@@ -1972,7 +2086,7 @@ dependencies = [
 
 [[package]]
 name = "ferroui-diagnostics"
-version = "0.6.0-preview.1"
+version = "0.7.0-preview.1"
 dependencies = [
  "ferroui-base",
  "ferroui-build",
@@ -1988,7 +2102,7 @@ dependencies = [
 
 [[package]]
 name = "ferroui-dialogs"
-version = "0.6.0-preview.1"
+version = "0.7.0-preview.1"
 dependencies = [
  "ferroui-base",
  "ferroui-build",
@@ -2001,7 +2115,7 @@ dependencies = [
 
 [[package]]
 name = "ferroui-direct2d"
-version = "0.6.0-preview.1"
+version = "0.7.0-preview.1"
 dependencies = [
  "cc",
  "ferroui-base",
@@ -2014,7 +2128,7 @@ dependencies = [
 
 [[package]]
 name = "ferroui-dynamic-data"
-version = "0.6.0-preview.1"
+version = "0.7.0-preview.1"
 dependencies = [
  "ferroui-reactive",
  "ferroui-system",
@@ -2023,7 +2137,7 @@ dependencies = [
 
 [[package]]
 name = "ferroui-dynamic-data-tests"
-version = "0.6.0-preview.1"
+version = "0.7.0-preview.1"
 dependencies = [
  "ferroui-dynamic-data",
  "ferroui-reactive",
@@ -2033,8 +2147,39 @@ dependencies = [
 ]
 
 [[package]]
+name = "ferroui-edit"
+version = "0.7.0-preview.1"
+dependencies = [
+ "ferroui-base",
+ "ferroui-build-scan",
+ "ferroui-controls",
+ "ferroui-edit-core",
+ "ferroui-markup-xaml",
+ "ferroui-markup-xaml-loader",
+ "ferroui-native",
+ "ferroui-textmate",
+ "tokio",
+ "url",
+]
+
+[[package]]
+name = "ferroui-edit-core"
+version = "0.7.0-preview.1"
+dependencies = [
+ "corvus-regex-ecma262",
+ "fancy-regex",
+ "ferroui-system",
+ "icu_casemap",
+ "icu_normalizer",
+ "quick-xml",
+ "regex",
+ "roxmltree 0.20.0",
+ "unicode-segmentation",
+]
+
+[[package]]
 name = "ferroui-fonts-inter"
-version = "0.6.0-preview.1"
+version = "0.7.0-preview.1"
 dependencies = [
  "ferroui-base",
  "ferroui-controls",
@@ -2043,22 +2188,54 @@ dependencies = [
 ]
 
 [[package]]
+name = "ferroui-fonts-web"
+version = "0.7.0-preview.1"
+dependencies = [
+ "brotli-decompressor",
+ "ferroui-base",
+ "ferroui-build-scan",
+ "ferroui-controls",
+ "ferroui-fonts-web-core",
+ "ferroui-harfbuzz",
+ "ferroui-markup-xaml",
+ "ferroui-markup-xaml-loader",
+ "ferroui-vello",
+ "harfbuzz-sys",
+ "js-sys",
+ "ureq",
+ "url",
+ "wasm-bindgen",
+]
+
+[[package]]
+name = "ferroui-fonts-web-core"
+version = "0.7.0-preview.1"
+dependencies = [
+ "flate2",
+ "read-fonts",
+]
+
+[[package]]
 name = "ferroui-frame-benchmarks"
-version = "0.6.0-preview.1"
+version = "0.7.0-preview.1"
 dependencies = [
  "ferroui-base",
  "ferroui-controls",
  "ferroui-desktop",
  "ferroui-harfbuzz",
+ "ferroui-metal",
  "ferroui-native",
+ "ferroui-progpu",
  "ferroui-skia",
  "ferroui-themes-fluent",
+ "ferroui-win32",
+ "ferroui-x11",
  "url",
 ]
 
 [[package]]
 name = "ferroui-frame-benchmarks-android"
-version = "0.6.0-preview.1"
+version = "0.7.0-preview.1"
 dependencies = [
  "ferroui-android",
  "ferroui-base",
@@ -2068,7 +2245,7 @@ dependencies = [
 
 [[package]]
 name = "ferroui-frame-benchmarks-ios"
-version = "0.6.0-preview.1"
+version = "0.7.0-preview.1"
 dependencies = [
  "ferroui-base",
  "ferroui-controls",
@@ -2078,7 +2255,7 @@ dependencies = [
 
 [[package]]
 name = "ferroui-freedesktop"
-version = "0.6.0-preview.1"
+version = "0.7.0-preview.1"
 dependencies = [
  "bitflags 2.13.2",
  "ferroui-base",
@@ -2092,7 +2269,7 @@ dependencies = [
 
 [[package]]
 name = "ferroui-harfbuzz"
-version = "0.6.0-preview.1"
+version = "0.7.0-preview.1"
 dependencies = [
  "ferroui-base",
  "ferroui-controls",
@@ -2101,7 +2278,7 @@ dependencies = [
 
 [[package]]
 name = "ferroui-headless"
-version = "0.6.0-preview.1"
+version = "0.7.0-preview.1"
 dependencies = [
  "ferroui-base",
  "ferroui-controls",
@@ -2113,7 +2290,7 @@ dependencies = [
 
 [[package]]
 name = "ferroui-headless-vnc"
-version = "0.6.0-preview.1"
+version = "0.7.0-preview.1"
 dependencies = [
  "bitflags 2.13.2",
  "des",
@@ -2130,7 +2307,7 @@ dependencies = [
 
 [[package]]
 name = "ferroui-hot-patch"
-version = "0.6.0-preview.1"
+version = "0.7.0-preview.1"
 dependencies = [
  "ferroui-system",
  "quote",
@@ -2143,7 +2320,7 @@ dependencies = [
 
 [[package]]
 name = "ferroui-hot-reload"
-version = "0.6.0-preview.1"
+version = "0.7.0-preview.1"
 dependencies = [
  "ferroui-base",
  "ferroui-controls",
@@ -2156,11 +2333,11 @@ dependencies = [
 
 [[package]]
 name = "ferroui-ident-macros"
-version = "0.6.0-preview.1"
+version = "0.7.0-preview.1"
 
 [[package]]
 name = "ferroui-inspect"
-version = "0.6.0-preview.1"
+version = "0.7.0-preview.1"
 dependencies = [
  "base64",
  "ferroui-base",
@@ -2174,7 +2351,7 @@ dependencies = [
 
 [[package]]
 name = "ferroui-integration-tests-appium"
-version = "0.6.0-preview.1"
+version = "0.7.0-preview.1"
 dependencies = [
  "ferroui-base",
  "ferroui-controls",
@@ -2184,7 +2361,7 @@ dependencies = [
 
 [[package]]
 name = "ferroui-integration-tests-win32"
-version = "0.6.0-preview.1"
+version = "0.7.0-preview.1"
 dependencies = [
  "ferroui-base",
  "ferroui-controls",
@@ -2196,7 +2373,7 @@ dependencies = [
 
 [[package]]
 name = "ferroui-ios"
-version = "0.6.0-preview.1"
+version = "0.7.0-preview.1"
 dependencies = [
  "bitflags 2.13.2",
  "block2",
@@ -2223,7 +2400,7 @@ dependencies = [
 
 [[package]]
 name = "ferroui-leak-tests"
-version = "0.6.0-preview.1"
+version = "0.7.0-preview.1"
 dependencies = [
  "ferroui-base",
  "ferroui-controls",
@@ -2233,7 +2410,7 @@ dependencies = [
 
 [[package]]
 name = "ferroui-linuxframebuffer"
-version = "0.6.0-preview.1"
+version = "0.7.0-preview.1"
 dependencies = [
  "ferroui-base",
  "ferroui-controls",
@@ -2246,7 +2423,7 @@ dependencies = [
 
 [[package]]
 name = "ferroui-livecharts"
-version = "0.6.0-preview.1"
+version = "0.7.0-preview.1"
 dependencies = [
  "ferroui-base",
  "ferroui-build-scan",
@@ -2255,7 +2432,7 @@ dependencies = [
 
 [[package]]
 name = "ferroui-markup"
-version = "0.6.0-preview.1"
+version = "0.7.0-preview.1"
 dependencies = [
  "ferroui-base",
  "ferroui-controls",
@@ -2264,7 +2441,7 @@ dependencies = [
 
 [[package]]
 name = "ferroui-markup-xaml"
-version = "0.6.0-preview.1"
+version = "0.7.0-preview.1"
 dependencies = [
  "ferroui-base",
  "ferroui-build-scan",
@@ -2275,7 +2452,7 @@ dependencies = [
 
 [[package]]
 name = "ferroui-markup-xaml-loader"
-version = "0.6.0-preview.1"
+version = "0.7.0-preview.1"
 dependencies = [
  "ferroui-base",
  "ferroui-build-scan",
@@ -2290,7 +2467,7 @@ dependencies = [
 
 [[package]]
 name = "ferroui-markup-xaml-tests"
-version = "0.6.0-preview.1"
+version = "0.7.0-preview.1"
 dependencies = [
  "ferroui-base",
  "ferroui-build",
@@ -2306,7 +2483,7 @@ dependencies = [
 
 [[package]]
 name = "ferroui-markup-xaml-winui"
-version = "0.6.0-preview.1"
+version = "0.7.0-preview.1"
 dependencies = [
  "ferroui-base",
  "ferroui-build-scan",
@@ -2319,7 +2496,7 @@ dependencies = [
 
 [[package]]
 name = "ferroui-mcp"
-version = "0.6.0-preview.1"
+version = "0.7.0-preview.1"
 dependencies = [
  "ferroui-base",
  "ferroui-controls",
@@ -2331,7 +2508,7 @@ dependencies = [
 
 [[package]]
 name = "ferroui-media"
-version = "0.6.0-preview.1"
+version = "0.7.0-preview.1"
 dependencies = [
  "ferroui-base",
  "ferroui-build-scan",
@@ -2339,7 +2516,7 @@ dependencies = [
 
 [[package]]
 name = "ferroui-media-android"
-version = "0.6.0-preview.1"
+version = "0.7.0-preview.1"
 dependencies = [
  "ferroui-android",
  "ferroui-base",
@@ -2350,7 +2527,7 @@ dependencies = [
 
 [[package]]
 name = "ferroui-media-apple"
-version = "0.6.0-preview.1"
+version = "0.7.0-preview.1"
 dependencies = [
  "cc",
  "ferroui-base",
@@ -2362,7 +2539,7 @@ dependencies = [
 
 [[package]]
 name = "ferroui-media-browser"
-version = "0.6.0-preview.1"
+version = "0.7.0-preview.1"
 dependencies = [
  "ferroui-base",
  "ferroui-browser",
@@ -2376,14 +2553,14 @@ dependencies = [
 
 [[package]]
 name = "ferroui-media-camera"
-version = "0.6.0-preview.1"
+version = "0.7.0-preview.1"
 dependencies = [
  "ferroui-media",
 ]
 
 [[package]]
 name = "ferroui-media-camera-android"
-version = "0.6.0-preview.1"
+version = "0.7.0-preview.1"
 dependencies = [
  "ferroui-android",
  "ferroui-media",
@@ -2394,7 +2571,7 @@ dependencies = [
 
 [[package]]
 name = "ferroui-media-camera-apple"
-version = "0.6.0-preview.1"
+version = "0.7.0-preview.1"
 dependencies = [
  "cc",
  "ferroui-media",
@@ -2405,7 +2582,7 @@ dependencies = [
 
 [[package]]
 name = "ferroui-media-camera-browser"
-version = "0.6.0-preview.1"
+version = "0.7.0-preview.1"
 dependencies = [
  "ferroui-browser",
  "ferroui-media",
@@ -2417,7 +2594,7 @@ dependencies = [
 
 [[package]]
 name = "ferroui-media-camera-controls"
-version = "0.6.0-preview.1"
+version = "0.7.0-preview.1"
 dependencies = [
  "ferroui-base",
  "ferroui-build-scan",
@@ -2430,7 +2607,7 @@ dependencies = [
 
 [[package]]
 name = "ferroui-media-camera-linux"
-version = "0.6.0-preview.1"
+version = "0.7.0-preview.1"
 dependencies = [
  "cc",
  "ferroui-media",
@@ -2443,7 +2620,7 @@ dependencies = [
 
 [[package]]
 name = "ferroui-media-camera-windows"
-version = "0.6.0-preview.1"
+version = "0.7.0-preview.1"
 dependencies = [
  "ferroui-media",
  "ferroui-media-camera",
@@ -2455,7 +2632,7 @@ dependencies = [
 
 [[package]]
 name = "ferroui-media-controls"
-version = "0.6.0-preview.1"
+version = "0.7.0-preview.1"
 dependencies = [
  "ferroui-base",
  "ferroui-build-scan",
@@ -2465,11 +2642,12 @@ dependencies = [
 
 [[package]]
 name = "ferroui-media-linux"
-version = "0.6.0-preview.1"
+version = "0.7.0-preview.1"
 dependencies = [
  "cc",
  "ferroui-base",
  "ferroui-media",
+ "ferroui-media-controls",
  "ferroui-media-opengl",
  "ferroui-opengl",
  "pkg-config",
@@ -2477,7 +2655,7 @@ dependencies = [
 
 [[package]]
 name = "ferroui-media-metal"
-version = "0.6.0-preview.1"
+version = "0.7.0-preview.1"
 dependencies = [
  "cc",
  "ferroui-base",
@@ -2488,7 +2666,7 @@ dependencies = [
 
 [[package]]
 name = "ferroui-media-opengl"
-version = "0.6.0-preview.1"
+version = "0.7.0-preview.1"
 dependencies = [
  "ferroui-base",
  "ferroui-media",
@@ -2498,7 +2676,7 @@ dependencies = [
 
 [[package]]
 name = "ferroui-media-qr"
-version = "0.6.0-preview.1"
+version = "0.7.0-preview.1"
 dependencies = [
  "ferroui-media",
  "rxing",
@@ -2506,7 +2684,7 @@ dependencies = [
 
 [[package]]
 name = "ferroui-media-qr-android"
-version = "0.6.0-preview.1"
+version = "0.7.0-preview.1"
 dependencies = [
  "base64",
  "ferroui-android",
@@ -2519,7 +2697,7 @@ dependencies = [
 
 [[package]]
 name = "ferroui-media-qr-apple"
-version = "0.6.0-preview.1"
+version = "0.7.0-preview.1"
 dependencies = [
  "cc",
  "ferroui-media",
@@ -2531,14 +2709,14 @@ dependencies = [
 
 [[package]]
 name = "ferroui-media-video"
-version = "0.6.0-preview.1"
+version = "0.7.0-preview.1"
 dependencies = [
  "ferroui-media",
 ]
 
 [[package]]
 name = "ferroui-media-video-android"
-version = "0.6.0-preview.1"
+version = "0.7.0-preview.1"
 dependencies = [
  "ferroui-android",
  "ferroui-media",
@@ -2549,7 +2727,7 @@ dependencies = [
 
 [[package]]
 name = "ferroui-media-video-apple"
-version = "0.6.0-preview.1"
+version = "0.7.0-preview.1"
 dependencies = [
  "cc",
  "ferroui-media",
@@ -2559,7 +2737,7 @@ dependencies = [
 
 [[package]]
 name = "ferroui-media-video-browser"
-version = "0.6.0-preview.1"
+version = "0.7.0-preview.1"
 dependencies = [
  "ferroui-browser",
  "ferroui-media-browser",
@@ -2569,7 +2747,7 @@ dependencies = [
 
 [[package]]
 name = "ferroui-media-video-controls"
-version = "0.6.0-preview.1"
+version = "0.7.0-preview.1"
 dependencies = [
  "ferroui-base",
  "ferroui-build-scan",
@@ -2580,7 +2758,7 @@ dependencies = [
 
 [[package]]
 name = "ferroui-media-video-linux"
-version = "0.6.0-preview.1"
+version = "0.7.0-preview.1"
 dependencies = [
  "ferroui-media",
  "ferroui-media-linux",
@@ -2590,7 +2768,7 @@ dependencies = [
 
 [[package]]
 name = "ferroui-media-video-windows"
-version = "0.6.0-preview.1"
+version = "0.7.0-preview.1"
 dependencies = [
  "ferroui-media",
  "ferroui-media-opengl",
@@ -2600,12 +2778,13 @@ dependencies = [
 
 [[package]]
 name = "ferroui-media-windows"
-version = "0.6.0-preview.1"
+version = "0.7.0-preview.1"
 dependencies = [
  "cc",
  "ferroui-base",
  "ferroui-direct2d",
  "ferroui-media",
+ "ferroui-media-controls",
  "ferroui-media-opengl",
  "ferroui-opengl",
  "ferroui-win32",
@@ -2613,7 +2792,7 @@ dependencies = [
 
 [[package]]
 name = "ferroui-media3d"
-version = "0.6.0-preview.1"
+version = "0.7.0-preview.1"
 dependencies = [
  "ferroui-base",
  "ferroui-build-scan",
@@ -2624,7 +2803,7 @@ dependencies = [
 
 [[package]]
 name = "ferroui-metal"
-version = "0.6.0-preview.1"
+version = "0.7.0-preview.1"
 dependencies = [
  "ferroui-base",
  "ferroui-render3d",
@@ -2635,14 +2814,14 @@ dependencies = [
 
 [[package]]
 name = "ferroui-microcom"
-version = "0.6.0-preview.1"
+version = "0.7.0-preview.1"
 dependencies = [
  "uuid",
 ]
 
 [[package]]
 name = "ferroui-native"
-version = "0.6.0-preview.1"
+version = "0.7.0-preview.1"
 dependencies = [
  "cc",
  "ferroui-base",
@@ -2658,7 +2837,7 @@ dependencies = [
 
 [[package]]
 name = "ferroui-opengl"
-version = "0.6.0-preview.1"
+version = "0.7.0-preview.1"
 dependencies = [
  "ferroui-base",
  "ferroui-build-scan",
@@ -2669,7 +2848,7 @@ dependencies = [
 
 [[package]]
 name = "ferroui-osprey-native"
-version = "0.6.0-preview.1"
+version = "0.7.0-preview.1"
 dependencies = [
  "ferroui-base",
  "ferroui-controls",
@@ -2679,7 +2858,7 @@ dependencies = [
 
 [[package]]
 name = "ferroui-pretext"
-version = "0.6.0-preview.1"
+version = "0.7.0-preview.1"
 dependencies = [
  "ferroui-pretext-contracts",
  "icu_locale_core",
@@ -2692,26 +2871,43 @@ dependencies = [
 
 [[package]]
 name = "ferroui-pretext-contracts"
-version = "0.6.0-preview.1"
+version = "0.7.0-preview.1"
 
 [[package]]
 name = "ferroui-pretext-layout"
-version = "0.6.0-preview.1"
+version = "0.7.0-preview.1"
 dependencies = [
  "ferroui-pretext",
 ]
 
 [[package]]
 name = "ferroui-pretext-media"
-version = "0.6.0-preview.1"
+version = "0.7.0-preview.1"
 dependencies = [
  "ferroui-base",
  "ferroui-pretext",
 ]
 
 [[package]]
+name = "ferroui-progpu"
+version = "0.7.0-preview.1"
+dependencies = [
+ "ferroui-base",
+ "ferroui-controls",
+ "ferroui-harfbuzz",
+ "ferroui-metal",
+ "ferroui-native",
+ "ferroui-render3d",
+ "ferroui-skia",
+ "objc2",
+ "objc2-metal",
+ "progpu-native-sys",
+ "x11-dl",
+]
+
+[[package]]
 name = "ferroui-protranslate"
-version = "0.6.0-preview.1"
+version = "0.7.0-preview.1"
 dependencies = [
  "ferroui-base",
  "ferroui-build-scan",
@@ -2726,7 +2922,7 @@ dependencies = [
 
 [[package]]
 name = "ferroui-protranslate-build"
-version = "0.6.0-preview.1"
+version = "0.7.0-preview.1"
 dependencies = [
  "ferroui-protranslate-core",
  "ferroui-protranslate-formats",
@@ -2738,7 +2934,7 @@ dependencies = [
 
 [[package]]
 name = "ferroui-protranslate-core"
-version = "0.6.0-preview.1"
+version = "0.7.0-preview.1"
 dependencies = [
  "fixed_decimal",
  "icu_calendar",
@@ -2751,7 +2947,7 @@ dependencies = [
 
 [[package]]
 name = "ferroui-protranslate-formats"
-version = "0.6.0-preview.1"
+version = "0.7.0-preview.1"
 dependencies = [
  "roxmltree 0.20.0",
  "serde",
@@ -2760,7 +2956,7 @@ dependencies = [
 
 [[package]]
 name = "ferroui-protranslate-studio"
-version = "0.6.0-preview.1"
+version = "0.7.0-preview.1"
 dependencies = [
  "ferroui-protranslate-core",
  "ferroui-protranslate-formats",
@@ -2774,11 +2970,12 @@ dependencies = [
 
 [[package]]
 name = "ferroui-quartz"
-version = "0.6.0-preview.1"
+version = "0.7.0-preview.1"
 dependencies = [
  "cc",
  "ferroui-base",
  "ferroui-controls",
+ "ferroui-harfbuzz",
  "ferroui-media-apple",
  "ferroui-metal",
  "kurbo",
@@ -2789,21 +2986,21 @@ dependencies = [
 
 [[package]]
 name = "ferroui-reactive"
-version = "0.6.0-preview.1"
+version = "0.7.0-preview.1"
 dependencies = [
  "ferroui-system",
 ]
 
 [[package]]
 name = "ferroui-reactive-testing"
-version = "0.6.0-preview.1"
+version = "0.7.0-preview.1"
 dependencies = [
  "ferroui-reactive",
 ]
 
 [[package]]
 name = "ferroui-reactive-tests"
-version = "0.6.0-preview.1"
+version = "0.7.0-preview.1"
 dependencies = [
  "ferroui-reactive",
  "ferroui-reactive-testing",
@@ -2812,7 +3009,7 @@ dependencies = [
 
 [[package]]
 name = "ferroui-reactiveui"
-version = "0.6.0-preview.1"
+version = "0.7.0-preview.1"
 dependencies = [
  "ferroui-ident-macros",
  "ferroui-reactive",
@@ -2823,7 +3020,7 @@ dependencies = [
 
 [[package]]
 name = "ferroui-reactiveui-controls"
-version = "0.6.0-preview.1"
+version = "0.7.0-preview.1"
 dependencies = [
  "ferroui-base",
  "ferroui-build-scan",
@@ -2836,7 +3033,7 @@ dependencies = [
 
 [[package]]
 name = "ferroui-reactiveui-testing"
-version = "0.6.0-preview.1"
+version = "0.7.0-preview.1"
 dependencies = [
  "ferroui-reactive",
  "ferroui-reactive-testing",
@@ -2847,7 +3044,7 @@ dependencies = [
 
 [[package]]
 name = "ferroui-reactiveui-testing-tests"
-version = "0.6.0-preview.1"
+version = "0.7.0-preview.1"
 dependencies = [
  "ferroui-reactive",
  "ferroui-reactive-testing",
@@ -2859,7 +3056,7 @@ dependencies = [
 
 [[package]]
 name = "ferroui-reactiveui-tests"
-version = "0.6.0-preview.1"
+version = "0.7.0-preview.1"
 dependencies = [
  "ferroui-reactive",
  "ferroui-reactive-testing",
@@ -2871,7 +3068,7 @@ dependencies = [
 
 [[package]]
 name = "ferroui-remote-protocol"
-version = "0.6.0-preview.1"
+version = "0.7.0-preview.1"
 dependencies = [
  "ferroui-system",
  "uuid",
@@ -2879,7 +3076,7 @@ dependencies = [
 
 [[package]]
 name = "ferroui-render-backends-comparison"
-version = "0.6.0-preview.1"
+version = "0.7.0-preview.1"
 dependencies = [
  "ferroui-base",
  "ferroui-controls",
@@ -2896,7 +3093,7 @@ dependencies = [
 
 [[package]]
 name = "ferroui-render-tests"
-version = "0.6.0-preview.1"
+version = "0.7.0-preview.1"
 dependencies = [
  "ferroui-base",
  "ferroui-controls",
@@ -2910,7 +3107,7 @@ dependencies = [
 
 [[package]]
 name = "ferroui-render3d"
-version = "0.6.0-preview.1"
+version = "0.7.0-preview.1"
 dependencies = [
  "ferroui-base",
  "naga",
@@ -2919,7 +3116,7 @@ dependencies = [
 
 [[package]]
 name = "ferroui-rendering-benchmarks"
-version = "0.6.0-preview.1"
+version = "0.7.0-preview.1"
 dependencies = [
  "ferroui-base",
  "ferroui-harfbuzz",
@@ -2932,7 +3129,7 @@ dependencies = [
 
 [[package]]
 name = "ferroui-resource-benchmarks"
-version = "0.6.0-preview.1"
+version = "0.7.0-preview.1"
 dependencies = [
  "ferroui-base",
  "ferroui-controls",
@@ -2943,7 +3140,7 @@ dependencies = [
 
 [[package]]
 name = "ferroui-rich-text-oracle"
-version = "0.6.0-preview.1"
+version = "0.7.0-preview.1"
 dependencies = [
  "ferroui-microcom",
  "windows-sys 0.61.2",
@@ -2951,7 +3148,7 @@ dependencies = [
 
 [[package]]
 name = "ferroui-skia"
-version = "0.6.0-preview.1"
+version = "0.7.0-preview.1"
 dependencies = [
  "cc",
  "ferroui-base",
@@ -2964,12 +3161,13 @@ dependencies = [
  "ferroui-vulkan",
  "skia-bindings",
  "skia-safe",
+ "smallvec",
  "url",
 ]
 
 [[package]]
 name = "ferroui-splat"
-version = "0.6.0-preview.1"
+version = "0.7.0-preview.1"
 dependencies = [
  "ferroui-system",
  "uuid",
@@ -2977,7 +3175,7 @@ dependencies = [
 
 [[package]]
 name = "ferroui-splat-tests"
-version = "0.6.0-preview.1"
+version = "0.7.0-preview.1"
 dependencies = [
  "ferroui-splat",
  "ferroui-system",
@@ -2986,7 +3184,7 @@ dependencies = [
 
 [[package]]
 name = "ferroui-static-view-locator"
-version = "0.6.0-preview.1"
+version = "0.7.0-preview.1"
 dependencies = [
  "ferroui-base",
  "ferroui-controls",
@@ -2998,7 +3196,7 @@ dependencies = [
 
 [[package]]
 name = "ferroui-static-view-locator-build"
-version = "0.6.0-preview.1"
+version = "0.7.0-preview.1"
 dependencies = [
  "ferroui-build-scan",
  "proc-macro2",
@@ -3008,7 +3206,7 @@ dependencies = [
 
 [[package]]
 name = "ferroui-static-view-locator-macros"
-version = "0.6.0-preview.1"
+version = "0.7.0-preview.1"
 dependencies = [
  "proc-macro2",
  "quote",
@@ -3017,7 +3215,7 @@ dependencies = [
 
 [[package]]
 name = "ferroui-static-view-locator-tests"
-version = "0.6.0-preview.1"
+version = "0.7.0-preview.1"
 dependencies = [
  "ferroui-base",
  "ferroui-controls",
@@ -3029,7 +3227,7 @@ dependencies = [
 
 [[package]]
 name = "ferroui-system"
-version = "0.6.0-preview.1"
+version = "0.7.0-preview.1"
 dependencies = [
  "icu_locale_core",
  "smallvec",
@@ -3037,8 +3235,31 @@ dependencies = [
 ]
 
 [[package]]
+name = "ferroui-textmate"
+version = "0.7.0-preview.1"
+dependencies = [
+ "corvus-regex-ecma262",
+ "fancy-regex",
+ "ferroui-system",
+ "ferroui-textmate-grammars",
+ "indexmap",
+ "js-sys",
+ "onig",
+ "onig_sys",
+ "roxmltree 0.20.0",
+ "serde",
+ "serde_json",
+ "wasm-bindgen",
+ "wasm-bindgen-futures",
+]
+
+[[package]]
+name = "ferroui-textmate-grammars"
+version = "0.7.0-preview.1"
+
+[[package]]
 name = "ferroui-themes-fluent"
-version = "0.6.0-preview.1"
+version = "0.7.0-preview.1"
 dependencies = [
  "ferroui-base",
  "ferroui-build",
@@ -3052,7 +3273,7 @@ dependencies = [
 
 [[package]]
 name = "ferroui-themes-macos"
-version = "0.6.0-preview.1"
+version = "0.7.0-preview.1"
 dependencies = [
  "ferroui-base",
  "ferroui-build",
@@ -3066,7 +3287,7 @@ dependencies = [
 
 [[package]]
 name = "ferroui-themes-material"
-version = "0.6.0-preview.1"
+version = "0.7.0-preview.1"
 dependencies = [
  "ferroui-android",
  "ferroui-base",
@@ -3082,7 +3303,7 @@ dependencies = [
 
 [[package]]
 name = "ferroui-themes-simple"
-version = "0.6.0-preview.1"
+version = "0.7.0-preview.1"
 dependencies = [
  "ferroui-base",
  "ferroui-build",
@@ -3098,7 +3319,7 @@ dependencies = [
 
 [[package]]
 name = "ferroui-themes-winui"
-version = "0.6.0-preview.1"
+version = "0.7.0-preview.1"
 dependencies = [
  "ferroui-base",
  "ferroui-build",
@@ -3112,7 +3333,7 @@ dependencies = [
 
 [[package]]
 name = "ferroui-treedatagrid-benchmarks"
-version = "0.6.0-preview.1"
+version = "0.7.0-preview.1"
 dependencies = [
  "cc",
  "ferroui-base",
@@ -3130,7 +3351,7 @@ dependencies = [
 
 [[package]]
 name = "ferroui-treedatagrid-core"
-version = "0.6.0-preview.1"
+version = "0.7.0-preview.1"
 dependencies = [
  "ferroui-base",
  "ferroui-build-scan",
@@ -3139,8 +3360,9 @@ dependencies = [
 
 [[package]]
 name = "ferroui-vello"
-version = "0.6.0-preview.1"
+version = "0.7.0-preview.1"
 dependencies = [
+ "ash",
  "ferroui-base",
  "ferroui-build",
  "ferroui-controls",
@@ -3169,6 +3391,7 @@ dependencies = [
  "wasm-bindgen",
  "web-sys",
  "wgpu",
+ "windows 0.62.2",
  "x11-dl",
  "zune-bmp",
  "zune-core",
@@ -3177,7 +3400,7 @@ dependencies = [
 
 [[package]]
 name = "ferroui-view"
-version = "0.6.0-preview.1"
+version = "0.7.0-preview.1"
 dependencies = [
  "ferroui-base",
  "ferroui-build-scan",
@@ -3201,7 +3424,7 @@ dependencies = [
 
 [[package]]
 name = "ferroui-view-macros"
-version = "0.6.0-preview.1"
+version = "0.7.0-preview.1"
 dependencies = [
  "proc-macro2",
  "quote",
@@ -3210,7 +3433,7 @@ dependencies = [
 
 [[package]]
 name = "ferroui-vulkan"
-version = "0.6.0-preview.1"
+version = "0.7.0-preview.1"
 dependencies = [
  "ash",
  "ferroui-base",
@@ -3219,7 +3442,7 @@ dependencies = [
 
 [[package]]
 name = "ferroui-wayland"
-version = "0.6.0-preview.1"
+version = "0.7.0-preview.1"
 dependencies = [
  "bitflags 2.13.2",
  "ferroui-base",
@@ -3243,8 +3466,22 @@ dependencies = [
 ]
 
 [[package]]
+name = "ferroui-web-fonts-platform-tests"
+version = "0.7.0-preview.1"
+dependencies = [
+ "ferroui-base",
+ "ferroui-direct2d",
+ "ferroui-fonts-web",
+ "ferroui-fonts-web-core",
+ "ferroui-harfbuzz",
+ "ferroui-skia",
+ "ferroui-vello",
+ "wasm-bindgen",
+]
+
+[[package]]
 name = "ferroui-win32"
-version = "0.6.0-preview.1"
+version = "0.7.0-preview.1"
 dependencies = [
  "bitflags 2.13.2",
  "ferroui-base",
@@ -3256,13 +3493,14 @@ dependencies = [
  "ferroui-vulkan",
  "microcom-codegen",
  "mozangle",
+ "serde_json",
  "url",
  "windows-sys 0.61.2",
 ]
 
 [[package]]
 name = "ferroui-winui"
-version = "0.6.0-preview.1"
+version = "0.7.0-preview.1"
 dependencies = [
  "ferroui-base",
  "ferroui-controls",
@@ -3275,7 +3513,7 @@ dependencies = [
 
 [[package]]
 name = "ferroui-x11"
-version = "0.6.0-preview.1"
+version = "0.7.0-preview.1"
 dependencies = [
  "bitflags 2.13.2",
  "ferroui-base",
@@ -3297,7 +3535,7 @@ dependencies = [
 
 [[package]]
 name = "ferroui-xaml-behaviors"
-version = "0.6.0-preview.1"
+version = "0.7.0-preview.1"
 dependencies = [
  "ferroui-base",
  "ferroui-build-scan",
@@ -3314,7 +3552,7 @@ dependencies = [
 
 [[package]]
 name = "ferroui-xaml-behaviors-animations"
-version = "0.6.0-preview.1"
+version = "0.7.0-preview.1"
 dependencies = [
  "ferroui-base",
  "ferroui-build-scan",
@@ -3323,7 +3561,7 @@ dependencies = [
 
 [[package]]
 name = "ferroui-xaml-interactions"
-version = "0.6.0-preview.1"
+version = "0.7.0-preview.1"
 dependencies = [
  "ferroui-base",
  "ferroui-build-scan",
@@ -3337,7 +3575,7 @@ dependencies = [
 
 [[package]]
 name = "ferroui-xaml-interactions-custom"
-version = "0.6.0-preview.1"
+version = "0.7.0-preview.1"
 dependencies = [
  "ferroui-base",
  "ferroui-build-scan",
@@ -3354,7 +3592,7 @@ dependencies = [
 
 [[package]]
 name = "ferroui-xaml-interactions-draganddrop"
-version = "0.6.0-preview.1"
+version = "0.7.0-preview.1"
 dependencies = [
  "ferroui-base",
  "ferroui-build",
@@ -3368,7 +3606,7 @@ dependencies = [
 
 [[package]]
 name = "ferroui-xaml-interactions-draggable"
-version = "0.6.0-preview.1"
+version = "0.7.0-preview.1"
 dependencies = [
  "ferroui-base",
  "ferroui-build",
@@ -3382,7 +3620,7 @@ dependencies = [
 
 [[package]]
 name = "ferroui-xaml-interactions-events"
-version = "0.6.0-preview.1"
+version = "0.7.0-preview.1"
 dependencies = [
  "ferroui-base",
  "ferroui-build-scan",
@@ -3392,7 +3630,7 @@ dependencies = [
 
 [[package]]
 name = "ferroui-xaml-interactions-reactiveui"
-version = "0.6.0-preview.1"
+version = "0.7.0-preview.1"
 dependencies = [
  "ferroui-base",
  "ferroui-build-scan",
@@ -3406,7 +3644,7 @@ dependencies = [
 
 [[package]]
 name = "ferroui-xaml-interactions-responsive"
-version = "0.6.0-preview.1"
+version = "0.7.0-preview.1"
 dependencies = [
  "ferroui-base",
  "ferroui-build-scan",
@@ -3416,7 +3654,7 @@ dependencies = [
 
 [[package]]
 name = "ferroui-xaml-interactivity"
-version = "0.6.0-preview.1"
+version = "0.7.0-preview.1"
 dependencies = [
  "ferroui-base",
  "ferroui-build-scan",
@@ -3578,14 +3816,17 @@ dependencies = [
 
 [[package]]
 name = "gauntlet-benchmark"
-version = "0.6.0-preview.1"
+version = "0.7.0-preview.1"
 dependencies = [
  "ferroui-base",
  "ferroui-controls",
  "ferroui-desktop",
  "ferroui-direct2d",
  "ferroui-harfbuzz",
+ "ferroui-metal",
  "ferroui-native",
+ "ferroui-progpu",
+ "ferroui-quartz",
  "ferroui-skia",
  "ferroui-themes-fluent",
  "ferroui-vello",
@@ -3596,7 +3837,7 @@ dependencies = [
 
 [[package]]
 name = "generated-rust-fixture-consumer"
-version = "0.6.0-preview.1"
+version = "0.7.0-preview.1"
 dependencies = [
  "ferroui-base",
  "ferroui-build",
@@ -3612,7 +3853,7 @@ dependencies = [
 
 [[package]]
 name = "generated-rust-fixture-library"
-version = "0.6.0-preview.1"
+version = "0.7.0-preview.1"
 dependencies = [
  "ferroui-base",
  "ferroui-build",
@@ -3744,7 +3985,7 @@ dependencies = [
 
 [[package]]
 name = "gpu-interop"
-version = "0.6.0-preview.1"
+version = "0.7.0-preview.1"
 dependencies = [
  "ash",
  "ferroui-base",
@@ -3833,7 +4074,7 @@ checksum = "2304e00983f87ffb38b55b444b5e3b60a884b5d30c0fca7d82fe33449bbe55ea"
 
 [[package]]
 name = "hello-world"
-version = "0.6.0-preview.1"
+version = "0.7.0-preview.1"
 dependencies = [
  "ferroui-base",
  "ferroui-controls",
@@ -3851,7 +4092,7 @@ dependencies = [
 
 [[package]]
 name = "hello-world-builders"
-version = "0.6.0-preview.1"
+version = "0.7.0-preview.1"
 dependencies = [
  "ferroui-base",
  "ferroui-build",
@@ -3862,7 +4103,7 @@ dependencies = [
 
 [[package]]
 name = "hello-world-component-host"
-version = "0.6.0-preview.1"
+version = "0.7.0-preview.1"
 dependencies = [
  "ferroui-base",
  "ferroui-controls",
@@ -3878,7 +4119,7 @@ dependencies = [
 
 [[package]]
 name = "hello-world-hooks"
-version = "0.6.0-preview.1"
+version = "0.7.0-preview.1"
 dependencies = [
  "ferroui-base",
  "ferroui-build",
@@ -3889,7 +4130,7 @@ dependencies = [
 
 [[package]]
 name = "hello-world-macros"
-version = "0.6.0-preview.1"
+version = "0.7.0-preview.1"
 dependencies = [
  "ferroui-base",
  "ferroui-build",
@@ -3906,7 +4147,7 @@ checksum = "7f24254aa9a54b5c858eaee2f5bccdb46aaf0e486a595ed5fd8f86ba55232a70"
 
 [[package]]
 name = "hot-reload-demo"
-version = "0.6.0-preview.1"
+version = "0.7.0-preview.1"
 dependencies = [
  "ferroui-base",
  "ferroui-build",
@@ -3991,6 +4232,28 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "514da54e79efa36b5976232d5b3d1d8ee1b47b19ab658f1b1ebe39221696c2d8"
 
 [[package]]
+name = "icu_casemap"
+version = "2.4.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "1a6f143e9349267b80ae071a6ec25d4797c45756d8b2671a8b24b7b25b81ab94"
+dependencies = [
+ "icu_casemap_data",
+ "icu_collections",
+ "icu_locale_core",
+ "icu_properties",
+ "icu_provider",
+ "potential_utf",
+ "writeable",
+ "zerovec",
+]
+
+[[package]]
+name = "icu_casemap_data"
+version = "2.4.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "71a5c321208537711696af55bc2ab5dad939e4f6e0aef92dd6a2555deceedf3a"
+
+[[package]]
 name = "icu_collections"
 version = "2.4.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -3998,6 +4261,7 @@ checksum = "fe090a42a0d3140fed8c63263ed1fecc02422cb2f4bfe55cd8de2de1b8e105dd"
 dependencies = [
  "displaydoc",
  "potential_utf",
+ "serde",
  "utf8_iter",
  "yoke",
  "zerofrom",
@@ -4293,6 +4557,8 @@ checksum = "cc4e190f5d26ca7051642629da2c52fc03bde85a03197c99408dcd291734c855"
 dependencies = [
  "equivalent",
  "hashbrown 0.17.1",
+ "serde",
+ "serde_core",
 ]
 
 [[package]]
@@ -4306,7 +4572,7 @@ dependencies = [
 
 [[package]]
 name = "integration-test-app"
-version = "0.6.0-preview.1"
+version = "0.7.0-preview.1"
 dependencies = [
  "ferroui-base",
  "ferroui-controls",
@@ -4665,7 +4931,7 @@ checksum = "11d3d7f243d5c5a8b9bb5d6dd2b1602c0cb0b9db1621bafc7ed66e35ff9fe092"
 
 [[package]]
 name = "livecharts-demo"
-version = "0.6.0-preview.1"
+version = "0.7.0-preview.1"
 dependencies = [
  "ferroui-base",
  "ferroui-build",
@@ -4741,7 +5007,7 @@ dependencies = [
 
 [[package]]
 name = "material-theme-gallery"
-version = "0.6.0-preview.1"
+version = "0.7.0-preview.1"
 dependencies = [
  "ferroui-base",
  "ferroui-controls",
@@ -4790,11 +5056,11 @@ dependencies = [
 
 [[package]]
 name = "microcom-codegen"
-version = "0.6.0-preview.1"
+version = "0.7.0-preview.1"
 
 [[package]]
 name = "mini-mvvm"
-version = "0.6.0-preview.1"
+version = "0.7.0-preview.1"
 dependencies = [
  "ferroui-base",
  "ferroui-build-scan",
@@ -5097,7 +5363,9 @@ checksum = "a0125f776a10d00af4152d74616409f0d4a2053a6f57fa5b7d6aa2854ac04794"
 dependencies = [
  "bitflags 2.13.2",
  "block2",
+ "dispatch2",
  "objc2",
+ "objc2-core-foundation",
  "objc2-foundation",
  "objc2-io-surface",
 ]
@@ -5145,6 +5413,28 @@ name = "once_cell"
 version = "1.21.4"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "9f7c3e4beb33f85d45ae3e3a1792185706c8e16d043238c593331cc7cd313b50"
+
+[[package]]
+name = "onig"
+version = "6.5.3"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "0cc3cbf698f9438986c11a880c90a6d04b9de27575afd28bbf45b154b6c709e2"
+dependencies = [
+ "bitflags 2.13.2",
+ "libc",
+ "once_cell",
+ "onig_sys",
+]
+
+[[package]]
+name = "onig_sys"
+version = "69.9.3"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "1e68317604e77e53b85896388e1a803c1d21b74c899ec9e5e1112db90735edd7"
+dependencies = [
+ "cc",
+ "pkg-config",
+]
 
 [[package]]
 name = "ordered-channel"
@@ -5204,6 +5494,12 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "73072a9470554c8e794778acece2312661218aaabb635600957d952cf01c716e"
 
 [[package]]
+name = "paste"
+version = "1.0.15"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "57c0d7b74b563b49d38dae00a0c37d4d6de9b432382b2892f0574ddcae73fd0a"
+
+[[package]]
 name = "peniko"
 version = "0.6.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -5255,7 +5551,7 @@ checksum = "f6b464fbc74e149a392436b17d523f769e057cb6877f6a5c4618bc6f11800548"
 
 [[package]]
 name = "platform-sanity-checks"
-version = "0.6.0-preview.1"
+version = "0.7.0-preview.1"
 dependencies = [
  "ferroui-base",
  "ferroui-controls",
@@ -5307,7 +5603,7 @@ dependencies = [
 
 [[package]]
 name = "portable-media"
-version = "0.6.0-preview.1"
+version = "0.7.0-preview.1"
 dependencies = [
  "cc",
  "ferroui-base",
@@ -5344,7 +5640,7 @@ dependencies = [
 
 [[package]]
 name = "portable-media-browser"
-version = "0.6.0-preview.1"
+version = "0.7.0-preview.1"
 dependencies = [
  "ferroui-base",
  "ferroui-browser",
@@ -5366,7 +5662,7 @@ dependencies = [
 
 [[package]]
 name = "portable-media-mobile"
-version = "0.6.0-preview.1"
+version = "0.7.0-preview.1"
 dependencies = [
  "base64",
  "cc",
@@ -5460,6 +5756,15 @@ name = "profiling"
 version = "1.0.18"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "3d595e54a326bc53c1c197b32d295e14b169e3cfeaa8dc82b529f947fba6bcf5"
+
+[[package]]
+name = "progpu-native-sys"
+version = "0.1.0-preview.70"
+dependencies = [
+ "cc",
+ "sha2 0.10.9",
+ "wgpu-native",
+]
 
 [[package]]
 name = "pxfm"
@@ -5572,7 +5877,7 @@ dependencies = [
 
 [[package]]
 name = "reactive-demo"
-version = "0.6.0-preview.1"
+version = "0.7.0-preview.1"
 dependencies = [
  "ferroui-base",
  "ferroui-controls",
@@ -5598,7 +5903,7 @@ dependencies = [
 
 [[package]]
 name = "reactive-demo-components"
-version = "0.6.0-preview.1"
+version = "0.7.0-preview.1"
 dependencies = [
  "ferroui-base",
  "ferroui-build",
@@ -5612,7 +5917,7 @@ dependencies = [
 
 [[package]]
 name = "reactiveui-example"
-version = "0.6.0-preview.1"
+version = "0.7.0-preview.1"
 dependencies = [
  "ferroui-base",
  "ferroui-controls",
@@ -5689,7 +5994,7 @@ checksum = "d6f6ff9a378485b298a5286656da665ba74413d36db0979633275d2e708145d4"
 
 [[package]]
 name = "render-demo"
-version = "0.6.0-preview.1"
+version = "0.7.0-preview.1"
 dependencies = [
  "control-samples",
  "ferroui-base",
@@ -5850,7 +6155,7 @@ checksum = "9774ba4a74de5f7b1c1451ed6cd5285a32eddb5cccb8cc655a4e50009e06477f"
 
 [[package]]
 name = "safe-area-demo"
-version = "0.6.0-preview.1"
+version = "0.7.0-preview.1"
 dependencies = [
  "ferroui-base",
  "ferroui-controls",
@@ -5865,7 +6170,7 @@ dependencies = [
 
 [[package]]
 name = "safe-area-demo-android"
-version = "0.6.0-preview.1"
+version = "0.7.0-preview.1"
 dependencies = [
  "ferroui-android",
  "ferroui-base",
@@ -5875,7 +6180,7 @@ dependencies = [
 
 [[package]]
 name = "safe-area-demo-desktop"
-version = "0.6.0-preview.1"
+version = "0.7.0-preview.1"
 dependencies = [
  "ferroui-base",
  "ferroui-controls",
@@ -5886,7 +6191,7 @@ dependencies = [
 
 [[package]]
 name = "safe-area-demo-ios"
-version = "0.6.0-preview.1"
+version = "0.7.0-preview.1"
 dependencies = [
  "ferroui-base",
  "ferroui-controls",
@@ -5905,14 +6210,14 @@ dependencies = [
 
 [[package]]
 name = "sample-build"
-version = "0.6.0-preview.1"
+version = "0.7.0-preview.1"
 dependencies = [
  "ferroui-build",
 ]
 
 [[package]]
 name = "sample-protranslate-demo"
-version = "0.6.0-preview.1"
+version = "0.7.0-preview.1"
 dependencies = [
  "ferroui-base",
  "ferroui-controls",
@@ -5931,7 +6236,7 @@ dependencies = [
 
 [[package]]
 name = "sample-support"
-version = "0.6.0-preview.1"
+version = "0.7.0-preview.1"
 dependencies = [
  "ferroui-base",
  "ferroui-controls",
@@ -5940,7 +6245,7 @@ dependencies = [
 
 [[package]]
 name = "sample-testing"
-version = "0.6.0-preview.1"
+version = "0.7.0-preview.1"
 dependencies = [
  "ferroui-base",
  "ferroui-controls",
@@ -5953,7 +6258,7 @@ dependencies = [
 
 [[package]]
 name = "sandbox"
-version = "0.6.0-preview.1"
+version = "0.7.0-preview.1"
 dependencies = [
  "ferroui-base",
  "ferroui-controls",
@@ -6058,7 +6363,7 @@ dependencies = [
 
 [[package]]
 name = "seven-guis-cells-builders"
-version = "0.6.0-preview.1"
+version = "0.7.0-preview.1"
 dependencies = [
  "ferroui-base",
  "ferroui-build",
@@ -6071,7 +6376,7 @@ dependencies = [
 
 [[package]]
 name = "seven-guis-cells-hooks"
-version = "0.6.0-preview.1"
+version = "0.7.0-preview.1"
 dependencies = [
  "ferroui-base",
  "ferroui-build",
@@ -6084,7 +6389,7 @@ dependencies = [
 
 [[package]]
 name = "seven-guis-cells-macros"
-version = "0.6.0-preview.1"
+version = "0.7.0-preview.1"
 dependencies = [
  "ferroui-base",
  "ferroui-build",
@@ -6097,7 +6402,7 @@ dependencies = [
 
 [[package]]
 name = "seven-guis-circle-drawer-builders"
-version = "0.6.0-preview.1"
+version = "0.7.0-preview.1"
 dependencies = [
  "ferroui-base",
  "ferroui-build",
@@ -6110,7 +6415,7 @@ dependencies = [
 
 [[package]]
 name = "seven-guis-circle-drawer-hooks"
-version = "0.6.0-preview.1"
+version = "0.7.0-preview.1"
 dependencies = [
  "ferroui-base",
  "ferroui-build",
@@ -6123,7 +6428,7 @@ dependencies = [
 
 [[package]]
 name = "seven-guis-circle-drawer-macros"
-version = "0.6.0-preview.1"
+version = "0.7.0-preview.1"
 dependencies = [
  "ferroui-base",
  "ferroui-build",
@@ -6136,7 +6441,7 @@ dependencies = [
 
 [[package]]
 name = "seven-guis-counter-builders"
-version = "0.6.0-preview.1"
+version = "0.7.0-preview.1"
 dependencies = [
  "ferroui-base",
  "ferroui-build",
@@ -6149,7 +6454,7 @@ dependencies = [
 
 [[package]]
 name = "seven-guis-counter-hooks"
-version = "0.6.0-preview.1"
+version = "0.7.0-preview.1"
 dependencies = [
  "ferroui-base",
  "ferroui-build",
@@ -6162,7 +6467,7 @@ dependencies = [
 
 [[package]]
 name = "seven-guis-counter-macros"
-version = "0.6.0-preview.1"
+version = "0.7.0-preview.1"
 dependencies = [
  "ferroui-base",
  "ferroui-build",
@@ -6175,7 +6480,7 @@ dependencies = [
 
 [[package]]
 name = "seven-guis-crud-builders"
-version = "0.6.0-preview.1"
+version = "0.7.0-preview.1"
 dependencies = [
  "ferroui-base",
  "ferroui-build",
@@ -6188,7 +6493,7 @@ dependencies = [
 
 [[package]]
 name = "seven-guis-crud-hooks"
-version = "0.6.0-preview.1"
+version = "0.7.0-preview.1"
 dependencies = [
  "ferroui-base",
  "ferroui-build",
@@ -6201,7 +6506,7 @@ dependencies = [
 
 [[package]]
 name = "seven-guis-crud-macros"
-version = "0.6.0-preview.1"
+version = "0.7.0-preview.1"
 dependencies = [
  "ferroui-base",
  "ferroui-build",
@@ -6214,7 +6519,7 @@ dependencies = [
 
 [[package]]
 name = "seven-guis-flight-booker-builders"
-version = "0.6.0-preview.1"
+version = "0.7.0-preview.1"
 dependencies = [
  "ferroui-base",
  "ferroui-build",
@@ -6227,7 +6532,7 @@ dependencies = [
 
 [[package]]
 name = "seven-guis-flight-booker-hooks"
-version = "0.6.0-preview.1"
+version = "0.7.0-preview.1"
 dependencies = [
  "ferroui-base",
  "ferroui-build",
@@ -6240,7 +6545,7 @@ dependencies = [
 
 [[package]]
 name = "seven-guis-flight-booker-macros"
-version = "0.6.0-preview.1"
+version = "0.7.0-preview.1"
 dependencies = [
  "ferroui-base",
  "ferroui-build",
@@ -6253,7 +6558,7 @@ dependencies = [
 
 [[package]]
 name = "seven-guis-model"
-version = "0.6.0-preview.1"
+version = "0.7.0-preview.1"
 dependencies = [
  "ferroui-base",
  "ferroui-controls",
@@ -6264,7 +6569,7 @@ dependencies = [
 
 [[package]]
 name = "seven-guis-temperature-builders"
-version = "0.6.0-preview.1"
+version = "0.7.0-preview.1"
 dependencies = [
  "ferroui-base",
  "ferroui-build",
@@ -6277,7 +6582,7 @@ dependencies = [
 
 [[package]]
 name = "seven-guis-temperature-hooks"
-version = "0.6.0-preview.1"
+version = "0.7.0-preview.1"
 dependencies = [
  "ferroui-base",
  "ferroui-build",
@@ -6290,7 +6595,7 @@ dependencies = [
 
 [[package]]
 name = "seven-guis-temperature-macros"
-version = "0.6.0-preview.1"
+version = "0.7.0-preview.1"
 dependencies = [
  "ferroui-base",
  "ferroui-build",
@@ -6303,7 +6608,7 @@ dependencies = [
 
 [[package]]
 name = "seven-guis-tests"
-version = "0.6.0-preview.1"
+version = "0.7.0-preview.1"
 dependencies = [
  "ferroui-view",
  "seven-guis-cells-builders",
@@ -6332,7 +6637,7 @@ dependencies = [
 
 [[package]]
 name = "seven-guis-timer-builders"
-version = "0.6.0-preview.1"
+version = "0.7.0-preview.1"
 dependencies = [
  "ferroui-base",
  "ferroui-build",
@@ -6345,7 +6650,7 @@ dependencies = [
 
 [[package]]
 name = "seven-guis-timer-hooks"
-version = "0.6.0-preview.1"
+version = "0.7.0-preview.1"
 dependencies = [
  "ferroui-base",
  "ferroui-build",
@@ -6358,7 +6663,7 @@ dependencies = [
 
 [[package]]
 name = "seven-guis-timer-macros"
-version = "0.6.0-preview.1"
+version = "0.7.0-preview.1"
 dependencies = [
  "ferroui-base",
  "ferroui-build",
@@ -6374,6 +6679,17 @@ name = "sha1"
 version = "0.10.7"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "a978451301f4db1d02937a4ab3ccce137717b81826e79b7d49ffe3244a13c3b8"
+dependencies = [
+ "cfg-if",
+ "cpufeatures 0.2.17",
+ "digest 0.10.7",
+]
+
+[[package]]
+name = "sha2"
+version = "0.10.9"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "a7507d819769d01a365ab707794a4084392c824f54a7a6a7862f8c3d0892b283"
 dependencies = [
  "cfg-if",
  "cpufeatures 0.2.17",
@@ -6437,7 +6753,7 @@ checksum = "e3a9fe34e3e7a50316060351f37187a3f546bce95496156754b601a5fa71b76e"
 
 [[package]]
 name = "single-project-sandbox"
-version = "0.6.0-preview.1"
+version = "0.7.0-preview.1"
 dependencies = [
  "ferroui-android",
  "ferroui-base",
@@ -6547,7 +6863,7 @@ checksum = "6ce2be8dc25455e1f91df71bfa12ad37d7af1092ae736f3a6cd0e37bc7810596"
 
 [[package]]
 name = "static-view-locator-demo"
-version = "0.6.0-preview.1"
+version = "0.7.0-preview.1"
 dependencies = [
  "ferroui-base",
  "ferroui-build",
@@ -6708,7 +7024,7 @@ dependencies = [
 
 [[package]]
 name = "text-test-app"
-version = "0.6.0-preview.1"
+version = "0.7.0-preview.1"
 dependencies = [
  "ferroui-base",
  "ferroui-controls",
@@ -6808,7 +7124,7 @@ checksum = "fd3ca314f692efd6c868f8408f53fe444634a845f96c028b97d35f6a1f79f0ee"
 
 [[package]]
 name = "todo-mvc"
-version = "0.6.0-preview.1"
+version = "0.7.0-preview.1"
 dependencies = [
  "ferroui-base",
  "ferroui-build",
@@ -6947,7 +7263,7 @@ dependencies = [
 
 [[package]]
 name = "treedatagrid-demo"
-version = "0.6.0-preview.1"
+version = "0.7.0-preview.1"
 dependencies = [
  "ferroui-base",
  "ferroui-controls",
@@ -7220,7 +7536,7 @@ checksum = "0b928f33d975fc6ad9f86c8f283853ad26bdd5b10b7f1542aa2fa15e2289105a"
 
 [[package]]
 name = "view-gallery"
-version = "0.6.0-preview.1"
+version = "0.7.0-preview.1"
 dependencies = [
  "ferroui-base",
  "ferroui-build",
@@ -7236,7 +7552,7 @@ dependencies = [
 
 [[package]]
 name = "view-interop"
-version = "0.6.0-preview.1"
+version = "0.7.0-preview.1"
 dependencies = [
  "ferroui-base",
  "ferroui-controls",
@@ -7249,7 +7565,7 @@ dependencies = [
 
 [[package]]
 name = "virtualization-demo"
-version = "0.6.0-preview.1"
+version = "0.7.0-preview.1"
 dependencies = [
  "control-samples",
  "ferroui-base",
@@ -7672,6 +7988,26 @@ dependencies = [
 ]
 
 [[package]]
+name = "wgpu-native"
+version = "0.0.0"
+source = "git+https://github.com/FerroUI/wgpu-native?rev=1e4c948#1e4c948e84ee76c615a02ffd25be5f6a445e306d"
+dependencies = [
+ "bindgen",
+ "bitflags 2.13.2",
+ "log",
+ "objc2",
+ "objc2-metal",
+ "parking_lot",
+ "paste",
+ "raw-window-handle",
+ "smallvec",
+ "thiserror 2.0.21",
+ "wgpu-core",
+ "wgpu-hal",
+ "wgpu-types",
+]
+
+[[package]]
 name = "wgpu-types"
 version = "30.0.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -8047,7 +8383,7 @@ dependencies = [
 
 [[package]]
 name = "winui-embed-sample"
-version = "0.6.0-preview.1"
+version = "0.7.0-preview.1"
 dependencies = [
  "ferroui-base",
  "ferroui-controls",
@@ -8067,7 +8403,7 @@ dependencies = [
 
 [[package]]
 name = "winui-gallery"
-version = "0.6.0-preview.1"
+version = "0.7.0-preview.1"
 dependencies = [
  "ferroui-base",
  "ferroui-controls",
@@ -8111,7 +8447,7 @@ dependencies = [
 
 [[package]]
 name = "winui-theme-gallery"
-version = "0.6.0-preview.1"
+version = "0.7.0-preview.1"
 dependencies = [
  "ferroui-base",
  "ferroui-controls",
@@ -8160,7 +8496,7 @@ dependencies = [
 
 [[package]]
 name = "xaml-include-fixture-application"
-version = "0.6.0-preview.1"
+version = "0.7.0-preview.1"
 dependencies = [
  "ferroui-base",
  "ferroui-build",
@@ -8175,7 +8511,7 @@ dependencies = [
 
 [[package]]
 name = "xaml-include-fixture-theme"
-version = "0.6.0-preview.1"
+version = "0.7.0-preview.1"
 dependencies = [
  "ferroui-base",
  "ferroui-build",
@@ -8186,7 +8522,7 @@ dependencies = [
 
 [[package]]
 name = "xamlx"
-version = "0.6.0-preview.1"
+version = "0.7.0-preview.1"
 dependencies = [
  "roxmltree 0.20.0",
 ]
@@ -8209,7 +8545,7 @@ checksum = "163b33ed8786455e2fa5d72f554057ce3f3182425434f756cd39c99839d88e23"
 
 [[package]]
 name = "xembed-sample"
-version = "0.6.0-preview.1"
+version = "0.7.0-preview.1"
 dependencies = [
  "control-catalog",
  "ferroui-base",

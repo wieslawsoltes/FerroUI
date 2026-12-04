@@ -1228,3 +1228,61 @@ fn a_new_frame_in_the_slot_draws_the_same_snapshot_again() {
     }
     assert_eq!(0, budget.usage().frames, "both frames are given back");
 }
+
+#[test]
+fn metal_render_target_returns_not_ready_when_surface_not_ready_or_drawable_missing() {
+    struct GatedTarget {
+        state: Cell<PlatformRenderTargetState>,
+        begun: Cell<u32>,
+    }
+    struct NullSession;
+    impl IMetalPlatformSurfaceRenderingSession for NullSession {
+        fn texture(&self) -> *mut c_void {
+            std::ptr::null_mut()
+        }
+        fn size(&self) -> PixelSize {
+            PixelSize::new(0, 0)
+        }
+        fn scaling(&self) -> f64 {
+            2.0
+        }
+        fn is_y_flipped(&self) -> bool {
+            false
+        }
+        fn dispose(&self) {}
+    }
+    impl IPlatformRenderSurfaceRenderTarget for GatedTarget {
+        fn state(&self) -> PlatformRenderTargetState {
+            self.state.get()
+        }
+    }
+    impl IMetalPlatformSurfaceRenderTarget for GatedTarget {
+        fn begin_rendering(&self) -> Rc<dyn IMetalPlatformSurfaceRenderingSession> {
+            self.begun.set(self.begun.get() + 1);
+            Rc::new(NullSession)
+        }
+        fn dispose(&self) {}
+    }
+
+    let Some(device) = TestMetalDevice::new("metal_render_target_returns_not_ready_when_surface_not_ready_or_drawable_missing") else {
+        return;
+    };
+    let gpu = VelloMetalGpu::new(device).unwrap();
+    let gated = Rc::new(GatedTarget {
+        state: Cell::new(PlatformRenderTargetState::NOT_READY_TRY_LATER),
+        begun: Cell::new(0),
+    });
+    let target = VelloMetalRenderTarget::new(gpu, gated.clone(), vec![VelloRenderingMode::Gpu]);
+    let scene_info = RenderTargetSceneInfo::new(PixelSize::new(200, 120), 2.0, CompositionTransparencyLevel::None);
+
+    // When the platform surface reports NOT_READY_TRY_LATER (e.g. off-thread during macOS live
+    // resize), `try_create_drawing_context` must return NotReady without calling `begin_rendering`.
+    assert!(matches!(target.try_create_drawing_context(&scene_info), Err(RenderTargetError::NotReady(_))));
+    assert_eq!(0, gated.begun.get());
+
+    // When the surface is ready but `nextDrawable` transiently yields null, it must return
+    // NotReady cleanly rather than panicking.
+    gated.state.set(PlatformRenderTargetState::READY);
+    assert!(matches!(target.try_create_drawing_context(&scene_info), Err(RenderTargetError::NotReady(_))));
+    assert_eq!(1, gated.begun.get());
+}

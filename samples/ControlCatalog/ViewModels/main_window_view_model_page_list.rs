@@ -72,6 +72,7 @@ pub(super) fn page_sections() -> (Vec<Rc<HomeSection>>, Vec<UnavailablePage>) {
         }),
         section("Text", Icons::TEXT_BOX, &mut unavailable, |s| {
             s.add("/Pages/FerroBoardPage.xaml", "FerroBoard", Icons::TEXT_INPUT, "On-screen keyboard with suggestions, gestures, emoji and native input targets");
+            s.add("/Pages/FerroEditPage.xaml", "FerroEdit", Icons::TEXT_INPUT, "Code editing with TextMate highlighting, search, snippets and folding");
             s.add("/Pages/AutoCompleteBoxPage.xaml", "AutoCompleteBox", Icons::TEXT_INPUT, "Text input with completion suggestions");
             // Not from upstream: AutoSuggestBox of WinUI (docs/porting/winui-controls.md).
             s.add("/Pages/AutoSuggestBoxPage.xaml", "AutoSuggestBox", Icons::TEXT_INPUT, "Text input with suggestions the app filters");
@@ -97,6 +98,8 @@ pub(super) fn page_sections() -> (Vec<Rc<HomeSection>>, Vec<UnavailablePage>) {
             // Not from upstream: ListView of WinUI (docs/porting/winui-calculator-gaps.md, LV-1).
             // Not from upstream: GridView of WinUI (docs/porting/winui-calculator-gaps.md, LV-2).
             s.add("/Pages/GridViewPage.xaml", "GridView", Icons::GRID, "WinUI's grid of items in wrapping rows");
+            // Not from upstream: SemanticZoom of WinUI (docs/porting/winui-controls.md, section 10.20).
+            s.add("/Pages/SemanticZoomPage.xaml", "SemanticZoom", Icons::LAYERS, "Two views of grouped items: the items and their groups");
             s.add("/Pages/ListViewPage.xaml", "ListView", Icons::LIST, "WinUI's list with selection modes and item clicks");
             // Not from upstream: PagerControl of WinUI (docs/porting/winui-controls.md, G2).
             s.add("/Pages/PagerControlPage.xaml", "PagerControl", Icons::NUMBER, "Page through content with buttons, a combo box or a number box");
@@ -144,6 +147,8 @@ pub(super) fn page_sections() -> (Vec<Rc<HomeSection>>, Vec<UnavailablePage>) {
             // Not from upstream: SelectorBar of WinUI (docs/porting/winui-controls.md, G2).
             s.add("/Pages/SelectorBarPage.xaml", "SelectorBar", Icons::HORIZONTAL_DOTS, "A strip of items of which one can be selected");
             s.add("/Pages/TabStripPage.xaml", "TabStrip", Icons::TAB, "A standalone strip of selectable tabs");
+            // Not from upstream: TabView of WinUI (#418).
+            s.add("/Pages/TabViewPage.xaml", "TabView", Icons::TAB, "Tabs that can be added and closed, with three width modes");
         }),
         section("Layout", Icons::LAYOUTS, &mut unavailable, |s| {
             s.add("/Pages/BorderPage.xaml", "Border", Icons::BORDER, "Decorate elements with borders and corner radii");
@@ -155,6 +160,10 @@ pub(super) fn page_sections() -> (Vec<Rc<HomeSection>>, Vec<UnavailablePage>) {
             s.add("/Pages/LayoutTransformControlPage.xaml", "LayoutTransformControl", Icons::TRANSFORM, "Apply transforms that affect layout");
             s.add("/Pages/RelativePanelPage.xaml", "RelativePanel", Icons::LAYOUT, "Arrange children relative to each other");
             s.add("/Pages/ScrollViewerPage.xaml", "ScrollViewer", Icons::SCROLL, "Scrollable viewport over large content");
+            // Not from upstream: ScrollView of WinUI (docs/porting/winui-controls.md, section 10.12).
+            s.add("/Pages/ScrollViewPage.xaml", "ScrollView", Icons::SCROLL, "WinUI's scroller with a presenter, scroll bars and animated view changes");
+            // Not from upstream: AnnotatedScrollBar of WinUI (docs/porting/winui-controls.md, section 10.13).
+            s.add("/Pages/AnnotatedScrollBarPage.xaml", "AnnotatedScrollBar", Icons::SCROLL, "WinUI's scroll bar with labels and a detail label for a ScrollView");
             s.add("/Pages/ViewboxPage.xaml", "Viewbox", Icons::VIEWBOX, "Scale content to fit available space");
             // Not from upstream: WinUI's visual state manager.
             s.add("/Pages/VisualStatesPage.xaml", "Visual States", Icons::LAYOUT, "WinUI visual state groups, states and setters");
@@ -249,8 +258,14 @@ pub(super) fn page_sections() -> (Vec<Rc<HomeSection>>, Vec<UnavailablePage>) {
             s.add("/Pages/CursorPage.xaml", "Cursor", Icons::CURSOR, "Change the pointer cursor over elements");
             s.add("/Pages/DragAndDropPage.xaml", "Drag+Drop", Icons::DRAG_DROP, "Drag data within and between applications");
             s.add("/Pages/FocusPage.xaml", "Focus", Icons::TARGET, "Track and control keyboard focus");
+            // Not from upstream: interactive showcase and live diagnostics for all input devices.
+            s.add_page(|| crate::pages::gamepad_page::page().upcast(), "Gamepad", Icons::GAMEPAD, "Gamepad and remote navigation, XYFocus, RevealFocus and diagnostics");
             s.add("/Pages/GesturePage.xaml", "Gestures", Icons::GESTURE, "Tap, scroll and pinch gesture recognition");
+            s.add_page(|| crate::pages::keyboard_input_page::page().upcast(), "Keyboard & IME", Icons::KEYBOARD, "Keys, physical keys, modifiers, media/remote keys and IME options");
+            s.add_page(|| crate::pages::mouse_input_page::page().upcast(), "Mouse", Icons::MOUSE, "Mouse buttons, click counts, wheel deltas, hover and pointer capture");
+            s.add_page(|| crate::pages::pen_input_page::page().upcast(), "Pen & Stylus", Icons::PEN, "Stylus pressure, tilt, twist, barrel button, eraser and stroke diagnostics");
             s.add("/Pages/PointersPage.xaml", "Pointers", Icons::CURSOR, "Raw pointer input");
+            s.add_page(|| crate::pages::touch_input_page::page().upcast(), "Touch & Multi-Touch", Icons::TOUCH, "Multi-touch contacts, contact geometry, holding, pinch and swipe diagnostics");
         }),
         section("Window & Platform", Icons::DESKTOP_MOBILE, &mut unavailable, |s| {
             s.add("/Pages/NativeEmbedPage.xaml", "Native Embed", Icons::PUZZLE, "Host native platform controls");
