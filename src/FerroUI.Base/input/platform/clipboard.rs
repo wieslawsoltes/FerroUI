@@ -1,4 +1,7 @@
-use super::{ClipboardError, IClipboard, IClipboardImpl};
+use super::{
+    ClipboardContentOptions, ClipboardError, ClipboardHistoryItemsResult, ClipboardHistoryItemsResultStatus, IClipboard,
+    IClipboardImpl,
+};
 use crate::input::{IAsyncDataTransfer, LocalBoxFuture};
 use crate::reactive::{Disposable, Subscription};
 use crate::threading::{DispatcherPriority, DispatcherTimer};
@@ -141,6 +144,47 @@ impl Clipboard {
     fn with_change_report(&self, operation: Operation) -> Operation {
         Box::pin(ReportOwnChange { operation, this: self.this.clone() })
     }
+}
+
+impl Clipboard {
+    /// What `ClipboardExtensions::is_history_enabled` says for this clipboard.
+    pub(super) fn history_enabled(&self) -> bool {
+        self.clipboard_impl.as_clipboard_history_impl().is_some_and(|history| history.is_history_enabled())
+    }
+
+    /// What `ClipboardExtensions::is_roaming_enabled` says for this clipboard.
+    pub(super) fn roaming_enabled(&self) -> bool {
+        self.clipboard_impl.as_clipboard_history_impl().is_some_and(|history| history.is_roaming_enabled())
+    }
+
+    /// What `ClipboardExtensions::set_data_with_options_async` does for this clipboard.
+    pub(super) fn set_data_with_options(
+        &self,
+        data_transfer: Option<Rc<dyn IAsyncDataTransfer>>,
+        options: ClipboardContentOptions,
+    ) -> Operation {
+        let (Some(data_transfer), Some(history)) = (data_transfer.clone(), self.clipboard_impl.as_clipboard_history_impl())
+        else {
+            return self.set_data_async(data_transfer);
+        };
+        if self.clipboard_impl.as_owned_clipboard_impl().is_some() {
+            drop(self.last_data_transfer.replace(Some(data_transfer.clone())));
+        }
+        self.report_own_change(history.set_data_with_options_async(data_transfer, options))
+    }
+
+    /// What `ClipboardExtensions::get_history_items_async` does for this clipboard.
+    pub(super) fn history_items(&self) -> LocalBoxFuture<Result<ClipboardHistoryItemsResult, ClipboardError>> {
+        match self.clipboard_impl.as_clipboard_history_impl() {
+            Some(history) => history.get_history_items_async(),
+            None => no_history(),
+        }
+    }
+}
+
+/// The answer of a clipboard without history.
+pub(super) fn no_history() -> LocalBoxFuture<Result<ClipboardHistoryItemsResult, ClipboardError>> {
+    Box::pin(std::future::ready(Ok(ClipboardHistoryItemsResult::empty(ClipboardHistoryItemsResultStatus::NotSupported))))
 }
 
 /// An operation of the clipboard that reports the change it made when it succeeds.
