@@ -135,12 +135,6 @@ impl IClipboardImpl for CountingClipboard {
         Box::pin(std::future::ready(Ok(())))
     }
 
-    fn as_clipboard_change_impl(&self) -> Option<&dyn IClipboardChangeImpl> {
-        Some(self)
-    }
-}
-
-impl IClipboardChangeImpl for CountingClipboard {
     fn change_count(&self) -> Option<i64> {
         Some(self.count.get())
     }
