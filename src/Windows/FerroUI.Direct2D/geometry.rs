@@ -11,7 +11,13 @@ use ferroui_base::{
     Matrix, Point, Rect, Size,
 };
 use kurbo::{Affine, BezPath, PathEl, Shape, SvgArc, Vec2};
-use std::{any::Any, sync::Arc};
+use std::{
+    any::Any,
+    sync::{Arc, OnceLock},
+};
+pub(crate) struct NativePath(pub(crate) Owned);
+// SAFETY: a finished Direct2D path is immutable; bridge access and release are serialized.
+unsafe impl Sync for NativePath {}
 fn point(p: Point) -> kurbo::Point {
     kurbo::Point::new(p.x, p.y)
 }
@@ -70,13 +76,29 @@ pub fn from_native(p: ffi::Ptr) -> BezPath {
     }
     path
 }
-#[derive(Clone)]
 pub struct Geometry {
     pub stroke: BezPath,
     pub fill: Option<BezPath>,
     pub rule: FillRule,
     source: Option<Arc<dyn IGeometryImpl>>,
     transform: Matrix,
+    native_fill: OnceLock<Option<Arc<NativePath>>>,
+}
+impl Clone for Geometry {
+    fn clone(&self) -> Self {
+        let native_fill = OnceLock::new();
+        if let Some(cached) = self.native_fill.get() {
+            let _ = native_fill.set(cached.clone());
+        }
+        Self {
+            stroke: self.stroke.clone(),
+            fill: self.fill.clone(),
+            rule: self.rule,
+            source: self.source.clone(),
+            transform: self.transform,
+            native_fill,
+        }
+    }
 }
 impl Geometry {
     pub fn new(path: BezPath, rule: FillRule) -> Arc<Self> {
@@ -86,6 +108,7 @@ impl Geometry {
             rule,
             source: None,
             transform: Matrix::IDENTITY,
+            native_fill: OnceLock::new(),
         })
     }
     pub fn paths(stroke: BezPath, fill: Option<BezPath>, rule: FillRule) -> Arc<Self> {
@@ -95,7 +118,13 @@ impl Geometry {
             rule,
             source: None,
             transform: Matrix::IDENTITY,
+            native_fill: OnceLock::new(),
         })
+    }
+    pub(crate) fn native_fill(&self) -> Option<Arc<NativePath>> {
+        self.native_fill
+            .get_or_init(|| self.fill.as_ref().map(|p| Arc::new(NativePath(native(p)))))
+            .clone()
     }
     pub fn rectangle(r: Rect) -> Arc<Self> {
         Self::new(
@@ -277,6 +306,7 @@ impl IGeometryImpl for Geometry {
             rule: self.rule,
             source: Some(Arc::new(self.clone())),
             transform: m,
+            native_fill: OnceLock::new(),
         })
     }
     fn try_get_point_at_distance(&self, d: f64) -> Option<Point> {

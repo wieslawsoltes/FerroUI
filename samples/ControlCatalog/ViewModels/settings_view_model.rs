@@ -119,6 +119,29 @@ impl SettingsViewModel {
     pub fn set_window_states(&self, value: Rc<BindableList<WindowState>>) {
         self.base.raise_and_set_if_changed(&self.window_states, value, "WindowStates");
     }
+    /// Not in the original: shown when the host is compiled with more than one render backend
+    /// (for example Skia and ProGPU).
+    pub fn renderer_settings_visible(&self) -> bool {
+        crate::App::available_renderers().len() > 1
+    }
+
+    /// Not in the original: the render backends compiled into the host.
+    pub fn available_renderers(&self) -> ItemsSource {
+        ItemsSource::from_values(crate::App::available_renderers())
+    }
+
+    /// Not in the original: the index of the active render backend in [`available_renderers`](Self::available_renderers).
+    pub fn selected_renderer_index(&self) -> i32 {
+        let Some(current) = crate::App::current_renderer() else {
+            return -1;
+        };
+        crate::App::available_renderers()
+            .iter()
+            .position(|renderer| renderer == &current)
+            .map(|index| index as i32)
+            .unwrap_or(-1)
+    }
+
     /// These settings are intentionally optional: the standard catalog does not link a second theme.
     pub fn macos_theme_settings_visible(&self) -> bool {
         #[cfg(feature = "macos-theme")]
@@ -283,6 +306,9 @@ ferro_markup_type!(class SettingsViewModel {
     handles: [SettingsViewModel, Rc<SettingsViewModel>, Option<Rc<SettingsViewModel>>],
     constructors: [() => SettingsViewModel::new],
     properties: [
+        RendererSettingsVisible: bool { get: |this: &Rc<SettingsViewModel>| this.renderer_settings_visible() },
+        AvailableRenderers: ItemsSource { get: |this: &Rc<SettingsViewModel>| this.available_renderers() },
+        SelectedRendererIndex: i32 { get: |this: &Rc<SettingsViewModel>| this.selected_renderer_index() },
         MacOSThemeSettingsVisible: bool { get: |this: &Rc<SettingsViewModel>| this.macos_theme_settings_visible() },
         MacOSReduceMotion: bool {
             get: |this: &Rc<SettingsViewModel>| this.macos_reduce_motion(),
@@ -348,6 +374,8 @@ mod tests {
             view_model.window_states().items().to_vec()
         );
         assert_eq!(0, view_model.selected_theme_variant_index());
+        assert!(!view_model.renderer_settings_visible());
+        assert_eq!(-1, view_model.selected_renderer_index());
     }
 
     #[test]

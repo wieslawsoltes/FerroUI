@@ -12,6 +12,9 @@
 //! ```xml
 //! <StyleInclude Source="ferres://FerroUI.Controls.TreeDataGrid/Themes/Fluent.xaml" />
 //! ```
+//!
+//! or, in code, `styles.add(TreeDataGridFluentTheme::new().as_style())` ([`TreeDataGridFluentTheme`]),
+//! which links the Fluent styles alone.
 
 // The compiled markup names the types of the crate by the name of the crate, as the markup of any
 // other crate does.
@@ -33,9 +36,11 @@ mod register_types;
 mod root;
 mod rust_paths;
 pub mod selection;
+mod tree_data_grid_fluent_theme;
 
 pub use register_types::{register_types, ASSEMBLY};
 pub use root::*;
+pub use tree_data_grid_fluent_theme::TreeDataGridFluentTheme;
 
 /// The data layer of the control.
 pub use ferroui_treedatagrid_core as core;

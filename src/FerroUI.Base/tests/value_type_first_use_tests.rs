@@ -2,7 +2,7 @@
 //! conversions (its nullable form, its casts and conversions) are made when the type is first
 //! used, not from a start-up list that names every type. A type is used when a property of the
 //! type is registered, when its markup metadata becomes known, or when code makes it a used type
-//! ([`ValueTypes::register_used`]); the tables of types (`type-tables`) register every type at
+//! ([`ValueTypes::register_used`]); the tables of types (`full-reflection`) register every type at
 //! start-up.
 //!
 //! Each test uses types of its own: the registrations apply to every thread, and the tests run

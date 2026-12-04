@@ -175,7 +175,7 @@ ferroui_base::ferro_markup_type!(interface DockableQueryEnumeratorReference as "
 });
 
 pub(crate) fn register() {
-    MarkupType::register_table(&[
+    MarkupType::register_all(&[
         DockablePredicateReference::MARKUP,
         RootPredicateReference::MARKUP,
         DockableQueryReference::MARKUP,

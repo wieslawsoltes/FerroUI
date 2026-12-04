@@ -64,12 +64,14 @@ def need_upstream() -> None:
         )
 
 
-def build(sides: list[str]) -> None:
+def build(sides: list[str], progpu: bool = False) -> None:
     need_upstream()
     cargo = os.environ.get("FERROUI_CARGO", "cargo")
     for side in sides:
         manifest, _ = SIDES[side]
         command = [cargo, "build", "--release", "--manifest-path", str(manifest), "--target-dir", str(target_dir())]
+        if progpu and side == "local":
+            command.extend(["--features", "progpu"])
         print(f"[{side}] {' '.join(command)}", flush=True)
         if subprocess.run(command).returncode != 0:
             sys.exit(f"[{side}] the build failed")
@@ -112,29 +114,44 @@ def summaries(report: Path) -> dict[tuple[str, str], dict]:
     return found
 
 
-def run(sides: list[str], diagnostic: bool, output: Path, arguments: list[str]) -> None:
+def run(
+    sides: list[str],
+    diagnostic: bool,
+    output: Path,
+    arguments: list[str],
+    backends: list[str] | None = None,
+) -> None:
     need_upstream()
+    entries = (
+        [(side, backend, f"{side}:{backend}") for side in sides for backend in backends]
+        if backends
+        else [(side, None, side) for side in sides]
+    )
     results = {}
-    for side in sides:
+    for side, backend, label in entries:
         if not program(side).is_file():
             sys.exit(f"{program(side)} is not built: python3 {Path(__file__).name} build {side}")
-        out = output / side
+        out = output / label.replace(":", "-")
         script = str(Path(__file__).resolve())
         command = [sys.executable, script, "_harness", str(program(side)), "--output", str(out), "--apps", "ferro"]
         if diagnostic:
             command.append("--diagnostic")
-        print(f"[{side}] the comparison's harness: {' '.join(arguments)}", flush=True)
-        if subprocess.run([*command, *arguments], cwd=ROOT).returncode != 0:
-            sys.exit(f"[{side}] the harness failed")
-        results[side] = summaries(out / "report.json")
-    keys = list(dict.fromkeys(key for side in sides for key in results[side]))
-    header = ["scenario", "start", *(f"{title} ({side})" for _, title, _ in METRICS for side in sides)]
+        env = os.environ.copy()
+        if backend is not None:
+            env["FERROUI_RENDERER"] = backend
+        print(f"[{label}] the comparison's harness: {' '.join(arguments)}", flush=True)
+        if subprocess.run([*command, *arguments], cwd=ROOT, env=env).returncode != 0:
+            sys.exit(f"[{label}] the harness failed")
+        results[label] = summaries(out / "report.json")
+    labels = [label for _, _, label in entries]
+    keys = list(dict.fromkeys(key for label in labels for key in results[label]))
+    header = ["scenario", "start", *(f"{title} ({label})" for _, title, _ in METRICS for label in labels)]
     rows = [header]
     for scenario, start in keys:
         row = [scenario, start]
         for metric, _, shape in METRICS:
-            for side in sides:
-                value = results[side].get((scenario, start), {}).get(metric)
+            for label in labels:
+                value = results[label].get((scenario, start), {}).get(metric)
                 row.append(shape.format(value) if isinstance(value, (int, float)) else "-")
         rows.append(row)
     widths = [max(len(row[column]) for row in rows) for column in range(len(header))]
@@ -158,8 +175,11 @@ def main() -> None:
     commands = parser.add_subparsers(dest="command", required=True)
     build_parser = commands.add_parser("build", help="build a side, or both")
     build_parser.add_argument("side", nargs="?", default="both", choices=[*SIDES, "both"])
+    build_parser.add_argument("--progpu", action="store_true", help="enable the ProGPU backend feature on local")
     run_parser = commands.add_parser("run", help="measure the sides with the comparison's harness")
     run_parser.add_argument("--sides", default="local,official", help="comma separated: local, official (default both)")
+    run_parser.add_argument("--backend", choices=["skia", "progpu"], help="single renderer backend via FERROUI_RENDERER")
+    run_parser.add_argument("--compare-backends", help="comma separated backends to compare (e.g. skia,progpu)")
     run_parser.add_argument("--diagnostic", action="store_true", help="measure although the display is busy")
     run_parser.add_argument(
         "--output",
@@ -171,13 +191,21 @@ def main() -> None:
     if options.command == "build":
         if rest:
             parser.error(f"unknown arguments: {' '.join(rest)}")
-        build(list(SIDES) if options.side == "both" else [options.side])
+        build(list(SIDES) if options.side == "both" else [options.side], progpu=options.progpu)
     else:
         sides = [side.strip() for side in options.sides.split(",") if side.strip()]
         unknown = [side for side in sides if side not in SIDES]
         if unknown or not sides:
             parser.error(f"--sides takes local and official, not {', '.join(unknown) or 'nothing'}")
-        run(sides, options.diagnostic, options.output, rest)
+        backends = None
+        if options.compare_backends:
+            backends = [b.strip() for b in options.compare_backends.split(",") if b.strip()]
+            bad = [b for b in backends if b not in ("skia", "progpu")]
+            if bad or not backends:
+                parser.error(f"--compare-backends takes skia and progpu, not {', '.join(bad) or 'nothing'}")
+        elif options.backend:
+            backends = [options.backend]
+        run(sides, options.diagnostic, options.output, rest, backends=backends)
 
 
 if __name__ == "__main__":

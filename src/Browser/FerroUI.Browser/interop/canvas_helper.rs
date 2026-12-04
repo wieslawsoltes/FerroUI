@@ -66,6 +66,9 @@ pub const RENDER_TARGET_KIND_SOFTWARE: i32 = 1;
 /// The kind of a render target a worker reports as rendered with WebGL.
 pub const RENDER_TARGET_KIND_WEB_GL: i32 = 2;
 
+/// The kind of a render target a worker reports as rendered with WebGPU (ProGPU).
+pub const RENDER_TARGET_KIND_WEB_GPU: i32 = 3;
+
 ferroui_base::ferro_thread_local! {
     // Per thread: the report arrives on the thread whose worker created the
     // render target, and that thread is the one that wants to hear of it.

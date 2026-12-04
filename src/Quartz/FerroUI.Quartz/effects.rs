@@ -261,6 +261,7 @@ impl IDrawingContextImplWithLayerEffects for DrawingContext {
         let mode = blend(mode).unwrap_or(28); // Destination: ignore the group's pixels.
         self.bitmap
             .context(|c| unsafe { ffi::q_begin_layer(c, 1., mode) });
+        self.invalidate_prepared();
     }
     fn pop_blend_layer(&mut self) {
         self.pop_layer();
@@ -511,6 +512,49 @@ impl DrawingContext {
         };
         let a = mapped(rect.rect);
         let b = mapped(caster.rect);
+        if !shadow.is_inset
+            && rect.is_uniform()
+            && caster.is_uniform()
+            && (rect.radii_top_left.x - rect.radii_top_left.y).abs() < 1e-4
+            && (caster.radii_top_left.x - caster.radii_top_left.y).abs() < 1e-4
+            && axes[1] == 0.0
+            && axes[2] == 0.0
+            && axes[0] > 0.0
+            && axes[3] > 0.0
+            && (axes[0] - axes[3]).abs() < 1e-4
+        {
+            let scale = axes[0];
+            let caster_box = [
+                b.x + offset.x,
+                b.y + offset.y,
+                b.right() + offset.x,
+                b.bottom() + offset.y,
+                caster.radii_top_left.x * scale,
+            ];
+            let cutout_box = [
+                a.x,
+                a.y,
+                a.right(),
+                a.bottom(),
+                rect.radii_top_left.x * scale,
+            ];
+            let [r, g, bl, al] = color(shadow.color, 1.);
+            let ok = self.bitmap.context(|c| unsafe {
+                ffi::qm_box_shadow(
+                    c,
+                    caster_box.as_ptr(),
+                    cutout_box.as_ptr(),
+                    sigma(shadow.blur) * scale,
+                    r,
+                    g,
+                    bl,
+                    al,
+                )
+            });
+            if ok != 0 {
+                return;
+            }
+        }
         let padding =
             4. * sigma(shadow.blur) * axes[0].hypot(axes[1]).max(axes[2].hypot(axes[3])) + 2.;
         let x = (a.x.min(b.x + offset.x) - padding).floor().max(0.);

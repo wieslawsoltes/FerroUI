@@ -1,6 +1,8 @@
 //! The frame gate: the gauntlet (tier 16) and the still wall (tier 20) in a headless window of
 //! 1280 x 820 points at a scaling of 2, as the desktop program opens them, rendered through the
 //! compositor into a raster Skia framebuffer of 2560 x 1640 pixels, with no pointer device.
+//! Built with the feature `progpu` and run with `FERROUI_RENDERER=progpu`, the ProGPU backend
+//! draws the frames instead and reads them back into that framebuffer.
 //! It is the frame benchmark of the local performance gate (`scripts/perf/gate.py`); run it in an
 //! optimised build, alone:
 //!
@@ -10,7 +12,14 @@
 //!
 //! `GATE_FRAMES` (240) and `GATE_WARMUP` (60) set the frames measured and the frames before them;
 //! `PERF_FONTS` the folder of `Roboto-Regular.ttf` and `Roboto-Bold.ttf` (the Material theme's
-//! assets of this checkout by default).
+//! assets of this checkout by default). `GATE_SURFACE=metal` (macOS) renders into a Metal texture
+//! that is not on screen instead of the framebuffer, as the window of the platform is drawn: a GPU
+//! backend draws on the system's Metal device without reading the frames back, each frame waits
+//! until the device has drawn it, and the line adds that wait (`device_wait_ms_per_frame`, a part
+//! of the render time). The test `scenario_of_the_environment` measures the screen and the tier
+//! the program's `PERF_SCENARIO` (`gauntlet`, `wall`, `patchwork`) and `PERF_TIER` name, so every
+//! tier can be compared (the patchwork also needs `PERF_CHAT` and the monospaced face in
+//! `PERF_FONTS`, as the program does).
 //!
 //! The compositor is in the render-thread mode of the desktop (`Compositor::with_render_thread`,
 //! synchronous commits on the UI thread): a thread of the test ticks the render loop whenever the
@@ -55,7 +64,7 @@ use ferroui_base::{PixelSize, Point, Ref, Vector};
 use ferroui_controls::testing::{CompositorTestServices, MockWindowingPlatform, TestServices};
 use ferroui_controls::{Application, Control, Window};
 use ferroui_themes_fluent::FluentTheme;
-use gauntlet_benchmark::{Clock, DeviceRoboto, GauntletView, WallView};
+use gauntlet_benchmark::{Clock, DeviceRoboto, GauntletView, PatchworkView, WallView};
 use std::any::Any;
 use std::cell::{Cell, RefCell};
 use std::rc::Rc;
@@ -100,6 +109,61 @@ impl IPlatformRenderSurface for RasterSurface {
 impl IFramebufferPlatformSurface for RasterSurface {
     fn create_framebuffer_render_target(&self) -> Rc<dyn IFramebufferRenderTarget> {
         Rc::new(RasterTarget { framebuffer: RefCell::new(None), frames: self.frames.clone() })
+    }
+}
+
+/// The surface of the gate's window: the raster framebuffer, or with `GATE_SURFACE=metal` a Metal
+/// texture not on screen, for which the compositor is made with the graphics of the system's Metal
+/// device, so a GPU backend draws on that device and the queue of its context, which the surface
+/// waits for when a frame is presented.
+enum GateSurface {
+    Raster(Arc<AtomicU32>),
+    #[cfg(target_os = "macos")]
+    Metal(Arc<ferroui_metal::offscreen::OffscreenMetalSurface>),
+}
+
+impl GateSurface {
+    fn metal() -> bool {
+        cfg!(target_os = "macos") && std::env::var("GATE_SURFACE").is_ok_and(|value| value.trim() == "metal")
+    }
+
+    fn graphics() -> Option<Arc<dyn ferroui_base::platform::IPlatformGraphics>> {
+        #[cfg(target_os = "macos")]
+        if Self::metal() {
+            let graphics = ferroui_metal::offscreen::OffscreenMetalGraphics::try_new().expect("GATE_SURFACE=metal needs a Metal device");
+            return Some(graphics);
+        }
+        None
+    }
+
+    fn setup(window_impl: &Rc<ferroui_controls::testing::MockWindowImpl>) -> GateSurface {
+        #[cfg(target_os = "macos")]
+        if Self::metal() {
+            use ferroui_metal::offscreen::{OffscreenFramePresentation, OffscreenMetalSurface};
+            let size = PixelSize::new((WIDTH * SCALING) as i32, (HEIGHT * SCALING) as i32);
+            let surface = OffscreenMetalSurface::new(size, SCALING, OffscreenFramePresentation::Drawn, None);
+            window_impl.setup_surfaces(vec![surface.clone() as Arc<dyn IPlatformRenderSurface>]);
+            return GateSurface::Metal(surface);
+        }
+        let frames = Arc::new(AtomicU32::new(0));
+        window_impl.setup_surfaces(vec![Arc::new(RasterSurface { frames: frames.clone() }) as Arc<dyn IPlatformRenderSurface>]);
+        GateSurface::Raster(frames)
+    }
+
+    fn frames(&self) -> u32 {
+        match self {
+            GateSurface::Raster(frames) => frames.load(Ordering::SeqCst),
+            #[cfg(target_os = "macos")]
+            GateSurface::Metal(surface) => surface.frames(),
+        }
+    }
+
+    fn device_wait(&self) -> Duration {
+        match self {
+            GateSurface::Raster(_) => Duration::ZERO,
+            #[cfg(target_os = "macos")]
+            GateSurface::Metal(surface) => surface.waited(),
+        }
     }
 }
 
@@ -273,7 +337,7 @@ struct Gate {
     render_thread: Option<thread::JoinHandle<()>>,
     _services: CompositorTestServices,
     window: Ref<Window>,
-    frames: Arc<AtomicU32>,
+    surface: GateSurface,
 }
 
 /// What a run of frames measured.
@@ -285,6 +349,62 @@ struct Run {
     ui: Duration,
     render: Duration,
     wall: Duration,
+    /// Of `render`, the time the frames waited for the device (the Metal surface).
+    device_wait: Duration,
+}
+
+/// The render interface, the font manager and the text shaper of the gate: those of the desktop
+/// program (Skia and HarfBuzz) or, selected by `FERROUI_RENDERER` when the matching Cargo feature
+/// is enabled:
+/// - `progpu` (feature `progpu`): ProGPU render interface, font manager and text shaper;
+/// - `vello`, `vello-hybrid`, `vello-gpu`, `vello-cpu` (feature `vello`): Vello render interface
+///   and font manager with HarfBuzz text shaping;
+/// - `quartz` / `quartz-metal` (macOS, feature `quartz` / `quartz-metal`): Quartz render interface,
+///   CoreText font manager and CoreText text shaper.
+fn with_backend(services: TestServices) -> TestServices {
+    let renderer = std::env::var("FERROUI_RENDERER").ok();
+    let renderer = renderer.as_deref().map(str::trim);
+
+    #[cfg(feature = "progpu")]
+    if renderer == Some("progpu") {
+        return services
+            .with_render_interface(Rc::new(ferroui_progpu::ProGpuPlatformRenderInterface::new()))
+            .with_font_manager_impl(Rc::new(ferroui_progpu::ProGpuFontManager::new()))
+            .with_text_shaper_impl(Rc::new(ferroui_progpu::ProGpuTextShaper::new()));
+    }
+
+    #[cfg(feature = "vello")]
+    if let Some(options) = match renderer {
+        Some("vello") => Some(ferroui_vello::VelloOptions::default()),
+        Some("vello-hybrid") => {
+            Some(ferroui_vello::VelloOptions::with_rendering_mode(ferroui_vello::VelloRenderingMode::Hybrid))
+        }
+        Some("vello-gpu") => {
+            Some(ferroui_vello::VelloOptions::with_rendering_mode(ferroui_vello::VelloRenderingMode::Gpu))
+        }
+        Some("vello-cpu") => {
+            Some(ferroui_vello::VelloOptions::with_rendering_mode(ferroui_vello::VelloRenderingMode::Cpu))
+        }
+        _ => None,
+    } {
+        return services
+            .with_render_interface(Rc::new(ferroui_vello::PlatformRenderInterface::new(options)))
+            .with_font_manager_impl(Rc::new(ferroui_vello::FontManagerImpl::new()))
+            .with_text_shaper_impl(Rc::new(ferroui_harfbuzz::HarfBuzzTextShaper::new()));
+    }
+
+    #[cfg(all(target_os = "macos", feature = "quartz"))]
+    if matches!(renderer, Some("quartz" | "quartz-metal")) {
+        return services
+            .with_render_interface(Rc::new(ferroui_quartz::QuartzRenderInterface))
+            .with_font_manager_impl(Rc::new(ferroui_quartz::QuartzFontManager::default()))
+            .with_text_shaper_impl(Rc::new(ferroui_quartz::QuartzTextShaper));
+    }
+
+    services
+        .with_render_interface(Rc::new(ferroui_skia::PlatformRenderInterface::new(None, None)))
+        .with_font_manager_impl(Rc::new(ferroui_skia::FontManagerImpl::new()))
+        .with_text_shaper_impl(Rc::new(ferroui_harfbuzz::HarfBuzzTextShaper::new()))
 }
 
 impl Gate {
@@ -299,10 +419,7 @@ impl Gate {
             std::env::set_var("PERF_FONTS", concat!(env!("CARGO_MANIFEST_DIR"), "/../../src/FerroUI.Themes.Material/Assets"));
         }
         let services = CompositorTestServices::start(
-            TestServices::styled_window()
-                .with_render_interface(Rc::new(ferroui_skia::PlatformRenderInterface::new(None, None)))
-                .with_font_manager_impl(Rc::new(ferroui_skia::FontManagerImpl::new()))
-                .with_text_shaper_impl(Rc::new(ferroui_harfbuzz::HarfBuzzTextShaper::new()))
+            with_backend(TestServices::styled_window())
                 .with_global_clock(Rc::new(StillClock::default()))
                 // As an application: input goes through the pre-processors (pointer-over), and
                 // tooltips follow the pointer (`ToolTipService`, registered with the input manager).
@@ -318,7 +435,7 @@ impl Gate {
         let render_loop = Arc::new(WokenRenderLoop::default());
         let compositor = Compositor::with_render_thread(
             render_loop.clone(),
-            None,
+            GateSurface::graphics(),
             true,
             &MediaContext::instance().scheduler(),
             Dispatcher::ui_thread(),
@@ -331,9 +448,7 @@ impl Gate {
         window_impl.setup_compositor(Some(compositor.clone()));
         window_impl.render_scaling.set(SCALING);
         window_impl.desktop_scaling.set(SCALING);
-        let frames = Arc::new(AtomicU32::new(0));
-        let surface = Arc::new(RasterSurface { frames: frames.clone() });
-        window_impl.setup_surfaces(vec![surface as Arc<dyn IPlatformRenderSurface>]);
+        let surface = GateSurface::setup(&window_impl);
 
         let input_impl = window_impl.clone();
         let window = Window::with_impl(window_impl);
@@ -353,7 +468,7 @@ impl Gate {
             render_thread: Some(render_thread),
             _services: services,
             window,
-            frames,
+            surface,
         }
     }
 
@@ -377,8 +492,9 @@ impl Gate {
     fn run(&self, frames: i32) -> Run {
         let first = Clock::frame();
         let target = first + frames;
-        let rendered = self.frames.load(Ordering::SeqCst);
+        let rendered = self.surface.frames();
         let tick_time = self.render_loop.tick_time();
+        let waited = self.surface.device_wait();
         let start = Instant::now();
         let mut ui = Duration::ZERO;
         let mut last = first;
@@ -398,10 +514,11 @@ impl Gate {
         }
         Run {
             frames: (Clock::frame() - first) as u32,
-            rendered: self.frames.load(Ordering::SeqCst) - rendered,
+            rendered: self.surface.frames() - rendered,
             ui,
             render: self.render_loop.tick_time().saturating_sub(tick_time),
             wall: start.elapsed(),
+            device_wait: self.surface.device_wait().saturating_sub(waited),
         }
     }
 }
@@ -441,16 +558,19 @@ fn measure(bench: &str, pointer: Option<Point>, screen: impl FnOnce() -> Ref<Con
 
     let per_frame = |time: Duration| time.as_secs_f64() * 1000.0 / f64::from(run.frames);
     let (ui, render, wall) = (per_frame(run.ui), per_frame(run.render), per_frame(run.wall));
+    let device_wait = if GateSurface::metal() { format!(",\"device_wait_ms_per_frame\":{:.4}", per_frame(run.device_wait)) } else { String::new() };
+    let memory = format!(",\"frames_mb\":{:.1}", resident_megabytes());
     println!(
         "GATE {{\"bench\":\"{bench}\",\"frames\":{},\"warmup\":{warmup},\"ui_ms_per_frame\":{ui:.4},\
-         \"render_ms_per_frame\":{render:.4},\"wall_ms_per_frame\":{wall:.4},\"rendered\":{}}}",
+         \"render_ms_per_frame\":{render:.4},\"wall_ms_per_frame\":{wall:.4},\"rendered\":{}{device_wait}{memory}}}",
         run.frames, run.rendered
     );
     println!(
-        "{bench}: {} frames after {warmup} of warm-up ({} rendered), Skia raster {} x {}, render-thread mode: \
+        "{bench}: {} frames after {warmup} of warm-up ({} rendered), {} {} x {}, render-thread mode: \
          UI thread {ui:.3} ms a frame, render thread {render:.3} ms a frame, {wall:.3} ms a frame of wall time ({:.1} fps)",
         run.frames,
         run.rendered,
+        if GateSurface::metal() { "Metal surface" } else { "raster framebuffer" },
         (WIDTH * SCALING) as i32,
         (HEIGHT * SCALING) as i32,
         1000.0 / wall
@@ -458,6 +578,30 @@ fn measure(bench: &str, pointer: Option<Point>, screen: impl FnOnce() -> Ref<Con
     // With the feature `counters`: the work of the framework per frame (nothing without it).
     if cfg!(feature = "counters") {
         println!("{bench} counters:\n{}", counters.report_per(u64::from(run.frames), "frame"));
+    }
+}
+
+/// The memory the process holds, in megabytes: the resident set `ps` reports; zero without `ps`.
+fn resident_megabytes() -> f64 {
+    std::process::Command::new("ps")
+        .args(["-o", "rss=", "-p", &std::process::id().to_string()])
+        .output()
+        .ok()
+        .and_then(|output| String::from_utf8(output.stdout).ok())
+        .and_then(|kilobytes| kilobytes.trim().parse::<f64>().ok())
+        .map_or(0.0, |kilobytes| kilobytes / 1024.0)
+}
+
+#[test]
+#[ignore = "the frame gate: run in an optimised build with --ignored --nocapture --test-threads=1"]
+fn scenario_of_the_environment() {
+    // Without `PERF_SCENARIO` it measures nothing, so that the gate's run of every test is as before.
+    let Ok(scenario) = std::env::var("PERF_SCENARIO") else { return };
+    let tier = variable("PERF_TIER", 5);
+    match scenario.trim() {
+        "wall" => measure(&format!("wall/{tier}"), None, || WallView::new(tier, 0).upcast()),
+        "patchwork" => measure(&format!("patchwork/{tier}"), None, || PatchworkView::new(tier, 0).upcast()),
+        _ => measure(&format!("gauntlet/{tier}"), None, || GauntletView::new(tier, 0).upcast()),
     }
 }
 

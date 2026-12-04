@@ -610,6 +610,45 @@ fn visuals_removed_while_rendering_stopped_are_not_kept_by_renderer() {
     services.assert_hit_test(105.0, 55.0, None, &[]);
 }
 
+/// The update pass that empties the sets can be held back (rendering stopped, a batch in
+/// flight). A visual that left the tree is released by its owner all the same, also while
+/// the other entries of the set keep its stale entry from being compacted away.
+#[test]
+fn a_removed_visual_is_released_before_the_next_update_pass() {
+    let services = CompositorCanvas::new();
+    let others: Vec<_> = (0..8_i32).map(|i| TestBorder::filled(f64::from(i) * 30.0, 0.0, 20.0, 10.0)).collect();
+    for other in &others {
+        services.canvas.add(other);
+    }
+    services.run_jobs();
+
+    services.renderer.stop();
+    let child = TestBorder::filled(0.0, 0.0, 20.0, 10.0);
+    let removed = TestBorder::new();
+    removed.set_bounds(Rect::new(100.0, 50.0, 20.0, 10.0));
+    removed.add(&child);
+    services.canvas.add(&removed);
+    for other in &others {
+        other.set_background(Some(Brushes::green()));
+    }
+    services.run_jobs();
+    assert!(services.renderer.has_pending_update_for_unit_tests(&removed));
+    assert!(services.renderer.has_pending_update_for_unit_tests(&child));
+
+    let (weak_removed, weak_child) = (removed.downgrade(), child.downgrade());
+    services.canvas.remove(&removed);
+    drop(child);
+    drop(removed);
+    assert!(weak_removed.upgrade().is_none(), "the sets keep a visual that left the tree");
+    assert!(weak_child.upgrade().is_none(), "the sets keep a child of a visual that left the tree");
+
+    // What stays in the sets is still drawn by the pass that follows.
+    assert!(services.renderer.has_pending_update_for_unit_tests(&others[0]));
+    services.renderer.start();
+    services.run_jobs();
+    assert!(!services.renderer.has_pending_update_for_unit_tests(&others[0]));
+}
+
 // --- CompositionChildVisualTests --------------------------------------------------
 
 /// Clears its child visual when it leaves the tree, the usual counterpart to
@@ -1205,6 +1244,159 @@ fn bitmap_cache_renders_the_subtree_once_and_redraws_from_the_layer() {
     s.run_jobs();
     assert!(composition_visual.cache_mode().is_none());
     assert!(s.server_visual(&control).cache().is_none());
+}
+
+#[test]
+fn a_bitmap_cache_is_rendered_again_when_its_root_changes_what_the_layer_holds() {
+    use crate::media::{BitmapCache, CacheMode, IEffect, ImmutableBlurEffect};
+    use crate::platform::surfaces::IPlatformRenderSurface;
+    use crate::platform::{
+        IBitmapImpl, IDrawingContextImpl, IDrawingContextLayerImpl, IOptionalFeatureProvider,
+        IPlatformGraphicsContext, IPlatformRenderInterfaceContext, IRenderTarget,
+        RenderTargetDrawingContextProperties, RenderTargetProperties, RenderTargetSceneInfo,
+    };
+    use crate::rendering::testing::{DrawingLog, MockDrawingContextImpl, MockDrawingContextLayerImpl};
+    use std::any::{Any, TypeId};
+
+    struct EffectsLayer {
+        inner: MockDrawingContextLayerImpl,
+        log: DrawingLog,
+    }
+    impl IBitmapImpl for EffectsLayer {
+        fn dpi(&self) -> Vector {
+            self.inner.dpi()
+        }
+        fn pixel_size(&self) -> PixelSize {
+            self.inner.pixel_size()
+        }
+        fn version(&self) -> i32 {
+            self.inner.version()
+        }
+        fn save(
+            &self,
+            stream: &mut dyn std::io::Write,
+            options: &crate::media::imaging::BitmapEncoderOptions,
+        ) -> std::io::Result<()> {
+            self.inner.save(stream, options)
+        }
+        fn dispose(&self) {
+            self.inner.dispose();
+        }
+        fn as_any(&self) -> &dyn Any {
+            self
+        }
+    }
+    impl IDrawingContextLayerImpl for EffectsLayer {
+        fn blit(&self, context: &mut dyn IDrawingContextImpl) {
+            self.inner.blit(context);
+        }
+        fn can_blit(&self) -> bool {
+            self.inner.can_blit()
+        }
+        fn is_corrupted(&self) -> bool {
+            self.inner.is_corrupted()
+        }
+        fn create_drawing_context(&self) -> Box<dyn IDrawingContextImpl> {
+            let mut context = MockDrawingContextImpl::new(self.log.clone());
+            context.supports_effects = true;
+            context.supports_layer_effects = true;
+            Box::new(context)
+        }
+        fn create_shared_snapshot(&self) -> std::sync::Arc<crate::platform::SharedBitmapImpl> {
+            self.inner.create_shared_snapshot()
+        }
+    }
+    struct EffectsContext {
+        log: DrawingLog,
+    }
+    impl IOptionalFeatureProvider for EffectsContext {
+        fn try_get_feature(&self, _feature_type: TypeId) -> Option<Rc<dyn Any>> {
+            None
+        }
+    }
+    impl IPlatformRenderInterfaceContext for EffectsContext {
+        fn create_render_target(&self, _surfaces: &[Arc<dyn IPlatformRenderSurface>]) -> Rc<dyn IRenderTarget> {
+            Rc::new(EffectsTarget { log: self.log.clone() })
+        }
+        fn create_offscreen_render_target(
+            &self,
+            pixel_size: PixelSize,
+            _scaling: Vector,
+            _enable_text_antialiasing: bool,
+        ) -> Rc<dyn IDrawingContextLayerImpl> {
+            Rc::new(EffectsLayer {
+                inner: MockDrawingContextLayerImpl::new(self.log.clone(), pixel_size),
+                log: self.log.clone(),
+            })
+        }
+        fn is_lost(&self) -> bool {
+            false
+        }
+        fn max_offscreen_render_target_pixel_size(&self) -> Option<PixelSize> {
+            None
+        }
+        fn dispose(&self) {}
+    }
+    struct EffectsTarget {
+        log: DrawingLog,
+    }
+    impl IRenderTarget for EffectsTarget {
+        fn properties(&self) -> RenderTargetProperties {
+            RenderTargetProperties::default()
+        }
+        fn create_drawing_context(
+            &self,
+            _scene_info: &RenderTargetSceneInfo,
+        ) -> (Box<dyn IDrawingContextImpl>, RenderTargetDrawingContextProperties) {
+            let mut context = MockDrawingContextImpl::new(self.log.clone());
+            context.supports_effects = true;
+            context.supports_layer_effects = true;
+            (Box::new(context), RenderTargetDrawingContextProperties::default())
+        }
+        fn dispose(&self) {}
+    }
+
+    let s = CompositorCanvas::with_size_and_setup(Size::new(1000.0, 1000.0), |render_interface| {
+        render_interface.set_backend_context_factory(|log: &DrawingLog, _: Option<Rc<dyn IPlatformGraphicsContext>>| {
+            let context: Rc<dyn IPlatformRenderInterfaceContext> = Rc::new(EffectsContext { log: log.clone() });
+            context
+        });
+    });
+    let log = s.render_interface.log().clone();
+    let (control, _child) = decorator_with_child();
+    control.set_cache_mode(BitmapCache::new().upcast::<CacheMode>());
+    s.canvas.add(&control);
+    s.run_jobs();
+    assert_eq!(1, log.count("DrawRectangle Red"), "{:?}", log.entries());
+    log.clear();
+
+    // The effect of the root is applied inside the layer: a new effect renders the subtree
+    // into the layer again, with the effect around it.
+    let effect: Rc<dyn IEffect> = Rc::new(ImmutableBlurEffect::new(4.0));
+    control.set_effect(Some(effect));
+    s.run_jobs();
+    assert_eq!(1, log.count("DrawRectangle Red"), "{:?}", log.entries());
+    assert_eq!(1, log.entries().iter().filter(|e| e.starts_with("PushEffect")).count(), "{:?}", log.entries());
+    log.clear();
+
+    // Removing it renders the layer again without it.
+    control.set_effect(None);
+    s.run_jobs();
+    assert_eq!(1, log.count("DrawRectangle Red"), "{:?}", log.entries());
+    assert!(!log.entries().iter().any(|e| e.starts_with("PushEffect")), "{:?}", log.entries());
+    log.clear();
+
+    // The opacity mask of the root is in the layer as well.
+    control.set_opacity_mask(Some(Brushes::green()));
+    s.run_jobs();
+    assert_eq!(1, log.count("DrawRectangle Red"), "{:?}", log.entries());
+    assert!(log.entries().iter().any(|e| e.starts_with("PushOpacityMask")), "{:?}", log.entries());
+    log.clear();
+
+    // Opacity is applied when the layer is drawn: the layer is not rendered again.
+    control.set_opacity(0.5);
+    s.run_jobs();
+    assert_eq!(0, log.count("DrawRectangle Red"), "{:?}", log.entries());
 }
 
 // --- other visual classes ------------------------------------------------------------

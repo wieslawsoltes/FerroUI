@@ -15,3 +15,5 @@ mod dock_fluent_theme_manager;
 pub use dock_fluent_theme_manager::DockFluentThemeManager;
 #[cfg(test)]
 mod theme_manager_tests;
+#[cfg(test)]
+mod bindings_without_type_tables_tests;

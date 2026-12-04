@@ -78,9 +78,18 @@ static int q_css_weight(double weight) {
     }
   return 900;
 }
-static bool q_system_family(const char *name) {
+// The default family: no name, or the names FerroUI gives it. It resolves as
+// the Skia backend resolves it (`legacy_make_typeface` with no family: a Core
+// Text descriptor without a name), so the two backends lay the same text out
+// with the same face (#640: the system UI font made the lines of Quartz about
+// 7 % taller than Skia's).
+static bool q_default_family(const char *name) {
   return !name || !*name || !strcmp(name, "Default") ||
-         !strcmp(name, "$Default") || !strcmp(name, ".AppleSystemUIFont");
+         !strcmp(name, "$Default");
+}
+// The hidden family of the system UI font, asked for by its name.
+static bool q_system_family(const char *name) {
+  return name && !strcmp(name, ".AppleSystemUIFont");
 }
 static CFDataRef empty_data(void) { return CFDataCreate(NULL, NULL, 0); }
 void *q_font(const char *name, int weight, int italic, int stretch) {
@@ -123,8 +132,10 @@ void *q_font(const char *name, int weight, int italic, int stretch) {
           }
         }
       } else {
-        CFStringRef family = string(name);
-        if (!family)
+        // The default family has no name in its descriptor: Core Text gives
+        // its default face for the traits, as it does for the Skia backend.
+        CFStringRef family = q_default_family(name) ? NULL : string(name);
+        if (!family && !q_default_family(name))
           return NULL;
         double w = q_native_weight(weight);
         NSDictionary *traits = @{
@@ -132,16 +143,19 @@ void *q_font(const char *name, int weight, int italic, int stretch) {
           (__bridge id)kCTFontWidthTrait : @((stretch - 5) / 5.0),
           (__bridge id)kCTFontSymbolicTrait : @(italic ? kCTFontItalicTrait : 0)
         };
-        NSDictionary *attrs = @{
-          (__bridge id)kCTFontFamilyNameAttribute : (__bridge id)family,
-          (__bridge id)kCTFontTraitsAttribute : traits
-        };
+        NSDictionary *attrs =
+            family ? @{
+              (__bridge id)kCTFontFamilyNameAttribute : (__bridge id)family,
+              (__bridge id)kCTFontTraitsAttribute : traits
+            }
+                   : @{(__bridge id)kCTFontTraitsAttribute : traits};
         CTFontDescriptorRef desc = CTFontDescriptorCreateWithAttributes(
             (__bridge CFDictionaryRef)attrs);
         font = desc ? CTFontCreateWithFontDescriptor(desc, 12, NULL) : NULL;
         if (desc)
           CFRelease(desc);
-        CFRelease(family);
+        if (family)
+          CFRelease(family);
       }
       return (void *)font;
     }
@@ -151,21 +165,27 @@ void *q_font(const char *name, int weight, int italic, int stretch) {
     return NULL;
   }
 }
-void *q_font_data(const uint8_t *bytes, size_t n) {
+void *q_font_data(const uint8_t *bytes, size_t n, void *context,
+                  void (*release)(void *, const void *, size_t)) {
   @try {
-    if (!bytes || !n)
+    if (!bytes || !n) {
+      release(context, bytes, n);
       return NULL;
-    CFDataRef data = CFDataCreate(NULL, bytes, n);
-    if (!data)
+    }
+    // The provider owns `context` from here and calls `release` when the last font using the
+    // bytes is gone, so the bytes are not copied.
+    CGDataProviderRef provider =
+        CGDataProviderCreateWithData(context, bytes, n, release);
+    if (!provider) {
+      release(context, bytes, n);
       return NULL;
-    CGDataProviderRef provider = CGDataProviderCreateWithCFData(data);
-    CGFontRef cg = provider ? CGFontCreateWithDataProvider(provider) : NULL;
+    }
+    CGFontRef cg = CGFontCreateWithDataProvider(provider);
     CTFontRef font =
         cg ? CTFontCreateWithGraphicsFont(cg, 12, NULL, NULL) : NULL;
     if (cg)
       CGFontRelease(cg);
     CGDataProviderRelease(provider);
-    CFRelease(data);
     return (void *)font;
 
   } @catch (NSException *error) {
@@ -348,6 +368,60 @@ static NSDictionary *shaping_attributes(CTFontRef font, double size, int rtl,
   }
   return attributes;
 }
+// The typesetter of the last paragraph shaped on this thread. A paragraph is
+// shaped run by run over its whole text: one typesetter serves all its runs,
+// where each run built the attributed string and the typesetter again.
+@interface QParagraph : NSObject
+@property(nonatomic, copy) NSData *text;
+@property(nonatomic, strong) NSDictionary *attributes;
+@property(nonatomic) CTTypesetterRef typesetter;
+@end
+@implementation QParagraph
+- (void)dealloc {
+  if (_typesetter)
+    CFRelease(_typesetter);
+}
+@end
+// In UTF-16 units: a longer text is not kept after it is shaped.
+enum { QMostKeptParagraph = 256 * 1024 };
+#ifdef QUARTZ_MEDIA_TEST_FIXTURES
+static __thread uint64_t fixtureParagraphTypesetters;
+uint64_t q_fixture_paragraph_typesetters(void) {
+  return fixtureParagraphTypesetters;
+}
+#endif
+static QParagraph *paragraph_of(const uint16_t *text, size_t n,
+                                NSDictionary *attributes) {
+  NSMutableDictionary *thread = NSThread.currentThread.threadDictionary;
+  static NSString *const key = @"FerroUI.Quartz.Paragraph";
+  QParagraph *last = thread[key];
+  if (last && last.attributes == attributes &&
+      last.text.length == n * sizeof(*text) &&
+      !memcmp(last.text.bytes, text, n * sizeof(*text)))
+    return last;
+  CFStringRef string = CFStringCreateWithCharacters(NULL, text, n);
+  if (!string)
+    return nil;
+  CFAttributedStringRef attributed = CFAttributedStringCreate(
+      NULL, string, (__bridge CFDictionaryRef)attributes);
+  CFRelease(string);
+  if (!attributed)
+    return nil;
+  CTTypesetterRef typesetter =
+      CTTypesetterCreateWithAttributedString(attributed);
+  CFRelease(attributed);
+  if (!typesetter)
+    return nil;
+#ifdef QUARTZ_MEDIA_TEST_FIXTURES
+  fixtureParagraphTypesetters++;
+#endif
+  QParagraph *paragraph = [QParagraph new];
+  paragraph.text = [NSData dataWithBytes:text length:n * sizeof(*text)];
+  paragraph.attributes = attributes;
+  paragraph.typesetter = typesetter;
+  thread[key] = paragraph;
+  return paragraph;
+}
 void q_shape(void *font, const uint16_t *text, size_t n, size_t start,
              size_t length, const char *language, double size, int rtl,
              const uint32_t *tags, const int *values, const uint32_t *starts,
@@ -364,85 +438,94 @@ void q_shape(void *font, const uint16_t *text, size_t n, size_t start,
         return;
       CTFontRef sized =
           (__bridge CTFontRef)configured[(__bridge id)kCTFontAttributeName];
-      CFStringRef s = CFStringCreateWithCharacters(NULL, text, n);
-      if (!s)
-        return;
-      // The common case has uniform immutable attributes. Avoid constructing
-      // a mutable string/attribute-run store when no feature ranges are edited.
-      // The CFString owns its UTF-16 bytes; no borrowed Rust storage escapes.
-      NSAttributedString *uniform =
-          features ? nil
-                   : CFBridgingRelease(CFAttributedStringCreate(
-                         NULL, s, (__bridge CFDictionaryRef)configured));
-      NSMutableAttributedString *a =
-          features ? [[NSMutableAttributedString alloc]
-                         initWithString:(__bridge NSString *)s
-                             attributes:configured]
-                   : nil;
-      CFAttributedStringRef attributed =
-          (__bridge CFAttributedStringRef)(features ? a : uniform);
-      if (!attributed) {
-        CFRelease(s);
-        return;
+      CTLineRef line = NULL;
+      CFStringRef s = NULL;
+      if (!features && (start != 0 || length != n) && n <= QMostKeptParagraph) {
+        QParagraph *paragraph = paragraph_of(text, n, configured);
+        if (paragraph)
+          line = CTTypesetterCreateLine(paragraph.typesetter,
+                                        CFRangeMake(start, length));
       }
-      // Feature ranges use UTF-16 indices in the containing text, just like
-      // HarfBuzz clusters. Keep that context intact when configuring subranges.
-      if (features) {
-        NSMutableIndexSet *boundaries = [NSMutableIndexSet indexSetWithIndex:0];
-        [boundaries addIndex:n];
-        for (size_t i = 0; i < features; i++) {
-          [boundaries addIndex:MIN((size_t)starts[i], n)];
-          [boundaries addIndex:MIN((size_t)ends[i], n)];
+      if (!line) {
+        s = CFStringCreateWithCharacters(NULL, text, n);
+        if (!s)
+          return;
+        // The common case has uniform immutable attributes. Avoid constructing
+        // a mutable string/attribute-run store when no feature ranges are edited.
+        // The CFString owns its UTF-16 bytes; no borrowed Rust storage escapes.
+        NSAttributedString *uniform =
+            features ? nil
+                     : CFBridgingRelease(CFAttributedStringCreate(
+                           NULL, s, (__bridge CFDictionaryRef)configured));
+        NSMutableAttributedString *a =
+            features ? [[NSMutableAttributedString alloc]
+                           initWithString:(__bridge NSString *)s
+                               attributes:configured]
+                     : nil;
+        CFAttributedStringRef attributed =
+            (__bridge CFAttributedStringRef)(features ? a : uniform);
+        if (!attributed) {
+          CFRelease(s);
+          return;
         }
-        for (NSUInteger lower = boundaries.firstIndex; lower < n;) {
-          NSUInteger upper = [boundaries indexGreaterThanIndex:lower];
-          NSMutableDictionary<NSString *, NSNumber *> *active =
-              [NSMutableDictionary dictionary];
+        // Feature ranges use UTF-16 indices in the containing text, just like
+        // HarfBuzz clusters. Keep that context intact when configuring subranges.
+        if (features) {
+          NSMutableIndexSet *boundaries = [NSMutableIndexSet indexSetWithIndex:0];
+          [boundaries addIndex:n];
           for (size_t i = 0; i < features; i++) {
-            if (starts[i] > lower || ends[i] <= lower)
-              continue;
-            char tag[5] = {(char)(tags[i] >> 24), (char)(tags[i] >> 16),
-                           (char)(tags[i] >> 8), (char)tags[i], 0};
-            // Core Text requires a four-character string, not the numeric tag.
-            active[@(tag)] = @(values[i]);
+            [boundaries addIndex:MIN((size_t)starts[i], n)];
+            [boundaries addIndex:MIN((size_t)ends[i], n)];
           }
-          if (active.count) {
-            NSMutableArray *settings = [NSMutableArray array];
-            for (NSString *tag in active)
-              [settings addObject:@{
-                (__bridge id)kCTFontOpenTypeFeatureTag : tag,
-                (__bridge id)kCTFontOpenTypeFeatureValue : active[tag]
-              }];
-            NSDictionary *fontAttrs =
-                @{(__bridge id)kCTFontFeatureSettingsAttribute : settings};
-            CTFontDescriptorRef desc = CTFontDescriptorCreateWithAttributes(
-                (__bridge CFDictionaryRef)fontAttrs);
-            CTFontRef ranged =
-                CTFontCreateCopyWithAttributes(sized, size, NULL, desc);
-            if (ranged)
-              [a addAttribute:(__bridge id)kCTFontAttributeName
-                        value:(__bridge id)ranged
-                        range:NSMakeRange(lower, upper - lower)];
-            if (ranged)
-              CFRelease(ranged);
-            if (desc)
-              CFRelease(desc);
+          for (NSUInteger lower = boundaries.firstIndex; lower < n;) {
+            NSUInteger upper = [boundaries indexGreaterThanIndex:lower];
+            NSMutableDictionary<NSString *, NSNumber *> *active =
+                [NSMutableDictionary dictionary];
+            for (size_t i = 0; i < features; i++) {
+              if (starts[i] > lower || ends[i] <= lower)
+                continue;
+              char tag[5] = {(char)(tags[i] >> 24), (char)(tags[i] >> 16),
+                             (char)(tags[i] >> 8), (char)tags[i], 0};
+              // Core Text requires a four-character string, not the numeric tag.
+              active[@(tag)] = @(values[i]);
+            }
+            if (active.count) {
+              NSMutableArray *settings = [NSMutableArray array];
+              for (NSString *tag in active)
+                [settings addObject:@{
+                  (__bridge id)kCTFontOpenTypeFeatureTag : tag,
+                  (__bridge id)kCTFontOpenTypeFeatureValue : active[tag]
+                }];
+              NSDictionary *fontAttrs =
+                  @{(__bridge id)kCTFontFeatureSettingsAttribute : settings};
+              CTFontDescriptorRef desc = CTFontDescriptorCreateWithAttributes(
+                  (__bridge CFDictionaryRef)fontAttrs);
+              CTFontRef ranged =
+                  CTFontCreateCopyWithAttributes(sized, size, NULL, desc);
+              if (ranged)
+                [a addAttribute:(__bridge id)kCTFontAttributeName
+                          value:(__bridge id)ranged
+                          range:NSMakeRange(lower, upper - lower)];
+              if (ranged)
+                CFRelease(ranged);
+              if (desc)
+                CFRelease(desc);
+            }
+            lower = upper;
           }
-          lower = upper;
         }
+        CTTypesetterRef typesetter =
+            (start != 0 || length != n)
+                ? CTTypesetterCreateWithAttributedString(attributed)
+                : NULL;
+        line = (start == 0 && length == n)
+                   ? CTLineCreateWithAttributedString(attributed)
+               : typesetter
+                   ? CTTypesetterCreateLine(typesetter, CFRangeMake(start, length))
+                   : NULL;
+        if (typesetter)
+          CFRelease(typesetter);
       }
-      CTTypesetterRef typesetter =
-          (start != 0 || length != n)
-              ? CTTypesetterCreateWithAttributedString(attributed)
-              : NULL;
-      CTLineRef line =
-          (start == 0 && length == n)
-              ? CTLineCreateWithAttributedString(attributed)
-          : typesetter
-              ? CTTypesetterCreateLine(typesetter, CFRangeMake(start, length))
-              : NULL;
-      if (typesetter)
-        CFRelease(typesetter);
       CFArrayRef runs = line ? CTLineGetGlyphRuns(line) : NULL;
       for (CFIndex r = 0; runs && r < CFArrayGetCount(runs); r++) {
         CTRunRef run = CFArrayGetValueAtIndex(runs, r);
@@ -506,7 +589,8 @@ void q_shape(void *font, const uint16_t *text, size_t n, size_t start,
       }
       if (line)
         CFRelease(line);
-      CFRelease(s);
+      if (s)
+        CFRelease(s);
     }
 
   } @catch (NSException *error) {
@@ -1162,8 +1246,21 @@ void *q_font_family_faces(const char *family) {
         NSData *data = [styles dataUsingEncoding:NSUTF8StringEncoding];
         return (void *)CFDataCreate(NULL, data.bytes, data.length);
       }
+      // The default family lists the faces of the family its face is of.
+      NSString *name = nil;
+      if (q_default_family(family)) {
+        CTFontRef standard = (CTFontRef)q_font(NULL, 400, 0, 5);
+        if (standard) {
+          name = CFBridgingRelease(CTFontCopyFamilyName(standard));
+          CFRelease(standard);
+        }
+      } else {
+        name = @(family);
+      }
+      if (!name)
+        return (void *)CFDataCreate(NULL, NULL, 0);
       NSDictionary *attrs =
-          @{(__bridge id)kCTFontFamilyNameAttribute : @(family)};
+          @{(__bridge id)kCTFontFamilyNameAttribute : name};
       CTFontDescriptorRef d =
           CTFontDescriptorCreateWithAttributes((__bridge CFDictionaryRef)attrs);
       NSSet *mandatory =

@@ -75,15 +75,16 @@ pub(crate) fn compiled_model_metadata(
         application_docks.extend(model.dock);
         application_roots.extend(model.root);
     }
+    let shared = properties::Shared::new();
     let mut types = core_model_type_metadata();
     types.push(JsonTypeInfo::optional::<String>());
     let mut fields = fields!(DockDock; "LastChildFill" => last_child_fill, set_last_child_fill;);
-    fields.extend(properties::concrete_dock::<DockDock>());
+    fields.extend(shared.concrete_dock::<DockDock>());
     let schema_dockdock = dock(DockDock::new, fields);
     types.push(schema_dockdock);
     types.push(JsonTypeInfo::optional::<Rc<DockDock>>());
     let mut fields = properties::mdi::<Document>();
-    fields.extend(properties::concrete_dockable::<Document>());
+    fields.extend(shared.concrete_dockable::<Document>());
     let schema_document = dockable(Document::new, fields);
     let schema_document = JsonTypeInfo::with_reference_cast::<Rc<Document>, Rc<dyn IDocument>>(
         schema_document,
@@ -96,7 +97,7 @@ pub(crate) fn compiled_model_metadata(
     types.push(schema_document);
     types.push(JsonTypeInfo::optional::<Rc<Document>>());
     let mut fields = properties::document_dock_own::<DocumentDock>();
-    fields.extend(properties::concrete_dock::<DocumentDock>());
+    fields.extend(shared.concrete_dock::<DocumentDock>());
     let schema_documentdock = dock(DocumentDock::new, fields);
     let schema_documentdock = JsonTypeInfo::with_reference_cast::<
         Rc<DocumentDock>,
@@ -105,28 +106,28 @@ pub(crate) fn compiled_model_metadata(
     types.push(schema_documentdock);
     types.push(JsonTypeInfo::optional::<Rc<DocumentDock>>());
     let mut fields = fields!(GridDock; "ColumnDefinitions" => column_definitions, set_column_definitions;"RowDefinitions" => row_definitions, set_row_definitions;);
-    fields.extend(properties::concrete_dock::<GridDock>());
+    fields.extend(shared.concrete_dock::<GridDock>());
     let schema_griddock = dock(GridDock::new, fields);
     types.push(schema_griddock);
     types.push(JsonTypeInfo::optional::<Rc<GridDock>>());
     let mut fields =
         fields!(GridDockSplitter; "ResizeDirection" => resize_direction, set_resize_direction;);
-    fields.extend(properties::concrete_dockable::<GridDockSplitter>());
+    fields.extend(shared.concrete_dockable::<GridDockSplitter>());
     let schema_griddocksplitter = dockable(GridDockSplitter::new, fields);
     types.push(schema_griddocksplitter);
     types.push(JsonTypeInfo::optional::<Rc<GridDockSplitter>>());
     let mut fields = fields!(ProportionalDock; "Orientation" => orientation, set_orientation;);
-    fields.extend(properties::concrete_dock::<ProportionalDock>());
+    fields.extend(shared.concrete_dock::<ProportionalDock>());
     let schema_proportionaldock = dock(ProportionalDock::new, fields);
     types.push(schema_proportionaldock);
     types.push(JsonTypeInfo::optional::<Rc<ProportionalDock>>());
     let mut fields = fields!(ProportionalDockSplitter; "CanResize" => can_resize, set_can_resize;"ResizePreview" => resize_preview, set_resize_preview;);
-    fields.extend(properties::concrete_dockable::<ProportionalDockSplitter>());
+    fields.extend(shared.concrete_dockable::<ProportionalDockSplitter>());
     let schema_proportionaldocksplitter = dockable(ProportionalDockSplitter::new, fields);
     types.push(schema_proportionaldocksplitter);
     types.push(JsonTypeInfo::optional::<Rc<ProportionalDockSplitter>>());
     let mut fields = properties::root_own::<RootDock>();
-    fields.extend(properties::concrete_dock::<RootDock>());
+    fields.extend(shared.concrete_dock::<RootDock>());
     let schema_rootdock = dock(RootDock::new, fields);
     let schema_rootdock = JsonTypeInfo::with_reference_cast::<Rc<RootDock>, Rc<dyn IRootDock>>(
         schema_rootdock,
@@ -135,17 +136,17 @@ pub(crate) fn compiled_model_metadata(
     types.push(schema_rootdock);
     types.push(JsonTypeInfo::optional::<Rc<RootDock>>());
     let mut fields = fields!(SplitViewDock; "CompactPaneLength" => compact_pane_length, set_compact_pane_length;"DisplayMode" => display_mode, set_display_mode;"IsPaneOpen" => is_pane_open, set_is_pane_open;"OpenPaneLength" => open_pane_length, set_open_pane_length;"PanePlacement" => pane_placement, set_pane_placement;"UseLightDismissOverlayMode" => use_light_dismiss_overlay_mode, set_use_light_dismiss_overlay_mode;"PaneDockable" => pane_dockable, set_pane_dockable;"ContentDockable" => content_dockable, set_content_dockable;);
-    fields.extend(properties::concrete_dock::<SplitViewDock>());
+    fields.extend(shared.concrete_dock::<SplitViewDock>());
     let schema_splitviewdock = dock(SplitViewDock::new, fields);
     types.push(schema_splitviewdock);
     types.push(JsonTypeInfo::optional::<Rc<SplitViewDock>>());
     let mut fields = fields!(StackDock; "Orientation" => orientation, set_orientation;"Spacing" => spacing, set_spacing;);
-    fields.extend(properties::concrete_dock::<StackDock>());
+    fields.extend(shared.concrete_dock::<StackDock>());
     let schema_stackdock = dock(StackDock::new, fields);
     types.push(schema_stackdock);
     types.push(JsonTypeInfo::optional::<Rc<StackDock>>());
     let mut fields = properties::mdi::<Tool>();
-    fields.extend(properties::concrete_dockable::<Tool>());
+    fields.extend(shared.concrete_dockable::<Tool>());
     let schema_tool = dockable(Tool::new, fields);
     let schema_tool =
         JsonTypeInfo::with_reference_cast::<Rc<Tool>, Rc<dyn ITool>>(schema_tool, |v| v.clone());
@@ -160,7 +161,7 @@ pub(crate) fn compiled_model_metadata(
     types.push(schema_tool);
     types.push(JsonTypeInfo::optional::<Rc<Tool>>());
     let mut fields = properties::tool_dock_own::<ToolDock>();
-    fields.extend(properties::concrete_dock::<ToolDock>());
+    fields.extend(shared.concrete_dock::<ToolDock>());
     let schema_tooldock = dock(ToolDock::new, fields);
     let schema_tooldock = JsonTypeInfo::with_reference_cast::<Rc<ToolDock>, Rc<dyn IToolDock>>(
         schema_tooldock,
@@ -170,12 +171,12 @@ pub(crate) fn compiled_model_metadata(
     types.push(JsonTypeInfo::optional::<Rc<ToolDock>>());
     let mut fields =
         fields!(UniformGridDock; "Rows" => rows, set_rows;"Columns" => columns, set_columns;);
-    fields.extend(properties::concrete_dock::<UniformGridDock>());
+    fields.extend(shared.concrete_dock::<UniformGridDock>());
     let schema_uniformgriddock = dock(UniformGridDock::new, fields);
     types.push(schema_uniformgriddock);
     types.push(JsonTypeInfo::optional::<Rc<UniformGridDock>>());
     let mut fields = fields!(WrapDock; "Orientation" => orientation, set_orientation;);
-    fields.extend(properties::concrete_dock::<WrapDock>());
+    fields.extend(shared.concrete_dock::<WrapDock>());
     let schema_wrapdock = dock(WrapDock::new, fields);
     types.push(schema_wrapdock);
     types.push(JsonTypeInfo::optional::<Rc<WrapDock>>());
@@ -191,7 +192,7 @@ pub(crate) fn compiled_model_metadata(
     types.push(JsonTypeInfo::optional::<Rc<DockWindow>>());
     let fallback = JsonTypeInfo::abstract_object(
         identity::<dyn IDockable>,
-        properties::dockable::<dyn IDockable>(),
+        shared.dockable.clone(),
     );
     types.push(JsonTypeInfo::polymorphic_with_policy::<Rc<dyn IDockable>>(
         vec![
@@ -274,9 +275,9 @@ pub(crate) fn compiled_model_metadata(
         JsonUnknownDerivedTypeHandling::FallBackToBaseType,
         runtime,
     ));
-    let mut fallback_fields = properties::dock_own::<dyn IDock>();
+    let mut fallback_fields = shared.dock_own.clone();
     fallback_fields.remove(4); // IsActive is ignored by the original interface-wide union.
-    fallback_fields.extend(properties::dockable::<dyn IDock>());
+    fallback_fields.extend(properties::adapt(&shared.dockable, |v: &Rc<dyn IDock>| -> Rc<dyn IDockable> { v.clone() }));
     let fallback = JsonTypeInfo::abstract_object(identity::<dyn IDock>, fallback_fields);
     types.push(JsonTypeInfo::polymorphic_with_policy::<Rc<dyn IDock>>(
         vec![
@@ -340,10 +341,10 @@ pub(crate) fn compiled_model_metadata(
         |v| runtime(&(v.clone() as Rc<dyn IDockable>)),
     ));
     let mut root_fields = properties::root_own::<dyn IRootDock>();
-    let mut dock_fields = properties::dock_own::<dyn IRootDock>();
+    let mut dock_fields = properties::adapt(&shared.dock_own, |v: &Rc<dyn IRootDock>| -> Rc<dyn IDock> { v.clone() });
     dock_fields.remove(4);
     root_fields.extend(dock_fields);
-    root_fields.extend(properties::dockable::<dyn IRootDock>());
+    root_fields.extend(properties::adapt(&shared.dockable, |v: &Rc<dyn IRootDock>| -> Rc<dyn IDockable> { v.clone() }));
     let fallback = JsonTypeInfo::abstract_object(identity::<dyn IRootDock>, root_fields);
     types.push(JsonTypeInfo::polymorphic_with_policy::<Rc<dyn IRootDock>>(
         vec![JsonDerivedType::new::<Rc<RootDock>>(
@@ -382,8 +383,8 @@ pub(crate) fn compiled_model_metadata(
         ),
     );
     let mut tool_fields = properties::tool_dock_own::<dyn IToolDock>();
-    tool_fields.extend(properties::dock_own::<dyn IToolDock>());
-    tool_fields.extend(properties::dockable::<dyn IToolDock>());
+    tool_fields.extend(properties::adapt(&shared.dock_own, |v: &Rc<dyn IToolDock>| -> Rc<dyn IDock> { v.clone() }));
+    tool_fields.extend(properties::adapt(&shared.dockable, |v: &Rc<dyn IToolDock>| -> Rc<dyn IDockable> { v.clone() }));
     types.push(JsonTypeInfo::abstract_object(
         identity::<dyn IToolDock>,
         tool_fields,
