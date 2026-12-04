@@ -1,0 +1,382 @@
+diff --git a/native/FerroUI.Native/inc/rendertarget.h b/native/FerroUI.Native/inc/rendertarget.h
+index 2489e224fd..0d64389363 100644
+--- a/native/FerroUI.Native/inc/rendertarget.h
++++ b/native/FerroUI.Native/inc/rendertarget.h
+@@ -7,6 +7,7 @@
+ @protocol IRenderTarget
+ 
+ -(void) resize: (FrnPixelSize) size withScale: (float) scale;
++-(void) setInLiveResize: (bool) inLiveResize;
+ -(CALayer*) layer;
+ // Asks for the layer to be displayed again, where the view's own request does
+ // not reach it.
+diff --git a/native/FerroUI.Native/src/OSX/FrnView.mm b/native/FerroUI.Native/src/OSX/FrnView.mm
+index 9de002f49f..59aea73125 100644
+--- a/native/FerroUI.Native/src/OSX/FrnView.mm
++++ b/native/FerroUI.Native/src/OSX/FrnView.mm
+@@ -56,7 +56,8 @@
+ - (void) resizeRenderTarget
+ {
+     FrnPixelSize size { MAX(_lastPixelSize.Width, 1), MAX(_lastPixelSize.Height, 1) };
+-    [_currentRenderTarget resize:size withScale:static_cast<float>([[self window] backingScaleFactor])];
++    float scale = [self window] != nil ? static_cast<float>([[self window] backingScaleFactor]) : 1.0f;
++    [_currentRenderTarget resize:size withScale:scale];
+ }
+ 
+ - (void) requestDisplay
+@@ -83,9 +84,14 @@
+     _currentRenderTarget = target;
+     auto layer = [target layer];
+     [self setLayer: layer];
++    [self setLayerContentsPlacement: NSViewLayerContentsPlacementTopLeft];
+     [layer setDelegate: self];
+     layer.needsDisplayOnBoundsChange = YES;
+     [self resizeRenderTarget];
++    if ([self inLiveResize])
++    {
++        [target setInLiveResize:true];
++    }
+     if(_painting)
+     {
+         // A render target that a paint creates is drawn by that paint, at the
+@@ -170,6 +176,24 @@
+     return true;
+ }
+ 
++- (void)viewWillStartLiveResize
++{
++    [super viewWillStartLiveResize];
++    if (_currentRenderTarget)
++    {
++        [_currentRenderTarget setInLiveResize:true];
++    }
++}
++
++- (void)viewDidEndLiveResize
++{
++    [super viewDidEndLiveResize];
++    if (_currentRenderTarget)
++    {
++        [_currentRenderTarget setInLiveResize:false];
++    }
++}
++
+ -(void)setFrameSize:(NSSize)newSize
+ {
+     [super setFrameSize:newSize];
+@@ -183,11 +207,13 @@
+     parent->UpdateCursor();
+ 
+     auto fsize = [self convertSizeToBacking: [self frame].size];
++    int pixelWidth = static_cast<int>(ceil(fsize.width));
++    int pixelHeight = static_cast<int>(ceil(fsize.height));
+ 
+-    if(_lastPixelSize.Width != (int)fsize.width || _lastPixelSize.Height != (int)fsize.height)
++    if(_lastPixelSize.Width != pixelWidth || _lastPixelSize.Height != pixelHeight)
+     {
+-        _lastPixelSize.Width = (int)fsize.width;
+-        _lastPixelSize.Height = (int)fsize.height;
++        _lastPixelSize.Width = pixelWidth;
++        _lastPixelSize.Height = pixelHeight;
+         [self updateRenderTarget];
+ 
+         auto reason = [self inLiveResize] ? ResizeUser : _resizeReason;
+@@ -242,8 +268,8 @@
+ - (void) viewDidChangeBackingProperties
+ {
+     auto fsize = [self convertSizeToBacking: [self frame].size];
+-    _lastPixelSize.Width = (int)fsize.width;
+-    _lastPixelSize.Height = (int)fsize.height;
++    _lastPixelSize.Width = static_cast<int>(ceil(fsize.width));
++    _lastPixelSize.Height = static_cast<int>(ceil(fsize.height));
+     [self updateRenderTarget];
+ 
+     auto parent = _parent.tryGet();
+diff --git a/native/FerroUI.Native/src/OSX/metal.mm b/native/FerroUI.Native/src/OSX/metal.mm
+index 26817bdedd..c6af1a56c8 100644
+--- a/native/FerroUI.Native/src/OSX/metal.mm
++++ b/native/FerroUI.Native/src/OSX/metal.mm
+@@ -1,6 +1,7 @@
+ #import <AppKit/AppKit.h>
+ #import <Metal/Metal.h>
+ #import <QuartzCore/QuartzCore.h>
++#include <atomic>
+ #include "common.h"
+ #include "rendertarget.h"
+ #import "crapium.h"
+@@ -173,22 +174,32 @@ public:
+ };
+ 
+ 
++class FrnMetalRenderTarget;
++
+ class FrnMetalRenderSession : public ComSingleObject<IFrnMetalRenderingSession, &IID_IFrnMetalRenderingSession>
+ {
+     id<CAMetalDrawable> _drawable;
+     id<MTLCommandQueue> _queue;
+     id<MTLTexture> _texture;
+     CAMetalLayer* _layer;
++    ComPtr<FrnMetalRenderTarget> _target;
+     FrnPixelSize _size;
+     double _scaling;
+     bool _presentWithTransaction;
+ public:
+     FORWARD_IUNKNOWN()
+ 
+-    FrnMetalRenderSession(FrnMetalDevice* device, CAMetalLayer* layer, id <CAMetalDrawable> drawable, const FrnPixelSize &size, double scaling, bool presentWithTransaction)
+-            : _drawable(drawable), _size(size), _scaling(scaling), _queue(device->queue),
+-            _texture([drawable texture]), _presentWithTransaction(presentWithTransaction) {
+-        _layer = layer;
++    FrnMetalRenderSession(
++        FrnMetalDevice* device,
++        CAMetalLayer* layer,
++        ComPtr<FrnMetalRenderTarget> target,
++        id <CAMetalDrawable> drawable,
++        const FrnPixelSize &size,
++        double scaling,
++        bool presentWithTransaction)
++            : _drawable(drawable), _queue(device->queue), _texture([drawable texture]),
++              _layer(layer), _target(target), _size(size), _scaling(scaling),
++              _presentWithTransaction(presentWithTransaction) {
+     }
+ 
+     HRESULT GetPixelSize(FrnPixelSize *ret) override {
+@@ -204,24 +215,7 @@ public:
+         return (__bridge void*) _texture;
+     }
+ 
+-    ~FrnMetalRenderSession()
+-    {
+-        START_ARP_CALL;
+-        auto buffer = [_queue commandBuffer];
+-        if(_presentWithTransaction)
+-        {
+-            [buffer commit];
+-            [buffer waitUntilScheduled];
+-            [_drawable present];
+-            // Restore the default asynchronous presentation for the off-thread render loop.
+-            _layer.presentsWithTransaction = NO;
+-        }
+-        else
+-        {
+-            [buffer presentDrawable: _drawable];
+-            [buffer commit];
+-        }
+-    }
++    ~FrnMetalRenderSession();
+ };
+ 
+ class FrnMetalRenderTarget : public ComSingleObject<IFrnMetalRenderTarget, &IID_IFrnMetalRenderTarget>
+@@ -230,6 +224,12 @@ class FrnMetalRenderTarget : public ComSingleObject<IFrnMetalRenderTarget, &IID_
+     double _scaling = 1;
+     FrnPixelSize _size = {1,1};
+     ComPtr<FrnMetalDevice> _device;
++    std::atomic<bool> _inLiveResize{false};
++    std::atomic<bool> _pendingSizeChanged{false};
++    std::atomic<bool> _pendingMainThreadTransaction{false};
++    std::atomic<bool> _hasOffThreadRender{false};
++    // Main-thread generation counter guarding deferred presentsWithTransaction teardown.
++    uint64_t _transactionGeneration = 0;
+ public:
+     double PendingScaling = 1;
+     FrnPixelSize PendingSize = {1,1};
+@@ -242,40 +242,147 @@ public:
+         _device = device;
+     }
+ 
++    void SetPendingMetrics(FrnPixelSize size, double scaling) {
++        PendingSize = size;
++        PendingScaling = scaling;
++        if (size.Width != _size.Width || size.Height != _size.Height || scaling != _scaling) {
++            _pendingSizeChanged.store(true, std::memory_order_release);
++        }
++        if ([NSThread isMainThread] && scaling > 0) {
++            [CATransaction begin];
++            [CATransaction setDisableActions:YES];
++            _layer.contentsScale = scaling;
++            [CATransaction commit];
++        }
++    }
++
++    void SetInLiveResize(bool inLiveResize) {
++        if (inLiveResize) {
++            _inLiveResize.store(true, std::memory_order_release);
++            _transactionGeneration++;
++            _pendingMainThreadTransaction.store(true, std::memory_order_release);
++            [CATransaction begin];
++            [CATransaction setDisableActions:YES];
++            _layer.presentsWithTransaction = YES;
++            [CATransaction commit];
++        } else {
++            uint64_t gen = ++_transactionGeneration;
++            ComPtr<FrnMetalRenderTarget> selfRef(this);
++            // Defer clearing presentsWithTransaction until after the final live-resize
++            // CATransaction commits on the main runloop.
++            dispatch_async(dispatch_get_main_queue(), ^{
++                if (selfRef->_transactionGeneration == gen) {
++                    [CATransaction begin];
++                    [CATransaction setDisableActions:YES];
++                    selfRef->_layer.presentsWithTransaction = NO;
++                    [CATransaction commit];
++                    selfRef->_inLiveResize.store(false, std::memory_order_release);
++                    selfRef->_pendingMainThreadTransaction.store(false, std::memory_order_release);
++                }
++            });
++        }
++    }
++
++    void EndMainThreadTransaction() {
++        if (_inLiveResize.load(std::memory_order_acquire)) {
++            return;
++        }
++        uint64_t gen = _transactionGeneration;
++        ComPtr<FrnMetalRenderTarget> selfRef(this);
++        // Restore asynchronous presentation only after AppKit's enclosing CATransaction commits.
++        dispatch_async(dispatch_get_main_queue(), ^{
++            if (!selfRef->_inLiveResize.load(std::memory_order_acquire) && selfRef->_transactionGeneration == gen) {
++                [CATransaction begin];
++                [CATransaction setDisableActions:YES];
++                selfRef->_layer.presentsWithTransaction = NO;
++                [CATransaction commit];
++                selfRef->_pendingMainThreadTransaction.store(false, std::memory_order_release);
++            }
++        });
++    }
++
++    bool IsReadyForCurrentThread() const {
++        if ([NSThread isMainThread]) {
++            return true;
++        }
++        return !_inLiveResize.load(std::memory_order_acquire)
++            && !_pendingSizeChanged.load(std::memory_order_acquire)
++            && !_pendingMainThreadTransaction.load(std::memory_order_acquire);
++    }
++
+     HRESULT BeginDrawing(IFrnMetalRenderingSession **ret) override {
+         START_COM_ARP_CALL;
+         bool onMainThread = [NSThread isMainThread];
+         if(onMainThread)
+         {
+-            // Flush all existing rendering
+-            auto buffer = [_device->queue commandBuffer];
+-            [buffer commit];
+-            [buffer waitUntilCompleted];
++            // Drain prior asynchronous off-thread GPU work before changing drawableSize.
++            if (_hasOffThreadRender.exchange(false, std::memory_order_acq_rel)) {
++                auto buffer = [_device->queue commandBuffer];
++                [buffer commit];
++                [buffer waitUntilCompleted];
++            }
+             _size = PendingSize;
+-            _scaling= PendingScaling;
++            _scaling = PendingScaling;
++            _pendingSizeChanged.store(false, std::memory_order_release);
++            _transactionGeneration++;
++            _pendingMainThreadTransaction.store(true, std::memory_order_release);
+             CGSize layerSize = {(CGFloat)_size.Width, (CGFloat)_size.Height};
+ 
+             [CATransaction begin];
+             [CATransaction setDisableActions:YES];
+             [_layer setDrawableSize: layerSize];
++            if (_scaling > 0) {
++                [_layer setContentsScale: _scaling];
++            }
+             _layer.presentsWithTransaction = YES;
+             [CATransaction commit];
+         }
++        else
++        {
++            _hasOffThreadRender.store(true, std::memory_order_release);
++        }
+         auto drawable = [_layer nextDrawable];
+         if(drawable == nil)
+         {
+             if(onMainThread)
+-                _layer.presentsWithTransaction = NO;
++                EndMainThreadTransaction();
+             *ret = nullptr;
+             return E_FAIL;
+         }
+         if(onMainThread)
+             MainThreadFrames++;
+-        *ret = new FrnMetalRenderSession(_device, _layer, drawable, _size, _scaling, onMainThread);
++        *ret = new FrnMetalRenderSession(_device, _layer, ComPtr<FrnMetalRenderTarget>(this), drawable, _size, _scaling, onMainThread);
+         return 0;
+     }
+ };
+ 
++FrnMetalRenderSession::~FrnMetalRenderSession()
++{
++    START_ARP_CALL;
++    auto buffer = [_queue commandBuffer];
++    if(_presentWithTransaction)
++    {
++        [buffer commit];
++        [buffer waitUntilScheduled];
++        [_drawable present];
++        // Keep presentsWithTransaction = YES until AppKit commits the enclosing CATransaction.
++        if (_target) {
++            _target->EndMainThreadTransaction();
++        }
++    }
++    else
++    {
++        [buffer presentDrawable: _drawable];
++        [buffer commit];
++    }
++}
++
++extern "C" bool FrnMetalRenderTargetIsReadyForCurrentThread(IFrnMetalRenderTarget* target)
++{
++    auto* metalTarget = dynamic_cast<FrnMetalRenderTarget*>(target);
++    return metalTarget != nullptr ? metalTarget->IsReadyForCurrentThread() : true;
++}
++
+ @implementation MetalRenderTarget
+ {
+     ComPtr<FrnMetalDevice> _device;
+@@ -293,6 +400,14 @@ public:
+     CGColorSpaceRelease(colorSpace);
+     _layer.opaque = false;
+     _layer.device = _device->device;
++    _layer.contentsGravity = kCAGravityTopLeft;
++    _layer.actions = @{
++        @"bounds": [NSNull null],
++        @"position": [NSNull null],
++        @"contents": [NSNull null],
++        @"contentsScale": [NSNull null],
++        @"drawableSize": [NSNull null],
++    };
+     _target.setNoAddRef(new FrnMetalRenderTarget(_layer, _device));
+     return self;
+ }
+@@ -304,9 +419,11 @@ public:
+ }
+ 
+ - (void)resize:(FrnPixelSize)size withScale:(float)scale {
+-    CGSize layerSize = {(CGFloat)size.Width, (CGFloat)size.Height};
+-    _target->PendingScaling = scale;
+-    _target->PendingSize = size;
++    _target->SetPendingMetrics(size, scale);
++}
++
++- (void)setInLiveResize:(bool)inLiveResize {
++    _target->SetInLiveResize(inLiveResize);
+ }
+ 
+ - (void)setNeedsDisplay {
+diff --git a/native/FerroUI.Native/src/OSX/rendertarget.mm b/native/FerroUI.Native/src/OSX/rendertarget.mm
+index 0db90570e8..fa0a29ac30 100644
+--- a/native/FerroUI.Native/src/OSX/rendertarget.mm
++++ b/native/FerroUI.Native/src/OSX/rendertarget.mm
+@@ -190,6 +190,10 @@ public:
+ - (void)setNeedsDisplay {
+ }
+ 
++- (void)setInLiveResize:(bool)inLiveResize {
++    (void)inLiveResize;
++}
++
+ - (uint64_t)mainThreadFrames {
+     return 0;
+ }
