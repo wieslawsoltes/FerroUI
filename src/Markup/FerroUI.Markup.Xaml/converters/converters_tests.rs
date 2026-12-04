@@ -325,6 +325,51 @@ fn bitmap_and_icon_converters_report_assets_that_do_not_exist() {
     scope.dispose();
 }
 
+/// An icon loader whose icons never decode, as a backend that does not read their format.
+struct UndecodableIconLoader;
+
+impl ferroui_controls::platform::IPlatformIconLoader for UndecodableIconLoader {
+    fn load_icon_from_file(&self, _file_name: &str) -> std::io::Result<Rc<dyn ferroui_controls::platform::IWindowIconImpl>> {
+        Err(std::io::Error::new(std::io::ErrorKind::InvalidData, "not an icon this backend decodes"))
+    }
+
+    fn load_icon_from_stream(&self, _stream: &mut dyn std::io::Read) -> std::io::Result<Rc<dyn ferroui_controls::platform::IWindowIconImpl>> {
+        Err(std::io::Error::new(std::io::ErrorKind::InvalidData, "not an icon this backend decodes"))
+    }
+
+    fn load_icon_from_bitmap(&self, _bitmap: std::sync::Arc<ferroui_base::platform::SharedBitmapImpl>) -> Rc<dyn ferroui_controls::platform::IWindowIconImpl> {
+        unreachable!("the converters load icons from text")
+    }
+}
+
+#[test]
+fn bitmaps_and_icons_whose_bytes_do_not_decode_convert_to_null() {
+    use ferroui_base::platform::IPlatformRenderInterface;
+    use ferroui_base::rendering::testing::{DrawingLog, MockPlatformRenderInterface};
+    use ferroui_base::{FerroLocator, LocatorExtensions};
+
+    let assets = TestAssetLoader::new();
+    assets.add("ferres://app/Assets/icon.ico", "not an image");
+    let scope = assets.install();
+    // The mock render interface decodes no bitmap (`Unsupported`), the icon loader no icon
+    // (`InvalidData`): both are decode failures, logged, and the property keeps no image.
+    let render: Rc<dyn IPlatformRenderInterface> = MockPlatformRenderInterface::new(DrawingLog::new());
+    FerroLocator::current_mutable().bind::<dyn IPlatformRenderInterface>().to_constant(render);
+    let icons: Rc<dyn ferroui_controls::platform::IPlatformIconLoader> = Rc::new(UndecodableIconLoader);
+    FerroLocator::current_mutable().bind::<dyn ferroui_controls::platform::IPlatformIconLoader>().to_constant(icons);
+    let with_context = context(TestServiceProvider::new().with_base_uri("ferres://app/App.xaml"));
+    let source = Some(boxed("/Assets/icon.ico".to_string()));
+
+    let bitmap = BitmapTypeConverter::new().convert_from(Some(&with_context), None, source.as_ref());
+    assert!(matches!(bitmap, Ok(None)), "a bitmap that does not decode is null");
+    let icon = IconTypeConverter::new().convert_from(Some(&with_context), None, source.as_ref());
+    assert!(matches!(icon, Ok(None)), "an icon that does not decode is null");
+    // An asset that cannot be read is still an error.
+    let missing = Some(boxed("/Assets/missing.ico".to_string()));
+    assert!(IconTypeConverter::new().convert_from(Some(&with_context), None, missing.as_ref()).is_err());
+    scope.dispose();
+}
+
 #[test]
 fn asset_uris_keep_rooted_paths_relative_and_recognise_files() {
     use super::bitmap_type_converter::{asset_uri, local_file_path};

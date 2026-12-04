@@ -886,11 +886,18 @@ fn the_settings_page_switches_the_theme_variant_and_the_theme() {
 
     let settings_combos = |page: &ferroui_base::Visual| {
         descendants::<ComboBox>(page).into_iter()
-            .filter(|control| !control.name().is_some_and(|name| name.starts_with("MacOS")))
+            .filter(|control| {
+                !control.name().is_some_and(|name| name.starts_with("MacOS") || name == "RenderBackend")
+            })
             .collect::<Vec<_>>()
     };
     let combo_boxes = settings_combos(&page);
     assert_eq!(6, combo_boxes.len(), "the combo boxes of the settings page");
+    let render_combo = descendants::<ComboBox>(&page)
+        .into_iter()
+        .find(|control| control.name().as_deref() == Some("RenderBackend"))
+        .expect("the render backend combo box of the settings page");
+    assert_eq!(0, render_combo.item_count(), "single-backend hosts hide the render backend list");
     for combo_box in &combo_boxes {
         let bounds = combo_box.bounds();
         assert!(bounds.width >= 200.0 && bounds.height > 0.0, "a combo box of the settings page has the bounds {bounds:?}");
@@ -968,6 +975,34 @@ fn the_settings_page_switches_the_theme_variant_and_the_theme() {
     card_background(&shell);
     let combo_boxes = settings_combo_boxes(&shell);
     assert_eq!(theme_index(CatalogTheme::WinUI), combo_boxes[1].selected_index(), "the settings page shows the theme it set");
+}
+
+#[test]
+fn the_settings_page_lists_and_switches_configured_render_backends() {
+    use std::cell::RefCell;
+    use std::rc::Rc;
+
+    let shell = Shell::start(1400.0, 900.0);
+    let requested = Rc::new(RefCell::new(Vec::<String>::new()));
+    let sink = requested.clone();
+    App::configure_renderers(
+        "Skia",
+        vec!["Skia".to_string(), "ProGPU".to_string()],
+        Some(Rc::new(move |renderer: &str| sink.borrow_mut().push(renderer.to_string()))),
+    );
+    shell.click(&pane_entry(&shell, "Settings"));
+    let page = shell.page();
+    let render_combo = descendants::<ComboBox>(&page)
+        .into_iter()
+        .find(|control| control.name().as_deref() == Some("RenderBackend"))
+        .expect("the render backend combo box of the settings page");
+    assert_eq!(2, render_combo.item_count(), "both compiled-in render backends are listed");
+    assert_eq!(0, render_combo.selected_index(), "the active backend (Skia) is selected");
+    assert!(requested.borrow().is_empty(), "initial selection does not trigger a relaunch");
+
+    render_combo.set_selected_index(1);
+    shell.settle();
+    assert_eq!(vec!["ProGPU".to_string()], *requested.borrow());
 }
 
 /// The optional macOS controls modify the same theme instance that the whole catalog uses.
