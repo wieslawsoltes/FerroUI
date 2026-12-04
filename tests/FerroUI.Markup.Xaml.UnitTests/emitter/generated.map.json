@@ -884,6 +884,11 @@
     {"file_lines": [6204, 6207], "document": "static_resource_collection_invalid.xaml", "line": 2, "position": 25},
     {"file_lines": [6224, 6229], "document": "static_resource_collection_missing.xaml", "line": 1, "position": 2},
     {"file_lines": [6230, 6232], "document": "static_resource_collection_missing.xaml", "line": 2, "position": 3},
-    {"file_lines": [6233, 6239], "document": "static_resource_collection_missing.xaml", "line": 2, "position": 18}
+    {"file_lines": [6233, 6239], "document": "static_resource_collection_missing.xaml", "line": 2, "position": 18},
+    {"file_lines": [6256, 6260], "document": "list_view_items_updating_scroll_mode.xaml", "line": 1, "position": 2},
+    {"file_lines": [6261, 6265], "document": "list_view_items_updating_scroll_mode.xaml", "line": 1, "position": 2},
+    {"file_lines": [6282, 6285], "document": "collection_view_source_items_path.xaml", "line": 1, "position": 2},
+    {"file_lines": [6286, 6287], "document": "collection_view_source_items_path.xaml", "line": 1, "position": 2},
+    {"file_lines": [6288, 6291], "document": "collection_view_source_items_path.xaml", "line": 1, "position": 136}
   ]
 }
