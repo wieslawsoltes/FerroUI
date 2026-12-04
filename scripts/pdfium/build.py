@@ -55,6 +55,10 @@ COMMON_ARGS = {
     # The C++ library of the platform, as the Rust binary links it: Chromium's own libc++ lives in
     # its own namespace and would need its runtime linked beside it.
     "use_custom_libcxx": False,
+    # Clang modules are built from Chromium's libc++ headers and the SDK's module maps; with the
+    # platform's C++ library they do not build (Linux), and the runners' macOS SDK lacks module
+    # maps they name.
+    "use_clang_modules": False,
 }
 
 # The targets: the Rust target triple, the runner, gn's target_os and target_cpu, extra gn
@@ -68,14 +72,14 @@ WINDOWS_LINK = ["lib:dylib=gdi32", "lib:dylib=user32", "lib:dylib=advapi32",
                 "arg:/NODEFAULTLIB:libcmt.lib", "arg:/NODEFAULTLIB:libcpmt.lib"]
 
 TARGETS = {
-    "aarch64-apple-darwin": {"runner": "macos-14", "os": "mac", "cpu": "arm64", "link": APPLE_LINK},
-    "x86_64-apple-darwin": {"runner": "macos-14", "os": "mac", "cpu": "x64", "link": APPLE_LINK},
+    "aarch64-apple-darwin": {"runner": "macos-15", "os": "mac", "cpu": "arm64", "link": APPLE_LINK},
+    "x86_64-apple-darwin": {"runner": "macos-15", "os": "mac", "cpu": "x64", "link": APPLE_LINK},
     "aarch64-apple-ios": {
-        "runner": "macos-14", "os": "ios", "cpu": "arm64", "gclient_os": "ios", "link": APPLE_LINK,
+        "runner": "macos-15", "os": "ios", "cpu": "arm64", "gclient_os": "ios", "link": APPLE_LINK,
         "args": {"ios_enable_code_signing": False, "target_environment": "device"},
     },
     "aarch64-apple-ios-sim": {
-        "runner": "macos-14", "os": "ios", "cpu": "arm64", "gclient_os": "ios", "link": APPLE_LINK,
+        "runner": "macos-15", "os": "ios", "cpu": "arm64", "gclient_os": "ios", "link": APPLE_LINK,
         "args": {"ios_enable_code_signing": False, "target_environment": "simulator"},
     },
     "x86_64-pc-windows-msvc": {"runner": "windows-2022", "os": "win", "cpu": "x64", "link": WINDOWS_LINK},
