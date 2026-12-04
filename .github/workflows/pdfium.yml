@@ -149,7 +149,16 @@ jobs:
         run: |
           tag=$(python3 -c "import sys; sys.path.insert(0, 'scripts/pdfium'); from pdfium_revision import read_revision; print(read_revision()['release'])")
           cd "$RUNNER_TEMP/pdfium-out"
-          cat *.sha256 | sort -k2 > SHA256SUMS
+          # A run of some targets keeps the lines of the others: the release's SHA256SUMS is merged,
+          # and a line of this run replaces the line of the same archive.
+          cat *.sha256 > new.sums
+          if gh release view "$tag" --repo "$GITHUB_REPOSITORY" > /dev/null 2>&1; then
+            gh release download "$tag" --repo "$GITHUB_REPOSITORY" --pattern SHA256SUMS --output old.sums || : > old.sums
+          else
+            : > old.sums
+          fi
+          awk '{ sums[$2] = $0 } END { for (name in sums) print sums[name] }' old.sums new.sums | sort -k2 > SHA256SUMS
+          rm new.sums old.sums
           cat SHA256SUMS
           if ! gh release view "$tag" --repo "$GITHUB_REPOSITORY" > /dev/null 2>&1; then
             gh release create "$tag" --repo "$GITHUB_REPOSITORY" --prerelease --target "$GITHUB_SHA" \
