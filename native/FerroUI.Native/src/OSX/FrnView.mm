@@ -56,7 +56,8 @@
 - (void) resizeRenderTarget
 {
     FrnPixelSize size { MAX(_lastPixelSize.Width, 1), MAX(_lastPixelSize.Height, 1) };
-    [_currentRenderTarget resize:size withScale:static_cast<float>([[self window] backingScaleFactor])];
+    float scale = [self window] != nil ? static_cast<float>([[self window] backingScaleFactor]) : 1.0f;
+    [_currentRenderTarget resize:size withScale:scale];
 }
 
 - (void) requestDisplay
@@ -83,9 +84,14 @@
     _currentRenderTarget = target;
     auto layer = [target layer];
     [self setLayer: layer];
+    [self setLayerContentsPlacement: NSViewLayerContentsPlacementTopLeft];
     [layer setDelegate: self];
     layer.needsDisplayOnBoundsChange = YES;
     [self resizeRenderTarget];
+    if ([self inLiveResize])
+    {
+        [target setInLiveResize:true];
+    }
     if(_painting)
     {
         // A render target that a paint creates is drawn by that paint, at the
@@ -170,6 +176,24 @@
     return true;
 }
 
+- (void)viewWillStartLiveResize
+{
+    [super viewWillStartLiveResize];
+    if (_currentRenderTarget)
+    {
+        [_currentRenderTarget setInLiveResize:true];
+    }
+}
+
+- (void)viewDidEndLiveResize
+{
+    [super viewDidEndLiveResize];
+    if (_currentRenderTarget)
+    {
+        [_currentRenderTarget setInLiveResize:false];
+    }
+}
+
 -(void)setFrameSize:(NSSize)newSize
 {
     [super setFrameSize:newSize];
@@ -183,11 +207,13 @@
     parent->UpdateCursor();
 
     auto fsize = [self convertSizeToBacking: [self frame].size];
+    int pixelWidth = static_cast<int>(ceil(fsize.width));
+    int pixelHeight = static_cast<int>(ceil(fsize.height));
 
-    if(_lastPixelSize.Width != (int)fsize.width || _lastPixelSize.Height != (int)fsize.height)
+    if(_lastPixelSize.Width != pixelWidth || _lastPixelSize.Height != pixelHeight)
     {
-        _lastPixelSize.Width = (int)fsize.width;
-        _lastPixelSize.Height = (int)fsize.height;
+        _lastPixelSize.Width = pixelWidth;
+        _lastPixelSize.Height = pixelHeight;
         [self updateRenderTarget];
 
         auto reason = [self inLiveResize] ? ResizeUser : _resizeReason;
@@ -242,8 +268,8 @@
 - (void) viewDidChangeBackingProperties
 {
     auto fsize = [self convertSizeToBacking: [self frame].size];
-    _lastPixelSize.Width = (int)fsize.width;
-    _lastPixelSize.Height = (int)fsize.height;
+    _lastPixelSize.Width = static_cast<int>(ceil(fsize.width));
+    _lastPixelSize.Height = static_cast<int>(ceil(fsize.height));
     [self updateRenderTarget];
 
     auto parent = _parent.tryGet();
