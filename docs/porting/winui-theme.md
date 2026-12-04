@@ -581,6 +581,7 @@ ports a control updates its state by porting it, not by editing the table.
 | `SplitView.xaml` | `{SplitView}` | SplitView: DefaultSplitViewStyle (SplitView_themeresources.xaml). | B5 | ported |
 | `TabControl.xaml` | `{TabControl}` | TabView: DefaultTabViewStyle (TabView.xaml, TabView_themeresources.xaml). | B5 | ported |
 | `TabItem.xaml` | `{TabItem}` | TabViewItem: {TabViewItem} (TabView.xaml). | B5 | ported |
+| `TabView.xaml` | `{TabView}`, `{TabViewListView}`, `{TabViewItem}`, `TabViewScrollViewerStyle` | TabView: {TabView} (DefaultTabViewStyle), {TabViewListView} and {TabViewItem} of TabView.xaml, TabScrollViewerStyle as TabViewScrollViewerStyle (TabView_themeresources.xaml). A WinUI control in ferroui-controls (src/FerroUI.Controls/tab_view); the button styles are the ones of TabControl.xaml. | B5 | ported |
 | `TabStrip.xaml` | `{TabStrip}` | SelectorBar: DefaultSelectorBarStyle (SelectorBar.xaml, SelectorBar_themeresources.xaml). | B5 | ported |
 | `TabStripItem.xaml` | `{TabStripItem}` | SelectorBarItem: DefaultSelectorBarItemStyle, SelectorBarItemPill (SelectorBar.xaml, SelectorBar_themeresources.xaml). | B5 | ported |
 | `TabbedPage.xaml` | `{TabbedPage}` | No WinUI control: the top pane of NavigationView (TopNavArea of NavigationView.xaml, MUX_NavigationViewItemPresenterStyleWhenOnTopPane of NavigationView_themeresources.xaml; NavigationView itself is NavigationView.xaml) and the page background. | B5 | ported |

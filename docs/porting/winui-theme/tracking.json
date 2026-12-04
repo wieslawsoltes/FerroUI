@@ -64104,9 +64104,9 @@
    "key": "MUX_NavigationViewItemPresenterStyleWhenOnTopPaneOverflow",
    "kind": "Style",
    "target_type": "NavigationViewItemPresenter",
-   "status": "pending",
+   "status": "ported",
    "reason": null,
-   "batch": "B5"
+   "batch": null
   },
   {
    "document": "controls/dev/NavigationView/NavigationView_themeresources.xaml",
@@ -64444,9 +64444,9 @@
    "key": "NavigationViewOverflowButtonNoLabelStyleWhenPaneOnTop",
    "kind": "Style",
    "target_type": "Button",
-   "status": "pending",
-   "reason": null,
-   "batch": "B5"
+   "status": "waived",
+   "reason": "The style of OverflowButtonNoLabel (OverflowLabelGroup), chosen by OverflowLabelMode NoLabel, which FerroUI's NavigationView does not have: the overflow button is always NavigationViewOverflowButtonStyleWhenPaneOnTop (Controls/NavigationView.xaml), from which the NoLabel style differs only in the vertical alignment of the button.",
+   "batch": null
   },
   {
    "document": "controls/dev/NavigationView/NavigationView_themeresources.xaml",
@@ -64454,9 +64454,9 @@
    "key": "NavigationViewOverflowButtonStyleWhenPaneOnTop",
    "kind": "Style",
    "target_type": "Button",
-   "status": "pending",
+   "status": "ported",
    "reason": null,
-   "batch": "B5"
+   "batch": null
   },
   {
    "document": "controls/dev/NavigationView/NavigationView_themeresources.xaml",
@@ -90075,6 +90075,7 @@
   "Controls/ComboBox.xaml",
   "Controls/ComboBoxItem.xaml",
   "Controls/CommandBar.xaml",
+  "Controls/ContentDialog.xaml",
   "Controls/ContentPage.xaml",
   "Controls/ContextMenu.xaml",
   "Controls/DataValidationErrors.xaml",
@@ -90140,6 +90141,7 @@
   "Controls/TabItem.xaml",
   "Controls/TabStrip.xaml",
   "Controls/TabStripItem.xaml",
+  "Controls/TabView.xaml",
   "Controls/TabbedPage.xaml",
   "Controls/TableView.xaml",
   "Controls/TableViewCell.xaml",
@@ -90847,7 +90849,7 @@
    "winui": "BreadcrumbBar: {BreadcrumbBar} and {BreadcrumbBarItem} (BreadcrumbBar.xaml, DefaultBreadcrumbBarItemStyle; BreadcrumbBar_themeresources.xaml). A WinUI control in ferroui-controls (docs/porting/winui-controls.md, section 10.11); the Fluent theme has no document for it.",
    "status": "ported",
    "deviations": 0,
-   "date": "not committed"
+   "date": "2026-11-26"
   },
   {
    "document": "NumericUpDown.xaml",
@@ -91180,6 +91182,20 @@
    "date": "2026-10-17"
   },
   {
+   "document": "TabView.xaml",
+   "themes": [
+    "{TabView}",
+    "{TabViewListView}",
+    "{TabViewItem}",
+    "TabViewScrollViewerStyle"
+   ],
+   "batch": "B5",
+   "winui": "TabView: {TabView} (DefaultTabViewStyle), {TabViewListView} and {TabViewItem} of TabView.xaml, TabScrollViewerStyle as TabViewScrollViewerStyle (TabView_themeresources.xaml). A WinUI control in ferroui-controls (src/FerroUI.Controls/tab_view); the button styles are the ones of TabControl.xaml.",
+   "status": "ported",
+   "deviations": 0,
+   "date": "not committed"
+  },
+  {
    "document": "TabStrip.xaml",
    "themes": [
     "{TabStrip}"
@@ -91413,7 +91429,9 @@
    "date": "2026-10-16"
   }
  ],
- "unmapped_fluent_documents": [],
+ "unmapped_fluent_documents": [
+  "IconResources.xaml"
+ ],
  "batches": {
   "F": "Foundation: the crate, the resources, the window and popup hosts, and the button, check box, radio button, text box and scroll viewer families",
   "B1": "Primitives and simple content",
@@ -91444,6 +91462,13 @@
    "variant": null,
    "reason": "Reveal styles other than ButtonRevealStyle, RepeatButtonRevealStyle and ToggleButtonRevealStyle (ListViewItemRevealStyle, AppBarButtonRevealStyle, ...): deprecated in WinUI 3, and their controls have themes of their own (see the Reveal brushes); the default styles they duplicate are ported. The three button styles are ported by hand in Controls/RevealStyles.xaml (docs/porting/winui-materials.md).",
    "items": 6
+  },
+  {
+   "document": "controls/dev/NavigationView/NavigationView_themeresources.xaml",
+   "key": "NavigationViewOverflowButtonNoLabelStyleWhenPaneOnTop",
+   "variant": null,
+   "reason": "The style of OverflowButtonNoLabel (OverflowLabelGroup), chosen by OverflowLabelMode NoLabel, which FerroUI's NavigationView does not have: the overflow button is always NavigationViewOverflowButtonStyleWhenPaneOnTop (Controls/NavigationView.xaml), from which the NoLabel style differs only in the vertical alignment of the button.",
+   "items": 1
   },
   {
    "document": "controls/dev/CommonStyles/Deprecated_themeresources.xaml",

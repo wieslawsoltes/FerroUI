@@ -137,6 +137,10 @@ pub(super) const TYPES: &[&MarkupType] = &[
     <crate::ItemClickEventArgs as MarkupTyped>::MARKUP,
     <crate::ListViewItemTemplateSettings as MarkupTyped>::MARKUP,
     <crate::GridViewItemTemplateSettings as MarkupTyped>::MARKUP,
+    // WinUI's TabView (#418).
+    <crate::TabViewWidthMode as MarkupTyped>::MARKUP,
+    <crate::TabViewCloseButtonOverlayMode as MarkupTyped>::MARKUP,
+    <crate::TabViewTabCloseRequestedEventArgs as MarkupTyped>::MARKUP,
     // WinUI's Pivot (docs/porting/winui-calculator-gaps.md, PV-1).
     <crate::PivotHeaderFocusVisualPlacement as MarkupTyped>::MARKUP,
     <crate::PivotSlideInAnimationGroup as MarkupTyped>::MARKUP,
@@ -164,7 +168,7 @@ pub(super) fn register_value_types() {
 }
 
 /// Registers every type of this file that registers when it is first used: what the
-/// tables of types (`type-tables`) register at start-up.
+/// tables of types (`full-reflection`) register at start-up.
 pub(super) fn register_value_type_table() {
     ValueTypes::register_used::<WindowTransparencyLevel>();
     ValueTypes::register_used::<WindowTransparencyLevelCollection>();
@@ -180,6 +184,8 @@ pub(super) fn register_value_type_table() {
     ValueTypes::register_used::<crate::IncrementalLoadingTrigger>();
     ValueTypes::register_used::<crate::ItemsUpdatingScrollMode>();
     ValueTypes::register_used::<crate::GroupHeaderPlacement>();
+    ValueTypes::register_used::<crate::TabViewWidthMode>();
+    ValueTypes::register_used::<crate::TabViewCloseButtonOverlayMode>();
     ValueTypes::register_used::<crate::PivotHeaderFocusVisualPlacement>();
     ValueTypes::register_used::<crate::PivotSlideInAnimationGroup>();
     ValueTypes::register_used::<crate::SwipeMode>();
@@ -273,6 +279,18 @@ impl ferroui_base::data::core::ValueTypeRegistration for crate::ItemsUpdatingScr
 impl ferroui_base::data::core::ValueTypeRegistration for crate::GroupHeaderPlacement {
     fn register_value_conversions() {
         ValueTypes::register_nullable::<crate::GroupHeaderPlacement>();
+    }
+}
+
+impl ferroui_base::data::core::ValueTypeRegistration for crate::TabViewWidthMode {
+    fn register_value_conversions() {
+        ValueTypes::register_nullable::<crate::TabViewWidthMode>();
+    }
+}
+
+impl ferroui_base::data::core::ValueTypeRegistration for crate::TabViewCloseButtonOverlayMode {
+    fn register_value_conversions() {
+        ValueTypes::register_nullable::<crate::TabViewCloseButtonOverlayMode>();
     }
 }
 

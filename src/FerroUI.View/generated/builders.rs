@@ -348,6 +348,19 @@ pub fn content_control() -> El<ferroui_controls::ContentControl> {
     El::new()
 }
 
+pub use ferroui_controls::ContentDialog;
+
+impl ViewClass for ferroui_controls::ContentDialog {
+    fn create() -> ferroui_base::Ref<Self> {
+        <ferroui_controls::ContentDialog>::new()
+    }
+}
+
+/// Starts an element of [`ContentDialog`](ferroui_controls::ContentDialog).
+pub fn content_dialog() -> El<ferroui_controls::ContentDialog> {
+    El::new()
+}
+
 pub use ferroui_controls::ContentPage;
 
 impl ViewClass for ferroui_controls::ContentPage {
@@ -1648,6 +1661,32 @@ pub fn selection_indicator() -> El<ferroui_controls::SelectionIndicator> {
     El::new()
 }
 
+pub use ferroui_controls::SelectorBar;
+
+impl ViewClass for ferroui_controls::SelectorBar {
+    fn create() -> ferroui_base::Ref<Self> {
+        <ferroui_controls::SelectorBar>::new()
+    }
+}
+
+/// Starts an element of [`SelectorBar`](ferroui_controls::SelectorBar).
+pub fn selector_bar() -> El<ferroui_controls::SelectorBar> {
+    El::new()
+}
+
+pub use ferroui_controls::SelectorBarItem;
+
+impl ViewClass for ferroui_controls::SelectorBarItem {
+    fn create() -> ferroui_base::Ref<Self> {
+        <ferroui_controls::SelectorBarItem>::new()
+    }
+}
+
+/// Starts an element of [`SelectorBarItem`](ferroui_controls::SelectorBarItem).
+pub fn selector_bar_item() -> El<ferroui_controls::SelectorBarItem> {
+    El::new()
+}
+
 pub use ferroui_controls::Separator;
 
 impl ViewClass for ferroui_controls::Separator {
@@ -1739,6 +1778,19 @@ pub fn symbol_icon() -> El<ferroui_controls::SymbolIcon> {
     El::new()
 }
 
+pub use ferroui_controls::SystemBackdropElement;
+
+impl ViewClass for ferroui_controls::SystemBackdropElement {
+    fn create() -> ferroui_base::Ref<Self> {
+        <ferroui_controls::SystemBackdropElement>::new()
+    }
+}
+
+/// Starts an element of [`SystemBackdropElement`](ferroui_controls::SystemBackdropElement).
+pub fn system_backdrop_element() -> El<ferroui_controls::SystemBackdropElement> {
+    El::new()
+}
+
 pub use ferroui_controls::TabControl;
 
 impl ViewClass for ferroui_controls::TabControl {
@@ -1788,6 +1840,45 @@ impl ViewClass for ferroui_controls::primitives::TabStripItem {
 
 /// Starts an element of [`TabStripItem`](ferroui_controls::primitives::TabStripItem).
 pub fn tab_strip_item() -> El<ferroui_controls::primitives::TabStripItem> {
+    El::new()
+}
+
+pub use ferroui_controls::TabView;
+
+impl ViewClass for ferroui_controls::TabView {
+    fn create() -> ferroui_base::Ref<Self> {
+        <ferroui_controls::TabView>::new()
+    }
+}
+
+/// Starts an element of [`TabView`](ferroui_controls::TabView).
+pub fn tab_view() -> El<ferroui_controls::TabView> {
+    El::new()
+}
+
+pub use ferroui_controls::TabViewItem;
+
+impl ViewClass for ferroui_controls::TabViewItem {
+    fn create() -> ferroui_base::Ref<Self> {
+        <ferroui_controls::TabViewItem>::new()
+    }
+}
+
+/// Starts an element of [`TabViewItem`](ferroui_controls::TabViewItem).
+pub fn tab_view_item() -> El<ferroui_controls::TabViewItem> {
+    El::new()
+}
+
+pub use ferroui_controls::TabViewListView;
+
+impl ViewClass for ferroui_controls::TabViewListView {
+    fn create() -> ferroui_base::Ref<Self> {
+        <ferroui_controls::TabViewListView>::new()
+    }
+}
+
+/// Starts an element of [`TabViewListView`](ferroui_controls::TabViewListView).
+pub fn tab_view_list_view() -> El<ferroui_controls::TabViewListView> {
     El::new()
 }
 
@@ -2284,6 +2375,8 @@ impl<T: ObjectType + Upcast<ferroui_controls::primitives::AccessText>> AccessTex
 /// The properties and routed events of [`AcrylicBrush`](ferroui_base::media::AcrylicBrush).
 pub trait AcrylicBrushProps: ElementBuilder {
     /// Sets [`AcrylicBrush::tint_color_property`](ferroui_base::media::AcrylicBrush::tint_color_property).
+    ///
+    /// Takes `rgb(0x1E293B)`, `argb(0x801E293B)` or `Colors::RED`.
     fn tint_color<M>(self, value: impl IntoProp<ferroui_base::media::Color, M>) -> Self {
         self.prop(<ferroui_base::media::AcrylicBrush>::tint_color_property(), value)
     }
@@ -2460,6 +2553,8 @@ pub trait AutoCompleteBoxProps: ElementBuilder {
     }
 
     /// Sets [`AutoCompleteBox::placeholder_foreground_property`](ferroui_controls::AutoCompleteBox::placeholder_foreground_property).
+    ///
+    /// Takes a color (`rgb(0x1E293B)`, `Colors::RED`), a gradient (`linear_gradient(..)`), or color text.
     fn placeholder_foreground<M>(self, value: impl IntoProp<Option<std::rc::Rc<dyn ferroui_base::media::IBrush>>, M>) -> Self {
         self.prop(<ferroui_controls::AutoCompleteBox>::placeholder_foreground_property(), value)
     }
@@ -2664,6 +2759,8 @@ pub trait BlockProps: ElementBuilder {
     }
 
     /// Sets [`Block::margin_property`](ferroui_controls::documents::Block::margin_property).
+    ///
+    /// Takes `8.0`, `(8.0, 4.0)` or `(left, top, right, bottom)`.
     fn margin<M>(self, value: impl IntoProp<ferroui_base::Thickness, M>) -> Self {
         self.prop(<ferroui_controls::documents::Block>::margin_property(), value)
     }
@@ -2687,6 +2784,8 @@ impl<T: ObjectType + Upcast<ferroui_base::media::BlurEffect>> BlurEffectProps fo
 /// The properties and routed events of [`Border`](ferroui_controls::Border).
 pub trait BorderProps: ElementBuilder {
     /// Sets [`Border::background_property`](ferroui_controls::Border::background_property).
+    ///
+    /// Takes a color (`rgb(0x1E293B)`, `Colors::RED`), a gradient (`linear_gradient(..)`), or color text.
     fn background<M>(self, value: impl IntoProp<Option<std::rc::Rc<dyn ferroui_base::media::IBrush>>, M>) -> Self {
         self.prop(<ferroui_controls::Border>::background_property(), value)
     }
@@ -2697,21 +2796,29 @@ pub trait BorderProps: ElementBuilder {
     }
 
     /// Sets [`Border::border_brush_property`](ferroui_controls::Border::border_brush_property).
+    ///
+    /// Takes a color (`rgb(0x1E293B)`, `Colors::RED`), a gradient (`linear_gradient(..)`), or color text.
     fn border_brush<M>(self, value: impl IntoProp<Option<std::rc::Rc<dyn ferroui_base::media::IBrush>>, M>) -> Self {
         self.prop(<ferroui_controls::Border>::border_brush_property(), value)
     }
 
     /// Sets [`Border::border_thickness_property`](ferroui_controls::Border::border_thickness_property).
+    ///
+    /// Takes `8.0`, `(8.0, 4.0)` or `(left, top, right, bottom)`.
     fn border_thickness<M>(self, value: impl IntoProp<ferroui_base::Thickness, M>) -> Self {
         self.prop(<ferroui_controls::Border>::border_thickness_property(), value)
     }
 
     /// Sets [`Border::corner_radius_property`](ferroui_controls::Border::corner_radius_property).
+    ///
+    /// Takes `8.0`.
     fn corner_radius<M>(self, value: impl IntoProp<ferroui_base::CornerRadius, M>) -> Self {
         self.prop(<ferroui_controls::Border>::corner_radius_property(), value)
     }
 
     /// Sets [`Border::box_shadow_property`](ferroui_controls::Border::box_shadow_property).
+    ///
+    /// Takes `shadow(x, y, blur, color)`, or an array of them.
     fn box_shadow<M>(self, value: impl IntoProp<ferroui_base::media::BoxShadows, M>) -> Self {
         self.prop(<ferroui_controls::Border>::box_shadow_property(), value)
     }
@@ -2754,6 +2861,8 @@ pub trait BrushProps: ElementBuilder {
     }
 
     /// Sets [`Brush::transform_property`](ferroui_base::media::Brush::transform_property).
+    ///
+    /// Takes `translate(x, y)`, `rotate(degrees)`, `scale(x, y)` or `skew(x, y)`, chained.
     fn transform<M>(self, value: impl IntoProp<Option<std::rc::Rc<dyn ferroui_base::media::ITransform>>, M>) -> Self {
         self.prop(<ferroui_base::media::Brush>::transform_property(), value)
     }
@@ -2764,6 +2873,8 @@ pub trait BrushProps: ElementBuilder {
     }
 
     /// Sets [`Brush::relative_transform_property`](ferroui_base::media::Brush::relative_transform_property).
+    ///
+    /// Takes `translate(x, y)`, `rotate(degrees)`, `scale(x, y)` or `skew(x, y)`, chained.
     fn relative_transform<M>(self, value: impl IntoProp<Option<std::rc::Rc<dyn ferroui_base::media::ITransform>>, M>) -> Self {
         self.prop(<ferroui_base::media::Brush>::relative_transform_property(), value)
     }
@@ -2783,6 +2894,8 @@ pub trait ButtonProps: ElementBuilder {
     }
 
     /// Sets [`Button::hot_key_property`](ferroui_controls::Button::hot_key_property).
+    ///
+    /// Takes `ctrl(KeyCode::S)`, `ctrl(KeyCode::S).shift()` or a `KeyCode`.
     fn hot_key<M>(self, value: impl IntoProp<Option<ferroui_base::input::KeyGesture>, M>) -> Self {
         self.prop(<ferroui_controls::Button>::hot_key_property(), value)
     }
@@ -2846,6 +2959,8 @@ pub trait CalendarProps: ElementBuilder {
     }
 
     /// Sets [`Calendar::header_background_property`](ferroui_controls::Calendar::header_background_property).
+    ///
+    /// Takes a color (`rgb(0x1E293B)`, `Colors::RED`), a gradient (`linear_gradient(..)`), or color text.
     fn header_background<M>(self, value: impl IntoProp<Option<std::rc::Rc<dyn ferroui_base::media::IBrush>>, M>) -> Self {
         self.prop(<ferroui_controls::Calendar>::header_background_property(), value)
     }
@@ -2965,6 +3080,8 @@ pub trait CalendarDatePickerProps: ElementBuilder {
     }
 
     /// Sets [`CalendarDatePicker::placeholder_foreground_property`](ferroui_controls::CalendarDatePicker::placeholder_foreground_property).
+    ///
+    /// Takes a color (`rgb(0x1E293B)`, `Colors::RED`), a gradient (`linear_gradient(..)`), or color text.
     fn placeholder_foreground<M>(self, value: impl IntoProp<Option<std::rc::Rc<dyn ferroui_base::media::IBrush>>, M>) -> Self {
         self.prop(<ferroui_controls::CalendarDatePicker>::placeholder_foreground_property(), value)
     }
@@ -2994,6 +3111,8 @@ impl<T: ObjectType + Upcast<ferroui_controls::CalendarDatePicker>> CalendarDateP
 /// The properties and routed events of [`CalendarItem`](ferroui_controls::primitives::CalendarItem).
 pub trait CalendarItemProps: ElementBuilder {
     /// Sets [`CalendarItem::header_background_property`](ferroui_controls::primitives::CalendarItem::header_background_property).
+    ///
+    /// Takes a color (`rgb(0x1E293B)`, `Colors::RED`), a gradient (`linear_gradient(..)`), or color text.
     fn header_background<M>(self, value: impl IntoProp<Option<std::rc::Rc<dyn ferroui_base::media::IBrush>>, M>) -> Self {
         self.prop(<ferroui_controls::primitives::CalendarItem>::header_background_property(), value)
     }
@@ -3075,16 +3194,22 @@ impl<T: ObjectType + Upcast<ferroui_controls::CarouselPage>> CarouselPageProps f
 /// The properties and routed events of [`ColorAnimation`](ferroui_controls::animation::ColorAnimation).
 pub trait ColorAnimationProps: ElementBuilder {
     /// Sets [`ColorAnimation::from_property`](ferroui_controls::animation::ColorAnimation::from_property).
+    ///
+    /// Takes `rgb(0x1E293B)`, `argb(0x801E293B)` or `Colors::RED`.
     fn from<M>(self, value: impl IntoProp<Option<ferroui_base::media::Color>, M>) -> Self {
         self.prop(<ferroui_controls::animation::ColorAnimation>::from_property(), value)
     }
 
     /// Sets [`ColorAnimation::to_property`](ferroui_controls::animation::ColorAnimation::to_property).
+    ///
+    /// Takes `rgb(0x1E293B)`, `argb(0x801E293B)` or `Colors::RED`.
     fn to<M>(self, value: impl IntoProp<Option<ferroui_base::media::Color>, M>) -> Self {
         self.prop(<ferroui_controls::animation::ColorAnimation>::to_property(), value)
     }
 
     /// Sets [`ColorAnimation::by_property`](ferroui_controls::animation::ColorAnimation::by_property).
+    ///
+    /// Takes `rgb(0x1E293B)`, `argb(0x801E293B)` or `Colors::RED`.
     fn by<M>(self, value: impl IntoProp<Option<ferroui_base::media::Color>, M>) -> Self {
         self.prop(<ferroui_controls::animation::ColorAnimation>::by_property(), value)
     }
@@ -3118,6 +3243,8 @@ pub trait ColorKeyFrameProps: ElementBuilder {
     }
 
     /// Sets [`ColorKeyFrame::value_property`](ferroui_controls::animation::ColorKeyFrame::value_property).
+    ///
+    /// Takes `rgb(0x1E293B)`, `argb(0x801E293B)` or `Colors::RED`.
     fn value<M>(self, value: impl IntoProp<ferroui_base::media::Color, M>) -> Self {
         self.prop(<ferroui_controls::animation::ColorKeyFrame>::value_property(), value)
     }
@@ -3137,6 +3264,8 @@ pub trait ColumnDefinitionProps: ElementBuilder {
     }
 
     /// Sets [`ColumnDefinition::width_property`](ferroui_controls::ColumnDefinition::width_property).
+    ///
+    /// Takes `auto()`, `star(1.0)` or `px(40.0)`.
     fn width<M>(self, value: impl IntoProp<ferroui_controls::GridLength, M>) -> Self {
         self.prop(<ferroui_controls::ColumnDefinition>::width_property(), value)
     }
@@ -3146,11 +3275,15 @@ impl<T: ObjectType + Upcast<ferroui_controls::ColumnDefinition>> ColumnDefinitio
 /// The properties and routed events of [`CombinedGeometry`](ferroui_base::media::CombinedGeometry).
 pub trait CombinedGeometryProps: ElementBuilder {
     /// Sets [`CombinedGeometry::geometry1_property`](ferroui_base::media::CombinedGeometry::geometry1_property).
+    ///
+    /// Takes `path!("M0 0L10 10z")`, checked when compiled, or `path_data()`.
     fn geometry1<M>(self, value: impl IntoProp<Option<ferroui_base::Ref<ferroui_base::media::Geometry>>, M>) -> Self {
         self.prop(<ferroui_base::media::CombinedGeometry>::geometry1_property(), value)
     }
 
     /// Sets [`CombinedGeometry::geometry2_property`](ferroui_base::media::CombinedGeometry::geometry2_property).
+    ///
+    /// Takes `path!("M0 0L10 10z")`, checked when compiled, or `path_data()`.
     fn geometry2<M>(self, value: impl IntoProp<Option<ferroui_base::Ref<ferroui_base::media::Geometry>>, M>) -> Self {
         self.prop(<ferroui_base::media::CombinedGeometry>::geometry2_property(), value)
     }
@@ -3185,6 +3318,8 @@ pub trait ComboBoxProps: ElementBuilder {
     }
 
     /// Sets [`ComboBox::placeholder_foreground_property`](ferroui_controls::ComboBox::placeholder_foreground_property).
+    ///
+    /// Takes a color (`rgb(0x1E293B)`, `Colors::RED`), a gradient (`linear_gradient(..)`), or color text.
     fn placeholder_foreground<M>(self, value: impl IntoProp<Option<std::rc::Rc<dyn ferroui_base::media::IBrush>>, M>) -> Self {
         self.prop(<ferroui_controls::ComboBox>::placeholder_foreground_property(), value)
     }
@@ -3432,6 +3567,11 @@ pub trait ContentControlProps: ElementBuilder {
         self.prop(<ferroui_controls::ContentControl>::content_template_property(), value)
     }
 
+    /// Sets [`ContentControl::content_template_selector_property`](ferroui_controls::ContentControl::content_template_selector_property).
+    fn content_template_selector<M>(self, value: impl IntoProp<Option<std::rc::Rc<dyn ferroui_controls::templates::IDataTemplateSelector>>, M>) -> Self {
+        self.prop(<ferroui_controls::ContentControl>::content_template_selector_property(), value)
+    }
+
     /// Sets [`ContentControl::horizontal_content_alignment_property`](ferroui_controls::ContentControl::horizontal_content_alignment_property).
     fn horizontal_content_alignment<M>(self, value: impl IntoProp<ferroui_base::layout::HorizontalAlignment, M>) -> Self {
         self.prop(<ferroui_controls::ContentControl>::horizontal_content_alignment_property(), value)
@@ -3443,6 +3583,85 @@ pub trait ContentControlProps: ElementBuilder {
     }
 }
 impl<T: ObjectType + Upcast<ferroui_controls::ContentControl>> ContentControlProps for El<T> {}
+
+/// The properties and routed events of [`ContentDialog`](ferroui_controls::ContentDialog).
+pub trait ContentDialogProps: ElementBuilder {
+    /// Sets [`ContentDialog::title_property`](ferroui_controls::ContentDialog::title_property).
+    fn title<M>(self, value: impl IntoProp<Option<ferroui_base::BoxedValue>, M>) -> Self {
+        self.prop(<ferroui_controls::ContentDialog>::title_property(), value)
+    }
+
+    /// Sets [`ContentDialog::title_template_property`](ferroui_controls::ContentDialog::title_template_property).
+    fn title_template<M>(self, value: impl IntoProp<Option<std::rc::Rc<dyn ferroui_controls::templates::IDataTemplate>>, M>) -> Self {
+        self.prop(<ferroui_controls::ContentDialog>::title_template_property(), value)
+    }
+
+    /// Sets [`ContentDialog::primary_button_text_property`](ferroui_controls::ContentDialog::primary_button_text_property).
+    fn primary_button_text<M>(self, value: impl IntoProp<Option<String>, M>) -> Self {
+        self.prop(<ferroui_controls::ContentDialog>::primary_button_text_property(), value)
+    }
+
+    /// Sets [`ContentDialog::secondary_button_text_property`](ferroui_controls::ContentDialog::secondary_button_text_property).
+    fn secondary_button_text<M>(self, value: impl IntoProp<Option<String>, M>) -> Self {
+        self.prop(<ferroui_controls::ContentDialog>::secondary_button_text_property(), value)
+    }
+
+    /// Sets [`ContentDialog::close_button_text_property`](ferroui_controls::ContentDialog::close_button_text_property).
+    fn close_button_text<M>(self, value: impl IntoProp<Option<String>, M>) -> Self {
+        self.prop(<ferroui_controls::ContentDialog>::close_button_text_property(), value)
+    }
+
+    /// Sets [`ContentDialog::is_primary_button_enabled_property`](ferroui_controls::ContentDialog::is_primary_button_enabled_property).
+    fn is_primary_button_enabled<M>(self, value: impl IntoProp<bool, M>) -> Self {
+        self.prop(<ferroui_controls::ContentDialog>::is_primary_button_enabled_property(), value)
+    }
+
+    /// Sets [`ContentDialog::is_secondary_button_enabled_property`](ferroui_controls::ContentDialog::is_secondary_button_enabled_property).
+    fn is_secondary_button_enabled<M>(self, value: impl IntoProp<bool, M>) -> Self {
+        self.prop(<ferroui_controls::ContentDialog>::is_secondary_button_enabled_property(), value)
+    }
+
+    /// Sets [`ContentDialog::default_button_property`](ferroui_controls::ContentDialog::default_button_property).
+    fn default_button<M>(self, value: impl IntoProp<ferroui_controls::ContentDialogButton, M>) -> Self {
+        self.prop(<ferroui_controls::ContentDialog>::default_button_property(), value)
+    }
+
+    /// Sets [`ContentDialog::full_size_desired_property`](ferroui_controls::ContentDialog::full_size_desired_property).
+    fn full_size_desired<M>(self, value: impl IntoProp<bool, M>) -> Self {
+        self.prop(<ferroui_controls::ContentDialog>::full_size_desired_property(), value)
+    }
+
+    /// Sets [`ContentDialog::primary_button_command_property`](ferroui_controls::ContentDialog::primary_button_command_property).
+    fn primary_button_command<M>(self, value: impl IntoProp<Option<std::rc::Rc<dyn ferroui_base::input::ICommand>>, M>) -> Self {
+        self.prop(<ferroui_controls::ContentDialog>::primary_button_command_property(), value)
+    }
+
+    /// Sets [`ContentDialog::primary_button_command_parameter_property`](ferroui_controls::ContentDialog::primary_button_command_parameter_property).
+    fn primary_button_command_parameter<M>(self, value: impl IntoProp<Option<ferroui_base::BoxedValue>, M>) -> Self {
+        self.prop(<ferroui_controls::ContentDialog>::primary_button_command_parameter_property(), value)
+    }
+
+    /// Sets [`ContentDialog::secondary_button_command_property`](ferroui_controls::ContentDialog::secondary_button_command_property).
+    fn secondary_button_command<M>(self, value: impl IntoProp<Option<std::rc::Rc<dyn ferroui_base::input::ICommand>>, M>) -> Self {
+        self.prop(<ferroui_controls::ContentDialog>::secondary_button_command_property(), value)
+    }
+
+    /// Sets [`ContentDialog::secondary_button_command_parameter_property`](ferroui_controls::ContentDialog::secondary_button_command_parameter_property).
+    fn secondary_button_command_parameter<M>(self, value: impl IntoProp<Option<ferroui_base::BoxedValue>, M>) -> Self {
+        self.prop(<ferroui_controls::ContentDialog>::secondary_button_command_parameter_property(), value)
+    }
+
+    /// Sets [`ContentDialog::close_button_command_property`](ferroui_controls::ContentDialog::close_button_command_property).
+    fn close_button_command<M>(self, value: impl IntoProp<Option<std::rc::Rc<dyn ferroui_base::input::ICommand>>, M>) -> Self {
+        self.prop(<ferroui_controls::ContentDialog>::close_button_command_property(), value)
+    }
+
+    /// Sets [`ContentDialog::close_button_command_parameter_property`](ferroui_controls::ContentDialog::close_button_command_parameter_property).
+    fn close_button_command_parameter<M>(self, value: impl IntoProp<Option<ferroui_base::BoxedValue>, M>) -> Self {
+        self.prop(<ferroui_controls::ContentDialog>::close_button_command_parameter_property(), value)
+    }
+}
+impl<T: ObjectType + Upcast<ferroui_controls::ContentDialog>> ContentDialogProps for El<T> {}
 
 /// The properties and routed events of [`ContentPage`](ferroui_controls::ContentPage).
 pub trait ContentPageProps: ElementBuilder {
@@ -3486,6 +3705,8 @@ impl<T: ObjectType + Upcast<ferroui_controls::ContentPage>> ContentPageProps for
 /// The properties and routed events of [`ContentPresenter`](ferroui_controls::presenters::ContentPresenter).
 pub trait ContentPresenterProps: ElementBuilder {
     /// Sets [`ContentPresenter::background_property`](ferroui_controls::presenters::ContentPresenter::background_property).
+    ///
+    /// Takes a color (`rgb(0x1E293B)`, `Colors::RED`), a gradient (`linear_gradient(..)`), or color text.
     fn background<M>(self, value: impl IntoProp<Option<std::rc::Rc<dyn ferroui_base::media::IBrush>>, M>) -> Self {
         self.prop(<ferroui_controls::presenters::ContentPresenter>::background_property(), value)
     }
@@ -3496,26 +3717,36 @@ pub trait ContentPresenterProps: ElementBuilder {
     }
 
     /// Sets [`ContentPresenter::border_brush_property`](ferroui_controls::presenters::ContentPresenter::border_brush_property).
+    ///
+    /// Takes a color (`rgb(0x1E293B)`, `Colors::RED`), a gradient (`linear_gradient(..)`), or color text.
     fn border_brush<M>(self, value: impl IntoProp<Option<std::rc::Rc<dyn ferroui_base::media::IBrush>>, M>) -> Self {
         self.prop(<ferroui_controls::presenters::ContentPresenter>::border_brush_property(), value)
     }
 
     /// Sets [`ContentPresenter::border_thickness_property`](ferroui_controls::presenters::ContentPresenter::border_thickness_property).
+    ///
+    /// Takes `8.0`, `(8.0, 4.0)` or `(left, top, right, bottom)`.
     fn border_thickness<M>(self, value: impl IntoProp<ferroui_base::Thickness, M>) -> Self {
         self.prop(<ferroui_controls::presenters::ContentPresenter>::border_thickness_property(), value)
     }
 
     /// Sets [`ContentPresenter::corner_radius_property`](ferroui_controls::presenters::ContentPresenter::corner_radius_property).
+    ///
+    /// Takes `8.0`.
     fn corner_radius<M>(self, value: impl IntoProp<ferroui_base::CornerRadius, M>) -> Self {
         self.prop(<ferroui_controls::presenters::ContentPresenter>::corner_radius_property(), value)
     }
 
     /// Sets [`ContentPresenter::box_shadow_property`](ferroui_controls::presenters::ContentPresenter::box_shadow_property).
+    ///
+    /// Takes `shadow(x, y, blur, color)`, or an array of them.
     fn box_shadow<M>(self, value: impl IntoProp<ferroui_base::media::BoxShadows, M>) -> Self {
         self.prop(<ferroui_controls::presenters::ContentPresenter>::box_shadow_property(), value)
     }
 
     /// Sets [`ContentPresenter::foreground_property`](ferroui_controls::presenters::ContentPresenter::foreground_property).
+    ///
+    /// Takes a color (`rgb(0x1E293B)`, `Colors::RED`), a gradient (`linear_gradient(..)`), or color text.
     fn foreground<M>(self, value: impl IntoProp<Option<std::rc::Rc<dyn ferroui_base::media::IBrush>>, M>) -> Self {
         self.prop(<ferroui_controls::presenters::ContentPresenter>::foreground_property(), value)
     }
@@ -3585,6 +3816,11 @@ pub trait ContentPresenterProps: ElementBuilder {
         self.prop(<ferroui_controls::presenters::ContentPresenter>::content_template_property(), value)
     }
 
+    /// Sets [`ContentPresenter::content_template_selector_property`](ferroui_controls::presenters::ContentPresenter::content_template_selector_property).
+    fn content_template_selector<M>(self, value: impl IntoProp<Option<std::rc::Rc<dyn ferroui_controls::templates::IDataTemplateSelector>>, M>) -> Self {
+        self.prop(<ferroui_controls::presenters::ContentPresenter>::content_template_selector_property(), value)
+    }
+
     /// Sets [`ContentPresenter::horizontal_content_alignment_property`](ferroui_controls::presenters::ContentPresenter::horizontal_content_alignment_property).
     fn horizontal_content_alignment<M>(self, value: impl IntoProp<ferroui_base::layout::HorizontalAlignment, M>) -> Self {
         self.prop(<ferroui_controls::presenters::ContentPresenter>::horizontal_content_alignment_property(), value)
@@ -3596,6 +3832,8 @@ pub trait ContentPresenterProps: ElementBuilder {
     }
 
     /// Sets [`ContentPresenter::padding_property`](ferroui_controls::presenters::ContentPresenter::padding_property).
+    ///
+    /// Takes `8.0`, `(8.0, 4.0)` or `(left, top, right, bottom)`.
     fn padding<M>(self, value: impl IntoProp<ferroui_base::Thickness, M>) -> Self {
         self.prop(<ferroui_controls::presenters::ContentPresenter>::padding_property(), value)
     }
@@ -3877,6 +4115,8 @@ impl<T: ObjectType + Upcast<ferroui_controls::date_time_pickers::DateTimePickerP
 /// The properties and routed events of [`Decorator`](ferroui_controls::Decorator).
 pub trait DecoratorProps: ElementBuilder {
     /// Sets [`Decorator::padding_property`](ferroui_controls::Decorator::padding_property).
+    ///
+    /// Takes `8.0`, `(8.0, 4.0)` or `(left, top, right, bottom)`.
     fn padding<M>(self, value: impl IntoProp<ferroui_base::Thickness, M>) -> Self {
         self.prop(<ferroui_controls::Decorator>::padding_property(), value)
     }
@@ -4061,31 +4301,43 @@ pub trait DrawerPageProps: ElementBuilder {
     }
 
     /// Sets [`DrawerPage::drawer_background_property`](ferroui_controls::DrawerPage::drawer_background_property).
+    ///
+    /// Takes a color (`rgb(0x1E293B)`, `Colors::RED`), a gradient (`linear_gradient(..)`), or color text.
     fn drawer_background<M>(self, value: impl IntoProp<Option<std::rc::Rc<dyn ferroui_base::media::IBrush>>, M>) -> Self {
         self.prop(<ferroui_controls::DrawerPage>::drawer_background_property(), value)
     }
 
     /// Sets [`DrawerPage::drawer_header_background_property`](ferroui_controls::DrawerPage::drawer_header_background_property).
+    ///
+    /// Takes a color (`rgb(0x1E293B)`, `Colors::RED`), a gradient (`linear_gradient(..)`), or color text.
     fn drawer_header_background<M>(self, value: impl IntoProp<Option<std::rc::Rc<dyn ferroui_base::media::IBrush>>, M>) -> Self {
         self.prop(<ferroui_controls::DrawerPage>::drawer_header_background_property(), value)
     }
 
     /// Sets [`DrawerPage::drawer_header_foreground_property`](ferroui_controls::DrawerPage::drawer_header_foreground_property).
+    ///
+    /// Takes a color (`rgb(0x1E293B)`, `Colors::RED`), a gradient (`linear_gradient(..)`), or color text.
     fn drawer_header_foreground<M>(self, value: impl IntoProp<Option<std::rc::Rc<dyn ferroui_base::media::IBrush>>, M>) -> Self {
         self.prop(<ferroui_controls::DrawerPage>::drawer_header_foreground_property(), value)
     }
 
     /// Sets [`DrawerPage::drawer_footer_background_property`](ferroui_controls::DrawerPage::drawer_footer_background_property).
+    ///
+    /// Takes a color (`rgb(0x1E293B)`, `Colors::RED`), a gradient (`linear_gradient(..)`), or color text.
     fn drawer_footer_background<M>(self, value: impl IntoProp<Option<std::rc::Rc<dyn ferroui_base::media::IBrush>>, M>) -> Self {
         self.prop(<ferroui_controls::DrawerPage>::drawer_footer_background_property(), value)
     }
 
     /// Sets [`DrawerPage::drawer_footer_foreground_property`](ferroui_controls::DrawerPage::drawer_footer_foreground_property).
+    ///
+    /// Takes a color (`rgb(0x1E293B)`, `Colors::RED`), a gradient (`linear_gradient(..)`), or color text.
     fn drawer_footer_foreground<M>(self, value: impl IntoProp<Option<std::rc::Rc<dyn ferroui_base::media::IBrush>>, M>) -> Self {
         self.prop(<ferroui_controls::DrawerPage>::drawer_footer_foreground_property(), value)
     }
 
     /// Sets [`DrawerPage::backdrop_brush_property`](ferroui_controls::DrawerPage::backdrop_brush_property).
+    ///
+    /// Takes a color (`rgb(0x1E293B)`, `Colors::RED`), a gradient (`linear_gradient(..)`), or color text.
     fn backdrop_brush<M>(self, value: impl IntoProp<Option<std::rc::Rc<dyn ferroui_base::media::IBrush>>, M>) -> Self {
         self.prop(<ferroui_controls::DrawerPage>::backdrop_brush_property(), value)
     }
@@ -4139,16 +4391,22 @@ pub trait DrawingGroupProps: ElementBuilder {
     }
 
     /// Sets [`DrawingGroup::clip_geometry_property`](ferroui_base::media::DrawingGroup::clip_geometry_property).
+    ///
+    /// Takes `path!("M0 0L10 10z")`, checked when compiled, or `path_data()`.
     fn clip_geometry<M>(self, value: impl IntoProp<Option<ferroui_base::Ref<ferroui_base::media::Geometry>>, M>) -> Self {
         self.prop(<ferroui_base::media::DrawingGroup>::clip_geometry_property(), value)
     }
 
     /// Sets [`DrawingGroup::opacity_mask_property`](ferroui_base::media::DrawingGroup::opacity_mask_property).
+    ///
+    /// Takes a color (`rgb(0x1E293B)`, `Colors::RED`), a gradient (`linear_gradient(..)`), or color text.
     fn opacity_mask<M>(self, value: impl IntoProp<Option<std::rc::Rc<dyn ferroui_base::media::IBrush>>, M>) -> Self {
         self.prop(<ferroui_base::media::DrawingGroup>::opacity_mask_property(), value)
     }
 
     /// Sets [`DrawingGroup::effect_property`](ferroui_base::media::DrawingGroup::effect_property).
+    ///
+    /// Takes `blur(radius)` or `drop_shadow(x, y, radius, color)`.
     fn effect<M>(self, value: impl IntoProp<Option<std::rc::Rc<dyn ferroui_base::media::IEffect>>, M>) -> Self {
         self.prop(<ferroui_base::media::DrawingGroup>::effect_property(), value)
     }
@@ -4205,6 +4463,8 @@ pub trait DropShadowEffectBaseProps: ElementBuilder {
     }
 
     /// Sets [`DropShadowEffectBase::color_property`](ferroui_base::media::DropShadowEffectBase::color_property).
+    ///
+    /// Takes `rgb(0x1E293B)`, `argb(0x801E293B)` or `Colors::RED`.
     fn color<M>(self, value: impl IntoProp<ferroui_base::media::Color, M>) -> Self {
         self.prop(<ferroui_base::media::DropShadowEffectBase>::color_property(), value)
     }
@@ -4322,6 +4582,8 @@ impl<T: ObjectType + Upcast<ferroui_controls::Expander>> ExpanderProps for El<T>
 /// The properties and routed events of [`ExperimentalAcrylicBorder`](ferroui_controls::ExperimentalAcrylicBorder).
 pub trait ExperimentalAcrylicBorderProps: ElementBuilder {
     /// Sets [`ExperimentalAcrylicBorder::corner_radius_property`](ferroui_controls::ExperimentalAcrylicBorder::corner_radius_property).
+    ///
+    /// Takes `8.0`.
     fn corner_radius<M>(self, value: impl IntoProp<ferroui_base::CornerRadius, M>) -> Self {
         self.prop(<ferroui_controls::ExperimentalAcrylicBorder>::corner_radius_property(), value)
     }
@@ -4336,6 +4598,8 @@ impl<T: ObjectType + Upcast<ferroui_controls::ExperimentalAcrylicBorder>> Experi
 /// The properties and routed events of [`ExperimentalAcrylicMaterial`](ferroui_base::media::ExperimentalAcrylicMaterial).
 pub trait ExperimentalAcrylicMaterialProps: ElementBuilder {
     /// Sets [`ExperimentalAcrylicMaterial::tint_color_property`](ferroui_base::media::ExperimentalAcrylicMaterial::tint_color_property).
+    ///
+    /// Takes `rgb(0x1E293B)`, `argb(0x801E293B)` or `Colors::RED`.
     fn tint_color<M>(self, value: impl IntoProp<ferroui_base::media::Color, M>) -> Self {
         self.prop(<ferroui_base::media::ExperimentalAcrylicMaterial>::tint_color_property(), value)
     }
@@ -4361,6 +4625,8 @@ pub trait ExperimentalAcrylicMaterialProps: ElementBuilder {
     }
 
     /// Sets [`ExperimentalAcrylicMaterial::fallback_color_property`](ferroui_base::media::ExperimentalAcrylicMaterial::fallback_color_property).
+    ///
+    /// Takes `rgb(0x1E293B)`, `argb(0x801E293B)` or `Colors::RED`.
     fn fallback_color<M>(self, value: impl IntoProp<ferroui_base::media::Color, M>) -> Self {
         self.prop(<ferroui_base::media::ExperimentalAcrylicMaterial>::fallback_color_property(), value)
     }
@@ -4531,11 +4797,15 @@ impl<T: ObjectType + Upcast<ferroui_base::media::Geometry>> GeometryProps for El
 /// The properties and routed events of [`GeometryDrawing`](ferroui_base::media::GeometryDrawing).
 pub trait GeometryDrawingProps: ElementBuilder {
     /// Sets [`GeometryDrawing::geometry_property`](ferroui_base::media::GeometryDrawing::geometry_property).
+    ///
+    /// Takes `path!("M0 0L10 10z")`, checked when compiled, or `path_data()`.
     fn geometry<M>(self, value: impl IntoProp<Option<ferroui_base::Ref<ferroui_base::media::Geometry>>, M>) -> Self {
         self.prop(<ferroui_base::media::GeometryDrawing>::geometry_property(), value)
     }
 
     /// Sets [`GeometryDrawing::brush_property`](ferroui_base::media::GeometryDrawing::brush_property).
+    ///
+    /// Takes a color (`rgb(0x1E293B)`, `Colors::RED`), a gradient (`linear_gradient(..)`), or color text.
     fn brush<M>(self, value: impl IntoProp<Option<std::rc::Rc<dyn ferroui_base::media::IBrush>>, M>) -> Self {
         self.prop(<ferroui_base::media::GeometryDrawing>::brush_property(), value)
     }
@@ -4559,6 +4829,8 @@ impl<T: ObjectType + Upcast<ferroui_base::media::GeometryGroup>> GeometryGroupPr
 /// The properties and routed events of [`GlyphRunDrawing`](ferroui_base::media::GlyphRunDrawing).
 pub trait GlyphRunDrawingProps: ElementBuilder {
     /// Sets [`GlyphRunDrawing::foreground_property`](ferroui_base::media::GlyphRunDrawing::foreground_property).
+    ///
+    /// Takes a color (`rgb(0x1E293B)`, `Colors::RED`), a gradient (`linear_gradient(..)`), or color text.
     fn foreground<M>(self, value: impl IntoProp<Option<std::rc::Rc<dyn ferroui_base::media::IBrush>>, M>) -> Self {
         self.prop(<ferroui_base::media::GlyphRunDrawing>::foreground_property(), value)
     }
@@ -4587,6 +4859,8 @@ pub trait GradientStopProps: ElementBuilder {
     }
 
     /// Sets [`GradientStop::color_property`](ferroui_base::media::GradientStop::color_property).
+    ///
+    /// Takes `rgb(0x1E293B)`, `argb(0x801E293B)` or `Colors::RED`.
     fn color<M>(self, value: impl IntoProp<ferroui_base::media::Color, M>) -> Self {
         self.prop(<ferroui_base::media::GradientStop>::color_property(), value)
     }
@@ -4595,6 +4869,13 @@ impl<T: ObjectType + Upcast<ferroui_base::media::GradientStop>> GradientStopProp
 
 /// The properties and routed events of [`Grid`](ferroui_controls::Grid).
 pub trait GridProps: ElementBuilder {
+    /// Sets [`Grid::padding_property`](ferroui_controls::Grid::padding_property).
+    ///
+    /// Takes `8.0`, `(8.0, 4.0)` or `(left, top, right, bottom)`.
+    fn padding<M>(self, value: impl IntoProp<ferroui_base::Thickness, M>) -> Self {
+        self.prop(<ferroui_controls::Grid>::padding_property(), value)
+    }
+
     /// Sets [`Grid::show_grid_lines_property`](ferroui_controls::Grid::show_grid_lines_property).
     fn show_grid_lines<M>(self, value: impl IntoProp<bool, M>) -> Self {
         self.prop(<ferroui_controls::Grid>::show_grid_lines_property(), value)
@@ -4769,6 +5050,8 @@ impl<T: ObjectType + Upcast<ferroui_controls::HyperlinkButton>> HyperlinkButtonP
 /// The properties and routed events of [`IconSource`](ferroui_controls::IconSource).
 pub trait IconSourceProps: ElementBuilder {
     /// Sets [`IconSource::foreground_property`](ferroui_controls::IconSource::foreground_property).
+    ///
+    /// Takes a color (`rgb(0x1E293B)`, `Colors::RED`), a gradient (`linear_gradient(..)`), or color text.
     fn foreground<M>(self, value: impl IntoProp<Option<std::rc::Rc<dyn ferroui_base::media::IBrush>>, M>) -> Self {
         self.prop(<ferroui_controls::IconSource>::foreground_property(), value)
     }
@@ -4795,6 +5078,11 @@ pub trait ImageProps: ElementBuilder {
     /// Sets [`Image::stretch_direction_property`](ferroui_controls::Image::stretch_direction_property).
     fn stretch_direction<M>(self, value: impl IntoProp<ferroui_base::media::StretchDirection, M>) -> Self {
         self.prop(<ferroui_controls::Image>::stretch_direction_property(), value)
+    }
+
+    /// Handles [`Image::image_opened_event`](ferroui_controls::Image::image_opened_event).
+    fn on_image_opened(self, handler: impl Fn(&ferroui_base::interactivity::RoutedEventArgs) + 'static) -> Self {
+        self.routed(<ferroui_controls::Image>::image_opened_event(), move |_, e| handler(e))
     }
 }
 impl<T: ObjectType + Upcast<ferroui_controls::Image>> ImageProps for El<T> {}
@@ -4839,6 +5127,8 @@ impl<T: ObjectType + Upcast<ferroui_controls::InfoBadge>> InfoBadgeProps for El<
 /// The properties and routed events of [`InfoBadgeTemplateSettings`](ferroui_controls::primitives::InfoBadgeTemplateSettings).
 pub trait InfoBadgeTemplateSettingsProps: ElementBuilder {
     /// Sets [`InfoBadgeTemplateSettings::info_badge_corner_radius_property`](ferroui_controls::primitives::InfoBadgeTemplateSettings::info_badge_corner_radius_property).
+    ///
+    /// Takes `8.0`.
     fn info_badge_corner_radius<M>(self, value: impl IntoProp<ferroui_base::CornerRadius, M>) -> Self {
         self.prop(<ferroui_controls::primitives::InfoBadgeTemplateSettings>::info_badge_corner_radius_property(), value)
     }
@@ -4912,21 +5202,29 @@ impl<T: ObjectType + Upcast<ferroui_controls::InfoBar>> InfoBarProps for El<T> {
 /// The properties and routed events of [`InfoBarPanel`](ferroui_controls::primitives::InfoBarPanel).
 pub trait InfoBarPanelProps: ElementBuilder {
     /// Sets [`InfoBarPanel::horizontal_orientation_padding_property`](ferroui_controls::primitives::InfoBarPanel::horizontal_orientation_padding_property).
+    ///
+    /// Takes `8.0`, `(8.0, 4.0)` or `(left, top, right, bottom)`.
     fn horizontal_orientation_padding<M>(self, value: impl IntoProp<ferroui_base::Thickness, M>) -> Self {
         self.prop(<ferroui_controls::primitives::InfoBarPanel>::horizontal_orientation_padding_property(), value)
     }
 
     /// Sets [`InfoBarPanel::vertical_orientation_padding_property`](ferroui_controls::primitives::InfoBarPanel::vertical_orientation_padding_property).
+    ///
+    /// Takes `8.0`, `(8.0, 4.0)` or `(left, top, right, bottom)`.
     fn vertical_orientation_padding<M>(self, value: impl IntoProp<ferroui_base::Thickness, M>) -> Self {
         self.prop(<ferroui_controls::primitives::InfoBarPanel>::vertical_orientation_padding_property(), value)
     }
 
     /// Sets [`InfoBarPanel::horizontal_orientation_margin_property`](ferroui_controls::primitives::InfoBarPanel::horizontal_orientation_margin_property).
+    ///
+    /// Takes `8.0`, `(8.0, 4.0)` or `(left, top, right, bottom)`.
     fn horizontal_orientation_margin<M>(self, value: impl IntoProp<ferroui_base::Thickness, M>) -> Self {
         self.prop(<ferroui_controls::primitives::InfoBarPanel>::horizontal_orientation_margin_property(), value)
     }
 
     /// Sets [`InfoBarPanel::vertical_orientation_margin_property`](ferroui_controls::primitives::InfoBarPanel::vertical_orientation_margin_property).
+    ///
+    /// Takes `8.0`, `(8.0, 4.0)` or `(left, top, right, bottom)`.
     fn vertical_orientation_margin<M>(self, value: impl IntoProp<ferroui_base::Thickness, M>) -> Self {
         self.prop(<ferroui_controls::primitives::InfoBarPanel>::vertical_orientation_margin_property(), value)
     }
@@ -5199,6 +5497,11 @@ pub trait ItemsControlProps: ElementBuilder {
     fn item_template<M>(self, value: impl IntoProp<Option<std::rc::Rc<dyn ferroui_controls::templates::IDataTemplate>>, M>) -> Self {
         self.prop(<ferroui_controls::ItemsControl>::item_template_property(), value)
     }
+
+    /// Sets [`ItemsControl::item_template_selector_property`](ferroui_controls::ItemsControl::item_template_selector_property).
+    fn item_template_selector<M>(self, value: impl IntoProp<Option<std::rc::Rc<dyn ferroui_controls::templates::IDataTemplateSelector>>, M>) -> Self {
+        self.prop(<ferroui_controls::ItemsControl>::item_template_selector_property(), value)
+    }
 }
 impl<T: ObjectType + Upcast<ferroui_controls::ItemsControl>> ItemsControlProps for El<T> {}
 
@@ -5219,6 +5522,8 @@ pub trait ItemsStackPanelProps: ElementBuilder {
     }
 
     /// Sets [`ItemsStackPanel::group_padding_property`](ferroui_controls::ItemsStackPanel::group_padding_property).
+    ///
+    /// Takes `8.0`, `(8.0, 4.0)` or `(left, top, right, bottom)`.
     fn group_padding<M>(self, value: impl IntoProp<ferroui_base::Thickness, M>) -> Self {
         self.prop(<ferroui_controls::ItemsStackPanel>::group_padding_property(), value)
     }
@@ -5257,6 +5562,8 @@ pub trait KeyBindingProps: ElementBuilder {
     }
 
     /// Sets [`KeyBinding::gesture_property`](ferroui_base::input::KeyBinding::gesture_property).
+    ///
+    /// Takes `ctrl(KeyCode::S)`, `ctrl(KeyCode::S).shift()` or a `KeyCode`.
     fn gesture<M>(self, value: impl IntoProp<Option<ferroui_base::input::KeyGesture>, M>) -> Self {
         self.prop(<ferroui_base::input::KeyBinding>::gesture_property(), value)
     }
@@ -5266,6 +5573,8 @@ impl<T: ObjectType + Upcast<ferroui_base::input::KeyBinding>> KeyBindingProps fo
 /// The properties and routed events of [`LayoutTransformControl`](ferroui_controls::LayoutTransformControl).
 pub trait LayoutTransformControlProps: ElementBuilder {
     /// Sets [`LayoutTransformControl::layout_transform_property`](ferroui_controls::LayoutTransformControl::layout_transform_property).
+    ///
+    /// Takes `translate(x, y)`, `rotate(degrees)`, `scale(x, y)` or `skew(x, y)`, chained.
     fn layout_transform<M>(self, value: impl IntoProp<Option<std::rc::Rc<dyn ferroui_base::media::ITransform>>, M>) -> Self {
         self.prop(<ferroui_controls::LayoutTransformControl>::layout_transform_property(), value)
     }
@@ -5310,6 +5619,8 @@ pub trait LayoutableProps: ElementBuilder {
     }
 
     /// Sets [`Layoutable::margin_property`](ferroui_base::layout::Layoutable::margin_property).
+    ///
+    /// Takes `8.0`, `(8.0, 4.0)` or `(left, top, right, bottom)`.
     fn margin<M>(self, value: impl IntoProp<ferroui_base::Thickness, M>) -> Self {
         self.prop(<ferroui_base::layout::Layoutable>::margin_property(), value)
     }
@@ -5327,6 +5638,11 @@ pub trait LayoutableProps: ElementBuilder {
     /// Sets [`Layoutable::use_layout_rounding_property`](ferroui_base::layout::Layoutable::use_layout_rounding_property).
     fn use_layout_rounding<M>(self, value: impl IntoProp<bool, M>) -> Self {
         self.prop(<ferroui_base::layout::Layoutable>::use_layout_rounding_property(), value)
+    }
+
+    /// Sets [`Layoutable::use_winui_measure_rounding_property`](ferroui_base::layout::Layoutable::use_winui_measure_rounding_property).
+    fn use_winui_measure_rounding<M>(self, value: impl IntoProp<bool, M>) -> Self {
+        self.prop(<ferroui_base::layout::Layoutable>::use_winui_measure_rounding_property(), value)
     }
 }
 impl<T: ObjectType + Upcast<ferroui_base::layout::Layoutable>> LayoutableProps for El<T> {}
@@ -5569,6 +5885,8 @@ pub trait MenuItemProps: ElementBuilder {
     }
 
     /// Sets [`MenuItem::hot_key_property`](ferroui_controls::MenuItem::hot_key_property).
+    ///
+    /// Takes `ctrl(KeyCode::S)`, `ctrl(KeyCode::S).shift()` or a `KeyCode`.
     fn hot_key<M>(self, value: impl IntoProp<Option<ferroui_base::input::KeyGesture>, M>) -> Self {
         self.prop(<ferroui_controls::MenuItem>::hot_key_property(), value)
     }
@@ -5584,6 +5902,8 @@ pub trait MenuItemProps: ElementBuilder {
     }
 
     /// Sets [`MenuItem::input_gesture_property`](ferroui_controls::MenuItem::input_gesture_property).
+    ///
+    /// Takes `ctrl(KeyCode::S)`, `ctrl(KeyCode::S).shift()` or a `KeyCode`.
     fn input_gesture<M>(self, value: impl IntoProp<Option<ferroui_base::input::KeyGesture>, M>) -> Self {
         self.prop(<ferroui_controls::MenuItem>::input_gesture_property(), value)
     }
@@ -5681,6 +6001,8 @@ pub trait NativeMenuItemProps: ElementBuilder {
     }
 
     /// Sets [`NativeMenuItem::gesture_property`](ferroui_controls::NativeMenuItem::gesture_property).
+    ///
+    /// Takes `ctrl(KeyCode::S)`, `ctrl(KeyCode::S).shift()` or a `KeyCode`.
     fn gesture<M>(self, value: impl IntoProp<Option<ferroui_base::input::KeyGesture>, M>) -> Self {
         self.prop(<ferroui_controls::NativeMenuItem>::gesture_property(), value)
     }
@@ -5921,6 +6243,11 @@ pub trait NavigationViewProps: ElementBuilder {
     /// Sets [`NavigationView::menu_item_template_property`](ferroui_controls::NavigationView::menu_item_template_property).
     fn menu_item_template<M>(self, value: impl IntoProp<Option<std::rc::Rc<dyn ferroui_controls::templates::IDataTemplate>>, M>) -> Self {
         self.prop(<ferroui_controls::NavigationView>::menu_item_template_property(), value)
+    }
+
+    /// Sets [`NavigationView::menu_item_template_selector_property`](ferroui_controls::NavigationView::menu_item_template_selector_property).
+    fn menu_item_template_selector<M>(self, value: impl IntoProp<Option<std::rc::Rc<dyn ferroui_controls::templates::IDataTemplateSelector>>, M>) -> Self {
+        self.prop(<ferroui_controls::NavigationView>::menu_item_template_selector_property(), value)
     }
 
     /// Sets [`NavigationView::pane_toggle_button_style_property`](ferroui_controls::NavigationView::pane_toggle_button_style_property).
@@ -6233,6 +6560,8 @@ pub trait NumericUpDownProps: ElementBuilder {
     }
 
     /// Sets [`NumericUpDown::placeholder_foreground_property`](ferroui_controls::NumericUpDown::placeholder_foreground_property).
+    ///
+    /// Takes a color (`rgb(0x1E293B)`, `Colors::RED`), a gradient (`linear_gradient(..)`), or color text.
     fn placeholder_foreground<M>(self, value: impl IntoProp<Option<std::rc::Rc<dyn ferroui_base::media::IBrush>>, M>) -> Self {
         self.prop(<ferroui_controls::NumericUpDown>::placeholder_foreground_property(), value)
     }
@@ -6290,6 +6619,8 @@ impl<T: ObjectType + Upcast<ferroui_controls::primitives::OverlayPopupHost>> Ove
 /// The properties and routed events of [`Page`](ferroui_controls::Page).
 pub trait PageProps: ElementBuilder {
     /// Sets [`Page::safe_area_padding_property`](ferroui_controls::Page::safe_area_padding_property).
+    ///
+    /// Takes `8.0`, `(8.0, 4.0)` or `(left, top, right, bottom)`.
     fn safe_area_padding<M>(self, value: impl IntoProp<ferroui_base::Thickness, M>) -> Self {
         self.prop(<ferroui_controls::Page>::safe_area_padding_property(), value)
     }
@@ -6447,6 +6778,8 @@ impl<T: ObjectType + Upcast<ferroui_controls::PagerControl>> PagerControlProps f
 /// The properties and routed events of [`Panel`](ferroui_controls::Panel).
 pub trait PanelProps: ElementBuilder {
     /// Sets [`Panel::background_property`](ferroui_controls::Panel::background_property).
+    ///
+    /// Takes a color (`rgb(0x1E293B)`, `Colors::RED`), a gradient (`linear_gradient(..)`), or color text.
     fn background<M>(self, value: impl IntoProp<Option<std::rc::Rc<dyn ferroui_base::media::IBrush>>, M>) -> Self {
         self.prop(<ferroui_controls::Panel>::background_property(), value)
     }
@@ -6489,12 +6822,44 @@ pub trait ParagraphProps: ElementBuilder {
     fn right_indent<M>(self, value: impl IntoProp<f64, M>) -> Self {
         self.prop(<ferroui_controls::documents::Paragraph>::right_indent_property(), value)
     }
+
+    /// Sets [`Paragraph::list_type_property`](ferroui_controls::documents::Paragraph::list_type_property).
+    fn list_type<M>(self, value: impl IntoProp<ferroui_controls::documents::MarkerType, M>) -> Self {
+        self.prop(<ferroui_controls::documents::Paragraph>::list_type_property(), value)
+    }
+
+    /// Sets [`Paragraph::list_style_property`](ferroui_controls::documents::Paragraph::list_style_property).
+    fn list_style<M>(self, value: impl IntoProp<ferroui_controls::documents::MarkerStyle, M>) -> Self {
+        self.prop(<ferroui_controls::documents::Paragraph>::list_style_property(), value)
+    }
+
+    /// Sets [`Paragraph::list_start_property`](ferroui_controls::documents::Paragraph::list_start_property).
+    fn list_start<M>(self, value: impl IntoProp<i32, M>) -> Self {
+        self.prop(<ferroui_controls::documents::Paragraph>::list_start_property(), value)
+    }
+
+    /// Sets [`Paragraph::list_tab_property`](ferroui_controls::documents::Paragraph::list_tab_property).
+    fn list_tab<M>(self, value: impl IntoProp<f64, M>) -> Self {
+        self.prop(<ferroui_controls::documents::Paragraph>::list_tab_property(), value)
+    }
+
+    /// Sets [`Paragraph::list_level_index_property`](ferroui_controls::documents::Paragraph::list_level_index_property).
+    fn list_level_index<M>(self, value: impl IntoProp<i32, M>) -> Self {
+        self.prop(<ferroui_controls::documents::Paragraph>::list_level_index_property(), value)
+    }
+
+    /// Sets [`Paragraph::list_alignment_property`](ferroui_controls::documents::Paragraph::list_alignment_property).
+    fn list_alignment<M>(self, value: impl IntoProp<ferroui_controls::documents::MarkerAlignment, M>) -> Self {
+        self.prop(<ferroui_controls::documents::Paragraph>::list_alignment_property(), value)
+    }
 }
 impl<T: ObjectType + Upcast<ferroui_controls::documents::Paragraph>> ParagraphProps for El<T> {}
 
 /// The properties and routed events of [`Path`](ferroui_controls::shapes::Path).
 pub trait PathProps: ElementBuilder {
     /// Sets [`Path::data_property`](ferroui_controls::shapes::Path::data_property).
+    ///
+    /// Takes `path!("M0 0L10 10z")`, checked when compiled, or `path_data()`.
     fn data<M>(self, value: impl IntoProp<Option<ferroui_base::Ref<ferroui_base::media::Geometry>>, M>) -> Self {
         self.prop(<ferroui_controls::shapes::Path>::data_property(), value)
     }
@@ -6542,6 +6907,8 @@ impl<T: ObjectType + Upcast<ferroui_base::media::PathGeometry>> PathGeometryProp
 /// The properties and routed events of [`PathIcon`](ferroui_controls::PathIcon).
 pub trait PathIconProps: ElementBuilder {
     /// Sets [`PathIcon::data_property`](ferroui_controls::PathIcon::data_property).
+    ///
+    /// Takes `path!("M0 0L10 10z")`, checked when compiled, or `path_data()`.
     fn data<M>(self, value: impl IntoProp<Option<ferroui_base::Ref<ferroui_base::media::Geometry>>, M>) -> Self {
         self.prop(<ferroui_controls::PathIcon>::data_property(), value)
     }
@@ -6551,6 +6918,8 @@ impl<T: ObjectType + Upcast<ferroui_controls::PathIcon>> PathIconProps for El<T>
 /// The properties and routed events of [`PathIconSource`](ferroui_controls::PathIconSource).
 pub trait PathIconSourceProps: ElementBuilder {
     /// Sets [`PathIconSource::data_property`](ferroui_controls::PathIconSource::data_property).
+    ///
+    /// Takes `path!("M0 0L10 10z")`, checked when compiled, or `path_data()`.
     fn data<M>(self, value: impl IntoProp<Option<ferroui_base::Ref<ferroui_base::media::Geometry>>, M>) -> Self {
         self.prop(<ferroui_controls::PathIconSource>::data_property(), value)
     }
@@ -6569,6 +6938,8 @@ impl<T: ObjectType + Upcast<ferroui_base::media::PathSegment>> PathSegmentProps 
 /// The properties and routed events of [`Pen`](ferroui_base::media::Pen).
 pub trait PenProps: ElementBuilder {
     /// Sets [`Pen::brush_property`](ferroui_base::media::Pen::brush_property).
+    ///
+    /// Takes a color (`rgb(0x1E293B)`, `Colors::RED`), a gradient (`linear_gradient(..)`), or color text.
     fn brush<M>(self, value: impl IntoProp<Option<std::rc::Rc<dyn ferroui_base::media::IBrush>>, M>) -> Self {
         self.prop(<ferroui_base::media::Pen>::brush_property(), value)
     }
@@ -6698,6 +7069,21 @@ pub trait PipsPagerProps: ElementBuilder {
     /// Sets [`PipsPager::is_previous_button_visible_property`](ferroui_controls::PipsPager::is_previous_button_visible_property).
     fn is_previous_button_visible<M>(self, value: impl IntoProp<bool, M>) -> Self {
         self.prop(<ferroui_controls::PipsPager>::is_previous_button_visible_property(), value)
+    }
+
+    /// Sets [`PipsPager::previous_button_visibility_property`](ferroui_controls::PipsPager::previous_button_visibility_property).
+    fn previous_button_visibility<M>(self, value: impl IntoProp<ferroui_controls::PipsPagerButtonVisibility, M>) -> Self {
+        self.prop(<ferroui_controls::PipsPager>::previous_button_visibility_property(), value)
+    }
+
+    /// Sets [`PipsPager::next_button_visibility_property`](ferroui_controls::PipsPager::next_button_visibility_property).
+    fn next_button_visibility<M>(self, value: impl IntoProp<ferroui_controls::PipsPagerButtonVisibility, M>) -> Self {
+        self.prop(<ferroui_controls::PipsPager>::next_button_visibility_property(), value)
+    }
+
+    /// Sets [`PipsPager::wrap_mode_property`](ferroui_controls::PipsPager::wrap_mode_property).
+    fn wrap_mode<M>(self, value: impl IntoProp<ferroui_controls::PipsPagerWrapMode, M>) -> Self {
+        self.prop(<ferroui_controls::PipsPager>::wrap_mode_property(), value)
     }
 
     /// Sets [`PipsPager::selected_page_index_property`](ferroui_controls::PipsPager::selected_page_index_property).
@@ -7077,6 +7463,16 @@ pub trait ProgressBarProps: ElementBuilder {
     /// Sets [`ProgressBar::show_progress_text_property`](ferroui_controls::ProgressBar::show_progress_text_property).
     fn show_progress_text<M>(self, value: impl IntoProp<bool, M>) -> Self {
         self.prop(<ferroui_controls::ProgressBar>::show_progress_text_property(), value)
+    }
+
+    /// Sets [`ProgressBar::show_paused_property`](ferroui_controls::ProgressBar::show_paused_property).
+    fn show_paused<M>(self, value: impl IntoProp<bool, M>) -> Self {
+        self.prop(<ferroui_controls::ProgressBar>::show_paused_property(), value)
+    }
+
+    /// Sets [`ProgressBar::show_error_property`](ferroui_controls::ProgressBar::show_error_property).
+    fn show_error<M>(self, value: impl IntoProp<bool, M>) -> Self {
+        self.prop(<ferroui_controls::ProgressBar>::show_error_property(), value)
     }
 
     /// Sets [`ProgressBar::progress_text_format_property`](ferroui_controls::ProgressBar::progress_text_format_property).
@@ -7561,6 +7957,8 @@ impl<T: ObjectType + Upcast<ferroui_controls::RepeatButton>> RepeatButtonProps f
 /// The properties and routed events of [`RevealBrush`](ferroui_controls::media::RevealBrush).
 pub trait RevealBrushProps: ElementBuilder {
     /// Sets [`RevealBrush::color_property`](ferroui_controls::media::RevealBrush::color_property).
+    ///
+    /// Takes `rgb(0x1E293B)`, `argb(0x801E293B)` or `Colors::RED`.
     fn color<M>(self, value: impl IntoProp<ferroui_base::media::Color, M>) -> Self {
         self.prop(<ferroui_controls::media::RevealBrush>::color_property(), value)
     }
@@ -7624,21 +8022,29 @@ pub trait RichEditBoxProps: ElementBuilder {
     }
 
     /// Sets [`RichEditBox::selection_highlight_color_property`](ferroui_controls::RichEditBox::selection_highlight_color_property).
+    ///
+    /// Takes a color (`rgb(0x1E293B)`, `Colors::RED`), a gradient (`linear_gradient(..)`), or color text.
     fn selection_highlight_color<M>(self, value: impl IntoProp<Option<std::rc::Rc<dyn ferroui_base::media::IBrush>>, M>) -> Self {
         self.prop(<ferroui_controls::RichEditBox>::selection_highlight_color_property(), value)
     }
 
     /// Sets [`RichEditBox::selection_highlight_color_when_not_focused_property`](ferroui_controls::RichEditBox::selection_highlight_color_when_not_focused_property).
+    ///
+    /// Takes a color (`rgb(0x1E293B)`, `Colors::RED`), a gradient (`linear_gradient(..)`), or color text.
     fn selection_highlight_color_when_not_focused<M>(self, value: impl IntoProp<Option<std::rc::Rc<dyn ferroui_base::media::IBrush>>, M>) -> Self {
         self.prop(<ferroui_controls::RichEditBox>::selection_highlight_color_when_not_focused_property(), value)
     }
 
     /// Sets [`RichEditBox::selection_foreground_brush_property`](ferroui_controls::RichEditBox::selection_foreground_brush_property).
+    ///
+    /// Takes a color (`rgb(0x1E293B)`, `Colors::RED`), a gradient (`linear_gradient(..)`), or color text.
     fn selection_foreground_brush<M>(self, value: impl IntoProp<Option<std::rc::Rc<dyn ferroui_base::media::IBrush>>, M>) -> Self {
         self.prop(<ferroui_controls::RichEditBox>::selection_foreground_brush_property(), value)
     }
 
     /// Sets [`RichEditBox::caret_brush_property`](ferroui_controls::RichEditBox::caret_brush_property).
+    ///
+    /// Takes a color (`rgb(0x1E293B)`, `Colors::RED`), a gradient (`linear_gradient(..)`), or color text.
     fn caret_brush<M>(self, value: impl IntoProp<Option<std::rc::Rc<dyn ferroui_base::media::IBrush>>, M>) -> Self {
         self.prop(<ferroui_controls::RichEditBox>::caret_brush_property(), value)
     }
@@ -7729,6 +8135,8 @@ pub trait RichEditBoxProps: ElementBuilder {
     }
 
     /// Sets [`RichEditBox::placeholder_foreground_property`](ferroui_controls::RichEditBox::placeholder_foreground_property).
+    ///
+    /// Takes a color (`rgb(0x1E293B)`, `Colors::RED`), a gradient (`linear_gradient(..)`), or color text.
     fn placeholder_foreground<M>(self, value: impl IntoProp<Option<std::rc::Rc<dyn ferroui_base::media::IBrush>>, M>) -> Self {
         self.prop(<ferroui_controls::RichEditBox>::placeholder_foreground_property(), value)
     }
@@ -7843,26 +8251,36 @@ pub trait RichTextBlockProps: ElementBuilder {
     }
 
     /// Sets [`RichTextBlock::selection_highlight_color_property`](ferroui_controls::RichTextBlock::selection_highlight_color_property).
+    ///
+    /// Takes a color (`rgb(0x1E293B)`, `Colors::RED`), a gradient (`linear_gradient(..)`), or color text.
     fn selection_highlight_color<M>(self, value: impl IntoProp<Option<std::rc::Rc<dyn ferroui_base::media::IBrush>>, M>) -> Self {
         self.prop(<ferroui_controls::RichTextBlock>::selection_highlight_color_property(), value)
     }
 
     /// Sets [`RichTextBlock::selection_foreground_brush_property`](ferroui_controls::RichTextBlock::selection_foreground_brush_property).
+    ///
+    /// Takes a color (`rgb(0x1E293B)`, `Colors::RED`), a gradient (`linear_gradient(..)`), or color text.
     fn selection_foreground_brush<M>(self, value: impl IntoProp<Option<std::rc::Rc<dyn ferroui_base::media::IBrush>>, M>) -> Self {
         self.prop(<ferroui_controls::RichTextBlock>::selection_foreground_brush_property(), value)
     }
 
     /// Sets [`RichTextBlock::caret_brush_property`](ferroui_controls::RichTextBlock::caret_brush_property).
+    ///
+    /// Takes a color (`rgb(0x1E293B)`, `Colors::RED`), a gradient (`linear_gradient(..)`), or color text.
     fn caret_brush<M>(self, value: impl IntoProp<Option<std::rc::Rc<dyn ferroui_base::media::IBrush>>, M>) -> Self {
         self.prop(<ferroui_controls::RichTextBlock>::caret_brush_property(), value)
     }
 
     /// Sets [`RichTextBlock::background_property`](ferroui_controls::RichTextBlock::background_property).
+    ///
+    /// Takes a color (`rgb(0x1E293B)`, `Colors::RED`), a gradient (`linear_gradient(..)`), or color text.
     fn background<M>(self, value: impl IntoProp<Option<std::rc::Rc<dyn ferroui_base::media::IBrush>>, M>) -> Self {
         self.prop(<ferroui_controls::RichTextBlock>::background_property(), value)
     }
 
     /// Sets [`RichTextBlock::padding_property`](ferroui_controls::RichTextBlock::padding_property).
+    ///
+    /// Takes `8.0`, `(8.0, 4.0)` or `(left, top, right, bottom)`.
     fn padding<M>(self, value: impl IntoProp<ferroui_base::Thickness, M>) -> Self {
         self.prop(<ferroui_controls::RichTextBlock>::padding_property(), value)
     }
@@ -7898,6 +8316,8 @@ pub trait RichTextBlockProps: ElementBuilder {
     }
 
     /// Sets [`RichTextBlock::foreground_property`](ferroui_controls::RichTextBlock::foreground_property).
+    ///
+    /// Takes a color (`rgb(0x1E293B)`, `Colors::RED`), a gradient (`linear_gradient(..)`), or color text.
     fn foreground<M>(self, value: impl IntoProp<Option<std::rc::Rc<dyn ferroui_base::media::IBrush>>, M>) -> Self {
         self.prop(<ferroui_controls::RichTextBlock>::foreground_property(), value)
     }
@@ -8040,6 +8460,8 @@ pub trait RowDefinitionProps: ElementBuilder {
     }
 
     /// Sets [`RowDefinition::height_property`](ferroui_controls::RowDefinition::height_property).
+    ///
+    /// Takes `auto()`, `star(1.0)` or `px(40.0)`.
     fn height<M>(self, value: impl IntoProp<ferroui_controls::GridLength, M>) -> Self {
         self.prop(<ferroui_controls::RowDefinition>::height_property(), value)
     }
@@ -8311,12 +8733,21 @@ pub trait SelectableTextBlockProps: ElementBuilder {
         self.prop(<ferroui_controls::SelectableTextBlock>::selection_end_property(), value)
     }
 
+    /// Sets [`SelectableTextBlock::is_text_selection_enabled_property`](ferroui_controls::SelectableTextBlock::is_text_selection_enabled_property).
+    fn is_text_selection_enabled<M>(self, value: impl IntoProp<bool, M>) -> Self {
+        self.prop(<ferroui_controls::SelectableTextBlock>::is_text_selection_enabled_property(), value)
+    }
+
     /// Sets [`SelectableTextBlock::selection_brush_property`](ferroui_controls::SelectableTextBlock::selection_brush_property).
+    ///
+    /// Takes a color (`rgb(0x1E293B)`, `Colors::RED`), a gradient (`linear_gradient(..)`), or color text.
     fn selection_brush<M>(self, value: impl IntoProp<Option<std::rc::Rc<dyn ferroui_base::media::IBrush>>, M>) -> Self {
         self.prop(<ferroui_controls::SelectableTextBlock>::selection_brush_property(), value)
     }
 
     /// Sets [`SelectableTextBlock::selection_foreground_brush_property`](ferroui_controls::SelectableTextBlock::selection_foreground_brush_property).
+    ///
+    /// Takes a color (`rgb(0x1E293B)`, `Colors::RED`), a gradient (`linear_gradient(..)`), or color text.
     fn selection_foreground_brush<M>(self, value: impl IntoProp<Option<std::rc::Rc<dyn ferroui_base::media::IBrush>>, M>) -> Self {
         self.prop(<ferroui_controls::SelectableTextBlock>::selection_foreground_brush_property(), value)
     }
@@ -8406,9 +8837,25 @@ pub trait SelectingMultiPageProps: ElementBuilder {
 }
 impl<T: ObjectType + Upcast<ferroui_controls::SelectingMultiPage>> SelectingMultiPageProps for El<T> {}
 
+/// The properties and routed events of [`SelectorBarItem`](ferroui_controls::SelectorBarItem).
+pub trait SelectorBarItemProps: ElementBuilder {
+    /// Sets [`SelectorBarItem::text_property`](ferroui_controls::SelectorBarItem::text_property).
+    fn text<M>(self, value: impl IntoProp<Option<String>, M>) -> Self {
+        self.prop(<ferroui_controls::SelectorBarItem>::text_property(), value)
+    }
+
+    /// Sets [`SelectorBarItem::icon_property`](ferroui_controls::SelectorBarItem::icon_property).
+    fn icon<M>(self, value: impl IntoProp<Option<ferroui_base::Ref<ferroui_controls::IconElement>>, M>) -> Self {
+        self.prop(<ferroui_controls::SelectorBarItem>::icon_property(), value)
+    }
+}
+impl<T: ObjectType + Upcast<ferroui_controls::SelectorBarItem>> SelectorBarItemProps for El<T> {}
+
 /// The properties and routed events of [`Shape`](ferroui_controls::shapes::Shape).
 pub trait ShapeProps: ElementBuilder {
     /// Sets [`Shape::fill_property`](ferroui_controls::shapes::Shape::fill_property).
+    ///
+    /// Takes a color (`rgb(0x1E293B)`, `Colors::RED`), a gradient (`linear_gradient(..)`), or color text.
     fn fill<M>(self, value: impl IntoProp<Option<std::rc::Rc<dyn ferroui_base::media::IBrush>>, M>) -> Self {
         self.prop(<ferroui_controls::shapes::Shape>::fill_property(), value)
     }
@@ -8419,6 +8866,8 @@ pub trait ShapeProps: ElementBuilder {
     }
 
     /// Sets [`Shape::stroke_property`](ferroui_controls::shapes::Shape::stroke_property).
+    ///
+    /// Takes a color (`rgb(0x1E293B)`, `Colors::RED`), a gradient (`linear_gradient(..)`), or color text.
     fn stroke<M>(self, value: impl IntoProp<Option<std::rc::Rc<dyn ferroui_base::media::IBrush>>, M>) -> Self {
         self.prop(<ferroui_controls::shapes::Shape>::stroke_property(), value)
     }
@@ -8486,6 +8935,16 @@ pub trait SliderProps: ElementBuilder {
         self.prop(<ferroui_controls::Slider>::is_snap_to_tick_enabled_property(), value)
     }
 
+    /// Sets [`Slider::step_frequency_property`](ferroui_controls::Slider::step_frequency_property).
+    fn step_frequency<M>(self, value: impl IntoProp<f64, M>) -> Self {
+        self.prop(<ferroui_controls::Slider>::step_frequency_property(), value)
+    }
+
+    /// Sets [`Slider::snaps_to_property`](ferroui_controls::Slider::snaps_to_property).
+    fn snaps_to<M>(self, value: impl IntoProp<ferroui_controls::SliderSnapsTo, M>) -> Self {
+        self.prop(<ferroui_controls::Slider>::snaps_to_property(), value)
+    }
+
     /// Sets [`Slider::tick_frequency_property`](ferroui_controls::Slider::tick_frequency_property).
     fn tick_frequency<M>(self, value: impl IntoProp<f64, M>) -> Self {
         self.prop(<ferroui_controls::Slider>::tick_frequency_property(), value)
@@ -8506,6 +8965,8 @@ impl<T: ObjectType + Upcast<ferroui_controls::Slider>> SliderProps for El<T> {}
 /// The properties and routed events of [`SolidColorBrush`](ferroui_base::media::SolidColorBrush).
 pub trait SolidColorBrushProps: ElementBuilder {
     /// Sets [`SolidColorBrush::color_property`](ferroui_base::media::SolidColorBrush::color_property).
+    ///
+    /// Takes `rgb(0x1E293B)`, `argb(0x801E293B)` or `Colors::RED`.
     fn color<M>(self, value: impl IntoProp<ferroui_base::media::Color, M>) -> Self {
         self.prop(<ferroui_base::media::SolidColorBrush>::color_property(), value)
     }
@@ -8580,6 +9041,8 @@ pub trait SplitButtonProps: ElementBuilder {
     }
 
     /// Sets [`SplitButton::hot_key_property`](ferroui_controls::SplitButton::hot_key_property).
+    ///
+    /// Takes `ctrl(KeyCode::S)`, `ctrl(KeyCode::S).shift()` or a `KeyCode`.
     fn hot_key<M>(self, value: impl IntoProp<Option<ferroui_base::input::KeyGesture>, M>) -> Self {
         self.prop(<ferroui_controls::SplitButton>::hot_key_property(), value)
     }
@@ -8614,6 +9077,8 @@ pub trait SplitViewProps: ElementBuilder {
     }
 
     /// Sets [`SplitView::pane_background_property`](ferroui_controls::SplitView::pane_background_property).
+    ///
+    /// Takes a color (`rgb(0x1E293B)`, `Colors::RED`), a gradient (`linear_gradient(..)`), or color text.
     fn pane_background<M>(self, value: impl IntoProp<Option<std::rc::Rc<dyn ferroui_base::media::IBrush>>, M>) -> Self {
         self.prop(<ferroui_controls::SplitView>::pane_background_property(), value)
     }
@@ -8658,6 +9123,8 @@ pub trait SplitViewTemplateSettingsProps: ElementBuilder {
     }
 
     /// Sets [`SplitViewTemplateSettings::pane_column_grid_length_property`](ferroui_controls::primitives::SplitViewTemplateSettings::pane_column_grid_length_property).
+    ///
+    /// Takes `auto()`, `star(1.0)` or `px(40.0)`.
     fn pane_column_grid_length<M>(self, value: impl IntoProp<ferroui_controls::GridLength, M>) -> Self {
         self.prop(<ferroui_controls::primitives::SplitViewTemplateSettings>::pane_column_grid_length_property(), value)
     }
@@ -8668,6 +9135,8 @@ pub trait SplitViewTemplateSettingsProps: ElementBuilder {
     }
 
     /// Sets [`SplitViewTemplateSettings::pane_row_grid_length_property`](ferroui_controls::primitives::SplitViewTemplateSettings::pane_row_grid_length_property).
+    ///
+    /// Takes `auto()`, `star(1.0)` or `px(40.0)`.
     fn pane_row_grid_length<M>(self, value: impl IntoProp<ferroui_controls::GridLength, M>) -> Self {
         self.prop(<ferroui_controls::primitives::SplitViewTemplateSettings>::pane_row_grid_length_property(), value)
     }
@@ -8821,11 +9290,15 @@ pub trait SwipeItemProps: ElementBuilder {
     }
 
     /// Sets [`SwipeItem::background_property`](ferroui_controls::SwipeItem::background_property).
+    ///
+    /// Takes a color (`rgb(0x1E293B)`, `Colors::RED`), a gradient (`linear_gradient(..)`), or color text.
     fn background<M>(self, value: impl IntoProp<Option<std::rc::Rc<dyn ferroui_base::media::IBrush>>, M>) -> Self {
         self.prop(<ferroui_controls::SwipeItem>::background_property(), value)
     }
 
     /// Sets [`SwipeItem::foreground_property`](ferroui_controls::SwipeItem::foreground_property).
+    ///
+    /// Takes a color (`rgb(0x1E293B)`, `Colors::RED`), a gradient (`linear_gradient(..)`), or color text.
     fn foreground<M>(self, value: impl IntoProp<Option<std::rc::Rc<dyn ferroui_base::media::IBrush>>, M>) -> Self {
         self.prop(<ferroui_controls::SwipeItem>::foreground_property(), value)
     }
@@ -8873,6 +9346,22 @@ pub trait SymbolIconSourceProps: ElementBuilder {
     }
 }
 impl<T: ObjectType + Upcast<ferroui_controls::SymbolIconSource>> SymbolIconSourceProps for El<T> {}
+
+/// The properties and routed events of [`SystemBackdropElement`](ferroui_controls::SystemBackdropElement).
+pub trait SystemBackdropElementProps: ElementBuilder {
+    /// Sets [`SystemBackdropElement::system_backdrop_property`](ferroui_controls::SystemBackdropElement::system_backdrop_property).
+    fn system_backdrop<M>(self, value: impl IntoProp<Option<ferroui_base::Ref<ferroui_controls::media::SystemBackdrop>>, M>) -> Self {
+        self.prop(<ferroui_controls::SystemBackdropElement>::system_backdrop_property(), value)
+    }
+
+    /// Sets [`SystemBackdropElement::corner_radius_property`](ferroui_controls::SystemBackdropElement::corner_radius_property).
+    ///
+    /// Takes `8.0`.
+    fn corner_radius<M>(self, value: impl IntoProp<ferroui_base::CornerRadius, M>) -> Self {
+        self.prop(<ferroui_controls::SystemBackdropElement>::corner_radius_property(), value)
+    }
+}
+impl<T: ObjectType + Upcast<ferroui_controls::SystemBackdropElement>> SystemBackdropElementProps for El<T> {}
 
 /// The properties and routed events of [`TabControl`](ferroui_controls::TabControl).
 pub trait TabControlProps: ElementBuilder {
@@ -8931,6 +9420,135 @@ pub trait TabItemProps: ElementBuilder {
     }
 }
 impl<T: ObjectType + Upcast<ferroui_controls::TabItem>> TabItemProps for El<T> {}
+
+/// The properties and routed events of [`TabView`](ferroui_controls::TabView).
+pub trait TabViewProps: ElementBuilder {
+    /// Sets [`TabView::tab_width_mode_property`](ferroui_controls::TabView::tab_width_mode_property).
+    fn tab_width_mode<M>(self, value: impl IntoProp<ferroui_controls::TabViewWidthMode, M>) -> Self {
+        self.prop(<ferroui_controls::TabView>::tab_width_mode_property(), value)
+    }
+
+    /// Sets [`TabView::close_button_overlay_mode_property`](ferroui_controls::TabView::close_button_overlay_mode_property).
+    fn close_button_overlay_mode<M>(self, value: impl IntoProp<ferroui_controls::TabViewCloseButtonOverlayMode, M>) -> Self {
+        self.prop(<ferroui_controls::TabView>::close_button_overlay_mode_property(), value)
+    }
+
+    /// Sets [`TabView::tab_strip_header_property`](ferroui_controls::TabView::tab_strip_header_property).
+    fn tab_strip_header<M>(self, value: impl IntoProp<Option<ferroui_base::BoxedValue>, M>) -> Self {
+        self.prop(<ferroui_controls::TabView>::tab_strip_header_property(), value)
+    }
+
+    /// Sets [`TabView::tab_strip_header_template_property`](ferroui_controls::TabView::tab_strip_header_template_property).
+    fn tab_strip_header_template<M>(self, value: impl IntoProp<Option<std::rc::Rc<dyn ferroui_controls::templates::IDataTemplate>>, M>) -> Self {
+        self.prop(<ferroui_controls::TabView>::tab_strip_header_template_property(), value)
+    }
+
+    /// Sets [`TabView::tab_strip_footer_property`](ferroui_controls::TabView::tab_strip_footer_property).
+    fn tab_strip_footer<M>(self, value: impl IntoProp<Option<ferroui_base::BoxedValue>, M>) -> Self {
+        self.prop(<ferroui_controls::TabView>::tab_strip_footer_property(), value)
+    }
+
+    /// Sets [`TabView::tab_strip_footer_template_property`](ferroui_controls::TabView::tab_strip_footer_template_property).
+    fn tab_strip_footer_template<M>(self, value: impl IntoProp<Option<std::rc::Rc<dyn ferroui_controls::templates::IDataTemplate>>, M>) -> Self {
+        self.prop(<ferroui_controls::TabView>::tab_strip_footer_template_property(), value)
+    }
+
+    /// Sets [`TabView::is_add_tab_button_visible_property`](ferroui_controls::TabView::is_add_tab_button_visible_property).
+    fn is_add_tab_button_visible<M>(self, value: impl IntoProp<bool, M>) -> Self {
+        self.prop(<ferroui_controls::TabView>::is_add_tab_button_visible_property(), value)
+    }
+
+    /// Sets [`TabView::add_tab_button_command_property`](ferroui_controls::TabView::add_tab_button_command_property).
+    fn add_tab_button_command<M>(self, value: impl IntoProp<Option<std::rc::Rc<dyn ferroui_base::input::ICommand>>, M>) -> Self {
+        self.prop(<ferroui_controls::TabView>::add_tab_button_command_property(), value)
+    }
+
+    /// Sets [`TabView::add_tab_button_command_parameter_property`](ferroui_controls::TabView::add_tab_button_command_parameter_property).
+    fn add_tab_button_command_parameter<M>(self, value: impl IntoProp<Option<ferroui_base::BoxedValue>, M>) -> Self {
+        self.prop(<ferroui_controls::TabView>::add_tab_button_command_parameter_property(), value)
+    }
+
+    /// Sets [`TabView::tab_items_source_property`](ferroui_controls::TabView::tab_items_source_property).
+    fn tab_items_source<M>(self, value: impl IntoProp<Option<ferroui_controls::ItemsSource>, M>) -> Self {
+        self.prop(<ferroui_controls::TabView>::tab_items_source_property(), value)
+    }
+
+    /// Sets [`TabView::tab_item_template_property`](ferroui_controls::TabView::tab_item_template_property).
+    fn tab_item_template<M>(self, value: impl IntoProp<Option<std::rc::Rc<dyn ferroui_controls::templates::IDataTemplate>>, M>) -> Self {
+        self.prop(<ferroui_controls::TabView>::tab_item_template_property(), value)
+    }
+
+    /// Sets [`TabView::can_drag_tabs_property`](ferroui_controls::TabView::can_drag_tabs_property).
+    fn can_drag_tabs<M>(self, value: impl IntoProp<bool, M>) -> Self {
+        self.prop(<ferroui_controls::TabView>::can_drag_tabs_property(), value)
+    }
+
+    /// Sets [`TabView::can_reorder_tabs_property`](ferroui_controls::TabView::can_reorder_tabs_property).
+    fn can_reorder_tabs<M>(self, value: impl IntoProp<bool, M>) -> Self {
+        self.prop(<ferroui_controls::TabView>::can_reorder_tabs_property(), value)
+    }
+
+    /// Sets [`TabView::allow_drop_tabs_property`](ferroui_controls::TabView::allow_drop_tabs_property).
+    fn allow_drop_tabs<M>(self, value: impl IntoProp<bool, M>) -> Self {
+        self.prop(<ferroui_controls::TabView>::allow_drop_tabs_property(), value)
+    }
+
+    /// Sets [`TabView::can_tear_out_tabs_property`](ferroui_controls::TabView::can_tear_out_tabs_property).
+    fn can_tear_out_tabs<M>(self, value: impl IntoProp<bool, M>) -> Self {
+        self.prop(<ferroui_controls::TabView>::can_tear_out_tabs_property(), value)
+    }
+
+    /// Sets [`TabView::selected_index_property`](ferroui_controls::TabView::selected_index_property).
+    fn selected_index<M>(self, value: impl IntoProp<i32, M>) -> Self {
+        self.prop(<ferroui_controls::TabView>::selected_index_property(), value)
+    }
+
+    /// Sets [`TabView::selected_item_property`](ferroui_controls::TabView::selected_item_property).
+    fn selected_item<M>(self, value: impl IntoProp<Option<ferroui_base::BoxedValue>, M>) -> Self {
+        self.prop(<ferroui_controls::TabView>::selected_item_property(), value)
+    }
+}
+impl<T: ObjectType + Upcast<ferroui_controls::TabView>> TabViewProps for El<T> {}
+
+/// The properties and routed events of [`TabViewItem`](ferroui_controls::TabViewItem).
+pub trait TabViewItemProps: ElementBuilder {
+    /// Sets [`TabViewItem::header_property`](ferroui_controls::TabViewItem::header_property).
+    fn header<M>(self, value: impl IntoProp<Option<ferroui_base::BoxedValue>, M>) -> Self {
+        self.prop(<ferroui_controls::TabViewItem>::header_property(), value)
+    }
+
+    /// Sets [`TabViewItem::header_template_property`](ferroui_controls::TabViewItem::header_template_property).
+    fn header_template<M>(self, value: impl IntoProp<Option<std::rc::Rc<dyn ferroui_controls::templates::IDataTemplate>>, M>) -> Self {
+        self.prop(<ferroui_controls::TabViewItem>::header_template_property(), value)
+    }
+
+    /// Sets [`TabViewItem::icon_source_property`](ferroui_controls::TabViewItem::icon_source_property).
+    fn icon_source<M>(self, value: impl IntoProp<Option<ferroui_base::Ref<ferroui_controls::IconSource>>, M>) -> Self {
+        self.prop(<ferroui_controls::TabViewItem>::icon_source_property(), value)
+    }
+
+    /// Sets [`TabViewItem::is_closable_property`](ferroui_controls::TabViewItem::is_closable_property).
+    fn is_closable<M>(self, value: impl IntoProp<bool, M>) -> Self {
+        self.prop(<ferroui_controls::TabViewItem>::is_closable_property(), value)
+    }
+}
+impl<T: ObjectType + Upcast<ferroui_controls::TabViewItem>> TabViewItemProps for El<T> {}
+
+/// The properties and routed events of [`TabViewItemTemplateSettings`](ferroui_controls::TabViewItemTemplateSettings).
+pub trait TabViewItemTemplateSettingsProps: ElementBuilder {
+    /// Sets [`TabViewItemTemplateSettings::icon_element_property`](ferroui_controls::TabViewItemTemplateSettings::icon_element_property).
+    fn icon_element<M>(self, value: impl IntoProp<Option<ferroui_base::Ref<ferroui_controls::IconElement>>, M>) -> Self {
+        self.prop(<ferroui_controls::TabViewItemTemplateSettings>::icon_element_property(), value)
+    }
+
+    /// Sets [`TabViewItemTemplateSettings::tab_geometry_property`](ferroui_controls::TabViewItemTemplateSettings::tab_geometry_property).
+    ///
+    /// Takes `path!("M0 0L10 10z")`, checked when compiled, or `path_data()`.
+    fn tab_geometry<M>(self, value: impl IntoProp<Option<ferroui_base::Ref<ferroui_base::media::Geometry>>, M>) -> Self {
+        self.prop(<ferroui_controls::TabViewItemTemplateSettings>::tab_geometry_property(), value)
+    }
+}
+impl<T: ObjectType + Upcast<ferroui_controls::TabViewItemTemplateSettings>> TabViewItemTemplateSettingsProps for El<T> {}
 
 /// The properties and routed events of [`TabbedPage`](ferroui_controls::TabbedPage).
 pub trait TabbedPageProps: ElementBuilder {
@@ -9003,6 +9621,8 @@ pub trait TableViewColumnProps: ElementBuilder {
     }
 
     /// Sets [`TableViewColumn::width_property`](ferroui_controls::TableViewColumn::width_property).
+    ///
+    /// Takes `auto()`, `star(1.0)` or `px(40.0)`.
     fn width<M>(self, value: impl IntoProp<ferroui_controls::GridLength, M>) -> Self {
         self.prop(<ferroui_controls::TableViewColumn>::width_property(), value)
     }
@@ -9032,6 +9652,8 @@ impl<T: ObjectType + Upcast<ferroui_controls::TableViewColumn>> TableViewColumnP
 /// The properties and routed events of [`TemplatedControl`](ferroui_controls::primitives::TemplatedControl).
 pub trait TemplatedControlProps: ElementBuilder {
     /// Sets [`TemplatedControl::background_property`](ferroui_controls::primitives::TemplatedControl::background_property).
+    ///
+    /// Takes a color (`rgb(0x1E293B)`, `Colors::RED`), a gradient (`linear_gradient(..)`), or color text.
     fn background<M>(self, value: impl IntoProp<Option<std::rc::Rc<dyn ferroui_base::media::IBrush>>, M>) -> Self {
         self.prop(<ferroui_controls::primitives::TemplatedControl>::background_property(), value)
     }
@@ -9042,16 +9664,22 @@ pub trait TemplatedControlProps: ElementBuilder {
     }
 
     /// Sets [`TemplatedControl::border_brush_property`](ferroui_controls::primitives::TemplatedControl::border_brush_property).
+    ///
+    /// Takes a color (`rgb(0x1E293B)`, `Colors::RED`), a gradient (`linear_gradient(..)`), or color text.
     fn border_brush<M>(self, value: impl IntoProp<Option<std::rc::Rc<dyn ferroui_base::media::IBrush>>, M>) -> Self {
         self.prop(<ferroui_controls::primitives::TemplatedControl>::border_brush_property(), value)
     }
 
     /// Sets [`TemplatedControl::border_thickness_property`](ferroui_controls::primitives::TemplatedControl::border_thickness_property).
+    ///
+    /// Takes `8.0`, `(8.0, 4.0)` or `(left, top, right, bottom)`.
     fn border_thickness<M>(self, value: impl IntoProp<ferroui_base::Thickness, M>) -> Self {
         self.prop(<ferroui_controls::primitives::TemplatedControl>::border_thickness_property(), value)
     }
 
     /// Sets [`TemplatedControl::corner_radius_property`](ferroui_controls::primitives::TemplatedControl::corner_radius_property).
+    ///
+    /// Takes `8.0`.
     fn corner_radius<M>(self, value: impl IntoProp<ferroui_base::CornerRadius, M>) -> Self {
         self.prop(<ferroui_controls::primitives::TemplatedControl>::corner_radius_property(), value)
     }
@@ -9087,6 +9715,8 @@ pub trait TemplatedControlProps: ElementBuilder {
     }
 
     /// Sets [`TemplatedControl::foreground_property`](ferroui_controls::primitives::TemplatedControl::foreground_property).
+    ///
+    /// Takes a color (`rgb(0x1E293B)`, `Colors::RED`), a gradient (`linear_gradient(..)`), or color text.
     fn foreground<M>(self, value: impl IntoProp<Option<std::rc::Rc<dyn ferroui_base::media::IBrush>>, M>) -> Self {
         self.prop(<ferroui_controls::primitives::TemplatedControl>::foreground_property(), value)
     }
@@ -9097,6 +9727,8 @@ pub trait TemplatedControlProps: ElementBuilder {
     }
 
     /// Sets [`TemplatedControl::padding_property`](ferroui_controls::primitives::TemplatedControl::padding_property).
+    ///
+    /// Takes `8.0`, `(8.0, 4.0)` or `(left, top, right, bottom)`.
     fn padding<M>(self, value: impl IntoProp<ferroui_base::Thickness, M>) -> Self {
         self.prop(<ferroui_controls::primitives::TemplatedControl>::padding_property(), value)
     }
@@ -9121,11 +9753,15 @@ impl<T: ObjectType + Upcast<ferroui_controls::primitives::TemplatedControl>> Tem
 /// The properties and routed events of [`TextBlock`](ferroui_controls::TextBlock).
 pub trait TextBlockProps: ElementBuilder {
     /// Sets [`TextBlock::background_property`](ferroui_controls::TextBlock::background_property).
+    ///
+    /// Takes a color (`rgb(0x1E293B)`, `Colors::RED`), a gradient (`linear_gradient(..)`), or color text.
     fn background<M>(self, value: impl IntoProp<Option<std::rc::Rc<dyn ferroui_base::media::IBrush>>, M>) -> Self {
         self.prop(<ferroui_controls::TextBlock>::background_property(), value)
     }
 
     /// Sets [`TextBlock::padding_property`](ferroui_controls::TextBlock::padding_property).
+    ///
+    /// Takes `8.0`, `(8.0, 4.0)` or `(left, top, right, bottom)`.
     fn padding<M>(self, value: impl IntoProp<ferroui_base::Thickness, M>) -> Self {
         self.prop(<ferroui_controls::TextBlock>::padding_property(), value)
     }
@@ -9156,6 +9792,8 @@ pub trait TextBlockProps: ElementBuilder {
     }
 
     /// Sets [`TextBlock::foreground_property`](ferroui_controls::TextBlock::foreground_property).
+    ///
+    /// Takes a color (`rgb(0x1E293B)`, `Colors::RED`), a gradient (`linear_gradient(..)`), or color text.
     fn foreground<M>(self, value: impl IntoProp<Option<std::rc::Rc<dyn ferroui_base::media::IBrush>>, M>) -> Self {
         self.prop(<ferroui_controls::TextBlock>::foreground_property(), value)
     }
@@ -9270,16 +9908,22 @@ pub trait TextBoxProps: ElementBuilder {
     }
 
     /// Sets [`TextBox::selection_brush_property`](ferroui_controls::TextBox::selection_brush_property).
+    ///
+    /// Takes a color (`rgb(0x1E293B)`, `Colors::RED`), a gradient (`linear_gradient(..)`), or color text.
     fn selection_brush<M>(self, value: impl IntoProp<Option<std::rc::Rc<dyn ferroui_base::media::IBrush>>, M>) -> Self {
         self.prop(<ferroui_controls::TextBox>::selection_brush_property(), value)
     }
 
     /// Sets [`TextBox::selection_foreground_brush_property`](ferroui_controls::TextBox::selection_foreground_brush_property).
+    ///
+    /// Takes a color (`rgb(0x1E293B)`, `Colors::RED`), a gradient (`linear_gradient(..)`), or color text.
     fn selection_foreground_brush<M>(self, value: impl IntoProp<Option<std::rc::Rc<dyn ferroui_base::media::IBrush>>, M>) -> Self {
         self.prop(<ferroui_controls::TextBox>::selection_foreground_brush_property(), value)
     }
 
     /// Sets [`TextBox::caret_brush_property`](ferroui_controls::TextBox::caret_brush_property).
+    ///
+    /// Takes a color (`rgb(0x1E293B)`, `Colors::RED`), a gradient (`linear_gradient(..)`), or color text.
     fn caret_brush<M>(self, value: impl IntoProp<Option<std::rc::Rc<dyn ferroui_base::media::IBrush>>, M>) -> Self {
         self.prop(<ferroui_controls::TextBox>::caret_brush_property(), value)
     }
@@ -9355,6 +9999,8 @@ pub trait TextBoxProps: ElementBuilder {
     }
 
     /// Sets [`TextBox::placeholder_foreground_property`](ferroui_controls::TextBox::placeholder_foreground_property).
+    ///
+    /// Takes a color (`rgb(0x1E293B)`, `Colors::RED`), a gradient (`linear_gradient(..)`), or color text.
     fn placeholder_foreground<M>(self, value: impl IntoProp<Option<std::rc::Rc<dyn ferroui_base::media::IBrush>>, M>) -> Self {
         self.prop(<ferroui_controls::TextBox>::placeholder_foreground_property(), value)
     }
@@ -9424,6 +10070,8 @@ pub trait TextDecorationProps: ElementBuilder {
     }
 
     /// Sets [`TextDecoration::stroke_property`](ferroui_base::media::TextDecoration::stroke_property).
+    ///
+    /// Takes a color (`rgb(0x1E293B)`, `Colors::RED`), a gradient (`linear_gradient(..)`), or color text.
     fn stroke<M>(self, value: impl IntoProp<Option<std::rc::Rc<dyn ferroui_base::media::IBrush>>, M>) -> Self {
         self.prop(<ferroui_base::media::TextDecoration>::stroke_property(), value)
     }
@@ -9473,6 +10121,8 @@ pub trait TextElementProps: ElementBuilder {
     }
 
     /// Sets [`TextElement::background_property`](ferroui_controls::documents::TextElement::background_property).
+    ///
+    /// Takes a color (`rgb(0x1E293B)`, `Colors::RED`), a gradient (`linear_gradient(..)`), or color text.
     fn background<M>(self, value: impl IntoProp<Option<std::rc::Rc<dyn ferroui_base::media::IBrush>>, M>) -> Self {
         self.prop(<ferroui_controls::documents::TextElement>::background_property(), value)
     }
@@ -9508,6 +10158,8 @@ pub trait TextElementProps: ElementBuilder {
     }
 
     /// Sets [`TextElement::foreground_property`](ferroui_controls::documents::TextElement::foreground_property).
+    ///
+    /// Takes a color (`rgb(0x1E293B)`, `Colors::RED`), a gradient (`linear_gradient(..)`), or color text.
     fn foreground<M>(self, value: impl IntoProp<Option<std::rc::Rc<dyn ferroui_base::media::IBrush>>, M>) -> Self {
         self.prop(<ferroui_controls::documents::TextElement>::foreground_property(), value)
     }
@@ -9522,11 +10174,15 @@ impl<T: ObjectType + Upcast<ferroui_controls::documents::TextElement>> TextEleme
 /// The properties and routed events of [`TextHighlighter`](ferroui_controls::documents::TextHighlighter).
 pub trait TextHighlighterProps: ElementBuilder {
     /// Sets [`TextHighlighter::foreground_property`](ferroui_controls::documents::TextHighlighter::foreground_property).
+    ///
+    /// Takes a color (`rgb(0x1E293B)`, `Colors::RED`), a gradient (`linear_gradient(..)`), or color text.
     fn foreground<M>(self, value: impl IntoProp<Option<std::rc::Rc<dyn ferroui_base::media::IBrush>>, M>) -> Self {
         self.prop(<ferroui_controls::documents::TextHighlighter>::foreground_property(), value)
     }
 
     /// Sets [`TextHighlighter::background_property`](ferroui_controls::documents::TextHighlighter::background_property).
+    ///
+    /// Takes a color (`rgb(0x1E293B)`, `Colors::RED`), a gradient (`linear_gradient(..)`), or color text.
     fn background<M>(self, value: impl IntoProp<Option<std::rc::Rc<dyn ferroui_base::media::IBrush>>, M>) -> Self {
         self.prop(<ferroui_controls::documents::TextHighlighter>::background_property(), value)
     }
@@ -9556,16 +10212,22 @@ pub trait TextPresenterProps: ElementBuilder {
     }
 
     /// Sets [`TextPresenter::selection_brush_property`](ferroui_controls::presenters::TextPresenter::selection_brush_property).
+    ///
+    /// Takes a color (`rgb(0x1E293B)`, `Colors::RED`), a gradient (`linear_gradient(..)`), or color text.
     fn selection_brush<M>(self, value: impl IntoProp<Option<std::rc::Rc<dyn ferroui_base::media::IBrush>>, M>) -> Self {
         self.prop(<ferroui_controls::presenters::TextPresenter>::selection_brush_property(), value)
     }
 
     /// Sets [`TextPresenter::selection_foreground_brush_property`](ferroui_controls::presenters::TextPresenter::selection_foreground_brush_property).
+    ///
+    /// Takes a color (`rgb(0x1E293B)`, `Colors::RED`), a gradient (`linear_gradient(..)`), or color text.
     fn selection_foreground_brush<M>(self, value: impl IntoProp<Option<std::rc::Rc<dyn ferroui_base::media::IBrush>>, M>) -> Self {
         self.prop(<ferroui_controls::presenters::TextPresenter>::selection_foreground_brush_property(), value)
     }
 
     /// Sets [`TextPresenter::caret_brush_property`](ferroui_controls::presenters::TextPresenter::caret_brush_property).
+    ///
+    /// Takes a color (`rgb(0x1E293B)`, `Colors::RED`), a gradient (`linear_gradient(..)`), or color text.
     fn caret_brush<M>(self, value: impl IntoProp<Option<std::rc::Rc<dyn ferroui_base::media::IBrush>>, M>) -> Self {
         self.prop(<ferroui_controls::presenters::TextPresenter>::caret_brush_property(), value)
     }
@@ -9621,15 +10283,28 @@ pub trait TextPresenterProps: ElementBuilder {
     }
 
     /// Sets [`TextPresenter::background_property`](ferroui_controls::presenters::TextPresenter::background_property).
+    ///
+    /// Takes a color (`rgb(0x1E293B)`, `Colors::RED`), a gradient (`linear_gradient(..)`), or color text.
     fn background<M>(self, value: impl IntoProp<Option<std::rc::Rc<dyn ferroui_base::media::IBrush>>, M>) -> Self {
         self.prop(<ferroui_controls::presenters::TextPresenter>::background_property(), value)
     }
 }
 impl<T: ObjectType + Upcast<ferroui_controls::presenters::TextPresenter>> TextPresenterProps for El<T> {}
 
+/// The properties and routed events of [`Thumb`](ferroui_controls::primitives::Thumb).
+pub trait ThumbProps: ElementBuilder {
+    /// Sets [`Thumb::drag_start_policy_property`](ferroui_controls::primitives::Thumb::drag_start_policy_property).
+    fn drag_start_policy<M>(self, value: impl IntoProp<ferroui_controls::primitives::ThumbDragStartPolicy, M>) -> Self {
+        self.prop(<ferroui_controls::primitives::Thumb>::drag_start_policy_property(), value)
+    }
+}
+impl<T: ObjectType + Upcast<ferroui_controls::primitives::Thumb>> ThumbProps for El<T> {}
+
 /// The properties and routed events of [`TickBar`](ferroui_controls::TickBar).
 pub trait TickBarProps: ElementBuilder {
     /// Sets [`TickBar::fill_property`](ferroui_controls::TickBar::fill_property).
+    ///
+    /// Takes a color (`rgb(0x1E293B)`, `Colors::RED`), a gradient (`linear_gradient(..)`), or color text.
     fn fill<M>(self, value: impl IntoProp<Option<std::rc::Rc<dyn ferroui_base::media::IBrush>>, M>) -> Self {
         self.prop(<ferroui_controls::TickBar>::fill_property(), value)
     }
@@ -10014,6 +10689,8 @@ pub trait TopLevelProps: ElementBuilder {
     }
 
     /// Sets [`TopLevel::transparency_background_fallback_property`](ferroui_controls::TopLevel::transparency_background_fallback_property).
+    ///
+    /// Takes a color (`rgb(0x1E293B)`, `Colors::RED`), a gradient (`linear_gradient(..)`), or color text.
     fn transparency_background_fallback<M>(self, value: impl IntoProp<Option<std::rc::Rc<dyn ferroui_base::media::IBrush>>, M>) -> Self {
         self.prop(<ferroui_controls::TopLevel>::transparency_background_fallback_property(), value)
     }
@@ -10313,6 +10990,8 @@ pub trait VisualProps: ElementBuilder {
     }
 
     /// Sets [`Visual::clip_property`](ferroui_base::Visual::clip_property).
+    ///
+    /// Takes `path!("M0 0L10 10z")`, checked when compiled, or `path_data()`.
     fn clip<M>(self, value: impl IntoProp<Option<ferroui_base::Ref<ferroui_base::media::Geometry>>, M>) -> Self {
         self.prop(<ferroui_base::Visual>::clip_property(), value)
     }
@@ -10323,16 +11002,22 @@ pub trait VisualProps: ElementBuilder {
     }
 
     /// Sets [`Visual::effect_property`](ferroui_base::Visual::effect_property).
+    ///
+    /// Takes `blur(radius)` or `drop_shadow(x, y, radius, color)`.
     fn effect<M>(self, value: impl IntoProp<Option<std::rc::Rc<dyn ferroui_base::media::IEffect>>, M>) -> Self {
         self.prop(<ferroui_base::Visual>::effect_property(), value)
     }
 
     /// Sets [`Visual::opacity_mask_property`](ferroui_base::Visual::opacity_mask_property).
+    ///
+    /// Takes a color (`rgb(0x1E293B)`, `Colors::RED`), a gradient (`linear_gradient(..)`), or color text.
     fn opacity_mask<M>(self, value: impl IntoProp<Option<std::rc::Rc<dyn ferroui_base::media::IBrush>>, M>) -> Self {
         self.prop(<ferroui_base::Visual>::opacity_mask_property(), value)
     }
 
     /// Sets [`Visual::render_transform_property`](ferroui_base::Visual::render_transform_property).
+    ///
+    /// Takes `translate(x, y)`, `rotate(degrees)`, `scale(x, y)` or `skew(x, y)`, chained.
     fn render_transform<M>(self, value: impl IntoProp<Option<std::rc::Rc<dyn ferroui_base::media::ITransform>>, M>) -> Self {
         self.prop(<ferroui_base::Visual>::render_transform_property(), value)
     }
@@ -10493,11 +11178,15 @@ pub trait WindowDrawnDecorationsProps: ElementBuilder {
     }
 
     /// Sets [`WindowDrawnDecorations::default_frame_thickness_property`](ferroui_controls::chrome::WindowDrawnDecorations::default_frame_thickness_property).
+    ///
+    /// Takes `8.0`, `(8.0, 4.0)` or `(left, top, right, bottom)`.
     fn default_frame_thickness<M>(self, value: impl IntoProp<ferroui_base::Thickness, M>) -> Self {
         self.prop(<ferroui_controls::chrome::WindowDrawnDecorations>::default_frame_thickness_property(), value)
     }
 
     /// Sets [`WindowDrawnDecorations::default_shadow_thickness_property`](ferroui_controls::chrome::WindowDrawnDecorations::default_shadow_thickness_property).
+    ///
+    /// Takes `8.0`, `(8.0, 4.0)` or `(left, top, right, bottom)`.
     fn default_shadow_thickness<M>(self, value: impl IntoProp<ferroui_base::Thickness, M>) -> Self {
         self.prop(<ferroui_controls::chrome::WindowDrawnDecorations>::default_shadow_thickness_property(), value)
     }
@@ -10550,6 +11239,11 @@ pub trait WrapPanelProps: ElementBuilder {
         self.prop(<ferroui_controls::WrapPanel>::items_alignment_property(), value)
     }
 
+    /// Sets [`WrapPanel::items_stretch_property`](ferroui_controls::WrapPanel::items_stretch_property).
+    fn items_stretch<M>(self, value: impl IntoProp<ferroui_controls::WrapPanelItemsStretch, M>) -> Self {
+        self.prop(<ferroui_controls::WrapPanel>::items_stretch_property(), value)
+    }
+
     /// Sets [`WrapPanel::item_width_property`](ferroui_controls::WrapPanel::item_width_property).
     fn item_width<M>(self, value: impl IntoProp<f64, M>) -> Self {
         self.prop(<ferroui_controls::WrapPanel>::item_width_property(), value)
@@ -10565,6 +11259,8 @@ impl<T: ObjectType + Upcast<ferroui_controls::WrapPanel>> WrapPanelProps for El<
 /// The properties and routed events of [`XamlAmbientLight`](ferroui_controls::media::XamlAmbientLight).
 pub trait XamlAmbientLightProps: ElementBuilder {
     /// Sets [`XamlAmbientLight::color_property`](ferroui_controls::media::XamlAmbientLight::color_property).
+    ///
+    /// Takes `rgb(0x1E293B)`, `argb(0x801E293B)` or `Colors::RED`.
     fn color<M>(self, value: impl IntoProp<ferroui_base::media::Color, M>) -> Self {
         self.prop(<ferroui_controls::media::XamlAmbientLight>::color_property(), value)
     }
@@ -10579,6 +11275,8 @@ impl<T: ObjectType + Upcast<ferroui_controls::media::XamlAmbientLight>> XamlAmbi
 /// The properties and routed events of [`XamlCompositionBrushBase`](ferroui_base::media::XamlCompositionBrushBase).
 pub trait XamlCompositionBrushBaseProps: ElementBuilder {
     /// Sets [`XamlCompositionBrushBase::fallback_color_property`](ferroui_base::media::XamlCompositionBrushBase::fallback_color_property).
+    ///
+    /// Takes `rgb(0x1E293B)`, `argb(0x801E293B)` or `Colors::RED`.
     fn fallback_color<M>(self, value: impl IntoProp<ferroui_base::media::Color, M>) -> Self {
         self.prop(<ferroui_base::media::XamlCompositionBrushBase>::fallback_color_property(), value)
     }
@@ -10660,6 +11358,11 @@ pub trait AttachedProps: ElementBuilder {
     /// Sets the attached [`AutomationProperties::is_column_header_property`](ferroui_controls::automation::AutomationProperties::is_column_header_property).
     fn automation_properties_is_column_header<M>(self, value: impl IntoProp<bool, M>) -> Self {
         self.prop(<ferroui_controls::automation::AutomationProperties>::is_column_header_property(), value)
+    }
+
+    /// Sets the attached [`AutomationProperties::is_dialog_property`](ferroui_controls::automation::AutomationProperties::is_dialog_property).
+    fn automation_properties_is_dialog<M>(self, value: impl IntoProp<bool, M>) -> Self {
+        self.prop(<ferroui_controls::automation::AutomationProperties>::is_dialog_property(), value)
     }
 
     /// Sets the attached [`AutomationProperties::is_required_for_form_property`](ferroui_controls::automation::AutomationProperties::is_required_for_form_property).
@@ -10833,16 +11536,22 @@ pub trait AttachedProps: ElementBuilder {
     }
 
     /// Sets the attached [`HotKeyManager::hot_key_property`](ferroui_controls::HotKeyManager::hot_key_property).
+    ///
+    /// Takes `ctrl(KeyCode::S)`, `ctrl(KeyCode::S).shift()` or a `KeyCode`.
     fn hot_key_manager_hot_key<M>(self, value: impl IntoProp<Option<ferroui_base::input::KeyGesture>, M>) -> Self {
         self.prop(<ferroui_controls::HotKeyManager>::hot_key_property(), value)
     }
 
     /// Sets the attached [`InfoBarPanel::horizontal_orientation_margin_property`](ferroui_controls::primitives::InfoBarPanel::horizontal_orientation_margin_property).
+    ///
+    /// Takes `8.0`, `(8.0, 4.0)` or `(left, top, right, bottom)`.
     fn info_bar_panel_horizontal_orientation_margin<M>(self, value: impl IntoProp<ferroui_base::Thickness, M>) -> Self {
         self.prop(<ferroui_controls::primitives::InfoBarPanel>::horizontal_orientation_margin_property(), value)
     }
 
     /// Sets the attached [`InfoBarPanel::vertical_orientation_margin_property`](ferroui_controls::primitives::InfoBarPanel::vertical_orientation_margin_property).
+    ///
+    /// Takes `8.0`, `(8.0, 4.0)` or `(left, top, right, bottom)`.
     fn info_bar_panel_vertical_orientation_margin<M>(self, value: impl IntoProp<ferroui_base::Thickness, M>) -> Self {
         self.prop(<ferroui_controls::primitives::InfoBarPanel>::vertical_orientation_margin_property(), value)
     }
@@ -11243,6 +11952,8 @@ pub trait AttachedProps: ElementBuilder {
     }
 
     /// Sets the attached [`TextElement::foreground_property`](ferroui_controls::documents::TextElement::foreground_property).
+    ///
+    /// Takes a color (`rgb(0x1E293B)`, `Colors::RED`), a gradient (`linear_gradient(..)`), or color text.
     fn text_element_foreground<M>(self, value: impl IntoProp<Option<std::rc::Rc<dyn ferroui_base::media::IBrush>>, M>) -> Self {
         self.prop(<ferroui_controls::documents::TextElement>::foreground_property(), value)
     }
