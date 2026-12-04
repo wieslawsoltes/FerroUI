@@ -28,6 +28,36 @@ fn the_roles_of_the_common_control_types() {
 }
 
 #[test]
+fn a_named_custom_landmark_and_a_full_description() {
+    use ferroui_controls::Border;
+    let border = Border::new();
+    AutomationProperties::set_landmark_type(&border, Some(AutomationLandmarkType::Custom));
+    AutomationProperties::set_localized_landmark_type(&border, Some("Current viewers"));
+    AutomationProperties::set_full_description(&border, Some("The people watching now"));
+    let state = state_of(&border);
+    assert_eq!(state.role, "region");
+    assert_eq!(aria(&state, "aria-roledescription"), "Current viewers");
+    assert_eq!(aria(&state, "aria-description"), "The people watching now");
+
+    // Without a landmark, the name of one is not a role description.
+    AutomationProperties::set_landmark_type(&border, None);
+    assert_eq!(aria(&state_of(&border), "aria-roledescription"), "");
+}
+
+#[test]
+fn a_dialog_has_a_named_dialog_role() {
+    let control = Control::new();
+    AutomationProperties::set_name(&control, Some("More Colors"));
+    AutomationProperties::set_control_type_override(&control, Some(AutomationControlType::Window));
+    assert_eq!(state_of(&control).role, "region");
+
+    AutomationProperties::set_is_dialog(&control, true);
+    let state = state_of(&control);
+    assert_eq!(state.role, "dialog");
+    assert_eq!(state.name, "More Colors");
+}
+
+#[test]
 fn a_button_has_its_role_name_and_type() {
     let button = Button::new();
     AutomationProperties::set_name(&button, Some("Save"));
@@ -67,6 +97,30 @@ fn a_text_box_shows_its_value_as_its_text() {
     assert_eq!(state.role, "textbox");
     assert_eq!(state.name, "User name");
     assert_eq!(state.text, "ada");
+    assert_eq!(aria(&state, "aria-multiline"), "");
+
+    text_box.set_accepts_return(true);
+    assert_eq!(aria(&state_of(&text_box), "aria-multiline"), "true");
+}
+
+#[test]
+fn a_text_box_that_becomes_masked_is_read_again_and_has_no_text() {
+    let _scope = Dispatcher::unit_test_scope();
+    let text_box = TextBox::new();
+    text_box.set_text(Some("synthetic fixture"));
+    let peer = ControlAutomationPeer::create_peer_for_element(&text_box);
+    let mut state = NodeState::default();
+    read_attributes(&peer, &mut state);
+    assert_eq!(state.text, "synthetic fixture");
+
+    // The tree reads a node again only when its peer reports a property change.
+    let reported = std::rc::Rc::new(std::cell::Cell::new(false));
+    let flag = reported.clone();
+    let _token = peer.property_changed(move |_| flag.set(true));
+    text_box.set_password_char('*');
+    assert!(reported.get());
+    read_attributes(&peer, &mut state);
+    assert_eq!(state.text, "");
 }
 
 #[test]

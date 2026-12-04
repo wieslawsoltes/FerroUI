@@ -11,6 +11,15 @@ use ferroui_base::{
 };
 use std::cell::{Cell, RefCell};
 use std::rc::Rc;
+use std::sync::OnceLock;
+
+/// Resolves a control to the control whose automation peer stands for it in
+/// focus and hit testing ([`ControlAutomationPeer::register_automation_target`]).
+pub type AutomationTargetResolver = fn(&Ref<Control>) -> Option<Ref<Control>>;
+
+/// The resolver a library registered: `None` in an application without one, so
+/// the root peers ask nothing of the controls and no class gains a member.
+static AUTOMATION_TARGET: OnceLock<AutomationTargetResolver> = OnceLock::new();
 
 /// An automation peer which represents a [`Control`].
 ///
@@ -158,8 +167,20 @@ impl AutomationPeerImpl for ControlAutomationPeer {
         AutomationProperties::get_landmark_type(&this.owner())
     }
 
+    fn get_localized_landmark_type_core(this: &Self) -> Option<String> {
+        AutomationProperties::get_localized_landmark_type(&this.owner())
+    }
+
+    fn get_full_description_core(this: &Self) -> Option<String> {
+        AutomationProperties::get_full_description(&this.owner())
+    }
+
     fn get_heading_level_core(this: &Self) -> i32 {
         AutomationProperties::get_heading_level(&this.owner())
+    }
+
+    fn is_dialog_core(this: &Self) -> bool {
+        AutomationProperties::get_is_dialog(&this.owner())
     }
 
     fn get_parent_core(this: &Self) -> Option<Ref<AutomationPeer>> {
@@ -360,6 +381,24 @@ impl ControlAutomationPeer {
 
     /// Gets or creates an automation peer for a control: this peer for its
     /// owner, the peer of `element` otherwise.
+    /// Registers the resolver the root peers use for focus and hit testing: for
+    /// a control it returns the control whose peer represents it (an internal
+    /// presenter delegating to its owner, as the code editor's text area does),
+    /// or `None` for the control itself. The first registration of a process
+    /// stays; a later one is ignored and returns `false`.
+    pub fn register_automation_target(resolver: AutomationTargetResolver) -> bool {
+        AUTOMATION_TARGET.set(resolver).is_ok()
+    }
+
+    /// The control whose peer represents `control` in focus and hit testing:
+    /// `control` itself unless a registered resolver names another.
+    pub(crate) fn automation_target(control: Ref<Control>) -> Ref<Control> {
+        match AUTOMATION_TARGET.get() {
+            Some(resolve) => resolve(&control).unwrap_or(control),
+            None => control,
+        }
+    }
+
     pub fn get_or_create(&self, element: &Control) -> Ref<AutomationPeer> {
         if self.owner.upgrade().is_some_and(|owner| std::ptr::eq::<Control>(&*owner, element)) {
             return self.to_ref().upcast();
@@ -474,6 +513,24 @@ impl ControlAutomationPeer {
                 AutomationElementIdentifiers::item_status_property(),
                 old_value.map(|v| Rc::new(v) as BoxedValue),
                 new_value.map(|v| Rc::new(v) as BoxedValue),
+            );
+        } else if property == AutomationProperties::full_description_property().as_property() {
+            self.raise_property_changed_event(
+                AutomationElementIdentifiers::full_description_property(),
+                None,
+                self.get_full_description().map(|v| Rc::new(v) as BoxedValue),
+            );
+        } else if property == AutomationProperties::landmark_type_property().as_property() {
+            self.raise_property_changed_event(
+                AutomationElementIdentifiers::landmark_type_property(),
+                None,
+                self.get_landmark_type().map(|v| Rc::new(v) as BoxedValue),
+            );
+        } else if property == AutomationProperties::localized_landmark_type_property().as_property() {
+            self.raise_property_changed_event(
+                AutomationElementIdentifiers::localized_landmark_type_property(),
+                None,
+                self.get_localized_landmark_type().map(|v| Rc::new(v) as BoxedValue),
             );
         } else if property == AutomationProperties::automation_id_property().as_property() {
             self.raise_property_changed_event(
