@@ -9,15 +9,13 @@ use ferroui_base::input::{
 };
 use ferroui_base::logging::{LogArea, LogEventLevel, Logger};
 use ferroui_base::media::imaging::PngBitmapEncoderOptions;
-use ferroui_base::reactive::{IDisposable, Subscription};
-use ferroui_base::threading::{DispatcherPriority, DispatcherTimer};
+use ferroui_base::reactive::IDisposable;
 use objc2::rc::Retained;
 use objc2::runtime::AnyObject;
 use objc2_foundation::{NSArray, NSData, NSDictionary, NSMutableDictionary, NSString};
 use objc2_ui_kit::{UIImage, UIPasteboard};
 use std::cell::Cell;
 use std::rc::Rc;
-use std::time::Duration;
 
 struct State {
     pasteboard: Retained<UIPasteboard>,
@@ -133,26 +131,12 @@ impl ClipboardImpl {
     }
 }
 
-/// How often the change count of the pasteboard is compared while the application listens.
-const CHANGE_POLL_INTERVAL: Duration = Duration::from_millis(500);
-
 impl IClipboardChangeImpl for ClipboardImpl {
     // The change count of the pasteboard also tells about the changes of other applications, which
-    // `UIPasteboardChangedNotification` does not: it is compared while the application listens.
-    fn subscribe_content_changed(&self, handler: Rc<dyn Fn()>) -> Subscription {
-        let state = self.state.clone();
-        let last = Cell::new(state.change_count());
-        DispatcherTimer::run(
-            move || {
-                let count = state.change_count();
-                if count != last.replace(count) {
-                    handler();
-                }
-                true
-            },
-            CHANGE_POLL_INTERVAL,
-            DispatcherPriority::BACKGROUND,
-        )
+    // `UIPasteboardChangedNotification` does not: the clipboard compares it while the application
+    // listens.
+    fn change_count(&self) -> Option<i64> {
+        Some(self.state.change_count() as i64)
     }
 }
 

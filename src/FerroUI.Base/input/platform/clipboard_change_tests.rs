@@ -1,10 +1,9 @@
-//! `IClipboard::content_changed` on top of a platform clipboard.
+//! `ClipboardExtensions::content_changed` on top of a platform clipboard.
 
-use super::{Clipboard, ClipboardError, IClipboard, IClipboardChangeImpl, IClipboardImpl};
+use super::{Clipboard, ClipboardError, ClipboardExtensions, IClipboard, IClipboardChangeImpl, IClipboardImpl};
 use crate::input::{IAsyncDataTransfer, LocalBoxFuture};
 use crate::reactive::{Disposable, Subscription};
 use std::cell::{Cell, RefCell};
-use std::future::Future;
 use std::rc::Rc;
 use std::task::{Context, Poll, Waker};
 
@@ -196,4 +195,72 @@ mod history {
         assert_eq!(ClipboardHistoryItemsResultStatus::ClipboardHistoryDisabled, history_of(&clipboard));
         assert_eq!(ClipboardContentOptions { is_allowed_in_history: true, is_roaming_allowed: true }, ClipboardContentOptions::default());
     }
+}
+
+/// A platform clipboard that counts its changes and posts no notification (macOS and iOS).
+struct CountingClipboard {
+    count: Cell<i64>,
+}
+
+impl IClipboardImpl for CountingClipboard {
+    fn try_get_data_async(&self) -> LocalBoxFuture<Result<Option<Rc<dyn IAsyncDataTransfer>>, ClipboardError>> {
+        Box::pin(std::future::ready(Ok(None)))
+    }
+
+    fn set_data_async(&self, _data_transfer: Rc<dyn IAsyncDataTransfer>) -> LocalBoxFuture<Result<(), ClipboardError>> {
+        self.count.set(self.count.get() + 1);
+        Box::pin(std::future::ready(Ok(())))
+    }
+
+    fn clear_async(&self) -> LocalBoxFuture<Result<(), ClipboardError>> {
+        self.count.set(self.count.get() + 1);
+        Box::pin(std::future::ready(Ok(())))
+    }
+
+    fn as_clipboard_change_impl(&self) -> Option<&dyn IClipboardChangeImpl> {
+        Some(self)
+    }
+}
+
+impl IClipboardChangeImpl for CountingClipboard {
+    fn change_count(&self) -> Option<i64> {
+        Some(self.count.get())
+    }
+}
+
+/// Fires the one timer of the dispatcher, the comparison of the change count.
+fn compare_change_count() {
+    let timers = crate::threading::Dispatcher::snapshot_timers_for_unit_tests();
+    assert_eq!(1, timers.len(), "the count is compared by one timer");
+    let timer = &timers[0];
+    timer.promote();
+    timer.dispatcher().remove_timer(timer);
+    timer.dispatcher().run_jobs(None);
+}
+
+#[test]
+fn a_counted_change_is_found_while_the_application_listens() {
+    let _scope = crate::threading::Dispatcher::unit_test_scope();
+    let platform = Rc::new(CountingClipboard { count: Cell::new(7) });
+    let clipboard = Clipboard::new(platform.clone());
+    assert!(clipboard.is_content_changed_supported());
+    assert!(crate::threading::Dispatcher::snapshot_timers_for_unit_tests().is_empty(), "nothing runs before the application asks");
+
+    let (count, handler) = counter();
+    let subscription = clipboard.content_changed(handler);
+    compare_change_count();
+    assert_eq!(0, count.get(), "no change yet");
+
+    // Another application changes the clipboard; this clipboard's own change is counted too and
+    // is reported once, by the comparison.
+    platform.count.set(8);
+    compare_change_count();
+    assert_eq!(1, count.get());
+    complete(clipboard.clear_async()).unwrap();
+    assert_eq!(1, count.get(), "an own change is not reported twice");
+    compare_change_count();
+    assert_eq!(2, count.get());
+
+    drop(subscription);
+    assert!(crate::threading::Dispatcher::snapshot_timers_for_unit_tests().is_empty(), "the comparison stops with the last handler");
 }
