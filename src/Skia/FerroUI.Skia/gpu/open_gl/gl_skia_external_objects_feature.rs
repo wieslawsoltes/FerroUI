@@ -618,7 +618,7 @@ impl IPlatformRenderInterfaceImportedObject for GlSkiaImportedImage {
             ImportedImageSource::Shared(image) => {
                 shared_texture(image).dispose_with(&*self.gl_context)
             }
-            ImportedImageSource::Frame { .. } | ImportedImageSource::ExternalFrame(..) => {} // The frame lease owns storage.
+            ImportedImageSource::Frame { .. } => {} // The frame lease owns storage.
             ImportedImageSource::Transferred(_) => {} // The bitmap is a copy; the upload's texture is gone.
         }
     }
