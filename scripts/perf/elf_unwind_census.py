@@ -4,6 +4,7 @@
 import argparse
 from bisect import bisect_right
 from collections import Counter
+from dataclasses import dataclass
 import os
 from pathlib import Path
 import re
@@ -15,7 +16,8 @@ from symsize import crate_of, crate_of_v0, decode_legacy
 
 
 SECTION = re.compile(
-    r"^\s*\[\s*\d+\]\s+(\.\S+)\s+\S+\s+[0-9a-f]+\s+([0-9a-f]+)\s+([0-9a-f]+)"
+    r"^\s*\[\s*(\d+)\]\s+(\.\S+)\s+(\S+)\s+([0-9a-f]+)\s+([0-9a-f]+)"
+    r"\s+([0-9a-f]+)\s+[0-9a-f]+\s+(\S*)\s+\d+\s+\d+\s+(\d+)\s*$"
 )
 RECORD = re.compile(
     r"^([0-9a-f]+) +[0-9a-f]+ +[0-9a-f]+ +(CIE|FDE)(?: .*?pc=([0-9a-f]+)\.\.([0-9a-f]+))?"
@@ -26,12 +28,24 @@ def command(*args):
     return subprocess.check_output(args, text=True, env={**os.environ, "LC_ALL": "C"})
 
 
-def section_ranges(binary):
+@dataclass(frozen=True)
+class Section:
+    index: int
+    kind: str
+    address: int
+    offset: int
+    size: int
+    flags: str
+    alignment: int
+
+
+def elf_sections(binary):
     sections = {}
     for line in command("readelf", "-W", "-S", binary).splitlines():
         if match := SECTION.match(line):
-            name, offset, length = match.groups()
-            sections[name] = int(offset, 16), int(length, 16)
+            index, name, kind, address, offset, length, flags, alignment = match.groups()
+            sections[name] = Section(int(index), kind, int(address, 16), int(offset, 16),
+                                     int(length, 16), flags, int(alignment))
     return sections
 
 
@@ -57,11 +71,10 @@ def symbol_ranges(binary):
 def attribute_frames(binary, section, symbols):
     starts = sorted(symbols)
     numbers, sizes = Counter(), Counter()
-    offset, length = section
     with binary.open("rb") as elf:
         byte_order = "little" if elf.read(6)[5] == 1 else "big"
-        elf.seek(offset)
-        frame_data = elf.read(length)
+        elf.seek(section.offset)
+        frame_data = elf.read(section.size)
 
     in_eh_frame = False
     cies = 0
@@ -101,7 +114,7 @@ def main():
     parser.add_argument("binary", type=Path, help="unstripped Linux executable")
     parser.add_argument("--top", type=int, default=14, help="maximum number of Rust crate rows")
     args = parser.parse_args()
-    sections = section_ranges(args.binary)
+    sections = elf_sections(args.binary)
     symbols = symbol_ranges(args.binary)
     if ".eh_frame" not in sections or not symbols:
         parser.error("expected .eh_frame and a function symbol table")
@@ -110,7 +123,7 @@ def main():
         parser.error("readelf did not report any .eh_frame records")
     for name in (".text", ".rodata", ".data.rel.ro", ".eh_frame_hdr", ".eh_frame", ".gcc_except_table"):
         if name in sections:
-            print(f"{name:24} {sections[name][1]:12,} bytes")
+            print(f"{name:24} {sections[name].size:12,} bytes")
     print()
     print(f"{'Entry point':28} {'FDEs':>10} {'Bytes':>12}")
     rust = [group for group in sizes if group.startswith("Rust (")]
@@ -120,7 +133,7 @@ def main():
     for group in fixed:
         print(f"{group:28} {numbers[group]:10,} {sizes[group]:12,}")
     print(f"{'CIEs':28} {'':10} {cies:12,}")
-    leftover = sections[".eh_frame"][1] - sum(sizes.values()) - cies
+    leftover = sections[".eh_frame"].size - sum(sizes.values()) - cies
     print(f"{'Remaining section bytes':28} {'':10} {leftover:12,}")
     print()
     for group in sorted(rust, key=sizes.get, reverse=True)[:args.top]:

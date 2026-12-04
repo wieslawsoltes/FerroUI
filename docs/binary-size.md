@@ -2746,6 +2746,7 @@ from default-feature Skia `dist` builds with `panic = "abort"`.
 | Executable and revision | FDEs | `.eh_frame` bytes | `.eh_frame_hdr` bytes | FDE bytes attributed to Rust |
 |---|---:|---:|---:|---:|
 | HelloWorld, `main` at `3f44f0b02` | 44,017 | 2,005,728 | 352,148 | 1,347,248 |
+| ControlCatalog.Desktop, `main` at `3f44f0b02` | 143,146 | 6,729,776 | 1,145,180 | 6,056,396 |
 | ControlCatalog.Desktop, earlier `d5114f772` comparison | 143,137 | 6,729,344 | 1,145,108 | 6,055,964 |
 
 FerroUI.Base accounts for 760,520 of the Rust-attributed FDE bytes in
@@ -2767,6 +2768,45 @@ has 2,023 such pairs occupying up to 56,648 bytes. Including gaps of at most
 That larger estimate would require proving each gap is padding or retaining
 the original unwind behavior there. These are counts from the existing
 files and leave their unwind data intact.
+
+##### Coalescing unwind records
+
+`scripts/perf/compact_elf_unwind.py` is an opt-in post-link step for the
+Linux x86-64 ELF layout of these builds. It coalesces up to eight adjacent
+frames with the same personality-free CIE. At each function entry it restores
+the original initial rules. The linker fills short gaps between functions
+with trap instructions. When a group spans such a gap, its return address
+is explicitly undefined there. The compactor retains separate records for
+exception handlers and keeps their personality and LSDA addresses.
+
+The script preserves code addresses, checks the bytes of the other loaded
+sections and verifies the decoded unwind rules over every original code
+range. It keeps the original program headers, including GNU RELRO. A trial
+using GNU objcopy to move the unwind section lost the GNU RELRO header, which
+the program-header comparison caught.
+
+| Default-feature `dist` on `3f44f0b02` | Before, stripped bytes | After, stripped bytes | Frame records before and after |
+|---|---:|---:|---:|
+| HelloWorld | 21,866,376 | 21,280,648 | 44,017 → 14,234 |
+| ControlCatalog.Desktop | 85,912,864 | 84,004,128 | 143,146 → 46,650 |
+
+These are paired copies of the same linked executables. The savings are
+585,728 bytes (2.68%) and 1,908,736 bytes (2.22%). HelloWorld's 400 × 240
+screenshot matched the original. ControlCatalog completed the same 141-page
+tour. The C++ fixture captured the same 1,024 named calls and caught the same
+exception after running all 25 destructors in both binaries.
+
+```sh
+cargo rustc --locked --profile dist -p hello-world --bin hello-world -- -Cstrip=none
+python3 scripts/perf/compact_elf_unwind.py target/dist/hello-world target/dist/hello-world-unwind
+strip target/dist/hello-world-unwind
+python3 scripts/perf/test_compact_elf_unwind.py
+```
+
+Use the unstripped input so the compactor can check symbols within the unwind
+section. The result can be stripped as usual. The compactor uses GNU readelf
+for verification. The C++ fixture also uses G++ and the LLD bundled with
+Rust.
 
 ## 7. Memory, and Direct3D 12 versus the other backends
 
