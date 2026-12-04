@@ -23,6 +23,19 @@ pub fn access_text() -> El<ferroui_controls::primitives::AccessText> {
     El::new()
 }
 
+pub use ferroui_controls::AnnotatedScrollBar;
+
+impl ViewClass for ferroui_controls::AnnotatedScrollBar {
+    fn create() -> ferroui_base::Ref<Self> {
+        <ferroui_controls::AnnotatedScrollBar>::new()
+    }
+}
+
+/// Starts an element of [`AnnotatedScrollBar`](ferroui_controls::AnnotatedScrollBar).
+pub fn annotated_scroll_bar() -> El<ferroui_controls::AnnotatedScrollBar> {
+    El::new()
+}
+
 pub use ferroui_controls::shapes::Arc;
 
 impl ViewClass for ferroui_controls::shapes::Arc {
@@ -673,6 +686,19 @@ pub fn grid_view() -> El<ferroui_controls::GridView> {
     El::new()
 }
 
+pub use ferroui_controls::GridViewHeaderItem;
+
+impl ViewClass for ferroui_controls::GridViewHeaderItem {
+    fn create() -> ferroui_base::Ref<Self> {
+        <ferroui_controls::GridViewHeaderItem>::new()
+    }
+}
+
+/// Starts an element of [`GridViewHeaderItem`](ferroui_controls::GridViewHeaderItem).
+pub fn grid_view_header_item() -> El<ferroui_controls::GridViewHeaderItem> {
+    El::new()
+}
+
 pub use ferroui_controls::GridViewItem;
 
 impl ViewClass for ferroui_controls::GridViewItem {
@@ -956,6 +982,19 @@ impl ViewClass for ferroui_controls::ListView {
 
 /// Starts an element of [`ListView`](ferroui_controls::ListView).
 pub fn list_view() -> El<ferroui_controls::ListView> {
+    El::new()
+}
+
+pub use ferroui_controls::ListViewHeaderItem;
+
+impl ViewClass for ferroui_controls::ListViewHeaderItem {
+    fn create() -> ferroui_base::Ref<Self> {
+        <ferroui_controls::ListViewHeaderItem>::new()
+    }
+}
+
+/// Starts an element of [`ListViewHeaderItem`](ferroui_controls::ListViewHeaderItem).
+pub fn list_view_header_item() -> El<ferroui_controls::ListViewHeaderItem> {
     El::new()
 }
 
@@ -1596,6 +1635,32 @@ pub fn scroll_content_presenter() -> El<ferroui_controls::presenters::ScrollCont
     El::new()
 }
 
+pub use ferroui_controls::primitives::ScrollPresenter;
+
+impl ViewClass for ferroui_controls::primitives::ScrollPresenter {
+    fn create() -> ferroui_base::Ref<Self> {
+        <ferroui_controls::primitives::ScrollPresenter>::new()
+    }
+}
+
+/// Starts an element of [`ScrollPresenter`](ferroui_controls::primitives::ScrollPresenter).
+pub fn scroll_presenter() -> El<ferroui_controls::primitives::ScrollPresenter> {
+    El::new()
+}
+
+pub use ferroui_controls::ScrollView;
+
+impl ViewClass for ferroui_controls::ScrollView {
+    fn create() -> ferroui_base::Ref<Self> {
+        <ferroui_controls::ScrollView>::new()
+    }
+}
+
+/// Starts an element of [`ScrollView`](ferroui_controls::ScrollView).
+pub fn scroll_view() -> El<ferroui_controls::ScrollView> {
+    El::new()
+}
+
 pub use ferroui_controls::ScrollViewer;
 
 impl ViewClass for ferroui_controls::ScrollViewer {
@@ -1684,6 +1749,19 @@ impl ViewClass for ferroui_controls::SelectorBarItem {
 
 /// Starts an element of [`SelectorBarItem`](ferroui_controls::SelectorBarItem).
 pub fn selector_bar_item() -> El<ferroui_controls::SelectorBarItem> {
+    El::new()
+}
+
+pub use ferroui_controls::SemanticZoom;
+
+impl ViewClass for ferroui_controls::SemanticZoom {
+    fn create() -> ferroui_base::Ref<Self> {
+        <ferroui_controls::SemanticZoom>::new()
+    }
+}
+
+/// Starts an element of [`SemanticZoom`](ferroui_controls::SemanticZoom).
+pub fn semantic_zoom() -> El<ferroui_controls::SemanticZoom> {
     El::new()
 }
 
@@ -2478,6 +2556,30 @@ pub trait AnimatorKeyFrameProps: ElementBuilder {
 }
 impl<T: ObjectType + Upcast<ferroui_base::animation::AnimatorKeyFrame>> AnimatorKeyFrameProps for El<T> {}
 
+/// The properties and routed events of [`AnnotatedScrollBar`](ferroui_controls::AnnotatedScrollBar).
+pub trait AnnotatedScrollBarProps: ElementBuilder {
+    /// Sets [`AnnotatedScrollBar::labels_property`](ferroui_controls::AnnotatedScrollBar::labels_property).
+    fn labels<M>(self, value: impl IntoProp<Option<ferroui_base::collections::FerroList<ferroui_controls::AnnotatedScrollBarLabel>>, M>) -> Self {
+        self.prop(<ferroui_controls::AnnotatedScrollBar>::labels_property(), value)
+    }
+
+    /// Sets [`AnnotatedScrollBar::label_template_property`](ferroui_controls::AnnotatedScrollBar::label_template_property).
+    fn label_template<M>(self, value: impl IntoProp<Option<std::rc::Rc<dyn ferroui_controls::templates::IDataTemplate>>, M>) -> Self {
+        self.prop(<ferroui_controls::AnnotatedScrollBar>::label_template_property(), value)
+    }
+
+    /// Sets [`AnnotatedScrollBar::detail_label_template_property`](ferroui_controls::AnnotatedScrollBar::detail_label_template_property).
+    fn detail_label_template<M>(self, value: impl IntoProp<Option<std::rc::Rc<dyn ferroui_controls::templates::IDataTemplate>>, M>) -> Self {
+        self.prop(<ferroui_controls::AnnotatedScrollBar>::detail_label_template_property(), value)
+    }
+
+    /// Sets [`AnnotatedScrollBar::small_change_property`](ferroui_controls::AnnotatedScrollBar::small_change_property).
+    fn small_change<M>(self, value: impl IntoProp<f64, M>) -> Self {
+        self.prop(<ferroui_controls::AnnotatedScrollBar>::small_change_property(), value)
+    }
+}
+impl<T: ObjectType + Upcast<ferroui_controls::AnnotatedScrollBar>> AnnotatedScrollBarProps for El<T> {}
+
 /// The properties and routed events of [`Application`](ferroui_controls::Application).
 pub trait ApplicationProps: ElementBuilder {
     /// Sets [`Application::data_context_property`](ferroui_controls::Application::data_context_property).
@@ -3190,6 +3292,25 @@ pub trait CarouselPageProps: ElementBuilder {
     }
 }
 impl<T: ObjectType + Upcast<ferroui_controls::CarouselPage>> CarouselPageProps for El<T> {}
+
+/// The properties and routed events of [`CollectionViewSource`](ferroui_controls::CollectionViewSource).
+pub trait CollectionViewSourceProps: ElementBuilder {
+    /// Sets [`CollectionViewSource::source_property`](ferroui_controls::CollectionViewSource::source_property).
+    fn source<M>(self, value: impl IntoProp<Option<ferroui_controls::ItemsSource>, M>) -> Self {
+        self.prop(<ferroui_controls::CollectionViewSource>::source_property(), value)
+    }
+
+    /// Sets [`CollectionViewSource::is_source_grouped_property`](ferroui_controls::CollectionViewSource::is_source_grouped_property).
+    fn is_source_grouped<M>(self, value: impl IntoProp<bool, M>) -> Self {
+        self.prop(<ferroui_controls::CollectionViewSource>::is_source_grouped_property(), value)
+    }
+
+    /// Sets [`CollectionViewSource::items_path_property`](ferroui_controls::CollectionViewSource::items_path_property).
+    fn items_path<M>(self, value: impl IntoProp<String, M>) -> Self {
+        self.prop(<ferroui_controls::CollectionViewSource>::items_path_property(), value)
+    }
+}
+impl<T: ObjectType + Upcast<ferroui_controls::CollectionViewSource>> CollectionViewSourceProps for El<T> {}
 
 /// The properties and routed events of [`ColorAnimation`](ferroui_controls::animation::ColorAnimation).
 pub trait ColorAnimationProps: ElementBuilder {
@@ -4952,6 +5073,25 @@ pub trait GridSplitterProps: ElementBuilder {
 }
 impl<T: ObjectType + Upcast<ferroui_controls::GridSplitter>> GridSplitterProps for El<T> {}
 
+/// The properties and routed events of [`GroupStyle`](ferroui_controls::GroupStyle).
+pub trait GroupStyleProps: ElementBuilder {
+    /// Sets [`GroupStyle::header_template_property`](ferroui_controls::GroupStyle::header_template_property).
+    fn header_template<M>(self, value: impl IntoProp<Option<std::rc::Rc<dyn ferroui_controls::templates::IDataTemplate>>, M>) -> Self {
+        self.prop(<ferroui_controls::GroupStyle>::header_template_property(), value)
+    }
+
+    /// Sets [`GroupStyle::header_container_style_property`](ferroui_controls::GroupStyle::header_container_style_property).
+    fn header_container_style<M>(self, value: impl IntoProp<Option<ferroui_base::Ref<ferroui_base::styling::ControlTheme>>, M>) -> Self {
+        self.prop(<ferroui_controls::GroupStyle>::header_container_style_property(), value)
+    }
+
+    /// Sets [`GroupStyle::hides_if_empty_property`](ferroui_controls::GroupStyle::hides_if_empty_property).
+    fn hides_if_empty<M>(self, value: impl IntoProp<bool, M>) -> Self {
+        self.prop(<ferroui_controls::GroupStyle>::hides_if_empty_property(), value)
+    }
+}
+impl<T: ObjectType + Upcast<ferroui_controls::GroupStyle>> GroupStyleProps for El<T> {}
+
 /// The properties and routed events of [`HeaderedContentControl`](ferroui_controls::primitives::HeaderedContentControl).
 pub trait HeaderedContentControlProps: ElementBuilder {
     /// Sets [`HeaderedContentControl::header_property`](ferroui_controls::primitives::HeaderedContentControl::header_property).
@@ -5545,6 +5685,18 @@ pub trait ItemsWrapGridProps: ElementBuilder {
     /// Sets [`ItemsWrapGrid::maximum_rows_or_columns_property`](ferroui_controls::ItemsWrapGrid::maximum_rows_or_columns_property).
     fn maximum_rows_or_columns<M>(self, value: impl IntoProp<i32, M>) -> Self {
         self.prop(<ferroui_controls::ItemsWrapGrid>::maximum_rows_or_columns_property(), value)
+    }
+
+    /// Sets [`ItemsWrapGrid::group_padding_property`](ferroui_controls::ItemsWrapGrid::group_padding_property).
+    ///
+    /// Takes `8.0`, `(8.0, 4.0)` or `(left, top, right, bottom)`.
+    fn group_padding<M>(self, value: impl IntoProp<ferroui_base::Thickness, M>) -> Self {
+        self.prop(<ferroui_controls::ItemsWrapGrid>::group_padding_property(), value)
+    }
+
+    /// Sets [`ItemsWrapGrid::group_header_placement_property`](ferroui_controls::ItemsWrapGrid::group_header_placement_property).
+    fn group_header_placement<M>(self, value: impl IntoProp<ferroui_controls::GroupHeaderPlacement, M>) -> Self {
+        self.prop(<ferroui_controls::ItemsWrapGrid>::group_header_placement_property(), value)
     }
 }
 impl<T: ObjectType + Upcast<ferroui_controls::ItemsWrapGrid>> ItemsWrapGridProps for El<T> {}
@@ -8618,6 +8770,211 @@ pub trait ScrollGestureRecognizerProps: ElementBuilder {
 }
 impl<T: ObjectType + Upcast<ferroui_base::input::gesture_recognizers::ScrollGestureRecognizer>> ScrollGestureRecognizerProps for El<T> {}
 
+/// The properties and routed events of [`ScrollPresenter`](ferroui_controls::primitives::ScrollPresenter).
+pub trait ScrollPresenterProps: ElementBuilder {
+    /// Sets [`ScrollPresenter::content_property`](ferroui_controls::primitives::ScrollPresenter::content_property).
+    fn content<M>(self, value: impl IntoProp<Option<ferroui_base::Ref<ferroui_controls::Control>>, M>) -> Self {
+        self.prop(<ferroui_controls::primitives::ScrollPresenter>::content_property(), value)
+    }
+
+    /// Sets [`ScrollPresenter::background_property`](ferroui_controls::primitives::ScrollPresenter::background_property).
+    ///
+    /// Takes a color (`rgb(0x1E293B)`, `Colors::RED`), a gradient (`linear_gradient(..)`), or color text.
+    fn background<M>(self, value: impl IntoProp<Option<std::rc::Rc<dyn ferroui_base::media::IBrush>>, M>) -> Self {
+        self.prop(<ferroui_controls::primitives::ScrollPresenter>::background_property(), value)
+    }
+
+    /// Sets [`ScrollPresenter::content_orientation_property`](ferroui_controls::primitives::ScrollPresenter::content_orientation_property).
+    fn content_orientation<M>(self, value: impl IntoProp<ferroui_controls::ScrollingContentOrientation, M>) -> Self {
+        self.prop(<ferroui_controls::primitives::ScrollPresenter>::content_orientation_property(), value)
+    }
+
+    /// Sets [`ScrollPresenter::horizontal_scroll_chain_mode_property`](ferroui_controls::primitives::ScrollPresenter::horizontal_scroll_chain_mode_property).
+    fn horizontal_scroll_chain_mode<M>(self, value: impl IntoProp<ferroui_controls::ScrollingChainMode, M>) -> Self {
+        self.prop(<ferroui_controls::primitives::ScrollPresenter>::horizontal_scroll_chain_mode_property(), value)
+    }
+
+    /// Sets [`ScrollPresenter::vertical_scroll_chain_mode_property`](ferroui_controls::primitives::ScrollPresenter::vertical_scroll_chain_mode_property).
+    fn vertical_scroll_chain_mode<M>(self, value: impl IntoProp<ferroui_controls::ScrollingChainMode, M>) -> Self {
+        self.prop(<ferroui_controls::primitives::ScrollPresenter>::vertical_scroll_chain_mode_property(), value)
+    }
+
+    /// Sets [`ScrollPresenter::horizontal_scroll_rail_mode_property`](ferroui_controls::primitives::ScrollPresenter::horizontal_scroll_rail_mode_property).
+    fn horizontal_scroll_rail_mode<M>(self, value: impl IntoProp<ferroui_controls::ScrollingRailMode, M>) -> Self {
+        self.prop(<ferroui_controls::primitives::ScrollPresenter>::horizontal_scroll_rail_mode_property(), value)
+    }
+
+    /// Sets [`ScrollPresenter::vertical_scroll_rail_mode_property`](ferroui_controls::primitives::ScrollPresenter::vertical_scroll_rail_mode_property).
+    fn vertical_scroll_rail_mode<M>(self, value: impl IntoProp<ferroui_controls::ScrollingRailMode, M>) -> Self {
+        self.prop(<ferroui_controls::primitives::ScrollPresenter>::vertical_scroll_rail_mode_property(), value)
+    }
+
+    /// Sets [`ScrollPresenter::horizontal_scroll_mode_property`](ferroui_controls::primitives::ScrollPresenter::horizontal_scroll_mode_property).
+    fn horizontal_scroll_mode<M>(self, value: impl IntoProp<ferroui_controls::ScrollingScrollMode, M>) -> Self {
+        self.prop(<ferroui_controls::primitives::ScrollPresenter>::horizontal_scroll_mode_property(), value)
+    }
+
+    /// Sets [`ScrollPresenter::vertical_scroll_mode_property`](ferroui_controls::primitives::ScrollPresenter::vertical_scroll_mode_property).
+    fn vertical_scroll_mode<M>(self, value: impl IntoProp<ferroui_controls::ScrollingScrollMode, M>) -> Self {
+        self.prop(<ferroui_controls::primitives::ScrollPresenter>::vertical_scroll_mode_property(), value)
+    }
+
+    /// Sets [`ScrollPresenter::computed_horizontal_scroll_mode_property`](ferroui_controls::primitives::ScrollPresenter::computed_horizontal_scroll_mode_property).
+    fn computed_horizontal_scroll_mode<M>(self, value: impl IntoProp<ferroui_controls::ScrollingScrollMode, M>) -> Self {
+        self.prop(<ferroui_controls::primitives::ScrollPresenter>::computed_horizontal_scroll_mode_property(), value)
+    }
+
+    /// Sets [`ScrollPresenter::computed_vertical_scroll_mode_property`](ferroui_controls::primitives::ScrollPresenter::computed_vertical_scroll_mode_property).
+    fn computed_vertical_scroll_mode<M>(self, value: impl IntoProp<ferroui_controls::ScrollingScrollMode, M>) -> Self {
+        self.prop(<ferroui_controls::primitives::ScrollPresenter>::computed_vertical_scroll_mode_property(), value)
+    }
+
+    /// Sets [`ScrollPresenter::zoom_chain_mode_property`](ferroui_controls::primitives::ScrollPresenter::zoom_chain_mode_property).
+    fn zoom_chain_mode<M>(self, value: impl IntoProp<ferroui_controls::ScrollingChainMode, M>) -> Self {
+        self.prop(<ferroui_controls::primitives::ScrollPresenter>::zoom_chain_mode_property(), value)
+    }
+
+    /// Sets [`ScrollPresenter::zoom_mode_property`](ferroui_controls::primitives::ScrollPresenter::zoom_mode_property).
+    fn zoom_mode<M>(self, value: impl IntoProp<ferroui_controls::ScrollingZoomMode, M>) -> Self {
+        self.prop(<ferroui_controls::primitives::ScrollPresenter>::zoom_mode_property(), value)
+    }
+
+    /// Sets [`ScrollPresenter::ignored_input_kinds_property`](ferroui_controls::primitives::ScrollPresenter::ignored_input_kinds_property).
+    fn ignored_input_kinds<M>(self, value: impl IntoProp<ferroui_controls::ScrollingInputKinds, M>) -> Self {
+        self.prop(<ferroui_controls::primitives::ScrollPresenter>::ignored_input_kinds_property(), value)
+    }
+
+    /// Sets [`ScrollPresenter::min_zoom_factor_property`](ferroui_controls::primitives::ScrollPresenter::min_zoom_factor_property).
+    fn min_zoom_factor<M>(self, value: impl IntoProp<f64, M>) -> Self {
+        self.prop(<ferroui_controls::primitives::ScrollPresenter>::min_zoom_factor_property(), value)
+    }
+
+    /// Sets [`ScrollPresenter::max_zoom_factor_property`](ferroui_controls::primitives::ScrollPresenter::max_zoom_factor_property).
+    fn max_zoom_factor<M>(self, value: impl IntoProp<f64, M>) -> Self {
+        self.prop(<ferroui_controls::primitives::ScrollPresenter>::max_zoom_factor_property(), value)
+    }
+
+    /// Sets [`ScrollPresenter::horizontal_anchor_ratio_property`](ferroui_controls::primitives::ScrollPresenter::horizontal_anchor_ratio_property).
+    fn horizontal_anchor_ratio<M>(self, value: impl IntoProp<f64, M>) -> Self {
+        self.prop(<ferroui_controls::primitives::ScrollPresenter>::horizontal_anchor_ratio_property(), value)
+    }
+
+    /// Sets [`ScrollPresenter::vertical_anchor_ratio_property`](ferroui_controls::primitives::ScrollPresenter::vertical_anchor_ratio_property).
+    fn vertical_anchor_ratio<M>(self, value: impl IntoProp<f64, M>) -> Self {
+        self.prop(<ferroui_controls::primitives::ScrollPresenter>::vertical_anchor_ratio_property(), value)
+    }
+}
+impl<T: ObjectType + Upcast<ferroui_controls::primitives::ScrollPresenter>> ScrollPresenterProps for El<T> {}
+
+/// The properties and routed events of [`ScrollView`](ferroui_controls::ScrollView).
+pub trait ScrollViewProps: ElementBuilder {
+    /// Sets [`ScrollView::content_property`](ferroui_controls::ScrollView::content_property).
+    fn content<M>(self, value: impl IntoProp<Option<ferroui_base::Ref<ferroui_controls::Control>>, M>) -> Self {
+        self.prop(<ferroui_controls::ScrollView>::content_property(), value)
+    }
+
+    /// Sets [`ScrollView::horizontal_scroll_bar_visibility_property`](ferroui_controls::ScrollView::horizontal_scroll_bar_visibility_property).
+    fn horizontal_scroll_bar_visibility<M>(self, value: impl IntoProp<ferroui_controls::ScrollingScrollBarVisibility, M>) -> Self {
+        self.prop(<ferroui_controls::ScrollView>::horizontal_scroll_bar_visibility_property(), value)
+    }
+
+    /// Sets [`ScrollView::vertical_scroll_bar_visibility_property`](ferroui_controls::ScrollView::vertical_scroll_bar_visibility_property).
+    fn vertical_scroll_bar_visibility<M>(self, value: impl IntoProp<ferroui_controls::ScrollingScrollBarVisibility, M>) -> Self {
+        self.prop(<ferroui_controls::ScrollView>::vertical_scroll_bar_visibility_property(), value)
+    }
+
+    /// Sets [`ScrollView::computed_horizontal_scroll_bar_visibility_property`](ferroui_controls::ScrollView::computed_horizontal_scroll_bar_visibility_property).
+    fn computed_horizontal_scroll_bar_visibility<M>(self, value: impl IntoProp<bool, M>) -> Self {
+        self.prop(<ferroui_controls::ScrollView>::computed_horizontal_scroll_bar_visibility_property(), value)
+    }
+
+    /// Sets [`ScrollView::computed_vertical_scroll_bar_visibility_property`](ferroui_controls::ScrollView::computed_vertical_scroll_bar_visibility_property).
+    fn computed_vertical_scroll_bar_visibility<M>(self, value: impl IntoProp<bool, M>) -> Self {
+        self.prop(<ferroui_controls::ScrollView>::computed_vertical_scroll_bar_visibility_property(), value)
+    }
+
+    /// Sets [`ScrollView::computed_horizontal_scroll_mode_property`](ferroui_controls::ScrollView::computed_horizontal_scroll_mode_property).
+    fn computed_horizontal_scroll_mode<M>(self, value: impl IntoProp<ferroui_controls::ScrollingScrollMode, M>) -> Self {
+        self.prop(<ferroui_controls::ScrollView>::computed_horizontal_scroll_mode_property(), value)
+    }
+
+    /// Sets [`ScrollView::computed_vertical_scroll_mode_property`](ferroui_controls::ScrollView::computed_vertical_scroll_mode_property).
+    fn computed_vertical_scroll_mode<M>(self, value: impl IntoProp<ferroui_controls::ScrollingScrollMode, M>) -> Self {
+        self.prop(<ferroui_controls::ScrollView>::computed_vertical_scroll_mode_property(), value)
+    }
+
+    /// Sets [`ScrollView::content_orientation_property`](ferroui_controls::ScrollView::content_orientation_property).
+    fn content_orientation<M>(self, value: impl IntoProp<ferroui_controls::ScrollingContentOrientation, M>) -> Self {
+        self.prop(<ferroui_controls::ScrollView>::content_orientation_property(), value)
+    }
+
+    /// Sets [`ScrollView::horizontal_scroll_chain_mode_property`](ferroui_controls::ScrollView::horizontal_scroll_chain_mode_property).
+    fn horizontal_scroll_chain_mode<M>(self, value: impl IntoProp<ferroui_controls::ScrollingChainMode, M>) -> Self {
+        self.prop(<ferroui_controls::ScrollView>::horizontal_scroll_chain_mode_property(), value)
+    }
+
+    /// Sets [`ScrollView::vertical_scroll_chain_mode_property`](ferroui_controls::ScrollView::vertical_scroll_chain_mode_property).
+    fn vertical_scroll_chain_mode<M>(self, value: impl IntoProp<ferroui_controls::ScrollingChainMode, M>) -> Self {
+        self.prop(<ferroui_controls::ScrollView>::vertical_scroll_chain_mode_property(), value)
+    }
+
+    /// Sets [`ScrollView::horizontal_scroll_rail_mode_property`](ferroui_controls::ScrollView::horizontal_scroll_rail_mode_property).
+    fn horizontal_scroll_rail_mode<M>(self, value: impl IntoProp<ferroui_controls::ScrollingRailMode, M>) -> Self {
+        self.prop(<ferroui_controls::ScrollView>::horizontal_scroll_rail_mode_property(), value)
+    }
+
+    /// Sets [`ScrollView::vertical_scroll_rail_mode_property`](ferroui_controls::ScrollView::vertical_scroll_rail_mode_property).
+    fn vertical_scroll_rail_mode<M>(self, value: impl IntoProp<ferroui_controls::ScrollingRailMode, M>) -> Self {
+        self.prop(<ferroui_controls::ScrollView>::vertical_scroll_rail_mode_property(), value)
+    }
+
+    /// Sets [`ScrollView::horizontal_scroll_mode_property`](ferroui_controls::ScrollView::horizontal_scroll_mode_property).
+    fn horizontal_scroll_mode<M>(self, value: impl IntoProp<ferroui_controls::ScrollingScrollMode, M>) -> Self {
+        self.prop(<ferroui_controls::ScrollView>::horizontal_scroll_mode_property(), value)
+    }
+
+    /// Sets [`ScrollView::vertical_scroll_mode_property`](ferroui_controls::ScrollView::vertical_scroll_mode_property).
+    fn vertical_scroll_mode<M>(self, value: impl IntoProp<ferroui_controls::ScrollingScrollMode, M>) -> Self {
+        self.prop(<ferroui_controls::ScrollView>::vertical_scroll_mode_property(), value)
+    }
+
+    /// Sets [`ScrollView::zoom_chain_mode_property`](ferroui_controls::ScrollView::zoom_chain_mode_property).
+    fn zoom_chain_mode<M>(self, value: impl IntoProp<ferroui_controls::ScrollingChainMode, M>) -> Self {
+        self.prop(<ferroui_controls::ScrollView>::zoom_chain_mode_property(), value)
+    }
+
+    /// Sets [`ScrollView::zoom_mode_property`](ferroui_controls::ScrollView::zoom_mode_property).
+    fn zoom_mode<M>(self, value: impl IntoProp<ferroui_controls::ScrollingZoomMode, M>) -> Self {
+        self.prop(<ferroui_controls::ScrollView>::zoom_mode_property(), value)
+    }
+
+    /// Sets [`ScrollView::ignored_input_kinds_property`](ferroui_controls::ScrollView::ignored_input_kinds_property).
+    fn ignored_input_kinds<M>(self, value: impl IntoProp<ferroui_controls::ScrollingInputKinds, M>) -> Self {
+        self.prop(<ferroui_controls::ScrollView>::ignored_input_kinds_property(), value)
+    }
+
+    /// Sets [`ScrollView::min_zoom_factor_property`](ferroui_controls::ScrollView::min_zoom_factor_property).
+    fn min_zoom_factor<M>(self, value: impl IntoProp<f64, M>) -> Self {
+        self.prop(<ferroui_controls::ScrollView>::min_zoom_factor_property(), value)
+    }
+
+    /// Sets [`ScrollView::max_zoom_factor_property`](ferroui_controls::ScrollView::max_zoom_factor_property).
+    fn max_zoom_factor<M>(self, value: impl IntoProp<f64, M>) -> Self {
+        self.prop(<ferroui_controls::ScrollView>::max_zoom_factor_property(), value)
+    }
+
+    /// Sets [`ScrollView::horizontal_anchor_ratio_property`](ferroui_controls::ScrollView::horizontal_anchor_ratio_property).
+    fn horizontal_anchor_ratio<M>(self, value: impl IntoProp<f64, M>) -> Self {
+        self.prop(<ferroui_controls::ScrollView>::horizontal_anchor_ratio_property(), value)
+    }
+
+    /// Sets [`ScrollView::vertical_anchor_ratio_property`](ferroui_controls::ScrollView::vertical_anchor_ratio_property).
+    fn vertical_anchor_ratio<M>(self, value: impl IntoProp<f64, M>) -> Self {
+        self.prop(<ferroui_controls::ScrollView>::vertical_anchor_ratio_property(), value)
+    }
+}
+impl<T: ObjectType + Upcast<ferroui_controls::ScrollView>> ScrollViewProps for El<T> {}
+
 /// The properties and routed events of [`ScrollViewer`](ferroui_controls::ScrollViewer).
 pub trait ScrollViewerProps: ElementBuilder {
     /// Sets [`ScrollViewer::bring_into_view_on_focus_change_property`](ferroui_controls::ScrollViewer::bring_into_view_on_focus_change_property).
@@ -8850,6 +9207,35 @@ pub trait SelectorBarItemProps: ElementBuilder {
     }
 }
 impl<T: ObjectType + Upcast<ferroui_controls::SelectorBarItem>> SelectorBarItemProps for El<T> {}
+
+/// The properties and routed events of [`SemanticZoom`](ferroui_controls::SemanticZoom).
+pub trait SemanticZoomProps: ElementBuilder {
+    /// Sets [`SemanticZoom::zoomed_in_view_property`](ferroui_controls::SemanticZoom::zoomed_in_view_property).
+    fn zoomed_in_view<M>(self, value: impl IntoProp<Option<ferroui_base::Ref<ferroui_controls::Control>>, M>) -> Self {
+        self.prop(<ferroui_controls::SemanticZoom>::zoomed_in_view_property(), value)
+    }
+
+    /// Sets [`SemanticZoom::zoomed_out_view_property`](ferroui_controls::SemanticZoom::zoomed_out_view_property).
+    fn zoomed_out_view<M>(self, value: impl IntoProp<Option<ferroui_base::Ref<ferroui_controls::Control>>, M>) -> Self {
+        self.prop(<ferroui_controls::SemanticZoom>::zoomed_out_view_property(), value)
+    }
+
+    /// Sets [`SemanticZoom::is_zoomed_in_view_active_property`](ferroui_controls::SemanticZoom::is_zoomed_in_view_active_property).
+    fn is_zoomed_in_view_active<M>(self, value: impl IntoProp<bool, M>) -> Self {
+        self.prop(<ferroui_controls::SemanticZoom>::is_zoomed_in_view_active_property(), value)
+    }
+
+    /// Sets [`SemanticZoom::can_change_views_property`](ferroui_controls::SemanticZoom::can_change_views_property).
+    fn can_change_views<M>(self, value: impl IntoProp<bool, M>) -> Self {
+        self.prop(<ferroui_controls::SemanticZoom>::can_change_views_property(), value)
+    }
+
+    /// Sets [`SemanticZoom::is_zoom_out_button_enabled_property`](ferroui_controls::SemanticZoom::is_zoom_out_button_enabled_property).
+    fn is_zoom_out_button_enabled<M>(self, value: impl IntoProp<bool, M>) -> Self {
+        self.prop(<ferroui_controls::SemanticZoom>::is_zoom_out_button_enabled_property(), value)
+    }
+}
+impl<T: ObjectType + Upcast<ferroui_controls::SemanticZoom>> SemanticZoomProps for El<T> {}
 
 /// The properties and routed events of [`Shape`](ferroui_controls::shapes::Shape).
 pub trait ShapeProps: ElementBuilder {
