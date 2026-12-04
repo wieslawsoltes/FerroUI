@@ -38,9 +38,34 @@ fn flatten(path: &BezPath, transform: Affine) -> Option<BezPath> {
     }
 
     let _perf = crate::perf::scope(crate::perf::Phase::Flatten, path.elements().len() as u64);
-    let mut flattened = BezPath::new();
+    let mut flattened = BezPath::with_capacity(path.elements().len().saturating_mul(4));
     kurbo::flatten(path.iter().map(|element| transform * element), CURVE_TOLERANCE, |element| flattened.push(element));
     Some(flattened)
+}
+
+ferroui_base::ferro_thread_local! {
+    static SCRATCH_FLATTEN: RefCell<BezPath> = RefCell::new(BezPath::with_capacity(128));
+}
+
+/// Flattens `path` into a reusable thread-local scratch buffer when it contains curves, avoiding
+/// per-draw `BezPath` heap allocations across CPU, Hybrid, and GPU sinks.
+pub(super) fn with_prepared<R>(path: &BezPath, transform: Affine, f: impl FnOnce(&BezPath, Affine) -> R) -> R {
+    if !path.elements().iter().any(|element| matches!(element, PathEl::QuadTo(..) | PathEl::CurveTo(..))) {
+        return f(path, transform);
+    }
+
+    let _perf = crate::perf::scope(crate::perf::Phase::Flatten, path.elements().len() as u64);
+    SCRATCH_FLATTEN.with(|scratch| {
+        if let Ok(mut buf) = scratch.try_borrow_mut() {
+            buf.truncate(0);
+            kurbo::flatten(path.iter().map(|element| transform * element), CURVE_TOLERANCE, |element| buf.push(element));
+            f(&buf, Affine::IDENTITY)
+        } else {
+            let mut flattened = BezPath::with_capacity(path.elements().len().saturating_mul(4));
+            kurbo::flatten(path.iter().map(|element| transform * element), CURVE_TOLERANCE, |element| flattened.push(element));
+            f(&flattened, Affine::IDENTITY)
+        }
+    })
 }
 
 /// The outline of a stroke in the space of its path, to the tolerance of
@@ -136,6 +161,28 @@ enum FirstClip {
     Rect { rect: kurbo::Rect, transform: Affine, anti_alias: bool },
 }
 
+#[cfg(test)]
+ferroui_base::ferro_thread_local! {
+    /// The scenes of the CPU renderer this thread made: what the tests of the GPU modes count to
+    /// show that a route stayed on the device.
+    static CPU_SCENES_MADE: std::cell::Cell<usize> = const { std::cell::Cell::new(0) };
+}
+
+/// What the closed form of a blurred rounded rectangle of every renderer is given for a Gaussian
+/// of `std_deviation`. The renderers evaluate `erf(distance / std_dev)` where the blur of an edge
+/// by a Gaussian of deviation s is `erf(distance / (s √2))`: what they call the standard deviation
+/// is √2 times the Gaussian's (measured against the blur filter of the CPU renderer: with the
+/// factor the two agree to 5 of 255 on a rectangle, without it they are 21 apart).
+pub(crate) fn closed_form_std_dev(std_deviation: f64) -> f64 {
+    std_deviation * std::f64::consts::SQRT_2
+}
+
+/// The scenes of the CPU renderer this thread has made so far.
+#[cfg(test)]
+pub(crate) fn cpu_scenes_made() -> usize {
+    CPU_SCENES_MADE.with(std::cell::Cell::get)
+}
+
 impl VelloCpuSceneSink {
     /// Creates the scene of a target of the given size: a large one is
     /// rendered by the thread pool of the renderer ([`render_threads`]),
@@ -152,6 +199,8 @@ impl VelloCpuSceneSink {
     }
 
     fn with_threads(width: u16, height: u16, threads: u16) -> Self {
+        #[cfg(test)]
+        CPU_SCENES_MADE.with(|made| made.set(made.get() + 1));
         let (context, resources) = RendererPool::take(width, height, threads);
 
         Self {
@@ -751,12 +800,7 @@ impl IVelloSceneSink for VelloCpuSceneSink {
         self.context.set_paint_transform(Affine::IDENTITY);
         self.context.set_transform(transform);
         self.context.set_fill_rule(Fill::NonZero);
-        // The renderer evaluates `erf(distance / std_dev)` where the blur of
-        // an edge by a Gaussian of deviation s is `erf(distance / (s √2))`:
-        // what it calls the standard deviation is √2 times the Gaussian's
-        // (measured against its own blur filter: with the factor the two
-        // agree to 5 of 255 on a rectangle, without it they are 21 apart).
-        let std_dev = std_deviation * std::f64::consts::SQRT_2;
+        let std_dev = closed_form_std_dev(std_deviation);
         self.context.fill_blurred_rounded_rect(&rect, radius as f32, std_dev as f32, invert);
     }
 }
