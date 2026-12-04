@@ -2560,6 +2560,12 @@ impl ProGpuDrawingContext {
             self.has_effects = true;
         }
         let mut target = bounds.map(|bounds| transform_bounds(bounds, &self.current.transform));
+        if let Some(current) = self.current.clip_rect {
+            target = Some(match target {
+                Some(b) => intersect(b, current),
+                None => current,
+            });
+        }
         let mut mask_resource_index = NO_INDEX;
         if let Some(rects) = self.clip_region.clone() {
             let probe = target.unwrap_or_else(|| Rect::new(0.0, 0.0, self.viewport.width as f64, self.viewport.height as f64));
