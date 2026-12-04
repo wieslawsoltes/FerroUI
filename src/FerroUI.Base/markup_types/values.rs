@@ -715,7 +715,7 @@ pub(super) fn register_value_types() {
 }
 
 /// Registers every type of this file that registers when it is first used: what the
-/// tables of types (`type-tables`) register at start-up.
+/// tables of types (`full-reflection`) register at start-up.
 pub(super) fn register_value_type_table() {
     ValueTypes::register_used::<Point>();
     ValueTypes::register_used::<Vector>();

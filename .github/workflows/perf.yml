@@ -79,18 +79,21 @@ jobs:
       - name: Check out the report script
         uses: actions/checkout@v4
         with:
+          submodules: true
           path: tools
           sparse-checkout: scripts/perf-report.py
           sparse-checkout-cone-mode: false
       - name: Check out the ref
         uses: actions/checkout@v4
         with:
+          submodules: true
           ref: ${{ inputs.ref }}
           path: measured
       - name: Check out the baseline
         if: inputs.baseline != ''
         uses: actions/checkout@v4
         with:
+          submodules: true
           ref: ${{ inputs.baseline }}
           path: baseline
       - uses: dtolnay/rust-toolchain@stable
@@ -195,6 +198,7 @@ jobs:
         if: matrix.tree == 'measured' || inputs.baseline != ''
         uses: actions/checkout@v4
         with:
+          submodules: true
           ref: ${{ matrix.tree == 'measured' && inputs.ref || inputs.baseline }}
           path: tree
       - uses: dtolnay/rust-toolchain@stable
@@ -389,6 +393,7 @@ jobs:
           } | tee -a "$GITHUB_STEP_SUMMARY"
 
   # The HelloWorld samples (docs/binary-size.md, section 3.6), hello_window, the declarative TodoMVC,
+  # the declarative gallery with the colour picker and the TreeDataGrid (view-gallery, #1549),
   # the WinUI theme gallery and the catalog on macOS, each built by itself as an application is, with
   # the release and the dist profile: the size of the executable as cargo writes it, stripped, and
   # its machine code (`__TEXT,__text`), and for the release profile the breakdown by crate of the
@@ -414,6 +419,7 @@ jobs:
         if: env.MEASURE == 'true'
         uses: actions/checkout@v4
         with:
+          submodules: true
           ref: ${{ env.SIDE_REF }}
       - uses: dtolnay/rust-toolchain@stable
         if: env.MEASURE == 'true'
@@ -437,7 +443,7 @@ jobs:
             echo '```'
           } | tee -a "$GITHUB_STEP_SUMMARY"
           mkdir -p measured
-          for app in hello_window hello-world hello-world-component-host hello-world-builders hello-world-macros hello-world-hooks todo-mvc winui-theme-gallery winui-gallery control-catalog-desktop; do
+          for app in hello_window hello-world hello-world-component-host hello-world-builders hello-world-macros hello-world-hooks todo-mvc view-gallery winui-theme-gallery winui-gallery control-catalog-desktop; do
             case "$app" in
               winui-gallery) cargo build --locked --profile "$PROFILE" -p winui-gallery $gallery_features --bin winui-gallery; file="target/$PROFILE/winui-gallery" ;;
               hello_window) cargo build --locked --profile "$PROFILE" -p ferroui-desktop $features --example hello_window; file="target/$PROFILE/examples/hello_window" ;;
@@ -575,7 +581,7 @@ jobs:
       - name: Breakdown by crate
         if: env.MEASURE == 'true' && matrix.profile == 'release'
         run: |
-          for app in hello_window hello-world hello-world-builders todo-mvc control-catalog-desktop; do
+          for app in hello_window hello-world hello-world-builders todo-mvc view-gallery control-catalog-desktop; do
             {
               echo "### $app, release, by crate"
               echo
@@ -593,6 +599,7 @@ jobs:
             measured/hello-world
             measured/hello-world-builders
             measured/todo-mvc
+            measured/view-gallery
           retention-days: 7
           if-no-files-found: ignore
 
@@ -651,6 +658,7 @@ jobs:
         if: matrix.tree == 'measured' || inputs.baseline != ''
         uses: actions/checkout@v4
         with:
+          submodules: true
           ref: ${{ matrix.tree == 'measured' && inputs.ref || inputs.baseline }}
           path: tree
       - uses: dtolnay/rust-toolchain@stable
@@ -718,6 +726,7 @@ jobs:
         if: env.MEASURE == 'true'
         uses: actions/checkout@v4
         with:
+          submodules: true
           ref: ${{ env.SIDE_REF }}
       - name: Check out the report of the export trie
         if: env.MEASURE == 'true'
@@ -769,6 +778,7 @@ jobs:
       - name: Check out the ref
         uses: actions/checkout@v4
         with:
+          submodules: true
           ref: ${{ inputs.ref }}
           path: tree
       - uses: dtolnay/rust-toolchain@stable
@@ -823,6 +833,7 @@ jobs:
       - name: Check out the ref
         uses: actions/checkout@v4
         with:
+          submodules: true
           ref: ${{ inputs.ref }}
       - name: Check out the link report
         uses: actions/checkout@v4
@@ -863,6 +874,7 @@ jobs:
       - name: Check out the ref
         uses: actions/checkout@v4
         with:
+          submodules: true
           ref: ${{ inputs.ref }}
       - uses: ./.github/actions/browser-toolchain
         with:
@@ -932,6 +944,7 @@ jobs:
       - name: Check out the ref
         uses: actions/checkout@v4
         with:
+          submodules: true
           ref: ${{ inputs.ref }}
           path: tree
       - uses: dtolnay/rust-toolchain@stable
@@ -1023,6 +1036,7 @@ jobs:
       - name: Check out the ref
         uses: actions/checkout@v4
         with:
+          submodules: true
           ref: ${{ inputs.ref }}
           path: tree
       - uses: dtolnay/rust-toolchain@stable
@@ -1080,6 +1094,7 @@ jobs:
       - name: Check out the ref
         uses: actions/checkout@v4
         with:
+          submodules: true
           ref: ${{ inputs.ref }}
           path: tree
       - uses: dtolnay/rust-toolchain@stable
@@ -1120,6 +1135,7 @@ jobs:
       - name: Check out the ref
         uses: actions/checkout@v4
         with:
+          submodules: true
           ref: ${{ inputs.ref }}
       - name: Check out the report
         uses: actions/checkout@v4

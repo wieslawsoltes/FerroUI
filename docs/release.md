@@ -1,6 +1,6 @@
 # Releasing FerroUI
 
-How the crates of the workspace are published to crates.io: which crates, in which order, at which version, what each package holds, how the release workflow runs and what has to be true before it is run. Four previews (`0.1.0-preview.1` to `0.1.0-preview.4`), the first release that is not a preview, `0.1.0` (tag `v0.1.0`, 38 crates), `0.2.0` (tag `v0.2.0`, 40 crates: the two crates of the TreeDataGrid joined), the preview `0.3.0-preview.1` (tag `v0.3.0-preview.1`, 48 crates: the eight crates of the reactive foundation joined) `0.3.0` (tag `v0.3.0`, the same 48 crates) the preview `0.4.0-preview.1` (tag `v0.4.0-preview.1`, 50 crates: the two crates of the declarative API joined), `0.4.0` (tag `v0.4.0`, 87 crates) and `0.5.0` (tag `v0.5.0`, 125 crates: the Designer Studio crates, the portable media crates, the 3D crates and the two native renderers joined) are published; the workspace carries the next version. Section 12 records the decisions the owner made before the first release.
+How the crates of the workspace are published to crates.io: which crates, in which order, at which version, what each package holds, how the release workflow runs and what has to be true before it is run. Four previews (`0.1.0-preview.1` to `0.1.0-preview.4`), the first release that is not a preview, `0.1.0` (tag `v0.1.0`, 38 crates), `0.2.0` (tag `v0.2.0`, 40 crates: the two crates of the TreeDataGrid joined), the preview `0.3.0-preview.1` (tag `v0.3.0-preview.1`, 48 crates: the eight crates of the reactive foundation joined) `0.3.0` (tag `v0.3.0`, the same 48 crates) the preview `0.4.0-preview.1` (tag `v0.4.0-preview.1`, 50 crates: the two crates of the declarative API joined), `0.4.0` (tag `v0.4.0`, 87 crates) and `0.5.0` (tag `v0.5.0`, 125 crates: the Designer Studio crates, the portable media crates, the 3D crates and the two native renderers joined) and `0.6.0` (tag `v0.6.0`, 138 crates: the crates of the WinUI controls `FlipView`, `ItemsView`, `PasswordBox`, `SplitMenuFlyoutItem` and `TeachingTip` and of the icons, the two web font crates, `ferroui-ident-macros` and the four crates of the code editor joined) are published; the workspace carries the next version. Section 12 records the decisions the owner made before the first release.
 
 Publishing cannot be taken back. A version of a crate can be yanked (Cargo then no longer selects it for new builds) but never removed or replaced, and the name of a crate belongs to the account that published it first. Everything below is arranged so that a release is rehearsed completely before anything is uploaded.
 
@@ -202,7 +202,7 @@ Why pre-release identifiers and not `0.1.0`, `0.1.1`, ...: Cargo treats `0.1.x` 
 
 **The crates of the workspace are pinned to one another exactly.** A requirement that names a pre-release without `=` (`"0.1.0-preview.1"`) is a caret requirement: it matches that preview, every later preview of `0.1.0`, and `0.1.x` releases. Cargo would then be free to build `ferroui-controls 0.1.0-preview.1` against `ferroui-base 0.1.0-preview.3`, which was never built or tested together and, between previews, will not compile. So every dependency between crates of the workspace is `version = "=<the version of the workspace>"`: the crates of a release resolve only as the set they were released as. An application does the same and names one version for every FerroUI crate (README, "Installation").
 
-After `0.1.0` the scheme repeats for the next minor version: its previews are `0.2.0-preview.1`, `0.2.0-preview.2`, ... and then `0.2.0`; a fix of `0.1.0` that keeps its public API would be `0.1.1`. `0.2.0` was released without a preview of it on crates.io (the workspace carried `0.2.0-preview.1` on `main` only); the work towards `0.3.0` was published as its preview `0.3.0-preview.1`, and `0.3.0` followed it with the same contents. The work towards `0.4.0` is published as its previews, from `0.4.0-preview.1`. `0.5.0` was released without a preview of it on crates.io, as `0.2.0` was. After `0.5.0`, `main` carried the previews of `0.5.1` (`0.5.1-preview.1`), which kept the public API of 0.5 (owner decision, 2026-11-14). No `0.5.x` release followed: the work of the 0.5.1 milestone is released in `0.6.0` (owner decision, 2026-11-19), and `main` carries the previews of `0.6.0` from `0.6.0-preview.1`, which may change any part of the public API (the API gate compares nothing until `0.6.0`, section 3.1).
+After `0.1.0` the scheme repeats for the next minor version: its previews are `0.2.0-preview.1`, `0.2.0-preview.2`, ... and then `0.2.0`; a fix of `0.1.0` that keeps its public API would be `0.1.1`. `0.2.0` was released without a preview of it on crates.io (the workspace carried `0.2.0-preview.1` on `main` only); the work towards `0.3.0` was published as its preview `0.3.0-preview.1`, and `0.3.0` followed it with the same contents. The work towards `0.4.0` is published as its previews, from `0.4.0-preview.1`. `0.5.0` was released without a preview of it on crates.io, as `0.2.0` was. After `0.5.0`, `main` carried the previews of `0.5.1` (`0.5.1-preview.1`), which kept the public API of 0.5 (owner decision, 2026-11-14). No `0.5.x` release followed: the work of the 0.5.1 milestone is released in `0.6.0` (owner decision, 2026-11-19), and `main` carried the previews of `0.6.0` from `0.6.0-preview.1`, which could change any part of the public API (the API gate compared nothing until `0.6.0`, section 3.1). `0.6.0` was released without a preview of it on crates.io, as `0.5.0` was. After `0.6.0`, `main` carries the previews of `0.7.0` from `0.7.0-preview.1`, which may change any part of the public API, so the API gate compares nothing until `0.7.0` (section 3.1).
 
 The exact pins stay when `0.1.0` is released. They can be relaxed to caret requirements once the crates keep semantic versioning towards one another individually, which is a later decision.
 
@@ -328,7 +328,7 @@ The job `packaging` of `ci.yml` runs `publish.sh --dry-run --no-verify` on Linux
 
 ### 8.3 The release workflow
 
-`release.yml` is started by hand (`workflow_dispatch`, with the `version` and `dry_run`, which is on by default) or by a pushed tag `v<version>`, which is a real release. Two jobs:
+`release.yml` is started by hand (`workflow_dispatch`, with the `version` and `dry_run`, which is on by default) or by a pushed tag `v<version>`, which is a real release. The jobs of the crates:
 
 **`verify`** (macOS, the platform every crate builds on with its real backend):
 
@@ -343,6 +343,24 @@ The job `packaging` of `ci.yml` runs `publish.sh --dry-run --no-verify` on Linux
 
 1. Runs `publish.sh --publish --no-verify` with `CARGO_REGISTRY_TOKEN` taken from the repository secret into the environment of that one step. The token is never printed or passed on a command line. `--no-verify` because `verify` has just built every crate from the same packages; building them again on the runner that waits for crates.io adds nothing.
 2. Creates the GitHub release `v<version>` with generated notes (marked as a pre-release for a preview), unless it exists.
+3. Attaches the patched Skia binding and the C ABI archives of `capi-binaries` to the release.
+
+**The C ABI** (docs/release-components.md, sections 1.2 to 1.7), after `verify`, on a dry run as on a release:
+
+- **`capi-binaries`**, one job per target (macOS arm64 and x86_64, Linux x86_64 and aarch64, Windows x64 and arm64).
+  It runs `scripts/release/capi_package.py --target <target>`, which builds the full and the by-use library with
+  `dist` and writes the archive of the target: the header, the C++ and Osprey bindings, the API model, the
+  libraries, the pkg-config and CMake files, the C samples, `LICENSE`, `NOTICE.md` and `THIRD-PARTY.md`. The archive
+  and its SHA-256 are a workflow artifact.
+- **`capi-test`**, one job per target:
+  - unpacks the archive;
+  - builds its samples with its CMake package config (and, on Linux, the hello world with its pkg-config files);
+  - runs the C tests of the ABI against the dynamic and the static library;
+  - shows the hello world for three seconds where there is a display.
+- **`capi-abi`** compares the header with the one of the last release that has it
+  (`scripts/release/capi_abi_check.py`); a change other than an addition needs a raised `FERRO_ABI_VERSION`.
+
+`publish` waits for all three.
 
 **Order and waiting.** The crates are published one at a time in the order of section 1.3 with `cargo publish -p <crate>`. Cargo waits after an upload until the index has the new version before it returns (since Cargo 1.66; the toolchain of the workflow is the current stable, and the dry run requires 1.90 anyway). Because that wait has a timeout, the script also asks the index itself before it goes on to the next crate.
 
@@ -423,6 +441,9 @@ After the release:
 Yank every crate of that version (the owner, with `cargo yank --version <version> <crate>` for each crate of section 1.1) and release the next preview. A yanked version stays downloadable for builds that have it in a lock file. Nothing is ever removed.
 
 ## 11. What is not done yet
+
+The C ABI (with its prebuilt libraries and bindings), Dock, Ribbon and FerroBoard are not released yet. The design
+of their release in 0.7 is docs/release-components.md (#1578); each part moves into this document as it lands.
 
 - Per-crate README files: every package carries the README of the repository.
 - The site assembly scripts of the browser platform are not in a package (section 6.1).

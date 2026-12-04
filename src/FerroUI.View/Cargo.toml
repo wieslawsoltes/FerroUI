@@ -59,7 +59,7 @@ ferroui-controls = { workspace = true }
 ferroui-markup = { workspace = true }
 ferroui-view-macros = { workspace = true }
 # Without its default backend, so that `vello` leaves Skia out; `desktop` adds Skia.
-ferroui-desktop = { path = "../FerroUI.Desktop", version = "=0.6.0-preview.1", default-features = false, optional = true }
+ferroui-desktop = { path = "../FerroUI.Desktop", version = "=0.7.0-preview.1", default-features = false, optional = true }
 ferroui-themes-fluent = { workspace = true, optional = true }
 ferroui-markup-xaml = { workspace = true, optional = true }
 ferroui-markup-xaml-loader = { workspace = true, optional = true, features = ["runtime"] }
