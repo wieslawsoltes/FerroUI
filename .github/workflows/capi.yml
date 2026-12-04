@@ -16,6 +16,7 @@ on:
       - 'samples/CApi/**'
       - 'bindings/**'
       - 'docs/c-abi.md'
+      - 'scripts/release/capi_*.py'
       - '.github/workflows/capi.yml'
   push:
     branches: [main]
@@ -88,6 +89,12 @@ jobs:
           cache-on-failure: true
       - name: Rust tests of the ABI and the header check
         run: cargo test --locked -p ferroui-capi --no-default-features --lib
+      # Only additions keep FERRO_ABI_VERSION (docs/release-components.md, section 1.4).
+      - name: The C surface against main
+        if: github.event_name == 'pull_request'
+        run: |
+          git fetch --no-tags --depth=1 origin main
+          python3 scripts/release/capi_abi_check.py --git FETCH_HEAD
       - name: C tests of the ABI
         run: make -C samples/CApi test CARGO_FLAGS="--no-default-features --features type-tables"
       - name: Tests of the C++ bindings

@@ -416,6 +416,8 @@ ferroui-controls-keytips = { version = "=0.7.0-preview.1", path = "src/FerroUI.C
 ferroui-markup-xaml-loader = { version = "=0.7.0-preview.1", path = "src/Markup/FerroUI.Markup.Xaml.Loader", default-features = false }
 ferroui-build-scan = { version = "=0.7.0-preview.1", path = "src/FerroUI.Build.Scan" }
 ferroui-build = { version = "=0.7.0-preview.1", path = "src/FerroUI.Build.Tasks" }
+ferroui-capi = { version = "=0.7.0-preview.1", path = "src/FerroUI.CApi" }
+ferroui-osprey-native = { version = "=0.7.0-preview.1", path = "src/FerroUI.OspreyNative" }
 xamlx = { version = "=0.7.0-preview.1", path = "external/XamlX/src/XamlX" }
 ferroui-microcom = { version = "=0.7.0-preview.1", path = "src/FerroUI.MicroCom" }
 microcom-codegen = { version = "=0.7.0-preview.1", path = "src/tools/MicroCom.CodeGenerator" }
