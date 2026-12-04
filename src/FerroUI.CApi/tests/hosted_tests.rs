@@ -94,10 +94,16 @@ mod pumped {
     #[test]
     fn work_posted_from_another_thread_wakes_the_host_and_runs_in_a_pump() {
         hosted();
+        // No other test posts from another thread meanwhile: its post would leave the queue signaled,
+        // and this test's post would then call no wake.
+        let _posts = cross_thread_posts();
         // All of it inside one job of the UI thread the tests share: another test that runs the jobs
         // of that thread (`ferro_run_jobs`) would otherwise run the posted work before this test's
         // pump. The work is still posted from another thread, which the UI thread waits for.
         ui(|| {
+            // The work that earlier jobs of the UI thread left queued runs first, so the queue is not
+            // signaled when this test posts.
+            assert_eq!(ferro_app_pump(0), FERRO_OK, "{}", last_error());
             assert_eq!(ferro_app_set_wake(Some(wake), 1), FERRO_OK);
             let before = WAKES.load(Ordering::SeqCst);
             std::thread::spawn(|| assert_eq!(ferro_post(Some(work), 100), FERRO_OK)).join().unwrap();
