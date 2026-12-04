@@ -61,7 +61,7 @@ ferroui_base::ferro_overrides! { impl FerroObjectImpl for ContentControl {
             this.content_changed(change);
         } else if change.property() == Self::content_template_selector_property().as_property() {
             // The presenter reads the selector of the control it presents for.
-            if let Some(presenter) = this.presenter.borrow().clone() {
+            if let Some(presenter) = this.presenter.get() {
                 presenter.update_child();
             }
         }
