@@ -2433,6 +2433,25 @@ The table gives median nanoseconds per operation and the observed range.
 
 All three variants passed the assertions and kept the same allocation counts.
 
+##### Final fat LTO at opt-level 3
+
+Add `-Copt-level=3` after `--` in the Base override command to use the speed
+pipeline for the final crate and fat LTO. Cargo supplies the same input
+libraries as in the Base override build. The final compiler invocation changes
+the optimisation of the binary crate and the linked module.
+
+| Packed HelloWorld build | File bytes | `.text` bytes | First frame in ms |
+|---|---:|---:|---:|
+| `dist` | 20,560,792 | 15,940,258 | 94.4 (86.0–143.1) |
+| Compact with Base at `3` | 18,246,552 | 13,323,442 | 104.2 (85.4–131.4) |
+| Compact with Base and final fat LTO at `3` | 18,428,344 | 13,490,418 | 96.8 (84.6–134.5) |
+
+The final fat-LTO speed build saved 15.7% of the original `dist` file and drew
+the same screenshot. The timings are medians and ranges from sixteen shuffled
+rounds on one Xvfb display. Each round launched every build once with a shared
+writable graphics cache. The median time from the after-setup marker to the
+first frame was 16.5–16.7 ms for these three builds.
+
 ##### Generic families in the baseline
 
 The unstripped baseline has 4.86 MiB in Rust families with at least two instances,
@@ -2448,6 +2467,32 @@ individual families are `FnOnce::call_once` (3.48 MiB across 12,299 instances),
 drop glue (1.01 MiB across 5,718), nullable operations (495 KiB across 1,521) and
 `AnyValue::any_value_eq` (375 KiB across 3,994). The grouping uses named symbols and
 includes padding to the next symbol.
+
+#### x86 machine outlining
+
+On stable Rust 1.100.1, the x86 machine outliner extracts repeated instruction
+sequences after register allocation. The final Cargo invocation can enable it
+without changing the optimisation level of the input libraries.
+
+```sh
+cargo rustc --locked --profile dist -p hello-world --bin hello-world -- \
+    -Cllvm-args=-enable-machine-outliner=always \
+    -Cllvm-args=-outliner-benefit-threshold=32 \
+    -C link-arg=-Wl,-z,pack-relative-relocs
+```
+
+| Packed HelloWorld build | File bytes | `.text` bytes | `.eh_frame` + `.eh_frame_hdr` bytes | Outlined functions |
+|---|---:|---:|---:|---:|
+| `dist` | 20,560,792 | 15,940,258 | 2,357,468 | 0 |
+| Outliner with default threshold | 19,902,552 | 14,760,482 | 2,877,220 | 18,672 |
+| Outliner with 32-byte threshold | 19,778,584 | 15,097,506 | 2,417,140 | 2,205 |
+
+At the default threshold, the two unwind sections added about 28 bytes per
+outlined function. The 32-byte minimum estimated saving admitted fewer
+candidates and saved a further 123,968 file bytes. Both outlined builds drew
+the same screenshot. In the sixteen-round fat-LTO comparison, the default
+outliner's first frame took a median of 99.4 ms (84.6–142.4 ms) against
+94.4 ms (86.0–143.1 ms) for packed `dist`.
 
 #### Parameterised function merging
 
