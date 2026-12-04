@@ -51,7 +51,6 @@ samples/ProTranslateDemo/MainWindow.xaml	https://github.com/protranslate/xaml	1
 samples/ReactiveDemo/CrateDetailsView.xaml	http://reactiveui.net	1
 samples/ReactiveDemo/MainWindow.xaml	http://reactiveui.net	1
 samples/ViewInterop/Details.xaml	FerroUI.View	1
-samples/WinUIGallery/Pages/Chart.xaml	https://ferroui.dev/livecharts	1
 samples/WinUIGallery/Pages/ColorPicker.xaml	FerroUI.Controls.Primitives	1
 samples/WinUIThemeGallery/Pages/ComboBoxPage.xaml	FerroUI.Data	1
 samples/WinUIThemeGallery/Pages/DialogsPage.xaml	FerroUI.Dialogs	1
@@ -464,6 +463,7 @@ src/FerroUI.Themes.MacOS/Controls/ScrollBar.xaml	FerroUI.Controls.Converters	1
 src/FerroUI.Themes.MacOS/Controls/TabControl.xaml	FerroUI.Controls.Converters	1
 src/FerroUI.Themes.MacOS/Controls/TreeViewItem.xaml	FerroUI.Controls.Converters	1
 src/FerroUI.Themes.MacOS/Resources/AcrylicBrush_themeresources.xaml	FerroUI.Themes.MacOS	1
+src/FerroUI.Themes.MacOS/Resources/AnnotatedScrollBar_themeresources.xaml	FerroUI.Themes.MacOS	1
 src/FerroUI.Themes.MacOS/Resources/AppBarButton_themeresources.xaml	FerroUI.Themes.MacOS	1
 src/FerroUI.Themes.MacOS/Resources/AppBarSeparator_themeresources.xaml	FerroUI.Themes.MacOS	1
 src/FerroUI.Themes.MacOS/Resources/AppBarToggleButton_themeresources.xaml	FerroUI.Themes.MacOS	1
@@ -517,6 +517,7 @@ src/FerroUI.Themes.MacOS/Resources/RepeatButton_themeresources.xaml	FerroUI.Them
 src/FerroUI.Themes.MacOS/Resources/ResizeGripper_themeresources.xaml	FerroUI.Themes.MacOS	1
 src/FerroUI.Themes.MacOS/Resources/RevealBrush_themeresources.xaml	FerroUI.Themes.MacOS	1
 src/FerroUI.Themes.MacOS/Resources/ScrollBar_themeresources.xaml	FerroUI.Themes.MacOS	1
+src/FerroUI.Themes.MacOS/Resources/ScrollView_themeresources.xaml	FerroUI.Themes.MacOS	1
 src/FerroUI.Themes.MacOS/Resources/ScrollViewer_themeresources.xaml	FerroUI.Themes.MacOS	1
 src/FerroUI.Themes.MacOS/Resources/SelectorBar_themeresources.xaml	FerroUI.Themes.MacOS	1
 src/FerroUI.Themes.MacOS/Resources/Slider_themeresources.xaml	FerroUI.Themes.MacOS	1
@@ -579,6 +580,7 @@ src/FerroUI.Themes.Material/Controls/ToolTip.xaml	FerroUI.Themes.Material	1
 src/FerroUI.Themes.Material/Controls/TreeViewItem.xaml	FerroUI.Controls.Converters	1
 src/FerroUI.Themes.Material/Controls/TreeViewItem.xaml	FerroUI.Themes.Material	1
 src/FerroUI.Themes.Material/Resources/AcrylicBrush_themeresources.xaml	FerroUI.Themes.Material	1
+src/FerroUI.Themes.Material/Resources/AnnotatedScrollBar_themeresources.xaml	FerroUI.Themes.Material	1
 src/FerroUI.Themes.Material/Resources/AppBarButton_themeresources.xaml	FerroUI.Themes.Material	1
 src/FerroUI.Themes.Material/Resources/AppBarSeparator_themeresources.xaml	FerroUI.Themes.Material	1
 src/FerroUI.Themes.Material/Resources/AppBarToggleButton_themeresources.xaml	FerroUI.Themes.Material	1
@@ -631,6 +633,7 @@ src/FerroUI.Themes.Material/Resources/RepeatButton_themeresources.xaml	FerroUI.T
 src/FerroUI.Themes.Material/Resources/ResizeGripper_themeresources.xaml	FerroUI.Themes.Material	1
 src/FerroUI.Themes.Material/Resources/RevealBrush_themeresources.xaml	FerroUI.Themes.Material	1
 src/FerroUI.Themes.Material/Resources/ScrollBar_themeresources.xaml	FerroUI.Themes.Material	1
+src/FerroUI.Themes.Material/Resources/ScrollView_themeresources.xaml	FerroUI.Themes.Material	1
 src/FerroUI.Themes.Material/Resources/ScrollViewer_themeresources.xaml	FerroUI.Themes.Material	1
 src/FerroUI.Themes.Material/Resources/SelectorBar_themeresources.xaml	FerroUI.Themes.Material	1
 src/FerroUI.Themes.Material/Resources/Slider_themeresources.xaml	FerroUI.Themes.Material	1
@@ -665,6 +668,7 @@ src/FerroUI.Themes.WinUI/Controls/ScrollBar.xaml	FerroUI.Controls.Converters	1
 src/FerroUI.Themes.WinUI/Controls/TabControl.xaml	FerroUI.Controls.Converters	1
 src/FerroUI.Themes.WinUI/Controls/TreeViewItem.xaml	FerroUI.Controls.Converters	1
 src/FerroUI.Themes.WinUI/Resources/AcrylicBrush_themeresources.xaml	FerroUI.Themes.WinUI	1
+src/FerroUI.Themes.WinUI/Resources/AnnotatedScrollBar_themeresources.xaml	FerroUI.Themes.WinUI	1
 src/FerroUI.Themes.WinUI/Resources/AppBarButton_themeresources.xaml	FerroUI.Themes.WinUI	1
 src/FerroUI.Themes.WinUI/Resources/AppBarSeparator_themeresources.xaml	FerroUI.Themes.WinUI	1
 src/FerroUI.Themes.WinUI/Resources/AppBarToggleButton_themeresources.xaml	FerroUI.Themes.WinUI	1
@@ -718,6 +722,7 @@ src/FerroUI.Themes.WinUI/Resources/RepeatButton_themeresources.xaml	FerroUI.Them
 src/FerroUI.Themes.WinUI/Resources/ResizeGripper_themeresources.xaml	FerroUI.Themes.WinUI	1
 src/FerroUI.Themes.WinUI/Resources/RevealBrush_themeresources.xaml	FerroUI.Themes.WinUI	1
 src/FerroUI.Themes.WinUI/Resources/ScrollBar_themeresources.xaml	FerroUI.Themes.WinUI	1
+src/FerroUI.Themes.WinUI/Resources/ScrollView_themeresources.xaml	FerroUI.Themes.WinUI	1
 src/FerroUI.Themes.WinUI/Resources/ScrollViewer_themeresources.xaml	FerroUI.Themes.WinUI	1
 src/FerroUI.Themes.WinUI/Resources/SelectorBar_themeresources.xaml	FerroUI.Themes.WinUI	1
 src/FerroUI.Themes.WinUI/Resources/Slider_themeresources.xaml	FerroUI.Themes.WinUI	1

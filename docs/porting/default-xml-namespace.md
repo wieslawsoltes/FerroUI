@@ -81,3 +81,9 @@ These need no decision:
   JSON layouts keep their numbers, so stored layouts read as before. The model depends on
   `ferroui-base` and `ferroui-controls` for this. Dock's enumeration converters
   (`OrientationConverter` and the split view ones) now pass the value through.
+- **`DataTemplateSelector` (#1393), proposed, pending the owner.** WinUI's `DataTemplateSelector`
+  (`FerroUI.Controls.Templates`, from #1466) and the selection adapter of the Ribbon
+  (`FerroRibbon.Compatibility`) share the name. As in decision 1, the framework keeps the plain
+  name in the default XML namespace; the Ribbon's adapter is reached with its prefix
+  (`collision DataTemplateSelector`). The alternative is to rename the adapter or move it to an
+  `Internal` namespace (decision 4); the owner decides.
