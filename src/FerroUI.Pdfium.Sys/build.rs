@@ -8,9 +8,12 @@
 //! 1. `FERROUI_PDFIUM_DIR`: an unpacked archive (or any folder of that shape).
 //! 2. `FERROUI_PDFIUM_ARCHIVE`: an archive on disk, checked against `pdfium-archives.txt` and
 //!    unpacked into the build folder.
-//! 3. `FERROUI_PDFIUM_DOWNLOAD=1`: the archive of the target from the GitHub release named in
+//! 3. A download, by default: the archive of the target from the GitHub release named in
 //!    `pdfium-archives.txt` (or below `FERROUI_PDFIUM_URL`), downloaded with `curl`, checked
-//!    against its SHA-256 there, and unpacked. Never with `CARGO_NET_OFFLINE`.
+//!    against its SHA-256 there, and unpacked. It happens when the target has a digest in
+//!    `pdfium-archives.txt` and Cargo is online (no `CARGO_NET_OFFLINE`, not on docs.rs).
+//!    `FERROUI_PDFIUM_DOWNLOAD=0` turns it off; `FERROUI_PDFIUM_DOWNLOAD=1` requires it, and a
+//!    target without a digest or an offline Cargo is then a build error.
 //!
 //! Without any of them the crate builds without PDFium: the functions are stubs that return
 //! nothing (null handles, zeros), `ferroui_pdfium_sys::is_linked()` is false, and the PDF control
@@ -35,6 +38,7 @@ fn main() {
         "FERROUI_PDFIUM_URL",
         "FERROUI_PDFIUM_REQUIRED",
         "CARGO_NET_OFFLINE",
+        "DOCS_RS",
     ] {
         println!("cargo::rerun-if-env-changed={variable}");
     }
@@ -52,7 +56,8 @@ fn main() {
             if flag("FERROUI_PDFIUM_REQUIRED") {
                 panic!(
                     "PDFium is required (FERROUI_PDFIUM_REQUIRED) and none was given: set FERROUI_PDFIUM_DIR, \
-                     FERROUI_PDFIUM_ARCHIVE or FERROUI_PDFIUM_DOWNLOAD=1"
+                     FERROUI_PDFIUM_ARCHIVE, or let it download the archive of a target with a digest in \
+                     pdfium-archives.txt"
                 );
             }
             println!("cargo::metadata=linked=0");
@@ -69,6 +74,30 @@ fn main() {
 
 fn flag(name: &str) -> bool {
     env::var(name).is_ok_and(|value| value == "1" || value.eq_ignore_ascii_case("true"))
+}
+
+/// What `FERROUI_PDFIUM_DOWNLOAD` asks for.
+#[derive(Clone, Copy, PartialEq, Eq)]
+enum Download {
+    /// Unset: download when the target has a digest and Cargo is online.
+    Automatic,
+    /// `1` or `true`: download, and fail the build when it cannot.
+    Required,
+    /// `0` or `false`: never download.
+    Off,
+}
+
+fn download_mode() -> Download {
+    match env::var("FERROUI_PDFIUM_DOWNLOAD") {
+        Ok(value) if value == "1" || value.eq_ignore_ascii_case("true") => Download::Required,
+        Ok(value) if value == "0" || value.eq_ignore_ascii_case("false") => Download::Off,
+        Ok(value) if value.is_empty() => Download::Automatic,
+        Ok(value) => {
+            println!("cargo::warning=ferroui-pdfium-sys: FERROUI_PDFIUM_DOWNLOAD={value} is not 0, 1, true or false; downloading as when it is unset");
+            Download::Automatic
+        }
+        Err(_) => Download::Automatic,
+    }
 }
 
 /// The release and the digests of `pdfium-archives.txt`.
@@ -115,9 +144,19 @@ fn find(archives: &Archives, target: &str, out_dir: &Path) -> Result<Option<Path
         let path = PathBuf::from(path);
         println!("cargo::rerun-if-changed={}", path.display());
         path
-    } else if flag("FERROUI_PDFIUM_DOWNLOAD") {
-        if flag("CARGO_NET_OFFLINE") {
-            return Err("FERROUI_PDFIUM_DOWNLOAD is set but Cargo is offline (CARGO_NET_OFFLINE)".to_owned());
+    } else if let mode @ (Download::Automatic | Download::Required) = download_mode() {
+        let offline = flag("CARGO_NET_OFFLINE") || env::var_os("DOCS_RS").is_some();
+        let published = archives.digest(target).is_some();
+        if mode == Download::Automatic && (offline || !published) {
+            return Ok(None);
+        }
+        if offline {
+            return Err("FERROUI_PDFIUM_DOWNLOAD=1 is set but Cargo is offline (CARGO_NET_OFFLINE or docs.rs)".to_owned());
+        }
+        if !published {
+            return Err(format!(
+                "FERROUI_PDFIUM_DOWNLOAD=1 is set but pdfium-archives.txt has no digest for {target}: no archive is published for it"
+            ));
         }
         let base = env::var("FERROUI_PDFIUM_URL").unwrap_or_else(|_| format!("{DEFAULT_URL}/{}", archives.release));
         let url = format!("{}/{}", base.trim_end_matches('/'), archives.file_name(target));
