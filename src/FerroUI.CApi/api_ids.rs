@@ -5,10 +5,10 @@
 
 /// The fingerprint of the tables below ([`ferro_api_fingerprint`](crate::ferro_api_fingerprint)):
 /// a binding generated from the same model has the same one.
-pub(crate) const API_FINGERPRINT: i64 = -3418981004166266377;
+pub(crate) const API_FINGERPRINT: i64 = -6885544940799907093;
 
 /// The classes, by type ID.
-pub(crate) static TYPE_NAMES: [&str; 524] = [
+pub(crate) static TYPE_NAMES: [&str; 518] = [
     "AccessText",
     "AcrylicBrush",
     "AdaptiveTrigger",
@@ -57,7 +57,6 @@ pub(crate) static TYPE_NAMES: [&str; 524] = [
     "Class1",
     "Class2",
     "Class3",
-    "CollectionViewSource",
     "ColorAnimation",
     "ColorAnimationUsingKeyFrames",
     "ColorKeyFrame",
@@ -88,6 +87,7 @@ pub(crate) static TYPE_NAMES: [&str; 524] = [
     "CroppedBitmap",
     "CubicEase",
     "DashStyle",
+    "DataTemplateSelector",
     "DataValidationErrors",
     "DatePicker",
     "DatePickerAutomationPeer",
@@ -150,11 +150,9 @@ pub(crate) static TYPE_NAMES: [&str; 524] = [
     "GridSplitter",
     "GridView",
     "GridViewAutomationPeer",
-    "GridViewHeaderItem",
     "GridViewItem",
     "GridViewItemAutomationPeer",
     "GroupBox",
-    "GroupStyle",
     "HeaderedContentControl",
     "HeaderedItemsControl",
     "HeaderedSelectingItemsControl",
@@ -219,10 +217,8 @@ pub(crate) static TYPE_NAMES: [&str; 524] = [
     "ListViewAutomationPeer",
     "ListViewBase",
     "ListViewBaseAutomationPeer",
-    "ListViewBaseHeaderItem",
     "ListViewBaseItem",
     "ListViewBaseItemAutomationPeer",
-    "ListViewHeaderItem",
     "ListViewItem",
     "ListViewItemAutomationPeer",
     "MaskedTextBox",
@@ -386,8 +382,6 @@ pub(crate) static TYPE_NAMES: [&str; 524] = [
     "SelectionIndicator",
     "SelectorBar",
     "SelectorBarItem",
-    "SemanticZoom",
-    "SemanticZoomAutomationPeer",
     "Separator",
     "Shadow",
     "Shape",
@@ -536,7 +530,7 @@ pub(crate) static TYPE_NAMES: [&str; 524] = [
 ];
 
 /// The properties, by property ID (`Owner.Name` for an attached one).
-pub(crate) static PROPERTY_NAMES: [&str; 1089] = [
+pub(crate) static PROPERTY_NAMES: [&str; 1083] = [
     "AcceptsExpression",
     "AcceptsReturn",
     "AcceptsTab",
@@ -636,7 +630,6 @@ pub(crate) static PROPERTY_NAMES: [&str; 1089] = [
     "CacheLength",
     "CacheMode",
     "CacheSize",
-    "CanChangeViews",
     "CanCopy",
     "CanCut",
     "CanDragItems",
@@ -717,6 +710,7 @@ pub(crate) static PROPERTY_NAMES: [&str; 1089] = [
     "ContentOverlay",
     "ContentSource",
     "ContentTemplate",
+    "ContentTemplateSelector",
     "ContentTransition",
     "ContextFlyout",
     "ContextMenu",
@@ -882,14 +876,12 @@ pub(crate) static PROPERTY_NAMES: [&str; 1089] = [
     "HasUnrealizedChildren",
     "Header",
     "HeaderBackground",
-    "HeaderContainerStyle",
     "HeaderFocusVisualPlacement",
     "HeaderTemplate",
     "HeaderTheme",
     "Height",
     "HideDelay",
     "HidePromptOnLeave",
-    "HidesIfEmpty",
     "HorizontalAlignment",
     "HorizontalContentAlignment",
     "HorizontalOffset",
@@ -991,7 +983,6 @@ pub(crate) static PROPERTY_NAMES: [&str; 1089] = [
     "IsSelected",
     "IsSettingsVisible",
     "IsSnapToTickEnabled",
-    "IsSourceGrouped",
     "IsSticky",
     "IsStroked",
     "IsSubMenuOpen",
@@ -1014,8 +1005,6 @@ pub(crate) static PROPERTY_NAMES: [&str; 1089] = [
     "IsVisited",
     "IsWeekNumberVisible",
     "IsWrapEnabled",
-    "IsZoomOutButtonEnabled",
-    "IsZoomedInViewActive",
     "ItalicState",
     "ItemContainerTheme",
     "ItemCount",
@@ -1026,13 +1015,13 @@ pub(crate) static PROPERTY_NAMES: [&str; 1089] = [
     "ItemSelector",
     "ItemSpacing",
     "ItemTemplate",
+    "ItemTemplateSelector",
     "ItemWidth",
     "ItemWidthBottom",
     "ItemWidthCollapsed",
     "ItemWidthRight",
     "ItemsAlignment",
     "ItemsPanel",
-    "ItemsPath",
     "ItemsSource",
     "ItemsStretch",
     "ItemsUpdatingScrollMode",
@@ -1097,6 +1086,7 @@ pub(crate) static PROPERTY_NAMES: [&str; 1089] = [
     "Menu",
     "MenuItemContainerStyle",
     "MenuItemTemplate",
+    "MenuItemTemplateSelector",
     "MenuItems",
     "MenuItemsSource",
     "Message",
@@ -1624,8 +1614,6 @@ pub(crate) static PROPERTY_NAMES: [&str; 1089] = [
     "ZIndex",
     "ZoomFactor",
     "ZoomMode",
-    "ZoomedInView",
-    "ZoomedOutView",
 ];
 
 /// The routed events, by event ID.
