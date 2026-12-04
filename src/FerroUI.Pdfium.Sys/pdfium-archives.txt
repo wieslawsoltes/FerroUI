@@ -7,6 +7,14 @@
 #          builds); a target without a line has no published archive: nothing is downloaded for
 #          it, and a local archive for it is used with a warning.
 #
-# No archive is published yet: the first run of .github/workflows/pdfium.yml with `publish`
-# creates the release, and its SHA256SUMS lines are copied here.
+# From the SHA256SUMS of the release (run 47287851972 of .github/workflows/pdfium.yml). The two iOS
+# targets have no archive yet (#1710).
 release=pdfium-7533-ferroui1
+aarch64-apple-darwin f9e0dc36784c95902f95d07bad7a296ed9811c51270132f54584e8a2ed88c2b1
+aarch64-linux-android 2d6885588a5df365f093b083f471f017dfc23a4a6e085cb6d51bb851f8941ccc
+aarch64-pc-windows-msvc f18b9f0be003a27af0e7ae6bb03d0b45b90a63b97f07e09170713669f57b91c9
+aarch64-unknown-linux-gnu 4fea8cbce8f30941cda81e3b387fc0368dd18fab45f19a799efeb6ffc4e90ae4
+x86_64-apple-darwin ad06b96b0169b7533d6b169ccc01c1c58ac49ddb0420b9393fa6a1ccd228fc19
+x86_64-linux-android 94f6b9c4e03eae2767e22ccdd96847a96c7d14b789574e4305c6d588d182d13c
+x86_64-pc-windows-msvc 05903d95a425d02d788acba7bc13a250908d64241eb4dbf5cc5bca0d13d5bd74
+x86_64-unknown-linux-gnu 93dcfa62576154ce24e33a1758e277916e8b4e74f69411d71e11d6a8742db538
