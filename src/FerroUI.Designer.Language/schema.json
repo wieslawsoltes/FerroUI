@@ -1064,6 +1064,16 @@
         ],
         "attached": true
       },
+      "IsDialog": {
+        "name": "IsDialog",
+        "type_name": "bool",
+        "documentation": "AutomationProperties.IsDialog: bool",
+        "values": [
+          "True",
+          "False"
+        ],
+        "attached": true
+      },
       "IsRequiredForForm": {
         "name": "IsRequiredForForm",
         "type_name": "bool",
@@ -2694,6 +2704,18 @@
     ]
   },
   {
+    "name": "ColorPickerFluentTheme",
+    "namespace": "https://github.com/ferroui",
+    "documentation": "ColorPickerFluentTheme",
+    "base": "Styles",
+    "constructible": true,
+    "properties": {},
+    "namespace_aliases": [
+      "using:FerroUI.Controls",
+      "clr-namespace:FerroUI.Controls;assembly=FerroUI.Controls.ColorPicker"
+    ]
+  },
+  {
     "name": "ColorPreviewer",
     "namespace": "https://github.com/ferroui",
     "documentation": "ferroui_controls_color_picker::primitives::ColorPreviewer",
@@ -4120,6 +4142,13 @@
         "values": [],
         "attached": false
       },
+      "ContentTemplateSelector": {
+        "name": "ContentTemplateSelector",
+        "type_name": "Option<Rc<dyn IDataTemplateSelector>>",
+        "documentation": "ContentControl.ContentTemplateSelector: Option<Rc<dyn IDataTemplateSelector>>",
+        "values": [],
+        "attached": false
+      },
       "HorizontalContentAlignment": {
         "name": "HorizontalContentAlignment",
         "type_name": "HorizontalAlignment",
@@ -4160,6 +4189,138 @@
     "namespace_aliases": [
       "using:FerroUI.Automation.Peers",
       "clr-namespace:FerroUI.Automation.Peers;assembly=FerroUI.Controls"
+    ]
+  },
+  {
+    "name": "ContentDialog",
+    "namespace": "https://github.com/ferroui",
+    "documentation": "ferroui_controls::ContentDialog",
+    "base": "ContentControl",
+    "constructible": true,
+    "properties": {
+      "Title": {
+        "name": "Title",
+        "type_name": "Option<BoxedValue>",
+        "documentation": "ContentDialog.Title: Option<BoxedValue>",
+        "values": [],
+        "attached": false
+      },
+      "TitleTemplate": {
+        "name": "TitleTemplate",
+        "type_name": "Option<Rc<dyn IDataTemplate>>",
+        "documentation": "ContentDialog.TitleTemplate: Option<Rc<dyn IDataTemplate>>",
+        "values": [],
+        "attached": false
+      },
+      "PrimaryButtonText": {
+        "name": "PrimaryButtonText",
+        "type_name": "Option<String>",
+        "documentation": "ContentDialog.PrimaryButtonText: Option<String>",
+        "values": [],
+        "attached": false
+      },
+      "SecondaryButtonText": {
+        "name": "SecondaryButtonText",
+        "type_name": "Option<String>",
+        "documentation": "ContentDialog.SecondaryButtonText: Option<String>",
+        "values": [],
+        "attached": false
+      },
+      "CloseButtonText": {
+        "name": "CloseButtonText",
+        "type_name": "Option<String>",
+        "documentation": "ContentDialog.CloseButtonText: Option<String>",
+        "values": [],
+        "attached": false
+      },
+      "IsPrimaryButtonEnabled": {
+        "name": "IsPrimaryButtonEnabled",
+        "type_name": "bool",
+        "documentation": "ContentDialog.IsPrimaryButtonEnabled: bool",
+        "values": [
+          "True",
+          "False"
+        ],
+        "attached": false
+      },
+      "IsSecondaryButtonEnabled": {
+        "name": "IsSecondaryButtonEnabled",
+        "type_name": "bool",
+        "documentation": "ContentDialog.IsSecondaryButtonEnabled: bool",
+        "values": [
+          "True",
+          "False"
+        ],
+        "attached": false
+      },
+      "DefaultButton": {
+        "name": "DefaultButton",
+        "type_name": "ContentDialogButton",
+        "documentation": "ContentDialog.DefaultButton: ContentDialogButton",
+        "values": [
+          "None",
+          "Primary",
+          "Secondary",
+          "Close"
+        ],
+        "attached": false
+      },
+      "FullSizeDesired": {
+        "name": "FullSizeDesired",
+        "type_name": "bool",
+        "documentation": "ContentDialog.FullSizeDesired: bool",
+        "values": [
+          "True",
+          "False"
+        ],
+        "attached": false
+      },
+      "PrimaryButtonCommand": {
+        "name": "PrimaryButtonCommand",
+        "type_name": "Option<Rc<dyn ICommand>>",
+        "documentation": "ContentDialog.PrimaryButtonCommand: Option<Rc<dyn ICommand>>",
+        "values": [],
+        "attached": false
+      },
+      "PrimaryButtonCommandParameter": {
+        "name": "PrimaryButtonCommandParameter",
+        "type_name": "Option<BoxedValue>",
+        "documentation": "ContentDialog.PrimaryButtonCommandParameter: Option<BoxedValue>",
+        "values": [],
+        "attached": false
+      },
+      "SecondaryButtonCommand": {
+        "name": "SecondaryButtonCommand",
+        "type_name": "Option<Rc<dyn ICommand>>",
+        "documentation": "ContentDialog.SecondaryButtonCommand: Option<Rc<dyn ICommand>>",
+        "values": [],
+        "attached": false
+      },
+      "SecondaryButtonCommandParameter": {
+        "name": "SecondaryButtonCommandParameter",
+        "type_name": "Option<BoxedValue>",
+        "documentation": "ContentDialog.SecondaryButtonCommandParameter: Option<BoxedValue>",
+        "values": [],
+        "attached": false
+      },
+      "CloseButtonCommand": {
+        "name": "CloseButtonCommand",
+        "type_name": "Option<Rc<dyn ICommand>>",
+        "documentation": "ContentDialog.CloseButtonCommand: Option<Rc<dyn ICommand>>",
+        "values": [],
+        "attached": false
+      },
+      "CloseButtonCommandParameter": {
+        "name": "CloseButtonCommandParameter",
+        "type_name": "Option<BoxedValue>",
+        "documentation": "ContentDialog.CloseButtonCommandParameter: Option<BoxedValue>",
+        "values": [],
+        "attached": false
+      }
+    },
+    "namespace_aliases": [
+      "using:FerroUI.Controls",
+      "clr-namespace:FerroUI.Controls;assembly=FerroUI.Controls"
     ]
   },
   {
@@ -4423,6 +4584,13 @@
         "name": "ContentTemplate",
         "type_name": "Option<Rc<dyn IDataTemplate>>",
         "documentation": "ContentPresenter.ContentTemplate: Option<Rc<dyn IDataTemplate>>",
+        "values": [],
+        "attached": false
+      },
+      "ContentTemplateSelector": {
+        "name": "ContentTemplateSelector",
+        "type_name": "Option<Rc<dyn IDataTemplateSelector>>",
+        "documentation": "ContentPresenter.ContentTemplateSelector: Option<Rc<dyn IDataTemplateSelector>>",
         "values": [],
         "attached": false
       },
@@ -5147,6 +5315,18 @@
     "namespace_aliases": [
       "using:FerroUI.Markup.Xaml.Templates",
       "clr-namespace:FerroUI.Markup.Xaml.Templates;assembly=FerroUI.Markup.Xaml"
+    ]
+  },
+  {
+    "name": "DataTemplateSelector",
+    "namespace": "https://github.com/ferroui",
+    "documentation": "ferroui_controls::templates::DataTemplateSelector",
+    "base": "FerroObject",
+    "constructible": true,
+    "properties": {},
+    "namespace_aliases": [
+      "using:FerroUI.Controls.Templates",
+      "clr-namespace:FerroUI.Controls.Templates;assembly=FerroUI.Controls"
     ]
   },
   {
@@ -8084,6 +8264,13 @@
     "base": "Panel",
     "constructible": true,
     "properties": {
+      "Padding": {
+        "name": "Padding",
+        "type_name": "Thickness",
+        "documentation": "Grid.Padding: Thickness",
+        "values": [],
+        "attached": false
+      },
       "ShowGridLines": {
         "name": "ShowGridLines",
         "type_name": "bool",
@@ -8716,6 +8903,18 @@
           "Both"
         ],
         "attached": false
+      },
+      "ImageOpened": {
+        "name": "ImageOpened",
+        "type_name": "RoutedEventArgs",
+        "documentation": "Image.ImageOpened routed event",
+        "event": true
+      },
+      "ImageFailed": {
+        "name": "ImageFailed",
+        "type_name": "ImageFailedEventArgs",
+        "documentation": "Image.ImageFailed routed event",
+        "event": true
       }
     },
     "namespace_aliases": [
@@ -8780,6 +8979,25 @@
     "namespace_aliases": [
       "using:FerroUI.Media",
       "clr-namespace:FerroUI.Media;assembly=FerroUI.Base"
+    ]
+  },
+  {
+    "name": "ImageFailedEventArgs",
+    "namespace": "https://github.com/ferroui",
+    "documentation": "ImageFailedEventArgs",
+    "base": "IRoutedEventArgs",
+    "constructible": false,
+    "properties": {
+      "ErrorMessage": {
+        "name": "ErrorMessage",
+        "type_name": "String",
+        "documentation": "ImageFailedEventArgs.ErrorMessage: String",
+        "values": []
+      }
+    },
+    "namespace_aliases": [
+      "using:FerroUI.Controls",
+      "clr-namespace:FerroUI.Controls;assembly=FerroUI.Controls"
     ]
   },
   {
@@ -11120,6 +11338,13 @@
         "values": [],
         "attached": false
       },
+      "ItemTemplateSelector": {
+        "name": "ItemTemplateSelector",
+        "type_name": "Option<Rc<dyn IDataTemplateSelector>>",
+        "documentation": "ItemsControl.ItemTemplateSelector: Option<Rc<dyn IDataTemplateSelector>>",
+        "values": [],
+        "attached": false
+      },
       "DisplayMemberBinding": {
         "name": "DisplayMemberBinding",
         "type_name": "Option<AssignedBinding>",
@@ -12101,6 +12326,16 @@
           "False"
         ],
         "attached": false
+      },
+      "UseWinuiMeasureRounding": {
+        "name": "UseWinuiMeasureRounding",
+        "type_name": "bool",
+        "documentation": "Layoutable.UseWinuiMeasureRounding: bool",
+        "values": [
+          "True",
+          "False"
+        ],
+        "attached": false
       }
     },
     "namespace_aliases": [
@@ -12959,6 +13194,18 @@
         ]
       }
     },
+    "namespace_aliases": [
+      "using:FerroUI.Dialogs.Internal",
+      "clr-namespace:FerroUI.Dialogs.Internal;assembly=FerroUI.Dialogs"
+    ]
+  },
+  {
+    "name": "ManagedStorageFallback",
+    "namespace": "https://github.com/ferroui",
+    "documentation": "ferroui_dialogs::internal::ManagedStorageFallback",
+    "base": null,
+    "constructible": true,
+    "properties": {},
     "namespace_aliases": [
       "using:FerroUI.Dialogs.Internal",
       "clr-namespace:FerroUI.Dialogs.Internal;assembly=FerroUI.Dialogs"
@@ -14298,6 +14545,13 @@
         "name": "MenuItemTemplate",
         "type_name": "Option<Rc<dyn IDataTemplate>>",
         "documentation": "NavigationView.MenuItemTemplate: Option<Rc<dyn IDataTemplate>>",
+        "values": [],
+        "attached": false
+      },
+      "MenuItemTemplateSelector": {
+        "name": "MenuItemTemplateSelector",
+        "type_name": "Option<Rc<dyn IDataTemplateSelector>>",
+        "documentation": "NavigationView.MenuItemTemplateSelector: Option<Rc<dyn IDataTemplateSelector>>",
         "values": [],
         "attached": false
       },
@@ -16583,6 +16837,38 @@
         ],
         "attached": false
       },
+      "PreviousButtonVisibility": {
+        "name": "PreviousButtonVisibility",
+        "type_name": "PipsPagerButtonVisibility",
+        "documentation": "PipsPager.PreviousButtonVisibility: PipsPagerButtonVisibility",
+        "values": [
+          "Visible",
+          "VisibleOnPointerOver",
+          "Collapsed"
+        ],
+        "attached": false
+      },
+      "NextButtonVisibility": {
+        "name": "NextButtonVisibility",
+        "type_name": "PipsPagerButtonVisibility",
+        "documentation": "PipsPager.NextButtonVisibility: PipsPagerButtonVisibility",
+        "values": [
+          "Visible",
+          "VisibleOnPointerOver",
+          "Collapsed"
+        ],
+        "attached": false
+      },
+      "WrapMode": {
+        "name": "WrapMode",
+        "type_name": "PipsPagerWrapMode",
+        "documentation": "PipsPager.WrapMode: PipsPagerWrapMode",
+        "values": [
+          "None",
+          "Wrap"
+        ],
+        "attached": false
+      },
       "SelectedPageIndex": {
         "name": "SelectedPageIndex",
         "type_name": "i32",
@@ -17703,6 +17989,26 @@
         "name": "ShowProgressText",
         "type_name": "bool",
         "documentation": "ProgressBar.ShowProgressText: bool",
+        "values": [
+          "True",
+          "False"
+        ],
+        "attached": false
+      },
+      "ShowPaused": {
+        "name": "ShowPaused",
+        "type_name": "bool",
+        "documentation": "ProgressBar.ShowPaused: bool",
+        "values": [
+          "True",
+          "False"
+        ],
+        "attached": false
+      },
+      "ShowError": {
+        "name": "ShowError",
+        "type_name": "bool",
+        "documentation": "ProgressBar.ShowError: bool",
         "values": [
           "True",
           "False"
@@ -21472,6 +21778,16 @@
         "values": [],
         "attached": false
       },
+      "IsTextSelectionEnabled": {
+        "name": "IsTextSelectionEnabled",
+        "type_name": "bool",
+        "documentation": "SelectableTextBlock.IsTextSelectionEnabled: bool",
+        "values": [
+          "True",
+          "False"
+        ],
+        "attached": false
+      },
       "SelectionBrush": {
         "name": "SelectionBrush",
         "type_name": "Option<Rc<dyn IBrush>>",
@@ -21836,6 +22152,45 @@
     ]
   },
   {
+    "name": "SelectorBar",
+    "namespace": "https://github.com/ferroui",
+    "documentation": "ferroui_controls::SelectorBar",
+    "base": "TabStrip",
+    "constructible": true,
+    "properties": {},
+    "namespace_aliases": [
+      "using:FerroUI.Controls",
+      "clr-namespace:FerroUI.Controls;assembly=FerroUI.Controls"
+    ]
+  },
+  {
+    "name": "SelectorBarItem",
+    "namespace": "https://github.com/ferroui",
+    "documentation": "ferroui_controls::SelectorBarItem",
+    "base": "TabStripItem",
+    "constructible": true,
+    "properties": {
+      "Text": {
+        "name": "Text",
+        "type_name": "Option<String>",
+        "documentation": "SelectorBarItem.Text: Option<String>",
+        "values": [],
+        "attached": false
+      },
+      "Icon": {
+        "name": "Icon",
+        "type_name": "Option<Ref<IconElement>>",
+        "documentation": "SelectorBarItem.Icon: Option<Ref<IconElement>>",
+        "values": [],
+        "attached": false
+      }
+    },
+    "namespace_aliases": [
+      "using:FerroUI.Controls",
+      "clr-namespace:FerroUI.Controls;assembly=FerroUI.Controls"
+    ]
+  },
+  {
     "name": "Separator",
     "namespace": "https://github.com/ferroui",
     "documentation": "ferroui_controls::Separator",
@@ -22143,6 +22498,23 @@
         "values": [
           "True",
           "False"
+        ],
+        "attached": false
+      },
+      "StepFrequency": {
+        "name": "StepFrequency",
+        "type_name": "f64",
+        "documentation": "Slider.StepFrequency: f64",
+        "values": [],
+        "attached": false
+      },
+      "SnapsTo": {
+        "name": "SnapsTo",
+        "type_name": "SliderSnapsTo",
+        "documentation": "Slider.SnapsTo: SliderSnapsTo",
+        "values": [
+          "StepValues",
+          "Ticks"
         ],
         "attached": false
       },
@@ -23873,6 +24245,33 @@
     ]
   },
   {
+    "name": "SystemBackdropElement",
+    "namespace": "https://github.com/ferroui",
+    "documentation": "ferroui_controls::SystemBackdropElement",
+    "base": "Control",
+    "constructible": true,
+    "properties": {
+      "SystemBackdrop": {
+        "name": "SystemBackdrop",
+        "type_name": "Option<Ref<SystemBackdrop>>",
+        "documentation": "SystemBackdropElement.SystemBackdrop: Option<Ref<SystemBackdrop>>",
+        "values": [],
+        "attached": false
+      },
+      "CornerRadius": {
+        "name": "CornerRadius",
+        "type_name": "CornerRadius",
+        "documentation": "SystemBackdropElement.CornerRadius: CornerRadius",
+        "values": [],
+        "attached": false
+      }
+    },
+    "namespace_aliases": [
+      "using:FerroUI.Controls",
+      "clr-namespace:FerroUI.Controls;assembly=FerroUI.Controls"
+    ]
+  },
+  {
     "name": "SystemBackdropHostBrush",
     "namespace": "https://github.com/ferroui",
     "documentation": "SystemBackdropHostBrush",
@@ -24020,6 +24419,293 @@
     "namespace_aliases": [
       "using:FerroUI.Controls.Primitives",
       "clr-namespace:FerroUI.Controls.Primitives;assembly=FerroUI.Controls"
+    ]
+  },
+  {
+    "name": "TabView",
+    "namespace": "https://github.com/ferroui",
+    "documentation": "ferroui_controls::TabView",
+    "base": "TemplatedControl",
+    "constructible": true,
+    "properties": {
+      "TabWidthMode": {
+        "name": "TabWidthMode",
+        "type_name": "TabViewWidthMode",
+        "documentation": "TabView.TabWidthMode: TabViewWidthMode",
+        "values": [
+          "Equal",
+          "SizeToContent",
+          "Compact"
+        ],
+        "attached": false
+      },
+      "CloseButtonOverlayMode": {
+        "name": "CloseButtonOverlayMode",
+        "type_name": "TabViewCloseButtonOverlayMode",
+        "documentation": "TabView.CloseButtonOverlayMode: TabViewCloseButtonOverlayMode",
+        "values": [
+          "Auto",
+          "OnPointerOver",
+          "Always"
+        ],
+        "attached": false
+      },
+      "TabStripHeader": {
+        "name": "TabStripHeader",
+        "type_name": "Option<BoxedValue>",
+        "documentation": "TabView.TabStripHeader: Option<BoxedValue>",
+        "values": [],
+        "attached": false
+      },
+      "TabStripHeaderTemplate": {
+        "name": "TabStripHeaderTemplate",
+        "type_name": "Option<Rc<dyn IDataTemplate>>",
+        "documentation": "TabView.TabStripHeaderTemplate: Option<Rc<dyn IDataTemplate>>",
+        "values": [],
+        "attached": false
+      },
+      "TabStripFooter": {
+        "name": "TabStripFooter",
+        "type_name": "Option<BoxedValue>",
+        "documentation": "TabView.TabStripFooter: Option<BoxedValue>",
+        "values": [],
+        "attached": false
+      },
+      "TabStripFooterTemplate": {
+        "name": "TabStripFooterTemplate",
+        "type_name": "Option<Rc<dyn IDataTemplate>>",
+        "documentation": "TabView.TabStripFooterTemplate: Option<Rc<dyn IDataTemplate>>",
+        "values": [],
+        "attached": false
+      },
+      "IsAddTabButtonVisible": {
+        "name": "IsAddTabButtonVisible",
+        "type_name": "bool",
+        "documentation": "TabView.IsAddTabButtonVisible: bool",
+        "values": [
+          "True",
+          "False"
+        ],
+        "attached": false
+      },
+      "AddTabButtonCommand": {
+        "name": "AddTabButtonCommand",
+        "type_name": "Option<Rc<dyn ICommand>>",
+        "documentation": "TabView.AddTabButtonCommand: Option<Rc<dyn ICommand>>",
+        "values": [],
+        "attached": false
+      },
+      "AddTabButtonCommandParameter": {
+        "name": "AddTabButtonCommandParameter",
+        "type_name": "Option<BoxedValue>",
+        "documentation": "TabView.AddTabButtonCommandParameter: Option<BoxedValue>",
+        "values": [],
+        "attached": false
+      },
+      "TabItemsSource": {
+        "name": "TabItemsSource",
+        "type_name": "Option<ItemsSource>",
+        "documentation": "TabView.TabItemsSource: Option<ItemsSource>",
+        "values": [],
+        "attached": false
+      },
+      "TabItemTemplate": {
+        "name": "TabItemTemplate",
+        "type_name": "Option<Rc<dyn IDataTemplate>>",
+        "documentation": "TabView.TabItemTemplate: Option<Rc<dyn IDataTemplate>>",
+        "values": [],
+        "attached": false
+      },
+      "CanDragTabs": {
+        "name": "CanDragTabs",
+        "type_name": "bool",
+        "documentation": "TabView.CanDragTabs: bool",
+        "values": [
+          "True",
+          "False"
+        ],
+        "attached": false
+      },
+      "CanReorderTabs": {
+        "name": "CanReorderTabs",
+        "type_name": "bool",
+        "documentation": "TabView.CanReorderTabs: bool",
+        "values": [
+          "True",
+          "False"
+        ],
+        "attached": false
+      },
+      "AllowDropTabs": {
+        "name": "AllowDropTabs",
+        "type_name": "bool",
+        "documentation": "TabView.AllowDropTabs: bool",
+        "values": [
+          "True",
+          "False"
+        ],
+        "attached": false
+      },
+      "CanTearOutTabs": {
+        "name": "CanTearOutTabs",
+        "type_name": "bool",
+        "documentation": "TabView.CanTearOutTabs: bool",
+        "values": [
+          "True",
+          "False"
+        ],
+        "attached": false
+      },
+      "SelectedIndex": {
+        "name": "SelectedIndex",
+        "type_name": "i32",
+        "documentation": "TabView.SelectedIndex: i32",
+        "values": [],
+        "attached": false
+      },
+      "SelectedItem": {
+        "name": "SelectedItem",
+        "type_name": "Option<BoxedValue>",
+        "documentation": "TabView.SelectedItem: Option<BoxedValue>",
+        "values": [],
+        "attached": false
+      }
+    },
+    "namespace_aliases": [
+      "using:FerroUI.Controls",
+      "clr-namespace:FerroUI.Controls;assembly=FerroUI.Controls"
+    ]
+  },
+  {
+    "name": "TabViewAutomationPeer",
+    "namespace": "https://github.com/ferroui",
+    "documentation": "ferroui_controls::automation::peers::TabViewAutomationPeer",
+    "base": "ControlAutomationPeer",
+    "constructible": false,
+    "properties": {},
+    "namespace_aliases": [
+      "using:FerroUI.Automation.Peers",
+      "clr-namespace:FerroUI.Automation.Peers;assembly=FerroUI.Controls"
+    ]
+  },
+  {
+    "name": "TabViewItem",
+    "namespace": "https://github.com/ferroui",
+    "documentation": "ferroui_controls::TabViewItem",
+    "base": "ListViewItem",
+    "constructible": true,
+    "properties": {
+      "Header": {
+        "name": "Header",
+        "type_name": "Option<BoxedValue>",
+        "documentation": "TabViewItem.Header: Option<BoxedValue>",
+        "values": [],
+        "attached": false
+      },
+      "HeaderTemplate": {
+        "name": "HeaderTemplate",
+        "type_name": "Option<Rc<dyn IDataTemplate>>",
+        "documentation": "TabViewItem.HeaderTemplate: Option<Rc<dyn IDataTemplate>>",
+        "values": [],
+        "attached": false
+      },
+      "IconSource": {
+        "name": "IconSource",
+        "type_name": "Option<Ref<IconSource>>",
+        "documentation": "TabViewItem.IconSource: Option<Ref<IconSource>>",
+        "values": [],
+        "attached": false
+      },
+      "IsClosable": {
+        "name": "IsClosable",
+        "type_name": "bool",
+        "documentation": "TabViewItem.IsClosable: bool",
+        "values": [
+          "True",
+          "False"
+        ],
+        "attached": false
+      }
+    },
+    "namespace_aliases": [
+      "using:FerroUI.Controls",
+      "clr-namespace:FerroUI.Controls;assembly=FerroUI.Controls"
+    ]
+  },
+  {
+    "name": "TabViewItemAutomationPeer",
+    "namespace": "https://github.com/ferroui",
+    "documentation": "ferroui_controls::automation::peers::TabViewItemAutomationPeer",
+    "base": "ListViewItemAutomationPeer",
+    "constructible": false,
+    "properties": {},
+    "namespace_aliases": [
+      "using:FerroUI.Automation.Peers",
+      "clr-namespace:FerroUI.Automation.Peers;assembly=FerroUI.Controls"
+    ]
+  },
+  {
+    "name": "TabViewItemTemplateSettings",
+    "namespace": "https://github.com/ferroui",
+    "documentation": "ferroui_controls::TabViewItemTemplateSettings",
+    "base": "FerroObject",
+    "constructible": true,
+    "properties": {
+      "IconElement": {
+        "name": "IconElement",
+        "type_name": "Option<Ref<IconElement>>",
+        "documentation": "TabViewItemTemplateSettings.IconElement: Option<Ref<IconElement>>",
+        "values": [],
+        "attached": false
+      },
+      "TabGeometry": {
+        "name": "TabGeometry",
+        "type_name": "Option<Ref<Geometry>>",
+        "documentation": "TabViewItemTemplateSettings.TabGeometry: Option<Ref<Geometry>>",
+        "values": [],
+        "attached": false
+      }
+    },
+    "namespace_aliases": [
+      "using:FerroUI.Controls",
+      "clr-namespace:FerroUI.Controls;assembly=FerroUI.Controls"
+    ]
+  },
+  {
+    "name": "TabViewListView",
+    "namespace": "https://github.com/ferroui",
+    "documentation": "ferroui_controls::TabViewListView",
+    "base": "ListView",
+    "constructible": true,
+    "properties": {},
+    "namespace_aliases": [
+      "using:FerroUI.Controls.Primitives",
+      "clr-namespace:FerroUI.Controls.Primitives;assembly=FerroUI.Controls"
+    ]
+  },
+  {
+    "name": "TabViewTabCloseRequestedEventArgs",
+    "namespace": "https://github.com/ferroui",
+    "documentation": "ferroui_controls::TabViewTabCloseRequestedEventArgs",
+    "base": null,
+    "constructible": false,
+    "properties": {
+      "Item": {
+        "name": "Item",
+        "type_name": "Option<BoxedValue>",
+        "documentation": "TabViewTabCloseRequestedEventArgs.Item: Option<BoxedValue>",
+        "values": []
+      },
+      "Tab": {
+        "name": "Tab",
+        "type_name": "Ref<TabViewItem>",
+        "documentation": "TabViewTabCloseRequestedEventArgs.Tab: Ref<TabViewItem>",
+        "values": []
+      }
+    },
+    "namespace_aliases": [
+      "using:FerroUI.Controls",
+      "clr-namespace:FerroUI.Controls;assembly=FerroUI.Controls"
     ]
   },
   {
@@ -26093,6 +26779,16 @@
     "base": "TemplatedControl",
     "constructible": true,
     "properties": {
+      "DragStartPolicy": {
+        "name": "DragStartPolicy",
+        "type_name": "ThumbDragStartPolicy",
+        "documentation": "Thumb.DragStartPolicy: ThumbDragStartPolicy",
+        "values": [
+          "AnyPress",
+          "PrimaryPressWhenIdle"
+        ],
+        "attached": false
+      },
       "DragStarted": {
         "name": "DragStarted",
         "type_name": "VectorEventArgs",
@@ -27895,6 +28591,18 @@
     "namespace_aliases": [
       "using:FerroUI.Controls.Primitives",
       "clr-namespace:FerroUI.Controls.Primitives;assembly=FerroUI.Controls.TreeDataGrid"
+    ]
+  },
+  {
+    "name": "TreeDataGridFluentTheme",
+    "namespace": "https://github.com/ferroui",
+    "documentation": "TreeDataGridFluentTheme",
+    "base": "Styles",
+    "constructible": true,
+    "properties": {},
+    "namespace_aliases": [
+      "using:FerroUI.Controls",
+      "clr-namespace:FerroUI.Controls;assembly=FerroUI.Controls.TreeDataGrid"
     ]
   },
   {
@@ -30399,6 +31107,16 @@
           "Justify",
           "Stretch",
           "StretchAll"
+        ],
+        "attached": false
+      },
+      "ItemsStretch": {
+        "name": "ItemsStretch",
+        "type_name": "WrapPanelItemsStretch",
+        "documentation": "WrapPanel.ItemsStretch: WrapPanelItemsStretch",
+        "values": [
+          "None",
+          "Last"
         ],
         "attached": false
       },

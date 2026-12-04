@@ -99,18 +99,18 @@ impl MarkupAssembly {
     /// Registers the assembly of a crate of the framework, at start-up from
     /// the crate's `register_types()` function; as
     /// [`register`](Self::register). Without the feature
-    /// `type-tables` the table is trimmed: this does nothing, and what only
+    /// `full-reflection` the table is trimmed: this does nothing, and what only
     /// the table reaches is left out of the binary. An application registers
     /// its own assembly with [`register`](Self::register), which always
     /// registers.
-    #[cfg(any(all(feature = "type-tables", not(ferroui_bounded_reflection)), test))]
+    #[cfg(any(all(feature = "full-reflection", not(ferroui_bounded_reflection)), test))]
     #[inline(always)]
     pub fn register_table(assembly: &'static MarkupAssembly) {
         Self::register_tables(assembly);
     }
 
-    /// Trimmed (without `type-tables`): the table is not kept.
-    #[cfg(not(any(all(feature = "type-tables", not(ferroui_bounded_reflection)), test)))]
+    /// Trimmed (without `full-reflection`): the table is not kept.
+    #[cfg(not(any(all(feature = "full-reflection", not(ferroui_bounded_reflection)), test)))]
     #[inline(always)]
     pub fn register_table(assembly: &'static MarkupAssembly) {
         let _ = assembly;

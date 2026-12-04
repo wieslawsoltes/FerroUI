@@ -72,6 +72,14 @@ impl<T: Copy> HotValue<T> {
         if self.stamp.get() == stamp {
             return self.value.get();
         }
+        self.read_and_keep(stamp, read)
+    }
+
+    // The miss, out of line: the read is the whole read of the store, which inlined into every
+    // accessor made the accessors themselves too large to be inlined (the kept copy is a load).
+    #[cold]
+    #[inline(never)]
+    fn read_and_keep(&self, stamp: u64, read: impl FnOnce() -> T) -> T {
         let value = read();
         self.value.set(value);
         self.stamp.set(stamp);
@@ -110,11 +118,17 @@ impl HotStamp {
     #[inline]
     pub(crate) fn get<T: Copy>(&self, store_generation: u32, bit: u16, value: &Cell<T>, read: impl FnOnce() -> T) -> T {
         let stamp = (u64::from(store_generation) << 32) | u64::from(metadata_generation());
-        if self.stamp.get() == stamp {
-            if self.kept.get() & bit != 0 {
-                return value.get();
-            }
-        } else {
+        if self.stamp.get() == stamp && self.kept.get() & bit != 0 {
+            return value.get();
+        }
+        self.read_and_keep(stamp, bit, value, read)
+    }
+
+    // The miss, out of line, as `HotValue::read_and_keep`.
+    #[cold]
+    #[inline(never)]
+    fn read_and_keep<T: Copy>(&self, stamp: u64, bit: u16, value: &Cell<T>, read: impl FnOnce() -> T) -> T {
+        if self.stamp.get() != stamp {
             // Another generation: none of the copies is the value of its property any more.
             self.stamp.set(stamp);
             self.kept.set(0);
