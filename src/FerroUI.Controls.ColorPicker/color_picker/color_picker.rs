@@ -2,7 +2,8 @@ use super::ColorPickerDisplayMode;
 use crate::{ColorModel, ColorSpectrumComponents, ColorView, ColorViewImpl};
 use ferroui_base::input::InputElementImpl;
 use ferroui_base::interactivity::{InteractiveImpl, RoutedEventArgs};
-use ferroui_base::layout::{HorizontalAlignment, LayoutableImpl, VerticalAlignment};
+use ferroui_base::layout::{HorizontalAlignment, LayoutableImpl, Orientation, VerticalAlignment};
+use ferroui_base::media::Color;
 use ferroui_base::reactive::Subscription;
 use ferroui_base::{
     ferro_class, ferro_impl_classes, ferro_properties, ferro_property, instantiate, BoxedValue, FerroObjectImpl,
@@ -42,7 +43,10 @@ struct InlineParts {
 /// Editing is available when the drop down flyout is opened; otherwise, only the preview content area is shown.
 ///
 /// With [`display_mode`](Self::display_mode) set to [`ColorPickerDisplayMode::Inline`] the
-/// editors are shown in place instead, laid out as WinUI's `ColorPicker` (#1266).
+/// editors are shown in place instead, laid out as WinUI's `ColorPicker` (#1266): vertically
+/// or horizontally by [`orientation`](Self::orientation), with the
+/// [`previous_color`](Self::previous_color) beside the color in the preview when it is set
+/// (#1449).
 #[repr(C)]
 pub struct ColorPicker {
     base: ColorView,
@@ -115,6 +119,20 @@ ferro_properties! { impl ColorPicker {
         /// Defines the `IsAlphaTextInputVisible` property.
         pub fn is_alpha_text_input_visible_property() -> StyledProperty<bool> {
             FerroProperty::register::<ColorPicker, _>("IsAlphaTextInputVisible", true)
+        }
+    );
+
+    ferro_property!(
+        /// Defines the `Orientation` property.
+        pub fn orientation_property() -> StyledProperty<Orientation> {
+            FerroProperty::register::<ColorPicker, _>("Orientation", Orientation::Vertical)
+        }
+    );
+
+    ferro_property!(
+        /// Defines the `PreviousColor` property.
+        pub fn previous_color_property() -> StyledProperty<Option<Color>> {
+            FerroProperty::register::<ColorPicker, _>("PreviousColor", None)
         }
     );
 } }
@@ -264,6 +282,31 @@ impl ColorPicker {
     /// Sets [`is_alpha_text_input_visible`](Self::is_alpha_text_input_visible).
     pub fn set_is_alpha_text_input_visible(&self, value: bool) {
         self.set_value(Self::is_alpha_text_input_visible_property(), value)
+    }
+
+    /// Gets how the inline presentation lays out its editors, as WinUI's `Orientation`:
+    /// [`Orientation::Vertical`] (the default) puts the sliders and the text inputs under the
+    /// spectrum, [`Orientation::Horizontal`] beside it. The drop down presentation ignores it.
+    pub fn orientation(&self) -> Orientation {
+        self.get_value(Self::orientation_property())
+    }
+
+    /// Sets [`orientation`](Self::orientation).
+    pub fn set_orientation(&self, value: Orientation) {
+        self.set_value(Self::orientation_property(), value)
+    }
+
+    /// Gets the color the inline presentation shows beside the current color in its preview,
+    /// as WinUI's `PreviousColor`: when it is set the preview is split, the current color above
+    /// the previous one; `None` (the default) shows the current color alone. Nothing changes it
+    /// but the application, which typically sets it to the color a user started from.
+    pub fn previous_color(&self) -> Option<Color> {
+        self.get_value(Self::previous_color_property())
+    }
+
+    /// Sets [`previous_color`](Self::previous_color).
+    pub fn set_previous_color(&self, value: Option<Color>) {
+        self.set_value(Self::previous_color_property(), value)
     }
 
     /// Updates the inline parts from the state of the control, as WinUI's `UpdateVisualState`:

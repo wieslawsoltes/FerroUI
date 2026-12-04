@@ -116,6 +116,18 @@ pub trait ColorPickerProps: ElementBuilder {
     fn is_alpha_text_input_visible<M>(self, value: impl IntoProp<bool, M>) -> Self {
         self.prop(<ferroui_controls_color_picker::ColorPicker>::is_alpha_text_input_visible_property(), value)
     }
+
+    /// Sets [`ColorPicker::orientation_property`](ferroui_controls_color_picker::ColorPicker::orientation_property).
+    fn orientation<M>(self, value: impl IntoProp<ferroui_base::layout::Orientation, M>) -> Self {
+        self.prop(<ferroui_controls_color_picker::ColorPicker>::orientation_property(), value)
+    }
+
+    /// Sets [`ColorPicker::previous_color_property`](ferroui_controls_color_picker::ColorPicker::previous_color_property).
+    ///
+    /// Takes `rgb(0x1E293B)`, `argb(0x801E293B)` or `Colors::RED`.
+    fn previous_color<M>(self, value: impl IntoProp<Option<ferroui_base::media::Color>, M>) -> Self {
+        self.prop(<ferroui_controls_color_picker::ColorPicker>::previous_color_property(), value)
+    }
 }
 impl<T: ObjectType + Upcast<ferroui_controls_color_picker::ColorPicker>> ColorPickerProps for El<T> {}
 

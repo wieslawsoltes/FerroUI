@@ -93,7 +93,7 @@
         "IsColorSliderVisible": "is_color_spectrum_slider_visible",
         "IsColorSliderVisibleProperty": "is_color_spectrum_slider_visible_property"
       },
-      "notes": "WinUI's inline ColorPicker maps to the existing native ColorView, preserving FerroUI ColorPicker's dropdown contract. More, independent alpha editors, hex presentation and alpha-disable semantics require an explicit composition; the Gallery implements those separately. Native ColorView coerces opacity when alpha editing is disabled, while the source picker preserves Color.A. This declaration mapping does not certify equal defaults, layout, input, accessibility or behavior.",
+      "notes": "WinUI's ColorPicker is the native ColorPicker, which derives from ColorView (the declaring type of the shared members), with DisplayMode=\"Inline\" (#1266): the importer writes the display mode, the #AARRGGBB hex input (HexInputAlphaPosition Leading) and WinUI's default of no alpha editors. The ColorPicker adds IsMoreButtonVisible, IsAlphaSliderVisible, IsAlphaTextInputVisible, Orientation and PreviousColor (#1449). WinUI's IsAlphaEnabled, which hides the alpha editors and keeps Color.A, is IsAlphaVisible: native ColorView coerces opacity when alpha editing is disabled. This declaration mapping does not certify equal defaults, layout, input, accessibility or behavior.",
       "target": "FerroUI.Controls.ColorView"
     },
     "Microsoft.UI.Xaml.Controls.ContentPresenter": {

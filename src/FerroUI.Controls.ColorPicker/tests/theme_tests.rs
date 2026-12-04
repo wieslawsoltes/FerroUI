@@ -272,6 +272,106 @@ fn check_inline_color_picker(theme: Theme) {
     ferroui_base::threading::Dispatcher::current_dispatcher().run_jobs(None);
 }
 
+/// WinUI's `Orientation` and `PreviousColor` of the inline presentation (#1449): the editors
+/// under the spectrum (vertical, the default) or in a second column beside it (horizontal),
+/// and the preview split between the color and the previous color while one is set. Both
+/// properties are set from markup without a namespace prefix.
+fn check_orientation_and_previous_color(theme: Theme) {
+    use crate::ColorPickerDisplayMode;
+    use ferroui_base::layout::{ILayoutManager, Orientation};
+    use ferroui_base::media::{Color, Colors, IBrush, ISolidColorBrush};
+    use ferroui_controls::{Border, Grid};
+
+    let _app = start_application(theme);
+    let mut configuration = RuntimeXamlLoaderConfiguration::new();
+    configuration.local_assembly = Some(&ASSEMBLY);
+    let xaml = "<ColorPicker xmlns=\"https://github.com/ferroui\" DisplayMode=\"Inline\" \
+                Orientation=\"Horizontal\" PreviousColor=\"#FF00FF00\" Color=\"Red\" />";
+    let loaded = FerroRuntimeXamlLoader::load_document(RuntimeXamlLoaderDocument::new(xaml), Some(configuration))
+        .unwrap_or_else(|error| panic!("the markup failed to load: {}", error.message()));
+    let picker = from_markup_value::<Ref<ColorPicker>>(&Some(loaded)).expect("a ColorPicker");
+    assert_eq!(ColorPickerDisplayMode::Inline, picker.display_mode());
+    assert_eq!(Orientation::Horizontal, picker.orientation());
+    assert_eq!(Some(Color::from_rgb(0, 255, 0)), picker.previous_color());
+    // The defaults are WinUI's: vertical, and no previous color.
+    assert_eq!(Orientation::Vertical, ColorPicker::new().orientation());
+    assert_eq!(None, ColorPicker::new().previous_color());
+
+    let (window, parts) = present(picker.clone().upcast(), ColorPicker::TYPE);
+    let find = |name: &str| {
+        parts.find(name).and_then(|found| found.cast::<Control>()).unwrap_or_else(|| panic!("the inline part {name}"))
+    };
+    let root = find("RootGrid");
+    let spectrum = find("ColorSpectrumGrid");
+    let third = find("PART_ThirdDimensionSlider");
+    let alpha = find("AlphaSlider");
+    let more = find("PART_MoreButton");
+    let text = find("PART_TextEntryGrid");
+    let cells = || {
+        [&third, &alpha, &more, &text].map(|part| (Grid::get_column(part), Grid::get_row(part)))
+    };
+
+    // Horizontal: the spectrum spans the rows of the first column, the editors are the rows of
+    // the second, to the right of the spectrum.
+    assert_eq!([(1, 0), (1, 1), (1, 2), (1, 3)], cells());
+    assert_eq!(5, Grid::get_row_span(&spectrum));
+    assert!(root.max_width().is_infinite(), "the horizontal layout is not limited to the spectrum's width");
+    window.layout_manager().execute_layout_pass();
+    assert!(third.bounds().x >= spectrum.bounds().right(), "the sliders are beside the spectrum");
+    assert!(text.bounds().x >= spectrum.bounds().right(), "the text inputs are beside the spectrum");
+
+    // Vertical: one column, the editors under the spectrum.
+    picker.set_orientation(Orientation::Vertical);
+    assert_eq!([(0, 1), (0, 2), (0, 3), (0, 4)], cells());
+    assert_eq!(1, Grid::get_row_span(&spectrum));
+    assert_eq!(392.0, root.max_width());
+    window.layout_manager().execute_layout_pass();
+    assert!(third.bounds().y >= spectrum.bounds().bottom(), "the sliders are under the spectrum");
+    assert_eq!(0.0, text.bounds().x);
+
+    // The previous color splits the preview: the color above, the previous color below.
+    let current = find("ColorPreviewRectangle").cast::<Border>().expect("the color preview");
+    let previous = find("PreviousColorRectangle").cast::<Border>().expect("the previous color preview");
+    let brush_color = |border: &Ref<Border>| {
+        border.background().and_then(|brush| brush.as_solid_color_brush().map(|brush| brush.color()))
+    };
+    assert!(previous.is_visible());
+    assert_eq!(Some(Color::from_rgb(0, 255, 0)), brush_color(&previous));
+    assert_eq!(Some(Colors::RED), brush_color(&current));
+    window.layout_manager().execute_layout_pass();
+    let (top, bottom) = (current.bounds(), previous.bounds());
+    assert!(top.height > 0.0 && (top.height - bottom.height).abs() < 1.0, "the preview is split in two halves");
+    assert!(bottom.y >= top.bottom() - 0.5, "the previous color is below the color");
+    picker.set_previous_color(Some(Colors::BLUE));
+    assert_eq!(Some(Colors::BLUE), brush_color(&previous));
+    // Editing the color leaves the previous color as the application set it.
+    picker.set_color(Colors::YELLOW);
+    assert_eq!(Some(Colors::YELLOW), brush_color(&current));
+    assert_eq!(Some(Colors::BLUE), picker.previous_color());
+    // Without a previous color the color fills the preview.
+    picker.set_previous_color(None);
+    assert!(!previous.is_visible());
+    window.layout_manager().execute_layout_pass();
+    let whole = current.bounds();
+    assert!((whole.height - (top.height + bottom.height)).abs() < 1.0, "the color fills the preview");
+
+    // The drop down presentation ignores both properties.
+    picker.set_orientation(Orientation::Horizontal);
+    picker.set_previous_color(Some(Colors::BLUE));
+    picker.set_display_mode(ColorPickerDisplayMode::DropDown);
+    ferroui_base::threading::Dispatcher::current_dispatcher().run_jobs(None);
+}
+
+#[test]
+fn fluent_inline_color_picker_orientation_and_previous_color() {
+    check_orientation_and_previous_color(Theme::Fluent);
+}
+
+#[test]
+fn simple_inline_color_picker_orientation_and_previous_color() {
+    check_orientation_and_previous_color(Theme::Simple);
+}
+
 #[test]
 fn fluent_inline_color_picker() {
     check_inline_color_picker(Theme::Fluent);

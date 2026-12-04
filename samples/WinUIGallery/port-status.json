@@ -2683,9 +2683,29 @@
         {
           "path": "src/FerroUI.Controls.ColorPicker/tests/theme_tests.rs",
           "name": "simple_inline_color_picker"
+        },
+        {
+          "path": "samples/WinUIGallery/color_picker_samples_tests.rs",
+          "name": "color_picker_page_shows_the_horizontal_and_previous_color_examples"
+        },
+        {
+          "path": "samples/WinUIGallery/color_picker_samples_tests.rs",
+          "name": "winui_color_picker_markup_loads_as_the_inline_color_picker"
+        },
+        {
+          "path": "samples/WinUIGallery/color_picker_samples_tests.rs",
+          "name": "color_picker_page_presents_the_horizontal_and_previous_color_examples"
+        },
+        {
+          "path": "src/FerroUI.Controls.ColorPicker/tests/theme_tests.rs",
+          "name": "fluent_inline_color_picker_orientation_and_previous_color"
+        },
+        {
+          "path": "src/FerroUI.Controls.ColorPicker/tests/theme_tests.rs",
+          "name": "simple_inline_color_picker_orientation_and_previous_color"
         }
       ],
-      "notes": "The single example is WinUI's inline ColorPicker: FerroUI's ColorPicker with DisplayMode=\"Inline\" (#1266), whose template lays out the spectrum with the color preview, the third component and alpha sliders, the More button and the color model, hex, channel and alpha inputs, with keyboard editing on the spectrum, the sliders and the inputs, and automation names for each part. The source's x:Bind of the seven options and the Rectangle preview, and ColorSpectrumShapeRadioButtons_SelectionChanged, are wired in Rust with weak callbacks. Names that differ: IsColorSliderVisible is IsColorSpectrumSliderVisible and IsColorChannelTextInputVisible is IsComponentTextInputVisible; the source's IsAlphaEnabled, which hides the alpha editors and keeps Color.A, is IsAlphaVisible (a disabled native alpha coerces Color.A to 255), and the hex input is #AARRGGBB (HexInputAlphaPosition Leading). Native channel and alpha inputs are NumericUpDown (the alpha in percent, as the source). Rendering parity against Windows remains pending.",
+      "notes": "The single example is WinUI's inline ColorPicker: FerroUI's ColorPicker with DisplayMode=\"Inline\" (#1266), whose template lays out the spectrum with the color preview, the third component and alpha sliders, the More button and the color model, hex, channel and alpha inputs, with keyboard editing on the spectrum, the sliders and the inputs, and automation names for each part. The source's x:Bind of the seven options and the Rectangle preview, and ColorSpectrumShapeRadioButtons_SelectionChanged, are wired in Rust with weak callbacks. Names that differ: IsColorSliderVisible is IsColorSpectrumSliderVisible and IsColorChannelTextInputVisible is IsComponentTextInputVisible; the source's IsAlphaEnabled, which hides the alpha editors and keeps Color.A, is IsAlphaVisible (a disabled native alpha coerces Color.A to 255), and the hex input is #AARRGGBB (HexInputAlphaPosition Leading). Native channel and alpha inputs are NumericUpDown (the alpha in percent, as the source). Rendering parity against Windows remains pending. Not in the pinned page, two FerroUI examples follow it (#1449): a horizontal ColorPicker (WinUI's Orientation) and a ColorPicker with the previous color (WinUI's PreviousColor, the split preview), whose Keep this color button makes the current color the previous one.",
       "examples": [
         {
           "source": "WinUIGallery/Samples/ColorPicker/ColorPickerProperties.txt",
@@ -2720,9 +2740,29 @@
             {
               "path": "src/FerroUI.Controls.ColorPicker/tests/theme_tests.rs",
               "name": "simple_inline_color_picker"
+            },
+            {
+              "path": "samples/WinUIGallery/color_picker_samples_tests.rs",
+              "name": "color_picker_page_shows_the_horizontal_and_previous_color_examples"
+            },
+            {
+              "path": "samples/WinUIGallery/color_picker_samples_tests.rs",
+              "name": "winui_color_picker_markup_loads_as_the_inline_color_picker"
+            },
+            {
+              "path": "samples/WinUIGallery/color_picker_samples_tests.rs",
+              "name": "color_picker_page_presents_the_horizontal_and_previous_color_examples"
+            },
+            {
+              "path": "src/FerroUI.Controls.ColorPicker/tests/theme_tests.rs",
+              "name": "fluent_inline_color_picker_orientation_and_previous_color"
+            },
+            {
+              "path": "src/FerroUI.Controls.ColorPicker/tests/theme_tests.rs",
+              "name": "simple_inline_color_picker_orientation_and_previous_color"
             }
           ],
-          "notes": "The single example is WinUI's inline ColorPicker: FerroUI's ColorPicker with DisplayMode=\"Inline\" (#1266), whose template lays out the spectrum with the color preview, the third component and alpha sliders, the More button and the color model, hex, channel and alpha inputs, with keyboard editing on the spectrum, the sliders and the inputs, and automation names for each part. The source's x:Bind of the seven options and the Rectangle preview, and ColorSpectrumShapeRadioButtons_SelectionChanged, are wired in Rust with weak callbacks. Names that differ: IsColorSliderVisible is IsColorSpectrumSliderVisible and IsColorChannelTextInputVisible is IsComponentTextInputVisible; the source's IsAlphaEnabled, which hides the alpha editors and keeps Color.A, is IsAlphaVisible (a disabled native alpha coerces Color.A to 255), and the hex input is #AARRGGBB (HexInputAlphaPosition Leading). Native channel and alpha inputs are NumericUpDown (the alpha in percent, as the source). Rendering parity against Windows remains pending."
+          "notes": "The single example is WinUI's inline ColorPicker: FerroUI's ColorPicker with DisplayMode=\"Inline\" (#1266), whose template lays out the spectrum with the color preview, the third component and alpha sliders, the More button and the color model, hex, channel and alpha inputs, with keyboard editing on the spectrum, the sliders and the inputs, and automation names for each part. The source's x:Bind of the seven options and the Rectangle preview, and ColorSpectrumShapeRadioButtons_SelectionChanged, are wired in Rust with weak callbacks. Names that differ: IsColorSliderVisible is IsColorSpectrumSliderVisible and IsColorChannelTextInputVisible is IsComponentTextInputVisible; the source's IsAlphaEnabled, which hides the alpha editors and keeps Color.A, is IsAlphaVisible (a disabled native alpha coerces Color.A to 255), and the hex input is #AARRGGBB (HexInputAlphaPosition Leading). Native channel and alpha inputs are NumericUpDown (the alpha in percent, as the source). Rendering parity against Windows remains pending. Not in the pinned page, two FerroUI examples follow it (#1449): a horizontal ColorPicker (WinUI's Orientation) and a ColorPicker with the previous color (WinUI's PreviousColor, the split preview), whose Keep this color button makes the current color the previous one."
         }
       ],
       "markup_examples": [
