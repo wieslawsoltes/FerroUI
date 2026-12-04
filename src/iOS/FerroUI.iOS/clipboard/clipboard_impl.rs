@@ -2,7 +2,7 @@
 
 use crate::clipboard::clipboard_data_format_helper::to_system_type;
 use crate::clipboard::pasteboard_to_data_transfer_wrapper::PasteboardToDataTransferWrapper;
-use ferroui_base::input::platform::{ClipboardError, IClipboardChangeImpl, IClipboardImpl, IOwnedClipboardImpl};
+use ferroui_base::input::platform::{ClipboardError, IClipboardImpl, IOwnedClipboardImpl};
 use ferroui_base::input::{
     AsyncDataTransferItemExtensions, DataFormat, DataFormatKind, IAsyncDataTransfer, IAsyncDataTransferItem,
     LocalBoxFuture,
@@ -131,15 +131,6 @@ impl ClipboardImpl {
     }
 }
 
-impl IClipboardChangeImpl for ClipboardImpl {
-    // The change count of the pasteboard also tells about the changes of other applications, which
-    // `UIPasteboardChangedNotification` does not: the clipboard compares it while the application
-    // listens.
-    fn change_count(&self) -> Option<i64> {
-        Some(self.state.change_count() as i64)
-    }
-}
-
 impl IClipboardImpl for ClipboardImpl {
     fn try_get_data_async(&self) -> LocalBoxFuture<Result<Option<Rc<dyn IAsyncDataTransfer>>, ClipboardError>> {
         Box::pin(std::future::ready(self.try_get_data()))
@@ -170,8 +161,11 @@ impl IClipboardImpl for ClipboardImpl {
         Some(self)
     }
 
-    fn as_clipboard_change_impl(&self) -> Option<&dyn IClipboardChangeImpl> {
-        Some(self)
+    // The change count of the pasteboard also tells about the changes of other applications, which
+    // `UIPasteboardChangedNotification` does not: the clipboard compares it while the application
+    // listens.
+    fn change_count(&self) -> Option<i64> {
+        Some(self.state.change_count() as i64)
     }
 }
 

@@ -2392,7 +2392,7 @@ job); its list of known cases, each with its reason, is `scripts/conventions/siz
     called or not, with all the code it reaches: Rust removes no unused vtable entry. Declare
     the member on the extension trait (`ClipboardExtensions`), reach the framework's object
     through an accessor of the trait that returns it (`IClipboard::as_clipboard`), and give the
-    platform a query the framework's on-demand code builds on (`IClipboardChangeImpl::change_count`)
+    platform a query the framework's on-demand code builds on (`IClipboardImpl::change_count`)
     rather than the behaviour. A call the common path must make into optional code goes through a
     function stored when the feature is first used (`Clipboard`'s `report_own`, like
     `CONTEXT_MENU_OPENER` of `Control`). Case: `Clipboard.ContentChanged` declared on `IClipboard`,

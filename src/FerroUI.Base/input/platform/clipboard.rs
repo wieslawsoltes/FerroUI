@@ -6,7 +6,8 @@ use crate::input::{IAsyncDataTransfer, LocalBoxFuture};
 use crate::reactive::{Disposable, Subscription};
 use crate::threading::{DispatcherPriority, DispatcherTimer};
 use crate::utilities::HandlerList;
-use std::cell::{Cell, RefCell};
+use std::any::Any;
+use std::cell::{Cell, OnceCell, RefCell};
 use std::future::Future;
 use std::rc::{Rc, Weak};
 use std::time::Duration;
@@ -19,20 +20,24 @@ pub struct Clipboard {
     this: Weak<Clipboard>,
     clipboard_impl: Rc<dyn IClipboardImpl>,
     last_data_transfer: RefCell<Option<Rc<dyn IAsyncDataTransfer>>>,
-    /// The listeners of `content_changed`, made with the first.
-    changes: RefCell<Option<ContentChanges>>,
+    /// Wraps an operation of this clipboard to report the change it makes, while the application
+    /// listens and the platform reports none.
+    report_own: Cell<Option<fn(&Clipboard, Operation) -> Operation>>,
+    /// The [`ContentChanges`] of `content_changed`, made by the first listener.
+    changes: OnceCell<Rc<dyn Any>>,
 }
+
+// Not upstream: what only an application that listens to `content_changed` runs is reached
+// through `report_own`, a stored function, and `changes`, an erased value, so that an application
+// that does not listen carries none of its code, not even the code that drops it (the clipboard is
+// made at start-up; docs/binary-size.md, section 10, rule 10).
 
 /// The listeners of `content_changed` and how the changes reach them.
 struct ContentChanges {
     handlers: HandlerList<dyn Fn()>,
     /// The platform's notifications, or the timer that compares its change count, while there is
     /// a handler.
-    platform: Option<Subscription>,
-    /// Wraps an operation of this clipboard to report the change it makes, where the platform
-    /// reports none. A function rather than a call, so that the code is in an application only
-    /// once it listens (docs/binary-size.md, section 10, rule 10).
-    report_own: Option<fn(&Clipboard, Operation) -> Operation>,
+    platform: RefCell<Option<Subscription>>,
 }
 
 /// How often a counted change is looked for while the application listens.
@@ -45,7 +50,8 @@ impl Clipboard {
             this: this.clone(),
             clipboard_impl,
             last_data_transfer: RefCell::new(None),
-            changes: RefCell::new(None),
+            report_own: Cell::new(None),
+            changes: OnceCell::new(),
         })
     }
 
@@ -56,17 +62,22 @@ impl Clipboard {
     /// `operation`, reporting the change it makes when the application listens and the platform
     /// does not report it.
     fn report_own_change(&self, operation: Operation) -> Operation {
-        let report_own = self.changes.borrow().as_ref().and_then(|changes| changes.report_own);
-        match report_own {
+        match self.report_own.get() {
             Some(report_own) => report_own(self, operation),
             None => operation,
         }
     }
 
+    /// The listeners of `content_changed`, made with the first.
+    fn changes(&self) -> Rc<ContentChanges> {
+        let changes = self.changes.get_or_init(|| {
+            Rc::new(ContentChanges { handlers: HandlerList::new(), platform: RefCell::new(None) }) as Rc<dyn Any>
+        });
+        changes.clone().downcast().unwrap_or_else(|_| unreachable!("the listeners of content_changed"))
+    }
+
     fn raise_content_changed(&self) {
-        let Some(handlers) = self.changes.borrow().as_ref().map(|changes| changes.handlers.snapshot()) else {
-            return;
-        };
+        let handlers = self.changes().handlers.snapshot();
         for (_, handler) in handlers.iter() {
             handler();
         }
@@ -74,64 +85,49 @@ impl Clipboard {
 
     /// What `ClipboardExtensions::content_changed` does for this clipboard.
     pub(super) fn add_content_changed(&self, handler: Rc<dyn Fn()>) -> Subscription {
-        let (token, first) = {
-            let mut changes = self.changes.borrow_mut();
-            let changes = changes.get_or_insert_with(|| ContentChanges {
-                handlers: HandlerList::new(),
-                platform: None,
-                report_own: None,
-            });
-            (changes.handlers.add(handler), changes.handlers.len() == 1)
-        };
-        if first {
+        let changes = self.changes();
+        let token = changes.handlers.add(handler);
+        if changes.handlers.len() == 1 {
             let platform = self.observe_platform();
-            if let Some(changes) = self.changes.borrow_mut().as_mut() {
-                changes.report_own = platform.is_none().then_some(Self::with_change_report as _);
-                changes.platform = platform;
-            }
+            self.report_own.set(platform.is_none().then_some(Self::with_change_report as _));
+            changes.platform.replace(platform);
         }
         let this = self.this.clone();
         Subscription::new(Disposable::create(move || {
             let Some(this) = this.upgrade() else { return };
-            let platform = {
-                let mut changes = this.changes.borrow_mut();
-                let Some(changes) = changes.as_mut() else { return };
-                changes.handlers.remove(token);
-                if !changes.handlers.is_empty() {
-                    return;
-                }
-                changes.report_own = None;
-                changes.platform.take()
-            };
-            // The platform stops observing the clipboard.
-            drop(platform);
+            let changes = this.changes();
+            changes.handlers.remove(token);
+            if changes.handlers.is_empty() {
+                this.report_own.set(None);
+                // The platform stops observing the clipboard.
+                let platform = changes.platform.take();
+                drop(platform);
+            }
         }))
     }
 
     /// What `ClipboardExtensions::is_content_changed_supported` says for this clipboard.
     pub(super) fn reports_content_changes(&self) -> bool {
-        self.clipboard_impl.as_clipboard_change_impl().is_some()
+        self.clipboard_impl.as_clipboard_change_impl().is_some() || self.clipboard_impl.change_count().is_some()
     }
 
     /// Starts observing the changes the platform reports, `None` when it reports none.
     fn observe_platform(&self) -> Option<Subscription> {
-        let platform = self.clipboard_impl.as_clipboard_change_impl()?;
         let this = self.this.clone();
-        let Some(count) = platform.change_count() else {
+        if let Some(platform) = self.clipboard_impl.as_clipboard_change_impl() {
             return Some(platform.subscribe_content_changed(Rc::new(move || {
                 if let Some(this) = this.upgrade() {
                     this.raise_content_changed();
                 }
             })));
-        };
-        // The platform counts the changes and posts no notification: the count is compared while
-        // the application listens, and only then.
-        let last = Cell::new(count);
+        }
+        // A platform that counts the changes and posts no notification: the count is compared
+        // while the application listens, and only then.
+        let last = Cell::new(self.clipboard_impl.change_count()?);
         Some(DispatcherTimer::run(
             move || {
                 let Some(this) = this.upgrade() else { return false };
-                let count = this.clipboard_impl.as_clipboard_change_impl().and_then(|platform| platform.change_count());
-                if let Some(count) = count {
+                if let Some(count) = this.clipboard_impl.change_count() {
                     if count != last.replace(count) {
                         this.raise_content_changed();
                     }

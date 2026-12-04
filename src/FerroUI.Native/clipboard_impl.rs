@@ -3,7 +3,7 @@ use crate::clipboard_read_session::ClipboardReadSession;
 use crate::data_transfer_to_frn_clipboard_data_source_wrapper::DataTransferToFrnClipboardDataSourceWrapper;
 use crate::helpers::ClipboardResultExt;
 use crate::interop::*;
-use ferroui_base::input::platform::{ClipboardError, IClipboardChangeImpl, IClipboardImpl, IOwnedClipboardImpl};
+use ferroui_base::input::platform::{ClipboardError, IClipboardImpl, IOwnedClipboardImpl};
 use ferroui_base::input::{IAsyncDataTransfer, LocalBoxFuture};
 use ferroui_base::logging::LogArea;
 use ferroui_base::reactive::IDisposable;
@@ -83,14 +83,6 @@ impl ClipboardImpl {
     }
 }
 
-impl IClipboardChangeImpl for ClipboardImpl {
-    // NSPasteboard posts no notification of a change: the clipboard compares its change count
-    // while the application listens, and only then.
-    fn change_count(&self) -> Option<i64> {
-        self.native().get_change_count().clipboard_check().ok()
-    }
-}
-
 impl IClipboardImpl for ClipboardImpl {
     fn try_get_data_async(&self) -> LocalBoxFuture<Result<Option<Rc<dyn IAsyncDataTransfer>>, ClipboardError>> {
         completed(|| self.try_get_data())
@@ -108,8 +100,10 @@ impl IClipboardImpl for ClipboardImpl {
         Some(self)
     }
 
-    fn as_clipboard_change_impl(&self) -> Option<&dyn IClipboardChangeImpl> {
-        Some(self)
+    // NSPasteboard posts no notification of a change: the clipboard compares its change count
+    // while the application listens, and only then.
+    fn change_count(&self) -> Option<i64> {
+        self.native.borrow().as_ref()?.get_change_count().ok()
     }
 }
 
