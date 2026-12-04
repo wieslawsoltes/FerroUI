@@ -27,6 +27,10 @@ path = "../upstream/benchmarks/compose-vs-cranpose/ferro-app/src/main.rs"
 test = false
 
 # What the comparison's manifest depends on, by path.
+[features]
+default = []
+progpu = ["ferroui-view/progpu"]
+
 [dependencies]
 ferroui-view = { path = "../../../src/FerroUI.View", features = ["desktop"] }
 ferroui-base = { path = "../../../src/FerroUI.Base" }

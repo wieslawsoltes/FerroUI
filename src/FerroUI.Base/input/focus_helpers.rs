@@ -22,12 +22,12 @@ impl FocusHelpers {
         // `GetInputElementChildren`, as upstream; the visual children are read in place when the
         // element does not name its children in tab order.
         if let Some(children) = parent.children_in_tab_focus_order() {
-            return children
-                .iter()
-                .any(|child| {
-                    Self::is_visible(child)
-                        && (Self::is_focusable(Some(&**child)) || Self::can_have_focusable_children(Some(&**child)))
-                });
+            // A disabled child and its subtree hold nothing focusable, as on the visual branch.
+            return children.iter().any(|child| {
+                Self::is_visible(child)
+                    && child.is_effectively_enabled()
+                    && (child.focusable() || Self::can_have_focusable_children(Some(&**child)))
+            });
         }
         let Some(children) = parent.visual_children_snapshot() else { return false };
 
@@ -35,7 +35,8 @@ impl FocusHelpers {
             let Some(child) = child.downcast_ref::<InputElement>() else { continue };
 
             if Self::is_visible(child)
-                && (Self::is_focusable(Some(child)) || Self::can_have_focusable_children(Some(child)))
+                && child.is_effectively_enabled()
+                && (child.focusable() || Self::can_have_focusable_children(Some(child)))
             {
                 return true;
             }
@@ -65,8 +66,7 @@ impl FocusHelpers {
     }
 
     pub fn is_focusable(element: Option<&InputElement>) -> bool {
-        // A disabled element cannot take focus, as in Tab navigation and `FocusManager::can_focus`.
-        element.is_some_and(|element| element.focusable() && element.is_effectively_enabled())
+        element.is_some_and(|e| e.focusable() && e.is_effectively_enabled() && Self::is_visible(e))
     }
 
     #[allow(dead_code)]
