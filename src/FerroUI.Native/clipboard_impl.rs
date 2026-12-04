@@ -6,13 +6,11 @@ use crate::interop::*;
 use ferroui_base::input::platform::{ClipboardError, IClipboardChangeImpl, IClipboardImpl, IOwnedClipboardImpl};
 use ferroui_base::input::{IAsyncDataTransfer, LocalBoxFuture};
 use ferroui_base::logging::LogArea;
-use ferroui_base::reactive::{IDisposable, Subscription};
-use ferroui_base::threading::{DispatcherPriority, DispatcherTimer};
+use ferroui_base::reactive::IDisposable;
 use ferroui_microcom::ComPtr;
 use std::cell::{Cell, RefCell};
 use std::panic::{catch_unwind, resume_unwind, AssertUnwindSafe};
 use std::rc::Rc;
-use std::time::Duration;
 
 /// The system clipboard.
 pub struct ClipboardImpl {
@@ -85,27 +83,11 @@ impl ClipboardImpl {
     }
 }
 
-/// How often the change count of the pasteboard is compared while the application listens.
-const CHANGE_POLL_INTERVAL: Duration = Duration::from_millis(500);
-
 impl IClipboardChangeImpl for ClipboardImpl {
-    // NSPasteboard posts no notification of a change: its change count is compared while the
-    // application listens, and only then.
-    fn subscribe_content_changed(&self, handler: Rc<dyn Fn()>) -> Subscription {
-        let native = self.native();
-        let last = Cell::new(native.get_change_count().clipboard_check().unwrap_or(i64::MIN));
-        DispatcherTimer::run(
-            move || {
-                if let Ok(count) = native.get_change_count().clipboard_check() {
-                    if count != last.replace(count) {
-                        handler();
-                    }
-                }
-                true
-            },
-            CHANGE_POLL_INTERVAL,
-            DispatcherPriority::BACKGROUND,
-        )
+    // NSPasteboard posts no notification of a change: the clipboard compares its change count
+    // while the application listens, and only then.
+    fn change_count(&self) -> Option<i64> {
+        self.native().get_change_count().clipboard_check().ok()
     }
 }
 
