@@ -198,7 +198,7 @@ static void AddAccessibleTextStyle(NSMutableAttributedString* text, NSRange rang
         case AutomationImage: return NSAccessibilityImageRole;
         case AutomationListItem: return NSAccessibilityRowRole;
         case AutomationList: return NSAccessibilityListRole;
-        case AutomationMenu: return NSAccessibilityMenuBarRole;
+        case AutomationMenu: return NSAccessibilityMenuRole;
         case AutomationMenuBar: return NSAccessibilityMenuBarRole;
         case AutomationMenuItem: return NSAccessibilityMenuItemRole;
         case AutomationProgressBar: return NSAccessibilityProgressIndicatorRole;
@@ -242,6 +242,7 @@ static void AddAccessibleTextStyle(NSMutableAttributedString* text, NSRange rang
     switch (controlType) {
         case AutomationList: return @"AXContentList";
         case AutomationListItem: return NSAccessibilityTableRowSubrole;
+        case AutomationTabItem: return NSAccessibilityTabButtonSubrole;
     }
 
     auto landmarkType = _peer->GetLandmarkType();
@@ -577,6 +578,12 @@ static void AddAccessibleTextStyle(NSMutableAttributedString* text, NSRange rang
     return [self rectToScreen:bounds];
 }
 
+- (NSPoint)accessibilityActivationPoint
+{
+    auto frame = [self accessibilityFrame];
+    return NSMakePoint(NSMidX(frame), NSMidY(frame));
+}
+
 - (id)accessibilityParent
 {
     ComPtr<IFrnAutomationPeer> parentPeer(_peer->GetParent(), true);
@@ -795,6 +802,10 @@ static void AddAccessibleTextStyle(NSMutableAttributedString* text, NSRange rang
     {
         return _peer->IsRangeValueProvider();
     }
+    else if (selector == @selector(setAccessibilityFocused:))
+    {
+        return _peer->IsKeyboardFocusable();
+    }
 
     return [super isAccessibilitySelectorAllowed:selector];
 }
@@ -907,6 +918,10 @@ static void AddAccessibleTextStyle(NSMutableAttributedString* text, NSRange rang
     ComPtr<IFrnString> name(_peer->GetName(), true);
     if (name != nullptr)
     {
+        NSString* announcement = GetNSStringAndRelease(name);
+        if (announcement.length == 0)
+            return;
+
         NSAccessibilityPriorityLevel priority = NSAccessibilityPriorityLow;
         switch (_peer->GetLiveSetting())
         {
@@ -921,7 +936,7 @@ static void AddAccessibleTextStyle(NSMutableAttributedString* text, NSRange rang
         }
 
         NSDictionary <NSString *, id> *userInfo = @{
-            NSAccessibilityAnnouncementKey: GetNSStringWithoutRelease(name),
+            NSAccessibilityAnnouncementKey: announcement,
             NSAccessibilityPriorityKey: @(priority)
         };
 
