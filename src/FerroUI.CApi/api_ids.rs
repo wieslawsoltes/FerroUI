@@ -5,10 +5,10 @@
 
 /// The fingerprint of the tables below ([`ferro_api_fingerprint`](crate::ferro_api_fingerprint)):
 /// a binding generated from the same model has the same one.
-pub(crate) const API_FINGERPRINT: i64 = -6885544940799907093;
+pub(crate) const API_FINGERPRINT: i64 = 6115320891014763349;
 
 /// The classes, by type ID.
-pub(crate) static TYPE_NAMES: [&str; 518] = [
+pub(crate) static TYPE_NAMES: [&str; 521] = [
     "AccessText",
     "AcrylicBrush",
     "AdaptiveTrigger",
@@ -18,6 +18,7 @@ pub(crate) static TYPE_NAMES: [&str; 518] = [
     "Animatable",
     "Animation",
     "AnimatorKeyFrame",
+    "AnnotatedScrollBar",
     "Application",
     "Arc",
     "ArcSegment",
@@ -371,6 +372,8 @@ pub(crate) static TYPE_NAMES: [&str; 518] = [
     "ScrollBarAutomationPeer",
     "ScrollContentPresenter",
     "ScrollGestureRecognizer",
+    "ScrollPresenter",
+    "ScrollView",
     "ScrollViewer",
     "ScrollViewerAutomationPeer",
     "ScrollablePullGestureRecognizer",
@@ -530,7 +533,7 @@ pub(crate) static TYPE_NAMES: [&str; 518] = [
 ];
 
 /// The properties, by property ID (`Owner.Name` for an attached one).
-pub(crate) static PROPERTY_NAMES: [&str; 1083] = [
+pub(crate) static PROPERTY_NAMES: [&str; 1103] = [
     "AcceptsExpression",
     "AcceptsReturn",
     "AcceptsTab",
@@ -697,6 +700,10 @@ pub(crate) static PROPERTY_NAMES: [&str; 1083] = [
     "CompactDrawerLength",
     "CompactModeThresholdWidth",
     "CompactPaneLength",
+    "ComputedHorizontalScrollBarVisibility",
+    "ComputedHorizontalScrollMode",
+    "ComputedVerticalScrollBarVisibility",
+    "ComputedVerticalScrollMode",
     "Contact",
     "Container.Name",
     "Container.Sizing",
@@ -707,6 +714,7 @@ pub(crate) static PROPERTY_NAMES: [&str; 1083] = [
     "ContainerAnimationStartPosition",
     "ContainerWidth",
     "Content",
+    "ContentOrientation",
     "ContentOverlay",
     "ContentSource",
     "ContentTemplate",
@@ -753,6 +761,7 @@ pub(crate) static PROPERTY_NAMES: [&str; 1083] = [
     "Design.Width",
     "DesiredSize",
     "DestinationRect",
+    "DetailLabelTemplate",
     "Direct",
     "Direction",
     "DisabledFormattingAccelerators",
@@ -883,9 +892,14 @@ pub(crate) static PROPERTY_NAMES: [&str; 1083] = [
     "HideDelay",
     "HidePromptOnLeave",
     "HorizontalAlignment",
+    "HorizontalAnchorRatio",
     "HorizontalContentAlignment",
     "HorizontalOffset",
     "HorizontalOrientationPadding",
+    "HorizontalScrollBarVisibility",
+    "HorizontalScrollChainMode",
+    "HorizontalScrollMode",
+    "HorizontalScrollRailMode",
     "HorizontalSpacing",
     "HotKey",
     "HotKeyManager.HotKey",
@@ -895,6 +909,7 @@ pub(crate) static PROPERTY_NAMES: [&str; 1083] = [
     "IconTemplate",
     "Id",
     "IgnoreThumbDrag",
+    "IgnoredInputKinds",
     "Image",
     "ImageSource",
     "IncreaseButton",
@@ -1037,6 +1052,8 @@ pub(crate) static PROPERTY_NAMES: [&str; 1083] = [
     "KnobTransitions",
     "Label",
     "LabelPosition",
+    "LabelTemplate",
+    "Labels",
     "Language",
     "LargeChange",
     "LargeDisplayPicture",
@@ -1571,9 +1588,14 @@ pub(crate) static PROPERTY_NAMES: [&str; 1083] = [
     "Value",
     "ValueMemberBinding",
     "VerticalAlignment",
+    "VerticalAnchorRatio",
     "VerticalContentAlignment",
     "VerticalOffset",
     "VerticalOrientationPadding",
+    "VerticalScrollBarVisibility",
+    "VerticalScrollChainMode",
+    "VerticalScrollMode",
+    "VerticalScrollRailMode",
     "VerticalSpacing",
     "Viewbox",
     "Viewport",
@@ -1612,6 +1634,7 @@ pub(crate) static PROPERTY_NAMES: [&str; 1083] = [
     "YearFormat",
     "YearVisible",
     "ZIndex",
+    "ZoomChainMode",
     "ZoomFactor",
     "ZoomMode",
 ];
