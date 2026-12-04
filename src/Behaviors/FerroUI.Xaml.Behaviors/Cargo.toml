@@ -58,4 +58,6 @@ ferroui-build-scan = { workspace = true }
 group = "controls"
 
 [dev-dependencies]
-ferroui-base = { workspace = true }
+# The tests find the types of the table of this crate by name, which needs full reflection
+# (`full-reflection`; bounded reflection, the default, registers no table of the framework).
+ferroui-base = { workspace = true, features = ["full-reflection"] }

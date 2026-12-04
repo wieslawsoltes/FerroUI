@@ -10,9 +10,9 @@ use ferroui_harfbuzz::HarfBuzzApplicationExtensions;
 #[cfg(feature = "skia")]
 use ferroui_skia::SkiaApplicationExtensions;
 
-// A module draws with Skia, Vello or both; one of the two has to be built in.
-#[cfg(not(any(feature = "skia", feature = "vello")))]
-compile_error!("ferroui-browser needs a render backend: the feature `skia` (a default) or `vello`");
+// A module draws with Skia, Vello, ProGPU, or a combination; at least one has to be built in.
+#[cfg(not(any(feature = "skia", feature = "vello", feature = "progpu")))]
+compile_error!("ferroui-browser needs a render backend: the feature `skia` (a default), `vello`, or `progpu`");
 use std::rc::Rc;
 
 /// How a view is rendered.
@@ -25,14 +25,21 @@ pub enum BrowserRenderingMode {
     WebGL1,
     /// Rendered with WebGL 2.
     WebGL2,
+    /// Rendered with WebGPU (ProGPU JS-WebGPU binary bridge).
+    WebGPU,
 }
 
 impl BrowserRenderingMode {
     /// The mode with the given name, ignoring case.
     pub fn parse(name: &str) -> Option<BrowserRenderingMode> {
-        [BrowserRenderingMode::Software2D, BrowserRenderingMode::WebGL1, BrowserRenderingMode::WebGL2]
-            .into_iter()
-            .find(|mode| mode.name().eq_ignore_ascii_case(name))
+        [
+            BrowserRenderingMode::Software2D,
+            BrowserRenderingMode::WebGL1,
+            BrowserRenderingMode::WebGL2,
+            BrowserRenderingMode::WebGPU,
+        ]
+        .into_iter()
+        .find(|mode| mode.name().eq_ignore_ascii_case(name))
     }
 
     /// The name of the mode.
@@ -41,22 +48,12 @@ impl BrowserRenderingMode {
             BrowserRenderingMode::Software2D => "Software2D",
             BrowserRenderingMode::WebGL1 => "WebGL1",
             BrowserRenderingMode::WebGL2 => "WebGL2",
+            BrowserRenderingMode::WebGPU => "WebGPU",
         }
     }
 }
 
 /// The render backend a module draws with.
-///
-/// Not in the original, which has one backend. The rendering modes
-/// ([`BrowserRenderingMode`]) keep their meaning with either: they say what
-/// the canvas of a view is (the canvas of a WebGL context, a 2D canvas),
-/// and the backend draws to it with what it has for that kind of canvas.
-///
-/// | mode | Skia | Vello |
-/// |---|---|---|
-/// | `WebGL2` | Ganesh | the hybrid mode (`vello_gpu` over the WebGL2 context) |
-/// | `WebGL1` | Ganesh | not drawn: the mode is taken out of the list |
-/// | `Software2D` | Skia raster | the CPU mode (`vello_cpu`) |
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Hash)]
 pub enum BrowserRenderer {
     /// The Skia backend.
@@ -64,14 +61,20 @@ pub enum BrowserRenderer {
     Skia,
     /// The Vello backend. The module has to be built with the feature
     /// `vello` of this crate.
-    #[cfg_attr(not(feature = "skia"), default)]
+    #[cfg_attr(all(not(feature = "skia"), feature = "vello"), default)]
     Vello,
+    /// The ProGPU WebGPU backend (JS-WebGPU binary bridge, zero `wgpu`, zero `emdawnwebgpu`).
+    /// The module has to be built with the feature `progpu` of this crate.
+    #[cfg_attr(all(not(feature = "skia"), not(feature = "vello")), default)]
+    ProGpu,
 }
 
 impl BrowserRenderer {
     /// The backend with the given name, ignoring case.
     pub fn parse(name: &str) -> Option<BrowserRenderer> {
-        [BrowserRenderer::Skia, BrowserRenderer::Vello].into_iter().find(|renderer| renderer.name().eq_ignore_ascii_case(name))
+        [BrowserRenderer::Skia, BrowserRenderer::Vello, BrowserRenderer::ProGpu]
+            .into_iter()
+            .find(|renderer| renderer.name().eq_ignore_ascii_case(name))
     }
 
     /// The name of the backend.
@@ -79,6 +82,7 @@ impl BrowserRenderer {
         match self {
             BrowserRenderer::Skia => "Skia",
             BrowserRenderer::Vello => "Vello",
+            BrowserRenderer::ProGpu => "ProGPU",
         }
     }
 
@@ -87,23 +91,26 @@ impl BrowserRenderer {
         match self {
             BrowserRenderer::Skia => cfg!(feature = "skia"),
             BrowserRenderer::Vello => cfg!(feature = "vello"),
+            BrowserRenderer::ProGpu => cfg!(feature = "progpu"),
         }
     }
 
     /// The rendering modes of `modes` the backend draws, in their order.
-    /// The Vello backend has no renderer for WebGL 1; a list that asks for
-    /// nothing else is drawn in memory.
     pub fn rendering_modes(self, modes: &[BrowserRenderingMode]) -> Vec<BrowserRenderingMode> {
         match self {
-            BrowserRenderer::Skia => modes.to_vec(),
+            BrowserRenderer::Skia => modes.iter().copied().filter(|m| *m != BrowserRenderingMode::WebGPU).collect(),
             BrowserRenderer::Vello => {
-                let drawn: Vec<BrowserRenderingMode> =
-                    modes.iter().copied().filter(|mode| *mode != BrowserRenderingMode::WebGL1).collect();
+                let drawn: Vec<BrowserRenderingMode> = modes
+                    .iter()
+                    .copied()
+                    .filter(|mode| *mode != BrowserRenderingMode::WebGL1 && *mode != BrowserRenderingMode::WebGPU)
+                    .collect();
                 match drawn.is_empty() && !modes.is_empty() {
                     true => vec![BrowserRenderingMode::Software2D],
                     false => drawn,
                 }
             }
+            BrowserRenderer::ProGpu => vec![BrowserRenderingMode::WebGPU],
         }
     }
 }
@@ -180,22 +187,39 @@ pub struct BrowserPlatformOptions {
     ///
     /// Not in the original.
     pub accessibility: BrowserAccessibilityMode,
+
+    /// Whether a WebGL context is refused when the browser reports a major performance caveat
+    /// (WebGL's `failIfMajorPerformanceCaveat`), typically a software WebGL implementation on a
+    /// machine whose GPU the browser blocks. `true` by default, as in the original: such a WebGL
+    /// mode is skipped and the next mode of [`rendering_mode`](Self::rendering_mode) is tried,
+    /// down to `Software2D`. With `false` the browser's WebGL context is used whenever it offers
+    /// one, so an application that needs the WebGL path (custom shaders, 3D content) keeps it on
+    /// such machines.
+    ///
+    /// Not in the original, which always passes `true`.
+    pub fail_if_major_performance_caveat: bool,
 }
 
 impl Default for BrowserPlatformOptions {
     fn default() -> Self {
-        Self {
-            rendering_mode: vec![
+        let renderer = BrowserRenderer::default();
+        let rendering_mode = match renderer {
+            BrowserRenderer::ProGpu => vec![BrowserRenderingMode::WebGPU],
+            _ => vec![
                 BrowserRenderingMode::WebGL2,
                 BrowserRenderingMode::WebGL1,
                 BrowserRenderingMode::Software2D,
             ],
-            renderer: BrowserRenderer::default(),
+        };
+        Self {
+            rendering_mode,
+            renderer,
             register_ferro_service_worker: false,
             ferro_service_worker_scope: None,
             prefer_file_dialog_polyfill: false,
             render_thread: true,
             accessibility: BrowserAccessibilityMode::default(),
+            fail_if_major_performance_caveat: true,
         }
     }
 }
@@ -230,9 +254,11 @@ fn pre_setup_browser(builder: &AppBuilder, options: Option<BrowserPlatformOption
     };
 
     let renderer = options.renderer;
+    let fail_if_major_performance_caveat = options.fail_if_major_performance_caveat;
     FerroLocator::current_mutable().bind_to_self(options);
 
     BrowserWindowingPlatform::set_global_this(dom_helper::get_global_this());
+    crate::rendering::set_fail_if_major_performance_caveat(fail_if_major_performance_caveat);
 
     let builder = if builder.windowing_subsystem_initializer().is_none() {
         builder.use_browser()
@@ -243,11 +269,32 @@ fn pre_setup_browser(builder: &AppBuilder, options: Option<BrowserPlatformOption
     match renderer {
         BrowserRenderer::Skia => {
             if !BrowserRenderer::Skia.is_available() {
-                panic!("The browser module was built without the `skia` feature; select BrowserRenderer::Vello");
+                panic!("The browser module was built without the `skia` feature; select BrowserRenderer::Vello or BrowserRenderer::ProGpu");
             }
             builder
         }
         BrowserRenderer::Vello => use_vello_renderer(&builder),
+        BrowserRenderer::ProGpu => use_progpu_renderer(&builder),
+    }
+}
+
+static PROGPU_RENDERER_HOOK: std::sync::OnceLock<fn(&AppBuilder) -> AppBuilder> = std::sync::OnceLock::new();
+
+/// Registers the ProGPU render backend initializer (`|builder| builder.use_progpu()`) so
+/// `BrowserRenderer::ProGpu` can initialize ProGPU without requiring `ferroui-browser` to hold a
+/// direct Cargo dependency on `ferroui-progpu`.
+pub fn register_progpu_renderer(initializer: fn(&AppBuilder) -> AppBuilder) {
+    let _ = PROGPU_RENDERER_HOOK.set(initializer);
+}
+
+fn use_progpu_renderer(builder: &AppBuilder) -> AppBuilder {
+    if let Some(initializer) = PROGPU_RENDERER_HOOK.get() {
+        initializer(builder)
+    } else {
+        panic!(
+            "BrowserPlatformOptions::renderer asks for the ProGPU backend, but no ProGPU initializer was registered \
+             (call `ferroui_browser::register_progpu_renderer(|b| b.use_progpu())` before starting the browser app)"
+        );
     }
 }
 
@@ -324,6 +371,7 @@ impl BrowserAppBuilder for AppBuilder {
         match BrowserRenderer::default() {
             BrowserRenderer::Skia => use_skia_renderer(&builder),
             BrowserRenderer::Vello => use_vello_renderer(&builder),
+            BrowserRenderer::ProGpu => use_progpu_renderer(&builder),
         }
     }
 }
@@ -341,10 +389,16 @@ mod tests {
 
     #[test]
     fn the_default_modes_fall_back_from_webgl2_to_software() {
-        assert_eq!(
-            vec![BrowserRenderingMode::WebGL2, BrowserRenderingMode::WebGL1, BrowserRenderingMode::Software2D],
-            BrowserPlatformOptions::default().rendering_mode
-        );
+        let expected = match BrowserRenderer::default() {
+            BrowserRenderer::ProGpu => vec![BrowserRenderingMode::WebGPU],
+            _ => vec![BrowserRenderingMode::WebGL2, BrowserRenderingMode::WebGL1, BrowserRenderingMode::Software2D],
+        };
+        assert_eq!(expected, BrowserPlatformOptions::default().rendering_mode);
+    }
+
+    #[test]
+    fn a_webgl_context_with_a_major_performance_caveat_is_refused_unless_allowed() {
+        assert!(BrowserPlatformOptions::default().fail_if_major_performance_caveat);
     }
 
     #[test]
@@ -398,7 +452,7 @@ mod tests {
         assert_eq!(Some(BrowserRenderingMode::WebGL2), BrowserRenderingMode::parse("WebGL2"));
         assert_eq!(Some(BrowserRenderingMode::WebGL1), BrowserRenderingMode::parse("webgl1"));
         assert_eq!(Some(BrowserRenderingMode::Software2D), BrowserRenderingMode::parse("SOFTWARE2D"));
-        assert_eq!(None, BrowserRenderingMode::parse("WebGPU"));
+        assert_eq!(Some(BrowserRenderingMode::WebGPU), BrowserRenderingMode::parse("WebGPU"));
         assert_eq!(None, BrowserRenderingMode::parse(""));
     }
 }

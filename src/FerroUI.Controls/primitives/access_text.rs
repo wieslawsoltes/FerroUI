@@ -11,7 +11,7 @@ use ferroui_base::{
     FerroObject, FerroObjectImplExt, Point, Ref, StyledElementImpl, StyledProperty, Visual, VisualImpl, VisualImplExt,
     VisualTreeAttachmentEventArgs,
 };
-use std::cell::RefCell;
+use ferroui_base::utilities::OptionCell;
 use std::rc::Rc;
 
 /// A text block that displays a character prefixed with an underscore as an
@@ -19,8 +19,8 @@ use std::rc::Rc;
 #[repr(C)]
 pub struct AccessText {
     base: TextBlock,
-    access_key: RefCell<Option<String>>,
-    access_keys: RefCell<Option<Rc<dyn IAccessKeyHandler>>>,
+    access_key: OptionCell<String>,
+    access_keys: OptionCell<Rc<dyn IAccessKeyHandler>>,
 }
 
 ferro_class!(AccessText: TextBlock);
@@ -53,7 +53,7 @@ impl VisualImpl for AccessText {
     fn on_attached_to_visual_tree(this: &Self, e: &VisualTreeAttachmentEventArgs) {
         Self::parent_on_attached_to_visual_tree(this, e);
         let access_keys = TopLevel::get_top_level(Some(this)).and_then(|top_level| top_level.access_key_handler());
-        *this.access_keys.borrow_mut() = access_keys.clone();
+        this.access_keys.set(access_keys.clone());
 
         if let (Some(access_keys), Some(access_key)) = (access_keys, this.access_key()) {
             if !access_key.is_empty() {
@@ -65,11 +65,11 @@ impl VisualImpl for AccessText {
     fn on_detached_from_visual_tree(this: &Self, e: &VisualTreeAttachmentEventArgs) {
         Self::parent_on_detached_from_visual_tree(this, e);
 
-        let access_keys = this.access_keys.borrow().clone();
+        let access_keys = this.access_keys.get();
         if let Some(access_keys) = access_keys {
             if this.access_key().is_some_and(|access_key| !access_key.is_empty()) {
                 access_keys.unregister(this);
-                *this.access_keys.borrow_mut() = None;
+                this.access_keys.set(None);
             }
         }
     }
@@ -130,7 +130,7 @@ impl AccessText {
 
     /// Creates the class data; see [`ferroui_base::FerroObject::construct`].
     pub fn construct() -> Self {
-        Self { base: TextBlock::construct(), access_key: RefCell::new(None), access_keys: RefCell::new(None) }
+        Self { base: TextBlock::construct(), access_key: OptionCell::new(), access_keys: OptionCell::new() }
     }
 
     /// Initializes a new instance of the `AccessText` class.
@@ -140,7 +140,7 @@ impl AccessText {
 
     /// The access key.
     pub fn access_key(&self) -> Option<String> {
-        self.access_key.borrow().clone()
+        self.access_key.get()
     }
 
     /// A value indicating whether the access key should be underlined.
@@ -201,9 +201,9 @@ impl AccessText {
             }
         }
 
-        *self.access_key.borrow_mut() = key;
+        self.access_key.set(key);
 
-        let access_keys = self.access_keys.borrow().clone();
+        let access_keys = self.access_keys.get();
         if let (Some(access_keys), Some(access_key)) = (access_keys, self.access_key()) {
             if !access_key.is_empty() {
                 access_keys.register(&access_key, &self.to_ref().upcast());

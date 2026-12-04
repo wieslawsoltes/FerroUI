@@ -1,7 +1,9 @@
 <!-- Adapted from the pinned ColorPicker example; see ../NOTICE.md.
      ColorView is FerroUI's inline picker. Its spectrum/components views and
      native alpha controls are composed explicitly; ColorPicker remains the
-     existing dropdown API. The library's Fluent templates are scoped here. -->
+     existing dropdown API. The library's Fluent templates are scoped here: the
+     page's code (color_picker_samples.rs) adds ColorPickerFluentTheme to the
+     styles of this panel. -->
 <StackPanel xmlns="https://github.com/ferroui"
             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
             xmlns:primitives="using:FerroUI.Controls.Primitives"
@@ -23,9 +25,6 @@
     <SolidColorBrush x:Key="TabItemHeaderForegroundSelectedPressed"
                      Color="{DynamicResource SystemBaseMediumHighColor}" />
   </StackPanel.Resources>
-  <StackPanel.Styles>
-    <StyleInclude Source="ferres://FerroUI.Controls.ColorPicker/Themes/Fluent/Fluent.xaml" />
-  </StackPanel.Styles>
   <TextBlock Text="ColorPicker Properties." FontSize="18" />
   <Grid ColumnDefinitions="*,250" ColumnSpacing="24">
     <StackPanel HorizontalAlignment="Left" VerticalAlignment="Top" Spacing="8">

@@ -1,0 +1,44 @@
+--- a/src/main.rs
++++ b/src/main.rs
+@@ -712,16 +712,31 @@
+             ferroui_themes_simple::SimpleTheme::new().as_style()
+         },
+         move || {
+-            let tier = desktop_gauntlet().tier;
+-            let state = Shared {
+-                frame: signal(0u32),
+-                anchor: signal(ListAnchor {
+-                    row: 0,
+-                    top: 8.0 * tier.scale,
+-                }),
+-                window: signal(0..10),
+-                heights: Rc::new(RefCell::new(HashMap::new())),
+-                avatars: Rc::new((0..AVATAR_COUNT).map(avatar).collect()),
++            // The frame signal first: the wall and the patchwork use it alone, and the data
++            // and the state of the gauntlet are made in its branch only.
++            let frame = signal(0u32);
++            let gauntlet_state = || {
++                let tier = desktop_gauntlet().tier;
++                Shared {
++                    frame,
++                    anchor: signal(ListAnchor {
++                        row: 0,
++                        top: 8.0 * tier.scale,
++                    }),
++                    window: signal(0..10),
++                    heights: Rc::new(RefCell::new(HashMap::new())),
++                    avatars: Rc::new((0..AVATAR_COUNT).map(avatar).collect()),
++                }
++            };
++            let state = match load.scenario {
++                Scenario::Gauntlet => gauntlet_state(),
++                _ => Shared {
++                    frame,
++                    anchor: signal(ListAnchor { row: 0, top: 0.0 }),
++                    window: signal(0..0),
++                    heights: Rc::new(RefCell::new(HashMap::new())),
++                    avatars: Rc::new(Vec::new()),
++                },
+             };
+             *for_view.borrow_mut() = Some(state.clone());
+             let (width, height) = DESKTOP_WINDOW;

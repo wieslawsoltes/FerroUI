@@ -79,6 +79,33 @@ static float box_coverage(float2 center, float4 box, float2 rad, bool aliased,
   }
   return value / float(count);
 }
+
+// Analytic stroke coverage for an axis-aligned or transformed uniform box
+// (`reserved & 64` or `SolidParams.radii.zw > 0`): exact 4-sample coverage of
+// outer box minus inner box (`inset = thickness`).
+static float box_stroke_coverage(float2 center, float4 box, float2 rad,
+                                 float2 inset, bool aliased, bool mapped,
+                                 float4 inverse, float2 translation) {
+  float4 inner = float4(box.xy + inset, box.zw - inset);
+  bool hasInner = inner.z > inner.x && inner.w > inner.y;
+  float2 innerRad =
+      (rad.x > 0 && rad.y > 0) ? max(float2(0), rad - inset) : float2(0);
+  float value = 0;
+  uint count = aliased ? 1 : 4;
+  for (uint i = 0; i < count; i++) {
+    float2 q = aliased ? center
+                       : center + float2(float(i & 1) * 0.5f - 0.25f,
+                                         float(i >> 1) * 0.5f - 0.25f);
+    if (mapped)
+      q = float2(inverse.x * q.x + inverse.z * q.y,
+                 inverse.y * q.x + inverse.w * q.y) +
+          translation;
+    bool hit = inside_box(q, box, rad) &&
+               (!hasInner || !inside_box(q, inner, innerRad));
+    value += hit;
+  }
+  return value / float(count);
+}
 struct Stop {
   float4 color;
   float4 location;
@@ -295,11 +322,15 @@ kernel void paint(texture2d<float, access::read_write> target [[texture(0)]],
                                                 p.evenodd != 0)
                                   : 1)
                          : coverage(pixel, pathEdges, count, p.evenodd != 0));
-  if (p.mode == 0 && (p.reserved & 8))
-    cov = box_coverage(center, p.gradient,
-                       (p.reserved & 16) ? p.src.xy : float2(0),
-                       p.flipped & 1, p.reserved & 32, p.inverse,
-                       p.translation.xy);
+  if (p.mode == 0 && (p.reserved & 8)) {
+    float2 rad = (p.reserved & 16) ? p.src.xy : float2(0);
+    cov = (p.reserved & 64)
+              ? box_stroke_coverage(center, p.gradient, rad, p.src.zw,
+                                    p.flipped & 1, p.reserved & 32, p.inverse,
+                                    p.translation.xy)
+              : box_coverage(center, p.gradient, rad, p.flipped & 1,
+                             p.reserved & 32, p.inverse, p.translation.xy);
+  }
   cov *= mask;
   if (p.mode == 1) {
     target.write(float4(cov), tid);
@@ -800,11 +831,15 @@ fragment float4 draw_fragment(DrawVertex v [[stage_in]],
       : (p.flipped & 1)
           ? (count ? coverage_at(center, pathEdges, count, p.evenodd != 0) : 1)
           : coverage(float2(position), pathEdges, count, p.evenodd != 0);
-  if (p.mode == 0 && (p.reserved & 8))
-    cov = box_coverage(center, p.gradient,
-                       (p.reserved & 16) ? p.src.xy : float2(0),
-                       p.flipped & 1, p.reserved & 32, p.inverse,
-                       p.translation.xy);
+  if (p.mode == 0 && (p.reserved & 8)) {
+    float2 rad = (p.reserved & 16) ? p.src.xy : float2(0);
+    cov = (p.reserved & 64)
+              ? box_stroke_coverage(center, p.gradient, rad, p.src.zw,
+                                    p.flipped & 1, p.reserved & 32, p.inverse,
+                                    p.translation.xy)
+              : box_coverage(center, p.gradient, rad, p.flipped & 1,
+                             p.reserved & 32, p.inverse, p.translation.xy);
+  }
   cov *= mask;
   if (cov <= 0)
     return float4(0);
@@ -889,11 +924,15 @@ fragment float4 path_fragment(DrawVertex v [[stage_in]],
       : (p.flipped & 1)
           ? (count ? coverage_at(center, pathEdges, count, p.evenodd != 0) : 1)
           : coverage(float2(position), pathEdges, count, p.evenodd != 0);
-  if (p.mode == 0 && (p.reserved & 8))
-    cov = box_coverage(center, p.gradient,
-                       (p.reserved & 16) ? p.src.xy : float2(0),
-                       p.flipped & 1, p.reserved & 32, p.inverse,
-                       p.translation.xy);
+  if (p.mode == 0 && (p.reserved & 8)) {
+    float2 rad = (p.reserved & 16) ? p.src.xy : float2(0);
+    cov = (p.reserved & 64)
+              ? box_stroke_coverage(center, p.gradient, rad, p.src.zw,
+                                    p.flipped & 1, p.reserved & 32, p.inverse,
+                                    p.translation.xy)
+              : box_coverage(center, p.gradient, rad, p.flipped & 1,
+                             p.reserved & 32, p.inverse, p.translation.xy);
+  }
   cov *= mask;
   if (cov <= 0)
     return float4(0);
@@ -947,7 +986,7 @@ struct SolidVertex {
   float4 position [[position]];
   float4 color [[flat]];
   float4 bounds [[flat]];
-  float2 radii [[flat]];
+  float4 radii [[flat]];
   float4 shape [[flat]];
 };
 vertex SolidVertex solid_vertex(uint id [[vertex_id]],
@@ -960,12 +999,16 @@ vertex SolidVertex solid_vertex(uint id [[vertex_id]],
   float2 low = p.bounds.xy, high = low + p.bounds.zw;
   float2 pixel = mix(floor(low), ceil(high), corner);
   return {float4(pixel.x / size.x * 2 - 1, 1 - pixel.y / size.y * 2, 0, 1),
-          p.color, float4(low, high), p.radii.xy, p.shape};
+          p.color, float4(low, high), p.radii, p.shape};
 }
 fragment float4 solid_fragment(SolidVertex v [[stage_in]]) {
   float2 center = floor(v.position.xy) + 0.5f;
+  if (v.radii.z > 0 && v.radii.w > 0)
+    return v.color * box_stroke_coverage(center, v.shape, v.radii.xy,
+                                         v.radii.zw, false, false,
+                                         float4(1, 0, 0, 1), float2(0));
   if (v.radii.x > 0 && v.radii.y > 0)
-    return v.color * box_coverage(center, v.shape, v.radii, false, false,
+    return v.color * box_coverage(center, v.shape, v.radii.xy, false, false,
                                   float4(1, 0, 0, 1), float2(0));
   float2 a = center - 0.25f, b = center + 0.25f;
   float2 covered = float2((a >= v.bounds.xy) & (a < v.bounds.zw)) +
@@ -1038,3 +1081,99 @@ fragment float4 rect_image_fragment(RectImageVertex v [[stage_in]],
   return (v.flags.y ? color.rrrr : color) * v.tint * coverage;
 }
 fragment float4 clear_fragment() { return float4(0); }
+
+float erf_approx(float x) {
+  float s = sign(x), a = abs(x);
+  x = 1.0f + (0.278393f + (0.230389f + 0.078108f * (a * a)) * a) * a;
+  x *= x;
+  return s - s / (x * x);
+}
+float rounded_box_shadow_x(float x, float y, float sigma, float corner,
+                           float2 halfSize) {
+  float delta = min(halfSize.y - corner - abs(y), 0.0f);
+  float curved =
+      halfSize.x - corner + sqrt(max(0.0f, corner * corner - delta * delta));
+  float inv = 0.70710678f / sigma;
+  float2 integral =
+      0.5f + 0.5f * float2(erf_approx((x + curved) * inv),
+                           erf_approx((x - curved) * inv));
+  return integral.x - integral.y;
+}
+float rounded_box_shadow(float2 center, float4 box, float corner, float sigma) {
+  float2 halfSize = (box.zw - box.xy) * 0.5f;
+  if (halfSize.x <= 0.0f || halfSize.y <= 0.0f)
+    return 0.0f;
+  float2 p = center - (box.xy + box.zw) * 0.5f;
+  corner = clamp(corner, 0.0f, min(halfSize.x, halfSize.y));
+  if (sigma <= 0.001f)
+    return box_coverage(center, box, float2(corner), false, false,
+                        float4(1, 0, 0, 1), float2(0));
+  if (corner <= 0.001f) {
+    float inv = 0.70710678f / sigma;
+    float gx = 0.5f * (erf_approx((p.x + halfSize.x) * inv) -
+                       erf_approx((p.x - halfSize.x) * inv));
+    float gy = 0.5f * (erf_approx((p.y + halfSize.y) * inv) -
+                       erf_approx((p.y - halfSize.y) * inv));
+    return clamp(gx * gy, 0.0f, 1.0f);
+  }
+  float low = p.y - halfSize.y;
+  float high = p.y + halfSize.y;
+  float start = clamp(-3.0f * sigma, low, high);
+  float end = clamp(3.0f * sigma, low, high);
+  float step = (end - start) * (1.0f / 6.0f);
+  if (step <= 0.0f)
+    return 0.0f;
+  float y = start + step * 0.5f;
+  float value = 0.0f;
+  float invSigma = 1.0f / sigma;
+  float norm = 0.39894228f * invSigma;
+  for (int i = 0; i < 6; i++) {
+    float t = y * invSigma;
+    float g = norm * exp(-0.5f * t * t);
+    value += rounded_box_shadow_x(p.x, p.y - y, sigma, corner, halfSize) * g *
+             step;
+    y += step;
+  }
+  return clamp(value, 0.0f, 1.0f);
+}
+struct ShadowParams {
+  float4 bounds, color, caster, cutout, params, sclip;
+};
+struct ShadowVertex {
+  float4 position [[position]];
+  float4 color [[flat]];
+  float4 caster [[flat]];
+  float4 cutout [[flat]];
+  float4 params [[flat]];
+  float4 sclip [[flat]];
+};
+vertex ShadowVertex shadow_vertex(uint id [[vertex_id]],
+                                  device const ShadowParams *draws
+                                  [[buffer(0)]],
+                                  constant float2 &size [[buffer(1)]]) {
+  uint vid = id % 6;
+  ShadowParams p = draws[id / 6];
+  float2 corner = float2(vid == 1 || vid == 4 || vid == 5,
+                         vid == 2 || vid == 3 || vid == 5);
+  float2 pixel = p.bounds.xy + corner * p.bounds.zw;
+  return {float4(pixel.x / size.x * 2 - 1, 1 - pixel.y / size.y * 2, 0, 1),
+          p.color, p.caster, p.cutout, p.params, p.sclip};
+}
+fragment float4 shadow_fragment(ShadowVertex v [[stage_in]]) {
+  float2 center = floor(v.position.xy) + 0.5f;
+  float mask = 1.0f;
+  if (v.params.w > 0.5f)
+    mask = clip_rectangle(center, v.sclip);
+  if (mask <= 0.0f)
+    return float4(0);
+  float cutout = 0.0f;
+  if (v.cutout.z > v.cutout.x && v.cutout.w > v.cutout.y)
+    cutout = box_coverage(center, v.cutout, float2(v.params.y), false, false,
+                          float4(1, 0, 0, 1), float2(0));
+  if (cutout >= 1.0f)
+    return float4(0);
+  float alpha =
+      rounded_box_shadow(center, v.caster, v.params.x, v.params.z) *
+      (1.0f - cutout) * mask;
+  return v.color * alpha;
+}

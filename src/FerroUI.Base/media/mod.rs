@@ -274,7 +274,7 @@ pub use glyph_run_drawing::GlyphRunDrawing;
 pub use geometry_hit_test_result::GeometryHitTestResult;
 pub use i_affects_render::{affects_render_source, can_value_affect_render, subscribe_invalidated, IAffectsRender};
 pub use i_experimental_acrylic_material::IExperimentalAcrylicMaterial;
-pub use i_image::IImage;
+pub use i_image::{IImage, ImageLoadHandler, ImageLoadResult, ImageScaleVariant, ImageVariantContext};
 pub use i_image_brush::{IImageBrush, IImageBrushSource};
 pub use i_mutable_experimental_acrylic_material::IMutableExperimentalAcrylicMaterial;
 pub use i_scene_brush::{ISceneBrush, ISceneBrushContent, ImmutableSceneBrush};
@@ -320,6 +320,7 @@ mod font_source_identifier;
 mod font_stretch;
 mod font_style;
 mod font_typography;
+mod font_variation_axis;
 mod font_variation_settings;
 mod font_weight;
 mod glyph_bounds;
@@ -372,6 +373,7 @@ pub use font_typography::{
     FontCapitals, FontEastAsianLanguage, FontEastAsianWidths, FontFraction, FontNumeralAlignment, FontNumeralStyle,
     FontVariants,
 };
+pub use font_variation_axis::{FontVariationAxis, FontVariationDesign, FontVariationInstance};
 pub use font_variation_settings::{FontVariation, FontVariationSettings};
 pub use font_weight::FontWeight;
 pub(crate) use glyph_bounds::GlyphBounds;

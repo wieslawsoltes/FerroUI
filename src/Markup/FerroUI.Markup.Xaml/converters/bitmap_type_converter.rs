@@ -4,6 +4,7 @@ use super::type_converter::{service_provider_of, text_of, type_converter_markup}
 use super::{ITypeDescriptorContext, TypeConverter};
 use crate::{ServiceProviderExtensions, XamlLoadError};
 use ferroui_base::data::core::ValueType;
+use ferroui_base::logging::{LogArea, LogEventLevel, Logger};
 use ferroui_base::media::imaging::Bitmap;
 use ferroui_base::platform::IAssetLoader;
 use ferroui_base::utilities::{CultureInfo, UriExtensions, UriRef};
@@ -29,18 +30,44 @@ fn io_error(e: std::io::Error) -> XamlLoadError {
     XamlLoadError::with_inner(e.to_string(), e)
 }
 
+/// Whether loading an image failed in its decoding: the bytes were read, and the backend found
+/// them damaged or in a format it does not decode. A file or an asset that cannot be read is
+/// another error.
+pub(crate) fn is_decode_failure(error: &std::io::Error) -> bool {
+    matches!(error.kind(), std::io::ErrorKind::InvalidData | std::io::ErrorKind::Unsupported)
+}
+
+/// Logs that the image `source` of a `what` was not decoded (`error`): the property it sets
+/// keeps no image, and the document loads on. Every backend does this, so that an image a
+/// backend does not decode leaves a hole rather than stopping the application at start-up.
+pub(crate) fn log_undecoded(what: &str, source: &str, error: &std::io::Error) {
+    if let Some(log) = Logger::try_get(LogEventLevel::Warning, LogArea::VISUAL) {
+        log.log_with_values(None, "The {What} {Source} was not decoded and is left out: {Error}", &[&what, &source, error]);
+    }
+}
+
 impl BitmapTypeConverter {
-    pub(crate) fn load(context: Option<&Rc<dyn ITypeDescriptorContext>>, s: &str) -> Result<Bitmap, XamlLoadError> {
+    /// The bitmap of `s`, or `None` (logged) when its bytes do not decode.
+    pub(crate) fn load(context: Option<&Rc<dyn ITypeDescriptorContext>>, s: &str) -> Result<Option<Bitmap>, XamlLoadError> {
         let uri = asset_uri(s)?;
 
-        if let Some(path) = local_file_path(&uri) {
-            return Bitmap::from_file(&path).map_err(io_error);
+        let loaded = match local_file_path(&uri) {
+            Some(path) => Bitmap::from_file(&path),
+            None => {
+                let assets = FerroLocator::current().get_required_service::<dyn IAssetLoader>();
+                let base_uri = service_provider_of(context).and_then(|sp| sp.get_context_base_uri());
+                let mut stream = assets.open(&uri, base_uri.as_ref()).map_err(io_error)?;
+                Bitmap::from_stream(&mut *stream)
+            }
+        };
+        match loaded {
+            Ok(bitmap) => Ok(Some(bitmap)),
+            Err(error) if is_decode_failure(&error) => {
+                log_undecoded("bitmap", s, &error);
+                Ok(None)
+            }
+            Err(error) => Err(io_error(error)),
         }
-
-        let assets = FerroLocator::current().get_required_service::<dyn IAssetLoader>();
-        let base_uri = service_provider_of(context).and_then(|sp| sp.get_context_base_uri());
-        let mut stream = assets.open(&uri, base_uri.as_ref()).map_err(io_error)?;
-        Bitmap::from_stream(&mut *stream).map_err(io_error)
     }
 }
 
@@ -52,14 +79,16 @@ impl TypeConverter for BitmapTypeConverter {
     /// The bitmap as its own handle (`Rc<Bitmap>`), which casts to the image handle
     /// (`Rc<dyn IImage>`) image properties hold and to the source of an image brush
     /// (`Rc<dyn IImageBrushSource>`), as the bitmap class of the managed original
-    /// implements both.
+    /// implements both. An image whose bytes do not decode converts to null, with a warning in
+    /// the log: the property keeps no image.
     fn convert_from(
         &self,
         context: Option<&Rc<dyn ITypeDescriptorContext>>,
         _culture: Option<&CultureInfo>,
         value: Option<&BoxedValue>,
     ) -> Result<Option<BoxedValue>, XamlLoadError> {
-        let bitmap: Rc<Bitmap> = Rc::new(Self::load(context, text_of(value)?)?);
+        let Some(bitmap) = Self::load(context, text_of(value)?)? else { return Ok(None) };
+        let bitmap: Rc<Bitmap> = Rc::new(bitmap);
         Ok(Some(Rc::new(bitmap)))
     }
 }
