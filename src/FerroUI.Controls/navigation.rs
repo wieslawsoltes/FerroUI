@@ -10,7 +10,9 @@
 //! of the framework), so that this module's [`NavigationEventArgs`] does not collide with the
 //! `NavigationEventArgs` of the upstream pages (docs/porting/winui-controls.md, section 7).
 
+mod navigation_transition_info;
 mod page_stack_entry;
+pub use navigation_transition_info::NavigationTransitionInfo;
 pub use page_stack_entry::PageStackEntry;
 
 use crate::{Frame, FramePage, PageType};
@@ -65,7 +67,7 @@ pub enum NavigationError {
     /// The type has neither a default constructor nor a page factory of the frame: a page type
     /// converted from a runtime type (`PageType::from`) whose `TypeInfo` has no default
     /// constructor, which is the case of every class without the tables of types (the
-    /// `ferroui-base` feature `type-tables`) unless its constructor is registered
+    /// `ferroui-base` feature `full-reflection`) unless its constructor is registered
     /// (`TypeInfo::register_constructor`).
     MissingConstructor(String),
     /// The page factory of the frame failed, with its message.
@@ -105,7 +107,7 @@ impl fmt::Display for NavigationError {
                 f,
                 "'{name}' has no default constructor or registered page factory. Navigate with \
                  PageType::of::<{short}>(), which reaches the constructor of the page statically, or \
-                 enable the ferroui-base feature type-tables to create pages from their runtime type.",
+                 enable the ferroui-base feature full-reflection to create pages from their runtime type.",
                 short = name.rsplit('.').next().unwrap_or(name)
             ),
             Self::FactoryFailed(message) => f.write_str(message),
@@ -598,7 +600,7 @@ pub(crate) fn register_value_types() {
 }
 
 /// Registers every type of this file that registers when it is first used: what the
-/// tables of types (`type-tables`) register at start-up.
+/// tables of types (`full-reflection`) register at start-up.
 pub(crate) fn register_value_type_table() {
     ValueTypes::register_used::<NavigationMode>();
     ValueTypes::register_used::<NavigationCacheMode>();

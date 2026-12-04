@@ -17,7 +17,7 @@ path = "lib.rs"
 [[bin]]
 name = "winui-gallery"
 path = "main.rs"
-required-features = ["desktop"]
+required-features = ["desktop-platform"]
 
 [[bin]]
 name = "winui-gallery-capture"
@@ -26,7 +26,15 @@ required-features = ["capture"]
 
 [features]
 default = []
-desktop = ["dep:ferroui-desktop", "dep:ferroui-x11", "theme"]
+# The desktop application, rendered by Skia.
+desktop = ["desktop-platform", "ferroui-desktop/skia"]
+# The desktop application without a render backend; `desktop` or a Vello feature adds it.
+desktop-platform = ["dep:ferroui-desktop", "dep:ferroui-x11", "theme"]
+# Vello instead of Skia, which is then not linked: `--features vello-gpu` (or `vello`, its CPU mode,
+# and `vello-hybrid`), the features of `ferroui-desktop`.
+vello = ["desktop-platform", "ferroui-desktop/vello"]
+vello-hybrid = ["vello", "ferroui-desktop/vello-hybrid"]
+vello-gpu = ["vello", "ferroui-desktop/vello-gpu"]
 theme = ["dep:ferroui-themes-winui"]
 quartz-metal = ["desktop", "ferroui-desktop/quartz-metal", "dep:ferroui-native"]
 capture = ["dep:ferroui-headless", "dep:ferroui-skia", "dep:ferroui-harfbuzz", "theme"]
@@ -42,13 +50,19 @@ ferroui-base = { workspace = true }
 ferroui-controls = { workspace = true }
 ferroui-controls-color-picker = { workspace = true, features = ["document-assets"] }
 ferroui-controls-inking = { workspace = true, features = ["document-assets"] }
-ferroui-controls-livecharts = { workspace = true }
+ferroui-controls-charts = { workspace = true }
+ferroui-controls-items-view = { workspace = true, features = ["document-assets"] }
+ferroui-controls-flip-view = { workspace = true, features = ["document-assets"] }
+ferroui-controls-icons = { workspace = true }
+ferroui-controls-password-box = { workspace = true }
+ferroui-controls-split-menu = { workspace = true }
+ferroui-controls-teaching-tip = { workspace = true, features = ["document-assets"] }
 ferroui-controls-repeater = { workspace = true }
 ferroui-controls-motion = { workspace = true }
 ferroui-markup-xaml = { workspace = true }
 ferroui-markup-xaml-loader = { workspace = true, features = ["runtime"] }
 ferroui-markup-xaml-winui = { workspace = true }
-ferroui-desktop = { workspace = true, optional = true }
+ferroui-desktop = { path = "../../src/FerroUI.Desktop", default-features = false, optional = true }
 ferroui-themes-winui = { workspace = true, optional = true }
 ferroui-headless = { workspace = true, optional = true }
 ferroui-skia = { workspace = true, optional = true }

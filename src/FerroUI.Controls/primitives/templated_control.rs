@@ -16,14 +16,14 @@ use ferroui_base::{
     Nullable, Ref, StyledElement, StyledElementImpl, StyledElementImplExt, StyledProperty, Thickness, Visual,
     VisualImpl,
 };
-use std::cell::RefCell;
+use ferroui_base::utilities::OptionCell;
 use std::rc::Rc;
 
 /// A lookless control whose visual appearance is defined by its `Template`.
 #[repr(C)]
 pub struct TemplatedControl {
     base: Control,
-    applied_template: RefCell<Option<Rc<dyn IControlTemplate>>>,
+    applied_template: OptionCell<Rc<dyn IControlTemplate>>,
 }
 
 ferro_class! {
@@ -95,7 +95,7 @@ impl LayoutableImpl for TemplatedControl {
         // has been detached, so we want to wait until it's re-attached to the
         // logical tree as if it's re-attached to the same tree the template
         // will be the same and we don't need to do anything.
-        let applied_template = this.applied_template.borrow().clone();
+        let applied_template = this.applied_template.get();
         if applied_template != template && (template.is_some() || this.is_attached_to_logical_tree()) {
             if this.visual_children_count() > 0 {
                 for child in this.get_template_descendants() {
@@ -120,7 +120,7 @@ impl LayoutableImpl for TemplatedControl {
                 }
             }
 
-            *this.applied_template.borrow_mut() = template;
+            this.applied_template.set(template);
             // The state mapper of the control, when the template root has visual state groups
             // (docs/porting/winui-calculator-gaps.md, section 5.10).
             crate::visual_state::state_mappers::on_template_applied(this);
@@ -279,7 +279,7 @@ impl TemplatedControl {
 
     /// Creates the class data; see [`ferroui_base::FerroObject::construct`].
     pub fn construct() -> Self {
-        Self { base: Control::construct(), applied_template: RefCell::new(None) }
+        Self { base: Control::construct(), applied_template: OptionCell::new() }
     }
 
     pub fn new() -> Ref<Self> {

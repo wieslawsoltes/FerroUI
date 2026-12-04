@@ -350,6 +350,11 @@ impl MediaContext {
         // request flag is cleared before committing and can be set again.
         self.requested_commits.borrow_mut().retain(|c| !same_compositor(c, compositor));
         let commit = compositor.commit();
+        self.track_committed_batch(compositor, &commit);
+        commit
+    }
+
+    fn track_committed_batch(&self, compositor: &Rc<Compositor>, commit: &Arc<CompositionBatch>) {
         {
             let mut pending = self.pending_composition_batches.borrow_mut();
             pending.retain(|(c, _)| c.upgrade().is_some_and(|c| !same_compositor(&c, compositor)));
@@ -374,7 +379,6 @@ impl MediaContext {
                 DispatcherPriority::SEND,
             );
         });
-        commit
     }
 
     fn composition_batch_finished(&self, sequence_id: i64) {
@@ -423,8 +427,17 @@ impl MediaContext {
         if FerroLocator::current().get_service::<dyn IPlatformRenderInterface>().is_none() {
             return;
         }
-        let batch = self.commit_compositor(compositor);
-        self.sync_wait_compositor_batch(compositor, &batch, wait_full_render);
+        if !compositor.use_ui_thread_for_synchronous_commits()
+            && compositor.render_loop().runs_in_background()
+            && compositor.renders_on_render_thread()
+        {
+            let batch = self.commit_compositor(compositor);
+            self.sync_wait_compositor_batch(compositor, &batch, wait_full_render);
+        } else {
+            self.requested_commits.borrow_mut().retain(|c| !same_compositor(c, compositor));
+            let batch = compositor.commit_and_render_on_this_thread();
+            self.track_committed_batch(compositor, &batch);
+        }
     }
 
     fn sync_wait_compositor_batch(&self, compositor: &Rc<Compositor>, batch: &Arc<CompositionBatch>, wait_full_render: bool) {
