@@ -63,6 +63,8 @@ impl SkiaTypeface {
             weight,
             style,
             stretch,
+            // The same Skia typeface, so the same index in its collection (computed or not).
+            collection_index: self.collection_index.clone(),
             glyph_bounds: GlyphBoundsCache::default(),
         })
     }
