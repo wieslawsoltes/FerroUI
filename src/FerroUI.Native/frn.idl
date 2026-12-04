@@ -1431,7 +1431,6 @@ interface IFrnAutomationPeer : IUnknown
      FrnTextSpan TextProvider_GetStyleSpan(int64_t offset);
      IFrnStyledText* TextProvider_GetStyledText(FrnTextSpan span);
 
-     IFrnString* GetFullDescription();
      IFrnString* GetLocalizedLandmarkType();
 }
 

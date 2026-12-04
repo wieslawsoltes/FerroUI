@@ -330,15 +330,9 @@ static void AddAccessibleTextStyle(NSMutableAttributedString* text, NSRange rang
 
 - (NSString *)accessibilityHelp
 {
-    // NSAccessibility has one help text: the help text, then the full description
-    // (AutomationProperties.FullDescription), each when the element has it.
-    NSString* help = GetNSStringAndRelease(_peer->GetHelpText());
-    NSString* description = GetNSStringAndRelease(_peer->GetFullDescription());
-    if (description == nil || description.length == 0)
-        return help;
-    if (help == nil || help.length == 0)
-        return description;
-    return [NSString stringWithFormat:@"%@\n%@", help, description];
+    // The help text, then the full description (AutomationProperties.FullDescription): the peer
+    // composes them, as NSAccessibility has one help text.
+    return GetNSStringAndRelease(_peer->GetHelpText());
 }
 
 - (NSString *)accessibilityPlaceholderValue
