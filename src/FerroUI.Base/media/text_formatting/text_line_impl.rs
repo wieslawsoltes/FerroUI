@@ -1779,11 +1779,12 @@ impl TextLine for TextLineImpl {
                 continue;
             }
 
-            let current_x = if current_text_run.as_text_end_of_line().is_some() {
-                self.get_distance_from_character_hit(CharacterHit::new(current_position))
-            } else {
-                self.start() + self.get_preceding_distance(current_indexed_run.run_index.get())
-            };
+            // The paragraph end takes the paragraph level and sits at the visual end of the line (the
+            // first run of a right-to-left line), so its bounds are at its own visual position. Its
+            // caret position is not: the caret of the logical end is the trailing edge of the
+            // preceding logical run (`get_distance_from_character_hit`), which in bidi text can be
+            // anywhere in the line.
+            let current_x = self.start() + self.get_preceding_distance(current_indexed_run.run_index.get());
             let mut directional_width = 0.0;
 
             if let Some(current_drawable) = current_text_run.as_drawable() {
