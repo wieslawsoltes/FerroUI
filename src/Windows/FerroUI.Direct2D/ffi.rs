@@ -14,7 +14,9 @@ pub struct DrawCommand {
     pub shift: f64,
     pub text_aliased: i32,
     pub fill_even_odd: i32,
+    pub shape: [f64; 6],
 }
+const _: [(); 168] = [(); std::mem::size_of::<DrawCommand>()];
 #[repr(C)]
 #[derive(Clone, Copy, Default)]
 pub struct Command {

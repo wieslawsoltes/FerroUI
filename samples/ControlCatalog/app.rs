@@ -76,6 +76,11 @@ pub struct App {
     /// Not in the original: the theme variant the main view requests when it is loaded
     /// (`Default`, following the platform, unless a start option selected another).
     initial_theme_variant: RefCell<ThemeVariant>,
+    /// Not in the original: the active render backend, the backends built into the host, and the
+    /// optional callback the desktop host registers to relaunch with another backend.
+    renderer_name: RefCell<Option<String>>,
+    available_renderers: RefCell<Vec<String>>,
+    renderer_switcher: RefCell<Option<Rc<dyn Fn(&str)>>>,
 }
 
 ferro_class!(App: Application);
@@ -223,6 +228,9 @@ impl App {
             dock_menu_item_count: Cell::new(0),
             prev_theme: Cell::new(CatalogTheme::WinUI),
             initial_theme_variant: RefCell::new(ThemeVariant::default()),
+            renderer_name: RefCell::new(None),
+            available_renderers: RefCell::new(Vec::new()),
+            renderer_switcher: RefCell::new(None),
         }
     }
 
@@ -343,6 +351,50 @@ impl App {
     /// The theme variant of [`select_initial_theme_variant`](Self::select_initial_theme_variant).
     pub fn initial_theme_variant() -> ThemeVariant {
         Self::current_app().initial_theme_variant.borrow().clone()
+    }
+
+    /// Not in the original: records the active render backend, the backends compiled into the host,
+    /// and an optional callback that restarts the host with another backend.
+    pub fn configure_renderers(
+        current: impl Into<String>,
+        available: Vec<String>,
+        switcher: Option<Rc<dyn Fn(&str)>>,
+    ) {
+        let app = Self::current_app();
+        *app.renderer_name.borrow_mut() = Some(current.into());
+        *app.available_renderers.borrow_mut() = available;
+        *app.renderer_switcher.borrow_mut() = switcher;
+    }
+
+    /// Not in the original: the display name of the active render backend, when the host reported it.
+    pub fn current_renderer() -> Option<String> {
+        Application::current()
+            .and_then(|application| application.cast::<App>())
+            .and_then(|app| app.renderer_name.borrow().clone())
+    }
+
+    /// Not in the original: the render backends compiled into the host.
+    pub fn available_renderers() -> Vec<String> {
+        Application::current()
+            .and_then(|application| application.cast::<App>())
+            .map(|app| app.available_renderers.borrow().clone())
+            .unwrap_or_default()
+    }
+
+    /// Not in the original: asks the host to switch to `renderer` when it differs from the active one.
+    pub fn switch_renderer(renderer: &str) -> bool {
+        let Some(app) = Application::current().and_then(|application| application.cast::<App>()) else {
+            return false;
+        };
+        if app.renderer_name.borrow().as_deref() == Some(renderer) {
+            return false;
+        }
+        let switcher = app.renderer_switcher.borrow().clone();
+        if let Some(switcher) = switcher {
+            switcher(renderer);
+            return true;
+        }
+        false
     }
 
     /// Not in the original: the high-contrast variant of the current theme (that of the macOS or
