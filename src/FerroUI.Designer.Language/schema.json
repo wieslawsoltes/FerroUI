@@ -27558,6 +27558,16 @@
         ],
         "attached": true
       },
+      "KeyboardAcceleratorPlacementMode": {
+        "name": "KeyboardAcceleratorPlacementMode",
+        "type_name": "KeyboardAcceleratorPlacementMode",
+        "documentation": "ToolTip.KeyboardAcceleratorPlacementMode: KeyboardAcceleratorPlacementMode",
+        "values": [
+          "Auto",
+          "Hidden"
+        ],
+        "attached": true
+      },
       "ToolTip": {
         "name": "ToolTip",
         "type_name": "Option<Ref<ToolTip>>",
