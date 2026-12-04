@@ -55,6 +55,10 @@ COMMON_ARGS = {
     # The C++ library of the platform, as the Rust binary links it: Chromium's own libc++ lives in
     # its own namespace and would need its runtime linked beside it.
     "use_custom_libcxx": False,
+    # Clang modules are built from Chromium's libc++ headers and the SDK's module maps; with the
+    # platform's C++ library they do not build (Linux), and the runners' macOS SDK lacks module
+    # maps they name.
+    "use_clang_modules": False,
 }
 
 # The targets: the Rust target triple, the runner, gn's target_os and target_cpu, extra gn
@@ -68,15 +72,17 @@ WINDOWS_LINK = ["lib:dylib=gdi32", "lib:dylib=user32", "lib:dylib=advapi32",
                 "arg:/NODEFAULTLIB:libcmt.lib", "arg:/NODEFAULTLIB:libcpmt.lib"]
 
 TARGETS = {
-    "aarch64-apple-darwin": {"runner": "macos-14", "os": "mac", "cpu": "arm64", "link": APPLE_LINK},
-    "x86_64-apple-darwin": {"runner": "macos-14", "os": "mac", "cpu": "x64", "link": APPLE_LINK},
+    "aarch64-apple-darwin": {"runner": "macos-15", "os": "mac", "cpu": "arm64", "link": APPLE_LINK},
+    "x86_64-apple-darwin": {"runner": "macos-15", "os": "mac", "cpu": "x64", "link": APPLE_LINK},
     "aarch64-apple-ios": {
-        "runner": "macos-14", "os": "ios", "cpu": "arm64", "gclient_os": "ios", "link": APPLE_LINK,
-        "args": {"ios_enable_code_signing": False, "target_environment": "device"},
+        "runner": "macos-15", "os": "ios", "cpu": "arm64", "gclient_os": "ios", "link": APPLE_LINK,
+        "args": {"ios_enable_code_signing": False, "target_environment": "device", "use_blink": True,
+                 "use_allocator_shim": False, "use_partition_alloc_as_malloc": False},
     },
     "aarch64-apple-ios-sim": {
-        "runner": "macos-14", "os": "ios", "cpu": "arm64", "gclient_os": "ios", "link": APPLE_LINK,
-        "args": {"ios_enable_code_signing": False, "target_environment": "simulator"},
+        "runner": "macos-15", "os": "ios", "cpu": "arm64", "gclient_os": "ios", "link": APPLE_LINK,
+        "args": {"ios_enable_code_signing": False, "target_environment": "simulator", "use_blink": True,
+                 "use_allocator_shim": False, "use_partition_alloc_as_malloc": False},
     },
     "x86_64-pc-windows-msvc": {"runner": "windows-2022", "os": "win", "cpu": "x64", "link": WINDOWS_LINK},
     "aarch64-pc-windows-msvc": {"runner": "windows-2022", "os": "win", "cpu": "arm64", "link": WINDOWS_LINK},
@@ -156,9 +162,39 @@ def checkout(work, target):
             cwd=os.path.join(work, "pdfium"))
 
 
+# PDFium's test template reads `ios_automatically_manage_certs`, which no `declare_args()` of its
+# pinned build tree declares, so `gn gen` fails for iOS before it reaches the library (#1710). The
+# library does not use the template; the guard makes the variable read as unset, the default.
+# On iOS Chromium turns `use_blink` off, and PDFium's third_party then refuses libjpeg-turbo (an
+# assertion in its BUILD.gn): the iOS targets turn it on, which only picks the third-party
+# libraries PDFium builds everywhere else; PDFium has no Blink.
+# The allocator shim of PartitionAlloc redeclares `operator new` and `delete` with another
+# visibility than the libc++ of the iOS SDK, which these builds use (`use_custom_libcxx` is off):
+# the iOS targets build without the shim and without PartitionAlloc as malloc. A library does not
+# replace the allocator of the application; PDFium's own partitions stay.
+IOS_TEST_TEMPLATE = os.path.join("testing", "test.gni")
+IOS_CERTS_USE = "if (ios_automatically_manage_certs) {"
+IOS_CERTS_GUARD = "if (defined(ios_automatically_manage_certs) && ios_automatically_manage_certs) {"
+
+
+def guard_ios_test_template(pdfium):
+    """Guards the undeclared iOS variable in PDFium's test template; a no-op when already guarded."""
+    path = os.path.join(pdfium, IOS_TEST_TEMPLATE)
+    with open(path, encoding="utf-8") as handle:
+        text = handle.read()
+    if IOS_CERTS_GUARD in text:
+        return
+    if text.count(IOS_CERTS_USE) != 1:
+        raise SystemExit(f"{IOS_TEST_TEMPLATE}: expected one `{IOS_CERTS_USE}`; PDFium changed, see #1710")
+    with open(path, "w", encoding="utf-8", newline="") as handle:
+        handle.write(text.replace(IOS_CERTS_USE, IOS_CERTS_GUARD))
+
+
 def build(work, target):
     pdfium = os.path.join(work, "pdfium")
     run([sys.executable, os.path.join(ROOT, "scripts", "pdfium", "apply_patch.py"), pdfium])
+    if TARGETS[target]["os"] == "ios":
+        guard_ios_test_template(pdfium)
     out = os.path.join(pdfium, "out", target)
     os.makedirs(out, exist_ok=True)
     with open(os.path.join(out, "args.gn"), "w", encoding="utf-8") as handle:
