@@ -46,6 +46,13 @@ mod drag_and_drop_page;
 mod expander_page;
 mod flyouts_page;
 mod focus_page;
+// Not from upstream: input device showcase & live diagnostic pages (Interaction section).
+pub(crate) mod gamepad_page;
+pub(crate) mod input_diagnostics;
+pub(crate) mod keyboard_input_page;
+pub(crate) mod mouse_input_page;
+pub(crate) mod pen_input_page;
+pub(crate) mod touch_input_page;
 mod ferro_board_page;
 mod ferro_edit_page;
 mod headered_content_page;
