@@ -149,6 +149,7 @@ pub static ADAPTATIONS: &[PageAdaptation] = &[
     page!(ported "ItemsRepeater", "All six catalog examples (and the nested repeaters of the source page, which has no sample definition of its own) use the native ItemsRepeater of ferroui-controls-repeater with the layouts, element factories and selectors of the port; the Gallery layouts ActivityFeedLayout and VariedImageSizeLayout are Rust VirtualizingLayouts; x:Bind becomes {Binding} over markup types and the C# handlers are Rust. The announcements are polite live regions and the content-heavy example's source has the stable keys of its IKeyIndexMapping. ThemeResource becomes DynamicResource; text styles are written as their sizes and weights. Rendering and host accessibility acceptance remain pending."),
     page!(ported "LayoutPanel", "The source example uses the native LayoutPanel with the FeaturedTileLayout of the source ported to a Rust NonVirtualizingLayout; the options switch to a vertical StackLayout and set the spacing, as the C# handlers do."),
     page!(ported "InkCanvas", "All three source examples use the native InkCanvas, InkPresenter and InkToolbar with the handlers of InkCanvasPage.xaml.cs in Rust: input devices, ink colour, stroke width, inking enabled and clear; the toolbar's available tools, active tool in both directions, flyout placement and clear; save, clear and restore with the source's messages. Header is composed, TargetInkCanvas is set in Rust and the saved strokes are the bytes of InkStrokeContainer::save in memory. Routed window input and rendering acceptance remain pending."),
+    page!("WebView2", "The source example uses the native WebView2 of ferroui-controls-webview with the source's address. The page stays partial until the engines are validated on each platform (#555)."),
     page!(ported "Chart", "The seven source examples on the native charts of ferroui-controls-charts, from the default XML namespace, with the data and the option handlers of ChartPage.xaml.cs in Rust (chart_samples.rs): legends with titles, axis, tick and grid brushes, marker shapes, and the per-point Peak label and marker."),
 ];
 
@@ -181,6 +182,7 @@ pub fn create(sample: &PageAdaptation) -> Result<Ref<Control>, XamlLoadError> {
     ferroui_controls_teaching_tip::register_types();
     ferroui_controls_repeater::register_types();
     ferroui_controls_items_view::register_types();
+    ferroui_controls_webview::register_types();
     ferroui_controls_inking::register_types();
     ferroui_controls_charts::register_types();
     ferroui_controls_keytips::register_types();
