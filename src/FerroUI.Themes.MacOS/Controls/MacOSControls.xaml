@@ -91,6 +91,7 @@
         <MergeResourceInclude Source="ferres://FerroUI.Themes.MacOS/Controls/Expander.xaml" />
         <MergeResourceInclude Source="ferres://FerroUI.Themes.MacOS/Controls/PipsPager.xaml" />
         <MergeResourceInclude Source="ferres://FerroUI.Themes.MacOS/Controls/RefreshContainer.xaml" />
+        <MergeResourceInclude Source="ferres://FerroUI.Themes.MacOS/Controls/SemanticZoom.xaml" />
         <MergeResourceInclude Source="ferres://FerroUI.Themes.MacOS/Controls/RefreshVisualizer.xaml" />
         <!-- B3: flyouts, menus, lists and selection. -->
         <MergeResourceInclude Source="ferres://FerroUI.Themes.MacOS/Controls/FlyoutPresenter.xaml" />
@@ -123,6 +124,8 @@
         <MergeResourceInclude Source="ferres://FerroUI.Themes.MacOS/Controls/GridView.xaml" />
         <MergeResourceInclude Source="ferres://FerroUI.Themes.MacOS/Controls/Pivot.xaml" />
         <MergeResourceInclude Source="ferres://FerroUI.Themes.MacOS/Controls/SwipeControl.xaml" />
+        <MergeResourceInclude Source="ferres://FerroUI.Themes.MacOS/Controls/ScrollView.xaml" />
+        <MergeResourceInclude Source="ferres://FerroUI.Themes.MacOS/Controls/AnnotatedScrollBar.xaml" />
         <MergeResourceInclude Source="ferres://FerroUI.Themes.MacOS/Controls/TabView.xaml" />
       </ResourceDictionary.MergedDictionaries>
     </ResourceDictionary>

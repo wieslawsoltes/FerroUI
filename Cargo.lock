@@ -586,6 +586,7 @@ dependencies = [
  "ferroui-media-video-windows",
  "ferroui-media-windows",
  "ferroui-native",
+ "ferroui-progpu",
  "ferroui-quartz",
  "ferroui-skia",
  "ferroui-vello",
@@ -1651,6 +1652,7 @@ dependencies = [
  "ferroui-fonts-inter",
  "ferroui-harfbuzz",
  "ferroui-opengl",
+ "ferroui-progpu",
  "ferroui-skia",
  "ferroui-themes-fluent",
  "ferroui-vello",
@@ -1694,12 +1696,16 @@ name = "ferroui-capi"
 version = "0.7.0-preview.1"
 dependencies = [
  "cbindgen",
+ "ferroui-android",
  "ferroui-base",
  "ferroui-build",
  "ferroui-controls",
  "ferroui-desktop",
  "ferroui-markup-xaml",
+ "ferroui-markup-xaml-loader",
+ "ferroui-native",
  "ferroui-themes-fluent",
+ "ferroui-x11",
  "serde_json",
 ]
 
@@ -1959,7 +1965,7 @@ dependencies = [
  "ferroui-designer-core",
  "serde",
  "serde_json",
- "sha2",
+ "sha2 0.11.1",
 ]
 
 [[package]]
@@ -1972,7 +1978,7 @@ dependencies = [
  "getrandom 0.4.3",
  "serde",
  "serde_json",
- "sha2",
+ "sha2 0.11.1",
  "ureq",
  "url",
 ]
@@ -2215,7 +2221,9 @@ dependencies = [
  "ferroui-controls",
  "ferroui-desktop",
  "ferroui-harfbuzz",
+ "ferroui-metal",
  "ferroui-native",
+ "ferroui-progpu",
  "ferroui-skia",
  "ferroui-themes-fluent",
  "ferroui-win32",
@@ -2879,6 +2887,23 @@ dependencies = [
 ]
 
 [[package]]
+name = "ferroui-progpu"
+version = "0.7.0-preview.1"
+dependencies = [
+ "ferroui-base",
+ "ferroui-controls",
+ "ferroui-harfbuzz",
+ "ferroui-metal",
+ "ferroui-native",
+ "ferroui-render3d",
+ "ferroui-skia",
+ "objc2",
+ "objc2-metal",
+ "progpu-native-sys",
+ "x11-dl",
+]
+
+[[package]]
 name = "ferroui-protranslate"
 version = "0.7.0-preview.1"
 dependencies = [
@@ -2948,6 +2973,7 @@ dependencies = [
  "cc",
  "ferroui-base",
  "ferroui-controls",
+ "ferroui-harfbuzz",
  "ferroui-media-apple",
  "ferroui-metal",
  "kurbo",
@@ -3057,6 +3083,7 @@ dependencies = [
  "ferroui-metal",
  "ferroui-render3d",
  "ferroui-skia",
+ "ferroui-svg",
  "ferroui-themes-fluent",
  "ferroui-vello",
  "gif",
@@ -3195,6 +3222,31 @@ dependencies = [
  "ferroui-reactiveui-controls",
  "ferroui-static-view-locator",
  "ferroui-static-view-locator-build",
+]
+
+[[package]]
+name = "ferroui-svg"
+version = "0.7.0-preview.1"
+dependencies = [
+ "ferroui-base",
+ "ferroui-build-scan",
+ "ferroui-markup-xaml",
+ "ferroui-vello",
+ "roxmltree 0.20.0",
+ "url",
+]
+
+[[package]]
+name = "ferroui-svg-markup-tests"
+version = "0.7.0-preview.1"
+dependencies = [
+ "ferroui-base",
+ "ferroui-build",
+ "ferroui-controls",
+ "ferroui-controls-icons",
+ "ferroui-markup-xaml",
+ "ferroui-markup-xaml-loader",
+ "ferroui-svg",
 ]
 
 [[package]]
@@ -3344,6 +3396,7 @@ dependencies = [
  "ferroui-native",
  "ferroui-opengl",
  "ferroui-render3d",
+ "ferroui-svg",
  "fontique",
  "gif",
  "glifo",
@@ -3795,7 +3848,10 @@ dependencies = [
  "ferroui-desktop",
  "ferroui-direct2d",
  "ferroui-harfbuzz",
+ "ferroui-metal",
  "ferroui-native",
+ "ferroui-progpu",
+ "ferroui-quartz",
  "ferroui-skia",
  "ferroui-themes-fluent",
  "ferroui-vello",
@@ -5332,7 +5388,9 @@ checksum = "a0125f776a10d00af4152d74616409f0d4a2053a6f57fa5b7d6aa2854ac04794"
 dependencies = [
  "bitflags 2.13.2",
  "block2",
+ "dispatch2",
  "objc2",
+ "objc2-core-foundation",
  "objc2-foundation",
  "objc2-io-surface",
 ]
@@ -5459,6 +5517,12 @@ name = "parlance"
 version = "0.1.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "73072a9470554c8e794778acece2312661218aaabb635600957d952cf01c716e"
+
+[[package]]
+name = "paste"
+version = "1.0.15"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "57c0d7b74b563b49d38dae00a0c37d4d6de9b432382b2892f0574ddcae73fd0a"
 
 [[package]]
 name = "peniko"
@@ -5717,6 +5781,15 @@ name = "profiling"
 version = "1.0.18"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "3d595e54a326bc53c1c197b32d295e14b169e3cfeaa8dc82b529f947fba6bcf5"
+
+[[package]]
+name = "progpu-native-sys"
+version = "0.1.0-preview.70"
+dependencies = [
+ "cc",
+ "sha2 0.10.9",
+ "wgpu-native",
+]
 
 [[package]]
 name = "pxfm"
@@ -6631,6 +6704,17 @@ name = "sha1"
 version = "0.10.7"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "a978451301f4db1d02937a4ab3ccce137717b81826e79b7d49ffe3244a13c3b8"
+dependencies = [
+ "cfg-if",
+ "cpufeatures 0.2.17",
+ "digest 0.10.7",
+]
+
+[[package]]
+name = "sha2"
+version = "0.10.9"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "a7507d819769d01a365ab707794a4084392c824f54a7a6a7862f8c3d0892b283"
 dependencies = [
  "cfg-if",
  "cpufeatures 0.2.17",
@@ -7929,6 +8013,26 @@ dependencies = [
 ]
 
 [[package]]
+name = "wgpu-native"
+version = "0.0.0"
+source = "git+https://github.com/FerroUI/wgpu-native?rev=1e4c948#1e4c948e84ee76c615a02ffd25be5f6a445e306d"
+dependencies = [
+ "bindgen",
+ "bitflags 2.13.2",
+ "log",
+ "objc2",
+ "objc2-metal",
+ "parking_lot",
+ "paste",
+ "raw-window-handle",
+ "smallvec",
+ "thiserror 2.0.21",
+ "wgpu-core",
+ "wgpu-hal",
+ "wgpu-types",
+]
+
+[[package]]
 name = "wgpu-types"
 version = "30.0.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -8362,6 +8466,7 @@ dependencies = [
  "ferroui-media-windows",
  "ferroui-native",
  "ferroui-skia",
+ "ferroui-svg",
  "ferroui-themes-winui",
  "ferroui-x11",
 ]
