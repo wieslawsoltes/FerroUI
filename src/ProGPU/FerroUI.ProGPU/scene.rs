@@ -88,6 +88,18 @@ impl fmt::Display for SceneBuildError {
 
 impl std::error::Error for SceneBuildError {}
 
+const DIRECT_GLYPH_LIMIT: usize = 512;
+const DIRECT_GLYPH_SLOTS: usize = DIRECT_GLYPH_LIMIT * 4;
+const MAX_GLYPH_KEY_PAGES: usize = 24;
+
+struct GlyphKeyPage {
+    face_id: u64,
+    variant: u32,
+    scale_bits: u32,
+    /// Indexed by `(glyph_id << 2) | quarter_phase`; stores `(generation << 24) | shared_index`.
+    slots: Box<[u64]>,
+}
+
 /// Pure-Rust scene stream writer retaining its allocations across generations.
 pub struct SceneBuilder {
     scene_id: u64,
@@ -108,9 +120,11 @@ pub struct SceneBuilder {
     /// `LAYER_MASK` deduplication: O(1) lookup, zero HashMap growth/rehashing, zero per-frame clear.
     state_cache: Vec<(u64, u64, u32)>,
     mask_cache: Vec<(u64, u64, u32)>,
-    /// Direct-mapped 4096-slot L1-resident cache (24 bytes/slot = 96 KB) for
-    /// `(key_a, key_b, (gen << 24) | idx)` so repeated glyphs across thousands of text runs stay
-    /// inside L1 data cache and avoid HashMap probing.
+    /// Direct-indexed per-`(face_id, variant, scale_bits)` glyph-key pages for zero-hash
+    /// O(1) lookup of `(glyph_id < 512, quarter-pixel phase 0..3)` across all text runs.
+    /// Each slot stores `(generation << 24) | shared_index`, so generation resets are O(1).
+    glyph_key_pages: Vec<GlyphKeyPage>,
+    /// Fallback direct-mapped 4096-slot L1-resident cache for glyphs outside direct pages.
     glyph_key_fast: Vec<(u64, u64, u64)>,
     last_face_ptr: usize,
     brush_resource_index: u32,
@@ -163,6 +177,7 @@ impl SceneBuilder {
             glyph_key_map: FastMap::default(),
             state_cache: Vec::new(),
             mask_cache: Vec::new(),
+            glyph_key_pages: Vec::new(),
             glyph_key_fast: Vec::new(),
             last_face_ptr: 0,
             brush_resource_index: NO_INDEX,
@@ -771,6 +786,30 @@ impl SceneBuilder {
         )
     }
 
+    /// Adds a 3x3 projective homography composite resource for `PROGPU_NATIVE_SCENE_LAYER_PERSPECTIVE`.
+    pub fn add_perspective_composite(
+        &mut self,
+        perspective: &progpu_native_scene_perspective_composite,
+    ) -> Result<u32, SceneBuildError> {
+        let mut record = *perspective;
+        record.struct_size = size_of::<progpu_native_scene_perspective_composite>() as u32;
+        record.flags = 0;
+        record.reserved = 0;
+        record.reserved0 = 0;
+        let (off, sz) = self.arena_append(as_bytes(&record));
+        let idx = self.push_resource(
+            "add_perspective_composite",
+            PROGPU_NATIVE_SCENE_RESOURCE_PERSPECTIVE_COMPOSITE as u32,
+            PROGPU_NATIVE_SCENE_RECORD_REQUIRED as u32,
+            off,
+            sz,
+            0,
+            0,
+        )?;
+        self.outside_groups = true;
+        Ok(idx)
+    }
+
     #[inline]
     fn append_draw_brushes(&mut self, brush_indices: &[u32]) -> (u32, u32) {
         if brush_indices.is_empty() {
@@ -1003,20 +1042,83 @@ impl SceneBuilder {
         if keys.is_empty() {
             return Err(Self::err("add_glyph_keys", 1));
         }
-        const FAST_MASK: usize = 4095;
-        if self.glyph_key_fast.is_empty() {
-            self.glyph_key_fast.resize(FAST_MASK + 1, (0, 0, 0));
-        }
         let gen = self.generation;
         let gen_tag = gen << 24;
         let resource = self.ensure_glyph_keys_table("add_glyph_keys")?;
         remap.reserve(keys.len());
+
+        // Fast direct-indexed page lookup: every key in a `RunRaster` shares one
+        // `(face_id, variant, scale_bits)` and uses quarter-pixel subpixel phases.
+        let first = keys[0];
+        let p_face = first.outline.face;
+        let p_variant = first.outline.variant;
+        let p_scale = first.raster_scale.to_bits();
+        let page_idx = if gen < (1u64 << 40) {
+            if let Some(pos) = self.glyph_key_pages.iter().position(|p| {
+                p.face_id == p_face && p.variant == p_variant && p.scale_bits == p_scale
+            }) {
+                Some(pos)
+            } else if self.glyph_key_pages.len() < MAX_GLYPH_KEY_PAGES {
+                self.glyph_key_pages.push(GlyphKeyPage {
+                    face_id: p_face,
+                    variant: p_variant,
+                    scale_bits: p_scale,
+                    slots: vec![0u64; DIRECT_GLYPH_SLOTS].into_boxed_slice(),
+                });
+                Some(self.glyph_key_pages.len() - 1)
+            } else {
+                None
+            }
+        } else {
+            None
+        };
+
         for &key in keys {
             let face_id = key.outline.face;
             let glyph_id = key.outline.glyph;
             let variant = key.outline.variant;
             let scale_bits = key.raster_scale.to_bits();
             let subx_bits = key.subpixel_x.to_bits();
+
+            if let Some(pidx) = page_idx {
+                if face_id == p_face && variant == p_variant && scale_bits == p_scale && (glyph_id as usize) < DIRECT_GLYPH_LIMIT {
+                    let phase = match subx_bits {
+                        0x0000_0000 => 0usize, // 0.0
+                        0x3E80_0000 => 1usize, // 0.25
+                        0x3F00_0000 => 2usize, // 0.5
+                        0x3F40_0000 => 3usize, // 0.75
+                        _ => 4usize,
+                    };
+                    if phase < 4 {
+                        let slot = ((glyph_id as usize) << 2) | phase;
+                        let entry = self.glyph_key_pages[pidx].slots[slot];
+                        if (entry & !0xFF_FFFF) == gen_tag {
+                            remap.push((entry & 0xFF_FFFF) as u32);
+                            continue;
+                        }
+                        let map_key = (face_id, glyph_id, variant, scale_bits, subx_bits);
+                        let idx = if let Some(&existing) = self.glyph_key_map.get(&map_key) {
+                            existing
+                        } else {
+                            if self.shared_glyph_keys.len() >= (1 << 20) {
+                                return Err(Self::err("add_glyph_keys", 2));
+                            }
+                            let idx = self.shared_glyph_keys.len() as u32;
+                            self.shared_glyph_keys.push(key);
+                            self.glyph_key_map.insert(map_key, idx);
+                            idx
+                        };
+                        self.glyph_key_pages[pidx].slots[slot] = gen_tag | u64::from(idx);
+                        remap.push(idx);
+                        continue;
+                    }
+                }
+            }
+
+            const FAST_MASK: usize = 4095;
+            if self.glyph_key_fast.is_empty() {
+                self.glyph_key_fast.resize(FAST_MASK + 1, (0, 0, 0));
+            }
             let can_fast = face_id <= u32::MAX as u64 && glyph_id <= u16::MAX as u32 && variant <= u16::MAX as u32 && gen < (1u64 << 40);
             let (key_a, key_b, slot_idx) = if can_fast {
                 let ka = (face_id << 32) | ((glyph_id as u64) << 16) | (variant as u64);
@@ -1108,6 +1210,51 @@ impl SceneBuilder {
         let flags = PROGPU_NATIVE_SCENE_RECORD_REQUIRED as u32 | if styled { PROGPU_NATIVE_SCENE_GLYPH_STYLED as u32 } else { 0 };
         self.push_command(
             "draw_glyph_run",
+            PROGPU_NATIVE_SCENE_COMMAND_DRAW_GLYPH_RUN as u32,
+            flags,
+            state_index,
+            glyph_resource_index,
+            off,
+            sz,
+            bounds,
+        )
+    }
+
+    /// Draws styled upright/unit-basis glyphs using the compact 12-byte wire format
+    /// (`PROGPU_NATIVE_SCENE_GLYPH_STYLED | PROGPU_NATIVE_SCENE_GLYPH_COMPACT`).
+    pub fn draw_compact_glyph_run(
+        &mut self,
+        glyph_resource_index: u32,
+        glyphs: &[progpu_native_compact_glyph],
+        atlas_to_logical_scale: f32,
+        bounds: progpu_native_image_rect,
+        state_index: u32,
+        text_style_index: u32,
+    ) -> Result<(), SceneBuildError> {
+        if glyphs.is_empty()
+            || !(atlas_to_logical_scale.is_finite() && atlas_to_logical_scale > 0.0)
+            || !finite_rect(bounds)
+            || glyph_resource_index as usize >= self.resources.len()
+            || text_style_index == NO_INDEX
+            || self.text_style_resource_index == NO_INDEX
+            || text_style_index as usize >= self.text_styles.len()
+        {
+            return Err(Self::err("draw_compact_glyph_run", 1));
+        }
+        let draw = progpu_native_scene_glyph_draw {
+            struct_size: size_of::<progpu_native_scene_glyph_draw>() as u32,
+            style_resource_index: self.text_style_resource_index,
+            style_index: text_style_index,
+            glyph_count: glyphs.len() as u32,
+            reserved0: atlas_to_logical_scale.to_bits(),
+            reserved1: 0,
+        };
+        let (off, sz) = self.arena_append_two(as_bytes(&draw), slice_as_bytes(glyphs));
+        let flags = PROGPU_NATIVE_SCENE_RECORD_REQUIRED as u32
+            | PROGPU_NATIVE_SCENE_GLYPH_STYLED as u32
+            | PROGPU_NATIVE_SCENE_GLYPH_COMPACT as u32;
+        self.push_command(
+            "draw_compact_glyph_run",
             PROGPU_NATIVE_SCENE_COMMAND_DRAW_GLYPH_RUN as u32,
             flags,
             state_index,
