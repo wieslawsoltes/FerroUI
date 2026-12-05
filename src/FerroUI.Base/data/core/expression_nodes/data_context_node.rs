@@ -225,11 +225,21 @@ impl ExpressionNode for ParentDataContextNode {
         self.set_parent(parent.map(|p| p.upcast()));
     }
 
+    /// Forgets the parent as well as the element: a node whose source is set again (a binding
+    /// that is stopped and started, as a value frame does when its priority is overtaken and
+    /// regained) records the parent anew and publishes its data context, so the nodes after it
+    /// follow their path again (#1568). Kept, the parent made the next `set_parent` a no-op and
+    /// left the rest of the path without a source.
     fn unsubscribe(&self, _old_source: &BoxedValue) {
         let subscription = self.subscription.borrow_mut().take();
         if let Some(s) = subscription {
             s.dispose();
         }
+        let parent_subscription = self.parent_subscription.borrow_mut().take();
+        if let Some(s) = parent_subscription {
+            s.dispose();
+        }
+        self.parent.replace(None);
     }
 
     fn as_source_node(&self) -> Option<&dyn SourceNode> {
