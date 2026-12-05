@@ -288,11 +288,10 @@ impl ProGpuDevice {
                 wgpuInstanceRelease(instance);
                 return Err(ProGpuDeviceError::NoAdapter);
             }
-            let mut device: WGPUDevice = ptr::null_mut();
             #[cfg(any(target_os = "linux", target_os = "android"))]
-            {
-                device = wgpuAdapterCreateDeviceWithVulkanDmaBuf(adapter, ptr::null());
-            }
+            let mut device: WGPUDevice = wgpuAdapterCreateDeviceWithVulkanDmaBuf(adapter, ptr::null());
+            #[cfg(not(any(target_os = "linux", target_os = "android")))]
+            let mut device: WGPUDevice = ptr::null_mut();
             if device.is_null() {
                 wgpuAdapterRequestDevice(
                     adapter,
@@ -574,7 +573,7 @@ impl ProGpuDevice {
             let mut raw = vec![WGPUDmaBufFormat::default(); count];
             let written = wgpuDeviceEnumerateVulkanDmaBufFormats(self.device, raw.as_mut_ptr(), raw.len());
             raw.truncate(written.min(raw.len()));
-            raw.into_iter().map(|entry| (entry.drmFourcc, entry.modifier)).collect()
+            raw.into_iter().map(|entry| (entry.drmFormat, entry.drmModifier)).collect()
         }
     }
 
