@@ -175,6 +175,10 @@ members = [
     "src/Behaviors/FerroUI.Xaml.Interactions.DragAndDrop",
     "src/Behaviors/FerroUI.Xaml.Interactions.Events",
     "src/Behaviors/FerroUI.Xaml.Interactions.Responsive",
+    "src/FerroUI.Controls.Motion",
+    "tests/FerroUI.Controls.Motion.Markup.Tests",
+    "tests/FerroUI.Markup.PropertyAlias.Library",
+    "tests/FerroUI.Markup.PropertyAlias.Tests",
     "src/FerroUI.Svg",
     "tests/FerroUI.Svg.Markup.Tests",
     "src/FerroUI.Themes.Simple",
@@ -457,6 +461,7 @@ ferroui-xaml-interactions-draggable = { version = "=0.7.0-preview.1", path = "sr
 ferroui-xaml-interactions-draganddrop = { version = "=0.7.0-preview.1", path = "src/Behaviors/FerroUI.Xaml.Interactions.DragAndDrop" }
 ferroui-xaml-interactions-events = { version = "=0.7.0-preview.1", path = "src/Behaviors/FerroUI.Xaml.Interactions.Events" }
 ferroui-xaml-interactions-responsive = { version = "=0.7.0-preview.1", path = "src/Behaviors/FerroUI.Xaml.Interactions.Responsive" }
+ferroui-controls-motion = { version = "=0.7.0-preview.1", path = "src/FerroUI.Controls.Motion" }
 ferroui-themes-simple = { version = "=0.7.0-preview.1", path = "src/FerroUI.Themes.Simple" }
 ferroui-themes-fluent = { version = "=0.7.0-preview.1", path = "src/FerroUI.Themes.Fluent" }
 ferroui-themes-winui = { version = "=0.7.0-preview.1", path = "src/FerroUI.Themes.WinUI" }

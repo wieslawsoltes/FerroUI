@@ -8,7 +8,8 @@
 
 use super::popup_positioning::{CustomPopupPlacement, PopupAnchor, PopupGravity};
 use super::{
-    AdornerLayer, LightDismissOverlayLayer, OverlayPopupHost, Popup, PopupRoot, TemplatedControlImpl,
+    AdornerLayer, LightDismissOverlayLayer, OverlayPopupHost, Popup, PopupCloseDeferral, PopupRoot,
+    TemplatedControlImpl,
 };
 use crate::platform::{IPopupImpl, ITopLevelImpl, IWindowImpl};
 use crate::presenters::ContentPresenter;
@@ -1619,6 +1620,130 @@ fn inherits_transform_scales_the_host_with_the_placement_target(use_popup_host: 
     assert!(host.transform().is_none());
 }
 
+/// An open popup in a window whose child is a border, and the border.
+fn open_popup_with_child() -> (Ref<Window>, Ref<Popup>, Ref<Border>) {
+    let window = prepared_window(None);
+    let popup = Popup::new();
+    let child = Border::new();
+    popup.set_child(child.clone());
+    window.set_content(Some(Control::boxed(popup.clone())));
+    window.layout_manager().execute_initial_layout_pass();
+    popup.open();
+    assert!(child.is_attached_to_visual_tree());
+    (window, popup, child)
+}
+
+/// A closing handler that registers an exit transition keeping its deferral in `held`.
+fn hold_close_deferral(popup: &Popup) -> (Rc<RefCell<Option<PopupCloseDeferral>>>, Rc<Cell<u32>>) {
+    let held = Rc::new(RefCell::new(None));
+    let started = Rc::new(Cell::new(0));
+    let weak = popup.to_ref().downgrade();
+    let (held_in, started_in) = (held.clone(), started.clone());
+    popup
+        .closing(move |_| {
+            let Some(popup) = weak.upgrade() else { return };
+            let (held, started) = (held_in.clone(), started_in.clone());
+            assert!(popup.defer_close(move |deferral| {
+                started.set(started.get() + 1);
+                *held.borrow_mut() = Some(deferral);
+            }));
+        })
+        .detach();
+    (held, started)
+}
+
+/// A close transition keeps the host with its child until its deferral completes; IsOpen,
+/// the host change and Closed happen at once (#1272, the closing of `PopupThemeTransition`).
+fn a_close_transition_keeps_the_host_until_it_completes(use_popup_host: bool) {
+    let _app = create_services(use_popup_host);
+    let (_window, popup, child) = open_popup_with_child();
+    let (held, started) = hold_close_deferral(&popup);
+    let closed = Rc::new(Cell::new(0));
+    let count = closed.clone();
+    popup.closed(move || count.set(count.get() + 1)).detach();
+
+    popup.close();
+
+    assert_eq!(1, started.get());
+    assert!(!popup.is_open());
+    assert!(popup.host().is_none());
+    assert_eq!(1, closed.get());
+    assert!(child.is_attached_to_visual_tree());
+
+    held.borrow_mut().take().expect("the transition holds its deferral").complete();
+    assert!(!child.is_attached_to_visual_tree());
+    assert_eq!(1, closed.get());
+}
+
+/// Dropping the deferral of a close transition releases the host as completing it does.
+fn dropping_a_close_deferral_releases_the_host(use_popup_host: bool) {
+    let _app = create_services(use_popup_host);
+    let (_window, popup, child) = open_popup_with_child();
+    let (held, _) = hold_close_deferral(&popup);
+
+    popup.set_is_open(false);
+    assert!(child.is_attached_to_visual_tree());
+
+    drop(held.borrow_mut().take());
+    assert!(!child.is_attached_to_visual_tree());
+}
+
+/// A cancelled close runs no close transition and keeps the popup open.
+fn a_cancelled_close_runs_no_close_transition(use_popup_host: bool) {
+    let _app = create_services(use_popup_host);
+    let (_window, popup, child) = open_popup_with_child();
+    let (held, started) = hold_close_deferral(&popup);
+    let cancel = popup.closing(|e| e.set_cancel(true));
+
+    popup.close();
+    assert_eq!(0, started.get());
+    assert!(held.borrow().is_none());
+    assert!(popup.is_open());
+    assert!(child.is_attached_to_visual_tree());
+
+    cancel.dispose();
+    popup.close();
+    assert_eq!(1, started.get());
+    assert!(!popup.is_open());
+    held.borrow_mut().take().unwrap().complete();
+    assert!(!child.is_attached_to_visual_tree());
+}
+
+/// Opening the popup while a close transition plays releases the old host at once: the child
+/// moves to the new host, and the late completion of the old deferral changes nothing.
+fn opening_again_releases_a_host_kept_by_a_close_transition(use_popup_host: bool) {
+    let _app = create_services(use_popup_host);
+    let (_window, popup, child) = open_popup_with_child();
+    let (held, _) = hold_close_deferral(&popup);
+
+    popup.close();
+    let old = held.borrow_mut().take().expect("the transition holds its deferral");
+    popup.open();
+
+    assert!(popup.is_open());
+    let host = host_control(&popup);
+    assert!(child.is_attached_to_visual_tree());
+    assert!(host.is_visual_ancestor_of(&child));
+
+    old.complete();
+    assert!(popup.is_open());
+    assert!(child.is_attached_to_visual_tree());
+}
+
+/// Outside a Closing handler there is no close to defer.
+fn defer_close_outside_closing_does_nothing(use_popup_host: bool) {
+    let _app = create_services(use_popup_host);
+    let (_window, popup, child) = open_popup_with_child();
+    let ran = Rc::new(Cell::new(false));
+    let flag = ran.clone();
+
+    assert!(!popup.defer_close(move |_| flag.set(true)));
+    popup.close();
+
+    assert!(!ran.get());
+    assert!(!child.is_attached_to_visual_tree());
+}
+
 macro_rules! popup_tests {
     ($($name:ident,)*) => {
         /// The reference `PopupTests`: the platform creates native popups.
@@ -1699,4 +1824,9 @@ popup_tests! {
     closing_window_closes_its_open_popup_and_frees_both,
     reopening_a_popup_does_not_accumulate_platform_handlers,
     popup_cancelled_closing_keeps_is_open_true,
+    a_close_transition_keeps_the_host_until_it_completes,
+    dropping_a_close_deferral_releases_the_host,
+    a_cancelled_close_runs_no_close_transition,
+    opening_again_releases_a_host_kept_by_a_close_transition,
+    defer_close_outside_closing_does_nothing,
 }
