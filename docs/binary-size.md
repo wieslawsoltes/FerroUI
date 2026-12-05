@@ -455,6 +455,11 @@ that looks types up by name itself enables the feature:
 ferroui-base = { workspace = true, features = ["type-tables"] }
 ```
 
+Since #1489 (section 4.34) `type-tables` is bounded reflection and registers no table of the
+framework; the tables are kept by `full-reflection`, which `full-themes` implies, so the run-time
+loader and the tools above keep them. An application that looks up by name types of the framework
+it neither registers nor uses enables `full-reflection` instead.
+
 | `samples/HelloWorld`, `dist`, macOS ARM64 | Size | Start-up (median of 9) |
 |---|---:|---:|
 | with the tables (before #566) | 50.78 MB | 214 ms |
@@ -799,7 +804,7 @@ Code that names a class creates it statically:
 The constructor is not registered when a class is initialised: the initialisation is reachable from
 the `TypeInfo` too, and would link every constructor again. Reflection over a class that nothing
 registered fails with an error that names the fix: `NavigationError::MissingConstructor` names
-`PageType::of` and `type-tables`.
+`PageType::of` and `type-tables` (`full-reflection` since #1489, section 4.34).
 
 | `samples/HelloWorld`, macOS ARM64 | before | after | Change |
 |---|---:|---:|---:|
@@ -1792,6 +1797,158 @@ whose source PR 1057 does not change (`simplify_dirty_rects`, the pixel loops of
 brush, the generic sort and hash helpers): the partition of the code moved, which `dist` (one
 unit, fat link-time optimisation) does not show.
 
+### 4.34 Bounded reflection is the default of the tables of types (#1489, #851)
+
+The tables of types (section 4.6) register every class, markup type, markup assembly and value
+type of every crate of the framework at start-up, and with them every default constructor
+(section 4.15). A live descriptor points at constructors, accessors, converters and other
+descriptors, so the tables keep every control: 12.56 MB of hello world in the review of #858.
+Only what loads arbitrary markup needs all of them. #851 counted who turns them on and why, and
+#890 measured a switch that leaves them out (`--cfg ferroui_bounded_reflection`): the themed
+windows of the start-up gate, which link the tables through a dev-dependency without using them,
+went from 40.49 to 37.89 MB in `release` (-2.60 MB, -6.4 %) with start-up within the noise.
+#1489 makes that the default of `type-tables`.
+
+**Three modes.**
+
+| Mode | Built with | Found by name | Created by reflection |
+|---|---|---|---|
+| Compiled only | neither feature (hello world, todo-mvc, the WinUI gallery, the catalog) | what the application registered or used | what code registered (`TypeInfo::register_constructor`) |
+| Bounded reflection, the default | `ferroui-base/type-tables` | the same | the same |
+| Full reflection, the opt-out | `ferroui-base/full-reflection` (implied by `full-themes`) | every type of every crate the application registers | every class with a parameterless `new` |
+
+In the bounded mode `TypeInfo::register_table`, `MarkupType::register_table`,
+`MarkupAssembly::register_table` and `ValueTypes::register_table` do nothing, a `TypeInfo` keeps
+no default constructor, and value types register on first use (#566), exactly as without the
+feature. `type-tables` states that a crate looks types up by name; it no longer decides what the
+binary keeps. A type is in the bounded set when:
+- the application registered it: `TypeInfo::register_all`, `MarkupType::register_all`,
+  `MarkupAssembly::register`, and `TypeInfo::register_constructor` for a class it creates by
+  reflection; the `register_types()` of an application registers its own types this way, in
+  every mode;
+- the application used it: a class registers itself by name when it is initialised (its first
+  instance, its first property, a type check that initialises it), with its markup metadata.
+
+**What an application may still look up by name.**
+- **Markup.** Compiled markup resolves every type at build time against the type models of its
+  dependencies, the default XML namespace included, so a built-in type needs no xmlns prefix and
+  no table. The classes a reflection-binding path names (`$parent[TextBox]`,
+  `(DataValidationErrors.HasErrors)`) are carried by the namespace table of the document (section
+  4.6). The run-time XAML loader parses documents nobody compiled and finds any type by name: it
+  enables `full-themes`, and with it full reflection. So does everything that links it (hot
+  reload, the designer, `ferroui-view` with `xaml`, the catalog with `runtime-markup`).
+- **Bindings.** A path finds its members on the markup metadata of the value's own type
+  (`TypeInfo::markup` of the class and its bases), which comes with the class: no table. An
+  attached segment `(Owner.Property)` of a compiled document is resolved by the compiler; written
+  as text at run time, its owner must be in the bounded set.
+- **x:Bind.** Compiled to typed accessors; nothing is looked up by name.
+- **Behaviors.** Plain properties, methods and events by name on a value come from the metadata
+  of the value's type, routed events from the registry of the owner class: no table. The owner of
+  an attached property named by text (`ChangePropertyAction.PropertyName="(Grid.Row)"`) must be in
+  the bounded set; it nearly always is, as the target sits in a panel of that class.
+- **Storyboards.** The owner of `Storyboard.TargetProperty="(Grid.Row)"`, the same.
+- **Reflection of the catalog and the designer.** The catalog registers its own pages, view models
+  and converters with `register_all` in every mode; its run-time markup, hot reload and F12 tools
+  are features that bring full reflection. The designer, designer support, DevTools, Inspect,
+  Diagnostics and hot reload enable `full-themes`.
+- **The C ABI.** Its full mode (the feature `type-tables` of `ferroui-capi`) enables
+  `full-reflection`; its by-use mode (docs/c-abi.md, section 16) is unchanged.
+
+**How a type outside the bounded set is reported.** Never as a silent miss:
+- `ferroui_base::TypeNotFound` is the error of a lookup by name that found nothing. Its message
+  names the type and, in the bounded mode, says that the build uses bounded reflection, how to
+  register the type (`TypeInfo::register_all`) and that `full-reflection` opts out, with this
+  section; with full reflection it says that no registered crate declares the type.
+  `TypeInfo::FULL_REFLECTION` tells code which mode it is in.
+- The behaviors (`PropertyHelper`): reading, writing or animating `(Owner.Name)` whose owner is
+  not a known type fails with `TypeNotFound` in the bounded mode, where the reference returns
+  false for a property it cannot find. With full reflection the result is the reference's.
+- Storyboards: a property path whose owner is not a known type fails with `TypeNotFound` (and the
+  path), not with "no property".
+- A class created by reflection without a constructor: `TypeInfo::create_instance` returns
+  `None`, and the frame's `NavigationError::MissingConstructor` names `PageType::of` and
+  `full-reflection`.
+- `TypeInfo::find` and `TypeInfo::find_by_name` keep their `Option`, as the API of the 0.x
+  releases; the callers above turn a miss into the error.
+
+**The opt-out.** An application that finds by name types of the framework it neither registers
+nor uses (a plug-in host, a scripting bridge, its own loader of documents) enables full
+reflection:
+
+```toml
+ferroui-base = { version = "0.7", features = ["full-reflection"] }
+```
+
+`--cfg ferroui_bounded_reflection` (in `RUSTFLAGS`) still forces the bounded mode where a crate
+enables `full-reflection`: for measuring what the tables cost an application that links a tool
+without using it, and for running a test suite in the bounded mode.
+
+**The gates that decide the default.**
+1. Size: hello world, todo-mvc, the WinUI theme gallery and the catalog, `dist` and `release`,
+   `__text` and the stripped file, with Vello (no Skia), before and after; no growth. Then the
+   applications the change reaches: the behaviors gallery (bounded through the behaviors) and
+   the themed window under the cfg.
+2. Start-up: paired, `dist`, judged on the first frame drawn (the median and its 95 % interval
+   within +2 %), with "Window opened" reported: hello_window, Simple, Fluent and the catalog, 20
+   rounds and 60 more where needed. Start-up must not get slower.
+3. Tests: `ferroui-base`, `ferroui-markup-xaml`, `ferroui-controls`, the run-time XAML loader and
+   the behaviors' interactivity, each in the default mode and in the bounded mode (the cfg).
+   Under the cfg a suite may fail only where it looks types of the framework up by name by design
+   (the run-time loader); every such failure is listed.
+4. Behaviour: every built-in feature works in XAML without an xmlns prefix: compiled markup does
+   not depend on the mode, and the run-time loader keeps full reflection.
+
+**Results** (macOS arm64, main `0562a0be4` against this change, same toolchain and flags on each
+side). The applications of the first gate enable neither feature; the few bytes are the error
+path of property paths and the message of `MissingConstructor`:
+
+| Vello, no Skia | `dist` `__text` | `dist` file | `release` `__text` | `release` file, stripped |
+|---|---:|---:|---:|---:|
+| hello world | 12,850,964 -> 12,850,976 (+12) | 16,039,680 (0) | 15,130,324 (0) | 18,945,064 (0) |
+| todo-mvc | 15,683,752 -> 15,683,780 (+28) | 19,504,304 (0) | 18,904,732 -> 18,904,716 (-16) | 23,456,600 (0) |
+| WinUI theme gallery | 22,091,868 -> 22,091,896 (+28) | 27,613,328 (0) | 27,755,024 (0) | 34,304,648 (0) |
+| control catalog | 51,939,496 -> 51,939,804 (+308) | 69,277,520 -> 69,277,536 (+16) | 62,338,156 -> 62,335,084 (-3,072) | 82,479,416 (0) |
+
+Where the change acts, through the behaviors (`ferroui-xaml-interactivity` enables `type-tables`),
+the tables of the framework go:
+
+| Behaviors gallery, `dist`, Skia | main | bounded reflection | Change |
+|---|---:|---:|---:|
+| `__text` | 34,590,728 | 26,698,348 | -7,892,380 (-22.8 %) |
+| file | 44,399,888 | 34,632,608 | -9,767,280 (-22.0 %) |
+
+The gallery starts, draws and exits with the same log on both sides.
+
+Tests, in the default mode and with `--cfg ferroui_bounded_reflection` (which forces the bounded
+mode where `full-themes` turns full reflection on):
+
+| Suite | Default | Bounded (forced) |
+|---|---:|---:|
+| `ferroui-base` (`type-tables` / `full-reflection`) | 5,598 / 5,598 passed | 5,598 passed |
+| `ferroui-xaml-interactivity` | 123 passed | 121 passed, 2 failed |
+| `ferroui-controls` | 6,086 passed | 6,068 passed, 18 failed |
+| `ferroui-markup-xaml` | 319 passed | 310 passed, 9 failed |
+| run-time XAML loader | 527 passed | 480 passed, 47 failed |
+
+Every failure under the forced cfg is a test that looks types of the framework up by name or creates
+a class by reflection by design, which is what full reflection is for:
+- the tables themselves: a crate's types and assembly found by namespace and name after its
+  `register_types()`, or a name the compiler did not resolve that falls back to them (interactivity 2,
+  controls 13, markup 7);
+- creation by reflection: four frame tests navigate to a page from its runtime type and get
+  `MissingConstructor`, whose message names `full-reflection`;
+- value-type forms the tables register at start-up and a compiled application registers on first
+  use (#566): the property-defaults snapshot prints value types by their registered names, and two
+  markup tests box a nullable brush no property of the test uses (the same as in an application
+  without the tables today);
+- the run-time XAML loader and the emitter (47): they find every type by name, and keep full
+  reflection through `full-themes`.
+
+The new tests of the bounded mode (an unknown owner reported as `TypeNotFound` in the behaviors and
+in a storyboard path, a used owner found) pass in both modes.
+
+Start-up (gate 2) is still to be measured.
+
 ## 5. What an executable is made of
 
 ### 5.1 Sections (macOS, release, unstripped)
@@ -2171,3 +2328,96 @@ FERROUI_SMOKE_EXIT_MS=6000 FERROUI_SMOKE_RENDERING=software /usr/bin/time -l <di
 # The catalog with the themes of the original
 cargo run -p control-catalog-desktop --features classic-themes
 ```
+
+## 10. Hard rules for binary size and browser modules
+
+These rules come from the audit of a production browser application (#1549: the WinUI theme,
+FerroRibbon, FerroDock, the TreeDataGrid, the colour picker, `ferroui-view` and the Inter fonts;
+a module of 68.45 MB, 26.86 MB with gzip). Each is written as what to do, why, and the case it was
+measured on. They hold for every crate of `src/` and `components/` and for the samples that
+applications copy. `scripts/conventions/size-rules.py` checks rules 1 and 5 in CI (the conventions
+job); its list of known cases, each with its reason, is `scripts/conventions/size-rules-allowlist.txt`.
+
+1. **Do not embed a file of 256 kB or more in a library unless it is behind a Cargo feature, and
+   give it a way to be a file of the browser site.** Embedded data is in every build of every
+   application that links the item, and in the module every visitor downloads and compiles. A
+   crate's build writes such files to `$OUT_DIR/browser-site/assets/<assembly>/` with an asset list
+   that says `"loader": true`; the loader registers them before the application starts
+   (docs/apps.md, section 5). Case: the six Inter faces were 1.88 MB of the module, 0.93 MB with
+   gzip (#1549, item 1); the ICU data of the ribbon platform 28.57 MB (#1547).
+2. **Give each theme of a library a typed constructor that builds that theme's compiled document,
+   and do not load a library's theme by URI after its `register_types()`.** The loader table that
+   `register_types()` registers names the build function of every public document of the crate,
+   so it links every theme the crate has. Case: `ColorPickerFluentTheme` and
+   `TreeDataGridFluentTheme`; the Simple styles of the colour picker were 0.14 MB of code in an
+   application that used the Fluent ones (#1549, item 3).
+3. **A library must not need a global framework feature (`ferroui-base/type-tables`,
+   `full-themes`) for its bindings or its behaviour.** A global feature turns on the tables of
+   every crate of the framework, megabytes for one library's needs. Register the metadata the
+   library's own bindings read with `MarkupType::register_all`, bounded to the library, or bind
+   through typed accessors. Case: FerroDock's tab switching and pinned flyouts stopped updating
+   without the tables, so every dock application turned them on (#1549, item 2).
+4. **Put a heavy optional capability behind a feature, and never enable a system or native
+   feature on `wasm32`.** A browser has no system fonts, no fontconfig and no memory-mapped files;
+   such a feature only adds code and data there. Case: `usvg` with `system-fonts` in FerroRibbon,
+   with HarfRust, read-fonts and fontdb, 0.77 MB of code, and a second roxmltree (#1549, item 4).
+5. **Do not add a second version of a crate to the browser or desktop graph without recording
+   why.** Two versions are two copies of the code. Align the versions, or record the reason in
+   the allow list. Case: roxmltree 0.20 and 0.21 in the ribbon (#1549, item 4).
+6. **Give a generic function that is instantiated per call site (mounting, builders, bindings) a
+   non-generic core.** The generic part converts its arguments to a trait object or a plain value
+   and calls the core; mark the core `#[inline(never)]` where the optimiser would copy it back.
+   Case: `control_flow::dynamic` had 63 instances, 0.45 MB of code, and `ComponentHost::set_view`
+   54.9 kB at one call site (#1549, item 6). The same holds for the cold branch of an inlined function: a
+   property accessor (`ferro_property!`) was inlined with the registration its first call makes,
+   and moving that branch to one out-of-line function per property (`__property_first_use`) took
+   117,632 bytes of code out of the macOS dist hello world (2026-12-05).
+7. **Do not build per-type descriptors with code that is instantiated per type when the
+   entries are shared; keep no single function above about 50 kB in the size report.** Make the
+   shared entries once, type-erased, and adapt them to each type (or use a static table). Case:
+   the dock JSON serializer instantiated 804 getter/setter pairs for 14 classes; `create_serializer`
+   was the largest function of the module at 175 kB, and sharing the lists halved the code of the
+   crate (#1549, item 5).
+8. **State, next to each per-package `opt-level` of `[profile.browser]` and `[profile.dist]`,
+   the code it speeds up, and check it again when that changes.** The profiles reach applications
+   through `scripts/apps/sync-workspace.py` and apply to every version of the package in the
+   graph. Case: `roxmltree` at `opt-level = 3` is for the run-time XAML loader, and also applied to
+   usvg's copy (#1549, item 7).
+9. **Record the size before and after in every pull request that changes it.** Browser modules
+   with `scripts/browser/module-sizes.mjs` and `scripts/browser/wasm-size-report.py --map` (the
+   input `size-report` of the Browser workflow), executables with the input `samples` of the
+   Performance workflow; the hello world `dist` does not grow without the owner's approval, and
+   start-up, gated on the first frame, does not get slower (docs/porting/desktop-performance.md).
+
+### 10.1 The audit of #1549
+
+Each pattern was searched for in the whole repository. What was fixed is in the pull requests of
+#1549; the rest is recorded with the reason.
+
+| Pattern | Where | Size | What was done |
+|---|---|---:|---|
+| Embedded data | `ferroui-fonts-inter`, six faces | 1.88 MB | `all-weights` (default) and `separate-assets` (item 1) |
+| Embedded data | `ferroribbon-platform`, ICU data | 28.57 MB | #1547 |
+| Embedded data | FerroRibbon, its icon font | 0.77 MB | kept: every ribbon template draws with it; a file of the site in the browser is a follow-up |
+| Embedded data | `ferroui-themes-material`, three Roboto faces | 0.48 MB | kept: linked only with the Material theme; a candidate for a file of the site |
+| Embedded data | `ferroui-dialogs`, the About font | 0.17 MB | kept: linked only with the About dialog (section 4.18) |
+| Embedded data | `ferroui-livecharts`, the world map | 0.18 MB | kept: linked only with the geographic map |
+| Embedded data | `FerroUI.Designer.Language`, its schema | 0.93 MB | kept: tooling of the designer, not linked into applications |
+| Embedded data | the WinUI Gallery and LiveCharts samples | 2.2 MB | kept: samples |
+| All themes rooted | colour picker (Fluent, Simple), TreeDataGrid (Fluent, Generic) | 0.14 MB and more | typed constructors (item 3) |
+| All themes rooted | FlipView, Inking, ItemsView, TeachingTip, FerroRibbon, the dock themes | | nothing to do: one theme per crate, or a class per theme |
+| Global feature | FerroDock bindings needing `type-tables` | the tables of every crate | bounded registration of the dock model metadata (item 2) |
+| Global feature | `ferroui-xaml-interactivity` turns on `type-tables` | the tables of every crate | kept for now: its behaviors look members up by name; bounded reflection (#1489) |
+| Global feature | `ferroui-view/xaml`, `ferroui-capi` (default) | | kept: opt-in run-time markup, and the C ABI's reflection by design |
+| System feature on wasm32 | `usvg` `system-fonts` in FerroRibbon | 0.77 MB of code | `svg-icons` feature, no `system-fonts` on wasm32 (item 4, PR 1567) |
+| Duplicate versions | roxmltree 0.20 / 0.21 (FerroRibbon) | | gone from the browser graph (item 4, PR 1567) |
+| Duplicate versions | miniz_oxide 0.8 / 0.9 (ControlCatalog sample only) | | kept: `png` of the sample's `image` needs 0.8 |
+| Duplicate versions | windows-link 0.1 / 0.2 (desktop, Windows) | | kept: link attributes, no code |
+| Generic per call site | `dynamic`, `ComponentHost::set_view` | 0.45 MB, 54.9 kB | non-generic cores (item 6) |
+| Generic per call site | `<Application as Subclassable<App>>` | 140 kB | kept: the application's own overrides, once per application |
+| Monolithic builder | dock JSON serializer `create_serializer` | 175 kB | shared property lists (item 5) |
+| Monolithic builder | `ferroui-controls-livecharts`, `Chart::scene` | 111 kB | recorded: the largest framework function of the browser catalog (size report of this stack); a follow-up |
+| Monolithic builder | compiled markup `build_themes_*_deferred` (colour picker) | 65 to 67 kB each | the Simple ones go with item 3 in applications that use the typed constructor; the compiler's deferred groups are the theme work of docs/xaml-themes.md |
+| Opt-level override | `roxmltree = 3` (browser) | | kept: for the run-time loader; without `usvg` the ribbon has no other roxmltree (item 7) |
+| Opt-level override | `xamlx`, the run-time loader, `ferroui-markup` at 3 | | kept: linked only with the run-time loader |
+| Opt-level override | `ferroui-markup-xaml` at 3, `ferroui-base` and `ferroui-controls` at `s` | | kept: start-up of compiled markup and 20 % less processor time scrolling (measured, docs/porting/browser-platform.md, section 18) |

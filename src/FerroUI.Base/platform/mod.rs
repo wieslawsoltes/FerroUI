@@ -49,8 +49,6 @@ pub use i_platform_gpu::{
     IPlatformGraphics, IPlatformGraphicsContext, IPlatformGraphicsReadyStateFeature,
     PlatformGraphicsContextLostError,
 };
-#[allow(deprecated)]
-pub use i_platform_gpu::PlatformGraphicsContextLostException;
 pub use i_platform_render_interface::{
     render_interface_supports_open_gl, IPlatformRenderInterface, IPlatformRenderInterfaceContext,
 };

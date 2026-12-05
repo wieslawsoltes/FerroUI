@@ -17,7 +17,10 @@ GitHub (`gh stack link`, the stacks of the `gh-stack` extension), takes the high
 land, and merges it and every part below it into the default branch in one all-or-nothing operation
 (`gh stack merge <pr> --merge --yes`): no retarget, no second run of the checks against the default
 branch, no waiting between the parts. A part can land when its base is the branch of the one below
-it (the default branch for the lowest), it is not a draft and it has no conflict.
+it (the default branch for the lowest) and it has no conflict. The top part that lands is the
+highest one that is not a draft; the parts below it may be drafts (only the top of a stack is
+marked ready, so that only it runs the checks, docs/ci.md), and `land` marks them ready just before
+the merge, because GitHub merges no draft.
 
 Only the checks of the top part decide, because its head contains the code of every part below it:
 all of them must have passed on runs that started after the last change of its base, and GitHub must
@@ -152,6 +155,11 @@ def checks(pr, since):
             name, started = item.get("name"), item.get("startedAt")
             done = item.get("status") == "COMPLETED"
             conclusion = item.get("conclusion") or ""
+        # A matrix job cancelled before its matrix was expanded keeps the unexpanded name
+        # (`${{ matrix.os }}`); its expanded jobs are checks of their own, and no newer run ever
+        # has that name.
+        if "${{" in (name or "") and conclusion in SUPERSEDED:
+            continue
         started = parse_time(started)
         previous = latest.get(name)
         # A run that has not started yet is newer than one that has ended.
@@ -187,7 +195,10 @@ def has_reduced_ci(pr):
 
 
 def full_ci_hint(pr):
-    return f"its CI was reduced: run `gh workflow run ci.yml --ref {pr['headRefName']}` for the full checks"
+    # Marking it ready again starts every pull request workflow on it, as the top part it now is
+    # (a manual run of ci.yml would leave out the workflows of the areas, docs/ci.md).
+    return (f"its CI was reduced: run `gh pr ready {pr['number']} --undo && gh pr ready {pr['number']}` "
+            "for the full checks")
 
 
 def readiness(repo, pr, default):
@@ -278,12 +289,11 @@ OVERLAP_IGNORED = {"CHANGELOG.md"}
 
 
 def part_reasons(pr, expected_base):
-    """Why a part of a GitHub stack cannot land, whatever its own checks say."""
+    """Why a part of a GitHub stack cannot land, whatever its own checks say. A draft can land
+    below the top part (`land` marks it ready first), not as the top."""
     reasons = []
     if pr["state"] != "OPEN":
         reasons.append(pr["state"].lower())
-    if pr["isDraft"]:
-        reasons.append("a draft")
     if pr["baseRefName"] != expected_base:
         reasons.append(f"based on {pr['baseRefName']}, not {expected_base}")
     if pr["mergeStateStatus"] not in LOWER_PART_STATES:
@@ -322,7 +332,7 @@ def top_guards(parts, default):
     overlap = sorted((moved & git_lines("diff", "--name-only", base, top)) - OVERLAP_IGNORED)
     if overlap:
         shown = ", ".join(overlap[:5]) + (f" and {len(overlap) - 5} more" if len(overlap) > 5 else "")
-        reasons.append(f"{default} has moved and changed files of the stack ({shown}): merge {default} into the top")
+        reasons.append(f"{default} has moved and changed files of the stack ({shown}): merge {default} into the bottom part and up the stack")
     return reasons
 
 
@@ -341,8 +351,12 @@ def command_land(args):
             break
         parts.append(pr)
         expected_base = pr["headRefName"]
+    # The top part is the highest one that is not a draft: the drafts above it stay open.
+    while parts and parts[-1]["isDraft"]:
+        print(f"  #{parts[-1]['number']} is a draft: it stays open above the top part")
+        parts.pop()
     if not parts:
-        print("nothing to land: the lowest pull request cannot land")
+        print("nothing to land: no part of the stack can land as its top (a draft, or the lowest cannot land)")
         return 1
     landed = parts[-1]
     passed, summary = checks(landed, base_changed_at(name, landed["number"]))
@@ -361,8 +375,14 @@ def command_land(args):
     numbers = [str(pr["number"]) for pr in chain]
     upto = [pr["number"] for pr in chain[:chain.index(landed) + 1]]
     if args.dry_run:
-        print(f"would link {', '.join('#' + n for n in numbers)} as a GitHub stack and merge "
-              f"{', '.join(f'#{n}' for n in upto)} into {default} at once")
+        drafts = [f"#{pr['number']}" for pr in parts[:-1] if pr["isDraft"]]
+        if drafts:
+            print(f"would mark {', '.join(drafts)} ready for review")
+        if len(chain) > 1:
+            print(f"would link {', '.join('#' + n for n in numbers)} as a GitHub stack and merge "
+                  f"{', '.join(f'#{n}' for n in upto)} into {default} at once")
+        else:
+            print(f"would merge #{landed['number']} into {default}")
         return 0
     if len(chain) > 1:
         # A stack that already exists on GitHub keeps its merged parts, and `gh stack link` refuses a
@@ -375,7 +395,19 @@ def command_land(args):
             print("the stack is linked on GitHub already (with its merged parts)")
         else:
             raise SystemExit(f"gh stack link {' '.join(numbers)}: {(result.stderr or result.stdout).strip()}")
-    print(gh("stack", "merge", str(landed["number"]), "--merge", "--yes", parse=False).strip())
+    # GitHub merges no draft. The checks of a part marked ready now are reduced (a part is above
+    # it), and the merge does not wait for them: the top part's checks decided.
+    for pr in parts[:-1]:
+        if pr["isDraft"]:
+            gh("pr", "ready", str(pr["number"]), parse=False)
+            print(f"marked #{pr['number']} ready for review")
+    if len(chain) > 1:
+        print(gh("stack", "merge", str(landed["number"]), "--merge", "--yes", parse=False).strip())
+    else:
+        # A single pull request is no GitHub stack (`gh stack merge` refuses it): a plain merge
+        # commit, pinned to the head whose checks were read.
+        print(gh("pr", "merge", str(landed["number"]), "--merge", "--match-head-commit",
+                 landed["headRefOid"], parse=False).strip())
     print(f"landed {', '.join(f'#{n}' for n in upto)}")
     return 0
 

@@ -64,6 +64,13 @@ Rust sources of this crate that no upstream file maps to. Give each a reason in 
 
 | Rust file | Reason | Types defined |
 |---|---|---|
+| `binding_opcodes.rs` | **unmapped** |  |
+| `compiled_operands.rs` | **unmapped** | `ReadResult` |
+| `construction_opcodes.rs` | **unmapped** |  |
 | `markup/parsers/property_parser.rs` | port of `Parsers/PropertyParser.cs` of Avalonia.Markup.Xaml: it lives next to the grammars that share its character reader | `PropertyParser`, `PropertyReference` |
+| `path_opcodes.rs` | **unmapped** |  |
+| `resource_opcodes.rs` | **unmapped** |  |
+| `style_opcodes.rs` | **unmapped** |  |
+| `theme_run_opcodes.rs` | **unmapped** |  |
 
 Tests, examples and build scripts (not scanned): `tests/binding_tests.rs`, `tests/binding_tests_converters.rs`, `tests/binding_tests_data_validation.rs`, `tests/binding_tests_delay.rs`, `tests/binding_tests_element_name.rs`, `tests/binding_tests_logging.rs`, `tests/binding_tests_method.rs`, `tests/binding_tests_relative_source.rs`, `tests/binding_tests_self.rs`, `tests/binding_tests_source.rs`, `tests/binding_tests_templated_parent.rs`, `tests/container_query_parser_tests.rs`, `tests/content_control_tests.rs`, `tests/delayed_binding_tests.rs`, `tests/expression_node_factory_tests.rs`, `tests/expression_observer_builder_tests_attached_property.rs`, `tests/expression_observer_builder_tests_ferro_property.rs`, `tests/expression_observer_builder_tests_method.rs`, `tests/expression_observer_builder_tests_negation.rs`, `tests/expression_observer_builder_tests_property.rs`, `tests/mod.rs`, `tests/multi_binding_tests.rs`, `tests/multi_binding_tests_converters.rs`, `tests/selector_parser_tests.rs`, `tests/template_binding_tests.rs`, `tests/template_binding_tests_popups.rs`, `tests/test_support.rs`.

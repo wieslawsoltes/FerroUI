@@ -29,4 +29,4 @@ Generated from upstream commit `66b7273b9a2b5ba8416feb4376b9cdc3078b8573`. Back 
 
 Rust sources of this crate that no upstream file maps to. Give each a reason in `docs/porting/data/path-overrides.toml` (`[[rust_only]]`), or map upstream files to it (`[[map]]`).
 
-Tests, examples and build scripts (not scanned): `examples/hello_window.rs`.
+Tests, examples and build scripts (not scanned): `examples/hello_window.rs`, `examples/shadow_scene.rs`.

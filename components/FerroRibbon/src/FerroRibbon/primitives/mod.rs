@@ -20,6 +20,11 @@ pub(crate) use ribbon_icon_presenter::ribbon_symbol_icon;
 #[cfg(any(not(target_arch = "wasm32"), target_os = "emscripten"))]
 mod ribbon_http_images;
 mod ribbon_icon_images;
+#[cfg(feature = "svg-icons")]
+mod ribbon_svg_images;
+// Without the feature an SVG icon fails to load (#1549, item 4).
+#[cfg(not(feature = "svg-icons"))]
+#[path = "ribbon_svg_images_disabled.rs"]
 mod ribbon_svg_images;
 pub use ribbon_icon_images::RibbonImageLoadError;
 mod ribbon_image_provider;

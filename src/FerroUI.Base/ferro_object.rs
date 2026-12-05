@@ -46,6 +46,22 @@ pub struct FerroObjectVTable {
     pub update_data_validation: fn(&FerroObject, &'static FerroProperty, BindingValueType, Option<&BindingError>),
 }
 
+/// The inheritance children of an object, in the order they were added.
+type InheritanceChildren = RefCell<std::collections::VecDeque<WeakRef<FerroObject>>>;
+
+/// The bytes a development build adds to every object: the record of local writes that hot reload
+/// keeps in a debug build (`local_write_versions` of the value store, with
+/// `cfg(all(debug_assertions, feature = "hot-reload"))`), and 0 in the build that ships. The size
+/// tests of the object and of the element classes take it off, so that they hold the sizes of the
+/// build that ships in every build, the test run of the whole workspace included (where
+/// `ferroui-hot-reload` turns the feature on).
+#[doc(hidden)]
+pub const DEVELOPMENT_OBJECT_BYTES: usize = if cfg!(all(debug_assertions, feature = "hot-reload")) {
+    std::mem::size_of::<RefCell<Vec<(u32, u64, u64)>>>()
+} else {
+    0
+};
+
 /// An object with [`FerroProperty`] support: the root of the class hierarchy.
 #[repr(C)]
 pub struct FerroObject {
@@ -59,7 +75,10 @@ pub struct FerroObject {
     /// a panel unlinks its children from the first or from the last, and each is found at once
     /// and removed without moving the others (FerroUI deviation, desktop-performance.md section
     /// 9.21: removing every child of a parent was quadratic in their number).
-    inheritance_children: RefCell<std::collections::VecDeque<WeakRef<FerroObject>>>,
+    ///
+    /// Made with the first child (FerroUI deviation, section 9.107): the leaves of a tree, a
+    /// large part of its elements, never have one, and the list in the object was 40 bytes.
+    inheritance_children: OnceCell<Box<InheritanceChildren>>,
     property_changed: HandlerList<PropertyChangedHandler>,
     /// The dispatcher of the thread that owns this object; resolved the first
     /// time it is asked for, so that constructing an object costs nothing.
@@ -281,7 +300,7 @@ impl FerroObject {
             vtable: Cell::new(None),
             values: ValueStore::new(),
             inheritance_parent: OptionCell::new(),
-            inheritance_children: RefCell::new(std::collections::VecDeque::new()),
+            inheritance_children: OnceCell::new(),
             property_changed: HandlerList::new(),
             dispatcher: OnceCell::new(),
         }
@@ -534,7 +553,7 @@ impl FerroObject {
         }
         self.inheritance_parent.set(value.map(Ref::downgrade));
         if let Some(new) = value {
-            let mut children = new.inheritance_children.borrow_mut();
+            let mut children = new.inheritance_children.get_or_init(Default::default).borrow_mut();
             if children.len() == children.capacity() {
                 // Before growing, forget children that were dropped without
                 // being detached (amortised constant time).
@@ -548,7 +567,8 @@ impl FerroObject {
     fn remove_inheritance_child(&self, child: &FerroObject) {
         let child = child.to_ref();
         // A child is in the list once at most: the first entry found from either end is it.
-        let mut children = self.inheritance_children.borrow_mut();
+        let Some(children) = self.inheritance_children.get() else { return };
+        let mut children = children.borrow_mut();
         let (mut front, mut back) = (0, children.len());
         while front < back {
             if children[front].points_to(&child) {
@@ -569,13 +589,14 @@ impl FerroObject {
     /// of the children for every object a change propagates through. A child
     /// that was dropped without being detached is skipped.
     pub(crate) fn for_each_inheritance_child(&self, mut f: impl FnMut(&Ref<FerroObject>)) {
-        let count = self.inheritance_children.borrow().len();
+        let Some(children) = self.inheritance_children.get() else { return };
+        let count = children.borrow().len();
         for index in 0..count {
             // Deviation (DEVIATIONS.md, Property system): upstream's
             // `children[i]` throws past the end; here the list holds weak
             // references and `inheritance_children` prunes dropped children,
             // which can shorten it during the loop, so the loop stops instead.
-            let child = match self.inheritance_children.borrow().get(index) {
+            let child = match children.borrow().get(index) {
                 Some(child) => child.upgrade(),
                 None => break,
             };
@@ -591,11 +612,12 @@ impl FerroObject {
     #[cfg(feature = "testing")]
     #[doc(hidden)]
     pub fn inheritance_child_entries(&self) -> usize {
-        self.inheritance_children.borrow().len()
+        self.inheritance_children.get().map_or(0, |children| children.borrow().len())
     }
 
     pub(crate) fn inheritance_children(&self) -> Vec<Ref<FerroObject>> {
-        let mut children = self.inheritance_children.borrow_mut();
+        let Some(children) = self.inheritance_children.get() else { return Vec::new() };
+        let mut children = children.borrow_mut();
         if children.is_empty() {
             return Vec::new();
         }
