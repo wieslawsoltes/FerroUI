@@ -8,7 +8,17 @@
 //! ```
 //!
 //! `GATE_FRAMES` (240) and `GATE_WARMUP` (60) set the frames measured and the frames before them;
-//! `PERF_FONTS` the folder of `Roboto-Regular.ttf` and `Roboto-Bold.ttf`.
+//! `PERF_FONTS` the folder of `Roboto-Regular.ttf` and `Roboto-Bold.ttf`; `GATE_SCALING` (2) the
+//! scaling of the window. `GATE_DUMP` writes frames of the framebuffer as they are presented to
+//! `<GATE_DUMP>-<n>.pam` (a portable arbitrary map of the framebuffer's premultiplied RGBA bytes),
+//! for the frames numbered in `GATE_DUMP_FRAMES` (`1`, the first frame; commas between numbers):
+//! `scripts/perf/text-quality.py` compares the frames of two builds pixel by pixel (the raster
+//! surface only). `GATE_SURFACE=metal` (macOS) renders into a Metal texture that is not on screen
+//! instead of the framebuffer, as the window of the platform is drawn: a GPU backend then draws on
+//! the system's Metal device without reading the frames back, each frame waits until the device has
+//! drawn it, and the line adds the wait (`device_wait_ms_per_frame`, a part of the render time;
+//! `scripts/perf/gate.py --surface metal`). Every scene's line has the memory the process holds
+//! after its measured frames (`frames_mb`).
 //!
 //! The render loop, the surface and the clock are those of the gauntlet's frame gate
 //! (`samples/GauntletBenchmark/tests/frame_gate.rs`): a thread of the test ticks the render loop
@@ -92,7 +102,12 @@ mod heap;
 /// density.
 const WIDTH: f64 = 1280.0;
 const HEIGHT: f64 = 820.0;
-const SCALING: f64 = 2.0;
+const DEFAULT_SCALING: i32 = 2;
+
+/// The scaling of the window: `GATE_SCALING`, or that of a display of high density.
+fn scaling() -> f64 {
+    f64::from(variable("GATE_SCALING", DEFAULT_SCALING).max(1))
+}
 
 /// The interval of the ticks the server compositor asks for without a commit (60 Hz).
 const TICK_INTERVAL: Duration = Duration::from_micros(16_667);
@@ -105,6 +120,71 @@ fn variable(name: &str, fallback: i32) -> i32 {
 }
 
 // --- the surface ---------------------------------------------------------------------------------
+
+/// The surface of the gate's window. `GATE_SURFACE=metal` (macOS) gives the window a Metal texture
+/// that is not on screen, drawn to as the platform's window is: the compositor is made with the
+/// graphics of the system's Metal device, so a GPU backend draws on that device and its queue
+/// (Skia with Graphite, ProGPU with its engine), and each frame waits, when it is presented, until
+/// the device has drawn it, without reading it back. The frame times then hold the work of the
+/// device the same way for every backend; the wait is reported as `device_wait_ms_per_frame`.
+/// Without it: the raster framebuffer, into which a GPU backend reads every frame back.
+enum GateSurface {
+    Raster(Arc<AtomicU32>),
+    #[cfg(target_os = "macos")]
+    Metal(Arc<ferroui_metal::offscreen::OffscreenMetalSurface>),
+}
+
+impl GateSurface {
+    /// Whether the environment asks for the Metal surface.
+    fn metal() -> bool {
+        cfg!(target_os = "macos") && std::env::var("GATE_SURFACE").is_ok_and(|value| value.trim() == "metal")
+    }
+
+    /// The graphics the compositor is made with: the Metal device's for the Metal surface.
+    fn graphics() -> Option<Arc<dyn ferroui_base::platform::IPlatformGraphics>> {
+        #[cfg(target_os = "macos")]
+        if Self::metal() {
+            let graphics = ferroui_metal::offscreen::OffscreenMetalGraphics::try_new().expect("GATE_SURFACE=metal needs a Metal device");
+            return Some(graphics);
+        }
+        None
+    }
+
+    /// Gives the window its surface.
+    fn setup(window_impl: &Rc<ferroui_controls::testing::MockWindowImpl>) -> GateSurface {
+        #[cfg(target_os = "macos")]
+        if Self::metal() {
+            use ferroui_metal::offscreen::{OffscreenFramePresentation, OffscreenMetalSurface};
+            let size = PixelSize::new((WIDTH * scaling()) as i32, (HEIGHT * scaling()) as i32);
+            // Both backends draw with the queue of the device's context, which the surface waits for.
+            let surface = OffscreenMetalSurface::new(size, scaling(), OffscreenFramePresentation::Drawn, None);
+            window_impl.setup_surfaces(vec![surface.clone() as Arc<dyn IPlatformRenderSurface>]);
+            return GateSurface::Metal(surface);
+        }
+        let frames = Arc::new(AtomicU32::new(0));
+        window_impl.setup_surfaces(vec![Arc::new(RasterSurface { frames: frames.clone() }) as Arc<dyn IPlatformRenderSurface>]);
+        GateSurface::Raster(frames)
+    }
+
+    /// The frames the surface received.
+    fn frames(&self) -> u32 {
+        match self {
+            GateSurface::Raster(frames) => frames.load(Ordering::SeqCst),
+            #[cfg(target_os = "macos")]
+            GateSurface::Metal(surface) => surface.frames(),
+        }
+    }
+
+    /// How long the frames waited for the device to draw them, in all: nothing on the raster
+    /// surface.
+    fn device_wait(&self) -> Duration {
+        match self {
+            GateSurface::Raster(_) => Duration::ZERO,
+            #[cfg(target_os = "macos")]
+            GateSurface::Metal(surface) => surface.waited(),
+        }
+    }
+}
 
 /// A window surface rendered to in memory: a raster framebuffer of the window's pixels.
 struct RasterSurface {
@@ -138,13 +218,15 @@ impl IPlatformRenderSurfaceRenderTarget for RasterTarget {}
 
 impl IFramebufferRenderTarget for RasterTarget {
     fn lock(&self, _scene_info: &RenderTargetSceneInfo) -> (Rc<dyn ILockedFramebuffer>, FramebufferLockProperties) {
-        let size = PixelSize::new((WIDTH * SCALING) as i32, (HEIGHT * SCALING) as i32);
+        let scaling = scaling();
+        let size = PixelSize::new((WIDTH * scaling) as i32, (HEIGHT * scaling) as i32);
         let mut framebuffer = self.framebuffer.borrow_mut();
         let framebuffer =
             framebuffer.get_or_insert_with(|| RetainedFramebuffer::new(size, PixelFormats::RGBA8888, AlphaFormat::Premul));
         let frames = self.frames.clone();
-        let locked = framebuffer.lock(Vector::new(96.0 * SCALING, 96.0 * SCALING), move |_| {
-            frames.fetch_add(1, Ordering::SeqCst);
+        let locked = framebuffer.lock(Vector::new(96.0 * scaling, 96.0 * scaling), move |framebuffer| {
+            let frame = frames.fetch_add(1, Ordering::SeqCst) + 1;
+            dump(framebuffer, frame);
         });
         (locked, FramebufferLockProperties::default())
     }
@@ -154,6 +236,27 @@ impl IFramebufferRenderTarget for RasterTarget {
             framebuffer.dispose();
         }
     }
+}
+
+/// Writes the framebuffer of the presented frame `frame` to `<GATE_DUMP>-<frame>.pam` when
+/// `GATE_DUMP` is set and `GATE_DUMP_FRAMES` (`1`) names the frame.
+fn dump(framebuffer: &Rc<RetainedFramebuffer>, frame: u32) {
+    let Some(prefix) = std::env::var_os("GATE_DUMP") else { return };
+    let frames = std::env::var("GATE_DUMP_FRAMES").unwrap_or_else(|_| "1".to_string());
+    if !frames.split(',').any(|number| number.trim().parse() == Ok(frame)) {
+        return;
+    }
+    let size = framebuffer.size();
+    let (width, height, row_bytes) = (size.width as usize, size.height as usize, framebuffer.row_bytes() as usize);
+    let mut bytes = format!("P7\nWIDTH {width}\nHEIGHT {height}\nDEPTH 4\nMAXVAL 255\nTUPLTYPE RGB_ALPHA\nENDHDR\n").into_bytes();
+    // SAFETY: the framebuffer holds `height` rows of `row_bytes` bytes, the first `width * 4` of
+    // each the pixels; it is not written while its blit runs.
+    let pixels = unsafe { std::slice::from_raw_parts(framebuffer.address(), row_bytes * height) };
+    for row in pixels.chunks(row_bytes) {
+        bytes.extend_from_slice(&row[..width * 4]);
+    }
+    let path = format!("{}-{frame}.pam", prefix.to_string_lossy());
+    std::fs::write(&path, bytes).unwrap_or_else(|error| panic!("the frame could not be written to {path}: {error}"));
 }
 
 // --- the render thread ---------------------------------------------------------------------------
@@ -305,7 +408,7 @@ struct Gate {
     render_thread: Option<thread::JoinHandle<()>>,
     _services: CompositorTestServices,
     window: Ref<Window>,
-    frames: Arc<AtomicU32>,
+    surface: GateSurface,
     /// The time the scene took to build, and the window to show it: its first layout, the
     /// recording of its first frame and the commit of it, on the UI thread.
     build: Duration,
@@ -346,6 +449,27 @@ struct Run {
     ui: Duration,
     render: Duration,
     wall: Duration,
+    /// Of `render`, the time the frames waited for the device (the Metal surface).
+    device_wait: Duration,
+}
+
+/// The render interface, the font manager and the text shaper of the gate: those of the desktop
+/// program (Skia and HarfBuzz) or, built with the feature `progpu` and run with
+/// `FERROUI_RENDERER=progpu`, those of the ProGPU backend, whose engine draws the frames on the GPU
+/// and reads them back into the framebuffer of the window. One build measures both
+/// (`scripts/perf/gate.py --backend`).
+fn with_backend(services: TestServices) -> TestServices {
+    #[cfg(feature = "progpu")]
+    if std::env::var("FERROUI_RENDERER").is_ok_and(|value| value.trim() == "progpu") {
+        return services
+            .with_render_interface(Rc::new(ferroui_progpu::ProGpuPlatformRenderInterface::new()))
+            .with_font_manager_impl(Rc::new(ferroui_progpu::ProGpuFontManager::new()))
+            .with_text_shaper_impl(Rc::new(ferroui_progpu::ProGpuTextShaper::new()));
+    }
+    services
+        .with_render_interface(Rc::new(ferroui_skia::PlatformRenderInterface::new(None, None)))
+        .with_font_manager_impl(Rc::new(ferroui_skia::FontManagerImpl::new()))
+        .with_text_shaper_impl(Rc::new(ferroui_harfbuzz::HarfBuzzTextShaper::new()))
 }
 
 impl Gate {
@@ -368,10 +492,7 @@ impl Gate {
             std::env::set_var("PERF_FONTS", concat!(env!("CARGO_MANIFEST_DIR"), "/../../src/FerroUI.Themes.Material/Assets"));
         }
         let services = CompositorTestServices::start(
-            TestServices::styled_window()
-                .with_render_interface(Rc::new(ferroui_skia::PlatformRenderInterface::new(None, None)))
-                .with_font_manager_impl(Rc::new(ferroui_skia::FontManagerImpl::new()))
-                .with_text_shaper_impl(Rc::new(ferroui_harfbuzz::HarfBuzzTextShaper::new()))
+            with_backend(TestServices::styled_window())
                 .with_global_clock(Rc::new(StillClock::default()))
                 // As an application: input goes through the pre-processors (pointer-over), and
                 // tooltips follow the pointer (`ToolTipService`, registered with the input manager).
@@ -388,7 +509,7 @@ impl Gate {
         let render_loop = Arc::new(WokenRenderLoop::default());
         let compositor = Compositor::with_render_thread(
             render_loop.clone(),
-            None,
+            GateSurface::graphics(),
             true,
             &MediaContext::instance().scheduler(),
             Dispatcher::ui_thread(),
@@ -399,11 +520,9 @@ impl Gate {
 
         let window_impl = MockWindowingPlatform::create_window_mock_with_size(WIDTH, HEIGHT);
         window_impl.setup_compositor(Some(compositor.clone()));
-        window_impl.render_scaling.set(SCALING);
-        window_impl.desktop_scaling.set(SCALING);
-        let frames = Arc::new(AtomicU32::new(0));
-        let surface = Arc::new(RasterSurface { frames: frames.clone() });
-        window_impl.setup_surfaces(vec![surface as Arc<dyn IPlatformRenderSurface>]);
+        window_impl.render_scaling.set(scaling());
+        window_impl.desktop_scaling.set(scaling());
+        let surface = GateSurface::setup(&window_impl);
 
         let input_impl = window_impl.clone();
         let window = Window::with_impl(window_impl);
@@ -442,7 +561,7 @@ impl Gate {
             render_thread: Some(render_thread),
             _services: services,
             window,
-            frames,
+            surface,
             build,
             show,
             services: services_time,
@@ -457,13 +576,14 @@ impl Gate {
     /// what that took: the jobs of the UI thread, the ticks of the render thread, the wall time.
     fn first_frame(&self) -> Run {
         let tick_time = self.render_loop.tick_time();
+        let waited = self.surface.device_wait();
         let start = Instant::now();
         let mut ui = Duration::ZERO;
-        while self.frames.load(Ordering::SeqCst) == 0 {
+        while self.surface.frames() == 0 {
             let jobs = Instant::now();
             Dispatcher::ui_thread().run_jobs(None);
             ui += jobs.elapsed();
-            if self.frames.load(Ordering::SeqCst) != 0 {
+            if self.surface.frames() != 0 {
                 break;
             }
             assert!(start.elapsed() < FRAME_TIMEOUT, "the surface received no frame in {FRAME_TIMEOUT:?}");
@@ -474,10 +594,11 @@ impl Gate {
         self.render_loop.wait_for_tick_end();
         Run {
             frames: 1,
-            rendered: self.frames.load(Ordering::SeqCst),
+            rendered: self.surface.frames(),
             ui,
             render: self.render_loop.tick_time().saturating_sub(tick_time),
             wall,
+            device_wait: self.surface.device_wait().saturating_sub(waited),
         }
     }
 
@@ -512,8 +633,9 @@ impl Gate {
     fn run(&self, frames: i32) -> Run {
         let first = Clock::frame();
         let target = first + frames;
-        let rendered = self.frames.load(Ordering::SeqCst);
+        let rendered = self.surface.frames();
         let tick_time = self.render_loop.tick_time();
+        let waited = self.surface.device_wait();
         let start = Instant::now();
         let mut ui = Duration::ZERO;
         let mut last = first;
@@ -533,10 +655,11 @@ impl Gate {
         }
         Run {
             frames: (Clock::frame() - first) as u32,
-            rendered: self.frames.load(Ordering::SeqCst) - rendered,
+            rendered: self.surface.frames() - rendered,
             ui,
             render: self.render_loop.tick_time().saturating_sub(tick_time),
             wall: start.elapsed(),
+            device_wait: self.surface.device_wait().saturating_sub(waited),
         }
     }
 }
@@ -635,12 +758,15 @@ fn measure(scene: &Scene) {
 
     let per_frame = |time: Duration| time.as_secs_f64() * 1000.0 / f64::from(run.frames);
     let (ui, render, wall) = (per_frame(run.ui), per_frame(run.render), per_frame(run.wall));
+    // The device's part of the render time, on the Metal surface; the memory after the frames.
+    let device_wait = if GateSurface::metal() { format!(",\"device_wait_ms_per_frame\":{:.4}", per_frame(run.device_wait)) } else { String::new() };
+    let memory = format!(",\"frames_mb\":{:.1}", resident_megabytes());
     let milliseconds = |time: Duration| time.as_secs_f64() * 1000.0;
     let (build, show) = (milliseconds(gate.build), milliseconds(gate.show));
     println!(
         "GATE {{\"bench\":\"{bench}\",\"frames\":{},\"warmup\":{warmup},\"ui_ms_per_frame\":{ui:.4},\
          \"render_ms_per_frame\":{render:.4},\"wall_ms_per_frame\":{wall:.4},\"rendered\":{},\
-         \"build_ms\":{build:.3},\"show_ms\":{show:.3},\"startup_ms\":{:.3}{counted}}}",
+         \"build_ms\":{build:.3},\"show_ms\":{show:.3},\"startup_ms\":{:.3}{device_wait}{memory}{counted}}}",
         run.frames,
         run.rendered,
         build + show
