@@ -36,7 +36,10 @@ use std::sync::Arc;
 const SIZE: u16 = 96;
 
 fn device_modes(device: &Arc<VelloWgpuDevice>) -> Vec<VelloRenderingMode> {
-    let mut modes = vec![VelloRenderingMode::Hybrid];
+    let mut modes = Vec::new();
+    if cfg!(feature = "hybrid") {
+        modes.push(VelloRenderingMode::Hybrid);
+    }
     if cfg!(feature = "gpu") && device.supports_compute() {
         modes.push(VelloRenderingMode::Gpu);
     }
@@ -513,6 +516,107 @@ fn the_multiply_layer_of_lit_visuals_matches_the_exact_light_in_the_gpu_modes() 
         let (most, mean, _) = difference(&expected, &actual);
         // The light is within 2 levels of the exact one (see the lighting
         // test); the content scales the error by at most one.
+        assert!(most <= 3 && mean <= 0.5, "{mode:?}: lit content: largest {most}, mean {mean}");
+    }
+}
+
+/// More point and spot lights than the uniform block of the programs holds (#1158): twelve
+/// lights, spread over the target.
+fn many_lights() -> LightMap {
+    let mut map = LightMap::new();
+    map.add(LightSource::Ambient { color: LightColor::new(0.02, 0.03, 0.05) }, Matrix::IDENTITY);
+    let attenuation = LightAttenuation { constant: 1.0, linear: 0.01, quadratic: 0.0, min_cutoff: 5.0, max_cutoff: 400.0 };
+    for index in 0..12 {
+        let at = f64::from(index);
+        let position = Vector3D::new(6.0 + at * 8.0, 90.0 - at * 7.0, 25.0 + at);
+        let source = if index % 3 == 2 {
+            LightSource::Spot {
+                inner_color: LightColor::new(0.4, 0.3, 0.2),
+                outer_color: LightColor::new(0.05, 0.1, 0.3),
+                position,
+                direction: Vector3D::new(0.2, -0.1, -1.0),
+                inner_cone_angle: 0.3,
+                outer_cone_angle: 0.8,
+                attenuation,
+            }
+        } else {
+            LightSource::Point { color: LightColor::new(0.12 + at * 0.01, 0.2, 0.25 - at * 0.01), position, attenuation }
+        };
+        map.add(source, Matrix::create_translation(at * 0.5, -at * 0.25));
+    }
+    map
+}
+
+/// The lighting fill and the multiply layer with more lights than the block holds stay on the
+/// device, against the exact light: within the 2 levels of the fill and the 3 of the layer of
+/// the tests above, and steady frames allocate nothing.
+#[test]
+fn more_than_eight_lights_are_evaluated_on_the_device_in_the_gpu_modes() {
+    use ferroui_base::rendering::composition::server::LIGHT_MAP_MAX_SCALE;
+    let device = match VelloWgpuDevice::headless() {
+        Ok(device) => device,
+        Err(error) => {
+            println!("skipped: no adapter: {error}");
+            return;
+        }
+    };
+    let size = usize::from(SIZE);
+    let map = many_lights();
+    let lighting = LightingParameters::new(&map, SHINY);
+    assert_eq!(12, lighting.lights.len());
+    assert!(!lighting.fits_a_drawing_context());
+    for mode in device_modes(&device) {
+        let mut allocations = None;
+        for frame in 0..5 {
+            let pixels = Rc::new(RefCell::new(vec![0u8; size * size * 4]));
+            let mut drawing = context(&device, mode, &pixels);
+            let layers = drawing.as_drawing_context_impl_with_layer_effects().unwrap();
+            assert!(layers.evaluates_lighting(&lighting), "{mode:?}");
+            assert!(layers.draw_lighting(full(), &lighting), "{mode:?}: the device draws twelve lights");
+            drawing.dispose();
+            if frame == 0 {
+                let pixels = pixels.borrow();
+                let mut largest = 0;
+                for (index, pixel) in pixels.chunks_exact(4).enumerate() {
+                    let (x, y) = (index % size, index / size);
+                    if x < 2 || y < 2 || x >= size - 2 || y >= size - 2 {
+                        continue;
+                    }
+                    let light = lighting.lit_at(Point::new(x as f64 + 0.5, y as f64 + 0.5)).clamped();
+                    let expected = [light.r, light.g, light.b].map(|value| (value * 255.0).round() as i32);
+                    for channel in 0..3 {
+                        largest = largest.max((expected[channel] - i32::from(pixel[channel])).abs());
+                    }
+                }
+                assert!(largest <= 2, "{mode:?}: the fill within 2 levels of the exact light: {largest}");
+            }
+            let now = super::effect_passes::texture_allocations();
+            if frame == 2 {
+                allocations = Some(now);
+            } else if let Some(previous) = allocations {
+                assert_eq!(previous, now, "{mode:?}: frame {frame} allocated a texture");
+            }
+        }
+
+        let plain = draw_in(&device, mode, |drawing| content(drawing));
+        let mut expected = plain.clone();
+        for (index, pixel) in expected.chunks_exact_mut(4).enumerate() {
+            let light = lighting.lit_at(Point::new((index % size) as f64 + 0.5, (index / size) as f64 + 0.5));
+            let alpha = f64::from(pixel[3]);
+            for (channel, factor) in [light.r, light.g, light.b].into_iter().enumerate() {
+                let factor = factor.clamp(0.0, LIGHT_MAP_MAX_SCALE);
+                pixel[channel] = (f64::from(pixel[channel]) * factor).min(alpha).round() as u8;
+            }
+        }
+        let cpu_layers = crate::drawing_context_impl::cpu_layer_count();
+        let actual = draw_in(&device, mode, |drawing| {
+            let layers = drawing.as_drawing_context_impl_with_layer_effects().unwrap();
+            assert!(layers.push_lighting_multiply_layer(full(), &lighting), "{mode:?}: the layer on the device");
+            content(drawing);
+            drawing.as_drawing_context_impl_with_layer_effects().unwrap().pop_multiply_layer();
+        });
+        assert_eq!(cpu_layers, crate::drawing_context_impl::cpu_layer_count(), "{mode:?}: drawn on the processor");
+        let (most, mean, _) = difference(&expected, &actual);
         assert!(most <= 3 && mean <= 0.5, "{mode:?}: lit content: largest {most}, mean {mean}");
     }
 }
@@ -1594,4 +1698,99 @@ fn the_first_frame_of_the_library_makes_one_pipeline_per_shader_type() {
             assert_eq!(shader_types, made, "{mode:?}: frame {frame}: {made} pipelines made, one per shader type");
         }
     }
+}
+
+/// A texture of one colour per texel, as a producer's plane.
+fn nv12_plane(
+    device: &Arc<VelloWgpuDevice>,
+    format: wgpu::TextureFormat,
+    (width, height): (u32, u32),
+    bytes: &[u8],
+) -> Arc<crate::gpu::VelloDeviceTexture> {
+    let size = wgpu::Extent3d { width, height, depth_or_array_layers: 1 };
+    let texture = device.device().create_texture(&wgpu::TextureDescriptor {
+        label: Some("NV12 plane of a test"),
+        size,
+        mip_level_count: 1,
+        sample_count: 1,
+        dimension: wgpu::TextureDimension::D2,
+        format,
+        usage: wgpu::TextureUsages::TEXTURE_BINDING | wgpu::TextureUsages::COPY_DST,
+        view_formats: &[],
+    });
+    let bytes_per_row = width * (bytes.len() as u32 / (width * height));
+    device.queue().write_texture(
+        wgpu::TexelCopyTextureInfo {
+            texture: &texture,
+            mip_level: 0,
+            origin: wgpu::Origin3d::ZERO,
+            aspect: wgpu::TextureAspect::All,
+        },
+        bytes,
+        wgpu::TexelCopyBufferLayout { offset: 0, bytes_per_row: Some(bytes_per_row), rows_per_image: Some(height) },
+        size,
+    );
+    crate::gpu::VelloDeviceTexture::from_external(device, texture, crate::gpu::VelloTextureAlpha::Premultiplied)
+}
+
+/// The pixel at `x`, `y` of a frame of NV12 after the conversion pass.
+fn nv12_pixels(
+    device: &Arc<VelloWgpuDevice>,
+    luma: u8,
+    chroma: &[u8],
+    limited_range: bool,
+    bottom_up: bool,
+) -> (Vec<u8>, usize) {
+    let luma = nv12_plane(device, wgpu::TextureFormat::R8Unorm, (4, 4), &[luma; 16]);
+    let chroma = nv12_plane(device, wgpu::TextureFormat::Rg8Unorm, (2, 2), chroma);
+    let output = crate::gpu::effect_passes::nv12_conversion_texture(device, &luma, &chroma, limited_range, bottom_up)
+        .expect("the conversion pass");
+    let mut pixels = vec![0u8; output.width() as usize * output.height() as usize * 4];
+    device.read_texture(output.texture(), &mut pixels);
+    (pixels, output.width() as usize)
+}
+
+#[test]
+fn nv12_is_converted_by_the_bt709_matrix_in_both_ranges() {
+    let Ok(device) = VelloWgpuDevice::headless() else {
+        eprintln!("skipped: no graphics adapter");
+        return;
+    };
+    let at = |pixels: &[u8], stride: usize, x: usize, y: usize| -> [u8; 4] {
+        let start = (y * stride + x) * 4;
+        [pixels[start], pixels[start + 1], pixels[start + 2], pixels[start + 3]]
+    };
+    let near = |actual: [u8; 4], expected: [u8; 4], what: &str| {
+        let far = actual.iter().zip(expected).any(|(a, e)| a.abs_diff(e) > 3);
+        assert!(!far, "{what}: {actual:?}, expected {expected:?}");
+    };
+    let neutral = [128u8; 8];
+    let (white, stride) = nv12_pixels(&device, 235, &neutral, true, false);
+    near(at(&white, stride, 1, 1), [255, 255, 255, 255], "limited white");
+    let (black, stride) = nv12_pixels(&device, 16, &neutral, true, false);
+    near(at(&black, stride, 1, 1), [0, 0, 0, 255], "limited black");
+    let (full_white, stride) = nv12_pixels(&device, 255, &neutral, false, false);
+    near(at(&full_white, stride, 1, 1), [255, 255, 255, 255], "full white");
+    // The red of BT.709 in limited range.
+    let (red, stride) = nv12_pixels(&device, 63, &[102, 240, 102, 240, 102, 240, 102, 240], true, false);
+    near(at(&red, stride, 1, 1), [255, 0, 0, 255], "limited red");
+    // Outside the frame the target stays transparent.
+    if stride > 4 {
+        assert_eq!([0, 0, 0, 0], at(&white, stride, 4, 0));
+    }
+}
+
+#[test]
+fn nv12_chroma_is_sited_on_the_left_luma_column_and_read_bilinearly() {
+    let Ok(device) = VelloWgpuDevice::headless() else {
+        eprintln!("skipped: no graphics adapter");
+        return;
+    };
+    // Blue difference only in the right chroma column.
+    let chroma = [128, 128, 200, 128, 128, 128, 200, 128];
+    let (pixels, stride) = nv12_pixels(&device, 128, &chroma, false, false);
+    let blue = |x: usize| pixels[(stride + x) * 4 + 2];
+    // Column 0 is on the left chroma sample, column 2 on the right one, column 1 between them.
+    assert!(blue(0) < blue(1) && blue(1) < blue(2), "{} {} {}", blue(0), blue(1), blue(2));
+    assert_eq!(blue(2), blue(3), "beyond the last chroma sample the edge is held");
 }

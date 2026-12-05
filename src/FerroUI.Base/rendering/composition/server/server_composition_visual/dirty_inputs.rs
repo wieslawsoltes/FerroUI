@@ -67,6 +67,12 @@ const CLIP_SIZE_DIRTY_MASK: F = F::SIZE
     .union(F::COMPOSITION_CLIP)
     .union(WINUI_SIZE_FIELDS_MASK);
 
+/// What a bitmap cache renders of its own root into its layer (not from upstream). When the
+/// layer is drawn, only the transform, the clip and the opacity of the root are applied
+/// (`pre_subgraph` skips just those for the root of a cache); the opacity mask, the effect and the
+/// render and text options of the root are in the cached pixels.
+const CACHED_ROOT_FIELDS_MASK: F = F::OPACITY_MASK_BRUSH.union(F::EFFECT).union(F::RENDER_OPTIONS).union(F::TEXT_OPTIONS);
+
 /// The content has drawing items: the render walk looks for them between the children.
 const HAS_DRAW_ITEMS: u8 = 1;
 /// Something of the drawing items changed since the update pass last took their changes.
@@ -85,6 +91,14 @@ impl ServerCompositionVisual {
         }
         if changed.intersects(CLIP_SIZE_DIRTY_MASK) {
             self.trigger_clip_size_dirty();
+        }
+
+        // Not from upstream: the dirty rects of the root's own change go to the collector around
+        // the cache, never into the cache, so without this the layer kept the old effect.
+        if changed.intersects(CACHED_ROOT_FIELDS_MASK) {
+            if let Some(cache) = self.cache() {
+                cache.invalidate_properties();
+            }
         }
 
         if changed.intersects(OWN_BOUNDS_UPDATE_FIELDS_MASK) {
