@@ -42,8 +42,25 @@ impl<T: ObjectType + Upcast<DefinitionBase>> Default for DefinitionList<T> {
 impl<T: ObjectType + Upcast<DefinitionBase>> DefinitionList<T> {
     /// Creates an empty collection.
     pub fn new() -> Self {
+        Self::from_list(FerroList::new())
+    }
+
+    /// Creates a collection pre-populated with `items` without firing a spurious
+    /// collection-changed notification during construction.
+    pub fn from_items(items: impl IntoIterator<Item = Ref<T>>) -> Self {
+        let list = FerroList::from_items(items);
+        let mut idx = 0i32;
+        list.for_each(|definition| {
+            let definition: &DefinitionBase = (**definition).upcast();
+            definition.set_index(idx);
+            idx += 1;
+        });
+        Self::from_list(list)
+    }
+
+    fn from_list(list: FerroList<Ref<T>>) -> Self {
         let data = Rc::new(DefinitionListData {
-            list: FerroList::new(),
+            list,
             is_dirty: Cell::new(true),
             parent: RefCell::new(None),
         });
@@ -137,10 +154,12 @@ impl<T: ObjectType + Upcast<DefinitionBase>> DefinitionListData<T> {
     }
 
     fn on_collection_changed(&self, e: &NotifyCollectionChangedEventArgs<'_, Ref<T>>) {
-        for (idx, definition) in self.list.snapshot().iter().enumerate() {
+        let mut idx = 0i32;
+        self.list.for_each(|definition| {
             let definition: &DefinitionBase = (**definition).upcast();
-            definition.set_index(idx as i32);
-        }
+            definition.set_index(idx);
+            idx += 1;
+        });
 
         self.update_definition_parent(e.new_items, false);
         self.update_definition_parent(e.old_items, true);
