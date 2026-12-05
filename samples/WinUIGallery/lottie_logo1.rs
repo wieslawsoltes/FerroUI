@@ -75,8 +75,8 @@ pub(crate) fn root(c: &Rc<Compositor>, theme: &Rc<CompositionPropertySet>) -> Rc
     p12.start_animation("Position", &*a20);
     let k21 = p12.try_get_animation_controller("Position").expect("the animation was started");
     k21.pause();
-    let x22 = c.create_expression_animation_with("_.Progress");
-    x22.set_reference_parameter("_", p2.clone());
+    let x22 = c.create_expression_animation_with("root.Progress");
+    x22.set_reference_parameter("root", p2.clone());
     k21.start_animation("Progress", &*x22);
     let x23 = c.create_expression_animation_with("my.Position - Vector2(196.791,266.504)");
     x23.set_reference_parameter("my", p12.clone());
@@ -848,7 +848,7 @@ pub(crate) fn root(c: &Rc<Compositor>, theme: &Rc<CompositionPropertySet>) -> Rc
     let v234 = cubic_bezier(0.693000019, 0.0, 0.270000011, 1.0);
     let a235 = c.create_vector2_key_frame_animation();
     a235.set_duration(ticks(DURATION_TICKS));
-    a235.set_reference_parameter("_", p2.clone());
+    a235.set_reference_parameter("root", p2.clone());
     a235.insert_key_frame_with_easing(0.0, Vector2::new(-62.7919998, 73.0569992), v16.clone());
     a235.insert_key_frame_with_easing(0.17318435, Vector2::new(-62.7919998, 73.0569992), v17.clone());
     a235.insert_key_frame_with_easing(0.196966484, Vector2::new(-53.7919998, 7.55700016), v40.clone());
@@ -923,7 +923,7 @@ pub(crate) fn root(c: &Rc<Compositor>, theme: &Rc<CompositionPropertySet>) -> Rc
     v243.shapes().append((*v245).clone());
     let a253 = c.create_vector2_key_frame_animation();
     a253.set_duration(ticks(DURATION_TICKS));
-    a253.set_reference_parameter("_", p2.clone());
+    a253.set_reference_parameter("root", p2.clone());
     a253.insert_key_frame_with_easing(0.0, Vector2::new(-62.7919998, 73.0569992), v16.clone());
     a253.insert_key_frame_with_easing(0.17318435, Vector2::new(-62.7919998, 73.0569992), v17.clone());
     a253.insert_key_frame_with_easing(0.196966484, Vector2::new(-53.7919998, 7.55700016), v40.clone());
@@ -1292,8 +1292,8 @@ pub(crate) fn root(c: &Rc<Compositor>, theme: &Rc<CompositionPropertySet>) -> Rc
     p353.start_animation("Position", &*a356);
     let k357 = p353.try_get_animation_controller("Position").expect("the animation was started");
     k357.pause();
-    let x358 = c.create_expression_animation_with("(_.Progress * 0.9835165) + 0.01648352");
-    x358.set_reference_parameter("_", p2.clone());
+    let x358 = c.create_expression_animation_with("(root.Progress * 0.9835165) + 0.01648352");
+    x358.set_reference_parameter("root", p2.clone());
     k357.start_animation("Progress", &*x358);
     let x359 = c.create_expression_animation_with("my.Position - Vector2(196.791,266.504)");
     x359.set_reference_parameter("my", p353.clone());
