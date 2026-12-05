@@ -74,8 +74,8 @@ pub(crate) fn root(c: &Rc<Compositor>, theme: &Rc<CompositionPropertySet>) -> Rc
     v8.start_animation("RotationAngle", &*a15);
     let k16 = v8.try_get_animation_controller("RotationAngle").expect("the animation was started");
     k16.pause();
-    let x17 = c.create_expression_animation_with("_.Progress");
-    x17.set_reference_parameter("_", p2.clone());
+    let x17 = c.create_expression_animation_with("root.Progress");
+    x17.set_reference_parameter("root", p2.clone());
     k16.start_animation("Progress", &*x17);
     v5.shapes().append((*v8).clone());
     v3.children().insert_at_top((*v5).clone());
