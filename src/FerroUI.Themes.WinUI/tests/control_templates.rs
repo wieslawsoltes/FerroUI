@@ -1581,6 +1581,9 @@ fn the_breadcrumb_bar_gets_its_parts_and_states_from_the_theme() {
     assert!(part(&first_drop_down, "PART_EllipsisDropDownItemContentPresenter").is_visible());
     assert!(!part(&first_drop_down, "PART_ItemButton").is_visible());
     flyout.set_is_open(false);
+    window.close();
+}
+
 /// The presentation options of FerroUI's TableView (docs/porting/winui-controls.md, section
 /// 10.21) in the WinUI theme: the grid lines of the rows, the cells and the headers, which
 /// `GridLinesVisibility` leaves out; the sizes of the densities (`TableViewRowMinHeight*`,
