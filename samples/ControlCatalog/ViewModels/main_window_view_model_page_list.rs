@@ -88,6 +88,8 @@ pub(super) fn page_sections() -> (Vec<Rc<HomeSection>>, Vec<UnavailablePage>) {
             s.add("/Pages/RichEditBoxPage.xaml", "RichEditBox", Icons::TEXT_INPUT, "Rich text editing with undo and input methods");
             // Not from upstream: RichTextBlock of WinUI (docs/porting/winui-rich-text.md).
             s.add("/Pages/RichTextBlockPage.xaml", "RichTextBlock", Icons::TEXT_INPUT, "Read-only rich text with linked overflow");
+            // Not from upstream: the Markdown control of ferroui-controls-markdown.
+            s.add("/Pages/MarkdownTextBlockPage.xaml", "MarkdownTextBlock", Icons::TEXT_INPUT, "Markdown shown as selectable rich text");
             s.add("/Pages/TextBlockPage.xaml", "TextBlock", Icons::TEXT_INPUT, "Styled read-only text display");
         }),
         section("Collections & Data", Icons::LISTS, &mut unavailable, |s| {
@@ -278,6 +280,8 @@ pub(super) fn page_sections() -> (Vec<Rc<HomeSection>>, Vec<UnavailablePage>) {
             s.add("/Pages/PlatformSettingsPage.xaml", "Platform Settings", Icons::TUNE, "Platform-specific system settings");
             s.add_page(|| crate::pages::ScreenPage::new().upcast(), "Screens", Icons::MONITOR, "Enumerate displays and their bounds");
             s.add("/Pages/ThemePage.xaml", "Theme Variants", Icons::THEME, "Switch between light and dark variants");
+            // Not from upstream: WebView2 of WinUI (#555).
+            s.add("/Pages/WebViewPage.xaml", "WebView2", Icons::WINDOW, "A web page in the native engine of the platform");
             // Not from upstream: the access keys of WinUI (#1262).
             s.add("/Pages/KeyTipsPage.xaml", "Key Tips", Icons::WINDOW, "Alt shows the access keys of the window");
             s.add("/Pages/WindowCustomizationsPage.xaml", "Window Customizations", Icons::WINDOW, "Custom chrome, decorations and sizing");

@@ -481,6 +481,7 @@ Phase G4 completes the pages that had native examples for a reviewed subset only
 | AccessibilityColorContrast | the page (no catalog example): partial, no WinUI ColorPicker (a ColorView) | partial | `accessibility_samples.rs`, `contrast.rs` | `tests.rs` |
 | AccessibilityKeyboard | 5 ported, 1 partial: no accelerator tooltips | partial | `accessibility_samples.rs` | `accessibility_samples_tests.rs` |
 | AccessibilityScreenReader | 9 ported, 2 partial: no FullDescription (HelpText), no Custom landmark or LocalizedLandmarkType, no TextBox Header (LabeledBy) | partial | `accessibility_samples.rs` | `accessibility_samples_tests.rs` |
+| WebView2 | 1 partial: the native control, engines not yet validated on each platform (#555) | partial | `examples.rs` | `tests.rs` |
 | Clipboard | 4 ported, 2 partial: no clipboard history, roaming or ContentChanged | partial | `platform_samples.rs` | `tests.rs` |
 | Button | 4 of 4 | ported | `button_samples.rs` | `tests.rs`, `button_samples_tests.rs` |
 | RepeatButton | 1 of 1 | ported | `button_samples.rs` | `button_samples_tests.rs` |
@@ -521,7 +522,7 @@ Phase G4 completes the pages that had native examples for a reviewed subset only
 | DatePicker | 2 of 2 | ported | `date_samples.rs` | `date_samples_tests.rs` |
 | TimePicker | 3 of 3 | ported | `date_samples.rs` (no code-behind upstream) | `date_samples_tests.rs` |
 | CalendarDatePicker | 1 of 1 | ported | `Pages/CalendarDatePicker.xaml` (no code-behind upstream) | `date_samples_tests.rs` |
-| CalendarView | 1 partial: no IsGroupLabelVisible, IsOutOfScopeEnabled, CalendarIdentifier or Language | partial | `date_samples.rs` | `date_samples_tests.rs` |
+| CalendarView | 1 ported (CalendarIdentifier, Language, IsOutOfScopeEnabled and IsGroupLabelVisible: section 10.14) | ported | `date_samples.rs` | `date_samples_tests.rs` |
 | AutoSuggestBox | 2 of 2 | ported | `control_samples.rs` | `tests.rs` |
 | ListView | 10 of 10 on ListView: grouping and sticky headers (#1258), `TextBlock.IsTextTrimmed`, `ItemsUpdatingScrollMode` and the check boxes of `Multiple` (#1424) | ported | `list_samples.rs` | `list_samples_tests.rs` |
 | SemanticZoom | 1 of 1: the groups of the gallery in a GridView and a ListView; no pinch (section 10.20) | ported | `semantic_zoom_samples.rs` | `semantic_zoom_samples_tests.rs` |
@@ -658,6 +659,28 @@ handlers of `Scrolling` can cancel each request.
 | `Labels` is an `IVector` set in the constructor; `LabelTemplate` and `DetailLabelTemplate` are `IElementFactory`. | `Labels` is a `FerroList<AnnotatedScrollBarLabel>` created when first read; the templates are data templates (`IDataTemplate`, a selector included). | The collection and template types of FerroUI. |
 | The detail label is the `ToolTip` of `PART_ToolTipRail`, opened at a `PlacementRect`. | The tip of `PART_ToolTipRail` (`ToolTip.Tip`, the service off), opened with `ToolTip.IsOpen` above the rail with the offsets of WinUI's placement rectangle. | FerroUI's tooltips are attached; the position is WinUI's. |
 | `QueueLayoutLabels` waits on a thread-pool timer. | A one-shot dispatcher timer of the same wait. | The UI thread lays the labels out in both. |
+
+### 10.14 CalendarView: calendar systems and group labels
+
+WinUI's `CalendarView.CalendarIdentifier` selects the calendar system of the views, and
+`FrameworkElement.Language` the language of their names. FerroUI's `Calendar` has
+`CalendarIdentifier` (a string, one of `CalendarIdentifiers`: the ten identifiers of
+`Windows.Globalization.CalendarIdentifiers` the gallery lists), `Language` (the inherited
+`TextElement.Language`; set on the calendar, it is the language of the names) and
+`IsOutOfScopeEnabled` and `IsGroupLabelVisible`. The month and year arithmetic of the views (the first day of a month,
+moving by months and years, the months of a year, the decades) goes through the calendar system
+of the calendar (`calendar/calendar_system.rs`); the dates stay `DateTime` values.
+
+| WinUI | FerroUI | Why |
+|---|---|---|
+| The calendars are those of `Windows.Globalization`. | With the feature `calendar-systems` of ferroui-controls, ICU's compiled calendar and date formatting data: Hebrew, tabular (civil) Hijri, Japanese, Julian, Persian, Republic of China (Taiwan), Buddhist (Thai) and Umm al-Qura. Without the feature every identifier is the Gregorian calendar. | ICU is the portable source of the calendar rules and names; the feature keeps its data out of applications that show no other calendar (hello world, every application without the feature). |
+| `KoreanCalendar` is the Gregorian calendar with the years of the Tangun era. | The Gregorian arithmetic and names, with the year plus 2333 written in Latin digits. | ICU's Korean calendar (`dangi`) is the lunisolar one, a different calendar. |
+| The Julian calendar has its own names. | The Gregorian names, written for a Gregorian date with the fields of the Julian one. | ICU formats no Julian dates; the month names are the same. |
+| The Gregorian calendar with the names of the current culture. | The same: the arithmetic and names of the calendar as before, with nothing allocated, unless `Language` is set on the calendar, which writes the names with ICU's data for that language. | No change for the default calendar. |
+| The year view of a lunisolar calendar shows the thirteenth month of a leap year. | The year view has one more button, in a fourth row of the year grid, shown only for the thirteenth month of a Hebrew leap year; the Fluent and Simple themes have that row (Auto, empty otherwise), the WinUI, macOS and Material themes already had four. Moving by years keeps the month by its code: a year after Adar I is Adar. | The month layout of WinUI's year view; the row does not change the twelve-month years. |
+| The week numbers (none in WinUI). | `IsWeekNumberVisible` counts the Gregorian weeks of the days. | A FerroUI addition, left as it is. |
+| `IsGroupLabelVisible` (false by default) shows the abbreviated month name on the first day of each month (`CalendarViewGeneratorMonthViewHost::UpdateLabel`); the chrome creates the label text block the first time it is needed (`CalendarViewBaseItemChrome::UpdateLabelText`). | `Calendar.IsGroupLabelVisible`: the calendar gives the first day of each month of the month view the name of its calendar system (`month_abbreviation`, the name of the year view) and the `:grouplabel` pseudo-class. The theme style of that pseudo-class sets a template with the text block `PART_GroupLabel` (in the WinUI, macOS and Material themes 8 px with the margin 0,2,0,0 from `CalendarViewFirstOfMonthLabelFontSize` and `CalendarViewFirstOfMonthLabelMargin`, centred at the top, in the foreground of the day; the same in Fluent; above the day in Simple, whose cells are too small to draw over the day). | A style cannot add an element on demand; only the labelled days swap their template, so a calendar without labels formats no name and creates no element. |
+| `IsGroupLabelVisible` also labels the first month of each year in the scrolling year view with the year (`CalendarViewGeneratorYearViewHost::UpdateLabel`, `FirstOfYearDecadeLabel*`); the decade view has no label. | Not shown. | FerroUI's year view shows the months of one year under a header with that year, so the label would repeat the header (CLB-5 of the theme deviations). |
 
 ### 10.18 DataTemplateSelector (#1393)
 

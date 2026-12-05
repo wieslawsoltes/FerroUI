@@ -47,7 +47,7 @@ ferroui-media-controls.workspace = true
 ferroui-media-video-controls.workspace = true
 ferroui-media-camera-controls.workspace = true
 ferroui-base = { workspace = true }
-ferroui-controls = { workspace = true }
+ferroui-controls = { workspace = true, features = ["calendar-systems"] }
 ferroui-controls-color-picker = { workspace = true, features = ["document-assets"] }
 ferroui-controls-inking = { workspace = true, features = ["document-assets"] }
 ferroui-controls-charts = { workspace = true }
@@ -59,6 +59,7 @@ ferroui-controls-split-menu = { workspace = true }
 ferroui-controls-teaching-tip = { workspace = true, features = ["document-assets"] }
 ferroui-controls-keytips = { workspace = true }
 ferroui-controls-repeater = { workspace = true }
+ferroui-controls-webview = { workspace = true }
 ferroui-controls-motion = { workspace = true }
 ferroui-markup-xaml = { workspace = true }
 ferroui-markup-xaml-loader = { workspace = true, features = ["runtime"] }
