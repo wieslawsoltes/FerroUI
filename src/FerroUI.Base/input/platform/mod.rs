@@ -9,6 +9,7 @@ pub use platform_hotkey_configuration::PlatformHotkeyConfiguration;
 mod clipboard;
 mod clipboard_error;
 mod clipboard_extensions;
+mod clipboard_history;
 mod clipboard_type;
 #[cfg(any(windows, all(unix, not(target_arch = "wasm32"))))]
 pub mod chromium_clipboard;
@@ -31,6 +32,10 @@ pub mod web_clipboard_format;
 pub use clipboard::Clipboard;
 pub use clipboard_error::{ClipboardError, ClipboardErrorKind};
 pub use clipboard_extensions::ClipboardExtensions;
+pub use clipboard_history::{
+    ClipboardContentOptions, ClipboardHistoryItemsResult, ClipboardHistoryItemsResultStatus, IClipboardHistoryImpl,
+    IClipboardHistoryItem,
+};
 pub use clipboard_type::ClipboardType;
 #[cfg(all(unix, not(target_arch = "wasm32")))]
 pub use chromium_clipboard_transfer::with_chromium_clipboard_formats;
