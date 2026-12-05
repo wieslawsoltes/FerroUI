@@ -170,7 +170,8 @@ mod list_samples_tests;
 #[cfg(test)]
 mod swipe_control_samples_tests;
 
-#[cfg(test)]
+// The GridView page is tested on the WinUI theme, which the `theme` feature brings.
+#[cfg(all(test, feature = "theme"))]
 mod grid_view_samples_tests;
 
 #[cfg(test)]
