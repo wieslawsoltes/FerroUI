@@ -139,3 +139,11 @@ fn a_culture_asked_again_after_another_gets_its_language_again() {
     assert!(of("zh-Hant") == hb::Language::from_tag("zh-Hant"), "after another culture");
     assert_eq!(cached_cultures(), 1);
 }
+
+#[test]
+fn a_culture_with_variants_is_not_taken_for_the_one_without() {
+    let of = |culture: &str| language_of(&culture.parse::<Locale>().unwrap());
+    assert!(of("ca-ES") == hb::Language::from_tag("ca-ES"));
+    assert!(of("ca-ES-valencia") == hb::Language::from_tag("ca-ES-valencia"), "not the kept ca-ES");
+    assert!(of("ca-ES") == hb::Language::from_tag("ca-ES"), "the kept ca-ES, as the variant was not kept");
+}
