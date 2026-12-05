@@ -2,8 +2,8 @@
 
 package ferroui
 
-const apiFingerprint int64 = -1171325268907803847
-const selectionFingerprint int64 = -8789838134002141130
+const apiFingerprint int64 = -5283793917429444018
+const selectionFingerprint int64 = -2368368254373192902
 
 // BackgroundSizing: Defines how a background is drawn relative to its border.
 type BackgroundSizing int64
@@ -183,7 +183,7 @@ type StyledElement struct{ Animatable }
 
 // NewStyledElement creates a StyledElement, with one reference counted.
 func NewStyledElement() (StyledElement, error) {
-	object, err := create(409)
+	object, err := create(413)
 	return As[StyledElement](object), err
 }
 
@@ -236,7 +236,7 @@ type Visual struct{ StyledElement }
 
 // NewVisual creates a Visual, with one reference counted.
 func NewVisual() (Visual, error) {
-	object, err := create(511)
+	object, err := create(515)
 	return As[Visual](object), err
 }
 
@@ -314,7 +314,7 @@ type Layoutable struct{ Visual }
 
 // NewLayoutable creates a Layoutable, with one reference counted.
 func NewLayoutable() (Layoutable, error) {
-	object, err := create(195)
+	object, err := create(199)
 	return As[Layoutable](object), err
 }
 
@@ -383,7 +383,7 @@ type Interactive struct{ Layoutable }
 
 // NewInteractive creates a Interactive, with one reference counted.
 func NewInteractive() (Interactive, error) {
-	object, err := create(174)
+	object, err := create(178)
 	return As[Interactive](object), err
 }
 
@@ -394,7 +394,7 @@ type InputElement struct{ Interactive }
 
 // NewInputElement creates a InputElement, with one reference counted.
 func NewInputElement() (InputElement, error) {
-	object, err := create(170)
+	object, err := create(174)
 	return As[InputElement](object), err
 }
 
@@ -652,7 +652,7 @@ type Control struct{ InputElement }
 
 // NewControl creates a Control, with one reference counted.
 func NewControl() (Control, error) {
-	object, err := create(75)
+	object, err := create(79)
 	return As[Control](object), err
 }
 
@@ -705,7 +705,7 @@ type TemplatedControl struct{ Control }
 
 // NewTemplatedControl creates a TemplatedControl, with one reference counted.
 func NewTemplatedControl() (TemplatedControl, error) {
-	object, err := create(439)
+	object, err := create(443)
 	return As[TemplatedControl](object), err
 }
 
@@ -797,7 +797,7 @@ type ContentControl struct{ TemplatedControl }
 
 // NewContentControl creates a ContentControl, with one reference counted.
 func NewContentControl() (ContentControl, error) {
-	object, err := create(68)
+	object, err := create(72)
 	return As[ContentControl](object), err
 }
 
@@ -827,7 +827,7 @@ type Button struct{ ContentControl }
 
 // NewButton creates a Button, with one reference counted.
 func NewButton() (Button, error) {
-	object, err := create(29)
+	object, err := create(33)
 	return As[Button](object), err
 }
 
@@ -881,7 +881,7 @@ type Panel struct{ Control }
 
 // NewPanel creates a Panel, with one reference counted.
 func NewPanel() (Panel, error) {
-	object, err := create(269)
+	object, err := create(273)
 	return As[Panel](object), err
 }
 
@@ -895,7 +895,7 @@ type StackPanel struct{ Panel }
 
 // NewStackPanel creates a StackPanel, with one reference counted.
 func NewStackPanel() (StackPanel, error) {
-	object, err := create(401)
+	object, err := create(405)
 	return As[StackPanel](object), err
 }
 
@@ -938,7 +938,7 @@ type TextBlock struct{ Control }
 
 // NewTextBlock creates a TextBlock, with one reference counted.
 func NewTextBlock() (TextBlock, error) {
-	object, err := create(450)
+	object, err := create(454)
 	return As[TextBlock](object), err
 }
 
@@ -1138,7 +1138,7 @@ type Window struct{ WindowBase }
 
 // NewWindow creates a Window, with one reference counted.
 func NewWindow() (Window, error) {
-	object, err := create(518)
+	object, err := create(522)
 	return As[Window](object), err
 }
 

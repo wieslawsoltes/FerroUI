@@ -49,6 +49,7 @@ mod app_window_samples;
 mod color_samples;
 mod color_sections;
 mod composition_interop_samples;
+mod motion_samples;
 mod navigation_view_samples;
 mod platform_samples;
 mod repeater_samples;
@@ -96,6 +97,8 @@ mod color_samples_tests;
 #[cfg(test)]
 mod tab_view_samples_tests;
 
+#[cfg(test)]
+mod motion_samples_tests;
 #[cfg(test)]
 mod navigation_view_samples_tests;
 
