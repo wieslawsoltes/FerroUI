@@ -131,6 +131,8 @@ pub(super) fn page_sections() -> (Vec<Rc<HomeSection>>, Vec<UnavailablePage>) {
             s.add("/Pages/MenuPage.xaml", "Menu", Icons::MENU, "Menu bars with nested menu items");
         }),
         section("Navigation & Pages", Icons::HAMBURGER_UNREAD, &mut unavailable, |s| {
+            // Not from upstream: BreadcrumbBar of WinUI (docs/porting/winui-controls.md, section 10.11).
+            s.add("/Pages/BreadcrumbBarPage.xaml", "BreadcrumbBar", Icons::NAVIGATION, "The path to the current location as clickable crumbs");
             s.add("/Pages/CarouselDemoPage.xaml", "CarouselPage", Icons::SLIDES, "Swipeable page-based navigation");
             s.add("/Pages/ContentDemoPage.xaml", "ContentPage", Icons::DOCUMENT, "A page that hosts a single content view");
             s.add("/Pages/DrawerDemoPage.xaml", "DrawerPage", Icons::DRAWER, "A page with a sliding navigation drawer");
@@ -183,6 +185,9 @@ pub(super) fn page_sections() -> (Vec<Rc<HomeSection>>, Vec<UnavailablePage>) {
             s.add("/Pages/AnimatedVisualPlayerPage.xaml", "AnimatedVisualPlayer", Icons::MEDIA, "Lottie animations and animated visuals on the compositor");
             s.add("/Pages/BitmapCachePage.xaml", "BitmapCache", Icons::LIGHTNING, "Cache visuals as bitmaps for performance");
             s.add("/Pages/CustomDrawing.xaml", "Custom Drawing", Icons::BRUSH, "Render custom geometry in code");
+            s.add_page(|| crate::pages::implicit_transitions_page::page().upcast(), "Implicit transitions", Icons::BRUSH, "Opacity, rotation, scale and translation that animate when they change");
+            s.add_page(|| crate::pages::parallax_view_page::page().upcast(), "ParallaxView", Icons::BRUSH, "A background that moves more slowly than its scrolling source");
+            s.add_page(|| crate::pages::theme_transitions_page::page().upcast(), "Theme transitions", Icons::BRUSH, "Elements that enter, leave and move with the theme animations");
             s.add_page(|| crate::pages::renderer_parity_page::page().upcast(), "Renderer parity", Icons::BRUSH, "Drawing contracts, native text selection and bitmap inputs");
             // Not from upstream: SymbolIcon and FontIcon of WinUI (docs/porting/winui-controls.md) and PathIcon.
             s.add("/Pages/IconElementPage.xaml", "IconElement", Icons::SPARKLE, "Symbol, font and path icons");
@@ -276,6 +281,8 @@ pub(super) fn page_sections() -> (Vec<Rc<HomeSection>>, Vec<UnavailablePage>) {
             s.add("/Pages/PlatformSettingsPage.xaml", "Platform Settings", Icons::TUNE, "Platform-specific system settings");
             s.add_page(|| crate::pages::ScreenPage::new().upcast(), "Screens", Icons::MONITOR, "Enumerate displays and their bounds");
             s.add("/Pages/ThemePage.xaml", "Theme Variants", Icons::THEME, "Switch between light and dark variants");
+            // Not from upstream: the access keys of WinUI (#1262).
+            s.add("/Pages/KeyTipsPage.xaml", "Key Tips", Icons::WINDOW, "Alt shows the access keys of the window");
             s.add("/Pages/WindowCustomizationsPage.xaml", "Window Customizations", Icons::WINDOW, "Custom chrome, decorations and sizing");
         }),
     ];
