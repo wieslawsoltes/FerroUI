@@ -6,6 +6,14 @@
 
 use std::fmt::Write as _;
 
+/// Serialises the tests that use PDFium. PDFium is not thread-safe and keeps process-wide state (its
+/// font mapper and caches): the control uses it from the UI thread only, while the test harness runs
+/// tests on parallel threads, so every test that opens a document holds this lock while it does.
+pub fn pdfium_lock() -> std::sync::MutexGuard<'static, ()> {
+    static LOCK: std::sync::Mutex<()> = std::sync::Mutex::new(());
+    LOCK.lock().unwrap_or_else(std::sync::PoisonError::into_inner)
+}
+
 /// Writes a PDF file object by object, with a correct cross-reference table.
 #[derive(Default)]
 pub struct PdfWriter {
