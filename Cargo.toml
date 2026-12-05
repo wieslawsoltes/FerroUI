@@ -118,6 +118,7 @@ members = [
     "src/FerroUI.OspreyNative",
     "src/FerroUI.Controls.ColorPicker",
     "src/FerroUI.Controls.ItemsView",
+    "src/FerroUI.Controls.KeyTips",
     "src/FerroUI.Controls.Charts",
     "src/FerroUI.LiveCharts",
     "src/FerroUI.Controls.LiveCharts",
@@ -174,6 +175,10 @@ members = [
     "src/Behaviors/FerroUI.Xaml.Interactions.DragAndDrop",
     "src/Behaviors/FerroUI.Xaml.Interactions.Events",
     "src/Behaviors/FerroUI.Xaml.Interactions.Responsive",
+    "src/FerroUI.Controls.Motion",
+    "tests/FerroUI.Controls.Motion.Markup.Tests",
+    "tests/FerroUI.Markup.PropertyAlias.Library",
+    "tests/FerroUI.Markup.PropertyAlias.Tests",
     "src/FerroUI.Svg",
     "tests/FerroUI.Svg.Markup.Tests",
     "src/FerroUI.Themes.Simple",
@@ -410,6 +415,7 @@ ferroui-edit-core = { version = "=0.7.0-preview.1", path = "src/FerroUI.Edit.Cor
 ferroui-edit = { version = "=0.7.0-preview.1", path = "src/FerroUI.Edit" }
 ferroui-textmate = { version = "=0.7.0-preview.1", path = "src/FerroUI.TextMate" }
 ferroui-textmate-grammars = { version = "=0.7.0-preview.1", path = "src/FerroUI.TextMate.Grammars", default-features = false }
+ferroui-controls-keytips = { version = "=0.7.0-preview.1", path = "src/FerroUI.Controls.KeyTips" }
 # Without the default features: the default is the run-time back end, which links the XAML runtime library
 # and the controls, and the build tool (`ferroui-build`) takes the compiler alone. Every crate that loads
 # markup at run time states the `runtime` feature.
@@ -455,6 +461,7 @@ ferroui-xaml-interactions-draggable = { version = "=0.7.0-preview.1", path = "sr
 ferroui-xaml-interactions-draganddrop = { version = "=0.7.0-preview.1", path = "src/Behaviors/FerroUI.Xaml.Interactions.DragAndDrop" }
 ferroui-xaml-interactions-events = { version = "=0.7.0-preview.1", path = "src/Behaviors/FerroUI.Xaml.Interactions.Events" }
 ferroui-xaml-interactions-responsive = { version = "=0.7.0-preview.1", path = "src/Behaviors/FerroUI.Xaml.Interactions.Responsive" }
+ferroui-controls-motion = { version = "=0.7.0-preview.1", path = "src/FerroUI.Controls.Motion" }
 ferroui-themes-simple = { version = "=0.7.0-preview.1", path = "src/FerroUI.Themes.Simple" }
 ferroui-themes-fluent = { version = "=0.7.0-preview.1", path = "src/FerroUI.Themes.Fluent" }
 ferroui-themes-winui = { version = "=0.7.0-preview.1", path = "src/FerroUI.Themes.WinUI" }
