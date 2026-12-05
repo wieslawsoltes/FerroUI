@@ -95,8 +95,8 @@ pub(crate) fn root(c: &Rc<Compositor>, theme: &Rc<CompositionPropertySet>) -> Rc
     v6.start_animation("Offset", &*a23);
     let k24 = v6.try_get_animation_controller("Offset").expect("the animation was started");
     k24.pause();
-    let x25 = c.create_expression_animation_with("_.Progress");
-    x25.set_reference_parameter("_", p2.clone());
+    let x25 = c.create_expression_animation_with("root.Progress");
+    x25.set_reference_parameter("root", p2.clone());
     k24.start_animation("Progress", &*x25);
     v5.shapes().append((*v6).clone());
     let v26 = c.create_container_shape();

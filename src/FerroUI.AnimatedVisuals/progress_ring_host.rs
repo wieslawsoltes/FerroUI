@@ -68,8 +68,8 @@ impl IProgressRingVisualHost for ProgressRingVisualHost {
             let shown = if indeterminate { 0.0 } else { ring.normalized_value() };
             progress.insert_scalar(PROGRESS_PROPERTY, shown as f32);
             let root = visual.root_visual();
-            let tie = compositor.create_expression_animation_with("_.Progress");
-            tie.set_reference_parameter("_", progress.clone());
+            let tie = compositor.create_expression_animation_with("root.Progress");
+            tie.set_reference_parameter("root", progress.clone());
             properties(&*root).start_animation(PROGRESS_PROPERTY, &*tie);
             ElementComposition::set_element_child_visual(ring, Some(root));
             *slot = Some(Box::new(RingVisual { indeterminate, source, visual, progress, shown, looping: false }));
