@@ -9,8 +9,23 @@
 # Stay out.
 exception FerroUI.Automation.Peers # automation peers are created by controls and are not markup
 exception FerroUI.Controls.Automation.Peers # automation peers are created by controls and are not markup
+exception FerroUI.Controls.Embedding.Offscreen # a top level created from code to render off screen
+exception FerroUI.Controls.Utils # a helper that controls use from code
+exception FerroUI.Data.Core # the property system behind bindings, used from code
+exception FerroUI.Data.Core.Plugins # the property system behind bindings, used from code
+exception FerroUI.Diagnostics # the developer tools, attached from code; their one markup type is the view locator of their own documents
+exception FerroUI.Diagnostics.Converters # the developer tools: converters of their own documents
+exception FerroUI.Diagnostics.Models # the developer tools: models of their own documents
+exception FerroUI.Diagnostics.ViewModels # the developer tools: view models of their own documents
+exception FerroUI.Diagnostics.Views # the developer tools: their own views
 exception FerroUI.Edit.Automation # automation peers are created by controls and are not markup
+exception FerroUI.Markup.Xaml # the contract of the markup language: loader and extension base types, used from code
+exception FerroUI.Markup.Xaml.Converters # type converters, which the compiler names and no document does
+exception FerroUI.Markup.Xaml.Diagnostics # source information of the loader, used from code
+exception FerroUI.Markup.Xaml.MarkupExtensions.CompiledBindings # support of compiled bindings, which no document names
 exception FerroUI.Markup.Xaml.XamlIl.Runtime # the runtime of compiled markup, which no document names
+exception FerroUI.Metadata # the content contract of controls, used from code
+exception FerroUI.Xaml.Interactions.DragAndDrop.Controls # the preview window the drag behaviors create from code, which no document names
 exception ReactiveUI # metadata for types of another library
 exception ReactiveUI.Reactive # metadata for types of another library
 exception System # the runtime library: names the language and converters use
@@ -37,59 +52,10 @@ open FerroBoard.Keys # #1280, FerroBoard: its assembly is declared outside regis
 open FerroBoard.Layouts # #1280, FerroBoard: its assembly is declared outside register_types.rs and was not read before
 open FerroBoard.Settings # #1280, FerroBoard: its assembly is declared outside register_types.rs and was not read before
 open FerroBoard.Text # #1280, FerroBoard: its assembly is declared outside register_types.rs and was not read before
-open FerroDock.Ferro.CommandBars # #1280, Dock
-open FerroDock.Ferro.Commands # #1280, Dock
-open FerroDock.Ferro.Contract # #1280, Dock
-open FerroDock.Ferro.Diagnostics.Behaviors # #1280, Dock
-open FerroDock.Ferro.Mdi # #1280, Dock
-open FerroDock.Ferro.Selectors # #1280, Dock
-open FerroDock.Model # #1280, Dock
-open FerroDock.Model.CommandBars # #1280, Dock
-open FerroDock.Model.Controls # #1280, Dock
-open FerroDock.Model.Core # #1280, Dock
-open FerroDock.Model.Core.Events # #1280, Dock
-open FerroDock.Model.ReactiveUI # #1280, Dock
-open FerroDock.Model.ReactiveUI.Controls # #1280, Dock
-open FerroDock.Model.ReactiveUI.Core # #1280, Dock
-open FerroDock.Model.ReactiveUI.Services.Ferro.Controls # #1280, Dock
-open FerroDock.Model.Services # #1280, Dock
-open FerroUI.Collections # #1280
-open FerroUI.Controls.Converters # #1280
-open FerroUI.Controls.Embedding.Offscreen # #1280
-open FerroUI.Controls.Models.TreeDataGrid # #1280
-open FerroUI.Controls.Platform # #1280
-open FerroUI.Controls.Primitives.Converters # #1280
-open FerroUI.Controls.Primitives.PopupPositioning # #1280
-open FerroUI.Controls.PullToRefresh # #1280
-open FerroUI.Controls.Repeater # #1280
-open FerroUI.Controls.Selection # #1280
-open FerroUI.Controls.Utils # #1280
-open FerroUI.Data.Core # #1280
-open FerroUI.Data.Core.Plugins # #1280
-open FerroUI.Diagnostics # #1280
 open FerroUI.Diagnostics.Behaviors # #1280, decision 4: DevTools details, proposed *.Internal
 open FerroUI.Diagnostics.Controls # #1280, decision 4: DevTools details, proposed *.Internal
-open FerroUI.Diagnostics.Converters # #1280, decision 4: DevTools details, proposed *.Internal
-open FerroUI.Diagnostics.Models # #1280, decision 4: DevTools details, proposed *.Internal
-open FerroUI.Diagnostics.ViewModels # #1280, decision 4: DevTools details, proposed *.Internal
-open FerroUI.Diagnostics.Views # #1280, decision 4: DevTools details, proposed *.Internal
-open FerroUI.Dialogs # #1280
-open FerroUI.Interactivity # #1280
 open FerroUI.LiveCharts # #1281
 open FerroUI.LiveCharts.Core # #1281
-open FerroUI.Markup.Xaml # #1280
-open FerroUI.Markup.Xaml.Converters # #1280
-open FerroUI.Markup.Xaml.Diagnostics # #1280
-open FerroUI.Markup.Xaml.MarkupExtensions.CompiledBindings # #1280
-open FerroUI.Media.Fonts # #1280
-open FerroUI.Media.Immutable # #1280
-open FerroUI.Media.TextFormatting # #1280
-open FerroUI.Metadata # #1280
-open FerroUI.Navigation # #1280
-open FerroUI.OpenGL.Controls # #1280
-open FerroUI.Platform # #1280
-open FerroUI.Platform.Storage # #1280
-open FerroUI.Rendering # #1280
 open FerroUI.Themes.Fluent.Accents # #1280, decision 4: theme details, proposed *.Internal
 open FerroUI.Themes.MacOS.Accents # #1280, decision 4: theme details, proposed *.Internal
 open FerroUI.Themes.MacOS.Converters # #1280, decision 4: theme details, proposed *.Internal
@@ -100,9 +66,6 @@ open FerroUI.Themes.Material.Primitives # #1280, decision 4: theme details, prop
 open FerroUI.Themes.WinUI.Accents # #1280, decision 4: theme details, proposed *.Internal
 open FerroUI.Themes.WinUI.Converters # #1280, decision 4: theme details, proposed *.Internal
 open FerroUI.Themes.WinUI.Primitives # #1280, decision 4: theme details, proposed *.Internal
-open FerroUI.Utilities # #1280
-open FerroUI.View # #1280
-open FerroUI.Xaml.Interactions.DragAndDrop.Controls # #1280
 open ReactiveUI.FerroUI # #1281
 
 # Other XML namespaces, kept as aliases once their types are mapped (#1281).
@@ -123,6 +86,7 @@ collision ChartSeriesCollection # decision 3
 collision ColumnDefinition # decision 4
 collision CornerRadiusToThicknessConverter # decision 4
 collision CornerRadiusToThicknessConverterKind # decision 4
+collision DataTemplateSelector # #1393: proposed, pending the owner: the framework keeps the plain name; FerroRibbon.Compatibility keeps its prefix
 collision DateTimeAxis # decision 3
 collision DensityStyle # decision 2, live
 collision DragPreviewWindow # decision 1
@@ -131,3 +95,4 @@ collision LineSeries # decision 3
 collision OverlayLayer # decision 1, live
 collision SystemAccentColors # decision 4
 collision TabViewEqualWidthPanel # decision 4
+collision Vector3D # #1279: proposed, pending the owner: ferroui-base keeps the plain name; FerroUI.Media.Media3D keeps its prefix

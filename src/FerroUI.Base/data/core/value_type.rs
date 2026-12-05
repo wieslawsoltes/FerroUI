@@ -1601,8 +1601,9 @@ impl ValueTypes {
             return Some(Some(v));
         }
         // Text converts to a type that states its conversion from text in
-        // its markup metadata: the type converter of the managed original.
-        Self::try_parse_text(value, target).map(Some)
+        // its markup metadata: the type converter of the managed original;
+        // and to an enumeration that states none, as by its default converter.
+        Self::try_parse_text(value, target).or_else(|| Self::try_parse_enumeration_text(value, target)).map(Some)
     }
 
     /// The conversions between an enumeration and a number
@@ -1613,6 +1614,38 @@ impl ValueTypes {
     /// (`Convert.ChangeType((int)value, to)`). `id` is the type of `value`.
     // Deviation (DEVIATIONS.md, Bindings): a number that is not the value of a member of a
     // plain enumeration does not convert: an enumeration of the port holds its members only.
+    /// Converts text to an enumeration (or its nullable form) that states no conversion from text
+    /// of its own, as the type converter of an enumeration does in the managed original
+    /// (`EnumConverter`, which `TypeUtilities.TryConvert` consults): the name of a member,
+    /// ignoring case and the space around it; names of flags separated by commas; or the number
+    /// of a member. `None` if `value` is not text, `target` is no enumeration or the text names no
+    /// member.
+    fn try_parse_enumeration_text(value: &BoxedValue, target: ValueType) -> Option<BoxedValue> {
+        use crate::metadata::{MarkupType, MarkupTypeKind};
+
+        let text = value.downcast_ref::<String>()?.trim();
+        let enumeration = |markup: Option<&'static MarkupType>| markup.filter(|markup| markup.kind == MarkupTypeKind::Enum);
+        let (markup, is_nullable) = match enumeration(MarkupType::find_by_handle(target.id())) {
+            Some(markup) => (markup, false),
+            None => (enumeration(MarkupType::find_by_nullable_handle(target.id()))?, true),
+        };
+        let number = match text.parse::<i64>() {
+            Ok(number) => number,
+            Err(_) => {
+                let mut number = 0;
+                for name in text.split(',') {
+                    number |= markup.find_enum_member(name.trim(), true)?.value;
+                }
+                number
+            }
+        };
+        let member = (markup.enum_from_value?)(number)?;
+        match is_nullable {
+            true => Self::try_convert_registered(&member, target),
+            false => Some(member),
+        }
+    }
+
     fn try_convert_enumeration(value: &BoxedValue, id: TypeId, target: ValueType) -> Option<BoxedValue> {
         use crate::metadata::{MarkupType, MarkupTypeKind};
 
@@ -2849,6 +2882,29 @@ mod tests {
         assert!(convert(Rc::new(NamedMode::Second), ValueType::of::<bool>()).is_none());
         // An enumeration does not convert to another one.
         assert!(convert(Rc::new(NamedMode::Second), ValueType::of::<NamedFlags>()).is_none());
+    }
+
+    /// `EnumConverter`: text converts to an enumeration that states no conversion of its own by
+    /// the names of its members (any case, comma-separated flags) or the number of a member.
+    #[test]
+    fn text_converts_to_an_enumeration_by_its_member_names() {
+        register_named();
+        MarkupType::register_all(&[<NamedFlags as MarkupTyped>::MARKUP]);
+        ValueTypes::register_nullable::<NamedMode>();
+        let convert = |text: &str, target: ValueType| ValueTypes::try_convert(Some(&(Rc::new(text.to_owned()) as BoxedValue)), target).flatten();
+
+        for text in ["Second", "second", " SECOND ", "1"] {
+            let mode = convert(text, ValueType::of::<NamedMode>()).unwrap_or_else(|| panic!("{text:?}"));
+            assert_eq!(mode.downcast_ref::<NamedMode>(), Some(&NamedMode::Second), "{text:?}");
+        }
+        let mode = convert("First", ValueType::of::<Option<NamedMode>>()).expect("a member");
+        assert_eq!(mode.downcast_ref::<Option<NamedMode>>(), Some(&Some(NamedMode::First)));
+        let flags = convert("One, two", ValueType::of::<NamedFlags>()).expect("flags");
+        assert_eq!(flags.downcast_ref::<NamedFlags>(), Some(&(NamedFlags::ONE | NamedFlags::TWO)));
+        // A name of no member, an empty text and a number of no member are no value.
+        for text in ["Third", "", "7", "First,Third"] {
+            assert!(convert(text, ValueType::of::<NamedMode>()).is_none(), "{text:?}");
+        }
     }
 
     #[test]
