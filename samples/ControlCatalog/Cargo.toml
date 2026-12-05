@@ -53,6 +53,7 @@ runtime-markup = [
     "dep:ferroui-markup-xaml-loader",
     "ferroui-controls-color-picker/document-assets",
     "ferroui-controls-inking/document-assets",
+    "ferroui-controls-markdown/document-assets",
     "ferroui-controls-pdf/document-assets",
     "ferroui-controls-treedatagrid/document-assets",
 ]
@@ -94,6 +95,8 @@ ferroui-controls-repeater = { workspace = true }
 ferroui-controls-motion = { workspace = true }
 # The inking controls and their WinUI styles (the page Inking, not in the original).
 ferroui-controls-inking = { workspace = true }
+# The Markdown control and its control themes (the page MarkdownTextBlock, not in the original).
+ferroui-controls-markdown = { workspace = true }
 # The PDF control and its control themes, with the generated documents of its tests (the page
 # PdfView, not in the original). Without a linked PDFium the page shows why no document opens.
 ferroui-controls-pdf = { workspace = true, features = ["testing"] }
@@ -158,6 +161,7 @@ ferroui-vello = { workspace = true, features = ["hybrid", "gpu", "media3d"] }
 ferroui-controls-color-picker = { workspace = true, features = ["document-assets"] }
 ferroui-controls-treedatagrid = { workspace = true, features = ["document-assets"] }
 ferroui-controls-inking = { workspace = true, features = ["document-assets"] }
+ferroui-controls-markdown = { workspace = true, features = ["document-assets"] }
 ferroui-controls-pdf = { workspace = true, features = ["document-assets", "testing"] }
 # The run-time loader of the tests: every document is loaded with it too, and each class populated by
 # its compiled markup is compared with the class the loader populates (`tests/compiled_markup.rs`);

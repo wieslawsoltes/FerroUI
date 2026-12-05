@@ -1091,6 +1091,10 @@ impl PathBuilder {
 
     fn begin(&mut self, start: progpu_native_point, filled: bool) {
         self.close_current(false);
+        if self.data.segments.is_empty() && self.data.segments.capacity() == 0 {
+            self.data.segments.reserve(16);
+            self.data.flags.reserve(16);
+        }
         self.data.figures.push(progpu_native_geometry_query_figure {
             start,
             first_segment: self.data.segments.len() as u32,
@@ -1145,7 +1149,14 @@ impl IGeometryContext for PathBuilder {
     }
 
     fn line_to(&mut self, point_to: Point, is_stroked: bool) {
-        self.push(segment(PROGPU_NATIVE_PATH_SEGMENT_LINE as u32, self.current, point(point_to)), is_stroked);
+        if !self.figure_open {
+            self.begin(self.current, true);
+        }
+        let end = point(point_to);
+        self.data.segments.push(segment(PROGPU_NATIVE_PATH_SEGMENT_LINE as u32, self.current, end));
+        self.data.flags.push(if is_stroked { SEGMENT_STROKED } else { 0 });
+        self.data.figures.last_mut().unwrap().segment_count += 1;
+        self.current = end;
     }
 
     fn end_figure(&mut self, is_closed: bool) {
