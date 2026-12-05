@@ -34,7 +34,7 @@ pub use text_selector_layer::TextSelectorLayer;
 pub use visual_layer_manager::VisualLayerManager;
 pub use i_popup_host::IPopupHost;
 pub use overlay_popup_host::OverlayPopupHost;
-pub use popup::{CustomPopupPlacementCallbackValue, Popup};
+pub use popup::{CustomPopupPlacementCallbackValue, Popup, PopupCloseDeferral};
 pub use popup_root::PopupRoot;
 pub use radio_buttons_panel::RadioButtonsPanel;
 pub use snap_points_alignment::SnapPointsAlignment;
