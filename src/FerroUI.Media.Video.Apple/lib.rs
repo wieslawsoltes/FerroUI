@@ -157,6 +157,19 @@ impl NativeMediaSession for AppleSession {
         self.player.audio(volume, muted);
         Ok(())
     }
+    fn supports_playback_rate(&self) -> bool {
+        true
+    }
+    fn set_playback_rate(&self, rate: f64) -> Result<(), MediaError> {
+        if !(0.5..=2.0).contains(&rate) {
+            return Err(MediaError::new(
+                MediaErrorKind::InvalidSource,
+                "Playback rate must be between 0.5 and 2",
+            ));
+        }
+        self.player.set_rate(rate);
+        Ok(())
+    }
     fn take_frame(&self) -> Result<Option<FrameLease>, MediaError> {
         self.retrying.set(false);
         if self.budget.limits().frames == 0 {
