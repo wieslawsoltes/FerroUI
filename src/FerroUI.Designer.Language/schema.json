@@ -13637,6 +13637,113 @@
     ]
   },
   {
+    "name": "MarkdownHeadingAutomationPeer",
+    "namespace": "https://github.com/ferroui",
+    "documentation": "MarkdownHeadingAutomationPeer",
+    "base": "AutomationPeer",
+    "constructible": false,
+    "properties": {},
+    "namespace_aliases": [
+      "using:FerroUI.Controls",
+      "clr-namespace:FerroUI.Controls;assembly=FerroUI.Controls.Markdown"
+    ]
+  },
+  {
+    "name": "MarkdownTextBlock",
+    "namespace": "https://github.com/ferroui",
+    "documentation": "ferroui_controls_markdown::MarkdownTextBlock",
+    "base": "RichTextBlock",
+    "constructible": true,
+    "properties": {
+      "Markdown": {
+        "name": "Markdown",
+        "type_name": "Option<String>",
+        "documentation": "MarkdownTextBlock.Markdown: Option<String>",
+        "values": [],
+        "attached": false
+      },
+      "LinkCommand": {
+        "name": "LinkCommand",
+        "type_name": "Option<Rc<dyn ICommand>>",
+        "documentation": "MarkdownTextBlock.LinkCommand: Option<Rc<dyn ICommand>>",
+        "values": [],
+        "attached": false
+      },
+      "ImageBaseUri": {
+        "name": "ImageBaseUri",
+        "type_name": "Option<String>",
+        "documentation": "MarkdownTextBlock.ImageBaseUri: Option<String>",
+        "values": [],
+        "attached": false
+      },
+      "CodeFontFamily": {
+        "name": "CodeFontFamily",
+        "type_name": "Option<FontFamily>",
+        "documentation": "MarkdownTextBlock.CodeFontFamily: Option<FontFamily>",
+        "values": [],
+        "attached": false
+      },
+      "CodeBackground": {
+        "name": "CodeBackground",
+        "type_name": "Option<Rc<dyn IBrush>>",
+        "documentation": "MarkdownTextBlock.CodeBackground: Option<Rc<dyn IBrush>>",
+        "values": [],
+        "attached": false
+      },
+      "CodeForeground": {
+        "name": "CodeForeground",
+        "type_name": "Option<Rc<dyn IBrush>>",
+        "documentation": "MarkdownTextBlock.CodeForeground: Option<Rc<dyn IBrush>>",
+        "values": [],
+        "attached": false
+      },
+      "QuoteForeground": {
+        "name": "QuoteForeground",
+        "type_name": "Option<Rc<dyn IBrush>>",
+        "documentation": "MarkdownTextBlock.QuoteForeground: Option<Rc<dyn IBrush>>",
+        "values": [],
+        "attached": false
+      },
+      "HorizontalRuleBrush": {
+        "name": "HorizontalRuleBrush",
+        "type_name": "Option<Rc<dyn IBrush>>",
+        "documentation": "MarkdownTextBlock.HorizontalRuleBrush: Option<Rc<dyn IBrush>>",
+        "values": [],
+        "attached": false
+      },
+      "TableBorderBrush": {
+        "name": "TableBorderBrush",
+        "type_name": "Option<Rc<dyn IBrush>>",
+        "documentation": "MarkdownTextBlock.TableBorderBrush: Option<Rc<dyn IBrush>>",
+        "values": [],
+        "attached": false
+      },
+      "TableHeaderBackground": {
+        "name": "TableHeaderBackground",
+        "type_name": "Option<Rc<dyn IBrush>>",
+        "documentation": "MarkdownTextBlock.TableHeaderBackground: Option<Rc<dyn IBrush>>",
+        "values": [],
+        "attached": false
+      }
+    },
+    "namespace_aliases": [
+      "using:FerroUI.Controls",
+      "clr-namespace:FerroUI.Controls;assembly=FerroUI.Controls.Markdown"
+    ]
+  },
+  {
+    "name": "MarkdownTextBlockAutomationPeer",
+    "namespace": "https://github.com/ferroui",
+    "documentation": "MarkdownTextBlockAutomationPeer",
+    "base": "RichTextBlockAutomationPeer",
+    "constructible": false,
+    "properties": {},
+    "namespace_aliases": [
+      "using:FerroUI.Controls",
+      "clr-namespace:FerroUI.Controls;assembly=FerroUI.Controls.Markdown"
+    ]
+  },
+  {
     "name": "MaskedTextBox",
     "namespace": "https://github.com/ferroui",
     "documentation": "ferroui_controls::MaskedTextBox",
