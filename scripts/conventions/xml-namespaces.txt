@@ -9,6 +9,7 @@
 # Stay out.
 exception FerroUI.Automation.Peers # automation peers are created by controls and are not markup
 exception FerroUI.Controls.Automation.Peers # automation peers are created by controls and are not markup
+exception FerroUI.Edit.Automation # automation peers are created by controls and are not markup
 exception FerroUI.Markup.Xaml.XamlIl.Runtime # the runtime of compiled markup, which no document names
 exception ReactiveUI # metadata for types of another library
 exception ReactiveUI.Reactive # metadata for types of another library
@@ -76,6 +77,8 @@ open FerroUI.View # #1280
 open FerroUI.Xaml.Interactions.DragAndDrop.Controls # #1280
 
 # Other XML namespaces: existing markup keeps working through them (#1281).
+uri http://schemas.microsoft.com/winfx/2006/xaml/presentation/global # #1578: Ribbon's markup from before it joined the workspace; every type is also in the default namespace
+uri https://github.com/wieslawsoltes/RibbonSpace # #1578: Ribbon's markup from before it joined the workspace; every type is also in the default namespace
 uri http://reactiveui.net # kept as an alias of the default XML namespace (#1281)
 uri https://ferroui.dev/livecharts # kept as an alias of the default XML namespace (#1281)
 uri https://ferroui.dev/livecharts/core # kept as an alias of the default XML namespace (#1281)

@@ -1,0 +1,154 @@
+// The tests of the Swift bindings over the library (no window, no display):
+//
+//   make -C samples/CApi test-swift CARGO_FLAGS="--no-default-features --features type-tables"
+//
+// With a library built with the feature `markup` the markup test runs as well (FERROUI_MARKUP=1).
+
+#if canImport(Darwin)
+import Darwin
+#elseif canImport(Glibc)
+import Glibc
+#endif
+
+var checks = 0
+
+func check(_ condition: Bool, _ what: String) {
+    checks += 1
+    if !condition {
+        print("failed: \(what)")
+        exit(1)
+    }
+}
+
+func testValues() throws {
+    let text = TextBlock()
+    text.text = "Hello"
+    text.fontSize = 20
+    text.opacity = 0.5
+    text.isVisible = false
+    check(text.text == "Hello", "text")
+    check(text.fontSize == 20, "font size")
+    check(text.opacity == 0.5, "a property of a base")
+    check(!text.isVisible, "a boolean")
+    let longer = String(repeating: "x", count: 500)
+    text.text = longer
+    check(text.text == longer, "a text longer than the first buffer")
+    text.text = "Zażółć"
+    check(text.text == "Zażółć", "UTF-8")
+    text.text = ""
+    check(text.text == "", "an empty text")
+    try text.release()
+
+    let button = Button()
+    button.horizontalAlignment = .center
+    check(button.horizontalAlignment == .center, "an enumeration")
+    try button.release()
+}
+
+func testContentAndChildren() throws {
+    let button = Button()
+    button.content = "Click me"
+    check(button.content == "Click me", "content as text")
+    let inner = TextBlock()
+    button.contentObject = FerroObject(inner)
+    let held = button.contentObject
+    check(held.handle == inner.handle, "content as an object")
+    try held.release()
+    let panel = StackPanel()
+    panel.spacing = 4
+    let child = Border()
+    try panel.addChild(child).removeChild(child)
+    for object in [FerroObject(button), FerroObject(inner), FerroObject(panel), FerroObject(child)] {
+        try object.release()
+    }
+}
+
+func testAttachedProperties() throws {
+    let grid = Grid()
+    let child = Border()
+    try grid.addChild(child)
+    Grid.setRow(child, 2)
+    Grid.setColumn(child, 1)
+    check(Grid.getRow(child) == 2, "attached row")
+    check(Grid.getColumn(child) == 1, "attached column")
+    try child.release()
+    try grid.release()
+}
+
+func testWrappers() throws {
+    let border = Border()
+    border.width = 10
+    let control = Control(border)
+    check(control.handle == border.handle, "the same handle")
+    check(control.width == 10, "through another wrapper")
+    try border.release()
+}
+
+func testEvents() throws {
+    let button = Button()
+    let click = eventId("Click")
+    var clicks = 0
+    button.onClick { sender in
+        clicks += 1
+        sender.content = "Clicked"
+    }
+    try raiseEvent(button, click)
+    check(clicks == 1, "the handler ran")
+    check(button.content == "Clicked", "with its sender")
+    var counted = 0
+    let subscription = button.onClick { _ in counted += 1 }
+    try raiseEvent(button, click)
+    check(counted == 1, "a second handler")
+    try subscription.cancel()
+    try raiseEvent(button, click)
+    check(counted == 1, "cancelled")
+    check(clicks == 3, "the first one still runs")
+    try button.release()
+}
+
+func testErrors() throws {
+    let border = Border()
+    var reported: FerroError?
+    let previous = FerroErrors.shared.handler
+    FerroErrors.shared.handler = { reported = $0 }
+    // `Text` is not a property of a border.
+    TextBlock(border).text = "no"
+    FerroErrors.shared.handler = previous
+    check(reported?.message.contains("Text") == true, "a failed setter is reported with the message of the library")
+    do {
+        try border.addChild(border)
+        check(false, "a call that fails throws")
+    } catch let error as FerroError {
+        check(error.status < 0, "a typed error")
+    }
+    try border.release()
+}
+
+func testMarkup() throws {
+    let root = try loadMarkup(
+        "<StackPanel xmlns=\"https://github.com/ferroui\" xmlns:x=\"http://schemas.microsoft.com/winfx/2006/xaml\">"
+            + "<TextBlock x:Name=\"Title\" Text=\"From markup\" /></StackPanel>")
+    let title = TextBlock(try root.find("Title"))
+    check(title.text == "From markup", "a named element of markup")
+    check((try? root.find("Missing")) == nil, "a missing name is an error")
+    try title.release()
+    try root.release()
+}
+
+do {
+    try initialize()
+    try checkLibrary()
+    try testValues()
+    try testContentAndChildren()
+    try testAttachedProperties()
+    try testWrappers()
+    try testEvents()
+    try testErrors()
+    if let markup = getenv("FERROUI_MARKUP"), String(cString: markup) == "1" {
+        try testMarkup()
+    }
+    print("ok: \(checks) checks")
+} catch {
+    print("failed: \(error)")
+    exit(1)
+}
