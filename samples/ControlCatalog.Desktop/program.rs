@@ -154,11 +154,12 @@ use std::time::Duration;
     feature = "skia",
     feature = "vello-only",
     feature = "progpu",
+    feature = "progpu-rust",
     all(feature = "quartz", target_os = "macos"),
     all(feature = "direct2d", windows)
 )))]
 compile_error!(
-    "Select a desktop rendering backend: skia, progpu/progpu-only, vello-only/vello-hybrid/vello-gpu, quartz on macOS, or direct2d on Windows"
+    "Select a desktop rendering backend: skia, progpu/progpu-only, progpu-rust/progpu-rust-only, vello-only/vello-hybrid/vello-gpu, quartz on macOS, or direct2d on Windows"
 );
 
 #[cfg(feature = "animation-probe")]
@@ -325,6 +326,11 @@ fn configure_platform(builder: AppBuilder) -> AppBuilder {
         use ferroui_progpu::ProGpuApplicationExtensions;
         builder.use_progpu()
     };
+    #[cfg(all(feature = "progpu-rust", not(feature = "progpu")))]
+    let builder = {
+        use ferroui_progpu_rust::ProGpuRustApplicationExtensions;
+        builder.use_progpu_rust()
+    };
     builder
 }
 
@@ -436,6 +442,7 @@ fn print_usage() {
          Options:\n\
          \x20 --renderer <name>   Select render backend ({available}; default: {default_backend})\n\
          \x20 --progpu            Shorthand for --renderer progpu\n\
+         \x20 --progpu-rust       Shorthand for --renderer progpu-rust\n\
          \x20 --vnc               Run on the headless VNC server (port 5901)\n\
          \x20 -h, --help          Show this help message\n\n\
          Environment:\n\
@@ -452,6 +459,8 @@ fn default_renderer_name() -> &'static str {
         "skia"
     } else if cfg!(feature = "vello-only") {
         "vello"
+    } else if cfg!(all(feature = "progpu-rust", not(feature = "progpu"))) {
+        "progpu-rust"
     } else {
         "progpu"
     }
@@ -473,6 +482,9 @@ fn available_renderers() -> Vec<&'static str> {
     if cfg!(feature = "progpu") && !list.contains(&"ProGPU") {
         list.push("ProGPU");
     }
+    if cfg!(feature = "progpu-rust") && !list.contains(&"ProGPU-Rust") {
+        list.push("ProGPU-Rust");
+    }
     list
 }
 
@@ -492,6 +504,9 @@ fn available_renderer_cli_names() -> Vec<&'static str> {
     if cfg!(feature = "progpu") {
         list.push("progpu");
     }
+    if cfg!(feature = "progpu-rust") {
+        list.push("progpu-rust");
+    }
     list
 }
 
@@ -503,6 +518,8 @@ fn parse_renderer_request(args: &[String], env_renderer: Option<&str>) -> Result
         let arg = args[index].as_str();
         if arg == "--progpu" {
             cli = Some("progpu".to_string());
+        } else if arg == "--progpu-rust" {
+            cli = Some("progpu-rust".to_string());
         } else if arg == "--renderer" {
             index += 1;
             let Some(value) = args.get(index).map(|v| v.trim()).filter(|v| !v.is_empty()) else {
@@ -535,8 +552,10 @@ fn parse_renderer_request(args: &[String], env_renderer: Option<&str>) -> Result
 fn apply_requested_renderer(builder: AppBuilder, requested: Option<&str>) -> Result<AppBuilder, String> {
     match requested {
         None | Some("default") => {
-            if builder.rendering_subsystem_name().as_deref() == Some("ProGPU") {
-                eprintln!("ControlCatalog: the ProGPU backend");
+            if let Some(name) = builder.rendering_subsystem_name() {
+                if name == "ProGPU" || name == "ProGPU.Rust" {
+                    eprintln!("ControlCatalog: the {name} backend");
+                }
             }
             Ok(builder)
         }
@@ -574,6 +593,16 @@ fn apply_requested_renderer(builder: AppBuilder, requested: Option<&str>) -> Res
             }
             #[cfg(not(feature = "progpu"))]
             Err("the ProGPU render backend is not built into this binary (rebuild with `--features progpu`)".to_string())
+        }
+        Some("progpu-rust") => {
+            #[cfg(feature = "progpu-rust")]
+            {
+                use ferroui_progpu_rust::ProGpuRustApplicationExtensions;
+                eprintln!("ControlCatalog: the ProGPU.Rust pure-Rust backend");
+                return Ok(builder.use_progpu_rust());
+            }
+            #[cfg(not(feature = "progpu-rust"))]
+            Err("the ProGPU.Rust render backend is not built into this binary (rebuild with `--features progpu-rust`)".to_string())
         }
         Some(mode @ ("vello" | "vello-hybrid" | "vello-gpu" | "vello-cpu")) => {
             #[cfg(feature = "vello")]
