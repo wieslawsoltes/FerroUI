@@ -65,7 +65,7 @@ ferro_markup_enum!(TableViewDensity { Standard, Compact, Comfortable }, { namesp
 
 /// A read-only tabular control that presents items in configurable columns.
 ///
-/// The WinUI additions (`docs/porting/winui-controls.md`, section 10.11) are opt-in: with their
+/// The WinUI additions (`docs/porting/winui-controls.md`, section 10.21) are opt-in: with their
 /// defaults the table behaves as upstream.
 #[repr(C)]
 pub struct TableView {

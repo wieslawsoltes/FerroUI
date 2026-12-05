@@ -1,5 +1,5 @@
 //! Tests of the filtering and the grouping of a [`TableViewSource`] and of the group headers of
-//! the table view (WinUI additions, `docs/porting/winui-controls.md`, section 10.11): the first
+//! the table view (WinUI additions, `docs/porting/winui-controls.md`, section 10.21): the first
 //! test checks that the defaults keep the upstream table view.
 
 use super::table_view_tests::*;

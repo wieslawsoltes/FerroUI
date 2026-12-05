@@ -403,7 +403,7 @@ CONTROLS = {
         ],
     },
     'TableView': {
-        # The WinUI additions (docs/porting/winui-controls.md, section 10.11).
+        # The WinUI additions (docs/porting/winui-controls.md, section 10.21).
         'attributes': [
             "PseudoClasses(\":nohorizontalgridlines\", \":noverticalgridlines\", \":compact\", \":comfortable\")",
         ],
