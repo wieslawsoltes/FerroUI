@@ -64,7 +64,7 @@ COMMON_ARGS = {
 # The targets: the Rust target triple, the runner, gn's target_os and target_cpu, extra gn
 # arguments, the gclient target_os, and the link manifest (`pdfium.link`).
 APPLE_LINK = ["lib:dylib=c++", "lib:framework=CoreFoundation", "lib:framework=CoreGraphics",
-              "lib:framework=CoreText"]
+              "lib:framework=CoreText", "lib:framework=Security"]
 LINUX_LINK = ["lib:dylib=stdc++", "lib:dylib=m", "lib:dylib=pthread"]
 ANDROID_LINK = ["lib:dylib=c++_shared", "lib:dylib=log"]
 # The library is built with the static C runtime (/MT); the Rust binary uses the dynamic one.
