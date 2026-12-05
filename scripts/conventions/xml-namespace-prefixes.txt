@@ -468,6 +468,7 @@ src/FerroUI.Themes.MacOS/Resources/AppBarButton_themeresources.xaml	FerroUI.Them
 src/FerroUI.Themes.MacOS/Resources/AppBarSeparator_themeresources.xaml	FerroUI.Themes.MacOS	1
 src/FerroUI.Themes.MacOS/Resources/AppBarToggleButton_themeresources.xaml	FerroUI.Themes.MacOS	1
 src/FerroUI.Themes.MacOS/Resources/AutoSuggestBox_themeresources.xaml	FerroUI.Themes.MacOS	1
+src/FerroUI.Themes.MacOS/Resources/BreadcrumbBar_themeresources.xaml	FerroUI.Themes.MacOS	1
 src/FerroUI.Themes.MacOS/Resources/Button_themeresources.xaml	FerroUI.Themes.MacOS	1
 src/FerroUI.Themes.MacOS/Resources/CalendarDatePicker_themeresources.xaml	FerroUI.Themes.MacOS	1
 src/FerroUI.Themes.MacOS/Resources/CalendarView_themeresources.xaml	FerroUI.Themes.MacOS	1
@@ -585,6 +586,7 @@ src/FerroUI.Themes.Material/Resources/AppBarButton_themeresources.xaml	FerroUI.T
 src/FerroUI.Themes.Material/Resources/AppBarSeparator_themeresources.xaml	FerroUI.Themes.Material	1
 src/FerroUI.Themes.Material/Resources/AppBarToggleButton_themeresources.xaml	FerroUI.Themes.Material	1
 src/FerroUI.Themes.Material/Resources/AutoSuggestBox_themeresources.xaml	FerroUI.Themes.Material	1
+src/FerroUI.Themes.Material/Resources/BreadcrumbBar_themeresources.xaml	FerroUI.Themes.Material	1
 src/FerroUI.Themes.Material/Resources/Button_themeresources.xaml	FerroUI.Themes.Material	1
 src/FerroUI.Themes.Material/Resources/CalendarDatePicker_themeresources.xaml	FerroUI.Themes.Material	1
 src/FerroUI.Themes.Material/Resources/CalendarView_themeresources.xaml	FerroUI.Themes.Material	1
@@ -673,6 +675,7 @@ src/FerroUI.Themes.WinUI/Resources/AppBarButton_themeresources.xaml	FerroUI.Them
 src/FerroUI.Themes.WinUI/Resources/AppBarSeparator_themeresources.xaml	FerroUI.Themes.WinUI	1
 src/FerroUI.Themes.WinUI/Resources/AppBarToggleButton_themeresources.xaml	FerroUI.Themes.WinUI	1
 src/FerroUI.Themes.WinUI/Resources/AutoSuggestBox_themeresources.xaml	FerroUI.Themes.WinUI	1
+src/FerroUI.Themes.WinUI/Resources/BreadcrumbBar_themeresources.xaml	FerroUI.Themes.WinUI	1
 src/FerroUI.Themes.WinUI/Resources/Button_themeresources.xaml	FerroUI.Themes.WinUI	1
 src/FerroUI.Themes.WinUI/Resources/CalendarDatePicker_themeresources.xaml	FerroUI.Themes.WinUI	1
 src/FerroUI.Themes.WinUI/Resources/CalendarView_themeresources.xaml	FerroUI.Themes.WinUI	1
