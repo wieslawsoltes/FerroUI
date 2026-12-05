@@ -786,6 +786,30 @@ impl SceneBuilder {
         )
     }
 
+    /// Adds a 3x3 projective homography composite resource for `PROGPU_NATIVE_SCENE_LAYER_PERSPECTIVE`.
+    pub fn add_perspective_composite(
+        &mut self,
+        perspective: &progpu_native_scene_perspective_composite,
+    ) -> Result<u32, SceneBuildError> {
+        let mut record = *perspective;
+        record.struct_size = size_of::<progpu_native_scene_perspective_composite>() as u32;
+        record.flags = 0;
+        record.reserved = 0;
+        record.reserved0 = 0;
+        let (off, sz) = self.arena_append(as_bytes(&record));
+        let idx = self.push_resource(
+            "add_perspective_composite",
+            PROGPU_NATIVE_SCENE_RESOURCE_PERSPECTIVE_COMPOSITE as u32,
+            PROGPU_NATIVE_SCENE_RECORD_REQUIRED as u32,
+            off,
+            sz,
+            0,
+            0,
+        )?;
+        self.outside_groups = true;
+        Ok(idx)
+    }
+
     #[inline]
     fn append_draw_brushes(&mut self, brush_indices: &[u32]) -> (u32, u32) {
         if brush_indices.is_empty() {
