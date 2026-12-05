@@ -229,6 +229,11 @@ impl Language {
 
     /// The language of a BCP 47 language tag.
     pub fn from_tag(tag: &str) -> Self {
+        Self::from_bytes(tag.as_bytes())
+    }
+
+    /// The language of a BCP 47 language tag given as its ASCII bytes.
+    pub fn from_bytes(tag: &[u8]) -> Self {
         // SAFETY: the tag is passed with its length; HarfBuzz interns the language and does not
         // keep the pointer.
         Self(unsafe { sys::hb_language_from_string(tag.as_ptr() as *const c_char, tag.len() as i32) })
