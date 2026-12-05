@@ -61,8 +61,8 @@ pub(crate) fn root(c: &Rc<Compositor>, theme: &Rc<CompositionPropertySet>) -> Rc
     v9.start_animation("TrimStart", &*a13);
     let k14 = v9.try_get_animation_controller("TrimStart").expect("the animation was started");
     k14.pause();
-    let x15 = c.create_expression_animation_with("_.Progress");
-    x15.set_reference_parameter("_", p2.clone());
+    let x15 = c.create_expression_animation_with("root.Progress");
+    x15.set_reference_parameter("root", p2.clone());
     k14.start_animation("Progress", &*x15);
     let v16 = c.create_sprite_shape_with_geometry(Some((*v9).clone()));
     let v17 = c.create_color_brush();
