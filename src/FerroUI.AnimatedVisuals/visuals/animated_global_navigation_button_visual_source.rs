@@ -54,8 +54,8 @@ pub(crate) fn root(c: &Rc<Compositor>, theme: &Rc<CompositionPropertySet>) -> Rc
     let g7 = path("F1 M 7.5,0.5 C 7.63500023,0.5 7.75299978,0.451000005 7.85200024,0.351999998 C 7.95100021,0.252999991 8.0,0.135000005 8.0,0.0 C 8.0,-0.135000005 7.95100021,-0.252999991 7.85200024,-0.351999998 C 7.75299978,-0.451000005 7.63500023,-0.5 7.5,-0.5 L 7.5,0.5 Z");
     let v8 = c.create_path_geometry_with_path(Some(g7.clone()));
     let v9 = c.create_color_brush();
-    let x10 = c.create_expression_animation_with("ColorRGB(_theme.Foreground.W,_theme.Foreground.X,_theme.Foreground.Y,_theme.Foreground.Z)");
-    x10.set_reference_parameter("_theme", theme.clone());
+    let x10 = c.create_expression_animation_with("ColorRGB(theme.Foreground.W,theme.Foreground.X,theme.Foreground.Y,theme.Foreground.Z)");
+    x10.set_reference_parameter("theme", theme.clone());
     v9.start_animation("Color", &*x10);
     let v11 = c.create_sprite_shape_with_geometry(Some((*v8).clone()));
     v11.set_transform_matrix(Matrix::new(1.0, 0.0, 0.0, 1.0, 0.0, -10.0));

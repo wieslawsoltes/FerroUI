@@ -53,8 +53,8 @@ pub(crate) fn root(c: &Rc<Compositor>, theme: &Rc<CompositionPropertySet>) -> Rc
     let g7 = path("F1 M 7.5,0.499000013 C 7.77600002,0.499000013 8.0,0.275000006 8.0,-0.00100000005 C 8.0,-0.27700001 7.77600002,-0.500999987 7.5,-0.500999987 L 7.5,0.499000013 Z");
     let v8 = c.create_path_geometry_with_path(Some(g7.clone()));
     let v9 = c.create_color_brush();
-    let x10 = c.create_expression_animation_with("ColorRGB(_theme.Foreground.W,_theme.Foreground.X,_theme.Foreground.Y,_theme.Foreground.Z)");
-    x10.set_reference_parameter("_theme", theme.clone());
+    let x10 = c.create_expression_animation_with("ColorRGB(theme.Foreground.W,theme.Foreground.X,theme.Foreground.Y,theme.Foreground.Z)");
+    x10.set_reference_parameter("theme", theme.clone());
     v9.start_animation("Color", &*x10);
     let v11 = c.create_sprite_shape_with_geometry(Some((*v8).clone()));
     v11.set_transform_matrix(Matrix::new(2.25, 0.0, 0.0, 2.25, 0.0, 0.0));
@@ -121,11 +121,11 @@ pub(crate) fn root(c: &Rc<Compositor>, theme: &Rc<CompositionPropertySet>) -> Rc
     a26.insert_key_frame_with_easing(0.487500012, Vector::new(24.9379997, 24.0), v17.clone());
     a26.insert_key_frame_with_easing(0.5, Vector::new(24.9379997, 24.0), v16.clone());
     a26.insert_key_frame_with_easing(0.625, Vector::new(20.25, 24.0), v18.clone());
-    a26.insert_expression_key_frame(0.737499952, "Pow(1-_.t0,3)*Vector2(20.25,24)+(3*Square(1-_.t0)*_.t0*Vector2(20.094,24))+(3*(1-_.t0)*Square(_.t0)*Vector2(23.375,24))+(Pow(_.t0,3)*Vector2(24,24))", Some(easing(v15.clone())));
+    a26.insert_expression_key_frame(0.737499952, "Pow(1-root.t0,3)*Vector2(20.25,24)+(3*Square(1-root.t0)*root.t0*Vector2(20.094,24))+(3*(1-root.t0)*Square(root.t0)*Vector2(23.375,24))+(Pow(root.t0,3)*Vector2(24,24))", Some(easing(v15.clone())));
     a26.insert_key_frame_with_easing(0.737500012, Vector::new(24.0, 24.0), v15.clone());
     a26.insert_key_frame_with_easing(0.75, Vector::new(24.9379997, 24.0), v16.clone());
     a26.insert_key_frame_with_easing(0.875, Vector::new(20.25, 24.0), v18.clone());
-    a26.insert_expression_key_frame(0.987499952, "Pow(1-_.t0,3)*Vector2(20.25,24)+(3*Square(1-_.t0)*_.t0*Vector2(20.094,24))+(3*(1-_.t0)*Square(_.t0)*Vector2(23.375,24))+(Pow(_.t0,3)*Vector2(24,24))", Some(easing(v15.clone())));
+    a26.insert_expression_key_frame(0.987499952, "Pow(1-root.t0,3)*Vector2(20.25,24)+(3*Square(1-root.t0)*root.t0*Vector2(20.094,24))+(3*(1-root.t0)*Square(root.t0)*Vector2(23.375,24))+(Pow(root.t0,3)*Vector2(24,24))", Some(easing(v15.clone())));
     a26.insert_key_frame_with_easing(0.987500012, Vector::new(24.0, 24.0), v15.clone());
     v6.start_animation("Offset", &*a26);
     let k27 = v6.try_get_animation_controller("Offset").expect("the animation was started");
