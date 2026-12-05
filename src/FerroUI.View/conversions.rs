@@ -36,8 +36,28 @@ use std::rc::Rc;
 /// each color past this many.
 const KEPT_BRUSHES: usize = 1024;
 
+const STR_BRUSH_CACHE_MASK: usize = 63;
+
+#[derive(Default)]
+struct StrBrushEntry {
+    hash: u64,
+    text: String,
+    brush: Option<Rc<dyn IBrush>>,
+}
+
+#[inline]
+fn str_brush_hash(s: &str) -> u64 {
+    let mut h: u64 = 0xcbf2_9ce4_8422_2325;
+    for &b in s.as_bytes() {
+        h ^= u64::from(b);
+        h = h.wrapping_mul(0x0100_0000_01b3);
+    }
+    h | 1
+}
+
 ferroui_base::ferro_thread_local! {
     static BRUSHES: RefCell<HashMap<u32, Rc<dyn IBrush>>> = RefCell::new(HashMap::new());
+    static STR_BRUSHES: RefCell<Vec<StrBrushEntry>> = const { RefCell::new(Vec::new()) };
 }
 
 /// The brush of `color`: the same object for the same color, on one thread,
@@ -175,6 +195,39 @@ impl IntoValue<Option<Rc<dyn IBrush>>> for Color {
 
 impl IntoValue<Option<Rc<dyn IBrush>>> for &str {
     fn into_value(self) -> Option<Rc<dyn IBrush>> {
+        if self.len() <= 32 {
+            let hash = str_brush_hash(self);
+            let slot = (hash as usize) & STR_BRUSH_CACHE_MASK;
+            let cached = STR_BRUSHES
+                .try_with(|cache| {
+                    let cache = cache.borrow();
+                    cache
+                        .get(slot)
+                        .filter(|e| e.hash == hash && e.text.as_str() == self)
+                        .and_then(|e| e.brush.clone())
+                })
+                .ok()
+                .flatten();
+            if let Some(brush) = cached {
+                return Some(brush);
+            }
+            let brush = match Color::try_parse(self) {
+                Some(color) => brush_of(color),
+                None => Brush::parse(self).unwrap_or_else(|_| panic!("`{self}` is not a color")),
+            };
+            let _ = STR_BRUSHES.try_with(|cache| {
+                let mut cache = cache.borrow_mut();
+                if cache.is_empty() {
+                    cache.resize_with(STR_BRUSH_CACHE_MASK + 1, StrBrushEntry::default);
+                }
+                let entry = &mut cache[slot];
+                entry.hash = hash;
+                entry.text.clear();
+                entry.text.push_str(self);
+                entry.brush = Some(brush.clone());
+            });
+            return Some(brush);
+        }
         Some(match Color::try_parse(self) {
             Some(color) => brush_of(color),
             None => Brush::parse(self).unwrap_or_else(|_| panic!("`{self}` is not a color")),
