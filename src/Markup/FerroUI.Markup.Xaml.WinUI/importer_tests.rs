@@ -299,6 +299,18 @@ fn feedback_controls_and_item_descriptions_migrate_without_global_type_replaceme
 }
 
 #[test]
+fn breadcrumb_bar_and_its_items_migrate_to_the_native_controls() {
+    let result = migrate("<BreadcrumbBar><BreadcrumbBar.ItemTemplate><DataTemplate><BreadcrumbBarItem Content='{Binding}'/></DataTemplate></BreadcrumbBar.ItemTemplate></BreadcrumbBar>");
+    assert!(!result.has_errors(), "{:?}", result.diagnostics);
+    let document = Document::parse(&result.xaml).unwrap();
+    for name in ["BreadcrumbBar", "BreadcrumbBarItem"] {
+        let element = document.descendants().find(|node| node.tag_name().name() == name).unwrap();
+        assert_eq!(element.tag_name().namespace(), Some(CONTROLS_NAMESPACE));
+    }
+    assert_eq!(migrate_winui_xaml(&result.xaml, &WinUIXamlOptions::default()).unwrap().xaml, result.xaml);
+}
+
+#[test]
 fn frame_navigation_and_primitive_type_references_use_their_native_namespaces() {
     for (source_namespace, name, target_namespace) in [
         ("using:Microsoft.UI.Xaml.Navigation", "NavigationEventArgs", NAVIGATION_NAMESPACE),
@@ -1080,4 +1092,43 @@ fn migrated_template_xbind_uses_each_deferred_instance_and_typed_item() {
         &XBindings::get_for_root(&first).unwrap(),
         &XBindings::get_for_root(&second).unwrap()
     ));
+}
+
+#[test]
+fn scroll_view_and_its_presenter_migrate_to_the_native_controls() {
+    let result = migrate(
+        "<ScrollView xmlns:primitives='using:Microsoft.UI.Xaml.Controls.Primitives' ContentOrientation='None' ZoomMode='Enabled'><primitives:ScrollPresenter/></ScrollView>",
+    );
+    assert!(!result.has_errors(), "{:?}", result.diagnostics);
+    let document = Document::parse(&result.xaml).unwrap();
+    let view = document.descendants().find(|node| node.tag_name().name() == "ScrollView").unwrap();
+    assert_eq!(view.tag_name().namespace(), Some(CONTROLS_NAMESPACE));
+    let presenter = document.descendants().find(|node| node.tag_name().name() == "ScrollPresenter").unwrap();
+    assert_eq!(presenter.tag_name().namespace(), Some("using:FerroUI.Controls.Primitives"));
+    assert_eq!(migrate_winui_xaml(&result.xaml, &WinUIXamlOptions::default()).unwrap().xaml, result.xaml);
+}
+
+#[test]
+fn annotated_scroll_bar_migrates_to_the_native_control() {
+    let result = migrate("<AnnotatedScrollBar SmallChange='20'/>");
+    assert!(!result.has_errors(), "{:?}", result.diagnostics);
+    let document = Document::parse(&result.xaml).unwrap();
+    let bar = document.descendants().find(|node| node.tag_name().name() == "AnnotatedScrollBar").unwrap();
+    assert_eq!(bar.tag_name().namespace(), Some(CONTROLS_NAMESPACE));
+    assert_eq!(bar.attribute("SmallChange"), Some("20"));
+}
+
+#[test]
+fn semantic_zoom_and_its_views_stay_in_the_default_namespace() {
+    let result = migrate(
+        "<SemanticZoom IsZoomedInViewActive='False' CanChangeViews='True'>\
+         <SemanticZoom.ZoomedInView><GridView/></SemanticZoom.ZoomedInView>\
+         <SemanticZoom.ZoomedOutView><ListView/></SemanticZoom.ZoomedOutView></SemanticZoom>",
+    );
+    assert!(!result.has_errors(), "{:?}", result.diagnostics);
+    let document = Document::parse(&result.xaml).unwrap();
+    let zoom = document.descendants().find(|node| node.tag_name().name() == "SemanticZoom").unwrap();
+    assert_eq!(zoom.tag_name().namespace(), Some(FERRO_XML_NAMESPACE));
+    assert_eq!(zoom.attribute("IsZoomedInViewActive"), Some("False"));
+    assert!(document.descendants().any(|node| node.tag_name().name() == "SemanticZoom.ZoomedOutView"));
 }

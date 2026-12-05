@@ -6,7 +6,7 @@ use crate::rendering::composition::{
     holder_passes, CompositionDrawItem, CompositionHitTarget, CompositionTarget, CompositionVisual,
     CompositionVisualCollection, HitFilters,
 };
-use std::collections::{HashMap, HashSet};
+use rustc_hash::{FxHashMap, FxHashSet};
 use std::rc::Rc;
 
 const NULL: i32 = -1;
@@ -105,9 +105,9 @@ fn contains_rect(outer: &LtrbRect, rect: LtrbRect) -> bool {
 /// either made without a readback or read at that revision or after it.
 pub struct CompositionHitTestAabbTree {
     children: Rc<CompositionVisualCollection>,
-    entries: HashMap<usize, Entry>,
+    entries: FxHashMap<usize, Entry>,
     /// The entries made without a readback ([`Entry::is_settled`]).
-    unsettled: HashSet<usize>,
+    unsettled: FxHashSet<usize>,
     /// The read revision the index last heard the written children of.
     heard: u64,
     /// The children to read, kept between calls for its storage.
@@ -130,8 +130,8 @@ impl CompositionHitTestAabbTree {
     pub fn new(children: Rc<CompositionVisualCollection>) -> Self {
         let mut tree = Self {
             children: children.clone(),
-            entries: HashMap::new(),
-            unsettled: HashSet::new(),
+            entries: FxHashMap::default(),
+            unsettled: FxHashSet::default(),
             heard: 0,
             to_read: Vec::new(),
             buckets: Vec::new(),
