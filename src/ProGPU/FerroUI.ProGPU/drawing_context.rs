@@ -460,7 +460,7 @@ pub struct ProGpuDrawingContext {
     deferred_fg_brushes: Vec<u32>,
     /// Deferred foreground glyph commands emitted after all pending/deferred analytics.
     deferred_fg_glyphs: Vec<DeferredGlyphs>,
-    deferred_glyph_buf: Vec<progpu_native_positioned_glyph>,
+    deferred_glyph_buf: Vec<progpu_native_compact_glyph>,
     /// 2-box conservative bounds of all pending/deferred foreground draws (analytic + glyph).
     fg_bounds: RowBounds,
     /// 2-box conservative bounds of all deferred glyph draws.
@@ -528,6 +528,7 @@ struct DeferredGlyphs {
     resource: u32,
     state: u32,
     style: u32,
+    atlas_to_logical_scale: f32,
     bounds: Rect,
 }
 
@@ -542,10 +543,11 @@ struct PendingAnalytic {
 
 #[derive(Default)]
 struct PendingGlyphs {
-    glyphs: Vec<progpu_native_positioned_glyph>,
+    glyphs: Vec<progpu_native_compact_glyph>,
     resource: u32,
     state: u32,
     style: u32,
+    atlas_to_logical_scale: f32,
     bounds: Rect,
     /// Conservative 2-box bounding volume (`prev_rows ∪ curr_row`) containing every glyph run in
     /// `glyphs`. Allows O(1) painter's-order disjointness checks against incoming analytic shapes
@@ -952,8 +954,16 @@ impl ProGpuDrawingContext {
         let resource = self.pending_glyphs.resource;
         let state = self.pending_glyphs.state;
         let style = self.pending_glyphs.style;
+        let scale = self.pending_glyphs.atlas_to_logical_scale;
         let bounds = self.pending_glyphs.bounds;
-        let result = scene.draw_glyph_run(resource, &self.pending_glyphs.glyphs, image_rect(bounds), state, style);
+        let result = scene.draw_compact_glyph_run(
+            resource,
+            &self.pending_glyphs.glyphs,
+            scale,
+            image_rect(bounds),
+            state,
+            style,
+        );
         self.pending_glyphs.glyphs.clear();
         self.pending_glyphs.clear_bounds();
         self.record(result);
@@ -1008,7 +1018,14 @@ impl ProGpuDrawingContext {
                 let s = cmd.start as usize;
                 let e = s + cmd.len as usize;
                 if let Some(scene) = self.scene.as_mut() {
-                    let result = scene.draw_glyph_run(cmd.resource, &glyphs[s..e], image_rect(cmd.bounds), cmd.state, cmd.style);
+                    let result = scene.draw_compact_glyph_run(
+                        cmd.resource,
+                        &glyphs[s..e],
+                        cmd.atlas_to_logical_scale,
+                        image_rect(cmd.bounds),
+                        cmd.state,
+                        cmd.style,
+                    );
                     self.record(result);
                 }
             }
@@ -1571,6 +1588,7 @@ impl ProGpuDrawingContext {
                 && (self.pending_glyphs.resource != resource
                     || self.pending_glyphs.state != state
                     || self.pending_glyphs.style != style
+                    || self.pending_glyphs.atlas_to_logical_scale.to_bits() != atlas_to_logical_scale.to_bits()
                     || self.pending_glyphs.glyphs.len() + raster.glyphs.len() > MAX_GLYPH_BATCH)
             {
                 if !self.pending_bg.primitives.is_empty() && self.deferred_fg_glyphs.len() < MAX_DEFERRED_GLYPHS {
@@ -1583,6 +1601,7 @@ impl ProGpuDrawingContext {
                         resource: self.pending_glyphs.resource,
                         state: self.pending_glyphs.state,
                         style: self.pending_glyphs.style,
+                        atlas_to_logical_scale: self.pending_glyphs.atlas_to_logical_scale,
                         bounds: self.pending_glyphs.bounds,
                     });
                     self.deferred_glyph_bounds.add(self.pending_glyphs.bounds);
@@ -1597,20 +1616,14 @@ impl ProGpuDrawingContext {
                 self.pending_glyphs.resource = resource;
                 self.pending_glyphs.state = state;
                 self.pending_glyphs.style = style;
+                self.pending_glyphs.atlas_to_logical_scale = atlas_to_logical_scale;
             }
             self.pending_glyphs.add_bounds(tight_bounds);
             self.fg_bounds.add(tight_bounds);
-            self.pending_glyphs.glyphs.extend(raster.glyphs.iter().map(|glyph| progpu_native_positioned_glyph {
+            self.pending_glyphs.glyphs.extend(raster.glyphs.iter().map(|glyph| progpu_native_compact_glyph {
                 outline_index: remap[glyph.outline as usize],
-                reserved: 0,
-                position: progpu_native_point { x: (base.x + f64::from(glyph.x)) as f32, y: (base.y + f64::from(glyph.y)) as f32 },
-                basis_x: progpu_native_point { x: 1.0, y: 0.0 },
-                basis_y: progpu_native_point { x: 0.0, y: 1.0 },
-                color,
-                atlas_to_logical_scale,
-                bold_offset: 0.0,
-                italic_skew: 0.0,
-                reserved2: 0.0,
+                x: (base.x + f64::from(glyph.x)) as f32,
+                y: (base.y + f64::from(glyph.y)) as f32,
             }));
         });
         self.glyph_remap = remap;
