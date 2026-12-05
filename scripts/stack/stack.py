@@ -155,6 +155,11 @@ def checks(pr, since):
             name, started = item.get("name"), item.get("startedAt")
             done = item.get("status") == "COMPLETED"
             conclusion = item.get("conclusion") or ""
+        # A matrix job cancelled before its matrix was expanded keeps the unexpanded name
+        # (`${{ matrix.os }}`); its expanded jobs are checks of their own, and no newer run ever
+        # has that name.
+        if "${{" in (name or "") and conclusion in SUPERSEDED:
+            continue
         started = parse_time(started)
         previous = latest.get(name)
         # A run that has not started yet is newer than one that has ended.
