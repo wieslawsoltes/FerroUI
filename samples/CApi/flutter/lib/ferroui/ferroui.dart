@@ -442,8 +442,8 @@ extension type HostView(int handle) implements FerroObject {
 
 const int _abiVersion = 1;
 const int _bufferTooSmall = -14;
-const int _apiFingerprint = 3556858660392365522;
-const int _selectionFingerprint = -1196606638745819484;
+const int _apiFingerprint = -5283793917429444018;
+const int _selectionFingerprint = 3014893087127573930;
 
 void _registerTypes() {
   for (final entry in const ['ferro_type_button', 'ferro_type_stack_panel', 'ferro_type_text_block']) {
@@ -553,15 +553,15 @@ extension type Animatable._(int handle) implements FerroObject {
   factory Animatable() => Animatable._(_create(typeId));
   Animatable.of(FerroObject object) : this._(object.handle);
   /// Transitions. Defines the `Transitions` property.
-  String get transitions => _getString(handle, 1003);
-  set transitions(String value) => _setString(handle, 1003, value);
+  String get transitions => _getString(handle, 1004);
+  set transitions(String value) => _setString(handle, 1004, value);
 }
 
 /// Extends an [`Animatable`] with the following features: - An inherited `DataContext`. -
 /// Implements the logical tree. - A collection of class strings for custom styling. -
 /// Implements styling: tracks the frames applied by styles and themes.
 extension type StyledElement._(int handle) implements Animatable {
-  static const int typeId = 409;
+  static const int typeId = 413;
   factory StyledElement() => StyledElement._(_create(typeId));
   StyledElement.of(FerroObject object) : this._(object.handle);
   /// ActualThemeVariant. Defines the ActualThemeVariant property: the theme variant in effect
@@ -595,7 +595,7 @@ extension type StyledElement._(int handle) implements Animatable {
 /// information needed for a renderer to render the control. To traverse the visual tree, use
 /// the methods in the `visual_tree` module.
 extension type Visual._(int handle) implements StyledElement {
-  static const int typeId = 511;
+  static const int typeId = 515;
   factory Visual() => Visual._(_create(typeId));
   Visual.of(FerroObject object) : this._(object.handle);
   /// Bounds. Defines the `Bounds` property.
@@ -630,18 +630,18 @@ extension type Visual._(int handle) implements StyledElement {
   String get renderTransformOrigin => _getString(handle, 750);
   set renderTransformOrigin(String value) => _setString(handle, 750, value);
   /// Visual.FlowDirection (attached). Defines the `FlowDirection` attached property.
-  static FlowDirection getFlowDirection(FerroObject target) => FlowDirection(_getI64(target.handle, 1083));
-  static void setFlowDirection(FerroObject target, FlowDirection value) => _setI64(target.handle, 1083, value.value);
+  static FlowDirection getFlowDirection(FerroObject target) => FlowDirection(_getI64(target.handle, 1084));
+  static void setFlowDirection(FerroObject target, FlowDirection value) => _setI64(target.handle, 1084, value.value);
   /// VisualParent. Defines the `VisualParent` property.
-  FerroObject get visualParent => FerroObject(_getObject(handle, 1084));
+  FerroObject get visualParent => FerroObject(_getObject(handle, 1085));
   /// ZIndex. Defines the `ZIndex` property.
-  int get zIndex => _getI64(handle, 1113);
-  set zIndex(int value) => _setI64(handle, 1113, value);
+  int get zIndex => _getI64(handle, 1114);
+  set zIndex(int value) => _setI64(handle, 1114, value);
 }
 
 /// Implements layout-related functionality for a control.
 extension type Layoutable._(int handle) implements Visual {
-  static const int typeId = 195;
+  static const int typeId = 199;
   factory Layoutable() => Layoutable._(_create(typeId));
   Layoutable.of(FerroObject object) : this._(object.handle);
   /// DesiredSize. Defines the `DesiredSize` property.
@@ -668,24 +668,24 @@ extension type Layoutable._(int handle) implements Visual {
   double get minWidth => _getF64(handle, 589);
   set minWidth(double value) => _setF64(handle, 589, value);
   /// UseLayoutRounding. Defines the `UseLayoutRounding` property.
-  bool get useLayoutRounding => _getBool(handle, 1058);
-  set useLayoutRounding(bool value) => _setBool(handle, 1058, value);
+  bool get useLayoutRounding => _getBool(handle, 1059);
+  set useLayoutRounding(bool value) => _setBool(handle, 1059, value);
   /// UseWinUiMeasureRounding. Defines the inherited `UseWinUiMeasureRounding` property. When
   /// layout rounding is enabled, this uses WinUI's physical-pixel rounding for layout sizes,
   /// offsets and border insets.
-  bool get useWinUiMeasureRounding => _getBool(handle, 1062);
-  set useWinUiMeasureRounding(bool value) => _setBool(handle, 1062, value);
+  bool get useWinUiMeasureRounding => _getBool(handle, 1063);
+  set useWinUiMeasureRounding(bool value) => _setBool(handle, 1063, value);
   /// VerticalAlignment. Defines the `VerticalAlignment` property.
-  VerticalAlignment get verticalAlignment => VerticalAlignment(_getI64(handle, 1067));
-  set verticalAlignment(VerticalAlignment value) => _setI64(handle, 1067, value.value);
+  VerticalAlignment get verticalAlignment => VerticalAlignment(_getI64(handle, 1068));
+  set verticalAlignment(VerticalAlignment value) => _setI64(handle, 1068, value.value);
   /// Width. Defines the `Width` property.
-  double get width => _getF64(handle, 1090);
-  set width(double value) => _setF64(handle, 1090, value);
+  double get width => _getF64(handle, 1091);
+  set width(double value) => _setF64(handle, 1091, value);
 }
 
 /// Base class for objects that raise routed events.
 extension type Interactive._(int handle) implements Layoutable {
-  static const int typeId = 174;
+  static const int typeId = 178;
   factory Interactive() => Interactive._(_create(typeId));
   Interactive.of(FerroObject object) : this._(object.handle);
 }
@@ -694,7 +694,7 @@ extension type Interactive._(int handle) implements Layoutable {
 /// `:focus`, `:focus-visible`, `:focus-within` and `:pointerover` reflect the input state of
 /// the element.
 extension type InputElement._(int handle) implements Interactive {
-  static const int typeId = 170;
+  static const int typeId = 174;
   factory InputElement() => InputElement._(_create(typeId));
   InputElement.of(FerroObject object) : this._(object.handle);
   /// AllowFocusOnInteraction. Whether pointer-origin focus changes may focus this element.
@@ -844,7 +844,7 @@ extension type InputElement._(int handle) implements Interactive {
 /// Base class for controls. The control class extends [`InputElement`] and adds the following
 /// features: - A `Tag` property to allow user-defined data to be attached to the control.
 extension type Control._(int handle) implements InputElement {
-  static const int typeId = 75;
+  static const int typeId = 79;
   factory Control() => Control._(_create(typeId));
   Control.of(FerroObject object) : this._(object.handle);
   /// ContextFlyout. Defines the `ContextFlyout` property.
@@ -875,7 +875,7 @@ extension type Control._(int handle) implements InputElement {
 
 /// A lookless control whose visual appearance is defined by its `Template`.
 extension type TemplatedControl._(int handle) implements Control {
-  static const int typeId = 439;
+  static const int typeId = 443;
   factory TemplatedControl() => TemplatedControl._(_create(typeId));
   TemplatedControl.of(FerroObject object) : this._(object.handle);
   /// Background. Defines the `Background` property.
@@ -932,7 +932,7 @@ extension type TemplatedControl._(int handle) implements Control {
 
 /// Displays content according to an [`IDataTemplate`].
 extension type ContentControl._(int handle) implements TemplatedControl {
-  static const int typeId = 68;
+  static const int typeId = 72;
   factory ContentControl() => ContentControl._(_create(typeId));
   ContentControl.of(FerroObject object) : this._(object.handle);
   /// Content. Defines the `Content` property.
@@ -944,13 +944,13 @@ extension type ContentControl._(int handle) implements TemplatedControl {
   HorizontalAlignment get horizontalContentAlignment => HorizontalAlignment(_getI64(handle, 363));
   set horizontalContentAlignment(HorizontalAlignment value) => _setI64(handle, 363, value.value);
   /// VerticalContentAlignment. Defines the `VerticalContentAlignment` property.
-  VerticalAlignment get verticalContentAlignment => VerticalAlignment(_getI64(handle, 1069));
-  set verticalContentAlignment(VerticalAlignment value) => _setI64(handle, 1069, value.value);
+  VerticalAlignment get verticalContentAlignment => VerticalAlignment(_getI64(handle, 1070));
+  set verticalContentAlignment(VerticalAlignment value) => _setI64(handle, 1070, value.value);
 }
 
 /// A standard button control.
 extension type Button._(int handle) implements ContentControl {
-  static const int typeId = 29;
+  static const int typeId = 33;
   factory Button() => Button._(_create(typeId));
   Button.of(FerroObject object) : this._(object.handle);
   /// ClickMode. Defines the `ClickMode` property.
@@ -983,7 +983,7 @@ extension type Button._(int handle) implements ContentControl {
 /// Base class for controls that can contain multiple children. Controls can be added to a panel
 /// by adding them to its `children` collection. All children are layed out to fill the panel.
 extension type Panel._(int handle) implements Control {
-  static const int typeId = 269;
+  static const int typeId = 273;
   factory Panel() => Panel._(_create(typeId));
   Panel.of(FerroObject object) : this._(object.handle);
   /// Background. Defines the `Background` property.
@@ -993,7 +993,7 @@ extension type Panel._(int handle) implements Control {
 
 /// A panel which lays out its children horizontally or vertically.
 extension type StackPanel._(int handle) implements Panel {
-  static const int typeId = 401;
+  static const int typeId = 405;
   factory StackPanel() => StackPanel._(_create(typeId));
   StackPanel.of(FerroObject object) : this._(object.handle);
   /// AreHorizontalSnapPointsRegular. Defines the `AreHorizontalSnapPointsRegular` property.
@@ -1020,7 +1020,7 @@ extension type StackPanel._(int handle) implements Panel {
 
 /// A control that displays a block of text.
 extension type TextBlock._(int handle) implements Control {
-  static const int typeId = 450;
+  static const int typeId = 454;
   factory TextBlock() => TextBlock._(_create(typeId));
   TextBlock.of(FerroObject object) : this._(object.handle);
   /// Background. Defines the `Background` property.
