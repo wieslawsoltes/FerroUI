@@ -21,8 +21,8 @@
   "test_declarations": 1066,
   "test_status": {
     "partial": 112,
-    "pending": 722,
-    "ported": 232
+    "pending": 702,
+    "ported": 252
   },
   "test_declarations_by_suite": {
     "ConsoleTests": 33,

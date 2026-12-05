@@ -536,8 +536,8 @@ ports a control updates its state by porting it, not by editing the table.
 | `ItemsControl.xaml` | `{ItemsControl}` | No WinUI style in the merged theme (ItemsControl has a built-in template): an ItemsPresenter of the ItemsPanel. | B1 | ported |
 | `Label.xaml` | `{Label}` | No WinUI control: the implicit style of ContentControl ({ContentControl}, generic.xaml), which Controls/Label.xaml ports. | B1 | ported |
 | `ListBox.xaml` | `{ListBox}` | ListBox: DefaultListBoxStyle (ListBox_themeresources.xaml). | B3 | ported |
-| `GridView.xaml` | `{GridView}`, `{GridViewItem}`, `DefaultGridViewItemStyle` | GridView: {GridView} (generic.xaml), {GridViewItem} and DefaultGridViewItemStyle (GridViewItem_themeresources.xaml; the chrome of ListViewItemPresenter drawn with elements). A WinUI control in ferroui-controls (docs/porting/winui-calculator-gaps.md, LV-2); the Fluent theme has no document for it. | B3 | ported |
-| `ListView.xaml` | `{ListView}`, `{ListViewItem}` | ListView: {ListView} (generic.xaml) and {ListViewItem} (ListViewItem_themeresources.xaml, based on DefaultListViewItemStyle of ListBoxItem.xaml). A WinUI control in ferroui-controls (docs/porting/winui-calculator-gaps.md, LV-1); the Fluent theme has no document for it. | B3 | ported |
+| `GridView.xaml` | `{GridView}`, `{GridViewItem}`, `DefaultGridViewItemStyle`, `{GridViewHeaderItem}` | GridView: {GridView} (generic.xaml), {GridViewItem} and DefaultGridViewItemStyle (GridViewItem_themeresources.xaml; the chrome of ListViewItemPresenter drawn with elements). A WinUI control in ferroui-controls (docs/porting/winui-calculator-gaps.md, LV-2); the Fluent theme has no document for it. | B3 | ported |
+| `ListView.xaml` | `{ListView}`, `{ListViewItem}`, `{ListViewHeaderItem}` | ListView: {ListView} (generic.xaml) and {ListViewItem} (ListViewItem_themeresources.xaml, based on DefaultListViewItemStyle of ListBoxItem.xaml). A WinUI control in ferroui-controls (docs/porting/winui-calculator-gaps.md, LV-1); the Fluent theme has no document for it. | B3 | ported |
 | `ListBoxItem.xaml` | `{ListBoxItem}` | ListBoxItem: DefaultListBoxItemStyle (ListBox_themeresources.xaml). | B3 | ported |
 | `ManagedFileChooser.xaml` | `{ManagedFileChooser}`, `{ManagedFileChooserOverwritePrompt}` | No WinUI control: built from the ListViewItem (ListViewItem_themeresources.xaml), TextBox, Button and ContentDialog (DefaultContentDialogStyle) styles. | B6 | ported |
 | `Menu.xaml` | `{Menu}` | MenuBar: DefaultMenuBarStyle (MenuBar.xaml); MenuBarItem (MenuBarItem.xaml). | B3 | ported |
@@ -551,6 +551,9 @@ ports a control updates its state by porting it, not by editing the table.
 | `InfoBar.xaml` | `{InfoBar}` | InfoBar: {InfoBar} (InfoBar.xaml, InfoBar_themeresources.xaml), with InfoBarCloseButtonStyle of NotificationCard.xaml. A WinUI control in ferroui-controls (docs/porting/winui-controls.md); the Fluent theme has no document for it. | B6 | ported |
 | `InfoBadge.xaml` | `{InfoBadge}` | InfoBadge: {InfoBadge} (InfoBadge.xaml), DefaultInfoBadgeStyle and the Attention, Informational, Success, Caution and Critical styles (InfoBadge_themeresources.xaml). A WinUI control in ferroui-controls (docs/porting/winui-controls.md); the Fluent theme has no document for it. | B1 | ported |
 | `SwipeControl.xaml` | `{SwipeControl}`, `SwipeItemStyle` | SwipeControl: {SwipeControl} (SwipeControl.xaml, DefaultSwipeControlStyle) and SwipeItemStyle (SwipeControl_themeresources.xaml). A WinUI control in ferroui-controls (docs/porting/winui-calculator-gaps.md, SW-1); the Fluent theme has no document for it. | B6 | ported |
+| `ScrollView.xaml` | `{ScrollView}` | ScrollView: {ScrollView} (ScrollView.xaml, DefaultScrollViewStyle; ScrollView_themeresources.xaml). A WinUI control in ferroui-controls (docs/porting/winui-controls.md, section 10.12); the Fluent theme has no document for it. | B6 | ported |
+| `AnnotatedScrollBar.xaml` | `{AnnotatedScrollBar}` | AnnotatedScrollBar: {AnnotatedScrollBar} (AnnotatedScrollBar.xaml; AnnotatedScrollBar_themeresources.xaml with ScrollButtonStyle). A WinUI control in ferroui-controls (docs/porting/winui-controls.md, section 10.13); the Fluent theme has no document for it. | B6 | ported |
+| `BreadcrumbBar.xaml` | `{BreadcrumbBar}`, `{BreadcrumbBarItem}` | BreadcrumbBar: {BreadcrumbBar} and {BreadcrumbBarItem} (BreadcrumbBar.xaml, DefaultBreadcrumbBarItemStyle; BreadcrumbBar_themeresources.xaml). A WinUI control in ferroui-controls (docs/porting/winui-controls.md, section 10.11); the Fluent theme has no document for it. | B6 | ported |
 | `NumericUpDown.xaml` | `{NumericUpDown}` | NumberBox: {NumberBox}, NumberBoxTextBoxStyle, NumberBoxSpinButtonStyle (NumberBox.xaml, NumberBox_themeresources.xaml). | B2 | ported |
 | `OverlayPopupHost.xaml` | `{OverlayPopupHost}` | No WinUI style: the text of the window (TextFillColorPrimaryBrush, ContentControlThemeFontFamily, ControlContentThemeFontSize). | F | ported |
 | `PathIcon.xaml` | `{PathIcon}` | No WinUI style (IconElement has no template): the Path that WinUI's PathIcon builds in code (CPathIcon::ApplyTemplate, icon.cpp), unscaled and filled with the Foreground. | B1 | ported |
@@ -575,12 +578,14 @@ ports a control updates its state by porting it, not by editing the table.
 | `ScrollBar.xaml` | `{ScrollBar}` | ScrollBar: DefaultScrollBarStyle (ScrollBar_themeresources.xaml); {Thumb} (generic.xaml). | F | ported |
 | `ScrollViewer.xaml` | `{ScrollViewer}` | ScrollViewer: DefaultScrollViewerStyle (ScrollViewer_themeresources.xaml). | F | ported |
 | `SelectableTextBlock.xaml` | `{SelectableTextBlock}` | No WinUI control (TextBlock.IsTextSelectionEnabled): the selection colours of the text selection manager of WinUI (SystemControlHighlightAccentBrush, SystemColorHighlightTextColor). | B1 | ported |
+| `SemanticZoom.xaml` | `{SemanticZoom}` | SemanticZoom: {SemanticZoom} (generic.xaml; the ScrollViewer of DirectManipulation left out). A WinUI control in ferroui-controls (docs/porting/winui-controls.md, section 10.20); the Fluent theme has no document for it. | B6 | ported |
 | `Separator.xaml` | `{Separator}` | MenuFlyoutSeparator: {MenuFlyoutSeparator} (MenuFlyout_themeresources.xaml); AppBarSeparator for a separator in a command bar. | B1 | ported |
 | `Slider.xaml` | `{Slider}` | Slider: DefaultSliderStyle (Slider_themeresources.xaml). | B2 | ported |
 | `SplitButton.xaml` | `{SplitButton}` | SplitButton: SplitButtonStyle (SplitButton.xaml), SplitButtonCommandBarStyle (SplitButton_themeresources.xaml); ToggleSplitButton. | B2 | ported |
 | `SplitView.xaml` | `{SplitView}` | SplitView: DefaultSplitViewStyle (SplitView_themeresources.xaml). | B5 | ported |
 | `TabControl.xaml` | `{TabControl}` | TabView: DefaultTabViewStyle (TabView.xaml, TabView_themeresources.xaml). | B5 | ported |
 | `TabItem.xaml` | `{TabItem}` | TabViewItem: {TabViewItem} (TabView.xaml). | B5 | ported |
+| `TabView.xaml` | `{TabView}`, `{TabViewListView}`, `{TabViewItem}`, `TabViewScrollViewerStyle` | TabView: {TabView} (DefaultTabViewStyle), {TabViewListView} and {TabViewItem} of TabView.xaml, TabScrollViewerStyle as TabViewScrollViewerStyle (TabView_themeresources.xaml). A WinUI control in ferroui-controls (src/FerroUI.Controls/tab_view); the button styles are the ones of TabControl.xaml. | B5 | ported |
 | `TabStrip.xaml` | `{TabStrip}` | SelectorBar: DefaultSelectorBarStyle (SelectorBar.xaml, SelectorBar_themeresources.xaml). | B5 | ported |
 | `TabStripItem.xaml` | `{TabStripItem}` | SelectorBarItem: DefaultSelectorBarItemStyle, SelectorBarItemPill (SelectorBar.xaml, SelectorBar_themeresources.xaml). | B5 | ported |
 | `TabbedPage.xaml` | `{TabbedPage}` | No WinUI control: the top pane of NavigationView (TopNavArea of NavigationView.xaml, MUX_NavigationViewItemPresenterStyleWhenOnTopPane of NavigationView_themeresources.xaml; NavigationView itself is NavigationView.xaml) and the page background. | B5 | ported |
@@ -609,10 +614,13 @@ Every target type of a style of the merged WinUI theme, the FerroUI control its 
 
 | WinUI target type | FerroUI control | Batch | Note |
 |---|---|---|---|
+| `AnnotatedScrollBar` | `AnnotatedScrollBar` | B6 |  |
 | `AppBarButton` | `CommandBarButton` | B5 |  |
 | `AppBarSeparator` | `CommandBarSeparator` | B5 |  |
 | `AppBarToggleButton` | `CommandBarToggleButton` | B5 |  |
 | `AutoSuggestBox` | `AutoSuggestBox` | B3 | WinUI's AutoSuggestBox in ferroui-controls; AutoCompleteBox is drawn with the keyed DefaultAutoSuggestBoxStyle |
+| `BreadcrumbBar` | `BreadcrumbBar` | B6 |  |
+| `BreadcrumbBarItem` | `BreadcrumbBarItem` | B6 |  |
 | `Button` | `Button` | F |  |
 | `ButtonBase` | `Button` | B4 | keyed styles of the date and time picker flyouts and TextBlockButtonStyle |
 | `CalendarDatePicker` | `CalendarDatePicker` | B4 |  |
@@ -677,9 +685,11 @@ Every target type of a style of the merged WinUI theme, the FerroUI control its 
 | `RefreshVisualizer` | `RefreshVisualizer` | B2 |  |
 | `RepeatButton` | `RepeatButton` | F |  |
 | `ScrollBar` | `ScrollBar` | F |  |
+| `ScrollView` | `ScrollView` | B6 |  |
 | `ScrollViewer` | `ScrollViewer` | F |  |
 | `SelectorBar` | `TabStrip` | B5 |  |
 | `SelectorBarItem` | `TabStripItem` | B5 |  |
+| `SemanticZoom` | `SemanticZoom` | B6 |  |
 | `Shape` | no FerroUI control | B3 | ColorPickerBorderStyle (waived with ColorPicker) |
 | `Slider` | `Slider` | B2 |  |
 | `SplitButton` | `SplitButton` | B2 |  |
@@ -703,7 +713,7 @@ Every target type of a style of the merged WinUI theme, the FerroUI control its 
 | `TreeView` | `TreeView` | B3 |  |
 | `TreeViewItem` | `TreeViewItem` | B3 |  |
 
-Target types without a FerroUI control (all their styles waived): `AnnotatedScrollBar`, `AppBar`, `AppBarElementContainer`, `BreadcrumbBar`, `BreadcrumbBarItem`, `ColorPicker`, `ColorPickerSlider`, `ColorSpectrum`, `CommandBarFlyoutCommandBar`, `GridViewHeaderItem`, `GroupItem`, `Hub`, `HubSection`, `InkToolbar`, `InkToolbarBallpointPenButton`, `InkToolbarCustomPenButton`, `InkToolbarCustomToggleButton`, `InkToolbarCustomToolButton`, `InkToolbarEraserButton`, `InkToolbarFlyoutItem`, `InkToolbarHighlighterButton`, `InkToolbarPenConfigurationControl`, `InkToolbarPencilButton`, `InkToolbarRulerButton`, `InkToolbarStencilButton`, `ItemContainer`, `ItemsView`, `ListPickerFlyoutPresenter`, `ListViewHeaderItem`, `MapControl`, `PickerFlyoutPresenter`, `RichEditBox`, `RichTextBlock`, `ScrollView`, `SemanticZoom`, `TeachingTip`, `TwoPaneView`.
+Target types without a FerroUI control (all their styles waived): `AppBar`, `AppBarElementContainer`, `ColorPicker`, `ColorPickerSlider`, `ColorSpectrum`, `CommandBarFlyoutCommandBar`, `GridViewHeaderItem`, `GroupItem`, `Hub`, `HubSection`, `InkToolbar`, `InkToolbarBallpointPenButton`, `InkToolbarCustomPenButton`, `InkToolbarCustomToggleButton`, `InkToolbarCustomToolButton`, `InkToolbarEraserButton`, `InkToolbarFlyoutItem`, `InkToolbarHighlighterButton`, `InkToolbarPenConfigurationControl`, `InkToolbarPencilButton`, `InkToolbarRulerButton`, `InkToolbarStencilButton`, `ItemContainer`, `ItemsView`, `ListPickerFlyoutPresenter`, `ListViewHeaderItem`, `MapControl`, `PickerFlyoutPresenter`, `RichEditBox`, `RichTextBlock`, `TeachingTip`, `TwoPaneView`.
 
 <!-- mapping:end -->
 

@@ -28,25 +28,31 @@ mod feedback_samples;
 mod tab_view_samples;
 mod frame_sample;
 pub mod gallery;
+mod iconography_samples;
+mod icons_data;
 mod ink_samples;
 mod input_samples;
 mod items_view_samples;
 mod layout_samples;
 mod list_samples;
+mod semantic_zoom_samples;
 mod materials_samples;
 mod menu_samples;
 mod media_samples;
 pub mod playback_samples;
-#[cfg(feature = "desktop")]
+#[cfg(feature = "desktop-platform")]
 #[path = "../media_desktop.rs"]
 mod desktop_media;
 pub mod navigation;
 mod color_samples;
 mod color_sections;
+mod motion_samples;
 mod navigation_view_samples;
 mod platform_samples;
 mod repeater_samples;
 mod scroll_samples;
+mod annotated_scroll_bar_samples;
+mod scroll_view_samples;
 mod shape_samples;
 mod sizing_sample;
 mod split_view_samples;
@@ -59,13 +65,13 @@ mod text_samples;
 mod tree_samples;
 mod window_samples;
 
-#[cfg(any(feature = "desktop", feature = "capture"))]
+#[cfg(any(feature = "desktop-platform", feature = "capture"))]
 mod app;
 
 pub use catalog::{CatalogEntry, DocumentationLink, SampleDefinition, CATALOG, SOURCE_COMMIT};
 pub use gallery::GalleryView;
 
-#[cfg(any(feature = "desktop", feature = "capture"))]
+#[cfg(any(feature = "desktop-platform", feature = "capture"))]
 pub use app::App;
 
 #[cfg(test)]
@@ -86,6 +92,8 @@ mod color_samples_tests;
 #[cfg(test)]
 mod tab_view_samples_tests;
 
+#[cfg(test)]
+mod motion_samples_tests;
 #[cfg(test)]
 mod navigation_view_samples_tests;
 
@@ -153,6 +161,12 @@ mod date_samples_tests;
 mod list_samples_tests;
 
 #[cfg(test)]
+mod semantic_zoom_samples_tests;
+
+#[cfg(test)]
+mod iconography_samples_tests;
+
+#[cfg(test)]
 mod tree_samples_tests;
 
 #[cfg(test)]
@@ -163,6 +177,10 @@ mod shape_samples_tests;
 
 #[cfg(test)]
 mod scroll_samples_tests;
+#[cfg(test)]
+mod annotated_scroll_bar_samples_tests;
+#[cfg(test)]
+mod scroll_view_samples_tests;
 
 #[cfg(test)]
 mod brush_samples_tests;

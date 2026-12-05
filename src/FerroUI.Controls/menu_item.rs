@@ -48,6 +48,14 @@ use std::rc::Rc;
 #[repr(C)]
 pub struct MenuItem {
     base: HeaderedSelectingItemsControl,
+    // Not upstream (docs/porting/desktop-performance.md, section 9.107): in a box of its own, so
+    // that the class fits a block of 1,024 bytes.
+    state: Box<MenuItemState>,
+}
+
+/// What a menu item keeps beside what its base classes keep: its command, its popup, its hot key
+/// and the shared size scope of its parent (`MenuItem::state`).
+struct MenuItemState {
     can_execute_change_subscription: RefCell<Option<Subscription>>,
     is_subscribed_to_command: Cell<bool>,
     command_can_execute: Cell<bool>,
@@ -104,7 +112,7 @@ impl FerroObjectImpl for MenuItem {
         // back to the logical tree, causing the shared size scope in the
         // parent MenuItem to be used, breaking menu layout.
         let parent_shared_size_scope: Rc<LightweightSubject<Option<Rc<SharedSizeScope>>>> =
-            Rc::new(this.parent_shared_size_scope.clone());
+            Rc::new(this.state.parent_shared_size_scope.clone());
 
         this.bind(
             DefinitionBase::private_shared_size_scope_property(),
@@ -163,9 +171,9 @@ impl FerroObjectImpl for MenuItem {
         Self::parent_update_data_validation(this, property, state, error);
 
         if property == Self::command_property().as_property() {
-            this.command_binding_error.set(state == BindingValueType::BINDING_ERROR);
-            if this.command_binding_error.get() && this.command_can_execute.get() {
-                this.command_can_execute.set(false);
+            this.state.command_binding_error.set(state == BindingValueType::BINDING_ERROR);
+            if this.state.command_binding_error.get() && this.state.command_can_execute.get() {
+                this.state.command_can_execute.set(false);
                 this.update_is_effectively_enabled();
             }
         }
@@ -176,7 +184,7 @@ impl StyledElementImpl for MenuItem {
     fn on_attached_to_logical_tree(this: &Self, e: &LogicalTreeAttachmentEventArgs) {
         // Control attached again, set Hotkey to create a hotkey manager for
         // this control
-        if let Some(hotkey) = this.hotkey.get() {
+        if let Some(hotkey) = this.state.hotkey.get() {
             this.set_current_value(Self::hot_key_property(), Some(hotkey));
         }
 
@@ -187,7 +195,7 @@ impl StyledElementImpl for MenuItem {
             this.subscribe_can_execute_changed(command);
         }
 
-        this.is_subscribed_to_command.set(true);
+        this.state.is_subscribed_to_command.set(true);
 
         this.try_update_can_execute_with(command.as_ref(), parameter.as_ref());
 
@@ -206,14 +214,14 @@ impl StyledElementImpl for MenuItem {
             }
             current = logical.parent();
         }
-        this.is_embedded_in_menu.set(is_embedded_in_menu);
+        this.state.is_embedded_in_menu.set(is_embedded_in_menu);
     }
 
     fn on_detached_from_logical_tree(this: &Self, e: &LogicalTreeAttachmentEventArgs) {
         // This will cause the hotkey manager to dispose the observer and
         // the reference to this control
         if let Some(hotkey) = this.hot_key() {
-            this.hotkey.set(Some(hotkey));
+            this.state.hotkey.set(Some(hotkey));
             this.set_current_value(Self::hot_key_property(), None);
         }
 
@@ -223,7 +231,7 @@ impl StyledElementImpl for MenuItem {
             this.unsubscribe_can_execute_changed();
         }
 
-        this.is_subscribed_to_command.set(false);
+        this.state.is_subscribed_to_command.set(false);
     }
 }
 
@@ -238,13 +246,13 @@ impl VisualImpl for MenuItem {
 
 impl InputElementImpl for MenuItem {
     fn is_enabled_core(this: &Self) -> bool {
-        this.is_enabled() && (this.has_sub_menu() || this.command_can_execute.get())
+        this.is_enabled() && (this.has_sub_menu() || this.state.command_can_execute.get())
     }
 
     fn on_pointer_released(this: &Self, e: &PointerReleasedEventArgs) {
         Self::parent_on_pointer_released(this, e);
 
-        if !this.is_embedded_in_menu.get() {
+        if !this.state.is_embedded_in_menu.get() {
             // Normally the Menu's IMenuInteractionHandler is sending the
             // click events for us. However when the item is not embedded
             // into a menu we need to send them ourselves.
@@ -278,9 +286,9 @@ impl InputElementImpl for MenuItem {
 
 impl TemplatedControlImpl for MenuItem {
     fn on_apply_template(this: &Self, e: &TemplateAppliedEventArgs) {
-        let old_popup = this.popup.borrow_mut().take();
+        let old_popup = this.state.popup.borrow_mut().take();
         if let Some(old_popup) = old_popup {
-            let popup_events = this.popup_events.borrow_mut().take();
+            let popup_events = this.state.popup_events.borrow_mut().take();
             if let Some((opened, closed)) = popup_events {
                 opened.dispose();
                 closed.dispose();
@@ -289,7 +297,7 @@ impl TemplatedControlImpl for MenuItem {
         }
 
         let popup = e.name_scope().find_as::<Popup>("PART_Popup");
-        *this.popup.borrow_mut() = popup.clone();
+        *this.state.popup.borrow_mut() = popup.clone();
 
         if let Some(popup) = popup {
             popup.set_dependency_resolver(Some(DependencyResolver::instance()));
@@ -308,7 +316,7 @@ impl TemplatedControlImpl for MenuItem {
                     this.popup_closed();
                 }
             });
-            *this.popup_events.borrow_mut() = Some((opened, closed));
+            *this.state.popup_events.borrow_mut() = Some((opened, closed));
         }
     }
 }
@@ -417,7 +425,7 @@ impl IMenuItem for MenuItemHandle {
     }
 
     fn is_pointer_over_sub_menu(&self) -> bool {
-        self.0.popup.borrow().as_ref().is_some_and(|popup| popup.is_pointer_over_popup())
+        self.0.state.popup.borrow().as_ref().is_some_and(|popup| popup.is_pointer_over_popup())
     }
 
     fn is_sub_menu_open(&self) -> bool {
@@ -681,16 +689,18 @@ impl MenuItem {
     pub fn construct() -> Self {
         Self {
             base: HeaderedSelectingItemsControl::construct(),
-            can_execute_change_subscription: RefCell::new(None),
-            is_subscribed_to_command: Cell::new(false),
-            command_can_execute: Cell::new(true),
-            command_binding_error: Cell::new(false),
-            popup: RefCell::new(None),
-            popup_events: RefCell::new(None),
-            hotkey: Cell::new(None),
-            is_embedded_in_menu: Cell::new(false),
-            parent_shared_size_scope: LightweightSubject::new(),
-            parent_shared_size_scope_subscription: RefCell::new(None),
+            state: Box::new(MenuItemState {
+                can_execute_change_subscription: RefCell::new(None),
+                is_subscribed_to_command: Cell::new(false),
+                command_can_execute: Cell::new(true),
+                command_binding_error: Cell::new(false),
+                popup: RefCell::new(None),
+                popup_events: RefCell::new(None),
+                hotkey: Cell::new(None),
+                is_embedded_in_menu: Cell::new(false),
+                parent_shared_size_scope: LightweightSubject::new(),
+                parent_shared_size_scope_subscription: RefCell::new(None),
+            }),
         }
     }
 
@@ -894,23 +904,23 @@ impl MenuItem {
     /// Feeds the shared size scope of the visual parent to the binding
     /// created in `constructed`.
     fn update_parent_shared_size_scope(&self, visual_parent: Option<Ref<Visual>>) {
-        let subscription = self.parent_shared_size_scope_subscription.borrow_mut().take();
+        let subscription = self.state.parent_shared_size_scope_subscription.borrow_mut().take();
         if let Some(subscription) = subscription {
             subscription.dispose();
         }
 
         match visual_parent.and_then(|parent| parent.cast::<Control>()) {
             Some(parent) => {
-                let subject = self.parent_shared_size_scope.clone();
+                let subject = self.state.parent_shared_size_scope.clone();
                 let parent: &ferroui_base::FerroObject = &parent;
                 let subscription = FerroObjectExtensions::get_observable(
                     parent,
                     DefinitionBase::private_shared_size_scope_property(),
                 )
                     .subscribe_fn(move |scope| subject.on_next(scope));
-                *self.parent_shared_size_scope_subscription.borrow_mut() = Some(Subscription::new(subscription));
+                *self.state.parent_shared_size_scope_subscription.borrow_mut() = Some(Subscription::new(subscription));
             }
-            None => self.parent_shared_size_scope.on_next(None),
+            None => self.state.parent_shared_size_scope.on_next(None),
         }
     }
 
@@ -925,7 +935,7 @@ impl MenuItem {
     fn command_changed(&self, e: &FerroPropertyChangedEventArgs<'_>) {
         let (old_command, new_command) = e.get_old_and_new_value::<Option<Rc<dyn ICommand>>>();
 
-        if self.is_subscribed_to_command.get() {
+        if self.state.is_subscribed_to_command.get() {
             if old_command.is_some() {
                 self.unsubscribe_can_execute_changed();
             }
@@ -959,14 +969,14 @@ impl MenuItem {
         let subscription = WeakEvents::subscribe_command_can_execute_changed(command, &self.to_ref(), |this| {
             this.can_execute_changed()
         });
-        let old = self.can_execute_change_subscription.replace(Some(Subscription::new(subscription)));
+        let old = self.state.can_execute_change_subscription.replace(Some(Subscription::new(subscription)));
         if let Some(old) = old {
             old.dispose();
         }
     }
 
     fn unsubscribe_can_execute_changed(&self) {
-        let subscription = self.can_execute_change_subscription.take();
+        let subscription = self.state.can_execute_change_subscription.take();
         if let Some(subscription) = subscription {
             subscription.dispose();
         }
@@ -984,7 +994,7 @@ impl MenuItem {
 
     fn try_update_can_execute_with(&self, command: Option<&Rc<dyn ICommand>>, parameter: Option<&BoxedValue>) {
         let Some(command) = command else {
-            self.command_can_execute.set(!self.command_binding_error.get());
+            self.state.command_can_execute.set(!self.state.command_binding_error.get());
             self.update_is_effectively_enabled();
             return;
         };
@@ -1000,8 +1010,8 @@ impl MenuItem {
         }
 
         let can_execute = command.can_execute(parameter);
-        if can_execute != self.command_can_execute.get() {
-            self.command_can_execute.set(can_execute);
+        if can_execute != self.state.command_can_execute.get() {
+            self.state.command_can_execute.set(can_execute);
             self.update_is_effectively_enabled();
         }
     }

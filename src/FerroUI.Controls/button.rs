@@ -27,7 +27,7 @@ use ferroui_base::{
     StyledElementImplExt, StyledProperty, StyledPropertyOptions, Visual, VisualImpl, VisualImplExt,
     VisualTreeAttachmentEventArgs,
 };
-use std::cell::{Cell, RefCell};
+use std::cell::{Cell, OnceCell, RefCell};
 use std::rc::Rc;
 
 /// Defines how a [`Button`] reacts to clicks.
@@ -48,20 +48,36 @@ const PC_FLYOUT_OPEN: &str = ":flyout-open";
 #[repr(C)]
 pub struct Button {
     base: ContentControl,
-    can_execute_change_subscription: RefCell<Option<Subscription>>,
-    is_subscribed_to_command: Cell<bool>,
-    default_key_down_handlers: RefCell<Vec<RoutedEventHandlerToken>>,
-    cancel_key_down_handlers: RefCell<Vec<RoutedEventHandlerToken>>,
-    command_can_execute: Cell<bool>,
     hotkey: Cell<Option<KeyGesture>>,
+    // Not upstream (docs/porting/desktop-performance.md, section 9.107): what a button with a
+    // command, a flyout or `IsDefault` / `IsCancel` keeps, made with the first of it. Most
+    // buttons have none of it, and it was 144 bytes of every button.
+    rare: OnceCell<Box<ButtonRare>>,
+    is_subscribed_to_command: Cell<bool>,
+    command_can_execute: Cell<bool>,
     is_flyout_open: Cell<bool>,
     is_pressed: Cell<bool>,
+}
+
+/// What few buttons keep (`Button::rare`).
+#[derive(Default)]
+struct ButtonRare {
+    can_execute_change_subscription: RefCell<Option<Subscription>>,
+    default_key_down_handlers: RefCell<Vec<RoutedEventHandlerToken>>,
+    cancel_key_down_handlers: RefCell<Vec<RoutedEventHandlerToken>>,
     /// The subscriptions to the `Opened` and `Closed` events of the flyout.
     flyout_events: RefCell<Option<(Subscription, Subscription)>>,
 }
 
 ferro_class! {
     Button: ContentControl, virtuals ButtonImpl: ContentControlImpl {
+        /// Whether Button manages command subscriptions and effective enablement.
+        ///
+        /// Return false only when the derived control owns those responsibilities,
+        /// including binding errors and lifecycle cleanup. Keep the result constant
+        /// for the lifetime of the control. Command execution, input, hot keys,
+        /// automation and flyouts still use the native Button implementation.
+        fn uses_default_command_enablement(this) -> bool;
         /// Invokes the `Click` event.
         fn on_click(this);
         /// Opens the button's flyout.
@@ -92,18 +108,20 @@ impl FerroObjectImpl for Button {
 
         if property == Self::command_property().as_property() {
             let (old_value, new_value) = change.get_old_and_new_value::<Option<Rc<dyn ICommand>>>();
-            if this.is_subscribed_to_command.get() {
-                if old_value.is_some() {
-                    this.unsubscribe_can_execute_changed();
-                }
+            if this.uses_default_command_enablement() {
+                if this.is_subscribed_to_command.get() {
+                    if old_value.is_some() {
+                        this.unsubscribe_can_execute_changed();
+                    }
 
-                if let Some(new_command) = &new_value {
-                    this.subscribe_can_execute_changed(new_command);
+                    if let Some(new_command) = &new_value {
+                        this.subscribe_can_execute_changed(new_command);
+                    }
                 }
+                this.can_execute_changed(new_value.as_ref(), this.command_parameter().as_ref());
             }
-            this.can_execute_changed(new_value.as_ref(), this.command_parameter().as_ref());
             crate::ui_command::command_changed(this, crate::ui_command::UICommandSource::Button, new_value.as_ref());
-        } else if property == Self::command_parameter_property().as_property() {
+        } else if property == Self::command_parameter_property().as_property() && this.uses_default_command_enablement() {
             let new_value = change.get_new_value::<Option<BoxedValue>>();
             this.can_execute_changed(this.command().as_ref(), new_value.as_ref());
         } else if property == Self::is_cancel_property().as_property() {
@@ -167,6 +185,7 @@ impl FerroObjectImpl for Button {
         Self::parent_update_data_validation(this, property, state, error);
 
         if property == Self::command_property().as_property()
+            && this.uses_default_command_enablement()
             && state == BindingValueType::BINDING_ERROR
             && this.command_can_execute.get()
         {
@@ -186,13 +205,15 @@ impl StyledElementImpl for Button {
 
         Self::parent_on_attached_to_logical_tree(this, e);
 
-        let (command, parameter) = (this.command(), this.command_parameter());
-        if let Some(command) = &command {
-            this.subscribe_can_execute_changed(command);
-            this.can_execute_changed(Some(command), parameter.as_ref());
-        }
+        if this.uses_default_command_enablement() {
+            let (command, parameter) = (this.command(), this.command_parameter());
+            if let Some(command) = &command {
+                this.subscribe_can_execute_changed(command);
+                this.can_execute_changed(Some(command), parameter.as_ref());
+            }
 
-        this.is_subscribed_to_command.set(true);
+            this.is_subscribed_to_command.set(true);
+        }
     }
 
     fn on_detached_from_logical_tree(this: &Self, e: &LogicalTreeAttachmentEventArgs) {
@@ -247,7 +268,8 @@ impl VisualImpl for Button {
 
 impl InputElementImpl for Button {
     fn is_enabled_core(this: &Self) -> bool {
-        Self::parent_is_enabled_core(this) && this.command_can_execute.get()
+        Self::parent_is_enabled_core(this)
+            && (!this.uses_default_command_enablement() || this.command_can_execute.get())
     }
 
     fn on_access_key(this: &Self, e: &dyn IRoutedEventArgs) {
@@ -366,6 +388,10 @@ impl TemplatedControlImpl for Button {
 }
 
 impl ButtonImpl for Button {
+    fn uses_default_command_enablement(_this: &Self) -> bool {
+        true
+    }
+
     fn on_click(this: &Self) {
         if this.is_effectively_enabled() {
             if this.is_flyout_open.get() {
@@ -542,15 +568,12 @@ impl Button {
     pub fn construct() -> Self {
         Self {
             base: ContentControl::construct(),
-            can_execute_change_subscription: RefCell::new(None),
-            is_subscribed_to_command: Cell::new(false),
-            default_key_down_handlers: RefCell::new(Vec::new()),
-            cancel_key_down_handlers: RefCell::new(Vec::new()),
-            command_can_execute: Cell::new(true),
             hotkey: Cell::new(None),
+            rare: OnceCell::new(),
+            is_subscribed_to_command: Cell::new(false),
+            command_can_execute: Cell::new(true),
             is_flyout_open: Cell::new(false),
             is_pressed: Cell::new(false),
-            flyout_events: RefCell::new(None),
         }
     }
 
@@ -659,14 +682,19 @@ impl Button {
         let subscription = WeakEvents::subscribe_command_can_execute_changed(command, &self.to_ref(), |this| {
             this.can_execute_changed_handler()
         });
-        let old = self.can_execute_change_subscription.replace(Some(Subscription::new(subscription)));
+        let old = self.rare().can_execute_change_subscription.replace(Some(Subscription::new(subscription)));
         if let Some(old) = old {
             old.dispose();
         }
     }
 
+    /// What few buttons keep, made with the first of it.
+    fn rare(&self) -> &ButtonRare {
+        self.rare.get_or_init(Default::default)
+    }
+
     fn unsubscribe_can_execute_changed(&self) {
-        let subscription = self.can_execute_change_subscription.take();
+        let subscription = self.rare.get().and_then(|rare| rare.can_execute_change_subscription.take());
         if let Some(subscription) = subscription {
             subscription.dispose();
         }
@@ -698,7 +726,7 @@ impl Button {
                 this.root_default_key_down(e);
             }
         });
-        self.default_key_down_handlers.borrow_mut().push(token);
+        self.rare().default_key_down_handlers.borrow_mut().push(token);
     }
 
     /// Starts listening for the Escape key when the button `is_cancel`.
@@ -709,13 +737,13 @@ impl Button {
                 this.root_cancel_key_down(e);
             }
         });
-        self.cancel_key_down_handlers.borrow_mut().push(token);
+        self.rare().cancel_key_down_handlers.borrow_mut().push(token);
     }
 
     /// Stops listening for the Enter key when the button is no longer
     /// `is_default`.
     fn stop_listening_for_default(&self, root: &InputElement) {
-        let token = self.default_key_down_handlers.borrow_mut().pop();
+        let token = self.rare.get().and_then(|rare| rare.default_key_down_handlers.borrow_mut().pop());
         if let Some(token) = token {
             root.remove_handler(InputElement::key_down_event(), token);
         }
@@ -724,7 +752,7 @@ impl Button {
     /// Stops listening for the Escape key when the button is no longer
     /// `is_cancel`.
     fn stop_listening_for_cancel(&self, root: &InputElement) {
-        let token = self.cancel_key_down_handlers.borrow_mut().pop();
+        let token = self.rare.get().and_then(|rare| rare.cancel_key_down_handlers.borrow_mut().pop());
         if let Some(token) = token {
             root.remove_handler(InputElement::key_down_event(), token);
         }
@@ -766,14 +794,14 @@ impl Button {
                     this.flyout_closed(&flyout);
                 }
             });
-            *self.flyout_events.borrow_mut() = Some((opened, closed));
+            *self.rare().flyout_events.borrow_mut() = Some((opened, closed));
         }
     }
 
     /// Explicitly unregisters all flyout events.
     fn unregister_flyout_events(&self, flyout: Option<&Ref<FlyoutBase>>) {
         if flyout.is_some() {
-            let flyout_events = self.flyout_events.take();
+            let flyout_events = self.rare.get().and_then(|rare| rare.flyout_events.take());
             if let Some((opened, closed)) = flyout_events {
                 opened.dispose();
                 closed.dispose();
