@@ -1,16 +1,19 @@
 name: Editor port conformance
 
 on:
+  # Called by stack-top.yml for the top part of a stack (docs/ci.md).
+  workflow_call:
   pull_request:
+    # Based on main only: a part of a stack runs these jobs through stack-top.yml.
+    branches: [main]
+    types: [opened, synchronize, reopened, ready_for_review]
+    # The editor's own crates, samples, scripts and data. The framework crates and the platforms it
+    # runs on (ferroui-base, the browser, native macOS and Win32 platforms, Direct2D) and the root
+    # manifest and lock file are tested by ci.yml on the pull request, and meet this workflow in
+    # its nightly run.
     paths:
       - 'src/FerroUI.Edit*/**'
       - 'src/FerroUI.TextMate*/**'
-      - 'src/FerroUI.Base/**'
-      - 'src/Browser/FerroUI.Browser/**'
-      - 'src/FerroUI.Native/**'
-      - 'native/FerroUI.Native/**'
-      - 'src/Windows/FerroUI.Direct2D/**'
-      - 'src/Windows/FerroUI.Win32/**'
       - 'samples/EditorDemo/**'
       - 'samples/EditorDemo.Browser/**'
       - 'samples/ControlCatalog/Assets/FallbackFonts/NotoColorEmoji-Catalog.ttf'
@@ -23,9 +26,9 @@ on:
       - 'scripts/browser/tests/editor_clipboard_windows.test.mjs'
       - 'scripts/browser/tests/editor_demo.test.mjs'
       - 'docs/porting/data/editor-*.json'
-      - 'Cargo.toml'
-      - 'Cargo.lock'
       - '.github/workflows/editor.yml'
+  schedule:
+    - cron: '59 3 * * *'
   workflow_dispatch:
 
 permissions:
@@ -33,9 +36,8 @@ permissions:
 
 concurrency:
   group: editor-${{ github.ref }}
-  # Let the linked browser build finish while newer commits arrive.
-  # GitHub keeps the latest pending run for this group; older pending runs coalesce.
-  cancel-in-progress: false
+  # A newer commit of the pull request supersedes the run (docs/ci.md, section 3).
+  cancel-in-progress: true
 
 env:
   CARGO_BUILD_JOBS: 1
@@ -44,11 +46,37 @@ env:
   CARGO_PROFILE_TEST_DEBUG: 0
 
 jobs:
+  # The pull request gate (.github/actions/pr-gate, docs/ci.md): nothing for a draft, nothing for
+  # a part of a stack with a pull request above it (the top part runs this workflow through
+  # stack-top.yml); every other event runs the jobs below.
+  gate:
+    name: Pull request gate
+    if: ${{ !github.event.pull_request.draft }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      pull-requests: read
+    outputs:
+      run: ${{ github.event_name != 'pull_request' || steps.gate.outputs.run == 'true' }}
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        if: github.event_name == 'pull_request'
+        with:
+          sparse-checkout: .github/actions
+      - id: gate
+        if: github.event_name == 'pull_request'
+        uses: ./.github/actions/pr-gate
+
   native:
+    needs: gate
+    if: needs.gate.outputs.run == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 45
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          submodules: true
       - uses: dtolnay/rust-toolchain@89b12181fb390509a0842a86cc55eeb8eb928c1d # stable
       - uses: Swatinem/rust-cache@6323deb102c322ba6fcbdcafc7e3dddab59af2b6 # v2
       - name: Source inventory and unchanged assets
@@ -68,10 +96,14 @@ jobs:
         run: cargo run --locked -p editor-demo --no-default-features --features headless -- --smoke-actions
 
   wasm:
+    needs: gate
+    if: needs.gate.outputs.run == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 45
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          submodules: true
       - uses: dtolnay/rust-toolchain@89b12181fb390509a0842a86cc55eeb8eb928c1d # stable
         with:
           targets: wasm32-unknown-unknown
@@ -97,11 +129,15 @@ jobs:
             /tmp/editor-wasm/textmate_browser_conformance.js
 
   browser:
+    needs: gate
+    if: needs.gate.outputs.run == 'true'
     name: Linked browser editor (Emscripten build and package)
     runs-on: ubuntu-latest
     timeout-minutes: 150
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          submodules: true
       - uses: ./.github/actions/browser-toolchain
         with:
           cache-key: editor-browser
@@ -150,6 +186,8 @@ jobs:
     timeout-minutes: 90
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          submodules: true
       - uses: dtolnay/rust-toolchain@89b12181fb390509a0842a86cc55eeb8eb928c1d # stable
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
         with:
@@ -210,6 +248,8 @@ jobs:
     timeout-minutes: 120
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          submodules: true
       - uses: dtolnay/rust-toolchain@89b12181fb390509a0842a86cc55eeb8eb928c1d # stable
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
         with:
