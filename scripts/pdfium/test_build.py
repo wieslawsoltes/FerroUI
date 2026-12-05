@@ -39,6 +39,21 @@ class ArgumentTests(unittest.TestCase):
         self.assertEqual("libpdfium.a", build.library_name("aarch64-apple-darwin"))
 
 
+class CrateTests(unittest.TestCase):
+    def test_the_crate_downloads_from_the_release_of_the_revision(self):
+        path = os.path.join(build.ROOT, "src", "FerroUI.Pdfium.Sys", "pdfium-archives.txt")
+        with open(path, encoding="utf-8") as handle:
+            lines = [line.strip() for line in handle if line.strip() and not line.startswith("#")]
+        release = [line.split("=", 1)[1] for line in lines if line.startswith("release=")]
+        self.assertEqual([build.read_revision()["release"]], release)
+        for line in lines:
+            if line.startswith("release="):
+                continue
+            target, digest = line.split()
+            self.assertIn(target, build.TARGETS)
+            self.assertEqual(64, len(digest))
+
+
 class PackageTests(unittest.TestCase):
     def test_the_archive_is_reproducible_and_has_its_digest(self):
         target = "x86_64-unknown-linux-gnu"

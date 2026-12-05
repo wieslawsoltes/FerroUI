@@ -2957,6 +2957,10 @@ dependencies = [
 ]
 
 [[package]]
+name = "ferroui-pdfium-sys"
+version = "0.7.0-preview.1"
+
+[[package]]
 name = "ferroui-pretext"
 version = "0.7.0-preview.1"
 dependencies = [
