@@ -154,7 +154,48 @@ pub(crate) struct FontFace {
     bitmap_glyphs: Mutex<FastGlyphMap<(u16, u16), Option<Arc<crate::color_glyph::BitmapGlyph>>>>,
 }
 
-type OutlineCache = HashMap<Box<[i16]>, Instance>;
+#[derive(Default)]
+struct OutlineCache {
+    default: Option<Instance>,
+    varied: HashMap<Box<[i16]>, Instance>,
+}
+
+impl OutlineCache {
+    #[inline]
+    fn get(&self, coordinates: &[i16]) -> Option<&Instance> {
+        if coordinates.is_empty() {
+            self.default.as_ref()
+        } else {
+            self.varied.get(coordinates)
+        }
+    }
+
+    #[inline]
+    fn get_or_insert(&mut self, coordinates: &[i16]) -> &mut Instance {
+        if coordinates.is_empty() {
+            self.default.get_or_insert_with(|| Instance {
+                number: NEXT_INSTANCE.fetch_add(1, Ordering::Relaxed),
+                glyphs: FastGlyphMap::default(),
+            })
+        } else {
+            if !self.varied.contains_key(coordinates) {
+                self.varied.insert(
+                    coordinates.into(),
+                    Instance {
+                        number: NEXT_INSTANCE.fetch_add(1, Ordering::Relaxed),
+                        glyphs: FastGlyphMap::default(),
+                    },
+                );
+            }
+            self.varied.get_mut(coordinates).unwrap()
+        }
+    }
+
+    #[inline]
+    fn values(&self) -> impl Iterator<Item = &Instance> {
+        self.default.iter().chain(self.varied.values())
+    }
+}
 
 /// The steps of the weight of an outline: a weight is so many 4096ths of the em its edges move
 /// sideways by.
@@ -187,7 +228,7 @@ impl FontFace {
             has_sbix: false,
             has_cbdt: false,
             has_colr: false,
-            outlines: Mutex::new(HashMap::new()),
+            outlines: Mutex::new(OutlineCache::default()),
             bitmap_glyphs: Mutex::new(FastGlyphMap::default()),
         };
         face.design_box = face.read_design_box();
@@ -426,12 +467,7 @@ impl FontFace {
             }
             outline
         });
-        let instance = match outlines.get_mut(coordinates) {
-            Some(instance) => instance,
-            None => outlines
-                .entry(coordinates.into())
-                .or_insert_with(|| Instance { number: NEXT_INSTANCE.fetch_add(1, Ordering::Relaxed), glyphs: FastGlyphMap::default() }),
-        };
+        let instance = outlines.get_or_insert(coordinates);
         let key = progpu_native_glyph_outline_key { face: instance.number, glyph: u32::from(glyph), variant: u32::from(variant) };
         let outline = outline.map(|outline| Arc::new(KeptOutline { outline, key, logged: AtomicBool::new(false) }));
         instance.glyphs.insert((glyph, variant), outline.clone());

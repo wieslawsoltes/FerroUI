@@ -442,8 +442,8 @@ extension type HostView(int handle) implements FerroObject {
 
 const int _abiVersion = 1;
 const int _bufferTooSmall = -14;
-const int _apiFingerprint = 3556858660392365522;
-const int _selectionFingerprint = -1196606638745819484;
+const int _apiFingerprint = -1171325268907803847;
+const int _selectionFingerprint = 5142936480625591222;
 
 void _registerTypes() {
   for (final entry in const ['ferro_type_button', 'ferro_type_stack_panel', 'ferro_type_text_block']) {
@@ -553,8 +553,8 @@ extension type Animatable._(int handle) implements FerroObject {
   factory Animatable() => Animatable._(_create(typeId));
   Animatable.of(FerroObject object) : this._(object.handle);
   /// Transitions. Defines the `Transitions` property.
-  String get transitions => _getString(handle, 1003);
-  set transitions(String value) => _setString(handle, 1003, value);
+  String get transitions => _getString(handle, 1004);
+  set transitions(String value) => _setString(handle, 1004, value);
 }
 
 /// Extends an [`Animatable`] with the following features: - An inherited `DataContext`. -
@@ -630,13 +630,13 @@ extension type Visual._(int handle) implements StyledElement {
   String get renderTransformOrigin => _getString(handle, 750);
   set renderTransformOrigin(String value) => _setString(handle, 750, value);
   /// Visual.FlowDirection (attached). Defines the `FlowDirection` attached property.
-  static FlowDirection getFlowDirection(FerroObject target) => FlowDirection(_getI64(target.handle, 1083));
-  static void setFlowDirection(FerroObject target, FlowDirection value) => _setI64(target.handle, 1083, value.value);
+  static FlowDirection getFlowDirection(FerroObject target) => FlowDirection(_getI64(target.handle, 1084));
+  static void setFlowDirection(FerroObject target, FlowDirection value) => _setI64(target.handle, 1084, value.value);
   /// VisualParent. Defines the `VisualParent` property.
-  FerroObject get visualParent => FerroObject(_getObject(handle, 1084));
+  FerroObject get visualParent => FerroObject(_getObject(handle, 1085));
   /// ZIndex. Defines the `ZIndex` property.
-  int get zIndex => _getI64(handle, 1113);
-  set zIndex(int value) => _setI64(handle, 1113, value);
+  int get zIndex => _getI64(handle, 1114);
+  set zIndex(int value) => _setI64(handle, 1114, value);
 }
 
 /// Implements layout-related functionality for a control.
@@ -668,19 +668,19 @@ extension type Layoutable._(int handle) implements Visual {
   double get minWidth => _getF64(handle, 589);
   set minWidth(double value) => _setF64(handle, 589, value);
   /// UseLayoutRounding. Defines the `UseLayoutRounding` property.
-  bool get useLayoutRounding => _getBool(handle, 1058);
-  set useLayoutRounding(bool value) => _setBool(handle, 1058, value);
+  bool get useLayoutRounding => _getBool(handle, 1059);
+  set useLayoutRounding(bool value) => _setBool(handle, 1059, value);
   /// UseWinUiMeasureRounding. Defines the inherited `UseWinUiMeasureRounding` property. When
   /// layout rounding is enabled, this uses WinUI's physical-pixel rounding for layout sizes,
   /// offsets and border insets.
-  bool get useWinUiMeasureRounding => _getBool(handle, 1062);
-  set useWinUiMeasureRounding(bool value) => _setBool(handle, 1062, value);
+  bool get useWinUiMeasureRounding => _getBool(handle, 1063);
+  set useWinUiMeasureRounding(bool value) => _setBool(handle, 1063, value);
   /// VerticalAlignment. Defines the `VerticalAlignment` property.
-  VerticalAlignment get verticalAlignment => VerticalAlignment(_getI64(handle, 1067));
-  set verticalAlignment(VerticalAlignment value) => _setI64(handle, 1067, value.value);
+  VerticalAlignment get verticalAlignment => VerticalAlignment(_getI64(handle, 1068));
+  set verticalAlignment(VerticalAlignment value) => _setI64(handle, 1068, value.value);
   /// Width. Defines the `Width` property.
-  double get width => _getF64(handle, 1090);
-  set width(double value) => _setF64(handle, 1090, value);
+  double get width => _getF64(handle, 1091);
+  set width(double value) => _setF64(handle, 1091, value);
 }
 
 /// Base class for objects that raise routed events.
@@ -944,8 +944,8 @@ extension type ContentControl._(int handle) implements TemplatedControl {
   HorizontalAlignment get horizontalContentAlignment => HorizontalAlignment(_getI64(handle, 363));
   set horizontalContentAlignment(HorizontalAlignment value) => _setI64(handle, 363, value.value);
   /// VerticalContentAlignment. Defines the `VerticalContentAlignment` property.
-  VerticalAlignment get verticalContentAlignment => VerticalAlignment(_getI64(handle, 1069));
-  set verticalContentAlignment(VerticalAlignment value) => _setI64(handle, 1069, value.value);
+  VerticalAlignment get verticalContentAlignment => VerticalAlignment(_getI64(handle, 1070));
+  set verticalContentAlignment(VerticalAlignment value) => _setI64(handle, 1070, value.value);
 }
 
 /// A standard button control.
