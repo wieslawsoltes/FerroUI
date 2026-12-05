@@ -1155,6 +1155,10 @@ impl TextFormatterImpl {
 }
 
 impl TextFormatter for TextFormatterImpl {
+    fn is_default_formatter(&self) -> bool {
+        true
+    }
+
     fn format_line(
         &self,
         text_source: &dyn ITextSource,
