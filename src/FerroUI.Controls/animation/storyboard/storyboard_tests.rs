@@ -299,6 +299,22 @@ fn property_paths_parse_owners_and_chains() {
     assert!(property_path::resolve(&target, "(Visual.NoSuchProperty)").is_err());
 }
 
+/// An owner that no type answers to is reported as an unknown type, not as a missing property
+/// (docs/binary-size.md, section 4.34): with bounded reflection it names what to register.
+#[test]
+fn a_property_path_whose_owner_is_unknown_says_the_type_is_not_known() {
+    let _scope = test_scope();
+    let border = Border::new();
+    let target: Ref<ferroui_base::FerroObject> = border.upcast();
+    let error = property_path::resolve(&target, "(NoSuchOwner.Row)").unwrap_err();
+    assert!(error.starts_with("the type 'NoSuchOwner' is not known"), "{error}");
+    assert!(error.contains("(NoSuchOwner.Row)"), "{error}");
+    assert_eq!(error.contains("full-reflection"), !ferroui_base::TypeInfo::FULL_REFLECTION, "{error}");
+    // A base class of the target is not an unknown type.
+    let error = property_path::resolve(&target, "(Visual.NoSuchProperty)").unwrap_err();
+    assert!(error.starts_with("no property 'NoSuchProperty'"), "{error}");
+}
+
 #[test]
 fn nested_storyboards_offset_their_children_and_pass_on_their_targets() {
     let _scope = test_scope();
