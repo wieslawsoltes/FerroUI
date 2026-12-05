@@ -332,8 +332,8 @@ def run_app(start):
 
 _ABI_VERSION = 1
 _BUFFER_TOO_SMALL = -14
-_API_FINGERPRINT = 2506065578888231743
-_SELECTION_FINGERPRINT = 985091934668772807
+_API_FINGERPRINT = -1171325268907803847
+_SELECTION_FINGERPRINT = -8789838134002141130
 
 
 def _register_types():
@@ -476,11 +476,11 @@ class Animatable(FerroObject):
     @property
     def transitions(self) -> str:
         """Transitions. Defines the `Transitions` property."""
-        return _get_str(self.handle, 1003)
+        return _get_str(self.handle, 1004)
 
     @transitions.setter
     def transitions(self, value: str) -> None:
-        _set_str(self.handle, 1003, value)
+        _set_str(self.handle, 1004, value)
 
 
 class StyledElement(Animatable):
@@ -489,7 +489,7 @@ class StyledElement(Animatable):
     Implements styling: tracks the frames applied by styles and themes.
     """
     __slots__ = ()
-    TYPE_ID = 413
+    TYPE_ID = 409
     CREATABLE = True
 
     @property
@@ -568,7 +568,7 @@ class Visual(StyledElement):
     the methods in the `visual_tree` module.
     """
     __slots__ = ()
-    TYPE_ID = 515
+    TYPE_ID = 511
     CREATABLE = True
 
     @property
@@ -665,31 +665,31 @@ class Visual(StyledElement):
     @staticmethod
     def get_flow_direction(target: "FerroObject") -> "FlowDirection":
         """Visual.FlowDirection (attached). Defines the `FlowDirection` attached property."""
-        return _enum_value(FlowDirection, _get_i64(target.handle, 1083))
+        return _enum_value(FlowDirection, _get_i64(target.handle, 1084))
 
     @staticmethod
     def set_flow_direction(target: "FerroObject", value: "FlowDirection") -> None:
-        _set_i64(target.handle, 1083, value)
+        _set_i64(target.handle, 1084, value)
 
     @property
     def visual_parent(self) -> "FerroObject | None":
         """VisualParent. Defines the `VisualParent` property."""
-        return _get_object(self.handle, 1084)
+        return _get_object(self.handle, 1085)
 
     @property
     def z_index(self) -> int:
         """ZIndex. Defines the `ZIndex` property."""
-        return _get_i64(self.handle, 1113)
+        return _get_i64(self.handle, 1114)
 
     @z_index.setter
     def z_index(self, value: int) -> None:
-        _set_i64(self.handle, 1113, value)
+        _set_i64(self.handle, 1114, value)
 
 
 class Layoutable(Visual):
     """Implements layout-related functionality for a control."""
     __slots__ = ()
-    TYPE_ID = 199
+    TYPE_ID = 195
     CREATABLE = True
 
     @property
@@ -763,11 +763,11 @@ class Layoutable(Visual):
     @property
     def use_layout_rounding(self) -> bool:
         """UseLayoutRounding. Defines the `UseLayoutRounding` property."""
-        return _get_bool(self.handle, 1058)
+        return _get_bool(self.handle, 1059)
 
     @use_layout_rounding.setter
     def use_layout_rounding(self, value: bool) -> None:
-        _set_bool(self.handle, 1058, value)
+        _set_bool(self.handle, 1059, value)
 
     @property
     def use_win_ui_measure_rounding(self) -> bool:
@@ -775,35 +775,35 @@ class Layoutable(Visual):
         layout rounding is enabled, this uses WinUI's physical-pixel rounding for layout sizes,
         offsets and border insets.
         """
-        return _get_bool(self.handle, 1062)
+        return _get_bool(self.handle, 1063)
 
     @use_win_ui_measure_rounding.setter
     def use_win_ui_measure_rounding(self, value: bool) -> None:
-        _set_bool(self.handle, 1062, value)
+        _set_bool(self.handle, 1063, value)
 
     @property
     def vertical_alignment(self) -> "VerticalAlignment":
         """VerticalAlignment. Defines the `VerticalAlignment` property."""
-        return _enum_value(VerticalAlignment, _get_i64(self.handle, 1067))
+        return _enum_value(VerticalAlignment, _get_i64(self.handle, 1068))
 
     @vertical_alignment.setter
     def vertical_alignment(self, value: "VerticalAlignment") -> None:
-        _set_i64(self.handle, 1067, value)
+        _set_i64(self.handle, 1068, value)
 
     @property
     def width(self) -> float:
         """Width. Defines the `Width` property."""
-        return _get_f64(self.handle, 1090)
+        return _get_f64(self.handle, 1091)
 
     @width.setter
     def width(self, value: float) -> None:
-        _set_f64(self.handle, 1090, value)
+        _set_f64(self.handle, 1091, value)
 
 
 class Interactive(Layoutable):
     """Base class for objects that raise routed events."""
     __slots__ = ()
-    TYPE_ID = 178
+    TYPE_ID = 174
     CREATABLE = True
 
 
@@ -813,7 +813,7 @@ class InputElement(Interactive):
     the element.
     """
     __slots__ = ()
-    TYPE_ID = 174
+    TYPE_ID = 170
     CREATABLE = True
 
     @property
@@ -1093,7 +1093,7 @@ class Control(InputElement):
     features: - A `Tag` property to allow user-defined data to be attached to the control.
     """
     __slots__ = ()
-    TYPE_ID = 79
+    TYPE_ID = 75
     CREATABLE = True
 
     @property
@@ -1157,7 +1157,7 @@ class Control(InputElement):
 class TemplatedControl(Control):
     """A lookless control whose visual appearance is defined by its `Template`."""
     __slots__ = ()
-    TYPE_ID = 443
+    TYPE_ID = 439
     CREATABLE = True
 
     @property
@@ -1307,7 +1307,7 @@ class TemplatedControl(Control):
 class ContentControl(TemplatedControl):
     """Displays content according to an [`IDataTemplate`]."""
     __slots__ = ()
-    TYPE_ID = 72
+    TYPE_ID = 68
     CREATABLE = True
 
     @property
@@ -1339,17 +1339,17 @@ class ContentControl(TemplatedControl):
     @property
     def vertical_content_alignment(self) -> "VerticalAlignment":
         """VerticalContentAlignment. Defines the `VerticalContentAlignment` property."""
-        return _enum_value(VerticalAlignment, _get_i64(self.handle, 1069))
+        return _enum_value(VerticalAlignment, _get_i64(self.handle, 1070))
 
     @vertical_content_alignment.setter
     def vertical_content_alignment(self, value: "VerticalAlignment") -> None:
-        _set_i64(self.handle, 1069, value)
+        _set_i64(self.handle, 1070, value)
 
 
 class Button(ContentControl):
     """A standard button control."""
     __slots__ = ()
-    TYPE_ID = 33
+    TYPE_ID = 29
     CREATABLE = True
 
     @property
@@ -1429,7 +1429,7 @@ class Panel(Control):
     by adding them to its `children` collection. All children are layed out to fill the panel.
     """
     __slots__ = ()
-    TYPE_ID = 273
+    TYPE_ID = 269
     CREATABLE = True
 
     @property
@@ -1445,7 +1445,7 @@ class Panel(Control):
 class StackPanel(Panel):
     """A panel which lays out its children horizontally or vertically."""
     __slots__ = ()
-    TYPE_ID = 405
+    TYPE_ID = 401
     CREATABLE = True
 
     @property
@@ -1500,7 +1500,7 @@ class StackPanel(Panel):
 class TextBlock(Control):
     """A control that displays a block of text."""
     __slots__ = ()
-    TYPE_ID = 454
+    TYPE_ID = 450
     CREATABLE = True
 
     @property
@@ -1720,7 +1720,7 @@ class TopLevel(ContentControl):
     [`client_size`](TopLevel::client_size).
     """
     __slots__ = ()
-    TYPE_ID = 487
+    TYPE_ID = 483
     CREATABLE = False
 
     @property
@@ -1743,38 +1743,38 @@ class TopLevel(ContentControl):
         """TopLevel.AutoSafeAreaPadding (attached). Defines the AutoSafeAreaPadding attached
         property.
         """
-        return _get_bool(target.handle, 996)
+        return _get_bool(target.handle, 997)
 
     @staticmethod
     def set_auto_safe_area_padding(target: "FerroObject", value: bool) -> None:
-        _set_bool(target.handle, 996, value)
+        _set_bool(target.handle, 997, value)
 
     @staticmethod
     def get_system_bar_color(target: "FerroObject") -> "FerroObject | None":
         """TopLevel.SystemBarColor (attached). Defines the SystemBarColor attached property."""
-        return _get_object(target.handle, 997)
+        return _get_object(target.handle, 998)
 
     @staticmethod
     def set_system_bar_color(target: "FerroObject", value: "FerroObject | None") -> None:
-        _set_object(target.handle, 997, value)
+        _set_object(target.handle, 998, value)
 
     @property
     def transparency_background_fallback(self) -> str:
         """TransparencyBackgroundFallback. Defines the `TransparencyBackgroundFallback` property."""
-        return _get_str(self.handle, 1005)
+        return _get_str(self.handle, 1006)
 
     @transparency_background_fallback.setter
     def transparency_background_fallback(self, value: str) -> None:
-        _set_str(self.handle, 1005, value)
+        _set_str(self.handle, 1006, value)
 
     @property
     def transparency_level_hint(self) -> str:
         """TransparencyLevelHint. Defines the `TransparencyLevelHint` property."""
-        return _get_str(self.handle, 1006)
+        return _get_str(self.handle, 1007)
 
     @transparency_level_hint.setter
     def transparency_level_hint(self, value: str) -> None:
-        _set_str(self.handle, 1006, value)
+        _set_str(self.handle, 1007, value)
 
     def on_back_requested(self, handler) -> Subscription:
         """BackRequested: `handler(sender)`, the sender valid for the call. Defines the
@@ -1789,7 +1789,7 @@ class WindowBase(TopLevel):
     tracking the window client size and window activation.
     """
     __slots__ = ()
-    TYPE_ID = 524
+    TYPE_ID = 520
     CREATABLE = False
 
     @property
@@ -1805,17 +1805,17 @@ class WindowBase(TopLevel):
     @property
     def topmost(self) -> bool:
         """Topmost. Defines the `Topmost` property."""
-        return _get_bool(self.handle, 1000)
+        return _get_bool(self.handle, 1001)
 
     @topmost.setter
     def topmost(self, value: bool) -> None:
-        _set_bool(self.handle, 1000, value)
+        _set_bool(self.handle, 1001, value)
 
 
 class Window(WindowBase):
     """A top-level window."""
     __slots__ = ()
-    TYPE_ID = 522
+    TYPE_ID = 518
     CREATABLE = True
 
     @property
@@ -1925,45 +1925,45 @@ class Window(WindowBase):
     @property
     def window_decoration_margin(self) -> str:
         """WindowDecorationMargin. Defines the `WindowDecorationMargin` property."""
-        return _get_str(self.handle, 1093)
+        return _get_str(self.handle, 1094)
 
     @property
     def window_decorations(self) -> "WindowDecorations":
         """WindowDecorations. Defines the `WindowDecorations` property."""
-        return _enum_value(WindowDecorations, _get_i64(self.handle, 1095))
+        return _enum_value(WindowDecorations, _get_i64(self.handle, 1096))
 
     @window_decorations.setter
     def window_decorations(self, value: "WindowDecorations") -> None:
-        _set_i64(self.handle, 1095, value)
+        _set_i64(self.handle, 1096, value)
 
     @property
     def window_decorations_theme(self) -> "FerroObject | None":
         """WindowDecorationsTheme. Defines the `WindowDecorationsTheme` property."""
-        return _get_object(self.handle, 1096)
+        return _get_object(self.handle, 1097)
 
     @window_decorations_theme.setter
     def window_decorations_theme(self, value: "FerroObject | None") -> None:
-        _set_object(self.handle, 1096, value)
+        _set_object(self.handle, 1097, value)
 
     @property
     def window_startup_location(self) -> "WindowStartupLocation":
         """WindowStartupLocation. Defines the `WindowStartupLocation` property."""
-        return _enum_value(WindowStartupLocation, _get_i64(self.handle, 1099))
+        return _enum_value(WindowStartupLocation, _get_i64(self.handle, 1100))
 
     @window_startup_location.setter
     def window_startup_location(self, value: "WindowStartupLocation") -> None:
-        _set_i64(self.handle, 1099, value)
+        _set_i64(self.handle, 1100, value)
 
     @property
     def window_state(self) -> "WindowState":
         """WindowState. Represents the currently effective window state (normal, minimized,
         maximized).
         """
-        return _enum_value(WindowState, _get_i64(self.handle, 1100))
+        return _enum_value(WindowState, _get_i64(self.handle, 1101))
 
     @window_state.setter
     def window_state(self, value: "WindowState") -> None:
-        _set_i64(self.handle, 1100, value)
+        _set_i64(self.handle, 1101, value)
 
     def on_window_closed(self, handler) -> Subscription:
         """WindowClosed: `handler(sender)`, the sender valid for the call. Routed event that can be

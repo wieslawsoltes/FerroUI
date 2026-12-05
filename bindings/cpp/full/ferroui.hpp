@@ -224,7 +224,7 @@ protected:
     Self& self() noexcept { return static_cast<Self&>(*this); }
 };
 
-inline constexpr std::int64_t api_fingerprint = 2506065578888231743;
+inline constexpr std::int64_t api_fingerprint = -1171325268907803847;
 inline constexpr std::int64_t selection_fingerprint = 0;
 
 /// Background sources for acrylic.
@@ -686,6 +686,14 @@ enum class ItemsUpdatingScrollMode : std::int64_t {
     KeepItemsInView = 0,
     KeepScrollOffset = 1,
     KeepLastItemInView = 2,
+};
+
+/// Whether the tooltip of an element shows its keyboard accelerator (WinUI's
+/// `KeyboardAcceleratorPlacementMode`); see
+/// [`ToolTip::keyboard_accelerator_placement_mode_property`].
+enum class KeyboardAcceleratorPlacementMode : std::int64_t {
+    Auto = 0,
+    Hidden = 1,
 };
 
 /// The rich text object model's line-spacing rules. Distances are expressed in FerroUI layout
@@ -1499,8 +1507,8 @@ class AnimatableApi : public ObjectApi<Self> {
 public:
     using ObjectApi<Self>::ObjectApi;
     /// Transitions. Defines the `Transitions` property.
-    std::string transitions() const { return detail::get_string(this->handle(), 1003); }
-    Self& transitions(std::string_view value_) { detail::set_string(this->handle(), 1003, value_); return this->self(); }
+    std::string transitions() const { return detail::get_string(this->handle(), 1004); }
+    Self& transitions(std::string_view value_) { detail::set_string(this->handle(), 1004, value_); return this->self(); }
     Self& transitions(const char* value_) { return transitions(std::string_view(value_)); }
 };
 
@@ -1551,7 +1559,7 @@ public:
 class StyledElement final : public StyledElementApi<StyledElement> {
 public:
     using StyledElementApi<StyledElement>::StyledElementApi;
-    static constexpr std::int64_t type_id = 413;
+    static constexpr std::int64_t type_id = 409;
     static StyledElement create() { return StyledElement(detail::Adopt{}, detail::create(type_id)); }
 };
 
@@ -1599,19 +1607,19 @@ public:
     Self& render_transform_origin(std::string_view value_) { detail::set_string(this->handle(), 750, value_); return this->self(); }
     Self& render_transform_origin(const char* value_) { return render_transform_origin(std::string_view(value_)); }
     /// Visual.FlowDirection (attached). Defines the `FlowDirection` attached property.
-    static FlowDirection get_flow_direction(const Object& target) { return static_cast<FlowDirection>(detail::get_i64(target.handle(), 1083)); }
-    static void set_flow_direction(const Object& target, FlowDirection value_) { detail::check(ferro_set_i64(target.handle(), 1083, static_cast<std::int64_t>(value_))); }
+    static FlowDirection get_flow_direction(const Object& target) { return static_cast<FlowDirection>(detail::get_i64(target.handle(), 1084)); }
+    static void set_flow_direction(const Object& target, FlowDirection value_) { detail::check(ferro_set_i64(target.handle(), 1084, static_cast<std::int64_t>(value_))); }
     /// VisualParent. Defines the `VisualParent` property.
-    Object visual_parent() const { FerroHandle result = 0; detail::check(ferro_get_handle(this->handle(), 1084, &result)); return Object(detail::Adopt{}, result); }
+    Object visual_parent() const { FerroHandle result = 0; detail::check(ferro_get_handle(this->handle(), 1085, &result)); return Object(detail::Adopt{}, result); }
     /// ZIndex. Defines the `ZIndex` property.
-    std::int64_t z_index() const { return detail::get_i64(this->handle(), 1113); }
-    Self& z_index(std::int64_t value_) { detail::check(ferro_set_i64(this->handle(), 1113, value_)); return this->self(); }
+    std::int64_t z_index() const { return detail::get_i64(this->handle(), 1114); }
+    Self& z_index(std::int64_t value_) { detail::check(ferro_set_i64(this->handle(), 1114, value_)); return this->self(); }
 };
 
 class Visual final : public VisualApi<Visual> {
 public:
     using VisualApi<Visual>::VisualApi;
-    static constexpr std::int64_t type_id = 515;
+    static constexpr std::int64_t type_id = 511;
     static Visual create() { return Visual(detail::Adopt{}, detail::create(type_id)); }
 };
 
@@ -1645,25 +1653,25 @@ public:
     double min_width() const { return detail::get_f64(this->handle(), 589); }
     Self& min_width(double value_) { detail::check(ferro_set_f64(this->handle(), 589, value_)); return this->self(); }
     /// UseLayoutRounding. Defines the `UseLayoutRounding` property.
-    bool use_layout_rounding() const { return detail::get_bool(this->handle(), 1058); }
-    Self& use_layout_rounding(bool value_) { detail::check(ferro_set_bool(this->handle(), 1058, value_)); return this->self(); }
+    bool use_layout_rounding() const { return detail::get_bool(this->handle(), 1059); }
+    Self& use_layout_rounding(bool value_) { detail::check(ferro_set_bool(this->handle(), 1059, value_)); return this->self(); }
     /// UseWinUiMeasureRounding. Defines the inherited `UseWinUiMeasureRounding` property. When
     /// layout rounding is enabled, this uses WinUI's physical-pixel rounding for layout sizes,
     /// offsets and border insets.
-    bool use_win_ui_measure_rounding() const { return detail::get_bool(this->handle(), 1062); }
-    Self& use_win_ui_measure_rounding(bool value_) { detail::check(ferro_set_bool(this->handle(), 1062, value_)); return this->self(); }
+    bool use_win_ui_measure_rounding() const { return detail::get_bool(this->handle(), 1063); }
+    Self& use_win_ui_measure_rounding(bool value_) { detail::check(ferro_set_bool(this->handle(), 1063, value_)); return this->self(); }
     /// VerticalAlignment. Defines the `VerticalAlignment` property.
-    VerticalAlignment vertical_alignment() const { return static_cast<VerticalAlignment>(detail::get_i64(this->handle(), 1067)); }
-    Self& vertical_alignment(VerticalAlignment value_) { detail::check(ferro_set_i64(this->handle(), 1067, static_cast<std::int64_t>(value_))); return this->self(); }
+    VerticalAlignment vertical_alignment() const { return static_cast<VerticalAlignment>(detail::get_i64(this->handle(), 1068)); }
+    Self& vertical_alignment(VerticalAlignment value_) { detail::check(ferro_set_i64(this->handle(), 1068, static_cast<std::int64_t>(value_))); return this->self(); }
     /// Width. Defines the `Width` property.
-    double width() const { return detail::get_f64(this->handle(), 1090); }
-    Self& width(double value_) { detail::check(ferro_set_f64(this->handle(), 1090, value_)); return this->self(); }
+    double width() const { return detail::get_f64(this->handle(), 1091); }
+    Self& width(double value_) { detail::check(ferro_set_f64(this->handle(), 1091, value_)); return this->self(); }
 };
 
 class Layoutable final : public LayoutableApi<Layoutable> {
 public:
     using LayoutableApi<Layoutable>::LayoutableApi;
-    static constexpr std::int64_t type_id = 199;
+    static constexpr std::int64_t type_id = 195;
     static Layoutable create() { return Layoutable(detail::Adopt{}, detail::create(type_id)); }
 };
 
@@ -1677,7 +1685,7 @@ public:
 class Interactive final : public InteractiveApi<Interactive> {
 public:
     using InteractiveApi<Interactive>::InteractiveApi;
-    static constexpr std::int64_t type_id = 178;
+    static constexpr std::int64_t type_id = 174;
     static Interactive create() { return Interactive(detail::Adopt{}, detail::create(type_id)); }
 };
 
@@ -1924,7 +1932,7 @@ public:
 class InputElement final : public InputElementApi<InputElement> {
 public:
     using InputElementApi<InputElement>::InputElementApi;
-    static constexpr std::int64_t type_id = 174;
+    static constexpr std::int64_t type_id = 170;
     static InputElement create() { return InputElement(detail::Adopt{}, detail::create(type_id)); }
 };
 
@@ -1975,7 +1983,7 @@ public:
 class Control final : public ControlApi<Control> {
 public:
     using ControlApi<Control>::ControlApi;
-    static constexpr std::int64_t type_id = 79;
+    static constexpr std::int64_t type_id = 75;
     static Control create() { return Control(detail::Adopt{}, detail::create(type_id)); }
 };
 
@@ -2076,7 +2084,7 @@ public:
 class TextBlock final : public TextBlockApi<TextBlock> {
 public:
     using TextBlockApi<TextBlock>::TextBlockApi;
-    static constexpr std::int64_t type_id = 454;
+    static constexpr std::int64_t type_id = 450;
     static TextBlock create() { return TextBlock(detail::Adopt{}, detail::create(type_id)); }
 };
 
@@ -2110,19 +2118,19 @@ public:
     Self& relative_transform(std::string_view value_) { detail::set_string(this->handle(), 747, value_); return this->self(); }
     Self& relative_transform(const char* value_) { return relative_transform(std::string_view(value_)); }
     /// Transform.
-    std::string transform() const { return detail::get_string(this->handle(), 1001); }
-    Self& transform(std::string_view value_) { detail::set_string(this->handle(), 1001, value_); return this->self(); }
+    std::string transform() const { return detail::get_string(this->handle(), 1002); }
+    Self& transform(std::string_view value_) { detail::set_string(this->handle(), 1002, value_); return this->self(); }
     Self& transform(const char* value_) { return transform(std::string_view(value_)); }
     /// TransformOrigin.
-    std::string transform_origin() const { return detail::get_string(this->handle(), 1002); }
-    Self& transform_origin(std::string_view value_) { detail::set_string(this->handle(), 1002, value_); return this->self(); }
+    std::string transform_origin() const { return detail::get_string(this->handle(), 1003); }
+    Self& transform_origin(std::string_view value_) { detail::set_string(this->handle(), 1003, value_); return this->self(); }
     Self& transform_origin(const char* value_) { return transform_origin(std::string_view(value_)); }
 };
 
 class Brush final : public BrushApi<Brush> {
 public:
     using BrushApi<Brush>::BrushApi;
-    static constexpr std::int64_t type_id = 32;
+    static constexpr std::int64_t type_id = 28;
 };
 
 /// A brush that paints an area with a composition brush (WinUI
@@ -2147,7 +2155,7 @@ public:
 class XamlCompositionBrushBase final : public XamlCompositionBrushBaseApi<XamlCompositionBrushBase> {
 public:
     using XamlCompositionBrushBaseApi<XamlCompositionBrushBase>::XamlCompositionBrushBaseApi;
-    static constexpr std::int64_t type_id = 531;
+    static constexpr std::int64_t type_id = 527;
 };
 
 /// A brush that paints the acrylic material of WinUI (WinUI
@@ -2217,7 +2225,7 @@ public:
 class StateTriggerBase final : public StateTriggerBaseApi<StateTriggerBase> {
 public:
     using StateTriggerBaseApi<StateTriggerBase>::StateTriggerBaseApi;
-    static constexpr std::int64_t type_id = 407;
+    static constexpr std::int64_t type_id = 403;
 };
 
 /// A trigger that is active while the window is at least `MinWindowWidth` wide and
@@ -2261,7 +2269,7 @@ public:
 class Panel final : public PanelApi<Panel> {
 public:
     using PanelApi<Panel>::PanelApi;
-    static constexpr std::int64_t type_id = 273;
+    static constexpr std::int64_t type_id = 269;
     static Panel create() { return Panel(detail::Adopt{}, detail::create(type_id)); }
 };
 
@@ -2290,7 +2298,7 @@ public:
 class Canvas final : public CanvasApi<Canvas> {
 public:
     using CanvasApi<Canvas>::CanvasApi;
-    static constexpr std::int64_t type_id = 45;
+    static constexpr std::int64_t type_id = 41;
     static Canvas create() { return Canvas(detail::Adopt{}, detail::create(type_id)); }
 };
 
@@ -2389,7 +2397,7 @@ public:
 class TemplatedControl final : public TemplatedControlApi<TemplatedControl> {
 public:
     using TemplatedControlApi<TemplatedControl>::TemplatedControlApi;
-    static constexpr std::int64_t type_id = 443;
+    static constexpr std::int64_t type_id = 439;
     static TemplatedControl create() { return TemplatedControl(detail::Adopt{}, detail::create(type_id)); }
 };
 
@@ -2416,7 +2424,7 @@ public:
 class ItemsControl final : public ItemsControlApi<ItemsControl> {
 public:
     using ItemsControlApi<ItemsControl>::ItemsControlApi;
-    static constexpr std::int64_t type_id = 185;
+    static constexpr std::int64_t type_id = 181;
     static ItemsControl create() { return ItemsControl(detail::Adopt{}, detail::create(type_id)); }
 };
 
@@ -2470,8 +2478,8 @@ public:
     Self& selection_mode(std::string_view value_) { detail::set_string(this->handle(), 823, value_); return this->self(); }
     Self& selection_mode(const char* value_) { return selection_mode(std::string_view(value_)); }
     /// WrapSelection. Defines the `WrapSelection` property.
-    bool wrap_selection() const { return detail::get_bool(this->handle(), 1103); }
-    Self& wrap_selection(bool value_) { detail::check(ferro_set_bool(this->handle(), 1103, value_)); return this->self(); }
+    bool wrap_selection() const { return detail::get_bool(this->handle(), 1104); }
+    Self& wrap_selection(bool value_) { detail::check(ferro_set_bool(this->handle(), 1104, value_)); return this->self(); }
     /// IsSelectedChanged: the handler takes the object, and may return `true` for handled. Event
     /// that should be raised by containers when their selection state changes to notify the parent
     /// [`SelectingItemsControl`] that their selection state has changed.
@@ -2490,7 +2498,7 @@ public:
 class SelectingItemsControl final : public SelectingItemsControlApi<SelectingItemsControl> {
 public:
     using SelectingItemsControlApi<SelectingItemsControl>::SelectingItemsControlApi;
-    static constexpr std::int64_t type_id = 380;
+    static constexpr std::int64_t type_id = 376;
     static SelectingItemsControl create() { return SelectingItemsControl(detail::Adopt{}, detail::create(type_id)); }
 };
 
@@ -2545,11 +2553,11 @@ class AnimatorKeyFrameApi : public ObjectApi<Self> {
 public:
     using ObjectApi<Self>::ObjectApi;
     /// Value. Defines the `Value` property.
-    std::string value() const { return detail::get_string(this->handle(), 1065); }
-    Object value_object() const { FerroHandle result = 0; detail::check(ferro_get_handle(this->handle(), 1065, &result)); return Object(detail::Adopt{}, result); }
-    Self& value(std::string_view value_) { detail::set_string(this->handle(), 1065, value_); return this->self(); }
+    std::string value() const { return detail::get_string(this->handle(), 1066); }
+    Object value_object() const { FerroHandle result = 0; detail::check(ferro_get_handle(this->handle(), 1066, &result)); return Object(detail::Adopt{}, result); }
+    Self& value(std::string_view value_) { detail::set_string(this->handle(), 1066, value_); return this->self(); }
     Self& value(const char* value_) { return value(std::string_view(value_)); }
-    Self& value(const Object& value_) { detail::check(ferro_set_handle(this->handle(), 1065, value_.handle())); return this->self(); }
+    Self& value(const Object& value_) { detail::check(ferro_set_handle(this->handle(), 1066, value_.handle())); return this->self(); }
 };
 
 class AnimatorKeyFrame final : public AnimatorKeyFrameApi<AnimatorKeyFrame> {
@@ -2665,7 +2673,7 @@ public:
 class Shape final : public ShapeApi<Shape> {
 public:
     using ShapeApi<Shape>::ShapeApi;
-    static constexpr std::int64_t type_id = 390;
+    static constexpr std::int64_t type_id = 386;
 };
 
 /// Represents a circular or elliptical arc (a segment of a curve).
@@ -2701,7 +2709,7 @@ public:
 class PathSegment final : public PathSegmentApi<PathSegment> {
 public:
     using PathSegmentApi<PathSegment>::PathSegmentApi;
-    static constexpr std::int64_t type_id = 280;
+    static constexpr std::int64_t type_id = 276;
 };
 
 /// An elliptical arc segment of a path figure.
@@ -2812,8 +2820,8 @@ public:
     Self& text(std::string_view value_) { detail::set_string(this->handle(), 910, value_); return this->self(); }
     Self& text(const char* value_) { return text(std::string_view(value_)); }
     /// ValueMemberBinding.
-    std::string value_member_binding() const { return detail::get_string(this->handle(), 1066); }
-    Self& value_member_binding(std::string_view value_) { detail::set_string(this->handle(), 1066, value_); return this->self(); }
+    std::string value_member_binding() const { return detail::get_string(this->handle(), 1067); }
+    Self& value_member_binding(std::string_view value_) { detail::set_string(this->handle(), 1067, value_); return this->self(); }
     Self& value_member_binding(const char* value_) { return value_member_binding(std::string_view(value_)); }
     /// QuerySubmitted: the handler takes the object, and may return `true` for handled. Defines the
     /// `QuerySubmitted` event: a FerroUI addition after WinUI's `AutoSuggestBox.QuerySubmitted`,
@@ -2870,7 +2878,7 @@ public:
 class ControlAutomationPeer final : public ControlAutomationPeerApi<ControlAutomationPeer> {
 public:
     using ControlAutomationPeerApi<ControlAutomationPeer>::ControlAutomationPeerApi;
-    static constexpr std::int64_t type_id = 80;
+    static constexpr std::int64_t type_id = 76;
 };
 
 /// An automation peer which represents an [`AutoCompleteBox`].
@@ -2902,7 +2910,7 @@ public:
 class HeaderedItemsControl final : public HeaderedItemsControlApi<HeaderedItemsControl> {
 public:
     using HeaderedItemsControlApi<HeaderedItemsControl>::HeaderedItemsControlApi;
-    static constexpr std::int64_t type_id = 154;
+    static constexpr std::int64_t type_id = 150;
     static HeaderedItemsControl create() { return HeaderedItemsControl(detail::Adopt{}, detail::create(type_id)); }
 };
 
@@ -2958,8 +2966,8 @@ public:
     Self& text_member_path(const char* value_) { return text_member_path(std::string_view(value_)); }
     /// UpdateTextOnSelect. Defines the `UpdateTextOnSelect` property: whether choosing a suggestion
     /// puts its text in the box. `true` by default.
-    bool update_text_on_select() const { return detail::get_bool(this->handle(), 1056); }
-    Self& update_text_on_select(bool value_) { detail::check(ferro_set_bool(this->handle(), 1056, value_)); return this->self(); }
+    bool update_text_on_select() const { return detail::get_bool(this->handle(), 1057); }
+    Self& update_text_on_select(bool value_) { detail::check(ferro_set_bool(this->handle(), 1057, value_)); return this->self(); }
 };
 
 class AutoSuggestBox final : public AutoSuggestBoxApi<AutoSuggestBox> {
@@ -2999,7 +3007,7 @@ public:
 class EasingFunctionBase final : public EasingFunctionBaseApi<EasingFunctionBase> {
 public:
     using EasingFunctionBaseApi<EasingFunctionBase>::EasingFunctionBaseApi;
-    static constexpr std::int64_t type_id = 115;
+    static constexpr std::int64_t type_id = 111;
 };
 
 /// Pulls back before it moves (WinUI's `BackEase`).
@@ -3053,11 +3061,11 @@ class BindingEvaluatorApi : public StyledElementApi<Self> {
 public:
     using StyledElementApi<Self>::StyledElementApi;
     /// Value. Defines the `Value` property.
-    std::string value() const { return detail::get_string(this->handle(), 1065); }
-    Object value_object() const { FerroHandle result = 0; detail::check(ferro_get_handle(this->handle(), 1065, &result)); return Object(detail::Adopt{}, result); }
-    Self& value(std::string_view value_) { detail::set_string(this->handle(), 1065, value_); return this->self(); }
+    std::string value() const { return detail::get_string(this->handle(), 1066); }
+    Object value_object() const { FerroHandle result = 0; detail::check(ferro_get_handle(this->handle(), 1066, &result)); return Object(detail::Adopt{}, result); }
+    Self& value(std::string_view value_) { detail::set_string(this->handle(), 1066, value_); return this->self(); }
     Self& value(const char* value_) { return value(std::string_view(value_)); }
-    Self& value(const Object& value_) { detail::check(ferro_set_handle(this->handle(), 1065, value_.handle())); return this->self(); }
+    Self& value(const Object& value_) { detail::check(ferro_set_handle(this->handle(), 1066, value_.handle())); return this->self(); }
 };
 
 class BindingEvaluator final : public BindingEvaluatorApi<BindingEvaluator> {
@@ -3077,7 +3085,7 @@ public:
 class CacheMode final : public CacheModeApi<CacheMode> {
 public:
     using CacheModeApi<CacheMode>::CacheModeApi;
-    static constexpr std::int64_t type_id = 36;
+    static constexpr std::int64_t type_id = 32;
 };
 
 /// Creates and caches a bitmap representation of a visual.
@@ -3154,7 +3162,7 @@ public:
 class TextElement final : public TextElementApi<TextElement> {
 public:
     using TextElementApi<TextElement>::TextElementApi;
-    static constexpr std::int64_t type_id = 459;
+    static constexpr std::int64_t type_id = 455;
 };
 
 /// Base class for block-level text content. A block owns paragraph formatting; character formatting
@@ -3197,7 +3205,7 @@ public:
 class Effect final : public EffectApi<Effect> {
 public:
     using EffectApi<Effect>::EffectApi;
-    static constexpr std::int64_t type_id = 117;
+    static constexpr std::int64_t type_id = 113;
 };
 
 /// An effect that blurs its content.
@@ -3234,7 +3242,7 @@ public:
 class Inline final : public InlineApi<Inline> {
 public:
     using InlineApi<Inline>::InlineApi;
-    static constexpr std::int64_t type_id = 172;
+    static constexpr std::int64_t type_id = 168;
 };
 
 /// Span element used for grouping other `Inline` elements.
@@ -3251,7 +3259,7 @@ public:
 class Span final : public SpanApi<Span> {
 public:
     using SpanApi<Span>::SpanApi;
-    static constexpr std::int64_t type_id = 396;
+    static constexpr std::int64_t type_id = 392;
     static Span create() { return Span(detail::Adopt{}, detail::create(type_id)); }
 };
 
@@ -3287,7 +3295,7 @@ public:
 class Decorator final : public DecoratorApi<Decorator> {
 public:
     using DecoratorApi<Decorator>::DecoratorApi;
-    static constexpr std::int64_t type_id = 92;
+    static constexpr std::int64_t type_id = 88;
     static Decorator create() { return Decorator(detail::Adopt{}, detail::create(type_id)); }
 };
 
@@ -3349,44 +3357,6 @@ public:
     static BounceEase create() { return BounceEase(detail::Adopt{}, detail::create(type_id)); }
 };
 
-/// A navigation aid that shows the path to the current location as a row of crumbs (WinUI's
-/// `BreadcrumbBar`). `ItemsSource` is the path, from the root to the current location;
-/// `ItemTemplate` shows each item. Each item is shown by a [`BreadcrumbBarItem`] followed by a
-/// chevron, and the last one, the current location, without a button. When the items do not fit,
-/// the first ones are hidden behind an ellipsis item, which lists them in a flyout. Clicking an
-/// item, in the bar or in the flyout, raises `ItemClicked` with the item and its index in the items
-/// source. Keyboard: Left and Right move the focus between the shown items (mirrored right to
-/// left), from the ellipsis item to the first shown item and back; Enter and Space click the
-/// focused item. The focus enters the bar at the ellipsis item when it is shown, and at the first
-/// item otherwise. Automation: the bar is a navigation landmark (its control theme); each shown
-/// item has its position and the number of shown items, and the ellipsis item is in the raw view
-/// while it is hidden. The template is the control theme of the WinUI theme
-/// (`Controls/BreadcrumbBar.xaml`, from WinUI's `BreadcrumbBar.xaml`) with the part
-/// `PART_ItemsRepeater`, a [`BreadcrumbBarPanel`] whose children the bar realizes: the ellipsis
-/// item first, then an item for each item of the source. The Fluent and Simple themes have no
-/// template for it (docs/porting/winui-controls.md, section 5.1). Differences
-/// (docs/porting/winui-controls.md, section 10.11): the items panel is a panel the bar fills, where
-/// WinUI has an `ItemsRepeater` with a `BreadcrumbLayout` (`ferroui-controls` cannot depend on the
-/// repeater crate); `ItemTemplate` is a data template (WinUI also takes an element factory); access
-/// keys are left out.
-template <class Self>
-class BreadcrumbBarApi : public TemplatedControlApi<Self> {
-public:
-    using TemplatedControlApi<Self>::TemplatedControlApi;
-    /// ItemsSource. Defines the `ItemsSource` property: the items of the path, from the root to the
-    /// current location.
-    std::string items_source() const { return detail::get_string(this->handle(), 511); }
-    Self& items_source(std::string_view value_) { detail::set_string(this->handle(), 511, value_); return this->self(); }
-    Self& items_source(const char* value_) { return items_source(std::string_view(value_)); }
-};
-
-class BreadcrumbBar final : public BreadcrumbBarApi<BreadcrumbBar> {
-public:
-    using BreadcrumbBarApi<BreadcrumbBar>::BreadcrumbBarApi;
-    static constexpr std::int64_t type_id = 28;
-    static BreadcrumbBar create() { return BreadcrumbBar(detail::Adopt{}, detail::create(type_id)); }
-};
-
 /// Displays content according to an [`IDataTemplate`].
 template <class Self>
 class ContentControlApi : public TemplatedControlApi<Self> {
@@ -3402,76 +3372,15 @@ public:
     HorizontalAlignment horizontal_content_alignment() const { return static_cast<HorizontalAlignment>(detail::get_i64(this->handle(), 363)); }
     Self& horizontal_content_alignment(HorizontalAlignment value_) { detail::check(ferro_set_i64(this->handle(), 363, static_cast<std::int64_t>(value_))); return this->self(); }
     /// VerticalContentAlignment. Defines the `VerticalContentAlignment` property.
-    VerticalAlignment vertical_content_alignment() const { return static_cast<VerticalAlignment>(detail::get_i64(this->handle(), 1069)); }
-    Self& vertical_content_alignment(VerticalAlignment value_) { detail::check(ferro_set_i64(this->handle(), 1069, static_cast<std::int64_t>(value_))); return this->self(); }
+    VerticalAlignment vertical_content_alignment() const { return static_cast<VerticalAlignment>(detail::get_i64(this->handle(), 1070)); }
+    Self& vertical_content_alignment(VerticalAlignment value_) { detail::check(ferro_set_i64(this->handle(), 1070, static_cast<std::int64_t>(value_))); return this->self(); }
 };
 
 class ContentControl final : public ContentControlApi<ContentControl> {
 public:
     using ContentControlApi<ContentControl>::ContentControlApi;
-    static constexpr std::int64_t type_id = 72;
+    static constexpr std::int64_t type_id = 68;
     static ContentControl create() { return ContentControl(detail::Adopt{}, detail::create(type_id)); }
-};
-
-/// An item of a [`BreadcrumbBar`] (WinUI's `BreadcrumbBarItem`): a content control that shows one
-/// crumb of the bar, followed by a chevron. The bar creates one for each item of its items source
-/// (an item that is a breadcrumb bar item is its own), and one more as its first child, the
-/// ellipsis item, which opens a flyout of the items that do not fit. The items of that flyout are
-/// breadcrumb bar items as well, in the drop-down item type. Clicking an item, or Enter or Space on
-/// it, raises the `ItemClicked` event of the bar with the item and its index; the last item, the
-/// current one, shows its content without a button. The template is the control theme of the WinUI
-/// theme (`Controls/BreadcrumbBar.xaml`, from WinUI's `BreadcrumbBar.xaml`), with WinUI's parts
-/// `PART_ItemButton`, `PART_EllipsisFlyout` and the panel `PART_EllipsisItemsRepeater` of the
-/// flyout. The item sets WinUI's visual states as pseudo-classes: `:ellipsisdropdown` (the
-/// drop-down item type), `:defaultrtl`, `:lastitem`, `:ellipsis` and `:ellipsisrtl` (the inline
-/// item types), and `:dropdownpointerover`, `:dropdownpressed` and `:dropdowndisabled` (the common
-/// states of a drop-down item). The Fluent and Simple themes have no template for it
-/// (docs/porting/winui-controls.md, section 5.1).
-template <class Self>
-class BreadcrumbBarItemApi : public ContentControlApi<Self> {
-public:
-    using ContentControlApi<Self>::ContentControlApi;
-};
-
-class BreadcrumbBarItem final : public BreadcrumbBarItemApi<BreadcrumbBarItem> {
-public:
-    using BreadcrumbBarItemApi<BreadcrumbBarItem>::BreadcrumbBarItemApi;
-    static constexpr std::int64_t type_id = 29;
-    static BreadcrumbBarItem create() { return BreadcrumbBarItem(detail::Adopt{}, detail::create(type_id)); }
-};
-
-/// An automation peer which represents a [`BreadcrumbBarItem`]: a button whose invoke clicks the
-/// item.
-template <class Self>
-class BreadcrumbBarItemAutomationPeerApi : public ControlAutomationPeerApi<Self> {
-public:
-    using ControlAutomationPeerApi<Self>::ControlAutomationPeerApi;
-};
-
-class BreadcrumbBarItemAutomationPeer final : public BreadcrumbBarItemAutomationPeerApi<BreadcrumbBarItemAutomationPeer> {
-public:
-    using BreadcrumbBarItemAutomationPeerApi<BreadcrumbBarItemAutomationPeer>::BreadcrumbBarItemAutomationPeerApi;
-    static constexpr std::int64_t type_id = 30;
-};
-
-/// Lays out the items of a [`BreadcrumbBar`] on one line (WinUI's `BreadcrumbLayout`). The first
-/// child is the ellipsis item, the others the items of the bar in their order. All of them are
-/// measured; the desired size is the width of the items without the ellipsis and the height of the
-/// tallest of them. When the items are wider than the available width, the arrange shows the
-/// ellipsis item followed by as many of the last items as fit (at least the last one), and gives
-/// the others an empty rectangle; otherwise the ellipsis item gets the empty rectangle. Every shown
-/// child is as tall as the tallest shown child.
-template <class Self>
-class BreadcrumbBarPanelApi : public PanelApi<Self> {
-public:
-    using PanelApi<Self>::PanelApi;
-};
-
-class BreadcrumbBarPanel final : public BreadcrumbBarPanelApi<BreadcrumbBarPanel> {
-public:
-    using BreadcrumbBarPanelApi<BreadcrumbBarPanel>::BreadcrumbBarPanelApi;
-    static constexpr std::int64_t type_id = 31;
-    static BreadcrumbBarPanel create() { return BreadcrumbBarPanel(detail::Adopt{}, detail::create(type_id)); }
 };
 
 /// A standard button control.
@@ -3514,7 +3423,7 @@ public:
 class Button final : public ButtonApi<Button> {
 public:
     using ButtonApi<Button>::ButtonApi;
-    static constexpr std::int64_t type_id = 33;
+    static constexpr std::int64_t type_id = 29;
     static Button create() { return Button(detail::Adopt{}, detail::create(type_id)); }
 };
 
@@ -3528,7 +3437,7 @@ public:
 class ContentControlAutomationPeer final : public ContentControlAutomationPeerApi<ContentControlAutomationPeer> {
 public:
     using ContentControlAutomationPeerApi<ContentControlAutomationPeer>::ContentControlAutomationPeerApi;
-    static constexpr std::int64_t type_id = 73;
+    static constexpr std::int64_t type_id = 69;
 };
 
 /// An automation peer which represents a [`Button`].
@@ -3541,7 +3450,7 @@ public:
 class ButtonAutomationPeer final : public ButtonAutomationPeerApi<ButtonAutomationPeer> {
 public:
     using ButtonAutomationPeerApi<ButtonAutomationPeer>::ButtonAutomationPeerApi;
-    static constexpr std::int64_t type_id = 34;
+    static constexpr std::int64_t type_id = 30;
 };
 
 /// Base class for controls that represents controls that can spin. The class is abstract: it has no
@@ -3551,8 +3460,8 @@ class SpinnerApi : public ContentControlApi<Self> {
 public:
     using ContentControlApi<Self>::ContentControlApi;
     /// ValidSpinDirection. Defines the `ValidSpinDirection` property.
-    std::string valid_spin_direction() const { return detail::get_string(this->handle(), 1063); }
-    Self& valid_spin_direction(std::string_view value_) { detail::set_string(this->handle(), 1063, value_); return this->self(); }
+    std::string valid_spin_direction() const { return detail::get_string(this->handle(), 1064); }
+    Self& valid_spin_direction(std::string_view value_) { detail::set_string(this->handle(), 1064, value_); return this->self(); }
     Self& valid_spin_direction(const char* value_) { return valid_spin_direction(std::string_view(value_)); }
     /// Spin: the handler takes the object, and may return `true` for handled. Defines the `Spin`
     /// routed event.
@@ -3565,7 +3474,7 @@ public:
 class Spinner final : public SpinnerApi<Spinner> {
 public:
     using SpinnerApi<Spinner>::SpinnerApi;
-    static constexpr std::int64_t type_id = 397;
+    static constexpr std::int64_t type_id = 393;
 };
 
 /// Represents a spinner control that includes two buttons.
@@ -3587,7 +3496,7 @@ public:
 class ButtonSpinner final : public ButtonSpinnerApi<ButtonSpinner> {
 public:
     using ButtonSpinnerApi<ButtonSpinner>::ButtonSpinnerApi;
-    static constexpr std::int64_t type_id = 35;
+    static constexpr std::int64_t type_id = 31;
     static ButtonSpinner create() { return ButtonSpinner(detail::Adopt{}, detail::create(type_id)); }
 };
 
@@ -3652,14 +3561,14 @@ public:
     CalendarSelectionMode selection_mode() const { return static_cast<CalendarSelectionMode>(detail::get_i64(this->handle(), 823)); }
     Self& selection_mode(CalendarSelectionMode value_) { detail::check(ferro_set_i64(this->handle(), 823, static_cast<std::int64_t>(value_))); return this->self(); }
     /// WeekNumberRule. Defines the `WeekNumberRule` property.
-    CalendarWeekRule week_number_rule() const { return static_cast<CalendarWeekRule>(detail::get_i64(this->handle(), 1089)); }
-    Self& week_number_rule(CalendarWeekRule value_) { detail::check(ferro_set_i64(this->handle(), 1089, static_cast<std::int64_t>(value_))); return this->self(); }
+    CalendarWeekRule week_number_rule() const { return static_cast<CalendarWeekRule>(detail::get_i64(this->handle(), 1090)); }
+    Self& week_number_rule(CalendarWeekRule value_) { detail::check(ferro_set_i64(this->handle(), 1090, static_cast<std::int64_t>(value_))); return this->self(); }
 };
 
 class Calendar final : public CalendarApi<Calendar> {
 public:
     using CalendarApi<Calendar>::CalendarApi;
-    static constexpr std::int64_t type_id = 37;
+    static constexpr std::int64_t type_id = 33;
     static Calendar create() { return Calendar(detail::Adopt{}, detail::create(type_id)); }
 };
 
@@ -3673,7 +3582,7 @@ public:
 class CalendarAutomationPeer final : public CalendarAutomationPeerApi<CalendarAutomationPeer> {
 public:
     using CalendarAutomationPeerApi<CalendarAutomationPeer>::CalendarAutomationPeerApi;
-    static constexpr std::int64_t type_id = 38;
+    static constexpr std::int64_t type_id = 34;
 };
 
 /// Represents a button on a [`Calendar`].
@@ -3686,7 +3595,7 @@ public:
 class CalendarButton final : public CalendarButtonApi<CalendarButton> {
 public:
     using CalendarButtonApi<CalendarButton>::CalendarButtonApi;
-    static constexpr std::int64_t type_id = 39;
+    static constexpr std::int64_t type_id = 35;
     static CalendarButton create() { return CalendarButton(detail::Adopt{}, detail::create(type_id)); }
 };
 
@@ -3746,20 +3655,20 @@ public:
     Self& text(std::string_view value_) { detail::set_string(this->handle(), 910, value_); return this->self(); }
     Self& text(const char* value_) { return text(std::string_view(value_)); }
     /// UseFloatingPlaceholder. Defines the `UseFloatingPlaceholder` property.
-    bool use_floating_placeholder() const { return detail::get_bool(this->handle(), 1057); }
-    Self& use_floating_placeholder(bool value_) { detail::check(ferro_set_bool(this->handle(), 1057, value_)); return this->self(); }
+    bool use_floating_placeholder() const { return detail::get_bool(this->handle(), 1058); }
+    Self& use_floating_placeholder(bool value_) { detail::check(ferro_set_bool(this->handle(), 1058, value_)); return this->self(); }
     /// VerticalContentAlignment. Defines the `VerticalContentAlignment` property.
-    VerticalAlignment vertical_content_alignment() const { return static_cast<VerticalAlignment>(detail::get_i64(this->handle(), 1069)); }
-    Self& vertical_content_alignment(VerticalAlignment value_) { detail::check(ferro_set_i64(this->handle(), 1069, static_cast<std::int64_t>(value_))); return this->self(); }
+    VerticalAlignment vertical_content_alignment() const { return static_cast<VerticalAlignment>(detail::get_i64(this->handle(), 1070)); }
+    Self& vertical_content_alignment(VerticalAlignment value_) { detail::check(ferro_set_i64(this->handle(), 1070, static_cast<std::int64_t>(value_))); return this->self(); }
     /// WeekNumberRule. Defines the `WeekNumberRule` property.
-    CalendarWeekRule week_number_rule() const { return static_cast<CalendarWeekRule>(detail::get_i64(this->handle(), 1089)); }
-    Self& week_number_rule(CalendarWeekRule value_) { detail::check(ferro_set_i64(this->handle(), 1089, static_cast<std::int64_t>(value_))); return this->self(); }
+    CalendarWeekRule week_number_rule() const { return static_cast<CalendarWeekRule>(detail::get_i64(this->handle(), 1090)); }
+    Self& week_number_rule(CalendarWeekRule value_) { detail::check(ferro_set_i64(this->handle(), 1090, static_cast<std::int64_t>(value_))); return this->self(); }
 };
 
 class CalendarDatePicker final : public CalendarDatePickerApi<CalendarDatePicker> {
 public:
     using CalendarDatePickerApi<CalendarDatePicker>::CalendarDatePickerApi;
-    static constexpr std::int64_t type_id = 40;
+    static constexpr std::int64_t type_id = 36;
     static CalendarDatePicker create() { return CalendarDatePicker(detail::Adopt{}, detail::create(type_id)); }
 };
 
@@ -3773,7 +3682,7 @@ public:
 class CalendarDatePickerAutomationPeer final : public CalendarDatePickerAutomationPeerApi<CalendarDatePickerAutomationPeer> {
 public:
     using CalendarDatePickerAutomationPeerApi<CalendarDatePickerAutomationPeer>::CalendarDatePickerAutomationPeerApi;
-    static constexpr std::int64_t type_id = 41;
+    static constexpr std::int64_t type_id = 37;
 };
 
 /// Represents a day on a [`Calendar`].
@@ -3786,7 +3695,7 @@ public:
 class CalendarDayButton final : public CalendarDayButtonApi<CalendarDayButton> {
 public:
     using CalendarDayButtonApi<CalendarDayButton>::CalendarDayButtonApi;
-    static constexpr std::int64_t type_id = 42;
+    static constexpr std::int64_t type_id = 38;
     static CalendarDayButton create() { return CalendarDayButton(detail::Adopt{}, detail::create(type_id)); }
 };
 
@@ -3800,7 +3709,7 @@ public:
 class CalendarDayButtonAutomationPeer final : public CalendarDayButtonAutomationPeerApi<CalendarDayButtonAutomationPeer> {
 public:
     using CalendarDayButtonAutomationPeerApi<CalendarDayButtonAutomationPeer>::CalendarDayButtonAutomationPeerApi;
-    static constexpr std::int64_t type_id = 43;
+    static constexpr std::int64_t type_id = 39;
 };
 
 /// Represents the currently displayed month or year on a [`Calendar`].
@@ -3817,7 +3726,7 @@ public:
 class CalendarItem final : public CalendarItemApi<CalendarItem> {
 public:
     using CalendarItemApi<CalendarItem>::CalendarItemApi;
-    static constexpr std::int64_t type_id = 44;
+    static constexpr std::int64_t type_id = 40;
     static CalendarItem create() { return CalendarItem(detail::Adopt{}, detail::create(type_id)); }
 };
 
@@ -3833,14 +3742,14 @@ public:
     /// IsSwiping. Defines the `IsSwiping` property.
     bool is_swiping() const { return detail::get_bool(this->handle(), 474); }
     /// ViewportFraction. Defines the `ViewportFraction` property.
-    double viewport_fraction() const { return detail::get_f64(this->handle(), 1079); }
-    Self& viewport_fraction(double value_) { detail::check(ferro_set_f64(this->handle(), 1079, value_)); return this->self(); }
+    double viewport_fraction() const { return detail::get_f64(this->handle(), 1080); }
+    Self& viewport_fraction(double value_) { detail::check(ferro_set_f64(this->handle(), 1080, value_)); return this->self(); }
 };
 
 class Carousel final : public CarouselApi<Carousel> {
 public:
     using CarouselApi<Carousel>::CarouselApi;
-    static constexpr std::int64_t type_id = 46;
+    static constexpr std::int64_t type_id = 42;
     static Carousel create() { return Carousel(detail::Adopt{}, detail::create(type_id)); }
 };
 
@@ -3882,7 +3791,7 @@ public:
 class Page final : public PageApi<Page> {
 public:
     using PageApi<Page>::PageApi;
-    static constexpr std::int64_t type_id = 266;
+    static constexpr std::int64_t type_id = 262;
 };
 
 /// Abstract base class for pages that host a collection of child pages.
@@ -3903,7 +3812,7 @@ public:
 class MultiPage final : public MultiPageApi<MultiPage> {
 public:
     using MultiPageApi<MultiPage>::MultiPageApi;
-    static constexpr std::int64_t type_id = 234;
+    static constexpr std::int64_t type_id = 230;
 };
 
 /// Base class for multi-page controls with index-based selection. This class is abstract: its
@@ -3928,7 +3837,7 @@ public:
 class SelectingMultiPage final : public SelectingMultiPageApi<SelectingMultiPage> {
 public:
     using SelectingMultiPageApi<SelectingMultiPage>::SelectingMultiPageApi;
-    static constexpr std::int64_t type_id = 382;
+    static constexpr std::int64_t type_id = 378;
 };
 
 /// A page that displays its child pages in a horizontally scrollable carousel, with optional
@@ -3948,7 +3857,7 @@ public:
 class CarouselPage final : public CarouselPageApi<CarouselPage> {
 public:
     using CarouselPageApi<CarouselPage>::CarouselPageApi;
-    static constexpr std::int64_t type_id = 47;
+    static constexpr std::int64_t type_id = 43;
     static CarouselPage create() { return CarouselPage(detail::Adopt{}, detail::create(type_id)); }
 };
 
@@ -3962,7 +3871,7 @@ public:
 class CarouselPageAutomationPeer final : public CarouselPageAutomationPeerApi<CarouselPageAutomationPeer> {
 public:
     using CarouselPageAutomationPeerApi<CarouselPageAutomationPeer>::CarouselPageAutomationPeerApi;
-    static constexpr std::int64_t type_id = 48;
+    static constexpr std::int64_t type_id = 44;
 };
 
 /// Represents a control that a user can select (check) or clear (uncheck). Base class for controls
@@ -3988,7 +3897,7 @@ public:
 class ToggleButton final : public ToggleButtonApi<ToggleButton> {
 public:
     using ToggleButtonApi<ToggleButton>::ToggleButtonApi;
-    static constexpr std::int64_t type_id = 480;
+    static constexpr std::int64_t type_id = 476;
     static ToggleButton create() { return ToggleButton(detail::Adopt{}, detail::create(type_id)); }
 };
 
@@ -4002,7 +3911,7 @@ public:
 class CheckBox final : public CheckBoxApi<CheckBox> {
 public:
     using CheckBoxApi<CheckBox>::CheckBoxApi;
-    static constexpr std::int64_t type_id = 49;
+    static constexpr std::int64_t type_id = 45;
     static CheckBox create() { return CheckBox(detail::Adopt{}, detail::create(type_id)); }
 };
 
@@ -4016,7 +3925,7 @@ public:
 class CircleEase final : public CircleEaseApi<CircleEase> {
 public:
     using CircleEaseApi<CircleEase>::CircleEaseApi;
-    static constexpr std::int64_t type_id = 50;
+    static constexpr std::int64_t type_id = 46;
     static CircleEase create() { return CircleEase(detail::Adopt{}, detail::create(type_id)); }
 };
 
@@ -4044,7 +3953,7 @@ public:
 class Class1 final : public Class1Api<Class1> {
 public:
     using Class1Api<Class1>::Class1Api;
-    static constexpr std::int64_t type_id = 51;
+    static constexpr std::int64_t type_id = 47;
 };
 
 /// A control derived from [`Class1`].
@@ -4057,7 +3966,7 @@ public:
 class Class2 final : public Class2Api<Class2> {
 public:
     using Class2Api<Class2>::Class2Api;
-    static constexpr std::int64_t type_id = 52;
+    static constexpr std::int64_t type_id = 48;
 };
 
 /// A control unrelated to [`Class1`], styled as itself.
@@ -4070,7 +3979,7 @@ public:
 class Class3 final : public Class3Api<Class3> {
 public:
     using Class3Api<Class3>::Class3Api;
-    static constexpr std::int64_t type_id = 53;
+    static constexpr std::int64_t type_id = 49;
 };
 
 /// The source of a grouped list (WinUI's `CollectionViewSource`): with `IsSourceGrouped`, its
@@ -4098,7 +4007,7 @@ public:
 class CollectionViewSource final : public CollectionViewSourceApi<CollectionViewSource> {
 public:
     using CollectionViewSourceApi<CollectionViewSource>::CollectionViewSourceApi;
-    static constexpr std::int64_t type_id = 54;
+    static constexpr std::int64_t type_id = 50;
     static CollectionViewSource create() { return CollectionViewSource(detail::Adopt{}, detail::create(type_id)); }
 };
 
@@ -4142,7 +4051,7 @@ public:
 class Timeline final : public TimelineApi<Timeline> {
 public:
     using TimelineApi<Timeline>::TimelineApi;
-    static constexpr std::int64_t type_id = 476;
+    static constexpr std::int64_t type_id = 472;
 };
 
 /// Animates a [`Color`] property (WinUI's `ColorAnimation`), channel by channel. It animates from
@@ -4179,7 +4088,7 @@ public:
 class ColorAnimation final : public ColorAnimationApi<ColorAnimation> {
 public:
     using ColorAnimationApi<ColorAnimation>::ColorAnimationApi;
-    static constexpr std::int64_t type_id = 55;
+    static constexpr std::int64_t type_id = 51;
     static ColorAnimation create() { return ColorAnimation(detail::Adopt{}, detail::create(type_id)); }
 };
 
@@ -4200,7 +4109,7 @@ public:
 class ColorAnimationUsingKeyFrames final : public ColorAnimationUsingKeyFramesApi<ColorAnimationUsingKeyFrames> {
 public:
     using ColorAnimationUsingKeyFramesApi<ColorAnimationUsingKeyFrames>::ColorAnimationUsingKeyFramesApi;
-    static constexpr std::int64_t type_id = 56;
+    static constexpr std::int64_t type_id = 52;
     static ColorAnimationUsingKeyFrames create() { return ColorAnimationUsingKeyFrames(detail::Adopt{}, detail::create(type_id)); }
 };
 
@@ -4216,15 +4125,15 @@ public:
     Self& key_time(std::string_view value_) { detail::set_string(this->handle(), 516, value_); return this->self(); }
     Self& key_time(const char* value_) { return key_time(std::string_view(value_)); }
     /// Value. Defines the `Value` property: the value of the key frame.
-    std::string value() const { return detail::get_string(this->handle(), 1065); }
-    Self& value(std::string_view value_) { detail::set_string(this->handle(), 1065, value_); return this->self(); }
+    std::string value() const { return detail::get_string(this->handle(), 1066); }
+    Self& value(std::string_view value_) { detail::set_string(this->handle(), 1066, value_); return this->self(); }
     Self& value(const char* value_) { return value(std::string_view(value_)); }
 };
 
 class ColorKeyFrame final : public ColorKeyFrameApi<ColorKeyFrame> {
 public:
     using ColorKeyFrameApi<ColorKeyFrame>::ColorKeyFrameApi;
-    static constexpr std::int64_t type_id = 57;
+    static constexpr std::int64_t type_id = 53;
 };
 
 /// Provides the core functionality used internally by `Grid` and the column and row definition
@@ -4246,7 +4155,7 @@ public:
 class DefinitionBase final : public DefinitionBaseApi<DefinitionBase> {
 public:
     using DefinitionBaseApi<DefinitionBase>::DefinitionBaseApi;
-    static constexpr std::int64_t type_id = 93;
+    static constexpr std::int64_t type_id = 89;
 };
 
 /// Holds a column definition for a `Grid`.
@@ -4261,15 +4170,15 @@ public:
     double min_width() const { return detail::get_f64(this->handle(), 589); }
     Self& min_width(double value_) { detail::check(ferro_set_f64(this->handle(), 589, value_)); return this->self(); }
     /// Width. Defines the `Width` property.
-    std::string width() const { return detail::get_string(this->handle(), 1090); }
-    Self& width(std::string_view value_) { detail::set_string(this->handle(), 1090, value_); return this->self(); }
+    std::string width() const { return detail::get_string(this->handle(), 1091); }
+    Self& width(std::string_view value_) { detail::set_string(this->handle(), 1091, value_); return this->self(); }
     Self& width(const char* value_) { return width(std::string_view(value_)); }
 };
 
 class ColumnDefinition final : public ColumnDefinitionApi<ColumnDefinition> {
 public:
     using ColumnDefinitionApi<ColumnDefinition>::ColumnDefinitionApi;
-    static constexpr std::int64_t type_id = 58;
+    static constexpr std::int64_t type_id = 54;
     static ColumnDefinition create() { return ColumnDefinition(detail::Adopt{}, detail::create(type_id)); }
 };
 
@@ -4279,14 +4188,14 @@ class GeometryApi : public ObjectApi<Self> {
 public:
     using ObjectApi<Self>::ObjectApi;
     /// Transform.
-    Object transform() const { FerroHandle result = 0; detail::check(ferro_get_handle(this->handle(), 1001, &result)); return Object(detail::Adopt{}, result); }
-    Self& transform(const Object& value_) { detail::check(ferro_set_handle(this->handle(), 1001, value_.handle())); return this->self(); }
+    Object transform() const { FerroHandle result = 0; detail::check(ferro_get_handle(this->handle(), 1002, &result)); return Object(detail::Adopt{}, result); }
+    Self& transform(const Object& value_) { detail::check(ferro_set_handle(this->handle(), 1002, value_.handle())); return this->self(); }
 };
 
 class Geometry final : public GeometryApi<Geometry> {
 public:
     using GeometryApi<Geometry>::GeometryApi;
-    static constexpr std::int64_t type_id = 136;
+    static constexpr std::int64_t type_id = 132;
 };
 
 /// Represents a 2-D geometric shape defined by the combination of two geometry objects.
@@ -4308,7 +4217,7 @@ public:
 class CombinedGeometry final : public CombinedGeometryApi<CombinedGeometry> {
 public:
     using CombinedGeometryApi<CombinedGeometry>::CombinedGeometryApi;
-    static constexpr std::int64_t type_id = 59;
+    static constexpr std::int64_t type_id = 55;
     static CombinedGeometry create() { return CombinedGeometry(detail::Adopt{}, detail::create(type_id)); }
 };
 
@@ -4345,14 +4254,14 @@ public:
     Self& text(std::string_view value_) { detail::set_string(this->handle(), 910, value_); return this->self(); }
     Self& text(const char* value_) { return text(std::string_view(value_)); }
     /// VerticalContentAlignment. Defines the `VerticalContentAlignment` property.
-    VerticalAlignment vertical_content_alignment() const { return static_cast<VerticalAlignment>(detail::get_i64(this->handle(), 1069)); }
-    Self& vertical_content_alignment(VerticalAlignment value_) { detail::check(ferro_set_i64(this->handle(), 1069, static_cast<std::int64_t>(value_))); return this->self(); }
+    VerticalAlignment vertical_content_alignment() const { return static_cast<VerticalAlignment>(detail::get_i64(this->handle(), 1070)); }
+    Self& vertical_content_alignment(VerticalAlignment value_) { detail::check(ferro_set_i64(this->handle(), 1070, static_cast<std::int64_t>(value_))); return this->self(); }
 };
 
 class ComboBox final : public ComboBoxApi<ComboBox> {
 public:
     using ComboBoxApi<ComboBox>::ComboBoxApi;
-    static constexpr std::int64_t type_id = 60;
+    static constexpr std::int64_t type_id = 56;
     static ComboBox create() { return ComboBox(detail::Adopt{}, detail::create(type_id)); }
 };
 
@@ -4366,7 +4275,7 @@ public:
 class ItemsControlAutomationPeer final : public ItemsControlAutomationPeerApi<ItemsControlAutomationPeer> {
 public:
     using ItemsControlAutomationPeerApi<ItemsControlAutomationPeer>::ItemsControlAutomationPeerApi;
-    static constexpr std::int64_t type_id = 186;
+    static constexpr std::int64_t type_id = 182;
 };
 
 /// An automation peer which represents a [`SelectingItemsControl`].
@@ -4379,7 +4288,7 @@ public:
 class SelectingItemsControlAutomationPeer final : public SelectingItemsControlAutomationPeerApi<SelectingItemsControlAutomationPeer> {
 public:
     using SelectingItemsControlAutomationPeerApi<SelectingItemsControlAutomationPeer>::SelectingItemsControlAutomationPeerApi;
-    static constexpr std::int64_t type_id = 381;
+    static constexpr std::int64_t type_id = 377;
 };
 
 /// An automation peer which represents a [`ComboBox`].
@@ -4392,7 +4301,7 @@ public:
 class ComboBoxAutomationPeer final : public ComboBoxAutomationPeerApi<ComboBoxAutomationPeer> {
 public:
     using ComboBoxAutomationPeerApi<ComboBoxAutomationPeer>::ComboBoxAutomationPeerApi;
-    static constexpr std::int64_t type_id = 61;
+    static constexpr std::int64_t type_id = 57;
 };
 
 /// A selectable item in a `ListBox`.
@@ -4408,7 +4317,7 @@ public:
 class ListBoxItem final : public ListBoxItemApi<ListBoxItem> {
 public:
     using ListBoxItemApi<ListBoxItem>::ListBoxItemApi;
-    static constexpr std::int64_t type_id = 211;
+    static constexpr std::int64_t type_id = 207;
     static ListBoxItem create() { return ListBoxItem(detail::Adopt{}, detail::create(type_id)); }
 };
 
@@ -4422,7 +4331,7 @@ public:
 class ComboBoxItem final : public ComboBoxItemApi<ComboBoxItem> {
 public:
     using ComboBoxItemApi<ComboBoxItem>::ComboBoxItemApi;
-    static constexpr std::int64_t type_id = 62;
+    static constexpr std::int64_t type_id = 58;
     static ComboBoxItem create() { return ComboBoxItem(detail::Adopt{}, detail::create(type_id)); }
 };
 
@@ -4503,7 +4412,7 @@ public:
 class CommandBar final : public CommandBarApi<CommandBar> {
 public:
     using CommandBarApi<CommandBar>::CommandBarApi;
-    static constexpr std::int64_t type_id = 63;
+    static constexpr std::int64_t type_id = 59;
     static CommandBar create() { return CommandBar(detail::Adopt{}, detail::create(type_id)); }
 };
 
@@ -4539,7 +4448,7 @@ public:
 class CommandBarButton final : public CommandBarButtonApi<CommandBarButton> {
 public:
     using CommandBarButtonApi<CommandBarButton>::CommandBarButtonApi;
-    static constexpr std::int64_t type_id = 64;
+    static constexpr std::int64_t type_id = 60;
     static CommandBarButton create() { return CommandBarButton(detail::Adopt{}, detail::create(type_id)); }
 };
 
@@ -4553,7 +4462,7 @@ public:
 class Separator final : public SeparatorApi<Separator> {
 public:
     using SeparatorApi<Separator>::SeparatorApi;
-    static constexpr std::int64_t type_id = 388;
+    static constexpr std::int64_t type_id = 384;
     static Separator create() { return Separator(detail::Adopt{}, detail::create(type_id)); }
 };
 
@@ -4573,7 +4482,7 @@ public:
 class CommandBarSeparator final : public CommandBarSeparatorApi<CommandBarSeparator> {
 public:
     using CommandBarSeparatorApi<CommandBarSeparator>::CommandBarSeparatorApi;
-    static constexpr std::int64_t type_id = 65;
+    static constexpr std::int64_t type_id = 61;
     static CommandBarSeparator create() { return CommandBarSeparator(detail::Adopt{}, detail::create(type_id)); }
 };
 
@@ -4609,7 +4518,7 @@ public:
 class CommandBarToggleButton final : public CommandBarToggleButtonApi<CommandBarToggleButton> {
 public:
     using CommandBarToggleButtonApi<CommandBarToggleButton>::CommandBarToggleButtonApi;
-    static constexpr std::int64_t type_id = 66;
+    static constexpr std::int64_t type_id = 62;
     static CommandBarToggleButton create() { return CommandBarToggleButton(detail::Adopt{}, detail::create(type_id)); }
 };
 
@@ -4630,7 +4539,7 @@ public:
 class GradientBrush final : public GradientBrushApi<GradientBrush> {
 public:
     using GradientBrushApi<GradientBrush>::GradientBrushApi;
-    static constexpr std::int64_t type_id = 141;
+    static constexpr std::int64_t type_id = 137;
 };
 
 /// Paints an area with a swept circular gradient.
@@ -4650,7 +4559,7 @@ public:
 class ConicGradientBrush final : public ConicGradientBrushApi<ConicGradientBrush> {
 public:
     using ConicGradientBrushApi<ConicGradientBrush>::ConicGradientBrushApi;
-    static constexpr std::int64_t type_id = 67;
+    static constexpr std::int64_t type_id = 63;
     static ConicGradientBrush create() { return ConicGradientBrush(detail::Adopt{}, detail::create(type_id)); }
 };
 
@@ -4666,7 +4575,7 @@ public:
 class ConnectedAnimationProxy final : public ConnectedAnimationProxyApi<ConnectedAnimationProxy> {
 public:
     using ConnectedAnimationProxyApi<ConnectedAnimationProxy>::ConnectedAnimationProxyApi;
-    static constexpr std::int64_t type_id = 68;
+    static constexpr std::int64_t type_id = 64;
     static ConnectedAnimationProxy create() { return ConnectedAnimationProxy(detail::Adopt{}, detail::create(type_id)); }
 };
 
@@ -4684,7 +4593,7 @@ public:
 class ConnectedAnimationService final : public ConnectedAnimationServiceApi<ConnectedAnimationService> {
 public:
     using ConnectedAnimationServiceApi<ConnectedAnimationService>::ConnectedAnimationServiceApi;
-    static constexpr std::int64_t type_id = 69;
+    static constexpr std::int64_t type_id = 65;
 };
 
 /// A contact (the Windows Runtime's `Contact`, the members a person picture reads): its identifier,
@@ -4719,7 +4628,7 @@ public:
 class Contact final : public ContactApi<Contact> {
 public:
     using ContactApi<Contact>::ContactApi;
-    static constexpr std::int64_t type_id = 70;
+    static constexpr std::int64_t type_id = 66;
     static Contact create() { return Contact(detail::Adopt{}, detail::create(type_id)); }
 };
 
@@ -4734,7 +4643,7 @@ public:
 class StyleBase final : public StyleBaseApi<StyleBase> {
 public:
     using StyleBaseApi<StyleBase>::StyleBaseApi;
-    static constexpr std::int64_t type_id = 411;
+    static constexpr std::int64_t type_id = 407;
 };
 
 /// Defines a container: a set of styles that apply while a query on an ancestor container of the
@@ -4748,7 +4657,7 @@ public:
 class ContainerQuery final : public ContainerQueryApi<ContainerQuery> {
 public:
     using ContainerQueryApi<ContainerQuery>::ContainerQueryApi;
-    static constexpr std::int64_t type_id = 71;
+    static constexpr std::int64_t type_id = 67;
     static ContainerQuery create() { return ContainerQuery(detail::Adopt{}, detail::create(type_id)); }
 };
 
@@ -4810,7 +4719,7 @@ public:
 class ContentDialog final : public ContentDialogApi<ContentDialog> {
 public:
     using ContentDialogApi<ContentDialog>::ContentDialogApi;
-    static constexpr std::int64_t type_id = 74;
+    static constexpr std::int64_t type_id = 70;
     static ContentDialog create() { return ContentDialog(detail::Adopt{}, detail::create(type_id)); }
 };
 
@@ -4838,20 +4747,20 @@ public:
     HorizontalAlignment horizontal_content_alignment() const { return static_cast<HorizontalAlignment>(detail::get_i64(this->handle(), 363)); }
     Self& horizontal_content_alignment(HorizontalAlignment value_) { detail::check(ferro_set_i64(this->handle(), 363, static_cast<std::int64_t>(value_))); return this->self(); }
     /// TopCommandBar. Defines the `TopCommandBar` property.
-    std::string top_command_bar() const { return detail::get_string(this->handle(), 994); }
-    Object top_command_bar_object() const { FerroHandle result = 0; detail::check(ferro_get_handle(this->handle(), 994, &result)); return Object(detail::Adopt{}, result); }
-    Self& top_command_bar(std::string_view value_) { detail::set_string(this->handle(), 994, value_); return this->self(); }
+    std::string top_command_bar() const { return detail::get_string(this->handle(), 995); }
+    Object top_command_bar_object() const { FerroHandle result = 0; detail::check(ferro_get_handle(this->handle(), 995, &result)); return Object(detail::Adopt{}, result); }
+    Self& top_command_bar(std::string_view value_) { detail::set_string(this->handle(), 995, value_); return this->self(); }
     Self& top_command_bar(const char* value_) { return top_command_bar(std::string_view(value_)); }
-    Self& top_command_bar(const Object& value_) { detail::check(ferro_set_handle(this->handle(), 994, value_.handle())); return this->self(); }
+    Self& top_command_bar(const Object& value_) { detail::check(ferro_set_handle(this->handle(), 995, value_.handle())); return this->self(); }
     /// VerticalContentAlignment. Defines the `VerticalContentAlignment` property.
-    VerticalAlignment vertical_content_alignment() const { return static_cast<VerticalAlignment>(detail::get_i64(this->handle(), 1069)); }
-    Self& vertical_content_alignment(VerticalAlignment value_) { detail::check(ferro_set_i64(this->handle(), 1069, static_cast<std::int64_t>(value_))); return this->self(); }
+    VerticalAlignment vertical_content_alignment() const { return static_cast<VerticalAlignment>(detail::get_i64(this->handle(), 1070)); }
+    Self& vertical_content_alignment(VerticalAlignment value_) { detail::check(ferro_set_i64(this->handle(), 1070, static_cast<std::int64_t>(value_))); return this->self(); }
 };
 
 class ContentPage final : public ContentPageApi<ContentPage> {
 public:
     using ContentPageApi<ContentPage>::ContentPageApi;
-    static constexpr std::int64_t type_id = 75;
+    static constexpr std::int64_t type_id = 71;
     static ContentPage create() { return ContentPage(detail::Adopt{}, detail::create(type_id)); }
 };
 
@@ -4865,7 +4774,7 @@ public:
 class ContentPageAutomationPeer final : public ContentPageAutomationPeerApi<ContentPageAutomationPeer> {
 public:
     using ContentPageAutomationPeerApi<ContentPageAutomationPeer>::ContentPageAutomationPeerApi;
-    static constexpr std::int64_t type_id = 76;
+    static constexpr std::int64_t type_id = 72;
 };
 
 /// Presents a single item of data inside a templated control.
@@ -4951,14 +4860,14 @@ public:
     TextWrapping text_wrapping() const { return static_cast<TextWrapping>(detail::get_i64(this->handle(), 959)); }
     Self& text_wrapping(TextWrapping value_) { detail::check(ferro_set_i64(this->handle(), 959, static_cast<std::int64_t>(value_))); return this->self(); }
     /// VerticalContentAlignment. Defines the `VerticalContentAlignment` property.
-    VerticalAlignment vertical_content_alignment() const { return static_cast<VerticalAlignment>(detail::get_i64(this->handle(), 1069)); }
-    Self& vertical_content_alignment(VerticalAlignment value_) { detail::check(ferro_set_i64(this->handle(), 1069, static_cast<std::int64_t>(value_))); return this->self(); }
+    VerticalAlignment vertical_content_alignment() const { return static_cast<VerticalAlignment>(detail::get_i64(this->handle(), 1070)); }
+    Self& vertical_content_alignment(VerticalAlignment value_) { detail::check(ferro_set_i64(this->handle(), 1070, static_cast<std::int64_t>(value_))); return this->self(); }
 };
 
 class ContentPresenter final : public ContentPresenterApi<ContentPresenter> {
 public:
     using ContentPresenterApi<ContentPresenter>::ContentPresenterApi;
-    static constexpr std::int64_t type_id = 77;
+    static constexpr std::int64_t type_id = 73;
     static ContentPresenter create() { return ContentPresenter(detail::Adopt{}, detail::create(type_id)); }
 };
 
@@ -4986,7 +4895,7 @@ public:
 class MenuBase final : public MenuBaseApi<MenuBase> {
 public:
     using MenuBaseApi<MenuBase>::MenuBaseApi;
-    static constexpr std::int64_t type_id = 226;
+    static constexpr std::int64_t type_id = 222;
 };
 
 /// A control context menu.
@@ -5025,17 +4934,17 @@ public:
     Object placement_target() const { FerroHandle result = 0; detail::check(ferro_get_handle(this->handle(), 689, &result)); return Object(detail::Adopt{}, result); }
     Self& placement_target(const Object& value_) { detail::check(ferro_set_handle(this->handle(), 689, value_.handle())); return this->self(); }
     /// VerticalOffset. Defines the `VerticalOffset` property.
-    double vertical_offset() const { return detail::get_f64(this->handle(), 1070); }
-    Self& vertical_offset(double value_) { detail::check(ferro_set_f64(this->handle(), 1070, value_)); return this->self(); }
+    double vertical_offset() const { return detail::get_f64(this->handle(), 1071); }
+    Self& vertical_offset(double value_) { detail::check(ferro_set_f64(this->handle(), 1071, value_)); return this->self(); }
     /// WindowManagerAddShadowHint. Defines the `WindowManagerAddShadowHint` property.
-    bool window_manager_add_shadow_hint() const { return detail::get_bool(this->handle(), 1098); }
-    Self& window_manager_add_shadow_hint(bool value_) { detail::check(ferro_set_bool(this->handle(), 1098, value_)); return this->self(); }
+    bool window_manager_add_shadow_hint() const { return detail::get_bool(this->handle(), 1099); }
+    Self& window_manager_add_shadow_hint(bool value_) { detail::check(ferro_set_bool(this->handle(), 1099, value_)); return this->self(); }
 };
 
 class ContextMenu final : public ContextMenuApi<ContextMenu> {
 public:
     using ContextMenuApi<ContextMenu>::ContextMenuApi;
-    static constexpr std::int64_t type_id = 78;
+    static constexpr std::int64_t type_id = 74;
     static ContextMenu create() { return ContextMenu(detail::Adopt{}, detail::create(type_id)); }
 };
 
@@ -5049,7 +4958,7 @@ public:
 class ControlTheme final : public ControlThemeApi<ControlTheme> {
 public:
     using ControlThemeApi<ControlTheme>::ControlThemeApi;
-    static constexpr std::int64_t type_id = 81;
+    static constexpr std::int64_t type_id = 77;
     static ControlTheme create() { return ControlTheme(detail::Adopt{}, detail::create(type_id)); }
 };
 
@@ -5071,7 +4980,7 @@ public:
 class CroppedBitmap final : public CroppedBitmapApi<CroppedBitmap> {
 public:
     using CroppedBitmapApi<CroppedBitmap>::CroppedBitmapApi;
-    static constexpr std::int64_t type_id = 82;
+    static constexpr std::int64_t type_id = 78;
     static CroppedBitmap create() { return CroppedBitmap(detail::Adopt{}, detail::create(type_id)); }
 };
 
@@ -5085,7 +4994,7 @@ public:
 class CubicEase final : public CubicEaseApi<CubicEase> {
 public:
     using CubicEaseApi<CubicEase>::CubicEaseApi;
-    static constexpr std::int64_t type_id = 83;
+    static constexpr std::int64_t type_id = 79;
     static CubicEase create() { return CubicEase(detail::Adopt{}, detail::create(type_id)); }
 };
 
@@ -5102,7 +5011,7 @@ public:
 class DashStyle final : public DashStyleApi<DashStyle> {
 public:
     using DashStyleApi<DashStyle>::DashStyleApi;
-    static constexpr std::int64_t type_id = 84;
+    static constexpr std::int64_t type_id = 80;
     static DashStyle create() { return DashStyle(detail::Adopt{}, detail::create(type_id)); }
 };
 
@@ -5118,7 +5027,7 @@ public:
 class DataTemplateSelector final : public DataTemplateSelectorApi<DataTemplateSelector> {
 public:
     using DataTemplateSelectorApi<DataTemplateSelector>::DataTemplateSelectorApi;
-    static constexpr std::int64_t type_id = 85;
+    static constexpr std::int64_t type_id = 81;
     static DataTemplateSelector create() { return DataTemplateSelector(detail::Adopt{}, detail::create(type_id)); }
 };
 
@@ -5152,7 +5061,7 @@ public:
 class DataValidationErrors final : public DataValidationErrorsApi<DataValidationErrors> {
 public:
     using DataValidationErrorsApi<DataValidationErrors>::DataValidationErrorsApi;
-    static constexpr std::int64_t type_id = 86;
+    static constexpr std::int64_t type_id = 82;
     static DataValidationErrors create() { return DataValidationErrors(detail::Adopt{}, detail::create(type_id)); }
 };
 
@@ -5188,21 +5097,21 @@ public:
     Self& selected_date(std::string_view value_) { detail::set_string(this->handle(), 802, value_); return this->self(); }
     Self& selected_date(const char* value_) { return selected_date(std::string_view(value_)); }
     /// VerticalContentAlignment. Defines the `VerticalContentAlignment` property.
-    VerticalAlignment vertical_content_alignment() const { return static_cast<VerticalAlignment>(detail::get_i64(this->handle(), 1069)); }
-    Self& vertical_content_alignment(VerticalAlignment value_) { detail::check(ferro_set_i64(this->handle(), 1069, static_cast<std::int64_t>(value_))); return this->self(); }
+    VerticalAlignment vertical_content_alignment() const { return static_cast<VerticalAlignment>(detail::get_i64(this->handle(), 1070)); }
+    Self& vertical_content_alignment(VerticalAlignment value_) { detail::check(ferro_set_i64(this->handle(), 1070, static_cast<std::int64_t>(value_))); return this->self(); }
     /// YearFormat. Defines the `YearFormat` property.
-    std::string year_format() const { return detail::get_string(this->handle(), 1111); }
-    Self& year_format(std::string_view value_) { detail::set_string(this->handle(), 1111, value_); return this->self(); }
+    std::string year_format() const { return detail::get_string(this->handle(), 1112); }
+    Self& year_format(std::string_view value_) { detail::set_string(this->handle(), 1112, value_); return this->self(); }
     Self& year_format(const char* value_) { return year_format(std::string_view(value_)); }
     /// YearVisible. Defines the `YearVisible` property.
-    bool year_visible() const { return detail::get_bool(this->handle(), 1112); }
-    Self& year_visible(bool value_) { detail::check(ferro_set_bool(this->handle(), 1112, value_)); return this->self(); }
+    bool year_visible() const { return detail::get_bool(this->handle(), 1113); }
+    Self& year_visible(bool value_) { detail::check(ferro_set_bool(this->handle(), 1113, value_)); return this->self(); }
 };
 
 class DatePicker final : public DatePickerApi<DatePicker> {
 public:
     using DatePickerApi<DatePicker>::DatePickerApi;
-    static constexpr std::int64_t type_id = 87;
+    static constexpr std::int64_t type_id = 83;
     static DatePicker create() { return DatePicker(detail::Adopt{}, detail::create(type_id)); }
 };
 
@@ -5216,7 +5125,7 @@ public:
 class DatePickerAutomationPeer final : public DatePickerAutomationPeerApi<DatePickerAutomationPeer> {
 public:
     using DatePickerAutomationPeerApi<DatePickerAutomationPeer>::DatePickerAutomationPeerApi;
-    static constexpr std::int64_t type_id = 88;
+    static constexpr std::int64_t type_id = 84;
 };
 
 /// Defines the base class for the date and time picker presenters.
@@ -5229,7 +5138,7 @@ public:
 class PickerPresenterBase final : public PickerPresenterBaseApi<PickerPresenterBase> {
 public:
     using PickerPresenterBaseApi<PickerPresenterBase>::PickerPresenterBaseApi;
-    static constexpr std::int64_t type_id = 285;
+    static constexpr std::int64_t type_id = 281;
 };
 
 /// Defines the presenter used for selecting a date for a [`DatePicker`].
@@ -5264,18 +5173,18 @@ public:
     bool month_visible() const { return detail::get_bool(this->handle(), 603); }
     Self& month_visible(bool value_) { detail::check(ferro_set_bool(this->handle(), 603, value_)); return this->self(); }
     /// YearFormat. Defines the `YearFormat` property.
-    std::string year_format() const { return detail::get_string(this->handle(), 1111); }
-    Self& year_format(std::string_view value_) { detail::set_string(this->handle(), 1111, value_); return this->self(); }
+    std::string year_format() const { return detail::get_string(this->handle(), 1112); }
+    Self& year_format(std::string_view value_) { detail::set_string(this->handle(), 1112, value_); return this->self(); }
     Self& year_format(const char* value_) { return year_format(std::string_view(value_)); }
     /// YearVisible. Defines the `YearVisible` property.
-    bool year_visible() const { return detail::get_bool(this->handle(), 1112); }
-    Self& year_visible(bool value_) { detail::check(ferro_set_bool(this->handle(), 1112, value_)); return this->self(); }
+    bool year_visible() const { return detail::get_bool(this->handle(), 1113); }
+    Self& year_visible(bool value_) { detail::check(ferro_set_bool(this->handle(), 1113, value_)); return this->self(); }
 };
 
 class DatePickerPresenter final : public DatePickerPresenterApi<DatePickerPresenter> {
 public:
     using DatePickerPresenterApi<DatePickerPresenter>::DatePickerPresenterApi;
-    static constexpr std::int64_t type_id = 89;
+    static constexpr std::int64_t type_id = 85;
     static DatePickerPresenter create() { return DatePickerPresenter(detail::Adopt{}, detail::create(type_id)); }
 };
 
@@ -5302,7 +5211,7 @@ public:
 class DateTimePickerPanel final : public DateTimePickerPanelApi<DateTimePickerPanel> {
 public:
     using DateTimePickerPanelApi<DateTimePickerPanel>::DateTimePickerPanelApi;
-    static constexpr std::int64_t type_id = 90;
+    static constexpr std::int64_t type_id = 86;
     static DateTimePickerPanel create() { return DateTimePickerPanel(detail::Adopt{}, detail::create(type_id)); }
 };
 
@@ -5315,7 +5224,7 @@ public:
 class DecorationsOverlaysAutomationPeer final : public DecorationsOverlaysAutomationPeerApi<DecorationsOverlaysAutomationPeer> {
 public:
     using DecorationsOverlaysAutomationPeerApi<DecorationsOverlaysAutomationPeer>::DecorationsOverlaysAutomationPeerApi;
-    static constexpr std::int64_t type_id = 91;
+    static constexpr std::int64_t type_id = 87;
 };
 
 /// The base of the system backdrops of the object model (WinUI
@@ -5333,7 +5242,7 @@ public:
 class SystemBackdrop final : public SystemBackdropApi<SystemBackdrop> {
 public:
     using SystemBackdropApi<SystemBackdrop>::SystemBackdropApi;
-    static constexpr std::int64_t type_id = 421;
+    static constexpr std::int64_t type_id = 417;
 };
 
 /// The desktop acrylic backdrop of a window (WinUI
@@ -5348,7 +5257,7 @@ public:
 class DesktopAcrylicBackdrop final : public DesktopAcrylicBackdropApi<DesktopAcrylicBackdrop> {
 public:
     using DesktopAcrylicBackdropApi<DesktopAcrylicBackdrop>::DesktopAcrylicBackdropApi;
-    static constexpr std::int64_t type_id = 94;
+    static constexpr std::int64_t type_id = 90;
     static DesktopAcrylicBackdrop create() { return DesktopAcrylicBackdrop(detail::Adopt{}, detail::create(type_id)); }
 };
 
@@ -5362,7 +5271,7 @@ public:
 class DiscreteColorKeyFrame final : public DiscreteColorKeyFrameApi<DiscreteColorKeyFrame> {
 public:
     using DiscreteColorKeyFrameApi<DiscreteColorKeyFrame>::DiscreteColorKeyFrameApi;
-    static constexpr std::int64_t type_id = 95;
+    static constexpr std::int64_t type_id = 91;
     static DiscreteColorKeyFrame create() { return DiscreteColorKeyFrame(detail::Adopt{}, detail::create(type_id)); }
 };
 
@@ -5378,14 +5287,14 @@ public:
     Self& key_time(std::string_view value_) { detail::set_string(this->handle(), 516, value_); return this->self(); }
     Self& key_time(const char* value_) { return key_time(std::string_view(value_)); }
     /// Value. Defines the `Value` property: the value of the key frame.
-    double value() const { return detail::get_f64(this->handle(), 1065); }
-    Self& value(double value_) { detail::check(ferro_set_f64(this->handle(), 1065, value_)); return this->self(); }
+    double value() const { return detail::get_f64(this->handle(), 1066); }
+    Self& value(double value_) { detail::check(ferro_set_f64(this->handle(), 1066, value_)); return this->self(); }
 };
 
 class DoubleKeyFrame final : public DoubleKeyFrameApi<DoubleKeyFrame> {
 public:
     using DoubleKeyFrameApi<DoubleKeyFrame>::DoubleKeyFrameApi;
-    static constexpr std::int64_t type_id = 102;
+    static constexpr std::int64_t type_id = 98;
 };
 
 /// Holds the value before it until its key time, then jumps.
@@ -5398,7 +5307,7 @@ public:
 class DiscreteDoubleKeyFrame final : public DiscreteDoubleKeyFrameApi<DiscreteDoubleKeyFrame> {
 public:
     using DiscreteDoubleKeyFrameApi<DiscreteDoubleKeyFrame>::DiscreteDoubleKeyFrameApi;
-    static constexpr std::int64_t type_id = 96;
+    static constexpr std::int64_t type_id = 92;
     static DiscreteDoubleKeyFrame create() { return DiscreteDoubleKeyFrame(detail::Adopt{}, detail::create(type_id)); }
 };
 
@@ -5415,17 +5324,17 @@ public:
     Self& key_time(std::string_view value_) { detail::set_string(this->handle(), 516, value_); return this->self(); }
     Self& key_time(const char* value_) { return key_time(std::string_view(value_)); }
     /// Value. Defines the `Value` property. Default `None` (null).
-    std::string value() const { return detail::get_string(this->handle(), 1065); }
-    Object value_object() const { FerroHandle result = 0; detail::check(ferro_get_handle(this->handle(), 1065, &result)); return Object(detail::Adopt{}, result); }
-    Self& value(std::string_view value_) { detail::set_string(this->handle(), 1065, value_); return this->self(); }
+    std::string value() const { return detail::get_string(this->handle(), 1066); }
+    Object value_object() const { FerroHandle result = 0; detail::check(ferro_get_handle(this->handle(), 1066, &result)); return Object(detail::Adopt{}, result); }
+    Self& value(std::string_view value_) { detail::set_string(this->handle(), 1066, value_); return this->self(); }
     Self& value(const char* value_) { return value(std::string_view(value_)); }
-    Self& value(const Object& value_) { detail::check(ferro_set_handle(this->handle(), 1065, value_.handle())); return this->self(); }
+    Self& value(const Object& value_) { detail::check(ferro_set_handle(this->handle(), 1066, value_.handle())); return this->self(); }
 };
 
 class ObjectKeyFrame final : public ObjectKeyFrameApi<ObjectKeyFrame> {
 public:
     using ObjectKeyFrameApi<ObjectKeyFrame>::ObjectKeyFrameApi;
-    static constexpr std::int64_t type_id = 262;
+    static constexpr std::int64_t type_id = 258;
 };
 
 /// Sets its value at its key time (WinUI's `DiscreteObjectKeyFrame`).
@@ -5438,7 +5347,7 @@ public:
 class DiscreteObjectKeyFrame final : public DiscreteObjectKeyFrameApi<DiscreteObjectKeyFrame> {
 public:
     using DiscreteObjectKeyFrameApi<DiscreteObjectKeyFrame>::DiscreteObjectKeyFrameApi;
-    static constexpr std::int64_t type_id = 97;
+    static constexpr std::int64_t type_id = 93;
     static DiscreteObjectKeyFrame create() { return DiscreteObjectKeyFrame(detail::Adopt{}, detail::create(type_id)); }
 };
 
@@ -5454,15 +5363,15 @@ public:
     Self& key_time(std::string_view value_) { detail::set_string(this->handle(), 516, value_); return this->self(); }
     Self& key_time(const char* value_) { return key_time(std::string_view(value_)); }
     /// Value. Defines the `Value` property: the value of the key frame.
-    std::string value() const { return detail::get_string(this->handle(), 1065); }
-    Self& value(std::string_view value_) { detail::set_string(this->handle(), 1065, value_); return this->self(); }
+    std::string value() const { return detail::get_string(this->handle(), 1066); }
+    Self& value(std::string_view value_) { detail::set_string(this->handle(), 1066, value_); return this->self(); }
     Self& value(const char* value_) { return value(std::string_view(value_)); }
 };
 
 class PointKeyFrame final : public PointKeyFrameApi<PointKeyFrame> {
 public:
     using PointKeyFrameApi<PointKeyFrame>::PointKeyFrameApi;
-    static constexpr std::int64_t type_id = 300;
+    static constexpr std::int64_t type_id = 296;
 };
 
 /// Holds the value before it until its key time, then jumps.
@@ -5475,7 +5384,7 @@ public:
 class DiscretePointKeyFrame final : public DiscretePointKeyFrameApi<DiscretePointKeyFrame> {
 public:
     using DiscretePointKeyFrameApi<DiscretePointKeyFrame>::DiscretePointKeyFrameApi;
-    static constexpr std::int64_t type_id = 98;
+    static constexpr std::int64_t type_id = 94;
     static DiscretePointKeyFrame create() { return DiscretePointKeyFrame(detail::Adopt{}, detail::create(type_id)); }
 };
 
@@ -5494,14 +5403,14 @@ public:
     bool last_child_fill() const { return detail::get_bool(this->handle(), 534); }
     Self& last_child_fill(bool value_) { detail::check(ferro_set_bool(this->handle(), 534, value_)); return this->self(); }
     /// VerticalSpacing. Defines the `VerticalSpacing` property.
-    double vertical_spacing() const { return detail::get_f64(this->handle(), 1076); }
-    Self& vertical_spacing(double value_) { detail::check(ferro_set_f64(this->handle(), 1076, value_)); return this->self(); }
+    double vertical_spacing() const { return detail::get_f64(this->handle(), 1077); }
+    Self& vertical_spacing(double value_) { detail::check(ferro_set_f64(this->handle(), 1077, value_)); return this->self(); }
 };
 
 class DockPanel final : public DockPanelApi<DockPanel> {
 public:
     using DockPanelApi<DockPanel>::DockPanelApi;
-    static constexpr std::int64_t type_id = 99;
+    static constexpr std::int64_t type_id = 95;
     static DockPanel create() { return DockPanel(detail::Adopt{}, detail::create(type_id)); }
 };
 
@@ -5536,7 +5445,7 @@ public:
 class DoubleAnimation final : public DoubleAnimationApi<DoubleAnimation> {
 public:
     using DoubleAnimationApi<DoubleAnimation>::DoubleAnimationApi;
-    static constexpr std::int64_t type_id = 100;
+    static constexpr std::int64_t type_id = 96;
     static DoubleAnimation create() { return DoubleAnimation(detail::Adopt{}, detail::create(type_id)); }
 };
 
@@ -5557,7 +5466,7 @@ public:
 class DoubleAnimationUsingKeyFrames final : public DoubleAnimationUsingKeyFramesApi<DoubleAnimationUsingKeyFrames> {
 public:
     using DoubleAnimationUsingKeyFramesApi<DoubleAnimationUsingKeyFrames>::DoubleAnimationUsingKeyFramesApi;
-    static constexpr std::int64_t type_id = 101;
+    static constexpr std::int64_t type_id = 97;
     static DoubleAnimationUsingKeyFrames create() { return DoubleAnimationUsingKeyFrames(detail::Adopt{}, detail::create(type_id)); }
 };
 
@@ -5651,8 +5560,8 @@ public:
     bool is_open() const { return detail::get_bool(this->handle(), 453); }
     Self& is_open(bool value_) { detail::check(ferro_set_bool(this->handle(), 453, value_)); return this->self(); }
     /// VerticalContentAlignment. Defines the `VerticalContentAlignment` property.
-    VerticalAlignment vertical_content_alignment() const { return static_cast<VerticalAlignment>(detail::get_i64(this->handle(), 1069)); }
-    Self& vertical_content_alignment(VerticalAlignment value_) { detail::check(ferro_set_i64(this->handle(), 1069, static_cast<std::int64_t>(value_))); return this->self(); }
+    VerticalAlignment vertical_content_alignment() const { return static_cast<VerticalAlignment>(detail::get_i64(this->handle(), 1070)); }
+    Self& vertical_content_alignment(VerticalAlignment value_) { detail::check(ferro_set_i64(this->handle(), 1070, static_cast<std::int64_t>(value_))); return this->self(); }
     /// Closed: the handler takes the object, and may return `true` for handled. Defines the
     /// `Closed` routed event.
     template <class Handler>
@@ -5676,7 +5585,7 @@ public:
 class DrawerPage final : public DrawerPageApi<DrawerPage> {
 public:
     using DrawerPageApi<DrawerPage>::DrawerPageApi;
-    static constexpr std::int64_t type_id = 103;
+    static constexpr std::int64_t type_id = 99;
     static DrawerPage create() { return DrawerPage(detail::Adopt{}, detail::create(type_id)); }
 };
 
@@ -5690,7 +5599,7 @@ public:
 class DrawerPageAutomationPeer final : public DrawerPageAutomationPeerApi<DrawerPageAutomationPeer> {
 public:
     using DrawerPageAutomationPeerApi<DrawerPageAutomationPeer>::DrawerPageAutomationPeerApi;
-    static constexpr std::int64_t type_id = 104;
+    static constexpr std::int64_t type_id = 100;
 };
 
 /// Abstract base class of the objects describing drawn content.
@@ -5703,7 +5612,7 @@ public:
 class Drawing final : public DrawingApi<Drawing> {
 public:
     using DrawingApi<Drawing>::DrawingApi;
-    static constexpr std::int64_t type_id = 105;
+    static constexpr std::int64_t type_id = 101;
 };
 
 /// Base class for brushes which display repeating images.
@@ -5736,7 +5645,7 @@ public:
 class TileBrush final : public TileBrushApi<TileBrush> {
 public:
     using TileBrushApi<TileBrush>::TileBrushApi;
-    static constexpr std::int64_t type_id = 472;
+    static constexpr std::int64_t type_id = 468;
 };
 
 /// Paints an area with a [`Drawing`].
@@ -5752,7 +5661,7 @@ public:
 class DrawingBrush final : public DrawingBrushApi<DrawingBrush> {
 public:
     using DrawingBrushApi<DrawingBrush>::DrawingBrushApi;
-    static constexpr std::int64_t type_id = 106;
+    static constexpr std::int64_t type_id = 102;
     static DrawingBrush create() { return DrawingBrush(detail::Adopt{}, detail::create(type_id)); }
 };
 
@@ -5780,14 +5689,14 @@ public:
     Self& opacity_mask(std::string_view value_) { detail::set_string(this->handle(), 642, value_); return this->self(); }
     Self& opacity_mask(const char* value_) { return opacity_mask(std::string_view(value_)); }
     /// Transform. Defines the `Transform` property.
-    Object transform() const { FerroHandle result = 0; detail::check(ferro_get_handle(this->handle(), 1001, &result)); return Object(detail::Adopt{}, result); }
-    Self& transform(const Object& value_) { detail::check(ferro_set_handle(this->handle(), 1001, value_.handle())); return this->self(); }
+    Object transform() const { FerroHandle result = 0; detail::check(ferro_get_handle(this->handle(), 1002, &result)); return Object(detail::Adopt{}, result); }
+    Self& transform(const Object& value_) { detail::check(ferro_set_handle(this->handle(), 1002, value_.handle())); return this->self(); }
 };
 
 class DrawingGroup final : public DrawingGroupApi<DrawingGroup> {
 public:
     using DrawingGroupApi<DrawingGroup>::DrawingGroupApi;
-    static constexpr std::int64_t type_id = 107;
+    static constexpr std::int64_t type_id = 103;
     static DrawingGroup create() { return DrawingGroup(detail::Adopt{}, detail::create(type_id)); }
 };
 
@@ -5800,15 +5709,15 @@ public:
     Object drawing() const { FerroHandle result = 0; detail::check(ferro_get_handle(this->handle(), 265, &result)); return Object(detail::Adopt{}, result); }
     Self& drawing(const Object& value_) { detail::check(ferro_set_handle(this->handle(), 265, value_.handle())); return this->self(); }
     /// Viewbox. Defines the `Viewbox` property.
-    std::string viewbox() const { return detail::get_string(this->handle(), 1077); }
-    Self& viewbox(std::string_view value_) { detail::set_string(this->handle(), 1077, value_); return this->self(); }
+    std::string viewbox() const { return detail::get_string(this->handle(), 1078); }
+    Self& viewbox(std::string_view value_) { detail::set_string(this->handle(), 1078, value_); return this->self(); }
     Self& viewbox(const char* value_) { return viewbox(std::string_view(value_)); }
 };
 
 class DrawingImage final : public DrawingImageApi<DrawingImage> {
 public:
     using DrawingImageApi<DrawingImage>::DrawingImageApi;
-    static constexpr std::int64_t type_id = 108;
+    static constexpr std::int64_t type_id = 104;
     static DrawingImage create() { return DrawingImage(detail::Adopt{}, detail::create(type_id)); }
 };
 
@@ -5823,7 +5732,7 @@ public:
 class DropDownButton final : public DropDownButtonApi<DropDownButton> {
 public:
     using DropDownButtonApi<DropDownButton>::DropDownButtonApi;
-    static constexpr std::int64_t type_id = 109;
+    static constexpr std::int64_t type_id = 105;
     static DropDownButton create() { return DropDownButton(detail::Adopt{}, detail::create(type_id)); }
 };
 
@@ -5847,7 +5756,7 @@ public:
 class DropShadowEffectBase final : public DropShadowEffectBaseApi<DropShadowEffectBase> {
 public:
     using DropShadowEffectBaseApi<DropShadowEffectBase>::DropShadowEffectBaseApi;
-    static constexpr std::int64_t type_id = 112;
+    static constexpr std::int64_t type_id = 108;
 };
 
 /// An effect that draws a shadow behind its content, positioned by a direction and a depth.
@@ -5866,7 +5775,7 @@ public:
 class DropShadowDirectionEffect final : public DropShadowDirectionEffectApi<DropShadowDirectionEffect> {
 public:
     using DropShadowDirectionEffectApi<DropShadowDirectionEffect>::DropShadowDirectionEffectApi;
-    static constexpr std::int64_t type_id = 110;
+    static constexpr std::int64_t type_id = 106;
     static DropShadowDirectionEffect create() { return DropShadowDirectionEffect(detail::Adopt{}, detail::create(type_id)); }
 };
 
@@ -5886,7 +5795,7 @@ public:
 class DropShadowEffect final : public DropShadowEffectApi<DropShadowEffect> {
 public:
     using DropShadowEffectApi<DropShadowEffect>::DropShadowEffectApi;
-    static constexpr std::int64_t type_id = 111;
+    static constexpr std::int64_t type_id = 107;
     static DropShadowEffect create() { return DropShadowEffect(detail::Adopt{}, detail::create(type_id)); }
 };
 
@@ -5903,7 +5812,7 @@ public:
 class EasingColorKeyFrame final : public EasingColorKeyFrameApi<EasingColorKeyFrame> {
 public:
     using EasingColorKeyFrameApi<EasingColorKeyFrame>::EasingColorKeyFrameApi;
-    static constexpr std::int64_t type_id = 113;
+    static constexpr std::int64_t type_id = 109;
     static EasingColorKeyFrame create() { return EasingColorKeyFrame(detail::Adopt{}, detail::create(type_id)); }
 };
 
@@ -5920,7 +5829,7 @@ public:
 class EasingDoubleKeyFrame final : public EasingDoubleKeyFrameApi<EasingDoubleKeyFrame> {
 public:
     using EasingDoubleKeyFrameApi<EasingDoubleKeyFrame>::EasingDoubleKeyFrameApi;
-    static constexpr std::int64_t type_id = 114;
+    static constexpr std::int64_t type_id = 110;
     static EasingDoubleKeyFrame create() { return EasingDoubleKeyFrame(detail::Adopt{}, detail::create(type_id)); }
 };
 
@@ -5937,7 +5846,7 @@ public:
 class EasingPointKeyFrame final : public EasingPointKeyFrameApi<EasingPointKeyFrame> {
 public:
     using EasingPointKeyFrameApi<EasingPointKeyFrame>::EasingPointKeyFrameApi;
-    static constexpr std::int64_t type_id = 116;
+    static constexpr std::int64_t type_id = 112;
     static EasingPointKeyFrame create() { return EasingPointKeyFrame(detail::Adopt{}, detail::create(type_id)); }
 };
 
@@ -5957,7 +5866,7 @@ public:
 class ElasticEase final : public ElasticEaseApi<ElasticEase> {
 public:
     using ElasticEaseApi<ElasticEase>::ElasticEaseApi;
-    static constexpr std::int64_t type_id = 118;
+    static constexpr std::int64_t type_id = 114;
     static ElasticEase create() { return ElasticEase(detail::Adopt{}, detail::create(type_id)); }
 };
 
@@ -5971,7 +5880,7 @@ public:
 class Ellipse final : public EllipseApi<Ellipse> {
 public:
     using EllipseApi<Ellipse>::EllipseApi;
-    static constexpr std::int64_t type_id = 119;
+    static constexpr std::int64_t type_id = 115;
     static Ellipse create() { return Ellipse(detail::Adopt{}, detail::create(type_id)); }
 };
 
@@ -5999,7 +5908,7 @@ public:
 class EllipseGeometry final : public EllipseGeometryApi<EllipseGeometry> {
 public:
     using EllipseGeometryApi<EllipseGeometry>::EllipseGeometryApi;
-    static constexpr std::int64_t type_id = 120;
+    static constexpr std::int64_t type_id = 116;
     static EllipseGeometry create() { return EllipseGeometry(detail::Adopt{}, detail::create(type_id)); }
 };
 
@@ -6017,18 +5926,18 @@ public:
     /// FrameSize. Defines the `FrameSize` property.
     std::string frame_size() const { return detail::get_string(this->handle(), 323); }
     /// TopLevel.AutoSafeAreaPadding (attached). Defines the AutoSafeAreaPadding attached property.
-    static bool get_auto_safe_area_padding(const Object& target) { return detail::get_bool(target.handle(), 996); }
-    static void set_auto_safe_area_padding(const Object& target, bool value_) { detail::check(ferro_set_bool(target.handle(), 996, value_)); }
+    static bool get_auto_safe_area_padding(const Object& target) { return detail::get_bool(target.handle(), 997); }
+    static void set_auto_safe_area_padding(const Object& target, bool value_) { detail::check(ferro_set_bool(target.handle(), 997, value_)); }
     /// TopLevel.SystemBarColor (attached). Defines the SystemBarColor attached property.
-    static Object get_system_bar_color(const Object& target) { FerroHandle result = 0; detail::check(ferro_get_handle(target.handle(), 997, &result)); return Object(detail::Adopt{}, result); }
-    static void set_system_bar_color(const Object& target, const Object& value_) { detail::check(ferro_set_handle(target.handle(), 997, value_.handle())); }
+    static Object get_system_bar_color(const Object& target) { FerroHandle result = 0; detail::check(ferro_get_handle(target.handle(), 998, &result)); return Object(detail::Adopt{}, result); }
+    static void set_system_bar_color(const Object& target, const Object& value_) { detail::check(ferro_set_handle(target.handle(), 998, value_.handle())); }
     /// TransparencyBackgroundFallback. Defines the `TransparencyBackgroundFallback` property.
-    std::string transparency_background_fallback() const { return detail::get_string(this->handle(), 1005); }
-    Self& transparency_background_fallback(std::string_view value_) { detail::set_string(this->handle(), 1005, value_); return this->self(); }
+    std::string transparency_background_fallback() const { return detail::get_string(this->handle(), 1006); }
+    Self& transparency_background_fallback(std::string_view value_) { detail::set_string(this->handle(), 1006, value_); return this->self(); }
     Self& transparency_background_fallback(const char* value_) { return transparency_background_fallback(std::string_view(value_)); }
     /// TransparencyLevelHint. Defines the `TransparencyLevelHint` property.
-    std::string transparency_level_hint() const { return detail::get_string(this->handle(), 1006); }
-    Self& transparency_level_hint(std::string_view value_) { detail::set_string(this->handle(), 1006, value_); return this->self(); }
+    std::string transparency_level_hint() const { return detail::get_string(this->handle(), 1007); }
+    Self& transparency_level_hint(std::string_view value_) { detail::set_string(this->handle(), 1007, value_); return this->self(); }
     Self& transparency_level_hint(const char* value_) { return transparency_level_hint(std::string_view(value_)); }
     /// BackRequested: the handler takes the object, and may return `true` for handled. Defines the
     /// `BackRequested` event.
@@ -6041,7 +5950,7 @@ public:
 class TopLevel final : public TopLevelApi<TopLevel> {
 public:
     using TopLevelApi<TopLevel>::TopLevelApi;
-    static constexpr std::int64_t type_id = 487;
+    static constexpr std::int64_t type_id = 483;
 };
 
 /// A top-level that hosts a control tree inside a surface provided by someone else: a native
@@ -6055,7 +5964,7 @@ public:
 class EmbeddableControlRoot final : public EmbeddableControlRootApi<EmbeddableControlRoot> {
 public:
     using EmbeddableControlRootApi<EmbeddableControlRoot>::EmbeddableControlRootApi;
-    static constexpr std::int64_t type_id = 121;
+    static constexpr std::int64_t type_id = 117;
     static EmbeddableControlRoot create() { return EmbeddableControlRoot(detail::Adopt{}, detail::create(type_id)); }
 };
 
@@ -6069,7 +5978,7 @@ public:
 class EmbeddableControlRootAutomationPeer final : public EmbeddableControlRootAutomationPeerApi<EmbeddableControlRootAutomationPeer> {
 public:
     using EmbeddableControlRootAutomationPeerApi<EmbeddableControlRootAutomationPeer>::EmbeddableControlRootAutomationPeerApi;
-    static constexpr std::int64_t type_id = 122;
+    static constexpr std::int64_t type_id = 118;
 };
 
 /// A [`ContentControl`] with a header.
@@ -6088,7 +5997,7 @@ public:
 class HeaderedContentControl final : public HeaderedContentControlApi<HeaderedContentControl> {
 public:
     using HeaderedContentControlApi<HeaderedContentControl>::HeaderedContentControlApi;
-    static constexpr std::int64_t type_id = 153;
+    static constexpr std::int64_t type_id = 149;
     static HeaderedContentControl create() { return HeaderedContentControl(detail::Adopt{}, detail::create(type_id)); }
 };
 
@@ -6132,7 +6041,7 @@ public:
 class Expander final : public ExpanderApi<Expander> {
 public:
     using ExpanderApi<Expander>::ExpanderApi;
-    static constexpr std::int64_t type_id = 123;
+    static constexpr std::int64_t type_id = 119;
     static Expander create() { return Expander(detail::Adopt{}, detail::create(type_id)); }
 };
 
@@ -6146,7 +6055,7 @@ public:
 class ExpanderAutomationPeer final : public ExpanderAutomationPeerApi<ExpanderAutomationPeer> {
 public:
     using ExpanderAutomationPeerApi<ExpanderAutomationPeer>::ExpanderAutomationPeerApi;
-    static constexpr std::int64_t type_id = 124;
+    static constexpr std::int64_t type_id = 120;
 };
 
 /// A control which decorates a child with a border and an acrylic material background. The material
@@ -6169,7 +6078,7 @@ public:
 class ExperimentalAcrylicBorder final : public ExperimentalAcrylicBorderApi<ExperimentalAcrylicBorder> {
 public:
     using ExperimentalAcrylicBorderApi<ExperimentalAcrylicBorder>::ExperimentalAcrylicBorderApi;
-    static constexpr std::int64_t type_id = 125;
+    static constexpr std::int64_t type_id = 121;
     static ExperimentalAcrylicBorder create() { return ExperimentalAcrylicBorder(detail::Adopt{}, detail::create(type_id)); }
 };
 
@@ -6204,7 +6113,7 @@ public:
 class ExperimentalAcrylicMaterial final : public ExperimentalAcrylicMaterialApi<ExperimentalAcrylicMaterial> {
 public:
     using ExperimentalAcrylicMaterialApi<ExperimentalAcrylicMaterial>::ExperimentalAcrylicMaterialApi;
-    static constexpr std::int64_t type_id = 126;
+    static constexpr std::int64_t type_id = 122;
     static ExperimentalAcrylicMaterial create() { return ExperimentalAcrylicMaterial(detail::Adopt{}, detail::create(type_id)); }
 };
 
@@ -6221,7 +6130,7 @@ public:
 class ExponentialEase final : public ExponentialEaseApi<ExponentialEase> {
 public:
     using ExponentialEaseApi<ExponentialEase>::ExponentialEaseApi;
-    static constexpr std::int64_t type_id = 127;
+    static constexpr std::int64_t type_id = 123;
     static ExponentialEase create() { return ExponentialEase(detail::Adopt{}, detail::create(type_id)); }
 };
 
@@ -6252,14 +6161,14 @@ public:
     double row_spacing() const { return detail::get_f64(this->handle(), 769); }
     Self& row_spacing(double value_) { detail::check(ferro_set_f64(this->handle(), 769, value_)); return this->self(); }
     /// Wrap. Defines the `Wrap` property.
-    FlexWrap wrap() const { return static_cast<FlexWrap>(detail::get_i64(this->handle(), 1101)); }
-    Self& wrap(FlexWrap value_) { detail::check(ferro_set_i64(this->handle(), 1101, static_cast<std::int64_t>(value_))); return this->self(); }
+    FlexWrap wrap() const { return static_cast<FlexWrap>(detail::get_i64(this->handle(), 1102)); }
+    Self& wrap(FlexWrap value_) { detail::check(ferro_set_i64(this->handle(), 1102, static_cast<std::int64_t>(value_))); return this->self(); }
 };
 
 class FlexPanel final : public FlexPanelApi<FlexPanel> {
 public:
     using FlexPanelApi<FlexPanel>::FlexPanelApi;
-    static constexpr std::int64_t type_id = 128;
+    static constexpr std::int64_t type_id = 124;
     static FlexPanel create() { return FlexPanel(detail::Adopt{}, detail::create(type_id)); }
 };
 
@@ -6281,7 +6190,7 @@ public:
 class FlyoutBase final : public FlyoutBaseApi<FlyoutBase> {
 public:
     using FlyoutBaseApi<FlyoutBase>::FlyoutBaseApi;
-    static constexpr std::int64_t type_id = 130;
+    static constexpr std::int64_t type_id = 126;
 };
 
 /// The base class of flyouts that are shown in a [`Popup`]. This class is abstract: only its
@@ -6319,14 +6228,14 @@ public:
     FlyoutShowMode show_mode() const { return static_cast<FlyoutShowMode>(detail::get_i64(this->handle(), 839)); }
     Self& show_mode(FlyoutShowMode value_) { detail::check(ferro_set_i64(this->handle(), 839, static_cast<std::int64_t>(value_))); return this->self(); }
     /// VerticalOffset. Defines the `VerticalOffset` property.
-    double vertical_offset() const { return detail::get_f64(this->handle(), 1070); }
-    Self& vertical_offset(double value_) { detail::check(ferro_set_f64(this->handle(), 1070, value_)); return this->self(); }
+    double vertical_offset() const { return detail::get_f64(this->handle(), 1071); }
+    Self& vertical_offset(double value_) { detail::check(ferro_set_f64(this->handle(), 1071, value_)); return this->self(); }
 };
 
 class PopupFlyoutBase final : public PopupFlyoutBaseApi<PopupFlyoutBase> {
 public:
     using PopupFlyoutBaseApi<PopupFlyoutBase>::PopupFlyoutBaseApi;
-    static constexpr std::int64_t type_id = 308;
+    static constexpr std::int64_t type_id = 304;
 };
 
 /// A flyout that displays arbitrary content.
@@ -6348,7 +6257,7 @@ public:
 class Flyout final : public FlyoutApi<Flyout> {
 public:
     using FlyoutApi<Flyout>::FlyoutApi;
-    static constexpr std::int64_t type_id = 129;
+    static constexpr std::int64_t type_id = 125;
     static Flyout create() { return Flyout(detail::Adopt{}, detail::create(type_id)); }
 };
 
@@ -6362,7 +6271,7 @@ public:
 class FlyoutPresenter final : public FlyoutPresenterApi<FlyoutPresenter> {
 public:
     using FlyoutPresenterApi<FlyoutPresenter>::FlyoutPresenterApi;
-    static constexpr std::int64_t type_id = 131;
+    static constexpr std::int64_t type_id = 127;
     static FlyoutPresenter create() { return FlyoutPresenter(detail::Adopt{}, detail::create(type_id)); }
 };
 
@@ -6376,7 +6285,7 @@ public:
 class IconElement final : public IconElementApi<IconElement> {
 public:
     using IconElementApi<IconElement>::IconElementApi;
-    static constexpr std::int64_t type_id = 159;
+    static constexpr std::int64_t type_id = 155;
 };
 
 /// Represents an icon that uses a glyph of a font as its content (WinUI's `FontIcon`). The template
@@ -6405,7 +6314,7 @@ public:
 class FontIcon final : public FontIconApi<FontIcon> {
 public:
     using FontIconApi<FontIcon>::FontIconApi;
-    static constexpr std::int64_t type_id = 132;
+    static constexpr std::int64_t type_id = 128;
     static FontIcon create() { return FontIcon(detail::Adopt{}, detail::create(type_id)); }
 };
 
@@ -6430,7 +6339,7 @@ public:
 class IconSource final : public IconSourceApi<IconSource> {
 public:
     using IconSourceApi<IconSource>::IconSourceApi;
-    static constexpr std::int64_t type_id = 160;
+    static constexpr std::int64_t type_id = 156;
 };
 
 /// The description of a [`FontIcon`] (WinUI's `FontIconSource`). Missing
@@ -6466,7 +6375,7 @@ public:
 class FontIconSource final : public FontIconSourceApi<FontIconSource> {
 public:
     using FontIconSourceApi<FontIconSource>::FontIconSourceApi;
-    static constexpr std::int64_t type_id = 133;
+    static constexpr std::int64_t type_id = 129;
     static FontIconSource create() { return FontIconSource(detail::Adopt{}, detail::create(type_id)); }
 };
 
@@ -6520,7 +6429,7 @@ public:
 class Frame final : public FrameApi<Frame> {
 public:
     using FrameApi<Frame>::FrameApi;
-    static constexpr std::int64_t type_id = 134;
+    static constexpr std::int64_t type_id = 130;
     static Frame create() { return Frame(detail::Adopt{}, detail::create(type_id)); }
 };
 
@@ -6535,7 +6444,7 @@ public:
 class UserControl final : public UserControlApi<UserControl> {
 public:
     using UserControlApi<UserControl>::UserControlApi;
-    static constexpr std::int64_t type_id = 507;
+    static constexpr std::int64_t type_id = 503;
     static UserControl create() { return UserControl(detail::Adopt{}, detail::create(type_id)); }
 };
 
@@ -6562,7 +6471,7 @@ public:
 class FramePage final : public FramePageApi<FramePage> {
 public:
     using FramePageApi<FramePage>::FramePageApi;
-    static constexpr std::int64_t type_id = 135;
+    static constexpr std::int64_t type_id = 131;
     static FramePage create() { return FramePage(detail::Adopt{}, detail::create(type_id)); }
 };
 
@@ -6583,7 +6492,7 @@ public:
 class GeometryDrawing final : public GeometryDrawingApi<GeometryDrawing> {
 public:
     using GeometryDrawingApi<GeometryDrawing>::GeometryDrawingApi;
-    static constexpr std::int64_t type_id = 137;
+    static constexpr std::int64_t type_id = 133;
     static GeometryDrawing create() { return GeometryDrawing(detail::Adopt{}, detail::create(type_id)); }
 };
 
@@ -6604,7 +6513,7 @@ public:
 class GeometryGroup final : public GeometryGroupApi<GeometryGroup> {
 public:
     using GeometryGroupApi<GeometryGroup>::GeometryGroupApi;
-    static constexpr std::int64_t type_id = 138;
+    static constexpr std::int64_t type_id = 134;
     static GeometryGroup create() { return GeometryGroup(detail::Adopt{}, detail::create(type_id)); }
 };
 
@@ -6621,7 +6530,7 @@ public:
 class GestureRecognizer final : public GestureRecognizerApi<GestureRecognizer> {
 public:
     using GestureRecognizerApi<GestureRecognizer>::GestureRecognizerApi;
-    static constexpr std::int64_t type_id = 139;
+    static constexpr std::int64_t type_id = 135;
 };
 
 /// Represents a drawing of a [`GlyphRun`] with a foreground brush.
@@ -6638,7 +6547,7 @@ public:
 class GlyphRunDrawing final : public GlyphRunDrawingApi<GlyphRunDrawing> {
 public:
     using GlyphRunDrawingApi<GlyphRunDrawing>::GlyphRunDrawingApi;
-    static constexpr std::int64_t type_id = 140;
+    static constexpr std::int64_t type_id = 136;
     static GlyphRunDrawing create() { return GlyphRunDrawing(detail::Adopt{}, detail::create(type_id)); }
 };
 
@@ -6659,7 +6568,7 @@ public:
 class GradientStop final : public GradientStopApi<GradientStop> {
 public:
     using GradientStopApi<GradientStop>::GradientStopApi;
-    static constexpr std::int64_t type_id = 142;
+    static constexpr std::int64_t type_id = 138;
     static GradientStop create() { return GradientStop(detail::Adopt{}, detail::create(type_id)); }
 };
 
@@ -6714,7 +6623,7 @@ public:
 class Grid final : public GridApi<Grid> {
 public:
     using GridApi<Grid>::GridApi;
-    static constexpr std::int64_t type_id = 143;
+    static constexpr std::int64_t type_id = 139;
     static Grid create() { return Grid(detail::Adopt{}, detail::create(type_id)); }
 };
 
@@ -6727,7 +6636,7 @@ public:
 class GridLinesRenderer final : public GridLinesRendererApi<GridLinesRenderer> {
 public:
     using GridLinesRendererApi<GridLinesRenderer>::GridLinesRendererApi;
-    static constexpr std::int64_t type_id = 144;
+    static constexpr std::int64_t type_id = 140;
 };
 
 /// A control that can be dragged by the user.
@@ -6761,7 +6670,7 @@ public:
 class Thumb final : public ThumbApi<Thumb> {
 public:
     using ThumbApi<Thumb>::ThumbApi;
-    static constexpr std::int64_t type_id = 469;
+    static constexpr std::int64_t type_id = 465;
     static Thumb create() { return Thumb(detail::Adopt{}, detail::create(type_id)); }
 };
 
@@ -6790,7 +6699,7 @@ public:
 class GridSplitter final : public GridSplitterApi<GridSplitter> {
 public:
     using GridSplitterApi<GridSplitter>::GridSplitterApi;
-    static constexpr std::int64_t type_id = 145;
+    static constexpr std::int64_t type_id = 141;
     static GridSplitter create() { return GridSplitter(detail::Adopt{}, detail::create(type_id)); }
 };
 
@@ -6865,7 +6774,7 @@ public:
 class ListViewBase final : public ListViewBaseApi<ListViewBase> {
 public:
     using ListViewBaseApi<ListViewBase>::ListViewBaseApi;
-    static constexpr std::int64_t type_id = 215;
+    static constexpr std::int64_t type_id = 211;
 };
 
 /// A grid of items (WinUI's `GridView`): a [`ListViewBase`] whose items panel is an
@@ -6879,7 +6788,7 @@ public:
 class GridView final : public GridViewApi<GridView> {
 public:
     using GridViewApi<GridView>::GridViewApi;
-    static constexpr std::int64_t type_id = 146;
+    static constexpr std::int64_t type_id = 142;
     static GridView create() { return GridView(detail::Adopt{}, detail::create(type_id)); }
 };
 
@@ -6893,7 +6802,7 @@ public:
 class ListViewBaseAutomationPeer final : public ListViewBaseAutomationPeerApi<ListViewBaseAutomationPeer> {
 public:
     using ListViewBaseAutomationPeerApi<ListViewBaseAutomationPeer>::ListViewBaseAutomationPeerApi;
-    static constexpr std::int64_t type_id = 216;
+    static constexpr std::int64_t type_id = 212;
 };
 
 /// The automation peer of a [`GridView`](crate::GridView) (WinUI's `GridViewAutomationPeer`): a
@@ -6907,7 +6816,7 @@ public:
 class GridViewAutomationPeer final : public GridViewAutomationPeerApi<GridViewAutomationPeer> {
 public:
     using GridViewAutomationPeerApi<GridViewAutomationPeer>::GridViewAutomationPeerApi;
-    static constexpr std::int64_t type_id = 147;
+    static constexpr std::int64_t type_id = 143;
 };
 
 /// The base of the headers of the groups of a list view (WinUI's `ListViewBaseHeaderItem`).
@@ -6920,7 +6829,7 @@ public:
 class ListViewBaseHeaderItem final : public ListViewBaseHeaderItemApi<ListViewBaseHeaderItem> {
 public:
     using ListViewBaseHeaderItemApi<ListViewBaseHeaderItem>::ListViewBaseHeaderItemApi;
-    static constexpr std::int64_t type_id = 217;
+    static constexpr std::int64_t type_id = 213;
 };
 
 /// The header of a group of a [`GridView`] (WinUI's `GridViewHeaderItem`), which the
@@ -6935,7 +6844,7 @@ public:
 class GridViewHeaderItem final : public GridViewHeaderItemApi<GridViewHeaderItem> {
 public:
     using GridViewHeaderItemApi<GridViewHeaderItem>::GridViewHeaderItemApi;
-    static constexpr std::int64_t type_id = 148;
+    static constexpr std::int64_t type_id = 144;
     static GridViewHeaderItem create() { return GridViewHeaderItem(detail::Adopt{}, detail::create(type_id)); }
 };
 
@@ -6951,7 +6860,7 @@ public:
 class ListViewBaseItem final : public ListViewBaseItemApi<ListViewBaseItem> {
 public:
     using ListViewBaseItemApi<ListViewBaseItem>::ListViewBaseItemApi;
-    static constexpr std::int64_t type_id = 218;
+    static constexpr std::int64_t type_id = 214;
 };
 
 /// An item of a [`GridView`] (WinUI's `GridViewItem`).
@@ -6964,7 +6873,7 @@ public:
 class GridViewItem final : public GridViewItemApi<GridViewItem> {
 public:
     using GridViewItemApi<GridViewItem>::GridViewItemApi;
-    static constexpr std::int64_t type_id = 149;
+    static constexpr std::int64_t type_id = 145;
     static GridViewItem create() { return GridViewItem(detail::Adopt{}, detail::create(type_id)); }
 };
 
@@ -6978,7 +6887,7 @@ public:
 class ListItemAutomationPeer final : public ListItemAutomationPeerApi<ListItemAutomationPeer> {
 public:
     using ListItemAutomationPeerApi<ListItemAutomationPeer>::ListItemAutomationPeerApi;
-    static constexpr std::int64_t type_id = 212;
+    static constexpr std::int64_t type_id = 208;
 };
 
 /// The automation peer of a [`ListViewBaseItem`]: a ListItem with SelectionItem, and Invoke while
@@ -6992,7 +6901,7 @@ public:
 class ListViewBaseItemAutomationPeer final : public ListViewBaseItemAutomationPeerApi<ListViewBaseItemAutomationPeer> {
 public:
     using ListViewBaseItemAutomationPeerApi<ListViewBaseItemAutomationPeer>::ListViewBaseItemAutomationPeerApi;
-    static constexpr std::int64_t type_id = 219;
+    static constexpr std::int64_t type_id = 215;
 };
 
 /// The automation peer of a [`GridViewItem`](crate::GridViewItem) (WinUI's
@@ -7006,7 +6915,7 @@ public:
 class GridViewItemAutomationPeer final : public GridViewItemAutomationPeerApi<GridViewItemAutomationPeer> {
 public:
     using GridViewItemAutomationPeerApi<GridViewItemAutomationPeer>::GridViewItemAutomationPeerApi;
-    static constexpr std::int64_t type_id = 150;
+    static constexpr std::int64_t type_id = 146;
 };
 
 /// A headered content control that groups related content.
@@ -7019,7 +6928,7 @@ public:
 class GroupBox final : public GroupBoxApi<GroupBox> {
 public:
     using GroupBoxApi<GroupBox>::GroupBoxApi;
-    static constexpr std::int64_t type_id = 151;
+    static constexpr std::int64_t type_id = 147;
     static GroupBox create() { return GroupBox(detail::Adopt{}, detail::create(type_id)); }
 };
 
@@ -7040,7 +6949,7 @@ public:
 class GroupStyle final : public GroupStyleApi<GroupStyle> {
 public:
     using GroupStyleApi<GroupStyle>::GroupStyleApi;
-    static constexpr std::int64_t type_id = 152;
+    static constexpr std::int64_t type_id = 148;
     static GroupStyle create() { return GroupStyle(detail::Adopt{}, detail::create(type_id)); }
 };
 
@@ -7060,7 +6969,7 @@ public:
 class HeaderedSelectingItemsControl final : public HeaderedSelectingItemsControlApi<HeaderedSelectingItemsControl> {
 public:
     using HeaderedSelectingItemsControlApi<HeaderedSelectingItemsControl>::HeaderedSelectingItemsControlApi;
-    static constexpr std::int64_t type_id = 155;
+    static constexpr std::int64_t type_id = 151;
     static HeaderedSelectingItemsControl create() { return HeaderedSelectingItemsControl(detail::Adopt{}, detail::create(type_id)); }
 };
 
@@ -7091,14 +7000,14 @@ public:
     Self& target_name(std::string_view value_) { detail::set_string(this->handle(), 904, value_); return this->self(); }
     Self& target_name(const char* value_) { return target_name(std::string_view(value_)); }
     /// UnderlineStyle.
-    UnderlineStyle underline_style() const { return static_cast<UnderlineStyle>(detail::get_i64(this->handle(), 1052)); }
-    Self& underline_style(UnderlineStyle value_) { detail::check(ferro_set_i64(this->handle(), 1052, static_cast<std::int64_t>(value_))); return this->self(); }
+    UnderlineStyle underline_style() const { return static_cast<UnderlineStyle>(detail::get_i64(this->handle(), 1053)); }
+    Self& underline_style(UnderlineStyle value_) { detail::check(ferro_set_i64(this->handle(), 1053, static_cast<std::int64_t>(value_))); return this->self(); }
 };
 
 class Hyperlink final : public HyperlinkApi<Hyperlink> {
 public:
     using HyperlinkApi<Hyperlink>::HyperlinkApi;
-    static constexpr std::int64_t type_id = 156;
+    static constexpr std::int64_t type_id = 152;
     static Hyperlink create() { return Hyperlink(detail::Adopt{}, detail::create(type_id)); }
 };
 
@@ -7114,7 +7023,7 @@ public:
 class HyperlinkAutomationPeer final : public HyperlinkAutomationPeerApi<HyperlinkAutomationPeer> {
 public:
     using HyperlinkAutomationPeerApi<HyperlinkAutomationPeer>::HyperlinkAutomationPeerApi;
-    static constexpr std::int64_t type_id = 157;
+    static constexpr std::int64_t type_id = 153;
 };
 
 /// A button control that functions as a navigateable hyperlink.
@@ -7134,7 +7043,7 @@ public:
 class HyperlinkButton final : public HyperlinkButtonApi<HyperlinkButton> {
 public:
     using HyperlinkButtonApi<HyperlinkButton>::HyperlinkButtonApi;
-    static constexpr std::int64_t type_id = 158;
+    static constexpr std::int64_t type_id = 154;
     static HyperlinkButton create() { return HyperlinkButton(detail::Adopt{}, detail::create(type_id)); }
 };
 
@@ -7173,7 +7082,7 @@ public:
 class Image final : public ImageApi<Image> {
 public:
     using ImageApi<Image>::ImageApi;
-    static constexpr std::int64_t type_id = 161;
+    static constexpr std::int64_t type_id = 157;
     static Image create() { return Image(detail::Adopt{}, detail::create(type_id)); }
 };
 
@@ -7187,7 +7096,7 @@ public:
 class ImageAutomationPeer final : public ImageAutomationPeerApi<ImageAutomationPeer> {
 public:
     using ImageAutomationPeerApi<ImageAutomationPeer>::ImageAutomationPeerApi;
-    static constexpr std::int64_t type_id = 162;
+    static constexpr std::int64_t type_id = 158;
 };
 
 /// Paints an area with an image.
@@ -7200,7 +7109,7 @@ public:
 class ImageBrush final : public ImageBrushApi<ImageBrush> {
 public:
     using ImageBrushApi<ImageBrush>::ImageBrushApi;
-    static constexpr std::int64_t type_id = 163;
+    static constexpr std::int64_t type_id = 159;
     static ImageBrush create() { return ImageBrush(detail::Adopt{}, detail::create(type_id)); }
 };
 
@@ -7222,7 +7131,7 @@ public:
 class ImageDrawing final : public ImageDrawingApi<ImageDrawing> {
 public:
     using ImageDrawingApi<ImageDrawing>::ImageDrawingApi;
-    static constexpr std::int64_t type_id = 164;
+    static constexpr std::int64_t type_id = 160;
     static ImageDrawing create() { return ImageDrawing(detail::Adopt{}, detail::create(type_id)); }
 };
 
@@ -7236,7 +7145,7 @@ public:
 class ImmutableGeometry final : public ImmutableGeometryApi<ImmutableGeometry> {
 public:
     using ImmutableGeometryApi<ImmutableGeometry>::ImmutableGeometryApi;
-    static constexpr std::int64_t type_id = 165;
+    static constexpr std::int64_t type_id = 161;
 };
 
 /// A small badge that draws attention to an item (WinUI's `InfoBadge`): a dot, an icon or a number.
@@ -7264,14 +7173,14 @@ public:
     Object template_settings() const { FerroHandle result = 0; detail::check(ferro_get_handle(this->handle(), 907, &result)); return Object(detail::Adopt{}, result); }
     /// Value. Defines the `Value` property: the number the badge shows when it is 0 or more; -1
     /// (the default) shows the icon or the dot. A value below -1 is coerced to -1.
-    std::int64_t value() const { return detail::get_i64(this->handle(), 1065); }
-    Self& value(std::int64_t value_) { detail::check(ferro_set_i64(this->handle(), 1065, value_)); return this->self(); }
+    std::int64_t value() const { return detail::get_i64(this->handle(), 1066); }
+    Self& value(std::int64_t value_) { detail::check(ferro_set_i64(this->handle(), 1066, value_)); return this->self(); }
 };
 
 class InfoBadge final : public InfoBadgeApi<InfoBadge> {
 public:
     using InfoBadgeApi<InfoBadge>::InfoBadgeApi;
-    static constexpr std::int64_t type_id = 166;
+    static constexpr std::int64_t type_id = 162;
     static InfoBadge create() { return InfoBadge(detail::Adopt{}, detail::create(type_id)); }
 };
 
@@ -7296,7 +7205,7 @@ public:
 class InfoBadgeTemplateSettings final : public InfoBadgeTemplateSettingsApi<InfoBadgeTemplateSettings> {
 public:
     using InfoBadgeTemplateSettingsApi<InfoBadgeTemplateSettings>::InfoBadgeTemplateSettingsApi;
-    static constexpr std::int64_t type_id = 167;
+    static constexpr std::int64_t type_id = 163;
     static InfoBadgeTemplateSettings create() { return InfoBadgeTemplateSettings(detail::Adopt{}, detail::create(type_id)); }
 };
 
@@ -7369,7 +7278,7 @@ public:
 class InfoBar final : public InfoBarApi<InfoBar> {
 public:
     using InfoBarApi<InfoBar>::InfoBarApi;
-    static constexpr std::int64_t type_id = 168;
+    static constexpr std::int64_t type_id = 164;
     static InfoBar create() { return InfoBar(detail::Adopt{}, detail::create(type_id)); }
 };
 
@@ -7389,7 +7298,7 @@ public:
 class InfoBarAutomationPeer final : public InfoBarAutomationPeerApi<InfoBarAutomationPeer> {
 public:
     using InfoBarAutomationPeerApi<InfoBarAutomationPeer>::InfoBarAutomationPeerApi;
-    static constexpr std::int64_t type_id = 169;
+    static constexpr std::int64_t type_id = 165;
 };
 
 /// Lays out its children on one line when they fit in its width, and below each other otherwise
@@ -7421,15 +7330,15 @@ public:
     static void set_vertical_orientation_margin(const Object& target, std::string_view value_) { detail::set_string(target.handle(), 392, value_); }
     static void set_vertical_orientation_margin(const Object& target, const char* value_) { set_vertical_orientation_margin(target, std::string_view(value_)); }
     /// VerticalOrientationPadding. Defines the `VerticalOrientationPadding` property.
-    std::string vertical_orientation_padding() const { return detail::get_string(this->handle(), 1071); }
-    Self& vertical_orientation_padding(std::string_view value_) { detail::set_string(this->handle(), 1071, value_); return this->self(); }
+    std::string vertical_orientation_padding() const { return detail::get_string(this->handle(), 1072); }
+    Self& vertical_orientation_padding(std::string_view value_) { detail::set_string(this->handle(), 1072, value_); return this->self(); }
     Self& vertical_orientation_padding(const char* value_) { return vertical_orientation_padding(std::string_view(value_)); }
 };
 
 class InfoBarPanel final : public InfoBarPanelApi<InfoBarPanel> {
 public:
     using InfoBarPanelApi<InfoBarPanel>::InfoBarPanelApi;
-    static constexpr std::int64_t type_id = 170;
+    static constexpr std::int64_t type_id = 166;
     static InfoBarPanel create() { return InfoBarPanel(detail::Adopt{}, detail::create(type_id)); }
 };
 
@@ -7449,7 +7358,7 @@ public:
 class InfoBarTemplateSettings final : public InfoBarTemplateSettingsApi<InfoBarTemplateSettings> {
 public:
     using InfoBarTemplateSettingsApi<InfoBarTemplateSettings>::InfoBarTemplateSettingsApi;
-    static constexpr std::int64_t type_id = 171;
+    static constexpr std::int64_t type_id = 167;
     static InfoBarTemplateSettings create() { return InfoBarTemplateSettings(detail::Adopt{}, detail::create(type_id)); }
 };
 
@@ -7466,7 +7375,7 @@ public:
 class InlineUIContainer final : public InlineUIContainerApi<InlineUIContainer> {
 public:
     using InlineUIContainerApi<InlineUIContainer>::InlineUIContainerApi;
-    static constexpr std::int64_t type_id = 173;
+    static constexpr std::int64_t type_id = 169;
     static InlineUIContainer create() { return InlineUIContainer(detail::Adopt{}, detail::create(type_id)); }
 };
 
@@ -7484,7 +7393,7 @@ public:
 class InputPaneAwareDecorator final : public InputPaneAwareDecoratorApi<InputPaneAwareDecorator> {
 public:
     using InputPaneAwareDecoratorApi<InputPaneAwareDecorator>::InputPaneAwareDecoratorApi;
-    static constexpr std::int64_t type_id = 175;
+    static constexpr std::int64_t type_id = 171;
     static InputPaneAwareDecorator create() { return InputPaneAwareDecorator(detail::Adopt{}, detail::create(type_id)); }
 };
 
@@ -7499,7 +7408,7 @@ public:
 class InputScope final : public InputScopeApi<InputScope> {
 public:
     using InputScopeApi<InputScope>::InputScopeApi;
-    static constexpr std::int64_t type_id = 176;
+    static constexpr std::int64_t type_id = 172;
     static InputScope create() { return InputScope(detail::Adopt{}, detail::create(type_id)); }
 };
 
@@ -7517,7 +7426,7 @@ public:
 class InputScopeName final : public InputScopeNameApi<InputScopeName> {
 public:
     using InputScopeNameApi<InputScopeName>::InputScopeNameApi;
-    static constexpr std::int64_t type_id = 177;
+    static constexpr std::int64_t type_id = 173;
     static InputScopeName create() { return InputScopeName(detail::Adopt{}, detail::create(type_id)); }
 };
 
@@ -7537,7 +7446,7 @@ public:
 class InteractiveBurningFlameEffect final : public InteractiveBurningFlameEffectApi<InteractiveBurningFlameEffect> {
 public:
     using InteractiveBurningFlameEffectApi<InteractiveBurningFlameEffect>::InteractiveBurningFlameEffectApi;
-    static constexpr std::int64_t type_id = 179;
+    static constexpr std::int64_t type_id = 175;
 };
 
 /// The pointer spotlight as an interactive effect class (Effector's
@@ -7554,7 +7463,7 @@ public:
 class InteractivePointerSpotlightEffect final : public InteractivePointerSpotlightEffectApi<InteractivePointerSpotlightEffect> {
 public:
     using InteractivePointerSpotlightEffectApi<InteractivePointerSpotlightEffect>::InteractivePointerSpotlightEffectApi;
-    static constexpr std::int64_t type_id = 180;
+    static constexpr std::int64_t type_id = 176;
 };
 
 /// The reactive grid as an interactive effect class (Effector's `ReactiveGridShaderEffect`): the
@@ -7569,7 +7478,7 @@ public:
 class InteractiveReactiveGridEffect final : public InteractiveReactiveGridEffectApi<InteractiveReactiveGridEffect> {
 public:
     using InteractiveReactiveGridEffectApi<InteractiveReactiveGridEffect>::InteractiveReactiveGridEffectApi;
-    static constexpr std::int64_t type_id = 181;
+    static constexpr std::int64_t type_id = 177;
 };
 
 /// The water ripple as an interactive effect class (Effector's `WaterRippleShaderEffect`): a press
@@ -7586,7 +7495,7 @@ public:
 class InteractiveWaterRippleEffect final : public InteractiveWaterRippleEffectApi<InteractiveWaterRippleEffect> {
 public:
     using InteractiveWaterRippleEffectApi<InteractiveWaterRippleEffect>::InteractiveWaterRippleEffectApi;
-    static constexpr std::int64_t type_id = 182;
+    static constexpr std::int64_t type_id = 178;
 };
 
 /// Represents the root of a native control automation tree hosted by a
@@ -7603,7 +7512,7 @@ public:
 class InteropAutomationPeer final : public InteropAutomationPeerApi<InteropAutomationPeer> {
 public:
     using InteropAutomationPeerApi<InteropAutomationPeer>::InteropAutomationPeerApi;
-    static constexpr std::int64_t type_id = 183;
+    static constexpr std::int64_t type_id = 179;
 };
 
 /// `Italic` element - markup helper for indicating italicized content. Equivalent to a `Span` with
@@ -7617,7 +7526,7 @@ public:
 class Italic final : public ItalicApi<Italic> {
 public:
     using ItalicApi<Italic>::ItalicApi;
-    static constexpr std::int64_t type_id = 184;
+    static constexpr std::int64_t type_id = 180;
     static Italic create() { return Italic(detail::Adopt{}, detail::create(type_id)); }
 };
 
@@ -7631,7 +7540,7 @@ public:
 class ItemsPresenter final : public ItemsPresenterApi<ItemsPresenter> {
 public:
     using ItemsPresenterApi<ItemsPresenter>::ItemsPresenterApi;
-    static constexpr std::int64_t type_id = 187;
+    static constexpr std::int64_t type_id = 183;
     static ItemsPresenter create() { return ItemsPresenter(detail::Adopt{}, detail::create(type_id)); }
 };
 
@@ -7650,7 +7559,7 @@ public:
 class VirtualizingPanel final : public VirtualizingPanelApi<VirtualizingPanel> {
 public:
     using VirtualizingPanelApi<VirtualizingPanel>::VirtualizingPanelApi;
-    static constexpr std::int64_t type_id = 512;
+    static constexpr std::int64_t type_id = 508;
 };
 
 /// Arranges and virtualizes content on a single line that is oriented either horizontally or
@@ -7688,7 +7597,7 @@ public:
 class VirtualizingStackPanel final : public VirtualizingStackPanelApi<VirtualizingStackPanel> {
 public:
     using VirtualizingStackPanelApi<VirtualizingStackPanel>::VirtualizingStackPanelApi;
-    static constexpr std::int64_t type_id = 513;
+    static constexpr std::int64_t type_id = 509;
     static VirtualizingStackPanel create() { return VirtualizingStackPanel(detail::Adopt{}, detail::create(type_id)); }
 };
 
@@ -7721,7 +7630,7 @@ public:
 class ItemsStackPanel final : public ItemsStackPanelApi<ItemsStackPanel> {
 public:
     using ItemsStackPanelApi<ItemsStackPanel>::ItemsStackPanelApi;
-    static constexpr std::int64_t type_id = 188;
+    static constexpr std::int64_t type_id = 184;
     static ItemsStackPanel create() { return ItemsStackPanel(detail::Adopt{}, detail::create(type_id)); }
 };
 
@@ -7758,7 +7667,7 @@ public:
 class WrapPanel final : public WrapPanelApi<WrapPanel> {
 public:
     using WrapPanelApi<WrapPanel>::WrapPanelApi;
-    static constexpr std::int64_t type_id = 529;
+    static constexpr std::int64_t type_id = 525;
     static WrapPanel create() { return WrapPanel(detail::Adopt{}, detail::create(type_id)); }
 };
 
@@ -7795,7 +7704,7 @@ public:
 class ItemsWrapGrid final : public ItemsWrapGridApi<ItemsWrapGrid> {
 public:
     using ItemsWrapGridApi<ItemsWrapGrid>::ItemsWrapGridApi;
-    static constexpr std::int64_t type_id = 189;
+    static constexpr std::int64_t type_id = 185;
     static ItemsWrapGrid create() { return ItemsWrapGrid(detail::Adopt{}, detail::create(type_id)); }
 };
 
@@ -7819,7 +7728,7 @@ public:
 class KeyBinding final : public KeyBindingApi<KeyBinding> {
 public:
     using KeyBindingApi<KeyBinding>::KeyBindingApi;
-    static constexpr std::int64_t type_id = 190;
+    static constexpr std::int64_t type_id = 186;
     static KeyBinding create() { return KeyBinding(detail::Adopt{}, detail::create(type_id)); }
 };
 
@@ -7833,7 +7742,7 @@ public:
 class KeyFrame final : public KeyFrameApi<KeyFrame> {
 public:
     using KeyFrameApi<KeyFrame>::KeyFrameApi;
-    static constexpr std::int64_t type_id = 191;
+    static constexpr std::int64_t type_id = 187;
     static KeyFrame create() { return KeyFrame(detail::Adopt{}, detail::create(type_id)); }
 };
 
@@ -7848,7 +7757,7 @@ public:
 class KeySpline final : public KeySplineApi<KeySpline> {
 public:
     using KeySplineApi<KeySpline>::KeySplineApi;
-    static constexpr std::int64_t type_id = 192;
+    static constexpr std::int64_t type_id = 188;
     static KeySpline create() { return KeySpline(detail::Adopt{}, detail::create(type_id)); }
 };
 
@@ -7863,7 +7772,7 @@ public:
 class Label final : public LabelApi<Label> {
 public:
     using LabelApi<Label>::LabelApi;
-    static constexpr std::int64_t type_id = 193;
+    static constexpr std::int64_t type_id = 189;
     static Label create() { return Label(detail::Adopt{}, detail::create(type_id)); }
 };
 
@@ -7877,7 +7786,7 @@ public:
 class LabelAutomationPeer final : public LabelAutomationPeerApi<LabelAutomationPeer> {
 public:
     using LabelAutomationPeerApi<LabelAutomationPeer>::LabelAutomationPeerApi;
-    static constexpr std::int64_t type_id = 194;
+    static constexpr std::int64_t type_id = 190;
 };
 
 template <class Self>
@@ -7889,7 +7798,7 @@ public:
 class LayerWrapper final : public LayerWrapperApi<LayerWrapper> {
 public:
     using LayerWrapperApi<LayerWrapper>::LayerWrapperApi;
-    static constexpr std::int64_t type_id = 195;
+    static constexpr std::int64_t type_id = 191;
 };
 
 /// A decorator that records whether it has been measured and arranged, and whose measure and
@@ -7903,7 +7812,7 @@ public:
 class LayoutTestControl final : public LayoutTestControlApi<LayoutTestControl> {
 public:
     using LayoutTestControlApi<LayoutTestControl>::LayoutTestControlApi;
-    static constexpr std::int64_t type_id = 196;
+    static constexpr std::int64_t type_id = 192;
 };
 
 /// A logical root.
@@ -7916,7 +7825,7 @@ public:
 class TestRoot final : public TestRootApi<TestRoot> {
 public:
     using TestRootApi<TestRoot>::TestRootApi;
-    static constexpr std::int64_t type_id = 450;
+    static constexpr std::int64_t type_id = 446;
 };
 
 /// A test root that records whether it has been measured and arranged, and whose measure and
@@ -7930,7 +7839,7 @@ public:
 class LayoutTestRoot final : public LayoutTestRootApi<LayoutTestRoot> {
 public:
     using LayoutTestRootApi<LayoutTestRoot>::LayoutTestRootApi;
-    static constexpr std::int64_t type_id = 197;
+    static constexpr std::int64_t type_id = 193;
 };
 
 /// Control that implements support for transformations as if applied by a layout transform.
@@ -7943,14 +7852,14 @@ public:
     Self& layout_transform(std::string_view value_) { detail::set_string(this->handle(), 536, value_); return this->self(); }
     Self& layout_transform(const char* value_) { return layout_transform(std::string_view(value_)); }
     /// UseRenderTransform. Defines the `UseRenderTransform` property.
-    bool use_render_transform() const { return detail::get_bool(this->handle(), 1060); }
-    Self& use_render_transform(bool value_) { detail::check(ferro_set_bool(this->handle(), 1060, value_)); return this->self(); }
+    bool use_render_transform() const { return detail::get_bool(this->handle(), 1061); }
+    Self& use_render_transform(bool value_) { detail::check(ferro_set_bool(this->handle(), 1061, value_)); return this->self(); }
 };
 
 class LayoutTransformControl final : public LayoutTransformControlApi<LayoutTransformControl> {
 public:
     using LayoutTransformControlApi<LayoutTransformControl>::LayoutTransformControlApi;
-    static constexpr std::int64_t type_id = 198;
+    static constexpr std::int64_t type_id = 194;
     static LayoutTransformControl create() { return LayoutTransformControl(detail::Adopt{}, detail::create(type_id)); }
 };
 
@@ -7964,7 +7873,7 @@ public:
 class LightDismissOverlayLayer final : public LightDismissOverlayLayerApi<LightDismissOverlayLayer> {
 public:
     using LightDismissOverlayLayerApi<LightDismissOverlayLayer>::LightDismissOverlayLayerApi;
-    static constexpr std::int64_t type_id = 200;
+    static constexpr std::int64_t type_id = 196;
     static LightDismissOverlayLayer create() { return LightDismissOverlayLayer(detail::Adopt{}, detail::create(type_id)); }
 };
 
@@ -7986,7 +7895,7 @@ public:
 class Line final : public LineApi<Line> {
 public:
     using LineApi<Line>::LineApi;
-    static constexpr std::int64_t type_id = 201;
+    static constexpr std::int64_t type_id = 197;
     static Line create() { return Line(detail::Adopt{}, detail::create(type_id)); }
 };
 
@@ -8000,7 +7909,7 @@ public:
 class LineBreak final : public LineBreakApi<LineBreak> {
 public:
     using LineBreakApi<LineBreak>::LineBreakApi;
-    static constexpr std::int64_t type_id = 202;
+    static constexpr std::int64_t type_id = 198;
     static LineBreak create() { return LineBreak(detail::Adopt{}, detail::create(type_id)); }
 };
 
@@ -8022,7 +7931,7 @@ public:
 class LineGeometry final : public LineGeometryApi<LineGeometry> {
 public:
     using LineGeometryApi<LineGeometry>::LineGeometryApi;
-    static constexpr std::int64_t type_id = 203;
+    static constexpr std::int64_t type_id = 199;
     static LineGeometry create() { return LineGeometry(detail::Adopt{}, detail::create(type_id)); }
 };
 
@@ -8040,7 +7949,7 @@ public:
 class LineSegment final : public LineSegmentApi<LineSegment> {
 public:
     using LineSegmentApi<LineSegment>::LineSegmentApi;
-    static constexpr std::int64_t type_id = 204;
+    static constexpr std::int64_t type_id = 200;
     static LineSegment create() { return LineSegment(detail::Adopt{}, detail::create(type_id)); }
 };
 
@@ -8054,7 +7963,7 @@ public:
 class LinearColorKeyFrame final : public LinearColorKeyFrameApi<LinearColorKeyFrame> {
 public:
     using LinearColorKeyFrameApi<LinearColorKeyFrame>::LinearColorKeyFrameApi;
-    static constexpr std::int64_t type_id = 205;
+    static constexpr std::int64_t type_id = 201;
     static LinearColorKeyFrame create() { return LinearColorKeyFrame(detail::Adopt{}, detail::create(type_id)); }
 };
 
@@ -8068,7 +7977,7 @@ public:
 class LinearDoubleKeyFrame final : public LinearDoubleKeyFrameApi<LinearDoubleKeyFrame> {
 public:
     using LinearDoubleKeyFrameApi<LinearDoubleKeyFrame>::LinearDoubleKeyFrameApi;
-    static constexpr std::int64_t type_id = 206;
+    static constexpr std::int64_t type_id = 202;
     static LinearDoubleKeyFrame create() { return LinearDoubleKeyFrame(detail::Adopt{}, detail::create(type_id)); }
 };
 
@@ -8090,7 +7999,7 @@ public:
 class LinearGradientBrush final : public LinearGradientBrushApi<LinearGradientBrush> {
 public:
     using LinearGradientBrushApi<LinearGradientBrush>::LinearGradientBrushApi;
-    static constexpr std::int64_t type_id = 207;
+    static constexpr std::int64_t type_id = 203;
     static LinearGradientBrush create() { return LinearGradientBrush(detail::Adopt{}, detail::create(type_id)); }
 };
 
@@ -8104,7 +8013,7 @@ public:
 class LinearPointKeyFrame final : public LinearPointKeyFrameApi<LinearPointKeyFrame> {
 public:
     using LinearPointKeyFrameApi<LinearPointKeyFrame>::LinearPointKeyFrameApi;
-    static constexpr std::int64_t type_id = 208;
+    static constexpr std::int64_t type_id = 204;
     static LinearPointKeyFrame create() { return LinearPointKeyFrame(detail::Adopt{}, detail::create(type_id)); }
 };
 
@@ -8120,7 +8029,7 @@ public:
 class ListBox final : public ListBoxApi<ListBox> {
 public:
     using ListBoxApi<ListBox>::ListBoxApi;
-    static constexpr std::int64_t type_id = 209;
+    static constexpr std::int64_t type_id = 205;
     static ListBox create() { return ListBox(detail::Adopt{}, detail::create(type_id)); }
 };
 
@@ -8134,7 +8043,7 @@ public:
 class ListBoxAutomationPeer final : public ListBoxAutomationPeerApi<ListBoxAutomationPeer> {
 public:
     using ListBoxAutomationPeerApi<ListBoxAutomationPeer>::ListBoxAutomationPeerApi;
-    static constexpr std::int64_t type_id = 210;
+    static constexpr std::int64_t type_id = 206;
 };
 
 /// A vertical list of items (WinUI's `ListView`): a [`ListViewBase`] whose items panel is an
@@ -8148,7 +8057,7 @@ public:
 class ListView final : public ListViewApi<ListView> {
 public:
     using ListViewApi<ListView>::ListViewApi;
-    static constexpr std::int64_t type_id = 213;
+    static constexpr std::int64_t type_id = 209;
     static ListView create() { return ListView(detail::Adopt{}, detail::create(type_id)); }
 };
 
@@ -8162,7 +8071,7 @@ public:
 class ListViewAutomationPeer final : public ListViewAutomationPeerApi<ListViewAutomationPeer> {
 public:
     using ListViewAutomationPeerApi<ListViewAutomationPeer>::ListViewAutomationPeerApi;
-    static constexpr std::int64_t type_id = 214;
+    static constexpr std::int64_t type_id = 210;
 };
 
 /// The header of a group of a [`ListView`] (WinUI's `ListViewHeaderItem`). It is not an item: it
@@ -8176,7 +8085,7 @@ public:
 class ListViewHeaderItem final : public ListViewHeaderItemApi<ListViewHeaderItem> {
 public:
     using ListViewHeaderItemApi<ListViewHeaderItem>::ListViewHeaderItemApi;
-    static constexpr std::int64_t type_id = 220;
+    static constexpr std::int64_t type_id = 216;
     static ListViewHeaderItem create() { return ListViewHeaderItem(detail::Adopt{}, detail::create(type_id)); }
 };
 
@@ -8190,7 +8099,7 @@ public:
 class ListViewItem final : public ListViewItemApi<ListViewItem> {
 public:
     using ListViewItemApi<ListViewItem>::ListViewItemApi;
-    static constexpr std::int64_t type_id = 221;
+    static constexpr std::int64_t type_id = 217;
     static ListViewItem create() { return ListViewItem(detail::Adopt{}, detail::create(type_id)); }
 };
 
@@ -8204,7 +8113,7 @@ public:
 class ListViewItemAutomationPeer final : public ListViewItemAutomationPeerApi<ListViewItemAutomationPeer> {
 public:
     using ListViewItemAutomationPeerApi<ListViewItemAutomationPeer>::ListViewItemAutomationPeerApi;
-    static constexpr std::int64_t type_id = 222;
+    static constexpr std::int64_t type_id = 218;
 };
 
 /// Represents a control that can be used to display or edit unformatted text. Template parts:
@@ -8332,14 +8241,14 @@ public:
     Self& text_style_overrides(std::string_view value_) { detail::set_string(this->handle(), 957, value_); return this->self(); }
     Self& text_style_overrides(const char* value_) { return text_style_overrides(std::string_view(value_)); }
     /// UndoLimit. Defines the `UndoLimit` property.
-    std::int64_t undo_limit() const { return detail::get_i64(this->handle(), 1053); }
-    Self& undo_limit(std::int64_t value_) { detail::check(ferro_set_i64(this->handle(), 1053, value_)); return this->self(); }
+    std::int64_t undo_limit() const { return detail::get_i64(this->handle(), 1054); }
+    Self& undo_limit(std::int64_t value_) { detail::check(ferro_set_i64(this->handle(), 1054, value_)); return this->self(); }
     /// UseFloatingPlaceholder. Defines the `UseFloatingPlaceholder` property.
-    bool use_floating_placeholder() const { return detail::get_bool(this->handle(), 1057); }
-    Self& use_floating_placeholder(bool value_) { detail::check(ferro_set_bool(this->handle(), 1057, value_)); return this->self(); }
+    bool use_floating_placeholder() const { return detail::get_bool(this->handle(), 1058); }
+    Self& use_floating_placeholder(bool value_) { detail::check(ferro_set_bool(this->handle(), 1058, value_)); return this->self(); }
     /// VerticalContentAlignment. Defines the `VerticalContentAlignment` property.
-    VerticalAlignment vertical_content_alignment() const { return static_cast<VerticalAlignment>(detail::get_i64(this->handle(), 1069)); }
-    Self& vertical_content_alignment(VerticalAlignment value_) { detail::check(ferro_set_i64(this->handle(), 1069, static_cast<std::int64_t>(value_))); return this->self(); }
+    VerticalAlignment vertical_content_alignment() const { return static_cast<VerticalAlignment>(detail::get_i64(this->handle(), 1070)); }
+    Self& vertical_content_alignment(VerticalAlignment value_) { detail::check(ferro_set_i64(this->handle(), 1070, static_cast<std::int64_t>(value_))); return this->self(); }
     /// CopyingToClipboard: the handler takes the object, and may return `true` for handled. Defines
     /// the `CopyingToClipboard` event.
     template <class Handler>
@@ -8376,7 +8285,7 @@ public:
 class TextBox final : public TextBoxApi<TextBox> {
 public:
     using TextBoxApi<TextBox>::TextBoxApi;
-    static constexpr std::int64_t type_id = 456;
+    static constexpr std::int64_t type_id = 452;
     static TextBox create() { return TextBox(detail::Adopt{}, detail::create(type_id)); }
 };
 
@@ -8414,7 +8323,7 @@ public:
 class MaskedTextBox final : public MaskedTextBoxApi<MaskedTextBox> {
 public:
     using MaskedTextBoxApi<MaskedTextBox>::MaskedTextBoxApi;
-    static constexpr std::int64_t type_id = 223;
+    static constexpr std::int64_t type_id = 219;
     static MaskedTextBox create() { return MaskedTextBox(detail::Adopt{}, detail::create(type_id)); }
 };
 
@@ -8428,7 +8337,7 @@ public:
 class Transform final : public TransformApi<Transform> {
 public:
     using TransformApi<Transform>::TransformApi;
-    static constexpr std::int64_t type_id = 492;
+    static constexpr std::int64_t type_id = 488;
 };
 
 /// Transforms a visual according to a [`Matrix`].
@@ -8445,7 +8354,7 @@ public:
 class MatrixTransform final : public MatrixTransformApi<MatrixTransform> {
 public:
     using MatrixTransformApi<MatrixTransform>::MatrixTransformApi;
-    static constexpr std::int64_t type_id = 224;
+    static constexpr std::int64_t type_id = 220;
     static MatrixTransform create() { return MatrixTransform(detail::Adopt{}, detail::create(type_id)); }
 };
 
@@ -8459,7 +8368,7 @@ public:
 class Menu final : public MenuApi<Menu> {
 public:
     using MenuApi<Menu>::MenuApi;
-    static constexpr std::int64_t type_id = 225;
+    static constexpr std::int64_t type_id = 221;
     static Menu create() { return Menu(detail::Adopt{}, detail::create(type_id)); }
 };
 
@@ -8483,7 +8392,7 @@ public:
 class MenuFlyout final : public MenuFlyoutApi<MenuFlyout> {
 public:
     using MenuFlyoutApi<MenuFlyout>::MenuFlyoutApi;
-    static constexpr std::int64_t type_id = 227;
+    static constexpr std::int64_t type_id = 223;
     static MenuFlyout create() { return MenuFlyout(detail::Adopt{}, detail::create(type_id)); }
 };
 
@@ -8497,7 +8406,7 @@ public:
 class MenuFlyoutPresenter final : public MenuFlyoutPresenterApi<MenuFlyoutPresenter> {
 public:
     using MenuFlyoutPresenterApi<MenuFlyoutPresenter>::MenuFlyoutPresenterApi;
-    static constexpr std::int64_t type_id = 228;
+    static constexpr std::int64_t type_id = 224;
     static MenuFlyoutPresenter create() { return MenuFlyoutPresenter(detail::Adopt{}, detail::create(type_id)); }
 };
 
@@ -8571,7 +8480,7 @@ public:
 class MenuItem final : public MenuItemApi<MenuItem> {
 public:
     using MenuItemApi<MenuItem>::MenuItemApi;
-    static constexpr std::int64_t type_id = 229;
+    static constexpr std::int64_t type_id = 225;
     static MenuItem create() { return MenuItem(detail::Adopt{}, detail::create(type_id)); }
 };
 
@@ -8585,7 +8494,7 @@ public:
 class MenuItemAutomationPeer final : public MenuItemAutomationPeerApi<MenuItemAutomationPeer> {
 public:
     using MenuItemAutomationPeerApi<MenuItemAutomationPeer>::MenuItemAutomationPeerApi;
-    static constexpr std::int64_t type_id = 230;
+    static constexpr std::int64_t type_id = 226;
 };
 
 /// The Mica backdrop of a window (WinUI `Microsoft.UI.Xaml.Media.MicaBackdrop`): a
@@ -8602,7 +8511,7 @@ public:
 class MicaBackdrop final : public MicaBackdropApi<MicaBackdrop> {
 public:
     using MicaBackdropApi<MicaBackdrop>::MicaBackdropApi;
-    static constexpr std::int64_t type_id = 231;
+    static constexpr std::int64_t type_id = 227;
     static MicaBackdrop create() { return MicaBackdrop(detail::Adopt{}, detail::create(type_id)); }
 };
 
@@ -8615,7 +8524,7 @@ public:
 class MockHostParent final : public MockHostParentApi<MockHostParent> {
 public:
     using MockHostParentApi<MockHostParent>::MockHostParentApi;
-    static constexpr std::int64_t type_id = 232;
+    static constexpr std::int64_t type_id = 228;
 };
 
 template <class Self>
@@ -8627,7 +8536,7 @@ public:
 class MockParent final : public MockParentApi<MockParent> {
 public:
     using MockParentApi<MockParent>::MockParentApi;
-    static constexpr std::int64_t type_id = 233;
+    static constexpr std::int64_t type_id = 229;
 };
 
 /// Hosts a native control of the platform inside the visual tree: the native control is created for
@@ -8641,7 +8550,7 @@ public:
 class NativeControlHost final : public NativeControlHostApi<NativeControlHost> {
 public:
     using NativeControlHostApi<NativeControlHost>::NativeControlHostApi;
-    static constexpr std::int64_t type_id = 235;
+    static constexpr std::int64_t type_id = 231;
     static NativeControlHost create() { return NativeControlHost(detail::Adopt{}, detail::create(type_id)); }
 };
 
@@ -8655,7 +8564,7 @@ public:
 class NativeControlHostPeer final : public NativeControlHostPeerApi<NativeControlHostPeer> {
 public:
     using NativeControlHostPeerApi<NativeControlHostPeer>::NativeControlHostPeerApi;
-    static constexpr std::int64_t type_id = 236;
+    static constexpr std::int64_t type_id = 232;
 };
 
 /// A menu that is shown by the platform: the menu of a window or of the application, the menu of a
@@ -8671,7 +8580,7 @@ public:
 class NativeMenu final : public NativeMenuApi<NativeMenu> {
 public:
     using NativeMenuApi<NativeMenu>::NativeMenuApi;
-    static constexpr std::int64_t type_id = 237;
+    static constexpr std::int64_t type_id = 233;
     static NativeMenu create() { return NativeMenu(detail::Adopt{}, detail::create(type_id)); }
 };
 
@@ -8685,7 +8594,7 @@ public:
 class NativeMenuBar final : public NativeMenuBarApi<NativeMenuBar> {
 public:
     using NativeMenuBarApi<NativeMenuBar>::NativeMenuBarApi;
-    static constexpr std::int64_t type_id = 238;
+    static constexpr std::int64_t type_id = 234;
     static NativeMenuBar create() { return NativeMenuBar(detail::Adopt{}, detail::create(type_id)); }
 };
 
@@ -8699,7 +8608,7 @@ public:
 class NativeMenuBarAutomationPeer final : public NativeMenuBarAutomationPeerApi<NativeMenuBarAutomationPeer> {
 public:
     using NativeMenuBarAutomationPeerApi<NativeMenuBarAutomationPeer>::NativeMenuBarAutomationPeerApi;
-    static constexpr std::int64_t type_id = 239;
+    static constexpr std::int64_t type_id = 235;
 };
 
 template <class Self>
@@ -8711,7 +8620,7 @@ public:
 class NativeMenuBarPresenter final : public NativeMenuBarPresenterApi<NativeMenuBarPresenter> {
 public:
     using NativeMenuBarPresenterApi<NativeMenuBarPresenter>::NativeMenuBarPresenterApi;
-    static constexpr std::int64_t type_id = 240;
+    static constexpr std::int64_t type_id = 236;
     static NativeMenuBarPresenter create() { return NativeMenuBarPresenter(detail::Adopt{}, detail::create(type_id)); }
 };
 
@@ -8727,7 +8636,7 @@ public:
 class NativeMenuItemBase final : public NativeMenuItemBaseApi<NativeMenuItemBase> {
 public:
     using NativeMenuItemBaseApi<NativeMenuItemBase>::NativeMenuItemBaseApi;
-    static constexpr std::int64_t type_id = 242;
+    static constexpr std::int64_t type_id = 238;
 };
 
 /// An item of a [`NativeMenu`].
@@ -8777,7 +8686,7 @@ public:
 class NativeMenuItem final : public NativeMenuItemApi<NativeMenuItem> {
 public:
     using NativeMenuItemApi<NativeMenuItem>::NativeMenuItemApi;
-    static constexpr std::int64_t type_id = 241;
+    static constexpr std::int64_t type_id = 237;
     static NativeMenuItem create() { return NativeMenuItem(detail::Adopt{}, detail::create(type_id)); }
 };
 
@@ -8790,7 +8699,7 @@ public:
 class NativeMenuItemPresenter final : public NativeMenuItemPresenterApi<NativeMenuItemPresenter> {
 public:
     using NativeMenuItemPresenterApi<NativeMenuItemPresenter>::NativeMenuItemPresenterApi;
-    static constexpr std::int64_t type_id = 243;
+    static constexpr std::int64_t type_id = 239;
     static NativeMenuItemPresenter create() { return NativeMenuItemPresenter(detail::Adopt{}, detail::create(type_id)); }
 };
 
@@ -8804,7 +8713,7 @@ public:
 class NativeMenuItemSeparator final : public NativeMenuItemSeparatorApi<NativeMenuItemSeparator> {
 public:
     using NativeMenuItemSeparatorApi<NativeMenuItemSeparator>::NativeMenuItemSeparatorApi;
-    static constexpr std::int64_t type_id = 244;
+    static constexpr std::int64_t type_id = 240;
     static NativeMenuItemSeparator create() { return NativeMenuItemSeparator(detail::Adopt{}, detail::create(type_id)); }
 };
 
@@ -8876,7 +8785,7 @@ public:
 class NavigationPage final : public NavigationPageApi<NavigationPage> {
 public:
     using NavigationPageApi<NavigationPage>::NavigationPageApi;
-    static constexpr std::int64_t type_id = 245;
+    static constexpr std::int64_t type_id = 241;
     static NavigationPage create() { return NavigationPage(detail::Adopt{}, detail::create(type_id)); }
 };
 
@@ -8890,7 +8799,7 @@ public:
 class NavigationPageAutomationPeer final : public NavigationPageAutomationPeerApi<NavigationPageAutomationPeer> {
 public:
     using NavigationPageAutomationPeerApi<NavigationPageAutomationPeer>::NavigationPageAutomationPeerApi;
-    static constexpr std::int64_t type_id = 246;
+    static constexpr std::int64_t type_id = 242;
 };
 
 /// A navigation pane with menu items and a content area (WinUI's `NavigationView`). The pane is at
@@ -9032,7 +8941,7 @@ public:
 class NavigationView final : public NavigationViewApi<NavigationView> {
 public:
     using NavigationViewApi<NavigationView>::NavigationViewApi;
-    static constexpr std::int64_t type_id = 247;
+    static constexpr std::int64_t type_id = 243;
     static NavigationView create() { return NavigationView(detail::Adopt{}, detail::create(type_id)); }
 };
 
@@ -9047,7 +8956,7 @@ public:
 class NavigationViewAutomationPeer final : public NavigationViewAutomationPeerApi<NavigationViewAutomationPeer> {
 public:
     using NavigationViewAutomationPeerApi<NavigationViewAutomationPeer>::NavigationViewAutomationPeerApi;
-    static constexpr std::int64_t type_id = 248;
+    static constexpr std::int64_t type_id = 244;
 };
 
 /// The base of the items of a [`NavigationView`](crate::NavigationView): their content and
@@ -9065,7 +8974,7 @@ public:
 class NavigationViewItemBase final : public NavigationViewItemBaseApi<NavigationViewItemBase> {
 public:
     using NavigationViewItemBaseApi<NavigationViewItemBase>::NavigationViewItemBaseApi;
-    static constexpr std::int64_t type_id = 251;
+    static constexpr std::int64_t type_id = 247;
 };
 
 /// A selectable item of a [`NavigationView`](crate::NavigationView), with an icon, an info badge
@@ -9121,7 +9030,7 @@ public:
 class NavigationViewItem final : public NavigationViewItemApi<NavigationViewItem> {
 public:
     using NavigationViewItemApi<NavigationViewItem>::NavigationViewItemApi;
-    static constexpr std::int64_t type_id = 249;
+    static constexpr std::int64_t type_id = 245;
     static NavigationViewItem create() { return NavigationViewItem(detail::Adopt{}, detail::create(type_id)); }
 };
 
@@ -9137,7 +9046,7 @@ public:
 class NavigationViewItemAutomationPeer final : public NavigationViewItemAutomationPeerApi<NavigationViewItemAutomationPeer> {
 public:
     using NavigationViewItemAutomationPeerApi<NavigationViewItemAutomationPeer>::NavigationViewItemAutomationPeerApi;
-    static constexpr std::int64_t type_id = 250;
+    static constexpr std::int64_t type_id = 246;
 };
 
 /// A heading of a group of items of a [`NavigationView`](crate::NavigationView) (WinUI's
@@ -9155,7 +9064,7 @@ public:
 class NavigationViewItemHeader final : public NavigationViewItemHeaderApi<NavigationViewItemHeader> {
 public:
     using NavigationViewItemHeaderApi<NavigationViewItemHeader>::NavigationViewItemHeaderApi;
-    static constexpr std::int64_t type_id = 252;
+    static constexpr std::int64_t type_id = 248;
     static NavigationViewItemHeader create() { return NavigationViewItemHeader(detail::Adopt{}, detail::create(type_id)); }
 };
 
@@ -9173,7 +9082,7 @@ public:
 class NavigationViewItemSeparator final : public NavigationViewItemSeparatorApi<NavigationViewItemSeparator> {
 public:
     using NavigationViewItemSeparatorApi<NavigationViewItemSeparator>::NavigationViewItemSeparatorApi;
-    static constexpr std::int64_t type_id = 253;
+    static constexpr std::int64_t type_id = 249;
     static NavigationViewItemSeparator create() { return NavigationViewItemSeparator(detail::Adopt{}, detail::create(type_id)); }
 };
 
@@ -9221,17 +9130,17 @@ public:
     Self& smaller_pane_toggle_button_width(double value_) { detail::check(ferro_set_f64(this->handle(), 850, value_)); return this->self(); }
     /// TopPadding. Defines the `TopPadding` property: the height above the pane and the content
     /// (the title bar of WinUI's window when the content extends into it; 0 in FerroUI).
-    double top_padding() const { return detail::get_f64(this->handle(), 998); }
-    Self& top_padding(double value_) { detail::check(ferro_set_f64(this->handle(), 998, value_)); return this->self(); }
+    double top_padding() const { return detail::get_f64(this->handle(), 999); }
+    Self& top_padding(double value_) { detail::check(ferro_set_f64(this->handle(), 999, value_)); return this->self(); }
     /// TopPaneVisibility. Defines the `TopPaneVisibility` property: whether the top pane is shown.
-    bool top_pane_visibility() const { return detail::get_bool(this->handle(), 999); }
-    Self& top_pane_visibility(bool value_) { detail::check(ferro_set_bool(this->handle(), 999, value_)); return this->self(); }
+    bool top_pane_visibility() const { return detail::get_bool(this->handle(), 1000); }
+    Self& top_pane_visibility(bool value_) { detail::check(ferro_set_bool(this->handle(), 1000, value_)); return this->self(); }
 };
 
 class NavigationViewTemplateSettings final : public NavigationViewTemplateSettingsApi<NavigationViewTemplateSettings> {
 public:
     using NavigationViewTemplateSettingsApi<NavigationViewTemplateSettings>::NavigationViewTemplateSettingsApi;
-    static constexpr std::int64_t type_id = 254;
+    static constexpr std::int64_t type_id = 250;
     static NavigationViewTemplateSettings create() { return NavigationViewTemplateSettings(detail::Adopt{}, detail::create(type_id)); }
 };
 
@@ -9246,7 +9155,7 @@ public:
 class NoneAutomationPeer final : public NoneAutomationPeerApi<NoneAutomationPeer> {
 public:
     using NoneAutomationPeerApi<NoneAutomationPeer>::NoneAutomationPeerApi;
-    static constexpr std::int64_t type_id = 255;
+    static constexpr std::int64_t type_id = 251;
 };
 
 /// Control that represents and displays a notification.
@@ -9276,7 +9185,7 @@ public:
 class NotificationCard final : public NotificationCardApi<NotificationCard> {
 public:
     using NotificationCardApi<NotificationCard>::NotificationCardApi;
-    static constexpr std::int64_t type_id = 256;
+    static constexpr std::int64_t type_id = 252;
     static NotificationCard create() { return NotificationCard(detail::Adopt{}, detail::create(type_id)); }
 };
 
@@ -9353,17 +9262,17 @@ public:
     TextAlignment text_alignment() const { return static_cast<TextAlignment>(detail::get_i64(this->handle(), 911)); }
     Self& text_alignment(TextAlignment value_) { detail::check(ferro_set_i64(this->handle(), 911, static_cast<std::int64_t>(value_))); return this->self(); }
     /// ValidationMode. Defines the `ValidationMode` property. `InvalidInputOverwritten` by default.
-    NumberBoxValidationMode validation_mode() const { return static_cast<NumberBoxValidationMode>(detail::get_i64(this->handle(), 1064)); }
-    Self& validation_mode(NumberBoxValidationMode value_) { detail::check(ferro_set_i64(this->handle(), 1064, static_cast<std::int64_t>(value_))); return this->self(); }
+    NumberBoxValidationMode validation_mode() const { return static_cast<NumberBoxValidationMode>(detail::get_i64(this->handle(), 1065)); }
+    Self& validation_mode(NumberBoxValidationMode value_) { detail::check(ferro_set_i64(this->handle(), 1065, static_cast<std::int64_t>(value_))); return this->self(); }
     /// Value. Defines the `Value` property: the number, NaN when the box is empty (the default).
-    double value() const { return detail::get_f64(this->handle(), 1065); }
-    Self& value(double value_) { detail::check(ferro_set_f64(this->handle(), 1065, value_)); return this->self(); }
+    double value() const { return detail::get_f64(this->handle(), 1066); }
+    Self& value(double value_) { detail::check(ferro_set_f64(this->handle(), 1066, value_)); return this->self(); }
 };
 
 class NumberBox final : public NumberBoxApi<NumberBox> {
 public:
     using NumberBoxApi<NumberBox>::NumberBoxApi;
-    static constexpr std::int64_t type_id = 257;
+    static constexpr std::int64_t type_id = 253;
     static NumberBox create() { return NumberBox(detail::Adopt{}, detail::create(type_id)); }
 };
 
@@ -9381,7 +9290,7 @@ public:
 class NumberBoxAutomationPeer final : public NumberBoxAutomationPeerApi<NumberBoxAutomationPeer> {
 public:
     using NumberBoxAutomationPeerApi<NumberBoxAutomationPeer>::NumberBoxAutomationPeerApi;
-    static constexpr std::int64_t type_id = 258;
+    static constexpr std::int64_t type_id = 254;
 };
 
 /// Control that represents a text box with button spinners that allow incrementing and decrementing
@@ -9473,12 +9382,12 @@ public:
     Self& text(std::string_view value_) { detail::set_string(this->handle(), 910, value_); return this->self(); }
     Self& text(const char* value_) { return text(std::string_view(value_)); }
     /// Value. Defines the `Value` property.
-    std::string value() const { return detail::get_string(this->handle(), 1065); }
-    Self& value(std::string_view value_) { detail::set_string(this->handle(), 1065, value_); return this->self(); }
+    std::string value() const { return detail::get_string(this->handle(), 1066); }
+    Self& value(std::string_view value_) { detail::set_string(this->handle(), 1066, value_); return this->self(); }
     Self& value(const char* value_) { return value(std::string_view(value_)); }
     /// VerticalContentAlignment. Defines the `VerticalContentAlignment` property.
-    VerticalAlignment vertical_content_alignment() const { return static_cast<VerticalAlignment>(detail::get_i64(this->handle(), 1069)); }
-    Self& vertical_content_alignment(VerticalAlignment value_) { detail::check(ferro_set_i64(this->handle(), 1069, static_cast<std::int64_t>(value_))); return this->self(); }
+    VerticalAlignment vertical_content_alignment() const { return static_cast<VerticalAlignment>(detail::get_i64(this->handle(), 1070)); }
+    Self& vertical_content_alignment(VerticalAlignment value_) { detail::check(ferro_set_i64(this->handle(), 1070, static_cast<std::int64_t>(value_))); return this->self(); }
     /// ValueChanged: the handler takes the object, and may return `true` for handled. Defines the
     /// `ValueChanged` event.
     template <class Handler>
@@ -9490,7 +9399,7 @@ public:
 class NumericUpDown final : public NumericUpDownApi<NumericUpDown> {
 public:
     using NumericUpDownApi<NumericUpDown>::NumericUpDownApi;
-    static constexpr std::int64_t type_id = 259;
+    static constexpr std::int64_t type_id = 255;
     static NumericUpDown create() { return NumericUpDown(detail::Adopt{}, detail::create(type_id)); }
 };
 
@@ -9504,7 +9413,7 @@ public:
 class NumericUpDownAutomationPeer final : public NumericUpDownAutomationPeerApi<NumericUpDownAutomationPeer> {
 public:
     using NumericUpDownAutomationPeerApi<NumericUpDownAutomationPeer>::NumericUpDownAutomationPeerApi;
-    static constexpr std::int64_t type_id = 260;
+    static constexpr std::int64_t type_id = 256;
 };
 
 /// Sets a property of any type to the values of its `KeyFrames` (WinUI's
@@ -9518,7 +9427,7 @@ public:
 class ObjectAnimationUsingKeyFrames final : public ObjectAnimationUsingKeyFramesApi<ObjectAnimationUsingKeyFrames> {
 public:
     using ObjectAnimationUsingKeyFramesApi<ObjectAnimationUsingKeyFrames>::ObjectAnimationUsingKeyFramesApi;
-    static constexpr std::int64_t type_id = 261;
+    static constexpr std::int64_t type_id = 257;
     static ObjectAnimationUsingKeyFrames create() { return ObjectAnimationUsingKeyFrames(detail::Adopt{}, detail::create(type_id)); }
 };
 
@@ -9533,7 +9442,7 @@ public:
 class OffscreenTopLevel final : public OffscreenTopLevelApi<OffscreenTopLevel> {
 public:
     using OffscreenTopLevelApi<OffscreenTopLevel>::OffscreenTopLevelApi;
-    static constexpr std::int64_t type_id = 263;
+    static constexpr std::int64_t type_id = 259;
 };
 
 /// Represents a surface for showing overlays. Overlays are displayed on top of other elements, but
@@ -9547,7 +9456,7 @@ public:
 class OverlayLayer final : public OverlayLayerApi<OverlayLayer> {
 public:
     using OverlayLayerApi<OverlayLayer>::OverlayLayerApi;
-    static constexpr std::int64_t type_id = 264;
+    static constexpr std::int64_t type_id = 260;
 };
 
 /// The popup host that shows a popup inside its top-level, on the popup overlay layer.
@@ -9556,14 +9465,14 @@ class OverlayPopupHostApi : public ContentControlApi<Self> {
 public:
     using ContentControlApi<Self>::ContentControlApi;
     /// Transform. Defines the `Transform` property.
-    Object transform() const { FerroHandle result = 0; detail::check(ferro_get_handle(this->handle(), 1001, &result)); return Object(detail::Adopt{}, result); }
-    Self& transform(const Object& value_) { detail::check(ferro_set_handle(this->handle(), 1001, value_.handle())); return this->self(); }
+    Object transform() const { FerroHandle result = 0; detail::check(ferro_get_handle(this->handle(), 1002, &result)); return Object(detail::Adopt{}, result); }
+    Self& transform(const Object& value_) { detail::check(ferro_set_handle(this->handle(), 1002, value_.handle())); return this->self(); }
 };
 
 class OverlayPopupHost final : public OverlayPopupHostApi<OverlayPopupHost> {
 public:
     using OverlayPopupHostApi<OverlayPopupHost>::OverlayPopupHostApi;
-    static constexpr std::int64_t type_id = 265;
+    static constexpr std::int64_t type_id = 261;
 };
 
 /// Hosts a page as the root of a top-level: forwards the safe-area padding and the system back
@@ -9580,7 +9489,7 @@ public:
 class PageNavigationHost final : public PageNavigationHostApi<PageNavigationHost> {
 public:
     using PageNavigationHostApi<PageNavigationHost>::PageNavigationHostApi;
-    static constexpr std::int64_t type_id = 267;
+    static constexpr std::int64_t type_id = 263;
     static PageNavigationHost create() { return PageNavigationHost(detail::Adopt{}, detail::create(type_id)); }
 };
 
@@ -9595,7 +9504,7 @@ public:
 class PageStackEntry final : public PageStackEntryApi<PageStackEntry> {
 public:
     using PageStackEntryApi<PageStackEntry>::PageStackEntryApi;
-    static constexpr std::int64_t type_id = 268;
+    static constexpr std::int64_t type_id = 264;
 };
 
 /// A control to move through the pages of a paged content (WinUI's `PagerControl`): buttons to the
@@ -9685,7 +9594,7 @@ public:
 class PagerControl final : public PagerControlApi<PagerControl> {
 public:
     using PagerControlApi<PagerControl>::PagerControlApi;
-    static constexpr std::int64_t type_id = 269;
+    static constexpr std::int64_t type_id = 265;
     static PagerControl create() { return PagerControl(detail::Adopt{}, detail::create(type_id)); }
 };
 
@@ -9703,7 +9612,7 @@ public:
 class PagerControlAutomationPeer final : public PagerControlAutomationPeerApi<PagerControlAutomationPeer> {
 public:
     using PagerControlAutomationPeerApi<PagerControlAutomationPeer>::PagerControlAutomationPeerApi;
-    static constexpr std::int64_t type_id = 270;
+    static constexpr std::int64_t type_id = 266;
 };
 
 /// The values the template of a [`PagerControl`](crate::PagerControl) binds to: the page numbers of
@@ -9718,7 +9627,7 @@ public:
 class PagerControlTemplateSettings final : public PagerControlTemplateSettingsApi<PagerControlTemplateSettings> {
 public:
     using PagerControlTemplateSettingsApi<PagerControlTemplateSettings>::PagerControlTemplateSettingsApi;
-    static constexpr std::int64_t type_id = 271;
+    static constexpr std::int64_t type_id = 267;
     static PagerControlTemplateSettings create() { return PagerControlTemplateSettings(detail::Adopt{}, detail::create(type_id)); }
 };
 
@@ -9731,7 +9640,7 @@ public:
 class Painted final : public PaintedApi<Painted> {
 public:
     using PaintedApi<Painted>::PaintedApi;
-    static constexpr std::int64_t type_id = 272;
+    static constexpr std::int64_t type_id = 268;
 };
 
 /// A paragraph of structured inline content, including styled spans and embedded controls.
@@ -9784,7 +9693,7 @@ public:
 class Paragraph final : public ParagraphApi<Paragraph> {
 public:
     using ParagraphApi<Paragraph>::ParagraphApi;
-    static constexpr std::int64_t type_id = 274;
+    static constexpr std::int64_t type_id = 270;
     static Paragraph create() { return Paragraph(detail::Adopt{}, detail::create(type_id)); }
 };
 
@@ -9801,7 +9710,7 @@ public:
 class Path final : public PathApi<Path> {
 public:
     using PathApi<Path>::PathApi;
-    static constexpr std::int64_t type_id = 275;
+    static constexpr std::int64_t type_id = 271;
     static Path create() { return Path(detail::Adopt{}, detail::create(type_id)); }
 };
 
@@ -9829,7 +9738,7 @@ public:
 class PathFigure final : public PathFigureApi<PathFigure> {
 public:
     using PathFigureApi<PathFigure>::PathFigureApi;
-    static constexpr std::int64_t type_id = 276;
+    static constexpr std::int64_t type_id = 272;
     static PathFigure create() { return PathFigure(detail::Adopt{}, detail::create(type_id)); }
 };
 
@@ -9843,7 +9752,7 @@ public:
 class StreamGeometry final : public StreamGeometryApi<StreamGeometry> {
 public:
     using StreamGeometryApi<StreamGeometry>::StreamGeometryApi;
-    static constexpr std::int64_t type_id = 409;
+    static constexpr std::int64_t type_id = 405;
     static StreamGeometry create() { return StreamGeometry(detail::Adopt{}, detail::create(type_id)); }
 };
 
@@ -9865,7 +9774,7 @@ public:
 class PathGeometry final : public PathGeometryApi<PathGeometry> {
 public:
     using PathGeometryApi<PathGeometry>::PathGeometryApi;
-    static constexpr std::int64_t type_id = 277;
+    static constexpr std::int64_t type_id = 273;
     static PathGeometry create() { return PathGeometry(detail::Adopt{}, detail::create(type_id)); }
 };
 
@@ -9882,7 +9791,7 @@ public:
 class PathIcon final : public PathIconApi<PathIcon> {
 public:
     using PathIconApi<PathIcon>::PathIconApi;
-    static constexpr std::int64_t type_id = 278;
+    static constexpr std::int64_t type_id = 274;
     static PathIcon create() { return PathIcon(detail::Adopt{}, detail::create(type_id)); }
 };
 
@@ -9900,7 +9809,7 @@ public:
 class PathIconSource final : public PathIconSourceApi<PathIconSource> {
 public:
     using PathIconSourceApi<PathIconSource>::PathIconSourceApi;
-    static constexpr std::int64_t type_id = 279;
+    static constexpr std::int64_t type_id = 275;
     static PathIconSource create() { return PathIconSource(detail::Adopt{}, detail::create(type_id)); }
 };
 
@@ -9930,7 +9839,7 @@ public:
 class Pen final : public PenApi<Pen> {
 public:
     using PenApi<Pen>::PenApi;
-    static constexpr std::int64_t type_id = 281;
+    static constexpr std::int64_t type_id = 277;
     static Pen create() { return Pen(detail::Adopt{}, detail::create(type_id)); }
 };
 
@@ -9992,7 +9901,7 @@ public:
 class PersonPicture final : public PersonPictureApi<PersonPicture> {
 public:
     using PersonPictureApi<PersonPicture>::PersonPictureApi;
-    static constexpr std::int64_t type_id = 282;
+    static constexpr std::int64_t type_id = 278;
     static PersonPicture create() { return PersonPicture(detail::Adopt{}, detail::create(type_id)); }
 };
 
@@ -10007,7 +9916,7 @@ public:
 class PersonPictureAutomationPeer final : public PersonPictureAutomationPeerApi<PersonPictureAutomationPeer> {
 public:
     using PersonPictureAutomationPeerApi<PersonPictureAutomationPeer>::PersonPictureAutomationPeerApi;
-    static constexpr std::int64_t type_id = 283;
+    static constexpr std::int64_t type_id = 279;
 };
 
 /// The values the template of a [`PersonPicture`](crate::PersonPicture) binds to: the initials it
@@ -10029,7 +9938,7 @@ public:
 class PersonPictureTemplateSettings final : public PersonPictureTemplateSettingsApi<PersonPictureTemplateSettings> {
 public:
     using PersonPictureTemplateSettingsApi<PersonPictureTemplateSettings>::PersonPictureTemplateSettingsApi;
-    static constexpr std::int64_t type_id = 284;
+    static constexpr std::int64_t type_id = 280;
     static PersonPictureTemplateSettings create() { return PersonPictureTemplateSettings(detail::Adopt{}, detail::create(type_id)); }
 };
 
@@ -10044,7 +9953,7 @@ public:
 class PinchGestureRecognizer final : public PinchGestureRecognizerApi<PinchGestureRecognizer> {
 public:
     using PinchGestureRecognizerApi<PinchGestureRecognizer>::PinchGestureRecognizerApi;
-    static constexpr std::int64_t type_id = 286;
+    static constexpr std::int64_t type_id = 282;
     static PinchGestureRecognizer create() { return PinchGestureRecognizer(detail::Adopt{}, detail::create(type_id)); }
 };
 
@@ -10087,8 +9996,8 @@ public:
     /// TemplateSettings. Defines the `TemplateSettings` property.
     Object template_settings() const { FerroHandle result = 0; detail::check(ferro_get_handle(this->handle(), 907, &result)); return Object(detail::Adopt{}, result); }
     /// WrapMode. Defines the `WrapMode` property.
-    PipsPagerWrapMode wrap_mode() const { return static_cast<PipsPagerWrapMode>(detail::get_i64(this->handle(), 1102)); }
-    Self& wrap_mode(PipsPagerWrapMode value_) { detail::check(ferro_set_i64(this->handle(), 1102, static_cast<std::int64_t>(value_))); return this->self(); }
+    PipsPagerWrapMode wrap_mode() const { return static_cast<PipsPagerWrapMode>(detail::get_i64(this->handle(), 1103)); }
+    Self& wrap_mode(PipsPagerWrapMode value_) { detail::check(ferro_set_i64(this->handle(), 1103, static_cast<std::int64_t>(value_))); return this->self(); }
     /// SelectedIndexChanged: the handler takes the object, and may return `true` for handled.
     /// Defines the `SelectedIndexChanged` event.
     template <class Handler>
@@ -10100,7 +10009,7 @@ public:
 class PipsPager final : public PipsPagerApi<PipsPager> {
 public:
     using PipsPagerApi<PipsPager>::PipsPagerApi;
-    static constexpr std::int64_t type_id = 287;
+    static constexpr std::int64_t type_id = 283;
     static PipsPager create() { return PipsPager(detail::Adopt{}, detail::create(type_id)); }
 };
 
@@ -10114,7 +10023,7 @@ public:
 class PipsPagerAutomationPeer final : public PipsPagerAutomationPeerApi<PipsPagerAutomationPeer> {
 public:
     using PipsPagerAutomationPeerApi<PipsPagerAutomationPeer>::PipsPagerAutomationPeerApi;
-    static constexpr std::int64_t type_id = 288;
+    static constexpr std::int64_t type_id = 284;
 };
 
 /// Provides calculated values for use with the control theme or template of the
@@ -10128,7 +10037,7 @@ public:
 class PipsPagerTemplateSettings final : public PipsPagerTemplateSettingsApi<PipsPagerTemplateSettings> {
 public:
     using PipsPagerTemplateSettingsApi<PipsPagerTemplateSettings>::PipsPagerTemplateSettingsApi;
-    static constexpr std::int64_t type_id = 289;
+    static constexpr std::int64_t type_id = 285;
 };
 
 /// A control that shows one of its items at a time, under a row of headers that the user taps, pans
@@ -10187,7 +10096,7 @@ public:
 class Pivot final : public PivotApi<Pivot> {
 public:
     using PivotApi<Pivot>::PivotApi;
-    static constexpr std::int64_t type_id = 290;
+    static constexpr std::int64_t type_id = 286;
     static Pivot create() { return Pivot(detail::Adopt{}, detail::create(type_id)); }
 };
 
@@ -10201,7 +10110,7 @@ public:
 class PivotAutomationPeer final : public PivotAutomationPeerApi<PivotAutomationPeer> {
 public:
     using PivotAutomationPeerApi<PivotAutomationPeer>::PivotAutomationPeerApi;
-    static constexpr std::int64_t type_id = 291;
+    static constexpr std::int64_t type_id = 287;
 };
 
 /// A header of a [`Pivot`] (WinUI's `PivotHeaderItem`): the pivot makes one per item, its content
@@ -10220,7 +10129,7 @@ public:
 class PivotHeaderItem final : public PivotHeaderItemApi<PivotHeaderItem> {
 public:
     using PivotHeaderItemApi<PivotHeaderItem>::PivotHeaderItemApi;
-    static constexpr std::int64_t type_id = 292;
+    static constexpr std::int64_t type_id = 288;
     static PivotHeaderItem create() { return PivotHeaderItem(detail::Adopt{}, detail::create(type_id)); }
 };
 
@@ -10237,7 +10146,7 @@ public:
 class PivotHeaderPanel final : public PivotHeaderPanelApi<PivotHeaderPanel> {
 public:
     using PivotHeaderPanelApi<PivotHeaderPanel>::PivotHeaderPanelApi;
-    static constexpr std::int64_t type_id = 293;
+    static constexpr std::int64_t type_id = 289;
     static PivotHeaderPanel create() { return PivotHeaderPanel(detail::Adopt{}, detail::create(type_id)); }
 };
 
@@ -10260,7 +10169,7 @@ public:
 class PivotItem final : public PivotItemApi<PivotItem> {
 public:
     using PivotItemApi<PivotItem>::PivotItemApi;
-    static constexpr std::int64_t type_id = 294;
+    static constexpr std::int64_t type_id = 290;
     static PivotItem create() { return PivotItem(detail::Adopt{}, detail::create(type_id)); }
 };
 
@@ -10274,7 +10183,7 @@ public:
 class PivotItemAutomationPeer final : public PivotItemAutomationPeerApi<PivotItemAutomationPeer> {
 public:
     using PivotItemAutomationPeerApi<PivotItemAutomationPeer>::PivotItemAutomationPeerApi;
-    static constexpr std::int64_t type_id = 295;
+    static constexpr std::int64_t type_id = 291;
 };
 
 /// The panel inside the scroll viewer of a [`Pivot`] (WinUI's `PivotPanel`): as wide as
@@ -10306,7 +10215,7 @@ public:
 class PivotPanel final : public PivotPanelApi<PivotPanel> {
 public:
     using PivotPanelApi<PivotPanel>::PivotPanelApi;
-    static constexpr std::int64_t type_id = 296;
+    static constexpr std::int64_t type_id = 292;
     static PivotPanel create() { return PivotPanel(detail::Adopt{}, detail::create(type_id)); }
 };
 
@@ -10320,7 +10229,7 @@ public:
 class PlatformGeometry final : public PlatformGeometryApi<PlatformGeometry> {
 public:
     using PlatformGeometryApi<PlatformGeometry>::PlatformGeometryApi;
-    static constexpr std::int64_t type_id = 297;
+    static constexpr std::int64_t type_id = 293;
 };
 
 /// Animates a [`Point`] property (WinUI's `PointAnimation`). It animates from `From` (or the value
@@ -10357,7 +10266,7 @@ public:
 class PointAnimation final : public PointAnimationApi<PointAnimation> {
 public:
     using PointAnimationApi<PointAnimation>::PointAnimationApi;
-    static constexpr std::int64_t type_id = 298;
+    static constexpr std::int64_t type_id = 294;
     static PointAnimation create() { return PointAnimation(detail::Adopt{}, detail::create(type_id)); }
 };
 
@@ -10378,7 +10287,7 @@ public:
 class PointAnimationUsingKeyFrames final : public PointAnimationUsingKeyFramesApi<PointAnimationUsingKeyFrames> {
 public:
     using PointAnimationUsingKeyFramesApi<PointAnimationUsingKeyFrames>::PointAnimationUsingKeyFramesApi;
-    static constexpr std::int64_t type_id = 299;
+    static constexpr std::int64_t type_id = 295;
     static PointAnimationUsingKeyFrames create() { return PointAnimationUsingKeyFrames(detail::Adopt{}, detail::create(type_id)); }
 };
 
@@ -10397,7 +10306,7 @@ public:
 class PolyBezierSegment final : public PolyBezierSegmentApi<PolyBezierSegment> {
 public:
     using PolyBezierSegmentApi<PolyBezierSegment>::PolyBezierSegmentApi;
-    static constexpr std::int64_t type_id = 301;
+    static constexpr std::int64_t type_id = 297;
     static PolyBezierSegment create() { return PolyBezierSegment(detail::Adopt{}, detail::create(type_id)); }
 };
 
@@ -10416,7 +10325,7 @@ public:
 class PolyLineSegment final : public PolyLineSegmentApi<PolyLineSegment> {
 public:
     using PolyLineSegmentApi<PolyLineSegment>::PolyLineSegmentApi;
-    static constexpr std::int64_t type_id = 302;
+    static constexpr std::int64_t type_id = 298;
     static PolyLineSegment create() { return PolyLineSegment(detail::Adopt{}, detail::create(type_id)); }
 };
 
@@ -10437,7 +10346,7 @@ public:
 class Polygon final : public PolygonApi<Polygon> {
 public:
     using PolygonApi<Polygon>::PolygonApi;
-    static constexpr std::int64_t type_id = 303;
+    static constexpr std::int64_t type_id = 299;
     static Polygon create() { return Polygon(detail::Adopt{}, detail::create(type_id)); }
 };
 
@@ -10458,7 +10367,7 @@ public:
 class Polyline final : public PolylineApi<Polyline> {
 public:
     using PolylineApi<Polyline>::PolylineApi;
-    static constexpr std::int64_t type_id = 304;
+    static constexpr std::int64_t type_id = 300;
     static Polyline create() { return Polyline(detail::Adopt{}, detail::create(type_id)); }
 };
 
@@ -10479,7 +10388,7 @@ public:
 class PolylineGeometry final : public PolylineGeometryApi<PolylineGeometry> {
 public:
     using PolylineGeometryApi<PolylineGeometry>::PolylineGeometryApi;
-    static constexpr std::int64_t type_id = 305;
+    static constexpr std::int64_t type_id = 301;
     static PolylineGeometry create() { return PolylineGeometry(detail::Adopt{}, detail::create(type_id)); }
 };
 
@@ -10547,20 +10456,20 @@ public:
     bool should_use_overlay_layer() const { return detail::get_bool(this->handle(), 832); }
     Self& should_use_overlay_layer(bool value_) { detail::check(ferro_set_bool(this->handle(), 832, value_)); return this->self(); }
     /// Topmost. Defines the `Topmost` property.
-    bool topmost() const { return detail::get_bool(this->handle(), 1000); }
-    Self& topmost(bool value_) { detail::check(ferro_set_bool(this->handle(), 1000, value_)); return this->self(); }
+    bool topmost() const { return detail::get_bool(this->handle(), 1001); }
+    Self& topmost(bool value_) { detail::check(ferro_set_bool(this->handle(), 1001, value_)); return this->self(); }
     /// VerticalOffset. Defines the `VerticalOffset` property.
-    double vertical_offset() const { return detail::get_f64(this->handle(), 1070); }
-    Self& vertical_offset(double value_) { detail::check(ferro_set_f64(this->handle(), 1070, value_)); return this->self(); }
+    double vertical_offset() const { return detail::get_f64(this->handle(), 1071); }
+    Self& vertical_offset(double value_) { detail::check(ferro_set_f64(this->handle(), 1071, value_)); return this->self(); }
     /// WindowManagerAddShadowHint. Defines the `WindowManagerAddShadowHint` property.
-    bool window_manager_add_shadow_hint() const { return detail::get_bool(this->handle(), 1098); }
-    Self& window_manager_add_shadow_hint(bool value_) { detail::check(ferro_set_bool(this->handle(), 1098, value_)); return this->self(); }
+    bool window_manager_add_shadow_hint() const { return detail::get_bool(this->handle(), 1099); }
+    Self& window_manager_add_shadow_hint(bool value_) { detail::check(ferro_set_bool(this->handle(), 1099, value_)); return this->self(); }
 };
 
 class Popup final : public PopupApi<Popup> {
 public:
     using PopupApi<Popup>::PopupApi;
-    static constexpr std::int64_t type_id = 306;
+    static constexpr std::int64_t type_id = 302;
     static Popup create() { return Popup(detail::Adopt{}, detail::create(type_id)); }
 };
 
@@ -10574,7 +10483,7 @@ public:
 class PopupAutomationPeer final : public PopupAutomationPeerApi<PopupAutomationPeer> {
 public:
     using PopupAutomationPeerApi<PopupAutomationPeer>::PopupAutomationPeerApi;
-    static constexpr std::int64_t type_id = 307;
+    static constexpr std::int64_t type_id = 303;
 };
 
 template <class Self>
@@ -10586,7 +10495,7 @@ public:
 class PopupItemsControl final : public PopupItemsControlApi<PopupItemsControl> {
 public:
     using PopupItemsControlApi<PopupItemsControl>::PopupItemsControlApi;
-    static constexpr std::int64_t type_id = 309;
+    static constexpr std::int64_t type_id = 305;
 };
 
 /// The surface that hosts the popups shown inside their top-level (internal upstream).
@@ -10599,7 +10508,7 @@ public:
 class PopupOverlayLayer final : public PopupOverlayLayerApi<PopupOverlayLayer> {
 public:
     using PopupOverlayLayerApi<PopupOverlayLayer>::PopupOverlayLayerApi;
-    static constexpr std::int64_t type_id = 310;
+    static constexpr std::int64_t type_id = 306;
     static PopupOverlayLayer create() { return PopupOverlayLayer(detail::Adopt{}, detail::create(type_id)); }
 };
 
@@ -10615,14 +10524,14 @@ public:
     /// Owner. Defines the `Owner` property.
     Object owner() const { FerroHandle result = 0; detail::check(ferro_get_handle(this->handle(), 650, &result)); return Object(detail::Adopt{}, result); }
     /// Topmost. Defines the `Topmost` property.
-    bool topmost() const { return detail::get_bool(this->handle(), 1000); }
-    Self& topmost(bool value_) { detail::check(ferro_set_bool(this->handle(), 1000, value_)); return this->self(); }
+    bool topmost() const { return detail::get_bool(this->handle(), 1001); }
+    Self& topmost(bool value_) { detail::check(ferro_set_bool(this->handle(), 1001, value_)); return this->self(); }
 };
 
 class WindowBase final : public WindowBaseApi<WindowBase> {
 public:
     using WindowBaseApi<WindowBase>::WindowBaseApi;
-    static constexpr std::int64_t type_id = 524;
+    static constexpr std::int64_t type_id = 520;
 };
 
 /// The root window of a [`Popup`].
@@ -10631,17 +10540,17 @@ class PopupRootApi : public WindowBaseApi<Self> {
 public:
     using WindowBaseApi<Self>::WindowBaseApi;
     /// Transform. Defines the `Transform` property.
-    Object transform() const { FerroHandle result = 0; detail::check(ferro_get_handle(this->handle(), 1001, &result)); return Object(detail::Adopt{}, result); }
-    Self& transform(const Object& value_) { detail::check(ferro_set_handle(this->handle(), 1001, value_.handle())); return this->self(); }
+    Object transform() const { FerroHandle result = 0; detail::check(ferro_get_handle(this->handle(), 1002, &result)); return Object(detail::Adopt{}, result); }
+    Self& transform(const Object& value_) { detail::check(ferro_set_handle(this->handle(), 1002, value_.handle())); return this->self(); }
     /// WindowManagerAddShadowHint. Defines the `WindowManagerAddShadowHint` property.
-    bool window_manager_add_shadow_hint() const { return detail::get_bool(this->handle(), 1098); }
-    Self& window_manager_add_shadow_hint(bool value_) { detail::check(ferro_set_bool(this->handle(), 1098, value_)); return this->self(); }
+    bool window_manager_add_shadow_hint() const { return detail::get_bool(this->handle(), 1099); }
+    Self& window_manager_add_shadow_hint(bool value_) { detail::check(ferro_set_bool(this->handle(), 1099, value_)); return this->self(); }
 };
 
 class PopupRoot final : public PopupRootApi<PopupRoot> {
 public:
     using PopupRootApi<PopupRoot>::PopupRootApi;
-    static constexpr std::int64_t type_id = 311;
+    static constexpr std::int64_t type_id = 307;
 };
 
 /// An automation peer which represents a [`WindowBase`]: the root of an automation tree.
@@ -10654,7 +10563,7 @@ public:
 class WindowBaseAutomationPeer final : public WindowBaseAutomationPeerApi<WindowBaseAutomationPeer> {
 public:
     using WindowBaseAutomationPeerApi<WindowBaseAutomationPeer>::WindowBaseAutomationPeerApi;
-    static constexpr std::int64_t type_id = 525;
+    static constexpr std::int64_t type_id = 521;
 };
 
 /// An automation peer which represents a [`PopupRoot`].
@@ -10667,7 +10576,7 @@ public:
 class PopupRootAutomationPeer final : public PopupRootAutomationPeerApi<PopupRootAutomationPeer> {
 public:
     using PopupRootAutomationPeerApi<PopupRootAutomationPeer>::PopupRootAutomationPeerApi;
-    static constexpr std::int64_t type_id = 312;
+    static constexpr std::int64_t type_id = 308;
 };
 
 /// The curve `t^Power` (WinUI's `PowerEase`).
@@ -10683,7 +10592,7 @@ public:
 class PowerEase final : public PowerEaseApi<PowerEase> {
 public:
     using PowerEaseApi<PowerEase>::PowerEaseApi;
-    static constexpr std::int64_t type_id = 313;
+    static constexpr std::int64_t type_id = 309;
     static PowerEase create() { return PowerEase(detail::Adopt{}, detail::create(type_id)); }
 };
 
@@ -10696,7 +10605,7 @@ public:
 class PreviewAdorner final : public PreviewAdornerApi<PreviewAdorner> {
 public:
     using PreviewAdornerApi<PreviewAdorner>::PreviewAdornerApi;
-    static constexpr std::int64_t type_id = 314;
+    static constexpr std::int64_t type_id = 310;
 };
 
 /// Base class for controls that display a value within a range. This class is abstract: only its
@@ -10718,8 +10627,8 @@ public:
     double small_change() const { return detail::get_f64(this->handle(), 848); }
     Self& small_change(double value_) { detail::check(ferro_set_f64(this->handle(), 848, value_)); return this->self(); }
     /// Value. Defines the `Value` property.
-    double value() const { return detail::get_f64(this->handle(), 1065); }
-    Self& value(double value_) { detail::check(ferro_set_f64(this->handle(), 1065, value_)); return this->self(); }
+    double value() const { return detail::get_f64(this->handle(), 1066); }
+    Self& value(double value_) { detail::check(ferro_set_f64(this->handle(), 1066, value_)); return this->self(); }
     /// ValueChanged: the handler takes the object, and may return `true` for handled. Defines the
     /// `ValueChanged` event.
     template <class Handler>
@@ -10731,7 +10640,7 @@ public:
 class RangeBase final : public RangeBaseApi<RangeBase> {
 public:
     using RangeBaseApi<RangeBase>::RangeBaseApi;
-    static constexpr std::int64_t type_id = 332;
+    static constexpr std::int64_t type_id = 328;
 };
 
 /// A control used to indicate the progress of an operation.
@@ -10765,7 +10674,7 @@ public:
 class ProgressBar final : public ProgressBarApi<ProgressBar> {
 public:
     using ProgressBarApi<ProgressBar>::ProgressBarApi;
-    static constexpr std::int64_t type_id = 315;
+    static constexpr std::int64_t type_id = 311;
     static ProgressBar create() { return ProgressBar(detail::Adopt{}, detail::create(type_id)); }
 };
 
@@ -10779,7 +10688,7 @@ public:
 class RangeBaseAutomationPeer final : public RangeBaseAutomationPeerApi<RangeBaseAutomationPeer> {
 public:
     using RangeBaseAutomationPeerApi<RangeBaseAutomationPeer>::RangeBaseAutomationPeerApi;
-    static constexpr std::int64_t type_id = 333;
+    static constexpr std::int64_t type_id = 329;
 };
 
 /// An automation peer which represents a progress bar.
@@ -10792,7 +10701,7 @@ public:
 class ProgressBarAutomationPeer final : public ProgressBarAutomationPeerApi<ProgressBarAutomationPeer> {
 public:
     using ProgressBarAutomationPeerApi<ProgressBarAutomationPeer>::ProgressBarAutomationPeerApi;
-    static constexpr std::int64_t type_id = 316;
+    static constexpr std::int64_t type_id = 312;
 };
 
 /// Provides calculated values for use with the [`ProgressBar`]'s control theme or template. This
@@ -10830,7 +10739,7 @@ public:
 class ProgressBarTemplateSettings final : public ProgressBarTemplateSettingsApi<ProgressBarTemplateSettings> {
 public:
     using ProgressBarTemplateSettingsApi<ProgressBarTemplateSettings>::ProgressBarTemplateSettingsApi;
-    static constexpr std::int64_t type_id = 317;
+    static constexpr std::int64_t type_id = 313;
     static ProgressBarTemplateSettings create() { return ProgressBarTemplateSettings(detail::Adopt{}, detail::create(type_id)); }
 };
 
@@ -10876,14 +10785,14 @@ public:
     Object template_settings() const { FerroHandle result = 0; detail::check(ferro_get_handle(this->handle(), 907, &result)); return Object(detail::Adopt{}, result); }
     /// Value. Defines the `Value` property: the progress between `Minimum` and `Maximum`. 0 by
     /// default.
-    double value() const { return detail::get_f64(this->handle(), 1065); }
-    Self& value(double value_) { detail::check(ferro_set_f64(this->handle(), 1065, value_)); return this->self(); }
+    double value() const { return detail::get_f64(this->handle(), 1066); }
+    Self& value(double value_) { detail::check(ferro_set_f64(this->handle(), 1066, value_)); return this->self(); }
 };
 
 class ProgressRing final : public ProgressRingApi<ProgressRing> {
 public:
     using ProgressRingApi<ProgressRing>::ProgressRingApi;
-    static constexpr std::int64_t type_id = 318;
+    static constexpr std::int64_t type_id = 314;
     static ProgressRing create() { return ProgressRing(detail::Adopt{}, detail::create(type_id)); }
 };
 
@@ -10898,7 +10807,7 @@ public:
 class ProgressRingAutomationPeer final : public ProgressRingAutomationPeerApi<ProgressRingAutomationPeer> {
 public:
     using ProgressRingAutomationPeerApi<ProgressRingAutomationPeer>::ProgressRingAutomationPeerApi;
-    static constexpr std::int64_t type_id = 319;
+    static constexpr std::int64_t type_id = 315;
 };
 
 /// The values of the template of a [`ProgressRing`](crate::ProgressRing) that WinUI keeps for the
@@ -10919,7 +10828,7 @@ public:
 class ProgressRingTemplateSettings final : public ProgressRingTemplateSettingsApi<ProgressRingTemplateSettings> {
 public:
     using ProgressRingTemplateSettingsApi<ProgressRingTemplateSettings>::ProgressRingTemplateSettingsApi;
-    static constexpr std::int64_t type_id = 320;
+    static constexpr std::int64_t type_id = 316;
     static ProgressRingTemplateSettings create() { return ProgressRingTemplateSettings(detail::Adopt{}, detail::create(type_id)); }
 };
 
@@ -10936,7 +10845,7 @@ public:
 class PullGestureRecognizer final : public PullGestureRecognizerApi<PullGestureRecognizer> {
 public:
     using PullGestureRecognizerApi<PullGestureRecognizer>::PullGestureRecognizerApi;
-    static constexpr std::int64_t type_id = 321;
+    static constexpr std::int64_t type_id = 317;
     static PullGestureRecognizer create() { return PullGestureRecognizer(detail::Adopt{}, detail::create(type_id)); }
 };
 
@@ -10958,7 +10867,7 @@ public:
 class QuadraticBezierSegment final : public QuadraticBezierSegmentApi<QuadraticBezierSegment> {
 public:
     using QuadraticBezierSegmentApi<QuadraticBezierSegment>::QuadraticBezierSegmentApi;
-    static constexpr std::int64_t type_id = 322;
+    static constexpr std::int64_t type_id = 318;
     static QuadraticBezierSegment create() { return QuadraticBezierSegment(detail::Adopt{}, detail::create(type_id)); }
 };
 
@@ -10972,7 +10881,7 @@ public:
 class QuadraticEase final : public QuadraticEaseApi<QuadraticEase> {
 public:
     using QuadraticEaseApi<QuadraticEase>::QuadraticEaseApi;
-    static constexpr std::int64_t type_id = 323;
+    static constexpr std::int64_t type_id = 319;
     static QuadraticEase create() { return QuadraticEase(detail::Adopt{}, detail::create(type_id)); }
 };
 
@@ -10986,7 +10895,7 @@ public:
 class QuarticEase final : public QuarticEaseApi<QuarticEase> {
 public:
     using QuarticEaseApi<QuarticEase>::QuarticEaseApi;
-    static constexpr std::int64_t type_id = 324;
+    static constexpr std::int64_t type_id = 320;
     static QuarticEase create() { return QuarticEase(detail::Adopt{}, detail::create(type_id)); }
 };
 
@@ -11000,7 +10909,7 @@ public:
 class QuinticEase final : public QuinticEaseApi<QuinticEase> {
 public:
     using QuinticEaseApi<QuinticEase>::QuinticEaseApi;
-    static constexpr std::int64_t type_id = 325;
+    static constexpr std::int64_t type_id = 321;
     static QuinticEase create() { return QuinticEase(detail::Adopt{}, detail::create(type_id)); }
 };
 
@@ -11030,7 +10939,7 @@ public:
 class RadialGradientBrush final : public RadialGradientBrushApi<RadialGradientBrush> {
 public:
     using RadialGradientBrushApi<RadialGradientBrush>::RadialGradientBrushApi;
-    static constexpr std::int64_t type_id = 326;
+    static constexpr std::int64_t type_id = 322;
     static RadialGradientBrush create() { return RadialGradientBrush(detail::Adopt{}, detail::create(type_id)); }
 };
 
@@ -11048,7 +10957,7 @@ public:
 class RadioButton final : public RadioButtonApi<RadioButton> {
 public:
     using RadioButtonApi<RadioButton>::RadioButtonApi;
-    static constexpr std::int64_t type_id = 327;
+    static constexpr std::int64_t type_id = 323;
     static RadioButton create() { return RadioButton(detail::Adopt{}, detail::create(type_id)); }
 };
 
@@ -11062,7 +10971,7 @@ public:
 class ToggleButtonAutomationPeer final : public ToggleButtonAutomationPeerApi<ToggleButtonAutomationPeer> {
 public:
     using ToggleButtonAutomationPeerApi<ToggleButtonAutomationPeer>::ToggleButtonAutomationPeerApi;
-    static constexpr std::int64_t type_id = 481;
+    static constexpr std::int64_t type_id = 477;
 };
 
 /// An automation peer which represents a [`RadioButton`].
@@ -11075,7 +10984,7 @@ public:
 class RadioButtonAutomationPeer final : public RadioButtonAutomationPeerApi<RadioButtonAutomationPeer> {
 public:
     using RadioButtonAutomationPeerApi<RadioButtonAutomationPeer>::RadioButtonAutomationPeerApi;
-    static constexpr std::int64_t type_id = 328;
+    static constexpr std::int64_t type_id = 324;
 };
 
 /// A group of radio buttons with one selection (WinUI's `RadioButtons`). The items are shown as
@@ -11109,7 +11018,7 @@ public:
 class RadioButtons final : public RadioButtonsApi<RadioButtons> {
 public:
     using RadioButtonsApi<RadioButtons>::RadioButtonsApi;
-    static constexpr std::int64_t type_id = 329;
+    static constexpr std::int64_t type_id = 325;
     static RadioButtons create() { return RadioButtons(detail::Adopt{}, detail::create(type_id)); }
 };
 
@@ -11125,7 +11034,7 @@ public:
 class RadioButtonsAutomationPeer final : public RadioButtonsAutomationPeerApi<RadioButtonsAutomationPeer> {
 public:
     using RadioButtonsAutomationPeerApi<RadioButtonsAutomationPeer>::RadioButtonsAutomationPeerApi;
-    static constexpr std::int64_t type_id = 330;
+    static constexpr std::int64_t type_id = 326;
 };
 
 /// Lays out the radio buttons of a [`RadioButtons`] in columns of equal cells as large as the
@@ -11154,7 +11063,7 @@ public:
 class RadioButtonsPanel final : public RadioButtonsPanelApi<RadioButtonsPanel> {
 public:
     using RadioButtonsPanelApi<RadioButtonsPanel>::RadioButtonsPanelApi;
-    static constexpr std::int64_t type_id = 331;
+    static constexpr std::int64_t type_id = 327;
     static RadioButtonsPanel create() { return RadioButtonsPanel(detail::Adopt{}, detail::create(type_id)); }
 };
 
@@ -11208,14 +11117,14 @@ public:
     Self& placeholder_value(double value_) { detail::check(ferro_set_f64(this->handle(), 683, value_)); return this->self(); }
     /// Value. Defines the `Value` property: the rating, from 1 to `MaxRating`, or -1 while it is
     /// not set (the default).
-    double value() const { return detail::get_f64(this->handle(), 1065); }
-    Self& value(double value_) { detail::check(ferro_set_f64(this->handle(), 1065, value_)); return this->self(); }
+    double value() const { return detail::get_f64(this->handle(), 1066); }
+    Self& value(double value_) { detail::check(ferro_set_f64(this->handle(), 1066, value_)); return this->self(); }
 };
 
 class RatingControl final : public RatingControlApi<RatingControl> {
 public:
     using RatingControlApi<RatingControl>::RatingControlApi;
-    static constexpr std::int64_t type_id = 334;
+    static constexpr std::int64_t type_id = 330;
     static RatingControl create() { return RatingControl(detail::Adopt{}, detail::create(type_id)); }
 };
 
@@ -11231,7 +11140,7 @@ public:
 class RatingControlAutomationPeer final : public RatingControlAutomationPeerApi<RatingControlAutomationPeer> {
 public:
     using RatingControlAutomationPeerApi<RatingControlAutomationPeer>::RatingControlAutomationPeerApi;
-    static constexpr std::int64_t type_id = 335;
+    static constexpr std::int64_t type_id = 331;
 };
 
 /// What the items of a [`RatingControl`](crate::RatingControl) show: glyphs of a font
@@ -11245,7 +11154,7 @@ public:
 class RatingItemInfo final : public RatingItemInfoApi<RatingItemInfo> {
 public:
     using RatingItemInfoApi<RatingItemInfo>::RatingItemInfoApi;
-    static constexpr std::int64_t type_id = 338;
+    static constexpr std::int64_t type_id = 334;
     static RatingItemInfo create() { return RatingItemInfo(detail::Adopt{}, detail::create(type_id)); }
 };
 
@@ -11277,15 +11186,15 @@ public:
     Self& pointer_over_placeholder_glyph(std::string_view value_) { detail::set_string(this->handle(), 698, value_); return this->self(); }
     Self& pointer_over_placeholder_glyph(const char* value_) { return pointer_over_placeholder_glyph(std::string_view(value_)); }
     /// UnsetGlyph.
-    std::string unset_glyph() const { return detail::get_string(this->handle(), 1054); }
-    Self& unset_glyph(std::string_view value_) { detail::set_string(this->handle(), 1054, value_); return this->self(); }
+    std::string unset_glyph() const { return detail::get_string(this->handle(), 1055); }
+    Self& unset_glyph(std::string_view value_) { detail::set_string(this->handle(), 1055, value_); return this->self(); }
     Self& unset_glyph(const char* value_) { return unset_glyph(std::string_view(value_)); }
 };
 
 class RatingItemFontInfo final : public RatingItemFontInfoApi<RatingItemFontInfo> {
 public:
     using RatingItemFontInfoApi<RatingItemFontInfo>::RatingItemFontInfoApi;
-    static constexpr std::int64_t type_id = 336;
+    static constexpr std::int64_t type_id = 332;
     static RatingItemFontInfo create() { return RatingItemFontInfo(detail::Adopt{}, detail::create(type_id)); }
 };
 
@@ -11316,15 +11225,15 @@ public:
     Self& pointer_over_placeholder_image(std::string_view value_) { detail::set_string(this->handle(), 699, value_); return this->self(); }
     Self& pointer_over_placeholder_image(const char* value_) { return pointer_over_placeholder_image(std::string_view(value_)); }
     /// UnsetImage.
-    std::string unset_image() const { return detail::get_string(this->handle(), 1055); }
-    Self& unset_image(std::string_view value_) { detail::set_string(this->handle(), 1055, value_); return this->self(); }
+    std::string unset_image() const { return detail::get_string(this->handle(), 1056); }
+    Self& unset_image(std::string_view value_) { detail::set_string(this->handle(), 1056, value_); return this->self(); }
     Self& unset_image(const char* value_) { return unset_image(std::string_view(value_)); }
 };
 
 class RatingItemImageInfo final : public RatingItemImageInfoApi<RatingItemImageInfo> {
 public:
     using RatingItemImageInfoApi<RatingItemImageInfo>::RatingItemImageInfoApi;
-    static constexpr std::int64_t type_id = 337;
+    static constexpr std::int64_t type_id = 333;
     static RatingItemImageInfo create() { return RatingItemImageInfo(detail::Adopt{}, detail::create(type_id)); }
 };
 
@@ -11344,7 +11253,7 @@ public:
 class Rectangle final : public RectangleApi<Rectangle> {
 public:
     using RectangleApi<Rectangle>::RectangleApi;
-    static constexpr std::int64_t type_id = 339;
+    static constexpr std::int64_t type_id = 335;
     static Rectangle create() { return Rectangle(detail::Adopt{}, detail::create(type_id)); }
 };
 
@@ -11368,7 +11277,7 @@ public:
 class RectangleGeometry final : public RectangleGeometryApi<RectangleGeometry> {
 public:
     using RectangleGeometryApi<RectangleGeometry>::RectangleGeometryApi;
-    static constexpr std::int64_t type_id = 340;
+    static constexpr std::int64_t type_id = 336;
     static RectangleGeometry create() { return RectangleGeometry(detail::Adopt{}, detail::create(type_id)); }
 };
 
@@ -11386,8 +11295,8 @@ public:
     PullDirection pull_direction() const { return static_cast<PullDirection>(detail::get_i64(this->handle(), 722)); }
     Self& pull_direction(PullDirection value_) { detail::check(ferro_set_i64(this->handle(), 722, static_cast<std::int64_t>(value_))); return this->self(); }
     /// Visualizer. Defines the `Visualizer` property.
-    Object visualizer() const { FerroHandle result = 0; detail::check(ferro_get_handle(this->handle(), 1087, &result)); return Object(detail::Adopt{}, result); }
-    Self& visualizer(const Object& value_) { detail::check(ferro_set_handle(this->handle(), 1087, value_.handle())); return this->self(); }
+    Object visualizer() const { FerroHandle result = 0; detail::check(ferro_get_handle(this->handle(), 1088, &result)); return Object(detail::Adopt{}, result); }
+    Self& visualizer(const Object& value_) { detail::check(ferro_set_handle(this->handle(), 1088, value_.handle())); return this->self(); }
     /// RefreshRequested: the handler takes the object, and may return `true` for handled. Defines
     /// the `RefreshRequested` event.
     template <class Handler>
@@ -11399,7 +11308,7 @@ public:
 class RefreshContainer final : public RefreshContainerApi<RefreshContainer> {
 public:
     using RefreshContainerApi<RefreshContainer>::RefreshContainerApi;
-    static constexpr std::int64_t type_id = 341;
+    static constexpr std::int64_t type_id = 337;
     static RefreshContainer create() { return RefreshContainer(detail::Adopt{}, detail::create(type_id)); }
 };
 
@@ -11441,7 +11350,7 @@ public:
 class RefreshInfoProvider final : public RefreshInfoProviderApi<RefreshInfoProvider> {
 public:
     using RefreshInfoProviderApi<RefreshInfoProvider>::RefreshInfoProviderApi;
-    static constexpr std::int64_t type_id = 342;
+    static constexpr std::int64_t type_id = 338;
 };
 
 /// Shows the progress of a pull-to-refresh interaction and of the refresh it starts.
@@ -11465,7 +11374,7 @@ public:
 class RefreshVisualizer final : public RefreshVisualizerApi<RefreshVisualizer> {
 public:
     using RefreshVisualizerApi<RefreshVisualizer>::RefreshVisualizerApi;
-    static constexpr std::int64_t type_id = 343;
+    static constexpr std::int64_t type_id = 339;
     static RefreshVisualizer create() { return RefreshVisualizer(detail::Adopt{}, detail::create(type_id)); }
 };
 
@@ -11555,7 +11464,7 @@ public:
 class RelativePanel final : public RelativePanelApi<RelativePanel> {
 public:
     using RelativePanelApi<RelativePanel>::RelativePanelApi;
-    static constexpr std::int64_t type_id = 344;
+    static constexpr std::int64_t type_id = 340;
     static RelativePanel create() { return RelativePanel(detail::Adopt{}, detail::create(type_id)); }
 };
 
@@ -11570,7 +11479,7 @@ public:
 class RemoteWidget final : public RemoteWidgetApi<RemoteWidget> {
 public:
     using RemoteWidgetApi<RemoteWidget>::RemoteWidgetApi;
-    static constexpr std::int64_t type_id = 345;
+    static constexpr std::int64_t type_id = 341;
 };
 
 /// Represents a control that raises its `Click` event repeatedly when it is pressed and held.
@@ -11589,7 +11498,7 @@ public:
 class RepeatButton final : public RepeatButtonApi<RepeatButton> {
 public:
     using RepeatButtonApi<RepeatButton>::RepeatButtonApi;
-    static constexpr std::int64_t type_id = 346;
+    static constexpr std::int64_t type_id = 342;
     static RepeatButton create() { return RepeatButton(detail::Adopt{}, detail::create(type_id)); }
 };
 
@@ -11602,7 +11511,7 @@ public:
 class ResizeGripLayer final : public ResizeGripLayerApi<ResizeGripLayer> {
 public:
     using ResizeGripLayerApi<ResizeGripLayer>::ResizeGripLayerApi;
-    static constexpr std::int64_t type_id = 347;
+    static constexpr std::int64_t type_id = 343;
 };
 
 /// Base implementation for resource providers.
@@ -11615,7 +11524,7 @@ public:
 class ResourceProvider final : public ResourceProviderApi<ResourceProvider> {
 public:
     using ResourceProviderApi<ResourceProvider>::ResourceProviderApi;
-    static constexpr std::int64_t type_id = 349;
+    static constexpr std::int64_t type_id = 345;
 };
 
 /// An indexed dictionary of resources.
@@ -11628,7 +11537,7 @@ public:
 class ResourceDictionary final : public ResourceDictionaryApi<ResourceDictionary> {
 public:
     using ResourceDictionaryApi<ResourceDictionary>::ResourceDictionaryApi;
-    static constexpr std::int64_t type_id = 348;
+    static constexpr std::int64_t type_id = 344;
     static ResourceDictionary create() { return ResourceDictionary(detail::Adopt{}, detail::create(type_id)); }
 };
 
@@ -11666,7 +11575,7 @@ public:
 class RevealBrush final : public RevealBrushApi<RevealBrush> {
 public:
     using RevealBrushApi<RevealBrush>::RevealBrushApi;
-    static constexpr std::int64_t type_id = 353;
+    static constexpr std::int64_t type_id = 349;
 };
 
 /// The Reveal brush of backgrounds (WinUI `Microsoft.UI.Xaml.Media.RevealBackgroundBrush`): lit by
@@ -11680,7 +11589,7 @@ public:
 class RevealBackgroundBrush final : public RevealBackgroundBrushApi<RevealBackgroundBrush> {
 public:
     using RevealBackgroundBrushApi<RevealBackgroundBrush>::RevealBackgroundBrushApi;
-    static constexpr std::int64_t type_id = 350;
+    static constexpr std::int64_t type_id = 346;
     static RevealBackgroundBrush create() { return RevealBackgroundBrush(detail::Adopt{}, detail::create(type_id)); }
 };
 
@@ -11695,7 +11604,7 @@ public:
 class RevealBorderBrush final : public RevealBorderBrushApi<RevealBorderBrush> {
 public:
     using RevealBorderBrushApi<RevealBorderBrush>::RevealBorderBrushApi;
-    static constexpr std::int64_t type_id = 351;
+    static constexpr std::int64_t type_id = 347;
     static RevealBorderBrush create() { return RevealBorderBrush(detail::Adopt{}, detail::create(type_id)); }
 };
 
@@ -11718,7 +11627,7 @@ public:
 class XamlLight final : public XamlLightApi<XamlLight> {
 public:
     using XamlLightApi<XamlLight>::XamlLightApi;
-    static constexpr std::int64_t type_id = 532;
+    static constexpr std::int64_t type_id = 528;
 };
 
 /// A border light of Reveal (WinUI's internal `RevealBorderLight`): a spot light above the pointer
@@ -11735,7 +11644,7 @@ public:
 class RevealBorderLight final : public RevealBorderLightApi<RevealBorderLight> {
 public:
     using RevealBorderLightApi<RevealBorderLight>::RevealBorderLightApi;
-    static constexpr std::int64_t type_id = 352;
+    static constexpr std::int64_t type_id = 348;
     static RevealBorderLight create() { return RevealBorderLight(detail::Adopt{}, detail::create(type_id)); }
 };
 
@@ -11755,7 +11664,7 @@ public:
 class RevealHoverLight final : public RevealHoverLightApi<RevealHoverLight> {
 public:
     using RevealHoverLightApi<RevealHoverLight>::RevealHoverLightApi;
-    static constexpr std::int64_t type_id = 354;
+    static constexpr std::int64_t type_id = 350;
     static RevealHoverLight create() { return RevealHoverLight(detail::Adopt{}, detail::create(type_id)); }
 };
 
@@ -11793,7 +11702,7 @@ public:
 class StackPanel final : public StackPanelApi<StackPanel> {
 public:
     using StackPanelApi<StackPanel>::StackPanelApi;
-    static constexpr std::int64_t type_id = 405;
+    static constexpr std::int64_t type_id = 401;
     static StackPanel create() { return StackPanel(detail::Adopt{}, detail::create(type_id)); }
 };
 
@@ -11811,7 +11720,7 @@ public:
 class ReversibleStackPanel final : public ReversibleStackPanelApi<ReversibleStackPanel> {
 public:
     using ReversibleStackPanelApi<ReversibleStackPanel>::ReversibleStackPanelApi;
-    static constexpr std::int64_t type_id = 355;
+    static constexpr std::int64_t type_id = 351;
     static ReversibleStackPanel create() { return ReversibleStackPanel(detail::Adopt{}, detail::create(type_id)); }
 };
 
@@ -11963,10 +11872,10 @@ public:
     TextWrapping text_wrapping() const { return static_cast<TextWrapping>(detail::get_i64(this->handle(), 959)); }
     Self& text_wrapping(TextWrapping value_) { detail::check(ferro_set_i64(this->handle(), 959, static_cast<std::int64_t>(value_))); return this->self(); }
     /// UnderlineState.
-    bool underline_state() const { return detail::get_bool(this->handle(), 1051); }
+    bool underline_state() const { return detail::get_bool(this->handle(), 1052); }
     /// UndoLimit.
-    std::int64_t undo_limit() const { return detail::get_i64(this->handle(), 1053); }
-    Self& undo_limit(std::int64_t value_) { detail::check(ferro_set_i64(this->handle(), 1053, value_)); return this->self(); }
+    std::int64_t undo_limit() const { return detail::get_i64(this->handle(), 1054); }
+    Self& undo_limit(std::int64_t value_) { detail::check(ferro_set_i64(this->handle(), 1054, value_)); return this->self(); }
     /// ContextMenuOpening: the handler takes the object, and may return `true` for handled. Raised
     /// synchronously before a pointer, holding, or keyboard context request opens a menu. `Handled`
     /// cancels that request.
@@ -12029,7 +11938,7 @@ public:
 class RichEditBox final : public RichEditBoxApi<RichEditBox> {
 public:
     using RichEditBoxApi<RichEditBox>::RichEditBoxApi;
-    static constexpr std::int64_t type_id = 356;
+    static constexpr std::int64_t type_id = 352;
     static RichEditBox create() { return RichEditBox(detail::Adopt{}, detail::create(type_id)); }
 };
 
@@ -12043,7 +11952,7 @@ public:
 class RichEditBoxAutomationPeer final : public RichEditBoxAutomationPeerApi<RichEditBoxAutomationPeer> {
 public:
     using RichEditBoxAutomationPeerApi<RichEditBoxAutomationPeer>::RichEditBoxAutomationPeerApi;
-    static constexpr std::int64_t type_id = 357;
+    static constexpr std::int64_t type_id = 353;
 };
 
 /// Displays paragraphs, nested spans, hyperlinks and embedded controls. All text indices are UTF-16
@@ -12175,7 +12084,7 @@ public:
 class RichTextBlock final : public RichTextBlockApi<RichTextBlock> {
 public:
     using RichTextBlockApi<RichTextBlock>::RichTextBlockApi;
-    static constexpr std::int64_t type_id = 360;
+    static constexpr std::int64_t type_id = 356;
     static RichTextBlock create() { return RichTextBlock(detail::Adopt{}, detail::create(type_id)); }
 };
 
@@ -12192,7 +12101,7 @@ public:
 class RichEditBoxTextPresenter final : public RichEditBoxTextPresenterApi<RichEditBoxTextPresenter> {
 public:
     using RichEditBoxTextPresenterApi<RichEditBoxTextPresenter>::RichEditBoxTextPresenterApi;
-    static constexpr std::int64_t type_id = 358;
+    static constexpr std::int64_t type_id = 354;
     static RichEditBoxTextPresenter create() { return RichEditBoxTextPresenter(detail::Adopt{}, detail::create(type_id)); }
 };
 
@@ -12208,7 +12117,7 @@ public:
 class RichEditBoxTextPresenterAutomationPeer final : public RichEditBoxTextPresenterAutomationPeerApi<RichEditBoxTextPresenterAutomationPeer> {
 public:
     using RichEditBoxTextPresenterAutomationPeerApi<RichEditBoxTextPresenterAutomationPeer>::RichEditBoxTextPresenterAutomationPeerApi;
-    static constexpr std::int64_t type_id = 359;
+    static constexpr std::int64_t type_id = 355;
 };
 
 /// Accessibility projection of the rich view, with live document ranges, selection, effective
@@ -12222,7 +12131,7 @@ public:
 class RichTextBlockAutomationPeer final : public RichTextBlockAutomationPeerApi<RichTextBlockAutomationPeer> {
 public:
     using RichTextBlockAutomationPeerApi<RichTextBlockAutomationPeer>::RichTextBlockAutomationPeerApi;
-    static constexpr std::int64_t type_id = 361;
+    static constexpr std::int64_t type_id = 357;
 };
 
 /// A continuation of another rich-text view, with its own width and height. Link it with
@@ -12239,7 +12148,7 @@ public:
 class RichTextBlockOverflow final : public RichTextBlockOverflowApi<RichTextBlockOverflow> {
 public:
     using RichTextBlockOverflowApi<RichTextBlockOverflow>::RichTextBlockOverflowApi;
-    static constexpr std::int64_t type_id = 362;
+    static constexpr std::int64_t type_id = 358;
     static RichTextBlockOverflow create() { return RichTextBlockOverflow(detail::Adopt{}, detail::create(type_id)); }
 };
 
@@ -12274,7 +12183,7 @@ public:
 class Rotate3DTransform final : public Rotate3DTransformApi<Rotate3DTransform> {
 public:
     using Rotate3DTransformApi<Rotate3DTransform>::Rotate3DTransformApi;
-    static constexpr std::int64_t type_id = 363;
+    static constexpr std::int64_t type_id = 359;
     static Rotate3DTransform create() { return Rotate3DTransform(detail::Adopt{}, detail::create(type_id)); }
 };
 
@@ -12297,7 +12206,7 @@ public:
 class RotateTransform final : public RotateTransformApi<RotateTransform> {
 public:
     using RotateTransformApi<RotateTransform>::RotateTransformApi;
-    static constexpr std::int64_t type_id = 364;
+    static constexpr std::int64_t type_id = 360;
     static RotateTransform create() { return RotateTransform(detail::Adopt{}, detail::create(type_id)); }
 };
 
@@ -12321,7 +12230,7 @@ public:
 class RowDefinition final : public RowDefinitionApi<RowDefinition> {
 public:
     using RowDefinitionApi<RowDefinition>::RowDefinitionApi;
-    static constexpr std::int64_t type_id = 365;
+    static constexpr std::int64_t type_id = 361;
     static RowDefinition create() { return RowDefinition(detail::Adopt{}, detail::create(type_id)); }
 };
 
@@ -12339,7 +12248,7 @@ public:
 class Run final : public RunApi<Run> {
 public:
     using RunApi<Run>::RunApi;
-    static constexpr std::int64_t type_id = 366;
+    static constexpr std::int64_t type_id = 362;
     static Run create() { return Run(detail::Adopt{}, detail::create(type_id)); }
 };
 
@@ -12352,7 +12261,7 @@ public:
 class SampleApplication final : public SampleApplicationApi<SampleApplication> {
 public:
     using SampleApplicationApi<SampleApplication>::SampleApplicationApi;
-    static constexpr std::int64_t type_id = 367;
+    static constexpr std::int64_t type_id = 363;
 };
 
 /// Scale a visual.
@@ -12371,7 +12280,7 @@ public:
 class ScaleTransform final : public ScaleTransformApi<ScaleTransform> {
 public:
     using ScaleTransformApi<ScaleTransform>::ScaleTransformApi;
-    static constexpr std::int64_t type_id = 368;
+    static constexpr std::int64_t type_id = 364;
     static ScaleTransform create() { return ScaleTransform(detail::Adopt{}, detail::create(type_id)); }
 };
 
@@ -12397,17 +12306,17 @@ public:
     Self& show_delay(std::string_view value_) { detail::set_string(this->handle(), 835, value_); return this->self(); }
     Self& show_delay(const char* value_) { return show_delay(std::string_view(value_)); }
     /// ViewportSize. Defines the `ViewportSize` property.
-    double viewport_size() const { return detail::get_f64(this->handle(), 1080); }
-    Self& viewport_size(double value_) { detail::check(ferro_set_f64(this->handle(), 1080, value_)); return this->self(); }
+    double viewport_size() const { return detail::get_f64(this->handle(), 1081); }
+    Self& viewport_size(double value_) { detail::check(ferro_set_f64(this->handle(), 1081, value_)); return this->self(); }
     /// Visibility. Defines the `Visibility` property.
-    ScrollBarVisibility visibility() const { return static_cast<ScrollBarVisibility>(detail::get_i64(this->handle(), 1081)); }
-    Self& visibility(ScrollBarVisibility value_) { detail::check(ferro_set_i64(this->handle(), 1081, static_cast<std::int64_t>(value_))); return this->self(); }
+    ScrollBarVisibility visibility() const { return static_cast<ScrollBarVisibility>(detail::get_i64(this->handle(), 1082)); }
+    Self& visibility(ScrollBarVisibility value_) { detail::check(ferro_set_i64(this->handle(), 1082, static_cast<std::int64_t>(value_))); return this->self(); }
 };
 
 class ScrollBar final : public ScrollBarApi<ScrollBar> {
 public:
     using ScrollBarApi<ScrollBar>::ScrollBarApi;
-    static constexpr std::int64_t type_id = 369;
+    static constexpr std::int64_t type_id = 365;
     static ScrollBar create() { return ScrollBar(detail::Adopt{}, detail::create(type_id)); }
 };
 
@@ -12421,7 +12330,7 @@ public:
 class ScrollBarAutomationPeer final : public ScrollBarAutomationPeerApi<ScrollBarAutomationPeer> {
 public:
     using ScrollBarAutomationPeerApi<ScrollBarAutomationPeer>::ScrollBarAutomationPeerApi;
-    static constexpr std::int64_t type_id = 370;
+    static constexpr std::int64_t type_id = 366;
 };
 
 /// Presents a scrolling view of content inside a [`ScrollViewer`].
@@ -12464,15 +12373,15 @@ public:
     static SnapPointsType get_vertical_snap_points_type(const Object& target) { return static_cast<SnapPointsType>(detail::get_i64(target.handle(), 780)); }
     static void set_vertical_snap_points_type(const Object& target, SnapPointsType value_) { detail::check(ferro_set_i64(target.handle(), 780, static_cast<std::int64_t>(value_))); }
     /// Viewport. Defines the `Viewport` property.
-    std::string viewport() const { return detail::get_string(this->handle(), 1078); }
-    Self& viewport(std::string_view value_) { detail::set_string(this->handle(), 1078, value_); return this->self(); }
+    std::string viewport() const { return detail::get_string(this->handle(), 1079); }
+    Self& viewport(std::string_view value_) { detail::set_string(this->handle(), 1079, value_); return this->self(); }
     Self& viewport(const char* value_) { return viewport(std::string_view(value_)); }
 };
 
 class ScrollContentPresenter final : public ScrollContentPresenterApi<ScrollContentPresenter> {
 public:
     using ScrollContentPresenterApi<ScrollContentPresenter>::ScrollContentPresenterApi;
-    static constexpr std::int64_t type_id = 371;
+    static constexpr std::int64_t type_id = 367;
     static ScrollContentPresenter create() { return ScrollContentPresenter(detail::Adopt{}, detail::create(type_id)); }
 };
 
@@ -12502,15 +12411,15 @@ public:
     std::int64_t scroll_start_distance() const { return detail::get_i64(this->handle(), 781); }
     Self& scroll_start_distance(std::int64_t value_) { detail::check(ferro_set_i64(this->handle(), 781, value_)); return this->self(); }
     /// Viewport. Defines the `Viewport` property.
-    std::string viewport() const { return detail::get_string(this->handle(), 1078); }
-    Self& viewport(std::string_view value_) { detail::set_string(this->handle(), 1078, value_); return this->self(); }
+    std::string viewport() const { return detail::get_string(this->handle(), 1079); }
+    Self& viewport(std::string_view value_) { detail::set_string(this->handle(), 1079, value_); return this->self(); }
     Self& viewport(const char* value_) { return viewport(std::string_view(value_)); }
 };
 
 class ScrollGestureRecognizer final : public ScrollGestureRecognizerApi<ScrollGestureRecognizer> {
 public:
     using ScrollGestureRecognizerApi<ScrollGestureRecognizer>::ScrollGestureRecognizerApi;
-    static constexpr std::int64_t type_id = 372;
+    static constexpr std::int64_t type_id = 368;
     static ScrollGestureRecognizer create() { return ScrollGestureRecognizer(detail::Adopt{}, detail::create(type_id)); }
 };
 
@@ -12579,29 +12488,29 @@ public:
     double min_zoom_factor() const { return detail::get_f64(this->handle(), 593); }
     Self& min_zoom_factor(double value_) { detail::check(ferro_set_f64(this->handle(), 593, value_)); return this->self(); }
     /// VerticalAnchorRatio. Defines the `VerticalAnchorRatio` property (default 0).
-    double vertical_anchor_ratio() const { return detail::get_f64(this->handle(), 1068); }
-    Self& vertical_anchor_ratio(double value_) { detail::check(ferro_set_f64(this->handle(), 1068, value_)); return this->self(); }
+    double vertical_anchor_ratio() const { return detail::get_f64(this->handle(), 1069); }
+    Self& vertical_anchor_ratio(double value_) { detail::check(ferro_set_f64(this->handle(), 1069, value_)); return this->self(); }
     /// VerticalScrollChainMode. Defines the `VerticalScrollChainMode` property (default `Auto`).
-    ScrollingChainMode vertical_scroll_chain_mode() const { return static_cast<ScrollingChainMode>(detail::get_i64(this->handle(), 1073)); }
-    Self& vertical_scroll_chain_mode(ScrollingChainMode value_) { detail::check(ferro_set_i64(this->handle(), 1073, static_cast<std::int64_t>(value_))); return this->self(); }
+    ScrollingChainMode vertical_scroll_chain_mode() const { return static_cast<ScrollingChainMode>(detail::get_i64(this->handle(), 1074)); }
+    Self& vertical_scroll_chain_mode(ScrollingChainMode value_) { detail::check(ferro_set_i64(this->handle(), 1074, static_cast<std::int64_t>(value_))); return this->self(); }
     /// VerticalScrollMode. Defines the `VerticalScrollMode` property (default `Auto`).
-    ScrollingScrollMode vertical_scroll_mode() const { return static_cast<ScrollingScrollMode>(detail::get_i64(this->handle(), 1074)); }
-    Self& vertical_scroll_mode(ScrollingScrollMode value_) { detail::check(ferro_set_i64(this->handle(), 1074, static_cast<std::int64_t>(value_))); return this->self(); }
+    ScrollingScrollMode vertical_scroll_mode() const { return static_cast<ScrollingScrollMode>(detail::get_i64(this->handle(), 1075)); }
+    Self& vertical_scroll_mode(ScrollingScrollMode value_) { detail::check(ferro_set_i64(this->handle(), 1075, static_cast<std::int64_t>(value_))); return this->self(); }
     /// VerticalScrollRailMode. Defines the `VerticalScrollRailMode` property (default `Enabled`).
-    ScrollingRailMode vertical_scroll_rail_mode() const { return static_cast<ScrollingRailMode>(detail::get_i64(this->handle(), 1075)); }
-    Self& vertical_scroll_rail_mode(ScrollingRailMode value_) { detail::check(ferro_set_i64(this->handle(), 1075, static_cast<std::int64_t>(value_))); return this->self(); }
+    ScrollingRailMode vertical_scroll_rail_mode() const { return static_cast<ScrollingRailMode>(detail::get_i64(this->handle(), 1076)); }
+    Self& vertical_scroll_rail_mode(ScrollingRailMode value_) { detail::check(ferro_set_i64(this->handle(), 1076, static_cast<std::int64_t>(value_))); return this->self(); }
     /// ZoomChainMode. Defines the `ZoomChainMode` property (default `Auto`).
-    ScrollingChainMode zoom_chain_mode() const { return static_cast<ScrollingChainMode>(detail::get_i64(this->handle(), 1114)); }
-    Self& zoom_chain_mode(ScrollingChainMode value_) { detail::check(ferro_set_i64(this->handle(), 1114, static_cast<std::int64_t>(value_))); return this->self(); }
+    ScrollingChainMode zoom_chain_mode() const { return static_cast<ScrollingChainMode>(detail::get_i64(this->handle(), 1115)); }
+    Self& zoom_chain_mode(ScrollingChainMode value_) { detail::check(ferro_set_i64(this->handle(), 1115, static_cast<std::int64_t>(value_))); return this->self(); }
     /// ZoomMode. Defines the `ZoomMode` property (default `Disabled`).
-    ScrollingZoomMode zoom_mode() const { return static_cast<ScrollingZoomMode>(detail::get_i64(this->handle(), 1116)); }
-    Self& zoom_mode(ScrollingZoomMode value_) { detail::check(ferro_set_i64(this->handle(), 1116, static_cast<std::int64_t>(value_))); return this->self(); }
+    ScrollingZoomMode zoom_mode() const { return static_cast<ScrollingZoomMode>(detail::get_i64(this->handle(), 1117)); }
+    Self& zoom_mode(ScrollingZoomMode value_) { detail::check(ferro_set_i64(this->handle(), 1117, static_cast<std::int64_t>(value_))); return this->self(); }
 };
 
 class ScrollPresenter final : public ScrollPresenterApi<ScrollPresenter> {
 public:
     using ScrollPresenterApi<ScrollPresenter>::ScrollPresenterApi;
-    static constexpr std::int64_t type_id = 373;
+    static constexpr std::int64_t type_id = 369;
     static ScrollPresenter create() { return ScrollPresenter(detail::Adopt{}, detail::create(type_id)); }
 };
 
@@ -12675,33 +12584,33 @@ public:
     double min_zoom_factor() const { return detail::get_f64(this->handle(), 593); }
     Self& min_zoom_factor(double value_) { detail::check(ferro_set_f64(this->handle(), 593, value_)); return this->self(); }
     /// VerticalAnchorRatio. Defines the `VerticalAnchorRatio` property (default 0).
-    double vertical_anchor_ratio() const { return detail::get_f64(this->handle(), 1068); }
-    Self& vertical_anchor_ratio(double value_) { detail::check(ferro_set_f64(this->handle(), 1068, value_)); return this->self(); }
+    double vertical_anchor_ratio() const { return detail::get_f64(this->handle(), 1069); }
+    Self& vertical_anchor_ratio(double value_) { detail::check(ferro_set_f64(this->handle(), 1069, value_)); return this->self(); }
     /// VerticalScrollBarVisibility. Defines the `VerticalScrollBarVisibility` property (default
     /// `Auto`).
-    ScrollingScrollBarVisibility vertical_scroll_bar_visibility() const { return static_cast<ScrollingScrollBarVisibility>(detail::get_i64(this->handle(), 1072)); }
-    Self& vertical_scroll_bar_visibility(ScrollingScrollBarVisibility value_) { detail::check(ferro_set_i64(this->handle(), 1072, static_cast<std::int64_t>(value_))); return this->self(); }
+    ScrollingScrollBarVisibility vertical_scroll_bar_visibility() const { return static_cast<ScrollingScrollBarVisibility>(detail::get_i64(this->handle(), 1073)); }
+    Self& vertical_scroll_bar_visibility(ScrollingScrollBarVisibility value_) { detail::check(ferro_set_i64(this->handle(), 1073, static_cast<std::int64_t>(value_))); return this->self(); }
     /// VerticalScrollChainMode. Defines the `VerticalScrollChainMode` property (default `Auto`).
-    ScrollingChainMode vertical_scroll_chain_mode() const { return static_cast<ScrollingChainMode>(detail::get_i64(this->handle(), 1073)); }
-    Self& vertical_scroll_chain_mode(ScrollingChainMode value_) { detail::check(ferro_set_i64(this->handle(), 1073, static_cast<std::int64_t>(value_))); return this->self(); }
+    ScrollingChainMode vertical_scroll_chain_mode() const { return static_cast<ScrollingChainMode>(detail::get_i64(this->handle(), 1074)); }
+    Self& vertical_scroll_chain_mode(ScrollingChainMode value_) { detail::check(ferro_set_i64(this->handle(), 1074, static_cast<std::int64_t>(value_))); return this->self(); }
     /// VerticalScrollMode. Defines the `VerticalScrollMode` property (default `Auto`).
-    ScrollingScrollMode vertical_scroll_mode() const { return static_cast<ScrollingScrollMode>(detail::get_i64(this->handle(), 1074)); }
-    Self& vertical_scroll_mode(ScrollingScrollMode value_) { detail::check(ferro_set_i64(this->handle(), 1074, static_cast<std::int64_t>(value_))); return this->self(); }
+    ScrollingScrollMode vertical_scroll_mode() const { return static_cast<ScrollingScrollMode>(detail::get_i64(this->handle(), 1075)); }
+    Self& vertical_scroll_mode(ScrollingScrollMode value_) { detail::check(ferro_set_i64(this->handle(), 1075, static_cast<std::int64_t>(value_))); return this->self(); }
     /// VerticalScrollRailMode. Defines the `VerticalScrollRailMode` property (default `Enabled`).
-    ScrollingRailMode vertical_scroll_rail_mode() const { return static_cast<ScrollingRailMode>(detail::get_i64(this->handle(), 1075)); }
-    Self& vertical_scroll_rail_mode(ScrollingRailMode value_) { detail::check(ferro_set_i64(this->handle(), 1075, static_cast<std::int64_t>(value_))); return this->self(); }
+    ScrollingRailMode vertical_scroll_rail_mode() const { return static_cast<ScrollingRailMode>(detail::get_i64(this->handle(), 1076)); }
+    Self& vertical_scroll_rail_mode(ScrollingRailMode value_) { detail::check(ferro_set_i64(this->handle(), 1076, static_cast<std::int64_t>(value_))); return this->self(); }
     /// ZoomChainMode. Defines the `ZoomChainMode` property (default `Auto`).
-    ScrollingChainMode zoom_chain_mode() const { return static_cast<ScrollingChainMode>(detail::get_i64(this->handle(), 1114)); }
-    Self& zoom_chain_mode(ScrollingChainMode value_) { detail::check(ferro_set_i64(this->handle(), 1114, static_cast<std::int64_t>(value_))); return this->self(); }
+    ScrollingChainMode zoom_chain_mode() const { return static_cast<ScrollingChainMode>(detail::get_i64(this->handle(), 1115)); }
+    Self& zoom_chain_mode(ScrollingChainMode value_) { detail::check(ferro_set_i64(this->handle(), 1115, static_cast<std::int64_t>(value_))); return this->self(); }
     /// ZoomMode. Defines the `ZoomMode` property (default `Disabled`).
-    ScrollingZoomMode zoom_mode() const { return static_cast<ScrollingZoomMode>(detail::get_i64(this->handle(), 1116)); }
-    Self& zoom_mode(ScrollingZoomMode value_) { detail::check(ferro_set_i64(this->handle(), 1116, static_cast<std::int64_t>(value_))); return this->self(); }
+    ScrollingZoomMode zoom_mode() const { return static_cast<ScrollingZoomMode>(detail::get_i64(this->handle(), 1117)); }
+    Self& zoom_mode(ScrollingZoomMode value_) { detail::check(ferro_set_i64(this->handle(), 1117, static_cast<std::int64_t>(value_))); return this->self(); }
 };
 
 class ScrollView final : public ScrollViewApi<ScrollView> {
 public:
     using ScrollViewApi<ScrollView>::ScrollViewApi;
-    static constexpr std::int64_t type_id = 374;
+    static constexpr std::int64_t type_id = 370;
     static ScrollView create() { return ScrollView(detail::Adopt{}, detail::create(type_id)); }
 };
 
@@ -12775,14 +12684,14 @@ public:
     /// SmallChange. Defines the `SmallChange` property.
     std::string small_change() const { return detail::get_string(this->handle(), 848); }
     /// Viewport. Defines the `Viewport` property.
-    std::string viewport() const { return detail::get_string(this->handle(), 1078); }
+    std::string viewport() const { return detail::get_string(this->handle(), 1079); }
     /// ZoomFactor. Defines the `ZoomFactor` property (WinUI, not upstream): the zoom of the
     /// content, changed with [`change_view`](ScrollViewer::change_view) or by the user.
-    double zoom_factor() const { return detail::get_f64(this->handle(), 1115); }
+    double zoom_factor() const { return detail::get_f64(this->handle(), 1116); }
     /// ZoomMode. Defines the `ZoomMode` property (WinUI `ScrollViewer.ZoomMode`, not upstream):
     /// whether the user can zoom the content.
-    ZoomMode zoom_mode() const { return static_cast<ZoomMode>(detail::get_i64(this->handle(), 1116)); }
-    Self& zoom_mode(ZoomMode value_) { detail::check(ferro_set_i64(this->handle(), 1116, static_cast<std::int64_t>(value_))); return this->self(); }
+    ZoomMode zoom_mode() const { return static_cast<ZoomMode>(detail::get_i64(this->handle(), 1117)); }
+    Self& zoom_mode(ZoomMode value_) { detail::check(ferro_set_i64(this->handle(), 1117, static_cast<std::int64_t>(value_))); return this->self(); }
     /// ScrollChanged: the handler takes the object, and may return `true` for handled. Defines the
     /// `ScrollChanged` event.
     template <class Handler>
@@ -12794,7 +12703,7 @@ public:
 class ScrollViewer final : public ScrollViewerApi<ScrollViewer> {
 public:
     using ScrollViewerApi<ScrollViewer>::ScrollViewerApi;
-    static constexpr std::int64_t type_id = 375;
+    static constexpr std::int64_t type_id = 371;
     static ScrollViewer create() { return ScrollViewer(detail::Adopt{}, detail::create(type_id)); }
 };
 
@@ -12808,7 +12717,7 @@ public:
 class ScrollViewerAutomationPeer final : public ScrollViewerAutomationPeerApi<ScrollViewerAutomationPeer> {
 public:
     using ScrollViewerAutomationPeerApi<ScrollViewerAutomationPeer>::ScrollViewerAutomationPeerApi;
-    static constexpr std::int64_t type_id = 376;
+    static constexpr std::int64_t type_id = 372;
 };
 
 /// Recognizes a pull on a scrollable target that is scrolled to the edge the pull starts from.
@@ -12824,7 +12733,7 @@ public:
 class ScrollablePullGestureRecognizer final : public ScrollablePullGestureRecognizerApi<ScrollablePullGestureRecognizer> {
 public:
     using ScrollablePullGestureRecognizerApi<ScrollablePullGestureRecognizer>::ScrollablePullGestureRecognizerApi;
-    static constexpr std::int64_t type_id = 377;
+    static constexpr std::int64_t type_id = 373;
     static ScrollablePullGestureRecognizer create() { return ScrollablePullGestureRecognizer(detail::Adopt{}, detail::create(type_id)); }
 };
 
@@ -12844,7 +12753,7 @@ public:
 class Sector final : public SectorApi<Sector> {
 public:
     using SectorApi<Sector>::SectorApi;
-    static constexpr std::int64_t type_id = 378;
+    static constexpr std::int64_t type_id = 374;
     static Sector create() { return Sector(detail::Adopt{}, detail::create(type_id)); }
 };
 
@@ -12887,7 +12796,7 @@ public:
 class SelectableTextBlock final : public SelectableTextBlockApi<SelectableTextBlock> {
 public:
     using SelectableTextBlockApi<SelectableTextBlock>::SelectableTextBlockApi;
-    static constexpr std::int64_t type_id = 379;
+    static constexpr std::int64_t type_id = 375;
     static SelectableTextBlock create() { return SelectableTextBlock(detail::Adopt{}, detail::create(type_id)); }
 };
 
@@ -12902,7 +12811,7 @@ public:
 class SelectionIndicator final : public SelectionIndicatorApi<SelectionIndicator> {
 public:
     using SelectionIndicatorApi<SelectionIndicator>::SelectionIndicatorApi;
-    static constexpr std::int64_t type_id = 383;
+    static constexpr std::int64_t type_id = 379;
     static SelectionIndicator create() { return SelectionIndicator(detail::Adopt{}, detail::create(type_id)); }
 };
 
@@ -12916,7 +12825,7 @@ public:
 class TabStrip final : public TabStripApi<TabStrip> {
 public:
     using TabStripApi<TabStrip>::TabStripApi;
-    static constexpr std::int64_t type_id = 426;
+    static constexpr std::int64_t type_id = 422;
     static TabStrip create() { return TabStrip(detail::Adopt{}, detail::create(type_id)); }
 };
 
@@ -12930,7 +12839,7 @@ public:
 class SelectorBar final : public SelectorBarApi<SelectorBar> {
 public:
     using SelectorBarApi<SelectorBar>::SelectorBarApi;
-    static constexpr std::int64_t type_id = 384;
+    static constexpr std::int64_t type_id = 380;
     static SelectorBar create() { return SelectorBar(detail::Adopt{}, detail::create(type_id)); }
 };
 
@@ -12944,7 +12853,7 @@ public:
 class TabStripItem final : public TabStripItemApi<TabStripItem> {
 public:
     using TabStripItemApi<TabStripItem>::TabStripItemApi;
-    static constexpr std::int64_t type_id = 427;
+    static constexpr std::int64_t type_id = 423;
     static TabStripItem create() { return TabStripItem(detail::Adopt{}, detail::create(type_id)); }
 };
 
@@ -12965,7 +12874,7 @@ public:
 class SelectorBarItem final : public SelectorBarItemApi<SelectorBarItem> {
 public:
     using SelectorBarItemApi<SelectorBarItem>::SelectorBarItemApi;
-    static constexpr std::int64_t type_id = 385;
+    static constexpr std::int64_t type_id = 381;
     static SelectorBarItem create() { return SelectorBarItem(detail::Adopt{}, detail::create(type_id)); }
 };
 
@@ -12994,17 +12903,17 @@ public:
     bool is_zoomed_in_view_active() const { return detail::get_bool(this->handle(), 492); }
     Self& is_zoomed_in_view_active(bool value_) { detail::check(ferro_set_bool(this->handle(), 492, value_)); return this->self(); }
     /// ZoomedInView. The view of the content (WinUI's `ZoomedInView`).
-    Object zoomed_in_view() const { FerroHandle result = 0; detail::check(ferro_get_handle(this->handle(), 1117, &result)); return Object(detail::Adopt{}, result); }
-    Self& zoomed_in_view(const Object& value_) { detail::check(ferro_set_handle(this->handle(), 1117, value_.handle())); return this->self(); }
+    Object zoomed_in_view() const { FerroHandle result = 0; detail::check(ferro_get_handle(this->handle(), 1118, &result)); return Object(detail::Adopt{}, result); }
+    Self& zoomed_in_view(const Object& value_) { detail::check(ferro_set_handle(this->handle(), 1118, value_.handle())); return this->self(); }
     /// ZoomedOutView. The view that navigates the content (WinUI's `ZoomedOutView`).
-    Object zoomed_out_view() const { FerroHandle result = 0; detail::check(ferro_get_handle(this->handle(), 1118, &result)); return Object(detail::Adopt{}, result); }
-    Self& zoomed_out_view(const Object& value_) { detail::check(ferro_set_handle(this->handle(), 1118, value_.handle())); return this->self(); }
+    Object zoomed_out_view() const { FerroHandle result = 0; detail::check(ferro_get_handle(this->handle(), 1119, &result)); return Object(detail::Adopt{}, result); }
+    Self& zoomed_out_view(const Object& value_) { detail::check(ferro_set_handle(this->handle(), 1119, value_.handle())); return this->self(); }
 };
 
 class SemanticZoom final : public SemanticZoomApi<SemanticZoom> {
 public:
     using SemanticZoomApi<SemanticZoom>::SemanticZoomApi;
-    static constexpr std::int64_t type_id = 386;
+    static constexpr std::int64_t type_id = 382;
     static SemanticZoom create() { return SemanticZoom(detail::Adopt{}, detail::create(type_id)); }
 };
 
@@ -13021,7 +12930,7 @@ public:
 class SemanticZoomAutomationPeer final : public SemanticZoomAutomationPeerApi<SemanticZoomAutomationPeer> {
 public:
     using SemanticZoomAutomationPeerApi<SemanticZoomAutomationPeer>::SemanticZoomAutomationPeerApi;
-    static constexpr std::int64_t type_id = 387;
+    static constexpr std::int64_t type_id = 383;
 };
 
 /// The base class of the shadows an element can cast (WinUI `Microsoft.UI.Xaml.Media.Shadow`).
@@ -13035,7 +12944,7 @@ public:
 class Shadow final : public ShadowApi<Shadow> {
 public:
     using ShadowApi<Shadow>::ShadowApi;
-    static constexpr std::int64_t type_id = 389;
+    static constexpr std::int64_t type_id = 385;
 };
 
 /// A sine curve (WinUI's `SineEase`).
@@ -13048,7 +12957,7 @@ public:
 class SineEase final : public SineEaseApi<SineEase> {
 public:
     using SineEaseApi<SineEase>::SineEaseApi;
-    static constexpr std::int64_t type_id = 391;
+    static constexpr std::int64_t type_id = 387;
     static SineEase create() { return SineEase(detail::Adopt{}, detail::create(type_id)); }
 };
 
@@ -13068,7 +12977,7 @@ public:
 class SkewTransform final : public SkewTransformApi<SkewTransform> {
 public:
     using SkewTransformApi<SkewTransform>::SkewTransformApi;
-    static constexpr std::int64_t type_id = 392;
+    static constexpr std::int64_t type_id = 388;
     static SkewTransform create() { return SkewTransform(detail::Adopt{}, detail::create(type_id)); }
 };
 
@@ -13108,7 +13017,7 @@ public:
 class Slider final : public SliderApi<Slider> {
 public:
     using SliderApi<Slider>::SliderApi;
-    static constexpr std::int64_t type_id = 393;
+    static constexpr std::int64_t type_id = 389;
     static Slider create() { return Slider(detail::Adopt{}, detail::create(type_id)); }
 };
 
@@ -13122,7 +13031,7 @@ public:
 class SliderAutomationPeer final : public SliderAutomationPeerApi<SliderAutomationPeer> {
 public:
     using SliderAutomationPeerApi<SliderAutomationPeer>::SliderAutomationPeerApi;
-    static constexpr std::int64_t type_id = 394;
+    static constexpr std::int64_t type_id = 390;
 };
 
 /// Fills an area with a solid color.
@@ -13139,7 +13048,7 @@ public:
 class SolidColorBrush final : public SolidColorBrushApi<SolidColorBrush> {
 public:
     using SolidColorBrushApi<SolidColorBrush>::SolidColorBrushApi;
-    static constexpr std::int64_t type_id = 395;
+    static constexpr std::int64_t type_id = 391;
     static SolidColorBrush create() { return SolidColorBrush(detail::Adopt{}, detail::create(type_id)); }
 };
 
@@ -13157,7 +13066,7 @@ public:
 class SplineColorKeyFrame final : public SplineColorKeyFrameApi<SplineColorKeyFrame> {
 public:
     using SplineColorKeyFrameApi<SplineColorKeyFrame>::SplineColorKeyFrameApi;
-    static constexpr std::int64_t type_id = 398;
+    static constexpr std::int64_t type_id = 394;
     static SplineColorKeyFrame create() { return SplineColorKeyFrame(detail::Adopt{}, detail::create(type_id)); }
 };
 
@@ -13175,7 +13084,7 @@ public:
 class SplineDoubleKeyFrame final : public SplineDoubleKeyFrameApi<SplineDoubleKeyFrame> {
 public:
     using SplineDoubleKeyFrameApi<SplineDoubleKeyFrame>::SplineDoubleKeyFrameApi;
-    static constexpr std::int64_t type_id = 399;
+    static constexpr std::int64_t type_id = 395;
     static SplineDoubleKeyFrame create() { return SplineDoubleKeyFrame(detail::Adopt{}, detail::create(type_id)); }
 };
 
@@ -13193,7 +13102,7 @@ public:
 class SplinePointKeyFrame final : public SplinePointKeyFrameApi<SplinePointKeyFrame> {
 public:
     using SplinePointKeyFrameApi<SplinePointKeyFrame>::SplinePointKeyFrameApi;
-    static constexpr std::int64_t type_id = 400;
+    static constexpr std::int64_t type_id = 396;
     static SplinePointKeyFrame create() { return SplinePointKeyFrame(detail::Adopt{}, detail::create(type_id)); }
 };
 
@@ -13227,7 +13136,7 @@ public:
 class SplitButton final : public SplitButtonApi<SplitButton> {
 public:
     using SplitButtonApi<SplitButton>::SplitButtonApi;
-    static constexpr std::int64_t type_id = 401;
+    static constexpr std::int64_t type_id = 397;
     static SplitButton create() { return SplitButton(detail::Adopt{}, detail::create(type_id)); }
 };
 
@@ -13241,7 +13150,7 @@ public:
 class SplitButtonAutomationPeer final : public SplitButtonAutomationPeerApi<SplitButtonAutomationPeer> {
 public:
     using SplitButtonAutomationPeerApi<SplitButtonAutomationPeer>::SplitButtonAutomationPeerApi;
-    static constexpr std::int64_t type_id = 402;
+    static constexpr std::int64_t type_id = 398;
 };
 
 /// A control with two views: a collapsible pane and an area for content.
@@ -13277,8 +13186,8 @@ public:
     /// TemplateSettings. Defines the `TemplateSettings` property.
     Object template_settings() const { FerroHandle result = 0; detail::check(ferro_get_handle(this->handle(), 907, &result)); return Object(detail::Adopt{}, result); }
     /// UseLightDismissOverlayMode. Defines the `UseLightDismissOverlayMode` property.
-    bool use_light_dismiss_overlay_mode() const { return detail::get_bool(this->handle(), 1059); }
-    Self& use_light_dismiss_overlay_mode(bool value_) { detail::check(ferro_set_bool(this->handle(), 1059, value_)); return this->self(); }
+    bool use_light_dismiss_overlay_mode() const { return detail::get_bool(this->handle(), 1060); }
+    Self& use_light_dismiss_overlay_mode(bool value_) { detail::check(ferro_set_bool(this->handle(), 1060, value_)); return this->self(); }
     /// PaneClosed: the handler takes the object, and may return `true` for handled. Defines the
     /// `PaneClosed` event.
     template <class Handler>
@@ -13308,7 +13217,7 @@ public:
 class SplitView final : public SplitViewApi<SplitView> {
 public:
     using SplitViewApi<SplitView>::SplitViewApi;
-    static constexpr std::int64_t type_id = 403;
+    static constexpr std::int64_t type_id = 399;
     static SplitView create() { return SplitView(detail::Adopt{}, detail::create(type_id)); }
 };
 
@@ -13338,7 +13247,7 @@ public:
 class SplitViewTemplateSettings final : public SplitViewTemplateSettingsApi<SplitViewTemplateSettings> {
 public:
     using SplitViewTemplateSettingsApi<SplitViewTemplateSettings>::SplitViewTemplateSettingsApi;
-    static constexpr std::int64_t type_id = 404;
+    static constexpr std::int64_t type_id = 400;
 };
 
 /// A trigger that is active while its [`is_active`](Self::is_active) is `true` (WinUI's
@@ -13356,7 +13265,7 @@ public:
 class StateTrigger final : public StateTriggerApi<StateTrigger> {
 public:
     using StateTriggerApi<StateTrigger>::StateTriggerApi;
-    static constexpr std::int64_t type_id = 406;
+    static constexpr std::int64_t type_id = 402;
     static StateTrigger create() { return StateTrigger(detail::Adopt{}, detail::create(type_id)); }
 };
 
@@ -13390,7 +13299,7 @@ public:
 class Storyboard final : public StoryboardApi<Storyboard> {
 public:
     using StoryboardApi<Storyboard>::StoryboardApi;
-    static constexpr std::int64_t type_id = 408;
+    static constexpr std::int64_t type_id = 404;
     static Storyboard create() { return Storyboard(detail::Adopt{}, detail::create(type_id)); }
 };
 
@@ -13404,7 +13313,7 @@ public:
 class Style final : public StyleApi<Style> {
 public:
     using StyleApi<Style>::StyleApi;
-    static constexpr std::int64_t type_id = 410;
+    static constexpr std::int64_t type_id = 406;
     static Style create() { return Style(detail::Adopt{}, detail::create(type_id)); }
 };
 
@@ -13418,7 +13327,7 @@ public:
 class StyledAsClass1 final : public StyledAsClass1Api<StyledAsClass1> {
 public:
     using StyledAsClass1Api<StyledAsClass1>::StyledAsClass1Api;
-    static constexpr std::int64_t type_id = 412;
+    static constexpr std::int64_t type_id = 408;
 };
 
 /// A style that consists of a number of child styles.
@@ -13431,7 +13340,7 @@ public:
 class Styles final : public StylesApi<Styles> {
 public:
     using StylesApi<Styles>::StylesApi;
-    static constexpr std::int64_t type_id = 414;
+    static constexpr std::int64_t type_id = 410;
     static Styles create() { return Styles(detail::Adopt{}, detail::create(type_id)); }
 };
 
@@ -13462,14 +13371,14 @@ public:
     Object right_items() const { FerroHandle result = 0; detail::check(ferro_get_handle(this->handle(), 767, &result)); return Object(detail::Adopt{}, result); }
     Self& right_items(const Object& value_) { detail::check(ferro_set_handle(this->handle(), 767, value_.handle())); return this->self(); }
     /// TopItems. Defines the `TopItems` property: the items revealed by swiping down.
-    Object top_items() const { FerroHandle result = 0; detail::check(ferro_get_handle(this->handle(), 995, &result)); return Object(detail::Adopt{}, result); }
-    Self& top_items(const Object& value_) { detail::check(ferro_set_handle(this->handle(), 995, value_.handle())); return this->self(); }
+    Object top_items() const { FerroHandle result = 0; detail::check(ferro_get_handle(this->handle(), 996, &result)); return Object(detail::Adopt{}, result); }
+    Self& top_items(const Object& value_) { detail::check(ferro_set_handle(this->handle(), 996, value_.handle())); return this->self(); }
 };
 
 class SwipeControl final : public SwipeControlApi<SwipeControl> {
 public:
     using SwipeControlApi<SwipeControl>::SwipeControlApi;
-    static constexpr std::int64_t type_id = 415;
+    static constexpr std::int64_t type_id = 411;
     static SwipeControl create() { return SwipeControl(detail::Adopt{}, detail::create(type_id)); }
 };
 
@@ -13499,7 +13408,7 @@ public:
 class SwipeGestureRecognizer final : public SwipeGestureRecognizerApi<SwipeGestureRecognizer> {
 public:
     using SwipeGestureRecognizerApi<SwipeGestureRecognizer>::SwipeGestureRecognizerApi;
-    static constexpr std::int64_t type_id = 416;
+    static constexpr std::int64_t type_id = 412;
     static SwipeGestureRecognizer create() { return SwipeGestureRecognizer(detail::Adopt{}, detail::create(type_id)); }
 };
 
@@ -13544,7 +13453,7 @@ public:
 class SwipeItem final : public SwipeItemApi<SwipeItem> {
 public:
     using SwipeItemApi<SwipeItem>::SwipeItemApi;
-    static constexpr std::int64_t type_id = 417;
+    static constexpr std::int64_t type_id = 413;
     static SwipeItem create() { return SwipeItem(detail::Adopt{}, detail::create(type_id)); }
 };
 
@@ -13565,7 +13474,7 @@ public:
 class SwipeItems final : public SwipeItemsApi<SwipeItems> {
 public:
     using SwipeItemsApi<SwipeItems>::SwipeItemsApi;
-    static constexpr std::int64_t type_id = 418;
+    static constexpr std::int64_t type_id = 414;
     static SwipeItems create() { return SwipeItems(detail::Adopt{}, detail::create(type_id)); }
 };
 
@@ -13592,7 +13501,7 @@ public:
 class SymbolIcon final : public SymbolIconApi<SymbolIcon> {
 public:
     using SymbolIconApi<SymbolIcon>::SymbolIconApi;
-    static constexpr std::int64_t type_id = 419;
+    static constexpr std::int64_t type_id = 415;
     static SymbolIcon create() { return SymbolIcon(detail::Adopt{}, detail::create(type_id)); }
 };
 
@@ -13609,7 +13518,7 @@ public:
 class SymbolIconSource final : public SymbolIconSourceApi<SymbolIconSource> {
 public:
     using SymbolIconSourceApi<SymbolIconSource>::SymbolIconSourceApi;
-    static constexpr std::int64_t type_id = 420;
+    static constexpr std::int64_t type_id = 416;
     static SymbolIconSource create() { return SymbolIconSource(detail::Adopt{}, detail::create(type_id)); }
 };
 
@@ -13632,7 +13541,7 @@ public:
 class SystemBackdropElement final : public SystemBackdropElementApi<SystemBackdropElement> {
 public:
     using SystemBackdropElementApi<SystemBackdropElement>::SystemBackdropElementApi;
-    static constexpr std::int64_t type_id = 422;
+    static constexpr std::int64_t type_id = 418;
     static SystemBackdropElement create() { return SystemBackdropElement(detail::Adopt{}, detail::create(type_id)); }
 };
 
@@ -13645,7 +13554,7 @@ public:
 class SystemBackdropHostBrush final : public SystemBackdropHostBrushApi<SystemBackdropHostBrush> {
 public:
     using SystemBackdropHostBrushApi<SystemBackdropHostBrush>::SystemBackdropHostBrushApi;
-    static constexpr std::int64_t type_id = 423;
+    static constexpr std::int64_t type_id = 419;
 };
 
 /// A tab control that displays a tab strip along with the content of the selected tab.
@@ -13663,14 +13572,14 @@ public:
     Dock tab_strip_placement() const { return static_cast<Dock>(detail::get_i64(this->handle(), 897)); }
     Self& tab_strip_placement(Dock value_) { detail::check(ferro_set_i64(this->handle(), 897, static_cast<std::int64_t>(value_))); return this->self(); }
     /// VerticalContentAlignment. Defines the `VerticalContentAlignment` property.
-    VerticalAlignment vertical_content_alignment() const { return static_cast<VerticalAlignment>(detail::get_i64(this->handle(), 1069)); }
-    Self& vertical_content_alignment(VerticalAlignment value_) { detail::check(ferro_set_i64(this->handle(), 1069, static_cast<std::int64_t>(value_))); return this->self(); }
+    VerticalAlignment vertical_content_alignment() const { return static_cast<VerticalAlignment>(detail::get_i64(this->handle(), 1070)); }
+    Self& vertical_content_alignment(VerticalAlignment value_) { detail::check(ferro_set_i64(this->handle(), 1070, static_cast<std::int64_t>(value_))); return this->self(); }
 };
 
 class TabControl final : public TabControlApi<TabControl> {
 public:
     using TabControlApi<TabControl>::TabControlApi;
-    static constexpr std::int64_t type_id = 424;
+    static constexpr std::int64_t type_id = 420;
     static TabControl create() { return TabControl(detail::Adopt{}, detail::create(type_id)); }
 };
 
@@ -13695,7 +13604,7 @@ public:
 class TabItem final : public TabItemApi<TabItem> {
 public:
     using TabItemApi<TabItem>::TabItemApi;
-    static constexpr std::int64_t type_id = 425;
+    static constexpr std::int64_t type_id = 421;
     static TabItem create() { return TabItem(detail::Adopt{}, detail::create(type_id)); }
 };
 
@@ -13783,7 +13692,7 @@ public:
 class TabView final : public TabViewApi<TabView> {
 public:
     using TabViewApi<TabView>::TabViewApi;
-    static constexpr std::int64_t type_id = 428;
+    static constexpr std::int64_t type_id = 424;
     static TabView create() { return TabView(detail::Adopt{}, detail::create(type_id)); }
 };
 
@@ -13797,7 +13706,7 @@ public:
 class TabViewAutomationPeer final : public TabViewAutomationPeerApi<TabViewAutomationPeer> {
 public:
     using TabViewAutomationPeerApi<TabViewAutomationPeer>::TabViewAutomationPeerApi;
-    static constexpr std::int64_t type_id = 429;
+    static constexpr std::int64_t type_id = 425;
 };
 
 /// One tab of a [`TabView`] (WinUI's `TabViewItem`): a [`ListViewItem`] with a header, an icon and
@@ -13831,7 +13740,7 @@ public:
 class TabViewItem final : public TabViewItemApi<TabViewItem> {
 public:
     using TabViewItemApi<TabViewItem>::TabViewItemApi;
-    static constexpr std::int64_t type_id = 430;
+    static constexpr std::int64_t type_id = 426;
     static TabViewItem create() { return TabViewItem(detail::Adopt{}, detail::create(type_id)); }
 };
 
@@ -13845,7 +13754,7 @@ public:
 class TabViewItemAutomationPeer final : public TabViewItemAutomationPeerApi<TabViewItemAutomationPeer> {
 public:
     using TabViewItemAutomationPeerApi<TabViewItemAutomationPeer>::TabViewItemAutomationPeerApi;
-    static constexpr std::int64_t type_id = 431;
+    static constexpr std::int64_t type_id = 427;
 };
 
 /// The values the template of a tab binds to (WinUI's `TabViewItemTemplateSettings`): the icon
@@ -13866,7 +13775,7 @@ public:
 class TabViewItemTemplateSettings final : public TabViewItemTemplateSettingsApi<TabViewItemTemplateSettings> {
 public:
     using TabViewItemTemplateSettingsApi<TabViewItemTemplateSettings>::TabViewItemTemplateSettingsApi;
-    static constexpr std::int64_t type_id = 432;
+    static constexpr std::int64_t type_id = 428;
     static TabViewItemTemplateSettings create() { return TabViewItemTemplateSettings(detail::Adopt{}, detail::create(type_id)); }
 };
 
@@ -13884,7 +13793,7 @@ public:
 class TabViewListView final : public TabViewListViewApi<TabViewListView> {
 public:
     using TabViewListViewApi<TabViewListView>::TabViewListViewApi;
-    static constexpr std::int64_t type_id = 433;
+    static constexpr std::int64_t type_id = 429;
     static TabViewListView create() { return TabViewListView(detail::Adopt{}, detail::create(type_id)); }
 };
 
@@ -13910,7 +13819,7 @@ public:
 class TabbedPage final : public TabbedPageApi<TabbedPage> {
 public:
     using TabbedPageApi<TabbedPage>::TabbedPageApi;
-    static constexpr std::int64_t type_id = 434;
+    static constexpr std::int64_t type_id = 430;
     static TabbedPage create() { return TabbedPage(detail::Adopt{}, detail::create(type_id)); }
 };
 
@@ -13924,7 +13833,7 @@ public:
 class TabbedPageAutomationPeer final : public TabbedPageAutomationPeerApi<TabbedPageAutomationPeer> {
 public:
     using TabbedPageAutomationPeerApi<TabbedPageAutomationPeer>::TabbedPageAutomationPeerApi;
-    static constexpr std::int64_t type_id = 435;
+    static constexpr std::int64_t type_id = 431;
 };
 
 /// A read-only tabular control that presents items in configurable columns.
@@ -13940,7 +13849,7 @@ public:
 class TableView final : public TableViewApi<TableView> {
 public:
     using TableViewApi<TableView>::TableViewApi;
-    static constexpr std::int64_t type_id = 436;
+    static constexpr std::int64_t type_id = 432;
     static TableView create() { return TableView(detail::Adopt{}, detail::create(type_id)); }
 };
 
@@ -13956,7 +13865,7 @@ public:
 class TableViewCell final : public TableViewCellApi<TableViewCell> {
 public:
     using TableViewCellApi<TableViewCell>::TableViewCellApi;
-    static constexpr std::int64_t type_id = 437;
+    static constexpr std::int64_t type_id = 433;
     static TableViewCell create() { return TableViewCell(detail::Adopt{}, detail::create(type_id)); }
 };
 
@@ -13972,7 +13881,7 @@ public:
 class TableViewCellsPresenter final : public TableViewCellsPresenterApi<TableViewCellsPresenter> {
 public:
     using TableViewCellsPresenterApi<TableViewCellsPresenter>::TableViewCellsPresenterApi;
-    static constexpr std::int64_t type_id = 438;
+    static constexpr std::int64_t type_id = 434;
     static TableViewCellsPresenter create() { return TableViewCellsPresenter(detail::Adopt{}, detail::create(type_id)); }
 };
 
@@ -14014,15 +13923,15 @@ public:
     /// value is held weakly and read as a handle.
     Object table_view() const { FerroHandle result = 0; detail::check(ferro_get_handle(this->handle(), 901, &result)); return Object(detail::Adopt{}, result); }
     /// Width. Defines the `Width` property.
-    std::string width() const { return detail::get_string(this->handle(), 1090); }
-    Self& width(std::string_view value_) { detail::set_string(this->handle(), 1090, value_); return this->self(); }
+    std::string width() const { return detail::get_string(this->handle(), 1091); }
+    Self& width(std::string_view value_) { detail::set_string(this->handle(), 1091, value_); return this->self(); }
     Self& width(const char* value_) { return width(std::string_view(value_)); }
 };
 
 class TableViewColumn final : public TableViewColumnApi<TableViewColumn> {
 public:
     using TableViewColumnApi<TableViewColumn>::TableViewColumnApi;
-    static constexpr std::int64_t type_id = 439;
+    static constexpr std::int64_t type_id = 435;
     static TableViewColumn create() { return TableViewColumn(detail::Adopt{}, detail::create(type_id)); }
 };
 
@@ -14038,7 +13947,7 @@ public:
 class TableViewColumnHeader final : public TableViewColumnHeaderApi<TableViewColumnHeader> {
 public:
     using TableViewColumnHeaderApi<TableViewColumnHeader>::TableViewColumnHeaderApi;
-    static constexpr std::int64_t type_id = 440;
+    static constexpr std::int64_t type_id = 436;
     static TableViewColumnHeader create() { return TableViewColumnHeader(detail::Adopt{}, detail::create(type_id)); }
 };
 
@@ -14054,7 +13963,7 @@ public:
 class TableViewColumnHeadersPresenter final : public TableViewColumnHeadersPresenterApi<TableViewColumnHeadersPresenter> {
 public:
     using TableViewColumnHeadersPresenterApi<TableViewColumnHeadersPresenter>::TableViewColumnHeadersPresenterApi;
-    static constexpr std::int64_t type_id = 441;
+    static constexpr std::int64_t type_id = 437;
     static TableViewColumnHeadersPresenter create() { return TableViewColumnHeadersPresenter(detail::Adopt{}, detail::create(type_id)); }
 };
 
@@ -14068,7 +13977,7 @@ public:
 class TableViewRow final : public TableViewRowApi<TableViewRow> {
 public:
     using TableViewRowApi<TableViewRow>::TableViewRowApi;
-    static constexpr std::int64_t type_id = 442;
+    static constexpr std::int64_t type_id = 438;
     static TableViewRow create() { return TableViewRow(detail::Adopt{}, detail::create(type_id)); }
 };
 
@@ -14081,7 +13990,7 @@ public:
 class TestCanvas final : public TestCanvasApi<TestCanvas> {
 public:
     using TestCanvasApi<TestCanvas>::TestCanvasApi;
-    static constexpr std::int64_t type_id = 444;
+    static constexpr std::int64_t type_id = 440;
 };
 
 template <class Self>
@@ -14093,7 +14002,7 @@ public:
 class TestContainer final : public TestContainerApi<TestContainer> {
 public:
     using TestContainerApi<TestContainer>::TestContainerApi;
-    static constexpr std::int64_t type_id = 445;
+    static constexpr std::int64_t type_id = 441;
 };
 
 template <class Self>
@@ -14105,7 +14014,7 @@ public:
 class TestControl final : public TestControlApi<TestControl> {
 public:
     using TestControlApi<TestControl>::TestControlApi;
-    static constexpr std::int64_t type_id = 446;
+    static constexpr std::int64_t type_id = 442;
 };
 
 template <class Self>
@@ -14120,7 +14029,7 @@ public:
 class TestGeometry final : public TestGeometryApi<TestGeometry> {
 public:
     using TestGeometryApi<TestGeometry>::TestGeometryApi;
-    static constexpr std::int64_t type_id = 447;
+    static constexpr std::int64_t type_id = 443;
 };
 
 template <class Self>
@@ -14132,7 +14041,7 @@ public:
 class TestLayoutable final : public TestLayoutableApi<TestLayoutable> {
 public:
     using TestLayoutableApi<TestLayoutable>::TestLayoutableApi;
-    static constexpr std::int64_t type_id = 448;
+    static constexpr std::int64_t type_id = 444;
 };
 
 /// A panel: provides the index of its logical children.
@@ -14145,7 +14054,7 @@ public:
 class TestPanel final : public TestPanelApi<TestPanel> {
 public:
     using TestPanelApi<TestPanel>::TestPanelApi;
-    static constexpr std::int64_t type_id = 449;
+    static constexpr std::int64_t type_id = 445;
 };
 
 /// A control that scrolls logically, with settable scroll state.
@@ -14158,7 +14067,7 @@ public:
 class TestScrollable final : public TestScrollableApi<TestScrollable> {
 public:
     using TestScrollableApi<TestScrollable>::TestScrollableApi;
-    static constexpr std::int64_t type_id = 451;
+    static constexpr std::int64_t type_id = 447;
 };
 
 template <class Self>
@@ -14170,7 +14079,7 @@ public:
 class TestSelector final : public TestSelectorApi<TestSelector> {
 public:
     using TestSelectorApi<TestSelector>::TestSelectorApi;
-    static constexpr std::int64_t type_id = 452;
+    static constexpr std::int64_t type_id = 448;
 };
 
 template <class Self>
@@ -14182,7 +14091,7 @@ public:
 class TestSelectorWithContainers final : public TestSelectorWithContainersApi<TestSelectorWithContainers> {
 public:
     using TestSelectorWithContainersApi<TestSelectorWithContainers>::TestSelectorWithContainersApi;
-    static constexpr std::int64_t type_id = 453;
+    static constexpr std::int64_t type_id = 449;
 };
 
 /// An automation peer which represents a [`TextBlock`].
@@ -14195,7 +14104,7 @@ public:
 class TextBlockAutomationPeer final : public TextBlockAutomationPeerApi<TextBlockAutomationPeer> {
 public:
     using TextBlockAutomationPeerApi<TextBlockAutomationPeer>::TextBlockAutomationPeerApi;
-    static constexpr std::int64_t type_id = 455;
+    static constexpr std::int64_t type_id = 451;
 };
 
 /// An automation peer which represents a [`TextBox`].
@@ -14208,7 +14117,7 @@ public:
 class TextBoxAutomationPeer final : public TextBoxAutomationPeerApi<TextBoxAutomationPeer> {
 public:
     using TextBoxAutomationPeerApi<TextBoxAutomationPeer>::TextBoxAutomationPeerApi;
-    static constexpr std::int64_t type_id = 457;
+    static constexpr std::int64_t type_id = 453;
 };
 
 /// Represents a text decoration, which is a visual ornamentation that is added to text (such as an
@@ -14247,7 +14156,7 @@ public:
 class TextDecoration final : public TextDecorationApi<TextDecoration> {
 public:
     using TextDecorationApi<TextDecoration>::TextDecorationApi;
-    static constexpr std::int64_t type_id = 458;
+    static constexpr std::int64_t type_id = 454;
     static TextDecoration create() { return TextDecoration(detail::Adopt{}, detail::create(type_id)); }
 };
 
@@ -14272,7 +14181,7 @@ public:
 class TextHighlighter final : public TextHighlighterApi<TextHighlighter> {
 public:
     using TextHighlighterApi<TextHighlighter>::TextHighlighterApi;
-    static constexpr std::int64_t type_id = 460;
+    static constexpr std::int64_t type_id = 456;
     static TextHighlighter create() { return TextHighlighter(detail::Adopt{}, detail::create(type_id)); }
 };
 
@@ -14354,7 +14263,7 @@ public:
 class TextPresenter final : public TextPresenterApi<TextPresenter> {
 public:
     using TextPresenterApi<TextPresenter>::TextPresenterApi;
-    static constexpr std::int64_t type_id = 461;
+    static constexpr std::int64_t type_id = 457;
     static TextPresenter create() { return TextPresenter(detail::Adopt{}, detail::create(type_id)); }
 };
 
@@ -14368,7 +14277,7 @@ public:
 class TextSelectionHandle final : public TextSelectionHandleApi<TextSelectionHandle> {
 public:
     using TextSelectionHandleApi<TextSelectionHandle>::TextSelectionHandleApi;
-    static constexpr std::int64_t type_id = 462;
+    static constexpr std::int64_t type_id = 458;
     static TextSelectionHandle create() { return TextSelectionHandle(detail::Adopt{}, detail::create(type_id)); }
 };
 
@@ -14383,7 +14292,7 @@ public:
 class TextSelectionHandleCanvas final : public TextSelectionHandleCanvasApi<TextSelectionHandleCanvas> {
 public:
     using TextSelectionHandleCanvasApi<TextSelectionHandleCanvas>::TextSelectionHandleCanvasApi;
-    static constexpr std::int64_t type_id = 463;
+    static constexpr std::int64_t type_id = 459;
     static TextSelectionHandleCanvas create() { return TextSelectionHandleCanvas(detail::Adopt{}, detail::create(type_id)); }
 };
 
@@ -14397,7 +14306,7 @@ public:
 class TextSelectorLayer final : public TextSelectorLayerApi<TextSelectorLayer> {
 public:
     using TextSelectorLayerApi<TextSelectorLayer>::TextSelectorLayerApi;
-    static constexpr std::int64_t type_id = 464;
+    static constexpr std::int64_t type_id = 460;
     static TextSelectorLayer create() { return TextSelectorLayer(detail::Adopt{}, detail::create(type_id)); }
 };
 
@@ -14420,7 +14329,7 @@ public:
 class ThemeShadow final : public ThemeShadowApi<ThemeShadow> {
 public:
     using ThemeShadowApi<ThemeShadow>::ThemeShadowApi;
-    static constexpr std::int64_t type_id = 465;
+    static constexpr std::int64_t type_id = 461;
     static ThemeShadow create() { return ThemeShadow(detail::Adopt{}, detail::create(type_id)); }
 };
 
@@ -14434,7 +14343,7 @@ public:
 class ThemeVariantScope final : public ThemeVariantScopeApi<ThemeVariantScope> {
 public:
     using ThemeVariantScopeApi<ThemeVariantScope>::ThemeVariantScopeApi;
-    static constexpr std::int64_t type_id = 466;
+    static constexpr std::int64_t type_id = 462;
     static ThemeVariantScope create() { return ThemeVariantScope(detail::Adopt{}, detail::create(type_id)); }
 };
 
@@ -14447,7 +14356,7 @@ public:
 class ThemedControl final : public ThemedControlApi<ThemedControl> {
 public:
     using ThemedControlApi<ThemedControl>::ThemedControlApi;
-    static constexpr std::int64_t type_id = 467;
+    static constexpr std::int64_t type_id = 463;
 };
 
 template <class Self>
@@ -14459,7 +14368,7 @@ public:
 class ThemedControl2 final : public ThemedControl2Api<ThemedControl2> {
 public:
     using ThemedControl2Api<ThemedControl2>::ThemedControl2Api;
-    static constexpr std::int64_t type_id = 468;
+    static constexpr std::int64_t type_id = 464;
 };
 
 /// An automation peer which represents a [`Thumb`].
@@ -14472,7 +14381,7 @@ public:
 class ThumbAutomationPeer final : public ThumbAutomationPeerApi<ThumbAutomationPeer> {
 public:
     using ThumbAutomationPeerApi<ThumbAutomationPeer>::ThumbAutomationPeerApi;
-    static constexpr std::int64_t type_id = 470;
+    static constexpr std::int64_t type_id = 466;
 };
 
 /// An element that is used for drawing the ticks of a [`Slider`](crate::Slider).
@@ -14515,7 +14424,7 @@ public:
 class TickBar final : public TickBarApi<TickBar> {
 public:
     using TickBarApi<TickBar>::TickBarApi;
-    static constexpr std::int64_t type_id = 471;
+    static constexpr std::int64_t type_id = 467;
     static TickBar create() { return TickBar(detail::Adopt{}, detail::create(type_id)); }
 };
 
@@ -14539,17 +14448,17 @@ public:
     Self& selected_time(std::string_view value_) { detail::set_string(this->handle(), 810, value_); return this->self(); }
     Self& selected_time(const char* value_) { return selected_time(std::string_view(value_)); }
     /// UseSeconds. Defines the `UseSeconds` property.
-    bool use_seconds() const { return detail::get_bool(this->handle(), 1061); }
-    Self& use_seconds(bool value_) { detail::check(ferro_set_bool(this->handle(), 1061, value_)); return this->self(); }
+    bool use_seconds() const { return detail::get_bool(this->handle(), 1062); }
+    Self& use_seconds(bool value_) { detail::check(ferro_set_bool(this->handle(), 1062, value_)); return this->self(); }
     /// VerticalContentAlignment. Defines the `VerticalContentAlignment` property.
-    VerticalAlignment vertical_content_alignment() const { return static_cast<VerticalAlignment>(detail::get_i64(this->handle(), 1069)); }
-    Self& vertical_content_alignment(VerticalAlignment value_) { detail::check(ferro_set_i64(this->handle(), 1069, static_cast<std::int64_t>(value_))); return this->self(); }
+    VerticalAlignment vertical_content_alignment() const { return static_cast<VerticalAlignment>(detail::get_i64(this->handle(), 1070)); }
+    Self& vertical_content_alignment(VerticalAlignment value_) { detail::check(ferro_set_i64(this->handle(), 1070, static_cast<std::int64_t>(value_))); return this->self(); }
 };
 
 class TimePicker final : public TimePickerApi<TimePicker> {
 public:
     using TimePickerApi<TimePicker>::TimePickerApi;
-    static constexpr std::int64_t type_id = 473;
+    static constexpr std::int64_t type_id = 469;
     static TimePicker create() { return TimePicker(detail::Adopt{}, detail::create(type_id)); }
 };
 
@@ -14563,7 +14472,7 @@ public:
 class TimePickerAutomationPeer final : public TimePickerAutomationPeerApi<TimePickerAutomationPeer> {
 public:
     using TimePickerAutomationPeerApi<TimePickerAutomationPeer>::TimePickerAutomationPeerApi;
-    static constexpr std::int64_t type_id = 474;
+    static constexpr std::int64_t type_id = 470;
 };
 
 /// Defines the presenter used for selecting a time. Intended for use with [`TimePicker`] but can be
@@ -14587,14 +14496,14 @@ public:
     Self& time(std::string_view value_) { detail::set_string(this->handle(), 969, value_); return this->self(); }
     Self& time(const char* value_) { return time(std::string_view(value_)); }
     /// UseSeconds. Defines the `UseSeconds` property.
-    bool use_seconds() const { return detail::get_bool(this->handle(), 1061); }
-    Self& use_seconds(bool value_) { detail::check(ferro_set_bool(this->handle(), 1061, value_)); return this->self(); }
+    bool use_seconds() const { return detail::get_bool(this->handle(), 1062); }
+    Self& use_seconds(bool value_) { detail::check(ferro_set_bool(this->handle(), 1062, value_)); return this->self(); }
 };
 
 class TimePickerPresenter final : public TimePickerPresenterApi<TimePickerPresenter> {
 public:
     using TimePickerPresenterApi<TimePickerPresenter>::TimePickerPresenterApi;
-    static constexpr std::int64_t type_id = 475;
+    static constexpr std::int64_t type_id = 471;
     static TimePickerPresenter create() { return TimePickerPresenter(detail::Adopt{}, detail::create(type_id)); }
 };
 
@@ -14677,7 +14586,7 @@ public:
 class TitleBar final : public TitleBarApi<TitleBar> {
 public:
     using TitleBarApi<TitleBar>::TitleBarApi;
-    static constexpr std::int64_t type_id = 477;
+    static constexpr std::int64_t type_id = 473;
     static TitleBar create() { return TitleBar(detail::Adopt{}, detail::create(type_id)); }
 };
 
@@ -14692,7 +14601,7 @@ public:
 class TitleBarAutomationPeer final : public TitleBarAutomationPeerApi<TitleBarAutomationPeer> {
 public:
     using TitleBarAutomationPeerApi<TitleBarAutomationPeer>::TitleBarAutomationPeerApi;
-    static constexpr std::int64_t type_id = 478;
+    static constexpr std::int64_t type_id = 474;
 };
 
 /// The values the template of a [`TitleBar`](crate::TitleBar) binds to: the icon element created
@@ -14710,7 +14619,7 @@ public:
 class TitleBarTemplateSettings final : public TitleBarTemplateSettingsApi<TitleBarTemplateSettings> {
 public:
     using TitleBarTemplateSettingsApi<TitleBarTemplateSettings>::TitleBarTemplateSettingsApi;
-    static constexpr std::int64_t type_id = 479;
+    static constexpr std::int64_t type_id = 475;
     static TitleBarTemplateSettings create() { return TitleBarTemplateSettings(detail::Adopt{}, detail::create(type_id)); }
 };
 
@@ -14734,7 +14643,7 @@ public:
 class ToggleSplitButton final : public ToggleSplitButtonApi<ToggleSplitButton> {
 public:
     using ToggleSplitButtonApi<ToggleSplitButton>::ToggleSplitButtonApi;
-    static constexpr std::int64_t type_id = 482;
+    static constexpr std::int64_t type_id = 478;
     static ToggleSplitButton create() { return ToggleSplitButton(detail::Adopt{}, detail::create(type_id)); }
 };
 
@@ -14748,7 +14657,7 @@ public:
 class ToggleSplitButtonAutomationPeer final : public ToggleSplitButtonAutomationPeerApi<ToggleSplitButtonAutomationPeer> {
 public:
     using ToggleSplitButtonAutomationPeerApi<ToggleSplitButtonAutomationPeer>::ToggleSplitButtonAutomationPeerApi;
-    static constexpr std::int64_t type_id = 483;
+    static constexpr std::int64_t type_id = 479;
 };
 
 /// A toggle switch control.
@@ -14777,7 +14686,7 @@ public:
 class ToggleSwitch final : public ToggleSwitchApi<ToggleSwitch> {
 public:
     using ToggleSwitchApi<ToggleSwitch>::ToggleSwitchApi;
-    static constexpr std::int64_t type_id = 484;
+    static constexpr std::int64_t type_id = 480;
     static ToggleSwitch create() { return ToggleSwitch(detail::Adopt{}, detail::create(type_id)); }
 };
 
@@ -14804,34 +14713,42 @@ public:
     /// ToolTip.IsOpen (attached). Defines the `ToolTip.IsOpen` attached property.
     static bool get_is_open(const Object& target) { return detail::get_bool(target.handle(), 984); }
     static void set_is_open(const Object& target, bool value_) { detail::check(ferro_set_bool(target.handle(), 984, value_)); }
+    /// ToolTip.KeyboardAcceleratorPlacementMode (attached). Defines the
+    /// `ToolTip.KeyboardAcceleratorPlacementMode` property: with `Auto`, a control with a `HotKey`
+    /// and no `ToolTip.Tip` shows its key gesture in its tooltip, as WinUI shows the keyboard
+    /// accelerator of an element (`UIElement. KeyboardAcceleratorPlacementMode`). `Hidden` by
+    /// default, so that tooltips do not change unless an application asks for it (DEVIATIONS.md,
+    /// ToolTip).
+    static KeyboardAcceleratorPlacementMode get_keyboard_accelerator_placement_mode(const Object& target) { return static_cast<KeyboardAcceleratorPlacementMode>(detail::get_i64(target.handle(), 985)); }
+    static void set_keyboard_accelerator_placement_mode(const Object& target, KeyboardAcceleratorPlacementMode value_) { detail::check(ferro_set_i64(target.handle(), 985, static_cast<std::int64_t>(value_))); }
     /// ToolTip.Placement (attached). Defines the `ToolTip.Placement` property.
-    static PlacementMode get_placement(const Object& target) { return static_cast<PlacementMode>(detail::get_i64(target.handle(), 985)); }
-    static void set_placement(const Object& target, PlacementMode value_) { detail::check(ferro_set_i64(target.handle(), 985, static_cast<std::int64_t>(value_))); }
+    static PlacementMode get_placement(const Object& target) { return static_cast<PlacementMode>(detail::get_i64(target.handle(), 986)); }
+    static void set_placement(const Object& target, PlacementMode value_) { detail::check(ferro_set_i64(target.handle(), 986, static_cast<std::int64_t>(value_))); }
     /// ToolTip.ServiceEnabled (attached). Defines the `ToolTip.ServiceEnabled` property.
-    static bool get_service_enabled(const Object& target) { return detail::get_bool(target.handle(), 986); }
-    static void set_service_enabled(const Object& target, bool value_) { detail::check(ferro_set_bool(target.handle(), 986, value_)); }
+    static bool get_service_enabled(const Object& target) { return detail::get_bool(target.handle(), 987); }
+    static void set_service_enabled(const Object& target, bool value_) { detail::check(ferro_set_bool(target.handle(), 987, value_)); }
     /// ToolTip.ShouldUseOverlayLayer (attached). Defines the `ToolTip.ShouldUseOverlayLayer`
     /// property; see [`Popup::should_use_overlay_layer`].
-    static bool get_should_use_overlay_layer(const Object& target) { return detail::get_bool(target.handle(), 987); }
-    static void set_should_use_overlay_layer(const Object& target, bool value_) { detail::check(ferro_set_bool(target.handle(), 987, value_)); }
+    static bool get_should_use_overlay_layer(const Object& target) { return detail::get_bool(target.handle(), 988); }
+    static void set_should_use_overlay_layer(const Object& target, bool value_) { detail::check(ferro_set_bool(target.handle(), 988, value_)); }
     /// ToolTip.ShowDelay (attached). Defines the `ToolTip.ShowDelay` property.
-    static std::int64_t get_show_delay(const Object& target) { return detail::get_i64(target.handle(), 988); }
-    static void set_show_delay(const Object& target, std::int64_t value_) { detail::check(ferro_set_i64(target.handle(), 988, value_)); }
+    static std::int64_t get_show_delay(const Object& target) { return detail::get_i64(target.handle(), 989); }
+    static void set_show_delay(const Object& target, std::int64_t value_) { detail::check(ferro_set_i64(target.handle(), 989, value_)); }
     /// ToolTip.ShowOnDisabled (attached). Defines the `ToolTip.ShowOnDisabled` property.
-    static bool get_show_on_disabled(const Object& target) { return detail::get_bool(target.handle(), 989); }
-    static void set_show_on_disabled(const Object& target, bool value_) { detail::check(ferro_set_bool(target.handle(), 989, value_)); }
+    static bool get_show_on_disabled(const Object& target) { return detail::get_bool(target.handle(), 990); }
+    static void set_show_on_disabled(const Object& target, bool value_) { detail::check(ferro_set_bool(target.handle(), 990, value_)); }
     /// ToolTip.Tip (attached). Defines the `ToolTip.Tip` attached property.
-    static std::string get_tip(const Object& target) { return detail::get_string(target.handle(), 990); }
-    static void set_tip(const Object& target, std::string_view value_) { detail::set_string(target.handle(), 990, value_); }
+    static std::string get_tip(const Object& target) { return detail::get_string(target.handle(), 991); }
+    static void set_tip(const Object& target, std::string_view value_) { detail::set_string(target.handle(), 991, value_); }
     static void set_tip(const Object& target, const char* value_) { set_tip(target, std::string_view(value_)); }
-    static void set_tip(const Object& target, const Object& value_) { detail::check(ferro_set_handle(target.handle(), 990, value_.handle())); }
+    static void set_tip(const Object& target, const Object& value_) { detail::check(ferro_set_handle(target.handle(), 991, value_.handle())); }
     /// ToolTip.ToolTip (attached). Stores the current [`ToolTip`] instance in the control (internal
     /// upstream).
-    static Object get_tool_tip(const Object& target) { FerroHandle result = 0; detail::check(ferro_get_handle(target.handle(), 991, &result)); return Object(detail::Adopt{}, result); }
-    static void set_tool_tip(const Object& target, const Object& value_) { detail::check(ferro_set_handle(target.handle(), 991, value_.handle())); }
+    static Object get_tool_tip(const Object& target) { FerroHandle result = 0; detail::check(ferro_get_handle(target.handle(), 992, &result)); return Object(detail::Adopt{}, result); }
+    static void set_tool_tip(const Object& target, const Object& value_) { detail::check(ferro_set_handle(target.handle(), 992, value_.handle())); }
     /// ToolTip.VerticalOffset (attached). Defines the `ToolTip.VerticalOffset` property.
-    static double get_vertical_offset(const Object& target) { return detail::get_f64(target.handle(), 992); }
-    static void set_vertical_offset(const Object& target, double value_) { detail::check(ferro_set_f64(target.handle(), 992, value_)); }
+    static double get_vertical_offset(const Object& target) { return detail::get_f64(target.handle(), 993); }
+    static void set_vertical_offset(const Object& target, double value_) { detail::check(ferro_set_f64(target.handle(), 993, value_)); }
     /// ToolTipClosing: the handler takes the object, and may return `true` for handled. The event
     /// raised when a tooltip on an element that was shown should now be hidden. Marking the
     /// `ToolTipClosing` event as handled does not cancel closing the tooltip. Once the tooltip is
@@ -14859,7 +14776,7 @@ public:
 class ToolTip final : public ToolTipApi<ToolTip> {
 public:
     using ToolTipApi<ToolTip>::ToolTipApi;
-    static constexpr std::int64_t type_id = 485;
+    static constexpr std::int64_t type_id = 481;
     static ToolTip create() { return ToolTip(detail::Adopt{}, detail::create(type_id)); }
 };
 
@@ -14873,7 +14790,7 @@ public:
 class ToolTipAutomationPeer final : public ToolTipAutomationPeerApi<ToolTipAutomationPeer> {
 public:
     using ToolTipAutomationPeerApi<ToolTipAutomationPeer>::ToolTipAutomationPeerApi;
-    static constexpr std::int64_t type_id = 486;
+    static constexpr std::int64_t type_id = 482;
 };
 
 /// Hosts the top-level and, when enabled, the drawn decoration layers (underlay, overlay,
@@ -14887,7 +14804,7 @@ public:
 class TopLevelHost final : public TopLevelHostApi<TopLevelHost> {
 public:
     using TopLevelHostApi<TopLevelHost>::TopLevelHostApi;
-    static constexpr std::int64_t type_id = 488;
+    static constexpr std::int64_t type_id = 484;
 };
 
 template <class Self>
@@ -14899,7 +14816,7 @@ public:
 class TopLevelHostAutomationPeer final : public TopLevelHostAutomationPeerApi<TopLevelHostAutomationPeer> {
 public:
     using TopLevelHostAutomationPeerApi<TopLevelHostAutomationPeer>::TopLevelHostAutomationPeerApi;
-    static constexpr std::int64_t type_id = 489;
+    static constexpr std::int64_t type_id = 485;
 };
 
 /// A control that positions a [`Thumb`] and the buttons before and after it along a range: the
@@ -14936,17 +14853,17 @@ public:
     Object thumb() const { FerroHandle result = 0; detail::check(ferro_get_handle(this->handle(), 963, &result)); return Object(detail::Adopt{}, result); }
     Self& thumb(const Object& value_) { detail::check(ferro_set_handle(this->handle(), 963, value_.handle())); return this->self(); }
     /// Value. Defines the `Value` property.
-    double value() const { return detail::get_f64(this->handle(), 1065); }
-    Self& value(double value_) { detail::check(ferro_set_f64(this->handle(), 1065, value_)); return this->self(); }
+    double value() const { return detail::get_f64(this->handle(), 1066); }
+    Self& value(double value_) { detail::check(ferro_set_f64(this->handle(), 1066, value_)); return this->self(); }
     /// ViewportSize. Defines the `ViewportSize` property.
-    double viewport_size() const { return detail::get_f64(this->handle(), 1080); }
-    Self& viewport_size(double value_) { detail::check(ferro_set_f64(this->handle(), 1080, value_)); return this->self(); }
+    double viewport_size() const { return detail::get_f64(this->handle(), 1081); }
+    Self& viewport_size(double value_) { detail::check(ferro_set_f64(this->handle(), 1081, value_)); return this->self(); }
 };
 
 class Track final : public TrackApi<Track> {
 public:
     using TrackApi<Track>::TrackApi;
-    static constexpr std::int64_t type_id = 490;
+    static constexpr std::int64_t type_id = 486;
     static Track create() { return Track(detail::Adopt{}, detail::create(type_id)); }
 };
 
@@ -14959,7 +14876,7 @@ public:
 class TrackingPage final : public TrackingPageApi<TrackingPage> {
 public:
     using TrackingPageApi<TrackingPage>::TrackingPageApi;
-    static constexpr std::int64_t type_id = 491;
+    static constexpr std::int64_t type_id = 487;
 };
 
 /// A transform that applies its child transforms in order.
@@ -14976,7 +14893,7 @@ public:
 class TransformGroup final : public TransformGroupApi<TransformGroup> {
 public:
     using TransformGroupApi<TransformGroup>::TransformGroupApi;
-    static constexpr std::int64_t type_id = 493;
+    static constexpr std::int64_t type_id = 489;
     static TransformGroup create() { return TransformGroup(detail::Adopt{}, detail::create(type_id)); }
 };
 
@@ -15002,7 +14919,7 @@ public:
 class TransitionBase final : public TransitionBaseApi<TransitionBase> {
 public:
     using TransitionBaseApi<TransitionBase>::TransitionBaseApi;
-    static constexpr std::int64_t type_id = 494;
+    static constexpr std::int64_t type_id = 490;
 };
 
 /// Displays the content according to a data template, using a page transition to move between the
@@ -15025,7 +14942,7 @@ public:
 class TransitioningContentControl final : public TransitioningContentControlApi<TransitioningContentControl> {
 public:
     using TransitioningContentControlApi<TransitioningContentControl>::TransitioningContentControlApi;
-    static constexpr std::int64_t type_id = 495;
+    static constexpr std::int64_t type_id = 491;
     static TransitioningContentControl create() { return TransitioningContentControl(detail::Adopt{}, detail::create(type_id)); }
 };
 
@@ -15035,17 +14952,17 @@ class TranslateTransformApi : public TransformApi<Self> {
 public:
     using TransformApi<Self>::TransformApi;
     /// X.
-    double x() const { return detail::get_f64(this->handle(), 1104); }
-    Self& x(double value_) { detail::check(ferro_set_f64(this->handle(), 1104, value_)); return this->self(); }
+    double x() const { return detail::get_f64(this->handle(), 1105); }
+    Self& x(double value_) { detail::check(ferro_set_f64(this->handle(), 1105, value_)); return this->self(); }
     /// Y.
-    double y() const { return detail::get_f64(this->handle(), 1110); }
-    Self& y(double value_) { detail::check(ferro_set_f64(this->handle(), 1110, value_)); return this->self(); }
+    double y() const { return detail::get_f64(this->handle(), 1111); }
+    Self& y(double value_) { detail::check(ferro_set_f64(this->handle(), 1111, value_)); return this->self(); }
 };
 
 class TranslateTransform final : public TranslateTransformApi<TranslateTransform> {
 public:
     using TranslateTransformApi<TranslateTransform>::TranslateTransformApi;
-    static constexpr std::int64_t type_id = 496;
+    static constexpr std::int64_t type_id = 492;
     static TranslateTransform create() { return TranslateTransform(detail::Adopt{}, detail::create(type_id)); }
 };
 
@@ -15067,15 +14984,15 @@ public:
     Object menu() const { FerroHandle result = 0; detail::check(ferro_get_handle(this->handle(), 580, &result)); return Object(detail::Adopt{}, result); }
     Self& menu(const Object& value_) { detail::check(ferro_set_handle(this->handle(), 580, value_.handle())); return this->self(); }
     /// ToolTipText. Defines the `ToolTipText` property.
-    std::string tool_tip_text() const { return detail::get_string(this->handle(), 993); }
-    Self& tool_tip_text(std::string_view value_) { detail::set_string(this->handle(), 993, value_); return this->self(); }
+    std::string tool_tip_text() const { return detail::get_string(this->handle(), 994); }
+    Self& tool_tip_text(std::string_view value_) { detail::set_string(this->handle(), 994, value_); return this->self(); }
     Self& tool_tip_text(const char* value_) { return tool_tip_text(std::string_view(value_)); }
 };
 
 class TrayIcon final : public TrayIconApi<TrayIcon> {
 public:
     using TrayIconApi<TrayIcon>::TrayIconApi;
-    static constexpr std::int64_t type_id = 497;
+    static constexpr std::int64_t type_id = 493;
     static TrayIcon create() { return TrayIcon(detail::Adopt{}, detail::create(type_id)); }
 };
 
@@ -15106,7 +15023,7 @@ public:
 class TreeView final : public TreeViewApi<TreeView> {
 public:
     using TreeViewApi<TreeView>::TreeViewApi;
-    static constexpr std::int64_t type_id = 498;
+    static constexpr std::int64_t type_id = 494;
     static TreeView create() { return TreeView(detail::Adopt{}, detail::create(type_id)); }
 };
 
@@ -15120,7 +15037,7 @@ public:
 class TreeViewAutomationPeer final : public TreeViewAutomationPeerApi<TreeViewAutomationPeer> {
 public:
     using TreeViewAutomationPeerApi<TreeViewAutomationPeer>::TreeViewAutomationPeerApi;
-    static constexpr std::int64_t type_id = 499;
+    static constexpr std::int64_t type_id = 495;
 };
 
 /// An item in a [`TreeView`].
@@ -15153,7 +15070,7 @@ public:
 class TreeViewItem final : public TreeViewItemApi<TreeViewItem> {
 public:
     using TreeViewItemApi<TreeViewItem>::TreeViewItemApi;
-    static constexpr std::int64_t type_id = 500;
+    static constexpr std::int64_t type_id = 496;
     static TreeViewItem create() { return TreeViewItem(detail::Adopt{}, detail::create(type_id)); }
 };
 
@@ -15167,7 +15084,7 @@ public:
 class TreeViewItemAutomationPeer final : public TreeViewItemAutomationPeerApi<TreeViewItemAutomationPeer> {
 public:
     using TreeViewItemAutomationPeerApi<TreeViewItemAutomationPeer>::TreeViewItemAutomationPeerApi;
-    static constexpr std::int64_t type_id = 501;
+    static constexpr std::int64_t type_id = 497;
 };
 
 /// `Underline` element - markup helper for indicating underlined content. Equivalent to a `Span`
@@ -15181,7 +15098,7 @@ public:
 class Underline final : public UnderlineApi<Underline> {
 public:
     using UnderlineApi<Underline>::UnderlineApi;
-    static constexpr std::int64_t type_id = 502;
+    static constexpr std::int64_t type_id = 498;
     static Underline create() { return Underline(detail::Adopt{}, detail::create(type_id)); }
 };
 
@@ -15210,7 +15127,7 @@ public:
 class UniformGrid final : public UniformGridApi<UniformGrid> {
 public:
     using UniformGridApi<UniformGrid>::UniformGridApi;
-    static constexpr std::int64_t type_id = 503;
+    static constexpr std::int64_t type_id = 499;
     static UniformGrid create() { return UniformGrid(detail::Adopt{}, detail::create(type_id)); }
 };
 
@@ -15225,7 +15142,7 @@ public:
 class UnitTestApplication final : public UnitTestApplicationApi<UnitTestApplication> {
 public:
     using UnitTestApplicationApi<UnitTestApplication>::UnitTestApplicationApi;
-    static constexpr std::int64_t type_id = 504;
+    static constexpr std::int64_t type_id = 500;
 };
 
 /// An automation peer which represents an unrealized element.
@@ -15238,7 +15155,7 @@ public:
 class UnrealizedElementAutomationPeer final : public UnrealizedElementAutomationPeerApi<UnrealizedElementAutomationPeer> {
 public:
     using UnrealizedElementAutomationPeerApi<UnrealizedElementAutomationPeer>::UnrealizedElementAutomationPeerApi;
-    static constexpr std::int64_t type_id = 505;
+    static constexpr std::int64_t type_id = 501;
 };
 
 template <class Self>
@@ -15250,7 +15167,7 @@ public:
 class UnrealizedSelectionPeer final : public UnrealizedSelectionPeerApi<UnrealizedSelectionPeer> {
 public:
     using UnrealizedSelectionPeerApi<UnrealizedSelectionPeer>::UnrealizedSelectionPeerApi;
-    static constexpr std::int64_t type_id = 506;
+    static constexpr std::int64_t type_id = 502;
 };
 
 /// An automation peer which represents a [`UserControl`].
@@ -15263,7 +15180,7 @@ public:
 class UserControlAutomationPeer final : public UserControlAutomationPeerApi<UserControlAutomationPeer> {
 public:
     using UserControlAutomationPeerApi<UserControlAutomationPeer>::UserControlAutomationPeerApi;
-    static constexpr std::int64_t type_id = 508;
+    static constexpr std::int64_t type_id = 504;
 };
 
 /// A control used to scale a single child.
@@ -15285,7 +15202,7 @@ public:
 class Viewbox final : public ViewboxApi<Viewbox> {
 public:
     using ViewboxApi<Viewbox>::ViewboxApi;
-    static constexpr std::int64_t type_id = 509;
+    static constexpr std::int64_t type_id = 505;
     static Viewbox create() { return Viewbox(detail::Adopt{}, detail::create(type_id)); }
 };
 
@@ -15298,7 +15215,7 @@ public:
 class ViewboxContainer final : public ViewboxContainerApi<ViewboxContainer> {
 public:
     using ViewboxContainerApi<ViewboxContainer>::ViewboxContainerApi;
-    static constexpr std::int64_t type_id = 510;
+    static constexpr std::int64_t type_id = 506;
 };
 
 /// A panel used by [`Carousel`] to display the current item.
@@ -15311,7 +15228,7 @@ public:
 class VirtualizingCarouselPanel final : public VirtualizingCarouselPanelApi<VirtualizingCarouselPanel> {
 public:
     using VirtualizingCarouselPanelApi<VirtualizingCarouselPanel>::VirtualizingCarouselPanelApi;
-    static constexpr std::int64_t type_id = 511;
+    static constexpr std::int64_t type_id = 507;
     static VirtualizingCarouselPanel create() { return VirtualizingCarouselPanel(detail::Adopt{}, detail::create(type_id)); }
 };
 
@@ -15324,7 +15241,7 @@ public:
 class VisibilityChangingCommandBarButton final : public VisibilityChangingCommandBarButtonApi<VisibilityChangingCommandBarButton> {
 public:
     using VisibilityChangingCommandBarButtonApi<VisibilityChangingCommandBarButton>::VisibilityChangingCommandBarButtonApi;
-    static constexpr std::int64_t type_id = 514;
+    static constexpr std::int64_t type_id = 510;
 };
 
 /// Paints an area with a [`Visual`].
@@ -15333,14 +15250,14 @@ class VisualBrushApi : public TileBrushApi<Self> {
 public:
     using TileBrushApi<Self>::TileBrushApi;
     /// Visual.
-    Object visual() const { FerroHandle result = 0; detail::check(ferro_get_handle(this->handle(), 1082, &result)); return Object(detail::Adopt{}, result); }
-    Self& visual(const Object& value_) { detail::check(ferro_set_handle(this->handle(), 1082, value_.handle())); return this->self(); }
+    Object visual() const { FerroHandle result = 0; detail::check(ferro_get_handle(this->handle(), 1083, &result)); return Object(detail::Adopt{}, result); }
+    Self& visual(const Object& value_) { detail::check(ferro_set_handle(this->handle(), 1083, value_.handle())); return this->self(); }
 };
 
 class VisualBrush final : public VisualBrushApi<VisualBrush> {
 public:
     using VisualBrushApi<VisualBrush>::VisualBrushApi;
-    static constexpr std::int64_t type_id = 516;
+    static constexpr std::int64_t type_id = 512;
     static VisualBrush create() { return VisualBrush(detail::Adopt{}, detail::create(type_id)); }
 };
 
@@ -15354,7 +15271,7 @@ public:
 class VisualLayerManager final : public VisualLayerManagerApi<VisualLayerManager> {
 public:
     using VisualLayerManagerApi<VisualLayerManager>::VisualLayerManagerApi;
-    static constexpr std::int64_t type_id = 517;
+    static constexpr std::int64_t type_id = 513;
     static VisualLayerManager create() { return VisualLayerManager(detail::Adopt{}, detail::create(type_id)); }
 };
 
@@ -15377,7 +15294,7 @@ public:
 class VisualState final : public VisualStateApi<VisualState> {
 public:
     using VisualStateApi<VisualState>::VisualStateApi;
-    static constexpr std::int64_t type_id = 518;
+    static constexpr std::int64_t type_id = 514;
     static VisualState create() { return VisualState(detail::Adopt{}, detail::create(type_id)); }
 };
 
@@ -15396,7 +15313,7 @@ public:
 class VisualStateGroup final : public VisualStateGroupApi<VisualStateGroup> {
 public:
     using VisualStateGroupApi<VisualStateGroup>::VisualStateGroupApi;
-    static constexpr std::int64_t type_id = 519;
+    static constexpr std::int64_t type_id = 515;
     static VisualStateGroup create() { return VisualStateGroup(detail::Adopt{}, detail::create(type_id)); }
 };
 
@@ -15415,22 +15332,22 @@ public:
     /// VisualStateManager.CustomVisualStateManager (attached). Defines the attached
     /// `CustomVisualStateManager` property: the manager that changes the states of the groups of
     /// the element it is set on.
-    static Object get_custom_visual_state_manager(const Object& target) { FerroHandle result = 0; detail::check(ferro_get_handle(target.handle(), 1085, &result)); return Object(detail::Adopt{}, result); }
-    static void set_custom_visual_state_manager(const Object& target, const Object& value_) { detail::check(ferro_set_handle(target.handle(), 1085, value_.handle())); }
+    static Object get_custom_visual_state_manager(const Object& target) { FerroHandle result = 0; detail::check(ferro_get_handle(target.handle(), 1086, &result)); return Object(detail::Adopt{}, result); }
+    static void set_custom_visual_state_manager(const Object& target, const Object& value_) { detail::check(ferro_set_handle(target.handle(), 1086, value_.handle())); }
     /// VisualStateManager.VisualStateGroups (attached). Defines the attached `VisualStateGroups`
     /// property: the groups of visual states of an element.
     /// [`get_visual_state_groups`](VisualStateManager::get_visual_state_groups) creates the
     /// collection when the element has none, which is what markup's property element syntax
     /// (`<VisualStateManager.VisualStateGroups>`) adds the groups to.
-    static std::string get_visual_state_groups(const Object& target) { return detail::get_string(target.handle(), 1086); }
-    static void set_visual_state_groups(const Object& target, std::string_view value_) { detail::set_string(target.handle(), 1086, value_); }
+    static std::string get_visual_state_groups(const Object& target) { return detail::get_string(target.handle(), 1087); }
+    static void set_visual_state_groups(const Object& target, std::string_view value_) { detail::set_string(target.handle(), 1087, value_); }
     static void set_visual_state_groups(const Object& target, const char* value_) { set_visual_state_groups(target, std::string_view(value_)); }
 };
 
 class VisualStateManager final : public VisualStateManagerApi<VisualStateManager> {
 public:
     using VisualStateManagerApi<VisualStateManager>::VisualStateManagerApi;
-    static constexpr std::int64_t type_id = 520;
+    static constexpr std::int64_t type_id = 516;
     static VisualStateManager create() { return VisualStateManager(detail::Adopt{}, detail::create(type_id)); }
 };
 
@@ -15451,7 +15368,7 @@ public:
 class VisualTransition final : public VisualTransitionApi<VisualTransition> {
 public:
     using VisualTransitionApi<VisualTransition>::VisualTransitionApi;
-    static constexpr std::int64_t type_id = 521;
+    static constexpr std::int64_t type_id = 517;
     static VisualTransition create() { return VisualTransition(detail::Adopt{}, detail::create(type_id)); }
 };
 
@@ -15498,19 +15415,19 @@ public:
     Self& title(std::string_view value_) { detail::set_string(this->handle(), 974, value_); return this->self(); }
     Self& title(const char* value_) { return title(std::string_view(value_)); }
     /// WindowDecorationMargin. Defines the `WindowDecorationMargin` property.
-    std::string window_decoration_margin() const { return detail::get_string(this->handle(), 1093); }
+    std::string window_decoration_margin() const { return detail::get_string(this->handle(), 1094); }
     /// WindowDecorations. Defines the `WindowDecorations` property.
-    WindowDecorations window_decorations() const { return static_cast<WindowDecorations>(detail::get_i64(this->handle(), 1095)); }
-    Self& window_decorations(WindowDecorations value_) { detail::check(ferro_set_i64(this->handle(), 1095, static_cast<std::int64_t>(value_))); return this->self(); }
+    WindowDecorations window_decorations() const { return static_cast<WindowDecorations>(detail::get_i64(this->handle(), 1096)); }
+    Self& window_decorations(WindowDecorations value_) { detail::check(ferro_set_i64(this->handle(), 1096, static_cast<std::int64_t>(value_))); return this->self(); }
     /// WindowDecorationsTheme. Defines the `WindowDecorationsTheme` property.
-    Object window_decorations_theme() const { FerroHandle result = 0; detail::check(ferro_get_handle(this->handle(), 1096, &result)); return Object(detail::Adopt{}, result); }
-    Self& window_decorations_theme(const Object& value_) { detail::check(ferro_set_handle(this->handle(), 1096, value_.handle())); return this->self(); }
+    Object window_decorations_theme() const { FerroHandle result = 0; detail::check(ferro_get_handle(this->handle(), 1097, &result)); return Object(detail::Adopt{}, result); }
+    Self& window_decorations_theme(const Object& value_) { detail::check(ferro_set_handle(this->handle(), 1097, value_.handle())); return this->self(); }
     /// WindowStartupLocation. Defines the `WindowStartupLocation` property.
-    WindowStartupLocation window_startup_location() const { return static_cast<WindowStartupLocation>(detail::get_i64(this->handle(), 1099)); }
-    Self& window_startup_location(WindowStartupLocation value_) { detail::check(ferro_set_i64(this->handle(), 1099, static_cast<std::int64_t>(value_))); return this->self(); }
+    WindowStartupLocation window_startup_location() const { return static_cast<WindowStartupLocation>(detail::get_i64(this->handle(), 1100)); }
+    Self& window_startup_location(WindowStartupLocation value_) { detail::check(ferro_set_i64(this->handle(), 1100, static_cast<std::int64_t>(value_))); return this->self(); }
     /// WindowState. Represents the currently effective window state (normal, minimized, maximized).
-    WindowState window_state() const { return static_cast<WindowState>(detail::get_i64(this->handle(), 1100)); }
-    Self& window_state(WindowState value_) { detail::check(ferro_set_i64(this->handle(), 1100, static_cast<std::int64_t>(value_))); return this->self(); }
+    WindowState window_state() const { return static_cast<WindowState>(detail::get_i64(this->handle(), 1101)); }
+    Self& window_state(WindowState value_) { detail::check(ferro_set_i64(this->handle(), 1101, static_cast<std::int64_t>(value_))); return this->self(); }
     /// WindowClosed: the handler takes the object, and may return `true` for handled. Routed event
     /// that can be used for global tracking of window destruction.
     template <class Handler>
@@ -15528,7 +15445,7 @@ public:
 class Window final : public WindowApi<Window> {
 public:
     using WindowApi<Window>::WindowApi;
-    static constexpr std::int64_t type_id = 522;
+    static constexpr std::int64_t type_id = 518;
     static Window create() { return Window(detail::Adopt{}, detail::create(type_id)); }
 };
 
@@ -15542,7 +15459,7 @@ public:
 class WindowAutomationPeer final : public WindowAutomationPeerApi<WindowAutomationPeer> {
 public:
     using WindowAutomationPeerApi<WindowAutomationPeer>::WindowAutomationPeerApi;
-    static constexpr std::int64_t type_id = 523;
+    static constexpr std::int64_t type_id = 519;
 };
 
 /// Manages client-side window decorations (app-drawn window frame). This is a logical element that
@@ -15584,15 +15501,15 @@ public:
     double title_bar_height() const { return detail::get_f64(this->handle(), 976); }
     /// WindowDrawnDecorations.TitleBarDecorations (attached). Defines the `TitleBarDecorations`
     /// attached property.
-    static std::string get_title_bar_decorations(const Object& target) { return detail::get_string(target.handle(), 1097); }
-    static void set_title_bar_decorations(const Object& target, std::string_view value_) { detail::set_string(target.handle(), 1097, value_); }
+    static std::string get_title_bar_decorations(const Object& target) { return detail::get_string(target.handle(), 1098); }
+    static void set_title_bar_decorations(const Object& target, std::string_view value_) { detail::set_string(target.handle(), 1098, value_); }
     static void set_title_bar_decorations(const Object& target, const char* value_) { set_title_bar_decorations(target, std::string_view(value_)); }
 };
 
 class WindowDrawnDecorations final : public WindowDrawnDecorationsApi<WindowDrawnDecorations> {
 public:
     using WindowDrawnDecorationsApi<WindowDrawnDecorations>::WindowDrawnDecorationsApi;
-    static constexpr std::int64_t type_id = 526;
+    static constexpr std::int64_t type_id = 522;
     static WindowDrawnDecorations create() { return WindowDrawnDecorations(detail::Adopt{}, detail::create(type_id)); }
 };
 
@@ -15607,7 +15524,7 @@ public:
 class WindowDrawnDecorationsContent final : public WindowDrawnDecorationsContentApi<WindowDrawnDecorationsContent> {
 public:
     using WindowDrawnDecorationsContentApi<WindowDrawnDecorationsContent>::WindowDrawnDecorationsContentApi;
-    static constexpr std::int64_t type_id = 527;
+    static constexpr std::int64_t type_id = 523;
     static WindowDrawnDecorationsContent create() { return WindowDrawnDecorationsContent(detail::Adopt{}, detail::create(type_id)); }
 };
 
@@ -15627,7 +15544,7 @@ public:
 class WindowNotificationManager final : public WindowNotificationManagerApi<WindowNotificationManager> {
 public:
     using WindowNotificationManagerApi<WindowNotificationManager>::WindowNotificationManagerApi;
-    static constexpr std::int64_t type_id = 528;
+    static constexpr std::int64_t type_id = 524;
     static WindowNotificationManager create() { return WindowNotificationManager(detail::Adopt{}, detail::create(type_id)); }
 };
 
@@ -15644,14 +15561,14 @@ public:
     Self& color(const char* value_) { return color(std::string_view(value_)); }
     /// XamlAmbientLight.IsTarget (attached). `IsTarget` (attached): the ambient lights light the
     /// element or brush it is set on.
-    static bool get_is_target(const Object& target) { return detail::get_bool(target.handle(), 1108); }
-    static void set_is_target(const Object& target, bool value_) { detail::check(ferro_set_bool(target.handle(), 1108, value_)); }
+    static bool get_is_target(const Object& target) { return detail::get_bool(target.handle(), 1109); }
+    static void set_is_target(const Object& target, bool value_) { detail::check(ferro_set_bool(target.handle(), 1109, value_)); }
 };
 
 class XamlAmbientLight final : public XamlAmbientLightApi<XamlAmbientLight> {
 public:
     using XamlAmbientLightApi<XamlAmbientLight>::XamlAmbientLightApi;
-    static constexpr std::int64_t type_id = 530;
+    static constexpr std::int64_t type_id = 526;
     static XamlAmbientLight create() { return XamlAmbientLight(detail::Adopt{}, detail::create(type_id)); }
 };
 
