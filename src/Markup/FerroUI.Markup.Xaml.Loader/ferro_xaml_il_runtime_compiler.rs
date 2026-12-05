@@ -279,6 +279,12 @@ impl FerroXamlIlRuntimeCompiler {
 
         let (mut mappings, emit_mappings) = FerroXamlIlLanguage::configure(&type_system)?;
         framework::adapt_type_mappings(&mut mappings);
+        // The crate to add for an unknown built-in type, only for the tools that ask for it: the
+        // table is not linked otherwise (#1285).
+        #[cfg(feature = "built-in-type-hints")]
+        {
+            mappings.unresolved_type_hint = Some(Rc::new(crate::built_in_types::unresolved_type_hint));
+        }
 
         let assembly: Option<Rc<dyn IXamlAssembly>> = match configuration.local_assembly {
             Some(local) => type_system.assemblies().into_iter().find(|a| a.name() == local.name),
