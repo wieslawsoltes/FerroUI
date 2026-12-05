@@ -1220,6 +1220,51 @@ impl SceneBuilder {
         )
     }
 
+    /// Draws styled upright/unit-basis glyphs using the compact 12-byte wire format
+    /// (`PROGPU_NATIVE_SCENE_GLYPH_STYLED | PROGPU_NATIVE_SCENE_GLYPH_COMPACT`).
+    pub fn draw_compact_glyph_run(
+        &mut self,
+        glyph_resource_index: u32,
+        glyphs: &[progpu_native_compact_glyph],
+        atlas_to_logical_scale: f32,
+        bounds: progpu_native_image_rect,
+        state_index: u32,
+        text_style_index: u32,
+    ) -> Result<(), SceneBuildError> {
+        if glyphs.is_empty()
+            || !(atlas_to_logical_scale.is_finite() && atlas_to_logical_scale > 0.0)
+            || !finite_rect(bounds)
+            || glyph_resource_index as usize >= self.resources.len()
+            || text_style_index == NO_INDEX
+            || self.text_style_resource_index == NO_INDEX
+            || text_style_index as usize >= self.text_styles.len()
+        {
+            return Err(Self::err("draw_compact_glyph_run", 1));
+        }
+        let draw = progpu_native_scene_glyph_draw {
+            struct_size: size_of::<progpu_native_scene_glyph_draw>() as u32,
+            style_resource_index: self.text_style_resource_index,
+            style_index: text_style_index,
+            glyph_count: glyphs.len() as u32,
+            reserved0: atlas_to_logical_scale.to_bits(),
+            reserved1: 0,
+        };
+        let (off, sz) = self.arena_append_two(as_bytes(&draw), slice_as_bytes(glyphs));
+        let flags = PROGPU_NATIVE_SCENE_RECORD_REQUIRED as u32
+            | PROGPU_NATIVE_SCENE_GLYPH_STYLED as u32
+            | PROGPU_NATIVE_SCENE_GLYPH_COMPACT as u32;
+        self.push_command(
+            "draw_compact_glyph_run",
+            PROGPU_NATIVE_SCENE_COMMAND_DRAW_GLYPH_RUN as u32,
+            flags,
+            state_index,
+            glyph_resource_index,
+            off,
+            sz,
+            bounds,
+        )
+    }
+
     /// Draws filtered LCD subpixel glyph tiles from a glyph outline resource.
     pub(crate) fn draw_rgb_glyph_run(
         &mut self,
