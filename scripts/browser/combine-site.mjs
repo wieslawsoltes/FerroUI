@@ -68,6 +68,13 @@ function filesOf(site) {
 for (const [site, what] of [[plain, "without threads"], [threaded, "with threads"]]) {
     if (!fs.existsSync(path.join(site, "index.html"))) { fail(`no site ${what} at ${site}`); }
 }
+// A site packaged with brotli (scripts/browser/brotli-site.mjs) has no `.wasm` to compose: the two
+// sites are composed first and the composed site is packaged (scripts/build-browser.sh --both --brotli).
+for (const site of [plain, threaded]) {
+    if (fs.readFileSync(path.join(site, "index.html"), "utf8").includes("name=\"ferroui-wasm-encoding\"")) {
+        fail(`${site} is packaged with brotli: compose the sites without it, then package the composed site (scripts/build-browser.sh --both --brotli)`);
+    }
+}
 if (fs.existsSync(path.join(plain, CHECK))) { fail(`${plain} is a site built with threads (it has ${CHECK})`); }
 if (!fs.existsSync(path.join(threaded, CHECK))) { fail(`${threaded} is not a site built with threads (it has no ${CHECK})`); }
 if (fs.existsSync(path.join(plain, THREADS_DIRECTORY))) { fail(`${plain} has a directory ${THREADS_DIRECTORY}/ of its own`); }

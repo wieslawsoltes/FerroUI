@@ -72,12 +72,22 @@ pub struct Image {
     subscribed_to_drawing_image_source: Cell<bool>,
     source_invalidated_subscription: RefCell<Option<Subscription>>,
     source_load: RefCell<Option<ImageLoadWatch>>,
-    scale_variant: RefCell<Option<ImageScaleVariant>>,
-    scale_changed: RefCell<Option<Subscription>>,
-    palette_changed: RefCell<Option<Subscription>>,
+    // Not upstream (docs/porting/desktop-performance.md, section 9.107): what an image whose
+    // source has variants keeps, made with the first variant. A bitmap has none, and the three
+    // fields were 96 bytes of every image.
+    variants: std::cell::OnceCell<Box<ImageVariants>>,
     /// The alpha mask of [`get_alpha_mask`](Image::get_alpha_mask), created
     /// on the first request.
     alpha_mask: std::cell::OnceCell<Box<AlphaMask>>,
+}
+
+/// What an image whose source has variants keeps (`Image::variants`): the variant shown and the
+/// subscriptions to the scaling and the platform colors it was chosen for.
+#[derive(Default)]
+struct ImageVariants {
+    scale_variant: RefCell<Option<ImageScaleVariant>>,
+    scale_changed: RefCell<Option<Subscription>>,
+    palette_changed: RefCell<Option<Subscription>>,
 }
 
 struct ImageLoadWatch {
@@ -103,12 +113,14 @@ impl FerroObjectImpl for Image {
         if change.property() == Self::source_property().as_property()
             && this.source() == change.get_new_value::<Option<Rc<dyn IImage>>>()
         {
-            this.scale_variant.take();
+            if let Some(variants) = this.variants.get() {
+                variants.scale_variant.take();
+            }
             this.select_variant();
             this.watch_displayed_source();
             this.watch_variant_context();
         } else if change.property() == ThemeVariant::actual_theme_variant_property().as_property()
-            && this.scale_variant.borrow().is_some()
+            && this.has_scale_variant()
         {
             this.refresh_variant();
         }
@@ -187,8 +199,7 @@ impl VisualImpl for Image {
     fn on_detached_from_visual_tree(this: &Self, e: &VisualTreeAttachmentEventArgs) {
         Self::parent_on_detached_from_visual_tree(this, e);
 
-        drop(this.scale_changed.take());
-        drop(this.palette_changed.take());
+        this.drop_variant_context_subscriptions();
         if this.subscribed_to_drawing_image_source.get() {
             this.unsubscribe_from_source();
         }
@@ -294,9 +305,7 @@ impl Image {
             subscribed_to_drawing_image_source: Cell::new(false),
             source_invalidated_subscription: RefCell::new(None),
             source_load: RefCell::new(None),
-            scale_variant: RefCell::new(None),
-            scale_changed: RefCell::new(None),
-            palette_changed: RefCell::new(None),
+            variants: std::cell::OnceCell::new(),
             alpha_mask: std::cell::OnceCell::new(),
         }
     }
@@ -324,10 +333,9 @@ impl Image {
 
     /// Gets the concrete image selected for this control's display scale.
     pub fn displayed_source(&self) -> Option<Rc<dyn IImage>> {
-        self.scale_variant
-            .borrow()
-            .as_ref()
-            .map(|variant| variant.image.clone())
+        self.variants
+            .get()
+            .and_then(|variants| variants.scale_variant.borrow().as_ref().map(|variant| variant.image.clone()))
             .or_else(|| self.source())
     }
 
@@ -406,7 +414,7 @@ impl Image {
         // An image without variants (a bitmap) builds no context: no locator lookup, no walk to
         // the top level.
         let Some(source) = self.source().filter(|source| source.has_variants()) else { return false };
-        let current = self.scale_variant.borrow().as_ref().map(|variant| variant.id);
+        let current = self.variants.get().and_then(|variants| variants.scale_variant.borrow().as_ref().map(|variant| variant.id));
         let platform_colors = FerroLocator::current()
             .get_service::<dyn IPlatformSettings>()
             .map(|settings| settings.get_color_values())
@@ -420,8 +428,19 @@ impl Image {
         if self.source().as_ref() != Some(&source) {
             return false;
         }
-        self.scale_variant.replace(Some(variant));
+        self.variants.get_or_init(Default::default).scale_variant.replace(Some(variant));
         true
+    }
+
+    fn has_scale_variant(&self) -> bool {
+        self.variants.get().is_some_and(|variants| variants.scale_variant.borrow().is_some())
+    }
+
+    fn drop_variant_context_subscriptions(&self) {
+        if let Some(variants) = self.variants.get() {
+            drop(variants.scale_changed.take());
+            drop(variants.palette_changed.take());
+        }
     }
 
     fn refresh_variant(&self) {
@@ -433,9 +452,9 @@ impl Image {
     }
 
     fn watch_variant_context(&self) {
-        drop(self.scale_changed.take());
-        drop(self.palette_changed.take());
-        if self.scale_variant.borrow().is_none() || !self.is_attached_to_visual_tree() {
+        self.drop_variant_context_subscriptions();
+        let Some(variants) = self.variants.get().filter(|_| self.has_scale_variant()) else { return };
+        if !self.is_attached_to_visual_tree() {
             return;
         }
         let Some(root) = TopLevel::get_top_level(Some(self)) else { return };
@@ -445,10 +464,10 @@ impl Image {
                 image.refresh_variant();
             }
         };
-        self.scale_changed.replace(Some(root.scaling_changed(refresh.clone())));
+        variants.scale_changed.replace(Some(root.scaling_changed(refresh.clone())));
         if let Some(settings) = FerroLocator::current().get_service::<dyn IPlatformSettings>() {
             let subscription = settings.color_values_changed(Rc::new(move |_| refresh()));
-            self.palette_changed.replace(Some(Subscription::new(subscription)));
+            variants.palette_changed.replace(Some(Subscription::new(subscription)));
         }
     }
 

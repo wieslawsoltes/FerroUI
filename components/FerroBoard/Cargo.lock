@@ -339,7 +339,7 @@ dependencies = [
 
 [[package]]
 name = "ferroui-android"
-version = "0.6.0-preview.1"
+version = "0.7.0-preview.1"
 dependencies = [
  "ferroui-base",
  "ferroui-controls",
@@ -355,7 +355,7 @@ dependencies = [
 
 [[package]]
 name = "ferroui-base"
-version = "0.6.0-preview.1"
+version = "0.7.0-preview.1"
 dependencies = [
  "bitflags 2.13.2",
  "ferroui-build-scan",
@@ -372,7 +372,7 @@ dependencies = [
 
 [[package]]
 name = "ferroui-build"
-version = "0.6.0-preview.1"
+version = "0.7.0-preview.1"
 dependencies = [
  "ferroui-base",
  "ferroui-build-scan",
@@ -385,7 +385,7 @@ dependencies = [
 
 [[package]]
 name = "ferroui-build-scan"
-version = "0.6.0-preview.1"
+version = "0.7.0-preview.1"
 dependencies = [
  "proc-macro2",
  "quote",
@@ -394,7 +394,7 @@ dependencies = [
 
 [[package]]
 name = "ferroui-controls"
-version = "0.6.0-preview.1"
+version = "0.7.0-preview.1"
 dependencies = [
  "bitflags 2.13.2",
  "ferroui-base",
@@ -407,7 +407,7 @@ dependencies = [
 
 [[package]]
 name = "ferroui-desktop"
-version = "0.6.0-preview.1"
+version = "0.7.0-preview.1"
 dependencies = [
  "ferroui-base",
  "ferroui-controls",
@@ -421,7 +421,7 @@ dependencies = [
 
 [[package]]
 name = "ferroui-dialogs"
-version = "0.6.0-preview.1"
+version = "0.7.0-preview.1"
 dependencies = [
  "ferroui-base",
  "ferroui-build",
@@ -433,7 +433,7 @@ dependencies = [
 
 [[package]]
 name = "ferroui-freedesktop"
-version = "0.6.0-preview.1"
+version = "0.7.0-preview.1"
 dependencies = [
  "bitflags 2.13.2",
  "ferroui-base",
@@ -447,7 +447,7 @@ dependencies = [
 
 [[package]]
 name = "ferroui-harfbuzz"
-version = "0.6.0-preview.1"
+version = "0.7.0-preview.1"
 dependencies = [
  "ferroui-base",
  "ferroui-controls",
@@ -456,7 +456,7 @@ dependencies = [
 
 [[package]]
 name = "ferroui-headless"
-version = "0.6.0-preview.1"
+version = "0.7.0-preview.1"
 dependencies = [
  "ferroui-base",
  "ferroui-controls",
@@ -466,18 +466,18 @@ dependencies = [
 
 [[package]]
 name = "ferroui-ident-macros"
-version = "0.6.0-preview.1"
+version = "0.7.0-preview.1"
 
 [[package]]
 name = "ferroui-markup"
-version = "0.6.0-preview.1"
+version = "0.7.0-preview.1"
 dependencies = [
  "ferroui-base",
 ]
 
 [[package]]
 name = "ferroui-markup-xaml"
-version = "0.6.0-preview.1"
+version = "0.7.0-preview.1"
 dependencies = [
  "ferroui-base",
  "ferroui-build-scan",
@@ -488,7 +488,7 @@ dependencies = [
 
 [[package]]
 name = "ferroui-markup-xaml-loader"
-version = "0.6.0-preview.1"
+version = "0.7.0-preview.1"
 dependencies = [
  "ferroui-base",
  "ferroui-build-scan",
@@ -502,7 +502,7 @@ dependencies = [
 
 [[package]]
 name = "ferroui-media"
-version = "0.6.0-preview.1"
+version = "0.7.0-preview.1"
 dependencies = [
  "ferroui-base",
  "ferroui-build-scan",
@@ -510,14 +510,14 @@ dependencies = [
 
 [[package]]
 name = "ferroui-media-camera"
-version = "0.6.0-preview.1"
+version = "0.7.0-preview.1"
 dependencies = [
  "ferroui-media",
 ]
 
 [[package]]
 name = "ferroui-media-camera-controls"
-version = "0.6.0-preview.1"
+version = "0.7.0-preview.1"
 dependencies = [
  "ferroui-base",
  "ferroui-build-scan",
@@ -529,7 +529,7 @@ dependencies = [
 
 [[package]]
 name = "ferroui-media-controls"
-version = "0.6.0-preview.1"
+version = "0.7.0-preview.1"
 dependencies = [
  "ferroui-base",
  "ferroui-build-scan",
@@ -539,14 +539,14 @@ dependencies = [
 
 [[package]]
 name = "ferroui-media-video"
-version = "0.6.0-preview.1"
+version = "0.7.0-preview.1"
 dependencies = [
  "ferroui-media",
 ]
 
 [[package]]
 name = "ferroui-media-video-controls"
-version = "0.6.0-preview.1"
+version = "0.7.0-preview.1"
 dependencies = [
  "ferroui-base",
  "ferroui-build-scan",
@@ -557,21 +557,21 @@ dependencies = [
 
 [[package]]
 name = "ferroui-metal"
-version = "0.6.0-preview.1"
+version = "0.7.0-preview.1"
 dependencies = [
  "ferroui-base",
 ]
 
 [[package]]
 name = "ferroui-microcom"
-version = "0.6.0-preview.1"
+version = "0.7.0-preview.1"
 dependencies = [
  "uuid",
 ]
 
 [[package]]
 name = "ferroui-native"
-version = "0.6.0-preview.1"
+version = "0.7.0-preview.1"
 dependencies = [
  "block2",
  "cc",
@@ -588,7 +588,7 @@ dependencies = [
 
 [[package]]
 name = "ferroui-opengl"
-version = "0.6.0-preview.1"
+version = "0.7.0-preview.1"
 dependencies = [
  "ferroui-base",
  "ferroui-build-scan",
@@ -598,14 +598,14 @@ dependencies = [
 
 [[package]]
 name = "ferroui-reactive"
-version = "0.6.0-preview.1"
+version = "0.7.0-preview.1"
 dependencies = [
  "ferroui-system",
 ]
 
 [[package]]
 name = "ferroui-reactiveui"
-version = "0.6.0-preview.1"
+version = "0.7.0-preview.1"
 dependencies = [
  "ferroui-ident-macros",
  "ferroui-reactive",
@@ -616,7 +616,7 @@ dependencies = [
 
 [[package]]
 name = "ferroui-remote-protocol"
-version = "0.6.0-preview.1"
+version = "0.7.0-preview.1"
 dependencies = [
  "ferroui-system",
  "uuid",
@@ -624,7 +624,7 @@ dependencies = [
 
 [[package]]
 name = "ferroui-skia"
-version = "0.6.0-preview.1"
+version = "0.7.0-preview.1"
 dependencies = [
  "cc",
  "ferroui-base",
@@ -639,7 +639,7 @@ dependencies = [
 
 [[package]]
 name = "ferroui-splat"
-version = "0.6.0-preview.1"
+version = "0.7.0-preview.1"
 dependencies = [
  "ferroui-system",
  "uuid",
@@ -647,7 +647,7 @@ dependencies = [
 
 [[package]]
 name = "ferroui-system"
-version = "0.6.0-preview.1"
+version = "0.7.0-preview.1"
 dependencies = [
  "icu_locale_core",
  "smallvec",
@@ -656,7 +656,7 @@ dependencies = [
 
 [[package]]
 name = "ferroui-themes-winui"
-version = "0.6.0-preview.1"
+version = "0.7.0-preview.1"
 dependencies = [
  "ferroui-base",
  "ferroui-build",
@@ -669,7 +669,7 @@ dependencies = [
 
 [[package]]
 name = "ferroui-vulkan"
-version = "0.6.0-preview.1"
+version = "0.7.0-preview.1"
 dependencies = [
  "ash",
  "ferroui-base",
@@ -677,7 +677,7 @@ dependencies = [
 
 [[package]]
 name = "ferroui-win32"
-version = "0.6.0-preview.1"
+version = "0.7.0-preview.1"
 dependencies = [
  "bitflags 2.13.2",
  "ferroui-base",
@@ -693,7 +693,7 @@ dependencies = [
 
 [[package]]
 name = "ferroui-x11"
-version = "0.6.0-preview.1"
+version = "0.7.0-preview.1"
 dependencies = [
  "bitflags 2.13.2",
  "ferroui-base",
@@ -1142,7 +1142,7 @@ dependencies = [
 
 [[package]]
 name = "microcom-codegen"
-version = "0.6.0-preview.1"
+version = "0.7.0-preview.1"
 
 [[package]]
 name = "minimal-lexical"
@@ -2137,7 +2137,7 @@ dependencies = [
 
 [[package]]
 name = "xamlx"
-version = "0.6.0-preview.1"
+version = "0.7.0-preview.1"
 dependencies = [
  "roxmltree",
 ]

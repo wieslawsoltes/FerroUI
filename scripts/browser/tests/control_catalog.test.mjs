@@ -13,7 +13,8 @@
 //   when the page is made larger (the area the larger size adds is drawn) and smaller, and nothing is
 //   logged as an error (console errors, uncaught exceptions, failed loads);
 // - the module, the list of the asset files and the start-up asset files are downloaded once each,
-//   through the preloads of the host page, and the page preloads no other asset file;
+//   through the preloads of the host page, and the page preloads no other asset file (a site packaged
+//   with brotli: the .wasm.br file, which the loader decodes);
 // - input, driven with real pointer and key events: the navigation drawer opens from its toggle
 //   button, three pages are reached through the drawer and show their content, the home page and the
 //   page of a section show the cards of their pages and a card opens its page, the wheel reaches the
@@ -96,6 +97,9 @@ if (!fs.existsSync(path.join(site, "index.html"))) {
 
 // A site built with threads has the script that isolates its page.
 const threaded = fs.existsSync(path.join(site, "ferroui-threads.js"));
+// A site packaged with brotli (scripts/build-browser.sh --brotli) carries the module as a .wasm.br file.
+const brotli = fs.readFileSync(path.join(site, "index.html"), "utf8").includes("name=\"ferroui-wasm-encoding\"");
+const MODULE_FILE = `control_catalog_browser.wasm${brotli ? ".br" : ""}`;
 // The parameter that keeps a module built with threads on the thread of the page.
 const ONE_THREAD = "RenderThread=false";
 const measured = (text) => console.log(`      measured: ${text}`);
@@ -306,7 +310,7 @@ check("the module, the list of the asset files and the start-up files are downlo
     // not used, and the file is downloaded a second time.
     const requests = JSON.parse(await page.evaluate(`JSON.stringify(performance.getEntriesByType("resource")
         .map((e) => ({ file: decodeURIComponent(new URL(e.name).pathname.slice(1)), initiator: e.initiatorType })))`));
-    for (const file of ["control_catalog_browser.wasm", MANIFEST, ...manifest.startup.map(fileOf)]) {
+    for (const file of [MODULE_FILE, MANIFEST, ...manifest.startup.map(fileOf)]) {
         const found = requests.filter((r) => r.file === file);
         assert(found.length === 1 && found[0].initiator === "link",
             `${file} was requested ${found.length} times (${found.map((r) => r.initiator).join(", ")}), expected once by its preload`);
