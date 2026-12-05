@@ -333,19 +333,19 @@ impl TopLevelImpl {
         };
         view.surface_changed(properties, format, width, height);
 
-        let new_size = view.size().to_size(view.scaling());
         let new_scaling = view.scaling();
+        let new_size = view.size().to_size(new_scaling);
 
-        if new_size != self.old_size.get() {
-            self.old_size.set(new_size);
-            self.on_resized(new_size);
-        }
         if new_scaling != self.old_scaling.get() {
             self.old_scaling.set(new_scaling);
             let scaling_changed = self.scaling_changed.borrow().clone();
             if let Some(scaling_changed) = scaling_changed {
                 scaling_changed(new_scaling);
             }
+        }
+        if new_size != self.old_size.get() {
+            self.old_size.set(new_size);
+            self.on_resized(new_size);
         }
     }
 
