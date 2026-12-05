@@ -388,7 +388,10 @@ impl Gpu {
 }
 
 ferroui_base::ferro_thread_local! {
-    static DEFAULT: RefCell<Option<Option<Rc<Gpu>>>> = const { RefCell::new(None) };
+    // ManuallyDrop: wgpu-core's internal LockTrace uses its own thread_local; dropping wgpu
+    // buffers/textures during TLS teardown can run after wgpu-core's TLS is destroyed and abort.
+    static DEFAULT: std::mem::ManuallyDrop<RefCell<Option<Option<Rc<Gpu>>>>> =
+        const { std::mem::ManuallyDrop::new(RefCell::new(None)) };
 }
 
 pub(crate) fn default_gpu() -> Option<Rc<Gpu>> {

@@ -355,6 +355,7 @@ mod metal {
                                             height,
                                             wgpu::TextureFormat::Bgra8Unorm,
                                             wgpu::TextureUsages::RENDER_ATTACHMENT
+                                                | wgpu::TextureUsages::COPY_SRC
                                                 | wgpu::TextureUsages::COPY_DST,
                                         )
                                     };
@@ -389,6 +390,10 @@ mod metal {
                                                 ));
                                             }
                                         }
+                                    } else {
+                                        notes::failure(
+                                            "the texture of a drawable could not be blitted to",
+                                        );
                                     }
                                 }
                                 on_present_done = Some(copy_done);
@@ -413,6 +418,10 @@ mod metal {
                                     if let Some(drawable_texture) = wrapped {
                                         on_present_done =
                                             Some(render_and_copy(drawable_texture, None, width, height));
+                                    } else {
+                                        notes::failure(
+                                            "the texture of a drawable could not be blitted to",
+                                        );
                                     }
                                 } else {
                                     let wrapped = unsafe {
@@ -422,6 +431,7 @@ mod metal {
                                             height,
                                             wgpu::TextureFormat::Bgra8Unorm,
                                             wgpu::TextureUsages::RENDER_ATTACHMENT
+                                                | wgpu::TextureUsages::COPY_SRC
                                                 | wgpu::TextureUsages::COPY_DST,
                                         )
                                     };
@@ -448,6 +458,10 @@ mod metal {
                                                 ));
                                             }
                                         }
+                                    } else {
+                                        notes::failure(
+                                            "the texture of a drawable could not be blitted to",
+                                        );
                                     }
                                 }
                                 None
@@ -460,7 +474,9 @@ mod metal {
                                 width,
                                 height,
                                 wgpu::TextureFormat::Bgra8Unorm,
-                                wgpu::TextureUsages::RENDER_ATTACHMENT,
+                                wgpu::TextureUsages::RENDER_ATTACHMENT
+                                    | wgpu::TextureUsages::COPY_SRC
+                                    | wgpu::TextureUsages::COPY_DST,
                             )
                         };
                         if let Some((texture, view)) = wrapped {

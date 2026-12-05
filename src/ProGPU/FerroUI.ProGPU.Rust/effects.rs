@@ -108,9 +108,11 @@ impl LayerEffects {
             origin_y: 0.0,
         };
         if self.fx.borrow_mut().material_noise(&target, &params).is_ok() {
+            tex.changed();
             *self.noise.borrow_mut() = Some(tex.clone());
             Some(tex)
         } else {
+            notes::failure("material noise tile failed");
             None
         }
     }
@@ -135,7 +137,16 @@ impl LayerEffects {
             premultiplied_input: alpha_mode == ColorMatrixAlphaMode::Straight,
             rows: matrix.rows,
         };
-        self.fx.borrow_mut().color_matrix(&target, &params).is_ok()
+        match self.fx.borrow_mut().color_matrix(&target, &params) {
+            Ok(()) => {
+                output.changed();
+                true
+            }
+            Err(error) => {
+                notes::failure(&format!("color matrix effect failed: {error:?}"));
+                false
+            }
+        }
     }
 
     pub(crate) fn convolution(
@@ -165,7 +176,16 @@ impl LayerEffects {
             repeat_edges: convolution.clamp_edges,
             elements,
         };
-        self.fx.borrow_mut().convolution(&target, &params).is_ok()
+        match self.fx.borrow_mut().convolution(&target, &params) {
+            Ok(()) => {
+                output.changed();
+                true
+            }
+            Err(error) => {
+                notes::failure(&format!("convolution effect failed: {error:?}"));
+                false
+            }
+        }
     }
 
     #[allow(clippy::too_many_arguments)]
@@ -226,7 +246,16 @@ impl LayerEffects {
             }
             _ => return false,
         }
-        self.fx.borrow_mut().composite(&target, &params).is_ok()
+        match self.fx.borrow_mut().composite(&target, &params) {
+            Ok(()) => {
+                output.changed();
+                true
+            }
+            Err(error) => {
+                notes::failure(&format!("composite effect failed: {error:?}"));
+                false
+            }
+        }
     }
 
     #[allow(clippy::too_many_arguments)]
@@ -273,7 +302,16 @@ impl LayerEffects {
             light_count: count as u32,
             lights,
         };
-        self.fx.borrow_mut().lighting(&target, &params).is_ok()
+        match self.fx.borrow_mut().lighting(&target, &params) {
+            Ok(()) => {
+                output.changed();
+                true
+            }
+            Err(error) => {
+                notes::failure(&format!("lighting effect failed: {error:?}"));
+                false
+            }
+        }
     }
 
     #[allow(clippy::too_many_arguments)]
@@ -298,7 +336,16 @@ impl LayerEffects {
             scale,
             pixel_to_unit: affine(pixel_to_unit),
         };
-        self.fx.borrow_mut().factor_multiply(&target, &params).is_ok()
+        match self.fx.borrow_mut().factor_multiply(&target, &params) {
+            Ok(()) => {
+                output.changed();
+                true
+            }
+            Err(error) => {
+                notes::failure(&format!("factor multiply effect failed: {error:?}"));
+                false
+            }
+        }
     }
 
     fn program(&self, effect: &ImmutableCustomEffect) -> Option<Rc<Program>> {
@@ -323,11 +370,20 @@ impl LayerEffects {
         let source = description.wgsl_module();
         let (offsets, size) = uniform_block_layout(&effect.shader_uniform_layout());
         let children = description.children.len();
-        let inner = self
+        let inner = match self
             .fx
             .borrow_mut()
             .create_program(&source, size as u32, children as u32)
-            .ok()?;
+        {
+            Ok(p) => p,
+            Err(error) => {
+                notes::note_once(
+                    &format!("shader-{}", effect.name()),
+                    &format!("the shader effect {} is drawn unchanged: {error:?}", effect.name()),
+                );
+                return None;
+            }
+        };
         Some(Program {
             inner,
             offsets,
@@ -437,10 +493,20 @@ impl LayerEffects {
             output_view: output.view(),
         };
         let pass = [origin[0], origin[1], width as f32, height as f32];
-        self.fx
+        match self
+            .fx
             .borrow_mut()
             .run_program(&program.inner, &target, &block, pass, &child_views)
-            .is_ok()
+        {
+            Ok(()) => {
+                output.changed();
+                true
+            }
+            Err(error) => {
+                notes::failure(&format!("shader effect {} failed: {error:?}", effect.name()));
+                false
+            }
+        }
     }
 }
 
@@ -503,4 +569,23 @@ fn light_record(light: &PositionedLight) -> Option<LayerLightParams> {
         [m.m13 as f32, m.m23 as f32, m.m33 as f32],
     ];
     Some(rec)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn uniform_block_follows_wgsl_alignment_rules() {
+        let layout = vec![
+            ("a".to_string(), ShaderUniformType::Float),
+            ("b".to_string(), ShaderUniformType::Float2),
+            ("c".to_string(), ShaderUniformType::Float),
+            ("d".to_string(), ShaderUniformType::Float4),
+            ("e".to_string(), ShaderUniformType::Int),
+        ];
+        let (offsets, size) = uniform_block_layout(&layout);
+        assert_eq!(offsets, vec![0, 8, 16, 32, 48]);
+        assert_eq!(size, 64);
+    }
 }

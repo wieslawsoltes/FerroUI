@@ -151,16 +151,27 @@ fn shape_with_rust(
             NativeBufferFlags, NativeClusterLevel, NativeFallbackBounds, NativeFeature,
             NativeShapeRequest, NativeShaper,
         },
-        unicode::{itemize_scripts_into, ScriptRun, UnicodeScalar},
+        unicode::{
+            canonical_combining_class, itemize_scripts_into, normalization::default_plan, script,
+            ScriptRun, UnicodeScalar,
+        },
     };
 
     let conv = |s: &progpu_native_text_scalar| UnicodeScalar {
         code_point: s.code_point,
         input_index: s.input_index,
         input_length: s.input_length,
-        canonical_combining_class: s.canonical_combining_class,
+        canonical_combining_class: if s.canonical_combining_class != 0 {
+            s.canonical_combining_class
+        } else {
+            canonical_combining_class(s.code_point)
+        },
         reserved: 0,
-        script: Tag(s.script),
+        script: if s.script != 0 {
+            Tag(s.script)
+        } else {
+            script(s.code_point)
+        },
     };
     rs.in_scalars.clear();
     rs.in_scalars.extend(input.iter().map(conv));
@@ -176,13 +187,29 @@ fn shape_with_rust(
         end: f.end,
     }));
 
-    // Detect primary Unicode script tag for the run.
+    // Detect primary Unicode script tag for the run (skipping Common/Inherited/Unknown!),
+    // normalized to lowercase OpenType script tags (`*b"arab"`, `*b"deva"`, `*b"latn"`, ...).
+    let to_ot_script = |t: Tag| -> Tag {
+        let b = t.bytes().map(|c| c.to_ascii_lowercase());
+        match &b {
+            b"zyyy" | b"zinh" | b"zzzz" => Tag::new(*b"DFLT"),
+            _ => Tag::new(b),
+        }
+    };
     let mut script_tag = Tag::new(*b"latn");
     if !rs.in_scalars.is_empty() {
-        let mut runs = [ScriptRun::default(); 8];
+        let mut runs = vec![ScriptRun::default(); rs.in_scalars.len().max(1)];
         if let Ok(n) = itemize_scripts_into(rs.in_scalars, &mut runs) {
-            if n > 0 && runs[0].script.0 != 0 {
-                script_tag = runs[0].script;
+            let is_neutral = |t: Tag| {
+                let b = t.bytes().map(|c| c.to_ascii_lowercase());
+                b == *b"zyyy" || b == *b"zinh" || b == *b"zzzz"
+            };
+            if let Some(run) = runs[..n as usize].iter().find(|r| {
+                r.script.0 != 0 && !is_neutral(r.script)
+            }) {
+                script_tag = to_ot_script(run.script);
+            } else if n > 0 && runs[0].script.0 != 0 {
+                script_tag = to_ot_script(runs[0].script);
             }
         }
     }
@@ -197,6 +224,7 @@ fn shape_with_rust(
         NativeBufferFlags::default()
     };
 
+    let norm_plan = default_plan().ok();
     let finish_shape = |shaper: &NativeShaper,
                         in_scalars: &[UnicodeScalar],
                         native_scratch: &mut progpu::text::native_pipeline::NativeShapeScratch,
@@ -213,9 +241,9 @@ fn shape_with_rust(
                 glyph_id: g.glyph_id,
                 cluster: g.cluster,
                 advance_x: g.advance_x,
-                advance_y: g.advance_y,
+                advance_y: g.advance_y.saturating_neg(),
                 offset_x: g.offset_x,
-                offset_y: g.offset_y,
+                offset_y: g.offset_y.saturating_neg(),
                 flags: g.flags,
                 code_point: g.code_point,
             });
@@ -253,12 +281,12 @@ fn shape_with_rust(
                 },
                 features: rs.native_features,
                 normalized_coordinates: coordinates,
-                alternate_value: 1,
-                zero_mark_advances: true,
+                alternate_value: 0,
+                zero_mark_advances: false,
                 fallback_bounds: NativeFallbackBounds::Outline,
                 cluster_level: NativeClusterLevel::MonotoneGraphemes,
                 flags,
-                normalization: None,
+                normalization: norm_plan,
                 pre_context: &[],
                 post_context: &[],
             };
@@ -293,103 +321,17 @@ fn shape_with_rust(
         },
         features: rs.native_features,
         normalized_coordinates: coordinates,
-        alternate_value: 1,
-        zero_mark_advances: true,
+        alternate_value: 0,
+        zero_mark_advances: false,
         fallback_bounds: NativeFallbackBounds::Outline,
         cluster_level: NativeClusterLevel::MonotoneGraphemes,
         flags,
-        normalization: None,
+        normalization: norm_plan,
         pre_context: rs.pre_scalars,
         post_context: rs.post_scalars,
     };
     let shaper = NativeShaper::new(ctx.sfnt.clone(), request).ok()?;
     finish_shape(&shaper, rs.in_scalars, rs.native_scratch, glyphs)
-}
-
-/// Tables required by ProGPU's OpenType/AAT text shaper and horizontal/vertical metrics.
-/// Omitting giant outline/bitmap payload tables (`sbix`, `CBDT`, `CBLC`, `SVG `, `glyf`, `CFF `,
-/// etc.) reduces e.g. `Apple Color Emoji.ttc` from ~183 MB to ~540 KB and CJK `.ttc` faces from
-/// ~22 MB to ~150 KB before `progpu_native_text_context_create` copies the bytes.
-#[allow(dead_code)]
-const SHAPING_TABLE_TAGS: [[u8; 4]; 37] = [
-    *b"BASE", *b"GDEF", *b"GPOS", *b"GSUB", *b"HVAR", *b"JSTF", *b"LTSH", *b"MATH",
-    *b"MVAR", *b"OS/2", *b"STAT", *b"VDMX", *b"VORG", *b"VVAR", *b"avar", *b"cmap",
-    *b"feat", *b"fvar", *b"gasp", *b"hdmx", *b"head", *b"hhea", *b"hmtx", *b"just",
-    *b"kern", *b"kerx", *b"lcar", *b"maxp", *b"mort", *b"morx", *b"name", *b"opbd",
-    *b"post", *b"prop", *b"trak", *b"vhea", *b"vmtx",
-];
-
-#[allow(dead_code)]
-const COMPACT_SFNT_THRESHOLD: usize = 256 * 1024;
-
-/// Builds a compact single-face SFNT containing only the tables used for text shaping when the
-/// source font file is large (or contains bitmap strikes). Returns `None` if the face is small or
-/// needs outline tables for variable-font phantom points (`fvar` without `HVAR`).
-#[allow(dead_code)]
-fn compact_shaping_sfnt(face: &FontFace) -> Option<Vec<u8>> {
-    let (raw, _) = face.data();
-    if raw.len() <= COMPACT_SFNT_THRESHOLD && !face.has_sbix() && !face.has_cbdt() {
-        return None;
-    }
-    // Variable TrueType fonts without `HVAR` compute variable advances from `glyf`/`gvar` phantom
-    // points; fall back to the full bytes for those faces.
-    if face.table(u32::from_be_bytes(*b"fvar")).is_some() && face.table(u32::from_be_bytes(*b"HVAR")).is_none() {
-        return None;
-    }
-    let mut tables: Vec<(u32, &[u8])> = Vec::with_capacity(SHAPING_TABLE_TAGS.len());
-    for tag_bytes in SHAPING_TABLE_TAGS {
-        let tag = u32::from_be_bytes(tag_bytes);
-        if let Some(data) = face.table(tag) {
-            if !data.is_empty() {
-                tables.push((tag, data));
-            }
-        }
-    }
-    let has_required = [*b"cmap", *b"head", *b"hhea", *b"hmtx", *b"maxp"]
-        .iter()
-        .all(|t| tables.iter().any(|(tag, _)| *tag == u32::from_be_bytes(*t)));
-    if !has_required || tables.len() > u16::MAX as usize {
-        return None;
-    }
-    tables.sort_by_key(|(tag, _)| *tag);
-
-    let align4 = |n: usize| (n + 3) & !3;
-    let dir_size = 12 + tables.len() * 16;
-    let mut total = align4(dir_size);
-    for (_, data) in &tables {
-        total = align4(total.checked_add(data.len())?);
-    }
-    if total >= raw.len() || total > u32::MAX as usize {
-        return None;
-    }
-
-    let mut out = vec![0u8; total];
-    let num_tables = tables.len() as u16;
-    let mut max_pow2 = 1u16;
-    let mut selector = 0u16;
-    while max_pow2 <= num_tables / 2 {
-        max_pow2 *= 2;
-        selector += 1;
-    }
-    let search_range = max_pow2 * 16;
-    let range_shift = num_tables * 16 - search_range;
-
-    out[0..4].copy_from_slice(&0x0001_0000u32.to_be_bytes());
-    out[4..6].copy_from_slice(&num_tables.to_be_bytes());
-    out[6..8].copy_from_slice(&search_range.to_be_bytes());
-    out[8..10].copy_from_slice(&selector.to_be_bytes());
-    out[10..12].copy_from_slice(&range_shift.to_be_bytes());
-
-    let mut offset = align4(dir_size);
-    for (i, &(tag, data)) in tables.iter().enumerate() {
-        let rec = 12 + i * 16;
-        out[rec..rec + 4].copy_from_slice(&tag.to_be_bytes());
-        out[rec + 8..rec + 12].copy_from_slice(&(offset as u32).to_be_bytes());
-        out[rec + 12..rec + 16].copy_from_slice(&(data.len() as u32).to_be_bytes());
-        out[offset..offset + data.len()].copy_from_slice(data);
-        offset = align4(offset + data.len());
-    }
-    Some(out)
 }
 
 fn create_native_context(bytes: &[u8], face_index: u32) -> Option<progpu::font::SfntFace> {

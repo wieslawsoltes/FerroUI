@@ -112,8 +112,12 @@ pub struct ProGpuDevice {
 }
 
 fn device_descriptor(adapter: &wgpu::Adapter) -> wgpu::DeviceDescriptor<'static> {
-    let mut limits = wgpu::Limits::default().using_resolution(adapter.limits());
-    limits.max_buffer_size = limits.max_buffer_size.max(256 * 1024 * 1024);
+    let adapter_limits = adapter.limits();
+    let mut limits = wgpu::Limits::default().using_resolution(adapter_limits.clone());
+    limits.max_buffer_size = limits
+        .max_buffer_size
+        .max(256 * 1024 * 1024)
+        .min(adapter_limits.max_buffer_size);
     wgpu::DeviceDescriptor {
         label: Some("FerroUI ProGPU.Rust device"),
         required_features: wgpu::Features::empty(),
@@ -560,7 +564,6 @@ impl ProGpuEngine {
             device.shared_pipelines(),
         )
         .map_err(|e| ProGpuDeviceError::Engine(format!("{e:?}")))?;
-        let _ = engine.prewarm();
         Ok(Self {
             device: device.clone(),
             engine: RefCell::new(engine),
@@ -597,7 +600,19 @@ impl ProGpuEngine {
                      outlines: &mut Vec<wire::RegisteredGlyphOutline>,
                      segments: &mut Vec<wire::PathSegment>| {
             if !outlines.is_empty() {
-                let _ = engine.register_glyph_outlines(outlines, segments);
+                if engine.register_glyph_outlines(outlines, segments).is_err() {
+                    for o in outlines.iter() {
+                        let start = o.segment_offset as usize;
+                        let end = start.saturating_add(o.segment_count as usize);
+                        if let Some(slice) = segments.get(start..end) {
+                            let single = wire::RegisteredGlyphOutline {
+                                segment_offset: 0,
+                                ..*o
+                            };
+                            let _ = engine.register_glyph_outlines(&[single], slice);
+                        }
+                    }
+                }
                 outlines.clear();
                 segments.clear();
             }
@@ -685,9 +700,7 @@ impl ProGpuEngine {
         eng.adopt_owner_thread();
         self.sync_outlines(&mut eng);
         eng.update_scene(stream).map_err(|e| format!("{e:?}"))?;
-        let mut m: progpu_native_scene_metrics = unsafe { std::mem::zeroed() };
-        m.struct_size = std::mem::size_of::<progpu_native_scene_metrics>() as u32;
-        Ok(m)
+        Ok(convert_scene_metrics(eng.last_scene_metrics(), stream.len() as u64))
     }
 
     /// Binds external same-device texture views for the next render call.
@@ -728,6 +741,11 @@ impl ProGpuEngine {
         self.engine.borrow_mut().set_present_copy(src, dst);
     }
 
+    /// Clears any queued present copy (e.g. if rendering fails before submission).
+    pub fn clear_present_copy(&self) {
+        self.engine.borrow_mut().clear_present_copy();
+    }
+
     /// Zero-copy borrowed scene render (fast path: never copies `stream`).
     pub fn render_scene_borrowed(
         &self,
@@ -754,15 +772,13 @@ impl ProGpuEngine {
         };
         eng.render_scene_borrowed(&frame, stream, view, texture)
             .map_err(|e| format!("{e:?}"))?;
-        let mut m: progpu_native_scene_frame_metrics = unsafe { std::mem::zeroed() };
-        m.struct_size = std::mem::size_of::<progpu_native_scene_frame_metrics>() as u32;
-        Ok(m)
+        Ok(convert_frame_metrics(eng.last_frame_metrics()))
     }
 
     /// Renders the retained scene to `view`.
     pub fn render_scene(
         &self,
-        _scene_id: u64,
+        scene_id: u64,
         _generation: u64,
         view: &wgpu::TextureView,
         texture: Option<&wgpu::Texture>,
@@ -781,11 +797,9 @@ impl ProGpuEngine {
             preserve_target: preserve,
             damage_rect: None,
         };
-        eng.render_scene(&frame, view, texture)
+        eng.render_scene_by_id(scene_id, &frame, view, texture)
             .map_err(|e| format!("{e:?}"))?;
-        let mut m: progpu_native_scene_frame_metrics = unsafe { std::mem::zeroed() };
-        m.struct_size = std::mem::size_of::<progpu_native_scene_frame_metrics>() as u32;
-        Ok(m)
+        Ok(convert_frame_metrics(eng.last_frame_metrics()))
     }
 
     /// One-call stream/group-delta submission and render.
@@ -812,11 +826,17 @@ impl ProGpuEngine {
             preserve_target: preserve,
             damage_rect: None,
         };
-        eng.submit_scene_stream(&frame, stream, view, texture)
-            .map_err(|e| format!("{e:?}"))?;
-        let mut m: progpu_native_scene_frame_metrics = unsafe { std::mem::zeroed() };
-        m.struct_size = std::mem::size_of::<progpu_native_scene_frame_metrics>() as u32;
-        Ok(m)
+        let is_delta = stream.get(16..20).is_some_and(|b| {
+            u32::from_le_bytes([b[0], b[1], b[2], b[3]]) & PROGPU_NATIVE_SCENE_FLAG_GROUP_DELTA as u32 != 0
+        });
+        eng.submit_scene_stream(&frame, stream, view, texture).map_err(|e| {
+            if is_delta {
+                format!("group delta was refused: {e:?}")
+            } else {
+                format!("{e:?}")
+            }
+        })?;
+        Ok(convert_frame_metrics(eng.last_frame_metrics()))
     }
 
     /// Applies an atomic group-delta update.
@@ -829,7 +849,7 @@ impl ProGpuEngine {
         self.sync_outlines(&mut eng);
         let dm = eng
             .apply_group_delta(delta)
-            .map_err(|e| format!("{e:?}"))?;
+            .map_err(|e| format!("group delta was refused: {e:?}"))?;
         Ok(progpu_native_group_delta_metrics {
             struct_size: std::mem::size_of::<progpu_native_group_delta_metrics>() as u32,
             validation_error: 0,
@@ -845,7 +865,7 @@ impl ProGpuEngine {
     /// Renders the retained scene to `view` with an explicit clear color.
     pub fn render_scene_cleared(
         &self,
-        _scene_id: u64,
+        scene_id: u64,
         _generation: u64,
         view: &wgpu::TextureView,
         texture: Option<&wgpu::Texture>,
@@ -865,11 +885,9 @@ impl ProGpuEngine {
             preserve_target: preserve,
             damage_rect: None,
         };
-        eng.render_scene(&frame, view, texture)
+        eng.render_scene_by_id(scene_id, &frame, view, texture)
             .map_err(|e| format!("{e:?}"))?;
-        let mut m: progpu_native_scene_frame_metrics = unsafe { std::mem::zeroed() };
-        m.struct_size = std::mem::size_of::<progpu_native_scene_frame_metrics>() as u32;
-        Ok(m)
+        Ok(convert_frame_metrics(eng.last_frame_metrics()))
     }
 
     /// Diagnostic description if a group delta was refused.
@@ -883,5 +901,51 @@ impl ProGpuEngine {
     /// Releases transient CPU/GPU staging buffers while keeping pipelines & atlases warm.
     pub fn trim_memory(&self) {
         self.engine.borrow_mut().trim_memory();
+    }
+}
+
+fn convert_scene_metrics(
+    m: wire::Metrics,
+    fallback_bytes: u64,
+) -> progpu_native_scene_metrics {
+    progpu_native_scene_metrics {
+        struct_size: std::mem::size_of::<progpu_native_scene_metrics>() as u32,
+        flags: m.flags,
+        command_count: m.command_count,
+        resource_count: m.resource_count,
+        draw_count: m.draw_count,
+        maximum_stack_depth: m.maximum_stack_depth,
+        validation_error: m.validation_error,
+        error_offset: m.error_offset,
+        scene_id: m.scene_id,
+        generation: m.generation,
+        snapshot_bytes: if m.snapshot_bytes > 0 { m.snapshot_bytes } else { fallback_bytes },
+        payload_bytes: m.payload_bytes,
+    }
+}
+
+fn convert_frame_metrics(m: wire::FrameMetrics) -> progpu_native_scene_frame_metrics {
+    progpu_native_scene_frame_metrics {
+        struct_size: std::mem::size_of::<progpu_native_scene_frame_metrics>() as u32,
+        command_count: m.command_count,
+        draw_call_count: m.draw_call_count,
+        family_switch_count: m.family_switch_count,
+        submission_count: m.submission_count,
+        vertex_upload_bytes: m.vertex_upload_bytes,
+        index_upload_bytes: m.index_upload_bytes,
+        texture_upload_bytes: m.texture_upload_bytes,
+        uniform_upload_bytes: m.uniform_upload_bytes,
+        coverage_staging_bytes: m.coverage_staging_bytes,
+        payload_hash: m.payload_hash,
+        brush_upload_bytes: m.brush_upload_bytes,
+        gradient_stop_upload_bytes: m.gradient_stop_upload_bytes,
+        text_style_upload_bytes: m.text_style_upload_bytes,
+        color_glyph_upload_bytes: m.color_glyph_upload_bytes,
+        cpu_preflight_nanoseconds: m.cpu_preflight_nanoseconds,
+        cpu_resource_nanoseconds: m.cpu_resource_nanoseconds,
+        cpu_encode_nanoseconds: m.cpu_encode_nanoseconds,
+        cpu_flush_nanoseconds: m.cpu_flush_nanoseconds,
+        cpu_finalize_nanoseconds: m.cpu_finalize_nanoseconds,
+        cpu_total_nanoseconds: m.cpu_total_nanoseconds,
     }
 }

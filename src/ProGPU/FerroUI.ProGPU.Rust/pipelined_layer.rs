@@ -703,6 +703,7 @@ impl Inner {
                     }
                 }
                 Err(error) => {
+                    engine.clear_present_copy();
                     self.failed.set(true);
                     notes::failure(&format!("a layer was not drawn: {error}"));
                 }

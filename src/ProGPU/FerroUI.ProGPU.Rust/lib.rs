@@ -46,3 +46,22 @@ pub use region::ProGpuRegion;
 pub use scene::{SceneBuildError, SceneBuilder};
 pub use text_shaper::{ProGpuShaperTypeface, ProGpuTextShaper};
 pub use typeface::ProGpuTypeface;
+
+#[cfg(test)]
+mod drawing_tests;
+#[cfg(test)]
+mod effect_tests;
+#[cfg(test)]
+mod geometry_tests;
+#[cfg(test)]
+mod group_tests;
+#[cfg(test)]
+mod platform_tests;
+#[cfg(test)]
+mod shaping_edit_tests;
+#[cfg(test)]
+mod tests;
+#[cfg(test)]
+mod text_draw_tests;
+#[cfg(test)]
+mod text_tests;

@@ -1863,7 +1863,7 @@ def gate(options: argparse.Namespace) -> int:
         return 1 if failures else 0
 
     if options.dry_run:
-        if "progpu" in (base_backend, options.backend):
+        if any(b in ("progpu", "progpu-rust") for b in (base_backend, options.backend)):
             def described(backend: str) -> str:
                 return "skia" if backend == "skia" else f"{backend} (--features {backend}, FERROUI_RENDERER={backend})"
             print(f"backends of the frames, gauntlet and window suites: base {described(base_backend)}, candidate {described(options.backend)}")

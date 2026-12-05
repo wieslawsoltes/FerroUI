@@ -442,6 +442,7 @@ fn print_usage() {
          Options:\n\
          \x20 --renderer <name>   Select render backend ({available}; default: {default_backend})\n\
          \x20 --progpu            Shorthand for --renderer progpu\n\
+         \x20 --progpu-rust       Shorthand for --renderer progpu-rust\n\
          \x20 --vnc               Run on the headless VNC server (port 5901)\n\
          \x20 -h, --help          Show this help message\n\n\
          Environment:\n\
@@ -458,6 +459,8 @@ fn default_renderer_name() -> &'static str {
         "skia"
     } else if cfg!(feature = "vello-only") {
         "vello"
+    } else if cfg!(all(feature = "progpu-rust", not(feature = "progpu"))) {
+        "progpu-rust"
     } else {
         "progpu"
     }
@@ -549,8 +552,10 @@ fn parse_renderer_request(args: &[String], env_renderer: Option<&str>) -> Result
 fn apply_requested_renderer(builder: AppBuilder, requested: Option<&str>) -> Result<AppBuilder, String> {
     match requested {
         None | Some("default") => {
-            if builder.rendering_subsystem_name().as_deref() == Some("ProGPU") {
-                eprintln!("ControlCatalog: the ProGPU backend");
+            if let Some(name) = builder.rendering_subsystem_name() {
+                if name == "ProGPU" || name == "ProGPU.Rust" {
+                    eprintln!("ControlCatalog: the {name} backend");
+                }
             }
             Ok(builder)
         }
