@@ -75,7 +75,7 @@ fn the_defaults_are_those_of_winui() {
 
 #[test]
 fn the_children_of_a_panel_enter_from_the_offset_when_it_loads() {
-    let services = CompositorTestServices::start(TestServices::styled_window());
+    let services = CompositorTestServices::start_with_test_clock(TestServices::styled_window());
     let panel = StackPanel::new();
     let child = block();
     panel.children().add(child.clone());
@@ -86,7 +86,7 @@ fn the_children_of_a_panel_enter_from_the_offset_when_it_loads() {
 
 #[test]
 fn a_child_added_later_enters_and_the_others_stay() {
-    let services = CompositorTestServices::start(TestServices::styled_window());
+    let services = CompositorTestServices::start_with_test_clock(TestServices::styled_window());
     let panel = StackPanel::new();
     let first = block();
     panel.children().add(first.clone());
@@ -105,7 +105,7 @@ fn a_child_added_later_enters_and_the_others_stay() {
 
 #[test]
 fn a_changed_offset_reaches_the_next_entrance() {
-    let services = CompositorTestServices::start(TestServices::styled_window());
+    let services = CompositorTestServices::start_with_test_clock(TestServices::styled_window());
     let panel = StackPanel::new();
     let entrance = EntranceThemeTransition::new();
     ThemeTransitions::set_children_transitions(&panel, collection(entrance.clone().upcast()));
@@ -118,7 +118,7 @@ fn a_changed_offset_reaches_the_next_entrance() {
 
 #[test]
 fn a_moved_element_slides_and_its_first_placement_does_not() {
-    let services = CompositorTestServices::start(TestServices::styled_window());
+    let services = CompositorTestServices::start_with_test_clock(TestServices::styled_window());
     let canvas = Canvas::new();
     let element = block();
     Canvas::set_left(&element, 10.0);
@@ -135,6 +135,7 @@ fn a_moved_element_slides_and_its_first_placement_does_not() {
     assert_eq!(server(&visual).offset().x, 10.0, "the first frame is the old place");
     let started = Instant::now();
     while server(&visual).offset().x != 110.0 && started.elapsed() < Duration::from_secs(3) {
+        services.advance_clock(Duration::from_millis(16));
         services.run_jobs();
     }
     assert_eq!(server(&visual).offset().x, 110.0, "it arrives");
@@ -142,7 +143,7 @@ fn a_moved_element_slides_and_its_first_placement_does_not() {
 
 #[test]
 fn reposition_keeps_the_implicit_transitions_of_the_element() {
-    let services = CompositorTestServices::start(TestServices::styled_window());
+    let services = CompositorTestServices::start_with_test_clock(TestServices::styled_window());
     let canvas = Canvas::new();
     let element = block();
     element.set_opacity_transition(Some(ScalarTransition::with_duration(Duration::from_millis(100))));
@@ -158,7 +159,7 @@ fn reposition_keeps_the_implicit_transitions_of_the_element() {
 
 #[test]
 fn clearing_the_collection_ends_the_motion() {
-    let services = CompositorTestServices::start(TestServices::styled_window());
+    let services = CompositorTestServices::start_with_test_clock(TestServices::styled_window());
     let canvas = Canvas::new();
     let element = block();
     canvas.children().add(element.clone());
@@ -175,7 +176,7 @@ fn clearing_the_collection_ends_the_motion() {
 
 #[test]
 fn add_delete_gives_a_removed_child_its_hide_animation() {
-    let services = CompositorTestServices::start(TestServices::styled_window());
+    let services = CompositorTestServices::start_with_test_clock(TestServices::styled_window());
     let panel = StackPanel::new();
     let child = block();
     panel.children().add(child.clone());
@@ -190,7 +191,7 @@ fn add_delete_gives_a_removed_child_its_hide_animation() {
 
 #[test]
 fn an_item_added_to_an_items_control_enters() {
-    let services = CompositorTestServices::start(TestServices::styled_window());
+    let services = CompositorTestServices::start_with_test_clock(TestServices::styled_window());
     let items = ItemsControl::new();
     items.set_template(Some(FuncControlTemplate::for_type::<ItemsControl>(|_, scope| {
         let presenter = ItemsPresenter::new();
