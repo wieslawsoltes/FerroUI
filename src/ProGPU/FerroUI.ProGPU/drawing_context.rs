@@ -58,6 +58,44 @@ use tile_brush::{address_modes, is_tile_brush, positive_start};
 
 type FastMap<K, V> = HashMap<K, V, BuildHasherDefault<IdHasher>>;
 
+/// Single-slot MRU cache backed by `FastMap` so consecutive same-key lookups avoid hashing.
+struct MruMap<K: Copy + Eq + std::hash::Hash, V: Copy> {
+    last: Option<(K, V)>,
+    map: FastMap<K, V>,
+}
+
+impl<K: Copy + Eq + std::hash::Hash, V: Copy> Default for MruMap<K, V> {
+    fn default() -> Self {
+        Self { last: None, map: FastMap::default() }
+    }
+}
+
+impl<K: Copy + Eq + std::hash::Hash, V: Copy> MruMap<K, V> {
+    #[inline]
+    fn get(&mut self, key: &K) -> Option<V> {
+        if let Some((last_k, last_v)) = self.last {
+            if last_k == *key {
+                return Some(last_v);
+            }
+        }
+        let &v = self.map.get(key)?;
+        self.last = Some((*key, v));
+        Some(v)
+    }
+
+    #[inline]
+    fn insert(&mut self, key: K, value: V) {
+        self.last = Some((key, value));
+        self.map.insert(key, value);
+    }
+
+    #[inline]
+    fn clear(&mut self) {
+        self.last = None;
+        self.map.clear();
+    }
+}
+
 #[inline]
 fn rects_intersect(a: Rect, b: Rect) -> bool {
     a.x < b.x + b.width && b.x < a.x + a.width && a.y < b.y + b.height && b.y < a.y + a.height
@@ -364,9 +402,9 @@ pub struct ProGpuDrawingContext {
     /// draws strictly contained inside the active clip rect and analytic clip chain.
     unclipped_identity_state: Option<u32>,
     /// The text styles of the scene, by colour and mode.
-    text_styles: FastMap<([u32; 4], bool), u32>,
+    text_styles: MruMap<([u32; 4], bool), u32>,
     /// Solid brushes deduplicated per scene by (rgba bits, opacity bits).
-    solid_brushes: FastMap<([u32; 4], u32), u32>,
+    solid_brushes: MruMap<([u32; 4], u32), u32>,
     clips: Vec<ClipEntry>,
     /// Active pairwise-disjoint axis-aligned multi-rectangle clip region (device coordinates),
     /// pushed by `push_clip_region` for dirty-rect clipping without vector masks or multi-walk passes.
@@ -404,6 +442,8 @@ pub struct ProGpuDrawingContext {
     present_blit: Option<crate::gpu::PresentBlit>,
     /// The effects pushed, innermost last.
     effects: Vec<EffectEntry>,
+    /// Active projective (`contains_perspective()`) transform frames, innermost last.
+    perspectives: Vec<PerspectiveFrame>,
     /// The frame recorded as groups (`groups.rs`): for a target whose frames draw everything.
     groups: Option<Box<GroupRecording>>,
     /// Coalesced background analytic primitives sharing one state and shader family, kept ahead
@@ -576,8 +616,8 @@ struct OpenFragment {
     state_masked_unclipped: Option<u32>,
     glyph_state_masked_unclipped: Option<u32>,
     unclipped_identity_state: Option<u32>,
-    text_styles: FastMap<([u32; 4], bool), u32>,
-    solid_brushes: FastMap<([u32; 4], u32), u32>,
+    text_styles: MruMap<([u32; 4], bool), u32>,
+    solid_brushes: MruMap<([u32; 4], u32), u32>,
     /// The mask of the state in the frame's scene.
     mask: u32,
 }
@@ -610,8 +650,8 @@ impl ProGpuDrawingContext {
             state_masked_unclipped: None,
             glyph_state_masked_unclipped: None,
             unclipped_identity_state: None,
-            text_styles: FastMap::default(),
-            solid_brushes: FastMap::default(),
+            text_styles: MruMap::default(),
+            solid_brushes: MruMap::default(),
             clips: Vec::new(),
             clip_region: None,
             analytic: Vec::new(),
@@ -630,6 +670,7 @@ impl ProGpuDrawingContext {
             #[cfg(target_os = "macos")]
             present_blit: None,
             effects: Vec::new(),
+            perspectives: Vec::new(),
             groups: None,
             pending_bg: PendingAnalytic::default(),
             pending_analytic: PendingAnalytic::default(),
@@ -706,6 +747,7 @@ impl ProGpuDrawingContext {
         self.groups.as_ref().is_some_and(|groups| groups.fragment.is_none())
             && self.error.is_none()
             && self.effects.is_empty()
+            && self.perspectives.is_empty()
             && self.layers.is_empty()
             && self.clip_region.is_none()
             // A coverage mask of the state is the chain of the analytic masks, which a scene of
@@ -767,7 +809,7 @@ impl ProGpuDrawingContext {
             && self.deferred_fg_analytic.is_empty()
             && self.pending_glyphs.glyphs.is_empty()
             && self.deferred_fg_glyphs.is_empty();
-        let here = covers && first && self.effects.is_empty() && self.layers.is_empty() && self.current.mask == NO_INDEX;
+        let here = covers && first && self.effects.is_empty() && self.perspectives.is_empty() && self.layers.is_empty() && self.current.mask == NO_INDEX;
         if !here {
             return false;
         }
@@ -1350,7 +1392,7 @@ impl ProGpuDrawingContext {
     fn text_style(&mut self, color: progpu_native_color, aliased: bool) -> Option<u32> {
         let key = ([color.r.to_bits(), color.g.to_bits(), color.b.to_bits(), color.a.to_bits()], aliased);
         if let Some(index) = self.text_styles.get(&key) {
-            return Some(*index);
+            return Some(index);
         }
         let style = progpu_native_scene_text_style {
             color,
@@ -1584,7 +1626,7 @@ impl ProGpuDrawingContext {
             let opacity = brush.opacity() as f32;
             let key = ([color.r.to_bits(), color.g.to_bits(), color.b.to_bits(), color.a.to_bits()], opacity.to_bits());
             if let Some(index) = self.solid_brushes.get(&key) {
-                return Some(*index);
+                return Some(index);
             }
             let result = self.scene_raw().add_solid_brush(color, opacity);
             let index = self.record(result)?;
@@ -1701,10 +1743,6 @@ impl ProGpuDrawingContext {
         native.coordinate_transform0 = [coordinate.m11 as f32, coordinate.m21 as f32, coordinate.m31 as f32, 0.0];
         native.coordinate_transform1 = [coordinate.m12 as f32, coordinate.m22 as f32, coordinate.m32 as f32, 0.0];
         Some((native, stops))
-    }
-
-    fn analytic(&mut self, primitive: progpu_native_analytic_primitive, brush: u32, bounds: Rect) {
-        self.analytic_with_family(primitive, brush, bounds, 2);
     }
 
     fn analytic_with_family(&mut self, mut primitive: progpu_native_analytic_primitive, brush: u32, mut bounds: Rect, family: u8) {
@@ -2284,8 +2322,7 @@ impl ProGpuDrawingContext {
                 (rect.rect.height + 2.0 * spread).max(0.0),
             );
             let color = native_color(shadow.color, 1.0);
-            let result = self.scene_raw().add_solid_brush(color, 1.0);
-            let Some(brush_index) = self.record(result) else { return };
+            let Some(brush_index) = self.solid_color_brush_index(color) else { return };
             let reach = 3.0 * sigma as f64;
             let bounds = transform_bounds(
                 Rect::new(box_rect.x - reach, box_rect.y - reach, box_rect.width + 2.0 * reach, box_rect.height + 2.0 * reach),
@@ -2323,12 +2360,12 @@ impl ProGpuDrawingContext {
                     }
                 }
             }
-            let primitive = if sigma > 0.0 {
-                Self::primitive(PROGPU_NATIVE_PRIMITIVE_SHADOW as u32, box_rect, radius, sigma as f64)
+            let (primitive, family) = if sigma > 0.0 {
+                (Self::primitive(PROGPU_NATIVE_PRIMITIVE_SHADOW as u32, box_rect, radius, sigma as f64), 3u8)
             } else {
-                Self::primitive(PROGPU_NATIVE_PRIMITIVE_ROUNDED_RECTANGLE as u32, box_rect, radius, 0.0)
+                (Self::primitive(PROGPU_NATIVE_PRIMITIVE_ROUNDED_RECTANGLE as u32, box_rect, radius, 0.0), 1u8)
             };
-            self.analytic(primitive, brush_index, bounds);
+            self.analytic_with_family(primitive, brush_index, bounds, family);
             if pushed_difference_layer {
                 let result = self.scene().pop_layer();
                 self.record(result);
@@ -2560,6 +2597,12 @@ impl ProGpuDrawingContext {
             self.has_effects = true;
         }
         let mut target = bounds.map(|bounds| transform_bounds(bounds, &self.current.transform));
+        if let Some(current) = self.current.clip_rect {
+            target = Some(match target {
+                Some(b) => intersect(b, current),
+                None => current,
+            });
+        }
         let mut mask_resource_index = NO_INDEX;
         if let Some(rects) = self.clip_region.clone() {
             let probe = target.unwrap_or_else(|| Rect::new(0.0, 0.0, self.viewport.width as f64, self.viewport.height as f64));
@@ -2601,6 +2644,15 @@ impl ProGpuDrawingContext {
     }
 
     fn pop_scene_layer(&mut self) {
+        if self.layers.is_empty() && !self.perspectives.is_empty() {
+            let saved_logical = self.perspectives.last().map(|p| p.requested_logical);
+            self.leave_perspective();
+            self.pop_scene_layer();
+            if let Some(logical) = saved_logical {
+                self.set_transform_with_perspective(logical);
+            }
+            return;
+        }
         if let Some(entry) = self.layers.pop() {
             match entry {
                 LayerEntry::Layer => {}
@@ -2621,7 +2673,7 @@ impl ProGpuDrawingContext {
 
     fn solid_color_brush_index(&mut self, color: progpu_native_color) -> Option<u32> {
         let key = ([color.r.to_bits(), color.g.to_bits(), color.b.to_bits(), color.a.to_bits()], 1.0f32.to_bits());
-        if let Some(&index) = self.solid_brushes.get(&key) {
+        if let Some(index) = self.solid_brushes.get(&key) {
             return Some(index);
         }
         let result = self.scene_raw().add_solid_brush(color, 1.0);
@@ -2661,6 +2713,9 @@ impl ProGpuDrawingContext {
 
 impl IDrawingContextImpl for ProGpuDrawingContext {
     fn transform(&self) -> Matrix {
+        if let Some(persp) = self.perspectives.last() {
+            return persp.requested_logical;
+        }
         // The transform of the recording is to its device pixels, after the hidden transform.
         if self.post.1.is_identity() {
             return self.current.transform;
@@ -2669,6 +2724,10 @@ impl IDrawingContextImpl for ProGpuDrawingContext {
     }
 
     fn set_transform(&mut self, value: Matrix) {
+        if !self.perspectives.is_empty() || value.contains_perspective() {
+            self.set_transform_with_perspective(value);
+            return;
+        }
         let value = if self.post.0.is_identity() { value } else { value * self.post.0 };
         if self.current.transform != value {
             self.current.transform = value;
@@ -3179,6 +3238,15 @@ impl IDrawingContextImpl for ProGpuDrawingContext {
     }
 
     fn pop_clip(&mut self) {
+        if self.clips.is_empty() && !self.perspectives.is_empty() {
+            let saved_logical = self.perspectives.last().map(|p| p.requested_logical);
+            self.leave_perspective();
+            self.pop_clip();
+            if let Some(logical) = saved_logical {
+                self.set_transform_with_perspective(logical);
+            }
+            return;
+        }
         match self.clips.pop() {
             Some(ClipEntry::State { clip_rect, mask, analytic }) => {
                 self.current.clip_rect = clip_rect;
@@ -3412,6 +3480,9 @@ impl IDrawingContextImpl for ProGpuDrawingContext {
     }
 
     fn dispose(&mut self) {
+        while !self.perspectives.is_empty() {
+            self.leave_perspective();
+        }
         self.flush_analytic();
         // Effects left open are popped: their content is drawn into the recording of the target.
         while !self.effects.is_empty() {
@@ -3606,8 +3677,8 @@ struct SavedRecording {
     state_masked_unclipped: Option<u32>,
     glyph_state_masked_unclipped: Option<u32>,
     unclipped_identity_state: Option<u32>,
-    text_styles: FastMap<([u32; 4], bool), u32>,
-    solid_brushes: FastMap<([u32; 4], u32), u32>,
+    text_styles: MruMap<([u32; 4], bool), u32>,
+    solid_brushes: MruMap<([u32; 4], u32), u32>,
     clips: Vec<ClipEntry>,
     clip_region: Option<Vec<Rect>>,
     analytic: Vec<progpu_native_scene_layer_mask>,
@@ -3635,6 +3706,537 @@ enum EffectEntry {
     Layer,
     /// Content recorded apart, drawn through a pass of the layer effects when popped.
     Frame(Box<EffectFrame>),
+}
+
+/// Maximum side length in pixels of an offscreen texture used for a projective
+/// (`Matrix::contains_perspective()`) transform frame.
+const MAX_PERSPECTIVE_TEXTURE_DIM: f64 = 4096.0;
+
+/// Minimum homogeneous `w` coordinate treated as in front of the camera plane.
+const PERSPECTIVE_W_EPS: f64 = 1e-4;
+
+/// Active projective (`Matrix::contains_perspective()`) transform scope: records subtree content
+/// in affine local space inside a native `PROGPU_NATIVE_SCENE_LAYER_PERSPECTIVE` layer so
+/// `ProGPU.Native` composites it directly on the GPU using its 3x3 homography and `projectiveQ`
+/// interpolation without extra offscreen submits or external-image round-trips.
+struct PerspectiveFrame {
+    /// Converts a caller's logical transform into parent device pixel coordinates.
+    logical_to_parent_dev: Matrix,
+    /// Inverse of the base projective device transform (`parent_device -> local`).
+    base_inv: Option<Matrix>,
+    /// Exact logical transform requested by the caller (returned by `transform()`).
+    requested_logical: Matrix,
+    /// Affine mapping from local coordinates into the zero-origin perspective layer pixels:
+    /// `T(-local_origin) * S(sx, sy)`.
+    local_to_tex: Matrix,
+    /// Number of `push_layer` commands emitted when entering this perspective scope.
+    pushed_layers: usize,
+    /// Saved parent state restored when leaving the perspective scope.
+    saved_current: Current,
+    saved_clips: Vec<ClipEntry>,
+    saved_clip_region: Option<Vec<Rect>>,
+    saved_analytic: Vec<progpu_native_scene_layer_mask>,
+    saved_layers: Vec<LayerEntry>,
+    saved_effects: Vec<EffectEntry>,
+    saved_post: (Matrix, Matrix),
+    saved_viewport: PixelSize,
+}
+
+/// Normalizes a 3x3 matrix to exact affine form (`m13 == 0, m23 == 0, m33 == 1`) when it has no
+/// perspective tilt (`|m13|, |m23| <= 1e-9`) and a finite non-zero homogeneous scale `m33`.
+fn normalize_affine_matrix(m: Matrix) -> Option<Matrix> {
+    if m.m13 == 0.0 && m.m23 == 0.0 && m.m33 == 1.0 {
+        return Some(m);
+    }
+    if m.m13.abs() <= 1e-9 && m.m23.abs() <= 1e-9 && m.m33.is_finite() && m.m33.abs() > 1e-12 {
+        let inv = 1.0 / m.m33;
+        return Some(Matrix::new_3x3(
+            m.m11 * inv,
+            m.m12 * inv,
+            0.0,
+            m.m21 * inv,
+            m.m22 * inv,
+            0.0,
+            m.m31 * inv,
+            m.m32 * inv,
+            1.0,
+        ));
+    }
+    None
+}
+
+/// Clips a 2D convex polygon against the half-plane `a * x + b * y + c >= eps`.
+fn clip_polygon_half_plane(poly: &[(f64, f64)], a: f64, b: f64, c: f64, eps: f64) -> Vec<(f64, f64)> {
+    if poly.is_empty() {
+        return Vec::new();
+    }
+    let mut out = Vec::with_capacity(poly.len() + 1);
+    let eval = |p: (f64, f64)| a * p.0 + b * p.1 + c - eps;
+    let mut prev = *poly.last().unwrap();
+    let mut prev_d = eval(prev);
+    for &curr in poly {
+        let curr_d = eval(curr);
+        let prev_in = prev_d >= 0.0;
+        let curr_in = curr_d >= 0.0;
+        if prev_in != curr_in {
+            let denom = prev_d - curr_d;
+            if denom.abs() > 1e-15 {
+                let t = (prev_d / denom).clamp(0.0, 1.0);
+                out.push((prev.0 + (curr.0 - prev.0) * t, prev.1 + (curr.1 - prev.1) * t));
+            }
+        }
+        if curr_in {
+            out.push(curr);
+        }
+        prev = curr;
+        prev_d = curr_d;
+    }
+    out
+}
+
+/// Projects `rect` through `m` after clipping against `w(x, y) >= PERSPECTIVE_W_EPS`, returning
+/// the resulting finite AABB, or `None` if completely behind the camera plane.
+fn project_rect_clipped(rect: Rect, m: &Matrix) -> Option<Rect> {
+    if !has_area(rect) {
+        return None;
+    }
+    let quad = [
+        (rect.x, rect.y),
+        (rect.x + rect.width, rect.y),
+        (rect.x + rect.width, rect.y + rect.height),
+        (rect.x, rect.y + rect.height),
+    ];
+    let clipped = clip_polygon_half_plane(&quad, m.m13, m.m23, m.m33, PERSPECTIVE_W_EPS);
+    if clipped.len() < 3 {
+        return None;
+    }
+    let (mut left, mut top, mut right, mut bottom) = (f64::MAX, f64::MAX, f64::MIN, f64::MIN);
+    for (x, y) in clipped {
+        let w = x * m.m13 + y * m.m23 + m.m33;
+        if !w.is_finite() || w <= 0.0 {
+            continue;
+        }
+        let px = (x * m.m11 + y * m.m21 + m.m31) / w;
+        let py = (x * m.m12 + y * m.m22 + m.m32) / w;
+        if !px.is_finite() || !py.is_finite() {
+            return None;
+        }
+        left = left.min(px);
+        top = top.min(py);
+        right = right.max(px);
+        bottom = bottom.max(py);
+    }
+    if right <= left || bottom <= top {
+        return None;
+    }
+    Some(Rect::new(left, top, right - left, bottom - top))
+}
+
+/// Computes the exact local pixel-density Jacobian `(sx, sy)` of projective transform `m` at `p`.
+fn projective_jacobian_scale(m: &Matrix, p: Point) -> Option<(f64, f64)> {
+    let w = p.x * m.m13 + p.y * m.m23 + m.m33;
+    if !w.is_finite() || w <= PERSPECTIVE_W_EPS {
+        return None;
+    }
+    let inv_w = 1.0 / w;
+    let x = (p.x * m.m11 + p.y * m.m21 + m.m31) * inv_w;
+    let y = (p.x * m.m12 + p.y * m.m22 + m.m32) * inv_w;
+    let sx = ((m.m11 - x * m.m13) * inv_w).hypot((m.m12 - y * m.m13) * inv_w);
+    let sy = ((m.m21 - x * m.m23) * inv_w).hypot((m.m22 - y * m.m23) * inv_w);
+    if sx.is_finite() && sy.is_finite() { Some((sx, sy)) } else { None }
+}
+
+impl ProGpuDrawingContext {
+    /// Computes the clipped parent-device destination rectangle available for a perspective layer.
+    fn parent_destination_clip(&self) -> Option<Rect> {
+        let mut clip = if self.viewport != UNKNOWN_VIEWPORT {
+            Some(Rect::new(0.0, 0.0, self.viewport.width as f64, self.viewport.height as f64))
+        } else {
+            None
+        };
+        if let Some(c) = self.current.clip_rect {
+            clip = Some(match clip {
+                Some(existing) => intersect(existing, c),
+                None => c,
+            });
+        }
+        if let Some(rects) = self.clip_region.as_deref() {
+            let mut region_union: Option<Rect> = None;
+            for &r in rects {
+                if has_area(r) {
+                    region_union = Some(match region_union {
+                        Some(u) => u.union(r),
+                        None => r,
+                    });
+                }
+            }
+            let u = region_union?;
+            clip = Some(match clip {
+                Some(existing) => intersect(existing, u),
+                None => u,
+            });
+        }
+        clip.filter(|r| has_area(*r))
+    }
+
+    fn set_transform_with_perspective(&mut self, logical_value: Matrix) {
+        if let Some(top) = self.perspectives.last() {
+            let dev = if top.logical_to_parent_dev.is_identity() {
+                logical_value
+            } else {
+                logical_value * top.logical_to_parent_dev
+            };
+            if let Some(base_inv) = top.base_inv {
+                let rel = dev * base_inv;
+                if let Some(rel_affine) = normalize_affine_matrix(rel) {
+                    let in_tex = rel_affine * top.local_to_tex;
+                    let final_transform = if self.post.0.is_identity() { in_tex } else { in_tex * self.post.0 };
+                    if let Some(top_mut) = self.perspectives.last_mut() {
+                        top_mut.requested_logical = logical_value;
+                    }
+                    if self.current.transform != final_transform {
+                        self.current.transform = final_transform;
+                        self.transform_changed();
+                    }
+                    return;
+                }
+            } else if dev.contains_perspective() && dev.try_invert().is_none() {
+                if let Some(top_mut) = self.perspectives.last_mut() {
+                    top_mut.requested_logical = logical_value;
+                }
+                return;
+            }
+
+            // Leaving or switching perspective transform.
+            let can_exit = self.clips.is_empty() && self.layers.is_empty() && self.effects.is_empty();
+            if can_exit {
+                self.leave_perspective();
+                self.set_transform(logical_value);
+                return;
+            }
+
+            // Clips, layers, or effects are open inside the current perspective frame while a
+            // nested projective transform is set: nest another perspective frame inside it.
+            let outer_to_outer_tex = if let Some(base_inv) = top.base_inv {
+                let chain = top.logical_to_parent_dev * base_inv * top.local_to_tex;
+                if self.post.0.is_identity() { chain } else { chain * self.post.0 }
+            } else {
+                // Outer frame is already hidden; keep recording hidden.
+                if let Some(top_mut) = self.perspectives.last_mut() {
+                    top_mut.requested_logical = logical_value;
+                }
+                return;
+            };
+            let nested_dev = if outer_to_outer_tex.is_identity() {
+                logical_value
+            } else {
+                logical_value * outer_to_outer_tex
+            };
+            if let Some(aff) = normalize_affine_matrix(nested_dev) {
+                if let Some(top_mut) = self.perspectives.last_mut() {
+                    top_mut.requested_logical = logical_value;
+                }
+                if self.current.transform != aff {
+                    self.current.transform = aff;
+                    self.transform_changed();
+                }
+                return;
+            }
+            self.enter_perspective(logical_value, outer_to_outer_tex, nested_dev);
+            return;
+        }
+
+        // Currently in normal affine mode, and `logical_value` contains perspective.
+        let device_matrix = if self.post.0.is_identity() {
+            logical_value
+        } else {
+            logical_value * self.post.0
+        };
+        if let Some(aff) = normalize_affine_matrix(device_matrix) {
+            if self.current.transform != aff {
+                self.current.transform = aff;
+                self.transform_changed();
+            }
+            return;
+        }
+        let logical_to_parent_dev = self.post.0;
+        self.enter_perspective(logical_value, logical_to_parent_dev, device_matrix);
+    }
+
+    fn enter_perspective(&mut self, requested_logical: Matrix, logical_to_parent_dev: Matrix, base_device: Matrix) {
+        self.flush_analytic();
+        self.has_effects = true;
+
+        let base_inv = base_device.try_invert().filter(|inv| {
+            [inv.m11, inv.m12, inv.m13, inv.m21, inv.m22, inv.m23, inv.m31, inv.m32, inv.m33]
+                .iter()
+                .all(|v| v.is_finite())
+        });
+
+        let dest_clip = self.parent_destination_clip();
+        let bounds_hint = ferroui_base::rendering::composition::server::perspective_bounds_hint().filter(|r| has_area(*r));
+
+        let setup = (|| -> Option<(Rect, u32, u32, Matrix, Matrix)> {
+            let inv = base_inv?;
+            let local_raw = match bounds_hint {
+                Some(hint) => Rect::new(hint.x - 2.0, hint.y - 2.0, hint.width + 4.0, hint.height + 4.0),
+                None => {
+                    let clip = dest_clip?;
+                    let pre = project_rect_clipped(clip, &inv)?;
+                    Rect::new(pre.x - 2.0, pre.y - 2.0, pre.width + 4.0, pre.height + 4.0)
+                }
+            };
+            if !has_area(local_raw) {
+                return None;
+            }
+            let projected = project_rect_clipped(local_raw, &base_device)?;
+            if let Some(clip) = dest_clip {
+                let left = (projected.x - 1.0).floor().max(clip.x.floor());
+                let top = (projected.y - 1.0).floor().max(clip.y.floor());
+                let right = (projected.x + projected.width + 1.0).ceil().min((clip.x + clip.width).ceil());
+                let bottom = (projected.y + projected.height + 1.0).ceil().min((clip.y + clip.height).ceil());
+                if !left.is_finite() || !top.is_finite() || !right.is_finite() || !bottom.is_finite() || right <= left || bottom <= top {
+                    return None;
+                }
+            }
+
+            // Determine peak pixel density from the Jacobian at center and corners so text and
+            // images remain crisp at full HiDPI scale across all rotation angles.
+            let sample_points = [
+                Point::new(local_raw.x + local_raw.width * 0.5, local_raw.y + local_raw.height * 0.5),
+                Point::new(local_raw.x, local_raw.y),
+                Point::new(local_raw.x + local_raw.width, local_raw.y),
+                Point::new(local_raw.x, local_raw.y + local_raw.height),
+                Point::new(local_raw.x + local_raw.width, local_raw.y + local_raw.height),
+            ];
+            let (mut sx_max, mut sy_max) = (0.0f64, 0.0f64);
+            for pt in sample_points {
+                if let Some((sx, sy)) = projective_jacobian_scale(&base_device, pt) {
+                    sx_max = sx_max.max(sx);
+                    sy_max = sy_max.max(sy);
+                }
+            }
+            let density = sx_max.max(sy_max).clamp(1.0, 4.0);
+            let src_w = (local_raw.width * density).ceil().clamp(1.0, MAX_PERSPECTIVE_TEXTURE_DIM);
+            let src_h = (local_raw.height * density).ceil().clamp(1.0, MAX_PERSPECTIVE_TEXTURE_DIM);
+            let sx = src_w / local_raw.width;
+            let sy = src_h / local_raw.height;
+            let local_to_tex = Matrix::create_translation(-local_raw.x, -local_raw.y) * Matrix::create_scale(sx, sy);
+            let tex_to_local = Matrix::create_scale(1.0 / sx, 1.0 / sy) * Matrix::create_translation(local_raw.x, local_raw.y);
+            let tex_to_parent = tex_to_local * base_device;
+            if ![
+                tex_to_parent.m11,
+                tex_to_parent.m12,
+                tex_to_parent.m13,
+                tex_to_parent.m21,
+                tex_to_parent.m22,
+                tex_to_parent.m23,
+                tex_to_parent.m31,
+                tex_to_parent.m32,
+                tex_to_parent.m33,
+            ]
+            .into_iter()
+            .all(|v| (v as f32).is_finite())
+            {
+                return None;
+            }
+            Some((projected, src_w as u32, src_h as u32, local_to_tex, tex_to_parent))
+        })();
+
+        let saved_current = self.current;
+        let saved_clips = std::mem::take(&mut self.clips);
+        let saved_clip_region = self.clip_region.take();
+        let saved_analytic = std::mem::take(&mut self.analytic);
+        let saved_layers = std::mem::take(&mut self.layers);
+        let saved_effects = std::mem::take(&mut self.effects);
+        let saved_post = self.post;
+        let saved_viewport = self.viewport;
+
+        let mut pushed_layers = 0usize;
+        let mut hidden = true;
+        let mut src_width = 1u32;
+        let mut src_height = 1u32;
+        let mut local_to_tex = Matrix::IDENTITY;
+
+        if let Some((projected, w, h, l2t, tex_to_parent)) = setup {
+            let mut composite_clip = saved_current.clip_rect;
+            let mut region_mask = None;
+            let mut region_empty = false;
+
+            if let Some(ref rects) = saved_clip_region {
+                let probe = composite_clip.map_or(projected, |c| intersect(c, projected));
+                self.clip_region = Some(rects.clone());
+                match self.region_hits(probe) {
+                    RegionHits::Empty => {
+                        region_empty = true;
+                    }
+                    RegionHits::Single(r) => {
+                        composite_clip = Some(match composite_clip {
+                            Some(b) => intersect(b, r),
+                            None => r,
+                        });
+                    }
+                    RegionHits::Many(hits) => {
+                        region_mask = self.region_vector_mask(&hits).or_else(|| self.region_vector_mask(rects));
+                    }
+                }
+                self.clip_region = None;
+            }
+
+            if !region_empty {
+                let mut masks = Vec::new();
+                if !saved_analytic.is_empty() {
+                    for mask in &saved_analytic {
+                        let added = self.scene_raw().add_rounded_rectangle_mask(mask);
+                        if let Some(idx) = self.record(added) {
+                            masks.push(idx);
+                        }
+                    }
+                } else if saved_current.mask != NO_INDEX && saved_current.mask != PENDING_ANALYTIC_MASK {
+                    masks.push(saved_current.mask);
+                }
+                if let Some(mask) = region_mask {
+                    masks.push(mask);
+                }
+
+                let perspective_record = progpu_native_scene_perspective_composite {
+                    struct_size: std::mem::size_of::<progpu_native_scene_perspective_composite>() as u32,
+                    sampling: PROGPU_NATIVE_IMAGE_SAMPLING_FANT as u32,
+                    flags: 0,
+                    reserved: 0,
+                    m11: tex_to_parent.m11 as f32,
+                    m12: tex_to_parent.m12 as f32,
+                    m13: tex_to_parent.m13 as f32,
+                    m21: tex_to_parent.m21 as f32,
+                    m22: tex_to_parent.m22 as f32,
+                    m23: tex_to_parent.m23 as f32,
+                    m31: tex_to_parent.m31 as f32,
+                    m32: tex_to_parent.m32 as f32,
+                    m33: tex_to_parent.m33 as f32,
+                    reserved0: 0,
+                };
+                let added_persp = self.scene_raw().add_perspective_composite(&perspective_record);
+                if let Some(persp_resource_index) = self.record(added_persp) {
+                    // Wrap any extra masks beyond the single mask slot on the perspective layer.
+                    let (outer_masks, inner_mask) = match masks.split_last() {
+                        Some((&last, rest)) => (rest, last),
+                        None => (&[][..], NO_INDEX),
+                    };
+                    for &mask_index in outer_masks {
+                        let wrapper = progpu_native_scene_layer {
+                            struct_size: std::mem::size_of::<progpu_native_scene_layer>() as u32,
+                            flags: if composite_clip.is_some() { PROGPU_NATIVE_SCENE_LAYER_BOUNDS as u32 } else { 0 },
+                            bounds: composite_clip.map(image_rect).unwrap_or(progpu_native_image_rect {
+                                x: 0.0,
+                                y: 0.0,
+                                width: 0.0,
+                                height: 0.0,
+                            }),
+                            opacity: 1.0,
+                            blend_mode: PROGPU_NATIVE_BLEND_SRC_OVER as u32,
+                            mask_resource_index: mask_index,
+                            effect_resource_index: NO_INDEX,
+                            content_revision: 0,
+                            composite_revision: 0,
+                            reserved0: 0,
+                            reserved1: 0,
+                        };
+                        let res = self.scene_raw().push_layer(&wrapper);
+                        if self.record(res).is_some() {
+                            pushed_layers += 1;
+                        }
+                    }
+
+                    let mut flags = (PROGPU_NATIVE_SCENE_LAYER_BOUNDS | PROGPU_NATIVE_SCENE_LAYER_PERSPECTIVE) as u32;
+                    let mut reserved0 = 0u32;
+                    if let Some(clip) = composite_clip {
+                        let clip = Rect::new(clip.x, clip.y, clip.width.max(0.0), clip.height.max(0.0));
+                        if clip.x.is_finite() && clip.y.is_finite() && clip.width.is_finite() && clip.height.is_finite() {
+                            let mut state = SceneBuilder::identity_state();
+                            state.flags = PROGPU_NATIVE_SCENE_STATE_CLIP_RECT as u32;
+                            state.clip_rect = image_rect(clip);
+                            state.opacity = 1.0;
+                            let added = self.scene_raw().add_state(&state);
+                            if let Some(state_index) = self.record(added) {
+                                flags |= PROGPU_NATIVE_SCENE_LAYER_COMPOSITE_STATE as u32;
+                                reserved0 = state_index;
+                            }
+                        }
+                    }
+
+                    let layer = progpu_native_scene_layer {
+                        struct_size: std::mem::size_of::<progpu_native_scene_layer>() as u32,
+                        flags,
+                        bounds: progpu_native_image_rect { x: 0.0, y: 0.0, width: w as f32, height: h as f32 },
+                        opacity: 1.0,
+                        blend_mode: PROGPU_NATIVE_BLEND_SRC_OVER as u32,
+                        mask_resource_index: inner_mask,
+                        effect_resource_index: NO_INDEX,
+                        content_revision: 0,
+                        composite_revision: 0,
+                        reserved0,
+                        reserved1: persp_resource_index,
+                    };
+                    let res = self.scene_raw().push_layer(&layer);
+                    if self.record(res).is_some() {
+                        pushed_layers += 1;
+                        hidden = false;
+                        src_width = w;
+                        src_height = h;
+                        local_to_tex = l2t;
+                    }
+                }
+            }
+        }
+
+        self.current = Current {
+            transform: local_to_tex,
+            clip_rect: if hidden { Some(Rect::new(0.0, 0.0, 0.0, 0.0)) } else { None },
+            mask: NO_INDEX,
+        };
+        self.post = (Matrix::IDENTITY, Matrix::IDENTITY);
+        self.viewport = PixelSize::new(src_width as i32, src_height as i32);
+        self.changed();
+        self.perspectives.push(PerspectiveFrame {
+            logical_to_parent_dev,
+            base_inv: if hidden { None } else { base_inv },
+            requested_logical,
+            local_to_tex,
+            pushed_layers,
+            saved_current,
+            saved_clips,
+            saved_clip_region,
+            saved_analytic,
+            saved_layers,
+            saved_effects,
+            saved_post,
+            saved_viewport,
+        });
+    }
+
+    fn leave_perspective(&mut self) {
+        let Some(frame) = self.perspectives.pop() else { return };
+        while !self.effects.is_empty() {
+            self.pop_effect_entry();
+        }
+        while !self.layers.is_empty() {
+            self.pop_scene_layer();
+        }
+        self.flush_analytic();
+        for _ in 0..frame.pushed_layers {
+            let res = self.scene_raw().pop_layer();
+            self.record(res);
+        }
+        self.current = frame.saved_current;
+        self.clips = frame.saved_clips;
+        self.clip_region = frame.saved_clip_region;
+        self.analytic = frame.saved_analytic;
+        self.layers = frame.saved_layers;
+        self.effects = frame.saved_effects;
+        self.post = frame.saved_post;
+        self.viewport = frame.saved_viewport;
+        self.changed();
+    }
 }
 
 impl ProGpuDrawingContext {
@@ -3732,8 +4334,8 @@ impl ProGpuDrawingContext {
                 state_masked_unclipped: None,
                 glyph_state_masked_unclipped: None,
                 unclipped_identity_state: None,
-                text_styles: FastMap::default(),
-                solid_brushes: FastMap::default(),
+                text_styles: MruMap::default(),
+                solid_brushes: MruMap::default(),
                 clips: Vec::new(),
                 clip_region: None,
                 analytic: Vec::new(),
@@ -3821,6 +4423,26 @@ impl ProGpuDrawingContext {
             opacity: 1.0,
             max_anisotropy: 1,
         };
+        if self.clip_region.is_some() {
+            match self.region_hits(destination) {
+                RegionHits::Empty => return,
+                RegionHits::Single(r) => {
+                    if let Some(state) = self.glyph_state_for_bounds_with_clip(destination, 0.0, Some(r)) {
+                        let result = self.scene().draw_image(index, &draw, image_rect(destination), state);
+                        self.record(result);
+                    }
+                }
+                RegionHits::Many(hits) => {
+                    self.with_region_slices(hits, |ctx| {
+                        if let Some(state) = ctx.glyph_state() {
+                            let result = ctx.scene().draw_image(index, &draw, image_rect(destination), state);
+                            ctx.record(result);
+                        }
+                    });
+                }
+            }
+            return;
+        }
         let Some(state) = self.glyph_state() else { return };
         let result = self.scene().draw_image(index, &draw, image_rect(destination), state);
         self.record(result);
@@ -3848,6 +4470,15 @@ impl ProGpuDrawingContext {
 
     /// Pops the innermost effect: a layer, or a frame whose content is drawn through its pass.
     fn pop_effect_entry(&mut self) {
+        if self.effects.is_empty() && !self.perspectives.is_empty() {
+            let saved_logical = self.perspectives.last().map(|p| p.requested_logical);
+            self.leave_perspective();
+            self.pop_effect_entry();
+            if let Some(logical) = saved_logical {
+                self.set_transform_with_perspective(logical);
+            }
+            return;
+        }
         match self.effects.pop() {
             Some(EffectEntry::Layer) => self.pop_scene_layer(),
             Some(EffectEntry::Frame(mut frame)) => {

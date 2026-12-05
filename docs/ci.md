@@ -189,8 +189,9 @@ two files. The CI workflow tests the change on the pull request, and these workf
 the nightly run or the run of the push to main.
 
 `nightly.yml` (Windows on ARM64, Wayland under sway), `perf.yml`, `pages.yml` (a push to main),
-`release.yml`, `hot-reload.yml`, `skia-vulkan-windows.yml` and the reusable `app.yml` do not
-run on pull requests.
+`release.yml`, `hot-reload.yml`, `skia-vulkan-windows.yml`, `pdfium.yml` (the static PDFium
+libraries of the PDF control, started by hand; external/pdfium/README.md) and the reusable `app.yml`
+do not run on pull requests.
 
 ## 3. Cancelled runs
 

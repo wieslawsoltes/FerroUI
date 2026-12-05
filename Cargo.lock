@@ -482,8 +482,10 @@ dependencies = [
  "ferroui-controls",
  "ferroui-controls-color-picker",
  "ferroui-controls-inking",
+ "ferroui-controls-keytips",
  "ferroui-controls-livecharts",
  "ferroui-controls-markdown",
+ "ferroui-controls-motion",
  "ferroui-controls-repeater",
  "ferroui-controls-treedatagrid",
  "ferroui-dialogs",
@@ -1697,12 +1699,16 @@ name = "ferroui-capi"
 version = "0.7.0-preview.1"
 dependencies = [
  "cbindgen",
+ "ferroui-android",
  "ferroui-base",
  "ferroui-build",
  "ferroui-controls",
  "ferroui-desktop",
  "ferroui-markup-xaml",
+ "ferroui-markup-xaml-loader",
+ "ferroui-native",
  "ferroui-themes-fluent",
+ "ferroui-x11",
  "serde_json",
 ]
 
@@ -1824,6 +1830,17 @@ dependencies = [
 ]
 
 [[package]]
+name = "ferroui-controls-keytips"
+version = "0.7.0-preview.1"
+dependencies = [
+ "ferroui-base",
+ "ferroui-build-scan",
+ "ferroui-controls",
+ "ferroui-markup-xaml-loader",
+ "ferroui-system",
+]
+
+[[package]]
 name = "ferroui-controls-livecharts"
 version = "0.7.0-preview.1"
 dependencies = [
@@ -1856,6 +1873,28 @@ dependencies = [
  "ferroui-build",
  "ferroui-controls",
  "ferroui-controls-markdown",
+ "ferroui-markup-xaml",
+ "ferroui-markup-xaml-loader",
+]
+
+[[package]]
+name = "ferroui-controls-motion"
+version = "0.7.0-preview.1"
+dependencies = [
+ "bitflags 2.13.2",
+ "ferroui-base",
+ "ferroui-build-scan",
+ "ferroui-controls",
+]
+
+[[package]]
+name = "ferroui-controls-motion-markup-tests"
+version = "0.7.0-preview.1"
+dependencies = [
+ "ferroui-base",
+ "ferroui-build",
+ "ferroui-controls",
+ "ferroui-controls-motion",
  "ferroui-markup-xaml",
  "ferroui-markup-xaml-loader",
 ]
@@ -2457,6 +2496,27 @@ dependencies = [
  "ferroui-base",
  "ferroui-controls",
  "url",
+]
+
+[[package]]
+name = "ferroui-markup-property-alias-library"
+version = "0.7.0-preview.1"
+dependencies = [
+ "ferroui-base",
+ "ferroui-build-scan",
+ "ferroui-controls",
+]
+
+[[package]]
+name = "ferroui-markup-property-alias-tests"
+version = "0.7.0-preview.1"
+dependencies = [
+ "ferroui-base",
+ "ferroui-build",
+ "ferroui-controls",
+ "ferroui-markup-property-alias-library",
+ "ferroui-markup-xaml",
+ "ferroui-markup-xaml-loader",
 ]
 
 [[package]]
@@ -3105,6 +3165,7 @@ dependencies = [
  "ferroui-metal",
  "ferroui-render3d",
  "ferroui-skia",
+ "ferroui-svg",
  "ferroui-themes-fluent",
  "ferroui-vello",
  "gif",
@@ -3243,6 +3304,31 @@ dependencies = [
  "ferroui-reactiveui-controls",
  "ferroui-static-view-locator",
  "ferroui-static-view-locator-build",
+]
+
+[[package]]
+name = "ferroui-svg"
+version = "0.7.0-preview.1"
+dependencies = [
+ "ferroui-base",
+ "ferroui-build-scan",
+ "ferroui-markup-xaml",
+ "ferroui-vello",
+ "roxmltree 0.20.0",
+ "url",
+]
+
+[[package]]
+name = "ferroui-svg-markup-tests"
+version = "0.7.0-preview.1"
+dependencies = [
+ "ferroui-base",
+ "ferroui-build",
+ "ferroui-controls",
+ "ferroui-controls-icons",
+ "ferroui-markup-xaml",
+ "ferroui-markup-xaml-loader",
+ "ferroui-svg",
 ]
 
 [[package]]
@@ -3392,6 +3478,7 @@ dependencies = [
  "ferroui-native",
  "ferroui-opengl",
  "ferroui-render3d",
+ "ferroui-svg",
  "fontique",
  "gif",
  "glifo",
@@ -8451,6 +8538,8 @@ dependencies = [
  "ferroui-controls-icons",
  "ferroui-controls-inking",
  "ferroui-controls-items-view",
+ "ferroui-controls-keytips",
+ "ferroui-controls-motion",
  "ferroui-controls-password-box",
  "ferroui-controls-repeater",
  "ferroui-controls-split-menu",
@@ -8479,6 +8568,7 @@ dependencies = [
  "ferroui-media-windows",
  "ferroui-native",
  "ferroui-skia",
+ "ferroui-svg",
  "ferroui-themes-winui",
  "ferroui-x11",
 ]

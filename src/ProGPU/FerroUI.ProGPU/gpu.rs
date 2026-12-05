@@ -99,10 +99,12 @@ pub(crate) enum PresentBlit {
     /// Already rendered into `texture`; copy to drawable, invoke `post_blit()` before waiting on
     /// the GPU, then invoke `on_present_done()` after `session.dispose()` finishes waiting.
     Copy(Rc<GpuTexture>, Box<dyn FnOnce()>, Box<dyn FnOnce()>),
-    /// Direct-mode deferred recording; renders into the backing layer and copies to the drawable
-    /// inside a single WebGPU submission via `progpu_native_engine_set_present_copy`, returning a
-    /// completion callback invoked after `session.dispose()` finishes waiting on the GPU.
-    RenderAndCopy(Box<dyn FnOnce(WGPUTexture) -> Box<dyn FnOnce()>>),
+    /// Direct-mode deferred recording; renders into the backing layer (`src_width` x `src_height`)
+    /// and copies to the drawable inside a single WebGPU submission via
+    /// `progpu_native_engine_set_present_copy` when sizes match (or clears uncovered drawable texels
+    /// via `dst_view` before copying when the drawable is larger), returning a completion callback
+    /// invoked after `session.dispose()` finishes waiting on the GPU.
+    RenderAndCopy(u32, u32, Box<dyn FnOnce(WGPUTexture, Option<WGPUTextureView>, u32, u32) -> Box<dyn FnOnce()>>),
 }
 
 /// What a drawing context recorded: the scene, the first error of the recording and the textures
@@ -218,6 +220,11 @@ pub(crate) struct Gpu {
     /// which it also holds).
     effects: OnceCell<Option<Rc<LayerEffects>>>,
     offscreen: OnceCell<Option<Rc<ProGpuEngine>>>,
+    /// Shared `BGRA8Unorm` engine reused across window backing layers (`ProGpuPipelinedLayer`)
+    /// so resizing a window does not recreate Dawn/Metal pipelines or re-upload glyph outlines on
+    /// every resize tick.
+    #[cfg(target_os = "macos")]
+    bgra_layer: OnceCell<Option<Rc<ProGpuEngine>>>,
     /// The textures of the effects, reused once nothing draws with them.
     textures: RefCell<Vec<Rc<GpuTexture>>>,
     /// Uploaded `ProGpuBitmap` GPU textures cached by `(bitmap_id, version)` so bitmaps are
@@ -236,6 +243,8 @@ impl Gpu {
             device: Rc::new(device),
             effects: OnceCell::new(),
             offscreen: OnceCell::new(),
+            #[cfg(target_os = "macos")]
+            bgra_layer: OnceCell::new(),
             textures: RefCell::new(Vec::new()),
             bitmap_textures: RefCell::new(HashMap::new()),
             scenes: RefCell::new(Vec::new()),
@@ -359,6 +368,14 @@ impl Gpu {
     /// The engine of the offscreen targets (`RGBA8Unorm`), created at the first use.
     pub(crate) fn offscreen(&self) -> Option<&Rc<ProGpuEngine>> {
         self.offscreen.get_or_init(|| self.engine(TargetFormat::Rgba8)).as_ref()
+    }
+
+    /// The shared `BGRA8Unorm` engine for window backing layers, created once per device so
+    /// recreating the backing layer on window resize reuses compiled pipelines and registered
+    /// glyph outlines.
+    #[cfg(target_os = "macos")]
+    pub(crate) fn bgra_layer(&self) -> Option<&Rc<ProGpuEngine>> {
+        self.bgra_layer.get_or_init(|| self.engine(TargetFormat::Bgra8)).as_ref()
     }
 }
 

@@ -16,6 +16,7 @@ on:
       - 'samples/CApi/**'
       - 'bindings/**'
       - 'docs/c-abi.md'
+      - 'scripts/release/capi_*.py'
       - '.github/workflows/capi.yml'
   push:
     branches: [main]
@@ -88,10 +89,29 @@ jobs:
           cache-on-failure: true
       - name: Rust tests of the ABI and the header check
         run: cargo test --locked -p ferroui-capi --no-default-features --lib
+      # Only additions keep FERRO_ABI_VERSION (docs/release-components.md, section 1.4).
+      - name: The C surface against main
+        if: github.event_name == 'pull_request'
+        run: |
+          git fetch --no-tags --depth=1 origin main
+          python3 scripts/release/capi_abi_check.py --git FETCH_HEAD
       - name: C tests of the ABI
         run: make -C samples/CApi test CARGO_FLAGS="--no-default-features --features type-tables"
       - name: Tests of the C++ bindings
         run: make -C samples/CApi test-cpp CARGO_FLAGS="--no-default-features --features type-tables"
+      # Markup through the ABI (#1490): the library with the run-time XAML loader.
+      - name: Rust tests of markup through the ABI
+        run: cargo test --locked -p ferroui-capi --no-default-features --features type-tables,markup --lib markup
+      # The Python bindings (#1490): ctypes, nothing to install; with the markup library.
+      - name: Tests of the Python bindings
+        env:
+          FERROUI_MARKUP: 1
+        run: make -C samples/CApi test-python CARGO_FLAGS="--no-default-features --features type-tables,markup"
+      # The Swift bindings (#1490): the toolchain of the runner image.
+      - name: Tests of the Swift bindings
+        env:
+          FERROUI_MARKUP: 1
+        run: make -C samples/CApi test-swift CARGO_FLAGS="--no-default-features --features type-tables,markup"
       # The cost of a call through the ABI against Rust (docs/c-abi.md, section 8): informative,
       # a shared runner is not a quiet machine.
       - name: Call overhead (informative)
@@ -207,6 +227,24 @@ jobs:
         env:
           FERROUI_SMOKE_EXIT_MS: 3000
         run: xvfb-run -a make -C samples/CApi run-cpp
+      - name: The Python hello world for three seconds
+        env:
+          FERROUI_SMOKE_EXIT_MS: 3000
+        run: xvfb-run -a make -C samples/CApi run-python
+      - name: The Swift hello world for three seconds
+        env:
+          FERROUI_SMOKE_EXIT_MS: 3000
+        run: xvfb-run -a make -C samples/CApi run-swift
+      # The Zig bindings (#1490): the toolchain is installed here, and this is their only check.
+      - uses: mlugg/setup-zig@d1434d08867e3ee9daa34448df10607b98908d29 # v2.2.1
+        with:
+          version: 0.16.0
+      - name: Tests of the Zig bindings
+        run: make -C samples/CApi test-zig
+      - name: The Zig hello world for three seconds
+        env:
+          FERROUI_SMOKE_EXIT_MS: 3000
+        run: xvfb-run -a make -C samples/CApi run-zig
       # The Go bindings (#636): the toolchain is installed here, and this is their only check.
       - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
         with:

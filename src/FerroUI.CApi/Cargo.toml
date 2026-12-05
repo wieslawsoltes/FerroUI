@@ -10,9 +10,8 @@ homepage.workspace = true
 readme.workspace = true
 keywords.workspace = true
 categories.workspace = true
-# Phase 1 of #636: the ABI is versioned (`ferro_abi_version`) but not yet published; the C library
-# is built from the workspace (docs/c-abi.md).
-publish = false
+# Published from 0.7 (#1578, docs/release-components.md): `cargo` builds the static and the dynamic
+# library for any target; the prebuilt libraries of the release are made from this crate.
 # Unit tests live in `tests/` as a module tree of the library (`mod tests;`), not as integration test
 # targets: an integration test would build the static and the dynamic library as well.
 autotests = false
@@ -39,7 +38,27 @@ type-tables = ["ferroui-base/full-reflection"]
 # renders with Skia) with the Fluent theme. Without it `ferro_app_run` returns
 # `FERRO_NOT_SUPPORTED`, and everything else works on a thread the host drives
 # (`ferro_run_jobs`): the C tests of the ABI and the benchmark build without a renderer.
-desktop = ["dep:ferroui-desktop", "dep:ferroui-themes-fluent", "dep:ferroui-markup-xaml"]
+#
+# The host-driven mode (`ferro_app_init_hosted`, docs/c-abi.md, section 19) sets the same platform
+# up with the options of an embedded application (`ferroui-native` on macOS, `ferroui-x11` on
+# Linux), and places views in windows of the host.
+desktop = [
+    "dep:ferroui-desktop",
+    "dep:ferroui-themes-fluent",
+    "dep:ferroui-markup-xaml",
+    "dep:ferroui-native",
+    "dep:ferroui-x11",
+]
+# Android (#1490): the library as the native library of an Android application whose activity
+# owns the main looper (a Flutter application, an application with views of its own). The Java
+# application class of `ferroui-android` loads it and sets the platform up; the host then calls
+# `ferro_app_init_hosted` and shows content in a `FerroView` it creates (`ferro_view_create` with
+# `FERRO_VIEW_ANDROID`).
+android = ["desktop", "dep:ferroui-android"]
+# `ferro_markup_load` and `ferro_markup_find` (#1490, docs/c-abi.md, section 18): XAML loaded at run
+# time with the run-time loader. Off by default, so a library of controls built in code does not
+# carry the XAML compiler; without it both functions return `FERRO_NOT_SUPPORTED`.
+markup = ["dep:ferroui-markup-xaml-loader"]
 
 [dependencies]
 ferroui-base = { workspace = true }
@@ -49,6 +68,18 @@ ferroui-themes-fluent = { workspace = true, optional = true }
 # The units of the Fluent theme the class entries name (`api_types.rs`), and the parts table the
 # theme is constructed with in the by-use mode.
 ferroui-markup-xaml = { workspace = true, optional = true }
+# The run-time XAML loader of `ferro_markup_load` (feature `markup`).
+ferroui-markup-xaml-loader = { workspace = true, optional = true, features = ["runtime"] }
+
+# The platform options of the host-driven mode, and the views placed in windows of a host.
+[target.'cfg(target_os = "macos")'.dependencies]
+ferroui-native = { workspace = true, optional = true }
+
+[target.'cfg(target_os = "linux")'.dependencies]
+ferroui-x11 = { workspace = true, optional = true }
+
+[target.'cfg(target_os = "android")'.dependencies]
+ferroui-android = { workspace = true, optional = true }
 
 [dev-dependencies]
 # The C header is generated from the sources of this crate (`include/ferroui.h`); a unit test
@@ -56,7 +87,9 @@ ferroui-markup-xaml = { workspace = true, optional = true }
 cbindgen = { version = "0.28", default-features = false }
 # The class entries (`api_types.rs`) are generated from the API model and the theme units each class
 # roots (`tests/types_tests.rs`), with the unit closure of the build tool.
-ferroui-build = { workspace = true }
+# By path without a version: a development dependency that is not in the uploaded manifest
+# (docs/release.md, section 1.3).
+ferroui-build = { path = "../FerroUI.Build.Tasks" }
 serde_json = { workspace = true }
 # The unit tests look types up by name, as the full mode does.
 ferroui-base = { workspace = true, features = ["full-reflection"] }
@@ -66,3 +99,6 @@ ferroui-base = { workspace = true, features = ["full-reflection"] }
 name = "call_overhead"
 path = "benches/call_overhead.rs"
 harness = false
+
+[package.metadata.release]
+group = "tools"
