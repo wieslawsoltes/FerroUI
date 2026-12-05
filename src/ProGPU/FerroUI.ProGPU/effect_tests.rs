@@ -450,3 +450,167 @@ fn rgb565_bitmap_draws_accurate_colors() {
     assert!(left[0] > 240 && left[1] < 10 && left[2] < 10, "left pixel should be red: {left:?}");
     assert!(right[2] > 240 && right[0] < 10 && right[1] < 10, "right pixel should be blue: {right:?}");
 }
+
+fn frame_on(
+    context: &std::rc::Rc<dyn ferroui_base::platform::IPlatformRenderInterfaceContext>,
+    width: i32,
+    height: i32,
+    draw: impl FnOnce(&mut dyn IDrawingContextImpl),
+) -> Arc<MemorySurface> {
+    let surface = MemorySurface::new(width, height);
+    let target = context.create_render_target(&[surface.clone() as Arc<dyn IPlatformRenderSurface>]);
+    let info = RenderTargetSceneInfo::new(PixelSize::new(width, height), 1.0, CompositionTransparencyLevel::None);
+    let (mut frame, _) = target.create_drawing_context(&info);
+    frame.clear(Color::from_rgb(255, 255, 255));
+    draw(&mut *frame);
+    frame.dispose();
+    target.dispose();
+    surface
+}
+
+#[test]
+fn perspective_transforms_project_clip_and_restore_correctly() {
+    // Regression suite for #1729 sharing one ProGpuContext to avoid redundant concurrent
+    // software-Vulkan device teardowns on Linux CI while verifying all 5 perspective scenarios.
+    use crate::region::ProGpuRegion;
+    use ferroui_base::media::Rotate3DTransform;
+    use ferroui_base::platform::{IPlatformRenderInterfaceRegion, LtrbPixelRect};
+    use ferroui_base::{Point, Vector};
+
+    let Some(context) = context() else { return };
+
+    // 1. Rotate3DTransform composed with parent translation projects without shear, mirroring, or clip escape.
+    {
+        let (w, h) = (320i32, 240i32);
+        let (card_w, card_h) = (120.0f64, 80.0f64);
+        let parent_origin = (140.0f64, 90.0f64);
+        let parent_clip = Rect::new(parent_origin.0, parent_origin.1, card_w, card_h);
+
+        let rot = Rotate3DTransform::with_values(0.0, -50.0, 0.0, 0.0, 0.0, -card_w * 0.5, card_w);
+        let pivot = Matrix::create_translation(-card_w * 0.5, -card_h * 0.5)
+            * rot.value()
+            * Matrix::create_translation(card_w * 0.5, card_h * 0.5);
+        let parent = Matrix::create_translation(parent_origin.0, parent_origin.1);
+        let combined = pivot * parent;
+        assert!(combined.contains_perspective());
+
+        let surface = frame_on(&context, w, h, |ctx| {
+            ctx.push_clip(parent_clip);
+            ctx.set_transform(combined);
+            assert_eq!(ctx.transform(), combined, "transform() must round-trip exact projective matrix");
+
+            let r = Vector::new(10.0, 10.0);
+            ctx.push_clip_rounded(RoundedRect {
+                rect: Rect::new(0.0, 0.0, card_w, card_h),
+                radii_top_left: r,
+                radii_top_right: r,
+                radii_bottom_right: r,
+                radii_bottom_left: r,
+            });
+            fill(ctx, &solid(220, 30, 30), Rect::new(0.0, 0.0, card_w * 0.5, card_h));
+            fill(ctx, &solid(30, 60, 220), Rect::new(card_w * 0.5, 0.0, card_w * 0.5, card_h));
+
+            let child = Matrix::create_translation(0.0, card_h - 24.0) * combined;
+            ctx.set_transform(child);
+            fill(ctx, &solid(20, 180, 40), Rect::new(0.0, 0.0, card_w, 24.0));
+            ctx.set_transform(combined);
+
+            ctx.pop_clip();
+            ctx.set_transform(parent);
+            ctx.pop_clip();
+        });
+
+        for y in (0..h).step_by(4) {
+            for x in (0..w).step_by(4) {
+                let inside_clip = f64::from(x) >= parent_clip.x - 1.0
+                    && f64::from(x) <= parent_clip.x + parent_clip.width + 1.0
+                    && f64::from(y) >= parent_clip.y - 1.0
+                    && f64::from(y) <= parent_clip.y + parent_clip.height + 1.0;
+                if !inside_clip {
+                    let px = surface.rgba(x, y);
+                    assert_eq!(px, [255, 255, 255, 255], "pixel ({x}, {y}) outside parent clip was overwritten: {px:?}");
+                }
+            }
+        }
+
+        let p_red = combined.transform(Point::new(card_w * 0.25, card_h * 0.35));
+        let p_blue = combined.transform(Point::new(card_w * 0.75, card_h * 0.35));
+        let p_green = combined.transform(Point::new(card_w * 0.50, card_h - 12.0));
+        assert!(p_red.x < p_blue.x, "left half must project left of right half (not mirrored)");
+
+        let px_red = surface.rgba(p_red.x.round() as i32, p_red.y.round() as i32);
+        let px_blue = surface.rgba(p_blue.x.round() as i32, p_blue.y.round() as i32);
+        let px_green = surface.rgba(p_green.x.round() as i32, p_green.y.round() as i32);
+        assert!(px_red[0] > 200 && px_red[2] < 50, "projected red point {p_red:?} should be red: {px_red:?}");
+        assert!(px_blue[2] > 200 && px_blue[0] < 50, "projected blue point {p_blue:?} should be blue: {px_blue:?}");
+        assert!(px_green[1] > 160 && px_green[0] < 40, "projected green child bar {p_green:?} should be green: {px_green:?}");
+    }
+
+    // 2. Edge-on 90-degree rotation draws nothing and cleanly restores subsequent affine draws.
+    {
+        let rot = Rotate3DTransform::with_values(0.0, 90.0, 0.0, 0.0, 0.0, -40.0, 80.0);
+        let pivot = Matrix::create_translation(-40.0, -40.0) * rot.value() * Matrix::create_translation(40.0, 40.0);
+        let surface = frame_on(&context, SIZE, SIZE, |ctx| {
+            ctx.set_transform(pivot);
+            fill(ctx, &solid(255, 0, 0), Rect::new(0.0, 0.0, 80.0, 80.0));
+            ctx.set_transform(Matrix::IDENTITY);
+            fill(ctx, &solid(0, 0, 255), Rect::new(4.0, 4.0, 12.0, 12.0));
+        });
+
+        assert_eq!(surface.rgba(48, 48), [255, 255, 255, 255], "edge-on 90 deg rotation should draw nothing");
+        assert_eq!(surface.rgba(10, 10), [0, 0, 255, 255], "subsequent affine draw after restoring transform");
+    }
+
+    // 3. Scalar-homogeneous m33 != 1 normalizes directly to exact affine.
+    {
+        let scaled = Matrix::new_3x3(2.0, 0.0, 0.0, 0.0, 2.0, 0.0, 40.0, 60.0, 2.0);
+        assert!(scaled.contains_perspective());
+        let surface = frame_on(&context, SIZE, SIZE, |ctx| {
+            ctx.set_transform(scaled);
+            fill(ctx, &solid(0, 160, 0), Rect::new(0.0, 0.0, 20.0, 20.0));
+            ctx.set_transform(Matrix::IDENTITY);
+        });
+
+        assert_eq!(surface.rgba(30, 40), [0, 160, 0, 255], "normalized translation (20, 30) fills (20..40, 30..50)");
+        assert_eq!(surface.rgba(10, 10), [255, 255, 255, 255], "outside normalized rect stays white");
+    }
+
+    // 4. Multi-rect dirty clip_region is strictly respected by perspective layers.
+    {
+        let persp = Matrix::new_3x3(1.0, 0.0, 0.002, 0.0, 1.0, 0.0, 10.0, 10.0, 1.0);
+        let region = ProGpuRegion::default();
+        region.add_rect(LtrbPixelRect::new(10, 10, 35, 86));
+        region.add_rect(LtrbPixelRect::new(55, 10, 85, 86));
+        let surface = frame_on(&context, SIZE, SIZE, |ctx| {
+            ctx.push_clip_region(&region);
+            ctx.set_transform(persp);
+            fill(ctx, &solid(200, 40, 40), Rect::new(0.0, 0.0, 80.0, 80.0));
+            ctx.set_transform(Matrix::IDENTITY);
+            ctx.pop_clip();
+        });
+
+        assert!(surface.rgba(22, 48)[0] > 180 && surface.rgba(22, 48)[2] < 60, "left region rect painted");
+        assert!(surface.rgba(68, 48)[0] > 180 && surface.rgba(68, 48)[2] < 60, "right region rect painted");
+        assert_eq!(surface.rgba(45, 48), [255, 255, 255, 255], "gap between clip_region rects stays white");
+    }
+
+    // 5. Behind-camera geometry (w <= 0) is clipped and never wraps onto the surface.
+    {
+        let behind = Matrix::new_3x3(1.0, 0.0, -0.02, 0.0, 1.0, 0.0, 20.0, 20.0, 1.0);
+        let surface = frame_on(&context, SIZE, SIZE, |ctx| {
+            ctx.set_transform(behind);
+            fill(ctx, &solid(20, 180, 40), Rect::new(0.0, 0.0, 30.0, 40.0));
+            fill(ctx, &solid(220, 20, 20), Rect::new(60.0, 0.0, 20.0, 40.0));
+            ctx.set_transform(Matrix::IDENTITY);
+        });
+
+        let front = surface.rgba(38, 50);
+        assert!(front[1] > 160 && front[0] < 40, "front-of-camera pixel should be green: {front:?}");
+        for y in (0..SIZE).step_by(4) {
+            for x in (0..SIZE).step_by(4) {
+                let px = surface.rgba(x, y);
+                assert!(px[0] < 200 || px[1] > 100, "behind-camera red leaked at ({x}, {y}): {px:?}");
+            }
+        }
+    }
+}
