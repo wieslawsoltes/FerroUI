@@ -373,6 +373,14 @@ fn with_backend(services: TestServices) -> TestServices {
             .with_text_shaper_impl(Rc::new(ferroui_progpu::ProGpuTextShaper::new()));
     }
 
+    #[cfg(feature = "progpu-rust")]
+    if renderer == Some("progpu-rust") {
+        return services
+            .with_render_interface(Rc::new(ferroui_progpu_rust::ProGpuPlatformRenderInterface::new()))
+            .with_font_manager_impl(Rc::new(ferroui_progpu_rust::ProGpuFontManager::new()))
+            .with_text_shaper_impl(Rc::new(ferroui_progpu_rust::ProGpuTextShaper::new()));
+    }
+
     #[cfg(feature = "vello")]
     if let Some(options) = match renderer {
         Some("vello") => Some(ferroui_vello::VelloOptions::default()),
@@ -401,10 +409,20 @@ fn with_backend(services: TestServices) -> TestServices {
             .with_text_shaper_impl(Rc::new(ferroui_quartz::QuartzTextShaper));
     }
 
-    services
-        .with_render_interface(Rc::new(ferroui_skia::PlatformRenderInterface::new(None, None)))
-        .with_font_manager_impl(Rc::new(ferroui_skia::FontManagerImpl::new()))
-        .with_text_shaper_impl(Rc::new(ferroui_harfbuzz::HarfBuzzTextShaper::new()))
+    #[cfg(feature = "skia")]
+    {
+        services
+            .with_render_interface(Rc::new(ferroui_skia::PlatformRenderInterface::new(None, None)))
+            .with_font_manager_impl(Rc::new(ferroui_skia::FontManagerImpl::new()))
+            .with_text_shaper_impl(Rc::new(ferroui_harfbuzz::HarfBuzzTextShaper::new()))
+    }
+    #[cfg(not(feature = "skia"))]
+    {
+        let _ = services;
+        panic!(
+            "frame_gate built without `skia` requires FERROUI_RENDERER matching an enabled feature (got {renderer:?})"
+        );
+    }
 }
 
 impl Gate {

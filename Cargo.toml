@@ -194,6 +194,7 @@ members = [
     "src/Quartz/FerroUI.Quartz",
     "src/Vello/FerroUI.Vello",
     "src/ProGPU/FerroUI.ProGPU",
+    "src/ProGPU/FerroUI.ProGPU.Rust",
     "src/HarfBuzz/FerroUI.HarfBuzz",
     "src/tools/MicroCom.CodeGenerator",
     "src/tools/RichTextOracle",
@@ -476,6 +477,7 @@ ferroui-direct2d = { version = "=0.7.0-preview.1", path = "src/Windows/FerroUI.D
 ferroui-skia = { version = "=0.7.0-preview.1", path = "src/Skia/FerroUI.Skia" }
 ferroui-vello = { version = "=0.7.0-preview.1", path = "src/Vello/FerroUI.Vello" }
 ferroui-progpu = { version = "=0.7.0-preview.1", path = "src/ProGPU/FerroUI.ProGPU" }
+ferroui-progpu-rust = { version = "=0.7.0-preview.1", path = "src/ProGPU/FerroUI.ProGPU.Rust" }
 # The bindings of the ProGPU native engine (wieslawsoltes/ProGPU#436), at the revision the backend is built on.
 # The ProGPU submodule (third_party/ProGPU): the bindings build the engine from its sources.
 progpu-native-sys = { version = "=0.1.0-preview.70", path = "third_party/ProGPU/bindings/rust/progpu-native-sys" }

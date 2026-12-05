@@ -611,7 +611,7 @@ def use_profile(profile: str) -> None:
 # `progpu` and runs them with `FERROUI_RENDERER=progpu`, so that one checkout measures Skia against
 # ProGPU (#1544: `--base HEAD --base-backend skia --backend progpu`). The other suites do not render
 # through a backend of their choice and are the same on both.
-BACKENDS = ("skia", "progpu")
+BACKENDS = ("skia", "progpu", "progpu-rust")
 
 
 def backend_args(side: Side, args: list[str]) -> list[str]:

@@ -65,7 +65,22 @@ pub fn launch_themed(
     started: impl FnOnce(&Ref<Window>) + 'static,
 ) {
     let args: Vec<String> = std::env::args().skip(1).collect();
-    AppBuilder::configure::<Application>().use_platform_detect().start(
+    let builder = AppBuilder::configure::<Application>().use_platform_detect();
+    #[cfg(feature = "progpu")]
+    let builder = if std::env::var("FERROUI_RENDERER").is_ok_and(|v| v.trim() == "progpu") {
+        use ferroui_progpu::ProGpuApplicationExtensions;
+        builder.use_progpu()
+    } else {
+        builder
+    };
+    #[cfg(feature = "progpu-rust")]
+    let builder = if std::env::var("FERROUI_RENDERER").is_ok_and(|v| v.trim() == "progpu-rust") {
+        use ferroui_progpu_rust::ProGpuRustApplicationExtensions;
+        builder.use_progpu_rust()
+    } else {
+        builder
+    };
+    builder.start(
         move |app, _| {
             app.styles().add(theme());
             let window = mount_window(view);
