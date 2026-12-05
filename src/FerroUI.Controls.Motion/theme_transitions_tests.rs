@@ -214,13 +214,14 @@ fn an_item_added_to_an_items_control_enters() {
 fn run_until(services: &CompositorTestServices, done: impl Fn() -> bool) {
     let started = Instant::now();
     while !done() && started.elapsed() < Duration::from_secs(3) {
+        services.advance_clock(Duration::from_millis(16));
         services.run_jobs();
     }
 }
 
 #[test]
 fn a_popup_child_enters_when_it_opens_and_fades_out_before_its_host_goes() {
-    let services = CompositorTestServices::start(TestServices::styled_window());
+    let services = CompositorTestServices::start_with_test_clock(TestServices::styled_window());
     let canvas = Canvas::new();
     let popup = Popup::new();
     let child = block();
@@ -245,7 +246,7 @@ fn a_popup_child_enters_when_it_opens_and_fades_out_before_its_host_goes() {
 
 #[test]
 fn a_cancelled_close_leaves_the_popup_child_as_it_is() {
-    let services = CompositorTestServices::start(TestServices::styled_window());
+    let services = CompositorTestServices::start_with_test_clock(TestServices::styled_window());
     let canvas = Canvas::new();
     let popup = Popup::new();
     let child = block();
