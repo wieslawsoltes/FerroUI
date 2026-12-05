@@ -53,9 +53,9 @@ A verified enum does not verify its consuming controls, installed fonts, inherit
 
 | Page state | Count |
 |---|---:|
-| pending | 13 |
-| partial | 13 |
-| ported | 100 |
+| pending | 20 |
+| partial | 14 |
+| ported | 92 |
 | verified | 0 |
 
 Partial pages exercise reviewed native subsets; a ported page has a native adaptation, or a recorded reason why it cannot have one, for every catalog example (`samples/WinUIGallery/port-status.json`). Neither state claims rendering parity.
@@ -73,8 +73,8 @@ Partial pages exercise reviewed native subsets; a ported page has a native adapt
 | AppBarSeparator | Menus & toolbars | ported | 1 |
 | AppBarToggleButton | Menus & toolbars | ported | 4 |
 | AppNotification | Shell | pending | 5 |
-| AppWindow | Windowing | ported | 7 |
-| AppWindowTitleBar | Windowing | ported | 3 |
+| AppWindow | Windowing | pending | 7 |
+| AppWindowTitleBar | Windowing | pending | 3 |
 | AutoSuggestBox | Text | ported | 2 |
 | BadgeNotificationManager | Shell | pending | 2 |
 | Binding | Fundamentals | ported | 7 |
@@ -96,7 +96,7 @@ Partial pages exercise reviewed native subsets; a ported page has a native adapt
 | CompactSizing | Styles | ported | 1 |
 | ConnectedAnimation | Motion | ported | 4 |
 | ContentDialog | Dialogs & flyouts | ported | 2 |
-| ContentIsland | System | ported | 0 |
+| ContentIsland | System | pending | 0 |
 | CustomUserControls | Fundamentals | ported | 3 |
 | CustomXamlConditionals | Fundamentals | ported | 3 |
 | DatePicker | Date & time | ported | 2 |
@@ -107,7 +107,7 @@ Partial pages exercise reviewed native subsets; a ported page has a native adapt
 | Flyout | Dialogs & flyouts | ported | 1 |
 | Geometry | Design | ported | 1 |
 | Grid | Layout | ported | 1 |
-| GridView | Collections | ported | 3 |
+| GridView | Collections | pending | 3 |
 | HyperlinkButton | Basic input | ported | 2 |
 | IconElement | Styles | partial | 6 |
 | Iconography | Design | ported | 0 |
@@ -159,8 +159,8 @@ Partial pages exercise reviewed native subsets; a ported page has a native adapt
 | SplitView | Layout | ported | 1 |
 | StackPanel | Layout | ported | 1 |
 | StandardUICommand | Menus & toolbars | pending | 1 |
-| StoragePickers | System | ported | 5 |
-| SwipeControl | Menus & toolbars | ported | 5 |
+| StoragePickers | System | pending | 5 |
+| SwipeControl | Menus & toolbars | pending | 5 |
 | SystemBackdropElement | Styles | ported | 0 |
 | SystemBackdrops | Styles | ported | 3 |
 | TabView | Navigation | partial | 10 |
@@ -181,10 +181,10 @@ Partial pages exercise reviewed native subsets; a ported page has a native adapt
 | Typography | Design | ported | 1 |
 | VariableSizedWrapGrid | Layout | pending | 1 |
 | Viewbox | Layout | ported | 1 |
-| WebView2 | Media | pending | 1 |
-| Windowing | Windowing | ported | 2 |
+| WebView2 | Media | partial | 1 |
+| Windowing | Windowing | pending | 2 |
 | WrapPanel | Layout | ported | 2 |
-| XamlCompInterop | Motion | ported | 5 |
+| XamlCompInterop | Motion | pending | 5 |
 | XamlResources | Fundamentals | ported | 4 |
 | XamlStyles | Fundamentals | ported | 2 |
 | XamlUICommand | Menus & toolbars | pending | 1 |
