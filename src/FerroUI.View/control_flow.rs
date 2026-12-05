@@ -77,24 +77,33 @@ pub fn show_else<E: IntoElement, O: IntoElement>(
 /// with the same key comes back (its values are not compared: give the key
 /// what identifies the values, or use [`for_each`]).
 pub fn dynamic<E: IntoElement>(render: impl Fn() -> E + 'static) -> Element {
-    Element::Dynamic(DynamicChildren {
-        render: Rc::new(move || {
-            let element = render().into_element();
-            let children = match element {
-                Element::Fragment(items) | Element::List(items) => items,
-                Element::Empty => Vec::new(),
-                element => vec![element],
-            };
-            children
-                .into_iter()
-                .map(|child| {
-                    let key = child.key().cloned();
-                    let render: Rc<dyn Fn() -> Element> = Rc::new(move || child.clone());
-                    (key, None, render)
-                })
-                .collect()
-        }),
-    })
+    // Only the call of `render` is made per call site; what the children are made of is shared
+    // (#1549, item 6: 63 call sites of a production browser application were 0.45 MB of code).
+    dynamic_element(Rc::new(move || render().into_element()))
+}
+
+/// The part of [`dynamic`] that is the same for every call site.
+#[inline(never)]
+fn dynamic_element(render: Rc<dyn Fn() -> Element>) -> Element {
+    Element::Dynamic(DynamicChildren { render: Rc::new(move || children_of(render())) })
+}
+
+/// The children of a dynamic element: the items of a fragment or a list, nothing for an empty
+/// element, else the element itself, each with its key.
+fn children_of(element: Element) -> Vec<(Option<Key>, Option<Rc<dyn AnyValueEq>>, Rc<dyn Fn() -> Element>)> {
+    let children = match element {
+        Element::Fragment(items) | Element::List(items) => items,
+        Element::Empty => Vec::new(),
+        element => vec![element],
+    };
+    children
+        .into_iter()
+        .map(|child| {
+            let key = child.key().cloned();
+            let render: Rc<dyn Fn() -> Element> = Rc::new(move || child.clone());
+            (key, None, render)
+        })
+        .collect()
 }
 
 /// The control an element made, once it is mounted (see
