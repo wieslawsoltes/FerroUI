@@ -310,6 +310,15 @@ pub fn on_key_up(top_level_id: i32, code: Option<String>, key: Option<String>, m
     }
 }
 
+/// A gamepad button or stick direction transitioned. Returns whether the application handled it.
+#[wasm_bindgen(js_name = InputHelper_OnGamepadKey)]
+pub fn on_gamepad_key(top_level_id: i32, is_down: bool, code: Option<String>, key: Option<String>) -> bool {
+    match BrowserTopLevelImpl::try_get_top_level(top_level_id) {
+        Some(top_level) => top_level.input_handler().on_gamepad_key(is_down, code.as_deref(), key.as_deref()),
+        None => false,
+    }
+}
+
 #[wasm_bindgen(js_name = InputHelper_OnBeforeInput)]
 pub fn on_before_input(top_level_id: i32, input_type: &str, start: i32, end: i32) {
     if let Some(top_level) = BrowserTopLevelImpl::try_get_top_level(top_level_id) {
@@ -447,12 +456,14 @@ pub fn on_pointer_move(
     tilt_x: f64,
     tilt_y: f64,
     twist: f64,
+    contact_width: f64,
+    contact_height: f64,
     modifier: i32,
     event_age: f64,
     args_obj: JsObject,
 ) {
     if let Some(top_level) = BrowserTopLevelImpl::try_get_top_level(top_level_id) {
-        top_level.input_handler().on_pointer_move(
+        top_level.input_handler().on_pointer_move_with_contact(
             pointer_type,
             pointer_id as i64,
             offset_x,
@@ -461,6 +472,8 @@ pub fn on_pointer_move(
             tilt_x,
             tilt_y,
             twist,
+            contact_width,
+            contact_height,
             modifier,
             event_age,
             args_obj,
@@ -483,11 +496,13 @@ pub fn on_pointer_down(
     tilt_x: f64,
     tilt_y: f64,
     twist: f64,
+    contact_width: f64,
+    contact_height: f64,
     modifier: i32,
     event_age: f64,
 ) {
     if let Some(top_level) = BrowserTopLevelImpl::try_get_top_level(top_level_id) {
-        top_level.input_handler().on_pointer_down(
+        top_level.input_handler().on_pointer_down_with_contact(
             pointer_type,
             pointer_id as i64,
             buttons,
@@ -497,6 +512,8 @@ pub fn on_pointer_down(
             tilt_x,
             tilt_y,
             twist,
+            contact_width,
+            contact_height,
             modifier,
             event_age,
         );
@@ -518,11 +535,13 @@ pub fn on_pointer_up(
     tilt_x: f64,
     tilt_y: f64,
     twist: f64,
+    contact_width: f64,
+    contact_height: f64,
     modifier: i32,
     event_age: f64,
 ) {
     if let Some(top_level) = BrowserTopLevelImpl::try_get_top_level(top_level_id) {
-        top_level.input_handler().on_pointer_up(
+        top_level.input_handler().on_pointer_up_with_contact(
             pointer_type,
             pointer_id as i64,
             buttons,
@@ -532,6 +551,8 @@ pub fn on_pointer_up(
             tilt_x,
             tilt_y,
             twist,
+            contact_width,
+            contact_height,
             modifier,
             event_age,
         );
@@ -550,11 +571,13 @@ pub fn on_pointer_cancel(
     tilt_x: f64,
     tilt_y: f64,
     twist: f64,
+    contact_width: f64,
+    contact_height: f64,
     modifier: i32,
     event_age: f64,
 ) {
     if let Some(top_level) = BrowserTopLevelImpl::try_get_top_level(top_level_id) {
-        top_level.input_handler().on_pointer_cancel(
+        top_level.input_handler().on_pointer_cancel_with_contact(
             pointer_type,
             pointer_id as i64,
             offset_x,
@@ -563,6 +586,32 @@ pub fn on_pointer_cancel(
             tilt_x,
             tilt_y,
             twist,
+            contact_width,
+            contact_height,
+            modifier,
+            event_age,
+        );
+    }
+}
+
+/// A pointer left the view element.
+#[wasm_bindgen(js_name = InputHelper_OnPointerLeave)]
+#[allow(clippy::too_many_arguments)]
+pub fn on_pointer_leave(
+    top_level_id: i32,
+    pointer_type: &str,
+    pointer_id: f64,
+    offset_x: f64,
+    offset_y: f64,
+    modifier: i32,
+    event_age: f64,
+) {
+    if let Some(top_level) = BrowserTopLevelImpl::try_get_top_level(top_level_id) {
+        top_level.input_handler().on_pointer_leave(
+            pointer_type,
+            pointer_id as i64,
+            offset_x,
+            offset_y,
             modifier,
             event_age,
         );
