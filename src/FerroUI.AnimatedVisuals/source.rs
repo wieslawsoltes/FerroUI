@@ -2,12 +2,14 @@
 //! `IDynamicAnimatedVisualSource`) and `LottieVisualSource`, which loads a Lottie document and
 //! draws its frames.
 
+use crate::animated_visual::IAnimatedVisual;
 use crate::evaluate::evaluate;
 use crate::model::{Composition, LottieMarker};
 use crate::render::{draw, ImageLookup};
 use ferroui_base::media::imaging::Bitmap;
 use ferroui_base::media::DrawingContext;
 use ferroui_base::platform::AssetLoader;
+use ferroui_base::rendering::composition::Compositor;
 use ferroui_base::utilities::{HandlerList, UriRef};
 use ferroui_base::{Matrix, Rect, Size};
 use std::any::Any;
@@ -48,8 +50,15 @@ impl fmt::Display for LottieError {
 
 impl std::error::Error for LottieError {}
 
-/// An animated visual: what an `AnimatedVisualPlayer` plays (WinUI's `IAnimatedVisualSource`,
-/// whose `TryCreateAnimatedVisual` builds the visual; here the source draws a frame directly).
+/// An animated visual: what an `AnimatedVisualPlayer` or an `AnimatedIcon` plays (WinUI's
+/// `IAnimatedVisualSource`).
+///
+/// A source builds its visual as a tree of composition visuals once
+/// ([`try_create_animated_visual`](Self::try_create_animated_visual), as in WinUI), which the
+/// compositor animates from the visual's `Progress`. A source that has no such tree draws each
+/// frame instead ([`draw_frame`](Self::draw_frame)). The size and the duration are on the source
+/// as well (in WinUI they are on the visual it creates), so a host can lay the visual out before
+/// it has a compositor.
 pub trait IAnimatedVisualSource: 'static {
     /// The size of the visual, in device independent pixels.
     fn size(&self) -> Size;
@@ -57,9 +66,15 @@ pub trait IAnimatedVisualSource: 'static {
     /// The length of the animation at a playback rate of one.
     fn duration(&self) -> Duration;
 
+    /// Builds the visual on `compositor` (`TryCreateAnimatedVisual`); `None` when the source
+    /// cannot (it draws its frames instead).
+    fn try_create_animated_visual(&self, _compositor: &Rc<Compositor>) -> Option<Box<dyn IAnimatedVisual>> {
+        None
+    }
+
     /// Draws the frame at `progress` (0 to 1) into `destination`, the visual's rectangle scaled
-    /// to it.
-    fn draw_frame(&self, context: &mut DrawingContext<'_>, progress: f64, destination: Rect);
+    /// to it, for a source that has no composition tree.
+    fn draw_frame(&self, _context: &mut DrawingContext<'_>, _progress: f64, _destination: Rect) {}
 
     /// The markers of the visual (`IAnimatedVisualSource2.Markers`), if it has any.
     fn as_markers(&self) -> Option<&dyn IAnimatedVisualSource2> {
@@ -162,6 +177,13 @@ impl fmt::Debug for LottieVisualSource {
             .field("loaded", &self.loaded.borrow().is_some())
             .field("error", &self.error.borrow())
             .finish()
+    }
+}
+
+// A source is a reference object: equal only to itself.
+impl PartialEq for LottieVisualSource {
+    fn eq(&self, other: &Self) -> bool {
+        std::ptr::eq(self, other)
     }
 }
 

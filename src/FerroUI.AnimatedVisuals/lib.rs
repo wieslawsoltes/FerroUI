@@ -2,7 +2,10 @@
 //!
 //! Animated visuals for FerroUI (#557): a Lottie (Bodymovin JSON) runtime and the animated
 //! visual API of WinUI on it: `IAnimatedVisualSource`, `IAnimatedVisualSource2` (markers),
-//! `IDynamicAnimatedVisualSource`, `LottieVisualSource` and the `AnimatedVisualPlayer` control.
+//! `IDynamicAnimatedVisualSource`, `IAnimatedVisual`, `LottieVisualSource`, the
+//! `AnimatedVisualPlayer` and `AnimatedIcon` controls, `AnimatedIconSource`, and the animated
+//! visuals WinUI ships for its icons (`AnimatedBackVisualSource`, ...), ported as the
+//! composition trees LottieGen generated for them (`visuals`).
 //!
 //! A document is parsed once into a model of its layers, shapes and keyframes. Each frame is
 //! evaluated into a tree of groups (transform, opacity, mask and matte clips) and paint
@@ -13,7 +16,11 @@
 // The markup of other crates names the types of this crate by the name of the crate.
 extern crate self as ferroui_animated_visuals;
 
+mod animated_icon;
+mod animated_visual;
+pub mod codegen;
 mod evaluate;
+mod markup;
 mod model;
 mod player;
 mod register_types;
@@ -21,8 +28,17 @@ mod render;
 mod rust_paths;
 mod source;
 mod value;
+mod visuals;
 
+pub use animated_icon::{AnimatedIcon, AnimatedIconAnimationQueueBehavior, AnimatedIconSource};
+pub use animated_visual::{AnimatedVisual, IAnimatedVisual, PROGRESS_PROPERTY};
 pub use model::LottieMarker;
+pub use visuals::{
+    AnimatedAcceptVisualSource, AnimatedBackVisualSource, AnimatedChevronDownSmallVisualSource,
+    AnimatedChevronRightDownSmallVisualSource, AnimatedChevronUpDownSmallVisualSource,
+    AnimatedFindVisualSource, AnimatedGlobalNavigationButtonVisualSource,
+    AnimatedSettingsVisualSource,
+};
 pub use player::{AnimatedVisualPlayer, PlayFuture};
 pub use register_types::{register_types, ASSEMBLY};
 pub use source::{
@@ -32,3 +48,5 @@ pub use source::{
 
 #[cfg(test)]
 mod tests;
+#[cfg(test)]
+mod visual_tests;
