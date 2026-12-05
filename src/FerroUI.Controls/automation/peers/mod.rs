@@ -34,6 +34,7 @@ mod tab_view_automation_peer;
 mod person_picture_automation_peer;
 mod pivot_automation_peer;
 mod pager_control_automation_peer;
+mod breadcrumb_bar_item_automation_peer;
 mod title_bar_automation_peer;
 mod interop_automation_peer;
 #[cfg(test)]
@@ -79,6 +80,7 @@ mod hyperlink_automation_peer;
 mod rich_edit_box_automation_peer;
 mod rich_edit_box_text_presenter_automation_peer;
 mod rich_text_block_automation_peer;
+mod semantic_zoom_automation_peer;
 mod text_block_automation_peer;
 mod text_box_automation_peer;
 mod thumb_automation_peer;
@@ -112,7 +114,8 @@ pub(crate) use combo_box_automation_peer::UnrealizedSelectionPeer;
 pub use content_control_automation_peer::ContentControlAutomationPeer;
 pub use content_page_automation_peer::ContentPageAutomationPeer;
 pub use control_automation_peer::{
-    ControlAutomationPeer, ControlAutomationPeerImpl, ControlAutomationPeerImplExt, ControlAutomationPeerVTable,
+    AutomationTargetResolver, ControlAutomationPeer, ControlAutomationPeerImpl, ControlAutomationPeerImplExt,
+    ControlAutomationPeerVTable,
 };
 pub use date_picker_automation_peer::DatePickerAutomationPeer;
 pub use drawer_page_automation_peer::DrawerPageAutomationPeer;
@@ -124,6 +127,7 @@ pub use tab_view_automation_peer::{TabViewAutomationPeer, TabViewItemAutomationP
 pub use person_picture_automation_peer::PersonPictureAutomationPeer;
 pub use pivot_automation_peer::{PivotAutomationPeer, PivotItemAutomationPeer};
 pub use pager_control_automation_peer::PagerControlAutomationPeer;
+pub use breadcrumb_bar_item_automation_peer::BreadcrumbBarItemAutomationPeer;
 pub use title_bar_automation_peer::TitleBarAutomationPeer;
 pub use interop_automation_peer::InteropAutomationPeer;
 pub use items_control_automation_peer::{
@@ -173,6 +177,7 @@ pub use hyperlink_automation_peer::HyperlinkAutomationPeer;
 pub use rich_edit_box_automation_peer::RichEditBoxAutomationPeer;
 pub use rich_edit_box_text_presenter_automation_peer::RichEditBoxTextPresenterAutomationPeer;
 pub use rich_text_block_automation_peer::RichTextBlockAutomationPeer;
+pub use semantic_zoom_automation_peer::SemanticZoomAutomationPeer;
 pub use text_block_automation_peer::TextBlockAutomationPeer;
 pub use text_box_automation_peer::{
     TextBoxAutomationPeer, TextBoxAutomationPeerImpl, TextBoxAutomationPeerImplExt, TextBoxAutomationPeerVTable,

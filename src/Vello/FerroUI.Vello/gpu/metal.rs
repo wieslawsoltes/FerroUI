@@ -57,9 +57,9 @@ use crate::vello_platform::VelloPlatform;
 use ferroui_base::platform::surfaces::IPlatformRenderSurface;
 use ferroui_base::platform::{
     IDrawingContextImpl, IPlatformGraphicsContext, IRenderTarget, PlatformRenderTargetState,
-    RenderTargetDrawingContextProperties, RenderTargetProperties, RenderTargetSceneInfo,
+    RenderTargetDrawingContextProperties, RenderTargetError, RenderTargetProperties, RenderTargetSceneInfo,
 };
-use ferroui_base::PixelSize;
+use ferroui_base::{PixelSize, RenderTargetCorruptedError, RenderTargetNotReadyError};
 use ferroui_metal::{try_get_metal_surface, IMetalDevice, IMetalPlatformSurfaceRenderTarget};
 use objc2::rc::{autoreleasepool, Retained};
 use objc2::runtime::ProtocolObject;
@@ -440,6 +440,10 @@ pub struct VelloMetalRenderTarget {
     frames: WindowFrames,
 }
 
+extern "C" {
+    fn pthread_main_np() -> std::os::raw::c_int;
+}
+
 impl VelloMetalRenderTarget {
     fn new(
         gpu: Rc<VelloMetalGpu>,
@@ -449,24 +453,29 @@ impl VelloMetalRenderTarget {
         let frames = WindowFrames::new(gpu.device.clone(), rendering_modes);
         Self { gpu, target: RefCell::new(Some(target)), frames }
     }
-}
 
-impl IRenderTarget for VelloMetalRenderTarget {
-    fn properties(&self) -> RenderTargetProperties {
-        // The frame of the window is kept by the render target (a drawable
-        // holds nothing of the frame before), and the compositor draws into
-        // it directly.
-        RenderTargetProperties { retains_previous_frame_contents: true, is_suitable_for_direct_rendering: true }
-    }
-
-    fn create_drawing_context(
+    fn try_begin_frame(
         &self,
-        _scene_info: &RenderTargetSceneInfo,
-    ) -> (Box<dyn IDrawingContextImpl>, RenderTargetDrawingContextProperties) {
-        let target =
-            self.target.borrow().clone().unwrap_or_else(|| panic!("VelloMetalRenderTarget has been disposed"));
+    ) -> Result<(Box<dyn IDrawingContextImpl>, RenderTargetDrawingContextProperties), RenderTargetError> {
+        if self.gpu.device.is_lost() {
+            return Err(RenderTargetCorruptedError::new_with_message("The Vello Metal device was lost.").into());
+        }
+        let Some(target) = self.target.borrow().clone() else {
+            return Err(
+                RenderTargetCorruptedError::new_with_message("VelloMetalRenderTarget has been disposed.").into(),
+            );
+        };
+        let state = target.state();
+        if state.is_corrupted {
+            return Err(RenderTargetCorruptedError::new().into());
+        }
+        if !state.is_ready {
+            return Err(RenderTargetNotReadyError::new().into());
+        }
 
         let frame_start = crate::perf::frame_start();
+        // SAFETY: `pthread_main_np` is a standard macOS libc query with no preconditions.
+        let on_main_thread = unsafe { pthread_main_np() != 0 };
 
         // The session is the size of the layer at this moment: a window
         // that was resized gives a larger texture, and the frame of the
@@ -476,14 +485,27 @@ impl IRenderTarget for VelloMetalRenderTarget {
 
         if session.is_y_flipped() {
             session.dispose();
-            panic!("The Vello backend does not draw to a Metal surface whose origin is its bottom-left corner");
+            return Err(RenderTargetCorruptedError::new_with_message(
+                "The Vello backend does not draw to a Metal surface whose origin is its bottom-left corner",
+            )
+            .into());
         }
 
-        let texture = match self.gpu.wrap_texture(session.texture()) {
+        let raw_texture = session.texture();
+        let session_size = session.size();
+        if raw_texture.is_null() || session_size.width <= 0 || session_size.height <= 0 {
+            session.dispose();
+            return Err(RenderTargetNotReadyError::new_with_message("The Metal surface has no drawable.").into());
+        }
+
+        let texture = match self.gpu.wrap_texture(raw_texture) {
             Ok(texture) => texture,
             Err(error) => {
                 session.dispose();
-                panic!("Unable to draw to the Metal texture: {error}.");
+                return Err(RenderTargetCorruptedError::new_with_message(format!(
+                    "Unable to draw to the Metal texture: {error}."
+                ))
+                .into());
             }
         };
 
@@ -507,6 +529,12 @@ impl IRenderTarget for VelloMetalRenderTarget {
                     // before the session presents the drawable.
                     drop(texture);
                 });
+                // On the main thread (cooperative live resize with `presentsWithTransaction`),
+                // ensure the device's own Metal command queue has scheduled the copy before the
+                // platform queue calls `[_drawable present]` inside AppKit's `CATransaction`.
+                if on_main_thread {
+                    gpu.wait_until_scheduled();
+                }
                 // The platform presents on its own queue: it runs the
                 // presentation after the frame.
                 gpu.order_platform_after_device();
@@ -522,7 +550,30 @@ impl IRenderTarget for VelloMetalRenderTarget {
             }),
         ];
 
-        (Box::new(frame.create_drawing_context_with(disposables)), properties)
+        Ok((Box::new(frame.create_drawing_context_with(disposables)), properties))
+    }
+}
+
+impl IRenderTarget for VelloMetalRenderTarget {
+    fn properties(&self) -> RenderTargetProperties {
+        // The frame of the window is kept by the render target (a drawable
+        // holds nothing of the frame before), and the compositor draws into
+        // it directly.
+        RenderTargetProperties { retains_previous_frame_contents: true, is_suitable_for_direct_rendering: true }
+    }
+
+    fn try_create_drawing_context(
+        &self,
+        _scene_info: &RenderTargetSceneInfo,
+    ) -> Result<(Box<dyn IDrawingContextImpl>, RenderTargetDrawingContextProperties), RenderTargetError> {
+        self.try_begin_frame()
+    }
+
+    fn create_drawing_context(
+        &self,
+        _scene_info: &RenderTargetSceneInfo,
+    ) -> (Box<dyn IDrawingContextImpl>, RenderTargetDrawingContextProperties) {
+        self.try_begin_frame().unwrap_or_else(|error| panic!("{error}"))
     }
 
     fn platform_render_target_state(&self) -> PlatformRenderTargetState {
