@@ -86,3 +86,4 @@ uri https://github.com/ferroui/charts # kept as an alias of the default XML name
 uri https://github.com/protranslate/xaml # kept as an alias of the default XML namespace (#1281)
 
 # Names in two namespaces. The decisions are in docs/porting/default-xml-namespace.md.
+collision DataTemplateSelector # #1393: proposed, pending the owner: the framework keeps the plain name; FerroRibbon.Compatibility keeps its prefix
