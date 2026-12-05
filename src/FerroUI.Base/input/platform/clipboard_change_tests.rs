@@ -1,6 +1,8 @@
 //! `ClipboardExtensions::content_changed` on top of a platform clipboard.
 
-use super::{Clipboard, ClipboardError, ClipboardExtensions, IClipboard, IClipboardChangeImpl, IClipboardImpl};
+use super::{
+    Clipboard, ClipboardError, ClipboardExtensions, IClipboard, IClipboardChangeImpl, IClipboardImpl, OwnClipboardChanges,
+};
 use crate::input::{IAsyncDataTransfer, LocalBoxFuture};
 use crate::reactive::{Disposable, Subscription};
 use std::cell::{Cell, RefCell};
@@ -75,11 +77,46 @@ fn counter() -> (Rc<Cell<u32>>, Rc<dyn Fn()>) {
     (count, handler)
 }
 
+/// A platform clipboard that observes no other application (Android, headless): it reports the
+/// changes it makes itself.
+#[derive(Default)]
+struct OwnChangesClipboard {
+    own_changes: OwnClipboardChanges,
+}
+
+impl IClipboardImpl for OwnChangesClipboard {
+    fn try_get_data_async(&self) -> LocalBoxFuture<Result<Option<Rc<dyn IAsyncDataTransfer>>, ClipboardError>> {
+        Box::pin(std::future::ready(Ok(None)))
+    }
+
+    fn set_data_async(&self, _data_transfer: Rc<dyn IAsyncDataTransfer>) -> LocalBoxFuture<Result<(), ClipboardError>> {
+        self.own_changes.report(Box::pin(std::future::ready(Ok(()))))
+    }
+
+    fn clear_async(&self) -> LocalBoxFuture<Result<(), ClipboardError>> {
+        self.own_changes.report(Box::pin(std::future::ready(Ok(()))))
+    }
+
+    fn as_clipboard_change_impl(&self) -> Option<&dyn IClipboardChangeImpl> {
+        Some(self)
+    }
+}
+
+impl IClipboardChangeImpl for OwnChangesClipboard {
+    fn subscribe_content_changed(&self, handler: Rc<dyn Fn()>) -> Subscription {
+        self.own_changes.subscribe(handler)
+    }
+
+    fn reports_other_applications(&self) -> bool {
+        false
+    }
+}
+
 #[test]
-fn without_platform_changes_the_clipboard_reports_its_own() {
-    let platform = FakeClipboard::new(false);
-    let clipboard = Clipboard::new(platform.clone());
-    assert!(!clipboard.is_content_changed_supported());
+fn a_platform_that_observes_no_other_application_reports_the_own_changes() {
+    let clipboard = Clipboard::new(Rc::new(OwnChangesClipboard::default()));
+    assert!(!clipboard.is_content_changed_supported(), "the changes of other applications are not reported");
+    complete(clipboard.clear_async()).unwrap();
     let (count, handler) = counter();
     let subscription = clipboard.content_changed(handler);
 
@@ -88,6 +125,20 @@ fn without_platform_changes_the_clipboard_reports_its_own() {
     drop(subscription);
     complete(clipboard.clear_async()).unwrap();
     assert_eq!(1, count.get(), "a dropped subscription is not called");
+}
+
+#[test]
+fn the_listeners_of_a_clipboard_that_is_gone_leave_the_table() {
+    let platform = FakeClipboard::new(true);
+    let gone = Clipboard::new(platform.clone());
+    let subscription = gone.content_changed(counter().1);
+    assert_eq!(1, platform.subscriptions.get());
+    drop(gone);
+    // The next clipboard that asks clears the entry, and the platform subscription with it.
+    let other = Clipboard::new(FakeClipboard::new(true));
+    let other_subscription = other.content_changed(counter().1);
+    assert_eq!(0, platform.subscriptions.get());
+    drop((subscription, other_subscription));
 }
 
 #[test]
