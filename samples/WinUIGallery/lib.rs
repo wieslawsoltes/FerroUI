@@ -47,6 +47,7 @@ pub mod navigation;
 mod app_window_samples;
 mod color_samples;
 mod color_sections;
+mod composition_interop_samples;
 mod navigation_view_samples;
 mod platform_samples;
 mod repeater_samples;
@@ -148,6 +149,8 @@ mod scratch_pad_samples_tests;
 mod selector_bar_samples_tests;
 #[cfg(test)]
 mod status_samples_tests;
+#[cfg(test)]
+mod composition_interop_samples_tests;
 #[cfg(test)]
 mod storage_picker_samples_tests;
 
