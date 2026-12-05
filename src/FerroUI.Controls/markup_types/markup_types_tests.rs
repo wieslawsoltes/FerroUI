@@ -296,6 +296,11 @@ const DECLARED_NEXT_TO_THE_TYPE: &[&str] = &[
     "ApplicationTheme",
     "RevealBrushState",
     "FocusVisualKind",
+    // The TableView (#558).
+    "TableViewGridLinesVisibility",
+    "TableViewDensity",
+    "TableViewSortDirection",
+    "TableViewSortCycle",
 ];
 
 #[test]
