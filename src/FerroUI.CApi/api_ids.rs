@@ -5,10 +5,10 @@
 
 /// The fingerprint of the tables below ([`ferro_api_fingerprint`](crate::ferro_api_fingerprint)):
 /// a binding generated from the same model has the same one.
-pub(crate) const API_FINGERPRINT: i64 = 2613637320630009749;
+pub(crate) const API_FINGERPRINT: i64 = 3390950416165179637;
 
 /// The classes, by type ID.
-pub(crate) static TYPE_NAMES: [&str; 535] = [
+pub(crate) static TYPE_NAMES: [&str; 537] = [
     "AccessText",
     "AcrylicBrush",
     "AdaptiveTrigger",
@@ -73,6 +73,8 @@ pub(crate) static TYPE_NAMES: [&str; 535] = [
     "ComboBoxItem",
     "CommandBar",
     "CommandBarButton",
+    "CommandBarFlyout",
+    "CommandBarFlyoutCommandBar",
     "CommandBarSeparator",
     "CommandBarToggleButton",
     "ConicGradientBrush",
@@ -547,7 +549,7 @@ pub(crate) static TYPE_NAMES: [&str; 535] = [
 ];
 
 /// The properties, by property ID (`Owner.Name` for an attached one).
-pub(crate) static PROPERTY_NAMES: [&str; 1122] = [
+pub(crate) static PROPERTY_NAMES: [&str; 1123] = [
     "AcceptsExpression",
     "AcceptsReturn",
     "AcceptsTab",
@@ -574,6 +576,7 @@ pub(crate) static PROPERTY_NAMES: [&str; 1122] = [
     "AllowFocusOnInteraction",
     "AllowSpin",
     "AllowTapRangeSelection",
+    "AlwaysExpanded",
     "AlwaysShowHeader",
     "AlwaysUseFallback",
     "Amplitude",

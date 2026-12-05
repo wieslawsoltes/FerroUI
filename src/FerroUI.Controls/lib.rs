@@ -5,6 +5,8 @@ pub mod animation;
 mod swipe_control;
 mod breadcrumb_bar;
 mod ui_command;
+mod command_bar_flyout;
+pub use command_bar_flyout::CommandBarFlyout;
 pub mod application_lifetimes;
 pub mod automation;
 pub mod chrome;
