@@ -390,8 +390,8 @@ impl AnimatedIcon {
                 progress.insert_scalar(PROGRESS_PROPERTY, self.progress.get());
                 // Tie the visual's Progress to the icon's with an expression.
                 let root = visual.root_visual();
-                let tie = compositor.create_expression_animation_with("_.Progress");
-                tie.set_reference_parameter("_", progress.clone());
+                let tie = compositor.create_expression_animation_with("root.Progress");
+                tie.set_reference_parameter("root", progress.clone());
                 properties(&*root).start_animation(PROGRESS_PROPERTY, &*tie);
                 ElementComposition::set_element_child_visual(self, Some(root));
                 *self.progress_set.borrow_mut() = Some(progress);

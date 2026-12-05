@@ -66,7 +66,7 @@ pub(crate) fn root(c: &Rc<Compositor>, theme: &Rc<CompositionPropertySet>) -> Rc
     v12.set_is_initial_step_single_frame(true);
     let a13 = c.create_vector_key_frame_animation();
     a13.set_duration(ticks(DURATION_TICKS));
-    a13.set_reference_parameter("_", p2.clone());
+    a13.set_reference_parameter("root", p2.clone());
     a13.insert_key_frame_with_easing(0.0, Vector::new(5.64699984, -249.322998), v11.clone());
     a13.insert_key_frame_with_easing(0.125, Vector::new(5.64699984, -249.322998), v11.clone());
     a13.insert_expression_key_frame(0.237499982, "Pow(1-_.t0,3)*Vector2(5.647,-249.323)+(3*Square(1-_.t0)*_.t0*Vector2(5.939,-249.615))+(3*(1-_.t0)*Square(_.t0)*Vector2(7.105,-250.781))+(Pow(_.t0,3)*Vector2(7.397,-251.073))", Some(easing(v12.clone())));
@@ -86,8 +86,8 @@ pub(crate) fn root(c: &Rc<Compositor>, theme: &Rc<CompositionPropertySet>) -> Rc
     v8.start_animation("Offset", &*a13);
     let k14 = v8.try_get_animation_controller("Offset").expect("the animation was started");
     k14.pause();
-    let x15 = c.create_expression_animation_with("_.Progress");
-    x15.set_reference_parameter("_", p2.clone());
+    let x15 = c.create_expression_animation_with("root.Progress");
+    x15.set_reference_parameter("root", p2.clone());
     k14.start_animation("Progress", &*x15);
     v5.shapes().append((*v8).clone());
     v3.children().insert_at_top((*v5).clone());
@@ -153,7 +153,7 @@ pub(crate) fn root(c: &Rc<Compositor>, theme: &Rc<CompositionPropertySet>) -> Rc
     v1.children().insert_at_top(v3.clone());
     let a30 = c.create_scalar_key_frame_animation();
     a30.set_duration(ticks(DURATION_TICKS));
-    a30.set_reference_parameter("_", v1.clone());
+    a30.set_reference_parameter("root", v1.clone());
     a30.insert_key_frame_with_easing(0.125000015, 0.0, v12.clone());
     a30.insert_key_frame_with_easing(0.237499982, 1.0, v25.clone());
     a30.insert_key_frame_with_easing(0.37500003, 0.0, v12.clone());
@@ -165,7 +165,7 @@ pub(crate) fn root(c: &Rc<Compositor>, theme: &Rc<CompositionPropertySet>) -> Rc
     let v32 = cubic_bezier(0.75, 0.0, 0.75, 1.0);
     let a33 = c.create_scalar_key_frame_animation();
     a33.set_duration(ticks(DURATION_TICKS));
-    a33.set_reference_parameter("_", v1.clone());
+    a33.set_reference_parameter("root", v1.clone());
     a33.insert_key_frame_with_easing(0.50000006, 0.0, v12.clone());
     a33.insert_key_frame_with_easing(0.56249994, 1.0, v32.clone());
     a33.insert_key_frame_with_easing(0.5625, 0.0, v12.clone());
@@ -176,7 +176,7 @@ pub(crate) fn root(c: &Rc<Compositor>, theme: &Rc<CompositionPropertySet>) -> Rc
     k34.start_animation("Progress", &*x15);
     let a35 = c.create_scalar_key_frame_animation();
     a35.set_duration(ticks(DURATION_TICKS));
-    a35.set_reference_parameter("_", v1.clone());
+    a35.set_reference_parameter("root", v1.clone());
     a35.insert_key_frame_with_easing(0.75000006, 0.0, v12.clone());
     a35.insert_key_frame_with_easing(0.81249994, 1.0, v32.clone());
     a35.insert_key_frame_with_easing(0.8125, 0.0, v12.clone());
