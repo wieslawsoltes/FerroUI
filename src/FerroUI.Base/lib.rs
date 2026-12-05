@@ -91,7 +91,10 @@ pub use ferro_property::{
     PropertyValue, StyledPropertyOptions, UnsetValueType,
 };
 #[doc(hidden)]
-pub use ferro_property::{__NoPropertyValueType, __NoValueMarkup, __RegisterPropertyValueType, __RegisterValueMarkup, __ValueMarkupProbe};
+pub use ferro_property::{
+    __property_first_use, __NoPropertyValueType, __NoValueMarkup, __RegisterPropertyValueType, __RegisterValueMarkup,
+    __ValueMarkupProbe,
+};
 pub use ferro_property_changed_event_args::{FerroPropertyChangedEventArgs, OwnedFerroPropertyChangedEventArgs};
 pub use property_change_handler::PropertyChangeHandler;
 pub use ferro_property_metadata::{
