@@ -288,7 +288,7 @@ mod i_tool_tip_service;
 mod tool_tip;
 mod tool_tip_service;
 pub use i_tool_tip_service::IToolTipService;
-pub use tool_tip::ToolTip;
+pub use tool_tip::{KeyboardAcceleratorPlacementMode, ToolTip};
 pub use tool_tip_service::ToolTipService;
 #[cfg(test)]
 mod tool_tip_tests;

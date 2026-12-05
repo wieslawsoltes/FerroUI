@@ -721,36 +721,36 @@ fn themeObject(object, value) = {
 // transitions(object: int, value: string) -> int: sets Transitions (Animatable). Defines the
 // `Transitions` property.
 fn transitions(object, value) = {
-    let _ = ferro_set_str(object: object, property: 1003, text: value, length: -1)
+    let _ = ferro_set_str(object: object, property: 1004, text: value, length: -1)
     object
 }
 // getTransitions(object: int) -> string: reads Transitions (Animatable); the fallback of its
 // kind when the read fails (`failure()` tells): a plain value, no Result.
-fn getTransitions(object) = "${ferro_get_cstr_or(object: object, property: 1003, fallback: "")}"
+fn getTransitions(object) = "${ferro_get_cstr_or(object: object, property: 1004, fallback: "")}"
 // useLayoutRounding(object: int, value: bool) -> int: sets UseLayoutRounding (Layoutable).
 // Defines the `UseLayoutRounding` property.
 fn useLayoutRounding(object, value) = {
-    let _ = ferro_set_bool(object: object, property: 1058, value: value ? toInt8(1) : toInt8(0))
+    let _ = ferro_set_bool(object: object, property: 1059, value: value ? toInt8(1) : toInt8(0))
     object
 }
 // getUseLayoutRounding(object: int) -> bool: reads UseLayoutRounding (Layoutable); the
 // fallback of its kind when the read fails (`failure()` tells): a plain value, no Result.
-fn getUseLayoutRounding(object) = ferro_get_bool_or(object: object, property: 1058, fallback: toInt8(0)) != toInt8(0)
+fn getUseLayoutRounding(object) = ferro_get_bool_or(object: object, property: 1059, fallback: toInt8(0)) != toInt8(0)
 // useWinUiMeasureRounding(object: int, value: bool) -> int: sets UseWinUiMeasureRounding
 // (Layoutable). Defines the inherited `UseWinUiMeasureRounding` property. When layout rounding
 // is enabled, this uses WinUI's physical-pixel rounding for layout sizes, offsets and border
 // insets.
 fn useWinUiMeasureRounding(object, value) = {
-    let _ = ferro_set_bool(object: object, property: 1062, value: value ? toInt8(1) : toInt8(0))
+    let _ = ferro_set_bool(object: object, property: 1063, value: value ? toInt8(1) : toInt8(0))
     object
 }
 // getUseWinUiMeasureRounding(object: int) -> bool: reads UseWinUiMeasureRounding (Layoutable);
 // the fallback of its kind when the read fails (`failure()` tells): a plain value, no Result.
-fn getUseWinUiMeasureRounding(object) = ferro_get_bool_or(object: object, property: 1062, fallback: toInt8(0)) != toInt8(0)
+fn getUseWinUiMeasureRounding(object) = ferro_get_bool_or(object: object, property: 1063, fallback: toInt8(0)) != toInt8(0)
 // verticalAlignment(object: int, value: VerticalAlignment) -> int: sets VerticalAlignment
 // (Layoutable). Defines the `VerticalAlignment` property.
 fn verticalAlignment(object, value) = {
-    let _ = ferro_set_str(object: object, property: 1067, text: verticalAlignmentName(value: value), length: -1)
+    let _ = ferro_set_str(object: object, property: 1068, text: verticalAlignmentName(value: value), length: -1)
     object
 }
 // verticalContentAlignment(object: int, value: VerticalAlignment) -> int: sets
@@ -758,38 +758,38 @@ fn verticalAlignment(object, value) = {
 // ContentPresenter, DatePicker, DrawerPage, NumericUpDown, TabControl, TextBox, TimePicker).
 // Defines the `VerticalContentAlignment` property.
 fn verticalContentAlignment(object, value) = {
-    let _ = ferro_set_str(object: object, property: 1069, text: verticalAlignmentName(value: value), length: -1)
+    let _ = ferro_set_str(object: object, property: 1070, text: verticalAlignmentName(value: value), length: -1)
     object
 }
 // visualFlowDirection(object: int, value: FlowDirection) -> int: sets Visual.FlowDirection
 // (Visual). Defines the `FlowDirection` attached property.
 fn visualFlowDirection(object, value) = {
-    let _ = ferro_set_str(object: object, property: 1083, text: flowDirectionName(value: value), length: -1)
+    let _ = ferro_set_str(object: object, property: 1084, text: flowDirectionName(value: value), length: -1)
     object
 }
 // width(object: int, value: float) -> int: sets Width (ColumnDefinition, Layoutable,
 // TableViewColumn). Defines the `Width` property.
 fn width(object, value) = {
-    let _ = ferro_set_f64(object: object, property: 1090, value: value)
+    let _ = ferro_set_f64(object: object, property: 1091, value: value)
     object
 }
 // widthText(object: int, value: string) -> int: sets Width (ColumnDefinition, Layoutable,
 // TableViewColumn). Defines the `Width` property.
 fn widthText(object, value) = {
-    let _ = ferro_set_str(object: object, property: 1090, text: value, length: -1)
+    let _ = ferro_set_str(object: object, property: 1091, text: value, length: -1)
     object
 }
 // getWidth(object: int) -> float: reads Width (ColumnDefinition, Layoutable, TableViewColumn);
 // the fallback of its kind when the read fails (`failure()` tells): a plain value, no Result.
-fn getWidth(object) = ferro_get_f64_or(object: object, property: 1090, fallback: 0.0)
+fn getWidth(object) = ferro_get_f64_or(object: object, property: 1091, fallback: 0.0)
 // zIndex(object: int, value: int) -> int: sets ZIndex (Visual). Defines the `ZIndex` property.
 fn zIndex(object, value) = {
-    let _ = ferro_set_i64(object: object, property: 1113, value: value)
+    let _ = ferro_set_i64(object: object, property: 1114, value: value)
     object
 }
 // getZIndex(object: int) -> int: reads ZIndex (Visual); the fallback of its kind when the read
 // fails (`failure()` tells): a plain value, no Result.
-fn getZIndex(object) = ferro_get_i64_or(object: object, property: 1113, fallback: 0)
+fn getZIndex(object) = ferro_get_i64_or(object: object, property: 1114, fallback: 0)
 
 // ---- events --------------------------------------------------------------------------------
 
