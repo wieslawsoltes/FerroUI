@@ -1,4 +1,4 @@
-use super::{Clipboard, ClipboardError, IClipboard};
+use super::{Clipboard, ClipboardContentOptions, ClipboardError, ClipboardHistoryItemsResult, IClipboard};
 use crate::input::{
     AsyncDataTransferExtensions, DataFormat, DataFormatOf, DataTransfer, DataTransferItem, IAsyncDataTransfer,
     LocalBoxFuture,
@@ -43,6 +43,41 @@ pub trait ClipboardExtensions: IClipboard {
     /// applications on this platform.
     fn is_content_changed_supported(&self) -> bool {
         self.as_clipboard().is_some_and(Clipboard::reports_content_changes)
+    }
+
+    /// Whether the user has the clipboard history turned on (WinUI's `Clipboard.IsHistoryEnabled`);
+    /// false on a platform without history.
+    fn is_history_enabled(&self) -> bool {
+        self.as_clipboard().is_some_and(Clipboard::history_enabled)
+    }
+
+    /// Whether the user has the synchronization of the clipboard to their other devices turned on
+    /// (WinUI's `Clipboard.IsRoamingEnabled`); false on a platform without it.
+    fn is_roaming_enabled(&self) -> bool {
+        self.as_clipboard().is_some_and(Clipboard::roaming_enabled)
+    }
+
+    /// Places a data object on the clipboard with `options` (WinUI's
+    /// `Clipboard.SetContentWithOptions`). A platform without history or roaming ignores them.
+    fn set_data_with_options_async(
+        &self,
+        data_transfer: Option<Rc<dyn IAsyncDataTransfer>>,
+        options: ClipboardContentOptions,
+    ) -> LocalBoxFuture<Result<(), ClipboardError>> {
+        match self.as_clipboard() {
+            Some(clipboard) => clipboard.set_data_with_options(data_transfer, options),
+            None => self.set_data_async(data_transfer),
+        }
+    }
+
+    /// Reads the clipboard history of the system (WinUI's `Clipboard.GetHistoryItemsAsync`). The
+    /// history is the user's data: it is read only when the application calls this, and a
+    /// platform without history answers `NotSupported`.
+    fn get_history_items_async(&self) -> LocalBoxFuture<Result<ClipboardHistoryItemsResult, ClipboardError>> {
+        match self.as_clipboard() {
+            Some(clipboard) => clipboard.history_items(),
+            None => super::clipboard::no_history(),
+        }
     }
 
     /// Returns a list containing the formats currently available from the
