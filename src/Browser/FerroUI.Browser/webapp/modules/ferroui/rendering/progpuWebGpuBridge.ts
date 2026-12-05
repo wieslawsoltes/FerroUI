@@ -1,0 +1,1346 @@
+// WinUI / ProGPU.Browser-style JS-WebGPU binary packet bridge.
+//
+// Receives flat 8-byte-aligned `PGPU` v1 binary command packets emitted by
+// `progpu_native_browser_bridge.cpp` in WASM and executes ProGPU's WGSL shaders
+// directly against the browser's `navigator.gpu` WebGPU device — ZERO `wgpu`
+// crate and ZERO `emdawnwebgpu` port.
+
+/* eslint-disable @typescript-eslint/no-explicit-any, indent, @typescript-eslint/indent */
+
+import { SharedGlFrames } from "./sharedGlFrames";
+
+interface GpuLimitsLike {
+    maxTextureDimension2D?: number;
+    maxBufferSize?: number;
+    maxStorageBufferBindingSize?: number;
+    maxBindGroups?: number;
+}
+
+interface GpuQueueLike {
+    submit: (commandBuffers: any[]) => void;
+    writeBuffer: (buffer: any, bufferOffset: number, data: ArrayBufferView, dataOffset?: number, size?: number) => void;
+    writeTexture: (destination: any, data: ArrayBufferView, dataLayout: any, size: any) => void;
+    copyExternalImageToTexture?: (source: any, destination: any, copySize: any) => void;
+}
+
+interface GpuDeviceLike {
+    queue: GpuQueueLike;
+    limits?: GpuLimitsLike;
+    lost?: Promise<{ reason?: string; message?: string }>;
+    addEventListener?: (type: string, listener: (ev: any) => void) => void;
+    createBuffer: (desc: any) => any;
+    createTexture: (desc: any) => any;
+    createSampler: (desc?: any) => any;
+    createShaderModule: (desc: any) => any;
+    createBindGroupLayout: (desc: any) => any;
+    createPipelineLayout: (desc: any) => any;
+    createBindGroup: (desc: any) => any;
+    createRenderPipeline: (desc: any) => any;
+    createComputePipeline: (desc: any) => any;
+    createCommandEncoder: (desc?: any) => any;
+    createRenderBundleEncoder: (desc: any) => any;
+}
+
+interface GpuAdapterLike {
+    requestDevice: (desc?: any) => Promise<GpuDeviceLike | null>;
+}
+
+interface NavigatorGpuLike {
+    requestAdapter: (options?: any) => Promise<GpuAdapterLike | null>;
+    getPreferredCanvasFormat: () => string;
+}
+
+interface GpuCanvasContextLike {
+    configure: (config: any) => void;
+    unconfigure: () => void;
+    getCurrentTexture: () => any;
+}
+
+interface CanvasEntry {
+    canvas: HTMLCanvasElement | OffscreenCanvas;
+    context: GpuCanvasContextLike;
+    configuredWidth: number;
+    configuredHeight: number;
+    configuredFormat: string;
+}
+
+const PGPU_MAGIC = 0x55504750; // "PGPU"
+const PGPU_VERSION = 1;
+const RENDER_PIPELINE_FULL_MAGIC = 0x4C4C5546; // "FULL"
+const U32_UNDEFINED = 0xFFFFFFFF;
+
+const TEXTURE_DIMENSIONS: Record<number, string> = {
+    1: "1d",
+    2: "2d",
+    3: "3d"
+};
+
+const TEXTURE_VIEW_DIMENSIONS: Record<number, string> = {
+    1: "1d",
+    2: "2d",
+    3: "2d-array",
+    4: "cube",
+    5: "cube-array",
+    6: "3d"
+};
+
+const TEXTURE_ASPECTS: Record<number, string> = {
+    1: "all",
+    2: "stencil-only",
+    3: "depth-only"
+};
+
+const TEXTURE_FORMATS: Record<number, string> = {
+    1: "r8unorm",
+    2: "r8snorm",
+    3: "r8uint",
+    4: "r8sint",
+    5: "r16unorm",
+    6: "r16snorm",
+    7: "r16uint",
+    8: "r16sint",
+    9: "r16float",
+    10: "rg8unorm",
+    11: "rg8snorm",
+    12: "rg8uint",
+    13: "rg8sint",
+    14: "r32float",
+    15: "r32uint",
+    16: "r32sint",
+    17: "rg16unorm",
+    18: "rg16snorm",
+    19: "rg16uint",
+    20: "rg16sint",
+    21: "rg16float",
+    22: "rgba8unorm",
+    23: "rgba8unorm-srgb",
+    24: "rgba8snorm",
+    25: "rgba8uint",
+    26: "rgba8sint",
+    27: "bgra8unorm",
+    28: "bgra8unorm-srgb",
+    29: "rgb10a2uint",
+    30: "rgb10a2unorm",
+    31: "rg11b10ufloat",
+    32: "rgb9e5ufloat",
+    33: "rg32float",
+    34: "rg32uint",
+    35: "rg32sint",
+    36: "rgba16unorm",
+    37: "rgba16snorm",
+    38: "rgba16uint",
+    39: "rgba16sint",
+    40: "rgba16float",
+    41: "rgba32float",
+    42: "rgba32uint",
+    43: "rgba32sint",
+    44: "stencil8",
+    45: "depth16unorm",
+    46: "depth24plus",
+    47: "depth24plus-stencil8",
+    48: "depth32float",
+    49: "depth32float-stencil8"
+};
+
+const ADDRESS_MODES: Record<number, string> = {
+    1: "clamp-to-edge",
+    2: "repeat",
+    3: "mirror-repeat"
+};
+
+const FILTER_MODES: Record<number, string> = {
+    1: "nearest",
+    2: "linear"
+};
+
+const COMPARE_FUNCTIONS: Record<number, string> = {
+    1: "never",
+    2: "less",
+    3: "equal",
+    4: "less-equal",
+    5: "greater",
+    6: "not-equal",
+    7: "greater-equal",
+    8: "always"
+};
+
+const BUFFER_BINDING_TYPES: Record<number, string> = {
+    2: "uniform",
+    3: "storage",
+    4: "read-only-storage"
+};
+
+const SAMPLER_BINDING_TYPES: Record<number, string> = {
+    2: "filtering",
+    3: "non-filtering",
+    4: "comparison"
+};
+
+const TEXTURE_SAMPLE_TYPES: Record<number, string> = {
+    2: "float",
+    3: "unfilterable-float",
+    4: "depth",
+    5: "sint",
+    6: "uint"
+};
+
+const STORAGE_TEXTURE_ACCESS: Record<number, string> = {
+    2: "write-only",
+    3: "read-only",
+    4: "read-write"
+};
+
+const VERTEX_STEP_MODES: Record<number, string> = {
+    1: "vertex",
+    2: "instance"
+};
+
+const VERTEX_FORMATS: Record<number, string> = {
+    1: "uint8",
+    2: "uint8x2",
+    3: "uint8x4",
+    4: "sint8",
+    5: "sint8x2",
+    6: "sint8x4",
+    7: "unorm8",
+    8: "unorm8x2",
+    9: "unorm8x4",
+    10: "snorm8",
+    11: "snorm8x2",
+    12: "snorm8x4",
+    13: "uint16",
+    14: "uint16x2",
+    15: "uint16x4",
+    16: "sint16",
+    17: "sint16x2",
+    18: "sint16x4",
+    19: "unorm16",
+    20: "unorm16x2",
+    21: "unorm16x4",
+    22: "snorm16",
+    23: "snorm16x2",
+    24: "snorm16x4",
+    25: "float16",
+    26: "float16x2",
+    27: "float16x4",
+    28: "float32",
+    29: "float32x2",
+    30: "float32x3",
+    31: "float32x4",
+    32: "uint32",
+    33: "uint32x2",
+    34: "uint32x3",
+    35: "uint32x4",
+    36: "sint32",
+    37: "sint32x2",
+    38: "sint32x3",
+    39: "sint32x4",
+    40: "unorm10-10-10-2",
+    41: "unorm8x4-bgra"
+};
+
+const PRIMITIVE_TOPOLOGIES: Record<number, string> = {
+    1: "point-list",
+    2: "line-list",
+    3: "line-strip",
+    4: "triangle-list",
+    5: "triangle-strip"
+};
+
+const INDEX_FORMATS: Record<number, string> = {
+    1: "uint16",
+    2: "uint32"
+};
+
+const FRONT_FACES: Record<number, string> = {
+    1: "ccw",
+    2: "cw"
+};
+
+const CULL_MODES: Record<number, string> = {
+    1: "none",
+    2: "front",
+    3: "back"
+};
+
+const STENCIL_OPS: Record<number, string> = {
+    1: "keep",
+    2: "zero",
+    3: "replace",
+    4: "invert",
+    5: "increment-clamp",
+    6: "decrement-clamp",
+    7: "increment-wrap",
+    8: "decrement-wrap"
+};
+
+const BLEND_OPS: Record<number, string> = {
+    1: "add",
+    2: "subtract",
+    3: "reverse-subtract",
+    4: "min",
+    5: "max"
+};
+
+const BLEND_FACTORS: Record<number, string> = {
+    1: "zero",
+    2: "one",
+    3: "src",
+    4: "one-minus-src",
+    5: "src-alpha",
+    6: "one-minus-src-alpha",
+    7: "dst",
+    8: "one-minus-dst",
+    9: "dst-alpha",
+    10: "one-minus-dst-alpha",
+    11: "src-alpha-saturated",
+    12: "constant",
+    13: "one-minus-constant",
+    14: "src1",
+    15: "one-minus-src1",
+    16: "src1-alpha",
+    17: "one-minus-src1-alpha"
+};
+
+const LOAD_OPS: Record<number, string> = {
+    1: "load",
+    2: "clear"
+};
+
+const STORE_OPS: Record<number, string> = {
+    1: "store",
+    2: "discard"
+};
+
+function align4(n: number): number {
+    return (n + 3) & ~3;
+}
+
+function align8(n: number): number {
+    return (n + 7) & ~7;
+}
+
+function readU64(view: DataView, offset: number): number | undefined {
+    const lo = view.getUint32(offset, true);
+    const hi = view.getUint32(offset + 4, true);
+    if (lo === 0xFFFFFFFF && hi === 0xFFFFFFFF) {
+        return undefined;
+    }
+    return lo + hi * 0x100000000;
+}
+
+function readStringPadded4(view: DataView, heapU8: Uint8Array, offset: number, decoder: TextDecoder): { text: string; nextOffset: number } {
+    const len = view.getUint32(offset, true);
+    const start = offset + 4;
+    const bytes = heapU8.slice(start, start + len);
+    const text = decoder.decode(bytes);
+    return { text, nextOffset: start + align4(len) };
+}
+
+function getNavigatorGpu(): NavigatorGpuLike | undefined {
+    return (globalThis.navigator as (Navigator & { gpu?: NavigatorGpuLike }) | undefined)?.gpu;
+}
+
+function makeUploadView(heapU8: Uint8Array, offset: number, length: number): Uint8Array {
+    // SharedArrayBuffer cannot be passed directly to writeBuffer/writeTexture in some browsers;
+    // for ordinary ArrayBuffer memory, use a zero-copy subarray.
+    if (typeof SharedArrayBuffer !== "undefined" && heapU8.buffer instanceof SharedArrayBuffer) {
+        return heapU8.slice(offset, offset + length);
+    }
+    return heapU8.subarray(offset, offset + length);
+}
+
+export class ProGpuWebGpuBridge {
+    private static instance: ProGpuWebGpuBridge | undefined;
+
+    private device: GpuDeviceLike | undefined;
+    private initPromise: Promise<boolean> | undefined;
+    private preferredCanvasFormat = "bgra8unorm";
+    private readonly resources = new Map<number, any>();
+    private readonly canvases = new Map<number, CanvasEntry>();
+    private readonly textDecoder = new TextDecoder("utf-8");
+
+    public packetsSubmitted = 0;
+    public commandsExecuted = 0;
+    public validationErrors: string[] = [];
+
+    public static get(): ProGpuWebGpuBridge {
+        if (ProGpuWebGpuBridge.instance == null) {
+            ProGpuWebGpuBridge.instance = new ProGpuWebGpuBridge();
+            (globalThis as Record<string, unknown>).__ferrouiProGpuBridge = ProGpuWebGpuBridge.instance;
+        }
+        return ProGpuWebGpuBridge.instance;
+    }
+
+    public static isSupported(): boolean {
+        return getNavigatorGpu() != null;
+    }
+
+    public async ensureInitialized(): Promise<boolean> {
+        if (this.device != null) {
+            return await Promise.resolve(true);
+        }
+        if (this.initPromise != null) {
+            return await this.initPromise;
+        }
+        const gpu = getNavigatorGpu();
+        if (gpu == null) {
+            return await Promise.resolve(false);
+        }
+        this.preferredCanvasFormat = gpu.getPreferredCanvasFormat() === "rgba8unorm" ? "rgba8unorm" : "bgra8unorm";
+        this.initPromise = (async () => {
+            try {
+                const adapter = await gpu.requestAdapter({ powerPreference: "high-performance" });
+                if (adapter == null) {
+                    console.error("[ProGPU.WebGPU] navigator.gpu.requestAdapter returned null");
+                    return false;
+                }
+                const device = await adapter.requestDevice();
+                if (device == null) {
+                    console.error("[ProGPU.WebGPU] adapter.requestDevice returned null");
+                    return false;
+                }
+                this.device = device;
+                if (typeof device.addEventListener === "function") {
+                    device.addEventListener("uncapturederror", (ev: any) => {
+                        const msg = String(ev?.error?.message ?? ev?.message ?? "unknown WebGPU error");
+                        this.validationErrors.push(msg);
+                        console.error(`[ProGPU.WebGPU] uncapturederror: ${msg}`);
+                    });
+                }
+                if (device.lost != null) {
+                    void device.lost.then(info => {
+                        console.error(`[ProGPU.WebGPU] device lost: ${info?.reason ?? ""} ${info?.message ?? ""}`);
+                        this.device = undefined;
+                        this.initPromise = undefined;
+                        this.resources.clear();
+                    });
+                }
+                // Configure any canvases registered while the device was initializing.
+                for (const entry of this.canvases.values()) {
+                    this.configureCanvasEntry(entry, entry.canvas.width, entry.canvas.height);
+                }
+                return true;
+            } catch (err) {
+                console.error("[ProGPU.WebGPU] initialization failed:", err);
+                this.initPromise = undefined;
+                return false;
+            }
+        })();
+        return await this.initPromise;
+    }
+
+    public isReady(): boolean {
+        return this.device != null;
+    }
+
+    public preferredFormat(): number {
+        // PROGPU_NATIVE_TEXTURE_FORMAT_RGBA8_UNORM = 1, BGRA8_UNORM = 2
+        return this.preferredCanvasFormat === "rgba8unorm" ? 1 : 2;
+    }
+
+    public maxTextureDimension2D(): number {
+        return this.device?.limits?.maxTextureDimension2D ?? 8192;
+    }
+
+    public maxBufferSizeMB(): number {
+        const bytes = this.device?.limits?.maxBufferSize ?? (256 * 1024 * 1024);
+        return Math.max(16, Math.floor(bytes / (1024 * 1024)));
+    }
+
+    public maxStorageBindingMB(): number {
+        const bytes = this.device?.limits?.maxStorageBufferBindingSize ?? (128 * 1024 * 1024);
+        return Math.max(16, Math.floor(bytes / (1024 * 1024)));
+    }
+
+    public maxBindGroups(): number {
+        return this.device?.limits?.maxBindGroups ?? 4;
+    }
+
+    public registerCanvas(targetId: number, canvas: HTMLCanvasElement | OffscreenCanvas, context: GpuCanvasContextLike): void {
+        const entry: CanvasEntry = {
+            canvas,
+            context,
+            configuredWidth: 0,
+            configuredHeight: 0,
+            configuredFormat: ""
+        };
+        this.canvases.set(targetId, entry);
+        void this.ensureInitialized();
+        if (this.device != null && canvas.width > 0 && canvas.height > 0) {
+            this.configureCanvasEntry(entry, canvas.width, canvas.height);
+        }
+    }
+
+    public unregisterCanvas(targetId: number): void {
+        const entry = this.canvases.get(targetId);
+        if (entry != null) {
+            try {
+                entry.context.unconfigure();
+            } catch {
+                // ignore unconfigure errors on detached canvas
+            }
+            this.canvases.delete(targetId);
+        }
+    }
+
+    private configureCanvasEntry(entry: CanvasEntry, width: number, height: number): void {
+        if (this.device == null || width <= 0 || height <= 0) {
+            return;
+        }
+        if (entry.canvas.width !== width) {
+            entry.canvas.width = width;
+        }
+        if (entry.canvas.height !== height) {
+            entry.canvas.height = height;
+        }
+        if (
+            entry.configuredWidth === width &&
+            entry.configuredHeight === height &&
+            entry.configuredFormat === this.preferredCanvasFormat
+        ) {
+            return;
+        }
+        entry.context.configure({
+            device: this.device,
+            format: this.preferredCanvasFormat,
+            // RENDER_ATTACHMENT (0x10) | COPY_DST (0x02)
+            usage: 0x10 | 0x02,
+            alphaMode: "premultiplied"
+        });
+        entry.configuredWidth = width;
+        entry.configuredHeight = height;
+        entry.configuredFormat = this.preferredCanvasFormat;
+    }
+
+    public submitPacket(targetId: number, ptr: number, length: number, heapU8: Uint8Array): boolean {
+        const device = this.device;
+        if (device == null || length < 16) {
+            return false;
+        }
+        const view = new DataView(heapU8.buffer, heapU8.byteOffset, heapU8.byteLength);
+        const magic = view.getUint32(ptr, true);
+        const version = view.getUint16(ptr + 4, true);
+        const totalLen = view.getUint32(ptr + 8, true);
+        const commandCount = view.getUint32(ptr + 12, true);
+        if (magic !== PGPU_MAGIC || version !== PGPU_VERSION || totalLen > length) {
+            console.error(`[ProGPU.WebGPU] invalid PGPU packet header magic=0x${magic.toString(16)} ver=${version} len=${totalLen}/${length}`);
+            return false;
+        }
+
+        let offset = ptr + 16;
+        const end = ptr + totalLen;
+        try {
+            for (let i = 0; i < commandCount && offset + 8 <= end; i++) {
+                const opcode = view.getUint16(offset, true);
+                const cmdLen = view.getUint32(offset + 4, true);
+                const payload = offset + 8;
+                this.executeCommand(device, targetId, opcode, payload, view, heapU8);
+                offset = align8(offset + cmdLen);
+                this.commandsExecuted++;
+            }
+        } catch (error) {
+            console.error("[ProGPU.WebGPU] command packet execution failed", error);
+            return false;
+        }
+        this.packetsSubmitted++;
+        return true;
+    }
+
+    private executeCommand(
+        device: GpuDeviceLike,
+        defaultTargetId: number,
+        opcode: number,
+        p: number,
+        view: DataView,
+        heapU8: Uint8Array
+    ): void {
+        switch (opcode) {
+            case 10: { // CreateBuffer
+                const h = view.getUint32(p, true);
+                const size = readU64(view, p + 8) ?? 0;
+                const usage = view.getUint32(p + 16, true);
+                const mappedAtCreation = view.getUint32(p + 20, true) !== 0;
+                this.resources.set(h, device.createBuffer({ size, usage, mappedAtCreation }));
+                break;
+            }
+            case 11: { // CreateTexture
+                const h = view.getUint32(p, true);
+                const usage = view.getUint32(p + 4, true);
+                const dim = TEXTURE_DIMENSIONS[view.getUint32(p + 8, true)] ?? "2d";
+                const width = view.getUint32(p + 12, true);
+                const height = view.getUint32(p + 16, true);
+                const depthOrArrayLayers = view.getUint32(p + 20, true);
+                const format = TEXTURE_FORMATS[view.getUint32(p + 24, true)] ?? "rgba8unorm";
+                const mipLevelCount = view.getUint32(p + 28, true);
+                const sampleCount = view.getUint32(p + 32, true);
+                const viewFormatCount = view.getUint32(p + 36, true);
+                const viewFormats: string[] = [];
+                let cur = p + 44;
+                for (let i = 0; i < viewFormatCount; i++) {
+                    const vf = TEXTURE_FORMATS[view.getUint32(cur, true)];
+                    if (vf != null) { viewFormats.push(vf); }
+                    cur += 4;
+                }
+                const desc: Record<string, any> = {
+                    usage,
+                    dimension: dim,
+                    size: { width, height, depthOrArrayLayers },
+                    format,
+                    mipLevelCount,
+                    sampleCount
+                };
+                if (viewFormats.length > 0) {
+                    desc.viewFormats = viewFormats;
+                }
+                this.resources.set(h, device.createTexture(desc));
+                break;
+            }
+            case 12: { // CreateTextureView
+                const h = view.getUint32(p, true);
+                const tex = this.resources.get(view.getUint32(p + 4, true));
+                if (tex == null) { break; }
+                const formatVal = view.getUint32(p + 8, true);
+                const dimVal = view.getUint32(p + 12, true);
+                const baseMipLevel = view.getUint32(p + 16, true);
+                const mipLevelCount = view.getUint32(p + 20, true);
+                const baseArrayLayer = view.getUint32(p + 24, true);
+                const arrayLayerCount = view.getUint32(p + 28, true);
+                const aspectVal = view.getUint32(p + 32, true);
+                const desc: Record<string, any> = {
+                    baseMipLevel,
+                    baseArrayLayer,
+                    aspect: TEXTURE_ASPECTS[aspectVal] ?? "all"
+                };
+                if (formatVal !== 0 && TEXTURE_FORMATS[formatVal] != null) {
+                    desc.format = TEXTURE_FORMATS[formatVal];
+                }
+                if (dimVal !== 0 && TEXTURE_VIEW_DIMENSIONS[dimVal] != null) {
+                    desc.dimension = TEXTURE_VIEW_DIMENSIONS[dimVal];
+                }
+                if (mipLevelCount !== U32_UNDEFINED) {
+                    desc.mipLevelCount = mipLevelCount;
+                }
+                if (arrayLayerCount !== U32_UNDEFINED) {
+                    desc.arrayLayerCount = arrayLayerCount;
+                }
+                this.resources.set(h, tex.createView(desc));
+                break;
+            }
+            case 13: { // CreateSampler
+                const h = view.getUint32(p, true);
+                const addressModeU = ADDRESS_MODES[view.getUint32(p + 4, true)] ?? "clamp-to-edge";
+                const addressModeV = ADDRESS_MODES[view.getUint32(p + 8, true)] ?? "clamp-to-edge";
+                const addressModeW = ADDRESS_MODES[view.getUint32(p + 12, true)] ?? "clamp-to-edge";
+                const magFilter = FILTER_MODES[view.getUint32(p + 16, true)] ?? "nearest";
+                const minFilter = FILTER_MODES[view.getUint32(p + 20, true)] ?? "nearest";
+                const mipmapFilter = FILTER_MODES[view.getUint32(p + 24, true)] ?? "nearest";
+                const lodMinClamp = view.getFloat32(p + 28, true);
+                const lodMaxClampRaw = view.getFloat32(p + 32, true);
+                const lodMaxClamp = (lodMinClamp === 0 && lodMaxClampRaw === 0) ? 32 : lodMaxClampRaw;
+                const compareVal = view.getUint32(p + 36, true);
+                const maxAnisotropy = Math.max(1, view.getUint32(p + 40, true));
+                const desc: Record<string, any> = {
+                    addressModeU,
+                    addressModeV,
+                    addressModeW,
+                    magFilter,
+                    minFilter,
+                    mipmapFilter,
+                    lodMinClamp,
+                    lodMaxClamp,
+                    maxAnisotropy
+                };
+                if (compareVal !== 0 && COMPARE_FUNCTIONS[compareVal] != null) {
+                    desc.compare = COMPARE_FUNCTIONS[compareVal];
+                }
+                this.resources.set(h, device.createSampler(desc));
+                break;
+            }
+            case 14: { // CreateShaderModule
+                const h = view.getUint32(p, true);
+                const len = view.getUint32(p + 4, true);
+                const code = this.textDecoder.decode(heapU8.slice(p + 8, p + 8 + len));
+                this.resources.set(h, device.createShaderModule({ code }));
+                break;
+            }
+            case 15: { // CreateBindGroupLayout
+                const h = view.getUint32(p, true);
+                const entryCount = view.getUint32(p + 4, true);
+                const entries: any[] = [];
+                let cur = p + 8;
+                for (let i = 0; i < entryCount; i++) {
+                    const binding = view.getUint32(cur, true);
+                    const visibility = view.getUint32(cur + 4, true);
+                    const bufType = view.getUint32(cur + 8, true);
+                    const hasDynamicOffset = view.getUint32(cur + 12, true) !== 0;
+                    const minBindingSize = readU64(view, cur + 16) ?? 0;
+                    const sampType = view.getUint32(cur + 24, true);
+                    const texType = view.getUint32(cur + 28, true);
+                    const texDim = view.getUint32(cur + 32, true);
+                    const texMulti = view.getUint32(cur + 36, true) !== 0;
+                    const storageAccess = view.getUint32(cur + 40, true);
+                    const storageFormat = view.getUint32(cur + 44, true);
+                    const storageDim = view.getUint32(cur + 48, true);
+                    cur += 52;
+
+                    const entry: Record<string, any> = { binding, visibility };
+                    if (bufType !== 0) {
+                        entry.buffer = {
+                            type: BUFFER_BINDING_TYPES[bufType] ?? "uniform",
+                            hasDynamicOffset,
+                            minBindingSize
+                        };
+                    } else if (sampType !== 0) {
+                        entry.sampler = { type: SAMPLER_BINDING_TYPES[sampType] ?? "filtering" };
+                    } else if (texType !== 0) {
+                        entry.texture = {
+                            sampleType: TEXTURE_SAMPLE_TYPES[texType] ?? "float",
+                            viewDimension: TEXTURE_VIEW_DIMENSIONS[texDim] ?? "2d",
+                            multisampled: texMulti
+                        };
+                    } else if (storageAccess !== 0) {
+                        entry.storageTexture = {
+                            access: STORAGE_TEXTURE_ACCESS[storageAccess] ?? "write-only",
+                            format: TEXTURE_FORMATS[storageFormat] ?? "rgba8unorm",
+                            viewDimension: TEXTURE_VIEW_DIMENSIONS[storageDim] ?? "2d"
+                        };
+                    }
+                    entries.push(entry);
+                }
+                this.resources.set(h, device.createBindGroupLayout({ entries }));
+                break;
+            }
+            case 16: { // CreatePipelineLayout
+                const h = view.getUint32(p, true);
+                const count = view.getUint32(p + 4, true);
+                const bindGroupLayouts: any[] = [];
+                let cur = p + 8;
+                for (let i = 0; i < count; i++) {
+                    bindGroupLayouts.push(this.resources.get(view.getUint32(cur, true)));
+                    cur += 4;
+                }
+                this.resources.set(h, device.createPipelineLayout({ bindGroupLayouts }));
+                break;
+            }
+            case 17: { // CreateBindGroup
+                const h = view.getUint32(p, true);
+                const layout = this.resources.get(view.getUint32(p + 4, true));
+                const count = view.getUint32(p + 8, true);
+                const entries: any[] = [];
+                let cur = p + 12;
+                for (let i = 0; i < count; i++) {
+                    const binding = view.getUint32(cur, true);
+                    const kind = view.getUint32(cur + 4, true);
+                    const resHandle = view.getUint32(cur + 8, true);
+                    const bufOffset = readU64(view, cur + 16) ?? 0;
+                    const bufSize = readU64(view, cur + 24);
+                    cur += 32;
+                    if (kind === 1) {
+                        const resource: Record<string, any> = {
+                            buffer: this.resources.get(resHandle),
+                            offset: bufOffset
+                        };
+                        if (bufSize !== undefined) {
+                            resource.size = bufSize;
+                        }
+                        entries.push({ binding, resource });
+                    } else {
+                        entries.push({ binding, resource: this.resources.get(resHandle) });
+                    }
+                }
+                this.resources.set(h, device.createBindGroup({ layout, entries }));
+                break;
+            }
+            case 18: { // CreateRenderPipeline
+                const h = view.getUint32(p, true);
+                const magic = view.getUint32(p + 4, true);
+                if (magic !== RENDER_PIPELINE_FULL_MAGIC) { break; }
+                const layoutHandle = view.getUint32(p + 8, true);
+                const layout = layoutHandle === 0 ? "auto" : this.resources.get(layoutHandle);
+                const vsModule = this.resources.get(view.getUint32(p + 12, true));
+                const vsEntry = readStringPadded4(view, heapU8, p + 16, this.textDecoder);
+                let cur = vsEntry.nextOffset;
+                const bufferCount = view.getUint32(cur, true);
+                cur += 4;
+                const buffers: any[] = [];
+                for (let i = 0; i < bufferCount; i++) {
+                    const arrayStride = readU64(view, cur) ?? 0;
+                    const stepMode = VERTEX_STEP_MODES[view.getUint32(cur + 8, true)] ?? "vertex";
+                    const attrCount = view.getUint32(cur + 12, true);
+                    cur += 16;
+                    const attributes: any[] = [];
+                    for (let a = 0; a < attrCount; a++) {
+                        const format = VERTEX_FORMATS[view.getUint32(cur, true)] ?? "float32";
+                        const shaderLocation = view.getUint32(cur + 4, true);
+                        const attrOffset = readU64(view, cur + 8) ?? 0;
+                        cur += 16;
+                        attributes.push({ format, shaderLocation, offset: attrOffset });
+                    }
+                    buffers.push({ arrayStride, stepMode, attributes });
+                }
+
+                const topology = PRIMITIVE_TOPOLOGIES[view.getUint32(cur, true)] ?? "triangle-list";
+                const stripIndexVal = view.getUint32(cur + 4, true);
+                const frontFace = FRONT_FACES[view.getUint32(cur + 8, true)] ?? "ccw";
+                const cullMode = CULL_MODES[view.getUint32(cur + 12, true)] ?? "none";
+                cur += 16;
+
+                const primitive: Record<string, any> = { topology, frontFace, cullMode };
+                if ((topology === "line-strip" || topology === "triangle-strip") && stripIndexVal !== 0) {
+                    primitive.stripIndexFormat = INDEX_FORMATS[stripIndexVal];
+                }
+
+                const hasDepthStencil = view.getUint32(cur, true) !== 0;
+                cur += 4;
+                let depthStencil: Record<string, any> | undefined;
+                if (hasDepthStencil) {
+                    const dsFormat = TEXTURE_FORMATS[view.getUint32(cur, true)] ?? "depth24plus-stencil8";
+                    const depthWriteEnabled = view.getUint32(cur + 4, true) !== 0;
+                    const depthCompare = COMPARE_FUNCTIONS[view.getUint32(cur + 8, true)] ?? "always";
+                    cur += 12;
+                    const readFace = () => {
+                        const face = {
+                            compare: COMPARE_FUNCTIONS[view.getUint32(cur, true)] ?? "always",
+                            failOp: STENCIL_OPS[view.getUint32(cur + 4, true)] ?? "keep",
+                            depthFailOp: STENCIL_OPS[view.getUint32(cur + 8, true)] ?? "keep",
+                            passOp: STENCIL_OPS[view.getUint32(cur + 12, true)] ?? "keep"
+                        };
+                        cur += 16;
+                        return face;
+                    };
+                    const stencilFront = readFace();
+                    const stencilBack = readFace();
+                    const stencilReadMask = view.getUint32(cur, true);
+                    const stencilWriteMask = view.getUint32(cur + 4, true);
+                    const depthBias = view.getInt32(cur + 8, true);
+                    const depthBiasSlopeScale = view.getFloat32(cur + 12, true);
+                    const depthBiasClamp = view.getFloat32(cur + 16, true);
+                    cur += 20;
+                    depthStencil = {
+                        format: dsFormat,
+                        depthWriteEnabled,
+                        depthCompare,
+                        stencilFront,
+                        stencilBack,
+                        stencilReadMask,
+                        stencilWriteMask,
+                        depthBias,
+                        depthBiasSlopeScale,
+                        depthBiasClamp
+                    };
+                }
+
+                const msCount = view.getUint32(cur, true);
+                const msMask = view.getUint32(cur + 4, true);
+                const msAlphaToCoverage = view.getUint32(cur + 8, true) !== 0;
+                cur += 12;
+
+                const hasFragment = view.getUint32(cur, true) !== 0;
+                cur += 4;
+                let fragment: Record<string, any> | undefined;
+                if (hasFragment) {
+                    const fsModule = this.resources.get(view.getUint32(cur, true));
+                    const fsEntry = readStringPadded4(view, heapU8, cur + 4, this.textDecoder);
+                    cur = fsEntry.nextOffset;
+                    const targetCount = view.getUint32(cur, true);
+                    cur += 4;
+                    const targets: any[] = [];
+                    for (let t = 0; t < targetCount; t++) {
+                        const fmt = TEXTURE_FORMATS[view.getUint32(cur, true)] ?? this.preferredCanvasFormat;
+                        const writeMask = view.getUint32(cur + 4, true);
+                        const hasBlend = view.getUint32(cur + 8, true) !== 0;
+                        cur += 12;
+                        const target: Record<string, any> = { format: fmt, writeMask };
+                        if (hasBlend) {
+                            target.blend = {
+                                color: {
+                                    operation: BLEND_OPS[view.getUint32(cur, true)] ?? "add",
+                                    srcFactor: BLEND_FACTORS[view.getUint32(cur + 4, true)] ?? "one",
+                                    dstFactor: BLEND_FACTORS[view.getUint32(cur + 8, true)] ?? "zero"
+                                },
+                                alpha: {
+                                    operation: BLEND_OPS[view.getUint32(cur + 12, true)] ?? "add",
+                                    srcFactor: BLEND_FACTORS[view.getUint32(cur + 16, true)] ?? "one",
+                                    dstFactor: BLEND_FACTORS[view.getUint32(cur + 20, true)] ?? "zero"
+                                }
+                            };
+                            cur += 24;
+                        }
+                        targets.push(target);
+                    }
+                    fragment = {
+                        module: fsModule,
+                        entryPoint: fsEntry.text.length > 0 ? fsEntry.text : undefined,
+                        targets
+                    };
+                }
+
+                const desc: Record<string, any> = {
+                    layout,
+                    vertex: {
+                        module: vsModule,
+                        entryPoint: vsEntry.text.length > 0 ? vsEntry.text : undefined,
+                        buffers
+                    },
+                    primitive,
+                    multisample: {
+                        count: msCount,
+                        mask: msMask,
+                        alphaToCoverageEnabled: msAlphaToCoverage
+                    }
+                };
+                if (depthStencil != null) {
+                    desc.depthStencil = depthStencil;
+                }
+                if (fragment != null) {
+                    desc.fragment = fragment;
+                }
+                this.resources.set(h, device.createRenderPipeline(desc));
+                break;
+            }
+            case 19: { // CreateComputePipeline
+                const h = view.getUint32(p, true);
+                const layoutHandle = view.getUint32(p + 4, true);
+                const layout = layoutHandle === 0 ? "auto" : this.resources.get(layoutHandle);
+                const module = this.resources.get(view.getUint32(p + 8, true));
+                const entry = readStringPadded4(view, heapU8, p + 12, this.textDecoder);
+                this.resources.set(h, device.createComputePipeline({
+                    layout,
+                    compute: {
+                        module,
+                        entryPoint: entry.text.length > 0 ? entry.text : undefined
+                    }
+                }));
+                break;
+            }
+            case 20: { // ReleaseResource
+                const h = view.getUint32(p, true);
+                this.resources.delete(h);
+                break;
+            }
+            case 21: { // DestroyBuffer
+                const buf = this.resources.get(view.getUint32(p, true));
+                buf?.destroy?.();
+                break;
+            }
+            case 22: { // DestroyTexture
+                const tex = this.resources.get(view.getUint32(p, true));
+                tex?.destroy?.();
+                break;
+            }
+            case 23: { // GetBindGroupLayout
+                const h = view.getUint32(p, true);
+                const pipeline = this.resources.get(view.getUint32(p + 4, true));
+                const groupIndex = view.getUint32(p + 8, true);
+                if (pipeline != null) {
+                    this.resources.set(h, pipeline.getBindGroupLayout(groupIndex));
+                }
+                break;
+            }
+            case 24: { // CreateCommandEncoder
+                const h = view.getUint32(p, true);
+                this.resources.set(h, device.createCommandEncoder());
+                break;
+            }
+            case 25: { // FinishCommandEncoder
+                const h = view.getUint32(p, true);
+                const enc = this.resources.get(view.getUint32(p + 4, true));
+                if (enc != null) {
+                    this.resources.set(h, enc.finish());
+                }
+                break;
+            }
+            case 26: { // CreateSurfaceTexture
+                const h = view.getUint32(p, true);
+                const targetId = view.getUint32(p + 4, true) || defaultTargetId;
+                const width = view.getUint32(p + 8, true);
+                const height = view.getUint32(p + 12, true);
+                const entry = this.canvases.get(targetId);
+                if (entry != null) {
+                    this.configureCanvasEntry(entry, width, height);
+                    this.resources.set(h, entry.context.getCurrentTexture());
+                }
+                break;
+            }
+            case 27: { // CreateRenderBundleEncoder
+                const h = view.getUint32(p, true);
+                const colorFormatCount = view.getUint32(p + 4, true);
+                const dsFmtVal = view.getUint32(p + 8, true);
+                const sampleCount = view.getUint32(p + 12, true);
+                const depthReadOnly = view.getUint32(p + 16, true) !== 0;
+                const stencilReadOnly = view.getUint32(p + 20, true) !== 0;
+                const colorFormats: string[] = [];
+                let cur = p + 24;
+                for (let i = 0; i < colorFormatCount; i++) {
+                    colorFormats.push(TEXTURE_FORMATS[view.getUint32(cur, true)] ?? this.preferredCanvasFormat);
+                    cur += 4;
+                }
+                const desc: Record<string, any> = {
+                    colorFormats,
+                    sampleCount,
+                    depthReadOnly,
+                    stencilReadOnly
+                };
+                if (dsFmtVal !== 0 && TEXTURE_FORMATS[dsFmtVal] != null) {
+                    desc.depthStencilFormat = TEXTURE_FORMATS[dsFmtVal];
+                }
+                this.resources.set(h, device.createRenderBundleEncoder(desc));
+                break;
+            }
+            case 28: { // FinishRenderBundleEncoder
+                const h = view.getUint32(p, true);
+                const enc = this.resources.get(view.getUint32(p + 4, true));
+                if (enc != null) {
+                    this.resources.set(h, enc.finish());
+                }
+                break;
+            }
+            case 30: { // BeginRenderPass
+                const h = view.getUint32(p, true);
+                const enc = this.resources.get(view.getUint32(p + 4, true));
+                if (enc == null) { break; }
+                const colorCount = view.getUint32(p + 8, true);
+                const hasDs = view.getUint32(p + 12, true) !== 0;
+                let cur = p + 16;
+                const colorAttachments: any[] = [];
+                for (let i = 0; i < colorCount; i++) {
+                    const attView = this.resources.get(view.getUint32(cur, true));
+                    const resolveHandle = view.getUint32(cur + 4, true);
+                    const depthSlice = view.getUint32(cur + 8, true);
+                    const loadOp = LOAD_OPS[view.getUint32(cur + 12, true)] ?? "load";
+                    const storeOp = STORE_OPS[view.getUint32(cur + 16, true)] ?? "store";
+                    const r = view.getFloat64(cur + 24, true);
+                    const g = view.getFloat64(cur + 32, true);
+                    const b = view.getFloat64(cur + 40, true);
+                    const a = view.getFloat64(cur + 48, true);
+                    cur += 56;
+                    const att: Record<string, any> = {
+                        view: attView,
+                        loadOp,
+                        storeOp,
+                        clearValue: { r, g, b, a }
+                    };
+                    if (resolveHandle !== 0) {
+                        att.resolveTarget = this.resources.get(resolveHandle);
+                    }
+                    if (depthSlice !== U32_UNDEFINED) {
+                        att.depthSlice = depthSlice;
+                    }
+                    colorAttachments.push(att);
+                }
+                const desc: Record<string, any> = { colorAttachments };
+                if (hasDs) {
+                    const dsView = this.resources.get(view.getUint32(cur, true));
+                    const depthLoadOpVal = view.getUint32(cur + 4, true);
+                    const depthStoreOpVal = view.getUint32(cur + 8, true);
+                    const depthClearValue = view.getFloat32(cur + 12, true);
+                    const depthReadOnly = view.getUint32(cur + 16, true) !== 0;
+                    const stencilLoadOpVal = view.getUint32(cur + 20, true);
+                    const stencilStoreOpVal = view.getUint32(cur + 24, true);
+                    const stencilClearValue = view.getUint32(cur + 28, true);
+                    const stencilReadOnly = view.getUint32(cur + 32, true) !== 0;
+                    const ds: Record<string, any> = {
+                        view: dsView,
+                        depthReadOnly,
+                        stencilReadOnly
+                    };
+                    if (depthLoadOpVal !== 0) {
+                        ds.depthLoadOp = LOAD_OPS[depthLoadOpVal];
+                        ds.depthClearValue = depthClearValue;
+                    }
+                    if (depthStoreOpVal !== 0) {
+                        ds.depthStoreOp = STORE_OPS[depthStoreOpVal];
+                    }
+                    if (stencilLoadOpVal !== 0) {
+                        ds.stencilLoadOp = LOAD_OPS[stencilLoadOpVal];
+                        ds.stencilClearValue = stencilClearValue;
+                    }
+                    if (stencilStoreOpVal !== 0) {
+                        ds.stencilStoreOp = STORE_OPS[stencilStoreOpVal];
+                    }
+                    desc.depthStencilAttachment = ds;
+                }
+                this.resources.set(h, enc.beginRenderPass(desc));
+                break;
+            }
+            case 31: { // EndRenderPass
+                const pass = this.resources.get(view.getUint32(p, true));
+                pass?.end();
+                break;
+            }
+            case 32: { // SetRenderPipeline (render pass or render bundle encoder)
+                const pass = this.resources.get(view.getUint32(p, true));
+                const pipeline = this.resources.get(view.getUint32(p + 4, true));
+                pass?.setPipeline(pipeline);
+                break;
+            }
+            case 33: { // SetBindGroup (polymorphic: render pass, compute pass, render bundle encoder)
+                const pass = this.resources.get(view.getUint32(p, true));
+                const groupIndex = view.getUint32(p + 4, true);
+                const groupHandle = view.getUint32(p + 8, true);
+                const group = groupHandle === 0 ? null : this.resources.get(groupHandle);
+                const dynCount = view.getUint32(p + 12, true);
+                if (dynCount === 0) {
+                    pass?.setBindGroup(groupIndex, group);
+                } else {
+                    const offsets: number[] = [];
+                    let cur = p + 16;
+                    for (let i = 0; i < dynCount; i++) {
+                        offsets.push(view.getUint32(cur, true));
+                        cur += 4;
+                    }
+                    pass?.setBindGroup(groupIndex, group, offsets);
+                }
+                break;
+            }
+            case 34: { // SetVertexBuffer
+                const pass = this.resources.get(view.getUint32(p, true));
+                const slot = view.getUint32(p + 4, true);
+                const bufHandle = view.getUint32(p + 8, true);
+                const buf = bufHandle === 0 ? null : this.resources.get(bufHandle);
+                const bufOffset = readU64(view, p + 16) ?? 0;
+                const bufSize = readU64(view, p + 24);
+                pass?.setVertexBuffer(slot, buf, bufOffset, bufSize);
+                break;
+            }
+            case 35: { // SetIndexBuffer
+                const pass = this.resources.get(view.getUint32(p, true));
+                const buf = this.resources.get(view.getUint32(p + 4, true));
+                const fmt = INDEX_FORMATS[view.getUint32(p + 8, true)] ?? "uint32";
+                const bufOffset = readU64(view, p + 16) ?? 0;
+                const bufSize = readU64(view, p + 24);
+                pass?.setIndexBuffer(buf, fmt, bufOffset, bufSize);
+                break;
+            }
+            case 36: { // SetViewport
+                const pass = this.resources.get(view.getUint32(p, true));
+                pass?.setViewport(
+                    view.getFloat32(p + 4, true),
+                    view.getFloat32(p + 8, true),
+                    view.getFloat32(p + 12, true),
+                    view.getFloat32(p + 16, true),
+                    view.getFloat32(p + 20, true),
+                    view.getFloat32(p + 24, true)
+                );
+                break;
+            }
+            case 37: { // SetScissorRect
+                const pass = this.resources.get(view.getUint32(p, true));
+                pass?.setScissorRect(
+                    view.getUint32(p + 4, true),
+                    view.getUint32(p + 8, true),
+                    view.getUint32(p + 12, true),
+                    view.getUint32(p + 16, true)
+                );
+                break;
+            }
+            case 40: { // Draw
+                const pass = this.resources.get(view.getUint32(p, true));
+                pass?.draw(
+                    view.getUint32(p + 4, true),
+                    view.getUint32(p + 8, true),
+                    view.getUint32(p + 12, true),
+                    view.getUint32(p + 16, true)
+                );
+                break;
+            }
+            case 41: { // DrawIndexed
+                const pass = this.resources.get(view.getUint32(p, true));
+                pass?.drawIndexed(
+                    view.getUint32(p + 4, true),
+                    view.getUint32(p + 8, true),
+                    view.getUint32(p + 12, true),
+                    view.getInt32(p + 16, true),
+                    view.getUint32(p + 20, true)
+                );
+                break;
+            }
+            case 42: { // ExecuteBundles
+                const pass = this.resources.get(view.getUint32(p, true));
+                const count = view.getUint32(p + 4, true);
+                const bundles: any[] = [];
+                let cur = p + 8;
+                for (let i = 0; i < count; i++) {
+                    bundles.push(this.resources.get(view.getUint32(cur, true)));
+                    cur += 4;
+                }
+                pass?.executeBundles(bundles);
+                break;
+            }
+            case 50: { // BeginComputePass
+                const h = view.getUint32(p, true);
+                const enc = this.resources.get(view.getUint32(p + 4, true));
+                if (enc != null) {
+                    this.resources.set(h, enc.beginComputePass());
+                }
+                break;
+            }
+            case 51: { // EndComputePass
+                const pass = this.resources.get(view.getUint32(p, true));
+                pass?.end();
+                break;
+            }
+            case 52: { // SetComputePipeline
+                const pass = this.resources.get(view.getUint32(p, true));
+                const pipeline = this.resources.get(view.getUint32(p + 4, true));
+                pass?.setPipeline(pipeline);
+                break;
+            }
+            case 53: { // DispatchWorkgroups
+                const pass = this.resources.get(view.getUint32(p, true));
+                pass?.dispatchWorkgroups(
+                    view.getUint32(p + 4, true),
+                    view.getUint32(p + 8, true),
+                    view.getUint32(p + 12, true)
+                );
+                break;
+            }
+            case 54: { // DispatchWorkgroupsIndirect
+                const pass = this.resources.get(view.getUint32(p, true));
+                const buf = this.resources.get(view.getUint32(p + 4, true));
+                const indirectOffset = readU64(view, p + 8) ?? 0;
+                pass?.dispatchWorkgroupsIndirect(buf, indirectOffset);
+                break;
+            }
+            case 60: { // CopyBufferToBuffer
+                const enc = this.resources.get(view.getUint32(p, true));
+                const src = this.resources.get(view.getUint32(p + 4, true));
+                const srcOff = readU64(view, p + 8) ?? 0;
+                const dst = this.resources.get(view.getUint32(p + 16, true));
+                const dstOff = readU64(view, p + 24) ?? 0;
+                const size = readU64(view, p + 32) ?? 0;
+                enc?.copyBufferToBuffer(src, srcOff, dst, dstOff, size);
+                break;
+            }
+            case 61: { // CopyBufferToTexture
+                const enc = this.resources.get(view.getUint32(p, true));
+                const src = this.readTexelCopyBuffer(view, p + 8);
+                const dst = this.readTexelCopyTexture(view, p + 32);
+                const ext = this.readExtent3D(view, p + 56);
+                enc?.copyBufferToTexture(src, dst, ext);
+                break;
+            }
+            case 62: { // CopyTextureToBuffer
+                const enc = this.resources.get(view.getUint32(p, true));
+                const src = this.readTexelCopyTexture(view, p + 8);
+                const dst = this.readTexelCopyBuffer(view, p + 32);
+                const ext = this.readExtent3D(view, p + 56);
+                enc?.copyTextureToBuffer(src, dst, ext);
+                break;
+            }
+            case 63: { // CopyTextureToTexture
+                const enc = this.resources.get(view.getUint32(p, true));
+                const src = this.readTexelCopyTexture(view, p + 8);
+                const dst = this.readTexelCopyTexture(view, p + 32);
+                const ext = this.readExtent3D(view, p + 56);
+                enc?.copyTextureToTexture(src, dst, ext);
+                break;
+            }
+            case 64: { // ClearBuffer
+                const enc = this.resources.get(view.getUint32(p, true));
+                const buf = this.resources.get(view.getUint32(p + 4, true));
+                const bufOffset = readU64(view, p + 8) ?? 0;
+                const bufSize = readU64(view, p + 16);
+                enc?.clearBuffer(buf, bufOffset, bufSize);
+                break;
+            }
+            case 70: { // Submit
+                const count = view.getUint32(p, true);
+                const buffers: any[] = [];
+                let cur = p + 4;
+                for (let i = 0; i < count; i++) {
+                    const cb = this.resources.get(view.getUint32(cur, true));
+                    if (cb != null) { buffers.push(cb); }
+                    cur += 4;
+                }
+                device.queue.submit(buffers);
+                break;
+            }
+            case 71: { // QueueWriteBuffer
+                const buf = this.resources.get(view.getUint32(p, true));
+                const bufOffset = readU64(view, p + 8) ?? 0;
+                const dataSize = view.getUint32(p + 16, true);
+                if (buf != null && dataSize > 0) {
+                    const upload = makeUploadView(heapU8, p + 24, dataSize);
+                    device.queue.writeBuffer(buf, bufOffset, upload, 0, dataSize);
+                }
+                break;
+            }
+            case 72: { // QueueWriteTexture
+                const dst = this.readTexelCopyTexture(view, p);
+                const dataOffset = readU64(view, p + 24) ?? 0;
+                const bytesPerRow = view.getUint32(p + 32, true);
+                const rowsPerImage = view.getUint32(p + 36, true);
+                const ext = this.readExtent3D(view, p + 40);
+                const dataSize = view.getUint32(p + 52, true);
+                if (dst.texture != null && dataSize > 0) {
+                    const layout: Record<string, any> = { offset: dataOffset };
+                    if (bytesPerRow !== U32_UNDEFINED) { layout.bytesPerRow = bytesPerRow; }
+                    if (rowsPerImage !== U32_UNDEFINED) { layout.rowsPerImage = rowsPerImage; }
+                    const upload = makeUploadView(heapU8, p + 56, dataSize);
+                    device.queue.writeTexture(dst, upload, layout, ext);
+                }
+                break;
+            }
+            case 73: { // BufferUnmap
+                const buf = this.resources.get(view.getUint32(p, true));
+                buf?.unmap?.();
+                break;
+            }
+            case 74: { // CopyExternalVideoFrame
+                const dstTex = this.resources.get(view.getUint32(p, true));
+                const frameId = view.getUint32(p + 4, true);
+                const width = view.getUint32(p + 8, true);
+                const height = view.getUint32(p + 12, true);
+                const flipY = view.getUint32(p + 16, true) !== 0;
+                if (dstTex == null || typeof device.queue.copyExternalImageToTexture !== "function") {
+                    throw new Error("CopyExternalVideoFrame requires a valid destination texture and GPUQueue.copyExternalImageToTexture");
+                }
+                const frame = SharedGlFrames.takeTransferredVideoFrame(frameId, width, height);
+                try {
+                    device.queue.copyExternalImageToTexture(
+                        { source: frame, flipY },
+                        { texture: dstTex, mipLevel: 0, origin: { x: 0, y: 0, z: 0 }, premultipliedAlpha: true },
+                        { width, height, depthOrArrayLayers: 1 }
+                    );
+                } finally {
+                    frame.close();
+                }
+                break;
+            }
+            default:
+                console.warn(`[ProGPU.WebGPU] unknown PGPU opcode ${opcode}`);
+                break;
+        }
+    }
+
+    private readTexelCopyTexture(view: DataView, p: number): Record<string, any> {
+        const tex = this.resources.get(view.getUint32(p, true));
+        const mipLevel = view.getUint32(p + 4, true);
+        const x = view.getUint32(p + 8, true);
+        const y = view.getUint32(p + 12, true);
+        const z = view.getUint32(p + 16, true);
+        const aspect = TEXTURE_ASPECTS[view.getUint32(p + 20, true)] ?? "all";
+        return { texture: tex, mipLevel, origin: { x, y, z }, aspect };
+    }
+
+    private readTexelCopyBuffer(view: DataView, p: number): Record<string, any> {
+        const buffer = this.resources.get(view.getUint32(p, true));
+        const offset = readU64(view, p + 8) ?? 0;
+        const bytesPerRow = view.getUint32(p + 16, true);
+        const rowsPerImage = view.getUint32(p + 20, true);
+        const res: Record<string, any> = { buffer, offset };
+        if (bytesPerRow !== U32_UNDEFINED) { res.bytesPerRow = bytesPerRow; }
+        if (rowsPerImage !== U32_UNDEFINED) { res.rowsPerImage = rowsPerImage; }
+        return res;
+    }
+
+    private readExtent3D(view: DataView, p: number): { width: number; height: number; depthOrArrayLayers: number } {
+        return {
+            width: view.getUint32(p, true),
+            height: view.getUint32(p + 4, true),
+            depthOrArrayLayers: view.getUint32(p + 8, true)
+        };
+    }
+}

@@ -48,6 +48,7 @@ color-picker = ["dep:ferroui-controls-color-picker"]
 dialogs = ["dep:ferroui-dialogs"]
 repeater = ["dep:ferroui-controls-repeater"]
 inking = ["dep:ferroui-controls-inking"]
+markdown = ["dep:ferroui-controls-markdown"]
 reactiveui = ["dep:ferroui-reactiveui-controls", "dep:ferroui-reactiveui"]
 # Hot reload of the literals of `rsx!` (`hot.rs`): the sources are read again with `proc-macro2`.
 hot-reload = ["dep:proc-macro2", "dep:syn"]
@@ -59,7 +60,7 @@ ferroui-controls = { workspace = true }
 ferroui-markup = { workspace = true }
 ferroui-view-macros = { workspace = true }
 # Without its default backend, so that `vello` leaves Skia out; `desktop` adds Skia.
-ferroui-desktop = { path = "../FerroUI.Desktop", version = "=0.6.0-preview.1", default-features = false, optional = true }
+ferroui-desktop = { path = "../FerroUI.Desktop", version = "=0.7.0-preview.1", default-features = false, optional = true }
 ferroui-themes-fluent = { workspace = true, optional = true }
 ferroui-markup-xaml = { workspace = true, optional = true }
 ferroui-markup-xaml-loader = { workspace = true, optional = true, features = ["runtime"] }
@@ -68,6 +69,7 @@ ferroui-controls-color-picker = { workspace = true, optional = true }
 ferroui-dialogs = { workspace = true, optional = true }
 ferroui-controls-repeater = { workspace = true, optional = true }
 ferroui-controls-inking = { workspace = true, optional = true }
+ferroui-controls-markdown = { workspace = true, optional = true }
 ferroui-reactiveui-controls = { workspace = true, optional = true }
 ferroui-reactiveui = { workspace = true, optional = true }
 proc-macro2 = { version = "1", optional = true, features = ["span-locations"] }
