@@ -82,8 +82,8 @@ pub(crate) fn root(c: &Rc<Compositor>, theme: &Rc<CompositionPropertySet>) -> Rc
     let v9 = c.create_sprite_shape_with_geometry(Some((*v8).clone()));
     v9.set_transform_matrix(Matrix::new(0.699999988, 0.0, 0.0, 0.699999988, 24.0, 24.0));
     let v10 = c.create_color_brush();
-    let x11 = c.create_expression_animation_with("ColorRGB(_theme.Foreground.W,_theme.Foreground.X,_theme.Foreground.Y,_theme.Foreground.Z)");
-    x11.set_reference_parameter("_theme", theme.clone());
+    let x11 = c.create_expression_animation_with("ColorRGB(theme.Foreground.W,theme.Foreground.X,theme.Foreground.Y,theme.Foreground.Z)");
+    x11.set_reference_parameter("theme", theme.clone());
     v10.start_animation("Color", &*x11);
     v9.set_stroke_brush(Some((*v10).clone()));
     v9.set_stroke_dash_cap(CompositionStrokeCap::Round);
