@@ -10,14 +10,15 @@ use ferroui_controls::testing::{TestServices, UnitTestApplication};
 #[test]
 fn the_generated_documents_are_well_formed() {
     for (name, pdf) in corpus() {
-        let text = String::from_utf8_lossy(&pdf);
-        assert!(text.starts_with("%PDF-1.7"), "{name}");
-        assert!(text.trim_end().ends_with("%%EOF"), "{name}");
+        // Bytes, not text: the binary comment after the header is not UTF-8, and the offsets count bytes.
+        assert!(pdf.starts_with(b"%PDF-1.7"), "{name}");
+        assert!(pdf.trim_ascii_end().ends_with(b"%%EOF"), "{name}");
         // Every offset of the cross-reference table points at the object it names.
-        let xref = text.rfind("\nxref\n").expect("a cross-reference table") + 1;
-        for (number, line) in text[xref..].lines().skip(3).take_while(|line| line.ends_with(" n ")).enumerate() {
+        let xref = pdf.windows(6).rposition(|window| window == b"\nxref\n").expect("a cross-reference table") + 1;
+        let table = std::str::from_utf8(&pdf[xref..]).expect("an ASCII cross-reference table and trailer");
+        for (number, line) in table.lines().skip(3).take_while(|line| line.ends_with(" n ")).enumerate() {
             let offset: usize = line[..10].parse().expect("an offset");
-            assert!(text[offset..].starts_with(&format!("{} 0 obj", number + 1)), "{name}: object {}", number + 1);
+            assert!(pdf[offset..].starts_with(format!("{} 0 obj", number + 1).as_bytes()), "{name}: object {}", number + 1);
         }
     }
 }
@@ -78,16 +79,17 @@ fn without_pdfium_a_document_does_not_open() {
     assert_eq!(Some(PdfError::NotLinked), view.error());
 }
 
-/// The tests below open documents; without PDFium they return at once.
-fn linked() -> bool {
-    crate::is_pdfium_linked()
+/// The tests below open documents; without PDFium they return at once. They hold the PDFium lock
+/// (`testing::pdfium_lock`): PDFium's state is the process's, and the harness runs tests in parallel.
+fn linked() -> Option<std::sync::MutexGuard<'static, ()>> {
+    crate::is_pdfium_linked().then(crate::testing::pdfium_lock)
 }
 
 #[test]
 fn every_generated_document_opens_and_converts() {
-    if !linked() {
+    let Some(_pdfium) = linked() else {
         return;
-    }
+    };
     let _scope = UnitTestApplication::start(TestServices::styled_window());
     for (name, pdf) in corpus() {
         let document = PdfDocument::load_from_bytes(pdf, None).unwrap_or_else(|error| panic!("{name}: {error}"));
@@ -101,18 +103,18 @@ fn every_generated_document_opens_and_converts() {
 
 #[test]
 fn a_rotated_page_swaps_its_width_and_height() {
-    if !linked() {
+    let Some(_pdfium) = linked() else {
         return;
-    }
+    };
     let document = PdfDocument::load_from_bytes(crate::testing::rotated(), None).unwrap();
     assert_eq!(ferroui_base::Size::new(200.0, 300.0), document.page_size(0).unwrap());
 }
 
 #[test]
 fn links_go_to_an_address_and_to_a_page() {
-    if !linked() {
+    let Some(_pdfium) = linked() else {
         return;
-    }
+    };
     use crate::PdfLinkTarget;
     let document = PdfDocument::load_from_bytes(crate::testing::annotations(), None).unwrap();
     let links = document.get_page(0).unwrap().links();
@@ -126,9 +128,9 @@ fn links_go_to_an_address_and_to_a_page() {
 
 #[test]
 fn only_the_pages_near_the_viewport_are_realized() {
-    if !linked() {
+    let Some(_pdfium) = linked() else {
         return;
-    }
+    };
     let _scope = UnitTestApplication::start(TestServices::styled_window());
     crate::register_types();
     let presenter: Ref<PdfPagesPresenter> = PdfPagesPresenter::new();
