@@ -250,8 +250,10 @@ impl TableViewCell {
         let content = ContentControl::content_property();
         let content_template = ContentControl::content_template_property();
         if let Some(template) = column.cell_editing_template() {
-            // The template edits the item of the row.
-            self.clear_value(content);
+            // The template edits the item of the row. The display binding goes with the local
+            // value: kept, a change of the item (a commit the item rejects writes it) would put
+            // the value back in place of the editor.
+            self.clear_local_value_and_binding(content);
             self.set_value(content, item.clone());
             self.set_value(content_template, Some(template));
             *self.editor.borrow_mut() = Some(CellEditor::Template);
@@ -271,7 +273,7 @@ impl TableViewCell {
                     table_view.commit_edit_of(&this);
                 }
             });
-            self.clear_value(content);
+            self.clear_local_value_and_binding(content);
             self.set_value(content_template, None);
             self.set_value(content, Some(Control::boxed(&text_box)));
             text_box.select_all();

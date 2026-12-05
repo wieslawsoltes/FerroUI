@@ -337,6 +337,8 @@ fn a_toggle_request_of_a_header_toggles_its_group_unless_it_is_handled() {
     assert!(!view.groups()[1].is_expanded());
     target.toggle_group(&view.groups()[1]);
     assert!(view.groups()[1].is_expanded());
+    // The toggles reset the rows; the headers are realized again by the next layout.
+    layout(&target);
 
     // The keyboard: Enter on a header raises ToggleRequested; a handled request changes nothing.
     let header = group_headers(&target)[1].clone();
