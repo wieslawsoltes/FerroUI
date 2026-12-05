@@ -183,6 +183,9 @@ impl AutomationNode {
                 (AutomationElementIdentifiers::landmark_type_property(), UiaPropertyId::LandmarkType),
                 (AutomationElementIdentifiers::heading_level_property(), UiaPropertyId::HeadingLevel),
                 (AutomationElementIdentifiers::item_status_property(), UiaPropertyId::ItemStatus),
+                // Not in the map of the reference: control peers raise the enabled state when the
+                // effective enabled state of their control changes.
+                (AutomationElementIdentifiers::is_enabled_property(), UiaPropertyId::IsEnabled),
                 (ExpandCollapsePatternIdentifiers::expand_collapse_state_property(), UiaPropertyId::ExpandCollapseExpandCollapseState),
                 (RangeValuePatternIdentifiers::is_read_only_property(), UiaPropertyId::RangeValueIsReadOnly),
                 (RangeValuePatternIdentifiers::maximum_property(), UiaPropertyId::RangeValueMaximum),
