@@ -14,19 +14,19 @@ import ferroui::*
 
 // button(attrs: List<Attr<M>>, children: List<Element<M>>) -> Element<M>: an element of the
 // class Button. A standard button control.
-fn button(attrs, children) = Element { elementType: 29, elementAttrs: attrs, elementChildren: children }
+fn button(attrs, children) = Element { elementType: 33, elementAttrs: attrs, elementChildren: children }
 // stackPanel(attrs: List<Attr<M>>, children: List<Element<M>>) -> Element<M>: an element of
 // the class StackPanel. A panel which lays out its children horizontally or vertically.
-fn stackPanel(attrs, children) = Element { elementType: 401, elementAttrs: attrs, elementChildren: children }
+fn stackPanel(attrs, children) = Element { elementType: 405, elementAttrs: attrs, elementChildren: children }
 // textBox(attrs: List<Attr<M>>) -> Element<M>: an element of the class TextBox. Represents a
 // control that can be used to display or edit unformatted text. Template parts:
 // `PART_TextPresenter` (a [`TextPresenter`], required) and `PART_ScrollViewer` (a
 // [`ScrollViewer`]). Pseudo-classes: `:empty`, `:touch-mode`. Every text position
 // (`CaretIndex`, `SelectionStart`, `SelectionEnd`, `MaxLength`) is a UTF-16 code unit index.
-fn textBox(attrs) = Element { elementType: 452, elementAttrs: attrs, elementChildren: [] }
+fn textBox(attrs) = Element { elementType: 456, elementAttrs: attrs, elementChildren: [] }
 // window(attrs: List<Attr<M>>, children: List<Element<M>>) -> Element<M>: an element of the
 // class Window. A top-level window.
-fn window(attrs, children) = Element { elementType: 518, elementAttrs: attrs, elementChildren: children }
+fn window(attrs, children) = Element { elementType: 522, elementAttrs: attrs, elementChildren: children }
 
 // ---- attributes of properties ----------------------------------------------------------------
 
