@@ -830,6 +830,22 @@ pub struct ProGpuShaperTypeface {
 }
 
 impl ProGpuShaperTypeface {
+    pub(crate) fn id(&self) -> u64 {
+        self.id
+    }
+
+    pub(crate) fn face(&self) -> Option<&Arc<FontFace>> {
+        self.face.as_ref()
+    }
+
+    pub(crate) fn coordinates(&self) -> &[i16] {
+        &self.coordinates
+    }
+
+    pub(crate) fn units_per_em(&self) -> f64 {
+        self.units_per_em
+    }
+
     fn new(glyph_typeface: &GlyphTypeface) -> Self {
         let platform_typeface = glyph_typeface.platform_typeface();
         let units_per_em = f64::from(glyph_typeface.metrics().design_em_height);

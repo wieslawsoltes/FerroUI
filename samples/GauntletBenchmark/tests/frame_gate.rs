@@ -367,18 +367,37 @@ fn with_backend(services: TestServices) -> TestServices {
 
     #[cfg(feature = "progpu")]
     if renderer == Some("progpu") {
+        let shaper_name = std::env::var("FERROUI_TEXT_SHAPER").ok();
+        let shaper: Rc<dyn ferroui_base::platform::ITextShaperImpl> = match shaper_name
+            .as_deref()
+            .map(str::trim)
+            .map(str::to_ascii_lowercase)
+            .as_deref()
+        {
+            Some("direct-ot" | "direct_ot" | "directot") => Rc::new(ferroui_progpu::DirectOpenTypeTextShaper::new()),
+            Some("harfbuzz" | "hb") => Rc::new(ferroui_harfbuzz::HarfBuzzTextShaper::new()),
+            _ => Rc::new(ferroui_progpu::ProGpuTextShaper::new()),
+        };
         return services
             .with_render_interface(Rc::new(ferroui_progpu::ProGpuPlatformRenderInterface::new()))
             .with_font_manager_impl(Rc::new(ferroui_progpu::ProGpuFontManager::new()))
-            .with_text_shaper_impl(Rc::new(ferroui_progpu::ProGpuTextShaper::new()));
+            .with_text_shaper_impl(shaper);
     }
 
     #[cfg(feature = "progpu-rust")]
     if renderer == Some("progpu-rust") {
+        let shaper_env = std::env::var("FERROUI_TEXT_SHAPER").ok();
+        let shaper: Rc<dyn ferroui_base::platform::ITextShaperImpl> = match shaper_env.as_deref() {
+            Some("direct-ot") | Some("direct_ot") | Some("directot") => {
+                Rc::new(ferroui_progpu_rust::DirectOpenTypeTextShaper::new())
+            }
+            Some("harfbuzz") | Some("hb") => Rc::new(ferroui_harfbuzz::HarfBuzzTextShaper::new()),
+            _ => Rc::new(ferroui_progpu_rust::ProGpuTextShaper::new()),
+        };
         return services
             .with_render_interface(Rc::new(ferroui_progpu_rust::ProGpuPlatformRenderInterface::new()))
             .with_font_manager_impl(Rc::new(ferroui_progpu_rust::ProGpuFontManager::new()))
-            .with_text_shaper_impl(Rc::new(ferroui_progpu_rust::ProGpuTextShaper::new()));
+            .with_text_shaper_impl(shaper);
     }
 
     #[cfg(feature = "vello")]

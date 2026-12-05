@@ -7,6 +7,8 @@
 
 /* eslint-disable @typescript-eslint/no-explicit-any, indent, @typescript-eslint/indent */
 
+import { SharedGlFrames } from "./sharedGlFrames";
+
 interface GpuLimitsLike {
     maxTextureDimension2D?: number;
     maxBufferSize?: number;
@@ -18,6 +20,7 @@ interface GpuQueueLike {
     submit: (commandBuffers: any[]) => void;
     writeBuffer: (buffer: any, bufferOffset: number, data: ArrayBufferView, dataOffset?: number, size?: number) => void;
     writeTexture: (destination: any, data: ArrayBufferView, dataLayout: any, size: any) => void;
+    copyExternalImageToTexture?: (source: any, destination: any, copySize: any) => void;
 }
 
 interface GpuDeviceLike {
@@ -527,13 +530,18 @@ export class ProGpuWebGpuBridge {
 
         let offset = ptr + 16;
         const end = ptr + totalLen;
-        for (let i = 0; i < commandCount && offset + 8 <= end; i++) {
-            const opcode = view.getUint16(offset, true);
-            const cmdLen = view.getUint32(offset + 4, true);
-            const payload = offset + 8;
-            this.executeCommand(device, targetId, opcode, payload, view, heapU8);
-            offset = align8(offset + cmdLen);
-            this.commandsExecuted++;
+        try {
+            for (let i = 0; i < commandCount && offset + 8 <= end; i++) {
+                const opcode = view.getUint16(offset, true);
+                const cmdLen = view.getUint32(offset + 4, true);
+                const payload = offset + 8;
+                this.executeCommand(device, targetId, opcode, payload, view, heapU8);
+                offset = align8(offset + cmdLen);
+                this.commandsExecuted++;
+            }
+        } catch (error) {
+            console.error("[ProGPU.WebGPU] command packet execution failed", error);
+            return false;
         }
         this.packetsSubmitted++;
         return true;
@@ -1278,6 +1286,27 @@ export class ProGpuWebGpuBridge {
             case 73: { // BufferUnmap
                 const buf = this.resources.get(view.getUint32(p, true));
                 buf?.unmap?.();
+                break;
+            }
+            case 74: { // CopyExternalVideoFrame
+                const dstTex = this.resources.get(view.getUint32(p, true));
+                const frameId = view.getUint32(p + 4, true);
+                const width = view.getUint32(p + 8, true);
+                const height = view.getUint32(p + 12, true);
+                const flipY = view.getUint32(p + 16, true) !== 0;
+                if (dstTex == null || typeof device.queue.copyExternalImageToTexture !== "function") {
+                    throw new Error("CopyExternalVideoFrame requires a valid destination texture and GPUQueue.copyExternalImageToTexture");
+                }
+                const frame = SharedGlFrames.takeTransferredVideoFrame(frameId, width, height);
+                try {
+                    device.queue.copyExternalImageToTexture(
+                        { source: frame, flipY },
+                        { texture: dstTex, mipLevel: 0, origin: { x: 0, y: 0, z: 0 }, premultipliedAlpha: true },
+                        { width, height, depthOrArrayLayers: 1 }
+                    );
+                } finally {
+                    frame.close();
+                }
                 break;
             }
             default:
