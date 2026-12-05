@@ -46,6 +46,11 @@ ferroui-skia = { workspace = true, optional = true }
 [target.'cfg(target_os = "linux")'.dependencies]
 x11-dl.workspace = true
 
+# Shared OpenGL / EGL frame texture import when ProGPU runs over a platform GLES context (Android,
+# Linux/Windows GLES fallback).
+[target.'cfg(any(target_os = "linux", target_os = "android", windows))'.dependencies]
+ferroui-opengl.workspace = true
+
 [dev-dependencies]
 ferroui-base = { workspace = true, features = ["testing"] }
 ferroui-controls = { workspace = true, features = ["testing"] }

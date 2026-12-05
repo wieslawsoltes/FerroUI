@@ -2907,6 +2907,7 @@ dependencies = [
  "ferroui-harfbuzz",
  "ferroui-metal",
  "ferroui-native",
+ "ferroui-opengl",
  "ferroui-render3d",
  "ferroui-skia",
  "objc2",
