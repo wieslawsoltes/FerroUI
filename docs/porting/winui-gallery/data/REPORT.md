@@ -53,9 +53,9 @@ A verified enum does not verify its consuming controls, installed fonts, inherit
 
 | Page state | Count |
 |---|---:|
-| pending | 21 |
-| partial | 12 |
-| ported | 93 |
+| pending | 20 |
+| partial | 14 |
+| ported | 92 |
 | verified | 0 |
 
 Partial pages exercise reviewed native subsets; a ported page has a native adaptation, or a recorded reason why it cannot have one, for every catalog example (`samples/WinUIGallery/port-status.json`). Neither state claims rendering parity.
@@ -82,7 +82,7 @@ Partial pages exercise reviewed native subsets; a ported page has a native adapt
 | BreadcrumbBar | Navigation | ported | 2 |
 | Button | Basic input | ported | 4 |
 | CalendarDatePicker | Date & time | ported | 1 |
-| CalendarView | Date & time | ported | 1 |
+| CalendarView | Date & time | partial | 1 |
 | Canvas | Layout | ported | 1 |
 | CaptureElementPreview | Media | ported | 1 |
 | Chart | Media | ported | 7 |
@@ -181,7 +181,7 @@ Partial pages exercise reviewed native subsets; a ported page has a native adapt
 | Typography | Design | ported | 1 |
 | VariableSizedWrapGrid | Layout | pending | 1 |
 | Viewbox | Layout | ported | 1 |
-| WebView2 | Media | pending | 1 |
+| WebView2 | Media | partial | 1 |
 | Windowing | Windowing | pending | 2 |
 | WrapPanel | Layout | ported | 2 |
 | XamlCompInterop | Motion | pending | 5 |
