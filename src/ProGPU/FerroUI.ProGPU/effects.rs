@@ -28,6 +28,122 @@ use std::rc::Rc;
 pub(crate) const NOISE_TILE_SIDE: u32 = 256;
 const NOISE_OPACITY: f32 = 0.0225;
 
+/// Single-plane shared media frame conversion shader (BGRA8/RGBA8 -> premultiplied RGBA8,
+/// optional bottom-up flip, opaque alpha forcing, and BT.1886 Rec.709 -> sRGB matching Skia and
+/// Vello). Uses the LayerEffects host program binding convention (`@binding(0)` uniforms,
+/// `@binding(1)` pass block, `@binding(2)` input texture).
+const FRAME_CONVERSION_WGSL: &str = r#"
+struct Params {
+    // x: 1 for full-range Rec.709, y: 1 for bottom-up, z: 1 for opaque alpha.
+    mode: vec4<f32>,
+    // x, y: frame dimensions in pixels.
+    size: vec4<f32>,
+}
+
+@group(0) @binding(0) var<uniform> params: Params;
+@group(0) @binding(1) var<uniform> pass_block: vec4<f32>;
+@group(0) @binding(2) var frame: texture_2d<f32>;
+
+fn rec709_to_srgb(c: vec3<f32>) -> vec3<f32> {
+    let v = pow(max(c, vec3<f32>(0.0)), vec3<f32>(2.4));
+    let low = 12.92 * v;
+    let high = 1.055 * pow(v, vec3<f32>(1.0 / 2.4)) - 0.055;
+    return select(high, low, v < vec3<f32>(0.0031308));
+}
+
+@vertex
+fn vs_main(@builtin(vertex_index) index: u32) -> @builtin(position) vec4<f32> {
+    let uv = vec2<f32>(f32((index << 1u) & 2u), f32(index & 2u));
+    return vec4<f32>(uv * 2.0 - 1.0, 0.0, 1.0);
+}
+
+@fragment
+fn fs_main(@builtin(position) fragment: vec4<f32>) -> @location(0) vec4<f32> {
+    let _p = pass_block;
+    let pixel = vec2<i32>(floor(fragment.xy));
+    if (f32(pixel.x) >= params.size.x || f32(pixel.y) >= params.size.y) {
+        return vec4<f32>(0.0);
+    }
+    var source = pixel;
+    if (params.mode.y > 0.5) {
+        source.y = i32(params.size.y) - 1 - pixel.y;
+    }
+    var c = textureLoad(frame, source, 0);
+    if (params.mode.z > 0.5) {
+        c.a = 1.0;
+    }
+    if (params.mode.x > 0.5) {
+        c = vec4<f32>(rec709_to_srgb(c.rgb), c.a);
+    }
+    return c;
+}
+"#;
+
+/// Two-plane NV12 shared media frame conversion shader (`@binding(2)` R8 luma, `@binding(3)` RG8
+/// chroma at half resolution, BT.709 full or limited range, BT.1886 Rec.709 -> sRGB, opaque).
+const NV12_CONVERSION_WGSL: &str = r#"
+struct Params {
+    // x: 1 for limited range, y: 1 for bottom-up.
+    mode: vec4<f32>,
+    // x, y: luma size; z, w: chroma size.
+    size: vec4<f32>,
+}
+
+@group(0) @binding(0) var<uniform> params: Params;
+@group(0) @binding(1) var<uniform> pass_block: vec4<f32>;
+@group(0) @binding(2) var luma: texture_2d<f32>;
+@group(0) @binding(3) var chroma: texture_2d<f32>;
+
+fn rec709_to_srgb(c: vec3<f32>) -> vec3<f32> {
+    let v = pow(max(c, vec3<f32>(0.0)), vec3<f32>(2.4));
+    let low = 12.92 * v;
+    let high = 1.055 * pow(v, vec3<f32>(1.0 / 2.4)) - 0.055;
+    return select(high, low, v < vec3<f32>(0.0031308));
+}
+
+fn chroma_texel(texel: vec2<i32>) -> vec2<f32> {
+    let last = vec2<i32>(params.size.zw) - vec2<i32>(1);
+    return textureLoad(chroma, clamp(texel, vec2<i32>(0), last), 0).rg;
+}
+
+fn chroma_at(pixel: vec2<i32>) -> vec2<f32> {
+    let place = vec2<f32>(f32(pixel.x) * 0.5, (f32(pixel.y) + 0.5) * 0.5 - 0.5);
+    let base = floor(place);
+    let t = place - base;
+    let texel = vec2<i32>(base);
+    let top = mix(chroma_texel(texel), chroma_texel(texel + vec2<i32>(1, 0)), t.x);
+    let bottom = mix(chroma_texel(texel + vec2<i32>(0, 1)), chroma_texel(texel + vec2<i32>(1, 1)), t.x);
+    return mix(top, bottom, t.y);
+}
+
+@vertex
+fn vs_main(@builtin(vertex_index) index: u32) -> @builtin(position) vec4<f32> {
+    let uv = vec2<f32>(f32((index << 1u) & 2u), f32(index & 2u));
+    return vec4<f32>(uv * 2.0 - 1.0, 0.0, 1.0);
+}
+
+@fragment
+fn fs_main(@builtin(position) fragment: vec4<f32>) -> @location(0) vec4<f32> {
+    let _p = pass_block;
+    let pixel = vec2<i32>(floor(fragment.xy));
+    if (f32(pixel.x) >= params.size.x || f32(pixel.y) >= params.size.y) {
+        return vec4<f32>(0.0);
+    }
+    var source = pixel;
+    if (params.mode.y > 0.5) {
+        source.y = i32(params.size.y) - 1 - pixel.y;
+    }
+    var y = textureLoad(luma, source, 0).r;
+    var c = chroma_at(source) - vec2<f32>(128.0 / 255.0);
+    if (params.mode.x > 0.5) {
+        y = (y - 16.0 / 255.0) * (255.0 / 219.0);
+        c = c * (255.0 / 224.0);
+    }
+    let rgb = vec3<f32>(y + 1.5748 * c.y, y - 0.1873 * c.x - 0.4681 * c.y, y + 1.8556 * c.x);
+    return vec4<f32>(rec709_to_srgb(clamp(rgb, vec3<f32>(0.0), vec3<f32>(1.0))), 1.0);
+}
+"#;
+
 /// Converts a Rust string slice into a WebGPU string view.
 pub(crate) fn text(value: &str) -> WGPUStringView {
     WGPUStringView { data: value.as_ptr() as *const c_char, length: value.len() }
@@ -124,6 +240,10 @@ pub(crate) struct LayerEffects {
     empty: RefCell<Option<Rc<GpuTexture>>>,
     /// Cached GPU noise tile for Acrylic materials.
     noise_tile: RefCell<Option<Rc<GpuTexture>>>,
+    /// Cached host program for single-plane media frame conversion.
+    frame_conversion_program: RefCell<Option<Option<*mut progpu_native_layer_effect_program>>>,
+    /// Cached host program for two-plane NV12 media frame conversion.
+    nv12_conversion_program: RefCell<Option<Option<*mut progpu_native_layer_effect_program>>>,
 }
 
 /// The offsets of the uniforms of `layout` in a WGSL uniform block that declares them in that
@@ -164,7 +284,134 @@ impl LayerEffects {
             images: RefCell::new(Vec::new()),
             empty: RefCell::new(None),
             noise_tile: RefCell::new(None),
+            frame_conversion_program: RefCell::new(None),
+            nv12_conversion_program: RefCell::new(None),
         })
+    }
+
+    fn ensure_builtin_program(
+        &self,
+        slot: &RefCell<Option<Option<*mut progpu_native_layer_effect_program>>>,
+        wgsl: &str,
+        uniform_size: u32,
+        image_count: u32,
+        label: &str,
+    ) -> Option<*mut progpu_native_layer_effect_program> {
+        if let Some(cached) = *slot.borrow() {
+            return cached;
+        }
+        let mut raw = std::ptr::null_mut();
+        // SAFETY: `self.enter()` enters the engine; `wgsl` bytes are borrowed for the call.
+        let status = unsafe {
+            progpu_native_layer_effects_create_program(
+                self.enter(),
+                wgsl.as_ptr() as *const c_char,
+                wgsl.len(),
+                uniform_size,
+                image_count,
+                &mut raw,
+            )
+        };
+        let compiled = if status == PROGPU_NATIVE_STATUS_SUCCESS && !raw.is_null() {
+            Some(raw)
+        } else {
+            notes::failure(&format!("the {label} program failed to compile (status {status}): {}", self.engine.last_error()));
+            None
+        };
+        *slot.borrow_mut() = Some(compiled);
+        compiled
+    }
+
+    /// Converts a single-plane external media frame texture into premultiplied `RGBA8Unorm`.
+    #[allow(clippy::too_many_arguments)]
+    pub(crate) fn frame_conversion(
+        &self,
+        output: &GpuTexture,
+        input: &GpuTexture,
+        width: u32,
+        height: u32,
+        rec709: bool,
+        bottom_up: bool,
+        opaque: bool,
+    ) -> bool {
+        let Some(program) = self.ensure_builtin_program(
+            &self.frame_conversion_program,
+            FRAME_CONVERSION_WGSL,
+            32,
+            0,
+            "media frame conversion",
+        ) else {
+            return false;
+        };
+        let flag = |v: bool| if v { 1.0f32 } else { 0.0f32 };
+        let uniforms: [f32; 8] = [flag(rec709), flag(bottom_up), flag(opaque), 0.0, width as f32, height as f32, 0.0, 0.0];
+        let pass = [0.0f32, 0.0, width as f32, height as f32];
+        let target = Self::target(output, Some(input), None, width, height);
+        // SAFETY: `program`, `target`, `uniforms`, and `pass` are valid for the call.
+        let status = unsafe {
+            progpu_native_layer_effects_run_program(
+                self.enter(),
+                program,
+                &target,
+                uniforms.as_ptr() as *const c_void,
+                std::mem::size_of_val(&uniforms),
+                pass.as_ptr(),
+                std::ptr::null(),
+                0,
+            )
+        };
+        self.check("media frame conversion", status)
+    }
+
+    /// Converts a two-plane NV12 media frame (`luma` + `chroma`) into opaque `RGBA8Unorm`.
+    #[allow(clippy::too_many_arguments)]
+    pub(crate) fn nv12_conversion(
+        &self,
+        output: &GpuTexture,
+        luma: &GpuTexture,
+        chroma: &GpuTexture,
+        width: u32,
+        height: u32,
+        limited_range: bool,
+        bottom_up: bool,
+    ) -> bool {
+        let Some(program) = self.ensure_builtin_program(
+            &self.nv12_conversion_program,
+            NV12_CONVERSION_WGSL,
+            32,
+            1,
+            "NV12 media frame conversion",
+        ) else {
+            return false;
+        };
+        let flag = |v: bool| if v { 1.0f32 } else { 0.0f32 };
+        let uniforms: [f32; 8] = [
+            flag(limited_range),
+            flag(bottom_up),
+            0.0,
+            0.0,
+            width as f32,
+            height as f32,
+            chroma.width() as f32,
+            chroma.height() as f32,
+        ];
+        let pass = [0.0f32, 0.0, width as f32, height as f32];
+        let views = [chroma.view() as usize];
+        let target = Self::target(output, Some(luma), None, width, height);
+        // SAFETY: `program`, `target`, `uniforms`, `pass`, and `views` are valid for the call.
+        let status = unsafe {
+            progpu_native_layer_effects_run_program(
+                self.enter(),
+                program,
+                &target,
+                uniforms.as_ptr() as *const c_void,
+                std::mem::size_of_val(&uniforms),
+                pass.as_ptr(),
+                views.as_ptr(),
+                views.len() as u32,
+            )
+        };
+        self.check("NV12 media frame conversion", status)
     }
 
     /// Cached tile of Acrylic material noise rendered once by the engine's material noise shader.
@@ -589,6 +836,16 @@ impl Drop for LayerEffects {
         for program in self.programs.borrow_mut().drain().filter_map(|(_, program)| program) {
             // SAFETY: the program was made by this object, which outlives it, and is released once.
             unsafe { progpu_native_layer_effect_program_destroy(program.raw) };
+        }
+        for builtin in [
+            self.frame_conversion_program.borrow_mut().take().flatten(),
+            self.nv12_conversion_program.borrow_mut().take().flatten(),
+        ]
+        .into_iter()
+        .flatten()
+        {
+            // SAFETY: built-in conversion program owned by this object, released once.
+            unsafe { progpu_native_layer_effect_program_destroy(builtin) };
         }
         // SAFETY: the object is owned here and goes before the engine it holds.
         unsafe { progpu_native_layer_effects_destroy(effects) };
