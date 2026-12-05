@@ -1,4 +1,4 @@
-use super::{ClipboardError, IFlushableClipboardImpl, IOwnedClipboardImpl};
+use super::{ClipboardError, IClipboardChangeImpl, IFlushableClipboardImpl, IOwnedClipboardImpl};
 use crate::input::{IAsyncDataTransfer, LocalBoxFuture};
 use std::rc::Rc;
 
@@ -25,6 +25,18 @@ pub trait IClipboardImpl {
 
     /// The implementation as an owned clipboard, if it is one.
     fn as_owned_clipboard_impl(&self) -> Option<&dyn IOwnedClipboardImpl> {
+        None
+    }
+
+    /// The implementation as a clipboard that notifies the changes of its content, if it is one.
+    fn as_clipboard_change_impl(&self) -> Option<&dyn IClipboardChangeImpl> {
+        None
+    }
+
+    /// The number of changes of the system clipboard so far, on a platform that counts them and
+    /// posts no notification (macOS and iOS); `None` elsewhere. The clipboard compares it while
+    /// the application listens to `content_changed`, and only then.
+    fn change_count(&self) -> Option<i64> {
         None
     }
 }

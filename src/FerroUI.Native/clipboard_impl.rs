@@ -99,6 +99,12 @@ impl IClipboardImpl for ClipboardImpl {
     fn as_owned_clipboard_impl(&self) -> Option<&dyn IOwnedClipboardImpl> {
         Some(self)
     }
+
+    // NSPasteboard posts no notification of a change: the clipboard compares its change count
+    // while the application listens, and only then.
+    fn change_count(&self) -> Option<i64> {
+        self.native.borrow().as_ref()?.get_change_count().ok()
+    }
 }
 
 impl IOwnedClipboardImpl for ClipboardImpl {
