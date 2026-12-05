@@ -486,6 +486,7 @@ dependencies = [
  "ferroui-controls-livecharts",
  "ferroui-controls-markdown",
  "ferroui-controls-motion",
+ "ferroui-controls-pdf",
  "ferroui-controls-repeater",
  "ferroui-controls-treedatagrid",
  "ferroui-controls-webview",
@@ -1907,6 +1908,30 @@ dependencies = [
  "ferroui-base",
  "ferroui-build-scan",
  "ferroui-controls",
+]
+
+[[package]]
+name = "ferroui-controls-pdf"
+version = "0.7.0-preview.1"
+dependencies = [
+ "ferroui-base",
+ "ferroui-build",
+ "ferroui-controls",
+ "ferroui-markup-xaml",
+ "ferroui-markup-xaml-loader",
+ "ferroui-pdfium-sys",
+]
+
+[[package]]
+name = "ferroui-controls-pdf-default-namespace-tests"
+version = "0.7.0-preview.1"
+dependencies = [
+ "ferroui-base",
+ "ferroui-build",
+ "ferroui-controls",
+ "ferroui-controls-pdf",
+ "ferroui-markup-xaml",
+ "ferroui-markup-xaml-loader",
 ]
 
 [[package]]

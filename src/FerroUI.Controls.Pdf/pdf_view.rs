@@ -1,0 +1,357 @@
+//! The control: a scrolling, zooming view of the pages of a PDF document.
+//!
+//! WinUI and WPF have no PDF control, and the PDF API of the Windows platform
+//! (`Windows.Data.Pdf`) renders pages to bitmaps; the name `PdfView` is FerroUI's, recorded in
+//! docs/pdf.md. The document types keep the names of `Windows.Data.Pdf` (`PdfDocument`, `PdfPage`).
+
+use crate::document::{PdfDocument, PdfError};
+use crate::links::{PdfLink, PdfLinkTarget};
+use crate::presenter::{PdfPagesPresenter, DIPS_PER_POINT};
+use ferroui_base::input::{InputElementImpl, InputElementImplExt, KeyModifiers, PointerWheelEventArgs};
+use ferroui_base::interactivity::InteractiveImpl;
+use ferroui_base::layout::LayoutableImpl;
+use ferroui_base::media::IBrush;
+use ferroui_base::platform::AssetLoader;
+use ferroui_base::reactive::{Disposable, IDisposable, Subscription};
+use ferroui_base::utilities::{HandlerList, UriRef};
+use ferroui_base::{
+    ferro_class, ferro_impl_classes, ferro_properties, instantiate, FerroObjectImpl, FerroObjectImplExt, FerroProperty,
+    FerroPropertyChangedEventArgs, Ref, StyledElementImpl, StyledProperty, Vector, VisualImpl,
+};
+use ferroui_controls::primitives::{TemplateAppliedEventArgs, TemplatedControl, TemplatedControlImpl, TemplatedControlImplExt};
+use ferroui_controls::{ControlImpl, ScrollViewer};
+use std::cell::{Cell, RefCell};
+use std::io::Read;
+use std::rc::Rc;
+
+/// The smallest and the largest zoom factor.
+pub const MIN_ZOOM_FACTOR: f64 = 0.1;
+pub const MAX_ZOOM_FACTOR: f64 = 10.0;
+/// What one notch of the wheel with Control held multiplies the zoom by.
+const WHEEL_ZOOM_STEP: f64 = 1.1;
+
+/// What a click on a link reports. Setting `handled` keeps the view from following a link to a
+/// page of the document; the view never opens an address by itself.
+pub struct PdfLinkClickedEventArgs {
+    /// The link.
+    pub link: PdfLink,
+    handled: Cell<bool>,
+}
+
+impl PdfLinkClickedEventArgs {
+    /// Whether a handler handled the click.
+    pub fn handled(&self) -> bool {
+        self.handled.get()
+    }
+
+    pub fn set_handled(&self, value: bool) {
+        self.handled.set(value);
+    }
+}
+
+/// The handlers of `link_clicked`.
+type LinkClickedHandlers = HandlerList<dyn Fn(&PdfLinkClickedEventArgs)>;
+
+#[derive(Default)]
+struct Parts {
+    scroll_viewer: Option<Ref<ScrollViewer>>,
+    presenter: Option<Ref<PdfPagesPresenter>>,
+}
+
+/// Shows the pages of a PDF document in a scrolling column, zoomed by `ZoomFactor`.
+///
+/// PDFium parses the document; the page objects are drawn through the FerroUI drawing context,
+/// so the render backend of the application draws them on its GPU. Only the pages near the
+/// viewport have visuals, and each page's drawing commands are built once and kept for the
+/// recently shown pages. A click on a link raises [`link_clicked`](Self::link_clicked); a link
+/// to a page of the document then scrolls to it unless a handler handled the click.
+#[repr(C)]
+pub struct PdfView {
+    base: TemplatedControl,
+    document: RefCell<Option<Rc<PdfDocument>>>,
+    error: RefCell<Option<PdfError>>,
+    parts: RefCell<Parts>,
+    link_handlers: Rc<LinkClickedHandlers>,
+}
+
+ferro_class!(PdfView: TemplatedControl);
+ferroui_base::ferro_class_info!(PdfView {
+    new: PdfView::new,
+    markup: {
+        namespace: "FerroUI.Controls",
+        attributes: [
+            TemplatePart("PART_ScrollViewer", type(Ref<ScrollViewer>)),
+            TemplatePart("PART_PagesPresenter", type(Ref<PdfPagesPresenter>)),
+        ],
+    },
+});
+ferro_impl_classes!(PdfView: StyledElementImpl, VisualImpl, LayoutableImpl, InteractiveImpl, ControlImpl);
+
+impl FerroObjectImpl for PdfView {
+    fn on_property_changed(this: &Self, change: &FerroPropertyChangedEventArgs<'_>) {
+        Self::parent_on_property_changed(this, change);
+        let property = change.property();
+        if property == Self::source_property().as_property() {
+            this.load_source();
+        } else if property == Self::zoom_factor_property().as_property() {
+            if let Some(presenter) = this.presenter() {
+                presenter.set_zoom(this.zoom_factor());
+            }
+        } else if property == Self::page_spacing_property().as_property() {
+            if let Some(presenter) = this.presenter() {
+                presenter.set_spacing(this.page_spacing());
+            }
+        } else if property == Self::page_background_property().as_property()
+            || property == Self::page_border_brush_property().as_property()
+        {
+            if let Some(presenter) = this.presenter() {
+                presenter.set_page_brushes(this.page_background(), this.page_border_brush());
+            }
+        }
+    }
+}
+
+impl TemplatedControlImpl for PdfView {
+    fn on_apply_template(this: &Self, e: &TemplateAppliedEventArgs) {
+        Self::parent_on_apply_template(this, e);
+        if let Some(old) = this.presenter() {
+            old.set_link_handler(None);
+            old.set_document(None);
+        }
+        let parts = Parts {
+            scroll_viewer: e.name_scope().find_as::<ScrollViewer>("PART_ScrollViewer"),
+            presenter: e.name_scope().find_as::<PdfPagesPresenter>("PART_PagesPresenter"),
+        };
+        if let Some(presenter) = &parts.presenter {
+            presenter.set_zoom(this.zoom_factor());
+            presenter.set_spacing(this.page_spacing());
+            presenter.set_page_brushes(this.page_background(), this.page_border_brush());
+            presenter.set_document(this.document());
+            let weak = this.to_ref().downgrade();
+            presenter.set_link_handler(Some(Rc::new(move |link: &PdfLink| {
+                if let Some(this) = weak.upgrade() {
+                    this.on_link_clicked(link);
+                }
+            })));
+        }
+        *this.parts.borrow_mut() = parts;
+    }
+}
+
+impl InputElementImpl for PdfView {
+    fn on_pointer_wheel_changed(this: &Self, e: &PointerWheelEventArgs) {
+        if e.key_modifiers().contains(KeyModifiers::CONTROL) && e.delta().y != 0.0 {
+            let factor = WHEEL_ZOOM_STEP.powf(e.delta().y);
+            this.set_zoom_factor(this.zoom_factor() * factor);
+            e.set_handled(true);
+            return;
+        }
+        Self::parent_on_pointer_wheel_changed(this, e);
+    }
+}
+
+ferro_properties! {
+    impl PdfView {
+        /// Defines the `Source` property: the address of the document, a `ferres://` asset of the
+        /// application or a path of the file system. Setting it opens the document.
+        pub fn source_property() -> StyledProperty<Option<String>> {
+            FerroProperty::register::<PdfView, _>("Source", None)
+        }
+        /// Defines the `ZoomFactor` property: 1 shows a page at its size (a point is 1/72 inch),
+        /// from 0.1 to 10.
+        pub fn zoom_factor_property() -> StyledProperty<f64> {
+            FerroProperty::register::<PdfView, _>("ZoomFactor", 1.0)
+        }
+        /// Defines the `PageSpacing` property: the space around and between the pages.
+        pub fn page_spacing_property() -> StyledProperty<f64> {
+            FerroProperty::register::<PdfView, _>("PageSpacing", 12.0)
+        }
+        /// Defines the `PageBackground` property: the paper under a page's content; white when
+        /// not set.
+        pub fn page_background_property() -> StyledProperty<Option<Rc<dyn IBrush>>> {
+            FerroProperty::register::<PdfView, _>("PageBackground", None)
+        }
+        /// Defines the `PageBorderBrush` property: a one pixel border around each page.
+        pub fn page_border_brush_property() -> StyledProperty<Option<Rc<dyn IBrush>>> {
+            FerroProperty::register::<PdfView, _>("PageBorderBrush", None)
+        }
+    }
+}
+
+impl PdfView {
+    /// Creates the class data; see [`ferroui_base::FerroObject::construct`].
+    pub fn construct() -> Self {
+        Self {
+            base: TemplatedControl::construct(),
+            document: RefCell::new(None),
+            error: RefCell::new(None),
+            parts: RefCell::new(Parts::default()),
+            link_handlers: Rc::new(HandlerList::new()),
+        }
+    }
+
+    /// Creates a view without a document.
+    pub fn new() -> Ref<Self> {
+        instantiate(Self::construct())
+    }
+
+    pub fn source(&self) -> Option<String> {
+        self.get_value(Self::source_property())
+    }
+
+    pub fn set_source(&self, value: Option<&str>) {
+        self.set_value(Self::source_property(), value.map(str::to_owned));
+    }
+
+    pub fn zoom_factor(&self) -> f64 {
+        self.get_value(Self::zoom_factor_property()).clamp(MIN_ZOOM_FACTOR, MAX_ZOOM_FACTOR)
+    }
+
+    pub fn set_zoom_factor(&self, value: f64) {
+        let value = if value.is_finite() { value.clamp(MIN_ZOOM_FACTOR, MAX_ZOOM_FACTOR) } else { 1.0 };
+        self.set_value(Self::zoom_factor_property(), value);
+    }
+
+    pub fn page_spacing(&self) -> f64 {
+        self.get_value(Self::page_spacing_property())
+    }
+
+    pub fn set_page_spacing(&self, value: f64) {
+        self.set_value(Self::page_spacing_property(), value);
+    }
+
+    pub fn page_background(&self) -> Option<Rc<dyn IBrush>> {
+        self.get_value(Self::page_background_property())
+    }
+
+    pub fn set_page_background(&self, value: Option<Rc<dyn IBrush>>) {
+        self.set_value(Self::page_background_property(), value);
+    }
+
+    pub fn page_border_brush(&self) -> Option<Rc<dyn IBrush>> {
+        self.get_value(Self::page_border_brush_property())
+    }
+
+    pub fn set_page_border_brush(&self, value: Option<Rc<dyn IBrush>>) {
+        self.set_value(Self::page_border_brush_property(), value);
+    }
+
+    /// The document shown.
+    pub fn document(&self) -> Option<Rc<PdfDocument>> {
+        self.document.borrow().clone()
+    }
+
+    /// Shows a document, or none.
+    pub fn set_document(&self, document: Option<Rc<PdfDocument>>) {
+        *self.document.borrow_mut() = document.clone();
+        *self.error.borrow_mut() = None;
+        if let Some(presenter) = self.presenter() {
+            presenter.set_document(document);
+        }
+        if let Some(scroll_viewer) = self.scroll_viewer() {
+            scroll_viewer.set_offset(Vector::new(0.0, 0.0));
+        }
+    }
+
+    /// Opens a document from its bytes and shows it.
+    pub fn load_from_bytes(&self, data: impl Into<Box<[u8]>>, password: Option<&str>) -> Result<(), PdfError> {
+        match PdfDocument::load_from_bytes(data, password) {
+            Ok(document) => {
+                self.set_document(Some(document));
+                Ok(())
+            }
+            Err(error) => {
+                self.set_document(None);
+                *self.error.borrow_mut() = Some(error.clone());
+                Err(error)
+            }
+        }
+    }
+
+    /// Why the last document could not be opened (from `Source` or [`load_from_bytes`](Self::load_from_bytes)).
+    pub fn error(&self) -> Option<PdfError> {
+        self.error.borrow().clone()
+    }
+
+    /// The number of pages of the document.
+    pub fn page_count(&self) -> usize {
+        self.document().map_or(0, |document| document.page_count())
+    }
+
+    /// The index of the page at the top of the viewport.
+    pub fn current_page_index(&self) -> Option<usize> {
+        let presenter = self.presenter()?;
+        let offset = self.scroll_viewer().map_or(0.0, |scroll_viewer| scroll_viewer.offset().y);
+        presenter.page_at(offset)
+    }
+
+    /// Scrolls so that the page is at the top of the viewport; `point` (in points from the
+    /// page's top left corner) is brought to the top instead when given.
+    pub fn scroll_to_page(&self, index: usize, point: Option<ferroui_base::Point>) {
+        let (Some(presenter), Some(scroll_viewer)) = (self.presenter(), self.scroll_viewer()) else { return };
+        let Some(bounds) = presenter.page_bounds(index) else { return };
+        let zoom = self.zoom_factor() * DIPS_PER_POINT;
+        let y = match point {
+            Some(point) => bounds.y + point.y * zoom,
+            None => bounds.y - self.page_spacing(),
+        };
+        let x = scroll_viewer.offset().x;
+        scroll_viewer.set_offset(Vector::new(x, y.max(0.0)));
+    }
+
+    /// Occurs when a link of a page is clicked, before the view follows a link to a page.
+    pub fn link_clicked(&self, handler: impl Fn(&PdfLinkClickedEventArgs) + 'static) -> Subscription {
+        let handlers = self.link_handlers.clone();
+        let token = handlers.add(Rc::new(handler));
+        let disposable: Rc<dyn IDisposable> = Disposable::create(move || {
+            handlers.remove(token);
+        });
+        Subscription::new(disposable)
+    }
+
+    fn presenter(&self) -> Option<Ref<PdfPagesPresenter>> {
+        self.parts.borrow().presenter.clone()
+    }
+
+    fn scroll_viewer(&self) -> Option<Ref<ScrollViewer>> {
+        self.parts.borrow().scroll_viewer.clone()
+    }
+
+    fn on_link_clicked(&self, link: &PdfLink) {
+        let args = PdfLinkClickedEventArgs { link: link.clone(), handled: Cell::new(false) };
+        for (_, handler) in self.link_handlers.snapshot().iter() {
+            handler(&args);
+        }
+        if args.handled() {
+            return;
+        }
+        if let PdfLinkTarget::Page { index, point } = &link.target {
+            self.scroll_to_page(*index, *point);
+        }
+    }
+
+    /// Opens the document `Source` names: a `ferres://` asset, or a file.
+    fn load_source(&self) {
+        let Some(source) = self.source().filter(|source| !source.trim().is_empty()) else {
+            self.set_document(None);
+            return;
+        };
+        let data = read_source(source.trim());
+        let result = data.and_then(|data| self.load_from_bytes(data, None));
+        if let Err(error) = result {
+            *self.error.borrow_mut() = Some(error);
+        }
+    }
+}
+
+fn read_source(source: &str) -> Result<Vec<u8>, PdfError> {
+    let is_asset = source.len() > 9 && source[..9].eq_ignore_ascii_case("ferres://");
+    if is_asset {
+        let uri = UriRef::parse(source).map_err(|error| PdfError::Io(error.to_string()))?;
+        let mut stream = AssetLoader::open(&uri, None).map_err(|error| PdfError::Io(error.to_string()))?;
+        let mut data = Vec::new();
+        stream.read_to_end(&mut data).map_err(|error| PdfError::Io(error.to_string()))?;
+        return Ok(data);
+    }
+    std::fs::read(source).map_err(|error| PdfError::Io(error.to_string()))
+}

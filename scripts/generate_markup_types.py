@@ -88,6 +88,7 @@ RUST_PATH_CRATES = [
     "FerroUI.Controls",
     "FerroUI.Controls.ColorPicker",
     "FerroUI.Controls.Inking",
+    "FerroUI.Controls.Pdf",
     "FerroUI.Controls.Repeater",
     os.path.join("Markup", "FerroUI.Markup.Xaml"),
     os.path.join("Markup", "FerroUI.Markup.Xaml.WinUI"),

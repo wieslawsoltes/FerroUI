@@ -1,0 +1,148 @@
+# PDF
+
+`ferroui-controls-pdf` shows PDF documents. [PDFium](https://pdfium.googlesource.com/pdfium/) parses a
+document and interprets its content streams; the control reads the resulting page objects and draws
+them through the FerroUI drawing context. Every render backend therefore draws PDF pages the way it
+draws the rest of the interface, on its GPU. PDFium's own rasterizer is used only as the reference
+image of the pixel tests.
+
+```xml
+<PdfView Source="ferres://MyApp/Assets/manual.pdf" ZoomFactor="1.25" />
+```
+
+```rust
+let view = PdfView::new();
+view.load_from_bytes(std::fs::read("manual.pdf")?, None)?;
+view.link_clicked(|args| {
+    if let PdfLinkTarget::Uri(address) = &args.link.target {
+        open_in_browser(address);
+        args.set_handled(true);
+    }
+});
+```
+
+The status of the control is that of a prototype: it is implemented and its validation on the
+platforms and backends is pending (section 8).
+
+## 1. Crates
+
+| Crate | What it is |
+|-------|------------|
+| `ferroui-pdfium-sys` (`src/FerroUI.Pdfium.Sys`) | Hand-written declarations of the parts of PDFium's C API the control uses, and of FerroUI's read-only PDFium getters. Its build script links a static PDFium built by FerroUI's CI. |
+| `ferroui-controls-pdf` (`src/FerroUI.Controls.Pdf`) | `PdfView`, `PdfPagesPresenter`, `PdfDocument`, `PdfPage`, `PdfLink`, the conversion of page objects to drawing commands, and the control themes. |
+
+Neither crate is part of the facade. An application that does not use the control links neither,
+and hello world does not change.
+
+## 2. Names
+
+WinUI and WPF have no PDF control. The PDF API of the Windows platform, `Windows.Data.Pdf`, has
+`PdfDocument` and `PdfPage` and renders a page into a bitmap. The control keeps those two names for
+its document types and is called `PdfView`, after the views of other platforms (Android's
+`PdfRenderer` with a view, PDFKit's `PDFView`); `PdfPagesPresenter` follows the presenter naming of
+the XAML controls (`ItemsPresenter`, `ScrollContentPresenter`).
+
+| Member | Kind | What it does |
+|--------|------|--------------|
+| `Source` | property (`Option<String>`) | A `ferres://` asset or a file path; setting it opens the document. |
+| `ZoomFactor` | property (`f64`, 0.1 to 10) | 1 shows a page at its size (a point is 1/72 inch). Control and the wheel change it. |
+| `PageSpacing` | property (`f64`) | The space around and between pages. |
+| `PageBackground`, `PageBorderBrush` | properties | The paper under a page (white by default) and its one-pixel border. |
+| `set_document`, `document`, `load_from_bytes`, `error` | methods | A `PdfDocument` opened in code, and why the last one failed (`PdfError`). |
+| `page_count`, `current_page_index`, `scroll_to_page` | methods | Navigation. |
+| `link_clicked` | event | A click on a link; the view follows links to its own pages unless a handler handled the click, and never opens an address. |
+
+`PdfDocument::load_from_bytes` and `load_from_file` open a document (with an optional password),
+`page_count`, `page_size` (points, rotation applied) and `get_page` describe it, and `PdfPage::links`
+lists the links of a page in points from its top left corner.
+
+## 3. From page objects to drawing commands
+
+A page's objects are read once, when the page is first shown, and become a scene of drawing
+commands (`convert.rs`, `scene.rs`):
+
+| PDF | Drawing context |
+|-----|-----------------|
+| Paths (`f`, `f*`, `S`, `B`) | A stream geometry with its fill rule; a solid brush; a pen with the width, caps, joins and dashes. A zero width is a hairline of about one pixel. |
+| Text | The glyph outlines PDFium positions (embedded, standard and substituted fonts alike), one geometry per text object, filled and/or stroked by the render mode. |
+| Images | A bitmap through the bitmap pipeline, with the image's soft mask as its alpha. A stencil mask is the fill colour with the mask as alpha. |
+| Axial and radial shadings, shading patterns | Linear and radial gradient brushes whose stops are the shading's function sampled at 64 points, restricted to the shading's extent when it does not extend. |
+| Form XObjects | Groups with the form's matrix. |
+| Clip paths (`W`, `W*`, text render modes 4 to 7) | Geometry clips, with their fill rule; consecutive objects with the same clip share it. |
+| Blend modes, the constant alpha of a group | Compositing layers. |
+| Soft masks | The content in an isolated layer, and the mask drawn into it with `DestinationIn`; a luminosity mask goes through the luminance-to-alpha effect on its backdrop colour. |
+| Annotations | Their normal appearance streams, placed in their rectangles; hidden ones and pop-ups are left out. |
+
+What the public API of PDFium does not return comes from FerroUI's read-only patch
+(`external/pdfium/README.md`): blend modes, alpha, soft masks, shadings, positioned glyphs and their
+outlines, the fill rule and the text of clip paths, image masks, and annotation appearances parsed
+without changing the document.
+
+Not represented yet, and drawn in a simpler way (the scene lists them as approximations):
+function-based and mesh shadings (types 1 and 4 to 7) are filled with their background or first
+colour; tiling patterns with their first colour; a pattern stroke with the shading's first colour;
+the transfer function of a soft mask is taken as the identity; a radial shading whose start circle
+has a radius is drawn with its stops moved outward by the ratio of the radii, which is exact for
+concentric circles. These are the next items of the conversion, each with its pixel test.
+
+Text is drawn from glyph outlines. A later step draws text of embedded TrueType and OpenType fonts as
+glyph runs of the font program (`FPDFFont_GetFontData` and the glyph indices the patch returns), for
+the glyph caches of the backends.
+
+## 4. Layout, virtualization and caching
+
+`PdfView`'s template is a `ScrollViewer` around a `PdfPagesPresenter`. The presenter lays the pages
+out in a centred column from their sizes alone (no page is loaded for that) and gives a
+`PdfPageVisual` only to the pages within the effective viewport and one viewport above and below;
+visuals that scroll out are pooled and reused.
+
+A page's scene is built by the document when a visual is given the page (in layout, never while
+rendering) and the document keeps the scenes of the twelve most recently shown pages. A page visual
+records its scene into its composition content when it renders; the compositor keeps that content
+until the visual is invalidated, so scrolling records nothing and a zoom records each visible page
+once, at its new size, from vector commands.
+
+## 5. Not in this version
+
+- Text selection and copying: PDFium's text page API (`FPDFText_*`) gives the characters and their
+  boxes; selection over the page visuals comes after the drawing is validated.
+- Search, outlines (bookmarks), thumbnails.
+- Forms (widgets are drawn from their appearance streams, not edited) and JavaScript (PDFium is
+  built without V8 and XFA).
+- An automation peer that exposes pages and their text.
+- Building a page's scene off the UI thread (PDFium is single-threaded; a worker thread with its
+  own document is the design to measure).
+
+## 6. PDFium
+
+PDFium is built by `.github/workflows/pdfium.yml` from the commit in `external/pdfium/REVISION`
+with the read-only patch, without V8 and without XFA, as one static library per target, and
+published as files of a GitHub release of this repository. No prebuilt PDFium of another source is
+used. `external/pdfium/README.md` describes the patch, the build and the targets.
+
+`ferroui-pdfium-sys`'s build script takes the library from:
+
+| Variable | Meaning |
+|----------|---------|
+| `FERROUI_PDFIUM_DIR` | An unpacked archive (a folder with `lib/`, `include/` and `pdfium.link`). |
+| `FERROUI_PDFIUM_ARCHIVE` | An archive on disk, checked against the SHA-256 in `pdfium-archives.txt` and unpacked. |
+| `FERROUI_PDFIUM_DOWNLOAD=1` | The archive of the target from the release named in `pdfium-archives.txt` (or below `FERROUI_PDFIUM_URL`), downloaded with `curl` and checked against its SHA-256. Never when Cargo is offline. |
+| `FERROUI_PDFIUM_REQUIRED=1` | Fail the build when none of the above gives a library. |
+
+Without a library the crates build, the functions are stubs, and opening a document fails with
+`PdfError::NotLinked`; the ControlCatalog page says so.
+
+## 7. Themes and markup
+
+The control theme is a document of the crate for each theme of FerroUI
+(`ferres://FerroUI.Controls.Pdf/Themes/<Theme>/<Theme>.xaml`) and a class (`PdfViewFluentTheme`,
+`PdfViewSimpleTheme`, `PdfViewWinUITheme`, `PdfViewMacOSTheme`, `PdfViewMaterialTheme`). The types are
+in the default XML namespace (`tests/FerroUI.Controls.Pdf.DefaultNamespace.Tests`). The ControlCatalog
+has a PdfView page with the generated documents of the tests.
+
+## 8. Validation
+
+Pending. The unit tests of both crates and the default-namespace tests run everywhere; the tests
+that open documents run where a PDFium is linked: after the first run of `pdfium.yml`, with
+`FERROUI_PDFIUM_DIR` on the validation machine. The comparison of every page with PDFium's own
+raster is the pixel harness of the stack's last part.
