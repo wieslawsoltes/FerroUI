@@ -1,5 +1,6 @@
 //! The entry of the backend in the application builder.
 
+use crate::direct_ot_shaper::DirectOpenTypeTextShaper;
 use crate::font_manager::ProGpuFontManager;
 use crate::platform::ProGpuPlatformRenderInterface;
 use crate::text_shaper::ProGpuTextShaper;
@@ -20,8 +21,23 @@ pub fn initialize() {
 }
 
 /// Registers the text shaper of the backend in the service locator.
+///
+/// Honors `FERROUI_TEXT_SHAPER=direct-ot` to select the pure-Rust [`DirectOpenTypeTextShaper`].
 pub fn initialize_text_shaping() {
-    let text_shaper: Rc<dyn ITextShaperImpl> = Rc::new(ProGpuTextShaper::new());
+    let use_direct_ot = std::env::var("FERROUI_TEXT_SHAPER")
+        .ok()
+        .is_some_and(|v| matches!(v.trim().to_ascii_lowercase().as_str(), "direct-ot" | "direct_ot" | "directot"));
+    let text_shaper: Rc<dyn ITextShaperImpl> = if use_direct_ot {
+        Rc::new(DirectOpenTypeTextShaper::new())
+    } else {
+        Rc::new(ProGpuTextShaper::new())
+    };
+    FerroLocator::current_mutable().bind::<dyn ITextShaperImpl>().to_constant(text_shaper);
+}
+
+/// Registers the pure-Rust [`DirectOpenTypeTextShaper`] in the service locator.
+pub fn initialize_direct_ot_text_shaping() {
+    let text_shaper: Rc<dyn ITextShaperImpl> = Rc::new(DirectOpenTypeTextShaper::new());
     FerroLocator::current_mutable().bind::<dyn ITextShaperImpl>().to_constant(text_shaper);
 }
 
@@ -32,10 +48,20 @@ pub trait ProGpuApplicationExtensions {
     /// application has one render backend and one text shaper: these or others, the last ones
     /// chosen (a text shaper named after this call replaces the one of the engine).
     fn use_progpu(&self) -> AppBuilder;
+
+    /// Draws the application with the ProGPU backend and shapes text using the pure-Rust
+    /// [`DirectOpenTypeTextShaper`] (with automatic fallback to [`ProGpuTextShaper`] for complex
+    /// scripts).
+    fn use_progpu_direct_ot(&self) -> AppBuilder;
 }
 
 impl ProGpuApplicationExtensions for AppBuilder {
     fn use_progpu(&self) -> AppBuilder {
         self.use_rendering_subsystem(initialize, "ProGPU").use_text_shaping_subsystem(initialize_text_shaping, "ProGPU")
+    }
+
+    fn use_progpu_direct_ot(&self) -> AppBuilder {
+        self.use_rendering_subsystem(initialize, "ProGPU")
+            .use_text_shaping_subsystem(initialize_direct_ot_text_shaping, "ProGPU-DirectOT")
     }
 }
