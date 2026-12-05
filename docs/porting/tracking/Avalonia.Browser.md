@@ -137,6 +137,7 @@ Rust sources of this crate that no upstream file maps to. Give each a reason in 
 | Rust file | Reason | Types defined |
 |---|---|---|
 | `browser_accessibility.rs` | **unmapped** | `BrowserAccessibility`, `Node`, `NodeState` |
+| `browser_navigation_history.rs` | **unmapped** | `BrowserNavigationHistory`, `TraversalHandler` |
 | `browser_text_input_dom.rs` | **unmapped** | `Composition`, `DomState`, `FlagGuard`, `PendingEdit`, `Snapshot` |
 | `browser_text_input_edit.rs` | **unmapped** |  |
 | `browser_text_input_options.rs` | **unmapped** | `BrowserTextInputOptions` |
@@ -149,4 +150,4 @@ Rust sources of this crate that no upstream file maps to. Give each a reason in 
 | `rendering/render_statistics.rs` | where the frames of the page are drawn and what the ticks of a render thread asked of the main thread, for tests and diagnostics (browser stage B2.6): not from upstream | `Counters`, `RenderStatistics` |
 | `rendering/web_gl_frame_completion.rs` | **unmapped** |  |
 
-Tests, examples and build scripts (not scanned): `browser_accessibility_tests.rs`, `browser_text_input_dom_tests.rs`, `examples/render_worker_clear/main.rs`, `examples/storage_view/main.rs`, `examples/themed_view/main.rs`, `examples/thread_spawn/main.rs`.
+Tests, examples and build scripts (not scanned): `browser_accessibility_tests.rs`, `browser_text_input_dom_tests.rs`, `examples/render_worker_clear/main.rs`, `examples/shadow_scene/main.rs`, `examples/shadow_scene/scene.rs`, `examples/storage_view/main.rs`, `examples/themed_view/main.rs`, `examples/thread_spawn/main.rs`.
