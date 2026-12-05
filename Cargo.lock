@@ -2977,6 +2977,7 @@ dependencies = [
  "ferroui-harfbuzz",
  "ferroui-metal",
  "ferroui-native",
+ "ferroui-opengl",
  "ferroui-render3d",
  "ferroui-skia",
  "objc2",
@@ -8115,8 +8116,9 @@ dependencies = [
 [[package]]
 name = "wgpu-native"
 version = "0.0.0"
-source = "git+https://github.com/FerroUI/wgpu-native?rev=1e4c948#1e4c948e84ee76c615a02ffd25be5f6a445e306d"
+source = "git+https://github.com/FerroUI/wgpu-native?rev=08b2dc7#08b2dc785428020fb1a17307cbe64bdfb83ccfcc"
 dependencies = [
+ "ash",
  "bindgen",
  "bitflags 2.13.2",
  "log",
@@ -8130,6 +8132,7 @@ dependencies = [
  "wgpu-core",
  "wgpu-hal",
  "wgpu-types",
+ "windows 0.62.2",
 ]
 
 [[package]]
