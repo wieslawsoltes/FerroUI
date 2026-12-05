@@ -919,7 +919,9 @@ mod tests {
         let path = star_path(true, [0.0, 0.0], 5.0, 0.0, 10.0, 5.0);
         // Ten vertices and the close.
         assert_eq!(path.segments.len(), 11);
-        assert_eq!(path.segments[0], Segment::Move([0.0, -10.0]));
+        // The first vertex is straight up: x is cos(-90 degrees), zero up to rounding.
+        let Segment::Move([x, y]) = &path.segments[0] else { panic!("{:?}", path.segments[0]) };
+        assert!(x.abs() < 1e-9 && (y + 10.0).abs() < 1e-9, "{:?}", path.segments[0]);
     }
 
     #[test]
