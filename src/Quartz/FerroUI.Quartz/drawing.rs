@@ -32,18 +32,16 @@ pub(crate) fn unsupported(feature: &'static str) {
 }
 pub struct GlyphRun {
     pub font: Arc<NativeFont>,
-    simulated: bool,
+    simulations: FontSimulations,
     pub size: f64,
     pub origin: Point,
     pub ids: Vec<u16>,
     pub positions: Vec<f64>,
-    /// The outline of every glyph, from the font's shapes, at its position.
-    glyph_outlines: Vec<(Point, Option<Arc<BezPath>>)>,
     /// The outlines of the glyphs placed, made the first time they are asked for: drawing
     /// through the native glyph path never asks for them.
     outlines: std::sync::OnceLock<BezPath>,
     #[cfg(feature = "metal")]
-    color_indices: Vec<usize>,
+    color_indices: std::sync::OnceLock<Vec<usize>>,
     pub bounds: Rect,
 }
 impl GlyphRun {
@@ -63,56 +61,61 @@ impl GlyphRun {
             .clone();
         let mut ids = Vec::with_capacity(glyphs.len());
         let mut positions = Vec::with_capacity(glyphs.len() * 2);
-        let mut glyph_outlines = Vec::with_capacity(glyphs.len());
-        #[cfg(feature = "metal")]
-        let mut color_indices = Vec::new();
         let mut x = origin.x;
-        let mut ink: Option<kurbo::Rect> = None;
         for g in glyphs {
             ids.push(g.glyph_index);
-            let p = Point::new(x + g.glyph_offset.x, origin.y + g.glyph_offset.y);
-            positions.extend([p.x, p.y]);
-            let shape = font.shapes.get(size, simulations, g.glyph_index, || {
-                glyph_shape(&font, g.glyph_index, size, simulations)
-            });
-            let b = shape.bounds;
-            let inked = b.iter().all(|x| x.is_finite()) && b[2] > 0.0 && b[3] > 0.0;
-            // Bitmap/color glyphs can have ink without any outline path.
-            if inked {
-                let r = kurbo::Rect::new(p.x + b[0], p.y + b[1], p.x + b[0] + b[2], p.y + b[1] + b[3]);
-                ink = Some(ink.map_or(r, |old| old.union(r)));
-            }
-            match shape.outline {
-                Some((outline, bounds)) => {
-                    if let Some(r) = bounds {
-                        let r = r + kurbo::Vec2::new(p.x, p.y);
+            positions.extend([x + g.glyph_offset.x, origin.y + g.glyph_offset.y]);
+            x += g.glyph_advance;
+        }
+        let mut ink: Option<kurbo::Rect> = None;
+        if simulations.is_empty() {
+            font.metrics.get_batch(
+                size,
+                &ids,
+                |glyph| unsafe {
+                    let mut b = [0.0; 4];
+                    ffi::q_glyph_bounds(font.raw(), glyph, size, b.as_mut_ptr());
+                    b
+                },
+                |i, b| {
+                    if b.iter().all(|v| v.is_finite()) && b[2] > 0.0 && b[3] > 0.0 {
+                        let px = positions[i * 2];
+                        let py = positions[i * 2 + 1];
+                        let r = kurbo::Rect::new(px + b[0], py + b[1], px + b[0] + b[2], py + b[1] + b[3]);
                         ink = Some(ink.map_or(r, |old| old.union(r)));
                     }
-                    glyph_outlines.push((p, Some(outline)));
+                },
+            );
+        } else {
+            for (i, &glyph) in ids.iter().enumerate() {
+                let shape = font.shapes.get(size, simulations, glyph, || {
+                    glyph_shape(&font, glyph, size, simulations)
+                });
+                let px = positions[i * 2];
+                let py = positions[i * 2 + 1];
+                let b = shape.bounds;
+                if b.iter().all(|v| v.is_finite()) && b[2] > 0.0 && b[3] > 0.0 {
+                    let r = kurbo::Rect::new(px + b[0], py + b[1], px + b[0] + b[2], py + b[1] + b[3]);
+                    ink = Some(ink.map_or(r, |old| old.union(r)));
                 }
-                None => {
-                    #[cfg(feature = "metal")]
-                    if inked {
-                        color_indices.push(ids.len() - 1);
-                    }
-                    glyph_outlines.push((p, None));
+                if let Some((_, Some(ob))) = shape.outline {
+                    let r = ob + kurbo::Vec2::new(px, py);
+                    ink = Some(ink.map_or(r, |old| old.union(r)));
                 }
             }
-            x += g.glyph_advance;
         }
         let b = ink.unwrap_or_default();
         let bounds = Rect::new(b.x0, b.y0, b.width(), b.height());
         Self {
             font,
-            simulated: !simulations.is_empty(),
+            simulations,
             size,
             origin,
             ids,
             positions,
-            glyph_outlines,
             outlines: std::sync::OnceLock::new(),
             #[cfg(feature = "metal")]
-            color_indices,
+            color_indices: std::sync::OnceLock::new(),
             bounds,
         }
     }
@@ -121,12 +124,35 @@ impl GlyphRun {
     pub fn outlines(&self) -> &BezPath {
         self.outlines.get_or_init(|| {
             let mut outlines = BezPath::new();
-            for (p, outline) in &self.glyph_outlines {
-                if let Some(outline) = outline {
-                    outlines.extend((kurbo::Affine::translate((p.x, p.y)) * &**outline).elements().iter().copied());
+            for (i, &glyph) in self.ids.iter().enumerate() {
+                let shape = self.font.shapes.get(self.size, self.simulations, glyph, || {
+                    glyph_shape(&self.font, glyph, self.size, self.simulations)
+                });
+                if let Some((outline, _)) = shape.outline {
+                    let px = self.positions[i * 2];
+                    let py = self.positions[i * 2 + 1];
+                    outlines.extend((kurbo::Affine::translate((px, py)) * &*outline).elements().iter().copied());
                 }
             }
             outlines
+        })
+    }
+
+    #[cfg(feature = "metal")]
+    fn color_indices(&self) -> &[usize] {
+        self.color_indices.get_or_init(|| {
+            let mut indices = Vec::new();
+            for (i, &glyph) in self.ids.iter().enumerate() {
+                let shape = self.font.shapes.get(self.size, self.simulations, glyph, || {
+                    glyph_shape(&self.font, glyph, self.size, self.simulations)
+                });
+                let b = shape.bounds;
+                let inked = b.iter().all(|v| v.is_finite()) && b[2] > 0.0 && b[3] > 0.0;
+                if shape.outline.is_none() && inked {
+                    indices.push(i);
+                }
+            }
+            indices
         })
     }
 }
@@ -160,12 +186,12 @@ fn glyph_shape(font: &NativeFont, glyph: u16, size: f64, simulations: FontSimula
 #[cfg(feature = "metal")]
 impl DrawingContext {
     fn draw_color_glyphs(&mut self, brush: &dyn IBrush, run: &GlyphRun, shift: f64) {
-        if run.color_indices.is_empty() || !self.prepare() {
+        let color_indices = run.color_indices();
+        if color_indices.is_empty() || !self.prepare() {
             return;
         }
-        let ids: Vec<_> = run.color_indices.iter().map(|i| run.ids[*i]).collect();
-        let positions: Vec<_> = run
-            .color_indices
+        let ids: Vec<_> = color_indices.iter().map(|i| run.ids[*i]).collect();
+        let positions: Vec<_> = color_indices
             .iter()
             .flat_map(|i| [run.positions[*i * 2], run.positions[*i * 2 + 1] + shift])
             .collect();
@@ -197,6 +223,7 @@ impl DrawingContext {
         // for raster coverage while keeping paint coordinates at the run bounds.
         self.bitmap
             .context(|c| unsafe { ffi::q_begin_layer(c, 1., 22) });
+        self.invalidate_prepared();
         self.fill(
             &Geometry::rectangle(bounds.inflate(2.)).stroke,
             FillRule::NonZero,
@@ -369,6 +396,8 @@ pub struct DrawingContext {
     options: Vec<RenderOptions>,
     text_options: Vec<TextOptions>,
     #[cfg(feature = "metal")]
+    prepared: std::cell::Cell<Option<(Matrix, i32, i32, i32)>>,
+    #[cfg(feature = "metal")]
     effects: Vec<effects::State>,
     #[cfg(feature = "metal")]
     pixels: Vec<effects::PixelState>,
@@ -411,10 +440,17 @@ impl DrawingContext {
             options: Vec::new(),
             text_options: Vec::new(),
             #[cfg(feature = "metal")]
+            prepared: std::cell::Cell::new(None),
+            #[cfg(feature = "metal")]
             effects: Vec::new(),
             #[cfg(feature = "metal")]
             pixels: Vec::new(),
         }
+    }
+    #[cfg(feature = "metal")]
+    #[inline]
+    fn invalidate_prepared(&self) {
+        self.prepared.set(None);
     }
     fn prepare(&self) -> bool {
         let m = self.transform;
@@ -440,6 +476,13 @@ impl DrawingContext {
         #[cfg(feature = "metal")]
         {
             let options = self.options.last().copied().unwrap_or_default();
+            let blend_mode = blend(options.bitmap_blending_mode).unwrap_or(28);
+            let aliased = (options.edge_mode == EdgeMode::Aliased) as i32;
+            let interpolation = options.bitmap_interpolation_mode as i32;
+            let key = (m, blend_mode, aliased, interpolation);
+            if self.prepared.get() == Some(key) {
+                return true;
+            }
             let matrix = [
                 m.m11,
                 m.m12,
@@ -451,14 +494,9 @@ impl DrawingContext {
                 self.scale.y,
             ];
             self.bitmap.context(|c| unsafe {
-                ffi::qm_prepare(
-                    c,
-                    matrix.as_ptr(),
-                    blend(options.bitmap_blending_mode).unwrap_or(28),
-                    (options.edge_mode == EdgeMode::Aliased) as i32,
-                    options.bitmap_interpolation_mode as i32,
-                )
+                ffi::qm_prepare(c, matrix.as_ptr(), blend_mode, aliased, interpolation)
             });
+            self.prepared.set(Some(key));
         }
         true
     }
@@ -474,6 +512,7 @@ impl DrawingContext {
             self.bitmap
                 .context(|c| unsafe { ffi::q_begin_layer(c, opacity, mode) });
         }
+        self.invalidate_prepared();
     }
     fn fill(&mut self, path: &BezPath, rule: FillRule, brush: &dyn IBrush, bounds: Rect) {
         if !self.prepare() {
@@ -831,48 +870,95 @@ impl IDrawingContextImpl for DrawingContext {
         shadows: &BoxShadows,
     ) {
         #[cfg(feature = "metal")]
-        if pen.is_none() && r.is_uniform() {
-            if let Some((brush, solid)) =
-                brush.and_then(|b| b.as_solid_color_brush().map(|s| (b, s)))
-            {
-                for shadow in shadows.iter().filter(|s| !s.is_inset) {
-                    self.box_shadow_gpu(r, &shadow);
-                }
-                if self.prepare() {
-                    let rect = [
-                        r.rect.x,
-                        r.rect.y,
-                        r.rect.width,
-                        r.rect.height,
-                        r.radii_top_left.x,
-                        r.radii_top_left.y,
-                    ];
-                    let [red, green, blue, alpha] = color(solid.color(), brush.opacity());
-                    self.bitmap.context(|c| unsafe {
-                        ffi::qm_rectangle(c, rect.as_ptr(), red, green, blue, alpha)
-                    });
-                }
-                for shadow in shadows.iter().filter(|s| s.is_inset) {
-                    self.box_shadow_gpu(r, &shadow);
-                }
-                return;
-            }
-        }
-        let path = rounded(r);
-        #[cfg(feature = "metal")]
         {
             for shadow in shadows.iter().filter(|s| !s.is_inset) {
                 self.box_shadow_gpu(r, &shadow);
             }
-            self.shape(brush, None, &path, Some(&path), FillRule::NonZero);
+            let uniform = r.is_uniform();
+            let mut path: Option<BezPath> = None;
+            if let Some(brush) = brush {
+                if uniform {
+                    if let Some(solid) = brush.as_solid_color_brush() {
+                        if self.prepare() {
+                            let rect = [
+                                r.rect.x,
+                                r.rect.y,
+                                r.rect.width,
+                                r.rect.height,
+                                r.radii_top_left.x,
+                                r.radii_top_left.y,
+                            ];
+                            let [red, green, blue, alpha] = color(solid.color(), brush.opacity());
+                            self.bitmap.context(|c| unsafe {
+                                ffi::qm_rectangle(c, rect.as_ptr(), red, green, blue, alpha)
+                            });
+                        }
+                    } else {
+                        let p = path.get_or_insert_with(|| rounded(r));
+                        self.shape(Some(brush), None, p, Some(p), FillRule::NonZero);
+                    }
+                } else {
+                    let p = path.get_or_insert_with(|| rounded(r));
+                    self.shape(Some(brush), None, p, Some(p), FillRule::NonZero);
+                }
+            }
             for shadow in shadows.iter().filter(|s| s.is_inset) {
                 self.box_shadow_gpu(r, &shadow);
             }
-            self.shape(None, pen, &path, Some(&path), FillRule::NonZero);
+            if let Some(pen) = pen {
+                let thickness = pen.thickness();
+                let analytic_stroke = uniform
+                    && thickness.is_finite()
+                    && thickness > 0.
+                    && pen.dash_style().is_none()
+                    && (r.is_rounded()
+                        || (pen.line_join() == PenLineJoin::Miter && pen.miter_limit() >= 1.414214));
+                let drawn_analytic = if analytic_stroke {
+                    if let Some(pen_brush) = pen.brush() {
+                        if let Some(solid) = pen_brush.as_solid_color_brush() {
+                            if self.prepare() {
+                                let rect = [
+                                    r.rect.x,
+                                    r.rect.y,
+                                    r.rect.width,
+                                    r.rect.height,
+                                    r.radii_top_left.x,
+                                    r.radii_top_left.y,
+                                ];
+                                let [red, green, blue, alpha] =
+                                    color(solid.color(), pen_brush.opacity());
+                                self.bitmap.context(|c| unsafe {
+                                    ffi::qm_rectangle_stroke(
+                                        c,
+                                        rect.as_ptr(),
+                                        thickness,
+                                        red,
+                                        green,
+                                        blue,
+                                        alpha,
+                                    )
+                                });
+                            }
+                            true
+                        } else {
+                            false
+                        }
+                    } else {
+                        true
+                    }
+                } else {
+                    false
+                };
+                if !drawn_analytic {
+                    let p = path.get_or_insert_with(|| rounded(r));
+                    self.shape(None, Some(pen), p, Some(p), FillRule::NonZero);
+                }
+            }
             return;
         }
         #[cfg(not(feature = "metal"))]
         {
+            let path = rounded(r);
             for shadow in shadows.iter() {
                 if shadow.is_inset {
                     unsupported("inset shadow");
@@ -923,6 +1009,60 @@ impl IDrawingContextImpl for DrawingContext {
         }
     }
     fn draw_ellipse(&mut self, brush: Option<&dyn IBrush>, pen: Option<&dyn IPen>, r: Rect) {
+        #[cfg(feature = "metal")]
+        if r.width > 0. && r.height > 0. {
+            let mut fill_done = brush.is_none();
+            if let Some(solid) = brush.and_then(|b| b.as_solid_color_brush()) {
+                if self.prepare() {
+                    let rect = [r.x, r.y, r.width, r.height, r.width * 0.5, r.height * 0.5];
+                    let [red, green, blue, alpha] = color(solid.color(), brush.unwrap().opacity());
+                    self.bitmap.context(|c| unsafe {
+                        ffi::qm_rectangle(c, rect.as_ptr(), red, green, blue, alpha)
+                    });
+                }
+                fill_done = true;
+            }
+            let mut pen_done = pen.is_none();
+            if let Some(pen) = pen {
+                let thickness = pen.thickness();
+                if thickness.is_finite() && thickness > 0. && pen.dash_style().is_none() {
+                    if let Some(pen_brush) = pen.brush() {
+                        if let Some(solid) = pen_brush.as_solid_color_brush() {
+                            if self.prepare() {
+                                let rect =
+                                    [r.x, r.y, r.width, r.height, r.width * 0.5, r.height * 0.5];
+                                let [red, green, blue, alpha] =
+                                    color(solid.color(), pen_brush.opacity());
+                                self.bitmap.context(|c| unsafe {
+                                    ffi::qm_rectangle_stroke(
+                                        c,
+                                        rect.as_ptr(),
+                                        thickness,
+                                        red,
+                                        green,
+                                        blue,
+                                        alpha,
+                                    )
+                                });
+                            }
+                            pen_done = true;
+                        }
+                    } else {
+                        pen_done = true;
+                    }
+                }
+            }
+            if fill_done && pen_done {
+                return;
+            }
+            let g = Geometry::ellipse(r);
+            self.draw_geometry(
+                if fill_done { None } else { brush },
+                if pen_done { None } else { pen },
+                &*g,
+            );
+            return;
+        }
         let g = Geometry::ellipse(r);
         self.draw_geometry(brush, pen, &*g)
     }
@@ -930,7 +1070,7 @@ impl IDrawingContextImpl for DrawingContext {
         let (Some(brush), Some(run)) = (brush, run.as_any().downcast_ref::<GlyphRun>()) else {
             return;
         };
-        if let Some(solid) = brush.as_solid_color_brush().filter(|_| !run.simulated) {
+        if let Some(solid) = brush.as_solid_color_brush().filter(|_| run.simulations.is_empty()) {
             let [r, g, b, a] = color(solid.color(), brush.opacity());
             if !self.prepare() {
                 return;
@@ -1081,7 +1221,9 @@ impl IDrawingContextImpl for DrawingContext {
         self.push_geometry_clip(&*Geometry::new(path, FillRule::NonZero))
     }
     fn pop_clip(&mut self) {
-        self.bitmap.context(|c| unsafe { ffi::q_restore(c) })
+        self.bitmap.context(|c| unsafe { ffi::q_restore(c) });
+        #[cfg(feature = "metal")]
+        self.invalidate_prepared();
     }
     fn push_layer(&mut self, bounds: Rect) {
         #[cfg(feature = "metal")]
@@ -1091,7 +1233,9 @@ impl IDrawingContextImpl for DrawingContext {
             .context(|c| unsafe { ffi::q_begin_layer(c, 1., 0) });
     }
     fn pop_layer(&mut self) {
-        self.bitmap.context(|c| unsafe { ffi::q_end_layer(c) })
+        self.bitmap.context(|c| unsafe { ffi::q_end_layer(c) });
+        #[cfg(feature = "metal")]
+        self.invalidate_prepared();
     }
     fn try_push_compositing_layer(
         &mut self,
@@ -1134,6 +1278,8 @@ impl IDrawingContextImpl for DrawingContext {
             self.transform = m;
             self.bitmap
                 .context(|c| unsafe { ffi::q_begin_layer(c, 1., 22) });
+            #[cfg(feature = "metal")]
+            self.invalidate_prepared();
             if let Some(brush) = brush {
                 self.fill(
                     &Geometry::rectangle(bounds).stroke,
