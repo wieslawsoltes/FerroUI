@@ -305,6 +305,10 @@ mod tooltip_tests {
     /// tooltip; the shadow of the default paint is under the native box only.
     #[test]
     fn tooltip_takes_the_text_size_paints_and_shadow_of_the_chart() {
+        // The layout measures the label: the test services bring the font manager.
+        let _app = ferroui_controls::testing::UnitTestApplication::start(
+            ferroui_controls::testing::TestServices::styled_window(),
+        );
         let size = Size::new(400.0, 300.0);
         let text = Color::from_rgb(0x11, 0x22, 0x33);
         let layout = tooltip_layout(&hovered(), &[], ChartKind::Cartesian, Some(18.0));
