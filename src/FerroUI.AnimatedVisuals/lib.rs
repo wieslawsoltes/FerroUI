@@ -11,11 +11,13 @@
 //! `ProgressRingDeterminate` in the `ProgressRing`s of the application, which otherwise draw an
 //! arc.
 //!
-//! A document is parsed once into a model of its layers, shapes and keyframes. Each frame is
-//! evaluated into a tree of groups (transform, opacity, mask and matte clips) and paint
-//! operations, and drawn through the drawing context: geometry, solid and gradient brushes and
-//! pens, so the animation is drawn on the GPU path of every backend (Skia and Vello) and stays
-//! sharp at every scale. An application that does not depend on the crate links none of it.
+//! A Lottie document is parsed once into a model of its layers, shapes and keyframes, evaluated at
+//! its frames into trees of groups (transform, opacity, mask and matte clips) and paint
+//! operations, and compiled once into composition visuals whose transforms, opacities, colours
+//! and stroke widths are key frame animations driven by the visual's `Progress` (`compile`). The
+//! compositor plays them and draws on the GPU path of every backend (Skia and Vello); nothing is
+//! evaluated or drawn per frame on the UI thread. An application that does not depend on the
+//! crate links none of it.
 
 // The markup of other crates names the types of this crate by the name of the crate.
 extern crate self as ferroui_animated_visuals;
@@ -23,12 +25,14 @@ extern crate self as ferroui_animated_visuals;
 mod animated_icon;
 mod animated_visual;
 pub mod codegen;
+mod compile;
 mod evaluate;
 mod markup;
 mod model;
 mod player;
 mod progress_ring_host;
 mod register_types;
+#[cfg(test)]
 mod render;
 mod rust_paths;
 mod source;

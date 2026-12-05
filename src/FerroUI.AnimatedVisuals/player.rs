@@ -9,7 +9,7 @@ use crate::source::{IAnimatedVisualSource, LottieVisualSource};
 use ferroui_base::input::InputElementImpl;
 use ferroui_base::interactivity::InteractiveImpl;
 use ferroui_base::layout::{Layoutable, LayoutableImpl, LayoutableImplExt};
-use ferroui_base::media::{DrawingContext, MediaExtensions, Stretch, StretchDirection};
+use ferroui_base::media::{MediaExtensions, Stretch, StretchDirection};
 use ferroui_base::rendering::composition::{
     CompositionPropertySet, ElementComposition, ICompositionObjectAnimations,
 };
@@ -245,12 +245,11 @@ struct Hosted {
 
 /// Plays an animated visual (WinUI's `AnimatedVisualPlayer`).
 ///
-/// A source that builds a composition tree (the ported visuals of WinUI, a Lottie document) is
-/// shown as that tree: the player animates its `Progress` on the compositor, so a play costs no
-/// work on the UI thread per frame, and the GPU path of the backend draws it. A source without
-/// one draws its frames through the drawing context while it plays. Without a source that has a
-/// visual (none, or a `LottieVisualSource` that failed to load), the player shows its
-/// `FallbackContent`.
+/// The source's composition tree (the ported visuals of WinUI, a compiled Lottie document) is
+/// the player's child composition visual: the player animates its `Progress` on the compositor,
+/// so a play costs no work on the UI thread per frame, and the GPU path of the backend draws it.
+/// Without a source that has a visual (none, or a `LottieVisualSource` that failed to load), the
+/// player shows its `FallbackContent`.
 #[repr(C)]
 pub struct AnimatedVisualPlayer {
     base: Decorator,
@@ -333,23 +332,6 @@ impl FerroObjectImpl for AnimatedVisualPlayer {
 }
 
 impl VisualImpl for AnimatedVisualPlayer {
-    fn render(this: &Self, context: &mut DrawingContext) {
-        Self::parent_render(this, context);
-        if this.hosted.borrow().is_some() {
-            return;
-        }
-        let Some(source) = this.source().filter(|s| has_visual(&**s)) else {
-            return;
-        };
-        let bounds = Rect::from_size(this.bounds().size());
-        let Some(destination) = placement(this.stretch(), bounds.size(), source.size()) else {
-            return;
-        };
-        let clip = context.push_clip(bounds);
-        source.draw_frame(context, this.progress(), destination);
-        context.pop(clip);
-    }
-
     fn on_attached_to_visual_tree(this: &Self, e: &VisualTreeAttachmentEventArgs) {
         Self::parent_on_attached_to_visual_tree(this, e);
         this.attached.set(true);
@@ -623,16 +605,9 @@ impl AnimatedVisualPlayer {
         if !running {
             self.stop_timer();
         }
-        if self.hosted.borrow().is_some() {
-            self.sync_composition();
-            if running && !clock.looped {
-                self.arm_end_timer();
-            }
-        } else {
-            if running {
-                self.start_frame_timer();
-            }
-            self.invalidate_visual();
+        self.sync_composition();
+        if running && !clock.looped {
+            self.arm_end_timer();
         }
     }
 
@@ -689,12 +664,7 @@ impl AnimatedVisualPlayer {
         self.start_timer(Duration::from_millis(ms.ceil().max(1.0) as u64));
     }
 
-    fn start_frame_timer(&self) {
-        self.start_timer(Duration::from_millis(16));
-    }
-
-    /// Advances the play: ends a play that reached its end, draws the frame of now when the
-    /// source draws its frames, and waits again for the end otherwise.
+    /// Ends a play that reached its end, or waits again for its end.
     fn tick(&self) {
         let mut clock = self.clock.get();
         let (progress, finished) =
@@ -709,11 +679,7 @@ impl AnimatedVisualPlayer {
             self.complete_all();
             return;
         }
-        if self.hosted.borrow().is_some() {
-            self.arm_end_timer();
-        } else {
-            self.invalidate_visual();
-        }
+        self.arm_end_timer();
     }
 
     fn complete_all(&self) {
