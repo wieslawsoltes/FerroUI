@@ -6,7 +6,7 @@ use crate::evaluate::{evaluate, Node, Paint, Segment};
 use crate::model::Composition;
 use crate::*;
 use ferroui_base::media::{DrawingContext, PlatformDrawingContext};
-use ferroui_base::rendering::testing::{DrawingLog, MockDrawingContextImpl};
+use ferroui_base::rendering::testing::{DrawingLog, MockDrawingContextImpl, MockPlatformRenderInterface};
 use ferroui_base::{Rect, Size};
 use std::time::Duration;
 
@@ -39,12 +39,15 @@ const MOVING_RECT: &str = r#"{
 }"#;
 
 fn record(source: &LottieVisualSource, progress: f64, destination: Rect) -> DrawingLog {
+    // The geometry of the shapes is created through the platform render interface.
+    let (scope, _render_interface) = MockPlatformRenderInterface::install();
     let log = DrawingLog::new();
     let mut platform_impl = MockDrawingContextImpl::new(log.clone());
     let mut core = PlatformDrawingContext::borrowed(&mut platform_impl);
     let mut context = DrawingContext::new(&mut core);
     source.draw_frame(&mut context, progress, destination);
     context.dispose();
+    scope.dispose();
     log
 }
 
