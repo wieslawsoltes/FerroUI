@@ -285,8 +285,8 @@ pub fn runApp(start: StartFn, token: i64) Error!void {
 }
 
 const abi_version: i32 = 1;
-const api_fingerprint: i64 = -1171325268907803847;
-const selection_fingerprint: i64 = -8789838134002141130;
+const api_fingerprint: i64 = -5283793917429444018;
+const selection_fingerprint: i64 = -2368368254373192902;
 
 fn registerTypes() void {
     _ = @extern(*const fn () callconv(.c) i64, .{ .name = "ferro_type_button", .library_name = "ferroui_capi" })();
@@ -788,42 +788,42 @@ pub const Animatable = Class(.{ .name = "Animatable", .id = 7, .creatable = true
 /// Extends an [`Animatable`] with the following features: - An inherited `DataContext`. -
 /// Implements the logical tree. - A collection of class strings for custom styling. - Implements
 /// styling: tracks the frames applied by styles and themes.
-pub const StyledElement = Class(.{ .name = "StyledElement", .id = 409, .creatable = true, .chain = &.{"StyledElement", "Animatable"} });
+pub const StyledElement = Class(.{ .name = "StyledElement", .id = 413, .creatable = true, .chain = &.{"StyledElement", "Animatable"} });
 /// Base class for controls that provides rendering and related visual properties. The visual class
 /// represents elements that have a visual on-screen representation and stores all the information
 /// needed for a renderer to render the control. To traverse the visual tree, use the methods in the
 /// `visual_tree` module.
-pub const Visual = Class(.{ .name = "Visual", .id = 511, .creatable = true, .chain = &.{"Visual", "StyledElement", "Animatable"} });
+pub const Visual = Class(.{ .name = "Visual", .id = 515, .creatable = true, .chain = &.{"Visual", "StyledElement", "Animatable"} });
 /// Implements layout-related functionality for a control.
-pub const Layoutable = Class(.{ .name = "Layoutable", .id = 195, .creatable = true, .chain = &.{"Layoutable", "Visual", "StyledElement", "Animatable"} });
+pub const Layoutable = Class(.{ .name = "Layoutable", .id = 199, .creatable = true, .chain = &.{"Layoutable", "Visual", "StyledElement", "Animatable"} });
 /// Base class for objects that raise routed events.
-pub const Interactive = Class(.{ .name = "Interactive", .id = 174, .creatable = true, .chain = &.{"Interactive", "Layoutable", "Visual", "StyledElement", "Animatable"} });
+pub const Interactive = Class(.{ .name = "Interactive", .id = 178, .creatable = true, .chain = &.{"Interactive", "Layoutable", "Visual", "StyledElement", "Animatable"} });
 /// Implements input-related functionality for a control. The pseudoclasses `:disabled`, `:focus`,
 /// `:focus-visible`, `:focus-within` and `:pointerover` reflect the input state of the element.
-pub const InputElement = Class(.{ .name = "InputElement", .id = 170, .creatable = true, .chain = &.{"InputElement", "Interactive", "Layoutable", "Visual", "StyledElement", "Animatable"} });
+pub const InputElement = Class(.{ .name = "InputElement", .id = 174, .creatable = true, .chain = &.{"InputElement", "Interactive", "Layoutable", "Visual", "StyledElement", "Animatable"} });
 /// Base class for controls. The control class extends [`InputElement`] and adds the following
 /// features: - A `Tag` property to allow user-defined data to be attached to the control.
-pub const Control = Class(.{ .name = "Control", .id = 75, .creatable = true, .chain = &.{"Control", "InputElement", "Interactive", "Layoutable", "Visual", "StyledElement", "Animatable"} });
+pub const Control = Class(.{ .name = "Control", .id = 79, .creatable = true, .chain = &.{"Control", "InputElement", "Interactive", "Layoutable", "Visual", "StyledElement", "Animatable"} });
 /// A lookless control whose visual appearance is defined by its `Template`.
-pub const TemplatedControl = Class(.{ .name = "TemplatedControl", .id = 439, .creatable = true, .chain = &.{"TemplatedControl", "Control", "InputElement", "Interactive", "Layoutable", "Visual", "StyledElement", "Animatable"} });
+pub const TemplatedControl = Class(.{ .name = "TemplatedControl", .id = 443, .creatable = true, .chain = &.{"TemplatedControl", "Control", "InputElement", "Interactive", "Layoutable", "Visual", "StyledElement", "Animatable"} });
 /// Displays content according to an [`IDataTemplate`].
-pub const ContentControl = Class(.{ .name = "ContentControl", .id = 68, .creatable = true, .chain = &.{"ContentControl", "TemplatedControl", "Control", "InputElement", "Interactive", "Layoutable", "Visual", "StyledElement", "Animatable"} });
+pub const ContentControl = Class(.{ .name = "ContentControl", .id = 72, .creatable = true, .chain = &.{"ContentControl", "TemplatedControl", "Control", "InputElement", "Interactive", "Layoutable", "Visual", "StyledElement", "Animatable"} });
 /// A standard button control.
-pub const Button = Class(.{ .name = "Button", .id = 29, .creatable = true, .chain = &.{"Button", "ContentControl", "TemplatedControl", "Control", "InputElement", "Interactive", "Layoutable", "Visual", "StyledElement", "Animatable"} });
+pub const Button = Class(.{ .name = "Button", .id = 33, .creatable = true, .chain = &.{"Button", "ContentControl", "TemplatedControl", "Control", "InputElement", "Interactive", "Layoutable", "Visual", "StyledElement", "Animatable"} });
 /// Base class for controls that can contain multiple children. Controls can be added to a panel by
 /// adding them to its `children` collection. All children are layed out to fill the panel.
-pub const Panel = Class(.{ .name = "Panel", .id = 269, .creatable = true, .chain = &.{"Panel", "Control", "InputElement", "Interactive", "Layoutable", "Visual", "StyledElement", "Animatable"} });
+pub const Panel = Class(.{ .name = "Panel", .id = 273, .creatable = true, .chain = &.{"Panel", "Control", "InputElement", "Interactive", "Layoutable", "Visual", "StyledElement", "Animatable"} });
 /// A panel which lays out its children horizontally or vertically.
-pub const StackPanel = Class(.{ .name = "StackPanel", .id = 401, .creatable = true, .chain = &.{"StackPanel", "Panel", "Control", "InputElement", "Interactive", "Layoutable", "Visual", "StyledElement", "Animatable"} });
+pub const StackPanel = Class(.{ .name = "StackPanel", .id = 405, .creatable = true, .chain = &.{"StackPanel", "Panel", "Control", "InputElement", "Interactive", "Layoutable", "Visual", "StyledElement", "Animatable"} });
 /// A control that displays a block of text.
-pub const TextBlock = Class(.{ .name = "TextBlock", .id = 450, .creatable = true, .chain = &.{"TextBlock", "Control", "InputElement", "Interactive", "Layoutable", "Visual", "StyledElement", "Animatable"} });
+pub const TextBlock = Class(.{ .name = "TextBlock", .id = 454, .creatable = true, .chain = &.{"TextBlock", "Control", "InputElement", "Interactive", "Layoutable", "Visual", "StyledElement", "Animatable"} });
 /// Base class for top-level widgets. This class acts as a base for top level widget. It handles
 /// scheduling layout, styling and rendering as well as tracking the widget's
 /// [`client_size`](TopLevel::client_size).
-pub const TopLevel = Class(.{ .name = "TopLevel", .id = 483, .creatable = false, .chain = &.{"TopLevel", "ContentControl", "TemplatedControl", "Control", "InputElement", "Interactive", "Layoutable", "Visual", "StyledElement", "Animatable"} });
+pub const TopLevel = Class(.{ .name = "TopLevel", .id = 487, .creatable = false, .chain = &.{"TopLevel", "ContentControl", "TemplatedControl", "Control", "InputElement", "Interactive", "Layoutable", "Visual", "StyledElement", "Animatable"} });
 /// Base class for top-level windows. This class acts as a base for top level windows such as
 /// `Window` and `PopupRoot`. It handles scheduling layout, styling and rendering as well as
 /// tracking the window client size and window activation.
-pub const WindowBase = Class(.{ .name = "WindowBase", .id = 520, .creatable = false, .chain = &.{"WindowBase", "TopLevel", "ContentControl", "TemplatedControl", "Control", "InputElement", "Interactive", "Layoutable", "Visual", "StyledElement", "Animatable"} });
+pub const WindowBase = Class(.{ .name = "WindowBase", .id = 524, .creatable = false, .chain = &.{"WindowBase", "TopLevel", "ContentControl", "TemplatedControl", "Control", "InputElement", "Interactive", "Layoutable", "Visual", "StyledElement", "Animatable"} });
 /// A top-level window.
-pub const Window = Class(.{ .name = "Window", .id = 518, .creatable = true, .chain = &.{"Window", "WindowBase", "TopLevel", "ContentControl", "TemplatedControl", "Control", "InputElement", "Interactive", "Layoutable", "Visual", "StyledElement", "Animatable"} });
+pub const Window = Class(.{ .name = "Window", .id = 522, .creatable = true, .chain = &.{"Window", "WindowBase", "TopLevel", "ContentControl", "TemplatedControl", "Control", "InputElement", "Interactive", "Layoutable", "Visual", "StyledElement", "Animatable"} });

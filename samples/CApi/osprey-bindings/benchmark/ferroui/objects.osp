@@ -17,12 +17,12 @@ import ferroui::*
 // background.
 fn border() = ferro_create(typeId: 26)
 // button() -> int: creates a Button. A standard button control.
-fn button() = ferro_create(typeId: 29)
+fn button() = ferro_create(typeId: 33)
 // stackPanel() -> int: creates a StackPanel. A panel which lays out its children horizontally
 // or vertically.
-fn stackPanel() = ferro_create(typeId: 401)
+fn stackPanel() = ferro_create(typeId: 405)
 // textBlock() -> int: creates a TextBlock. A control that displays a block of text.
-fn textBlock() = ferro_create(typeId: 450)
+fn textBlock() = ferro_create(typeId: 454)
 
 // ---- properties ----------------------------------------------------------------------------
 

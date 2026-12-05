@@ -332,8 +332,8 @@ def run_app(start):
 
 _ABI_VERSION = 1
 _BUFFER_TOO_SMALL = -14
-_API_FINGERPRINT = -1171325268907803847
-_SELECTION_FINGERPRINT = -8789838134002141130
+_API_FINGERPRINT = -5283793917429444018
+_SELECTION_FINGERPRINT = -2368368254373192902
 
 
 def _register_types():
@@ -489,7 +489,7 @@ class StyledElement(Animatable):
     Implements styling: tracks the frames applied by styles and themes.
     """
     __slots__ = ()
-    TYPE_ID = 409
+    TYPE_ID = 413
     CREATABLE = True
 
     @property
@@ -568,7 +568,7 @@ class Visual(StyledElement):
     the methods in the `visual_tree` module.
     """
     __slots__ = ()
-    TYPE_ID = 511
+    TYPE_ID = 515
     CREATABLE = True
 
     @property
@@ -689,7 +689,7 @@ class Visual(StyledElement):
 class Layoutable(Visual):
     """Implements layout-related functionality for a control."""
     __slots__ = ()
-    TYPE_ID = 195
+    TYPE_ID = 199
     CREATABLE = True
 
     @property
@@ -803,7 +803,7 @@ class Layoutable(Visual):
 class Interactive(Layoutable):
     """Base class for objects that raise routed events."""
     __slots__ = ()
-    TYPE_ID = 174
+    TYPE_ID = 178
     CREATABLE = True
 
 
@@ -813,7 +813,7 @@ class InputElement(Interactive):
     the element.
     """
     __slots__ = ()
-    TYPE_ID = 170
+    TYPE_ID = 174
     CREATABLE = True
 
     @property
@@ -1093,7 +1093,7 @@ class Control(InputElement):
     features: - A `Tag` property to allow user-defined data to be attached to the control.
     """
     __slots__ = ()
-    TYPE_ID = 75
+    TYPE_ID = 79
     CREATABLE = True
 
     @property
@@ -1157,7 +1157,7 @@ class Control(InputElement):
 class TemplatedControl(Control):
     """A lookless control whose visual appearance is defined by its `Template`."""
     __slots__ = ()
-    TYPE_ID = 439
+    TYPE_ID = 443
     CREATABLE = True
 
     @property
@@ -1307,7 +1307,7 @@ class TemplatedControl(Control):
 class ContentControl(TemplatedControl):
     """Displays content according to an [`IDataTemplate`]."""
     __slots__ = ()
-    TYPE_ID = 68
+    TYPE_ID = 72
     CREATABLE = True
 
     @property
@@ -1349,7 +1349,7 @@ class ContentControl(TemplatedControl):
 class Button(ContentControl):
     """A standard button control."""
     __slots__ = ()
-    TYPE_ID = 29
+    TYPE_ID = 33
     CREATABLE = True
 
     @property
@@ -1429,7 +1429,7 @@ class Panel(Control):
     by adding them to its `children` collection. All children are layed out to fill the panel.
     """
     __slots__ = ()
-    TYPE_ID = 269
+    TYPE_ID = 273
     CREATABLE = True
 
     @property
@@ -1445,7 +1445,7 @@ class Panel(Control):
 class StackPanel(Panel):
     """A panel which lays out its children horizontally or vertically."""
     __slots__ = ()
-    TYPE_ID = 401
+    TYPE_ID = 405
     CREATABLE = True
 
     @property
@@ -1500,7 +1500,7 @@ class StackPanel(Panel):
 class TextBlock(Control):
     """A control that displays a block of text."""
     __slots__ = ()
-    TYPE_ID = 450
+    TYPE_ID = 454
     CREATABLE = True
 
     @property
@@ -1720,7 +1720,7 @@ class TopLevel(ContentControl):
     [`client_size`](TopLevel::client_size).
     """
     __slots__ = ()
-    TYPE_ID = 483
+    TYPE_ID = 487
     CREATABLE = False
 
     @property
@@ -1789,7 +1789,7 @@ class WindowBase(TopLevel):
     tracking the window client size and window activation.
     """
     __slots__ = ()
-    TYPE_ID = 520
+    TYPE_ID = 524
     CREATABLE = False
 
     @property
@@ -1815,7 +1815,7 @@ class WindowBase(TopLevel):
 class Window(WindowBase):
     """A top-level window."""
     __slots__ = ()
-    TYPE_ID = 518
+    TYPE_ID = 522
     CREATABLE = True
 
     @property
