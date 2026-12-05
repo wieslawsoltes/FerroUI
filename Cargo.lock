@@ -3114,6 +3114,7 @@ dependencies = [
  "ferroui-metal",
  "ferroui-render3d",
  "ferroui-skia",
+ "ferroui-svg",
  "ferroui-themes-fluent",
  "ferroui-vello",
  "gif",
@@ -3252,6 +3253,31 @@ dependencies = [
  "ferroui-reactiveui-controls",
  "ferroui-static-view-locator",
  "ferroui-static-view-locator-build",
+]
+
+[[package]]
+name = "ferroui-svg"
+version = "0.7.0-preview.1"
+dependencies = [
+ "ferroui-base",
+ "ferroui-build-scan",
+ "ferroui-markup-xaml",
+ "ferroui-vello",
+ "roxmltree 0.20.0",
+ "url",
+]
+
+[[package]]
+name = "ferroui-svg-markup-tests"
+version = "0.7.0-preview.1"
+dependencies = [
+ "ferroui-base",
+ "ferroui-build",
+ "ferroui-controls",
+ "ferroui-controls-icons",
+ "ferroui-markup-xaml",
+ "ferroui-markup-xaml-loader",
+ "ferroui-svg",
 ]
 
 [[package]]
@@ -3401,6 +3427,7 @@ dependencies = [
  "ferroui-native",
  "ferroui-opengl",
  "ferroui-render3d",
+ "ferroui-svg",
  "fontique",
  "gif",
  "glifo",
@@ -8471,6 +8498,7 @@ dependencies = [
  "ferroui-media-windows",
  "ferroui-native",
  "ferroui-skia",
+ "ferroui-svg",
  "ferroui-themes-winui",
  "ferroui-x11",
 ]
