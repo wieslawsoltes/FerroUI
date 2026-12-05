@@ -10745,14 +10745,18 @@ public:
 /// (`src/FerroUI.Themes.WinUI/Controls/ProgressRing.xaml`) styles: `:active` (Active),
 /// `:determinate-active` (DeterminateActive) and `:inactive` (Inactive). WinUI draws the ring with
 /// an `AnimatedVisualPlayer` and the Lottie compositions of its animated visuals, which the code
-/// plays. FerroUI has no player: the template draws the ring with `Arc` shapes, and the control
-/// moves the arc of the template part `PART_Indicator` as the code of WinUI plays the compositions:
-/// the indeterminate composition loops over two seconds (the arc grows to half the ring and shrinks
-/// while it turns 900 degrees), and a determinate change plays the determinate composition from the
-/// old to the new value (two seconds for the whole ring), a decrease at once. The clock is the
-/// ring's `Clock`, or the global clock; the motion stops while the ring is inactive, hidden or out
-/// of the visual tree. `DeterminateSource` and `IndeterminateSource` (preview members of WinUI) are
-/// not ported. The Fluent and Simple themes have no template for it
+/// plays. An application that links the animated-visual runtime (`ferroui-animated-visuals`, whose
+/// `register_types` installs it as the [`IProgressRingVisualHost`]) gets that: the ring shows the
+/// composition trees of WinUI's `ProgressRingIndeterminate` and `ProgressRingDeterminate`, coloured
+/// with its foreground and background, and the compositor plays them. Without it (an application
+/// that does not link the runtime does not grow), the template draws the ring with `Arc` shapes,
+/// and the control moves the arc of the template part `PART_Indicator` as the code of WinUI plays
+/// the compositions: the indeterminate composition loops over two seconds (the arc grows to half
+/// the ring and shrinks while it turns 900 degrees), and a determinate change plays the determinate
+/// composition from the old to the new value (two seconds for the whole ring), a decrease at once.
+/// The clock is the ring's `Clock`, or the global clock; the motion stops while the ring is
+/// inactive, hidden or out of the visual tree. `DeterminateSource` and `IndeterminateSource`
+/// (preview members of WinUI) are not ported. The Fluent and Simple themes have no template for it
 /// (docs/porting/winui-controls.md, section 5.1).
 template <class Self>
 class ProgressRingApi : public TemplatedControlApi<Self> {
