@@ -28,6 +28,7 @@ mod feedback_samples;
 mod tab_view_samples;
 mod frame_sample;
 pub mod gallery;
+mod grid_view_samples;
 mod iconography_samples;
 mod icons_data;
 mod ink_samples;
@@ -165,6 +166,8 @@ mod date_samples_tests;
 
 #[cfg(test)]
 mod list_samples_tests;
+#[cfg(test)]
+mod grid_view_samples_tests;
 
 #[cfg(test)]
 mod semantic_zoom_samples_tests;
