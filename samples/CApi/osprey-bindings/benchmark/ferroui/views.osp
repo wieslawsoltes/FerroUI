@@ -17,13 +17,13 @@ import ferroui::*
 fn border(attrs, children) = Element { elementType: 26, elementAttrs: attrs, elementChildren: children }
 // button(attrs: List<Attr<M>>, children: List<Element<M>>) -> Element<M>: an element of the
 // class Button. A standard button control.
-fn button(attrs, children) = Element { elementType: 29, elementAttrs: attrs, elementChildren: children }
+fn button(attrs, children) = Element { elementType: 33, elementAttrs: attrs, elementChildren: children }
 // stackPanel(attrs: List<Attr<M>>, children: List<Element<M>>) -> Element<M>: an element of
 // the class StackPanel. A panel which lays out its children horizontally or vertically.
-fn stackPanel(attrs, children) = Element { elementType: 401, elementAttrs: attrs, elementChildren: children }
+fn stackPanel(attrs, children) = Element { elementType: 405, elementAttrs: attrs, elementChildren: children }
 // textBlock(attrs: List<Attr<M>>) -> Element<M>: an element of the class TextBlock. A control
 // that displays a block of text.
-fn textBlock(attrs) = Element { elementType: 450, elementAttrs: attrs, elementChildren: [] }
+fn textBlock(attrs) = Element { elementType: 454, elementAttrs: attrs, elementChildren: [] }
 
 // ---- attributes of properties ----------------------------------------------------------------
 

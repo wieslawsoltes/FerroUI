@@ -229,6 +229,26 @@
       "notes": "The source example uses native Border with the handlers of BorderPage.xaml.cs in Rust: ThicknessSlider_ValueChanged sets the uniform thickness, BGRadioButton_Checked the background (Green, Yellow, Blue, White) and RadioButton_Checked the border brush (DarkGreen, Gold, DarkBlue, White). FerroUI's Slider has no Header (composed) and no StepFrequency or SnapsTo: the steps of 1 of the source are TickFrequency 1 with IsSnapToTickEnabled, the same values. The slider's IsFocusEngagementEnabled is the gamepad focus engagement of Xbox, which FerroUI does not have (not applicable).",
       "examples": []
     },
+    "BreadcrumbBar": {
+      "status": "ported",
+      "implementation": [
+        "samples/WinUIGallery/Pages/BreadcrumbBar.xaml",
+        "samples/WinUIGallery/control_samples.rs",
+        "samples/WinUIGallery/examples.rs"
+      ],
+      "tests": [
+        {
+          "path": "samples/WinUIGallery/tests.rs",
+          "name": "all_reviewed_native_adaptations_load_real_controls"
+        },
+        {
+          "path": "samples/WinUIGallery/tests.rs",
+          "name": "breadcrumb_bar_examples_keep_source_items_clicks_and_reset"
+        }
+      ],
+      "notes": "Both source examples use native BreadcrumbBar with the code behind of BreadcrumbBarPage.xaml.cs in Rust: the bar of FoldersString with its ellipsis, and the bar of Folders with the custom item template, whose clicks remove the folders after the clicked one and whose reset adds back the default folders.",
+      "examples": []
+    },
     "Button": {
       "status": "ported",
       "implementation": [
@@ -646,6 +666,389 @@
       ],
       "notes": "Both source examples use native DropDownButton with a MenuFlyout placed BottomEdgeAlignedLeft: the text button and the icon button, with the source's FontIcon glyphs on the button and on the items. WinUI's MenuFlyoutItem is MenuItem (Text is Header). The page has no code-behind upstream. The glyphs need the symbol font of the platform (Segoe Fluent Icons on Windows).",
       "examples": []
+    },
+    "EasingFunction": {
+      "status": "ported",
+      "implementation": [
+        "samples/WinUIGallery/Pages/EasingFunction.xaml",
+        "samples/WinUIGallery/examples.rs",
+        "samples/WinUIGallery/motion_samples.rs"
+      ],
+      "tests": [
+        {
+          "path": "samples/WinUIGallery/tests.rs",
+          "name": "all_reviewed_native_adaptations_load_real_controls"
+        },
+        {
+          "path": "samples/WinUIGallery/motion_samples_tests.rs",
+          "name": "each_easing_example_runs_its_storyboard_to_the_other_end_and_back"
+        },
+        {
+          "path": "samples/WinUIGallery/motion_samples_tests.rs",
+          "name": "the_exponents_follow_their_number_boxes"
+        },
+        {
+          "path": "samples/WinUIGallery/motion_samples_tests.rs",
+          "name": "the_fourth_example_takes_the_function_and_the_mode_of_its_options"
+        }
+      ],
+      "notes": "All examples of the page use native Storyboard, DoubleAnimation and the eleven easing functions, with the handlers of EasingFunctionPage.xaml.cs in Rust (motion_samples.rs). The fourth example of the page, which has no catalog sample definition, takes its function and mode from its options.",
+      "examples": [
+        {
+          "source": "WinUIGallery/Samples/EasingFunction/StandardEasingFunction.txt",
+          "source_sha256": "8dcd53671222bb3794f6284cbe7b95ab919afb33782a3828052a6d14c493a04a",
+          "status": "ported",
+          "target_control": "Example1",
+          "tests": [
+            {
+              "path": "samples/WinUIGallery/tests.rs",
+              "name": "all_reviewed_native_adaptations_load_real_controls"
+            },
+            {
+              "path": "samples/WinUIGallery/motion_samples_tests.rs",
+              "name": "each_easing_example_runs_its_storyboard_to_the_other_end_and_back"
+            }
+          ],
+          "notes": "The Storyboard, DoubleAnimation and CircleEase of the source, with Button1_Click in Rust."
+        },
+        {
+          "source": "WinUIGallery/Samples/EasingFunction/AccelerateEasingFunction.txt",
+          "source_sha256": "450834e7ac94a89038303207d4682346d6d57a071b651e194f9e626694e3bd9f",
+          "status": "ported",
+          "target_control": "Example2",
+          "tests": [
+            {
+              "path": "samples/WinUIGallery/tests.rs",
+              "name": "all_reviewed_native_adaptations_load_real_controls"
+            },
+            {
+              "path": "samples/WinUIGallery/motion_samples_tests.rs",
+              "name": "each_easing_example_runs_its_storyboard_to_the_other_end_and_back"
+            },
+            {
+              "path": "samples/WinUIGallery/motion_samples_tests.rs",
+              "name": "the_exponents_follow_their_number_boxes"
+            }
+          ],
+          "notes": "ExponentialEase in EaseIn, with its exponent following the NumberBox as the x:Bind of the source does."
+        },
+        {
+          "source": "WinUIGallery/Samples/EasingFunction/DecelerateEasingFunction.txt",
+          "source_sha256": "f906880617c78af2021159f3c94f9823374ad1104b9dc8e036c7c7241cc375c7",
+          "status": "ported",
+          "target_control": "Example3",
+          "tests": [
+            {
+              "path": "samples/WinUIGallery/tests.rs",
+              "name": "all_reviewed_native_adaptations_load_real_controls"
+            },
+            {
+              "path": "samples/WinUIGallery/motion_samples_tests.rs",
+              "name": "each_easing_example_runs_its_storyboard_to_the_other_end_and_back"
+            },
+            {
+              "path": "samples/WinUIGallery/motion_samples_tests.rs",
+              "name": "the_exponents_follow_their_number_boxes"
+            }
+          ],
+          "notes": "ExponentialEase in EaseOut, with its exponent following the NumberBox as the x:Bind of the source does."
+        }
+      ]
+    },
+    "ParallaxView": {
+      "status": "ported",
+      "implementation": [
+        "samples/WinUIGallery/Pages/ParallaxView.xaml",
+        "samples/WinUIGallery/examples.rs",
+        "samples/WinUIGallery/motion_samples.rs",
+        "src/FerroUI.Controls.Motion/parallax_view.rs"
+      ],
+      "tests": [
+        {
+          "path": "samples/WinUIGallery/tests.rs",
+          "name": "all_reviewed_native_adaptations_load_real_controls"
+        },
+        {
+          "path": "samples/WinUIGallery/motion_samples_tests.rs",
+          "name": "both_parallax_examples_follow_their_scrolling_source"
+        }
+      ],
+      "notes": "Both source examples use the native ParallaxView of ferroui-controls-motion with the source's image and VerticalShift of 500. The image moves through expression animations on its composition visual, read from the manipulation property set of the scroll viewer. The ScrollView of the second example is a ScrollViewer.",
+      "examples": [
+        {
+          "source": "WinUIGallery/Samples/ParallaxView/ParallaxViewParallaxListview.txt",
+          "source_sha256": "0407acceef634adccd738d1d8166bdd548888708f25131977c8c7ae8e856dddc",
+          "status": "ported",
+          "target_control": "Example1",
+          "tests": [
+            {
+              "path": "samples/WinUIGallery/tests.rs",
+              "name": "all_reviewed_native_adaptations_load_real_controls"
+            },
+            {
+              "path": "samples/WinUIGallery/motion_samples_tests.rs",
+              "name": "both_parallax_examples_follow_their_scrolling_source"
+            }
+          ],
+          "notes": "The ListView of the source over every control of the catalog, by title."
+        },
+        {
+          "source": "WinUIGallery/Samples/ParallaxView/ParallaxViewParallaxScrollview.txt",
+          "source_sha256": "654ba749cec4e06ac895859ba66ab72e7fd8cf53b0938941ff800dfdc87f37be",
+          "status": "ported",
+          "target_control": "Example2",
+          "tests": [
+            {
+              "path": "samples/WinUIGallery/tests.rs",
+              "name": "all_reviewed_native_adaptations_load_real_controls"
+            },
+            {
+              "path": "samples/WinUIGallery/motion_samples_tests.rs",
+              "name": "both_parallax_examples_follow_their_scrolling_source"
+            }
+          ],
+          "notes": "The nineteen rectangles of the source in a ScrollViewer."
+        }
+      ]
+    },
+    "ImplicitTransition": {
+      "status": "ported",
+      "implementation": [
+        "samples/WinUIGallery/Pages/ImplicitTransition.xaml",
+        "samples/WinUIGallery/examples.rs",
+        "samples/WinUIGallery/motion_samples.rs",
+        "src/FerroUI.Controls.Motion/implicit_transitions.rs"
+      ],
+      "tests": [
+        {
+          "path": "samples/WinUIGallery/tests.rs",
+          "name": "all_reviewed_native_adaptations_load_real_controls"
+        },
+        {
+          "path": "samples/WinUIGallery/motion_samples_tests.rs",
+          "name": "each_implicit_transition_example_sets_its_facade_through_its_transition"
+        },
+        {
+          "path": "samples/WinUIGallery/motion_samples_tests.rs",
+          "name": "the_background_examples_change_their_brush_and_their_theme"
+        }
+      ],
+      "notes": "The six source examples use the WinUI names of the implicit transitions, markup aliases of ferroui-controls-motion. The markup follows the catalog's sample text; the option values of the source page were not compared. The theme of the last example is a ThemeVariantScope around the grid.",
+      "examples": [
+        {
+          "source": "WinUIGallery/Samples/ImplicitTransition/ImplicitTransitionAutomaticallyAnimateChangesOpacity.txt",
+          "source_sha256": "40d0e345c8f11db6c28cff0d39d3a01eaaf88cba9a068546ece4d12966b706d5",
+          "status": "ported",
+          "target_control": "Example1",
+          "tests": [
+            {
+              "path": "samples/WinUIGallery/tests.rs",
+              "name": "all_reviewed_native_adaptations_load_real_controls"
+            },
+            {
+              "path": "samples/WinUIGallery/motion_samples_tests.rs",
+              "name": "each_implicit_transition_example_sets_its_facade_through_its_transition"
+            }
+          ],
+          "notes": "OpacityTransition with a ScalarTransition; the button sets Opacity."
+        },
+        {
+          "source": "WinUIGallery/Samples/ImplicitTransition/ImplicitTransitionAutomaticallyAnimateChangesRotation.txt",
+          "source_sha256": "451df820cf1683171f34504b0f012fa94a90fc3f0075abe00369185631e920e8",
+          "status": "ported",
+          "target_control": "Example2",
+          "tests": [
+            {
+              "path": "samples/WinUIGallery/tests.rs",
+              "name": "all_reviewed_native_adaptations_load_real_controls"
+            },
+            {
+              "path": "samples/WinUIGallery/motion_samples_tests.rs",
+              "name": "each_implicit_transition_example_sets_its_facade_through_its_transition"
+            }
+          ],
+          "notes": "RotationTransition with a ScalarTransition; the button sets Rotation in degrees."
+        },
+        {
+          "source": "WinUIGallery/Samples/ImplicitTransition/ImplicitTransitionAutomaticallyAnimateChangesScale.txt",
+          "source_sha256": "4be4496fb4e0d68b276ab9d7a3365f32397a741bd41639235a3144ca5b1a1246",
+          "status": "ported",
+          "target_control": "Example3",
+          "tests": [
+            {
+              "path": "samples/WinUIGallery/tests.rs",
+              "name": "all_reviewed_native_adaptations_load_real_controls"
+            },
+            {
+              "path": "samples/WinUIGallery/motion_samples_tests.rs",
+              "name": "each_implicit_transition_example_sets_its_facade_through_its_transition"
+            }
+          ],
+          "notes": "ScaleTransition with a Vector3Transition; the button sets Scale."
+        },
+        {
+          "source": "WinUIGallery/Samples/ImplicitTransition/ImplicitTransitionAutomaticallyAnimateChangesTranslation.txt",
+          "source_sha256": "78055a43fbd11f4d3655c8340b20866979f7d37179ac331d6e0016fca41003da",
+          "status": "ported",
+          "target_control": "Example4",
+          "tests": [
+            {
+              "path": "samples/WinUIGallery/tests.rs",
+              "name": "all_reviewed_native_adaptations_load_real_controls"
+            },
+            {
+              "path": "samples/WinUIGallery/motion_samples_tests.rs",
+              "name": "each_implicit_transition_example_sets_its_facade_through_its_transition"
+            }
+          ],
+          "notes": "TranslationTransition with a Vector3Transition; the button sets Translation."
+        },
+        {
+          "source": "WinUIGallery/Samples/ImplicitTransition/ImplicitTransitionImplicitlyAnimateBackgroundChanges.txt",
+          "source_sha256": "0fa416d4c15743e976261ef3675c948e5aca5ba68e3f56bf9bb0ebf6fac5f659",
+          "status": "ported",
+          "target_control": "Example5",
+          "tests": [
+            {
+              "path": "samples/WinUIGallery/tests.rs",
+              "name": "all_reviewed_native_adaptations_load_real_controls"
+            },
+            {
+              "path": "samples/WinUIGallery/motion_samples_tests.rs",
+              "name": "the_background_examples_change_their_brush_and_their_theme"
+            }
+          ],
+          "notes": "BackgroundTransition on a ContentPresenter; the button assigns a new blue or yellow brush."
+        },
+        {
+          "source": "WinUIGallery/Samples/ImplicitTransition/ImplicitTransitionImplicitlyAnimateGridTheme.txt",
+          "source_sha256": "9ba0557a85800aa287bd69ba3c4c53513c1b86739f03da32db669cb3e2c10021",
+          "status": "ported",
+          "target_control": "Example6",
+          "tests": [
+            {
+              "path": "samples/WinUIGallery/tests.rs",
+              "name": "all_reviewed_native_adaptations_load_real_controls"
+            },
+            {
+              "path": "samples/WinUIGallery/motion_samples_tests.rs",
+              "name": "the_background_examples_change_their_brush_and_their_theme"
+            }
+          ],
+          "notes": "BackgroundTransition on a Grid; the button changes the RequestedThemeVariant of a ThemeVariantScope around it, the counterpart of RequestedTheme."
+        }
+      ]
+    },
+    "ThemeTransition": {
+      "status": "ported",
+      "implementation": [
+        "samples/WinUIGallery/Pages/ThemeTransition.xaml",
+        "samples/WinUIGallery/examples.rs",
+        "samples/WinUIGallery/motion_samples.rs",
+        "src/FerroUI.Controls.Motion/theme_transitions.rs"
+      ],
+      "tests": [
+        {
+          "path": "samples/WinUIGallery/tests.rs",
+          "name": "all_reviewed_native_adaptations_load_real_controls"
+        },
+        {
+          "path": "samples/WinUIGallery/motion_samples_tests.rs",
+          "name": "each_theme_transition_example_has_its_collection_and_its_handlers"
+        }
+      ],
+      "notes": "The five source examples are ported on the composition API. The popup example animates the opening and the closing: the closed popup keeps its host while its child fades out (Popup.defer_close). UIElement.Transitions of the second example is written ThemeTransitions.Transitions, and the timings are this port's, because WinUI reads them from the system theme (docs/porting/DEVIATIONS.md, Theme transitions). The markup follows the catalog's sample text.",
+      "examples": [
+        {
+          "source": "WinUIGallery/Samples/ThemeTransition/EntrancethemetransitionAddingItemsYour.txt",
+          "source_sha256": "3d501fc5db09852b3d7d93224cd851e7c881955c1b43654e231f4a311f51ed75",
+          "status": "ported",
+          "target_control": "Example1",
+          "tests": [
+            {
+              "path": "samples/WinUIGallery/tests.rs",
+              "name": "all_reviewed_native_adaptations_load_real_controls"
+            },
+            {
+              "path": "samples/WinUIGallery/motion_samples_tests.rs",
+              "name": "each_theme_transition_example_has_its_collection_and_its_handlers"
+            }
+          ],
+          "notes": "EntranceThemeTransition with IsStaggeringEnabled in ChildrenTransitions; the button adds the rectangles again."
+        },
+        {
+          "source": "WinUIGallery/Samples/ThemeTransition/RepositionthemetransitionReactLayoutChanges.txt",
+          "source_sha256": "0ffb4a9e1d6a36651bedd91f1c33e20d24fd52933a3169312e965c5a234d59a7",
+          "status": "ported",
+          "target_control": "Example2",
+          "tests": [
+            {
+              "path": "samples/WinUIGallery/tests.rs",
+              "name": "all_reviewed_native_adaptations_load_real_controls"
+            },
+            {
+              "path": "samples/WinUIGallery/motion_samples_tests.rs",
+              "name": "each_theme_transition_example_has_its_collection_and_its_handlers"
+            }
+          ],
+          "notes": "RepositionThemeTransition through ThemeTransitions.Transitions; the button resizes the rectangle beside it."
+        },
+        {
+          "source": "WinUIGallery/Samples/ThemeTransition/ContentthemetransitionAnimateContentRefreshes.txt",
+          "source_sha256": "347b00c7fe10c4bb3afa0ecff7e95f2ace7ed44071aea97bd405755978cc7ba6",
+          "status": "ported",
+          "target_control": "Example3",
+          "tests": [
+            {
+              "path": "samples/WinUIGallery/tests.rs",
+              "name": "all_reviewed_native_adaptations_load_real_controls"
+            },
+            {
+              "path": "samples/WinUIGallery/motion_samples_tests.rs",
+              "name": "each_theme_transition_example_has_its_collection_and_its_handlers"
+            }
+          ],
+          "notes": "ContentThemeTransition in ItemContainerTransitions; the button refreshes the items."
+        },
+        {
+          "source": "WinUIGallery/Samples/ThemeTransition/AdddeletethemetransitionAnimateAddingRemoving.txt",
+          "source_sha256": "4d53c55b4b372a36792a4c7e1fe7d0946bcd1ae0f6b6e50b7c978cd3764643bb",
+          "status": "ported",
+          "target_control": "Example4",
+          "tests": [
+            {
+              "path": "samples/WinUIGallery/tests.rs",
+              "name": "all_reviewed_native_adaptations_load_real_controls"
+            },
+            {
+              "path": "samples/WinUIGallery/motion_samples_tests.rs",
+              "name": "each_theme_transition_example_has_its_collection_and_its_handlers"
+            }
+          ],
+          "notes": "AddDeleteThemeTransition in ItemContainerTransitions: items fade in and out and the others slide; the scale of WinUI is left out."
+        },
+        {
+          "source": "WinUIGallery/Samples/ThemeTransition/PopupthemetransitionAnimateOpeningClosing.txt",
+          "source_sha256": "69c5f27a3a8fb5b08763778b8e747a06120697d202851b0a3a95130006e8db81",
+          "status": "ported",
+          "target_control": "Example5",
+          "tests": [
+            {
+              "path": "samples/WinUIGallery/tests.rs",
+              "name": "all_reviewed_native_adaptations_load_real_controls"
+            },
+            {
+              "path": "samples/WinUIGallery/motion_samples_tests.rs",
+              "name": "each_theme_transition_example_has_its_collection_and_its_handlers"
+            },
+            {
+              "path": "src/FerroUI.Controls.Motion/theme_transitions_tests.rs",
+              "name": "a_popup_child_enters_when_it_opens_and_fades_out_before_its_host_goes"
+            }
+          ],
+          "notes": "PopupThemeTransition in ChildTransitions animates the opening, and the closing while the popup keeps its host."
+        }
+      ]
     },
     "Expander": {
       "status": "ported",

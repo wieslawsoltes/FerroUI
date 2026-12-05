@@ -5,10 +5,10 @@
 
 /// The fingerprint of the tables below ([`ferro_api_fingerprint`](crate::ferro_api_fingerprint)):
 /// a binding generated from the same model has the same one.
-pub(crate) const API_FINGERPRINT: i64 = -6054692570238543007;
+pub(crate) const API_FINGERPRINT: i64 = -5283793917429444018;
 
 /// The classes, by type ID.
-pub(crate) static TYPE_NAMES: [&str; 528] = [
+pub(crate) static TYPE_NAMES: [&str; 532] = [
     "AccessText",
     "AcrylicBrush",
     "AdaptiveTrigger",
@@ -36,6 +36,10 @@ pub(crate) static TYPE_NAMES: [&str; 528] = [
     "Bold",
     "Border",
     "BounceEase",
+    "BreadcrumbBar",
+    "BreadcrumbBarItem",
+    "BreadcrumbBarItemAutomationPeer",
+    "BreadcrumbBarPanel",
     "Brush",
     "Button",
     "ButtonAutomationPeer",
@@ -540,7 +544,7 @@ pub(crate) static TYPE_NAMES: [&str; 528] = [
 ];
 
 /// The properties, by property ID (`Owner.Name` for an attached one).
-pub(crate) static PROPERTY_NAMES: [&str; 1122] = [
+pub(crate) static PROPERTY_NAMES: [&str; 1119] = [
     "AcceptsExpression",
     "AcceptsReturn",
     "AcceptsTab",
@@ -640,7 +644,6 @@ pub(crate) static PROPERTY_NAMES: [&str; 1122] = [
     "CacheLength",
     "CacheMode",
     "CacheSize",
-    "CalendarIdentifier",
     "CanChangeViews",
     "CanCopy",
     "CanCut",
@@ -974,7 +977,6 @@ pub(crate) static PROPERTY_NAMES: [&str; 1122] = [
     "IsFocused",
     "IsGestureEnabled",
     "IsGroup",
-    "IsGroupLabelVisible",
     "IsHeaderItemsCarouselEnabled",
     "IsHitTestVisible",
     "IsIconVisible",
@@ -996,7 +998,6 @@ pub(crate) static PROPERTY_NAMES: [&str; 1122] = [
     "IsNavigationStackEnabled",
     "IsNextButtonVisible",
     "IsOpen",
-    "IsOutOfScopeEnabled",
     "IsOverflowButtonVisible",
     "IsPaneOpen",
     "IsPaneToggleButtonVisible",

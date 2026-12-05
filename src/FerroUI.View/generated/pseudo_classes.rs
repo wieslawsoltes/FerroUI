@@ -201,6 +201,12 @@ pub trait PseudoClassSelectors: Sized {
         self.with_pseudo_class(":deactivated")
     }
 
+    /// The pseudo-class `:defaultrtl`.
+    #[inline]
+    fn defaultrtl(self) -> Selector {
+        self.with_pseudo_class(":defaultrtl")
+    }
+
     /// The pseudo-class `:description`.
     #[inline]
     fn description(self) -> Selector {
@@ -255,10 +261,46 @@ pub trait PseudoClassSelectors: Sized {
         self.with_pseudo_class(":dropdownopen")
     }
 
+    /// The pseudo-class `:dropdowndisabled`.
+    #[inline]
+    fn dropdowndisabled(self) -> Selector {
+        self.with_pseudo_class(":dropdowndisabled")
+    }
+
+    /// The pseudo-class `:dropdownpointerover`.
+    #[inline]
+    fn dropdownpointerover(self) -> Selector {
+        self.with_pseudo_class(":dropdownpointerover")
+    }
+
+    /// The pseudo-class `:dropdownpressed`.
+    #[inline]
+    fn dropdownpressed(self) -> Selector {
+        self.with_pseudo_class(":dropdownpressed")
+    }
+
     /// The pseudo-class `:editing`.
     #[inline]
     fn editing(self) -> Selector {
         self.with_pseudo_class(":editing")
+    }
+
+    /// The pseudo-class `:ellipsis`.
+    #[inline]
+    fn ellipsis(self) -> Selector {
+        self.with_pseudo_class(":ellipsis")
+    }
+
+    /// The pseudo-class `:ellipsisdropdown`.
+    #[inline]
+    fn ellipsisdropdown(self) -> Selector {
+        self.with_pseudo_class(":ellipsisdropdown")
+    }
+
+    /// The pseudo-class `:ellipsisrtl`.
+    #[inline]
+    fn ellipsisrtl(self) -> Selector {
+        self.with_pseudo_class(":ellipsisrtl")
     }
 
     /// The pseudo-class `:empty`.
@@ -571,6 +613,12 @@ pub trait PseudoClassSelectors: Sized {
     #[inline]
     fn last_page(self) -> Selector {
         self.with_pseudo_class(":last-page")
+    }
+
+    /// The pseudo-class `:lastitem`.
+    #[inline]
+    fn lastitem(self) -> Selector {
+        self.with_pseudo_class(":lastitem")
     }
 
     /// The pseudo-class `:left`.
