@@ -2,6 +2,7 @@
 
 use crate::notes;
 use crate::outline_log::{self, Entry};
+use ferroui_base::rendering::composition::frames::{GpuCompletion, GpuCompletionStatus};
 use progpu_native_sys::progpu::*;
 use progpu_native_sys::webgpu::*;
 use std::cell::Cell;
@@ -9,6 +10,8 @@ use std::ffi::{c_char, c_void, CStr};
 use std::fmt;
 use std::ptr;
 use std::rc::Rc;
+use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
+use std::sync::Mutex;
 use std::thread::ThreadId;
 
 /// Why a device could not be created.
@@ -70,14 +73,21 @@ pub(crate) fn thread_is_ending() -> bool {
     ENTERED.get() && MARK.try_with(|_| ()).is_err()
 }
 
+/// Monotonic identifier assigned to each created [`ProGpuDevice`].
+static NEXT_DEVICE_ID: AtomicU64 = AtomicU64::new(1);
+
 /// A WebGPU device of the statically linked wgpu-native: the device the engines of the backend
 /// render with ([`ProGpuEngine`]), which call WebGPU through the procedures of that
 /// implementation (`resolve_webgpu_proc`).
 pub struct ProGpuDevice {
+    id: u64,
     instance: WGPUInstance,
     adapter: WGPUAdapter,
     device: WGPUDevice,
     queue: WGPUQueue,
+    lost: AtomicBool,
+    /// Completions retaining producer media frames until their GPU conversion pass finishes.
+    frame_reads: Mutex<Vec<GpuCompletion>>,
 }
 
 /// The format of the targets an engine renders into (an engine has one, its pipelines are built
@@ -178,7 +188,57 @@ unsafe extern "C" fn on_mapped(status: WGPUMapAsyncStatus, _: WGPUStringView, sl
     unsafe { *(slot as *mut i32) = if status == WGPUMapAsyncStatus_Success { 1 } else { -1 } };
 }
 
+#[cfg(not(target_os = "emscripten"))]
+unsafe extern "C" fn on_work_done(
+    status: WGPUQueueWorkDoneStatus,
+    _: WGPUStringView,
+    userdata1: *mut c_void,
+    _: *mut c_void,
+) {
+    if userdata1.is_null() {
+        return;
+    }
+    // SAFETY: `userdata1` is the boxed `GpuCompletion` moved into `wgpuQueueOnSubmittedWorkDone`.
+    let completion = unsafe { Box::from_raw(userdata1 as *mut GpuCompletion) };
+    if status == WGPUQueueWorkDoneStatus_Success {
+        completion.complete();
+    } else {
+        completion.mark_indeterminate();
+    }
+}
+
 impl ProGpuDevice {
+    fn from_handles(instance: WGPUInstance, adapter: WGPUAdapter, device: WGPUDevice, queue: WGPUQueue) -> Self {
+        Self {
+            id: NEXT_DEVICE_ID.fetch_add(1, Ordering::Relaxed),
+            instance,
+            adapter,
+            device,
+            queue,
+            lost: AtomicBool::new(false),
+            frame_reads: Mutex::new(Vec::new()),
+        }
+    }
+
+    /// Unique identifier of this device instance for cross-thread shared frame ownership checks.
+    pub fn id(&self) -> u64 {
+        self.id
+    }
+
+    /// Whether this device has been marked lost.
+    pub fn is_lost(&self) -> bool {
+        self.lost.load(Ordering::Acquire)
+    }
+
+    /// Marks this device lost and quarantines any still-pending frame reads.
+    pub fn mark_lost(&self) {
+        self.lost.store(true, Ordering::Release);
+        let mut reads = self.frame_reads.lock().unwrap_or_else(|e| e.into_inner());
+        for completion in reads.drain(..) {
+            completion.mark_indeterminate();
+        }
+    }
+
     /// Creates a device on the default adapter of the WebGPU implementation (or wraps the
     /// singleton JS-WebGPU binary bridge handles on `wasm32-unknown-emscripten`).
     #[cfg(target_os = "emscripten")]
@@ -194,7 +254,7 @@ impl ProGpuDevice {
             if device.is_null() || queue.is_null() {
                 return Err(ProGpuDeviceError::NoDevice);
             }
-            Ok(Self { instance, adapter: ptr::null_mut(), device, queue })
+            Ok(Self::from_handles(instance, ptr::null_mut(), device, queue))
         }
     }
 
@@ -247,7 +307,7 @@ impl ProGpuDevice {
                 return Err(ProGpuDeviceError::NoDevice);
             }
             let queue = wgpuDeviceGetQueue(device);
-            let device = Self { instance, adapter, device, queue };
+            let device = Self::from_handles(instance, adapter, device, queue);
             device.enter();
             Ok(device)
         }
@@ -285,7 +345,7 @@ impl ProGpuDevice {
                 return Err(ProGpuDeviceError::NoDevice);
             }
             let queue = wgpuDeviceGetQueue(device);
-            let device = Self { instance, adapter: ptr::null_mut(), device, queue };
+            let device = Self::from_handles(instance, ptr::null_mut(), device, queue);
             device.enter();
             Ok(device)
         }
@@ -683,6 +743,68 @@ impl ProGpuDevice {
             pixels
         }
     }
+
+    /// Completes `completion` (retaining producer media frames read by the most recently submitted
+    /// conversion pass) once the GPU queue finishes submitted work, without blocking.
+    pub fn release_frames_after_submitted_work(&self, completion: GpuCompletion) {
+        if completion.retained_frames() == 0 {
+            completion.complete();
+            return;
+        }
+        if self.is_lost() {
+            completion.mark_indeterminate();
+            return;
+        }
+        #[cfg(target_os = "emscripten")]
+        {
+            completion.complete();
+        }
+        #[cfg(not(target_os = "emscripten"))]
+        {
+            self.enter();
+            self.frame_reads.lock().unwrap_or_else(|e| e.into_inner()).push(completion.clone());
+            let boxed = Box::into_raw(Box::new(completion)) as *mut c_void;
+            // SAFETY: `self.queue` is live and `on_work_done` takes ownership of `boxed` once.
+            unsafe {
+                wgpuQueueOnSubmittedWorkDone(
+                    self.queue,
+                    WGPUQueueWorkDoneCallbackInfo {
+                        nextInChain: ptr::null_mut(),
+                        mode: WGPUCallbackMode_AllowSpontaneous,
+                        callback: Some(on_work_done),
+                        userdata1: boxed,
+                        userdata2: ptr::null_mut(),
+                    },
+                );
+            }
+        }
+    }
+
+    /// Advances pending GPU media frame read completions without blocking. Returns whether any
+    /// submitted frame read is still pending.
+    pub fn poll_frame_reads(&self) -> bool {
+        let mut reads = self.frame_reads.lock().unwrap_or_else(|e| e.into_inner());
+        if reads.is_empty() {
+            return false;
+        }
+        #[cfg(not(target_os = "emscripten"))]
+        if !self.is_lost() && !thread_is_ending() {
+            self.enter();
+            // SAFETY: non-blocking poll drives `on_work_done` callbacks for finished submissions.
+            unsafe {
+                wgpuDevicePoll(self.device, 0, ptr::null());
+                wgpuInstanceProcessEvents(self.instance);
+            }
+        }
+        if self.is_lost() {
+            for completion in reads.drain(..) {
+                completion.mark_indeterminate();
+            }
+            return false;
+        }
+        reads.retain(|completion| completion.status() == GpuCompletionStatus::Pending);
+        !reads.is_empty()
+    }
 }
 
 impl Drop for ProGpuDevice {
@@ -691,6 +813,21 @@ impl Drop for ProGpuDevice {
         if thread_is_ending() {
             return;
         }
+        let mut reads = self.frame_reads.lock().unwrap_or_else(|e| e.into_inner());
+        if !reads.is_empty() {
+            #[cfg(not(target_os = "emscripten"))]
+            // SAFETY: drain already-submitted frame conversion passes before releasing the device.
+            unsafe {
+                wgpuDevicePoll(self.device, 1, ptr::null());
+                wgpuInstanceProcessEvents(self.instance);
+            }
+            for completion in reads.drain(..) {
+                if completion.status() == GpuCompletionStatus::Pending {
+                    completion.mark_indeterminate();
+                }
+            }
+        }
+        drop(reads);
         // SAFETY: the handles are owned here.
         unsafe {
             wgpuQueueRelease(self.queue);
