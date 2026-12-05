@@ -111,6 +111,8 @@ pub(super) const TYPES: &[&MarkupType] = &[
     <InfoBarOpenedEventArgs as MarkupTyped>::MARKUP,
     // WinUI's input controls, declared next to the types (docs/porting/winui-controls.md).
     <NumberBoxSpinButtonPlacementMode as MarkupTyped>::MARKUP,
+    // The keyboard accelerator of a tooltip (WinUI's KeyboardAcceleratorPlacementMode, #1262).
+    <crate::KeyboardAcceleratorPlacementMode as MarkupTyped>::MARKUP,
     <NumberBoxValidationMode as MarkupTyped>::MARKUP,
     <NumberBoxValueChangedEventArgs as MarkupTyped>::MARKUP,
     <AutoSuggestionBoxTextChangeReason as MarkupTyped>::MARKUP,
@@ -145,12 +147,33 @@ pub(super) const TYPES: &[&MarkupType] = &[
     <crate::PivotHeaderFocusVisualPlacement as MarkupTyped>::MARKUP,
     <crate::PivotSlideInAnimationGroup as MarkupTyped>::MARKUP,
     <crate::PivotItemEventArgs as MarkupTyped>::MARKUP,
+    // WinUI's BreadcrumbBar (docs/porting/winui-controls.md, section 10.11).
+    <crate::BreadcrumbBarItemClickedEventArgs as MarkupTyped>::MARKUP,
     // WinUI's SwipeControl (docs/porting/winui-calculator-gaps.md, SW-1).
     <crate::SwipeMode as MarkupTyped>::MARKUP,
     <crate::SwipeBehaviorOnInvoked as MarkupTyped>::MARKUP,
     <crate::SwipeItemInvokedEventArgs as MarkupTyped>::MARKUP,
     // WinUI's EasingMode of the storyboard easing functions (docs/porting/winui-calculator-gaps.md).
     <crate::animation::EasingMode as MarkupTyped>::MARKUP,
+    // WinUI's ScrollView and ScrollPresenter (docs/porting/winui-controls.md, section 10.12).
+    <crate::ScrollingScrollBarVisibility as MarkupTyped>::MARKUP,
+    <crate::ScrollingContentOrientation as MarkupTyped>::MARKUP,
+    <crate::ScrollingInteractionState as MarkupTyped>::MARKUP,
+    <crate::ScrollingScrollMode as MarkupTyped>::MARKUP,
+    <crate::ScrollingZoomMode as MarkupTyped>::MARKUP,
+    <crate::ScrollingChainMode as MarkupTyped>::MARKUP,
+    <crate::ScrollingRailMode as MarkupTyped>::MARKUP,
+    <crate::ScrollingInputKinds as MarkupTyped>::MARKUP,
+    <crate::ScrollingAnimationMode as MarkupTyped>::MARKUP,
+    <crate::ScrollingSnapPointsMode as MarkupTyped>::MARKUP,
+    <crate::ScrollingScrollCompletedEventArgs as MarkupTyped>::MARKUP,
+    <crate::ScrollingZoomCompletedEventArgs as MarkupTyped>::MARKUP,
+    <crate::ScrollingScrollStartingEventArgs as MarkupTyped>::MARKUP,
+    // WinUI's AnnotatedScrollBar (docs/porting/winui-controls.md, section 10.13).
+    <crate::AnnotatedScrollBarScrollingEventKind as MarkupTyped>::MARKUP,
+    <crate::AnnotatedScrollBarLabel as MarkupTyped>::MARKUP,
+    <crate::AnnotatedScrollBarScrollingEventArgs as MarkupTyped>::MARKUP,
+    <crate::AnnotatedScrollBarDetailLabelRequestedEventArgs as MarkupTyped>::MARKUP,
 ];
 
 /// Registers what the untyped value conversions need of the types of this file that
@@ -191,9 +214,21 @@ pub(super) fn register_value_type_table() {
     ValueTypes::register_used::<crate::animation::EasingMode>();
     ValueTypes::register_used::<InfoBarCloseReason>();
     ValueTypes::register_used::<NumberBoxSpinButtonPlacementMode>();
+    ValueTypes::register_used::<crate::KeyboardAcceleratorPlacementMode>();
     ValueTypes::register_used::<NumberBoxValidationMode>();
     ValueTypes::register_used::<AutoSuggestionBoxTextChangeReason>();
     ValueTypes::register_used::<crate::PagerControlDisplayMode>();
+    ValueTypes::register_used::<crate::ScrollingScrollBarVisibility>();
+    ValueTypes::register_used::<crate::ScrollingContentOrientation>();
+    ValueTypes::register_used::<crate::ScrollingInteractionState>();
+    ValueTypes::register_used::<crate::ScrollingScrollMode>();
+    ValueTypes::register_used::<crate::ScrollingZoomMode>();
+    ValueTypes::register_used::<crate::ScrollingChainMode>();
+    ValueTypes::register_used::<crate::ScrollingRailMode>();
+    ValueTypes::register_used::<crate::ScrollingInputKinds>();
+    ValueTypes::register_used::<crate::ScrollingAnimationMode>();
+    ValueTypes::register_used::<crate::ScrollingSnapPointsMode>();
+    ValueTypes::register_used::<crate::AnnotatedScrollBarScrollingEventKind>();
     ValueTypes::register_used::<crate::PagerControlButtonVisibility>();
     ValueTypes::register_used::<crate::media::ApplicationTheme>();
     ValueTypes::register_used::<crate::media::RevealBrushState>();
@@ -334,6 +369,12 @@ impl ferroui_base::data::core::ValueTypeRegistration for InfoBarCloseReason {
     }
 }
 
+impl ferroui_base::data::core::ValueTypeRegistration for crate::KeyboardAcceleratorPlacementMode {
+    fn register_value_conversions() {
+        ValueTypes::register_nullable::<crate::KeyboardAcceleratorPlacementMode>();
+    }
+}
+
 impl ferroui_base::data::core::ValueTypeRegistration for NumberBoxSpinButtonPlacementMode {
     fn register_value_conversions() {
         ValueTypes::register_nullable::<NumberBoxSpinButtonPlacementMode>();
@@ -389,3 +430,68 @@ impl ferroui_base::data::core::ValueTypeRegistration for GridLength {
     }
 }
 
+impl ferroui_base::data::core::ValueTypeRegistration for crate::ScrollingScrollBarVisibility {
+    fn register_value_conversions() {
+        ValueTypes::register_nullable::<crate::ScrollingScrollBarVisibility>();
+    }
+}
+
+impl ferroui_base::data::core::ValueTypeRegistration for crate::ScrollingContentOrientation {
+    fn register_value_conversions() {
+        ValueTypes::register_nullable::<crate::ScrollingContentOrientation>();
+    }
+}
+
+impl ferroui_base::data::core::ValueTypeRegistration for crate::ScrollingInteractionState {
+    fn register_value_conversions() {
+        ValueTypes::register_nullable::<crate::ScrollingInteractionState>();
+    }
+}
+
+impl ferroui_base::data::core::ValueTypeRegistration for crate::ScrollingScrollMode {
+    fn register_value_conversions() {
+        ValueTypes::register_nullable::<crate::ScrollingScrollMode>();
+    }
+}
+
+impl ferroui_base::data::core::ValueTypeRegistration for crate::ScrollingZoomMode {
+    fn register_value_conversions() {
+        ValueTypes::register_nullable::<crate::ScrollingZoomMode>();
+    }
+}
+
+impl ferroui_base::data::core::ValueTypeRegistration for crate::ScrollingChainMode {
+    fn register_value_conversions() {
+        ValueTypes::register_nullable::<crate::ScrollingChainMode>();
+    }
+}
+
+impl ferroui_base::data::core::ValueTypeRegistration for crate::ScrollingRailMode {
+    fn register_value_conversions() {
+        ValueTypes::register_nullable::<crate::ScrollingRailMode>();
+    }
+}
+
+impl ferroui_base::data::core::ValueTypeRegistration for crate::ScrollingInputKinds {
+    fn register_value_conversions() {
+        ValueTypes::register_nullable::<crate::ScrollingInputKinds>();
+    }
+}
+
+impl ferroui_base::data::core::ValueTypeRegistration for crate::ScrollingAnimationMode {
+    fn register_value_conversions() {
+        ValueTypes::register_nullable::<crate::ScrollingAnimationMode>();
+    }
+}
+
+impl ferroui_base::data::core::ValueTypeRegistration for crate::ScrollingSnapPointsMode {
+    fn register_value_conversions() {
+        ValueTypes::register_nullable::<crate::ScrollingSnapPointsMode>();
+    }
+}
+
+impl ferroui_base::data::core::ValueTypeRegistration for crate::AnnotatedScrollBarScrollingEventKind {
+    fn register_value_conversions() {
+        ValueTypes::register_nullable::<crate::AnnotatedScrollBarScrollingEventKind>();
+    }
+}

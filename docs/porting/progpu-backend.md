@@ -1092,6 +1092,20 @@ same build of the same commit:
 
 The counters of the engine (wieslawsoltes/ProGPU#463) go into the gate's tables once they land.
 
+## 4.1 Cross-Platform Media Stack GPU Interop (#1737)
+
+`ProGpuContext` exposes `IExternalObjectsRenderInterfaceContextFeature` (and `IExternalObjectsHandleWrapRenderInterfaceContextFeature` on Apple Metal) through `public_features()` and `try_get_feature()`, enabling zero-CPU-copy video, camera, QR, and 3D `VideoBrush` rendering across every target platform:
+
+| Platform | Handle Type | Native Bridge / WebGPU Interop | Notes |
+|---|---|---|---|
+| **macOS & iOS (Metal)** | `IOSurfaceRef` + `MetalSharedEvent` | `wgpuDeviceCreateTextureFromMetal` (`TextureUses::RESOURCE`) on the shared `MTLDevice` / `MTLCommandQueue` | `ProGpuMetalExternalObjectsFeature`; single-plane BGRA8/RGBA8 + timeline semaphore snapshot support |
+| **Windows (Direct3D 12)** | `D3D11_TEXTURE_NT_HANDLE` | `wgpuDeviceGetDx12AdapterLuid` + `wgpuDeviceCreateTextureFromDx12SharedHandle` (`ID3D12Device::OpenSharedHandle`, `PRESENT` state) | `ProGpuD3d12ExternalObjectsFeature`; `WindowsFrameProducer::SharedHandle` auto-activates when `shared_context_id()` is `None` (disableable via `FERROUI_MEDIA_NT_HANDLE=0`) |
+| **Linux & Android (Vulkan)** | `DMA_BUF_FILE_DESCRIPTOR` | `wgpuAdapterCreateDeviceWithVulkanDmaBuf`, `wgpuDeviceGetVulkanDeviceUuid`, `wgpuDeviceEnumerateVulkanDmaBufFormats`, `wgpuDeviceCreateTextureFromVulkanDmaBuf` (`VK_QUEUE_FAMILY_FOREIGN_EXT` barrier) | `ProGpuDmaBufExternalObjectsFeature`; supports explicit-modifier `XR24`, `XB24`, and two-plane `NV12` (`R8` luma + `RG8` chroma); `DmaBufFrameProducer` auto-activates when `shared_context_id()` is `None` (disableable via `FERROUI_MEDIA_DMA_BUF=0`) |
+| **Android / Linux / Windows (GLES fallback)** | `SHARED_GL_TEXTURE` | `wgpuDeviceCreateTextureFromGlesTexture` (borrowed `NonZeroU32` GL texture) | `ProGpuGlExternalObjectsFeature` when `ProGpuDevice::backend_type()` is `OpenGL`/`OpenGLES` and the platform provides an `IGlContext` |
+| **Browser (WebGPU)** | `BROWSER_TRANSFERRED_FRAME` | `progpu_native_browser_bridge_copy_external_video_frame` (PGPU opcode `74`) → `GPUQueue.copyExternalImageToTexture` | `ProGpuBrowserExternalObjectsFeature` + `SharedGlFrames.takeTransferredVideoFrame`; supports both render-worker transfers and direct main-thread `VideoFrame` handoff |
+
+Every imported frame becomes a `Send + Sync` `ProGpuSharedFrameBitmap` (backed by a render-thread slot table + cross-thread retirement queue, forbidding CPU `save()`). Single-plane BGRA/RGBA/Rec.709/bottom-up and two-plane NV12 frames convert once on the GPU through cached `LayerEffects` WGSL host programs (`FRAME_CONVERSION_WGSL`, `NV12_CONVERSION_WGSL`), sample zero-copy in both 2D (`ProGpuDrawingContext::image`) and 3D (`scene3d::Executor::brush_texture`), and retire their `FrameLease` non-blockingly through `wgpuQueueOnSubmittedWorkDone` polled in `ProGpuContext::poll_pending_gpu_work()`.
+
 ## 5. Steps
 
 | Step | Content | Done when | Status |
