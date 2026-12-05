@@ -5,7 +5,7 @@ use ferroui_base::media::text_formatting::unicode::Codepoint;
 use ferroui_base::media::text_formatting::{GlyphInfo, ShapedBuffer, TextShaperOptions};
 use ferroui_base::media::{GlyphTypeface, ITextShaperTypeface};
 use ferroui_base::platform::ITextShaperImpl;
-use ferroui_base::utilities::{current_locale, Locale, ReadOnlyMemory};
+use ferroui_base::utilities::{current_locale, LanguageIdentifier, Locale, ReadOnlyMemory};
 use ferroui_base::Vector;
 use std::cell::RefCell;
 use std::rc::Rc;
@@ -22,8 +22,10 @@ const ZERO_WIDTH_NON_JOINER: u32 = 0x200C;
 pub(crate) const MAX_CACHED_CULTURES: usize = 1;
 
 ferroui_base::ferro_thread_local! {
-    /// The culture shaped with last, and its HarfBuzz language.
-    static LANGUAGE: RefCell<Option<(Locale, hb::Language)>> = const { RefCell::new(None) };
+    /// The language identifier of the culture shaped with last, and its HarfBuzz language: the
+    /// identifier only, as the extensions of a culture do not reach HarfBuzz (and cloning and
+    /// comparing them would bring their code along).
+    static LANGUAGE: RefCell<Option<(LanguageIdentifier, hb::Language)>> = const { RefCell::new(None) };
 }
 
 /// The HarfBuzz language of a culture: its language, script, region and variants, so that
@@ -31,7 +33,7 @@ ferroui_base::ferro_thread_local! {
 /// unknown locale. Without allocating while the culture stays the same.
 pub(crate) fn language_of(culture: &Locale) -> hb::Language {
     let known = LANGUAGE.with(|last| match &*last.borrow() {
-        Some((known, language)) if known == culture => Some(*language),
+        Some((known, language)) if *known == culture.id => Some(*language),
         _ => None,
     });
     known.unwrap_or_else(|| language_of_new(culture))
@@ -41,11 +43,11 @@ pub(crate) fn language_of(culture: &Locale) -> hb::Language {
 /// text shaper keeps only the comparison.
 #[inline(never)]
 fn language_of_new(culture: &Locale) -> hb::Language {
-    let language = if *culture == Locale::UNKNOWN {
+    let id = &culture.id;
+    let language = if *id == LanguageIdentifier::UNKNOWN {
         hb::Language::from_tag("iv")
     } else {
         // The subtags joined by hand: the identifier's `Display` brings its whole formatting along.
-        let id = &culture.id;
         let mut tag = String::from(id.language.as_str());
         let script = id.script.as_ref().map(|script| script.as_str());
         let region = id.region.as_ref().map(|region| region.as_str());
@@ -55,7 +57,7 @@ fn language_of_new(culture: &Locale) -> hb::Language {
         }
         hb::Language::from_tag(&tag)
     };
-    LANGUAGE.with(|last| *last.borrow_mut() = Some((culture.clone(), language)));
+    LANGUAGE.with(|last| *last.borrow_mut() = Some((id.clone(), language)));
     language
 }
 
