@@ -4,6 +4,8 @@
 pub(crate) mod android_activatable_lifetime;
 #[cfg(target_os = "android")]
 pub(crate) mod android_app_notification_manager;
+#[cfg(target_os = "android")]
+pub(crate) mod android_jump_list;
 pub(crate) mod android_data_format_helper;
 pub(crate) mod android_insets_manager;
 #[cfg(target_os = "android")]
@@ -30,6 +32,8 @@ pub(crate) mod vulkan;
 pub use android_activatable_lifetime::AndroidActivatableLifetime;
 #[cfg(target_os = "android")]
 pub use android_app_notification_manager::AndroidAppNotificationManager;
+#[cfg(target_os = "android")]
+pub use android_jump_list::AndroidJumpList;
 pub use android_insets_manager::AndroidInsetsManager;
 #[cfg(target_os = "android")]
 pub use android_native_control_host_impl::AndroidNativeControlHostImpl;

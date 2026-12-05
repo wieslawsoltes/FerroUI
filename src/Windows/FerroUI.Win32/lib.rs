@@ -64,6 +64,9 @@ mod window_impl_custom_caption_proc;
 mod app_notification_manager;
 #[cfg(windows)]
 mod badge_notification_manager;
+// The parts of the jump list that are not calls of the shell are compiled and tested everywhere.
+#[cfg_attr(not(windows), allow(dead_code))]
+mod jump_list;
 #[cfg(windows)]
 mod web_clipboard;
 #[cfg(windows)]
@@ -111,6 +114,8 @@ pub use swap_chain_top_level_impl::SwapChainTopLevelImpl;
 pub use app_notification_manager::Win32AppNotificationManager;
 #[cfg(windows)]
 pub use badge_notification_manager::Win32BadgeNotificationManager;
+#[cfg(windows)]
+pub use jump_list::Win32JumpList;
 #[cfg(windows)]
 pub use clipboard_impl::ClipboardImpl;
 #[cfg(windows)]

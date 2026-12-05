@@ -177,6 +177,10 @@ pub mod native_library;
 
 pub mod notifications;
 
+// --- the jump list of the application (#1276) ---
+
+pub mod jump_list;
+
 // --- storage contracts ---
 
 pub mod storage;

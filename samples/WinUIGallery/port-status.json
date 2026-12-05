@@ -3105,7 +3105,7 @@
       ]
     },
     "JumpList": {
-      "status": "partial",
+      "status": "ported",
       "implementation": [
         "samples/WinUIGallery/Pages/JumpList.xaml",
         "samples/WinUIGallery/examples.rs",
@@ -3118,11 +3118,11 @@
         },
         {
           "path": "samples/WinUIGallery/notification_samples_tests.rs",
-          "name": "jump_list_tasks_become_the_dock_menu_and_clear_empties_it"
+          "name": "jump_list_tasks_are_saved_and_clear_empties_the_list"
         },
         {
           "path": "samples/WinUIGallery/notification_samples_tests.rs",
-          "name": "jump_list_groups_come_before_the_tasks_under_their_header"
+          "name": "jump_list_group_items_are_in_their_group"
         },
         {
           "path": "samples/WinUIGallery/notification_samples_tests.rs",
@@ -3130,16 +3130,24 @@
         },
         {
           "path": "samples/WinUIGallery/notification_samples_tests.rs",
+          "name": "jump_list_item_that_started_the_app_is_reported_when_the_page_opens"
+        },
+        {
+          "path": "samples/WinUIGallery/notification_samples_tests.rs",
           "name": "jump_list_page_says_where_the_jump_list_is_shown"
+        },
+        {
+          "path": "samples/WinUIGallery/notification_samples_tests.rs",
+          "name": "jump_list_buttons_do_nothing_without_a_jump_list_service"
         }
       ],
-      "notes": "Both source examples with the handlers of JumpListPage.xaml.cs in Rust (notification_samples.rs): AddTasksButton_Click, ClearTasksButton_Click and AddCustomGroupButton_Click load the app's jump list, change its items (JumpListItem.CreateWithArguments with the source's arguments, names, descriptions and group) and save it. The saved list is the dock menu of the app (NativeDock.Menu of the application), which FerroUI shows on macOS: the items of a group below a disabled header with the group's name, the tasks after a separator at the bottom, each description the item's tool tip; an item chosen in the dock menu reports its arguments on the page, since the app is running. The source's logo is not in the gallery's assets: the items have no image. Other platforms have no jump list that FerroUI sets (JumpList.IsSupported is false there): the InfoBar says so where the source asks for a packaged app, which keeps the page partial. The intro text describes the dock menu, which lives while the app runs, where the source describes its recent and favourite items.",
+      "notes": "Both source examples with the handlers of JumpListPage.xaml.cs in Rust (notification_samples.rs): AddTasksButton_Click, ClearTasksButton_Click and AddCustomGroupButton_Click load the app's JumpList (#1276), change its items (JumpListItem::create_with_arguments with the source's arguments, names, descriptions and group) and save it, and return when JumpList.IsSupported is false, as the source's do for an app without a package. The platform shows the saved list where it shows the shortcuts of an app: the jump list of the taskbar button on Windows (the tasks and a Projects category), the dock menu on macOS (the group below a disabled header, the tasks after a separator), the launcher's dynamic shortcuts on Android and the quick actions on iOS. Linux and the browser have no list an app changes while it runs: the InfoBar says so there. An item chosen while the app runs (macOS, Android, iOS) reports its arguments on the page, the item that started the app when the page opens; on Windows an item starts WinUI Gallery with its arguments. The source's logo is not in the gallery's assets, and JumpListItem has no logo: the items show the app's icon. The intro text describes where the platforms show the list, where the source describes its recent and favourite items.",
       "examples": [
         {
           "source": "WinUIGallery/Samples/JumpList/AddingTasksJumpList.txt",
           "source_sha256": "9468ba024bcea2b3e821bd2fbff5ebbc95a1ca50b4db31f5e41f6c482fdc4984",
-          "status": "partial",
-          "notes": "The two tasks /compose (New Message) and /search (Search) with their descriptions saved as items of the app's dock menu, and Clear all items; shown on macOS only.",
+          "status": "ported",
+          "notes": "The two tasks /compose (New Message) and /search (Search) with their descriptions saved in the app's jump list, and Clear all items; shown where the platform has a jump list.",
           "tests": [
             {
               "path": "samples/WinUIGallery/tests.rs",
@@ -3147,7 +3155,7 @@
             },
             {
               "path": "samples/WinUIGallery/notification_samples_tests.rs",
-              "name": "jump_list_tasks_become_the_dock_menu_and_clear_empties_it"
+              "name": "jump_list_tasks_are_saved_and_clear_empties_the_list"
             },
             {
               "path": "samples/WinUIGallery/notification_samples_tests.rs",
@@ -3158,8 +3166,8 @@
         {
           "source": "WinUIGallery/Samples/JumpList/JumpListAddingItemsCustomGroup.txt",
           "source_sha256": "4633e38920454b15d9e3675de66b3d9c008a05717dbe985b7fe79c19dccf155d",
-          "status": "partial",
-          "notes": "The two items of the Projects group below a disabled header with the group's name, above the tasks after a separator; shown on macOS only.",
+          "status": "ported",
+          "notes": "The two items of the Projects group saved with the group's name: a category of the Windows jump list, a header of the macOS dock menu, shown before the tasks.",
           "tests": [
             {
               "path": "samples/WinUIGallery/tests.rs",
@@ -3167,7 +3175,7 @@
             },
             {
               "path": "samples/WinUIGallery/notification_samples_tests.rs",
-              "name": "jump_list_groups_come_before_the_tasks_under_their_header"
+              "name": "jump_list_group_items_are_in_their_group"
             }
           ]
         }

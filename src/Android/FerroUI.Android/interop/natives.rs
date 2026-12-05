@@ -1186,3 +1186,29 @@ unsafe extern "system" fn helper_insets_global_layout(_env: *mut JNIEnv, _class:
 unsafe extern "system" fn helper_displays_changed(_env: *mut JNIEnv, _class: jobject, handle: jlong) {
     guard((), || AndroidScreens::on_displays_changed(handle));
 }
+
+/// Registers the native method of the jump list's helper (#1276): called when the application
+/// registers the jump list, so that an application without it registers nothing more.
+pub(crate) fn register_shortcut_natives(helper: &JavaClass) {
+    // SAFETY: the function is declared below with the parameters of its signature, after the
+    // environment and the class: a string.
+    unsafe {
+        register_natives(
+            helper,
+            &[native!(
+                c"nativeInvoked",
+                c"(Ljava/lang/String;)V",
+                shortcut_invoked as unsafe extern "system" fn(_, _, _)
+            )],
+        );
+    }
+}
+
+unsafe extern "system" fn shortcut_invoked(_env: *mut JNIEnv, _class: jobject, arguments: jobject) {
+    guard((), || {
+        // SAFETY: `arguments` is the argument of the method, a string.
+        if let Some(arguments) = unsafe { read_string(arguments) } {
+            ferroui_base::platform::jump_list::JumpList::raise_item_invoked(&arguments);
+        }
+    });
+}
