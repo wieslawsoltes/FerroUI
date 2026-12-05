@@ -1,6 +1,6 @@
 //! The sorting of a [`TableView`](crate::TableView), a WinUI addition (WinUI's tabular
 //! `SortDirection`, `TableViewSortCycle` and `TableViewSortedEventArgs`;
-//! `docs/porting/winui-controls.md`, section 10.11).
+//! `docs/porting/winui-controls.md`, section 10.21).
 
 use crate::TableViewColumn;
 use ferroui_base::interactivity::{RoutedEvent, RoutedEventArgs};

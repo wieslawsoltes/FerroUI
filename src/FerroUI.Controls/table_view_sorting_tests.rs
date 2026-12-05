@@ -1,5 +1,5 @@
 //! Tests of the sorting of the table view and of the WinUI column types (WinUI additions,
-//! `docs/porting/winui-controls.md`, section 10.11): the first test checks that the defaults keep
+//! `docs/porting/winui-controls.md`, section 10.21): the first test checks that the defaults keep
 //! the upstream table view.
 
 use super::table_view_tests::*;

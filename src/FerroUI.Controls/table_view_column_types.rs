@@ -1,7 +1,7 @@
 //! The column types of WinUI's tabular TableView (`TableViewTextColumn`, `TableViewTemplateColumn`),
 //! WinUI-named columns of FerroUI's [`TableView`](crate::TableView): a column that presents the
 //! value of its `Binding` as text, and a column that presents each item with its `CellTemplate`
-//! (`docs/porting/winui-controls.md`, section 10.11). Both are [`TableViewColumn`]s; the upstream
+//! (`docs/porting/winui-controls.md`, section 10.21). Both are [`TableViewColumn`]s; the upstream
 //! column, which does either, is unchanged.
 
 use crate::TableViewColumn;
