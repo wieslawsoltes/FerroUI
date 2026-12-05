@@ -488,6 +488,7 @@ dependencies = [
  "ferroui-controls-motion",
  "ferroui-controls-repeater",
  "ferroui-controls-treedatagrid",
+ "ferroui-controls-webview",
  "ferroui-dialogs",
  "ferroui-edit",
  "ferroui-harfbuzz",
@@ -1954,6 +1955,25 @@ dependencies = [
  "ferroui-themes-fluent",
  "ferroui-treedatagrid-core",
  "rustc-hash 2.1.3",
+]
+
+[[package]]
+name = "ferroui-controls-webview"
+version = "0.7.0-preview.1"
+dependencies = [
+ "block2",
+ "ferroui-android",
+ "ferroui-base",
+ "ferroui-browser",
+ "ferroui-build-scan",
+ "ferroui-controls",
+ "ferroui-markup-xaml-loader",
+ "ferroui-system",
+ "ferroui-x11",
+ "libc",
+ "objc2",
+ "wasm-bindgen",
+ "windows-sys 0.61.2",
 ]
 
 [[package]]
@@ -8547,6 +8567,7 @@ dependencies = [
  "ferroui-controls-repeater",
  "ferroui-controls-split-menu",
  "ferroui-controls-teaching-tip",
+ "ferroui-controls-webview",
  "ferroui-desktop",
  "ferroui-harfbuzz",
  "ferroui-headless",
