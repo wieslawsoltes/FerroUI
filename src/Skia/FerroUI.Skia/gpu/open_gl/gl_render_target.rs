@@ -136,9 +136,8 @@ impl ISkiaGpuRenderTarget for GlRenderTarget {
         let size = gl_session.size();
         let color_type = ColorType::RGBA8888;
         let scaling = gl_session.scaling();
-        if size.width <= 0 || size.height <= 0 || scaling < 0.0 {
-            gl_session.dispose();
-            panic!("Can't create drawing context for surface with {size} size and {scaling} scaling");
+        if size.width <= 0 || size.height <= 0 || scaling <= 0.0 {
+            return Err(ferroui_base::RenderTargetNotReadyError::new().into());
         }
 
         self.gr_context.reset_context();

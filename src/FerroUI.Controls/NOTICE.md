@@ -195,6 +195,33 @@ with the behaviour of `NavigationViewItemPresenter`, `NavigationViewItemHeader`,
 directly (`controls/dev/NavigationView` with the English texts of its
 `Strings/en-us/Resources.resw`, at the same commit), under the same license.
 
+The files under `scroll_view/`, `primitives/scroll_presenter.rs` and
+`primitives/i_scroll_controller.rs` (WinUI's `ScrollView`, `ScrollBarController`,
+`ScrollPresenter`, `IScrollController`, the scrolling enumerations, options and event arguments,
+and the scroll controller requests) are ported from the WinUI project directly
+(`controls/dev/ScrollView` and `controls/dev/ScrollPresenter`, at the same commit), under the
+same license.
+
+The files under `annotated_scroll_bar/` (WinUI's `AnnotatedScrollBar`, its label, its event
+arguments and its scrolling kind) are ported from the WinUI project directly
+(`controls/dev/AnnotatedScrollBar`, at the same commit), under the same license.
+
+The files under `semantic_zoom/` (WinUI's `SemanticZoom`, `ISemanticZoomInformation`,
+`SemanticZoomLocation` and `SemanticZoomViewChangedEventArgs`),
+`list_view/list_view_base_semantic_zoom.rs` (`ListViewBase` as a view of a semantic zoom) and
+`automation/peers/semantic_zoom_automation_peer.rs` are ported from the WinUI project directly (`dxaml/xcp/dxaml/lib/SemanticZoom_Partial.cpp`,
+`SemanticZoom_Partial.h`, `SemanticZoomLocation_Partial.h`,
+`ListViewBase_Partial_SemanticZoomInformation.cpp`, the semantic zoom parts of
+`ListViewBase_Partial_Interaction.cpp` and `SemanticZoomAutomationPeer_Partial.cpp`, at the same
+commit), under the same license.
+
+The files under `breadcrumb_bar/`, `primitives/breadcrumb_bar_panel.rs` and
+`automation/peers/breadcrumb_bar_item_automation_peer.rs` (WinUI's `BreadcrumbBar`,
+`BreadcrumbBarItem`, the arguments of `ItemClicked`, `BreadcrumbLayout` as `BreadcrumbBarPanel`
+and the automation peer of the items) are ported from the WinUI project directly
+(`controls/dev/Breadcrumb` with the English texts of its `Strings/en-us/Resources.resw`, at the
+same commit), under the same license.
+
 ## Silverlight Toolkit
 
 The files under `auto_complete_box/` (`auto_complete_box.rs`,
