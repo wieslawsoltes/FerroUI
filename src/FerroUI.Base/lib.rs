@@ -83,8 +83,6 @@ pub use class_binding_manager::ClassBindingManager;
 pub use corner_radius::CornerRadius;
 pub use direct_property::{DirectProperty, DirectPropertyBase};
 pub use ferro_internal_exception::FerroInternalError;
-#[allow(deprecated)]
-pub use ferro_internal_exception::FerroInternalException;
 pub use ferro_locator::{FerroLocator, IFerroDependencyResolver, LocatorExtensions, RegistrationHelper, ServiceHandle};
 pub use ferro_object::{FerroObject, FerroObjectImpl, FerroObjectImplExt, FerroObjectVTable, DEVELOPMENT_OBJECT_BYTES};
 pub use ferro_object_extensions::{to_binding, FerroObjectExtensions, ObjectPropertyChangedObservable, TypedProperty};
@@ -119,11 +117,7 @@ pub use relative_point::{RelativePoint, RelativeUnit};
 pub use relative_rect::RelativeRect;
 pub use relative_scalar::RelativeScalar;
 pub use render_target_corrupted_exception::RenderTargetCorruptedError;
-#[allow(deprecated)]
-pub use render_target_corrupted_exception::RenderTargetCorruptedException;
 pub use render_target_not_ready_exception::RenderTargetNotReadyError;
-#[allow(deprecated)]
-pub use render_target_not_ready_exception::RenderTargetNotReadyException;
 pub use rounded_rect::RoundedRect;
 pub use size::Size;
 pub use styled_element::{StyledElement, StyledElementImpl, StyledElementImplExt, StyledElementVTable};
@@ -137,7 +131,7 @@ pub use thickness::Thickness;
 pub use element_ref::ElementRef;
 pub use type_system::{
     __change_handler_layer, __forwards_to_parent, __parent_vtable_part, __register_class, __vtable_prefix, cast_this, instantiate, parent_vtable, ClassDefaults, DefaultConstructible, IntoRef,
-    ChangeHandlerLayer, InheritedReaction, InheritedReactions, Nullable, ObjectType, Ref, StaticType, Subclassable, TypeIdentity, TypeInfo,
+    ChangeHandlerLayer, InheritedReaction, InheritedReactions, Nullable, ObjectType, Ref, StaticType, Subclassable, TypeIdentity, TypeInfo, TypeNotFound,
     Upcast, WeakRef,
 };
 #[cfg(feature = "tagged-weak-references")]

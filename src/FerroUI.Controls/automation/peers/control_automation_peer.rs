@@ -5,6 +5,7 @@ use crate::automation::{
 use crate::{Control, DataValidationErrors};
 use ferroui_base::data::core::ValueTypes;
 use ferroui_base::utilities::MathUtilities;
+use ferroui_base::input::InputElement;
 use ferroui_base::{
     ferro_class, instantiate, AnyValue, BoxedValue, FerroObjectImpl, FerroObjectImplExt,
     FerroPropertyChangedEventArgs, PixelRect, Rect, Ref, Visual, WeakRef,
@@ -506,6 +507,18 @@ impl ControlAutomationPeer {
                 old_value.map(|v| Rc::new(v) as BoxedValue),
                 new_value.map(|v| Rc::new(v) as BoxedValue),
             );
+        } else if property == InputElement::is_effectively_enabled_property().as_property() {
+            // Platforms cache the enabled state of a node (aria-disabled, UIA IsEnabled). The
+            // effective value changes with the control's own IsEnabled and with an ancestor's,
+            // so the direct property of the owner is followed rather than IsEnabled itself.
+            let (old_value, new_value) = e.get_old_and_new_value::<bool>();
+            if old_value != new_value {
+                self.raise_property_changed_event(
+                    AutomationElementIdentifiers::is_enabled_property(),
+                    Some(Rc::new(old_value) as BoxedValue),
+                    Some(Rc::new(new_value) as BoxedValue),
+                );
+            }
         } else if property == AutomationProperties::automation_id_property().as_property() {
             self.raise_property_changed_event(
                 AutomationElementIdentifiers::automation_id_property(),

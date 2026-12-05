@@ -1,5 +1,6 @@
 import { CaretHelper } from "./caretHelper";
 import { FerroExports } from "./ferroExports";
+import { subscribeGamepadEvents } from "./gamepad";
 import { StorageItem } from "../storage/storageItem";
 import {
     applyMaskedInput, applyTextInputOptions, isUnforwardedMaskedInsertion, rememberMaskedText, restoreMaskedText
@@ -399,6 +400,10 @@ export class InputHelper {
         const paneSub = this.subscribeKeyboardGeometryChange(element, topLevelId);
         // Not in the original, which never tells the framework that the view lost the focus.
         const focusSub = this.subscribeFocusEvents(element, topLevelId);
+        // Not in the original: poll the browser Gamepad API when a controller is connected.
+        const gamepadSub = subscribeGamepadEvents(element, (isDown, code, key) => {
+            FerroExports.InputHelper?.OnGamepadKey?.(topLevelId, isDown, code, key);
+        });
 
         return () => {
             keySub();
@@ -407,6 +412,7 @@ export class InputHelper {
             dndSub();
             paneSub();
             focusSub();
+            gamepadSub();
         };
     }
 
@@ -473,6 +479,16 @@ export class InputHelper {
 
     private static readonly handledDeleteKeys = new WeakSet<EventTarget>();
 
+    // Not in the original, which passes the key of the event as it is. A key pressed while the
+    // input method composes belongs to the input method: the Enter or Space that picks a
+    // candidate, the arrows that move through them. Chrome and Firefox report "Process" for it on
+    // some systems and the literal key on others (macOS), with `isComposing` set. The framework
+    // gets "Process" (`Key::ImeProcessed`, with the physical key in `code`) in both cases, so a
+    // shortcut of the application on Enter does not run while a candidate is picked.
+    private static keyOf(args: KeyboardEvent): string {
+        return args.isComposing ? "Process" : args.key;
+    }
+
     public static subscribeKeyEvents(element: HTMLInputElement, topLevelId: number) {
         // Differs from the original, which awaits the answer of the framework and prevents the
         // default action afterwards: the answer is synchronous, so that the decision is made while
@@ -485,7 +501,7 @@ export class InputHelper {
             this.pasteKeyDown = pasteShortcut ? args : undefined;
             try {
                 const handled: boolean =
-                    FerroExports.InputHelper?.OnKeyDown(topLevelId, args.code, args.key, this.getModifiers(args)) ?? false;
+                    FerroExports.InputHelper?.OnKeyDown(topLevelId, args.code, this.keyOf(args), this.getModifiers(args)) ?? false;
                 // A browser that reports a delete key with the input method code keeps its
                 // default action, which arrives as a delete input event after this key has
                 // already deleted.
@@ -507,7 +523,7 @@ export class InputHelper {
         const keyUpHandler = (args: KeyboardEvent) => {
             this.handledDeleteKeys.delete(element);
             const handled: boolean =
-                FerroExports.InputHelper?.OnKeyUp(topLevelId, args.code, args.key, this.getModifiers(args)) ?? false;
+                FerroExports.InputHelper?.OnKeyUp(topLevelId, args.code, this.keyOf(args), this.getModifiers(args)) ?? false;
             if (this.shouldPreventDefault(args, handled)) {
                 args.preventDefault();
             }
@@ -779,7 +795,9 @@ export class InputHelper {
             const [x, y] = viewPoint(box, args.clientX, args.clientY);
             FerroExports.InputHelper?.OnPointerMove(
                 topLevelId, args.pointerType, args.pointerId, x, y,
-                args.pressure, args.tiltX, args.tiltY, args.twist ?? 0, this.getModifiers(args), eventAge(args), args);
+                args.pressure, args.tiltX, args.tiltY, args.twist ?? 0,
+                args.width ?? 0, args.height ?? 0,
+                this.getModifiers(args), eventAge(args), args);
             args.preventDefault();
         };
 
@@ -799,7 +817,9 @@ export class InputHelper {
             }
             FerroExports.InputHelper?.OnPointerDown(
                 topLevelId, args.pointerType, args.pointerId, args.button, x, y,
-                args.pressure, args.tiltX, args.tiltY, args.twist ?? 0, this.getModifiers(args), eventAge(args));
+                args.pressure, args.tiltX, args.tiltY, args.twist ?? 0,
+                args.width ?? 0, args.height ?? 0,
+                this.getModifiers(args), eventAge(args));
             // Canceling the pointer event also cancels the browser's focus assignment.
             // A press on non-focusable canvas content still enters the view.
             if (args.isPrimary && args.button === 0 &&
@@ -816,7 +836,9 @@ export class InputHelper {
             const [x, y] = positionOf(args);
             FerroExports.InputHelper?.OnPointerUp(
                 topLevelId, args.pointerType, args.pointerId, args.button, x, y,
-                args.pressure, args.tiltX, args.tiltY, args.twist ?? 0, this.getModifiers(args), eventAge(args));
+                args.pressure, args.tiltX, args.tiltY, args.twist ?? 0,
+                args.width ?? 0, args.height ?? 0,
+                this.getModifiers(args), eventAge(args));
             args.preventDefault();
         };
 
@@ -827,7 +849,19 @@ export class InputHelper {
             const [x, y] = positionOf(args);
             FerroExports.InputHelper?.OnPointerCancel(
                 topLevelId, args.pointerType, args.pointerId, x, y,
-                args.pressure, args.tiltX, args.tiltY, args.twist ?? 0, this.getModifiers(args), eventAge(args));
+                args.pressure, args.tiltX, args.tiltY, args.twist ?? 0,
+                args.width ?? 0, args.height ?? 0,
+                this.getModifiers(args), eventAge(args));
+        };
+
+        const pointerLeaveHandler = (args: PointerEvent) => {
+            if (isForNativeControl(args)) {
+                return;
+            }
+            const [x, y] = positionOf(args);
+            FerroExports.InputHelper?.OnPointerLeave?.(
+                topLevelId, args.pointerType, args.pointerId, x, y,
+                this.getModifiers(args), eventAge(args));
         };
 
         // Differs from the original, which does not pass the unit of the deltas: a browser reports
@@ -847,6 +881,7 @@ export class InputHelper {
         element.addEventListener("pointerup", pointerUpHandler);
         element.addEventListener("wheel", wheelHandler);
         element.addEventListener("pointercancel", pointerCancelHandler);
+        element.addEventListener("pointerleave", pointerLeaveHandler);
 
         return () => {
             // Differs from the original, which removes a "pointerover" listener that was never
@@ -855,6 +890,7 @@ export class InputHelper {
             element.removeEventListener("pointerdown", pointerDownHandler);
             element.removeEventListener("pointerup", pointerUpHandler);
             element.removeEventListener("pointercancel", pointerCancelHandler);
+            element.removeEventListener("pointerleave", pointerLeaveHandler);
             element.removeEventListener("wheel", wheelHandler);
         };
     }
@@ -1069,7 +1105,10 @@ export class InputHelper {
             if (buttons & 4) { modifiers |= RawInputModifiers.MiddleMouseButton; }
             if (buttons & 8) { modifiers |= RawInputModifiers.XButton1MouseButton; }
             if (buttons & 16) { modifiers |= RawInputModifiers.XButton2MouseButton; }
-            if (buttons & 32) { modifiers |= RawInputModifiers.PenEraser; }
+            if (buttons & 32) { modifiers |= RawInputModifiers.PenEraser | RawInputModifiers.PenInverted; }
+        }
+        if ((args as PointerEvent).pointerType === "pen" && (args as PointerEvent).button === 5) {
+            modifiers |= RawInputModifiers.PenEraser | RawInputModifiers.PenInverted;
         }
 
         return modifiers;

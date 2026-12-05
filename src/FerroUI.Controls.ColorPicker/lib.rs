@@ -72,7 +72,7 @@ pub use color_picker_fluent_theme::ColorPickerFluentTheme;
 pub use color_spectrum::{ColorSpectrumComponents, ColorSpectrumShape};
 pub use color_view::{ColorView, ColorViewImpl, ColorViewTab};
 pub use hsv_component::HsvComponent;
-pub use register_types::{register_types, ASSEMBLY};
+pub use register_types::{register_classes, register_types, ASSEMBLY};
 pub use rgb_component::RgbComponent;
 
 /// The primitives of the colour picker (namespace `FerroUI.Controls.Primitives`).

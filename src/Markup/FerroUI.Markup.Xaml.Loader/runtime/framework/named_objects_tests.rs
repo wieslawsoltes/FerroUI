@@ -27,7 +27,7 @@ impl NativeNameScopeRoot {
         self.set_value(Self::content_property(), value)
     }
 }
-fn load(xml: &str) -> Result<Ref<NativeNameScopeRoot>, ferroui_markup_xaml::XamlLoadException> {
+fn load(xml: &str) -> Result<Ref<NativeNameScopeRoot>, ferroui_markup_xaml::XamlLoadError> {
     ferroui_markup_xaml::register_types();
     ferroui_base::TypeInfo::register_namespaces(&[(
         NativeNameScopeRoot::TYPE.module_path(),
