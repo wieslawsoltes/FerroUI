@@ -58,6 +58,44 @@ use tile_brush::{address_modes, is_tile_brush, positive_start};
 
 type FastMap<K, V> = HashMap<K, V, BuildHasherDefault<IdHasher>>;
 
+/// Single-slot MRU cache backed by `FastMap` so consecutive same-key lookups avoid hashing.
+struct MruMap<K: Copy + Eq + std::hash::Hash, V: Copy> {
+    last: Option<(K, V)>,
+    map: FastMap<K, V>,
+}
+
+impl<K: Copy + Eq + std::hash::Hash, V: Copy> Default for MruMap<K, V> {
+    fn default() -> Self {
+        Self { last: None, map: FastMap::default() }
+    }
+}
+
+impl<K: Copy + Eq + std::hash::Hash, V: Copy> MruMap<K, V> {
+    #[inline]
+    fn get(&mut self, key: &K) -> Option<V> {
+        if let Some((last_k, last_v)) = self.last {
+            if last_k == *key {
+                return Some(last_v);
+            }
+        }
+        let &v = self.map.get(key)?;
+        self.last = Some((*key, v));
+        Some(v)
+    }
+
+    #[inline]
+    fn insert(&mut self, key: K, value: V) {
+        self.last = Some((key, value));
+        self.map.insert(key, value);
+    }
+
+    #[inline]
+    fn clear(&mut self) {
+        self.last = None;
+        self.map.clear();
+    }
+}
+
 #[inline]
 fn rects_intersect(a: Rect, b: Rect) -> bool {
     a.x < b.x + b.width && b.x < a.x + a.width && a.y < b.y + b.height && b.y < a.y + a.height
@@ -364,9 +402,9 @@ pub struct ProGpuDrawingContext {
     /// draws strictly contained inside the active clip rect and analytic clip chain.
     unclipped_identity_state: Option<u32>,
     /// The text styles of the scene, by colour and mode.
-    text_styles: FastMap<([u32; 4], bool), u32>,
+    text_styles: MruMap<([u32; 4], bool), u32>,
     /// Solid brushes deduplicated per scene by (rgba bits, opacity bits).
-    solid_brushes: FastMap<([u32; 4], u32), u32>,
+    solid_brushes: MruMap<([u32; 4], u32), u32>,
     clips: Vec<ClipEntry>,
     /// Active pairwise-disjoint axis-aligned multi-rectangle clip region (device coordinates),
     /// pushed by `push_clip_region` for dirty-rect clipping without vector masks or multi-walk passes.
@@ -576,8 +614,8 @@ struct OpenFragment {
     state_masked_unclipped: Option<u32>,
     glyph_state_masked_unclipped: Option<u32>,
     unclipped_identity_state: Option<u32>,
-    text_styles: FastMap<([u32; 4], bool), u32>,
-    solid_brushes: FastMap<([u32; 4], u32), u32>,
+    text_styles: MruMap<([u32; 4], bool), u32>,
+    solid_brushes: MruMap<([u32; 4], u32), u32>,
     /// The mask of the state in the frame's scene.
     mask: u32,
 }
@@ -610,8 +648,8 @@ impl ProGpuDrawingContext {
             state_masked_unclipped: None,
             glyph_state_masked_unclipped: None,
             unclipped_identity_state: None,
-            text_styles: FastMap::default(),
-            solid_brushes: FastMap::default(),
+            text_styles: MruMap::default(),
+            solid_brushes: MruMap::default(),
             clips: Vec::new(),
             clip_region: None,
             analytic: Vec::new(),
@@ -1350,7 +1388,7 @@ impl ProGpuDrawingContext {
     fn text_style(&mut self, color: progpu_native_color, aliased: bool) -> Option<u32> {
         let key = ([color.r.to_bits(), color.g.to_bits(), color.b.to_bits(), color.a.to_bits()], aliased);
         if let Some(index) = self.text_styles.get(&key) {
-            return Some(*index);
+            return Some(index);
         }
         let style = progpu_native_scene_text_style {
             color,
@@ -1584,7 +1622,7 @@ impl ProGpuDrawingContext {
             let opacity = brush.opacity() as f32;
             let key = ([color.r.to_bits(), color.g.to_bits(), color.b.to_bits(), color.a.to_bits()], opacity.to_bits());
             if let Some(index) = self.solid_brushes.get(&key) {
-                return Some(*index);
+                return Some(index);
             }
             let result = self.scene_raw().add_solid_brush(color, opacity);
             let index = self.record(result)?;
@@ -1701,10 +1739,6 @@ impl ProGpuDrawingContext {
         native.coordinate_transform0 = [coordinate.m11 as f32, coordinate.m21 as f32, coordinate.m31 as f32, 0.0];
         native.coordinate_transform1 = [coordinate.m12 as f32, coordinate.m22 as f32, coordinate.m32 as f32, 0.0];
         Some((native, stops))
-    }
-
-    fn analytic(&mut self, primitive: progpu_native_analytic_primitive, brush: u32, bounds: Rect) {
-        self.analytic_with_family(primitive, brush, bounds, 2);
     }
 
     fn analytic_with_family(&mut self, mut primitive: progpu_native_analytic_primitive, brush: u32, mut bounds: Rect, family: u8) {
@@ -2284,8 +2318,7 @@ impl ProGpuDrawingContext {
                 (rect.rect.height + 2.0 * spread).max(0.0),
             );
             let color = native_color(shadow.color, 1.0);
-            let result = self.scene_raw().add_solid_brush(color, 1.0);
-            let Some(brush_index) = self.record(result) else { return };
+            let Some(brush_index) = self.solid_color_brush_index(color) else { return };
             let reach = 3.0 * sigma as f64;
             let bounds = transform_bounds(
                 Rect::new(box_rect.x - reach, box_rect.y - reach, box_rect.width + 2.0 * reach, box_rect.height + 2.0 * reach),
@@ -2323,12 +2356,12 @@ impl ProGpuDrawingContext {
                     }
                 }
             }
-            let primitive = if sigma > 0.0 {
-                Self::primitive(PROGPU_NATIVE_PRIMITIVE_SHADOW as u32, box_rect, radius, sigma as f64)
+            let (primitive, family) = if sigma > 0.0 {
+                (Self::primitive(PROGPU_NATIVE_PRIMITIVE_SHADOW as u32, box_rect, radius, sigma as f64), 3u8)
             } else {
-                Self::primitive(PROGPU_NATIVE_PRIMITIVE_ROUNDED_RECTANGLE as u32, box_rect, radius, 0.0)
+                (Self::primitive(PROGPU_NATIVE_PRIMITIVE_ROUNDED_RECTANGLE as u32, box_rect, radius, 0.0), 1u8)
             };
-            self.analytic(primitive, brush_index, bounds);
+            self.analytic_with_family(primitive, brush_index, bounds, family);
             if pushed_difference_layer {
                 let result = self.scene().pop_layer();
                 self.record(result);
@@ -2627,7 +2660,7 @@ impl ProGpuDrawingContext {
 
     fn solid_color_brush_index(&mut self, color: progpu_native_color) -> Option<u32> {
         let key = ([color.r.to_bits(), color.g.to_bits(), color.b.to_bits(), color.a.to_bits()], 1.0f32.to_bits());
-        if let Some(&index) = self.solid_brushes.get(&key) {
+        if let Some(index) = self.solid_brushes.get(&key) {
             return Some(index);
         }
         let result = self.scene_raw().add_solid_brush(color, 1.0);
@@ -3612,8 +3645,8 @@ struct SavedRecording {
     state_masked_unclipped: Option<u32>,
     glyph_state_masked_unclipped: Option<u32>,
     unclipped_identity_state: Option<u32>,
-    text_styles: FastMap<([u32; 4], bool), u32>,
-    solid_brushes: FastMap<([u32; 4], u32), u32>,
+    text_styles: MruMap<([u32; 4], bool), u32>,
+    solid_brushes: MruMap<([u32; 4], u32), u32>,
     clips: Vec<ClipEntry>,
     clip_region: Option<Vec<Rect>>,
     analytic: Vec<progpu_native_scene_layer_mask>,
@@ -3738,8 +3771,8 @@ impl ProGpuDrawingContext {
                 state_masked_unclipped: None,
                 glyph_state_masked_unclipped: None,
                 unclipped_identity_state: None,
-                text_styles: FastMap::default(),
-                solid_brushes: FastMap::default(),
+                text_styles: MruMap::default(),
+                solid_brushes: MruMap::default(),
                 clips: Vec::new(),
                 clip_region: None,
                 analytic: Vec::new(),
