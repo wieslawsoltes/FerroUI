@@ -53,6 +53,7 @@ runtime-markup = [
     "dep:ferroui-markup-xaml-loader",
     "ferroui-controls-color-picker/document-assets",
     "ferroui-controls-inking/document-assets",
+    "ferroui-controls-markdown/document-assets",
     "ferroui-controls-treedatagrid/document-assets",
 ]
 
@@ -90,8 +91,11 @@ treedatagrid-demo = { path = "../TreeDataGridDemo", default-features = false }
 custom-effects = { path = "../CustomEffects", default-features = false }
 # The ItemsRepeater (the page ItemsRepeater, not in the original).
 ferroui-controls-repeater = { workspace = true }
+ferroui-controls-motion = { workspace = true }
 # The inking controls and their WinUI styles (the page Inking, not in the original).
 ferroui-controls-inking = { workspace = true }
+# The Markdown control and its control themes (the page MarkdownTextBlock, not in the original).
+ferroui-controls-markdown = { workspace = true }
 # The Cartesian, pie, polar, Sankey and treemap charts and the geographic map of the LiveCharts2
 # port (the pages CartesianChart, PieChart, PolarChart, SankeyChart, TreemapChart and GeoMap, not
 # in the original).
@@ -153,6 +157,7 @@ ferroui-vello = { workspace = true, features = ["hybrid", "gpu", "media3d"] }
 ferroui-controls-color-picker = { workspace = true, features = ["document-assets"] }
 ferroui-controls-treedatagrid = { workspace = true, features = ["document-assets"] }
 ferroui-controls-inking = { workspace = true, features = ["document-assets"] }
+ferroui-controls-markdown = { workspace = true, features = ["document-assets"] }
 # The run-time loader of the tests: every document is loaded with it too, and each class populated by
 # its compiled markup is compared with the class the loader populates (`tests/compiled_markup.rs`);
 # the reproductions of the gaps load markup text.

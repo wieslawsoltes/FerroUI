@@ -239,6 +239,7 @@ const DECLARED_NEXT_TO_THE_TYPE: &[&str] = &[
     "AnnotatedScrollBarLabel",
     "AnnotatedScrollBarScrollingEventArgs",
     "AnnotatedScrollBarDetailLabelRequestedEventArgs",
+    "BreadcrumbBarItemClickedEventArgs",
     "InfoBarCloseReason",
     "InfoBarClosingEventArgs",
     "InfoBarClosedEventArgs",
