@@ -482,6 +482,7 @@ dependencies = [
  "ferroui-controls",
  "ferroui-controls-color-picker",
  "ferroui-controls-inking",
+ "ferroui-controls-keytips",
  "ferroui-controls-livecharts",
  "ferroui-controls-repeater",
  "ferroui-controls-treedatagrid",
@@ -1824,6 +1825,17 @@ dependencies = [
  "ferroui-controls-items-view",
  "ferroui-markup-xaml",
  "ferroui-markup-xaml-loader",
+]
+
+[[package]]
+name = "ferroui-controls-keytips"
+version = "0.7.0-preview.1"
+dependencies = [
+ "ferroui-base",
+ "ferroui-build-scan",
+ "ferroui-controls",
+ "ferroui-markup-xaml-loader",
+ "ferroui-system",
 ]
 
 [[package]]
@@ -8438,6 +8450,7 @@ dependencies = [
  "ferroui-controls-icons",
  "ferroui-controls-inking",
  "ferroui-controls-items-view",
+ "ferroui-controls-keytips",
  "ferroui-controls-password-box",
  "ferroui-controls-repeater",
  "ferroui-controls-split-menu",
