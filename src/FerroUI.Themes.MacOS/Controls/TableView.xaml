@@ -23,7 +23,7 @@
     does: ClipToBounds is set by the theme and honoured by the border (as in the Fluent theme).
   - The padding of the table is the margin of the items presenter and the padding of the scroll
     viewer is the padding of its presenter, as FerroUI's templates honour them.
-  - The WinUI additions of FerroUI's TableView (docs/porting/winui-controls.md, section 10.11):
+  - The WinUI additions of FerroUI's TableView (docs/porting/winui-controls.md, section 10.21):
     PART_EmptyStatePresenter overlays the scroll viewer and shows EmptyTemplate while the table is
     :empty; GridLinesVisibility and Density are the pseudo-classes :nohorizontalgridlines,
     :noverticalgridlines, :compact and :comfortable, whose styles set the borders, the minimum
