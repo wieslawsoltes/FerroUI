@@ -14,8 +14,8 @@
 //!   the same: no 3D pass.
 //!
 //! A scene that cannot be drawn on the device is not drawn, and counted by the caller: there is no
-//! CPU path here. A frame of a video has no texture of this device yet, so a layer with one is
-//! drawn with its colour, which is said once in the log.
+//! CPU path here. Shared GPU media frames ([`crate::ProGpuSharedFrameBitmap`]) on this device are
+//! sampled directly from their converted GPU textures without CPU readback.
 
 use crate::device::{thread_is_ending, ProGpuDevice};
 use crate::effects::{text, with_error_scope};
@@ -307,12 +307,18 @@ struct MeshBuffers {
     last_used: u64,
 }
 
+enum BrushTextureBacking {
+    Owned(OwnedTexture),
+    #[allow(dead_code)]
+    Shared(Rc<GpuTexture>),
+}
+
 struct BrushTexture {
     /// Keeps the address of a bitmap from naming another bitmap while the texture is kept; `None`
     /// for the empty texture.
     identity: Option<BrushTextureIdentity>,
     group: BindGroup,
-    texture: OwnedTexture,
+    texture: BrushTextureBacking,
     size: (u32, u32),
     last_used: u64,
 }
@@ -454,14 +460,15 @@ impl Executor {
     /// drawn with one; a failure with one is the error, and nothing is drawn.
     fn render(
         &mut self,
-        device: &ProGpuDevice,
+        gpu: &Gpu,
         viewport: &mut Viewport,
         scene: &Scene3DSnapshot,
         target: &RenderTarget,
     ) -> Result<(), String> {
+        let device = gpu.device();
         self.renders += 1;
         let samples = if target.antialiased && self.multisample { MULTISAMPLE_COUNT } else { 1 };
-        let (result, error) = with_error_scope(device, || self.render_with(device, viewport, scene, target, samples));
+        let (result, error) = with_error_scope(device, || self.render_with(gpu, viewport, scene, target, samples));
         let failure = match (result, error) {
             (Ok(()), None) => return Ok(()),
             (Err(error), _) | (Ok(()), Some(error)) => error,
@@ -471,7 +478,7 @@ impl Executor {
         }
         self.multisample = false;
         notes::note_once("scene3d-msaa", &format!("3D scenes are drawn without 4x MSAA on this device: {failure}"));
-        let (result, error) = with_error_scope(device, || self.render_with(device, viewport, scene, target, 1));
+        let (result, error) = with_error_scope(device, || self.render_with(gpu, viewport, scene, target, 1));
         match (result, error) {
             (Ok(()), None) => Ok(()),
             (Err(error), _) | (Ok(()), Some(error)) => Err(error),
@@ -480,12 +487,13 @@ impl Executor {
 
     fn render_with(
         &mut self,
-        device: &ProGpuDevice,
+        gpu: &Gpu,
         viewport: &mut Viewport,
         scene: &Scene3DSnapshot,
         target: &RenderTarget,
         sample_count: u32,
     ) -> Result<(), String> {
+        let device = gpu.device();
         let (raw, queue) = (device.device(), device.queue());
         let width = target.size.0.clamp(1, target.texture_size.0.max(1));
         let height = target.size.1.clamp(1, target.texture_size.1.max(1));
@@ -504,7 +512,7 @@ impl Executor {
                     continue;
                 }
                 for (face, layers) in [(Face::Front, &model.front), (Face::Back, &model.back)] {
-                    self.add_draws(raw, queue, viewport, model, layers, face, (index_count, bounds));
+                    self.add_draws(gpu, raw, queue, viewport, model, layers, face, (index_count, bounds));
                 }
             }
         }
@@ -664,6 +672,7 @@ impl Executor {
     #[allow(clippy::too_many_arguments)]
     fn add_draws(
         &mut self,
+        gpu: &Gpu,
         raw: WGPUDevice,
         queue: WGPUQueue,
         viewport: &mut Viewport,
@@ -678,7 +687,7 @@ impl Executor {
             let mut brush = MaterialBrush::of(layer.brush.as_ref(), texture_bounds);
             let mut texture = None;
             if let Some(source) = brush.texture().cloned() {
-                if self.brush_texture(raw, queue, &source) {
+                if self.brush_texture(gpu, raw, queue, &source) {
                     texture = Some(source.key());
                 } else {
                     brush = brush.to_unsampled();
@@ -708,8 +717,9 @@ impl Executor {
     }
 
     /// The texture of `source`, uploaded when its key is new: into the texture of an older
-    /// version of the same bitmap no draw of this render uses when it has the same size.
-    fn brush_texture(&mut self, raw: WGPUDevice, queue: WGPUQueue, source: &BrushTextureSource) -> bool {
+    /// version of the same bitmap no draw of this render uses when it has the same size, or bound
+    /// directly from a shared GPU media frame without CPU readback.
+    fn brush_texture(&mut self, gpu: &Gpu, raw: WGPUDevice, queue: WGPUQueue, source: &BrushTextureSource) -> bool {
         let key = source.key();
         let renders = self.renders;
         if let Some(texture) = self.textures.get_mut(&key) {
@@ -719,6 +729,36 @@ impl Executor {
         if let Some(last) = self.refused_textures.get_mut(&key) {
             *last = renders;
             return false;
+        }
+        if let Some(bitmap) = source.bitmap() {
+            if let Some(frame) = bitmap.as_any().downcast_ref::<crate::shared_frame::ProGpuSharedFrameBitmap>() {
+                if frame.device_id() == gpu.device().id() {
+                    if let Some(shared) = frame.texture(gpu) {
+                        let size = (shared.width(), shared.height());
+                        // SAFETY: all-zero is a valid record; view and sampler are live.
+                        let (mut view, mut sampler): (WGPUBindGroupEntry, WGPUBindGroupEntry) =
+                            unsafe { (std::mem::zeroed(), std::mem::zeroed()) };
+                        view.binding = 0;
+                        view.textureView = shared.view();
+                        sampler.binding = 1;
+                        sampler.sampler = self.sampler.0;
+                        let group = create_group(raw, self.texture_layout.0, &[view, sampler]);
+                        self.textures.insert(
+                            key,
+                            BrushTexture {
+                                identity: Some(source.identity()),
+                                group,
+                                texture: BrushTextureBacking::Shared(shared),
+                                size,
+                                last_used: renders,
+                            },
+                        );
+                        return true;
+                    }
+                }
+                self.refused_textures.insert(key, renders);
+                return false;
+            }
         }
         let texels = source.texels().filter(|texels| {
             let fits = texels.width <= MAX_TEXTURE_SIDE && texels.height <= MAX_TEXTURE_SIDE;
@@ -735,6 +775,7 @@ impl Executor {
                 .iter()
                 .find(|(other, texture)| {
                     matches!(other, BrushTextureKey::Image { identity: other, .. } if *other == identity)
+                        && matches!(texture.texture, BrushTextureBacking::Owned(_))
                         && texture.last_used != renders
                         && texture.size == size
                 })
@@ -746,7 +787,9 @@ impl Executor {
             Some(texture) => BrushTexture { identity: Some(source.identity()), last_used: renders, ..texture },
             None => self.create_brush_texture(raw, Some(source.identity()), size),
         };
-        write_texels(queue, texture.texture.texture.0, size, &texels.rgba);
+        if let BrushTextureBacking::Owned(owned) = &texture.texture {
+            write_texels(queue, owned.texture.0, size, &texels.rgba);
+        }
         self.textures.insert(key, texture);
         true
     }
@@ -754,7 +797,9 @@ impl Executor {
     fn create_empty_texture(&mut self, raw: WGPUDevice, queue: WGPUQueue) {
         if self.empty_texture.is_none() {
             let texture = self.create_brush_texture(raw, None, (1, 1));
-            write_texels(queue, texture.texture.texture.0, (1, 1), &[0; 4]);
+            if let BrushTextureBacking::Owned(owned) = &texture.texture {
+                write_texels(queue, owned.texture.0, (1, 1), &[0; 4]);
+            }
             self.empty_texture = Some(texture);
         }
     }
@@ -775,7 +820,7 @@ impl Executor {
         sampler.binding = 1;
         sampler.sampler = self.sampler.0;
         let group = create_group(raw, self.texture_layout.0, &[view, sampler]);
-        BrushTexture { identity, group, texture, size, last_used: self.renders }
+        BrushTexture { identity, group, texture: BrushTextureBacking::Owned(texture), size, last_used: self.renders }
     }
 
     /// The buffers of `mesh`, uploaded when its `(id, version)` is new; the number of its indices
@@ -1228,7 +1273,7 @@ impl Scene3DPasses {
             size,
             antialiased,
         };
-        if let Err(error) = executor.render(gpu.device(), &mut output.viewport, scene, &target) {
+        if let Err(error) = executor.render(gpu, &mut output.viewport, scene, &target) {
             notes::note_once("scene3d-render", &format!("a 3D scene was not drawn: {error}"));
             return None;
         }
