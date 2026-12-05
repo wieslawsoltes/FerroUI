@@ -1,0 +1,5 @@
+<StackPanel xmlns="https://github.com/ferroui"
+            xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+  <PdfView ZoomFactor="1.5" PageSpacing="8" />
+  <PdfPagesPresenter />
+</StackPanel>

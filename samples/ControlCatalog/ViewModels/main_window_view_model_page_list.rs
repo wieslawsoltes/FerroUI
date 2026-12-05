@@ -88,6 +88,8 @@ pub(super) fn page_sections() -> (Vec<Rc<HomeSection>>, Vec<UnavailablePage>) {
             s.add("/Pages/RichEditBoxPage.xaml", "RichEditBox", Icons::TEXT_INPUT, "Rich text editing with undo and input methods");
             // Not from upstream: RichTextBlock of WinUI (docs/porting/winui-rich-text.md).
             s.add("/Pages/RichTextBlockPage.xaml", "RichTextBlock", Icons::TEXT_INPUT, "Read-only rich text with linked overflow");
+            // Not from upstream: the PDF control of ferroui-controls-pdf (docs/pdf.md).
+            s.add("/Pages/PdfViewPage.xaml", "PdfView", Icons::DOCUMENT, "PDF pages drawn on the GPU");
             s.add("/Pages/TextBlockPage.xaml", "TextBlock", Icons::TEXT_INPUT, "Styled read-only text display");
         }),
         section("Collections & Data", Icons::LISTS, &mut unavailable, |s| {
