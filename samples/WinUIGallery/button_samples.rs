@@ -9,12 +9,12 @@ use ferroui_base::media::FontFamily;
 use ferroui_base::media::{Color, Colors, IBrush};
 use ferroui_base::{BoxedValue, Ref};
 use ferroui_controls::automation::AutomationProperties;
-use ferroui_controls::documents::CharacterFormat;
+use ferroui_controls::documents::{CharacterFormat, MarkerType, ParagraphFormat};
 use ferroui_controls::primitives::{SelectingItemsControl, ToggleButton};
 use ferroui_controls::shapes::Rectangle;
 use ferroui_controls::{
-    Border, Button, ComboBox, Control, Image, NumberBox, RadioButtons, RepeatButton, RichEditBox,
-    Slider, SplitButton, Symbol, SymbolIcon, TextBlock, ToggleSplitButton,
+    Border, Button, ComboBox, ContentDialog, ContentDialogButton, Control, Image, NumberBox, RadioButtons, RepeatButton, RichEditBox,
+    Slider, SliderSnapsTo, SplitButton, Symbol, SymbolIcon, TextBlock, ToggleSplitButton,
 };
 use std::cell::Cell;
 use std::rc::Rc;
@@ -256,19 +256,28 @@ fn wire_split_button(root: &Ref<Control>) {
     }
 }
 
-/// `BulletButton_Click` of `ToggleSplitButtonPage.xaml.cs`: the symbol of the clicked button
-/// becomes the symbol and the automation name of the toggle split button, which is checked and
-/// closes its flyout, and the editor takes the focus. The source also sets the list type of the
-/// paragraph (`ParagraphFormat.ListType`) here and in `MyListButton_IsCheckedChanged`; FerroUI's
-/// RichEditBox has no list type, so the page is partial.
+/// `BulletButton_Click` and `MyListButton_IsCheckedChanged` of `ToggleSplitButtonPage.xaml.cs`:
+/// the symbol of the clicked button becomes the symbol and the automation name of the toggle
+/// split button and picks the list type (bullets or uppercase Roman numerals), which the
+/// selection's paragraphs take; the button is checked, closes its flyout and the editor takes the
+/// focus. Checking the button applies the list type, unchecking it removes the list.
 fn wire_toggle_split_button(root: &Ref<Control>) {
     let list_button = root.get_control::<ToggleSplitButton>("myListButton");
     let symbol_icon = root.get_control::<SymbolIcon>("mySymbolIcon");
     let editor = root.get_control::<RichEditBox>("myRichEditBox");
+    let list_type = Rc::new(Cell::new(MarkerType::Bullet));
+    let set_list_type = |editor: &RichEditBox, value: MarkerType| {
+        // The source assigns Selection.ParagraphFormat.ListType; a read-only editor ignores it.
+        let _ = editor.document().selection().set_paragraph_format(&ParagraphFormat {
+            list_type: Some(value),
+            ..Default::default()
+        });
+    };
     for name in ["BulletedListButton", "RomanNumeralsListButton"] {
         let weak_list_button = list_button.downgrade();
         let weak_symbol_icon = symbol_icon.downgrade();
         let weak_editor = editor.downgrade();
+        let list_type = list_type.clone();
         root.get_control::<Button>(name).click(move |sender, _| {
             let (Some(list_button), Some(symbol_icon), Some(editor)) = (
                 weak_list_button.upgrade(),
@@ -286,20 +295,33 @@ fn wire_toggle_split_button(root: &Ref<Control>) {
                 .map(|icon| icon.symbol());
             match symbol {
                 Some(Symbol::List) => {
+                    list_type.set(MarkerType::Bullet);
                     symbol_icon.set_symbol(Symbol::List);
                     AutomationProperties::set_name(&list_button, Some("Bullets"));
                 }
                 Some(Symbol::Bullets) => {
+                    list_type.set(MarkerType::UppercaseRoman);
                     symbol_icon.set_symbol(Symbol::Bullets);
                     AutomationProperties::set_name(&list_button, Some("Roman Numerals"));
                 }
                 _ => {}
             }
+            set_list_type(&editor, list_type.get());
             list_button.set_is_checked(true);
             list_button.close_flyout();
             editor.focus();
         });
     }
+    let weak_list_button = list_button.downgrade();
+    let weak_editor = editor.downgrade();
+    list_button.is_checked_changed(move |_, _| {
+        let (Some(list_button), Some(editor)) = (weak_list_button.upgrade(), weak_editor.upgrade()) else {
+            return;
+        };
+        // Add the list of the current type, or remove the list.
+        let value = if list_button.is_checked() { list_type.get() } else { MarkerType::None };
+        set_list_type(&editor, value);
+    });
 }
 
 /// `SnapsToRadioButtons_SelectionChanged` of `SliderPage.xaml.cs`, and the range example's value.
@@ -331,7 +353,11 @@ fn wire_slider(root: &Ref<Control>) {
             .as_ref()
             .and_then(|item| item.downcast_ref::<String>())
             .map(String::as_str);
-        slider.set_is_snap_to_tick_enabled(step_values != Some("StepValues"));
+        slider.set_snaps_to(if step_values == Some("StepValues") {
+            SliderSnapsTo::StepValues
+        } else {
+            SliderSnapsTo::Ticks
+        });
     });
 }
 
@@ -400,4 +426,47 @@ fn wire_combo_box(root: &Ref<Control>) {
         sizes.items().add(Some(Rc::new(size) as BoxedValue));
     }
     sizes.set_selected_index(2);
+    wire_font_size_submit(&sizes, &root.get_control::<TextBlock>("Control3Output"));
+}
+
+/// Whether `Combo3_TextSubmitted` accepts a typed font size: one of the source's sizes, or a custom
+/// value between 8 and 100.
+pub(crate) fn accepts_font_size(text: &str) -> Option<f64> {
+    let value = text.trim().parse::<f64>().ok()?;
+    (FONT_SIZES.contains(&value) || (value > 8.0 && value < 100.0)).then_some(value)
+}
+
+/// `Combo3_TextSubmitted`: a valid size applies, and anything else reverts the text and says why
+/// in a dialog.
+fn wire_font_size_submit(sizes: &Ref<ComboBox>, output: &Ref<TextBlock>) {
+    let last_valid = Rc::new(Cell::new(FONT_SIZES[2]));
+    let weak_sizes = sizes.downgrade();
+    let weak_output = output.downgrade();
+    sizes
+        .text_submitted(move |args| {
+            let (Some(sizes), Some(output)) = (weak_sizes.upgrade(), weak_output.upgrade()) else {
+                return;
+            };
+            args.set_handled(true);
+            if let Some(value) = accepts_font_size(args.text()) {
+                last_valid.set(value);
+                match FONT_SIZES.iter().position(|size| *size == value) {
+                    Some(index) => sizes.set_selected_index(index as i32),
+                    // WinUI keeps a custom value as the selected item; here it is the output's
+                    // current value, which leaves the page's binding in place.
+                    None => output.set_current_value(TextBlock::font_size_property(), value),
+                }
+                return;
+            }
+            sizes.set_text(Some(last_valid.get().to_string()));
+            let dialog = ContentDialog::new();
+            dialog.set_content(Some(
+                Rc::new("The font size must be a number between 8 and 100.".to_string()) as BoxedValue,
+            ));
+            dialog.set_close_button_text(Some("Close"));
+            dialog.set_default_button(ContentDialogButton::Close);
+            // A box outside a window, or a window with an open dialog, shows none.
+            drop(dialog.show_async(&sizes));
+        })
+        .detach();
 }

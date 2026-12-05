@@ -46,7 +46,15 @@ mod drag_and_drop_page;
 mod expander_page;
 mod flyouts_page;
 mod focus_page;
+// Not from upstream: input device showcase & live diagnostic pages (Interaction section).
+pub(crate) mod gamepad_page;
+pub(crate) mod input_diagnostics;
+pub(crate) mod keyboard_input_page;
+pub(crate) mod mouse_input_page;
+pub(crate) mod pen_input_page;
+pub(crate) mod touch_input_page;
 mod ferro_board_page;
+mod ferro_edit_page;
 mod headered_content_page;
 mod home_page;
 mod image_page;
@@ -57,13 +65,17 @@ mod info_badge_page;
 mod swipe_control_page;
 mod info_bar_page;
 mod grid_view_page;
+mod semantic_zoom_page;
 mod list_view_page;
 mod pivot_page;
+mod tab_view_page;
 mod navigation_view_page;
 mod auto_suggest_box_page;
 mod rich_edit_box_page;
 mod rich_text_block_page;
 mod number_box_page;
+mod annotated_scroll_bar_page;
+mod scroll_view_page;
 mod radio_buttons_page;
 mod person_picture_page;
 mod pager_control_page;
@@ -81,6 +93,10 @@ mod numeric_up_down_page;
 mod open_gl_page;
 mod platform_info_page;
 mod progress_ring_page;
+// Not from upstream: the pages of FerroUI's 3D API (the section "3D", docs/porting/media3d.md).
+mod interaction_3d_page;
+mod transforms_3d_page;
+mod viewport_3d_page;
 mod platform_settings_page;
 mod pointer_canvas;
 mod progress_bar_page;
@@ -97,6 +113,8 @@ mod settings_page;
 mod slider_page;
 mod split_view_page;
 mod tab_control_page;
+mod content_dialog_page;
+mod selector_bar_page;
 mod tab_strip_page;
 mod text_block_page;
 mod text_box_page;
@@ -210,6 +228,7 @@ pub use flex_page::FlexPage;
 pub use flyouts_page::FlyoutsPage;
 pub use focus_page::FocusPage;
 pub use ferro_board_page::FerroBoardPage;
+pub use ferro_edit_page::FerroEditPage;
 pub use gestures::{GesturePinchRotationPage, GesturePinchZoomPage, GesturePullPage, GestureSwipePage};
 pub use headered_content_page::HeaderedContentPage;
 pub use home_page::HomePage;
@@ -221,9 +240,14 @@ pub use info_badge_page::InfoBadgePage;
 pub use swipe_control_page::SwipeControlPage;
 pub use info_bar_page::InfoBarPage;
 pub use grid_view_page::GridViewPage;
+pub use semantic_zoom_page::SemanticZoomPage;
 pub use list_view_page::ListViewPage;
 pub use pivot_page::PivotPage;
+pub use tab_view_page::TabViewPage;
 pub use progress_ring_page::ProgressRingPage;
+pub use interaction_3d_page::{Cube3D, Interaction3DPage, CUBE_COLOURS, CUBE_NAMES, SELECTED_COLOUR};
+pub use transforms_3d_page::{Transforms3DPage, Transforms3DScene, SPIN_AXES};
+pub use viewport_3d_page::{Viewport3DPage, Viewport3DScene, MATERIAL_COLOURS};
 pub use navigation_view_page::NavigationViewPage;
 pub use auto_suggest_box_page::AutoSuggestBoxPage;
 pub use rich_edit_box_page::RichEditBoxPage;
@@ -266,12 +290,16 @@ pub use winui_composition_page::{
 };
 pub use winui_composition_pages::{smoke_run_section, smoke_section_count, smoke_section_header, smoke_show_section};
 pub use winui_materials_page::smoke_set_materials_backdrop;
+pub use annotated_scroll_bar_page::AnnotatedScrollBarPage;
+pub use scroll_view_page::ScrollViewPage;
 pub use scroll_viewer_page::{ScrollViewerPage, ScrollViewerPageViewModel};
 pub use section_page::SectionPage;
 pub use settings_page::SettingsPage;
 pub use slider_page::SliderPage;
 pub use split_view_page::SplitViewPage;
 pub use tab_control_page::TabControlPage;
+pub use content_dialog_page::ContentDialogPage;
+pub use selector_bar_page::SelectorBarPage;
 pub use tab_strip_page::TabStripPage;
 pub use tabbed_demo_page::TabbedDemoPage;
 pub use table_view_page::TableViewPage;
@@ -337,12 +365,18 @@ const ROOT_TYPES: &[&TypeInfo] = &[
     InfoBarPage::TYPE,
     ListViewPage::TYPE,
     GridViewPage::TYPE,
+    SemanticZoomPage::TYPE,
     PivotPage::TYPE,
+    TabViewPage::TYPE,
     ProgressRingPage::TYPE,
+    Interaction3DPage::TYPE,
+    Transforms3DPage::TYPE,
+    Viewport3DPage::TYPE,
     NavigationViewPage::TYPE,
     AutoSuggestBoxPage::TYPE,
     RichEditBoxPage::TYPE,
     FerroBoardPage::TYPE,
+    FerroEditPage::TYPE,
     RichTextBlockPage::TYPE,
     NumberBoxPage::TYPE,
     RadioButtonsPage::TYPE,
@@ -350,6 +384,8 @@ const ROOT_TYPES: &[&TypeInfo] = &[
     PagerControlPage::TYPE,
     RatingControlPage::TYPE,
     ItemsRepeaterPage::TYPE,
+    ScrollViewPage::TYPE,
+    AnnotatedScrollBarPage::TYPE,
     ScrollViewerPage::TYPE,
     PointersPage::TYPE,
     CompositionPage::TYPE,
@@ -427,6 +463,8 @@ const ROOT_TYPES: &[&TypeInfo] = &[
     SliderPage::TYPE,
     SplitViewPage::TYPE,
     TabControlPage::TYPE,
+    ContentDialogPage::TYPE,
+    SelectorBarPage::TYPE,
     TabStripPage::TYPE,
     TextBlockPage::TYPE,
     TextBoxPage::TYPE,
@@ -450,12 +488,18 @@ const ROOT_CLASSES: &[&XamlClass] = &[
     &InfoBarPage::XAML_CLASS,
     &ListViewPage::XAML_CLASS,
     &GridViewPage::XAML_CLASS,
+    &SemanticZoomPage::XAML_CLASS,
     &PivotPage::XAML_CLASS,
+    &TabViewPage::XAML_CLASS,
     &ProgressRingPage::XAML_CLASS,
+    &Interaction3DPage::XAML_CLASS,
+    &Transforms3DPage::XAML_CLASS,
+    &Viewport3DPage::XAML_CLASS,
     &NavigationViewPage::XAML_CLASS,
     &AutoSuggestBoxPage::XAML_CLASS,
     &RichEditBoxPage::XAML_CLASS,
     &FerroBoardPage::XAML_CLASS,
+    &FerroEditPage::XAML_CLASS,
     &RichTextBlockPage::XAML_CLASS,
     &NumberBoxPage::XAML_CLASS,
     &RadioButtonsPage::XAML_CLASS,
@@ -463,6 +507,8 @@ const ROOT_CLASSES: &[&XamlClass] = &[
     &PagerControlPage::XAML_CLASS,
     &RatingControlPage::XAML_CLASS,
     &ItemsRepeaterPage::XAML_CLASS,
+    &ScrollViewPage::XAML_CLASS,
+    &AnnotatedScrollBarPage::XAML_CLASS,
     &ScrollViewerPage::XAML_CLASS,
     &PointersPage::XAML_CLASS,
     &CompositionPage::XAML_CLASS,
@@ -535,6 +581,8 @@ const ROOT_CLASSES: &[&XamlClass] = &[
     &SliderPage::XAML_CLASS,
     &SplitViewPage::XAML_CLASS,
     &TabControlPage::XAML_CLASS,
+    &ContentDialogPage::XAML_CLASS,
+    &SelectorBarPage::XAML_CLASS,
     &TabStripPage::XAML_CLASS,
     &TextBlockPage::XAML_CLASS,
     &TextBoxPage::XAML_CLASS,
