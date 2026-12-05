@@ -3003,6 +3003,25 @@ mod native {
     /// A message taken from the queue of the thread.
     pub struct Msg(wm::MSG);
 
+    impl Msg {
+        /// The number of the message.
+        pub fn message(&self) -> u32 {
+            self.0.message
+        }
+
+        /// The `wParam` of the message.
+        pub fn w_param(&self) -> usize {
+            self.0.wParam
+        }
+    }
+
+    /// `PostQuitMessage`: puts `WM_QUIT` with `exit_code` back on the queue of the thread, for
+    /// the loop that owns it.
+    pub fn post_quit_message(exit_code: i32) {
+        // SAFETY: a plain value.
+        unsafe { wm::PostQuitMessage(exit_code) };
+    }
+
     /// Waits for a message of the calling thread. Greater than zero for a
     /// message, zero for `WM_QUIT`, negative for an error.
     pub fn get_message() -> (i32, Msg) {

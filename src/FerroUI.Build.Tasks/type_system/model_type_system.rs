@@ -8,7 +8,7 @@ use std::cell::{OnceCell, RefCell};
 use std::collections::{HashMap, HashSet};
 use std::rc::{Rc, Weak};
 
-use ferroui_base::metadata::attributes;
+use ferroui_base::metadata::{attributes, MarkupAssembly};
 use ferroui_markup_xaml_loader::core_table::{
     self, attribute_type_name, CoreBody, CoreKind, CoreMember, CoreRef, CoreType, FERRO_DICTIONARY_DEFINITION, FERRO_LIST_CONVERTER_DEFINITION,
     FERRO_LIST_DEFINITION, KNOWN_ATTRIBUTES, LIST_DEFINITION, PROPERTY_NAMESPACE,
@@ -283,17 +283,23 @@ impl ModelTypeSystem {
     pub(crate) fn assembly_attributes(&self, assembly: &ModelAssembly) -> Vec<Rc<dyn IXamlCustomAttribute>> {
         let Some(model) = assembly.model else { return Vec::new() };
         let xmlns_definition = self.attribute_type("XmlnsDefinition");
-        self.set.models()[model]
-            .xmlns_definitions
-            .iter()
-            .map(|definition| {
-                ModelCustomAttribute::new(
-                    xmlns_definition.clone(),
-                    vec![XamlValue::String(definition.xml_namespace.clone()), XamlValue::String(definition.namespace.clone())],
-                    Vec::new(),
-                )
-            })
-            .collect()
+        let model = &self.set.models()[model];
+        let definitions = model.xmlns_definitions.iter().map(|definition| {
+            ModelCustomAttribute::new(
+                xmlns_definition.clone(),
+                vec![XamlValue::String(definition.xml_namespace.clone()), XamlValue::String(definition.namespace.clone())],
+                Vec::new(),
+            )
+        });
+        // The property aliases the crate declares, which the markup compiler reads.
+        let aliases = model.metadata.iter().filter(|(key, _)| key == MarkupAssembly::PROPERTY_ALIAS).map(|(key, value)| {
+            ModelCustomAttribute::new(
+                self.attribute_type("AssemblyMetadata"),
+                vec![XamlValue::String(key.clone()), XamlValue::String(value.clone())],
+                Vec::new(),
+            )
+        });
+        definitions.chain(aliases).collect()
     }
 
     /// The names XML namespaces keep for the renamed types of an assembly.
@@ -1075,11 +1081,24 @@ impl ModelTypeSystem {
                     .and_then(|action| action.make_generic_type(&arguments).ok())
                     .unwrap_or_else(|| self.get("System.Delegate")),
             };
+            let mut add_source = source_of(event);
+            // Paired accessors have no generated typed function. Invoke the exact
+            // nullable accessor descriptor, for both local and downstream callers.
+            if event.event_remove.is_some() {
+                if let MemberSource::Declared { call, .. } = &mut add_source { *call = Some(crate::model::CallForm::Invoker); }
+            }
             let add = self
-                .method(type_, format!("add_{}", event.name), false, self.void(), vec![handler_type], Vec::new(), source_of(event))
+                .method(type_, format!("add_{}", event.name), event.is_static, self.void(), vec![handler_type.clone()], Vec::new(), add_source)
                 .with_rust(MemberRust { parameters: vec![None], ..MemberRust::default() });
+            let remove = event.event_remove.as_ref().map(|accessor| {
+                let mut source = accessor_source(accessor);
+                if let MemberSource::Declared { call, .. } = &mut source { *call = Some(crate::model::CallForm::Invoker); }
+                self.method(type_, format!("remove_{}", event.name), event.is_static, self.void(), vec![handler_type.clone()], Vec::new(), source)
+                    .with_rust(MemberRust { parameters: vec![None], ..MemberRust::default() })
+            });
             members.methods.push(add.clone());
-            members.events.push(Rc::new(ModelEvent { name: event.name.clone(), declaring_type: weak.clone(), add: Some(add) }));
+            members.methods.extend(remove.iter().cloned());
+            members.events.push(Rc::new(ModelEvent { name: event.name.clone(), declaring_type: weak.clone(), add: Some(add), remove }));
         }
         if declared.kind == TypeKind::Enum {
             let wide = declared.enum_members.iter().any(|member| member.value.is_some_and(|value| i32::try_from(value).is_err()));

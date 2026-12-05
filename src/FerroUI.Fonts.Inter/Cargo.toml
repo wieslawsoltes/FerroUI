@@ -11,8 +11,21 @@ readme.workspace = true
 keywords.workspace = true
 categories.workspace = true
 
+build = "build.rs"
+
 [lib]
 path = "lib.rs"
+
+[features]
+default = ["all-weights"]
+# Thin and Light next to the four standard weights (Regular, Medium, SemiBold, Bold), which are
+# always there: about 0.62 MB (0.31 MB with gzip) an application that does not name the two
+# weights saves with `default-features = false` (#1549, item 1).
+all-weights = []
+# In a build for the browser (`wasm32-unknown-emscripten`), the font files are files of the site
+# instead of data of the module: the loader of the module fetches them and registers them before
+# the application starts (`build.rs`; docs/apps.md). Elsewhere it changes nothing.
+separate-assets = []
 
 [dependencies]
 ferroui-base.workspace = true
