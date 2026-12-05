@@ -100,8 +100,8 @@ pub(crate) fn root(c: &Rc<Compositor>, theme: &Rc<CompositionPropertySet>) -> Rc
     v3.start_animation("Visible", &*a12);
     let k13 = v3.try_get_animation_controller("Visible").expect("the animation was started");
     k13.pause();
-    let x14 = c.create_expression_animation_with("_.Progress");
-    x14.set_reference_parameter("_", p2.clone());
+    let x14 = c.create_expression_animation_with("root.Progress");
+    x14.set_reference_parameter("root", p2.clone());
     k13.start_animation("Progress", &*x14);
     v1.children().insert_at_top(v3.clone());
     let v15 = c.create_container_visual();

@@ -129,8 +129,8 @@ pub(crate) fn root(c: &Rc<Compositor>, theme: &Rc<CompositionPropertySet>) -> Rc
     v8.start_animation("RotationAngle", &*a14);
     let k15 = v8.try_get_animation_controller("RotationAngle").expect("the animation was started");
     k15.pause();
-    let x16 = c.create_expression_animation_with("_.Progress");
-    x16.set_reference_parameter("_", p2.clone());
+    let x16 = c.create_expression_animation_with("root.Progress");
+    x16.set_reference_parameter("root", p2.clone());
     k15.start_animation("Progress", &*x16);
     let v17 = cubic_bezier(0.850000024, 0.0, 0.75, 1.0);
     let v18 = cubic_bezier(0.349999994, 0.0, 0.0, 1.0);

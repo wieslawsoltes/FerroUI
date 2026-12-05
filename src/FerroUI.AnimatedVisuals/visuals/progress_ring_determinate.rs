@@ -79,8 +79,8 @@ pub(crate) fn root(c: &Rc<Compositor>, theme: &Rc<CompositionPropertySet>) -> Rc
     v13.start_animation("TrimEnd", &*a17);
     let k18 = v13.try_get_animation_controller("TrimEnd").expect("the animation was started");
     k18.pause();
-    let x19 = c.create_expression_animation_with("_.Progress");
-    x19.set_reference_parameter("_", p2.clone());
+    let x19 = c.create_expression_animation_with("root.Progress");
+    x19.set_reference_parameter("root", p2.clone());
     k18.start_animation("Progress", &*x19);
     let v20 = c.create_sprite_shape_with_geometry(Some((*v13).clone()));
     v20.set_transform_matrix(Matrix::new(1.76999998, 0.0, 0.0, 1.76999998, 16.0, 16.0));

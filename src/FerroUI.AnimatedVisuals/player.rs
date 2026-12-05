@@ -732,8 +732,8 @@ impl AnimatedVisualPlayer {
         progress.insert_scalar(PROGRESS_PROPERTY, self.progress() as f32);
         // The root's Progress follows the player's (WinUI ties them with an expression).
         let root = visual.root_visual();
-        let tie = compositor.create_expression_animation_with("_.Progress");
-        tie.set_reference_parameter("_", progress.clone());
+        let tie = compositor.create_expression_animation_with("root.Progress");
+        tie.set_reference_parameter("root", progress.clone());
         properties(&*root).start_animation(PROGRESS_PROPERTY, &*tie);
         ElementComposition::set_element_child_visual(self, Some(root));
         *self.hosted.borrow_mut() = Some(Hosted { visual, progress });
