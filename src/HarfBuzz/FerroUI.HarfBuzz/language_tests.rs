@@ -115,6 +115,8 @@ fn the_language_comes_from_the_culture_without_its_extensions() {
     assert!(of("en") == hb::Language::from_tag("en"));
     assert!(of("zh-Hant") == hb::Language::from_tag("zh-Hant"));
     assert!(of("en-u-ca-gregory") == hb::Language::from_tag("en"));
+    assert!(of("sr-Latn-RS") == hb::Language::from_tag("sr-Latn-RS"));
+    assert!(of("ca-ES-valencia") == hb::Language::from_tag("ca-ES-valencia"), "with its variant");
     assert!(language_of(&Locale::UNKNOWN) == hb::Language::from_tag("iv"), "the invariant culture");
 }
 
