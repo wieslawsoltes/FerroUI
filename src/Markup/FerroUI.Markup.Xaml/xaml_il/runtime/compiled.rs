@@ -18,9 +18,9 @@ use std::rc::Rc;
 use ferroui_base::controls::{INameScope, NameScope, NameScopeRef, NameScopeValueError};
 use ferroui_base::data::core::{ValueType, ValueTypes};
 use ferroui_base::metadata::{
-    from_markup_value, into_markup_value, service, IServiceProvider, MarkupInvokeError, MarkupValue,
+    from_markup_value, into_markup_value, service, IServiceProvider, MarkupAssembly, MarkupInvokeError, MarkupValue,
 };
-use ferroui_base::utilities::UriRef;
+use ferroui_base::utilities::{UriExtensions, UriRef};
 use ferroui_base::data::core::{
     BoxedPropertyGetter, BoxedPropertySetter, ClrPropertyInfo, FalliblePropertyGetter, IPropertyInfo, PropertySetter,
 };
@@ -151,28 +151,61 @@ pub fn at(type_name: &'static str, message: impl Display, line: i32, position: i
     )
 }
 
+fn fold_case(character: char) -> char {
+    let mut upper = character.to_uppercase();
+    match (upper.next(), upper.next()) {
+        (Some(single), None) => single,
+        // A mapping to several characters (`ß` -> `SS`) is not a simple mapping.
+        _ => character,
+    }
+}
+
+fn equals_ignore_case(mut actual: impl Iterator<Item = char>, mut expected: impl Iterator<Item = char>) -> bool {
+    loop {
+        match (actual.next(), expected.next()) {
+            (None, None) => return true,
+            (Some(a), Some(b)) if a == b || fold_case(a) == fold_case(b) => {}
+            _ => return false,
+        }
+    }
+}
+
 /// Whether `uri` is the URI `root` followed by `name`, compared as upstream's
 /// generated loader compares a requested URI with the URI of a document:
 /// `string.Equals(uri, documentUri, StringComparison.OrdinalIgnoreCase)`, an
 /// ordinal comparison of the characters after their simple (one character to
 /// one character) upper-case mapping, for every script, not only ASCII.
+/// The comparison of the documents whose URIs a request may spell escaped is
+/// [`uri_equals_escaped`], which the generated loader names for them.
 pub fn uri_equals(uri: &str, root: &str, name: &str) -> bool {
-    fn fold(character: char) -> char {
-        let mut upper = character.to_uppercase();
-        match (upper.next(), upper.next()) {
-            (Some(single), None) => single,
-            // A mapping to several characters (`ß` -> `SS`) is not a simple mapping.
-            _ => character,
-        }
+    equals_ignore_case(uri.chars(), root.chars().chain(name.chars()))
+}
+
+/// Whether the URI of a document, `root` followed by `name`, may be requested escaped: it has a
+/// character that a URI escapes, or an escape. The generated loader compares a request with such a
+/// document by [`uri_equals_escaped`], and with any other by [`uri_equals`].
+pub fn uri_needs_unescaping(uri: &str) -> bool {
+    uri.chars().any(|c| !c.is_ascii() || c.is_ascii_control() || " %\"<>`{}#?^|\\".contains(c))
+}
+
+/// [`uri_equals`] for a document whose URI may be requested escaped (`uri_needs_unescaping`):
+/// asset paths use the same unescaping as the asset loader before the ordinal, case-insensitive
+/// comparison.
+pub fn uri_equals_escaped(uri: &str, root: &str, name: &str) -> bool {
+    use url::Position::{AfterPath, BeforePath};
+
+    if !(uri.contains('%') || root.contains('%') || name.contains('%')) {
+        return uri_equals(uri, root, name);
     }
-    let mut expected = root.chars().chain(name.chars());
-    let mut actual = uri.chars();
-    loop {
-        match (actual.next(), expected.next()) {
-            (None, None) => return true,
-            (Some(a), Some(b)) if a == b || fold(a) == fold(b) => {}
-            _ => return false,
+    match (url::Url::parse(uri), url::Url::parse(&format!("{root}{name}"))) {
+        (Ok(actual), Ok(expected)) if UriExtensions::is_asset(&actual) && UriExtensions::is_asset(&expected) => {
+            let actual_path = UriExtensions::get_unescape_absolute_path(&actual);
+            let expected_path = UriExtensions::get_unescape_absolute_path(&expected);
+            equals_ignore_case(actual[..BeforePath].chars(), expected[..BeforePath].chars())
+                && equals_ignore_case(actual_path.chars(), expected_path.chars())
+                && equals_ignore_case(actual[AfterPath..].chars(), expected[AfterPath..].chars())
         }
+        _ => uri_equals(uri, root, name),
     }
 }
 
@@ -981,9 +1014,8 @@ fn path_property_of(
 /// argument that `markup` declares, at `index`
 /// (`builder.Property(indexer info, accessorFactory)`): the description of the indexer over
 /// its declared accessors, named as the indexer of a type is, and the accessor factory
-/// the run-time loader takes: the one that follows the collection changes of the owner
-/// when the indexed type is a notifying collection (`notifying`), else the one that
-/// follows its property change notifications.
+/// the run-time loader takes, which detects collection notifications on the actual
+/// owner even when its declared type is a read-only interface.
 ///
 /// # Panics
 /// Panics if `markup` declares no such indexer: the emitter writes the call only for a
@@ -992,7 +1024,7 @@ pub fn path_indexer(
     builder: &CompiledBindingPathBuilder,
     markup: &'static MarkupType,
     index: i32,
-    notifying: bool,
+    _notifying: bool,
 ) -> CompiledBindingPathBuilder {
     let declared = markup
         .indexers
@@ -1000,10 +1032,9 @@ pub fn path_indexer(
         .find(|indexer| matches!(indexer.parameters, [parameter] if parameter().is::<i32>()))
         .unwrap_or_else(|| panic!("{} declares no indexer with one 32-bit integer argument", markup.full_name()));
     let info = declared_indexer_info(markup, declared, Rc::new(move || into_markup_value(index)));
-    let factory: PropertyAccessorFactory = match notifying {
-        true => Rc::new(move |target, property| PropertyInfoAccessorFactory::create_indexer_property_accessor(target, property, index)),
-        false => Rc::new(PropertyInfoAccessorFactory::create_inpc_property_accessor),
-    };
+    let factory: PropertyAccessorFactory = Rc::new(move |target, property| {
+        PropertyInfoAccessorFactory::create_indexer_property_accessor(target, property, index)
+    });
     builder.property(info, factory)
 }
 
@@ -1267,16 +1298,56 @@ impl IFerroXamlIlXmlNamespaceInfoProvider for CompiledXmlNamespaceInfo {
     fn xml_namespaces(&self) -> XmlNamespaces {
         let mut namespaces = HashMap::with_capacity(self.table.len());
         for (prefix, infos) in self.table {
-            let infos = infos
-                .iter()
-                .map(|&(clr_namespace, clr_assembly_name, types)| {
-                    FerroXamlIlXmlNamespaceInfo::with_types(clr_namespace, clr_assembly_name, types)
-                })
-                .collect();
-            namespaces.insert(prefix.to_string(), infos);
+            namespaces.insert(prefix.to_string(), expand_xml_namespace_entries(infos));
         }
         Rc::new(namespaces)
     }
+}
+
+/// The dotted namespaces a registered assembly maps an XML namespace to, in its order. `None`
+/// when the assembly is not registered, and then no name can be resolved through it either.
+fn registered_namespaces(assembly: &str, xml_namespace: &str) -> Option<Vec<&'static str>> {
+    let assembly = MarkupAssembly::find(assembly)?;
+    let definitions = assembly.xmlns_definitions.iter();
+    Some(definitions.filter(|d| d.xml_namespace == xml_namespace).map(|d| d.namespace).collect())
+}
+
+/// The entries of a prefix of a table, as the run-time loader has them for the same document.
+///
+/// An entry whose first field is an XML namespace (it has a `:`, which a dotted namespace
+/// cannot) stands for every namespace its assembly maps that XML namespace to. The entries
+/// right after it, of the same assembly, are those with types the compiler resolved. The list
+/// is built only when something asks for the namespaces of a document, which a type name
+/// resolved at run time does, so building a document pays nothing for it.
+#[doc(hidden)]
+pub fn expand_xml_namespace_entries(
+    entries: &[(&'static str, &'static str, XmlNamespaceTypes)],
+) -> Vec<Rc<FerroXamlIlXmlNamespaceInfo>> {
+    let is_reference = |clr_namespace: &str| clr_namespace.contains(':');
+    let mut expanded = Vec::with_capacity(entries.len());
+    let mut index = 0;
+    while let Some(&(clr_namespace, assembly, types)) = entries.get(index) {
+        index += 1;
+        if !is_reference(clr_namespace) {
+            expanded.push(FerroXamlIlXmlNamespaceInfo::with_types(clr_namespace, assembly, types));
+            continue;
+        }
+        let first_typed = index;
+        while entries.get(index).is_some_and(|entry| entry.1 == assembly && !is_reference(entry.0)) {
+            index += 1;
+        }
+        let typed = &entries[first_typed..index];
+        let namespaces = registered_namespaces(assembly, clr_namespace).unwrap_or_default();
+        for namespace in &namespaces {
+            let types = typed.iter().find(|entry| entry.0 == *namespace).map_or(&[][..], |entry| entry.2);
+            expanded.push(FerroXamlIlXmlNamespaceInfo::with_types(namespace, assembly, types));
+        }
+        // What the compiler resolved is kept where the metadata of the assembly is not there.
+        for entry in typed.iter().filter(|entry| !namespaces.contains(&entry.0)) {
+            expanded.push(FerroXamlIlXmlNamespaceInfo::with_types(entry.0, assembly, entry.2));
+        }
+    }
+    expanded
 }
 
 impl IStaticServiceProvider for CompiledXmlNamespaceInfo {
@@ -1366,7 +1437,8 @@ pub fn deferred_context(service_provider: &Rc<dyn IServiceProvider>, document: &
 /// the deferred content of `builder` whose result is of the type with the
 /// handle `result_type` (the "any value" type when the language gives no type
 /// argument), capturing the resource nodes, the root object and the name
-/// scope of `context`.
+/// scope of `context`. Declarations made while the parent stack, the root object and the
+/// services of `context` stay the same share one capture (#1519).
 pub fn deferred_content(
     result_type: ValueType,
     context: &Rc<XamlIlContext>,
@@ -1374,7 +1446,7 @@ pub fn deferred_content(
     line: i32,
     position: i32,
 ) -> Result<Rc<DeferredContent>, XamlLoadError> {
-    let content = XamlIlRuntimeHelpers::try_deferred_transformation_factory_for(result_type, builder, &service_provider(context))
+    let content = XamlIlRuntimeHelpers::deferred_content_in(result_type, builder, context)
         .map_err(|error| at("InvalidOperationException", error.message(), line, position))?;
     #[cfg(all(feature = "hot-reload", debug_assertions))]
     content.set_declaration(crate::reload_templates::Declaration {
@@ -1886,7 +1958,8 @@ pub fn delegate_result<T: PartialEq + 'static>(value: T) -> MarkupValue {
 /// The delegate does not keep the root object alive: the root object owns the element the
 /// delegate is attached to, and a strong reference would close a cycle. A delegate whose
 /// root object is gone does nothing, as does one that is called with other arguments than
-/// the method takes or whose method fails: a handler has nowhere to report a failure to.
+/// the method takes. A failure of the method reaches the dispatcher, as it does from the
+/// delegate the run-time loader creates.
 ///
 /// `method` is a plain function: the closure generated code writes captures nothing and coerces to
 /// it, so there is one copy of this function and of its delegate per `This`, not one per handler
@@ -1906,7 +1979,15 @@ pub fn method_delegate<This: Clone + 'static>(
             return None;
         }
         let this = from_markup_value::<This>(&instance)?;
-        method(&this, &mut DelegateArguments { arguments, next: 0 }).ok().flatten()
+        handler_result(method(&this, &mut DelegateArguments { arguments, next: 0 }))
+    })
+}
+
+/// What a named handler returns; a failure goes to the dispatcher.
+fn handler_result(result: Result<MarkupValue, MarkupInvokeError>) -> MarkupValue {
+    result.unwrap_or_else(|error| {
+        ferroui_base::threading::Dispatcher::current_dispatcher().raise_unhandled_exception(error);
+        None
     })
 }
 
@@ -1919,7 +2000,7 @@ pub fn static_method_delegate(
         if arguments.len() != parameters {
             return None;
         }
-        method(&mut DelegateArguments { arguments, next: 0 }).ok().flatten()
+        handler_result(method(&mut DelegateArguments { arguments, next: 0 }))
     })
 }
 
@@ -1999,6 +2080,40 @@ fn command_element<This: Clone + 'static>(
         }) as UntypedCanExecute
     });
     builder.command_untyped(name, execute, can_execute, depends_on_properties, declaring.notify_property_changed)
+}
+
+/// The delegate of a named handler of an event with a remover: the descriptor of the
+/// declared method, whose target and method the remover compares. The root object is held
+/// weakly, as [`method_delegate`] holds it.
+pub fn declared_method_handler(
+    context: &Rc<XamlIlContext>, markup: &'static MarkupType,
+    name: &str, overload: usize, location: (i32, i32),
+) -> Result<ferroui_base::metadata::MarkupDelegate, XamlLoadError> {
+    let method = markup.find_methods(name).nth(overload).ok_or_else(|| {
+        at("MissingMethodException", format!("{}.{}: overload {overload} is absent from metadata", markup.full_name(), name), location.0, location.1)
+    })?;
+    if method.is_static { return Ok(ferroui_base::metadata::MarkupDelegate::for_method(None, markup, method)); }
+    let owner = context.root_object_field().ok_or_else(|| at("InvalidOperationException", "A method handler needs a root object", location.0, location.1))?;
+    Ok(ferroui_base::metadata::MarkupDelegate::for_method_of_source(&owner, markup, method))
+}
+
+/// A declared method as a binding value. The compiler records the overload's
+/// ordinal among equally named methods; no arity-only overload guess is made.
+/// Binding-source targets follow the native weak-owner convention.
+pub fn path_method(
+    builder: &CompiledBindingPathBuilder,
+    markup: &'static MarkupType,
+    name: &str,
+    overload: usize,
+    accepts_null: bool,
+    location: (i32, i32),
+) -> Result<CompiledBindingPathBuilder, XamlLoadError> {
+    let method = markup.find_methods(name).nth(overload).ok_or_else(|| {
+        at("MissingMethodException", format!("{}.{}: overload {overload} is absent from metadata", markup.full_name(), name), location.0, location.1)
+    })?;
+    Ok(builder.method_untyped(name, Rc::new(move |owner| {
+        Rc::new(ferroui_base::metadata::MarkupDelegate::for_method_of_source(owner, markup, method)) as BoxedValue
+    }), accepts_null))
 }
 
 /// The element of a compiled binding path for a method used as a command
@@ -2282,7 +2397,8 @@ pub fn add_event_handler(
         return Err(at(TARGET_INVOCATION_EXCEPTION, format!("Method {member} has no invoker"), line, position));
     };
     let handler: BoxedValue = Rc::new(handler);
-    match (declared.add)(&[target, Some(handler)]) {
+    let result = if declared.is_static { (declared.add)(&[Some(handler)]) } else { (declared.add)(&[target, Some(handler)]) };
+    match result {
         Ok(_) => Ok(()),
         Err(error @ MarkupInvokeError::Argument { .. }) => Err(at("InvalidCastException", format!("{member}: {error}"), line, position)),
         Err(error @ MarkupInvokeError::ArgumentCount { .. }) => {
@@ -2294,7 +2410,38 @@ pub fn add_event_handler(
 
 #[cfg(test)]
 mod tests {
-    use super::uri_equals;
+    use super::{uri_equals, uri_equals_escaped, uri_needs_unescaping};
+
+    /// Generated x:Static calls return typed BoxedValue handles. Conversion to
+    /// an object property must keep the object, rather than box its handle.
+    #[test]
+    fn compiled_untyped_values_preserve_identity_null_and_lifetime() {
+        use super::{exact, to_value};
+        use ferroui_base::{metadata::into_markup_value, BoxedValue};
+        use std::rc::Rc;
+
+        #[derive(PartialEq)]
+        struct Token(u8);
+        let original: BoxedValue = Rc::new(Token(7));
+        let weak = Rc::downgrade(&original);
+        let runtime = into_markup_value(original.clone()).unwrap();
+        let compiled = to_value(original.clone()).unwrap();
+        assert!(Rc::ptr_eq(&compiled, &runtime));
+        let assigned: Option<BoxedValue> =
+            exact(Some(compiled.clone()), "Control.Tag", 0, 1, 1).unwrap();
+        let assigned = assigned.unwrap();
+        assert!(Rc::ptr_eq(&assigned, &original));
+        assert_eq!(assigned.downcast_ref::<Token>().unwrap().0, 7);
+        assert!(to_value(Option::<BoxedValue>::None).is_none());
+        let null: BoxedValue = Rc::new(Option::<BoxedValue>::None);
+        assert!(to_value(null).is_none());
+        drop(original);
+        drop(runtime);
+        drop(compiled);
+        assert!(weak.upgrade().is_some());
+        drop(assigned);
+        assert!(weak.upgrade().is_none());
+    }
 
     /// Not from upstream (#603): the description of a declared property at its position is the one
     /// found by name (one per property and thread), and a position that names another property, or
@@ -2445,7 +2592,24 @@ mod tests {
         assert!(!uri_equals("ferres://App/Views/Main.xam", root, "Views/Main.xaml"));
         assert!(!uri_equals("ferres://Other/Views/Main.xaml", root, "Views/Main.xaml"));
     }
+
+    #[test]
+    fn compiled_asset_paths_compare_decoded_spellings_once() {
+        let root = "ferres://App/";
+        assert!(uri_equals_escaped("ferres://app/Caf%C3%89%20menu.xaml", root, "Café menu.xaml"));
+        assert!(uri_equals_escaped("ferres://app/Caf%C3%89.xaml", root, "Caf%C3%A9.xaml"));
+        assert!(uri_equals_escaped("ferres://app/Name%2520.xaml", root, "Name%2520.xaml"));
+        assert!(!uri_equals_escaped("ferres://app/Name%2520.xaml", root, "Name%20.xaml"));
+        assert!(!uri_equals_escaped("ferres://app/Name%3Fpart.xaml", root, "Name?part.xaml"));
+        // The documents whose URIs need it, and only they, take this comparison.
+        assert!(uri_needs_unescaping("ferres://App/Café menu.xaml"));
+        assert!(uri_needs_unescaping("ferres://App/Name%2520.xaml"));
+        assert!(!uri_needs_unescaping("ferres://ferroui.themes.simple/SimpleTheme.xaml"));
+    }
 }
+
+/// The answer of a custom condition of a conditional namespace, for generated code.
+pub use crate::xaml_conditions::evaluate_xaml_condition as xaml_condition;
 
 /// Generated code retains development keys only in an enabled debug runtime.
 #[inline]

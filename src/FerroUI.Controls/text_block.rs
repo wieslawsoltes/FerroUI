@@ -3,7 +3,7 @@ use crate::documents::{EmbeddedControlRun, IInlineHost, Inline, InlineCollection
 use crate::{Border, Control, ControlImpl, Decorator, TextLayoutRoundingPlacement};
 use ferroui_base::collections::FerroList;
 use ferroui_base::input::InputElementImpl;
-use ferroui_base::interactivity::InteractiveImpl;
+use ferroui_base::interactivity::{InteractiveImpl, RoutedEvent, RoutedEventArgs, RoutingStrategies};
 use ferroui_base::layout::{LayoutHelper, LayoutableImpl, LayoutableImplExt, VerticalAlignment};
 use ferroui_base::media::text_formatting::{
     FormattedTextSource, GenericTextParagraphProperties, GenericTextRunProperties, ITextSource, TextCharacters,
@@ -11,8 +11,8 @@ use ferroui_base::media::text_formatting::{
     TextRunProperties,
 };
 use ferroui_base::media::{
-    DrawingContext, FlowDirection, FontFamily, FontFeatureCollection, FontStretch, FontStyle, FontWeight, IBrush, TextAlignment,
-    TextDecorationCollection, TextLineBounds, TextTrimming, TextWrapping, Typeface,
+    DrawingContext, FlowDirection, FontFamily, FontFeatureCollection, FontManager, FontStretch, FontStyle, FontWeight, IBrush,
+    TextAlignment, TextDecorationCollection, TextLineBounds, TextTrimming, TextWrapping, Typeface,
 };
 use ferroui_base::reactive::Subscription;
 use ferroui_base::utilities::{MathUtilities, OptionCell, ReadOnlyMemory, ValueSpan};
@@ -41,9 +41,21 @@ pub struct TextBlock {
     text_run_cache: OptionCell<Rc<TextRunCache>>,
     constraint: Cell<Size>,
     text_runs: RefCell<Option<Rc<Vec<Rc<dyn TextRun>>>>>,
+    inlines: RefCell<Option<InlineCollection>>,
+    inlines_invalidated: OptionCell<Box<Subscription>>,
+    inline_host: OnceCell<Rc<dyn IInlineHost>>,
+    /// The UTF-16 form of the text the last layout was created for, so that a
+    /// new layout of unchanged text (a new constraint, an arrange) does not
+    /// transcode it again.
+    utf16_text: Utf16TextCache,
+    /// The alpha mask of [`get_alpha_mask`](TextBlock::get_alpha_mask),
+    /// created on the first request.
+    alpha_mask: OnceCell<Box<ferroui_base::rendering::composition::AlphaMask>>,
+    /// The subscription to the changes of the `FontFeatures` collection.
+    font_features_subscription: OptionCell<Box<Subscription>>,
+    // The small fields, together (section 9.107): between the words they took 24 bytes.
     /// Whether `text_runs` has a control among them (true while they are not built).
     text_runs_embed_controls: Cell<bool>,
-    inlines: RefCell<Option<InlineCollection>>,
     /// Whether `inlines` holds the collection made on first use or one set. An addition
     /// (FerroUI deviation, desktop-performance.md section 9.21): upstream makes the collection,
     /// its logical children and its subscription in the constructor of every text block; most
@@ -53,20 +65,12 @@ pub struct TextBlock {
     /// connects it: an empty collection in place of none changes nothing of what the text block
     /// shows, so the change invalidates nothing (a read of a property does not invalidate).
     making_inlines: Cell<bool>,
-    inlines_invalidated: OptionCell<Box<Subscription>>,
-    inline_host: OnceCell<Rc<dyn IInlineHost>>,
     clear_text_internal: Cell<bool>,
     /// The (resolved) text alignment the cached layout was created with.
     layout_text_alignment: Cell<TextAlignment>,
-    /// The UTF-16 form of the text the last layout was created for, so that a
-    /// new layout of unchanged text (a new constraint, an arrange) does not
-    /// transcode it again.
-    utf16_text: RefCell<Option<(String, ReadOnlyMemory<u16>)>>,
-    /// The alpha mask of [`get_alpha_mask`](TextBlock::get_alpha_mask),
-    /// created on the first request.
-    alpha_mask: OnceCell<Box<ferroui_base::rendering::composition::AlphaMask>>,
-    /// The subscription to the changes of the `FontFeatures` collection.
-    font_features_subscription: OptionCell<Box<Subscription>>,
+    /// Whether the last layout trimmed the text (`IsTextTrimmed`), updated after each measure
+    /// and arrange.
+    is_text_trimmed: Cell<bool>,
 }
 
 ferro_class! {
@@ -294,133 +298,143 @@ impl LayoutableImpl for TextBlock {
     }
 
     fn measure_override(this: &Self, available_size: Size) -> Size {
-        let mut padding = this.padding();
+        // The layout of this measure tells whether the text is trimmed (`IsTextTrimmed`).
+        let size = {
+            let mut padding = this.padding();
 
-        if this.use_layout_rounding() {
-            let scale = LayoutHelper::get_layout_scale(this);
-            padding = LayoutHelper::round_layout_thickness(padding, scale);
-        }
+            if this.use_layout_rounding() {
+                let scale = LayoutHelper::get_layout_scale(this);
+                padding = LayoutHelper::round_layout_thickness(padding, scale);
+            }
 
-        let deflated_size = available_size.deflate(padding);
+            let deflated_size = available_size.deflate(padding);
 
-        if this.constraint.get() != deflated_size {
-            // Reset the text layout when the constraint is not matching.
-            // Deviation (DEVIATIONS.md, Text block): unless the layout is the
-            // one the new constraint would create (`keeps_text_layout_for`).
-            if !this.keeps_text_layout_for(deflated_size) {
+            if this.constraint.get() != deflated_size {
+                // Reset the text layout when the constraint is not matching.
+                // Deviation (DEVIATIONS.md, Text block): unless the layout is the
+                // one the new constraint would create (`keeps_text_layout_for`).
+                if !this.keeps_text_layout_for(deflated_size) {
+                    if this.has_text_layout() {
+                        ferroui_base::perf_count!(TextBlockLayoutDropsMeasureConstraint);
+                    }
+                    this.drop_drawn_text_layout();
+                }
+                this.constraint.set(deflated_size);
+
+                // Force arrange so text will be properly aligned.
+                this.invalidate_arrange();
+            }
+
+            this.ensure_text_runs();
+
+            if this.measure_embedded_controls(deflated_size) {
+                // A line snapshots its metrics when it is formatted, so an
+                // existing layout still reports the width and height the child
+                // had before it was measured again.
                 if this.has_text_layout() {
-                    ferroui_base::perf_count!(TextBlockLayoutDropsMeasureConstraint);
+                    ferroui_base::perf_count!(TextBlockLayoutDropsEmbeddedControls);
                 }
                 this.drop_drawn_text_layout();
             }
-            this.constraint.set(deflated_size);
 
-            // Force arrange so text will be properly aligned.
-            this.invalidate_arrange();
-        }
-
-        this.ensure_text_runs();
-
-        if this.measure_embedded_controls(deflated_size) {
-            // A line snapshots its metrics when it is formatted, so an
-            // existing layout still reports the width and height the child
-            // had before it was measured again.
-            if this.has_text_layout() {
-                ferroui_base::perf_count!(TextBlockLayoutDropsEmbeddedControls);
+            // This implicitly recreates the text layout with a new constraint if
+            // we previously reset it.
+            if !this.has_text_layout() {
+                ferroui_base::perf_count!(TextBlockLayoutsCreatedByMeasure);
             }
-            this.drop_drawn_text_layout();
-        }
+            let text_layout = this.text_layout();
 
-        // This implicitly recreates the text layout with a new constraint if
-        // we previously reset it.
-        if !this.has_text_layout() {
-            ferroui_base::perf_count!(TextBlockLayoutsCreatedByMeasure);
-        }
-        let text_layout = this.text_layout();
-
-        // The text width used here is matching that the text presenter uses
-        // to measure the text.
-        Size::new(text_layout.width_including_trailing_whitespace(), text_layout.height()).inflate(padding)
+            // The text width used here is matching that the text presenter uses
+            // to measure the text.
+            Size::new(text_layout.width_including_trailing_whitespace(), text_layout.height()).inflate(padding)
+        };
+        this.update_is_text_trimmed();
+        size
     }
 
     fn arrange_override(this: &Self, final_size: Size) -> Size {
-        let mut padding = this.padding();
-        let mut layout_scale = None;
+        // An arrange at another width can lay the text out again (`IsTextTrimmed`).
+        let size = {
+            let mut padding = this.padding();
+            let mut layout_scale = None;
 
-        if this.use_layout_rounding() {
-            let scale = LayoutHelper::get_layout_scale(this);
-            padding = LayoutHelper::round_layout_thickness(padding, scale);
-            layout_scale = Some(scale);
-        }
-
-        let available_size = final_size.deflate(padding);
-
-        // Deviation (DEVIATIONS.md, Text block): the layout of the measure is
-        // kept when nothing it depends on differs.
-        // The reference disposes the layout here and creates it again for the
-        // arranged size, reusing the shaped runs of the run cache (a layout
-        // created during measure is left aligned). A layout that was created
-        // for the very same constraint and alignment (and has not been
-        // invalidated since) is that layout already, so it is kept: nothing
-        // is laid out again when the arranged size is the measured one.
-        if this.layout_text_alignment.get() != this.resolve_text_alignment(this.text_alignment()) {
-            if this.has_text_layout() {
-                ferroui_base::perf_count!(TextBlockLayoutDropsArrangeAlignment);
+            if this.use_layout_rounding() {
+                let scale = LayoutHelper::get_layout_scale(this);
+                padding = LayoutHelper::round_layout_thickness(padding, scale);
+                layout_scale = Some(scale);
             }
-            this.drop_drawn_text_layout();
-            this.constraint.set(available_size);
-        } else if this.constraint.get() != available_size {
-            if !this.keeps_text_layout_for(available_size) {
+
+            let available_size = final_size.deflate(padding);
+
+            // Deviation (DEVIATIONS.md, Text block): the layout of the measure is
+            // kept when nothing it depends on differs.
+            // The reference disposes the layout here and creates it again for the
+            // arranged size, reusing the shaped runs of the run cache (a layout
+            // created during measure is left aligned). A layout that was created
+            // for the very same constraint and alignment (and has not been
+            // invalidated since) is that layout already, so it is kept: nothing
+            // is laid out again when the arranged size is the measured one.
+            if this.layout_text_alignment.get() != this.resolve_text_alignment(this.text_alignment()) {
                 if this.has_text_layout() {
-                    ferroui_base::perf_count!(TextBlockLayoutDropsArrangeConstraint);
+                    ferroui_base::perf_count!(TextBlockLayoutDropsArrangeAlignment);
                 }
                 this.drop_drawn_text_layout();
-            }
-            this.constraint.set(available_size);
-        }
-
-        // This implicitly recreates the text layout with a new constraint.
-        if !this.has_text_layout() {
-            ferroui_base::perf_count!(TextBlockLayoutsCreatedByArrange);
-        }
-        let text_layout = this.text_layout();
-
-        if this.has_complex_content() {
-            // Clear visual children before complex run arrangement.
-            this.visual_children().clear();
-
-            // A FerroUI addition: the embedded controls move with the text when the height
-            // layout rounding adds is above it (`LayoutRoundingPlacement`).
-            let mut current_y = padding.top + this.layout_rounding_offset_of(&text_layout, padding, layout_scale);
-
-            for text_line in text_layout.text_lines() {
-                let mut current_x = padding.left + text_line.start();
-
-                for run in text_line.text_runs().iter() {
-                    if let Some(drawable) = run.as_drawable() {
-                        if let Some(control_run) = run.downcast_ref::<EmbeddedControlRun>() {
-                            let control = control_run.control();
-
-                            // Add again to prevent clipping.
-                            this.visual_children().add(control.clone().upcast());
-
-                            let offset_y = TextLineImpl::get_baseline_offset(&**text_line, drawable);
-
-                            control.arrange(Rect::from_position_size(
-                                Point::new(current_x, current_y + offset_y),
-                                control.desired_size(),
-                            ));
-                        }
-
-                        current_x += drawable.size().width;
+                this.constraint.set(available_size);
+            } else if this.constraint.get() != available_size {
+                if !this.keeps_text_layout_for(available_size) {
+                    if this.has_text_layout() {
+                        ferroui_base::perf_count!(TextBlockLayoutDropsArrangeConstraint);
                     }
+                    this.drop_drawn_text_layout();
                 }
-
-                current_y += text_line.height();
+                this.constraint.set(available_size);
             }
-        }
 
-        final_size
+            // This implicitly recreates the text layout with a new constraint.
+            if !this.has_text_layout() {
+                ferroui_base::perf_count!(TextBlockLayoutsCreatedByArrange);
+            }
+            let text_layout = this.text_layout();
+
+            if this.has_complex_content() {
+                // Clear visual children before complex run arrangement.
+                this.visual_children().clear();
+
+                // A FerroUI addition: the embedded controls move with the text when the height
+                // layout rounding adds is above it (`LayoutRoundingPlacement`).
+                let mut current_y = padding.top + this.layout_rounding_offset_of(&text_layout, padding, layout_scale);
+
+                for text_line in text_layout.text_lines() {
+                    let mut current_x = padding.left + text_line.start();
+
+                    for run in text_line.text_runs().iter() {
+                        if let Some(drawable) = run.as_drawable() {
+                            if let Some(control_run) = run.downcast_ref::<EmbeddedControlRun>() {
+                                let control = control_run.control();
+
+                                // Add again to prevent clipping.
+                                this.visual_children().add(control.clone().upcast());
+
+                                let offset_y = TextLineImpl::get_baseline_offset(&**text_line, drawable);
+
+                                control.arrange(Rect::from_position_size(
+                                    Point::new(current_x, current_y + offset_y),
+                                    control.desired_size(),
+                                ));
+                            }
+
+                            current_x += drawable.size().width;
+                        }
+                    }
+
+                    current_y += text_line.height();
+                }
+            }
+
+            final_size
+        };
+        this.update_is_text_trimmed();
+        size
     }
 }
 
@@ -515,10 +529,17 @@ impl TextBlockImpl for TextBlock {
 /// The default run properties of text blocks that are kept to be shared, by the last use.
 const SHARED_RUN_PROPERTIES: usize = 8;
 
+/// The kept run properties of the thread, with the glyph typeface generation they were kept in.
+struct KeptRunProperties {
+    generation: u64,
+    kept: Vec<Rc<dyn TextRunProperties>>,
+}
+
 ferroui_base::ferro_thread_local! {
     /// The default run properties made last that hold nothing but values: a typeface, a size and
     /// a foreground brush.
-    static RUN_PROPERTIES: RefCell<Vec<Rc<dyn TextRunProperties>>> = const { RefCell::new(Vec::new()) };
+    static RUN_PROPERTIES: RefCell<KeptRunProperties> =
+        const { RefCell::new(KeptRunProperties { generation: 0, kept: Vec::new() }) };
 }
 
 /// The default run properties of a text block: the ones another text block made for the same
@@ -531,6 +552,11 @@ ferroui_base::ferro_thread_local! {
 /// brush (a brush can change, and the text of each block follows its own), and properties with
 /// decorations or font features (collections) are made for their block alone. The last
 /// [`SHARED_RUN_PROPERTIES`] are kept on the thread; a new one takes the place at the end.
+///
+/// Kept properties found their glyph typeface with the fonts of that time. A change of the
+/// fonts (a collection added, removed or replaced, a web font face loaded or deleted, a font
+/// manager disposed of) advances the glyph typeface generation, and the properties kept before
+/// it are let go: a text block made again for the new fonts finds its typeface again.
 fn shared_run_properties(
     typeface: Typeface,
     font_size: f64,
@@ -545,8 +571,18 @@ fn shared_run_properties(
         _ => false,
     };
     if shareable {
-        let found = RUN_PROPERTIES.try_with(|kept| {
-            let mut kept = kept.borrow_mut();
+        let found = RUN_PROPERTIES.try_with(|shared| {
+            let mut shared = shared.borrow_mut();
+            let generation = FontManager::glyph_typeface_generation();
+            if shared.generation != generation {
+                shared.generation = generation;
+                // Let go after the borrow ends, so that dropping them never finds it held.
+                let stale = std::mem::take(&mut shared.kept);
+                drop(shared);
+                drop(stale);
+                return None;
+            }
+            let kept = &mut shared.kept;
             let index = kept.iter().position(|properties| {
                 properties.font_rendering_em_size() == font_size
                     && same_brush(properties.foreground_brush())
@@ -573,8 +609,9 @@ fn shared_run_properties(
         font_features,
     ));
     if shareable {
-        let _ = RUN_PROPERTIES.try_with(|kept| {
-            let mut kept = kept.borrow_mut();
+        let _ = RUN_PROPERTIES.try_with(|shared| {
+            let mut shared = shared.borrow_mut();
+            let kept = &mut shared.kept;
             if kept.len() == SHARED_RUN_PROPERTIES {
                 kept.pop();
             }
@@ -790,6 +827,18 @@ ferroui_base::ferro_properties! { impl TextBlock {
     );
 
     ferro_property!(
+        /// Defines the `IsTextTrimmed` property: whether the layout trimmed the text, read only.
+        pub fn is_text_trimmed_property() -> DirectProperty<TextBlock, bool> {
+            FerroProperty::register_direct::<TextBlock, _>(
+                "IsTextTrimmed",
+                |o| o.is_text_trimmed(),
+                None,
+                false,
+            )
+        }
+    );
+
+    ferro_property!(
         /// Defines the `Inlines` property.
         pub fn inlines_property() -> DirectProperty<TextBlock, Option<InlineCollection>> {
             FerroProperty::register_direct::<TextBlock, _>(
@@ -837,9 +886,10 @@ impl TextBlock {
             inline_host: OnceCell::new(),
             clear_text_internal: Cell::new(false),
             layout_text_alignment: Cell::new(TextAlignment::Left),
-            utf16_text: RefCell::new(None),
+            utf16_text: Utf16TextCache::new(),
             alpha_mask: OnceCell::new(),
             font_features_subscription: OptionCell::new(),
+            is_text_trimmed: Cell::new(false),
         }
     }
 
@@ -890,6 +940,32 @@ impl TextBlock {
         self.alpha_mask
             .get_or_init(|| Box::new(ferroui_base::rendering::composition::AlphaMask::new()))
             .get(self.upcast())
+    }
+
+    ferroui_base::ferro_routed_event!(
+        /// Defines the `IsTextTrimmedChanged` routed event, raised on the text block when
+        /// [`is_text_trimmed`](Self::is_text_trimmed) changes.
+        pub fn is_text_trimmed_changed_event() -> RoutedEvent<IsTextTrimmedChangedEventArgs> {
+            RoutedEvent::register::<TextBlock, _>("IsTextTrimmedChanged", RoutingStrategies::DIRECT)
+        }
+    );
+
+    /// Whether the text does not fit and the layout trimmed it (WinUI's `IsTextTrimmed`): a line
+    /// was collapsed by [`text_trimming`](Self::text_trimming). Without trimming the text is
+    /// clipped, and this is false.
+    pub fn is_text_trimmed(&self) -> bool {
+        self.is_text_trimmed.get()
+    }
+
+    /// Takes the state of the layout of the last measure or arrange. The common case, nothing
+    /// changed, is a comparison: the change and the event happen only when the state flips.
+    fn update_is_text_trimmed(&self) {
+        let trimmed = self.text_layout.get().is_some_and(|layout| layout.has_collapsed_lines());
+        if trimmed == self.is_text_trimmed.get() {
+            return;
+        }
+        self.set_and_raise_cell(Self::is_text_trimmed_property(), &self.is_text_trimmed, trimmed);
+        self.raise_event(&IsTextTrimmedChangedEventArgs::new());
     }
 
     /// Initializes a new instance of the `TextBlock` class.
@@ -1668,14 +1744,39 @@ impl TextBlock {
     /// The UTF-16 form of `text`, transcoded only when it differs from the
     /// text of the previous layout.
     fn utf16_text(&self, text: &str) -> ReadOnlyMemory<u16> {
-        if let Some((cached_text, utf16)) = self.utf16_text.borrow().as_ref() {
-            if cached_text == text {
-                return utf16.clone();
-            }
+        self.utf16_text.get(text)
+    }
+}
+
+/// The UTF-16 form of the text the last layout of a text block was created for, behind one word
+/// (FerroUI deviation, docs/porting/desktop-performance.md, section 9.107): the string and its
+/// UTF-16 form in the element were 64 bytes. The box is made with the first text and reused for
+/// the next one.
+pub(crate) struct Utf16TextCache(OptionCell<Box<(String, ReadOnlyMemory<u16>)>>);
+
+impl Utf16TextCache {
+    pub(crate) const fn new() -> Self {
+        Self(OptionCell::new())
+    }
+
+    /// The UTF-16 form of `text`, transcoded only when it differs from the text it was asked
+    /// for before.
+    pub(crate) fn get(&self, text: &str) -> ReadOnlyMemory<u16> {
+        let kept = self.0.with(|cached| cached.and_then(|cached| (cached.0 == text).then(|| cached.1.clone())));
+        if let Some(utf16) = kept {
+            return utf16;
         }
 
         let utf16 = ReadOnlyMemory::<u16>::from_str(text);
-        *self.utf16_text.borrow_mut() = Some((text.to_owned(), utf16.clone()));
+        match self.0.take() {
+            Some(mut cached) => {
+                cached.0.clear();
+                cached.0.push_str(text);
+                cached.1 = utf16.clone();
+                self.0.set(Some(cached));
+            }
+            None => self.0.set(Some(Box::new((text.to_owned(), utf16.clone())))),
+        }
         utf16
     }
 }
@@ -1787,5 +1888,27 @@ impl TextBlock {
             let text = self.text().or_else(|| inlines.and_then(|inlines| inlines.text()));
             append_optional_value(builder, "Text", text.as_deref());
         }
+    }
+}
+
+/// The arguments of [`TextBlock::is_text_trimmed_changed_event`] (WinUI's
+/// `IsTextTrimmedChangedEventArgs`, which has no members).
+#[derive(Clone)]
+pub struct IsTextTrimmedChangedEventArgs {
+    base: RoutedEventArgs,
+}
+
+ferroui_base::ferro_routed_event_args!(IsTextTrimmedChangedEventArgs: RoutedEventArgs);
+
+impl IsTextTrimmedChangedEventArgs {
+    /// The arguments of a change of `IsTextTrimmed`.
+    pub fn new() -> Self {
+        Self { base: RoutedEventArgs::with_event(TextBlock::is_text_trimmed_changed_event()) }
+    }
+}
+
+impl Default for IsTextTrimmedChangedEventArgs {
+    fn default() -> Self {
+        Self::new()
     }
 }
