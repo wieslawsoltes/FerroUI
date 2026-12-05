@@ -2,7 +2,7 @@
 
 package ferroui
 
-const apiFingerprint int64 = -1171325268907803847
+const apiFingerprint int64 = -5283793917429444018
 const selectionFingerprint int64 = 0
 
 // AcrylicBackgroundSource: Background sources for acrylic.
@@ -1578,7 +1578,7 @@ type StyledElement struct{ Animatable }
 
 // NewStyledElement creates a StyledElement, with one reference counted.
 func NewStyledElement() (StyledElement, error) {
-	object, err := create(409)
+	object, err := create(413)
 	return As[StyledElement](object), err
 }
 
@@ -1631,7 +1631,7 @@ type Visual struct{ StyledElement }
 
 // NewVisual creates a Visual, with one reference counted.
 func NewVisual() (Visual, error) {
-	object, err := create(511)
+	object, err := create(515)
 	return As[Visual](object), err
 }
 
@@ -1709,7 +1709,7 @@ type Layoutable struct{ Visual }
 
 // NewLayoutable creates a Layoutable, with one reference counted.
 func NewLayoutable() (Layoutable, error) {
-	object, err := create(195)
+	object, err := create(199)
 	return As[Layoutable](object), err
 }
 
@@ -1778,7 +1778,7 @@ type Interactive struct{ Layoutable }
 
 // NewInteractive creates a Interactive, with one reference counted.
 func NewInteractive() (Interactive, error) {
-	object, err := create(174)
+	object, err := create(178)
 	return As[Interactive](object), err
 }
 
@@ -1789,7 +1789,7 @@ type InputElement struct{ Interactive }
 
 // NewInputElement creates a InputElement, with one reference counted.
 func NewInputElement() (InputElement, error) {
-	object, err := create(170)
+	object, err := create(174)
 	return As[InputElement](object), err
 }
 
@@ -2047,7 +2047,7 @@ type Control struct{ InputElement }
 
 // NewControl creates a Control, with one reference counted.
 func NewControl() (Control, error) {
-	object, err := create(75)
+	object, err := create(79)
 	return As[Control](object), err
 }
 
@@ -2100,7 +2100,7 @@ type TextBlock struct{ Control }
 
 // NewTextBlock creates a TextBlock, with one reference counted.
 func NewTextBlock() (TextBlock, error) {
-	object, err := create(450)
+	object, err := create(454)
 	return As[TextBlock](object), err
 }
 
@@ -2388,7 +2388,7 @@ type Panel struct{ Control }
 
 // NewPanel creates a Panel, with one reference counted.
 func NewPanel() (Panel, error) {
-	object, err := create(269)
+	object, err := create(273)
 	return As[Panel](object), err
 }
 
@@ -2405,7 +2405,7 @@ type Canvas struct{ Panel }
 
 // NewCanvas creates a Canvas, with one reference counted.
 func NewCanvas() (Canvas, error) {
-	object, err := create(41)
+	object, err := create(45)
 	return As[Canvas](object), err
 }
 
@@ -2457,7 +2457,7 @@ type TemplatedControl struct{ Control }
 
 // NewTemplatedControl creates a TemplatedControl, with one reference counted.
 func NewTemplatedControl() (TemplatedControl, error) {
-	object, err := create(439)
+	object, err := create(443)
 	return As[TemplatedControl](object), err
 }
 
@@ -2549,7 +2549,7 @@ type ItemsControl struct{ TemplatedControl }
 
 // NewItemsControl creates a ItemsControl, with one reference counted.
 func NewItemsControl() (ItemsControl, error) {
-	object, err := create(181)
+	object, err := create(185)
 	return As[ItemsControl](object), err
 }
 
@@ -2586,7 +2586,7 @@ type SelectingItemsControl struct{ ItemsControl }
 
 // NewSelectingItemsControl creates a SelectingItemsControl, with one reference counted.
 func NewSelectingItemsControl() (SelectingItemsControl, error) {
-	object, err := create(376)
+	object, err := create(380)
 	return As[SelectingItemsControl](object), err
 }
 
@@ -3037,7 +3037,7 @@ type HeaderedItemsControl struct{ ItemsControl }
 
 // NewHeaderedItemsControl creates a HeaderedItemsControl, with one reference counted.
 func NewHeaderedItemsControl() (HeaderedItemsControl, error) {
-	object, err := create(150)
+	object, err := create(154)
 	return As[HeaderedItemsControl](object), err
 }
 
@@ -3359,7 +3359,7 @@ type Span struct{ Inline }
 
 // NewSpan creates a Span, with one reference counted.
 func NewSpan() (Span, error) {
-	object, err := create(392)
+	object, err := create(396)
 	return As[Span](object), err
 }
 
@@ -3383,7 +3383,7 @@ type Decorator struct{ Control }
 
 // NewDecorator creates a Decorator, with one reference counted.
 func NewDecorator() (Decorator, error) {
-	object, err := create(88)
+	object, err := create(92)
 	return As[Decorator](object), err
 }
 
@@ -3457,12 +3457,46 @@ func (o BounceEase) Bounciness() float64 { return getF64(o.h, 90) }
 // SetBounciness writes Bounciness.
 func (o BounceEase) SetBounciness(value float64) error { return setF64(o.h, 90, value) }
 
+// BreadcrumbBar: A navigation aid that shows the path to the current location as a row of
+// crumbs (WinUI's `BreadcrumbBar`). `ItemsSource` is the path, from the root to the current
+// location; `ItemTemplate` shows each item. Each item is shown by a [`BreadcrumbBarItem`]
+// followed by a chevron, and the last one, the current location, without a button. When the
+// items do not fit, the first ones are hidden behind an ellipsis item, which lists them in a
+// flyout. Clicking an item, in the bar or in the flyout, raises `ItemClicked` with the item
+// and its index in the items source. Keyboard: Left and Right move the focus between the shown
+// items (mirrored right to left), from the ellipsis item to the first shown item and back;
+// Enter and Space click the focused item. The focus enters the bar at the ellipsis item when
+// it is shown, and at the first item otherwise. Automation: the bar is a navigation landmark
+// (its control theme); each shown item has its position and the number of shown items, and the
+// ellipsis item is in the raw view while it is hidden. The template is the control theme of
+// the WinUI theme (`Controls/BreadcrumbBar.xaml`, from WinUI's `BreadcrumbBar.xaml`) with the
+// part `PART_ItemsRepeater`, a [`BreadcrumbBarPanel`] whose children the bar realizes: the
+// ellipsis item first, then an item for each item of the source. The Fluent and Simple themes
+// have no template for it (docs/porting/winui-controls.md, section 5.1). Differences
+// (docs/porting/winui-controls.md, section 10.11): the items panel is a panel the bar fills,
+// where WinUI has an `ItemsRepeater` with a `BreadcrumbLayout` (`ferroui-controls` cannot
+// depend on the repeater crate); `ItemTemplate` is a data template (WinUI also takes an
+// element factory); access keys are left out.
+type BreadcrumbBar struct{ TemplatedControl }
+
+// NewBreadcrumbBar creates a BreadcrumbBar, with one reference counted.
+func NewBreadcrumbBar() (BreadcrumbBar, error) {
+	object, err := create(28)
+	return As[BreadcrumbBar](object), err
+}
+
+// ItemsSource reads ItemsSource. Defines the `ItemsSource` property: the items of the path,
+// from the root to the current location.
+func (o BreadcrumbBar) ItemsSource() string { return getString(o.h, 511) }
+// SetItemsSource writes ItemsSource.
+func (o BreadcrumbBar) SetItemsSource(value string) error { return setString(o.h, 511, value) }
+
 // ContentControl: Displays content according to an [`IDataTemplate`].
 type ContentControl struct{ TemplatedControl }
 
 // NewContentControl creates a ContentControl, with one reference counted.
 func NewContentControl() (ContentControl, error) {
-	object, err := create(68)
+	object, err := create(72)
 	return As[ContentControl](object), err
 }
 
@@ -3487,12 +3521,55 @@ func (o ContentControl) VerticalContentAlignment() VerticalAlignment { return Ve
 // SetVerticalContentAlignment writes VerticalContentAlignment.
 func (o ContentControl) SetVerticalContentAlignment(value VerticalAlignment) error { return setI64(o.h, 1070, int64(value)) }
 
+// BreadcrumbBarItem: An item of a [`BreadcrumbBar`] (WinUI's `BreadcrumbBarItem`): a content
+// control that shows one crumb of the bar, followed by a chevron. The bar creates one for each
+// item of its items source (an item that is a breadcrumb bar item is its own), and one more as
+// its first child, the ellipsis item, which opens a flyout of the items that do not fit. The
+// items of that flyout are breadcrumb bar items as well, in the drop-down item type. Clicking
+// an item, or Enter or Space on it, raises the `ItemClicked` event of the bar with the item
+// and its index; the last item, the current one, shows its content without a button. The
+// template is the control theme of the WinUI theme (`Controls/BreadcrumbBar.xaml`, from
+// WinUI's `BreadcrumbBar.xaml`), with WinUI's parts `PART_ItemButton`, `PART_EllipsisFlyout`
+// and the panel `PART_EllipsisItemsRepeater` of the flyout. The item sets WinUI's visual
+// states as pseudo-classes: `:ellipsisdropdown` (the drop-down item type), `:defaultrtl`,
+// `:lastitem`, `:ellipsis` and `:ellipsisrtl` (the inline item types), and
+// `:dropdownpointerover`, `:dropdownpressed` and `:dropdowndisabled` (the common states of a
+// drop-down item). The Fluent and Simple themes have no template for it
+// (docs/porting/winui-controls.md, section 5.1).
+type BreadcrumbBarItem struct{ ContentControl }
+
+// NewBreadcrumbBarItem creates a BreadcrumbBarItem, with one reference counted.
+func NewBreadcrumbBarItem() (BreadcrumbBarItem, error) {
+	object, err := create(29)
+	return As[BreadcrumbBarItem](object), err
+}
+
+// BreadcrumbBarItemAutomationPeer: An automation peer which represents a
+// [`BreadcrumbBarItem`]: a button whose invoke clicks the item.
+type BreadcrumbBarItemAutomationPeer struct{ ControlAutomationPeer }
+
+// BreadcrumbBarPanel: Lays out the items of a [`BreadcrumbBar`] on one line (WinUI's
+// `BreadcrumbLayout`). The first child is the ellipsis item, the others the items of the bar
+// in their order. All of them are measured; the desired size is the width of the items without
+// the ellipsis and the height of the tallest of them. When the items are wider than the
+// available width, the arrange shows the ellipsis item followed by as many of the last items
+// as fit (at least the last one), and gives the others an empty rectangle; otherwise the
+// ellipsis item gets the empty rectangle. Every shown child is as tall as the tallest shown
+// child.
+type BreadcrumbBarPanel struct{ Panel }
+
+// NewBreadcrumbBarPanel creates a BreadcrumbBarPanel, with one reference counted.
+func NewBreadcrumbBarPanel() (BreadcrumbBarPanel, error) {
+	object, err := create(31)
+	return As[BreadcrumbBarPanel](object), err
+}
+
 // Button: A standard button control.
 type Button struct{ ContentControl }
 
 // NewButton creates a Button, with one reference counted.
 func NewButton() (Button, error) {
-	object, err := create(29)
+	object, err := create(33)
 	return As[Button](object), err
 }
 
@@ -3565,7 +3642,7 @@ type ButtonSpinner struct{ Spinner }
 
 // NewButtonSpinner creates a ButtonSpinner, with one reference counted.
 func NewButtonSpinner() (ButtonSpinner, error) {
-	object, err := create(31)
+	object, err := create(35)
 	return As[ButtonSpinner](object), err
 }
 
@@ -3608,7 +3685,7 @@ type Calendar struct{ TemplatedControl }
 
 // NewCalendar creates a Calendar, with one reference counted.
 func NewCalendar() (Calendar, error) {
-	object, err := create(33)
+	object, err := create(37)
 	return As[Calendar](object), err
 }
 
@@ -3681,7 +3758,7 @@ type CalendarButton struct{ Button }
 
 // NewCalendarButton creates a CalendarButton, with one reference counted.
 func NewCalendarButton() (CalendarButton, error) {
-	object, err := create(35)
+	object, err := create(39)
 	return As[CalendarButton](object), err
 }
 
@@ -3690,7 +3767,7 @@ type CalendarDatePicker struct{ TemplatedControl }
 
 // NewCalendarDatePicker creates a CalendarDatePicker, with one reference counted.
 func NewCalendarDatePicker() (CalendarDatePicker, error) {
-	object, err := create(36)
+	object, err := create(40)
 	return As[CalendarDatePicker](object), err
 }
 
@@ -3793,7 +3870,7 @@ type CalendarDayButton struct{ Button }
 
 // NewCalendarDayButton creates a CalendarDayButton, with one reference counted.
 func NewCalendarDayButton() (CalendarDayButton, error) {
-	object, err := create(38)
+	object, err := create(42)
 	return As[CalendarDayButton](object), err
 }
 
@@ -3806,7 +3883,7 @@ type CalendarItem struct{ TemplatedControl }
 
 // NewCalendarItem creates a CalendarItem, with one reference counted.
 func NewCalendarItem() (CalendarItem, error) {
-	object, err := create(40)
+	object, err := create(44)
 	return As[CalendarItem](object), err
 }
 
@@ -3821,7 +3898,7 @@ type Carousel struct{ SelectingItemsControl }
 
 // NewCarousel creates a Carousel, with one reference counted.
 func NewCarousel() (Carousel, error) {
-	object, err := create(42)
+	object, err := create(46)
 	return As[Carousel](object), err
 }
 
@@ -3920,7 +3997,7 @@ type CarouselPage struct{ SelectingMultiPage }
 
 // NewCarouselPage creates a CarouselPage, with one reference counted.
 func NewCarouselPage() (CarouselPage, error) {
-	object, err := create(43)
+	object, err := create(47)
 	return As[CarouselPage](object), err
 }
 
@@ -3944,7 +4021,7 @@ type ToggleButton struct{ Button }
 
 // NewToggleButton creates a ToggleButton, with one reference counted.
 func NewToggleButton() (ToggleButton, error) {
-	object, err := create(476)
+	object, err := create(480)
 	return As[ToggleButton](object), err
 }
 
@@ -3969,7 +4046,7 @@ type CheckBox struct{ ToggleButton }
 
 // NewCheckBox creates a CheckBox, with one reference counted.
 func NewCheckBox() (CheckBox, error) {
-	object, err := create(45)
+	object, err := create(49)
 	return As[CheckBox](object), err
 }
 
@@ -3978,7 +4055,7 @@ type CircleEase struct{ EasingFunctionBase }
 
 // NewCircleEase creates a CircleEase, with one reference counted.
 func NewCircleEase() (CircleEase, error) {
-	object, err := create(46)
+	object, err := create(50)
 	return As[CircleEase](object), err
 }
 
@@ -4021,7 +4098,7 @@ type CollectionViewSource struct{ Object }
 
 // NewCollectionViewSource creates a CollectionViewSource, with one reference counted.
 func NewCollectionViewSource() (CollectionViewSource, error) {
-	object, err := create(50)
+	object, err := create(54)
 	return As[CollectionViewSource](object), err
 }
 
@@ -4094,7 +4171,7 @@ type ColorAnimation struct{ Timeline }
 
 // NewColorAnimation creates a ColorAnimation, with one reference counted.
 func NewColorAnimation() (ColorAnimation, error) {
-	object, err := create(51)
+	object, err := create(55)
 	return As[ColorAnimation](object), err
 }
 
@@ -4137,7 +4214,7 @@ type ColorAnimationUsingKeyFrames struct{ Timeline }
 
 // NewColorAnimationUsingKeyFrames creates a ColorAnimationUsingKeyFrames, with one reference counted.
 func NewColorAnimationUsingKeyFrames() (ColorAnimationUsingKeyFrames, error) {
-	object, err := create(52)
+	object, err := create(56)
 	return As[ColorAnimationUsingKeyFrames](object), err
 }
 
@@ -4181,7 +4258,7 @@ type ColumnDefinition struct{ DefinitionBase }
 
 // NewColumnDefinition creates a ColumnDefinition, with one reference counted.
 func NewColumnDefinition() (ColumnDefinition, error) {
-	object, err := create(54)
+	object, err := create(58)
 	return As[ColumnDefinition](object), err
 }
 
@@ -4215,7 +4292,7 @@ type CombinedGeometry struct{ Geometry }
 
 // NewCombinedGeometry creates a CombinedGeometry, with one reference counted.
 func NewCombinedGeometry() (CombinedGeometry, error) {
-	object, err := create(55)
+	object, err := create(59)
 	return As[CombinedGeometry](object), err
 }
 
@@ -4241,7 +4318,7 @@ type ComboBox struct{ SelectingItemsControl }
 
 // NewComboBox creates a ComboBox, with one reference counted.
 func NewComboBox() (ComboBox, error) {
-	object, err := create(56)
+	object, err := create(60)
 	return As[ComboBox](object), err
 }
 
@@ -4308,7 +4385,7 @@ type ListBoxItem struct{ ContentControl }
 
 // NewListBoxItem creates a ListBoxItem, with one reference counted.
 func NewListBoxItem() (ListBoxItem, error) {
-	object, err := create(207)
+	object, err := create(211)
 	return As[ListBoxItem](object), err
 }
 
@@ -4322,7 +4399,7 @@ type ComboBoxItem struct{ ListBoxItem }
 
 // NewComboBoxItem creates a ComboBoxItem, with one reference counted.
 func NewComboBoxItem() (ComboBoxItem, error) {
-	object, err := create(58)
+	object, err := create(62)
 	return As[ComboBoxItem](object), err
 }
 
@@ -4332,7 +4409,7 @@ type CommandBar struct{ TemplatedControl }
 
 // NewCommandBar creates a CommandBar, with one reference counted.
 func NewCommandBar() (CommandBar, error) {
-	object, err := create(59)
+	object, err := create(63)
 	return As[CommandBar](object), err
 }
 
@@ -4435,7 +4512,7 @@ type CommandBarButton struct{ Button }
 
 // NewCommandBarButton creates a CommandBarButton, with one reference counted.
 func NewCommandBarButton() (CommandBarButton, error) {
-	object, err := create(60)
+	object, err := create(64)
 	return As[CommandBarButton](object), err
 }
 
@@ -4479,7 +4556,7 @@ type Separator struct{ TemplatedControl }
 
 // NewSeparator creates a Separator, with one reference counted.
 func NewSeparator() (Separator, error) {
-	object, err := create(384)
+	object, err := create(388)
 	return As[Separator](object), err
 }
 
@@ -4488,7 +4565,7 @@ type CommandBarSeparator struct{ Separator }
 
 // NewCommandBarSeparator creates a CommandBarSeparator, with one reference counted.
 func NewCommandBarSeparator() (CommandBarSeparator, error) {
-	object, err := create(61)
+	object, err := create(65)
 	return As[CommandBarSeparator](object), err
 }
 
@@ -4507,7 +4584,7 @@ type CommandBarToggleButton struct{ ToggleButton }
 
 // NewCommandBarToggleButton creates a CommandBarToggleButton, with one reference counted.
 func NewCommandBarToggleButton() (CommandBarToggleButton, error) {
-	object, err := create(62)
+	object, err := create(66)
 	return As[CommandBarToggleButton](object), err
 }
 
@@ -4564,7 +4641,7 @@ type ConicGradientBrush struct{ GradientBrush }
 
 // NewConicGradientBrush creates a ConicGradientBrush, with one reference counted.
 func NewConicGradientBrush() (ConicGradientBrush, error) {
-	object, err := create(63)
+	object, err := create(67)
 	return As[ConicGradientBrush](object), err
 }
 
@@ -4583,7 +4660,7 @@ type ConnectedAnimationProxy struct{ Border }
 
 // NewConnectedAnimationProxy creates a ConnectedAnimationProxy, with one reference counted.
 func NewConnectedAnimationProxy() (ConnectedAnimationProxy, error) {
-	object, err := create(64)
+	object, err := create(68)
 	return As[ConnectedAnimationProxy](object), err
 }
 
@@ -4610,7 +4687,7 @@ type Contact struct{ Object }
 
 // NewContact creates a Contact, with one reference counted.
 func NewContact() (Contact, error) {
-	object, err := create(66)
+	object, err := create(70)
 	return As[Contact](object), err
 }
 
@@ -4645,7 +4722,7 @@ type ContainerQuery struct{ StyleBase }
 
 // NewContainerQuery creates a ContainerQuery, with one reference counted.
 func NewContainerQuery() (ContainerQuery, error) {
-	object, err := create(67)
+	object, err := create(71)
 	return As[ContainerQuery](object), err
 }
 
@@ -4654,7 +4731,7 @@ type ContentDialog struct{ ContentControl }
 
 // NewContentDialog creates a ContentDialog, with one reference counted.
 func NewContentDialog() (ContentDialog, error) {
-	object, err := create(70)
+	object, err := create(74)
 	return As[ContentDialog](object), err
 }
 
@@ -4740,7 +4817,7 @@ type ContentPage struct{ Page }
 
 // NewContentPage creates a ContentPage, with one reference counted.
 func NewContentPage() (ContentPage, error) {
-	object, err := create(71)
+	object, err := create(75)
 	return As[ContentPage](object), err
 }
 
@@ -4797,7 +4874,7 @@ type ContentPresenter struct{ Control }
 
 // NewContentPresenter creates a ContentPresenter, with one reference counted.
 func NewContentPresenter() (ContentPresenter, error) {
-	object, err := create(73)
+	object, err := create(77)
 	return As[ContentPresenter](object), err
 }
 
@@ -4942,7 +5019,7 @@ type ContextMenu struct{ MenuBase }
 
 // NewContextMenu creates a ContextMenu, with one reference counted.
 func NewContextMenu() (ContextMenu, error) {
-	object, err := create(74)
+	object, err := create(78)
 	return As[ContextMenu](object), err
 }
 
@@ -5006,7 +5083,7 @@ type ControlTheme struct{ StyleBase }
 
 // NewControlTheme creates a ControlTheme, with one reference counted.
 func NewControlTheme() (ControlTheme, error) {
-	object, err := create(77)
+	object, err := create(81)
 	return As[ControlTheme](object), err
 }
 
@@ -5015,7 +5092,7 @@ type CroppedBitmap struct{ Object }
 
 // NewCroppedBitmap creates a CroppedBitmap, with one reference counted.
 func NewCroppedBitmap() (CroppedBitmap, error) {
-	object, err := create(78)
+	object, err := create(82)
 	return As[CroppedBitmap](object), err
 }
 
@@ -5034,7 +5111,7 @@ type CubicEase struct{ EasingFunctionBase }
 
 // NewCubicEase creates a CubicEase, with one reference counted.
 func NewCubicEase() (CubicEase, error) {
-	object, err := create(79)
+	object, err := create(83)
 	return As[CubicEase](object), err
 }
 
@@ -5044,7 +5121,7 @@ type DashStyle struct{ Animatable }
 
 // NewDashStyle creates a DashStyle, with one reference counted.
 func NewDashStyle() (DashStyle, error) {
-	object, err := create(80)
+	object, err := create(84)
 	return As[DashStyle](object), err
 }
 
@@ -5061,7 +5138,7 @@ type DataTemplateSelector struct{ Object }
 
 // NewDataTemplateSelector creates a DataTemplateSelector, with one reference counted.
 func NewDataTemplateSelector() (DataTemplateSelector, error) {
-	object, err := create(81)
+	object, err := create(85)
 	return As[DataTemplateSelector](object), err
 }
 
@@ -5074,7 +5151,7 @@ type DataValidationErrors struct{ ContentControl }
 
 // NewDataValidationErrors creates a DataValidationErrors, with one reference counted.
 func NewDataValidationErrors() (DataValidationErrors, error) {
-	object, err := create(82)
+	object, err := create(86)
 	return As[DataValidationErrors](object), err
 }
 
@@ -5106,7 +5183,7 @@ type DatePicker struct{ TemplatedControl }
 
 // NewDatePicker creates a DatePicker, with one reference counted.
 func NewDatePicker() (DatePicker, error) {
-	object, err := create(83)
+	object, err := create(87)
 	return As[DatePicker](object), err
 }
 
@@ -5172,7 +5249,7 @@ type DatePickerPresenter struct{ PickerPresenterBase }
 
 // NewDatePickerPresenter creates a DatePickerPresenter, with one reference counted.
 func NewDatePickerPresenter() (DatePickerPresenter, error) {
-	object, err := create(85)
+	object, err := create(89)
 	return As[DatePickerPresenter](object), err
 }
 
@@ -5227,7 +5304,7 @@ type DateTimePickerPanel struct{ Panel }
 
 // NewDateTimePickerPanel creates a DateTimePickerPanel, with one reference counted.
 func NewDateTimePickerPanel() (DateTimePickerPanel, error) {
-	object, err := create(86)
+	object, err := create(90)
 	return As[DateTimePickerPanel](object), err
 }
 
@@ -5269,7 +5346,7 @@ type DesktopAcrylicBackdrop struct{ SystemBackdrop }
 
 // NewDesktopAcrylicBackdrop creates a DesktopAcrylicBackdrop, with one reference counted.
 func NewDesktopAcrylicBackdrop() (DesktopAcrylicBackdrop, error) {
-	object, err := create(90)
+	object, err := create(94)
 	return As[DesktopAcrylicBackdrop](object), err
 }
 
@@ -5278,7 +5355,7 @@ type DiscreteColorKeyFrame struct{ ColorKeyFrame }
 
 // NewDiscreteColorKeyFrame creates a DiscreteColorKeyFrame, with one reference counted.
 func NewDiscreteColorKeyFrame() (DiscreteColorKeyFrame, error) {
-	object, err := create(91)
+	object, err := create(95)
 	return As[DiscreteColorKeyFrame](object), err
 }
 
@@ -5302,7 +5379,7 @@ type DiscreteDoubleKeyFrame struct{ DoubleKeyFrame }
 
 // NewDiscreteDoubleKeyFrame creates a DiscreteDoubleKeyFrame, with one reference counted.
 func NewDiscreteDoubleKeyFrame() (DiscreteDoubleKeyFrame, error) {
-	object, err := create(92)
+	object, err := create(96)
 	return As[DiscreteDoubleKeyFrame](object), err
 }
 
@@ -5332,7 +5409,7 @@ type DiscreteObjectKeyFrame struct{ ObjectKeyFrame }
 
 // NewDiscreteObjectKeyFrame creates a DiscreteObjectKeyFrame, with one reference counted.
 func NewDiscreteObjectKeyFrame() (DiscreteObjectKeyFrame, error) {
-	object, err := create(93)
+	object, err := create(97)
 	return As[DiscreteObjectKeyFrame](object), err
 }
 
@@ -5356,7 +5433,7 @@ type DiscretePointKeyFrame struct{ PointKeyFrame }
 
 // NewDiscretePointKeyFrame creates a DiscretePointKeyFrame, with one reference counted.
 func NewDiscretePointKeyFrame() (DiscretePointKeyFrame, error) {
-	object, err := create(94)
+	object, err := create(98)
 	return As[DiscretePointKeyFrame](object), err
 }
 
@@ -5365,7 +5442,7 @@ type DockPanel struct{ Panel }
 
 // NewDockPanel creates a DockPanel, with one reference counted.
 func NewDockPanel() (DockPanel, error) {
-	object, err := create(95)
+	object, err := create(99)
 	return As[DockPanel](object), err
 }
 
@@ -5399,7 +5476,7 @@ type DoubleAnimation struct{ Timeline }
 
 // NewDoubleAnimation creates a DoubleAnimation, with one reference counted.
 func NewDoubleAnimation() (DoubleAnimation, error) {
-	object, err := create(96)
+	object, err := create(100)
 	return As[DoubleAnimation](object), err
 }
 
@@ -5442,7 +5519,7 @@ type DoubleAnimationUsingKeyFrames struct{ Timeline }
 
 // NewDoubleAnimationUsingKeyFrames creates a DoubleAnimationUsingKeyFrames, with one reference counted.
 func NewDoubleAnimationUsingKeyFrames() (DoubleAnimationUsingKeyFrames, error) {
-	object, err := create(97)
+	object, err := create(101)
 	return As[DoubleAnimationUsingKeyFrames](object), err
 }
 
@@ -5457,7 +5534,7 @@ type DrawerPage struct{ Page }
 
 // NewDrawerPage creates a DrawerPage, with one reference counted.
 func NewDrawerPage() (DrawerPage, error) {
-	object, err := create(99)
+	object, err := create(103)
 	return As[DrawerPage](object), err
 }
 
@@ -5661,7 +5738,7 @@ type DrawingBrush struct{ TileBrush }
 
 // NewDrawingBrush creates a DrawingBrush, with one reference counted.
 func NewDrawingBrush() (DrawingBrush, error) {
-	object, err := create(102)
+	object, err := create(106)
 	return As[DrawingBrush](object), err
 }
 
@@ -5677,7 +5754,7 @@ type DrawingGroup struct{ Drawing }
 
 // NewDrawingGroup creates a DrawingGroup, with one reference counted.
 func NewDrawingGroup() (DrawingGroup, error) {
-	object, err := create(103)
+	object, err := create(107)
 	return As[DrawingGroup](object), err
 }
 
@@ -5718,7 +5795,7 @@ type DrawingImage struct{ Object }
 
 // NewDrawingImage creates a DrawingImage, with one reference counted.
 func NewDrawingImage() (DrawingImage, error) {
-	object, err := create(104)
+	object, err := create(108)
 	return As[DrawingImage](object), err
 }
 
@@ -5739,7 +5816,7 @@ type DropDownButton struct{ Button }
 
 // NewDropDownButton creates a DropDownButton, with one reference counted.
 func NewDropDownButton() (DropDownButton, error) {
-	object, err := create(105)
+	object, err := create(109)
 	return As[DropDownButton](object), err
 }
 
@@ -5767,7 +5844,7 @@ type DropShadowDirectionEffect struct{ DropShadowEffectBase }
 
 // NewDropShadowDirectionEffect creates a DropShadowDirectionEffect, with one reference counted.
 func NewDropShadowDirectionEffect() (DropShadowDirectionEffect, error) {
-	object, err := create(106)
+	object, err := create(110)
 	return As[DropShadowDirectionEffect](object), err
 }
 
@@ -5786,7 +5863,7 @@ type DropShadowEffect struct{ DropShadowEffectBase }
 
 // NewDropShadowEffect creates a DropShadowEffect, with one reference counted.
 func NewDropShadowEffect() (DropShadowEffect, error) {
-	object, err := create(107)
+	object, err := create(111)
 	return As[DropShadowEffect](object), err
 }
 
@@ -5806,7 +5883,7 @@ type EasingColorKeyFrame struct{ ColorKeyFrame }
 
 // NewEasingColorKeyFrame creates a EasingColorKeyFrame, with one reference counted.
 func NewEasingColorKeyFrame() (EasingColorKeyFrame, error) {
-	object, err := create(109)
+	object, err := create(113)
 	return As[EasingColorKeyFrame](object), err
 }
 
@@ -5823,7 +5900,7 @@ type EasingDoubleKeyFrame struct{ DoubleKeyFrame }
 
 // NewEasingDoubleKeyFrame creates a EasingDoubleKeyFrame, with one reference counted.
 func NewEasingDoubleKeyFrame() (EasingDoubleKeyFrame, error) {
-	object, err := create(110)
+	object, err := create(114)
 	return As[EasingDoubleKeyFrame](object), err
 }
 
@@ -5840,7 +5917,7 @@ type EasingPointKeyFrame struct{ PointKeyFrame }
 
 // NewEasingPointKeyFrame creates a EasingPointKeyFrame, with one reference counted.
 func NewEasingPointKeyFrame() (EasingPointKeyFrame, error) {
-	object, err := create(112)
+	object, err := create(116)
 	return As[EasingPointKeyFrame](object), err
 }
 
@@ -5856,7 +5933,7 @@ type ElasticEase struct{ EasingFunctionBase }
 
 // NewElasticEase creates a ElasticEase, with one reference counted.
 func NewElasticEase() (ElasticEase, error) {
-	object, err := create(114)
+	object, err := create(118)
 	return As[ElasticEase](object), err
 }
 
@@ -5877,7 +5954,7 @@ type Ellipse struct{ Shape }
 
 // NewEllipse creates a Ellipse, with one reference counted.
 func NewEllipse() (Ellipse, error) {
-	object, err := create(115)
+	object, err := create(119)
 	return As[Ellipse](object), err
 }
 
@@ -5886,7 +5963,7 @@ type EllipseGeometry struct{ Geometry }
 
 // NewEllipseGeometry creates a EllipseGeometry, with one reference counted.
 func NewEllipseGeometry() (EllipseGeometry, error) {
-	object, err := create(116)
+	object, err := create(120)
 	return As[EllipseGeometry](object), err
 }
 
@@ -5962,7 +6039,7 @@ type EmbeddableControlRoot struct{ TopLevel }
 
 // NewEmbeddableControlRoot creates a EmbeddableControlRoot, with one reference counted.
 func NewEmbeddableControlRoot() (EmbeddableControlRoot, error) {
-	object, err := create(117)
+	object, err := create(121)
 	return As[EmbeddableControlRoot](object), err
 }
 
@@ -5975,7 +6052,7 @@ type HeaderedContentControl struct{ ContentControl }
 
 // NewHeaderedContentControl creates a HeaderedContentControl, with one reference counted.
 func NewHeaderedContentControl() (HeaderedContentControl, error) {
-	object, err := create(149)
+	object, err := create(153)
 	return As[HeaderedContentControl](object), err
 }
 
@@ -5993,7 +6070,7 @@ type Expander struct{ HeaderedContentControl }
 
 // NewExpander creates a Expander, with one reference counted.
 func NewExpander() (Expander, error) {
-	object, err := create(119)
+	object, err := create(123)
 	return As[Expander](object), err
 }
 
@@ -6043,7 +6120,7 @@ type ExperimentalAcrylicBorder struct{ Decorator }
 
 // NewExperimentalAcrylicBorder creates a ExperimentalAcrylicBorder, with one reference counted.
 func NewExperimentalAcrylicBorder() (ExperimentalAcrylicBorder, error) {
-	object, err := create(121)
+	object, err := create(125)
 	return As[ExperimentalAcrylicBorder](object), err
 }
 
@@ -6063,7 +6140,7 @@ type ExperimentalAcrylicMaterial struct{ Object }
 
 // NewExperimentalAcrylicMaterial creates a ExperimentalAcrylicMaterial, with one reference counted.
 func NewExperimentalAcrylicMaterial() (ExperimentalAcrylicMaterial, error) {
-	object, err := create(122)
+	object, err := create(126)
 	return As[ExperimentalAcrylicMaterial](object), err
 }
 
@@ -6103,7 +6180,7 @@ type ExponentialEase struct{ EasingFunctionBase }
 
 // NewExponentialEase creates a ExponentialEase, with one reference counted.
 func NewExponentialEase() (ExponentialEase, error) {
-	object, err := create(123)
+	object, err := create(127)
 	return As[ExponentialEase](object), err
 }
 
@@ -6120,7 +6197,7 @@ type FlexPanel struct{ Panel }
 
 // NewFlexPanel creates a FlexPanel, with one reference counted.
 func NewFlexPanel() (FlexPanel, error) {
-	object, err := create(124)
+	object, err := create(128)
 	return As[FlexPanel](object), err
 }
 
@@ -6235,7 +6312,7 @@ type Flyout struct{ PopupFlyoutBase }
 
 // NewFlyout creates a Flyout, with one reference counted.
 func NewFlyout() (Flyout, error) {
-	object, err := create(125)
+	object, err := create(129)
 	return As[Flyout](object), err
 }
 
@@ -6260,7 +6337,7 @@ type FlyoutPresenter struct{ ContentControl }
 
 // NewFlyoutPresenter creates a FlyoutPresenter, with one reference counted.
 func NewFlyoutPresenter() (FlyoutPresenter, error) {
-	object, err := create(127)
+	object, err := create(131)
 	return As[FlyoutPresenter](object), err
 }
 
@@ -6281,7 +6358,7 @@ type FontIcon struct{ IconElement }
 
 // NewFontIcon creates a FontIcon, with one reference counted.
 func NewFontIcon() (FontIcon, error) {
-	object, err := create(128)
+	object, err := create(132)
 	return As[FontIcon](object), err
 }
 
@@ -6319,7 +6396,7 @@ type FontIconSource struct{ IconSource }
 
 // NewFontIconSource creates a FontIconSource, with one reference counted.
 func NewFontIconSource() (FontIconSource, error) {
-	object, err := create(129)
+	object, err := create(133)
 	return As[FontIconSource](object), err
 }
 
@@ -6375,7 +6452,7 @@ type Frame struct{ ContentControl }
 
 // NewFrame creates a Frame, with one reference counted.
 func NewFrame() (Frame, error) {
-	object, err := create(130)
+	object, err := create(134)
 	return As[Frame](object), err
 }
 
@@ -6422,7 +6499,7 @@ type UserControl struct{ ContentControl }
 
 // NewUserControl creates a UserControl, with one reference counted.
 func NewUserControl() (UserControl, error) {
-	object, err := create(503)
+	object, err := create(507)
 	return As[UserControl](object), err
 }
 
@@ -6438,7 +6515,7 @@ type FramePage struct{ UserControl }
 
 // NewFramePage creates a FramePage, with one reference counted.
 func NewFramePage() (FramePage, error) {
-	object, err := create(131)
+	object, err := create(135)
 	return As[FramePage](object), err
 }
 
@@ -6457,7 +6534,7 @@ type GeometryDrawing struct{ Drawing }
 
 // NewGeometryDrawing creates a GeometryDrawing, with one reference counted.
 func NewGeometryDrawing() (GeometryDrawing, error) {
-	object, err := create(133)
+	object, err := create(137)
 	return As[GeometryDrawing](object), err
 }
 
@@ -6477,7 +6554,7 @@ type GeometryGroup struct{ Geometry }
 
 // NewGeometryGroup creates a GeometryGroup, with one reference counted.
 func NewGeometryGroup() (GeometryGroup, error) {
-	object, err := create(134)
+	object, err := create(138)
 	return As[GeometryGroup](object), err
 }
 
@@ -6502,7 +6579,7 @@ type GlyphRunDrawing struct{ Drawing }
 
 // NewGlyphRunDrawing creates a GlyphRunDrawing, with one reference counted.
 func NewGlyphRunDrawing() (GlyphRunDrawing, error) {
-	object, err := create(136)
+	object, err := create(140)
 	return As[GlyphRunDrawing](object), err
 }
 
@@ -6516,7 +6593,7 @@ type GradientStop struct{ Object }
 
 // NewGradientStop creates a GradientStop, with one reference counted.
 func NewGradientStop() (GradientStop, error) {
-	object, err := create(138)
+	object, err := create(142)
 	return As[GradientStop](object), err
 }
 
@@ -6535,7 +6612,7 @@ type Grid struct{ Panel }
 
 // NewGrid creates a Grid, with one reference counted.
 func NewGrid() (Grid, error) {
-	object, err := create(139)
+	object, err := create(143)
 	return As[Grid](object), err
 }
 
@@ -6607,7 +6684,7 @@ type Thumb struct{ TemplatedControl }
 
 // NewThumb creates a Thumb, with one reference counted.
 func NewThumb() (Thumb, error) {
-	object, err := create(465)
+	object, err := create(469)
 	return As[Thumb](object), err
 }
 
@@ -6641,7 +6718,7 @@ type GridSplitter struct{ Thumb }
 
 // NewGridSplitter creates a GridSplitter, with one reference counted.
 func NewGridSplitter() (GridSplitter, error) {
-	object, err := create(141)
+	object, err := create(145)
 	return As[GridSplitter](object), err
 }
 
@@ -6777,7 +6854,7 @@ type GridView struct{ ListViewBase }
 
 // NewGridView creates a GridView, with one reference counted.
 func NewGridView() (GridView, error) {
-	object, err := create(142)
+	object, err := create(146)
 	return As[GridView](object), err
 }
 
@@ -6800,7 +6877,7 @@ type GridViewHeaderItem struct{ ListViewBaseHeaderItem }
 
 // NewGridViewHeaderItem creates a GridViewHeaderItem, with one reference counted.
 func NewGridViewHeaderItem() (GridViewHeaderItem, error) {
-	object, err := create(144)
+	object, err := create(148)
 	return As[GridViewHeaderItem](object), err
 }
 
@@ -6814,7 +6891,7 @@ type GridViewItem struct{ ListViewBaseItem }
 
 // NewGridViewItem creates a GridViewItem, with one reference counted.
 func NewGridViewItem() (GridViewItem, error) {
-	object, err := create(145)
+	object, err := create(149)
 	return As[GridViewItem](object), err
 }
 
@@ -6835,7 +6912,7 @@ type GroupBox struct{ HeaderedContentControl }
 
 // NewGroupBox creates a GroupBox, with one reference counted.
 func NewGroupBox() (GroupBox, error) {
-	object, err := create(147)
+	object, err := create(151)
 	return As[GroupBox](object), err
 }
 
@@ -6844,7 +6921,7 @@ type GroupStyle struct{ Object }
 
 // NewGroupStyle creates a GroupStyle, with one reference counted.
 func NewGroupStyle() (GroupStyle, error) {
-	object, err := create(148)
+	object, err := create(152)
 	return As[GroupStyle](object), err
 }
 
@@ -6865,7 +6942,7 @@ type HeaderedSelectingItemsControl struct{ SelectingItemsControl }
 
 // NewHeaderedSelectingItemsControl creates a HeaderedSelectingItemsControl, with one reference counted.
 func NewHeaderedSelectingItemsControl() (HeaderedSelectingItemsControl, error) {
-	object, err := create(151)
+	object, err := create(155)
 	return As[HeaderedSelectingItemsControl](object), err
 }
 
@@ -6884,7 +6961,7 @@ type Hyperlink struct{ Span }
 
 // NewHyperlink creates a Hyperlink, with one reference counted.
 func NewHyperlink() (Hyperlink, error) {
-	object, err := create(152)
+	object, err := create(156)
 	return As[Hyperlink](object), err
 }
 
@@ -6933,7 +7010,7 @@ type HyperlinkButton struct{ Button }
 
 // NewHyperlinkButton creates a HyperlinkButton, with one reference counted.
 func NewHyperlinkButton() (HyperlinkButton, error) {
-	object, err := create(154)
+	object, err := create(158)
 	return As[HyperlinkButton](object), err
 }
 
@@ -6952,7 +7029,7 @@ type Image struct{ Control }
 
 // NewImage creates a Image, with one reference counted.
 func NewImage() (Image, error) {
-	object, err := create(157)
+	object, err := create(161)
 	return As[Image](object), err
 }
 
@@ -6996,7 +7073,7 @@ type ImageBrush struct{ TileBrush }
 
 // NewImageBrush creates a ImageBrush, with one reference counted.
 func NewImageBrush() (ImageBrush, error) {
-	object, err := create(159)
+	object, err := create(163)
 	return As[ImageBrush](object), err
 }
 
@@ -7005,7 +7082,7 @@ type ImageDrawing struct{ Drawing }
 
 // NewImageDrawing creates a ImageDrawing, with one reference counted.
 func NewImageDrawing() (ImageDrawing, error) {
-	object, err := create(160)
+	object, err := create(164)
 	return As[ImageDrawing](object), err
 }
 
@@ -7039,7 +7116,7 @@ type InfoBadge struct{ TemplatedControl }
 
 // NewInfoBadge creates a InfoBadge, with one reference counted.
 func NewInfoBadge() (InfoBadge, error) {
-	object, err := create(162)
+	object, err := create(166)
 	return As[InfoBadge](object), err
 }
 
@@ -7068,7 +7145,7 @@ type InfoBadgeTemplateSettings struct{ Object }
 
 // NewInfoBadgeTemplateSettings creates a InfoBadgeTemplateSettings, with one reference counted.
 func NewInfoBadgeTemplateSettings() (InfoBadgeTemplateSettings, error) {
-	object, err := create(163)
+	object, err := create(167)
 	return As[InfoBadgeTemplateSettings](object), err
 }
 
@@ -7106,7 +7183,7 @@ type InfoBar struct{ ContentControl }
 
 // NewInfoBar creates a InfoBar, with one reference counted.
 func NewInfoBar() (InfoBar, error) {
-	object, err := create(164)
+	object, err := create(168)
 	return As[InfoBar](object), err
 }
 
@@ -7205,7 +7282,7 @@ type InfoBarPanel struct{ Panel }
 
 // NewInfoBarPanel creates a InfoBarPanel, with one reference counted.
 func NewInfoBarPanel() (InfoBarPanel, error) {
-	object, err := create(166)
+	object, err := create(170)
 	return As[InfoBarPanel](object), err
 }
 
@@ -7242,7 +7319,7 @@ type InfoBarTemplateSettings struct{ Object }
 
 // NewInfoBarTemplateSettings creates a InfoBarTemplateSettings, with one reference counted.
 func NewInfoBarTemplateSettings() (InfoBarTemplateSettings, error) {
-	object, err := create(167)
+	object, err := create(171)
 	return As[InfoBarTemplateSettings](object), err
 }
 
@@ -7259,7 +7336,7 @@ type InlineUIContainer struct{ Inline }
 
 // NewInlineUIContainer creates a InlineUIContainer, with one reference counted.
 func NewInlineUIContainer() (InlineUIContainer, error) {
-	object, err := create(169)
+	object, err := create(173)
 	return As[InlineUIContainer](object), err
 }
 
@@ -7275,7 +7352,7 @@ type InputPaneAwareDecorator struct{ Decorator }
 
 // NewInputPaneAwareDecorator creates a InputPaneAwareDecorator, with one reference counted.
 func NewInputPaneAwareDecorator() (InputPaneAwareDecorator, error) {
-	object, err := create(171)
+	object, err := create(175)
 	return As[InputPaneAwareDecorator](object), err
 }
 
@@ -7290,7 +7367,7 @@ type InputScope struct{ Object }
 
 // NewInputScope creates a InputScope, with one reference counted.
 func NewInputScope() (InputScope, error) {
-	object, err := create(172)
+	object, err := create(176)
 	return As[InputScope](object), err
 }
 
@@ -7300,7 +7377,7 @@ type InputScopeName struct{ Object }
 
 // NewInputScopeName creates a InputScopeName, with one reference counted.
 func NewInputScopeName() (InputScopeName, error) {
-	object, err := create(173)
+	object, err := create(177)
 	return As[InputScopeName](object), err
 }
 
@@ -7351,7 +7428,7 @@ type Italic struct{ Span }
 
 // NewItalic creates a Italic, with one reference counted.
 func NewItalic() (Italic, error) {
-	object, err := create(180)
+	object, err := create(184)
 	return As[Italic](object), err
 }
 
@@ -7360,7 +7437,7 @@ type ItemsPresenter struct{ Control }
 
 // NewItemsPresenter creates a ItemsPresenter, with one reference counted.
 func NewItemsPresenter() (ItemsPresenter, error) {
-	object, err := create(183)
+	object, err := create(187)
 	return As[ItemsPresenter](object), err
 }
 
@@ -7379,7 +7456,7 @@ type VirtualizingStackPanel struct{ VirtualizingPanel }
 
 // NewVirtualizingStackPanel creates a VirtualizingStackPanel, with one reference counted.
 func NewVirtualizingStackPanel() (VirtualizingStackPanel, error) {
-	object, err := create(509)
+	object, err := create(513)
 	return As[VirtualizingStackPanel](object), err
 }
 
@@ -7428,7 +7505,7 @@ type ItemsStackPanel struct{ VirtualizingStackPanel }
 
 // NewItemsStackPanel creates a ItemsStackPanel, with one reference counted.
 func NewItemsStackPanel() (ItemsStackPanel, error) {
-	object, err := create(184)
+	object, err := create(188)
 	return As[ItemsStackPanel](object), err
 }
 
@@ -7465,7 +7542,7 @@ type WrapPanel struct{ Panel }
 
 // NewWrapPanel creates a WrapPanel, with one reference counted.
 func NewWrapPanel() (WrapPanel, error) {
-	object, err := create(525)
+	object, err := create(529)
 	return As[WrapPanel](object), err
 }
 
@@ -7521,7 +7598,7 @@ type ItemsWrapGrid struct{ WrapPanel }
 
 // NewItemsWrapGrid creates a ItemsWrapGrid, with one reference counted.
 func NewItemsWrapGrid() (ItemsWrapGrid, error) {
-	object, err := create(185)
+	object, err := create(189)
 	return As[ItemsWrapGrid](object), err
 }
 
@@ -7549,7 +7626,7 @@ type KeyBinding struct{ Object }
 
 // NewKeyBinding creates a KeyBinding, with one reference counted.
 func NewKeyBinding() (KeyBinding, error) {
-	object, err := create(186)
+	object, err := create(190)
 	return As[KeyBinding](object), err
 }
 
@@ -7572,7 +7649,7 @@ type KeyFrame struct{ Object }
 
 // NewKeyFrame creates a KeyFrame, with one reference counted.
 func NewKeyFrame() (KeyFrame, error) {
-	object, err := create(187)
+	object, err := create(191)
 	return As[KeyFrame](object), err
 }
 
@@ -7582,7 +7659,7 @@ type KeySpline struct{ Object }
 
 // NewKeySpline creates a KeySpline, with one reference counted.
 func NewKeySpline() (KeySpline, error) {
-	object, err := create(188)
+	object, err := create(192)
 	return As[KeySpline](object), err
 }
 
@@ -7592,7 +7669,7 @@ type Label struct{ ContentControl }
 
 // NewLabel creates a Label, with one reference counted.
 func NewLabel() (Label, error) {
-	object, err := create(189)
+	object, err := create(193)
 	return As[Label](object), err
 }
 
@@ -7619,7 +7696,7 @@ type LayoutTransformControl struct{ Decorator }
 
 // NewLayoutTransformControl creates a LayoutTransformControl, with one reference counted.
 func NewLayoutTransformControl() (LayoutTransformControl, error) {
-	object, err := create(194)
+	object, err := create(198)
 	return As[LayoutTransformControl](object), err
 }
 
@@ -7639,7 +7716,7 @@ type LightDismissOverlayLayer struct{ Border }
 
 // NewLightDismissOverlayLayer creates a LightDismissOverlayLayer, with one reference counted.
 func NewLightDismissOverlayLayer() (LightDismissOverlayLayer, error) {
-	object, err := create(196)
+	object, err := create(200)
 	return As[LightDismissOverlayLayer](object), err
 }
 
@@ -7648,7 +7725,7 @@ type Line struct{ Shape }
 
 // NewLine creates a Line, with one reference counted.
 func NewLine() (Line, error) {
-	object, err := create(197)
+	object, err := create(201)
 	return As[Line](object), err
 }
 
@@ -7667,7 +7744,7 @@ type LineBreak struct{ Inline }
 
 // NewLineBreak creates a LineBreak, with one reference counted.
 func NewLineBreak() (LineBreak, error) {
-	object, err := create(198)
+	object, err := create(202)
 	return As[LineBreak](object), err
 }
 
@@ -7676,7 +7753,7 @@ type LineGeometry struct{ Geometry }
 
 // NewLineGeometry creates a LineGeometry, with one reference counted.
 func NewLineGeometry() (LineGeometry, error) {
-	object, err := create(199)
+	object, err := create(203)
 	return As[LineGeometry](object), err
 }
 
@@ -7695,7 +7772,7 @@ type LineSegment struct{ PathSegment }
 
 // NewLineSegment creates a LineSegment, with one reference counted.
 func NewLineSegment() (LineSegment, error) {
-	object, err := create(200)
+	object, err := create(204)
 	return As[LineSegment](object), err
 }
 
@@ -7709,7 +7786,7 @@ type LinearColorKeyFrame struct{ ColorKeyFrame }
 
 // NewLinearColorKeyFrame creates a LinearColorKeyFrame, with one reference counted.
 func NewLinearColorKeyFrame() (LinearColorKeyFrame, error) {
-	object, err := create(201)
+	object, err := create(205)
 	return As[LinearColorKeyFrame](object), err
 }
 
@@ -7718,7 +7795,7 @@ type LinearDoubleKeyFrame struct{ DoubleKeyFrame }
 
 // NewLinearDoubleKeyFrame creates a LinearDoubleKeyFrame, with one reference counted.
 func NewLinearDoubleKeyFrame() (LinearDoubleKeyFrame, error) {
-	object, err := create(202)
+	object, err := create(206)
 	return As[LinearDoubleKeyFrame](object), err
 }
 
@@ -7727,7 +7804,7 @@ type LinearGradientBrush struct{ GradientBrush }
 
 // NewLinearGradientBrush creates a LinearGradientBrush, with one reference counted.
 func NewLinearGradientBrush() (LinearGradientBrush, error) {
-	object, err := create(203)
+	object, err := create(207)
 	return As[LinearGradientBrush](object), err
 }
 
@@ -7746,7 +7823,7 @@ type LinearPointKeyFrame struct{ PointKeyFrame }
 
 // NewLinearPointKeyFrame creates a LinearPointKeyFrame, with one reference counted.
 func NewLinearPointKeyFrame() (LinearPointKeyFrame, error) {
-	object, err := create(204)
+	object, err := create(208)
 	return As[LinearPointKeyFrame](object), err
 }
 
@@ -7755,7 +7832,7 @@ type ListBox struct{ SelectingItemsControl }
 
 // NewListBox creates a ListBox, with one reference counted.
 func NewListBox() (ListBox, error) {
-	object, err := create(205)
+	object, err := create(209)
 	return As[ListBox](object), err
 }
 
@@ -7772,7 +7849,7 @@ type ListView struct{ ListViewBase }
 
 // NewListView creates a ListView, with one reference counted.
 func NewListView() (ListView, error) {
-	object, err := create(209)
+	object, err := create(213)
 	return As[ListView](object), err
 }
 
@@ -7785,7 +7862,7 @@ type ListViewHeaderItem struct{ ListViewBaseHeaderItem }
 
 // NewListViewHeaderItem creates a ListViewHeaderItem, with one reference counted.
 func NewListViewHeaderItem() (ListViewHeaderItem, error) {
-	object, err := create(216)
+	object, err := create(220)
 	return As[ListViewHeaderItem](object), err
 }
 
@@ -7794,7 +7871,7 @@ type ListViewItem struct{ ListViewBaseItem }
 
 // NewListViewItem creates a ListViewItem, with one reference counted.
 func NewListViewItem() (ListViewItem, error) {
-	object, err := create(217)
+	object, err := create(221)
 	return As[ListViewItem](object), err
 }
 
@@ -7809,7 +7886,7 @@ type TextBox struct{ TemplatedControl }
 
 // NewTextBox creates a TextBox, with one reference counted.
 func NewTextBox() (TextBox, error) {
-	object, err := create(452)
+	object, err := create(456)
 	return As[TextBox](object), err
 }
 
@@ -8046,7 +8123,7 @@ type MaskedTextBox struct{ TextBox }
 
 // NewMaskedTextBox creates a MaskedTextBox, with one reference counted.
 func NewMaskedTextBox() (MaskedTextBox, error) {
-	object, err := create(219)
+	object, err := create(223)
 	return As[MaskedTextBox](object), err
 }
 
@@ -8095,7 +8172,7 @@ type MatrixTransform struct{ Transform }
 
 // NewMatrixTransform creates a MatrixTransform, with one reference counted.
 func NewMatrixTransform() (MatrixTransform, error) {
-	object, err := create(220)
+	object, err := create(224)
 	return As[MatrixTransform](object), err
 }
 
@@ -8109,7 +8186,7 @@ type Menu struct{ MenuBase }
 
 // NewMenu creates a Menu, with one reference counted.
 func NewMenu() (Menu, error) {
-	object, err := create(221)
+	object, err := create(225)
 	return As[Menu](object), err
 }
 
@@ -8118,7 +8195,7 @@ type MenuFlyout struct{ PopupFlyoutBase }
 
 // NewMenuFlyout creates a MenuFlyout, with one reference counted.
 func NewMenuFlyout() (MenuFlyout, error) {
-	object, err := create(223)
+	object, err := create(227)
 	return As[MenuFlyout](object), err
 }
 
@@ -8145,7 +8222,7 @@ type MenuFlyoutPresenter struct{ MenuBase }
 
 // NewMenuFlyoutPresenter creates a MenuFlyoutPresenter, with one reference counted.
 func NewMenuFlyoutPresenter() (MenuFlyoutPresenter, error) {
-	object, err := create(224)
+	object, err := create(228)
 	return As[MenuFlyoutPresenter](object), err
 }
 
@@ -8154,7 +8231,7 @@ type MenuItem struct{ HeaderedSelectingItemsControl }
 
 // NewMenuItem creates a MenuItem, with one reference counted.
 func NewMenuItem() (MenuItem, error) {
-	object, err := create(225)
+	object, err := create(229)
 	return As[MenuItem](object), err
 }
 
@@ -8243,7 +8320,7 @@ type MicaBackdrop struct{ SystemBackdrop }
 
 // NewMicaBackdrop creates a MicaBackdrop, with one reference counted.
 func NewMicaBackdrop() (MicaBackdrop, error) {
-	object, err := create(227)
+	object, err := create(231)
 	return As[MicaBackdrop](object), err
 }
 
@@ -8265,7 +8342,7 @@ type NativeControlHost struct{ Control }
 
 // NewNativeControlHost creates a NativeControlHost, with one reference counted.
 func NewNativeControlHost() (NativeControlHost, error) {
-	object, err := create(231)
+	object, err := create(235)
 	return As[NativeControlHost](object), err
 }
 
@@ -8279,7 +8356,7 @@ type NativeMenu struct{ Object }
 
 // NewNativeMenu creates a NativeMenu, with one reference counted.
 func NewNativeMenu() (NativeMenu, error) {
-	object, err := create(233)
+	object, err := create(237)
 	return As[NativeMenu](object), err
 }
 
@@ -8293,7 +8370,7 @@ type NativeMenuBar struct{ TemplatedControl }
 
 // NewNativeMenuBar creates a NativeMenuBar, with one reference counted.
 func NewNativeMenuBar() (NativeMenuBar, error) {
-	object, err := create(234)
+	object, err := create(238)
 	return As[NativeMenuBar](object), err
 }
 
@@ -8305,7 +8382,7 @@ type NativeMenuBarPresenter struct{ Menu }
 
 // NewNativeMenuBarPresenter creates a NativeMenuBarPresenter, with one reference counted.
 func NewNativeMenuBarPresenter() (NativeMenuBarPresenter, error) {
-	object, err := create(236)
+	object, err := create(240)
 	return As[NativeMenuBarPresenter](object), err
 }
 
@@ -8321,7 +8398,7 @@ type NativeMenuItem struct{ NativeMenuItemBase }
 
 // NewNativeMenuItem creates a NativeMenuItem, with one reference counted.
 func NewNativeMenuItem() (NativeMenuItem, error) {
-	object, err := create(237)
+	object, err := create(241)
 	return As[NativeMenuItem](object), err
 }
 
@@ -8384,7 +8461,7 @@ type NativeMenuItemPresenter struct{ MenuItem }
 
 // NewNativeMenuItemPresenter creates a NativeMenuItemPresenter, with one reference counted.
 func NewNativeMenuItemPresenter() (NativeMenuItemPresenter, error) {
-	object, err := create(239)
+	object, err := create(243)
 	return As[NativeMenuItemPresenter](object), err
 }
 
@@ -8393,7 +8470,7 @@ type NativeMenuItemSeparator struct{ NativeMenuItem }
 
 // NewNativeMenuItemSeparator creates a NativeMenuItemSeparator, with one reference counted.
 func NewNativeMenuItemSeparator() (NativeMenuItemSeparator, error) {
-	object, err := create(240)
+	object, err := create(244)
 	return As[NativeMenuItemSeparator](object), err
 }
 
@@ -8402,7 +8479,7 @@ type NavigationPage struct{ MultiPage }
 
 // NewNavigationPage creates a NavigationPage, with one reference counted.
 func NewNavigationPage() (NavigationPage, error) {
-	object, err := create(241)
+	object, err := create(245)
 	return As[NavigationPage](object), err
 }
 
@@ -8527,7 +8604,7 @@ type NavigationView struct{ ContentControl }
 
 // NewNavigationView creates a NavigationView, with one reference counted.
 func NewNavigationView() (NavigationView, error) {
-	object, err := create(243)
+	object, err := create(247)
 	return As[NavigationView](object), err
 }
 
@@ -8749,7 +8826,7 @@ type NavigationViewItem struct{ NavigationViewItemBase }
 
 // NewNavigationViewItem creates a NavigationViewItem, with one reference counted.
 func NewNavigationViewItem() (NavigationViewItem, error) {
-	object, err := create(245)
+	object, err := create(249)
 	return As[NavigationViewItem](object), err
 }
 
@@ -8821,7 +8898,7 @@ type NavigationViewItemHeader struct{ NavigationViewItemBase }
 
 // NewNavigationViewItemHeader creates a NavigationViewItemHeader, with one reference counted.
 func NewNavigationViewItemHeader() (NavigationViewItemHeader, error) {
-	object, err := create(248)
+	object, err := create(252)
 	return As[NavigationViewItemHeader](object), err
 }
 
@@ -8835,7 +8912,7 @@ type NavigationViewItemSeparator struct{ NavigationViewItemBase }
 
 // NewNavigationViewItemSeparator creates a NavigationViewItemSeparator, with one reference counted.
 func NewNavigationViewItemSeparator() (NavigationViewItemSeparator, error) {
-	object, err := create(249)
+	object, err := create(253)
 	return As[NavigationViewItemSeparator](object), err
 }
 
@@ -8847,7 +8924,7 @@ type NavigationViewTemplateSettings struct{ Object }
 
 // NewNavigationViewTemplateSettings creates a NavigationViewTemplateSettings, with one reference counted.
 func NewNavigationViewTemplateSettings() (NavigationViewTemplateSettings, error) {
-	object, err := create(250)
+	object, err := create(254)
 	return As[NavigationViewTemplateSettings](object), err
 }
 
@@ -8924,7 +9001,7 @@ type NotificationCard struct{ ContentControl }
 
 // NewNotificationCard creates a NotificationCard, with one reference counted.
 func NewNotificationCard() (NotificationCard, error) {
-	object, err := create(252)
+	object, err := create(256)
 	return As[NotificationCard](object), err
 }
 
@@ -8974,7 +9051,7 @@ type NumberBox struct{ TemplatedControl }
 
 // NewNumberBox creates a NumberBox, with one reference counted.
 func NewNumberBox() (NumberBox, error) {
-	object, err := create(253)
+	object, err := create(257)
 	return As[NumberBox](object), err
 }
 
@@ -9082,7 +9159,7 @@ type NumericUpDown struct{ TemplatedControl }
 
 // NewNumericUpDown creates a NumericUpDown, with one reference counted.
 func NewNumericUpDown() (NumericUpDown, error) {
-	object, err := create(255)
+	object, err := create(259)
 	return As[NumericUpDown](object), err
 }
 
@@ -9233,7 +9310,7 @@ type ObjectAnimationUsingKeyFrames struct{ Timeline }
 
 // NewObjectAnimationUsingKeyFrames creates a ObjectAnimationUsingKeyFrames, with one reference counted.
 func NewObjectAnimationUsingKeyFrames() (ObjectAnimationUsingKeyFrames, error) {
-	object, err := create(257)
+	object, err := create(261)
 	return As[ObjectAnimationUsingKeyFrames](object), err
 }
 
@@ -9261,7 +9338,7 @@ type PageNavigationHost struct{ ContentControl }
 
 // NewPageNavigationHost creates a PageNavigationHost, with one reference counted.
 func NewPageNavigationHost() (PageNavigationHost, error) {
-	object, err := create(263)
+	object, err := create(267)
 	return As[PageNavigationHost](object), err
 }
 
@@ -9297,7 +9374,7 @@ type PagerControl struct{ TemplatedControl }
 
 // NewPagerControl creates a PagerControl, with one reference counted.
 func NewPagerControl() (PagerControl, error) {
-	object, err := create(265)
+	object, err := create(269)
 	return As[PagerControl](object), err
 }
 
@@ -9414,7 +9491,7 @@ type PagerControlTemplateSettings struct{ Object }
 
 // NewPagerControlTemplateSettings creates a PagerControlTemplateSettings, with one reference counted.
 func NewPagerControlTemplateSettings() (PagerControlTemplateSettings, error) {
-	object, err := create(267)
+	object, err := create(271)
 	return As[PagerControlTemplateSettings](object), err
 }
 
@@ -9427,7 +9504,7 @@ type Paragraph struct{ Block }
 
 // NewParagraph creates a Paragraph, with one reference counted.
 func NewParagraph() (Paragraph, error) {
-	object, err := create(270)
+	object, err := create(274)
 	return As[Paragraph](object), err
 }
 
@@ -9501,7 +9578,7 @@ type Path struct{ Shape }
 
 // NewPath creates a Path, with one reference counted.
 func NewPath() (Path, error) {
-	object, err := create(271)
+	object, err := create(275)
 	return As[Path](object), err
 }
 
@@ -9516,7 +9593,7 @@ type PathFigure struct{ Object }
 
 // NewPathFigure creates a PathFigure, with one reference counted.
 func NewPathFigure() (PathFigure, error) {
-	object, err := create(272)
+	object, err := create(276)
 	return As[PathFigure](object), err
 }
 
@@ -9545,7 +9622,7 @@ type StreamGeometry struct{ Geometry }
 
 // NewStreamGeometry creates a StreamGeometry, with one reference counted.
 func NewStreamGeometry() (StreamGeometry, error) {
-	object, err := create(405)
+	object, err := create(409)
 	return As[StreamGeometry](object), err
 }
 
@@ -9555,7 +9632,7 @@ type PathGeometry struct{ StreamGeometry }
 
 // NewPathGeometry creates a PathGeometry, with one reference counted.
 func NewPathGeometry() (PathGeometry, error) {
-	object, err := create(273)
+	object, err := create(277)
 	return As[PathGeometry](object), err
 }
 
@@ -9574,7 +9651,7 @@ type PathIcon struct{ IconElement }
 
 // NewPathIcon creates a PathIcon, with one reference counted.
 func NewPathIcon() (PathIcon, error) {
-	object, err := create(274)
+	object, err := create(278)
 	return As[PathIcon](object), err
 }
 
@@ -9590,7 +9667,7 @@ type PathIconSource struct{ IconSource }
 
 // NewPathIconSource creates a PathIconSource, with one reference counted.
 func NewPathIconSource() (PathIconSource, error) {
-	object, err := create(275)
+	object, err := create(279)
 	return As[PathIconSource](object), err
 }
 
@@ -9605,7 +9682,7 @@ type Pen struct{ Object }
 
 // NewPen creates a Pen, with one reference counted.
 func NewPen() (Pen, error) {
-	object, err := create(277)
+	object, err := create(281)
 	return As[Pen](object), err
 }
 
@@ -9653,7 +9730,7 @@ type PersonPicture struct{ TemplatedControl }
 
 // NewPersonPicture creates a PersonPicture, with one reference counted.
 func NewPersonPicture() (PersonPicture, error) {
-	object, err := create(278)
+	object, err := create(282)
 	return As[PersonPicture](object), err
 }
 
@@ -9724,7 +9801,7 @@ type PersonPictureTemplateSettings struct{ Object }
 
 // NewPersonPictureTemplateSettings creates a PersonPictureTemplateSettings, with one reference counted.
 func NewPersonPictureTemplateSettings() (PersonPictureTemplateSettings, error) {
-	object, err := create(280)
+	object, err := create(284)
 	return As[PersonPictureTemplateSettings](object), err
 }
 
@@ -9747,7 +9824,7 @@ type PinchGestureRecognizer struct{ GestureRecognizer }
 
 // NewPinchGestureRecognizer creates a PinchGestureRecognizer, with one reference counted.
 func NewPinchGestureRecognizer() (PinchGestureRecognizer, error) {
-	object, err := create(282)
+	object, err := create(286)
 	return As[PinchGestureRecognizer](object), err
 }
 
@@ -9757,7 +9834,7 @@ type PipsPager struct{ TemplatedControl }
 
 // NewPipsPager creates a PipsPager, with one reference counted.
 func NewPipsPager() (PipsPager, error) {
-	object, err := create(283)
+	object, err := create(287)
 	return As[PipsPager](object), err
 }
 
@@ -9856,7 +9933,7 @@ type Pivot struct{ SelectingItemsControl }
 
 // NewPivot creates a Pivot, with one reference counted.
 func NewPivot() (Pivot, error) {
-	object, err := create(286)
+	object, err := create(290)
 	return As[Pivot](object), err
 }
 
@@ -9928,7 +10005,7 @@ type PivotHeaderItem struct{ ContentControl }
 
 // NewPivotHeaderItem creates a PivotHeaderItem, with one reference counted.
 func NewPivotHeaderItem() (PivotHeaderItem, error) {
-	object, err := create(288)
+	object, err := create(292)
 	return As[PivotHeaderItem](object), err
 }
 
@@ -9940,7 +10017,7 @@ type PivotHeaderPanel struct{ Canvas }
 
 // NewPivotHeaderPanel creates a PivotHeaderPanel, with one reference counted.
 func NewPivotHeaderPanel() (PivotHeaderPanel, error) {
-	object, err := create(289)
+	object, err := create(293)
 	return As[PivotHeaderPanel](object), err
 }
 
@@ -9952,7 +10029,7 @@ type PivotItem struct{ ContentControl }
 
 // NewPivotItem creates a PivotItem, with one reference counted.
 func NewPivotItem() (PivotItem, error) {
-	object, err := create(290)
+	object, err := create(294)
 	return As[PivotItem](object), err
 }
 
@@ -9982,7 +10059,7 @@ type PivotPanel struct{ Panel }
 
 // NewPivotPanel creates a PivotPanel, with one reference counted.
 func NewPivotPanel() (PivotPanel, error) {
-	object, err := create(292)
+	object, err := create(296)
 	return As[PivotPanel](object), err
 }
 
@@ -10010,7 +10087,7 @@ type PointAnimation struct{ Timeline }
 
 // NewPointAnimation creates a PointAnimation, with one reference counted.
 func NewPointAnimation() (PointAnimation, error) {
-	object, err := create(294)
+	object, err := create(298)
 	return As[PointAnimation](object), err
 }
 
@@ -10053,7 +10130,7 @@ type PointAnimationUsingKeyFrames struct{ Timeline }
 
 // NewPointAnimationUsingKeyFrames creates a PointAnimationUsingKeyFrames, with one reference counted.
 func NewPointAnimationUsingKeyFrames() (PointAnimationUsingKeyFrames, error) {
-	object, err := create(295)
+	object, err := create(299)
 	return As[PointAnimationUsingKeyFrames](object), err
 }
 
@@ -10069,7 +10146,7 @@ type PolyBezierSegment struct{ PathSegment }
 
 // NewPolyBezierSegment creates a PolyBezierSegment, with one reference counted.
 func NewPolyBezierSegment() (PolyBezierSegment, error) {
-	object, err := create(297)
+	object, err := create(301)
 	return As[PolyBezierSegment](object), err
 }
 
@@ -10084,7 +10161,7 @@ type PolyLineSegment struct{ PathSegment }
 
 // NewPolyLineSegment creates a PolyLineSegment, with one reference counted.
 func NewPolyLineSegment() (PolyLineSegment, error) {
-	object, err := create(298)
+	object, err := create(302)
 	return As[PolyLineSegment](object), err
 }
 
@@ -10098,7 +10175,7 @@ type Polygon struct{ Shape }
 
 // NewPolygon creates a Polygon, with one reference counted.
 func NewPolygon() (Polygon, error) {
-	object, err := create(299)
+	object, err := create(303)
 	return As[Polygon](object), err
 }
 
@@ -10117,7 +10194,7 @@ type Polyline struct{ Shape }
 
 // NewPolyline creates a Polyline, with one reference counted.
 func NewPolyline() (Polyline, error) {
-	object, err := create(300)
+	object, err := create(304)
 	return As[Polyline](object), err
 }
 
@@ -10136,7 +10213,7 @@ type PolylineGeometry struct{ Geometry }
 
 // NewPolylineGeometry creates a PolylineGeometry, with one reference counted.
 func NewPolylineGeometry() (PolylineGeometry, error) {
-	object, err := create(301)
+	object, err := create(305)
 	return As[PolylineGeometry](object), err
 }
 
@@ -10155,7 +10232,7 @@ type Popup struct{ Control }
 
 // NewPopup creates a Popup, with one reference counted.
 func NewPopup() (Popup, error) {
-	object, err := create(302)
+	object, err := create(306)
 	return As[Popup](object), err
 }
 
@@ -10282,7 +10359,7 @@ type PopupOverlayLayer struct{ Canvas }
 
 // NewPopupOverlayLayer creates a PopupOverlayLayer, with one reference counted.
 func NewPopupOverlayLayer() (PopupOverlayLayer, error) {
-	object, err := create(306)
+	object, err := create(310)
 	return As[PopupOverlayLayer](object), err
 }
 
@@ -10330,7 +10407,7 @@ type PowerEase struct{ EasingFunctionBase }
 
 // NewPowerEase creates a PowerEase, with one reference counted.
 func NewPowerEase() (PowerEase, error) {
-	object, err := create(309)
+	object, err := create(313)
 	return As[PowerEase](object), err
 }
 
@@ -10382,7 +10459,7 @@ type ProgressBar struct{ RangeBase }
 
 // NewProgressBar creates a ProgressBar, with one reference counted.
 func NewProgressBar() (ProgressBar, error) {
-	object, err := create(311)
+	object, err := create(315)
 	return As[ProgressBar](object), err
 }
 
@@ -10433,7 +10510,7 @@ type ProgressBarTemplateSettings struct{ Object }
 
 // NewProgressBarTemplateSettings creates a ProgressBarTemplateSettings, with one reference counted.
 func NewProgressBarTemplateSettings() (ProgressBarTemplateSettings, error) {
-	object, err := create(313)
+	object, err := create(317)
 	return As[ProgressBarTemplateSettings](object), err
 }
 
@@ -10507,7 +10584,7 @@ type ProgressRing struct{ TemplatedControl }
 
 // NewProgressRing creates a ProgressRing, with one reference counted.
 func NewProgressRing() (ProgressRing, error) {
-	object, err := create(314)
+	object, err := create(318)
 	return As[ProgressRing](object), err
 }
 
@@ -10557,7 +10634,7 @@ type ProgressRingTemplateSettings struct{ Object }
 
 // NewProgressRingTemplateSettings creates a ProgressRingTemplateSettings, with one reference counted.
 func NewProgressRingTemplateSettings() (ProgressRingTemplateSettings, error) {
-	object, err := create(316)
+	object, err := create(320)
 	return As[ProgressRingTemplateSettings](object), err
 }
 
@@ -10576,7 +10653,7 @@ type PullGestureRecognizer struct{ GestureRecognizer }
 
 // NewPullGestureRecognizer creates a PullGestureRecognizer, with one reference counted.
 func NewPullGestureRecognizer() (PullGestureRecognizer, error) {
-	object, err := create(317)
+	object, err := create(321)
 	return As[PullGestureRecognizer](object), err
 }
 
@@ -10590,7 +10667,7 @@ type QuadraticBezierSegment struct{ PathSegment }
 
 // NewQuadraticBezierSegment creates a QuadraticBezierSegment, with one reference counted.
 func NewQuadraticBezierSegment() (QuadraticBezierSegment, error) {
-	object, err := create(318)
+	object, err := create(322)
 	return As[QuadraticBezierSegment](object), err
 }
 
@@ -10609,7 +10686,7 @@ type QuadraticEase struct{ EasingFunctionBase }
 
 // NewQuadraticEase creates a QuadraticEase, with one reference counted.
 func NewQuadraticEase() (QuadraticEase, error) {
-	object, err := create(319)
+	object, err := create(323)
 	return As[QuadraticEase](object), err
 }
 
@@ -10618,7 +10695,7 @@ type QuarticEase struct{ EasingFunctionBase }
 
 // NewQuarticEase creates a QuarticEase, with one reference counted.
 func NewQuarticEase() (QuarticEase, error) {
-	object, err := create(320)
+	object, err := create(324)
 	return As[QuarticEase](object), err
 }
 
@@ -10627,7 +10704,7 @@ type QuinticEase struct{ EasingFunctionBase }
 
 // NewQuinticEase creates a QuinticEase, with one reference counted.
 func NewQuinticEase() (QuinticEase, error) {
-	object, err := create(321)
+	object, err := create(325)
 	return As[QuinticEase](object), err
 }
 
@@ -10636,7 +10713,7 @@ type RadialGradientBrush struct{ GradientBrush }
 
 // NewRadialGradientBrush creates a RadialGradientBrush, with one reference counted.
 func NewRadialGradientBrush() (RadialGradientBrush, error) {
-	object, err := create(322)
+	object, err := create(326)
 	return As[RadialGradientBrush](object), err
 }
 
@@ -10666,7 +10743,7 @@ type RadioButton struct{ ToggleButton }
 
 // NewRadioButton creates a RadioButton, with one reference counted.
 func NewRadioButton() (RadioButton, error) {
-	object, err := create(323)
+	object, err := create(327)
 	return As[RadioButton](object), err
 }
 
@@ -10705,7 +10782,7 @@ type RadioButtons struct{ HeaderedSelectingItemsControl }
 
 // NewRadioButtons creates a RadioButtons, with one reference counted.
 func NewRadioButtons() (RadioButtons, error) {
-	object, err := create(325)
+	object, err := create(329)
 	return As[RadioButtons](object), err
 }
 
@@ -10734,7 +10811,7 @@ type RadioButtonsPanel struct{ Panel }
 
 // NewRadioButtonsPanel creates a RadioButtonsPanel, with one reference counted.
 func NewRadioButtonsPanel() (RadioButtonsPanel, error) {
-	object, err := create(327)
+	object, err := create(331)
 	return As[RadioButtonsPanel](object), err
 }
 
@@ -10773,7 +10850,7 @@ type RatingControl struct{ TemplatedControl }
 
 // NewRatingControl creates a RatingControl, with one reference counted.
 func NewRatingControl() (RatingControl, error) {
-	object, err := create(330)
+	object, err := create(334)
 	return As[RatingControl](object), err
 }
 
@@ -10838,7 +10915,7 @@ type RatingItemInfo struct{ Object }
 
 // NewRatingItemInfo creates a RatingItemInfo, with one reference counted.
 func NewRatingItemInfo() (RatingItemInfo, error) {
-	object, err := create(334)
+	object, err := create(338)
 	return As[RatingItemInfo](object), err
 }
 
@@ -10849,7 +10926,7 @@ type RatingItemFontInfo struct{ RatingItemInfo }
 
 // NewRatingItemFontInfo creates a RatingItemFontInfo, with one reference counted.
 func NewRatingItemFontInfo() (RatingItemFontInfo, error) {
-	object, err := create(332)
+	object, err := create(336)
 	return As[RatingItemFontInfo](object), err
 }
 
@@ -10889,7 +10966,7 @@ type RatingItemImageInfo struct{ RatingItemInfo }
 
 // NewRatingItemImageInfo creates a RatingItemImageInfo, with one reference counted.
 func NewRatingItemImageInfo() (RatingItemImageInfo, error) {
-	object, err := create(333)
+	object, err := create(337)
 	return As[RatingItemImageInfo](object), err
 }
 
@@ -10928,7 +11005,7 @@ type Rectangle struct{ Shape }
 
 // NewRectangle creates a Rectangle, with one reference counted.
 func NewRectangle() (Rectangle, error) {
-	object, err := create(335)
+	object, err := create(339)
 	return As[Rectangle](object), err
 }
 
@@ -10947,7 +11024,7 @@ type RectangleGeometry struct{ Geometry }
 
 // NewRectangleGeometry creates a RectangleGeometry, with one reference counted.
 func NewRectangleGeometry() (RectangleGeometry, error) {
-	object, err := create(336)
+	object, err := create(340)
 	return As[RectangleGeometry](object), err
 }
 
@@ -10972,7 +11049,7 @@ type RefreshContainer struct{ ContentControl }
 
 // NewRefreshContainer creates a RefreshContainer, with one reference counted.
 func NewRefreshContainer() (RefreshContainer, error) {
-	object, err := create(337)
+	object, err := create(341)
 	return As[RefreshContainer](object), err
 }
 
@@ -11044,7 +11121,7 @@ type RefreshVisualizer struct{ ContentControl }
 
 // NewRefreshVisualizer creates a RefreshVisualizer, with one reference counted.
 func NewRefreshVisualizer() (RefreshVisualizer, error) {
-	object, err := create(339)
+	object, err := create(343)
 	return As[RefreshVisualizer](object), err
 }
 
@@ -11069,7 +11146,7 @@ type RelativePanel struct{ Panel }
 
 // NewRelativePanel creates a RelativePanel, with one reference counted.
 func NewRelativePanel() (RelativePanel, error) {
-	object, err := create(340)
+	object, err := create(344)
 	return As[RelativePanel](object), err
 }
 
@@ -11183,7 +11260,7 @@ type RepeatButton struct{ Button }
 
 // NewRepeatButton creates a RepeatButton, with one reference counted.
 func NewRepeatButton() (RepeatButton, error) {
-	object, err := create(342)
+	object, err := create(346)
 	return As[RepeatButton](object), err
 }
 
@@ -11208,7 +11285,7 @@ type ResourceDictionary struct{ ResourceProvider }
 
 // NewResourceDictionary creates a ResourceDictionary, with one reference counted.
 func NewResourceDictionary() (ResourceDictionary, error) {
-	object, err := create(344)
+	object, err := create(348)
 	return As[ResourceDictionary](object), err
 }
 
@@ -11256,7 +11333,7 @@ type RevealBackgroundBrush struct{ RevealBrush }
 
 // NewRevealBackgroundBrush creates a RevealBackgroundBrush, with one reference counted.
 func NewRevealBackgroundBrush() (RevealBackgroundBrush, error) {
-	object, err := create(346)
+	object, err := create(350)
 	return As[RevealBackgroundBrush](object), err
 }
 
@@ -11267,7 +11344,7 @@ type RevealBorderBrush struct{ RevealBrush }
 
 // NewRevealBorderBrush creates a RevealBorderBrush, with one reference counted.
 func NewRevealBorderBrush() (RevealBorderBrush, error) {
-	object, err := create(347)
+	object, err := create(351)
 	return As[RevealBorderBrush](object), err
 }
 
@@ -11293,7 +11370,7 @@ type RevealBorderLight struct{ XamlLight }
 
 // NewRevealBorderLight creates a RevealBorderLight, with one reference counted.
 func NewRevealBorderLight() (RevealBorderLight, error) {
-	object, err := create(348)
+	object, err := create(352)
 	return As[RevealBorderLight](object), err
 }
 
@@ -11308,7 +11385,7 @@ type RevealHoverLight struct{ XamlLight }
 
 // NewRevealHoverLight creates a RevealHoverLight, with one reference counted.
 func NewRevealHoverLight() (RevealHoverLight, error) {
-	object, err := create(350)
+	object, err := create(354)
 	return As[RevealHoverLight](object), err
 }
 
@@ -11317,7 +11394,7 @@ type StackPanel struct{ Panel }
 
 // NewStackPanel creates a StackPanel, with one reference counted.
 func NewStackPanel() (StackPanel, error) {
-	object, err := create(401)
+	object, err := create(405)
 	return As[StackPanel](object), err
 }
 
@@ -11361,7 +11438,7 @@ type ReversibleStackPanel struct{ StackPanel }
 
 // NewReversibleStackPanel creates a ReversibleStackPanel, with one reference counted.
 func NewReversibleStackPanel() (ReversibleStackPanel, error) {
-	object, err := create(351)
+	object, err := create(355)
 	return As[ReversibleStackPanel](object), err
 }
 
@@ -11379,7 +11456,7 @@ type RichEditBox struct{ TemplatedControl }
 
 // NewRichEditBox creates a RichEditBox, with one reference counted.
 func NewRichEditBox() (RichEditBox, error) {
-	object, err := create(352)
+	object, err := create(356)
 	return As[RichEditBox](object), err
 }
 
@@ -11664,7 +11741,7 @@ type RichTextBlock struct{ Control }
 
 // NewRichTextBlock creates a RichTextBlock, with one reference counted.
 func NewRichTextBlock() (RichTextBlock, error) {
-	object, err := create(356)
+	object, err := create(360)
 	return As[RichTextBlock](object), err
 }
 
@@ -11840,7 +11917,7 @@ type RichEditBoxTextPresenter struct{ RichTextBlock }
 
 // NewRichEditBoxTextPresenter creates a RichEditBoxTextPresenter, with one reference counted.
 func NewRichEditBoxTextPresenter() (RichEditBoxTextPresenter, error) {
-	object, err := create(354)
+	object, err := create(358)
 	return As[RichEditBoxTextPresenter](object), err
 }
 
@@ -11861,7 +11938,7 @@ type RichTextBlockOverflow struct{ RichTextBlock }
 
 // NewRichTextBlockOverflow creates a RichTextBlockOverflow, with one reference counted.
 func NewRichTextBlockOverflow() (RichTextBlockOverflow, error) {
-	object, err := create(358)
+	object, err := create(362)
 	return As[RichTextBlockOverflow](object), err
 }
 
@@ -11875,7 +11952,7 @@ type Rotate3DTransform struct{ Transform }
 
 // NewRotate3DTransform creates a Rotate3DTransform, with one reference counted.
 func NewRotate3DTransform() (Rotate3DTransform, error) {
-	object, err := create(359)
+	object, err := create(363)
 	return As[Rotate3DTransform](object), err
 }
 
@@ -11919,7 +11996,7 @@ type RotateTransform struct{ Transform }
 
 // NewRotateTransform creates a RotateTransform, with one reference counted.
 func NewRotateTransform() (RotateTransform, error) {
-	object, err := create(360)
+	object, err := create(364)
 	return As[RotateTransform](object), err
 }
 
@@ -11943,7 +12020,7 @@ type RowDefinition struct{ DefinitionBase }
 
 // NewRowDefinition creates a RowDefinition, with one reference counted.
 func NewRowDefinition() (RowDefinition, error) {
-	object, err := create(361)
+	object, err := create(365)
 	return As[RowDefinition](object), err
 }
 
@@ -11968,7 +12045,7 @@ type Run struct{ Inline }
 
 // NewRun creates a Run, with one reference counted.
 func NewRun() (Run, error) {
-	object, err := create(362)
+	object, err := create(366)
 	return As[Run](object), err
 }
 
@@ -11985,7 +12062,7 @@ type ScaleTransform struct{ Transform }
 
 // NewScaleTransform creates a ScaleTransform, with one reference counted.
 func NewScaleTransform() (ScaleTransform, error) {
-	object, err := create(364)
+	object, err := create(368)
 	return As[ScaleTransform](object), err
 }
 
@@ -12004,7 +12081,7 @@ type ScrollBar struct{ RangeBase }
 
 // NewScrollBar creates a ScrollBar, with one reference counted.
 func NewScrollBar() (ScrollBar, error) {
-	object, err := create(365)
+	object, err := create(369)
 	return As[ScrollBar](object), err
 }
 
@@ -12049,7 +12126,7 @@ type ScrollContentPresenter struct{ ContentPresenter }
 
 // NewScrollContentPresenter creates a ScrollContentPresenter, with one reference counted.
 func NewScrollContentPresenter() (ScrollContentPresenter, error) {
-	object, err := create(367)
+	object, err := create(371)
 	return As[ScrollContentPresenter](object), err
 }
 
@@ -12120,7 +12197,7 @@ type ScrollGestureRecognizer struct{ GestureRecognizer }
 
 // NewScrollGestureRecognizer creates a ScrollGestureRecognizer, with one reference counted.
 func NewScrollGestureRecognizer() (ScrollGestureRecognizer, error) {
-	object, err := create(368)
+	object, err := create(372)
 	return As[ScrollGestureRecognizer](object), err
 }
 
@@ -12185,7 +12262,7 @@ type ScrollPresenter struct{ Control }
 
 // NewScrollPresenter creates a ScrollPresenter, with one reference counted.
 func NewScrollPresenter() (ScrollPresenter, error) {
-	object, err := create(369)
+	object, err := create(373)
 	return As[ScrollPresenter](object), err
 }
 
@@ -12312,7 +12389,7 @@ type ScrollView struct{ TemplatedControl }
 
 // NewScrollView creates a ScrollView, with one reference counted.
 func NewScrollView() (ScrollView, error) {
-	object, err := create(370)
+	object, err := create(374)
 	return As[ScrollView](object), err
 }
 
@@ -12445,7 +12522,7 @@ type ScrollViewer struct{ ContentControl }
 
 // NewScrollViewer creates a ScrollViewer, with one reference counted.
 func NewScrollViewer() (ScrollViewer, error) {
-	object, err := create(371)
+	object, err := create(375)
 	return As[ScrollViewer](object), err
 }
 
@@ -12581,7 +12658,7 @@ type ScrollablePullGestureRecognizer struct{ GestureRecognizer }
 
 // NewScrollablePullGestureRecognizer creates a ScrollablePullGestureRecognizer, with one reference counted.
 func NewScrollablePullGestureRecognizer() (ScrollablePullGestureRecognizer, error) {
-	object, err := create(373)
+	object, err := create(377)
 	return As[ScrollablePullGestureRecognizer](object), err
 }
 
@@ -12596,7 +12673,7 @@ type Sector struct{ Shape }
 
 // NewSector creates a Sector, with one reference counted.
 func NewSector() (Sector, error) {
-	object, err := create(374)
+	object, err := create(378)
 	return As[Sector](object), err
 }
 
@@ -12616,7 +12693,7 @@ type SelectableTextBlock struct{ TextBlock }
 
 // NewSelectableTextBlock creates a SelectableTextBlock, with one reference counted.
 func NewSelectableTextBlock() (SelectableTextBlock, error) {
-	object, err := create(375)
+	object, err := create(379)
 	return As[SelectableTextBlock](object), err
 }
 
@@ -12667,7 +12744,7 @@ type SelectionIndicator struct{ Rectangle }
 
 // NewSelectionIndicator creates a SelectionIndicator, with one reference counted.
 func NewSelectionIndicator() (SelectionIndicator, error) {
-	object, err := create(379)
+	object, err := create(383)
 	return As[SelectionIndicator](object), err
 }
 
@@ -12676,7 +12753,7 @@ type TabStrip struct{ SelectingItemsControl }
 
 // NewTabStrip creates a TabStrip, with one reference counted.
 func NewTabStrip() (TabStrip, error) {
-	object, err := create(422)
+	object, err := create(426)
 	return As[TabStrip](object), err
 }
 
@@ -12686,7 +12763,7 @@ type SelectorBar struct{ TabStrip }
 
 // NewSelectorBar creates a SelectorBar, with one reference counted.
 func NewSelectorBar() (SelectorBar, error) {
-	object, err := create(380)
+	object, err := create(384)
 	return As[SelectorBar](object), err
 }
 
@@ -12695,7 +12772,7 @@ type TabStripItem struct{ ListBoxItem }
 
 // NewTabStripItem creates a TabStripItem, with one reference counted.
 func NewTabStripItem() (TabStripItem, error) {
-	object, err := create(423)
+	object, err := create(427)
 	return As[TabStripItem](object), err
 }
 
@@ -12704,7 +12781,7 @@ type SelectorBarItem struct{ TabStripItem }
 
 // NewSelectorBarItem creates a SelectorBarItem, with one reference counted.
 func NewSelectorBarItem() (SelectorBarItem, error) {
-	object, err := create(381)
+	object, err := create(385)
 	return As[SelectorBarItem](object), err
 }
 
@@ -12733,7 +12810,7 @@ type SemanticZoom struct{ TemplatedControl }
 
 // NewSemanticZoom creates a SemanticZoom, with one reference counted.
 func NewSemanticZoom() (SemanticZoom, error) {
-	object, err := create(382)
+	object, err := create(386)
 	return As[SemanticZoom](object), err
 }
 
@@ -12784,7 +12861,7 @@ type SineEase struct{ EasingFunctionBase }
 
 // NewSineEase creates a SineEase, with one reference counted.
 func NewSineEase() (SineEase, error) {
-	object, err := create(387)
+	object, err := create(391)
 	return As[SineEase](object), err
 }
 
@@ -12793,7 +12870,7 @@ type SkewTransform struct{ Transform }
 
 // NewSkewTransform creates a SkewTransform, with one reference counted.
 func NewSkewTransform() (SkewTransform, error) {
-	object, err := create(388)
+	object, err := create(392)
 	return As[SkewTransform](object), err
 }
 
@@ -12813,7 +12890,7 @@ type Slider struct{ RangeBase }
 
 // NewSlider creates a Slider, with one reference counted.
 func NewSlider() (Slider, error) {
-	object, err := create(389)
+	object, err := create(393)
 	return As[Slider](object), err
 }
 
@@ -12865,7 +12942,7 @@ type SolidColorBrush struct{ Brush }
 
 // NewSolidColorBrush creates a SolidColorBrush, with one reference counted.
 func NewSolidColorBrush() (SolidColorBrush, error) {
-	object, err := create(391)
+	object, err := create(395)
 	return As[SolidColorBrush](object), err
 }
 
@@ -12880,7 +12957,7 @@ type SplineColorKeyFrame struct{ ColorKeyFrame }
 
 // NewSplineColorKeyFrame creates a SplineColorKeyFrame, with one reference counted.
 func NewSplineColorKeyFrame() (SplineColorKeyFrame, error) {
-	object, err := create(394)
+	object, err := create(398)
 	return As[SplineColorKeyFrame](object), err
 }
 
@@ -12897,7 +12974,7 @@ type SplineDoubleKeyFrame struct{ DoubleKeyFrame }
 
 // NewSplineDoubleKeyFrame creates a SplineDoubleKeyFrame, with one reference counted.
 func NewSplineDoubleKeyFrame() (SplineDoubleKeyFrame, error) {
-	object, err := create(395)
+	object, err := create(399)
 	return As[SplineDoubleKeyFrame](object), err
 }
 
@@ -12914,7 +12991,7 @@ type SplinePointKeyFrame struct{ PointKeyFrame }
 
 // NewSplinePointKeyFrame creates a SplinePointKeyFrame, with one reference counted.
 func NewSplinePointKeyFrame() (SplinePointKeyFrame, error) {
-	object, err := create(396)
+	object, err := create(400)
 	return As[SplinePointKeyFrame](object), err
 }
 
@@ -12931,7 +13008,7 @@ type SplitButton struct{ ContentControl }
 
 // NewSplitButton creates a SplitButton, with one reference counted.
 func NewSplitButton() (SplitButton, error) {
-	object, err := create(397)
+	object, err := create(401)
 	return As[SplitButton](object), err
 }
 
@@ -12968,7 +13045,7 @@ type SplitView struct{ ContentControl }
 
 // NewSplitView creates a SplitView, with one reference counted.
 func NewSplitView() (SplitView, error) {
-	object, err := create(399)
+	object, err := create(403)
 	return As[SplitView](object), err
 }
 
@@ -13078,7 +13155,7 @@ type StateTrigger struct{ StateTriggerBase }
 
 // NewStateTrigger creates a StateTrigger, with one reference counted.
 func NewStateTrigger() (StateTrigger, error) {
-	object, err := create(402)
+	object, err := create(406)
 	return As[StateTrigger](object), err
 }
 
@@ -13102,7 +13179,7 @@ type Storyboard struct{ Timeline }
 
 // NewStoryboard creates a Storyboard, with one reference counted.
 func NewStoryboard() (Storyboard, error) {
-	object, err := create(404)
+	object, err := create(408)
 	return As[Storyboard](object), err
 }
 
@@ -13125,7 +13202,7 @@ type Style struct{ StyleBase }
 
 // NewStyle creates a Style, with one reference counted.
 func NewStyle() (Style, error) {
-	object, err := create(406)
+	object, err := create(410)
 	return As[Style](object), err
 }
 
@@ -13137,7 +13214,7 @@ type Styles struct{ Object }
 
 // NewStyles creates a Styles, with one reference counted.
 func NewStyles() (Styles, error) {
-	object, err := create(410)
+	object, err := create(414)
 	return As[Styles](object), err
 }
 
@@ -13159,7 +13236,7 @@ type SwipeControl struct{ ContentControl }
 
 // NewSwipeControl creates a SwipeControl, with one reference counted.
 func NewSwipeControl() (SwipeControl, error) {
-	object, err := create(411)
+	object, err := create(415)
 	return As[SwipeControl](object), err
 }
 
@@ -13197,7 +13274,7 @@ type SwipeGestureRecognizer struct{ GestureRecognizer }
 
 // NewSwipeGestureRecognizer creates a SwipeGestureRecognizer, with one reference counted.
 func NewSwipeGestureRecognizer() (SwipeGestureRecognizer, error) {
-	object, err := create(412)
+	object, err := create(416)
 	return As[SwipeGestureRecognizer](object), err
 }
 
@@ -13237,7 +13314,7 @@ type SwipeItem struct{ Object }
 
 // NewSwipeItem creates a SwipeItem, with one reference counted.
 func NewSwipeItem() (SwipeItem, error) {
-	object, err := create(413)
+	object, err := create(417)
 	return As[SwipeItem](object), err
 }
 
@@ -13290,7 +13367,7 @@ type SwipeItems struct{ Object }
 
 // NewSwipeItems creates a SwipeItems, with one reference counted.
 func NewSwipeItems() (SwipeItems, error) {
-	object, err := create(414)
+	object, err := create(418)
 	return As[SwipeItems](object), err
 }
 
@@ -13314,7 +13391,7 @@ type SymbolIcon struct{ IconElement }
 
 // NewSymbolIcon creates a SymbolIcon, with one reference counted.
 func NewSymbolIcon() (SymbolIcon, error) {
-	object, err := create(415)
+	object, err := create(419)
 	return As[SymbolIcon](object), err
 }
 
@@ -13329,7 +13406,7 @@ type SymbolIconSource struct{ IconSource }
 
 // NewSymbolIconSource creates a SymbolIconSource, with one reference counted.
 func NewSymbolIconSource() (SymbolIconSource, error) {
-	object, err := create(416)
+	object, err := create(420)
 	return As[SymbolIconSource](object), err
 }
 
@@ -13345,7 +13422,7 @@ type SystemBackdropElement struct{ Control }
 
 // NewSystemBackdropElement creates a SystemBackdropElement, with one reference counted.
 func NewSystemBackdropElement() (SystemBackdropElement, error) {
-	object, err := create(418)
+	object, err := create(422)
 	return As[SystemBackdropElement](object), err
 }
 
@@ -13369,7 +13446,7 @@ type TabControl struct{ SelectingItemsControl }
 
 // NewTabControl creates a TabControl, with one reference counted.
 func NewTabControl() (TabControl, error) {
-	object, err := create(420)
+	object, err := create(424)
 	return As[TabControl](object), err
 }
 
@@ -13400,7 +13477,7 @@ type TabItem struct{ HeaderedContentControl }
 
 // NewTabItem creates a TabItem, with one reference counted.
 func NewTabItem() (TabItem, error) {
-	object, err := create(421)
+	object, err := create(425)
 	return As[TabItem](object), err
 }
 
@@ -13441,7 +13518,7 @@ type TabView struct{ TemplatedControl }
 
 // NewTabView creates a TabView, with one reference counted.
 func NewTabView() (TabView, error) {
-	object, err := create(424)
+	object, err := create(428)
 	return As[TabView](object), err
 }
 
@@ -13556,7 +13633,7 @@ type TabViewItem struct{ ListViewItem }
 
 // NewTabViewItem creates a TabViewItem, with one reference counted.
 func NewTabViewItem() (TabViewItem, error) {
-	object, err := create(426)
+	object, err := create(430)
 	return As[TabViewItem](object), err
 }
 
@@ -13596,7 +13673,7 @@ type TabViewItemTemplateSettings struct{ Object }
 
 // NewTabViewItemTemplateSettings creates a TabViewItemTemplateSettings, with one reference counted.
 func NewTabViewItemTemplateSettings() (TabViewItemTemplateSettings, error) {
-	object, err := create(428)
+	object, err := create(432)
 	return As[TabViewItemTemplateSettings](object), err
 }
 
@@ -13622,7 +13699,7 @@ type TabViewListView struct{ ListView }
 
 // NewTabViewListView creates a TabViewListView, with one reference counted.
 func NewTabViewListView() (TabViewListView, error) {
-	object, err := create(429)
+	object, err := create(433)
 	return As[TabViewListView](object), err
 }
 
@@ -13631,7 +13708,7 @@ type TabbedPage struct{ SelectingMultiPage }
 
 // NewTabbedPage creates a TabbedPage, with one reference counted.
 func NewTabbedPage() (TabbedPage, error) {
-	object, err := create(430)
+	object, err := create(434)
 	return As[TabbedPage](object), err
 }
 
@@ -13665,7 +13742,7 @@ type TableView struct{ ListBox }
 
 // NewTableView creates a TableView, with one reference counted.
 func NewTableView() (TableView, error) {
-	object, err := create(432)
+	object, err := create(436)
 	return As[TableView](object), err
 }
 
@@ -13680,7 +13757,7 @@ type TableViewCell struct{ ContentControl }
 
 // NewTableViewCell creates a TableViewCell, with one reference counted.
 func NewTableViewCell() (TableViewCell, error) {
-	object, err := create(433)
+	object, err := create(437)
 	return As[TableViewCell](object), err
 }
 
@@ -13696,7 +13773,7 @@ type TableViewCellsPresenter struct{ Panel }
 
 // NewTableViewCellsPresenter creates a TableViewCellsPresenter, with one reference counted.
 func NewTableViewCellsPresenter() (TableViewCellsPresenter, error) {
-	object, err := create(434)
+	object, err := create(438)
 	return As[TableViewCellsPresenter](object), err
 }
 
@@ -13705,7 +13782,7 @@ type TableViewColumn struct{ StyledElement }
 
 // NewTableViewColumn creates a TableViewColumn, with one reference counted.
 func NewTableViewColumn() (TableViewColumn, error) {
-	object, err := create(435)
+	object, err := create(439)
 	return As[TableViewColumn](object), err
 }
 
@@ -13773,7 +13850,7 @@ type TableViewColumnHeader struct{ ContentControl }
 
 // NewTableViewColumnHeader creates a TableViewColumnHeader, with one reference counted.
 func NewTableViewColumnHeader() (TableViewColumnHeader, error) {
-	object, err := create(436)
+	object, err := create(440)
 	return As[TableViewColumnHeader](object), err
 }
 
@@ -13788,7 +13865,7 @@ type TableViewColumnHeadersPresenter struct{ Panel }
 
 // NewTableViewColumnHeadersPresenter creates a TableViewColumnHeadersPresenter, with one reference counted.
 func NewTableViewColumnHeadersPresenter() (TableViewColumnHeadersPresenter, error) {
-	object, err := create(437)
+	object, err := create(441)
 	return As[TableViewColumnHeadersPresenter](object), err
 }
 
@@ -13797,7 +13874,7 @@ type TableViewRow struct{ ListBoxItem }
 
 // NewTableViewRow creates a TableViewRow, with one reference counted.
 func NewTableViewRow() (TableViewRow, error) {
-	object, err := create(438)
+	object, err := create(442)
 	return As[TableViewRow](object), err
 }
 
@@ -13845,7 +13922,7 @@ type TextDecoration struct{ Object }
 
 // NewTextDecoration creates a TextDecoration, with one reference counted.
 func NewTextDecoration() (TextDecoration, error) {
-	object, err := create(454)
+	object, err := create(458)
 	return As[TextDecoration](object), err
 }
 
@@ -13898,7 +13975,7 @@ type TextHighlighter struct{ Object }
 
 // NewTextHighlighter creates a TextHighlighter, with one reference counted.
 func NewTextHighlighter() (TextHighlighter, error) {
-	object, err := create(456)
+	object, err := create(460)
 	return As[TextHighlighter](object), err
 }
 
@@ -13920,7 +13997,7 @@ type TextPresenter struct{ Control }
 
 // NewTextPresenter creates a TextPresenter, with one reference counted.
 func NewTextPresenter() (TextPresenter, error) {
-	object, err := create(457)
+	object, err := create(461)
 	return As[TextPresenter](object), err
 }
 
@@ -14032,7 +14109,7 @@ type TextSelectionHandle struct{ Thumb }
 
 // NewTextSelectionHandle creates a TextSelectionHandle, with one reference counted.
 func NewTextSelectionHandle() (TextSelectionHandle, error) {
-	object, err := create(458)
+	object, err := create(462)
 	return As[TextSelectionHandle](object), err
 }
 
@@ -14042,7 +14119,7 @@ type TextSelectionHandleCanvas struct{ Canvas }
 
 // NewTextSelectionHandleCanvas creates a TextSelectionHandleCanvas, with one reference counted.
 func NewTextSelectionHandleCanvas() (TextSelectionHandleCanvas, error) {
-	object, err := create(459)
+	object, err := create(463)
 	return As[TextSelectionHandleCanvas](object), err
 }
 
@@ -14051,7 +14128,7 @@ type TextSelectorLayer struct{ Canvas }
 
 // NewTextSelectorLayer creates a TextSelectorLayer, with one reference counted.
 func NewTextSelectorLayer() (TextSelectorLayer, error) {
-	object, err := create(460)
+	object, err := create(464)
 	return As[TextSelectorLayer](object), err
 }
 
@@ -14069,7 +14146,7 @@ type ThemeShadow struct{ Shadow }
 
 // NewThemeShadow creates a ThemeShadow, with one reference counted.
 func NewThemeShadow() (ThemeShadow, error) {
-	object, err := create(461)
+	object, err := create(465)
 	return As[ThemeShadow](object), err
 }
 
@@ -14079,7 +14156,7 @@ type ThemeVariantScope struct{ Decorator }
 
 // NewThemeVariantScope creates a ThemeVariantScope, with one reference counted.
 func NewThemeVariantScope() (ThemeVariantScope, error) {
-	object, err := create(462)
+	object, err := create(466)
 	return As[ThemeVariantScope](object), err
 }
 
@@ -14097,7 +14174,7 @@ type TickBar struct{ Control }
 
 // NewTickBar creates a TickBar, with one reference counted.
 func NewTickBar() (TickBar, error) {
-	object, err := create(467)
+	object, err := create(471)
 	return As[TickBar](object), err
 }
 
@@ -14151,7 +14228,7 @@ type TimePicker struct{ TemplatedControl }
 
 // NewTimePicker creates a TimePicker, with one reference counted.
 func NewTimePicker() (TimePicker, error) {
-	object, err := create(469)
+	object, err := create(473)
 	return As[TimePicker](object), err
 }
 
@@ -14195,7 +14272,7 @@ type TimePickerPresenter struct{ PickerPresenterBase }
 
 // NewTimePickerPresenter creates a TimePickerPresenter, with one reference counted.
 func NewTimePickerPresenter() (TimePickerPresenter, error) {
-	object, err := create(471)
+	object, err := create(475)
 	return As[TimePickerPresenter](object), err
 }
 
@@ -14252,7 +14329,7 @@ type TitleBar struct{ TemplatedControl }
 
 // NewTitleBar creates a TitleBar, with one reference counted.
 func NewTitleBar() (TitleBar, error) {
-	object, err := create(473)
+	object, err := create(477)
 	return As[TitleBar](object), err
 }
 
@@ -14343,7 +14420,7 @@ type TitleBarTemplateSettings struct{ Object }
 
 // NewTitleBarTemplateSettings creates a TitleBarTemplateSettings, with one reference counted.
 func NewTitleBarTemplateSettings() (TitleBarTemplateSettings, error) {
-	object, err := create(475)
+	object, err := create(479)
 	return As[TitleBarTemplateSettings](object), err
 }
 
@@ -14361,7 +14438,7 @@ type ToggleSplitButton struct{ SplitButton }
 
 // NewToggleSplitButton creates a ToggleSplitButton, with one reference counted.
 func NewToggleSplitButton() (ToggleSplitButton, error) {
-	object, err := create(478)
+	object, err := create(482)
 	return As[ToggleSplitButton](object), err
 }
 
@@ -14385,7 +14462,7 @@ type ToggleSwitch struct{ ToggleButton }
 
 // NewToggleSwitch creates a ToggleSwitch, with one reference counted.
 func NewToggleSwitch() (ToggleSwitch, error) {
-	object, err := create(480)
+	object, err := create(484)
 	return As[ToggleSwitch](object), err
 }
 
@@ -14421,7 +14498,7 @@ type ToolTip struct{ ContentControl }
 
 // NewToolTip creates a ToolTip, with one reference counted.
 func NewToolTip() (ToolTip, error) {
-	object, err := create(481)
+	object, err := create(485)
 	return As[ToolTip](object), err
 }
 
@@ -14548,7 +14625,7 @@ type Track struct{ Control }
 
 // NewTrack creates a Track, with one reference counted.
 func NewTrack() (Track, error) {
-	object, err := create(486)
+	object, err := create(490)
 	return As[Track](object), err
 }
 
@@ -14618,7 +14695,7 @@ type TransformGroup struct{ Transform }
 
 // NewTransformGroup creates a TransformGroup, with one reference counted.
 func NewTransformGroup() (TransformGroup, error) {
-	object, err := create(489)
+	object, err := create(493)
 	return As[TransformGroup](object), err
 }
 
@@ -14651,7 +14728,7 @@ type TransitioningContentControl struct{ ContentControl }
 
 // NewTransitioningContentControl creates a TransitioningContentControl, with one reference counted.
 func NewTransitioningContentControl() (TransitioningContentControl, error) {
-	object, err := create(491)
+	object, err := create(495)
 	return As[TransitioningContentControl](object), err
 }
 
@@ -14672,7 +14749,7 @@ type TranslateTransform struct{ Transform }
 
 // NewTranslateTransform creates a TranslateTransform, with one reference counted.
 func NewTranslateTransform() (TranslateTransform, error) {
-	object, err := create(492)
+	object, err := create(496)
 	return As[TranslateTransform](object), err
 }
 
@@ -14691,7 +14768,7 @@ type TrayIcon struct{ Object }
 
 // NewTrayIcon creates a TrayIcon, with one reference counted.
 func NewTrayIcon() (TrayIcon, error) {
-	object, err := create(493)
+	object, err := create(497)
 	return As[TrayIcon](object), err
 }
 
@@ -14725,7 +14802,7 @@ type TreeView struct{ ItemsControl }
 
 // NewTreeView creates a TreeView, with one reference counted.
 func NewTreeView() (TreeView, error) {
-	object, err := create(494)
+	object, err := create(498)
 	return As[TreeView](object), err
 }
 
@@ -14762,7 +14839,7 @@ type TreeViewItem struct{ HeaderedItemsControl }
 
 // NewTreeViewItem creates a TreeViewItem, with one reference counted.
 func NewTreeViewItem() (TreeViewItem, error) {
-	object, err := create(496)
+	object, err := create(500)
 	return As[TreeViewItem](object), err
 }
 
@@ -14801,7 +14878,7 @@ type Underline struct{ Span }
 
 // NewUnderline creates a Underline, with one reference counted.
 func NewUnderline() (Underline, error) {
-	object, err := create(498)
+	object, err := create(502)
 	return As[Underline](object), err
 }
 
@@ -14811,7 +14888,7 @@ type UniformGrid struct{ Panel }
 
 // NewUniformGrid creates a UniformGrid, with one reference counted.
 func NewUniformGrid() (UniformGrid, error) {
-	object, err := create(499)
+	object, err := create(503)
 	return As[UniformGrid](object), err
 }
 
@@ -14858,7 +14935,7 @@ type Viewbox struct{ Control }
 
 // NewViewbox creates a Viewbox, with one reference counted.
 func NewViewbox() (Viewbox, error) {
-	object, err := create(505)
+	object, err := create(509)
 	return As[Viewbox](object), err
 }
 
@@ -14886,7 +14963,7 @@ type VirtualizingCarouselPanel struct{ VirtualizingPanel }
 
 // NewVirtualizingCarouselPanel creates a VirtualizingCarouselPanel, with one reference counted.
 func NewVirtualizingCarouselPanel() (VirtualizingCarouselPanel, error) {
-	object, err := create(507)
+	object, err := create(511)
 	return As[VirtualizingCarouselPanel](object), err
 }
 
@@ -14898,7 +14975,7 @@ type VisualBrush struct{ TileBrush }
 
 // NewVisualBrush creates a VisualBrush, with one reference counted.
 func NewVisualBrush() (VisualBrush, error) {
-	object, err := create(512)
+	object, err := create(516)
 	return As[VisualBrush](object), err
 }
 
@@ -14914,7 +14991,7 @@ type VisualLayerManager struct{ Decorator }
 
 // NewVisualLayerManager creates a VisualLayerManager, with one reference counted.
 func NewVisualLayerManager() (VisualLayerManager, error) {
-	object, err := create(513)
+	object, err := create(517)
 	return As[VisualLayerManager](object), err
 }
 
@@ -14932,7 +15009,7 @@ type VisualState struct{ Object }
 
 // NewVisualState creates a VisualState, with one reference counted.
 func NewVisualState() (VisualState, error) {
-	object, err := create(514)
+	object, err := create(518)
 	return As[VisualState](object), err
 }
 
@@ -14946,7 +15023,7 @@ type VisualStateGroup struct{ Object }
 
 // NewVisualStateGroup creates a VisualStateGroup, with one reference counted.
 func NewVisualStateGroup() (VisualStateGroup, error) {
-	object, err := create(515)
+	object, err := create(519)
 	return As[VisualStateGroup](object), err
 }
 
@@ -14963,7 +15040,7 @@ type VisualStateManager struct{ Object }
 
 // NewVisualStateManager creates a VisualStateManager, with one reference counted.
 func NewVisualStateManager() (VisualStateManager, error) {
-	object, err := create(516)
+	object, err := create(520)
 	return As[VisualStateManager](object), err
 }
 
@@ -14996,7 +15073,7 @@ type VisualTransition struct{ Object }
 
 // NewVisualTransition creates a VisualTransition, with one reference counted.
 func NewVisualTransition() (VisualTransition, error) {
-	object, err := create(517)
+	object, err := create(521)
 	return As[VisualTransition](object), err
 }
 
@@ -15005,7 +15082,7 @@ type Window struct{ WindowBase }
 
 // NewWindow creates a Window, with one reference counted.
 func NewWindow() (Window, error) {
-	object, err := create(518)
+	object, err := create(522)
 	return As[Window](object), err
 }
 
@@ -15121,7 +15198,7 @@ type WindowDrawnDecorations struct{ StyledElement }
 
 // NewWindowDrawnDecorations creates a WindowDrawnDecorations, with one reference counted.
 func NewWindowDrawnDecorations() (WindowDrawnDecorations, error) {
-	object, err := create(522)
+	object, err := create(526)
 	return As[WindowDrawnDecorations](object), err
 }
 
@@ -15180,7 +15257,7 @@ type WindowDrawnDecorationsContent struct{ StyledElement }
 
 // NewWindowDrawnDecorationsContent creates a WindowDrawnDecorationsContent, with one reference counted.
 func NewWindowDrawnDecorationsContent() (WindowDrawnDecorationsContent, error) {
-	object, err := create(523)
+	object, err := create(527)
 	return As[WindowDrawnDecorationsContent](object), err
 }
 
@@ -15190,7 +15267,7 @@ type WindowNotificationManager struct{ TemplatedControl }
 
 // NewWindowNotificationManager creates a WindowNotificationManager, with one reference counted.
 func NewWindowNotificationManager() (WindowNotificationManager, error) {
-	object, err := create(524)
+	object, err := create(528)
 	return As[WindowNotificationManager](object), err
 }
 
@@ -15212,7 +15289,7 @@ type XamlAmbientLight struct{ XamlLight }
 
 // NewXamlAmbientLight creates a XamlAmbientLight, with one reference counted.
 func NewXamlAmbientLight() (XamlAmbientLight, error) {
-	object, err := create(526)
+	object, err := create(530)
 	return As[XamlAmbientLight](object), err
 }
 
