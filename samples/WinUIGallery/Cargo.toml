@@ -57,6 +57,7 @@ ferroui-controls-icons = { workspace = true }
 ferroui-controls-password-box = { workspace = true }
 ferroui-controls-split-menu = { workspace = true }
 ferroui-controls-teaching-tip = { workspace = true, features = ["document-assets"] }
+ferroui-controls-keytips = { workspace = true }
 ferroui-controls-repeater = { workspace = true }
 ferroui-markup-xaml = { workspace = true }
 ferroui-markup-xaml-loader = { workspace = true, features = ["runtime"] }
