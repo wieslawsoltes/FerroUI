@@ -22653,12 +22653,12 @@ fn build_controls_macoscontrols_xaml_unit_105(
     let context = ::core::clone::Clone::clone(context);
     let resource_dictionary_0 = ::core::clone::Clone::clone(dictionary);
     // Controls/MacOSControls.xaml(57,4) Content (resource)
-    rt::add_deferred_resource(&resource_dictionary_0, "BreadcrumbBarItemButtonStyle", ::ferroui_base::data::core::ValueType::object(), &context, build_controls_macoscontrols_xaml_deferred_623, 57, 4)?;
+    rt::add_deferred_resource(&resource_dictionary_0, "BreadcrumbBarItemButtonStyle", ::ferroui_base::data::core::ValueType::object(), &context, build_controls_macoscontrols_xaml_deferred_624, 57, 4)?;
     // Controls/MacOSControls.xaml(102,4) Content (resource)
-    let deferred_333 = rt::defer(::ferroui_base::data::core::ValueType::object(), &context, build_controls_macoscontrols_xaml_deferred_625, 102, 4)?;
+    let deferred_333 = rt::defer(::ferroui_base::data::core::ValueType::object(), &context, build_controls_macoscontrols_xaml_deferred_626, 102, 4)?;
     rt::invoked(::ferroui_base::controls::ResourceDictionary::__markup_AddDeferred_1(&resource_dictionary_0, rt::boxed(<::ferroui_controls::BreadcrumbBarItem as ::ferroui_base::StaticType>::TYPE), ::core::clone::Clone::clone(&deferred_333) as ::std::rc::Rc<dyn ::ferroui_base::controls::IDeferredContent>), 102, 4)?;
     // Controls/MacOSControls.xaml(310,4) Content (resource)
-    let deferred_334 = rt::defer(::ferroui_base::data::core::ValueType::object(), &context, build_controls_macoscontrols_xaml_deferred_628, 310, 4)?;
+    let deferred_334 = rt::defer(::ferroui_base::data::core::ValueType::object(), &context, build_controls_macoscontrols_xaml_deferred_629, 310, 4)?;
     rt::invoked(::ferroui_base::controls::ResourceDictionary::__markup_AddDeferred_1(&resource_dictionary_0, rt::boxed(<::ferroui_controls::BreadcrumbBar as ::ferroui_base::StaticType>::TYPE), ::core::clone::Clone::clone(&deferred_334) as ::std::rc::Rc<dyn ::ferroui_base::controls::IDeferredContent>), 310, 4)?;
     ::core::result::Result::Ok(())
 }
@@ -53779,7 +53779,7 @@ fn build_controls_macoscontrols_xaml_deferred_622_value_3(
 }
 
 /// The template bindings of a run of `Controls/MacOSControls.xaml`, bound in order by `rt::bind_template_bindings` (#568).
-static BUILD_CONTROLS_MACOSCONTROLS_XAML_BINDINGS_541: &[rt::TemplateBindingRow] = &[
+static BUILD_CONTROLS_MACOSCONTROLS_XAML_BINDINGS_545: &[rt::TemplateBindingRow] = &[
     rt::TemplateBindingRow { target: build_controls_macoscontrols_xaml_property_11, source: build_controls_macoscontrols_xaml_property_12, line: 73, position: 29 },
     rt::TemplateBindingRow { target: build_controls_macoscontrols_xaml_property_41, source: build_controls_macoscontrols_xaml_property_3, line: 74, position: 29 },
     rt::TemplateBindingRow { target: build_controls_macoscontrols_xaml_property_38, source: build_controls_macoscontrols_xaml_property_19, line: 75, position: 29 },
@@ -53787,24 +53787,24 @@ static BUILD_CONTROLS_MACOSCONTROLS_XAML_BINDINGS_541: &[rt::TemplateBindingRow]
     rt::TemplateBindingRow { target: build_controls_macoscontrols_xaml_property_22, source: build_controls_macoscontrols_xaml_property_23, line: 77, position: 29 },
 ];
 
-/// The control theme built by `build_controls_macoscontrols_xaml_deferred_623`, interpreted by `rt::build_control_theme` (#568).
-static BUILD_CONTROLS_MACOSCONTROLS_XAML_DEFERRED_623_THEME: rt::ControlThemeTable = rt::ControlThemeTable {
+/// The control theme built by `build_controls_macoscontrols_xaml_deferred_624`, interpreted by `rt::build_control_theme` (#568).
+static BUILD_CONTROLS_MACOSCONTROLS_XAML_DEFERRED_624_THEME: rt::ControlThemeTable = rt::ControlThemeTable {
     parent: true,
     members: &[
         rt::StyleMember::TargetType(<::ferroui_controls::Button as ::ferroui_base::StaticType>::TYPE),
         rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_macoscontrols_xaml_property_3, form: rt::SetterForm::Plain, value: rt::ThemeValue::Dynamic("BreadcrumbBarNormalForegroundBrush") }),
         rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_macoscontrols_xaml_property_26, form: rt::SetterForm::Plain, value: rt::ThemeValue::Dynamic("BreadcrumbBarBorderBrush") }),
         rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_macoscontrols_xaml_property_4, form: rt::SetterForm::Plain, value: rt::ThemeValue::Dynamic("BreadcrumbBarBackgroundBrush") }),
-        rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_macoscontrols_xaml_property_48, form: rt::SetterForm::Plain, value: rt::ThemeValue::Expression(build_controls_macoscontrols_xaml_deferred_623_value_0) }),
-        rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_macoscontrols_xaml_property_57, form: rt::SetterForm::Plain, value: rt::ThemeValue::Expression(build_controls_macoscontrols_xaml_deferred_623_value_1) }),
+        rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_macoscontrols_xaml_property_48, form: rt::SetterForm::Plain, value: rt::ThemeValue::Expression(build_controls_macoscontrols_xaml_deferred_624_value_0) }),
+        rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_macoscontrols_xaml_property_57, form: rt::SetterForm::Plain, value: rt::ThemeValue::Expression(build_controls_macoscontrols_xaml_deferred_624_value_1) }),
         rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_macoscontrols_xaml_property_7, form: rt::SetterForm::Plain, value: rt::ThemeValue::Dynamic("ContentControlThemeFontFamily") }),
-        rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_macoscontrols_xaml_property_13, form: rt::SetterForm::Created, value: rt::ThemeValue::Computed(build_controls_macoscontrols_xaml_deferred_623_value_2) }),
+        rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_macoscontrols_xaml_property_13, form: rt::SetterForm::Created, value: rt::ThemeValue::Computed(build_controls_macoscontrols_xaml_deferred_624_value_2) }),
         rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_macoscontrols_xaml_property_6, form: rt::SetterForm::Plain, value: rt::ThemeValue::Dynamic("BreadcrumbBarItemThemeFontSize") }),
         rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_macoscontrols_xaml_property_19, form: rt::SetterForm::Plain, value: rt::ThemeValue::Thickness([0.0_f64, 0.0_f64, 0.0_f64, 0.0_f64]) }),
-        rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_macoscontrols_xaml_property_9, form: rt::SetterForm::Created, value: rt::ThemeValue::Template(rt::ThemeTemplate { target_type: ::core::option::Option::None, content_type: <::ferroui_controls::Control as ::ferroui_base::StaticType>::TYPE, build: build_controls_macoscontrols_xaml_deferred_624, parent: false, line: 69, position: 10 }) }),
+        rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_macoscontrols_xaml_property_9, form: rt::SetterForm::Created, value: rt::ThemeValue::Template(rt::ThemeTemplate { target_type: ::core::option::Option::None, content_type: <::ferroui_controls::Control as ::ferroui_base::StaticType>::TYPE, build: build_controls_macoscontrols_xaml_deferred_625, parent: false, line: 69, position: 10 }) }),
         rt::StyleMember::Style {
             parent: true,
-            selector: ::core::option::Option::Some(BUILD_CONTROLS_MACOSCONTROLS_XAML_SELECTOR_93),
+            selector: ::core::option::Option::Some(BUILD_CONTROLS_MACOSCONTROLS_XAML_SELECTOR_94),
             line: 83,
             position: 6,
             members: &[
@@ -53815,7 +53815,7 @@ static BUILD_CONTROLS_MACOSCONTROLS_XAML_DEFERRED_623_THEME: rt::ControlThemeTab
         },
         rt::StyleMember::Style {
             parent: true,
-            selector: ::core::option::Option::Some(BUILD_CONTROLS_MACOSCONTROLS_XAML_SELECTOR_94),
+            selector: ::core::option::Option::Some(BUILD_CONTROLS_MACOSCONTROLS_XAML_SELECTOR_95),
             line: 89,
             position: 6,
             members: &[
@@ -53826,7 +53826,7 @@ static BUILD_CONTROLS_MACOSCONTROLS_XAML_DEFERRED_623_THEME: rt::ControlThemeTab
         },
         rt::StyleMember::Style {
             parent: true,
-            selector: ::core::option::Option::Some(BUILD_CONTROLS_MACOSCONTROLS_XAML_SELECTOR_95),
+            selector: ::core::option::Option::Some(BUILD_CONTROLS_MACOSCONTROLS_XAML_SELECTOR_96),
             line: 95,
             position: 6,
             members: &[
@@ -53836,18 +53836,18 @@ static BUILD_CONTROLS_MACOSCONTROLS_XAML_DEFERRED_623_THEME: rt::ControlThemeTab
     ],
 };
 
-/// A setter value of the control theme built by `build_controls_macoscontrols_xaml_deferred_623` (#568).
-fn build_controls_macoscontrols_xaml_deferred_623_value_0() -> ::ferroui_base::metadata::MarkupValue {
+/// A setter value of the control theme built by `build_controls_macoscontrols_xaml_deferred_624` (#568).
+fn build_controls_macoscontrols_xaml_deferred_624_value_0() -> ::ferroui_base::metadata::MarkupValue {
     rt::to_object(::ferroui_base::layout::HorizontalAlignment::Left)
 }
 
-/// A setter value of the control theme built by `build_controls_macoscontrols_xaml_deferred_623` (#568).
-fn build_controls_macoscontrols_xaml_deferred_623_value_1() -> ::ferroui_base::metadata::MarkupValue {
+/// A setter value of the control theme built by `build_controls_macoscontrols_xaml_deferred_624` (#568).
+fn build_controls_macoscontrols_xaml_deferred_624_value_1() -> ::ferroui_base::metadata::MarkupValue {
     rt::to_object(::ferroui_base::layout::VerticalAlignment::Center)
 }
 
-/// A setter value of the control theme built by `build_controls_macoscontrols_xaml_deferred_623` (#568).
-fn build_controls_macoscontrols_xaml_deferred_623_value_2(
+/// A setter value of the control theme built by `build_controls_macoscontrols_xaml_deferred_624` (#568).
+fn build_controls_macoscontrols_xaml_deferred_624_value_2(
     _context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
     let value_0 = rt::invoked(::ferroui_base::media::FontWeight::__markup_parse(::std::string::String::from("Normal")), 64, 35)?;
@@ -53855,19 +53855,19 @@ fn build_controls_macoscontrols_xaml_deferred_623_value_2(
 }
 
 /// The dynamic resources of a run of `Controls/MacOSControls.xaml`, bound in order by `rt::bind_dynamic_resources` (#568).
-static BUILD_CONTROLS_MACOSCONTROLS_XAML_RESOURCES_542: &[rt::DynamicResourceRow] = &[
+static BUILD_CONTROLS_MACOSCONTROLS_XAML_RESOURCES_546: &[rt::DynamicResourceRow] = &[
     rt::DynamicResourceRow { property: build_controls_macoscontrols_xaml_property_0, key: "SystemControlFocusVisualPrimaryBrush", line: 118, position: 17 },
     rt::DynamicResourceRow { property: build_controls_macoscontrols_xaml_property_1, key: "ControlCornerRadius", line: 119, position: 17 },
 ];
 
 /// The dynamic resources of a run of `Controls/MacOSControls.xaml`, bound in order by `rt::bind_dynamic_resources` (#568).
-static BUILD_CONTROLS_MACOSCONTROLS_XAML_RESOURCES_543: &[rt::DynamicResourceRow] = &[
+static BUILD_CONTROLS_MACOSCONTROLS_XAML_RESOURCES_547: &[rt::DynamicResourceRow] = &[
     rt::DynamicResourceRow { property: build_controls_macoscontrols_xaml_property_0, key: "SystemControlFocusVisualSecondaryBrush", line: 121, position: 19 },
     rt::DynamicResourceRow { property: build_controls_macoscontrols_xaml_property_1, key: "ControlCornerRadius", line: 122, position: 19 },
 ];
 
 /// The template bindings of a run of `Controls/MacOSControls.xaml`, bound in order by `rt::bind_template_bindings` (#568).
-static BUILD_CONTROLS_MACOSCONTROLS_XAML_BINDINGS_544: &[rt::TemplateBindingRow] = &[
+static BUILD_CONTROLS_MACOSCONTROLS_XAML_BINDINGS_548: &[rt::TemplateBindingRow] = &[
     rt::TemplateBindingRow { target: build_controls_macoscontrols_xaml_property_4, source: build_controls_macoscontrols_xaml_property_4, line: 133, position: 21 },
     rt::TemplateBindingRow { target: build_controls_macoscontrols_xaml_property_26, source: build_controls_macoscontrols_xaml_property_26, line: 134, position: 21 },
     rt::TemplateBindingRow { target: build_controls_macoscontrols_xaml_property_28, source: build_controls_macoscontrols_xaml_property_28, line: 135, position: 21 },
@@ -53876,7 +53876,7 @@ static BUILD_CONTROLS_MACOSCONTROLS_XAML_BINDINGS_544: &[rt::TemplateBindingRow]
 ];
 
 /// The template bindings of a run of `Controls/MacOSControls.xaml`, bound in order by `rt::bind_template_bindings` (#568).
-static BUILD_CONTROLS_MACOSCONTROLS_XAML_BINDINGS_545: &[rt::TemplateBindingRow] = &[
+static BUILD_CONTROLS_MACOSCONTROLS_XAML_BINDINGS_549: &[rt::TemplateBindingRow] = &[
     rt::TemplateBindingRow { target: build_controls_macoscontrols_xaml_property_11, source: build_controls_macoscontrols_xaml_property_12, line: 145, position: 35 },
     rt::TemplateBindingRow { target: build_controls_macoscontrols_xaml_property_199, source: build_controls_macoscontrols_xaml_property_7, line: 146, position: 35 },
     rt::TemplateBindingRow { target: build_controls_macoscontrols_xaml_property_198, source: build_controls_macoscontrols_xaml_property_6, line: 147, position: 35 },
@@ -53886,7 +53886,7 @@ static BUILD_CONTROLS_MACOSCONTROLS_XAML_BINDINGS_545: &[rt::TemplateBindingRow]
 ];
 
 /// The template bindings of a run of `Controls/MacOSControls.xaml`, bound in order by `rt::bind_template_bindings` (#568).
-static BUILD_CONTROLS_MACOSCONTROLS_XAML_BINDINGS_546: &[rt::TemplateBindingRow] = &[
+static BUILD_CONTROLS_MACOSCONTROLS_XAML_BINDINGS_550: &[rt::TemplateBindingRow] = &[
     rt::TemplateBindingRow { target: build_controls_macoscontrols_xaml_property_11, source: build_controls_macoscontrols_xaml_property_12, line: 168, position: 31 },
     rt::TemplateBindingRow { target: build_controls_macoscontrols_xaml_property_199, source: build_controls_macoscontrols_xaml_property_7, line: 169, position: 31 },
     rt::TemplateBindingRow { target: build_controls_macoscontrols_xaml_property_198, source: build_controls_macoscontrols_xaml_property_6, line: 170, position: 31 },
@@ -53894,19 +53894,19 @@ static BUILD_CONTROLS_MACOSCONTROLS_XAML_BINDINGS_546: &[rt::TemplateBindingRow]
 ];
 
 /// The template bindings of a run of `Controls/MacOSControls.xaml`, bound in order by `rt::bind_template_bindings` (#568).
-static BUILD_CONTROLS_MACOSCONTROLS_XAML_BINDINGS_547: &[rt::TemplateBindingRow] = &[
+static BUILD_CONTROLS_MACOSCONTROLS_XAML_BINDINGS_551: &[rt::TemplateBindingRow] = &[
     rt::TemplateBindingRow { target: build_controls_macoscontrols_xaml_property_22, source: build_controls_macoscontrols_xaml_property_23, line: 176, position: 31 },
     rt::TemplateBindingRow { target: build_controls_macoscontrols_xaml_property_37, source: build_controls_macoscontrols_xaml_property_29, line: 177, position: 31 },
 ];
 
 /// The template bindings of a run of `Controls/MacOSControls.xaml`, bound in order by `rt::bind_template_bindings` (#568).
-static BUILD_CONTROLS_MACOSCONTROLS_XAML_BINDINGS_548: &[rt::TemplateBindingRow] = &[
+static BUILD_CONTROLS_MACOSCONTROLS_XAML_BINDINGS_552: &[rt::TemplateBindingRow] = &[
     rt::TemplateBindingRow { target: build_controls_macoscontrols_xaml_property_11, source: build_controls_macoscontrols_xaml_property_12, line: 183, position: 31 },
     rt::TemplateBindingRow { target: build_controls_macoscontrols_xaml_property_48, source: build_controls_macoscontrols_xaml_property_21, line: 184, position: 31 },
 ];
 
 /// The dynamic resources of a run of `Controls/MacOSControls.xaml`, bound in order by `rt::bind_dynamic_resources` (#568).
-static BUILD_CONTROLS_MACOSCONTROLS_XAML_RESOURCES_549: &[rt::DynamicResourceRow] = &[
+static BUILD_CONTROLS_MACOSCONTROLS_XAML_RESOURCES_553: &[rt::DynamicResourceRow] = &[
     rt::DynamicResourceRow { property: build_controls_macoscontrols_xaml_property_83, key: "SymbolThemeFontFamily", line: 193, position: 24 },
     rt::DynamicResourceRow { property: build_controls_macoscontrols_xaml_property_90, key: "BreadcrumbBarChevronFontSize", line: 194, position: 24 },
     rt::DynamicResourceRow { property: build_controls_macoscontrols_xaml_property_82, key: "BreadcrumbBarNormalForegroundBrush", line: 195, position: 24 },
@@ -53915,59 +53915,59 @@ static BUILD_CONTROLS_MACOSCONTROLS_XAML_RESOURCES_549: &[rt::DynamicResourceRow
 ];
 
 /// The dynamic resources of a run of `Controls/MacOSControls.xaml`, bound in order by `rt::bind_dynamic_resources` (#568).
-static BUILD_CONTROLS_MACOSCONTROLS_XAML_RESOURCES_550: &[rt::DynamicResourceRow] = &[
+static BUILD_CONTROLS_MACOSCONTROLS_XAML_RESOURCES_554: &[rt::DynamicResourceRow] = &[
     rt::DynamicResourceRow { property: build_controls_macoscontrols_xaml_property_25, key: "BreadcrumbBarEllipsisFlyoutPresenterBackground", line: 203, position: 23 },
     rt::DynamicResourceRow { property: build_controls_macoscontrols_xaml_property_0, key: "BreadcrumbBarEllipsisFlyoutPresenterBorderBrush", line: 204, position: 23 },
     rt::DynamicResourceRow { property: build_controls_macoscontrols_xaml_property_27, key: "BreadcrumbBarEllipsisFlyoutPresenterBorderThemeThickness", line: 205, position: 23 },
 ];
 
 /// A selector chain of `Controls/MacOSControls.xaml`, built by `rt::build_selector` (#568).
-static BUILD_CONTROLS_MACOSCONTROLS_XAML_SELECTOR_648: &[rt::SelectorStep] = &[rt::SelectorStep::Nesting, rt::SelectorStep::Class(":ellipsisdropdown")];
+static BUILD_CONTROLS_MACOSCONTROLS_XAML_SELECTOR_649: &[rt::SelectorStep] = &[rt::SelectorStep::Nesting, rt::SelectorStep::Class(":ellipsisdropdown")];
 
 /// A selector chain of `Controls/MacOSControls.xaml`, built by `rt::build_selector` (#568).
-static BUILD_CONTROLS_MACOSCONTROLS_XAML_SELECTOR_649: &[rt::SelectorStep] = &[rt::SelectorStep::Nesting, rt::SelectorStep::Template, rt::SelectorStep::OfType(<::ferroui_controls::Button as ::ferroui_base::ObjectType>::IDENTITY), rt::SelectorStep::Name("PART_ItemButton")];
+static BUILD_CONTROLS_MACOSCONTROLS_XAML_SELECTOR_650: &[rt::SelectorStep] = &[rt::SelectorStep::Nesting, rt::SelectorStep::Template, rt::SelectorStep::OfType(<::ferroui_controls::Button as ::ferroui_base::ObjectType>::IDENTITY), rt::SelectorStep::Name("PART_ItemButton")];
 
 /// A selector chain of `Controls/MacOSControls.xaml`, built by `rt::build_selector` (#568).
-static BUILD_CONTROLS_MACOSCONTROLS_XAML_SELECTOR_650: &[rt::SelectorStep] = &[rt::SelectorStep::Nesting, rt::SelectorStep::Template, rt::SelectorStep::OfType(<::ferroui_controls::TextBlock as ::ferroui_base::ObjectType>::IDENTITY), rt::SelectorStep::Name("PART_ChevronTextBlock")];
+static BUILD_CONTROLS_MACOSCONTROLS_XAML_SELECTOR_651: &[rt::SelectorStep] = &[rt::SelectorStep::Nesting, rt::SelectorStep::Template, rt::SelectorStep::OfType(<::ferroui_controls::TextBlock as ::ferroui_base::ObjectType>::IDENTITY), rt::SelectorStep::Name("PART_ChevronTextBlock")];
 
 /// A selector chain of `Controls/MacOSControls.xaml`, built by `rt::build_selector` (#568).
-static BUILD_CONTROLS_MACOSCONTROLS_XAML_SELECTOR_651: &[rt::SelectorStep] = &[rt::SelectorStep::Nesting, rt::SelectorStep::Template, rt::SelectorStep::OfType(<::ferroui_controls::presenters::ContentPresenter as ::ferroui_base::ObjectType>::IDENTITY), rt::SelectorStep::Name("PART_EllipsisDropDownItemContentPresenter")];
+static BUILD_CONTROLS_MACOSCONTROLS_XAML_SELECTOR_652: &[rt::SelectorStep] = &[rt::SelectorStep::Nesting, rt::SelectorStep::Template, rt::SelectorStep::OfType(<::ferroui_controls::presenters::ContentPresenter as ::ferroui_base::ObjectType>::IDENTITY), rt::SelectorStep::Name("PART_EllipsisDropDownItemContentPresenter")];
 
 /// A selector chain of `Controls/MacOSControls.xaml`, built by `rt::build_selector` (#568).
-static BUILD_CONTROLS_MACOSCONTROLS_XAML_SELECTOR_652: &[rt::SelectorStep] = &[rt::SelectorStep::Nesting, rt::SelectorStep::Template, rt::SelectorStep::OfType(<::ferroui_controls::Border as ::ferroui_base::ObjectType>::IDENTITY), rt::SelectorStep::Name("PART_LayoutRoot")];
+static BUILD_CONTROLS_MACOSCONTROLS_XAML_SELECTOR_653: &[rt::SelectorStep] = &[rt::SelectorStep::Nesting, rt::SelectorStep::Template, rt::SelectorStep::OfType(<::ferroui_controls::Border as ::ferroui_base::ObjectType>::IDENTITY), rt::SelectorStep::Name("PART_LayoutRoot")];
 
 /// A selector chain of `Controls/MacOSControls.xaml`, built by `rt::build_selector` (#568).
-static BUILD_CONTROLS_MACOSCONTROLS_XAML_SELECTOR_653: &[rt::SelectorStep] = &[rt::SelectorStep::Nesting, rt::SelectorStep::Class(":dropdownpointerover")];
+static BUILD_CONTROLS_MACOSCONTROLS_XAML_SELECTOR_654: &[rt::SelectorStep] = &[rt::SelectorStep::Nesting, rt::SelectorStep::Class(":dropdownpointerover")];
 
 /// A selector chain of `Controls/MacOSControls.xaml`, built by `rt::build_selector` (#568).
-static BUILD_CONTROLS_MACOSCONTROLS_XAML_SELECTOR_654: &[rt::SelectorStep] = &[rt::SelectorStep::Nesting, rt::SelectorStep::Class(":dropdownpressed")];
+static BUILD_CONTROLS_MACOSCONTROLS_XAML_SELECTOR_655: &[rt::SelectorStep] = &[rt::SelectorStep::Nesting, rt::SelectorStep::Class(":dropdownpressed")];
 
 /// A selector chain of `Controls/MacOSControls.xaml`, built by `rt::build_selector` (#568).
-static BUILD_CONTROLS_MACOSCONTROLS_XAML_SELECTOR_655: &[rt::SelectorStep] = &[rt::SelectorStep::Nesting, rt::SelectorStep::Class(":dropdowndisabled")];
+static BUILD_CONTROLS_MACOSCONTROLS_XAML_SELECTOR_656: &[rt::SelectorStep] = &[rt::SelectorStep::Nesting, rt::SelectorStep::Class(":dropdowndisabled")];
 
 /// A selector chain of `Controls/MacOSControls.xaml`, built by `rt::build_selector` (#568).
-static BUILD_CONTROLS_MACOSCONTROLS_XAML_SELECTOR_656: &[rt::SelectorStep] = &[rt::SelectorStep::Nesting, rt::SelectorStep::Class(":defaultrtl"), rt::SelectorStep::Template, rt::SelectorStep::OfType(<::ferroui_controls::TextBlock as ::ferroui_base::ObjectType>::IDENTITY), rt::SelectorStep::Name("PART_ChevronTextBlock")];
+static BUILD_CONTROLS_MACOSCONTROLS_XAML_SELECTOR_657: &[rt::SelectorStep] = &[rt::SelectorStep::Nesting, rt::SelectorStep::Class(":defaultrtl"), rt::SelectorStep::Template, rt::SelectorStep::OfType(<::ferroui_controls::TextBlock as ::ferroui_base::ObjectType>::IDENTITY), rt::SelectorStep::Name("PART_ChevronTextBlock")];
 
 /// A selector chain of `Controls/MacOSControls.xaml`, built by `rt::build_selector` (#568).
-static BUILD_CONTROLS_MACOSCONTROLS_XAML_SELECTOR_657: &[rt::SelectorStep] = &[rt::SelectorStep::Nesting, rt::SelectorStep::Class(":lastitem")];
+static BUILD_CONTROLS_MACOSCONTROLS_XAML_SELECTOR_658: &[rt::SelectorStep] = &[rt::SelectorStep::Nesting, rt::SelectorStep::Class(":lastitem")];
 
 /// A selector chain of `Controls/MacOSControls.xaml`, built by `rt::build_selector` (#568).
-static BUILD_CONTROLS_MACOSCONTROLS_XAML_SELECTOR_658: &[rt::SelectorStep] = &[rt::SelectorStep::Nesting, rt::SelectorStep::Template, rt::SelectorStep::OfType(<::ferroui_controls::presenters::ContentPresenter as ::ferroui_base::ObjectType>::IDENTITY), rt::SelectorStep::Name("PART_LastItemContentPresenter")];
+static BUILD_CONTROLS_MACOSCONTROLS_XAML_SELECTOR_659: &[rt::SelectorStep] = &[rt::SelectorStep::Nesting, rt::SelectorStep::Template, rt::SelectorStep::OfType(<::ferroui_controls::presenters::ContentPresenter as ::ferroui_base::ObjectType>::IDENTITY), rt::SelectorStep::Name("PART_LastItemContentPresenter")];
 
 /// A selector chain of `Controls/MacOSControls.xaml`, built by `rt::build_selector` (#568).
-static BUILD_CONTROLS_MACOSCONTROLS_XAML_SELECTOR_659: &[rt::SelectorStep] = &[rt::SelectorStep::Nesting, rt::SelectorStep::Class(":ellipsis")];
+static BUILD_CONTROLS_MACOSCONTROLS_XAML_SELECTOR_660: &[rt::SelectorStep] = &[rt::SelectorStep::Nesting, rt::SelectorStep::Class(":ellipsis")];
 
 /// A selector chain of `Controls/MacOSControls.xaml`, built by `rt::build_selector` (#568).
-static BUILD_CONTROLS_MACOSCONTROLS_XAML_SELECTOR_660: &[rt::SelectorStep] = &[rt::SelectorStep::Nesting, rt::SelectorStep::Template, rt::SelectorStep::OfType(<::ferroui_controls::TextBlock as ::ferroui_base::ObjectType>::IDENTITY), rt::SelectorStep::Name("PART_EllipsisTextBlock")];
+static BUILD_CONTROLS_MACOSCONTROLS_XAML_SELECTOR_661: &[rt::SelectorStep] = &[rt::SelectorStep::Nesting, rt::SelectorStep::Template, rt::SelectorStep::OfType(<::ferroui_controls::TextBlock as ::ferroui_base::ObjectType>::IDENTITY), rt::SelectorStep::Name("PART_EllipsisTextBlock")];
 
 /// A selector chain of `Controls/MacOSControls.xaml`, built by `rt::build_selector` (#568).
-static BUILD_CONTROLS_MACOSCONTROLS_XAML_SELECTOR_661: &[rt::SelectorStep] = &[rt::SelectorStep::Nesting, rt::SelectorStep::Template, rt::SelectorStep::OfType(<::ferroui_controls::presenters::ContentPresenter as ::ferroui_base::ObjectType>::IDENTITY), rt::SelectorStep::Name("PART_ItemContentPresenter")];
+static BUILD_CONTROLS_MACOSCONTROLS_XAML_SELECTOR_662: &[rt::SelectorStep] = &[rt::SelectorStep::Nesting, rt::SelectorStep::Template, rt::SelectorStep::OfType(<::ferroui_controls::presenters::ContentPresenter as ::ferroui_base::ObjectType>::IDENTITY), rt::SelectorStep::Name("PART_ItemContentPresenter")];
 
 /// A selector chain of `Controls/MacOSControls.xaml`, built by `rt::build_selector` (#568).
-static BUILD_CONTROLS_MACOSCONTROLS_XAML_SELECTOR_662: &[rt::SelectorStep] = &[rt::SelectorStep::Nesting, rt::SelectorStep::Class(":ellipsisrtl")];
+static BUILD_CONTROLS_MACOSCONTROLS_XAML_SELECTOR_663: &[rt::SelectorStep] = &[rt::SelectorStep::Nesting, rt::SelectorStep::Class(":ellipsisrtl")];
 
-/// The control theme built by `build_controls_macoscontrols_xaml_deferred_625`, interpreted by `rt::build_control_theme` (#568).
-static BUILD_CONTROLS_MACOSCONTROLS_XAML_DEFERRED_625_THEME: rt::ControlThemeTable = rt::ControlThemeTable {
+/// The control theme built by `build_controls_macoscontrols_xaml_deferred_626`, interpreted by `rt::build_control_theme` (#568).
+static BUILD_CONTROLS_MACOSCONTROLS_XAML_DEFERRED_626_THEME: rt::ControlThemeTable = rt::ControlThemeTable {
     parent: true,
     members: &[
         rt::StyleMember::TargetType(<::ferroui_controls::BreadcrumbBarItem as ::ferroui_base::StaticType>::TYPE),
@@ -53977,23 +53977,23 @@ static BUILD_CONTROLS_MACOSCONTROLS_XAML_DEFERRED_625_THEME: rt::ControlThemeTab
         rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_macoscontrols_xaml_property_6, form: rt::SetterForm::Plain, value: rt::ThemeValue::Dynamic("BreadcrumbBarItemThemeFontSize") }),
         rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_macoscontrols_xaml_property_13, form: rt::SetterForm::Plain, value: rt::ThemeValue::Dynamic("BreadcrumbBarItemFontWeight") }),
         rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_macoscontrols_xaml_property_3, form: rt::SetterForm::Plain, value: rt::ThemeValue::Dynamic("BreadcrumbBarForegroundBrush") }),
-        rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_macoscontrols_xaml_property_48, form: rt::SetterForm::Plain, value: rt::ThemeValue::Expression(build_controls_macoscontrols_xaml_deferred_625_value_0) }),
-        rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_macoscontrols_xaml_property_21, form: rt::SetterForm::Plain, value: rt::ThemeValue::Expression(build_controls_macoscontrols_xaml_deferred_625_value_1) }),
+        rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_macoscontrols_xaml_property_48, form: rt::SetterForm::Plain, value: rt::ThemeValue::Expression(build_controls_macoscontrols_xaml_deferred_626_value_0) }),
+        rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_macoscontrols_xaml_property_21, form: rt::SetterForm::Plain, value: rt::ThemeValue::Expression(build_controls_macoscontrols_xaml_deferred_626_value_1) }),
         rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_macoscontrols_xaml_property_49, form: rt::SetterForm::Plain, value: rt::ThemeValue::Bool(true) }),
-        rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_macoscontrols_xaml_property_57, form: rt::SetterForm::Plain, value: rt::ThemeValue::Expression(build_controls_macoscontrols_xaml_deferred_625_value_2) }),
-        rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_macoscontrols_xaml_property_23, form: rt::SetterForm::Plain, value: rt::ThemeValue::Expression(build_controls_macoscontrols_xaml_deferred_625_value_3) }),
+        rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_macoscontrols_xaml_property_57, form: rt::SetterForm::Plain, value: rt::ThemeValue::Expression(build_controls_macoscontrols_xaml_deferred_626_value_2) }),
+        rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_macoscontrols_xaml_property_23, form: rt::SetterForm::Plain, value: rt::ThemeValue::Expression(build_controls_macoscontrols_xaml_deferred_626_value_3) }),
         rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_macoscontrols_xaml_property_29, form: rt::SetterForm::Plain, value: rt::ThemeValue::Dynamic("ControlCornerRadius") }),
-        rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_macoscontrols_xaml_property_54, form: rt::SetterForm::Parented, value: rt::ThemeValue::Computed(build_controls_macoscontrols_xaml_deferred_625_value_4) }),
-        rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_macoscontrols_xaml_property_9, form: rt::SetterForm::Parented, value: rt::ThemeValue::Template(rt::ThemeTemplate { target_type: ::core::option::Option::None, content_type: <::ferroui_controls::Control as ::ferroui_base::StaticType>::TYPE, build: build_controls_macoscontrols_xaml_deferred_627, parent: true, line: 128, position: 10 }) }),
+        rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_macoscontrols_xaml_property_54, form: rt::SetterForm::Parented, value: rt::ThemeValue::Computed(build_controls_macoscontrols_xaml_deferred_626_value_4) }),
+        rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_macoscontrols_xaml_property_9, form: rt::SetterForm::Parented, value: rt::ThemeValue::Template(rt::ThemeTemplate { target_type: ::core::option::Option::None, content_type: <::ferroui_controls::Control as ::ferroui_base::StaticType>::TYPE, build: build_controls_macoscontrols_xaml_deferred_628, parent: true, line: 128, position: 10 }) }),
         rt::StyleMember::Style {
             parent: true,
-            selector: ::core::option::Option::Some(BUILD_CONTROLS_MACOSCONTROLS_XAML_SELECTOR_648),
+            selector: ::core::option::Option::Some(BUILD_CONTROLS_MACOSCONTROLS_XAML_SELECTOR_649),
             line: 225,
             position: 6,
             members: &[
                 rt::StyleMember::Style {
                     parent: false,
-                    selector: ::core::option::Option::Some(BUILD_CONTROLS_MACOSCONTROLS_XAML_SELECTOR_649),
+                    selector: ::core::option::Option::Some(BUILD_CONTROLS_MACOSCONTROLS_XAML_SELECTOR_650),
                     line: 226,
                     position: 8,
                     members: &[
@@ -54002,7 +54002,7 @@ static BUILD_CONTROLS_MACOSCONTROLS_XAML_DEFERRED_625_THEME: rt::ControlThemeTab
                 },
                 rt::StyleMember::Style {
                     parent: false,
-                    selector: ::core::option::Option::Some(BUILD_CONTROLS_MACOSCONTROLS_XAML_SELECTOR_650),
+                    selector: ::core::option::Option::Some(BUILD_CONTROLS_MACOSCONTROLS_XAML_SELECTOR_651),
                     line: 229,
                     position: 8,
                     members: &[
@@ -54011,7 +54011,7 @@ static BUILD_CONTROLS_MACOSCONTROLS_XAML_DEFERRED_625_THEME: rt::ControlThemeTab
                 },
                 rt::StyleMember::Style {
                     parent: false,
-                    selector: ::core::option::Option::Some(BUILD_CONTROLS_MACOSCONTROLS_XAML_SELECTOR_651),
+                    selector: ::core::option::Option::Some(BUILD_CONTROLS_MACOSCONTROLS_XAML_SELECTOR_652),
                     line: 232,
                     position: 8,
                     members: &[
@@ -54020,7 +54020,7 @@ static BUILD_CONTROLS_MACOSCONTROLS_XAML_DEFERRED_625_THEME: rt::ControlThemeTab
                 },
                 rt::StyleMember::Style {
                     parent: true,
-                    selector: ::core::option::Option::Some(BUILD_CONTROLS_MACOSCONTROLS_XAML_SELECTOR_652),
+                    selector: ::core::option::Option::Some(BUILD_CONTROLS_MACOSCONTROLS_XAML_SELECTOR_653),
                     line: 235,
                     position: 8,
                     members: &[
@@ -54033,13 +54033,13 @@ static BUILD_CONTROLS_MACOSCONTROLS_XAML_DEFERRED_625_THEME: rt::ControlThemeTab
         },
         rt::StyleMember::Style {
             parent: true,
-            selector: ::core::option::Option::Some(BUILD_CONTROLS_MACOSCONTROLS_XAML_SELECTOR_653),
+            selector: ::core::option::Option::Some(BUILD_CONTROLS_MACOSCONTROLS_XAML_SELECTOR_654),
             line: 243,
             position: 6,
             members: &[
                 rt::StyleMember::Style {
                     parent: true,
-                    selector: ::core::option::Option::Some(BUILD_CONTROLS_MACOSCONTROLS_XAML_SELECTOR_652),
+                    selector: ::core::option::Option::Some(BUILD_CONTROLS_MACOSCONTROLS_XAML_SELECTOR_653),
                     line: 244,
                     position: 8,
                     members: &[
@@ -54048,7 +54048,7 @@ static BUILD_CONTROLS_MACOSCONTROLS_XAML_DEFERRED_625_THEME: rt::ControlThemeTab
                 },
                 rt::StyleMember::Style {
                     parent: true,
-                    selector: ::core::option::Option::Some(BUILD_CONTROLS_MACOSCONTROLS_XAML_SELECTOR_651),
+                    selector: ::core::option::Option::Some(BUILD_CONTROLS_MACOSCONTROLS_XAML_SELECTOR_652),
                     line: 247,
                     position: 8,
                     members: &[
@@ -54059,13 +54059,13 @@ static BUILD_CONTROLS_MACOSCONTROLS_XAML_DEFERRED_625_THEME: rt::ControlThemeTab
         },
         rt::StyleMember::Style {
             parent: true,
-            selector: ::core::option::Option::Some(BUILD_CONTROLS_MACOSCONTROLS_XAML_SELECTOR_654),
+            selector: ::core::option::Option::Some(BUILD_CONTROLS_MACOSCONTROLS_XAML_SELECTOR_655),
             line: 252,
             position: 6,
             members: &[
                 rt::StyleMember::Style {
                     parent: true,
-                    selector: ::core::option::Option::Some(BUILD_CONTROLS_MACOSCONTROLS_XAML_SELECTOR_652),
+                    selector: ::core::option::Option::Some(BUILD_CONTROLS_MACOSCONTROLS_XAML_SELECTOR_653),
                     line: 253,
                     position: 8,
                     members: &[
@@ -54074,7 +54074,7 @@ static BUILD_CONTROLS_MACOSCONTROLS_XAML_DEFERRED_625_THEME: rt::ControlThemeTab
                 },
                 rt::StyleMember::Style {
                     parent: true,
-                    selector: ::core::option::Option::Some(BUILD_CONTROLS_MACOSCONTROLS_XAML_SELECTOR_651),
+                    selector: ::core::option::Option::Some(BUILD_CONTROLS_MACOSCONTROLS_XAML_SELECTOR_652),
                     line: 256,
                     position: 8,
                     members: &[
@@ -54085,13 +54085,13 @@ static BUILD_CONTROLS_MACOSCONTROLS_XAML_DEFERRED_625_THEME: rt::ControlThemeTab
         },
         rt::StyleMember::Style {
             parent: true,
-            selector: ::core::option::Option::Some(BUILD_CONTROLS_MACOSCONTROLS_XAML_SELECTOR_655),
+            selector: ::core::option::Option::Some(BUILD_CONTROLS_MACOSCONTROLS_XAML_SELECTOR_656),
             line: 261,
             position: 6,
             members: &[
                 rt::StyleMember::Style {
                     parent: true,
-                    selector: ::core::option::Option::Some(BUILD_CONTROLS_MACOSCONTROLS_XAML_SELECTOR_652),
+                    selector: ::core::option::Option::Some(BUILD_CONTROLS_MACOSCONTROLS_XAML_SELECTOR_653),
                     line: 262,
                     position: 8,
                     members: &[
@@ -54100,7 +54100,7 @@ static BUILD_CONTROLS_MACOSCONTROLS_XAML_DEFERRED_625_THEME: rt::ControlThemeTab
                 },
                 rt::StyleMember::Style {
                     parent: true,
-                    selector: ::core::option::Option::Some(BUILD_CONTROLS_MACOSCONTROLS_XAML_SELECTOR_651),
+                    selector: ::core::option::Option::Some(BUILD_CONTROLS_MACOSCONTROLS_XAML_SELECTOR_652),
                     line: 265,
                     position: 8,
                     members: &[
@@ -54111,7 +54111,7 @@ static BUILD_CONTROLS_MACOSCONTROLS_XAML_DEFERRED_625_THEME: rt::ControlThemeTab
         },
         rt::StyleMember::Style {
             parent: true,
-            selector: ::core::option::Option::Some(BUILD_CONTROLS_MACOSCONTROLS_XAML_SELECTOR_656),
+            selector: ::core::option::Option::Some(BUILD_CONTROLS_MACOSCONTROLS_XAML_SELECTOR_657),
             line: 271,
             position: 6,
             members: &[
@@ -54120,13 +54120,13 @@ static BUILD_CONTROLS_MACOSCONTROLS_XAML_DEFERRED_625_THEME: rt::ControlThemeTab
         },
         rt::StyleMember::Style {
             parent: false,
-            selector: ::core::option::Option::Some(BUILD_CONTROLS_MACOSCONTROLS_XAML_SELECTOR_657),
+            selector: ::core::option::Option::Some(BUILD_CONTROLS_MACOSCONTROLS_XAML_SELECTOR_658),
             line: 275,
             position: 6,
             members: &[
                 rt::StyleMember::Style {
                     parent: false,
-                    selector: ::core::option::Option::Some(BUILD_CONTROLS_MACOSCONTROLS_XAML_SELECTOR_649),
+                    selector: ::core::option::Option::Some(BUILD_CONTROLS_MACOSCONTROLS_XAML_SELECTOR_650),
                     line: 276,
                     position: 8,
                     members: &[
@@ -54135,7 +54135,7 @@ static BUILD_CONTROLS_MACOSCONTROLS_XAML_DEFERRED_625_THEME: rt::ControlThemeTab
                 },
                 rt::StyleMember::Style {
                     parent: false,
-                    selector: ::core::option::Option::Some(BUILD_CONTROLS_MACOSCONTROLS_XAML_SELECTOR_650),
+                    selector: ::core::option::Option::Some(BUILD_CONTROLS_MACOSCONTROLS_XAML_SELECTOR_651),
                     line: 279,
                     position: 8,
                     members: &[
@@ -54144,7 +54144,7 @@ static BUILD_CONTROLS_MACOSCONTROLS_XAML_DEFERRED_625_THEME: rt::ControlThemeTab
                 },
                 rt::StyleMember::Style {
                     parent: false,
-                    selector: ::core::option::Option::Some(BUILD_CONTROLS_MACOSCONTROLS_XAML_SELECTOR_658),
+                    selector: ::core::option::Option::Some(BUILD_CONTROLS_MACOSCONTROLS_XAML_SELECTOR_659),
                     line: 282,
                     position: 8,
                     members: &[
@@ -54155,13 +54155,13 @@ static BUILD_CONTROLS_MACOSCONTROLS_XAML_DEFERRED_625_THEME: rt::ControlThemeTab
         },
         rt::StyleMember::Style {
             parent: false,
-            selector: ::core::option::Option::Some(BUILD_CONTROLS_MACOSCONTROLS_XAML_SELECTOR_659),
+            selector: ::core::option::Option::Some(BUILD_CONTROLS_MACOSCONTROLS_XAML_SELECTOR_660),
             line: 287,
             position: 6,
             members: &[
                 rt::StyleMember::Style {
                     parent: false,
-                    selector: ::core::option::Option::Some(BUILD_CONTROLS_MACOSCONTROLS_XAML_SELECTOR_660),
+                    selector: ::core::option::Option::Some(BUILD_CONTROLS_MACOSCONTROLS_XAML_SELECTOR_661),
                     line: 288,
                     position: 8,
                     members: &[
@@ -54170,7 +54170,7 @@ static BUILD_CONTROLS_MACOSCONTROLS_XAML_DEFERRED_625_THEME: rt::ControlThemeTab
                 },
                 rt::StyleMember::Style {
                     parent: false,
-                    selector: ::core::option::Option::Some(BUILD_CONTROLS_MACOSCONTROLS_XAML_SELECTOR_661),
+                    selector: ::core::option::Option::Some(BUILD_CONTROLS_MACOSCONTROLS_XAML_SELECTOR_662),
                     line: 291,
                     position: 8,
                     members: &[
@@ -54181,13 +54181,13 @@ static BUILD_CONTROLS_MACOSCONTROLS_XAML_DEFERRED_625_THEME: rt::ControlThemeTab
         },
         rt::StyleMember::Style {
             parent: true,
-            selector: ::core::option::Option::Some(BUILD_CONTROLS_MACOSCONTROLS_XAML_SELECTOR_662),
+            selector: ::core::option::Option::Some(BUILD_CONTROLS_MACOSCONTROLS_XAML_SELECTOR_663),
             line: 296,
             position: 6,
             members: &[
                 rt::StyleMember::Style {
                     parent: false,
-                    selector: ::core::option::Option::Some(BUILD_CONTROLS_MACOSCONTROLS_XAML_SELECTOR_660),
+                    selector: ::core::option::Option::Some(BUILD_CONTROLS_MACOSCONTROLS_XAML_SELECTOR_661),
                     line: 297,
                     position: 8,
                     members: &[
@@ -54196,7 +54196,7 @@ static BUILD_CONTROLS_MACOSCONTROLS_XAML_DEFERRED_625_THEME: rt::ControlThemeTab
                 },
                 rt::StyleMember::Style {
                     parent: false,
-                    selector: ::core::option::Option::Some(BUILD_CONTROLS_MACOSCONTROLS_XAML_SELECTOR_661),
+                    selector: ::core::option::Option::Some(BUILD_CONTROLS_MACOSCONTROLS_XAML_SELECTOR_662),
                     line: 300,
                     position: 8,
                     members: &[
@@ -54205,7 +54205,7 @@ static BUILD_CONTROLS_MACOSCONTROLS_XAML_DEFERRED_625_THEME: rt::ControlThemeTab
                 },
                 rt::StyleMember::Style {
                     parent: true,
-                    selector: ::core::option::Option::Some(BUILD_CONTROLS_MACOSCONTROLS_XAML_SELECTOR_650),
+                    selector: ::core::option::Option::Some(BUILD_CONTROLS_MACOSCONTROLS_XAML_SELECTOR_651),
                     line: 303,
                     position: 8,
                     members: &[
@@ -54217,51 +54217,51 @@ static BUILD_CONTROLS_MACOSCONTROLS_XAML_DEFERRED_625_THEME: rt::ControlThemeTab
     ],
 };
 
-/// A setter value of the control theme built by `build_controls_macoscontrols_xaml_deferred_625` (#568).
-fn build_controls_macoscontrols_xaml_deferred_625_value_0() -> ::ferroui_base::metadata::MarkupValue {
+/// A setter value of the control theme built by `build_controls_macoscontrols_xaml_deferred_626` (#568).
+fn build_controls_macoscontrols_xaml_deferred_626_value_0() -> ::ferroui_base::metadata::MarkupValue {
     rt::to_object(::ferroui_base::layout::HorizontalAlignment::Stretch)
 }
 
-/// A setter value of the control theme built by `build_controls_macoscontrols_xaml_deferred_625` (#568).
-fn build_controls_macoscontrols_xaml_deferred_625_value_1() -> ::ferroui_base::metadata::MarkupValue {
+/// A setter value of the control theme built by `build_controls_macoscontrols_xaml_deferred_626` (#568).
+fn build_controls_macoscontrols_xaml_deferred_626_value_1() -> ::ferroui_base::metadata::MarkupValue {
     rt::to_object(::ferroui_base::layout::HorizontalAlignment::Stretch)
 }
 
-/// A setter value of the control theme built by `build_controls_macoscontrols_xaml_deferred_625` (#568).
-fn build_controls_macoscontrols_xaml_deferred_625_value_2() -> ::ferroui_base::metadata::MarkupValue {
+/// A setter value of the control theme built by `build_controls_macoscontrols_xaml_deferred_626` (#568).
+fn build_controls_macoscontrols_xaml_deferred_626_value_2() -> ::ferroui_base::metadata::MarkupValue {
     rt::to_object(::ferroui_base::layout::VerticalAlignment::Center)
 }
 
-/// A setter value of the control theme built by `build_controls_macoscontrols_xaml_deferred_625` (#568).
-fn build_controls_macoscontrols_xaml_deferred_625_value_3() -> ::ferroui_base::metadata::MarkupValue {
+/// A setter value of the control theme built by `build_controls_macoscontrols_xaml_deferred_626` (#568).
+fn build_controls_macoscontrols_xaml_deferred_626_value_3() -> ::ferroui_base::metadata::MarkupValue {
     rt::to_object(::ferroui_base::layout::VerticalAlignment::Center)
 }
 
-/// A setter value of the control theme built by `build_controls_macoscontrols_xaml_deferred_625` (#568).
-fn build_controls_macoscontrols_xaml_deferred_625_value_4(
+/// A setter value of the control theme built by `build_controls_macoscontrols_xaml_deferred_626` (#568).
+fn build_controls_macoscontrols_xaml_deferred_626_value_4(
     context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
     let focus_adorner_template_0 = ::ferroui_markup_xaml::templates::FocusAdornerTemplate::__markup_new_0();
     context.push_parent(rt::to_value(focus_adorner_template_0.clone()));
-    let deferred_0 = rt::defer(rt::class_handle(<::ferroui_controls::Control as ::ferroui_base::StaticType>::TYPE), &context, build_controls_macoscontrols_xaml_deferred_626, 117, 10)?;
+    let deferred_0 = rt::defer(rt::class_handle(<::ferroui_controls::Control as ::ferroui_base::StaticType>::TYPE), &context, build_controls_macoscontrols_xaml_deferred_627, 117, 10)?;
     ::ferroui_markup_xaml::templates::Template::__markup_set_Content(&rt::cast(::core::clone::Clone::clone(&focus_adorner_template_0), 117, 10)?, rt::to_object(::core::clone::Clone::clone(&deferred_0)));
     context.pop_parent();
     ::core::result::Result::Ok(rt::to_object(::core::clone::Clone::clone(&focus_adorner_template_0)))
 }
 
-/// The control theme built by `build_controls_macoscontrols_xaml_deferred_628`, interpreted by `rt::build_control_theme` (#568).
-static BUILD_CONTROLS_MACOSCONTROLS_XAML_DEFERRED_628_THEME: rt::ControlThemeTable = rt::ControlThemeTable {
+/// The control theme built by `build_controls_macoscontrols_xaml_deferred_629`, interpreted by `rt::build_control_theme` (#568).
+static BUILD_CONTROLS_MACOSCONTROLS_XAML_DEFERRED_629_THEME: rt::ControlThemeTable = rt::ControlThemeTable {
     parent: false,
     members: &[
         rt::StyleMember::TargetType(<::ferroui_controls::BreadcrumbBar as ::ferroui_base::StaticType>::TYPE),
-        rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_macoscontrols_xaml_property_316, form: rt::SetterForm::Plain, value: rt::ThemeValue::Expression(build_controls_macoscontrols_xaml_deferred_628_value_0) }),
+        rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_macoscontrols_xaml_property_316, form: rt::SetterForm::Plain, value: rt::ThemeValue::Expression(build_controls_macoscontrols_xaml_deferred_629_value_0) }),
         rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_macoscontrols_xaml_property_30, form: rt::SetterForm::Plain, value: rt::ThemeValue::Bool(false) }),
-        rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_macoscontrols_xaml_property_9, form: rt::SetterForm::Created, value: rt::ThemeValue::Template(rt::ThemeTemplate { target_type: ::core::option::Option::None, content_type: <::ferroui_controls::Control as ::ferroui_base::StaticType>::TYPE, build: build_controls_macoscontrols_xaml_deferred_629, parent: false, line: 315, position: 10 }) }),
+        rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_macoscontrols_xaml_property_9, form: rt::SetterForm::Created, value: rt::ThemeValue::Template(rt::ThemeTemplate { target_type: ::core::option::Option::None, content_type: <::ferroui_controls::Control as ::ferroui_base::StaticType>::TYPE, build: build_controls_macoscontrols_xaml_deferred_630, parent: false, line: 315, position: 10 }) }),
     ],
 };
 
-/// A setter value of the control theme built by `build_controls_macoscontrols_xaml_deferred_628` (#568).
-fn build_controls_macoscontrols_xaml_deferred_628_value_0() -> ::ferroui_base::metadata::MarkupValue {
+/// A setter value of the control theme built by `build_controls_macoscontrols_xaml_deferred_629` (#568).
+fn build_controls_macoscontrols_xaml_deferred_629_value_0() -> ::ferroui_base::metadata::MarkupValue {
     rt::to_object(::ferroui_controls::automation::peers::AutomationLandmarkType::Navigation)
 }
 
@@ -92411,16 +92411,16 @@ fn build_controls_macoscontrols_xaml_deferred_623(
 }
 
 /// Builds the deferred content at `Controls/MacOSControls.xaml(57,4)` (a template or a deferred resource).
-fn build_controls_macoscontrols_xaml_deferred_623(
+fn build_controls_macoscontrols_xaml_deferred_624(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
     let context = rt::deferred_context(service_provider, &BUILD_CONTROLS_MACOSCONTROLS_XAML_DOCUMENT);
     // Controls/MacOSControls.xaml(57,4) ControlTheme
-    rt::build_control_theme(&context, &BUILD_CONTROLS_MACOSCONTROLS_XAML_DEFERRED_623_THEME)
+    rt::build_control_theme(&context, &BUILD_CONTROLS_MACOSCONTROLS_XAML_DEFERRED_624_THEME)
 }
 
 /// Builds the deferred content at `Controls/MacOSControls.xaml(69,10)` (a template or a deferred resource).
-fn build_controls_macoscontrols_xaml_deferred_624(
+fn build_controls_macoscontrols_xaml_deferred_625(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
     let context = rt::deferred_context(service_provider, &BUILD_CONTROLS_MACOSCONTROLS_XAML_DOCUMENT);
@@ -92452,23 +92452,23 @@ fn build_controls_macoscontrols_xaml_deferred_624(
         content_presenter_0.set_value_with_priority(::ferroui_controls::presenters::ContentPresenter::content_property(), rt::exact(value_0.clone(), "ContentControl.Content", 1, 72, 29)?, priority_0);
     }
     // Controls/MacOSControls.xaml(73,29) ContentTemplate
-    rt::bind_template_bindings(content_presenter_0.upcast_ref::<::ferroui_base::FerroObject>(), BUILD_CONTROLS_MACOSCONTROLS_XAML_BINDINGS_541)?;
+    rt::bind_template_bindings(content_presenter_0.upcast_ref::<::ferroui_base::FerroObject>(), BUILD_CONTROLS_MACOSCONTROLS_XAML_BINDINGS_545)?;
     rt::end_init(&content_presenter_0, 70, 12)?;
     rt::end_init(&grid_0, 69, 10)?;
     ::core::result::Result::Ok(rt::to_value(grid_0.clone()))
 }
 
 /// Builds the deferred content at `Controls/MacOSControls.xaml(102,4)` (a template or a deferred resource).
-fn build_controls_macoscontrols_xaml_deferred_625(
+fn build_controls_macoscontrols_xaml_deferred_626(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
     let context = rt::deferred_context(service_provider, &BUILD_CONTROLS_MACOSCONTROLS_XAML_DOCUMENT);
     // Controls/MacOSControls.xaml(102,4) ControlTheme
-    rt::build_control_theme(&context, &BUILD_CONTROLS_MACOSCONTROLS_XAML_DEFERRED_625_THEME)
+    rt::build_control_theme(&context, &BUILD_CONTROLS_MACOSCONTROLS_XAML_DEFERRED_626_THEME)
 }
 
 /// Builds the deferred content at `Controls/MacOSControls.xaml(117,10)` (a template or a deferred resource).
-fn build_controls_macoscontrols_xaml_deferred_626(
+fn build_controls_macoscontrols_xaml_deferred_627(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
     let context = rt::deferred_context(service_provider, &BUILD_CONTROLS_MACOSCONTROLS_XAML_DOCUMENT);
@@ -92480,7 +92480,7 @@ fn build_controls_macoscontrols_xaml_deferred_626(
     // Controls/MacOSControls.xaml(117,10) BorderThickness
     border_0.set_value(::ferroui_controls::Border::border_thickness_property(), ::ferroui_base::Thickness::__markup_new_3(2.0_f64, 2.0_f64, 2.0_f64, 2.0_f64));
     // Controls/MacOSControls.xaml(118,17) BorderBrush
-    rt::bind_dynamic_resources(&context, border_0.upcast_ref::<::ferroui_base::FerroObject>(), BUILD_CONTROLS_MACOSCONTROLS_XAML_RESOURCES_542)?;
+    rt::bind_dynamic_resources(&context, border_0.upcast_ref::<::ferroui_base::FerroObject>(), BUILD_CONTROLS_MACOSCONTROLS_XAML_RESOURCES_546)?;
     // Controls/MacOSControls.xaml(120,12) Child
     // Controls/MacOSControls.xaml(120,12) Border
     let border_1 = ::ferroui_controls::Border::new();
@@ -92490,14 +92490,14 @@ fn build_controls_macoscontrols_xaml_deferred_626(
     // Controls/MacOSControls.xaml(120,12) BorderThickness
     border_1.set_value(::ferroui_controls::Border::border_thickness_property(), ::ferroui_base::Thickness::__markup_new_3(1.0_f64, 1.0_f64, 1.0_f64, 1.0_f64));
     // Controls/MacOSControls.xaml(121,19) BorderBrush
-    rt::bind_dynamic_resources(&context, border_1.upcast_ref::<::ferroui_base::FerroObject>(), BUILD_CONTROLS_MACOSCONTROLS_XAML_RESOURCES_543)?;
+    rt::bind_dynamic_resources(&context, border_1.upcast_ref::<::ferroui_base::FerroObject>(), BUILD_CONTROLS_MACOSCONTROLS_XAML_RESOURCES_547)?;
     rt::pop_parent_end_init(&context, &border_1, 120, 12)?;
     rt::pop_parent_end_init(&context, &border_0, 117, 10)?;
     ::core::result::Result::Ok(rt::to_value(border_0.clone()))
 }
 
 /// Builds the deferred content at `Controls/MacOSControls.xaml(128,10)` (a template or a deferred resource).
-fn build_controls_macoscontrols_xaml_deferred_627(
+fn build_controls_macoscontrols_xaml_deferred_628(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
     let context = rt::deferred_context(service_provider, &BUILD_CONTROLS_MACOSCONTROLS_XAML_DOCUMENT);
@@ -92544,7 +92544,7 @@ fn build_controls_macoscontrols_xaml_deferred_627(
     let priority_1 = ::ferroui_base::data::BindingPriority::Template;
     button_0.set_value_with_priority(::ferroui_controls::automation::AutomationProperties::accessibility_view_property(), ::ferroui_controls::automation::AccessibilityView::Raw, priority_1);
     // Controls/MacOSControls.xaml(133,21) Background
-    rt::bind_template_bindings(button_0.upcast_ref::<::ferroui_base::FerroObject>(), BUILD_CONTROLS_MACOSCONTROLS_XAML_BINDINGS_544)?;
+    rt::bind_template_bindings(button_0.upcast_ref::<::ferroui_base::FerroObject>(), BUILD_CONTROLS_MACOSCONTROLS_XAML_BINDINGS_548)?;
     // Controls/MacOSControls.xaml(130,14) Focusable
     let priority_2 = ::ferroui_base::data::BindingPriority::Template;
     button_0.set_value_with_priority(::ferroui_base::input::InputElement::focusable_property(), ::core::clone::Clone::clone(&false), priority_2);
@@ -92582,7 +92582,7 @@ fn build_controls_macoscontrols_xaml_deferred_627(
         content_presenter_0.set_value_with_priority(::ferroui_controls::presenters::ContentPresenter::content_property(), rt::exact(value_1.clone(), "ContentControl.Content", 1, 144, 35)?, priority_6);
     }
     // Controls/MacOSControls.xaml(145,35) ContentTemplate
-    rt::bind_template_bindings(content_presenter_0.upcast_ref::<::ferroui_base::FerroObject>(), BUILD_CONTROLS_MACOSCONTROLS_XAML_BINDINGS_545)?;
+    rt::bind_template_bindings(content_presenter_0.upcast_ref::<::ferroui_base::FerroObject>(), BUILD_CONTROLS_MACOSCONTROLS_XAML_BINDINGS_549)?;
     // Controls/MacOSControls.xaml(142,18) LineHeight
     let priority_7 = ::ferroui_base::data::BindingPriority::Template;
     content_presenter_0.set_value_with_priority(::ferroui_controls::presenters::ContentPresenter::line_height_property(), 20.0_f64, priority_7);
@@ -92646,7 +92646,7 @@ fn build_controls_macoscontrols_xaml_deferred_627(
         content_presenter_1.set_value_with_priority(::ferroui_controls::presenters::ContentPresenter::content_property(), rt::exact(value_2.clone(), "ContentControl.Content", 1, 167, 31)?, priority_15);
     }
     // Controls/MacOSControls.xaml(168,31) ContentTemplate
-    rt::bind_template_bindings(content_presenter_1.upcast_ref::<::ferroui_base::FerroObject>(), BUILD_CONTROLS_MACOSCONTROLS_XAML_BINDINGS_546)?;
+    rt::bind_template_bindings(content_presenter_1.upcast_ref::<::ferroui_base::FerroObject>(), BUILD_CONTROLS_MACOSCONTROLS_XAML_BINDINGS_550)?;
     // Controls/MacOSControls.xaml(172,31) Foreground
     rt::bind_dynamic_resource(&context, content_presenter_1.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_controls::presenters::ContentPresenter::foreground_property(), "BreadcrumbBarCurrentNormalForegroundBrush", 172, 31)?;
     // Controls/MacOSControls.xaml(173,31) HorizontalContentAlignment
@@ -92658,7 +92658,7 @@ fn build_controls_macoscontrols_xaml_deferred_627(
     let priority_17 = ::ferroui_base::data::BindingPriority::Template;
     content_presenter_1.set_value_with_priority(::ferroui_controls::presenters::ContentPresenter::padding_property(), ::ferroui_base::Thickness::__markup_new_3(1.0_f64, 3.0_f64, 1.0_f64, 3.0_f64), priority_17);
     // Controls/MacOSControls.xaml(176,31) VerticalContentAlignment
-    rt::bind_template_bindings(content_presenter_1.upcast_ref::<::ferroui_base::FerroObject>(), BUILD_CONTROLS_MACOSCONTROLS_XAML_BINDINGS_547)?;
+    rt::bind_template_bindings(content_presenter_1.upcast_ref::<::ferroui_base::FerroObject>(), BUILD_CONTROLS_MACOSCONTROLS_XAML_BINDINGS_551)?;
     rt::pop_parent_end_init(&context, &content_presenter_1, 163, 14)?;
     // Controls/MacOSControls.xaml(179,14) Children
     let children_collection_4 = ::ferroui_controls::Panel::__markup_get_Children(grid_0.upcast_ref::<::ferroui_controls::Panel>());
@@ -92685,7 +92685,7 @@ fn build_controls_macoscontrols_xaml_deferred_627(
         content_presenter_2.set_value_with_priority(::ferroui_controls::presenters::ContentPresenter::content_property(), rt::exact(value_3.clone(), "ContentControl.Content", 1, 182, 31)?, priority_20);
     }
     // Controls/MacOSControls.xaml(183,31) ContentTemplate
-    rt::bind_template_bindings(content_presenter_2.upcast_ref::<::ferroui_base::FerroObject>(), BUILD_CONTROLS_MACOSCONTROLS_XAML_BINDINGS_548)?;
+    rt::bind_template_bindings(content_presenter_2.upcast_ref::<::ferroui_base::FerroObject>(), BUILD_CONTROLS_MACOSCONTROLS_XAML_BINDINGS_552)?;
     // Controls/MacOSControls.xaml(179,14) HorizontalContentAlignment
     let priority_21 = ::ferroui_base::data::BindingPriority::Template;
     content_presenter_2.set_value_with_priority(::ferroui_controls::presenters::ContentPresenter::horizontal_content_alignment_property(), ::ferroui_base::layout::HorizontalAlignment::Stretch, priority_21);
@@ -92715,7 +92715,7 @@ fn build_controls_macoscontrols_xaml_deferred_627(
     let priority_25 = ::ferroui_base::data::BindingPriority::Template;
     text_block_1.set_value_with_priority(::ferroui_base::layout::Layoutable::horizontal_alignment_property(), ::ferroui_base::layout::HorizontalAlignment::Center, priority_25);
     // Controls/MacOSControls.xaml(193,24) FontFamily
-    rt::bind_dynamic_resources(&context, text_block_1.upcast_ref::<::ferroui_base::FerroObject>(), BUILD_CONTROLS_MACOSCONTROLS_XAML_RESOURCES_549)?;
+    rt::bind_dynamic_resources(&context, text_block_1.upcast_ref::<::ferroui_base::FerroObject>(), BUILD_CONTROLS_MACOSCONTROLS_XAML_RESOURCES_553)?;
     // Controls/MacOSControls.xaml(189,14) VerticalAlignment
     let priority_26 = ::ferroui_base::data::BindingPriority::Template;
     text_block_1.set_value_with_priority(::ferroui_base::layout::Layoutable::vertical_alignment_property(), ::ferroui_base::layout::VerticalAlignment::Center, priority_26);
@@ -92742,7 +92742,7 @@ fn build_controls_macoscontrols_xaml_deferred_627(
     popup_0.set_value(::ferroui_controls::primitives::Popup::child_property(), ::core::option::Option::Some(::core::clone::Clone::clone(&border_1).upcast::<::ferroui_controls::Control>()));
     rt::push_parent(&context, &border_1);
     // Controls/MacOSControls.xaml(203,23) Background
-    rt::bind_dynamic_resources(&context, border_1.upcast_ref::<::ferroui_base::FerroObject>(), BUILD_CONTROLS_MACOSCONTROLS_XAML_RESOURCES_550)?;
+    rt::bind_dynamic_resources(&context, border_1.upcast_ref::<::ferroui_base::FerroObject>(), BUILD_CONTROLS_MACOSCONTROLS_XAML_RESOURCES_554)?;
     // Controls/MacOSControls.xaml(203,16) Padding
     let priority_29 = ::ferroui_base::data::BindingPriority::Template;
     border_1.set_value_with_priority(::ferroui_controls::Decorator::padding_property(), ::ferroui_base::Thickness::__markup_new_3(0.0_f64, 2.0_f64, 0.0_f64, 2.0_f64), priority_29);
@@ -92792,16 +92792,16 @@ fn build_controls_macoscontrols_xaml_deferred_627(
 }
 
 /// Builds the deferred content at `Controls/MacOSControls.xaml(310,4)` (a template or a deferred resource).
-fn build_controls_macoscontrols_xaml_deferred_628(
+fn build_controls_macoscontrols_xaml_deferred_629(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
     let context = rt::deferred_context(service_provider, &BUILD_CONTROLS_MACOSCONTROLS_XAML_DOCUMENT);
     // Controls/MacOSControls.xaml(310,4) ControlTheme
-    rt::build_control_theme(&context, &BUILD_CONTROLS_MACOSCONTROLS_XAML_DEFERRED_628_THEME)
+    rt::build_control_theme(&context, &BUILD_CONTROLS_MACOSCONTROLS_XAML_DEFERRED_629_THEME)
 }
 
 /// Builds the deferred content at `Controls/MacOSControls.xaml(315,10)` (a template or a deferred resource).
-fn build_controls_macoscontrols_xaml_deferred_629(
+fn build_controls_macoscontrols_xaml_deferred_630(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
     let context = rt::deferred_context(service_provider, &BUILD_CONTROLS_MACOSCONTROLS_XAML_DOCUMENT);
