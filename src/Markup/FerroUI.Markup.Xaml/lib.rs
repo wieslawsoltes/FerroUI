@@ -54,8 +54,6 @@ pub use xaml_conditions::{
     evaluate_xaml_condition, register_xaml_condition, xaml_conditions_generation, IXamlCondition,
 };
 pub use xaml_load_exception::XamlLoadError;
-#[allow(deprecated)]
-pub use xaml_load_exception::XamlLoadException;
 pub use xaml_types::{IProvideValueTarget, IRootObjectProvider, IUriContext, IXamlTypeResolver};
 
 /// Includes the compiled markup the build script of the crate generated
