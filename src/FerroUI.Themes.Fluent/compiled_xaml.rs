@@ -9,7 +9,7 @@ use ::ferroui_markup_xaml::xaml_il::runtime::compiled as rt;
 /// The XML namespaces of documents of this file, as the compiler resolved them.
 const XML_NAMESPACES_0: rt::XmlNamespaceTable = &[
     ("", &[("https://github.com/ferroui", "FerroUI.Base", &[]), ("https://github.com/ferroui", "FerroUI.Controls", &[]), ("https://github.com/ferroui", "FerroUI.Markup.Xaml", &[]), ("https://github.com/ferroui", "FerroUI.Themes.Fluent", &[])]),
-    ("accents", &[("FerroUI.Themes.Fluent.Accents", "", &[])]),
+    ("accents", &[("FerroUI.Themes.Fluent.Internal.Accents", "", &[])]),
     ("fluent", &[("FerroUI.Themes.Fluent", "", &[])]),
     ("x", &[]),
 ];
