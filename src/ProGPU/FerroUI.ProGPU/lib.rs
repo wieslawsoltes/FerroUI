@@ -6,6 +6,7 @@ mod bitmap;
 mod color_glyph;
 mod context;
 mod device;
+mod direct_ot_shaper;
 mod drawing_context;
 mod effects;
 #[cfg(any(target_os = "macos", target_os = "ios"))]
@@ -33,10 +34,11 @@ mod typeface;
 #[cfg(any(target_os = "linux", windows))]
 mod window_surface;
 
-pub use app::{initialize, initialize_text_shaping, ProGpuApplicationExtensions};
+pub use app::{initialize, initialize_direct_ot_text_shaping, initialize_text_shaping, ProGpuApplicationExtensions};
 pub use bitmap::ProGpuBitmap;
 pub use context::ProGpuContext;
 pub use device::{ExternalImage, ProGpuDevice, ProGpuDeviceError, ProGpuEngine, TargetFormat};
+pub use direct_ot_shaper::{DirectOpenTypeTextShaper, DirectOtStats};
 pub use drawing_context::ProGpuDrawingContext;
 pub use font_manager::ProGpuFontManager;
 pub use glyph_run::{ProGpuGlyphRun, RunGlyph};

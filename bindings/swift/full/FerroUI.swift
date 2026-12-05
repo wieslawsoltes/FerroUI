@@ -289,7 +289,7 @@ public func runApp(_ start: @escaping () throws -> Void) throws {
 
 let ferroAbiVersionOfBindings: Int32 = 1
 let ferroBufferTooSmall: Int32 = -14
-let ferroApiFingerprintOfBindings: Int64 = -1171325268907803847
+let ferroApiFingerprintOfBindings: Int64 = -5283793917429444018
 let ferroSelectionFingerprintOfBindings: Int64 = 0
 
 func ferroRegisterTypes() {
@@ -1841,7 +1841,7 @@ extension AnimatableProtocol {
 public protocol StyledElementProtocol: AnimatableProtocol {}
 
 public struct StyledElement: StyledElementProtocol, Hashable {
-    public static let typeId: Int64 = 409
+    public static let typeId: Int64 = 413
     public let handle: UInt64
     public init(handle: UInt64) { self.handle = handle }
     public init() { self.handle = ferroCreateObject(StyledElement.typeId) }
@@ -1893,7 +1893,7 @@ extension StyledElementProtocol {
 public protocol VisualProtocol: StyledElementProtocol {}
 
 public struct Visual: VisualProtocol, Hashable {
-    public static let typeId: Int64 = 511
+    public static let typeId: Int64 = 515
     public let handle: UInt64
     public init(handle: UInt64) { self.handle = handle }
     public init() { self.handle = ferroCreateObject(Visual.typeId) }
@@ -1965,7 +1965,7 @@ extension VisualProtocol {
 public protocol LayoutableProtocol: VisualProtocol {}
 
 public struct Layoutable: LayoutableProtocol, Hashable {
-    public static let typeId: Int64 = 195
+    public static let typeId: Int64 = 199
     public let handle: UInt64
     public init(handle: UInt64) { self.handle = handle }
     public init() { self.handle = ferroCreateObject(Layoutable.typeId) }
@@ -2037,7 +2037,7 @@ extension LayoutableProtocol {
 public protocol InteractiveProtocol: LayoutableProtocol {}
 
 public struct Interactive: InteractiveProtocol, Hashable {
-    public static let typeId: Int64 = 174
+    public static let typeId: Int64 = 178
     public let handle: UInt64
     public init(handle: UInt64) { self.handle = handle }
     public init() { self.handle = ferroCreateObject(Interactive.typeId) }
@@ -2048,7 +2048,7 @@ public struct Interactive: InteractiveProtocol, Hashable {
 public protocol InputElementProtocol: InteractiveProtocol {}
 
 public struct InputElement: InputElementProtocol, Hashable {
-    public static let typeId: Int64 = 170
+    public static let typeId: Int64 = 174
     public let handle: UInt64
     public init(handle: UInt64) { self.handle = handle }
     public init() { self.handle = ferroCreateObject(InputElement.typeId) }
@@ -2283,7 +2283,7 @@ extension InputElementProtocol {
 public protocol ControlProtocol: InputElementProtocol {}
 
 public struct Control: ControlProtocol, Hashable {
-    public static let typeId: Int64 = 75
+    public static let typeId: Int64 = 79
     public let handle: UInt64
     public init(handle: UInt64) { self.handle = handle }
     public init() { self.handle = ferroCreateObject(Control.typeId) }
@@ -2336,7 +2336,7 @@ extension ControlProtocol {
 public protocol TextBlockProtocol: ControlProtocol {}
 
 public struct TextBlock: TextBlockProtocol, Hashable {
-    public static let typeId: Int64 = 450
+    public static let typeId: Int64 = 454
     public let handle: UInt64
     public init(handle: UInt64) { self.handle = handle }
     public init() { self.handle = ferroCreateObject(TextBlock.typeId) }
@@ -2466,7 +2466,7 @@ public struct AccessText: AccessTextProtocol, Hashable {
 public protocol BrushProtocol: AnimatableProtocol {}
 
 public struct Brush: BrushProtocol, Hashable {
-    public static let typeId: Int64 = 28
+    public static let typeId: Int64 = 32
     public let handle: UInt64
     public init(handle: UInt64) { self.handle = handle }
 }
@@ -2505,7 +2505,7 @@ extension BrushProtocol {
 public protocol XamlCompositionBrushBaseProtocol: BrushProtocol {}
 
 public struct XamlCompositionBrushBase: XamlCompositionBrushBaseProtocol, Hashable {
-    public static let typeId: Int64 = 527
+    public static let typeId: Int64 = 531
     public let handle: UInt64
     public init(handle: UInt64) { self.handle = handle }
 }
@@ -2589,7 +2589,7 @@ extension AcrylicBrushProtocol {
 public protocol StateTriggerBaseProtocol: FerroObjectProtocol {}
 
 public struct StateTriggerBase: StateTriggerBaseProtocol, Hashable {
-    public static let typeId: Int64 = 403
+    public static let typeId: Int64 = 407
     public let handle: UInt64
     public init(handle: UInt64) { self.handle = handle }
 }
@@ -2628,7 +2628,7 @@ extension AdaptiveTriggerProtocol {
 public protocol PanelProtocol: ControlProtocol {}
 
 public struct Panel: PanelProtocol, Hashable {
-    public static let typeId: Int64 = 269
+    public static let typeId: Int64 = 273
     public let handle: UInt64
     public init(handle: UInt64) { self.handle = handle }
     public init() { self.handle = ferroCreateObject(Panel.typeId) }
@@ -2649,7 +2649,7 @@ extension PanelProtocol {
 public protocol CanvasProtocol: PanelProtocol {}
 
 public struct Canvas: CanvasProtocol, Hashable {
-    public static let typeId: Int64 = 41
+    public static let typeId: Int64 = 45
     public let handle: UInt64
     public init(handle: UInt64) { self.handle = handle }
     public init() { self.handle = ferroCreateObject(Canvas.typeId) }
@@ -2691,7 +2691,7 @@ public struct AdornerLayer: AdornerLayerProtocol, Hashable {
 public protocol TemplatedControlProtocol: ControlProtocol {}
 
 public struct TemplatedControl: TemplatedControlProtocol, Hashable {
-    public static let typeId: Int64 = 439
+    public static let typeId: Int64 = 443
     public let handle: UInt64
     public init(handle: UInt64) { self.handle = handle }
     public init() { self.handle = ferroCreateObject(TemplatedControl.typeId) }
@@ -2784,7 +2784,7 @@ extension TemplatedControlProtocol {
 public protocol ItemsControlProtocol: TemplatedControlProtocol {}
 
 public struct ItemsControl: ItemsControlProtocol, Hashable {
-    public static let typeId: Int64 = 181
+    public static let typeId: Int64 = 185
     public let handle: UInt64
     public init(handle: UInt64) { self.handle = handle }
     public init() { self.handle = ferroCreateObject(ItemsControl.typeId) }
@@ -2821,7 +2821,7 @@ extension ItemsControlProtocol {
 public protocol SelectingItemsControlProtocol: ItemsControlProtocol {}
 
 public struct SelectingItemsControl: SelectingItemsControlProtocol, Hashable {
-    public static let typeId: Int64 = 376
+    public static let typeId: Int64 = 380
     public let handle: UInt64
     public init(handle: UInt64) { self.handle = handle }
     public init() { self.handle = ferroCreateObject(SelectingItemsControl.typeId) }
@@ -3040,7 +3040,7 @@ extension ApplicationProtocol {
 public protocol ShapeProtocol: ControlProtocol {}
 
 public struct Shape: ShapeProtocol, Hashable {
-    public static let typeId: Int64 = 386
+    public static let typeId: Int64 = 390
     public let handle: UInt64
     public init(handle: UInt64) { self.handle = handle }
 }
@@ -3115,7 +3115,7 @@ extension ArcProtocol {
 public protocol PathSegmentProtocol: FerroObjectProtocol {}
 
 public struct PathSegment: PathSegmentProtocol, Hashable {
-    public static let typeId: Int64 = 276
+    public static let typeId: Int64 = 280
     public let handle: UInt64
     public init(handle: UInt64) { self.handle = handle }
 }
@@ -3320,7 +3320,7 @@ public struct AutomationPeer: AutomationPeerProtocol, Hashable {
 public protocol ControlAutomationPeerProtocol: AutomationPeerProtocol {}
 
 public struct ControlAutomationPeer: ControlAutomationPeerProtocol, Hashable {
-    public static let typeId: Int64 = 76
+    public static let typeId: Int64 = 80
     public let handle: UInt64
     public init(handle: UInt64) { self.handle = handle }
 }
@@ -3338,7 +3338,7 @@ public struct AutoCompleteBoxAutomationPeer: AutoCompleteBoxAutomationPeerProtoc
 public protocol HeaderedItemsControlProtocol: ItemsControlProtocol {}
 
 public struct HeaderedItemsControl: HeaderedItemsControlProtocol, Hashable {
-    public static let typeId: Int64 = 150
+    public static let typeId: Int64 = 154
     public let handle: UInt64
     public init(handle: UInt64) { self.handle = handle }
     public init() { self.handle = ferroCreateObject(HeaderedItemsControl.typeId) }
@@ -3449,7 +3449,7 @@ public struct AutoSuggestBoxAutomationPeer: AutoSuggestBoxAutomationPeerProtocol
 public protocol EasingFunctionBaseProtocol: FerroObjectProtocol {}
 
 public struct EasingFunctionBase: EasingFunctionBaseProtocol, Hashable {
-    public static let typeId: Int64 = 111
+    public static let typeId: Int64 = 115
     public let handle: UInt64
     public init(handle: UInt64) { self.handle = handle }
 }
@@ -3536,7 +3536,7 @@ extension BindingEvaluatorProtocol {
 public protocol CacheModeProtocol: StyledElementProtocol {}
 
 public struct CacheMode: CacheModeProtocol, Hashable {
-    public static let typeId: Int64 = 32
+    public static let typeId: Int64 = 36
     public let handle: UInt64
     public init(handle: UInt64) { self.handle = handle }
 }
@@ -3575,7 +3575,7 @@ extension BitmapCacheProtocol {
 public protocol TextElementProtocol: StyledElementProtocol {}
 
 public struct TextElement: TextElementProtocol, Hashable {
-    public static let typeId: Int64 = 455
+    public static let typeId: Int64 = 459
     public let handle: UInt64
     public init(handle: UInt64) { self.handle = handle }
     /// TextElement.FontFamily (attached). Defines the `FontFamily` property.
@@ -3660,7 +3660,7 @@ extension BlockProtocol {
 public protocol EffectProtocol: AnimatableProtocol {}
 
 public struct Effect: EffectProtocol, Hashable {
-    public static let typeId: Int64 = 113
+    public static let typeId: Int64 = 117
     public let handle: UInt64
     public init(handle: UInt64) { self.handle = handle }
 }
@@ -3687,7 +3687,7 @@ extension BlurEffectProtocol {
 public protocol InlineProtocol: TextElementProtocol {}
 
 public struct Inline: InlineProtocol, Hashable {
-    public static let typeId: Int64 = 168
+    public static let typeId: Int64 = 172
     public let handle: UInt64
     public init(handle: UInt64) { self.handle = handle }
     /// Inline.TextDecorations (attached). `AttachedProperty` for the `TextDecorations` property.
@@ -3707,7 +3707,7 @@ extension InlineProtocol {
 public protocol SpanProtocol: InlineProtocol {}
 
 public struct Span: SpanProtocol, Hashable {
-    public static let typeId: Int64 = 392
+    public static let typeId: Int64 = 396
     public let handle: UInt64
     public init(handle: UInt64) { self.handle = handle }
     public init() { self.handle = ferroCreateObject(Span.typeId) }
@@ -3736,7 +3736,7 @@ public struct Bold: BoldProtocol, Hashable {
 public protocol DecoratorProtocol: ControlProtocol {}
 
 public struct Decorator: DecoratorProtocol, Hashable {
-    public static let typeId: Int64 = 88
+    public static let typeId: Int64 = 92
     public let handle: UInt64
     public init(handle: UInt64) { self.handle = handle }
     public init() { self.handle = ferroCreateObject(Decorator.typeId) }
@@ -3822,11 +3822,49 @@ extension BounceEaseProtocol {
     }
 }
 
+/// A navigation aid that shows the path to the current location as a row of crumbs (WinUI's
+/// `BreadcrumbBar`). `ItemsSource` is the path, from the root to the current location;
+/// `ItemTemplate` shows each item. Each item is shown by a [`BreadcrumbBarItem`] followed by a
+/// chevron, and the last one, the current location, without a button. When the items do not fit,
+/// the first ones are hidden behind an ellipsis item, which lists them in a flyout. Clicking an
+/// item, in the bar or in the flyout, raises `ItemClicked` with the item and its index in the items
+/// source. Keyboard: Left and Right move the focus between the shown items (mirrored right to
+/// left), from the ellipsis item to the first shown item and back; Enter and Space click the
+/// focused item. The focus enters the bar at the ellipsis item when it is shown, and at the first
+/// item otherwise. Automation: the bar is a navigation landmark (its control theme); each shown
+/// item has its position and the number of shown items, and the ellipsis item is in the raw view
+/// while it is hidden. The template is the control theme of the WinUI theme
+/// (`Controls/BreadcrumbBar.xaml`, from WinUI's `BreadcrumbBar.xaml`) with the part
+/// `PART_ItemsRepeater`, a [`BreadcrumbBarPanel`] whose children the bar realizes: the ellipsis
+/// item first, then an item for each item of the source. The Fluent and Simple themes have no
+/// template for it (docs/porting/winui-controls.md, section 5.1). Differences
+/// (docs/porting/winui-controls.md, section 10.11): the items panel is a panel the bar fills, where
+/// WinUI has an `ItemsRepeater` with a `BreadcrumbLayout` (`ferroui-controls` cannot depend on the
+/// repeater crate); `ItemTemplate` is a data template (WinUI also takes an element factory); access
+/// keys are left out.
+public protocol BreadcrumbBarProtocol: TemplatedControlProtocol {}
+
+public struct BreadcrumbBar: BreadcrumbBarProtocol, Hashable {
+    public static let typeId: Int64 = 28
+    public let handle: UInt64
+    public init(handle: UInt64) { self.handle = handle }
+    public init() { self.handle = ferroCreateObject(BreadcrumbBar.typeId) }
+}
+
+extension BreadcrumbBarProtocol {
+    /// ItemsSource. Defines the `ItemsSource` property: the items of the path, from the root to the
+    /// current location.
+    public var itemsSource: String {
+        get { ferroGetStringValue(handle, 511) }
+        nonmutating set { ferroSetStringValue(handle, 511, newValue) }
+    }
+}
+
 /// Displays content according to an [`IDataTemplate`].
 public protocol ContentControlProtocol: TemplatedControlProtocol {}
 
 public struct ContentControl: ContentControlProtocol, Hashable {
-    public static let typeId: Int64 = 68
+    public static let typeId: Int64 = 72
     public let handle: UInt64
     public init(handle: UInt64) { self.handle = handle }
     public init() { self.handle = ferroCreateObject(ContentControl.typeId) }
@@ -3854,11 +3892,60 @@ extension ContentControlProtocol {
     }
 }
 
+/// An item of a [`BreadcrumbBar`] (WinUI's `BreadcrumbBarItem`): a content control that shows one
+/// crumb of the bar, followed by a chevron. The bar creates one for each item of its items source
+/// (an item that is a breadcrumb bar item is its own), and one more as its first child, the
+/// ellipsis item, which opens a flyout of the items that do not fit. The items of that flyout are
+/// breadcrumb bar items as well, in the drop-down item type. Clicking an item, or Enter or Space on
+/// it, raises the `ItemClicked` event of the bar with the item and its index; the last item, the
+/// current one, shows its content without a button. The template is the control theme of the WinUI
+/// theme (`Controls/BreadcrumbBar.xaml`, from WinUI's `BreadcrumbBar.xaml`), with WinUI's parts
+/// `PART_ItemButton`, `PART_EllipsisFlyout` and the panel `PART_EllipsisItemsRepeater` of the
+/// flyout. The item sets WinUI's visual states as pseudo-classes: `:ellipsisdropdown` (the
+/// drop-down item type), `:defaultrtl`, `:lastitem`, `:ellipsis` and `:ellipsisrtl` (the inline
+/// item types), and `:dropdownpointerover`, `:dropdownpressed` and `:dropdowndisabled` (the common
+/// states of a drop-down item). The Fluent and Simple themes have no template for it
+/// (docs/porting/winui-controls.md, section 5.1).
+public protocol BreadcrumbBarItemProtocol: ContentControlProtocol {}
+
+public struct BreadcrumbBarItem: BreadcrumbBarItemProtocol, Hashable {
+    public static let typeId: Int64 = 29
+    public let handle: UInt64
+    public init(handle: UInt64) { self.handle = handle }
+    public init() { self.handle = ferroCreateObject(BreadcrumbBarItem.typeId) }
+}
+
+/// An automation peer which represents a [`BreadcrumbBarItem`]: a button whose invoke clicks the
+/// item.
+public protocol BreadcrumbBarItemAutomationPeerProtocol: ControlAutomationPeerProtocol {}
+
+public struct BreadcrumbBarItemAutomationPeer: BreadcrumbBarItemAutomationPeerProtocol, Hashable {
+    public static let typeId: Int64 = 30
+    public let handle: UInt64
+    public init(handle: UInt64) { self.handle = handle }
+}
+
+/// Lays out the items of a [`BreadcrumbBar`] on one line (WinUI's `BreadcrumbLayout`). The first
+/// child is the ellipsis item, the others the items of the bar in their order. All of them are
+/// measured; the desired size is the width of the items without the ellipsis and the height of the
+/// tallest of them. When the items are wider than the available width, the arrange shows the
+/// ellipsis item followed by as many of the last items as fit (at least the last one), and gives
+/// the others an empty rectangle; otherwise the ellipsis item gets the empty rectangle. Every shown
+/// child is as tall as the tallest shown child.
+public protocol BreadcrumbBarPanelProtocol: PanelProtocol {}
+
+public struct BreadcrumbBarPanel: BreadcrumbBarPanelProtocol, Hashable {
+    public static let typeId: Int64 = 31
+    public let handle: UInt64
+    public init(handle: UInt64) { self.handle = handle }
+    public init() { self.handle = ferroCreateObject(BreadcrumbBarPanel.typeId) }
+}
+
 /// A standard button control.
 public protocol ButtonProtocol: ContentControlProtocol {}
 
 public struct Button: ButtonProtocol, Hashable {
-    public static let typeId: Int64 = 29
+    public static let typeId: Int64 = 33
     public let handle: UInt64
     public init(handle: UInt64) { self.handle = handle }
     public init() { self.handle = ferroCreateObject(Button.typeId) }
@@ -3912,7 +3999,7 @@ extension ButtonProtocol {
 public protocol ContentControlAutomationPeerProtocol: ControlAutomationPeerProtocol {}
 
 public struct ContentControlAutomationPeer: ContentControlAutomationPeerProtocol, Hashable {
-    public static let typeId: Int64 = 69
+    public static let typeId: Int64 = 73
     public let handle: UInt64
     public init(handle: UInt64) { self.handle = handle }
 }
@@ -3921,7 +4008,7 @@ public struct ContentControlAutomationPeer: ContentControlAutomationPeerProtocol
 public protocol ButtonAutomationPeerProtocol: ContentControlAutomationPeerProtocol {}
 
 public struct ButtonAutomationPeer: ButtonAutomationPeerProtocol, Hashable {
-    public static let typeId: Int64 = 30
+    public static let typeId: Int64 = 34
     public let handle: UInt64
     public init(handle: UInt64) { self.handle = handle }
 }
@@ -3931,7 +4018,7 @@ public struct ButtonAutomationPeer: ButtonAutomationPeerProtocol, Hashable {
 public protocol SpinnerProtocol: ContentControlProtocol {}
 
 public struct Spinner: SpinnerProtocol, Hashable {
-    public static let typeId: Int64 = 393
+    public static let typeId: Int64 = 397
     public let handle: UInt64
     public init(handle: UInt64) { self.handle = handle }
 }
@@ -3953,7 +4040,7 @@ extension SpinnerProtocol {
 public protocol ButtonSpinnerProtocol: SpinnerProtocol {}
 
 public struct ButtonSpinner: ButtonSpinnerProtocol, Hashable {
-    public static let typeId: Int64 = 31
+    public static let typeId: Int64 = 35
     public let handle: UInt64
     public init(handle: UInt64) { self.handle = handle }
     public init() { self.handle = ferroCreateObject(ButtonSpinner.typeId) }
@@ -3998,7 +4085,7 @@ extension ButtonSpinnerProtocol {
 public protocol CalendarProtocol: TemplatedControlProtocol {}
 
 public struct Calendar: CalendarProtocol, Hashable {
-    public static let typeId: Int64 = 33
+    public static let typeId: Int64 = 37
     public let handle: UInt64
     public init(handle: UInt64) { self.handle = handle }
     public init() { self.handle = ferroCreateObject(Calendar.typeId) }
@@ -4071,7 +4158,7 @@ extension CalendarProtocol {
 public protocol CalendarAutomationPeerProtocol: ControlAutomationPeerProtocol {}
 
 public struct CalendarAutomationPeer: CalendarAutomationPeerProtocol, Hashable {
-    public static let typeId: Int64 = 34
+    public static let typeId: Int64 = 38
     public let handle: UInt64
     public init(handle: UInt64) { self.handle = handle }
 }
@@ -4080,7 +4167,7 @@ public struct CalendarAutomationPeer: CalendarAutomationPeerProtocol, Hashable {
 public protocol CalendarButtonProtocol: ButtonProtocol {}
 
 public struct CalendarButton: CalendarButtonProtocol, Hashable {
-    public static let typeId: Int64 = 35
+    public static let typeId: Int64 = 39
     public let handle: UInt64
     public init(handle: UInt64) { self.handle = handle }
     public init() { self.handle = ferroCreateObject(CalendarButton.typeId) }
@@ -4090,7 +4177,7 @@ public struct CalendarButton: CalendarButtonProtocol, Hashable {
 public protocol CalendarDatePickerProtocol: TemplatedControlProtocol {}
 
 public struct CalendarDatePicker: CalendarDatePickerProtocol, Hashable {
-    public static let typeId: Int64 = 36
+    public static let typeId: Int64 = 40
     public let handle: UInt64
     public init(handle: UInt64) { self.handle = handle }
     public init() { self.handle = ferroCreateObject(CalendarDatePicker.typeId) }
@@ -4188,7 +4275,7 @@ extension CalendarDatePickerProtocol {
 public protocol CalendarDatePickerAutomationPeerProtocol: ControlAutomationPeerProtocol {}
 
 public struct CalendarDatePickerAutomationPeer: CalendarDatePickerAutomationPeerProtocol, Hashable {
-    public static let typeId: Int64 = 37
+    public static let typeId: Int64 = 41
     public let handle: UInt64
     public init(handle: UInt64) { self.handle = handle }
 }
@@ -4197,7 +4284,7 @@ public struct CalendarDatePickerAutomationPeer: CalendarDatePickerAutomationPeer
 public protocol CalendarDayButtonProtocol: ButtonProtocol {}
 
 public struct CalendarDayButton: CalendarDayButtonProtocol, Hashable {
-    public static let typeId: Int64 = 38
+    public static let typeId: Int64 = 42
     public let handle: UInt64
     public init(handle: UInt64) { self.handle = handle }
     public init() { self.handle = ferroCreateObject(CalendarDayButton.typeId) }
@@ -4207,7 +4294,7 @@ public struct CalendarDayButton: CalendarDayButtonProtocol, Hashable {
 public protocol CalendarDayButtonAutomationPeerProtocol: ButtonAutomationPeerProtocol {}
 
 public struct CalendarDayButtonAutomationPeer: CalendarDayButtonAutomationPeerProtocol, Hashable {
-    public static let typeId: Int64 = 39
+    public static let typeId: Int64 = 43
     public let handle: UInt64
     public init(handle: UInt64) { self.handle = handle }
 }
@@ -4216,7 +4303,7 @@ public struct CalendarDayButtonAutomationPeer: CalendarDayButtonAutomationPeerPr
 public protocol CalendarItemProtocol: TemplatedControlProtocol {}
 
 public struct CalendarItem: CalendarItemProtocol, Hashable {
-    public static let typeId: Int64 = 40
+    public static let typeId: Int64 = 44
     public let handle: UInt64
     public init(handle: UInt64) { self.handle = handle }
     public init() { self.handle = ferroCreateObject(CalendarItem.typeId) }
@@ -4235,7 +4322,7 @@ extension CalendarItemProtocol {
 public protocol CarouselProtocol: SelectingItemsControlProtocol {}
 
 public struct Carousel: CarouselProtocol, Hashable {
-    public static let typeId: Int64 = 42
+    public static let typeId: Int64 = 46
     public let handle: UInt64
     public init(handle: UInt64) { self.handle = handle }
     public init() { self.handle = ferroCreateObject(Carousel.typeId) }
@@ -4260,7 +4347,7 @@ extension CarouselProtocol {
 public protocol PageProtocol: TemplatedControlProtocol {}
 
 public struct Page: PageProtocol, Hashable {
-    public static let typeId: Int64 = 262
+    public static let typeId: Int64 = 266
     public let handle: UInt64
     public init(handle: UInt64) { self.handle = handle }
 }
@@ -4311,7 +4398,7 @@ extension PageProtocol {
 public protocol MultiPageProtocol: PageProtocol {}
 
 public struct MultiPage: MultiPageProtocol, Hashable {
-    public static let typeId: Int64 = 230
+    public static let typeId: Int64 = 234
     public let handle: UInt64
     public init(handle: UInt64) { self.handle = handle }
 }
@@ -4334,7 +4421,7 @@ extension MultiPageProtocol {
 public protocol SelectingMultiPageProtocol: MultiPageProtocol {}
 
 public struct SelectingMultiPage: SelectingMultiPageProtocol, Hashable {
-    public static let typeId: Int64 = 378
+    public static let typeId: Int64 = 382
     public let handle: UInt64
     public init(handle: UInt64) { self.handle = handle }
 }
@@ -4360,7 +4447,7 @@ extension SelectingMultiPageProtocol {
 public protocol CarouselPageProtocol: SelectingMultiPageProtocol {}
 
 public struct CarouselPage: CarouselPageProtocol, Hashable {
-    public static let typeId: Int64 = 43
+    public static let typeId: Int64 = 47
     public let handle: UInt64
     public init(handle: UInt64) { self.handle = handle }
     public init() { self.handle = ferroCreateObject(CarouselPage.typeId) }
@@ -4383,7 +4470,7 @@ extension CarouselPageProtocol {
 public protocol CarouselPageAutomationPeerProtocol: ControlAutomationPeerProtocol {}
 
 public struct CarouselPageAutomationPeer: CarouselPageAutomationPeerProtocol, Hashable {
-    public static let typeId: Int64 = 44
+    public static let typeId: Int64 = 48
     public let handle: UInt64
     public init(handle: UInt64) { self.handle = handle }
 }
@@ -4393,7 +4480,7 @@ public struct CarouselPageAutomationPeer: CarouselPageAutomationPeerProtocol, Ha
 public protocol ToggleButtonProtocol: ButtonProtocol {}
 
 public struct ToggleButton: ToggleButtonProtocol, Hashable {
-    public static let typeId: Int64 = 476
+    public static let typeId: Int64 = 480
     public let handle: UInt64
     public init(handle: UInt64) { self.handle = handle }
     public init() { self.handle = ferroCreateObject(ToggleButton.typeId) }
@@ -4421,7 +4508,7 @@ extension ToggleButtonProtocol {
 public protocol CheckBoxProtocol: ToggleButtonProtocol {}
 
 public struct CheckBox: CheckBoxProtocol, Hashable {
-    public static let typeId: Int64 = 45
+    public static let typeId: Int64 = 49
     public let handle: UInt64
     public init(handle: UInt64) { self.handle = handle }
     public init() { self.handle = ferroCreateObject(CheckBox.typeId) }
@@ -4431,7 +4518,7 @@ public struct CheckBox: CheckBoxProtocol, Hashable {
 public protocol CircleEaseProtocol: EasingFunctionBaseProtocol {}
 
 public struct CircleEase: CircleEaseProtocol, Hashable {
-    public static let typeId: Int64 = 46
+    public static let typeId: Int64 = 50
     public let handle: UInt64
     public init(handle: UInt64) { self.handle = handle }
     public init() { self.handle = ferroCreateObject(CircleEase.typeId) }
@@ -4441,7 +4528,7 @@ public struct CircleEase: CircleEaseProtocol, Hashable {
 public protocol Class1Protocol: LayoutableProtocol {}
 
 public struct Class1: Class1Protocol, Hashable {
-    public static let typeId: Int64 = 47
+    public static let typeId: Int64 = 51
     public let handle: UInt64
     public init(handle: UInt64) { self.handle = handle }
 }
@@ -4473,7 +4560,7 @@ extension Class1Protocol {
 public protocol Class2Protocol: Class1Protocol {}
 
 public struct Class2: Class2Protocol, Hashable {
-    public static let typeId: Int64 = 48
+    public static let typeId: Int64 = 52
     public let handle: UInt64
     public init(handle: UInt64) { self.handle = handle }
 }
@@ -4482,7 +4569,7 @@ public struct Class2: Class2Protocol, Hashable {
 public protocol Class3Protocol: LayoutableProtocol {}
 
 public struct Class3: Class3Protocol, Hashable {
-    public static let typeId: Int64 = 49
+    public static let typeId: Int64 = 53
     public let handle: UInt64
     public init(handle: UInt64) { self.handle = handle }
 }
@@ -4493,7 +4580,7 @@ public struct Class3: Class3Protocol, Hashable {
 public protocol CollectionViewSourceProtocol: FerroObjectProtocol {}
 
 public struct CollectionViewSource: CollectionViewSourceProtocol, Hashable {
-    public static let typeId: Int64 = 50
+    public static let typeId: Int64 = 54
     public let handle: UInt64
     public init(handle: UInt64) { self.handle = handle }
     public init() { self.handle = ferroCreateObject(CollectionViewSource.typeId) }
@@ -4526,7 +4613,7 @@ extension CollectionViewSourceProtocol {
 public protocol TimelineProtocol: FerroObjectProtocol {}
 
 public struct Timeline: TimelineProtocol, Hashable {
-    public static let typeId: Int64 = 472
+    public static let typeId: Int64 = 476
     public let handle: UInt64
     public init(handle: UInt64) { self.handle = handle }
 }
@@ -4578,7 +4665,7 @@ extension TimelineProtocol {
 public protocol ColorAnimationProtocol: TimelineProtocol {}
 
 public struct ColorAnimation: ColorAnimationProtocol, Hashable {
-    public static let typeId: Int64 = 51
+    public static let typeId: Int64 = 55
     public let handle: UInt64
     public init(handle: UInt64) { self.handle = handle }
     public init() { self.handle = ferroCreateObject(ColorAnimation.typeId) }
@@ -4621,7 +4708,7 @@ extension ColorAnimationProtocol {
 public protocol ColorAnimationUsingKeyFramesProtocol: TimelineProtocol {}
 
 public struct ColorAnimationUsingKeyFrames: ColorAnimationUsingKeyFramesProtocol, Hashable {
-    public static let typeId: Int64 = 52
+    public static let typeId: Int64 = 56
     public let handle: UInt64
     public init(handle: UInt64) { self.handle = handle }
     public init() { self.handle = ferroCreateObject(ColorAnimationUsingKeyFrames.typeId) }
@@ -4641,7 +4728,7 @@ extension ColorAnimationUsingKeyFramesProtocol {
 public protocol ColorKeyFrameProtocol: FerroObjectProtocol {}
 
 public struct ColorKeyFrame: ColorKeyFrameProtocol, Hashable {
-    public static let typeId: Int64 = 53
+    public static let typeId: Int64 = 57
     public let handle: UInt64
     public init(handle: UInt64) { self.handle = handle }
 }
@@ -4666,7 +4753,7 @@ extension ColorKeyFrameProtocol {
 public protocol DefinitionBaseProtocol: FerroObjectProtocol {}
 
 public struct DefinitionBase: DefinitionBaseProtocol, Hashable {
-    public static let typeId: Int64 = 89
+    public static let typeId: Int64 = 93
     public let handle: UInt64
     public init(handle: UInt64) { self.handle = handle }
     /// DefinitionBase.SharedSizeGroup (attached). Defines the `SharedSizeGroup` property, which
@@ -4681,7 +4768,7 @@ public struct DefinitionBase: DefinitionBaseProtocol, Hashable {
 public protocol ColumnDefinitionProtocol: DefinitionBaseProtocol {}
 
 public struct ColumnDefinition: ColumnDefinitionProtocol, Hashable {
-    public static let typeId: Int64 = 54
+    public static let typeId: Int64 = 58
     public let handle: UInt64
     public init(handle: UInt64) { self.handle = handle }
     public init() { self.handle = ferroCreateObject(ColumnDefinition.typeId) }
@@ -4709,7 +4796,7 @@ extension ColumnDefinitionProtocol {
 public protocol GeometryProtocol: FerroObjectProtocol {}
 
 public struct Geometry: GeometryProtocol, Hashable {
-    public static let typeId: Int64 = 132
+    public static let typeId: Int64 = 136
     public let handle: UInt64
     public init(handle: UInt64) { self.handle = handle }
 }
@@ -4726,7 +4813,7 @@ extension GeometryProtocol {
 public protocol CombinedGeometryProtocol: GeometryProtocol {}
 
 public struct CombinedGeometry: CombinedGeometryProtocol, Hashable {
-    public static let typeId: Int64 = 55
+    public static let typeId: Int64 = 59
     public let handle: UInt64
     public init(handle: UInt64) { self.handle = handle }
     public init() { self.handle = ferroCreateObject(CombinedGeometry.typeId) }
@@ -4754,7 +4841,7 @@ extension CombinedGeometryProtocol {
 public protocol ComboBoxProtocol: SelectingItemsControlProtocol {}
 
 public struct ComboBox: ComboBoxProtocol, Hashable {
-    public static let typeId: Int64 = 56
+    public static let typeId: Int64 = 60
     public let handle: UInt64
     public init(handle: UInt64) { self.handle = handle }
     public init() { self.handle = ferroCreateObject(ComboBox.typeId) }
@@ -4810,7 +4897,7 @@ extension ComboBoxProtocol {
 public protocol ItemsControlAutomationPeerProtocol: ControlAutomationPeerProtocol {}
 
 public struct ItemsControlAutomationPeer: ItemsControlAutomationPeerProtocol, Hashable {
-    public static let typeId: Int64 = 182
+    public static let typeId: Int64 = 186
     public let handle: UInt64
     public init(handle: UInt64) { self.handle = handle }
 }
@@ -4819,7 +4906,7 @@ public struct ItemsControlAutomationPeer: ItemsControlAutomationPeerProtocol, Ha
 public protocol SelectingItemsControlAutomationPeerProtocol: ItemsControlAutomationPeerProtocol {}
 
 public struct SelectingItemsControlAutomationPeer: SelectingItemsControlAutomationPeerProtocol, Hashable {
-    public static let typeId: Int64 = 377
+    public static let typeId: Int64 = 381
     public let handle: UInt64
     public init(handle: UInt64) { self.handle = handle }
 }
@@ -4828,7 +4915,7 @@ public struct SelectingItemsControlAutomationPeer: SelectingItemsControlAutomati
 public protocol ComboBoxAutomationPeerProtocol: SelectingItemsControlAutomationPeerProtocol {}
 
 public struct ComboBoxAutomationPeer: ComboBoxAutomationPeerProtocol, Hashable {
-    public static let typeId: Int64 = 57
+    public static let typeId: Int64 = 61
     public let handle: UInt64
     public init(handle: UInt64) { self.handle = handle }
 }
@@ -4837,7 +4924,7 @@ public struct ComboBoxAutomationPeer: ComboBoxAutomationPeerProtocol, Hashable {
 public protocol ListBoxItemProtocol: ContentControlProtocol {}
 
 public struct ListBoxItem: ListBoxItemProtocol, Hashable {
-    public static let typeId: Int64 = 207
+    public static let typeId: Int64 = 211
     public let handle: UInt64
     public init(handle: UInt64) { self.handle = handle }
     public init() { self.handle = ferroCreateObject(ListBoxItem.typeId) }
@@ -4855,7 +4942,7 @@ extension ListBoxItemProtocol {
 public protocol ComboBoxItemProtocol: ListBoxItemProtocol {}
 
 public struct ComboBoxItem: ComboBoxItemProtocol, Hashable {
-    public static let typeId: Int64 = 58
+    public static let typeId: Int64 = 62
     public let handle: UInt64
     public init(handle: UInt64) { self.handle = handle }
     public init() { self.handle = ferroCreateObject(ComboBoxItem.typeId) }
@@ -4866,7 +4953,7 @@ public struct ComboBoxItem: ComboBoxItemProtocol, Hashable {
 public protocol CommandBarProtocol: TemplatedControlProtocol {}
 
 public struct CommandBar: CommandBarProtocol, Hashable {
-    public static let typeId: Int64 = 59
+    public static let typeId: Int64 = 63
     public let handle: UInt64
     public init(handle: UInt64) { self.handle = handle }
     public init() { self.handle = ferroCreateObject(CommandBar.typeId) }
@@ -4962,7 +5049,7 @@ extension CommandBarProtocol {
 public protocol CommandBarButtonProtocol: ButtonProtocol {}
 
 public struct CommandBarButton: CommandBarButtonProtocol, Hashable {
-    public static let typeId: Int64 = 60
+    public static let typeId: Int64 = 64
     public let handle: UInt64
     public init(handle: UInt64) { self.handle = handle }
     public init() { self.handle = ferroCreateObject(CommandBarButton.typeId) }
@@ -5009,7 +5096,7 @@ extension CommandBarButtonProtocol {
 public protocol SeparatorProtocol: TemplatedControlProtocol {}
 
 public struct Separator: SeparatorProtocol, Hashable {
-    public static let typeId: Int64 = 384
+    public static let typeId: Int64 = 388
     public let handle: UInt64
     public init(handle: UInt64) { self.handle = handle }
     public init() { self.handle = ferroCreateObject(Separator.typeId) }
@@ -5019,7 +5106,7 @@ public struct Separator: SeparatorProtocol, Hashable {
 public protocol CommandBarSeparatorProtocol: SeparatorProtocol {}
 
 public struct CommandBarSeparator: CommandBarSeparatorProtocol, Hashable {
-    public static let typeId: Int64 = 61
+    public static let typeId: Int64 = 65
     public let handle: UInt64
     public init(handle: UInt64) { self.handle = handle }
     public init() { self.handle = ferroCreateObject(CommandBarSeparator.typeId) }
@@ -5042,7 +5129,7 @@ extension CommandBarSeparatorProtocol {
 public protocol CommandBarToggleButtonProtocol: ToggleButtonProtocol {}
 
 public struct CommandBarToggleButton: CommandBarToggleButtonProtocol, Hashable {
-    public static let typeId: Int64 = 62
+    public static let typeId: Int64 = 66
     public let handle: UInt64
     public init(handle: UInt64) { self.handle = handle }
     public init() { self.handle = ferroCreateObject(CommandBarToggleButton.typeId) }
@@ -5089,7 +5176,7 @@ extension CommandBarToggleButtonProtocol {
 public protocol GradientBrushProtocol: BrushProtocol {}
 
 public struct GradientBrush: GradientBrushProtocol, Hashable {
-    public static let typeId: Int64 = 137
+    public static let typeId: Int64 = 141
     public let handle: UInt64
     public init(handle: UInt64) { self.handle = handle }
 }
@@ -5111,7 +5198,7 @@ extension GradientBrushProtocol {
 public protocol ConicGradientBrushProtocol: GradientBrushProtocol {}
 
 public struct ConicGradientBrush: ConicGradientBrushProtocol, Hashable {
-    public static let typeId: Int64 = 63
+    public static let typeId: Int64 = 67
     public let handle: UInt64
     public init(handle: UInt64) { self.handle = handle }
     public init() { self.handle = ferroCreateObject(ConicGradientBrush.typeId) }
@@ -5133,7 +5220,7 @@ extension ConicGradientBrushProtocol {
 public protocol ConnectedAnimationProxyProtocol: BorderProtocol {}
 
 public struct ConnectedAnimationProxy: ConnectedAnimationProxyProtocol, Hashable {
-    public static let typeId: Int64 = 64
+    public static let typeId: Int64 = 68
     public let handle: UInt64
     public init(handle: UInt64) { self.handle = handle }
     public init() { self.handle = ferroCreateObject(ConnectedAnimationProxy.typeId) }
@@ -5155,7 +5242,7 @@ extension ConnectedAnimationProxyProtocol {
 public protocol ConnectedAnimationServiceProtocol: FerroObjectProtocol {}
 
 public struct ConnectedAnimationService: ConnectedAnimationServiceProtocol, Hashable {
-    public static let typeId: Int64 = 65
+    public static let typeId: Int64 = 69
     public let handle: UInt64
     public init(handle: UInt64) { self.handle = handle }
 }
@@ -5169,7 +5256,7 @@ public struct ConnectedAnimationService: ConnectedAnimationServiceProtocol, Hash
 public protocol ContactProtocol: FerroObjectProtocol {}
 
 public struct Contact: ContactProtocol, Hashable {
-    public static let typeId: Int64 = 66
+    public static let typeId: Int64 = 70
     public let handle: UInt64
     public init(handle: UInt64) { self.handle = handle }
     public init() { self.handle = ferroCreateObject(Contact.typeId) }
@@ -5204,7 +5291,7 @@ extension ContactProtocol {
 public protocol StyleBaseProtocol: FerroObjectProtocol {}
 
 public struct StyleBase: StyleBaseProtocol, Hashable {
-    public static let typeId: Int64 = 407
+    public static let typeId: Int64 = 411
     public let handle: UInt64
     public init(handle: UInt64) { self.handle = handle }
 }
@@ -5214,7 +5301,7 @@ public struct StyleBase: StyleBaseProtocol, Hashable {
 public protocol ContainerQueryProtocol: StyleBaseProtocol {}
 
 public struct ContainerQuery: ContainerQueryProtocol, Hashable {
-    public static let typeId: Int64 = 67
+    public static let typeId: Int64 = 71
     public let handle: UInt64
     public init(handle: UInt64) { self.handle = handle }
     public init() { self.handle = ferroCreateObject(ContainerQuery.typeId) }
@@ -5224,7 +5311,7 @@ public struct ContainerQuery: ContainerQueryProtocol, Hashable {
 public protocol ContentDialogProtocol: ContentControlProtocol {}
 
 public struct ContentDialog: ContentDialogProtocol, Hashable {
-    public static let typeId: Int64 = 70
+    public static let typeId: Int64 = 74
     public let handle: UInt64
     public init(handle: UInt64) { self.handle = handle }
     public init() { self.handle = ferroCreateObject(ContentDialog.typeId) }
@@ -5308,7 +5395,7 @@ extension ContentDialogProtocol {
 public protocol ContentPageProtocol: PageProtocol {}
 
 public struct ContentPage: ContentPageProtocol, Hashable {
-    public static let typeId: Int64 = 71
+    public static let typeId: Int64 = 75
     public let handle: UInt64
     public init(handle: UInt64) { self.handle = handle }
     public init() { self.handle = ferroCreateObject(ContentPage.typeId) }
@@ -5363,7 +5450,7 @@ extension ContentPageProtocol {
 public protocol ContentPageAutomationPeerProtocol: ControlAutomationPeerProtocol {}
 
 public struct ContentPageAutomationPeer: ContentPageAutomationPeerProtocol, Hashable {
-    public static let typeId: Int64 = 72
+    public static let typeId: Int64 = 76
     public let handle: UInt64
     public init(handle: UInt64) { self.handle = handle }
 }
@@ -5372,7 +5459,7 @@ public struct ContentPageAutomationPeer: ContentPageAutomationPeerProtocol, Hash
 public protocol ContentPresenterProtocol: ControlProtocol {}
 
 public struct ContentPresenter: ContentPresenterProtocol, Hashable {
-    public static let typeId: Int64 = 73
+    public static let typeId: Int64 = 77
     public let handle: UInt64
     public init(handle: UInt64) { self.handle = handle }
     public init() { self.handle = ferroCreateObject(ContentPresenter.typeId) }
@@ -5501,7 +5588,7 @@ extension ContentPresenterProtocol {
 public protocol MenuBaseProtocol: SelectingItemsControlProtocol {}
 
 public struct MenuBase: MenuBaseProtocol, Hashable {
-    public static let typeId: Int64 = 222
+    public static let typeId: Int64 = 226
     public let handle: UInt64
     public init(handle: UInt64) { self.handle = handle }
 }
@@ -5525,7 +5612,7 @@ extension MenuBaseProtocol {
 public protocol ContextMenuProtocol: MenuBaseProtocol {}
 
 public struct ContextMenu: ContextMenuProtocol, Hashable {
-    public static let typeId: Int64 = 74
+    public static let typeId: Int64 = 78
     public let handle: UInt64
     public init(handle: UInt64) { self.handle = handle }
     public init() { self.handle = ferroCreateObject(ContextMenu.typeId) }
@@ -5589,7 +5676,7 @@ extension ContextMenuProtocol {
 public protocol ControlThemeProtocol: StyleBaseProtocol {}
 
 public struct ControlTheme: ControlThemeProtocol, Hashable {
-    public static let typeId: Int64 = 77
+    public static let typeId: Int64 = 81
     public let handle: UInt64
     public init(handle: UInt64) { self.handle = handle }
     public init() { self.handle = ferroCreateObject(ControlTheme.typeId) }
@@ -5599,7 +5686,7 @@ public struct ControlTheme: ControlThemeProtocol, Hashable {
 public protocol CroppedBitmapProtocol: FerroObjectProtocol {}
 
 public struct CroppedBitmap: CroppedBitmapProtocol, Hashable {
-    public static let typeId: Int64 = 78
+    public static let typeId: Int64 = 82
     public let handle: UInt64
     public init(handle: UInt64) { self.handle = handle }
     public init() { self.handle = ferroCreateObject(CroppedBitmap.typeId) }
@@ -5622,7 +5709,7 @@ extension CroppedBitmapProtocol {
 public protocol CubicEaseProtocol: EasingFunctionBaseProtocol {}
 
 public struct CubicEase: CubicEaseProtocol, Hashable {
-    public static let typeId: Int64 = 79
+    public static let typeId: Int64 = 83
     public let handle: UInt64
     public init(handle: UInt64) { self.handle = handle }
     public init() { self.handle = ferroCreateObject(CubicEase.typeId) }
@@ -5632,7 +5719,7 @@ public struct CubicEase: CubicEaseProtocol, Hashable {
 public protocol DashStyleProtocol: AnimatableProtocol {}
 
 public struct DashStyle: DashStyleProtocol, Hashable {
-    public static let typeId: Int64 = 80
+    public static let typeId: Int64 = 84
     public let handle: UInt64
     public init(handle: UInt64) { self.handle = handle }
     public init() { self.handle = ferroCreateObject(DashStyle.typeId) }
@@ -5652,7 +5739,7 @@ extension DashStyleProtocol {
 public protocol DataTemplateSelectorProtocol: FerroObjectProtocol {}
 
 public struct DataTemplateSelector: DataTemplateSelectorProtocol, Hashable {
-    public static let typeId: Int64 = 81
+    public static let typeId: Int64 = 85
     public let handle: UInt64
     public init(handle: UInt64) { self.handle = handle }
     public init() { self.handle = ferroCreateObject(DataTemplateSelector.typeId) }
@@ -5666,7 +5753,7 @@ public struct DataTemplateSelector: DataTemplateSelectorProtocol, Hashable {
 public protocol DataValidationErrorsProtocol: ContentControlProtocol {}
 
 public struct DataValidationErrors: DataValidationErrorsProtocol, Hashable {
-    public static let typeId: Int64 = 82
+    public static let typeId: Int64 = 86
     public let handle: UInt64
     public init(handle: UInt64) { self.handle = handle }
     public init() { self.handle = ferroCreateObject(DataValidationErrors.typeId) }
@@ -5696,7 +5783,7 @@ extension DataValidationErrorsProtocol {
 public protocol DatePickerProtocol: TemplatedControlProtocol {}
 
 public struct DatePicker: DatePickerProtocol, Hashable {
-    public static let typeId: Int64 = 83
+    public static let typeId: Int64 = 87
     public let handle: UInt64
     public init(handle: UInt64) { self.handle = handle }
     public init() { self.handle = ferroCreateObject(DatePicker.typeId) }
@@ -5759,7 +5846,7 @@ extension DatePickerProtocol {
 public protocol DatePickerAutomationPeerProtocol: ControlAutomationPeerProtocol {}
 
 public struct DatePickerAutomationPeer: DatePickerAutomationPeerProtocol, Hashable {
-    public static let typeId: Int64 = 84
+    public static let typeId: Int64 = 88
     public let handle: UInt64
     public init(handle: UInt64) { self.handle = handle }
 }
@@ -5768,7 +5855,7 @@ public struct DatePickerAutomationPeer: DatePickerAutomationPeerProtocol, Hashab
 public protocol PickerPresenterBaseProtocol: TemplatedControlProtocol {}
 
 public struct PickerPresenterBase: PickerPresenterBaseProtocol, Hashable {
-    public static let typeId: Int64 = 281
+    public static let typeId: Int64 = 285
     public let handle: UInt64
     public init(handle: UInt64) { self.handle = handle }
 }
@@ -5777,7 +5864,7 @@ public struct PickerPresenterBase: PickerPresenterBaseProtocol, Hashable {
 public protocol DatePickerPresenterProtocol: PickerPresenterBaseProtocol {}
 
 public struct DatePickerPresenter: DatePickerPresenterProtocol, Hashable {
-    public static let typeId: Int64 = 85
+    public static let typeId: Int64 = 89
     public let handle: UInt64
     public init(handle: UInt64) { self.handle = handle }
     public init() { self.handle = ferroCreateObject(DatePickerPresenter.typeId) }
@@ -5835,7 +5922,7 @@ extension DatePickerPresenterProtocol {
 public protocol DateTimePickerPanelProtocol: PanelProtocol {}
 
 public struct DateTimePickerPanel: DateTimePickerPanelProtocol, Hashable {
-    public static let typeId: Int64 = 86
+    public static let typeId: Int64 = 90
     public let handle: UInt64
     public init(handle: UInt64) { self.handle = handle }
     public init() { self.handle = ferroCreateObject(DateTimePickerPanel.typeId) }
@@ -5867,7 +5954,7 @@ extension DateTimePickerPanelProtocol {
 public protocol DecorationsOverlaysAutomationPeerProtocol: AutomationPeerProtocol {}
 
 public struct DecorationsOverlaysAutomationPeer: DecorationsOverlaysAutomationPeerProtocol, Hashable {
-    public static let typeId: Int64 = 87
+    public static let typeId: Int64 = 91
     public let handle: UInt64
     public init(handle: UInt64) { self.handle = handle }
 }
@@ -5881,7 +5968,7 @@ public struct DecorationsOverlaysAutomationPeer: DecorationsOverlaysAutomationPe
 public protocol SystemBackdropProtocol: FerroObjectProtocol {}
 
 public struct SystemBackdrop: SystemBackdropProtocol, Hashable {
-    public static let typeId: Int64 = 417
+    public static let typeId: Int64 = 421
     public let handle: UInt64
     public init(handle: UInt64) { self.handle = handle }
 }
@@ -5892,7 +5979,7 @@ public struct SystemBackdrop: SystemBackdropProtocol, Hashable {
 public protocol DesktopAcrylicBackdropProtocol: SystemBackdropProtocol {}
 
 public struct DesktopAcrylicBackdrop: DesktopAcrylicBackdropProtocol, Hashable {
-    public static let typeId: Int64 = 90
+    public static let typeId: Int64 = 94
     public let handle: UInt64
     public init(handle: UInt64) { self.handle = handle }
     public init() { self.handle = ferroCreateObject(DesktopAcrylicBackdrop.typeId) }
@@ -5902,7 +5989,7 @@ public struct DesktopAcrylicBackdrop: DesktopAcrylicBackdropProtocol, Hashable {
 public protocol DiscreteColorKeyFrameProtocol: ColorKeyFrameProtocol {}
 
 public struct DiscreteColorKeyFrame: DiscreteColorKeyFrameProtocol, Hashable {
-    public static let typeId: Int64 = 91
+    public static let typeId: Int64 = 95
     public let handle: UInt64
     public init(handle: UInt64) { self.handle = handle }
     public init() { self.handle = ferroCreateObject(DiscreteColorKeyFrame.typeId) }
@@ -5913,7 +6000,7 @@ public struct DiscreteColorKeyFrame: DiscreteColorKeyFrameProtocol, Hashable {
 public protocol DoubleKeyFrameProtocol: FerroObjectProtocol {}
 
 public struct DoubleKeyFrame: DoubleKeyFrameProtocol, Hashable {
-    public static let typeId: Int64 = 98
+    public static let typeId: Int64 = 102
     public let handle: UInt64
     public init(handle: UInt64) { self.handle = handle }
 }
@@ -5936,7 +6023,7 @@ extension DoubleKeyFrameProtocol {
 public protocol DiscreteDoubleKeyFrameProtocol: DoubleKeyFrameProtocol {}
 
 public struct DiscreteDoubleKeyFrame: DiscreteDoubleKeyFrameProtocol, Hashable {
-    public static let typeId: Int64 = 92
+    public static let typeId: Int64 = 96
     public let handle: UInt64
     public init(handle: UInt64) { self.handle = handle }
     public init() { self.handle = ferroCreateObject(DiscreteDoubleKeyFrame.typeId) }
@@ -5948,7 +6035,7 @@ public struct DiscreteDoubleKeyFrame: DiscreteDoubleKeyFrameProtocol, Hashable {
 public protocol ObjectKeyFrameProtocol: FerroObjectProtocol {}
 
 public struct ObjectKeyFrame: ObjectKeyFrameProtocol, Hashable {
-    public static let typeId: Int64 = 258
+    public static let typeId: Int64 = 262
     public let handle: UInt64
     public init(handle: UInt64) { self.handle = handle }
 }
@@ -5975,7 +6062,7 @@ extension ObjectKeyFrameProtocol {
 public protocol DiscreteObjectKeyFrameProtocol: ObjectKeyFrameProtocol {}
 
 public struct DiscreteObjectKeyFrame: DiscreteObjectKeyFrameProtocol, Hashable {
-    public static let typeId: Int64 = 93
+    public static let typeId: Int64 = 97
     public let handle: UInt64
     public init(handle: UInt64) { self.handle = handle }
     public init() { self.handle = ferroCreateObject(DiscreteObjectKeyFrame.typeId) }
@@ -5986,7 +6073,7 @@ public struct DiscreteObjectKeyFrame: DiscreteObjectKeyFrameProtocol, Hashable {
 public protocol PointKeyFrameProtocol: FerroObjectProtocol {}
 
 public struct PointKeyFrame: PointKeyFrameProtocol, Hashable {
-    public static let typeId: Int64 = 296
+    public static let typeId: Int64 = 300
     public let handle: UInt64
     public init(handle: UInt64) { self.handle = handle }
 }
@@ -6009,7 +6096,7 @@ extension PointKeyFrameProtocol {
 public protocol DiscretePointKeyFrameProtocol: PointKeyFrameProtocol {}
 
 public struct DiscretePointKeyFrame: DiscretePointKeyFrameProtocol, Hashable {
-    public static let typeId: Int64 = 94
+    public static let typeId: Int64 = 98
     public let handle: UInt64
     public init(handle: UInt64) { self.handle = handle }
     public init() { self.handle = ferroCreateObject(DiscretePointKeyFrame.typeId) }
@@ -6019,7 +6106,7 @@ public struct DiscretePointKeyFrame: DiscretePointKeyFrameProtocol, Hashable {
 public protocol DockPanelProtocol: PanelProtocol {}
 
 public struct DockPanel: DockPanelProtocol, Hashable {
-    public static let typeId: Int64 = 95
+    public static let typeId: Int64 = 99
     public let handle: UInt64
     public init(handle: UInt64) { self.handle = handle }
     public init() { self.handle = ferroCreateObject(DockPanel.typeId) }
@@ -6054,7 +6141,7 @@ extension DockPanelProtocol {
 public protocol DoubleAnimationProtocol: TimelineProtocol {}
 
 public struct DoubleAnimation: DoubleAnimationProtocol, Hashable {
-    public static let typeId: Int64 = 96
+    public static let typeId: Int64 = 100
     public let handle: UInt64
     public init(handle: UInt64) { self.handle = handle }
     public init() { self.handle = ferroCreateObject(DoubleAnimation.typeId) }
@@ -6097,7 +6184,7 @@ extension DoubleAnimationProtocol {
 public protocol DoubleAnimationUsingKeyFramesProtocol: TimelineProtocol {}
 
 public struct DoubleAnimationUsingKeyFrames: DoubleAnimationUsingKeyFramesProtocol, Hashable {
-    public static let typeId: Int64 = 97
+    public static let typeId: Int64 = 101
     public let handle: UInt64
     public init(handle: UInt64) { self.handle = handle }
     public init() { self.handle = ferroCreateObject(DoubleAnimationUsingKeyFrames.typeId) }
@@ -6116,7 +6203,7 @@ extension DoubleAnimationUsingKeyFramesProtocol {
 public protocol DrawerPageProtocol: PageProtocol {}
 
 public struct DrawerPage: DrawerPageProtocol, Hashable {
-    public static let typeId: Int64 = 99
+    public static let typeId: Int64 = 103
     public let handle: UInt64
     public init(handle: UInt64) { self.handle = handle }
     public init() { self.handle = ferroCreateObject(DrawerPage.typeId) }
@@ -6274,7 +6361,7 @@ extension DrawerPageProtocol {
 public protocol DrawerPageAutomationPeerProtocol: ControlAutomationPeerProtocol {}
 
 public struct DrawerPageAutomationPeer: DrawerPageAutomationPeerProtocol, Hashable {
-    public static let typeId: Int64 = 100
+    public static let typeId: Int64 = 104
     public let handle: UInt64
     public init(handle: UInt64) { self.handle = handle }
 }
@@ -6283,7 +6370,7 @@ public struct DrawerPageAutomationPeer: DrawerPageAutomationPeerProtocol, Hashab
 public protocol DrawingProtocol: FerroObjectProtocol {}
 
 public struct Drawing: DrawingProtocol, Hashable {
-    public static let typeId: Int64 = 101
+    public static let typeId: Int64 = 105
     public let handle: UInt64
     public init(handle: UInt64) { self.handle = handle }
 }
@@ -6292,7 +6379,7 @@ public struct Drawing: DrawingProtocol, Hashable {
 public protocol TileBrushProtocol: BrushProtocol {}
 
 public struct TileBrush: TileBrushProtocol, Hashable {
-    public static let typeId: Int64 = 468
+    public static let typeId: Int64 = 472
     public let handle: UInt64
     public init(handle: UInt64) { self.handle = handle }
 }
@@ -6334,7 +6421,7 @@ extension TileBrushProtocol {
 public protocol DrawingBrushProtocol: TileBrushProtocol {}
 
 public struct DrawingBrush: DrawingBrushProtocol, Hashable {
-    public static let typeId: Int64 = 102
+    public static let typeId: Int64 = 106
     public let handle: UInt64
     public init(handle: UInt64) { self.handle = handle }
     public init() { self.handle = ferroCreateObject(DrawingBrush.typeId) }
@@ -6352,7 +6439,7 @@ extension DrawingBrushProtocol {
 public protocol DrawingGroupProtocol: DrawingProtocol {}
 
 public struct DrawingGroup: DrawingGroupProtocol, Hashable {
-    public static let typeId: Int64 = 103
+    public static let typeId: Int64 = 107
     public let handle: UInt64
     public init(handle: UInt64) { self.handle = handle }
     public init() { self.handle = ferroCreateObject(DrawingGroup.typeId) }
@@ -6395,7 +6482,7 @@ extension DrawingGroupProtocol {
 public protocol DrawingImageProtocol: FerroObjectProtocol {}
 
 public struct DrawingImage: DrawingImageProtocol, Hashable {
-    public static let typeId: Int64 = 104
+    public static let typeId: Int64 = 108
     public let handle: UInt64
     public init(handle: UInt64) { self.handle = handle }
     public init() { self.handle = ferroCreateObject(DrawingImage.typeId) }
@@ -6419,7 +6506,7 @@ extension DrawingImageProtocol {
 public protocol DropDownButtonProtocol: ButtonProtocol {}
 
 public struct DropDownButton: DropDownButtonProtocol, Hashable {
-    public static let typeId: Int64 = 105
+    public static let typeId: Int64 = 109
     public let handle: UInt64
     public init(handle: UInt64) { self.handle = handle }
     public init() { self.handle = ferroCreateObject(DropDownButton.typeId) }
@@ -6429,7 +6516,7 @@ public struct DropDownButton: DropDownButtonProtocol, Hashable {
 public protocol DropShadowEffectBaseProtocol: EffectProtocol {}
 
 public struct DropShadowEffectBase: DropShadowEffectBaseProtocol, Hashable {
-    public static let typeId: Int64 = 108
+    public static let typeId: Int64 = 112
     public let handle: UInt64
     public init(handle: UInt64) { self.handle = handle }
 }
@@ -6456,7 +6543,7 @@ extension DropShadowEffectBaseProtocol {
 public protocol DropShadowDirectionEffectProtocol: DropShadowEffectBaseProtocol {}
 
 public struct DropShadowDirectionEffect: DropShadowDirectionEffectProtocol, Hashable {
-    public static let typeId: Int64 = 106
+    public static let typeId: Int64 = 110
     public let handle: UInt64
     public init(handle: UInt64) { self.handle = handle }
     public init() { self.handle = ferroCreateObject(DropShadowDirectionEffect.typeId) }
@@ -6479,7 +6566,7 @@ extension DropShadowDirectionEffectProtocol {
 public protocol DropShadowEffectProtocol: DropShadowEffectBaseProtocol {}
 
 public struct DropShadowEffect: DropShadowEffectProtocol, Hashable {
-    public static let typeId: Int64 = 107
+    public static let typeId: Int64 = 111
     public let handle: UInt64
     public init(handle: UInt64) { self.handle = handle }
     public init() { self.handle = ferroCreateObject(DropShadowEffect.typeId) }
@@ -6502,7 +6589,7 @@ extension DropShadowEffectProtocol {
 public protocol EasingColorKeyFrameProtocol: ColorKeyFrameProtocol {}
 
 public struct EasingColorKeyFrame: EasingColorKeyFrameProtocol, Hashable {
-    public static let typeId: Int64 = 109
+    public static let typeId: Int64 = 113
     public let handle: UInt64
     public init(handle: UInt64) { self.handle = handle }
     public init() { self.handle = ferroCreateObject(EasingColorKeyFrame.typeId) }
@@ -6520,7 +6607,7 @@ extension EasingColorKeyFrameProtocol {
 public protocol EasingDoubleKeyFrameProtocol: DoubleKeyFrameProtocol {}
 
 public struct EasingDoubleKeyFrame: EasingDoubleKeyFrameProtocol, Hashable {
-    public static let typeId: Int64 = 110
+    public static let typeId: Int64 = 114
     public let handle: UInt64
     public init(handle: UInt64) { self.handle = handle }
     public init() { self.handle = ferroCreateObject(EasingDoubleKeyFrame.typeId) }
@@ -6538,7 +6625,7 @@ extension EasingDoubleKeyFrameProtocol {
 public protocol EasingPointKeyFrameProtocol: PointKeyFrameProtocol {}
 
 public struct EasingPointKeyFrame: EasingPointKeyFrameProtocol, Hashable {
-    public static let typeId: Int64 = 112
+    public static let typeId: Int64 = 116
     public let handle: UInt64
     public init(handle: UInt64) { self.handle = handle }
     public init() { self.handle = ferroCreateObject(EasingPointKeyFrame.typeId) }
@@ -6556,7 +6643,7 @@ extension EasingPointKeyFrameProtocol {
 public protocol ElasticEaseProtocol: EasingFunctionBaseProtocol {}
 
 public struct ElasticEase: ElasticEaseProtocol, Hashable {
-    public static let typeId: Int64 = 114
+    public static let typeId: Int64 = 118
     public let handle: UInt64
     public init(handle: UInt64) { self.handle = handle }
     public init() { self.handle = ferroCreateObject(ElasticEase.typeId) }
@@ -6579,7 +6666,7 @@ extension ElasticEaseProtocol {
 public protocol EllipseProtocol: ShapeProtocol {}
 
 public struct Ellipse: EllipseProtocol, Hashable {
-    public static let typeId: Int64 = 115
+    public static let typeId: Int64 = 119
     public let handle: UInt64
     public init(handle: UInt64) { self.handle = handle }
     public init() { self.handle = ferroCreateObject(Ellipse.typeId) }
@@ -6589,7 +6676,7 @@ public struct Ellipse: EllipseProtocol, Hashable {
 public protocol EllipseGeometryProtocol: GeometryProtocol {}
 
 public struct EllipseGeometry: EllipseGeometryProtocol, Hashable {
-    public static let typeId: Int64 = 116
+    public static let typeId: Int64 = 120
     public let handle: UInt64
     public init(handle: UInt64) { self.handle = handle }
     public init() { self.handle = ferroCreateObject(EllipseGeometry.typeId) }
@@ -6624,7 +6711,7 @@ extension EllipseGeometryProtocol {
 public protocol TopLevelProtocol: ContentControlProtocol {}
 
 public struct TopLevel: TopLevelProtocol, Hashable {
-    public static let typeId: Int64 = 483
+    public static let typeId: Int64 = 487
     public let handle: UInt64
     public init(handle: UInt64) { self.handle = handle }
     /// TopLevel.AutoSafeAreaPadding (attached). Defines the AutoSafeAreaPadding attached property.
@@ -6664,7 +6751,7 @@ extension TopLevelProtocol {
 public protocol EmbeddableControlRootProtocol: TopLevelProtocol {}
 
 public struct EmbeddableControlRoot: EmbeddableControlRootProtocol, Hashable {
-    public static let typeId: Int64 = 117
+    public static let typeId: Int64 = 121
     public let handle: UInt64
     public init(handle: UInt64) { self.handle = handle }
     public init() { self.handle = ferroCreateObject(EmbeddableControlRoot.typeId) }
@@ -6674,7 +6761,7 @@ public struct EmbeddableControlRoot: EmbeddableControlRootProtocol, Hashable {
 public protocol EmbeddableControlRootAutomationPeerProtocol: ContentControlAutomationPeerProtocol {}
 
 public struct EmbeddableControlRootAutomationPeer: EmbeddableControlRootAutomationPeerProtocol, Hashable {
-    public static let typeId: Int64 = 118
+    public static let typeId: Int64 = 122
     public let handle: UInt64
     public init(handle: UInt64) { self.handle = handle }
 }
@@ -6683,7 +6770,7 @@ public struct EmbeddableControlRootAutomationPeer: EmbeddableControlRootAutomati
 public protocol HeaderedContentControlProtocol: ContentControlProtocol {}
 
 public struct HeaderedContentControl: HeaderedContentControlProtocol, Hashable {
-    public static let typeId: Int64 = 149
+    public static let typeId: Int64 = 153
     public let handle: UInt64
     public init(handle: UInt64) { self.handle = handle }
     public init() { self.handle = ferroCreateObject(HeaderedContentControl.typeId) }
@@ -6705,7 +6792,7 @@ extension HeaderedContentControlProtocol {
 public protocol ExpanderProtocol: HeaderedContentControlProtocol {}
 
 public struct Expander: ExpanderProtocol, Hashable {
-    public static let typeId: Int64 = 119
+    public static let typeId: Int64 = 123
     public let handle: UInt64
     public init(handle: UInt64) { self.handle = handle }
     public init() { self.handle = ferroCreateObject(Expander.typeId) }
@@ -6748,7 +6835,7 @@ extension ExpanderProtocol {
 public protocol ExpanderAutomationPeerProtocol: ControlAutomationPeerProtocol {}
 
 public struct ExpanderAutomationPeer: ExpanderAutomationPeerProtocol, Hashable {
-    public static let typeId: Int64 = 120
+    public static let typeId: Int64 = 124
     public let handle: UInt64
     public init(handle: UInt64) { self.handle = handle }
 }
@@ -6760,7 +6847,7 @@ public struct ExpanderAutomationPeer: ExpanderAutomationPeerProtocol, Hashable {
 public protocol ExperimentalAcrylicBorderProtocol: DecoratorProtocol {}
 
 public struct ExperimentalAcrylicBorder: ExperimentalAcrylicBorderProtocol, Hashable {
-    public static let typeId: Int64 = 121
+    public static let typeId: Int64 = 125
     public let handle: UInt64
     public init(handle: UInt64) { self.handle = handle }
     public init() { self.handle = ferroCreateObject(ExperimentalAcrylicBorder.typeId) }
@@ -6783,7 +6870,7 @@ extension ExperimentalAcrylicBorderProtocol {
 public protocol ExperimentalAcrylicMaterialProtocol: FerroObjectProtocol {}
 
 public struct ExperimentalAcrylicMaterial: ExperimentalAcrylicMaterialProtocol, Hashable {
-    public static let typeId: Int64 = 122
+    public static let typeId: Int64 = 126
     public let handle: UInt64
     public init(handle: UInt64) { self.handle = handle }
     public init() { self.handle = ferroCreateObject(ExperimentalAcrylicMaterial.typeId) }
@@ -6827,7 +6914,7 @@ extension ExperimentalAcrylicMaterialProtocol {
 public protocol ExponentialEaseProtocol: EasingFunctionBaseProtocol {}
 
 public struct ExponentialEase: ExponentialEaseProtocol, Hashable {
-    public static let typeId: Int64 = 123
+    public static let typeId: Int64 = 127
     public let handle: UInt64
     public init(handle: UInt64) { self.handle = handle }
     public init() { self.handle = ferroCreateObject(ExponentialEase.typeId) }
@@ -6848,7 +6935,7 @@ extension ExponentialEaseProtocol {
 public protocol FlexPanelProtocol: PanelProtocol {}
 
 public struct FlexPanel: FlexPanelProtocol, Hashable {
-    public static let typeId: Int64 = 124
+    public static let typeId: Int64 = 128
     public let handle: UInt64
     public init(handle: UInt64) { self.handle = handle }
     public init() { self.handle = ferroCreateObject(FlexPanel.typeId) }
@@ -6896,7 +6983,7 @@ extension FlexPanelProtocol {
 public protocol FlyoutBaseProtocol: FerroObjectProtocol {}
 
 public struct FlyoutBase: FlyoutBaseProtocol, Hashable {
-    public static let typeId: Int64 = 126
+    public static let typeId: Int64 = 130
     public let handle: UInt64
     public init(handle: UInt64) { self.handle = handle }
     /// FlyoutBase.AttachedFlyout (attached). Defines the `AttachedFlyout` attached property.
@@ -6919,7 +7006,7 @@ extension FlyoutBaseProtocol {
 public protocol PopupFlyoutBaseProtocol: FlyoutBaseProtocol {}
 
 public struct PopupFlyoutBase: PopupFlyoutBaseProtocol, Hashable {
-    public static let typeId: Int64 = 304
+    public static let typeId: Int64 = 308
     public let handle: UInt64
     public init(handle: UInt64) { self.handle = handle }
 }
@@ -6976,7 +7063,7 @@ extension PopupFlyoutBaseProtocol {
 public protocol FlyoutProtocol: PopupFlyoutBaseProtocol {}
 
 public struct Flyout: FlyoutProtocol, Hashable {
-    public static let typeId: Int64 = 125
+    public static let typeId: Int64 = 129
     public let handle: UInt64
     public init(handle: UInt64) { self.handle = handle }
     public init() { self.handle = ferroCreateObject(Flyout.typeId) }
@@ -7003,7 +7090,7 @@ extension FlyoutProtocol {
 public protocol FlyoutPresenterProtocol: ContentControlProtocol {}
 
 public struct FlyoutPresenter: FlyoutPresenterProtocol, Hashable {
-    public static let typeId: Int64 = 127
+    public static let typeId: Int64 = 131
     public let handle: UInt64
     public init(handle: UInt64) { self.handle = handle }
     public init() { self.handle = ferroCreateObject(FlyoutPresenter.typeId) }
@@ -7013,7 +7100,7 @@ public struct FlyoutPresenter: FlyoutPresenterProtocol, Hashable {
 public protocol IconElementProtocol: TemplatedControlProtocol {}
 
 public struct IconElement: IconElementProtocol, Hashable {
-    public static let typeId: Int64 = 155
+    public static let typeId: Int64 = 159
     public let handle: UInt64
     public init(handle: UInt64) { self.handle = handle }
 }
@@ -7030,7 +7117,7 @@ public struct IconElement: IconElementProtocol, Hashable {
 public protocol FontIconProtocol: IconElementProtocol {}
 
 public struct FontIcon: FontIconProtocol, Hashable {
-    public static let typeId: Int64 = 128
+    public static let typeId: Int64 = 132
     public let handle: UInt64
     public init(handle: UInt64) { self.handle = handle }
     public init() { self.handle = ferroCreateObject(FontIcon.typeId) }
@@ -7060,7 +7147,7 @@ extension FontIconProtocol {
 public protocol IconSourceProtocol: FerroObjectProtocol {}
 
 public struct IconSource: IconSourceProtocol, Hashable {
-    public static let typeId: Int64 = 156
+    public static let typeId: Int64 = 160
     public let handle: UInt64
     public init(handle: UInt64) { self.handle = handle }
 }
@@ -7079,7 +7166,7 @@ extension IconSourceProtocol {
 public protocol FontIconSourceProtocol: IconSourceProtocol {}
 
 public struct FontIconSource: FontIconSourceProtocol, Hashable {
-    public static let typeId: Int64 = 129
+    public static let typeId: Int64 = 133
     public let handle: UInt64
     public init(handle: UInt64) { self.handle = handle }
     public init() { self.handle = ferroCreateObject(FontIconSource.typeId) }
@@ -7137,7 +7224,7 @@ extension FontIconSourceProtocol {
 public protocol FrameProtocol: ContentControlProtocol {}
 
 public struct Frame: FrameProtocol, Hashable {
-    public static let typeId: Int64 = 130
+    public static let typeId: Int64 = 134
     public let handle: UInt64
     public init(handle: UInt64) { self.handle = handle }
     public init() { self.handle = ferroCreateObject(Frame.typeId) }
@@ -7182,7 +7269,7 @@ extension FrameProtocol {
 public protocol UserControlProtocol: ContentControlProtocol {}
 
 public struct UserControl: UserControlProtocol, Hashable {
-    public static let typeId: Int64 = 503
+    public static let typeId: Int64 = 507
     public let handle: UInt64
     public init(handle: UInt64) { self.handle = handle }
     public init() { self.handle = ferroCreateObject(UserControl.typeId) }
@@ -7199,7 +7286,7 @@ public struct UserControl: UserControlProtocol, Hashable {
 public protocol FramePageProtocol: UserControlProtocol {}
 
 public struct FramePage: FramePageProtocol, Hashable {
-    public static let typeId: Int64 = 131
+    public static let typeId: Int64 = 135
     public let handle: UInt64
     public init(handle: UInt64) { self.handle = handle }
     public init() { self.handle = ferroCreateObject(FramePage.typeId) }
@@ -7220,7 +7307,7 @@ extension FramePageProtocol {
 public protocol GeometryDrawingProtocol: DrawingProtocol {}
 
 public struct GeometryDrawing: GeometryDrawingProtocol, Hashable {
-    public static let typeId: Int64 = 133
+    public static let typeId: Int64 = 137
     public let handle: UInt64
     public init(handle: UInt64) { self.handle = handle }
     public init() { self.handle = ferroCreateObject(GeometryDrawing.typeId) }
@@ -7243,7 +7330,7 @@ extension GeometryDrawingProtocol {
 public protocol GeometryGroupProtocol: GeometryProtocol {}
 
 public struct GeometryGroup: GeometryGroupProtocol, Hashable {
-    public static let typeId: Int64 = 134
+    public static let typeId: Int64 = 138
     public let handle: UInt64
     public init(handle: UInt64) { self.handle = handle }
     public init() { self.handle = ferroCreateObject(GeometryGroup.typeId) }
@@ -7269,7 +7356,7 @@ extension GeometryGroupProtocol {
 public protocol GestureRecognizerProtocol: StyledElementProtocol {}
 
 public struct GestureRecognizer: GestureRecognizerProtocol, Hashable {
-    public static let typeId: Int64 = 135
+    public static let typeId: Int64 = 139
     public let handle: UInt64
     public init(handle: UInt64) { self.handle = handle }
 }
@@ -7278,7 +7365,7 @@ public struct GestureRecognizer: GestureRecognizerProtocol, Hashable {
 public protocol GlyphRunDrawingProtocol: DrawingProtocol {}
 
 public struct GlyphRunDrawing: GlyphRunDrawingProtocol, Hashable {
-    public static let typeId: Int64 = 136
+    public static let typeId: Int64 = 140
     public let handle: UInt64
     public init(handle: UInt64) { self.handle = handle }
     public init() { self.handle = ferroCreateObject(GlyphRunDrawing.typeId) }
@@ -7296,7 +7383,7 @@ extension GlyphRunDrawingProtocol {
 public protocol GradientStopProtocol: FerroObjectProtocol {}
 
 public struct GradientStop: GradientStopProtocol, Hashable {
-    public static let typeId: Int64 = 138
+    public static let typeId: Int64 = 142
     public let handle: UInt64
     public init(handle: UInt64) { self.handle = handle }
     public init() { self.handle = ferroCreateObject(GradientStop.typeId) }
@@ -7319,7 +7406,7 @@ extension GradientStopProtocol {
 public protocol GridProtocol: PanelProtocol {}
 
 public struct Grid: GridProtocol, Hashable {
-    public static let typeId: Int64 = 139
+    public static let typeId: Int64 = 143
     public let handle: UInt64
     public init(handle: UInt64) { self.handle = handle }
     public init() { self.handle = ferroCreateObject(Grid.typeId) }
@@ -7379,7 +7466,7 @@ extension GridProtocol {
 public protocol GridLinesRendererProtocol: ControlProtocol {}
 
 public struct GridLinesRenderer: GridLinesRendererProtocol, Hashable {
-    public static let typeId: Int64 = 140
+    public static let typeId: Int64 = 144
     public let handle: UInt64
     public init(handle: UInt64) { self.handle = handle }
 }
@@ -7388,7 +7475,7 @@ public struct GridLinesRenderer: GridLinesRendererProtocol, Hashable {
 public protocol ThumbProtocol: TemplatedControlProtocol {}
 
 public struct Thumb: ThumbProtocol, Hashable {
-    public static let typeId: Int64 = 465
+    public static let typeId: Int64 = 469
     public let handle: UInt64
     public init(handle: UInt64) { self.handle = handle }
     public init() { self.handle = ferroCreateObject(Thumb.typeId) }
@@ -7421,7 +7508,7 @@ extension ThumbProtocol {
 public protocol GridSplitterProtocol: ThumbProtocol {}
 
 public struct GridSplitter: GridSplitterProtocol, Hashable {
-    public static let typeId: Int64 = 141
+    public static let typeId: Int64 = 145
     public let handle: UInt64
     public init(handle: UInt64) { self.handle = handle }
     public init() { self.handle = ferroCreateObject(GridSplitter.typeId) }
@@ -7465,7 +7552,7 @@ extension GridSplitterProtocol {
 public protocol ListViewBaseProtocol: SelectingItemsControlProtocol {}
 
 public struct ListViewBase: ListViewBaseProtocol, Hashable {
-    public static let typeId: Int64 = 211
+    public static let typeId: Int64 = 215
     public let handle: UInt64
     public init(handle: UInt64) { self.handle = handle }
 }
@@ -7562,7 +7649,7 @@ extension ListViewBaseProtocol {
 public protocol GridViewProtocol: ListViewBaseProtocol {}
 
 public struct GridView: GridViewProtocol, Hashable {
-    public static let typeId: Int64 = 142
+    public static let typeId: Int64 = 146
     public let handle: UInt64
     public init(handle: UInt64) { self.handle = handle }
     public init() { self.handle = ferroCreateObject(GridView.typeId) }
@@ -7572,7 +7659,7 @@ public struct GridView: GridViewProtocol, Hashable {
 public protocol ListViewBaseAutomationPeerProtocol: SelectingItemsControlAutomationPeerProtocol {}
 
 public struct ListViewBaseAutomationPeer: ListViewBaseAutomationPeerProtocol, Hashable {
-    public static let typeId: Int64 = 212
+    public static let typeId: Int64 = 216
     public let handle: UInt64
     public init(handle: UInt64) { self.handle = handle }
 }
@@ -7582,7 +7669,7 @@ public struct ListViewBaseAutomationPeer: ListViewBaseAutomationPeerProtocol, Ha
 public protocol GridViewAutomationPeerProtocol: ListViewBaseAutomationPeerProtocol {}
 
 public struct GridViewAutomationPeer: GridViewAutomationPeerProtocol, Hashable {
-    public static let typeId: Int64 = 143
+    public static let typeId: Int64 = 147
     public let handle: UInt64
     public init(handle: UInt64) { self.handle = handle }
 }
@@ -7591,7 +7678,7 @@ public struct GridViewAutomationPeer: GridViewAutomationPeerProtocol, Hashable {
 public protocol ListViewBaseHeaderItemProtocol: ContentControlProtocol {}
 
 public struct ListViewBaseHeaderItem: ListViewBaseHeaderItemProtocol, Hashable {
-    public static let typeId: Int64 = 213
+    public static let typeId: Int64 = 217
     public let handle: UInt64
     public init(handle: UInt64) { self.handle = handle }
 }
@@ -7602,7 +7689,7 @@ public struct ListViewBaseHeaderItem: ListViewBaseHeaderItemProtocol, Hashable {
 public protocol GridViewHeaderItemProtocol: ListViewBaseHeaderItemProtocol {}
 
 public struct GridViewHeaderItem: GridViewHeaderItemProtocol, Hashable {
-    public static let typeId: Int64 = 144
+    public static let typeId: Int64 = 148
     public let handle: UInt64
     public init(handle: UInt64) { self.handle = handle }
     public init() { self.handle = ferroCreateObject(GridViewHeaderItem.typeId) }
@@ -7614,7 +7701,7 @@ public struct GridViewHeaderItem: GridViewHeaderItemProtocol, Hashable {
 public protocol ListViewBaseItemProtocol: ListBoxItemProtocol {}
 
 public struct ListViewBaseItem: ListViewBaseItemProtocol, Hashable {
-    public static let typeId: Int64 = 214
+    public static let typeId: Int64 = 218
     public let handle: UInt64
     public init(handle: UInt64) { self.handle = handle }
 }
@@ -7623,7 +7710,7 @@ public struct ListViewBaseItem: ListViewBaseItemProtocol, Hashable {
 public protocol GridViewItemProtocol: ListViewBaseItemProtocol {}
 
 public struct GridViewItem: GridViewItemProtocol, Hashable {
-    public static let typeId: Int64 = 145
+    public static let typeId: Int64 = 149
     public let handle: UInt64
     public init(handle: UInt64) { self.handle = handle }
     public init() { self.handle = ferroCreateObject(GridViewItem.typeId) }
@@ -7633,7 +7720,7 @@ public struct GridViewItem: GridViewItemProtocol, Hashable {
 public protocol ListItemAutomationPeerProtocol: ContentControlAutomationPeerProtocol {}
 
 public struct ListItemAutomationPeer: ListItemAutomationPeerProtocol, Hashable {
-    public static let typeId: Int64 = 208
+    public static let typeId: Int64 = 212
     public let handle: UInt64
     public init(handle: UInt64) { self.handle = handle }
 }
@@ -7643,7 +7730,7 @@ public struct ListItemAutomationPeer: ListItemAutomationPeerProtocol, Hashable {
 public protocol ListViewBaseItemAutomationPeerProtocol: ListItemAutomationPeerProtocol {}
 
 public struct ListViewBaseItemAutomationPeer: ListViewBaseItemAutomationPeerProtocol, Hashable {
-    public static let typeId: Int64 = 215
+    public static let typeId: Int64 = 219
     public let handle: UInt64
     public init(handle: UInt64) { self.handle = handle }
 }
@@ -7653,7 +7740,7 @@ public struct ListViewBaseItemAutomationPeer: ListViewBaseItemAutomationPeerProt
 public protocol GridViewItemAutomationPeerProtocol: ListViewBaseItemAutomationPeerProtocol {}
 
 public struct GridViewItemAutomationPeer: GridViewItemAutomationPeerProtocol, Hashable {
-    public static let typeId: Int64 = 146
+    public static let typeId: Int64 = 150
     public let handle: UInt64
     public init(handle: UInt64) { self.handle = handle }
 }
@@ -7662,7 +7749,7 @@ public struct GridViewItemAutomationPeer: GridViewItemAutomationPeerProtocol, Ha
 public protocol GroupBoxProtocol: HeaderedContentControlProtocol {}
 
 public struct GroupBox: GroupBoxProtocol, Hashable {
-    public static let typeId: Int64 = 147
+    public static let typeId: Int64 = 151
     public let handle: UInt64
     public init(handle: UInt64) { self.handle = handle }
     public init() { self.handle = ferroCreateObject(GroupBox.typeId) }
@@ -7672,7 +7759,7 @@ public struct GroupBox: GroupBoxProtocol, Hashable {
 public protocol GroupStyleProtocol: FerroObjectProtocol {}
 
 public struct GroupStyle: GroupStyleProtocol, Hashable {
-    public static let typeId: Int64 = 148
+    public static let typeId: Int64 = 152
     public let handle: UInt64
     public init(handle: UInt64) { self.handle = handle }
     public init() { self.handle = ferroCreateObject(GroupStyle.typeId) }
@@ -7696,7 +7783,7 @@ extension GroupStyleProtocol {
 public protocol HeaderedSelectingItemsControlProtocol: SelectingItemsControlProtocol {}
 
 public struct HeaderedSelectingItemsControl: HeaderedSelectingItemsControlProtocol, Hashable {
-    public static let typeId: Int64 = 151
+    public static let typeId: Int64 = 155
     public let handle: UInt64
     public init(handle: UInt64) { self.handle = handle }
     public init() { self.handle = ferroCreateObject(HeaderedSelectingItemsControl.typeId) }
@@ -7719,7 +7806,7 @@ extension HeaderedSelectingItemsControlProtocol {
 public protocol HyperlinkProtocol: SpanProtocol {}
 
 public struct Hyperlink: HyperlinkProtocol, Hashable {
-    public static let typeId: Int64 = 152
+    public static let typeId: Int64 = 156
     public let handle: UInt64
     public init(handle: UInt64) { self.handle = handle }
     public init() { self.handle = ferroCreateObject(Hyperlink.typeId) }
@@ -7769,7 +7856,7 @@ extension HyperlinkProtocol {
 public protocol HyperlinkAutomationPeerProtocol: AutomationPeerProtocol {}
 
 public struct HyperlinkAutomationPeer: HyperlinkAutomationPeerProtocol, Hashable {
-    public static let typeId: Int64 = 153
+    public static let typeId: Int64 = 157
     public let handle: UInt64
     public init(handle: UInt64) { self.handle = handle }
 }
@@ -7778,7 +7865,7 @@ public struct HyperlinkAutomationPeer: HyperlinkAutomationPeerProtocol, Hashable
 public protocol HyperlinkButtonProtocol: ButtonProtocol {}
 
 public struct HyperlinkButton: HyperlinkButtonProtocol, Hashable {
-    public static let typeId: Int64 = 154
+    public static let typeId: Int64 = 158
     public let handle: UInt64
     public init(handle: UInt64) { self.handle = handle }
     public init() { self.handle = ferroCreateObject(HyperlinkButton.typeId) }
@@ -7801,7 +7888,7 @@ extension HyperlinkButtonProtocol {
 public protocol ImageProtocol: ControlProtocol {}
 
 public struct Image: ImageProtocol, Hashable {
-    public static let typeId: Int64 = 157
+    public static let typeId: Int64 = 161
     public let handle: UInt64
     public init(handle: UInt64) { self.handle = handle }
     public init() { self.handle = ferroCreateObject(Image.typeId) }
@@ -7844,7 +7931,7 @@ extension ImageProtocol {
 public protocol ImageAutomationPeerProtocol: ControlAutomationPeerProtocol {}
 
 public struct ImageAutomationPeer: ImageAutomationPeerProtocol, Hashable {
-    public static let typeId: Int64 = 158
+    public static let typeId: Int64 = 162
     public let handle: UInt64
     public init(handle: UInt64) { self.handle = handle }
 }
@@ -7853,7 +7940,7 @@ public struct ImageAutomationPeer: ImageAutomationPeerProtocol, Hashable {
 public protocol ImageBrushProtocol: TileBrushProtocol {}
 
 public struct ImageBrush: ImageBrushProtocol, Hashable {
-    public static let typeId: Int64 = 159
+    public static let typeId: Int64 = 163
     public let handle: UInt64
     public init(handle: UInt64) { self.handle = handle }
     public init() { self.handle = ferroCreateObject(ImageBrush.typeId) }
@@ -7863,7 +7950,7 @@ public struct ImageBrush: ImageBrushProtocol, Hashable {
 public protocol ImageDrawingProtocol: DrawingProtocol {}
 
 public struct ImageDrawing: ImageDrawingProtocol, Hashable {
-    public static let typeId: Int64 = 160
+    public static let typeId: Int64 = 164
     public let handle: UInt64
     public init(handle: UInt64) { self.handle = handle }
     public init() { self.handle = ferroCreateObject(ImageDrawing.typeId) }
@@ -7886,7 +7973,7 @@ extension ImageDrawingProtocol {
 public protocol ImmutableGeometryProtocol: GeometryProtocol {}
 
 public struct ImmutableGeometry: ImmutableGeometryProtocol, Hashable {
-    public static let typeId: Int64 = 161
+    public static let typeId: Int64 = 165
     public let handle: UInt64
     public init(handle: UInt64) { self.handle = handle }
 }
@@ -7906,7 +7993,7 @@ public struct ImmutableGeometry: ImmutableGeometryProtocol, Hashable {
 public protocol InfoBadgeProtocol: TemplatedControlProtocol {}
 
 public struct InfoBadge: InfoBadgeProtocol, Hashable {
-    public static let typeId: Int64 = 162
+    public static let typeId: Int64 = 166
     public let handle: UInt64
     public init(handle: UInt64) { self.handle = handle }
     public init() { self.handle = ferroCreateObject(InfoBadge.typeId) }
@@ -7936,7 +8023,7 @@ extension InfoBadgeProtocol {
 public protocol InfoBadgeTemplateSettingsProtocol: FerroObjectProtocol {}
 
 public struct InfoBadgeTemplateSettings: InfoBadgeTemplateSettingsProtocol, Hashable {
-    public static let typeId: Int64 = 163
+    public static let typeId: Int64 = 167
     public let handle: UInt64
     public init(handle: UInt64) { self.handle = handle }
     public init() { self.handle = ferroCreateObject(InfoBadgeTemplateSettings.typeId) }
@@ -7976,7 +8063,7 @@ extension InfoBadgeTemplateSettingsProtocol {
 public protocol InfoBarProtocol: ContentControlProtocol {}
 
 public struct InfoBar: InfoBarProtocol, Hashable {
-    public static let typeId: Int64 = 164
+    public static let typeId: Int64 = 168
     public let handle: UInt64
     public init(handle: UInt64) { self.handle = handle }
     public init() { self.handle = ferroCreateObject(InfoBar.typeId) }
@@ -8058,7 +8145,7 @@ extension InfoBarProtocol {
 public protocol InfoBarAutomationPeerProtocol: ControlAutomationPeerProtocol {}
 
 public struct InfoBarAutomationPeer: InfoBarAutomationPeerProtocol, Hashable {
-    public static let typeId: Int64 = 165
+    public static let typeId: Int64 = 169
     public let handle: UInt64
     public init(handle: UInt64) { self.handle = handle }
 }
@@ -8076,7 +8163,7 @@ public struct InfoBarAutomationPeer: InfoBarAutomationPeerProtocol, Hashable {
 public protocol InfoBarPanelProtocol: PanelProtocol {}
 
 public struct InfoBarPanel: InfoBarPanelProtocol, Hashable {
-    public static let typeId: Int64 = 166
+    public static let typeId: Int64 = 170
     public let handle: UInt64
     public init(handle: UInt64) { self.handle = handle }
     public init() { self.handle = ferroCreateObject(InfoBarPanel.typeId) }
@@ -8109,7 +8196,7 @@ extension InfoBarPanelProtocol {
 public protocol InfoBarTemplateSettingsProtocol: FerroObjectProtocol {}
 
 public struct InfoBarTemplateSettings: InfoBarTemplateSettingsProtocol, Hashable {
-    public static let typeId: Int64 = 167
+    public static let typeId: Int64 = 171
     public let handle: UInt64
     public init(handle: UInt64) { self.handle = handle }
     public init() { self.handle = ferroCreateObject(InfoBarTemplateSettings.typeId) }
@@ -8128,7 +8215,7 @@ extension InfoBarTemplateSettingsProtocol {
 public protocol InlineUIContainerProtocol: InlineProtocol {}
 
 public struct InlineUIContainer: InlineUIContainerProtocol, Hashable {
-    public static let typeId: Int64 = 169
+    public static let typeId: Int64 = 173
     public let handle: UInt64
     public init(handle: UInt64) { self.handle = handle }
     public init() { self.handle = ferroCreateObject(InlineUIContainer.typeId) }
@@ -8147,7 +8234,7 @@ extension InlineUIContainerProtocol {
 public protocol InputPaneAwareDecoratorProtocol: DecoratorProtocol {}
 
 public struct InputPaneAwareDecorator: InputPaneAwareDecoratorProtocol, Hashable {
-    public static let typeId: Int64 = 171
+    public static let typeId: Int64 = 175
     public let handle: UInt64
     public init(handle: UInt64) { self.handle = handle }
     public init() { self.handle = ferroCreateObject(InputPaneAwareDecorator.typeId) }
@@ -8166,7 +8253,7 @@ extension InputPaneAwareDecoratorProtocol {
 public protocol InputScopeProtocol: FerroObjectProtocol {}
 
 public struct InputScope: InputScopeProtocol, Hashable {
-    public static let typeId: Int64 = 172
+    public static let typeId: Int64 = 176
     public let handle: UInt64
     public init(handle: UInt64) { self.handle = handle }
     public init() { self.handle = ferroCreateObject(InputScope.typeId) }
@@ -8177,7 +8264,7 @@ public struct InputScope: InputScopeProtocol, Hashable {
 public protocol InputScopeNameProtocol: FerroObjectProtocol {}
 
 public struct InputScopeName: InputScopeNameProtocol, Hashable {
-    public static let typeId: Int64 = 173
+    public static let typeId: Int64 = 177
     public let handle: UInt64
     public init(handle: UInt64) { self.handle = handle }
     public init() { self.handle = ferroCreateObject(InputScopeName.typeId) }
@@ -8201,7 +8288,7 @@ extension InputScopeNameProtocol {
 public protocol InteractiveBurningFlameEffectProtocol: EffectProtocol {}
 
 public struct InteractiveBurningFlameEffect: InteractiveBurningFlameEffectProtocol, Hashable {
-    public static let typeId: Int64 = 175
+    public static let typeId: Int64 = 179
     public let handle: UInt64
     public init(handle: UInt64) { self.handle = handle }
 }
@@ -8214,7 +8301,7 @@ public struct InteractiveBurningFlameEffect: InteractiveBurningFlameEffectProtoc
 public protocol InteractivePointerSpotlightEffectProtocol: EffectProtocol {}
 
 public struct InteractivePointerSpotlightEffect: InteractivePointerSpotlightEffectProtocol, Hashable {
-    public static let typeId: Int64 = 176
+    public static let typeId: Int64 = 180
     public let handle: UInt64
     public init(handle: UInt64) { self.handle = handle }
 }
@@ -8225,7 +8312,7 @@ public struct InteractivePointerSpotlightEffect: InteractivePointerSpotlightEffe
 public protocol InteractiveReactiveGridEffectProtocol: EffectProtocol {}
 
 public struct InteractiveReactiveGridEffect: InteractiveReactiveGridEffectProtocol, Hashable {
-    public static let typeId: Int64 = 177
+    public static let typeId: Int64 = 181
     public let handle: UInt64
     public init(handle: UInt64) { self.handle = handle }
 }
@@ -8238,7 +8325,7 @@ public struct InteractiveReactiveGridEffect: InteractiveReactiveGridEffectProtoc
 public protocol InteractiveWaterRippleEffectProtocol: EffectProtocol {}
 
 public struct InteractiveWaterRippleEffect: InteractiveWaterRippleEffectProtocol, Hashable {
-    public static let typeId: Int64 = 178
+    public static let typeId: Int64 = 182
     public let handle: UInt64
     public init(handle: UInt64) { self.handle = handle }
 }
@@ -8251,7 +8338,7 @@ public struct InteractiveWaterRippleEffect: InteractiveWaterRippleEffectProtocol
 public protocol InteropAutomationPeerProtocol: AutomationPeerProtocol {}
 
 public struct InteropAutomationPeer: InteropAutomationPeerProtocol, Hashable {
-    public static let typeId: Int64 = 179
+    public static let typeId: Int64 = 183
     public let handle: UInt64
     public init(handle: UInt64) { self.handle = handle }
 }
@@ -8261,7 +8348,7 @@ public struct InteropAutomationPeer: InteropAutomationPeerProtocol, Hashable {
 public protocol ItalicProtocol: SpanProtocol {}
 
 public struct Italic: ItalicProtocol, Hashable {
-    public static let typeId: Int64 = 180
+    public static let typeId: Int64 = 184
     public let handle: UInt64
     public init(handle: UInt64) { self.handle = handle }
     public init() { self.handle = ferroCreateObject(Italic.typeId) }
@@ -8271,7 +8358,7 @@ public struct Italic: ItalicProtocol, Hashable {
 public protocol ItemsPresenterProtocol: ControlProtocol {}
 
 public struct ItemsPresenter: ItemsPresenterProtocol, Hashable {
-    public static let typeId: Int64 = 183
+    public static let typeId: Int64 = 187
     public let handle: UInt64
     public init(handle: UInt64) { self.handle = handle }
     public init() { self.handle = ferroCreateObject(ItemsPresenter.typeId) }
@@ -8286,7 +8373,7 @@ public struct ItemsPresenter: ItemsPresenterProtocol, Hashable {
 public protocol VirtualizingPanelProtocol: PanelProtocol {}
 
 public struct VirtualizingPanel: VirtualizingPanelProtocol, Hashable {
-    public static let typeId: Int64 = 508
+    public static let typeId: Int64 = 512
     public let handle: UInt64
     public init(handle: UInt64) { self.handle = handle }
 }
@@ -8296,7 +8383,7 @@ public struct VirtualizingPanel: VirtualizingPanelProtocol, Hashable {
 public protocol VirtualizingStackPanelProtocol: VirtualizingPanelProtocol {}
 
 public struct VirtualizingStackPanel: VirtualizingStackPanelProtocol, Hashable {
-    public static let typeId: Int64 = 509
+    public static let typeId: Int64 = 513
     public let handle: UInt64
     public init(handle: UInt64) { self.handle = handle }
     public init() { self.handle = ferroCreateObject(VirtualizingStackPanel.typeId) }
@@ -8346,7 +8433,7 @@ extension VirtualizingStackPanelProtocol {
 public protocol ItemsStackPanelProtocol: VirtualizingStackPanelProtocol {}
 
 public struct ItemsStackPanel: ItemsStackPanelProtocol, Hashable {
-    public static let typeId: Int64 = 184
+    public static let typeId: Int64 = 188
     public let handle: UInt64
     public init(handle: UInt64) { self.handle = handle }
     public init() { self.handle = ferroCreateObject(ItemsStackPanel.typeId) }
@@ -8382,7 +8469,7 @@ extension ItemsStackPanelProtocol {
 public protocol WrapPanelProtocol: PanelProtocol {}
 
 public struct WrapPanel: WrapPanelProtocol, Hashable {
-    public static let typeId: Int64 = 525
+    public static let typeId: Int64 = 529
     public let handle: UInt64
     public init(handle: UInt64) { self.handle = handle }
     public init() { self.handle = ferroCreateObject(WrapPanel.typeId) }
@@ -8442,7 +8529,7 @@ extension WrapPanelProtocol {
 public protocol ItemsWrapGridProtocol: WrapPanelProtocol {}
 
 public struct ItemsWrapGrid: ItemsWrapGridProtocol, Hashable {
-    public static let typeId: Int64 = 185
+    public static let typeId: Int64 = 189
     public let handle: UInt64
     public init(handle: UInt64) { self.handle = handle }
     public init() { self.handle = ferroCreateObject(ItemsWrapGrid.typeId) }
@@ -8471,7 +8558,7 @@ extension ItemsWrapGridProtocol {
 public protocol KeyBindingProtocol: FerroObjectProtocol {}
 
 public struct KeyBinding: KeyBindingProtocol, Hashable {
-    public static let typeId: Int64 = 186
+    public static let typeId: Int64 = 190
     public let handle: UInt64
     public init(handle: UInt64) { self.handle = handle }
     public init() { self.handle = ferroCreateObject(KeyBinding.typeId) }
@@ -8498,7 +8585,7 @@ extension KeyBindingProtocol {
 public protocol KeyFrameProtocol: FerroObjectProtocol {}
 
 public struct KeyFrame: KeyFrameProtocol, Hashable {
-    public static let typeId: Int64 = 187
+    public static let typeId: Int64 = 191
     public let handle: UInt64
     public init(handle: UInt64) { self.handle = handle }
     public init() { self.handle = ferroCreateObject(KeyFrame.typeId) }
@@ -8509,7 +8596,7 @@ public struct KeyFrame: KeyFrameProtocol, Hashable {
 public protocol KeySplineProtocol: FerroObjectProtocol {}
 
 public struct KeySpline: KeySplineProtocol, Hashable {
-    public static let typeId: Int64 = 188
+    public static let typeId: Int64 = 192
     public let handle: UInt64
     public init(handle: UInt64) { self.handle = handle }
     public init() { self.handle = ferroCreateObject(KeySpline.typeId) }
@@ -8520,7 +8607,7 @@ public struct KeySpline: KeySplineProtocol, Hashable {
 public protocol LabelProtocol: ContentControlProtocol {}
 
 public struct Label: LabelProtocol, Hashable {
-    public static let typeId: Int64 = 189
+    public static let typeId: Int64 = 193
     public let handle: UInt64
     public init(handle: UInt64) { self.handle = handle }
     public init() { self.handle = ferroCreateObject(Label.typeId) }
@@ -8530,7 +8617,7 @@ public struct Label: LabelProtocol, Hashable {
 public protocol LabelAutomationPeerProtocol: ControlAutomationPeerProtocol {}
 
 public struct LabelAutomationPeer: LabelAutomationPeerProtocol, Hashable {
-    public static let typeId: Int64 = 190
+    public static let typeId: Int64 = 194
     public let handle: UInt64
     public init(handle: UInt64) { self.handle = handle }
 }
@@ -8538,7 +8625,7 @@ public struct LabelAutomationPeer: LabelAutomationPeerProtocol, Hashable {
 public protocol LayerWrapperProtocol: ControlProtocol {}
 
 public struct LayerWrapper: LayerWrapperProtocol, Hashable {
-    public static let typeId: Int64 = 191
+    public static let typeId: Int64 = 195
     public let handle: UInt64
     public init(handle: UInt64) { self.handle = handle }
 }
@@ -8548,7 +8635,7 @@ public struct LayerWrapper: LayerWrapperProtocol, Hashable {
 public protocol LayoutTestControlProtocol: DecoratorProtocol {}
 
 public struct LayoutTestControl: LayoutTestControlProtocol, Hashable {
-    public static let typeId: Int64 = 192
+    public static let typeId: Int64 = 196
     public let handle: UInt64
     public init(handle: UInt64) { self.handle = handle }
 }
@@ -8557,7 +8644,7 @@ public struct LayoutTestControl: LayoutTestControlProtocol, Hashable {
 public protocol TestRootProtocol: DecoratorProtocol {}
 
 public struct TestRoot: TestRootProtocol, Hashable {
-    public static let typeId: Int64 = 446
+    public static let typeId: Int64 = 450
     public let handle: UInt64
     public init(handle: UInt64) { self.handle = handle }
 }
@@ -8567,7 +8654,7 @@ public struct TestRoot: TestRootProtocol, Hashable {
 public protocol LayoutTestRootProtocol: TestRootProtocol {}
 
 public struct LayoutTestRoot: LayoutTestRootProtocol, Hashable {
-    public static let typeId: Int64 = 193
+    public static let typeId: Int64 = 197
     public let handle: UInt64
     public init(handle: UInt64) { self.handle = handle }
 }
@@ -8576,7 +8663,7 @@ public struct LayoutTestRoot: LayoutTestRootProtocol, Hashable {
 public protocol LayoutTransformControlProtocol: DecoratorProtocol {}
 
 public struct LayoutTransformControl: LayoutTransformControlProtocol, Hashable {
-    public static let typeId: Int64 = 194
+    public static let typeId: Int64 = 198
     public let handle: UInt64
     public init(handle: UInt64) { self.handle = handle }
     public init() { self.handle = ferroCreateObject(LayoutTransformControl.typeId) }
@@ -8599,7 +8686,7 @@ extension LayoutTransformControlProtocol {
 public protocol LightDismissOverlayLayerProtocol: BorderProtocol {}
 
 public struct LightDismissOverlayLayer: LightDismissOverlayLayerProtocol, Hashable {
-    public static let typeId: Int64 = 196
+    public static let typeId: Int64 = 200
     public let handle: UInt64
     public init(handle: UInt64) { self.handle = handle }
     public init() { self.handle = ferroCreateObject(LightDismissOverlayLayer.typeId) }
@@ -8609,7 +8696,7 @@ public struct LightDismissOverlayLayer: LightDismissOverlayLayerProtocol, Hashab
 public protocol LineProtocol: ShapeProtocol {}
 
 public struct Line: LineProtocol, Hashable {
-    public static let typeId: Int64 = 197
+    public static let typeId: Int64 = 201
     public let handle: UInt64
     public init(handle: UInt64) { self.handle = handle }
     public init() { self.handle = ferroCreateObject(Line.typeId) }
@@ -8632,7 +8719,7 @@ extension LineProtocol {
 public protocol LineBreakProtocol: InlineProtocol {}
 
 public struct LineBreak: LineBreakProtocol, Hashable {
-    public static let typeId: Int64 = 198
+    public static let typeId: Int64 = 202
     public let handle: UInt64
     public init(handle: UInt64) { self.handle = handle }
     public init() { self.handle = ferroCreateObject(LineBreak.typeId) }
@@ -8642,7 +8729,7 @@ public struct LineBreak: LineBreakProtocol, Hashable {
 public protocol LineGeometryProtocol: GeometryProtocol {}
 
 public struct LineGeometry: LineGeometryProtocol, Hashable {
-    public static let typeId: Int64 = 199
+    public static let typeId: Int64 = 203
     public let handle: UInt64
     public init(handle: UInt64) { self.handle = handle }
     public init() { self.handle = ferroCreateObject(LineGeometry.typeId) }
@@ -8665,7 +8752,7 @@ extension LineGeometryProtocol {
 public protocol LineSegmentProtocol: PathSegmentProtocol {}
 
 public struct LineSegment: LineSegmentProtocol, Hashable {
-    public static let typeId: Int64 = 200
+    public static let typeId: Int64 = 204
     public let handle: UInt64
     public init(handle: UInt64) { self.handle = handle }
     public init() { self.handle = ferroCreateObject(LineSegment.typeId) }
@@ -8683,7 +8770,7 @@ extension LineSegmentProtocol {
 public protocol LinearColorKeyFrameProtocol: ColorKeyFrameProtocol {}
 
 public struct LinearColorKeyFrame: LinearColorKeyFrameProtocol, Hashable {
-    public static let typeId: Int64 = 201
+    public static let typeId: Int64 = 205
     public let handle: UInt64
     public init(handle: UInt64) { self.handle = handle }
     public init() { self.handle = ferroCreateObject(LinearColorKeyFrame.typeId) }
@@ -8693,7 +8780,7 @@ public struct LinearColorKeyFrame: LinearColorKeyFrameProtocol, Hashable {
 public protocol LinearDoubleKeyFrameProtocol: DoubleKeyFrameProtocol {}
 
 public struct LinearDoubleKeyFrame: LinearDoubleKeyFrameProtocol, Hashable {
-    public static let typeId: Int64 = 202
+    public static let typeId: Int64 = 206
     public let handle: UInt64
     public init(handle: UInt64) { self.handle = handle }
     public init() { self.handle = ferroCreateObject(LinearDoubleKeyFrame.typeId) }
@@ -8703,7 +8790,7 @@ public struct LinearDoubleKeyFrame: LinearDoubleKeyFrameProtocol, Hashable {
 public protocol LinearGradientBrushProtocol: GradientBrushProtocol {}
 
 public struct LinearGradientBrush: LinearGradientBrushProtocol, Hashable {
-    public static let typeId: Int64 = 203
+    public static let typeId: Int64 = 207
     public let handle: UInt64
     public init(handle: UInt64) { self.handle = handle }
     public init() { self.handle = ferroCreateObject(LinearGradientBrush.typeId) }
@@ -8726,7 +8813,7 @@ extension LinearGradientBrushProtocol {
 public protocol LinearPointKeyFrameProtocol: PointKeyFrameProtocol {}
 
 public struct LinearPointKeyFrame: LinearPointKeyFrameProtocol, Hashable {
-    public static let typeId: Int64 = 204
+    public static let typeId: Int64 = 208
     public let handle: UInt64
     public init(handle: UInt64) { self.handle = handle }
     public init() { self.handle = ferroCreateObject(LinearPointKeyFrame.typeId) }
@@ -8736,7 +8823,7 @@ public struct LinearPointKeyFrame: LinearPointKeyFrameProtocol, Hashable {
 public protocol ListBoxProtocol: SelectingItemsControlProtocol {}
 
 public struct ListBox: ListBoxProtocol, Hashable {
-    public static let typeId: Int64 = 205
+    public static let typeId: Int64 = 209
     public let handle: UInt64
     public init(handle: UInt64) { self.handle = handle }
     public init() { self.handle = ferroCreateObject(ListBox.typeId) }
@@ -8751,7 +8838,7 @@ extension ListBoxProtocol {
 public protocol ListBoxAutomationPeerProtocol: SelectingItemsControlAutomationPeerProtocol {}
 
 public struct ListBoxAutomationPeer: ListBoxAutomationPeerProtocol, Hashable {
-    public static let typeId: Int64 = 206
+    public static let typeId: Int64 = 210
     public let handle: UInt64
     public init(handle: UInt64) { self.handle = handle }
 }
@@ -8761,7 +8848,7 @@ public struct ListBoxAutomationPeer: ListBoxAutomationPeerProtocol, Hashable {
 public protocol ListViewProtocol: ListViewBaseProtocol {}
 
 public struct ListView: ListViewProtocol, Hashable {
-    public static let typeId: Int64 = 209
+    public static let typeId: Int64 = 213
     public let handle: UInt64
     public init(handle: UInt64) { self.handle = handle }
     public init() { self.handle = ferroCreateObject(ListView.typeId) }
@@ -8771,7 +8858,7 @@ public struct ListView: ListViewProtocol, Hashable {
 public protocol ListViewAutomationPeerProtocol: ListViewBaseAutomationPeerProtocol {}
 
 public struct ListViewAutomationPeer: ListViewAutomationPeerProtocol, Hashable {
-    public static let typeId: Int64 = 210
+    public static let typeId: Int64 = 214
     public let handle: UInt64
     public init(handle: UInt64) { self.handle = handle }
 }
@@ -8781,7 +8868,7 @@ public struct ListViewAutomationPeer: ListViewAutomationPeerProtocol, Hashable {
 public protocol ListViewHeaderItemProtocol: ListViewBaseHeaderItemProtocol {}
 
 public struct ListViewHeaderItem: ListViewHeaderItemProtocol, Hashable {
-    public static let typeId: Int64 = 216
+    public static let typeId: Int64 = 220
     public let handle: UInt64
     public init(handle: UInt64) { self.handle = handle }
     public init() { self.handle = ferroCreateObject(ListViewHeaderItem.typeId) }
@@ -8791,7 +8878,7 @@ public struct ListViewHeaderItem: ListViewHeaderItemProtocol, Hashable {
 public protocol ListViewItemProtocol: ListViewBaseItemProtocol {}
 
 public struct ListViewItem: ListViewItemProtocol, Hashable {
-    public static let typeId: Int64 = 217
+    public static let typeId: Int64 = 221
     public let handle: UInt64
     public init(handle: UInt64) { self.handle = handle }
     public init() { self.handle = ferroCreateObject(ListViewItem.typeId) }
@@ -8801,7 +8888,7 @@ public struct ListViewItem: ListViewItemProtocol, Hashable {
 public protocol ListViewItemAutomationPeerProtocol: ListViewBaseItemAutomationPeerProtocol {}
 
 public struct ListViewItemAutomationPeer: ListViewItemAutomationPeerProtocol, Hashable {
-    public static let typeId: Int64 = 218
+    public static let typeId: Int64 = 222
     public let handle: UInt64
     public init(handle: UInt64) { self.handle = handle }
 }
@@ -8813,7 +8900,7 @@ public struct ListViewItemAutomationPeer: ListViewItemAutomationPeerProtocol, Ha
 public protocol TextBoxProtocol: TemplatedControlProtocol {}
 
 public struct TextBox: TextBoxProtocol, Hashable {
-    public static let typeId: Int64 = 452
+    public static let typeId: Int64 = 456
     public let handle: UInt64
     public init(handle: UInt64) { self.handle = handle }
     public init() { self.handle = ferroCreateObject(TextBox.typeId) }
@@ -9029,7 +9116,7 @@ extension TextBoxProtocol {
 public protocol MaskedTextBoxProtocol: TextBoxProtocol {}
 
 public struct MaskedTextBox: MaskedTextBoxProtocol, Hashable {
-    public static let typeId: Int64 = 219
+    public static let typeId: Int64 = 223
     public let handle: UInt64
     public init(handle: UInt64) { self.handle = handle }
     public init() { self.handle = ferroCreateObject(MaskedTextBox.typeId) }
@@ -9076,7 +9163,7 @@ extension MaskedTextBoxProtocol {
 public protocol TransformProtocol: AnimatableProtocol {}
 
 public struct Transform: TransformProtocol, Hashable {
-    public static let typeId: Int64 = 488
+    public static let typeId: Int64 = 492
     public let handle: UInt64
     public init(handle: UInt64) { self.handle = handle }
 }
@@ -9085,7 +9172,7 @@ public struct Transform: TransformProtocol, Hashable {
 public protocol MatrixTransformProtocol: TransformProtocol {}
 
 public struct MatrixTransform: MatrixTransformProtocol, Hashable {
-    public static let typeId: Int64 = 220
+    public static let typeId: Int64 = 224
     public let handle: UInt64
     public init(handle: UInt64) { self.handle = handle }
     public init() { self.handle = ferroCreateObject(MatrixTransform.typeId) }
@@ -9103,7 +9190,7 @@ extension MatrixTransformProtocol {
 public protocol MenuProtocol: MenuBaseProtocol {}
 
 public struct Menu: MenuProtocol, Hashable {
-    public static let typeId: Int64 = 221
+    public static let typeId: Int64 = 225
     public let handle: UInt64
     public init(handle: UInt64) { self.handle = handle }
     public init() { self.handle = ferroCreateObject(Menu.typeId) }
@@ -9113,7 +9200,7 @@ public struct Menu: MenuProtocol, Hashable {
 public protocol MenuFlyoutProtocol: PopupFlyoutBaseProtocol {}
 
 public struct MenuFlyout: MenuFlyoutProtocol, Hashable {
-    public static let typeId: Int64 = 223
+    public static let typeId: Int64 = 227
     public let handle: UInt64
     public init(handle: UInt64) { self.handle = handle }
     public init() { self.handle = ferroCreateObject(MenuFlyout.typeId) }
@@ -9141,7 +9228,7 @@ extension MenuFlyoutProtocol {
 public protocol MenuFlyoutPresenterProtocol: MenuBaseProtocol {}
 
 public struct MenuFlyoutPresenter: MenuFlyoutPresenterProtocol, Hashable {
-    public static let typeId: Int64 = 224
+    public static let typeId: Int64 = 228
     public let handle: UInt64
     public init(handle: UInt64) { self.handle = handle }
     public init() { self.handle = ferroCreateObject(MenuFlyoutPresenter.typeId) }
@@ -9151,7 +9238,7 @@ public struct MenuFlyoutPresenter: MenuFlyoutPresenterProtocol, Hashable {
 public protocol MenuItemProtocol: HeaderedSelectingItemsControlProtocol {}
 
 public struct MenuItem: MenuItemProtocol, Hashable {
-    public static let typeId: Int64 = 225
+    public static let typeId: Int64 = 229
     public let handle: UInt64
     public init(handle: UInt64) { self.handle = handle }
     public init() { self.handle = ferroCreateObject(MenuItem.typeId) }
@@ -9238,7 +9325,7 @@ extension MenuItemProtocol {
 public protocol MenuItemAutomationPeerProtocol: ControlAutomationPeerProtocol {}
 
 public struct MenuItemAutomationPeer: MenuItemAutomationPeerProtocol, Hashable {
-    public static let typeId: Int64 = 226
+    public static let typeId: Int64 = 230
     public let handle: UInt64
     public init(handle: UInt64) { self.handle = handle }
 }
@@ -9248,7 +9335,7 @@ public struct MenuItemAutomationPeer: MenuItemAutomationPeerProtocol, Hashable {
 public protocol MicaBackdropProtocol: SystemBackdropProtocol {}
 
 public struct MicaBackdrop: MicaBackdropProtocol, Hashable {
-    public static let typeId: Int64 = 227
+    public static let typeId: Int64 = 231
     public let handle: UInt64
     public init(handle: UInt64) { self.handle = handle }
     public init() { self.handle = ferroCreateObject(MicaBackdrop.typeId) }
@@ -9265,7 +9352,7 @@ extension MicaBackdropProtocol {
 public protocol MockHostParentProtocol: ControlProtocol {}
 
 public struct MockHostParent: MockHostParentProtocol, Hashable {
-    public static let typeId: Int64 = 228
+    public static let typeId: Int64 = 232
     public let handle: UInt64
     public init(handle: UInt64) { self.handle = handle }
 }
@@ -9273,7 +9360,7 @@ public struct MockHostParent: MockHostParentProtocol, Hashable {
 public protocol MockParentProtocol: ControlProtocol {}
 
 public struct MockParent: MockParentProtocol, Hashable {
-    public static let typeId: Int64 = 229
+    public static let typeId: Int64 = 233
     public let handle: UInt64
     public init(handle: UInt64) { self.handle = handle }
 }
@@ -9283,7 +9370,7 @@ public struct MockParent: MockParentProtocol, Hashable {
 public protocol NativeControlHostProtocol: ControlProtocol {}
 
 public struct NativeControlHost: NativeControlHostProtocol, Hashable {
-    public static let typeId: Int64 = 231
+    public static let typeId: Int64 = 235
     public let handle: UInt64
     public init(handle: UInt64) { self.handle = handle }
     public init() { self.handle = ferroCreateObject(NativeControlHost.typeId) }
@@ -9293,7 +9380,7 @@ public struct NativeControlHost: NativeControlHostProtocol, Hashable {
 public protocol NativeControlHostPeerProtocol: ControlAutomationPeerProtocol {}
 
 public struct NativeControlHostPeer: NativeControlHostPeerProtocol, Hashable {
-    public static let typeId: Int64 = 232
+    public static let typeId: Int64 = 236
     public let handle: UInt64
     public init(handle: UInt64) { self.handle = handle }
 }
@@ -9303,7 +9390,7 @@ public struct NativeControlHostPeer: NativeControlHostPeerProtocol, Hashable {
 public protocol NativeMenuProtocol: FerroObjectProtocol {}
 
 public struct NativeMenu: NativeMenuProtocol, Hashable {
-    public static let typeId: Int64 = 233
+    public static let typeId: Int64 = 237
     public let handle: UInt64
     public init(handle: UInt64) { self.handle = handle }
     public init() { self.handle = ferroCreateObject(NativeMenu.typeId) }
@@ -9318,7 +9405,7 @@ extension NativeMenuProtocol {
 public protocol NativeMenuBarProtocol: TemplatedControlProtocol {}
 
 public struct NativeMenuBar: NativeMenuBarProtocol, Hashable {
-    public static let typeId: Int64 = 234
+    public static let typeId: Int64 = 238
     public let handle: UInt64
     public init(handle: UInt64) { self.handle = handle }
     public init() { self.handle = ferroCreateObject(NativeMenuBar.typeId) }
@@ -9328,7 +9415,7 @@ public struct NativeMenuBar: NativeMenuBarProtocol, Hashable {
 public protocol NativeMenuBarAutomationPeerProtocol: ControlAutomationPeerProtocol {}
 
 public struct NativeMenuBarAutomationPeer: NativeMenuBarAutomationPeerProtocol, Hashable {
-    public static let typeId: Int64 = 235
+    public static let typeId: Int64 = 239
     public let handle: UInt64
     public init(handle: UInt64) { self.handle = handle }
 }
@@ -9336,7 +9423,7 @@ public struct NativeMenuBarAutomationPeer: NativeMenuBarAutomationPeerProtocol, 
 public protocol NativeMenuBarPresenterProtocol: MenuProtocol {}
 
 public struct NativeMenuBarPresenter: NativeMenuBarPresenterProtocol, Hashable {
-    public static let typeId: Int64 = 236
+    public static let typeId: Int64 = 240
     public let handle: UInt64
     public init(handle: UInt64) { self.handle = handle }
     public init() { self.handle = ferroCreateObject(NativeMenuBarPresenter.typeId) }
@@ -9346,7 +9433,7 @@ public struct NativeMenuBarPresenter: NativeMenuBarPresenterProtocol, Hashable {
 public protocol NativeMenuItemBaseProtocol: FerroObjectProtocol {}
 
 public struct NativeMenuItemBase: NativeMenuItemBaseProtocol, Hashable {
-    public static let typeId: Int64 = 238
+    public static let typeId: Int64 = 242
     public let handle: UInt64
     public init(handle: UInt64) { self.handle = handle }
 }
@@ -9360,7 +9447,7 @@ extension NativeMenuItemBaseProtocol {
 public protocol NativeMenuItemProtocol: NativeMenuItemBaseProtocol {}
 
 public struct NativeMenuItem: NativeMenuItemProtocol, Hashable {
-    public static let typeId: Int64 = 237
+    public static let typeId: Int64 = 241
     public let handle: UInt64
     public init(handle: UInt64) { self.handle = handle }
     public init() { self.handle = ferroCreateObject(NativeMenuItem.typeId) }
@@ -9425,7 +9512,7 @@ extension NativeMenuItemProtocol {
 public protocol NativeMenuItemPresenterProtocol: MenuItemProtocol {}
 
 public struct NativeMenuItemPresenter: NativeMenuItemPresenterProtocol, Hashable {
-    public static let typeId: Int64 = 239
+    public static let typeId: Int64 = 243
     public let handle: UInt64
     public init(handle: UInt64) { self.handle = handle }
     public init() { self.handle = ferroCreateObject(NativeMenuItemPresenter.typeId) }
@@ -9435,7 +9522,7 @@ public struct NativeMenuItemPresenter: NativeMenuItemPresenterProtocol, Hashable
 public protocol NativeMenuItemSeparatorProtocol: NativeMenuItemProtocol {}
 
 public struct NativeMenuItemSeparator: NativeMenuItemSeparatorProtocol, Hashable {
-    public static let typeId: Int64 = 240
+    public static let typeId: Int64 = 244
     public let handle: UInt64
     public init(handle: UInt64) { self.handle = handle }
     public init() { self.handle = ferroCreateObject(NativeMenuItemSeparator.typeId) }
@@ -9445,7 +9532,7 @@ public struct NativeMenuItemSeparator: NativeMenuItemSeparatorProtocol, Hashable
 public protocol NavigationPageProtocol: MultiPageProtocol {}
 
 public struct NavigationPage: NavigationPageProtocol, Hashable {
-    public static let typeId: Int64 = 241
+    public static let typeId: Int64 = 245
     public let handle: UInt64
     public init(handle: UInt64) { self.handle = handle }
     public init() { self.handle = ferroCreateObject(NavigationPage.typeId) }
@@ -9525,7 +9612,7 @@ extension NavigationPageProtocol {
 public protocol NavigationPageAutomationPeerProtocol: ControlAutomationPeerProtocol {}
 
 public struct NavigationPageAutomationPeer: NavigationPageAutomationPeerProtocol, Hashable {
-    public static let typeId: Int64 = 242
+    public static let typeId: Int64 = 246
     public let handle: UInt64
     public init(handle: UInt64) { self.handle = handle }
 }
@@ -9556,7 +9643,7 @@ public struct NavigationPageAutomationPeer: NavigationPageAutomationPeerProtocol
 public protocol NavigationViewProtocol: ContentControlProtocol {}
 
 public struct NavigationView: NavigationViewProtocol, Hashable {
-    public static let typeId: Int64 = 243
+    public static let typeId: Int64 = 247
     public let handle: UInt64
     public init(handle: UInt64) { self.handle = handle }
     public init() { self.handle = ferroCreateObject(NavigationView.typeId) }
@@ -9726,7 +9813,7 @@ extension NavigationViewProtocol {
 public protocol NavigationViewAutomationPeerProtocol: ControlAutomationPeerProtocol {}
 
 public struct NavigationViewAutomationPeer: NavigationViewAutomationPeerProtocol, Hashable {
-    public static let typeId: Int64 = 244
+    public static let typeId: Int64 = 248
     public let handle: UInt64
     public init(handle: UInt64) { self.handle = handle }
 }
@@ -9736,7 +9823,7 @@ public struct NavigationViewAutomationPeer: NavigationViewAutomationPeerProtocol
 public protocol NavigationViewItemBaseProtocol: ContentControlProtocol {}
 
 public struct NavigationViewItemBase: NavigationViewItemBaseProtocol, Hashable {
-    public static let typeId: Int64 = 247
+    public static let typeId: Int64 = 251
     public let handle: UInt64
     public init(handle: UInt64) { self.handle = handle }
 }
@@ -9765,7 +9852,7 @@ extension NavigationViewItemBaseProtocol {
 public protocol NavigationViewItemProtocol: NavigationViewItemBaseProtocol {}
 
 public struct NavigationViewItem: NavigationViewItemProtocol, Hashable {
-    public static let typeId: Int64 = 245
+    public static let typeId: Int64 = 249
     public let handle: UInt64
     public init(handle: UInt64) { self.handle = handle }
     public init() { self.handle = ferroCreateObject(NavigationViewItem.typeId) }
@@ -9825,7 +9912,7 @@ extension NavigationViewItemProtocol {
 public protocol NavigationViewItemAutomationPeerProtocol: ControlAutomationPeerProtocol {}
 
 public struct NavigationViewItemAutomationPeer: NavigationViewItemAutomationPeerProtocol, Hashable {
-    public static let typeId: Int64 = 246
+    public static let typeId: Int64 = 250
     public let handle: UInt64
     public init(handle: UInt64) { self.handle = handle }
 }
@@ -9839,7 +9926,7 @@ public struct NavigationViewItemAutomationPeer: NavigationViewItemAutomationPeer
 public protocol NavigationViewItemHeaderProtocol: NavigationViewItemBaseProtocol {}
 
 public struct NavigationViewItemHeader: NavigationViewItemHeaderProtocol, Hashable {
-    public static let typeId: Int64 = 248
+    public static let typeId: Int64 = 252
     public let handle: UInt64
     public init(handle: UInt64) { self.handle = handle }
     public init() { self.handle = ferroCreateObject(NavigationViewItemHeader.typeId) }
@@ -9853,7 +9940,7 @@ public struct NavigationViewItemHeader: NavigationViewItemHeaderProtocol, Hashab
 public protocol NavigationViewItemSeparatorProtocol: NavigationViewItemBaseProtocol {}
 
 public struct NavigationViewItemSeparator: NavigationViewItemSeparatorProtocol, Hashable {
-    public static let typeId: Int64 = 249
+    public static let typeId: Int64 = 253
     public let handle: UInt64
     public init(handle: UInt64) { self.handle = handle }
     public init() { self.handle = ferroCreateObject(NavigationViewItemSeparator.typeId) }
@@ -9866,7 +9953,7 @@ public struct NavigationViewItemSeparator: NavigationViewItemSeparatorProtocol, 
 public protocol NavigationViewTemplateSettingsProtocol: FerroObjectProtocol {}
 
 public struct NavigationViewTemplateSettings: NavigationViewTemplateSettingsProtocol, Hashable {
-    public static let typeId: Int64 = 250
+    public static let typeId: Int64 = 254
     public let handle: UInt64
     public init(handle: UInt64) { self.handle = handle }
     public init() { self.handle = ferroCreateObject(NavigationViewTemplateSettings.typeId) }
@@ -9941,7 +10028,7 @@ extension NavigationViewTemplateSettingsProtocol {
 public protocol NoneAutomationPeerProtocol: ControlAutomationPeerProtocol {}
 
 public struct NoneAutomationPeer: NoneAutomationPeerProtocol, Hashable {
-    public static let typeId: Int64 = 251
+    public static let typeId: Int64 = 255
     public let handle: UInt64
     public init(handle: UInt64) { self.handle = handle }
 }
@@ -9950,7 +10037,7 @@ public struct NoneAutomationPeer: NoneAutomationPeerProtocol, Hashable {
 public protocol NotificationCardProtocol: ContentControlProtocol {}
 
 public struct NotificationCard: NotificationCardProtocol, Hashable {
-    public static let typeId: Int64 = 252
+    public static let typeId: Int64 = 256
     public let handle: UInt64
     public init(handle: UInt64) { self.handle = handle }
     public init() { self.handle = ferroCreateObject(NotificationCard.typeId) }
@@ -9999,7 +10086,7 @@ extension NotificationCardProtocol {
 public protocol NumberBoxProtocol: TemplatedControlProtocol {}
 
 public struct NumberBox: NumberBoxProtocol, Hashable {
-    public static let typeId: Int64 = 253
+    public static let typeId: Int64 = 257
     public let handle: UInt64
     public init(handle: UInt64) { self.handle = handle }
     public init() { self.handle = ferroCreateObject(NumberBox.typeId) }
@@ -10102,7 +10189,7 @@ extension NumberBoxProtocol {
 public protocol NumberBoxAutomationPeerProtocol: ControlAutomationPeerProtocol {}
 
 public struct NumberBoxAutomationPeer: NumberBoxAutomationPeerProtocol, Hashable {
-    public static let typeId: Int64 = 254
+    public static let typeId: Int64 = 258
     public let handle: UInt64
     public init(handle: UInt64) { self.handle = handle }
 }
@@ -10112,7 +10199,7 @@ public struct NumberBoxAutomationPeer: NumberBoxAutomationPeerProtocol, Hashable
 public protocol NumericUpDownProtocol: TemplatedControlProtocol {}
 
 public struct NumericUpDown: NumericUpDownProtocol, Hashable {
-    public static let typeId: Int64 = 255
+    public static let typeId: Int64 = 259
     public let handle: UInt64
     public init(handle: UInt64) { self.handle = handle }
     public init() { self.handle = ferroCreateObject(NumericUpDown.typeId) }
@@ -10253,7 +10340,7 @@ extension NumericUpDownProtocol {
 public protocol NumericUpDownAutomationPeerProtocol: ControlAutomationPeerProtocol {}
 
 public struct NumericUpDownAutomationPeer: NumericUpDownAutomationPeerProtocol, Hashable {
-    public static let typeId: Int64 = 256
+    public static let typeId: Int64 = 260
     public let handle: UInt64
     public init(handle: UInt64) { self.handle = handle }
 }
@@ -10263,7 +10350,7 @@ public struct NumericUpDownAutomationPeer: NumericUpDownAutomationPeerProtocol, 
 public protocol ObjectAnimationUsingKeyFramesProtocol: TimelineProtocol {}
 
 public struct ObjectAnimationUsingKeyFrames: ObjectAnimationUsingKeyFramesProtocol, Hashable {
-    public static let typeId: Int64 = 257
+    public static let typeId: Int64 = 261
     public let handle: UInt64
     public init(handle: UInt64) { self.handle = handle }
     public init() { self.handle = ferroCreateObject(ObjectAnimationUsingKeyFrames.typeId) }
@@ -10274,7 +10361,7 @@ public struct ObjectAnimationUsingKeyFrames: ObjectAnimationUsingKeyFramesProtoc
 public protocol OffscreenTopLevelProtocol: TopLevelProtocol {}
 
 public struct OffscreenTopLevel: OffscreenTopLevelProtocol, Hashable {
-    public static let typeId: Int64 = 259
+    public static let typeId: Int64 = 263
     public let handle: UInt64
     public init(handle: UInt64) { self.handle = handle }
 }
@@ -10284,7 +10371,7 @@ public struct OffscreenTopLevel: OffscreenTopLevelProtocol, Hashable {
 public protocol OverlayLayerProtocol: CanvasProtocol {}
 
 public struct OverlayLayer: OverlayLayerProtocol, Hashable {
-    public static let typeId: Int64 = 260
+    public static let typeId: Int64 = 264
     public let handle: UInt64
     public init(handle: UInt64) { self.handle = handle }
 }
@@ -10293,7 +10380,7 @@ public struct OverlayLayer: OverlayLayerProtocol, Hashable {
 public protocol OverlayPopupHostProtocol: ContentControlProtocol {}
 
 public struct OverlayPopupHost: OverlayPopupHostProtocol, Hashable {
-    public static let typeId: Int64 = 261
+    public static let typeId: Int64 = 265
     public let handle: UInt64
     public init(handle: UInt64) { self.handle = handle }
 }
@@ -10311,7 +10398,7 @@ extension OverlayPopupHostProtocol {
 public protocol PageNavigationHostProtocol: ContentControlProtocol {}
 
 public struct PageNavigationHost: PageNavigationHostProtocol, Hashable {
-    public static let typeId: Int64 = 263
+    public static let typeId: Int64 = 267
     public let handle: UInt64
     public init(handle: UInt64) { self.handle = handle }
     public init() { self.handle = ferroCreateObject(PageNavigationHost.typeId) }
@@ -10330,7 +10417,7 @@ extension PageNavigationHostProtocol {
 public protocol PageStackEntryProtocol: FerroObjectProtocol {}
 
 public struct PageStackEntry: PageStackEntryProtocol, Hashable {
-    public static let typeId: Int64 = 264
+    public static let typeId: Int64 = 268
     public let handle: UInt64
     public init(handle: UInt64) { self.handle = handle }
 }
@@ -10354,7 +10441,7 @@ public struct PageStackEntry: PageStackEntryProtocol, Hashable {
 public protocol PagerControlProtocol: TemplatedControlProtocol {}
 
 public struct PagerControl: PagerControlProtocol, Hashable {
-    public static let typeId: Int64 = 265
+    public static let typeId: Int64 = 269
     public let handle: UInt64
     public init(handle: UInt64) { self.handle = handle }
     public init() { self.handle = ferroCreateObject(PagerControl.typeId) }
@@ -10461,7 +10548,7 @@ extension PagerControlProtocol {
 public protocol PagerControlAutomationPeerProtocol: ControlAutomationPeerProtocol {}
 
 public struct PagerControlAutomationPeer: PagerControlAutomationPeerProtocol, Hashable {
-    public static let typeId: Int64 = 266
+    public static let typeId: Int64 = 270
     public let handle: UInt64
     public init(handle: UInt64) { self.handle = handle }
 }
@@ -10472,7 +10559,7 @@ public struct PagerControlAutomationPeer: PagerControlAutomationPeerProtocol, Ha
 public protocol PagerControlTemplateSettingsProtocol: FerroObjectProtocol {}
 
 public struct PagerControlTemplateSettings: PagerControlTemplateSettingsProtocol, Hashable {
-    public static let typeId: Int64 = 267
+    public static let typeId: Int64 = 271
     public let handle: UInt64
     public init(handle: UInt64) { self.handle = handle }
     public init() { self.handle = ferroCreateObject(PagerControlTemplateSettings.typeId) }
@@ -10481,7 +10568,7 @@ public struct PagerControlTemplateSettings: PagerControlTemplateSettingsProtocol
 public protocol PaintedProtocol: VisualProtocol {}
 
 public struct Painted: PaintedProtocol, Hashable {
-    public static let typeId: Int64 = 268
+    public static let typeId: Int64 = 272
     public let handle: UInt64
     public init(handle: UInt64) { self.handle = handle }
 }
@@ -10490,7 +10577,7 @@ public struct Painted: PaintedProtocol, Hashable {
 public protocol ParagraphProtocol: BlockProtocol {}
 
 public struct Paragraph: ParagraphProtocol, Hashable {
-    public static let typeId: Int64 = 270
+    public static let typeId: Int64 = 274
     public let handle: UInt64
     public init(handle: UInt64) { self.handle = handle }
     public init() { self.handle = ferroCreateObject(Paragraph.typeId) }
@@ -10568,7 +10655,7 @@ extension ParagraphProtocol {
 public protocol PathProtocol: ShapeProtocol {}
 
 public struct Path: PathProtocol, Hashable {
-    public static let typeId: Int64 = 271
+    public static let typeId: Int64 = 275
     public let handle: UInt64
     public init(handle: UInt64) { self.handle = handle }
     public init() { self.handle = ferroCreateObject(Path.typeId) }
@@ -10586,7 +10673,7 @@ extension PathProtocol {
 public protocol PathFigureProtocol: FerroObjectProtocol {}
 
 public struct PathFigure: PathFigureProtocol, Hashable {
-    public static let typeId: Int64 = 272
+    public static let typeId: Int64 = 276
     public let handle: UInt64
     public init(handle: UInt64) { self.handle = handle }
     public init() { self.handle = ferroCreateObject(PathFigure.typeId) }
@@ -10619,7 +10706,7 @@ extension PathFigureProtocol {
 public protocol StreamGeometryProtocol: GeometryProtocol {}
 
 public struct StreamGeometry: StreamGeometryProtocol, Hashable {
-    public static let typeId: Int64 = 405
+    public static let typeId: Int64 = 409
     public let handle: UInt64
     public init(handle: UInt64) { self.handle = handle }
     public init() { self.handle = ferroCreateObject(StreamGeometry.typeId) }
@@ -10630,7 +10717,7 @@ public struct StreamGeometry: StreamGeometryProtocol, Hashable {
 public protocol PathGeometryProtocol: StreamGeometryProtocol {}
 
 public struct PathGeometry: PathGeometryProtocol, Hashable {
-    public static let typeId: Int64 = 273
+    public static let typeId: Int64 = 277
     public let handle: UInt64
     public init(handle: UInt64) { self.handle = handle }
     public init() { self.handle = ferroCreateObject(PathGeometry.typeId) }
@@ -10653,7 +10740,7 @@ extension PathGeometryProtocol {
 public protocol PathIconProtocol: IconElementProtocol {}
 
 public struct PathIcon: PathIconProtocol, Hashable {
-    public static let typeId: Int64 = 274
+    public static let typeId: Int64 = 278
     public let handle: UInt64
     public init(handle: UInt64) { self.handle = handle }
     public init() { self.handle = ferroCreateObject(PathIcon.typeId) }
@@ -10672,7 +10759,7 @@ extension PathIconProtocol {
 public protocol PathIconSourceProtocol: IconSourceProtocol {}
 
 public struct PathIconSource: PathIconSourceProtocol, Hashable {
-    public static let typeId: Int64 = 275
+    public static let typeId: Int64 = 279
     public let handle: UInt64
     public init(handle: UInt64) { self.handle = handle }
     public init() { self.handle = ferroCreateObject(PathIconSource.typeId) }
@@ -10690,7 +10777,7 @@ extension PathIconSourceProtocol {
 public protocol PenProtocol: FerroObjectProtocol {}
 
 public struct Pen: PenProtocol, Hashable {
-    public static let typeId: Int64 = 277
+    public static let typeId: Int64 = 281
     public let handle: UInt64
     public init(handle: UInt64) { self.handle = handle }
     public init() { self.handle = ferroCreateObject(Pen.typeId) }
@@ -10741,7 +10828,7 @@ extension PenProtocol {
 public protocol PersonPictureProtocol: TemplatedControlProtocol {}
 
 public struct PersonPicture: PersonPictureProtocol, Hashable {
-    public static let typeId: Int64 = 278
+    public static let typeId: Int64 = 282
     public let handle: UInt64
     public init(handle: UInt64) { self.handle = handle }
     public init() { self.handle = ferroCreateObject(PersonPicture.typeId) }
@@ -10804,7 +10891,7 @@ extension PersonPictureProtocol {
 public protocol PersonPictureAutomationPeerProtocol: ControlAutomationPeerProtocol {}
 
 public struct PersonPictureAutomationPeer: PersonPictureAutomationPeerProtocol, Hashable {
-    public static let typeId: Int64 = 279
+    public static let typeId: Int64 = 283
     public let handle: UInt64
     public init(handle: UInt64) { self.handle = handle }
 }
@@ -10814,7 +10901,7 @@ public struct PersonPictureAutomationPeer: PersonPictureAutomationPeerProtocol, 
 public protocol PersonPictureTemplateSettingsProtocol: FerroObjectProtocol {}
 
 public struct PersonPictureTemplateSettings: PersonPictureTemplateSettingsProtocol, Hashable {
-    public static let typeId: Int64 = 280
+    public static let typeId: Int64 = 284
     public let handle: UInt64
     public init(handle: UInt64) { self.handle = handle }
     public init() { self.handle = ferroCreateObject(PersonPictureTemplateSettings.typeId) }
@@ -10839,7 +10926,7 @@ extension PersonPictureTemplateSettingsProtocol {
 public protocol PinchGestureRecognizerProtocol: GestureRecognizerProtocol {}
 
 public struct PinchGestureRecognizer: PinchGestureRecognizerProtocol, Hashable {
-    public static let typeId: Int64 = 282
+    public static let typeId: Int64 = 286
     public let handle: UInt64
     public init(handle: UInt64) { self.handle = handle }
     public init() { self.handle = ferroCreateObject(PinchGestureRecognizer.typeId) }
@@ -10850,7 +10937,7 @@ public struct PinchGestureRecognizer: PinchGestureRecognizerProtocol, Hashable {
 public protocol PipsPagerProtocol: TemplatedControlProtocol {}
 
 public struct PipsPager: PipsPagerProtocol, Hashable {
-    public static let typeId: Int64 = 283
+    public static let typeId: Int64 = 287
     public let handle: UInt64
     public init(handle: UInt64) { self.handle = handle }
     public init() { self.handle = ferroCreateObject(PipsPager.typeId) }
@@ -10926,7 +11013,7 @@ extension PipsPagerProtocol {
 public protocol PipsPagerAutomationPeerProtocol: ControlAutomationPeerProtocol {}
 
 public struct PipsPagerAutomationPeer: PipsPagerAutomationPeerProtocol, Hashable {
-    public static let typeId: Int64 = 284
+    public static let typeId: Int64 = 288
     public let handle: UInt64
     public init(handle: UInt64) { self.handle = handle }
 }
@@ -10936,7 +11023,7 @@ public struct PipsPagerAutomationPeer: PipsPagerAutomationPeerProtocol, Hashable
 public protocol PipsPagerTemplateSettingsProtocol: FerroObjectProtocol {}
 
 public struct PipsPagerTemplateSettings: PipsPagerTemplateSettingsProtocol, Hashable {
-    public static let typeId: Int64 = 285
+    public static let typeId: Int64 = 289
     public let handle: UInt64
     public init(handle: UInt64) { self.handle = handle }
 }
@@ -10958,7 +11045,7 @@ public struct PipsPagerTemplateSettings: PipsPagerTemplateSettingsProtocol, Hash
 public protocol PivotProtocol: SelectingItemsControlProtocol {}
 
 public struct Pivot: PivotProtocol, Hashable {
-    public static let typeId: Int64 = 286
+    public static let typeId: Int64 = 290
     public let handle: UInt64
     public init(handle: UInt64) { self.handle = handle }
     public init() { self.handle = ferroCreateObject(Pivot.typeId) }
@@ -11019,7 +11106,7 @@ extension PivotProtocol {
 public protocol PivotAutomationPeerProtocol: SelectingItemsControlAutomationPeerProtocol {}
 
 public struct PivotAutomationPeer: PivotAutomationPeerProtocol, Hashable {
-    public static let typeId: Int64 = 287
+    public static let typeId: Int64 = 291
     public let handle: UInt64
     public init(handle: UInt64) { self.handle = handle }
 }
@@ -11034,7 +11121,7 @@ public struct PivotAutomationPeer: PivotAutomationPeerProtocol, Hashable {
 public protocol PivotHeaderItemProtocol: ContentControlProtocol {}
 
 public struct PivotHeaderItem: PivotHeaderItemProtocol, Hashable {
-    public static let typeId: Int64 = 288
+    public static let typeId: Int64 = 292
     public let handle: UInt64
     public init(handle: UInt64) { self.handle = handle }
     public init() { self.handle = ferroCreateObject(PivotHeaderItem.typeId) }
@@ -11047,7 +11134,7 @@ public struct PivotHeaderItem: PivotHeaderItemProtocol, Hashable {
 public protocol PivotHeaderPanelProtocol: CanvasProtocol {}
 
 public struct PivotHeaderPanel: PivotHeaderPanelProtocol, Hashable {
-    public static let typeId: Int64 = 289
+    public static let typeId: Int64 = 293
     public let handle: UInt64
     public init(handle: UInt64) { self.handle = handle }
     public init() { self.handle = ferroCreateObject(PivotHeaderPanel.typeId) }
@@ -11060,7 +11147,7 @@ public struct PivotHeaderPanel: PivotHeaderPanelProtocol, Hashable {
 public protocol PivotItemProtocol: ContentControlProtocol {}
 
 public struct PivotItem: PivotItemProtocol, Hashable {
-    public static let typeId: Int64 = 290
+    public static let typeId: Int64 = 294
     public let handle: UInt64
     public init(handle: UInt64) { self.handle = handle }
     public init() { self.handle = ferroCreateObject(PivotItem.typeId) }
@@ -11082,7 +11169,7 @@ extension PivotItemProtocol {
 public protocol PivotItemAutomationPeerProtocol: ContentControlAutomationPeerProtocol {}
 
 public struct PivotItemAutomationPeer: PivotItemAutomationPeerProtocol, Hashable {
-    public static let typeId: Int64 = 291
+    public static let typeId: Int64 = 295
     public let handle: UInt64
     public init(handle: UInt64) { self.handle = handle }
 }
@@ -11098,7 +11185,7 @@ public struct PivotItemAutomationPeer: PivotItemAutomationPeerProtocol, Hashable
 public protocol PivotPanelProtocol: PanelProtocol {}
 
 public struct PivotPanel: PivotPanelProtocol, Hashable {
-    public static let typeId: Int64 = 292
+    public static let typeId: Int64 = 296
     public let handle: UInt64
     public init(handle: UInt64) { self.handle = handle }
     public init() { self.handle = ferroCreateObject(PivotPanel.typeId) }
@@ -11123,7 +11210,7 @@ extension PivotPanelProtocol {
 public protocol PlatformGeometryProtocol: GeometryProtocol {}
 
 public struct PlatformGeometry: PlatformGeometryProtocol, Hashable {
-    public static let typeId: Int64 = 293
+    public static let typeId: Int64 = 297
     public let handle: UInt64
     public init(handle: UInt64) { self.handle = handle }
 }
@@ -11136,7 +11223,7 @@ public struct PlatformGeometry: PlatformGeometryProtocol, Hashable {
 public protocol PointAnimationProtocol: TimelineProtocol {}
 
 public struct PointAnimation: PointAnimationProtocol, Hashable {
-    public static let typeId: Int64 = 294
+    public static let typeId: Int64 = 298
     public let handle: UInt64
     public init(handle: UInt64) { self.handle = handle }
     public init() { self.handle = ferroCreateObject(PointAnimation.typeId) }
@@ -11179,7 +11266,7 @@ extension PointAnimationProtocol {
 public protocol PointAnimationUsingKeyFramesProtocol: TimelineProtocol {}
 
 public struct PointAnimationUsingKeyFrames: PointAnimationUsingKeyFramesProtocol, Hashable {
-    public static let typeId: Int64 = 295
+    public static let typeId: Int64 = 299
     public let handle: UInt64
     public init(handle: UInt64) { self.handle = handle }
     public init() { self.handle = ferroCreateObject(PointAnimationUsingKeyFrames.typeId) }
@@ -11199,7 +11286,7 @@ extension PointAnimationUsingKeyFramesProtocol {
 public protocol PolyBezierSegmentProtocol: PathSegmentProtocol {}
 
 public struct PolyBezierSegment: PolyBezierSegmentProtocol, Hashable {
-    public static let typeId: Int64 = 297
+    public static let typeId: Int64 = 301
     public let handle: UInt64
     public init(handle: UInt64) { self.handle = handle }
     public init() { self.handle = ferroCreateObject(PolyBezierSegment.typeId) }
@@ -11218,7 +11305,7 @@ extension PolyBezierSegmentProtocol {
 public protocol PolyLineSegmentProtocol: PathSegmentProtocol {}
 
 public struct PolyLineSegment: PolyLineSegmentProtocol, Hashable {
-    public static let typeId: Int64 = 298
+    public static let typeId: Int64 = 302
     public let handle: UInt64
     public init(handle: UInt64) { self.handle = handle }
     public init() { self.handle = ferroCreateObject(PolyLineSegment.typeId) }
@@ -11236,7 +11323,7 @@ extension PolyLineSegmentProtocol {
 public protocol PolygonProtocol: ShapeProtocol {}
 
 public struct Polygon: PolygonProtocol, Hashable {
-    public static let typeId: Int64 = 299
+    public static let typeId: Int64 = 303
     public let handle: UInt64
     public init(handle: UInt64) { self.handle = handle }
     public init() { self.handle = ferroCreateObject(Polygon.typeId) }
@@ -11259,7 +11346,7 @@ extension PolygonProtocol {
 public protocol PolylineProtocol: ShapeProtocol {}
 
 public struct Polyline: PolylineProtocol, Hashable {
-    public static let typeId: Int64 = 300
+    public static let typeId: Int64 = 304
     public let handle: UInt64
     public init(handle: UInt64) { self.handle = handle }
     public init() { self.handle = ferroCreateObject(Polyline.typeId) }
@@ -11282,7 +11369,7 @@ extension PolylineProtocol {
 public protocol PolylineGeometryProtocol: GeometryProtocol {}
 
 public struct PolylineGeometry: PolylineGeometryProtocol, Hashable {
-    public static let typeId: Int64 = 301
+    public static let typeId: Int64 = 305
     public let handle: UInt64
     public init(handle: UInt64) { self.handle = handle }
     public init() { self.handle = ferroCreateObject(PolylineGeometry.typeId) }
@@ -11305,7 +11392,7 @@ extension PolylineGeometryProtocol {
 public protocol PopupProtocol: ControlProtocol {}
 
 public struct Popup: PopupProtocol, Hashable {
-    public static let typeId: Int64 = 302
+    public static let typeId: Int64 = 306
     public let handle: UInt64
     public init(handle: UInt64) { self.handle = handle }
     public init() { self.handle = ferroCreateObject(Popup.typeId) }
@@ -11416,7 +11503,7 @@ extension PopupProtocol {
 public protocol PopupAutomationPeerProtocol: ControlAutomationPeerProtocol {}
 
 public struct PopupAutomationPeer: PopupAutomationPeerProtocol, Hashable {
-    public static let typeId: Int64 = 303
+    public static let typeId: Int64 = 307
     public let handle: UInt64
     public init(handle: UInt64) { self.handle = handle }
 }
@@ -11424,7 +11511,7 @@ public struct PopupAutomationPeer: PopupAutomationPeerProtocol, Hashable {
 public protocol PopupItemsControlProtocol: ItemsControlProtocol {}
 
 public struct PopupItemsControl: PopupItemsControlProtocol, Hashable {
-    public static let typeId: Int64 = 305
+    public static let typeId: Int64 = 309
     public let handle: UInt64
     public init(handle: UInt64) { self.handle = handle }
 }
@@ -11433,7 +11520,7 @@ public struct PopupItemsControl: PopupItemsControlProtocol, Hashable {
 public protocol PopupOverlayLayerProtocol: CanvasProtocol {}
 
 public struct PopupOverlayLayer: PopupOverlayLayerProtocol, Hashable {
-    public static let typeId: Int64 = 306
+    public static let typeId: Int64 = 310
     public let handle: UInt64
     public init(handle: UInt64) { self.handle = handle }
     public init() { self.handle = ferroCreateObject(PopupOverlayLayer.typeId) }
@@ -11445,7 +11532,7 @@ public struct PopupOverlayLayer: PopupOverlayLayerProtocol, Hashable {
 public protocol WindowBaseProtocol: TopLevelProtocol {}
 
 public struct WindowBase: WindowBaseProtocol, Hashable {
-    public static let typeId: Int64 = 520
+    public static let typeId: Int64 = 524
     public let handle: UInt64
     public init(handle: UInt64) { self.handle = handle }
 }
@@ -11466,7 +11553,7 @@ extension WindowBaseProtocol {
 public protocol PopupRootProtocol: WindowBaseProtocol {}
 
 public struct PopupRoot: PopupRootProtocol, Hashable {
-    public static let typeId: Int64 = 307
+    public static let typeId: Int64 = 311
     public let handle: UInt64
     public init(handle: UInt64) { self.handle = handle }
 }
@@ -11488,7 +11575,7 @@ extension PopupRootProtocol {
 public protocol WindowBaseAutomationPeerProtocol: ControlAutomationPeerProtocol {}
 
 public struct WindowBaseAutomationPeer: WindowBaseAutomationPeerProtocol, Hashable {
-    public static let typeId: Int64 = 521
+    public static let typeId: Int64 = 525
     public let handle: UInt64
     public init(handle: UInt64) { self.handle = handle }
 }
@@ -11497,7 +11584,7 @@ public struct WindowBaseAutomationPeer: WindowBaseAutomationPeerProtocol, Hashab
 public protocol PopupRootAutomationPeerProtocol: WindowBaseAutomationPeerProtocol {}
 
 public struct PopupRootAutomationPeer: PopupRootAutomationPeerProtocol, Hashable {
-    public static let typeId: Int64 = 308
+    public static let typeId: Int64 = 312
     public let handle: UInt64
     public init(handle: UInt64) { self.handle = handle }
 }
@@ -11506,7 +11593,7 @@ public struct PopupRootAutomationPeer: PopupRootAutomationPeerProtocol, Hashable
 public protocol PowerEaseProtocol: EasingFunctionBaseProtocol {}
 
 public struct PowerEase: PowerEaseProtocol, Hashable {
-    public static let typeId: Int64 = 309
+    public static let typeId: Int64 = 313
     public let handle: UInt64
     public init(handle: UInt64) { self.handle = handle }
     public init() { self.handle = ferroCreateObject(PowerEase.typeId) }
@@ -11523,7 +11610,7 @@ extension PowerEaseProtocol {
 public protocol PreviewAdornerProtocol: DecoratorProtocol {}
 
 public struct PreviewAdorner: PreviewAdornerProtocol, Hashable {
-    public static let typeId: Int64 = 310
+    public static let typeId: Int64 = 314
     public let handle: UInt64
     public init(handle: UInt64) { self.handle = handle }
 }
@@ -11533,7 +11620,7 @@ public struct PreviewAdorner: PreviewAdornerProtocol, Hashable {
 public protocol RangeBaseProtocol: TemplatedControlProtocol {}
 
 public struct RangeBase: RangeBaseProtocol, Hashable {
-    public static let typeId: Int64 = 328
+    public static let typeId: Int64 = 332
     public let handle: UInt64
     public init(handle: UInt64) { self.handle = handle }
 }
@@ -11575,7 +11662,7 @@ extension RangeBaseProtocol {
 public protocol ProgressBarProtocol: RangeBaseProtocol {}
 
 public struct ProgressBar: ProgressBarProtocol, Hashable {
-    public static let typeId: Int64 = 311
+    public static let typeId: Int64 = 315
     public let handle: UInt64
     public init(handle: UInt64) { self.handle = handle }
     public init() { self.handle = ferroCreateObject(ProgressBar.typeId) }
@@ -11620,7 +11707,7 @@ extension ProgressBarProtocol {
 public protocol RangeBaseAutomationPeerProtocol: ControlAutomationPeerProtocol {}
 
 public struct RangeBaseAutomationPeer: RangeBaseAutomationPeerProtocol, Hashable {
-    public static let typeId: Int64 = 329
+    public static let typeId: Int64 = 333
     public let handle: UInt64
     public init(handle: UInt64) { self.handle = handle }
 }
@@ -11629,7 +11716,7 @@ public struct RangeBaseAutomationPeer: RangeBaseAutomationPeerProtocol, Hashable
 public protocol ProgressBarAutomationPeerProtocol: RangeBaseAutomationPeerProtocol {}
 
 public struct ProgressBarAutomationPeer: ProgressBarAutomationPeerProtocol, Hashable {
-    public static let typeId: Int64 = 312
+    public static let typeId: Int64 = 316
     public let handle: UInt64
     public init(handle: UInt64) { self.handle = handle }
 }
@@ -11639,7 +11726,7 @@ public struct ProgressBarAutomationPeer: ProgressBarAutomationPeerProtocol, Hash
 public protocol ProgressBarTemplateSettingsProtocol: FerroObjectProtocol {}
 
 public struct ProgressBarTemplateSettings: ProgressBarTemplateSettingsProtocol, Hashable {
-    public static let typeId: Int64 = 313
+    public static let typeId: Int64 = 317
     public let handle: UInt64
     public init(handle: UInt64) { self.handle = handle }
     public init() { self.handle = ferroCreateObject(ProgressBarTemplateSettings.typeId) }
@@ -11710,7 +11797,7 @@ extension ProgressBarTemplateSettingsProtocol {
 public protocol ProgressRingProtocol: TemplatedControlProtocol {}
 
 public struct ProgressRing: ProgressRingProtocol, Hashable {
-    public static let typeId: Int64 = 314
+    public static let typeId: Int64 = 318
     public let handle: UInt64
     public init(handle: UInt64) { self.handle = handle }
     public init() { self.handle = ferroCreateObject(ProgressRing.typeId) }
@@ -11755,7 +11842,7 @@ extension ProgressRingProtocol {
 public protocol ProgressRingAutomationPeerProtocol: ControlAutomationPeerProtocol {}
 
 public struct ProgressRingAutomationPeer: ProgressRingAutomationPeerProtocol, Hashable {
-    public static let typeId: Int64 = 315
+    public static let typeId: Int64 = 319
     public let handle: UInt64
     public init(handle: UInt64) { self.handle = handle }
 }
@@ -11766,7 +11853,7 @@ public struct ProgressRingAutomationPeer: ProgressRingAutomationPeerProtocol, Ha
 public protocol ProgressRingTemplateSettingsProtocol: FerroObjectProtocol {}
 
 public struct ProgressRingTemplateSettings: ProgressRingTemplateSettingsProtocol, Hashable {
-    public static let typeId: Int64 = 316
+    public static let typeId: Int64 = 320
     public let handle: UInt64
     public init(handle: UInt64) { self.handle = handle }
     public init() { self.handle = ferroCreateObject(ProgressRingTemplateSettings.typeId) }
@@ -11785,7 +11872,7 @@ extension ProgressRingTemplateSettingsProtocol {
 public protocol PullGestureRecognizerProtocol: GestureRecognizerProtocol {}
 
 public struct PullGestureRecognizer: PullGestureRecognizerProtocol, Hashable {
-    public static let typeId: Int64 = 317
+    public static let typeId: Int64 = 321
     public let handle: UInt64
     public init(handle: UInt64) { self.handle = handle }
     public init() { self.handle = ferroCreateObject(PullGestureRecognizer.typeId) }
@@ -11803,7 +11890,7 @@ extension PullGestureRecognizerProtocol {
 public protocol QuadraticBezierSegmentProtocol: PathSegmentProtocol {}
 
 public struct QuadraticBezierSegment: QuadraticBezierSegmentProtocol, Hashable {
-    public static let typeId: Int64 = 318
+    public static let typeId: Int64 = 322
     public let handle: UInt64
     public init(handle: UInt64) { self.handle = handle }
     public init() { self.handle = ferroCreateObject(QuadraticBezierSegment.typeId) }
@@ -11826,7 +11913,7 @@ extension QuadraticBezierSegmentProtocol {
 public protocol QuadraticEaseProtocol: EasingFunctionBaseProtocol {}
 
 public struct QuadraticEase: QuadraticEaseProtocol, Hashable {
-    public static let typeId: Int64 = 319
+    public static let typeId: Int64 = 323
     public let handle: UInt64
     public init(handle: UInt64) { self.handle = handle }
     public init() { self.handle = ferroCreateObject(QuadraticEase.typeId) }
@@ -11836,7 +11923,7 @@ public struct QuadraticEase: QuadraticEaseProtocol, Hashable {
 public protocol QuarticEaseProtocol: EasingFunctionBaseProtocol {}
 
 public struct QuarticEase: QuarticEaseProtocol, Hashable {
-    public static let typeId: Int64 = 320
+    public static let typeId: Int64 = 324
     public let handle: UInt64
     public init(handle: UInt64) { self.handle = handle }
     public init() { self.handle = ferroCreateObject(QuarticEase.typeId) }
@@ -11846,7 +11933,7 @@ public struct QuarticEase: QuarticEaseProtocol, Hashable {
 public protocol QuinticEaseProtocol: EasingFunctionBaseProtocol {}
 
 public struct QuinticEase: QuinticEaseProtocol, Hashable {
-    public static let typeId: Int64 = 321
+    public static let typeId: Int64 = 325
     public let handle: UInt64
     public init(handle: UInt64) { self.handle = handle }
     public init() { self.handle = ferroCreateObject(QuinticEase.typeId) }
@@ -11856,7 +11943,7 @@ public struct QuinticEase: QuinticEaseProtocol, Hashable {
 public protocol RadialGradientBrushProtocol: GradientBrushProtocol {}
 
 public struct RadialGradientBrush: RadialGradientBrushProtocol, Hashable {
-    public static let typeId: Int64 = 322
+    public static let typeId: Int64 = 326
     public let handle: UInt64
     public init(handle: UInt64) { self.handle = handle }
     public init() { self.handle = ferroCreateObject(RadialGradientBrush.typeId) }
@@ -11889,7 +11976,7 @@ extension RadialGradientBrushProtocol {
 public protocol RadioButtonProtocol: ToggleButtonProtocol {}
 
 public struct RadioButton: RadioButtonProtocol, Hashable {
-    public static let typeId: Int64 = 323
+    public static let typeId: Int64 = 327
     public let handle: UInt64
     public init(handle: UInt64) { self.handle = handle }
     public init() { self.handle = ferroCreateObject(RadioButton.typeId) }
@@ -11907,7 +11994,7 @@ extension RadioButtonProtocol {
 public protocol ToggleButtonAutomationPeerProtocol: ContentControlAutomationPeerProtocol {}
 
 public struct ToggleButtonAutomationPeer: ToggleButtonAutomationPeerProtocol, Hashable {
-    public static let typeId: Int64 = 477
+    public static let typeId: Int64 = 481
     public let handle: UInt64
     public init(handle: UInt64) { self.handle = handle }
 }
@@ -11916,7 +12003,7 @@ public struct ToggleButtonAutomationPeer: ToggleButtonAutomationPeerProtocol, Ha
 public protocol RadioButtonAutomationPeerProtocol: ToggleButtonAutomationPeerProtocol {}
 
 public struct RadioButtonAutomationPeer: RadioButtonAutomationPeerProtocol, Hashable {
-    public static let typeId: Int64 = 324
+    public static let typeId: Int64 = 328
     public let handle: UInt64
     public init(handle: UInt64) { self.handle = handle }
 }
@@ -11942,7 +12029,7 @@ public struct RadioButtonAutomationPeer: RadioButtonAutomationPeerProtocol, Hash
 public protocol RadioButtonsProtocol: HeaderedSelectingItemsControlProtocol {}
 
 public struct RadioButtons: RadioButtonsProtocol, Hashable {
-    public static let typeId: Int64 = 325
+    public static let typeId: Int64 = 329
     public let handle: UInt64
     public init(handle: UInt64) { self.handle = handle }
     public init() { self.handle = ferroCreateObject(RadioButtons.typeId) }
@@ -11963,7 +12050,7 @@ extension RadioButtonsProtocol {
 public protocol RadioButtonsAutomationPeerProtocol: SelectingItemsControlAutomationPeerProtocol {}
 
 public struct RadioButtonsAutomationPeer: RadioButtonsAutomationPeerProtocol, Hashable {
-    public static let typeId: Int64 = 326
+    public static let typeId: Int64 = 330
     public let handle: UInt64
     public init(handle: UInt64) { self.handle = handle }
 }
@@ -11980,7 +12067,7 @@ public struct RadioButtonsAutomationPeer: RadioButtonsAutomationPeerProtocol, Ha
 public protocol RadioButtonsPanelProtocol: PanelProtocol {}
 
 public struct RadioButtonsPanel: RadioButtonsPanelProtocol, Hashable {
-    public static let typeId: Int64 = 327
+    public static let typeId: Int64 = 331
     public let handle: UInt64
     public init(handle: UInt64) { self.handle = handle }
     public init() { self.handle = ferroCreateObject(RadioButtonsPanel.typeId) }
@@ -12022,7 +12109,7 @@ extension RadioButtonsPanelProtocol {
 public protocol RatingControlProtocol: TemplatedControlProtocol {}
 
 public struct RatingControl: RatingControlProtocol, Hashable {
-    public static let typeId: Int64 = 330
+    public static let typeId: Int64 = 334
     public let handle: UInt64
     public init(handle: UInt64) { self.handle = handle }
     public init() { self.handle = ferroCreateObject(RatingControl.typeId) }
@@ -12082,7 +12169,7 @@ extension RatingControlProtocol {
 public protocol RatingControlAutomationPeerProtocol: ControlAutomationPeerProtocol {}
 
 public struct RatingControlAutomationPeer: RatingControlAutomationPeerProtocol, Hashable {
-    public static let typeId: Int64 = 331
+    public static let typeId: Int64 = 335
     public let handle: UInt64
     public init(handle: UInt64) { self.handle = handle }
 }
@@ -12092,7 +12179,7 @@ public struct RatingControlAutomationPeer: RatingControlAutomationPeerProtocol, 
 public protocol RatingItemInfoProtocol: FerroObjectProtocol {}
 
 public struct RatingItemInfo: RatingItemInfoProtocol, Hashable {
-    public static let typeId: Int64 = 334
+    public static let typeId: Int64 = 338
     public let handle: UInt64
     public init(handle: UInt64) { self.handle = handle }
     public init() { self.handle = ferroCreateObject(RatingItemInfo.typeId) }
@@ -12104,7 +12191,7 @@ public struct RatingItemInfo: RatingItemInfoProtocol, Hashable {
 public protocol RatingItemFontInfoProtocol: RatingItemInfoProtocol {}
 
 public struct RatingItemFontInfo: RatingItemFontInfoProtocol, Hashable {
-    public static let typeId: Int64 = 332
+    public static let typeId: Int64 = 336
     public let handle: UInt64
     public init(handle: UInt64) { self.handle = handle }
     public init() { self.handle = ferroCreateObject(RatingItemFontInfo.typeId) }
@@ -12148,7 +12235,7 @@ extension RatingItemFontInfoProtocol {
 public protocol RatingItemImageInfoProtocol: RatingItemInfoProtocol {}
 
 public struct RatingItemImageInfo: RatingItemImageInfoProtocol, Hashable {
-    public static let typeId: Int64 = 333
+    public static let typeId: Int64 = 337
     public let handle: UInt64
     public init(handle: UInt64) { self.handle = handle }
     public init() { self.handle = ferroCreateObject(RatingItemImageInfo.typeId) }
@@ -12191,7 +12278,7 @@ extension RatingItemImageInfoProtocol {
 public protocol RectangleProtocol: ShapeProtocol {}
 
 public struct Rectangle: RectangleProtocol, Hashable {
-    public static let typeId: Int64 = 335
+    public static let typeId: Int64 = 339
     public let handle: UInt64
     public init(handle: UInt64) { self.handle = handle }
     public init() { self.handle = ferroCreateObject(Rectangle.typeId) }
@@ -12214,7 +12301,7 @@ extension RectangleProtocol {
 public protocol RectangleGeometryProtocol: GeometryProtocol {}
 
 public struct RectangleGeometry: RectangleGeometryProtocol, Hashable {
-    public static let typeId: Int64 = 336
+    public static let typeId: Int64 = 340
     public let handle: UInt64
     public init(handle: UInt64) { self.handle = handle }
     public init() { self.handle = ferroCreateObject(RectangleGeometry.typeId) }
@@ -12243,7 +12330,7 @@ extension RectangleGeometryProtocol {
 public protocol RefreshContainerProtocol: ContentControlProtocol {}
 
 public struct RefreshContainer: RefreshContainerProtocol, Hashable {
-    public static let typeId: Int64 = 337
+    public static let typeId: Int64 = 341
     public let handle: UInt64
     public init(handle: UInt64) { self.handle = handle }
     public init() { self.handle = ferroCreateObject(RefreshContainer.typeId) }
@@ -12278,7 +12365,7 @@ extension RefreshContainerProtocol {
 public protocol RefreshInfoProviderProtocol: InteractiveProtocol {}
 
 public struct RefreshInfoProvider: RefreshInfoProviderProtocol, Hashable {
-    public static let typeId: Int64 = 338
+    public static let typeId: Int64 = 342
     public let handle: UInt64
     public init(handle: UInt64) { self.handle = handle }
 }
@@ -12322,7 +12409,7 @@ extension RefreshInfoProviderProtocol {
 public protocol RefreshVisualizerProtocol: ContentControlProtocol {}
 
 public struct RefreshVisualizer: RefreshVisualizerProtocol, Hashable {
-    public static let typeId: Int64 = 339
+    public static let typeId: Int64 = 343
     public let handle: UInt64
     public init(handle: UInt64) { self.handle = handle }
     public init() { self.handle = ferroCreateObject(RefreshVisualizer.typeId) }
@@ -12347,7 +12434,7 @@ extension RefreshVisualizerProtocol {
 public protocol RelativePanelProtocol: PanelProtocol {}
 
 public struct RelativePanel: RelativePanelProtocol, Hashable {
-    public static let typeId: Int64 = 340
+    public static let typeId: Int64 = 344
     public let handle: UInt64
     public init(handle: UInt64) { self.handle = handle }
     public init() { self.handle = ferroCreateObject(RelativePanel.typeId) }
@@ -12414,7 +12501,7 @@ public struct RelativePanel: RelativePanelProtocol, Hashable {
 public protocol RemoteWidgetProtocol: ControlProtocol {}
 
 public struct RemoteWidget: RemoteWidgetProtocol, Hashable {
-    public static let typeId: Int64 = 341
+    public static let typeId: Int64 = 345
     public let handle: UInt64
     public init(handle: UInt64) { self.handle = handle }
 }
@@ -12423,7 +12510,7 @@ public struct RemoteWidget: RemoteWidgetProtocol, Hashable {
 public protocol RepeatButtonProtocol: ButtonProtocol {}
 
 public struct RepeatButton: RepeatButtonProtocol, Hashable {
-    public static let typeId: Int64 = 342
+    public static let typeId: Int64 = 346
     public let handle: UInt64
     public init(handle: UInt64) { self.handle = handle }
     public init() { self.handle = ferroCreateObject(RepeatButton.typeId) }
@@ -12445,7 +12532,7 @@ extension RepeatButtonProtocol {
 public protocol ResizeGripLayerProtocol: ControlProtocol {}
 
 public struct ResizeGripLayer: ResizeGripLayerProtocol, Hashable {
-    public static let typeId: Int64 = 343
+    public static let typeId: Int64 = 347
     public let handle: UInt64
     public init(handle: UInt64) { self.handle = handle }
 }
@@ -12454,7 +12541,7 @@ public struct ResizeGripLayer: ResizeGripLayerProtocol, Hashable {
 public protocol ResourceProviderProtocol: FerroObjectProtocol {}
 
 public struct ResourceProvider: ResourceProviderProtocol, Hashable {
-    public static let typeId: Int64 = 345
+    public static let typeId: Int64 = 349
     public let handle: UInt64
     public init(handle: UInt64) { self.handle = handle }
 }
@@ -12463,7 +12550,7 @@ public struct ResourceProvider: ResourceProviderProtocol, Hashable {
 public protocol ResourceDictionaryProtocol: ResourceProviderProtocol {}
 
 public struct ResourceDictionary: ResourceDictionaryProtocol, Hashable {
-    public static let typeId: Int64 = 344
+    public static let typeId: Int64 = 348
     public let handle: UInt64
     public init(handle: UInt64) { self.handle = handle }
     public init() { self.handle = ferroCreateObject(ResourceDictionary.typeId) }
@@ -12478,7 +12565,7 @@ public struct ResourceDictionary: ResourceDictionaryProtocol, Hashable {
 public protocol RevealBrushProtocol: XamlCompositionBrushBaseProtocol {}
 
 public struct RevealBrush: RevealBrushProtocol, Hashable {
-    public static let typeId: Int64 = 349
+    public static let typeId: Int64 = 353
     public let handle: UInt64
     public init(handle: UInt64) { self.handle = handle }
     /// RevealBrush.IsContainer (attached). `IsContainer` (attached, internal in WinUI): the element
@@ -12515,7 +12602,7 @@ extension RevealBrushProtocol {
 public protocol RevealBackgroundBrushProtocol: RevealBrushProtocol {}
 
 public struct RevealBackgroundBrush: RevealBackgroundBrushProtocol, Hashable {
-    public static let typeId: Int64 = 346
+    public static let typeId: Int64 = 350
     public let handle: UInt64
     public init(handle: UInt64) { self.handle = handle }
     public init() { self.handle = ferroCreateObject(RevealBackgroundBrush.typeId) }
@@ -12526,7 +12613,7 @@ public struct RevealBackgroundBrush: RevealBackgroundBrushProtocol, Hashable {
 public protocol RevealBorderBrushProtocol: RevealBrushProtocol {}
 
 public struct RevealBorderBrush: RevealBorderBrushProtocol, Hashable {
-    public static let typeId: Int64 = 347
+    public static let typeId: Int64 = 351
     public let handle: UInt64
     public init(handle: UInt64) { self.handle = handle }
     public init() { self.handle = ferroCreateObject(RevealBorderBrush.typeId) }
@@ -12545,7 +12632,7 @@ public struct RevealBorderBrush: RevealBorderBrushProtocol, Hashable {
 public protocol XamlLightProtocol: FerroObjectProtocol {}
 
 public struct XamlLight: XamlLightProtocol, Hashable {
-    public static let typeId: Int64 = 528
+    public static let typeId: Int64 = 532
     public let handle: UInt64
     public init(handle: UInt64) { self.handle = handle }
 }
@@ -12558,7 +12645,7 @@ public struct XamlLight: XamlLightProtocol, Hashable {
 public protocol RevealBorderLightProtocol: XamlLightProtocol {}
 
 public struct RevealBorderLight: RevealBorderLightProtocol, Hashable {
-    public static let typeId: Int64 = 348
+    public static let typeId: Int64 = 352
     public let handle: UInt64
     public init(handle: UInt64) { self.handle = handle }
     public init() { self.handle = ferroCreateObject(RevealBorderLight.typeId) }
@@ -12574,7 +12661,7 @@ public struct RevealBorderLight: RevealBorderLightProtocol, Hashable {
 public protocol RevealHoverLightProtocol: XamlLightProtocol {}
 
 public struct RevealHoverLight: RevealHoverLightProtocol, Hashable {
-    public static let typeId: Int64 = 350
+    public static let typeId: Int64 = 354
     public let handle: UInt64
     public init(handle: UInt64) { self.handle = handle }
     public init() { self.handle = ferroCreateObject(RevealHoverLight.typeId) }
@@ -12584,7 +12671,7 @@ public struct RevealHoverLight: RevealHoverLightProtocol, Hashable {
 public protocol StackPanelProtocol: PanelProtocol {}
 
 public struct StackPanel: StackPanelProtocol, Hashable {
-    public static let typeId: Int64 = 401
+    public static let typeId: Int64 = 405
     public let handle: UInt64
     public init(handle: UInt64) { self.handle = handle }
     public init() { self.handle = ferroCreateObject(StackPanel.typeId) }
@@ -12630,7 +12717,7 @@ extension StackPanelProtocol {
 public protocol ReversibleStackPanelProtocol: StackPanelProtocol {}
 
 public struct ReversibleStackPanel: ReversibleStackPanelProtocol, Hashable {
-    public static let typeId: Int64 = 351
+    public static let typeId: Int64 = 355
     public let handle: UInt64
     public init(handle: UInt64) { self.handle = handle }
     public init() { self.handle = ferroCreateObject(ReversibleStackPanel.typeId) }
@@ -12652,7 +12739,7 @@ extension ReversibleStackPanelProtocol {
 public protocol RichEditBoxProtocol: TemplatedControlProtocol {}
 
 public struct RichEditBox: RichEditBoxProtocol, Hashable {
-    public static let typeId: Int64 = 352
+    public static let typeId: Int64 = 356
     public let handle: UInt64
     public init(handle: UInt64) { self.handle = handle }
     public init() { self.handle = ferroCreateObject(RichEditBox.typeId) }
@@ -12919,7 +13006,7 @@ extension RichEditBoxProtocol {
 public protocol RichEditBoxAutomationPeerProtocol: ControlAutomationPeerProtocol {}
 
 public struct RichEditBoxAutomationPeer: RichEditBoxAutomationPeerProtocol, Hashable {
-    public static let typeId: Int64 = 353
+    public static let typeId: Int64 = 357
     public let handle: UInt64
     public init(handle: UInt64) { self.handle = handle }
 }
@@ -12929,7 +13016,7 @@ public struct RichEditBoxAutomationPeer: RichEditBoxAutomationPeerProtocol, Hash
 public protocol RichTextBlockProtocol: ControlProtocol {}
 
 public struct RichTextBlock: RichTextBlockProtocol, Hashable {
-    public static let typeId: Int64 = 356
+    public static let typeId: Int64 = 360
     public let handle: UInt64
     public init(handle: UInt64) { self.handle = handle }
     public init() { self.handle = ferroCreateObject(RichTextBlock.typeId) }
@@ -13103,7 +13190,7 @@ extension RichTextBlockProtocol {
 public protocol RichEditBoxTextPresenterProtocol: RichTextBlockProtocol {}
 
 public struct RichEditBoxTextPresenter: RichEditBoxTextPresenterProtocol, Hashable {
-    public static let typeId: Int64 = 354
+    public static let typeId: Int64 = 358
     public let handle: UInt64
     public init(handle: UInt64) { self.handle = handle }
     public init() { self.handle = ferroCreateObject(RichEditBoxTextPresenter.typeId) }
@@ -13115,7 +13202,7 @@ public struct RichEditBoxTextPresenter: RichEditBoxTextPresenterProtocol, Hashab
 public protocol RichEditBoxTextPresenterAutomationPeerProtocol: NoneAutomationPeerProtocol {}
 
 public struct RichEditBoxTextPresenterAutomationPeer: RichEditBoxTextPresenterAutomationPeerProtocol, Hashable {
-    public static let typeId: Int64 = 355
+    public static let typeId: Int64 = 359
     public let handle: UInt64
     public init(handle: UInt64) { self.handle = handle }
 }
@@ -13125,7 +13212,7 @@ public struct RichEditBoxTextPresenterAutomationPeer: RichEditBoxTextPresenterAu
 public protocol RichTextBlockAutomationPeerProtocol: ControlAutomationPeerProtocol {}
 
 public struct RichTextBlockAutomationPeer: RichTextBlockAutomationPeerProtocol, Hashable {
-    public static let typeId: Int64 = 357
+    public static let typeId: Int64 = 361
     public let handle: UInt64
     public init(handle: UInt64) { self.handle = handle }
 }
@@ -13136,7 +13223,7 @@ public struct RichTextBlockAutomationPeer: RichTextBlockAutomationPeerProtocol, 
 public protocol RichTextBlockOverflowProtocol: RichTextBlockProtocol {}
 
 public struct RichTextBlockOverflow: RichTextBlockOverflowProtocol, Hashable {
-    public static let typeId: Int64 = 358
+    public static let typeId: Int64 = 362
     public let handle: UInt64
     public init(handle: UInt64) { self.handle = handle }
     public init() { self.handle = ferroCreateObject(RichTextBlockOverflow.typeId) }
@@ -13151,7 +13238,7 @@ extension RichTextBlockOverflowProtocol {
 public protocol Rotate3DTransformProtocol: TransformProtocol {}
 
 public struct Rotate3DTransform: Rotate3DTransformProtocol, Hashable {
-    public static let typeId: Int64 = 359
+    public static let typeId: Int64 = 363
     public let handle: UInt64
     public init(handle: UInt64) { self.handle = handle }
     public init() { self.handle = ferroCreateObject(Rotate3DTransform.typeId) }
@@ -13199,7 +13286,7 @@ extension Rotate3DTransformProtocol {
 public protocol RotateTransformProtocol: TransformProtocol {}
 
 public struct RotateTransform: RotateTransformProtocol, Hashable {
-    public static let typeId: Int64 = 360
+    public static let typeId: Int64 = 364
     public let handle: UInt64
     public init(handle: UInt64) { self.handle = handle }
     public init() { self.handle = ferroCreateObject(RotateTransform.typeId) }
@@ -13227,7 +13314,7 @@ extension RotateTransformProtocol {
 public protocol RowDefinitionProtocol: DefinitionBaseProtocol {}
 
 public struct RowDefinition: RowDefinitionProtocol, Hashable {
-    public static let typeId: Int64 = 361
+    public static let typeId: Int64 = 365
     public let handle: UInt64
     public init(handle: UInt64) { self.handle = handle }
     public init() { self.handle = ferroCreateObject(RowDefinition.typeId) }
@@ -13255,7 +13342,7 @@ extension RowDefinitionProtocol {
 public protocol RunProtocol: InlineProtocol {}
 
 public struct Run: RunProtocol, Hashable {
-    public static let typeId: Int64 = 362
+    public static let typeId: Int64 = 366
     public let handle: UInt64
     public init(handle: UInt64) { self.handle = handle }
     public init() { self.handle = ferroCreateObject(Run.typeId) }
@@ -13272,7 +13359,7 @@ extension RunProtocol {
 public protocol SampleApplicationProtocol: ApplicationProtocol {}
 
 public struct SampleApplication: SampleApplicationProtocol, Hashable {
-    public static let typeId: Int64 = 363
+    public static let typeId: Int64 = 367
     public let handle: UInt64
     public init(handle: UInt64) { self.handle = handle }
 }
@@ -13281,7 +13368,7 @@ public struct SampleApplication: SampleApplicationProtocol, Hashable {
 public protocol ScaleTransformProtocol: TransformProtocol {}
 
 public struct ScaleTransform: ScaleTransformProtocol, Hashable {
-    public static let typeId: Int64 = 364
+    public static let typeId: Int64 = 368
     public let handle: UInt64
     public init(handle: UInt64) { self.handle = handle }
     public init() { self.handle = ferroCreateObject(ScaleTransform.typeId) }
@@ -13304,7 +13391,7 @@ extension ScaleTransformProtocol {
 public protocol ScrollBarProtocol: RangeBaseProtocol {}
 
 public struct ScrollBar: ScrollBarProtocol, Hashable {
-    public static let typeId: Int64 = 365
+    public static let typeId: Int64 = 369
     public let handle: UInt64
     public init(handle: UInt64) { self.handle = handle }
     public init() { self.handle = ferroCreateObject(ScrollBar.typeId) }
@@ -13349,7 +13436,7 @@ extension ScrollBarProtocol {
 public protocol ScrollBarAutomationPeerProtocol: RangeBaseAutomationPeerProtocol {}
 
 public struct ScrollBarAutomationPeer: ScrollBarAutomationPeerProtocol, Hashable {
-    public static let typeId: Int64 = 366
+    public static let typeId: Int64 = 370
     public let handle: UInt64
     public init(handle: UInt64) { self.handle = handle }
 }
@@ -13358,7 +13445,7 @@ public struct ScrollBarAutomationPeer: ScrollBarAutomationPeerProtocol, Hashable
 public protocol ScrollContentPresenterProtocol: ContentPresenterProtocol {}
 
 public struct ScrollContentPresenter: ScrollContentPresenterProtocol, Hashable {
-    public static let typeId: Int64 = 367
+    public static let typeId: Int64 = 371
     public let handle: UInt64
     public init(handle: UInt64) { self.handle = handle }
     public init() { self.handle = ferroCreateObject(ScrollContentPresenter.typeId) }
@@ -13416,7 +13503,7 @@ extension ScrollContentPresenterProtocol {
 public protocol ScrollGestureRecognizerProtocol: GestureRecognizerProtocol {}
 
 public struct ScrollGestureRecognizer: ScrollGestureRecognizerProtocol, Hashable {
-    public static let typeId: Int64 = 368
+    public static let typeId: Int64 = 372
     public let handle: UInt64
     public init(handle: UInt64) { self.handle = handle }
     public init() { self.handle = ferroCreateObject(ScrollGestureRecognizer.typeId) }
@@ -13482,7 +13569,7 @@ extension ScrollGestureRecognizerProtocol {
 public protocol ScrollPresenterProtocol: ControlProtocol {}
 
 public struct ScrollPresenter: ScrollPresenterProtocol, Hashable {
-    public static let typeId: Int64 = 369
+    public static let typeId: Int64 = 373
     public let handle: UInt64
     public init(handle: UInt64) { self.handle = handle }
     public init() { self.handle = ferroCreateObject(ScrollPresenter.typeId) }
@@ -13601,7 +13688,7 @@ extension ScrollPresenterProtocol {
 public protocol ScrollViewProtocol: TemplatedControlProtocol {}
 
 public struct ScrollView: ScrollViewProtocol, Hashable {
-    public static let typeId: Int64 = 370
+    public static let typeId: Int64 = 374
     public let handle: UInt64
     public init(handle: UInt64) { self.handle = handle }
     public init() { self.handle = ferroCreateObject(ScrollView.typeId) }
@@ -13728,7 +13815,7 @@ extension ScrollViewProtocol {
 public protocol ScrollViewerProtocol: ContentControlProtocol {}
 
 public struct ScrollViewer: ScrollViewerProtocol, Hashable {
-    public static let typeId: Int64 = 371
+    public static let typeId: Int64 = 375
     public let handle: UInt64
     public init(handle: UInt64) { self.handle = handle }
     public init() { self.handle = ferroCreateObject(ScrollViewer.typeId) }
@@ -13828,7 +13915,7 @@ extension ScrollViewerProtocol {
 public protocol ScrollViewerAutomationPeerProtocol: ControlAutomationPeerProtocol {}
 
 public struct ScrollViewerAutomationPeer: ScrollViewerAutomationPeerProtocol, Hashable {
-    public static let typeId: Int64 = 372
+    public static let typeId: Int64 = 376
     public let handle: UInt64
     public init(handle: UInt64) { self.handle = handle }
 }
@@ -13837,7 +13924,7 @@ public struct ScrollViewerAutomationPeer: ScrollViewerAutomationPeerProtocol, Ha
 public protocol ScrollablePullGestureRecognizerProtocol: GestureRecognizerProtocol {}
 
 public struct ScrollablePullGestureRecognizer: ScrollablePullGestureRecognizerProtocol, Hashable {
-    public static let typeId: Int64 = 373
+    public static let typeId: Int64 = 377
     public let handle: UInt64
     public init(handle: UInt64) { self.handle = handle }
     public init() { self.handle = ferroCreateObject(ScrollablePullGestureRecognizer.typeId) }
@@ -13855,7 +13942,7 @@ extension ScrollablePullGestureRecognizerProtocol {
 public protocol SectorProtocol: ShapeProtocol {}
 
 public struct Sector: SectorProtocol, Hashable {
-    public static let typeId: Int64 = 374
+    public static let typeId: Int64 = 378
     public let handle: UInt64
     public init(handle: UInt64) { self.handle = handle }
     public init() { self.handle = ferroCreateObject(Sector.typeId) }
@@ -13878,7 +13965,7 @@ extension SectorProtocol {
 public protocol SelectableTextBlockProtocol: TextBlockProtocol {}
 
 public struct SelectableTextBlock: SelectableTextBlockProtocol, Hashable {
-    public static let typeId: Int64 = 375
+    public static let typeId: Int64 = 379
     public let handle: UInt64
     public init(handle: UInt64) { self.handle = handle }
     public init() { self.handle = ferroCreateObject(SelectableTextBlock.typeId) }
@@ -13931,7 +14018,7 @@ extension SelectableTextBlockProtocol {
 public protocol SelectionIndicatorProtocol: RectangleProtocol {}
 
 public struct SelectionIndicator: SelectionIndicatorProtocol, Hashable {
-    public static let typeId: Int64 = 379
+    public static let typeId: Int64 = 383
     public let handle: UInt64
     public init(handle: UInt64) { self.handle = handle }
     public init() { self.handle = ferroCreateObject(SelectionIndicator.typeId) }
@@ -13941,7 +14028,7 @@ public struct SelectionIndicator: SelectionIndicatorProtocol, Hashable {
 public protocol TabStripProtocol: SelectingItemsControlProtocol {}
 
 public struct TabStrip: TabStripProtocol, Hashable {
-    public static let typeId: Int64 = 422
+    public static let typeId: Int64 = 426
     public let handle: UInt64
     public init(handle: UInt64) { self.handle = handle }
     public init() { self.handle = ferroCreateObject(TabStrip.typeId) }
@@ -13951,7 +14038,7 @@ public struct TabStrip: TabStripProtocol, Hashable {
 public protocol SelectorBarProtocol: TabStripProtocol {}
 
 public struct SelectorBar: SelectorBarProtocol, Hashable {
-    public static let typeId: Int64 = 380
+    public static let typeId: Int64 = 384
     public let handle: UInt64
     public init(handle: UInt64) { self.handle = handle }
     public init() { self.handle = ferroCreateObject(SelectorBar.typeId) }
@@ -13961,7 +14048,7 @@ public struct SelectorBar: SelectorBarProtocol, Hashable {
 public protocol TabStripItemProtocol: ListBoxItemProtocol {}
 
 public struct TabStripItem: TabStripItemProtocol, Hashable {
-    public static let typeId: Int64 = 423
+    public static let typeId: Int64 = 427
     public let handle: UInt64
     public init(handle: UInt64) { self.handle = handle }
     public init() { self.handle = ferroCreateObject(TabStripItem.typeId) }
@@ -13971,7 +14058,7 @@ public struct TabStripItem: TabStripItemProtocol, Hashable {
 public protocol SelectorBarItemProtocol: TabStripItemProtocol {}
 
 public struct SelectorBarItem: SelectorBarItemProtocol, Hashable {
-    public static let typeId: Int64 = 381
+    public static let typeId: Int64 = 385
     public let handle: UInt64
     public init(handle: UInt64) { self.handle = handle }
     public init() { self.handle = ferroCreateObject(SelectorBarItem.typeId) }
@@ -14003,7 +14090,7 @@ extension SelectorBarItemProtocol {
 public protocol SemanticZoomProtocol: TemplatedControlProtocol {}
 
 public struct SemanticZoom: SemanticZoomProtocol, Hashable {
-    public static let typeId: Int64 = 382
+    public static let typeId: Int64 = 386
     public let handle: UInt64
     public init(handle: UInt64) { self.handle = handle }
     public init() { self.handle = ferroCreateObject(SemanticZoom.typeId) }
@@ -14045,7 +14132,7 @@ extension SemanticZoomProtocol {
 public protocol SemanticZoomAutomationPeerProtocol: ControlAutomationPeerProtocol {}
 
 public struct SemanticZoomAutomationPeer: SemanticZoomAutomationPeerProtocol, Hashable {
-    public static let typeId: Int64 = 383
+    public static let typeId: Int64 = 387
     public let handle: UInt64
     public init(handle: UInt64) { self.handle = handle }
 }
@@ -14055,7 +14142,7 @@ public struct SemanticZoomAutomationPeer: SemanticZoomAutomationPeerProtocol, Ha
 public protocol ShadowProtocol: FerroObjectProtocol {}
 
 public struct Shadow: ShadowProtocol, Hashable {
-    public static let typeId: Int64 = 385
+    public static let typeId: Int64 = 389
     public let handle: UInt64
     public init(handle: UInt64) { self.handle = handle }
 }
@@ -14064,7 +14151,7 @@ public struct Shadow: ShadowProtocol, Hashable {
 public protocol SineEaseProtocol: EasingFunctionBaseProtocol {}
 
 public struct SineEase: SineEaseProtocol, Hashable {
-    public static let typeId: Int64 = 387
+    public static let typeId: Int64 = 391
     public let handle: UInt64
     public init(handle: UInt64) { self.handle = handle }
     public init() { self.handle = ferroCreateObject(SineEase.typeId) }
@@ -14074,7 +14161,7 @@ public struct SineEase: SineEaseProtocol, Hashable {
 public protocol SkewTransformProtocol: TransformProtocol {}
 
 public struct SkewTransform: SkewTransformProtocol, Hashable {
-    public static let typeId: Int64 = 388
+    public static let typeId: Int64 = 392
     public let handle: UInt64
     public init(handle: UInt64) { self.handle = handle }
     public init() { self.handle = ferroCreateObject(SkewTransform.typeId) }
@@ -14098,7 +14185,7 @@ extension SkewTransformProtocol {
 public protocol SliderProtocol: RangeBaseProtocol {}
 
 public struct Slider: SliderProtocol, Hashable {
-    public static let typeId: Int64 = 389
+    public static let typeId: Int64 = 393
     public let handle: UInt64
     public init(handle: UInt64) { self.handle = handle }
     public init() { self.handle = ferroCreateObject(Slider.typeId) }
@@ -14151,7 +14238,7 @@ extension SliderProtocol {
 public protocol SliderAutomationPeerProtocol: RangeBaseAutomationPeerProtocol {}
 
 public struct SliderAutomationPeer: SliderAutomationPeerProtocol, Hashable {
-    public static let typeId: Int64 = 390
+    public static let typeId: Int64 = 394
     public let handle: UInt64
     public init(handle: UInt64) { self.handle = handle }
 }
@@ -14160,7 +14247,7 @@ public struct SliderAutomationPeer: SliderAutomationPeerProtocol, Hashable {
 public protocol SolidColorBrushProtocol: BrushProtocol {}
 
 public struct SolidColorBrush: SolidColorBrushProtocol, Hashable {
-    public static let typeId: Int64 = 391
+    public static let typeId: Int64 = 395
     public let handle: UInt64
     public init(handle: UInt64) { self.handle = handle }
     public init() { self.handle = ferroCreateObject(SolidColorBrush.typeId) }
@@ -14178,7 +14265,7 @@ extension SolidColorBrushProtocol {
 public protocol SplineColorKeyFrameProtocol: ColorKeyFrameProtocol {}
 
 public struct SplineColorKeyFrame: SplineColorKeyFrameProtocol, Hashable {
-    public static let typeId: Int64 = 394
+    public static let typeId: Int64 = 398
     public let handle: UInt64
     public init(handle: UInt64) { self.handle = handle }
     public init() { self.handle = ferroCreateObject(SplineColorKeyFrame.typeId) }
@@ -14197,7 +14284,7 @@ extension SplineColorKeyFrameProtocol {
 public protocol SplineDoubleKeyFrameProtocol: DoubleKeyFrameProtocol {}
 
 public struct SplineDoubleKeyFrame: SplineDoubleKeyFrameProtocol, Hashable {
-    public static let typeId: Int64 = 395
+    public static let typeId: Int64 = 399
     public let handle: UInt64
     public init(handle: UInt64) { self.handle = handle }
     public init() { self.handle = ferroCreateObject(SplineDoubleKeyFrame.typeId) }
@@ -14216,7 +14303,7 @@ extension SplineDoubleKeyFrameProtocol {
 public protocol SplinePointKeyFrameProtocol: PointKeyFrameProtocol {}
 
 public struct SplinePointKeyFrame: SplinePointKeyFrameProtocol, Hashable {
-    public static let typeId: Int64 = 396
+    public static let typeId: Int64 = 400
     public let handle: UInt64
     public init(handle: UInt64) { self.handle = handle }
     public init() { self.handle = ferroCreateObject(SplinePointKeyFrame.typeId) }
@@ -14236,7 +14323,7 @@ extension SplinePointKeyFrameProtocol {
 public protocol SplitButtonProtocol: ContentControlProtocol {}
 
 public struct SplitButton: SplitButtonProtocol, Hashable {
-    public static let typeId: Int64 = 397
+    public static let typeId: Int64 = 401
     public let handle: UInt64
     public init(handle: UInt64) { self.handle = handle }
     public init() { self.handle = ferroCreateObject(SplitButton.typeId) }
@@ -14273,7 +14360,7 @@ extension SplitButtonProtocol {
 public protocol SplitButtonAutomationPeerProtocol: ContentControlAutomationPeerProtocol {}
 
 public struct SplitButtonAutomationPeer: SplitButtonAutomationPeerProtocol, Hashable {
-    public static let typeId: Int64 = 398
+    public static let typeId: Int64 = 402
     public let handle: UInt64
     public init(handle: UInt64) { self.handle = handle }
 }
@@ -14282,7 +14369,7 @@ public struct SplitButtonAutomationPeer: SplitButtonAutomationPeerProtocol, Hash
 public protocol SplitViewProtocol: ContentControlProtocol {}
 
 public struct SplitView: SplitViewProtocol, Hashable {
-    public static let typeId: Int64 = 399
+    public static let typeId: Int64 = 403
     public let handle: UInt64
     public init(handle: UInt64) { self.handle = handle }
     public init() { self.handle = ferroCreateObject(SplitView.typeId) }
@@ -14363,7 +14450,7 @@ extension SplitViewProtocol {
 public protocol SplitViewTemplateSettingsProtocol: FerroObjectProtocol {}
 
 public struct SplitViewTemplateSettings: SplitViewTemplateSettingsProtocol, Hashable {
-    public static let typeId: Int64 = 400
+    public static let typeId: Int64 = 404
     public let handle: UInt64
     public init(handle: UInt64) { self.handle = handle }
 }
@@ -14397,7 +14484,7 @@ extension SplitViewTemplateSettingsProtocol {
 public protocol StateTriggerProtocol: StateTriggerBaseProtocol {}
 
 public struct StateTrigger: StateTriggerProtocol, Hashable {
-    public static let typeId: Int64 = 402
+    public static let typeId: Int64 = 406
     public let handle: UInt64
     public init(handle: UInt64) { self.handle = handle }
     public init() { self.handle = ferroCreateObject(StateTrigger.typeId) }
@@ -14424,7 +14511,7 @@ extension StateTriggerProtocol {
 public protocol StoryboardProtocol: TimelineProtocol {}
 
 public struct Storyboard: StoryboardProtocol, Hashable {
-    public static let typeId: Int64 = 404
+    public static let typeId: Int64 = 408
     public let handle: UInt64
     public init(handle: UInt64) { self.handle = handle }
     public init() { self.handle = ferroCreateObject(Storyboard.typeId) }
@@ -14443,7 +14530,7 @@ public struct Storyboard: StoryboardProtocol, Hashable {
 public protocol StyleProtocol: StyleBaseProtocol {}
 
 public struct Style: StyleProtocol, Hashable {
-    public static let typeId: Int64 = 406
+    public static let typeId: Int64 = 410
     public let handle: UInt64
     public init(handle: UInt64) { self.handle = handle }
     public init() { self.handle = ferroCreateObject(Style.typeId) }
@@ -14453,7 +14540,7 @@ public struct Style: StyleProtocol, Hashable {
 public protocol StyledAsClass1Protocol: Class1Protocol {}
 
 public struct StyledAsClass1: StyledAsClass1Protocol, Hashable {
-    public static let typeId: Int64 = 408
+    public static let typeId: Int64 = 412
     public let handle: UInt64
     public init(handle: UInt64) { self.handle = handle }
 }
@@ -14462,7 +14549,7 @@ public struct StyledAsClass1: StyledAsClass1Protocol, Hashable {
 public protocol StylesProtocol: FerroObjectProtocol {}
 
 public struct Styles: StylesProtocol, Hashable {
-    public static let typeId: Int64 = 410
+    public static let typeId: Int64 = 414
     public let handle: UInt64
     public init(handle: UInt64) { self.handle = handle }
     public init() { self.handle = ferroCreateObject(Styles.typeId) }
@@ -14484,7 +14571,7 @@ public struct Styles: StylesProtocol, Hashable {
 public protocol SwipeControlProtocol: ContentControlProtocol {}
 
 public struct SwipeControl: SwipeControlProtocol, Hashable {
-    public static let typeId: Int64 = 411
+    public static let typeId: Int64 = 415
     public let handle: UInt64
     public init(handle: UInt64) { self.handle = handle }
     public init() { self.handle = ferroCreateObject(SwipeControl.typeId) }
@@ -14518,7 +14605,7 @@ extension SwipeControlProtocol {
 public protocol SwipeGestureRecognizerProtocol: GestureRecognizerProtocol {}
 
 public struct SwipeGestureRecognizer: SwipeGestureRecognizerProtocol, Hashable {
-    public static let typeId: Int64 = 412
+    public static let typeId: Int64 = 416
     public let handle: UInt64
     public init(handle: UInt64) { self.handle = handle }
     public init() { self.handle = ferroCreateObject(SwipeGestureRecognizer.typeId) }
@@ -14560,7 +14647,7 @@ extension SwipeGestureRecognizerProtocol {
 public protocol SwipeItemProtocol: FerroObjectProtocol {}
 
 public struct SwipeItem: SwipeItemProtocol, Hashable {
-    public static let typeId: Int64 = 413
+    public static let typeId: Int64 = 417
     public let handle: UInt64
     public init(handle: UInt64) { self.handle = handle }
     public init() { self.handle = ferroCreateObject(SwipeItem.typeId) }
@@ -14614,7 +14701,7 @@ extension SwipeItemProtocol {
 public protocol SwipeItemsProtocol: FerroObjectProtocol {}
 
 public struct SwipeItems: SwipeItemsProtocol, Hashable {
-    public static let typeId: Int64 = 414
+    public static let typeId: Int64 = 418
     public let handle: UInt64
     public init(handle: UInt64) { self.handle = handle }
     public init() { self.handle = ferroCreateObject(SwipeItems.typeId) }
@@ -14641,7 +14728,7 @@ extension SwipeItemsProtocol {
 public protocol SymbolIconProtocol: IconElementProtocol {}
 
 public struct SymbolIcon: SymbolIconProtocol, Hashable {
-    public static let typeId: Int64 = 415
+    public static let typeId: Int64 = 419
     public let handle: UInt64
     public init(handle: UInt64) { self.handle = handle }
     public init() { self.handle = ferroCreateObject(SymbolIcon.typeId) }
@@ -14660,7 +14747,7 @@ extension SymbolIconProtocol {
 public protocol SymbolIconSourceProtocol: IconSourceProtocol {}
 
 public struct SymbolIconSource: SymbolIconSourceProtocol, Hashable {
-    public static let typeId: Int64 = 416
+    public static let typeId: Int64 = 420
     public let handle: UInt64
     public init(handle: UInt64) { self.handle = handle }
     public init() { self.handle = ferroCreateObject(SymbolIconSource.typeId) }
@@ -14680,7 +14767,7 @@ extension SymbolIconSourceProtocol {
 public protocol SystemBackdropElementProtocol: ControlProtocol {}
 
 public struct SystemBackdropElement: SystemBackdropElementProtocol, Hashable {
-    public static let typeId: Int64 = 418
+    public static let typeId: Int64 = 422
     public let handle: UInt64
     public init(handle: UInt64) { self.handle = handle }
     public init() { self.handle = ferroCreateObject(SystemBackdropElement.typeId) }
@@ -14702,7 +14789,7 @@ extension SystemBackdropElementProtocol {
 public protocol SystemBackdropHostBrushProtocol: XamlCompositionBrushBaseProtocol {}
 
 public struct SystemBackdropHostBrush: SystemBackdropHostBrushProtocol, Hashable {
-    public static let typeId: Int64 = 419
+    public static let typeId: Int64 = 423
     public let handle: UInt64
     public init(handle: UInt64) { self.handle = handle }
 }
@@ -14711,7 +14798,7 @@ public struct SystemBackdropHostBrush: SystemBackdropHostBrushProtocol, Hashable
 public protocol TabControlProtocol: SelectingItemsControlProtocol {}
 
 public struct TabControl: TabControlProtocol, Hashable {
-    public static let typeId: Int64 = 420
+    public static let typeId: Int64 = 424
     public let handle: UInt64
     public init(handle: UInt64) { self.handle = handle }
     public init() { self.handle = ferroCreateObject(TabControl.typeId) }
@@ -14742,7 +14829,7 @@ extension TabControlProtocol {
 public protocol TabItemProtocol: HeaderedContentControlProtocol {}
 
 public struct TabItem: TabItemProtocol, Hashable {
-    public static let typeId: Int64 = 421
+    public static let typeId: Int64 = 425
     public let handle: UInt64
     public init(handle: UInt64) { self.handle = handle }
     public init() { self.handle = ferroCreateObject(TabItem.typeId) }
@@ -14786,7 +14873,7 @@ extension TabItemProtocol {
 public protocol TabViewProtocol: TemplatedControlProtocol {}
 
 public struct TabView: TabViewProtocol, Hashable {
-    public static let typeId: Int64 = 424
+    public static let typeId: Int64 = 428
     public let handle: UInt64
     public init(handle: UInt64) { self.handle = handle }
     public init() { self.handle = ferroCreateObject(TabView.typeId) }
@@ -14887,7 +14974,7 @@ extension TabViewProtocol {
 public protocol TabViewAutomationPeerProtocol: ControlAutomationPeerProtocol {}
 
 public struct TabViewAutomationPeer: TabViewAutomationPeerProtocol, Hashable {
-    public static let typeId: Int64 = 425
+    public static let typeId: Int64 = 429
     public let handle: UInt64
     public init(handle: UInt64) { self.handle = handle }
 }
@@ -14903,7 +14990,7 @@ public struct TabViewAutomationPeer: TabViewAutomationPeerProtocol, Hashable {
 public protocol TabViewItemProtocol: ListViewItemProtocol {}
 
 public struct TabViewItem: TabViewItemProtocol, Hashable {
-    public static let typeId: Int64 = 426
+    public static let typeId: Int64 = 430
     public let handle: UInt64
     public init(handle: UInt64) { self.handle = handle }
     public init() { self.handle = ferroCreateObject(TabViewItem.typeId) }
@@ -14937,7 +15024,7 @@ extension TabViewItemProtocol {
 public protocol TabViewItemAutomationPeerProtocol: ListViewItemAutomationPeerProtocol {}
 
 public struct TabViewItemAutomationPeer: TabViewItemAutomationPeerProtocol, Hashable {
-    public static let typeId: Int64 = 427
+    public static let typeId: Int64 = 431
     public let handle: UInt64
     public init(handle: UInt64) { self.handle = handle }
 }
@@ -14948,7 +15035,7 @@ public struct TabViewItemAutomationPeer: TabViewItemAutomationPeerProtocol, Hash
 public protocol TabViewItemTemplateSettingsProtocol: FerroObjectProtocol {}
 
 public struct TabViewItemTemplateSettings: TabViewItemTemplateSettingsProtocol, Hashable {
-    public static let typeId: Int64 = 428
+    public static let typeId: Int64 = 432
     public let handle: UInt64
     public init(handle: UInt64) { self.handle = handle }
     public init() { self.handle = ferroCreateObject(TabViewItemTemplateSettings.typeId) }
@@ -14975,7 +15062,7 @@ extension TabViewItemTemplateSettingsProtocol {
 public protocol TabViewListViewProtocol: ListViewProtocol {}
 
 public struct TabViewListView: TabViewListViewProtocol, Hashable {
-    public static let typeId: Int64 = 429
+    public static let typeId: Int64 = 433
     public let handle: UInt64
     public init(handle: UInt64) { self.handle = handle }
     public init() { self.handle = ferroCreateObject(TabViewListView.typeId) }
@@ -14985,7 +15072,7 @@ public struct TabViewListView: TabViewListViewProtocol, Hashable {
 public protocol TabbedPageProtocol: SelectingMultiPageProtocol {}
 
 public struct TabbedPage: TabbedPageProtocol, Hashable {
-    public static let typeId: Int64 = 430
+    public static let typeId: Int64 = 434
     public let handle: UInt64
     public init(handle: UInt64) { self.handle = handle }
     public init() { self.handle = ferroCreateObject(TabbedPage.typeId) }
@@ -15016,7 +15103,7 @@ extension TabbedPageProtocol {
 public protocol TabbedPageAutomationPeerProtocol: ControlAutomationPeerProtocol {}
 
 public struct TabbedPageAutomationPeer: TabbedPageAutomationPeerProtocol, Hashable {
-    public static let typeId: Int64 = 431
+    public static let typeId: Int64 = 435
     public let handle: UInt64
     public init(handle: UInt64) { self.handle = handle }
 }
@@ -15025,7 +15112,7 @@ public struct TabbedPageAutomationPeer: TabbedPageAutomationPeerProtocol, Hashab
 public protocol TableViewProtocol: ListBoxProtocol {}
 
 public struct TableView: TableViewProtocol, Hashable {
-    public static let typeId: Int64 = 432
+    public static let typeId: Int64 = 436
     public let handle: UInt64
     public init(handle: UInt64) { self.handle = handle }
     public init() { self.handle = ferroCreateObject(TableView.typeId) }
@@ -15043,7 +15130,7 @@ extension TableViewProtocol {
 public protocol TableViewCellProtocol: ContentControlProtocol {}
 
 public struct TableViewCell: TableViewCellProtocol, Hashable {
-    public static let typeId: Int64 = 433
+    public static let typeId: Int64 = 437
     public let handle: UInt64
     public init(handle: UInt64) { self.handle = handle }
     public init() { self.handle = ferroCreateObject(TableViewCell.typeId) }
@@ -15060,7 +15147,7 @@ extension TableViewCellProtocol {
 public protocol TableViewCellsPresenterProtocol: PanelProtocol {}
 
 public struct TableViewCellsPresenter: TableViewCellsPresenterProtocol, Hashable {
-    public static let typeId: Int64 = 434
+    public static let typeId: Int64 = 438
     public let handle: UInt64
     public init(handle: UInt64) { self.handle = handle }
     public init() { self.handle = ferroCreateObject(TableViewCellsPresenter.typeId) }
@@ -15070,7 +15157,7 @@ public struct TableViewCellsPresenter: TableViewCellsPresenterProtocol, Hashable
 public protocol TableViewColumnProtocol: StyledElementProtocol {}
 
 public struct TableViewColumn: TableViewColumnProtocol, Hashable {
-    public static let typeId: Int64 = 435
+    public static let typeId: Int64 = 439
     public let handle: UInt64
     public init(handle: UInt64) { self.handle = handle }
     public init() { self.handle = ferroCreateObject(TableViewColumn.typeId) }
@@ -15134,7 +15221,7 @@ extension TableViewColumnProtocol {
 public protocol TableViewColumnHeaderProtocol: ContentControlProtocol {}
 
 public struct TableViewColumnHeader: TableViewColumnHeaderProtocol, Hashable {
-    public static let typeId: Int64 = 436
+    public static let typeId: Int64 = 440
     public let handle: UInt64
     public init(handle: UInt64) { self.handle = handle }
     public init() { self.handle = ferroCreateObject(TableViewColumnHeader.typeId) }
@@ -15151,7 +15238,7 @@ extension TableViewColumnHeaderProtocol {
 public protocol TableViewColumnHeadersPresenterProtocol: PanelProtocol {}
 
 public struct TableViewColumnHeadersPresenter: TableViewColumnHeadersPresenterProtocol, Hashable {
-    public static let typeId: Int64 = 437
+    public static let typeId: Int64 = 441
     public let handle: UInt64
     public init(handle: UInt64) { self.handle = handle }
     public init() { self.handle = ferroCreateObject(TableViewColumnHeadersPresenter.typeId) }
@@ -15161,7 +15248,7 @@ public struct TableViewColumnHeadersPresenter: TableViewColumnHeadersPresenterPr
 public protocol TableViewRowProtocol: ListBoxItemProtocol {}
 
 public struct TableViewRow: TableViewRowProtocol, Hashable {
-    public static let typeId: Int64 = 438
+    public static let typeId: Int64 = 442
     public let handle: UInt64
     public init(handle: UInt64) { self.handle = handle }
     public init() { self.handle = ferroCreateObject(TableViewRow.typeId) }
@@ -15170,7 +15257,7 @@ public struct TableViewRow: TableViewRowProtocol, Hashable {
 public protocol TestCanvasProtocol: CanvasProtocol {}
 
 public struct TestCanvas: TestCanvasProtocol, Hashable {
-    public static let typeId: Int64 = 440
+    public static let typeId: Int64 = 444
     public let handle: UInt64
     public init(handle: UInt64) { self.handle = handle }
 }
@@ -15178,7 +15265,7 @@ public struct TestCanvas: TestCanvasProtocol, Hashable {
 public protocol TestContainerProtocol: ContentControlProtocol {}
 
 public struct TestContainer: TestContainerProtocol, Hashable {
-    public static let typeId: Int64 = 441
+    public static let typeId: Int64 = 445
     public let handle: UInt64
     public init(handle: UInt64) { self.handle = handle }
 }
@@ -15186,7 +15273,7 @@ public struct TestContainer: TestContainerProtocol, Hashable {
 public protocol TestControlProtocol: ControlProtocol {}
 
 public struct TestControl: TestControlProtocol, Hashable {
-    public static let typeId: Int64 = 442
+    public static let typeId: Int64 = 446
     public let handle: UInt64
     public init(handle: UInt64) { self.handle = handle }
 }
@@ -15194,7 +15281,7 @@ public struct TestControl: TestControlProtocol, Hashable {
 public protocol TestGeometryProtocol: GeometryProtocol {}
 
 public struct TestGeometry: TestGeometryProtocol, Hashable {
-    public static let typeId: Int64 = 443
+    public static let typeId: Int64 = 447
     public let handle: UInt64
     public init(handle: UInt64) { self.handle = handle }
 }
@@ -15210,7 +15297,7 @@ extension TestGeometryProtocol {
 public protocol TestLayoutableProtocol: ControlProtocol {}
 
 public struct TestLayoutable: TestLayoutableProtocol, Hashable {
-    public static let typeId: Int64 = 444
+    public static let typeId: Int64 = 448
     public let handle: UInt64
     public init(handle: UInt64) { self.handle = handle }
 }
@@ -15219,7 +15306,7 @@ public struct TestLayoutable: TestLayoutableProtocol, Hashable {
 public protocol TestPanelProtocol: LayoutableProtocol {}
 
 public struct TestPanel: TestPanelProtocol, Hashable {
-    public static let typeId: Int64 = 445
+    public static let typeId: Int64 = 449
     public let handle: UInt64
     public init(handle: UInt64) { self.handle = handle }
 }
@@ -15228,7 +15315,7 @@ public struct TestPanel: TestPanelProtocol, Hashable {
 public protocol TestScrollableProtocol: ControlProtocol {}
 
 public struct TestScrollable: TestScrollableProtocol, Hashable {
-    public static let typeId: Int64 = 447
+    public static let typeId: Int64 = 451
     public let handle: UInt64
     public init(handle: UInt64) { self.handle = handle }
 }
@@ -15236,7 +15323,7 @@ public struct TestScrollable: TestScrollableProtocol, Hashable {
 public protocol TestSelectorProtocol: SelectingItemsControlProtocol {}
 
 public struct TestSelector: TestSelectorProtocol, Hashable {
-    public static let typeId: Int64 = 448
+    public static let typeId: Int64 = 452
     public let handle: UInt64
     public init(handle: UInt64) { self.handle = handle }
 }
@@ -15244,7 +15331,7 @@ public struct TestSelector: TestSelectorProtocol, Hashable {
 public protocol TestSelectorWithContainersProtocol: TestSelectorProtocol {}
 
 public struct TestSelectorWithContainers: TestSelectorWithContainersProtocol, Hashable {
-    public static let typeId: Int64 = 449
+    public static let typeId: Int64 = 453
     public let handle: UInt64
     public init(handle: UInt64) { self.handle = handle }
 }
@@ -15253,7 +15340,7 @@ public struct TestSelectorWithContainers: TestSelectorWithContainersProtocol, Ha
 public protocol TextBlockAutomationPeerProtocol: ControlAutomationPeerProtocol {}
 
 public struct TextBlockAutomationPeer: TextBlockAutomationPeerProtocol, Hashable {
-    public static let typeId: Int64 = 451
+    public static let typeId: Int64 = 455
     public let handle: UInt64
     public init(handle: UInt64) { self.handle = handle }
 }
@@ -15262,7 +15349,7 @@ public struct TextBlockAutomationPeer: TextBlockAutomationPeerProtocol, Hashable
 public protocol TextBoxAutomationPeerProtocol: ControlAutomationPeerProtocol {}
 
 public struct TextBoxAutomationPeer: TextBoxAutomationPeerProtocol, Hashable {
-    public static let typeId: Int64 = 453
+    public static let typeId: Int64 = 457
     public let handle: UInt64
     public init(handle: UInt64) { self.handle = handle }
 }
@@ -15272,7 +15359,7 @@ public struct TextBoxAutomationPeer: TextBoxAutomationPeerProtocol, Hashable {
 public protocol TextDecorationProtocol: FerroObjectProtocol {}
 
 public struct TextDecoration: TextDecorationProtocol, Hashable {
-    public static let typeId: Int64 = 454
+    public static let typeId: Int64 = 458
     public let handle: UInt64
     public init(handle: UInt64) { self.handle = handle }
     public init() { self.handle = ferroCreateObject(TextDecoration.typeId) }
@@ -15328,7 +15415,7 @@ extension TextDecorationProtocol {
 public protocol TextHighlighterProtocol: FerroObjectProtocol {}
 
 public struct TextHighlighter: TextHighlighterProtocol, Hashable {
-    public static let typeId: Int64 = 456
+    public static let typeId: Int64 = 460
     public let handle: UInt64
     public init(handle: UInt64) { self.handle = handle }
     public init() { self.handle = ferroCreateObject(TextHighlighter.typeId) }
@@ -15353,7 +15440,7 @@ extension TextHighlighterProtocol {
 public protocol TextPresenterProtocol: ControlProtocol {}
 
 public struct TextPresenter: TextPresenterProtocol, Hashable {
-    public static let typeId: Int64 = 457
+    public static let typeId: Int64 = 461
     public let handle: UInt64
     public init(handle: UInt64) { self.handle = handle }
     public init() { self.handle = ferroCreateObject(TextPresenter.typeId) }
@@ -15453,7 +15540,7 @@ extension TextPresenterProtocol {
 public protocol TextSelectionHandleProtocol: ThumbProtocol {}
 
 public struct TextSelectionHandle: TextSelectionHandleProtocol, Hashable {
-    public static let typeId: Int64 = 458
+    public static let typeId: Int64 = 462
     public let handle: UInt64
     public init(handle: UInt64) { self.handle = handle }
     public init() { self.handle = ferroCreateObject(TextSelectionHandle.typeId) }
@@ -15464,7 +15551,7 @@ public struct TextSelectionHandle: TextSelectionHandleProtocol, Hashable {
 public protocol TextSelectionHandleCanvasProtocol: CanvasProtocol {}
 
 public struct TextSelectionHandleCanvas: TextSelectionHandleCanvasProtocol, Hashable {
-    public static let typeId: Int64 = 459
+    public static let typeId: Int64 = 463
     public let handle: UInt64
     public init(handle: UInt64) { self.handle = handle }
     public init() { self.handle = ferroCreateObject(TextSelectionHandleCanvas.typeId) }
@@ -15474,7 +15561,7 @@ public struct TextSelectionHandleCanvas: TextSelectionHandleCanvasProtocol, Hash
 public protocol TextSelectorLayerProtocol: CanvasProtocol {}
 
 public struct TextSelectorLayer: TextSelectorLayerProtocol, Hashable {
-    public static let typeId: Int64 = 460
+    public static let typeId: Int64 = 464
     public let handle: UInt64
     public init(handle: UInt64) { self.handle = handle }
     public init() { self.handle = ferroCreateObject(TextSelectorLayer.typeId) }
@@ -15493,7 +15580,7 @@ public struct TextSelectorLayer: TextSelectorLayerProtocol, Hashable {
 public protocol ThemeShadowProtocol: ShadowProtocol {}
 
 public struct ThemeShadow: ThemeShadowProtocol, Hashable {
-    public static let typeId: Int64 = 461
+    public static let typeId: Int64 = 465
     public let handle: UInt64
     public init(handle: UInt64) { self.handle = handle }
     public init() { self.handle = ferroCreateObject(ThemeShadow.typeId) }
@@ -15503,7 +15590,7 @@ public struct ThemeShadow: ThemeShadowProtocol, Hashable {
 public protocol ThemeVariantScopeProtocol: DecoratorProtocol {}
 
 public struct ThemeVariantScope: ThemeVariantScopeProtocol, Hashable {
-    public static let typeId: Int64 = 462
+    public static let typeId: Int64 = 466
     public let handle: UInt64
     public init(handle: UInt64) { self.handle = handle }
     public init() { self.handle = ferroCreateObject(ThemeVariantScope.typeId) }
@@ -15512,7 +15599,7 @@ public struct ThemeVariantScope: ThemeVariantScopeProtocol, Hashable {
 public protocol ThemedControlProtocol: TemplatedControlProtocol {}
 
 public struct ThemedControl: ThemedControlProtocol, Hashable {
-    public static let typeId: Int64 = 463
+    public static let typeId: Int64 = 467
     public let handle: UInt64
     public init(handle: UInt64) { self.handle = handle }
 }
@@ -15520,7 +15607,7 @@ public struct ThemedControl: ThemedControlProtocol, Hashable {
 public protocol ThemedControl2Protocol: TemplatedControlProtocol {}
 
 public struct ThemedControl2: ThemedControl2Protocol, Hashable {
-    public static let typeId: Int64 = 464
+    public static let typeId: Int64 = 468
     public let handle: UInt64
     public init(handle: UInt64) { self.handle = handle }
 }
@@ -15529,7 +15616,7 @@ public struct ThemedControl2: ThemedControl2Protocol, Hashable {
 public protocol ThumbAutomationPeerProtocol: ControlAutomationPeerProtocol {}
 
 public struct ThumbAutomationPeer: ThumbAutomationPeerProtocol, Hashable {
-    public static let typeId: Int64 = 466
+    public static let typeId: Int64 = 470
     public let handle: UInt64
     public init(handle: UInt64) { self.handle = handle }
 }
@@ -15538,7 +15625,7 @@ public struct ThumbAutomationPeer: ThumbAutomationPeerProtocol, Hashable {
 public protocol TickBarProtocol: ControlProtocol {}
 
 public struct TickBar: TickBarProtocol, Hashable {
-    public static let typeId: Int64 = 467
+    public static let typeId: Int64 = 471
     public let handle: UInt64
     public init(handle: UInt64) { self.handle = handle }
     public init() { self.handle = ferroCreateObject(TickBar.typeId) }
@@ -15596,7 +15683,7 @@ extension TickBarProtocol {
 public protocol TimePickerProtocol: TemplatedControlProtocol {}
 
 public struct TimePicker: TimePickerProtocol, Hashable {
-    public static let typeId: Int64 = 469
+    public static let typeId: Int64 = 473
     public let handle: UInt64
     public init(handle: UInt64) { self.handle = handle }
     public init() { self.handle = ferroCreateObject(TimePicker.typeId) }
@@ -15639,7 +15726,7 @@ extension TimePickerProtocol {
 public protocol TimePickerAutomationPeerProtocol: ControlAutomationPeerProtocol {}
 
 public struct TimePickerAutomationPeer: TimePickerAutomationPeerProtocol, Hashable {
-    public static let typeId: Int64 = 470
+    public static let typeId: Int64 = 474
     public let handle: UInt64
     public init(handle: UInt64) { self.handle = handle }
 }
@@ -15649,7 +15736,7 @@ public struct TimePickerAutomationPeer: TimePickerAutomationPeerProtocol, Hashab
 public protocol TimePickerPresenterProtocol: PickerPresenterBaseProtocol {}
 
 public struct TimePickerPresenter: TimePickerPresenterProtocol, Hashable {
-    public static let typeId: Int64 = 471
+    public static let typeId: Int64 = 475
     public let handle: UInt64
     public init(handle: UInt64) { self.handle = handle }
     public init() { self.handle = ferroCreateObject(TimePickerPresenter.typeId) }
@@ -15708,7 +15795,7 @@ extension TimePickerPresenterProtocol {
 public protocol TitleBarProtocol: TemplatedControlProtocol {}
 
 public struct TitleBar: TitleBarProtocol, Hashable {
-    public static let typeId: Int64 = 473
+    public static let typeId: Int64 = 477
     public let handle: UInt64
     public init(handle: UInt64) { self.handle = handle }
     public init() { self.handle = ferroCreateObject(TitleBar.typeId) }
@@ -15788,7 +15875,7 @@ extension TitleBarProtocol {
 public protocol TitleBarAutomationPeerProtocol: ControlAutomationPeerProtocol {}
 
 public struct TitleBarAutomationPeer: TitleBarAutomationPeerProtocol, Hashable {
-    public static let typeId: Int64 = 474
+    public static let typeId: Int64 = 478
     public let handle: UInt64
     public init(handle: UInt64) { self.handle = handle }
 }
@@ -15798,7 +15885,7 @@ public struct TitleBarAutomationPeer: TitleBarAutomationPeerProtocol, Hashable {
 public protocol TitleBarTemplateSettingsProtocol: FerroObjectProtocol {}
 
 public struct TitleBarTemplateSettings: TitleBarTemplateSettingsProtocol, Hashable {
-    public static let typeId: Int64 = 475
+    public static let typeId: Int64 = 479
     public let handle: UInt64
     public init(handle: UInt64) { self.handle = handle }
     public init() { self.handle = ferroCreateObject(TitleBarTemplateSettings.typeId) }
@@ -15818,7 +15905,7 @@ extension TitleBarTemplateSettingsProtocol {
 public protocol ToggleSplitButtonProtocol: SplitButtonProtocol {}
 
 public struct ToggleSplitButton: ToggleSplitButtonProtocol, Hashable {
-    public static let typeId: Int64 = 478
+    public static let typeId: Int64 = 482
     public let handle: UInt64
     public init(handle: UInt64) { self.handle = handle }
     public init() { self.handle = ferroCreateObject(ToggleSplitButton.typeId) }
@@ -15841,7 +15928,7 @@ extension ToggleSplitButtonProtocol {
 public protocol ToggleSplitButtonAutomationPeerProtocol: SplitButtonAutomationPeerProtocol {}
 
 public struct ToggleSplitButtonAutomationPeer: ToggleSplitButtonAutomationPeerProtocol, Hashable {
-    public static let typeId: Int64 = 479
+    public static let typeId: Int64 = 483
     public let handle: UInt64
     public init(handle: UInt64) { self.handle = handle }
 }
@@ -15850,7 +15937,7 @@ public struct ToggleSplitButtonAutomationPeer: ToggleSplitButtonAutomationPeerPr
 public protocol ToggleSwitchProtocol: ToggleButtonProtocol {}
 
 public struct ToggleSwitch: ToggleSwitchProtocol, Hashable {
-    public static let typeId: Int64 = 480
+    public static let typeId: Int64 = 484
     public let handle: UInt64
     public init(handle: UInt64) { self.handle = handle }
     public init() { self.handle = ferroCreateObject(ToggleSwitch.typeId) }
@@ -15889,7 +15976,7 @@ extension ToggleSwitchProtocol {
 public protocol ToolTipProtocol: ContentControlProtocol {}
 
 public struct ToolTip: ToolTipProtocol, Hashable {
-    public static let typeId: Int64 = 481
+    public static let typeId: Int64 = 485
     public let handle: UInt64
     public init(handle: UInt64) { self.handle = handle }
     public init() { self.handle = ferroCreateObject(ToolTip.typeId) }
@@ -15971,7 +16058,7 @@ extension ToolTipProtocol {
 public protocol ToolTipAutomationPeerProtocol: ControlAutomationPeerProtocol {}
 
 public struct ToolTipAutomationPeer: ToolTipAutomationPeerProtocol, Hashable {
-    public static let typeId: Int64 = 482
+    public static let typeId: Int64 = 486
     public let handle: UInt64
     public init(handle: UInt64) { self.handle = handle }
 }
@@ -15981,7 +16068,7 @@ public struct ToolTipAutomationPeer: ToolTipAutomationPeerProtocol, Hashable {
 public protocol TopLevelHostProtocol: ControlProtocol {}
 
 public struct TopLevelHost: TopLevelHostProtocol, Hashable {
-    public static let typeId: Int64 = 484
+    public static let typeId: Int64 = 488
     public let handle: UInt64
     public init(handle: UInt64) { self.handle = handle }
 }
@@ -15989,7 +16076,7 @@ public struct TopLevelHost: TopLevelHostProtocol, Hashable {
 public protocol TopLevelHostAutomationPeerProtocol: ControlAutomationPeerProtocol {}
 
 public struct TopLevelHostAutomationPeer: TopLevelHostAutomationPeerProtocol, Hashable {
-    public static let typeId: Int64 = 485
+    public static let typeId: Int64 = 489
     public let handle: UInt64
     public init(handle: UInt64) { self.handle = handle }
 }
@@ -15999,7 +16086,7 @@ public struct TopLevelHostAutomationPeer: TopLevelHostAutomationPeerProtocol, Ha
 public protocol TrackProtocol: ControlProtocol {}
 
 public struct Track: TrackProtocol, Hashable {
-    public static let typeId: Int64 = 486
+    public static let typeId: Int64 = 490
     public let handle: UInt64
     public init(handle: UInt64) { self.handle = handle }
     public init() { self.handle = ferroCreateObject(Track.typeId) }
@@ -16066,7 +16153,7 @@ extension TrackProtocol {
 public protocol TrackingPageProtocol: ContentPageProtocol {}
 
 public struct TrackingPage: TrackingPageProtocol, Hashable {
-    public static let typeId: Int64 = 487
+    public static let typeId: Int64 = 491
     public let handle: UInt64
     public init(handle: UInt64) { self.handle = handle }
 }
@@ -16075,7 +16162,7 @@ public struct TrackingPage: TrackingPageProtocol, Hashable {
 public protocol TransformGroupProtocol: TransformProtocol {}
 
 public struct TransformGroup: TransformGroupProtocol, Hashable {
-    public static let typeId: Int64 = 489
+    public static let typeId: Int64 = 493
     public let handle: UInt64
     public init(handle: UInt64) { self.handle = handle }
     public init() { self.handle = ferroCreateObject(TransformGroup.typeId) }
@@ -16093,7 +16180,7 @@ extension TransformGroupProtocol {
 public protocol TransitionBaseProtocol: FerroObjectProtocol {}
 
 public struct TransitionBase: TransitionBaseProtocol, Hashable {
-    public static let typeId: Int64 = 490
+    public static let typeId: Int64 = 494
     public let handle: UInt64
     public init(handle: UInt64) { self.handle = handle }
 }
@@ -16121,7 +16208,7 @@ extension TransitionBaseProtocol {
 public protocol TransitioningContentControlProtocol: ContentControlProtocol {}
 
 public struct TransitioningContentControl: TransitioningContentControlProtocol, Hashable {
-    public static let typeId: Int64 = 491
+    public static let typeId: Int64 = 495
     public let handle: UInt64
     public init(handle: UInt64) { self.handle = handle }
     public init() { self.handle = ferroCreateObject(TransitioningContentControl.typeId) }
@@ -16145,7 +16232,7 @@ extension TransitioningContentControlProtocol {
 public protocol TranslateTransformProtocol: TransformProtocol {}
 
 public struct TranslateTransform: TranslateTransformProtocol, Hashable {
-    public static let typeId: Int64 = 492
+    public static let typeId: Int64 = 496
     public let handle: UInt64
     public init(handle: UInt64) { self.handle = handle }
     public init() { self.handle = ferroCreateObject(TranslateTransform.typeId) }
@@ -16168,7 +16255,7 @@ extension TranslateTransformProtocol {
 public protocol TrayIconProtocol: FerroObjectProtocol {}
 
 public struct TrayIcon: TrayIconProtocol, Hashable {
-    public static let typeId: Int64 = 493
+    public static let typeId: Int64 = 497
     public let handle: UInt64
     public init(handle: UInt64) { self.handle = handle }
     public init() { self.handle = ferroCreateObject(TrayIcon.typeId) }
@@ -16205,7 +16292,7 @@ extension TrayIconProtocol {
 public protocol TreeViewProtocol: ItemsControlProtocol {}
 
 public struct TreeView: TreeViewProtocol, Hashable {
-    public static let typeId: Int64 = 494
+    public static let typeId: Int64 = 498
     public let handle: UInt64
     public init(handle: UInt64) { self.handle = handle }
     public init() { self.handle = ferroCreateObject(TreeView.typeId) }
@@ -16242,7 +16329,7 @@ extension TreeViewProtocol {
 public protocol TreeViewAutomationPeerProtocol: ItemsControlAutomationPeerProtocol {}
 
 public struct TreeViewAutomationPeer: TreeViewAutomationPeerProtocol, Hashable {
-    public static let typeId: Int64 = 495
+    public static let typeId: Int64 = 499
     public let handle: UInt64
     public init(handle: UInt64) { self.handle = handle }
 }
@@ -16251,7 +16338,7 @@ public struct TreeViewAutomationPeer: TreeViewAutomationPeerProtocol, Hashable {
 public protocol TreeViewItemProtocol: HeaderedItemsControlProtocol {}
 
 public struct TreeViewItem: TreeViewItemProtocol, Hashable {
-    public static let typeId: Int64 = 496
+    public static let typeId: Int64 = 500
     public let handle: UInt64
     public init(handle: UInt64) { self.handle = handle }
     public init() { self.handle = ferroCreateObject(TreeViewItem.typeId) }
@@ -16286,7 +16373,7 @@ extension TreeViewItemProtocol {
 public protocol TreeViewItemAutomationPeerProtocol: ItemsControlAutomationPeerProtocol {}
 
 public struct TreeViewItemAutomationPeer: TreeViewItemAutomationPeerProtocol, Hashable {
-    public static let typeId: Int64 = 497
+    public static let typeId: Int64 = 501
     public let handle: UInt64
     public init(handle: UInt64) { self.handle = handle }
 }
@@ -16296,7 +16383,7 @@ public struct TreeViewItemAutomationPeer: TreeViewItemAutomationPeerProtocol, Ha
 public protocol UnderlineProtocol: SpanProtocol {}
 
 public struct Underline: UnderlineProtocol, Hashable {
-    public static let typeId: Int64 = 498
+    public static let typeId: Int64 = 502
     public let handle: UInt64
     public init(handle: UInt64) { self.handle = handle }
     public init() { self.handle = ferroCreateObject(Underline.typeId) }
@@ -16306,7 +16393,7 @@ public struct Underline: UnderlineProtocol, Hashable {
 public protocol UniformGridProtocol: PanelProtocol {}
 
 public struct UniformGrid: UniformGridProtocol, Hashable {
-    public static let typeId: Int64 = 499
+    public static let typeId: Int64 = 503
     public let handle: UInt64
     public init(handle: UInt64) { self.handle = handle }
     public init() { self.handle = ferroCreateObject(UniformGrid.typeId) }
@@ -16345,7 +16432,7 @@ extension UniformGridProtocol {
 public protocol UnitTestApplicationProtocol: ApplicationProtocol {}
 
 public struct UnitTestApplication: UnitTestApplicationProtocol, Hashable {
-    public static let typeId: Int64 = 500
+    public static let typeId: Int64 = 504
     public let handle: UInt64
     public init(handle: UInt64) { self.handle = handle }
 }
@@ -16354,7 +16441,7 @@ public struct UnitTestApplication: UnitTestApplicationProtocol, Hashable {
 public protocol UnrealizedElementAutomationPeerProtocol: AutomationPeerProtocol {}
 
 public struct UnrealizedElementAutomationPeer: UnrealizedElementAutomationPeerProtocol, Hashable {
-    public static let typeId: Int64 = 501
+    public static let typeId: Int64 = 505
     public let handle: UInt64
     public init(handle: UInt64) { self.handle = handle }
 }
@@ -16362,7 +16449,7 @@ public struct UnrealizedElementAutomationPeer: UnrealizedElementAutomationPeerPr
 public protocol UnrealizedSelectionPeerProtocol: UnrealizedElementAutomationPeerProtocol {}
 
 public struct UnrealizedSelectionPeer: UnrealizedSelectionPeerProtocol, Hashable {
-    public static let typeId: Int64 = 502
+    public static let typeId: Int64 = 506
     public let handle: UInt64
     public init(handle: UInt64) { self.handle = handle }
 }
@@ -16371,7 +16458,7 @@ public struct UnrealizedSelectionPeer: UnrealizedSelectionPeerProtocol, Hashable
 public protocol UserControlAutomationPeerProtocol: ControlAutomationPeerProtocol {}
 
 public struct UserControlAutomationPeer: UserControlAutomationPeerProtocol, Hashable {
-    public static let typeId: Int64 = 504
+    public static let typeId: Int64 = 508
     public let handle: UInt64
     public init(handle: UInt64) { self.handle = handle }
 }
@@ -16380,7 +16467,7 @@ public struct UserControlAutomationPeer: UserControlAutomationPeerProtocol, Hash
 public protocol ViewboxProtocol: ControlProtocol {}
 
 public struct Viewbox: ViewboxProtocol, Hashable {
-    public static let typeId: Int64 = 505
+    public static let typeId: Int64 = 509
     public let handle: UInt64
     public init(handle: UInt64) { self.handle = handle }
     public init() { self.handle = ferroCreateObject(Viewbox.typeId) }
@@ -16407,7 +16494,7 @@ extension ViewboxProtocol {
 public protocol ViewboxContainerProtocol: ControlProtocol {}
 
 public struct ViewboxContainer: ViewboxContainerProtocol, Hashable {
-    public static let typeId: Int64 = 506
+    public static let typeId: Int64 = 510
     public let handle: UInt64
     public init(handle: UInt64) { self.handle = handle }
 }
@@ -16416,7 +16503,7 @@ public struct ViewboxContainer: ViewboxContainerProtocol, Hashable {
 public protocol VirtualizingCarouselPanelProtocol: VirtualizingPanelProtocol {}
 
 public struct VirtualizingCarouselPanel: VirtualizingCarouselPanelProtocol, Hashable {
-    public static let typeId: Int64 = 507
+    public static let typeId: Int64 = 511
     public let handle: UInt64
     public init(handle: UInt64) { self.handle = handle }
     public init() { self.handle = ferroCreateObject(VirtualizingCarouselPanel.typeId) }
@@ -16425,7 +16512,7 @@ public struct VirtualizingCarouselPanel: VirtualizingCarouselPanelProtocol, Hash
 public protocol VisibilityChangingCommandBarButtonProtocol: CommandBarButtonProtocol {}
 
 public struct VisibilityChangingCommandBarButton: VisibilityChangingCommandBarButtonProtocol, Hashable {
-    public static let typeId: Int64 = 510
+    public static let typeId: Int64 = 514
     public let handle: UInt64
     public init(handle: UInt64) { self.handle = handle }
 }
@@ -16434,7 +16521,7 @@ public struct VisibilityChangingCommandBarButton: VisibilityChangingCommandBarBu
 public protocol VisualBrushProtocol: TileBrushProtocol {}
 
 public struct VisualBrush: VisualBrushProtocol, Hashable {
-    public static let typeId: Int64 = 512
+    public static let typeId: Int64 = 516
     public let handle: UInt64
     public init(handle: UInt64) { self.handle = handle }
     public init() { self.handle = ferroCreateObject(VisualBrush.typeId) }
@@ -16452,7 +16539,7 @@ extension VisualBrushProtocol {
 public protocol VisualLayerManagerProtocol: DecoratorProtocol {}
 
 public struct VisualLayerManager: VisualLayerManagerProtocol, Hashable {
-    public static let typeId: Int64 = 513
+    public static let typeId: Int64 = 517
     public let handle: UInt64
     public init(handle: UInt64) { self.handle = handle }
     public init() { self.handle = ferroCreateObject(VisualLayerManager.typeId) }
@@ -16471,7 +16558,7 @@ public struct VisualLayerManager: VisualLayerManagerProtocol, Hashable {
 public protocol VisualStateProtocol: FerroObjectProtocol {}
 
 public struct VisualState: VisualStateProtocol, Hashable {
-    public static let typeId: Int64 = 514
+    public static let typeId: Int64 = 518
     public let handle: UInt64
     public init(handle: UInt64) { self.handle = handle }
     public init() { self.handle = ferroCreateObject(VisualState.typeId) }
@@ -16486,7 +16573,7 @@ public struct VisualState: VisualStateProtocol, Hashable {
 public protocol VisualStateGroupProtocol: FerroObjectProtocol {}
 
 public struct VisualStateGroup: VisualStateGroupProtocol, Hashable {
-    public static let typeId: Int64 = 515
+    public static let typeId: Int64 = 519
     public let handle: UInt64
     public init(handle: UInt64) { self.handle = handle }
     public init() { self.handle = ferroCreateObject(VisualStateGroup.typeId) }
@@ -16503,7 +16590,7 @@ public struct VisualStateGroup: VisualStateGroupProtocol, Hashable {
 public protocol VisualStateManagerProtocol: FerroObjectProtocol {}
 
 public struct VisualStateManager: VisualStateManagerProtocol, Hashable {
-    public static let typeId: Int64 = 516
+    public static let typeId: Int64 = 520
     public let handle: UInt64
     public init(handle: UInt64) { self.handle = handle }
     public init() { self.handle = ferroCreateObject(VisualStateManager.typeId) }
@@ -16532,7 +16619,7 @@ public struct VisualStateManager: VisualStateManagerProtocol, Hashable {
 public protocol VisualTransitionProtocol: FerroObjectProtocol {}
 
 public struct VisualTransition: VisualTransitionProtocol, Hashable {
-    public static let typeId: Int64 = 517
+    public static let typeId: Int64 = 521
     public let handle: UInt64
     public init(handle: UInt64) { self.handle = handle }
     public init() { self.handle = ferroCreateObject(VisualTransition.typeId) }
@@ -16542,7 +16629,7 @@ public struct VisualTransition: VisualTransitionProtocol, Hashable {
 public protocol WindowProtocol: WindowBaseProtocol {}
 
 public struct Window: WindowProtocol, Hashable {
-    public static let typeId: Int64 = 518
+    public static let typeId: Int64 = 522
     public let handle: UInt64
     public init(handle: UInt64) { self.handle = handle }
     public init() { self.handle = ferroCreateObject(Window.typeId) }
@@ -16644,7 +16731,7 @@ extension WindowProtocol {
 public protocol WindowAutomationPeerProtocol: WindowBaseAutomationPeerProtocol {}
 
 public struct WindowAutomationPeer: WindowAutomationPeerProtocol, Hashable {
-    public static let typeId: Int64 = 519
+    public static let typeId: Int64 = 523
     public let handle: UInt64
     public init(handle: UInt64) { self.handle = handle }
 }
@@ -16658,7 +16745,7 @@ public struct WindowAutomationPeer: WindowAutomationPeerProtocol, Hashable {
 public protocol WindowDrawnDecorationsProtocol: StyledElementProtocol {}
 
 public struct WindowDrawnDecorations: WindowDrawnDecorationsProtocol, Hashable {
-    public static let typeId: Int64 = 522
+    public static let typeId: Int64 = 526
     public let handle: UInt64
     public init(handle: UInt64) { self.handle = handle }
     public init() { self.handle = ferroCreateObject(WindowDrawnDecorations.typeId) }
@@ -16708,7 +16795,7 @@ extension WindowDrawnDecorationsProtocol {
 public protocol WindowDrawnDecorationsContentProtocol: StyledElementProtocol {}
 
 public struct WindowDrawnDecorationsContent: WindowDrawnDecorationsContentProtocol, Hashable {
-    public static let typeId: Int64 = 523
+    public static let typeId: Int64 = 527
     public let handle: UInt64
     public init(handle: UInt64) { self.handle = handle }
     public init() { self.handle = ferroCreateObject(WindowDrawnDecorationsContent.typeId) }
@@ -16718,7 +16805,7 @@ public struct WindowDrawnDecorationsContent: WindowDrawnDecorationsContentProtoc
 public protocol WindowNotificationManagerProtocol: TemplatedControlProtocol {}
 
 public struct WindowNotificationManager: WindowNotificationManagerProtocol, Hashable {
-    public static let typeId: Int64 = 524
+    public static let typeId: Int64 = 528
     public let handle: UInt64
     public init(handle: UInt64) { self.handle = handle }
     public init() { self.handle = ferroCreateObject(WindowNotificationManager.typeId) }
@@ -16743,7 +16830,7 @@ extension WindowNotificationManagerProtocol {
 public protocol XamlAmbientLightProtocol: XamlLightProtocol {}
 
 public struct XamlAmbientLight: XamlAmbientLightProtocol, Hashable {
-    public static let typeId: Int64 = 526
+    public static let typeId: Int64 = 530
     public let handle: UInt64
     public init(handle: UInt64) { self.handle = handle }
     public init() { self.handle = ferroCreateObject(XamlAmbientLight.typeId) }
