@@ -17,38 +17,42 @@ ferroui_base::ferro_thread_local! {
 
 const ZERO_WIDTH_NON_JOINER: u32 = 0x200C;
 
-/// The cultures whose HarfBuzz language is kept. An application uses a few.
-pub(crate) const MAX_CACHED_CULTURES: usize = 16;
+/// The cultures whose HarfBuzz language is kept: the last one, as an application shapes with one
+/// culture at a time.
+pub(crate) const MAX_CACHED_CULTURES: usize = 1;
 
 ferroui_base::ferro_thread_local! {
-    /// The HarfBuzz language of the cultures in use, the most recent first.
-    static LANGUAGES: RefCell<Vec<(Locale, hb::Language)>> = const { RefCell::new(Vec::new()) };
+    /// The culture shaped with last, and its HarfBuzz language.
+    static LANGUAGE: RefCell<Option<(Locale, hb::Language)>> = const { RefCell::new(None) };
 }
 
 /// The HarfBuzz language of a culture: its language, script, region and variants, so that
 /// `zh-Hant` selects another OpenType language than `zh`, and `iv` for the invariant culture, the
-/// unknown locale. Without allocating for a culture that is already known.
+/// unknown locale. Without allocating while the culture stays the same.
 pub(crate) fn language_of(culture: &Locale) -> hb::Language {
-    LANGUAGES.with(|languages| {
-        let mut languages = languages.borrow_mut();
-        if let Some(index) = languages.iter().position(|(known, _)| known == culture) {
-            languages[..=index].rotate_right(1);
-            return languages[0].1;
-        }
-        let language = if *culture == Locale::UNKNOWN {
-            hb::Language::from_tag("iv")
-        } else {
-            hb::Language::from_tag(&culture.id.to_string())
-        };
-        languages.truncate(MAX_CACHED_CULTURES - 1);
-        languages.insert(0, (culture.clone(), language));
-        language
-    })
+    let known = LANGUAGE.with(|last| match &*last.borrow() {
+        Some((known, language)) if known == culture => Some(*language),
+        _ => None,
+    });
+    known.unwrap_or_else(|| language_of_new(culture))
+}
+
+/// The language of a culture other than the last one, kept in its place: out of line, so that the
+/// text shaper keeps only the comparison.
+#[inline(never)]
+fn language_of_new(culture: &Locale) -> hb::Language {
+    let language = if *culture == Locale::UNKNOWN {
+        hb::Language::from_tag("iv")
+    } else {
+        hb::Language::from_tag(&culture.id.to_string())
+    };
+    LANGUAGE.with(|last| *last.borrow_mut() = Some((culture.clone(), language)));
+    language
 }
 
 #[cfg(test)]
 pub(crate) fn cached_cultures() -> usize {
-    LANGUAGES.with(|languages| languages.borrow().len())
+    LANGUAGE.with(|last| usize::from(last.borrow().is_some()))
 }
 
 /// A text shaper backed by HarfBuzz.
