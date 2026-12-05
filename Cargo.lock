@@ -1897,7 +1897,7 @@ dependencies = [
 
 [[package]]
 name = "ferroui-controls-webview"
-version = "0.6.0-preview.1"
+version = "0.7.0-preview.1"
 dependencies = [
  "block2",
  "ferroui-base",
