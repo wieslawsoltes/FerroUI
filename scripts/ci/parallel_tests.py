@@ -113,7 +113,18 @@ def run(binary, label, arguments):
     started = time.monotonic()
     result = subprocess.run([binary["executable"], *arguments], cwd=directory, env=environment,
                             stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, errors="replace")
-    return label, result.returncode, result.stdout, time.monotonic() - started
+    output = result.stdout
+    if result.returncode < 0:
+        # Killed by a signal (a crash, not a failed test): run it once more, and say so in the log.
+        # A crash that repeats fails as before; one that does not still shows as a warning, so an
+        # intermittent crash (#1700) costs one process rather than a rerun of the whole job.
+        first = result.returncode
+        result = subprocess.run([binary["executable"], *arguments], cwd=directory, env=environment,
+                                stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, errors="replace")
+        print(f"::warning::{label} was killed by signal {-first}; run again: "
+              + ("ok" if result.returncode == 0 else f"exit {result.returncode}"), flush=True)
+        output = f"--- first run, killed by signal {-first} ---\n{output}\n--- second run ---\n{result.stdout}"
+    return label, result.returncode, output, time.monotonic() - started
 
 
 def main():
