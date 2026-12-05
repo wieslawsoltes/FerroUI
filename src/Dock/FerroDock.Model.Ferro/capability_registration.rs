@@ -11,7 +11,7 @@ use ferroui_base::{
 };
 use std::rc::Rc;
 pub(crate) fn register() {
-    MarkupType::register_table(&[
+    MarkupType::register_all(&[
         <dyn IDockCapabilityPolicyMetadata>::MARKUP,
         <dyn DockCapabilityPolicyMetadata>::MARKUP,
         <dyn DockCapabilityOverridesMetadata>::MARKUP,
