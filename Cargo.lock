@@ -1610,6 +1610,16 @@ dependencies = [
 ]
 
 [[package]]
+name = "ferroui-animated-visuals"
+version = "0.7.0-preview.1"
+dependencies = [
+ "ferroui-base",
+ "ferroui-build-scan",
+ "ferroui-controls",
+ "serde_json",
+]
+
+[[package]]
 name = "ferroui-base"
 version = "0.7.0-preview.1"
 dependencies = [
