@@ -518,7 +518,13 @@ impl Converter {
             if path.is_null() {
                 return clip;
             }
-            for index in 0..sys::FPDFClipPath_CountPaths(path).max(0) {
+            // Every object has a clip path handle, set or not; -1 paths means no clip. The text getters do not
+            // check that themselves and must not be called on an unset clip.
+            let paths = sys::FPDFClipPath_CountPaths(path);
+            if paths < 0 {
+                return clip;
+            }
+            for index in 0..paths {
                 let count = sys::FPDFClipPath_CountPathSegments(path, index).max(0);
                 let segments: Vec<Segment> =
                     (0..count).filter_map(|segment| read_segment(sys::FPDFClipPath_GetPathSegment(path, index, segment))).collect();
