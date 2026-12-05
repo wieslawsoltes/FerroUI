@@ -11,9 +11,12 @@ extension of a crate in this repository is usable from `https://github.com/ferro
 cargo run -p ferroui-build-scan --example xml_namespaces -- --check
 ```
 
-The conventions job of CI runs it. It reads the crates in `src` and `components` that have a
-`register_types.rs` with the source scanner, so a type has the namespace the build gives it,
-and compares them with two lists in `scripts/conventions`:
+The conventions job of CI runs it. It reads the crates in `src` and `components` that state
+markup, with the source scanner, so a type has the namespace the build gives it: a crate with a
+`register_types.rs` beside its root file, or one that declares its `MarkupAssembly` in another
+file there (`lib.rs`, `markup_types.rs`), such as the web fonts, the media controls and
+Media3D. The applications of a component (`components/<name>/samples`) are not built-in and are
+skipped. It compares them with two lists in `scripts/conventions`:
 
 - `xml-namespaces.txt`, written by hand: the namespaces that stay out with the reason, the
   namespaces still to map, the other XML namespaces and the names known to collide;
@@ -87,3 +90,10 @@ These need no decision:
   name in the default XML namespace; the Ribbon's adapter is reached with its prefix
   (`collision DataTemplateSelector`). The alternative is to rename the adapter or move it to an
   `Internal` namespace (decision 4); the owner decides.
+- **`Vector3D` (#1279), proposed, pending the owner.** Once the guard reads every crate that
+  declares a markup assembly, the value type of `ferroui-base` (`FerroUI`) and the 3D vector of
+  `FerroUI.Media.Media3D` share the name. As in decision 1, the base type keeps the plain name in
+  the default XML namespace; 3D documents reach theirs with the `FerroUI.Media.Media3D` prefix
+  (`collision Vector3D`). Attribute values that convert from text (`LookDirection="0,0,-1"`)
+  name neither type and are unaffected. The alternative is to give the 3D vector the plain name
+  and prefix the base type; the owner decides.
