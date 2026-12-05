@@ -15,11 +15,11 @@ import ferroui::*
 
 // stackPanel() -> int: creates a StackPanel. A panel which lays out its children horizontally
 // or vertically.
-fn stackPanel() = ferro_create(typeId: 401)
+fn stackPanel() = ferro_create(typeId: 405)
 // textBlock() -> int: creates a TextBlock. A control that displays a block of text.
-fn textBlock() = ferro_create(typeId: 450)
+fn textBlock() = ferro_create(typeId: 454)
 // window() -> int: creates a Window. A top-level window.
-fn window() = ferro_create(typeId: 518)
+fn window() = ferro_create(typeId: 522)
 
 // ---- properties ----------------------------------------------------------------------------
 

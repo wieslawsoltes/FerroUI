@@ -82,6 +82,7 @@ mod scroll_view_page;
 mod radio_buttons_page;
 mod person_picture_page;
 mod pager_control_page;
+mod breadcrumb_bar_page;
 mod rating_control_page;
 mod items_repeater_page;
 mod labels_page;
@@ -260,6 +261,7 @@ pub use number_box_page::NumberBoxPage;
 pub use radio_buttons_page::RadioButtonsPage;
 pub use person_picture_page::PersonPicturePage;
 pub use pager_control_page::PagerControlPage;
+pub use breadcrumb_bar_page::BreadcrumbBarPage;
 pub use rating_control_page::RatingControlPage;
 pub use items_repeater_page::ItemsRepeaterPage;
 pub use labels_page::LabelsPage;
@@ -387,6 +389,7 @@ const ROOT_TYPES: &[&TypeInfo] = &[
     RadioButtonsPage::TYPE,
     PersonPicturePage::TYPE,
     PagerControlPage::TYPE,
+    BreadcrumbBarPage::TYPE,
     RatingControlPage::TYPE,
     ItemsRepeaterPage::TYPE,
     ScrollViewPage::TYPE,
@@ -511,6 +514,7 @@ const ROOT_CLASSES: &[&XamlClass] = &[
     &RadioButtonsPage::XAML_CLASS,
     &PersonPicturePage::XAML_CLASS,
     &PagerControlPage::XAML_CLASS,
+    &BreadcrumbBarPage::XAML_CLASS,
     &RatingControlPage::XAML_CLASS,
     &ItemsRepeaterPage::XAML_CLASS,
     &ScrollViewPage::XAML_CLASS,
