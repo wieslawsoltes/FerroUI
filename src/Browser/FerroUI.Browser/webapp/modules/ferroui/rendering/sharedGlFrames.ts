@@ -99,9 +99,12 @@ export class SharedGlFrames {
         SharedGlFrames.write(name, gl => SharedGlFrames.writeImage(gl, source));
     }
 
-    /** Page (#601): whether media frames can go to the render worker (WebCodecs and a started worker). */
+    /** Page (#601): whether media frames can go to a render worker or ProGPU WebGPU bridge. */
     public static canTransfer(): boolean {
-        return typeof VideoFrame === "function" && WebRenderTargetRegistry.renderWorker() !== undefined;
+        return typeof VideoFrame === "function" && (
+            WebRenderTargetRegistry.renderWorker() !== undefined ||
+            Boolean((globalThis as any).__ferrouiProGpuBridge?.isReady?.())
+        );
     }
 
     /**
@@ -119,13 +122,33 @@ export class SharedGlFrames {
         if (typeof VideoFrame !== "function") { throw new Error("The render worker needs WebCodecs VideoFrame"); }
         if (source.videoWidth !== width || source.videoHeight !== height) { throw new Error("Native source dimensions changed"); }
         const worker = WebRenderTargetRegistry.renderWorker();
-        if (!worker) { throw new Error("The render worker has not started"); }
+        const progpuReady = Boolean((globalThis as any).__ferrouiProGpuBridge?.isReady?.());
+        if (!worker && !progpuReady) { throw new Error("The render worker has not started"); }
         const frame = new VideoFrame(source, { timestamp: Math.round(source.currentTime * 1e6) });
         let id: number;
         do {
             id = SharedGlFrames.nextTransfer;
             SharedGlFrames.nextTransfer = id === 0x7fffffff ? 1 : id + 1;
-        } while (SharedGlFrames.sent.has(id));
+        } while (SharedGlFrames.sent.has(id) || SharedGlFrames.transferred.has(id));
+        if (!worker) {
+            let analysis: VideoFrame | undefined;
+            try {
+                analysis = analyze ? frame.clone() : undefined;
+            } catch (error) {
+                frame.close();
+                throw error;
+            }
+            SharedGlFrames.transferred.set(id, { frame });
+            SharedGlFrames.sent.set(id, {
+                analysis,
+                dispose: async () => {
+                    analysis?.close();
+                    SharedGlFrames.sent.delete(id);
+                    SharedGlFrames.retireReceived(id);
+                }
+            });
+            return { id, ready: Promise.resolve() };
+        }
         let channel: MessageChannel;
         let analysis: VideoFrame | undefined;
         try {
@@ -246,6 +269,27 @@ export class SharedGlFrames {
                 parameters.forEach((p, i) => gl.pixelStorei(p, values[i]));
             }
         });
+    }
+
+    /**
+     * Takes ownership of a transferred WebCodecs `VideoFrame` for GPU-only WebGPU upload
+     * (`GPUQueue.copyExternalImageToTexture`). The caller must close the returned frame.
+     */
+    public static takeTransferredVideoFrame(id: number, width: number, height: number): VideoFrame {
+        const entry = SharedGlFrames.transferred.get(id);
+        const frame = entry?.frame;
+        if (!entry || !frame) {
+            throw new Error("The transferred media frame is not available (retired, or not arrived)");
+        }
+        entry.frame = undefined;
+        if (!entry.receipt) {
+            SharedGlFrames.transferred.delete(id);
+        }
+        if (frame.displayWidth !== width || frame.displayHeight !== height) {
+            frame.close();
+            throw new Error("The transferred media frame has other dimensions than its metadata");
+        }
+        return frame;
     }
 
     /**

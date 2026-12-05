@@ -75,6 +75,7 @@ mod tab_view_page;
 mod navigation_view_page;
 mod auto_suggest_box_page;
 mod rich_edit_box_page;
+mod markdown_text_block_page;
 mod rich_text_block_page;
 mod number_box_page;
 mod annotated_scroll_bar_page;
@@ -131,6 +132,7 @@ mod transitioning_content_control_page;
 mod tree_data_grid_page;
 mod tree_view_page;
 mod viewbox_page;
+mod web_view_page;
 mod window_customizations_page;
 mod wrap_panel_page;
 
@@ -256,6 +258,7 @@ pub use viewport_3d_page::{Viewport3DPage, Viewport3DScene, MATERIAL_COLOURS};
 pub use navigation_view_page::NavigationViewPage;
 pub use auto_suggest_box_page::AutoSuggestBoxPage;
 pub use rich_edit_box_page::RichEditBoxPage;
+pub use markdown_text_block_page::MarkdownTextBlockPage;
 pub use rich_text_block_page::RichTextBlockPage;
 pub use number_box_page::NumberBoxPage;
 pub use radio_buttons_page::RadioButtonsPage;
@@ -331,6 +334,7 @@ pub use transitioning_content_control_page::TransitioningContentControlPage;
 pub use tree_data_grid_page::TreeDataGridPage;
 pub use tree_view_page::TreeViewPage;
 pub use viewbox_page::ViewboxPage;
+pub use web_view_page::WebViewPage;
 pub use window_customizations_page::WindowCustomizationsPage;
 pub use wrap_panel_page::WrapPanelPage;
 
@@ -384,6 +388,7 @@ const ROOT_TYPES: &[&TypeInfo] = &[
     RichEditBoxPage::TYPE,
     FerroBoardPage::TYPE,
     FerroEditPage::TYPE,
+    MarkdownTextBlockPage::TYPE,
     RichTextBlockPage::TYPE,
     NumberBoxPage::TYPE,
     RadioButtonsPage::TYPE,
@@ -484,6 +489,7 @@ const ROOT_TYPES: &[&TypeInfo] = &[
     TreeDataGridPage::TYPE,
     TreeViewPage::TYPE,
     ViewboxPage::TYPE,
+    WebViewPage::TYPE,
     WindowCustomizationsPage::TYPE,
     WrapPanelPage::TYPE,
 ];
@@ -509,6 +515,7 @@ const ROOT_CLASSES: &[&XamlClass] = &[
     &RichEditBoxPage::XAML_CLASS,
     &FerroBoardPage::XAML_CLASS,
     &FerroEditPage::XAML_CLASS,
+    &MarkdownTextBlockPage::XAML_CLASS,
     &RichTextBlockPage::XAML_CLASS,
     &NumberBoxPage::XAML_CLASS,
     &RadioButtonsPage::XAML_CLASS,
@@ -604,6 +611,7 @@ const ROOT_CLASSES: &[&XamlClass] = &[
     &TreeDataGridPage::XAML_CLASS,
     &TreeViewPage::XAML_CLASS,
     &ViewboxPage::XAML_CLASS,
+    &WebViewPage::XAML_CLASS,
     &WindowCustomizationsPage::XAML_CLASS,
     &WrapPanelPage::XAML_CLASS,
 ];
