@@ -329,7 +329,27 @@ pub struct JsonPropertyInfo<T> {
     encode: PropertyEncoder<T>,
     decode: Option<PropertyDecoder<T>>,
 }
+impl<T> Clone for JsonPropertyInfo<T> {
+    fn clone(&self) -> Self {
+        Self { name: self.name, encode: self.encode.clone(), decode: self.decode.clone() }
+    }
+}
 impl<T: 'static> JsonPropertyInfo<T> {
+    /// The property for another model type that reaches this one through `model`: the same name,
+    /// value codec and accessors. What lets one list of the properties of a model interface
+    /// serve every class that implements it, instead of a copy of every accessor per class.
+    pub fn map_model<U: 'static>(self, model: impl Fn(&U) -> T + Clone + 'static) -> JsonPropertyInfo<U> {
+        let encode = self.encode;
+        let decode = self.decode;
+        let encode_model = model.clone();
+        JsonPropertyInfo {
+            name: self.name,
+            encode: Rc::new(move |value, ctx| encode(&encode_model(value), ctx)),
+            decode: decode.map(|decode| -> PropertyDecoder<U> {
+                Rc::new(move |value, json, ctx| decode(&model(value), json, ctx))
+            }),
+        }
+    }
     /// Creates a set-only property; writing never calls a getter or emits its value.
     pub fn writeonly<V: 'static>(name: &'static str, set: impl Fn(&T, V) + 'static) -> Self {
         Self::try_writeonly(name, move |model, value| {
