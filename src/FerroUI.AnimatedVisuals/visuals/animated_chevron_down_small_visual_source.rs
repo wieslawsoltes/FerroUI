@@ -53,8 +53,8 @@ pub(crate) fn root(c: &Rc<Compositor>, theme: &Rc<CompositionPropertySet>) -> Rc
     let v8 = c.create_sprite_shape_with_geometry(Some((*v7).clone()));
     v8.set_scale(Vector::new(4.0, 4.0));
     let v9 = c.create_color_brush();
-    let x10 = c.create_expression_animation_with("ColorRGB(_theme.Foreground.W,_theme.Foreground.X,_theme.Foreground.Y,_theme.Foreground.Z)");
-    x10.set_reference_parameter("_theme", theme.clone());
+    let x10 = c.create_expression_animation_with("ColorRGB(theme.Foreground.W,theme.Foreground.X,theme.Foreground.Y,theme.Foreground.Z)");
+    x10.set_reference_parameter("theme", theme.clone());
     v9.start_animation("Color", &*x10);
     v8.set_fill_brush(Some((*v9).clone()));
     let v11 = step_easing();

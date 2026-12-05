@@ -36,8 +36,8 @@ pub(crate) fn root(c: &Rc<Compositor>, theme: &Rc<CompositionPropertySet>) -> Rc
     let v5 = c.create_sprite_shape_with_geometry(Some((*v4).clone()));
     v5.set_transform_matrix(Matrix::new(5.0, 0.0, 0.0, 5.0, 40.0, 40.0));
     let v6 = c.create_color_brush();
-    let x7 = c.create_expression_animation_with("ColorRGB(_theme.Background.W*1,_theme.Background.X,_theme.Background.Y,_theme.Background.Z)");
-    x7.set_reference_parameter("_theme", theme.clone());
+    let x7 = c.create_expression_animation_with("ColorRGB(theme.Background.W*1,theme.Background.X,theme.Background.Y,theme.Background.Z)");
+    x7.set_reference_parameter("theme", theme.clone());
     v6.start_animation("Color", &*x7);
     v5.set_stroke_brush(Some((*v6).clone()));
     v5.set_stroke_dash_cap(CompositionStrokeCap::Round);
@@ -68,8 +68,8 @@ pub(crate) fn root(c: &Rc<Compositor>, theme: &Rc<CompositionPropertySet>) -> Rc
     let v17 = c.create_color_brush();
     let p18 = properties(&**v17);
     p18.insert_scalar("Opacity0", 0.0);
-    let x19 = c.create_expression_animation_with("ColorRGB(_theme.Foreground.W*my.Opacity0,_theme.Foreground.X,_theme.Foreground.Y,_theme.Foreground.Z)");
-    x19.set_reference_parameter("_theme", theme.clone());
+    let x19 = c.create_expression_animation_with("ColorRGB(theme.Foreground.W*my.Opacity0,theme.Foreground.X,theme.Foreground.Y,theme.Foreground.Z)");
+    x19.set_reference_parameter("theme", theme.clone());
     x19.set_reference_parameter("my", p18.clone());
     v17.start_animation("Color", &*x19);
     let a20 = c.create_scalar_key_frame_animation();
@@ -100,8 +100,8 @@ pub(crate) fn root(c: &Rc<Compositor>, theme: &Rc<CompositionPropertySet>) -> Rc
     let v26 = c.create_color_brush();
     let p27 = properties(&**v26);
     p27.insert_scalar("Opacity0", 1.0);
-    let x28 = c.create_expression_animation_with("ColorRGB(_theme.Foreground.W*my.Opacity0,_theme.Foreground.X,_theme.Foreground.Y,_theme.Foreground.Z)");
-    x28.set_reference_parameter("_theme", theme.clone());
+    let x28 = c.create_expression_animation_with("ColorRGB(theme.Foreground.W*my.Opacity0,theme.Foreground.X,theme.Foreground.Y,theme.Foreground.Z)");
+    x28.set_reference_parameter("theme", theme.clone());
     x28.set_reference_parameter("my", p27.clone());
     v26.start_animation("Color", &*x28);
     let a29 = c.create_scalar_key_frame_animation();

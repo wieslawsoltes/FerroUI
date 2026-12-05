@@ -36,8 +36,8 @@ pub(crate) fn root(c: &Rc<Compositor>, theme: &Rc<CompositionPropertySet>) -> Rc
     let v5 = c.create_sprite_shape_with_geometry(Some((*v4).clone()));
     v5.set_transform_matrix(Matrix::new(1.76999998, 0.0, 0.0, 1.76999998, 16.0, 16.0));
     let v6 = c.create_color_brush();
-    let x7 = c.create_expression_animation_with("ColorRGB(_theme.Background.W*1,_theme.Background.X,_theme.Background.Y,_theme.Background.Z)");
-    x7.set_reference_parameter("_theme", theme.clone());
+    let x7 = c.create_expression_animation_with("ColorRGB(theme.Background.W*1,theme.Background.X,theme.Background.Y,theme.Background.Z)");
+    x7.set_reference_parameter("theme", theme.clone());
     v6.start_animation("Color", &*x7);
     v5.set_stroke_brush(Some((*v6).clone()));
     v5.set_stroke_dash_cap(CompositionStrokeCap::Round);
@@ -51,8 +51,8 @@ pub(crate) fn root(c: &Rc<Compositor>, theme: &Rc<CompositionPropertySet>) -> Rc
     let v10 = c.create_sprite_shape_with_geometry(Some((*v9).clone()));
     v10.set_transform_matrix(Matrix::new(1.76999998, 0.0, 0.0, 1.76999998, 16.0, 16.0));
     let v11 = c.create_color_brush();
-    let x12 = c.create_expression_animation_with("ColorRGB(_theme.Foreground.W*0,_theme.Foreground.X,_theme.Foreground.Y,_theme.Foreground.Z)");
-    x12.set_reference_parameter("_theme", theme.clone());
+    let x12 = c.create_expression_animation_with("ColorRGB(theme.Foreground.W*0,theme.Foreground.X,theme.Foreground.Y,theme.Foreground.Z)");
+    x12.set_reference_parameter("theme", theme.clone());
     v11.start_animation("Color", &*x12);
     v10.set_stroke_brush(Some((*v11).clone()));
     v10.set_stroke_dash_cap(CompositionStrokeCap::Round);
@@ -85,8 +85,8 @@ pub(crate) fn root(c: &Rc<Compositor>, theme: &Rc<CompositionPropertySet>) -> Rc
     let v20 = c.create_sprite_shape_with_geometry(Some((*v13).clone()));
     v20.set_transform_matrix(Matrix::new(1.76999998, 0.0, 0.0, 1.76999998, 16.0, 16.0));
     let v21 = c.create_color_brush();
-    let x22 = c.create_expression_animation_with("ColorRGB(_theme.Foreground.W*1,_theme.Foreground.X,_theme.Foreground.Y,_theme.Foreground.Z)");
-    x22.set_reference_parameter("_theme", theme.clone());
+    let x22 = c.create_expression_animation_with("ColorRGB(theme.Foreground.W*1,theme.Foreground.X,theme.Foreground.Y,theme.Foreground.Z)");
+    x22.set_reference_parameter("theme", theme.clone());
     v21.start_animation("Color", &*x22);
     v20.set_stroke_brush(Some((*v21).clone()));
     v20.set_stroke_dash_cap(CompositionStrokeCap::Round);
