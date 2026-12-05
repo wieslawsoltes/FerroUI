@@ -112,6 +112,7 @@ export class FerroExports {
         return FerroExports.group("InputHelper", {
             OnKeyDown: "InputHelper_OnKeyDown",
             OnKeyUp: "InputHelper_OnKeyUp",
+            OnGamepadKey: "InputHelper_OnGamepadKey",
             OnBeforeInput: "InputHelper_OnBeforeInput",
             OnTextInput: "InputHelper_OnTextInput",
             OnStandaloneDelete: "InputHelper_OnStandaloneDelete",
@@ -129,6 +130,7 @@ export class FerroExports {
             OnPointerDown: "InputHelper_OnPointerDown",
             OnPointerUp: "InputHelper_OnPointerUp",
             OnPointerCancel: "InputHelper_OnPointerCancel",
+            OnPointerLeave: "InputHelper_OnPointerLeave",
             OnWheel: "InputHelper_OnWheel",
             OnKeyboardGeometryChange: "InputHelper_OnKeyboardGeometryChange",
             OnLostFocus: "InputHelper_OnLostFocus",
