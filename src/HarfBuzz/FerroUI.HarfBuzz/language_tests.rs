@@ -127,3 +127,13 @@ fn the_cache_of_cultures_is_bounded() {
     }
     assert!(cached_cultures() <= MAX_CACHED_CULTURES);
 }
+
+#[test]
+fn a_culture_asked_again_after_another_gets_its_language_again() {
+    let of = |culture: &str| language_of(&culture.parse::<Locale>().unwrap());
+    assert!(of("zh-Hant") == hb::Language::from_tag("zh-Hant"));
+    assert!(of("zh-Hant") == hb::Language::from_tag("zh-Hant"), "the last culture, from the cache");
+    assert!(of("en") == hb::Language::from_tag("en"));
+    assert!(of("zh-Hant") == hb::Language::from_tag("zh-Hant"), "after another culture");
+    assert_eq!(cached_cultures(), 1);
+}
