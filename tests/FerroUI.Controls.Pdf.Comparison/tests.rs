@@ -78,6 +78,8 @@ fn pdfium_rasterizes_every_generated_page() {
         eprintln!("PDFium is not linked: the reference rasters are not made (docs/pdf.md, section 9)");
         return;
     }
+    // PDFium is not thread-safe and the harness runs tests in parallel.
+    let _pdfium = ferroui_controls_pdf::testing::pdfium_lock();
     for (name, pdf) in corpus() {
         let pages = ferroui_controls_pdf::PdfDocument::load_from_bytes(pdf.clone(), None).unwrap().page_count();
         for index in 0..pages {
@@ -95,6 +97,8 @@ fn every_page_matches_pdfium_on_every_backend() {
         eprintln!("PDFium is not linked: nothing is compared (docs/pdf.md, section 9)");
         return;
     }
+    // PDFium is not thread-safe and the harness runs tests in parallel.
+    let _pdfium = ferroui_controls_pdf::testing::pdfium_lock();
     let rows = crate::backends::compare_all(&corpus(), SCALE);
     println!("{}", report(&rows));
     // The generated documents must stay within their bounds; the external corpus is reported.
