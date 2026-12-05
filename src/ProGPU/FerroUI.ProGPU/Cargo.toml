@@ -35,8 +35,10 @@ ferroui-render3d.workspace = true
 progpu-native-sys.workspace = true
 
 # The Metal device and the Metal surfaces of the platform, which the engine draws windows into.
-[target.'cfg(target_os = "macos")'.dependencies]
+[target.'cfg(any(target_os = "macos", target_os = "ios"))'.dependencies]
 ferroui-metal.workspace = true
+
+[target.'cfg(target_os = "macos")'.dependencies]
 # The reference of the text quality example (the feature `text-quality-example`).
 ferroui-skia = { workspace = true, optional = true }
 
