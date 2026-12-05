@@ -489,6 +489,7 @@ dependencies = [
  "ferroui-controls-pdf",
  "ferroui-controls-repeater",
  "ferroui-controls-treedatagrid",
+ "ferroui-controls-webview",
  "ferroui-dialogs",
  "ferroui-edit",
  "ferroui-harfbuzz",
@@ -1982,6 +1983,25 @@ dependencies = [
 ]
 
 [[package]]
+name = "ferroui-controls-webview"
+version = "0.7.0-preview.1"
+dependencies = [
+ "block2",
+ "ferroui-android",
+ "ferroui-base",
+ "ferroui-browser",
+ "ferroui-build-scan",
+ "ferroui-controls",
+ "ferroui-markup-xaml-loader",
+ "ferroui-system",
+ "ferroui-x11",
+ "libc",
+ "objc2",
+ "wasm-bindgen",
+ "windows-sys 0.61.2",
+]
+
+[[package]]
 name = "ferroui-dependency-injection"
 version = "0.7.0-preview.1"
 dependencies = [
@@ -3006,6 +3026,7 @@ dependencies = [
  "ferroui-harfbuzz",
  "ferroui-metal",
  "ferroui-native",
+ "ferroui-opengl",
  "ferroui-render3d",
  "ferroui-skia",
  "objc2",
@@ -8144,8 +8165,9 @@ dependencies = [
 [[package]]
 name = "wgpu-native"
 version = "0.0.0"
-source = "git+https://github.com/FerroUI/wgpu-native?rev=1e4c948#1e4c948e84ee76c615a02ffd25be5f6a445e306d"
+source = "git+https://github.com/FerroUI/wgpu-native?rev=08b2dc7#08b2dc785428020fb1a17307cbe64bdfb83ccfcc"
 dependencies = [
+ "ash",
  "bindgen",
  "bitflags 2.13.2",
  "log",
@@ -8159,6 +8181,7 @@ dependencies = [
  "wgpu-core",
  "wgpu-hal",
  "wgpu-types",
+ "windows 0.62.2",
 ]
 
 [[package]]
@@ -8573,6 +8596,7 @@ dependencies = [
  "ferroui-controls-repeater",
  "ferroui-controls-split-menu",
  "ferroui-controls-teaching-tip",
+ "ferroui-controls-webview",
  "ferroui-desktop",
  "ferroui-harfbuzz",
  "ferroui-headless",
