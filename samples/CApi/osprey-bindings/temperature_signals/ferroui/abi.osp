@@ -9,10 +9,10 @@
 namespace ferroui;
 
 // apiFingerprint() -> int: the fingerprint of the API model (ferro_api_fingerprint), format 1.
-fn apiFingerprint() = -1171325268907803847
+fn apiFingerprint() = -5283793917429444018
 // selectionFingerprint() -> int: the fingerprint of the selection of these bindings, which a
 // library built for the same manifest returns (ferro_selection_fingerprint); 0 for every class.
-fn selectionFingerprint() = -7011892250282780752
+fn selectionFingerprint() = 2185667254400367204
 // abiVersion() -> int: the version of the ABI the bindings were generated for.
 fn abiVersion() = 1
 
@@ -22,21 +22,21 @@ fn abiVersion() = 1
 // `buttonTypeId()`, `contentPropertyId()`, `clickEventId()`.
 
 fn animatableTypeId() = 7
-fn contentControlTypeId() = 68
-fn controlTypeId() = 75
-fn inputElementTypeId() = 170
-fn interactiveTypeId() = 174
-fn layoutableTypeId() = 195
-fn panelTypeId() = 269
-fn stackPanelTypeId() = 401
-fn styledElementTypeId() = 409
-fn templatedControlTypeId() = 439
-fn textBlockTypeId() = 450
-fn textBoxTypeId() = 452
-fn topLevelTypeId() = 483
-fn visualTypeId() = 511
-fn windowTypeId() = 518
-fn windowBaseTypeId() = 520
+fn contentControlTypeId() = 72
+fn controlTypeId() = 79
+fn inputElementTypeId() = 174
+fn interactiveTypeId() = 178
+fn layoutableTypeId() = 199
+fn panelTypeId() = 273
+fn stackPanelTypeId() = 405
+fn styledElementTypeId() = 413
+fn templatedControlTypeId() = 443
+fn textBlockTypeId() = 454
+fn textBoxTypeId() = 456
+fn topLevelTypeId() = 487
+fn visualTypeId() = 515
+fn windowTypeId() = 522
+fn windowBaseTypeId() = 524
 fn acceptsReturnPropertyId() = 2
 fn acceptsTabPropertyId() = 3
 fn actualThemeVariantPropertyId() = 9
