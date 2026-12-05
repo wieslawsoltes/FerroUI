@@ -816,7 +816,7 @@ fn tooltip_is_placed_by_the_hover_areas_of_the_found_points() {
 fn tooltip_animation_reuses_its_compiled_frame() {
     let _app = UnitTestApplication::start(TestServices::styled_window());
     let size = Size::new(300.0, 300.0);
-    let chart = Chart::new();
+    let chart = LiveChart::new();
     chart.set_animations_speed(300.0);
     let series = ChartSeries::new();
     series.set_kind(SeriesKind::Column);
@@ -824,7 +824,7 @@ fn tooltip_animation_reuses_its_compiled_frame() {
     series.set_data_padding(Point::new(0.0, 0.0));
     chart.series().add(series);
     for axes in [chart.x_axes(), chart.y_axes()] {
-        axes.add(Axis::new());
+        axes.add(LiveAxis::new());
         axes.get(0).set_visible(false);
     }
     let scene = chart.scene(size).unwrap();
