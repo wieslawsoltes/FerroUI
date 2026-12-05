@@ -1095,6 +1095,21 @@ fn migrated_template_xbind_uses_each_deferred_instance_and_typed_item() {
 }
 
 #[test]
+fn variable_sized_wrap_grid_and_its_spans_stay_in_the_default_namespace() {
+    let result = migrate(
+        "<VariableSizedWrapGrid Orientation='Horizontal' MaximumRowsOrColumns='3' ItemHeight='44' ItemWidth='44'>\
+         <Rectangle VariableSizedWrapGrid.RowSpan='2' VariableSizedWrapGrid.ColumnSpan='2'/></VariableSizedWrapGrid>",
+    );
+    assert!(!result.has_errors(), "{:?}", result.diagnostics);
+    let document = Document::parse(&result.xaml).unwrap();
+    let grid = document.descendants().find(|node| node.tag_name().name() == "VariableSizedWrapGrid").unwrap();
+    assert_eq!(grid.tag_name().namespace(), Some(FERRO_XML_NAMESPACE));
+    let tile = document.descendants().find(|node| node.tag_name().name() == "Rectangle").unwrap();
+    assert_eq!(tile.attribute("VariableSizedWrapGrid.RowSpan"), Some("2"));
+    assert_eq!(tile.attribute("VariableSizedWrapGrid.ColumnSpan"), Some("2"));
+}
+
+#[test]
 fn scroll_view_and_its_presenter_migrate_to_the_native_controls() {
     let result = migrate(
         "<ScrollView xmlns:primitives='using:Microsoft.UI.Xaml.Controls.Primitives' ContentOrientation='None' ZoomMode='Enabled'><primitives:ScrollPresenter/></ScrollView>",
