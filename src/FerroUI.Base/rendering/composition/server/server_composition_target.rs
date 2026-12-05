@@ -617,12 +617,14 @@ impl ServerCompositionTarget {
                 *self.layer.borrow_mut() = Some(render_target_context.create_layer(pixel_size));
                 self.layer_size.set(pixel_size);
                 self.layer_unpresented.set(false);
+                drawn_ahead = false;
                 full_redraw = true;
             } else if !need_layer {
                 if let Some(layer) = self.layer.borrow_mut().take() {
                     layer.dispose();
                 }
                 self.layer_unpresented.set(false);
+                drawn_ahead = false;
             }
 
             if self.full_redraw_requested.get() || (!need_layer && !properties.previous_frame_is_retained) {
@@ -637,32 +639,43 @@ impl ServerCompositionTarget {
 
             let layer = self.layer.borrow().clone();
             // Whether the tick draws the tree now. A tick that does not
-            // still presents the frame it drew ahead, or the frame its layer
-            // holds back.
+            // still presents the frame it drew ahead, the frame its layer
+            // holds back, or a retained layer into a fresh non-retained
+            // swapchain drawable (such as a synchronous repaint).
             let draws = !drawn_ahead && !self.dirty_rects.is_empty();
-            if draws || self.has_pending_frame() {
+            let needs_blit = layer.is_some() && !properties.previous_frame_is_retained;
+            if draws || self.has_pending_frame() || needs_blit {
                 if draws {
                     self.begin_scene(render_bounds, pixel_size);
                 }
                 match layer {
                     Some(layer) => {
                         if draws {
+                            // The rows the frame can change: those of the dirty area, a row more on each side for
+                            // the antialiased edges at its border.
+                            let dirty = self.dirty_rects.combined_rect().intersect_or_empty(render_bounds);
+                            let rows = (dirty.top.floor() as i32 - 1, dirty.bottom.ceil() as i32 + 1);
+                            layer.set_frame_dirty_rows(Some(rows));
                             let mut context = layer.create_drawing_context();
                             self.render_root_to_context_with_clip(&compositor, &mut *context, &root);
                             context.dispose();
-                        } else if !drawn_ahead {
+                        } else if !drawn_ahead && self.has_pending_frame() {
                             layer.complete_pending_frame();
                             self.only_presented_held_frame.set(true);
                         }
                         self.layer_unpresented.set(false);
 
-                        render_target_context.clear(Colors::TRANSPARENT);
                         render_target_context.set_transform(Matrix::IDENTITY);
-                        if layer.can_blit() {
-                            layer.blit(&mut *render_target_context);
-                        } else {
-                            let rect = PixelRect::from_size(pixel_size).to_rect(1.0);
-                            render_target_context.draw_bitmap(&*layer, 1.0, rect, rect);
+                        // A layer that covers the target replaces its pixels, which are those of a clear to
+                        // transparent and the layer over it: no clear, and no read of the target.
+                        if !(layer.can_blit() && layer.blit_replacing(&mut *render_target_context)) {
+                            render_target_context.clear(Colors::TRANSPARENT);
+                            if layer.can_blit() {
+                                layer.blit(&mut *render_target_context);
+                            } else {
+                                let rect = PixelRect::from_size(pixel_size).to_rect(1.0);
+                                render_target_context.draw_bitmap(&*layer, 1.0, rect, rect);
+                            }
                         }
                         self.overlays.draw(self, &mut *render_target_context, true);
                     }

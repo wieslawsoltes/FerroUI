@@ -151,6 +151,8 @@ pub(crate) const TYPES: &[&TypeInfo] = types![
     crate::automation::peers::DatePickerAutomationPeer,
     crate::automation::peers::DrawerPageAutomationPeer,
     crate::automation::peers::InfoBarAutomationPeer,
+    crate::automation::peers::TabViewAutomationPeer,
+    crate::automation::peers::TabViewItemAutomationPeer,
     crate::automation::peers::TitleBarAutomationPeer,
     crate::automation::peers::ItemsControlAutomationPeer,
     crate::automation::peers::ListBoxAutomationPeer,
@@ -173,6 +175,7 @@ pub(crate) const TYPES: &[&TypeInfo] = types![
     crate::automation::peers::PersonPictureAutomationPeer,
     crate::automation::peers::PagerControlAutomationPeer,
     crate::automation::peers::ScrollBarAutomationPeer,
+    crate::automation::peers::SemanticZoomAutomationPeer,
     crate::automation::peers::ScrollViewerAutomationPeer,
     crate::automation::peers::SelectingItemsControlAutomationPeer,
     crate::automation::peers::SplitButtonAutomationPeer,
@@ -241,6 +244,7 @@ pub(crate) const TYPES: &[&TypeInfo] = types![
     crate::media::RevealBrush,
     crate::media::RevealHoverLight,
     crate::media::SystemBackdrop,
+    crate::system_backdrop_element::SystemBackdropElement,
     crate::media::XamlAmbientLight,
     crate::grid::Grid,
     crate::grid::GridLinesRenderer,
@@ -270,10 +274,19 @@ pub(crate) const TYPES: &[&TypeInfo] = types![
     crate::list_view::ListView,
     crate::list_view::ListViewBaseItem,
     crate::list_view::ListViewItem,
+    crate::tab_view::TabView,
+    crate::tab_view::TabViewItem,
+    crate::tab_view::TabViewListView,
+    crate::tab_view::TabViewItemTemplateSettings,
     crate::list_view::ItemsStackPanel,
+    crate::list_view::ListViewBaseHeaderItem,
+    crate::list_view::ListViewHeaderItem,
+    crate::list_view::CollectionViewSource,
+    crate::list_view::GroupStyle,
     // --- grid view (WinUI, docs/porting/winui-calculator-gaps.md, LV-2) ---
     crate::list_view::GridView,
     crate::list_view::GridViewItem,
+    crate::list_view::GridViewHeaderItem,
     crate::list_view::ItemsWrapGrid,
     crate::platform::MacOSProperties,
     crate::masked_text_box::MaskedTextBox,
@@ -314,6 +327,8 @@ pub(crate) const TYPES: &[&TypeInfo] = types![
     crate::relative_panel::RelativePanel,
     crate::repeat_button::RepeatButton,
     crate::row_definition::RowDefinition,
+    crate::scroll_view::ScrollView,
+    crate::annotated_scroll_bar::AnnotatedScrollBar,
     crate::scroll_viewer::ScrollViewer,
     crate::selectable_text_block::SelectableTextBlock,
     crate::separator::Separator,
@@ -324,6 +339,9 @@ pub(crate) const TYPES: &[&TypeInfo] = types![
     crate::symbol_icon::SymbolIcon,
     crate::icon_source::SymbolIconSource,
     crate::tab_control::TabControl,
+    crate::content_dialog::ContentDialog,
+    crate::selector_bar::SelectorBar,
+    crate::selector_bar::SelectorBarItem,
     crate::tab_item::TabItem,
     crate::text_block::TextBlock,
     crate::rich_text_block::RichTextBlock,
@@ -410,6 +428,7 @@ pub(crate) const TYPES: &[&TypeInfo] = types![
     crate::primitives::RadioButtonsPanel,
     crate::primitives::RangeBase,
     crate::primitives::ScrollBar,
+    crate::primitives::ScrollPresenter,
     crate::primitives::SelectingItemsControl,
     crate::primitives::TabStrip,
     crate::primitives::TabStripItem,
@@ -498,6 +517,8 @@ pub(crate) const TYPES: &[&TypeInfo] = types![
     crate::pips_pager::PipsPager,
     // FerroUI.Controls.Primitives
     crate::pips_pager::PipsPagerTemplateSettings,
+    // --- WinUI's SemanticZoom (docs/porting/winui-controls.md, section 10.20) ---
+    crate::semantic_zoom::SemanticZoom,
     // --- connected-animation ---
     // --- tableview ---
     crate::TableView,
@@ -567,6 +588,8 @@ pub(crate) const TYPES: &[&TypeInfo] = types![
     // --- x:Bind phasing (WinUI, docs/porting/x-bind.md) ---
     // FerroUI.Controls.Templates
     crate::templates::XamlBindingHelper,
+    // --- template selectors (WinUI, docs/porting/winui-controls.md, section 10.18) ---
+    crate::templates::DataTemplateSelector,
     // --- leftovers ---
 ];
 
