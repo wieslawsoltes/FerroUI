@@ -153,6 +153,12 @@ pub trait PseudoClassSelectors: Sized {
         self.with_pseudo_class(":combobox")
     }
 
+    /// The pseudo-class `:comfortable`.
+    #[inline]
+    fn comfortable(self) -> Selector {
+        self.with_pseudo_class(":comfortable")
+    }
+
     /// The pseudo-class `:compact`.
     #[inline]
     fn compact(self) -> Selector {
@@ -279,6 +285,12 @@ pub trait PseudoClassSelectors: Sized {
         self.with_pseudo_class(":error")
     }
 
+    /// The pseudo-class `:expandable`.
+    #[inline]
+    fn expandable(self) -> Selector {
+        self.with_pseudo_class(":expandable")
+    }
+
     /// The pseudo-class `:expanded`.
     #[inline]
     fn expanded(self) -> Selector {
@@ -355,6 +367,12 @@ pub trait PseudoClassSelectors: Sized {
     #[inline]
     fn foreground_set(self) -> Selector {
         self.with_pseudo_class(":foreground-set")
+    }
+
+    /// The pseudo-class `:frozen`.
+    #[inline]
+    fn frozen(self) -> Selector {
+        self.with_pseudo_class(":frozen")
     }
 
     /// The pseudo-class `:fullscreen`.
@@ -699,10 +717,22 @@ pub trait PseudoClassSelectors: Sized {
         self.with_pseudo_class(":nophotoorinitials")
     }
 
+    /// The pseudo-class `:nohorizontalgridlines`.
+    #[inline]
+    fn nohorizontalgridlines(self) -> Selector {
+        self.with_pseudo_class(":nohorizontalgridlines")
+    }
+
     /// The pseudo-class `:normal`.
     #[inline]
     fn normal(self) -> Selector {
         self.with_pseudo_class(":normal")
+    }
+
+    /// The pseudo-class `:noverticalgridlines`.
+    #[inline]
+    fn noverticalgridlines(self) -> Selector {
+        self.with_pseudo_class(":noverticalgridlines")
     }
 
     /// The pseudo-class `:numberbox`.
@@ -919,6 +949,24 @@ pub trait PseudoClassSelectors: Sized {
     #[inline]
     fn single_item(self) -> Selector {
         self.with_pseudo_class(":singleitem")
+    }
+
+    /// The pseudo-class `:sortable`.
+    #[inline]
+    fn sortable(self) -> Selector {
+        self.with_pseudo_class(":sortable")
+    }
+
+    /// The pseudo-class `:sortascending`.
+    #[inline]
+    fn sortascending(self) -> Selector {
+        self.with_pseudo_class(":sortascending")
+    }
+
+    /// The pseudo-class `:sortdescending`.
+    #[inline]
+    fn sortdescending(self) -> Selector {
+        self.with_pseudo_class(":sortdescending")
     }
 
     /// The pseudo-class `:spinbuttonspopup`.

@@ -9958,11 +9958,15 @@ pub trait TableViewProps: ElementBuilder {
     }
 
     /// Sets [`TableView::row_background_property`](ferroui_controls::TableView::row_background_property).
+    ///
+    /// Takes a color (`rgb(0x1E293B)`, `Colors::RED`), a gradient (`linear_gradient(..)`), or color text.
     fn row_background<M>(self, value: impl IntoProp<Option<std::rc::Rc<dyn ferroui_base::media::IBrush>>, M>) -> Self {
         self.prop(<ferroui_controls::TableView>::row_background_property(), value)
     }
 
     /// Sets [`TableView::alternating_row_background_property`](ferroui_controls::TableView::alternating_row_background_property).
+    ///
+    /// Takes a color (`rgb(0x1E293B)`, `Colors::RED`), a gradient (`linear_gradient(..)`), or color text.
     fn alternating_row_background<M>(self, value: impl IntoProp<Option<std::rc::Rc<dyn ferroui_base::media::IBrush>>, M>) -> Self {
         self.prop(<ferroui_controls::TableView>::alternating_row_background_property(), value)
     }
