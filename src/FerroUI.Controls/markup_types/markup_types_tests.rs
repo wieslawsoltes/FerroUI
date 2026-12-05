@@ -243,6 +243,7 @@ const DECLARED_NEXT_TO_THE_TYPE: &[&str] = &[
     "InfoBarClosingEventArgs",
     "InfoBarClosedEventArgs",
     "InfoBarOpenedEventArgs",
+    "KeyboardAcceleratorPlacementMode",
     "NumberBoxSpinButtonPlacementMode",
     "NumberBoxValidationMode",
     "NumberBoxValueChangedEventArgs",

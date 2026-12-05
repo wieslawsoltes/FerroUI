@@ -2489,6 +2489,7 @@ pub fn property_accessors() -> Vec<(&'static ::ferroui_base::FerroProperty, &'st
         (::ferroui_base::Registrable::as_registered_property(::ferroui_controls::ToolTip::custom_popup_placement_callback_property()), "ferroui_controls::ToolTip::custom_popup_placement_callback_property"),
         (::ferroui_base::Registrable::as_registered_property(::ferroui_controls::ToolTip::horizontal_offset_property()), "ferroui_controls::ToolTip::horizontal_offset_property"),
         (::ferroui_base::Registrable::as_registered_property(::ferroui_controls::ToolTip::is_open_property()), "ferroui_controls::ToolTip::is_open_property"),
+        (::ferroui_base::Registrable::as_registered_property(::ferroui_controls::ToolTip::keyboard_accelerator_placement_mode_property()), "ferroui_controls::ToolTip::keyboard_accelerator_placement_mode_property"),
         (::ferroui_base::Registrable::as_registered_property(::ferroui_controls::ToolTip::placement_property()), "ferroui_controls::ToolTip::placement_property"),
         (::ferroui_base::Registrable::as_registered_property(::ferroui_controls::ToolTip::service_enabled_property()), "ferroui_controls::ToolTip::service_enabled_property"),
         (::ferroui_base::Registrable::as_registered_property(::ferroui_controls::ToolTip::should_use_overlay_layer_property()), "ferroui_controls::ToolTip::should_use_overlay_layer_property"),
