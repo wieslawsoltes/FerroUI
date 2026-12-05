@@ -301,6 +301,7 @@ const DECLARED_NEXT_TO_THE_TYPE: &[&str] = &[
     "TableViewDensity",
     "TableViewSortDirection",
     "TableViewSortCycle",
+    "TableViewFrozenEdge",
 ];
 
 #[test]
