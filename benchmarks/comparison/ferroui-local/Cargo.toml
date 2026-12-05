@@ -30,7 +30,6 @@ test = false
 [features]
 default = []
 progpu = ["ferroui-view/progpu"]
-progpu-rust = ["ferroui-view/progpu-rust"]
 
 [dependencies]
 ferroui-view = { path = "../../../src/FerroUI.View", features = ["desktop"] }

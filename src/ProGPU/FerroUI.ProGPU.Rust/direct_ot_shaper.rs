@@ -1441,26 +1441,31 @@ impl DirectOtFace {
     }
 
     #[cfg(test)]
+    #[allow(dead_code)]
     pub(crate) fn is_eligible(&self) -> bool {
         self.eligible
     }
 
     #[cfg(test)]
+    #[allow(dead_code)]
     pub(crate) fn complex_count(&self) -> usize {
         self.complex_gids.len()
     }
 
     #[cfg(test)]
+    #[allow(dead_code)]
     pub(crate) fn ligature_lookup_count(&self) -> usize {
         self.ligature_lookups.len()
     }
 
     #[cfg(test)]
+    #[allow(dead_code)]
     pub(crate) fn gpos_lookup_count(&self) -> usize {
         self.gpos_lookups.len()
     }
 
     #[cfg(test)]
+    #[allow(dead_code)]
     pub(crate) fn complex_ascii_chars(&self) -> String {
         let mut s = String::new();
         for i in 0..ASCII_COUNT {

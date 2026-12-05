@@ -19,7 +19,7 @@ path = "lib.rs"
 ferroui-base.workspace = true
 ferroui-controls.workspace = true
 ferroui-render3d = { workspace = true, features = ["wgpu"] }
-progpu = { path = "/Users/wieslawsoltes/GitHub/ProGPU", default-features = false, features = ["gpu"] }
+progpu = { path = "../../../third_party/ProGPU", default-features = false, features = ["gpu"] }
 wgpu.workspace = true
 
 [target.'cfg(target_os = "macos")'.dependencies]
