@@ -53,6 +53,12 @@ pub trait TextFormatter: 'static {
 
         self.format_line(text_source, first_text_source_index, paragraph_width, paragraph_properties, previous_line_break)
     }
+
+    /// Whether this formatter is the default [`TextFormatterImpl`].
+    #[doc(hidden)]
+    fn is_default_formatter(&self) -> bool {
+        false
+    }
 }
 
 impl dyn TextFormatter {
