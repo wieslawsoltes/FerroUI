@@ -239,12 +239,18 @@ fn link(root: &Path, target: &str) {
             println!("cargo::warning=ferroui-pdfium-sys: ignored line of pdfium.link: {line}");
         }
     }
+    // The partition allocator of PDFium asks the Security framework whether the process may map
+    // JIT pages (`SecTaskCopyValueForEntitlement`); the manifests of release pdfium-7533-ferroui1
+    // do not list it.
+    if target.contains("apple") && !lines.contains("framework=Security") {
+        println!("cargo::rustc-link-lib=framework=Security");
+    }
 }
 
 /// What a folder without `pdfium.link` links: the libraries `scripts/pdfium/build.py` writes.
 fn default_link_manifest(target: &str) -> &'static str {
     if target.contains("apple") {
-        "lib:dylib=c++\nlib:framework=CoreFoundation\nlib:framework=CoreGraphics\nlib:framework=CoreText\n"
+        "lib:dylib=c++\nlib:framework=CoreFoundation\nlib:framework=CoreGraphics\nlib:framework=CoreText\nlib:framework=Security\n"
     } else if target.contains("android") {
         "lib:dylib=c++_shared\nlib:dylib=log\n"
     } else if target.contains("windows") {
