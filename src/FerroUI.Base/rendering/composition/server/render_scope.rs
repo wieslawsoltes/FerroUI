@@ -43,6 +43,9 @@ crate::ferro_thread_local! {
     /// the visual that painted each and the area it covers, in device
     /// pixels.
     static BACKDROP_REGIONS: RefCell<Vec<(Weak<ServerCompositionVisual>, LtrbRect)>> = const { RefCell::new(Vec::new()) };
+    /// Local-space subtree bounds hint for the visual whose projective
+    /// (`contains_perspective()`) transform is currently being set on the canvas.
+    static PERSPECTIVE_BOUNDS_HINTS: RefCell<Vec<Rect>> = const { RefCell::new(Vec::new()) };
 }
 
 /// Runs `f` with `root` as the innermost render.
@@ -76,6 +79,21 @@ pub(crate) fn with_painting_visual<R>(visual: &Rc<ServerCompositionVisual>, f: i
 /// The visual whose own content is being drawn.
 pub fn painting_visual() -> Option<Rc<ServerCompositionVisual>> {
     PAINTING_VISUALS.try_with(|visuals| visuals.borrow().last().cloned()).ok().flatten()
+}
+
+/// Runs `f` while a visual's local-space subtree bounds are advertised to backends
+/// setting a projective (`contains_perspective()`) transform.
+pub(crate) fn with_perspective_bounds_hint<R>(bounds: Rect, f: impl FnOnce() -> R) -> R {
+    PERSPECTIVE_BOUNDS_HINTS.with(|hints| hints.borrow_mut().push(bounds));
+    let result = f();
+    PERSPECTIVE_BOUNDS_HINTS.with(|hints| hints.borrow_mut().pop());
+    result
+}
+
+/// Local-space subtree bounds of the visual whose projective transform is currently
+/// being applied via `IDrawingContextImpl::set_transform`, if available.
+pub fn perspective_bounds_hint() -> Option<Rect> {
+    PERSPECTIVE_BOUNDS_HINTS.try_with(|hints| hints.borrow().last().copied()).ok().flatten()
 }
 
 /// Runs `f` while a XAML brush targeted by the lights `ids` is painted.

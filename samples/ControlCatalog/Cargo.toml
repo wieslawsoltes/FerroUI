@@ -79,6 +79,8 @@ ferroui-controls = { workspace = true }
 ferroui-controls-color-picker = { workspace = true }
 # The WebView2 page, on the web engine of the platform.
 ferroui-controls-webview = { workspace = true }
+# The Key Tips page.
+ferroui-controls-keytips = { workspace = true }
 # The TreeDataGrid (the styles of App.xaml) and the pages of its demo, which the page TreeDataGrid
 # shows (not in the original). The demo without its feature `online`: the catalog makes no
 # network requests, and the article list of the demo shows that it cannot load.
@@ -90,6 +92,7 @@ treedatagrid-demo = { path = "../TreeDataGridDemo", default-features = false }
 custom-effects = { path = "../CustomEffects", default-features = false }
 # The ItemsRepeater (the page ItemsRepeater, not in the original).
 ferroui-controls-repeater = { workspace = true }
+ferroui-controls-motion = { workspace = true }
 # The inking controls and their WinUI styles (the page Inking, not in the original).
 ferroui-controls-inking = { workspace = true }
 # The Cartesian, pie, polar, Sankey and treemap charts and the geographic map of the LiveCharts2

@@ -9,10 +9,10 @@
 namespace ferroui;
 
 // apiFingerprint() -> int: the fingerprint of the API model (ferro_api_fingerprint), format 1.
-fn apiFingerprint() = 3556858660392365522
+fn apiFingerprint() = -5283793917429444018
 // selectionFingerprint() -> int: the fingerprint of the selection of these bindings, which a
 // library built for the same manifest returns (ferro_selection_fingerprint); 0 for every class.
-fn selectionFingerprint() = 4001771044291353414
+fn selectionFingerprint() = 8213271774913629780
 // abiVersion() -> int: the version of the ABI the bindings were generated for.
 fn abiVersion() = 1
 
@@ -23,19 +23,19 @@ fn abiVersion() = 1
 
 fn animatableTypeId() = 7
 fn borderTypeId() = 26
-fn buttonTypeId() = 29
-fn contentControlTypeId() = 68
-fn controlTypeId() = 75
-fn decoratorTypeId() = 88
-fn inputElementTypeId() = 170
-fn interactiveTypeId() = 174
-fn layoutableTypeId() = 195
-fn panelTypeId() = 269
-fn stackPanelTypeId() = 401
-fn styledElementTypeId() = 409
-fn templatedControlTypeId() = 439
-fn textBlockTypeId() = 450
-fn visualTypeId() = 511
+fn buttonTypeId() = 33
+fn contentControlTypeId() = 72
+fn controlTypeId() = 79
+fn decoratorTypeId() = 92
+fn inputElementTypeId() = 174
+fn interactiveTypeId() = 178
+fn layoutableTypeId() = 199
+fn panelTypeId() = 273
+fn stackPanelTypeId() = 405
+fn styledElementTypeId() = 413
+fn templatedControlTypeId() = 443
+fn textBlockTypeId() = 454
+fn visualTypeId() = 515
 fn actualThemeVariantPropertyId() = 9
 fn allowFocusOnInteractionPropertyId() = 23
 fn areHorizontalSnapPointsRegularPropertyId() = 33
@@ -126,16 +126,16 @@ fn textBlockTextTrimmingPropertyId() = 919
 fn textBlockTextWrappingPropertyId() = 920
 fn textDecorationsPropertyId() = 925
 fn themePropertyId() = 960
-fn transitionsPropertyId() = 1003
-fn translationPropertyId() = 1004
-fn useLayoutRoundingPropertyId() = 1058
-fn useWinUiMeasureRoundingPropertyId() = 1062
-fn verticalAlignmentPropertyId() = 1067
-fn verticalContentAlignmentPropertyId() = 1069
-fn visualFlowDirectionPropertyId() = 1083
-fn visualParentPropertyId() = 1084
-fn widthPropertyId() = 1090
-fn zIndexPropertyId() = 1113
+fn transitionsPropertyId() = 1004
+fn translationPropertyId() = 1005
+fn useLayoutRoundingPropertyId() = 1059
+fn useWinUiMeasureRoundingPropertyId() = 1063
+fn verticalAlignmentPropertyId() = 1068
+fn verticalContentAlignmentPropertyId() = 1070
+fn visualFlowDirectionPropertyId() = 1084
+fn visualParentPropertyId() = 1085
+fn widthPropertyId() = 1091
+fn zIndexPropertyId() = 1114
 fn clickEventId() = 4
 fn contextCanceledEventId() = 9
 fn contextRequestedEventId() = 11
