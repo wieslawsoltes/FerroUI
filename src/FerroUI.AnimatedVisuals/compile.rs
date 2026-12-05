@@ -45,8 +45,8 @@ pub(crate) fn compile(composition: &Composition, compositor: &Rc<Compositor>) ->
     root.set_size(Vector::new(composition.width, composition.height));
     let root_properties = properties(&*root);
     root_properties.insert_scalar(PROGRESS_PROPERTY, 0.0);
-    let progress = compositor.create_expression_animation_with("_.Progress");
-    progress.set_reference_parameter("_", root_properties.clone());
+    let progress = compositor.create_expression_animation_with("root.Progress");
+    progress.set_reference_parameter("root", root_properties.clone());
 
     let length = (composition.out_point - composition.in_point).max(0.0);
     let count = (length.ceil() as usize).clamp(1, MAX_SAMPLES);
