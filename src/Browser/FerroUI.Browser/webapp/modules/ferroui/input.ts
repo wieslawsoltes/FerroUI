@@ -3,7 +3,8 @@ import { FerroExports } from "./ferroExports";
 import { subscribeGamepadEvents } from "./gamepad";
 import { StorageItem } from "../storage/storageItem";
 import {
-    applyMaskedInput, applyTextInputOptions, isUnforwardedMaskedInsertion, rememberMaskedText, restoreMaskedText
+    applyInputElementOptions, applyMaskedInput, applyTextInputOptions, isUnforwardedMaskedInsertion, rememberMaskedText,
+    restoreMaskedText
 } from "./inputOptions";
 import { ViewBox, viewBoxOf, viewPoint } from "./pointerPosition";
 import { readTextSelection, setTextInputState as writeTextInputState, subscribeTextInput, TextInputElement, writeTextSelection } from "./textInput";
@@ -1016,6 +1017,12 @@ export class InputHelper {
     public static setInputOptions(input: TextInputElement, inputMode: string, enterKeyHint: string,
         capitalization: string, suggestions: boolean, sensitive: boolean, language: string): void {
         applyTextInputOptions(input, inputMode, enterKeyHint, capitalization, suggestions, sensitive, language);
+    }
+
+    // Not in the original: the keyboard hints of a client of the input element (TextBox).
+    public static setInputElementOptions(input: HTMLInputElement, inputMode: string, enterKeyHint: string,
+        capitalization: string, language: string): void {
+        applyInputElementOptions(input, inputMode, enterKeyHint, capitalization, language);
     }
 
     public static focusElement(inputElement: HTMLElement) {

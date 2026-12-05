@@ -1181,6 +1181,7 @@ mod tests {
         fn clear_text_input_element(&self, _revision: u32) {}
         fn set_text_input_state(&self, _text: &str, _anchor: i32, _active: i32, _revision: u32) {}
         fn set_input_options(&self, _: &crate::browser_text_input_options::BrowserTextInputOptions) {}
+        fn set_input_element_options(&self, _: &crate::browser_text_input_options::BrowserTextInputOptions) {}
         fn set_bounds(&self, _x: i32, _y: i32, _width: i32, _height: i32, _caret: i32) {}
 
         fn selection_start(&self) -> i32 {
