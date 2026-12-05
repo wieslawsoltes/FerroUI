@@ -222,6 +222,11 @@ impl Drop for Font {
 pub struct Language(sys::hb_language_t);
 
 impl Language {
+    /// The interned language as a number, for hashing: one value per language.
+    pub fn key(self) -> u64 {
+        self.0 as usize as u64
+    }
+
     /// The language of a BCP 47 language tag.
     pub fn from_tag(tag: &str) -> Self {
         // SAFETY: the tag is passed with its length; HarfBuzz interns the language and does not

@@ -332,7 +332,7 @@ def run_app(start):
 
 _ABI_VERSION = 1
 _BUFFER_TOO_SMALL = -14
-_API_FINGERPRINT = 3556858660392365522
+_API_FINGERPRINT = -5283793917429444018
 _SELECTION_FINGERPRINT = 0
 
 
@@ -811,6 +811,15 @@ class ItemsUpdatingScrollMode(_enum.IntEnum):
     KEEP_ITEMS_IN_VIEW = 0
     KEEP_SCROLL_OFFSET = 1
     KEEP_LAST_ITEM_IN_VIEW = 2
+
+
+class KeyboardAcceleratorPlacementMode(_enum.IntEnum):
+    """Whether the tooltip of an element shows its keyboard accelerator (WinUI's
+    `KeyboardAcceleratorPlacementMode`); see
+    [`ToolTip::keyboard_accelerator_placement_mode_property`].
+    """
+    AUTO = 0
+    HIDDEN = 1
 
 
 class LineSpacingRule(_enum.IntEnum):
@@ -1654,11 +1663,11 @@ class Animatable(FerroObject):
     @property
     def transitions(self) -> str:
         """Transitions. Defines the `Transitions` property."""
-        return _get_str(self.handle, 1003)
+        return _get_str(self.handle, 1004)
 
     @transitions.setter
     def transitions(self, value: str) -> None:
-        _set_str(self.handle, 1003, value)
+        _set_str(self.handle, 1004, value)
 
 
 class StyledElement(Animatable):
@@ -1667,7 +1676,7 @@ class StyledElement(Animatable):
     Implements styling: tracks the frames applied by styles and themes.
     """
     __slots__ = ()
-    TYPE_ID = 409
+    TYPE_ID = 413
     CREATABLE = True
 
     @property
@@ -1746,7 +1755,7 @@ class Visual(StyledElement):
     the methods in the `visual_tree` module.
     """
     __slots__ = ()
-    TYPE_ID = 511
+    TYPE_ID = 515
     CREATABLE = True
 
     @property
@@ -1843,31 +1852,31 @@ class Visual(StyledElement):
     @staticmethod
     def get_flow_direction(target: "FerroObject") -> "FlowDirection":
         """Visual.FlowDirection (attached). Defines the `FlowDirection` attached property."""
-        return _enum_value(FlowDirection, _get_i64(target.handle, 1083))
+        return _enum_value(FlowDirection, _get_i64(target.handle, 1084))
 
     @staticmethod
     def set_flow_direction(target: "FerroObject", value: "FlowDirection") -> None:
-        _set_i64(target.handle, 1083, value)
+        _set_i64(target.handle, 1084, value)
 
     @property
     def visual_parent(self) -> "FerroObject | None":
         """VisualParent. Defines the `VisualParent` property."""
-        return _get_object(self.handle, 1084)
+        return _get_object(self.handle, 1085)
 
     @property
     def z_index(self) -> int:
         """ZIndex. Defines the `ZIndex` property."""
-        return _get_i64(self.handle, 1113)
+        return _get_i64(self.handle, 1114)
 
     @z_index.setter
     def z_index(self, value: int) -> None:
-        _set_i64(self.handle, 1113, value)
+        _set_i64(self.handle, 1114, value)
 
 
 class Layoutable(Visual):
     """Implements layout-related functionality for a control."""
     __slots__ = ()
-    TYPE_ID = 195
+    TYPE_ID = 199
     CREATABLE = True
 
     @property
@@ -1941,11 +1950,11 @@ class Layoutable(Visual):
     @property
     def use_layout_rounding(self) -> bool:
         """UseLayoutRounding. Defines the `UseLayoutRounding` property."""
-        return _get_bool(self.handle, 1058)
+        return _get_bool(self.handle, 1059)
 
     @use_layout_rounding.setter
     def use_layout_rounding(self, value: bool) -> None:
-        _set_bool(self.handle, 1058, value)
+        _set_bool(self.handle, 1059, value)
 
     @property
     def use_win_ui_measure_rounding(self) -> bool:
@@ -1953,35 +1962,35 @@ class Layoutable(Visual):
         layout rounding is enabled, this uses WinUI's physical-pixel rounding for layout sizes,
         offsets and border insets.
         """
-        return _get_bool(self.handle, 1062)
+        return _get_bool(self.handle, 1063)
 
     @use_win_ui_measure_rounding.setter
     def use_win_ui_measure_rounding(self, value: bool) -> None:
-        _set_bool(self.handle, 1062, value)
+        _set_bool(self.handle, 1063, value)
 
     @property
     def vertical_alignment(self) -> "VerticalAlignment":
         """VerticalAlignment. Defines the `VerticalAlignment` property."""
-        return _enum_value(VerticalAlignment, _get_i64(self.handle, 1067))
+        return _enum_value(VerticalAlignment, _get_i64(self.handle, 1068))
 
     @vertical_alignment.setter
     def vertical_alignment(self, value: "VerticalAlignment") -> None:
-        _set_i64(self.handle, 1067, value)
+        _set_i64(self.handle, 1068, value)
 
     @property
     def width(self) -> float:
         """Width. Defines the `Width` property."""
-        return _get_f64(self.handle, 1090)
+        return _get_f64(self.handle, 1091)
 
     @width.setter
     def width(self, value: float) -> None:
-        _set_f64(self.handle, 1090, value)
+        _set_f64(self.handle, 1091, value)
 
 
 class Interactive(Layoutable):
     """Base class for objects that raise routed events."""
     __slots__ = ()
-    TYPE_ID = 174
+    TYPE_ID = 178
     CREATABLE = True
 
 
@@ -1991,7 +2000,7 @@ class InputElement(Interactive):
     the element.
     """
     __slots__ = ()
-    TYPE_ID = 170
+    TYPE_ID = 174
     CREATABLE = True
 
     @property
@@ -2271,7 +2280,7 @@ class Control(InputElement):
     features: - A `Tag` property to allow user-defined data to be attached to the control.
     """
     __slots__ = ()
-    TYPE_ID = 75
+    TYPE_ID = 79
     CREATABLE = True
 
     @property
@@ -2335,7 +2344,7 @@ class Control(InputElement):
 class TextBlock(Control):
     """A control that displays a block of text."""
     __slots__ = ()
-    TYPE_ID = 450
+    TYPE_ID = 454
     CREATABLE = True
 
     @property
@@ -2568,7 +2577,7 @@ class AccessText(TextBlock):
 class Brush(Animatable):
     """Describes how an area is painted. Abstract base class of the mutable brushes."""
     __slots__ = ()
-    TYPE_ID = 28
+    TYPE_ID = 32
     CREATABLE = False
 
     @property
@@ -2592,20 +2601,20 @@ class Brush(Animatable):
     @property
     def transform(self) -> str:
         """Transform."""
-        return _get_str(self.handle, 1001)
+        return _get_str(self.handle, 1002)
 
     @transform.setter
     def transform(self, value: str) -> None:
-        _set_str(self.handle, 1001, value)
+        _set_str(self.handle, 1002, value)
 
     @property
     def transform_origin(self) -> str:
         """TransformOrigin."""
-        return _get_str(self.handle, 1002)
+        return _get_str(self.handle, 1003)
 
     @transform_origin.setter
     def transform_origin(self, value: str) -> None:
-        _set_str(self.handle, 1002, value)
+        _set_str(self.handle, 1003, value)
 
 
 class XamlCompositionBrushBase(Brush):
@@ -2620,7 +2629,7 @@ class XamlCompositionBrushBase(Brush):
     [`fallback_color`](Self::fallback_color).
     """
     __slots__ = ()
-    TYPE_ID = 527
+    TYPE_ID = 531
     CREATABLE = False
 
     @property
@@ -2727,7 +2736,7 @@ class StateTriggerBase(FerroObject):
     larger `MinWindowHeight`; then the first in the order of the source.
     """
     __slots__ = ()
-    TYPE_ID = 403
+    TYPE_ID = 407
     CREATABLE = False
 
 
@@ -2770,7 +2779,7 @@ class Panel(Control):
     by adding them to its `children` collection. All children are layed out to fill the panel.
     """
     __slots__ = ()
-    TYPE_ID = 269
+    TYPE_ID = 273
     CREATABLE = True
 
     @property
@@ -2790,7 +2799,7 @@ class Canvas(Panel):
     `Canvas.Right` and `Canvas.Bottom` attached properties.
     """
     __slots__ = ()
-    TYPE_ID = 41
+    TYPE_ID = 45
     CREATABLE = True
 
     @staticmethod
@@ -2873,7 +2882,7 @@ class AdornerLayer(Canvas):
 class TemplatedControl(Control):
     """A lookless control whose visual appearance is defined by its `Template`."""
     __slots__ = ()
-    TYPE_ID = 439
+    TYPE_ID = 443
     CREATABLE = True
 
     @property
@@ -3023,7 +3032,7 @@ class TemplatedControl(Control):
 class ItemsControl(TemplatedControl):
     """Displays a collection of items."""
     __slots__ = ()
-    TYPE_ID = 181
+    TYPE_ID = 185
     CREATABLE = True
 
     @property
@@ -3071,7 +3080,7 @@ class SelectingItemsControl(ItemsControl):
     updates the selection accordingly.
     """
     __slots__ = ()
-    TYPE_ID = 376
+    TYPE_ID = 380
     CREATABLE = True
 
     @property
@@ -3176,11 +3185,11 @@ class SelectingItemsControl(ItemsControl):
     @property
     def wrap_selection(self) -> bool:
         """WrapSelection. Defines the `WrapSelection` property."""
-        return _get_bool(self.handle, 1103)
+        return _get_bool(self.handle, 1104)
 
     @wrap_selection.setter
     def wrap_selection(self, value: bool) -> None:
-        _set_bool(self.handle, 1103, value)
+        _set_bool(self.handle, 1104, value)
 
     def on_is_selected_changed(self, handler) -> Subscription:
         """IsSelectedChanged: `handler(sender)`, the sender valid for the call. Event that should
@@ -3242,19 +3251,19 @@ class AnimatorKeyFrame(FerroObject):
     @property
     def value(self) -> str:
         """Value. Defines the `Value` property."""
-        return _get_str(self.handle, 1065)
+        return _get_str(self.handle, 1066)
 
     @value.setter
     def value(self, value: str) -> None:
-        _set_str(self.handle, 1065, value)
+        _set_str(self.handle, 1066, value)
 
     @property
     def value_object(self) -> "FerroObject | None":
-        return _get_object(self.handle, 1065)
+        return _get_object(self.handle, 1066)
 
     @value_object.setter
     def value_object(self, value: "FerroObject | None") -> None:
-        _set_object(self.handle, 1065, value)
+        _set_object(self.handle, 1066, value)
 
 
 class AnnotatedScrollBar(TemplatedControl):
@@ -3356,7 +3365,7 @@ class Application(FerroObject):
 class Shape(Control):
     """Provides a base class for shape elements, such as `Ellipse`, `Polygon` and `Rectangle`."""
     __slots__ = ()
-    TYPE_ID = 386
+    TYPE_ID = 390
     CREATABLE = False
 
     @property
@@ -3460,7 +3469,7 @@ class Arc(Shape):
 class PathSegment(FerroObject):
     """Represents a segment of a [`PathFigure`](crate::media::PathFigure)."""
     __slots__ = ()
-    TYPE_ID = 276
+    TYPE_ID = 280
     CREATABLE = False
 
     @property
@@ -3721,11 +3730,11 @@ class AutoCompleteBox(TemplatedControl):
     @property
     def value_member_binding(self) -> str:
         """ValueMemberBinding."""
-        return _get_str(self.handle, 1066)
+        return _get_str(self.handle, 1067)
 
     @value_member_binding.setter
     def value_member_binding(self, value: str) -> None:
-        _set_str(self.handle, 1066, value)
+        _set_str(self.handle, 1067, value)
 
     def on_query_submitted(self, handler) -> Subscription:
         """QuerySubmitted: `handler(sender)`, the sender valid for the call. Defines the
@@ -3763,7 +3772,7 @@ class ControlAutomationPeer(AutomationPeer):
     (the control owns the peer); see [`owner`](Self::owner).
     """
     __slots__ = ()
-    TYPE_ID = 76
+    TYPE_ID = 80
     CREATABLE = False
 
 
@@ -3777,7 +3786,7 @@ class AutoCompleteBoxAutomationPeer(ControlAutomationPeer):
 class HeaderedItemsControl(ItemsControl):
     """Represents an [`ItemsControl`] with a related header."""
     __slots__ = ()
-    TYPE_ID = 150
+    TYPE_ID = 154
     CREATABLE = True
 
     @property
@@ -3905,11 +3914,11 @@ class AutoSuggestBox(HeaderedItemsControl):
         """UpdateTextOnSelect. Defines the `UpdateTextOnSelect` property: whether choosing a
         suggestion puts its text in the box. `true` by default.
         """
-        return _get_bool(self.handle, 1056)
+        return _get_bool(self.handle, 1057)
 
     @update_text_on_select.setter
     def update_text_on_select(self, value: bool) -> None:
-        _set_bool(self.handle, 1056, value)
+        _set_bool(self.handle, 1057, value)
 
 
 class AutoSuggestBoxAutomationPeer(ControlAutomationPeer):
@@ -3928,7 +3937,7 @@ class EasingFunctionBase(FerroObject):
     animations of the framework.
     """
     __slots__ = ()
-    TYPE_ID = 111
+    TYPE_ID = 115
     CREATABLE = False
 
     @property
@@ -4005,25 +4014,25 @@ class BindingEvaluator(StyledElement):
     @property
     def value(self) -> str:
         """Value. Defines the `Value` property."""
-        return _get_str(self.handle, 1065)
+        return _get_str(self.handle, 1066)
 
     @value.setter
     def value(self, value: str) -> None:
-        _set_str(self.handle, 1065, value)
+        _set_str(self.handle, 1066, value)
 
     @property
     def value_object(self) -> "FerroObject | None":
-        return _get_object(self.handle, 1065)
+        return _get_object(self.handle, 1066)
 
     @value_object.setter
     def value_object(self, value: "FerroObject | None") -> None:
-        _set_object(self.handle, 1065, value)
+        _set_object(self.handle, 1066, value)
 
 
 class CacheMode(StyledElement):
     """Represents cached content modes for graphics acceleration features."""
     __slots__ = ()
-    TYPE_ID = 32
+    TYPE_ID = 36
     CREATABLE = False
 
 
@@ -4067,7 +4076,7 @@ class TextElement(StyledElement):
     This class is abstract.
     """
     __slots__ = ()
-    TYPE_ID = 455
+    TYPE_ID = 459
     CREATABLE = False
 
     @property
@@ -4222,7 +4231,7 @@ class Block(TextElement):
 class Effect(Animatable):
     """Base class of the mutable effects."""
     __slots__ = ()
-    TYPE_ID = 113
+    TYPE_ID = 117
     CREATABLE = False
 
 
@@ -4245,7 +4254,7 @@ class BlurEffect(Effect):
 class Inline(TextElement):
     """`Inline` is the base class for inline text elements. This class is abstract."""
     __slots__ = ()
-    TYPE_ID = 168
+    TYPE_ID = 172
     CREATABLE = False
 
     @property
@@ -4272,7 +4281,7 @@ class Inline(TextElement):
 class Span(Inline):
     """Span element used for grouping other `Inline` elements."""
     __slots__ = ()
-    TYPE_ID = 392
+    TYPE_ID = 396
     CREATABLE = True
 
     @property
@@ -4297,7 +4306,7 @@ class Bold(Span):
 class Decorator(Control):
     """Base class for controls which decorate a single child control."""
     __slots__ = ()
-    TYPE_ID = 88
+    TYPE_ID = 92
     CREATABLE = True
 
     @property
@@ -4407,10 +4416,48 @@ class BounceEase(EasingFunctionBase):
         _set_f64(self.handle, 90, value)
 
 
+class BreadcrumbBar(TemplatedControl):
+    """A navigation aid that shows the path to the current location as a row of crumbs (WinUI's
+    `BreadcrumbBar`). `ItemsSource` is the path, from the root to the current location;
+    `ItemTemplate` shows each item. Each item is shown by a [`BreadcrumbBarItem`] followed by a
+    chevron, and the last one, the current location, without a button. When the items do not
+    fit, the first ones are hidden behind an ellipsis item, which lists them in a flyout.
+    Clicking an item, in the bar or in the flyout, raises `ItemClicked` with the item and its
+    index in the items source. Keyboard: Left and Right move the focus between the shown items
+    (mirrored right to left), from the ellipsis item to the first shown item and back; Enter and
+    Space click the focused item. The focus enters the bar at the ellipsis item when it is
+    shown, and at the first item otherwise. Automation: the bar is a navigation landmark (its
+    control theme); each shown item has its position and the number of shown items, and the
+    ellipsis item is in the raw view while it is hidden. The template is the control theme of
+    the WinUI theme (`Controls/BreadcrumbBar.xaml`, from WinUI's `BreadcrumbBar.xaml`) with the
+    part `PART_ItemsRepeater`, a [`BreadcrumbBarPanel`] whose children the bar realizes: the
+    ellipsis item first, then an item for each item of the source. The Fluent and Simple themes
+    have no template for it (docs/porting/winui-controls.md, section 5.1). Differences
+    (docs/porting/winui-controls.md, section 10.11): the items panel is a panel the bar fills,
+    where WinUI has an `ItemsRepeater` with a `BreadcrumbLayout` (`ferroui-controls` cannot
+    depend on the repeater crate); `ItemTemplate` is a data template (WinUI also takes an
+    element factory); access keys are left out.
+    """
+    __slots__ = ()
+    TYPE_ID = 28
+    CREATABLE = True
+
+    @property
+    def items_source(self) -> str:
+        """ItemsSource. Defines the `ItemsSource` property: the items of the path, from the root to
+        the current location.
+        """
+        return _get_str(self.handle, 511)
+
+    @items_source.setter
+    def items_source(self, value: str) -> None:
+        _set_str(self.handle, 511, value)
+
+
 class ContentControl(TemplatedControl):
     """Displays content according to an [`IDataTemplate`]."""
     __slots__ = ()
-    TYPE_ID = 68
+    TYPE_ID = 72
     CREATABLE = True
 
     @property
@@ -4442,17 +4489,62 @@ class ContentControl(TemplatedControl):
     @property
     def vertical_content_alignment(self) -> "VerticalAlignment":
         """VerticalContentAlignment. Defines the `VerticalContentAlignment` property."""
-        return _enum_value(VerticalAlignment, _get_i64(self.handle, 1069))
+        return _enum_value(VerticalAlignment, _get_i64(self.handle, 1070))
 
     @vertical_content_alignment.setter
     def vertical_content_alignment(self, value: "VerticalAlignment") -> None:
-        _set_i64(self.handle, 1069, value)
+        _set_i64(self.handle, 1070, value)
+
+
+class BreadcrumbBarItem(ContentControl):
+    """An item of a [`BreadcrumbBar`] (WinUI's `BreadcrumbBarItem`): a content control that shows
+    one crumb of the bar, followed by a chevron. The bar creates one for each item of its items
+    source (an item that is a breadcrumb bar item is its own), and one more as its first child,
+    the ellipsis item, which opens a flyout of the items that do not fit. The items of that
+    flyout are breadcrumb bar items as well, in the drop-down item type. Clicking an item, or
+    Enter or Space on it, raises the `ItemClicked` event of the bar with the item and its index;
+    the last item, the current one, shows its content without a button. The template is the
+    control theme of the WinUI theme (`Controls/BreadcrumbBar.xaml`, from WinUI's
+    `BreadcrumbBar.xaml`), with WinUI's parts `PART_ItemButton`, `PART_EllipsisFlyout` and the
+    panel `PART_EllipsisItemsRepeater` of the flyout. The item sets WinUI's visual states as
+    pseudo-classes: `:ellipsisdropdown` (the drop-down item type), `:defaultrtl`, `:lastitem`,
+    `:ellipsis` and `:ellipsisrtl` (the inline item types), and `:dropdownpointerover`,
+    `:dropdownpressed` and `:dropdowndisabled` (the common states of a drop-down item). The
+    Fluent and Simple themes have no template for it (docs/porting/winui-controls.md, section
+    5.1).
+    """
+    __slots__ = ()
+    TYPE_ID = 29
+    CREATABLE = True
+
+
+class BreadcrumbBarItemAutomationPeer(ControlAutomationPeer):
+    """An automation peer which represents a [`BreadcrumbBarItem`]: a button whose invoke clicks
+    the item.
+    """
+    __slots__ = ()
+    TYPE_ID = 30
+    CREATABLE = False
+
+
+class BreadcrumbBarPanel(Panel):
+    """Lays out the items of a [`BreadcrumbBar`] on one line (WinUI's `BreadcrumbLayout`). The
+    first child is the ellipsis item, the others the items of the bar in their order. All of
+    them are measured; the desired size is the width of the items without the ellipsis and the
+    height of the tallest of them. When the items are wider than the available width, the
+    arrange shows the ellipsis item followed by as many of the last items as fit (at least the
+    last one), and gives the others an empty rectangle; otherwise the ellipsis item gets the
+    empty rectangle. Every shown child is as tall as the tallest shown child.
+    """
+    __slots__ = ()
+    TYPE_ID = 31
+    CREATABLE = True
 
 
 class Button(ContentControl):
     """A standard button control."""
     __slots__ = ()
-    TYPE_ID = 29
+    TYPE_ID = 33
     CREATABLE = True
 
     @property
@@ -4530,14 +4622,14 @@ class Button(ContentControl):
 class ContentControlAutomationPeer(ControlAutomationPeer):
     """An automation peer which represents a [`ContentControl`]."""
     __slots__ = ()
-    TYPE_ID = 69
+    TYPE_ID = 73
     CREATABLE = False
 
 
 class ButtonAutomationPeer(ContentControlAutomationPeer):
     """An automation peer which represents a [`Button`]."""
     __slots__ = ()
-    TYPE_ID = 30
+    TYPE_ID = 34
     CREATABLE = False
 
 
@@ -4546,17 +4638,17 @@ class Spinner(ContentControl):
     has no `new`.
     """
     __slots__ = ()
-    TYPE_ID = 393
+    TYPE_ID = 397
     CREATABLE = False
 
     @property
     def valid_spin_direction(self) -> str:
         """ValidSpinDirection. Defines the `ValidSpinDirection` property."""
-        return _get_str(self.handle, 1063)
+        return _get_str(self.handle, 1064)
 
     @valid_spin_direction.setter
     def valid_spin_direction(self, value: str) -> None:
-        _set_str(self.handle, 1063, value)
+        _set_str(self.handle, 1064, value)
 
     def on_spin(self, handler) -> Subscription:
         """Spin: `handler(sender)`, the sender valid for the call. Defines the `Spin` routed event."""
@@ -4566,7 +4658,7 @@ class Spinner(ContentControl):
 class ButtonSpinner(Spinner):
     """Represents a spinner control that includes two buttons."""
     __slots__ = ()
-    TYPE_ID = 31
+    TYPE_ID = 35
     CREATABLE = True
 
     @property
@@ -4619,7 +4711,7 @@ class Calendar(TemplatedControl):
     or Year represented by focused item. ```
     """
     __slots__ = ()
-    TYPE_ID = 33
+    TYPE_ID = 37
     CREATABLE = True
 
     @property
@@ -4724,31 +4816,31 @@ class Calendar(TemplatedControl):
     @property
     def week_number_rule(self) -> "CalendarWeekRule":
         """WeekNumberRule. Defines the `WeekNumberRule` property."""
-        return _enum_value(CalendarWeekRule, _get_i64(self.handle, 1089))
+        return _enum_value(CalendarWeekRule, _get_i64(self.handle, 1090))
 
     @week_number_rule.setter
     def week_number_rule(self, value: "CalendarWeekRule") -> None:
-        _set_i64(self.handle, 1089, value)
+        _set_i64(self.handle, 1090, value)
 
 
 class CalendarAutomationPeer(ControlAutomationPeer):
     """An automation peer which represents a [`Calendar`]."""
     __slots__ = ()
-    TYPE_ID = 34
+    TYPE_ID = 38
     CREATABLE = False
 
 
 class CalendarButton(Button):
     """Represents a button on a [`Calendar`]."""
     __slots__ = ()
-    TYPE_ID = 35
+    TYPE_ID = 39
     CREATABLE = True
 
 
 class CalendarDatePicker(TemplatedControl):
     """A control to allow the user to select a date."""
     __slots__ = ()
-    TYPE_ID = 36
+    TYPE_ID = 40
     CREATABLE = True
 
     @property
@@ -4880,56 +4972,56 @@ class CalendarDatePicker(TemplatedControl):
     @property
     def use_floating_placeholder(self) -> bool:
         """UseFloatingPlaceholder. Defines the `UseFloatingPlaceholder` property."""
-        return _get_bool(self.handle, 1057)
+        return _get_bool(self.handle, 1058)
 
     @use_floating_placeholder.setter
     def use_floating_placeholder(self, value: bool) -> None:
-        _set_bool(self.handle, 1057, value)
+        _set_bool(self.handle, 1058, value)
 
     @property
     def vertical_content_alignment(self) -> "VerticalAlignment":
         """VerticalContentAlignment. Defines the `VerticalContentAlignment` property."""
-        return _enum_value(VerticalAlignment, _get_i64(self.handle, 1069))
+        return _enum_value(VerticalAlignment, _get_i64(self.handle, 1070))
 
     @vertical_content_alignment.setter
     def vertical_content_alignment(self, value: "VerticalAlignment") -> None:
-        _set_i64(self.handle, 1069, value)
+        _set_i64(self.handle, 1070, value)
 
     @property
     def week_number_rule(self) -> "CalendarWeekRule":
         """WeekNumberRule. Defines the `WeekNumberRule` property."""
-        return _enum_value(CalendarWeekRule, _get_i64(self.handle, 1089))
+        return _enum_value(CalendarWeekRule, _get_i64(self.handle, 1090))
 
     @week_number_rule.setter
     def week_number_rule(self, value: "CalendarWeekRule") -> None:
-        _set_i64(self.handle, 1089, value)
+        _set_i64(self.handle, 1090, value)
 
 
 class CalendarDatePickerAutomationPeer(ControlAutomationPeer):
     """An automation peer which represents a [`CalendarDatePicker`]."""
     __slots__ = ()
-    TYPE_ID = 37
+    TYPE_ID = 41
     CREATABLE = False
 
 
 class CalendarDayButton(Button):
     """Represents a day on a [`Calendar`]."""
     __slots__ = ()
-    TYPE_ID = 38
+    TYPE_ID = 42
     CREATABLE = True
 
 
 class CalendarDayButtonAutomationPeer(ButtonAutomationPeer):
     """An automation peer which represents a [`CalendarDayButton`]."""
     __slots__ = ()
-    TYPE_ID = 39
+    TYPE_ID = 43
     CREATABLE = False
 
 
 class CalendarItem(TemplatedControl):
     """Represents the currently displayed month or year on a [`Calendar`]."""
     __slots__ = ()
-    TYPE_ID = 40
+    TYPE_ID = 44
     CREATABLE = True
 
     @property
@@ -4947,7 +5039,7 @@ class Carousel(SelectingItemsControl):
     `viewport_fraction`.
     """
     __slots__ = ()
-    TYPE_ID = 42
+    TYPE_ID = 46
     CREATABLE = True
 
     @property
@@ -4967,17 +5059,17 @@ class Carousel(SelectingItemsControl):
     @property
     def viewport_fraction(self) -> float:
         """ViewportFraction. Defines the `ViewportFraction` property."""
-        return _get_f64(self.handle, 1079)
+        return _get_f64(self.handle, 1080)
 
     @viewport_fraction.setter
     def viewport_fraction(self, value: float) -> None:
-        _set_f64(self.handle, 1079, value)
+        _set_f64(self.handle, 1080, value)
 
 
 class Page(TemplatedControl):
     """Abstract base class for all page types."""
     __slots__ = ()
-    TYPE_ID = 262
+    TYPE_ID = 266
     CREATABLE = False
 
     @property
@@ -5051,7 +5143,7 @@ class Page(TemplatedControl):
 class MultiPage(Page):
     """Abstract base class for pages that host a collection of child pages."""
     __slots__ = ()
-    TYPE_ID = 230
+    TYPE_ID = 234
     CREATABLE = False
 
     @property
@@ -5078,7 +5170,7 @@ class SelectingMultiPage(MultiPage):
     abstract member panics unless overridden.
     """
     __slots__ = ()
-    TYPE_ID = 378
+    TYPE_ID = 382
     CREATABLE = False
 
     @property
@@ -5107,7 +5199,7 @@ class CarouselPage(SelectingMultiPage):
     animated page transitions.
     """
     __slots__ = ()
-    TYPE_ID = 43
+    TYPE_ID = 47
     CREATABLE = True
 
     @property
@@ -5132,7 +5224,7 @@ class CarouselPage(SelectingMultiPage):
 class CarouselPageAutomationPeer(ControlAutomationPeer):
     """An automation peer which represents a [`CarouselPage`]."""
     __slots__ = ()
-    TYPE_ID = 44
+    TYPE_ID = 48
     CREATABLE = False
 
 
@@ -5141,7 +5233,7 @@ class ToggleButton(Button):
     controls that can switch states.
     """
     __slots__ = ()
-    TYPE_ID = 476
+    TYPE_ID = 480
     CREATABLE = True
 
     @property
@@ -5172,21 +5264,21 @@ class ToggleButton(Button):
 class CheckBox(ToggleButton):
     """A check box control."""
     __slots__ = ()
-    TYPE_ID = 45
+    TYPE_ID = 49
     CREATABLE = True
 
 
 class CircleEase(EasingFunctionBase):
     """A circular curve (WinUI's `CircleEase`)."""
     __slots__ = ()
-    TYPE_ID = 46
+    TYPE_ID = 50
     CREATABLE = True
 
 
 class Class1(Layoutable):
     """A control with a styled string property, a styled number property and a direct property."""
     __slots__ = ()
-    TYPE_ID = 47
+    TYPE_ID = 51
     CREATABLE = False
 
     @property
@@ -5229,14 +5321,14 @@ class Class1(Layoutable):
 class Class2(Class1):
     """A control derived from [`Class1`]."""
     __slots__ = ()
-    TYPE_ID = 48
+    TYPE_ID = 52
     CREATABLE = False
 
 
 class Class3(Layoutable):
     """A control unrelated to [`Class1`], styled as itself."""
     __slots__ = ()
-    TYPE_ID = 49
+    TYPE_ID = 53
     CREATABLE = False
 
 
@@ -5246,7 +5338,7 @@ class CollectionViewSource(FerroObject):
     the value of `ItemsPath` of each group when it is set; without, the source.
     """
     __slots__ = ()
-    TYPE_ID = 50
+    TYPE_ID = 54
     CREATABLE = True
 
     @property
@@ -5287,7 +5379,7 @@ class Timeline(FerroObject):
     defaults; the times of a timeline are relative to its parent storyboard.
     """
     __slots__ = ()
-    TYPE_ID = 472
+    TYPE_ID = 476
     CREATABLE = False
 
     @property
@@ -5364,7 +5456,7 @@ class ColorAnimation(Timeline):
     has no effect: every property is animated on the UI thread.
     """
     __slots__ = ()
-    TYPE_ID = 51
+    TYPE_ID = 55
     CREATABLE = True
 
     @property
@@ -5425,7 +5517,7 @@ class ColorAnimationUsingKeyFrames(Timeline):
     is accepted and has no effect.
     """
     __slots__ = ()
-    TYPE_ID = 52
+    TYPE_ID = 56
     CREATABLE = True
 
     @property
@@ -5445,7 +5537,7 @@ class ColorKeyFrame(FerroObject):
     reached at a `KeyTime`.
     """
     __slots__ = ()
-    TYPE_ID = 53
+    TYPE_ID = 57
     CREATABLE = False
 
     @property
@@ -5462,11 +5554,11 @@ class ColorKeyFrame(FerroObject):
     @property
     def value(self) -> str:
         """Value. Defines the `Value` property: the value of the key frame."""
-        return _get_str(self.handle, 1065)
+        return _get_str(self.handle, 1066)
 
     @value.setter
     def value(self, value: str) -> None:
-        _set_str(self.handle, 1065, value)
+        _set_str(self.handle, 1066, value)
 
 
 class DefinitionBase(FerroObject):
@@ -5475,7 +5567,7 @@ class DefinitionBase(FerroObject):
     [`crate::RowDefinition`] can be created.
     """
     __slots__ = ()
-    TYPE_ID = 89
+    TYPE_ID = 93
     CREATABLE = False
 
     @staticmethod
@@ -5495,7 +5587,7 @@ class DefinitionBase(FerroObject):
 class ColumnDefinition(DefinitionBase):
     """Holds a column definition for a `Grid`."""
     __slots__ = ()
-    TYPE_ID = 54
+    TYPE_ID = 58
     CREATABLE = True
 
     @property
@@ -5519,33 +5611,33 @@ class ColumnDefinition(DefinitionBase):
     @property
     def width(self) -> str:
         """Width. Defines the `Width` property."""
-        return _get_str(self.handle, 1090)
+        return _get_str(self.handle, 1091)
 
     @width.setter
     def width(self, value: str) -> None:
-        _set_str(self.handle, 1090, value)
+        _set_str(self.handle, 1091, value)
 
 
 class Geometry(FerroObject):
     """Defines a geometric shape."""
     __slots__ = ()
-    TYPE_ID = 132
+    TYPE_ID = 136
     CREATABLE = False
 
     @property
     def transform(self) -> "FerroObject | None":
         """Transform."""
-        return _get_object(self.handle, 1001)
+        return _get_object(self.handle, 1002)
 
     @transform.setter
     def transform(self, value: "FerroObject | None") -> None:
-        _set_object(self.handle, 1001, value)
+        _set_object(self.handle, 1002, value)
 
 
 class CombinedGeometry(Geometry):
     """Represents a 2-D geometric shape defined by the combination of two geometry objects."""
     __slots__ = ()
-    TYPE_ID = 55
+    TYPE_ID = 59
     CREATABLE = True
 
     @property
@@ -5579,7 +5671,7 @@ class CombinedGeometry(Geometry):
 class ComboBox(SelectingItemsControl):
     """A drop-down list control."""
     __slots__ = ()
-    TYPE_ID = 56
+    TYPE_ID = 60
     CREATABLE = True
 
     @property
@@ -5657,38 +5749,38 @@ class ComboBox(SelectingItemsControl):
     @property
     def vertical_content_alignment(self) -> "VerticalAlignment":
         """VerticalContentAlignment. Defines the `VerticalContentAlignment` property."""
-        return _enum_value(VerticalAlignment, _get_i64(self.handle, 1069))
+        return _enum_value(VerticalAlignment, _get_i64(self.handle, 1070))
 
     @vertical_content_alignment.setter
     def vertical_content_alignment(self, value: "VerticalAlignment") -> None:
-        _set_i64(self.handle, 1069, value)
+        _set_i64(self.handle, 1070, value)
 
 
 class ItemsControlAutomationPeer(ControlAutomationPeer):
     """An automation peer which represents an [`ItemsControl`]."""
     __slots__ = ()
-    TYPE_ID = 182
+    TYPE_ID = 186
     CREATABLE = False
 
 
 class SelectingItemsControlAutomationPeer(ItemsControlAutomationPeer):
     """An automation peer which represents a [`SelectingItemsControl`]."""
     __slots__ = ()
-    TYPE_ID = 377
+    TYPE_ID = 381
     CREATABLE = False
 
 
 class ComboBoxAutomationPeer(SelectingItemsControlAutomationPeer):
     """An automation peer which represents a [`ComboBox`]."""
     __slots__ = ()
-    TYPE_ID = 57
+    TYPE_ID = 61
     CREATABLE = False
 
 
 class ListBoxItem(ContentControl):
     """A selectable item in a `ListBox`."""
     __slots__ = ()
-    TYPE_ID = 207
+    TYPE_ID = 211
     CREATABLE = True
 
     @property
@@ -5704,7 +5796,7 @@ class ListBoxItem(ContentControl):
 class ComboBoxItem(ListBoxItem):
     """A selectable item in a [`ComboBox`]."""
     __slots__ = ()
-    TYPE_ID = 58
+    TYPE_ID = 62
     CREATABLE = True
 
 
@@ -5713,7 +5805,7 @@ class CommandBar(TemplatedControl):
     accessible via an overflow menu.
     """
     __slots__ = ()
-    TYPE_ID = 59
+    TYPE_ID = 63
     CREATABLE = True
 
     @property
@@ -5861,7 +5953,7 @@ class CommandBar(TemplatedControl):
 class CommandBarButton(Button):
     """A button for use in a [`CommandBar`](super::CommandBar)."""
     __slots__ = ()
-    TYPE_ID = 60
+    TYPE_ID = 64
     CREATABLE = True
 
     @property
@@ -5930,14 +6022,14 @@ class CommandBarButton(Button):
 class Separator(TemplatedControl):
     """A separator control."""
     __slots__ = ()
-    TYPE_ID = 384
+    TYPE_ID = 388
     CREATABLE = True
 
 
 class CommandBarSeparator(Separator):
     """A visual separator for use in a [`CommandBar`](super::CommandBar)."""
     __slots__ = ()
-    TYPE_ID = 61
+    TYPE_ID = 65
     CREATABLE = True
 
     @property
@@ -5962,7 +6054,7 @@ class CommandBarSeparator(Separator):
 class CommandBarToggleButton(ToggleButton):
     """A toggle button for use in a [`CommandBar`](super::CommandBar)."""
     __slots__ = ()
-    TYPE_ID = 62
+    TYPE_ID = 66
     CREATABLE = True
 
     @property
@@ -6031,7 +6123,7 @@ class CommandBarToggleButton(ToggleButton):
 class GradientBrush(Brush):
     """Base class for brushes that draw with a gradient."""
     __slots__ = ()
-    TYPE_ID = 137
+    TYPE_ID = 141
     CREATABLE = False
 
     @property
@@ -6056,7 +6148,7 @@ class GradientBrush(Brush):
 class ConicGradientBrush(GradientBrush):
     """Paints an area with a swept circular gradient."""
     __slots__ = ()
-    TYPE_ID = 63
+    TYPE_ID = 67
     CREATABLE = True
 
     @property
@@ -6080,7 +6172,7 @@ class ConicGradientBrush(GradientBrush):
 
 class ConnectedAnimationProxy(Border):
     __slots__ = ()
-    TYPE_ID = 64
+    TYPE_ID = 68
     CREATABLE = True
 
     @property
@@ -6102,7 +6194,7 @@ class ConnectedAnimationService(FerroObject):
     the returned animation to run the animation.
     """
     __slots__ = ()
-    TYPE_ID = 65
+    TYPE_ID = 69
     CREATABLE = False
 
 
@@ -6115,7 +6207,7 @@ class Contact(FerroObject):
     Runtime composes it from every part of the name).
     """
     __slots__ = ()
-    TYPE_ID = 66
+    TYPE_ID = 70
     CREATABLE = True
 
     @property
@@ -6162,7 +6254,7 @@ class StyleBase(FerroObject):
     [`ContainerQuery`](super::ContainerQuery).
     """
     __slots__ = ()
-    TYPE_ID = 407
+    TYPE_ID = 411
     CREATABLE = False
 
 
@@ -6171,14 +6263,14 @@ class ContainerQuery(StyleBase):
     the control matches.
     """
     __slots__ = ()
-    TYPE_ID = 67
+    TYPE_ID = 71
     CREATABLE = True
 
 
 class ContentDialog(ContentControl):
     """A modal dialog over the content of its window (WinUI's `ContentDialog`)."""
     __slots__ = ()
-    TYPE_ID = 70
+    TYPE_ID = 74
     CREATABLE = True
 
     @property
@@ -6316,7 +6408,7 @@ class ContentDialog(ContentControl):
 class ContentPage(Page):
     """A page that displays a single piece of content with optional top and bottom command bars."""
     __slots__ = ()
-    TYPE_ID = 71
+    TYPE_ID = 75
     CREATABLE = True
 
     @property
@@ -6376,41 +6468,41 @@ class ContentPage(Page):
     @property
     def top_command_bar(self) -> str:
         """TopCommandBar. Defines the `TopCommandBar` property."""
-        return _get_str(self.handle, 994)
+        return _get_str(self.handle, 995)
 
     @top_command_bar.setter
     def top_command_bar(self, value: str) -> None:
-        _set_str(self.handle, 994, value)
+        _set_str(self.handle, 995, value)
 
     @property
     def top_command_bar_object(self) -> "FerroObject | None":
-        return _get_object(self.handle, 994)
+        return _get_object(self.handle, 995)
 
     @top_command_bar_object.setter
     def top_command_bar_object(self, value: "FerroObject | None") -> None:
-        _set_object(self.handle, 994, value)
+        _set_object(self.handle, 995, value)
 
     @property
     def vertical_content_alignment(self) -> "VerticalAlignment":
         """VerticalContentAlignment. Defines the `VerticalContentAlignment` property."""
-        return _enum_value(VerticalAlignment, _get_i64(self.handle, 1069))
+        return _enum_value(VerticalAlignment, _get_i64(self.handle, 1070))
 
     @vertical_content_alignment.setter
     def vertical_content_alignment(self, value: "VerticalAlignment") -> None:
-        _set_i64(self.handle, 1069, value)
+        _set_i64(self.handle, 1070, value)
 
 
 class ContentPageAutomationPeer(ControlAutomationPeer):
     """An automation peer which represents a [`ContentPage`]."""
     __slots__ = ()
-    TYPE_ID = 72
+    TYPE_ID = 76
     CREATABLE = False
 
 
 class ContentPresenter(Control):
     """Presents a single item of data inside a templated control."""
     __slots__ = ()
-    TYPE_ID = 73
+    TYPE_ID = 77
     CREATABLE = True
 
     @property
@@ -6618,17 +6710,17 @@ class ContentPresenter(Control):
     @property
     def vertical_content_alignment(self) -> "VerticalAlignment":
         """VerticalContentAlignment. Defines the `VerticalContentAlignment` property."""
-        return _enum_value(VerticalAlignment, _get_i64(self.handle, 1069))
+        return _enum_value(VerticalAlignment, _get_i64(self.handle, 1070))
 
     @vertical_content_alignment.setter
     def vertical_content_alignment(self, value: "VerticalAlignment") -> None:
-        _set_i64(self.handle, 1069, value)
+        _set_i64(self.handle, 1070, value)
 
 
 class MenuBase(SelectingItemsControl):
     """Base class for menu controls."""
     __slots__ = ()
-    TYPE_ID = 222
+    TYPE_ID = 226
     CREATABLE = False
 
     @property
@@ -6648,7 +6740,7 @@ class MenuBase(SelectingItemsControl):
 class ContextMenu(MenuBase):
     """A control context menu."""
     __slots__ = ()
-    TYPE_ID = 74
+    TYPE_ID = 78
     CREATABLE = True
 
     @property
@@ -6728,33 +6820,33 @@ class ContextMenu(MenuBase):
     @property
     def vertical_offset(self) -> float:
         """VerticalOffset. Defines the `VerticalOffset` property."""
-        return _get_f64(self.handle, 1070)
+        return _get_f64(self.handle, 1071)
 
     @vertical_offset.setter
     def vertical_offset(self, value: float) -> None:
-        _set_f64(self.handle, 1070, value)
+        _set_f64(self.handle, 1071, value)
 
     @property
     def window_manager_add_shadow_hint(self) -> bool:
         """WindowManagerAddShadowHint. Defines the `WindowManagerAddShadowHint` property."""
-        return _get_bool(self.handle, 1098)
+        return _get_bool(self.handle, 1099)
 
     @window_manager_add_shadow_hint.setter
     def window_manager_add_shadow_hint(self, value: bool) -> None:
-        _set_bool(self.handle, 1098, value)
+        _set_bool(self.handle, 1099, value)
 
 
 class ControlTheme(StyleBase):
     """Defines a switchable theme for a control."""
     __slots__ = ()
-    TYPE_ID = 77
+    TYPE_ID = 81
     CREATABLE = True
 
 
 class CroppedBitmap(FerroObject):
     """Crops a bitmap."""
     __slots__ = ()
-    TYPE_ID = 78
+    TYPE_ID = 82
     CREATABLE = True
 
     @property
@@ -6779,7 +6871,7 @@ class CroppedBitmap(FerroObject):
 class CubicEase(EasingFunctionBase):
     """The curve `t^3` (WinUI's `CubicEase`)."""
     __slots__ = ()
-    TYPE_ID = 79
+    TYPE_ID = 83
     CREATABLE = True
 
 
@@ -6788,7 +6880,7 @@ class DashStyle(Animatable):
     [`Pen`](crate::media::Pen).
     """
     __slots__ = ()
-    TYPE_ID = 80
+    TYPE_ID = 84
     CREATABLE = True
 
     @property
@@ -6807,7 +6899,7 @@ class DataTemplateSelector(FerroObject):
     derived class overrides ([`DataTemplateSelectorImpl`]); the base selects no template.
     """
     __slots__ = ()
-    TYPE_ID = 81
+    TYPE_ID = 85
     CREATABLE = True
 
 
@@ -6819,7 +6911,7 @@ class DataValidationErrors(ContentControl):
     error itself boxed as a [`BindingError`].
     """
     __slots__ = ()
-    TYPE_ID = 82
+    TYPE_ID = 86
     CREATABLE = True
 
     @staticmethod
@@ -6862,7 +6954,7 @@ class DataValidationErrors(ContentControl):
 class DatePicker(TemplatedControl):
     """A control to allow the user to select a date."""
     __slots__ = ()
-    TYPE_ID = 83
+    TYPE_ID = 87
     CREATABLE = True
 
     @property
@@ -6931,49 +7023,49 @@ class DatePicker(TemplatedControl):
     @property
     def vertical_content_alignment(self) -> "VerticalAlignment":
         """VerticalContentAlignment. Defines the `VerticalContentAlignment` property."""
-        return _enum_value(VerticalAlignment, _get_i64(self.handle, 1069))
+        return _enum_value(VerticalAlignment, _get_i64(self.handle, 1070))
 
     @vertical_content_alignment.setter
     def vertical_content_alignment(self, value: "VerticalAlignment") -> None:
-        _set_i64(self.handle, 1069, value)
+        _set_i64(self.handle, 1070, value)
 
     @property
     def year_format(self) -> str:
         """YearFormat. Defines the `YearFormat` property."""
-        return _get_str(self.handle, 1111)
+        return _get_str(self.handle, 1112)
 
     @year_format.setter
     def year_format(self, value: str) -> None:
-        _set_str(self.handle, 1111, value)
+        _set_str(self.handle, 1112, value)
 
     @property
     def year_visible(self) -> bool:
         """YearVisible. Defines the `YearVisible` property."""
-        return _get_bool(self.handle, 1112)
+        return _get_bool(self.handle, 1113)
 
     @year_visible.setter
     def year_visible(self, value: bool) -> None:
-        _set_bool(self.handle, 1112, value)
+        _set_bool(self.handle, 1113, value)
 
 
 class DatePickerAutomationPeer(ControlAutomationPeer):
     """An automation peer which represents a [`DatePicker`]."""
     __slots__ = ()
-    TYPE_ID = 84
+    TYPE_ID = 88
     CREATABLE = False
 
 
 class PickerPresenterBase(TemplatedControl):
     """Defines the base class for the date and time picker presenters."""
     __slots__ = ()
-    TYPE_ID = 281
+    TYPE_ID = 285
     CREATABLE = False
 
 
 class DatePickerPresenter(PickerPresenterBase):
     """Defines the presenter used for selecting a date for a [`DatePicker`]."""
     __slots__ = ()
-    TYPE_ID = 85
+    TYPE_ID = 89
     CREATABLE = True
 
     @property
@@ -7042,26 +7134,26 @@ class DatePickerPresenter(PickerPresenterBase):
     @property
     def year_format(self) -> str:
         """YearFormat. Defines the `YearFormat` property."""
-        return _get_str(self.handle, 1111)
+        return _get_str(self.handle, 1112)
 
     @year_format.setter
     def year_format(self, value: str) -> None:
-        _set_str(self.handle, 1111, value)
+        _set_str(self.handle, 1112, value)
 
     @property
     def year_visible(self) -> bool:
         """YearVisible. Defines the `YearVisible` property."""
-        return _get_bool(self.handle, 1112)
+        return _get_bool(self.handle, 1113)
 
     @year_visible.setter
     def year_visible(self, value: bool) -> None:
-        _set_bool(self.handle, 1112, value)
+        _set_bool(self.handle, 1113, value)
 
 
 class DateTimePickerPanel(Panel):
     """The looping, virtualizing panel that shows the values of one unit of a date or time picker."""
     __slots__ = ()
-    TYPE_ID = 86
+    TYPE_ID = 90
     CREATABLE = True
 
     @property
@@ -7103,7 +7195,7 @@ class DateTimePickerPanel(Panel):
 
 class DecorationsOverlaysAutomationPeer(AutomationPeer):
     __slots__ = ()
-    TYPE_ID = 87
+    TYPE_ID = 91
     CREATABLE = False
 
 
@@ -7116,7 +7208,7 @@ class SystemBackdrop(FerroObject):
     contrast setting of the platform and whether the window is active.
     """
     __slots__ = ()
-    TYPE_ID = 417
+    TYPE_ID = 421
     CREATABLE = False
 
 
@@ -7126,14 +7218,14 @@ class DesktopAcrylicBackdrop(SystemBackdrop):
     target.
     """
     __slots__ = ()
-    TYPE_ID = 90
+    TYPE_ID = 94
     CREATABLE = True
 
 
 class DiscreteColorKeyFrame(ColorKeyFrame):
     """Holds the value before it until its key time, then jumps."""
     __slots__ = ()
-    TYPE_ID = 91
+    TYPE_ID = 95
     CREATABLE = True
 
 
@@ -7142,7 +7234,7 @@ class DoubleKeyFrame(FerroObject):
     reached at a `KeyTime`.
     """
     __slots__ = ()
-    TYPE_ID = 98
+    TYPE_ID = 102
     CREATABLE = False
 
     @property
@@ -7159,17 +7251,17 @@ class DoubleKeyFrame(FerroObject):
     @property
     def value(self) -> float:
         """Value. Defines the `Value` property: the value of the key frame."""
-        return _get_f64(self.handle, 1065)
+        return _get_f64(self.handle, 1066)
 
     @value.setter
     def value(self, value: float) -> None:
-        _set_f64(self.handle, 1065, value)
+        _set_f64(self.handle, 1066, value)
 
 
 class DiscreteDoubleKeyFrame(DoubleKeyFrame):
     """Holds the value before it until its key time, then jumps."""
     __slots__ = ()
-    TYPE_ID = 92
+    TYPE_ID = 96
     CREATABLE = True
 
 
@@ -7179,7 +7271,7 @@ class ObjectKeyFrame(FerroObject):
     is converted to the type of the animated property when the animation begins.
     """
     __slots__ = ()
-    TYPE_ID = 258
+    TYPE_ID = 262
     CREATABLE = False
 
     @property
@@ -7196,25 +7288,25 @@ class ObjectKeyFrame(FerroObject):
     @property
     def value(self) -> str:
         """Value. Defines the `Value` property. Default `None` (null)."""
-        return _get_str(self.handle, 1065)
+        return _get_str(self.handle, 1066)
 
     @value.setter
     def value(self, value: str) -> None:
-        _set_str(self.handle, 1065, value)
+        _set_str(self.handle, 1066, value)
 
     @property
     def value_object(self) -> "FerroObject | None":
-        return _get_object(self.handle, 1065)
+        return _get_object(self.handle, 1066)
 
     @value_object.setter
     def value_object(self, value: "FerroObject | None") -> None:
-        _set_object(self.handle, 1065, value)
+        _set_object(self.handle, 1066, value)
 
 
 class DiscreteObjectKeyFrame(ObjectKeyFrame):
     """Sets its value at its key time (WinUI's `DiscreteObjectKeyFrame`)."""
     __slots__ = ()
-    TYPE_ID = 93
+    TYPE_ID = 97
     CREATABLE = True
 
 
@@ -7223,7 +7315,7 @@ class PointKeyFrame(FerroObject):
     reached at a `KeyTime`.
     """
     __slots__ = ()
-    TYPE_ID = 296
+    TYPE_ID = 300
     CREATABLE = False
 
     @property
@@ -7240,24 +7332,24 @@ class PointKeyFrame(FerroObject):
     @property
     def value(self) -> str:
         """Value. Defines the `Value` property: the value of the key frame."""
-        return _get_str(self.handle, 1065)
+        return _get_str(self.handle, 1066)
 
     @value.setter
     def value(self, value: str) -> None:
-        _set_str(self.handle, 1065, value)
+        _set_str(self.handle, 1066, value)
 
 
 class DiscretePointKeyFrame(PointKeyFrame):
     """Holds the value before it until its key time, then jumps."""
     __slots__ = ()
-    TYPE_ID = 94
+    TYPE_ID = 98
     CREATABLE = True
 
 
 class DockPanel(Panel):
     """A panel which arranges its children at the top, bottom, left, right or center."""
     __slots__ = ()
-    TYPE_ID = 95
+    TYPE_ID = 99
     CREATABLE = True
 
     @staticmethod
@@ -7290,11 +7382,11 @@ class DockPanel(Panel):
     @property
     def vertical_spacing(self) -> float:
         """VerticalSpacing. Defines the `VerticalSpacing` property."""
-        return _get_f64(self.handle, 1076)
+        return _get_f64(self.handle, 1077)
 
     @vertical_spacing.setter
     def vertical_spacing(self, value: float) -> None:
-        _set_f64(self.handle, 1076, value)
+        _set_f64(self.handle, 1077, value)
 
 
 class DoubleAnimation(Timeline):
@@ -7305,7 +7397,7 @@ class DoubleAnimation(Timeline):
     is animated on the UI thread.
     """
     __slots__ = ()
-    TYPE_ID = 96
+    TYPE_ID = 100
     CREATABLE = True
 
     @property
@@ -7365,7 +7457,7 @@ class DoubleAnimationUsingKeyFrames(Timeline):
     lasts until its last key time. `EnableDependentAnimation` is accepted and has no effect.
     """
     __slots__ = ()
-    TYPE_ID = 97
+    TYPE_ID = 101
     CREATABLE = True
 
     @property
@@ -7383,7 +7475,7 @@ class DoubleAnimationUsingKeyFrames(Timeline):
 class DrawerPage(Page):
     """A page that provides a drawer pattern."""
     __slots__ = ()
-    TYPE_ID = 99
+    TYPE_ID = 103
     CREATABLE = True
 
     @property
@@ -7618,11 +7710,11 @@ class DrawerPage(Page):
     @property
     def vertical_content_alignment(self) -> "VerticalAlignment":
         """VerticalContentAlignment. Defines the `VerticalContentAlignment` property."""
-        return _enum_value(VerticalAlignment, _get_i64(self.handle, 1069))
+        return _enum_value(VerticalAlignment, _get_i64(self.handle, 1070))
 
     @vertical_content_alignment.setter
     def vertical_content_alignment(self, value: "VerticalAlignment") -> None:
-        _set_i64(self.handle, 1069, value)
+        _set_i64(self.handle, 1070, value)
 
     def on_closed(self, handler) -> Subscription:
         """Closed: `handler(sender)`, the sender valid for the call. Defines the `Closed` routed
@@ -7646,21 +7738,21 @@ class DrawerPage(Page):
 class DrawerPageAutomationPeer(ControlAutomationPeer):
     """An automation peer which represents a [`DrawerPage`]."""
     __slots__ = ()
-    TYPE_ID = 100
+    TYPE_ID = 104
     CREATABLE = False
 
 
 class Drawing(FerroObject):
     """Abstract base class of the objects describing drawn content."""
     __slots__ = ()
-    TYPE_ID = 101
+    TYPE_ID = 105
     CREATABLE = False
 
 
 class TileBrush(Brush):
     """Base class for brushes which display repeating images."""
     __slots__ = ()
-    TYPE_ID = 468
+    TYPE_ID = 472
     CREATABLE = False
 
     @property
@@ -7721,7 +7813,7 @@ class TileBrush(Brush):
 class DrawingBrush(TileBrush):
     """Paints an area with a [`Drawing`]."""
     __slots__ = ()
-    TYPE_ID = 102
+    TYPE_ID = 106
     CREATABLE = True
 
     @property
@@ -7737,7 +7829,7 @@ class DrawingBrush(TileBrush):
 class DrawingGroup(Drawing):
     """Represents a collection of drawings that can be operated upon as a single drawing."""
     __slots__ = ()
-    TYPE_ID = 103
+    TYPE_ID = 107
     CREATABLE = True
 
     @property
@@ -7788,17 +7880,17 @@ class DrawingGroup(Drawing):
     @property
     def transform(self) -> "FerroObject | None":
         """Transform. Defines the `Transform` property."""
-        return _get_object(self.handle, 1001)
+        return _get_object(self.handle, 1002)
 
     @transform.setter
     def transform(self, value: "FerroObject | None") -> None:
-        _set_object(self.handle, 1001, value)
+        _set_object(self.handle, 1002, value)
 
 
 class DrawingImage(FerroObject):
     """An image that uses a [`Drawing`] for content."""
     __slots__ = ()
-    TYPE_ID = 104
+    TYPE_ID = 108
     CREATABLE = True
 
     @property
@@ -7813,11 +7905,11 @@ class DrawingImage(FerroObject):
     @property
     def viewbox(self) -> str:
         """Viewbox. Defines the `Viewbox` property."""
-        return _get_str(self.handle, 1077)
+        return _get_str(self.handle, 1078)
 
     @viewbox.setter
     def viewbox(self, value: str) -> None:
-        _set_str(self.handle, 1077, value)
+        _set_str(self.handle, 1078, value)
 
 
 class DropDownButton(Button):
@@ -7825,14 +7917,14 @@ class DropDownButton(Button):
     additional actions.
     """
     __slots__ = ()
-    TYPE_ID = 105
+    TYPE_ID = 109
     CREATABLE = True
 
 
 class DropShadowEffectBase(Effect):
     """The properties shared by the drop shadow effects."""
     __slots__ = ()
-    TYPE_ID = 108
+    TYPE_ID = 112
     CREATABLE = False
 
     @property
@@ -7866,7 +7958,7 @@ class DropShadowEffectBase(Effect):
 class DropShadowDirectionEffect(DropShadowEffectBase):
     """An effect that draws a shadow behind its content, positioned by a direction and a depth."""
     __slots__ = ()
-    TYPE_ID = 106
+    TYPE_ID = 110
     CREATABLE = True
 
     @property
@@ -7891,7 +7983,7 @@ class DropShadowDirectionEffect(DropShadowEffectBase):
 class DropShadowEffect(DropShadowEffectBase):
     """An effect that draws a shadow behind its content, positioned by an offset."""
     __slots__ = ()
-    TYPE_ID = 107
+    TYPE_ID = 111
     CREATABLE = True
 
     @property
@@ -7918,7 +8010,7 @@ class EasingColorKeyFrame(ColorKeyFrame):
     `EasingColorKeyFrame`).
     """
     __slots__ = ()
-    TYPE_ID = 109
+    TYPE_ID = 113
     CREATABLE = True
 
     @property
@@ -7936,7 +8028,7 @@ class EasingDoubleKeyFrame(DoubleKeyFrame):
     `EasingDoubleKeyFrame`).
     """
     __slots__ = ()
-    TYPE_ID = 110
+    TYPE_ID = 114
     CREATABLE = True
 
     @property
@@ -7954,7 +8046,7 @@ class EasingPointKeyFrame(PointKeyFrame):
     `EasingPointKeyFrame`).
     """
     __slots__ = ()
-    TYPE_ID = 112
+    TYPE_ID = 116
     CREATABLE = True
 
     @property
@@ -7970,7 +8062,7 @@ class EasingPointKeyFrame(PointKeyFrame):
 class ElasticEase(EasingFunctionBase):
     """Oscillates like a spring (WinUI's `ElasticEase`)."""
     __slots__ = ()
-    TYPE_ID = 114
+    TYPE_ID = 118
     CREATABLE = True
 
     @property
@@ -7997,14 +8089,14 @@ class ElasticEase(EasingFunctionBase):
 class Ellipse(Shape):
     """Represents an ellipse which fills its bounds."""
     __slots__ = ()
-    TYPE_ID = 115
+    TYPE_ID = 119
     CREATABLE = True
 
 
 class EllipseGeometry(Geometry):
     """Represents the geometry of an ellipse or circle."""
     __slots__ = ()
-    TYPE_ID = 116
+    TYPE_ID = 120
     CREATABLE = True
 
     @property
@@ -8050,7 +8142,7 @@ class TopLevel(ContentControl):
     [`client_size`](TopLevel::client_size).
     """
     __slots__ = ()
-    TYPE_ID = 483
+    TYPE_ID = 487
     CREATABLE = False
 
     @property
@@ -8073,38 +8165,38 @@ class TopLevel(ContentControl):
         """TopLevel.AutoSafeAreaPadding (attached). Defines the AutoSafeAreaPadding attached
         property.
         """
-        return _get_bool(target.handle, 996)
+        return _get_bool(target.handle, 997)
 
     @staticmethod
     def set_auto_safe_area_padding(target: "FerroObject", value: bool) -> None:
-        _set_bool(target.handle, 996, value)
+        _set_bool(target.handle, 997, value)
 
     @staticmethod
     def get_system_bar_color(target: "FerroObject") -> "FerroObject | None":
         """TopLevel.SystemBarColor (attached). Defines the SystemBarColor attached property."""
-        return _get_object(target.handle, 997)
+        return _get_object(target.handle, 998)
 
     @staticmethod
     def set_system_bar_color(target: "FerroObject", value: "FerroObject | None") -> None:
-        _set_object(target.handle, 997, value)
+        _set_object(target.handle, 998, value)
 
     @property
     def transparency_background_fallback(self) -> str:
         """TransparencyBackgroundFallback. Defines the `TransparencyBackgroundFallback` property."""
-        return _get_str(self.handle, 1005)
+        return _get_str(self.handle, 1006)
 
     @transparency_background_fallback.setter
     def transparency_background_fallback(self, value: str) -> None:
-        _set_str(self.handle, 1005, value)
+        _set_str(self.handle, 1006, value)
 
     @property
     def transparency_level_hint(self) -> str:
         """TransparencyLevelHint. Defines the `TransparencyLevelHint` property."""
-        return _get_str(self.handle, 1006)
+        return _get_str(self.handle, 1007)
 
     @transparency_level_hint.setter
     def transparency_level_hint(self, value: str) -> None:
-        _set_str(self.handle, 1006, value)
+        _set_str(self.handle, 1007, value)
 
     def on_back_requested(self, handler) -> Subscription:
         """BackRequested: `handler(sender)`, the sender valid for the call. Defines the
@@ -8118,21 +8210,21 @@ class EmbeddableControlRoot(TopLevel):
     control of another toolkit, a single-view platform, an offscreen buffer.
     """
     __slots__ = ()
-    TYPE_ID = 117
+    TYPE_ID = 121
     CREATABLE = True
 
 
 class EmbeddableControlRootAutomationPeer(ContentControlAutomationPeer):
     """An automation peer which represents an [`EmbeddableControlRoot`]."""
     __slots__ = ()
-    TYPE_ID = 118
+    TYPE_ID = 122
     CREATABLE = False
 
 
 class HeaderedContentControl(ContentControl):
     """A [`ContentControl`] with a header."""
     __slots__ = ()
-    TYPE_ID = 149
+    TYPE_ID = 153
     CREATABLE = True
 
     @property
@@ -8156,7 +8248,7 @@ class HeaderedContentControl(ContentControl):
 class Expander(HeaderedContentControl):
     """A control with a header that has a collapsible content section."""
     __slots__ = ()
-    TYPE_ID = 119
+    TYPE_ID = 123
     CREATABLE = True
 
     @property
@@ -8205,7 +8297,7 @@ class Expander(HeaderedContentControl):
 class ExpanderAutomationPeer(ControlAutomationPeer):
     """An automation peer which represents an [`Expander`]."""
     __slots__ = ()
-    TYPE_ID = 120
+    TYPE_ID = 124
     CREATABLE = False
 
 
@@ -8216,7 +8308,7 @@ class ExperimentalAcrylicBorder(Decorator):
     follows the transparency level of the top level the border is in.
     """
     __slots__ = ()
-    TYPE_ID = 121
+    TYPE_ID = 125
     CREATABLE = True
 
     @property
@@ -8241,7 +8333,7 @@ class ExperimentalAcrylicBorder(Decorator):
 class ExperimentalAcrylicMaterial(FerroObject):
     """An experimental acrylic-like material."""
     __slots__ = ()
-    TYPE_ID = 122
+    TYPE_ID = 126
     CREATABLE = True
 
     @property
@@ -8304,7 +8396,7 @@ class ExperimentalAcrylicMaterial(FerroObject):
 class ExponentialEase(EasingFunctionBase):
     """An exponential curve (WinUI's `ExponentialEase`)."""
     __slots__ = ()
-    TYPE_ID = 123
+    TYPE_ID = 127
     CREATABLE = True
 
     @property
@@ -8324,7 +8416,7 @@ class FlexPanel(Panel):
     <https://www.w3.org/TR/css-flexbox-1>
     """
     __slots__ = ()
-    TYPE_ID = 124
+    TYPE_ID = 128
     CREATABLE = True
 
     @property
@@ -8384,17 +8476,17 @@ class FlexPanel(Panel):
     @property
     def wrap(self) -> "FlexWrap":
         """Wrap. Defines the `Wrap` property."""
-        return _enum_value(FlexWrap, _get_i64(self.handle, 1101))
+        return _enum_value(FlexWrap, _get_i64(self.handle, 1102))
 
     @wrap.setter
     def wrap(self, value: "FlexWrap") -> None:
-        _set_i64(self.handle, 1101, value)
+        _set_i64(self.handle, 1102, value)
 
 
 class FlyoutBase(FerroObject):
     """The base class of flyouts. This class is abstract: only its subclasses can be created."""
     __slots__ = ()
-    TYPE_ID = 126
+    TYPE_ID = 130
     CREATABLE = False
 
     @staticmethod
@@ -8426,7 +8518,7 @@ class PopupFlyoutBase(FlyoutBase):
     subclasses can be created.
     """
     __slots__ = ()
-    TYPE_ID = 304
+    TYPE_ID = 308
     CREATABLE = False
 
     @property
@@ -8504,17 +8596,17 @@ class PopupFlyoutBase(FlyoutBase):
     @property
     def vertical_offset(self) -> float:
         """VerticalOffset. Defines the `VerticalOffset` property."""
-        return _get_f64(self.handle, 1070)
+        return _get_f64(self.handle, 1071)
 
     @vertical_offset.setter
     def vertical_offset(self, value: float) -> None:
-        _set_f64(self.handle, 1070, value)
+        _set_f64(self.handle, 1071, value)
 
 
 class Flyout(PopupFlyoutBase):
     """A flyout that displays arbitrary content."""
     __slots__ = ()
-    TYPE_ID = 125
+    TYPE_ID = 129
     CREATABLE = True
 
     @property
@@ -8547,14 +8639,14 @@ class Flyout(PopupFlyoutBase):
 class FlyoutPresenter(ContentControl):
     """The control that hosts the content of a flyout."""
     __slots__ = ()
-    TYPE_ID = 127
+    TYPE_ID = 131
     CREATABLE = True
 
 
 class IconElement(TemplatedControl):
     """Represents the base class for an icon UI element."""
     __slots__ = ()
-    TYPE_ID = 155
+    TYPE_ID = 159
     CREATABLE = False
 
 
@@ -8571,7 +8663,7 @@ class FontIcon(IconElement):
     scale factor).
     """
     __slots__ = ()
-    TYPE_ID = 128
+    TYPE_ID = 132
     CREATABLE = True
 
     @property
@@ -8607,7 +8699,7 @@ class IconSource(FerroObject):
     [`create_icon_element`]: Self::create_icon_element
     """
     __slots__ = ()
-    TYPE_ID = 156
+    TYPE_ID = 160
     CREATABLE = False
 
     @property
@@ -8627,7 +8719,7 @@ class FontIconSource(IconSource):
     (docs/porting/winui-controls.md, FontIcon): `IsTextScaleFactorEnabled`.
     """
     __slots__ = ()
-    TYPE_ID = 129
+    TYPE_ID = 133
     CREATABLE = True
 
     @property
@@ -8706,7 +8798,7 @@ class Frame(ContentControl):
     and `SetNavigationState`.
     """
     __slots__ = ()
-    TYPE_ID = 130
+    TYPE_ID = 134
     CREATABLE = True
 
     @property
@@ -8777,7 +8869,7 @@ class UserControl(ContentControl):
     controls and provides its own logic.
     """
     __slots__ = ()
-    TYPE_ID = 503
+    TYPE_ID = 507
     CREATABLE = True
 
 
@@ -8792,7 +8884,7 @@ class FramePage(UserControl):
     `BottomAppBar` and the navigation transitions of the page.
     """
     __slots__ = ()
-    TYPE_ID = 131
+    TYPE_ID = 135
     CREATABLE = True
 
     @property
@@ -8815,7 +8907,7 @@ class FramePage(UserControl):
 class GeometryDrawing(Drawing):
     """Represents a drawing of a [`Geometry`] with a brush and a pen."""
     __slots__ = ()
-    TYPE_ID = 133
+    TYPE_ID = 137
     CREATABLE = True
 
     @property
@@ -8840,7 +8932,7 @@ class GeometryDrawing(Drawing):
 class GeometryGroup(Geometry):
     """Represents a composite geometry, composed of other [`Geometry`] objects."""
     __slots__ = ()
-    TYPE_ID = 134
+    TYPE_ID = 138
     CREATABLE = True
 
     @property
@@ -8869,14 +8961,14 @@ class GestureRecognizer(StyledElement):
     to the recognizer only.
     """
     __slots__ = ()
-    TYPE_ID = 135
+    TYPE_ID = 139
     CREATABLE = False
 
 
 class GlyphRunDrawing(Drawing):
     """Represents a drawing of a [`GlyphRun`] with a foreground brush."""
     __slots__ = ()
-    TYPE_ID = 136
+    TYPE_ID = 140
     CREATABLE = True
 
     @property
@@ -8892,7 +8984,7 @@ class GlyphRunDrawing(Drawing):
 class GradientStop(FerroObject):
     """Describes the location and color of a transition point in a gradient."""
     __slots__ = ()
-    TYPE_ID = 138
+    TYPE_ID = 142
     CREATABLE = True
 
     @property
@@ -8917,7 +9009,7 @@ class GradientStop(FerroObject):
 class Grid(Panel):
     """Defines a flexible grid area that consists of columns and rows."""
     __slots__ = ()
-    TYPE_ID = 139
+    TYPE_ID = 143
     CREATABLE = True
 
     @property
@@ -9025,14 +9117,14 @@ class Grid(Panel):
 
 class GridLinesRenderer(Control):
     __slots__ = ()
-    TYPE_ID = 140
+    TYPE_ID = 144
     CREATABLE = False
 
 
 class Thumb(TemplatedControl):
     """A control that can be dragged by the user."""
     __slots__ = ()
-    TYPE_ID = 465
+    TYPE_ID = 469
     CREATABLE = True
 
     @property
@@ -9068,7 +9160,7 @@ class GridSplitter(Thumb):
     control.
     """
     __slots__ = ()
-    TYPE_ID = 141
+    TYPE_ID = 145
     CREATABLE = True
 
     @property
@@ -9128,7 +9220,7 @@ class ListViewBase(SelectingItemsControl):
     The template part is `ScrollViewer`.
     """
     __slots__ = ()
-    TYPE_ID = 211
+    TYPE_ID = 215
     CREATABLE = False
 
     @property
@@ -9294,14 +9386,14 @@ class GridView(ListViewBase):
     [`ItemsWrapGrid`] in rows and whose containers are [`GridViewItem`]s.
     """
     __slots__ = ()
-    TYPE_ID = 142
+    TYPE_ID = 146
     CREATABLE = True
 
 
 class ListViewBaseAutomationPeer(SelectingItemsControlAutomationPeer):
     """The automation peer of a [`ListViewBase`]: a List with the Selection pattern."""
     __slots__ = ()
-    TYPE_ID = 212
+    TYPE_ID = 216
     CREATABLE = False
 
 
@@ -9310,14 +9402,14 @@ class GridViewAutomationPeer(ListViewBaseAutomationPeer):
     List with the Selection pattern.
     """
     __slots__ = ()
-    TYPE_ID = 143
+    TYPE_ID = 147
     CREATABLE = False
 
 
 class ListViewBaseHeaderItem(ContentControl):
     """The base of the headers of the groups of a list view (WinUI's `ListViewBaseHeaderItem`)."""
     __slots__ = ()
-    TYPE_ID = 213
+    TYPE_ID = 217
     CREATABLE = False
 
 
@@ -9327,7 +9419,7 @@ class GridViewHeaderItem(ListViewBaseHeaderItem):
     item: it has no index and cannot be selected (#1424).
     """
     __slots__ = ()
-    TYPE_ID = 144
+    TYPE_ID = 148
     CREATABLE = True
 
 
@@ -9337,14 +9429,14 @@ class ListViewBaseItem(ListBoxItem):
     WinUI theme applicable and reuses its selection (decision D4).
     """
     __slots__ = ()
-    TYPE_ID = 214
+    TYPE_ID = 218
     CREATABLE = False
 
 
 class GridViewItem(ListViewBaseItem):
     """An item of a [`GridView`] (WinUI's `GridViewItem`)."""
     __slots__ = ()
-    TYPE_ID = 145
+    TYPE_ID = 149
     CREATABLE = True
 
 
@@ -9353,7 +9445,7 @@ class ListItemAutomationPeer(ContentControlAutomationPeer):
     `TabItem`).
     """
     __slots__ = ()
-    TYPE_ID = 208
+    TYPE_ID = 212
     CREATABLE = False
 
 
@@ -9362,7 +9454,7 @@ class ListViewBaseItemAutomationPeer(ListItemAutomationPeer):
     while its list raises item clicks.
     """
     __slots__ = ()
-    TYPE_ID = 215
+    TYPE_ID = 219
     CREATABLE = False
 
 
@@ -9371,21 +9463,21 @@ class GridViewItemAutomationPeer(ListViewBaseItemAutomationPeer):
     `GridViewItemAutomationPeer`).
     """
     __slots__ = ()
-    TYPE_ID = 146
+    TYPE_ID = 150
     CREATABLE = False
 
 
 class GroupBox(HeaderedContentControl):
     """A headered content control that groups related content."""
     __slots__ = ()
-    TYPE_ID = 147
+    TYPE_ID = 151
     CREATABLE = True
 
 
 class GroupStyle(FerroObject):
     """How the headers of the groups of a list view look (WinUI's `GroupStyle`)."""
     __slots__ = ()
-    TYPE_ID = 148
+    TYPE_ID = 152
     CREATABLE = True
 
     @property
@@ -9412,7 +9504,7 @@ class GroupStyle(FerroObject):
 class HeaderedSelectingItemsControl(SelectingItemsControl):
     """Represents a [`SelectingItemsControl`] with a related header."""
     __slots__ = ()
-    TYPE_ID = 151
+    TYPE_ID = 155
     CREATABLE = True
 
     @property
@@ -9438,7 +9530,7 @@ class Hyperlink(Span):
     gestures; invocation and URI launch use the framework services.
     """
     __slots__ = ()
-    TYPE_ID = 152
+    TYPE_ID = 156
     CREATABLE = True
 
     @property
@@ -9498,11 +9590,11 @@ class Hyperlink(Span):
     @property
     def underline_style(self) -> "UnderlineStyle":
         """UnderlineStyle."""
-        return _enum_value(UnderlineStyle, _get_i64(self.handle, 1052))
+        return _enum_value(UnderlineStyle, _get_i64(self.handle, 1053))
 
     @underline_style.setter
     def underline_style(self, value: "UnderlineStyle") -> None:
-        _set_i64(self.handle, 1052, value)
+        _set_i64(self.handle, 1053, value)
 
 
 class HyperlinkAutomationPeer(AutomationPeer):
@@ -9511,14 +9603,14 @@ class HyperlinkAutomationPeer(AutomationPeer):
     FerroUI's shared live document range service.
     """
     __slots__ = ()
-    TYPE_ID = 153
+    TYPE_ID = 157
     CREATABLE = False
 
 
 class HyperlinkButton(Button):
     """A button control that functions as a navigateable hyperlink."""
     __slots__ = ()
-    TYPE_ID = 154
+    TYPE_ID = 158
     CREATABLE = True
 
     @property
@@ -9543,7 +9635,7 @@ class HyperlinkButton(Button):
 class Image(Control):
     """Displays an [`IImage`]."""
     __slots__ = ()
-    TYPE_ID = 157
+    TYPE_ID = 161
     CREATABLE = True
 
     @property
@@ -9598,21 +9690,21 @@ class Image(Control):
 class ImageAutomationPeer(ControlAutomationPeer):
     """An automation peer which represents an image."""
     __slots__ = ()
-    TYPE_ID = 158
+    TYPE_ID = 162
     CREATABLE = False
 
 
 class ImageBrush(TileBrush):
     """Paints an area with an image."""
     __slots__ = ()
-    TYPE_ID = 159
+    TYPE_ID = 163
     CREATABLE = True
 
 
 class ImageDrawing(Drawing):
     """Draws an image within a region defined by a [`Rect`]."""
     __slots__ = ()
-    TYPE_ID = 160
+    TYPE_ID = 164
     CREATABLE = True
 
     @property
@@ -9637,7 +9729,7 @@ class ImageDrawing(Drawing):
 class ImmutableGeometry(Geometry):
     """A geometry with a fixed platform implementation."""
     __slots__ = ()
-    TYPE_ID = 161
+    TYPE_ID = 165
     CREATABLE = False
 
 
@@ -9657,7 +9749,7 @@ class InfoBadge(TemplatedControl):
     its changes.
     """
     __slots__ = ()
-    TYPE_ID = 162
+    TYPE_ID = 166
     CREATABLE = True
 
     @property
@@ -9683,11 +9775,11 @@ class InfoBadge(TemplatedControl):
         """Value. Defines the `Value` property: the number the badge shows when it is 0 or more; -1
         (the default) shows the icon or the dot. A value below -1 is coerced to -1.
         """
-        return _get_i64(self.handle, 1065)
+        return _get_i64(self.handle, 1066)
 
     @value.setter
     def value(self, value: int) -> None:
-        _set_i64(self.handle, 1065, value)
+        _set_i64(self.handle, 1066, value)
 
 
 class InfoBadgeTemplateSettings(FerroObject):
@@ -9696,7 +9788,7 @@ class InfoBadgeTemplateSettings(FerroObject):
     created from its `IconSource`. Each badge has its own.
     """
     __slots__ = ()
-    TYPE_ID = 163
+    TYPE_ID = 167
     CREATABLE = True
 
     @property
@@ -9741,7 +9833,7 @@ class InfoBar(ContentControl):
     the close button and the severity icons are WinUI's English texts.
     """
     __slots__ = ()
-    TYPE_ID = 164
+    TYPE_ID = 168
     CREATABLE = True
 
     @property
@@ -9872,7 +9964,7 @@ class InfoBarAutomationPeer(ControlAutomationPeer):
     none (WinUI's processing of the notifications, `GetProcessingForSeverity`).
     """
     __slots__ = ()
-    TYPE_ID = 165
+    TYPE_ID = 169
     CREATABLE = False
 
 
@@ -9889,7 +9981,7 @@ class InfoBarPanel(Panel):
     (less the vertical margins of the panel) give the layout below each other.
     """
     __slots__ = ()
-    TYPE_ID = 166
+    TYPE_ID = 170
     CREATABLE = True
 
     @property
@@ -9926,11 +10018,11 @@ class InfoBarPanel(Panel):
     @property
     def vertical_orientation_padding(self) -> str:
         """VerticalOrientationPadding. Defines the `VerticalOrientationPadding` property."""
-        return _get_str(self.handle, 1071)
+        return _get_str(self.handle, 1072)
 
     @vertical_orientation_padding.setter
     def vertical_orientation_padding(self, value: str) -> None:
-        _set_str(self.handle, 1071, value)
+        _set_str(self.handle, 1072, value)
 
 
 class InfoBarTemplateSettings(FerroObject):
@@ -9939,7 +10031,7 @@ class InfoBarTemplateSettings(FerroObject):
     template). Each bar has its own.
     """
     __slots__ = ()
-    TYPE_ID = 167
+    TYPE_ID = 171
     CREATABLE = True
 
     @property
@@ -9957,7 +10049,7 @@ class InfoBarTemplateSettings(FerroObject):
 class InlineUIContainer(Inline):
     """`InlineUIContainer` - a wrapper for embedding a control into text flow content."""
     __slots__ = ()
-    TYPE_ID = 169
+    TYPE_ID = 173
     CREATABLE = True
 
     @property
@@ -9975,7 +10067,7 @@ class InputPaneAwareDecorator(Decorator):
     height of the input pane to ensure the content is visible.
     """
     __slots__ = ()
-    TYPE_ID = 171
+    TYPE_ID = 175
     CREATABLE = True
 
     @property
@@ -9993,7 +10085,7 @@ class InputScope(FerroObject):
     as in WinUI; that falls back to the host's normal policy.
     """
     __slots__ = ()
-    TYPE_ID = 172
+    TYPE_ID = 176
     CREATABLE = True
 
 
@@ -10002,7 +10094,7 @@ class InputScopeName(FerroObject):
     scopes; each scope publishes a fresh immutable snapshot.
     """
     __slots__ = ()
-    TYPE_ID = 173
+    TYPE_ID = 177
     CREATABLE = True
 
     @property
@@ -10025,7 +10117,7 @@ class InteractiveBurningFlameEffect(Effect):
     Its value is a [`BurningFlameShaderEffect`].
     """
     __slots__ = ()
-    TYPE_ID = 175
+    TYPE_ID = 179
     CREATABLE = False
 
 
@@ -10037,7 +10129,7 @@ class InteractivePointerSpotlightEffect(Effect):
     [`update`](Self::update)), the pointer state is the class's.
     """
     __slots__ = ()
-    TYPE_ID = 176
+    TYPE_ID = 180
     CREATABLE = False
 
 
@@ -10047,7 +10139,7 @@ class InteractiveReactiveGridEffect(Effect):
     pressed. Its value is a [`ReactiveGridShaderEffect`].
     """
     __slots__ = ()
-    TYPE_ID = 177
+    TYPE_ID = 181
     CREATABLE = False
 
 
@@ -10059,7 +10151,7 @@ class InteractiveWaterRippleEffect(Effect):
     Its value is a [`WaterRippleShaderEffect`].
     """
     __slots__ = ()
-    TYPE_ID = 178
+    TYPE_ID = 182
     CREATABLE = False
 
 
@@ -10071,7 +10163,7 @@ class InteropAutomationPeer(AutomationPeer):
     platform backends.
     """
     __slots__ = ()
-    TYPE_ID = 179
+    TYPE_ID = 183
     CREATABLE = False
 
 
@@ -10080,14 +10172,14 @@ class Italic(Span):
     with the `FontStyle` property set to italic. Can contain other inline elements.
     """
     __slots__ = ()
-    TYPE_ID = 180
+    TYPE_ID = 184
     CREATABLE = True
 
 
 class ItemsPresenter(Control):
     """Presents items inside an [`ItemsControl`]."""
     __slots__ = ()
-    TYPE_ID = 183
+    TYPE_ID = 187
     CREATABLE = True
 
 
@@ -10100,7 +10192,7 @@ class VirtualizingPanel(Panel):
     This class is abstract: its abstract members panic unless overridden.
     """
     __slots__ = ()
-    TYPE_ID = 508
+    TYPE_ID = 512
     CREATABLE = False
 
 
@@ -10109,7 +10201,7 @@ class VirtualizingStackPanel(VirtualizingPanel):
     vertically.
     """
     __slots__ = ()
-    TYPE_ID = 509
+    TYPE_ID = 513
     CREATABLE = True
 
     @property
@@ -10170,7 +10262,7 @@ class ItemsStackPanel(VirtualizingStackPanel):
     apply unchanged, and realizes only the headers of the realized groups, and the pinned one.
     """
     __slots__ = ()
-    TYPE_ID = 184
+    TYPE_ID = 188
     CREATABLE = True
 
     @property
@@ -10218,7 +10310,7 @@ class WrapPanel(Panel):
     top to bottom or from right to left, depending on the value of the `Orientation` property.
     """
     __slots__ = ()
-    TYPE_ID = 525
+    TYPE_ID = 529
     CREATABLE = True
 
     @property
@@ -10301,7 +10393,7 @@ class ItemsWrapGrid(WrapPanel):
     where WinUI takes the size of the first. `AreStickyGroupHeadersEnabled` is not ported.
     """
     __slots__ = ()
-    TYPE_ID = 185
+    TYPE_ID = 189
     CREATABLE = True
 
     @property
@@ -10337,7 +10429,7 @@ class ItemsWrapGrid(WrapPanel):
 class KeyBinding(FerroObject):
     """Binds a key gesture to a command."""
     __slots__ = ()
-    TYPE_ID = 186
+    TYPE_ID = 190
     CREATABLE = True
 
     @property
@@ -10370,7 +10462,7 @@ class KeyBinding(FerroObject):
 class KeyFrame(FerroObject):
     """Stores data regarding a specific key point and value in an animation."""
     __slots__ = ()
-    TYPE_ID = 187
+    TYPE_ID = 191
     CREATABLE = True
 
 
@@ -10379,7 +10471,7 @@ class KeySpline(FerroObject):
     0.0 and 1.0, inclusive.
     """
     __slots__ = ()
-    TYPE_ID = 188
+    TYPE_ID = 192
     CREATABLE = True
 
 
@@ -10388,20 +10480,20 @@ class Label(ContentControl):
     its access key is pressed.
     """
     __slots__ = ()
-    TYPE_ID = 189
+    TYPE_ID = 193
     CREATABLE = True
 
 
 class LabelAutomationPeer(ControlAutomationPeer):
     """An automation peer which represents a [`Label`]."""
     __slots__ = ()
-    TYPE_ID = 190
+    TYPE_ID = 194
     CREATABLE = False
 
 
 class LayerWrapper(Control):
     __slots__ = ()
-    TYPE_ID = 191
+    TYPE_ID = 195
     CREATABLE = False
 
 
@@ -10410,14 +10502,14 @@ class LayoutTestControl(Decorator):
     arrange can be replaced.
     """
     __slots__ = ()
-    TYPE_ID = 192
+    TYPE_ID = 196
     CREATABLE = False
 
 
 class TestRoot(Decorator):
     """A logical root."""
     __slots__ = ()
-    TYPE_ID = 446
+    TYPE_ID = 450
     CREATABLE = False
 
 
@@ -10426,14 +10518,14 @@ class LayoutTestRoot(TestRoot):
     arrange can be replaced.
     """
     __slots__ = ()
-    TYPE_ID = 193
+    TYPE_ID = 197
     CREATABLE = False
 
 
 class LayoutTransformControl(Decorator):
     """Control that implements support for transformations as if applied by a layout transform."""
     __slots__ = ()
-    TYPE_ID = 194
+    TYPE_ID = 198
     CREATABLE = True
 
     @property
@@ -10448,24 +10540,24 @@ class LayoutTransformControl(Decorator):
     @property
     def use_render_transform(self) -> bool:
         """UseRenderTransform. Defines the `UseRenderTransform` property."""
-        return _get_bool(self.handle, 1060)
+        return _get_bool(self.handle, 1061)
 
     @use_render_transform.setter
     def use_render_transform(self, value: bool) -> None:
-        _set_bool(self.handle, 1060, value)
+        _set_bool(self.handle, 1061, value)
 
 
 class LightDismissOverlayLayer(Border):
     """A layer that is used to dismiss a popup when the user clicks outside (internal upstream)."""
     __slots__ = ()
-    TYPE_ID = 196
+    TYPE_ID = 200
     CREATABLE = True
 
 
 class Line(Shape):
     """Represents a straight line between two points."""
     __slots__ = ()
-    TYPE_ID = 197
+    TYPE_ID = 201
     CREATABLE = True
 
     @property
@@ -10490,14 +10582,14 @@ class Line(Shape):
 class LineBreak(Inline):
     """Information about a potential line break position"""
     __slots__ = ()
-    TYPE_ID = 198
+    TYPE_ID = 202
     CREATABLE = True
 
 
 class LineGeometry(Geometry):
     """Represents the geometry of a line."""
     __slots__ = ()
-    TYPE_ID = 199
+    TYPE_ID = 203
     CREATABLE = True
 
     @property
@@ -10522,7 +10614,7 @@ class LineGeometry(Geometry):
 class LineSegment(PathSegment):
     """A line segment of a path figure."""
     __slots__ = ()
-    TYPE_ID = 200
+    TYPE_ID = 204
     CREATABLE = True
 
     @property
@@ -10538,21 +10630,21 @@ class LineSegment(PathSegment):
 class LinearColorKeyFrame(ColorKeyFrame):
     """Interpolates linearly from the value before it."""
     __slots__ = ()
-    TYPE_ID = 201
+    TYPE_ID = 205
     CREATABLE = True
 
 
 class LinearDoubleKeyFrame(DoubleKeyFrame):
     """Interpolates linearly from the value before it."""
     __slots__ = ()
-    TYPE_ID = 202
+    TYPE_ID = 206
     CREATABLE = True
 
 
 class LinearGradientBrush(GradientBrush):
     """A brush that draws with a linear gradient."""
     __slots__ = ()
-    TYPE_ID = 203
+    TYPE_ID = 207
     CREATABLE = True
 
     @property
@@ -10577,14 +10669,14 @@ class LinearGradientBrush(GradientBrush):
 class LinearPointKeyFrame(PointKeyFrame):
     """Interpolates linearly from the value before it."""
     __slots__ = ()
-    TYPE_ID = 204
+    TYPE_ID = 208
     CREATABLE = True
 
 
 class ListBox(SelectingItemsControl):
     """An [`ItemsControl`] in which individual items can be selected."""
     __slots__ = ()
-    TYPE_ID = 205
+    TYPE_ID = 209
     CREATABLE = True
 
     @property
@@ -10596,7 +10688,7 @@ class ListBox(SelectingItemsControl):
 class ListBoxAutomationPeer(SelectingItemsControlAutomationPeer):
     """An automation peer which represents a [`ListBox`]."""
     __slots__ = ()
-    TYPE_ID = 206
+    TYPE_ID = 210
     CREATABLE = False
 
 
@@ -10605,14 +10697,14 @@ class ListView(ListViewBase):
     [`ItemsStackPanel`] and whose containers are [`ListViewItem`]s.
     """
     __slots__ = ()
-    TYPE_ID = 209
+    TYPE_ID = 213
     CREATABLE = True
 
 
 class ListViewAutomationPeer(ListViewBaseAutomationPeer):
     """The automation peer of a [`ListView`]."""
     __slots__ = ()
-    TYPE_ID = 210
+    TYPE_ID = 214
     CREATABLE = False
 
 
@@ -10621,21 +10713,21 @@ class ListViewHeaderItem(ListViewBaseHeaderItem):
     it has no index and cannot be selected.
     """
     __slots__ = ()
-    TYPE_ID = 216
+    TYPE_ID = 220
     CREATABLE = True
 
 
 class ListViewItem(ListViewBaseItem):
     """An item of a [`ListView`] (WinUI's `ListViewItem`)."""
     __slots__ = ()
-    TYPE_ID = 217
+    TYPE_ID = 221
     CREATABLE = True
 
 
 class ListViewItemAutomationPeer(ListViewBaseItemAutomationPeer):
     """The automation peer of a [`ListViewItem`]."""
     __slots__ = ()
-    TYPE_ID = 218
+    TYPE_ID = 222
     CREATABLE = False
 
 
@@ -10646,7 +10738,7 @@ class TextBox(TemplatedControl):
     (`CaretIndex`, `SelectionStart`, `SelectionEnd`, `MaxLength`) is a UTF-16 code unit index.
     """
     __slots__ = ()
-    TYPE_ID = 452
+    TYPE_ID = 456
     CREATABLE = True
 
     @property
@@ -10960,29 +11052,29 @@ class TextBox(TemplatedControl):
     @property
     def undo_limit(self) -> int:
         """UndoLimit. Defines the `UndoLimit` property."""
-        return _get_i64(self.handle, 1053)
+        return _get_i64(self.handle, 1054)
 
     @undo_limit.setter
     def undo_limit(self, value: int) -> None:
-        _set_i64(self.handle, 1053, value)
+        _set_i64(self.handle, 1054, value)
 
     @property
     def use_floating_placeholder(self) -> bool:
         """UseFloatingPlaceholder. Defines the `UseFloatingPlaceholder` property."""
-        return _get_bool(self.handle, 1057)
+        return _get_bool(self.handle, 1058)
 
     @use_floating_placeholder.setter
     def use_floating_placeholder(self, value: bool) -> None:
-        _set_bool(self.handle, 1057, value)
+        _set_bool(self.handle, 1058, value)
 
     @property
     def vertical_content_alignment(self) -> "VerticalAlignment":
         """VerticalContentAlignment. Defines the `VerticalContentAlignment` property."""
-        return _enum_value(VerticalAlignment, _get_i64(self.handle, 1069))
+        return _enum_value(VerticalAlignment, _get_i64(self.handle, 1070))
 
     @vertical_content_alignment.setter
     def vertical_content_alignment(self, value: "VerticalAlignment") -> None:
-        _set_i64(self.handle, 1069, value)
+        _set_i64(self.handle, 1070, value)
 
     def on_copying_to_clipboard(self, handler) -> Subscription:
         """CopyingToClipboard: `handler(sender)`, the sender valid for the call. Defines the
@@ -11019,7 +11111,7 @@ class TextBox(TemplatedControl):
 class MaskedTextBox(TextBox):
     """A text box that restricts its input with a mask."""
     __slots__ = ()
-    TYPE_ID = 219
+    TYPE_ID = 223
     CREATABLE = True
 
     @property
@@ -11090,14 +11182,14 @@ class MaskedTextBox(TextBox):
 class Transform(Animatable):
     """Represents a transform on a visual or brush. Abstract base class of the mutable transforms."""
     __slots__ = ()
-    TYPE_ID = 488
+    TYPE_ID = 492
     CREATABLE = False
 
 
 class MatrixTransform(Transform):
     """Transforms a visual according to a [`Matrix`]."""
     __slots__ = ()
-    TYPE_ID = 220
+    TYPE_ID = 224
     CREATABLE = True
 
     @property
@@ -11113,14 +11205,14 @@ class MatrixTransform(Transform):
 class Menu(MenuBase):
     """A top-level menu control."""
     __slots__ = ()
-    TYPE_ID = 221
+    TYPE_ID = 225
     CREATABLE = True
 
 
 class MenuFlyout(PopupFlyoutBase):
     """A flyout that displays a menu."""
     __slots__ = ()
-    TYPE_ID = 223
+    TYPE_ID = 227
     CREATABLE = True
 
     @property
@@ -11154,14 +11246,14 @@ class MenuFlyout(PopupFlyoutBase):
 class MenuFlyoutPresenter(MenuBase):
     """The control that hosts the items of a menu flyout."""
     __slots__ = ()
-    TYPE_ID = 224
+    TYPE_ID = 228
     CREATABLE = True
 
 
 class MenuItem(HeaderedSelectingItemsControl):
     """A menu item control."""
     __slots__ = ()
-    TYPE_ID = 225
+    TYPE_ID = 229
     CREATABLE = True
 
     @property
@@ -11287,7 +11379,7 @@ class MenuItem(HeaderedSelectingItemsControl):
 class MenuItemAutomationPeer(ControlAutomationPeer):
     """An automation peer which represents a [`MenuItem`]."""
     __slots__ = ()
-    TYPE_ID = 226
+    TYPE_ID = 230
     CREATABLE = False
 
 
@@ -11296,7 +11388,7 @@ class MicaBackdrop(SystemBackdrop):
     [`MicaController`] of its [`kind`](Self::kind) for each target.
     """
     __slots__ = ()
-    TYPE_ID = 227
+    TYPE_ID = 231
     CREATABLE = True
 
     @property
@@ -11311,13 +11403,13 @@ class MicaBackdrop(SystemBackdrop):
 
 class MockHostParent(Control):
     __slots__ = ()
-    TYPE_ID = 228
+    TYPE_ID = 232
     CREATABLE = False
 
 
 class MockParent(Control):
     __slots__ = ()
-    TYPE_ID = 229
+    TYPE_ID = 233
     CREATABLE = False
 
 
@@ -11327,14 +11419,14 @@ class NativeControlHost(Control):
     host.
     """
     __slots__ = ()
-    TYPE_ID = 231
+    TYPE_ID = 235
     CREATABLE = True
 
 
 class NativeControlHostPeer(ControlAutomationPeer):
     """An automation peer which represents a [`NativeControlHost`] (internal in the reference)."""
     __slots__ = ()
-    TYPE_ID = 232
+    TYPE_ID = 236
     CREATABLE = False
 
 
@@ -11343,7 +11435,7 @@ class NativeMenu(FerroObject):
     of a tray icon or of the dock.
     """
     __slots__ = ()
-    TYPE_ID = 233
+    TYPE_ID = 237
     CREATABLE = True
 
     @property
@@ -11355,27 +11447,27 @@ class NativeMenu(FerroObject):
 class NativeMenuBar(TemplatedControl):
     """Shows the native menu of the top-level it is in when the platform does not export the menu."""
     __slots__ = ()
-    TYPE_ID = 234
+    TYPE_ID = 238
     CREATABLE = True
 
 
 class NativeMenuBarAutomationPeer(ControlAutomationPeer):
     """An automation peer which represents a [`NativeMenuBar`]."""
     __slots__ = ()
-    TYPE_ID = 235
+    TYPE_ID = 239
     CREATABLE = False
 
 
 class NativeMenuBarPresenter(Menu):
     __slots__ = ()
-    TYPE_ID = 236
+    TYPE_ID = 240
     CREATABLE = True
 
 
 class NativeMenuItemBase(FerroObject):
     """The base class of the items of a [`NativeMenu`]."""
     __slots__ = ()
-    TYPE_ID = 238
+    TYPE_ID = 242
     CREATABLE = False
 
     @property
@@ -11387,7 +11479,7 @@ class NativeMenuItemBase(FerroObject):
 class NativeMenuItem(NativeMenuItemBase):
     """An item of a [`NativeMenu`]."""
     __slots__ = ()
-    TYPE_ID = 237
+    TYPE_ID = 241
     CREATABLE = True
 
     @property
@@ -11487,21 +11579,21 @@ class NativeMenuItem(NativeMenuItemBase):
 
 class NativeMenuItemPresenter(MenuItem):
     __slots__ = ()
-    TYPE_ID = 239
+    TYPE_ID = 243
     CREATABLE = True
 
 
 class NativeMenuItemSeparator(NativeMenuItem):
     """A separator between the items of a native menu."""
     __slots__ = ()
-    TYPE_ID = 240
+    TYPE_ID = 244
     CREATABLE = True
 
 
 class NavigationPage(MultiPage):
     """A navigation page that supports simple stack-based navigation."""
     __slots__ = ()
-    TYPE_ID = 241
+    TYPE_ID = 245
     CREATABLE = True
 
     @property
@@ -11665,7 +11757,7 @@ class NavigationPage(MultiPage):
 class NavigationPageAutomationPeer(ControlAutomationPeer):
     """An automation peer which represents a [`NavigationPage`]."""
     __slots__ = ()
-    TYPE_ID = 242
+    TYPE_ID = 246
     CREATABLE = False
 
 
@@ -11696,7 +11788,7 @@ class NavigationView(ContentControl):
     bar, the shoulder navigation and the selectors of templates and styles.
     """
     __slots__ = ()
-    TYPE_ID = 243
+    TYPE_ID = 247
     CREATABLE = True
 
     @property
@@ -12003,7 +12095,7 @@ class NavigationViewAutomationPeer(ControlAutomationPeer):
     containers, as WinUI's peer. The peer holds its owner weakly.
     """
     __slots__ = ()
-    TYPE_ID = 244
+    TYPE_ID = 248
     CREATABLE = False
 
 
@@ -12012,7 +12104,7 @@ class NavigationViewItemBase(ContentControl):
     selection (WinUI's `NavigationViewItemBase`). As in WinUI, it cannot be created in markup.
     """
     __slots__ = ()
-    TYPE_ID = 247
+    TYPE_ID = 251
     CREATABLE = False
 
     @property
@@ -12042,7 +12134,7 @@ class NavigationViewItem(NavigationViewItemBase):
     (follow-up F1); the containers of data items are reused across edits of the collections.
     """
     __slots__ = ()
-    TYPE_ID = 245
+    TYPE_ID = 249
     CREATABLE = True
 
     @property
@@ -12139,7 +12231,7 @@ class NavigationViewItemAutomationPeer(ControlAutomationPeer):
     pattern; like WinUI's peer at the pin it has no invoke pattern.
     """
     __slots__ = ()
-    TYPE_ID = 246
+    TYPE_ID = 250
     CREATABLE = False
 
 
@@ -12152,7 +12244,7 @@ class NavigationViewItemHeader(NavigationViewItemBase):
     `NavigationViewItemHeaderRootGrid` is indented by the depth of the header.
     """
     __slots__ = ()
-    TYPE_ID = 248
+    TYPE_ID = 252
     CREATABLE = True
 
 
@@ -12164,7 +12256,7 @@ class NavigationViewItemSeparator(NavigationViewItemBase):
     indented by the depth of the separator.
     """
     __slots__ = ()
-    TYPE_ID = 249
+    TYPE_ID = 253
     CREATABLE = True
 
 
@@ -12175,7 +12267,7 @@ class NavigationViewTemplateSettings(FerroObject):
     are bound to.
     """
     __slots__ = ()
-    TYPE_ID = 250
+    TYPE_ID = 254
     CREATABLE = True
 
     @property
@@ -12273,22 +12365,22 @@ class NavigationViewTemplateSettings(FerroObject):
         """TopPadding. Defines the `TopPadding` property: the height above the pane and the content
         (the title bar of WinUI's window when the content extends into it; 0 in FerroUI).
         """
-        return _get_f64(self.handle, 998)
+        return _get_f64(self.handle, 999)
 
     @top_padding.setter
     def top_padding(self, value: float) -> None:
-        _set_f64(self.handle, 998, value)
+        _set_f64(self.handle, 999, value)
 
     @property
     def top_pane_visibility(self) -> bool:
         """TopPaneVisibility. Defines the `TopPaneVisibility` property: whether the top pane is
         shown.
         """
-        return _get_bool(self.handle, 999)
+        return _get_bool(self.handle, 1000)
 
     @top_pane_visibility.setter
     def top_pane_visibility(self, value: bool) -> None:
-        _set_bool(self.handle, 999, value)
+        _set_bool(self.handle, 1000, value)
 
 
 class NoneAutomationPeer(ControlAutomationPeer):
@@ -12296,14 +12388,14 @@ class NoneAutomationPeer(ControlAutomationPeer):
     interactive or as not contributing to the logical structure of the application.
     """
     __slots__ = ()
-    TYPE_ID = 251
+    TYPE_ID = 255
     CREATABLE = False
 
 
 class NotificationCard(ContentControl):
     """Control that represents and displays a notification."""
     __slots__ = ()
-    TYPE_ID = 252
+    TYPE_ID = 256
     CREATABLE = True
 
     @property
@@ -12365,7 +12457,7 @@ class NumberBox(TemplatedControl):
     `PreventKeyboardDisplayOnProgrammaticFocus`.
     """
     __slots__ = ()
-    TYPE_ID = 253
+    TYPE_ID = 257
     CREATABLE = True
 
     @property
@@ -12517,22 +12609,22 @@ class NumberBox(TemplatedControl):
         """ValidationMode. Defines the `ValidationMode` property. `InvalidInputOverwritten` by
         default.
         """
-        return _enum_value(NumberBoxValidationMode, _get_i64(self.handle, 1064))
+        return _enum_value(NumberBoxValidationMode, _get_i64(self.handle, 1065))
 
     @validation_mode.setter
     def validation_mode(self, value: "NumberBoxValidationMode") -> None:
-        _set_i64(self.handle, 1064, value)
+        _set_i64(self.handle, 1065, value)
 
     @property
     def value(self) -> float:
         """Value. Defines the `Value` property: the number, NaN when the box is empty (the
         default).
         """
-        return _get_f64(self.handle, 1065)
+        return _get_f64(self.handle, 1066)
 
     @value.setter
     def value(self, value: float) -> None:
-        _set_f64(self.handle, 1065, value)
+        _set_f64(self.handle, 1066, value)
 
 
 class NumberBoxAutomationPeer(ControlAutomationPeer):
@@ -12543,7 +12635,7 @@ class NumberBoxAutomationPeer(ControlAutomationPeer):
     peers of the framework do.
     """
     __slots__ = ()
-    TYPE_ID = 254
+    TYPE_ID = 258
     CREATABLE = False
 
 
@@ -12552,7 +12644,7 @@ class NumericUpDown(TemplatedControl):
     decrementing numeric values.
     """
     __slots__ = ()
-    TYPE_ID = 255
+    TYPE_ID = 259
     CREATABLE = True
 
     @property
@@ -12765,20 +12857,20 @@ class NumericUpDown(TemplatedControl):
     @property
     def value(self) -> str:
         """Value. Defines the `Value` property."""
-        return _get_str(self.handle, 1065)
+        return _get_str(self.handle, 1066)
 
     @value.setter
     def value(self, value: str) -> None:
-        _set_str(self.handle, 1065, value)
+        _set_str(self.handle, 1066, value)
 
     @property
     def vertical_content_alignment(self) -> "VerticalAlignment":
         """VerticalContentAlignment. Defines the `VerticalContentAlignment` property."""
-        return _enum_value(VerticalAlignment, _get_i64(self.handle, 1069))
+        return _enum_value(VerticalAlignment, _get_i64(self.handle, 1070))
 
     @vertical_content_alignment.setter
     def vertical_content_alignment(self, value: "VerticalAlignment") -> None:
-        _set_i64(self.handle, 1069, value)
+        _set_i64(self.handle, 1070, value)
 
     def on_value_changed(self, handler) -> Subscription:
         """ValueChanged: `handler(sender)`, the sender valid for the call. Defines the
@@ -12790,7 +12882,7 @@ class NumericUpDown(TemplatedControl):
 class NumericUpDownAutomationPeer(ControlAutomationPeer):
     """An automation peer which represents a [`NumericUpDown`]."""
     __slots__ = ()
-    TYPE_ID = 256
+    TYPE_ID = 260
     CREATABLE = False
 
 
@@ -12799,7 +12891,7 @@ class ObjectAnimationUsingKeyFrames(Timeline):
     `ObjectAnimationUsingKeyFrames`; every key frame is discrete).
     """
     __slots__ = ()
-    TYPE_ID = 257
+    TYPE_ID = 261
     CREATABLE = True
 
 
@@ -12808,7 +12900,7 @@ class OffscreenTopLevel(TopLevel):
     platform.
     """
     __slots__ = ()
-    TYPE_ID = 259
+    TYPE_ID = 263
     CREATABLE = False
 
 
@@ -12817,24 +12909,24 @@ class OverlayLayer(Canvas):
     but behind popups.
     """
     __slots__ = ()
-    TYPE_ID = 260
+    TYPE_ID = 264
     CREATABLE = False
 
 
 class OverlayPopupHost(ContentControl):
     """The popup host that shows a popup inside its top-level, on the popup overlay layer."""
     __slots__ = ()
-    TYPE_ID = 261
+    TYPE_ID = 265
     CREATABLE = False
 
     @property
     def transform(self) -> "FerroObject | None":
         """Transform. Defines the `Transform` property."""
-        return _get_object(self.handle, 1001)
+        return _get_object(self.handle, 1002)
 
     @transform.setter
     def transform(self, value: "FerroObject | None") -> None:
-        _set_object(self.handle, 1001, value)
+        _set_object(self.handle, 1002, value)
 
 
 class PageNavigationHost(ContentControl):
@@ -12842,7 +12934,7 @@ class PageNavigationHost(ContentControl):
     navigation of the top-level to the page.
     """
     __slots__ = ()
-    TYPE_ID = 263
+    TYPE_ID = 267
     CREATABLE = True
 
     @property
@@ -12860,7 +12952,7 @@ class PageStackEntry(FerroObject):
     navigation. The parameter is kept as it is (by identity), as in WinUI.
     """
     __slots__ = ()
-    TYPE_ID = 264
+    TYPE_ID = 268
     CREATABLE = False
 
 
@@ -12884,7 +12976,7 @@ class PagerControl(TemplatedControl):
     current page moves without WinUI's `RepositionThemeTransition`.
     """
     __slots__ = ()
-    TYPE_ID = 265
+    TYPE_ID = 269
     CREATABLE = True
 
     @property
@@ -13062,7 +13154,7 @@ class PagerControlAutomationPeer(ControlAutomationPeer):
     which FerroUI's automation reports as a change of its `Selection` property.
     """
     __slots__ = ()
-    TYPE_ID = 266
+    TYPE_ID = 270
     CREATABLE = False
 
 
@@ -13072,20 +13164,20 @@ class PagerControlTemplateSettings(FerroObject):
     its number panel (`NumberPanelItems`). Each pager has its own; the pager fills them.
     """
     __slots__ = ()
-    TYPE_ID = 267
+    TYPE_ID = 271
     CREATABLE = True
 
 
 class Painted(Visual):
     __slots__ = ()
-    TYPE_ID = 268
+    TYPE_ID = 272
     CREATABLE = False
 
 
 class Paragraph(Block):
     """A paragraph of structured inline content, including styled spans and embedded controls."""
     __slots__ = ()
-    TYPE_ID = 270
+    TYPE_ID = 274
     CREATABLE = True
 
     @property
@@ -13209,7 +13301,7 @@ class Paragraph(Block):
 class Path(Shape):
     """Draws a [`Geometry`]."""
     __slots__ = ()
-    TYPE_ID = 271
+    TYPE_ID = 275
     CREATABLE = True
 
     @property
@@ -13225,7 +13317,7 @@ class Path(Shape):
 class PathFigure(FerroObject):
     """Represents a subsection of a geometry: a single connected series of segments."""
     __slots__ = ()
-    TYPE_ID = 272
+    TYPE_ID = 276
     CREATABLE = True
 
     @property
@@ -13268,7 +13360,7 @@ class PathFigure(FerroObject):
 class StreamGeometry(Geometry):
     """Represents the geometry of an arbitrarily complex shape."""
     __slots__ = ()
-    TYPE_ID = 405
+    TYPE_ID = 409
     CREATABLE = True
 
 
@@ -13277,7 +13369,7 @@ class PathGeometry(StreamGeometry):
     rectangles.
     """
     __slots__ = ()
-    TYPE_ID = 273
+    TYPE_ID = 277
     CREATABLE = True
 
     @property
@@ -13302,7 +13394,7 @@ class PathGeometry(StreamGeometry):
 class PathIcon(IconElement):
     """Represents an icon that uses a vector path as its content."""
     __slots__ = ()
-    TYPE_ID = 274
+    TYPE_ID = 278
     CREATABLE = True
 
     @property
@@ -13320,7 +13412,7 @@ class PathIconSource(IconSource):
     of FerroUI.
     """
     __slots__ = ()
-    TYPE_ID = 275
+    TYPE_ID = 279
     CREATABLE = True
 
     @property
@@ -13336,7 +13428,7 @@ class PathIconSource(IconSource):
 class Pen(FerroObject):
     """Describes how a stroke is drawn."""
     __slots__ = ()
-    TYPE_ID = 277
+    TYPE_ID = 281
     CREATABLE = True
 
     @property
@@ -13402,7 +13494,7 @@ class PersonPicture(TemplatedControl):
     pictures are image brush sources (a bitmap), the type of the image brush that paints them.
     """
     __slots__ = ()
-    TYPE_ID = 278
+    TYPE_ID = 282
     CREATABLE = True
 
     @property
@@ -13504,7 +13596,7 @@ class PersonPictureAutomationPeer(ControlAutomationPeer):
     picture sets (the person and the badge), as in WinUI.
     """
     __slots__ = ()
-    TYPE_ID = 279
+    TYPE_ID = 283
     CREATABLE = False
 
 
@@ -13513,7 +13605,7 @@ class PersonPictureTemplateSettings(FerroObject):
     it shows and the brush of its picture. Each picture has its own; the picture sets them.
     """
     __slots__ = ()
-    TYPE_ID = 280
+    TYPE_ID = 284
     CREATABLE = True
 
     @property
@@ -13542,7 +13634,7 @@ class PinchGestureRecognizer(GestureRecognizer):
     rotating around each other.
     """
     __slots__ = ()
-    TYPE_ID = 282
+    TYPE_ID = 286
     CREATABLE = True
 
 
@@ -13551,7 +13643,7 @@ class PipsPager(TemplatedControl):
     of pips.
     """
     __slots__ = ()
-    TYPE_ID = 283
+    TYPE_ID = 287
     CREATABLE = True
 
     @property
@@ -13652,11 +13744,11 @@ class PipsPager(TemplatedControl):
     @property
     def wrap_mode(self) -> "PipsPagerWrapMode":
         """WrapMode. Defines the `WrapMode` property."""
-        return _enum_value(PipsPagerWrapMode, _get_i64(self.handle, 1102))
+        return _enum_value(PipsPagerWrapMode, _get_i64(self.handle, 1103))
 
     @wrap_mode.setter
     def wrap_mode(self, value: "PipsPagerWrapMode") -> None:
-        _set_i64(self.handle, 1102, value)
+        _set_i64(self.handle, 1103, value)
 
     def on_selected_index_changed(self, handler) -> Subscription:
         """SelectedIndexChanged: `handler(sender)`, the sender valid for the call. Defines the
@@ -13668,7 +13760,7 @@ class PipsPager(TemplatedControl):
 class PipsPagerAutomationPeer(ControlAutomationPeer):
     """An automation peer for [`PipsPager`]."""
     __slots__ = ()
-    TYPE_ID = 284
+    TYPE_ID = 288
     CREATABLE = False
 
 
@@ -13677,7 +13769,7 @@ class PipsPagerTemplateSettings(FerroObject):
     [`PipsPager`](crate::PipsPager).
     """
     __slots__ = ()
-    TYPE_ID = 285
+    TYPE_ID = 289
     CREATABLE = False
 
 
@@ -13698,7 +13790,7 @@ class Pivot(SelectingItemsControl):
     `Translation`, on the compositor (WinUI's secondary content relationships).
     """
     __slots__ = ()
-    TYPE_ID = 286
+    TYPE_ID = 290
     CREATABLE = True
 
     @property
@@ -13798,7 +13890,7 @@ class Pivot(SelectingItemsControl):
 class PivotAutomationPeer(SelectingItemsControlAutomationPeer):
     """The automation peer of a [`Pivot`]: a Tab with the Selection pattern."""
     __slots__ = ()
-    TYPE_ID = 287
+    TYPE_ID = 291
     CREATABLE = False
 
 
@@ -13812,7 +13904,7 @@ class PivotHeaderItem(ContentControl):
     visual state groups gets the state by name through the visual state manager.
     """
     __slots__ = ()
-    TYPE_ID = 288
+    TYPE_ID = 292
     CREATABLE = True
 
 
@@ -13823,7 +13915,7 @@ class PivotHeaderPanel(Canvas):
     moves the panel with the parallax of its scroll viewer.
     """
     __slots__ = ()
-    TYPE_ID = 289
+    TYPE_ID = 293
     CREATABLE = True
 
 
@@ -13834,7 +13926,7 @@ class PivotItem(ContentControl):
     of their template is collapsed so that tabbing skips them (WinUI's `SetContentVisibility`).
     """
     __slots__ = ()
-    TYPE_ID = 290
+    TYPE_ID = 294
     CREATABLE = True
 
     @property
@@ -13858,7 +13950,7 @@ class PivotItem(ContentControl):
 class PivotItemAutomationPeer(ContentControlAutomationPeer):
     """The automation peer of a [`PivotItem`]: a TabItem with the SelectionItem pattern."""
     __slots__ = ()
-    TYPE_ID = 291
+    TYPE_ID = 295
     CREATABLE = False
 
 
@@ -13874,7 +13966,7 @@ class PivotPanel(Panel):
     shown at rest).
     """
     __slots__ = ()
-    TYPE_ID = 292
+    TYPE_ID = 296
     CREATABLE = True
 
     def on_horizontal_snap_points_changed(self, handler) -> Subscription:
@@ -13893,7 +13985,7 @@ class PivotPanel(Panel):
 class PlatformGeometry(Geometry):
     """A geometry that wraps a platform implementation."""
     __slots__ = ()
-    TYPE_ID = 293
+    TYPE_ID = 297
     CREATABLE = False
 
 
@@ -13905,7 +13997,7 @@ class PointAnimation(Timeline):
     is animated on the UI thread.
     """
     __slots__ = ()
-    TYPE_ID = 294
+    TYPE_ID = 298
     CREATABLE = True
 
     @property
@@ -13966,7 +14058,7 @@ class PointAnimationUsingKeyFrames(Timeline):
     is accepted and has no effect.
     """
     __slots__ = ()
-    TYPE_ID = 295
+    TYPE_ID = 299
     CREATABLE = True
 
     @property
@@ -13986,7 +14078,7 @@ class PolyBezierSegment(PathSegment):
     and the end point of one curve.
     """
     __slots__ = ()
-    TYPE_ID = 297
+    TYPE_ID = 301
     CREATABLE = True
 
     @property
@@ -14004,7 +14096,7 @@ class PolyLineSegment(PathSegment):
     the end point of a line segment.
     """
     __slots__ = ()
-    TYPE_ID = 298
+    TYPE_ID = 302
     CREATABLE = True
 
     @property
@@ -14020,7 +14112,7 @@ class PolyLineSegment(PathSegment):
 class Polygon(Shape):
     """Represents a closed figure made of straight lines between points."""
     __slots__ = ()
-    TYPE_ID = 299
+    TYPE_ID = 303
     CREATABLE = True
 
     @property
@@ -14045,7 +14137,7 @@ class Polygon(Shape):
 class Polyline(Shape):
     """Represents an open figure made of straight lines between points."""
     __slots__ = ()
-    TYPE_ID = 300
+    TYPE_ID = 304
     CREATABLE = True
 
     @property
@@ -14070,7 +14162,7 @@ class Polyline(Shape):
 class PolylineGeometry(Geometry):
     """Represents the geometry of a polyline or polygon."""
     __slots__ = ()
-    TYPE_ID = 301
+    TYPE_ID = 305
     CREATABLE = True
 
     @property
@@ -14095,7 +14187,7 @@ class PolylineGeometry(Geometry):
 class Popup(Control):
     """Displays a popup window."""
     __slots__ = ()
-    TYPE_ID = 302
+    TYPE_ID = 306
     CREATABLE = True
 
     @property
@@ -14255,48 +14347,48 @@ class Popup(Control):
     @property
     def topmost(self) -> bool:
         """Topmost. Defines the `Topmost` property."""
-        return _get_bool(self.handle, 1000)
+        return _get_bool(self.handle, 1001)
 
     @topmost.setter
     def topmost(self, value: bool) -> None:
-        _set_bool(self.handle, 1000, value)
+        _set_bool(self.handle, 1001, value)
 
     @property
     def vertical_offset(self) -> float:
         """VerticalOffset. Defines the `VerticalOffset` property."""
-        return _get_f64(self.handle, 1070)
+        return _get_f64(self.handle, 1071)
 
     @vertical_offset.setter
     def vertical_offset(self, value: float) -> None:
-        _set_f64(self.handle, 1070, value)
+        _set_f64(self.handle, 1071, value)
 
     @property
     def window_manager_add_shadow_hint(self) -> bool:
         """WindowManagerAddShadowHint. Defines the `WindowManagerAddShadowHint` property."""
-        return _get_bool(self.handle, 1098)
+        return _get_bool(self.handle, 1099)
 
     @window_manager_add_shadow_hint.setter
     def window_manager_add_shadow_hint(self, value: bool) -> None:
-        _set_bool(self.handle, 1098, value)
+        _set_bool(self.handle, 1099, value)
 
 
 class PopupAutomationPeer(ControlAutomationPeer):
     """An automation peer which represents a [`Popup`]."""
     __slots__ = ()
-    TYPE_ID = 303
+    TYPE_ID = 307
     CREATABLE = False
 
 
 class PopupItemsControl(ItemsControl):
     __slots__ = ()
-    TYPE_ID = 305
+    TYPE_ID = 309
     CREATABLE = False
 
 
 class PopupOverlayLayer(Canvas):
     """The surface that hosts the popups shown inside their top-level (internal upstream)."""
     __slots__ = ()
-    TYPE_ID = 306
+    TYPE_ID = 310
     CREATABLE = True
 
 
@@ -14306,7 +14398,7 @@ class WindowBase(TopLevel):
     tracking the window client size and window activation.
     """
     __slots__ = ()
-    TYPE_ID = 520
+    TYPE_ID = 524
     CREATABLE = False
 
     @property
@@ -14322,56 +14414,56 @@ class WindowBase(TopLevel):
     @property
     def topmost(self) -> bool:
         """Topmost. Defines the `Topmost` property."""
-        return _get_bool(self.handle, 1000)
+        return _get_bool(self.handle, 1001)
 
     @topmost.setter
     def topmost(self, value: bool) -> None:
-        _set_bool(self.handle, 1000, value)
+        _set_bool(self.handle, 1001, value)
 
 
 class PopupRoot(WindowBase):
     """The root window of a [`Popup`]."""
     __slots__ = ()
-    TYPE_ID = 307
+    TYPE_ID = 311
     CREATABLE = False
 
     @property
     def transform(self) -> "FerroObject | None":
         """Transform. Defines the `Transform` property."""
-        return _get_object(self.handle, 1001)
+        return _get_object(self.handle, 1002)
 
     @transform.setter
     def transform(self, value: "FerroObject | None") -> None:
-        _set_object(self.handle, 1001, value)
+        _set_object(self.handle, 1002, value)
 
     @property
     def window_manager_add_shadow_hint(self) -> bool:
         """WindowManagerAddShadowHint. Defines the `WindowManagerAddShadowHint` property."""
-        return _get_bool(self.handle, 1098)
+        return _get_bool(self.handle, 1099)
 
     @window_manager_add_shadow_hint.setter
     def window_manager_add_shadow_hint(self, value: bool) -> None:
-        _set_bool(self.handle, 1098, value)
+        _set_bool(self.handle, 1099, value)
 
 
 class WindowBaseAutomationPeer(ControlAutomationPeer):
     """An automation peer which represents a [`WindowBase`]: the root of an automation tree."""
     __slots__ = ()
-    TYPE_ID = 521
+    TYPE_ID = 525
     CREATABLE = False
 
 
 class PopupRootAutomationPeer(WindowBaseAutomationPeer):
     """An automation peer which represents a [`PopupRoot`]."""
     __slots__ = ()
-    TYPE_ID = 308
+    TYPE_ID = 312
     CREATABLE = False
 
 
 class PowerEase(EasingFunctionBase):
     """The curve `t^Power` (WinUI's `PowerEase`)."""
     __slots__ = ()
-    TYPE_ID = 309
+    TYPE_ID = 313
     CREATABLE = True
 
     @property
@@ -14386,7 +14478,7 @@ class PowerEase(EasingFunctionBase):
 
 class PreviewAdorner(Decorator):
     __slots__ = ()
-    TYPE_ID = 310
+    TYPE_ID = 314
     CREATABLE = False
 
 
@@ -14395,7 +14487,7 @@ class RangeBase(TemplatedControl):
     its subclasses can be created.
     """
     __slots__ = ()
-    TYPE_ID = 328
+    TYPE_ID = 332
     CREATABLE = False
 
     @property
@@ -14437,11 +14529,11 @@ class RangeBase(TemplatedControl):
     @property
     def value(self) -> float:
         """Value. Defines the `Value` property."""
-        return _get_f64(self.handle, 1065)
+        return _get_f64(self.handle, 1066)
 
     @value.setter
     def value(self, value: float) -> None:
-        _set_f64(self.handle, 1065, value)
+        _set_f64(self.handle, 1066, value)
 
     def on_value_changed(self, handler) -> Subscription:
         """ValueChanged: `handler(sender)`, the sender valid for the call. Defines the
@@ -14453,7 +14545,7 @@ class RangeBase(TemplatedControl):
 class ProgressBar(RangeBase):
     """A control used to indicate the progress of an operation."""
     __slots__ = ()
-    TYPE_ID = 311
+    TYPE_ID = 315
     CREATABLE = True
 
     @property
@@ -14519,14 +14611,14 @@ class ProgressBar(RangeBase):
 class RangeBaseAutomationPeer(ControlAutomationPeer):
     """The base class of the automation peers which represent a [`RangeBase`]."""
     __slots__ = ()
-    TYPE_ID = 329
+    TYPE_ID = 333
     CREATABLE = False
 
 
 class ProgressBarAutomationPeer(RangeBaseAutomationPeer):
     """An automation peer which represents a progress bar."""
     __slots__ = ()
-    TYPE_ID = 312
+    TYPE_ID = 316
     CREATABLE = False
 
 
@@ -14535,7 +14627,7 @@ class ProgressBarTemplateSettings(FerroObject):
     This class is NOT intended for general use outside of control templates.
     """
     __slots__ = ()
-    TYPE_ID = 313
+    TYPE_ID = 317
     CREATABLE = True
 
     @property
@@ -14636,7 +14728,7 @@ class ProgressRing(TemplatedControl):
     5.1).
     """
     __slots__ = ()
-    TYPE_ID = 314
+    TYPE_ID = 318
     CREATABLE = True
 
     @property
@@ -14691,11 +14783,11 @@ class ProgressRing(TemplatedControl):
         """Value. Defines the `Value` property: the progress between `Minimum` and `Maximum`. 0 by
         default.
         """
-        return _get_f64(self.handle, 1065)
+        return _get_f64(self.handle, 1066)
 
     @value.setter
     def value(self, value: float) -> None:
-        _set_f64(self.handle, 1065, value)
+        _set_f64(self.handle, 1066, value)
 
 
 class ProgressRingAutomationPeer(ControlAutomationPeer):
@@ -14704,7 +14796,7 @@ class ProgressRingAutomationPeer(ControlAutomationPeer):
     "Busy".
     """
     __slots__ = ()
-    TYPE_ID = 315
+    TYPE_ID = 319
     CREATABLE = False
 
 
@@ -14714,7 +14806,7 @@ class ProgressRingTemplateSettings(FerroObject):
     offset of its ellipses and the side of the ring, from the actual width of the ring.
     """
     __slots__ = ()
-    TYPE_ID = 316
+    TYPE_ID = 320
     CREATABLE = True
 
     @property
@@ -14736,7 +14828,7 @@ class ProgressRingTemplateSettings(FerroObject):
 class PullGestureRecognizer(GestureRecognizer):
     """Recognizes the pull gesture: a drag from an edge of the target, as used by pull-to-refresh."""
     __slots__ = ()
-    TYPE_ID = 317
+    TYPE_ID = 321
     CREATABLE = True
 
     @property
@@ -14752,7 +14844,7 @@ class PullGestureRecognizer(GestureRecognizer):
 class QuadraticBezierSegment(PathSegment):
     """A quadratic Bezier curve segment of a path figure."""
     __slots__ = ()
-    TYPE_ID = 318
+    TYPE_ID = 322
     CREATABLE = True
 
     @property
@@ -14777,28 +14869,28 @@ class QuadraticBezierSegment(PathSegment):
 class QuadraticEase(EasingFunctionBase):
     """The curve `t^2` (WinUI's `QuadraticEase`)."""
     __slots__ = ()
-    TYPE_ID = 319
+    TYPE_ID = 323
     CREATABLE = True
 
 
 class QuarticEase(EasingFunctionBase):
     """The curve `t^4` (WinUI's `QuarticEase`)."""
     __slots__ = ()
-    TYPE_ID = 320
+    TYPE_ID = 324
     CREATABLE = True
 
 
 class QuinticEase(EasingFunctionBase):
     """The curve `t^5` (WinUI's `QuinticEase`)."""
     __slots__ = ()
-    TYPE_ID = 321
+    TYPE_ID = 325
     CREATABLE = True
 
 
 class RadialGradientBrush(GradientBrush):
     """Paints an area with a radial gradient."""
     __slots__ = ()
-    TYPE_ID = 322
+    TYPE_ID = 326
     CREATABLE = True
 
     @property
@@ -14841,7 +14933,7 @@ class RadialGradientBrush(GradientBrush):
 class RadioButton(ToggleButton):
     """Represents a button that allows a user to select a single option from a group of options."""
     __slots__ = ()
-    TYPE_ID = 323
+    TYPE_ID = 327
     CREATABLE = True
 
     @property
@@ -14857,14 +14949,14 @@ class RadioButton(ToggleButton):
 class ToggleButtonAutomationPeer(ContentControlAutomationPeer):
     """An automation peer which represents a [`ToggleButton`]."""
     __slots__ = ()
-    TYPE_ID = 477
+    TYPE_ID = 481
     CREATABLE = False
 
 
 class RadioButtonAutomationPeer(ToggleButtonAutomationPeer):
     """An automation peer which represents a [`RadioButton`]."""
     __slots__ = ()
-    TYPE_ID = 324
+    TYPE_ID = 328
     CREATABLE = False
 
 
@@ -14891,7 +14983,7 @@ class RadioButtons(HeaderedSelectingItemsControl):
     `DataTemplateSelector` as `ItemTemplate`.
     """
     __slots__ = ()
-    TYPE_ID = 325
+    TYPE_ID = 329
     CREATABLE = True
 
     @property
@@ -14913,7 +15005,7 @@ class RadioButtonsAutomationPeer(SelectingItemsControlAutomationPeer):
     group.
     """
     __slots__ = ()
-    TYPE_ID = 326
+    TYPE_ID = 330
     CREATABLE = False
 
 
@@ -14929,7 +15021,7 @@ class RadioButtonsPanel(Panel):
     one column.
     """
     __slots__ = ()
-    TYPE_ID = 327
+    TYPE_ID = 331
     CREATABLE = True
 
     @property
@@ -14977,7 +15069,7 @@ class RatingControl(TemplatedControl):
     GamepadA and GamepadB).
     """
     __slots__ = ()
-    TYPE_ID = 330
+    TYPE_ID = 334
     CREATABLE = True
 
     @property
@@ -15059,11 +15151,11 @@ class RatingControl(TemplatedControl):
         """Value. Defines the `Value` property: the rating, from 1 to `MaxRating`, or -1 while it
         is not set (the default).
         """
-        return _get_f64(self.handle, 1065)
+        return _get_f64(self.handle, 1066)
 
     @value.setter
     def value(self, value: float) -> None:
-        _set_f64(self.handle, 1065, value)
+        _set_f64(self.handle, 1066, value)
 
 
 class RatingControlAutomationPeer(ControlAutomationPeer):
@@ -15072,7 +15164,7 @@ class RatingControlAutomationPeer(ControlAutomationPeer):
     0), named by the caption when it has no name.
     """
     __slots__ = ()
-    TYPE_ID = 331
+    TYPE_ID = 335
     CREATABLE = False
 
 
@@ -15081,7 +15173,7 @@ class RatingItemInfo(FerroObject):
     ([`RatingItemFontInfo`]) or images ([`RatingItemImageInfo`]) (WinUI's `RatingItemInfo`).
     """
     __slots__ = ()
-    TYPE_ID = 334
+    TYPE_ID = 338
     CREATABLE = True
 
 
@@ -15091,7 +15183,7 @@ class RatingItemFontInfo(RatingItemInfo):
     and `Glyph` otherwise.
     """
     __slots__ = ()
-    TYPE_ID = 332
+    TYPE_ID = 336
     CREATABLE = True
 
     @property
@@ -15142,11 +15234,11 @@ class RatingItemFontInfo(RatingItemInfo):
     @property
     def unset_glyph(self) -> str:
         """UnsetGlyph."""
-        return _get_str(self.handle, 1054)
+        return _get_str(self.handle, 1055)
 
     @unset_glyph.setter
     def unset_glyph(self, value: str) -> None:
-        _set_str(self.handle, 1054, value)
+        _set_str(self.handle, 1055, value)
 
 
 class RatingItemImageInfo(RatingItemInfo):
@@ -15154,7 +15246,7 @@ class RatingItemImageInfo(RatingItemInfo):
     with the fallbacks of the glyphs.
     """
     __slots__ = ()
-    TYPE_ID = 333
+    TYPE_ID = 337
     CREATABLE = True
 
     @property
@@ -15205,17 +15297,17 @@ class RatingItemImageInfo(RatingItemInfo):
     @property
     def unset_image(self) -> str:
         """UnsetImage."""
-        return _get_str(self.handle, 1055)
+        return _get_str(self.handle, 1056)
 
     @unset_image.setter
     def unset_image(self, value: str) -> None:
-        _set_str(self.handle, 1055, value)
+        _set_str(self.handle, 1056, value)
 
 
 class Rectangle(Shape):
     """Represents a rectangle with optional rounded corners."""
     __slots__ = ()
-    TYPE_ID = 335
+    TYPE_ID = 339
     CREATABLE = True
 
     @property
@@ -15240,7 +15332,7 @@ class Rectangle(Shape):
 class RectangleGeometry(Geometry):
     """Represents the geometry of a rectangle."""
     __slots__ = ()
-    TYPE_ID = 336
+    TYPE_ID = 340
     CREATABLE = True
 
     @property
@@ -15276,7 +15368,7 @@ class RefreshContainer(ContentControl):
     functionality for scrollable content.
     """
     __slots__ = ()
-    TYPE_ID = 337
+    TYPE_ID = 341
     CREATABLE = True
 
     @property
@@ -15302,11 +15394,11 @@ class RefreshContainer(ContentControl):
     @property
     def visualizer(self) -> "FerroObject | None":
         """Visualizer. Defines the `Visualizer` property."""
-        return _get_object(self.handle, 1087)
+        return _get_object(self.handle, 1088)
 
     @visualizer.setter
     def visualizer(self, value: "FerroObject | None") -> None:
-        _set_object(self.handle, 1087, value)
+        _set_object(self.handle, 1088, value)
 
     def on_refresh_requested(self, handler) -> Subscription:
         """RefreshRequested: `handler(sender)`, the sender valid for the call. Defines the
@@ -15320,7 +15412,7 @@ class RefreshInfoProvider(Interactive):
     user is pulling, and how far.
     """
     __slots__ = ()
-    TYPE_ID = 338
+    TYPE_ID = 342
     CREATABLE = False
 
     @property
@@ -15380,7 +15472,7 @@ class RefreshInfoProvider(Interactive):
 class RefreshVisualizer(ContentControl):
     """Shows the progress of a pull-to-refresh interaction and of the refresh it starts."""
     __slots__ = ()
-    TYPE_ID = 339
+    TYPE_ID = 343
     CREATABLE = True
 
     @property
@@ -15407,7 +15499,7 @@ class RefreshVisualizer(ContentControl):
 class RelativePanel(Panel):
     """A panel that arranges its children relative to each other and to the panel itself."""
     __slots__ = ()
-    TYPE_ID = 340
+    TYPE_ID = 344
     CREATABLE = True
 
     @staticmethod
@@ -15578,14 +15670,14 @@ class RemoteWidget(Control):
     public here for the crates the upstream assembly is visible to.)
     """
     __slots__ = ()
-    TYPE_ID = 341
+    TYPE_ID = 345
     CREATABLE = False
 
 
 class RepeatButton(Button):
     """Represents a control that raises its `Click` event repeatedly when it is pressed and held."""
     __slots__ = ()
-    TYPE_ID = 342
+    TYPE_ID = 346
     CREATABLE = True
 
     @property
@@ -15609,21 +15701,21 @@ class RepeatButton(Button):
 
 class ResizeGripLayer(Control):
     __slots__ = ()
-    TYPE_ID = 343
+    TYPE_ID = 347
     CREATABLE = False
 
 
 class ResourceProvider(FerroObject):
     """Base implementation for resource providers."""
     __slots__ = ()
-    TYPE_ID = 345
+    TYPE_ID = 349
     CREATABLE = False
 
 
 class ResourceDictionary(ResourceProvider):
     """An indexed dictionary of resources."""
     __slots__ = ()
-    TYPE_ID = 344
+    TYPE_ID = 348
     CREATABLE = True
 
 
@@ -15636,7 +15728,7 @@ class RevealBrush(XamlCompositionBrushBase):
     materials) the brush is its [`fallback_color`](XamlCompositionBrushBase::fallback_color).
     """
     __slots__ = ()
-    TYPE_ID = 349
+    TYPE_ID = 353
     CREATABLE = False
 
     @property
@@ -15696,7 +15788,7 @@ class RevealBackgroundBrush(RevealBrush):
     by the hover and press lights of the element whose Reveal state is set.
     """
     __slots__ = ()
-    TYPE_ID = 346
+    TYPE_ID = 350
     CREATABLE = True
 
 
@@ -15705,7 +15797,7 @@ class RevealBorderBrush(RevealBrush):
     border lights of the window near the pointer.
     """
     __slots__ = ()
-    TYPE_ID = 347
+    TYPE_ID = 351
     CREATABLE = True
 
 
@@ -15723,7 +15815,7 @@ class XamlLight(FerroObject):
     (its `CoordinateSpace` is the composition visual of that element).
     """
     __slots__ = ()
-    TYPE_ID = 528
+    TYPE_ID = 532
     CREATABLE = False
 
 
@@ -15735,7 +15827,7 @@ class RevealBorderLight(XamlLight):
     while a Reveal brush is connected.
     """
     __slots__ = ()
-    TYPE_ID = 348
+    TYPE_ID = 352
     CREATABLE = True
 
 
@@ -15749,14 +15841,14 @@ class RevealHoverLight(XamlLight):
     an element and drives them.
     """
     __slots__ = ()
-    TYPE_ID = 350
+    TYPE_ID = 354
     CREATABLE = True
 
 
 class StackPanel(Panel):
     """A panel which lays out its children horizontally or vertically."""
     __slots__ = ()
-    TYPE_ID = 401
+    TYPE_ID = 405
     CREATABLE = True
 
     @property
@@ -15813,7 +15905,7 @@ class ReversibleStackPanel(StackPanel):
     the order of its children.
     """
     __slots__ = ()
-    TYPE_ID = 351
+    TYPE_ID = 355
     CREATABLE = True
 
     @property
@@ -15834,7 +15926,7 @@ class RichEditBox(TemplatedControl):
     transaction engine, including formatting and accessible value changes.
     """
     __slots__ = ()
-    TYPE_ID = 352
+    TYPE_ID = 356
     CREATABLE = True
 
     @property
@@ -16201,16 +16293,16 @@ class RichEditBox(TemplatedControl):
     @property
     def underline_state(self) -> bool:
         """UnderlineState."""
-        return _get_bool(self.handle, 1051)
+        return _get_bool(self.handle, 1052)
 
     @property
     def undo_limit(self) -> int:
         """UndoLimit."""
-        return _get_i64(self.handle, 1053)
+        return _get_i64(self.handle, 1054)
 
     @undo_limit.setter
     def undo_limit(self, value: int) -> None:
-        _set_i64(self.handle, 1053, value)
+        _set_i64(self.handle, 1054, value)
 
     def on_context_menu_opening(self, handler) -> Subscription:
         """ContextMenuOpening: `handler(sender)`, the sender valid for the call. Raised
@@ -16263,7 +16355,7 @@ class RichEditBox(TemplatedControl):
 class RichEditBoxAutomationPeer(ControlAutomationPeer):
     """Accessibility projection of the rich editor using the framework's existing provider ABI."""
     __slots__ = ()
-    TYPE_ID = 353
+    TYPE_ID = 357
     CREATABLE = False
 
 
@@ -16272,7 +16364,7 @@ class RichTextBlock(Control):
     UTF-16 code units, matching the shaping and input-method contracts.
     """
     __slots__ = ()
-    TYPE_ID = 356
+    TYPE_ID = 360
     CREATABLE = True
 
     @property
@@ -16557,7 +16649,7 @@ class RichEditBoxTextPresenter(RichTextBlock):
     no separate editing buffer or undo history.
     """
     __slots__ = ()
-    TYPE_ID = 354
+    TYPE_ID = 358
     CREATABLE = True
 
 
@@ -16568,7 +16660,7 @@ class RichEditBoxTextPresenterAutomationPeer(NoneAutomationPeer):
     hyperlink).
     """
     __slots__ = ()
-    TYPE_ID = 355
+    TYPE_ID = 359
     CREATABLE = False
 
 
@@ -16577,7 +16669,7 @@ class RichTextBlockAutomationPeer(ControlAutomationPeer):
     formatting, embedded children, and shaped geometry.
     """
     __slots__ = ()
-    TYPE_ID = 357
+    TYPE_ID = 361
     CREATABLE = False
 
 
@@ -16587,7 +16679,7 @@ class RichTextBlockOverflow(RichTextBlock):
     continuation are shared through weak view references.
     """
     __slots__ = ()
-    TYPE_ID = 358
+    TYPE_ID = 362
     CREATABLE = True
 
     @property
@@ -16599,7 +16691,7 @@ class RichTextBlockOverflow(RichTextBlock):
 class Rotate3DTransform(Transform):
     """Non-affine 3D transformation for rotating a visual around a definable axis."""
     __slots__ = ()
-    TYPE_ID = 359
+    TYPE_ID = 363
     CREATABLE = True
 
     @property
@@ -16669,7 +16761,7 @@ class Rotate3DTransform(Transform):
 class RotateTransform(Transform):
     """Rotates a visual."""
     __slots__ = ()
-    TYPE_ID = 360
+    TYPE_ID = 364
     CREATABLE = True
 
     @property
@@ -16703,7 +16795,7 @@ class RotateTransform(Transform):
 class RowDefinition(DefinitionBase):
     """Holds a row definition for a `Grid`."""
     __slots__ = ()
-    TYPE_ID = 361
+    TYPE_ID = 365
     CREATABLE = True
 
     @property
@@ -16739,7 +16831,7 @@ class Run(Inline):
     characters.
     """
     __slots__ = ()
-    TYPE_ID = 362
+    TYPE_ID = 366
     CREATABLE = True
 
     @property
@@ -16754,14 +16846,14 @@ class Run(Inline):
 
 class SampleApplication(Application):
     __slots__ = ()
-    TYPE_ID = 363
+    TYPE_ID = 367
     CREATABLE = False
 
 
 class ScaleTransform(Transform):
     """Scale a visual."""
     __slots__ = ()
-    TYPE_ID = 364
+    TYPE_ID = 368
     CREATABLE = True
 
     @property
@@ -16786,7 +16878,7 @@ class ScaleTransform(Transform):
 class ScrollBar(RangeBase):
     """A scrollbar control."""
     __slots__ = ()
-    TYPE_ID = 365
+    TYPE_ID = 369
     CREATABLE = True
 
     @property
@@ -16833,33 +16925,33 @@ class ScrollBar(RangeBase):
     @property
     def viewport_size(self) -> float:
         """ViewportSize. Defines the `ViewportSize` property."""
-        return _get_f64(self.handle, 1080)
+        return _get_f64(self.handle, 1081)
 
     @viewport_size.setter
     def viewport_size(self, value: float) -> None:
-        _set_f64(self.handle, 1080, value)
+        _set_f64(self.handle, 1081, value)
 
     @property
     def visibility(self) -> "ScrollBarVisibility":
         """Visibility. Defines the `Visibility` property."""
-        return _enum_value(ScrollBarVisibility, _get_i64(self.handle, 1081))
+        return _enum_value(ScrollBarVisibility, _get_i64(self.handle, 1082))
 
     @visibility.setter
     def visibility(self, value: "ScrollBarVisibility") -> None:
-        _set_i64(self.handle, 1081, value)
+        _set_i64(self.handle, 1082, value)
 
 
 class ScrollBarAutomationPeer(RangeBaseAutomationPeer):
     """An automation peer which represents a [`ScrollBar`]."""
     __slots__ = ()
-    TYPE_ID = 366
+    TYPE_ID = 370
     CREATABLE = False
 
 
 class ScrollContentPresenter(ContentPresenter):
     """Presents a scrolling view of content inside a [`ScrollViewer`]."""
     __slots__ = ()
-    TYPE_ID = 367
+    TYPE_ID = 371
     CREATABLE = True
 
     @property
@@ -16956,17 +17048,17 @@ class ScrollContentPresenter(ContentPresenter):
     @property
     def viewport(self) -> str:
         """Viewport. Defines the `Viewport` property."""
-        return _get_str(self.handle, 1078)
+        return _get_str(self.handle, 1079)
 
     @viewport.setter
     def viewport(self, value: str) -> None:
-        _set_str(self.handle, 1078, value)
+        _set_str(self.handle, 1079, value)
 
 
 class ScrollGestureRecognizer(GestureRecognizer):
     """Recognizes the scroll gesture: a touch or pen drag, optionally followed by inertia."""
     __slots__ = ()
-    TYPE_ID = 368
+    TYPE_ID = 372
     CREATABLE = True
 
     @property
@@ -17026,11 +17118,11 @@ class ScrollGestureRecognizer(GestureRecognizer):
     @property
     def viewport(self) -> str:
         """Viewport. Defines the `Viewport` property."""
-        return _get_str(self.handle, 1078)
+        return _get_str(self.handle, 1079)
 
     @viewport.setter
     def viewport(self, value: str) -> None:
-        _set_str(self.handle, 1078, value)
+        _set_str(self.handle, 1079, value)
 
 
 class ScrollPresenter(Control):
@@ -17055,7 +17147,7 @@ class ScrollPresenter(Control):
     `Disabled` scroll mode stop the mouse wheel; the anchor ratios are kept without effect.
     """
     __slots__ = ()
-    TYPE_ID = 369
+    TYPE_ID = 373
     CREATABLE = True
 
     @property
@@ -17175,60 +17267,60 @@ class ScrollPresenter(Control):
     @property
     def vertical_anchor_ratio(self) -> float:
         """VerticalAnchorRatio. Defines the `VerticalAnchorRatio` property (default 0)."""
-        return _get_f64(self.handle, 1068)
+        return _get_f64(self.handle, 1069)
 
     @vertical_anchor_ratio.setter
     def vertical_anchor_ratio(self, value: float) -> None:
-        _set_f64(self.handle, 1068, value)
+        _set_f64(self.handle, 1069, value)
 
     @property
     def vertical_scroll_chain_mode(self) -> "ScrollingChainMode":
         """VerticalScrollChainMode. Defines the `VerticalScrollChainMode` property (default
         `Auto`).
         """
-        return _enum_value(ScrollingChainMode, _get_i64(self.handle, 1073))
+        return _enum_value(ScrollingChainMode, _get_i64(self.handle, 1074))
 
     @vertical_scroll_chain_mode.setter
     def vertical_scroll_chain_mode(self, value: "ScrollingChainMode") -> None:
-        _set_i64(self.handle, 1073, value)
+        _set_i64(self.handle, 1074, value)
 
     @property
     def vertical_scroll_mode(self) -> "ScrollingScrollMode":
         """VerticalScrollMode. Defines the `VerticalScrollMode` property (default `Auto`)."""
-        return _enum_value(ScrollingScrollMode, _get_i64(self.handle, 1074))
+        return _enum_value(ScrollingScrollMode, _get_i64(self.handle, 1075))
 
     @vertical_scroll_mode.setter
     def vertical_scroll_mode(self, value: "ScrollingScrollMode") -> None:
-        _set_i64(self.handle, 1074, value)
+        _set_i64(self.handle, 1075, value)
 
     @property
     def vertical_scroll_rail_mode(self) -> "ScrollingRailMode":
         """VerticalScrollRailMode. Defines the `VerticalScrollRailMode` property (default
         `Enabled`).
         """
-        return _enum_value(ScrollingRailMode, _get_i64(self.handle, 1075))
+        return _enum_value(ScrollingRailMode, _get_i64(self.handle, 1076))
 
     @vertical_scroll_rail_mode.setter
     def vertical_scroll_rail_mode(self, value: "ScrollingRailMode") -> None:
-        _set_i64(self.handle, 1075, value)
+        _set_i64(self.handle, 1076, value)
 
     @property
     def zoom_chain_mode(self) -> "ScrollingChainMode":
         """ZoomChainMode. Defines the `ZoomChainMode` property (default `Auto`)."""
-        return _enum_value(ScrollingChainMode, _get_i64(self.handle, 1114))
+        return _enum_value(ScrollingChainMode, _get_i64(self.handle, 1115))
 
     @zoom_chain_mode.setter
     def zoom_chain_mode(self, value: "ScrollingChainMode") -> None:
-        _set_i64(self.handle, 1114, value)
+        _set_i64(self.handle, 1115, value)
 
     @property
     def zoom_mode(self) -> "ScrollingZoomMode":
         """ZoomMode. Defines the `ZoomMode` property (default `Disabled`)."""
-        return _enum_value(ScrollingZoomMode, _get_i64(self.handle, 1116))
+        return _enum_value(ScrollingZoomMode, _get_i64(self.handle, 1117))
 
     @zoom_mode.setter
     def zoom_mode(self, value: "ScrollingZoomMode") -> None:
-        _set_i64(self.handle, 1116, value)
+        _set_i64(self.handle, 1117, value)
 
 
 class ScrollView(TemplatedControl):
@@ -17249,7 +17341,7 @@ class ScrollView(TemplatedControl):
     document and [`ScrollPresenter`].
     """
     __slots__ = ()
-    TYPE_ID = 370
+    TYPE_ID = 374
     CREATABLE = True
 
     @property
@@ -17396,77 +17488,77 @@ class ScrollView(TemplatedControl):
     @property
     def vertical_anchor_ratio(self) -> float:
         """VerticalAnchorRatio. Defines the `VerticalAnchorRatio` property (default 0)."""
-        return _get_f64(self.handle, 1068)
+        return _get_f64(self.handle, 1069)
 
     @vertical_anchor_ratio.setter
     def vertical_anchor_ratio(self, value: float) -> None:
-        _set_f64(self.handle, 1068, value)
+        _set_f64(self.handle, 1069, value)
 
     @property
     def vertical_scroll_bar_visibility(self) -> "ScrollingScrollBarVisibility":
         """VerticalScrollBarVisibility. Defines the `VerticalScrollBarVisibility` property (default
         `Auto`).
         """
-        return _enum_value(ScrollingScrollBarVisibility, _get_i64(self.handle, 1072))
+        return _enum_value(ScrollingScrollBarVisibility, _get_i64(self.handle, 1073))
 
     @vertical_scroll_bar_visibility.setter
     def vertical_scroll_bar_visibility(self, value: "ScrollingScrollBarVisibility") -> None:
-        _set_i64(self.handle, 1072, value)
+        _set_i64(self.handle, 1073, value)
 
     @property
     def vertical_scroll_chain_mode(self) -> "ScrollingChainMode":
         """VerticalScrollChainMode. Defines the `VerticalScrollChainMode` property (default
         `Auto`).
         """
-        return _enum_value(ScrollingChainMode, _get_i64(self.handle, 1073))
+        return _enum_value(ScrollingChainMode, _get_i64(self.handle, 1074))
 
     @vertical_scroll_chain_mode.setter
     def vertical_scroll_chain_mode(self, value: "ScrollingChainMode") -> None:
-        _set_i64(self.handle, 1073, value)
+        _set_i64(self.handle, 1074, value)
 
     @property
     def vertical_scroll_mode(self) -> "ScrollingScrollMode":
         """VerticalScrollMode. Defines the `VerticalScrollMode` property (default `Auto`)."""
-        return _enum_value(ScrollingScrollMode, _get_i64(self.handle, 1074))
+        return _enum_value(ScrollingScrollMode, _get_i64(self.handle, 1075))
 
     @vertical_scroll_mode.setter
     def vertical_scroll_mode(self, value: "ScrollingScrollMode") -> None:
-        _set_i64(self.handle, 1074, value)
+        _set_i64(self.handle, 1075, value)
 
     @property
     def vertical_scroll_rail_mode(self) -> "ScrollingRailMode":
         """VerticalScrollRailMode. Defines the `VerticalScrollRailMode` property (default
         `Enabled`).
         """
-        return _enum_value(ScrollingRailMode, _get_i64(self.handle, 1075))
+        return _enum_value(ScrollingRailMode, _get_i64(self.handle, 1076))
 
     @vertical_scroll_rail_mode.setter
     def vertical_scroll_rail_mode(self, value: "ScrollingRailMode") -> None:
-        _set_i64(self.handle, 1075, value)
+        _set_i64(self.handle, 1076, value)
 
     @property
     def zoom_chain_mode(self) -> "ScrollingChainMode":
         """ZoomChainMode. Defines the `ZoomChainMode` property (default `Auto`)."""
-        return _enum_value(ScrollingChainMode, _get_i64(self.handle, 1114))
+        return _enum_value(ScrollingChainMode, _get_i64(self.handle, 1115))
 
     @zoom_chain_mode.setter
     def zoom_chain_mode(self, value: "ScrollingChainMode") -> None:
-        _set_i64(self.handle, 1114, value)
+        _set_i64(self.handle, 1115, value)
 
     @property
     def zoom_mode(self) -> "ScrollingZoomMode":
         """ZoomMode. Defines the `ZoomMode` property (default `Disabled`)."""
-        return _enum_value(ScrollingZoomMode, _get_i64(self.handle, 1116))
+        return _enum_value(ScrollingZoomMode, _get_i64(self.handle, 1117))
 
     @zoom_mode.setter
     def zoom_mode(self, value: "ScrollingZoomMode") -> None:
-        _set_i64(self.handle, 1116, value)
+        _set_i64(self.handle, 1117, value)
 
 
 class ScrollViewer(ContentControl):
     """A control which scrolls its content if the content is bigger than the space available."""
     __slots__ = ()
-    TYPE_ID = 371
+    TYPE_ID = 375
     CREATABLE = True
 
     @property
@@ -17647,25 +17739,25 @@ class ScrollViewer(ContentControl):
     @property
     def viewport(self) -> str:
         """Viewport. Defines the `Viewport` property."""
-        return _get_str(self.handle, 1078)
+        return _get_str(self.handle, 1079)
 
     @property
     def zoom_factor(self) -> float:
         """ZoomFactor. Defines the `ZoomFactor` property (WinUI, not upstream): the zoom of the
         content, changed with [`change_view`](ScrollViewer::change_view) or by the user.
         """
-        return _get_f64(self.handle, 1115)
+        return _get_f64(self.handle, 1116)
 
     @property
     def zoom_mode(self) -> "ZoomMode":
         """ZoomMode. Defines the `ZoomMode` property (WinUI `ScrollViewer.ZoomMode`, not upstream):
         whether the user can zoom the content.
         """
-        return _enum_value(ZoomMode, _get_i64(self.handle, 1116))
+        return _enum_value(ZoomMode, _get_i64(self.handle, 1117))
 
     @zoom_mode.setter
     def zoom_mode(self, value: "ZoomMode") -> None:
-        _set_i64(self.handle, 1116, value)
+        _set_i64(self.handle, 1117, value)
 
     def on_scroll_changed(self, handler) -> Subscription:
         """ScrollChanged: `handler(sender)`, the sender valid for the call. Defines the
@@ -17677,14 +17769,14 @@ class ScrollViewer(ContentControl):
 class ScrollViewerAutomationPeer(ControlAutomationPeer):
     """An automation peer which represents a [`ScrollViewer`]."""
     __slots__ = ()
-    TYPE_ID = 372
+    TYPE_ID = 376
     CREATABLE = False
 
 
 class ScrollablePullGestureRecognizer(GestureRecognizer):
     """Recognizes a pull on a scrollable target that is scrolled to the edge the pull starts from."""
     __slots__ = ()
-    TYPE_ID = 373
+    TYPE_ID = 377
     CREATABLE = True
 
     @property
@@ -17702,7 +17794,7 @@ class Sector(Shape):
     ellipse).
     """
     __slots__ = ()
-    TYPE_ID = 374
+    TYPE_ID = 378
     CREATABLE = True
 
     @property
@@ -17727,7 +17819,7 @@ class Sector(Shape):
 class SelectableTextBlock(TextBlock):
     """A control that displays a block of formatted text whose content can be selected and copied."""
     __slots__ = ()
-    TYPE_ID = 375
+    TYPE_ID = 379
     CREATABLE = True
 
     @property
@@ -17803,35 +17895,35 @@ class SelectionIndicator(Rectangle):
     fill, stroke and styling remain those of a normal Rectangle.
     """
     __slots__ = ()
-    TYPE_ID = 379
+    TYPE_ID = 383
     CREATABLE = True
 
 
 class TabStrip(SelectingItemsControl):
     """A strip of tabs: a [`SelectingItemsControl`] that always has a selected item."""
     __slots__ = ()
-    TYPE_ID = 422
+    TYPE_ID = 426
     CREATABLE = True
 
 
 class SelectorBar(TabStrip):
     """A strip of [`SelectorBarItem`]s of which one can be selected (WinUI's `SelectorBar`)."""
     __slots__ = ()
-    TYPE_ID = 380
+    TYPE_ID = 384
     CREATABLE = True
 
 
 class TabStripItem(ListBoxItem):
     """Represents a tab in a `TabStrip`."""
     __slots__ = ()
-    TYPE_ID = 423
+    TYPE_ID = 427
     CREATABLE = True
 
 
 class SelectorBarItem(TabStripItem):
     """An item of a [`SelectorBar`]: its `Text` beside its optional `Icon`."""
     __slots__ = ()
-    TYPE_ID = 381
+    TYPE_ID = 385
     CREATABLE = True
 
     @property
@@ -17866,7 +17958,7 @@ class SemanticZoom(TemplatedControl):
     `ZoomOutView` state) and `:zoom-out-button-visible`.
     """
     __slots__ = ()
-    TYPE_ID = 382
+    TYPE_ID = 386
     CREATABLE = True
 
     @property
@@ -17903,20 +17995,20 @@ class SemanticZoom(TemplatedControl):
     @property
     def zoomed_in_view(self) -> "FerroObject | None":
         """ZoomedInView. The view of the content (WinUI's `ZoomedInView`)."""
-        return _get_object(self.handle, 1117)
+        return _get_object(self.handle, 1118)
 
     @zoomed_in_view.setter
     def zoomed_in_view(self, value: "FerroObject | None") -> None:
-        _set_object(self.handle, 1117, value)
+        _set_object(self.handle, 1118, value)
 
     @property
     def zoomed_out_view(self) -> "FerroObject | None":
         """ZoomedOutView. The view that navigates the content (WinUI's `ZoomedOutView`)."""
-        return _get_object(self.handle, 1118)
+        return _get_object(self.handle, 1119)
 
     @zoomed_out_view.setter
     def zoomed_out_view(self, value: "FerroObject | None") -> None:
-        _set_object(self.handle, 1118, value)
+        _set_object(self.handle, 1119, value)
 
 
 class SemanticZoomAutomationPeer(ControlAutomationPeer):
@@ -17926,7 +18018,7 @@ class SemanticZoomAutomationPeer(ControlAutomationPeer):
     reports a group, which every platform's accessibility knows.
     """
     __slots__ = ()
-    TYPE_ID = 383
+    TYPE_ID = 387
     CREATABLE = False
 
 
@@ -17935,21 +18027,21 @@ class Shadow(FerroObject):
     [`ThemeShadow`] is the one shadow.
     """
     __slots__ = ()
-    TYPE_ID = 385
+    TYPE_ID = 389
     CREATABLE = False
 
 
 class SineEase(EasingFunctionBase):
     """A sine curve (WinUI's `SineEase`)."""
     __slots__ = ()
-    TYPE_ID = 387
+    TYPE_ID = 391
     CREATABLE = True
 
 
 class SkewTransform(Transform):
     """Skews a visual."""
     __slots__ = ()
-    TYPE_ID = 388
+    TYPE_ID = 392
     CREATABLE = True
 
     @property
@@ -17976,7 +18068,7 @@ class Slider(RangeBase):
     track.
     """
     __slots__ = ()
-    TYPE_ID = 389
+    TYPE_ID = 393
     CREATABLE = True
 
     @property
@@ -18055,14 +18147,14 @@ class Slider(RangeBase):
 class SliderAutomationPeer(RangeBaseAutomationPeer):
     """An automation peer which represents a [`Slider`]."""
     __slots__ = ()
-    TYPE_ID = 390
+    TYPE_ID = 394
     CREATABLE = False
 
 
 class SolidColorBrush(Brush):
     """Fills an area with a solid color."""
     __slots__ = ()
-    TYPE_ID = 391
+    TYPE_ID = 395
     CREATABLE = True
 
     @property
@@ -18078,7 +18170,7 @@ class SolidColorBrush(Brush):
 class SplineColorKeyFrame(ColorKeyFrame):
     """Interpolates along a `KeySpline` from the value before it (WinUI's `SplineColorKeyFrame`)."""
     __slots__ = ()
-    TYPE_ID = 394
+    TYPE_ID = 398
     CREATABLE = True
 
     @property
@@ -18096,7 +18188,7 @@ class SplineColorKeyFrame(ColorKeyFrame):
 class SplineDoubleKeyFrame(DoubleKeyFrame):
     """Interpolates along a `KeySpline` from the value before it (WinUI's `SplineDoubleKeyFrame`)."""
     __slots__ = ()
-    TYPE_ID = 395
+    TYPE_ID = 399
     CREATABLE = True
 
     @property
@@ -18114,7 +18206,7 @@ class SplineDoubleKeyFrame(DoubleKeyFrame):
 class SplinePointKeyFrame(PointKeyFrame):
     """Interpolates along a `KeySpline` from the value before it (WinUI's `SplinePointKeyFrame`)."""
     __slots__ = ()
-    TYPE_ID = 396
+    TYPE_ID = 400
     CREATABLE = True
 
     @property
@@ -18134,7 +18226,7 @@ class SplitButton(ContentControl):
     part behaves like a [`Button`] and the secondary part opens a flyout.
     """
     __slots__ = ()
-    TYPE_ID = 397
+    TYPE_ID = 401
     CREATABLE = True
 
     @property
@@ -18180,14 +18272,14 @@ class SplitButton(ContentControl):
 class SplitButtonAutomationPeer(ContentControlAutomationPeer):
     """An automation peer which represents a [`SplitButton`]."""
     __slots__ = ()
-    TYPE_ID = 398
+    TYPE_ID = 402
     CREATABLE = False
 
 
 class SplitView(ContentControl):
     """A control with two views: a collapsible pane and an area for content."""
     __slots__ = ()
-    TYPE_ID = 399
+    TYPE_ID = 403
     CREATABLE = True
 
     @property
@@ -18269,11 +18361,11 @@ class SplitView(ContentControl):
     @property
     def use_light_dismiss_overlay_mode(self) -> bool:
         """UseLightDismissOverlayMode. Defines the `UseLightDismissOverlayMode` property."""
-        return _get_bool(self.handle, 1059)
+        return _get_bool(self.handle, 1060)
 
     @use_light_dismiss_overlay_mode.setter
     def use_light_dismiss_overlay_mode(self, value: bool) -> None:
-        _set_bool(self.handle, 1059, value)
+        _set_bool(self.handle, 1060, value)
 
     def on_pane_closed(self, handler) -> Subscription:
         """PaneClosed: `handler(sender)`, the sender valid for the call. Defines the `PaneClosed`
@@ -18306,7 +18398,7 @@ class SplitViewTemplateSettings(FerroObject):
     control templates.
     """
     __slots__ = ()
-    TYPE_ID = 400
+    TYPE_ID = 404
     CREATABLE = False
 
     @property
@@ -18352,7 +18444,7 @@ class StateTrigger(StateTriggerBase):
     IsActive="{Binding IsWide}"/>`).
     """
     __slots__ = ()
-    TYPE_ID = 402
+    TYPE_ID = 406
     CREATABLE = True
 
     @property
@@ -18380,7 +18472,7 @@ class Storyboard(Timeline):
     [`stop`](Self::stop) removes its values.
     """
     __slots__ = ()
-    TYPE_ID = 404
+    TYPE_ID = 408
     CREATABLE = True
 
     @staticmethod
@@ -18410,21 +18502,21 @@ class Storyboard(Timeline):
 class Style(StyleBase):
     """Defines a style."""
     __slots__ = ()
-    TYPE_ID = 406
+    TYPE_ID = 410
     CREATABLE = True
 
 
 class StyledAsClass1(Class1):
     """A control derived from [`Class1`] that is styled as a [`Class1`]."""
     __slots__ = ()
-    TYPE_ID = 408
+    TYPE_ID = 412
     CREATABLE = False
 
 
 class Styles(FerroObject):
     """A style that consists of a number of child styles."""
     __slots__ = ()
-    TYPE_ID = 410
+    TYPE_ID = 414
     CREATABLE = True
 
 
@@ -18444,7 +18536,7 @@ class SwipeControl(ContentControl):
     each item is a `CommandBarButton` with the theme's `SwipeItemStyle`.
     """
     __slots__ = ()
-    TYPE_ID = 411
+    TYPE_ID = 415
     CREATABLE = True
 
     @property
@@ -18479,11 +18571,11 @@ class SwipeControl(ContentControl):
     @property
     def top_items(self) -> "FerroObject | None":
         """TopItems. Defines the `TopItems` property: the items revealed by swiping down."""
-        return _get_object(self.handle, 995)
+        return _get_object(self.handle, 996)
 
     @top_items.setter
     def top_items(self, value: "FerroObject | None") -> None:
-        _set_object(self.handle, 995, value)
+        _set_object(self.handle, 996, value)
 
 
 class SwipeGestureRecognizer(GestureRecognizer):
@@ -18491,7 +18583,7 @@ class SwipeGestureRecognizer(GestureRecognizer):
     continuously as the pointer moves.
     """
     __slots__ = ()
-    TYPE_ID = 412
+    TYPE_ID = 416
     CREATABLE = True
 
     @property
@@ -18548,7 +18640,7 @@ class SwipeItem(FerroObject):
     is [`SwipeBehaviorOnInvoked::RemainOpen`].
     """
     __slots__ = ()
-    TYPE_ID = 413
+    TYPE_ID = 417
     CREATABLE = True
 
     @property
@@ -18629,7 +18721,7 @@ class SwipeItems(FerroObject):
     first item of execute items.
     """
     __slots__ = ()
-    TYPE_ID = 414
+    TYPE_ID = 418
     CREATABLE = True
 
     @property
@@ -18655,7 +18747,7 @@ class SymbolIcon(IconElement):
     Icons` written in; here the template is the theme's and the font its resource.
     """
     __slots__ = ()
-    TYPE_ID = 415
+    TYPE_ID = 419
     CREATABLE = True
 
     @property
@@ -18673,7 +18765,7 @@ class SymbolIcon(IconElement):
 class SymbolIconSource(IconSource):
     """The description of a [`SymbolIcon`] (WinUI's `SymbolIconSource`)."""
     __slots__ = ()
-    TYPE_ID = 416
+    TYPE_ID = 420
     CREATABLE = True
 
     @property
@@ -18692,7 +18784,7 @@ class SystemBackdropElement(Control):
     connected while the element is in a window, and the element draws its brush.
     """
     __slots__ = ()
-    TYPE_ID = 418
+    TYPE_ID = 422
     CREATABLE = True
 
     @property
@@ -18716,14 +18808,14 @@ class SystemBackdropElement(Control):
 
 class SystemBackdropHostBrush(XamlCompositionBrushBase):
     __slots__ = ()
-    TYPE_ID = 419
+    TYPE_ID = 423
     CREATABLE = False
 
 
 class TabControl(SelectingItemsControl):
     """A tab control that displays a tab strip along with the content of the selected tab."""
     __slots__ = ()
-    TYPE_ID = 420
+    TYPE_ID = 424
     CREATABLE = True
 
     @property
@@ -18756,17 +18848,17 @@ class TabControl(SelectingItemsControl):
     @property
     def vertical_content_alignment(self) -> "VerticalAlignment":
         """VerticalContentAlignment. Defines the `VerticalContentAlignment` property."""
-        return _enum_value(VerticalAlignment, _get_i64(self.handle, 1069))
+        return _enum_value(VerticalAlignment, _get_i64(self.handle, 1070))
 
     @vertical_content_alignment.setter
     def vertical_content_alignment(self, value: "VerticalAlignment") -> None:
-        _set_i64(self.handle, 1069, value)
+        _set_i64(self.handle, 1070, value)
 
 
 class TabItem(HeaderedContentControl):
     """An item in a `TabControl`."""
     __slots__ = ()
-    TYPE_ID = 421
+    TYPE_ID = 425
     CREATABLE = True
 
     @property
@@ -18820,7 +18912,7 @@ class TabView(TemplatedControl):
     `on_key_down` rather than keyboard accelerators; UI Automation notifications are not raised.
     """
     __slots__ = ()
-    TYPE_ID = 424
+    TYPE_ID = 428
     CREATABLE = True
 
     @property
@@ -18993,7 +19085,7 @@ class TabView(TemplatedControl):
 class TabViewAutomationPeer(ControlAutomationPeer):
     """The automation peer of a [`TabView`]: a Tab with the Selection pattern, one tab selected."""
     __slots__ = ()
-    TYPE_ID = 425
+    TYPE_ID = 429
     CREATABLE = False
 
 
@@ -19009,7 +19101,7 @@ class TabViewItem(ListViewItem):
     header), `TabSeparator` and `SelectedBackgroundPath`.
     """
     __slots__ = ()
-    TYPE_ID = 426
+    TYPE_ID = 430
     CREATABLE = True
 
     @property
@@ -19058,7 +19150,7 @@ class TabViewItemAutomationPeer(ListViewItemAutomationPeer):
     name.
     """
     __slots__ = ()
-    TYPE_ID = 427
+    TYPE_ID = 431
     CREATABLE = False
 
 
@@ -19068,7 +19160,7 @@ class TabViewItemTemplateSettings(FerroObject):
     its own.
     """
     __slots__ = ()
-    TYPE_ID = 428
+    TYPE_ID = 432
     CREATABLE = True
 
     @property
@@ -19098,14 +19190,14 @@ class TabViewListView(ListView):
     (LeftBottomBorderLineShort and RightBottomBorderLineShort).
     """
     __slots__ = ()
-    TYPE_ID = 429
+    TYPE_ID = 433
     CREATABLE = True
 
 
 class TabbedPage(SelectingMultiPage):
     """A page that displays its child pages through a tab strip."""
     __slots__ = ()
-    TYPE_ID = 430
+    TYPE_ID = 434
     CREATABLE = True
 
     @property
@@ -19148,14 +19240,14 @@ class TabbedPage(SelectingMultiPage):
 class TabbedPageAutomationPeer(ControlAutomationPeer):
     """An automation peer which represents a [`TabbedPage`]."""
     __slots__ = ()
-    TYPE_ID = 431
+    TYPE_ID = 435
     CREATABLE = False
 
 
 class TableView(ListBox):
     """A read-only tabular control that presents items in configurable columns."""
     __slots__ = ()
-    TYPE_ID = 432
+    TYPE_ID = 436
     CREATABLE = True
 
     @property
@@ -19171,7 +19263,7 @@ class TableView(ListBox):
 class TableViewCell(ContentControl):
     """Represents a single cell in a [`TableViewRow`](crate::TableViewRow)."""
     __slots__ = ()
-    TYPE_ID = 433
+    TYPE_ID = 437
     CREATABLE = True
 
     @property
@@ -19186,14 +19278,14 @@ class TableViewCellsPresenter(Panel):
     but are not virtualized in a single row (i.e. there is no column virtualization).
     """
     __slots__ = ()
-    TYPE_ID = 434
+    TYPE_ID = 438
     CREATABLE = True
 
 
 class TableViewColumn(StyledElement):
     """Defines a column in a [`TableView`]."""
     __slots__ = ()
-    TYPE_ID = 435
+    TYPE_ID = 439
     CREATABLE = True
 
     @property
@@ -19287,17 +19379,17 @@ class TableViewColumn(StyledElement):
     @property
     def width(self) -> str:
         """Width. Defines the `Width` property."""
-        return _get_str(self.handle, 1090)
+        return _get_str(self.handle, 1091)
 
     @width.setter
     def width(self, value: str) -> None:
-        _set_str(self.handle, 1090, value)
+        _set_str(self.handle, 1091, value)
 
 
 class TableViewColumnHeader(ContentControl):
     """Represents the header of a [`TableViewColumn`]."""
     __slots__ = ()
-    TYPE_ID = 436
+    TYPE_ID = 440
     CREATABLE = True
 
     @property
@@ -19312,38 +19404,38 @@ class TableViewColumnHeadersPresenter(Panel):
     align cells with the headers.
     """
     __slots__ = ()
-    TYPE_ID = 437
+    TYPE_ID = 441
     CREATABLE = True
 
 
 class TableViewRow(ListBoxItem):
     """A row container in a [`TableView`](crate::TableView)."""
     __slots__ = ()
-    TYPE_ID = 438
+    TYPE_ID = 442
     CREATABLE = True
 
 
 class TestCanvas(Canvas):
     __slots__ = ()
-    TYPE_ID = 440
+    TYPE_ID = 444
     CREATABLE = False
 
 
 class TestContainer(ContentControl):
     __slots__ = ()
-    TYPE_ID = 441
+    TYPE_ID = 445
     CREATABLE = False
 
 
 class TestControl(Control):
     __slots__ = ()
-    TYPE_ID = 442
+    TYPE_ID = 446
     CREATABLE = False
 
 
 class TestGeometry(Geometry):
     __slots__ = ()
-    TYPE_ID = 443
+    TYPE_ID = 447
     CREATABLE = False
 
     @property
@@ -19358,47 +19450,47 @@ class TestGeometry(Geometry):
 
 class TestLayoutable(Control):
     __slots__ = ()
-    TYPE_ID = 444
+    TYPE_ID = 448
     CREATABLE = False
 
 
 class TestPanel(Layoutable):
     """A panel: provides the index of its logical children."""
     __slots__ = ()
-    TYPE_ID = 445
+    TYPE_ID = 449
     CREATABLE = False
 
 
 class TestScrollable(Control):
     """A control that scrolls logically, with settable scroll state."""
     __slots__ = ()
-    TYPE_ID = 447
+    TYPE_ID = 451
     CREATABLE = False
 
 
 class TestSelector(SelectingItemsControl):
     __slots__ = ()
-    TYPE_ID = 448
+    TYPE_ID = 452
     CREATABLE = False
 
 
 class TestSelectorWithContainers(TestSelector):
     __slots__ = ()
-    TYPE_ID = 449
+    TYPE_ID = 453
     CREATABLE = False
 
 
 class TextBlockAutomationPeer(ControlAutomationPeer):
     """An automation peer which represents a [`TextBlock`]."""
     __slots__ = ()
-    TYPE_ID = 451
+    TYPE_ID = 455
     CREATABLE = False
 
 
 class TextBoxAutomationPeer(ControlAutomationPeer):
     """An automation peer which represents a [`TextBox`]."""
     __slots__ = ()
-    TYPE_ID = 453
+    TYPE_ID = 457
     CREATABLE = False
 
 
@@ -19407,7 +19499,7 @@ class TextDecoration(FerroObject):
     an underline).
     """
     __slots__ = ()
-    TYPE_ID = 454
+    TYPE_ID = 458
     CREATABLE = True
 
     @property
@@ -19490,7 +19582,7 @@ class TextHighlighter(FerroObject):
     invalidate all observing collections; observers never retain this object.
     """
     __slots__ = ()
-    TYPE_ID = 456
+    TYPE_ID = 460
     CREATABLE = True
 
     @property
@@ -19518,7 +19610,7 @@ class TextPresenter(Control):
     `SelectionEnd`, the positions of [`CharacterHit`]) is a UTF-16 code unit index.
     """
     __slots__ = ()
-    TYPE_ID = 457
+    TYPE_ID = 461
     CREATABLE = True
 
     @property
@@ -19696,7 +19788,7 @@ class TextPresenter(Control):
 class TextSelectionHandle(Thumb):
     """A control that enables easy control over text selection using touch based input."""
     __slots__ = ()
-    TYPE_ID = 458
+    TYPE_ID = 462
     CREATABLE = True
 
 
@@ -19705,14 +19797,14 @@ class TextSelectionHandleCanvas(Canvas):
     layer of the top level.
     """
     __slots__ = ()
-    TYPE_ID = 459
+    TYPE_ID = 463
     CREATABLE = True
 
 
 class TextSelectorLayer(Canvas):
     """The surface that hosts the text selection handles."""
     __slots__ = ()
-    TYPE_ID = 460
+    TYPE_ID = 464
     CREATABLE = True
 
 
@@ -19729,7 +19821,7 @@ class ThemeShadow(Shadow):
     but does not draw projected shadows, so the receivers do not change the drawing here either.
     """
     __slots__ = ()
-    TYPE_ID = 461
+    TYPE_ID = 465
     CREATABLE = True
 
 
@@ -19738,33 +19830,33 @@ class ThemeVariantScope(Decorator):
     [`ThemeVariant`].
     """
     __slots__ = ()
-    TYPE_ID = 462
+    TYPE_ID = 466
     CREATABLE = True
 
 
 class ThemedControl(TemplatedControl):
     __slots__ = ()
-    TYPE_ID = 463
+    TYPE_ID = 467
     CREATABLE = False
 
 
 class ThemedControl2(TemplatedControl):
     __slots__ = ()
-    TYPE_ID = 464
+    TYPE_ID = 468
     CREATABLE = False
 
 
 class ThumbAutomationPeer(ControlAutomationPeer):
     """An automation peer which represents a [`Thumb`]."""
     __slots__ = ()
-    TYPE_ID = 466
+    TYPE_ID = 470
     CREATABLE = False
 
 
 class TickBar(Control):
     """An element that is used for drawing the ticks of a [`Slider`](crate::Slider)."""
     __slots__ = ()
-    TYPE_ID = 467
+    TYPE_ID = 471
     CREATABLE = True
 
     @property
@@ -19852,7 +19944,7 @@ class TickBar(Control):
 class TimePicker(TemplatedControl):
     """A control to allow the user to select a time."""
     __slots__ = ()
-    TYPE_ID = 469
+    TYPE_ID = 473
     CREATABLE = True
 
     @property
@@ -19894,26 +19986,26 @@ class TimePicker(TemplatedControl):
     @property
     def use_seconds(self) -> bool:
         """UseSeconds. Defines the `UseSeconds` property."""
-        return _get_bool(self.handle, 1061)
+        return _get_bool(self.handle, 1062)
 
     @use_seconds.setter
     def use_seconds(self, value: bool) -> None:
-        _set_bool(self.handle, 1061, value)
+        _set_bool(self.handle, 1062, value)
 
     @property
     def vertical_content_alignment(self) -> "VerticalAlignment":
         """VerticalContentAlignment. Defines the `VerticalContentAlignment` property."""
-        return _enum_value(VerticalAlignment, _get_i64(self.handle, 1069))
+        return _enum_value(VerticalAlignment, _get_i64(self.handle, 1070))
 
     @vertical_content_alignment.setter
     def vertical_content_alignment(self, value: "VerticalAlignment") -> None:
-        _set_i64(self.handle, 1069, value)
+        _set_i64(self.handle, 1070, value)
 
 
 class TimePickerAutomationPeer(ControlAutomationPeer):
     """An automation peer which represents a [`TimePicker`]."""
     __slots__ = ()
-    TYPE_ID = 470
+    TYPE_ID = 474
     CREATABLE = False
 
 
@@ -19922,7 +20014,7 @@ class TimePickerPresenter(PickerPresenterBase):
     can be used independently.
     """
     __slots__ = ()
-    TYPE_ID = 471
+    TYPE_ID = 475
     CREATABLE = True
 
     @property
@@ -19964,11 +20056,11 @@ class TimePickerPresenter(PickerPresenterBase):
     @property
     def use_seconds(self) -> bool:
         """UseSeconds. Defines the `UseSeconds` property."""
-        return _get_bool(self.handle, 1061)
+        return _get_bool(self.handle, 1062)
 
     @use_seconds.setter
     def use_seconds(self, value: bool) -> None:
-        _set_bool(self.handle, 1061, value)
+        _set_bool(self.handle, 1062, value)
 
 
 class TitleBar(TemplatedControl):
@@ -19997,7 +20089,7 @@ class TitleBar(TemplatedControl):
     window while the bar shows it, as in WinUI.
     """
     __slots__ = ()
-    TYPE_ID = 473
+    TYPE_ID = 477
     CREATABLE = True
 
     @property
@@ -20129,7 +20221,7 @@ class TitleBarAutomationPeer(ControlAutomationPeer):
     application gives it none, as in WinUI.
     """
     __slots__ = ()
-    TYPE_ID = 474
+    TYPE_ID = 478
     CREATABLE = False
 
 
@@ -20138,7 +20230,7 @@ class TitleBarTemplateSettings(FerroObject):
     created from its `IconSource`. Each title bar has its own.
     """
     __slots__ = ()
-    TYPE_ID = 475
+    TYPE_ID = 479
     CREATABLE = True
 
     @property
@@ -20158,7 +20250,7 @@ class ToggleSplitButton(SplitButton):
     part behaves like a toggle button with two states and the secondary part opens a flyout.
     """
     __slots__ = ()
-    TYPE_ID = 478
+    TYPE_ID = 482
     CREATABLE = True
 
     @property
@@ -20180,14 +20272,14 @@ class ToggleSplitButton(SplitButton):
 class ToggleSplitButtonAutomationPeer(SplitButtonAutomationPeer):
     """An automation peer which represents a [`ToggleSplitButton`]."""
     __slots__ = ()
-    TYPE_ID = 479
+    TYPE_ID = 483
     CREATABLE = False
 
 
 class ToggleSwitch(ToggleButton):
     """A toggle switch control."""
     __slots__ = ()
-    TYPE_ID = 480
+    TYPE_ID = 484
     CREATABLE = True
 
     @property
@@ -20242,7 +20334,7 @@ class ToolTip(ContentControl):
     displayed.
     """
     __slots__ = ()
-    TYPE_ID = 481
+    TYPE_ID = 485
     CREATABLE = True
 
     @staticmethod
@@ -20285,80 +20377,95 @@ class ToolTip(ContentControl):
         _set_bool(target.handle, 984, value)
 
     @staticmethod
+    def get_keyboard_accelerator_placement_mode(target: "FerroObject") -> "KeyboardAcceleratorPlacementMode":
+        """ToolTip.KeyboardAcceleratorPlacementMode (attached). Defines the
+        `ToolTip.KeyboardAcceleratorPlacementMode` property: with `Auto`, a control with a
+        `HotKey` and no `ToolTip.Tip` shows its key gesture in its tooltip, as WinUI shows the
+        keyboard accelerator of an element (`UIElement. KeyboardAcceleratorPlacementMode`).
+        `Hidden` by default, so that tooltips do not change unless an application asks for it
+        (DEVIATIONS.md, ToolTip).
+        """
+        return _enum_value(KeyboardAcceleratorPlacementMode, _get_i64(target.handle, 985))
+
+    @staticmethod
+    def set_keyboard_accelerator_placement_mode(target: "FerroObject", value: "KeyboardAcceleratorPlacementMode") -> None:
+        _set_i64(target.handle, 985, value)
+
+    @staticmethod
     def get_placement(target: "FerroObject") -> "PlacementMode":
         """ToolTip.Placement (attached). Defines the `ToolTip.Placement` property."""
-        return _enum_value(PlacementMode, _get_i64(target.handle, 985))
+        return _enum_value(PlacementMode, _get_i64(target.handle, 986))
 
     @staticmethod
     def set_placement(target: "FerroObject", value: "PlacementMode") -> None:
-        _set_i64(target.handle, 985, value)
+        _set_i64(target.handle, 986, value)
 
     @staticmethod
     def get_service_enabled(target: "FerroObject") -> bool:
         """ToolTip.ServiceEnabled (attached). Defines the `ToolTip.ServiceEnabled` property."""
-        return _get_bool(target.handle, 986)
+        return _get_bool(target.handle, 987)
 
     @staticmethod
     def set_service_enabled(target: "FerroObject", value: bool) -> None:
-        _set_bool(target.handle, 986, value)
+        _set_bool(target.handle, 987, value)
 
     @staticmethod
     def get_should_use_overlay_layer(target: "FerroObject") -> bool:
         """ToolTip.ShouldUseOverlayLayer (attached). Defines the `ToolTip.ShouldUseOverlayLayer`
         property; see [`Popup::should_use_overlay_layer`].
         """
-        return _get_bool(target.handle, 987)
+        return _get_bool(target.handle, 988)
 
     @staticmethod
     def set_should_use_overlay_layer(target: "FerroObject", value: bool) -> None:
-        _set_bool(target.handle, 987, value)
+        _set_bool(target.handle, 988, value)
 
     @staticmethod
     def get_show_delay(target: "FerroObject") -> int:
         """ToolTip.ShowDelay (attached). Defines the `ToolTip.ShowDelay` property."""
-        return _get_i64(target.handle, 988)
+        return _get_i64(target.handle, 989)
 
     @staticmethod
     def set_show_delay(target: "FerroObject", value: int) -> None:
-        _set_i64(target.handle, 988, value)
+        _set_i64(target.handle, 989, value)
 
     @staticmethod
     def get_show_on_disabled(target: "FerroObject") -> bool:
         """ToolTip.ShowOnDisabled (attached). Defines the `ToolTip.ShowOnDisabled` property."""
-        return _get_bool(target.handle, 989)
+        return _get_bool(target.handle, 990)
 
     @staticmethod
     def set_show_on_disabled(target: "FerroObject", value: bool) -> None:
-        _set_bool(target.handle, 989, value)
+        _set_bool(target.handle, 990, value)
 
     @staticmethod
     def get_tip(target: "FerroObject") -> str:
         """ToolTip.Tip (attached). Defines the `ToolTip.Tip` attached property."""
-        return _get_str(target.handle, 990)
+        return _get_str(target.handle, 991)
 
     @staticmethod
     def set_tip(target: "FerroObject", value: str) -> None:
-        _set_str(target.handle, 990, value)
+        _set_str(target.handle, 991, value)
 
     @staticmethod
     def get_tool_tip(target: "FerroObject") -> "FerroObject | None":
         """ToolTip.ToolTip (attached). Stores the current [`ToolTip`] instance in the control
         (internal upstream).
         """
-        return _get_object(target.handle, 991)
+        return _get_object(target.handle, 992)
 
     @staticmethod
     def set_tool_tip(target: "FerroObject", value: "FerroObject | None") -> None:
-        _set_object(target.handle, 991, value)
+        _set_object(target.handle, 992, value)
 
     @staticmethod
     def get_vertical_offset(target: "FerroObject") -> float:
         """ToolTip.VerticalOffset (attached). Defines the `ToolTip.VerticalOffset` property."""
-        return _get_f64(target.handle, 992)
+        return _get_f64(target.handle, 993)
 
     @staticmethod
     def set_vertical_offset(target: "FerroObject", value: float) -> None:
-        _set_f64(target.handle, 992, value)
+        _set_f64(target.handle, 993, value)
 
     def on_tool_tip_closing(self, handler) -> Subscription:
         """ToolTipClosing: `handler(sender)`, the sender valid for the call. The event raised when
@@ -20387,7 +20494,7 @@ class ToolTip(ContentControl):
 class ToolTipAutomationPeer(ControlAutomationPeer):
     """An automation peer which represents a [`ToolTip`]."""
     __slots__ = ()
-    TYPE_ID = 482
+    TYPE_ID = 486
     CREATABLE = False
 
 
@@ -20396,13 +20503,13 @@ class TopLevelHost(Control):
     fullscreen popover). Serves as the visual root of the presentation source.
     """
     __slots__ = ()
-    TYPE_ID = 484
+    TYPE_ID = 488
     CREATABLE = False
 
 
 class TopLevelHostAutomationPeer(ControlAutomationPeer):
     __slots__ = ()
-    TYPE_ID = 485
+    TYPE_ID = 489
     CREATABLE = False
 
 
@@ -20411,7 +20518,7 @@ class Track(Control):
     building block of scroll bars and sliders.
     """
     __slots__ = ()
-    TYPE_ID = 486
+    TYPE_ID = 490
     CREATABLE = True
 
     @property
@@ -20498,32 +20605,32 @@ class Track(Control):
     @property
     def value(self) -> float:
         """Value. Defines the `Value` property."""
-        return _get_f64(self.handle, 1065)
+        return _get_f64(self.handle, 1066)
 
     @value.setter
     def value(self, value: float) -> None:
-        _set_f64(self.handle, 1065, value)
+        _set_f64(self.handle, 1066, value)
 
     @property
     def viewport_size(self) -> float:
         """ViewportSize. Defines the `ViewportSize` property."""
-        return _get_f64(self.handle, 1080)
+        return _get_f64(self.handle, 1081)
 
     @viewport_size.setter
     def viewport_size(self, value: float) -> None:
-        _set_f64(self.handle, 1080, value)
+        _set_f64(self.handle, 1081, value)
 
 
 class TrackingPage(ContentPage):
     __slots__ = ()
-    TYPE_ID = 487
+    TYPE_ID = 491
     CREATABLE = False
 
 
 class TransformGroup(Transform):
     """A transform that applies its child transforms in order."""
     __slots__ = ()
-    TYPE_ID = 489
+    TYPE_ID = 493
     CREATABLE = True
 
     @property
@@ -20539,7 +20646,7 @@ class TransformGroup(Transform):
 class TransitionBase(FerroObject):
     """Defines how a property should be animated using a transition."""
     __slots__ = ()
-    TYPE_ID = 490
+    TYPE_ID = 494
     CREATABLE = False
 
     @property
@@ -20575,7 +20682,7 @@ class TransitioningContentControl(ContentControl):
     the old and new content.
     """
     __slots__ = ()
-    TYPE_ID = 491
+    TYPE_ID = 495
     CREATABLE = True
 
     @property
@@ -20597,32 +20704,32 @@ class TransitioningContentControl(ContentControl):
 class TranslateTransform(Transform):
     """Translates (moves) a visual."""
     __slots__ = ()
-    TYPE_ID = 492
+    TYPE_ID = 496
     CREATABLE = True
 
     @property
     def x(self) -> float:
         """X."""
-        return _get_f64(self.handle, 1104)
+        return _get_f64(self.handle, 1105)
 
     @x.setter
     def x(self, value: float) -> None:
-        _set_f64(self.handle, 1104, value)
+        _set_f64(self.handle, 1105, value)
 
     @property
     def y(self) -> float:
         """Y."""
-        return _get_f64(self.handle, 1110)
+        return _get_f64(self.handle, 1111)
 
     @y.setter
     def y(self, value: float) -> None:
-        _set_f64(self.handle, 1110, value)
+        _set_f64(self.handle, 1111, value)
 
 
 class TrayIcon(FerroObject):
     """An icon in the notification area of the platform."""
     __slots__ = ()
-    TYPE_ID = 493
+    TYPE_ID = 497
     CREATABLE = True
 
     @property
@@ -20663,17 +20770,17 @@ class TrayIcon(FerroObject):
     @property
     def tool_tip_text(self) -> str:
         """ToolTipText. Defines the `ToolTipText` property."""
-        return _get_str(self.handle, 993)
+        return _get_str(self.handle, 994)
 
     @tool_tip_text.setter
     def tool_tip_text(self, value: str) -> None:
-        _set_str(self.handle, 993, value)
+        _set_str(self.handle, 994, value)
 
 
 class TreeView(ItemsControl):
     """Displays a hierarchical tree of data."""
     __slots__ = ()
-    TYPE_ID = 494
+    TYPE_ID = 498
     CREATABLE = True
 
     @property
@@ -20724,14 +20831,14 @@ class TreeView(ItemsControl):
 class TreeViewAutomationPeer(ItemsControlAutomationPeer):
     """An automation peer which represents a [`TreeView`]."""
     __slots__ = ()
-    TYPE_ID = 495
+    TYPE_ID = 499
     CREATABLE = False
 
 
 class TreeViewItem(HeaderedItemsControl):
     """An item in a [`TreeView`]."""
     __slots__ = ()
-    TYPE_ID = 496
+    TYPE_ID = 500
     CREATABLE = True
 
     @property
@@ -20773,7 +20880,7 @@ class TreeViewItem(HeaderedItemsControl):
 class TreeViewItemAutomationPeer(ItemsControlAutomationPeer):
     """An automation peer which represents a [`TreeViewItem`]."""
     __slots__ = ()
-    TYPE_ID = 497
+    TYPE_ID = 501
     CREATABLE = False
 
 
@@ -20783,14 +20890,14 @@ class Underline(Span):
     elements.
     """
     __slots__ = ()
-    TYPE_ID = 498
+    TYPE_ID = 502
     CREATABLE = True
 
 
 class UniformGrid(Panel):
     """A panel which lays out its children in a grid with all cells having the same size."""
     __slots__ = ()
-    TYPE_ID = 499
+    TYPE_ID = 503
     CREATABLE = True
 
     @property
@@ -20844,34 +20951,34 @@ class UnitTestApplication(Application):
     those of a real application.
     """
     __slots__ = ()
-    TYPE_ID = 500
+    TYPE_ID = 504
     CREATABLE = False
 
 
 class UnrealizedElementAutomationPeer(AutomationPeer):
     """An automation peer which represents an unrealized element."""
     __slots__ = ()
-    TYPE_ID = 501
+    TYPE_ID = 505
     CREATABLE = False
 
 
 class UnrealizedSelectionPeer(UnrealizedElementAutomationPeer):
     __slots__ = ()
-    TYPE_ID = 502
+    TYPE_ID = 506
     CREATABLE = False
 
 
 class UserControlAutomationPeer(ControlAutomationPeer):
     """An automation peer which represents a [`UserControl`]."""
     __slots__ = ()
-    TYPE_ID = 504
+    TYPE_ID = 508
     CREATABLE = False
 
 
 class Viewbox(Control):
     """A control used to scale a single child."""
     __slots__ = ()
-    TYPE_ID = 505
+    TYPE_ID = 509
     CREATABLE = True
 
     @property
@@ -20904,37 +21011,37 @@ class Viewbox(Control):
 
 class ViewboxContainer(Control):
     __slots__ = ()
-    TYPE_ID = 506
+    TYPE_ID = 510
     CREATABLE = False
 
 
 class VirtualizingCarouselPanel(VirtualizingPanel):
     """A panel used by [`Carousel`] to display the current item."""
     __slots__ = ()
-    TYPE_ID = 507
+    TYPE_ID = 511
     CREATABLE = True
 
 
 class VisibilityChangingCommandBarButton(CommandBarButton):
     __slots__ = ()
-    TYPE_ID = 510
+    TYPE_ID = 514
     CREATABLE = False
 
 
 class VisualBrush(TileBrush):
     """Paints an area with a [`Visual`]."""
     __slots__ = ()
-    TYPE_ID = 512
+    TYPE_ID = 516
     CREATABLE = True
 
     @property
     def visual(self) -> "FerroObject | None":
         """Visual."""
-        return _get_object(self.handle, 1082)
+        return _get_object(self.handle, 1083)
 
     @visual.setter
     def visual(self, value: "FerroObject | None") -> None:
-        _set_object(self.handle, 1082, value)
+        _set_object(self.handle, 1083, value)
 
 
 class VisualLayerManager(Decorator):
@@ -20942,7 +21049,7 @@ class VisualLayerManager(Decorator):
     popups.
     """
     __slots__ = ()
-    TYPE_ID = 513
+    TYPE_ID = 517
     CREATABLE = True
 
 
@@ -20959,7 +21066,7 @@ class VisualState(FerroObject):
     register it in the name scope, so `find_name` does not find it.
     """
     __slots__ = ()
-    TYPE_ID = 514
+    TYPE_ID = 518
     CREATABLE = True
 
 
@@ -20972,7 +21079,7 @@ class VisualStateGroup(FerroObject):
     name it is given.
     """
     __slots__ = ()
-    TYPE_ID = 515
+    TYPE_ID = 519
     CREATABLE = True
 
 
@@ -20987,7 +21094,7 @@ class VisualStateManager(FerroObject):
     [`set_custom_visual_state_manager`](Self::set_custom_visual_state_manager).
     """
     __slots__ = ()
-    TYPE_ID = 516
+    TYPE_ID = 520
     CREATABLE = True
 
     @staticmethod
@@ -20996,11 +21103,11 @@ class VisualStateManager(FerroObject):
         `CustomVisualStateManager` property: the manager that changes the states of the groups
         of the element it is set on.
         """
-        return _get_object(target.handle, 1085)
+        return _get_object(target.handle, 1086)
 
     @staticmethod
     def set_custom_visual_state_manager(target: "FerroObject", value: "FerroObject | None") -> None:
-        _set_object(target.handle, 1085, value)
+        _set_object(target.handle, 1086, value)
 
     @staticmethod
     def get_visual_state_groups(target: "FerroObject") -> str:
@@ -21010,11 +21117,11 @@ class VisualStateManager(FerroObject):
         collection when the element has none, which is what markup's property element syntax
         (`<VisualStateManager.VisualStateGroups>`) adds the groups to.
         """
-        return _get_str(target.handle, 1086)
+        return _get_str(target.handle, 1087)
 
     @staticmethod
     def set_visual_state_groups(target: "FerroObject", value: str) -> None:
-        _set_str(target.handle, 1086, value)
+        _set_str(target.handle, 1087, value)
 
 
 class VisualTransition(FerroObject):
@@ -21028,14 +21135,14 @@ class VisualTransition(FerroObject):
     new state apply when they have completed.
     """
     __slots__ = ()
-    TYPE_ID = 517
+    TYPE_ID = 521
     CREATABLE = True
 
 
 class Window(WindowBase):
     """A top-level window."""
     __slots__ = ()
-    TYPE_ID = 518
+    TYPE_ID = 522
     CREATABLE = True
 
     @property
@@ -21145,45 +21252,45 @@ class Window(WindowBase):
     @property
     def window_decoration_margin(self) -> str:
         """WindowDecorationMargin. Defines the `WindowDecorationMargin` property."""
-        return _get_str(self.handle, 1093)
+        return _get_str(self.handle, 1094)
 
     @property
     def window_decorations(self) -> "WindowDecorations":
         """WindowDecorations. Defines the `WindowDecorations` property."""
-        return _enum_value(WindowDecorations, _get_i64(self.handle, 1095))
+        return _enum_value(WindowDecorations, _get_i64(self.handle, 1096))
 
     @window_decorations.setter
     def window_decorations(self, value: "WindowDecorations") -> None:
-        _set_i64(self.handle, 1095, value)
+        _set_i64(self.handle, 1096, value)
 
     @property
     def window_decorations_theme(self) -> "FerroObject | None":
         """WindowDecorationsTheme. Defines the `WindowDecorationsTheme` property."""
-        return _get_object(self.handle, 1096)
+        return _get_object(self.handle, 1097)
 
     @window_decorations_theme.setter
     def window_decorations_theme(self, value: "FerroObject | None") -> None:
-        _set_object(self.handle, 1096, value)
+        _set_object(self.handle, 1097, value)
 
     @property
     def window_startup_location(self) -> "WindowStartupLocation":
         """WindowStartupLocation. Defines the `WindowStartupLocation` property."""
-        return _enum_value(WindowStartupLocation, _get_i64(self.handle, 1099))
+        return _enum_value(WindowStartupLocation, _get_i64(self.handle, 1100))
 
     @window_startup_location.setter
     def window_startup_location(self, value: "WindowStartupLocation") -> None:
-        _set_i64(self.handle, 1099, value)
+        _set_i64(self.handle, 1100, value)
 
     @property
     def window_state(self) -> "WindowState":
         """WindowState. Represents the currently effective window state (normal, minimized,
         maximized).
         """
-        return _enum_value(WindowState, _get_i64(self.handle, 1100))
+        return _enum_value(WindowState, _get_i64(self.handle, 1101))
 
     @window_state.setter
     def window_state(self, value: "WindowState") -> None:
-        _set_i64(self.handle, 1100, value)
+        _set_i64(self.handle, 1101, value)
 
     def on_window_closed(self, handler) -> Subscription:
         """WindowClosed: `handler(sender)`, the sender valid for the call. Routed event that can be
@@ -21201,7 +21308,7 @@ class Window(WindowBase):
 class WindowAutomationPeer(WindowBaseAutomationPeer):
     """An automation peer which represents a [`Window`]."""
     __slots__ = ()
-    TYPE_ID = 519
+    TYPE_ID = 523
     CREATABLE = False
 
 
@@ -21214,7 +21321,7 @@ class WindowDrawnDecorations(StyledElement):
     `:has-close`, `:has-title`.
     """
     __slots__ = ()
-    TYPE_ID = 522
+    TYPE_ID = 526
     CREATABLE = True
 
     @property
@@ -21288,11 +21395,11 @@ class WindowDrawnDecorations(StyledElement):
         """WindowDrawnDecorations.TitleBarDecorations (attached). Defines the `TitleBarDecorations`
         attached property.
         """
-        return _get_str(target.handle, 1097)
+        return _get_str(target.handle, 1098)
 
     @staticmethod
     def set_title_bar_decorations(target: "FerroObject", value: str) -> None:
-        _set_str(target.handle, 1097, value)
+        _set_str(target.handle, 1098, value)
 
 
 class WindowDrawnDecorationsContent(StyledElement):
@@ -21300,14 +21407,14 @@ class WindowDrawnDecorationsContent(StyledElement):
     Contains three visual slots: underlay, overlay, and fullscreen popover.
     """
     __slots__ = ()
-    TYPE_ID = 523
+    TYPE_ID = 527
     CREATABLE = True
 
 
 class WindowNotificationManager(TemplatedControl):
     """An [`INotificationManager`] that displays notifications in a window."""
     __slots__ = ()
-    TYPE_ID = 524
+    TYPE_ID = 528
     CREATABLE = True
 
     @property
@@ -21336,7 +21443,7 @@ class XamlAmbientLight(XamlLight):
     target.
     """
     __slots__ = ()
-    TYPE_ID = 526
+    TYPE_ID = 530
     CREATABLE = True
 
     @property
@@ -21353,8 +21460,8 @@ class XamlAmbientLight(XamlLight):
         """XamlAmbientLight.IsTarget (attached). `IsTarget` (attached): the ambient lights light
         the element or brush it is set on.
         """
-        return _get_bool(target.handle, 1108)
+        return _get_bool(target.handle, 1109)
 
     @staticmethod
     def set_is_target(target: "FerroObject", value: bool) -> None:
-        _set_bool(target.handle, 1108, value)
+        _set_bool(target.handle, 1109, value)
