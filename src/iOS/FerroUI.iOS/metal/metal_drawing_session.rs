@@ -215,3 +215,13 @@ impl IMetalPlatformSurfaceRenderingSession for MetalDrawingSession {
         self.shared.frame_presented();
     }
 }
+
+impl Drop for MetalDrawingSession {
+    fn drop(&mut self) {
+        if self.drawable.get_mut().take().is_some() {
+            if let Some(layer) = &self.present_with_transaction {
+                layer.0.setPresentsWithTransaction(false);
+            }
+        }
+    }
+}
