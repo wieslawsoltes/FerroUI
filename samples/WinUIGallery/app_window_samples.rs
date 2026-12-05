@@ -28,7 +28,7 @@ use ferroui_controls::{
     Border, Button, CheckBox, ComboBox, Control, InfoBar, ItemsSource, NumberBox, SplitButton,
     TextBlock, TextBox, TitleBar, ToggleSwitch, TopLevel, Window, WindowDecorations, WindowState,
 };
-use ferroui_controls_color_picker::ColorView;
+use ferroui_controls_color_picker::{ColorPickerFluentTheme, ColorView};
 use ferroui_markup_xaml::XamlLoadError;
 use ferroui_markup_xaml_loader::FerroRuntimeXamlLoader;
 use crate::window_samples::{owner_window, NO_WINDOWS};
@@ -707,6 +707,9 @@ pub(crate) fn title_bar_page(root: &Ref<Control>) -> Option<Rc<TitleBarPage>> {
 }
 
 fn wire_app_window_title_bar(root: &Ref<Control>) {
+    // The Fluent templates of the colour pickers, scoped to the page (as on the ColorPicker page): the
+    // typed constructor builds the Fluent document alone, without the loader table of the crate.
+    root.styles().add(ColorPickerFluentTheme::new().as_style());
     let page = Rc::new(TitleBarPage {
         root: root.downgrade(),
         colors: TITLE_BAR_COLORS.map(|(_, color)| Cell::new(Color::from_uint32(color))),
