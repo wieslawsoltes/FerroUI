@@ -274,22 +274,56 @@ impl SkiaMetalRenderTarget {
 }
 
 impl ISkiaGpuRenderTarget for SkiaMetalRenderTarget {
-    #[cfg(not(ferro_skia_apple_ganesh))]
     fn begin_rendering_session(
+        &self,
+        scene_info: &RenderTargetSceneInfo,
+        surface_props: &skia_safe::SurfaceProps,
+    ) -> Rc<dyn ISkiaGpuRenderSession> {
+        self.try_begin_rendering_session(scene_info, surface_props)
+            .unwrap_or_else(|error| panic!("{error}"))
+    }
+
+    #[cfg(not(ferro_skia_apple_ganesh))]
+    fn try_begin_rendering_session(
         &self,
         _scene_info: &RenderTargetSceneInfo,
         surface_props: &skia_safe::SurfaceProps,
-    ) -> Rc<dyn ISkiaGpuRenderSession> {
-        let target = self.target.borrow().clone().expect("SkiaMetalRenderTarget has been disposed");
-        let context = self.context.borrow().clone().expect("SkiaMetalGpu has been disposed");
+    ) -> Result<Rc<dyn ISkiaGpuRenderSession>, ferroui_base::platform::RenderTargetError> {
+        let Some(target) = self.target.borrow().clone() else {
+            return Err(ferroui_base::RenderTargetCorruptedError::new_with_message(
+                "SkiaMetalRenderTarget has been disposed",
+            )
+            .into());
+        };
+        let Some(context) = self.context.borrow().clone() else {
+            return Err(ferroui_base::RenderTargetCorruptedError::new_with_message(
+                "SkiaMetalGpu has been disposed",
+            )
+            .into());
+        };
+        let state = target.state();
+        if state.is_corrupted {
+            return Err(ferroui_base::RenderTargetCorruptedError::new().into());
+        }
+        if !state.is_ready {
+            return Err(ferroui_base::RenderTargetNotReadyError::new().into());
+        }
 
         let session = target.begin_rendering();
         let size = session.size();
+        let raw_texture = session.texture();
+        if raw_texture.is_null() || size.width <= 0 || size.height <= 0 {
+            session.dispose();
+            return Err(ferroui_base::RenderTargetNotReadyError::new_with_message(
+                "The Metal surface has no drawable.",
+            )
+            .into());
+        }
 
         // SAFETY: the session keeps the `id<MTLTexture>` it hands out alive
         // until it is disposed, which happens after the surface wrapping the
         // texture is released (see `SkiaMetalRenderSession::dispose`).
-        let backend_texture = unsafe { backend_textures::make_metal((size.width, size.height), session.texture()) };
+        let backend_texture = unsafe { backend_textures::make_metal((size.width, size.height), raw_texture) };
 
         let surface = context.with_recorder(|recorder| {
             surfaces::wrap_backend_texture(recorder, &backend_texture, ColorType::BGRA8888, None, Some(surface_props))
@@ -297,33 +331,60 @@ impl ISkiaGpuRenderTarget for SkiaMetalRenderTarget {
 
         let Some(surface) = surface else {
             session.dispose();
-            panic!("Unable to create a Skia surface for the Metal texture.");
+            return Err(ferroui_base::RenderTargetCorruptedError::new_with_message(
+                "Unable to create a Skia surface for the Metal texture.",
+            )
+            .into());
         };
 
-        Rc::new(SkiaMetalRenderSession::new(context, surface, session))
+        Ok(Rc::new(SkiaMetalRenderSession::new(context, surface, session)))
     }
 
     /// The texture of the session as a Ganesh render target with the origin
     /// the session reports (the configuration `ferro_skia_apple_ganesh`), as
     /// the original does.
     #[cfg(ferro_skia_apple_ganesh)]
-    fn begin_rendering_session(
+    fn try_begin_rendering_session(
         &self,
         _scene_info: &RenderTargetSceneInfo,
         surface_props: &skia_safe::SurfaceProps,
-    ) -> Rc<dyn ISkiaGpuRenderSession> {
-        // The original: "TODO: use expectedPixelSize".
-        let target = self.target.borrow().clone().expect("SkiaMetalRenderTarget has been disposed");
-        let context = self.context.borrow().clone().expect("SkiaMetalGpu has been disposed");
+    ) -> Result<Rc<dyn ISkiaGpuRenderSession>, ferroui_base::platform::RenderTargetError> {
+        let Some(target) = self.target.borrow().clone() else {
+            return Err(ferroui_base::RenderTargetCorruptedError::new_with_message(
+                "SkiaMetalRenderTarget has been disposed",
+            )
+            .into());
+        };
+        let Some(context) = self.context.borrow().clone() else {
+            return Err(ferroui_base::RenderTargetCorruptedError::new_with_message(
+                "SkiaMetalGpu has been disposed",
+            )
+            .into());
+        };
+        let state = target.state();
+        if state.is_corrupted {
+            return Err(ferroui_base::RenderTargetCorruptedError::new().into());
+        }
+        if !state.is_ready {
+            return Err(ferroui_base::RenderTargetNotReadyError::new().into());
+        }
 
         let session = target.begin_rendering();
         let size = session.size();
+        let raw_texture = session.texture();
+        if raw_texture.is_null() || size.width <= 0 || size.height <= 0 {
+            session.dispose();
+            return Err(ferroui_base::RenderTargetNotReadyError::new_with_message(
+                "The Metal surface has no drawable.",
+            )
+            .into());
+        }
 
         // SAFETY: the session keeps the `id<MTLTexture>` it hands out alive
         // until it is disposed, which happens after the surface and the
         // render target wrapping the texture are released (see
         // `SkiaMetalRenderSession::dispose`).
-        let texture_info = unsafe { mtl::TextureInfo::new(session.texture() as _) };
+        let texture_info = unsafe { mtl::TextureInfo::new(raw_texture as _) };
         let backend_target = backend_render_targets::make_mtl((size.width, size.height), &texture_info);
 
         let origin = if session.is_y_flipped() { SurfaceOrigin::BottomLeft } else { SurfaceOrigin::TopLeft };
@@ -341,10 +402,13 @@ impl ISkiaGpuRenderTarget for SkiaMetalRenderTarget {
         let Some(surface) = surface else {
             drop(backend_target);
             session.dispose();
-            panic!("Unable to create a Skia surface for the Metal texture.");
+            return Err(ferroui_base::RenderTargetCorruptedError::new_with_message(
+                "Unable to create a Skia surface for the Metal texture.",
+            )
+            .into());
         };
 
-        Rc::new(SkiaMetalRenderSession::new(context, surface, session, backend_target))
+        Ok(Rc::new(SkiaMetalRenderSession::new(context, surface, session, backend_target)))
     }
 
     fn state(&self) -> PlatformRenderTargetState {
