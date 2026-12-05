@@ -122,29 +122,56 @@ export async function measure(site, { rounds = 3, width = 1400, height = 900, an
     const address = /^https?:/.test(site) ? site : null;
     const directory = address ? fs.mkdtempSync(path.join(os.tmpdir(), "ferroui-navigation-")) : site;
     const threaded = !address && fs.existsSync(path.join(site, "ferroui-threads.js"));
+    const moduleScript = !address
+        ? ["control-catalog-browser.js", "control_catalog_browser.js"].map((name) => path.join(site, name)).find((file) => fs.existsSync(file))
+        : undefined;
+    const progpuSite = !address && !/(?:^|&)Renderer=(?:Skia|Vello)(?:&|$)/i.test(query)
+        && moduleScript !== undefined
+        && /(?:__ferrouiProGpuBridge|progpuSubmitPacket)/.test(fs.readFileSync(moduleScript, "utf8"));
     const page = drive(await open(directory, {
-        query: `?RenderingMode=WebGL2${threaded ? "&RenderThread=false" : ""}${query}`, width, height, angle,
+        query: `?RenderingMode=${progpuSite ? "WebGPU" : "WebGL2"}${threaded ? "&RenderThread=false" : ""}${query}`, width, height, angle,
         isolated: threaded, initScript: GL_WORK_PROBE, navigate: !address,
     }));
     try {
         if (address) { await page.send("Page.navigate", { url: address }); }
         await waitUntilReady(page, START_TIMEOUT);
         const rendering = await page.rendering();
+        const isWebGpu = rendering.kind === "webgpu";
         await page.evaluate(TIMES);
         if (slowdown > 1) { await page.send("Emulation.setCPUThrottlingRate", { rate: slowdown }); }
+
+        const readBridge = async () => JSON.parse(await page.evaluate(
+            `JSON.stringify({ packets: globalThis.__ferrouiProGpuBridge?.packetsSubmitted ?? 0, commands: globalThis.__ferrouiProGpuBridge?.commandsExecuted ?? 0, errors: globalThis.__ferrouiProGpuBridge?.validationErrors?.length ?? 0 })`
+        ));
 
         const go = async (text) => {
             const entry = await page.find(text, inDrawer);
             const before = Number((await page.rendering()).frames);
+            const bridgeBefore = isWebGpu ? await readBridge() : null;
             await page.evaluate(`(__ferroNavigation.target = ${JSON.stringify(text)}, __ferroNavigation.start = 0, __ferroNavigation.before = __ferroNavigation.pixels(), 0)`);
             await page.clickElement(entry);
             await page.until(`the page "${text}" is shown`, (s) => s.page === text && !s.navigating, 60_000);
             await sleep(SETTLE);
             const times = JSON.parse(await page.evaluate("JSON.stringify(__ferroNavigation)"));
-            const work = await readGlWork(page);
-            if (work.draws === 0) {
-                throw new Error(`no draw call was counted for the switch to "${text}": the frames of the site are not `
-                    + `drawn with WebGL on the thread of the page (${JSON.stringify(rendering)})`);
+            let work;
+            if (isWebGpu) {
+                const bridgeAfter = await readBridge();
+                const zeroCounts = Object.fromEntries(GL_WORK_COUNTS.map((name) => [name, 0]));
+                work = {
+                    ...zeroCounts,
+                    draws: Math.max(0, bridgeAfter.commands - bridgeBefore.commands),
+                    packets: Math.max(0, bridgeAfter.packets - bridgeBefore.packets),
+                    validationErrors: bridgeAfter.errors,
+                };
+                if (work.draws === 0 && work.packets === 0) {
+                    throw new Error(`no WebGPU packet was submitted for the switch to "${text}" (${JSON.stringify(rendering)})`);
+                }
+            } else {
+                work = await readGlWork(page);
+                if (work.draws === 0) {
+                    throw new Error(`no draw call was counted for the switch to "${text}": the frames of the site are not `
+                        + `drawn with WebGL on the thread of the page (${JSON.stringify(rendering)})`);
+                }
             }
             return { page: text, frames: Number((await page.rendering()).frames) - before, shownMs: Math.round(times.shown ?? 0), endedMs: Math.round(times.drawn ?? times.ended ?? 0), paintedMs: Math.round(times.painted ?? 0), ...work };
         };

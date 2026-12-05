@@ -561,6 +561,7 @@ dependencies = [
  "ferroui-media-camera",
  "ferroui-media-camera-browser",
  "ferroui-media-video-browser",
+ "ferroui-progpu",
  "ferroui-render3d",
  "ferroui-skia",
  "wasm-bindgen",
@@ -3015,6 +3016,7 @@ dependencies = [
  "objc2",
  "objc2-metal",
  "progpu-native-sys",
+ "wasm-bindgen",
  "x11-dl",
 ]
 
