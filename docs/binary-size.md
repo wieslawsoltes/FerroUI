@@ -2368,7 +2368,10 @@ job); its list of known cases, each with its reason, is `scripts/conventions/siz
    non-generic core.** The generic part converts its arguments to a trait object or a plain value
    and calls the core; mark the core `#[inline(never)]` where the optimiser would copy it back.
    Case: `control_flow::dynamic` had 63 instances, 0.45 MB of code, and `ComponentHost::set_view`
-   54.9 kB at one call site (#1549, item 6).
+   54.9 kB at one call site (#1549, item 6). The same holds for the cold branch of an inlined function: a
+   property accessor (`ferro_property!`) was inlined with the registration its first call makes,
+   and moving that branch to one out-of-line function per property (`__property_first_use`) took
+   117,632 bytes of code out of the macOS dist hello world (2026-12-05).
 7. **Do not build per-type descriptors with code that is instantiated per type when the
    entries are shared; keep no single function above about 50 kB in the size report.** Make the
    shared entries once, type-erased, and adapt them to each type (or use a static table). Case:
