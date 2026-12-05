@@ -1,5 +1,5 @@
 //! Tests of the WinUI additions of the table view (`docs/porting/winui-controls.md`, section
-//! 10.11): each is opt-in, so the first test of each group checks that its default keeps the
+//! 10.21): each is opt-in, so the first test of each group checks that its default keeps the
 //! upstream table view, the others its WinUI behaviour.
 
 use super::table_view_tests::*;

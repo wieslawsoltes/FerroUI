@@ -1,5 +1,5 @@
 //! Tests of the in-place editing of the cells of the table view (WinUI additions,
-//! `docs/porting/winui-controls.md`, section 10.11): the first test checks that the defaults keep
+//! `docs/porting/winui-controls.md`, section 10.21): the first test checks that the defaults keep
 //! the upstream (read-only) table view.
 
 use super::table_view_tests::*;
