@@ -20,6 +20,9 @@ Usage:
                       [--crate-path crate|ferroui_animated_visuals] [--attribution TEXT]
 
 Differences from WinUI handled here, each named where it is written:
+- A reference parameter of an expression is named by a letter first (`_` is
+  `root`, `_theme` is `theme`): the expression parser of the port starts an
+  identifier with a letter.
 - `IsVisible` is the property `Visible` of a FerroUI visual.
 - `RotationAngleInDegrees` is not an animation target in FerroUI: the animation
   animates `RotationAngle`, in radians.
@@ -148,6 +151,18 @@ def fmt(value):
 
 def rust_str(text):
     return '"' + text.replace("\\", "\\\\").replace('"', '\\"') + '"'
+
+
+def letter_initial(name):
+    """A reference parameter name the expression parser of the port accepts: an identifier there
+    starts with a letter (WinUI's also takes `_`). LottieGen names the root's property set `_` and
+    the theme property set `_theme`: they become `root` and `theme`."""
+    return "root" if name == "_" else name.lstrip("_")
+
+
+def letter_initial_expression(text):
+    """`letter_initial` for every identifier of an expression that starts with `_`."""
+    return re.sub(r"(?<![\w.])_(\w*)", lambda m: letter_initial("_" + m.group(1)), text)
 
 
 class Emitter:
@@ -284,7 +299,7 @@ class Run:
         if name == "CreateLinearEasingFunction":
             return self.create("easing", "linear_easing()")
         if name == "CreateExpressionAnimation":
-            return Obj("expression", None, expression=args[0] if args else "", params=[])
+            return Obj("expression", None, expression=letter_initial_expression(args[0]) if args else "", params=[])
         if name == "CreatePropertySet":
             return self.create("property_set", f"{c}.create_property_set()")
         m = re.fullmatch(r"Create(Scalar|Vector2|Vector3|Boolean|Color)KeyFrameAnimation", name)
@@ -579,20 +594,20 @@ class Run:
                 return None
             if name == "InsertExpressionKeyFrame":
                 easing = args[2] if len(args) > 2 else None
-                obj.frames.append((args[0], None, easing, args[1]))
+                obj.frames.append((args[0], None, easing, letter_initial_expression(args[1])))
                 return None
             if name == "SetReferenceParameter":
-                obj.params.append((args[0], args[1]))
+                obj.params.append((letter_initial(args[0]), args[1]))
                 return None
         if k == "expression":
             if name == "SetReferenceParameter":
-                obj.params.append((args[0], args[1]))
+                obj.params.append((letter_initial(args[0]), args[1]))
                 return None
             if name == "ClearAllParameters":
                 obj.params = []
                 return None
             if name == "Expression":
-                obj.expression = args[0]
+                obj.expression = letter_initial_expression(args[0])
                 return None
         # C++ property setters are calls with one argument; getters calls without.
         if len(args) == 1:
