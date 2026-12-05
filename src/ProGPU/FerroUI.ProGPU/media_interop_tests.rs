@@ -1,0 +1,531 @@
+//! GPU regression tests for ProGPU shared media frame conversion, NV12 decoding, non-blocking
+//! lease retirement, and Apple Metal composition external-objects interop.
+
+use crate::device::ProGpuDevice;
+use crate::gpu::{Gpu, GpuTexture};
+use crate::layer::ProGpuLayer;
+use crate::shared_frame::ProGpuSharedFrameBitmap;
+use ferroui_base::media::imaging::{BitmapEncoderOptions, PngBitmapEncoderOptions};
+use ferroui_base::media::Colors;
+use ferroui_base::platform::{IBitmapImpl, IDrawingContextLayerImpl};
+use ferroui_base::rendering::composition::frames::*;
+use ferroui_base::{PixelSize, Rect, Vector};
+use progpu_native_sys::webgpu::*;
+use std::io::Cursor;
+use std::ptr;
+use std::sync::atomic::{AtomicUsize, Ordering};
+use std::sync::Arc;
+use std::time::{Duration, Instant};
+
+struct FrameDropCounter(Arc<AtomicUsize>);
+impl Drop for FrameDropCounter {
+    fn drop(&mut self) {
+        self.0.fetch_add(1, Ordering::SeqCst);
+    }
+}
+
+fn rec709_to_srgb_channel(byte: u8) -> f64 {
+    let linear = (f64::from(byte) / 255.0).powf(2.4);
+    let srgb = if linear < 0.0031308 {
+        12.92 * linear
+    } else {
+        1.055 * linear.powf(1.0 / 2.4) - 0.055
+    };
+    (srgb * 255.0).clamp(0.0, 255.0)
+}
+
+fn create_r8_or_rg8_texture(
+    device: &std::rc::Rc<ProGpuDevice>,
+    width: u32,
+    height: u32,
+    format: WGPUTextureFormat,
+    bytes_per_pixel: u32,
+    data: &[u8],
+) -> std::rc::Rc<GpuTexture> {
+    let (raw, view) = device.create_target_with_format(width, height, format);
+    // SAFETY: `raw` is a live texture of `device` with `CopyDst | TextureBinding`.
+    unsafe {
+        let dest = WGPUTexelCopyTextureInfo {
+            texture: raw,
+            mipLevel: 0,
+            origin: WGPUOrigin3D { x: 0, y: 0, z: 0 },
+            aspect: WGPUTextureAspect_All,
+        };
+        let layout = WGPUTexelCopyBufferLayout {
+            offset: 0,
+            bytesPerRow: width * bytes_per_pixel,
+            rowsPerImage: height,
+        };
+        let extent = WGPUExtent3D { width, height, depthOrArrayLayers: 1 };
+        wgpuQueueWriteTexture(
+            device.queue(),
+            &dest,
+            data.as_ptr() as *const std::ffi::c_void,
+            data.len(),
+            &layout,
+            &extent,
+        );
+    }
+    GpuTexture::from_external(device, raw, view, width, height)
+}
+
+/// Consolidated cross-platform GPU media frame test (shares one `ProGpuDevice` to avoid
+/// parallel software-Vulkan teardown issues on Linux CI).
+#[test]
+fn shared_frame_conversion_and_nv12_shaders_render_and_retire_on_gpu() {
+    let Ok(device) = ProGpuDevice::new() else {
+        return;
+    };
+    let gpu = Gpu::new(device);
+
+    // 1. Single-plane sRGB + Rec.709 bottom-up GPU conversion, single conversion across 2 draws,
+    //    Unsupported CPU export, and non-blocking GPU lease retirement.
+    for (color, top_left_origin) in [(FrameColor::Srgb, true), (FrameColor::Rec709Full, false)] {
+        let (w, h) = (8u32, 8u32);
+        let src = GpuTexture::new(gpu.device(), w, h);
+        // Top half: [40, 120, 210, 255]; Bottom half: [220, 80, 30, 255].
+        let mut pixels = vec![0u8; (w * h * 4) as usize];
+        for y in 0..h {
+            let rgba = if y < h / 2 { [40u8, 120, 210, 255] } else { [220u8, 80, 30, 255] };
+            for x in 0..w {
+                let i = ((y * w + x) * 4) as usize;
+                pixels[i..i + 4].copy_from_slice(&rgba);
+            }
+        }
+        src.write(&pixels);
+
+        let budget = FrameBudget::new(FrameBudgetLimits::default());
+        let drops = Arc::new(AtomicUsize::new(0));
+        let meta = FrameMetadata {
+            identity: FrameIdentity { source: 1, generation: 1, sequence: 1 },
+            width: w,
+            height: h,
+            visible: FrameRegion { x: 0, y: 0, width: w, height: h },
+            format: FrameFormat::Rgba8,
+            color,
+            alpha: FrameAlpha::Opaque,
+            rotation: FrameRotation::None,
+            mirrored: false,
+            top_left_origin,
+            timestamp: Duration::ZERO,
+            device: None,
+            device_generation: 1,
+            planes: vec![FramePlane { offset: 0, stride: (w * 4) as u64, length: (w * h * 4) as u64 }],
+            retained_bytes: (w * h * 4) as u64,
+        };
+        let lease = budget.lease(meta, FrameDropCounter(drops.clone())).unwrap();
+        let counters = lease.counters();
+        let bitmap = Arc::new(ProGpuSharedFrameBitmap::new(src, None, lease));
+
+        // Explicit CPU export is forbidden.
+        let mut sink = Cursor::new(Vec::new());
+        assert!(bitmap.save(&mut sink, &BitmapEncoderOptions::Png(PngBitmapEncoderOptions::default())).is_err());
+
+        // Draw twice onto a 16x16 layer: must convert once on the GPU.
+        let layer = ProGpuLayer::new(Some(gpu.clone()), PixelSize::new(16, 16), Vector::new(96.0, 96.0));
+        for _ in 0..2 {
+            let mut dc = layer.create_drawing_context();
+            dc.clear(Colors::WHITE);
+            dc.draw_bitmap(&*bitmap, 1.0, Rect::new(0.0, 0.0, 8.0, 8.0), Rect::new(0.0, 0.0, 16.0, 16.0));
+            dc.dispose();
+        }
+        let out = layer.texture().expect("layer rendered").read();
+        // Top-left sampled pixel (x=4, y=2): when top_left_origin=false, bottom half [220,80,30] flips to top!
+        let idx = ((2 * 16 + 4) * 4) as usize;
+        let drawn = &out[idx..idx + 4];
+        let src_rgb = if top_left_origin { [40u8, 120, 210] } else { [220u8, 80, 30] };
+        let expected: [f64; 3] = match color {
+            FrameColor::Rec709Full => [
+                rec709_to_srgb_channel(src_rgb[0]),
+                rec709_to_srgb_channel(src_rgb[1]),
+                rec709_to_srgb_channel(src_rgb[2]),
+            ],
+            _ => [f64::from(src_rgb[0]), f64::from(src_rgb[1]), f64::from(src_rgb[2])],
+        };
+        for c in 0..3 {
+            assert!(
+                (f64::from(drawn[c]) - expected[c]).abs() <= 2.0,
+                "{color:?} top_left={top_left_origin}: got {drawn:?}, expected {expected:?}"
+            );
+        }
+        assert_eq!(255, drawn[3]);
+
+        let snap = counters.snapshot();
+        assert_eq!(1, snap.gpu_conversions, "{color:?}: converted once for two draws");
+        assert_eq!(0, snap.preview.attempts, "{color:?}: zero CPU pixel transfers");
+
+        bitmap.dispose();
+        drop(bitmap);
+        let deadline = Instant::now() + Duration::from_secs(5);
+        while gpu.device().poll_frame_reads() {
+            assert!(Instant::now() < deadline, "GPU frame read did not retire");
+            std::thread::yield_now();
+        }
+        assert!(!gpu.device().poll_frame_reads(), "quiet leases must not spin");
+        assert_eq!(1, drops.load(Ordering::SeqCst), "frame lease returned once after GPU read");
+        assert_eq!(0, budget.usage().frames, "frame budget released");
+    }
+
+    // 2. Two-plane NV12 (R8 luma + RG8 chroma) GPU conversion in limited range (neutral gray Y=126, U=128, V=128).
+    {
+        let (w, h) = (8u32, 8u32);
+        let luma = create_r8_or_rg8_texture(gpu.device(), w, h, WGPUTextureFormat_R8Unorm, 1, &vec![126u8; (w * h) as usize]);
+        let chroma = create_r8_or_rg8_texture(
+            gpu.device(),
+            w / 2,
+            h / 2,
+            WGPUTextureFormat_RG8Unorm,
+            2,
+            &vec![128u8; ((w / 2) * (h / 2) * 2) as usize],
+        );
+        let budget = FrameBudget::new(FrameBudgetLimits::default());
+        let meta = FrameMetadata {
+            identity: FrameIdentity { source: 2, generation: 1, sequence: 1 },
+            width: w,
+            height: h,
+            visible: FrameRegion { x: 0, y: 0, width: w, height: h },
+            format: FrameFormat::Nv12,
+            color: FrameColor::Rec709Limited,
+            alpha: FrameAlpha::Opaque,
+            rotation: FrameRotation::None,
+            mirrored: false,
+            top_left_origin: true,
+            timestamp: Duration::ZERO,
+            device: None,
+            device_generation: 1,
+            planes: vec![
+                FramePlane { offset: 0, stride: w as u64, length: (w * h) as u64 },
+                FramePlane { offset: (w * h) as u64, stride: w as u64, length: ((w * h) / 2) as u64 },
+            ],
+            retained_bytes: ((w * h * 3) / 2) as u64,
+        };
+        let lease = budget.lease(meta, ()).unwrap();
+        let bitmap = Arc::new(ProGpuSharedFrameBitmap::new_nv12(luma, chroma, None, lease));
+        let converted = bitmap.texture(&gpu).expect("NV12 GPU conversion succeeded");
+        let pixels = converted.read();
+        // Y=(126-16)/219 = 0.5023 -> BT.1886 -> sRGB ~ 0.483 * 255 = ~123, neutral R==G==B, A==255.
+        let p = &pixels[0..4];
+        let y_norm: f64 = (126.0 - 16.0) / 219.0;
+        let expected = rec709_to_srgb_channel((y_norm * 255.0).round() as u8);
+        for c in 0..3 {
+            assert!((f64::from(p[c]) - expected).abs() <= 2.5, "NV12 pixel {p:?}, expected ~{expected}");
+        }
+        assert_eq!(255, p[3]);
+        bitmap.dispose();
+        drop(bitmap);
+        let deadline = Instant::now() + Duration::from_secs(5);
+        while gpu.device().poll_frame_reads() {
+            assert!(Instant::now() < deadline);
+            std::thread::yield_now();
+        }
+        assert_eq!(0, budget.usage().frames);
+    }
+}
+
+#[cfg(target_os = "macos")]
+mod metal_tests {
+    use super::*;
+    use crate::context::ProGpuContext;
+    use ferroui_base::platform::{
+        IExternalObjectsRenderInterfaceContextFeature, IOptionalFeatureProvider, IPlatformGraphicsContext,
+        IPlatformHandle, IPlatformRenderInterfaceContext, PlatformGraphicsExternalImageFormat,
+        PlatformGraphicsExternalImageProperties,
+    };
+    use ferroui_base::rendering::composition::CompositionGpuImportedImageSynchronizationCapabilities;
+    use ferroui_metal::{IMetalDevice, IMetalExternalObjectsFeature, IMetalExternalTexture, IMetalSharedEvent};
+    use objc2::rc::Retained;
+    use objc2::runtime::ProtocolObject;
+    use objc2_metal::{
+        MTLCommandQueue, MTLCreateSystemDefaultDevice, MTLDevice, MTLOrigin, MTLPixelFormat, MTLRegion, MTLSize,
+        MTLTexture, MTLTextureDescriptor, MTLTextureUsage,
+    };
+    use std::any::{Any, TypeId};
+    use std::ffi::c_void;
+    use std::rc::Rc;
+
+    const TEST_LUID: [u8; 8] = [1, 2, 3, 4, 5, 6, 7, 8];
+
+    struct TestHandle;
+    impl IPlatformHandle for TestHandle {
+        fn handle(&self) -> isize {
+            1
+        }
+        fn handle_descriptor(&self) -> Option<&str> {
+            Some("IOSurfaceRef")
+        }
+        fn as_any(&self) -> &(dyn Any + 'static) {
+            self
+        }
+    }
+
+    struct TestMetalTexture(Retained<ProtocolObject<dyn MTLTexture>>);
+    impl IMetalExternalTexture for TestMetalTexture {
+        fn handle(&self) -> *mut c_void {
+            Retained::as_ptr(&self.0) as *mut c_void
+        }
+        fn width(&self) -> i32 {
+            self.0.width() as i32
+        }
+        fn height(&self) -> i32 {
+            self.0.height() as i32
+        }
+        fn samples(&self) -> i32 {
+            1
+        }
+        fn dispose(&self) {}
+    }
+
+    struct TestExternalObjects {
+        texture: Retained<ProtocolObject<dyn MTLTexture>>,
+    }
+    impl IMetalExternalObjectsFeature for TestExternalObjects {
+        fn supported_image_handle_types(&self) -> Vec<String> {
+            vec!["IOSurfaceRef".to_owned()]
+        }
+        fn supported_semaphore_types(&self) -> Vec<String> {
+            vec!["MetalSharedEvent".to_owned()]
+        }
+        fn device_luid(&self) -> Option<Vec<u8>> {
+            Some(TEST_LUID.to_vec())
+        }
+        fn get_synchronization_capabilities(
+            &self,
+            _: &str,
+        ) -> CompositionGpuImportedImageSynchronizationCapabilities {
+            CompositionGpuImportedImageSynchronizationCapabilities::TIMELINE_SEMAPHORES
+        }
+        fn import_image(
+            &self,
+            _: Rc<dyn IPlatformHandle>,
+            _: PlatformGraphicsExternalImageProperties,
+        ) -> Rc<dyn IMetalExternalTexture> {
+            Rc::new(TestMetalTexture(self.texture.clone()))
+        }
+        fn import_shared_event(&self, _: Rc<dyn IPlatformHandle>) -> Rc<dyn IMetalSharedEvent> {
+            unreachable!()
+        }
+        fn submit_wait(&self, _: &dyn IMetalSharedEvent, _: u64) {}
+        fn submit_signal(&self, _: &dyn IMetalSharedEvent, _: u64) {}
+    }
+
+    struct TestMetalDevice {
+        device: Retained<ProtocolObject<dyn MTLDevice>>,
+        queue: Retained<ProtocolObject<dyn MTLCommandQueue>>,
+        external: Rc<dyn IMetalExternalObjectsFeature>,
+    }
+
+    impl IOptionalFeatureProvider for TestMetalDevice {
+        fn try_get_feature(&self, feature_type: TypeId) -> Option<Rc<dyn Any>> {
+            if feature_type == TypeId::of::<dyn IMetalExternalObjectsFeature>() {
+                return Some(Rc::new(self.external.clone()));
+            }
+            None
+        }
+    }
+
+    struct NoopDisposable;
+    impl ferroui_base::reactive::IDisposable for NoopDisposable {
+        fn dispose(&self) {}
+    }
+
+    impl IPlatformGraphicsContext for TestMetalDevice {
+        fn is_lost(&self) -> bool {
+            false
+        }
+        fn ensure_current(&self) -> Rc<dyn ferroui_base::reactive::IDisposable> {
+            Rc::new(NoopDisposable)
+        }
+        fn dispose(&self) {}
+        fn as_any(&self) -> &(dyn Any + 'static) {
+            self
+        }
+    }
+
+    impl IMetalDevice for TestMetalDevice {
+        fn device(&self) -> *mut c_void {
+            Retained::as_ptr(&self.device) as *mut c_void
+        }
+        fn command_queue(&self) -> *mut c_void {
+            Retained::as_ptr(&self.queue) as *mut c_void
+        }
+    }
+
+    struct TestGraphicsContext(Rc<dyn IMetalDevice>);
+    impl IOptionalFeatureProvider for TestGraphicsContext {
+        fn try_get_feature(&self, feature_type: TypeId) -> Option<Rc<dyn Any>> {
+            if feature_type == TypeId::of::<dyn IMetalDevice>() {
+                return Some(Rc::new(self.0.clone()));
+            }
+            None
+        }
+    }
+    impl IPlatformGraphicsContext for TestGraphicsContext {
+        fn is_lost(&self) -> bool {
+            false
+        }
+        fn ensure_current(&self) -> Rc<dyn ferroui_base::reactive::IDisposable> {
+            Rc::new(NoopDisposable)
+        }
+        fn dispose(&self) {}
+        fn as_any(&self) -> &(dyn Any + 'static) {
+            self
+        }
+    }
+
+    #[test]
+    fn metal_external_objects_import_converts_once_refuses_stale_and_retires_after_gpu() {
+        let Some(mtl_device) = MTLCreateSystemDefaultDevice() else {
+            return;
+        };
+        let Some(mtl_queue) = mtl_device.newCommandQueueWithMaxCommandBufferCount(4096) else {
+            return;
+        };
+        let desc = unsafe {
+            MTLTextureDescriptor::texture2DDescriptorWithPixelFormat_width_height_mipmapped(
+                MTLPixelFormat::BGRA8Unorm,
+                8,
+                8,
+                false,
+            )
+        };
+        desc.setUsage(MTLTextureUsage::ShaderRead);
+        let mtl_tex = mtl_device.newTextureWithDescriptor(&desc).expect("Metal BGRA texture");
+        let bgra = [200u8, 100, 50, 255]; // B=200, G=100, R=50, A=255
+        let mut bytes = Vec::with_capacity(8 * 8 * 4);
+        for _ in 0..64 {
+            bytes.extend_from_slice(&bgra);
+        }
+        let region = MTLRegion {
+            origin: MTLOrigin { x: 0, y: 0, z: 0 },
+            size: MTLSize { width: 8, height: 8, depth: 1 },
+        };
+        unsafe {
+            mtl_tex.replaceRegion_mipmapLevel_withBytes_bytesPerRow(
+                region,
+                0,
+                ptr::NonNull::new(bytes.as_mut_ptr() as *mut c_void).unwrap(),
+                8 * 4,
+            );
+        }
+
+        let metal: Rc<dyn IMetalDevice> = Rc::new(TestMetalDevice {
+            device: mtl_device,
+            queue: mtl_queue,
+            external: Rc::new(TestExternalObjects { texture: mtl_tex }),
+        });
+        let graphics: Rc<dyn IPlatformGraphicsContext> = Rc::new(TestGraphicsContext(metal));
+        let context = ProGpuContext::new(Some(graphics));
+        assert!(context.has_device());
+
+        let feature = context
+            .public_features()
+            .remove(&TypeId::of::<dyn IExternalObjectsRenderInterfaceContextFeature>())
+            .and_then(|f| f.downcast::<Rc<dyn IExternalObjectsRenderInterfaceContextFeature>>().ok())
+            .map(|f| (*f).clone())
+            .expect("ProGpuContext exposes IExternalObjectsRenderInterfaceContextFeature on Metal");
+        assert_eq!(feature.supported_image_handle_types(), vec!["IOSurfaceRef"]);
+        assert_eq!(feature.device_luid(), Some(TEST_LUID.to_vec()));
+
+        let imported = feature.import_image(
+            Rc::new(TestHandle),
+            PlatformGraphicsExternalImageProperties {
+                width: 8,
+                height: 8,
+                format: PlatformGraphicsExternalImageFormat::B8G8R8A8UNorm,
+                memory_size: 256,
+                memory_offset: 0,
+                top_left_origin: true,
+                vulkan_properties: None,
+                dma_buf_properties: None,
+            },
+        );
+
+        for color in [FrameColor::Srgb, FrameColor::Rec709Full] {
+            let budget = FrameBudget::new(FrameBudgetLimits::default());
+            let meta = FrameMetadata {
+                identity: FrameIdentity { source: 1, generation: 1, sequence: 1 },
+                width: 8,
+                height: 8,
+                visible: FrameRegion { x: 0, y: 0, width: 8, height: 8 },
+                format: FrameFormat::Bgra8,
+                color,
+                alpha: FrameAlpha::Opaque,
+                rotation: FrameRotation::None,
+                mirrored: false,
+                top_left_origin: true,
+                timestamp: Duration::ZERO,
+                device: Some(DeviceIdentity::Luid(TEST_LUID.to_vec())),
+                device_generation: feature.shared_context_generation(),
+                planes: vec![FramePlane { offset: 0, stride: 32, length: 256 }],
+                retained_bytes: 256,
+            };
+
+            // Refuses stale generation, mismatched LUID, and straight alpha.
+            let mut stale = meta.clone();
+            stale.device_generation += 1;
+            assert_eq!(
+                Some(FrameError::StaleGeneration),
+                imported.acquire_shared_bitmap(budget.lease(stale, ()).unwrap()).err()
+            );
+            let mut other = meta.clone();
+            other.device = Some(DeviceIdentity::Luid(vec![9; 8]));
+            assert_eq!(
+                Some(FrameError::DeviceMismatch),
+                imported.acquire_shared_bitmap(budget.lease(other, ()).unwrap()).err()
+            );
+            let mut straight = meta.clone();
+            straight.alpha = FrameAlpha::Straight;
+            assert_eq!(
+                Some(FrameError::UnsupportedFormat),
+                imported.acquire_shared_bitmap(budget.lease(straight, ()).unwrap()).err()
+            );
+
+            let drops = Arc::new(AtomicUsize::new(0));
+            let lease = budget.lease(meta, FrameDropCounter(drops.clone())).unwrap();
+            let counters = lease.counters();
+            let bitmap = imported.acquire_shared_bitmap(lease).expect("acquired Metal shared bitmap");
+
+            let layer = context.create_offscreen_render_target(PixelSize::new(32, 32), Vector::new(1.0, 1.0), false);
+            for _ in 0..2 {
+                let mut dc = layer.create_drawing_context();
+                dc.clear(Colors::WHITE);
+                dc.draw_bitmap(&*bitmap, 1.0, Rect::new(0.0, 0.0, 8.0, 8.0), Rect::new(0.0, 0.0, 16.0, 16.0));
+                dc.dispose();
+            }
+            let progpu_layer = layer.as_any().downcast_ref::<ProGpuLayer>().expect("ProGpuLayer");
+            let pixels = progpu_layer.texture().expect("layer texture").read();
+            let idx = ((6 * 32 + 6) * 4) as usize;
+            let drawn = &pixels[idx..idx + 4];
+            let expected = match color {
+                FrameColor::Rec709Full => [
+                    rec709_to_srgb_channel(bgra[2]),
+                    rec709_to_srgb_channel(bgra[1]),
+                    rec709_to_srgb_channel(bgra[0]),
+                ],
+                _ => [f64::from(bgra[2]), f64::from(bgra[1]), f64::from(bgra[0])],
+            };
+            for c in 0..3 {
+                assert!(
+                    (f64::from(drawn[c]) - expected[c]).abs() <= 2.0,
+                    "Metal {color:?}: got {drawn:?}, expected {expected:?}"
+                );
+            }
+            assert_eq!(255, drawn[3]);
+
+            let snap = counters.snapshot();
+            assert_eq!(1, snap.gpu_imports);
+            assert_eq!(1, snap.gpu_conversions);
+            assert_eq!(0, snap.preview.attempts);
+
+            bitmap.dispose();
+            drop(bitmap);
+            let deadline = Instant::now() + Duration::from_secs(5);
+            while context.poll_pending_gpu_work() {
+                assert!(Instant::now() < deadline, "Metal frame read did not retire");
+                std::thread::yield_now();
+            }
+            assert_eq!(1, drops.load(Ordering::SeqCst));
+            assert_eq!(0, budget.usage().frames);
+        }
+    }
+}
