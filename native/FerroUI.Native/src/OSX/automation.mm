@@ -6,9 +6,9 @@
 #include "FrnView.h"
 #include "WindowInterfaces.h"
 
-// The text ranges of an editor's text provider (the `text-editor` feature of ferroui-native,
-// FRN_TEXT_EDITOR): without it the element has the accessibility of main's text fields.
-#if FRN_TEXT_EDITOR
+// The caret of a text provider (its length, selection and text) is in every application, so
+// that VoiceOver follows caret moves (#430). The rest of the text ranges of an editor's text
+// provider (the `text-editor` feature of ferroui-native, FRN_TEXT_EDITOR) is opt-in.
 static NSRange ToNSRange(FrnTextSpan span)
 {
     if (span.Start < 0 || span.End < span.Start || span.End >= NSNotFound)
@@ -37,6 +37,7 @@ static NSString* TextFromUtf8(IFrnString* value)
     return [[NSString alloc] initWithBytes:bytes length:(NSUInteger)length encoding:NSUTF8StringEncoding];
 }
 
+#if FRN_TEXT_EDITOR
 static NSColor* TextColor(FrnColor color)
 {
     return [NSColor colorWithSRGBRed:color.Red / 255.0
@@ -388,7 +389,7 @@ static void AddAccessibleTextStyle(NSMutableAttributedString* text, NSRange rang
     }
 }
 
-#if FRN_TEXT_EDITOR
+// The caret part, in every application (#430).
 - (NSInteger)accessibilityNumberOfCharacters
 {
     return ToNSRange(_peer->TextProvider_GetDocumentSpan()).length;
@@ -423,25 +424,26 @@ static void AddAccessibleTextStyle(NSMutableAttributedString* text, NSRange rang
     return result;
 }
 
+- (NSString *)accessibilitySelectedText
+{
+    return [self accessibilityStringForRange:[self accessibilitySelectedTextRange]];
+}
+
+- (NSString *)accessibilityStringForRange:(NSRange)range
+{
+    return TextFromUtf8(_peer->TextProvider_GetString(ToTextSpan(range)));
+}
+
+#if FRN_TEXT_EDITOR
 - (void)setAccessibilitySelectedTextRange:(NSRange)range
 {
     if (_peer->IsEnabled())
         _peer->TextProvider_Select(ToTextSpan(range));
 }
 
-- (NSString *)accessibilitySelectedText
-{
-    return [self accessibilityStringForRange:[self accessibilitySelectedTextRange]];
-}
-
 - (NSRange)accessibilityVisibleCharacterRange
 {
     return ToNSRange(_peer->TextProvider_GetVisibleSpan());
-}
-
-- (NSString *)accessibilityStringForRange:(NSRange)range
-{
-    return TextFromUtf8(_peer->TextProvider_GetString(ToTextSpan(range)));
 }
 
 - (NSAttributedString *)accessibilityAttributedStringForRange:(NSRange)range
@@ -739,16 +741,19 @@ static void AddAccessibleTextStyle(NSMutableAttributedString* text, NSRange rang
 
 - (BOOL)isAccessibilitySelectorAllowed:(SEL)selector
 {
-#if FRN_TEXT_EDITOR
-    if (selector == @selector(setAccessibilitySelectedTextRange:))
-        return _peer->IsEnabled() && _peer->TextProvider_HasRanges() && _peer->TextProvider_CanSelect();
-
+    // The caret part (#430): a text provider whose ranges report their offsets.
     if (selector == @selector(accessibilityNumberOfCharacters) ||
         selector == @selector(accessibilitySelectedText) ||
         selector == @selector(accessibilitySelectedTextRange) ||
         selector == @selector(accessibilitySelectedTextRanges) ||
-        selector == @selector(accessibilityVisibleCharacterRange) ||
-        selector == @selector(accessibilityStringForRange:) ||
+        selector == @selector(accessibilityStringForRange:))
+        return ToNSRange(_peer->TextProvider_GetDocumentSpan()).location != NSNotFound;
+
+#if FRN_TEXT_EDITOR
+    if (selector == @selector(setAccessibilitySelectedTextRange:))
+        return _peer->IsEnabled() && _peer->TextProvider_HasRanges() && _peer->TextProvider_CanSelect();
+
+    if (selector == @selector(accessibilityVisibleCharacterRange) ||
         selector == @selector(accessibilityFrameForRange:) ||
         selector == @selector(accessibilityRangeForIndex:) ||
         selector == @selector(accessibilityRangeForPosition:))
@@ -879,11 +884,9 @@ static void AddAccessibleTextStyle(NSMutableAttributedString* text, NSRange rang
         case SelectionProvider_Selection:
             NSAccessibilityPostNotification(self, NSAccessibilitySelectedChildrenChangedNotification);
             break;
-#if FRN_TEXT_EDITOR
         case TextProvider_Selection:
             NSAccessibilityPostNotification(self, NSAccessibilitySelectedTextChangedNotification);
             break;
-#endif
         case ToggleProvider_ToggleState:
             NSAccessibilityPostNotification(self, NSAccessibilityValueChangedNotification);
             break;

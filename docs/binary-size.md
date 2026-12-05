@@ -1747,7 +1747,10 @@ them.
   the vtable order and the C ABI header are the same in both modes. `ferroui-edit` depends on
   `ferroui-native` (macOS) with the feature, so cargo turns it on for every application that links
   the editor; `ferroui-desktop` forwards it as `text-editor` for an application with span
-  operations of its own.
+  operations of its own. Since #430 the caret part is outside the feature, in every macOS
+  application: `accessibilityNumberOfCharacters`, the selected text ranges, the selected text,
+  `accessibilityStringForRange:` and the selected text notification, with the Rust reads behind them
+  through the text pattern (`caret_*` in `frn_automation_peer.rs`); its size is to be measured.
 - **The Chromium map on macOS.** The feature `chromium-clipboard-map` of `ferroui-native` (which
   forwards to the feature of `ferroui-base`; `ferroui-edit` turns it on) compiles the code that
   publishes and reads the map, the item cache it needs, and in `clipboard.mm`
