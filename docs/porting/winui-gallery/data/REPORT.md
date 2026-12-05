@@ -54,8 +54,8 @@ A verified enum does not verify its consuming controls, installed fonts, inherit
 | Page state | Count |
 |---|---:|
 | pending | 22 |
-| partial | 14 |
-| ported | 90 |
+| partial | 13 |
+| ported | 91 |
 | verified | 0 |
 
 Partial pages exercise reviewed native subsets; a ported page has a native adaptation, or a recorded reason why it cannot have one, for every catalog example (`samples/WinUIGallery/port-status.json`). Neither state claims rendering parity.
@@ -63,7 +63,7 @@ Partial pages exercise reviewed native subsets; a ported page has a native adapt
 | Page | Category | State | Catalog examples |
 |---|---|---|---:|
 | AccessibilityColorContrast | Accessibility | partial | 0 |
-| AccessibilityKeyboard | Accessibility | partial | 6 |
+| AccessibilityKeyboard | Accessibility | ported | 6 |
 | AccessibilityScreenReader | Accessibility | partial | 11 |
 | Acrylic | Styles | ported | 3 |
 | AnimatedIcon | Styles | pending | 2 |
