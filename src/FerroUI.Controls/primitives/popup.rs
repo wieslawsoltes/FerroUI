@@ -5,6 +5,7 @@ use super::{
     IPopupHost, LightDismissOverlayLayer, OverlayPopupHost, PopupRoot, TemplateAppliedEventArgs, TemplatedControl,
 };
 use crate::diagnostics::IPopupHostProvider;
+use std::sync::atomic::{AtomicU64, Ordering};
 use crate::presenters::ContentPresenter;
 use ferroui_base::input::text_input::TransformTrackingHelper;
 use ferroui_base::data::core::ValueTypes;
@@ -56,17 +57,25 @@ pub struct Popup {
     closing_request: Cell<Option<u64>>,
     ignore_is_open_changed: Cell<Option<bool>>,
     is_using_overlay_layer: Cell<bool>,
+    use_winui_light_dismiss_overlay: Cell<bool>,
     open_state: RefCell<Option<Rc<PopupOpenState>>>,
     popup_host_changed_handler: HandlerList<dyn Fn(Option<&Rc<dyn IPopupHost>>)>,
     opened_popups: RefCell<Vec<Ref<Popup>>>,
     closed: HandlerList<dyn Fn()>,
     opened: HandlerList<dyn Fn()>,
     closing: HandlerList<dyn Fn(&CancelEventArgs)>,
+    /// The exit transitions of the close being requested, and the host they keep shown
+    /// ([`Popup::defer_close`]).
+    close_deferral: RefCell<Option<Rc<PopupCloseDeferralState>>>,
     /// Deviation (DEVIATIONS.md, Popup): the subscriptions to the render
     /// transforms of the placement target and of its ancestors while the
     /// popup is open (`subscribe_placement_target_transforms`).
     placement_target_transform_subscriptions: RefCell<Vec<Subscription>>,
     queued_for_placement_target_move: Cell<bool>,
+    /// Whether a change of the layout bounds of the placement target's
+    /// ancestors positions the open popup again
+    /// ([`set_follows_placement_target_layout`](Self::set_follows_placement_target_layout)).
+    follows_placement_target_layout: Cell<bool>,
     /// The rectangle of the placement target in its root when the popup
     /// was last positioned for a change of a render transform.
     last_placement_target_rect: Cell<Option<Rect>>,
@@ -389,14 +398,17 @@ impl Popup {
             closing_request: Cell::new(None),
             ignore_is_open_changed: Cell::new(None),
             is_using_overlay_layer: Cell::new(false),
+            use_winui_light_dismiss_overlay: Cell::new(false),
             open_state: RefCell::new(None),
             popup_host_changed_handler: HandlerList::new(),
             opened_popups: RefCell::new(Vec::new()),
             closed: HandlerList::new(),
             opened: HandlerList::new(),
             closing: HandlerList::new(),
+            close_deferral: RefCell::new(None),
             placement_target_transform_subscriptions: RefCell::new(Vec::new()),
             queued_for_placement_target_move: Cell::new(false),
+            follows_placement_target_layout: Cell::new(false),
             last_placement_target_rect: Cell::new(None),
         }
     }
@@ -440,6 +452,64 @@ impl Popup {
         self.subscribe::<dyn Fn(&CancelEventArgs)>(|popup| &popup.closing, Rc::new(handler))
     }
 
+    /// A FerroUI addition for exit transitions such as `PopupThemeTransition`: called from a
+    /// [`closing`](Self::closing) handler, registers `transition` to run when the popup
+    /// actually closes. The host of the popup then stays shown, with its child, until every
+    /// [`PopupCloseDeferral`] given to a transition completes or is dropped. `IsOpen`, the host
+    /// change and `Closed` happen at once, as without a transition. A cancelled close runs no
+    /// transition, and opening the popup again releases a host still shown at once.
+    ///
+    /// Returns `false`, and drops `transition`, outside a `Closing` handler.
+    pub fn defer_close(&self, transition: impl FnOnce(PopupCloseDeferral) + 'static) -> bool {
+        let Some(generation) = self.closing_request.get() else { return false };
+        if !self.is_current_lifecycle_request(generation) {
+            return false;
+        }
+        let (state, earlier) = {
+            let mut slot = self.close_deferral.borrow_mut();
+            match &*slot {
+                Some(state) if state.generation == generation => (state.clone(), None),
+                _ => {
+                    let state = Rc::new(PopupCloseDeferralState::new(generation));
+                    let earlier = slot.replace(state.clone());
+                    (state, earlier)
+                }
+            }
+        };
+        if let Some(earlier) = earlier {
+            earlier.release();
+        }
+        state.transitions.borrow_mut().push(Box::new(transition));
+        true
+    }
+
+    /// Releases the host that the exit transitions of an earlier close keep shown.
+    fn release_closing_host(&self) {
+        let state = self.close_deferral.borrow_mut().take();
+        if let Some(state) = state {
+            state.release();
+        }
+    }
+
+    /// Runs the exit transitions registered for the close `generation`; `true` when they took
+    /// over the release of `open_state`.
+    fn start_close_transitions(&self, generation: u64, open_state: &Rc<PopupOpenState>) -> bool {
+        let state = match &*self.close_deferral.borrow() {
+            Some(state) if state.generation == generation => state.clone(),
+            _ => return false,
+        };
+        let transitions = std::mem::take(&mut *state.transitions.borrow_mut());
+        if transitions.is_empty() {
+            return false;
+        }
+        *state.open_state.borrow_mut() = Some(open_state.clone());
+        state.pending.set(transitions.len());
+        for transition in transitions {
+            transition(PopupCloseDeferral { state: state.clone(), done: false });
+        }
+        true
+    }
+
     /// Raised when the popup host changes (the popup host provider contract).
     ///
     /// Dropping the returned guard removes the handler;
@@ -464,6 +534,16 @@ impl Popup {
     /// the order they were opened.
     pub fn opened_popups(&self) -> Vec<Ref<Popup>> {
         self.opened_popups.borrow().clone()
+    }
+
+    /// The order of this opening among successfully hosted popup openings.
+    ///
+    /// Stable until the popup closes, including during `Opened` callbacks. A
+    /// reopened popup receives a new sequence. Closed or merely requested
+    /// openings return `None`. Consumers can sort popups collected from multiple
+    /// hosts without changing the per-parent `opened_popups` collection contract.
+    pub fn opening_sequence(&self) -> Option<u64> {
+        self.open_state().map(|state| state.opening_sequence)
     }
 
     /// A hint to the window manager that a shadow should be added to the
@@ -518,6 +598,14 @@ impl Popup {
 
     pub fn set_is_light_dismiss_enabled(&self, value: bool) {
         self.set_value(Self::is_light_dismiss_enabled_property(), value)
+    }
+
+    /// Makes the pointer light-dismiss overlay use the value of
+    /// `IsLightDismissEnabled` at opening, as in WinUI.
+    ///
+    /// Set this before opening. Other dismissal triggers use the current value.
+    pub fn set_use_winui_light_dismiss_overlay(&self, value: bool) {
+        self.use_winui_light_dismiss_overlay.set(value);
     }
 
     /// Whether the popup is currently open.
@@ -636,6 +724,23 @@ impl Popup {
 
     /// The horizontal offset of the popup in relation to the placement
     /// target.
+    /// Whether the open popup is positioned again when a layout pass moves
+    /// an ancestor of its placement target (its bounds change), once per
+    /// frame and only when the place of the target in the root changed.
+    /// Off by default: as upstream, a popup then follows the layout bounds
+    /// of its target only (`DEVIATIONS.md`, Popup). The code editor's
+    /// popups (completion list, insight, search panel) turn it on, since a
+    /// scroll or a reflow of the editor moves the caret they are anchored to.
+    pub fn follows_placement_target_layout(&self) -> bool {
+        self.follows_placement_target_layout.get()
+    }
+
+    /// Sets [`follows_placement_target_layout`](Self::follows_placement_target_layout).
+    /// It takes effect at the next opening.
+    pub fn set_follows_placement_target_layout(&self, value: bool) {
+        self.follows_placement_target_layout.set(value);
+    }
+
     pub fn horizontal_offset(&self) -> f64 {
         self.get_value(Self::horizontal_offset_property())
     }
@@ -720,6 +825,8 @@ impl Popup {
             return;
         }
         let generation = self.next_lifecycle_request();
+        // The child leaves a host that an exit transition still shows before it joins the new one.
+        self.release_closing_host();
 
         let Some(placement_target) =
             self.placement_target().or_else(|| self.find_logical_ancestor_of_type::<Control>(false))
@@ -874,11 +981,12 @@ impl Popup {
             if let Some(dismiss_layer) = dismiss_layer {
                 handler_cleanup.add(dismiss_layer.register(self.overlay_input_pass_through_element().as_ref()));
 
+                let use_opening_value = self.use_winui_light_dismiss_overlay.get();
                 let token = dismiss_layer.add_handler(InputElement::pointer_pressed_event(), {
                     let weak = weak.clone();
                     move |_, e: &PointerPressedEventArgs| {
                         if let Some(this) = weak.upgrade() {
-                            this.pointer_pressed_dismiss_overlay(e);
+                            this.pointer_pressed_dismiss_overlay(e, generation, use_opening_value);
                         }
                     }
                 });
@@ -1188,8 +1296,10 @@ impl Popup {
     /// transform (a page that slides in) stayed where the target was when
     /// it opened. The popup is positioned again, once per frame, when a
     /// render transform of the chain is set, replaced or removed, or a
-    /// mutable one changes in place, and the place of the target in the
-    /// root differs from the last one (`docs/porting/decisions/
+    /// mutable one changes in place, or (for a popup that opts in with
+    /// [`set_follows_placement_target_layout`](Self::set_follows_placement_target_layout))
+    /// the layout bounds of an element of the chain change, and the place of
+    /// the target in the root differs from the last one (`docs/porting/decisions/
     /// popup-opened-while-its-target-moves.md`).
     fn subscribe_placement_target_transforms(&self) {
         let generation = self.lifecycle_generation.get();
@@ -1257,7 +1367,9 @@ impl Popup {
             }
             self.last_placement_target_rect.set(last);
             self.enqueue_for_placement_target_move();
-        } else if e.property() == Visual::render_transform_origin_property().as_property() {
+        } else if e.property() == Visual::render_transform_origin_property().as_property()
+            || (self.follows_placement_target_layout.get() && e.property() == Visual::bounds_property().as_property())
+        {
             self.enqueue_for_placement_target_move();
         }
     }
@@ -1344,6 +1456,8 @@ impl Popup {
             }
         }
         if closing_args.cancel() {
+            // The exit transitions of a cancelled close do not run.
+            self.close_deferral.borrow_mut().take();
             // Deviation (DEVIATIONS.md, Popup): upstream leaves IsOpen false on the
             // open popup; it is set back to the state of the popup.
             let value = self.open_state().is_some() || self.is_open_requested.get();
@@ -1368,7 +1482,9 @@ impl Popup {
             top_level.remove_opened_popup(&this);
         }
 
-        open_state.dispose();
+        if !self.start_close_transitions(generation, &open_state) {
+            open_state.dispose();
+        }
         if !self.is_current_lifecycle_request(generation) {
             return;
         }
@@ -1406,8 +1522,10 @@ impl Popup {
         }
     }
 
-    fn pointer_pressed_dismiss_overlay(&self, e: &PointerPressedEventArgs) {
-        if !self.is_light_dismiss_enabled() {
+    fn pointer_pressed_dismiss_overlay(&self, e: &PointerPressedEventArgs, generation: u64, use_opening_value: bool) {
+        if !self.is_current_lifecycle_request(generation)
+            || (!use_opening_value && !self.is_light_dismiss_enabled())
+        {
             return;
         }
         let Some(v) = e.source().and_then(|source| source.cast::<Visual>()) else { return };
@@ -1418,7 +1536,7 @@ impl Popup {
             }
 
             // Ensure the popup is closed if it was not closed by a pass-through event handler
-            if self.is_open() {
+            if self.is_open() && self.is_current_lifecycle_request(generation) {
                 self.close_core();
             }
         }
@@ -1649,6 +1767,7 @@ fn placement_target_rect_in_root(placement_target: &Ref<Control>) -> Option<Rect
 
 /// The state of an open popup.
 struct PopupOpenState {
+    opening_sequence: u64,
     cleanup: Rc<dyn IDisposable>,
     presenter_cleanup: RefCell<Option<Rc<dyn IDisposable>>>,
     template_applied_subscription: Rc<dyn IDisposable>,
@@ -1668,7 +1787,12 @@ impl PopupOpenState {
         parent_popup: Option<&Ref<Popup>>,
         template_applied_subscription: Rc<dyn IDisposable>,
     ) -> Self {
+        static NEXT_OPENING: AtomicU64 = AtomicU64::new(1);
+        let opening_sequence = NEXT_OPENING
+            .fetch_update(Ordering::Relaxed, Ordering::Relaxed, |value| value.checked_add(1))
+            .expect("popup opening sequence exhausted");
         Self {
+            opening_sequence,
             cleanup,
             presenter_cleanup: RefCell::new(None),
             template_applied_subscription,
@@ -1719,6 +1843,68 @@ impl IDisposable for PopupOpenState {
         }
 
         self.cleanup.dispose();
+    }
+}
+
+/// The exit transitions of one close of a popup ([`Popup::defer_close`]) and the host they keep
+/// shown.
+struct PopupCloseDeferralState {
+    generation: u64,
+    transitions: RefCell<Vec<Box<dyn FnOnce(PopupCloseDeferral)>>>,
+    pending: Cell<usize>,
+    open_state: RefCell<Option<Rc<PopupOpenState>>>,
+}
+
+impl PopupCloseDeferralState {
+    fn new(generation: u64) -> Self {
+        Self { generation, transitions: RefCell::new(Vec::new()), pending: Cell::new(0), open_state: RefCell::new(None) }
+    }
+
+    /// Hides and disposes the host, once.
+    fn release(&self) {
+        self.transitions.borrow_mut().clear();
+        let open_state = self.open_state.borrow_mut().take();
+        if let Some(open_state) = open_state {
+            open_state.dispose();
+        }
+    }
+}
+
+/// A FerroUI addition: what an exit transition of a popup holds while it plays
+/// ([`Popup::defer_close`]). The host of the closed popup is released when every deferral of
+/// the close has completed or been dropped.
+pub struct PopupCloseDeferral {
+    state: Rc<PopupCloseDeferralState>,
+    done: bool,
+}
+
+impl PopupCloseDeferral {
+    /// The transition is over.
+    pub fn complete(mut self) {
+        self.finish();
+    }
+
+    fn finish(&mut self) {
+        if std::mem::replace(&mut self.done, true) {
+            return;
+        }
+        let pending = self.state.pending.get().saturating_sub(1);
+        self.state.pending.set(pending);
+        if pending == 0 {
+            self.state.release();
+        }
+    }
+}
+
+impl Drop for PopupCloseDeferral {
+    fn drop(&mut self) {
+        self.finish();
+    }
+}
+
+impl std::fmt::Debug for PopupCloseDeferral {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.debug_struct("PopupCloseDeferral").field("done", &self.done).finish()
     }
 }
 

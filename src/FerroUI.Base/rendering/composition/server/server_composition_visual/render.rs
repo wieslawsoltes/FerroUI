@@ -130,7 +130,17 @@ impl<'a> RenderContext<'a> {
         if visual.own_transform.get().is_some() {
             self.walk_context.push_set_transform(effective_new_transform); // Reuse one computed before
             crate::perf_count!(RenderVisualTransformsSet);
-            self.canvas.set_transform(effective_new_transform);
+            if effective_new_transform.contains_perspective() {
+                if let Some(bounds) = visual.sub_tree_bounds.get() {
+                    render_scope::with_perspective_bounds_hint(bounds.to_rect(), || {
+                        self.canvas.set_transform(effective_new_transform);
+                    });
+                } else {
+                    self.canvas.set_transform(effective_new_transform);
+                }
+            } else {
+                self.canvas.set_transform(effective_new_transform);
+            }
         }
 
         if visual.own_clip_rect.get().is_some() {
