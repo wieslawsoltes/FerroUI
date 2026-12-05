@@ -53,3 +53,4 @@ pub use web_render_target::{
     get_render_target, initialize_worker, remove_render_target, BrowserRenderTarget,
     PENDING_RENDER_THREAD,
 };
+pub(crate) use web_render_target::set_fail_if_major_performance_caveat;
