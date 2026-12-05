@@ -132,12 +132,18 @@ impl PlainTextLayoutRequest<'_> {
     }
 
     fn hash(&self) -> u64 {
-        let mut hasher = std::collections::hash_map::DefaultHasher::new();
+        let mut hasher = rustc_hash::FxHasher::default();
         self.text.hash(&mut hasher);
         let run_properties = self.paragraph_properties.default_text_run_properties();
         run_properties.font_rendering_em_size().to_bits().hash(&mut hasher);
         self.max_width.to_bits().hash(&mut hasher);
-        hasher.finish()
+        // SplitMix64 finalizer ensures high-bit entropy for `seen_before` (`hash >> 48`, `hash >> 32`).
+        let mut h = hasher.finish();
+        h ^= h >> 30;
+        h = h.wrapping_mul(0xbf58_476d_1ce4_e5b9);
+        h ^= h >> 27;
+        h = h.wrapping_mul(0x94d0_49bb_1331_11eb);
+        h ^ (h >> 31)
     }
 }
 
