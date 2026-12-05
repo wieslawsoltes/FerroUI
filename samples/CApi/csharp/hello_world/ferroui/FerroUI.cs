@@ -281,8 +281,8 @@ namespace FerroUI.Bindings
     {
         internal const int AbiVersion = 1;
         internal const int BufferTooSmall = -14;
-        internal const long ApiFingerprint = -1171325268907803847L;
-        internal const long SelectionFingerprint = -8789838134002141130L;
+        internal const long ApiFingerprint = -5283793917429444018L;
+        internal const long SelectionFingerprint = -2368368254373192902L;
 
         [global::System.Runtime.InteropServices.LibraryImport(Library)] private static partial long ferro_type_button();
         [global::System.Runtime.InteropServices.LibraryImport(Library)] private static partial long ferro_type_stack_panel();
@@ -459,7 +459,7 @@ namespace FerroUI.Bindings
     /// <summary>Extends an [`Animatable`] with the following features: - An inherited `DataContext`. - Implements the logical tree. - A collection of class strings for custom styling. - Implements styling: tracks the frames applied by styles and themes.</summary>
     public readonly struct StyledElement : IStyledElement
     {
-        public const long TypeId = 409;
+        public const long TypeId = 413;
         public StyledElement(ulong handle) { Handle = handle; }
         public ulong Handle { get; }
         public static StyledElement Create() => new StyledElement(Native.Create(TypeId));
@@ -493,7 +493,7 @@ namespace FerroUI.Bindings
     /// <summary>Base class for controls that provides rendering and related visual properties. The visual class represents elements that have a visual on-screen representation and stores all the information needed for a renderer to render the control. To traverse the visual tree, use the methods in the `visual_tree` module.</summary>
     public readonly struct Visual : IVisual
     {
-        public const long TypeId = 511;
+        public const long TypeId = 515;
         public Visual(ulong handle) { Handle = handle; }
         public ulong Handle { get; }
         public static Visual Create() => new Visual(Native.Create(TypeId));
@@ -545,7 +545,7 @@ namespace FerroUI.Bindings
     /// <summary>Implements layout-related functionality for a control.</summary>
     public readonly struct Layoutable : ILayoutable
     {
-        public const long TypeId = 195;
+        public const long TypeId = 199;
         public Layoutable(ulong handle) { Handle = handle; }
         public ulong Handle { get; }
         public static Layoutable Create() => new Layoutable(Native.Create(TypeId));
@@ -596,7 +596,7 @@ namespace FerroUI.Bindings
     /// <summary>Base class for objects that raise routed events.</summary>
     public readonly struct Interactive : IInteractive
     {
-        public const long TypeId = 174;
+        public const long TypeId = 178;
         public Interactive(ulong handle) { Handle = handle; }
         public ulong Handle { get; }
         public static Interactive Create() => new Interactive(Native.Create(TypeId));
@@ -608,7 +608,7 @@ namespace FerroUI.Bindings
     /// <summary>Implements input-related functionality for a control. The pseudoclasses `:disabled`, `:focus`, `:focus-visible`, `:focus-within` and `:pointerover` reflect the input state of the element.</summary>
     public readonly struct InputElement : IInputElement
     {
-        public const long TypeId = 170;
+        public const long TypeId = 174;
         public InputElement(ulong handle) { Handle = handle; }
         public ulong Handle { get; }
         public static InputElement Create() => new InputElement(Native.Create(TypeId));
@@ -752,7 +752,7 @@ namespace FerroUI.Bindings
     /// <summary>Base class for controls. The control class extends [`InputElement`] and adds the following features: - A `Tag` property to allow user-defined data to be attached to the control.</summary>
     public readonly struct Control : IControl
     {
-        public const long TypeId = 75;
+        public const long TypeId = 79;
         public Control(ulong handle) { Handle = handle; }
         public ulong Handle { get; }
         public static Control Create() => new Control(Native.Create(TypeId));
@@ -789,7 +789,7 @@ namespace FerroUI.Bindings
     /// <summary>A lookless control whose visual appearance is defined by its `Template`.</summary>
     public readonly struct TemplatedControl : ITemplatedControl
     {
-        public const long TypeId = 439;
+        public const long TypeId = 443;
         public TemplatedControl(ulong handle) { Handle = handle; }
         public ulong Handle { get; }
         public static TemplatedControl Create() => new TemplatedControl(Native.Create(TypeId));
@@ -853,7 +853,7 @@ namespace FerroUI.Bindings
     /// <summary>Displays content according to an [`IDataTemplate`].</summary>
     public readonly struct ContentControl : IContentControl
     {
-        public const long TypeId = 68;
+        public const long TypeId = 72;
         public ContentControl(ulong handle) { Handle = handle; }
         public ulong Handle { get; }
         public static ContentControl Create() => new ContentControl(Native.Create(TypeId));
@@ -880,7 +880,7 @@ namespace FerroUI.Bindings
     /// <summary>A standard button control.</summary>
     public readonly struct Button : IButton
     {
-        public const long TypeId = 29;
+        public const long TypeId = 33;
         public Button(ulong handle) { Handle = handle; }
         public ulong Handle { get; }
         public static Button Create() => new Button(Native.Create(TypeId));
@@ -920,7 +920,7 @@ namespace FerroUI.Bindings
     /// <summary>Base class for controls that can contain multiple children. Controls can be added to a panel by adding them to its `children` collection. All children are layed out to fill the panel.</summary>
     public readonly struct Panel : IPanel
     {
-        public const long TypeId = 269;
+        public const long TypeId = 273;
         public Panel(ulong handle) { Handle = handle; }
         public ulong Handle { get; }
         public static Panel Create() => new Panel(Native.Create(TypeId));
@@ -939,7 +939,7 @@ namespace FerroUI.Bindings
     /// <summary>A panel which lays out its children horizontally or vertically.</summary>
     public readonly struct StackPanel : IStackPanel
     {
-        public const long TypeId = 401;
+        public const long TypeId = 405;
         public StackPanel(ulong handle) { Handle = handle; }
         public ulong Handle { get; }
         public static StackPanel Create() => new StackPanel(Native.Create(TypeId));
@@ -973,7 +973,7 @@ namespace FerroUI.Bindings
     /// <summary>A control that displays a block of text.</summary>
     public readonly struct TextBlock : ITextBlock
     {
-        public const long TypeId = 450;
+        public const long TypeId = 454;
         public TextBlock(ulong handle) { Handle = handle; }
         public ulong Handle { get; }
         public static TextBlock Create() => new TextBlock(Native.Create(TypeId));
@@ -1057,7 +1057,7 @@ namespace FerroUI.Bindings
     /// <summary>Base class for top-level widgets. This class acts as a base for top level widget. It handles scheduling layout, styling and rendering as well as tracking the widget's [`client_size`](TopLevel::client_size).</summary>
     public readonly struct TopLevel : ITopLevel
     {
-        public const long TypeId = 483;
+        public const long TypeId = 487;
         public TopLevel(ulong handle) { Handle = handle; }
         public ulong Handle { get; }
         /// <summary>The attached property TopLevel.AutoSafeAreaPadding. Defines the AutoSafeAreaPadding attached property.</summary>
@@ -1093,7 +1093,7 @@ namespace FerroUI.Bindings
     /// <summary>Base class for top-level windows. This class acts as a base for top level windows such as `Window` and `PopupRoot`. It handles scheduling layout, styling and rendering as well as tracking the window client size and window activation.</summary>
     public readonly struct WindowBase : IWindowBase
     {
-        public const long TypeId = 520;
+        public const long TypeId = 524;
         public WindowBase(ulong handle) { Handle = handle; }
         public ulong Handle { get; }
     }
@@ -1114,7 +1114,7 @@ namespace FerroUI.Bindings
     /// <summary>A top-level window.</summary>
     public readonly struct Window : IWindow
     {
-        public const long TypeId = 518;
+        public const long TypeId = 522;
         public Window(ulong handle) { Handle = handle; }
         public ulong Handle { get; }
         public static Window Create() => new Window(Native.Create(TypeId));
