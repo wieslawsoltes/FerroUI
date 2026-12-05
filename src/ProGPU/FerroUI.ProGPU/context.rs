@@ -98,7 +98,57 @@ impl ProGpuContext {
                         .cloned()
                 });
         }
-        let _ = generation;
+        #[cfg(windows)]
+        if external_objects.is_none() {
+            if let Some(gpu) = &gpu {
+                if let Some(dx12) = crate::d3d12_external_objects::ProGpuD3d12ExternalObjectsFeature::new(
+                    gpu.clone(),
+                    generation,
+                ) {
+                    external_objects = Some(Rc::new(dx12));
+                }
+            }
+        }
+        #[cfg(any(target_os = "linux", target_os = "android"))]
+        if external_objects.is_none() {
+            if let Some(gpu) = &gpu {
+                if let Some(dma) = crate::dma_buf_external_objects::ProGpuDmaBufExternalObjectsFeature::new(
+                    gpu.clone(),
+                    generation,
+                ) {
+                    external_objects = Some(Rc::new(dma));
+                }
+            }
+        }
+        #[cfg(any(target_os = "linux", target_os = "android", windows))]
+        if external_objects.is_none() {
+            if let (Some(gpu), Some(graphics)) = (&gpu, &graphics) {
+                if let Some(gl) = graphics
+                    .try_get_feature(TypeId::of::<dyn ferroui_opengl::IGlContext>())
+                    .and_then(|feature| feature.downcast_ref::<Rc<dyn ferroui_opengl::IGlContext>>().cloned())
+                {
+                    if let Some(context_id) = gl.shared_frame_context_id() {
+                        let gl_gen = gl.shared_frame_context_generation();
+                        if let Some(gl_ext) = crate::gl_external_objects::ProGpuGlExternalObjectsFeature::new(
+                            gpu.clone(),
+                            context_id,
+                            gl_gen,
+                        ) {
+                            external_objects = Some(Rc::new(gl_ext));
+                        }
+                    }
+                }
+            }
+        }
+        #[cfg(target_os = "emscripten")]
+        if external_objects.is_none() {
+            if let Some(gpu) = &gpu {
+                external_objects = Some(Rc::new(
+                    crate::browser_external_objects::ProGpuBrowserExternalObjectsFeature::new(gpu.clone(), generation),
+                ));
+            }
+        }
+        let _ = (&mut handle_wrap, generation);
 
         ProGpuContext {
             gpu,

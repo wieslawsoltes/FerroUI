@@ -3,9 +3,15 @@
 
 mod app;
 mod bitmap;
+#[cfg(target_os = "emscripten")]
+mod browser_external_objects;
 mod color_glyph;
 mod context;
+#[cfg(windows)]
+mod d3d12_external_objects;
 mod device;
+#[cfg(any(target_os = "linux", target_os = "android"))]
+mod dma_buf_external_objects;
 mod drawing_context;
 mod effects;
 #[cfg(any(target_os = "macos", target_os = "ios"))]
@@ -13,6 +19,8 @@ mod external_objects;
 mod font;
 mod font_manager;
 mod geometry;
+#[cfg(any(target_os = "linux", target_os = "android", windows))]
+mod gl_external_objects;
 mod glyph_run;
 mod gpu;
 mod groups;

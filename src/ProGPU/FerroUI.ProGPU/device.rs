@@ -288,19 +288,24 @@ impl ProGpuDevice {
                 wgpuInstanceRelease(instance);
                 return Err(ProGpuDeviceError::NoAdapter);
             }
+            #[cfg(any(target_os = "linux", target_os = "android"))]
+            let mut device: WGPUDevice = wgpuAdapterCreateDeviceWithVulkanDmaBuf(adapter, ptr::null());
+            #[cfg(not(any(target_os = "linux", target_os = "android")))]
             let mut device: WGPUDevice = ptr::null_mut();
-            wgpuAdapterRequestDevice(
-                adapter,
-                ptr::null(),
-                WGPURequestDeviceCallbackInfo {
-                    nextInChain: ptr::null_mut(),
-                    mode: WGPUCallbackMode_AllowSpontaneous,
-                    callback: Some(on_device),
-                    userdata1: &mut device as *mut _ as *mut c_void,
-                    userdata2: ptr::null_mut(),
-                },
-            );
-            wgpuInstanceProcessEvents(instance);
+            if device.is_null() {
+                wgpuAdapterRequestDevice(
+                    adapter,
+                    ptr::null(),
+                    WGPURequestDeviceCallbackInfo {
+                        nextInChain: ptr::null_mut(),
+                        mode: WGPUCallbackMode_AllowSpontaneous,
+                        callback: Some(on_device),
+                        userdata1: &mut device as *mut _ as *mut c_void,
+                        userdata2: ptr::null_mut(),
+                    },
+                );
+                wgpuInstanceProcessEvents(instance);
+            }
             if device.is_null() {
                 wgpuAdapterRelease(adapter);
                 wgpuInstanceRelease(instance);
@@ -467,6 +472,238 @@ impl ProGpuDevice {
         unsafe {
             wgpuTextureViewRelease(view);
             wgpuTextureRelease(texture);
+        }
+    }
+
+    /// Reports the underlying WebGPU adapter backend type (`Vulkan`, `D3D12`, `OpenGLES`, etc.).
+    #[cfg(any(target_os = "linux", target_os = "android", windows))]
+    pub(crate) fn backend_type(&self) -> WGPUBackendType {
+        if self.adapter.is_null() {
+            return WGPUBackendType_Undefined;
+        }
+        self.enter();
+        // SAFETY: `self.adapter` is live; `info` is zero-initialized and its members are freed.
+        unsafe {
+            let mut info: WGPUAdapterInfo = std::mem::zeroed();
+            if wgpuAdapterGetInfo(self.adapter, &mut info) != WGPUStatus_Success {
+                return WGPUBackendType_Undefined;
+            }
+            let backend = info.backendType;
+            wgpuAdapterInfoFreeMembers(info);
+            backend
+        }
+    }
+
+    /// Returns the 8-byte little-endian Direct3D 12 adapter LUID when backed by DX12.
+    #[cfg(windows)]
+    pub(crate) fn dx12_adapter_luid(&self) -> Option<[u8; 8]> {
+        self.enter();
+        let mut luid = [0u8; 8];
+        // SAFETY: `self.device` is live and `luid` has room for 8 bytes.
+        let ok = unsafe { wgpuDeviceGetDx12AdapterLuid(self.device, luid.as_mut_ptr()) };
+        (ok != 0).then_some(luid)
+    }
+
+    /// Opens a Direct3D 11/12 shared NT handle (`D3D11_TEXTURE_NT_HANDLE`) as a sampled 2D
+    /// WebGPU texture on this DX12 device.
+    ///
+    /// # Safety
+    /// `nt_handle` must be a valid NT handle of a 2D texture on the same adapter matching
+    /// `(width, height, format)` whose producer copy has completed.
+    #[cfg(windows)]
+    pub(crate) unsafe fn create_texture_from_dx12_shared_handle(
+        &self,
+        nt_handle: *mut c_void,
+        width: u32,
+        height: u32,
+        format: WGPUTextureFormat,
+    ) -> Option<(WGPUTexture, WGPUTextureView)> {
+        if nt_handle.is_null() || width == 0 || height == 0 {
+            return None;
+        }
+        self.enter();
+        let desc = WGPUTextureDescriptor {
+            nextInChain: ptr::null_mut(),
+            label: no_label(),
+            usage: WGPUTextureUsage_TextureBinding,
+            dimension: WGPUTextureDimension_2D,
+            size: WGPUExtent3D { width, height, depthOrArrayLayers: 1 },
+            format,
+            mipLevelCount: 1,
+            sampleCount: 1,
+            viewFormatCount: 0,
+            viewFormats: ptr::null(),
+        };
+        // SAFETY: caller guarantees `nt_handle` and dimensions; descriptor is borrowed for the call.
+        unsafe {
+            let texture = wgpuDeviceCreateTextureFromDx12SharedHandle(self.device, nt_handle, &desc);
+            if texture.is_null() {
+                return None;
+            }
+            let view = wgpuTextureCreateView(texture, ptr::null());
+            if view.is_null() {
+                wgpuTextureRelease(texture);
+                return None;
+            }
+            Some((texture, view))
+        }
+    }
+
+    /// Returns the 16-byte Vulkan physical device UUID when backed by Vulkan.
+    #[cfg(any(target_os = "linux", target_os = "android"))]
+    pub(crate) fn vulkan_device_uuid(&self) -> Option<[u8; 16]> {
+        self.enter();
+        let mut uuid = [0u8; 16];
+        // SAFETY: `self.device` is live and `uuid` has room for 16 bytes.
+        let ok = unsafe { wgpuDeviceGetVulkanDeviceUuid(self.device, uuid.as_mut_ptr()) };
+        (ok != 0).then_some(uuid)
+    }
+
+    /// Enumerates `(drm_fourcc, drm_modifier)` pairs supported for explicit single-plane DMA-BUF
+    /// import on this Vulkan device.
+    #[cfg(any(target_os = "linux", target_os = "android"))]
+    pub(crate) fn vulkan_dma_buf_formats(&self) -> Vec<(u32, u64)> {
+        self.enter();
+        // SAFETY: two-call count/fill query against a live `WGPUDevice`.
+        unsafe {
+            let count = wgpuDeviceEnumerateVulkanDmaBufFormats(self.device, ptr::null_mut(), 0);
+            if count == 0 {
+                return Vec::new();
+            }
+            let mut raw = vec![WGPUDmaBufFormat::default(); count];
+            let written = wgpuDeviceEnumerateVulkanDmaBufFormats(self.device, raw.as_mut_ptr(), raw.len());
+            raw.truncate(written.min(raw.len()));
+            raw.into_iter().map(|entry| (entry.drmFormat, entry.drmModifier)).collect()
+        }
+    }
+
+    /// Imports a single DMA-BUF plane as a sampled 2D WebGPU texture on this Vulkan device,
+    /// duplicating `fd` and transitioning ownership from `VK_QUEUE_FAMILY_FOREIGN_EXT`.
+    ///
+    /// # Safety
+    /// `fd` must be a valid open DMA-BUF file descriptor whose implicit fences have signalled and
+    /// whose layout matches `(width, height, stride, offset, modifier, format)`.
+    #[cfg(any(target_os = "linux", target_os = "android"))]
+    #[allow(clippy::too_many_arguments)]
+    pub(crate) unsafe fn create_texture_from_vulkan_dma_buf(
+        &self,
+        fd: i32,
+        width: u32,
+        height: u32,
+        stride: u32,
+        offset: u32,
+        modifier: u64,
+        memory_size: u64,
+        format: WGPUTextureFormat,
+    ) -> Option<(WGPUTexture, WGPUTextureView)> {
+        if fd < 0 || width == 0 || height == 0 {
+            return None;
+        }
+        self.enter();
+        let plane = WGPUDmaBufPlaneDescriptor {
+            fd,
+            stride,
+            offset,
+            _padding: 0,
+            modifier,
+            memorySize: memory_size,
+        };
+        let desc = WGPUTextureDescriptor {
+            nextInChain: ptr::null_mut(),
+            label: no_label(),
+            usage: WGPUTextureUsage_TextureBinding,
+            dimension: WGPUTextureDimension_2D,
+            size: WGPUExtent3D { width, height, depthOrArrayLayers: 1 },
+            format,
+            mipLevelCount: 1,
+            sampleCount: 1,
+            viewFormatCount: 0,
+            viewFormats: ptr::null(),
+        };
+        // SAFETY: caller guarantees `fd` and plane layout; structs are borrowed for the call.
+        unsafe {
+            let texture = wgpuDeviceCreateTextureFromVulkanDmaBuf(self.device, &plane, &desc);
+            if texture.is_null() {
+                return None;
+            }
+            let view = wgpuTextureCreateView(texture, ptr::null());
+            if view.is_null() {
+                wgpuTextureRelease(texture);
+                return None;
+            }
+            Some((texture, view))
+        }
+    }
+
+    /// Wraps a borrowed OpenGL / GLES texture name (`SHARED_GL_TEXTURE`) as a sampled 2D WebGPU
+    /// texture when this device runs on the OpenGL / OpenGLES backend.
+    ///
+    /// # Safety
+    /// `gl_name` must be a live non-zero 2D texture in this device's GL context matching
+    /// `(width, height, format)` and kept alive by the frame lease for the texture's lifetime.
+    #[cfg(any(target_os = "linux", target_os = "android", windows))]
+    pub(crate) unsafe fn create_texture_from_gles_texture(
+        &self,
+        gl_name: u32,
+        width: u32,
+        height: u32,
+        format: WGPUTextureFormat,
+    ) -> Option<(WGPUTexture, WGPUTextureView)> {
+        if gl_name == 0 || width == 0 || height == 0 {
+            return None;
+        }
+        self.enter();
+        let desc = WGPUTextureDescriptor {
+            nextInChain: ptr::null_mut(),
+            label: no_label(),
+            usage: WGPUTextureUsage_TextureBinding,
+            dimension: WGPUTextureDimension_2D,
+            size: WGPUExtent3D { width, height, depthOrArrayLayers: 1 },
+            format,
+            mipLevelCount: 1,
+            sampleCount: 1,
+            viewFormatCount: 0,
+            viewFormats: ptr::null(),
+        };
+        // SAFETY: caller guarantees `gl_name` and dimensions; descriptor is borrowed for the call.
+        unsafe {
+            let texture = wgpuDeviceCreateTextureFromGlesTexture(self.device, gl_name, &desc);
+            if texture.is_null() {
+                return None;
+            }
+            let view = wgpuTextureCreateView(texture, ptr::null());
+            if view.is_null() {
+                wgpuTextureRelease(texture);
+                return None;
+            }
+            Some((texture, view))
+        }
+    }
+
+    /// Copies a transferred browser WebCodecs `VideoFrame` directly into `dst_texture` via
+    /// `GPUQueue.copyExternalImageToTexture` over the ProGPU browser WebGPU bridge.
+    #[cfg(target_os = "emscripten")]
+    pub(crate) fn copy_external_video_frame(
+        &self,
+        dst_texture: WGPUTexture,
+        frame_id: u32,
+        width: u32,
+        height: u32,
+        flip_y: bool,
+    ) -> bool {
+        if dst_texture.is_null() || frame_id == 0 || width == 0 || height == 0 {
+            return false;
+        }
+        // SAFETY: `dst_texture` is a synthetic browser bridge texture handle owned by this device.
+        unsafe {
+            progpu_native_sys::browser::progpu_native_browser_bridge_copy_external_video_frame(
+                0,
+                dst_texture as usize,
+                frame_id,
+                width,
+                height,
+                u32::from(flip_y),
+            ) != 0
         }
     }
 
