@@ -9,7 +9,7 @@ use ::ferroui_markup_xaml::xaml_il::runtime::compiled as rt;
 /// The XML namespaces of documents of this file, as the compiler resolved them.
 const XML_NAMESPACES_0: rt::XmlNamespaceTable = &[
     ("", &[("https://github.com/ferroui", "FerroUI.Base", &[]), ("https://github.com/ferroui", "FerroUI.Controls", &[]), ("https://github.com/ferroui", "FerroUI.Markup.Xaml", &[]), ("https://github.com/ferroui", "FerroUI.Media.Camera.Controls", &[]), ("https://github.com/ferroui", "FerroUI.Media.Video.Controls", &[]), ("https://github.com/ferroui", "FerroUI.Themes.WinUI", &[])]),
-    ("accents", &[("FerroUI.Themes.WinUI.Accents", "", &[])]),
+    ("accents", &[("FerroUI.Themes.WinUI.Internal.Accents", "", &[])]),
     ("x", &[]),
 ];
 
@@ -65,7 +65,7 @@ const POPULATE_WINUITHEME_XAML_XML_NAMESPACES_2: rt::XmlNamespaceTable = &[
     ("", &[("https://github.com/ferroui", "FerroUI.Base", &[]), ("https://github.com/ferroui", "FerroUI.Controls", &[]), ("https://github.com/ferroui", "FerroUI.Markup.Xaml", &[]), ("https://github.com/ferroui", "FerroUI.Media.Camera.Controls", &[]), ("https://github.com/ferroui", "FerroUI.Media.Video.Controls", &[]), ("https://github.com/ferroui", "FerroUI.Themes.WinUI", &[])]),
     ("converters", &[("FerroUI.Controls.Converters", "", &[])]),
     ("winui", &[("FerroUI.Themes.WinUI", "", &[])]),
-    ("winuiconverters", &[("FerroUI.Themes.WinUI.Converters", "", &[])]),
+    ("winuiconverters", &[("FerroUI.Themes.WinUI.Internal.Converters", "", &[])]),
     ("x", &[]),
 ];
 
@@ -24501,7 +24501,7 @@ fn populate_winuitheme_xaml_deferred_6153(
 /// A lexical XML namespace scope used by `Controls/WinUIControls.xaml`.
 const BUILD_CONTROLS_WINUICONTROLS_XAML_XML_NAMESPACES_0: rt::XmlNamespaceTable = &[
     ("", &[("https://github.com/ferroui", "FerroUI.Base", &[]), ("https://github.com/ferroui", "FerroUI.Controls", &[]), ("https://github.com/ferroui", "FerroUI.Markup.Xaml", &[]), ("https://github.com/ferroui", "FerroUI.Media.Camera.Controls", &[]), ("https://github.com/ferroui", "FerroUI.Media.Video.Controls", &[]), ("https://github.com/ferroui", "FerroUI.Themes.WinUI", &[])]),
-    ("primitives", &[("FerroUI.Themes.WinUI.Primitives", "", &[])]),
+    ("primitives", &[("FerroUI.Themes.WinUI.Internal.Primitives", "", &[])]),
     ("x", &[]),
 ];
 
@@ -24539,7 +24539,7 @@ const BUILD_CONTROLS_WINUICONTROLS_XAML_XML_NAMESPACES_4: rt::XmlNamespaceTable 
 const BUILD_CONTROLS_WINUICONTROLS_XAML_XML_NAMESPACES_5: rt::XmlNamespaceTable = &[
     ("", &[("https://github.com/ferroui", "FerroUI.Base", &[]), ("https://github.com/ferroui", "FerroUI.Controls", &[]), ("https://github.com/ferroui", "FerroUI.Markup.Xaml", &[]), ("https://github.com/ferroui", "FerroUI.Media.Camera.Controls", &[]), ("https://github.com/ferroui", "FerroUI.Media.Video.Controls", &[]), ("https://github.com/ferroui", "FerroUI.Themes.WinUI", &[])]),
     ("converters", &[("FerroUI.Controls.Converters", "", &[])]),
-    ("primitives", &[("FerroUI.Themes.WinUI.Primitives", "", &[])]),
+    ("primitives", &[("FerroUI.Themes.WinUI.Internal.Primitives", "", &[])]),
     ("x", &[]),
 ];
 
