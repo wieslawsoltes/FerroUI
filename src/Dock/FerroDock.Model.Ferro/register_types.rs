@@ -2,13 +2,21 @@
 use crate::*;
 use ferroui_base::{
     data::core::ValueTypes,
-    metadata::{MarkupAssembly, MarkupType, MarkupTyped},
+    metadata::{MarkupAssembly, MarkupType, MarkupTyped, XmlnsDefinition, FERRO_XML_NAMESPACE},
 };
-/// Logical identity of the original Dock model assembly.
+/// Logical identity of the original Dock model assembly. Its namespaces are in the default XML
+/// namespace (#1280), except `FerroDock.Model.Core` and `FerroDock.Model.Core.Events`: they
+/// hold names the framework already has in it (`Orientation`, `GridResizeDirection`,
+/// `SplitViewDisplayMode`, `SplitViewPanePlacement`, `WindowClosingEventArgs`), so documents
+/// name them with a prefix (`scripts/conventions/xml-namespaces.txt`).
 pub static ASSEMBLY: MarkupAssembly = MarkupAssembly {
     name: "FerroDock.Model",
     crate_name: "ferrodock_model_ferro",
-    xmlns_definitions: &[],
+    xmlns_definitions: &[
+        XmlnsDefinition { xml_namespace: FERRO_XML_NAMESPACE, namespace: "FerroDock.Model" },
+        XmlnsDefinition { xml_namespace: FERRO_XML_NAMESPACE, namespace: "FerroDock.Model.CommandBars" },
+        XmlnsDefinition { xml_namespace: FERRO_XML_NAMESPACE, namespace: "FerroDock.Model.Controls" },
+    ],
     xmlns_prefixes: &[],
     metadata: &[],
 };
