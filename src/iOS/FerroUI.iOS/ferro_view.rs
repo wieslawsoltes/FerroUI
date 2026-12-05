@@ -239,6 +239,10 @@ define_class!(
                 }
                 let scaling = self.contentScaleFactor();
                 if self.ivars().latest_scaling.get() != scaling {
+                    objc2_quartz_core::CATransaction::begin();
+                    objc2_quartz_core::CATransaction::setDisableActions(true);
+                    self.layer().setContentsScale(scaling);
+                    objc2_quartz_core::CATransaction::commit();
                     let scaling_changed = top_level_impl.scaling_changed.borrow().clone();
                     if let Some(scaling_changed) = scaling_changed {
                         scaling_changed(scaling);
@@ -301,7 +305,7 @@ define_class!(
 
 /// The size in pixels of a view of a size in points at a scaling.
 pub(crate) fn layout_pixel_size(width: f64, height: f64, scaling: f64) -> PixelSize {
-    PixelSize::new((width * scaling) as i32, (height * scaling) as i32)
+    PixelSize::new((width * scaling).round() as i32, (height * scaling).round() as i32)
 }
 
 impl FerroView {
@@ -369,6 +373,8 @@ impl FerroView {
         // The main screen, as the reference: the view is in no window yet.
         let scale = UIScreen::mainScreen(mtm).scale();
         l.setContentsScale(scale);
+        // SAFETY: `kCAGravityTopLeft` is a Core Animation constant string.
+        l.setContentsGravity(unsafe { objc2_quartz_core::kCAGravityTopLeft });
         l.setOpaque(true);
         if let Some(eagl_layer) = SharedEaglLayer::new(l.clone()) {
             let no = NSNumber::new_bool(false);
