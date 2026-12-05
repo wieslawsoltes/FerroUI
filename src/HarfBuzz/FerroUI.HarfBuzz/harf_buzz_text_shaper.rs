@@ -44,7 +44,16 @@ fn language_of_new(culture: &Locale) -> hb::Language {
     let language = if *culture == Locale::UNKNOWN {
         hb::Language::from_tag("iv")
     } else {
-        hb::Language::from_tag(&culture.id.to_string())
+        // The subtags joined by hand: the identifier's `Display` brings its whole formatting along.
+        let id = &culture.id;
+        let mut tag = String::from(id.language.as_str());
+        let script = id.script.as_ref().map(|script| script.as_str());
+        let region = id.region.as_ref().map(|region| region.as_str());
+        for subtag in script.into_iter().chain(region).chain(id.variants.iter().map(|variant| variant.as_str())) {
+            tag.push('-');
+            tag.push_str(subtag);
+        }
+        hb::Language::from_tag(&tag)
     };
     LANGUAGE.with(|last| *last.borrow_mut() = Some((culture.clone(), language)));
     language
