@@ -16,6 +16,8 @@ const { SharedGlFrames } = await import(`data:text/javascript;base64,${Buffer.fr
 class Video {videoWidth=16;videoHeight=16;currentTime=0;}
 class Frame {
     closed=0;
+    displayWidth=16;
+    displayHeight=16;
     constructor() { frames.push(this); }
     close() {this.closed++;}
     clone() {return new Frame();}
@@ -68,4 +70,20 @@ test("failed posting closes provisional images without an orphaned receipt",()=>
     frames=[];globalThis.__worker=new WorkerFixture();__worker.postMessage=()=>{throw new Error("post failed");};
     assert.throws(()=>SharedGlFrames.beginTransfer(new Video(),16,16,true),/post failed/);
     assert.deepEqual(frames.map(f=>f.closed),[1,1]);
+});
+test("ProGPU main-thread WebGPU bridge accepts direct VideoFrame handoff without a render worker",async()=>{
+    frames=[];globalThis.__worker=undefined;globalThis.__ferrouiProGpuBridge={isReady:()=>true};
+    try {
+        assert.equal(SharedGlFrames.canTransfer(),true);
+        const transfer=SharedGlFrames.beginTransfer(new Video(),16,16,true);
+        await transfer.ready;
+        assert.deepEqual(frames.map(f=>f.closed),[0,0]);
+        const taken=SharedGlFrames.takeTransferredVideoFrame(transfer.id,16,16);
+        assert.equal(taken,frames[0]);
+        taken.close();
+        await SharedGlFrames.discard(transfer.id);
+        assert.deepEqual(frames.map(f=>f.closed),[1,1]);
+    } finally {
+        delete globalThis.__ferrouiProGpuBridge;
+    }
 });

@@ -53,8 +53,8 @@ A verified enum does not verify its consuming controls, installed fonts, inherit
 
 | Page state | Count |
 |---|---:|
-| pending | 21 |
-| partial | 13 |
+| pending | 20 |
+| partial | 14 |
 | ported | 92 |
 | verified | 0 |
 
@@ -181,7 +181,7 @@ Partial pages exercise reviewed native subsets; a ported page has a native adapt
 | Typography | Design | ported | 1 |
 | VariableSizedWrapGrid | Layout | pending | 1 |
 | Viewbox | Layout | ported | 1 |
-| WebView2 | Media | pending | 1 |
+| WebView2 | Media | partial | 1 |
 | Windowing | Windowing | pending | 2 |
 | WrapPanel | Layout | ported | 2 |
 | XamlCompInterop | Motion | pending | 5 |
