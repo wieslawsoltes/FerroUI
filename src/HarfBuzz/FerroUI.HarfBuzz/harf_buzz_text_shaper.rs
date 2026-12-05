@@ -5,9 +5,10 @@ use ferroui_base::media::text_formatting::unicode::Codepoint;
 use ferroui_base::media::text_formatting::{GlyphInfo, ShapedBuffer, TextShaperOptions};
 use ferroui_base::media::{GlyphTypeface, ITextShaperTypeface};
 use ferroui_base::platform::ITextShaperImpl;
-use ferroui_base::utilities::{current_locale, LanguageIdentifier, Locale, ReadOnlyMemory};
+use ferroui_base::utilities::subtags::{Language, Region, Script};
+use ferroui_base::utilities::{current_locale, Locale, ReadOnlyMemory};
 use ferroui_base::Vector;
-use std::cell::RefCell;
+use std::cell::{Cell, RefCell};
 use std::rc::Rc;
 
 const SHAPE_CACHE_MASK: usize = 2047;
@@ -509,49 +510,65 @@ const ZERO_WIDTH_NON_JOINER: u32 = 0x200C;
 /// culture at a time.
 pub(crate) const MAX_CACHED_CULTURES: usize = 1;
 
+/// The language, script and region of a culture: what its HarfBuzz language is kept by.
+type LanguageKey = (Language, Option<Script>, Option<Region>);
+
 ferroui_base::ferro_thread_local! {
-    /// The language identifier of the culture shaped with last, and its HarfBuzz language: the
-    /// identifier only, as the extensions of a culture do not reach HarfBuzz (and cloning and
-    /// comparing them would bring their code along).
-    static LANGUAGE: RefCell<Option<(LanguageIdentifier, hb::Language)>> = const { RefCell::new(None) };
+    /// The language, script and region of the culture shaped with last, and its HarfBuzz language.
+    /// Plain values, compared and copied in place: a culture with variants (rare) is not kept, and
+    /// the extensions of a culture do not reach HarfBuzz.
+    static LANGUAGE: Cell<Option<(LanguageKey, hb::Language)>> = const { Cell::new(None) };
 }
+
+/// The longest language tag written: language, script, region and the variants that fit.
+const MAX_TAG_LENGTH: usize = 64;
 
 /// The HarfBuzz language of a culture: its language, script, region and variants, so that
 /// `zh-Hant` selects another OpenType language than `zh`, and `iv` for the invariant culture, the
-/// unknown locale. Without allocating while the culture stays the same.
+/// unknown locale. Without allocating.
 pub(crate) fn language_of(culture: &Locale) -> hb::Language {
-    let known = LANGUAGE.with(|last| match &*last.borrow() {
-        Some((known, language)) if *known == culture.id => Some(*language),
-        _ => None,
-    });
-    known.unwrap_or_else(|| language_of_new(culture))
+    let id = &culture.id;
+    match LANGUAGE.with(Cell::get) {
+        Some((known, language)) if known == (id.language, id.script, id.region) && id.variants.is_empty() => language,
+        _ => language_of_new(culture),
+    }
 }
 
-/// The language of a culture other than the last one, kept in its place: out of line, so that the
-/// text shaper keeps only the comparison.
+/// The language of a culture other than the last one, kept in its place when it has no variants:
+/// out of line, so that the text shaper keeps only the comparison.
 #[inline(never)]
 fn language_of_new(culture: &Locale) -> hb::Language {
     let id = &culture.id;
-    let language = if *id == LanguageIdentifier::UNKNOWN {
+    let language = if id.is_unknown() {
         hb::Language::from_tag("iv")
     } else {
-        // The subtags joined by hand: the identifier's `Display` brings its whole formatting along.
-        let mut tag = String::from(id.language.as_str());
+        // The subtags joined by hand on the stack: the identifier's `Display` brings its whole
+        // formatting along. Variants past the longest tag are left out.
+        let mut tag = [0u8; MAX_TAG_LENGTH];
+        let mut length = 0;
         let script = id.script.as_ref().map(|script| script.as_str());
         let region = id.region.as_ref().map(|region| region.as_str());
-        for subtag in script.into_iter().chain(region).chain(id.variants.iter().map(|variant| variant.as_str())) {
-            tag.push('-');
-            tag.push_str(subtag);
+        let subtags = script.into_iter().chain(region).chain(id.variants.iter().map(|variant| variant.as_str()));
+        for subtag in std::iter::once(id.language.as_str()).chain(subtags) {
+            let start = length + usize::from(length > 0);
+            let Some(slot) = tag.get_mut(start..start + subtag.len()) else { break };
+            slot.copy_from_slice(subtag.as_bytes());
+            if length > 0 {
+                tag[length] = b'-';
+            }
+            length = start + subtag.len();
         }
-        hb::Language::from_tag(&tag)
+        hb::Language::from_bytes(&tag[..length])
     };
-    LANGUAGE.with(|last| *last.borrow_mut() = Some((id.clone(), language)));
+    if id.variants.is_empty() {
+        LANGUAGE.with(|last| last.set(Some(((id.language, id.script, id.region), language))));
+    }
     language
 }
 
 #[cfg(test)]
 pub(crate) fn cached_cultures() -> usize {
-    LANGUAGE.with(|last| usize::from(last.borrow().is_some()))
+    LANGUAGE.with(|last| usize::from(last.get().is_some()))
 }
 
 /// A text shaper backed by HarfBuzz.
