@@ -68,13 +68,22 @@ These need no decision:
   application attaches from code and whose types are the parts of their own documents, and
   `FerroUI.Xaml.Interactions.DragAndDrop.Controls`, the preview window the drag behaviors
   create from code. `FerroUI.Markup.Xaml.WinUI` declares no markup type.
-- **Still open, decision needed (proposed decision 5):** `FerroDock.Model.Core` and
-  `FerroDock.Model.Core.Events`. The model of Dock is independent of the user interface, so it
-  has its own `Orientation`, `GridResizeDirection`, `SplitViewDisplayMode`,
-  `SplitViewPanePlacement` and `WindowClosingEventArgs`, which are framework names too. The
-  source scanner does not see the enumerations, because Dock's build registers them, so the
-  guard does not list them as collisions. Mapping these namespaces would make the names
-  ambiguous. The proposal is the same as decision 1: Dock's types take a `Dock` prefix
-  (`DockOrientation` and so on), and the two namespaces are mapped after that rename. Until
-  then documents name them with a prefix, and the framework keeps its names, which a test of
-  `ferrodock-markup-tests` checks.
+- **Decision 5 (owner, 2026-12-02): Dock's model uses the framework's types.**
+  `FerroDock.Model.Core` had its own `Orientation`, `GridResizeDirection`,
+  `SplitViewDisplayMode`, `SplitViewPanePlacement` and `WindowClosingEventArgs`, framework
+  names too. Where a type means the same thing, the model now uses the framework's:
+  `ferrodock_model::core::Orientation` is `ferroui_base::layout::Orientation`, and the two split
+  view enumerations are `ferroui_controls`'s, with the same members and numbers. The two that
+  differ take a `Dock` prefix, as in decision 1: `DockGridResizeDirection` (no `Auto`, and
+  `Columns` and `Rows` are 0 and 1, where the framework's are 1 and 2) and
+  `DockWindowClosingEventArgs` (a dock window and `Cancel`, where the framework's has the
+  close reason). `FerroDock.Model.Core` and `FerroDock.Model.Core.Events` are then mapped. The
+  JSON layouts keep their numbers, so stored layouts read as before. The model depends on
+  `ferroui-base` and `ferroui-controls` for this. Dock's enumeration converters
+  (`OrientationConverter` and the split view ones) now pass the value through.
+- **`DataTemplateSelector` (#1393), proposed, pending the owner.** WinUI's `DataTemplateSelector`
+  (`FerroUI.Controls.Templates`, from #1466) and the selection adapter of the Ribbon
+  (`FerroRibbon.Compatibility`) share the name. As in decision 1, the framework keeps the plain
+  name in the default XML namespace; the Ribbon's adapter is reached with its prefix
+  (`collision DataTemplateSelector`). The alternative is to rename the adapter or move it to an
+  `Internal` namespace (decision 4); the owner decides.

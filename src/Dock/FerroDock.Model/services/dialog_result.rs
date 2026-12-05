@@ -59,7 +59,7 @@ values!(
     PinnedDockDisplayMode,
     SplitViewDisplayMode,
     SplitViewPanePlacement,
-    GridResizeDirection
+    DockGridResizeDirection
 );
 impl<T: Any> DialogResult for Option<Rc<T>> {
     fn from_dialog_result(result: Option<BoxedValue>) -> Self {
