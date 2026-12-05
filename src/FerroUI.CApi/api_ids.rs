@@ -5,7 +5,7 @@
 
 /// The fingerprint of the tables below ([`ferro_api_fingerprint`](crate::ferro_api_fingerprint)):
 /// a binding generated from the same model has the same one.
-pub(crate) const API_FINGERPRINT: i64 = -8708305918098402432;
+pub(crate) const API_FINGERPRINT: i64 = -5951240208278021061;
 
 /// The classes, by type ID.
 pub(crate) static TYPE_NAMES: [&str; 518] = [
@@ -530,7 +530,7 @@ pub(crate) static TYPE_NAMES: [&str; 518] = [
 ];
 
 /// The properties, by property ID (`Owner.Name` for an attached one).
-pub(crate) static PROPERTY_NAMES: [&str; 1091] = [
+pub(crate) static PROPERTY_NAMES: [&str; 1092] = [
     "AcceptsExpression",
     "AcceptsReturn",
     "AcceptsTab",
@@ -1375,6 +1375,7 @@ pub(crate) static PROPERTY_NAMES: [&str; 1091] = [
     "Springiness",
     "StartAngle",
     "StartPoint",
+    "State",
     "StaysOpenOnClick",
     "StepFrequency",
     "Storyboard.TargetName",
@@ -1625,7 +1626,7 @@ pub(crate) static PROPERTY_NAMES: [&str; 1091] = [
 ];
 
 /// The routed events, by event ID.
-pub(crate) static EVENT_NAMES: [&str; 98] = [
+pub(crate) static EVENT_NAMES: [&str; 99] = [
     "AccessKey",
     "AccessKeyPressed",
     "BackRequested",
@@ -1693,6 +1694,7 @@ pub(crate) static EVENT_NAMES: [&str; 98] = [
     "RefreshCompleted",
     "RefreshRequested",
     "RefreshStarted",
+    "RefreshStateChanged",
     "RequestBringIntoView",
     "RightTapped",
     "ScrollChanged",
