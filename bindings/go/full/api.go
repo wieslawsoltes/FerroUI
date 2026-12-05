@@ -2984,6 +2984,12 @@ func (o AutoCompleteBox) Text() string { return getString(o.h, 910) }
 // SetText writes Text.
 func (o AutoCompleteBox) SetText(value string) error { return setString(o.h, 910, value) }
 
+// UseFloatingPlaceholder reads UseFloatingPlaceholder. Defines the `UseFloatingPlaceholder`
+// property.
+func (o AutoCompleteBox) UseFloatingPlaceholder() bool { return getBool(o.h, 1057) }
+// SetUseFloatingPlaceholder writes UseFloatingPlaceholder.
+func (o AutoCompleteBox) SetUseFloatingPlaceholder(value bool) error { return setBool(o.h, 1057, value) }
+
 // ValueMemberBinding reads ValueMemberBinding.
 func (o AutoCompleteBox) ValueMemberBinding() string { return getString(o.h, 1066) }
 // SetValueMemberBinding writes ValueMemberBinding.
@@ -12689,6 +12695,15 @@ func NewTabStripItem() (TabStripItem, error) {
 	return As[TabStripItem](object), err
 }
 
+// Icon reads Icon. Defines the `Icon` property.
+func (o TabStripItem) Icon() string { return getString(o.h, 373) }
+// IconObject is the object the property holds, with one reference counted: release it.
+func (o TabStripItem) IconObject() Object { return getObject(o.h, 373) }
+// SetIcon writes Icon.
+func (o TabStripItem) SetIcon(value string) error { return setString(o.h, 373, value) }
+// SetIconObject writes Icon to an object; nil is null.
+func (o TabStripItem) SetIconObject(value Wrapper) error { return setObject(o.h, 373, value) }
+
 // SelectorBarItem: An item of a [`SelectorBar`]: its `Text` beside its optional `Icon`.
 type SelectorBarItem struct{ TabStripItem }
 
@@ -13747,6 +13762,16 @@ func (o TableViewColumn) SetHorizontalContentAlignment(value HorizontalAlignment
 func (o TableViewColumn) IsVisible() bool { return getBool(o.h, 487) }
 // SetIsVisible writes IsVisible.
 func (o TableViewColumn) SetIsVisible(value bool) error { return setBool(o.h, 487, value) }
+
+// MaxWidth reads MaxWidth. Defines the `MaxWidth` property.
+func (o TableViewColumn) MaxWidth() float64 { return getF64(o.h, 575) }
+// SetMaxWidth writes MaxWidth.
+func (o TableViewColumn) SetMaxWidth(value float64) error { return setF64(o.h, 575, value) }
+
+// MinWidth reads MinWidth. Defines the `MinWidth` property.
+func (o TableViewColumn) MinWidth() float64 { return getF64(o.h, 589) }
+// SetMinWidth writes MinWidth.
+func (o TableViewColumn) SetMinWidth(value float64) error { return setF64(o.h, 589, value) }
 
 // TableView reads TableView. Defines the `TableView` property. The column does not own its
 // table view: the value is held weakly and read as a handle.

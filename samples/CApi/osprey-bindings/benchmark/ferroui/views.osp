@@ -131,11 +131,13 @@ fn letterSpacing(value) = AttrNumber { attrNumberProperty: 542, attrNumberValue:
 fn margin(value) = AttrText { attrTextProperty: 558, attrTextValue: value }
 // maxHeight(value: float) -> Attr<M>: sets MaxHeight (Layoutable, RowDefinition).
 fn maxHeight(value) = AttrNumber { attrNumberProperty: 567, attrNumberValue: value }
-// maxWidth(value: float) -> Attr<M>: sets MaxWidth (ColumnDefinition, Layoutable).
+// maxWidth(value: float) -> Attr<M>: sets MaxWidth (ColumnDefinition, Layoutable,
+// TableViewColumn).
 fn maxWidth(value) = AttrNumber { attrNumberProperty: 575, attrNumberValue: value }
 // minHeight(value: float) -> Attr<M>: sets MinHeight (Layoutable, RowDefinition).
 fn minHeight(value) = AttrNumber { attrNumberProperty: 587, attrNumberValue: value }
-// minWidth(value: float) -> Attr<M>: sets MinWidth (ColumnDefinition, Layoutable).
+// minWidth(value: float) -> Attr<M>: sets MinWidth (ColumnDefinition, Layoutable,
+// TableViewColumn).
 fn minWidth(value) = AttrNumber { attrNumberProperty: 589, attrNumberValue: value }
 // name(value: string) -> Attr<M>: sets Name (Application, StyledElement).
 fn name(value) = AttrText { attrTextProperty: 604, attrTextValue: value }

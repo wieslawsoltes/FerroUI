@@ -2658,6 +2658,9 @@ extension type AutoCompleteBox._(int handle) implements TemplatedControl {
   /// Text. Identifies the `Text` property.
   String get text => _getString(handle, 910);
   set text(String value) => _setString(handle, 910, value);
+  /// UseFloatingPlaceholder. Defines the `UseFloatingPlaceholder` property.
+  bool get useFloatingPlaceholder => _getBool(handle, 1057);
+  set useFloatingPlaceholder(bool value) => _setBool(handle, 1057, value);
   /// ValueMemberBinding.
   String get valueMemberBinding => _getString(handle, 1066);
   set valueMemberBinding(String value) => _setString(handle, 1066, value);
@@ -9526,6 +9529,11 @@ extension type TabStripItem._(int handle) implements ListBoxItem {
   static const int typeId = 423;
   factory TabStripItem() => TabStripItem._(_create(typeId));
   TabStripItem.of(FerroObject object) : this._(object.handle);
+  /// Icon. Defines the `Icon` property.
+  String get icon => _getString(handle, 373);
+  set icon(String value) => _setString(handle, 373, value);
+  FerroObject get iconObject => FerroObject(_getObject(handle, 373));
+  set iconObject(FerroObject value) => _setObject(handle, 373, value.handle);
 }
 
 /// An item of a [`SelectorBar`]: its `Text` beside its optional `Icon`.
@@ -10261,6 +10269,12 @@ extension type TableViewColumn._(int handle) implements StyledElement {
   /// IsVisible. Defines the `IsVisible` property.
   bool get isVisible => _getBool(handle, 487);
   set isVisible(bool value) => _setBool(handle, 487, value);
+  /// MaxWidth. Defines the `MaxWidth` property.
+  double get maxWidth => _getF64(handle, 575);
+  set maxWidth(double value) => _setF64(handle, 575, value);
+  /// MinWidth. Defines the `MinWidth` property.
+  double get minWidth => _getF64(handle, 589);
+  set minWidth(double value) => _setF64(handle, 589, value);
   /// TableView. Defines the `TableView` property. The column does not own its table view: the
   /// value is held weakly and read as a handle.
   FerroObject get tableView => FerroObject(_getObject(handle, 901));

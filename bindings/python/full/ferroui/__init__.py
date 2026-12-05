@@ -3719,6 +3719,15 @@ class AutoCompleteBox(TemplatedControl):
         _set_str(self.handle, 910, value)
 
     @property
+    def use_floating_placeholder(self) -> bool:
+        """UseFloatingPlaceholder. Defines the `UseFloatingPlaceholder` property."""
+        return _get_bool(self.handle, 1057)
+
+    @use_floating_placeholder.setter
+    def use_floating_placeholder(self, value: bool) -> None:
+        _set_bool(self.handle, 1057, value)
+
+    @property
     def value_member_binding(self) -> str:
         """ValueMemberBinding."""
         return _get_str(self.handle, 1066)
@@ -17827,6 +17836,23 @@ class TabStripItem(ListBoxItem):
     TYPE_ID = 423
     CREATABLE = True
 
+    @property
+    def icon(self) -> str:
+        """Icon. Defines the `Icon` property."""
+        return _get_str(self.handle, 373)
+
+    @icon.setter
+    def icon(self, value: str) -> None:
+        _set_str(self.handle, 373, value)
+
+    @property
+    def icon_object(self) -> "FerroObject | None":
+        return _get_object(self.handle, 373)
+
+    @icon_object.setter
+    def icon_object(self, value: "FerroObject | None") -> None:
+        _set_object(self.handle, 373, value)
+
 
 class SelectorBarItem(TabStripItem):
     """An item of a [`SelectorBar`]: its `Text` beside its optional `Icon`."""
@@ -19276,6 +19302,24 @@ class TableViewColumn(StyledElement):
     @is_visible.setter
     def is_visible(self, value: bool) -> None:
         _set_bool(self.handle, 487, value)
+
+    @property
+    def max_width(self) -> float:
+        """MaxWidth. Defines the `MaxWidth` property."""
+        return _get_f64(self.handle, 575)
+
+    @max_width.setter
+    def max_width(self, value: float) -> None:
+        _set_f64(self.handle, 575, value)
+
+    @property
+    def min_width(self) -> float:
+        """MinWidth. Defines the `MinWidth` property."""
+        return _get_f64(self.handle, 589)
+
+    @min_width.setter
+    def min_width(self, value: float) -> None:
+        _set_f64(self.handle, 589, value)
 
     @property
     def table_view(self) -> "FerroObject | None":

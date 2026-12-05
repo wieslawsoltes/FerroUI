@@ -2811,6 +2811,9 @@ public:
     std::string text() const { return detail::get_string(this->handle(), 910); }
     Self& text(std::string_view value_) { detail::set_string(this->handle(), 910, value_); return this->self(); }
     Self& text(const char* value_) { return text(std::string_view(value_)); }
+    /// UseFloatingPlaceholder. Defines the `UseFloatingPlaceholder` property.
+    bool use_floating_placeholder() const { return detail::get_bool(this->handle(), 1057); }
+    Self& use_floating_placeholder(bool value_) { detail::check(ferro_set_bool(this->handle(), 1057, value_)); return this->self(); }
     /// ValueMemberBinding.
     std::string value_member_binding() const { return detail::get_string(this->handle(), 1066); }
     Self& value_member_binding(std::string_view value_) { detail::set_string(this->handle(), 1066, value_); return this->self(); }
@@ -12840,6 +12843,12 @@ template <class Self>
 class TabStripItemApi : public ListBoxItemApi<Self> {
 public:
     using ListBoxItemApi<Self>::ListBoxItemApi;
+    /// Icon. Defines the `Icon` property.
+    std::string icon() const { return detail::get_string(this->handle(), 373); }
+    Object icon_object() const { FerroHandle result = 0; detail::check(ferro_get_handle(this->handle(), 373, &result)); return Object(detail::Adopt{}, result); }
+    Self& icon(std::string_view value_) { detail::set_string(this->handle(), 373, value_); return this->self(); }
+    Self& icon(const char* value_) { return icon(std::string_view(value_)); }
+    Self& icon(const Object& value_) { detail::check(ferro_set_handle(this->handle(), 373, value_.handle())); return this->self(); }
 };
 
 class TabStripItem final : public TabStripItemApi<TabStripItem> {
@@ -12854,6 +12863,7 @@ template <class Self>
 class SelectorBarItemApi : public TabStripItemApi<Self> {
 public:
     using TabStripItemApi<Self>::TabStripItemApi;
+    using TabStripItemApi<Self>::icon;
     /// Icon. Defines the `Icon` property.
     Object icon() const { FerroHandle result = 0; detail::check(ferro_get_handle(this->handle(), 373, &result)); return Object(detail::Adopt{}, result); }
     Self& icon(const Object& value_) { detail::check(ferro_set_handle(this->handle(), 373, value_.handle())); return this->self(); }
@@ -13911,6 +13921,12 @@ public:
     /// IsVisible. Defines the `IsVisible` property.
     bool is_visible() const { return detail::get_bool(this->handle(), 487); }
     Self& is_visible(bool value_) { detail::check(ferro_set_bool(this->handle(), 487, value_)); return this->self(); }
+    /// MaxWidth. Defines the `MaxWidth` property.
+    double max_width() const { return detail::get_f64(this->handle(), 575); }
+    Self& max_width(double value_) { detail::check(ferro_set_f64(this->handle(), 575, value_)); return this->self(); }
+    /// MinWidth. Defines the `MinWidth` property.
+    double min_width() const { return detail::get_f64(this->handle(), 589); }
+    Self& min_width(double value_) { detail::check(ferro_set_f64(this->handle(), 589, value_)); return this->self(); }
     /// TableView. Defines the `TableView` property. The column does not own its table view: the
     /// value is held weakly and read as a handle.
     Object table_view() const { FerroHandle result = 0; detail::check(ferro_get_handle(this->handle(), 901, &result)); return Object(detail::Adopt{}, result); }

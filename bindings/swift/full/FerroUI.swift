@@ -3269,6 +3269,11 @@ extension AutoCompleteBoxProtocol {
         get { ferroGetStringValue(handle, 910) }
         nonmutating set { ferroSetStringValue(handle, 910, newValue) }
     }
+    /// UseFloatingPlaceholder. Defines the `UseFloatingPlaceholder` property.
+    public var useFloatingPlaceholder: Bool {
+        get { ferroGetBoolValue(handle, 1057) }
+        nonmutating set { ferroSetBoolValue(handle, 1057, newValue) }
+    }
     /// ValueMemberBinding.
     public var valueMemberBinding: String {
         get { ferroGetStringValue(handle, 1066) }
@@ -13957,6 +13962,18 @@ public struct TabStripItem: TabStripItemProtocol, Hashable {
     public init() { self.handle = ferroCreateObject(TabStripItem.typeId) }
 }
 
+extension TabStripItemProtocol {
+    /// Icon. Defines the `Icon` property.
+    public var icon: String {
+        get { ferroGetStringValue(handle, 373) }
+        nonmutating set { ferroSetStringValue(handle, 373, newValue) }
+    }
+    public var iconObject: FerroObject {
+        get { ferroGetObjectValue(handle, 373) }
+        nonmutating set { ferroSetObjectValue(handle, 373, newValue.handle) }
+    }
+}
+
 /// An item of a [`SelectorBar`]: its `Text` beside its optional `Icon`.
 public protocol SelectorBarItemProtocol: TabStripItemProtocol {}
 
@@ -15109,6 +15126,16 @@ extension TableViewColumnProtocol {
     public var isVisible: Bool {
         get { ferroGetBoolValue(handle, 487) }
         nonmutating set { ferroSetBoolValue(handle, 487, newValue) }
+    }
+    /// MaxWidth. Defines the `MaxWidth` property.
+    public var maxWidth: Double {
+        get { ferroGetF64Value(handle, 575) }
+        nonmutating set { ferroSetF64Value(handle, 575, newValue) }
+    }
+    /// MinWidth. Defines the `MinWidth` property.
+    public var minWidth: Double {
+        get { ferroGetF64Value(handle, 589) }
+        nonmutating set { ferroSetF64Value(handle, 589, newValue) }
     }
     /// TableView. Defines the `TableView` property. The column does not own its table view: the
     /// value is held weakly and read as a handle.

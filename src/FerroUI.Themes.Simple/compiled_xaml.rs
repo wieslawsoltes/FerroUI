@@ -3565,11 +3565,21 @@ fn build_controls_simplecontrols_xaml_property_58() -> &'static ::ferroui_base::
 
 /// A property definition of the tables of `Controls/SimpleControls.xaml` (#568).
 fn build_controls_simplecontrols_xaml_property_59() -> &'static ::ferroui_base::FerroProperty {
-    rt::property(::ferroui_controls::TextBox::max_length_property())
+    rt::property(::ferroui_controls::TextBox::use_floating_placeholder_property())
 }
 
 /// A property definition of the tables of `Controls/SimpleControls.xaml` (#568).
 fn build_controls_simplecontrols_xaml_property_60() -> &'static ::ferroui_base::FerroProperty {
+    rt::property(::ferroui_controls::AutoCompleteBox::use_floating_placeholder_property())
+}
+
+/// A property definition of the tables of `Controls/SimpleControls.xaml` (#568).
+fn build_controls_simplecontrols_xaml_property_61() -> &'static ::ferroui_base::FerroProperty {
+    rt::property(::ferroui_controls::TextBox::max_length_property())
+}
+
+/// A property definition of the tables of `Controls/SimpleControls.xaml` (#568).
+fn build_controls_simplecontrols_xaml_property_62() -> &'static ::ferroui_base::FerroProperty {
     rt::property(::ferroui_controls::AutoCompleteBox::max_length_property())
 }
 
@@ -3580,28 +3590,29 @@ static BUILD_CONTROLS_SIMPLECONTROLS_XAML_BINDINGS_28: &[rt::TemplateBindingRow]
     rt::TemplateBindingRow { target: build_controls_simplecontrols_xaml_property_55, source: build_controls_simplecontrols_xaml_property_56, line: 23, position: 20 },
     rt::TemplateBindingRow { target: build_controls_simplecontrols_xaml_property_57, source: build_controls_simplecontrols_xaml_property_58, line: 24, position: 20 },
     rt::TemplateBindingRow { target: build_controls_simplecontrols_xaml_property_59, source: build_controls_simplecontrols_xaml_property_60, line: 25, position: 20 },
+    rt::TemplateBindingRow { target: build_controls_simplecontrols_xaml_property_61, source: build_controls_simplecontrols_xaml_property_62, line: 26, position: 20 },
 ];
 
 /// A property definition of the tables of `Controls/SimpleControls.xaml` (#568).
-fn build_controls_simplecontrols_xaml_property_61() -> &'static ::ferroui_base::FerroProperty {
+fn build_controls_simplecontrols_xaml_property_63() -> &'static ::ferroui_base::FerroProperty {
     rt::property(::ferroui_controls::ItemsControl::item_template_property())
 }
 
 /// A property definition of the tables of `Controls/SimpleControls.xaml` (#568).
-fn build_controls_simplecontrols_xaml_property_62() -> &'static ::ferroui_base::FerroProperty {
+fn build_controls_simplecontrols_xaml_property_64() -> &'static ::ferroui_base::FerroProperty {
     rt::property(::ferroui_controls::AutoCompleteBox::item_template_property())
 }
 
 /// The template bindings of a run of `Controls/SimpleControls.xaml`, bound in order by `rt::bind_template_bindings` (#568).
 static BUILD_CONTROLS_SIMPLECONTROLS_XAML_BINDINGS_29: &[rt::TemplateBindingRow] = &[
-    rt::TemplateBindingRow { target: build_controls_simplecontrols_xaml_property_18, source: build_controls_simplecontrols_xaml_property_18, line: 41, position: 24 },
-    rt::TemplateBindingRow { target: build_controls_simplecontrols_xaml_property_61, source: build_controls_simplecontrols_xaml_property_62, line: 42, position: 24 },
+    rt::TemplateBindingRow { target: build_controls_simplecontrols_xaml_property_18, source: build_controls_simplecontrols_xaml_property_18, line: 42, position: 24 },
+    rt::TemplateBindingRow { target: build_controls_simplecontrols_xaml_property_63, source: build_controls_simplecontrols_xaml_property_64, line: 43, position: 24 },
 ];
 
 /// The dynamic resources of a run of `Controls/SimpleControls.xaml`, bound in order by `rt::bind_dynamic_resources` (#568).
 static BUILD_CONTROLS_SIMPLECONTROLS_XAML_RESOURCES_30: &[rt::DynamicResourceRow] = &[
-    rt::DynamicResourceRow { property: build_controls_simplecontrols_xaml_property_25, key: "ThemeBackgroundBrush", line: 35, position: 21 },
-    rt::DynamicResourceRow { property: build_controls_simplecontrols_xaml_property_26, key: "ThemeBorderMidBrush", line: 36, position: 21 },
+    rt::DynamicResourceRow { property: build_controls_simplecontrols_xaml_property_25, key: "ThemeBackgroundBrush", line: 36, position: 21 },
+    rt::DynamicResourceRow { property: build_controls_simplecontrols_xaml_property_26, key: "ThemeBorderMidBrush", line: 37, position: 21 },
 ];
 
 /// The control theme built by `build_controls_simplecontrols_xaml_deferred_35`, interpreted by `rt::build_control_theme` (#568).
@@ -3633,7 +3644,7 @@ static BUILD_CONTROLS_SIMPLECONTROLS_XAML_BINDINGS_32: &[rt::TemplateBindingRow]
 ];
 
 /// A property definition of the tables of `Controls/SimpleControls.xaml` (#568).
-fn build_controls_simplecontrols_xaml_property_63() -> &'static ::ferroui_base::FerroProperty {
+fn build_controls_simplecontrols_xaml_property_65() -> &'static ::ferroui_base::FerroProperty {
     rt::property(::ferroui_controls::DataValidationErrors::error_template_property())
 }
 
@@ -3643,7 +3654,7 @@ static BUILD_CONTROLS_SIMPLECONTROLS_XAML_DEFERRED_37_THEME: rt::ControlThemeTab
     members: &[
         rt::StyleMember::TargetType(<::ferroui_controls::DataValidationErrors as ::ferroui_base::StaticType>::TYPE),
         rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_simplecontrols_xaml_property_19, form: rt::SetterForm::Parented, value: rt::ThemeValue::Template(rt::ThemeTemplate { target_type: ::core::option::Option::None, content_type: <::ferroui_controls::Control as ::ferroui_base::StaticType>::TYPE, build: build_controls_simplecontrols_xaml_deferred_38, parent: true, line: 8, position: 10 }) }),
-        rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_simplecontrols_xaml_property_63, form: rt::SetterForm::Parented, value: rt::ThemeValue::Computed(build_controls_simplecontrols_xaml_deferred_37_value_0) }),
+        rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_simplecontrols_xaml_property_65, form: rt::SetterForm::Parented, value: rt::ThemeValue::Computed(build_controls_simplecontrols_xaml_deferred_37_value_0) }),
     ],
 };
 
@@ -3758,17 +3769,17 @@ static BUILD_CONTROLS_SIMPLECONTROLS_XAML_BINDINGS_37: &[rt::TemplateBindingRow]
 ];
 
 /// A property definition of the tables of `Controls/SimpleControls.xaml` (#568).
-fn build_controls_simplecontrols_xaml_property_64() -> &'static ::ferroui_base::FerroProperty {
+fn build_controls_simplecontrols_xaml_property_66() -> &'static ::ferroui_base::FerroProperty {
     rt::property(::ferroui_base::input::InputElement::focusable_property())
 }
 
 /// A property definition of the tables of `Controls/SimpleControls.xaml` (#568).
-fn build_controls_simplecontrols_xaml_property_65() -> &'static ::ferroui_base::FerroProperty {
+fn build_controls_simplecontrols_xaml_property_67() -> &'static ::ferroui_base::FerroProperty {
     rt::property(::ferroui_base::layout::Layoutable::min_width_property())
 }
 
 /// A property definition of the tables of `Controls/SimpleControls.xaml` (#568).
-fn build_controls_simplecontrols_xaml_property_66() -> &'static ::ferroui_base::FerroProperty {
+fn build_controls_simplecontrols_xaml_property_68() -> &'static ::ferroui_base::FerroProperty {
     rt::property(::ferroui_controls::GridSplitter::preview_content_property())
 }
 
@@ -3777,11 +3788,11 @@ static BUILD_CONTROLS_SIMPLECONTROLS_XAML_DEFERRED_44_THEME: rt::ControlThemeTab
     parent: true,
     members: &[
         rt::StyleMember::TargetType(<::ferroui_controls::GridSplitter as ::ferroui_base::StaticType>::TYPE),
-        rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_simplecontrols_xaml_property_64, form: rt::SetterForm::Plain, value: rt::ThemeValue::Bool(true) }),
-        rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_simplecontrols_xaml_property_65, form: rt::SetterForm::Plain, value: rt::ThemeValue::Double(1.0_f64) }),
+        rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_simplecontrols_xaml_property_66, form: rt::SetterForm::Plain, value: rt::ThemeValue::Bool(true) }),
+        rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_simplecontrols_xaml_property_67, form: rt::SetterForm::Plain, value: rt::ThemeValue::Double(1.0_f64) }),
         rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_simplecontrols_xaml_property_45, form: rt::SetterForm::Plain, value: rt::ThemeValue::Double(1.0_f64) }),
         rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_simplecontrols_xaml_property_8, form: rt::SetterForm::Plain, value: rt::ThemeValue::Dynamic("ThemeControlMidBrush") }),
-        rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_simplecontrols_xaml_property_66, form: rt::SetterForm::Parented, value: rt::ThemeValue::Computed(build_controls_simplecontrols_xaml_deferred_44_value_0) }),
+        rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_simplecontrols_xaml_property_68, form: rt::SetterForm::Parented, value: rt::ThemeValue::Computed(build_controls_simplecontrols_xaml_deferred_44_value_0) }),
         rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_simplecontrols_xaml_property_19, form: rt::SetterForm::Created, value: rt::ThemeValue::Template(rt::ThemeTemplate { target_type: ::core::option::Option::None, content_type: <::ferroui_controls::Control as ::ferroui_base::StaticType>::TYPE, build: build_controls_simplecontrols_xaml_deferred_46, parent: false, line: 17, position: 10 }) }),
     ],
 };
@@ -3799,19 +3810,19 @@ fn build_controls_simplecontrols_xaml_deferred_44_value_0(
 }
 
 /// A property definition of the tables of `Controls/SimpleControls.xaml` (#568).
-fn build_controls_simplecontrols_xaml_property_67() -> &'static ::ferroui_base::FerroProperty {
+fn build_controls_simplecontrols_xaml_property_69() -> &'static ::ferroui_base::FerroProperty {
     rt::property(::ferroui_controls::presenters::ContentPresenter::background_sizing_property())
 }
 
 /// A property definition of the tables of `Controls/SimpleControls.xaml` (#568).
-fn build_controls_simplecontrols_xaml_property_68() -> &'static ::ferroui_base::FerroProperty {
+fn build_controls_simplecontrols_xaml_property_70() -> &'static ::ferroui_base::FerroProperty {
     rt::property(::ferroui_controls::primitives::TemplatedControl::background_sizing_property())
 }
 
 /// The template bindings of a run of `Controls/SimpleControls.xaml`, bound in order by `rt::bind_template_bindings` (#568).
 static BUILD_CONTROLS_SIMPLECONTROLS_XAML_BINDINGS_38: &[rt::TemplateBindingRow] = &[
     rt::TemplateBindingRow { target: build_controls_simplecontrols_xaml_property_7, source: build_controls_simplecontrols_xaml_property_8, line: 28, position: 27 },
-    rt::TemplateBindingRow { target: build_controls_simplecontrols_xaml_property_67, source: build_controls_simplecontrols_xaml_property_68, line: 29, position: 27 },
+    rt::TemplateBindingRow { target: build_controls_simplecontrols_xaml_property_69, source: build_controls_simplecontrols_xaml_property_70, line: 29, position: 27 },
     rt::TemplateBindingRow { target: build_controls_simplecontrols_xaml_property_9, source: build_controls_simplecontrols_xaml_property_10, line: 30, position: 27 },
     rt::TemplateBindingRow { target: build_controls_simplecontrols_xaml_property_11, source: build_controls_simplecontrols_xaml_property_12, line: 31, position: 27 },
     rt::TemplateBindingRow { target: build_controls_simplecontrols_xaml_property_15, source: build_controls_simplecontrols_xaml_property_16, line: 32, position: 27 },
@@ -3826,12 +3837,12 @@ static BUILD_CONTROLS_SIMPLECONTROLS_XAML_BINDINGS_39: &[rt::TemplateBindingRow]
 ];
 
 /// A property definition of the tables of `Controls/SimpleControls.xaml` (#568).
-fn build_controls_simplecontrols_xaml_property_69() -> &'static ::ferroui_base::FerroProperty {
+fn build_controls_simplecontrols_xaml_property_71() -> &'static ::ferroui_base::FerroProperty {
     rt::property(::ferroui_base::input::InputElement::cursor_property())
 }
 
 /// A property definition of the tables of `Controls/SimpleControls.xaml` (#568).
-fn build_controls_simplecontrols_xaml_property_70() -> &'static ::ferroui_base::FerroProperty {
+fn build_controls_simplecontrols_xaml_property_72() -> &'static ::ferroui_base::FerroProperty {
     rt::property(::ferroui_controls::TextBlock::text_decorations_property())
 }
 
@@ -3839,7 +3850,7 @@ fn build_controls_simplecontrols_xaml_property_70() -> &'static ::ferroui_base::
 static BUILD_CONTROLS_SIMPLECONTROLS_XAML_SELECTOR_25: &[rt::SelectorStep] = &[rt::SelectorStep::Nesting, rt::SelectorStep::Class(":visited"), rt::SelectorStep::Template, rt::SelectorStep::OfType(<::ferroui_controls::presenters::ContentPresenter as ::ferroui_base::ObjectType>::IDENTITY), rt::SelectorStep::Name("PART_ContentPresenter")];
 
 /// A property definition of the tables of `Controls/SimpleControls.xaml` (#568).
-fn build_controls_simplecontrols_xaml_property_71() -> &'static ::ferroui_base::FerroProperty {
+fn build_controls_simplecontrols_xaml_property_73() -> &'static ::ferroui_base::FerroProperty {
     rt::property(::ferroui_controls::presenters::ContentPresenter::foreground_property())
 }
 
@@ -3848,16 +3859,16 @@ static BUILD_CONTROLS_SIMPLECONTROLS_XAML_DEFERRED_47_THEME: rt::ControlThemeTab
     parent: true,
     members: &[
         rt::StyleMember::TargetType(<::ferroui_controls::HyperlinkButton as ::ferroui_base::StaticType>::TYPE),
-        rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_simplecontrols_xaml_property_69, form: rt::SetterForm::Plain, value: rt::ThemeValue::Expression(build_controls_simplecontrols_xaml_deferred_47_value_0) }),
+        rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_simplecontrols_xaml_property_71, form: rt::SetterForm::Plain, value: rt::ThemeValue::Expression(build_controls_simplecontrols_xaml_deferred_47_value_0) }),
         rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_simplecontrols_xaml_property_8, form: rt::SetterForm::Plain, value: rt::ThemeValue::Expression(build_controls_simplecontrols_xaml_deferred_47_value_1) }),
-        rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_simplecontrols_xaml_property_68, form: rt::SetterForm::Plain, value: rt::ThemeValue::Expression(build_controls_simplecontrols_xaml_deferred_47_value_2) }),
+        rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_simplecontrols_xaml_property_70, form: rt::SetterForm::Plain, value: rt::ThemeValue::Expression(build_controls_simplecontrols_xaml_deferred_47_value_2) }),
         rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_simplecontrols_xaml_property_18, form: rt::SetterForm::Plain, value: rt::ThemeValue::Dynamic("ThemeAccentBrush") }),
         rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_simplecontrols_xaml_property_10, form: rt::SetterForm::Plain, value: rt::ThemeValue::Expression(build_controls_simplecontrols_xaml_deferred_47_value_3) }),
         rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_simplecontrols_xaml_property_12, form: rt::SetterForm::Plain, value: rt::ThemeValue::Dynamic("ThemeBorderThickness") }),
         rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_simplecontrols_xaml_property_2, form: rt::SetterForm::Plain, value: rt::ThemeValue::Thickness([4.0_f64, 4.0_f64, 4.0_f64, 4.0_f64]) }),
         rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_simplecontrols_xaml_property_36, form: rt::SetterForm::Plain, value: rt::ThemeValue::Expression(build_controls_simplecontrols_xaml_deferred_47_value_4) }),
         rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_simplecontrols_xaml_property_37, form: rt::SetterForm::Plain, value: rt::ThemeValue::Expression(build_controls_simplecontrols_xaml_deferred_47_value_5) }),
-        rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_simplecontrols_xaml_property_70, form: rt::SetterForm::Created, value: rt::ThemeValue::Computed(build_controls_simplecontrols_xaml_deferred_47_value_6) }),
+        rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_simplecontrols_xaml_property_72, form: rt::SetterForm::Created, value: rt::ThemeValue::Computed(build_controls_simplecontrols_xaml_deferred_47_value_6) }),
         rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_simplecontrols_xaml_property_19, form: rt::SetterForm::Created, value: rt::ThemeValue::Template(rt::ThemeTemplate { target_type: ::core::option::Option::None, content_type: <::ferroui_controls::Control as ::ferroui_base::StaticType>::TYPE, build: build_controls_simplecontrols_xaml_deferred_48, parent: false, line: 27, position: 10 }) }),
         rt::StyleMember::Style {
             parent: false,
@@ -3883,7 +3894,7 @@ static BUILD_CONTROLS_SIMPLECONTROLS_XAML_DEFERRED_47_THEME: rt::ControlThemeTab
             line: 49,
             position: 6,
             members: &[
-                rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_simplecontrols_xaml_property_71, form: rt::SetterForm::Plain, value: rt::ThemeValue::Dynamic("HyperlinkVisitedBrush") }),
+                rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_simplecontrols_xaml_property_73, form: rt::SetterForm::Plain, value: rt::ThemeValue::Dynamic("HyperlinkVisitedBrush") }),
             ],
         },
     ],
@@ -3928,13 +3939,13 @@ fn build_controls_simplecontrols_xaml_deferred_47_value_6(
 }
 
 /// A property definition of the tables of `Controls/SimpleControls.xaml` (#568).
-fn build_controls_simplecontrols_xaml_property_72() -> &'static ::ferroui_base::FerroProperty {
+fn build_controls_simplecontrols_xaml_property_74() -> &'static ::ferroui_base::FerroProperty {
     rt::property(::ferroui_controls::Decorator::padding_property())
 }
 
 /// The template bindings of a run of `Controls/SimpleControls.xaml`, bound in order by `rt::bind_template_bindings` (#568).
 static BUILD_CONTROLS_SIMPLECONTROLS_XAML_BINDINGS_40: &[rt::TemplateBindingRow] = &[
-    rt::TemplateBindingRow { target: build_controls_simplecontrols_xaml_property_72, source: build_controls_simplecontrols_xaml_property_2, line: 8, position: 17 },
+    rt::TemplateBindingRow { target: build_controls_simplecontrols_xaml_property_74, source: build_controls_simplecontrols_xaml_property_2, line: 8, position: 17 },
     rt::TemplateBindingRow { target: build_controls_simplecontrols_xaml_property_25, source: build_controls_simplecontrols_xaml_property_8, line: 9, position: 17 },
     rt::TemplateBindingRow { target: build_controls_simplecontrols_xaml_property_26, source: build_controls_simplecontrols_xaml_property_10, line: 10, position: 17 },
     rt::TemplateBindingRow { target: build_controls_simplecontrols_xaml_property_27, source: build_controls_simplecontrols_xaml_property_12, line: 11, position: 17 },
@@ -4057,41 +4068,41 @@ static BUILD_CONTROLS_SIMPLECONTROLS_XAML_BINDINGS_43: &[rt::TemplateBindingRow]
 ];
 
 /// A property definition of the tables of `Controls/SimpleControls.xaml` (#568).
-fn build_controls_simplecontrols_xaml_property_73() -> &'static ::ferroui_base::FerroProperty {
+fn build_controls_simplecontrols_xaml_property_75() -> &'static ::ferroui_base::FerroProperty {
     rt::property(::ferroui_controls::ScrollViewer::allow_auto_hide_property())
 }
 
 /// A property definition of the tables of `Controls/SimpleControls.xaml` (#568).
-fn build_controls_simplecontrols_xaml_property_74() -> &'static ::ferroui_base::FerroProperty {
+fn build_controls_simplecontrols_xaml_property_76() -> &'static ::ferroui_base::FerroProperty {
     rt::property(::ferroui_controls::ScrollViewer::bring_into_view_on_focus_change_property())
 }
 
 /// A property definition of the tables of `Controls/SimpleControls.xaml` (#568).
-fn build_controls_simplecontrols_xaml_property_75() -> &'static ::ferroui_base::FerroProperty {
+fn build_controls_simplecontrols_xaml_property_77() -> &'static ::ferroui_base::FerroProperty {
     rt::property(::ferroui_controls::ScrollViewer::is_scroll_chaining_enabled_property())
 }
 
 /// A property definition of the tables of `Controls/SimpleControls.xaml` (#568).
-fn build_controls_simplecontrols_xaml_property_76() -> &'static ::ferroui_base::FerroProperty {
+fn build_controls_simplecontrols_xaml_property_78() -> &'static ::ferroui_base::FerroProperty {
     rt::property(::ferroui_controls::ScrollViewer::vertical_snap_points_type_property())
 }
 
 /// A property definition of the tables of `Controls/SimpleControls.xaml` (#568).
-fn build_controls_simplecontrols_xaml_property_77() -> &'static ::ferroui_base::FerroProperty {
+fn build_controls_simplecontrols_xaml_property_79() -> &'static ::ferroui_base::FerroProperty {
     rt::property(::ferroui_controls::ScrollViewer::horizontal_snap_points_type_property())
 }
 
 /// The template bindings of a run of `Controls/SimpleControls.xaml`, bound in order by `rt::bind_template_bindings` (#568).
 static BUILD_CONTROLS_SIMPLECONTROLS_XAML_BINDINGS_44: &[rt::TemplateBindingRow] = &[
-    rt::TemplateBindingRow { target: build_controls_simplecontrols_xaml_property_73, source: build_controls_simplecontrols_xaml_property_73, line: 20, position: 25 },
-    rt::TemplateBindingRow { target: build_controls_simplecontrols_xaml_property_74, source: build_controls_simplecontrols_xaml_property_74, line: 21, position: 25 },
+    rt::TemplateBindingRow { target: build_controls_simplecontrols_xaml_property_75, source: build_controls_simplecontrols_xaml_property_75, line: 20, position: 25 },
+    rt::TemplateBindingRow { target: build_controls_simplecontrols_xaml_property_76, source: build_controls_simplecontrols_xaml_property_76, line: 21, position: 25 },
     rt::TemplateBindingRow { target: build_controls_simplecontrols_xaml_property_8, source: build_controls_simplecontrols_xaml_property_8, line: 22, position: 25 },
     rt::TemplateBindingRow { target: build_controls_simplecontrols_xaml_property_42, source: build_controls_simplecontrols_xaml_property_42, line: 23, position: 25 },
-    rt::TemplateBindingRow { target: build_controls_simplecontrols_xaml_property_75, source: build_controls_simplecontrols_xaml_property_75, line: 24, position: 25 },
+    rt::TemplateBindingRow { target: build_controls_simplecontrols_xaml_property_77, source: build_controls_simplecontrols_xaml_property_77, line: 24, position: 25 },
     rt::TemplateBindingRow { target: build_controls_simplecontrols_xaml_property_44, source: build_controls_simplecontrols_xaml_property_44, line: 25, position: 25 },
     rt::TemplateBindingRow { target: build_controls_simplecontrols_xaml_property_43, source: build_controls_simplecontrols_xaml_property_43, line: 26, position: 25 },
-    rt::TemplateBindingRow { target: build_controls_simplecontrols_xaml_property_76, source: build_controls_simplecontrols_xaml_property_76, line: 27, position: 25 },
-    rt::TemplateBindingRow { target: build_controls_simplecontrols_xaml_property_77, source: build_controls_simplecontrols_xaml_property_77, line: 28, position: 25 },
+    rt::TemplateBindingRow { target: build_controls_simplecontrols_xaml_property_78, source: build_controls_simplecontrols_xaml_property_78, line: 27, position: 25 },
+    rt::TemplateBindingRow { target: build_controls_simplecontrols_xaml_property_79, source: build_controls_simplecontrols_xaml_property_79, line: 28, position: 25 },
 ];
 
 /// The template bindings of a run of `Controls/SimpleControls.xaml`, bound in order by `rt::bind_template_bindings` (#568).
@@ -4111,7 +4122,7 @@ static BUILD_CONTROLS_SIMPLECONTROLS_XAML_DEFERRED_53_THEME: rt::ControlThemeTab
         rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_simplecontrols_xaml_property_2, form: rt::SetterForm::Plain, value: rt::ThemeValue::Thickness([4.0_f64, 4.0_f64, 4.0_f64, 4.0_f64]) }),
         rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_simplecontrols_xaml_property_42, form: rt::SetterForm::Plain, value: rt::ThemeValue::Expression(build_controls_simplecontrols_xaml_deferred_53_value_0) }),
         rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_simplecontrols_xaml_property_43, form: rt::SetterForm::Plain, value: rt::ThemeValue::Expression(build_controls_simplecontrols_xaml_deferred_53_value_1) }),
-        rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_simplecontrols_xaml_property_75, form: rt::SetterForm::Plain, value: rt::ThemeValue::Bool(true) }),
+        rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_simplecontrols_xaml_property_77, form: rt::SetterForm::Plain, value: rt::ThemeValue::Bool(true) }),
         rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_simplecontrols_xaml_property_19, form: rt::SetterForm::Created, value: rt::ThemeValue::Template(rt::ThemeTemplate { target_type: ::core::option::Option::None, content_type: <::ferroui_controls::Control as ::ferroui_base::StaticType>::TYPE, build: build_controls_simplecontrols_xaml_deferred_54, parent: false, line: 15, position: 10 }) }),
         rt::StyleMember::Style {
             parent: true,
@@ -4187,7 +4198,7 @@ static BUILD_CONTROLS_SIMPLECONTROLS_XAML_DEFERRED_58_THEME: rt::ControlThemeTab
             line: 24,
             position: 6,
             members: &[
-                rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_simplecontrols_xaml_property_71, form: rt::SetterForm::Plain, value: rt::ThemeValue::Dynamic("ThemeForegroundBrush") }),
+                rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_simplecontrols_xaml_property_73, form: rt::SetterForm::Plain, value: rt::ThemeValue::Dynamic("ThemeForegroundBrush") }),
             ],
         },
     ],
@@ -4200,7 +4211,7 @@ fn build_controls_simplecontrols_xaml_deferred_58_value_0() -> ::ferroui_base::m
 
 /// The template bindings of a run of `Controls/SimpleControls.xaml`, bound in order by `rt::bind_template_bindings` (#568).
 static BUILD_CONTROLS_SIMPLECONTROLS_XAML_BINDINGS_48: &[rt::TemplateBindingRow] = &[
-    rt::TemplateBindingRow { target: build_controls_simplecontrols_xaml_property_72, source: build_controls_simplecontrols_xaml_property_2, line: 9, position: 17 },
+    rt::TemplateBindingRow { target: build_controls_simplecontrols_xaml_property_74, source: build_controls_simplecontrols_xaml_property_2, line: 9, position: 17 },
     rt::TemplateBindingRow { target: build_controls_simplecontrols_xaml_property_36, source: build_controls_simplecontrols_xaml_property_36, line: 10, position: 17 },
     rt::TemplateBindingRow { target: build_controls_simplecontrols_xaml_property_37, source: build_controls_simplecontrols_xaml_property_37, line: 11, position: 17 },
     rt::TemplateBindingRow { target: build_controls_simplecontrols_xaml_property_25, source: build_controls_simplecontrols_xaml_property_8, line: 12, position: 17 },
@@ -4210,31 +4221,31 @@ static BUILD_CONTROLS_SIMPLECONTROLS_XAML_BINDINGS_48: &[rt::TemplateBindingRow]
 ];
 
 /// A property definition of the tables of `Controls/SimpleControls.xaml` (#568).
-fn build_controls_simplecontrols_xaml_property_78() -> &'static ::ferroui_base::FerroProperty {
+fn build_controls_simplecontrols_xaml_property_80() -> &'static ::ferroui_base::FerroProperty {
     rt::property(::ferroui_controls::TabControl::horizontal_content_alignment_property())
 }
 
 /// A property definition of the tables of `Controls/SimpleControls.xaml` (#568).
-fn build_controls_simplecontrols_xaml_property_79() -> &'static ::ferroui_base::FerroProperty {
+fn build_controls_simplecontrols_xaml_property_81() -> &'static ::ferroui_base::FerroProperty {
     rt::property(::ferroui_controls::TabControl::vertical_content_alignment_property())
 }
 
 /// The template bindings of a run of `Controls/SimpleControls.xaml`, bound in order by `rt::bind_template_bindings` (#568).
 static BUILD_CONTROLS_SIMPLECONTROLS_XAML_BINDINGS_49: &[rt::TemplateBindingRow] = &[
     rt::TemplateBindingRow { target: build_controls_simplecontrols_xaml_property_35, source: build_controls_simplecontrols_xaml_property_2, line: 21, position: 33 },
-    rt::TemplateBindingRow { target: build_controls_simplecontrols_xaml_property_3, source: build_controls_simplecontrols_xaml_property_78, line: 22, position: 33 },
-    rt::TemplateBindingRow { target: build_controls_simplecontrols_xaml_property_5, source: build_controls_simplecontrols_xaml_property_79, line: 23, position: 33 },
+    rt::TemplateBindingRow { target: build_controls_simplecontrols_xaml_property_3, source: build_controls_simplecontrols_xaml_property_80, line: 22, position: 33 },
+    rt::TemplateBindingRow { target: build_controls_simplecontrols_xaml_property_5, source: build_controls_simplecontrols_xaml_property_81, line: 23, position: 33 },
 ];
 
 /// The template bindings of a run of `Controls/SimpleControls.xaml`, bound in order by `rt::bind_template_bindings` (#568).
 static BUILD_CONTROLS_SIMPLECONTROLS_XAML_BINDINGS_50: &[rt::TemplateBindingRow] = &[
     rt::TemplateBindingRow { target: build_controls_simplecontrols_xaml_property_35, source: build_controls_simplecontrols_xaml_property_2, line: 26, position: 33 },
-    rt::TemplateBindingRow { target: build_controls_simplecontrols_xaml_property_3, source: build_controls_simplecontrols_xaml_property_78, line: 27, position: 33 },
-    rt::TemplateBindingRow { target: build_controls_simplecontrols_xaml_property_5, source: build_controls_simplecontrols_xaml_property_79, line: 28, position: 33 },
+    rt::TemplateBindingRow { target: build_controls_simplecontrols_xaml_property_3, source: build_controls_simplecontrols_xaml_property_80, line: 27, position: 33 },
+    rt::TemplateBindingRow { target: build_controls_simplecontrols_xaml_property_5, source: build_controls_simplecontrols_xaml_property_81, line: 28, position: 33 },
 ];
 
 /// A property definition of the tables of `Controls/SimpleControls.xaml` (#568).
-fn build_controls_simplecontrols_xaml_property_80() -> &'static ::ferroui_base::FerroProperty {
+fn build_controls_simplecontrols_xaml_property_82() -> &'static ::ferroui_base::FerroProperty {
     rt::property(::ferroui_controls::TabControl::tab_strip_placement_property())
 }
 
@@ -4244,13 +4255,13 @@ fn build_controls_simplecontrols_xaml_selector_value_1() -> ::ferroui_base::Boxe
 }
 
 /// A selector chain of `Controls/SimpleControls.xaml`, built by `rt::build_selector` (#568).
-static BUILD_CONTROLS_SIMPLECONTROLS_XAML_SELECTOR_31: &[rt::SelectorStep] = &[rt::SelectorStep::Nesting, rt::SelectorStep::PropertyEquals { property: build_controls_simplecontrols_xaml_property_80, value: build_controls_simplecontrols_xaml_selector_value_1 }];
+static BUILD_CONTROLS_SIMPLECONTROLS_XAML_SELECTOR_31: &[rt::SelectorStep] = &[rt::SelectorStep::Nesting, rt::SelectorStep::PropertyEquals { property: build_controls_simplecontrols_xaml_property_82, value: build_controls_simplecontrols_xaml_selector_value_1 }];
 
 /// A selector chain of `Controls/SimpleControls.xaml`, built by `rt::build_selector` (#568).
-static BUILD_CONTROLS_SIMPLECONTROLS_XAML_SELECTOR_32: &[rt::SelectorStep] = &[rt::SelectorStep::Nesting, rt::SelectorStep::PropertyEquals { property: build_controls_simplecontrols_xaml_property_80, value: build_controls_simplecontrols_xaml_selector_value_1 }, rt::SelectorStep::Template, rt::SelectorStep::OfType(<::ferroui_controls::presenters::ItemsPresenter as ::ferroui_base::ObjectType>::IDENTITY), rt::SelectorStep::Name("PART_ItemsPresenter")];
+static BUILD_CONTROLS_SIMPLECONTROLS_XAML_SELECTOR_32: &[rt::SelectorStep] = &[rt::SelectorStep::Nesting, rt::SelectorStep::PropertyEquals { property: build_controls_simplecontrols_xaml_property_82, value: build_controls_simplecontrols_xaml_selector_value_1 }, rt::SelectorStep::Template, rt::SelectorStep::OfType(<::ferroui_controls::presenters::ItemsPresenter as ::ferroui_base::ObjectType>::IDENTITY), rt::SelectorStep::Name("PART_ItemsPresenter")];
 
 /// A property definition of the tables of `Controls/SimpleControls.xaml` (#568).
-fn build_controls_simplecontrols_xaml_property_81() -> &'static ::ferroui_base::FerroProperty {
+fn build_controls_simplecontrols_xaml_property_83() -> &'static ::ferroui_base::FerroProperty {
     rt::property(::ferroui_controls::DockPanel::dock_property())
 }
 
@@ -4260,10 +4271,10 @@ fn build_controls_simplecontrols_xaml_selector_value_2() -> ::ferroui_base::Boxe
 }
 
 /// A selector chain of `Controls/SimpleControls.xaml`, built by `rt::build_selector` (#568).
-static BUILD_CONTROLS_SIMPLECONTROLS_XAML_SELECTOR_33: &[rt::SelectorStep] = &[rt::SelectorStep::Nesting, rt::SelectorStep::PropertyEquals { property: build_controls_simplecontrols_xaml_property_80, value: build_controls_simplecontrols_xaml_selector_value_2 }, rt::SelectorStep::Template, rt::SelectorStep::OfType(<::ferroui_controls::presenters::ItemsPresenter as ::ferroui_base::ObjectType>::IDENTITY), rt::SelectorStep::Name("PART_ItemsPresenter")];
+static BUILD_CONTROLS_SIMPLECONTROLS_XAML_SELECTOR_33: &[rt::SelectorStep] = &[rt::SelectorStep::Nesting, rt::SelectorStep::PropertyEquals { property: build_controls_simplecontrols_xaml_property_82, value: build_controls_simplecontrols_xaml_selector_value_2 }, rt::SelectorStep::Template, rt::SelectorStep::OfType(<::ferroui_controls::presenters::ItemsPresenter as ::ferroui_base::ObjectType>::IDENTITY), rt::SelectorStep::Name("PART_ItemsPresenter")];
 
 /// A selector chain of `Controls/SimpleControls.xaml`, built by `rt::build_selector` (#568).
-static BUILD_CONTROLS_SIMPLECONTROLS_XAML_SELECTOR_34: &[rt::SelectorStep] = &[rt::SelectorStep::Nesting, rt::SelectorStep::PropertyEquals { property: build_controls_simplecontrols_xaml_property_80, value: build_controls_simplecontrols_xaml_selector_value_2 }];
+static BUILD_CONTROLS_SIMPLECONTROLS_XAML_SELECTOR_34: &[rt::SelectorStep] = &[rt::SelectorStep::Nesting, rt::SelectorStep::PropertyEquals { property: build_controls_simplecontrols_xaml_property_82, value: build_controls_simplecontrols_xaml_selector_value_2 }];
 
 /// The value of a property selector of `Controls/SimpleControls.xaml` (#568).
 fn build_controls_simplecontrols_xaml_selector_value_3() -> ::ferroui_base::BoxedValue {
@@ -4271,18 +4282,18 @@ fn build_controls_simplecontrols_xaml_selector_value_3() -> ::ferroui_base::Boxe
 }
 
 /// A selector chain of `Controls/SimpleControls.xaml`, built by `rt::build_selector` (#568).
-static BUILD_CONTROLS_SIMPLECONTROLS_XAML_SELECTOR_35: &[rt::SelectorStep] = &[rt::SelectorStep::Nesting, rt::SelectorStep::PropertyEquals { property: build_controls_simplecontrols_xaml_property_80, value: build_controls_simplecontrols_xaml_selector_value_3 }, rt::SelectorStep::Template, rt::SelectorStep::OfType(<::ferroui_controls::presenters::ItemsPresenter as ::ferroui_base::ObjectType>::IDENTITY), rt::SelectorStep::Name("PART_ItemsPresenter")];
+static BUILD_CONTROLS_SIMPLECONTROLS_XAML_SELECTOR_35: &[rt::SelectorStep] = &[rt::SelectorStep::Nesting, rt::SelectorStep::PropertyEquals { property: build_controls_simplecontrols_xaml_property_82, value: build_controls_simplecontrols_xaml_selector_value_3 }, rt::SelectorStep::Template, rt::SelectorStep::OfType(<::ferroui_controls::presenters::ItemsPresenter as ::ferroui_base::ObjectType>::IDENTITY), rt::SelectorStep::Name("PART_ItemsPresenter")];
 
 /// A selector chain of `Controls/SimpleControls.xaml`, built by `rt::build_selector` (#568).
-static BUILD_CONTROLS_SIMPLECONTROLS_XAML_SELECTOR_36: &[rt::SelectorStep] = &[rt::SelectorStep::Nesting, rt::SelectorStep::PropertyEquals { property: build_controls_simplecontrols_xaml_property_80, value: build_controls_simplecontrols_xaml_selector_value_3 }, rt::SelectorStep::Template, rt::SelectorStep::OfType(<::ferroui_controls::presenters::ItemsPresenter as ::ferroui_base::ObjectType>::IDENTITY), rt::SelectorStep::Name("PART_ItemsPresenter"), rt::SelectorStep::Child, rt::SelectorStep::OfType(<::ferroui_controls::WrapPanel as ::ferroui_base::ObjectType>::IDENTITY)];
+static BUILD_CONTROLS_SIMPLECONTROLS_XAML_SELECTOR_36: &[rt::SelectorStep] = &[rt::SelectorStep::Nesting, rt::SelectorStep::PropertyEquals { property: build_controls_simplecontrols_xaml_property_82, value: build_controls_simplecontrols_xaml_selector_value_3 }, rt::SelectorStep::Template, rt::SelectorStep::OfType(<::ferroui_controls::presenters::ItemsPresenter as ::ferroui_base::ObjectType>::IDENTITY), rt::SelectorStep::Name("PART_ItemsPresenter"), rt::SelectorStep::Child, rt::SelectorStep::OfType(<::ferroui_controls::WrapPanel as ::ferroui_base::ObjectType>::IDENTITY)];
 
 /// A property definition of the tables of `Controls/SimpleControls.xaml` (#568).
-fn build_controls_simplecontrols_xaml_property_82() -> &'static ::ferroui_base::FerroProperty {
+fn build_controls_simplecontrols_xaml_property_84() -> &'static ::ferroui_base::FerroProperty {
     rt::property(::ferroui_controls::WrapPanel::orientation_property())
 }
 
 /// A selector chain of `Controls/SimpleControls.xaml`, built by `rt::build_selector` (#568).
-static BUILD_CONTROLS_SIMPLECONTROLS_XAML_SELECTOR_37: &[rt::SelectorStep] = &[rt::SelectorStep::Nesting, rt::SelectorStep::PropertyEquals { property: build_controls_simplecontrols_xaml_property_80, value: build_controls_simplecontrols_xaml_selector_value_3 }];
+static BUILD_CONTROLS_SIMPLECONTROLS_XAML_SELECTOR_37: &[rt::SelectorStep] = &[rt::SelectorStep::Nesting, rt::SelectorStep::PropertyEquals { property: build_controls_simplecontrols_xaml_property_82, value: build_controls_simplecontrols_xaml_selector_value_3 }];
 
 /// The value of a property selector of `Controls/SimpleControls.xaml` (#568).
 fn build_controls_simplecontrols_xaml_selector_value_4() -> ::ferroui_base::BoxedValue {
@@ -4290,13 +4301,13 @@ fn build_controls_simplecontrols_xaml_selector_value_4() -> ::ferroui_base::Boxe
 }
 
 /// A selector chain of `Controls/SimpleControls.xaml`, built by `rt::build_selector` (#568).
-static BUILD_CONTROLS_SIMPLECONTROLS_XAML_SELECTOR_38: &[rt::SelectorStep] = &[rt::SelectorStep::Nesting, rt::SelectorStep::PropertyEquals { property: build_controls_simplecontrols_xaml_property_80, value: build_controls_simplecontrols_xaml_selector_value_4 }, rt::SelectorStep::Template, rt::SelectorStep::OfType(<::ferroui_controls::presenters::ItemsPresenter as ::ferroui_base::ObjectType>::IDENTITY), rt::SelectorStep::Name("PART_ItemsPresenter")];
+static BUILD_CONTROLS_SIMPLECONTROLS_XAML_SELECTOR_38: &[rt::SelectorStep] = &[rt::SelectorStep::Nesting, rt::SelectorStep::PropertyEquals { property: build_controls_simplecontrols_xaml_property_82, value: build_controls_simplecontrols_xaml_selector_value_4 }, rt::SelectorStep::Template, rt::SelectorStep::OfType(<::ferroui_controls::presenters::ItemsPresenter as ::ferroui_base::ObjectType>::IDENTITY), rt::SelectorStep::Name("PART_ItemsPresenter")];
 
 /// A selector chain of `Controls/SimpleControls.xaml`, built by `rt::build_selector` (#568).
-static BUILD_CONTROLS_SIMPLECONTROLS_XAML_SELECTOR_39: &[rt::SelectorStep] = &[rt::SelectorStep::Nesting, rt::SelectorStep::PropertyEquals { property: build_controls_simplecontrols_xaml_property_80, value: build_controls_simplecontrols_xaml_selector_value_4 }, rt::SelectorStep::Template, rt::SelectorStep::OfType(<::ferroui_controls::presenters::ItemsPresenter as ::ferroui_base::ObjectType>::IDENTITY), rt::SelectorStep::Name("PART_ItemsPresenter"), rt::SelectorStep::Child, rt::SelectorStep::OfType(<::ferroui_controls::WrapPanel as ::ferroui_base::ObjectType>::IDENTITY)];
+static BUILD_CONTROLS_SIMPLECONTROLS_XAML_SELECTOR_39: &[rt::SelectorStep] = &[rt::SelectorStep::Nesting, rt::SelectorStep::PropertyEquals { property: build_controls_simplecontrols_xaml_property_82, value: build_controls_simplecontrols_xaml_selector_value_4 }, rt::SelectorStep::Template, rt::SelectorStep::OfType(<::ferroui_controls::presenters::ItemsPresenter as ::ferroui_base::ObjectType>::IDENTITY), rt::SelectorStep::Name("PART_ItemsPresenter"), rt::SelectorStep::Child, rt::SelectorStep::OfType(<::ferroui_controls::WrapPanel as ::ferroui_base::ObjectType>::IDENTITY)];
 
 /// A selector chain of `Controls/SimpleControls.xaml`, built by `rt::build_selector` (#568).
-static BUILD_CONTROLS_SIMPLECONTROLS_XAML_SELECTOR_40: &[rt::SelectorStep] = &[rt::SelectorStep::Nesting, rt::SelectorStep::PropertyEquals { property: build_controls_simplecontrols_xaml_property_80, value: build_controls_simplecontrols_xaml_selector_value_4 }];
+static BUILD_CONTROLS_SIMPLECONTROLS_XAML_SELECTOR_40: &[rt::SelectorStep] = &[rt::SelectorStep::Nesting, rt::SelectorStep::PropertyEquals { property: build_controls_simplecontrols_xaml_property_82, value: build_controls_simplecontrols_xaml_selector_value_4 }];
 
 /// The control theme built by `build_controls_simplecontrols_xaml_deferred_60`, interpreted by `rt::build_control_theme` (#568).
 static BUILD_CONTROLS_SIMPLECONTROLS_XAML_DEFERRED_60_THEME: rt::ControlThemeTable = rt::ControlThemeTable {
@@ -4320,7 +4331,7 @@ static BUILD_CONTROLS_SIMPLECONTROLS_XAML_DEFERRED_60_THEME: rt::ControlThemeTab
             line: 37,
             position: 6,
             members: &[
-                rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_simplecontrols_xaml_property_81, form: rt::SetterForm::Plain, value: rt::ThemeValue::Expression(build_controls_simplecontrols_xaml_deferred_60_value_0) }),
+                rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_simplecontrols_xaml_property_83, form: rt::SetterForm::Plain, value: rt::ThemeValue::Expression(build_controls_simplecontrols_xaml_deferred_60_value_0) }),
             ],
         },
         rt::StyleMember::Style {
@@ -4329,7 +4340,7 @@ static BUILD_CONTROLS_SIMPLECONTROLS_XAML_DEFERRED_60_THEME: rt::ControlThemeTab
             line: 40,
             position: 6,
             members: &[
-                rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_simplecontrols_xaml_property_81, form: rt::SetterForm::Plain, value: rt::ThemeValue::Expression(build_controls_simplecontrols_xaml_deferred_60_value_1) }),
+                rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_simplecontrols_xaml_property_83, form: rt::SetterForm::Plain, value: rt::ThemeValue::Expression(build_controls_simplecontrols_xaml_deferred_60_value_1) }),
             ],
         },
         rt::StyleMember::Style {
@@ -4347,7 +4358,7 @@ static BUILD_CONTROLS_SIMPLECONTROLS_XAML_DEFERRED_60_THEME: rt::ControlThemeTab
             line: 46,
             position: 6,
             members: &[
-                rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_simplecontrols_xaml_property_81, form: rt::SetterForm::Plain, value: rt::ThemeValue::Expression(build_controls_simplecontrols_xaml_deferred_60_value_2) }),
+                rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_simplecontrols_xaml_property_83, form: rt::SetterForm::Plain, value: rt::ThemeValue::Expression(build_controls_simplecontrols_xaml_deferred_60_value_2) }),
             ],
         },
         rt::StyleMember::Style {
@@ -4356,7 +4367,7 @@ static BUILD_CONTROLS_SIMPLECONTROLS_XAML_DEFERRED_60_THEME: rt::ControlThemeTab
             line: 49,
             position: 6,
             members: &[
-                rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_simplecontrols_xaml_property_82, form: rt::SetterForm::Plain, value: rt::ThemeValue::Expression(build_controls_simplecontrols_xaml_deferred_60_value_3) }),
+                rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_simplecontrols_xaml_property_84, form: rt::SetterForm::Plain, value: rt::ThemeValue::Expression(build_controls_simplecontrols_xaml_deferred_60_value_3) }),
             ],
         },
         rt::StyleMember::Style {
@@ -4374,7 +4385,7 @@ static BUILD_CONTROLS_SIMPLECONTROLS_XAML_DEFERRED_60_THEME: rt::ControlThemeTab
             line: 55,
             position: 6,
             members: &[
-                rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_simplecontrols_xaml_property_81, form: rt::SetterForm::Plain, value: rt::ThemeValue::Expression(build_controls_simplecontrols_xaml_deferred_60_value_4) }),
+                rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_simplecontrols_xaml_property_83, form: rt::SetterForm::Plain, value: rt::ThemeValue::Expression(build_controls_simplecontrols_xaml_deferred_60_value_4) }),
             ],
         },
         rt::StyleMember::Style {
@@ -4383,7 +4394,7 @@ static BUILD_CONTROLS_SIMPLECONTROLS_XAML_DEFERRED_60_THEME: rt::ControlThemeTab
             line: 58,
             position: 6,
             members: &[
-                rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_simplecontrols_xaml_property_82, form: rt::SetterForm::Plain, value: rt::ThemeValue::Expression(build_controls_simplecontrols_xaml_deferred_60_value_5) }),
+                rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_simplecontrols_xaml_property_84, form: rt::SetterForm::Plain, value: rt::ThemeValue::Expression(build_controls_simplecontrols_xaml_deferred_60_value_5) }),
             ],
         },
         rt::StyleMember::Style {
@@ -4439,13 +4450,13 @@ static BUILD_CONTROLS_SIMPLECONTROLS_XAML_BINDINGS_51: &[rt::TemplateBindingRow]
 ];
 
 /// A property definition of the tables of `Controls/SimpleControls.xaml` (#568).
-fn build_controls_simplecontrols_xaml_property_83() -> &'static ::ferroui_base::FerroProperty {
+fn build_controls_simplecontrols_xaml_property_85() -> &'static ::ferroui_base::FerroProperty {
     rt::property(::ferroui_controls::primitives::HeaderedContentControl::header_template_property())
 }
 
 /// The template bindings of a run of `Controls/SimpleControls.xaml`, bound in order by `rt::bind_template_bindings` (#568).
 static BUILD_CONTROLS_SIMPLECONTROLS_XAML_BINDINGS_52: &[rt::TemplateBindingRow] = &[
-    rt::TemplateBindingRow { target: build_controls_simplecontrols_xaml_property_13, source: build_controls_simplecontrols_xaml_property_83, line: 21, position: 27 },
+    rt::TemplateBindingRow { target: build_controls_simplecontrols_xaml_property_13, source: build_controls_simplecontrols_xaml_property_85, line: 21, position: 27 },
     rt::TemplateBindingRow { target: build_controls_simplecontrols_xaml_property_15, source: build_controls_simplecontrols_xaml_property_16, line: 22, position: 27 },
 ];
 
@@ -4453,7 +4464,7 @@ static BUILD_CONTROLS_SIMPLECONTROLS_XAML_BINDINGS_52: &[rt::TemplateBindingRow]
 static BUILD_CONTROLS_SIMPLECONTROLS_XAML_SELECTOR_41: &[rt::SelectorStep] = &[rt::SelectorStep::Nesting, rt::SelectorStep::Class(":disabled"), rt::SelectorStep::Template, rt::SelectorStep::OfType(<::ferroui_controls::presenters::ContentPresenter as ::ferroui_base::ObjectType>::IDENTITY), rt::SelectorStep::Name("PART_ContentPresenter")];
 
 /// A property definition of the tables of `Controls/SimpleControls.xaml` (#568).
-fn build_controls_simplecontrols_xaml_property_84() -> &'static ::ferroui_base::FerroProperty {
+fn build_controls_simplecontrols_xaml_property_86() -> &'static ::ferroui_base::FerroProperty {
     rt::property(::ferroui_controls::TabItem::tab_strip_placement_property())
 }
 
@@ -4463,7 +4474,7 @@ fn build_controls_simplecontrols_xaml_selector_value_5() -> ::ferroui_base::Boxe
 }
 
 /// A selector chain of `Controls/SimpleControls.xaml`, built by `rt::build_selector` (#568).
-static BUILD_CONTROLS_SIMPLECONTROLS_XAML_SELECTOR_42: &[rt::SelectorStep] = &[rt::SelectorStep::Nesting, rt::SelectorStep::PropertyEquals { property: build_controls_simplecontrols_xaml_property_84, value: build_controls_simplecontrols_xaml_selector_value_5 }];
+static BUILD_CONTROLS_SIMPLECONTROLS_XAML_SELECTOR_42: &[rt::SelectorStep] = &[rt::SelectorStep::Nesting, rt::SelectorStep::PropertyEquals { property: build_controls_simplecontrols_xaml_property_86, value: build_controls_simplecontrols_xaml_selector_value_5 }];
 
 /// The control theme built by `build_controls_simplecontrols_xaml_deferred_62`, interpreted by `rt::build_control_theme` (#568).
 static BUILD_CONTROLS_SIMPLECONTROLS_XAML_DEFERRED_62_THEME: rt::ControlThemeTable = rt::ControlThemeTable {
@@ -4567,12 +4578,12 @@ fn build_controls_simplecontrols_xaml_deferred_62_value_2() -> ::ferroui_base::m
 }
 
 /// A property definition of the tables of `Controls/SimpleControls.xaml` (#568).
-fn build_controls_simplecontrols_xaml_property_85() -> &'static ::ferroui_base::FerroProperty {
+fn build_controls_simplecontrols_xaml_property_87() -> &'static ::ferroui_base::FerroProperty {
     rt::property(::ferroui_controls::PipsPager::previous_button_theme_property())
 }
 
 /// A property definition of the tables of `Controls/SimpleControls.xaml` (#568).
-fn build_controls_simplecontrols_xaml_property_86() -> &'static ::ferroui_base::FerroProperty {
+fn build_controls_simplecontrols_xaml_property_88() -> &'static ::ferroui_base::FerroProperty {
     rt::property(::ferroui_controls::PipsPager::next_button_theme_property())
 }
 
@@ -4586,7 +4597,7 @@ static BUILD_CONTROLS_SIMPLECONTROLS_XAML_SELECTOR_44: &[rt::SelectorStep] = &[r
 static BUILD_CONTROLS_SIMPLECONTROLS_XAML_SELECTOR_45: &[rt::SelectorStep] = &[rt::SelectorStep::Nesting, rt::SelectorStep::Template, rt::SelectorStep::OfType(<::ferroui_controls::Button as ::ferroui_base::ObjectType>::IDENTITY)];
 
 /// A property definition of the tables of `Controls/SimpleControls.xaml` (#568).
-fn build_controls_simplecontrols_xaml_property_87() -> &'static ::ferroui_base::FerroProperty {
+fn build_controls_simplecontrols_xaml_property_89() -> &'static ::ferroui_base::FerroProperty {
     rt::property(::ferroui_base::animation::Animatable::transitions_property())
 }
 
@@ -4594,7 +4605,7 @@ fn build_controls_simplecontrols_xaml_property_87() -> &'static ::ferroui_base::
 static BUILD_CONTROLS_SIMPLECONTROLS_XAML_SELECTOR_46: &[rt::SelectorStep] = &[rt::SelectorStep::Nesting, rt::SelectorStep::Class(":first-page"), rt::SelectorStep::Template, rt::SelectorStep::OfType(<::ferroui_controls::Button as ::ferroui_base::ObjectType>::IDENTITY), rt::SelectorStep::Name("PART_PreviousButton")];
 
 /// A property definition of the tables of `Controls/SimpleControls.xaml` (#568).
-fn build_controls_simplecontrols_xaml_property_88() -> &'static ::ferroui_base::FerroProperty {
+fn build_controls_simplecontrols_xaml_property_90() -> &'static ::ferroui_base::FerroProperty {
     rt::property(::ferroui_base::input::InputElement::is_hit_test_visible_property())
 }
 
@@ -4611,8 +4622,8 @@ static BUILD_CONTROLS_SIMPLECONTROLS_XAML_DEFERRED_64_THEME: rt::ControlThemeTab
         rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_simplecontrols_xaml_property_10, form: rt::SetterForm::Plain, value: rt::ThemeValue::Expression(build_controls_simplecontrols_xaml_deferred_64_value_1) }),
         rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_simplecontrols_xaml_property_12, form: rt::SetterForm::Plain, value: rt::ThemeValue::Thickness([0.0_f64, 0.0_f64, 0.0_f64, 0.0_f64]) }),
         rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_simplecontrols_xaml_property_47, form: rt::SetterForm::Plain, value: rt::ThemeValue::Bool(false) }),
-        rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_simplecontrols_xaml_property_85, form: rt::SetterForm::Parented, value: rt::ThemeValue::Computed(build_controls_simplecontrols_xaml_deferred_64_value_2) }),
-        rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_simplecontrols_xaml_property_86, form: rt::SetterForm::Parented, value: rt::ThemeValue::Computed(build_controls_simplecontrols_xaml_deferred_64_value_3) }),
+        rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_simplecontrols_xaml_property_87, form: rt::SetterForm::Parented, value: rt::ThemeValue::Computed(build_controls_simplecontrols_xaml_deferred_64_value_2) }),
+        rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_simplecontrols_xaml_property_88, form: rt::SetterForm::Parented, value: rt::ThemeValue::Computed(build_controls_simplecontrols_xaml_deferred_64_value_3) }),
         rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_simplecontrols_xaml_property_19, form: rt::SetterForm::Parented, value: rt::ThemeValue::Template(rt::ThemeTemplate { target_type: ::core::option::Option::None, content_type: <::ferroui_controls::Control as ::ferroui_base::StaticType>::TYPE, build: build_controls_simplecontrols_xaml_deferred_65, parent: true, line: 18, position: 10 }) }),
         rt::StyleMember::Style {
             parent: false,
@@ -4638,7 +4649,7 @@ static BUILD_CONTROLS_SIMPLECONTROLS_XAML_DEFERRED_64_THEME: rt::ControlThemeTab
             line: 130,
             position: 6,
             members: &[
-                rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_simplecontrols_xaml_property_87, form: rt::SetterForm::Created, value: rt::ThemeValue::Computed(build_controls_simplecontrols_xaml_deferred_64_value_6) }),
+                rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_simplecontrols_xaml_property_89, form: rt::SetterForm::Created, value: rt::ThemeValue::Computed(build_controls_simplecontrols_xaml_deferred_64_value_6) }),
             ],
         },
         rt::StyleMember::Style {
@@ -4648,7 +4659,7 @@ static BUILD_CONTROLS_SIMPLECONTROLS_XAML_DEFERRED_64_THEME: rt::ControlThemeTab
             position: 6,
             members: &[
                 rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_simplecontrols_xaml_property_21, form: rt::SetterForm::Plain, value: rt::ThemeValue::Double(0.0_f64) }),
-                rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_simplecontrols_xaml_property_88, form: rt::SetterForm::Plain, value: rt::ThemeValue::Bool(false) }),
+                rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_simplecontrols_xaml_property_90, form: rt::SetterForm::Plain, value: rt::ThemeValue::Bool(false) }),
             ],
         },
         rt::StyleMember::Style {
@@ -4658,7 +4669,7 @@ static BUILD_CONTROLS_SIMPLECONTROLS_XAML_DEFERRED_64_THEME: rt::ControlThemeTab
             position: 6,
             members: &[
                 rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_simplecontrols_xaml_property_21, form: rt::SetterForm::Plain, value: rt::ThemeValue::Double(0.0_f64) }),
-                rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_simplecontrols_xaml_property_88, form: rt::SetterForm::Plain, value: rt::ThemeValue::Bool(false) }),
+                rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_simplecontrols_xaml_property_90, form: rt::SetterForm::Plain, value: rt::ThemeValue::Bool(false) }),
             ],
         },
     ],
@@ -4728,22 +4739,22 @@ static BUILD_CONTROLS_SIMPLECONTROLS_XAML_BINDINGS_53: &[rt::TemplateBindingRow]
 ];
 
 /// A property definition of the tables of `Controls/SimpleControls.xaml` (#568).
-fn build_controls_simplecontrols_xaml_property_89() -> &'static ::ferroui_base::FerroProperty {
+fn build_controls_simplecontrols_xaml_property_91() -> &'static ::ferroui_base::FerroProperty {
     rt::property(::ferroui_controls::TopLevel::transparency_level_hint_property())
 }
 
 /// A property definition of the tables of `Controls/SimpleControls.xaml` (#568).
-fn build_controls_simplecontrols_xaml_property_90() -> &'static ::ferroui_base::FerroProperty {
+fn build_controls_simplecontrols_xaml_property_92() -> &'static ::ferroui_base::FerroProperty {
     rt::property(::ferroui_controls::primitives::TemplatedControl::font_weight_property())
 }
 
 /// A property definition of the tables of `Controls/SimpleControls.xaml` (#568).
-fn build_controls_simplecontrols_xaml_property_91() -> &'static ::ferroui_base::FerroProperty {
+fn build_controls_simplecontrols_xaml_property_93() -> &'static ::ferroui_base::FerroProperty {
     rt::property(::ferroui_controls::primitives::TemplatedControl::font_style_property())
 }
 
 /// A property definition of the tables of `Controls/SimpleControls.xaml` (#568).
-fn build_controls_simplecontrols_xaml_property_92() -> &'static ::ferroui_base::FerroProperty {
+fn build_controls_simplecontrols_xaml_property_94() -> &'static ::ferroui_base::FerroProperty {
     rt::property(::ferroui_controls::documents::Inline::text_decorations_property())
 }
 
@@ -4753,13 +4764,13 @@ static BUILD_CONTROLS_SIMPLECONTROLS_XAML_DEFERRED_68_THEME: rt::ControlThemeTab
     members: &[
         rt::StyleMember::TargetType(<::ferroui_controls::primitives::PopupRoot as ::ferroui_base::StaticType>::TYPE),
         rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_simplecontrols_xaml_property_8, form: rt::SetterForm::Plain, value: rt::ThemeValue::Null }),
-        rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_simplecontrols_xaml_property_89, form: rt::SetterForm::Created, value: rt::ThemeValue::Computed(build_controls_simplecontrols_xaml_deferred_68_value_0) }),
+        rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_simplecontrols_xaml_property_91, form: rt::SetterForm::Created, value: rt::ThemeValue::Computed(build_controls_simplecontrols_xaml_deferred_68_value_0) }),
         rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_simplecontrols_xaml_property_18, form: rt::SetterForm::Plain, value: rt::ThemeValue::Dynamic("ThemeForegroundBrush") }),
         rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_simplecontrols_xaml_property_33, form: rt::SetterForm::Plain, value: rt::ThemeValue::Dynamic("FontSizeNormal") }),
         rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_simplecontrols_xaml_property_32, form: rt::SetterForm::Plain, value: rt::ThemeValue::Dynamic("ContentControlThemeFontFamily") }),
-        rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_simplecontrols_xaml_property_90, form: rt::SetterForm::Created, value: rt::ThemeValue::Computed(build_controls_simplecontrols_xaml_deferred_68_value_1) }),
-        rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_simplecontrols_xaml_property_91, form: rt::SetterForm::Plain, value: rt::ThemeValue::Expression(build_controls_simplecontrols_xaml_deferred_68_value_2) }),
-        rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_simplecontrols_xaml_property_92, form: rt::SetterForm::Plain, value: rt::ThemeValue::Absent }),
+        rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_simplecontrols_xaml_property_92, form: rt::SetterForm::Created, value: rt::ThemeValue::Computed(build_controls_simplecontrols_xaml_deferred_68_value_1) }),
+        rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_simplecontrols_xaml_property_93, form: rt::SetterForm::Plain, value: rt::ThemeValue::Expression(build_controls_simplecontrols_xaml_deferred_68_value_2) }),
+        rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_simplecontrols_xaml_property_94, form: rt::SetterForm::Plain, value: rt::ThemeValue::Absent }),
         rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_simplecontrols_xaml_property_19, form: rt::SetterForm::Created, value: rt::ThemeValue::Template(rt::ThemeTemplate { target_type: ::core::option::Option::None, content_type: <::ferroui_controls::Control as ::ferroui_base::StaticType>::TYPE, build: build_controls_simplecontrols_xaml_deferred_69, parent: false, line: 16, position: 10 }) }),
     ],
 };
@@ -4799,9 +4810,9 @@ static BUILD_CONTROLS_SIMPLECONTROLS_XAML_DEFERRED_70_THEME: rt::ControlThemeTab
         rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_simplecontrols_xaml_property_18, form: rt::SetterForm::Plain, value: rt::ThemeValue::Dynamic("ThemeForegroundBrush") }),
         rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_simplecontrols_xaml_property_33, form: rt::SetterForm::Plain, value: rt::ThemeValue::Dynamic("FontSizeNormal") }),
         rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_simplecontrols_xaml_property_32, form: rt::SetterForm::Plain, value: rt::ThemeValue::Dynamic("ContentControlThemeFontFamily") }),
-        rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_simplecontrols_xaml_property_90, form: rt::SetterForm::Created, value: rt::ThemeValue::Computed(build_controls_simplecontrols_xaml_deferred_70_value_0) }),
-        rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_simplecontrols_xaml_property_91, form: rt::SetterForm::Plain, value: rt::ThemeValue::Expression(build_controls_simplecontrols_xaml_deferred_70_value_1) }),
-        rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_simplecontrols_xaml_property_92, form: rt::SetterForm::Plain, value: rt::ThemeValue::Absent }),
+        rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_simplecontrols_xaml_property_92, form: rt::SetterForm::Created, value: rt::ThemeValue::Computed(build_controls_simplecontrols_xaml_deferred_70_value_0) }),
+        rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_simplecontrols_xaml_property_93, form: rt::SetterForm::Plain, value: rt::ThemeValue::Expression(build_controls_simplecontrols_xaml_deferred_70_value_1) }),
+        rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_simplecontrols_xaml_property_94, form: rt::SetterForm::Plain, value: rt::ThemeValue::Absent }),
         rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_simplecontrols_xaml_property_19, form: rt::SetterForm::Created, value: rt::ThemeValue::Template(rt::ThemeTemplate { target_type: ::core::option::Option::None, content_type: <::ferroui_controls::Control as ::ferroui_base::StaticType>::TYPE, build: build_controls_simplecontrols_xaml_deferred_71, parent: false, line: 15, position: 10 }) }),
     ],
 };
@@ -4832,7 +4843,7 @@ static BUILD_CONTROLS_SIMPLECONTROLS_XAML_SELECTOR_50: &[rt::SelectorStep] = &[r
 static BUILD_CONTROLS_SIMPLECONTROLS_XAML_SELECTOR_51: &[rt::SelectorStep] = &[rt::SelectorStep::Nesting, rt::SelectorStep::Class(":bottomleft"), rt::SelectorStep::Template, rt::SelectorStep::OfType(<::ferroui_controls::ReversibleStackPanel as ::ferroui_base::ObjectType>::IDENTITY), rt::SelectorStep::Name("PART_Items")];
 
 /// A property definition of the tables of `Controls/SimpleControls.xaml` (#568).
-fn build_controls_simplecontrols_xaml_property_93() -> &'static ::ferroui_base::FerroProperty {
+fn build_controls_simplecontrols_xaml_property_95() -> &'static ::ferroui_base::FerroProperty {
     rt::property(::ferroui_controls::ReversibleStackPanel::reverse_order_property())
 }
 
@@ -4885,7 +4896,7 @@ static BUILD_CONTROLS_SIMPLECONTROLS_XAML_DEFERRED_72_THEME: rt::ControlThemeTab
             line: 46,
             position: 6,
             members: &[
-                rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_simplecontrols_xaml_property_93, form: rt::SetterForm::Plain, value: rt::ThemeValue::Bool(true) }),
+                rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_simplecontrols_xaml_property_95, form: rt::SetterForm::Plain, value: rt::ThemeValue::Bool(true) }),
                 rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_simplecontrols_xaml_property_37, form: rt::SetterForm::Plain, value: rt::ThemeValue::Expression(build_controls_simplecontrols_xaml_deferred_72_value_6) }),
                 rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_simplecontrols_xaml_property_36, form: rt::SetterForm::Plain, value: rt::ThemeValue::Expression(build_controls_simplecontrols_xaml_deferred_72_value_7) }),
             ],
@@ -4896,7 +4907,7 @@ static BUILD_CONTROLS_SIMPLECONTROLS_XAML_DEFERRED_72_THEME: rt::ControlThemeTab
             line: 52,
             position: 6,
             members: &[
-                rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_simplecontrols_xaml_property_93, form: rt::SetterForm::Plain, value: rt::ThemeValue::Bool(true) }),
+                rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_simplecontrols_xaml_property_95, form: rt::SetterForm::Plain, value: rt::ThemeValue::Bool(true) }),
                 rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_simplecontrols_xaml_property_37, form: rt::SetterForm::Plain, value: rt::ThemeValue::Expression(build_controls_simplecontrols_xaml_deferred_72_value_8) }),
                 rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_simplecontrols_xaml_property_36, form: rt::SetterForm::Plain, value: rt::ThemeValue::Expression(build_controls_simplecontrols_xaml_deferred_72_value_9) }),
             ],
@@ -4907,7 +4918,7 @@ static BUILD_CONTROLS_SIMPLECONTROLS_XAML_DEFERRED_72_THEME: rt::ControlThemeTab
             line: 58,
             position: 6,
             members: &[
-                rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_simplecontrols_xaml_property_93, form: rt::SetterForm::Plain, value: rt::ThemeValue::Bool(true) }),
+                rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_simplecontrols_xaml_property_95, form: rt::SetterForm::Plain, value: rt::ThemeValue::Bool(true) }),
                 rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_simplecontrols_xaml_property_37, form: rt::SetterForm::Plain, value: rt::ThemeValue::Expression(build_controls_simplecontrols_xaml_deferred_72_value_10) }),
                 rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_simplecontrols_xaml_property_36, form: rt::SetterForm::Plain, value: rt::ThemeValue::Expression(build_controls_simplecontrols_xaml_deferred_72_value_11) }),
             ],
@@ -5030,11 +5041,11 @@ static BUILD_CONTROLS_SIMPLECONTROLS_XAML_BINDINGS_57: &[rt::TemplateBindingRow]
 
 /// The template bindings of a run of `Controls/SimpleControls.xaml`, bound in order by `rt::bind_template_bindings` (#568).
 static BUILD_CONTROLS_SIMPLECONTROLS_XAML_BINDINGS_58: &[rt::TemplateBindingRow] = &[
-    rt::TemplateBindingRow { target: build_controls_simplecontrols_xaml_property_73, source: build_controls_simplecontrols_xaml_property_73, line: 18, position: 25 },
-    rt::TemplateBindingRow { target: build_controls_simplecontrols_xaml_property_74, source: build_controls_simplecontrols_xaml_property_74, line: 19, position: 25 },
+    rt::TemplateBindingRow { target: build_controls_simplecontrols_xaml_property_75, source: build_controls_simplecontrols_xaml_property_75, line: 18, position: 25 },
+    rt::TemplateBindingRow { target: build_controls_simplecontrols_xaml_property_76, source: build_controls_simplecontrols_xaml_property_76, line: 19, position: 25 },
     rt::TemplateBindingRow { target: build_controls_simplecontrols_xaml_property_8, source: build_controls_simplecontrols_xaml_property_8, line: 20, position: 25 },
     rt::TemplateBindingRow { target: build_controls_simplecontrols_xaml_property_42, source: build_controls_simplecontrols_xaml_property_42, line: 21, position: 25 },
-    rt::TemplateBindingRow { target: build_controls_simplecontrols_xaml_property_75, source: build_controls_simplecontrols_xaml_property_75, line: 22, position: 25 },
+    rt::TemplateBindingRow { target: build_controls_simplecontrols_xaml_property_77, source: build_controls_simplecontrols_xaml_property_77, line: 22, position: 25 },
     rt::TemplateBindingRow { target: build_controls_simplecontrols_xaml_property_44, source: build_controls_simplecontrols_xaml_property_44, line: 23, position: 25 },
     rt::TemplateBindingRow { target: build_controls_simplecontrols_xaml_property_43, source: build_controls_simplecontrols_xaml_property_43, line: 24, position: 25 },
 ];
@@ -5056,7 +5067,7 @@ static BUILD_CONTROLS_SIMPLECONTROLS_XAML_DEFERRED_80_THEME: rt::ControlThemeTab
         rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_simplecontrols_xaml_property_2, form: rt::SetterForm::Plain, value: rt::ThemeValue::Thickness([4.0_f64, 4.0_f64, 4.0_f64, 4.0_f64]) }),
         rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_simplecontrols_xaml_property_42, form: rt::SetterForm::Plain, value: rt::ThemeValue::Expression(build_controls_simplecontrols_xaml_deferred_80_value_1) }),
         rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_simplecontrols_xaml_property_43, form: rt::SetterForm::Plain, value: rt::ThemeValue::Expression(build_controls_simplecontrols_xaml_deferred_80_value_2) }),
-        rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_simplecontrols_xaml_property_75, form: rt::SetterForm::Plain, value: rt::ThemeValue::Bool(true) }),
+        rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_simplecontrols_xaml_property_77, form: rt::SetterForm::Plain, value: rt::ThemeValue::Bool(true) }),
         rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_simplecontrols_xaml_property_19, form: rt::SetterForm::Created, value: rt::ThemeValue::Template(rt::ThemeTemplate { target_type: ::core::option::Option::None, content_type: <::ferroui_controls::Control as ::ferroui_base::StaticType>::TYPE, build: build_controls_simplecontrols_xaml_deferred_81, parent: false, line: 15, position: 10 }) }),
     ],
 };
@@ -5089,7 +5100,7 @@ static BUILD_CONTROLS_SIMPLECONTROLS_XAML_DEFERRED_82_THEME: rt::ControlThemeTab
     parent: true,
     members: &[
         rt::StyleMember::TargetType(<::ferroui_controls::Separator as ::ferroui_base::StaticType>::TYPE),
-        rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_simplecontrols_xaml_property_64, form: rt::SetterForm::Plain, value: rt::ThemeValue::Bool(false) }),
+        rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_simplecontrols_xaml_property_66, form: rt::SetterForm::Plain, value: rt::ThemeValue::Bool(false) }),
         rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_simplecontrols_xaml_property_8, form: rt::SetterForm::Plain, value: rt::ThemeValue::Dynamic("ThemeControlMidBrush") }),
         rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_simplecontrols_xaml_property_35, form: rt::SetterForm::Plain, value: rt::ThemeValue::Thickness([29.0_f64, 1.0_f64, 0.0_f64, 1.0_f64]) }),
         rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_simplecontrols_xaml_property_30, form: rt::SetterForm::Plain, value: rt::ThemeValue::Double(1.0_f64) }),
@@ -5099,7 +5110,7 @@ static BUILD_CONTROLS_SIMPLECONTROLS_XAML_DEFERRED_82_THEME: rt::ControlThemeTab
 
 /// The template bindings of a run of `Controls/SimpleControls.xaml`, bound in order by `rt::bind_template_bindings` (#568).
 static BUILD_CONTROLS_SIMPLECONTROLS_XAML_BINDINGS_61: &[rt::TemplateBindingRow] = &[
-    rt::TemplateBindingRow { target: build_controls_simplecontrols_xaml_property_72, source: build_controls_simplecontrols_xaml_property_2, line: 15, position: 17 },
+    rt::TemplateBindingRow { target: build_controls_simplecontrols_xaml_property_74, source: build_controls_simplecontrols_xaml_property_2, line: 15, position: 17 },
     rt::TemplateBindingRow { target: build_controls_simplecontrols_xaml_property_25, source: build_controls_simplecontrols_xaml_property_8, line: 16, position: 17 },
     rt::TemplateBindingRow { target: build_controls_simplecontrols_xaml_property_26, source: build_controls_simplecontrols_xaml_property_10, line: 17, position: 17 },
     rt::TemplateBindingRow { target: build_controls_simplecontrols_xaml_property_27, source: build_controls_simplecontrols_xaml_property_12, line: 18, position: 17 },
@@ -5107,12 +5118,12 @@ static BUILD_CONTROLS_SIMPLECONTROLS_XAML_BINDINGS_61: &[rt::TemplateBindingRow]
 ];
 
 /// A property definition of the tables of `Controls/SimpleControls.xaml` (#568).
-fn build_controls_simplecontrols_xaml_property_94() -> &'static ::ferroui_base::FerroProperty {
+fn build_controls_simplecontrols_xaml_property_96() -> &'static ::ferroui_base::FerroProperty {
     rt::property(::ferroui_controls::TextBlock::font_size_property())
 }
 
 /// A property definition of the tables of `Controls/SimpleControls.xaml` (#568).
-fn build_controls_simplecontrols_xaml_property_95() -> &'static ::ferroui_base::FerroProperty {
+fn build_controls_simplecontrols_xaml_property_97() -> &'static ::ferroui_base::FerroProperty {
     rt::property(::ferroui_controls::TextBlock::font_weight_property())
 }
 
@@ -5124,10 +5135,10 @@ static BUILD_CONTROLS_SIMPLECONTROLS_XAML_DEFERRED_84_THEME: rt::ControlThemeTab
         rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_simplecontrols_xaml_property_8, form: rt::SetterForm::Plain, value: rt::ThemeValue::Dynamic("ThemeBackgroundBrush") }),
         rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_simplecontrols_xaml_property_10, form: rt::SetterForm::Plain, value: rt::ThemeValue::Dynamic("ThemeBorderMidBrush") }),
         rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_simplecontrols_xaml_property_12, form: rt::SetterForm::Plain, value: rt::ThemeValue::Thickness([1.0_f64, 1.0_f64, 1.0_f64, 1.0_f64]) }),
-        rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_simplecontrols_xaml_property_64, form: rt::SetterForm::Plain, value: rt::ThemeValue::Bool(true) }),
+        rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_simplecontrols_xaml_property_66, form: rt::SetterForm::Plain, value: rt::ThemeValue::Bool(true) }),
         rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_simplecontrols_xaml_property_2, form: rt::SetterForm::Plain, value: rt::ThemeValue::Thickness([4.0_f64, 2.0_f64, 4.0_f64, 2.0_f64]) }),
-        rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_simplecontrols_xaml_property_94, form: rt::SetterForm::Plain, value: rt::ThemeValue::Dynamic("FontSizeNormal") }),
-        rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_simplecontrols_xaml_property_95, form: rt::SetterForm::Created, value: rt::ThemeValue::Computed(build_controls_simplecontrols_xaml_deferred_84_value_0) }),
+        rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_simplecontrols_xaml_property_96, form: rt::SetterForm::Plain, value: rt::ThemeValue::Dynamic("FontSizeNormal") }),
+        rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_simplecontrols_xaml_property_97, form: rt::SetterForm::Created, value: rt::ThemeValue::Computed(build_controls_simplecontrols_xaml_deferred_84_value_0) }),
         rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_simplecontrols_xaml_property_19, form: rt::SetterForm::Parented, value: rt::ThemeValue::Template(rt::ThemeTemplate { target_type: ::core::option::Option::None, content_type: <::ferroui_controls::Control as ::ferroui_base::StaticType>::TYPE, build: build_controls_simplecontrols_xaml_deferred_85, parent: true, line: 15, position: 10 }) }),
     ],
 };
@@ -5147,15 +5158,15 @@ static BUILD_CONTROLS_SIMPLECONTROLS_XAML_BINDINGS_62: &[rt::TemplateBindingRow]
 ];
 
 /// A property definition of the tables of `Controls/SimpleControls.xaml` (#568).
-fn build_controls_simplecontrols_xaml_property_96() -> &'static ::ferroui_base::FerroProperty {
+fn build_controls_simplecontrols_xaml_property_98() -> &'static ::ferroui_base::FerroProperty {
     rt::property(::ferroui_controls::presenters::ContentPresenter::font_size_property())
 }
 
 /// The template bindings of a run of `Controls/SimpleControls.xaml`, bound in order by `rt::bind_template_bindings` (#568).
 static BUILD_CONTROLS_SIMPLECONTROLS_XAML_BINDINGS_63: &[rt::TemplateBindingRow] = &[
     rt::TemplateBindingRow { target: build_controls_simplecontrols_xaml_property_13, source: build_controls_simplecontrols_xaml_property_14, line: 41, position: 29 },
-    rt::TemplateBindingRow { target: build_controls_simplecontrols_xaml_property_96, source: build_controls_simplecontrols_xaml_property_33, line: 42, position: 29 },
-    rt::TemplateBindingRow { target: build_controls_simplecontrols_xaml_property_71, source: build_controls_simplecontrols_xaml_property_18, line: 43, position: 29 },
+    rt::TemplateBindingRow { target: build_controls_simplecontrols_xaml_property_98, source: build_controls_simplecontrols_xaml_property_33, line: 42, position: 29 },
+    rt::TemplateBindingRow { target: build_controls_simplecontrols_xaml_property_73, source: build_controls_simplecontrols_xaml_property_18, line: 43, position: 29 },
 ];
 
 /// A selector chain of `Controls/SimpleControls.xaml`, built by `rt::build_selector` (#568).
@@ -5183,9 +5194,9 @@ static BUILD_CONTROLS_SIMPLECONTROLS_XAML_DEFERRED_86_THEME: rt::ControlThemeTab
         rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_simplecontrols_xaml_property_33, form: rt::SetterForm::Plain, value: rt::ThemeValue::Dynamic("FontSizeSmall") }),
         rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_simplecontrols_xaml_property_4, form: rt::SetterForm::Plain, value: rt::ThemeValue::Expression(build_controls_simplecontrols_xaml_deferred_86_value_0) }),
         rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_simplecontrols_xaml_property_6, form: rt::SetterForm::Plain, value: rt::ThemeValue::Expression(build_controls_simplecontrols_xaml_deferred_86_value_1) }),
-        rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_simplecontrols_xaml_property_65, form: rt::SetterForm::Plain, value: rt::ThemeValue::Double(37.0_f64) }),
+        rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_simplecontrols_xaml_property_67, form: rt::SetterForm::Plain, value: rt::ThemeValue::Double(37.0_f64) }),
         rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_simplecontrols_xaml_property_45, form: rt::SetterForm::Plain, value: rt::ThemeValue::Double(38.0_f64) }),
-        rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_simplecontrols_xaml_property_64, form: rt::SetterForm::Plain, value: rt::ThemeValue::Bool(false) }),
+        rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_simplecontrols_xaml_property_66, form: rt::SetterForm::Plain, value: rt::ThemeValue::Bool(false) }),
         rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_simplecontrols_xaml_property_19, form: rt::SetterForm::Parented, value: rt::ThemeValue::Template(rt::ThemeTemplate { target_type: ::core::option::Option::None, content_type: <::ferroui_controls::Control as ::ferroui_base::StaticType>::TYPE, build: build_controls_simplecontrols_xaml_deferred_87, parent: true, line: 23, position: 10 }) }),
         rt::StyleMember::Style {
             parent: false,
@@ -5220,7 +5231,7 @@ static BUILD_CONTROLS_SIMPLECONTROLS_XAML_DEFERRED_86_THEME: rt::ControlThemeTab
             line: 66,
             position: 6,
             members: &[
-                rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_simplecontrols_xaml_property_71, form: rt::SetterForm::Plain, value: rt::ThemeValue::Dynamic("ThemeForegroundLowBrush") }),
+                rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_simplecontrols_xaml_property_73, form: rt::SetterForm::Plain, value: rt::ThemeValue::Dynamic("ThemeForegroundLowBrush") }),
             ],
         },
         rt::StyleMember::Style {
@@ -5254,8 +5265,8 @@ static BUILD_CONTROLS_SIMPLECONTROLS_XAML_BINDINGS_64: &[rt::TemplateBindingRow]
 /// The template bindings of a run of `Controls/SimpleControls.xaml`, bound in order by `rt::bind_template_bindings` (#568).
 static BUILD_CONTROLS_SIMPLECONTROLS_XAML_BINDINGS_65: &[rt::TemplateBindingRow] = &[
     rt::TemplateBindingRow { target: build_controls_simplecontrols_xaml_property_13, source: build_controls_simplecontrols_xaml_property_14, line: 44, position: 29 },
-    rt::TemplateBindingRow { target: build_controls_simplecontrols_xaml_property_96, source: build_controls_simplecontrols_xaml_property_33, line: 45, position: 29 },
-    rt::TemplateBindingRow { target: build_controls_simplecontrols_xaml_property_71, source: build_controls_simplecontrols_xaml_property_18, line: 46, position: 29 },
+    rt::TemplateBindingRow { target: build_controls_simplecontrols_xaml_property_98, source: build_controls_simplecontrols_xaml_property_33, line: 45, position: 29 },
+    rt::TemplateBindingRow { target: build_controls_simplecontrols_xaml_property_73, source: build_controls_simplecontrols_xaml_property_18, line: 46, position: 29 },
 ];
 
 /// A selector chain of `Controls/SimpleControls.xaml`, built by `rt::build_selector` (#568).
@@ -5283,9 +5294,9 @@ static BUILD_CONTROLS_SIMPLECONTROLS_XAML_DEFERRED_88_THEME: rt::ControlThemeTab
         rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_simplecontrols_xaml_property_33, form: rt::SetterForm::Plain, value: rt::ThemeValue::Dynamic("FontSizeSmall") }),
         rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_simplecontrols_xaml_property_4, form: rt::SetterForm::Plain, value: rt::ThemeValue::Expression(build_controls_simplecontrols_xaml_deferred_88_value_0) }),
         rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_simplecontrols_xaml_property_6, form: rt::SetterForm::Plain, value: rt::ThemeValue::Expression(build_controls_simplecontrols_xaml_deferred_88_value_1) }),
-        rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_simplecontrols_xaml_property_65, form: rt::SetterForm::Plain, value: rt::ThemeValue::Double(5.0_f64) }),
+        rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_simplecontrols_xaml_property_67, form: rt::SetterForm::Plain, value: rt::ThemeValue::Double(5.0_f64) }),
         rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_simplecontrols_xaml_property_45, form: rt::SetterForm::Plain, value: rt::ThemeValue::Double(5.0_f64) }),
-        rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_simplecontrols_xaml_property_64, form: rt::SetterForm::Plain, value: rt::ThemeValue::Bool(false) }),
+        rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_simplecontrols_xaml_property_66, form: rt::SetterForm::Plain, value: rt::ThemeValue::Bool(false) }),
         rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_simplecontrols_xaml_property_19, form: rt::SetterForm::Parented, value: rt::ThemeValue::Template(rt::ThemeTemplate { target_type: ::core::option::Option::None, content_type: <::ferroui_controls::Control as ::ferroui_base::StaticType>::TYPE, build: build_controls_simplecontrols_xaml_deferred_89, parent: true, line: 23, position: 10 }) }),
         rt::StyleMember::Style {
             parent: false,
@@ -5356,7 +5367,7 @@ static BUILD_CONTROLS_SIMPLECONTROLS_XAML_DEFERRED_88_THEME: rt::ControlThemeTab
             line: 95,
             position: 6,
             members: &[
-                rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_simplecontrols_xaml_property_71, form: rt::SetterForm::Plain, value: rt::ThemeValue::Dynamic("ThemeForegroundLowBrush") }),
+                rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_simplecontrols_xaml_property_73, form: rt::SetterForm::Plain, value: rt::ThemeValue::Dynamic("ThemeForegroundLowBrush") }),
             ],
         },
         rt::StyleMember::Style {
@@ -5365,7 +5376,7 @@ static BUILD_CONTROLS_SIMPLECONTROLS_XAML_DEFERRED_88_THEME: rt::ControlThemeTab
             line: 98,
             position: 6,
             members: &[
-                rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_simplecontrols_xaml_property_71, form: rt::SetterForm::Plain, value: rt::ThemeValue::Dynamic("ThemeControlLowBrush") }),
+                rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_simplecontrols_xaml_property_73, form: rt::SetterForm::Plain, value: rt::ThemeValue::Dynamic("ThemeControlLowBrush") }),
             ],
         },
         rt::StyleMember::Style {
@@ -5399,7 +5410,7 @@ static BUILD_CONTROLS_SIMPLECONTROLS_XAML_BINDINGS_66: &[rt::TemplateBindingRow]
 ];
 
 /// A property definition of the tables of `Controls/SimpleControls.xaml` (#568).
-fn build_controls_simplecontrols_xaml_property_97() -> &'static ::ferroui_base::FerroProperty {
+fn build_controls_simplecontrols_xaml_property_99() -> &'static ::ferroui_base::FerroProperty {
     rt::property(::ferroui_controls::primitives::CalendarItem::day_title_template_property())
 }
 
@@ -5422,7 +5433,7 @@ static BUILD_CONTROLS_SIMPLECONTROLS_XAML_DEFERRED_90_THEME: rt::ControlThemeTab
         rt::StyleMember::TargetType(<::ferroui_controls::primitives::CalendarItem as ::ferroui_base::StaticType>::TYPE),
         rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_simplecontrols_xaml_property_16, form: rt::SetterForm::Plain, value: rt::ThemeValue::CornerRadius([1.0_f64, 1.0_f64, 1.0_f64, 1.0_f64]) }),
         rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_simplecontrols_xaml_property_19, form: rt::SetterForm::Parented, value: rt::ThemeValue::Template(rt::ThemeTemplate { target_type: ::core::option::Option::None, content_type: <::ferroui_controls::Control as ::ferroui_base::StaticType>::TYPE, build: build_controls_simplecontrols_xaml_deferred_91, parent: true, line: 19, position: 10 }) }),
-        rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_simplecontrols_xaml_property_97, form: rt::SetterForm::Parented, value: rt::ThemeValue::Computed(build_controls_simplecontrols_xaml_deferred_90_value_0) }),
+        rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_simplecontrols_xaml_property_99, form: rt::SetterForm::Parented, value: rt::ThemeValue::Computed(build_controls_simplecontrols_xaml_deferred_90_value_0) }),
         rt::StyleMember::Style {
             parent: false,
             selector: ::core::option::Option::Some(BUILD_CONTROLS_SIMPLECONTROLS_XAML_SELECTOR_64),
@@ -5491,12 +5502,12 @@ fn build_controls_simplecontrols_xaml_deferred_90_value_3() -> ::ferroui_base::m
 }
 
 /// A property definition of the tables of `Controls/SimpleControls.xaml` (#568).
-fn build_controls_simplecontrols_xaml_property_98() -> &'static ::ferroui_base::FerroProperty {
+fn build_controls_simplecontrols_xaml_property_100() -> &'static ::ferroui_base::FerroProperty {
     rt::property(::ferroui_controls::primitives::CalendarItem::header_background_property())
 }
 
 /// A property definition of the tables of `Controls/SimpleControls.xaml` (#568).
-fn build_controls_simplecontrols_xaml_property_99() -> &'static ::ferroui_base::FerroProperty {
+fn build_controls_simplecontrols_xaml_property_101() -> &'static ::ferroui_base::FerroProperty {
     rt::property(::ferroui_controls::Calendar::header_background_property())
 }
 
@@ -5506,7 +5517,7 @@ static BUILD_CONTROLS_SIMPLECONTROLS_XAML_BINDINGS_67: &[rt::TemplateBindingRow]
     rt::TemplateBindingRow { target: build_controls_simplecontrols_xaml_property_10, source: build_controls_simplecontrols_xaml_property_10, line: 25, position: 25 },
     rt::TemplateBindingRow { target: build_controls_simplecontrols_xaml_property_12, source: build_controls_simplecontrols_xaml_property_12, line: 26, position: 25 },
     rt::TemplateBindingRow { target: build_controls_simplecontrols_xaml_property_16, source: build_controls_simplecontrols_xaml_property_16, line: 27, position: 25 },
-    rt::TemplateBindingRow { target: build_controls_simplecontrols_xaml_property_98, source: build_controls_simplecontrols_xaml_property_99, line: 28, position: 25 },
+    rt::TemplateBindingRow { target: build_controls_simplecontrols_xaml_property_100, source: build_controls_simplecontrols_xaml_property_101, line: 28, position: 25 },
 ];
 
 /// The control theme built by `build_controls_simplecontrols_xaml_deferred_93`, interpreted by `rt::build_control_theme` (#568).
@@ -5517,7 +5528,7 @@ static BUILD_CONTROLS_SIMPLECONTROLS_XAML_DEFERRED_93_THEME: rt::ControlThemeTab
         rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_simplecontrols_xaml_property_12, form: rt::SetterForm::Plain, value: rt::ThemeValue::Dynamic("ThemeBorderThickness") }),
         rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_simplecontrols_xaml_property_10, form: rt::SetterForm::Plain, value: rt::ThemeValue::Dynamic("ThemeBorderHighBrush") }),
         rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_simplecontrols_xaml_property_8, form: rt::SetterForm::Plain, value: rt::ThemeValue::Dynamic("ThemeBackgroundBrush") }),
-        rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_simplecontrols_xaml_property_99, form: rt::SetterForm::Plain, value: rt::ThemeValue::Dynamic("ThemeAccentBrush2") }),
+        rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_simplecontrols_xaml_property_101, form: rt::SetterForm::Plain, value: rt::ThemeValue::Dynamic("ThemeAccentBrush2") }),
         rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_simplecontrols_xaml_property_19, form: rt::SetterForm::Created, value: rt::ThemeValue::Template(rt::ThemeTemplate { target_type: ::core::option::Option::None, content_type: <::ferroui_controls::Control as ::ferroui_base::StaticType>::TYPE, build: build_controls_simplecontrols_xaml_deferred_94, parent: false, line: 20, position: 10 }) }),
     ],
 };
@@ -5530,148 +5541,143 @@ static BUILD_CONTROLS_SIMPLECONTROLS_XAML_RESOURCES_68: &[rt::DynamicResourceRow
 
 /// The dynamic resources of a run of `Controls/SimpleControls.xaml`, bound in order by `rt::bind_dynamic_resources` (#568).
 static BUILD_CONTROLS_SIMPLECONTROLS_XAML_RESOURCES_69: &[rt::DynamicResourceRow] = &[
-    rt::DynamicResourceRow { property: build_controls_simplecontrols_xaml_property_94, key: "FontSizeSmall", line: 66, position: 32 },
+    rt::DynamicResourceRow { property: build_controls_simplecontrols_xaml_property_96, key: "FontSizeSmall", line: 66, position: 32 },
     rt::DynamicResourceRow { property: build_controls_simplecontrols_xaml_property_40, key: "ThemeBorderHighBrush", line: 67, position: 32 },
 ];
 
 /// A property definition of the tables of `Controls/SimpleControls.xaml` (#568).
-fn build_controls_simplecontrols_xaml_property_100() -> &'static ::ferroui_base::FerroProperty {
+fn build_controls_simplecontrols_xaml_property_102() -> &'static ::ferroui_base::FerroProperty {
     rt::property(::ferroui_controls::TextBox::horizontal_content_alignment_property())
 }
 
 /// A property definition of the tables of `Controls/SimpleControls.xaml` (#568).
-fn build_controls_simplecontrols_xaml_property_101() -> &'static ::ferroui_base::FerroProperty {
+fn build_controls_simplecontrols_xaml_property_103() -> &'static ::ferroui_base::FerroProperty {
     rt::property(::ferroui_controls::CalendarDatePicker::horizontal_content_alignment_property())
 }
 
 /// A property definition of the tables of `Controls/SimpleControls.xaml` (#568).
-fn build_controls_simplecontrols_xaml_property_102() -> &'static ::ferroui_base::FerroProperty {
+fn build_controls_simplecontrols_xaml_property_104() -> &'static ::ferroui_base::FerroProperty {
     rt::property(::ferroui_controls::TextBox::vertical_content_alignment_property())
 }
 
 /// A property definition of the tables of `Controls/SimpleControls.xaml` (#568).
-fn build_controls_simplecontrols_xaml_property_103() -> &'static ::ferroui_base::FerroProperty {
+fn build_controls_simplecontrols_xaml_property_105() -> &'static ::ferroui_base::FerroProperty {
     rt::property(::ferroui_controls::CalendarDatePicker::vertical_content_alignment_property())
 }
 
 /// A property definition of the tables of `Controls/SimpleControls.xaml` (#568).
-fn build_controls_simplecontrols_xaml_property_104() -> &'static ::ferroui_base::FerroProperty {
-    rt::property(::ferroui_controls::TextBox::use_floating_placeholder_property())
-}
-
-/// A property definition of the tables of `Controls/SimpleControls.xaml` (#568).
-fn build_controls_simplecontrols_xaml_property_105() -> &'static ::ferroui_base::FerroProperty {
+fn build_controls_simplecontrols_xaml_property_106() -> &'static ::ferroui_base::FerroProperty {
     rt::property(::ferroui_controls::CalendarDatePicker::use_floating_placeholder_property())
 }
 
 /// A property definition of the tables of `Controls/SimpleControls.xaml` (#568).
-fn build_controls_simplecontrols_xaml_property_106() -> &'static ::ferroui_base::FerroProperty {
+fn build_controls_simplecontrols_xaml_property_107() -> &'static ::ferroui_base::FerroProperty {
     rt::property(::ferroui_controls::CalendarDatePicker::placeholder_text_property())
 }
 
 /// A property definition of the tables of `Controls/SimpleControls.xaml` (#568).
-fn build_controls_simplecontrols_xaml_property_107() -> &'static ::ferroui_base::FerroProperty {
+fn build_controls_simplecontrols_xaml_property_108() -> &'static ::ferroui_base::FerroProperty {
     rt::property(::ferroui_controls::CalendarDatePicker::placeholder_foreground_property())
 }
 
 /// The template bindings of a run of `Controls/SimpleControls.xaml`, bound in order by `rt::bind_template_bindings` (#568).
 static BUILD_CONTROLS_SIMPLECONTROLS_XAML_BINDINGS_70: &[rt::TemplateBindingRow] = &[
     rt::TemplateBindingRow { target: build_controls_simplecontrols_xaml_property_2, source: build_controls_simplecontrols_xaml_property_2, line: 97, position: 20 },
-    rt::TemplateBindingRow { target: build_controls_simplecontrols_xaml_property_100, source: build_controls_simplecontrols_xaml_property_101, line: 98, position: 20 },
-    rt::TemplateBindingRow { target: build_controls_simplecontrols_xaml_property_102, source: build_controls_simplecontrols_xaml_property_103, line: 99, position: 20 },
+    rt::TemplateBindingRow { target: build_controls_simplecontrols_xaml_property_102, source: build_controls_simplecontrols_xaml_property_103, line: 98, position: 20 },
+    rt::TemplateBindingRow { target: build_controls_simplecontrols_xaml_property_104, source: build_controls_simplecontrols_xaml_property_105, line: 99, position: 20 },
     rt::TemplateBindingRow { target: build_controls_simplecontrols_xaml_property_8, source: build_controls_simplecontrols_xaml_property_8, line: 100, position: 20 },
     rt::TemplateBindingRow { target: build_controls_simplecontrols_xaml_property_10, source: build_controls_simplecontrols_xaml_property_10, line: 101, position: 20 },
     rt::TemplateBindingRow { target: build_controls_simplecontrols_xaml_property_12, source: build_controls_simplecontrols_xaml_property_12, line: 102, position: 20 },
     rt::TemplateBindingRow { target: build_controls_simplecontrols_xaml_property_16, source: build_controls_simplecontrols_xaml_property_16, line: 103, position: 20 },
     rt::TemplateBindingRow { target: build_controls_simplecontrols_xaml_property_54, source: build_controls_simplecontrols_xaml_property_54, line: 104, position: 20 },
-    rt::TemplateBindingRow { target: build_controls_simplecontrols_xaml_property_104, source: build_controls_simplecontrols_xaml_property_105, line: 105, position: 20 },
-    rt::TemplateBindingRow { target: build_controls_simplecontrols_xaml_property_55, source: build_controls_simplecontrols_xaml_property_106, line: 106, position: 20 },
-    rt::TemplateBindingRow { target: build_controls_simplecontrols_xaml_property_57, source: build_controls_simplecontrols_xaml_property_107, line: 107, position: 20 },
+    rt::TemplateBindingRow { target: build_controls_simplecontrols_xaml_property_59, source: build_controls_simplecontrols_xaml_property_106, line: 105, position: 20 },
+    rt::TemplateBindingRow { target: build_controls_simplecontrols_xaml_property_55, source: build_controls_simplecontrols_xaml_property_107, line: 106, position: 20 },
+    rt::TemplateBindingRow { target: build_controls_simplecontrols_xaml_property_57, source: build_controls_simplecontrols_xaml_property_108, line: 107, position: 20 },
 ];
 
 /// A property definition of the tables of `Controls/SimpleControls.xaml` (#568).
-fn build_controls_simplecontrols_xaml_property_108() -> &'static ::ferroui_base::FerroProperty {
+fn build_controls_simplecontrols_xaml_property_109() -> &'static ::ferroui_base::FerroProperty {
     rt::property(::ferroui_controls::Calendar::display_date_property())
 }
 
 /// A property definition of the tables of `Controls/SimpleControls.xaml` (#568).
-fn build_controls_simplecontrols_xaml_property_109() -> &'static ::ferroui_base::FerroProperty {
+fn build_controls_simplecontrols_xaml_property_110() -> &'static ::ferroui_base::FerroProperty {
     rt::property(::ferroui_controls::CalendarDatePicker::display_date_property())
 }
 
 /// A property definition of the tables of `Controls/SimpleControls.xaml` (#568).
-fn build_controls_simplecontrols_xaml_property_110() -> &'static ::ferroui_base::FerroProperty {
+fn build_controls_simplecontrols_xaml_property_111() -> &'static ::ferroui_base::FerroProperty {
     rt::property(::ferroui_controls::Calendar::display_date_end_property())
 }
 
 /// A property definition of the tables of `Controls/SimpleControls.xaml` (#568).
-fn build_controls_simplecontrols_xaml_property_111() -> &'static ::ferroui_base::FerroProperty {
+fn build_controls_simplecontrols_xaml_property_112() -> &'static ::ferroui_base::FerroProperty {
     rt::property(::ferroui_controls::CalendarDatePicker::display_date_end_property())
 }
 
 /// A property definition of the tables of `Controls/SimpleControls.xaml` (#568).
-fn build_controls_simplecontrols_xaml_property_112() -> &'static ::ferroui_base::FerroProperty {
+fn build_controls_simplecontrols_xaml_property_113() -> &'static ::ferroui_base::FerroProperty {
     rt::property(::ferroui_controls::Calendar::display_date_start_property())
 }
 
 /// A property definition of the tables of `Controls/SimpleControls.xaml` (#568).
-fn build_controls_simplecontrols_xaml_property_113() -> &'static ::ferroui_base::FerroProperty {
+fn build_controls_simplecontrols_xaml_property_114() -> &'static ::ferroui_base::FerroProperty {
     rt::property(::ferroui_controls::CalendarDatePicker::display_date_start_property())
 }
 
 /// A property definition of the tables of `Controls/SimpleControls.xaml` (#568).
-fn build_controls_simplecontrols_xaml_property_114() -> &'static ::ferroui_base::FerroProperty {
+fn build_controls_simplecontrols_xaml_property_115() -> &'static ::ferroui_base::FerroProperty {
     rt::property(::ferroui_controls::Calendar::first_day_of_week_property())
 }
 
 /// A property definition of the tables of `Controls/SimpleControls.xaml` (#568).
-fn build_controls_simplecontrols_xaml_property_115() -> &'static ::ferroui_base::FerroProperty {
+fn build_controls_simplecontrols_xaml_property_116() -> &'static ::ferroui_base::FerroProperty {
     rt::property(::ferroui_controls::CalendarDatePicker::first_day_of_week_property())
 }
 
 /// A property definition of the tables of `Controls/SimpleControls.xaml` (#568).
-fn build_controls_simplecontrols_xaml_property_116() -> &'static ::ferroui_base::FerroProperty {
+fn build_controls_simplecontrols_xaml_property_117() -> &'static ::ferroui_base::FerroProperty {
     rt::property(::ferroui_controls::Calendar::is_today_highlighted_property())
 }
 
 /// A property definition of the tables of `Controls/SimpleControls.xaml` (#568).
-fn build_controls_simplecontrols_xaml_property_117() -> &'static ::ferroui_base::FerroProperty {
+fn build_controls_simplecontrols_xaml_property_118() -> &'static ::ferroui_base::FerroProperty {
     rt::property(::ferroui_controls::CalendarDatePicker::is_today_highlighted_property())
 }
 
 /// The template bindings of a run of `Controls/SimpleControls.xaml`, bound in order by `rt::bind_template_bindings` (#568).
 static BUILD_CONTROLS_SIMPLECONTROLS_XAML_BINDINGS_71: &[rt::TemplateBindingRow] = &[
-    rt::TemplateBindingRow { target: build_controls_simplecontrols_xaml_property_108, source: build_controls_simplecontrols_xaml_property_109, line: 125, position: 23 },
-    rt::TemplateBindingRow { target: build_controls_simplecontrols_xaml_property_110, source: build_controls_simplecontrols_xaml_property_111, line: 126, position: 23 },
-    rt::TemplateBindingRow { target: build_controls_simplecontrols_xaml_property_112, source: build_controls_simplecontrols_xaml_property_113, line: 127, position: 23 },
-    rt::TemplateBindingRow { target: build_controls_simplecontrols_xaml_property_114, source: build_controls_simplecontrols_xaml_property_115, line: 128, position: 23 },
-    rt::TemplateBindingRow { target: build_controls_simplecontrols_xaml_property_116, source: build_controls_simplecontrols_xaml_property_117, line: 129, position: 23 },
+    rt::TemplateBindingRow { target: build_controls_simplecontrols_xaml_property_109, source: build_controls_simplecontrols_xaml_property_110, line: 125, position: 23 },
+    rt::TemplateBindingRow { target: build_controls_simplecontrols_xaml_property_111, source: build_controls_simplecontrols_xaml_property_112, line: 126, position: 23 },
+    rt::TemplateBindingRow { target: build_controls_simplecontrols_xaml_property_113, source: build_controls_simplecontrols_xaml_property_114, line: 127, position: 23 },
+    rt::TemplateBindingRow { target: build_controls_simplecontrols_xaml_property_115, source: build_controls_simplecontrols_xaml_property_116, line: 128, position: 23 },
+    rt::TemplateBindingRow { target: build_controls_simplecontrols_xaml_property_117, source: build_controls_simplecontrols_xaml_property_118, line: 129, position: 23 },
 ];
 
 /// A property definition of the tables of `Controls/SimpleControls.xaml` (#568).
-fn build_controls_simplecontrols_xaml_property_118() -> &'static ::ferroui_base::FerroProperty {
+fn build_controls_simplecontrols_xaml_property_119() -> &'static ::ferroui_base::FerroProperty {
     rt::property(::ferroui_controls::Calendar::is_week_number_visible_property())
 }
 
 /// A property definition of the tables of `Controls/SimpleControls.xaml` (#568).
-fn build_controls_simplecontrols_xaml_property_119() -> &'static ::ferroui_base::FerroProperty {
+fn build_controls_simplecontrols_xaml_property_120() -> &'static ::ferroui_base::FerroProperty {
     rt::property(::ferroui_controls::CalendarDatePicker::is_week_number_visible_property())
 }
 
 /// A property definition of the tables of `Controls/SimpleControls.xaml` (#568).
-fn build_controls_simplecontrols_xaml_property_120() -> &'static ::ferroui_base::FerroProperty {
+fn build_controls_simplecontrols_xaml_property_121() -> &'static ::ferroui_base::FerroProperty {
     rt::property(::ferroui_controls::Calendar::week_number_rule_property())
 }
 
 /// A property definition of the tables of `Controls/SimpleControls.xaml` (#568).
-fn build_controls_simplecontrols_xaml_property_121() -> &'static ::ferroui_base::FerroProperty {
+fn build_controls_simplecontrols_xaml_property_122() -> &'static ::ferroui_base::FerroProperty {
     rt::property(::ferroui_controls::CalendarDatePicker::week_number_rule_property())
 }
 
 /// The template bindings of a run of `Controls/SimpleControls.xaml`, bound in order by `rt::bind_template_bindings` (#568).
 static BUILD_CONTROLS_SIMPLECONTROLS_XAML_BINDINGS_72: &[rt::TemplateBindingRow] = &[
-    rt::TemplateBindingRow { target: build_controls_simplecontrols_xaml_property_118, source: build_controls_simplecontrols_xaml_property_119, line: 132, position: 23 },
-    rt::TemplateBindingRow { target: build_controls_simplecontrols_xaml_property_120, source: build_controls_simplecontrols_xaml_property_121, line: 133, position: 23 },
+    rt::TemplateBindingRow { target: build_controls_simplecontrols_xaml_property_119, source: build_controls_simplecontrols_xaml_property_120, line: 132, position: 23 },
+    rt::TemplateBindingRow { target: build_controls_simplecontrols_xaml_property_121, source: build_controls_simplecontrols_xaml_property_122, line: 133, position: 23 },
 ];
 
 /// A selector chain of `Controls/SimpleControls.xaml`, built by `rt::build_selector` (#568).
@@ -5683,7 +5689,7 @@ static BUILD_CONTROLS_SIMPLECONTROLS_XAML_DEFERRED_95_THEME: rt::ControlThemeTab
     members: &[
         rt::StyleMember::TargetType(<::ferroui_controls::CalendarDatePicker as ::ferroui_base::StaticType>::TYPE),
         rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_simplecontrols_xaml_property_8, form: rt::SetterForm::Plain, value: rt::ThemeValue::Dynamic("ThemeBackgroundBrush") }),
-        rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_simplecontrols_xaml_property_107, form: rt::SetterForm::Plain, value: rt::ThemeValue::Dynamic("ThemeForegroundLowBrush") }),
+        rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_simplecontrols_xaml_property_108, form: rt::SetterForm::Plain, value: rt::ThemeValue::Dynamic("ThemeForegroundLowBrush") }),
         rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_simplecontrols_xaml_property_10, form: rt::SetterForm::Plain, value: rt::ThemeValue::Dynamic("ThemeBorderMidBrush") }),
         rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_simplecontrols_xaml_property_12, form: rt::SetterForm::Plain, value: rt::ThemeValue::Dynamic("ThemeBorderThickness") }),
         rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_simplecontrols_xaml_property_2, form: rt::SetterForm::Plain, value: rt::ThemeValue::Thickness([4.0_f64, 4.0_f64, 4.0_f64, 4.0_f64]) }),
@@ -5709,113 +5715,113 @@ static BUILD_CONTROLS_SIMPLECONTROLS_XAML_BINDINGS_73: &[rt::TemplateBindingRow]
 ];
 
 /// A property definition of the tables of `Controls/SimpleControls.xaml` (#568).
-fn build_controls_simplecontrols_xaml_property_122() -> &'static ::ferroui_base::FerroProperty {
+fn build_controls_simplecontrols_xaml_property_123() -> &'static ::ferroui_base::FerroProperty {
     rt::property(::ferroui_controls::ButtonSpinner::allow_spin_property())
 }
 
 /// A property definition of the tables of `Controls/SimpleControls.xaml` (#568).
-fn build_controls_simplecontrols_xaml_property_123() -> &'static ::ferroui_base::FerroProperty {
+fn build_controls_simplecontrols_xaml_property_124() -> &'static ::ferroui_base::FerroProperty {
     rt::property(::ferroui_controls::NumericUpDown::allow_spin_property())
 }
 
 /// A property definition of the tables of `Controls/SimpleControls.xaml` (#568).
-fn build_controls_simplecontrols_xaml_property_124() -> &'static ::ferroui_base::FerroProperty {
+fn build_controls_simplecontrols_xaml_property_125() -> &'static ::ferroui_base::FerroProperty {
     rt::property(::ferroui_controls::ButtonSpinner::button_spinner_location_property())
 }
 
 /// A property definition of the tables of `Controls/SimpleControls.xaml` (#568).
-fn build_controls_simplecontrols_xaml_property_125() -> &'static ::ferroui_base::FerroProperty {
+fn build_controls_simplecontrols_xaml_property_126() -> &'static ::ferroui_base::FerroProperty {
     rt::property(::ferroui_controls::NumericUpDown::button_spinner_location_property())
 }
 
 /// A property definition of the tables of `Controls/SimpleControls.xaml` (#568).
-fn build_controls_simplecontrols_xaml_property_126() -> &'static ::ferroui_base::FerroProperty {
+fn build_controls_simplecontrols_xaml_property_127() -> &'static ::ferroui_base::FerroProperty {
     rt::property(::ferroui_controls::ButtonSpinner::show_button_spinner_property())
 }
 
 /// A property definition of the tables of `Controls/SimpleControls.xaml` (#568).
-fn build_controls_simplecontrols_xaml_property_127() -> &'static ::ferroui_base::FerroProperty {
+fn build_controls_simplecontrols_xaml_property_128() -> &'static ::ferroui_base::FerroProperty {
     rt::property(::ferroui_controls::NumericUpDown::show_button_spinner_property())
 }
 
 /// The template bindings of a run of `Controls/SimpleControls.xaml`, bound in order by `rt::bind_template_bindings` (#568).
 static BUILD_CONTROLS_SIMPLECONTROLS_XAML_BINDINGS_74: &[rt::TemplateBindingRow] = &[
-    rt::TemplateBindingRow { target: build_controls_simplecontrols_xaml_property_122, source: build_controls_simplecontrols_xaml_property_123, line: 20, position: 26 },
+    rt::TemplateBindingRow { target: build_controls_simplecontrols_xaml_property_123, source: build_controls_simplecontrols_xaml_property_124, line: 20, position: 26 },
     rt::TemplateBindingRow { target: build_controls_simplecontrols_xaml_property_8, source: build_controls_simplecontrols_xaml_property_8, line: 21, position: 26 },
     rt::TemplateBindingRow { target: build_controls_simplecontrols_xaml_property_10, source: build_controls_simplecontrols_xaml_property_10, line: 22, position: 26 },
     rt::TemplateBindingRow { target: build_controls_simplecontrols_xaml_property_12, source: build_controls_simplecontrols_xaml_property_12, line: 23, position: 26 },
-    rt::TemplateBindingRow { target: build_controls_simplecontrols_xaml_property_124, source: build_controls_simplecontrols_xaml_property_125, line: 24, position: 26 },
+    rt::TemplateBindingRow { target: build_controls_simplecontrols_xaml_property_125, source: build_controls_simplecontrols_xaml_property_126, line: 24, position: 26 },
     rt::TemplateBindingRow { target: build_controls_simplecontrols_xaml_property_16, source: build_controls_simplecontrols_xaml_property_16, line: 25, position: 26 },
-    rt::TemplateBindingRow { target: build_controls_simplecontrols_xaml_property_126, source: build_controls_simplecontrols_xaml_property_127, line: 26, position: 26 },
+    rt::TemplateBindingRow { target: build_controls_simplecontrols_xaml_property_127, source: build_controls_simplecontrols_xaml_property_128, line: 26, position: 26 },
 ];
 
 /// A property definition of the tables of `Controls/SimpleControls.xaml` (#568).
-fn build_controls_simplecontrols_xaml_property_128() -> &'static ::ferroui_base::FerroProperty {
+fn build_controls_simplecontrols_xaml_property_129() -> &'static ::ferroui_base::FerroProperty {
     rt::property(::ferroui_controls::NumericUpDown::horizontal_content_alignment_property())
 }
 
 /// A property definition of the tables of `Controls/SimpleControls.xaml` (#568).
-fn build_controls_simplecontrols_xaml_property_129() -> &'static ::ferroui_base::FerroProperty {
+fn build_controls_simplecontrols_xaml_property_130() -> &'static ::ferroui_base::FerroProperty {
     rt::property(::ferroui_controls::NumericUpDown::vertical_content_alignment_property())
 }
 
 /// The template bindings of a run of `Controls/SimpleControls.xaml`, bound in order by `rt::bind_template_bindings` (#568).
 static BUILD_CONTROLS_SIMPLECONTROLS_XAML_BINDINGS_75: &[rt::TemplateBindingRow] = &[
-    rt::TemplateBindingRow { target: build_controls_simplecontrols_xaml_property_100, source: build_controls_simplecontrols_xaml_property_128, line: 32, position: 22 },
-    rt::TemplateBindingRow { target: build_controls_simplecontrols_xaml_property_102, source: build_controls_simplecontrols_xaml_property_129, line: 33, position: 22 },
+    rt::TemplateBindingRow { target: build_controls_simplecontrols_xaml_property_102, source: build_controls_simplecontrols_xaml_property_129, line: 32, position: 22 },
+    rt::TemplateBindingRow { target: build_controls_simplecontrols_xaml_property_104, source: build_controls_simplecontrols_xaml_property_130, line: 33, position: 22 },
 ];
 
 /// A property definition of the tables of `Controls/SimpleControls.xaml` (#568).
-fn build_controls_simplecontrols_xaml_property_130() -> &'static ::ferroui_base::FerroProperty {
+fn build_controls_simplecontrols_xaml_property_131() -> &'static ::ferroui_base::FerroProperty {
     rt::property(::ferroui_controls::TextBox::is_read_only_property())
 }
 
 /// A property definition of the tables of `Controls/SimpleControls.xaml` (#568).
-fn build_controls_simplecontrols_xaml_property_131() -> &'static ::ferroui_base::FerroProperty {
+fn build_controls_simplecontrols_xaml_property_132() -> &'static ::ferroui_base::FerroProperty {
     rt::property(::ferroui_controls::NumericUpDown::is_read_only_property())
 }
 
 /// A property definition of the tables of `Controls/SimpleControls.xaml` (#568).
-fn build_controls_simplecontrols_xaml_property_132() -> &'static ::ferroui_base::FerroProperty {
+fn build_controls_simplecontrols_xaml_property_133() -> &'static ::ferroui_base::FerroProperty {
     rt::property(::ferroui_controls::TextBox::text_property())
 }
 
 /// A property definition of the tables of `Controls/SimpleControls.xaml` (#568).
-fn build_controls_simplecontrols_xaml_property_133() -> &'static ::ferroui_base::FerroProperty {
+fn build_controls_simplecontrols_xaml_property_134() -> &'static ::ferroui_base::FerroProperty {
     rt::property(::ferroui_controls::NumericUpDown::text_property())
 }
 
 /// A property definition of the tables of `Controls/SimpleControls.xaml` (#568).
-fn build_controls_simplecontrols_xaml_property_134() -> &'static ::ferroui_base::FerroProperty {
+fn build_controls_simplecontrols_xaml_property_135() -> &'static ::ferroui_base::FerroProperty {
     rt::property(::ferroui_controls::TextBox::text_alignment_property())
 }
 
 /// A property definition of the tables of `Controls/SimpleControls.xaml` (#568).
-fn build_controls_simplecontrols_xaml_property_135() -> &'static ::ferroui_base::FerroProperty {
+fn build_controls_simplecontrols_xaml_property_136() -> &'static ::ferroui_base::FerroProperty {
     rt::property(::ferroui_controls::NumericUpDown::text_alignment_property())
 }
 
 /// The template bindings of a run of `Controls/SimpleControls.xaml`, bound in order by `rt::bind_template_bindings` (#568).
 static BUILD_CONTROLS_SIMPLECONTROLS_XAML_BINDINGS_76: &[rt::TemplateBindingRow] = &[
-    rt::TemplateBindingRow { target: build_controls_simplecontrols_xaml_property_130, source: build_controls_simplecontrols_xaml_property_131, line: 37, position: 22 },
-    rt::TemplateBindingRow { target: build_controls_simplecontrols_xaml_property_132, source: build_controls_simplecontrols_xaml_property_133, line: 38, position: 22 },
-    rt::TemplateBindingRow { target: build_controls_simplecontrols_xaml_property_134, source: build_controls_simplecontrols_xaml_property_135, line: 39, position: 22 },
+    rt::TemplateBindingRow { target: build_controls_simplecontrols_xaml_property_131, source: build_controls_simplecontrols_xaml_property_132, line: 37, position: 22 },
+    rt::TemplateBindingRow { target: build_controls_simplecontrols_xaml_property_133, source: build_controls_simplecontrols_xaml_property_134, line: 38, position: 22 },
+    rt::TemplateBindingRow { target: build_controls_simplecontrols_xaml_property_135, source: build_controls_simplecontrols_xaml_property_136, line: 39, position: 22 },
 ];
 
 /// A property definition of the tables of `Controls/SimpleControls.xaml` (#568).
-fn build_controls_simplecontrols_xaml_property_136() -> &'static ::ferroui_base::FerroProperty {
+fn build_controls_simplecontrols_xaml_property_137() -> &'static ::ferroui_base::FerroProperty {
     rt::property(::ferroui_controls::NumericUpDown::placeholder_text_property())
 }
 
 /// A property definition of the tables of `Controls/SimpleControls.xaml` (#568).
-fn build_controls_simplecontrols_xaml_property_137() -> &'static ::ferroui_base::FerroProperty {
+fn build_controls_simplecontrols_xaml_property_138() -> &'static ::ferroui_base::FerroProperty {
     rt::property(::ferroui_controls::NumericUpDown::placeholder_foreground_property())
 }
 
 /// The template bindings of a run of `Controls/SimpleControls.xaml`, bound in order by `rt::bind_template_bindings` (#568).
 static BUILD_CONTROLS_SIMPLECONTROLS_XAML_BINDINGS_77: &[rt::TemplateBindingRow] = &[
-    rt::TemplateBindingRow { target: build_controls_simplecontrols_xaml_property_55, source: build_controls_simplecontrols_xaml_property_136, line: 41, position: 22 },
-    rt::TemplateBindingRow { target: build_controls_simplecontrols_xaml_property_57, source: build_controls_simplecontrols_xaml_property_137, line: 42, position: 22 },
+    rt::TemplateBindingRow { target: build_controls_simplecontrols_xaml_property_55, source: build_controls_simplecontrols_xaml_property_137, line: 41, position: 22 },
+    rt::TemplateBindingRow { target: build_controls_simplecontrols_xaml_property_57, source: build_controls_simplecontrols_xaml_property_138, line: 42, position: 22 },
 ];
 
 /// The control theme built by `build_controls_simplecontrols_xaml_deferred_100`, interpreted by `rt::build_control_theme` (#568).
@@ -5824,7 +5830,7 @@ static BUILD_CONTROLS_SIMPLECONTROLS_XAML_DEFERRED_100_THEME: rt::ControlThemeTa
     members: &[
         rt::StyleMember::TargetType(<::ferroui_controls::NumericUpDown as ::ferroui_base::StaticType>::TYPE),
         rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_simplecontrols_xaml_property_8, form: rt::SetterForm::Plain, value: rt::ThemeValue::Dynamic("ThemeBackgroundBrush") }),
-        rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_simplecontrols_xaml_property_137, form: rt::SetterForm::Plain, value: rt::ThemeValue::Dynamic("ThemeForegroundLowBrush") }),
+        rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_simplecontrols_xaml_property_138, form: rt::SetterForm::Plain, value: rt::ThemeValue::Dynamic("ThemeForegroundLowBrush") }),
         rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_simplecontrols_xaml_property_10, form: rt::SetterForm::Plain, value: rt::ThemeValue::Dynamic("ThemeBorderMidBrush") }),
         rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_simplecontrols_xaml_property_12, form: rt::SetterForm::Plain, value: rt::ThemeValue::Dynamic("ThemeBorderThickness") }),
         rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_simplecontrols_xaml_property_2, form: rt::SetterForm::Plain, value: rt::ThemeValue::Thickness([4.0_f64, 4.0_f64, 4.0_f64, 4.0_f64]) }),
@@ -5858,7 +5864,7 @@ static BUILD_CONTROLS_SIMPLECONTROLS_XAML_DEFERRED_102_THEME: rt::ControlThemeTa
 };
 
 /// A property definition of the tables of `Controls/SimpleControls.xaml` (#568).
-fn build_controls_simplecontrols_xaml_property_138() -> &'static ::ferroui_base::FerroProperty {
+fn build_controls_simplecontrols_xaml_property_139() -> &'static ::ferroui_base::FerroProperty {
     rt::property(::ferroui_controls::ContentControl::content_property())
 }
 
@@ -5868,11 +5874,11 @@ static BUILD_CONTROLS_SIMPLECONTROLS_XAML_DEFERRED_104_THEME: rt::ControlThemeTa
     members: &[
         rt::StyleMember::TargetType(<::ferroui_controls::RefreshVisualizer as ::ferroui_base::StaticType>::TYPE),
         rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_simplecontrols_xaml_property_47, form: rt::SetterForm::Plain, value: rt::ThemeValue::Bool(false) }),
-        rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_simplecontrols_xaml_property_88, form: rt::SetterForm::Plain, value: rt::ThemeValue::Bool(false) }),
+        rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_simplecontrols_xaml_property_90, form: rt::SetterForm::Plain, value: rt::ThemeValue::Bool(false) }),
         rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_simplecontrols_xaml_property_30, form: rt::SetterForm::Plain, value: rt::ThemeValue::Double(100.0_f64) }),
         rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_simplecontrols_xaml_property_8, form: rt::SetterForm::Plain, value: rt::ThemeValue::Dynamic("RefreshVisualizerBackground") }),
         rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_simplecontrols_xaml_property_18, form: rt::SetterForm::Plain, value: rt::ThemeValue::Dynamic("RefreshVisualizerForeground") }),
-        rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_simplecontrols_xaml_property_138, form: rt::SetterForm::Created, value: rt::ThemeValue::Computed(build_controls_simplecontrols_xaml_deferred_104_value_0) }),
+        rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_simplecontrols_xaml_property_139, form: rt::SetterForm::Created, value: rt::ThemeValue::Computed(build_controls_simplecontrols_xaml_deferred_104_value_0) }),
         rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_simplecontrols_xaml_property_19, form: rt::SetterForm::Created, value: rt::ThemeValue::Template(rt::ThemeTemplate { target_type: ::core::option::Option::None, content_type: <::ferroui_controls::Control as ::ferroui_base::StaticType>::TYPE, build: build_controls_simplecontrols_xaml_deferred_106, parent: false, line: 27, position: 10 }) }),
     ],
 };
@@ -5902,43 +5908,43 @@ static BUILD_CONTROLS_SIMPLECONTROLS_XAML_BINDINGS_80: &[rt::TemplateBindingRow]
     rt::TemplateBindingRow { target: build_controls_simplecontrols_xaml_property_27, source: build_controls_simplecontrols_xaml_property_12, line: 11, position: 17 },
     rt::TemplateBindingRow { target: build_controls_simplecontrols_xaml_property_34, source: build_controls_simplecontrols_xaml_property_16, line: 12, position: 17 },
     rt::TemplateBindingRow { target: build_controls_simplecontrols_xaml_property_25, source: build_controls_simplecontrols_xaml_property_8, line: 13, position: 17 },
-    rt::TemplateBindingRow { target: build_controls_simplecontrols_xaml_property_72, source: build_controls_simplecontrols_xaml_property_2, line: 14, position: 17 },
+    rt::TemplateBindingRow { target: build_controls_simplecontrols_xaml_property_74, source: build_controls_simplecontrols_xaml_property_2, line: 14, position: 17 },
 ];
 
 /// A property definition of the tables of `Controls/SimpleControls.xaml` (#568).
-fn build_controls_simplecontrols_xaml_property_139() -> &'static ::ferroui_base::FerroProperty {
+fn build_controls_simplecontrols_xaml_property_140() -> &'static ::ferroui_base::FerroProperty {
     rt::property(::ferroui_controls::presenters::ContentPresenter::font_weight_property())
 }
 
 /// A property definition of the tables of `Controls/SimpleControls.xaml` (#568).
-fn build_controls_simplecontrols_xaml_property_140() -> &'static ::ferroui_base::FerroProperty {
+fn build_controls_simplecontrols_xaml_property_141() -> &'static ::ferroui_base::FerroProperty {
     rt::property(::ferroui_controls::presenters::ContentPresenter::font_family_property())
 }
 
 /// A property definition of the tables of `Controls/SimpleControls.xaml` (#568).
-fn build_controls_simplecontrols_xaml_property_141() -> &'static ::ferroui_base::FerroProperty {
+fn build_controls_simplecontrols_xaml_property_142() -> &'static ::ferroui_base::FerroProperty {
     rt::property(::ferroui_controls::presenters::ContentPresenter::font_style_property())
 }
 
 /// The template bindings of a run of `Controls/SimpleControls.xaml`, bound in order by `rt::bind_template_bindings` (#568).
 static BUILD_CONTROLS_SIMPLECONTROLS_XAML_BINDINGS_81: &[rt::TemplateBindingRow] = &[
-    rt::TemplateBindingRow { target: build_controls_simplecontrols_xaml_property_13, source: build_controls_simplecontrols_xaml_property_83, line: 18, position: 31 },
+    rt::TemplateBindingRow { target: build_controls_simplecontrols_xaml_property_13, source: build_controls_simplecontrols_xaml_property_85, line: 18, position: 31 },
     rt::TemplateBindingRow { target: build_controls_simplecontrols_xaml_property_3, source: build_controls_simplecontrols_xaml_property_4, line: 19, position: 31 },
     rt::TemplateBindingRow { target: build_controls_simplecontrols_xaml_property_5, source: build_controls_simplecontrols_xaml_property_6, line: 20, position: 31 },
-    rt::TemplateBindingRow { target: build_controls_simplecontrols_xaml_property_96, source: build_controls_simplecontrols_xaml_property_33, line: 21, position: 31 },
-    rt::TemplateBindingRow { target: build_controls_simplecontrols_xaml_property_139, source: build_controls_simplecontrols_xaml_property_90, line: 22, position: 31 },
-    rt::TemplateBindingRow { target: build_controls_simplecontrols_xaml_property_140, source: build_controls_simplecontrols_xaml_property_32, line: 23, position: 31 },
-    rt::TemplateBindingRow { target: build_controls_simplecontrols_xaml_property_141, source: build_controls_simplecontrols_xaml_property_91, line: 24, position: 31 },
+    rt::TemplateBindingRow { target: build_controls_simplecontrols_xaml_property_98, source: build_controls_simplecontrols_xaml_property_33, line: 21, position: 31 },
+    rt::TemplateBindingRow { target: build_controls_simplecontrols_xaml_property_140, source: build_controls_simplecontrols_xaml_property_92, line: 22, position: 31 },
+    rt::TemplateBindingRow { target: build_controls_simplecontrols_xaml_property_141, source: build_controls_simplecontrols_xaml_property_32, line: 23, position: 31 },
+    rt::TemplateBindingRow { target: build_controls_simplecontrols_xaml_property_142, source: build_controls_simplecontrols_xaml_property_93, line: 24, position: 31 },
 ];
 
 /// The template bindings of a run of `Controls/SimpleControls.xaml`, bound in order by `rt::bind_template_bindings` (#568).
 static BUILD_CONTROLS_SIMPLECONTROLS_XAML_BINDINGS_82: &[rt::TemplateBindingRow] = &[
     rt::TemplateBindingRow { target: build_controls_simplecontrols_xaml_property_5, source: build_controls_simplecontrols_xaml_property_6, line: 29, position: 31 },
     rt::TemplateBindingRow { target: build_controls_simplecontrols_xaml_property_3, source: build_controls_simplecontrols_xaml_property_4, line: 30, position: 31 },
-    rt::TemplateBindingRow { target: build_controls_simplecontrols_xaml_property_96, source: build_controls_simplecontrols_xaml_property_33, line: 31, position: 31 },
-    rt::TemplateBindingRow { target: build_controls_simplecontrols_xaml_property_139, source: build_controls_simplecontrols_xaml_property_90, line: 32, position: 31 },
-    rt::TemplateBindingRow { target: build_controls_simplecontrols_xaml_property_140, source: build_controls_simplecontrols_xaml_property_32, line: 33, position: 31 },
-    rt::TemplateBindingRow { target: build_controls_simplecontrols_xaml_property_141, source: build_controls_simplecontrols_xaml_property_91, line: 34, position: 31 },
+    rt::TemplateBindingRow { target: build_controls_simplecontrols_xaml_property_98, source: build_controls_simplecontrols_xaml_property_33, line: 31, position: 31 },
+    rt::TemplateBindingRow { target: build_controls_simplecontrols_xaml_property_140, source: build_controls_simplecontrols_xaml_property_92, line: 32, position: 31 },
+    rt::TemplateBindingRow { target: build_controls_simplecontrols_xaml_property_141, source: build_controls_simplecontrols_xaml_property_32, line: 33, position: 31 },
+    rt::TemplateBindingRow { target: build_controls_simplecontrols_xaml_property_142, source: build_controls_simplecontrols_xaml_property_93, line: 34, position: 31 },
 ];
 
 /// A selector chain of `Controls/SimpleControls.xaml`, built by `rt::build_selector` (#568).
@@ -5973,32 +5979,32 @@ static BUILD_CONTROLS_SIMPLECONTROLS_XAML_DEFERRED_108_THEME: rt::ControlThemeTa
 };
 
 /// A property definition of the tables of `Controls/SimpleControls.xaml` (#568).
-fn build_controls_simplecontrols_xaml_property_142() -> &'static ::ferroui_base::FerroProperty {
+fn build_controls_simplecontrols_xaml_property_143() -> &'static ::ferroui_base::FerroProperty {
     rt::property(::ferroui_controls::ContentPage::horizontal_content_alignment_property())
 }
 
 /// A property definition of the tables of `Controls/SimpleControls.xaml` (#568).
-fn build_controls_simplecontrols_xaml_property_143() -> &'static ::ferroui_base::FerroProperty {
+fn build_controls_simplecontrols_xaml_property_144() -> &'static ::ferroui_base::FerroProperty {
     rt::property(::ferroui_controls::ContentPage::vertical_content_alignment_property())
 }
 
 /// The template bindings of a run of `Controls/SimpleControls.xaml`, bound in order by `rt::bind_template_bindings` (#568).
 static BUILD_CONTROLS_SIMPLECONTROLS_XAML_BINDINGS_83: &[rt::TemplateBindingRow] = &[
-    rt::TemplateBindingRow { target: build_controls_simplecontrols_xaml_property_3, source: build_controls_simplecontrols_xaml_property_142, line: 31, position: 29 },
-    rt::TemplateBindingRow { target: build_controls_simplecontrols_xaml_property_5, source: build_controls_simplecontrols_xaml_property_143, line: 32, position: 29 },
+    rt::TemplateBindingRow { target: build_controls_simplecontrols_xaml_property_3, source: build_controls_simplecontrols_xaml_property_143, line: 31, position: 29 },
+    rt::TemplateBindingRow { target: build_controls_simplecontrols_xaml_property_5, source: build_controls_simplecontrols_xaml_property_144, line: 32, position: 29 },
     rt::TemplateBindingRow { target: build_controls_simplecontrols_xaml_property_7, source: build_controls_simplecontrols_xaml_property_8, line: 33, position: 29 },
     rt::TemplateBindingRow { target: build_controls_simplecontrols_xaml_property_9, source: build_controls_simplecontrols_xaml_property_10, line: 34, position: 29 },
     rt::TemplateBindingRow { target: build_controls_simplecontrols_xaml_property_11, source: build_controls_simplecontrols_xaml_property_12, line: 35, position: 29 },
 ];
 
 /// A property definition of the tables of `Controls/SimpleControls.xaml` (#568).
-fn build_controls_simplecontrols_xaml_property_144() -> &'static ::ferroui_base::FerroProperty {
+fn build_controls_simplecontrols_xaml_property_145() -> &'static ::ferroui_base::FerroProperty {
     rt::property(::ferroui_controls::ContentPage::content_template_property())
 }
 
 /// The template bindings of a run of `Controls/SimpleControls.xaml`, bound in order by `rt::bind_template_bindings` (#568).
 static BUILD_CONTROLS_SIMPLECONTROLS_XAML_BINDINGS_84: &[rt::TemplateBindingRow] = &[
-    rt::TemplateBindingRow { target: build_controls_simplecontrols_xaml_property_13, source: build_controls_simplecontrols_xaml_property_144, line: 37, position: 29 },
+    rt::TemplateBindingRow { target: build_controls_simplecontrols_xaml_property_13, source: build_controls_simplecontrols_xaml_property_145, line: 37, position: 29 },
     rt::TemplateBindingRow { target: build_controls_simplecontrols_xaml_property_15, source: build_controls_simplecontrols_xaml_property_16, line: 38, position: 29 },
 ];
 
@@ -6014,31 +6020,31 @@ static BUILD_CONTROLS_SIMPLECONTROLS_XAML_DEFERRED_110_THEME: rt::ControlThemeTa
 };
 
 /// A property definition of the tables of `Controls/SimpleControls.xaml` (#568).
-fn build_controls_simplecontrols_xaml_property_145() -> &'static ::ferroui_base::FerroProperty {
+fn build_controls_simplecontrols_xaml_property_146() -> &'static ::ferroui_base::FerroProperty {
     rt::property(::ferroui_controls::MultiPage::page_template_property())
 }
 
 /// A property definition of the tables of `Controls/SimpleControls.xaml` (#568).
-fn build_controls_simplecontrols_xaml_property_146() -> &'static ::ferroui_base::FerroProperty {
+fn build_controls_simplecontrols_xaml_property_147() -> &'static ::ferroui_base::FerroProperty {
     rt::property(::ferroui_controls::Carousel::page_transition_property())
 }
 
 /// A property definition of the tables of `Controls/SimpleControls.xaml` (#568).
-fn build_controls_simplecontrols_xaml_property_147() -> &'static ::ferroui_base::FerroProperty {
+fn build_controls_simplecontrols_xaml_property_148() -> &'static ::ferroui_base::FerroProperty {
     rt::property(::ferroui_controls::CarouselPage::page_transition_property())
 }
 
 /// A property definition of the tables of `Controls/SimpleControls.xaml` (#568).
-fn build_controls_simplecontrols_xaml_property_148() -> &'static ::ferroui_base::FerroProperty {
+fn build_controls_simplecontrols_xaml_property_149() -> &'static ::ferroui_base::FerroProperty {
     rt::property(::ferroui_controls::CarouselPage::items_panel_property())
 }
 
 /// The template bindings of a run of `Controls/SimpleControls.xaml`, bound in order by `rt::bind_template_bindings` (#568).
 static BUILD_CONTROLS_SIMPLECONTROLS_XAML_BINDINGS_85: &[rt::TemplateBindingRow] = &[
     rt::TemplateBindingRow { target: build_controls_simplecontrols_xaml_property_8, source: build_controls_simplecontrols_xaml_property_8, line: 22, position: 19 },
-    rt::TemplateBindingRow { target: build_controls_simplecontrols_xaml_property_61, source: build_controls_simplecontrols_xaml_property_145, line: 23, position: 19 },
-    rt::TemplateBindingRow { target: build_controls_simplecontrols_xaml_property_146, source: build_controls_simplecontrols_xaml_property_147, line: 24, position: 19 },
-    rt::TemplateBindingRow { target: build_controls_simplecontrols_xaml_property_51, source: build_controls_simplecontrols_xaml_property_148, line: 25, position: 19 },
+    rt::TemplateBindingRow { target: build_controls_simplecontrols_xaml_property_63, source: build_controls_simplecontrols_xaml_property_146, line: 23, position: 19 },
+    rt::TemplateBindingRow { target: build_controls_simplecontrols_xaml_property_147, source: build_controls_simplecontrols_xaml_property_148, line: 24, position: 19 },
+    rt::TemplateBindingRow { target: build_controls_simplecontrols_xaml_property_51, source: build_controls_simplecontrols_xaml_property_149, line: 25, position: 19 },
 ];
 
 /// The control theme built by `build_controls_simplecontrols_xaml_deferred_112`, interpreted by `rt::build_control_theme` (#568).
@@ -6094,7 +6100,7 @@ fn build_controls_simplecontrols_xaml_deferred_114_value_1() -> ::ferroui_base::
 static BUILD_CONTROLS_SIMPLECONTROLS_XAML_SELECTOR_71: &[rt::SelectorStep] = &[rt::SelectorStep::Nesting, rt::SelectorStep::Template, rt::SelectorStep::OfType(<::ferroui_controls::shapes::Path as ::ferroui_base::ObjectType>::IDENTITY)];
 
 /// A property definition of the tables of `Controls/SimpleControls.xaml` (#568).
-fn build_controls_simplecontrols_xaml_property_149() -> &'static ::ferroui_base::FerroProperty {
+fn build_controls_simplecontrols_xaml_property_150() -> &'static ::ferroui_base::FerroProperty {
     rt::property(::ferroui_base::Visual::render_transform_property())
 }
 
@@ -6110,7 +6116,7 @@ static BUILD_CONTROLS_SIMPLECONTROLS_XAML_DEFERRED_116_THEME: rt::ControlThemeTa
             line: 87,
             position: 6,
             members: &[
-                rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_simplecontrols_xaml_property_149, form: rt::SetterForm::Created, value: rt::ThemeValue::Computed(build_controls_simplecontrols_xaml_deferred_116_value_0) }),
+                rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_simplecontrols_xaml_property_150, form: rt::SetterForm::Created, value: rt::ThemeValue::Computed(build_controls_simplecontrols_xaml_deferred_116_value_0) }),
             ],
         },
     ],
@@ -6138,7 +6144,7 @@ static BUILD_CONTROLS_SIMPLECONTROLS_XAML_DEFERRED_117_THEME: rt::ControlThemeTa
             line: 96,
             position: 6,
             members: &[
-                rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_simplecontrols_xaml_property_149, form: rt::SetterForm::Created, value: rt::ThemeValue::Computed(build_controls_simplecontrols_xaml_deferred_117_value_0) }),
+                rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_simplecontrols_xaml_property_150, form: rt::SetterForm::Created, value: rt::ThemeValue::Computed(build_controls_simplecontrols_xaml_deferred_117_value_0) }),
             ],
         },
     ],
@@ -6166,7 +6172,7 @@ static BUILD_CONTROLS_SIMPLECONTROLS_XAML_DEFERRED_118_THEME: rt::ControlThemeTa
             line: 105,
             position: 6,
             members: &[
-                rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_simplecontrols_xaml_property_149, form: rt::SetterForm::Created, value: rt::ThemeValue::Computed(build_controls_simplecontrols_xaml_deferred_118_value_0) }),
+                rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_simplecontrols_xaml_property_150, form: rt::SetterForm::Created, value: rt::ThemeValue::Computed(build_controls_simplecontrols_xaml_deferred_118_value_0) }),
             ],
         },
     ],
@@ -6194,7 +6200,7 @@ static BUILD_CONTROLS_SIMPLECONTROLS_XAML_DEFERRED_119_THEME: rt::ControlThemeTa
             line: 114,
             position: 6,
             members: &[
-                rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_simplecontrols_xaml_property_149, form: rt::SetterForm::Created, value: rt::ThemeValue::Computed(build_controls_simplecontrols_xaml_deferred_119_value_0) }),
+                rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_simplecontrols_xaml_property_150, form: rt::SetterForm::Created, value: rt::ThemeValue::Computed(build_controls_simplecontrols_xaml_deferred_119_value_0) }),
             ],
         },
     ],
@@ -6232,14 +6238,14 @@ static BUILD_CONTROLS_SIMPLECONTROLS_XAML_BINDINGS_89: &[rt::TemplateBindingRow]
 ];
 
 /// A property definition of the tables of `Controls/SimpleControls.xaml` (#568).
-fn build_controls_simplecontrols_xaml_property_150() -> &'static ::ferroui_base::FerroProperty {
+fn build_controls_simplecontrols_xaml_property_151() -> &'static ::ferroui_base::FerroProperty {
     rt::property(::ferroui_controls::Expander::is_expanded_property())
 }
 
 /// The template bindings of a run of `Controls/SimpleControls.xaml`, bound in order by `rt::bind_template_bindings` (#568).
 static BUILD_CONTROLS_SIMPLECONTROLS_XAML_BINDINGS_90: &[rt::TemplateBindingRow] = &[
     rt::TemplateBindingRow { target: build_controls_simplecontrols_xaml_property_13, source: build_controls_simplecontrols_xaml_property_14, line: 150, position: 33 },
-    rt::TemplateBindingRow { target: build_controls_simplecontrols_xaml_property_24, source: build_controls_simplecontrols_xaml_property_150, line: 151, position: 33 },
+    rt::TemplateBindingRow { target: build_controls_simplecontrols_xaml_property_24, source: build_controls_simplecontrols_xaml_property_151, line: 151, position: 33 },
 ];
 
 /// The template bindings of a run of `Controls/SimpleControls.xaml`, bound in order by `rt::bind_template_bindings` (#568).
@@ -6266,7 +6272,7 @@ static BUILD_CONTROLS_SIMPLECONTROLS_XAML_BINDINGS_93: &[rt::TemplateBindingRow]
 /// The template bindings of a run of `Controls/SimpleControls.xaml`, bound in order by `rt::bind_template_bindings` (#568).
 static BUILD_CONTROLS_SIMPLECONTROLS_XAML_BINDINGS_94: &[rt::TemplateBindingRow] = &[
     rt::TemplateBindingRow { target: build_controls_simplecontrols_xaml_property_13, source: build_controls_simplecontrols_xaml_property_14, line: 182, position: 33 },
-    rt::TemplateBindingRow { target: build_controls_simplecontrols_xaml_property_24, source: build_controls_simplecontrols_xaml_property_150, line: 183, position: 33 },
+    rt::TemplateBindingRow { target: build_controls_simplecontrols_xaml_property_24, source: build_controls_simplecontrols_xaml_property_151, line: 183, position: 33 },
 ];
 
 /// The template bindings of a run of `Controls/SimpleControls.xaml`, bound in order by `rt::bind_template_bindings` (#568).
@@ -6293,7 +6299,7 @@ static BUILD_CONTROLS_SIMPLECONTROLS_XAML_BINDINGS_97: &[rt::TemplateBindingRow]
 /// The template bindings of a run of `Controls/SimpleControls.xaml`, bound in order by `rt::bind_template_bindings` (#568).
 static BUILD_CONTROLS_SIMPLECONTROLS_XAML_BINDINGS_98: &[rt::TemplateBindingRow] = &[
     rt::TemplateBindingRow { target: build_controls_simplecontrols_xaml_property_13, source: build_controls_simplecontrols_xaml_property_14, line: 214, position: 33 },
-    rt::TemplateBindingRow { target: build_controls_simplecontrols_xaml_property_24, source: build_controls_simplecontrols_xaml_property_150, line: 215, position: 33 },
+    rt::TemplateBindingRow { target: build_controls_simplecontrols_xaml_property_24, source: build_controls_simplecontrols_xaml_property_151, line: 215, position: 33 },
 ];
 
 /// The template bindings of a run of `Controls/SimpleControls.xaml`, bound in order by `rt::bind_template_bindings` (#568).
@@ -6320,16 +6326,16 @@ static BUILD_CONTROLS_SIMPLECONTROLS_XAML_BINDINGS_101: &[rt::TemplateBindingRow
 /// The template bindings of a run of `Controls/SimpleControls.xaml`, bound in order by `rt::bind_template_bindings` (#568).
 static BUILD_CONTROLS_SIMPLECONTROLS_XAML_BINDINGS_102: &[rt::TemplateBindingRow] = &[
     rt::TemplateBindingRow { target: build_controls_simplecontrols_xaml_property_13, source: build_controls_simplecontrols_xaml_property_14, line: 246, position: 33 },
-    rt::TemplateBindingRow { target: build_controls_simplecontrols_xaml_property_24, source: build_controls_simplecontrols_xaml_property_150, line: 247, position: 33 },
+    rt::TemplateBindingRow { target: build_controls_simplecontrols_xaml_property_24, source: build_controls_simplecontrols_xaml_property_151, line: 247, position: 33 },
 ];
 
 /// A property definition of the tables of `Controls/SimpleControls.xaml` (#568).
-fn build_controls_simplecontrols_xaml_property_151() -> &'static ::ferroui_base::FerroProperty {
+fn build_controls_simplecontrols_xaml_property_152() -> &'static ::ferroui_base::FerroProperty {
     rt::property(::ferroui_controls::Expander::content_transition_property())
 }
 
 /// A property definition of the tables of `Controls/SimpleControls.xaml` (#568).
-fn build_controls_simplecontrols_xaml_property_152() -> &'static ::ferroui_base::FerroProperty {
+fn build_controls_simplecontrols_xaml_property_153() -> &'static ::ferroui_base::FerroProperty {
     rt::property(::ferroui_controls::Expander::expand_direction_property())
 }
 
@@ -6339,13 +6345,13 @@ fn build_controls_simplecontrols_xaml_selector_value_6() -> ::ferroui_base::Boxe
 }
 
 /// A selector chain of `Controls/SimpleControls.xaml`, built by `rt::build_selector` (#568).
-static BUILD_CONTROLS_SIMPLECONTROLS_XAML_SELECTOR_72: &[rt::SelectorStep] = &[rt::SelectorStep::Nesting, rt::SelectorStep::PropertyEquals { property: build_controls_simplecontrols_xaml_property_152, value: build_controls_simplecontrols_xaml_selector_value_6 }];
+static BUILD_CONTROLS_SIMPLECONTROLS_XAML_SELECTOR_72: &[rt::SelectorStep] = &[rt::SelectorStep::Nesting, rt::SelectorStep::PropertyEquals { property: build_controls_simplecontrols_xaml_property_153, value: build_controls_simplecontrols_xaml_selector_value_6 }];
 
 /// A selector chain of `Controls/SimpleControls.xaml`, built by `rt::build_selector` (#568).
 static BUILD_CONTROLS_SIMPLECONTROLS_XAML_SELECTOR_73: &[rt::SelectorStep] = &[rt::SelectorStep::Nesting, rt::SelectorStep::Class(":expanded"), rt::SelectorStep::Template, rt::SelectorStep::OfType(<::ferroui_controls::primitives::ToggleButton as ::ferroui_base::ObjectType>::IDENTITY), rt::SelectorStep::Name("PART_toggle")];
 
 /// A property definition of the tables of `Controls/SimpleControls.xaml` (#568).
-fn build_controls_simplecontrols_xaml_property_153() -> &'static ::ferroui_base::FerroProperty {
+fn build_controls_simplecontrols_xaml_property_154() -> &'static ::ferroui_base::FerroProperty {
     rt::property(::ferroui_base::StyledElement::theme_property())
 }
 
@@ -6355,7 +6361,7 @@ fn build_controls_simplecontrols_xaml_selector_value_7() -> ::ferroui_base::Boxe
 }
 
 /// A selector chain of `Controls/SimpleControls.xaml`, built by `rt::build_selector` (#568).
-static BUILD_CONTROLS_SIMPLECONTROLS_XAML_SELECTOR_74: &[rt::SelectorStep] = &[rt::SelectorStep::Nesting, rt::SelectorStep::PropertyEquals { property: build_controls_simplecontrols_xaml_property_152, value: build_controls_simplecontrols_xaml_selector_value_7 }];
+static BUILD_CONTROLS_SIMPLECONTROLS_XAML_SELECTOR_74: &[rt::SelectorStep] = &[rt::SelectorStep::Nesting, rt::SelectorStep::PropertyEquals { property: build_controls_simplecontrols_xaml_property_153, value: build_controls_simplecontrols_xaml_selector_value_7 }];
 
 /// The value of a property selector of `Controls/SimpleControls.xaml` (#568).
 fn build_controls_simplecontrols_xaml_selector_value_8() -> ::ferroui_base::BoxedValue {
@@ -6363,7 +6369,7 @@ fn build_controls_simplecontrols_xaml_selector_value_8() -> ::ferroui_base::Boxe
 }
 
 /// A selector chain of `Controls/SimpleControls.xaml`, built by `rt::build_selector` (#568).
-static BUILD_CONTROLS_SIMPLECONTROLS_XAML_SELECTOR_75: &[rt::SelectorStep] = &[rt::SelectorStep::Nesting, rt::SelectorStep::PropertyEquals { property: build_controls_simplecontrols_xaml_property_152, value: build_controls_simplecontrols_xaml_selector_value_8 }];
+static BUILD_CONTROLS_SIMPLECONTROLS_XAML_SELECTOR_75: &[rt::SelectorStep] = &[rt::SelectorStep::Nesting, rt::SelectorStep::PropertyEquals { property: build_controls_simplecontrols_xaml_property_153, value: build_controls_simplecontrols_xaml_selector_value_8 }];
 
 /// The value of a property selector of `Controls/SimpleControls.xaml` (#568).
 fn build_controls_simplecontrols_xaml_selector_value_9() -> ::ferroui_base::BoxedValue {
@@ -6371,14 +6377,14 @@ fn build_controls_simplecontrols_xaml_selector_value_9() -> ::ferroui_base::Boxe
 }
 
 /// A selector chain of `Controls/SimpleControls.xaml`, built by `rt::build_selector` (#568).
-static BUILD_CONTROLS_SIMPLECONTROLS_XAML_SELECTOR_76: &[rt::SelectorStep] = &[rt::SelectorStep::Nesting, rt::SelectorStep::PropertyEquals { property: build_controls_simplecontrols_xaml_property_152, value: build_controls_simplecontrols_xaml_selector_value_9 }];
+static BUILD_CONTROLS_SIMPLECONTROLS_XAML_SELECTOR_76: &[rt::SelectorStep] = &[rt::SelectorStep::Nesting, rt::SelectorStep::PropertyEquals { property: build_controls_simplecontrols_xaml_property_153, value: build_controls_simplecontrols_xaml_selector_value_9 }];
 
 /// The control theme built by `build_controls_simplecontrols_xaml_deferred_120`, interpreted by `rt::build_control_theme` (#568).
 static BUILD_CONTROLS_SIMPLECONTROLS_XAML_DEFERRED_120_THEME: rt::ControlThemeTable = rt::ControlThemeTable {
     parent: true,
     members: &[
         rt::StyleMember::TargetType(<::ferroui_controls::Expander as ::ferroui_base::StaticType>::TYPE),
-        rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_simplecontrols_xaml_property_151, form: rt::SetterForm::Created, value: rt::ThemeValue::Computed(build_controls_simplecontrols_xaml_deferred_120_value_0) }),
+        rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_simplecontrols_xaml_property_152, form: rt::SetterForm::Created, value: rt::ThemeValue::Computed(build_controls_simplecontrols_xaml_deferred_120_value_0) }),
         rt::StyleMember::Style {
             parent: true,
             selector: ::core::option::Option::Some(BUILD_CONTROLS_SIMPLECONTROLS_XAML_SELECTOR_72),
@@ -6392,7 +6398,7 @@ static BUILD_CONTROLS_SIMPLECONTROLS_XAML_DEFERRED_120_THEME: rt::ControlThemeTa
                     line: 156,
                     position: 8,
                     members: &[
-                        rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_simplecontrols_xaml_property_153, form: rt::SetterForm::Parented, value: rt::ThemeValue::Static { key: "SimpleExpanderToggleButtonDownTheme", line: 157, position: 34 } }),
+                        rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_simplecontrols_xaml_property_154, form: rt::SetterForm::Parented, value: rt::ThemeValue::Static { key: "SimpleExpanderToggleButtonDownTheme", line: 157, position: 34 } }),
                     ],
                 },
             ],
@@ -6410,7 +6416,7 @@ static BUILD_CONTROLS_SIMPLECONTROLS_XAML_DEFERRED_120_THEME: rt::ControlThemeTa
                     line: 188,
                     position: 8,
                     members: &[
-                        rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_simplecontrols_xaml_property_153, form: rt::SetterForm::Parented, value: rt::ThemeValue::Static { key: "SimpleExpanderToggleButtonUpTheme", line: 189, position: 34 } }),
+                        rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_simplecontrols_xaml_property_154, form: rt::SetterForm::Parented, value: rt::ThemeValue::Static { key: "SimpleExpanderToggleButtonUpTheme", line: 189, position: 34 } }),
                     ],
                 },
             ],
@@ -6428,7 +6434,7 @@ static BUILD_CONTROLS_SIMPLECONTROLS_XAML_DEFERRED_120_THEME: rt::ControlThemeTa
                     line: 220,
                     position: 8,
                     members: &[
-                        rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_simplecontrols_xaml_property_153, form: rt::SetterForm::Parented, value: rt::ThemeValue::Static { key: "SimpleExpanderToggleButtonRightTheme", line: 221, position: 34 } }),
+                        rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_simplecontrols_xaml_property_154, form: rt::SetterForm::Parented, value: rt::ThemeValue::Static { key: "SimpleExpanderToggleButtonRightTheme", line: 221, position: 34 } }),
                     ],
                 },
             ],
@@ -6446,7 +6452,7 @@ static BUILD_CONTROLS_SIMPLECONTROLS_XAML_DEFERRED_120_THEME: rt::ControlThemeTa
                     line: 252,
                     position: 8,
                     members: &[
-                        rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_simplecontrols_xaml_property_153, form: rt::SetterForm::Parented, value: rt::ThemeValue::Static { key: "SimpleExpanderToggleButtonLeftTheme", line: 253, position: 34 } }),
+                        rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_simplecontrols_xaml_property_154, form: rt::SetterForm::Parented, value: rt::ThemeValue::Static { key: "SimpleExpanderToggleButtonLeftTheme", line: 253, position: 34 } }),
                     ],
                 },
             ],
@@ -6465,25 +6471,25 @@ fn build_controls_simplecontrols_xaml_deferred_120_value_0(
 }
 
 /// A property definition of the tables of `Controls/SimpleControls.xaml` (#568).
-fn build_controls_simplecontrols_xaml_property_154() -> &'static ::ferroui_base::FerroProperty {
+fn build_controls_simplecontrols_xaml_property_155() -> &'static ::ferroui_base::FerroProperty {
     rt::property(::ferroui_controls::ToggleSwitch::off_content_template_property())
 }
 
 /// The template bindings of a run of `Controls/SimpleControls.xaml`, bound in order by `rt::bind_template_bindings` (#568).
 static BUILD_CONTROLS_SIMPLECONTROLS_XAML_BINDINGS_103: &[rt::TemplateBindingRow] = &[
-    rt::TemplateBindingRow { target: build_controls_simplecontrols_xaml_property_13, source: build_controls_simplecontrols_xaml_property_154, line: 97, position: 31 },
+    rt::TemplateBindingRow { target: build_controls_simplecontrols_xaml_property_13, source: build_controls_simplecontrols_xaml_property_155, line: 97, position: 31 },
     rt::TemplateBindingRow { target: build_controls_simplecontrols_xaml_property_36, source: build_controls_simplecontrols_xaml_property_4, line: 98, position: 31 },
     rt::TemplateBindingRow { target: build_controls_simplecontrols_xaml_property_37, source: build_controls_simplecontrols_xaml_property_6, line: 99, position: 31 },
 ];
 
 /// A property definition of the tables of `Controls/SimpleControls.xaml` (#568).
-fn build_controls_simplecontrols_xaml_property_155() -> &'static ::ferroui_base::FerroProperty {
+fn build_controls_simplecontrols_xaml_property_156() -> &'static ::ferroui_base::FerroProperty {
     rt::property(::ferroui_controls::ToggleSwitch::on_content_template_property())
 }
 
 /// The template bindings of a run of `Controls/SimpleControls.xaml`, bound in order by `rt::bind_template_bindings` (#568).
 static BUILD_CONTROLS_SIMPLECONTROLS_XAML_BINDINGS_104: &[rt::TemplateBindingRow] = &[
-    rt::TemplateBindingRow { target: build_controls_simplecontrols_xaml_property_13, source: build_controls_simplecontrols_xaml_property_155, line: 105, position: 31 },
+    rt::TemplateBindingRow { target: build_controls_simplecontrols_xaml_property_13, source: build_controls_simplecontrols_xaml_property_156, line: 105, position: 31 },
     rt::TemplateBindingRow { target: build_controls_simplecontrols_xaml_property_36, source: build_controls_simplecontrols_xaml_property_4, line: 106, position: 31 },
     rt::TemplateBindingRow { target: build_controls_simplecontrols_xaml_property_37, source: build_controls_simplecontrols_xaml_property_6, line: 107, position: 31 },
 ];
@@ -6502,7 +6508,7 @@ static BUILD_CONTROLS_SIMPLECONTROLS_XAML_RESOURCES_106: &[rt::DynamicResourceRo
 ];
 
 /// A property definition of the tables of `Controls/SimpleControls.xaml` (#568).
-fn build_controls_simplecontrols_xaml_property_156() -> &'static ::ferroui_base::FerroProperty {
+fn build_controls_simplecontrols_xaml_property_157() -> &'static ::ferroui_base::FerroProperty {
     rt::property(::ferroui_controls::ToggleSwitch::knob_transitions_property())
 }
 
@@ -6525,7 +6531,7 @@ static BUILD_CONTROLS_SIMPLECONTROLS_XAML_SELECTOR_81: &[rt::SelectorStep] = &[r
 static BUILD_CONTROLS_SIMPLECONTROLS_XAML_SELECTOR_82: &[rt::SelectorStep] = &[rt::SelectorStep::Nesting, rt::SelectorStep::Class(":pointerover"), rt::SelectorStep::Template, rt::SelectorStep::OfType(<::ferroui_controls::Grid as ::ferroui_base::ObjectType>::IDENTITY), rt::SelectorStep::Name("SwitchAreaGrid")];
 
 /// A property definition of the tables of `Controls/SimpleControls.xaml` (#568).
-fn build_controls_simplecontrols_xaml_property_157() -> &'static ::ferroui_base::FerroProperty {
+fn build_controls_simplecontrols_xaml_property_158() -> &'static ::ferroui_base::FerroProperty {
     rt::property(::ferroui_controls::Panel::background_property())
 }
 
@@ -6603,7 +6609,7 @@ static BUILD_CONTROLS_SIMPLECONTROLS_XAML_DEFERRED_125_THEME: rt::ControlThemeTa
         rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_simplecontrols_xaml_property_4, form: rt::SetterForm::Plain, value: rt::ThemeValue::Expression(build_controls_simplecontrols_xaml_deferred_125_value_2) }),
         rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_simplecontrols_xaml_property_6, form: rt::SetterForm::Plain, value: rt::ThemeValue::Expression(build_controls_simplecontrols_xaml_deferred_125_value_3) }),
         rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_simplecontrols_xaml_property_33, form: rt::SetterForm::Plain, value: rt::ThemeValue::Dynamic("FontSizeNormal") }),
-        rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_simplecontrols_xaml_property_156, form: rt::SetterForm::Created, value: rt::ThemeValue::Computed(build_controls_simplecontrols_xaml_deferred_125_value_4) }),
+        rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_simplecontrols_xaml_property_157, form: rt::SetterForm::Created, value: rt::ThemeValue::Computed(build_controls_simplecontrols_xaml_deferred_125_value_4) }),
         rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_simplecontrols_xaml_property_19, form: rt::SetterForm::Parented, value: rt::ThemeValue::Template(rt::ThemeTemplate { target_type: ::core::option::Option::None, content_type: <::ferroui_controls::Control as ::ferroui_base::StaticType>::TYPE, build: build_controls_simplecontrols_xaml_deferred_126, parent: true, line: 59, position: 10 }) }),
         rt::StyleMember::Style {
             parent: false,
@@ -6667,7 +6673,7 @@ static BUILD_CONTROLS_SIMPLECONTROLS_XAML_DEFERRED_125_THEME: rt::ControlThemeTa
             line: 175,
             position: 6,
             members: &[
-                rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_simplecontrols_xaml_property_157, form: rt::SetterForm::Plain, value: rt::ThemeValue::Expression(build_controls_simplecontrols_xaml_deferred_125_value_6) }),
+                rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_simplecontrols_xaml_property_158, form: rt::SetterForm::Plain, value: rt::ThemeValue::Expression(build_controls_simplecontrols_xaml_deferred_125_value_6) }),
             ],
         },
         rt::StyleMember::Style {
@@ -6714,7 +6720,7 @@ static BUILD_CONTROLS_SIMPLECONTROLS_XAML_DEFERRED_125_THEME: rt::ControlThemeTa
             line: 198,
             position: 6,
             members: &[
-                rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_simplecontrols_xaml_property_157, form: rt::SetterForm::Plain, value: rt::ThemeValue::Expression(build_controls_simplecontrols_xaml_deferred_125_value_7) }),
+                rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_simplecontrols_xaml_property_158, form: rt::SetterForm::Plain, value: rt::ThemeValue::Expression(build_controls_simplecontrols_xaml_deferred_125_value_7) }),
             ],
         },
         rt::StyleMember::Style {
@@ -7004,7 +7010,7 @@ static BUILD_CONTROLS_SIMPLECONTROLS_XAML_DEFERRED_128_THEME: rt::ControlThemeTa
         rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_simplecontrols_xaml_property_12, form: rt::SetterForm::Plain, value: rt::ThemeValue::Dynamic("ThemeBorderThickness") }),
         rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_simplecontrols_xaml_property_4, form: rt::SetterForm::Plain, value: rt::ThemeValue::Expression(build_controls_simplecontrols_xaml_deferred_128_value_1) }),
         rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_simplecontrols_xaml_property_6, form: rt::SetterForm::Plain, value: rt::ThemeValue::Expression(build_controls_simplecontrols_xaml_deferred_128_value_2) }),
-        rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_simplecontrols_xaml_property_64, form: rt::SetterForm::Plain, value: rt::ThemeValue::Bool(true) }),
+        rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_simplecontrols_xaml_property_66, form: rt::SetterForm::Plain, value: rt::ThemeValue::Bool(true) }),
         rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_simplecontrols_xaml_property_19, form: rt::SetterForm::Parented, value: rt::ThemeValue::Template(rt::ThemeTemplate { target_type: ::core::option::Option::None, content_type: <::ferroui_controls::Control as ::ferroui_base::StaticType>::TYPE, build: build_controls_simplecontrols_xaml_deferred_129, parent: true, line: 26, position: 10 }) }),
         rt::StyleMember::Style {
             parent: false,
@@ -7018,7 +7024,7 @@ static BUILD_CONTROLS_SIMPLECONTROLS_XAML_DEFERRED_128_THEME: rt::ControlThemeTa
                     line: 78,
                     position: 8,
                     members: &[
-                        rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_simplecontrols_xaml_property_81, form: rt::SetterForm::Plain, value: rt::ThemeValue::Expression(build_controls_simplecontrols_xaml_deferred_128_value_3) }),
+                        rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_simplecontrols_xaml_property_83, form: rt::SetterForm::Plain, value: rt::ThemeValue::Expression(build_controls_simplecontrols_xaml_deferred_128_value_3) }),
                     ],
                 },
             ],
@@ -7074,7 +7080,7 @@ fn build_controls_simplecontrols_xaml_deferred_128_value_3() -> ::ferroui_base::
 }
 
 /// A property definition of the tables of `Controls/SimpleControls.xaml` (#568).
-fn build_controls_simplecontrols_xaml_property_158() -> &'static ::ferroui_base::FerroProperty {
+fn build_controls_simplecontrols_xaml_property_159() -> &'static ::ferroui_base::FerroProperty {
     rt::property(::ferroui_controls::chrome::WindowDecorationProperties::element_role_property())
 }
 
@@ -7092,7 +7098,7 @@ static BUILD_CONTROLS_SIMPLECONTROLS_XAML_DEFERRED_132_THEME: rt::ControlThemeTa
         rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_simplecontrols_xaml_property_29, form: rt::SetterForm::Plain, value: rt::ThemeValue::Dynamic("CaptionButtonWidth") }),
         rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_simplecontrols_xaml_property_30, form: rt::SetterForm::Plain, value: rt::ThemeValue::Dynamic("CaptionButtonHeight") }),
         rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_simplecontrols_xaml_property_37, form: rt::SetterForm::Plain, value: rt::ThemeValue::Expression(build_controls_simplecontrols_xaml_deferred_132_value_0) }),
-        rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_simplecontrols_xaml_property_158, form: rt::SetterForm::Plain, value: rt::ThemeValue::Expression(build_controls_simplecontrols_xaml_deferred_132_value_1) }),
+        rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_simplecontrols_xaml_property_159, form: rt::SetterForm::Plain, value: rt::ThemeValue::Expression(build_controls_simplecontrols_xaml_deferred_132_value_1) }),
         rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_simplecontrols_xaml_property_19, form: rt::SetterForm::Created, value: rt::ThemeValue::Template(rt::ThemeTemplate { target_type: ::core::option::Option::None, content_type: <::ferroui_controls::Control as ::ferroui_base::StaticType>::TYPE, build: build_controls_simplecontrols_xaml_deferred_133, parent: false, line: 21, position: 10 }) }),
         rt::StyleMember::Style {
             parent: false,
@@ -7156,22 +7162,22 @@ static BUILD_CONTROLS_SIMPLECONTROLS_XAML_RESOURCES_110: &[rt::DynamicResourceRo
 ];
 
 /// A property definition of the tables of `Controls/SimpleControls.xaml` (#568).
-fn build_controls_simplecontrols_xaml_property_159() -> &'static ::ferroui_base::FerroProperty {
+fn build_controls_simplecontrols_xaml_property_160() -> &'static ::ferroui_base::FerroProperty {
     rt::property(::ferroui_controls::chrome::WindowDrawnDecorations::default_title_bar_height_property())
 }
 
 /// A property definition of the tables of `Controls/SimpleControls.xaml` (#568).
-fn build_controls_simplecontrols_xaml_property_160() -> &'static ::ferroui_base::FerroProperty {
+fn build_controls_simplecontrols_xaml_property_161() -> &'static ::ferroui_base::FerroProperty {
     rt::property(::ferroui_controls::chrome::WindowDrawnDecorations::default_frame_thickness_property())
 }
 
 /// A property definition of the tables of `Controls/SimpleControls.xaml` (#568).
-fn build_controls_simplecontrols_xaml_property_161() -> &'static ::ferroui_base::FerroProperty {
+fn build_controls_simplecontrols_xaml_property_162() -> &'static ::ferroui_base::FerroProperty {
     rt::property(::ferroui_controls::chrome::WindowDrawnDecorations::default_shadow_thickness_property())
 }
 
 /// A property definition of the tables of `Controls/SimpleControls.xaml` (#568).
-fn build_controls_simplecontrols_xaml_property_162() -> &'static ::ferroui_base::FerroProperty {
+fn build_controls_simplecontrols_xaml_property_163() -> &'static ::ferroui_base::FerroProperty {
     rt::property(::ferroui_controls::chrome::WindowDrawnDecorations::template_property())
 }
 
@@ -7182,7 +7188,7 @@ static BUILD_CONTROLS_SIMPLECONTROLS_XAML_SELECTOR_110: &[rt::SelectorStep] = &[
 static BUILD_CONTROLS_SIMPLECONTROLS_XAML_SELECTOR_111: &[rt::SelectorStep] = &[rt::SelectorStep::Nesting, rt::SelectorStep::Class(":has-shadow"), rt::SelectorStep::Template, rt::SelectorStep::OfType(<::ferroui_controls::Border as ::ferroui_base::ObjectType>::IDENTITY), rt::SelectorStep::Name("PART_WindowBorder")];
 
 /// A property definition of the tables of `Controls/SimpleControls.xaml` (#568).
-fn build_controls_simplecontrols_xaml_property_163() -> &'static ::ferroui_base::FerroProperty {
+fn build_controls_simplecontrols_xaml_property_164() -> &'static ::ferroui_base::FerroProperty {
     rt::property(::ferroui_controls::Border::box_shadow_property())
 }
 
@@ -7242,10 +7248,10 @@ static BUILD_CONTROLS_SIMPLECONTROLS_XAML_DEFERRED_134_THEME: rt::ControlThemeTa
     parent: true,
     members: &[
         rt::StyleMember::TargetType(<::ferroui_controls::chrome::WindowDrawnDecorations as ::ferroui_base::StaticType>::TYPE),
-        rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_simplecontrols_xaml_property_159, form: rt::SetterForm::Plain, value: rt::ThemeValue::Double(30.0_f64) }),
-        rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_simplecontrols_xaml_property_160, form: rt::SetterForm::Plain, value: rt::ThemeValue::Thickness([1.0_f64, 1.0_f64, 1.0_f64, 1.0_f64]) }),
-        rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_simplecontrols_xaml_property_161, form: rt::SetterForm::Plain, value: rt::ThemeValue::Thickness([8.0_f64, 8.0_f64, 8.0_f64, 8.0_f64]) }),
-        rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_simplecontrols_xaml_property_162, form: rt::SetterForm::Parented, value: rt::ThemeValue::Computed(build_controls_simplecontrols_xaml_deferred_134_value_0) }),
+        rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_simplecontrols_xaml_property_160, form: rt::SetterForm::Plain, value: rt::ThemeValue::Double(30.0_f64) }),
+        rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_simplecontrols_xaml_property_161, form: rt::SetterForm::Plain, value: rt::ThemeValue::Thickness([1.0_f64, 1.0_f64, 1.0_f64, 1.0_f64]) }),
+        rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_simplecontrols_xaml_property_162, form: rt::SetterForm::Plain, value: rt::ThemeValue::Thickness([8.0_f64, 8.0_f64, 8.0_f64, 8.0_f64]) }),
+        rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_simplecontrols_xaml_property_163, form: rt::SetterForm::Parented, value: rt::ThemeValue::Computed(build_controls_simplecontrols_xaml_deferred_134_value_0) }),
         rt::StyleMember::Style {
             parent: false,
             selector: ::core::option::Option::Some(BUILD_CONTROLS_SIMPLECONTROLS_XAML_SELECTOR_110),
@@ -7261,7 +7267,7 @@ static BUILD_CONTROLS_SIMPLECONTROLS_XAML_DEFERRED_134_THEME: rt::ControlThemeTa
             line: 180,
             position: 6,
             members: &[
-                rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_simplecontrols_xaml_property_163, form: rt::SetterForm::Plain, value: rt::ThemeValue::Dynamic("WindowDrawnDecorationsWindowBorderBoxShadow") }),
+                rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_simplecontrols_xaml_property_164, form: rt::SetterForm::Plain, value: rt::ThemeValue::Dynamic("WindowDrawnDecorationsWindowBorderBoxShadow") }),
             ],
         },
         rt::StyleMember::Style {
@@ -7464,7 +7470,7 @@ static BUILD_CONTROLS_SIMPLECONTROLS_XAML_DEFERRED_140_THEME: rt::ControlThemeTa
     members: &[
         rt::StyleMember::BasedOn { key: rt::ThemeKey::Type(<::ferroui_controls::Button as ::ferroui_base::StaticType>::TYPE), line: 18, position: 17 },
         rt::StyleMember::TargetType(<::ferroui_controls::Button as ::ferroui_base::StaticType>::TYPE),
-        rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_simplecontrols_xaml_property_69, form: rt::SetterForm::Plain, value: rt::ThemeValue::Expression(build_controls_simplecontrols_xaml_deferred_140_value_0) }),
+        rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_simplecontrols_xaml_property_71, form: rt::SetterForm::Plain, value: rt::ThemeValue::Expression(build_controls_simplecontrols_xaml_deferred_140_value_0) }),
         rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_simplecontrols_xaml_property_19, form: rt::SetterForm::Parented, value: rt::ThemeValue::Template(rt::ThemeTemplate { target_type: ::core::option::Option::Some(<::ferroui_controls::Button as ::ferroui_base::StaticType>::TYPE), content_type: <::ferroui_controls::Control as ::ferroui_base::StaticType>::TYPE, build: build_controls_simplecontrols_xaml_deferred_141, parent: true, line: 24, position: 12 }) }),
     ],
 };
@@ -7498,7 +7504,7 @@ static BUILD_CONTROLS_SIMPLECONTROLS_XAML_DEFERRED_142_THEME: rt::ControlThemeTa
     members: &[
         rt::StyleMember::BasedOn { key: rt::ThemeKey::Type(<::ferroui_controls::Button as ::ferroui_base::StaticType>::TYPE), line: 42, position: 17 },
         rt::StyleMember::TargetType(<::ferroui_controls::primitives::ToggleButton as ::ferroui_base::StaticType>::TYPE),
-        rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_simplecontrols_xaml_property_69, form: rt::SetterForm::Plain, value: rt::ThemeValue::Expression(build_controls_simplecontrols_xaml_deferred_142_value_0) }),
+        rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_simplecontrols_xaml_property_71, form: rt::SetterForm::Plain, value: rt::ThemeValue::Expression(build_controls_simplecontrols_xaml_deferred_142_value_0) }),
         rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_simplecontrols_xaml_property_19, form: rt::SetterForm::Parented, value: rt::ThemeValue::Template(rt::ThemeTemplate { target_type: ::core::option::Option::Some(<::ferroui_controls::primitives::ToggleButton as ::ferroui_base::StaticType>::TYPE), content_type: <::ferroui_controls::Control as ::ferroui_base::StaticType>::TYPE, build: build_controls_simplecontrols_xaml_deferred_143, parent: true, line: 48, position: 12 }) }),
         rt::StyleMember::Style {
             parent: false,
@@ -7537,224 +7543,224 @@ static BUILD_CONTROLS_SIMPLECONTROLS_XAML_BINDINGS_113: &[rt::TemplateBindingRow
 /// The template bindings of a run of `Controls/SimpleControls.xaml`, bound in order by `rt::bind_template_bindings` (#568).
 static BUILD_CONTROLS_SIMPLECONTROLS_XAML_BINDINGS_114: &[rt::TemplateBindingRow] = &[
     rt::TemplateBindingRow { target: build_controls_simplecontrols_xaml_property_35, source: build_controls_simplecontrols_xaml_property_2, line: 102, position: 22 },
-    rt::TemplateBindingRow { target: build_controls_simplecontrols_xaml_property_36, source: build_controls_simplecontrols_xaml_property_100, line: 103, position: 22 },
-    rt::TemplateBindingRow { target: build_controls_simplecontrols_xaml_property_37, source: build_controls_simplecontrols_xaml_property_102, line: 104, position: 22 },
+    rt::TemplateBindingRow { target: build_controls_simplecontrols_xaml_property_36, source: build_controls_simplecontrols_xaml_property_102, line: 103, position: 22 },
+    rt::TemplateBindingRow { target: build_controls_simplecontrols_xaml_property_37, source: build_controls_simplecontrols_xaml_property_104, line: 104, position: 22 },
 ];
 
 /// A property definition of the tables of `Controls/SimpleControls.xaml` (#568).
-fn build_controls_simplecontrols_xaml_property_164() -> &'static ::ferroui_base::FerroProperty {
+fn build_controls_simplecontrols_xaml_property_165() -> &'static ::ferroui_base::FerroProperty {
     rt::property(::ferroui_controls::TextBlock::text_property())
 }
 
 /// The template bindings of a run of `Controls/SimpleControls.xaml`, bound in order by `rt::bind_template_bindings` (#568).
 static BUILD_CONTROLS_SIMPLECONTROLS_XAML_BINDINGS_115: &[rt::TemplateBindingRow] = &[
     rt::TemplateBindingRow { target: build_controls_simplecontrols_xaml_property_40, source: build_controls_simplecontrols_xaml_property_57, line: 109, position: 24 },
-    rt::TemplateBindingRow { target: build_controls_simplecontrols_xaml_property_164, source: build_controls_simplecontrols_xaml_property_55, line: 110, position: 24 },
+    rt::TemplateBindingRow { target: build_controls_simplecontrols_xaml_property_165, source: build_controls_simplecontrols_xaml_property_55, line: 110, position: 24 },
 ];
 
 /// The template bindings of a run of `Controls/SimpleControls.xaml`, bound in order by `rt::bind_template_bindings` (#568).
 static BUILD_CONTROLS_SIMPLECONTROLS_XAML_BINDINGS_116: &[rt::TemplateBindingRow] = &[
-    rt::TemplateBindingRow { target: build_controls_simplecontrols_xaml_property_73, source: build_controls_simplecontrols_xaml_property_73, line: 131, position: 31 },
-    rt::TemplateBindingRow { target: build_controls_simplecontrols_xaml_property_74, source: build_controls_simplecontrols_xaml_property_74, line: 132, position: 31 },
+    rt::TemplateBindingRow { target: build_controls_simplecontrols_xaml_property_75, source: build_controls_simplecontrols_xaml_property_75, line: 131, position: 31 },
+    rt::TemplateBindingRow { target: build_controls_simplecontrols_xaml_property_76, source: build_controls_simplecontrols_xaml_property_76, line: 132, position: 31 },
     rt::TemplateBindingRow { target: build_controls_simplecontrols_xaml_property_42, source: build_controls_simplecontrols_xaml_property_42, line: 133, position: 31 },
-    rt::TemplateBindingRow { target: build_controls_simplecontrols_xaml_property_75, source: build_controls_simplecontrols_xaml_property_75, line: 134, position: 31 },
+    rt::TemplateBindingRow { target: build_controls_simplecontrols_xaml_property_77, source: build_controls_simplecontrols_xaml_property_77, line: 134, position: 31 },
     rt::TemplateBindingRow { target: build_controls_simplecontrols_xaml_property_43, source: build_controls_simplecontrols_xaml_property_43, line: 135, position: 31 },
 ];
 
 /// The template bindings of a run of `Controls/SimpleControls.xaml`, bound in order by `rt::bind_template_bindings` (#568).
 static BUILD_CONTROLS_SIMPLECONTROLS_XAML_BINDINGS_117: &[rt::TemplateBindingRow] = &[
     rt::TemplateBindingRow { target: build_controls_simplecontrols_xaml_property_40, source: build_controls_simplecontrols_xaml_property_57, line: 138, position: 32 },
-    rt::TemplateBindingRow { target: build_controls_simplecontrols_xaml_property_36, source: build_controls_simplecontrols_xaml_property_100, line: 139, position: 32 },
-    rt::TemplateBindingRow { target: build_controls_simplecontrols_xaml_property_37, source: build_controls_simplecontrols_xaml_property_102, line: 140, position: 32 },
+    rt::TemplateBindingRow { target: build_controls_simplecontrols_xaml_property_36, source: build_controls_simplecontrols_xaml_property_102, line: 139, position: 32 },
+    rt::TemplateBindingRow { target: build_controls_simplecontrols_xaml_property_37, source: build_controls_simplecontrols_xaml_property_104, line: 140, position: 32 },
 ];
 
 /// A property definition of the tables of `Controls/SimpleControls.xaml` (#568).
-fn build_controls_simplecontrols_xaml_property_165() -> &'static ::ferroui_base::FerroProperty {
+fn build_controls_simplecontrols_xaml_property_166() -> &'static ::ferroui_base::FerroProperty {
     rt::property(::ferroui_controls::TextBlock::text_alignment_property())
 }
 
 /// A property definition of the tables of `Controls/SimpleControls.xaml` (#568).
-fn build_controls_simplecontrols_xaml_property_166() -> &'static ::ferroui_base::FerroProperty {
+fn build_controls_simplecontrols_xaml_property_167() -> &'static ::ferroui_base::FerroProperty {
     rt::property(::ferroui_controls::TextBlock::text_wrapping_property())
 }
 
 /// A property definition of the tables of `Controls/SimpleControls.xaml` (#568).
-fn build_controls_simplecontrols_xaml_property_167() -> &'static ::ferroui_base::FerroProperty {
+fn build_controls_simplecontrols_xaml_property_168() -> &'static ::ferroui_base::FerroProperty {
     rt::property(::ferroui_controls::TextBox::text_wrapping_property())
 }
 
 /// The template bindings of a run of `Controls/SimpleControls.xaml`, bound in order by `rt::bind_template_bindings` (#568).
 static BUILD_CONTROLS_SIMPLECONTROLS_XAML_BINDINGS_118: &[rt::TemplateBindingRow] = &[
-    rt::TemplateBindingRow { target: build_controls_simplecontrols_xaml_property_164, source: build_controls_simplecontrols_xaml_property_55, line: 142, position: 32 },
-    rt::TemplateBindingRow { target: build_controls_simplecontrols_xaml_property_165, source: build_controls_simplecontrols_xaml_property_134, line: 143, position: 32 },
-    rt::TemplateBindingRow { target: build_controls_simplecontrols_xaml_property_166, source: build_controls_simplecontrols_xaml_property_167, line: 144, position: 32 },
+    rt::TemplateBindingRow { target: build_controls_simplecontrols_xaml_property_165, source: build_controls_simplecontrols_xaml_property_55, line: 142, position: 32 },
+    rt::TemplateBindingRow { target: build_controls_simplecontrols_xaml_property_166, source: build_controls_simplecontrols_xaml_property_135, line: 143, position: 32 },
+    rt::TemplateBindingRow { target: build_controls_simplecontrols_xaml_property_167, source: build_controls_simplecontrols_xaml_property_168, line: 144, position: 32 },
 ];
 
 /// A property definition of the tables of `Controls/SimpleControls.xaml` (#568).
-fn build_controls_simplecontrols_xaml_property_168() -> &'static ::ferroui_base::FerroProperty {
+fn build_controls_simplecontrols_xaml_property_169() -> &'static ::ferroui_base::FerroProperty {
     rt::property(::ferroui_controls::presenters::TextPresenter::caret_blink_interval_property())
 }
 
 /// A property definition of the tables of `Controls/SimpleControls.xaml` (#568).
-fn build_controls_simplecontrols_xaml_property_169() -> &'static ::ferroui_base::FerroProperty {
+fn build_controls_simplecontrols_xaml_property_170() -> &'static ::ferroui_base::FerroProperty {
     rt::property(::ferroui_controls::TextBox::caret_blink_interval_property())
 }
 
 /// A property definition of the tables of `Controls/SimpleControls.xaml` (#568).
-fn build_controls_simplecontrols_xaml_property_170() -> &'static ::ferroui_base::FerroProperty {
+fn build_controls_simplecontrols_xaml_property_171() -> &'static ::ferroui_base::FerroProperty {
     rt::property(::ferroui_controls::presenters::TextPresenter::caret_brush_property())
 }
 
 /// A property definition of the tables of `Controls/SimpleControls.xaml` (#568).
-fn build_controls_simplecontrols_xaml_property_171() -> &'static ::ferroui_base::FerroProperty {
+fn build_controls_simplecontrols_xaml_property_172() -> &'static ::ferroui_base::FerroProperty {
     rt::property(::ferroui_controls::TextBox::caret_brush_property())
 }
 
 /// A property definition of the tables of `Controls/SimpleControls.xaml` (#568).
-fn build_controls_simplecontrols_xaml_property_172() -> &'static ::ferroui_base::FerroProperty {
+fn build_controls_simplecontrols_xaml_property_173() -> &'static ::ferroui_base::FerroProperty {
     rt::property(::ferroui_controls::presenters::TextPresenter::caret_index_property())
 }
 
 /// A property definition of the tables of `Controls/SimpleControls.xaml` (#568).
-fn build_controls_simplecontrols_xaml_property_173() -> &'static ::ferroui_base::FerroProperty {
+fn build_controls_simplecontrols_xaml_property_174() -> &'static ::ferroui_base::FerroProperty {
     rt::property(::ferroui_controls::TextBox::caret_index_property())
 }
 
 /// A property definition of the tables of `Controls/SimpleControls.xaml` (#568).
-fn build_controls_simplecontrols_xaml_property_174() -> &'static ::ferroui_base::FerroProperty {
+fn build_controls_simplecontrols_xaml_property_175() -> &'static ::ferroui_base::FerroProperty {
     rt::property(::ferroui_controls::presenters::TextPresenter::line_height_property())
 }
 
 /// A property definition of the tables of `Controls/SimpleControls.xaml` (#568).
-fn build_controls_simplecontrols_xaml_property_175() -> &'static ::ferroui_base::FerroProperty {
+fn build_controls_simplecontrols_xaml_property_176() -> &'static ::ferroui_base::FerroProperty {
     rt::property(::ferroui_controls::TextBox::line_height_property())
 }
 
 /// A property definition of the tables of `Controls/SimpleControls.xaml` (#568).
-fn build_controls_simplecontrols_xaml_property_176() -> &'static ::ferroui_base::FerroProperty {
+fn build_controls_simplecontrols_xaml_property_177() -> &'static ::ferroui_base::FerroProperty {
     rt::property(::ferroui_controls::presenters::TextPresenter::letter_spacing_property())
 }
 
 /// A property definition of the tables of `Controls/SimpleControls.xaml` (#568).
-fn build_controls_simplecontrols_xaml_property_177() -> &'static ::ferroui_base::FerroProperty {
+fn build_controls_simplecontrols_xaml_property_178() -> &'static ::ferroui_base::FerroProperty {
     rt::property(::ferroui_controls::primitives::TemplatedControl::letter_spacing_property())
 }
 
 /// A property definition of the tables of `Controls/SimpleControls.xaml` (#568).
-fn build_controls_simplecontrols_xaml_property_178() -> &'static ::ferroui_base::FerroProperty {
+fn build_controls_simplecontrols_xaml_property_179() -> &'static ::ferroui_base::FerroProperty {
     rt::property(::ferroui_controls::presenters::TextPresenter::password_char_property())
 }
 
 /// A property definition of the tables of `Controls/SimpleControls.xaml` (#568).
-fn build_controls_simplecontrols_xaml_property_179() -> &'static ::ferroui_base::FerroProperty {
+fn build_controls_simplecontrols_xaml_property_180() -> &'static ::ferroui_base::FerroProperty {
     rt::property(::ferroui_controls::TextBox::password_char_property())
 }
 
 /// A property definition of the tables of `Controls/SimpleControls.xaml` (#568).
-fn build_controls_simplecontrols_xaml_property_180() -> &'static ::ferroui_base::FerroProperty {
+fn build_controls_simplecontrols_xaml_property_181() -> &'static ::ferroui_base::FerroProperty {
     rt::property(::ferroui_controls::presenters::TextPresenter::reveal_password_property())
 }
 
 /// A property definition of the tables of `Controls/SimpleControls.xaml` (#568).
-fn build_controls_simplecontrols_xaml_property_181() -> &'static ::ferroui_base::FerroProperty {
+fn build_controls_simplecontrols_xaml_property_182() -> &'static ::ferroui_base::FerroProperty {
     rt::property(::ferroui_controls::TextBox::reveal_password_property())
 }
 
 /// A property definition of the tables of `Controls/SimpleControls.xaml` (#568).
-fn build_controls_simplecontrols_xaml_property_182() -> &'static ::ferroui_base::FerroProperty {
+fn build_controls_simplecontrols_xaml_property_183() -> &'static ::ferroui_base::FerroProperty {
     rt::property(::ferroui_controls::presenters::TextPresenter::selection_brush_property())
 }
 
 /// A property definition of the tables of `Controls/SimpleControls.xaml` (#568).
-fn build_controls_simplecontrols_xaml_property_183() -> &'static ::ferroui_base::FerroProperty {
+fn build_controls_simplecontrols_xaml_property_184() -> &'static ::ferroui_base::FerroProperty {
     rt::property(::ferroui_controls::TextBox::selection_brush_property())
 }
 
 /// A property definition of the tables of `Controls/SimpleControls.xaml` (#568).
-fn build_controls_simplecontrols_xaml_property_184() -> &'static ::ferroui_base::FerroProperty {
+fn build_controls_simplecontrols_xaml_property_185() -> &'static ::ferroui_base::FerroProperty {
     rt::property(::ferroui_controls::presenters::TextPresenter::selection_end_property())
 }
 
 /// A property definition of the tables of `Controls/SimpleControls.xaml` (#568).
-fn build_controls_simplecontrols_xaml_property_185() -> &'static ::ferroui_base::FerroProperty {
+fn build_controls_simplecontrols_xaml_property_186() -> &'static ::ferroui_base::FerroProperty {
     rt::property(::ferroui_controls::TextBox::selection_end_property())
 }
 
 /// A property definition of the tables of `Controls/SimpleControls.xaml` (#568).
-fn build_controls_simplecontrols_xaml_property_186() -> &'static ::ferroui_base::FerroProperty {
+fn build_controls_simplecontrols_xaml_property_187() -> &'static ::ferroui_base::FerroProperty {
     rt::property(::ferroui_controls::presenters::TextPresenter::selection_foreground_brush_property())
 }
 
 /// A property definition of the tables of `Controls/SimpleControls.xaml` (#568).
-fn build_controls_simplecontrols_xaml_property_187() -> &'static ::ferroui_base::FerroProperty {
+fn build_controls_simplecontrols_xaml_property_188() -> &'static ::ferroui_base::FerroProperty {
     rt::property(::ferroui_controls::TextBox::selection_foreground_brush_property())
 }
 
 /// A property definition of the tables of `Controls/SimpleControls.xaml` (#568).
-fn build_controls_simplecontrols_xaml_property_188() -> &'static ::ferroui_base::FerroProperty {
+fn build_controls_simplecontrols_xaml_property_189() -> &'static ::ferroui_base::FerroProperty {
     rt::property(::ferroui_controls::presenters::TextPresenter::selection_start_property())
 }
 
 /// A property definition of the tables of `Controls/SimpleControls.xaml` (#568).
-fn build_controls_simplecontrols_xaml_property_189() -> &'static ::ferroui_base::FerroProperty {
+fn build_controls_simplecontrols_xaml_property_190() -> &'static ::ferroui_base::FerroProperty {
     rt::property(::ferroui_controls::TextBox::selection_start_property())
 }
 
 /// The template bindings of a run of `Controls/SimpleControls.xaml`, bound in order by `rt::bind_template_bindings` (#568).
 static BUILD_CONTROLS_SIMPLECONTROLS_XAML_BINDINGS_119: &[rt::TemplateBindingRow] = &[
-    rt::TemplateBindingRow { target: build_controls_simplecontrols_xaml_property_168, source: build_controls_simplecontrols_xaml_property_169, line: 153, position: 36 },
-    rt::TemplateBindingRow { target: build_controls_simplecontrols_xaml_property_170, source: build_controls_simplecontrols_xaml_property_171, line: 154, position: 36 },
-    rt::TemplateBindingRow { target: build_controls_simplecontrols_xaml_property_172, source: build_controls_simplecontrols_xaml_property_173, line: 155, position: 36 },
-    rt::TemplateBindingRow { target: build_controls_simplecontrols_xaml_property_174, source: build_controls_simplecontrols_xaml_property_175, line: 156, position: 36 },
-    rt::TemplateBindingRow { target: build_controls_simplecontrols_xaml_property_176, source: build_controls_simplecontrols_xaml_property_177, line: 157, position: 36 },
-    rt::TemplateBindingRow { target: build_controls_simplecontrols_xaml_property_178, source: build_controls_simplecontrols_xaml_property_179, line: 158, position: 36 },
-    rt::TemplateBindingRow { target: build_controls_simplecontrols_xaml_property_180, source: build_controls_simplecontrols_xaml_property_181, line: 159, position: 36 },
-    rt::TemplateBindingRow { target: build_controls_simplecontrols_xaml_property_182, source: build_controls_simplecontrols_xaml_property_183, line: 160, position: 36 },
-    rt::TemplateBindingRow { target: build_controls_simplecontrols_xaml_property_184, source: build_controls_simplecontrols_xaml_property_185, line: 161, position: 36 },
-    rt::TemplateBindingRow { target: build_controls_simplecontrols_xaml_property_186, source: build_controls_simplecontrols_xaml_property_187, line: 162, position: 36 },
-    rt::TemplateBindingRow { target: build_controls_simplecontrols_xaml_property_188, source: build_controls_simplecontrols_xaml_property_189, line: 163, position: 36 },
+    rt::TemplateBindingRow { target: build_controls_simplecontrols_xaml_property_169, source: build_controls_simplecontrols_xaml_property_170, line: 153, position: 36 },
+    rt::TemplateBindingRow { target: build_controls_simplecontrols_xaml_property_171, source: build_controls_simplecontrols_xaml_property_172, line: 154, position: 36 },
+    rt::TemplateBindingRow { target: build_controls_simplecontrols_xaml_property_173, source: build_controls_simplecontrols_xaml_property_174, line: 155, position: 36 },
+    rt::TemplateBindingRow { target: build_controls_simplecontrols_xaml_property_175, source: build_controls_simplecontrols_xaml_property_176, line: 156, position: 36 },
+    rt::TemplateBindingRow { target: build_controls_simplecontrols_xaml_property_177, source: build_controls_simplecontrols_xaml_property_178, line: 157, position: 36 },
+    rt::TemplateBindingRow { target: build_controls_simplecontrols_xaml_property_179, source: build_controls_simplecontrols_xaml_property_180, line: 158, position: 36 },
+    rt::TemplateBindingRow { target: build_controls_simplecontrols_xaml_property_181, source: build_controls_simplecontrols_xaml_property_182, line: 159, position: 36 },
+    rt::TemplateBindingRow { target: build_controls_simplecontrols_xaml_property_183, source: build_controls_simplecontrols_xaml_property_184, line: 160, position: 36 },
+    rt::TemplateBindingRow { target: build_controls_simplecontrols_xaml_property_185, source: build_controls_simplecontrols_xaml_property_186, line: 161, position: 36 },
+    rt::TemplateBindingRow { target: build_controls_simplecontrols_xaml_property_187, source: build_controls_simplecontrols_xaml_property_188, line: 162, position: 36 },
+    rt::TemplateBindingRow { target: build_controls_simplecontrols_xaml_property_189, source: build_controls_simplecontrols_xaml_property_190, line: 163, position: 36 },
 ];
 
 /// A property definition of the tables of `Controls/SimpleControls.xaml` (#568).
-fn build_controls_simplecontrols_xaml_property_190() -> &'static ::ferroui_base::FerroProperty {
+fn build_controls_simplecontrols_xaml_property_191() -> &'static ::ferroui_base::FerroProperty {
     rt::property(::ferroui_controls::presenters::TextPresenter::text_style_overrides_property())
 }
 
 /// A property definition of the tables of `Controls/SimpleControls.xaml` (#568).
-fn build_controls_simplecontrols_xaml_property_191() -> &'static ::ferroui_base::FerroProperty {
+fn build_controls_simplecontrols_xaml_property_192() -> &'static ::ferroui_base::FerroProperty {
     rt::property(::ferroui_controls::TextBox::text_style_overrides_property())
 }
 
 /// A property definition of the tables of `Controls/SimpleControls.xaml` (#568).
-fn build_controls_simplecontrols_xaml_property_192() -> &'static ::ferroui_base::FerroProperty {
+fn build_controls_simplecontrols_xaml_property_193() -> &'static ::ferroui_base::FerroProperty {
     rt::property(::ferroui_controls::presenters::TextPresenter::text_paragraph_styles_property())
 }
 
 /// A property definition of the tables of `Controls/SimpleControls.xaml` (#568).
-fn build_controls_simplecontrols_xaml_property_193() -> &'static ::ferroui_base::FerroProperty {
+fn build_controls_simplecontrols_xaml_property_194() -> &'static ::ferroui_base::FerroProperty {
     rt::property(::ferroui_controls::TextBox::text_paragraph_styles_property())
 }
 
 /// A property definition of the tables of `Controls/SimpleControls.xaml` (#568).
-fn build_controls_simplecontrols_xaml_property_194() -> &'static ::ferroui_base::FerroProperty {
+fn build_controls_simplecontrols_xaml_property_195() -> &'static ::ferroui_base::FerroProperty {
     rt::property(::ferroui_controls::presenters::TextPresenter::text_alignment_property())
 }
 
 /// A property definition of the tables of `Controls/SimpleControls.xaml` (#568).
-fn build_controls_simplecontrols_xaml_property_195() -> &'static ::ferroui_base::FerroProperty {
+fn build_controls_simplecontrols_xaml_property_196() -> &'static ::ferroui_base::FerroProperty {
     rt::property(::ferroui_controls::presenters::TextPresenter::text_wrapping_property())
 }
 
 /// The template bindings of a run of `Controls/SimpleControls.xaml`, bound in order by `rt::bind_template_bindings` (#568).
 static BUILD_CONTROLS_SIMPLECONTROLS_XAML_BINDINGS_120: &[rt::TemplateBindingRow] = &[
-    rt::TemplateBindingRow { target: build_controls_simplecontrols_xaml_property_190, source: build_controls_simplecontrols_xaml_property_191, line: 165, position: 36 },
-    rt::TemplateBindingRow { target: build_controls_simplecontrols_xaml_property_192, source: build_controls_simplecontrols_xaml_property_193, line: 166, position: 36 },
-    rt::TemplateBindingRow { target: build_controls_simplecontrols_xaml_property_194, source: build_controls_simplecontrols_xaml_property_134, line: 167, position: 36 },
-    rt::TemplateBindingRow { target: build_controls_simplecontrols_xaml_property_195, source: build_controls_simplecontrols_xaml_property_167, line: 168, position: 36 },
+    rt::TemplateBindingRow { target: build_controls_simplecontrols_xaml_property_191, source: build_controls_simplecontrols_xaml_property_192, line: 165, position: 36 },
+    rt::TemplateBindingRow { target: build_controls_simplecontrols_xaml_property_193, source: build_controls_simplecontrols_xaml_property_194, line: 166, position: 36 },
+    rt::TemplateBindingRow { target: build_controls_simplecontrols_xaml_property_195, source: build_controls_simplecontrols_xaml_property_135, line: 167, position: 36 },
+    rt::TemplateBindingRow { target: build_controls_simplecontrols_xaml_property_196, source: build_controls_simplecontrols_xaml_property_168, line: 168, position: 36 },
 ];
 
 /// A property definition of the tables of `Controls/SimpleControls.xaml` (#568).
-fn build_controls_simplecontrols_xaml_property_196() -> &'static ::ferroui_base::FerroProperty {
+fn build_controls_simplecontrols_xaml_property_197() -> &'static ::ferroui_base::FerroProperty {
     rt::property(::ferroui_controls::Control::context_flyout_property())
 }
 
@@ -7765,7 +7771,7 @@ static BUILD_CONTROLS_SIMPLECONTROLS_XAML_SELECTOR_131: &[rt::SelectorStep] = &[
 static BUILD_CONTROLS_SIMPLECONTROLS_XAML_SELECTOR_132: &[rt::SelectorStep] = &[rt::SelectorStep::Nesting, rt::SelectorStep::Template, rt::SelectorStep::OfType(<::ferroui_controls::TextBlock as ::ferroui_base::ObjectType>::IDENTITY), rt::SelectorStep::Name("floatingPlaceholder")];
 
 /// A property definition of the tables of `Controls/SimpleControls.xaml` (#568).
-fn build_controls_simplecontrols_xaml_property_197() -> &'static ::ferroui_base::FerroProperty {
+fn build_controls_simplecontrols_xaml_property_198() -> &'static ::ferroui_base::FerroProperty {
     rt::property(::ferroui_controls::TextBox::accepts_return_property())
 }
 
@@ -7775,32 +7781,32 @@ fn build_controls_simplecontrols_xaml_selector_value_10() -> ::ferroui_base::Box
 }
 
 /// A selector chain of `Controls/SimpleControls.xaml`, built by `rt::build_selector` (#568).
-static BUILD_CONTROLS_SIMPLECONTROLS_XAML_SELECTOR_133: &[rt::SelectorStep] = &[rt::SelectorStep::Nesting, rt::SelectorStep::Class("clearButton"), rt::SelectorStep::PropertyEquals { property: build_controls_simplecontrols_xaml_property_197, value: build_controls_simplecontrols_xaml_selector_value_10 }, rt::SelectorStep::PropertyEquals { property: build_controls_simplecontrols_xaml_property_130, value: build_controls_simplecontrols_xaml_selector_value_10 }, rt::SelectorStep::Class(":focus"), rt::SelectorStep::Not { argument: &[rt::SelectorStep::OfType(<::ferroui_controls::TextBox as ::ferroui_base::ObjectType>::IDENTITY), rt::SelectorStep::Class(":empty")] }];
+static BUILD_CONTROLS_SIMPLECONTROLS_XAML_SELECTOR_133: &[rt::SelectorStep] = &[rt::SelectorStep::Nesting, rt::SelectorStep::Class("clearButton"), rt::SelectorStep::PropertyEquals { property: build_controls_simplecontrols_xaml_property_198, value: build_controls_simplecontrols_xaml_selector_value_10 }, rt::SelectorStep::PropertyEquals { property: build_controls_simplecontrols_xaml_property_131, value: build_controls_simplecontrols_xaml_selector_value_10 }, rt::SelectorStep::Class(":focus"), rt::SelectorStep::Not { argument: &[rt::SelectorStep::OfType(<::ferroui_controls::TextBox as ::ferroui_base::ObjectType>::IDENTITY), rt::SelectorStep::Class(":empty")] }];
 
 /// A property definition of the tables of `Controls/SimpleControls.xaml` (#568).
-fn build_controls_simplecontrols_xaml_property_198() -> &'static ::ferroui_base::FerroProperty {
+fn build_controls_simplecontrols_xaml_property_199() -> &'static ::ferroui_base::FerroProperty {
     rt::property(::ferroui_controls::TextBox::inner_right_content_property())
 }
 
 /// A selector chain of `Controls/SimpleControls.xaml`, built by `rt::build_selector` (#568).
-static BUILD_CONTROLS_SIMPLECONTROLS_XAML_SELECTOR_134: &[rt::SelectorStep] = &[rt::SelectorStep::Nesting, rt::SelectorStep::Class("revealPasswordButton"), rt::SelectorStep::PropertyEquals { property: build_controls_simplecontrols_xaml_property_197, value: build_controls_simplecontrols_xaml_selector_value_10 }, rt::SelectorStep::PropertyEquals { property: build_controls_simplecontrols_xaml_property_130, value: build_controls_simplecontrols_xaml_selector_value_10 }, rt::SelectorStep::Not { argument: &[rt::SelectorStep::OfType(<::ferroui_controls::TextBox as ::ferroui_base::ObjectType>::IDENTITY), rt::SelectorStep::Class(":empty")] }];
+static BUILD_CONTROLS_SIMPLECONTROLS_XAML_SELECTOR_134: &[rt::SelectorStep] = &[rt::SelectorStep::Nesting, rt::SelectorStep::Class("revealPasswordButton"), rt::SelectorStep::PropertyEquals { property: build_controls_simplecontrols_xaml_property_198, value: build_controls_simplecontrols_xaml_selector_value_10 }, rt::SelectorStep::PropertyEquals { property: build_controls_simplecontrols_xaml_property_131, value: build_controls_simplecontrols_xaml_selector_value_10 }, rt::SelectorStep::Not { argument: &[rt::SelectorStep::OfType(<::ferroui_controls::TextBox as ::ferroui_base::ObjectType>::IDENTITY), rt::SelectorStep::Class(":empty")] }];
 
 /// The control theme built by `build_controls_simplecontrols_xaml_deferred_144`, interpreted by `rt::build_control_theme` (#568).
 static BUILD_CONTROLS_SIMPLECONTROLS_XAML_DEFERRED_144_THEME: rt::ControlThemeTable = rt::ControlThemeTable {
     parent: true,
     members: &[
         rt::StyleMember::TargetType(<::ferroui_controls::TextBox as ::ferroui_base::StaticType>::TYPE),
-        rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_simplecontrols_xaml_property_171, form: rt::SetterForm::Plain, value: rt::ThemeValue::Dynamic("ThemeForegroundBrush") }),
+        rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_simplecontrols_xaml_property_172, form: rt::SetterForm::Plain, value: rt::ThemeValue::Dynamic("ThemeForegroundBrush") }),
         rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_simplecontrols_xaml_property_8, form: rt::SetterForm::Plain, value: rt::ThemeValue::Dynamic("ThemeBackgroundBrush") }),
         rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_simplecontrols_xaml_property_10, form: rt::SetterForm::Plain, value: rt::ThemeValue::Dynamic("ThemeBorderMidBrush") }),
         rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_simplecontrols_xaml_property_18, form: rt::SetterForm::Plain, value: rt::ThemeValue::Dynamic("ThemeForegroundBrush") }),
         rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_simplecontrols_xaml_property_57, form: rt::SetterForm::Plain, value: rt::ThemeValue::Dynamic("ThemeForegroundLowBrush") }),
         rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_simplecontrols_xaml_property_12, form: rt::SetterForm::Plain, value: rt::ThemeValue::Dynamic("ThemeBorderThickness") }),
-        rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_simplecontrols_xaml_property_183, form: rt::SetterForm::Plain, value: rt::ThemeValue::Dynamic("HighlightBrush") }),
-        rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_simplecontrols_xaml_property_187, form: rt::SetterForm::Plain, value: rt::ThemeValue::Dynamic("HighlightForegroundBrush") }),
+        rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_simplecontrols_xaml_property_184, form: rt::SetterForm::Plain, value: rt::ThemeValue::Dynamic("HighlightBrush") }),
+        rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_simplecontrols_xaml_property_188, form: rt::SetterForm::Plain, value: rt::ThemeValue::Dynamic("HighlightForegroundBrush") }),
         rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_simplecontrols_xaml_property_2, form: rt::SetterForm::Plain, value: rt::ThemeValue::Thickness([4.0_f64, 4.0_f64, 4.0_f64, 4.0_f64]) }),
-        rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_simplecontrols_xaml_property_196, form: rt::SetterForm::Parented, value: rt::ThemeValue::Static { key: "SimpleTextBoxContextFlyout", line: 93, position: 38 } }),
-        rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_simplecontrols_xaml_property_75, form: rt::SetterForm::Plain, value: rt::ThemeValue::Bool(true) }),
+        rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_simplecontrols_xaml_property_197, form: rt::SetterForm::Parented, value: rt::ThemeValue::Static { key: "SimpleTextBoxContextFlyout", line: 93, position: 38 } }),
+        rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_simplecontrols_xaml_property_77, form: rt::SetterForm::Plain, value: rt::ThemeValue::Bool(true) }),
         rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_simplecontrols_xaml_property_19, form: rt::SetterForm::Parented, value: rt::ThemeValue::Template(rt::ThemeTemplate { target_type: ::core::option::Option::None, content_type: <::ferroui_controls::Control as ::ferroui_base::StaticType>::TYPE, build: build_controls_simplecontrols_xaml_deferred_145, parent: true, line: 97, position: 10 }) }),
         rt::StyleMember::Style {
             parent: true,
@@ -7835,7 +7841,7 @@ static BUILD_CONTROLS_SIMPLECONTROLS_XAML_DEFERRED_144_THEME: rt::ControlThemeTa
             line: 195,
             position: 6,
             members: &[
-                rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_simplecontrols_xaml_property_69, form: rt::SetterForm::Created, value: rt::ThemeValue::Computed(build_controls_simplecontrols_xaml_deferred_144_value_0) }),
+                rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_simplecontrols_xaml_property_71, form: rt::SetterForm::Created, value: rt::ThemeValue::Computed(build_controls_simplecontrols_xaml_deferred_144_value_0) }),
             ],
         },
         rt::StyleMember::Style {
@@ -7853,7 +7859,7 @@ static BUILD_CONTROLS_SIMPLECONTROLS_XAML_DEFERRED_144_THEME: rt::ControlThemeTa
             line: 201,
             position: 6,
             members: &[
-                rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_simplecontrols_xaml_property_69, form: rt::SetterForm::Created, value: rt::ThemeValue::Computed(build_controls_simplecontrols_xaml_deferred_144_value_1) }),
+                rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_simplecontrols_xaml_property_71, form: rt::SetterForm::Created, value: rt::ThemeValue::Computed(build_controls_simplecontrols_xaml_deferred_144_value_1) }),
             ],
         },
         rt::StyleMember::Style {
@@ -7862,7 +7868,7 @@ static BUILD_CONTROLS_SIMPLECONTROLS_XAML_DEFERRED_144_THEME: rt::ControlThemeTa
             line: 205,
             position: 6,
             members: &[
-                rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_simplecontrols_xaml_property_198, form: rt::SetterForm::Parented, value: rt::ThemeValue::Computed(build_controls_simplecontrols_xaml_deferred_144_value_2) }),
+                rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_simplecontrols_xaml_property_199, form: rt::SetterForm::Parented, value: rt::ThemeValue::Computed(build_controls_simplecontrols_xaml_deferred_144_value_2) }),
             ],
         },
         rt::StyleMember::Style {
@@ -7871,7 +7877,7 @@ static BUILD_CONTROLS_SIMPLECONTROLS_XAML_DEFERRED_144_THEME: rt::ControlThemeTa
             line: 216,
             position: 6,
             members: &[
-                rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_simplecontrols_xaml_property_198, form: rt::SetterForm::Parented, value: rt::ThemeValue::Computed(build_controls_simplecontrols_xaml_deferred_144_value_3) }),
+                rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_simplecontrols_xaml_property_199, form: rt::SetterForm::Parented, value: rt::ThemeValue::Computed(build_controls_simplecontrols_xaml_deferred_144_value_3) }),
             ],
         },
     ],
@@ -7931,23 +7937,23 @@ static BUILD_CONTROLS_SIMPLECONTROLS_XAML_BINDINGS_122: &[rt::TemplateBindingRow
 ];
 
 /// A property definition of the tables of `Controls/SimpleControls.xaml` (#568).
-fn build_controls_simplecontrols_xaml_property_199() -> &'static ::ferroui_base::FerroProperty {
+fn build_controls_simplecontrols_xaml_property_200() -> &'static ::ferroui_base::FerroProperty {
     rt::property(::ferroui_base::layout::Layoutable::use_layout_rounding_property())
 }
 
 /// The template bindings of a run of `Controls/SimpleControls.xaml`, bound in order by `rt::bind_template_bindings` (#568).
 static BUILD_CONTROLS_SIMPLECONTROLS_XAML_BINDINGS_123: &[rt::TemplateBindingRow] = &[
-    rt::TemplateBindingRow { target: build_controls_simplecontrols_xaml_property_13, source: build_controls_simplecontrols_xaml_property_83, line: 57, position: 31 },
+    rt::TemplateBindingRow { target: build_controls_simplecontrols_xaml_property_13, source: build_controls_simplecontrols_xaml_property_85, line: 57, position: 31 },
     rt::TemplateBindingRow { target: build_controls_simplecontrols_xaml_property_3, source: build_controls_simplecontrols_xaml_property_4, line: 58, position: 31 },
     rt::TemplateBindingRow { target: build_controls_simplecontrols_xaml_property_5, source: build_controls_simplecontrols_xaml_property_6, line: 59, position: 31 },
-    rt::TemplateBindingRow { target: build_controls_simplecontrols_xaml_property_199, source: build_controls_simplecontrols_xaml_property_199, line: 60, position: 31 },
+    rt::TemplateBindingRow { target: build_controls_simplecontrols_xaml_property_200, source: build_controls_simplecontrols_xaml_property_200, line: 60, position: 31 },
 ];
 
 /// The template bindings of a run of `Controls/SimpleControls.xaml`, bound in order by `rt::bind_template_bindings` (#568).
 static BUILD_CONTROLS_SIMPLECONTROLS_XAML_BINDINGS_124: &[rt::TemplateBindingRow] = &[
     rt::TemplateBindingRow { target: build_controls_simplecontrols_xaml_property_5, source: build_controls_simplecontrols_xaml_property_6, line: 69, position: 29 },
     rt::TemplateBindingRow { target: build_controls_simplecontrols_xaml_property_3, source: build_controls_simplecontrols_xaml_property_4, line: 70, position: 29 },
-    rt::TemplateBindingRow { target: build_controls_simplecontrols_xaml_property_199, source: build_controls_simplecontrols_xaml_property_199, line: 71, position: 29 },
+    rt::TemplateBindingRow { target: build_controls_simplecontrols_xaml_property_200, source: build_controls_simplecontrols_xaml_property_200, line: 71, position: 29 },
     rt::TemplateBindingRow { target: build_controls_simplecontrols_xaml_property_35, source: build_controls_simplecontrols_xaml_property_2, line: 72, position: 29 },
 ];
 
@@ -7982,66 +7988,66 @@ static BUILD_CONTROLS_SIMPLECONTROLS_XAML_DEFERRED_149_THEME: rt::ControlThemeTa
 };
 
 /// A property definition of the tables of `Controls/SimpleControls.xaml` (#568).
-fn build_controls_simplecontrols_xaml_property_200() -> &'static ::ferroui_base::FerroProperty {
+fn build_controls_simplecontrols_xaml_property_201() -> &'static ::ferroui_base::FerroProperty {
     rt::property(::ferroui_controls::primitives::Track::maximum_property())
 }
 
 /// A property definition of the tables of `Controls/SimpleControls.xaml` (#568).
-fn build_controls_simplecontrols_xaml_property_201() -> &'static ::ferroui_base::FerroProperty {
+fn build_controls_simplecontrols_xaml_property_202() -> &'static ::ferroui_base::FerroProperty {
     rt::property(::ferroui_controls::primitives::RangeBase::maximum_property())
 }
 
 /// A property definition of the tables of `Controls/SimpleControls.xaml` (#568).
-fn build_controls_simplecontrols_xaml_property_202() -> &'static ::ferroui_base::FerroProperty {
+fn build_controls_simplecontrols_xaml_property_203() -> &'static ::ferroui_base::FerroProperty {
     rt::property(::ferroui_controls::primitives::Track::minimum_property())
 }
 
 /// A property definition of the tables of `Controls/SimpleControls.xaml` (#568).
-fn build_controls_simplecontrols_xaml_property_203() -> &'static ::ferroui_base::FerroProperty {
+fn build_controls_simplecontrols_xaml_property_204() -> &'static ::ferroui_base::FerroProperty {
     rt::property(::ferroui_controls::primitives::RangeBase::minimum_property())
 }
 
 /// A property definition of the tables of `Controls/SimpleControls.xaml` (#568).
-fn build_controls_simplecontrols_xaml_property_204() -> &'static ::ferroui_base::FerroProperty {
+fn build_controls_simplecontrols_xaml_property_205() -> &'static ::ferroui_base::FerroProperty {
     rt::property(::ferroui_controls::primitives::Track::orientation_property())
 }
 
 /// A property definition of the tables of `Controls/SimpleControls.xaml` (#568).
-fn build_controls_simplecontrols_xaml_property_205() -> &'static ::ferroui_base::FerroProperty {
+fn build_controls_simplecontrols_xaml_property_206() -> &'static ::ferroui_base::FerroProperty {
     rt::property(::ferroui_controls::primitives::ScrollBar::orientation_property())
 }
 
 /// A property definition of the tables of `Controls/SimpleControls.xaml` (#568).
-fn build_controls_simplecontrols_xaml_property_206() -> &'static ::ferroui_base::FerroProperty {
+fn build_controls_simplecontrols_xaml_property_207() -> &'static ::ferroui_base::FerroProperty {
     rt::property(::ferroui_controls::primitives::Track::viewport_size_property())
 }
 
 /// A property definition of the tables of `Controls/SimpleControls.xaml` (#568).
-fn build_controls_simplecontrols_xaml_property_207() -> &'static ::ferroui_base::FerroProperty {
+fn build_controls_simplecontrols_xaml_property_208() -> &'static ::ferroui_base::FerroProperty {
     rt::property(::ferroui_controls::primitives::ScrollBar::viewport_size_property())
 }
 
 /// A property definition of the tables of `Controls/SimpleControls.xaml` (#568).
-fn build_controls_simplecontrols_xaml_property_208() -> &'static ::ferroui_base::FerroProperty {
+fn build_controls_simplecontrols_xaml_property_209() -> &'static ::ferroui_base::FerroProperty {
     rt::property(::ferroui_controls::primitives::Track::defer_thumb_drag_property())
 }
 
 /// The template bindings of a run of `Controls/SimpleControls.xaml`, bound in order by `rt::bind_template_bindings` (#568).
 static BUILD_CONTROLS_SIMPLECONTROLS_XAML_BINDINGS_125: &[rt::TemplateBindingRow] = &[
-    rt::TemplateBindingRow { target: build_controls_simplecontrols_xaml_property_200, source: build_controls_simplecontrols_xaml_property_201, line: 54, position: 22 },
-    rt::TemplateBindingRow { target: build_controls_simplecontrols_xaml_property_202, source: build_controls_simplecontrols_xaml_property_203, line: 55, position: 22 },
-    rt::TemplateBindingRow { target: build_controls_simplecontrols_xaml_property_204, source: build_controls_simplecontrols_xaml_property_205, line: 56, position: 22 },
-    rt::TemplateBindingRow { target: build_controls_simplecontrols_xaml_property_206, source: build_controls_simplecontrols_xaml_property_207, line: 57, position: 22 },
-    rt::TemplateBindingRow { target: build_controls_simplecontrols_xaml_property_208, source: build_controls_simplecontrols_xaml_property_44, line: 58, position: 22 },
+    rt::TemplateBindingRow { target: build_controls_simplecontrols_xaml_property_201, source: build_controls_simplecontrols_xaml_property_202, line: 54, position: 22 },
+    rt::TemplateBindingRow { target: build_controls_simplecontrols_xaml_property_203, source: build_controls_simplecontrols_xaml_property_204, line: 55, position: 22 },
+    rt::TemplateBindingRow { target: build_controls_simplecontrols_xaml_property_205, source: build_controls_simplecontrols_xaml_property_206, line: 56, position: 22 },
+    rt::TemplateBindingRow { target: build_controls_simplecontrols_xaml_property_207, source: build_controls_simplecontrols_xaml_property_208, line: 57, position: 22 },
+    rt::TemplateBindingRow { target: build_controls_simplecontrols_xaml_property_209, source: build_controls_simplecontrols_xaml_property_44, line: 58, position: 22 },
 ];
 
 /// The template bindings of a run of `Controls/SimpleControls.xaml`, bound in order by `rt::bind_template_bindings` (#568).
 static BUILD_CONTROLS_SIMPLECONTROLS_XAML_BINDINGS_126: &[rt::TemplateBindingRow] = &[
-    rt::TemplateBindingRow { target: build_controls_simplecontrols_xaml_property_200, source: build_controls_simplecontrols_xaml_property_201, line: 111, position: 22 },
-    rt::TemplateBindingRow { target: build_controls_simplecontrols_xaml_property_202, source: build_controls_simplecontrols_xaml_property_203, line: 112, position: 22 },
-    rt::TemplateBindingRow { target: build_controls_simplecontrols_xaml_property_204, source: build_controls_simplecontrols_xaml_property_205, line: 113, position: 22 },
-    rt::TemplateBindingRow { target: build_controls_simplecontrols_xaml_property_206, source: build_controls_simplecontrols_xaml_property_207, line: 114, position: 22 },
-    rt::TemplateBindingRow { target: build_controls_simplecontrols_xaml_property_208, source: build_controls_simplecontrols_xaml_property_44, line: 115, position: 22 },
+    rt::TemplateBindingRow { target: build_controls_simplecontrols_xaml_property_201, source: build_controls_simplecontrols_xaml_property_202, line: 111, position: 22 },
+    rt::TemplateBindingRow { target: build_controls_simplecontrols_xaml_property_203, source: build_controls_simplecontrols_xaml_property_204, line: 112, position: 22 },
+    rt::TemplateBindingRow { target: build_controls_simplecontrols_xaml_property_205, source: build_controls_simplecontrols_xaml_property_206, line: 113, position: 22 },
+    rt::TemplateBindingRow { target: build_controls_simplecontrols_xaml_property_207, source: build_controls_simplecontrols_xaml_property_208, line: 114, position: 22 },
+    rt::TemplateBindingRow { target: build_controls_simplecontrols_xaml_property_209, source: build_controls_simplecontrols_xaml_property_44, line: 115, position: 22 },
 ];
 
 /// A selector chain of `Controls/SimpleControls.xaml`, built by `rt::build_selector` (#568).
@@ -8082,14 +8088,14 @@ static BUILD_CONTROLS_SIMPLECONTROLS_XAML_DEFERRED_153_THEME: rt::ControlThemeTa
     parent: true,
     members: &[
         rt::StyleMember::TargetType(<::ferroui_controls::primitives::ScrollBar as ::ferroui_base::StaticType>::TYPE),
-        rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_simplecontrols_xaml_property_69, form: rt::SetterForm::Plain, value: rt::ThemeValue::Expression(build_controls_simplecontrols_xaml_deferred_153_value_0) }),
+        rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_simplecontrols_xaml_property_71, form: rt::SetterForm::Plain, value: rt::ThemeValue::Expression(build_controls_simplecontrols_xaml_deferred_153_value_0) }),
         rt::StyleMember::Style {
             parent: true,
             selector: ::core::option::Option::Some(BUILD_CONTROLS_SIMPLECONTROLS_XAML_SELECTOR_135),
             line: 34,
             position: 6,
             members: &[
-                rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_simplecontrols_xaml_property_196, form: rt::SetterForm::Parented, value: rt::ThemeValue::Static { key: "SimpleHorizontalScrollBarContextFlyout", line: 35, position: 40 } }),
+                rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_simplecontrols_xaml_property_197, form: rt::SetterForm::Parented, value: rt::ThemeValue::Static { key: "SimpleHorizontalScrollBarContextFlyout", line: 35, position: 40 } }),
                 rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_simplecontrols_xaml_property_30, form: rt::SetterForm::Plain, value: rt::ThemeValue::Dynamic("ScrollBarThickness") }),
                 rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_simplecontrols_xaml_property_19, form: rt::SetterForm::Parented, value: rt::ThemeValue::Template(rt::ThemeTemplate { target_type: ::core::option::Option::None, content_type: <::ferroui_controls::Control as ::ferroui_base::StaticType>::TYPE, build: build_controls_simplecontrols_xaml_deferred_154, parent: true, line: 39, position: 12 }) }),
             ],
@@ -8100,7 +8106,7 @@ static BUILD_CONTROLS_SIMPLECONTROLS_XAML_DEFERRED_153_THEME: rt::ControlThemeTa
             line: 91,
             position: 6,
             members: &[
-                rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_simplecontrols_xaml_property_196, form: rt::SetterForm::Parented, value: rt::ThemeValue::Static { key: "SimpleVerticalScrollBarContextFlyout", line: 92, position: 40 } }),
+                rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_simplecontrols_xaml_property_197, form: rt::SetterForm::Parented, value: rt::ThemeValue::Static { key: "SimpleVerticalScrollBarContextFlyout", line: 92, position: 40 } }),
                 rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_simplecontrols_xaml_property_29, form: rt::SetterForm::Plain, value: rt::ThemeValue::Dynamic("ScrollBarThickness") }),
                 rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_simplecontrols_xaml_property_19, form: rt::SetterForm::Parented, value: rt::ThemeValue::Template(rt::ThemeTemplate { target_type: ::core::option::Option::None, content_type: <::ferroui_controls::Control as ::ferroui_base::StaticType>::TYPE, build: build_controls_simplecontrols_xaml_deferred_155, parent: true, line: 96, position: 12 }) }),
             ],
@@ -8139,7 +8145,7 @@ static BUILD_CONTROLS_SIMPLECONTROLS_XAML_DEFERRED_153_THEME: rt::ControlThemeTa
             line: 164,
             position: 6,
             members: &[
-                rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_simplecontrols_xaml_property_65, form: rt::SetterForm::Plain, value: rt::ThemeValue::Dynamic("ScrollBarThickness") }),
+                rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_simplecontrols_xaml_property_67, form: rt::SetterForm::Plain, value: rt::ThemeValue::Dynamic("ScrollBarThickness") }),
                 rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_simplecontrols_xaml_property_30, form: rt::SetterForm::Plain, value: rt::ThemeValue::Dynamic("ScrollBarThumbThickness") }),
             ],
         },
@@ -8199,49 +8205,49 @@ fn build_controls_simplecontrols_xaml_deferred_153_value_0() -> ::ferroui_base::
 }
 
 /// A property definition of the tables of `Controls/SimpleControls.xaml` (#568).
-fn build_controls_simplecontrols_xaml_property_209() -> &'static ::ferroui_base::FerroProperty {
+fn build_controls_simplecontrols_xaml_property_210() -> &'static ::ferroui_base::FerroProperty {
     rt::property(::ferroui_controls::presenters::ScrollContentPresenter::horizontal_snap_points_type_property())
 }
 
 /// A property definition of the tables of `Controls/SimpleControls.xaml` (#568).
-fn build_controls_simplecontrols_xaml_property_210() -> &'static ::ferroui_base::FerroProperty {
+fn build_controls_simplecontrols_xaml_property_211() -> &'static ::ferroui_base::FerroProperty {
     rt::property(::ferroui_controls::presenters::ScrollContentPresenter::vertical_snap_points_type_property())
 }
 
 /// A property definition of the tables of `Controls/SimpleControls.xaml` (#568).
-fn build_controls_simplecontrols_xaml_property_211() -> &'static ::ferroui_base::FerroProperty {
+fn build_controls_simplecontrols_xaml_property_212() -> &'static ::ferroui_base::FerroProperty {
     rt::property(::ferroui_controls::presenters::ScrollContentPresenter::horizontal_snap_points_alignment_property())
 }
 
 /// A property definition of the tables of `Controls/SimpleControls.xaml` (#568).
-fn build_controls_simplecontrols_xaml_property_212() -> &'static ::ferroui_base::FerroProperty {
+fn build_controls_simplecontrols_xaml_property_213() -> &'static ::ferroui_base::FerroProperty {
     rt::property(::ferroui_controls::ScrollViewer::horizontal_snap_points_alignment_property())
 }
 
 /// A property definition of the tables of `Controls/SimpleControls.xaml` (#568).
-fn build_controls_simplecontrols_xaml_property_213() -> &'static ::ferroui_base::FerroProperty {
+fn build_controls_simplecontrols_xaml_property_214() -> &'static ::ferroui_base::FerroProperty {
     rt::property(::ferroui_controls::presenters::ScrollContentPresenter::vertical_snap_points_alignment_property())
 }
 
 /// A property definition of the tables of `Controls/SimpleControls.xaml` (#568).
-fn build_controls_simplecontrols_xaml_property_214() -> &'static ::ferroui_base::FerroProperty {
+fn build_controls_simplecontrols_xaml_property_215() -> &'static ::ferroui_base::FerroProperty {
     rt::property(::ferroui_controls::ScrollViewer::vertical_snap_points_alignment_property())
 }
 
 /// A property definition of the tables of `Controls/SimpleControls.xaml` (#568).
-fn build_controls_simplecontrols_xaml_property_215() -> &'static ::ferroui_base::FerroProperty {
+fn build_controls_simplecontrols_xaml_property_216() -> &'static ::ferroui_base::FerroProperty {
     rt::property(::ferroui_controls::ScrollViewer::is_scroll_inertia_enabled_property())
 }
 
 /// The template bindings of a run of `Controls/SimpleControls.xaml`, bound in order by `rt::bind_template_bindings` (#568).
 static BUILD_CONTROLS_SIMPLECONTROLS_XAML_BINDINGS_127: &[rt::TemplateBindingRow] = &[
     rt::TemplateBindingRow { target: build_controls_simplecontrols_xaml_property_1, source: build_controls_simplecontrols_xaml_property_2, line: 13, position: 35 },
-    rt::TemplateBindingRow { target: build_controls_simplecontrols_xaml_property_209, source: build_controls_simplecontrols_xaml_property_77, line: 14, position: 35 },
-    rt::TemplateBindingRow { target: build_controls_simplecontrols_xaml_property_210, source: build_controls_simplecontrols_xaml_property_76, line: 15, position: 35 },
-    rt::TemplateBindingRow { target: build_controls_simplecontrols_xaml_property_211, source: build_controls_simplecontrols_xaml_property_212, line: 16, position: 35 },
-    rt::TemplateBindingRow { target: build_controls_simplecontrols_xaml_property_213, source: build_controls_simplecontrols_xaml_property_214, line: 17, position: 35 },
+    rt::TemplateBindingRow { target: build_controls_simplecontrols_xaml_property_210, source: build_controls_simplecontrols_xaml_property_79, line: 14, position: 35 },
+    rt::TemplateBindingRow { target: build_controls_simplecontrols_xaml_property_211, source: build_controls_simplecontrols_xaml_property_78, line: 15, position: 35 },
+    rt::TemplateBindingRow { target: build_controls_simplecontrols_xaml_property_212, source: build_controls_simplecontrols_xaml_property_213, line: 16, position: 35 },
+    rt::TemplateBindingRow { target: build_controls_simplecontrols_xaml_property_214, source: build_controls_simplecontrols_xaml_property_215, line: 17, position: 35 },
     rt::TemplateBindingRow { target: build_controls_simplecontrols_xaml_property_7, source: build_controls_simplecontrols_xaml_property_8, line: 18, position: 35 },
-    rt::TemplateBindingRow { target: build_controls_simplecontrols_xaml_property_215, source: build_controls_simplecontrols_xaml_property_215, line: 19, position: 35 },
+    rt::TemplateBindingRow { target: build_controls_simplecontrols_xaml_property_216, source: build_controls_simplecontrols_xaml_property_216, line: 19, position: 35 },
 ];
 
 /// The control theme built by `build_controls_simplecontrols_xaml_deferred_158`, interpreted by `rt::build_control_theme` (#568).
@@ -8265,7 +8271,7 @@ static BUILD_CONTROLS_SIMPLECONTROLS_XAML_DEFERRED_160_THEME: rt::ControlThemeTa
     members: &[
         rt::StyleMember::TargetType(<::ferroui_controls::ScrollViewer as ::ferroui_base::StaticType>::TYPE),
         rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_simplecontrols_xaml_property_8, form: rt::SetterForm::Plain, value: rt::ThemeValue::Expression(build_controls_simplecontrols_xaml_deferred_160_value_0) }),
-        rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_simplecontrols_xaml_property_75, form: rt::SetterForm::Plain, value: rt::ThemeValue::Bool(false) }),
+        rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_simplecontrols_xaml_property_77, form: rt::SetterForm::Plain, value: rt::ThemeValue::Bool(false) }),
         rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_simplecontrols_xaml_property_19, form: rt::SetterForm::Parented, value: rt::ThemeValue::Template(rt::ThemeTemplate { target_type: ::core::option::Option::None, content_type: <::ferroui_controls::Control as ::ferroui_base::StaticType>::TYPE, build: build_controls_simplecontrols_xaml_deferred_161, parent: true, line: 49, position: 10 }) }),
         rt::StyleMember::Style {
             parent: true,
@@ -8308,7 +8314,7 @@ static BUILD_CONTROLS_SIMPLECONTROLS_XAML_DEFERRED_162_THEME: rt::ControlThemeTa
             line: 24,
             position: 6,
             members: &[
-                rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_simplecontrols_xaml_property_149, form: rt::SetterForm::Created, value: rt::ThemeValue::Computed(build_controls_simplecontrols_xaml_deferred_162_value_0) }),
+                rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_simplecontrols_xaml_property_150, form: rt::SetterForm::Created, value: rt::ThemeValue::Computed(build_controls_simplecontrols_xaml_deferred_162_value_0) }),
             ],
         },
     ],
@@ -8338,13 +8344,13 @@ static BUILD_CONTROLS_SIMPLECONTROLS_XAML_BINDINGS_129: &[rt::TemplateBindingRow
 ];
 
 /// A property definition of the tables of `Controls/SimpleControls.xaml` (#568).
-fn build_controls_simplecontrols_xaml_property_216() -> &'static ::ferroui_base::FerroProperty {
+fn build_controls_simplecontrols_xaml_property_217() -> &'static ::ferroui_base::FerroProperty {
     rt::property(::ferroui_controls::TreeViewItem::is_expanded_property())
 }
 
 /// The template bindings of a run of `Controls/SimpleControls.xaml`, bound in order by `rt::bind_template_bindings` (#568).
 static BUILD_CONTROLS_SIMPLECONTROLS_XAML_BINDINGS_130: &[rt::TemplateBindingRow] = &[
-    rt::TemplateBindingRow { target: build_controls_simplecontrols_xaml_property_24, source: build_controls_simplecontrols_xaml_property_216, line: 70, position: 27 },
+    rt::TemplateBindingRow { target: build_controls_simplecontrols_xaml_property_24, source: build_controls_simplecontrols_xaml_property_217, line: 70, position: 27 },
     rt::TemplateBindingRow { target: build_controls_simplecontrols_xaml_property_50, source: build_controls_simplecontrols_xaml_property_51, line: 71, position: 27 },
 ];
 
@@ -8520,7 +8526,7 @@ fn build_controls_simplecontrols_xaml_deferred_169_value_0() -> ::ferroui_base::
 
 /// The template bindings of a run of `Controls/SimpleControls.xaml`, bound in order by `rt::bind_template_bindings` (#568).
 static BUILD_CONTROLS_SIMPLECONTROLS_XAML_BINDINGS_134: &[rt::TemplateBindingRow] = &[
-    rt::TemplateBindingRow { target: build_controls_simplecontrols_xaml_property_72, source: build_controls_simplecontrols_xaml_property_2, line: 69, position: 17 },
+    rt::TemplateBindingRow { target: build_controls_simplecontrols_xaml_property_74, source: build_controls_simplecontrols_xaml_property_2, line: 69, position: 17 },
     rt::TemplateBindingRow { target: build_controls_simplecontrols_xaml_property_25, source: build_controls_simplecontrols_xaml_property_8, line: 70, position: 17 },
     rt::TemplateBindingRow { target: build_controls_simplecontrols_xaml_property_26, source: build_controls_simplecontrols_xaml_property_10, line: 71, position: 17 },
     rt::TemplateBindingRow { target: build_controls_simplecontrols_xaml_property_27, source: build_controls_simplecontrols_xaml_property_12, line: 72, position: 17 },
@@ -8528,7 +8534,7 @@ static BUILD_CONTROLS_SIMPLECONTROLS_XAML_BINDINGS_134: &[rt::TemplateBindingRow
 ];
 
 /// A property definition of the tables of `Controls/SimpleControls.xaml` (#568).
-fn build_controls_simplecontrols_xaml_property_217() -> &'static ::ferroui_base::FerroProperty {
+fn build_controls_simplecontrols_xaml_property_218() -> &'static ::ferroui_base::FerroProperty {
     rt::property(::ferroui_controls::ItemsControl::item_container_theme_property())
 }
 
@@ -8537,7 +8543,7 @@ static BUILD_CONTROLS_SIMPLECONTROLS_XAML_DEFERRED_172_THEME: rt::ControlThemeTa
     parent: true,
     members: &[
         rt::StyleMember::TargetType(<::ferroui_controls::Menu as ::ferroui_base::StaticType>::TYPE),
-        rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_simplecontrols_xaml_property_217, form: rt::SetterForm::Parented, value: rt::ThemeValue::Static { key: "SimpleTopLevelMenuItem", line: 66, position: 43 } }),
+        rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_simplecontrols_xaml_property_218, form: rt::SetterForm::Parented, value: rt::ThemeValue::Static { key: "SimpleTopLevelMenuItem", line: 66, position: 43 } }),
         rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_simplecontrols_xaml_property_19, form: rt::SetterForm::Created, value: rt::ThemeValue::Template(rt::ThemeTemplate { target_type: ::core::option::Option::None, content_type: <::ferroui_controls::Control as ::ferroui_base::StaticType>::TYPE, build: build_controls_simplecontrols_xaml_deferred_173, parent: false, line: 69, position: 10 }) }),
     ],
 };
@@ -8641,7 +8647,7 @@ static BUILD_CONTROLS_SIMPLECONTROLS_XAML_DEFERRED_175_THEME: rt::ControlThemeTa
             line: 114,
             position: 6,
             members: &[
-                rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_simplecontrols_xaml_property_138, form: rt::SetterForm::Parented, value: rt::ThemeValue::Computed(build_controls_simplecontrols_xaml_deferred_175_value_1) }),
+                rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_simplecontrols_xaml_property_139, form: rt::SetterForm::Parented, value: rt::ThemeValue::Computed(build_controls_simplecontrols_xaml_deferred_175_value_1) }),
             ],
         },
         rt::StyleMember::Style {
@@ -8650,7 +8656,7 @@ static BUILD_CONTROLS_SIMPLECONTROLS_XAML_DEFERRED_175_THEME: rt::ControlThemeTa
             line: 123,
             position: 6,
             members: &[
-                rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_simplecontrols_xaml_property_138, form: rt::SetterForm::Parented, value: rt::ThemeValue::Computed(build_controls_simplecontrols_xaml_deferred_175_value_2) }),
+                rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_simplecontrols_xaml_property_139, form: rt::SetterForm::Parented, value: rt::ThemeValue::Computed(build_controls_simplecontrols_xaml_deferred_175_value_2) }),
             ],
         },
     ],
@@ -8691,7 +8697,7 @@ static BUILD_CONTROLS_SIMPLECONTROLS_XAML_DEFERRED_181_THEME: rt::ControlThemeTa
     members: &[
         rt::StyleMember::TargetType(<::ferroui_controls::RepeatButton as ::ferroui_base::StaticType>::TYPE),
         rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_simplecontrols_xaml_property_8, form: rt::SetterForm::Plain, value: rt::ThemeValue::Expression(build_controls_simplecontrols_xaml_deferred_181_value_0) }),
-        rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_simplecontrols_xaml_property_64, form: rt::SetterForm::Plain, value: rt::ThemeValue::Bool(false) }),
+        rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_simplecontrols_xaml_property_66, form: rt::SetterForm::Plain, value: rt::ThemeValue::Bool(false) }),
         rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_simplecontrols_xaml_property_18, form: rt::SetterForm::Plain, value: rt::ThemeValue::Dynamic("ThemeBorderLowBrush") }),
         rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_simplecontrols_xaml_property_19, form: rt::SetterForm::Created, value: rt::ThemeValue::Template(rt::ThemeTemplate { target_type: ::core::option::Option::None, content_type: <::ferroui_controls::Control as ::ferroui_base::StaticType>::TYPE, build: build_controls_simplecontrols_xaml_deferred_182, parent: false, line: 11, position: 10 }) }),
     ],
@@ -8706,7 +8712,7 @@ fn build_controls_simplecontrols_xaml_deferred_181_value_0() -> ::ferroui_base::
 static BUILD_CONTROLS_SIMPLECONTROLS_XAML_SELECTOR_160: &[rt::SelectorStep] = &[rt::SelectorStep::Nesting, rt::SelectorStep::Template, rt::SelectorStep::OfType(<::ferroui_controls::primitives::Track as ::ferroui_base::ObjectType>::IDENTITY), rt::SelectorStep::Name("PART_Track")];
 
 /// A property definition of the tables of `Controls/SimpleControls.xaml` (#568).
-fn build_controls_simplecontrols_xaml_property_218() -> &'static ::ferroui_base::FerroProperty {
+fn build_controls_simplecontrols_xaml_property_219() -> &'static ::ferroui_base::FerroProperty {
     rt::property(::ferroui_controls::primitives::Track::value_property())
 }
 
@@ -8717,7 +8723,7 @@ static BUILD_CONTROLS_SIMPLECONTROLS_XAML_SELECTOR_161: &[rt::SelectorStep] = &[
 static BUILD_CONTROLS_SIMPLECONTROLS_XAML_SELECTOR_162: &[rt::SelectorStep] = &[rt::SelectorStep::Nesting, rt::SelectorStep::Template, rt::SelectorStep::OfType(<::ferroui_controls::TickBar as ::ferroui_base::ObjectType>::IDENTITY)];
 
 /// A property definition of the tables of `Controls/SimpleControls.xaml` (#568).
-fn build_controls_simplecontrols_xaml_property_219() -> &'static ::ferroui_base::FerroProperty {
+fn build_controls_simplecontrols_xaml_property_220() -> &'static ::ferroui_base::FerroProperty {
     rt::property(::ferroui_controls::TickBar::ticks_property())
 }
 
@@ -8735,7 +8741,7 @@ static BUILD_CONTROLS_SIMPLECONTROLS_XAML_DEFERRED_183_THEME: rt::ControlThemeTa
             line: 18,
             position: 6,
             members: &[
-                rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_simplecontrols_xaml_property_65, form: rt::SetterForm::Plain, value: rt::ThemeValue::Double(40.0_f64) }),
+                rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_simplecontrols_xaml_property_67, form: rt::SetterForm::Plain, value: rt::ThemeValue::Double(40.0_f64) }),
                 rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_simplecontrols_xaml_property_45, form: rt::SetterForm::Plain, value: rt::ThemeValue::Double(20.0_f64) }),
                 rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_simplecontrols_xaml_property_19, form: rt::SetterForm::Parented, value: rt::ThemeValue::Template(rt::ThemeTemplate { target_type: ::core::option::Option::None, content_type: <::ferroui_controls::Control as ::ferroui_base::StaticType>::TYPE, build: build_controls_simplecontrols_xaml_deferred_184, parent: true, line: 23, position: 12 }) }),
             ],
@@ -8746,7 +8752,7 @@ static BUILD_CONTROLS_SIMPLECONTROLS_XAML_DEFERRED_183_THEME: rt::ControlThemeTa
             line: 65,
             position: 6,
             members: &[
-                rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_simplecontrols_xaml_property_65, form: rt::SetterForm::Plain, value: rt::ThemeValue::Double(20.0_f64) }),
+                rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_simplecontrols_xaml_property_67, form: rt::SetterForm::Plain, value: rt::ThemeValue::Double(20.0_f64) }),
                 rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_simplecontrols_xaml_property_45, form: rt::SetterForm::Plain, value: rt::ThemeValue::Double(40.0_f64) }),
                 rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_simplecontrols_xaml_property_19, form: rt::SetterForm::Parented, value: rt::ThemeValue::Template(rt::ThemeTemplate { target_type: ::core::option::Option::None, content_type: <::ferroui_controls::Control as ::ferroui_base::StaticType>::TYPE, build: build_controls_simplecontrols_xaml_deferred_186, parent: true, line: 70, position: 12 }) }),
             ],
@@ -8757,9 +8763,9 @@ static BUILD_CONTROLS_SIMPLECONTROLS_XAML_DEFERRED_183_THEME: rt::ControlThemeTa
             line: 113,
             position: 6,
             members: &[
-                rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_simplecontrols_xaml_property_202, form: rt::SetterForm::Created, value: rt::ThemeValue::Computed(build_controls_simplecontrols_xaml_deferred_183_value_0) }),
-                rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_simplecontrols_xaml_property_200, form: rt::SetterForm::Created, value: rt::ThemeValue::Computed(build_controls_simplecontrols_xaml_deferred_183_value_1) }),
-                rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_simplecontrols_xaml_property_218, form: rt::SetterForm::Created, value: rt::ThemeValue::Computed(build_controls_simplecontrols_xaml_deferred_183_value_2) }),
+                rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_simplecontrols_xaml_property_203, form: rt::SetterForm::Created, value: rt::ThemeValue::Computed(build_controls_simplecontrols_xaml_deferred_183_value_0) }),
+                rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_simplecontrols_xaml_property_201, form: rt::SetterForm::Created, value: rt::ThemeValue::Computed(build_controls_simplecontrols_xaml_deferred_183_value_1) }),
+                rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_simplecontrols_xaml_property_219, form: rt::SetterForm::Created, value: rt::ThemeValue::Computed(build_controls_simplecontrols_xaml_deferred_183_value_2) }),
             ],
         },
         rt::StyleMember::Style {
@@ -8778,7 +8784,7 @@ static BUILD_CONTROLS_SIMPLECONTROLS_XAML_DEFERRED_183_THEME: rt::ControlThemeTa
             line: 122,
             position: 6,
             members: &[
-                rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_simplecontrols_xaml_property_219, form: rt::SetterForm::Created, value: rt::ThemeValue::Computed(build_controls_simplecontrols_xaml_deferred_183_value_3) }),
+                rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_simplecontrols_xaml_property_220, form: rt::SetterForm::Created, value: rt::ThemeValue::Computed(build_controls_simplecontrols_xaml_deferred_183_value_3) }),
             ],
         },
         rt::StyleMember::Style {
@@ -8857,7 +8863,7 @@ static BUILD_CONTROLS_SIMPLECONTROLS_XAML_DEFERRED_188_THEME: rt::ControlThemeTa
             line: 36,
             position: 6,
             members: &[
-                rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_simplecontrols_xaml_property_88, form: rt::SetterForm::Plain, value: rt::ThemeValue::Bool(false) }),
+                rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_simplecontrols_xaml_property_90, form: rt::SetterForm::Plain, value: rt::ThemeValue::Bool(false) }),
                 rt::StyleMember::Style {
                     parent: false,
                     selector: ::core::option::Option::Some(BUILD_CONTROLS_SIMPLECONTROLS_XAML_SELECTOR_165),
@@ -8874,7 +8880,7 @@ static BUILD_CONTROLS_SIMPLECONTROLS_XAML_DEFERRED_188_THEME: rt::ControlThemeTa
                     position: 8,
                     members: &[
                         rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_simplecontrols_xaml_property_7, form: rt::SetterForm::Plain, value: rt::ThemeValue::Expression(build_controls_simplecontrols_xaml_deferred_188_value_3) }),
-                        rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_simplecontrols_xaml_property_71, form: rt::SetterForm::Plain, value: rt::ThemeValue::Dynamic("ThemeForegroundBrush") }),
+                        rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_simplecontrols_xaml_property_73, form: rt::SetterForm::Plain, value: rt::ThemeValue::Dynamic("ThemeForegroundBrush") }),
                     ],
                 },
             ],
@@ -9003,10 +9009,10 @@ static BUILD_CONTROLS_SIMPLECONTROLS_XAML_DEFERRED_191_THEME: rt::ControlThemeTa
         rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_simplecontrols_xaml_property_37, form: rt::SetterForm::Plain, value: rt::ThemeValue::Expression(build_controls_simplecontrols_xaml_deferred_191_value_0) }),
         rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_simplecontrols_xaml_property_30, form: rt::SetterForm::Plain, value: rt::ThemeValue::Double(22.0_f64) }),
         rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_simplecontrols_xaml_property_36, form: rt::SetterForm::Plain, value: rt::ThemeValue::Expression(build_controls_simplecontrols_xaml_deferred_191_value_1) }),
-        rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_simplecontrols_xaml_property_64, form: rt::SetterForm::Plain, value: rt::ThemeValue::Bool(false) }),
+        rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_simplecontrols_xaml_property_66, form: rt::SetterForm::Plain, value: rt::ThemeValue::Bool(false) }),
         rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_simplecontrols_xaml_property_8, form: rt::SetterForm::Plain, value: rt::ThemeValue::Dynamic("ThemeControlHighlightLowBrush") }),
         rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_simplecontrols_xaml_property_24, form: rt::SetterForm::Plain, value: rt::ThemeValue::Bool(false) }),
-        rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_simplecontrols_xaml_property_138, form: rt::SetterForm::Parented, value: rt::ThemeValue::Computed(build_controls_simplecontrols_xaml_deferred_191_value_2) }),
+        rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_simplecontrols_xaml_property_139, form: rt::SetterForm::Parented, value: rt::ThemeValue::Computed(build_controls_simplecontrols_xaml_deferred_191_value_2) }),
     ],
 };
 
@@ -9041,10 +9047,10 @@ static BUILD_CONTROLS_SIMPLECONTROLS_XAML_DEFERRED_193_THEME: rt::ControlThemeTa
         rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_simplecontrols_xaml_property_37, form: rt::SetterForm::Plain, value: rt::ThemeValue::Expression(build_controls_simplecontrols_xaml_deferred_193_value_0) }),
         rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_simplecontrols_xaml_property_30, form: rt::SetterForm::Plain, value: rt::ThemeValue::Double(22.0_f64) }),
         rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_simplecontrols_xaml_property_36, form: rt::SetterForm::Plain, value: rt::ThemeValue::Expression(build_controls_simplecontrols_xaml_deferred_193_value_1) }),
-        rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_simplecontrols_xaml_property_64, form: rt::SetterForm::Plain, value: rt::ThemeValue::Bool(false) }),
+        rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_simplecontrols_xaml_property_66, form: rt::SetterForm::Plain, value: rt::ThemeValue::Bool(false) }),
         rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_simplecontrols_xaml_property_8, form: rt::SetterForm::Plain, value: rt::ThemeValue::Dynamic("ThemeControlHighlightLowBrush") }),
         rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_simplecontrols_xaml_property_24, form: rt::SetterForm::Plain, value: rt::ThemeValue::Bool(false) }),
-        rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_simplecontrols_xaml_property_138, form: rt::SetterForm::Parented, value: rt::ThemeValue::Computed(build_controls_simplecontrols_xaml_deferred_193_value_2) }),
+        rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_simplecontrols_xaml_property_139, form: rt::SetterForm::Parented, value: rt::ThemeValue::Computed(build_controls_simplecontrols_xaml_deferred_193_value_2) }),
     ],
 };
 
@@ -9080,7 +9086,7 @@ static BUILD_CONTROLS_SIMPLECONTROLS_XAML_BINDINGS_140: &[rt::TemplateBindingRow
 /// The template bindings of a run of `Controls/SimpleControls.xaml`, bound in order by `rt::bind_template_bindings` (#568).
 static BUILD_CONTROLS_SIMPLECONTROLS_XAML_BINDINGS_141: &[rt::TemplateBindingRow] = &[
     rt::TemplateBindingRow { target: build_controls_simplecontrols_xaml_property_15, source: build_controls_simplecontrols_xaml_property_16, line: 56, position: 27 },
-    rt::TemplateBindingRow { target: build_controls_simplecontrols_xaml_property_71, source: build_controls_simplecontrols_xaml_property_18, line: 57, position: 27 },
+    rt::TemplateBindingRow { target: build_controls_simplecontrols_xaml_property_73, source: build_controls_simplecontrols_xaml_property_18, line: 57, position: 27 },
 ];
 
 /// The control theme built by `build_controls_simplecontrols_xaml_deferred_195`, interpreted by `rt::build_control_theme` (#568).
@@ -9088,7 +9094,7 @@ static BUILD_CONTROLS_SIMPLECONTROLS_XAML_DEFERRED_195_THEME: rt::ControlThemeTa
     parent: true,
     members: &[
         rt::StyleMember::TargetType(<::ferroui_controls::Button as ::ferroui_base::StaticType>::TYPE),
-        rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_simplecontrols_xaml_property_149, form: rt::SetterForm::Created, value: rt::ThemeValue::Computed(build_controls_simplecontrols_xaml_deferred_195_value_0) }),
+        rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_simplecontrols_xaml_property_150, form: rt::SetterForm::Created, value: rt::ThemeValue::Computed(build_controls_simplecontrols_xaml_deferred_195_value_0) }),
         rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_simplecontrols_xaml_property_19, form: rt::SetterForm::Created, value: rt::ThemeValue::Template(rt::ThemeTemplate { target_type: ::core::option::Option::None, content_type: <::ferroui_controls::Control as ::ferroui_base::StaticType>::TYPE, build: build_controls_simplecontrols_xaml_deferred_196, parent: false, line: 49, position: 10 }) }),
         rt::StyleMember::Style {
             parent: true,
@@ -9145,7 +9151,7 @@ fn build_controls_simplecontrols_xaml_deferred_195_value_1(
 }
 
 /// A property definition of the tables of `Controls/SimpleControls.xaml` (#568).
-fn build_controls_simplecontrols_xaml_property_220() -> &'static ::ferroui_base::FerroProperty {
+fn build_controls_simplecontrols_xaml_property_221() -> &'static ::ferroui_base::FerroProperty {
     rt::property(::ferroui_base::input::InputElement::is_enabled_property())
 }
 
@@ -9156,44 +9162,44 @@ static BUILD_CONTROLS_SIMPLECONTROLS_XAML_BINDINGS_142: &[rt::TemplateBindingRow
     rt::TemplateBindingRow { target: build_controls_simplecontrols_xaml_property_12, source: build_controls_simplecontrols_xaml_property_12, line: 102, position: 21 },
     rt::TemplateBindingRow { target: build_controls_simplecontrols_xaml_property_16, source: build_controls_simplecontrols_xaml_property_16, line: 103, position: 21 },
     rt::TemplateBindingRow { target: build_controls_simplecontrols_xaml_property_18, source: build_controls_simplecontrols_xaml_property_18, line: 104, position: 21 },
-    rt::TemplateBindingRow { target: build_controls_simplecontrols_xaml_property_220, source: build_controls_simplecontrols_xaml_property_220, line: 105, position: 21 },
+    rt::TemplateBindingRow { target: build_controls_simplecontrols_xaml_property_221, source: build_controls_simplecontrols_xaml_property_221, line: 105, position: 21 },
 ];
 
 /// A property definition of the tables of `Controls/SimpleControls.xaml` (#568).
-fn build_controls_simplecontrols_xaml_property_221() -> &'static ::ferroui_base::FerroProperty {
+fn build_controls_simplecontrols_xaml_property_222() -> &'static ::ferroui_base::FerroProperty {
     rt::property(::ferroui_controls::TextBlock::font_family_property())
 }
 
 /// The template bindings of a run of `Controls/SimpleControls.xaml`, bound in order by `rt::bind_template_bindings` (#568).
 static BUILD_CONTROLS_SIMPLECONTROLS_XAML_BINDINGS_143: &[rt::TemplateBindingRow] = &[
-    rt::TemplateBindingRow { target: build_controls_simplecontrols_xaml_property_221, source: build_controls_simplecontrols_xaml_property_32, line: 113, position: 28 },
-    rt::TemplateBindingRow { target: build_controls_simplecontrols_xaml_property_94, source: build_controls_simplecontrols_xaml_property_33, line: 114, position: 28 },
-    rt::TemplateBindingRow { target: build_controls_simplecontrols_xaml_property_95, source: build_controls_simplecontrols_xaml_property_90, line: 115, position: 28 },
+    rt::TemplateBindingRow { target: build_controls_simplecontrols_xaml_property_222, source: build_controls_simplecontrols_xaml_property_32, line: 113, position: 28 },
+    rt::TemplateBindingRow { target: build_controls_simplecontrols_xaml_property_96, source: build_controls_simplecontrols_xaml_property_33, line: 114, position: 28 },
+    rt::TemplateBindingRow { target: build_controls_simplecontrols_xaml_property_97, source: build_controls_simplecontrols_xaml_property_92, line: 115, position: 28 },
 ];
 
 /// The template bindings of a run of `Controls/SimpleControls.xaml`, bound in order by `rt::bind_template_bindings` (#568).
 static BUILD_CONTROLS_SIMPLECONTROLS_XAML_BINDINGS_144: &[rt::TemplateBindingRow] = &[
-    rt::TemplateBindingRow { target: build_controls_simplecontrols_xaml_property_221, source: build_controls_simplecontrols_xaml_property_32, line: 119, position: 28 },
-    rt::TemplateBindingRow { target: build_controls_simplecontrols_xaml_property_94, source: build_controls_simplecontrols_xaml_property_33, line: 120, position: 28 },
-    rt::TemplateBindingRow { target: build_controls_simplecontrols_xaml_property_95, source: build_controls_simplecontrols_xaml_property_90, line: 121, position: 28 },
+    rt::TemplateBindingRow { target: build_controls_simplecontrols_xaml_property_222, source: build_controls_simplecontrols_xaml_property_32, line: 119, position: 28 },
+    rt::TemplateBindingRow { target: build_controls_simplecontrols_xaml_property_96, source: build_controls_simplecontrols_xaml_property_33, line: 120, position: 28 },
+    rt::TemplateBindingRow { target: build_controls_simplecontrols_xaml_property_97, source: build_controls_simplecontrols_xaml_property_92, line: 121, position: 28 },
 ];
 
 /// The template bindings of a run of `Controls/SimpleControls.xaml`, bound in order by `rt::bind_template_bindings` (#568).
 static BUILD_CONTROLS_SIMPLECONTROLS_XAML_BINDINGS_145: &[rt::TemplateBindingRow] = &[
-    rt::TemplateBindingRow { target: build_controls_simplecontrols_xaml_property_221, source: build_controls_simplecontrols_xaml_property_32, line: 127, position: 28 },
-    rt::TemplateBindingRow { target: build_controls_simplecontrols_xaml_property_94, source: build_controls_simplecontrols_xaml_property_33, line: 128, position: 28 },
-    rt::TemplateBindingRow { target: build_controls_simplecontrols_xaml_property_95, source: build_controls_simplecontrols_xaml_property_90, line: 129, position: 28 },
+    rt::TemplateBindingRow { target: build_controls_simplecontrols_xaml_property_222, source: build_controls_simplecontrols_xaml_property_32, line: 127, position: 28 },
+    rt::TemplateBindingRow { target: build_controls_simplecontrols_xaml_property_96, source: build_controls_simplecontrols_xaml_property_33, line: 128, position: 28 },
+    rt::TemplateBindingRow { target: build_controls_simplecontrols_xaml_property_97, source: build_controls_simplecontrols_xaml_property_92, line: 129, position: 28 },
 ];
 
 /// A property definition of the tables of `Controls/SimpleControls.xaml` (#568).
-fn build_controls_simplecontrols_xaml_property_222() -> &'static ::ferroui_base::FerroProperty {
+fn build_controls_simplecontrols_xaml_property_223() -> &'static ::ferroui_base::FerroProperty {
     rt::property(::ferroui_base::layout::Layoutable::max_width_property())
 }
 
 /// The dynamic resources of a run of `Controls/SimpleControls.xaml`, bound in order by `rt::bind_dynamic_resources` (#568).
 static BUILD_CONTROLS_SIMPLECONTROLS_XAML_RESOURCES_146: &[rt::DynamicResourceRow] = &[
-    rt::DynamicResourceRow { property: build_controls_simplecontrols_xaml_property_65, key: "DatePickerThemeMinWidth", line: 96, position: 21 },
-    rt::DynamicResourceRow { property: build_controls_simplecontrols_xaml_property_222, key: "DatePickerThemeMaxWidth", line: 97, position: 21 },
+    rt::DynamicResourceRow { property: build_controls_simplecontrols_xaml_property_67, key: "DatePickerThemeMinWidth", line: 96, position: 21 },
+    rt::DynamicResourceRow { property: build_controls_simplecontrols_xaml_property_223, key: "DatePickerThemeMaxWidth", line: 97, position: 21 },
 ];
 
 /// A selector chain of `Controls/SimpleControls.xaml`, built by `rt::build_selector` (#568).
@@ -9276,7 +9282,7 @@ static BUILD_CONTROLS_SIMPLECONTROLS_XAML_BINDINGS_147: &[rt::TemplateBindingRow
 ];
 
 /// A property definition of the tables of `Controls/SimpleControls.xaml` (#568).
-fn build_controls_simplecontrols_xaml_property_223() -> &'static ::ferroui_base::FerroProperty {
+fn build_controls_simplecontrols_xaml_property_224() -> &'static ::ferroui_base::FerroProperty {
     rt::property(::ferroui_base::layout::Layoutable::max_height_property())
 }
 
@@ -9292,9 +9298,9 @@ static BUILD_CONTROLS_SIMPLECONTROLS_XAML_DEFERRED_199_THEME: rt::ControlThemeTa
     members: &[
         rt::StyleMember::TargetType(<::ferroui_controls::DatePickerPresenter as ::ferroui_base::StaticType>::TYPE),
         rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_simplecontrols_xaml_property_29, form: rt::SetterForm::Plain, value: rt::ThemeValue::Double(296.0_f64) }),
-        rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_simplecontrols_xaml_property_65, form: rt::SetterForm::Plain, value: rt::ThemeValue::Double(296.0_f64) }),
-        rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_simplecontrols_xaml_property_223, form: rt::SetterForm::Plain, value: rt::ThemeValue::Double(398.0_f64) }),
-        rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_simplecontrols_xaml_property_90, form: rt::SetterForm::Created, value: rt::ThemeValue::Computed(build_controls_simplecontrols_xaml_deferred_199_value_0) }),
+        rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_simplecontrols_xaml_property_67, form: rt::SetterForm::Plain, value: rt::ThemeValue::Double(296.0_f64) }),
+        rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_simplecontrols_xaml_property_224, form: rt::SetterForm::Plain, value: rt::ThemeValue::Double(398.0_f64) }),
+        rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_simplecontrols_xaml_property_92, form: rt::SetterForm::Created, value: rt::ThemeValue::Computed(build_controls_simplecontrols_xaml_deferred_199_value_0) }),
         rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_simplecontrols_xaml_property_33, form: rt::SetterForm::Plain, value: rt::ThemeValue::Dynamic("FontSizeNormal") }),
         rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_simplecontrols_xaml_property_8, form: rt::SetterForm::Plain, value: rt::ThemeValue::Dynamic("ThemeBackgroundBrush") }),
         rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_simplecontrols_xaml_property_10, form: rt::SetterForm::Plain, value: rt::ThemeValue::Dynamic("ThemeBorderMidBrush") }),
@@ -9338,7 +9344,7 @@ static BUILD_CONTROLS_SIMPLECONTROLS_XAML_BINDINGS_148: &[rt::TemplateBindingRow
 /// The template bindings of a run of `Controls/SimpleControls.xaml`, bound in order by `rt::bind_template_bindings` (#568).
 static BUILD_CONTROLS_SIMPLECONTROLS_XAML_BINDINGS_149: &[rt::TemplateBindingRow] = &[
     rt::TemplateBindingRow { target: build_controls_simplecontrols_xaml_property_15, source: build_controls_simplecontrols_xaml_property_16, line: 55, position: 27 },
-    rt::TemplateBindingRow { target: build_controls_simplecontrols_xaml_property_71, source: build_controls_simplecontrols_xaml_property_18, line: 56, position: 27 },
+    rt::TemplateBindingRow { target: build_controls_simplecontrols_xaml_property_73, source: build_controls_simplecontrols_xaml_property_18, line: 56, position: 27 },
 ];
 
 /// The control theme built by `build_controls_simplecontrols_xaml_deferred_201`, interpreted by `rt::build_control_theme` (#568).
@@ -9346,7 +9352,7 @@ static BUILD_CONTROLS_SIMPLECONTROLS_XAML_DEFERRED_201_THEME: rt::ControlThemeTa
     parent: true,
     members: &[
         rt::StyleMember::TargetType(<::ferroui_controls::Button as ::ferroui_base::StaticType>::TYPE),
-        rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_simplecontrols_xaml_property_149, form: rt::SetterForm::Created, value: rt::ThemeValue::Computed(build_controls_simplecontrols_xaml_deferred_201_value_0) }),
+        rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_simplecontrols_xaml_property_150, form: rt::SetterForm::Created, value: rt::ThemeValue::Computed(build_controls_simplecontrols_xaml_deferred_201_value_0) }),
         rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_simplecontrols_xaml_property_19, form: rt::SetterForm::Created, value: rt::ThemeValue::Template(rt::ThemeTemplate { target_type: ::core::option::Option::None, content_type: <::ferroui_controls::Control as ::ferroui_base::StaticType>::TYPE, build: build_controls_simplecontrols_xaml_deferred_202, parent: false, line: 48, position: 10 }) }),
         rt::StyleMember::Style {
             parent: true,
@@ -9409,64 +9415,64 @@ static BUILD_CONTROLS_SIMPLECONTROLS_XAML_BINDINGS_150: &[rt::TemplateBindingRow
     rt::TemplateBindingRow { target: build_controls_simplecontrols_xaml_property_12, source: build_controls_simplecontrols_xaml_property_12, line: 100, position: 21 },
     rt::TemplateBindingRow { target: build_controls_simplecontrols_xaml_property_16, source: build_controls_simplecontrols_xaml_property_16, line: 101, position: 21 },
     rt::TemplateBindingRow { target: build_controls_simplecontrols_xaml_property_18, source: build_controls_simplecontrols_xaml_property_18, line: 102, position: 21 },
-    rt::TemplateBindingRow { target: build_controls_simplecontrols_xaml_property_220, source: build_controls_simplecontrols_xaml_property_220, line: 103, position: 21 },
+    rt::TemplateBindingRow { target: build_controls_simplecontrols_xaml_property_221, source: build_controls_simplecontrols_xaml_property_221, line: 103, position: 21 },
 ];
 
 /// The template bindings of a run of `Controls/SimpleControls.xaml`, bound in order by `rt::bind_template_bindings` (#568).
 static BUILD_CONTROLS_SIMPLECONTROLS_XAML_BINDINGS_151: &[rt::TemplateBindingRow] = &[
-    rt::TemplateBindingRow { target: build_controls_simplecontrols_xaml_property_221, source: build_controls_simplecontrols_xaml_property_32, line: 116, position: 30 },
-    rt::TemplateBindingRow { target: build_controls_simplecontrols_xaml_property_94, source: build_controls_simplecontrols_xaml_property_33, line: 117, position: 30 },
-    rt::TemplateBindingRow { target: build_controls_simplecontrols_xaml_property_95, source: build_controls_simplecontrols_xaml_property_90, line: 118, position: 30 },
+    rt::TemplateBindingRow { target: build_controls_simplecontrols_xaml_property_222, source: build_controls_simplecontrols_xaml_property_32, line: 116, position: 30 },
+    rt::TemplateBindingRow { target: build_controls_simplecontrols_xaml_property_96, source: build_controls_simplecontrols_xaml_property_33, line: 117, position: 30 },
+    rt::TemplateBindingRow { target: build_controls_simplecontrols_xaml_property_97, source: build_controls_simplecontrols_xaml_property_92, line: 118, position: 30 },
 ];
 
 /// The template bindings of a run of `Controls/SimpleControls.xaml`, bound in order by `rt::bind_template_bindings` (#568).
 static BUILD_CONTROLS_SIMPLECONTROLS_XAML_BINDINGS_152: &[rt::TemplateBindingRow] = &[
-    rt::TemplateBindingRow { target: build_controls_simplecontrols_xaml_property_221, source: build_controls_simplecontrols_xaml_property_32, line: 135, position: 30 },
-    rt::TemplateBindingRow { target: build_controls_simplecontrols_xaml_property_94, source: build_controls_simplecontrols_xaml_property_33, line: 136, position: 30 },
-    rt::TemplateBindingRow { target: build_controls_simplecontrols_xaml_property_95, source: build_controls_simplecontrols_xaml_property_90, line: 137, position: 30 },
+    rt::TemplateBindingRow { target: build_controls_simplecontrols_xaml_property_222, source: build_controls_simplecontrols_xaml_property_32, line: 135, position: 30 },
+    rt::TemplateBindingRow { target: build_controls_simplecontrols_xaml_property_96, source: build_controls_simplecontrols_xaml_property_33, line: 136, position: 30 },
+    rt::TemplateBindingRow { target: build_controls_simplecontrols_xaml_property_97, source: build_controls_simplecontrols_xaml_property_92, line: 137, position: 30 },
 ];
 
 /// The template bindings of a run of `Controls/SimpleControls.xaml`, bound in order by `rt::bind_template_bindings` (#568).
 static BUILD_CONTROLS_SIMPLECONTROLS_XAML_BINDINGS_153: &[rt::TemplateBindingRow] = &[
-    rt::TemplateBindingRow { target: build_controls_simplecontrols_xaml_property_221, source: build_controls_simplecontrols_xaml_property_32, line: 154, position: 30 },
-    rt::TemplateBindingRow { target: build_controls_simplecontrols_xaml_property_94, source: build_controls_simplecontrols_xaml_property_33, line: 155, position: 30 },
-    rt::TemplateBindingRow { target: build_controls_simplecontrols_xaml_property_95, source: build_controls_simplecontrols_xaml_property_90, line: 156, position: 30 },
+    rt::TemplateBindingRow { target: build_controls_simplecontrols_xaml_property_222, source: build_controls_simplecontrols_xaml_property_32, line: 154, position: 30 },
+    rt::TemplateBindingRow { target: build_controls_simplecontrols_xaml_property_96, source: build_controls_simplecontrols_xaml_property_33, line: 155, position: 30 },
+    rt::TemplateBindingRow { target: build_controls_simplecontrols_xaml_property_97, source: build_controls_simplecontrols_xaml_property_92, line: 156, position: 30 },
 ];
 
 /// The template bindings of a run of `Controls/SimpleControls.xaml`, bound in order by `rt::bind_template_bindings` (#568).
 static BUILD_CONTROLS_SIMPLECONTROLS_XAML_BINDINGS_154: &[rt::TemplateBindingRow] = &[
-    rt::TemplateBindingRow { target: build_controls_simplecontrols_xaml_property_221, source: build_controls_simplecontrols_xaml_property_32, line: 172, position: 30 },
-    rt::TemplateBindingRow { target: build_controls_simplecontrols_xaml_property_94, source: build_controls_simplecontrols_xaml_property_33, line: 173, position: 30 },
-    rt::TemplateBindingRow { target: build_controls_simplecontrols_xaml_property_95, source: build_controls_simplecontrols_xaml_property_90, line: 174, position: 30 },
+    rt::TemplateBindingRow { target: build_controls_simplecontrols_xaml_property_222, source: build_controls_simplecontrols_xaml_property_32, line: 172, position: 30 },
+    rt::TemplateBindingRow { target: build_controls_simplecontrols_xaml_property_96, source: build_controls_simplecontrols_xaml_property_33, line: 173, position: 30 },
+    rt::TemplateBindingRow { target: build_controls_simplecontrols_xaml_property_97, source: build_controls_simplecontrols_xaml_property_92, line: 174, position: 30 },
 ];
 
 /// The dynamic resources of a run of `Controls/SimpleControls.xaml`, bound in order by `rt::bind_dynamic_resources` (#568).
 static BUILD_CONTROLS_SIMPLECONTROLS_XAML_RESOURCES_155: &[rt::DynamicResourceRow] = &[
-    rt::DynamicResourceRow { property: build_controls_simplecontrols_xaml_property_65, key: "TimePickerThemeMinWidth", line: 94, position: 21 },
-    rt::DynamicResourceRow { property: build_controls_simplecontrols_xaml_property_222, key: "TimePickerThemeMaxWidth", line: 95, position: 21 },
+    rt::DynamicResourceRow { property: build_controls_simplecontrols_xaml_property_67, key: "TimePickerThemeMinWidth", line: 94, position: 21 },
+    rt::DynamicResourceRow { property: build_controls_simplecontrols_xaml_property_223, key: "TimePickerThemeMaxWidth", line: 95, position: 21 },
 ];
 
 /// A property definition of the tables of `Controls/SimpleControls.xaml` (#568).
-fn build_controls_simplecontrols_xaml_property_224() -> &'static ::ferroui_base::FerroProperty {
+fn build_controls_simplecontrols_xaml_property_225() -> &'static ::ferroui_base::FerroProperty {
     rt::property(::ferroui_controls::TextBlock::padding_property())
 }
 
 /// The dynamic resources of a run of `Controls/SimpleControls.xaml`, bound in order by `rt::bind_dynamic_resources` (#568).
 static BUILD_CONTROLS_SIMPLECONTROLS_XAML_RESOURCES_156: &[rt::DynamicResourceRow] = &[
-    rt::DynamicResourceRow { property: build_controls_simplecontrols_xaml_property_164, key: "StringTimePickerHourText", line: 113, position: 30 },
-    rt::DynamicResourceRow { property: build_controls_simplecontrols_xaml_property_224, key: "TimePickerHostPadding", line: 114, position: 30 },
+    rt::DynamicResourceRow { property: build_controls_simplecontrols_xaml_property_165, key: "StringTimePickerHourText", line: 113, position: 30 },
+    rt::DynamicResourceRow { property: build_controls_simplecontrols_xaml_property_225, key: "TimePickerHostPadding", line: 114, position: 30 },
 ];
 
 /// The dynamic resources of a run of `Controls/SimpleControls.xaml`, bound in order by `rt::bind_dynamic_resources` (#568).
 static BUILD_CONTROLS_SIMPLECONTROLS_XAML_RESOURCES_157: &[rt::DynamicResourceRow] = &[
-    rt::DynamicResourceRow { property: build_controls_simplecontrols_xaml_property_164, key: "StringTimePickerMinuteText", line: 132, position: 30 },
-    rt::DynamicResourceRow { property: build_controls_simplecontrols_xaml_property_224, key: "TimePickerHostPadding", line: 133, position: 30 },
+    rt::DynamicResourceRow { property: build_controls_simplecontrols_xaml_property_165, key: "StringTimePickerMinuteText", line: 132, position: 30 },
+    rt::DynamicResourceRow { property: build_controls_simplecontrols_xaml_property_225, key: "TimePickerHostPadding", line: 133, position: 30 },
 ];
 
 /// The dynamic resources of a run of `Controls/SimpleControls.xaml`, bound in order by `rt::bind_dynamic_resources` (#568).
 static BUILD_CONTROLS_SIMPLECONTROLS_XAML_RESOURCES_158: &[rt::DynamicResourceRow] = &[
-    rt::DynamicResourceRow { property: build_controls_simplecontrols_xaml_property_164, key: "StringTimePickerSecondText", line: 151, position: 30 },
-    rt::DynamicResourceRow { property: build_controls_simplecontrols_xaml_property_224, key: "TimePickerHostPadding", line: 152, position: 30 },
+    rt::DynamicResourceRow { property: build_controls_simplecontrols_xaml_property_165, key: "StringTimePickerSecondText", line: 151, position: 30 },
+    rt::DynamicResourceRow { property: build_controls_simplecontrols_xaml_property_225, key: "TimePickerHostPadding", line: 152, position: 30 },
 ];
 
 /// A selector chain of `Controls/SimpleControls.xaml`, built by `rt::build_selector` (#568).
@@ -9548,9 +9554,9 @@ static BUILD_CONTROLS_SIMPLECONTROLS_XAML_DEFERRED_205_THEME: rt::ControlThemeTa
     members: &[
         rt::StyleMember::TargetType(<::ferroui_controls::TimePickerPresenter as ::ferroui_base::StaticType>::TYPE),
         rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_simplecontrols_xaml_property_29, form: rt::SetterForm::Plain, value: rt::ThemeValue::Double(242.0_f64) }),
-        rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_simplecontrols_xaml_property_65, form: rt::SetterForm::Plain, value: rt::ThemeValue::Double(242.0_f64) }),
-        rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_simplecontrols_xaml_property_223, form: rt::SetterForm::Plain, value: rt::ThemeValue::Double(398.0_f64) }),
-        rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_simplecontrols_xaml_property_90, form: rt::SetterForm::Created, value: rt::ThemeValue::Computed(build_controls_simplecontrols_xaml_deferred_205_value_0) }),
+        rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_simplecontrols_xaml_property_67, form: rt::SetterForm::Plain, value: rt::ThemeValue::Double(242.0_f64) }),
+        rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_simplecontrols_xaml_property_224, form: rt::SetterForm::Plain, value: rt::ThemeValue::Double(398.0_f64) }),
+        rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_simplecontrols_xaml_property_92, form: rt::SetterForm::Created, value: rt::ThemeValue::Computed(build_controls_simplecontrols_xaml_deferred_205_value_0) }),
         rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_simplecontrols_xaml_property_8, form: rt::SetterForm::Plain, value: rt::ThemeValue::Dynamic("ThemeBackgroundBrush") }),
         rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_simplecontrols_xaml_property_10, form: rt::SetterForm::Plain, value: rt::ThemeValue::Dynamic("ThemeBorderMidBrush") }),
         rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_simplecontrols_xaml_property_12, form: rt::SetterForm::Plain, value: rt::ThemeValue::Dynamic("DateTimeFlyoutBorderThickness") }),
@@ -9584,17 +9590,17 @@ fn build_controls_simplecontrols_xaml_deferred_205_value_0(
 }
 
 /// A property definition of the tables of `Controls/SimpleControls.xaml` (#568).
-fn build_controls_simplecontrols_xaml_property_225() -> &'static ::ferroui_base::FerroProperty {
+fn build_controls_simplecontrols_xaml_property_226() -> &'static ::ferroui_base::FerroProperty {
     rt::property(::ferroui_controls::SplitView::open_pane_length_property())
 }
 
 /// A property definition of the tables of `Controls/SimpleControls.xaml` (#568).
-fn build_controls_simplecontrols_xaml_property_226() -> &'static ::ferroui_base::FerroProperty {
+fn build_controls_simplecontrols_xaml_property_227() -> &'static ::ferroui_base::FerroProperty {
     rt::property(::ferroui_controls::SplitView::compact_pane_length_property())
 }
 
 /// A property definition of the tables of `Controls/SimpleControls.xaml` (#568).
-fn build_controls_simplecontrols_xaml_property_227() -> &'static ::ferroui_base::FerroProperty {
+fn build_controls_simplecontrols_xaml_property_228() -> &'static ::ferroui_base::FerroProperty {
     rt::property(::ferroui_controls::SplitView::pane_background_property())
 }
 
@@ -9602,12 +9608,12 @@ fn build_controls_simplecontrols_xaml_property_227() -> &'static ::ferroui_base:
 static BUILD_CONTROLS_SIMPLECONTROLS_XAML_SELECTOR_174: &[rt::SelectorStep] = &[rt::SelectorStep::Nesting, rt::SelectorStep::Class(":overlay"), rt::SelectorStep::Class(":left"), rt::SelectorStep::Template, rt::SelectorStep::OfType(<::ferroui_controls::Panel as ::ferroui_base::ObjectType>::IDENTITY), rt::SelectorStep::Name("PART_PaneRoot")];
 
 /// A property definition of the tables of `Controls/SimpleControls.xaml` (#568).
-fn build_controls_simplecontrols_xaml_property_228() -> &'static ::ferroui_base::FerroProperty {
+fn build_controls_simplecontrols_xaml_property_229() -> &'static ::ferroui_base::FerroProperty {
     rt::property(::ferroui_controls::Grid::column_span_property())
 }
 
 /// A property definition of the tables of `Controls/SimpleControls.xaml` (#568).
-fn build_controls_simplecontrols_xaml_property_229() -> &'static ::ferroui_base::FerroProperty {
+fn build_controls_simplecontrols_xaml_property_230() -> &'static ::ferroui_base::FerroProperty {
     rt::property(::ferroui_controls::Grid::column_property())
 }
 
@@ -9666,12 +9672,12 @@ static BUILD_CONTROLS_SIMPLECONTROLS_XAML_SELECTOR_191: &[rt::SelectorStep] = &[
 static BUILD_CONTROLS_SIMPLECONTROLS_XAML_SELECTOR_192: &[rt::SelectorStep] = &[rt::SelectorStep::Nesting, rt::SelectorStep::Class(":overlay"), rt::SelectorStep::Class(":top"), rt::SelectorStep::Template, rt::SelectorStep::OfType(<::ferroui_controls::Panel as ::ferroui_base::ObjectType>::IDENTITY), rt::SelectorStep::Name("PART_PaneRoot")];
 
 /// A property definition of the tables of `Controls/SimpleControls.xaml` (#568).
-fn build_controls_simplecontrols_xaml_property_230() -> &'static ::ferroui_base::FerroProperty {
+fn build_controls_simplecontrols_xaml_property_231() -> &'static ::ferroui_base::FerroProperty {
     rt::property(::ferroui_controls::Grid::row_span_property())
 }
 
 /// A property definition of the tables of `Controls/SimpleControls.xaml` (#568).
-fn build_controls_simplecontrols_xaml_property_231() -> &'static ::ferroui_base::FerroProperty {
+fn build_controls_simplecontrols_xaml_property_232() -> &'static ::ferroui_base::FerroProperty {
     rt::property(::ferroui_controls::Grid::row_property())
 }
 
@@ -9764,9 +9770,9 @@ static BUILD_CONTROLS_SIMPLECONTROLS_XAML_DEFERRED_208_THEME: rt::ControlThemeTa
     parent: true,
     members: &[
         rt::StyleMember::TargetType(<::ferroui_controls::SplitView as ::ferroui_base::StaticType>::TYPE),
-        rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_simplecontrols_xaml_property_225, form: rt::SetterForm::Plain, value: rt::ThemeValue::Dynamic("SplitViewOpenPaneThemeLength") }),
-        rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_simplecontrols_xaml_property_226, form: rt::SetterForm::Plain, value: rt::ThemeValue::Dynamic("SplitViewCompactPaneThemeLength") }),
-        rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_simplecontrols_xaml_property_227, form: rt::SetterForm::Plain, value: rt::ThemeValue::Dynamic("ThemeControlHighlightLowBrush") }),
+        rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_simplecontrols_xaml_property_226, form: rt::SetterForm::Plain, value: rt::ThemeValue::Dynamic("SplitViewOpenPaneThemeLength") }),
+        rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_simplecontrols_xaml_property_227, form: rt::SetterForm::Plain, value: rt::ThemeValue::Dynamic("SplitViewCompactPaneThemeLength") }),
+        rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_simplecontrols_xaml_property_228, form: rt::SetterForm::Plain, value: rt::ThemeValue::Dynamic("ThemeControlHighlightLowBrush") }),
         rt::StyleMember::Style {
             parent: true,
             selector: ::core::option::Option::Some(BUILD_CONTROLS_SIMPLECONTROLS_XAML_SELECTOR_105),
@@ -9783,8 +9789,8 @@ static BUILD_CONTROLS_SIMPLECONTROLS_XAML_DEFERRED_208_THEME: rt::ControlThemeTa
             position: 6,
             members: &[
                 rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_simplecontrols_xaml_property_29, form: rt::SetterForm::Parented, value: rt::ThemeValue::Computed(build_controls_simplecontrols_xaml_deferred_208_value_0) }),
-                rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_simplecontrols_xaml_property_228, form: rt::SetterForm::Plain, value: rt::ThemeValue::Int(2_i32) }),
-                rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_simplecontrols_xaml_property_229, form: rt::SetterForm::Plain, value: rt::ThemeValue::Int(0_i32) }),
+                rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_simplecontrols_xaml_property_229, form: rt::SetterForm::Plain, value: rt::ThemeValue::Int(2_i32) }),
+                rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_simplecontrols_xaml_property_230, form: rt::SetterForm::Plain, value: rt::ThemeValue::Int(0_i32) }),
             ],
         },
         rt::StyleMember::Style {
@@ -9793,8 +9799,8 @@ static BUILD_CONTROLS_SIMPLECONTROLS_XAML_DEFERRED_208_THEME: rt::ControlThemeTa
             line: 73,
             position: 6,
             members: &[
-                rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_simplecontrols_xaml_property_229, form: rt::SetterForm::Plain, value: rt::ThemeValue::Int(1_i32) }),
-                rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_simplecontrols_xaml_property_228, form: rt::SetterForm::Plain, value: rt::ThemeValue::Int(2_i32) }),
+                rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_simplecontrols_xaml_property_230, form: rt::SetterForm::Plain, value: rt::ThemeValue::Int(1_i32) }),
+                rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_simplecontrols_xaml_property_229, form: rt::SetterForm::Plain, value: rt::ThemeValue::Int(2_i32) }),
             ],
         },
         rt::StyleMember::Style {
@@ -9803,8 +9809,8 @@ static BUILD_CONTROLS_SIMPLECONTROLS_XAML_DEFERRED_208_THEME: rt::ControlThemeTa
             line: 79,
             position: 6,
             members: &[
-                rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_simplecontrols_xaml_property_228, form: rt::SetterForm::Plain, value: rt::ThemeValue::Int(1_i32) }),
-                rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_simplecontrols_xaml_property_229, form: rt::SetterForm::Plain, value: rt::ThemeValue::Int(0_i32) }),
+                rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_simplecontrols_xaml_property_229, form: rt::SetterForm::Plain, value: rt::ThemeValue::Int(1_i32) }),
+                rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_simplecontrols_xaml_property_230, form: rt::SetterForm::Plain, value: rt::ThemeValue::Int(0_i32) }),
                 rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_simplecontrols_xaml_property_29, form: rt::SetterForm::Parented, value: rt::ThemeValue::Computed(build_controls_simplecontrols_xaml_deferred_208_value_1) }),
             ],
         },
@@ -9814,8 +9820,8 @@ static BUILD_CONTROLS_SIMPLECONTROLS_XAML_DEFERRED_208_THEME: rt::ControlThemeTa
             line: 85,
             position: 6,
             members: &[
+                rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_simplecontrols_xaml_property_230, form: rt::SetterForm::Plain, value: rt::ThemeValue::Int(1_i32) }),
                 rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_simplecontrols_xaml_property_229, form: rt::SetterForm::Plain, value: rt::ThemeValue::Int(1_i32) }),
-                rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_simplecontrols_xaml_property_228, form: rt::SetterForm::Plain, value: rt::ThemeValue::Int(1_i32) }),
             ],
         },
         rt::StyleMember::Style {
@@ -9824,8 +9830,8 @@ static BUILD_CONTROLS_SIMPLECONTROLS_XAML_DEFERRED_208_THEME: rt::ControlThemeTa
             line: 91,
             position: 6,
             members: &[
-                rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_simplecontrols_xaml_property_228, form: rt::SetterForm::Plain, value: rt::ThemeValue::Int(2_i32) }),
-                rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_simplecontrols_xaml_property_229, form: rt::SetterForm::Plain, value: rt::ThemeValue::Int(0_i32) }),
+                rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_simplecontrols_xaml_property_229, form: rt::SetterForm::Plain, value: rt::ThemeValue::Int(2_i32) }),
+                rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_simplecontrols_xaml_property_230, form: rt::SetterForm::Plain, value: rt::ThemeValue::Int(0_i32) }),
                 rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_simplecontrols_xaml_property_29, form: rt::SetterForm::Parented, value: rt::ThemeValue::Computed(build_controls_simplecontrols_xaml_deferred_208_value_2) }),
             ],
         },
@@ -9835,8 +9841,8 @@ static BUILD_CONTROLS_SIMPLECONTROLS_XAML_DEFERRED_208_THEME: rt::ControlThemeTa
             line: 97,
             position: 6,
             members: &[
+                rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_simplecontrols_xaml_property_230, form: rt::SetterForm::Plain, value: rt::ThemeValue::Int(1_i32) }),
                 rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_simplecontrols_xaml_property_229, form: rt::SetterForm::Plain, value: rt::ThemeValue::Int(1_i32) }),
-                rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_simplecontrols_xaml_property_228, form: rt::SetterForm::Plain, value: rt::ThemeValue::Int(1_i32) }),
             ],
         },
         rt::StyleMember::Style {
@@ -9845,8 +9851,8 @@ static BUILD_CONTROLS_SIMPLECONTROLS_XAML_DEFERRED_208_THEME: rt::ControlThemeTa
             line: 103,
             position: 6,
             members: &[
-                rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_simplecontrols_xaml_property_228, form: rt::SetterForm::Plain, value: rt::ThemeValue::Int(1_i32) }),
-                rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_simplecontrols_xaml_property_229, form: rt::SetterForm::Plain, value: rt::ThemeValue::Int(0_i32) }),
+                rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_simplecontrols_xaml_property_229, form: rt::SetterForm::Plain, value: rt::ThemeValue::Int(1_i32) }),
+                rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_simplecontrols_xaml_property_230, form: rt::SetterForm::Plain, value: rt::ThemeValue::Int(0_i32) }),
                 rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_simplecontrols_xaml_property_29, form: rt::SetterForm::Parented, value: rt::ThemeValue::Computed(build_controls_simplecontrols_xaml_deferred_208_value_3) }),
             ],
         },
@@ -9856,8 +9862,8 @@ static BUILD_CONTROLS_SIMPLECONTROLS_XAML_DEFERRED_208_THEME: rt::ControlThemeTa
             line: 109,
             position: 6,
             members: &[
+                rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_simplecontrols_xaml_property_230, form: rt::SetterForm::Plain, value: rt::ThemeValue::Int(1_i32) }),
                 rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_simplecontrols_xaml_property_229, form: rt::SetterForm::Plain, value: rt::ThemeValue::Int(1_i32) }),
-                rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_simplecontrols_xaml_property_228, form: rt::SetterForm::Plain, value: rt::ThemeValue::Int(1_i32) }),
             ],
         },
         rt::StyleMember::Style {
@@ -9876,8 +9882,8 @@ static BUILD_CONTROLS_SIMPLECONTROLS_XAML_DEFERRED_208_THEME: rt::ControlThemeTa
             position: 6,
             members: &[
                 rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_simplecontrols_xaml_property_29, form: rt::SetterForm::Parented, value: rt::ThemeValue::Computed(build_controls_simplecontrols_xaml_deferred_208_value_4) }),
-                rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_simplecontrols_xaml_property_228, form: rt::SetterForm::Plain, value: rt::ThemeValue::Int(2_i32) }),
-                rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_simplecontrols_xaml_property_229, form: rt::SetterForm::Plain, value: rt::ThemeValue::Int(1_i32) }),
+                rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_simplecontrols_xaml_property_229, form: rt::SetterForm::Plain, value: rt::ThemeValue::Int(2_i32) }),
+                rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_simplecontrols_xaml_property_230, form: rt::SetterForm::Plain, value: rt::ThemeValue::Int(1_i32) }),
             ],
         },
         rt::StyleMember::Style {
@@ -9886,8 +9892,8 @@ static BUILD_CONTROLS_SIMPLECONTROLS_XAML_DEFERRED_208_THEME: rt::ControlThemeTa
             line: 154,
             position: 6,
             members: &[
-                rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_simplecontrols_xaml_property_229, form: rt::SetterForm::Plain, value: rt::ThemeValue::Int(0_i32) }),
-                rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_simplecontrols_xaml_property_228, form: rt::SetterForm::Plain, value: rt::ThemeValue::Int(2_i32) }),
+                rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_simplecontrols_xaml_property_230, form: rt::SetterForm::Plain, value: rt::ThemeValue::Int(0_i32) }),
+                rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_simplecontrols_xaml_property_229, form: rt::SetterForm::Plain, value: rt::ThemeValue::Int(2_i32) }),
             ],
         },
         rt::StyleMember::Style {
@@ -9896,8 +9902,8 @@ static BUILD_CONTROLS_SIMPLECONTROLS_XAML_DEFERRED_208_THEME: rt::ControlThemeTa
             line: 160,
             position: 6,
             members: &[
-                rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_simplecontrols_xaml_property_228, form: rt::SetterForm::Plain, value: rt::ThemeValue::Int(1_i32) }),
                 rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_simplecontrols_xaml_property_229, form: rt::SetterForm::Plain, value: rt::ThemeValue::Int(1_i32) }),
+                rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_simplecontrols_xaml_property_230, form: rt::SetterForm::Plain, value: rt::ThemeValue::Int(1_i32) }),
                 rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_simplecontrols_xaml_property_29, form: rt::SetterForm::Parented, value: rt::ThemeValue::Computed(build_controls_simplecontrols_xaml_deferred_208_value_5) }),
             ],
         },
@@ -9907,8 +9913,8 @@ static BUILD_CONTROLS_SIMPLECONTROLS_XAML_DEFERRED_208_THEME: rt::ControlThemeTa
             line: 166,
             position: 6,
             members: &[
-                rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_simplecontrols_xaml_property_229, form: rt::SetterForm::Plain, value: rt::ThemeValue::Int(0_i32) }),
-                rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_simplecontrols_xaml_property_228, form: rt::SetterForm::Plain, value: rt::ThemeValue::Int(1_i32) }),
+                rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_simplecontrols_xaml_property_230, form: rt::SetterForm::Plain, value: rt::ThemeValue::Int(0_i32) }),
+                rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_simplecontrols_xaml_property_229, form: rt::SetterForm::Plain, value: rt::ThemeValue::Int(1_i32) }),
             ],
         },
         rt::StyleMember::Style {
@@ -9917,8 +9923,8 @@ static BUILD_CONTROLS_SIMPLECONTROLS_XAML_DEFERRED_208_THEME: rt::ControlThemeTa
             line: 172,
             position: 6,
             members: &[
-                rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_simplecontrols_xaml_property_228, form: rt::SetterForm::Plain, value: rt::ThemeValue::Int(2_i32) }),
-                rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_simplecontrols_xaml_property_229, form: rt::SetterForm::Plain, value: rt::ThemeValue::Int(1_i32) }),
+                rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_simplecontrols_xaml_property_229, form: rt::SetterForm::Plain, value: rt::ThemeValue::Int(2_i32) }),
+                rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_simplecontrols_xaml_property_230, form: rt::SetterForm::Plain, value: rt::ThemeValue::Int(1_i32) }),
                 rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_simplecontrols_xaml_property_29, form: rt::SetterForm::Parented, value: rt::ThemeValue::Computed(build_controls_simplecontrols_xaml_deferred_208_value_6) }),
             ],
         },
@@ -9928,8 +9934,8 @@ static BUILD_CONTROLS_SIMPLECONTROLS_XAML_DEFERRED_208_THEME: rt::ControlThemeTa
             line: 178,
             position: 6,
             members: &[
-                rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_simplecontrols_xaml_property_229, form: rt::SetterForm::Plain, value: rt::ThemeValue::Int(0_i32) }),
-                rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_simplecontrols_xaml_property_228, form: rt::SetterForm::Plain, value: rt::ThemeValue::Int(1_i32) }),
+                rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_simplecontrols_xaml_property_230, form: rt::SetterForm::Plain, value: rt::ThemeValue::Int(0_i32) }),
+                rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_simplecontrols_xaml_property_229, form: rt::SetterForm::Plain, value: rt::ThemeValue::Int(1_i32) }),
             ],
         },
         rt::StyleMember::Style {
@@ -9938,8 +9944,8 @@ static BUILD_CONTROLS_SIMPLECONTROLS_XAML_DEFERRED_208_THEME: rt::ControlThemeTa
             line: 184,
             position: 6,
             members: &[
-                rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_simplecontrols_xaml_property_228, form: rt::SetterForm::Plain, value: rt::ThemeValue::Int(1_i32) }),
                 rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_simplecontrols_xaml_property_229, form: rt::SetterForm::Plain, value: rt::ThemeValue::Int(1_i32) }),
+                rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_simplecontrols_xaml_property_230, form: rt::SetterForm::Plain, value: rt::ThemeValue::Int(1_i32) }),
                 rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_simplecontrols_xaml_property_29, form: rt::SetterForm::Parented, value: rt::ThemeValue::Computed(build_controls_simplecontrols_xaml_deferred_208_value_7) }),
             ],
         },
@@ -9949,8 +9955,8 @@ static BUILD_CONTROLS_SIMPLECONTROLS_XAML_DEFERRED_208_THEME: rt::ControlThemeTa
             line: 190,
             position: 6,
             members: &[
-                rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_simplecontrols_xaml_property_229, form: rt::SetterForm::Plain, value: rt::ThemeValue::Int(0_i32) }),
-                rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_simplecontrols_xaml_property_228, form: rt::SetterForm::Plain, value: rt::ThemeValue::Int(1_i32) }),
+                rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_simplecontrols_xaml_property_230, form: rt::SetterForm::Plain, value: rt::ThemeValue::Int(0_i32) }),
+                rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_simplecontrols_xaml_property_229, form: rt::SetterForm::Plain, value: rt::ThemeValue::Int(1_i32) }),
             ],
         },
         rt::StyleMember::Style {
@@ -9969,8 +9975,8 @@ static BUILD_CONTROLS_SIMPLECONTROLS_XAML_DEFERRED_208_THEME: rt::ControlThemeTa
             position: 6,
             members: &[
                 rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_simplecontrols_xaml_property_30, form: rt::SetterForm::Parented, value: rt::ThemeValue::Computed(build_controls_simplecontrols_xaml_deferred_208_value_8) }),
-                rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_simplecontrols_xaml_property_230, form: rt::SetterForm::Plain, value: rt::ThemeValue::Int(1_i32) }),
-                rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_simplecontrols_xaml_property_231, form: rt::SetterForm::Plain, value: rt::ThemeValue::Int(0_i32) }),
+                rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_simplecontrols_xaml_property_231, form: rt::SetterForm::Plain, value: rt::ThemeValue::Int(1_i32) }),
+                rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_simplecontrols_xaml_property_232, form: rt::SetterForm::Plain, value: rt::ThemeValue::Int(0_i32) }),
             ],
         },
         rt::StyleMember::Style {
@@ -9979,8 +9985,8 @@ static BUILD_CONTROLS_SIMPLECONTROLS_XAML_DEFERRED_208_THEME: rt::ControlThemeTa
             line: 237,
             position: 6,
             members: &[
-                rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_simplecontrols_xaml_property_231, form: rt::SetterForm::Plain, value: rt::ThemeValue::Int(1_i32) }),
-                rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_simplecontrols_xaml_property_230, form: rt::SetterForm::Plain, value: rt::ThemeValue::Int(2_i32) }),
+                rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_simplecontrols_xaml_property_232, form: rt::SetterForm::Plain, value: rt::ThemeValue::Int(1_i32) }),
+                rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_simplecontrols_xaml_property_231, form: rt::SetterForm::Plain, value: rt::ThemeValue::Int(2_i32) }),
             ],
         },
         rt::StyleMember::Style {
@@ -9989,8 +9995,8 @@ static BUILD_CONTROLS_SIMPLECONTROLS_XAML_DEFERRED_208_THEME: rt::ControlThemeTa
             line: 243,
             position: 6,
             members: &[
-                rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_simplecontrols_xaml_property_230, form: rt::SetterForm::Plain, value: rt::ThemeValue::Int(1_i32) }),
-                rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_simplecontrols_xaml_property_231, form: rt::SetterForm::Plain, value: rt::ThemeValue::Int(0_i32) }),
+                rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_simplecontrols_xaml_property_231, form: rt::SetterForm::Plain, value: rt::ThemeValue::Int(1_i32) }),
+                rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_simplecontrols_xaml_property_232, form: rt::SetterForm::Plain, value: rt::ThemeValue::Int(0_i32) }),
                 rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_simplecontrols_xaml_property_30, form: rt::SetterForm::Parented, value: rt::ThemeValue::Computed(build_controls_simplecontrols_xaml_deferred_208_value_9) }),
             ],
         },
@@ -10000,8 +10006,8 @@ static BUILD_CONTROLS_SIMPLECONTROLS_XAML_DEFERRED_208_THEME: rt::ControlThemeTa
             line: 249,
             position: 6,
             members: &[
+                rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_simplecontrols_xaml_property_232, form: rt::SetterForm::Plain, value: rt::ThemeValue::Int(1_i32) }),
                 rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_simplecontrols_xaml_property_231, form: rt::SetterForm::Plain, value: rt::ThemeValue::Int(1_i32) }),
-                rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_simplecontrols_xaml_property_230, form: rt::SetterForm::Plain, value: rt::ThemeValue::Int(1_i32) }),
             ],
         },
         rt::StyleMember::Style {
@@ -10010,8 +10016,8 @@ static BUILD_CONTROLS_SIMPLECONTROLS_XAML_DEFERRED_208_THEME: rt::ControlThemeTa
             line: 255,
             position: 6,
             members: &[
-                rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_simplecontrols_xaml_property_230, form: rt::SetterForm::Plain, value: rt::ThemeValue::Int(1_i32) }),
-                rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_simplecontrols_xaml_property_231, form: rt::SetterForm::Plain, value: rt::ThemeValue::Int(0_i32) }),
+                rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_simplecontrols_xaml_property_231, form: rt::SetterForm::Plain, value: rt::ThemeValue::Int(1_i32) }),
+                rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_simplecontrols_xaml_property_232, form: rt::SetterForm::Plain, value: rt::ThemeValue::Int(0_i32) }),
                 rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_simplecontrols_xaml_property_30, form: rt::SetterForm::Parented, value: rt::ThemeValue::Computed(build_controls_simplecontrols_xaml_deferred_208_value_10) }),
             ],
         },
@@ -10021,8 +10027,8 @@ static BUILD_CONTROLS_SIMPLECONTROLS_XAML_DEFERRED_208_THEME: rt::ControlThemeTa
             line: 261,
             position: 6,
             members: &[
+                rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_simplecontrols_xaml_property_232, form: rt::SetterForm::Plain, value: rt::ThemeValue::Int(1_i32) }),
                 rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_simplecontrols_xaml_property_231, form: rt::SetterForm::Plain, value: rt::ThemeValue::Int(1_i32) }),
-                rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_simplecontrols_xaml_property_230, form: rt::SetterForm::Plain, value: rt::ThemeValue::Int(1_i32) }),
             ],
         },
         rt::StyleMember::Style {
@@ -10031,8 +10037,8 @@ static BUILD_CONTROLS_SIMPLECONTROLS_XAML_DEFERRED_208_THEME: rt::ControlThemeTa
             line: 267,
             position: 6,
             members: &[
-                rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_simplecontrols_xaml_property_230, form: rt::SetterForm::Plain, value: rt::ThemeValue::Int(1_i32) }),
-                rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_simplecontrols_xaml_property_231, form: rt::SetterForm::Plain, value: rt::ThemeValue::Int(0_i32) }),
+                rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_simplecontrols_xaml_property_231, form: rt::SetterForm::Plain, value: rt::ThemeValue::Int(1_i32) }),
+                rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_simplecontrols_xaml_property_232, form: rt::SetterForm::Plain, value: rt::ThemeValue::Int(0_i32) }),
                 rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_simplecontrols_xaml_property_30, form: rt::SetterForm::Parented, value: rt::ThemeValue::Computed(build_controls_simplecontrols_xaml_deferred_208_value_11) }),
             ],
         },
@@ -10042,8 +10048,8 @@ static BUILD_CONTROLS_SIMPLECONTROLS_XAML_DEFERRED_208_THEME: rt::ControlThemeTa
             line: 273,
             position: 6,
             members: &[
+                rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_simplecontrols_xaml_property_232, form: rt::SetterForm::Plain, value: rt::ThemeValue::Int(1_i32) }),
                 rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_simplecontrols_xaml_property_231, form: rt::SetterForm::Plain, value: rt::ThemeValue::Int(1_i32) }),
-                rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_simplecontrols_xaml_property_230, form: rt::SetterForm::Plain, value: rt::ThemeValue::Int(1_i32) }),
             ],
         },
         rt::StyleMember::Style {
@@ -10062,8 +10068,8 @@ static BUILD_CONTROLS_SIMPLECONTROLS_XAML_DEFERRED_208_THEME: rt::ControlThemeTa
             position: 6,
             members: &[
                 rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_simplecontrols_xaml_property_30, form: rt::SetterForm::Parented, value: rt::ThemeValue::Computed(build_controls_simplecontrols_xaml_deferred_208_value_12) }),
-                rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_simplecontrols_xaml_property_230, form: rt::SetterForm::Plain, value: rt::ThemeValue::Int(2_i32) }),
-                rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_simplecontrols_xaml_property_231, form: rt::SetterForm::Plain, value: rt::ThemeValue::Int(1_i32) }),
+                rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_simplecontrols_xaml_property_231, form: rt::SetterForm::Plain, value: rt::ThemeValue::Int(2_i32) }),
+                rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_simplecontrols_xaml_property_232, form: rt::SetterForm::Plain, value: rt::ThemeValue::Int(1_i32) }),
             ],
         },
         rt::StyleMember::Style {
@@ -10072,8 +10078,8 @@ static BUILD_CONTROLS_SIMPLECONTROLS_XAML_DEFERRED_208_THEME: rt::ControlThemeTa
             line: 320,
             position: 6,
             members: &[
-                rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_simplecontrols_xaml_property_231, form: rt::SetterForm::Plain, value: rt::ThemeValue::Int(0_i32) }),
-                rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_simplecontrols_xaml_property_230, form: rt::SetterForm::Plain, value: rt::ThemeValue::Int(2_i32) }),
+                rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_simplecontrols_xaml_property_232, form: rt::SetterForm::Plain, value: rt::ThemeValue::Int(0_i32) }),
+                rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_simplecontrols_xaml_property_231, form: rt::SetterForm::Plain, value: rt::ThemeValue::Int(2_i32) }),
             ],
         },
         rt::StyleMember::Style {
@@ -10082,8 +10088,8 @@ static BUILD_CONTROLS_SIMPLECONTROLS_XAML_DEFERRED_208_THEME: rt::ControlThemeTa
             line: 326,
             position: 6,
             members: &[
-                rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_simplecontrols_xaml_property_230, form: rt::SetterForm::Plain, value: rt::ThemeValue::Int(1_i32) }),
                 rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_simplecontrols_xaml_property_231, form: rt::SetterForm::Plain, value: rt::ThemeValue::Int(1_i32) }),
+                rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_simplecontrols_xaml_property_232, form: rt::SetterForm::Plain, value: rt::ThemeValue::Int(1_i32) }),
                 rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_simplecontrols_xaml_property_30, form: rt::SetterForm::Parented, value: rt::ThemeValue::Computed(build_controls_simplecontrols_xaml_deferred_208_value_13) }),
             ],
         },
@@ -10093,8 +10099,8 @@ static BUILD_CONTROLS_SIMPLECONTROLS_XAML_DEFERRED_208_THEME: rt::ControlThemeTa
             line: 332,
             position: 6,
             members: &[
-                rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_simplecontrols_xaml_property_231, form: rt::SetterForm::Plain, value: rt::ThemeValue::Int(0_i32) }),
-                rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_simplecontrols_xaml_property_230, form: rt::SetterForm::Plain, value: rt::ThemeValue::Int(1_i32) }),
+                rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_simplecontrols_xaml_property_232, form: rt::SetterForm::Plain, value: rt::ThemeValue::Int(0_i32) }),
+                rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_simplecontrols_xaml_property_231, form: rt::SetterForm::Plain, value: rt::ThemeValue::Int(1_i32) }),
             ],
         },
         rt::StyleMember::Style {
@@ -10103,8 +10109,8 @@ static BUILD_CONTROLS_SIMPLECONTROLS_XAML_DEFERRED_208_THEME: rt::ControlThemeTa
             line: 338,
             position: 6,
             members: &[
-                rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_simplecontrols_xaml_property_230, form: rt::SetterForm::Plain, value: rt::ThemeValue::Int(2_i32) }),
-                rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_simplecontrols_xaml_property_231, form: rt::SetterForm::Plain, value: rt::ThemeValue::Int(1_i32) }),
+                rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_simplecontrols_xaml_property_231, form: rt::SetterForm::Plain, value: rt::ThemeValue::Int(2_i32) }),
+                rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_simplecontrols_xaml_property_232, form: rt::SetterForm::Plain, value: rt::ThemeValue::Int(1_i32) }),
                 rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_simplecontrols_xaml_property_30, form: rt::SetterForm::Parented, value: rt::ThemeValue::Computed(build_controls_simplecontrols_xaml_deferred_208_value_14) }),
             ],
         },
@@ -10114,8 +10120,8 @@ static BUILD_CONTROLS_SIMPLECONTROLS_XAML_DEFERRED_208_THEME: rt::ControlThemeTa
             line: 344,
             position: 6,
             members: &[
-                rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_simplecontrols_xaml_property_231, form: rt::SetterForm::Plain, value: rt::ThemeValue::Int(0_i32) }),
-                rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_simplecontrols_xaml_property_230, form: rt::SetterForm::Plain, value: rt::ThemeValue::Int(1_i32) }),
+                rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_simplecontrols_xaml_property_232, form: rt::SetterForm::Plain, value: rt::ThemeValue::Int(0_i32) }),
+                rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_simplecontrols_xaml_property_231, form: rt::SetterForm::Plain, value: rt::ThemeValue::Int(1_i32) }),
             ],
         },
         rt::StyleMember::Style {
@@ -10124,8 +10130,8 @@ static BUILD_CONTROLS_SIMPLECONTROLS_XAML_DEFERRED_208_THEME: rt::ControlThemeTa
             line: 350,
             position: 6,
             members: &[
-                rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_simplecontrols_xaml_property_230, form: rt::SetterForm::Plain, value: rt::ThemeValue::Int(1_i32) }),
                 rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_simplecontrols_xaml_property_231, form: rt::SetterForm::Plain, value: rt::ThemeValue::Int(1_i32) }),
+                rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_simplecontrols_xaml_property_232, form: rt::SetterForm::Plain, value: rt::ThemeValue::Int(1_i32) }),
                 rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_simplecontrols_xaml_property_30, form: rt::SetterForm::Parented, value: rt::ThemeValue::Computed(build_controls_simplecontrols_xaml_deferred_208_value_15) }),
             ],
         },
@@ -10135,8 +10141,8 @@ static BUILD_CONTROLS_SIMPLECONTROLS_XAML_DEFERRED_208_THEME: rt::ControlThemeTa
             line: 356,
             position: 6,
             members: &[
-                rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_simplecontrols_xaml_property_231, form: rt::SetterForm::Plain, value: rt::ThemeValue::Int(0_i32) }),
-                rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_simplecontrols_xaml_property_230, form: rt::SetterForm::Plain, value: rt::ThemeValue::Int(1_i32) }),
+                rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_simplecontrols_xaml_property_232, form: rt::SetterForm::Plain, value: rt::ThemeValue::Int(0_i32) }),
+                rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_simplecontrols_xaml_property_231, form: rt::SetterForm::Plain, value: rt::ThemeValue::Int(1_i32) }),
             ],
         },
         rt::StyleMember::Style {
@@ -10145,7 +10151,7 @@ static BUILD_CONTROLS_SIMPLECONTROLS_XAML_DEFERRED_208_THEME: rt::ControlThemeTa
             line: 363,
             position: 6,
             members: &[
-                rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_simplecontrols_xaml_property_87, form: rt::SetterForm::Parented, value: rt::ThemeValue::Computed(build_controls_simplecontrols_xaml_deferred_208_value_16) }),
+                rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_simplecontrols_xaml_property_89, form: rt::SetterForm::Parented, value: rt::ThemeValue::Computed(build_controls_simplecontrols_xaml_deferred_208_value_16) }),
                 rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_simplecontrols_xaml_property_29, form: rt::SetterForm::Parented, value: rt::ThemeValue::Computed(build_controls_simplecontrols_xaml_deferred_208_value_17) }),
             ],
         },
@@ -10155,7 +10161,7 @@ static BUILD_CONTROLS_SIMPLECONTROLS_XAML_DEFERRED_208_THEME: rt::ControlThemeTa
             line: 373,
             position: 6,
             members: &[
-                rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_simplecontrols_xaml_property_87, form: rt::SetterForm::Parented, value: rt::ThemeValue::Computed(build_controls_simplecontrols_xaml_deferred_208_value_18) }),
+                rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_simplecontrols_xaml_property_89, form: rt::SetterForm::Parented, value: rt::ThemeValue::Computed(build_controls_simplecontrols_xaml_deferred_208_value_18) }),
                 rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_simplecontrols_xaml_property_29, form: rt::SetterForm::Parented, value: rt::ThemeValue::Computed(build_controls_simplecontrols_xaml_deferred_208_value_19) }),
             ],
         },
@@ -10165,7 +10171,7 @@ static BUILD_CONTROLS_SIMPLECONTROLS_XAML_DEFERRED_208_THEME: rt::ControlThemeTa
             line: 384,
             position: 6,
             members: &[
-                rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_simplecontrols_xaml_property_87, form: rt::SetterForm::Parented, value: rt::ThemeValue::Computed(build_controls_simplecontrols_xaml_deferred_208_value_20) }),
+                rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_simplecontrols_xaml_property_89, form: rt::SetterForm::Parented, value: rt::ThemeValue::Computed(build_controls_simplecontrols_xaml_deferred_208_value_20) }),
                 rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_simplecontrols_xaml_property_29, form: rt::SetterForm::Parented, value: rt::ThemeValue::Computed(build_controls_simplecontrols_xaml_deferred_208_value_21) }),
             ],
         },
@@ -10175,7 +10181,7 @@ static BUILD_CONTROLS_SIMPLECONTROLS_XAML_DEFERRED_208_THEME: rt::ControlThemeTa
             line: 394,
             position: 6,
             members: &[
-                rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_simplecontrols_xaml_property_87, form: rt::SetterForm::Parented, value: rt::ThemeValue::Computed(build_controls_simplecontrols_xaml_deferred_208_value_22) }),
+                rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_simplecontrols_xaml_property_89, form: rt::SetterForm::Parented, value: rt::ThemeValue::Computed(build_controls_simplecontrols_xaml_deferred_208_value_22) }),
                 rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_simplecontrols_xaml_property_29, form: rt::SetterForm::Parented, value: rt::ThemeValue::Computed(build_controls_simplecontrols_xaml_deferred_208_value_23) }),
             ],
         },
@@ -10185,7 +10191,7 @@ static BUILD_CONTROLS_SIMPLECONTROLS_XAML_DEFERRED_208_THEME: rt::ControlThemeTa
             line: 406,
             position: 6,
             members: &[
-                rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_simplecontrols_xaml_property_87, form: rt::SetterForm::Parented, value: rt::ThemeValue::Computed(build_controls_simplecontrols_xaml_deferred_208_value_24) }),
+                rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_simplecontrols_xaml_property_89, form: rt::SetterForm::Parented, value: rt::ThemeValue::Computed(build_controls_simplecontrols_xaml_deferred_208_value_24) }),
                 rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_simplecontrols_xaml_property_30, form: rt::SetterForm::Parented, value: rt::ThemeValue::Computed(build_controls_simplecontrols_xaml_deferred_208_value_25) }),
             ],
         },
@@ -10195,7 +10201,7 @@ static BUILD_CONTROLS_SIMPLECONTROLS_XAML_DEFERRED_208_THEME: rt::ControlThemeTa
             line: 416,
             position: 6,
             members: &[
-                rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_simplecontrols_xaml_property_87, form: rt::SetterForm::Parented, value: rt::ThemeValue::Computed(build_controls_simplecontrols_xaml_deferred_208_value_26) }),
+                rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_simplecontrols_xaml_property_89, form: rt::SetterForm::Parented, value: rt::ThemeValue::Computed(build_controls_simplecontrols_xaml_deferred_208_value_26) }),
                 rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_simplecontrols_xaml_property_30, form: rt::SetterForm::Parented, value: rt::ThemeValue::Computed(build_controls_simplecontrols_xaml_deferred_208_value_27) }),
             ],
         },
@@ -10205,7 +10211,7 @@ static BUILD_CONTROLS_SIMPLECONTROLS_XAML_DEFERRED_208_THEME: rt::ControlThemeTa
             line: 427,
             position: 6,
             members: &[
-                rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_simplecontrols_xaml_property_87, form: rt::SetterForm::Parented, value: rt::ThemeValue::Computed(build_controls_simplecontrols_xaml_deferred_208_value_28) }),
+                rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_simplecontrols_xaml_property_89, form: rt::SetterForm::Parented, value: rt::ThemeValue::Computed(build_controls_simplecontrols_xaml_deferred_208_value_28) }),
                 rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_simplecontrols_xaml_property_30, form: rt::SetterForm::Parented, value: rt::ThemeValue::Computed(build_controls_simplecontrols_xaml_deferred_208_value_29) }),
             ],
         },
@@ -10215,7 +10221,7 @@ static BUILD_CONTROLS_SIMPLECONTROLS_XAML_DEFERRED_208_THEME: rt::ControlThemeTa
             line: 437,
             position: 6,
             members: &[
-                rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_simplecontrols_xaml_property_87, form: rt::SetterForm::Parented, value: rt::ThemeValue::Computed(build_controls_simplecontrols_xaml_deferred_208_value_30) }),
+                rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_simplecontrols_xaml_property_89, form: rt::SetterForm::Parented, value: rt::ThemeValue::Computed(build_controls_simplecontrols_xaml_deferred_208_value_30) }),
                 rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_simplecontrols_xaml_property_30, form: rt::SetterForm::Parented, value: rt::ThemeValue::Computed(build_controls_simplecontrols_xaml_deferred_208_value_31) }),
             ],
         },
@@ -11051,7 +11057,7 @@ static BUILD_CONTROLS_SIMPLECONTROLS_XAML_BINDINGS_160: &[rt::TemplateBindingRow
     rt::TemplateBindingRow { target: build_controls_simplecontrols_xaml_property_26, source: build_controls_simplecontrols_xaml_property_10, line: 57, position: 17 },
     rt::TemplateBindingRow { target: build_controls_simplecontrols_xaml_property_27, source: build_controls_simplecontrols_xaml_property_12, line: 58, position: 17 },
     rt::TemplateBindingRow { target: build_controls_simplecontrols_xaml_property_34, source: build_controls_simplecontrols_xaml_property_16, line: 59, position: 17 },
-    rt::TemplateBindingRow { target: build_controls_simplecontrols_xaml_property_72, source: build_controls_simplecontrols_xaml_property_2, line: 60, position: 17 },
+    rt::TemplateBindingRow { target: build_controls_simplecontrols_xaml_property_74, source: build_controls_simplecontrols_xaml_property_2, line: 60, position: 17 },
 ];
 
 /// The control theme built by `build_controls_simplecontrols_xaml_deferred_217`, interpreted by `rt::build_control_theme` (#568).
@@ -11070,7 +11076,7 @@ static BUILD_CONTROLS_SIMPLECONTROLS_XAML_BINDINGS_161: &[rt::TemplateBindingRow
     rt::TemplateBindingRow { target: build_controls_simplecontrols_xaml_property_26, source: build_controls_simplecontrols_xaml_property_10, line: 253, position: 17 },
     rt::TemplateBindingRow { target: build_controls_simplecontrols_xaml_property_27, source: build_controls_simplecontrols_xaml_property_12, line: 254, position: 17 },
     rt::TemplateBindingRow { target: build_controls_simplecontrols_xaml_property_34, source: build_controls_simplecontrols_xaml_property_16, line: 255, position: 17 },
-    rt::TemplateBindingRow { target: build_controls_simplecontrols_xaml_property_72, source: build_controls_simplecontrols_xaml_property_2, line: 256, position: 17 },
+    rt::TemplateBindingRow { target: build_controls_simplecontrols_xaml_property_74, source: build_controls_simplecontrols_xaml_property_2, line: 256, position: 17 },
 ];
 
 /// The control theme built by `build_controls_simplecontrols_xaml_deferred_221`, interpreted by `rt::build_control_theme` (#568).
@@ -11078,8 +11084,8 @@ static BUILD_CONTROLS_SIMPLECONTROLS_XAML_DEFERRED_221_THEME: rt::ControlThemeTa
     parent: true,
     members: &[
         rt::StyleMember::TargetType(<::ferroui_dialogs::ManagedFileChooserOverwritePrompt as ::ferroui_base::StaticType>::TYPE),
-        rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_simplecontrols_xaml_property_65, form: rt::SetterForm::Plain, value: rt::ThemeValue::Double(270.0_f64) }),
-        rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_simplecontrols_xaml_property_222, form: rt::SetterForm::Plain, value: rt::ThemeValue::Double(400.0_f64) }),
+        rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_simplecontrols_xaml_property_67, form: rt::SetterForm::Plain, value: rt::ThemeValue::Double(270.0_f64) }),
+        rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_simplecontrols_xaml_property_223, form: rt::SetterForm::Plain, value: rt::ThemeValue::Double(400.0_f64) }),
         rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_simplecontrols_xaml_property_19, form: rt::SetterForm::Parented, value: rt::ThemeValue::Template(rt::ThemeTemplate { target_type: ::core::option::Option::None, content_type: <::ferroui_controls::Control as ::ferroui_base::StaticType>::TYPE, build: build_controls_simplecontrols_xaml_deferred_222, parent: true, line: 252, position: 10 }) }),
     ],
 };
@@ -11101,38 +11107,38 @@ static BUILD_CONTROLS_SIMPLECONTROLS_XAML_BINDINGS_163: &[rt::TemplateBindingRow
 ];
 
 /// A property definition of the tables of `Controls/SimpleControls.xaml` (#568).
-fn build_controls_simplecontrols_xaml_property_232() -> &'static ::ferroui_base::FerroProperty {
+fn build_controls_simplecontrols_xaml_property_233() -> &'static ::ferroui_base::FerroProperty {
     rt::property(::ferroui_base::media::SolidColorBrush::color_property())
 }
 
 /// A property definition of the tables of `Controls/SimpleControls.xaml` (#568).
-fn build_controls_simplecontrols_xaml_property_233() -> &'static ::ferroui_base::FerroProperty {
+fn build_controls_simplecontrols_xaml_property_234() -> &'static ::ferroui_base::FerroProperty {
     rt::property(::ferroui_base::media::Brush::opacity_property())
 }
 
 /// The dynamic resources of a run of `Controls/SimpleControls.xaml`, bound in order by `rt::bind_dynamic_resources` (#568).
 static BUILD_CONTROLS_SIMPLECONTROLS_XAML_RESOURCES_164: &[rt::DynamicResourceRow] = &[
-    rt::DynamicResourceRow { property: build_controls_simplecontrols_xaml_property_232, key: "ThemeControlMidColor", line: 64, position: 26 },
-    rt::DynamicResourceRow { property: build_controls_simplecontrols_xaml_property_233, key: "ThemeDisabledOpacity", line: 65, position: 26 },
+    rt::DynamicResourceRow { property: build_controls_simplecontrols_xaml_property_233, key: "ThemeControlMidColor", line: 64, position: 26 },
+    rt::DynamicResourceRow { property: build_controls_simplecontrols_xaml_property_234, key: "ThemeDisabledOpacity", line: 65, position: 26 },
 ];
 
 /// The dynamic resources of a run of `Controls/SimpleControls.xaml`, bound in order by `rt::bind_dynamic_resources` (#568).
 static BUILD_CONTROLS_SIMPLECONTROLS_XAML_RESOURCES_165: &[rt::DynamicResourceRow] = &[
-    rt::DynamicResourceRow { property: build_controls_simplecontrols_xaml_property_232, key: "ThemeControlHighColor", line: 98, position: 28 },
-    rt::DynamicResourceRow { property: build_controls_simplecontrols_xaml_property_233, key: "ThemeDisabledOpacity", line: 99, position: 28 },
+    rt::DynamicResourceRow { property: build_controls_simplecontrols_xaml_property_233, key: "ThemeControlHighColor", line: 98, position: 28 },
+    rt::DynamicResourceRow { property: build_controls_simplecontrols_xaml_property_234, key: "ThemeDisabledOpacity", line: 99, position: 28 },
 ];
 
 /// The dynamic resources of a run of `Controls/SimpleControls.xaml`, bound in order by `rt::bind_dynamic_resources` (#568).
 static BUILD_CONTROLS_SIMPLECONTROLS_XAML_RESOURCES_166: &[rt::DynamicResourceRow] = &[
-    rt::DynamicResourceRow { property: build_controls_simplecontrols_xaml_property_232, key: "ThemeControlMidColor", line: 102, position: 28 },
-    rt::DynamicResourceRow { property: build_controls_simplecontrols_xaml_property_233, key: "ThemeDisabledOpacity", line: 103, position: 28 },
+    rt::DynamicResourceRow { property: build_controls_simplecontrols_xaml_property_233, key: "ThemeControlMidColor", line: 102, position: 28 },
+    rt::DynamicResourceRow { property: build_controls_simplecontrols_xaml_property_234, key: "ThemeDisabledOpacity", line: 103, position: 28 },
 ];
 
 /// A selector chain of `Controls/SimpleControls.xaml`, built by `rt::build_selector` (#568).
 static BUILD_CONTROLS_SIMPLECONTROLS_XAML_SELECTOR_221: &[rt::SelectorStep] = &[rt::SelectorStep::Nesting, rt::SelectorStep::Class(":disabled"), rt::SelectorStep::Template, rt::SelectorStep::OfType(<::ferroui_controls::presenters::ContentPresenter as ::ferroui_base::ObjectType>::IDENTITY)];
 
 /// A property definition of the tables of `Controls/SimpleControls.xaml` (#568).
-fn build_controls_simplecontrols_xaml_property_234() -> &'static ::ferroui_base::FerroProperty {
+fn build_controls_simplecontrols_xaml_property_235() -> &'static ::ferroui_base::FerroProperty {
     rt::property(::ferroui_controls::Control::tag_property())
 }
 
@@ -11142,7 +11148,7 @@ fn build_controls_simplecontrols_xaml_selector_value_11() -> ::ferroui_base::Box
 }
 
 /// A selector chain of `Controls/SimpleControls.xaml`, built by `rt::build_selector` (#568).
-static BUILD_CONTROLS_SIMPLECONTROLS_XAML_SELECTOR_222: &[rt::SelectorStep] = &[rt::SelectorStep::Nesting, rt::SelectorStep::PropertyEquals { property: build_controls_simplecontrols_xaml_property_234, value: build_controls_simplecontrols_xaml_selector_value_11 }, rt::SelectorStep::Template, rt::SelectorStep::OfType(<::ferroui_controls::presenters::ContentPresenter as ::ferroui_base::ObjectType>::IDENTITY)];
+static BUILD_CONTROLS_SIMPLECONTROLS_XAML_SELECTOR_222: &[rt::SelectorStep] = &[rt::SelectorStep::Nesting, rt::SelectorStep::PropertyEquals { property: build_controls_simplecontrols_xaml_property_235, value: build_controls_simplecontrols_xaml_selector_value_11 }, rt::SelectorStep::Template, rt::SelectorStep::OfType(<::ferroui_controls::presenters::ContentPresenter as ::ferroui_base::ObjectType>::IDENTITY)];
 
 /// The value of a property selector of `Controls/SimpleControls.xaml` (#568).
 fn build_controls_simplecontrols_xaml_selector_value_12() -> ::ferroui_base::BoxedValue {
@@ -11150,7 +11156,7 @@ fn build_controls_simplecontrols_xaml_selector_value_12() -> ::ferroui_base::Box
 }
 
 /// A selector chain of `Controls/SimpleControls.xaml`, built by `rt::build_selector` (#568).
-static BUILD_CONTROLS_SIMPLECONTROLS_XAML_SELECTOR_223: &[rt::SelectorStep] = &[rt::SelectorStep::Nesting, rt::SelectorStep::PropertyEquals { property: build_controls_simplecontrols_xaml_property_234, value: build_controls_simplecontrols_xaml_selector_value_12 }];
+static BUILD_CONTROLS_SIMPLECONTROLS_XAML_SELECTOR_223: &[rt::SelectorStep] = &[rt::SelectorStep::Nesting, rt::SelectorStep::PropertyEquals { property: build_controls_simplecontrols_xaml_property_235, value: build_controls_simplecontrols_xaml_selector_value_12 }];
 
 /// The value of a property selector of `Controls/SimpleControls.xaml` (#568).
 fn build_controls_simplecontrols_xaml_selector_value_13() -> ::ferroui_base::BoxedValue {
@@ -11158,7 +11164,7 @@ fn build_controls_simplecontrols_xaml_selector_value_13() -> ::ferroui_base::Box
 }
 
 /// A selector chain of `Controls/SimpleControls.xaml`, built by `rt::build_selector` (#568).
-static BUILD_CONTROLS_SIMPLECONTROLS_XAML_SELECTOR_224: &[rt::SelectorStep] = &[rt::SelectorStep::Nesting, rt::SelectorStep::PropertyEquals { property: build_controls_simplecontrols_xaml_property_234, value: build_controls_simplecontrols_xaml_selector_value_13 }, rt::SelectorStep::Template, rt::SelectorStep::OfType(<::ferroui_controls::presenters::ContentPresenter as ::ferroui_base::ObjectType>::IDENTITY)];
+static BUILD_CONTROLS_SIMPLECONTROLS_XAML_SELECTOR_224: &[rt::SelectorStep] = &[rt::SelectorStep::Nesting, rt::SelectorStep::PropertyEquals { property: build_controls_simplecontrols_xaml_property_235, value: build_controls_simplecontrols_xaml_selector_value_13 }, rt::SelectorStep::Template, rt::SelectorStep::OfType(<::ferroui_controls::presenters::ContentPresenter as ::ferroui_base::ObjectType>::IDENTITY)];
 
 /// The control theme built by `build_controls_simplecontrols_xaml_deferred_230`, interpreted by `rt::build_control_theme` (#568).
 static BUILD_CONTROLS_SIMPLECONTROLS_XAML_DEFERRED_230_THEME: rt::ControlThemeTable = rt::ControlThemeTable {
@@ -11183,7 +11189,7 @@ static BUILD_CONTROLS_SIMPLECONTROLS_XAML_DEFERRED_230_THEME: rt::ControlThemeTa
             members: &[
                 rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_simplecontrols_xaml_property_7, form: rt::SetterForm::Plain, value: rt::ThemeValue::Dynamic("ThemeControlMidColor") }),
                 rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_simplecontrols_xaml_property_9, form: rt::SetterForm::Plain, value: rt::ThemeValue::Dynamic("ThemeBorderMidColor") }),
-                rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_simplecontrols_xaml_property_71, form: rt::SetterForm::Plain, value: rt::ThemeValue::Dynamic("ThemeForegroundColor") }),
+                rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_simplecontrols_xaml_property_73, form: rt::SetterForm::Plain, value: rt::ThemeValue::Dynamic("ThemeForegroundColor") }),
             ],
         },
         rt::StyleMember::Style {
@@ -11194,7 +11200,7 @@ static BUILD_CONTROLS_SIMPLECONTROLS_XAML_DEFERRED_230_THEME: rt::ControlThemeTa
             members: &[
                 rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_simplecontrols_xaml_property_7, form: rt::SetterForm::Plain, value: rt::ThemeValue::Dynamic("ThemeBorderHighColor") }),
                 rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_simplecontrols_xaml_property_9, form: rt::SetterForm::Plain, value: rt::ThemeValue::Dynamic("ThemeBorderLowColor") }),
-                rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_simplecontrols_xaml_property_71, form: rt::SetterForm::Plain, value: rt::ThemeValue::Dynamic("ThemeForegroundColor") }),
+                rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_simplecontrols_xaml_property_73, form: rt::SetterForm::Plain, value: rt::ThemeValue::Dynamic("ThemeForegroundColor") }),
             ],
         },
         rt::StyleMember::Style {
@@ -11205,7 +11211,7 @@ static BUILD_CONTROLS_SIMPLECONTROLS_XAML_DEFERRED_230_THEME: rt::ControlThemeTa
             members: &[
                 rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_simplecontrols_xaml_property_7, form: rt::SetterForm::Parented, value: rt::ThemeValue::Computed(build_controls_simplecontrols_xaml_deferred_230_value_0) }),
                 rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_simplecontrols_xaml_property_9, form: rt::SetterForm::Plain, value: rt::ThemeValue::Dynamic("ThemeBorderLowColor") }),
-                rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_simplecontrols_xaml_property_71, form: rt::SetterForm::Plain, value: rt::ThemeValue::Dynamic("ThemeForegroundColor") }),
+                rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_simplecontrols_xaml_property_73, form: rt::SetterForm::Plain, value: rt::ThemeValue::Dynamic("ThemeForegroundColor") }),
             ],
         },
         rt::StyleMember::Style {
@@ -11216,7 +11222,7 @@ static BUILD_CONTROLS_SIMPLECONTROLS_XAML_DEFERRED_230_THEME: rt::ControlThemeTa
             members: &[
                 rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_simplecontrols_xaml_property_7, form: rt::SetterForm::Plain, value: rt::ThemeValue::Dynamic("ThemeBorderHighColor") }),
                 rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_simplecontrols_xaml_property_9, form: rt::SetterForm::Plain, value: rt::ThemeValue::Dynamic("ThemeBorderLowColor") }),
-                rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_simplecontrols_xaml_property_71, form: rt::SetterForm::Plain, value: rt::ThemeValue::Dynamic("ThemeForegroundColor") }),
+                rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_simplecontrols_xaml_property_73, form: rt::SetterForm::Plain, value: rt::ThemeValue::Dynamic("ThemeForegroundColor") }),
             ],
         },
         rt::StyleMember::Style {
@@ -11233,7 +11239,7 @@ static BUILD_CONTROLS_SIMPLECONTROLS_XAML_DEFERRED_230_THEME: rt::ControlThemeTa
                     members: &[
                         rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_simplecontrols_xaml_property_7, form: rt::SetterForm::Plain, value: rt::ThemeValue::Dynamic("ThemeBorderHighColor") }),
                         rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_simplecontrols_xaml_property_9, form: rt::SetterForm::Plain, value: rt::ThemeValue::Dynamic("ThemeBorderMidColor") }),
-                        rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_simplecontrols_xaml_property_71, form: rt::SetterForm::Plain, value: rt::ThemeValue::Dynamic("ThemeForegroundColor") }),
+                        rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_simplecontrols_xaml_property_73, form: rt::SetterForm::Plain, value: rt::ThemeValue::Dynamic("ThemeForegroundColor") }),
                     ],
                 },
                 rt::StyleMember::Style {
@@ -11244,7 +11250,7 @@ static BUILD_CONTROLS_SIMPLECONTROLS_XAML_DEFERRED_230_THEME: rt::ControlThemeTa
                     members: &[
                         rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_simplecontrols_xaml_property_7, form: rt::SetterForm::Plain, value: rt::ThemeValue::Dynamic("ThemeBorderHighColor") }),
                         rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_simplecontrols_xaml_property_9, form: rt::SetterForm::Plain, value: rt::ThemeValue::Dynamic("ThemeBorderMidColor") }),
-                        rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_simplecontrols_xaml_property_71, form: rt::SetterForm::Plain, value: rt::ThemeValue::Dynamic("ThemeForegroundColor") }),
+                        rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_simplecontrols_xaml_property_73, form: rt::SetterForm::Plain, value: rt::ThemeValue::Dynamic("ThemeForegroundColor") }),
                     ],
                 },
                 rt::StyleMember::Style {
@@ -11255,7 +11261,7 @@ static BUILD_CONTROLS_SIMPLECONTROLS_XAML_DEFERRED_230_THEME: rt::ControlThemeTa
                     members: &[
                         rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_simplecontrols_xaml_property_7, form: rt::SetterForm::Plain, value: rt::ThemeValue::Dynamic("ThemeBorderHighColor") }),
                         rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_simplecontrols_xaml_property_9, form: rt::SetterForm::Plain, value: rt::ThemeValue::Dynamic("ThemeControlHighColor") }),
-                        rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_simplecontrols_xaml_property_71, form: rt::SetterForm::Plain, value: rt::ThemeValue::Dynamic("ThemeForegroundColor") }),
+                        rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_simplecontrols_xaml_property_73, form: rt::SetterForm::Plain, value: rt::ThemeValue::Dynamic("ThemeForegroundColor") }),
                     ],
                 },
                 rt::StyleMember::Style {
@@ -11279,7 +11285,7 @@ static BUILD_CONTROLS_SIMPLECONTROLS_XAML_DEFERRED_230_THEME: rt::ControlThemeTa
             members: &[
                 rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_simplecontrols_xaml_property_7, form: rt::SetterForm::Plain, value: rt::ThemeValue::Dynamic("ThemeBorderHighColor") }),
                 rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_simplecontrols_xaml_property_9, form: rt::SetterForm::Plain, value: rt::ThemeValue::Dynamic("ThemeControlHighColor") }),
-                rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_simplecontrols_xaml_property_71, form: rt::SetterForm::Plain, value: rt::ThemeValue::Dynamic("ThemeForegroundColor") }),
+                rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_simplecontrols_xaml_property_73, form: rt::SetterForm::Plain, value: rt::ThemeValue::Dynamic("ThemeForegroundColor") }),
             ],
         },
     ],
@@ -11325,26 +11331,26 @@ static BUILD_CONTROLS_SIMPLECONTROLS_XAML_BINDINGS_167: &[rt::TemplateBindingRow
 ];
 
 /// A property definition of the tables of `Controls/SimpleControls.xaml` (#568).
-fn build_controls_simplecontrols_xaml_property_235() -> &'static ::ferroui_base::FerroProperty {
+fn build_controls_simplecontrols_xaml_property_236() -> &'static ::ferroui_base::FerroProperty {
     rt::property(::ferroui_controls::Button::command_property())
 }
 
 /// A property definition of the tables of `Controls/SimpleControls.xaml` (#568).
-fn build_controls_simplecontrols_xaml_property_236() -> &'static ::ferroui_base::FerroProperty {
+fn build_controls_simplecontrols_xaml_property_237() -> &'static ::ferroui_base::FerroProperty {
     rt::property(::ferroui_controls::SplitButton::command_property())
 }
 
 /// The template bindings of a run of `Controls/SimpleControls.xaml`, bound in order by `rt::bind_template_bindings` (#568).
 static BUILD_CONTROLS_SIMPLECONTROLS_XAML_BINDINGS_168: &[rt::TemplateBindingRow] = &[
     rt::TemplateBindingRow { target: build_controls_simplecontrols_xaml_property_14, source: build_controls_simplecontrols_xaml_property_14, line: 147, position: 19 },
-    rt::TemplateBindingRow { target: build_controls_simplecontrols_xaml_property_235, source: build_controls_simplecontrols_xaml_property_236, line: 148, position: 19 },
+    rt::TemplateBindingRow { target: build_controls_simplecontrols_xaml_property_236, source: build_controls_simplecontrols_xaml_property_237, line: 148, position: 19 },
 ];
 
 /// The template bindings of a run of `Controls/SimpleControls.xaml`, bound in order by `rt::bind_template_bindings` (#568).
 static BUILD_CONTROLS_SIMPLECONTROLS_XAML_BINDINGS_169: &[rt::TemplateBindingRow] = &[
     rt::TemplateBindingRow { target: build_controls_simplecontrols_xaml_property_32, source: build_controls_simplecontrols_xaml_property_32, line: 151, position: 19 },
     rt::TemplateBindingRow { target: build_controls_simplecontrols_xaml_property_33, source: build_controls_simplecontrols_xaml_property_33, line: 152, position: 19 },
-    rt::TemplateBindingRow { target: build_controls_simplecontrols_xaml_property_90, source: build_controls_simplecontrols_xaml_property_90, line: 153, position: 19 },
+    rt::TemplateBindingRow { target: build_controls_simplecontrols_xaml_property_92, source: build_controls_simplecontrols_xaml_property_92, line: 153, position: 19 },
 ];
 
 /// The template bindings of a run of `Controls/SimpleControls.xaml`, bound in order by `rt::bind_template_bindings` (#568).
@@ -11362,7 +11368,7 @@ static BUILD_CONTROLS_SIMPLECONTROLS_XAML_BINDINGS_171: &[rt::TemplateBindingRow
 ];
 
 /// A property definition of the tables of `Controls/SimpleControls.xaml` (#568).
-fn build_controls_simplecontrols_xaml_property_237() -> &'static ::ferroui_base::FerroProperty {
+fn build_controls_simplecontrols_xaml_property_238() -> &'static ::ferroui_base::FerroProperty {
     rt::property(::ferroui_base::input::KeyboardNavigation::is_tab_stop_property())
 }
 
@@ -11389,8 +11395,8 @@ static BUILD_CONTROLS_SIMPLECONTROLS_XAML_DEFERRED_232_THEME: rt::ControlThemeTa
         rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_simplecontrols_xaml_property_37, form: rt::SetterForm::Plain, value: rt::ThemeValue::Expression(build_controls_simplecontrols_xaml_deferred_232_value_1) }),
         rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_simplecontrols_xaml_property_4, form: rt::SetterForm::Plain, value: rt::ThemeValue::Expression(build_controls_simplecontrols_xaml_deferred_232_value_2) }),
         rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_simplecontrols_xaml_property_6, form: rt::SetterForm::Plain, value: rt::ThemeValue::Expression(build_controls_simplecontrols_xaml_deferred_232_value_3) }),
-        rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_simplecontrols_xaml_property_237, form: rt::SetterForm::Plain, value: rt::ThemeValue::Bool(true) }),
-        rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_simplecontrols_xaml_property_64, form: rt::SetterForm::Plain, value: rt::ThemeValue::Bool(true) }),
+        rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_simplecontrols_xaml_property_238, form: rt::SetterForm::Plain, value: rt::ThemeValue::Bool(true) }),
+        rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_simplecontrols_xaml_property_66, form: rt::SetterForm::Plain, value: rt::ThemeValue::Bool(true) }),
         rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_simplecontrols_xaml_property_2, form: rt::SetterForm::Plain, value: rt::ThemeValue::Thickness([4.0_f64, 4.0_f64, 4.0_f64, 4.0_f64]) }),
         rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_simplecontrols_xaml_property_19, form: rt::SetterForm::Parented, value: rt::ThemeValue::Template(rt::ThemeTemplate { target_type: ::core::option::Option::None, content_type: <::ferroui_controls::Control as ::ferroui_base::StaticType>::TYPE, build: build_controls_simplecontrols_xaml_deferred_233, parent: true, line: 131, position: 10 }) }),
         rt::StyleMember::Style {
@@ -11399,7 +11405,7 @@ static BUILD_CONTROLS_SIMPLECONTROLS_XAML_DEFERRED_232_THEME: rt::ControlThemeTa
             line: 192,
             position: 6,
             members: &[
-                rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_simplecontrols_xaml_property_234, form: rt::SetterForm::Plain, value: rt::ThemeValue::Text("flyout-open") }),
+                rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_simplecontrols_xaml_property_235, form: rt::SetterForm::Plain, value: rt::ThemeValue::Text("flyout-open") }),
             ],
         },
         rt::StyleMember::Style {
@@ -11408,7 +11414,7 @@ static BUILD_CONTROLS_SIMPLECONTROLS_XAML_DEFERRED_232_THEME: rt::ControlThemeTa
             line: 196,
             position: 6,
             members: &[
-                rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_simplecontrols_xaml_property_234, form: rt::SetterForm::Plain, value: rt::ThemeValue::Text("checked") }),
+                rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_simplecontrols_xaml_property_235, form: rt::SetterForm::Plain, value: rt::ThemeValue::Text("checked") }),
             ],
         },
         rt::StyleMember::Style {
@@ -11417,7 +11423,7 @@ static BUILD_CONTROLS_SIMPLECONTROLS_XAML_DEFERRED_232_THEME: rt::ControlThemeTa
             line: 200,
             position: 6,
             members: &[
-                rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_simplecontrols_xaml_property_234, form: rt::SetterForm::Plain, value: rt::ThemeValue::Text("checked-flyout-open") }),
+                rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_simplecontrols_xaml_property_235, form: rt::SetterForm::Plain, value: rt::ThemeValue::Text("checked-flyout-open") }),
             ],
         },
     ],
@@ -11444,27 +11450,27 @@ fn build_controls_simplecontrols_xaml_deferred_232_value_3() -> ::ferroui_base::
 }
 
 /// A property definition of the tables of `Controls/SimpleControls.xaml` (#568).
-fn build_controls_simplecontrols_xaml_property_238() -> &'static ::ferroui_base::FerroProperty {
+fn build_controls_simplecontrols_xaml_property_239() -> &'static ::ferroui_base::FerroProperty {
     rt::property(::ferroui_controls::SelectableTextBlock::selection_brush_property())
 }
 
 /// A selector chain of `Controls/SimpleControls.xaml`, built by `rt::build_selector` (#568).
-static BUILD_CONTROLS_SIMPLECONTROLS_XAML_SELECTOR_228: &[rt::SelectorStep] = &[rt::SelectorStep::Nesting, rt::SelectorStep::PropertyEquals { property: build_controls_simplecontrols_xaml_property_220, value: build_controls_simplecontrols_xaml_selector_value_0 }];
+static BUILD_CONTROLS_SIMPLECONTROLS_XAML_SELECTOR_228: &[rt::SelectorStep] = &[rt::SelectorStep::Nesting, rt::SelectorStep::PropertyEquals { property: build_controls_simplecontrols_xaml_property_221, value: build_controls_simplecontrols_xaml_selector_value_0 }];
 
 /// The control theme built by `build_controls_simplecontrols_xaml_deferred_234`, interpreted by `rt::build_control_theme` (#568).
 static BUILD_CONTROLS_SIMPLECONTROLS_XAML_DEFERRED_234_THEME: rt::ControlThemeTable = rt::ControlThemeTable {
     parent: true,
     members: &[
         rt::StyleMember::TargetType(<::ferroui_controls::SelectableTextBlock as ::ferroui_base::StaticType>::TYPE),
-        rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_simplecontrols_xaml_property_238, form: rt::SetterForm::Plain, value: rt::ThemeValue::Dynamic("HighlightBrush") }),
+        rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_simplecontrols_xaml_property_239, form: rt::SetterForm::Plain, value: rt::ThemeValue::Dynamic("HighlightBrush") }),
         rt::StyleMember::Style {
             parent: true,
             selector: ::core::option::Option::Some(BUILD_CONTROLS_SIMPLECONTROLS_XAML_SELECTOR_228),
             line: 16,
             position: 6,
             members: &[
-                rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_simplecontrols_xaml_property_69, form: rt::SetterForm::Created, value: rt::ThemeValue::Computed(build_controls_simplecontrols_xaml_deferred_234_value_0) }),
-                rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_simplecontrols_xaml_property_196, form: rt::SetterForm::Parented, value: rt::ThemeValue::Static { key: "SelectableTextBlockContextFlyout", line: 18, position: 40 } }),
+                rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_simplecontrols_xaml_property_71, form: rt::SetterForm::Created, value: rt::ThemeValue::Computed(build_controls_simplecontrols_xaml_deferred_234_value_0) }),
+                rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_simplecontrols_xaml_property_197, form: rt::SetterForm::Parented, value: rt::ThemeValue::Static { key: "SelectableTextBlockContextFlyout", line: 18, position: 40 } }),
             ],
         },
     ],
@@ -11479,36 +11485,36 @@ fn build_controls_simplecontrols_xaml_deferred_234_value_0(
 }
 
 /// A property definition of the tables of `Controls/SimpleControls.xaml` (#568).
-fn build_controls_simplecontrols_xaml_property_239() -> &'static ::ferroui_base::FerroProperty {
+fn build_controls_simplecontrols_xaml_property_240() -> &'static ::ferroui_base::FerroProperty {
     rt::property(::ferroui_base::media::GeometryDrawing::geometry_property())
 }
 
 /// A property definition of the tables of `Controls/SimpleControls.xaml` (#568).
-fn build_controls_simplecontrols_xaml_property_240() -> &'static ::ferroui_base::FerroProperty {
+fn build_controls_simplecontrols_xaml_property_241() -> &'static ::ferroui_base::FerroProperty {
     rt::property(::ferroui_base::media::GeometryDrawing::brush_property())
 }
 
 /// The dynamic resources of a run of `Controls/SimpleControls.xaml`, bound in order by `rt::bind_dynamic_resources` (#568).
 static BUILD_CONTROLS_SIMPLECONTROLS_XAML_RESOURCES_172: &[rt::DynamicResourceRow] = &[
-    rt::DynamicResourceRow { property: build_controls_simplecontrols_xaml_property_239, key: "TextSelectionHandlePath", line: 7, position: 24 },
-    rt::DynamicResourceRow { property: build_controls_simplecontrols_xaml_property_240, key: "HighlightBrush", line: 8, position: 24 },
+    rt::DynamicResourceRow { property: build_controls_simplecontrols_xaml_property_240, key: "TextSelectionHandlePath", line: 7, position: 24 },
+    rt::DynamicResourceRow { property: build_controls_simplecontrols_xaml_property_241, key: "HighlightBrush", line: 8, position: 24 },
 ];
 
 /// The dynamic resources of a run of `Controls/SimpleControls.xaml`, bound in order by `rt::bind_dynamic_resources` (#568).
 static BUILD_CONTROLS_SIMPLECONTROLS_XAML_RESOURCES_173: &[rt::DynamicResourceRow] = &[
-    rt::DynamicResourceRow { property: build_controls_simplecontrols_xaml_property_239, key: "TextCaretHandlePath", line: 19, position: 24 },
-    rt::DynamicResourceRow { property: build_controls_simplecontrols_xaml_property_240, key: "HighlightBrush", line: 20, position: 24 },
+    rt::DynamicResourceRow { property: build_controls_simplecontrols_xaml_property_240, key: "TextCaretHandlePath", line: 19, position: 24 },
+    rt::DynamicResourceRow { property: build_controls_simplecontrols_xaml_property_241, key: "HighlightBrush", line: 20, position: 24 },
 ];
 
 /// A property definition of the tables of `Controls/SimpleControls.xaml` (#568).
-fn build_controls_simplecontrols_xaml_property_241() -> &'static ::ferroui_base::FerroProperty {
+fn build_controls_simplecontrols_xaml_property_242() -> &'static ::ferroui_base::FerroProperty {
     rt::property(::ferroui_controls::Image::source_property())
 }
 
 /// The dynamic resources of a run of `Controls/SimpleControls.xaml`, bound in order by `rt::bind_dynamic_resources` (#568).
 static BUILD_CONTROLS_SIMPLECONTROLS_XAML_RESOURCES_174: &[rt::DynamicResourceRow] = &[
     rt::DynamicResourceRow { property: build_controls_simplecontrols_xaml_property_30, key: "TextSelectHandleSize", line: 76, position: 22 },
-    rt::DynamicResourceRow { property: build_controls_simplecontrols_xaml_property_241, key: "TextSelectionHandleDrawing", line: 77, position: 22 },
+    rt::DynamicResourceRow { property: build_controls_simplecontrols_xaml_property_242, key: "TextSelectionHandleDrawing", line: 77, position: 22 },
 ];
 
 /// A selector chain of `Controls/SimpleControls.xaml`, built by `rt::build_selector` (#568).
@@ -11540,7 +11546,7 @@ static BUILD_CONTROLS_SIMPLECONTROLS_XAML_DEFERRED_239_THEME: rt::ControlThemeTa
             line: 89,
             position: 6,
             members: &[
-                rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_simplecontrols_xaml_property_241, form: rt::SetterForm::Plain, value: rt::ThemeValue::Dynamic("TextCaretHandleDrawing") }),
+                rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_simplecontrols_xaml_property_242, form: rt::SetterForm::Plain, value: rt::ThemeValue::Dynamic("TextCaretHandleDrawing") }),
             ],
         },
         rt::StyleMember::Style {
@@ -11549,7 +11555,7 @@ static BUILD_CONTROLS_SIMPLECONTROLS_XAML_DEFERRED_239_THEME: rt::ControlThemeTa
             line: 92,
             position: 6,
             members: &[
-                rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_simplecontrols_xaml_property_149, form: rt::SetterForm::Created, value: rt::ThemeValue::Computed(build_controls_simplecontrols_xaml_deferred_239_value_1) }),
+                rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_simplecontrols_xaml_property_150, form: rt::SetterForm::Created, value: rt::ThemeValue::Computed(build_controls_simplecontrols_xaml_deferred_239_value_1) }),
             ],
         },
         rt::StyleMember::Style {
@@ -11620,17 +11626,17 @@ static BUILD_CONTROLS_SIMPLECONTROLS_XAML_BINDINGS_175: &[rt::TemplateBindingRow
     rt::TemplateBindingRow { target: build_controls_simplecontrols_xaml_property_26, source: build_controls_simplecontrols_xaml_property_10, line: 37, position: 17 },
     rt::TemplateBindingRow { target: build_controls_simplecontrols_xaml_property_27, source: build_controls_simplecontrols_xaml_property_12, line: 38, position: 17 },
     rt::TemplateBindingRow { target: build_controls_simplecontrols_xaml_property_34, source: build_controls_simplecontrols_xaml_property_16, line: 39, position: 17 },
-    rt::TemplateBindingRow { target: build_controls_simplecontrols_xaml_property_72, source: build_controls_simplecontrols_xaml_property_2, line: 40, position: 17 },
+    rt::TemplateBindingRow { target: build_controls_simplecontrols_xaml_property_74, source: build_controls_simplecontrols_xaml_property_2, line: 40, position: 17 },
 ];
 
 /// A property definition of the tables of `Controls/SimpleControls.xaml` (#568).
-fn build_controls_simplecontrols_xaml_property_242() -> &'static ::ferroui_base::FerroProperty {
+fn build_controls_simplecontrols_xaml_property_243() -> &'static ::ferroui_base::FerroProperty {
     rt::property(::ferroui_controls::CommandBarButton::label_property())
 }
 
 /// The template bindings of a run of `Controls/SimpleControls.xaml`, bound in order by `rt::bind_template_bindings` (#568).
 static BUILD_CONTROLS_SIMPLECONTROLS_XAML_BINDINGS_176: &[rt::TemplateBindingRow] = &[
-    rt::TemplateBindingRow { target: build_controls_simplecontrols_xaml_property_164, source: build_controls_simplecontrols_xaml_property_242, line: 50, position: 24 },
+    rt::TemplateBindingRow { target: build_controls_simplecontrols_xaml_property_165, source: build_controls_simplecontrols_xaml_property_243, line: 50, position: 24 },
     rt::TemplateBindingRow { target: build_controls_simplecontrols_xaml_property_40, source: build_controls_simplecontrols_xaml_property_18, line: 51, position: 24 },
 ];
 
@@ -11641,18 +11647,18 @@ static BUILD_CONTROLS_SIMPLECONTROLS_XAML_SELECTOR_234: &[rt::SelectorStep] = &[
 static BUILD_CONTROLS_SIMPLECONTROLS_XAML_SELECTOR_235: &[rt::SelectorStep] = &[rt::SelectorStep::Nesting, rt::SelectorStep::Class(":pressed"), rt::SelectorStep::Template, rt::SelectorStep::OfType(<::ferroui_controls::Border as ::ferroui_base::ObjectType>::IDENTITY), rt::SelectorStep::Name("PART_Border")];
 
 /// A property definition of the tables of `Controls/SimpleControls.xaml` (#568).
-fn build_controls_simplecontrols_xaml_property_243() -> &'static ::ferroui_base::FerroProperty {
+fn build_controls_simplecontrols_xaml_property_244() -> &'static ::ferroui_base::FerroProperty {
     rt::property(::ferroui_controls::CommandBarButton::is_compact_property())
 }
 
 /// A selector chain of `Controls/SimpleControls.xaml`, built by `rt::build_selector` (#568).
-static BUILD_CONTROLS_SIMPLECONTROLS_XAML_SELECTOR_236: &[rt::SelectorStep] = &[rt::SelectorStep::Nesting, rt::SelectorStep::PropertyEquals { property: build_controls_simplecontrols_xaml_property_243, value: build_controls_simplecontrols_xaml_selector_value_0 }];
+static BUILD_CONTROLS_SIMPLECONTROLS_XAML_SELECTOR_236: &[rt::SelectorStep] = &[rt::SelectorStep::Nesting, rt::SelectorStep::PropertyEquals { property: build_controls_simplecontrols_xaml_property_244, value: build_controls_simplecontrols_xaml_selector_value_0 }];
 
 /// A selector chain of `Controls/SimpleControls.xaml`, built by `rt::build_selector` (#568).
-static BUILD_CONTROLS_SIMPLECONTROLS_XAML_SELECTOR_237: &[rt::SelectorStep] = &[rt::SelectorStep::Nesting, rt::SelectorStep::PropertyEquals { property: build_controls_simplecontrols_xaml_property_243, value: build_controls_simplecontrols_xaml_selector_value_0 }, rt::SelectorStep::Template, rt::SelectorStep::OfType(<::ferroui_controls::TextBlock as ::ferroui_base::ObjectType>::IDENTITY), rt::SelectorStep::Name("PART_Label")];
+static BUILD_CONTROLS_SIMPLECONTROLS_XAML_SELECTOR_237: &[rt::SelectorStep] = &[rt::SelectorStep::Nesting, rt::SelectorStep::PropertyEquals { property: build_controls_simplecontrols_xaml_property_244, value: build_controls_simplecontrols_xaml_selector_value_0 }, rt::SelectorStep::Template, rt::SelectorStep::OfType(<::ferroui_controls::TextBlock as ::ferroui_base::ObjectType>::IDENTITY), rt::SelectorStep::Name("PART_Label")];
 
 /// A property definition of the tables of `Controls/SimpleControls.xaml` (#568).
-fn build_controls_simplecontrols_xaml_property_244() -> &'static ::ferroui_base::FerroProperty {
+fn build_controls_simplecontrols_xaml_property_245() -> &'static ::ferroui_base::FerroProperty {
     rt::property(::ferroui_controls::CommandBarButton::label_position_property())
 }
 
@@ -11662,43 +11668,43 @@ fn build_controls_simplecontrols_xaml_selector_value_14() -> ::ferroui_base::Box
 }
 
 /// A selector chain of `Controls/SimpleControls.xaml`, built by `rt::build_selector` (#568).
-static BUILD_CONTROLS_SIMPLECONTROLS_XAML_SELECTOR_238: &[rt::SelectorStep] = &[rt::SelectorStep::Nesting, rt::SelectorStep::PropertyEquals { property: build_controls_simplecontrols_xaml_property_244, value: build_controls_simplecontrols_xaml_selector_value_14 }];
+static BUILD_CONTROLS_SIMPLECONTROLS_XAML_SELECTOR_238: &[rt::SelectorStep] = &[rt::SelectorStep::Nesting, rt::SelectorStep::PropertyEquals { property: build_controls_simplecontrols_xaml_property_245, value: build_controls_simplecontrols_xaml_selector_value_14 }];
 
 /// A selector chain of `Controls/SimpleControls.xaml`, built by `rt::build_selector` (#568).
-static BUILD_CONTROLS_SIMPLECONTROLS_XAML_SELECTOR_239: &[rt::SelectorStep] = &[rt::SelectorStep::Nesting, rt::SelectorStep::PropertyEquals { property: build_controls_simplecontrols_xaml_property_244, value: build_controls_simplecontrols_xaml_selector_value_14 }, rt::SelectorStep::Template, rt::SelectorStep::OfType(<::ferroui_controls::StackPanel as ::ferroui_base::ObjectType>::IDENTITY), rt::SelectorStep::Name("PART_LayoutRoot")];
+static BUILD_CONTROLS_SIMPLECONTROLS_XAML_SELECTOR_239: &[rt::SelectorStep] = &[rt::SelectorStep::Nesting, rt::SelectorStep::PropertyEquals { property: build_controls_simplecontrols_xaml_property_245, value: build_controls_simplecontrols_xaml_selector_value_14 }, rt::SelectorStep::Template, rt::SelectorStep::OfType(<::ferroui_controls::StackPanel as ::ferroui_base::ObjectType>::IDENTITY), rt::SelectorStep::Name("PART_LayoutRoot")];
 
 /// A property definition of the tables of `Controls/SimpleControls.xaml` (#568).
-fn build_controls_simplecontrols_xaml_property_245() -> &'static ::ferroui_base::FerroProperty {
+fn build_controls_simplecontrols_xaml_property_246() -> &'static ::ferroui_base::FerroProperty {
     rt::property(::ferroui_controls::StackPanel::orientation_property())
 }
 
 /// A selector chain of `Controls/SimpleControls.xaml`, built by `rt::build_selector` (#568).
-static BUILD_CONTROLS_SIMPLECONTROLS_XAML_SELECTOR_240: &[rt::SelectorStep] = &[rt::SelectorStep::Nesting, rt::SelectorStep::PropertyEquals { property: build_controls_simplecontrols_xaml_property_244, value: build_controls_simplecontrols_xaml_selector_value_14 }, rt::SelectorStep::Template, rt::SelectorStep::OfType(<::ferroui_controls::presenters::ContentPresenter as ::ferroui_base::ObjectType>::IDENTITY), rt::SelectorStep::Name("PART_IconPresenter")];
+static BUILD_CONTROLS_SIMPLECONTROLS_XAML_SELECTOR_240: &[rt::SelectorStep] = &[rt::SelectorStep::Nesting, rt::SelectorStep::PropertyEquals { property: build_controls_simplecontrols_xaml_property_245, value: build_controls_simplecontrols_xaml_selector_value_14 }, rt::SelectorStep::Template, rt::SelectorStep::OfType(<::ferroui_controls::presenters::ContentPresenter as ::ferroui_base::ObjectType>::IDENTITY), rt::SelectorStep::Name("PART_IconPresenter")];
 
 /// A selector chain of `Controls/SimpleControls.xaml`, built by `rt::build_selector` (#568).
-static BUILD_CONTROLS_SIMPLECONTROLS_XAML_SELECTOR_241: &[rt::SelectorStep] = &[rt::SelectorStep::Nesting, rt::SelectorStep::PropertyEquals { property: build_controls_simplecontrols_xaml_property_244, value: build_controls_simplecontrols_xaml_selector_value_14 }, rt::SelectorStep::Template, rt::SelectorStep::OfType(<::ferroui_controls::TextBlock as ::ferroui_base::ObjectType>::IDENTITY), rt::SelectorStep::Name("PART_Label")];
+static BUILD_CONTROLS_SIMPLECONTROLS_XAML_SELECTOR_241: &[rt::SelectorStep] = &[rt::SelectorStep::Nesting, rt::SelectorStep::PropertyEquals { property: build_controls_simplecontrols_xaml_property_245, value: build_controls_simplecontrols_xaml_selector_value_14 }, rt::SelectorStep::Template, rt::SelectorStep::OfType(<::ferroui_controls::TextBlock as ::ferroui_base::ObjectType>::IDENTITY), rt::SelectorStep::Name("PART_Label")];
 
 /// A property definition of the tables of `Controls/SimpleControls.xaml` (#568).
-fn build_controls_simplecontrols_xaml_property_246() -> &'static ::ferroui_base::FerroProperty {
+fn build_controls_simplecontrols_xaml_property_247() -> &'static ::ferroui_base::FerroProperty {
     rt::property(::ferroui_controls::CommandBarButton::is_in_overflow_property())
 }
 
 /// A selector chain of `Controls/SimpleControls.xaml`, built by `rt::build_selector` (#568).
-static BUILD_CONTROLS_SIMPLECONTROLS_XAML_SELECTOR_242: &[rt::SelectorStep] = &[rt::SelectorStep::Nesting, rt::SelectorStep::PropertyEquals { property: build_controls_simplecontrols_xaml_property_246, value: build_controls_simplecontrols_xaml_selector_value_0 }];
+static BUILD_CONTROLS_SIMPLECONTROLS_XAML_SELECTOR_242: &[rt::SelectorStep] = &[rt::SelectorStep::Nesting, rt::SelectorStep::PropertyEquals { property: build_controls_simplecontrols_xaml_property_247, value: build_controls_simplecontrols_xaml_selector_value_0 }];
 
 /// A selector chain of `Controls/SimpleControls.xaml`, built by `rt::build_selector` (#568).
-static BUILD_CONTROLS_SIMPLECONTROLS_XAML_SELECTOR_243: &[rt::SelectorStep] = &[rt::SelectorStep::Nesting, rt::SelectorStep::PropertyEquals { property: build_controls_simplecontrols_xaml_property_246, value: build_controls_simplecontrols_xaml_selector_value_0 }, rt::SelectorStep::Template, rt::SelectorStep::OfType(<::ferroui_controls::StackPanel as ::ferroui_base::ObjectType>::IDENTITY), rt::SelectorStep::Name("PART_LayoutRoot")];
+static BUILD_CONTROLS_SIMPLECONTROLS_XAML_SELECTOR_243: &[rt::SelectorStep] = &[rt::SelectorStep::Nesting, rt::SelectorStep::PropertyEquals { property: build_controls_simplecontrols_xaml_property_247, value: build_controls_simplecontrols_xaml_selector_value_0 }, rt::SelectorStep::Template, rt::SelectorStep::OfType(<::ferroui_controls::StackPanel as ::ferroui_base::ObjectType>::IDENTITY), rt::SelectorStep::Name("PART_LayoutRoot")];
 
 /// A property definition of the tables of `Controls/SimpleControls.xaml` (#568).
-fn build_controls_simplecontrols_xaml_property_247() -> &'static ::ferroui_base::FerroProperty {
+fn build_controls_simplecontrols_xaml_property_248() -> &'static ::ferroui_base::FerroProperty {
     rt::property(::ferroui_controls::StackPanel::spacing_property())
 }
 
 /// A selector chain of `Controls/SimpleControls.xaml`, built by `rt::build_selector` (#568).
-static BUILD_CONTROLS_SIMPLECONTROLS_XAML_SELECTOR_244: &[rt::SelectorStep] = &[rt::SelectorStep::Nesting, rt::SelectorStep::PropertyEquals { property: build_controls_simplecontrols_xaml_property_246, value: build_controls_simplecontrols_xaml_selector_value_0 }, rt::SelectorStep::Template, rt::SelectorStep::OfType(<::ferroui_controls::presenters::ContentPresenter as ::ferroui_base::ObjectType>::IDENTITY), rt::SelectorStep::Name("PART_IconPresenter")];
+static BUILD_CONTROLS_SIMPLECONTROLS_XAML_SELECTOR_244: &[rt::SelectorStep] = &[rt::SelectorStep::Nesting, rt::SelectorStep::PropertyEquals { property: build_controls_simplecontrols_xaml_property_247, value: build_controls_simplecontrols_xaml_selector_value_0 }, rt::SelectorStep::Template, rt::SelectorStep::OfType(<::ferroui_controls::presenters::ContentPresenter as ::ferroui_base::ObjectType>::IDENTITY), rt::SelectorStep::Name("PART_IconPresenter")];
 
 /// A selector chain of `Controls/SimpleControls.xaml`, built by `rt::build_selector` (#568).
-static BUILD_CONTROLS_SIMPLECONTROLS_XAML_SELECTOR_245: &[rt::SelectorStep] = &[rt::SelectorStep::Nesting, rt::SelectorStep::PropertyEquals { property: build_controls_simplecontrols_xaml_property_246, value: build_controls_simplecontrols_xaml_selector_value_0 }, rt::SelectorStep::Template, rt::SelectorStep::OfType(<::ferroui_controls::TextBlock as ::ferroui_base::ObjectType>::IDENTITY), rt::SelectorStep::Name("PART_Label")];
+static BUILD_CONTROLS_SIMPLECONTROLS_XAML_SELECTOR_245: &[rt::SelectorStep] = &[rt::SelectorStep::Nesting, rt::SelectorStep::PropertyEquals { property: build_controls_simplecontrols_xaml_property_247, value: build_controls_simplecontrols_xaml_selector_value_0 }, rt::SelectorStep::Template, rt::SelectorStep::OfType(<::ferroui_controls::TextBlock as ::ferroui_base::ObjectType>::IDENTITY), rt::SelectorStep::Name("PART_Label")];
 
 /// The control theme built by `build_controls_simplecontrols_xaml_deferred_241`, interpreted by `rt::build_control_theme` (#568).
 static BUILD_CONTROLS_SIMPLECONTROLS_XAML_DEFERRED_241_THEME: rt::ControlThemeTable = rt::ControlThemeTable {
@@ -11757,7 +11763,7 @@ static BUILD_CONTROLS_SIMPLECONTROLS_XAML_DEFERRED_241_THEME: rt::ControlThemeTa
             position: 6,
             members: &[
                 rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_simplecontrols_xaml_property_29, form: rt::SetterForm::Plain, value: rt::ThemeValue::Double(::core::primitive::f64::NAN) }),
-                rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_simplecontrols_xaml_property_65, form: rt::SetterForm::Plain, value: rt::ThemeValue::Double(40.0_f64) }),
+                rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_simplecontrols_xaml_property_67, form: rt::SetterForm::Plain, value: rt::ThemeValue::Double(40.0_f64) }),
             ],
         },
         rt::StyleMember::Style {
@@ -11766,7 +11772,7 @@ static BUILD_CONTROLS_SIMPLECONTROLS_XAML_DEFERRED_241_THEME: rt::ControlThemeTa
             line: 83,
             position: 6,
             members: &[
-                rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_simplecontrols_xaml_property_245, form: rt::SetterForm::Plain, value: rt::ThemeValue::Expression(build_controls_simplecontrols_xaml_deferred_241_value_4) }),
+                rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_simplecontrols_xaml_property_246, form: rt::SetterForm::Plain, value: rt::ThemeValue::Expression(build_controls_simplecontrols_xaml_deferred_241_value_4) }),
             ],
         },
         rt::StyleMember::Style {
@@ -11806,8 +11812,8 @@ static BUILD_CONTROLS_SIMPLECONTROLS_XAML_DEFERRED_241_THEME: rt::ControlThemeTa
             position: 6,
             members: &[
                 rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_simplecontrols_xaml_property_36, form: rt::SetterForm::Plain, value: rt::ThemeValue::Expression(build_controls_simplecontrols_xaml_deferred_241_value_9) }),
-                rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_simplecontrols_xaml_property_245, form: rt::SetterForm::Plain, value: rt::ThemeValue::Expression(build_controls_simplecontrols_xaml_deferred_241_value_10) }),
-                rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_simplecontrols_xaml_property_247, form: rt::SetterForm::Plain, value: rt::ThemeValue::Double(0.0_f64) }),
+                rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_simplecontrols_xaml_property_246, form: rt::SetterForm::Plain, value: rt::ThemeValue::Expression(build_controls_simplecontrols_xaml_deferred_241_value_10) }),
+                rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_simplecontrols_xaml_property_248, form: rt::SetterForm::Plain, value: rt::ThemeValue::Double(0.0_f64) }),
             ],
         },
         rt::StyleMember::Style {
@@ -11918,17 +11924,17 @@ static BUILD_CONTROLS_SIMPLECONTROLS_XAML_BINDINGS_177: &[rt::TemplateBindingRow
     rt::TemplateBindingRow { target: build_controls_simplecontrols_xaml_property_26, source: build_controls_simplecontrols_xaml_property_10, line: 133, position: 17 },
     rt::TemplateBindingRow { target: build_controls_simplecontrols_xaml_property_27, source: build_controls_simplecontrols_xaml_property_12, line: 134, position: 17 },
     rt::TemplateBindingRow { target: build_controls_simplecontrols_xaml_property_34, source: build_controls_simplecontrols_xaml_property_16, line: 135, position: 17 },
-    rt::TemplateBindingRow { target: build_controls_simplecontrols_xaml_property_72, source: build_controls_simplecontrols_xaml_property_2, line: 136, position: 17 },
+    rt::TemplateBindingRow { target: build_controls_simplecontrols_xaml_property_74, source: build_controls_simplecontrols_xaml_property_2, line: 136, position: 17 },
 ];
 
 /// A property definition of the tables of `Controls/SimpleControls.xaml` (#568).
-fn build_controls_simplecontrols_xaml_property_248() -> &'static ::ferroui_base::FerroProperty {
+fn build_controls_simplecontrols_xaml_property_249() -> &'static ::ferroui_base::FerroProperty {
     rt::property(::ferroui_controls::CommandBarToggleButton::label_property())
 }
 
 /// The template bindings of a run of `Controls/SimpleControls.xaml`, bound in order by `rt::bind_template_bindings` (#568).
 static BUILD_CONTROLS_SIMPLECONTROLS_XAML_BINDINGS_178: &[rt::TemplateBindingRow] = &[
-    rt::TemplateBindingRow { target: build_controls_simplecontrols_xaml_property_164, source: build_controls_simplecontrols_xaml_property_248, line: 146, position: 24 },
+    rt::TemplateBindingRow { target: build_controls_simplecontrols_xaml_property_165, source: build_controls_simplecontrols_xaml_property_249, line: 146, position: 24 },
     rt::TemplateBindingRow { target: build_controls_simplecontrols_xaml_property_40, source: build_controls_simplecontrols_xaml_property_18, line: 147, position: 24 },
 ];
 
@@ -11936,49 +11942,49 @@ static BUILD_CONTROLS_SIMPLECONTROLS_XAML_BINDINGS_178: &[rt::TemplateBindingRow
 static BUILD_CONTROLS_SIMPLECONTROLS_XAML_SELECTOR_246: &[rt::SelectorStep] = &[rt::SelectorStep::Nesting, rt::SelectorStep::Class(":checked"), rt::SelectorStep::Template, rt::SelectorStep::OfType(<::ferroui_controls::Border as ::ferroui_base::ObjectType>::IDENTITY), rt::SelectorStep::Name("PART_Border")];
 
 /// A property definition of the tables of `Controls/SimpleControls.xaml` (#568).
-fn build_controls_simplecontrols_xaml_property_249() -> &'static ::ferroui_base::FerroProperty {
+fn build_controls_simplecontrols_xaml_property_250() -> &'static ::ferroui_base::FerroProperty {
     rt::property(::ferroui_controls::CommandBarToggleButton::is_compact_property())
 }
 
 /// A selector chain of `Controls/SimpleControls.xaml`, built by `rt::build_selector` (#568).
-static BUILD_CONTROLS_SIMPLECONTROLS_XAML_SELECTOR_247: &[rt::SelectorStep] = &[rt::SelectorStep::Nesting, rt::SelectorStep::PropertyEquals { property: build_controls_simplecontrols_xaml_property_249, value: build_controls_simplecontrols_xaml_selector_value_0 }];
+static BUILD_CONTROLS_SIMPLECONTROLS_XAML_SELECTOR_247: &[rt::SelectorStep] = &[rt::SelectorStep::Nesting, rt::SelectorStep::PropertyEquals { property: build_controls_simplecontrols_xaml_property_250, value: build_controls_simplecontrols_xaml_selector_value_0 }];
 
 /// A selector chain of `Controls/SimpleControls.xaml`, built by `rt::build_selector` (#568).
-static BUILD_CONTROLS_SIMPLECONTROLS_XAML_SELECTOR_248: &[rt::SelectorStep] = &[rt::SelectorStep::Nesting, rt::SelectorStep::PropertyEquals { property: build_controls_simplecontrols_xaml_property_249, value: build_controls_simplecontrols_xaml_selector_value_0 }, rt::SelectorStep::Template, rt::SelectorStep::OfType(<::ferroui_controls::TextBlock as ::ferroui_base::ObjectType>::IDENTITY), rt::SelectorStep::Name("PART_Label")];
+static BUILD_CONTROLS_SIMPLECONTROLS_XAML_SELECTOR_248: &[rt::SelectorStep] = &[rt::SelectorStep::Nesting, rt::SelectorStep::PropertyEquals { property: build_controls_simplecontrols_xaml_property_250, value: build_controls_simplecontrols_xaml_selector_value_0 }, rt::SelectorStep::Template, rt::SelectorStep::OfType(<::ferroui_controls::TextBlock as ::ferroui_base::ObjectType>::IDENTITY), rt::SelectorStep::Name("PART_Label")];
 
 /// A property definition of the tables of `Controls/SimpleControls.xaml` (#568).
-fn build_controls_simplecontrols_xaml_property_250() -> &'static ::ferroui_base::FerroProperty {
+fn build_controls_simplecontrols_xaml_property_251() -> &'static ::ferroui_base::FerroProperty {
     rt::property(::ferroui_controls::CommandBarToggleButton::label_position_property())
 }
 
 /// A selector chain of `Controls/SimpleControls.xaml`, built by `rt::build_selector` (#568).
-static BUILD_CONTROLS_SIMPLECONTROLS_XAML_SELECTOR_249: &[rt::SelectorStep] = &[rt::SelectorStep::Nesting, rt::SelectorStep::PropertyEquals { property: build_controls_simplecontrols_xaml_property_250, value: build_controls_simplecontrols_xaml_selector_value_14 }];
+static BUILD_CONTROLS_SIMPLECONTROLS_XAML_SELECTOR_249: &[rt::SelectorStep] = &[rt::SelectorStep::Nesting, rt::SelectorStep::PropertyEquals { property: build_controls_simplecontrols_xaml_property_251, value: build_controls_simplecontrols_xaml_selector_value_14 }];
 
 /// A selector chain of `Controls/SimpleControls.xaml`, built by `rt::build_selector` (#568).
-static BUILD_CONTROLS_SIMPLECONTROLS_XAML_SELECTOR_250: &[rt::SelectorStep] = &[rt::SelectorStep::Nesting, rt::SelectorStep::PropertyEquals { property: build_controls_simplecontrols_xaml_property_250, value: build_controls_simplecontrols_xaml_selector_value_14 }, rt::SelectorStep::Template, rt::SelectorStep::OfType(<::ferroui_controls::StackPanel as ::ferroui_base::ObjectType>::IDENTITY), rt::SelectorStep::Name("PART_LayoutRoot")];
+static BUILD_CONTROLS_SIMPLECONTROLS_XAML_SELECTOR_250: &[rt::SelectorStep] = &[rt::SelectorStep::Nesting, rt::SelectorStep::PropertyEquals { property: build_controls_simplecontrols_xaml_property_251, value: build_controls_simplecontrols_xaml_selector_value_14 }, rt::SelectorStep::Template, rt::SelectorStep::OfType(<::ferroui_controls::StackPanel as ::ferroui_base::ObjectType>::IDENTITY), rt::SelectorStep::Name("PART_LayoutRoot")];
 
 /// A selector chain of `Controls/SimpleControls.xaml`, built by `rt::build_selector` (#568).
-static BUILD_CONTROLS_SIMPLECONTROLS_XAML_SELECTOR_251: &[rt::SelectorStep] = &[rt::SelectorStep::Nesting, rt::SelectorStep::PropertyEquals { property: build_controls_simplecontrols_xaml_property_250, value: build_controls_simplecontrols_xaml_selector_value_14 }, rt::SelectorStep::Template, rt::SelectorStep::OfType(<::ferroui_controls::presenters::ContentPresenter as ::ferroui_base::ObjectType>::IDENTITY), rt::SelectorStep::Name("PART_IconPresenter")];
+static BUILD_CONTROLS_SIMPLECONTROLS_XAML_SELECTOR_251: &[rt::SelectorStep] = &[rt::SelectorStep::Nesting, rt::SelectorStep::PropertyEquals { property: build_controls_simplecontrols_xaml_property_251, value: build_controls_simplecontrols_xaml_selector_value_14 }, rt::SelectorStep::Template, rt::SelectorStep::OfType(<::ferroui_controls::presenters::ContentPresenter as ::ferroui_base::ObjectType>::IDENTITY), rt::SelectorStep::Name("PART_IconPresenter")];
 
 /// A selector chain of `Controls/SimpleControls.xaml`, built by `rt::build_selector` (#568).
-static BUILD_CONTROLS_SIMPLECONTROLS_XAML_SELECTOR_252: &[rt::SelectorStep] = &[rt::SelectorStep::Nesting, rt::SelectorStep::PropertyEquals { property: build_controls_simplecontrols_xaml_property_250, value: build_controls_simplecontrols_xaml_selector_value_14 }, rt::SelectorStep::Template, rt::SelectorStep::OfType(<::ferroui_controls::TextBlock as ::ferroui_base::ObjectType>::IDENTITY), rt::SelectorStep::Name("PART_Label")];
+static BUILD_CONTROLS_SIMPLECONTROLS_XAML_SELECTOR_252: &[rt::SelectorStep] = &[rt::SelectorStep::Nesting, rt::SelectorStep::PropertyEquals { property: build_controls_simplecontrols_xaml_property_251, value: build_controls_simplecontrols_xaml_selector_value_14 }, rt::SelectorStep::Template, rt::SelectorStep::OfType(<::ferroui_controls::TextBlock as ::ferroui_base::ObjectType>::IDENTITY), rt::SelectorStep::Name("PART_Label")];
 
 /// A property definition of the tables of `Controls/SimpleControls.xaml` (#568).
-fn build_controls_simplecontrols_xaml_property_251() -> &'static ::ferroui_base::FerroProperty {
+fn build_controls_simplecontrols_xaml_property_252() -> &'static ::ferroui_base::FerroProperty {
     rt::property(::ferroui_controls::CommandBarToggleButton::is_in_overflow_property())
 }
 
 /// A selector chain of `Controls/SimpleControls.xaml`, built by `rt::build_selector` (#568).
-static BUILD_CONTROLS_SIMPLECONTROLS_XAML_SELECTOR_253: &[rt::SelectorStep] = &[rt::SelectorStep::Nesting, rt::SelectorStep::PropertyEquals { property: build_controls_simplecontrols_xaml_property_251, value: build_controls_simplecontrols_xaml_selector_value_0 }];
+static BUILD_CONTROLS_SIMPLECONTROLS_XAML_SELECTOR_253: &[rt::SelectorStep] = &[rt::SelectorStep::Nesting, rt::SelectorStep::PropertyEquals { property: build_controls_simplecontrols_xaml_property_252, value: build_controls_simplecontrols_xaml_selector_value_0 }];
 
 /// A selector chain of `Controls/SimpleControls.xaml`, built by `rt::build_selector` (#568).
-static BUILD_CONTROLS_SIMPLECONTROLS_XAML_SELECTOR_254: &[rt::SelectorStep] = &[rt::SelectorStep::Nesting, rt::SelectorStep::PropertyEquals { property: build_controls_simplecontrols_xaml_property_251, value: build_controls_simplecontrols_xaml_selector_value_0 }, rt::SelectorStep::Template, rt::SelectorStep::OfType(<::ferroui_controls::StackPanel as ::ferroui_base::ObjectType>::IDENTITY), rt::SelectorStep::Name("PART_LayoutRoot")];
+static BUILD_CONTROLS_SIMPLECONTROLS_XAML_SELECTOR_254: &[rt::SelectorStep] = &[rt::SelectorStep::Nesting, rt::SelectorStep::PropertyEquals { property: build_controls_simplecontrols_xaml_property_252, value: build_controls_simplecontrols_xaml_selector_value_0 }, rt::SelectorStep::Template, rt::SelectorStep::OfType(<::ferroui_controls::StackPanel as ::ferroui_base::ObjectType>::IDENTITY), rt::SelectorStep::Name("PART_LayoutRoot")];
 
 /// A selector chain of `Controls/SimpleControls.xaml`, built by `rt::build_selector` (#568).
-static BUILD_CONTROLS_SIMPLECONTROLS_XAML_SELECTOR_255: &[rt::SelectorStep] = &[rt::SelectorStep::Nesting, rt::SelectorStep::PropertyEquals { property: build_controls_simplecontrols_xaml_property_251, value: build_controls_simplecontrols_xaml_selector_value_0 }, rt::SelectorStep::Template, rt::SelectorStep::OfType(<::ferroui_controls::presenters::ContentPresenter as ::ferroui_base::ObjectType>::IDENTITY), rt::SelectorStep::Name("PART_IconPresenter")];
+static BUILD_CONTROLS_SIMPLECONTROLS_XAML_SELECTOR_255: &[rt::SelectorStep] = &[rt::SelectorStep::Nesting, rt::SelectorStep::PropertyEquals { property: build_controls_simplecontrols_xaml_property_252, value: build_controls_simplecontrols_xaml_selector_value_0 }, rt::SelectorStep::Template, rt::SelectorStep::OfType(<::ferroui_controls::presenters::ContentPresenter as ::ferroui_base::ObjectType>::IDENTITY), rt::SelectorStep::Name("PART_IconPresenter")];
 
 /// A selector chain of `Controls/SimpleControls.xaml`, built by `rt::build_selector` (#568).
-static BUILD_CONTROLS_SIMPLECONTROLS_XAML_SELECTOR_256: &[rt::SelectorStep] = &[rt::SelectorStep::Nesting, rt::SelectorStep::PropertyEquals { property: build_controls_simplecontrols_xaml_property_251, value: build_controls_simplecontrols_xaml_selector_value_0 }, rt::SelectorStep::Template, rt::SelectorStep::OfType(<::ferroui_controls::TextBlock as ::ferroui_base::ObjectType>::IDENTITY), rt::SelectorStep::Name("PART_Label")];
+static BUILD_CONTROLS_SIMPLECONTROLS_XAML_SELECTOR_256: &[rt::SelectorStep] = &[rt::SelectorStep::Nesting, rt::SelectorStep::PropertyEquals { property: build_controls_simplecontrols_xaml_property_252, value: build_controls_simplecontrols_xaml_selector_value_0 }, rt::SelectorStep::Template, rt::SelectorStep::OfType(<::ferroui_controls::TextBlock as ::ferroui_base::ObjectType>::IDENTITY), rt::SelectorStep::Name("PART_Label")];
 
 /// The control theme built by `build_controls_simplecontrols_xaml_deferred_243`, interpreted by `rt::build_control_theme` (#568).
 static BUILD_CONTROLS_SIMPLECONTROLS_XAML_DEFERRED_243_THEME: rt::ControlThemeTable = rt::ControlThemeTable {
@@ -12047,7 +12053,7 @@ static BUILD_CONTROLS_SIMPLECONTROLS_XAML_DEFERRED_243_THEME: rt::ControlThemeTa
             position: 6,
             members: &[
                 rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_simplecontrols_xaml_property_29, form: rt::SetterForm::Plain, value: rt::ThemeValue::Double(::core::primitive::f64::NAN) }),
-                rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_simplecontrols_xaml_property_65, form: rt::SetterForm::Plain, value: rt::ThemeValue::Double(40.0_f64) }),
+                rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_simplecontrols_xaml_property_67, form: rt::SetterForm::Plain, value: rt::ThemeValue::Double(40.0_f64) }),
             ],
         },
         rt::StyleMember::Style {
@@ -12056,7 +12062,7 @@ static BUILD_CONTROLS_SIMPLECONTROLS_XAML_DEFERRED_243_THEME: rt::ControlThemeTa
             line: 185,
             position: 6,
             members: &[
-                rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_simplecontrols_xaml_property_245, form: rt::SetterForm::Plain, value: rt::ThemeValue::Expression(build_controls_simplecontrols_xaml_deferred_243_value_4) }),
+                rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_simplecontrols_xaml_property_246, form: rt::SetterForm::Plain, value: rt::ThemeValue::Expression(build_controls_simplecontrols_xaml_deferred_243_value_4) }),
             ],
         },
         rt::StyleMember::Style {
@@ -12096,8 +12102,8 @@ static BUILD_CONTROLS_SIMPLECONTROLS_XAML_DEFERRED_243_THEME: rt::ControlThemeTa
             position: 6,
             members: &[
                 rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_simplecontrols_xaml_property_36, form: rt::SetterForm::Plain, value: rt::ThemeValue::Expression(build_controls_simplecontrols_xaml_deferred_243_value_9) }),
-                rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_simplecontrols_xaml_property_245, form: rt::SetterForm::Plain, value: rt::ThemeValue::Expression(build_controls_simplecontrols_xaml_deferred_243_value_10) }),
-                rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_simplecontrols_xaml_property_247, form: rt::SetterForm::Plain, value: rt::ThemeValue::Double(0.0_f64) }),
+                rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_simplecontrols_xaml_property_246, form: rt::SetterForm::Plain, value: rt::ThemeValue::Expression(build_controls_simplecontrols_xaml_deferred_243_value_10) }),
+                rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_simplecontrols_xaml_property_248, form: rt::SetterForm::Plain, value: rt::ThemeValue::Double(0.0_f64) }),
             ],
         },
         rt::StyleMember::Style {
@@ -12210,12 +12216,12 @@ static BUILD_CONTROLS_SIMPLECONTROLS_XAML_BINDINGS_179: &[rt::TemplateBindingRow
 ];
 
 /// A property definition of the tables of `Controls/SimpleControls.xaml` (#568).
-fn build_controls_simplecontrols_xaml_property_252() -> &'static ::ferroui_base::FerroProperty {
+fn build_controls_simplecontrols_xaml_property_253() -> &'static ::ferroui_base::FerroProperty {
     rt::property(::ferroui_controls::CommandBarSeparator::is_in_overflow_property())
 }
 
 /// A selector chain of `Controls/SimpleControls.xaml`, built by `rt::build_selector` (#568).
-static BUILD_CONTROLS_SIMPLECONTROLS_XAML_SELECTOR_257: &[rt::SelectorStep] = &[rt::SelectorStep::Nesting, rt::SelectorStep::PropertyEquals { property: build_controls_simplecontrols_xaml_property_252, value: build_controls_simplecontrols_xaml_selector_value_0 }];
+static BUILD_CONTROLS_SIMPLECONTROLS_XAML_SELECTOR_257: &[rt::SelectorStep] = &[rt::SelectorStep::Nesting, rt::SelectorStep::PropertyEquals { property: build_controls_simplecontrols_xaml_property_253, value: build_controls_simplecontrols_xaml_selector_value_0 }];
 
 /// The control theme built by `build_controls_simplecontrols_xaml_deferred_245`, interpreted by `rt::build_control_theme` (#568).
 static BUILD_CONTROLS_SIMPLECONTROLS_XAML_DEFERRED_245_THEME: rt::ControlThemeTable = rt::ControlThemeTable {
@@ -12253,7 +12259,7 @@ static BUILD_CONTROLS_SIMPLECONTROLS_XAML_BINDINGS_180: &[rt::TemplateBindingRow
     rt::TemplateBindingRow { target: build_controls_simplecontrols_xaml_property_26, source: build_controls_simplecontrols_xaml_property_10, line: 259, position: 17 },
     rt::TemplateBindingRow { target: build_controls_simplecontrols_xaml_property_27, source: build_controls_simplecontrols_xaml_property_12, line: 260, position: 17 },
     rt::TemplateBindingRow { target: build_controls_simplecontrols_xaml_property_34, source: build_controls_simplecontrols_xaml_property_16, line: 261, position: 17 },
-    rt::TemplateBindingRow { target: build_controls_simplecontrols_xaml_property_72, source: build_controls_simplecontrols_xaml_property_2, line: 262, position: 17 },
+    rt::TemplateBindingRow { target: build_controls_simplecontrols_xaml_property_74, source: build_controls_simplecontrols_xaml_property_2, line: 262, position: 17 },
     rt::TemplateBindingRow { target: build_controls_simplecontrols_xaml_property_45, source: build_controls_simplecontrols_xaml_property_45, line: 263, position: 17 },
 ];
 
@@ -12265,17 +12271,17 @@ static BUILD_CONTROLS_SIMPLECONTROLS_XAML_RESOURCES_181: &[rt::DynamicResourceRo
 ];
 
 /// A property definition of the tables of `Controls/SimpleControls.xaml` (#568).
-fn build_controls_simplecontrols_xaml_property_253() -> &'static ::ferroui_base::FerroProperty {
+fn build_controls_simplecontrols_xaml_property_254() -> &'static ::ferroui_base::FerroProperty {
     rt::property(::ferroui_controls::CommandBar::item_width_bottom_property())
 }
 
 /// A property definition of the tables of `Controls/SimpleControls.xaml` (#568).
-fn build_controls_simplecontrols_xaml_property_254() -> &'static ::ferroui_base::FerroProperty {
+fn build_controls_simplecontrols_xaml_property_255() -> &'static ::ferroui_base::FerroProperty {
     rt::property(::ferroui_controls::CommandBar::item_width_right_property())
 }
 
 /// A property definition of the tables of `Controls/SimpleControls.xaml` (#568).
-fn build_controls_simplecontrols_xaml_property_255() -> &'static ::ferroui_base::FerroProperty {
+fn build_controls_simplecontrols_xaml_property_256() -> &'static ::ferroui_base::FerroProperty {
     rt::property(::ferroui_controls::CommandBar::item_width_collapsed_property())
 }
 
@@ -12290,9 +12296,9 @@ static BUILD_CONTROLS_SIMPLECONTROLS_XAML_DEFERRED_247_THEME: rt::ControlThemeTa
         rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_simplecontrols_xaml_property_12, form: rt::SetterForm::Plain, value: rt::ThemeValue::Dynamic("ThemeBorderThickness") }),
         rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_simplecontrols_xaml_property_45, form: rt::SetterForm::Plain, value: rt::ThemeValue::Double(48.0_f64) }),
         rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_simplecontrols_xaml_property_2, form: rt::SetterForm::Plain, value: rt::ThemeValue::Thickness([4.0_f64, 0.0_f64, 4.0_f64, 0.0_f64]) }),
-        rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_simplecontrols_xaml_property_253, form: rt::SetterForm::Plain, value: rt::ThemeValue::Double(70.0_f64) }),
-        rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_simplecontrols_xaml_property_254, form: rt::SetterForm::Plain, value: rt::ThemeValue::Double(102.0_f64) }),
-        rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_simplecontrols_xaml_property_255, form: rt::SetterForm::Plain, value: rt::ThemeValue::Double(42.0_f64) }),
+        rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_simplecontrols_xaml_property_254, form: rt::SetterForm::Plain, value: rt::ThemeValue::Double(70.0_f64) }),
+        rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_simplecontrols_xaml_property_255, form: rt::SetterForm::Plain, value: rt::ThemeValue::Double(102.0_f64) }),
+        rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_simplecontrols_xaml_property_256, form: rt::SetterForm::Plain, value: rt::ThemeValue::Double(42.0_f64) }),
         rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_simplecontrols_xaml_property_19, form: rt::SetterForm::Parented, value: rt::ThemeValue::Template(rt::ThemeTemplate { target_type: ::core::option::Option::None, content_type: <::ferroui_controls::Control as ::ferroui_base::StaticType>::TYPE, build: build_controls_simplecontrols_xaml_deferred_248, parent: true, line: 258, position: 10 }) }),
     ],
 };
@@ -12303,97 +12309,97 @@ fn build_controls_simplecontrols_xaml_deferred_247_value_0() -> ::ferroui_base::
 }
 
 /// A property definition of the tables of `Controls/SimpleControls.xaml` (#568).
-fn build_controls_simplecontrols_xaml_property_256() -> &'static ::ferroui_base::FerroProperty {
+fn build_controls_simplecontrols_xaml_property_257() -> &'static ::ferroui_base::FerroProperty {
     rt::property(::ferroui_controls::SplitView::display_mode_property())
 }
 
 /// A property definition of the tables of `Controls/SimpleControls.xaml` (#568).
-fn build_controls_simplecontrols_xaml_property_257() -> &'static ::ferroui_base::FerroProperty {
+fn build_controls_simplecontrols_xaml_property_258() -> &'static ::ferroui_base::FerroProperty {
     rt::property(::ferroui_controls::DrawerPage::display_mode_property())
 }
 
 /// A property definition of the tables of `Controls/SimpleControls.xaml` (#568).
-fn build_controls_simplecontrols_xaml_property_258() -> &'static ::ferroui_base::FerroProperty {
+fn build_controls_simplecontrols_xaml_property_259() -> &'static ::ferroui_base::FerroProperty {
     rt::property(::ferroui_controls::DrawerPage::drawer_length_property())
 }
 
 /// A property definition of the tables of `Controls/SimpleControls.xaml` (#568).
-fn build_controls_simplecontrols_xaml_property_259() -> &'static ::ferroui_base::FerroProperty {
+fn build_controls_simplecontrols_xaml_property_260() -> &'static ::ferroui_base::FerroProperty {
     rt::property(::ferroui_controls::DrawerPage::compact_drawer_length_property())
 }
 
 /// The template bindings of a run of `Controls/SimpleControls.xaml`, bound in order by `rt::bind_template_bindings` (#568).
 static BUILD_CONTROLS_SIMPLECONTROLS_XAML_BINDINGS_182: &[rt::TemplateBindingRow] = &[
-    rt::TemplateBindingRow { target: build_controls_simplecontrols_xaml_property_256, source: build_controls_simplecontrols_xaml_property_257, line: 24, position: 20 },
-    rt::TemplateBindingRow { target: build_controls_simplecontrols_xaml_property_225, source: build_controls_simplecontrols_xaml_property_258, line: 25, position: 20 },
-    rt::TemplateBindingRow { target: build_controls_simplecontrols_xaml_property_226, source: build_controls_simplecontrols_xaml_property_259, line: 26, position: 20 },
+    rt::TemplateBindingRow { target: build_controls_simplecontrols_xaml_property_257, source: build_controls_simplecontrols_xaml_property_258, line: 24, position: 20 },
+    rt::TemplateBindingRow { target: build_controls_simplecontrols_xaml_property_226, source: build_controls_simplecontrols_xaml_property_259, line: 25, position: 20 },
+    rt::TemplateBindingRow { target: build_controls_simplecontrols_xaml_property_227, source: build_controls_simplecontrols_xaml_property_260, line: 26, position: 20 },
 ];
 
 /// The template bindings of a run of `Controls/SimpleControls.xaml`, bound in order by `rt::bind_template_bindings` (#568).
 static BUILD_CONTROLS_SIMPLECONTROLS_XAML_BINDINGS_183: &[rt::TemplateBindingRow] = &[
-    rt::TemplateBindingRow { target: build_controls_simplecontrols_xaml_property_29, source: build_controls_simplecontrols_xaml_property_259, line: 38, position: 29 },
-    rt::TemplateBindingRow { target: build_controls_simplecontrols_xaml_property_30, source: build_controls_simplecontrols_xaml_property_259, line: 39, position: 29 },
+    rt::TemplateBindingRow { target: build_controls_simplecontrols_xaml_property_29, source: build_controls_simplecontrols_xaml_property_260, line: 38, position: 29 },
+    rt::TemplateBindingRow { target: build_controls_simplecontrols_xaml_property_30, source: build_controls_simplecontrols_xaml_property_260, line: 39, position: 29 },
 ];
 
 /// A property definition of the tables of `Controls/SimpleControls.xaml` (#568).
-fn build_controls_simplecontrols_xaml_property_260() -> &'static ::ferroui_base::FerroProperty {
+fn build_controls_simplecontrols_xaml_property_261() -> &'static ::ferroui_base::FerroProperty {
     rt::property(::ferroui_controls::DrawerPage::drawer_header_template_property())
 }
 
 /// A property definition of the tables of `Controls/SimpleControls.xaml` (#568).
-fn build_controls_simplecontrols_xaml_property_261() -> &'static ::ferroui_base::FerroProperty {
+fn build_controls_simplecontrols_xaml_property_262() -> &'static ::ferroui_base::FerroProperty {
     rt::property(::ferroui_controls::DrawerPage::drawer_header_background_property())
 }
 
 /// The template bindings of a run of `Controls/SimpleControls.xaml`, bound in order by `rt::bind_template_bindings` (#568).
 static BUILD_CONTROLS_SIMPLECONTROLS_XAML_BINDINGS_184: &[rt::TemplateBindingRow] = &[
-    rt::TemplateBindingRow { target: build_controls_simplecontrols_xaml_property_13, source: build_controls_simplecontrols_xaml_property_260, line: 60, position: 33 },
-    rt::TemplateBindingRow { target: build_controls_simplecontrols_xaml_property_7, source: build_controls_simplecontrols_xaml_property_261, line: 61, position: 33 },
+    rt::TemplateBindingRow { target: build_controls_simplecontrols_xaml_property_13, source: build_controls_simplecontrols_xaml_property_261, line: 60, position: 33 },
+    rt::TemplateBindingRow { target: build_controls_simplecontrols_xaml_property_7, source: build_controls_simplecontrols_xaml_property_262, line: 61, position: 33 },
 ];
 
 /// A property definition of the tables of `Controls/SimpleControls.xaml` (#568).
-fn build_controls_simplecontrols_xaml_property_262() -> &'static ::ferroui_base::FerroProperty {
+fn build_controls_simplecontrols_xaml_property_263() -> &'static ::ferroui_base::FerroProperty {
     rt::property(::ferroui_controls::DrawerPage::drawer_footer_template_property())
 }
 
 /// A property definition of the tables of `Controls/SimpleControls.xaml` (#568).
-fn build_controls_simplecontrols_xaml_property_263() -> &'static ::ferroui_base::FerroProperty {
+fn build_controls_simplecontrols_xaml_property_264() -> &'static ::ferroui_base::FerroProperty {
     rt::property(::ferroui_controls::DrawerPage::drawer_footer_background_property())
 }
 
 /// The template bindings of a run of `Controls/SimpleControls.xaml`, bound in order by `rt::bind_template_bindings` (#568).
 static BUILD_CONTROLS_SIMPLECONTROLS_XAML_BINDINGS_185: &[rt::TemplateBindingRow] = &[
-    rt::TemplateBindingRow { target: build_controls_simplecontrols_xaml_property_13, source: build_controls_simplecontrols_xaml_property_262, line: 66, position: 33 },
-    rt::TemplateBindingRow { target: build_controls_simplecontrols_xaml_property_7, source: build_controls_simplecontrols_xaml_property_263, line: 67, position: 33 },
+    rt::TemplateBindingRow { target: build_controls_simplecontrols_xaml_property_13, source: build_controls_simplecontrols_xaml_property_263, line: 66, position: 33 },
+    rt::TemplateBindingRow { target: build_controls_simplecontrols_xaml_property_7, source: build_controls_simplecontrols_xaml_property_264, line: 67, position: 33 },
 ];
 
 /// A property definition of the tables of `Controls/SimpleControls.xaml` (#568).
-fn build_controls_simplecontrols_xaml_property_264() -> &'static ::ferroui_base::FerroProperty {
+fn build_controls_simplecontrols_xaml_property_265() -> &'static ::ferroui_base::FerroProperty {
     rt::property(::ferroui_controls::DrawerPage::horizontal_content_alignment_property())
 }
 
 /// A property definition of the tables of `Controls/SimpleControls.xaml` (#568).
-fn build_controls_simplecontrols_xaml_property_265() -> &'static ::ferroui_base::FerroProperty {
+fn build_controls_simplecontrols_xaml_property_266() -> &'static ::ferroui_base::FerroProperty {
     rt::property(::ferroui_controls::DrawerPage::vertical_content_alignment_property())
 }
 
 /// The template bindings of a run of `Controls/SimpleControls.xaml`, bound in order by `rt::bind_template_bindings` (#568).
 static BUILD_CONTROLS_SIMPLECONTROLS_XAML_BINDINGS_186: &[rt::TemplateBindingRow] = &[
-    rt::TemplateBindingRow { target: build_controls_simplecontrols_xaml_property_3, source: build_controls_simplecontrols_xaml_property_264, line: 159, position: 33 },
-    rt::TemplateBindingRow { target: build_controls_simplecontrols_xaml_property_5, source: build_controls_simplecontrols_xaml_property_265, line: 160, position: 33 },
+    rt::TemplateBindingRow { target: build_controls_simplecontrols_xaml_property_3, source: build_controls_simplecontrols_xaml_property_265, line: 159, position: 33 },
+    rt::TemplateBindingRow { target: build_controls_simplecontrols_xaml_property_5, source: build_controls_simplecontrols_xaml_property_266, line: 160, position: 33 },
     rt::TemplateBindingRow { target: build_controls_simplecontrols_xaml_property_7, source: build_controls_simplecontrols_xaml_property_8, line: 161, position: 33 },
     rt::TemplateBindingRow { target: build_controls_simplecontrols_xaml_property_9, source: build_controls_simplecontrols_xaml_property_10, line: 162, position: 33 },
     rt::TemplateBindingRow { target: build_controls_simplecontrols_xaml_property_11, source: build_controls_simplecontrols_xaml_property_12, line: 163, position: 33 },
 ];
 
 /// A property definition of the tables of `Controls/SimpleControls.xaml` (#568).
-fn build_controls_simplecontrols_xaml_property_266() -> &'static ::ferroui_base::FerroProperty {
+fn build_controls_simplecontrols_xaml_property_267() -> &'static ::ferroui_base::FerroProperty {
     rt::property(::ferroui_controls::DrawerPage::content_template_property())
 }
 
 /// The template bindings of a run of `Controls/SimpleControls.xaml`, bound in order by `rt::bind_template_bindings` (#568).
 static BUILD_CONTROLS_SIMPLECONTROLS_XAML_BINDINGS_187: &[rt::TemplateBindingRow] = &[
-    rt::TemplateBindingRow { target: build_controls_simplecontrols_xaml_property_13, source: build_controls_simplecontrols_xaml_property_266, line: 165, position: 33 },
+    rt::TemplateBindingRow { target: build_controls_simplecontrols_xaml_property_13, source: build_controls_simplecontrols_xaml_property_267, line: 165, position: 33 },
     rt::TemplateBindingRow { target: build_controls_simplecontrols_xaml_property_15, source: build_controls_simplecontrols_xaml_property_16, line: 166, position: 33 },
 ];
 
@@ -12424,7 +12430,7 @@ fn build_controls_simplecontrols_xaml_selector_value_15() -> ::ferroui_base::Box
 }
 
 /// A selector chain of `Controls/SimpleControls.xaml`, built by `rt::build_selector` (#568).
-static BUILD_CONTROLS_SIMPLECONTROLS_XAML_SELECTOR_261: &[rt::SelectorStep] = &[rt::SelectorStep::Nesting, rt::SelectorStep::Class(":placement-bottom"), rt::SelectorStep::PropertyEquals { property: build_controls_simplecontrols_xaml_property_257, value: build_controls_simplecontrols_xaml_selector_value_15 }, rt::SelectorStep::Template, rt::SelectorStep::OfType(<::ferroui_controls::Border as ::ferroui_base::ObjectType>::IDENTITY), rt::SelectorStep::Name("PART_BottomBar")];
+static BUILD_CONTROLS_SIMPLECONTROLS_XAML_SELECTOR_261: &[rt::SelectorStep] = &[rt::SelectorStep::Nesting, rt::SelectorStep::Class(":placement-bottom"), rt::SelectorStep::PropertyEquals { property: build_controls_simplecontrols_xaml_property_258, value: build_controls_simplecontrols_xaml_selector_value_15 }, rt::SelectorStep::Template, rt::SelectorStep::OfType(<::ferroui_controls::Border as ::ferroui_base::ObjectType>::IDENTITY), rt::SelectorStep::Name("PART_BottomBar")];
 
 /// The value of a property selector of `Controls/SimpleControls.xaml` (#568).
 fn build_controls_simplecontrols_xaml_selector_value_16() -> ::ferroui_base::BoxedValue {
@@ -12432,7 +12438,7 @@ fn build_controls_simplecontrols_xaml_selector_value_16() -> ::ferroui_base::Box
 }
 
 /// A selector chain of `Controls/SimpleControls.xaml`, built by `rt::build_selector` (#568).
-static BUILD_CONTROLS_SIMPLECONTROLS_XAML_SELECTOR_262: &[rt::SelectorStep] = &[rt::SelectorStep::Nesting, rt::SelectorStep::Class(":placement-bottom"), rt::SelectorStep::PropertyEquals { property: build_controls_simplecontrols_xaml_property_257, value: build_controls_simplecontrols_xaml_selector_value_16 }, rt::SelectorStep::Template, rt::SelectorStep::OfType(<::ferroui_controls::Border as ::ferroui_base::ObjectType>::IDENTITY), rt::SelectorStep::Name("PART_BottomBar")];
+static BUILD_CONTROLS_SIMPLECONTROLS_XAML_SELECTOR_262: &[rt::SelectorStep] = &[rt::SelectorStep::Nesting, rt::SelectorStep::Class(":placement-bottom"), rt::SelectorStep::PropertyEquals { property: build_controls_simplecontrols_xaml_property_258, value: build_controls_simplecontrols_xaml_selector_value_16 }, rt::SelectorStep::Template, rt::SelectorStep::OfType(<::ferroui_controls::Border as ::ferroui_base::ObjectType>::IDENTITY), rt::SelectorStep::Name("PART_BottomBar")];
 
 /// A selector chain of `Controls/SimpleControls.xaml`, built by `rt::build_selector` (#568).
 static BUILD_CONTROLS_SIMPLECONTROLS_XAML_SELECTOR_263: &[rt::SelectorStep] = &[rt::SelectorStep::Nesting, rt::SelectorStep::Class(":placement-bottom"), rt::SelectorStep::Template, rt::SelectorStep::OfType(<::ferroui_controls::primitives::ToggleButton as ::ferroui_base::ObjectType>::IDENTITY), rt::SelectorStep::Name("PART_CompactPaneToggle")];
@@ -12441,7 +12447,7 @@ static BUILD_CONTROLS_SIMPLECONTROLS_XAML_SELECTOR_263: &[rt::SelectorStep] = &[
 static BUILD_CONTROLS_SIMPLECONTROLS_XAML_SELECTOR_264: &[rt::SelectorStep] = &[rt::SelectorStep::Nesting, rt::SelectorStep::Class(":placement-top"), rt::SelectorStep::Template, rt::SelectorStep::OfType(<::ferroui_controls::primitives::ToggleButton as ::ferroui_base::ObjectType>::IDENTITY), rt::SelectorStep::Name("PART_CompactPaneToggle")];
 
 /// A property definition of the tables of `Controls/SimpleControls.xaml` (#568).
-fn build_controls_simplecontrols_xaml_property_267() -> &'static ::ferroui_base::FerroProperty {
+fn build_controls_simplecontrols_xaml_property_268() -> &'static ::ferroui_base::FerroProperty {
     rt::property(::ferroui_controls::DrawerPage::drawer_behavior_property())
 }
 
@@ -12451,7 +12457,7 @@ fn build_controls_simplecontrols_xaml_selector_value_17() -> ::ferroui_base::Box
 }
 
 /// A selector chain of `Controls/SimpleControls.xaml`, built by `rt::build_selector` (#568).
-static BUILD_CONTROLS_SIMPLECONTROLS_XAML_SELECTOR_265: &[rt::SelectorStep] = &[rt::SelectorStep::Nesting, rt::SelectorStep::PropertyEquals { property: build_controls_simplecontrols_xaml_property_267, value: build_controls_simplecontrols_xaml_selector_value_17 }, rt::SelectorStep::Template, rt::SelectorStep::OfType(<::ferroui_controls::Border as ::ferroui_base::ObjectType>::IDENTITY), rt::SelectorStep::Name("PART_TopBar")];
+static BUILD_CONTROLS_SIMPLECONTROLS_XAML_SELECTOR_265: &[rt::SelectorStep] = &[rt::SelectorStep::Nesting, rt::SelectorStep::PropertyEquals { property: build_controls_simplecontrols_xaml_property_268, value: build_controls_simplecontrols_xaml_selector_value_17 }, rt::SelectorStep::Template, rt::SelectorStep::OfType(<::ferroui_controls::Border as ::ferroui_base::ObjectType>::IDENTITY), rt::SelectorStep::Name("PART_TopBar")];
 
 /// The value of a property selector of `Controls/SimpleControls.xaml` (#568).
 fn build_controls_simplecontrols_xaml_selector_value_18() -> ::ferroui_base::BoxedValue {
@@ -12459,30 +12465,30 @@ fn build_controls_simplecontrols_xaml_selector_value_18() -> ::ferroui_base::Box
 }
 
 /// A selector chain of `Controls/SimpleControls.xaml`, built by `rt::build_selector` (#568).
-static BUILD_CONTROLS_SIMPLECONTROLS_XAML_SELECTOR_266: &[rt::SelectorStep] = &[rt::SelectorStep::Nesting, rt::SelectorStep::PropertyEquals { property: build_controls_simplecontrols_xaml_property_267, value: build_controls_simplecontrols_xaml_selector_value_18 }, rt::SelectorStep::Template, rt::SelectorStep::OfType(<::ferroui_controls::Border as ::ferroui_base::ObjectType>::IDENTITY), rt::SelectorStep::Name("PART_TopBar")];
+static BUILD_CONTROLS_SIMPLECONTROLS_XAML_SELECTOR_266: &[rt::SelectorStep] = &[rt::SelectorStep::Nesting, rt::SelectorStep::PropertyEquals { property: build_controls_simplecontrols_xaml_property_268, value: build_controls_simplecontrols_xaml_selector_value_18 }, rt::SelectorStep::Template, rt::SelectorStep::OfType(<::ferroui_controls::Border as ::ferroui_base::ObjectType>::IDENTITY), rt::SelectorStep::Name("PART_TopBar")];
 
 /// A selector chain of `Controls/SimpleControls.xaml`, built by `rt::build_selector` (#568).
 static BUILD_CONTROLS_SIMPLECONTROLS_XAML_SELECTOR_267: &[rt::SelectorStep] = &[rt::SelectorStep::Nesting, rt::SelectorStep::Class(":detail-is-navpage"), rt::SelectorStep::Template, rt::SelectorStep::OfType(<::ferroui_controls::Border as ::ferroui_base::ObjectType>::IDENTITY), rt::SelectorStep::Name("PART_TopBar")];
 
 /// A selector chain of `Controls/SimpleControls.xaml`, built by `rt::build_selector` (#568).
-static BUILD_CONTROLS_SIMPLECONTROLS_XAML_SELECTOR_268: &[rt::SelectorStep] = &[rt::SelectorStep::Nesting, rt::SelectorStep::PropertyEquals { property: build_controls_simplecontrols_xaml_property_257, value: build_controls_simplecontrols_xaml_selector_value_15 }, rt::SelectorStep::Template, rt::SelectorStep::OfType(<::ferroui_controls::Border as ::ferroui_base::ObjectType>::IDENTITY), rt::SelectorStep::Name("PART_TopBar")];
+static BUILD_CONTROLS_SIMPLECONTROLS_XAML_SELECTOR_268: &[rt::SelectorStep] = &[rt::SelectorStep::Nesting, rt::SelectorStep::PropertyEquals { property: build_controls_simplecontrols_xaml_property_258, value: build_controls_simplecontrols_xaml_selector_value_15 }, rt::SelectorStep::Template, rt::SelectorStep::OfType(<::ferroui_controls::Border as ::ferroui_base::ObjectType>::IDENTITY), rt::SelectorStep::Name("PART_TopBar")];
 
 /// A selector chain of `Controls/SimpleControls.xaml`, built by `rt::build_selector` (#568).
-static BUILD_CONTROLS_SIMPLECONTROLS_XAML_SELECTOR_269: &[rt::SelectorStep] = &[rt::SelectorStep::Nesting, rt::SelectorStep::PropertyEquals { property: build_controls_simplecontrols_xaml_property_257, value: build_controls_simplecontrols_xaml_selector_value_15 }, rt::SelectorStep::Template, rt::SelectorStep::OfType(<::ferroui_controls::primitives::ToggleButton as ::ferroui_base::ObjectType>::IDENTITY), rt::SelectorStep::Name("PART_CompactPaneToggle")];
+static BUILD_CONTROLS_SIMPLECONTROLS_XAML_SELECTOR_269: &[rt::SelectorStep] = &[rt::SelectorStep::Nesting, rt::SelectorStep::PropertyEquals { property: build_controls_simplecontrols_xaml_property_258, value: build_controls_simplecontrols_xaml_selector_value_15 }, rt::SelectorStep::Template, rt::SelectorStep::OfType(<::ferroui_controls::primitives::ToggleButton as ::ferroui_base::ObjectType>::IDENTITY), rt::SelectorStep::Name("PART_CompactPaneToggle")];
 
 /// A selector chain of `Controls/SimpleControls.xaml`, built by `rt::build_selector` (#568).
-static BUILD_CONTROLS_SIMPLECONTROLS_XAML_SELECTOR_270: &[rt::SelectorStep] = &[rt::SelectorStep::Nesting, rt::SelectorStep::PropertyEquals { property: build_controls_simplecontrols_xaml_property_257, value: build_controls_simplecontrols_xaml_selector_value_16 }, rt::SelectorStep::Template, rt::SelectorStep::OfType(<::ferroui_controls::Border as ::ferroui_base::ObjectType>::IDENTITY), rt::SelectorStep::Name("PART_TopBar")];
+static BUILD_CONTROLS_SIMPLECONTROLS_XAML_SELECTOR_270: &[rt::SelectorStep] = &[rt::SelectorStep::Nesting, rt::SelectorStep::PropertyEquals { property: build_controls_simplecontrols_xaml_property_258, value: build_controls_simplecontrols_xaml_selector_value_16 }, rt::SelectorStep::Template, rt::SelectorStep::OfType(<::ferroui_controls::Border as ::ferroui_base::ObjectType>::IDENTITY), rt::SelectorStep::Name("PART_TopBar")];
 
 /// A selector chain of `Controls/SimpleControls.xaml`, built by `rt::build_selector` (#568).
-static BUILD_CONTROLS_SIMPLECONTROLS_XAML_SELECTOR_271: &[rt::SelectorStep] = &[rt::SelectorStep::Nesting, rt::SelectorStep::PropertyEquals { property: build_controls_simplecontrols_xaml_property_257, value: build_controls_simplecontrols_xaml_selector_value_16 }, rt::SelectorStep::Template, rt::SelectorStep::OfType(<::ferroui_controls::primitives::ToggleButton as ::ferroui_base::ObjectType>::IDENTITY), rt::SelectorStep::Name("PART_CompactPaneToggle")];
+static BUILD_CONTROLS_SIMPLECONTROLS_XAML_SELECTOR_271: &[rt::SelectorStep] = &[rt::SelectorStep::Nesting, rt::SelectorStep::PropertyEquals { property: build_controls_simplecontrols_xaml_property_258, value: build_controls_simplecontrols_xaml_selector_value_16 }, rt::SelectorStep::Template, rt::SelectorStep::OfType(<::ferroui_controls::primitives::ToggleButton as ::ferroui_base::ObjectType>::IDENTITY), rt::SelectorStep::Name("PART_CompactPaneToggle")];
 
 /// A property definition of the tables of `Controls/SimpleControls.xaml` (#568).
-fn build_controls_simplecontrols_xaml_property_268() -> &'static ::ferroui_base::FerroProperty {
+fn build_controls_simplecontrols_xaml_property_269() -> &'static ::ferroui_base::FerroProperty {
     rt::property(::ferroui_controls::Page::is_in_navigation_page_property())
 }
 
 /// A selector chain of `Controls/SimpleControls.xaml`, built by `rt::build_selector` (#568).
-static BUILD_CONTROLS_SIMPLECONTROLS_XAML_SELECTOR_272: &[rt::SelectorStep] = &[rt::SelectorStep::Nesting, rt::SelectorStep::PropertyEquals { property: build_controls_simplecontrols_xaml_property_268, value: build_controls_simplecontrols_xaml_selector_value_0 }, rt::SelectorStep::Template, rt::SelectorStep::OfType(<::ferroui_controls::Border as ::ferroui_base::ObjectType>::IDENTITY), rt::SelectorStep::Name("PART_TopBar")];
+static BUILD_CONTROLS_SIMPLECONTROLS_XAML_SELECTOR_272: &[rt::SelectorStep] = &[rt::SelectorStep::Nesting, rt::SelectorStep::PropertyEquals { property: build_controls_simplecontrols_xaml_property_269, value: build_controls_simplecontrols_xaml_selector_value_0 }, rt::SelectorStep::Template, rt::SelectorStep::OfType(<::ferroui_controls::Border as ::ferroui_base::ObjectType>::IDENTITY), rt::SelectorStep::Name("PART_TopBar")];
 
 /// A selector chain of `Controls/SimpleControls.xaml`, built by `rt::build_selector` (#568).
 static BUILD_CONTROLS_SIMPLECONTROLS_XAML_SELECTOR_273: &[rt::SelectorStep] = &[rt::SelectorStep::Nesting, rt::SelectorStep::Class(":detail-is-navpage"), rt::SelectorStep::Template, rt::SelectorStep::OfType(<::ferroui_controls::primitives::ToggleButton as ::ferroui_base::ObjectType>::IDENTITY), rt::SelectorStep::Name("PART_CompactPaneToggle")];
@@ -12501,7 +12507,7 @@ static BUILD_CONTROLS_SIMPLECONTROLS_XAML_DEFERRED_252_THEME: rt::ControlThemeTa
             line: 177,
             position: 6,
             members: &[
-                rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_simplecontrols_xaml_property_81, form: rt::SetterForm::Plain, value: rt::ThemeValue::Expression(build_controls_simplecontrols_xaml_deferred_252_value_0) }),
+                rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_simplecontrols_xaml_property_83, form: rt::SetterForm::Plain, value: rt::ThemeValue::Expression(build_controls_simplecontrols_xaml_deferred_252_value_0) }),
             ],
         },
         rt::StyleMember::Style {
@@ -12546,7 +12552,7 @@ static BUILD_CONTROLS_SIMPLECONTROLS_XAML_DEFERRED_252_THEME: rt::ControlThemeTa
             line: 198,
             position: 6,
             members: &[
-                rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_simplecontrols_xaml_property_81, form: rt::SetterForm::Plain, value: rt::ThemeValue::Expression(build_controls_simplecontrols_xaml_deferred_252_value_1) }),
+                rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_simplecontrols_xaml_property_83, form: rt::SetterForm::Plain, value: rt::ThemeValue::Expression(build_controls_simplecontrols_xaml_deferred_252_value_1) }),
             ],
         },
         rt::StyleMember::Style {
@@ -12555,7 +12561,7 @@ static BUILD_CONTROLS_SIMPLECONTROLS_XAML_DEFERRED_252_THEME: rt::ControlThemeTa
             line: 201,
             position: 6,
             members: &[
-                rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_simplecontrols_xaml_property_81, form: rt::SetterForm::Plain, value: rt::ThemeValue::Expression(build_controls_simplecontrols_xaml_deferred_252_value_2) }),
+                rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_simplecontrols_xaml_property_83, form: rt::SetterForm::Plain, value: rt::ThemeValue::Expression(build_controls_simplecontrols_xaml_deferred_252_value_2) }),
             ],
         },
         rt::StyleMember::Style {
@@ -12658,12 +12664,12 @@ fn build_controls_simplecontrols_xaml_deferred_252_value_2() -> ::ferroui_base::
 }
 
 /// A property definition of the tables of `Controls/SimpleControls.xaml` (#568).
-fn build_controls_simplecontrols_xaml_property_269() -> &'static ::ferroui_base::FerroProperty {
+fn build_controls_simplecontrols_xaml_property_270() -> &'static ::ferroui_base::FerroProperty {
     rt::property(::ferroui_controls::NavigationPage::page_transition_property())
 }
 
 /// A property definition of the tables of `Controls/SimpleControls.xaml` (#568).
-fn build_controls_simplecontrols_xaml_property_270() -> &'static ::ferroui_base::FerroProperty {
+fn build_controls_simplecontrols_xaml_property_271() -> &'static ::ferroui_base::FerroProperty {
     rt::property(::ferroui_controls::NavigationPage::modal_transition_property())
 }
 
@@ -12677,7 +12683,7 @@ static BUILD_CONTROLS_SIMPLECONTROLS_XAML_SELECTOR_275: &[rt::SelectorStep] = &[
 static BUILD_CONTROLS_SIMPLECONTROLS_XAML_SELECTOR_276: &[rt::SelectorStep] = &[rt::SelectorStep::Nesting, rt::SelectorStep::Class(":nav-bar-compact"), rt::SelectorStep::Template, rt::SelectorStep::OfType(<::ferroui_controls::presenters::ContentPresenter as ::ferroui_base::ObjectType>::IDENTITY), rt::SelectorStep::Name("PART_TopCommandBar"), rt::SelectorStep::Descendant, rt::SelectorStep::OfType(<::ferroui_controls::CommandBar as ::ferroui_base::ObjectType>::IDENTITY)];
 
 /// A property definition of the tables of `Controls/SimpleControls.xaml` (#568).
-fn build_controls_simplecontrols_xaml_property_271() -> &'static ::ferroui_base::FerroProperty {
+fn build_controls_simplecontrols_xaml_property_272() -> &'static ::ferroui_base::FerroProperty {
     rt::property(::ferroui_controls::CommandBar::default_label_position_property())
 }
 
@@ -12687,8 +12693,8 @@ static BUILD_CONTROLS_SIMPLECONTROLS_XAML_DEFERRED_259_THEME: rt::ControlThemeTa
     members: &[
         rt::StyleMember::TargetType(<::ferroui_controls::NavigationPage as ::ferroui_base::StaticType>::TYPE),
         rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_simplecontrols_xaml_property_8, form: rt::SetterForm::Plain, value: rt::ThemeValue::Expression(build_controls_simplecontrols_xaml_deferred_259_value_0) }),
-        rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_simplecontrols_xaml_property_269, form: rt::SetterForm::Created, value: rt::ThemeValue::Computed(build_controls_simplecontrols_xaml_deferred_259_value_1) }),
-        rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_simplecontrols_xaml_property_270, form: rt::SetterForm::Created, value: rt::ThemeValue::Computed(build_controls_simplecontrols_xaml_deferred_259_value_2) }),
+        rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_simplecontrols_xaml_property_270, form: rt::SetterForm::Created, value: rt::ThemeValue::Computed(build_controls_simplecontrols_xaml_deferred_259_value_1) }),
+        rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_simplecontrols_xaml_property_271, form: rt::SetterForm::Created, value: rt::ThemeValue::Computed(build_controls_simplecontrols_xaml_deferred_259_value_2) }),
         rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_simplecontrols_xaml_property_19, form: rt::SetterForm::Parented, value: rt::ThemeValue::Template(rt::ThemeTemplate { target_type: ::core::option::Option::None, content_type: <::ferroui_controls::Control as ::ferroui_base::StaticType>::TYPE, build: build_controls_simplecontrols_xaml_deferred_260, parent: true, line: 50, position: 10 }) }),
         rt::StyleMember::Style {
             parent: true,
@@ -12714,7 +12720,7 @@ static BUILD_CONTROLS_SIMPLECONTROLS_XAML_DEFERRED_259_THEME: rt::ControlThemeTa
             line: 196,
             position: 6,
             members: &[
-                rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_simplecontrols_xaml_property_271, form: rt::SetterForm::Plain, value: rt::ThemeValue::Expression(build_controls_simplecontrols_xaml_deferred_259_value_3) }),
+                rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_simplecontrols_xaml_property_272, form: rt::SetterForm::Plain, value: rt::ThemeValue::Expression(build_controls_simplecontrols_xaml_deferred_259_value_3) }),
             ],
         },
     ],
@@ -12788,20 +12794,20 @@ static BUILD_CONTROLS_SIMPLECONTROLS_XAML_BINDINGS_190: &[rt::TemplateBindingRow
 
 /// The template bindings of a run of `Controls/SimpleControls.xaml`, bound in order by `rt::bind_template_bindings` (#568).
 static BUILD_CONTROLS_SIMPLECONTROLS_XAML_BINDINGS_191: &[rt::TemplateBindingRow] = &[
-    rt::TemplateBindingRow { target: build_controls_simplecontrols_xaml_property_72, source: build_controls_simplecontrols_xaml_property_2, line: 71, position: 19 },
-    rt::TemplateBindingRow { target: build_controls_simplecontrols_xaml_property_81, source: build_controls_simplecontrols_xaml_property_80, line: 72, position: 19 },
+    rt::TemplateBindingRow { target: build_controls_simplecontrols_xaml_property_74, source: build_controls_simplecontrols_xaml_property_2, line: 71, position: 19 },
+    rt::TemplateBindingRow { target: build_controls_simplecontrols_xaml_property_83, source: build_controls_simplecontrols_xaml_property_82, line: 72, position: 19 },
 ];
 
 /// A selector chain of `Controls/SimpleControls.xaml`, built by `rt::build_selector` (#568).
-static BUILD_CONTROLS_SIMPLECONTROLS_XAML_SELECTOR_277: &[rt::SelectorStep] = &[rt::SelectorStep::Or { alternatives: &[&[rt::SelectorStep::Nesting, rt::SelectorStep::PropertyEquals { property: build_controls_simplecontrols_xaml_property_80, value: build_controls_simplecontrols_xaml_selector_value_3 }, rt::SelectorStep::Template, rt::SelectorStep::OfType(<::ferroui_controls::presenters::ItemsPresenter as ::ferroui_base::ObjectType>::IDENTITY), rt::SelectorStep::Name("PART_ItemsPresenter"), rt::SelectorStep::Child, rt::SelectorStep::OfType(<::ferroui_controls::primitives::UniformGrid as ::ferroui_base::ObjectType>::IDENTITY)], &[rt::SelectorStep::Nesting, rt::SelectorStep::PropertyEquals { property: build_controls_simplecontrols_xaml_property_80, value: build_controls_simplecontrols_xaml_selector_value_4 }, rt::SelectorStep::Template, rt::SelectorStep::OfType(<::ferroui_controls::presenters::ItemsPresenter as ::ferroui_base::ObjectType>::IDENTITY), rt::SelectorStep::Name("PART_ItemsPresenter"), rt::SelectorStep::Child, rt::SelectorStep::OfType(<::ferroui_controls::primitives::UniformGrid as ::ferroui_base::ObjectType>::IDENTITY)]] }];
+static BUILD_CONTROLS_SIMPLECONTROLS_XAML_SELECTOR_277: &[rt::SelectorStep] = &[rt::SelectorStep::Or { alternatives: &[&[rt::SelectorStep::Nesting, rt::SelectorStep::PropertyEquals { property: build_controls_simplecontrols_xaml_property_82, value: build_controls_simplecontrols_xaml_selector_value_3 }, rt::SelectorStep::Template, rt::SelectorStep::OfType(<::ferroui_controls::presenters::ItemsPresenter as ::ferroui_base::ObjectType>::IDENTITY), rt::SelectorStep::Name("PART_ItemsPresenter"), rt::SelectorStep::Child, rt::SelectorStep::OfType(<::ferroui_controls::primitives::UniformGrid as ::ferroui_base::ObjectType>::IDENTITY)], &[rt::SelectorStep::Nesting, rt::SelectorStep::PropertyEquals { property: build_controls_simplecontrols_xaml_property_82, value: build_controls_simplecontrols_xaml_selector_value_4 }, rt::SelectorStep::Template, rt::SelectorStep::OfType(<::ferroui_controls::presenters::ItemsPresenter as ::ferroui_base::ObjectType>::IDENTITY), rt::SelectorStep::Name("PART_ItemsPresenter"), rt::SelectorStep::Child, rt::SelectorStep::OfType(<::ferroui_controls::primitives::UniformGrid as ::ferroui_base::ObjectType>::IDENTITY)]] }];
 
 /// A property definition of the tables of `Controls/SimpleControls.xaml` (#568).
-fn build_controls_simplecontrols_xaml_property_272() -> &'static ::ferroui_base::FerroProperty {
+fn build_controls_simplecontrols_xaml_property_273() -> &'static ::ferroui_base::FerroProperty {
     rt::property(::ferroui_controls::primitives::UniformGrid::rows_property())
 }
 
 /// A property definition of the tables of `Controls/SimpleControls.xaml` (#568).
-fn build_controls_simplecontrols_xaml_property_273() -> &'static ::ferroui_base::FerroProperty {
+fn build_controls_simplecontrols_xaml_property_274() -> &'static ::ferroui_base::FerroProperty {
     rt::property(::ferroui_controls::primitives::UniformGrid::columns_property())
 }
 
@@ -12822,8 +12828,8 @@ static BUILD_CONTROLS_SIMPLECONTROLS_XAML_DEFERRED_273_THEME: rt::ControlThemeTa
             line: 94,
             position: 6,
             members: &[
-                rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_simplecontrols_xaml_property_272, form: rt::SetterForm::Plain, value: rt::ThemeValue::Int(0_i32) }),
-                rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_simplecontrols_xaml_property_273, form: rt::SetterForm::Plain, value: rt::ThemeValue::Int(1_i32) }),
+                rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_simplecontrols_xaml_property_273, form: rt::SetterForm::Plain, value: rt::ThemeValue::Int(0_i32) }),
+                rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_simplecontrols_xaml_property_274, form: rt::SetterForm::Plain, value: rt::ThemeValue::Int(1_i32) }),
             ],
         },
     ],
@@ -12841,7 +12847,7 @@ static BUILD_CONTROLS_SIMPLECONTROLS_XAML_BINDINGS_193: &[rt::TemplateBindingRow
     rt::TemplateBindingRow { target: build_controls_simplecontrols_xaml_property_26, source: build_controls_simplecontrols_xaml_property_10, line: 127, position: 19 },
     rt::TemplateBindingRow { target: build_controls_simplecontrols_xaml_property_27, source: build_controls_simplecontrols_xaml_property_12, line: 128, position: 19 },
     rt::TemplateBindingRow { target: build_controls_simplecontrols_xaml_property_34, source: build_controls_simplecontrols_xaml_property_16, line: 129, position: 19 },
-    rt::TemplateBindingRow { target: build_controls_simplecontrols_xaml_property_72, source: build_controls_simplecontrols_xaml_property_2, line: 130, position: 19 },
+    rt::TemplateBindingRow { target: build_controls_simplecontrols_xaml_property_74, source: build_controls_simplecontrols_xaml_property_2, line: 130, position: 19 },
 ];
 
 /// The template bindings of a run of `Controls/SimpleControls.xaml`, bound in order by `rt::bind_template_bindings` (#568).
@@ -12852,8 +12858,8 @@ static BUILD_CONTROLS_SIMPLECONTROLS_XAML_BINDINGS_194: &[rt::TemplateBindingRow
 
 /// The template bindings of a run of `Controls/SimpleControls.xaml`, bound in order by `rt::bind_template_bindings` (#568).
 static BUILD_CONTROLS_SIMPLECONTROLS_XAML_BINDINGS_195: &[rt::TemplateBindingRow] = &[
-    rt::TemplateBindingRow { target: build_controls_simplecontrols_xaml_property_13, source: build_controls_simplecontrols_xaml_property_83, line: 146, position: 33 },
-    rt::TemplateBindingRow { target: build_controls_simplecontrols_xaml_property_140, source: build_controls_simplecontrols_xaml_property_32, line: 147, position: 33 },
+    rt::TemplateBindingRow { target: build_controls_simplecontrols_xaml_property_13, source: build_controls_simplecontrols_xaml_property_85, line: 146, position: 33 },
+    rt::TemplateBindingRow { target: build_controls_simplecontrols_xaml_property_141, source: build_controls_simplecontrols_xaml_property_32, line: 147, position: 33 },
 ];
 
 /// The dynamic resources of a run of `Controls/SimpleControls.xaml`, bound in order by `rt::bind_dynamic_resources` (#568).
@@ -12879,7 +12885,7 @@ static BUILD_CONTROLS_SIMPLECONTROLS_XAML_RESOURCES_198: &[rt::DynamicResourceRo
 ];
 
 /// A property definition of the tables of `Controls/SimpleControls.xaml` (#568).
-fn build_controls_simplecontrols_xaml_property_274() -> &'static ::ferroui_base::FerroProperty {
+fn build_controls_simplecontrols_xaml_property_275() -> &'static ::ferroui_base::FerroProperty {
     rt::property(::ferroui_controls::TabItem::indicator_template_property())
 }
 
@@ -12892,7 +12898,7 @@ fn build_controls_simplecontrols_xaml_selector_value_19() -> ::ferroui_base::Box
 }
 
 /// A selector chain of `Controls/SimpleControls.xaml`, built by `rt::build_selector` (#568).
-static BUILD_CONTROLS_SIMPLECONTROLS_XAML_SELECTOR_279: &[rt::SelectorStep] = &[rt::SelectorStep::Nesting, rt::SelectorStep::PropertyEquals { property: build_controls_simplecontrols_xaml_property_84, value: build_controls_simplecontrols_xaml_selector_value_19 }, rt::SelectorStep::Template, rt::SelectorStep::OfType(<::ferroui_controls::presenters::ContentPresenter as ::ferroui_base::ObjectType>::IDENTITY), rt::SelectorStep::Name("PART_SelectedPipe")];
+static BUILD_CONTROLS_SIMPLECONTROLS_XAML_SELECTOR_279: &[rt::SelectorStep] = &[rt::SelectorStep::Nesting, rt::SelectorStep::PropertyEquals { property: build_controls_simplecontrols_xaml_property_86, value: build_controls_simplecontrols_xaml_selector_value_19 }, rt::SelectorStep::Template, rt::SelectorStep::OfType(<::ferroui_controls::presenters::ContentPresenter as ::ferroui_base::ObjectType>::IDENTITY), rt::SelectorStep::Name("PART_SelectedPipe")];
 
 /// The value of a property selector of `Controls/SimpleControls.xaml` (#568).
 fn build_controls_simplecontrols_xaml_selector_value_20() -> ::ferroui_base::BoxedValue {
@@ -12900,10 +12906,10 @@ fn build_controls_simplecontrols_xaml_selector_value_20() -> ::ferroui_base::Box
 }
 
 /// A selector chain of `Controls/SimpleControls.xaml`, built by `rt::build_selector` (#568).
-static BUILD_CONTROLS_SIMPLECONTROLS_XAML_SELECTOR_280: &[rt::SelectorStep] = &[rt::SelectorStep::Nesting, rt::SelectorStep::PropertyEquals { property: build_controls_simplecontrols_xaml_property_84, value: build_controls_simplecontrols_xaml_selector_value_20 }, rt::SelectorStep::Template, rt::SelectorStep::OfType(<::ferroui_controls::presenters::ContentPresenter as ::ferroui_base::ObjectType>::IDENTITY), rt::SelectorStep::Name("PART_SelectedPipe")];
+static BUILD_CONTROLS_SIMPLECONTROLS_XAML_SELECTOR_280: &[rt::SelectorStep] = &[rt::SelectorStep::Nesting, rt::SelectorStep::PropertyEquals { property: build_controls_simplecontrols_xaml_property_86, value: build_controls_simplecontrols_xaml_selector_value_20 }, rt::SelectorStep::Template, rt::SelectorStep::OfType(<::ferroui_controls::presenters::ContentPresenter as ::ferroui_base::ObjectType>::IDENTITY), rt::SelectorStep::Name("PART_SelectedPipe")];
 
 /// A selector chain of `Controls/SimpleControls.xaml`, built by `rt::build_selector` (#568).
-static BUILD_CONTROLS_SIMPLECONTROLS_XAML_SELECTOR_281: &[rt::SelectorStep] = &[rt::SelectorStep::Nesting, rt::SelectorStep::PropertyEquals { property: build_controls_simplecontrols_xaml_property_84, value: build_controls_simplecontrols_xaml_selector_value_5 }, rt::SelectorStep::Template, rt::SelectorStep::OfType(<::ferroui_controls::presenters::ContentPresenter as ::ferroui_base::ObjectType>::IDENTITY), rt::SelectorStep::Name("PART_SelectedPipe")];
+static BUILD_CONTROLS_SIMPLECONTROLS_XAML_SELECTOR_281: &[rt::SelectorStep] = &[rt::SelectorStep::Nesting, rt::SelectorStep::PropertyEquals { property: build_controls_simplecontrols_xaml_property_86, value: build_controls_simplecontrols_xaml_selector_value_5 }, rt::SelectorStep::Template, rt::SelectorStep::OfType(<::ferroui_controls::presenters::ContentPresenter as ::ferroui_base::ObjectType>::IDENTITY), rt::SelectorStep::Name("PART_SelectedPipe")];
 
 /// The value of a property selector of `Controls/SimpleControls.xaml` (#568).
 fn build_controls_simplecontrols_xaml_selector_value_21() -> ::ferroui_base::BoxedValue {
@@ -12911,10 +12917,10 @@ fn build_controls_simplecontrols_xaml_selector_value_21() -> ::ferroui_base::Box
 }
 
 /// A selector chain of `Controls/SimpleControls.xaml`, built by `rt::build_selector` (#568).
-static BUILD_CONTROLS_SIMPLECONTROLS_XAML_SELECTOR_282: &[rt::SelectorStep] = &[rt::SelectorStep::Nesting, rt::SelectorStep::PropertyEquals { property: build_controls_simplecontrols_xaml_property_84, value: build_controls_simplecontrols_xaml_selector_value_21 }];
+static BUILD_CONTROLS_SIMPLECONTROLS_XAML_SELECTOR_282: &[rt::SelectorStep] = &[rt::SelectorStep::Nesting, rt::SelectorStep::PropertyEquals { property: build_controls_simplecontrols_xaml_property_86, value: build_controls_simplecontrols_xaml_selector_value_21 }];
 
 /// A selector chain of `Controls/SimpleControls.xaml`, built by `rt::build_selector` (#568).
-static BUILD_CONTROLS_SIMPLECONTROLS_XAML_SELECTOR_283: &[rt::SelectorStep] = &[rt::SelectorStep::Nesting, rt::SelectorStep::PropertyEquals { property: build_controls_simplecontrols_xaml_property_84, value: build_controls_simplecontrols_xaml_selector_value_21 }, rt::SelectorStep::Template, rt::SelectorStep::OfType(<::ferroui_controls::presenters::ContentPresenter as ::ferroui_base::ObjectType>::IDENTITY), rt::SelectorStep::Name("PART_SelectedPipe")];
+static BUILD_CONTROLS_SIMPLECONTROLS_XAML_SELECTOR_283: &[rt::SelectorStep] = &[rt::SelectorStep::Nesting, rt::SelectorStep::PropertyEquals { property: build_controls_simplecontrols_xaml_property_86, value: build_controls_simplecontrols_xaml_selector_value_21 }, rt::SelectorStep::Template, rt::SelectorStep::OfType(<::ferroui_controls::presenters::ContentPresenter as ::ferroui_base::ObjectType>::IDENTITY), rt::SelectorStep::Name("PART_SelectedPipe")];
 
 /// A selector chain of `Controls/SimpleControls.xaml`, built by `rt::build_selector` (#568).
 static BUILD_CONTROLS_SIMPLECONTROLS_XAML_SELECTOR_284: &[rt::SelectorStep] = &[rt::SelectorStep::Nesting, rt::SelectorStep::Class(":pointerover"), rt::SelectorStep::Template, rt::SelectorStep::OfType(<::ferroui_controls::Border as ::ferroui_base::ObjectType>::IDENTITY), rt::SelectorStep::Name("PART_LayoutRoot")];
@@ -12940,7 +12946,7 @@ static BUILD_CONTROLS_SIMPLECONTROLS_XAML_DEFERRED_276_THEME: rt::ControlThemeTa
     members: &[
         rt::StyleMember::TargetType(<::ferroui_controls::TabItem as ::ferroui_base::StaticType>::TYPE),
         rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_simplecontrols_xaml_property_33, form: rt::SetterForm::Plain, value: rt::ThemeValue::Double(13.0_f64) }),
-        rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_simplecontrols_xaml_property_90, form: rt::SetterForm::Created, value: rt::ThemeValue::Computed(build_controls_simplecontrols_xaml_deferred_276_value_0) }),
+        rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_simplecontrols_xaml_property_92, form: rt::SetterForm::Created, value: rt::ThemeValue::Computed(build_controls_simplecontrols_xaml_deferred_276_value_0) }),
         rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_simplecontrols_xaml_property_8, form: rt::SetterForm::Plain, value: rt::ThemeValue::Dynamic("TabbedPageTabItemHeaderBackgroundUnselected") }),
         rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_simplecontrols_xaml_property_18, form: rt::SetterForm::Plain, value: rt::ThemeValue::Dynamic("TabbedPageTabItemHeaderForegroundUnselected") }),
         rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_simplecontrols_xaml_property_2, form: rt::SetterForm::Plain, value: rt::ThemeValue::Dynamic("TabbedPageTabItemHeaderPadding") }),
@@ -12949,7 +12955,7 @@ static BUILD_CONTROLS_SIMPLECONTROLS_XAML_DEFERRED_276_THEME: rt::ControlThemeTa
         rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_simplecontrols_xaml_property_16, form: rt::SetterForm::Plain, value: rt::ThemeValue::Dynamic("TabbedPageTabItemHeaderCornerRadius") }),
         rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_simplecontrols_xaml_property_4, form: rt::SetterForm::Plain, value: rt::ThemeValue::Expression(build_controls_simplecontrols_xaml_deferred_276_value_1) }),
         rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_simplecontrols_xaml_property_6, form: rt::SetterForm::Plain, value: rt::ThemeValue::Expression(build_controls_simplecontrols_xaml_deferred_276_value_2) }),
-        rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_simplecontrols_xaml_property_274, form: rt::SetterForm::Parented, value: rt::ThemeValue::Computed(build_controls_simplecontrols_xaml_deferred_276_value_3) }),
+        rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_simplecontrols_xaml_property_275, form: rt::SetterForm::Parented, value: rt::ThemeValue::Computed(build_controls_simplecontrols_xaml_deferred_276_value_3) }),
         rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_simplecontrols_xaml_property_19, form: rt::SetterForm::Parented, value: rt::ThemeValue::Template(rt::ThemeTemplate { target_type: ::core::option::Option::None, content_type: <::ferroui_controls::Control as ::ferroui_base::StaticType>::TYPE, build: build_controls_simplecontrols_xaml_deferred_278, parent: true, line: 124, position: 10 }) }),
         rt::StyleMember::Style {
             parent: true,
@@ -12996,7 +13002,7 @@ static BUILD_CONTROLS_SIMPLECONTROLS_XAML_DEFERRED_276_THEME: rt::ControlThemeTa
             line: 182,
             position: 6,
             members: &[
-                rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_simplecontrols_xaml_property_274, form: rt::SetterForm::Parented, value: rt::ThemeValue::Computed(build_controls_simplecontrols_xaml_deferred_276_value_6) }),
+                rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_simplecontrols_xaml_property_275, form: rt::SetterForm::Parented, value: rt::ThemeValue::Computed(build_controls_simplecontrols_xaml_deferred_276_value_6) }),
             ],
         },
         rt::StyleMember::Style {
@@ -13015,7 +13021,7 @@ static BUILD_CONTROLS_SIMPLECONTROLS_XAML_DEFERRED_276_THEME: rt::ControlThemeTa
             line: 197,
             position: 6,
             members: &[
-                rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_simplecontrols_xaml_property_274, form: rt::SetterForm::Parented, value: rt::ThemeValue::Computed(build_controls_simplecontrols_xaml_deferred_276_value_9) }),
+                rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_simplecontrols_xaml_property_275, form: rt::SetterForm::Parented, value: rt::ThemeValue::Computed(build_controls_simplecontrols_xaml_deferred_276_value_9) }),
             ],
         },
         rt::StyleMember::Style {
@@ -13184,18 +13190,18 @@ static BUILD_CONTROLS_SIMPLECONTROLS_XAML_DEFERRED_281_THEME: rt::ControlThemeTa
 /// The template bindings of a run of `Controls/SimpleControls.xaml`, bound in order by `rt::bind_template_bindings` (#568).
 static BUILD_CONTROLS_SIMPLECONTROLS_XAML_BINDINGS_199: &[rt::TemplateBindingRow] = &[
     rt::TemplateBindingRow { target: build_controls_simplecontrols_xaml_property_7, source: build_controls_simplecontrols_xaml_property_8, line: 33, position: 39 },
-    rt::TemplateBindingRow { target: build_controls_simplecontrols_xaml_property_209, source: build_controls_simplecontrols_xaml_property_77, line: 34, position: 39 },
-    rt::TemplateBindingRow { target: build_controls_simplecontrols_xaml_property_210, source: build_controls_simplecontrols_xaml_property_76, line: 35, position: 39 },
-    rt::TemplateBindingRow { target: build_controls_simplecontrols_xaml_property_211, source: build_controls_simplecontrols_xaml_property_212, line: 36, position: 39 },
-    rt::TemplateBindingRow { target: build_controls_simplecontrols_xaml_property_213, source: build_controls_simplecontrols_xaml_property_214, line: 37, position: 39 },
+    rt::TemplateBindingRow { target: build_controls_simplecontrols_xaml_property_210, source: build_controls_simplecontrols_xaml_property_79, line: 34, position: 39 },
+    rt::TemplateBindingRow { target: build_controls_simplecontrols_xaml_property_211, source: build_controls_simplecontrols_xaml_property_78, line: 35, position: 39 },
+    rt::TemplateBindingRow { target: build_controls_simplecontrols_xaml_property_212, source: build_controls_simplecontrols_xaml_property_213, line: 36, position: 39 },
+    rt::TemplateBindingRow { target: build_controls_simplecontrols_xaml_property_214, source: build_controls_simplecontrols_xaml_property_215, line: 37, position: 39 },
     rt::TemplateBindingRow { target: build_controls_simplecontrols_xaml_property_1, source: build_controls_simplecontrols_xaml_property_2, line: 38, position: 39 },
-    rt::TemplateBindingRow { target: build_controls_simplecontrols_xaml_property_215, source: build_controls_simplecontrols_xaml_property_215, line: 39, position: 39 },
+    rt::TemplateBindingRow { target: build_controls_simplecontrols_xaml_property_216, source: build_controls_simplecontrols_xaml_property_216, line: 39, position: 39 },
 ];
 
 /// The dynamic resources of a run of `Controls/SimpleControls.xaml`, bound in order by `rt::bind_dynamic_resources` (#568).
 static BUILD_CONTROLS_SIMPLECONTROLS_XAML_RESOURCES_200: &[rt::DynamicResourceRow] = &[
     rt::DynamicResourceRow { property: build_controls_simplecontrols_xaml_property_25, key: "ThemeControlMidBrush", line: 24, position: 23 },
-    rt::DynamicResourceRow { property: build_controls_simplecontrols_xaml_property_72, key: "TableViewRowPadding", line: 25, position: 23 },
+    rt::DynamicResourceRow { property: build_controls_simplecontrols_xaml_property_74, key: "TableViewRowPadding", line: 25, position: 23 },
 ];
 
 /// The control theme built by `build_controls_simplecontrols_xaml_deferred_283`, interpreted by `rt::build_control_theme` (#568).
@@ -13214,13 +13220,13 @@ fn build_controls_simplecontrols_xaml_deferred_283_value_0() -> ::ferroui_base::
 }
 
 /// A property definition of the tables of `Controls/SimpleControls.xaml` (#568).
-fn build_controls_simplecontrols_xaml_property_275() -> &'static ::ferroui_base::FerroProperty {
+fn build_controls_simplecontrols_xaml_property_276() -> &'static ::ferroui_base::FerroProperty {
     rt::property(::ferroui_base::Visual::clip_to_bounds_property())
 }
 
 /// The template bindings of a run of `Controls/SimpleControls.xaml`, bound in order by `rt::bind_template_bindings` (#568).
 static BUILD_CONTROLS_SIMPLECONTROLS_XAML_BINDINGS_201: &[rt::TemplateBindingRow] = &[
-    rt::TemplateBindingRow { target: build_controls_simplecontrols_xaml_property_275, source: build_controls_simplecontrols_xaml_property_275, line: 77, position: 17 },
+    rt::TemplateBindingRow { target: build_controls_simplecontrols_xaml_property_276, source: build_controls_simplecontrols_xaml_property_276, line: 77, position: 17 },
     rt::TemplateBindingRow { target: build_controls_simplecontrols_xaml_property_25, source: build_controls_simplecontrols_xaml_property_8, line: 78, position: 17 },
     rt::TemplateBindingRow { target: build_controls_simplecontrols_xaml_property_26, source: build_controls_simplecontrols_xaml_property_10, line: 79, position: 17 },
     rt::TemplateBindingRow { target: build_controls_simplecontrols_xaml_property_27, source: build_controls_simplecontrols_xaml_property_12, line: 80, position: 17 },
@@ -13229,15 +13235,15 @@ static BUILD_CONTROLS_SIMPLECONTROLS_XAML_BINDINGS_201: &[rt::TemplateBindingRow
 
 /// The template bindings of a run of `Controls/SimpleControls.xaml`, bound in order by `rt::bind_template_bindings` (#568).
 static BUILD_CONTROLS_SIMPLECONTROLS_XAML_BINDINGS_202: &[rt::TemplateBindingRow] = &[
-    rt::TemplateBindingRow { target: build_controls_simplecontrols_xaml_property_76, source: build_controls_simplecontrols_xaml_property_76, line: 84, position: 25 },
-    rt::TemplateBindingRow { target: build_controls_simplecontrols_xaml_property_77, source: build_controls_simplecontrols_xaml_property_77, line: 85, position: 25 },
+    rt::TemplateBindingRow { target: build_controls_simplecontrols_xaml_property_78, source: build_controls_simplecontrols_xaml_property_78, line: 84, position: 25 },
+    rt::TemplateBindingRow { target: build_controls_simplecontrols_xaml_property_79, source: build_controls_simplecontrols_xaml_property_79, line: 85, position: 25 },
     rt::TemplateBindingRow { target: build_controls_simplecontrols_xaml_property_42, source: build_controls_simplecontrols_xaml_property_42, line: 86, position: 25 },
     rt::TemplateBindingRow { target: build_controls_simplecontrols_xaml_property_43, source: build_controls_simplecontrols_xaml_property_43, line: 87, position: 25 },
-    rt::TemplateBindingRow { target: build_controls_simplecontrols_xaml_property_75, source: build_controls_simplecontrols_xaml_property_75, line: 88, position: 25 },
-    rt::TemplateBindingRow { target: build_controls_simplecontrols_xaml_property_215, source: build_controls_simplecontrols_xaml_property_215, line: 89, position: 25 },
+    rt::TemplateBindingRow { target: build_controls_simplecontrols_xaml_property_77, source: build_controls_simplecontrols_xaml_property_77, line: 88, position: 25 },
+    rt::TemplateBindingRow { target: build_controls_simplecontrols_xaml_property_216, source: build_controls_simplecontrols_xaml_property_216, line: 89, position: 25 },
     rt::TemplateBindingRow { target: build_controls_simplecontrols_xaml_property_44, source: build_controls_simplecontrols_xaml_property_44, line: 90, position: 25 },
-    rt::TemplateBindingRow { target: build_controls_simplecontrols_xaml_property_73, source: build_controls_simplecontrols_xaml_property_73, line: 91, position: 25 },
-    rt::TemplateBindingRow { target: build_controls_simplecontrols_xaml_property_74, source: build_controls_simplecontrols_xaml_property_74, line: 92, position: 25 },
+    rt::TemplateBindingRow { target: build_controls_simplecontrols_xaml_property_75, source: build_controls_simplecontrols_xaml_property_75, line: 91, position: 25 },
+    rt::TemplateBindingRow { target: build_controls_simplecontrols_xaml_property_76, source: build_controls_simplecontrols_xaml_property_76, line: 92, position: 25 },
 ];
 
 /// The template bindings of a run of `Controls/SimpleControls.xaml`, bound in order by `rt::bind_template_bindings` (#568).
@@ -13247,7 +13253,7 @@ static BUILD_CONTROLS_SIMPLECONTROLS_XAML_BINDINGS_203: &[rt::TemplateBindingRow
 ];
 
 /// A property definition of the tables of `Controls/SimpleControls.xaml` (#568).
-fn build_controls_simplecontrols_xaml_property_276() -> &'static ::ferroui_base::FerroProperty {
+fn build_controls_simplecontrols_xaml_property_277() -> &'static ::ferroui_base::FerroProperty {
     rt::property(::ferroui_controls::TextBlock::text_trimming_property())
 }
 
@@ -13262,9 +13268,9 @@ static BUILD_CONTROLS_SIMPLECONTROLS_XAML_DEFERRED_285_THEME: rt::ControlThemeTa
         rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_simplecontrols_xaml_property_12, form: rt::SetterForm::Plain, value: rt::ThemeValue::Dynamic("ThemeBorderThickness") }),
         rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_simplecontrols_xaml_property_42, form: rt::SetterForm::Plain, value: rt::ThemeValue::Expression(build_controls_simplecontrols_xaml_deferred_285_value_0) }),
         rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_simplecontrols_xaml_property_43, form: rt::SetterForm::Plain, value: rt::ThemeValue::Expression(build_controls_simplecontrols_xaml_deferred_285_value_1) }),
-        rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_simplecontrols_xaml_property_75, form: rt::SetterForm::Plain, value: rt::ThemeValue::Bool(true) }),
-        rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_simplecontrols_xaml_property_215, form: rt::SetterForm::Plain, value: rt::ThemeValue::Bool(true) }),
-        rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_simplecontrols_xaml_property_276, form: rt::SetterForm::Created, value: rt::ThemeValue::Computed(build_controls_simplecontrols_xaml_deferred_285_value_2) }),
+        rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_simplecontrols_xaml_property_77, form: rt::SetterForm::Plain, value: rt::ThemeValue::Bool(true) }),
+        rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_simplecontrols_xaml_property_216, form: rt::SetterForm::Plain, value: rt::ThemeValue::Bool(true) }),
+        rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_simplecontrols_xaml_property_277, form: rt::SetterForm::Created, value: rt::ThemeValue::Computed(build_controls_simplecontrols_xaml_deferred_285_value_2) }),
         rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_simplecontrols_xaml_property_19, form: rt::SetterForm::Parented, value: rt::ThemeValue::Template(rt::ThemeTemplate { target_type: ::core::option::Option::None, content_type: <::ferroui_controls::Control as ::ferroui_base::StaticType>::TYPE, build: build_controls_simplecontrols_xaml_deferred_286, parent: true, line: 77, position: 10 }) }),
     ],
 };
@@ -13317,11 +13323,11 @@ static BUILD_CONTROLS_SIMPLECONTROLS_XAML_DEFERRED_290_THEME: rt::ControlThemeTa
     parent: true,
     members: &[
         rt::StyleMember::TargetType(<::ferroui_controls::TableViewColumnHeader as ::ferroui_base::StaticType>::TYPE),
-        rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_simplecontrols_xaml_property_90, form: rt::SetterForm::Created, value: rt::ThemeValue::Computed(build_controls_simplecontrols_xaml_deferred_290_value_0) }),
+        rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_simplecontrols_xaml_property_92, form: rt::SetterForm::Created, value: rt::ThemeValue::Computed(build_controls_simplecontrols_xaml_deferred_290_value_0) }),
         rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_simplecontrols_xaml_property_2, form: rt::SetterForm::Plain, value: rt::ThemeValue::Dynamic("TableViewCellPadding") }),
         rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_simplecontrols_xaml_property_4, form: rt::SetterForm::Plain, value: rt::ThemeValue::Expression(build_controls_simplecontrols_xaml_deferred_290_value_1) }),
         rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_simplecontrols_xaml_property_6, form: rt::SetterForm::Plain, value: rt::ThemeValue::Expression(build_controls_simplecontrols_xaml_deferred_290_value_2) }),
-        rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_simplecontrols_xaml_property_275, form: rt::SetterForm::Plain, value: rt::ThemeValue::Bool(false) }),
+        rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_simplecontrols_xaml_property_276, form: rt::SetterForm::Plain, value: rt::ThemeValue::Bool(false) }),
         rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_simplecontrols_xaml_property_19, form: rt::SetterForm::Parented, value: rt::ThemeValue::Template(rt::ThemeTemplate { target_type: ::core::option::Option::None, content_type: <::ferroui_controls::Control as ::ferroui_base::StaticType>::TYPE, build: build_controls_simplecontrols_xaml_deferred_291, parent: true, line: 30, position: 10 }) }),
     ],
 };
@@ -13350,7 +13356,7 @@ static BUILD_CONTROLS_SIMPLECONTROLS_XAML_BINDINGS_206: &[rt::TemplateBindingRow
     rt::TemplateBindingRow { target: build_controls_simplecontrols_xaml_property_26, source: build_controls_simplecontrols_xaml_property_10, line: 14, position: 17 },
     rt::TemplateBindingRow { target: build_controls_simplecontrols_xaml_property_27, source: build_controls_simplecontrols_xaml_property_12, line: 15, position: 17 },
     rt::TemplateBindingRow { target: build_controls_simplecontrols_xaml_property_34, source: build_controls_simplecontrols_xaml_property_16, line: 16, position: 17 },
-    rt::TemplateBindingRow { target: build_controls_simplecontrols_xaml_property_72, source: build_controls_simplecontrols_xaml_property_2, line: 17, position: 17 },
+    rt::TemplateBindingRow { target: build_controls_simplecontrols_xaml_property_74, source: build_controls_simplecontrols_xaml_property_2, line: 17, position: 17 },
     rt::TemplateBindingRow { target: build_controls_simplecontrols_xaml_property_37, source: build_controls_simplecontrols_xaml_property_6, line: 18, position: 17 },
     rt::TemplateBindingRow { target: build_controls_simplecontrols_xaml_property_36, source: build_controls_simplecontrols_xaml_property_4, line: 19, position: 17 },
 ];
@@ -14788,37 +14794,37 @@ fn build_controls_simplecontrols_xaml_deferred_36(
     rt::bind(text_box_0.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_controls::TextBox::caret_index_property(), provided_5, 20, 20)?;
     // Controls/SimpleControls.xaml(21,20) ClearSelectionOnLostFocus
     rt::bind_template_bindings(text_box_0.upcast_ref::<::ferroui_base::FerroObject>(), BUILD_CONTROLS_SIMPLECONTROLS_XAML_BINDINGS_28)?;
-    // Controls/SimpleControls.xaml(26,20) InnerLeftContent (setter chosen at run time)
+    // Controls/SimpleControls.xaml(27,20) InnerLeftContent (setter chosen at run time)
     let priority_0 = ::ferroui_base::data::BindingPriority::Template;
-    let template_binding_11 = ::ferroui_base::data::TemplateBinding::__markup_new_1(rt::property(::ferroui_controls::AutoCompleteBox::inner_left_content_property()));
-    let provided_11 = ::ferroui_base::data::TemplateBinding::__markup_ProvideValue_0(&template_binding_11);
-    let value_0: ::ferroui_base::metadata::MarkupValue = rt::to_value(provided_11);
-    if value_0.is_some() {
-        rt::bind(text_box_0.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_controls::TextBox::inner_left_content_property(), value_0.clone(), 26, 20)?;
-    } else {
-        text_box_0.set_value_with_priority(::ferroui_controls::TextBox::inner_left_content_property(), rt::exact(value_0.clone(), "TextBox.InnerLeftContent", 1, 26, 20)?, priority_0);
-    }
-    // Controls/SimpleControls.xaml(27,20) InnerRightContent (setter chosen at run time)
-    let priority_1 = ::ferroui_base::data::BindingPriority::Template;
-    let template_binding_12 = ::ferroui_base::data::TemplateBinding::__markup_new_1(rt::property(::ferroui_controls::AutoCompleteBox::inner_right_content_property()));
+    let template_binding_12 = ::ferroui_base::data::TemplateBinding::__markup_new_1(rt::property(::ferroui_controls::AutoCompleteBox::inner_left_content_property()));
     let provided_12 = ::ferroui_base::data::TemplateBinding::__markup_ProvideValue_0(&template_binding_12);
-    let value_1: ::ferroui_base::metadata::MarkupValue = rt::to_value(provided_12);
-    if value_1.is_some() {
-        rt::bind(text_box_0.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_controls::TextBox::inner_right_content_property(), value_1.clone(), 27, 20)?;
+    let value_0: ::ferroui_base::metadata::MarkupValue = rt::to_value(provided_12);
+    if value_0.is_some() {
+        rt::bind(text_box_0.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_controls::TextBox::inner_left_content_property(), value_0.clone(), 27, 20)?;
     } else {
-        text_box_0.set_value_with_priority(::ferroui_controls::TextBox::inner_right_content_property(), rt::exact(value_1.clone(), "TextBox.InnerRightContent", 1, 27, 20)?, priority_1);
+        text_box_0.set_value_with_priority(::ferroui_controls::TextBox::inner_left_content_property(), rt::exact(value_0.clone(), "TextBox.InnerLeftContent", 1, 27, 20)?, priority_0);
+    }
+    // Controls/SimpleControls.xaml(28,20) InnerRightContent (setter chosen at run time)
+    let priority_1 = ::ferroui_base::data::BindingPriority::Template;
+    let template_binding_13 = ::ferroui_base::data::TemplateBinding::__markup_new_1(rt::property(::ferroui_controls::AutoCompleteBox::inner_right_content_property()));
+    let provided_13 = ::ferroui_base::data::TemplateBinding::__markup_ProvideValue_0(&template_binding_13);
+    let value_1: ::ferroui_base::metadata::MarkupValue = rt::to_value(provided_13);
+    if value_1.is_some() {
+        rt::bind(text_box_0.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_controls::TextBox::inner_right_content_property(), value_1.clone(), 28, 20)?;
+    } else {
+        text_box_0.set_value_with_priority(::ferroui_controls::TextBox::inner_right_content_property(), rt::exact(value_1.clone(), "TextBox.InnerRightContent", 1, 28, 20)?, priority_1);
     }
     rt::end_init(&text_box_0, 14, 12)?;
-    // Controls/SimpleControls.xaml(30,12) Children
+    // Controls/SimpleControls.xaml(31,12) Children
     let children_collection_1 = ::ferroui_controls::Panel::__markup_get_Children(&panel_0);
-    // Controls/SimpleControls.xaml(30,12) Popup
+    // Controls/SimpleControls.xaml(31,12) Popup
     let popup_0 = ::ferroui_controls::primitives::Popup::new();
     popup_0.begin_init();
     ::ferroui_controls::Controls::__markup_Add_0(&children_collection_1, ::core::clone::Clone::clone(&popup_0).upcast::<::ferroui_controls::Control>());
     rt::push_parent(&context, &popup_0);
-    // Controls/SimpleControls.xaml(30,18) Name
-    rt::name_element(name_scope.as_ref(), &popup_0, &popup_0, "PART_Popup", 30, 18)?;
-    // Controls/SimpleControls.xaml(31,18) MinWidth
+    // Controls/SimpleControls.xaml(31,18) Name
+    rt::name_element(name_scope.as_ref(), &popup_0, &popup_0, "PART_Popup", 31, 18)?;
+    // Controls/SimpleControls.xaml(32,18) MinWidth
     let path_0 = {
         let builder = ::ferroui_base::data::CompiledBindingPathBuilder::new();
         let builder = builder.templated_parent();
@@ -14826,53 +14832,53 @@ fn build_controls_simplecontrols_xaml_deferred_36(
         let builder = rt::path_property(&builder, <::ferroui_base::Rect as ::ferroui_base::metadata::MarkupTyped>::MARKUP, "Width", false, ::ferroui_base::data::core::ValueType::of::<f64>(), false, false, false);
         builder.build()
     };
-    rt::bind_compiled_binding(&context, popup_0.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_base::layout::Layoutable::min_width_property(), path_0.clone(), 31, 18)?;
-    // Controls/SimpleControls.xaml(32,18) MaxHeight
-    rt::bind_template_binding(popup_0.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_base::layout::Layoutable::max_height_property(), rt::property(::ferroui_controls::AutoCompleteBox::max_drop_down_height_property()), 32, 18)?;
-    // Controls/SimpleControls.xaml(30,12) IsLightDismissEnabled
+    rt::bind_compiled_binding(&context, popup_0.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_base::layout::Layoutable::min_width_property(), path_0.clone(), 32, 18)?;
+    // Controls/SimpleControls.xaml(33,18) MaxHeight
+    rt::bind_template_binding(popup_0.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_base::layout::Layoutable::max_height_property(), rt::property(::ferroui_controls::AutoCompleteBox::max_drop_down_height_property()), 33, 18)?;
+    // Controls/SimpleControls.xaml(31,12) IsLightDismissEnabled
     let priority_2 = ::ferroui_base::data::BindingPriority::Template;
     popup_0.set_value_with_priority(::ferroui_controls::primitives::Popup::is_light_dismiss_enabled_property(), ::core::clone::Clone::clone(&true), priority_2);
-    // Controls/SimpleControls.xaml(34,18) PlacementTarget
-    let template_binding_14 = ::ferroui_base::data::TemplateBinding::__markup_new_0();
-    let provided_15 = ::ferroui_base::data::TemplateBinding::__markup_ProvideValue_0(&template_binding_14);
-    rt::bind(popup_0.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_controls::primitives::Popup::placement_target_property(), provided_15, 34, 18)?;
-    // Controls/SimpleControls.xaml(35,14) Child
-    // Controls/SimpleControls.xaml(35,14) Border
+    // Controls/SimpleControls.xaml(35,18) PlacementTarget
+    let template_binding_15 = ::ferroui_base::data::TemplateBinding::__markup_new_0();
+    let provided_16 = ::ferroui_base::data::TemplateBinding::__markup_ProvideValue_0(&template_binding_15);
+    rt::bind(popup_0.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_controls::primitives::Popup::placement_target_property(), provided_16, 35, 18)?;
+    // Controls/SimpleControls.xaml(36,14) Child
+    // Controls/SimpleControls.xaml(36,14) Border
     let border_0 = ::ferroui_controls::Border::new();
     border_0.begin_init();
     popup_0.set_value(::ferroui_controls::primitives::Popup::child_property(), ::core::option::Option::Some(::core::clone::Clone::clone(&border_0).upcast::<::ferroui_controls::Control>()));
     rt::push_parent(&context, &border_0);
-    // Controls/SimpleControls.xaml(35,21) Background
+    // Controls/SimpleControls.xaml(36,21) Background
     rt::bind_dynamic_resources(&context, border_0.upcast_ref::<::ferroui_base::FerroObject>(), BUILD_CONTROLS_SIMPLECONTROLS_XAML_RESOURCES_30)?;
-    // Controls/SimpleControls.xaml(35,14) BorderThickness
+    // Controls/SimpleControls.xaml(36,14) BorderThickness
     let priority_3 = ::ferroui_base::data::BindingPriority::Template;
     border_0.set_value_with_priority(::ferroui_controls::Border::border_thickness_property(), ::ferroui_base::Thickness::__markup_new_3(1.0_f64, 1.0_f64, 1.0_f64, 1.0_f64), priority_3);
-    // Controls/SimpleControls.xaml(38,16) Child
-    // Controls/SimpleControls.xaml(38,16) ListBox
+    // Controls/SimpleControls.xaml(39,16) Child
+    // Controls/SimpleControls.xaml(39,16) ListBox
     let list_box_0 = ::ferroui_controls::ListBox::new();
     list_box_0.begin_init();
     border_0.set_value(::ferroui_controls::Decorator::child_property(), ::core::option::Option::Some(::core::clone::Clone::clone(&list_box_0).upcast::<::ferroui_controls::Control>()));
-    // Controls/SimpleControls.xaml(38,24) Name
-    rt::name_element(name_scope.as_ref(), &list_box_0, &list_box_0, "PART_SelectingItemsControl", 38, 24)?;
-    // Controls/SimpleControls.xaml(39,24) Background
-    rt::bind_template_binding(list_box_0.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_controls::primitives::TemplatedControl::background_property(), rt::property(::ferroui_controls::primitives::TemplatedControl::background_property()), 39, 24)?;
-    // Controls/SimpleControls.xaml(38,16) BorderThickness
+    // Controls/SimpleControls.xaml(39,24) Name
+    rt::name_element(name_scope.as_ref(), &list_box_0, &list_box_0, "PART_SelectingItemsControl", 39, 24)?;
+    // Controls/SimpleControls.xaml(40,24) Background
+    rt::bind_template_binding(list_box_0.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_controls::primitives::TemplatedControl::background_property(), rt::property(::ferroui_controls::primitives::TemplatedControl::background_property()), 40, 24)?;
+    // Controls/SimpleControls.xaml(39,16) BorderThickness
     let priority_4 = ::ferroui_base::data::BindingPriority::Template;
     list_box_0.set_value_with_priority(::ferroui_controls::primitives::TemplatedControl::border_thickness_property(), ::ferroui_base::Thickness::__markup_new_3(0.0_f64, 0.0_f64, 0.0_f64, 0.0_f64), priority_4);
-    // Controls/SimpleControls.xaml(41,24) Foreground
+    // Controls/SimpleControls.xaml(42,24) Foreground
     rt::bind_template_bindings(list_box_0.upcast_ref::<::ferroui_base::FerroObject>(), BUILD_CONTROLS_SIMPLECONTROLS_XAML_BINDINGS_29)?;
-    // Controls/SimpleControls.xaml(38,16) IsScrollChainingEnabled
+    // Controls/SimpleControls.xaml(39,16) IsScrollChainingEnabled
     let priority_5 = ::ferroui_base::data::BindingPriority::Template;
     list_box_0.set_value_with_priority(::ferroui_controls::ScrollViewer::is_scroll_chaining_enabled_property(), ::core::clone::Clone::clone(&false), priority_5);
-    // Controls/SimpleControls.xaml(38,16) HorizontalScrollBarVisibility
+    // Controls/SimpleControls.xaml(39,16) HorizontalScrollBarVisibility
     let priority_6 = ::ferroui_base::data::BindingPriority::Template;
     list_box_0.set_value_with_priority(::ferroui_controls::ScrollViewer::horizontal_scroll_bar_visibility_property(), ::ferroui_controls::primitives::ScrollBarVisibility::Auto, priority_6);
-    // Controls/SimpleControls.xaml(38,16) VerticalScrollBarVisibility
+    // Controls/SimpleControls.xaml(39,16) VerticalScrollBarVisibility
     let priority_7 = ::ferroui_base::data::BindingPriority::Template;
     list_box_0.set_value_with_priority(::ferroui_controls::ScrollViewer::vertical_scroll_bar_visibility_property(), ::ferroui_controls::primitives::ScrollBarVisibility::Auto, priority_7);
-    rt::end_init(&list_box_0, 38, 16)?;
-    rt::pop_parent_end_init(&context, &border_0, 35, 14)?;
-    rt::pop_parent_end_init(&context, &popup_0, 30, 12)?;
+    rt::end_init(&list_box_0, 39, 16)?;
+    rt::pop_parent_end_init(&context, &border_0, 36, 14)?;
+    rt::pop_parent_end_init(&context, &popup_0, 31, 12)?;
     rt::pop_parent_end_init(&context, &panel_0, 13, 10)?;
     ::core::result::Result::Ok(rt::to_value(panel_0.clone()))
 }
