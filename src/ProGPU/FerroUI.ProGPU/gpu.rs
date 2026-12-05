@@ -1,0 +1,401 @@
+//! The GPU objects the parts of a backend context share: the device, the engine of the offscreen
+//! targets, the textures and the rendering of a recorded scene.
+
+use crate::device::{ExternalImage, ProGpuDevice, ProGpuEngine, TargetFormat};
+use crate::effects::LayerEffects;
+use crate::groups::{GroupFrame, GroupTree};
+use crate::notes;
+use crate::scene::{SceneBuildError, SceneBuilder};
+use progpu_native_sys::webgpu::*;
+use std::cell::{Cell, OnceCell, RefCell};
+use std::collections::HashMap;
+use std::rc::Rc;
+use std::time::Instant;
+
+/// A texture of `RGBA8Unorm` of the device (premultiplied content) with its view: the content of
+/// a layer or of an offscreen frame. Scenes of the same device sample it as an external image.
+pub(crate) struct GpuTexture {
+    device: Rc<ProGpuDevice>,
+    texture: WGPUTexture,
+    view: WGPUTextureView,
+    width: u32,
+    height: u32,
+    version: Cell<u64>,
+}
+
+impl GpuTexture {
+    pub(crate) fn new(device: &Rc<ProGpuDevice>, width: u32, height: u32) -> Rc<Self> {
+        let (width, height) = (width.max(1), height.max(1));
+        let (texture, view) = device.create_target(width, height);
+        Rc::new(Self { device: device.clone(), texture, view, width, height, version: Cell::new(1) })
+    }
+
+    #[cfg(target_os = "macos")]
+    pub(crate) fn new_with_format(device: &Rc<ProGpuDevice>, width: u32, height: u32, format: WGPUTextureFormat) -> Rc<Self> {
+        let (width, height) = (width.max(1), height.max(1));
+        let (texture, view) = device.create_target_with_format(width, height, format);
+        Rc::new(Self { device: device.clone(), texture, view, width, height, version: Cell::new(1) })
+    }
+
+    pub(crate) fn raw(&self) -> WGPUTexture {
+        self.texture
+    }
+
+    pub(crate) fn device(&self) -> &Rc<ProGpuDevice> {
+        &self.device
+    }
+
+    pub(crate) fn view(&self) -> WGPUTextureView {
+        self.view
+    }
+
+    pub(crate) fn width(&self) -> u32 {
+        self.width
+    }
+
+    pub(crate) fn height(&self) -> u32 {
+        self.height
+    }
+
+    /// The version of the content: it advances with every frame rendered into the texture.
+    pub(crate) fn version(&self) -> u64 {
+        self.version.get()
+    }
+
+    pub(crate) fn changed(&self) {
+        self.version.set(self.version.get() + 1);
+    }
+
+    /// The content, read back: premultiplied `RGBA`, row by row without padding.
+    pub(crate) fn read(&self) -> Vec<u8> {
+        self.device.read_rgba8(self.texture, self.width, self.height)
+    }
+
+    /// Replaces the content with `pixels` (`RGBA`, row by row without padding, the size of the
+    /// texture) and advances the version.
+    pub(crate) fn write(&self, pixels: &[u8]) {
+        self.device.write_rgba8(self.texture, self.width, self.height, pixels);
+        self.changed();
+    }
+}
+
+impl Drop for GpuTexture {
+    fn drop(&mut self) {
+        self.device.release_texture(self.texture, self.view);
+    }
+}
+
+/// A texture a recorded scene samples: the identity of its resource in the scene and the texture,
+/// kept alive until the frame is rendered.
+pub(crate) struct SampledTexture {
+    pub(crate) texture: Rc<GpuTexture>,
+    pub(crate) resource_id: u64,
+    pub(crate) generation: u64,
+}
+
+/// Direct present strategy passed from `ProGpuPipelinedLayer::blit_replacing` into `MetalRenderTarget`.
+#[cfg(target_os = "macos")]
+pub(crate) enum PresentBlit {
+    /// Already rendered into `texture`; copy to drawable, invoke `post_blit()` before waiting on
+    /// the GPU, then invoke `on_present_done()` after `session.dispose()` finishes waiting.
+    Copy(Rc<GpuTexture>, Box<dyn FnOnce()>, Box<dyn FnOnce()>),
+    /// Direct-mode deferred recording; renders into the backing layer (`src_width` x `src_height`)
+    /// and copies to the drawable inside a single WebGPU submission via
+    /// `progpu_native_engine_set_present_copy` when sizes match (or clears uncovered drawable texels
+    /// via `dst_view` before copying when the drawable is larger), returning a completion callback
+    /// invoked after `session.dispose()` finishes waiting on the GPU.
+    RenderAndCopy(u32, u32, Box<dyn FnOnce(WGPUTexture, Option<WGPUTextureView>, u32, u32) -> Box<dyn FnOnce()>>),
+}
+
+/// What a drawing context recorded: the scene, the first error of the recording and the textures
+/// the scene samples.
+pub(crate) struct Recording {
+    pub(crate) scene: SceneBuilder,
+    pub(crate) error: Option<SceneBuildError>,
+    pub(crate) images: Vec<SampledTexture>,
+    /// The frame recorded as groups, for a context of a target that draws its whole frame
+    /// (`groups.rs`): `scene` then holds nothing.
+    pub(crate) groups: Option<GroupFrame>,
+    /// Full-viewport clear colour when the first command cleared the entire target, allowing the
+    /// render pass to use `WGPULoadOp_Clear` instead of a fullscreen clear draw.
+    pub(crate) frame_clear: Option<progpu_native_sys::progpu::progpu_native_color>,
+    /// True when the recorded scene uses spatial layer effects or non-SourceOver compositing
+    /// blends that cannot be split independently across horizontal parallel render bands.
+    pub(crate) has_effects: bool,
+    /// Direct layer-to-drawable present blit requested by `ProGpuPipelinedLayer::blit_replacing`.
+    #[cfg(target_os = "macos")]
+    pub(crate) present_blit: Option<PresentBlit>,
+}
+
+impl Recording {
+    /// Renders the recording into `view` from the groups of `tree` when it was recorded as
+    /// groups, the whole scene otherwise (as [`render`](Self::render), without `preserve`).
+    pub(crate) fn render_whole(&mut self, engine: &ProGpuEngine, view: WGPUTextureView, width: u32, height: u32, tree: &mut GroupTree) -> Result<(), String> {
+        let Some(frame) = &self.groups else {
+            tree.not_drawn();
+            return self.render(engine, view, width, height, false);
+        };
+        if let Some(error) = self.error {
+            tree.not_drawn();
+            return Err(error.to_string());
+        }
+        if frame.unsupported {
+            crate::perf::groups_drawn_apart();
+            return crate::groups::render_pieces(tree, frame, engine, view, width, height);
+        }
+        let started = crate::perf::enabled().then(Instant::now);
+        let counts = crate::groups::render_groups(tree, frame, engine, view, width, height)?;
+        if let Some(started) = started {
+            crate::perf::groups(&counts, started.elapsed());
+        }
+        Ok(())
+    }
+
+    /// Sends the recorded scene to `engine` and renders it into `view` (a view of the engine's
+    /// format of `width` by `height` pixels), over the content of the target with `preserve`.
+    pub(crate) fn render(&mut self, engine: &ProGpuEngine, view: WGPUTextureView, width: u32, height: u32, preserve: bool) -> Result<(), String> {
+        if let Some(error) = self.error {
+            return Err(error.to_string());
+        }
+        let (scene_id, generation) = (self.scene.scene_id(), self.scene.generation());
+        let stream = self.scene.build().map_err(|error| error.to_string())?;
+        let stream_bytes = stream.len();
+        let started = crate::perf::enabled().then(Instant::now);
+        let scene_metrics = engine.update_scene(stream)?;
+        let updated = started.map(|_| Instant::now());
+        // The table of the engine is ordered by the identifiers of the resources.
+        let mut images: Vec<ExternalImage> = self
+            .images
+            .iter()
+            .map(|image| ExternalImage {
+                resource_id: image.resource_id,
+                generation: image.generation,
+                view: image.texture.view(),
+                width: image.texture.width(),
+                height: image.texture.height(),
+            })
+            .collect();
+        images.sort_by_key(|image| image.resource_id);
+        engine.bind_external_images(&images)?;
+        let rendering = started.map(|_| Instant::now());
+        let frame_metrics = match self.frame_clear {
+            Some(clear) => {
+                let premul = progpu_native_sys::progpu::progpu_native_color {
+                    r: clear.r * clear.a,
+                    g: clear.g * clear.a,
+                    b: clear.b * clear.a,
+                    a: clear.a,
+                };
+                engine.render_scene_cleared(scene_id, generation, view, width, height, false, premul)?
+            }
+            None => engine.render_scene(scene_id, generation, view, width, height, preserve)?,
+        };
+        if let (Some(started), Some(updated), Some(rendering)) = (started, updated, rendering) {
+            crate::perf::scene(stream_bytes, updated - started, &scene_metrics, rendering.elapsed(), &frame_metrics);
+            if let Some(layers) = engine.layer_metrics() {
+                crate::perf::layers(&layers);
+            }
+            if let Some(counters) = engine.read_frame_counters() {
+                crate::perf::frame_counters(&counters);
+            }
+        }
+        Ok(())
+    }
+}
+
+/// The most textures the pool of a device keeps that nothing draws with.
+const POOLED_TEXTURES: usize = 32;
+
+/// The most scene builders the pool of a device keeps.
+const POOLED_SCENES: usize = 16;
+
+/// Maximum cached GPU textures for immutable/versioned `ProGpuBitmap` instances.
+const CACHED_BITMAP_TEXTURES: usize = 128;
+
+/// The device of a backend context and the engine of its offscreen targets (layers, offscreen
+/// frames, the content of effects): one engine renders them all, a scene at a time.
+pub(crate) struct Gpu {
+    device: Rc<ProGpuDevice>,
+    /// The layer effects of the offscreen engine (declared first: dropped before the engine,
+    /// which it also holds).
+    effects: OnceCell<Option<Rc<LayerEffects>>>,
+    offscreen: OnceCell<Option<Rc<ProGpuEngine>>>,
+    /// Shared `BGRA8Unorm` engine reused across window backing layers (`ProGpuPipelinedLayer`)
+    /// so resizing a window does not recreate Dawn/Metal pipelines or re-upload glyph outlines on
+    /// every resize tick.
+    #[cfg(target_os = "macos")]
+    bgra_layer: OnceCell<Option<Rc<ProGpuEngine>>>,
+    /// The textures of the effects, reused once nothing draws with them.
+    textures: RefCell<Vec<Rc<GpuTexture>>>,
+    /// Uploaded `ProGpuBitmap` GPU textures cached by `(bitmap_id, version)` so bitmaps are
+    /// sampled as zero-copy external images instead of re-copied into every scene stream.
+    bitmap_textures: RefCell<HashMap<u64, (i32, Rc<GpuTexture>)>>,
+    /// The builders of the scenes of the content of effects, reused frame after frame (each
+    /// keeps its scene on the engine).
+    scenes: RefCell<Vec<SceneBuilder>>,
+    /// GPU 3D scene pass cache (`Viewport3D`).
+    scenes_3d: crate::scene3d::Scene3DPasses,
+}
+
+impl Gpu {
+    pub(crate) fn new(device: ProGpuDevice) -> Rc<Self> {
+        Rc::new(Self {
+            device: Rc::new(device),
+            effects: OnceCell::new(),
+            offscreen: OnceCell::new(),
+            #[cfg(target_os = "macos")]
+            bgra_layer: OnceCell::new(),
+            textures: RefCell::new(Vec::new()),
+            bitmap_textures: RefCell::new(HashMap::new()),
+            scenes: RefCell::new(Vec::new()),
+            scenes_3d: crate::scene3d::Scene3DPasses::default(),
+        })
+    }
+
+    /// The GPU 3D scene pass cache of this device (`Viewport3D`).
+    pub(crate) fn scenes_3d(&self) -> &crate::scene3d::Scene3DPasses {
+        &self.scenes_3d
+    }
+
+    /// Returns a cached GPU texture for `(bitmap_id, version)`, uploading pixels on first use or
+    /// after the bitmap version changes.
+    pub(crate) fn cached_bitmap_texture(
+        &self,
+        bitmap_id: u64,
+        version: i32,
+        width: u32,
+        height: u32,
+        bgra: bool,
+        with_pixels: impl FnOnce(&mut dyn FnMut(&[u8])),
+    ) -> Rc<GpuTexture> {
+        {
+            let cache = self.bitmap_textures.borrow();
+            if let Some((cached_ver, tex)) = cache.get(&bitmap_id) {
+                if *cached_ver == version && tex.width() == width && tex.height() == height {
+                    return tex.clone();
+                }
+            }
+        }
+        let tex = GpuTexture::new(&self.device, width, height);
+        with_pixels(&mut |pixels| {
+            if bgra {
+                let mut rgba = vec![0u8; pixels.len()];
+                for (dst, src) in rgba.chunks_exact_mut(4).zip(pixels.chunks_exact(4)) {
+                    dst[0] = src[2];
+                    dst[1] = src[1];
+                    dst[2] = src[0];
+                    dst[3] = src[3];
+                }
+                tex.write(&rgba);
+            } else {
+                tex.write(pixels);
+            }
+        });
+        let mut cache = self.bitmap_textures.borrow_mut();
+        if cache.len() >= CACHED_BITMAP_TEXTURES && !cache.contains_key(&bitmap_id) {
+            cache.retain(|_, (_, existing)| Rc::strong_count(existing) > 1);
+            if cache.len() >= CACHED_BITMAP_TEXTURES {
+                cache.clear();
+            }
+        }
+        cache.insert(bitmap_id, (version, tex.clone()));
+        tex
+    }
+
+    /// The layer effects of the offscreen engine, made at the first use.
+    pub(crate) fn effects(&self) -> Option<&Rc<LayerEffects>> {
+        self.effects.get_or_init(|| self.offscreen().cloned().and_then(LayerEffects::new).map(Rc::new)).as_ref()
+    }
+
+    /// A texture of the pool of at least `width` by `height` pixels (rounded up to multiples of
+    /// 32, so that an area that moves by a pixel takes the same texture) that nothing draws
+    /// with. It goes back to the pool when its last holder drops it.
+    pub(crate) fn pooled_texture(&self, width: u32, height: u32) -> Rc<GpuTexture> {
+        let (width, height) = (width.max(1).div_ceil(32) * 32, height.max(1).div_ceil(32) * 32);
+        self.texture_of_size(width, height)
+    }
+
+    /// A texture of the pool of exactly `width` by `height` pixels that nothing draws with.
+    pub(crate) fn texture_of_size(&self, width: u32, height: u32) -> Rc<GpuTexture> {
+        let mut textures = self.textures.borrow_mut();
+        let free = |texture: &Rc<GpuTexture>| Rc::strong_count(texture) == 1;
+        if let Some(texture) = textures.iter().find(|texture| free(texture) && texture.width() == width && texture.height() == height) {
+            return texture.clone();
+        }
+        // Textures of other sizes nothing draws with make room, the oldest first.
+        while textures.len() >= POOLED_TEXTURES {
+            match textures.iter().position(free) {
+                Some(index) => {
+                    textures.remove(index);
+                }
+                None => break,
+            }
+        }
+        let texture = GpuTexture::new(&self.device, width, height);
+        textures.push(texture.clone());
+        texture
+    }
+
+    /// A scene builder of the pool, or a new one.
+    pub(crate) fn take_scene(&self) -> SceneBuilder {
+        self.scenes.borrow_mut().pop().unwrap_or_default()
+    }
+
+    /// Gives a scene builder back to the pool.
+    pub(crate) fn return_scene(&self, scene: SceneBuilder) {
+        let mut scenes = self.scenes.borrow_mut();
+        if scenes.len() < POOLED_SCENES {
+            scenes.push(scene);
+        }
+    }
+
+    pub(crate) fn device(&self) -> &Rc<ProGpuDevice> {
+        &self.device
+    }
+
+    /// An engine of the device for targets of `format`, or `None` (with a logged failure) when
+    /// the engine refuses the device.
+    pub(crate) fn engine(&self, format: TargetFormat) -> Option<Rc<ProGpuEngine>> {
+        match ProGpuEngine::new(&self.device, format) {
+            Ok(engine) => Some(Rc::new(engine)),
+            Err(error) => {
+                notes::failure(&format!("no engine for the targets of {format:?}: {error}"));
+                None
+            }
+        }
+    }
+
+    /// The engine of the offscreen targets (`RGBA8Unorm`), created at the first use.
+    pub(crate) fn offscreen(&self) -> Option<&Rc<ProGpuEngine>> {
+        self.offscreen.get_or_init(|| self.engine(TargetFormat::Rgba8)).as_ref()
+    }
+
+    /// The shared `BGRA8Unorm` engine for window backing layers, created once per device so
+    /// recreating the backing layer on window resize reuses compiled pipelines and registered
+    /// glyph outlines.
+    #[cfg(target_os = "macos")]
+    pub(crate) fn bgra_layer(&self) -> Option<&Rc<ProGpuEngine>> {
+        self.bgra_layer.get_or_init(|| self.engine(TargetFormat::Bgra8)).as_ref()
+    }
+}
+
+ferroui_base::ferro_thread_local! {
+    static DEFAULT: RefCell<Option<Option<Rc<Gpu>>>> = const { RefCell::new(None) };
+}
+
+/// The device on the default adapter for the calling thread: what renders the bitmaps that are
+/// drawn into outside a backend context (render-target bitmaps keep their pixels in memory, so
+/// their device is of no consequence to who reads them).
+pub(crate) fn default_gpu() -> Option<Rc<Gpu>> {
+    DEFAULT.with(|slot| {
+        slot.borrow_mut()
+            .get_or_insert_with(|| match ProGpuDevice::new() {
+                Ok(device) => Some(Gpu::new(device)),
+                Err(error) => {
+                    notes::note_once("no-device", &format!("no WebGPU device, nothing is drawn: {error}"));
+                    None
+                }
+            })
+            .clone()
+    })
+}
