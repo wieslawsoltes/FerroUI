@@ -1770,7 +1770,8 @@ macro_rules! ferro_property {
             }
             match CELL.get() {
                 ::std::option::Option::Some(property) => property,
-                ::std::option::Option::None => {
+                // The first call on the thread, out of line (`__property_first_use`).
+                ::std::option::Option::None => $crate::__property_first_use(|| {
                     <$owner as $crate::StaticType>::TYPE.ensure_class_init();
                     match CELL.get() {
                         ::std::option::Option::Some(property) => property,
@@ -1785,7 +1786,7 @@ macro_rules! ferro_property {
                             property
                         }
                     }
-                }
+                }),
             }
         }
     };
@@ -1800,15 +1801,29 @@ macro_rules! ferro_property {
             }
             match CELL.get() {
                 ::std::option::Option::Some(property) => property,
-                ::std::option::Option::None => {
+                // The first call on the thread, out of line (`__property_first_use`).
+                ::std::option::Option::None => $crate::__property_first_use(|| {
                     let property: &'static $ty = $body;
                     CELL.set(::std::option::Option::Some(property));
                     $crate::__register_value_markup!(property);
                     property
-                }
+                }),
             }
         }
     };
+}
+
+/// The first use of a property accessor on a thread: the registration, out of line and cold.
+///
+/// An accessor is inlined wherever a property is read or written; only its first call on a thread
+/// registers the property. Called through this function, the registration is one copy per
+/// property rather than a copy at every place the accessor is inlined, and the inlined part is the
+/// read of the thread's cell and a call (docs/binary-size.md, section 10, rule 6).
+#[doc(hidden)]
+#[cold]
+#[inline(never)]
+pub fn __property_first_use<T: ?Sized + 'static>(register: impl FnOnce() -> &'static T) -> &'static T {
+    register()
 }
 
 /// Registers the markup metadata of the value type of a property that is registered

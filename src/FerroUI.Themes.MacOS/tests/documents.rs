@@ -249,6 +249,7 @@ document_tests! {
     resources_swipe_control_themeresources => "/Resources/SwipeControl_themeresources.xaml";
     resources_scroll_view_themeresources => "/Resources/ScrollView_themeresources.xaml";
     resources_annotated_scroll_bar_themeresources => "/Resources/AnnotatedScrollBar_themeresources.xaml";
+    resources_breadcrumb_bar_themeresources => "/Resources/BreadcrumbBar_themeresources.xaml";
     strings_invariant_resources => "/Strings/InvariantResources.xaml";
     macos_theme => "/MacOSTheme.xaml";
     // B2: buttons, ranges and expanders
@@ -287,6 +288,7 @@ document_tests! {
     controls_scroll_view => "/Controls/ScrollView.xaml";
     controls_annotated_scroll_bar => "/Controls/AnnotatedScrollBar.xaml";
     controls_tab_view => "/Controls/TabView.xaml";
+    controls_breadcrumb_bar => "/Controls/BreadcrumbBar.xaml";
 }
 
 #[test]

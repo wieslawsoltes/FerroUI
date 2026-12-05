@@ -155,6 +155,11 @@ def checks(pr, since):
             name, started = item.get("name"), item.get("startedAt")
             done = item.get("status") == "COMPLETED"
             conclusion = item.get("conclusion") or ""
+        # A matrix job cancelled before its matrix was expanded keeps the unexpanded name
+        # (`${{ matrix.os }}`); its expanded jobs are checks of their own, and no newer run ever
+        # has that name.
+        if "${{" in (name or "") and conclusion in SUPERSEDED:
+            continue
         started = parse_time(started)
         previous = latest.get(name)
         # A run that has not started yet is newer than one that has ended.
@@ -373,8 +378,11 @@ def command_land(args):
         drafts = [f"#{pr['number']}" for pr in parts[:-1] if pr["isDraft"]]
         if drafts:
             print(f"would mark {', '.join(drafts)} ready for review")
-        print(f"would link {', '.join('#' + n for n in numbers)} as a GitHub stack and merge "
-              f"{', '.join(f'#{n}' for n in upto)} into {default} at once")
+        if len(chain) > 1:
+            print(f"would link {', '.join('#' + n for n in numbers)} as a GitHub stack and merge "
+                  f"{', '.join(f'#{n}' for n in upto)} into {default} at once")
+        else:
+            print(f"would merge #{landed['number']} into {default}")
         return 0
     if len(chain) > 1:
         # A stack that already exists on GitHub keeps its merged parts, and `gh stack link` refuses a
@@ -393,7 +401,13 @@ def command_land(args):
         if pr["isDraft"]:
             gh("pr", "ready", str(pr["number"]), parse=False)
             print(f"marked #{pr['number']} ready for review")
-    print(gh("stack", "merge", str(landed["number"]), "--merge", "--yes", parse=False).strip())
+    if len(chain) > 1:
+        print(gh("stack", "merge", str(landed["number"]), "--merge", "--yes", parse=False).strip())
+    else:
+        # A single pull request is no GitHub stack (`gh stack merge` refuses it): a plain merge
+        # commit, pinned to the head whose checks were read.
+        print(gh("pr", "merge", str(landed["number"]), "--merge", "--match-head-commit",
+                 landed["headRefOid"], parse=False).strip())
     print(f"landed {', '.join(f'#{n}' for n in upto)}")
     return 0
 
