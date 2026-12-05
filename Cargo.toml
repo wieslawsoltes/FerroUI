@@ -178,6 +178,8 @@ members = [
     "tests/FerroUI.Controls.Motion.Markup.Tests",
     "tests/FerroUI.Markup.PropertyAlias.Library",
     "tests/FerroUI.Markup.PropertyAlias.Tests",
+    "src/FerroUI.Svg",
+    "tests/FerroUI.Svg.Markup.Tests",
     "src/FerroUI.Themes.Simple",
     "src/FerroUI.Themes.Fluent",
     "src/FerroUI.Themes.WinUI",
@@ -476,6 +478,7 @@ ferroui-progpu = { version = "=0.7.0-preview.1", path = "src/ProGPU/FerroUI.ProG
 # The ProGPU submodule (third_party/ProGPU): the bindings build the engine from its sources.
 progpu-native-sys = { version = "=0.1.0-preview.70", path = "third_party/ProGPU/bindings/rust/progpu-native-sys" }
 ferroui-harfbuzz = { version = "=0.7.0-preview.1", path = "src/HarfBuzz/FerroUI.HarfBuzz" }
+ferroui-svg = { version = "=0.7.0-preview.1", path = "src/FerroUI.Svg" }
 bitflags = "2"
 # The legacy code pages of RTF (the optional feature `rtf-codepages` of ferroui-controls,
 # docs/porting/winui-rich-text.md, decision D2): strict byte decoding, no platform code page.
