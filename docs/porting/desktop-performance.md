@@ -963,6 +963,81 @@ the machine, the emulator or the simulator; the browser suite counts what WebGL 
   same run, and never with the numbers of another platform. A virtual machine or an emulator runs
   alone while it is measured.
 
+#### 2026-11-29: the measurement pass of 0.6.0
+
+The main branch at `e89ccb555`, the comparison's program built from this checkout
+(`benchmarks/comparison/compare.py build local`, the published Skia binding), measured by the
+comparison's harness: three rounds, each a first start and a second start, the median of each.
+
+**This run is diagnostic, not one to publish.** The harness refused the display: another
+window was composited 36 to 47 times a second, where it allows 5. The machine also idled at 2 to
+3.6 cores of other work, with about 3 cores taken by other processes during each leg. The rates
+below are lower than in the tables above for the same scenes (the gauntlet's second start 41.5
+here against 52.4 there). They are what this machine gave, not a measured regression. The
+publishable run repeats this table on a quiet display.
+
+| Scene | Start | Frames a second | First frame | CPU a frame | 60 less the start |
+| --- | --- | ---: | ---: | ---: | ---: |
+| Gauntlet, tier 16 | first | 33.9 | 1.32 s | 74.3 ms | 52.1 |
+| | second | 41.5 | 0.69 s | 68.2 ms | 55.9 |
+| Wall, tier 20 | first | 41.8 | 2.98 s | 16.6 ms | 42.1 |
+| | second | 45.0 | 2.49 s | 15.3 ms | 45.1 |
+| Patchwork, tier 12 | first | 54.1 | 1.00 s | 20.1 ms | 54.0 |
+| | second | 56.9 | 0.54 s | 19.0 ms | 56.8 |
+| Patchwork, tier 17 | first | 50.9 | 1.40 s | 45.8 ms | 51.6 |
+| | second | 54.1 | 0.85 s | 45.5 ms | 54.9 |
+| Patchwork, tier 20 | first | 31.8 | 1.88 s | 89.8 ms | 48.7 |
+| | second | 34.3 | 1.41 s | 88.8 ms | 51.5 |
+
+A run is 10 s, and its rate counts the time before the first frame. "60 less the start" is the
+rate of a program that loses no frame once it runs: 60 x (1 - first frame / 10 s).
+
+No scene holds 60 on a second start, and no first start is within two frames a second of its
+second start. What limits each:
+
+- **The gauntlet, tier 16: the UI thread**, about 14 frames a second once it runs, and the
+  start about 4.
+  - In a sample of 8 s of the second start (the program built with its symbols), the UI thread
+    is busy 71 % of the time: layout 35 % (measure 21 %) and the commit to the compositor 20 %.
+    The render thread does 48 % of work and the two bands 49 and 43 %.
+  - A frame, counted (`perf-counters`): 2,410 measures, 6,496 arranges, 8,351 property changes
+    (4,726 objects visited by walks of inherited values), 3,387 visuals recorded, 435 text
+    layouts made, 7,391 objects of a batch to the render thread.
+  - Its frames that miss the display are frames of the UI thread: it is the thread with the most
+    work, and a frame that misses takes two.
+- **The wall, tier 20: its first frame**, 2.49 s on a second start. Once it shows, the wall
+  draws nothing new: the UI thread waits in 6,253 of 6,284 samples, and a frame is one measure
+  and one recorded visual. A sample of the start, all on the UI thread:
+  - the tree built before the loop runs, about a quarter of the samples;
+  - the first layout, 18 %;
+  - the first frame rendered on the UI thread (`Compositor::render_on_this_thread`), 26 %.
+
+  The render thread reads the first batch and the bounds of its drawing items (18 %).
+- **The patchwork, tier 12: its first frame**, 0.54 s. Once it runs it loses no frame: the bands
+  are busy 19 and 22 %, the render thread 13 %, the UI thread 11 %.
+- **The patchwork, tier 17: its first frame**, 0.85 s, and about one frame a second once it runs.
+  It draws in three bands, busy 65 to 72 %; the render thread is busy 40 %, the UI thread 29 %.
+- **The patchwork, tier 20: the three threads that record the bands**, about 17 frames a second
+  once it runs.
+  - Each band is busy 81 to 83 %, replaying the picture of the frame into Skia's Graphite:
+    - text 47 % (glyph runs drawn from the atlas);
+    - rounded rectangles 15 %;
+    - ovals 7 %;
+    - the flush of the draw pass 10 %.
+  - The UI thread is busy 26 % (582 measures and 652 recorded visuals a frame), the render thread
+    51 %.
+
+How it was measured:
+- `benchmarks/comparison/compare.py run --diagnostic` with the five scenes and `--rounds 3`.
+- For the samples, the same program built with its symbols (the release profile with
+  `strip = false` for the program alone, which leaves the units of Skia as they are), started
+  directly with the scene's variables. `sample` ran 8 s after a warm-up of 6 s, or from the
+  launch for the start of the wall.
+- For the counts, the program built with `perf-counters` and run with `FERROUI_FRAME_TIMES=1`,
+  the counters of the UI thread over 300 passes.
+- A thread's busy share is its samples outside waits: the run loop, the drawable, and the band
+  queue that the render thread waits on.
+
 ### 8.3 The comparison's own FerroUI application, from this checkout and from the published crates
 
 The comparison publishes numbers for a FerroUI application of its own, written on the
