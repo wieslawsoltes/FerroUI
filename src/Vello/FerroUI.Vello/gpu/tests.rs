@@ -610,3 +610,106 @@ fn area_coverage_is_the_anti_aliasing_nearest_to_the_cpu_mode() {
     let msaa16 = mean(VelloGpuAntiAliasing::Msaa16);
     assert!(area <= msaa8 && area <= msaa16, "area {area}, 8 samples {msaa8}, 16 samples {msaa16}");
 }
+
+/// Scenes of the compute renderer rendered into textures on several threads of one device each
+/// keep their own pixels: the texture a scene goes through on its way to the target is not shared
+/// between the render and the copy.
+#[cfg(feature = "gpu")]
+#[test]
+fn scenes_rendered_on_several_threads_of_a_device_keep_their_own_pixels() {
+    use crate::gpu::{VelloDeviceTexture, VelloGpuTexture, VelloTextureAlpha};
+    use crate::scene::VelloGpuSceneSink;
+
+    const SIDE: u16 = 32;
+    const ROUNDS: usize = 150;
+    let device = match VelloWgpuDevice::headless() {
+        Ok(device) => device,
+        Err(error) => {
+            println!("skipped: no adapter: {error}");
+            return;
+        }
+    };
+    if !device.supports_compute() {
+        println!("skipped: no compute");
+        return;
+    }
+    let colors: [[u8; 3]; 4] = [[255, 0, 0], [0, 255, 0], [0, 0, 255], [255, 255, 0]];
+    let start = Arc::new(std::sync::Barrier::new(colors.len()));
+    let threads: Vec<_> = colors
+        .into_iter()
+        .map(|[red, green, blue]| {
+            let (device, start) = (device.clone(), start.clone());
+            std::thread::spawn(move || {
+                start.wait();
+                let side = usize::from(SIDE);
+                let area = Rect::new(0.0, 0.0, f64::from(SIDE), f64::from(SIDE)).to_path(0.1);
+                let paint = VelloScenePaint::solid(Color::from_rgba8(red, green, blue, 255));
+                let mut wrong = 0;
+                for _ in 0..ROUNDS {
+                    let target =
+                        VelloDeviceTexture::new(&device, u32::from(SIDE), u32::from(SIDE), VelloTextureAlpha::Premultiplied);
+                    let mut scene = VelloGpuSceneSink::new(device.clone(), SIDE, SIDE);
+                    scene.fill(&area, Fill::NonZero, Affine::IDENTITY, &paint, BlendMode::default(), false);
+                    scene.render_to_texture(&VelloGpuTexture { texture: target.texture() }).unwrap();
+                    let mut pixels = vec![0u8; side * side * 4];
+                    assert!(device.read_texture(target.texture(), &mut pixels));
+                    if pixels.chunks_exact(4).any(|pixel| pixel != [red, green, blue, 255]) {
+                        wrong += 1;
+                    }
+                }
+                wrong
+            })
+        })
+        .collect();
+    let wrong: usize = threads.into_iter().map(|thread| thread.join().unwrap()).sum();
+    assert_eq!(wrong, 0, "{wrong} of {} renders held the pixels of another thread", ROUNDS * colors.len());
+}
+
+/// #983: threads that submit, read back and wait on one device at once, as the GPU tests of this
+/// crate do on the headless device, never make it lost. The waits of the device poll without
+/// blocking (`VelloWgpuDevice::wait_until`); `wgpu`'s blocking wait on Metal could report the
+/// device lost when another thread retired the command buffer it waited for, and a lost device
+/// stays lost, so every later test on it failed in its own way.
+#[test]
+fn threads_that_submit_read_and_wait_at_once_keep_the_device() {
+    let Some(device) = test_device("threads_that_submit_read_and_wait_at_once_keep_the_device") else {
+        return;
+    };
+    const SIDE: u32 = 16;
+    const ROUNDS: usize = 150;
+    const THREADS: u8 = 6;
+    let start = Arc::new(std::sync::Barrier::new(usize::from(THREADS)));
+    let threads: Vec<_> = (0..THREADS)
+        .map(|thread| {
+            let (device, start) = (device.clone(), start.clone());
+            std::thread::spawn(move || {
+                start.wait();
+                let mut wrong = 0;
+                for round in 0..ROUNDS {
+                    let value = thread.wrapping_mul(37).wrapping_add(round as u8);
+                    let texture = device.create_rgba_texture(SIDE, SIDE, wgpu::TextureUsages::empty());
+                    let bytes = vec![value; (SIDE * SIDE * 4) as usize];
+                    device.queue().write_texture(
+                        texture.as_image_copy(),
+                        &bytes,
+                        wgpu::TexelCopyBufferLayout { offset: 0, bytes_per_row: Some(SIDE * 4), rows_per_image: None },
+                        wgpu::Extent3d { width: SIDE, height: SIDE, depth_or_array_layers: 1 },
+                    );
+                    device.queue().submit([]);
+                    if round % 3 == 0 {
+                        assert!(device.wait_for_submitted_work(), "thread {thread}, round {round}: the wait lost the device");
+                    }
+                    let mut pixels = vec![0u8; bytes.len()];
+                    assert!(device.read_texture(&texture, &mut pixels), "thread {thread}, round {round}: the read lost the device");
+                    if pixels != bytes {
+                        wrong += 1;
+                    }
+                }
+                wrong
+            })
+        })
+        .collect();
+    let wrong: usize = threads.into_iter().map(|thread| thread.join().unwrap()).sum();
+    assert!(!device.is_lost(), "the device is not lost");
+    assert_eq!(wrong, 0, "{wrong} read backs held other pixels");
+}

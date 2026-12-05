@@ -43,6 +43,9 @@ pub struct FontManager {
     /// The layouts of plain text made with this font manager, by what they were made of
     /// (FerroUI addition, docs/porting/desktop-performance.md, section 9.29).
     text_layouts: TextLayoutCache,
+    /// The prepared paragraphs of `PreparedParagraph::shared`, made at the first use. Behind
+    /// `Any`: a font manager whose application never asks for one links none of their code.
+    prepared_paragraphs: OnceCell<Box<dyn std::any::Any>>,
 }
 
 crate::ferro_thread_local! {
@@ -106,6 +109,7 @@ impl FontManager {
             resolved_glyph_typefaces: RefCell::new(HashMap::new()),
             resolved_generation: Cell::new(0),
             text_layouts: TextLayoutCache::new(),
+            prepared_paragraphs: OnceCell::new(),
         };
 
         let default_font_family_name = font_manager.get_default_font_family_name(options.as_deref());
@@ -177,6 +181,14 @@ impl FontManager {
     /// The layouts of plain text made with this font manager.
     pub(crate) fn text_layouts(&self) -> &TextLayoutCache {
         &self.text_layouts
+    }
+
+    /// The prepared paragraphs this font manager keeps.
+    pub(crate) fn prepared_paragraphs(&self) -> &crate::media::text_formatting::PreparedParagraphs {
+        self.prepared_paragraphs
+            .get_or_init(crate::media::text_formatting::PreparedParagraphs::boxed)
+            .downcast_ref()
+            .expect("only prepared paragraphs are stored here")
     }
 
     /// Gets the system's default font family.
@@ -267,7 +279,13 @@ impl FontManager {
 
                     if let Some(glyph_typeface) = self.try_get_glyph_typeface_by_key_and_name(typeface, &key, family_name)
                     {
-                        if glyph_typeface.family_name().contains(family_name) {
+                        // The face of the family, or of a system alias of it (a name the backend
+                        // resolves to another family). A face the backend substituted for a name
+                        // it does not know is neither, and the next family is tried.
+                        if glyph_typeface.family_name().contains(family_name)
+                            || (Self::is_system_font_source_ignoring_fragment(Self::absolute_source(&key))
+                                && self.platform_impl.is_family_alias(family_name, glyph_typeface.family_name()))
+                        {
                             return Some(glyph_typeface);
                         }
                     }
@@ -602,7 +620,7 @@ impl FontManager {
         // system font collection. The key is checked before the generic font collection branch
         // so that the system font collection is created on demand regardless of which URI form
         // is used.
-        if source.scheme() == Self::SYSTEM_FONT_SCHEME || source.as_str() == Self::SYSTEM_FONTS_KEY {
+        if Self::is_system_font_source(&source) {
             return Some(self.get_or_create_font_collection(&self.system_fonts_key, |_| {
                 Rc::new(SystemFontCollection::new(self.platform_impl.clone()))
             }));
@@ -621,6 +639,15 @@ impl FontManager {
         }
 
         None
+    }
+
+    /// `is_system_font_source` of the URL without its fragment, without making that URL.
+    fn is_system_font_source_ignoring_fragment(source: &url::Url) -> bool {
+        source.scheme() == Self::SYSTEM_FONT_SCHEME || source[..url::Position::BeforeFragment] == *Self::SYSTEM_FONTS_KEY
+    }
+
+    fn is_system_font_source(source: &url::Url) -> bool {
+        source.scheme() == Self::SYSTEM_FONT_SCHEME || source.as_str() == Self::SYSTEM_FONTS_KEY
     }
 
     /// The URL of the source of a key (C# `key.Source.EnsureAbsolute(key.BaseUri)`), resolved
@@ -694,6 +721,18 @@ impl FontManager {
         }
 
         self.platform_impl.dispose();
+        // What the thread found with the glyph typefaces of this manager is found again.
+        advance_glyph_typeface_generation();
+    }
+
+    /// The glyph typeface generation of the thread, for what keeps something it found with glyph
+    /// typefaces outside a font manager: it holds while the generation stays the same, which a
+    /// change of the fonts advances (a collection added, removed or replaced, a collection that
+    /// gained or lost a typeface, a font manager disposed of).
+    #[doc(hidden)]
+    #[inline]
+    pub fn glyph_typeface_generation() -> u64 {
+        glyph_typeface_generation()
     }
 }
 

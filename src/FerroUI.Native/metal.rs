@@ -9,7 +9,7 @@ use crate::top_level_impl::SurfaceTopLevel;
 use ferroui_base::platform::surfaces::{IPlatformRenderSurface, IPlatformRenderSurfaceRenderTarget};
 use ferroui_base::platform::{
     IExternalObjectsHandleWrapRenderInterfaceContextFeature, IOptionalFeatureProvider, IPlatformGraphics,
-    IPlatformGraphicsContext, IPlatformHandle,
+    IPlatformGraphicsContext, IPlatformHandle, PlatformRenderTargetState,
     KnownPlatformGraphicsExternalImageHandleTypes, KnownPlatformGraphicsExternalSemaphoreHandleTypes,
     PlatformGraphicsExternalImageFormat, PlatformGraphicsExternalImageProperties,
 };
@@ -533,7 +533,27 @@ impl MetalRenderTarget {
     }
 }
 
-impl IPlatformRenderSurfaceRenderTarget for MetalRenderTarget {}
+extern "C" {
+    fn FrnMetalRenderTargetIsReadyForCurrentThread(target: *mut IFrnMetalRenderTarget) -> bool;
+}
+
+impl IPlatformRenderSurfaceRenderTarget for MetalRenderTarget {
+    fn state(&self) -> PlatformRenderTargetState {
+        let Some(native) = self.native.borrow().clone() else {
+            return PlatformRenderTargetState::DISPOSED;
+        };
+        // SAFETY: `native` is a live `IFrnMetalRenderTarget` created by `MetalRenderTarget`.
+        // On background render-loop threads this returns `false` while a resize or main-thread
+        // CoreAnimation transaction is pending so only AppKit's main-thread `updateLayer` presents
+        // into the resized `CAMetalLayer`.
+        let ready = unsafe { FrnMetalRenderTargetIsReadyForCurrentThread(native.as_ptr()) };
+        if ready {
+            PlatformRenderTargetState::READY
+        } else {
+            PlatformRenderTargetState::NOT_READY_TRY_LATER
+        }
+    }
+}
 
 impl IMetalPlatformSurfaceRenderTarget for MetalRenderTarget {
     fn begin_rendering(&self) -> Rc<dyn IMetalPlatformSurfaceRenderingSession> {
