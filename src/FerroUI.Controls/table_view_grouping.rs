@@ -1,6 +1,6 @@
 //! The groups of a [`TableView`](crate::TableView) (WinUI's tabular `TableViewGroupInfo`,
 //! `TableViewGroupHeader` and `TableViewGroupHeaderToggleRequestedEventArgs`;
-//! `docs/porting/winui-controls.md`, section 10.11): a [`TableViewSource`](crate::TableViewSource)
+//! `docs/porting/winui-controls.md`, section 10.21): a [`TableViewSource`](crate::TableViewSource)
 //! that groups its items presents a [`TableViewGroupInfo`] before the items of each group, and the
 //! table presents it with a [`TableViewGroupHeader`], the band a click expands or collapses.
 

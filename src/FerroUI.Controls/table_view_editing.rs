@@ -1,6 +1,6 @@
 //! The in-place editing of the cells of a [`TableView`](crate::TableView), a WinUI addition
 //! (WinUI's tabular `TableViewEditAction`, `TableViewBeginningEditEventArgs` and
-//! `TableViewCellEditEndingEventArgs`; `docs/porting/winui-controls.md`, section 10.11).
+//! `TableViewCellEditEndingEventArgs`; `docs/porting/winui-controls.md`, section 10.21).
 
 use crate::TableViewColumn;
 use ferroui_base::interactivity::{RoutedEvent, RoutedEventArgs};

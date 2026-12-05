@@ -163,6 +163,15 @@ pub(crate) struct FlatStrokePolylines {
     pub(crate) spans: Vec<(u64, u64, bool)>,
 }
 
+/// Cache key for non-dashed stroke bounds queries on an immutable `PathData`.
+#[derive(Clone, Copy, PartialEq, Eq)]
+struct StrokeBoundsKey {
+    thickness_bits: u32,
+    miter_limit_bits: u32,
+    cap: u8,
+    join: u8,
+}
+
 /// The figures and segments of a geometry, in the query transport of the engine.
 #[derive(Default)]
 pub struct PathData {
@@ -171,6 +180,7 @@ pub struct PathData {
     flags: Vec<u8>,
     fill_rule: FillRule,
     bounds_cache: std::sync::OnceLock<Rect>,
+    stroke_bounds_cache: std::sync::Mutex<Option<(StrokeBoundsKey, Option<Rect>)>>,
     stroke_cache: std::sync::Mutex<Option<(u32, Option<Arc<FlatStrokePolylines>>)>>,
 }
 
@@ -186,6 +196,7 @@ impl Clone for PathData {
             flags: self.flags.clone(),
             fill_rule: self.fill_rule,
             bounds_cache,
+            stroke_bounds_cache: std::sync::Mutex::new(None),
             stroke_cache: std::sync::Mutex::new(None),
         }
     }
@@ -362,9 +373,57 @@ impl PathData {
         result
     }
 
+    /// Pure-Rust exact bounding box when every segment is a finite straight line segment.
+    /// Returns `None` when any segment is curved/arc or non-finite so the native engine answers.
+    fn fast_line_bounds(&self) -> Option<Rect> {
+        if self.figures.is_empty() {
+            return Some(Rect::default());
+        }
+        let mut min_x = f32::INFINITY;
+        let mut min_y = f32::INFINITY;
+        let mut max_x = f32::NEG_INFINITY;
+        let mut max_y = f32::NEG_INFINITY;
+        let mut include = |p: progpu_native_point| -> bool {
+            if !p.x.is_finite() || !p.y.is_finite() {
+                return false;
+            }
+            min_x = min_x.min(p.x);
+            min_y = min_y.min(p.y);
+            max_x = max_x.max(p.x);
+            max_y = max_y.max(p.y);
+            true
+        };
+        for figure in &self.figures {
+            if !include(figure.start) {
+                return None;
+            }
+            let first = figure.first_segment as usize;
+            let end = first.checked_add(figure.segment_count as usize)?;
+            let segs = self.segments.get(first..end)?;
+            for seg in segs {
+                if seg.kind != PROGPU_NATIVE_PATH_SEGMENT_LINE as u32 {
+                    return None;
+                }
+                if !include(seg.p0) || !include(seg.p1) {
+                    return None;
+                }
+            }
+        }
+        let width = max_x - min_x;
+        let height = max_y - min_y;
+        if min_x.is_finite() && min_y.is_finite() && width.is_finite() && height.is_finite() && width >= 0.0 && height >= 0.0 {
+            Some(Rect::new(min_x as f64, min_y as f64, width as f64, height as f64))
+        } else {
+            None
+        }
+    }
+
     /// The tight bounds of the geometry (every figure's start point included).
     pub fn bounds(&self) -> Rect {
         *self.bounds_cache.get_or_init(|| {
+            if let Some(fast) = self.fast_line_bounds() {
+                return fast;
+            }
             let mut bounds = progpu_native_image_rect { x: 0.0, y: 0.0, width: 0.0, height: 0.0 };
             let mut has = 0u32;
             // SAFETY: the spans are borrowed for the call; the outputs are written by it.
@@ -385,6 +444,258 @@ impl PathData {
             }
             Rect::new(bounds.x as f64, bounds.y as f64, bounds.width as f64, bounds.height as f64)
         })
+    }
+
+    /// Pure-Rust exact analytical stroke bounds for non-dashed straight-line polylines
+    /// (all stroked segments non-degenerate). Avoids full CPU path widening (`path_widen`)
+    /// when computing render/clip bounds for polylines such as sparklines.
+    fn fast_line_stroke_bounds(&self, thickness: f64, miter_limit: f64, cap: PenLineCap, join: PenLineJoin) -> Option<Option<Rect>> {
+        if !(thickness > 0.0 && thickness.is_finite() && miter_limit.is_finite()) {
+            return None;
+        }
+        if self.figures.is_empty() {
+            return Some(None);
+        }
+        let h = thickness * 0.5;
+        let miter_limit = miter_limit.max(1.0);
+        struct BoundsAcc {
+            min_x: f64,
+            min_y: f64,
+            max_x: f64,
+            max_y: f64,
+            any: bool,
+        }
+        impl BoundsAcc {
+            #[inline]
+            fn include(&mut self, x: f64, y: f64) {
+                self.min_x = self.min_x.min(x);
+                self.min_y = self.min_y.min(y);
+                self.max_x = self.max_x.max(x);
+                self.max_y = self.max_y.max(y);
+                self.any = true;
+            }
+        }
+        let mut acc = BoundsAcc {
+            min_x: f64::INFINITY,
+            min_y: f64::INFINITY,
+            max_x: f64::NEG_INFINITY,
+            max_y: f64::NEG_INFINITY,
+            any: false,
+        };
+
+        let include_cap = |acc: &mut BoundsAcc, px: f64, py: f64, dx: f64, dy: f64, nx: f64, ny: f64| {
+            match cap {
+                PenLineCap::Flat => {}
+                PenLineCap::Square => {
+                    let tip_x = px + h * dx;
+                    let tip_y = py + h * dy;
+                    acc.include(tip_x + h * nx, tip_y + h * ny);
+                    acc.include(tip_x - h * nx, tip_y - h * ny);
+                }
+                PenLineCap::Round => {
+                    // Exact AABB of the semicircle of radius `h` centered at `(px, py)`
+                    // in the half-plane `u · d >= 0`.
+                    if dx >= 0.0 {
+                        acc.include(px + h, py);
+                    }
+                    if dx <= 0.0 {
+                        acc.include(px - h, py);
+                    }
+                    if dy >= 0.0 {
+                        acc.include(px, py + h);
+                    }
+                    if dy <= 0.0 {
+                        acc.include(px, py - h);
+                    }
+                }
+            }
+        };
+
+        let include_join = |acc: &mut BoundsAcc, vx: f64, vy: f64, t_in: (f64, f64), t_out: (f64, f64)| {
+            let cross = t_in.0 * t_out.1 - t_in.1 * t_out.0;
+            let dot = t_in.0 * t_out.0 + t_in.1 * t_out.1;
+            match join {
+                PenLineJoin::Bevel => {}
+                PenLineJoin::Round => {
+                    if cross.abs() < 1e-9 && dot > 0.0 {
+                        return;
+                    }
+                    // Outer normal points away from the bend: `-n` for right turn (`cross > 0`), `+n` for left turn.
+                    let s = if cross > 0.0 { -1.0 } else { 1.0 };
+                    let o_in = (-s * t_in.1, s * t_in.0);
+                    let o_out = (-s * t_out.1, s * t_out.0);
+                    let o_cross = o_in.0 * o_out.1 - o_in.1 * o_out.0;
+                    // Check the 4 cardinal directions on the circular join arc from `o_in` to `o_out`.
+                    if o_cross.abs() < 1e-12 {
+                        // 180-degree reversal: semicircular cap in direction `+t_in`.
+                        if t_in.0 >= 0.0 { acc.include(vx + h, vy); }
+                        if t_in.0 <= 0.0 { acc.include(vx - h, vy); }
+                        if t_in.1 >= 0.0 { acc.include(vx, vy + h); }
+                        if t_in.1 <= 0.0 { acc.include(vx, vy - h); }
+                    } else {
+                        let sign = o_cross.signum();
+                        for (ex, ey) in [(1.0, 0.0), (-1.0, 0.0), (0.0, 1.0), (0.0, -1.0)] {
+                            let c1 = (o_in.0 * ey - o_in.1 * ex) * sign;
+                            let c2 = (ex * o_out.1 - ey * o_out.0) * sign;
+                            if c1 >= 0.0 && c2 >= 0.0 {
+                                acc.include(vx + h * ex, vy + h * ey);
+                            }
+                        }
+                    }
+                }
+                PenLineJoin::Miter => {
+                    if cross.abs() < 1e-9 {
+                        return;
+                    }
+                    let denom = 1.0 + dot;
+                    if denom <= 1e-9 {
+                        return;
+                    }
+                    // Miter-or-bevel: emit the miter point iff `miter_length / half_width <= miter_limit`,
+                    // i.e. `1 / sqrt(denom / 2) <= miter_limit` <=> `2 <= denom * miter_limit^2`.
+                    if 2.0 <= denom * miter_limit * miter_limit {
+                        let s = if cross > 0.0 { -1.0 } else { 1.0 };
+                        let o_in = (-s * t_in.1, s * t_in.0);
+                        let o_out = (-s * t_out.1, s * t_out.0);
+                        let scale = h / denom;
+                        acc.include(vx + scale * (o_in.0 + o_out.0), vy + scale * (o_in.1 + o_out.1));
+                    }
+                }
+            }
+        };
+
+        for figure in &self.figures {
+            let first = figure.first_segment as usize;
+            let count = figure.segment_count as usize;
+            if count == 0 {
+                // Degenerate zero-segment figures may emit caps in native widener; fall back safely.
+                return None;
+            }
+            let end = first.checked_add(count)?;
+            let segs = self.segments.get(first..end)?;
+            let flags = self.flags.get(first..end)?;
+            let closed = figure.flags & FIGURE_CLOSED != 0;
+
+            let mut first_tangent: Option<(f64, f64, f64, f64)> = None;
+            let mut prev_tangent: Option<(f64, f64, f64, f64)> = None;
+            let mut start_pt: Option<(f64, f64)> = None;
+            let mut end_pt: Option<(f64, f64)> = None;
+
+            for (seg, &flag) in segs.iter().zip(flags.iter()) {
+                if seg.kind != PROGPU_NATIVE_PATH_SEGMENT_LINE as u32 {
+                    return None;
+                }
+                if flag & SEGMENT_STROKED == 0 {
+                    // Mixed stroked/unstroked figures are rare; fall back to native widener.
+                    return None;
+                }
+                let (ax, ay) = (f64::from(seg.p0.x), f64::from(seg.p0.y));
+                let (bx, by) = (f64::from(seg.p1.x), f64::from(seg.p1.y));
+                if !(ax.is_finite() && ay.is_finite() && bx.is_finite() && by.is_finite()) {
+                    return None;
+                }
+                let dx = bx - ax;
+                let dy = by - ay;
+                let len_sq = dx * dx + dy * dy;
+                if len_sq <= 1e-12 {
+                    // Zero-length segment: fall back to native widener for exact cap/join rules.
+                    return None;
+                }
+                let inv_len = len_sq.sqrt().recip();
+                let tx = dx * inv_len;
+                let ty = dy * inv_len;
+                let nx = -ty;
+                let ny = tx;
+
+                // Segment body rectangle corners.
+                acc.include(ax + h * nx, ay + h * ny);
+                acc.include(ax - h * nx, ay - h * ny);
+                acc.include(bx + h * nx, by + h * ny);
+                acc.include(bx - h * nx, by - h * ny);
+
+                if let Some((ptx, pty, _, _)) = prev_tangent {
+                    // Verify continuity with previous segment endpoint.
+                    if let Some((ex, ey)) = end_pt {
+                        if (ex - ax).abs() > 1e-4 || (ey - ay).abs() > 1e-4 {
+                            return None;
+                        }
+                    }
+                    include_join(&mut acc, ax, ay, (ptx, pty), (tx, ty));
+                } else {
+                    first_tangent = Some((tx, ty, nx, ny));
+                    start_pt = Some((ax, ay));
+                }
+                prev_tangent = Some((tx, ty, nx, ny));
+                end_pt = Some((bx, by));
+            }
+
+            if let (Some((ftx, fty, fnx, fny)), Some((ltx, lty, lnx, lny)), Some((sx, sy)), Some((ex, ey))) =
+                (first_tangent, prev_tangent, start_pt, end_pt)
+            {
+                if closed {
+                    if (ex - sx).abs() <= 1e-4 && (ey - sy).abs() <= 1e-4 {
+                        include_join(&mut acc, sx, sy, (ltx, lty), (ftx, fty));
+                    } else {
+                        return None;
+                    }
+                } else {
+                    include_cap(&mut acc, sx, sy, -ftx, -fty, fnx, fny);
+                    include_cap(&mut acc, ex, ey, ltx, lty, lnx, lny);
+                }
+            }
+        }
+
+        if !acc.any {
+            return Some(None);
+        }
+        let width = acc.max_x - acc.min_x;
+        let height = acc.max_y - acc.min_y;
+        if acc.min_x.is_finite() && acc.min_y.is_finite() && width.is_finite() && height.is_finite() && width >= 0.0 && height >= 0.0 {
+            Some(Some(Rect::new(acc.min_x, acc.min_y, width, height)))
+        } else {
+            None
+        }
+    }
+
+    /// Cached stroke render bounds for `pen`, using the pure-Rust analytical fast path when
+    /// applicable and caching the result per `(PathData, pen)` so repeated compositor queries
+    /// (`computed_properties` + `range_bounds`) never re-run stroke widening.
+    pub(crate) fn stroke_bounds(&self, pen: &dyn IPen) -> Option<Rect> {
+        let thickness = pen.thickness().max(0.0);
+        if thickness <= 0.0 {
+            return None;
+        }
+        let has_dashes = pen
+            .dash_style()
+            .and_then(|s| s.dashes())
+            .is_some_and(|d| d.iter().any(|&v| v > 0.0));
+        if has_dashes {
+            return self.stroke_query(pen, None).0;
+        }
+        let cap = pen.line_cap();
+        let join = pen.line_join();
+        let miter_limit = pen.miter_limit().max(1.0);
+        let key = StrokeBoundsKey {
+            thickness_bits: (thickness as f32).to_bits(),
+            miter_limit_bits: (miter_limit as f32).to_bits(),
+            cap: cap as u8,
+            join: join as u8,
+        };
+        if let Ok(guard) = self.stroke_bounds_cache.lock() {
+            if let Some((cached_key, cached_rect)) = *guard {
+                if cached_key == key {
+                    return cached_rect;
+                }
+            }
+        }
+        let computed = match self.fast_line_stroke_bounds(thickness, miter_limit, cap, join) {
+            Some(rect) => rect,
+            None => self.stroke_query(pen, None).0,
+        };
+        if let Ok(mut guard) = self.stroke_bounds_cache.lock() {
+            *guard = Some((key, computed));
+        }
+        computed
     }
 
     /// The stroke query of the engine: the bounds of the stroke (`point` none) or whether the
@@ -962,7 +1273,7 @@ pub fn path_data_of(geometry: &dyn IGeometryImpl) -> Option<Arc<PathData>> {
 
 fn render_bounds(data: &PathData, bounds: Rect, pen: Option<&dyn IPen>) -> Rect {
     match pen.filter(|pen| pen.thickness() > 0.0) {
-        Some(pen) => data.stroke_query(pen, None).0.unwrap_or(bounds),
+        Some(pen) => data.stroke_bounds(pen).unwrap_or(bounds),
         None => bounds,
     }
 }

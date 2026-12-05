@@ -18,7 +18,7 @@
   Translation notes (docs/porting/winui-theme.md, section 4):
   - The PointerOver and Pressed fills of a header (TabularSurfaceHeader*PointerOver/Pressed) are
     the states of a header the rows can be sorted by: the pseudo-class :sortable (a WinUI addition
-    of FerroUI's TableView, docs/porting/winui-controls.md, section 10.11) with :pointerover and
+    of FerroUI's TableView, docs/porting/winui-controls.md, section 10.21) with :pointerover and
     :pressed. The sort indicator is PART_SortIndicator, a chevron path for :sortascending and
     :sortdescending.
   - The ResizeGripper is the keyed Thumb theme TableViewColumnHeaderResizerStyle: its separator
