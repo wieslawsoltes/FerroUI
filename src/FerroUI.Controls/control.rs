@@ -127,7 +127,6 @@ ferroui_base::ferro_thread_local! {
 pub struct Control {
     base: InputElement,
     load_state: Cell<LoadState>,
-    data_templates: OnceCell<DataTemplates>,
     /// What few controls have (`RareState`), made with the first of it.
     // Not upstream (docs/porting/desktop-performance.md, section 9.68): the four fields were 120
     // bytes of every control, and an element is kept in the block its size falls into.
@@ -135,14 +134,15 @@ pub struct Control {
 }
 
 /// The state of a control that few controls have: the focus adorner of one that has the keyboard
-/// focus, the handlers of one with a context menu or a context flyout, and the automation peer of
-/// one that was asked for it.
+/// focus, the handlers of one with a context menu or a context flyout, the automation peer of
+/// one that was asked for it, and the data templates of one that has its own (section 9.107).
 #[derive(Default)]
 struct RareState {
     focus_adorner: RefCell<Option<Ref<Control>>>,
     context_flyout_handlers: Cell<Option<(RoutedEventHandlerToken, RoutedEventHandlerToken)>>,
     context_menu_handlers: Cell<Option<ContextMenuHandlers>>,
     automation_peer: RefCell<Option<Ref<AutomationPeer>>>,
+    data_templates: OnceCell<DataTemplates>,
 }
 
 /// The handlers the context menu support attaches to a control: the context
@@ -442,7 +442,6 @@ impl Control {
         Self {
             base: InputElement::construct(),
             load_state: Cell::new(LoadState::Unloaded),
-            data_templates: OnceCell::new(),
             rare: OnceCell::new(),
         }
     }
@@ -501,12 +500,12 @@ impl Control {
     /// Each control may define data templates which are applied to the
     /// control itself and its children.
     pub fn data_templates(&self) -> DataTemplates {
-        self.data_templates.get_or_init(DataTemplates::new).clone()
+        self.rare().data_templates.get_or_init(DataTemplates::new).clone()
     }
 
     /// Whether the data templates collection has been created.
     pub fn is_data_templates_initialized(&self) -> bool {
-        self.data_templates.get().is_some()
+        self.rare.get().is_some_and(|rare| rare.data_templates.get().is_some())
     }
 
     /// A context menu to the control.
