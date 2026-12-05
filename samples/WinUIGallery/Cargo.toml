@@ -60,6 +60,7 @@ ferroui-controls-split-menu = { workspace = true }
 ferroui-controls-teaching-tip = { workspace = true, features = ["document-assets"] }
 ferroui-controls-keytips = { workspace = true }
 ferroui-controls-repeater = { workspace = true }
+ferroui-controls-webview = { workspace = true }
 ferroui-controls-motion = { workspace = true }
 ferroui-markup-xaml = { workspace = true }
 ferroui-markup-xaml-loader = { workspace = true, features = ["runtime"] }
