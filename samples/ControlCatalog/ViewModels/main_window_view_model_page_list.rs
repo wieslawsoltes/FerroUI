@@ -260,8 +260,14 @@ pub(super) fn page_sections() -> (Vec<Rc<HomeSection>>, Vec<UnavailablePage>) {
             s.add("/Pages/CursorPage.xaml", "Cursor", Icons::CURSOR, "Change the pointer cursor over elements");
             s.add("/Pages/DragAndDropPage.xaml", "Drag+Drop", Icons::DRAG_DROP, "Drag data within and between applications");
             s.add("/Pages/FocusPage.xaml", "Focus", Icons::TARGET, "Track and control keyboard focus");
+            // Not from upstream: interactive showcase and live diagnostics for all input devices.
+            s.add_page(|| crate::pages::gamepad_page::page().upcast(), "Gamepad", Icons::GAMEPAD, "Gamepad and remote navigation, XYFocus, RevealFocus and diagnostics");
             s.add("/Pages/GesturePage.xaml", "Gestures", Icons::GESTURE, "Tap, scroll and pinch gesture recognition");
+            s.add_page(|| crate::pages::keyboard_input_page::page().upcast(), "Keyboard & IME", Icons::KEYBOARD, "Keys, physical keys, modifiers, media/remote keys and IME options");
+            s.add_page(|| crate::pages::mouse_input_page::page().upcast(), "Mouse", Icons::MOUSE, "Mouse buttons, click counts, wheel deltas, hover and pointer capture");
+            s.add_page(|| crate::pages::pen_input_page::page().upcast(), "Pen & Stylus", Icons::PEN, "Stylus pressure, tilt, twist, barrel button, eraser and stroke diagnostics");
             s.add("/Pages/PointersPage.xaml", "Pointers", Icons::CURSOR, "Raw pointer input");
+            s.add_page(|| crate::pages::touch_input_page::page().upcast(), "Touch & Multi-Touch", Icons::TOUCH, "Multi-touch contacts, contact geometry, holding, pinch and swipe diagnostics");
         }),
         section("Window & Platform", Icons::DESKTOP_MOBILE, &mut unavailable, |s| {
             s.add("/Pages/NativeEmbedPage.xaml", "Native Embed", Icons::PUZZLE, "Host native platform controls");

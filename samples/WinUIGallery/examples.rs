@@ -165,6 +165,7 @@ pub fn find(page_id: &str) -> Option<&'static PageAdaptation> {
 /// behavior in Rust. No alternate drawing or input system is used.
 pub fn create(sample: &PageAdaptation) -> Result<Ref<Control>, XamlLoadError> {
     crate::assets::register();
+    ferroui_svg::register_types();
     // The classes of the colour picker for the run-time loader; its Fluent styles are constructed in
     // code where the ColorPicker page uses them (color_picker_samples.rs), so the loader table of the
     // crate, with its Simple styles, is not linked (FerroUI docs/apps.md, section 2).
