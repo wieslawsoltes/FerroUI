@@ -54,7 +54,7 @@ fn notifier(value: &dyn AnyValue) -> Option<&dyn INotifyPropertyChanged> {
         .as_notify_property_changed()
 }
 pub(crate) fn register() {
-    MarkupType::register_table(&[&METADATA]);
+    MarkupType::register_all(&[&METADATA]);
     // The notifier descriptor is the registered identity; emitted members still
     // belong to the original public declaration carrier.
     ferroui_base::__ferro_compiler_metadata! {

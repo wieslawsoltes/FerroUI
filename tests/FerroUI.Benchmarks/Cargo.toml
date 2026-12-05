@@ -30,6 +30,8 @@ ferroui-markup-xaml = { workspace = true }
 ferroui-view = { workspace = true }
 ferroui-themes-fluent = { workspace = true }
 ferroui-themes-simple = { workspace = true }
+# The construction of the theme of compiled packed tables (`themes::ThemeBenchmark.init_winui_theme`).
+ferroui-themes-winui = { workspace = true }
 ferroui-harfbuzz = { workspace = true }
 # The render interface of the headless platform and its drawing context stub (the shape rendering benchmark).
 ferroui-headless = { workspace = true, features = ["testing"] }
