@@ -224,8 +224,8 @@ protected:
     Self& self() noexcept { return static_cast<Self&>(*this); }
 };
 
-inline constexpr std::int64_t api_fingerprint = -1171325268907803847;
-inline constexpr std::int64_t selection_fingerprint = -8789838134002141130;
+inline constexpr std::int64_t api_fingerprint = -5283793917429444018;
+inline constexpr std::int64_t selection_fingerprint = -2368368254373192902;
 
 /// Defines how a background is drawn relative to its border.
 enum class BackgroundSizing : std::int64_t {
@@ -408,7 +408,7 @@ public:
 class StyledElement final : public StyledElementApi<StyledElement> {
 public:
     using StyledElementApi<StyledElement>::StyledElementApi;
-    static constexpr std::int64_t type_id = 409;
+    static constexpr std::int64_t type_id = 413;
     static StyledElement create() { return StyledElement(detail::Adopt{}, detail::create(type_id)); }
 };
 
@@ -468,7 +468,7 @@ public:
 class Visual final : public VisualApi<Visual> {
 public:
     using VisualApi<Visual>::VisualApi;
-    static constexpr std::int64_t type_id = 511;
+    static constexpr std::int64_t type_id = 515;
     static Visual create() { return Visual(detail::Adopt{}, detail::create(type_id)); }
 };
 
@@ -520,7 +520,7 @@ public:
 class Layoutable final : public LayoutableApi<Layoutable> {
 public:
     using LayoutableApi<Layoutable>::LayoutableApi;
-    static constexpr std::int64_t type_id = 195;
+    static constexpr std::int64_t type_id = 199;
     static Layoutable create() { return Layoutable(detail::Adopt{}, detail::create(type_id)); }
 };
 
@@ -534,7 +534,7 @@ public:
 class Interactive final : public InteractiveApi<Interactive> {
 public:
     using InteractiveApi<Interactive>::InteractiveApi;
-    static constexpr std::int64_t type_id = 174;
+    static constexpr std::int64_t type_id = 178;
     static Interactive create() { return Interactive(detail::Adopt{}, detail::create(type_id)); }
 };
 
@@ -781,7 +781,7 @@ public:
 class InputElement final : public InputElementApi<InputElement> {
 public:
     using InputElementApi<InputElement>::InputElementApi;
-    static constexpr std::int64_t type_id = 170;
+    static constexpr std::int64_t type_id = 174;
     static InputElement create() { return InputElement(detail::Adopt{}, detail::create(type_id)); }
 };
 
@@ -832,7 +832,7 @@ public:
 class Control final : public ControlApi<Control> {
 public:
     using ControlApi<Control>::ControlApi;
-    static constexpr std::int64_t type_id = 75;
+    static constexpr std::int64_t type_id = 79;
     static Control create() { return Control(detail::Adopt{}, detail::create(type_id)); }
 };
 
@@ -907,7 +907,7 @@ public:
 class TemplatedControl final : public TemplatedControlApi<TemplatedControl> {
 public:
     using TemplatedControlApi<TemplatedControl>::TemplatedControlApi;
-    static constexpr std::int64_t type_id = 439;
+    static constexpr std::int64_t type_id = 443;
     static TemplatedControl create() { return TemplatedControl(detail::Adopt{}, detail::create(type_id)); }
 };
 
@@ -933,7 +933,7 @@ public:
 class ContentControl final : public ContentControlApi<ContentControl> {
 public:
     using ContentControlApi<ContentControl>::ContentControlApi;
-    static constexpr std::int64_t type_id = 68;
+    static constexpr std::int64_t type_id = 72;
     static ContentControl create() { return ContentControl(detail::Adopt{}, detail::create(type_id)); }
 };
 
@@ -977,7 +977,7 @@ public:
 class Button final : public ButtonApi<Button> {
 public:
     using ButtonApi<Button>::ButtonApi;
-    static constexpr std::int64_t type_id = 29;
+    static constexpr std::int64_t type_id = 33;
     static Button create() { return Button(detail::Adopt{}, detail::create(type_id)); }
 };
 
@@ -996,7 +996,7 @@ public:
 class Panel final : public PanelApi<Panel> {
 public:
     using PanelApi<Panel>::PanelApi;
-    static constexpr std::int64_t type_id = 269;
+    static constexpr std::int64_t type_id = 273;
     static Panel create() { return Panel(detail::Adopt{}, detail::create(type_id)); }
 };
 
@@ -1034,7 +1034,7 @@ public:
 class StackPanel final : public StackPanelApi<StackPanel> {
 public:
     using StackPanelApi<StackPanel>::StackPanelApi;
-    static constexpr std::int64_t type_id = 401;
+    static constexpr std::int64_t type_id = 405;
     static StackPanel create() { return StackPanel(detail::Adopt{}, detail::create(type_id)); }
 };
 
@@ -1135,7 +1135,7 @@ public:
 class TextBlock final : public TextBlockApi<TextBlock> {
 public:
     using TextBlockApi<TextBlock>::TextBlockApi;
-    static constexpr std::int64_t type_id = 450;
+    static constexpr std::int64_t type_id = 454;
     static TextBlock create() { return TextBlock(detail::Adopt{}, detail::create(type_id)); }
 };
 
@@ -1177,7 +1177,7 @@ public:
 class TopLevel final : public TopLevelApi<TopLevel> {
 public:
     using TopLevelApi<TopLevel>::TopLevelApi;
-    static constexpr std::int64_t type_id = 483;
+    static constexpr std::int64_t type_id = 487;
 };
 
 /// Base class for top-level windows. This class acts as a base for top level windows such as
@@ -1199,7 +1199,7 @@ public:
 class WindowBase final : public WindowBaseApi<WindowBase> {
 public:
     using WindowBaseApi<WindowBase>::WindowBaseApi;
-    static constexpr std::int64_t type_id = 520;
+    static constexpr std::int64_t type_id = 524;
 };
 
 /// A top-level window.
@@ -1275,7 +1275,7 @@ public:
 class Window final : public WindowApi<Window> {
 public:
     using WindowApi<Window>::WindowApi;
-    static constexpr std::int64_t type_id = 518;
+    static constexpr std::int64_t type_id = 522;
     static Window create() { return Window(detail::Adopt{}, detail::create(type_id)); }
 };
 
