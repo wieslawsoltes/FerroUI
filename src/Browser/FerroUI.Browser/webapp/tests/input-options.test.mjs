@@ -8,7 +8,8 @@ import { transform } from "esbuild";
 const source = await readFile(new URL("../modules/ferroui/inputOptions.ts", import.meta.url), "utf8");
 const { code } = await transform(source, { loader: "ts", format: "esm", target: "es2020" });
 const {
-    applyMaskedInput, applyTextInputOptions, isUnforwardedMaskedInsertion, rememberMaskedText, restoreMaskedText
+    applyInputElementOptions, applyMaskedInput, applyTextInputOptions, isUnforwardedMaskedInsertion, rememberMaskedText,
+    restoreMaskedText
 } = await import(`data:text/javascript;base64,${Buffer.from(code).toString("base64")}`);
 
 function composingInput() {
@@ -145,4 +146,37 @@ test("composed text does not stay in a masked element", () => {
     plain.value = "edited";
     restoreMaskedText(plain);
     assert.equal(plain.value, "edited");
+});
+
+test("the input element of a plain text box gets keyboard hints and never suggestions", () => {
+    const { input, attributes, writes } = composingInput();
+    applyInputElementOptions(input, "email", "next", "none", "de-DE");
+    assert.equal(attributes.get("inputmode"), "email");
+    assert.equal(attributes.get("enterkeyhint"), "next");
+    assert.equal(attributes.get("autocapitalize"), "none");
+    assert.equal(attributes.get("lang"), "de-DE");
+    for (const name of ["spellcheck", "autocorrect", "writingsuggestions", "autocomplete"]) {
+        assert.equal(attributes.has(name), false, `${name} is not a hint of the input element`);
+    }
+
+    // Unchanged hints write nothing; an empty language removes the attribute.
+    writes.length = 0;
+    applyInputElementOptions(input, "email", "next", "none", "de-DE");
+    assert.deepEqual(writes, []);
+    applyInputElementOptions(input, "text", "done", "sentences", "");
+    assert.deepEqual(writes, [["inputmode", "text"], ["enterkeyhint", "done"], ["autocapitalize", "sentences"], ["lang", null]]);
+});
+
+test("the hints leave capitalization of a masked input to its mask", () => {
+    const attributes = new Map([["autocapitalize", "off"]]);
+    const input = {
+        type: "password",
+        getAttribute(name) { return attributes.get(name) ?? null; },
+        setAttribute(name, value) { attributes.set(name, value); },
+        removeAttribute(name) { attributes.delete(name); }
+    };
+    applyInputElementOptions(input, "numeric", "go", "sentences", "");
+    assert.equal(attributes.get("inputmode"), "numeric");
+    assert.equal(attributes.get("enterkeyhint"), "go");
+    assert.equal(attributes.get("autocapitalize"), "off");
 });
