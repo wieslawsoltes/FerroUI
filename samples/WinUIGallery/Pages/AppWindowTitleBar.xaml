@@ -18,9 +18,6 @@
      text. -->
 <StackPanel xmlns="https://github.com/ferroui"
             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" Spacing="24">
-  <StackPanel.Styles>
-    <StyleInclude Source="ferres://FerroUI.Controls.ColorPicker/Themes/Fluent/Fluent.xaml" />
-  </StackPanel.Styles>
   <WrapPanel Margin="0,8,0,0">
     <TextBlock VerticalAlignment="Center" Text="For the default title bar and basic scenarios, use the " />
     <HyperlinkButton x:Name="TitleBarPageLink" Padding="0" Content="TitleBar" />
