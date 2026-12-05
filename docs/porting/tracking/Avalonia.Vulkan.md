@@ -11,8 +11,8 @@ Generated from upstream commit `66b7273b9a2b5ba8416feb4376b9cdc3078b8573`. Back 
 | Crate | `ferroui-vulkan` |
 | Phase / priority | 2 - rendering backends / P2 |
 | Files | 30/30 (100.0%) |
-| Types | 151/151 (100.0%) |
-| Members | 279/2034 (1751 waived) (98.6%) |
+| Types | 150/151 (1 waived) (100.0%) |
+| Members | 275/2034 (1755 waived) (98.6%) |
 | Contracts (interfaces) | 12/12 |
 | Property registrations | 0/0 |
 | Routed events | 0/0 |
@@ -65,7 +65,7 @@ Every interface of the project. Each becomes a `pub trait` with the same name (t
 
 </details>
 
-### `Interop` - files 12/12, types 15/15, members 85/85
+### `Interop` - files 12/12, types 14/15 (1 waived), members 81/85 (4 waived)
 
 | Upstream file | Rust file | Status | Types | Members | Notes |
 |---|---|---|---|---|---|
@@ -80,7 +80,7 @@ Every interface of the project. Each becomes a `pub trait` with the same name (t
 | `VulkanInstance.cs` | `interop/vulkan_instance.rs` | present | 1/1 | 7/7 |  |
 | `VulkanKhrSurface.cs` | `interop/vulkan_khr_surface.rs` | present | 1/1 | 6/6 |  |
 | `VulkanMemoryHelper.cs` | `interop/vulkan_memory_helper.rs` | present | 1/1 | 2/2 |  |
-| `VulkanSemaphore.cs` | `interop/vulkan_semaphore.rs` | present | 2/2 | 8/8 |  |
+| `VulkanSemaphore.cs` | `interop/vulkan_semaphore.rs` | present | 1/2 (1 waived) | 4/8 (4 waived) |  |
 
 ### `UnmanagedInterop` - files 6/6, types 110/110, members 68/1819 (1751 waived)
 
@@ -97,4 +97,9 @@ Every interface of the project. Each becomes a `pub trait` with the same name (t
 
 Rust sources of this crate that no upstream file maps to. Give each a reason in `docs/porting/data/path-overrides.toml` (`[[rust_only]]`), or map upstream files to it (`[[map]]`).
 
-Tests, examples and build scripts (not scanned): `live_tests.rs`.
+| Rust file | Reason | Types defined |
+|---|---|---|
+| `dma_buf.rs` | **unmapped** | `Retired`, `VulkanDmaBufImporter`, `VulkanDmaBufPlane`, `VulkanDmaBufPlanes`, `Waiting` |
+| `scene3d.rs` | **unmapped** | `Blend`, `BrushTexture`, `DrawRecord`, `ImageBundle`, `InFlight`, `MappedBuffer`, `MeshBuffers`, `NoDeviceTextures`, `PipelineKey`, `Retired`, `Scene3DVkCounters`, `Scene3DVkDeviceTextures`, ... (20 total) |
+
+Tests, examples and build scripts (not scanned): `live_tests.rs`, `scene3d_tests.rs`.

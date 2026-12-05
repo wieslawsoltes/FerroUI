@@ -34,7 +34,7 @@ pub use text_selector_layer::TextSelectorLayer;
 pub use visual_layer_manager::VisualLayerManager;
 pub use i_popup_host::IPopupHost;
 pub use overlay_popup_host::OverlayPopupHost;
-pub use popup::{CustomPopupPlacementCallbackValue, Popup};
+pub use popup::{CustomPopupPlacementCallbackValue, Popup, PopupCloseDeferral};
 pub use popup_root::PopupRoot;
 pub use radio_buttons_panel::RadioButtonsPanel;
 pub use snap_points_alignment::SnapPointsAlignment;
@@ -46,6 +46,7 @@ pub use uniform_grid::UniformGrid;
 mod info_badge_template_settings;
 mod title_bar_template_settings;
 mod info_bar_panel;
+mod breadcrumb_bar_panel;
 mod info_bar_template_settings;
 mod person_picture_template_settings;
 mod pager_control_template_settings;
@@ -54,6 +55,7 @@ mod progress_ring_template_settings;
 pub use info_badge_template_settings::InfoBadgeTemplateSettings;
 pub use title_bar_template_settings::TitleBarTemplateSettings;
 pub use info_bar_panel::InfoBarPanel;
+pub use breadcrumb_bar_panel::BreadcrumbBarPanel;
 pub use info_bar_template_settings::InfoBarTemplateSettings;
 pub use person_picture_template_settings::PersonPictureTemplateSettings;
 pub use pager_control_template_settings::PagerControlTemplateSettings;
@@ -85,16 +87,26 @@ mod toggle_button_tests;
 
 mod range_base;
 mod range_base_value_changed_event_args;
+mod i_scroll_controller;
 mod scroll_bar;
+mod scroll_presenter;
 mod scroll_event_type;
 mod thumb;
 mod track;
 pub use range_base::RangeBase;
 pub use range_base_value_changed_event_args::RangeBaseValueChangedEventArgs;
+pub use i_scroll_controller::{
+    AddScrollVelocityRequestedHandler, IScrollController, ScrollByRequestedHandler, ScrollControllerAddScrollVelocityRequestedEventArgs,
+    ScrollControllerRequests, ScrollControllerScrollByRequestedEventArgs, ScrollControllerScrollToRequestedEventArgs,
+    ScrollToRequestedHandler,
+};
 pub use scroll_bar::{ScrollBar, ScrollEventArgs};
+pub use scroll_presenter::ScrollPresenter;
+#[cfg(test)]
+pub(crate) use scroll_presenter::sample_key_frames as scroll_presenter_sample;
 pub use scroll_event_type::ScrollEventType;
 pub use track::{Track, TrackImpl, TrackImplExt, TrackVTable};
-pub use thumb::{Thumb, ThumbImpl, ThumbImplExt, ThumbVTable};
+pub use thumb::{Thumb, ThumbDragStartPolicy, ThumbImpl, ThumbImplExt, ThumbVTable};
 #[cfg(test)]
 mod range_base_tests;
 #[cfg(test)]
