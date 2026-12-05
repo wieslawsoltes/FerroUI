@@ -57,10 +57,13 @@ ferroui-controls-icons = { workspace = true }
 ferroui-controls-password-box = { workspace = true }
 ferroui-controls-split-menu = { workspace = true }
 ferroui-controls-teaching-tip = { workspace = true, features = ["document-assets"] }
+ferroui-controls-keytips = { workspace = true }
 ferroui-controls-repeater = { workspace = true }
+ferroui-controls-motion = { workspace = true }
 ferroui-markup-xaml = { workspace = true }
 ferroui-markup-xaml-loader = { workspace = true, features = ["runtime"] }
 ferroui-markup-xaml-winui = { workspace = true }
+ferroui-svg.workspace = true
 ferroui-desktop = { path = "../../src/FerroUI.Desktop", default-features = false, optional = true }
 ferroui-themes-winui = { workspace = true, optional = true }
 ferroui-headless = { workspace = true, optional = true }

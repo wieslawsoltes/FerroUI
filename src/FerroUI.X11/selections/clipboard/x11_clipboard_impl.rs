@@ -7,8 +7,7 @@ use crate::selections::clipboard::clipboard_read_session_factory;
 use crate::selections::data_format_helper;
 use crate::selections::selection_data_provider::SelectionDataProvider;
 use crate::selections::selection_data_reader::create_items_async;
-#[allow(deprecated)]
-use crate::selections::selection_helper::{create_event_window, TaskCompletionSource};
+use crate::selections::selection_helper::{create_event_window, ResultSource};
 use crate::x11_platform::FerroX11Platform;
 use crate::x11_structs::XEventName;
 use crate::xlib::{self, Atom, PropertyMode, XEvent, XID};
@@ -30,8 +29,7 @@ pub struct X11ClipboardImpl {
     weak_self: Weak<X11ClipboardImpl>,
     provider: SelectionDataProvider,
     selection: Atom,
-    #[allow(deprecated)]
-    store_atom_tcs: RefCell<Option<Rc<TaskCompletionSource<()>>>>,
+    store_atom_tcs: RefCell<Option<Rc<ResultSource<()>>>>,
     handle: Cell<XID>,
     /// The handlers of the changes of the owner of the selection, and the number of the
     /// `XFixesSelectionNotify` event while there is one.
@@ -71,8 +69,7 @@ impl X11ClipboardImpl {
         &self.provider
     }
 
-    #[allow(deprecated)]
-    fn store_atom_tcs(&self) -> Option<Rc<TaskCompletionSource<()>>> {
+    fn store_atom_tcs(&self) -> Option<Rc<ResultSource<()>>> {
         self.store_atom_tcs.borrow().clone()
     }
 
@@ -110,7 +107,6 @@ impl X11ClipboardImpl {
         }
     }
 
-    #[allow(deprecated)]
     fn store_atoms_in_clipboard_manager(
         &self,
         data_transfer: Rc<dyn IAsyncDataTransfer>,
@@ -155,7 +151,7 @@ impl X11ClipboardImpl {
                 match store_atom_tcs.as_ref() {
                     Some(pending) if !pending.is_completed() => pending.clone(),
                     _ => {
-                        let created = TaskCompletionSource::new();
+                        let created = ResultSource::new();
                         *store_atom_tcs = Some(created.clone());
                         created
                     }
