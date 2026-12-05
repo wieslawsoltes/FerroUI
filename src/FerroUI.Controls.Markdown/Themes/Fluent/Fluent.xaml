@@ -1,0 +1,19 @@
+<!-- The control theme of MarkdownTextBlock for an application with the Fluent theme, whose
+     brushes it uses: code, quotes, thematic breaks and tables follow the variants of that
+     theme. An application that uses the control includes this document;
+     one that does not links none of it. -->
+<Styles xmlns="https://github.com/ferroui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+  <Styles.Resources>
+    <ResourceDictionary>
+      <ControlTheme x:Key="{x:Type MarkdownTextBlock}" TargetType="MarkdownTextBlock">
+        <Setter Property="TextWrapping" Value="Wrap" />
+        <Setter Property="CodeBackground" Value="{DynamicResource SystemControlBackgroundBaseLowBrush}" />
+        <Setter Property="QuoteForeground" Value="{DynamicResource SystemControlForegroundBaseMediumBrush}" />
+        <Setter Property="HorizontalRuleBrush" Value="{DynamicResource SystemControlForegroundBaseLowBrush}" />
+        <Setter Property="TableBorderBrush" Value="{DynamicResource SystemControlForegroundBaseLowBrush}" />
+        <Setter Property="TableHeaderBackground" Value="{DynamicResource SystemControlBackgroundListLowBrush}" />
+      </ControlTheme>
+    </ResourceDictionary>
+  </Styles.Resources>
+</Styles>
