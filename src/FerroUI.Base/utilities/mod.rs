@@ -40,6 +40,7 @@ pub use uri::{Uri, UriFormatError, UriKind, UriToUrlError};
 pub use uri_ref::UriRef;
 
 mod disposable_lock;
+mod absent_cell;
 mod option_cell;
 mod ref_countable;
 mod release_excess;
@@ -47,6 +48,7 @@ mod resting;
 mod uri_extensions;
 
 pub use disposable_lock::DisposableLock;
+pub use absent_cell::{Absent, AbsentCell};
 pub use option_cell::OptionCell;
 pub use ref_countable::{RefCountable, RefCounted, WeakRefCounted};
 pub use release_excess::{ReleaseExcess, RETAINED_BUFFER_BYTES};
@@ -172,3 +174,6 @@ pub use decimal::Decimal;
 pub use number_format::NumberParseError;
 pub use number_format_info::NumberFormatInfo;
 pub use number_styles::NumberStyles;
+
+#[cfg(test)]
+mod float_number_tests;

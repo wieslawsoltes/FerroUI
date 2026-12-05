@@ -14,14 +14,14 @@ use ferroui_base::interactivity::{InteractiveImpl, RoutedEventHandlerToken, Rout
 use ferroui_base::layout::{LayoutableImpl, Orientation};
 use ferroui_base::reactive::{Disposable, Subscription};
 use ferroui_base::threading::{DispatcherPriority, DispatcherTimer};
-use ferroui_base::utilities::HandlerList;
+use ferroui_base::utilities::{HandlerList, OptionCell};
 use ferroui_base::{
     ferro_class, ferro_impl_classes, ferro_property, instantiate, DirectProperty, FerroObject, FerroObjectExtensions,
     FerroObjectImpl, FerroObjectImplExt, FerroProperty, FerroPropertyChangedEventArgs, Point, Ref, Size, StaticType,
     StyledElementImpl, StyledProperty, Vector, Visual, VisualImpl, VisualImplExt, VisualTreeAttachmentEventArgs,
     WeakRef,
 };
-use std::cell::{Cell, RefCell};
+use std::cell::Cell;
 use std::rc::Rc;
 use std::time::Duration;
 
@@ -62,18 +62,21 @@ enum DelayedAction {
 #[repr(C)]
 pub struct ScrollBar {
     base: RangeBase,
-    line_up_button: RefCell<Option<(Ref<Button>, RoutedEventHandlerToken)>>,
-    line_down_button: RefCell<Option<(Ref<Button>, RoutedEventHandlerToken)>>,
-    page_up_button: RefCell<Option<(Ref<Button>, RoutedEventHandlerToken)>>,
-    page_down_button: RefCell<Option<(Ref<Button>, RoutedEventHandlerToken)>>,
-    timer: RefCell<Option<Rc<DispatcherTimer>>>,
-    timer_action: Cell<Option<DelayedAction>>,
-    is_expanded: Cell<bool>,
-    owner_subscriptions: RefCell<Option<Vec<Subscription>>>,
-    owner: RefCell<Option<WeakRef<ScrollViewer>>>,
-    is_dragging: Cell<bool>,
+    // Not upstream (docs/porting/desktop-performance.md, section 9.107): the parts, the timer,
+    // the owner and its subscriptions are read by cloning or taking and written whole, so they
+    // are cells without a borrow flag, and the small fields are together at the end.
+    line_up_button: OptionCell<(Ref<Button>, RoutedEventHandlerToken)>,
+    line_down_button: OptionCell<(Ref<Button>, RoutedEventHandlerToken)>,
+    page_up_button: OptionCell<(Ref<Button>, RoutedEventHandlerToken)>,
+    page_down_button: OptionCell<(Ref<Button>, RoutedEventHandlerToken)>,
+    timer: OptionCell<Rc<DispatcherTimer>>,
+    owner_subscriptions: OptionCell<Box<Vec<Subscription>>>,
+    owner: OptionCell<WeakRef<ScrollViewer>>,
     last_right_click_position: Cell<Point>,
     scroll: HandlerList<dyn Fn(&ScrollEventArgs)>,
+    timer_action: Cell<Option<DelayedAction>>,
+    is_expanded: Cell<bool>,
+    is_dragging: Cell<bool>,
 }
 
 ferro_class!(ScrollBar: RangeBase);
@@ -262,13 +265,13 @@ impl InputElementImpl for ScrollBar {
 impl TemplatedControlImpl for ScrollBar {
     fn on_apply_template(this: &Self, e: &TemplateAppliedEventArgs) {
         for slot in [&this.line_up_button, &this.line_down_button, &this.page_up_button, &this.page_down_button] {
-            let previous = slot.borrow_mut().take();
+            let previous = slot.take();
             if let Some((button, token)) = previous {
                 button.remove_handler(Button::click_event(), token);
             }
         }
 
-        let attach = |slot: &RefCell<Option<(Ref<Button>, RoutedEventHandlerToken)>>,
+        let attach = |slot: &OptionCell<(Ref<Button>, RoutedEventHandlerToken)>,
                       name: &str,
                       action: fn(&ScrollBar)| {
             if let Some(button) = e.name_scope().find_as::<Button>(name) {
@@ -278,7 +281,7 @@ impl TemplatedControlImpl for ScrollBar {
                         action(&this);
                     }
                 });
-                *slot.borrow_mut() = Some((button, token));
+                slot.set(Some((button, token)));
             }
         };
 
@@ -378,18 +381,18 @@ impl ScrollBar {
     pub fn construct() -> Self {
         Self {
             base: RangeBase::construct(),
-            line_up_button: RefCell::new(None),
-            line_down_button: RefCell::new(None),
-            page_up_button: RefCell::new(None),
-            page_down_button: RefCell::new(None),
-            timer: RefCell::new(None),
-            timer_action: Cell::new(None),
-            is_expanded: Cell::new(false),
-            owner_subscriptions: RefCell::new(None),
-            owner: RefCell::new(None),
-            is_dragging: Cell::new(false),
+            line_up_button: OptionCell::new(),
+            line_down_button: OptionCell::new(),
+            page_up_button: OptionCell::new(),
+            page_down_button: OptionCell::new(),
+            timer: OptionCell::new(),
+            owner_subscriptions: OptionCell::new(),
+            owner: OptionCell::new(),
             last_right_click_position: Cell::new(Point::default()),
             scroll: HandlerList::new(),
+            timer_action: Cell::new(None),
+            is_expanded: Cell::new(false),
+            is_dragging: Cell::new(false),
         }
     }
 
@@ -492,7 +495,7 @@ impl ScrollBar {
     }
 
     fn owner(&self) -> Option<Ref<ScrollViewer>> {
-        self.owner.borrow().as_ref().and_then(WeakRef::upgrade)
+        self.owner.upgrade()
     }
 
     fn dispose_owner_subscriptions(&self) {
@@ -509,7 +512,7 @@ impl ScrollBar {
         let owner = self.templated_parent().and_then(|parent| parent.cast::<ScrollViewer>());
 
         let Some(owner) = owner else {
-            *self.owner.borrow_mut() = None;
+            self.owner.set(None);
             self.dispose_owner_subscriptions();
             return;
         };
@@ -599,12 +602,12 @@ impl ScrollBar {
             )));
         }
 
-        *self.owner.borrow_mut() = Some(owner.downgrade());
-        *self.owner_subscriptions.borrow_mut() = Some(subscriptions);
+        self.owner.set(Some(owner.downgrade()));
+        self.owner_subscriptions.set(Some(Box::new(subscriptions)));
     }
 
     fn invoke_after_delay(&self, handler: DelayedAction, delay: Duration) {
-        let existing = self.timer.borrow().clone();
+        let existing = self.timer.get();
         let timer = match existing {
             Some(timer) => {
                 timer.stop();
@@ -625,7 +628,7 @@ impl ScrollBar {
 
                     sender_timer.stop();
                 });
-                *self.timer.borrow_mut() = Some(timer.clone());
+                self.timer.set(Some(timer.clone()));
                 timer
             }
         };
@@ -638,7 +641,7 @@ impl ScrollBar {
 
     fn update_is_expanded_state(&self) {
         if !self.allow_auto_hide() {
-            let timer = self.timer.borrow().clone();
+            let timer = self.timer.get();
             if let Some(timer) = timer {
                 timer.stop();
             }

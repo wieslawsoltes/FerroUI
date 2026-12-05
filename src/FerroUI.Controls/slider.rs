@@ -11,13 +11,13 @@ use ferroui_base::input::{
 use ferroui_base::interactivity::{InteractiveImpl, RoutingStrategies};
 use ferroui_base::layout::{LayoutableImpl, Orientation};
 use ferroui_base::reactive::Subscription;
-use ferroui_base::utilities::MathUtilities;
+use ferroui_base::utilities::{MathUtilities, OptionCell};
 use ferroui_base::{
     ferro_class, ferro_impl_classes, ferro_property, instantiate, FerroObjectImpl, FerroObjectImplExt, FerroProperty,
     FerroPropertyChangedEventArgs, Ref, StaticType, StyledElementImpl, StyledProperty, StyledPropertyMetadata, Visual,
     VisualImpl,
 };
-use std::cell::{Cell, RefCell};
+use std::cell::Cell;
 
 const PC_VERTICAL: &str = ":vertical";
 const PC_HORIZONTAL: &str = ":horizontal";
@@ -61,14 +61,14 @@ pub struct Slider {
     // Slider required parts
     is_dragging: Cell<bool>,
     is_focus_engaged: Cell<bool>,
-    track: RefCell<Option<Ref<Track>>>,
-    decrease_button: RefCell<Option<Ref<Button>>>,
-    increase_button: RefCell<Option<Ref<Button>>>,
-    decrease_button_press_dispose: RefCell<Option<Subscription>>,
-    decrease_button_release_dispose: RefCell<Option<Subscription>>,
-    increase_button_subscription: RefCell<Option<Subscription>>,
-    increase_button_release_dispose: RefCell<Option<Subscription>>,
-    pointer_moved_dispose: RefCell<Option<Subscription>>,
+    // Not upstream (docs/porting/desktop-performance.md, section 9.107): the parts are read by
+    // cloning and written whole, so they are cells without a borrow flag, and the subscriptions
+    // of the template (to the buttons and to the moves of the pointer) are one list, made when
+    // the template is applied: five cells of them were 160 bytes of every slider.
+    track: OptionCell<Ref<Track>>,
+    decrease_button: OptionCell<Ref<Button>>,
+    increase_button: OptionCell<Ref<Button>>,
+    template_subscriptions: OptionCell<Box<[Subscription]>>,
 }
 
 ferro_class! {
@@ -77,6 +77,16 @@ ferro_class! {
         fn on_thumb_drag_started(this, e: &VectorEventArgs);
         /// Called when the user stops dragging the thumb.
         fn on_thumb_drag_completed(this, e: &VectorEventArgs);
+        /// Called for a thumb delta before the slider's instance handlers.
+        /// The default slider uses absolute pointer motion; its delta policy is empty.
+        fn on_thumb_drag_delta(this, e: &VectorEventArgs);
+        /// Applies keyboard increments. The default preserves native tick behavior.
+        fn move_to_next_tick(this, direction: f64);
+        /// Applies tick snapping. The default preserves the native grid and tie policy.
+        fn snap_to_tick(this, value: f64) -> f64;
+        /// Applies track/drag input using the original routed arguments.
+        /// Adapters can use precise coordinates; the default retains legacy pixel reads.
+        fn move_to_pointer(this, e: &PointerEventArgs);
     }
 }
 ferroui_base::ferro_class_info!(Slider { new: Slider::new });
@@ -108,21 +118,16 @@ impl TemplatedControlImpl for Slider {
     fn on_apply_template(this: &Self, e: &TemplateAppliedEventArgs) {
         Self::parent_on_apply_template(this, e);
 
-        for slot in [
-            &this.decrease_button_press_dispose,
-            &this.decrease_button_release_dispose,
-            &this.increase_button_subscription,
-            &this.increase_button_release_dispose,
-            &this.pointer_moved_dispose,
-        ] {
-            let previous = slot.borrow_mut().take();
-            if let Some(previous) = previous {
-                previous.dispose();
-            }
+        let previous = this.template_subscriptions.take();
+        for previous in previous.into_iter().flat_map(|previous| previous.into_vec()) {
+            previous.dispose();
         }
+        // In the order of the five cells they replace: the presses and releases of the decrease
+        // button, those of the increase button, then the moves of the pointer.
+        let mut subscriptions = Vec::new();
 
         let track = e.name_scope().find_as::<Track>("PART_Track");
-        *this.track.borrow_mut() = track.clone();
+        this.track.set(track.clone());
 
         let weak = this.to_ref().downgrade();
 
@@ -131,8 +136,8 @@ impl TemplatedControlImpl for Slider {
 
             let decrease_button = e.name_scope().find_as::<Button>("PART_DecreaseButton");
             let increase_button = e.name_scope().find_as::<Button>("PART_IncreaseButton");
-            *this.decrease_button.borrow_mut() = decrease_button.clone();
-            *this.increase_button.borrow_mut() = increase_button.clone();
+            this.decrease_button.set(decrease_button.clone());
+            this.increase_button.set(increase_button.clone());
 
             let subscribe = |button: &Button| {
                 let pressed_weak = weak.clone();
@@ -162,14 +167,12 @@ impl TemplatedControlImpl for Slider {
 
             if let Some(decrease_button) = &decrease_button {
                 let (press, release) = subscribe(decrease_button);
-                *this.decrease_button_press_dispose.borrow_mut() = Some(press);
-                *this.decrease_button_release_dispose.borrow_mut() = Some(release);
+                subscriptions.extend([press, release]);
             }
 
             if let Some(increase_button) = &increase_button {
                 let (press, release) = subscribe(increase_button);
-                *this.increase_button_subscription.borrow_mut() = Some(press);
-                *this.increase_button_release_dispose.borrow_mut() = Some(release);
+                subscriptions.extend([press, release]);
             }
         }
 
@@ -183,7 +186,8 @@ impl TemplatedControlImpl for Slider {
             RoutingStrategies::TUNNEL,
             false,
         );
-        *this.pointer_moved_dispose.borrow_mut() = Some(pointer_moved);
+        subscriptions.push(pointer_moved);
+        this.template_subscriptions.set(Some(subscriptions.into_boxed_slice()));
     }
 }
 
@@ -253,6 +257,20 @@ impl InputElementImpl for Slider {
 }
 
 impl SliderImpl for Slider {
+    fn on_thumb_drag_delta(_this: &Self, _e: &VectorEventArgs) {}
+
+    fn move_to_next_tick(this: &Self, direction: f64) {
+        this.move_to_next_tick_core(direction);
+    }
+
+    fn snap_to_tick(this: &Self, value: f64) -> f64 {
+        this.snap_to_tick_core(value)
+    }
+
+    fn move_to_pointer(this: &Self, e: &PointerEventArgs) {
+        this.move_to_point(e.get_current_point(this.track_visual().as_deref()));
+    }
+
     fn on_thumb_drag_started(this: &Self, _e: &VectorEventArgs) {
         this.is_dragging.set(true);
     }
@@ -344,6 +362,11 @@ impl Slider {
             RoutingStrategies::BUBBLE,
             false,
         ).detach();
+        Thumb::drag_delta_event().add_class_handler_with::<Slider>(
+            |x, e| x.on_thumb_drag_delta(e),
+            RoutingStrategies::BUBBLE,
+            false,
+        ).detach();
         Thumb::drag_completed_event().add_class_handler_with::<Slider>(
             |x, e| x.on_thumb_drag_completed(e),
             RoutingStrategies::BUBBLE,
@@ -362,14 +385,10 @@ impl Slider {
             base: RangeBase::construct(),
             is_dragging: Cell::new(false),
             is_focus_engaged: Cell::new(false),
-            track: RefCell::new(None),
-            decrease_button: RefCell::new(None),
-            increase_button: RefCell::new(None),
-            decrease_button_press_dispose: RefCell::new(None),
-            decrease_button_release_dispose: RefCell::new(None),
-            increase_button_subscription: RefCell::new(None),
-            increase_button_release_dispose: RefCell::new(None),
-            pointer_moved_dispose: RefCell::new(None),
+            track: OptionCell::new(),
+            decrease_button: OptionCell::new(),
+            increase_button: OptionCell::new(),
+            template_subscriptions: OptionCell::new(),
         }
     }
 
@@ -474,11 +493,11 @@ impl Slider {
 
     /// The track part of the slider.
     pub fn track(&self) -> Option<Ref<Track>> {
-        self.track.borrow().clone()
+        self.track.get()
     }
 
 
-    fn move_to_next_tick(&self, direction: f64) {
+    fn move_to_next_tick_core(&self, direction: f64) {
         if direction == 0.0 {
             return;
         }
@@ -542,7 +561,7 @@ impl Slider {
     }
 
     fn track_visual(&self) -> Option<Ref<Visual>> {
-        self.track.borrow().clone().map(Ref::upcast)
+        self.track.get().map(Ref::upcast)
     }
 
     fn track_moved(&self, e: &PointerEventArgs) {
@@ -552,7 +571,7 @@ impl Slider {
         }
 
         if self.is_dragging.get() {
-            self.move_to_point(e.get_current_point(self.track_visual().as_deref()));
+            self.move_to_pointer(e);
         }
     }
 
@@ -562,13 +581,13 @@ impl Slider {
 
     fn track_pressed(&self, e: &PointerPressedEventArgs) {
         if e.get_current_point(Some(self)).properties.is_left_button_pressed {
-            self.move_to_point(e.get_current_point(self.track_visual().as_deref()));
+            self.move_to_pointer(e);
             self.is_dragging.set(true);
         }
     }
 
     fn move_to_point(&self, pos_on_track: PointerPoint) {
-        let Some(track) = self.track.borrow().clone() else {
+        let Some(track) = self.track.get() else {
             return;
         };
 
@@ -592,7 +611,7 @@ impl Slider {
     }
 
     /// Snaps the input value to the closest tick.
-    pub(crate) fn snap_to_tick(&self, mut value: f64) -> f64 {
+    fn snap_to_tick_core(&self, mut value: f64) -> f64 {
         if let Some(step) = self.step_interval() {
             let (minimum, maximum) = (self.minimum(), self.maximum());
             let previous = minimum + ((value - minimum) / step).floor() * step;
