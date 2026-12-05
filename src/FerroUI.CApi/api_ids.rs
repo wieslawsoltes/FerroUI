@@ -5,7 +5,7 @@
 
 /// The fingerprint of the tables below ([`ferro_api_fingerprint`](crate::ferro_api_fingerprint)):
 /// a binding generated from the same model has the same one.
-pub(crate) const API_FINGERPRINT: i64 = -1171325268907803847;
+pub(crate) const API_FINGERPRINT: i64 = -6054692570238543007;
 
 /// The classes, by type ID.
 pub(crate) static TYPE_NAMES: [&str; 528] = [
@@ -540,7 +540,7 @@ pub(crate) static TYPE_NAMES: [&str; 528] = [
 ];
 
 /// The properties, by property ID (`Owner.Name` for an attached one).
-pub(crate) static PROPERTY_NAMES: [&str; 1119] = [
+pub(crate) static PROPERTY_NAMES: [&str; 1122] = [
     "AcceptsExpression",
     "AcceptsReturn",
     "AcceptsTab",
@@ -640,6 +640,7 @@ pub(crate) static PROPERTY_NAMES: [&str; 1119] = [
     "CacheLength",
     "CacheMode",
     "CacheSize",
+    "CalendarIdentifier",
     "CanChangeViews",
     "CanCopy",
     "CanCut",
@@ -973,6 +974,7 @@ pub(crate) static PROPERTY_NAMES: [&str; 1119] = [
     "IsFocused",
     "IsGestureEnabled",
     "IsGroup",
+    "IsGroupLabelVisible",
     "IsHeaderItemsCarouselEnabled",
     "IsHitTestVisible",
     "IsIconVisible",
@@ -994,6 +996,7 @@ pub(crate) static PROPERTY_NAMES: [&str; 1119] = [
     "IsNavigationStackEnabled",
     "IsNextButtonVisible",
     "IsOpen",
+    "IsOutOfScopeEnabled",
     "IsOverflowButtonVisible",
     "IsPaneOpen",
     "IsPaneToggleButtonVisible",

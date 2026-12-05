@@ -369,6 +369,12 @@ pub trait PseudoClassSelectors: Sized {
         self.with_pseudo_class(":group")
     }
 
+    /// The pseudo-class `:grouplabel`.
+    #[inline]
+    fn grouplabel(self) -> Selector {
+        self.with_pseudo_class(":grouplabel")
+    }
+
     /// The pseudo-class `:has-border`.
     #[inline]
     fn has_border(self) -> Selector {
