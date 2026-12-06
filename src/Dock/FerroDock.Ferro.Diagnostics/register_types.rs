@@ -38,6 +38,8 @@ pub static ASSEMBLY: MarkupAssembly = MarkupAssembly {
 /// Registers the original native diagnostics implemented so far.
 pub fn register_types() {
     ferrodock_ferro::register_types();
+    // The inspector edits the orientation of a dock as text: the names of its members convert.
+    ferroui_base::data::core::ValueTypes::register_enum_text_conversion::<ferroui_base::layout::Orientation>();
     ferroui_base::data::core::ValueTypes::register_nullable::<ferroui_base::input::KeyGesture>();
     ferroui_base::data::core::ValueTypes::register_nullable::<
         std::rc::Rc<ferroui_base::metadata::MarkupDelegate>,
