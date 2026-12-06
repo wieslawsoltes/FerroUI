@@ -351,6 +351,8 @@ FerroUI Designer has its own version in `editors/vscode/package.json` and `packa
 2. Installs and smoke-tests each VSIX in the minimum supported and current stable versions of VS Code. Find the results in the corresponding host job.
 3. Checks the extension identity, version, and target in the installed archive before recording it. Its user guide opens at the same commit as the package. The workflow retains each passed package, checksum, and source record, which includes the toolkit version, extension version, target, commit, and checksum. The package is named `ferroui-designer-<version>-<target>.vsix`, where `<version>` is the FerroUI release version and `<target>` identifies the VS Code workspace host.
 
+For a VSIX-only release candidate, dispatch **Visual designer** on the branch with **Validate the four release VSIXs without publishing** enabled. This runs the same four installed-package jobs from that commit and retains their release evidence as workflow artifacts. Use that run ID to replay the tested bytes for screen reader checks. [Run a release candidate validation](designer/vscode/testing.md#validate-the-four-release-packages) · [Replay the tested package](designer/vscode/testing.md#replay-an-installed-package-in-ci)
+
 **`publish`** runs on Linux in the `crates-io` environment after the checks for a real release pass.
 
 1. Verifies that all four tested VSIXs and their checksums match the release commit. Checks the extension identity and version in both archive manifests against the checkout and verifies the tested workspace target. An existing tag for the requested version must identify that same commit.

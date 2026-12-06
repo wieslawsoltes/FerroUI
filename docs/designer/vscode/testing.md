@@ -54,7 +54,7 @@ Build the platform VSIX. From `editors/vscode`, run `npm run build`, then `npm r
 
 | To test | Set |
 | --- | --- |
-| Live App input, XAML and RSX hot reload, failed builds and launches, and state recovery after a successful rebuild | `FERROUI_TEST_INSTALLED_RUNTIME=1` |
+| Live App input, native layout and source links after in-place XAML and RSX saves, failed builds and launches, and state recovery after a successful rebuild | `FERROUI_TEST_INSTALLED_RUNTIME=1` |
 | An authenticated attach to a second process, source reveal, and independent Live App tabs during reload | `FERROUI_TEST_INSTALLED_GESTURES=1` together with the runtime check |
 | Rust breakpoints, Continue, debugger reattach after a rebuild, and detaching while the app keeps running | `FERROUI_TEST_INSTALLED_LLDB_DAP` to the workspace host’s `lldb-dap` executable. On macOS use `xcrun --find lldb-dap`. |
 | Native App Preview through the bundled helper | `FERROUI_TEST_HOSTED_APP` to Todo Workbench built with `app-preview,hot-reload,mcp`. If it was built from another checkout, set `FERROUI_TEST_HOSTED_SOURCE` to its matching source directory. |
@@ -63,9 +63,17 @@ The installed-package CI matrix runs the native checks on macOS, Linux, and Wind
 
 On Windows with MSVC 14.52, set `LIBCLANG_PATH` to the LLVM `bin` directory for Clang 22 or newer before building the native fixtures. ANGLE uses that library to generate its bindings. The hosted Windows job supplies its own LLVM toolchain. [MSVC compiler compatibility check](https://github.com/microsoft/STL/blob/main/stl/inc/yvals_core.h)
 
+### Validate the four release packages
+
+Open **Visual designer → Run workflow**, select the release candidate’s branch, and enable **Validate the four release VSIXs without publishing**. One run checks the exact dispatched commit on macOS ARM64, Linux x64 and ARM64, and Windows x64. Each job tests its installed package in the minimum supported and current stable versions of VS Code.
+
+Download the four `ferroui-release-vsix-<OS>-<architecture>` artifacts from the same run. Each retains the tested VSIX, SHA-256, and source record for the checkout’s toolkit and extension versions. The Visual designer run uploads workflow artifacts only. [Visual designer workflow](../../../.github/workflows/designer.yml) · [Release verification](../../release.md#83-the-release-workflow)
+
 ### Replay an installed package in CI
 
 In **Visual designer**, choose the runner that matches the package. Set **Replay the uploaded VSIX from this Visual designer run ID** to the numeric ID of a manual run in this repository. Start the replay when that platform's VSIX appears in the source run's artifacts. The replay tests it in minimum and current stable VS Code with the fixtures from the selected branch. The job summary reports the artifact ID, package revision, test revision, and VSIX SHA-256. Use matching revisions for release verification. [Visual designer workflow](../../../.github/workflows/designer.yml)
+
+For accessibility verification of a release candidate, enter its run ID and choose `full` with the screen reader option for that runner. Leave **Package the current editor with the replay’s native helpers** off. Replay verifies the release artifact’s target, source commit, version, and checksum, then installs those same VSIX bytes. To replay the ARM64 Linux package, choose `ubuntu-24.04-arm` explicitly. [Validate the four release packages](#validate-the-four-release-packages)
 
 The full replay covers installed previews, source operations, cross-view placement, and keyboard editing using the bundled native helpers. Choose `placement` for a retained package that predates the destination picker or the current Outline, Stages, and Timeline checks. This mode exercises the five original mouse routes, exact Undo, and Escape in both XAML and Rust while still running the installed preview checks. Set `FERROUI_TEST_INSTALLED_GESTURES=placement` to use the same mode locally.
 

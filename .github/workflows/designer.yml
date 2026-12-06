@@ -36,6 +36,10 @@ on:
     - cron: '5 4 * * *'
   workflow_dispatch:
     inputs:
+      release-vsix-candidate:
+        description: Validate the four release VSIXs without publishing
+        type: boolean
+        default: false
       installed-vsix:
         description: Run installed VSIX smoke tests
         type: boolean
@@ -85,9 +89,10 @@ on:
 concurrency:
   group: >-
     designer-${{ github.ref }}${{ inputs.release-vsix-version && '-release-vsix'
+    || inputs.release-vsix-candidate && '-vsix-candidate'
     || inputs.installed-vsix-artifact-run && format('-replay-{0}', inputs.installed-vsix-os)
     || inputs.installed-vsix && format('-vsix-{0}', inputs.installed-vsix-os) || '' }}
-  cancel-in-progress: ${{ !inputs.release-vsix-version }}
+  cancel-in-progress: ${{ inputs.release-vsix-version == '' && inputs.release-vsix-candidate != true }}
 
 permissions:
   contents: read
@@ -105,7 +110,7 @@ jobs:
   # stack-top.yml); every other event runs the jobs below.
   gate:
     name: Pull request gate
-    if: ${{ !inputs.release-vsix-version && !github.event.pull_request.draft }}
+    if: ${{ !inputs.release-vsix-version && !inputs.release-vsix-candidate && !github.event.pull_request.draft }}
     runs-on: ubuntu-latest
     timeout-minutes: 5
     permissions:
@@ -233,13 +238,14 @@ jobs:
 
   packaged-vscode:
     name: Installed VS Code package (${{ matrix.os }})
-    if: inputs.release-vsix-version || (github.event_name == 'workflow_dispatch' && inputs.installed-vsix && !inputs.installed-vsix-artifact-run)
+    if: inputs.release-vsix-version || (github.event_name == 'workflow_dispatch' &&
+      (inputs.release-vsix-candidate || (inputs.installed-vsix && !inputs.installed-vsix-artifact-run)))
     runs-on: ${{ matrix.os }}
     timeout-minutes: 120
     strategy:
       fail-fast: false
       matrix:
-        os: ${{ fromJSON(inputs.release-vsix-version && '["macos-15","ubuntu-24.04","ubuntu-24.04-arm","windows-latest"]'
+        os: ${{ fromJSON((inputs.release-vsix-version || inputs.release-vsix-candidate) && '["macos-15","ubuntu-24.04","ubuntu-24.04-arm","windows-latest"]'
           || inputs.installed-vsix-os == 'all' && '["macos-15","ubuntu-24.04","windows-latest"]'
           || format('["{0}"]', inputs.installed-vsix-os)) }}
     env:
@@ -247,10 +253,11 @@ jobs:
       FERROUI_TEST_INSTALLED_GESTURES: '1'
       FERROUI_TEST_INSTALLED_WINDOWS_POINTER: ${{ matrix.os == 'windows-latest' && inputs.installed-vsix-windows-pointer && '1' || '0' }}
       FERROUI_TEST_HOSTED_APP: ${{ github.workspace }}/target/debug/${{ matrix.os == 'windows-latest' && 'todo-workbench.exe' || 'todo-workbench' }}
-      FERROUI_VSIX_SOURCE_REVISION: ${{ inputs.release-vsix-version && github.sha || '' }}
+      FERROUI_VSIX_SOURCE_REVISION: ${{ (inputs.release-vsix-version || inputs.release-vsix-candidate) && github.sha || '' }}
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
+          ref: ${{ inputs.release-vsix-candidate && github.sha || '' }}
           submodules: true
       - uses: dtolnay/rust-toolchain@89b12181fb390509a0842a86cc55eeb8eb928c1d # stable
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
@@ -317,14 +324,14 @@ jobs:
         working-directory: editors/vscode
         run: xvfb-run -a npm run test:vsix -- ferroui-designer.vsix
       - name: Package evidence
-        if: ${{ !cancelled() && !inputs.release-vsix-version }}
+        if: ${{ !cancelled() && !inputs.release-vsix-version && !inputs.release-vsix-candidate }}
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
           name: ferroui-vsix-${{ runner.os }}-${{ runner.arch }}
           path: editors/vscode/ferroui-designer.vsix
           if-no-files-found: warn
       - name: Record the tested VSIX and its source revision
-        if: inputs.release-vsix-version
+        if: inputs.release-vsix-version || inputs.release-vsix-candidate
         working-directory: editors/vscode
         shell: bash
         env:
@@ -335,9 +342,13 @@ jobs:
           target=$(node -p 'process.platform + "-" + process.arch')
           python_bin=python3
           if [ "$RUNNER_OS" = Windows ]; then python_bin=python; fi
-          "$python_bin" ../../scripts/release/vsix.py record ferroui-designer.vsix "$target" release-vsix "$RELEASE_VERSION" "$revision"
+          version="$RELEASE_VERSION"
+          if [ -z "$version" ]; then
+            version=$("$python_bin" ../../scripts/release/crates.py version)
+          fi
+          "$python_bin" ../../scripts/release/vsix.py record ferroui-designer.vsix "$target" release-vsix "$version" "$revision"
       - name: Upload the tested release package
-        if: inputs.release-vsix-version
+        if: inputs.release-vsix-version || inputs.release-vsix-candidate
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
           name: ferroui-release-vsix-${{ runner.os }}-${{ runner.arch }}
@@ -347,7 +358,7 @@ jobs:
 
   replay-vsix:
     name: Replay installed VS Code package (${{ matrix.os }})
-    if: github.event_name == 'workflow_dispatch' && inputs.installed-vsix-artifact-run
+    if: github.event_name == 'workflow_dispatch' && inputs.installed-vsix-artifact-run && !inputs.release-vsix-candidate
     runs-on: ${{ matrix.os }}
     timeout-minutes: 20
     permissions:
@@ -368,6 +379,8 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           PACKAGE_RUN: ${{ inputs.installed-vsix-artifact-run }}
           PACKAGE_NAME: ferroui-vsix-${{ runner.os }}-${{ runner.arch }}
+          RELEASE_PACKAGE_NAME: ferroui-release-vsix-${{ runner.os }}-${{ runner.arch }}
+          REPACKAGE_EDITOR: ${{ inputs.installed-vsix-repackage-editor }}
         run: |
           if [[ ! "$PACKAGE_RUN" =~ ^[1-9][0-9]*$ ]]; then
             echo 'Enter a numeric Visual designer run ID.' >&2
@@ -381,15 +394,25 @@ jobs:
             echo 'Select a manual Visual designer run from this repository.' >&2
             exit 1
           fi
-          artifacts=$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$PACKAGE_RUN/artifacts?name=$PACKAGE_NAME")
-          if ! artifact=$(jq -er --arg name "$PACKAGE_NAME" --arg sha "$revision" '
-            [.artifacts[] | select(.name == $name and .workflow_run.head_sha == $sha
-              and .expired == false and .size_in_bytes > 0) | .id]
-            | select(length == 1) | .[0] | select(type == "number" and . > 0)' <<< "$artifacts"); then
-            echo "Package $PACKAGE_NAME is unavailable from run $PACKAGE_RUN." >&2
+          artifacts=$(gh api --paginate "repos/$GITHUB_REPOSITORY/actions/runs/$PACKAGE_RUN/artifacts?per_page=100")
+          if ! selected=$(jq -ers --arg name "$PACKAGE_NAME" --arg release "$RELEASE_PACKAGE_NAME" --arg sha "$revision" '
+            [.[].artifacts[] | select((.name == $name or .name == $release) and .workflow_run.head_sha == $sha
+              and .expired == false and .size_in_bytes > 0)]
+            | select(length == 1) | .[0] | select(.id | type == "number" and . > 0)
+            | [.id, .name] | @tsv' <<< "$artifacts"); then
+            echo "Expected exactly one current $PACKAGE_NAME or $RELEASE_PACKAGE_NAME from run $PACKAGE_RUN." >&2
             exit 1
           fi
-          printf 'sha=%s\nartifact=%s\n' "$revision" "$artifact" >> "$GITHUB_OUTPUT"
+          IFS=$'\t' read -r artifact artifact_name <<< "$selected"
+          release=false
+          if [[ "$artifact_name" == "$RELEASE_PACKAGE_NAME" ]]; then
+            if [[ "$REPACKAGE_EDITOR" == true ]]; then
+              echo 'Replay the release candidate with its tested editor. Clear the repackage option.' >&2
+              exit 1
+            fi
+            release=true
+          fi
+          printf 'sha=%s\nartifact=%s\nname=%s\nrelease=%s\n' "$revision" "$artifact" "$artifact_name" "$release" >> "$GITHUB_OUTPUT"
       - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
         with:
           github-token: ${{ github.token }}
@@ -405,6 +428,25 @@ jobs:
           node-version: '22'
           cache: npm
           cache-dependency-path: editors/vscode/package-lock.json
+      - name: Identify the retained VSIX
+        id: retained-package
+        shell: bash
+        env:
+          PACKAGE_DIRECTORY: ${{ runner.temp }}/ferroui-package
+          PACKAGE_SHA: ${{ steps.package-source.outputs.sha }}
+          RELEASE_PACKAGE: ${{ steps.package-source.outputs.release }}
+        run: |
+          if [[ "$RELEASE_PACKAGE" != true ]]; then
+            printf 'path=%s/ferroui-designer.vsix\n' "$PACKAGE_DIRECTORY" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          python_bin=python3
+          if [[ "$RUNNER_OS" == Windows ]]; then python_bin=python; fi
+          target=$(node -p 'process.platform + "-" + process.arch')
+          package=$("$python_bin" scripts/release/vsix.py replay "$PACKAGE_DIRECTORY" "$target" "$PACKAGE_SHA")
+          path=$(jq -er .path <<< "$package")
+          digest=$(jq -er .sha256 <<< "$package")
+          printf 'path=%s\nsha256=%s\n' "$path" "$digest" >> "$GITHUB_OUTPUT"
       - name: Linux display and runtime libraries
         if: runner.os == 'Linux'
         run: |
@@ -423,7 +465,7 @@ jobs:
         shell: bash
         working-directory: editors/vscode
         env:
-          RETAINED_VSIX: ${{ runner.temp }}/ferroui-package/ferroui-designer.vsix
+          RETAINED_VSIX: ${{ steps.retained-package.outputs.path }}
           CANDIDATE_VSIX: ${{ runner.temp }}/ferroui-package/editor-candidate.vsix
         run: |
           python_bin=python3
@@ -436,18 +478,26 @@ jobs:
         id: test-package
         shell: bash
         env:
-          RETAINED_VSIX: ${{ runner.temp }}/ferroui-package/ferroui-designer.vsix
+          RETAINED_VSIX: ${{ steps.retained-package.outputs.path }}
+          RETAINED_SHA256: ${{ steps.retained-package.outputs.sha256 }}
           CANDIDATE_VSIX: ${{ inputs.installed-vsix-repackage-editor && format('{0}/ferroui-package/editor-candidate.vsix', runner.temp) || '' }}
           PACKAGE_RUN: ${{ inputs.installed-vsix-artifact-run }}
           PACKAGE_ARTIFACT: ${{ steps.package-source.outputs.artifact }}
+          PACKAGE_ARTIFACT_NAME: ${{ steps.package-source.outputs.name }}
           PACKAGE_SHA: ${{ steps.package-source.outputs.sha }}
         run: |
           node --input-type=module <<'JS'
           import { createHash } from 'node:crypto';
-          import { appendFile, readFile } from 'node:fs/promises';
-          const { RETAINED_VSIX, CANDIDATE_VSIX, PACKAGE_RUN, PACKAGE_ARTIFACT, PACKAGE_SHA, GITHUB_SHA, GITHUB_STEP_SUMMARY, GITHUB_OUTPUT } = process.env;
-          const digest = async path => createHash('sha256').update(await readFile(path)).digest('hex');
-          const retainedDigest = await digest(RETAINED_VSIX);
+          import { createReadStream } from 'node:fs';
+          import { appendFile } from 'node:fs/promises';
+          const { RETAINED_VSIX, RETAINED_SHA256, CANDIDATE_VSIX, PACKAGE_RUN, PACKAGE_ARTIFACT, PACKAGE_ARTIFACT_NAME,
+            PACKAGE_SHA, GITHUB_SHA, GITHUB_STEP_SUMMARY, GITHUB_OUTPUT } = process.env;
+          async function digest(path) {
+            const hash = createHash('sha256');
+            for await (const chunk of createReadStream(path)) hash.update(chunk);
+            return hash.digest('hex');
+          }
+          const retainedDigest = RETAINED_SHA256 || await digest(RETAINED_VSIX);
           const testedVsix = CANDIDATE_VSIX || RETAINED_VSIX;
           const testedDigest = CANDIDATE_VSIX ? await digest(CANDIDATE_VSIX) : retainedDigest;
           await appendFile(GITHUB_STEP_SUMMARY, [
@@ -457,7 +507,7 @@ jobs:
             '| --- | --- |',
             `| Mode | ${CANDIDATE_VSIX ? 'Current editor with retained native helpers' : 'Unchanged retained package'} |`,
             `| Package run | ${PACKAGE_RUN} |`,
-            `| Package artifact | ${PACKAGE_ARTIFACT} |`,
+            `| Package artifact | ${PACKAGE_ARTIFACT_NAME} (${PACKAGE_ARTIFACT}) |`,
             `| Native helper revision | ${PACKAGE_SHA} |`,
             `| Editor revision | ${CANDIDATE_VSIX ? GITHUB_SHA : PACKAGE_SHA} |`,
             `| Test revision | ${GITHUB_SHA} |`,
@@ -509,6 +559,7 @@ jobs:
         working-directory: editors/vscode
         env:
           FERROUI_VSIX: ${{ steps.test-package.outputs.path }}
+          FERROUI_VSIX_SOURCE_REVISION: ${{ steps.package-source.outputs.release == 'true' && steps.package-source.outputs.sha || '' }}
         run: |
           if [[ "${FERROUI_TEST_INSTALLED_ORCA:-}" == 1 ]]; then
             bash test/linuxScreenReader/run.sh "$FERROUI_VSIX"

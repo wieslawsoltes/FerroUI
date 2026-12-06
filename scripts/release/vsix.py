@@ -11,6 +11,8 @@ from zipfile import BadZipFile, ZipFile
 
 ROOT = Path(__file__).resolve().parents[2]
 TARGETS = ("darwin-arm64", "linux-x64", "linux-arm64", "win32-x64")
+TOOLKIT_VERSION = re.compile(r"[0-9]+\.[0-9]+\.[0-9]+(?:[-+][\w.-]+)*")
+EXTENSION_VERSION = re.compile(r"[0-9]+\.[0-9]+\.[0-9]+")
 
 
 def read_identity():
@@ -18,7 +20,7 @@ def read_identity():
     package = json.loads((editor / "package.json").read_text(encoding="utf-8"))
     lock = json.loads((editor / "package-lock.json").read_text(encoding="utf-8"))
     version = package["version"]
-    if not re.fullmatch(r"[0-9]+\.[0-9]+\.[0-9]+", version):
+    if not EXTENSION_VERSION.fullmatch(version):
         raise ValueError(f"{version} is not a VSIX version")
     if lock["version"] != version or lock["packages"][""]["version"] != version:
         raise ValueError("The VS Code extension manifest and lockfile versions differ")
@@ -71,13 +73,37 @@ def verify(directory, version, revision, identity):
     if {file.name for file in directory.iterdir()} != expected:
         raise ValueError("Expected one package, checksum and source record for every VS Code release target")
     for name, target in packages.items():
-        verified = evidence(directory / name, target, version, revision, identity)
-        provenance = json.loads((directory / (name + ".json")).read_text(encoding="utf-8"))
-        if provenance != verified:
-            raise ValueError(f"{name} does not match the tested package versions and source revision")
-        checksum = (directory / (name + ".sha256")).read_text(encoding="utf-8")
-        if checksum != f"{verified['sha256']}  {name}\n":
-            raise ValueError(f"{name} has a different release checksum")
+        verify_record(directory / name, target, version, revision, identity)
+
+
+def verify_record(package, target, version, revision, identity):
+    name = package.name
+    verified = evidence(package, target, version, revision, identity)
+    provenance = json.loads(package.with_name(name + ".json").read_text(encoding="utf-8"))
+    if provenance != verified:
+        raise ValueError(f"{name} does not match the tested package versions and source revision")
+    checksum = package.with_name(name + ".sha256").read_text(encoding="utf-8")
+    if checksum != f"{verified['sha256']}  {name}\n":
+        raise ValueError(f"{name} has a different release checksum")
+    return verified
+
+
+def verify_replay(directory, target, revision, identity):
+    files = list(directory.iterdir())
+    records = [path for path in files if path.name.endswith(".vsix.json")]
+    if len(records) != 1 or any(not path.is_file() or path.is_symlink() for path in files):
+        raise ValueError("Expected one candidate VSIX with its checksum and source record")
+    provenance = json.loads(records[0].read_text(encoding="utf-8"))
+    version = provenance["version"]
+    extension_version = provenance["extension_version"]
+    if not TOOLKIT_VERSION.fullmatch(version) or not EXTENSION_VERSION.fullmatch(extension_version):
+        raise ValueError("The candidate source record contains an invalid version")
+    name = package_name(version, target)
+    if {path.name for path in files} != {name, name + ".json", name + ".sha256"}:
+        raise ValueError(f"Expected the candidate package and matching records for {target}")
+    package = directory / name
+    verified = verify_record(package, target, version, revision, {**identity, "version": extension_version})
+    return {"path": str(package.resolve()), "sha256": verified["sha256"]}
 
 
 def main():
@@ -90,16 +116,22 @@ def main():
         command.add_argument("directory", type=Path)
         command.add_argument("version")
         command.add_argument("revision")
+    replay = operation.add_parser("replay", help="verify and locate one downloaded release candidate")
+    replay.add_argument("directory", type=Path)
+    replay.add_argument("target", choices=TARGETS)
+    replay.add_argument("revision")
     args = parser.parse_args()
-    if not re.fullmatch(r"[0-9]+\.[0-9]+\.[0-9]+(?:[-+][\w.-]+)*", args.version):
+    if args.command != "replay" and not TOOLKIT_VERSION.fullmatch(args.version):
         parser.error("Expected the FerroUI toolkit version")
     try:
-        parameters = (args.directory, args.version, args.revision, read_identity())
-        if args.command == "record":
-            record(args.package, args.target, *parameters)
+        identity = read_identity()
+        if args.command == "replay":
+            print(json.dumps(verify_replay(args.directory, args.target, args.revision, identity)))
+        elif args.command == "record":
+            record(args.package, args.target, args.directory, args.version, args.revision, identity)
         else:
-            verify(*parameters)
-    except (OSError, ValueError, KeyError, BadZipFile, ET.ParseError) as error:
+            verify(args.directory, args.version, args.revision, identity)
+    except (OSError, ValueError, KeyError, TypeError, BadZipFile, ET.ParseError) as error:
         parser.exit(1, f"{error}\n")
 
 
