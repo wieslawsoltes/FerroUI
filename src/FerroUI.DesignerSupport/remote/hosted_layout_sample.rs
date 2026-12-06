@@ -1,4 +1,4 @@
-//! Compare one accepted XAML declaration against its actual app layout.
+//! Measure one accepted source declaration in the app's native preview.
 use super::previewer_windowing_platform::PreviewerWindowingPlatform;
 use crate::design_window_loader::LoadedDesign;
 use ferroui_base::{Ref, Visual, threading::Dispatcher, utilities::UriRef};
@@ -9,8 +9,9 @@ use ferroui_markup_xaml::{
     xaml_error_scope::with_xaml_errors,
 };
 use ferroui_remote_protocol::designer::{
-    DESIGN_LAYOUT_SAMPLE_QUERY, DESIGN_LAYOUT_SAMPLE_VERSION, DesignLayoutSampleRequest,
-    DesignLayoutSampleResult, MAX_DESIGN_LAYOUT_SAMPLE_BYTES,
+    DESIGN_LAYOUT_SAMPLE_QUERY, DESIGN_LAYOUT_SAMPLE_VERSION, DESIGN_RUST_LAYOUT_SAMPLE_QUERY,
+    DESIGN_RUST_LAYOUT_SAMPLE_VERSION, DesignLayoutSampleRequest, DesignLayoutSampleResult,
+    MAX_DESIGN_LAYOUT_SAMPLE_BYTES,
 };
 use std::{
     cell::{Cell, RefCell},
@@ -18,27 +19,57 @@ use std::{
 };
 use url::Url;
 
+#[path = "hosted_layout_sample_rust.rs"]
+mod rust;
+
 const MAX_VISUALS: usize = 8_192;
 
+#[derive(Clone, Copy)]
+enum SourceKind {
+    Xaml,
+    Rust,
+}
+
+#[derive(Clone)]
+struct Accepted {
+    revision: i64,
+    sources: SourceSnapshot,
+    kind: SourceKind,
+}
+
+#[derive(Default)]
+pub(super) struct Availability {
+    pub xaml: Option<bool>,
+    pub rust: Option<bool>,
+}
+
 ferroui_base::ferro_thread_local! {
-    static ENABLED: Cell<bool> = const { Cell::new(false) };
-    static ACCEPTED: RefCell<Option<(i64, SourceSnapshot)>> = const { RefCell::new(None) };
+    static XAML_ENABLED: Cell<bool> = const { Cell::new(false) };
+    static RUST_ENABLED: Cell<bool> = const { Cell::new(false) };
+    static ACCEPTED: RefCell<Option<Accepted>> = const { RefCell::new(None) };
 }
 
 pub(super) fn configure(uri: Option<&Url>, source_snapshots: bool) {
-    ENABLED.set(
+    let requested = |key: &str, version: &str| {
         source_snapshots
             && uri.is_some_and(|uri| {
-                uri.query_pairs().any(|(name, version)| {
-                    name == DESIGN_LAYOUT_SAMPLE_QUERY && version == DESIGN_LAYOUT_SAMPLE_VERSION
-                })
-            }),
-    );
+                uri.query_pairs()
+                    .any(|(name, value)| name == key && value == version)
+            })
+    };
+    XAML_ENABLED.set(requested(
+        DESIGN_LAYOUT_SAMPLE_QUERY,
+        DESIGN_LAYOUT_SAMPLE_VERSION,
+    ));
+    RUST_ENABLED.set(requested(
+        DESIGN_RUST_LAYOUT_SAMPLE_QUERY,
+        DESIGN_RUST_LAYOUT_SAMPLE_VERSION,
+    ));
     clear();
 }
 
-pub(super) fn enabled() -> bool {
-    ENABLED.get()
+pub(super) fn xaml_enabled() -> bool {
+    XAML_ENABLED.get()
 }
 
 pub(super) fn clear() {
@@ -49,13 +80,27 @@ pub(super) fn accept(
     revision: Option<i64>,
     design: &LoadedDesign,
     sources: Option<&SourceSnapshot>,
-) -> Option<bool> {
-    if !enabled() || design.rust_fixture {
-        return None;
-    }
-    let accepted = (revision?, sources?.clone());
+) -> Availability {
+    let Some((revision, sources)) = revision.zip(sources) else {
+        return Availability::default();
+    };
+    let kind = match design.rust_fixture {
+        true if RUST_ENABLED.get() && rust::has_compiled_source(&design.root, MAX_VISUALS) => {
+            SourceKind::Rust
+        }
+        false if xaml_enabled() => SourceKind::Xaml,
+        _ => return Availability::default(),
+    };
+    let accepted = Accepted {
+        revision,
+        sources: sources.clone(),
+        kind,
+    };
     ACCEPTED.with(|slot| *slot.borrow_mut() = Some(accepted));
-    Some(true)
+    Availability {
+        xaml: matches!(kind, SourceKind::Xaml).then_some(true),
+        rust: matches!(kind, SourceKind::Rust).then_some(true),
+    }
 }
 
 pub(super) fn deliver(
@@ -90,12 +135,12 @@ fn sample(
     let current_frame = || {
         PreviewerWindowingPlatform::announced_frame() == Some((request.revision, request.sequence))
     };
-    let sources = ACCEPTED
+    let accepted = ACCEPTED
         .with(|slot| {
             slot.borrow()
                 .as_ref()
-                .filter(|(revision, _)| *revision == request.revision)
-                .map(|(_, sources)| sources.clone())
+                .filter(|accepted| accepted.revision == request.revision)
+                .cloned()
         })
         .filter(|_| current_frame())
         .ok_or("The hosted layout frame changed. Wait for the current preview.")?;
@@ -103,12 +148,12 @@ fn sample(
         .filter(|window| window.platform_impl().is_some())
         .ok_or("The application preview window retired")?
         .upcast::<Visual>();
-    let address = target_address(request)?;
+    let target = Target::from_request(accepted.kind, request)?;
     let result = catch_unwind(AssertUnwindSafe(|| {
-        sources.run(|| {
+        accepted.sources.run(|| {
             Dispatcher::ui_thread().capture_unhandled_exceptions(|| {
                 with_xaml_errors(|| {
-                    let visual = resolve_visual(&root, &address, request)
+                    let visual = resolve_visual(&root, &target, request)
                         .map_err(XamlLoadError::with_message)?;
                     Inspector::layout_sample(&visual, &root).map_err(XamlLoadError::with_message)
                 })
@@ -123,28 +168,64 @@ fn sample(
     Ok(result)
 }
 
-fn target_address(request: &DesignLayoutSampleRequest) -> Result<Url, String> {
-    let target = &request.source;
-    if target.address.len() > 4096
-        || target.line < 1
-        || target.column < 1
-        || request.type_name.is_empty()
-        || request.type_name.len() > 512
-    {
-        return Err("Choose one authored XAML element from the current preview".into());
+enum Target {
+    Xaml(Url),
+    Rust(rust::Target),
+}
+
+impl Target {
+    fn from_request(kind: SourceKind, request: &DesignLayoutSampleRequest) -> Result<Self, String> {
+        let target = &request.source;
+        if target.address.len() > 4096
+            || target.line < 1
+            || target.column < 1
+            || request.type_name.is_empty()
+            || request.type_name.len() > 512
+        {
+            return Err("Choose one authored control from the current preview".into());
+        }
+        match (kind, &request.rust) {
+            (SourceKind::Xaml, None) => UriRef::parse_absolute(&target.address)
+                .ok()
+                .filter(|address| address.scheme() == "ferres" && address.host_str().is_some())
+                .map(Self::Xaml)
+                .ok_or_else(|| "The selected element has no packaged loader address".into()),
+            (SourceKind::Rust, Some(invocation)) => {
+                rust::Target::new(target, invocation).map(Self::Rust)
+            }
+            _ => Err(
+                "The hosted layout declaration does not match the accepted preview source kind"
+                    .into(),
+            ),
+        }
     }
-    UriRef::parse_absolute(&target.address)
-        .ok()
-        .filter(|address| address.scheme() == "ferres" && address.host_str().is_some())
-        .ok_or_else(|| "The selected element has no packaged loader address".into())
+
+    fn matches(&self, visual: &Visual, request: &DesignLayoutSampleRequest) -> bool {
+        match self {
+            Self::Xaml(address) => XamlSourceInfo::for_object(visual).is_some_and(|info| {
+                let target = &request.source;
+                info.loader_uri() == Some(address.as_str())
+                    && info.source_revision() == Some(target.fingerprint as u64)
+                    && info.line_number() == target.line
+                    && info.line_position() == target.column
+            }),
+            Self::Rust(target) => target.matches(visual),
+        }
+    }
+
+    fn declaration(&self) -> &'static str {
+        match self {
+            Self::Xaml(_) => "XAML declaration",
+            Self::Rust(_) => "compiled Rust declaration",
+        }
+    }
 }
 
 fn resolve_visual(
     root: &Ref<Visual>,
-    address: &Url,
+    target: &Target,
     request: &DesignLayoutSampleRequest,
 ) -> Result<Ref<Visual>, String> {
-    let target = &request.source;
     let mut found = None;
     for (index, visual) in root.get_self_and_visual_descendants().enumerate() {
         if index == MAX_VISUALS {
@@ -152,24 +233,22 @@ fn resolve_visual(
                 "The application layout is too large to prove a unique source match".into(),
             );
         }
-        if visual.get_type().name() != request.type_name {
-            continue;
-        }
-        let Some(info) = XamlSourceInfo::for_object(&visual) else {
-            continue;
-        };
-        if info.loader_uri() != Some(address.as_str())
-            || info.source_revision() != Some(target.fingerprint as u64)
-            || info.line_number() != target.line
-            || info.line_position() != target.column
-        {
+        if visual.get_type().name() != request.type_name || !target.matches(&visual, request) {
             continue;
         }
         if found.replace(visual).is_some() {
-            return Err("Multiple app visuals came from this XAML declaration".into());
+            return Err(format!(
+                "Multiple app visuals came from this {}",
+                target.declaration()
+            ));
         }
     }
-    found.ok_or_else(|| "This XAML declaration has no native visual in the app preview".into())
+    found.ok_or_else(|| {
+        format!(
+            "This {} has no native visual in the app preview",
+            target.declaration()
+        )
+    })
 }
 
 #[cfg(test)]
@@ -218,11 +297,11 @@ mod tests {
             },
             ..Default::default()
         };
-        let address = target_address(&request).unwrap();
-        assert!(resolve_visual(&root, &address, &request).unwrap() == target.upcast::<Visual>());
+        let source = Target::from_request(SourceKind::Xaml, &request).unwrap();
+        assert!(resolve_visual(&root, &source, &request).unwrap() == target.upcast::<Visual>());
         request.source.column -= 1;
         assert!(
-            resolve_visual(&root, &address, &request)
+            resolve_visual(&root, &source, &request)
                 .unwrap_err()
                 .contains("no native visual")
         );
@@ -230,7 +309,7 @@ mod tests {
         panel.children().add(stamp(29));
         window.update_layout();
         assert!(
-            resolve_visual(&root, &address, &request)
+            resolve_visual(&root, &source, &request)
                 .unwrap_err()
                 .contains("Multiple app visuals")
         );

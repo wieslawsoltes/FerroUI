@@ -182,6 +182,23 @@ fn entities() -> Vec<Message> {
                 column: 5,
             },
             type_name: "Button".into(),
+            rust: None,
+        }),
+        Arc::new(ferroui_remote_protocol::designer::DesignLayoutSampleRequest {
+            revision: 42,
+            sequence: 14,
+            request: 5,
+            source: DesignTemplateSource {
+                address: "file:///test/preview.rs".into(),
+                fingerprint: -31,
+                line: 14,
+                column: 17,
+            },
+            type_name: "Button".into(),
+            rust: Some(ferroui_remote_protocol::designer::DesignLayoutRustSource {
+                invocation_line: 12,
+                invocation_column: 4,
+            }),
         }),
         Arc::new(ferroui_remote_protocol::designer::DesignLayoutSampleResult {
             revision: 41,
@@ -197,7 +214,8 @@ fn entities() -> Vec<Message> {
             base_uri: "ferres://test/Preview.xaml".into(),
             includes: vec![DesignIncludedSource { uri: "ferres://test/Resources/Colors.xaml".into(), xaml: "<ResourceDictionary/>".into() }],
         }),
-        Arc::new(ferroui_remote_protocol::designer::UpdateDesignResultMessage { revision: 40, result: UpdateXamlResultMessage::default(), fixtures: Some(vec!["Content".into(), "Loading".into()]), layout_sample: Some(true) }),
+        Arc::new(ferroui_remote_protocol::designer::UpdateDesignResultMessage { revision: 40, result: UpdateXamlResultMessage::default(), fixtures: Some(vec!["Content".into(), "Loading".into()]), layout_sample: Some(true), rust_layout_sample: None }),
+        Arc::new(ferroui_remote_protocol::designer::UpdateDesignResultMessage { revision: 42, result: UpdateXamlResultMessage::default(), fixtures: None, layout_sample: None, rust_layout_sample: Some(true) }),
         Arc::new(ferroui_remote_protocol::designer::DesignPaletteContextMessage {
             revision: 41, contrast: Some(vec!["HighContrast".into(), "Dark".into()]),
             assemblies: vec!["FerroUI.Themes.WinUI".into()],

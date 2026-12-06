@@ -1,6 +1,6 @@
 //! Describe the compiled shape of a source file. The RSX parser is the authority
 //! for which literal indices the macro actually reads through `hot::lit`.
-use ferroui_view_syntax::{Attribute, Node};
+use ferroui_view_syntax::{Attribute, Node, macro_path_start};
 use proc_macro2::{Delimiter, TokenStream, TokenTree};
 use std::{collections::BTreeSet, fmt::Write};
 use syn::spanned::Spanned;
@@ -97,7 +97,7 @@ impl Source {
                 && matches!(&tokens[at - 2], TokenTree::Ident(ident) if ident == "rsx")
                 && group.delimiter() != Delimiter::None;
             if is_rsx {
-                let location = tokens[path_start(&tokens, at - 2)].span().start();
+                let location = tokens[macro_path_start(&tokens, at - 2)].span().start();
                 let mut literals = Vec::new();
                 let mut shape = String::new();
                 let mut hot = BTreeSet::new();
@@ -220,23 +220,6 @@ fn delimiters(delimiter: Delimiter) -> (char, char) {
         Delimiter::Parenthesis => ('(', ')'),
         Delimiter::None => ('\u{1e}', '\u{1f}'),
     }
-}
-
-fn path_start(tokens: &[TokenTree], mut at: usize) -> usize {
-    while at >= 3
-        && matches!(&tokens[at - 1], TokenTree::Punct(p) if p.as_char() == ':')
-        && matches!(&tokens[at - 2], TokenTree::Punct(p) if p.as_char() == ':')
-        && matches!(&tokens[at - 3], TokenTree::Ident(_))
-    {
-        at -= 3;
-    }
-    if at >= 2
-        && matches!(&tokens[at - 1], TokenTree::Punct(p) if p.as_char() == ':')
-        && matches!(&tokens[at - 2], TokenTree::Punct(p) if p.as_char() == ':')
-    {
-        return at - 2;
-    }
-    at
 }
 
 #[cfg(test)]

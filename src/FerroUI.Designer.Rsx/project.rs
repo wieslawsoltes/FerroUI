@@ -125,6 +125,7 @@ pub struct RsxProjection<'a> {
     pub blocks: Vec<SourceSpan>,
     /// The selected invocation, including its name and delimiters.
     pub invocation: SourceSpan,
+    invocation_call_start: usize,
     /// An incomplete projection can still edit its mapped literals in place.
     pub omissions: Vec<String>,
     pub omitted_count: usize,
@@ -137,6 +138,11 @@ pub struct RsxProjection<'a> {
 }
 
 impl RsxProjection<'_> {
+    /// Byte offset of the Rust call site, including the path of a qualified macro.
+    pub fn invocation_call_start(&self) -> usize {
+        self.invocation_call_start
+    }
+
     /// Full authored buffer backing the mapped Rust source spans.
     pub fn source(&self) -> &str {
         self.source
@@ -371,6 +377,7 @@ impl RsxCatalog {
             nodes: state.nodes,
             blocks: blocks.iter().map(|block| block.span).collect(),
             invocation: block.span,
+            invocation_call_start: block.call_start,
             omissions: state.omissions,
             omitted_count: state.omitted_count,
             animation_issues: state.animation_issues,

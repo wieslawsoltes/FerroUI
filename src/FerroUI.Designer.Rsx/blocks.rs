@@ -1,10 +1,12 @@
 use ferroui_designer_core::SourceSpan;
+use ferroui_view_syntax::macro_path_start;
 use proc_macro2::{Delimiter, Group, TokenStream, TokenTree};
 use std::collections::BTreeMap;
 use syn::{Expr, Macro, Stmt};
 
 pub(crate) struct Block {
     pub(crate) span: SourceSpan,
+    pub(crate) call_start: usize,
     pub(crate) group: Group,
 }
 
@@ -32,6 +34,7 @@ fn scan(stream: TokenStream, found: &mut Vec<Block>, depth: usize) {
                         name.span().byte_range().start,
                         group.span_close().byte_range().end,
                     ),
+                    call_start: tokens[macro_path_start(&tokens, index)].span().byte_range().start,
                     group: group.clone(),
                 });
             }

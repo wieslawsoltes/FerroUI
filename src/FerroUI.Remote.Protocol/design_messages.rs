@@ -66,6 +66,8 @@ pub struct UpdateDesignResultMessage {
     pub fixtures: Option<Vec<String>>,
     /// The accepted authored XAML graph supports layout sampling.
     pub layout_sample: Option<bool>,
+    /// The accepted compiled Rust fixture supports layout sampling.
+    pub rust_layout_sample: Option<bool>,
 }
 
 ferro_remote_message_guid!(UpdateDesignResultMessage, "CB085DBB-7231-4C16-8797-D8D97BCF9341");
@@ -74,6 +76,7 @@ bson_class!(UpdateDesignResultMessage as "UpdateDesignResultMessage" {
     "Result" => result: UpdateXamlResultMessage,
     "Fixtures" => fixtures: Option<Vec<String>>,
     "LayoutSample" => layout_sample: Option<bool>,
+    "RustLayoutSample" => rust_layout_sample: Option<bool>,
 });
 
 #[derive(Clone, Debug, Default, PartialEq)]

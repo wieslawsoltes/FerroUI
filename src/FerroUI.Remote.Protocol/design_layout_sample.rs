@@ -2,9 +2,11 @@ use crate::{bson_class, design_template_catalog::DesignTemplateSource, ferro_rem
 
 pub const DESIGN_LAYOUT_SAMPLE_QUERY: &str = "ferroui-design-layout-sample";
 pub const DESIGN_LAYOUT_SAMPLE_VERSION: &str = "1";
+pub const DESIGN_RUST_LAYOUT_SAMPLE_QUERY: &str = "ferroui-design-rust-layout-sample";
+pub const DESIGN_RUST_LAYOUT_SAMPLE_VERSION: &str = "1";
 pub const MAX_DESIGN_LAYOUT_SAMPLE_BYTES: usize = 64 * 1024;
 
-/// Read native boxes and effective layout values for one authored XAML declaration.
+/// Read native boxes and effective layout values for one authored declaration.
 #[derive(Clone, Debug, Default, PartialEq)]
 pub struct DesignLayoutSampleRequest {
     pub revision: i64,
@@ -12,6 +14,8 @@ pub struct DesignLayoutSampleRequest {
     pub request: i64,
     pub source: DesignTemplateSource,
     pub type_name: String,
+    /// Rust requests use a local file URI and scalar columns in both locations.
+    pub rust: Option<DesignLayoutRustSource>,
 }
 
 ferro_remote_message_guid!(
@@ -24,6 +28,19 @@ bson_class!(DesignLayoutSampleRequest as "DesignLayoutSampleRequest" {
     "Request" => request: i64,
     "Source" => source: DesignTemplateSource,
     "TypeName" => type_name: String,
+    "Rust" => rust: Option<DesignLayoutRustSource>,
+});
+
+#[derive(Clone, Debug, Default, PartialEq)]
+pub struct DesignLayoutRustSource {
+    /// The one-based line and scalar column of the full macro path.
+    pub invocation_line: i32,
+    pub invocation_column: i32,
+}
+
+bson_class!(DesignLayoutRustSource as "DesignLayoutRustSource" {
+    "InvocationLine" => invocation_line: i32,
+    "InvocationColumn" => invocation_column: i32,
 });
 
 #[derive(Clone, Debug, Default, PartialEq)]

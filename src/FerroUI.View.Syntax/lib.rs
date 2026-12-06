@@ -6,6 +6,10 @@ use syn::ext::IdentExt;
 use syn::parse::{Parse, ParseStream, Parser};
 use syn::{braced, token, Expr, Ident, LitStr, Pat, Path, Token};
 
+mod macro_path;
+
+pub use macro_path::macro_path_start;
+
 /// Parses the body of an RSX invocation while retaining original token spans.
 pub fn parse(tokens: TokenStream) -> syn::Result<Vec<Node>> {
     let counter = Counter::default();

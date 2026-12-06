@@ -446,7 +446,7 @@ impl RemoteDesignerEntryPoint {
             };
             let revision = versioned.map(|update| update.revision);
             hosted_layout_sample::clear();
-            let mut layout_sample = None;
+            let mut layout_samples = hosted_layout_sample::Availability::default();
             let pending = PreviewerWindowingPlatform::begin_update(revision);
             let animations = versioned.and_then(hosted_animation::prepare);
             // `catch (Exception e)`: an error of the document, and whatever
@@ -470,7 +470,7 @@ impl RemoteDesignerEntryPoint {
                     with_xaml_errors(|| {
                         let snapshot = snapshot.map(hosted_sources::prepare).transpose()?;
                         let create_source_info = snapshot.is_some()
-                            && (hosted_templates::enabled() || hosted_layout_sample::enabled());
+                            && (hosted_templates::enabled() || hosted_layout_sample::xaml_enabled());
                         let load = |base_uri| DesignWindowLoader::load(DesignLoad {
                             xaml: xaml.xaml.as_deref().unwrap_or(""),
                             assembly_path: xaml.assembly_path.as_deref(),
@@ -507,7 +507,7 @@ impl RemoteDesignerEntryPoint {
                     let catalog = hosted_animation::accept(revision, animations, &design);
                     let palette = snapshot.and_then(|snapshot| hosted_palette::capture(snapshot.update.revision));
                     let templates = snapshot.and_then(|snapshot| hosted_templates::capture(snapshot.update.revision, &design));
-                    layout_sample = hosted_layout_sample::accept(revision, &design, sources.as_ref());
+                    layout_samples = hosted_layout_sample::accept(revision, &design, sources.as_ref());
                     let window = design.window;
                     if let Some(previous) = current_window {
                         // Boundary (#567): closing the previous preview runs the closing and
@@ -565,7 +565,8 @@ impl RemoteDesignerEntryPoint {
                     revision,
                     result,
                     fixtures: crate::preview_fixtures::names(xaml.xaml_file_project_path.as_deref()),
-                    layout_sample,
+                    layout_sample: layout_samples.xaml,
+                    rust_layout_sample: layout_samples.rust,
                 })
             } else { Arc::new(result) };
             transport.send(answer);

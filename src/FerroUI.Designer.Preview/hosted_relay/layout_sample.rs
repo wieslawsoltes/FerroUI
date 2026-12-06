@@ -1,13 +1,16 @@
-//! Read one layout sample from the app's current authored XAML frame.
+//! Read one layout sample from the application's current accepted authored frame.
+mod rust;
+
 use super::{FRAME_TIMEOUT, Relay, send};
 use crate::{hosted_frame::FrameIdentity, layout_sample::source_revision};
 use ferroui_designer::PreviewSourceAnchor;
 use ferroui_designer_core::{Document, NodeKind};
-use ferroui_designer_language::LineIndex;
+use ferroui_designer_language::{LineIndex, Range};
 use ferroui_designer_project::xaml_source_revision;
 use ferroui_inspect::LayoutSample;
 use ferroui_remote_protocol::designer::{
-    DesignLayoutSampleRequest, DesignTemplateSource, MAX_DESIGN_LAYOUT_SAMPLE_BYTES,
+    DesignLayoutRustSource, DesignLayoutSampleRequest, DesignTemplateSource,
+    MAX_DESIGN_LAYOUT_SAMPLE_BYTES,
 };
 use serde::{Deserialize, Serialize};
 use std::sync::Arc;
@@ -17,6 +20,7 @@ pub(crate) struct Request {
     #[serde(flatten)]
     frame: FrameIdentity,
     anchor: PreviewSourceAnchor,
+    active_block: Option<Range>,
 }
 
 #[derive(Serialize)]
@@ -26,13 +30,26 @@ pub(crate) struct Report {
     source_uri: String,
     source_revision: String,
     projected_revision: String,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    active_block: Option<Range>,
     sample: LayoutSample,
 }
 
 pub(super) struct LayoutSource {
     document: Document,
     uri: String,
-    address: String,
+    declarations: Declarations,
+}
+
+enum Declarations {
+    Xaml(String),
+    Rust(Box<rust::Declarations>),
+}
+
+struct Declaration {
+    source: DesignTemplateSource,
+    type_name: String,
+    rust: Option<DesignLayoutRustSource>,
 }
 
 impl LayoutSource {
@@ -40,37 +57,79 @@ impl LayoutSource {
         Self {
             document,
             uri: uri.into(),
-            address: address.into(),
+            declarations: Declarations::Xaml(address.into()),
         }
     }
 
-    fn declaration(
-        &self,
-        anchor: &PreviewSourceAnchor,
-    ) -> Result<(DesignTemplateSource, String), String> {
-        let node = anchor.resolve(&self.document)?;
+    pub(super) fn for_rust(
+        document: &crate::document::DesignDocument<'_>,
+        uri: &str,
+    ) -> Option<Self> {
+        let declarations = rust::Declarations::capture(document)?;
+        Some(Self {
+            document: document.xaml.clone(),
+            uri: uri.to_owned(),
+            declarations: Declarations::Rust(Box::new(declarations)),
+        })
+    }
+
+    fn active_block(&self) -> Option<&Range> {
+        match &self.declarations {
+            Declarations::Xaml(_) => None,
+            Declarations::Rust(rust) => Some(&rust.active_block),
+        }
+    }
+
+    fn declaration(&self, anchor: &PreviewSourceAnchor) -> Result<Declaration, String> {
+        let id = anchor.resolve(&self.document)?;
         let node = self
             .document
             .ast()
-            .node(node)
+            .node(id)
             .filter(|node| node.kind == NodeKind::Element)
-            .ok_or("Choose an authored XAML control")?;
+            .ok_or("Choose an authored control")?;
+        let type_name = node.local_name().to_owned();
+        let (source, rust) = match &self.declarations {
+            Declarations::Xaml(address) => {
+                (self.xaml_declaration(node.name_span.start, address)?, None)
+            }
+            Declarations::Rust(rust) => (
+                rust.declaration(id, &self.uri)?,
+                Some(rust.invocation.clone()),
+            ),
+        };
+        Ok(Declaration {
+            source,
+            type_name,
+            rust,
+        })
+    }
+
+    fn source_revision(&self, projected: &str) -> String {
+        match &self.declarations {
+            Declarations::Xaml(_) => projected.to_owned(),
+            Declarations::Rust(rust) => rust.source_revision.clone(),
+        }
+    }
+
+    fn xaml_declaration(
+        &self,
+        name_start: usize,
+        address: &str,
+    ) -> Result<DesignTemplateSource, String> {
         let source = self.document.valid_source();
         let position = LineIndex::new(source)
-            .position(node.name_span.start)
+            .position(name_start)
             .map_err(|error| error.to_string())?;
         // The native XML compiler reports the first UTF-16 unit of the qualified
         // name after '<'. Its source loader strips a leading byte order mark.
         let bom = u32::from(position.line == 0 && source.starts_with('\u{feff}'));
-        Ok((
-            DesignTemplateSource {
-                address: self.address.clone(),
-                fingerprint: xaml_source_revision(&self.document) as i64,
-                line: position.line as i32 + 1,
-                column: (position.character - bom) as i32 + 1,
-            },
-            node.local_name().to_owned(),
-        ))
+        Ok(DesignTemplateSource {
+            address: address.to_owned(),
+            fingerprint: xaml_source_revision(&self.document) as i64,
+            line: position.line as i32 + 1,
+            column: (position.character - bom) as i32 + 1,
+        })
     }
 }
 
@@ -81,8 +140,19 @@ impl Relay {
         let source = self
             .layout_source
             .as_ref()
-            .ok_or("Open an accepted XAML App Preview with current layout sampling support")?;
-        let (declaration, type_name) = source.declaration(&input.anchor)?;
+            .ok_or("Open an accepted App Preview with current layout sampling support")?;
+        if input
+            .active_block
+            .as_ref()
+            .is_some_and(|expected| source.active_block() != Some(expected))
+        {
+            return Err("Choose an App Preview of the same RSX invocation".into());
+        }
+        let Declaration {
+            source: declaration,
+            type_name,
+            rust,
+        } = source.declaration(&input.anchor)?;
         self.next_layout += 1;
         let request = self.next_layout;
         let (pending, changed) = &*self.events;
@@ -108,6 +178,7 @@ impl Relay {
                 request,
                 source: declaration,
                 type_name,
+                rust,
             }),
         );
         let mut state = pending.lock().unwrap();
@@ -137,13 +208,14 @@ impl Relay {
             .filter(|sample| sample.len() <= MAX_DESIGN_LAYOUT_SAMPLE_BYTES)
             .ok_or("The application sent an incomplete or oversized layout sample")?;
         let sample = serde_json::from_str(payload).map_err(|error| error.to_string())?;
-        let source_revision = source_revision(source.document.valid_source());
+        let projected_revision = source_revision(source.document.valid_source());
         Ok(Report {
             revision,
             sequence,
             source_uri: source.uri.clone(),
-            projected_revision: source_revision.clone(),
-            source_revision,
+            source_revision: source.source_revision(&projected_revision),
+            projected_revision,
+            active_block: source.active_block().cloned(),
             sample,
         })
     }
@@ -168,12 +240,20 @@ mod tests {
         let anchor = PreviewSourceAnchor::capture(&document, child).unwrap();
         let source =
             LayoutSource::new(document, "file:///Sample.xaml", "ferres://demo/Sample.xaml");
-        let (stamp, name) = source.declaration(&parent).unwrap();
+        let Declaration {
+            source: stamp,
+            type_name: name,
+            ..
+        } = source.declaration(&parent).unwrap();
         assert_eq!(
             (stamp.line, stamp.column, name.as_str()),
             (1, 2, "StackPanel")
         );
-        let (stamp, name) = source.declaration(&anchor).unwrap();
+        let Declaration {
+            source: stamp,
+            type_name: name,
+            ..
+        } = source.declaration(&anchor).unwrap();
         let bytes = source.document.valid_source();
         let prefix = &bytes[..bytes.find("p:Border").unwrap()];
         assert_eq!(

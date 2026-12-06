@@ -163,6 +163,7 @@ fn respond(
                 DESIGN_PROPERTY_TRANSITIONS_QUERY,
                 DESIGN_KEYBOARD_QUERY, DESIGN_KEYBOARD_VERSION,
                 DESIGN_LAYOUT_SAMPLE_QUERY, DESIGN_LAYOUT_SAMPLE_VERSION,
+                DESIGN_RUST_LAYOUT_SAMPLE_QUERY, DESIGN_RUST_LAYOUT_SAMPLE_VERSION,
                 DESIGN_PALETTE_QUERY, DESIGN_PALETTE_VERSION,
                 DESIGN_SOURCE_SNAPSHOT_QUERY, DESIGN_SOURCE_SNAPSHOT_VERSION,
                 DESIGN_TEMPLATES_QUERY, DESIGN_TEMPLATES_VERSION,
@@ -192,7 +193,7 @@ fn respond(
             .map(|key| format!("{key}={DESIGN_ANIMATION_VERSION}"))
             .join("&");
             let query = format!("{animation}&{DESIGN_SOURCE_SNAPSHOT_QUERY}={DESIGN_SOURCE_SNAPSHOT_VERSION}&{DESIGN_PALETTE_QUERY}={DESIGN_PALETTE_VERSION}&{DESIGN_TEMPLATES_QUERY}={DESIGN_TEMPLATES_VERSION}&{DESIGN_KEYBOARD_QUERY}={DESIGN_KEYBOARD_VERSION}");
-            let query = format!("{query}&{DESIGN_LAYOUT_SAMPLE_QUERY}={DESIGN_LAYOUT_SAMPLE_VERSION}");
+            let query = format!("{query}&{DESIGN_LAYOUT_SAMPLE_QUERY}={DESIGN_LAYOUT_SAMPLE_VERSION}&{DESIGN_RUST_LAYOUT_SAMPLE_QUERY}={DESIGN_RUST_LAYOUT_SAMPLE_VERSION}");
             json!({"port": port, "animationQuery": query})
         }),
         "hostedRender" => serde_json::from_value(message["params"].clone()).map_err(|error| error.to_string())

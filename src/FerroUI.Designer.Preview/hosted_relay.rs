@@ -85,6 +85,7 @@ struct Events {
     keyboard_request: Option<i64>,
     keyboard_result: Option<DesignKeyboardResult>,
     layout_sample: bool,
+    rust_layout_sample: bool,
     layout_request: Option<(i64, i64)>,
     layout_result: Option<DesignLayoutSampleResult>,
     authorable: BTreeSet<i64>,
@@ -325,6 +326,7 @@ impl Relay {
             } else if let Some(outcome) = message.downcast_ref::<UpdateDesignResultMessage>() {
                 if state.requested == Some(outcome.revision) {
                     state.layout_sample = outcome.layout_sample == Some(true);
+                    state.rust_layout_sample = outcome.rust_layout_sample == Some(true);
                     state.fixtures = outcome.fixtures.clone();
                     state.outcome = Some(match &outcome.result.error {
                         Some(error) => Err(error.clone()),
@@ -494,12 +496,12 @@ impl Relay {
         if !matches!(state.outcome, Some(Ok(()))) || state.latest.is_none() {
             return Err("The application did not render this source revision".into());
         }
-        let layout_source = if state.layout_sample && design.document.language == Language::Xaml {
-            authored.as_ref().map(|graph| layout_sample::LayoutSource::new(
+        let layout_source = match design.document.language {
+            Language::Xaml if state.layout_sample => authored.as_ref().map(|graph| layout_sample::LayoutSource::new(
                 document.xaml.clone(), &design.document.uri, &graph.base_uri,
-            ))
-        } else {
-            None
+            )),
+            Language::Rust if state.rust_layout_sample => layout_sample::LayoutSource::for_rust(&document, &design.document.uri),
+            _ => None,
         };
         let authored = if design.document.language == Language::Xaml {
             state.palette.take().zip(authored).map(|(context, graph)| {
