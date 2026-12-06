@@ -500,23 +500,16 @@ impl ControlAutomationPeer {
                 let help_text = Some(Rc::new(self.get_help_text()) as BoxedValue);
                 (AutomationElementIdentifiers::help_text_property(), None, help_text)
             } else if property == AutomationProperties::item_status_property().as_property() {
-                let (old_value, new_value) = e.get_old_and_new_value::<Option<String>>();
-                (
-                    AutomationElementIdentifiers::item_status_property(),
-                    old_value.map(|v| Rc::new(v) as BoxedValue),
-                    new_value.map(|v| Rc::new(v) as BoxedValue),
-                )
+                // Like the name: the effective value of the peer, which a derived peer can override.
+                let item_status = self.get_item_status().map(|v| Rc::new(v) as BoxedValue);
+                (AutomationElementIdentifiers::item_status_property(), None, item_status)
             } else if property == InputElement::is_effectively_enabled_property().as_property() {
                 // Platforms cache the enabled state of a node (aria-disabled, UIA IsEnabled). The
                 // effective value changes with the control's own IsEnabled and with an ancestor's,
-                // so the direct property of the owner is followed rather than IsEnabled itself.
-                // Its setter raises only a change of the value, so the old value is the negated new one.
-                let Some(&new_value) = e.new_value().downcast_ref::<bool>() else { return };
-                (
-                    AutomationElementIdentifiers::is_enabled_property(),
-                    Some(Rc::new(!new_value) as BoxedValue),
-                    Some(Rc::new(new_value) as BoxedValue),
-                )
+                // so the direct property of the owner is followed rather than IsEnabled itself; the
+                // peer's own value is reported, as for the name.
+                let is_enabled = Some(Rc::new(self.is_enabled()) as BoxedValue);
+                (AutomationElementIdentifiers::is_enabled_property(), None, is_enabled)
             } else if property == AutomationProperties::automation_id_property().as_property() {
                 (
                     AutomationElementIdentifiers::automation_id_property(),

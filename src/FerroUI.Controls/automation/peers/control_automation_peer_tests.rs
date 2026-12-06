@@ -396,7 +396,7 @@ mod enabled_notifications {
         button.set_is_enabled(true);
         assert!(peer.is_enabled());
 
-        assert_eq!(vec![(Some(true), Some(false)), (Some(false), Some(true))], enabled_changes(&raised.borrow()));
+        assert_eq!(vec![(None, Some(false)), (None, Some(true))], enabled_changes(&raised.borrow()));
     }
 
     #[test]
@@ -413,7 +413,7 @@ mod enabled_notifications {
         decorator.set_is_enabled(true);
         assert!(peer.is_enabled());
 
-        assert_eq!(vec![(Some(true), Some(false)), (Some(false), Some(true))], enabled_changes(&raised.borrow()));
+        assert_eq!(vec![(None, Some(false)), (None, Some(true))], enabled_changes(&raised.borrow()));
     }
 
     #[test]
