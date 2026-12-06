@@ -12,6 +12,7 @@ mod layout_attributes;
 mod table_columns;
 mod layout_helpers;
 mod layout_wrap;
+mod layout_unwrap_source;
 mod properties;
 mod selection;
 pub mod theme_variants;
@@ -56,6 +57,10 @@ pub use layout::{
 pub use layout_attributes::{authored_layout_property_span, plan_layout_attributes};
 pub use table_columns::{AuthoredColumn, ColumnChange, ColumnChoice, ColumnField, ColumnFieldKind, ColumnKind, TableColumns, TableKind, nearest_table, plan_column_change, table_columns};
 pub use layout_wrap::{SelectionWrap, WrapKind, plan_selection_wrap};
+pub use layout_unwrap_source::{
+    SelectionUnwrap, is_unwrap_layout_property, plan_selection_unwrap,
+    supports_layout_unwrap_wrapper,
+};
 pub use layout_helpers::{
     LayoutGuide, LayoutGuideGeometry, LayoutGuideRole, LayoutHandle, LayoutHandleAction,
     LayoutHelperRequest, LayoutHelperScene, LayoutPlacement,

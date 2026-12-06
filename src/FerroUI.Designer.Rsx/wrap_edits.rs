@@ -209,7 +209,7 @@ impl RsxProjection<'_> {
     }
 }
 
-fn token_starts(tokens: TokenStream, offsets: &mut BTreeSet<usize>) {
+pub(crate) fn token_starts(tokens: TokenStream, offsets: &mut BTreeSet<usize>) {
     for token in tokens {
         match token {
             TokenTree::Group(group) => {
@@ -224,7 +224,7 @@ fn token_starts(tokens: TokenStream, offsets: &mut BTreeSet<usize>) {
     }
 }
 
-fn line_indent(source: &str, offset: usize) -> Option<&str> {
+pub(crate) fn line_indent(source: &str, offset: usize) -> Option<&str> {
     let line = source[..offset].rsplit('\n').next()?;
     line.bytes()
         .all(|byte| matches!(byte, b' ' | b'\t'))

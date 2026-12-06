@@ -133,6 +133,16 @@ pub(crate) fn comment_starts(source: &str, stream: TokenStream) -> Vec<usize> {
     starts
 }
 
+/// Source gaps containing comments, including line endings, in lexical order.
+pub(crate) fn comment_spans(source: &str, stream: TokenStream) -> Vec<SourceSpan> {
+    let mut spans = Vec::new();
+    visit_comments(source, stream, SourceSpan::new(0, source.len()), &mut |start, gap| {
+        spans.push(SourceSpan::new(start, start + gap.len()));
+        false
+    });
+    spans
+}
+
 fn visit_comments(
     source: &str,
     stream: TokenStream,

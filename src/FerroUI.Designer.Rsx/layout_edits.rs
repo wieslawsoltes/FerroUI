@@ -267,7 +267,7 @@ impl RsxProjection<'_> {
     }
 }
 
-fn program_count(projection: &RsxProjection<'_>, removed: &BTreeSet<usize>) -> (usize, usize) {
+pub(crate) fn program_count(projection: &RsxProjection<'_>, removed: &BTreeSet<usize>) -> (usize, usize) {
     (
         projection
             .styles
@@ -302,7 +302,7 @@ fn control_children(document: &Document, parent: NodeId) -> impl Iterator<Item =
         })
 }
 
-fn layout_order(document: &Document, node: NodeId, order: &mut Vec<NodeId>) {
+pub(crate) fn layout_order(document: &Document, node: NodeId, order: &mut Vec<NodeId>) {
     order.push(node);
     for child in control_children(document, node) {
         layout_order(document, child, order);
