@@ -1,4 +1,4 @@
-use crate::harf_buzz_text_shaper::{cached_cultures, language_of, MAX_CACHED_CULTURES};
+use crate::harf_buzz_text_shaper::LanguageKey;
 use crate::{hb, HarfBuzzTextShaper};
 use ferroui_base::media::fonts::testing::TestPlatformTypeface;
 use ferroui_base::media::text_formatting::TextShaperOptions;
@@ -109,41 +109,28 @@ fn the_script_and_region_of_a_culture_reach_harfbuzz() {
     assert_eq!(shaped("en"), a, "a culture with no language system of the font");
 }
 
-#[test]
-fn the_language_comes_from_the_culture_without_its_extensions() {
-    let of = |culture: &str| language_of(&culture.parse::<Locale>().unwrap());
-    assert!(of("en") == hb::Language::from_tag("en"));
-    assert!(of("zh-Hant") == hb::Language::from_tag("zh-Hant"));
-    assert!(of("en-u-ca-gregory") == hb::Language::from_tag("en"));
-    assert!(of("sr-Latn-RS") == hb::Language::from_tag("sr-Latn-RS"));
-    assert!(of("ca-ES-valencia") == hb::Language::from_tag("ca-ES-valencia"), "with its variant");
-    assert!(language_of(&Locale::UNKNOWN) == hb::Language::from_tag("iv"), "the invariant culture");
+/// The HarfBuzz language of a culture, through its key.
+fn language_of(culture: &str) -> hb::Language {
+    LanguageKey::of(&culture.parse::<Locale>().unwrap()).hb_language()
 }
 
 #[test]
-fn the_cache_of_cultures_is_bounded() {
-    for index in 0..MAX_CACHED_CULTURES * 3 {
-        let first = (b'a' + (index / 26) as u8) as char;
-        let second = (b'a' + (index % 26) as u8) as char;
-        language_of(&format!("{first}{second}").parse::<Locale>().unwrap());
-    }
-    assert!(cached_cultures() <= MAX_CACHED_CULTURES);
+fn the_language_comes_from_the_language_script_and_region_of_the_culture() {
+    assert!(language_of("en") == hb::Language::from_tag("en"));
+    assert!(language_of("zh-Hant") == hb::Language::from_tag("zh-Hant"));
+    assert!(language_of("en-u-ca-gregory") == hb::Language::from_tag("en"), "without its extensions");
+    assert!(language_of("sr-Latn-RS") == hb::Language::from_tag("sr-Latn-RS"));
+    assert!(language_of("ast-Latn-419") == hb::Language::from_tag("ast-Latn-419"), "the longest subtags");
+    assert!(language_of("ca-ES-valencia") == hb::Language::from_tag("ca-ES"), "without its variants");
+    assert!(LanguageKey::of(&Locale::UNKNOWN).hb_language() == hb::Language::from_tag("iv"), "the invariant culture");
 }
 
 #[test]
-fn a_culture_asked_again_after_another_gets_its_language_again() {
-    let of = |culture: &str| language_of(&culture.parse::<Locale>().unwrap());
-    assert!(of("zh-Hant") == hb::Language::from_tag("zh-Hant"));
-    assert!(of("zh-Hant") == hb::Language::from_tag("zh-Hant"), "the last culture, from the cache");
-    assert!(of("en") == hb::Language::from_tag("en"));
-    assert!(of("zh-Hant") == hb::Language::from_tag("zh-Hant"), "after another culture");
-    assert_eq!(cached_cultures(), 1);
-}
-
-#[test]
-fn a_culture_with_variants_is_not_taken_for_the_one_without() {
-    let of = |culture: &str| language_of(&culture.parse::<Locale>().unwrap());
-    assert!(of("ca-ES") == hb::Language::from_tag("ca-ES"));
-    assert!(of("ca-ES-valencia") == hb::Language::from_tag("ca-ES-valencia"), "not the kept ca-ES");
-    assert!(of("ca-ES") == hb::Language::from_tag("ca-ES"), "the kept ca-ES, as the variant was not kept");
+fn cultures_differing_in_script_or_region_have_their_own_keys() {
+    let key = |culture: &str| LanguageKey::of(&culture.parse::<Locale>().unwrap());
+    assert!(key("zh") != key("zh-Hant"));
+    assert!(key("zh-Hant") != key("zh-TW"));
+    assert!(key("pt-BR") != key("pt-PT"));
+    assert!(key("en-u-ca-gregory") == key("en"), "the extensions do not count");
+    assert!(key("en") != LanguageKey::default(), "no culture has the key of an empty cache entry");
 }
