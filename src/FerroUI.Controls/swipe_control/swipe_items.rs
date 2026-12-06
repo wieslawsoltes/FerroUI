@@ -100,8 +100,7 @@ impl FerroObjectImpl for SwipeItem {
     fn on_property_changed(this: &Self, change: &FerroPropertyChangedEventArgs<'_>) {
         Self::parent_on_property_changed(this, change);
         if change.property() == Self::command_property().as_property() {
-            let command = change.get_new_value::<Option<Rc<dyn ICommand>>>();
-            crate::ui_command::command_changed(this, crate::ui_command::UICommandSource::SwipeItem, command.as_ref());
+            crate::ui_command::command_property_changed(this, crate::ui_command::UICommandSource::SwipeItem, change);
         }
     }
 }
