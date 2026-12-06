@@ -1,0 +1,559 @@
+//! Pure-Rust bitmaps for `ferroui-progpu-rust`: PNG/JPEG encoding and PNG/JPEG/GIF/BMP decoding
+//! via `progpu::image::native_codec` (zero C++ FFI).
+
+use crate::drawing_context::ProGpuDrawingContext;
+use crate::gpu::{default_gpu, GpuTexture};
+use crate::notes;
+use crate::scene::SceneBuilder;
+use ferroui_base::media::imaging::{BitmapEncoderOptions, CompressionLevel};
+use ferroui_base::platform::{
+    AlphaFormat, IBitmapImpl, IDrawingContextImpl, ILockedFramebuffer, IReadableBitmapImpl,
+    IRenderTargetBitmapImpl, IWriteableBitmapImpl, PixelFormat,
+};
+use ferroui_base::{PixelSize, Rect, Vector};
+use progpu::image::native_codec::{
+    decode_raster_image_rgba, encode_jpeg_rgba, encode_png_rgba, raster_image_size,
+    NativeImageError, NativeImageFormat, PngCompression,
+};
+use std::any::Any;
+use std::io;
+use std::rc::Rc;
+use std::sync::atomic::{AtomicI32, AtomicU64, Ordering};
+use std::sync::{Arc, Mutex, MutexGuard};
+
+static NEXT_BITMAP_ID: AtomicU64 = AtomicU64::new(1);
+
+struct Pixels {
+    data: Mutex<Vec<u8>>,
+    version: AtomicI32,
+}
+
+impl Pixels {
+    fn data(&self) -> MutexGuard<'_, Vec<u8>> {
+        self.data.lock().unwrap_or_else(|p| p.into_inner())
+    }
+}
+
+/// A bitmap of pixels in memory: `RGBA8888`, `BGRA8888`, or `RGB565`.
+pub struct ProGpuBitmap {
+    id: u64,
+    size: PixelSize,
+    dpi: Vector,
+    format: PixelFormat,
+    alpha_format: AlphaFormat,
+    row_bytes: usize,
+    pixels: Arc<Pixels>,
+}
+
+pub(crate) fn is_supported(format: PixelFormat) -> bool {
+    format == PixelFormat::RGBA8888
+        || format == PixelFormat::BGRA8888
+        || format == PixelFormat::RGB565
+}
+
+fn bytes_per_pixel(format: PixelFormat) -> usize {
+    if format == PixelFormat::RGB565 { 2 } else { 4 }
+}
+
+pub(crate) fn rgb565_to_rgba8888(
+    src: &[u8],
+    width: usize,
+    height: usize,
+    row_bytes: usize,
+) -> Vec<u8> {
+    let mut out = vec![0u8; width * height * 4];
+    for row in 0..height {
+        let row_src = &src[row * row_bytes..row * row_bytes + width * 2];
+        let row_dst = &mut out[row * width * 4..(row + 1) * width * 4];
+        for (px, dst) in row_src.chunks_exact(2).zip(row_dst.chunks_exact_mut(4)) {
+            let v = u16::from_le_bytes([px[0], px[1]]);
+            let r5 = ((v >> 11) & 0x1F) as u8;
+            let g6 = ((v >> 5) & 0x3F) as u8;
+            let b5 = (v & 0x1F) as u8;
+            dst[0] = (r5 << 3) | (r5 >> 2);
+            dst[1] = (g6 << 2) | (g6 >> 4);
+            dst[2] = (b5 << 3) | (b5 >> 2);
+            dst[3] = 255;
+        }
+    }
+    out
+}
+
+impl ProGpuBitmap {
+    pub fn new(
+        size: PixelSize,
+        dpi: Vector,
+        format: PixelFormat,
+        alpha_format: AlphaFormat,
+    ) -> Self {
+        let format = if is_supported(format) {
+            format
+        } else {
+            PixelFormat::RGBA8888
+        };
+        let (width, height) = (size.width.max(0) as usize, size.height.max(0) as usize);
+        let row_bytes = width * bytes_per_pixel(format);
+        Self {
+            id: NEXT_BITMAP_ID.fetch_add(1, Ordering::Relaxed),
+            size,
+            dpi,
+            format,
+            alpha_format,
+            row_bytes,
+            pixels: Arc::new(Pixels {
+                data: Mutex::new(vec![0; row_bytes * height]),
+                version: AtomicI32::new(0),
+            }),
+        }
+    }
+
+    pub fn from_pixels(
+        format: PixelFormat,
+        alpha_format: AlphaFormat,
+        data: &[u8],
+        size: PixelSize,
+        dpi: Vector,
+        stride: i32,
+    ) -> Option<Self> {
+        if !is_supported(format) {
+            return None;
+        }
+        let bitmap = Self::new(size, dpi, format, alpha_format);
+        let (height, row_bytes, stride) = (
+            size.height.max(0) as usize,
+            bitmap.row_bytes,
+            stride.max(0) as usize,
+        );
+        if stride < row_bytes || (height > 0 && data.len() < stride * (height - 1) + row_bytes) {
+            return None;
+        }
+        {
+            let mut pixels = bitmap.pixels.data();
+            for row in 0..height {
+                pixels[row * row_bytes..(row + 1) * row_bytes]
+                    .copy_from_slice(&data[row * stride..row * stride + row_bytes]);
+            }
+        }
+        Some(bitmap)
+    }
+
+    pub(crate) fn id(&self) -> u64 {
+        self.id
+    }
+
+    pub fn row_bytes(&self) -> usize {
+        self.row_bytes
+    }
+
+    pub fn pixel_format(&self) -> PixelFormat {
+        self.format
+    }
+
+    pub fn pixel_alpha_format(&self) -> AlphaFormat {
+        self.alpha_format
+    }
+
+    pub fn with_pixels<R>(&self, read: impl FnOnce(&[u8]) -> R) -> R {
+        read(&self.pixels.data())
+    }
+
+    pub(crate) fn set_pixels(&self, data: &[u8]) {
+        let mut pixels = self.pixels.data();
+        if pixels.len() == data.len() {
+            pixels.copy_from_slice(data);
+            self.pixels.version.fetch_add(1, Ordering::Relaxed);
+        }
+    }
+
+    /// Decodes PNG, JPEG, GIF, or BMP using `progpu::image` (100% pure Rust).
+    pub fn decode(file: &[u8]) -> io::Result<Self> {
+        let format = progpu::image::native_codec::detect_image_format(file);
+        if format == NativeImageFormat::Png {
+            let decoder = progpu::image::PngDecoder::new(file).map_err(|err| {
+                io::Error::new(
+                    io::ErrorKind::InvalidData,
+                    format!("PNG header could not be decoded: {err:?}"),
+                )
+            })?;
+            let req = decoder.requirements();
+            if req.width > i32::MAX as u32
+                || req.height > i32::MAX as u32
+                || req.rgba_bytes > DECODED_BYTES_LIMIT
+                || req.rgba_bytes != req.width as usize * req.height as usize * 4
+            {
+                return Err(io::Error::new(
+                    io::ErrorKind::InvalidData,
+                    format!("a PNG of {} x {} pixels is too large", req.width, req.height),
+                ));
+            }
+            let bitmap = Self::new(
+                PixelSize::new(req.width as i32, req.height as i32),
+                Vector::new(96.0, 96.0),
+                PixelFormat::RGBA8888,
+                AlphaFormat::Unpremul,
+            );
+            let mut compressed = vec![0u8; req.compressed_bytes];
+            let mut filtered = vec![0u8; req.filtered_bytes];
+            {
+                let mut pixels = bitmap.pixels.data();
+                decoder
+                    .decode_rgba_into(&mut compressed, &mut filtered, &mut pixels)
+                    .map_err(|err| {
+                        io::Error::new(
+                            io::ErrorKind::InvalidData,
+                            format!("the PNG could not be decoded: {err:?}"),
+                        )
+                    })?;
+            }
+            return Ok(bitmap);
+        }
+
+        let info = match raster_image_size(file) {
+            Ok(info) => info,
+            Err(NativeImageError::UnsupportedFormat | NativeImageError::InvalidSignature) => {
+                return Err(unsupported_codec(
+                    "decoding an image that is not a PNG, JPEG, GIF or BMP",
+                ));
+            }
+            Err(err) => {
+                return Err(io::Error::new(
+                    io::ErrorKind::InvalidData,
+                    format!("image header could not be decoded: {err}"),
+                ));
+            }
+        };
+        let name = format_name(info.format);
+        let size_bytes = info.rgba_bytes;
+        if info.width > i32::MAX as u32
+            || info.height > i32::MAX as u32
+            || size_bytes > DECODED_BYTES_LIMIT
+            || size_bytes != info.width as usize * info.height as usize * 4
+        {
+            return Err(io::Error::new(
+                io::ErrorKind::InvalidData,
+                format!("a {name} of {} x {} pixels is too large", info.width, info.height),
+            ));
+        }
+        let bitmap = Self::new(
+            PixelSize::new(info.width as i32, info.height as i32),
+            Vector::new(96.0, 96.0),
+            PixelFormat::RGBA8888,
+            AlphaFormat::Unpremul,
+        );
+        {
+            let mut pixels = bitmap.pixels.data();
+            if let Err(err) = decode_raster_image_rgba(file, &mut pixels) {
+                if err == NativeImageError::UnsupportedFormat {
+                    return Err(unsupported_codec(&format!("decoding this kind of {name}")));
+                }
+                return Err(io::Error::new(
+                    io::ErrorKind::InvalidData,
+                    format!("the {name} could not be decoded: {err}"),
+                ));
+            }
+        }
+        Ok(bitmap)
+    }
+}
+
+const DECODED_BYTES_LIMIT: usize = 1 << 30;
+
+fn format_name(format: NativeImageFormat) -> &'static str {
+    match format {
+        NativeImageFormat::Png => "PNG",
+        NativeImageFormat::Jpeg => "JPEG",
+        NativeImageFormat::Gif => "GIF",
+        NativeImageFormat::Bmp => "BMP",
+        NativeImageFormat::Unknown => "image",
+    }
+}
+
+pub(crate) fn unsupported_codec(what: &str) -> io::Error {
+    let message =
+        format!("{what} is not in the image module of ProGPU, which reads PNG, JPEG, GIF and BMP");
+    notes::note_once("image-codec", &message);
+    io::Error::new(io::ErrorKind::Unsupported, message)
+}
+
+#[allow(clippy::too_many_arguments)]
+pub(crate) fn encode(
+    pixels: &[u8],
+    width: u32,
+    height: u32,
+    row_bytes: usize,
+    format: PixelFormat,
+    alpha_format: AlphaFormat,
+    stream: &mut dyn io::Write,
+    options: &BitmapEncoderOptions,
+) -> io::Result<()> {
+    let bpp = bytes_per_pixel(format);
+    if width == 0
+        || height == 0
+        || !is_supported(format)
+        || row_bytes < width as usize * bpp
+        || pixels.len() < row_bytes * (height as usize - 1) + width as usize * bpp
+    {
+        return Err(io::Error::new(
+            io::ErrorKind::InvalidInput,
+            "the bitmap has no pixels to encode",
+        ));
+    }
+    let straight = matches!(options, BitmapEncoderOptions::Png(_));
+    let rgba = if format == PixelFormat::RGB565 {
+        rgb565_to_rgba8888(pixels, width as usize, height as usize, row_bytes)
+    } else {
+        let mut rgba = Vec::with_capacity(width as usize * height as usize * 4);
+        for row in 0..height as usize {
+            for pixel in pixels[row * row_bytes..row * row_bytes + width as usize * 4].chunks_exact(4)
+            {
+                let (r, g, b, a) = if format == PixelFormat::BGRA8888 {
+                    (pixel[2], pixel[1], pixel[0], pixel[3])
+                } else {
+                    (pixel[0], pixel[1], pixel[2], pixel[3])
+                };
+                let a = if alpha_format == AlphaFormat::Opaque { 255 } else { a };
+                let scale = |value: u8| match (alpha_format, straight) {
+                    (AlphaFormat::Premul, true) if a != 0 && a != 255 => {
+                        ((value as u32 * 255 + a as u32 / 2) / a as u32).min(255) as u8
+                    }
+                    (AlphaFormat::Unpremul, false) => ((value as u32 * a as u32 + 127) / 255) as u8,
+                    _ => value,
+                };
+                rgba.extend_from_slice(&[scale(r), scale(g), scale(b), a]);
+            }
+        }
+        rgba
+    };
+
+    let encoded = match options {
+        BitmapEncoderOptions::Png(opts) => {
+            let level = match opts.compression_level {
+                CompressionLevel::NoCompression => PngCompression::None,
+                CompressionLevel::Fastest => PngCompression::Fastest,
+                CompressionLevel::Optimal => PngCompression::Optimal,
+                CompressionLevel::SmallestSize => PngCompression::Smallest,
+            };
+            encode_png_rgba(&rgba, width, height, level)
+                .map_err(|e| io::Error::other(format!("PNG encode failed: {e}")))?
+        }
+        BitmapEncoderOptions::Jpeg(opts) => {
+            if !(0..=100).contains(&opts.quality) {
+                return Err(io::Error::new(io::ErrorKind::InvalidInput, "Unknown quality"));
+            }
+            if width > u16::MAX as u32 || height > u16::MAX as u32 {
+                return Err(io::Error::other(
+                    "Could not encode image: a JPEG is at most 65535 pixels wide and high",
+                ));
+            }
+            let quality = opts.quality.clamp(1, 100) as u32;
+            encode_jpeg_rgba(&rgba, width, height, quality)
+                .map_err(|e| io::Error::other(format!("JPEG encode failed: {e}")))?
+        }
+    };
+    stream.write_all(&encoded)
+}
+
+impl IBitmapImpl for ProGpuBitmap {
+    fn dpi(&self) -> Vector {
+        self.dpi
+    }
+    fn pixel_size(&self) -> PixelSize {
+        self.size
+    }
+    fn version(&self) -> i32 {
+        self.pixels.version.load(Ordering::Relaxed)
+    }
+    fn save(&self, stream: &mut dyn io::Write, options: &BitmapEncoderOptions) -> io::Result<()> {
+        let (width, height) = (self.size.width.max(0) as u32, self.size.height.max(0) as u32);
+        self.with_pixels(|pixels| {
+            encode(
+                pixels,
+                width,
+                height,
+                self.row_bytes,
+                self.format,
+                self.alpha_format,
+                stream,
+                options,
+            )
+        })
+    }
+    fn dispose(&self) {}
+    fn as_any(&self) -> &dyn Any {
+        self
+    }
+    fn as_readable_bitmap(&self) -> Option<&dyn IReadableBitmapImpl> {
+        Some(self)
+    }
+}
+
+struct BitmapLock {
+    pixels: Arc<Pixels>,
+    size: PixelSize,
+    row_bytes: usize,
+    dpi: Vector,
+    format: PixelFormat,
+    alpha_format: AlphaFormat,
+}
+
+impl ILockedFramebuffer for BitmapLock {
+    fn address(&self) -> *mut u8 {
+        self.pixels.data().as_mut_ptr()
+    }
+    fn with_data(&self, access: &mut dyn FnMut(&mut [u8])) {
+        access(&mut self.pixels.data());
+    }
+    fn size(&self) -> PixelSize {
+        self.size
+    }
+    fn row_bytes(&self) -> i32 {
+        self.row_bytes as i32
+    }
+    fn dpi(&self) -> Vector {
+        self.dpi
+    }
+    fn format(&self) -> PixelFormat {
+        self.format
+    }
+    fn alpha_format(&self) -> AlphaFormat {
+        self.alpha_format
+    }
+    fn dispose(&self) {
+        self.pixels.version.fetch_add(1, Ordering::Relaxed);
+    }
+}
+
+impl IReadableBitmapImpl for ProGpuBitmap {
+    fn format(&self) -> Option<PixelFormat> {
+        Some(self.format)
+    }
+    fn alpha_format(&self) -> Option<AlphaFormat> {
+        Some(self.alpha_format)
+    }
+    fn lock(&self) -> Rc<dyn ILockedFramebuffer> {
+        Rc::new(BitmapLock {
+            pixels: self.pixels.clone(),
+            size: self.size,
+            row_bytes: self.row_bytes,
+            dpi: self.dpi,
+            format: self.format,
+            alpha_format: self.alpha_format,
+        })
+    }
+}
+
+impl IWriteableBitmapImpl for ProGpuBitmap {}
+
+pub(crate) fn write_frame(
+    frame: &[u8],
+    width: usize,
+    height: usize,
+    target: &mut [u8],
+    row_bytes: usize,
+    format: PixelFormat,
+    alpha_format: AlphaFormat,
+) -> bool {
+    let bpp = bytes_per_pixel(format);
+    if !is_supported(format) || row_bytes < width * bpp || frame.len() < width * height * 4 {
+        return false;
+    }
+    if height > 0 && target.len() < row_bytes * (height - 1) + width * bpp {
+        return false;
+    }
+    if format == PixelFormat::RGB565 {
+        for row in 0..height {
+            let source = &frame[row * width * 4..(row + 1) * width * 4];
+            let destination = &mut target[row * row_bytes..row * row_bytes + width * 2];
+            for (pixel, out) in source.chunks_exact(4).zip(destination.chunks_exact_mut(2)) {
+                let v = ((u16::from(pixel[0]) >> 3) << 11)
+                    | ((u16::from(pixel[1]) >> 2) << 5)
+                    | (u16::from(pixel[2]) >> 3);
+                out.copy_from_slice(&v.to_le_bytes());
+            }
+        }
+        return true;
+    }
+    let bgra = format == PixelFormat::BGRA8888;
+    for row in 0..height {
+        let source = &frame[row * width * 4..(row + 1) * width * 4];
+        let destination = &mut target[row * row_bytes..row * row_bytes + width * 4];
+        for (pixel, out) in source.chunks_exact(4).zip(destination.chunks_exact_mut(4)) {
+            let (mut r, mut g, mut b, mut a) = (pixel[0], pixel[1], pixel[2], pixel[3]);
+            match alpha_format {
+                AlphaFormat::Premul => {}
+                AlphaFormat::Unpremul => {
+                    if a != 0 && a != 255 {
+                        let straight =
+                            |value: u8| ((value as u32 * 255 + a as u32 / 2) / a as u32).min(255) as u8;
+                        (r, g, b) = (straight(r), straight(g), straight(b));
+                    }
+                }
+                AlphaFormat::Opaque => a = 255,
+            }
+            if bgra {
+                out.copy_from_slice(&[b, g, r, a]);
+            } else {
+                out.copy_from_slice(&[r, g, b, a]);
+            }
+        }
+    }
+    true
+}
+
+impl IRenderTargetBitmapImpl for ProGpuBitmap {
+    fn create_drawing_context(&self) -> Box<dyn IDrawingContextImpl> {
+        let gpu = default_gpu();
+        let (width, height) = (self.size.width.max(1) as u32, self.size.height.max(1) as u32);
+        let (pixels, size, row_bytes, format, alpha_format) = (
+            self.pixels.clone(),
+            self.size,
+            self.row_bytes,
+            self.format,
+            self.alpha_format,
+        );
+        let target = gpu.clone();
+        let mut context = ProGpuDrawingContext::with_gpu(
+            SceneBuilder::new(),
+            gpu,
+            Some(Box::new(move |mut recording| {
+                let Some(gpu) = target else { return };
+                let Some(engine) = gpu.offscreen() else { return };
+                let texture = GpuTexture::new(gpu.device(), width, height);
+                match recording.render(
+                    engine,
+                    texture.view(),
+                    Some(texture.raw()),
+                    width,
+                    height,
+                    false,
+                ) {
+                    Ok(()) => {
+                        let frame = texture.read();
+                        let mut data = pixels.data();
+                        if write_frame(
+                            &frame,
+                            size.width.max(0) as usize,
+                            size.height.max(0) as usize,
+                            &mut data,
+                            row_bytes,
+                            format,
+                            alpha_format,
+                        ) {
+                            pixels.version.fetch_add(1, Ordering::Relaxed);
+                        }
+                    }
+                    Err(error) => {
+                        notes::failure(&format!("a render-target bitmap was not drawn: {error}"))
+                    }
+                }
+            })),
+        )
+        .with_viewport(self.size);
+        if self.version() != 0 {
+            let all = Rect::new(0.0, 0.0, self.size.width as f64, self.size.height as f64);
+            context.draw_bitmap(self, 1.0, all, all);
+        }
+        context.scale_drawing(Vector::new(self.dpi.x / 96.0, self.dpi.y / 96.0));
+        Box::new(context)
+    }
+}
