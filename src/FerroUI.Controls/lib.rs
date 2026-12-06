@@ -330,7 +330,7 @@ pub use info_bar::{
     InfoBar, InfoBarCloseReason, InfoBarClosedEventArgs, InfoBarClosingEventArgs, InfoBarOpenedEventArgs,
     InfoBarSeverity,
 };
-pub use progress_ring::ProgressRing;
+pub use progress_ring::{IProgressRingVisualHost, ProgressRing};
 #[cfg(test)]
 mod info_badge_tests;
 #[cfg(test)]
@@ -884,7 +884,7 @@ mod calendar;
 mod calendar_date_picker;
 pub use calendar::{
     Calendar, CalendarBlackoutDatesCollection, CalendarDateChangedEventArgs, CalendarDateRange, CalendarMode, CalendarModeChangedEventArgs,
-    CalendarSelectionMode,
+    CalendarIdentifiers, CalendarSelectionMode,
 };
 pub use calendar_date_picker::{
     CalendarDatePicker, CalendarDatePickerDateValidationErrorEventArgs, CalendarDatePickerFormat,

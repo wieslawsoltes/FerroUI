@@ -1118,6 +1118,7 @@ fn annotated_scroll_bar_migrates_to_the_native_control() {
     assert_eq!(bar.attribute("SmallChange"), Some("20"));
 }
 
+#[test]
 fn semantic_zoom_and_its_views_stay_in_the_default_namespace() {
     let result = migrate(
         "<SemanticZoom IsZoomedInViewActive='False' CanChangeViews='True'>\
