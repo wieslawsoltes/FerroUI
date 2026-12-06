@@ -55,7 +55,7 @@ impl TextFormatterImpl {
 
         match paragraph_properties.text_wrapping() {
             TextWrapping::NoWrap => {
-                let mut line_runs = Self::add_ref_shaped_runs(&cached.shaped_runs);
+                let mut line_runs = cached.shaped_runs.to_vec();
                 super::text_tab_layout::resolve_tabs(&mut line_runs, &**paragraph_properties, paragraph_width);
 
                 let text_line = TextLineImpl::with_line_indent(
@@ -75,7 +75,7 @@ impl TextFormatterImpl {
                 text_line
             }
             TextWrapping::WrapWithOverflow | TextWrapping::Wrap => {
-                let mut runs = Self::add_ref_shaped_runs(&cached.shaped_runs);
+                let mut runs = cached.shaped_runs.to_vec();
 
                 Self::perform_text_wrapping(
                     &mut runs,
@@ -104,22 +104,6 @@ impl TextFormatterImpl {
         text_run_cache.adopt_line_glyph_runs(&TextLine::text_runs(text_line));
         text_line.finalize_line();
         text_run_cache.keep_line_glyph_runs(&TextLine::text_runs(text_line));
-    }
-
-    /// Produces a list of text runs for a line, adding an extra reference to each
-    /// [`ShapedTextRun`] so that the caller owns a disposable reference.
-    fn add_ref_shaped_runs(runs: &[Rc<dyn TextRun>]) -> Vec<Rc<dyn TextRun>> {
-        let mut result = Vec::with_capacity(runs.len());
-
-        for run in runs {
-            if let Some(shaped) = run.downcast_ref::<ShapedTextRun>() {
-                shaped.add_reference();
-            }
-
-            result.push(run.clone());
-        }
-
-        result
     }
 
     /// Split a sequence of runs into two segments at specified length.
@@ -210,10 +194,6 @@ impl TextFormatterImpl {
                     if let Some(split_second) = split.second {
                         second.push(split_second);
                     }
-
-                    // The split produced fresh ShapedTextRuns for each half, so the
-                    // caller's reference to the original is no longer needed — release it.
-                    shaped_text_characters.dispose();
 
                     // current_run is consumed by the split; the trailing loop adds the
                     // runs *after* it.
@@ -1285,12 +1265,7 @@ impl TextFormatterImpl {
                         return None;
                     }
 
-                    let replacement: Rc<dyn TextRun> =
-                        Rc::new(ShapedTextRun::new(new_buffer, shaped_text_run.run_properties().clone()));
-
-                    shaped_text_run.dispose();
-
-                    Some(replacement)
+                    Some(Rc::new(ShapedTextRun::new(new_buffer, shaped_text_run.run_properties().clone())) as Rc<dyn TextRun>)
                 });
 
                 if let Some(replacement) = replacement {
@@ -1315,6 +1290,10 @@ impl TextFormatterImpl {
 }
 
 impl TextFormatter for TextFormatterImpl {
+    fn is_default_formatter(&self) -> bool {
+        true
+    }
+
     fn format_line(
         &self,
         text_source: &dyn ITextSource,

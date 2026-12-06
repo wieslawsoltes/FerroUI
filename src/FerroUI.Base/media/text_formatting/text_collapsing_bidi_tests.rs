@@ -162,7 +162,7 @@ fn end_of_paragraph_is_at_the_visual_end_of_the_paragraph_direction() {
     }
 }
 
-/// The glyphs a line can still draw: a disposed run has none.
+/// The glyphs of the shaped runs of a line.
 fn glyph_count(line: &dyn TextLine) -> usize {
     line.text_runs()
         .iter()

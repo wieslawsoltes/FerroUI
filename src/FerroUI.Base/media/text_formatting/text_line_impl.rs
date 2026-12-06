@@ -1367,33 +1367,7 @@ impl TextLine for TextLineImpl {
             return self;
         };
 
-        // Both lines dispose their runs, and a collapser may split a run of this line, which
-        // releases one reference to it. So the collapsed line gets its own reference to each run
-        // it reuses, and a run that was split stays valid in this line.
-        let source_runs: Vec<(Rc<dyn TextRun>, i32)> = self
-            .text_runs
-            .borrow()
-            .iter()
-            .filter_map(|run| {
-                let shaped = run.downcast_ref::<ShapedTextRun>()?;
-                let count = shaped.reference_count();
-                shaped.add_reference();
-                Some((run.clone(), count))
-            })
-            .collect();
-
-        let collapsed_runs = collapsing_properties.collapse(&*self);
-
-        for (run, count) in &source_runs {
-            let is_reused = collapsed_runs.as_ref().is_some_and(|runs| runs.iter().any(|other| same_run(other, run)));
-            if let Some(shaped) = run.downcast_ref::<ShapedTextRun>() {
-                if !is_reused && shaped.reference_count() > *count {
-                    shaped.dispose();
-                }
-            }
-        }
-
-        let Some(collapsed_runs) = collapsed_runs else {
+        let Some(collapsed_runs) = collapsing_properties.collapse(&*self) else {
             return self;
         };
 
@@ -1842,13 +1816,9 @@ impl TextLine for TextLineImpl {
     }
 
     fn dispose(&self) {
-        // The runs are released: ink that was not asked for is not measured any more.
+        // Ink that was not asked for is not measured any more. The runs are released with the
+        // last handle of the line or of the lines and breaks that share them.
         self.ink_pending.set(false);
-        for text_run in self.text_runs.borrow().iter() {
-            if let Some(shaped_text_run) = text_run.downcast_ref::<ShapedTextRun>() {
-                shaped_text_run.dispose();
-            }
-        }
     }
 
     fn as_any(&self) -> &dyn Any {

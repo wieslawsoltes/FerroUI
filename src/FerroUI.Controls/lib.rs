@@ -3,6 +3,7 @@
 
 pub mod animation;
 mod swipe_control;
+mod breadcrumb_bar;
 pub mod application_lifetimes;
 pub mod automation;
 pub mod chrome;
@@ -164,6 +165,7 @@ pub use i_clickable_control::{as_clickable_control, register_clickable_control};
 pub use i_command_source::{as_command_source, register_command_source};
 pub use button_spinner::{ButtonSpinner, ButtonSpinnerImpl, ButtonSpinnerImplExt, ButtonSpinnerVTable, Location};
 pub use check_box::CheckBox;
+pub use breadcrumb_bar::{BreadcrumbBar, BreadcrumbBarItem, BreadcrumbBarItemClickedEventArgs};
 pub use swipe_control::{
     ExecuteItemsHaveOneItem, SwipeBehaviorOnInvoked, SwipeControl, SwipeItem, SwipeItemInvokedEventArgs, SwipeItems,
     SwipeMode,
@@ -288,7 +290,7 @@ mod i_tool_tip_service;
 mod tool_tip;
 mod tool_tip_service;
 pub use i_tool_tip_service::IToolTipService;
-pub use tool_tip::ToolTip;
+pub use tool_tip::{KeyboardAcceleratorPlacementMode, ToolTip};
 pub use tool_tip_service::ToolTipService;
 #[cfg(test)]
 mod tool_tip_tests;
@@ -328,7 +330,7 @@ pub use info_bar::{
     InfoBar, InfoBarCloseReason, InfoBarClosedEventArgs, InfoBarClosingEventArgs, InfoBarOpenedEventArgs,
     InfoBarSeverity,
 };
-pub use progress_ring::ProgressRing;
+pub use progress_ring::{IProgressRingVisualHost, ProgressRing};
 #[cfg(test)]
 mod info_badge_tests;
 #[cfg(test)]
@@ -882,7 +884,7 @@ mod calendar;
 mod calendar_date_picker;
 pub use calendar::{
     Calendar, CalendarBlackoutDatesCollection, CalendarDateChangedEventArgs, CalendarDateRange, CalendarMode, CalendarModeChangedEventArgs,
-    CalendarSelectionMode,
+    CalendarIdentifiers, CalendarSelectionMode,
 };
 pub use calendar_date_picker::{
     CalendarDatePicker, CalendarDatePickerDateValidationErrorEventArgs, CalendarDatePickerFormat,

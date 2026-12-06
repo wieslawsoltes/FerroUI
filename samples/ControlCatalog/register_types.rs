@@ -84,7 +84,11 @@ pub fn register_types() {
         ferroui_themes_material::register_types();
         ferroboard_controls::register_types();
         ferroui_controls_color_picker::register_types();
+        ferroui_controls_webview::register_types();
+        ferroui_controls_keytips::register_types();
         ferroui_controls_inking::register_types();
+        ferroui_controls_markdown::register_types();
+        ferroui_animated_visuals::register_types();
         ferroui_controls_repeater::register_types();
         ferroui_controls_livecharts::register_types();
         treedatagrid_demo::register_types();
