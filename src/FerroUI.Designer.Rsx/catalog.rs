@@ -53,14 +53,23 @@ pub(crate) fn property(class: &str, name: &str) -> Option<Literal> {
         return Some(Literal::Text);
     }
     let info = schema().property(class, None, name)?;
-    if matches!(name, "Width" | "Height") && info.type_name == "f64"
+    if info.type_name == "f64"
         && !info.read_only && !info.event && !info.attached
-        && schema().type_info(class, None).zip(schema().type_info("Layoutable", None))
-            .is_some_and(|(actual, layoutable)| schema().type_assignable_to(actual, layoutable))
+        && automatic_dimension(class, name)
     {
         return Some(Literal::Dimension);
     }
     property_codec(&info)
+}
+
+fn automatic_dimension(class: &str, name: &str) -> bool {
+    let owner = match name {
+        "Width" | "Height" => "Layoutable",
+        "ItemWidth" | "ItemHeight" => "WrapPanel",
+        _ => return false,
+    };
+    schema().type_info(class, None).zip(schema().type_info(owner, None))
+        .is_some_and(|(actual, owner)| schema().type_assignable_to(actual, owner))
 }
 
 pub(crate) fn property_codec(info: &PropertyInfo) -> Option<Literal> {
@@ -85,7 +94,8 @@ pub(crate) fn property_codec(info: &PropertyInfo) -> Option<Literal> {
         "HorizontalAlignment" | "VerticalAlignment" | "Orientation" => {
             Literal::enumeration("ferroui_base::layout", info)
         }
-        "FlexAlignContent" | "FlexAlignItems" | "FlexDirection" | "FlexJustifyContent" | "FlexWrap" => {
+        "FlexAlignContent" | "FlexAlignItems" | "FlexDirection" | "FlexJustifyContent" | "FlexWrap"
+        | "WrapPanelItemsAlignment" | "WrapPanelItemsStretch" => {
             Literal::enumeration("ferroui_controls", info)
         }
         "Option<FlexAlignItems>" if info.attached && info.name == "AlignSelf" => {

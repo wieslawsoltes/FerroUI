@@ -345,17 +345,20 @@ To try this, open the paired sample and select **Card**. Switch its width to **F
 
 ## Set panel flow and alignment
 
-In **Select** mode, select a StackPanel, ReversibleStackPanel, FlexPanel, or an authored direct child. Open **Panel Flow** beside the selection label. The editor identifies the owning panel and groups its settings by **Flow**, **Main axis**, **Cross axis**, and **Selected child**. The axis labels follow the current orientation or direction.
+In **Select** mode, select a StackPanel, ReversibleStackPanel, WrapPanel, FlexPanel, or an authored direct child. Open **Panel Flow** beside the selection label. The editor identifies the owning panel and groups its settings by **Flow**, **Main axis**, **Cross axis**, and **Selected child** where available. The axis labels follow the current orientation or direction.
 
 | Layout | Available settings |
 | --- | --- |
 | StackPanel | Orientation and spacing. Use negative spacing to overlap adjacent items. For a direct child, choose its cross-axis alignment. |
 | ReversibleStackPanel | StackPanel settings plus **Reverse order**. |
+| WrapPanel | Orientation, item and line spacing, item alignment and stretching, and shared item width and height. Set either item dimension to **Auto** to use each child’s desired size on that axis. |
 | FlexPanel | Direction, wrapping, item justification, item and line alignment, and row and column spacing. For a direct child, edit item alignment, **Grow**, or **Shrink**. Choose **Use panel** to clear its local alignment override. |
 
 Choose a direction or orientation with the icon buttons. Toggles apply immediately. For other choices, use the check icon or press Space or Enter while it has focus. Enter also applies from an exact numeric field. Use **FerroUI: Arrange Selection** → **Panel Flow…** to edit the same fields from the keyboard picker. The designer applies each change to XAML or mapped Rust in one Undo step. A bound, computed, or otherwise protected value shows why it is unavailable.
 
-Try **StackLayout** and **FlexLayout** in the layout sample. Select a child to see its settings. Keep wrapping enabled on **FlexLayout** and use **Sizing** to change its width from 232 to 150 logical pixels. Watch the items flow onto new lines. [Layout sample](../samples/LayoutHelpers.xaml) · [Designer Studio workflow](../native-controls.md#edit-panel-flow-and-alignment) · [MCP workflow](reference.md#edit-panel-flow-with-mcp)
+Set a WrapPanel’s item width or height to a nonnegative size in logical pixels, or choose **Set item width to Auto** or **Set item height to Auto** beside the field. The keyboard picker accepts `Auto`. FerroUI writes an explicit automatic dimension, which lets the panel measure its items even when a style supplied a fixed size. Under **Align items**, **Stretch all lines** includes the final line. Choose **Fill final item** under **Stretch final item** to extend the last item into the remaining space on its line.
+
+Try **WrapLayout** in the layout sample. Set its item width to 120 and watch the items move onto separate lines. Choose **Set item width to Auto** to return to the children’s own widths. For **FlexLayout**, keep wrapping enabled and use **Sizing** to change its width from 232 to 150 logical pixels. [Layout sample](../samples/LayoutHelpers.xaml) · [Designer Studio workflow](../native-controls.md#edit-panel-flow-and-alignment) · [MCP workflow](reference.md#edit-panel-flow-with-mcp)
 
 ## Adjust spacing on the canvas
 

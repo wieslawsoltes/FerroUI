@@ -1,9 +1,11 @@
-//! Available properties for the measured Stack or Flex context.
+//! Available properties for the measured flow context.
 use super::field::{Field, options};
 use super::{Context, FlowAxis, FlowLayoutGroup as Group};
 use crate::layout_property::LayoutTarget;
-use ferroui_base::layout::{Layoutable, Orientation};
-use ferroui_controls::{Flex, FlexDirection, FlexPanel, ReversibleStackPanel, StackPanel};
+use ferroui_base::layout::Layoutable;
+use ferroui_controls::{
+    Flex, FlexDirection, FlexPanel, ReversibleStackPanel, StackPanel, WrapPanel,
+};
 
 pub(super) struct Fields<'a, 'b> {
     pub(super) axis: FlowAxis,
@@ -13,6 +15,9 @@ pub(super) struct Fields<'a, 'b> {
 impl<'a, 'b> Fields<'a, 'b> {
     pub(super) fn of(context: &'a Context<'b>) -> Self {
         let panel = &context.panel;
+        if let Some(wrap) = panel.layout.downcast_ref::<WrapPanel>() {
+            return super::wrap::fields(panel, wrap);
+        }
         if let Some(flex) = panel.layout.downcast_ref::<FlexPanel>() {
             let axis = match flex.direction() {
                 FlexDirection::Row | FlexDirection::RowReverse => FlowAxis::Horizontal,
@@ -29,10 +34,7 @@ impl<'a, 'b> Fields<'a, 'b> {
             .layout
             .downcast_ref::<StackPanel>()
             .expect("flow context has a native Flow panel");
-        let axis = match stack.orientation() {
-            Orientation::Horizontal => FlowAxis::Horizontal,
-            Orientation::Vertical => FlowAxis::Vertical,
-        };
+        let axis = FlowAxis::from(stack.orientation());
         let mut fields = Self {
             axis,
             items: Vec::new(),

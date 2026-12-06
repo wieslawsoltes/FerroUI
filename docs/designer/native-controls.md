@@ -313,9 +313,11 @@ The card exposes the modes supported by the current layout. A StackPanel’s sta
 
 ### Edit panel flow and alignment
 
-Select a StackPanel, ReversibleStackPanel, FlexPanel, or a direct child and expand the contextual layout card in **Properties**. **Flow** contains orientation or direction and any available reverse or wrap setting. **Main axis** and **Cross axis** show the current axes and the corresponding spacing and alignment fields. Select a child for **Selected child** settings, including cross-axis alignment in a stack or alignment, Grow, and Shrink in a flex panel.
+Select a StackPanel, ReversibleStackPanel, WrapPanel, FlexPanel, or a direct child and expand the contextual layout card in **Properties**. **Flow** contains orientation or direction and any available reverse or wrap setting. **Main axis** and **Cross axis** show the current axes and the corresponding spacing and alignment fields. Select a child for **Selected child** settings, including cross-axis alignment in a stack or alignment, Grow, and Shrink in a flex panel.
 
-Use the check icon to apply a choice or numeric value. Enter applies from an exact numeric field, and **Reverse order** applies when toggled. Choose **Use panel** to clear a flex item’s alignment override. Hover over a field label for its value or its disabled reason. Each accepted edit uses one Undo step and updates the same XAML or mapped Rust source that VS Code and MCP use. [VS Code workflow](vscode/authoring.md#set-panel-flow-and-alignment) · [MCP workflow](vscode/reference.md#edit-panel-flow-with-mcp)
+Use the check icon to apply a choice or numeric value. Enter applies from an exact numeric field, and **Reverse order** applies when toggled. Choose **Use panel** to clear a flex item’s alignment override. Hover over a field label for its value or its disabled reason.
+
+For a WrapPanel, edit item and line spacing, alignment, stretching, and the shared item width or height. In an item-size field, type `Auto` or clear the field and press Enter to use each child’s desired size on that axis. You can also apply the field with its check icon. Each accepted edit uses one Undo step and updates the same XAML or mapped Rust source that VS Code and MCP use. [VS Code workflow](vscode/authoring.md#set-panel-flow-and-alignment) · [MCP workflow](vscode/reference.md#edit-panel-flow-with-mcp)
 
 ### Wrap selected controls
 

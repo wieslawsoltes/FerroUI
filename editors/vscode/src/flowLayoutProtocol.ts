@@ -10,6 +10,7 @@ export interface FlowLayoutField {
     choices?: { value: string; label: string }[];
     minimum?: number;
     kind: 'choice' | 'number' | 'toggle';
+    allowAuto?: boolean;
     enabled: boolean;
     disabledReason?: string;
 }

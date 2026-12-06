@@ -18,13 +18,13 @@ pub(super) fn tools() -> [Value; 2] {
     [
         s::tool(
             FLOW_LAYOUT,
-            "Inspect the Stack or Flex layout for an authored panel or its direct child, including applicable direction, spacing, alignment, and item properties.",
+            "Inspect Stack, Flex, or Wrap layout for an authored panel or its direct child, including applicable direction, spacing, alignment, and item properties.",
             s::object(json!({"node":s::id()}), &["node"]),
             false,
         ),
         s::tool(
             FLOW_LAYOUT_EDIT,
-            "Change a field from the selected panel's flow model. Use its node, key and canonical value. Use Auto to reset the local Flex item alignment.",
+            "Change a field from the selected panel's flow model. Use its node, key, and canonical value. Auto resets the local Flex item alignment or sets automatic Wrap item sizing.",
             s::object(
                 json!({
                     "node":s::id(),

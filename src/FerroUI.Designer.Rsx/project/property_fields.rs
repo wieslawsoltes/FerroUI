@@ -78,6 +78,46 @@ mod tests {
     use ferroui_designer_core::TextPatch;
 
     #[test]
+    fn wrap_literals_use_the_native_choices_and_automatic_dimension_codec() {
+        use ferroui_designer_core::{Document, Edit};
+
+        let source = r#"fn view() -> Element {
+    rsx! { WrapPanel {
+        name: "Tiles",
+        items_alignment: WrapPanelItemsAlignment::Center,
+        items_stretch: WrapPanelItemsStretch::Last,
+        item_width: /* retain */ 96.0,
+        item_height: ::core::primitive::f64::NAN,
+        line_spacing: gap(),
+        Border {}
+    }}
+}"#;
+        let projection = project_rust(source, source.find("rsx!").unwrap()).unwrap();
+        let markup = projection.xaml();
+        assert!(markup.contains("ItemsAlignment=\"Center\""));
+        assert!(markup.contains("ItemsStretch=\"Last\""));
+        assert!(markup.contains("ItemHeight=\"NaN\""));
+        let wrap = &projection.nodes[0];
+        assert!(wrap.supports_automatic_dimension("ItemWidth"));
+        assert!(wrap.supports_automatic_dimension("ItemHeight"));
+        assert!(!wrap.supports_automatic_dimension("ItemSpacing"));
+        assert!(wrap.expressions.contains_key("LineSpacing"));
+
+        let current = Document::new(markup).unwrap();
+        let target = current.ast().find_name("Tiles").unwrap();
+        let edits = vec![
+            Edit::SetAttribute { node: target, name: "ItemWidth".into(), value: "NaN".into() },
+            Edit::SetAttribute { node: target, name: "ItemsAlignment".into(), value: "StretchAll".into() },
+        ];
+        let mut candidate = current.snapshot_without_history();
+        candidate.apply("Wrap layout", edits.clone()).unwrap();
+        let plan = projection.plan_child_edit(&current, &candidate, &edits, None).unwrap();
+        assert!(plan.authored_source.contains("item_width: /* retain */ ::core::primitive::f64::NAN"));
+        assert!(plan.authored_source.contains("items_alignment: ::ferroui_controls::WrapPanelItemsAlignment::StretchAll"));
+        assert!(plan.authored_source.contains("line_spacing: gap()"));
+    }
+
+    #[test]
     fn native_flow_literals_round_trip_with_child_overrides_and_opaque_values() {
         let source = r#"fn view() -> Element {
     rsx! { ReversibleStackPanel { reverse_order: true,

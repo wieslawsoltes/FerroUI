@@ -1725,7 +1725,7 @@ export class DesignerPanel implements vscode.Disposable {
 }
 
 const emptyNodes: readonly Snapshot['nodes'][number][] = [];
-const flowPanelTypes = new Set(['StackPanel', 'ReversibleStackPanel', 'FlexPanel']);
+const flowPanelTypes = new Set(['StackPanel', 'ReversibleStackPanel', 'FlexPanel', 'WrapPanel']);
 
 function toCanvasNodes(nodes: Snapshot['nodes']): CanvasNode[] {
     const flowPanels = new Set<number>();

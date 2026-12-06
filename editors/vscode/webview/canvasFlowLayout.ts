@@ -10,7 +10,7 @@ type Apply = (edit: FlowLayoutEdit) => void;
 
 export function canvasFlowLayout(post: (message: FlowLayoutRequest) => void): CanvasPropertyEditor<FlowLayoutModel, FlowLayoutEdit> {
     return new CanvasPropertyEditor('canvas-flow-layout', {
-        empty: 'Select a StackPanel or FlexPanel, or one of its authored children.',
+        empty: 'Select an authored StackPanel, WrapPanel, FlexPanel, or a direct child.',
         matches: (model, selected) => (model.child ?? model.panel) === selected,
         send: request => post({ type: 'flowLayout', ...request }),
         render: (model, selected, apply) => ({
@@ -70,13 +70,25 @@ function flowField(field: FlowLayoutField, apply: (value: string) => void): HTML
     const submit = iconButton('check', `Apply ${field.label.toLowerCase()}`);
     submit.type = 'submit';
     submit.dataset.propertyFocus = focus;
-    const update = () => { submit.disabled = !field.enabled || !editor.validity.valid || editor.value === field.value; };
+    const automatic = field.allowAuto ? iconButton('discard', `Set ${field.label.toLowerCase()} to Auto`, () => apply('Auto')) : undefined;
+    if (automatic) {
+        automatic.disabled = !field.enabled || field.value === 'Auto';
+        automatic.dataset.propertyFocus = focus;
+    }
+    const update = () => {
+        submit.disabled = !field.enabled || !editor.validity.valid || editor.value === field.value;
+        if (automatic) {
+            submit.hidden = submit.disabled;
+            automatic.hidden = !submit.hidden;
+        }
+    };
     editor.addEventListener('input', update);
     form.addEventListener('submit', event => {
         event.preventDefault();
         if (!submit.disabled) apply(editor.value);
     });
     form.append(submit);
+    if (automatic) form.append(automatic);
     update();
     return form;
 }
@@ -120,7 +132,8 @@ function valueField(field: FlowLayoutField): HTMLInputElement {
         if (field.minimum !== undefined) editor.min = String(field.minimum);
         editor.step = 'any';
         editor.required = true;
-        editor.value = field.value;
+        if (field.allowAuto) editor.placeholder = 'Auto';
+        editor.value = field.value === 'Auto' && field.allowAuto ? '' : field.value;
     }
     return editor;
 }

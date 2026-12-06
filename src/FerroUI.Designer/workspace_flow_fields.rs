@@ -124,11 +124,27 @@ fn number(field: &FlowLayoutField, commit: Commit) -> (Ref<Control>, Option<Ref<
     text.set_min_width(0.0);
     text.set_font_size(11.0);
     text.set_padding(Thickness::symmetric(4.0, 2.0));
-    text.set_text(Some(&field.value));
+    let allow_auto = field.allow_auto.unwrap_or_default();
+    if allow_auto {
+        text.set_watermark(Some("Auto"));
+        AutomationProperties::set_help_text(
+            &text,
+            Some("Enter a size in pixels, or enter Auto to use the content size."),
+        );
+    }
+    if !allow_auto || field.value != "Auto" {
+        text.set_text(Some(&field.value));
+    }
     let weak = text.downgrade();
     let apply_value = move || {
         if let Some(text) = weak.upgrade() {
-            commit(text.text().unwrap_or_default().trim());
+            let input = text.text().unwrap_or_default();
+            let value = input.trim();
+            if allow_auto && (value.is_empty() || value.eq_ignore_ascii_case("Auto")) {
+                commit("Auto");
+            } else {
+                commit(value);
+            }
         }
     };
     let apply = apply_button(field.label, apply_value.clone());

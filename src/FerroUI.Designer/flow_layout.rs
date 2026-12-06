@@ -1,7 +1,8 @@
-//! Contextual native StackPanel and FlexPanel authoring.
+//! Contextual native StackPanel, FlexPanel, and WrapPanel authoring.
 use crate::DesignerSession;
 use crate::layout_property::{LayoutTarget, RustLayoutMap, RustSource};
-use ferroui_controls::{FlexPanel, StackPanel};
+use ferroui_base::layout::Orientation;
+use ferroui_controls::{FlexPanel, StackPanel, WrapPanel};
 use ferroui_designer_core::{Edit, NodeId};
 use serde::Serialize;
 
@@ -9,6 +10,8 @@ use serde::Serialize;
 mod field;
 #[path = "flow_layout_fields.rs"]
 mod fields;
+#[path = "flow_layout_wrap.rs"]
+mod wrap;
 use fields::Fields;
 
 pub(crate) const FLOW_LAYOUT_LABEL: &str = "Edit flow layout";
@@ -18,6 +21,15 @@ pub(crate) const FLOW_LAYOUT_LABEL: &str = "Edit flow layout";
 pub(crate) enum FlowAxis {
     Horizontal,
     Vertical,
+}
+
+impl From<Orientation> for FlowAxis {
+    fn from(orientation: Orientation) -> Self {
+        match orientation {
+            Orientation::Horizontal => Self::Horizontal,
+            Orientation::Vertical => Self::Vertical,
+        }
+    }
 }
 
 #[derive(Clone, Copy, PartialEq, Eq, Serialize)]
@@ -72,6 +84,8 @@ pub(crate) struct FlowLayoutField {
     pub(crate) kind: FlowLayoutKind,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub(crate) minimum: Option<f64>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub(crate) allow_auto: Option<bool>,
     pub(crate) enabled: bool,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub(crate) disabled_reason: Option<String>,
@@ -99,6 +113,7 @@ impl<'a> Context<'a> {
         let is_flow = |target: &LayoutTarget<'_>| {
             target.layout.downcast_ref::<StackPanel>().is_some()
                 || target.layout.downcast_ref::<FlexPanel>().is_some()
+                || target.layout.downcast_ref::<WrapPanel>().is_some()
         };
         if is_flow(&selected) {
             return Ok(Some(Self {

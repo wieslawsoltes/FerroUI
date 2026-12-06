@@ -28,6 +28,9 @@ pub(super) mod options {
         "Center" => "Center", "Stretch" => "Stretch");
     choices!(HORIZONTAL, "Left" => "Left", "Center" => "Center", "Right" => "Right", "Stretch" => "Stretch");
     choices!(VERTICAL, "Top" => "Top", "Center" => "Center", "Bottom" => "Bottom", "Stretch" => "Stretch");
+    choices!(WRAP_ALIGNMENT, "Start" => "Start", "Center" => "Center", "End" => "End",
+        "Justify" => "Justify", "Stretch" => "Stretch", "StretchAll" => "Stretch all lines");
+    choices!(WRAP_STRETCH, "None" => "None", "Last" => "Fill final item");
 }
 
 pub(super) struct Field<'a, 'b> {
@@ -40,6 +43,7 @@ pub(super) struct Field<'a, 'b> {
     value: String,
     choices: &'static [Choice],
     minimum: Option<f64>,
+    allow_auto: bool,
     unavailable: Option<&'static str>,
 }
 
@@ -62,6 +66,7 @@ impl<'a, 'b> Field<'a, 'b> {
             value: format!("{value:?}"),
             choices,
             minimum: None,
+            allow_auto: false,
             unavailable: None,
         }
     }
@@ -98,6 +103,7 @@ impl<'a, 'b> Field<'a, 'b> {
             value: value.to_string(),
             choices: &[],
             minimum: Some(0.0),
+            allow_auto: false,
             unavailable: None,
         }
     }
@@ -109,6 +115,17 @@ impl<'a, 'b> Field<'a, 'b> {
 
     pub(super) fn signed(mut self) -> Self {
         self.minimum = None;
+        self
+    }
+
+    pub(super) fn automatic_dimension(mut self, is_automatic: bool) -> Self {
+        self.allow_auto = self
+            .target
+            .rust
+            .is_none_or(|(_, mapped)| mapped.supports_automatic_dimension(self.key));
+        if is_automatic {
+            self.value = "Auto".into();
+        }
         self
     }
 
@@ -132,6 +149,7 @@ impl<'a, 'b> Field<'a, 'b> {
             choices: self.choices,
             kind: self.kind,
             minimum: self.minimum,
+            allow_auto: self.allow_auto.then_some(true),
             enabled: disabled_reason.is_none(),
             disabled_reason,
         }
@@ -156,6 +174,9 @@ impl<'a, 'b> Field<'a, 'b> {
             Kind::Choice | Kind::Toggle => {
                 return Err(format!("Choose a supported value for {}", self.label));
             }
+            Kind::Number if self.allow_auto && value.trim().eq_ignore_ascii_case("Auto") => {
+                "Auto".into()
+            }
             Kind::Number => self.numeric_value(value)?,
         };
         let attribute = self.target.writable_attribute(self.property)?;
@@ -171,6 +192,11 @@ impl<'a, 'b> Field<'a, 'b> {
         if self.value == value {
             return Ok(Vec::new());
         }
+        let value = if self.allow_auto && value == "Auto" {
+            "NaN".into()
+        } else {
+            value
+        };
         if let Some(attribute) = attribute {
             return Ok(vec![Edit::SetAttribute {
                 node: self.node(),

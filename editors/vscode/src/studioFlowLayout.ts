@@ -33,12 +33,15 @@ export async function chooseFlowLayout(context: StudioContext, node: number): Pr
 
 async function chooseFlowValue(field: FlowLayoutField): Promise<string | undefined> {
     if (field.kind === 'number') {
-        const { minimum } = field;
-        const prompt = minimum === undefined ? 'Enter a finite number' : `Enter a finite number of at least ${minimum}`;
+        const { minimum, allowAuto } = field;
+        const numeric = minimum === undefined ? 'Enter a finite number' : `Enter a finite number of at least ${minimum}`;
+        const prompt = allowAuto ? `${numeric}, or Auto` : numeric;
         const draft = await editText(prompt, field.value, input => {
+            if (allowAuto && input.trim().toLowerCase() === 'auto') return;
             const value = Number(input);
             if (!input.trim() || !Number.isFinite(value) || (minimum !== undefined && value < minimum)) return `${prompt}.`;
         }, field.label);
+        if (allowAuto && draft?.trim().toLowerCase() === 'auto') return 'Auto';
         return draft === undefined ? undefined : String(Number(draft));
     }
     const next = await choose(field.label, (field.choices ?? []).map(choice => ({

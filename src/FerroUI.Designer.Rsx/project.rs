@@ -75,7 +75,7 @@ impl RsxNode {
         self.class.literal(name).is_some()
     }
 
-    /// Width/Height use the framework's explicit automatic dimension sentinel.
+    /// Whether this property uses the framework's explicit automatic dimension sentinel.
     pub fn supports_automatic_dimension(&self, name: &str) -> bool {
         self.class.literal(name) == Some(literal::Literal::Dimension)
     }
