@@ -21,6 +21,7 @@ export class StageCard {
     private readonly mode = iconButton('cursor', 'Interact', () => this.edit('mode'));
     private readonly pause = iconButton('debug-pause', 'Pause', () => this.edit('pause'));
     private readonly checks = iconButton('check-all', 'Preview checks', () => this.send({ type: 'checks', id: this.stage.id, epoch: this.stage.epoch }));
+    private readonly breakpoints = iconButton('symbol-ruler', 'Responsive breakpoints', () => this.edit('breakpoints'));
     private readonly more = iconButton('ellipsis', 'Stage actions', () => this.menu.prepare(this.more, this.stage, field => this.edit(field)));
     private readonly keyboard: PreviewKeyboard;
     private readonly contacts: StageContacts;
@@ -75,7 +76,8 @@ export class StageCard {
         this.keyboard = new PreviewKeyboard(this.element, artboard, stage.id, this.mode, input =>
             this.send({ type: 'keyboard', id: this.stage.id, epoch: this.stage.epoch, input }));
         this.contacts = new StageContacts(this.image, input => this.send({ type: 'contact', ...input }), () => this.keyboard.enter());
-        tools.append(this.mode, this.keyboard.button, this.pause, this.checks, this.more);
+        this.breakpoints.hidden = true;
+        tools.append(this.mode, this.keyboard.button, this.pause, this.breakpoints, this.checks, this.more);
         this.element.append(header, artboard);
         this.update(stage);
     }
@@ -110,6 +112,7 @@ export class StageCard {
         this.mode.setAttribute('aria-pressed', String(configuration.mode !== 'select'));
         labelButton(this.pause, configuration.auto_update ? `Pause ${name}` : `Resume ${name}`, configuration.auto_update ? 'debug-pause' : 'play');
         labelButton(this.checks, `Preview checks for ${name}`);
+        labelButton(this.breakpoints, `Responsive breakpoints for ${name}`);
         labelButton(this.more, `More actions for ${name}`);
         this.checks.disabled = status.state !== 'ready';
         const stateMessages: Record<string, string> = {
@@ -128,6 +131,10 @@ export class StageCard {
         this.grip.hidden = !enabled;
         this.heading.classList.toggle('stage-drag-title', enabled);
         if (enabled) this.heading.title = `${this.stage.configuration.name} · Drag to reorder`;
+    }
+
+    setBreakpointsAvailable(available: boolean): void {
+        this.breakpoints.hidden = !available;
     }
 
     get imageSource(): string | undefined { return this.image.hidden ? undefined : this.image.src; }
@@ -179,6 +186,8 @@ export class StageCard {
             && status.state === 'ready' && this.displayedEpoch === epoch;
         this.keyboard.update(configuration.name, live && this.keyboardSupported, enabled && this.keyboardSupported);
         this.contacts.update(enabled && this.pointerSupported ? { id, epoch } : undefined);
+        this.breakpoints.disabled = !this.inputCurrent || Boolean(this.scene())
+            || status.state !== 'ready' || this.displayedEpoch !== epoch;
     }
 
     private edit(field: StageField): void {

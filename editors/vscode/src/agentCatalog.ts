@@ -414,6 +414,12 @@ export const agentCatalog = {
         { ...session, stage: node, expected_epoch: integer(0) }, ['session', 'stage', 'expected_epoch']),
     designer_stage_checks: tool('Read source-linked layout, contrast and accessibility findings, the native accessibility tree, and Tab order from the current stage.',
         { ...session, stage: node, expected_epoch: integer(0) }, ['session', 'stage', 'expected_epoch']),
+    designer_stage_breakpoints: tool('Read the authored breakpoint rules, native outcomes, effective setters and optional boundary probes from an accepted stage.',
+        { ...session, stage: node, expected_epoch: integer(0) }, ['session', 'stage', 'expected_epoch']),
+    designer_stage_breakpoint_edit: tool('Apply one reviewed breakpoint field to the owning XAML or Rust buffer in one Undo step. Pass the rule, field and exact model from designer_stage_breakpoints.', {
+        ...session, stage: node, expected_epoch: integer(0), rule: { type: 'string', maxLength: 64 },
+        field: { type: 'string', maxLength: 128 }, value: { type: 'string', maxLength: 512 }, expected_model: { type: 'string', maxLength: 16 },
+    }, ['session', 'stage', 'expected_epoch', 'rule', 'field', 'value', 'expected_model'], true),
     designer_stage_comparison: tool('Plan a preset or matrix against the exact current base stage. Returns the board epoch, available slots, and every validated configuration. Empty matrix axes keep the base value. Use the returned board epoch with designer_stage_change to apply the same comparison.',
         { ...session, stage: node, expected_epoch: integer(0), comparison: stageComparisonSchema },
         ['session', 'stage', 'expected_epoch', 'comparison']),

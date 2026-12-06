@@ -7,16 +7,29 @@ Use FerroUI Designer to edit a view alongside a native preview of its unsaved so
 
 ## Install and open a view
 
-Use desktop VS Code 1.102 or newer and a FerroUI Designer VSIX for the workspace host’s operating system and architecture. The platform package includes the XAML language server and native preview helper.
+Use desktop VS Code 1.102 or newer and a FerroUI Designer VSIX that matches the workspace host’s operating system and architecture. The package includes the XAML language server and native preview helper. Install rust-analyzer for Cargo and Rust language features. [rust-analyzer on the Marketplace](https://marketplace.visualstudio.com/items?itemName=rust-lang.rust-analyzer)
 
 - To use a CI build, open the **Visual designer** run for the source you want. Download the matching `ferroui-vsix-<OS>-<architecture>` artifact from **Artifacts** and extract `ferroui-designer.vsix`. The workflow uploads these artifacts when the installed VSIX build is enabled. [Visual designer workflow](https://github.com/wieslawsoltes/FerroUI/actions/workflows/designer.yml)
-- To make a package for your own host, build the helpers and package the extension from the same checkout. [Build a VSIX](../../../editors/vscode/README.md#install-or-develop-from-the-repository)
+- To make a package for your own host, build the helpers and package the extension from the same checkout. [Build a VSIX](../../../editors/vscode/README.md#build-a-platform-vsix)
 
-1. In the VS Code window where you will use FerroUI, run **Extensions: Install from VSIX** and choose the platform package. Install rust-analyzer for Cargo and Rust language features. [rust-analyzer on the Marketplace](https://marketplace.visualstudio.com/items?itemName=rust-lang.rust-analyzer)
-2. Open a trusted folder with a FerroUI project. To try the built-in controls and language features without building a project, open the designer sample from a trusted source checkout. [DesignWorkflows.xaml](../samples/DesignWorkflows.xaml)
-3. Run **FerroUI: Open Designer** from the editor toolbar or Command Palette. VS Code opens **Design** beside the source. For a file with several `rsx!` invocations, place the caret inside the one you want or choose it from the designer’s RSX picker.
-4. Select a control in the canvas. Open **Show Properties** and edit its width or text. The matching edit appears in the unsaved source. Use VS Code’s Undo to restore it.
-5. Use **Interact** in the designer to try its controls. Build and run the project when the view needs application services, custom controls, or real data.
+1. In the VS Code window where you will use FerroUI, run **Extensions: Install from VSIX** and choose the platform package.
+2. Open a trusted folder containing a FerroUI project or a loose view. To try the designer without building a project, open the XAML sample in a FerroUI checkout or save a copy of it in your folder. [DesignWorkflows.xaml](../samples/DesignWorkflows.xaml)
+3. Run **FerroUI: Open Designer** from the editor toolbar or Command Palette. VS Code opens **Design** beside the source. If a Rust file contains several `rsx!` invocations, place the caret inside one before opening Design or select it from the designer’s RSX picker.
+4. In **Select** mode, click **Save preferences** in the sample. Run **FerroUI: Show Properties** and change the button’s **Content** from **Save preferences** to **Save changes**. The canvas and unsaved XAML buffer update. Undo in the source editor to restore the previous text.
+5. To add a control, select the sample’s button and run **FerroUI: Show Toolbox**. Use Tab to focus a Toolbox item, then press Shift+Enter to review placements before, inside, or after the selection. You can also drag from Toolbox onto a canvas landing hint. Choose **Interact** to use or scroll the native controls. [Place controls with the keyboard](authoring.md#place-or-move-controls-without-dragging)
+
+To try the same authoring workflow in Rust, open the RSX sample from the FerroUI checkout or create a project with **FerroUI: New Project**. [RSX views](../../../editors/vscode/test/fixtures/views.rs) · [Create an XAML or RSX app](authoring.md#start-a-ferroui-project)
+
+## Choose a preview
+
+| What you need | Command |
+| --- | --- |
+| Edit the unsaved XAML or mapped Rust view and try it with the designer’s native controls | [**Open Designer**](authoring.md#use-the-native-design-preview) |
+| Compare sizes, themes, breakpoints, visual states, or fixtures side by side | [**Open Preview Stages**](motion.md#compare-design-data-and-environments) |
+| Mount a view using your app’s registered types, services, and fixture data | [**Open App-Hosted Design**](runtime.md#render-with-your-app-in-app-preview) |
+| Inspect or interact with windows in a managed or attached app session | [**Open Live App**](runtime.md#inspect-the-actual-window-in-live-app) |
+
+Use **Run with Hot Reload** to launch a managed Cargo app and see eligible XAML and Rust changes apply as you save. [Hot reload and debug](runtime.md#hot-reload-and-debug-the-running-application)
 
 ## Open a remote workspace
 
@@ -50,6 +63,7 @@ Build and run Cargo targets from the connected window. Install your Rust debug a
 | Map external components, exchange assets, and convert design tokens | [Review design handoff](authoring.md#review-design-handoff) |
 | Compose XAML styles and compare Light, Dark, and High contrast colors | [Edit styles, control themes, and palettes](styles.md) |
 | Edit a clip or state transition, compare variants, or play a prototype | [Animate and preview variations](motion.md) |
+| Inspect responsive rules, edit exact thresholds, and compare the layouts around a boundary | [Inspect and compare responsive breakpoints](motion.md#inspect-and-compare-responsive-breakpoints) |
 | Preview with the app’s types and data, inspect a running window, or hot reload | [Run and inspect a view](runtime.md) |
 | Run several Cargo targets and open a Live App editor for each | [Run several app sessions](runtime.md#run-several-app-sessions) |
 | Launch, inspect, or debug a mobile app | [iOS Simulator](runtime.md#run-an-app-on-an-ios-simulator) · [iPhone and iPad](runtime.md#run-an-app-on-an-iphone-or-ipad) · [Android](runtime.md#run-or-attach-an-android-app) · [Android Rust debugging](runtime.md#debug-rust-on-android) |
@@ -60,12 +74,13 @@ Build and run Cargo targets from the connected window. Install your Rust debug a
 
 The canvas toolbar and its **More designer actions** menu open the workbench views. You can also run their **FerroUI** commands from the Command Palette. Drag a view’s title or use **View: Move View** to place Toolbox, Outline, Properties, Events, Behaviors, Resources, and Assets where you use them. **FerroUI Timeline** opens in the VS Code Panel, below the editor groups in the default workbench layout. Drag the Panel divider to size it or use **Maximize Panel**. [VS Code custom layout](https://code.visualstudio.com/docs/configure/custom-layout)
 
-When a design changes, the last accepted frame stays visible until the replacement is ready. The canvas can decode a replacement while the VS Code window is covered, so zoom and pan use the refreshed artboard when you return to its tab.
+When a design changes, the last accepted frame stays visible until the replacement is ready. Source-backed actions resume when the current frame has rendered.
 
 ## If the designer does not open
 
 | Symptom | What to check |
 | --- | --- |
+| FerroUI commands are unavailable | Use desktop VS Code and a trusted folder on a supported workspace host. Open an XAML file or a Rust file that contains `rsx!`. Check that **FerroUI Designer** is enabled in the Extensions view. |
 | XAML has no completion or diagnostics | Select **FerroUI XAML** as the file’s language mode. Check that the native language server matches the workspace host, then run **FerroUI: Restart XAML Language Server**. |
 | The renderer fails to start | Check the platform package or set `ferroui.preview.path` to the native executable from the matching checkout. |
 | A layout action or policy is missing | Select an eligible authored control in **Select** mode and wait for the current frame to render. Use the native preview helper bundled with your VSIX, or set `ferroui.preview.path` to a helper built from the same revision. [Layout actions](authoring.md#wrap-selected-controls) |

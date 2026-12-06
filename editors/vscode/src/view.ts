@@ -578,6 +578,7 @@ export function stagesHtml(webview: vscode.Webview, root: vscode.Uri): string {
     <button type="button" data-stage-action="layout">${icon('layout')}Sizing…</button>
     <button type="button" data-stage-action="designData">${icon('database')}Design data…</button>
     <button type="button" data-stage-action="state">${icon('symbol-enum')}Visual states…</button>
+    <button type="button" data-stage-action="breakpoints" hidden>${icon('symbol-ruler')}Responsive breakpoints…</button>
     <button type="button" data-stage-action="compare" hidden>${icon('split-horizontal')}Compare variants…</button>
     <button type="button" data-stage-action="compareSource" hidden>${icon('diff')}Compare source with Git…</button>
     <button type="button" data-stage-action="duplicate" hidden>${icon('copy')}Duplicate stage</button>

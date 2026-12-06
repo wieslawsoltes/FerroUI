@@ -1,4 +1,5 @@
 import { Buffer } from 'node:buffer';
+import { createHash } from 'node:crypto';
 import { setTimeout as delay } from 'node:timers/promises';
 import * as path from 'node:path';
 import * as vscode from 'vscode';
@@ -8,7 +9,9 @@ import { NativePreview } from './nativePreview';
 import { errorMessage, type Range, type Source } from './protocol';
 import { fitStageCamera, type FromStages, type NativeStageChange, type PrototypeCommand, type PrototypeEdit, type PrototypeInput, type PrototypeScene, type StageCamera, type StageChange, type StageComparisonRequest, type StageDocument, type StageInfo, type StageKeyboard, type StageManifest, type StageModel, type StagePointerInput, type StageTarget, type StagesRequest, type ToStages } from './stagesProtocol';
 import { pickStageCheck } from './stageChecksPicker';
-import { chooseStageComparison } from './stageComparisonPicker';
+import { chooseStageBreakpoint } from './stageBreakpointPicker';
+import type { StageBreakpointEdit, StageBreakpointEditResult } from './stageBreakpointProtocol';
+import { chooseStageComparison, reviewStageComparison } from './stageComparisonPicker';
 import { StageSourceDiffs } from './stageSourceDiffs';
 import { dimensions, editStageEnvironment } from './stageEnvironmentPicker';
 import { StageFrames } from './stageFrames';
@@ -17,7 +20,7 @@ import { chooseStageState } from './stageStatePicker';
 import { sameStageSource, stageUsesSource, retargetStageManifest, type StageFileMove } from './stageSourceMoves';
 import { StageViewState, type SavedStageView } from './stageViewState';
 import { choose, editText } from './studioContext';
-import { asRange, languageOf, sourceOf } from './textDocument';
+import { applyTextEdits, asRange, languageOf, sourceOf } from './textDocument';
 import { stagesHtml, webviewOptions } from './view';
 import { isWorkspaceFile, resolveWorkspaceFile } from './workspacePaths';
 
@@ -117,6 +120,7 @@ class StageSession {
     private generation = 0;
     private ready = false;
     private busy = false;
+    private editingBreakpoint = false;
     private disposed = false;
     private workbenchReducedMotion = false;
     private prototypeReducedMotion = false;
@@ -190,6 +194,39 @@ class StageSession {
 
     checks(id: number, epoch: number, signal: AbortSignal) {
         return this.readStage({ id, epoch }, signal, (client, stage) => client.stageChecks(stage));
+    }
+
+    breakpoints(target: StageTarget, signal: AbortSignal) {
+        return this.readStage(target, signal, (client, stage) => client.stageBreakpoints(stage));
+    }
+
+    async editBreakpoint(request: StageBreakpointEdit, signal: AbortSignal): Promise<StageBreakpointEditResult> {
+        if (!vscode.workspace.isTrusted) throw new Error('Editing responsive rules requires a trusted workspace.');
+        if (this.editingBreakpoint) throw new Error('A responsive rule edit is already in progress.');
+        this.editingBreakpoint = true;
+        try {
+            const model = await this.wait(signal);
+            const stage = this.currentInputStage(model, request);
+            const generation = this.generation;
+            const plan = await this.readStage(request, signal, client => client.planStageBreakpointEdit(request));
+            const uri = vscode.Uri.parse(plan.uri, true);
+            if (!sameStageSource(uri, vscode.Uri.parse(stage.configuration.source_uri, true))) {
+                throw new Error('The breakpoint edit does not belong to this stage’s source.');
+            }
+            const document = await vscode.workspace.openTextDocument(uri);
+            const version = document.version;
+            signal.throwIfAborted();
+            this.currentInputStage(model, request);
+            const revision = createHash('sha256').update(document.getText(), 'utf8').digest('hex');
+            if (!languageOf(document) || revision !== plan.sourceRevision) {
+                throw new Error('The breakpoint source changed. Open the rule on the current stage to retry.');
+            }
+            await applyTextEdits(document, version, plan.edits);
+            if (plan.edits.length && generation === this.generation) this.schedule();
+            return { uri: document.uri.toString(), version: document.version, edits: plan.edits.length };
+        } finally {
+            this.editingBreakpoint = false;
+        }
     }
 
     planComparison(request: StageComparisonRequest, signal: AbortSignal) {
@@ -458,7 +495,7 @@ class StageSession {
 
     private schedule(): void {
         if (this.modelGeneration === this.generation) {
-            if (this.model?.keyboardInput || this.model?.pointerInput) this.post({ type: 'inputUnavailable' });
+            if (this.model?.keyboardInput || this.model?.pointerInput || this.model?.breakpoints) this.post({ type: 'inputUnavailable' });
             if (this.model?.pointerInput) void this.client?.then(client => client.cancelStageContacts()).catch(() => {});
         }
         this.frames.clear();
@@ -510,6 +547,7 @@ class StageSession {
         model.pointerInput = client.capabilities.stagePointerInput === true;
         model.stageArrangement = client.capabilities.stageArrangement === true;
         model.sourceComparison = client.capabilities.stageSourceComparison === true && vscode.workspace.isTrusted;
+        model.breakpoints = client.capabilities.stageBreakpoints === true;
         model.prototypeTransitions = client.capabilities.prototypeTransitions === true;
         this.model = model;
         this.modelVersion = this.document.version;
@@ -764,6 +802,25 @@ class StageSession {
                 () => this.stateOptions(id, epoch, AbortSignal.timeout(15_000)),
                 comparison => this.planComparison({ base, comparison }, AbortSignal.timeout(15_000)));
             if (reviewed) return { action: 'compare', base, ...reviewed };
+            return;
+        }
+        if (field === 'breakpoints') {
+            const target = { id, epoch };
+            const name = stage.configuration.name;
+            const rules = await this.breakpoints(target, AbortSignal.timeout(15_000));
+            const choice = await chooseStageBreakpoint(name, rules);
+            if (!choice) return;
+            this.currentInputStage(model, target);
+            if (choice.kind === 'reveal') {
+                await this.revealStageSource(choice.source.uri, choice.source.range, this.generation);
+            } else if (choice.kind === 'edit') {
+                await this.editBreakpoint({ ...target, ...choice.request }, AbortSignal.timeout(15_000));
+            } else {
+                if (stage.configuration.layout !== 'fixed') throw new Error('Choose a fixed stage size to compare breakpoint dimensions.');
+                const reviewed = await reviewStageComparison(name, choice.comparison,
+                    comparison => this.planComparison({ base: target, comparison }, AbortSignal.timeout(15_000)));
+                if (reviewed) return { action: 'compare', base: target, ...reviewed };
+            }
             return;
         }
         if (field === 'compareSource') {

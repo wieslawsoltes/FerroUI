@@ -30,6 +30,7 @@ export class StageMenu {
             const field = action.dataset.stageAction;
             if (field === 'compare') action.hidden = !model.comparisonSizes?.length;
             if (field === 'compareSource') action.hidden = !model.sourceComparison;
+            if (field === 'breakpoints') action.hidden = !model.breakpoints;
             if (field === 'duplicate' || field === 'moveEarlier' || field === 'moveLater') action.hidden = !model.stageArrangement;
         }
     }
@@ -43,6 +44,7 @@ export class StageMenu {
             const field = action.dataset.stageAction as StageField;
             action.disabled = field === 'export' && !hasFrame
                 || field === 'compare' && (!hasFrame || !['ready', 'paused'].includes(stage.status.state))
+                || field === 'breakpoints' && (!hasFrame || stage.status.state !== 'ready')
                 || field === 'moveEarlier' && index < 1
                 || field === 'moveLater' && (index < 0 || !this.model?.stages[index + 1]);
             action.onclick = () => { this.popup.hidePopover(); edit(field); };

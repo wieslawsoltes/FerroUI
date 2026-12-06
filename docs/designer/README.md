@@ -142,6 +142,9 @@ visual-state endpoints. Pinning keeps a stage visible across document tabs; Paus
 automatic source updates. **Focus** returns its context to the editing canvas. Stage settings
 remain separate from authored XAML and can be saved as a versioned set. See the
 [preview-stage guide](xcode-previews.md) for exact behavior and platform boundaries.
+Use **Responsive breakpoints…** on a stage to inspect native responsive states and classes,
+reveal or edit supported rule fields, and compare fixed viewports around a threshold.
+[Responsive breakpoints in Studio](xcode-previews.md#review-responsive-breakpoints)
 Studio's `designer_preview_stage_states` MCP tool lists the scoped authored choices used
 by the stage editor and the VS Code **States…** action.
 Open **Review design tokens** from Studio’s **Project** toolbar. Import a DTCG file or export the active XAML resource dictionary. Inspect the mappings and generated file, adjust keys, paths, supported representations, or the logical pixels per `rem`, then save a new local file. Studio, VS Code, and `designer_design_tokens` share the conversion planner for colors, dimensions, durations, layered shadows, gradient brushes, easing curves, typography, outlines, and transitions. Select a transition row and enter its registered `Type.Property` before saving the native collection. [Design token guide](vscode/authoring.md#review-a-design-token-conversion) · [Apply outline and transition tokens](vscode/authoring.md#apply-outline-and-transition-tokens) · [Studio review](images/studio-design-token-review.png)

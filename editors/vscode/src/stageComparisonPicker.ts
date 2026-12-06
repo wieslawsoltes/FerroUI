@@ -20,17 +20,20 @@ export async function chooseStageComparison(stage: StageInfo, model: StageModel,
         { label: '$(table) Compare matrix…', preset: 'matrix' },
     ] as const);
     if (!choice) return;
-    const review: Review = async comparison => {
-        const draft = await plan(comparison);
-        const count = draft.configurations.length;
-        const detail = draft.configurations.map(summary).join('\n');
-        const confirmation = await vscode.window.showInformationMessage(
-            `Add ${count} comparison ${count === 1 ? 'stage' : 'stages'} to ${name}?`, { modal: true, detail }, 'Add Stages');
-        if (confirmation) return { epoch: draft.epoch, comparison };
-    };
+    const review: Review = comparison => reviewStageComparison(name, comparison, plan);
     return choice.preset === 'matrix'
         ? editMatrix(stage, model, groups, review)
         : review({ kind: 'preset', preset: choice.preset });
+}
+
+export async function reviewStageComparison(name: string, comparison: StageComparison,
+    plan: (comparison: StageComparison) => Promise<StageComparisonPlan>) {
+    const draft = await plan(comparison);
+    const count = draft.configurations.length;
+    const detail = draft.configurations.map(summary).join('\n');
+    const confirmation = await vscode.window.showInformationMessage(
+        `Add ${count} comparison ${count === 1 ? 'stage' : 'stages'} to ${name}?`, { modal: true, detail }, 'Add Stages');
+    if (confirmation) return { epoch: draft.epoch, comparison };
 }
 
 async function editMatrix(stage: StageInfo, model: StageModel, groups: () => Promise<StageStateOptions[]>, review: Review) {

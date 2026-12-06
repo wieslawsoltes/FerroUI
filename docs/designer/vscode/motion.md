@@ -812,6 +812,17 @@ Each new card uses the base source, preview definition, layout policy, and setti
 
 [Review the four configurations before adding the cards](../images/vscode-stage-matrix-review.png)
 
+### Inspect and compare responsive breakpoints
+
+1. Open a view with responsive rules and run **FerroUI: Open Preview Stages**. Set a card’s width and height in its environment. Choose a design fixture or manual visual-state endpoint if the view provides one.
+2. In the card toolbar, choose the ruler icon, **Responsive breakpoints**. The same action appears under **More Actions**. Pick a rule to see its condition, measured size, and native result. **Winning** identifies the trigger that selected the active state or a matching class present on its target. A **Matching** rule met its condition and may have lost native precedence or been affected by a manual state.
+3. Use **Reveal rule in source** to open the declaration. Pick a supported literal field to enter a threshold or class name, choose a comparison operator, or change whether the class is a pseudo-class. Confirm the value to edit the open source document in one Undo step. The picker explains when a binding, expression, or other protected declaration needs editing in source.
+4. On a fixed-size card, choose **Compare around** for an available threshold. Review the **Below**, **At**, and **Above** dimensions, then choose **Add Stages**. The new cards keep the base card’s definition scope, theme, design fixture, and state configuration. Reopen **Responsive breakpoints** on each card to compare its actual result.
+
+An XAML `AdaptiveTrigger` reads the stage’s configured virtual window. An `AdaptiveBehavior` or `AspectRatioBehavior` reads the measured bounds of its observed control. The rule details show the native state, manual state choice, effective values of resolved state setters, or class membership when available. A content-fitting stage can therefore show a smaller measured size than the virtual window used by its state triggers.
+
+Control-size and aspect-ratio comparisons use the selected card’s measurement to propose nearby viewport sizes. An element with fixed sizing or a layout that reflows can keep the same bounds across several probes. Use the resulting measurements and statuses on the three cards to see how the rule behaved. [XAML and Rust responsive rules](../xcode-previews.md#author-responsive-rules) · [Control breakpoints with MCP](reference.md#inspect-and-edit-stage-breakpoints)
+
 ### Compare a stage's source with Git
 
 1. In a trusted Git workspace, open **More Actions** on the XAML or Rust stage and choose **Compare source with Git**.

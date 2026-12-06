@@ -20,6 +20,7 @@ import type { TransitionEdit, TransitionList, TransitionOwner } from './property
 import type { NativeTemplateRequest } from './hostedTemplates';
 import type { StateGroupEdit } from './stateGroupProtocol';
 import type { StageSourceComparison, StageSourceComparisonRequest } from './stagesProtocol';
+import type { StageBreakpointEdit, StageBreakpointEditPlan, StageBreakpointModel } from './stageBreakpointProtocol';
 import type { NativeStageChange, PrototypeCommand, PrototypeHotspot, PrototypeImage, PrototypeInput, PrototypeInputResult, PrototypeScene, StageChecks, StageComparisonPlan, StageComparisonRequest, StageDocument, StageFocus, StageImage, StageKeyboard, StageManifest, StageModel, StagePick, StagePointer, StagePointerInput, StageStateOptions, StageTarget } from './stagesProtocol';
 import { commandFor } from './tools';
 import type { RustModuleProject } from './cargoTarget';
@@ -51,7 +52,7 @@ export class NativePreview implements vscode.Disposable {
         hostedAnimationRestoration?: boolean; hostedPreviewRanges?: boolean; hostedClipAuthoring?: boolean; hostedStateAuthoring?: boolean;
         hostedPropertyTransitions?: boolean; rsxLanguage?: boolean;
         stages?: boolean; stageKeyboard?: boolean; stagePointerInput?: boolean; prototypeEditing?: boolean; prototypeNativePlayer?: boolean; prototypeTransitions?: boolean; stageIncludes?: boolean; stageSourceMoves?: boolean; projectCatalog?: boolean; publishedAssets?: boolean;
-        stageComparisons?: boolean; stageArrangement?: boolean; stageSourceComparison?: boolean;
+        stageComparisons?: boolean; stageArrangement?: boolean; stageSourceComparison?: boolean; stageBreakpoints?: boolean;
         canvasInteraction?: boolean; canvasKeyboard?: boolean; canvasFocusOrder?: boolean; canvasHighContrast?: boolean;
         layerNavigation?: boolean; authoredLayerEdits?: boolean; responsiveSizing?: boolean; flowLayout?: boolean; flowLayoutReview?: boolean;
         scrollLayout?: boolean; smartArrangement?: boolean;
@@ -295,6 +296,14 @@ export class NativePreview implements vscode.Disposable {
     }
     stageImage(target: StageTarget): Promise<StageImage> { return this.send('stagesImage', target); }
     stageChecks(target: StageTarget): Promise<StageChecks> { return this.send('stagesChecks', target); }
+    stageBreakpoints(target: StageTarget): Promise<StageBreakpointModel> {
+        if (!this.capabilities.stageBreakpoints) throw new Error('Update the FerroUI preview helper to inspect responsive breakpoints.');
+        return this.send('stagesBreakpoints', target);
+    }
+    planStageBreakpointEdit(request: StageBreakpointEdit): Promise<StageBreakpointEditPlan> {
+        if (!this.capabilities.stageBreakpoints) throw new Error('Update the FerroUI preview helper to edit responsive breakpoints.');
+        return this.send('stagesBreakpointEdit', request);
+    }
     planStageComparison(request: StageComparisonRequest): Promise<StageComparisonPlan> {
         if (!this.capabilities.stageComparisons) throw new Error('Update the FerroUI preview helper to compare stages.');
         return this.send('stagesComparison', request);

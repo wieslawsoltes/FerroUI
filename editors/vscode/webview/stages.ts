@@ -68,6 +68,7 @@ window.addEventListener('message', async ({ data }: MessageEvent<ToStages>) => {
                 connectStageOrder(root, card, () => inputCurrent && !graphOpen && !scene ? model : undefined, send);
             }
             card.setReorderable(model.stageArrangement === true && model.stages.length > 1);
+            card.setBreakpointsAvailable(model.breakpoints === true);
             placeStageCard(root, card.element, previous);
             previous = card.element;
         }

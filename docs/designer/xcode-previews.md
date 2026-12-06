@@ -236,6 +236,66 @@ a set does not rerun an external generator or require a special matrix runtime.
 
 VS Code exposes the same matrix planner from a card’s **More Actions** menu. Its editor MCP tools can plan the configurations and apply them against the accepted stage and board epochs. [Compare stages in VS Code](vscode/motion.md#build-a-comparison-from-one-stage)
 
+## Review responsive breakpoints
+
+1. Open a view that declares responsive rules and choose **Stages**. Set a card’s environment, fixture, and visual-state endpoint as needed. Open the ready card’s **More Actions** menu and choose **Responsive breakpoints…**.
+2. Select a **Responsive rule** to inspect its condition and native result. Compare the trigger selected by native precedence with the effective state and any manual stage choice. For a class rule, look at its observed bounds and the class membership on its resolved target. The review shows effective values for the active state’s resolved setters when available.
+3. Use **Reveal rule in source** to locate the declaration. Edit a supported literal field and use its **Apply** action or press Enter in its text field to change the source in one Undo step. The inspector explains when a binding, expression, or unavailable source mapping requires changing the declaration in the editor.
+4. On a stage with **Fixed** sizing, use **Compare around** for an available threshold to create separate **Below**, **At**, and **Above** cards. Each inherits the base stage’s source, definition scope, environment apart from the compared dimension, fixture, and manual state choice. Inspect each ready card to see what the native layout actually did.
+
+Window triggers use the card’s configured virtual window, including on content-fitting stages. Responsive class rules observe native control bounds. A class rule with an explicit source control uses that control’s bounds. The measured stage content, the configured viewport, and the observed control can therefore have three different sizes. For a control rule, probe sizes are estimated from its measured bounds. The resulting rule status accounts for fixed sizes, layout reflow, and runtime conditions.
+
+### Author responsive rules
+
+In XAML, add `AdaptiveTrigger` to a visual state group for window width or height. Add `AdaptiveBehavior` or `AspectRatioBehavior` in an `Interaction.Behaviors` collection to set a class or pseudo-class from a control’s size. When a behavior or setter names a source or target, native name resolution applies. Use one authored definition stage to inspect a repeated template instance in isolation.
+
+```xml
+<Grid xmlns="https://github.com/ferroui"
+      xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+  <VisualStateManager.VisualStateGroups>
+    <VisualStateGroup x:Name="WindowModes">
+      <VisualState x:Name="Expanded">
+        <VisualState.StateTriggers>
+          <AdaptiveTrigger MinWindowWidth="640"/>
+        </VisualState.StateTriggers>
+        <VisualState.Setters>
+          <Setter Target="Summary.Text" Value="Expanded layout"/>
+        </VisualState.Setters>
+      </VisualState>
+    </VisualStateGroup>
+  </VisualStateManager.VisualStateGroups>
+  <Interaction.Behaviors>
+    <AdaptiveBehavior>
+      <AdaptiveClassSetter ClassName="wide" MinWidth="640"/>
+    </AdaptiveBehavior>
+  </Interaction.Behaviors>
+  <TextBlock x:Name="Summary" Text="Compact layout"/>
+</Grid>
+```
+
+Save the example as a view and compare **Minimum window width** around 640. The text changes to **Expanded layout** at 640 logical pixels. Pick the class rule on the new cards to inspect the `wide` class separately.
+
+In declarative Rust, place `ferroui_view::behavior::adaptive` with `adaptive_class`, or `aspect_ratio` with `aspect_ratio_class`, in the RSX control’s `behaviors` array. `None` source and target names use the control that owns the behavior. Use `breakpoint_range` and `Comparison` for the operators and optional limits. The stage maps inline literal declarations back to Rust. The width and height limits use logical pixels. Ratios are unitless.
+
+```rust
+use ferroui_view::{behavior, behavior::Comparison, prelude::*};
+
+fn summary() -> Element {
+    rsx! { Grid {
+        behaviors: [
+            behavior::aspect_ratio(None, None, [
+                behavior::aspect_ratio_class("landscape", false, None,
+                    behavior::breakpoint_range(Some(2.0), Comparison::GreaterThanOrEqual,
+                        None, Comparison::LessThan)),
+            ]),
+        ],
+        TextBlock { text: "Summary" }
+    } }
+}
+```
+
+[XAML size rules](../../samples/BehaviorsGallery/pages/AdaptiveBehaviorView.xaml) · [XAML aspect-ratio rules](../../samples/BehaviorsGallery/pages/AspectRatioBehaviorView.xaml) · [VS Code workflow](vscode/motion.md#inspect-and-compare-responsive-breakpoints)
+
 ## Compare a stage's source with Git
 
 Open a card's **…** menu and choose **Compare source with Git**. Studio shows the file at `HEAD` next to the active XAML or Rust draft. To choose another local branch, tag, or commit, enter it in **Git reference** and select **Compare stage source**. Both panes are read-only and include the full authored file. A newly added file has an empty Git pane. If the stage has changed, reopen the comparison from that card.
@@ -483,6 +543,9 @@ The MCP tools expose the same workspace board and native graphs:
 | `designer_preview_stage_input` | Focus or send keyboard input to a visible Live stage. Supply `stage`, `expected_model` and `expected_epoch` from the latest board. Returns the focused control's accessible name and role, or `null`. |
 | `designer_preview_stage_pointer` | Send a native pointer contact to a visible Live stage. Supply `stage`, `expected_model`, `expected_epoch` and an `input` with a contact ID, phase, device, and normalized coordinates. Press inside the artboard and continue with the same ID. See [pointer contact arguments](vscode/reference.md#send-pointer-contacts-to-a-stage). |
 | `designer_preview_stage_checks` | Read layout, text clipping and contrast findings, the native accessibility tree, and Tab order. Supply `stage` and `expected_model`. Authored locations are byte spans. |
+| `designer_preview_stage_breakpoints` | Read the mounted stage’s breakpoint model, rules, editable fields, and available probe sizes. Supply `stage` and `expected_epoch` from the board. |
+| `designer_preview_stage_breakpoint_edit` | Apply an authored rule edit in one transaction. Supply `stage`, `expected_epoch`, the reported `rule` and `field` IDs, the new `value` as a string, and the breakpoint review’s `model` as `expected_model`. |
+| `designer_preview_stage_breakpoint_compare` | Add the reviewed **Below**, **At**, and **Above** stages. Use the same identifiers and review model as the edit tool. Choose a field with available `probes`. |
 | `designer_preview_stage_source_compare` | Read the authored draft and the file at an exact local Git revision. Supply `stage`, `expected_model`, and `expected_epoch`. Pass `reference` to choose a revision or use `HEAD`. [Source comparison](#compare-a-stages-source-with-git) |
 | `designer_preview_matrix` | Plan the exact combinations and return their configurations, count, available capacity and current model without adding native stages. |
 | `designer_preview_image` | Read a current accepted native stage as a PNG with source, graph and size metadata, using `expected_model` from the latest read. Accepts bounded pixel density; does not refresh the stage, apply drafts or write files. |

@@ -68,6 +68,7 @@ import { verifyPreviewChecks } from './previewChecksMcp';
 import { verifyStageStates } from './stageStateMcp';
 import { verifyStageKeyboard } from './stageKeyboardMcp';
 import { verifyStageComparisons } from './stageComparisonMcp';
+import { verifyStageBreakpoints } from './stageBreakpointsMcp';
 import { verifyStageSourceComparison } from './stageSourceComparisonMcp';
 import { verifyStageOrder } from './stageOrderMcp';
 import { verifyStageCamera } from './stageCameraMcp';
@@ -403,6 +404,7 @@ export async function verifyMcp(document: vscode.TextDocument): Promise<void> {
         await verifyStageStates({ invoke, content });
         await verifyStageKeyboard({ invoke, content });
         await verifyStageComparisons({ invoke, content });
+        await verifyStageBreakpoints({ invoke, content });
         await verifyStageSourceComparison({ invoke, content });
         await verifyStageOrder({ invoke, content });
         await verifyStageCamera({ invoke, content });

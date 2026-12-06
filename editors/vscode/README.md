@@ -1,11 +1,11 @@
 # FerroUI Designer for VS Code
 
-Edit FerroUI XAML or declarative Rust alongside a native preview of the unsaved buffer. When VS Code restores a design tab, it reopens the source, preview dimensions, theme, and selected `rsx!` invocation.
+Edit FerroUI XAML or declarative Rust in a native preview beside the source. Drag controls from the Toolbox or edit their properties directly. Compare variations in Stages, then hot reload and inspect a running FerroUI app. [VS Code user guides](../../docs/designer/vscode/README.md)
 
 ## Install and start
 
-1. In desktop VS Code 1.102 or newer, run **Extensions: Install from VSIX** and choose the FerroUI Designer package for the workspace host. It bundles the native preview and XAML language server. [Get a package and open your first view](../../docs/designer/vscode/README.md#install-and-open-a-view) · [Build a VSIX from source](#install-or-develop-from-the-repository)
-2. Open an XAML file or a Rust file containing `rsx!` in a trusted workspace. Run **FerroUI: Open Designer** from the editor toolbar or Command Palette.
+1. In desktop VS Code 1.102 or newer, run **Extensions: Install from VSIX** and choose the FerroUI Designer package for the workspace host. It bundles the native preview and XAML language server. [Get a package and open your first view](../../docs/designer/vscode/README.md#install-and-open-a-view) · [Build a VSIX from source](#build-a-platform-vsix)
+2. Open an XAML file or a Rust file containing `rsx!` in a trusted workspace. Run **FerroUI: Open Designer** from the editor toolbar or Command Palette. Try the XAML sample with the bundled designer. [DesignWorkflows.xaml](../../docs/designer/samples/DesignWorkflows.xaml)
 3. In **Select** mode, choose a control and open **Show Properties** to edit it. Switch to **Interact** to try the view. [Designer and keyboard controls](../../docs/designer/vscode/authoring.md#use-the-native-design-preview)
 
 ## User guides
@@ -16,6 +16,7 @@ Edit FerroUI XAML or declarative Rust alongside a native preview of the unsaved 
 | Edit XAML and RSX, use the Toolbox, or arrange controls | [Author views and components](../../docs/designer/vscode/authoring.md) |
 | Edit styles, typed setters, and theme-specific colors | [Styles & Themes](../../docs/designer/vscode/styles.md) |
 | Edit animations, compare stages, or play a prototype | [Animate and preview variations](../../docs/designer/vscode/motion.md) |
+| Choose Design, Stages, App Preview, or Live App | [Choose a preview](../../docs/designer/vscode/README.md#choose-a-preview) |
 | Run an app, hot reload, or inspect a Live App window | [Run and inspect a view](../../docs/designer/vscode/runtime.md) |
 | Test a view, review baselines, or share XAML with Studio | [Test and review](../../docs/designer/vscode/testing.md) · [Collaborate](../../docs/designer/vscode/collaboration.md) |
 | Set up MCP or look up commands and settings | [Commands, settings, and MCP](../../docs/designer/vscode/reference.md) |
@@ -83,13 +84,31 @@ Edit FerroUI XAML or declarative Rust alongside a native preview of the unsaved 
 - **Data** opens with **Show Design Data**. Add named JSON fixtures to the XAML view and choose one for the canvas or a Stages card. Fixtures supply a preview data context with strings, booleans, numbers, nested records, and item collections. Apply writes a single design-namespace attribute in one undo step. Pick **Application values** to render the regular bindings. Use `designer_design_fixtures` through `designer_studio_query` or `designer_stage_fixtures` to list choices.
 - **Stages** opens with **Open Preview Stages**. Add views from workspace XAML or Rust files with **Add Stage**. Each card shows its dimensions and provides controls for environment, Select or Interact mode, Pause or Resume, and Preview Checks. Open **More Actions** for sizing, visual states, design data, and PNG export. Saved and unsaved changes to local XAML includes refresh dependent cards. The latest accepted image stays visible while a stage refreshes, is paused, or reports an invalid include.
 - **Compare Variants** in a stage’s **More Actions** menu generates preset comparisons or a reviewed matrix of sizes, themes, directions, data modes, and visual states. VS Code, Studio, and editor MCP use the same validation and save the resulting cards in an ordinary stage set. [Stage comparisons](../../docs/designer/vscode/motion.md#build-a-comparison-from-one-stage)
+- **Responsive breakpoints** shows each stage’s native trigger and class outcomes, reveals source, edits supported XAML and Rust literals, and reviews fixed-size cards below, at, and above a threshold. [Breakpoint workflow](../../docs/designer/vscode/motion.md#inspect-and-compare-responsive-breakpoints)
 - Drag stage headings to reorder them. The card actions also duplicate a stage or move it earlier or later. The saved order carries over to Studio and prototype links continue to point at the same views. [Arrange stage cards](../../docs/designer/vscode/motion.md#arrange-stage-cards)
 - Choose **Fit** or a fixed zoom for each stage. Use **Pan**, scrollbars, or the keyboard to move within a zoomed view. The workspace restores each card’s zoom and position when you reopen Stages. [Zoom and pan a stage](../../docs/designer/vscode/motion.md#zoom-and-pan-a-stage)
 - Switch to **Prototype** on the Stages toolbar to see flows and the authored controls that connect stages. Drag a stage title onto another stage or use **Add interaction** to create a connection. Use **Reveal trigger** to open its XAML or RSX declaration. Configure overlay placement, dimming, and dismissal with the same stage-set model as Studio. Save, open, and play the stage set in either editor. VS Code restores the board when it restores the tab.
 
 ## Install or develop from the repository
 
-Use desktop VS Code 1.102 or newer for the stable MCP provider API. Development builds use Node.js 22 or newer and the Rust toolchain used to build FerroUI. Install rust-analyzer for the Rust language features. [rust-analyzer on the Marketplace](https://marketplace.visualstudio.com/items?itemName=rust-lang.rust-analyzer)
+Use desktop VS Code 1.102 or newer, Node.js 22 or newer, and the repository’s Rust toolchain. Install rust-analyzer for Rust language features. [rust-analyzer on the Marketplace](https://marketplace.visualstudio.com/items?itemName=rust-lang.rust-analyzer)
+
+### Build a platform VSIX
+
+From the repository root, build both native helpers and package them for the current host. If Cargo uses a custom target directory, pass its absolute `dist-unwind` path to the packaging command.
+
+```sh
+cargo build --locked --profile dist-unwind -p ferroui-designer-language -p ferroui-designer-preview
+cd editors/vscode
+npm ci
+npm run package:platform -- ../../target/dist-unwind ferroui-designer.vsix
+```
+
+In the VS Code window where you will use the extension, run **Extensions: Install from VSIX** and select `ferroui-designer.vsix`. The packaged README links to the user guides and examples at the checkout’s Git revision. Use the same host architecture for the native helpers and the extension. [Install from the command line](https://code.visualstudio.com/docs/configure/command-line#_working-with-extensions) · [Smoke-test the installed package](../../docs/designer/vscode/testing.md#test-the-installed-extension-with-a-running-app)
+
+Packaging builds the runtime extension bundles. For an installed-package test, run `npm run build` first to generate the local test driver and source maps.
+
+### Run a development host
 
 ```sh
 cargo build --locked -p ferroui-designer-language -p ferroui-designer-preview
@@ -108,48 +127,7 @@ npm test
 # FERROUI_TEST_BIN_DIR=/path/to/target/debug FERROUI_TEST_VSCODE=/path/to/code npm test
 ```
 
-To check the simulator workflow, build the Contact Review fixture and boot an iOS simulator. Run `npm test` with `FERROUI_TEST_IOS_SIMULATOR` set to the simulator’s UDID and `FERROUI_TEST_IOS_SIMULATOR_APP` set to the built `.app` path. Use a test device because this launches and stops the fixture on the selected simulator. [Build and run the Contact Review fixture](../../docs/designer/vscode/runtime.md#run-an-app-on-an-ios-simulator)
-
-Set `FERROUI_TEST_IOS_DEBUG_EXTENSIONS` to an isolated extensions directory containing `llvm-vs-code-extensions.lldb-dap` to add simulator debugger acceptance. The test uses Xcode’s `lldb-dap`, stops at the Rust contact review callback, and checks that detaching and reattaching preserve the running session. [Debug Rust on an iOS simulator](../../docs/designer/vscode/runtime.md#debug-rust-on-an-ios-simulator)
-
-Add `FERROUI_TEST_IOS_MANAGED=1` to test the source-build workflow with the cached Contact Review bundle. The test packager supplies controlled build and startup failures. Xcode installs and launches the resulting bundles on the selected simulator. The test exercises Rust and XAML saves, fresh frames and generations, rollback, and cancellation. With the debugger extensions configured, it also verifies automatic attach to the replacement and an authored Rust breakpoint. [Build and redeploy simulator apps from source](../../docs/designer/vscode/runtime.md#build-and-redeploy-simulator-apps-from-source)
-
-Use `FERROUI_TEST_IOS_MANAGED=native` with `FERROUI_TEST_IOS_SIMULATOR` and `FERROUI_TEST_IOS_DEBUG_EXTENSIONS` to build Contact Review from source. Install the simulator Rust target for the workspace Mac. This run compiles a temporary Cargo workspace, saves real Rust and XAML changes, and checks the updated frames and Rust breakpoint on each replacement. Set `CARGO_TARGET_DIR` to reuse an external build cache.
-
-To exercise a physical iOS test device, set `FERROUI_TEST_IOS_DEVICE` to its CoreDevice UUID and `FERROUI_TEST_IOS_DEVICE_APP` to a development-signed Contact Review `.app` with a dedicated test bundle identifier. Use `FERROUI_TEST_IOS_DEVICE_SOURCE` if the matching FerroUI source is in another checkout. The test installs, runs, and stops the fixture on that iPhone or iPad. Add `FERROUI_TEST_IOS_DEBUG_EXTENSIONS` to check the Rust callback and same-process debugger detach and reattach. [Configure an iPhone or iPad app](../../docs/designer/vscode/runtime.md#run-an-app-on-an-iphone-or-ipad)
-
-For signed source-build acceptance, use `FERROUI_TEST_IOS_DEVICE_MANAGED=native` with the device UUID and debugger extensions directory. Set `FERROUI_TEST_IOS_DEVICE_BUNDLE_ID` to a dedicated test bundle ID, `FERROUI_TEST_IOS_DEVICE_IDENTITY` to the development certificate fingerprint, and `FERROUI_TEST_IOS_DEVICE_PROVISION` to the development provisioning profile. The test builds a temporary Contact Review Cargo workspace, deploys Rust and XAML saves on the test device, and checks LLDB reattachment and failed-build retention. Set `CARGO_TARGET_DIR` to reuse an external build cache. [Signed source profiles](../../docs/designer/vscode/runtime.md#build-and-redeploy-from-cargo-on-an-iphone-or-ipad)
-
-For USB attachment acceptance, start a development app with the current HTTP inspector on a paired device. Set `FERROUI_TEST_IOS_DEVICE` and `FERROUI_TEST_IOS_DEVICE_BUNDLE_ID`, plus `FERROUI_TEST_IOS_DEVICE_ATTACH_PORT` and `FERROUI_TEST_IOS_DEVICE_ATTACH_TOKEN` from the app’s announcement. Set `FERROUI_TEST_IOS_DEVICE_INETCAT` if the utility is outside its usual location. This test attaches through MCP, reads a native frame, disconnects from App Sessions, and reattaches through the workbench to the same process. [USB attachment setup](../../docs/designer/vscode/runtime.md#attach-to-an-independently-running-iphone-or-ipad-app)
-
-For the Android workflow, build Service Review and select a test emulator or device. Run `npm test` with `FERROUI_TEST_ANDROID_DEVICE` set to its ADB serial, `FERROUI_TEST_ANDROID_APK` to the built APK, and `FERROUI_TEST_ANDROID_ADB` to the ADB executable. The test deploys and stops the fixture on that device. [Build and run Service Review](../../docs/designer/vscode/runtime.md#run-or-attach-an-android-app)
-
-Build the Android fixture with `scripts/android/apk.sh inspector --debugger` for the breakpoint test. Set `FERROUI_TEST_ANDROID_DEBUG_EXTENSIONS` to an isolated extensions directory containing `llvm-vs-code-extensions.lldb-dap` and `FERROUI_TEST_ANDROID_DEBUG_SYMBOLS` to the matching unstripped `libandroid_inspector.so`. The test checks a Rust breakpoint, debugger detach and reattach, and ownership of the ADB forwards. Set `FERROUI_TEST_ANDROID_LLDB_DAP` to select a host adapter executable. [Debug Rust on Android](../../docs/designer/vscode/runtime.md#debug-rust-on-android)
-
-Run `FERROUI_TEST_ANDROID_MANAGED=1 npm test` on macOS or Linux to exercise Android source profiles in VS Code. This test uses Cargo metadata and simulated packaging, ADB, and inspector endpoints, so it runs without the Android SDK or a device. It covers scoped saves, supersession, retained sessions on compile failure, recovery after a failed deployment, agent write permissions, and cancellation. [Build and redeploy Android source in VS Code](../../docs/designer/vscode/runtime.md#build-and-redeploy-android-source-in-vs-code)
-
-Use `FERROUI_TEST_ANDROID_MANAGED=native` with `FERROUI_TEST_ANDROID_DEVICE`, `FERROUI_TEST_ANDROID_ADB`, and `FERROUI_TEST_ANDROID_DEBUG_EXTENSIONS` to test source builds on a real Android target. Set `ANDROID_HOME` and install the Rust target for the chosen ABI. The test compiles a temporary Service Review workspace, installs its APKs, and verifies saved Rust and XAML changes and debugger handoff. Set `CARGO_TARGET_DIR` to reuse an external build cache.
-
-For Browser Live App, build and serve the Dispatch Desk debug example. Run `npm test` with `FERROUI_TEST_BROWSER_URL` set to its full loopback URL. The test discovers Chromium or uses `FERROUI_TEST_BROWSER_EXECUTABLE` when provided. It exercises the managed browser and a separate temporary debug profile. [Build and run Dispatch Desk](../../docs/designer/vscode/runtime.md#run-or-attach-a-browser-app)
-
-Run `npm test` with `FERROUI_TEST_BROWSER_BUILD=1` and the browser toolchain active to check managed builds. The test creates an independent Cargo project and saves XAML and Rust from VS Code. It checks compiler and startup failures, superseded pages, state, source reveal, and cleanup in Chromium. Set `CARGO_TARGET_DIR` to reuse a browser build cache. Set `FERROUI_TEST_BROWSER_BUILD_TIMEOUT_MS` if the acceptance run uses a shared build queue or a slower workspace host. [Managed browser workflow](../../docs/designer/vscode/runtime.md#build-and-reload-a-browser-app-in-vs-code)
-
-Set `FERROUI_TEST_BROWSER_DEBUG_SITE` to the compiled Dispatch Desk site to check JavaScript debugging with `npm test`. The test stages the compiled Wasm app with an authored browser script and uses VS Code JavaScript Debug to verify real breakpoints, a failed replacement, debugger handoff, stale-generation rejection, and cleanup. [Debug browser host scripts](../../docs/designer/vscode/runtime.md#debug-browser-host-scripts)
-
-Set `FERROUI_TEST_BROWSER_DWARF_EXTENSIONS` to an isolated VS Code extensions directory containing `ms-vscode.wasm-dwarf-debugging`. Run `npm test` with the browser toolchain active. The test builds the standalone Dispatch Desk app with Rust symbols and clicks its button to stop in `mark_dispatched`. It checks the retained frame, blocks further input during the pause, and verifies that continuing finishes the original click once. It then saves a Rust change and runs the same checks on the accepted replacement. Use `CARGO_TARGET_DIR` and `FERROUI_TEST_BROWSER_BUILD_TIMEOUT_MS` as for the managed build test. [Debug Rust code in a browser app](../../docs/designer/vscode/runtime.md#debug-rust-code-in-a-browser-app) · [Install a VS Code extension from the command line](https://code.visualstudio.com/docs/configure/command-line#_working-with-extensions)
-
-Build a platform VSIX from the repository root, then install it using **Extensions: Install from VSIX**. Pass the native output directory of your own toolchain when using a custom Cargo target directory.
-
-```sh
-cargo build --locked --profile dist-unwind -p ferroui-designer-language -p ferroui-designer-preview
-cd editors/vscode
-npm ci
-npm run package:platform -- ../../target/dist-unwind
-```
-
-The packaged README links to the user guides and examples at the source checkout’s Git revision. After building the extension, run `npm run test:vsix -- <package.vsix>` to install the package and smoke-test the minimum supported and current stable releases of VS Code. The Visual designer workflow provides a manual installed-package matrix for macOS, Linux, and Windows.
-
-Set `FERROUI_TEST_INSTALLED_RUNTIME=1` to run the native hot reload fixture through the installed extension. Set `FERROUI_TEST_INSTALLED_LLDB_DAP` to the host’s `lldb-dap` executable to add native Rust breakpoints and debugger handoff. Set `FERROUI_TEST_HOSTED_APP` to a Todo Workbench executable built with `app-preview,hot-reload,mcp` to test App Preview with app-registered controls and bindings. The installed-package CI matrix enables these checks. [Installed runtime acceptance](../../docs/designer/vscode/testing.md#test-the-installed-extension-with-a-running-app)
+Optional app session checks use the same test runner. [iOS and Android validation](../../docs/designer/vscode/testing.md#verify-mobile-device-workflows) · [Browser validation](../../docs/designer/vscode/testing.md#verify-browser-workflows)
 
 ## Preview and round-trip coverage
 
@@ -330,4 +308,4 @@ Give `ferroui.timeline` the horizontal room of the VS Code Panel. Align property
 
 Keep selection synchronized across source, canvas, and docks. Reuse native visual and logical identities, and apply edits only to the matching source version and accepted frame. Keep the last accepted frame visible until the replacement is ready. Report whether a save applied in place, was rejected, or triggered a rebuild. A running app stays active until its replacement acknowledges startup.
 
-Check narrow splits and docks, light and dark themes, keyboard focus, and focus restoration after menus close. Provide keyboard equivalents for drag actions. Update the user guides with each workflow change. Start with the task and prerequisites, link to a runnable sample where available, and explain the expected result and common failures. Use Markdown with title and description front matter. [VS Code user guides](../../docs/designer/vscode/README.md) · [FerroUI documentation writing guide](https://ferroui.com/docs/next/tools/contributing/)
+Check narrow splits and docks, light and dark themes, keyboard focus, and focus restoration after menus close. Provide keyboard equivalents for drag actions. Update the user guides with each workflow change. Start with the task and prerequisites, link to a runnable sample where available, and explain the expected result and common failures. Use Markdown with title and description front matter. [FerroUI documentation writing guide](https://ferroui.com/docs/next/tools/contributing/)

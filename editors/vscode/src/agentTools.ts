@@ -148,6 +148,9 @@ interface Arguments extends CanvasAction, CargoSelection {
     selection?: number[];
     direction: SelectionDirection;
     stage?: number;
+    rule?: string;
+    field?: string;
+    expected_model?: string;
     comparison?: StageComparison;
     window?: number;
     profile_id?: number;
@@ -768,6 +771,11 @@ export class AgentTools {
             }
             case 'designer_stage_hotspots': return this.stages.board(document.uri).hotspots(args.stage!, args.expected_epoch!, signal);
             case 'designer_stage_checks': return this.stages.board(document.uri).checks(args.stage!, args.expected_epoch!, signal);
+            case 'designer_stage_breakpoints': return this.stages.board(document.uri).breakpoints({ id: args.stage!, epoch: args.expected_epoch! }, signal);
+            case 'designer_stage_breakpoint_edit': return this.stages.board(document.uri).editBreakpoint({
+                id: args.stage!, epoch: args.expected_epoch!, rule: args.rule!, field: args.field!,
+                value: args.value!, expected_model: args.expected_model!,
+            }, signal);
             case 'designer_stage_comparison': return this.stages.board(document.uri).planComparison({
                 base: { id: args.stage!, epoch: args.expected_epoch! }, comparison: args.comparison!,
             }, signal);

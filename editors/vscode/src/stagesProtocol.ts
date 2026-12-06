@@ -87,6 +87,7 @@ export interface StageModel {
     textEnvironment?: boolean;
     prototypeTransitions?: boolean;
     comparisonSizes?: StageMatrixSize[];
+    breakpoints?: boolean;
     sourceComparison?: boolean;
     stageArrangement?: boolean;
     cameraZooms?: number[];
@@ -171,7 +172,8 @@ export type FromStages = { type: 'ready' | 'add' | 'saveManifest' | 'loadManifes
     | ({ type: 'chooseStageZoom' } & StageTarget)
     | ({ type: 'stageScroll'; camera: StageCamera; revision: number } & StageTarget)
     | { type: 'edit'; epoch: number; id: number; field: 'name' | 'environment' | 'mode' | 'layout' | 'pause'
-        | 'refresh' | 'remove' | 'export' | 'designData' | 'state' | 'compare' | 'compareSource' | 'duplicate' | 'moveEarlier' | 'moveLater' };
+        | 'refresh' | 'remove' | 'export' | 'designData' | 'state' | 'compare' | 'compareSource' | 'breakpoints'
+        | 'duplicate' | 'moveEarlier' | 'moveLater' };
 export type StagesRequest = FromStages | { type: 'prototype'; command?: PrototypeCommand; frame?: number }
     | ({ type: 'moveStage'; epoch: number } & StageMove)
     | { type: 'prototypeMotionPreference'; reduced: boolean }
