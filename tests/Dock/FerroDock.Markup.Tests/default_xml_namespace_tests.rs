@@ -1,7 +1,7 @@
 //! The Dock namespaces mapped by #1280 resolve with no XML prefix, in the run-time loader and in
-//! the markup compiler (ground rule 7 of `docs/porting/PORTING-GUIDE.md`). The two model
-//! namespaces that keep their prefix (`FerroDock.Model.Core` and its `Events`) still resolve
-//! through it, and the framework's names they share stay the framework's.
+//! the markup compiler (ground rule 7 of `docs/porting/PORTING-GUIDE.md`). The model core uses the
+//! framework's `Orientation` and split view enumerations, so those names stay one type each
+//! (decision 5 of `docs/porting/default-xml-namespace.md`).
 use crate::markup_extension_tests::run;
 use ferroui_base::{BoxedValue, Ref};
 use ferroui_controls::{Border, StackPanel};
@@ -21,6 +21,10 @@ const TYPES: &[(&str, &str)] = &[
     ("FerroDock.Model.CommandBars", "DockCommandBarDefinition"),
     ("FerroDock.Model.CommandBars", "DockCommandBarKind"),
     ("FerroDock.Model.Controls", "IDocumentDock"),
+    ("FerroDock.Model.Core", "IDockable"),
+    ("FerroDock.Model.Core", "DockOperation"),
+    ("FerroDock.Model.Core", "DockGridResizeDirection"),
+    ("FerroDock.Model.Core.Events", "DockWindowClosingEventArgs"),
     ("FerroDock.Model.Services", "DialogRequest"),
     ("FerroDock.Model.ReactiveUI", "Factory"),
     ("FerroDock.Model.ReactiveUI.Controls", "Document"),
@@ -73,15 +77,17 @@ fn each_mapped_dock_namespace_resolves_in_the_markup_compiler() {
     });
 }
 
-/// `FerroDock.Model.Core` stays out of the default XML namespace: its `Orientation` would meet
-/// the framework's. Without a prefix the name is the framework's; with one it is Dock's.
+/// The model core is in the default XML namespace and has no `Orientation` of its own: the name
+/// is the framework's type, which is also the type of the model's properties. A prefix for the
+/// model core still resolves its own types.
 #[test]
-fn the_model_core_keeps_its_prefix_and_the_framework_keeps_its_names() {
+fn the_model_core_shares_the_framework_orientation_and_keeps_its_prefix_form() {
     run(|| {
         let xaml = r#"<StackPanel xmlns="https://github.com/ferroui" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
             xmlns:core="using:FerroDock.Model.Core">
             <Border Tag="{x:Static Orientation.Vertical}" />
-            <Border Tag="{x:Static core:Orientation.Vertical}" />
+            <Border Tag="{x:Static core:DockGridResizeDirection.Rows}" />
+            <Border Tag="{x:Static DockGridResizeDirection.Rows}" />
         </StackPanel>"#;
         let panel = load(xaml).unwrap();
         let panel = panel.downcast_ref::<Ref<StackPanel>>().expect("a StackPanel");
@@ -92,9 +98,16 @@ fn the_model_core_keeps_its_prefix_and_the_framework_keeps_its_names() {
             "the framework's Orientation"
         );
         assert_eq!(
-            tag(1).downcast_ref::<ferrodock_model::core::Orientation>(),
-            Some(&ferrodock_model::core::Orientation::Vertical),
-            "Dock's Orientation"
+            std::any::TypeId::of::<ferrodock_model::core::Orientation>(),
+            std::any::TypeId::of::<ferroui_base::layout::Orientation>(),
+            "the model's Orientation is the framework's"
         );
+        for index in [1, 2] {
+            assert_eq!(
+                tag(index).downcast_ref::<ferrodock_model::core::DockGridResizeDirection>(),
+                Some(&ferrodock_model::core::DockGridResizeDirection::Rows),
+                "Dock's resize direction, child {index}"
+            );
+        }
     });
 }

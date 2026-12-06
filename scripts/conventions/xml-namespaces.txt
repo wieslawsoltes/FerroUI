@@ -38,8 +38,6 @@ exception System.Windows.Input # the runtime library: names the language and con
 exception XamlX.Runtime # the runtime of compiled markup, which no document names
 
 # Work still open: map each, or move it to an exception with the reason (#1280, #1281).
-open FerroDock.Model.Core # #1280, Dock: decision needed, Orientation, GridResizeDirection, SplitViewDisplayMode and SplitViewPanePlacement are also framework names
-open FerroDock.Model.Core.Events # #1280, Dock: decision needed, WindowClosingEventArgs is also a framework name
 open FerroUI.Diagnostics.Behaviors # #1280, decision 4: DevTools details, proposed *.Internal
 open FerroUI.Diagnostics.Controls # #1280, decision 4: DevTools details, proposed *.Internal
 open FerroUI.LiveCharts # #1281
@@ -76,7 +74,6 @@ collision CornerRadiusToThicknessConverter # decision 4
 collision CornerRadiusToThicknessConverterKind # decision 4
 collision DateTimeAxis # decision 3
 collision DensityStyle # decision 2, live
-collision DragPreviewWindow # decision 1
 collision InfoBarPanel # decision 4
 collision LineSeries # decision 3
 collision OverlayLayer # decision 1, live
