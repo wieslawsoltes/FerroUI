@@ -490,6 +490,7 @@ dependencies = [
  "ferroui-build",
  "ferroui-controls",
  "ferroui-controls-color-picker",
+ "ferroui-controls-context-help",
  "ferroui-controls-inking",
  "ferroui-controls-keytips",
  "ferroui-controls-livecharts",
@@ -498,6 +499,7 @@ dependencies = [
  "ferroui-controls-repeater",
  "ferroui-controls-treedatagrid",
  "ferroui-controls-webview",
+ "ferroui-controls-wizard",
  "ferroui-dialogs",
  "ferroui-edit",
  "ferroui-harfbuzz",
@@ -1778,6 +1780,23 @@ dependencies = [
 ]
 
 [[package]]
+name = "ferroui-controls-context-help"
+version = "0.7.0-preview.1"
+dependencies = [
+ "ferroui-base",
+ "ferroui-build",
+ "ferroui-controls",
+ "ferroui-markup-xaml",
+ "ferroui-markup-xaml-loader",
+ "ferroui-themes-fluent",
+ "ferroui-themes-simple",
+ "ferroui-themes-winui",
+ "ferroui-view",
+ "serde",
+ "serde_json",
+]
+
+[[package]]
 name = "ferroui-controls-default-namespace-tests"
 version = "0.7.0-preview.1"
 dependencies = [
@@ -2002,6 +2021,23 @@ dependencies = [
  "objc2",
  "wasm-bindgen",
  "windows-sys 0.61.2",
+]
+
+[[package]]
+name = "ferroui-controls-wizard"
+version = "0.7.0-preview.1"
+dependencies = [
+ "ferroui-base",
+ "ferroui-build",
+ "ferroui-controls",
+ "ferroui-markup-xaml",
+ "ferroui-markup-xaml-loader",
+ "ferroui-themes-fluent",
+ "ferroui-themes-simple",
+ "ferroui-themes-winui",
+ "ferroui-view",
+ "serde",
+ "serde_json",
 ]
 
 [[package]]
