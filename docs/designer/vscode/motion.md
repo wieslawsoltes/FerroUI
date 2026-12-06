@@ -831,6 +831,8 @@ Control-size and aspect-ratio comparisons use the selected card’s measurement 
 
 **Base** is the property value beneath animation priority, where native visual-state setters apply. Its origin can be an inherited value, local literal, style, theme, or default. In a stage where no animation controls the property, the effective value also serves as its base. When another animation or override controls the property, the inspector reports its observed value and protects ambiguous edits. [Studio workflow](../xcode-previews.md#review-responsive-breakpoints)
 
+![The Wide rule sets the desktop dashboard title to 32. The picker shows its inherited base of 18 beside the XAML source and both native stages.](../images/vscode-stage-state-overrides.png)
+
 ### Compare a stage's source with Git
 
 1. In a trusted Git workspace, open **More Actions** on the XAML or Rust stage and choose **Compare source with Git**.
