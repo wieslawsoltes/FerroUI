@@ -7,8 +7,8 @@ use crate::shapes::Rectangle;
 use crate::templates::{FuncControlTemplate, FuncTemplateNameScopeExtensions, IControlTemplate};
 use crate::testing::{TestServices, UnitTestApplication, UnitTestApplicationScope};
 use crate::{
-    Border, Button, Control, DataValidationErrors, Grid, GridLength, ListBoxItem, Panel, RowDefinition, ScrollViewer, StackPanel,
-    TextBlock, Window,
+    Border, Button, Control, DataValidationErrors, Grid, GridLength, ListBoxItem, Panel, RowDefinition, ScrollViewer,
+    StackPanel, TextBlock, Window,
 };
 use ferroui_base::animation::SignedDuration;
 use ferroui_base::data::{BindingError, BindingErrorType, BindingNotification, BindingPriority};
@@ -572,9 +572,7 @@ impl BoundedWheel {
         let observed = changes.clone();
         let weak = panel.downgrade();
         let selection = panel.selection_changed(move || {
-            observed
-                .borrow_mut()
-                .push(weak.upgrade().unwrap().selected_value());
+            observed.borrow_mut().push(weak.upgrade().unwrap().selected_value());
         });
 
         let viewer = ScrollViewer::new();
@@ -591,27 +589,9 @@ impl BoundedWheel {
         window.set_content(Some(Control::boxed(viewer.clone())));
         window.show();
         window.layout_manager().execute_initial_layout_pass();
-        let presenter = viewer
-            .presenter()
-            .unwrap()
-            .cast::<ScrollContentPresenter>()
-            .unwrap();
-        assert!(Ref::ptr_eq(
-            &panel
-                .get_visual_parent()
-                .unwrap()
-                .cast::<ScrollContentPresenter>()
-                .unwrap(),
-            &presenter
-        ));
-        Self {
-            window,
-            panel,
-            viewer,
-            presenter,
-            changes,
-            _selection: selection,
-        }
+        let presenter = viewer.presenter().unwrap().cast::<ScrollContentPresenter>().unwrap();
+        assert!(Ref::ptr_eq(&panel.get_visual_parent().unwrap().cast::<ScrollContentPresenter>().unwrap(), &presenter));
+        Self { window, panel, viewer, presenter, changes, _selection: selection }
     }
 
     fn layout(&self) {
@@ -633,10 +613,7 @@ impl BoundedWheel {
         assert_eq!(1, selected.len(), "exactly one realized cell is selected");
         let item = &selected[0];
         let tag = item.tag().unwrap();
-        assert_eq!(
-            Some(&expected),
-            (&*tag as &dyn AnyValue).downcast_ref::<i32>()
-        );
+        assert_eq!(Some(&expected), (&*tag as &dyn AnyValue).downcast_ref::<i32>());
         let bounds = item.bounds();
         assert!(
             (bounds.y + bounds.height / 2.0 - self.panel.bounds().height / 2.0).abs() < 0.001,
@@ -649,11 +626,7 @@ impl BoundedWheel {
         assert!(last_offset.is_finite() && last_offset >= 0.0);
         assert!((0.0..=last_offset).contains(&self.viewer.offset().y));
         if expected == self.panel.maximum_value() {
-            assert_eq!(
-                last_offset,
-                self.viewer.offset().y,
-                "the last value is the finite scroll boundary"
-            );
+            assert_eq!(last_offset, self.viewer.offset().y, "the last value is the finite scroll boundary");
         }
         if expected == self.panel.minimum_value() {
             assert_eq!(0.0, self.viewer.offset().y);
@@ -679,28 +652,17 @@ impl Drop for BoundedWheel {
 #[test]
 fn bounded_picker_keeps_pm_and_last_year_through_layout_changes_without_selection_events() {
     let _app = start_with(TestServices::styled_window());
-    for (kind, minimum, maximum) in [
-        (DateTimePickerPanelType::TimePeriod, 0, 1),
-        (DateTimePickerPanelType::Year, 2020, 2024),
-    ] {
+    for (kind, minimum, maximum) in
+        [(DateTimePickerPanelType::TimePeriod, 0, 1), (DateTimePickerPanelType::Year, 2020, 2024)]
+    {
         let wheel = BoundedWheel::show(kind, minimum, maximum);
         wheel.layout();
         wheel.assert_selected_cell(maximum);
-        assert!(
-            wheel.changes.borrow().is_empty(),
-            "initial layout must not restage a selection"
-        );
+        assert!(wheel.changes.borrow().is_empty(), "initial layout must not restage a selection");
 
         // Grow, shrink, clip below one item, then change the pitch in both
         // directions. All changes use the mounted layout/scroll feedback path.
-        for (height, pitch) in [
-            (480.0, 40.0),
-            (120.0, 40.0),
-            (32.0, 40.0),
-            (32.0, 64.0),
-            (32.0, 48.0),
-            (200.0, 48.0),
-        ] {
+        for (height, pitch) in [(480.0, 40.0), (120.0, 40.0), (32.0, 40.0), (32.0, 64.0), (32.0, 48.0), (200.0, 48.0)] {
             wheel.viewer.set_height(height);
             wheel.panel.set_item_height(pitch);
             wheel.layout();
@@ -718,10 +680,9 @@ fn bounded_picker_keeps_pm_and_last_year_through_layout_changes_without_selectio
 #[test]
 fn bounded_picker_keyboard_and_scroll_gestures_stop_at_the_first_and_last_cells() {
     let _app = start_with(TestServices::styled_window());
-    for (kind, minimum, maximum) in [
-        (DateTimePickerPanelType::TimePeriod, 0, 1),
-        (DateTimePickerPanelType::Year, 2020, 2024),
-    ] {
+    for (kind, minimum, maximum) in
+        [(DateTimePickerPanelType::TimePeriod, 0, 1), (DateTimePickerPanelType::Year, 2020, 2024)]
+    {
         let wheel = BoundedWheel::show(kind, minimum, maximum);
         wheel.layout();
         for (key, expected) in [
@@ -747,33 +708,18 @@ fn bounded_picker_keyboard_and_scroll_gestures_stop_at_the_first_and_last_cells(
         wheel.layout();
         assert_eq!(last_offset - 10.0, wheel.viewer.offset().y);
         assert_eq!(maximum - 1, wheel.panel.selected_value());
-        wheel
-            .panel
-            .raise_event(&ScrollGestureEndedEventArgs::new(id));
+        wheel.panel.raise_event(&ScrollGestureEndedEventArgs::new(id));
         wheel.layout();
         wheel.assert_selected_cell(maximum);
 
-        for (delta, expected) in [
-            (-10000.0, minimum),
-            (-10000.0, minimum),
-            (10000.0, maximum),
-            (10000.0, maximum),
-        ] {
+        for (delta, expected) in [(-10000.0, minimum), (-10000.0, minimum), (10000.0, maximum), (10000.0, maximum)] {
             let id = ScrollGestureEventArgs::get_next_free_id();
-            wheel
-                .panel
-                .raise_event(&ScrollGestureEventArgs::new(id, Vector::new(0.0, delta)));
-            wheel
-                .panel
-                .raise_event(&ScrollGestureEndedEventArgs::new(id));
+            wheel.panel.raise_event(&ScrollGestureEventArgs::new(id, Vector::new(0.0, delta)));
+            wheel.panel.raise_event(&ScrollGestureEndedEventArgs::new(id));
             wheel.layout();
             wheel.assert_selected_cell(expected);
         }
-        assert!(wheel
-            .changes
-            .borrow()
-            .iter()
-            .all(|value| (minimum..=maximum).contains(value)));
+        assert!(wheel.changes.borrow().iter().all(|value| (minimum..=maximum).contains(value)));
     }
 }
 
@@ -940,10 +886,7 @@ fn window_popup_dismiss_leaves_selected_time_unchanged() {
     let target = WindowTarget::show(selected);
     let changes = Rc::new(Cell::new(0));
     let counter = changes.clone();
-    target
-        .time_picker
-        .selected_time_changed(move |_| counter.set(counter.get() + 1))
-        .detach();
+    target.time_picker.selected_time_changed(move |_| counter.set(counter.get() + 1)).detach();
 
     target.flyout_button.perform_click();
     Dispatcher::ui_thread().run_jobs(None);
@@ -957,11 +900,7 @@ fn window_popup_dismiss_leaves_selected_time_unchanged() {
     second_selector.scroll_down(4);
     assert_eq!(
         (12, 17, 34),
-        (
-            hour_selector.selected_value(),
-            minute_selector.selected_value(),
-            second_selector.selected_value()
-        )
+        (hour_selector.selected_value(), minute_selector.selected_value(), second_selector.selected_value())
     );
 
     target.part::<Button>("PART_DismissButton").perform_click();
@@ -976,50 +915,28 @@ fn window_popup_dismiss_leaves_selected_time_unchanged() {
     target.flyout_button.perform_click();
     Dispatcher::ui_thread().run_jobs(None);
     assert!(target.popup.is_open());
-    let reopened = target
-        .popup
-        .child()
-        .and_then(|child| child.cast::<TimePickerPresenter>())
-        .unwrap();
-    assert!(
-        Ref::ptr_eq(&target.presenter, &reopened),
-        "reopening retains the native presenter"
-    );
+    let reopened = target.popup.child().and_then(|child| child.cast::<TimePickerPresenter>()).unwrap();
+    assert!(Ref::ptr_eq(&target.presenter, &reopened), "reopening retains the native presenter");
     for (name, panel) in [
         ("PART_HourSelector", &hour_selector),
         ("PART_MinuteSelector", &minute_selector),
         ("PART_SecondSelector", &second_selector),
     ] {
-        assert!(
-            Ref::ptr_eq(panel, &target.part::<DateTimePickerPanel>(name)),
-            "reopening retains {name}"
-        );
+        assert!(Ref::ptr_eq(panel, &target.part::<DateTimePickerPanel>(name)), "reopening retains {name}");
     }
     assert_eq!(
         (10, 20, 30),
-        (
-            hour_selector.selected_value(),
-            minute_selector.selected_value(),
-            second_selector.selected_value()
-        )
+        (hour_selector.selected_value(), minute_selector.selected_value(), second_selector.selected_value())
     );
     assert_eq!(Some(selected), target.time_picker.selected_time());
     assert_eq!(selected, target.presenter.time());
-    assert_eq!(
-        0,
-        changes.get(),
-        "reinitializing a transaction does not commit a value"
-    );
+    assert_eq!(0, changes.get(), "reinitializing a transaction does not commit a value");
 
     target.part::<Button>("PART_AcceptButton").perform_click();
     Dispatcher::ui_thread().run_jobs(None);
     assert_eq!(Some(selected), target.time_picker.selected_time());
     assert_eq!(selected, target.presenter.time());
-    assert_eq!(
-        0,
-        changes.get(),
-        "accepting an unchanged transaction does not publish a different time"
-    );
+    assert_eq!(0, changes.get(), "accepting an unchanged transaction does not publish a different time");
     assert!(!target.popup.is_open());
     assert!(target.popup.host().is_none());
 }
