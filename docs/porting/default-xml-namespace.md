@@ -87,10 +87,6 @@ These need no decision:
 - **`DataTemplateSelector` (#1393).** WinUI's `DataTemplateSelector` (`FerroUI.Controls.Templates`,
   from #1466) is the only type of that name: the Ribbon's selection adapter, which shared the name,
   was removed and the Ribbon uses the framework's selector (PR 1761). No collision is recorded.
-- **`Vector3D` (#1279), proposed, pending the owner.** Once the guard reads every crate that
-  declares a markup assembly, the value type of `ferroui-base` (`FerroUI`) and the 3D vector of
-  `FerroUI.Media.Media3D` share the name. As in decision 1, the base type keeps the plain name in
-  the default XML namespace; 3D documents reach theirs with the `FerroUI.Media.Media3D` prefix
-  (`collision Vector3D`). Attribute values that convert from text (`LookDirection="0,0,-1"`)
-  name neither type and are unaffected. The alternative is to give the 3D vector the plain name
-  and prefix the base type; the owner decides.
+- **`Vector3D` (#1279).** The 3D scene model and the composition API share one vector,
+  `ferroui_base::Vector3D` (PR 1762), so `<Vector3D>` resolves without a prefix in 3D documents
+  as well. No collision is recorded.

@@ -93,4 +93,3 @@ collision LineSeries # decision 3
 collision OverlayLayer # decision 1, live
 collision SystemAccentColors # decision 4
 collision TabViewEqualWidthPanel # decision 4
-collision Vector3D # #1279: proposed, pending the owner: ferroui-base keeps the plain name; FerroUI.Media.Media3D keeps its prefix
