@@ -35,7 +35,7 @@ quartz-runtime-shaders = ["quartz-metal", "ferroui-quartz/runtime-shaders"]
 # The text range accessibility of an editor's text provider on macOS (`ferroui-native/text-editor`).
 # `ferroui-edit` turns it on through `ferroui-native`; this forwards it for an application that
 # implements span operations of its own.
-# Simulated bold and oblique faces of web fonts (`ferroui-fonts-web`) share the font data of their
+# Simulated bold and oblique faces of the web fonts share the font data of their
 # source face: the backend's typeface simulator is registered. Without it a simulated face is made
 # from a copy of the font, and an application links no simulator.
 simulated-typefaces = []
