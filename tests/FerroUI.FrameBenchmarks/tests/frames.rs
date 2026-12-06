@@ -466,10 +466,25 @@ fn with_backend(services: TestServices) -> TestServices {
             .with_font_manager_impl(Rc::new(ferroui_progpu::ProGpuFontManager::new()))
             .with_text_shaper_impl(Rc::new(ferroui_progpu::ProGpuTextShaper::new()));
     }
-    services
-        .with_render_interface(Rc::new(ferroui_skia::PlatformRenderInterface::new(None, None)))
-        .with_font_manager_impl(Rc::new(ferroui_skia::FontManagerImpl::new()))
-        .with_text_shaper_impl(Rc::new(ferroui_harfbuzz::HarfBuzzTextShaper::new()))
+    #[cfg(feature = "progpu-rust")]
+    if std::env::var("FERROUI_RENDERER").is_ok_and(|value| value.trim() == "progpu-rust") {
+        return services
+            .with_render_interface(Rc::new(ferroui_progpu_rust::ProGpuPlatformRenderInterface::new()))
+            .with_font_manager_impl(Rc::new(ferroui_progpu_rust::ProGpuFontManager::new()))
+            .with_text_shaper_impl(Rc::new(ferroui_progpu_rust::ProGpuTextShaper::new()));
+    }
+    #[cfg(feature = "skia")]
+    {
+        services
+            .with_render_interface(Rc::new(ferroui_skia::PlatformRenderInterface::new(None, None)))
+            .with_font_manager_impl(Rc::new(ferroui_skia::FontManagerImpl::new()))
+            .with_text_shaper_impl(Rc::new(ferroui_harfbuzz::HarfBuzzTextShaper::new()))
+    }
+    #[cfg(not(feature = "skia"))]
+    {
+        let _ = services;
+        panic!("frames built without `skia` requires FERROUI_RENDERER=progpu or progpu-rust");
+    }
 }
 
 impl Gate {

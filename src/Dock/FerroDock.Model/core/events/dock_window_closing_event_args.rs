@@ -5,9 +5,9 @@ use crate::core::*;
 use std::cell::Cell;
 use std::rc::Rc;
 
-/// Shared arguments for `WindowClosingEventArgs`. Clones refer to the same event instance.
+/// Shared arguments for `DockWindowClosingEventArgs`. Clones refer to the same event instance.
 #[derive(Clone)]
-pub struct WindowClosingEventArgs {
+pub struct DockWindowClosingEventArgs {
     inner: Rc<Inner>,
 }
 
@@ -16,7 +16,7 @@ struct Inner {
     cancel: Cell<bool>,
 }
 
-impl WindowClosingEventArgs {
+impl DockWindowClosingEventArgs {
     /// Gets the identity of the shared source instance for native reference comparisons.
     #[doc(hidden)]
     pub fn reference_identity(&self) -> *const () {
@@ -46,7 +46,7 @@ impl WindowClosingEventArgs {
     }
 }
 
-impl PartialEq for WindowClosingEventArgs {
+impl PartialEq for DockWindowClosingEventArgs {
     fn eq(&self, other: &Self) -> bool {
         Rc::ptr_eq(&self.inner, &other.inner)
     }

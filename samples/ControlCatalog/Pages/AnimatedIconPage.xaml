@@ -1,0 +1,112 @@
+<ContentPage Theme="{StaticResource ScrollPage}" xmlns="https://github.com/ferroui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             Header="AnimatedIcon"
+             x:Class="ControlCatalog.Pages.AnimatedIconPage">
+  <!-- Not from upstream: WinUI's AnimatedIcon of ferroui-animated-visuals (#557), with the animated
+       visuals WinUI ships, ported from their LottieGen code to composition trees. An icon without
+       a state follows the button, toggle button or item that holds it; the compositor plays its
+       transitions. -->
+  <StackPanel Orientation="Vertical" Spacing="4" MaxWidth="800">
+    <TextBlock Margin="2" Classes="h2" TextWrapping="Wrap">An AnimatedIcon plays an animated visual between the states of the control that holds it, and shows its fallback icon when it has no visual.</TextBlock>
+
+    <TextBlock Margin="2,12,2,2" FontSize="14" FontWeight="Bold">In buttons</TextBlock>
+    <TextBlock Margin="2" TextWrapping="Wrap">Point at a button and press it: the icon plays the transitions between Normal, PointerOver and Pressed.</TextBlock>
+    <WrapPanel Margin="2" ItemSpacing="24" LineSpacing="12">
+      <StackPanel Spacing="4">
+        <Button Width="48" Height="48" AutomationProperties.Name="Back">
+          <AnimatedIcon>
+            <AnimatedIcon.Source><AnimatedBackVisualSource /></AnimatedIcon.Source>
+            <AnimatedIcon.FallbackIconSource><SymbolIconSource Symbol="Back" /></AnimatedIcon.FallbackIconSource>
+          </AnimatedIcon>
+        </Button>
+        <TextBlock FontSize="12" Text="Back" />
+      </StackPanel>
+      <StackPanel Spacing="4">
+        <Button Width="48" Height="48" AutomationProperties.Name="Find">
+          <AnimatedIcon>
+            <AnimatedIcon.Source><AnimatedFindVisualSource /></AnimatedIcon.Source>
+            <AnimatedIcon.FallbackIconSource><SymbolIconSource Symbol="Find" /></AnimatedIcon.FallbackIconSource>
+          </AnimatedIcon>
+        </Button>
+        <TextBlock FontSize="12" Text="Find" />
+      </StackPanel>
+      <StackPanel Spacing="4">
+        <Button Width="48" Height="48" AutomationProperties.Name="Settings">
+          <AnimatedIcon>
+            <AnimatedIcon.Source><AnimatedSettingsVisualSource /></AnimatedIcon.Source>
+            <AnimatedIcon.FallbackIconSource><SymbolIconSource Symbol="Setting" /></AnimatedIcon.FallbackIconSource>
+          </AnimatedIcon>
+        </Button>
+        <TextBlock FontSize="12" Text="Settings" />
+      </StackPanel>
+      <StackPanel Spacing="4">
+        <Button Width="48" Height="48" AutomationProperties.Name="GlobalNavigationButton">
+          <AnimatedIcon>
+            <AnimatedIcon.Source><AnimatedGlobalNavigationButtonVisualSource /></AnimatedIcon.Source>
+            <AnimatedIcon.FallbackIconSource><SymbolIconSource Symbol="GlobalNavigationButton" /></AnimatedIcon.FallbackIconSource>
+          </AnimatedIcon>
+        </Button>
+        <TextBlock FontSize="12" Text="GlobalNavigationButton" />
+      </StackPanel>
+      <StackPanel Spacing="4">
+        <Button Width="48" Height="48" AutomationProperties.Name="ChevronDownSmall">
+          <AnimatedIcon>
+            <AnimatedIcon.Source><AnimatedChevronDownSmallVisualSource /></AnimatedIcon.Source>
+          </AnimatedIcon>
+        </Button>
+        <TextBlock FontSize="12" Text="ChevronDownSmall" />
+      </StackPanel>
+    </WrapPanel>
+
+    <TextBlock Margin="2,12,2,2" FontSize="14" FontWeight="Bold">In toggle buttons</TextBlock>
+    <TextBlock Margin="2" TextWrapping="Wrap">The icons of two-state controls play the On and Off variants of each state.</TextBlock>
+    <WrapPanel Margin="2" ItemSpacing="24" LineSpacing="12">
+      <StackPanel Spacing="4">
+        <ToggleButton Width="48" Height="48" AutomationProperties.Name="ChevronRightDownSmall">
+          <AnimatedIcon>
+            <AnimatedIcon.Source><AnimatedChevronRightDownSmallVisualSource /></AnimatedIcon.Source>
+          </AnimatedIcon>
+        </ToggleButton>
+        <TextBlock FontSize="12" Text="ChevronRightDownSmall" />
+      </StackPanel>
+      <StackPanel Spacing="4">
+        <ToggleButton Width="48" Height="48" AutomationProperties.Name="ChevronUpDownSmall">
+          <AnimatedIcon>
+            <AnimatedIcon.Source><AnimatedChevronUpDownSmallVisualSource /></AnimatedIcon.Source>
+          </AnimatedIcon>
+        </ToggleButton>
+        <TextBlock FontSize="12" Text="ChevronUpDownSmall" />
+      </StackPanel>
+      <StackPanel Spacing="4">
+        <ToggleButton Width="48" Height="48" AutomationProperties.Name="Accept">
+          <AnimatedIcon>
+            <AnimatedIcon.Source><AnimatedAcceptVisualSource /></AnimatedIcon.Source>
+          </AnimatedIcon>
+        </ToggleButton>
+        <TextBlock FontSize="12" Text="Accept" />
+      </StackPanel>
+    </WrapPanel>
+
+    <TextBlock Margin="2,12,2,2" FontSize="14" FontWeight="Bold">State set by the application</TextBlock>
+    <TextBlock Margin="2" TextWrapping="Wrap">AnimatedIcon.State names the state to play to; the icon plays the transition from the state it is in.</TextBlock>
+    <StackPanel Margin="2" Orientation="Horizontal" Spacing="24">
+      <AnimatedIcon x:Name="StateIcon" Width="48" Height="48">
+        <AnimatedIcon.Source><AnimatedBackVisualSource /></AnimatedIcon.Source>
+      </AnimatedIcon>
+      <ComboBox x:Name="StateChoice" Width="200" SelectedIndex="0" VerticalAlignment="Center"
+                AutomationProperties.Name="State">
+        <x:String>Normal</x:String>
+        <x:String>PointerOver</x:String>
+        <x:String>Pressed</x:String>
+      </ComboBox>
+    </StackPanel>
+
+    <TextBlock Margin="2,12,2,2" FontSize="14" FontWeight="Bold">Fallback</TextBlock>
+    <TextBlock Margin="2" TextWrapping="Wrap">Without a source that has a visual, the icon shows the element of its FallbackIconSource.</TextBlock>
+    <StackPanel Margin="2" Orientation="Horizontal" Spacing="24">
+      <AnimatedIcon Width="24" Height="24">
+        <AnimatedIcon.FallbackIconSource><SymbolIconSource Symbol="Favorite" /></AnimatedIcon.FallbackIconSource>
+      </AnimatedIcon>
+    </StackPanel>
+  </StackPanel>
+</ContentPage>
