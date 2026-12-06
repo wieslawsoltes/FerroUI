@@ -549,20 +549,22 @@ impl LanguageKey {
         let language = self.0 & 0xFF_FFFF;
         let script = (self.0 >> 24) & 0xFFFF_FFFF;
         let region = (self.0 >> 56) | ((self.1 & 0xFFFF) << 8);
-        // The tag is built in one number: each present subtag after a hyphen, at the length so far
-        // (at most 3 + 1 + 4 + 1 + 3 = 12 bytes).
-        let mut tag = u128::from(language);
+        // The language and a script after a hyphen fill at most 3 + 1 + 4 = 8 bytes, one number;
+        // a region after a hyphen follows them (at most 12 bytes in all).
         let mut length = if language >> 16 == 0 { 2 } else { 3 };
+        let mut head = language;
         if script != 0 {
-            tag |= (u128::from(script) << 8 | u128::from(b'-')) << (8 * length);
+            head |= (script << 8 | u64::from(b'-')) << (8 * length);
             length += 5;
         }
+        let mut tag = [0u8; 12];
+        tag[..8].copy_from_slice(&head.to_le_bytes());
         if region != 0 {
-            tag |= (u128::from(region) << 8 | u128::from(b'-')) << (8 * length);
-            length += if region >> 16 == 0 { 3 } else { 4 };
+            let at = length.min(8);
+            tag[at..at + 4].copy_from_slice(&((region << 8 | u64::from(b'-')) as u32).to_le_bytes());
+            length = at + if region >> 16 == 0 { 3 } else { 4 };
         }
-        let bytes = tag.to_le_bytes();
-        hb::Language::from_bytes(&bytes[..length.min(bytes.len())])
+        hb::Language::from_bytes(&tag[..length.min(tag.len())])
     }
 }
 
