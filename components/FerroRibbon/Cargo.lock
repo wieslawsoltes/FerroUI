@@ -295,7 +295,7 @@ checksum = "da7c62ceae207dd37ea5b845da6a0696c799f85e97da1ab5b7910be3c1c80223"
 
 [[package]]
 name = "ferroribbon"
-version = "0.1.0"
+version = "0.7.0-preview.1"
 dependencies = [
  "ferroribbon-core",
  "ferroribbon-platform",
@@ -324,7 +324,7 @@ dependencies = [
 
 [[package]]
 name = "ferroribbon-browser"
-version = "0.1.0"
+version = "0.7.0-preview.1"
 dependencies = [
  "ferroribbon-sample",
  "ferroui-base",
@@ -336,7 +336,7 @@ dependencies = [
 
 [[package]]
 name = "ferroribbon-core"
-version = "0.1.0"
+version = "0.7.0-preview.1"
 dependencies = [
  "bitflags",
  "ferroui-reactive",
@@ -351,7 +351,7 @@ dependencies = [
 
 [[package]]
 name = "ferroribbon-core-consumer"
-version = "0.1.0"
+version = "0.7.0-preview.1"
 dependencies = [
  "ferroribbon-core",
  "ferroui-system",
@@ -361,7 +361,7 @@ dependencies = [
 
 [[package]]
 name = "ferroribbon-markup-consumer"
-version = "0.1.0"
+version = "0.7.0-preview.1"
 dependencies = [
  "ferroribbon",
  "ferroribbon-core",
@@ -381,7 +381,7 @@ dependencies = [
 
 [[package]]
 name = "ferroribbon-native-probe"
-version = "0.1.0"
+version = "0.7.0-preview.1"
 dependencies = [
  "ferroribbon",
  "ferroribbon-core",
@@ -398,7 +398,7 @@ dependencies = [
 
 [[package]]
 name = "ferroribbon-platform"
-version = "0.1.0"
+version = "0.7.0-preview.1"
 dependencies = [
  "cc",
  "ferroui-base",
@@ -409,7 +409,7 @@ dependencies = [
 
 [[package]]
 name = "ferroribbon-sample"
-version = "0.1.0"
+version = "0.7.0-preview.1"
 dependencies = [
  "ferroribbon",
  "ferroribbon-core",
@@ -432,7 +432,7 @@ dependencies = [
 
 [[package]]
 name = "ferroribbon-search-consumer"
-version = "0.1.0"
+version = "0.7.0-preview.1"
 dependencies = [
  "ferroribbon",
  "ferroui-base",

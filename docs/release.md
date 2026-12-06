@@ -210,7 +210,7 @@ After `0.1.0` the scheme repeats for the next minor version: its previews are `0
 
 The exact pins stay when `0.1.0` is released. They can be relaxed to caret requirements once the crates keep semantic versioning towards one another individually, which is a later decision.
 
-**Version updates.** All members inherit `[workspace.package].version` from the root manifest. Dependencies between members use the pins in `[workspace.dependencies]` or an explicit inline path pin where a member needs its own dependency options. The release script updates both forms.
+**Version updates.** All members inherit `[workspace.package].version` from the root manifest. Dependencies between members use the pins in `[workspace.dependencies]` or an explicit inline path pin where a member needs its own dependency options. The release script updates both forms. The component workspaces of the repository (`components/FerroBoard`, `components/FerroRibbon`) carry the same version: `scripts/release/set-version.sh` writes it into their `[workspace.package]` and into every member manifest that states a version of its own, refreshes their lock files, and fails if any of their crates is left at another version (owner decision, 2026-12-02: every crate is at the version of the release).
 
 ```sh
 scripts/release/set-version.sh 0.1.0-preview.2
