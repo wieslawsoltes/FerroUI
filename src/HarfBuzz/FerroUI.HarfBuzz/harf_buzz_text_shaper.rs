@@ -555,14 +555,19 @@ impl LanguageKey {
             }
             // A script (always four letters) starts at 3 and a region at 7: a present one is
             // joined with a hyphen. The language is never empty (`iv` for `und`).
+            // At most 3 + 1 + 4 + 1 + 3 bytes: the writes stay inside the tag (no bounds panics).
             if index == 3 || index == 7 {
-                tag[length] = b'-';
+                if let Some(slot) = tag.get_mut(length) {
+                    *slot = b'-';
+                }
                 length += 1;
             }
-            tag[length] = byte;
+            if let Some(slot) = tag.get_mut(length) {
+                *slot = byte;
+            }
             length += 1;
         }
-        hb::Language::from_bytes(&tag[..length])
+        hb::Language::from_bytes(&tag[..length.min(tag.len())])
     }
 }
 
