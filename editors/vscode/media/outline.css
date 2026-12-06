@@ -52,3 +52,7 @@ li[aria-expanded] .twisty { cursor: pointer; }
 }
 [data-drop=before]::after { inset-block-start: 0; }
 [data-drop=after]::after { inset-block-end: 0; }
+#outline-tree [data-drop=inside][data-drop-state=error] {
+    box-shadow: inset 0 0 0 1px var(--vscode-errorForeground);
+}
+[data-drop-state=error]::after { background: var(--vscode-errorForeground); }

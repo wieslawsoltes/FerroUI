@@ -35,6 +35,7 @@ import type { HostedPalettePresentation, HostedPaletteTarget } from './hostedPal
 import type { HostedGesture } from './hostedProtocol';
 import type { KeyboardInput } from './previewKeyboardProtocol';
 import type { MarqueeMode } from './marqueeProtocol';
+import type { SelectionDirection } from './selectionNavigationProtocol';
 import type { HostedStyleEdit, HostedStylePresentation, HostedStyleRead, HostedStyleTarget } from './hostedStylesProtocol';
 import type { TransitionEdit, TransitionOwner } from './propertyTransitionProtocol';
 import { filterOutline } from './outlineFilter';
@@ -145,6 +146,7 @@ interface Arguments extends CanvasAction, CargoSelection {
     arguments: object;
     program: number;
     selection?: number[];
+    direction: SelectionDirection;
     stage?: number;
     comparison?: StageComparison;
     window?: number;
@@ -615,11 +617,15 @@ export class AgentTools {
                 }
                 return describe(panel);
             }
+            case 'designer_select_related':
+                return panel.navigateSelection({ session: panel.session, token: args.expected_revision }, args.direction, undefined, signal);
             case 'designer_placement_hint': case 'designer_place': {
                 const placement = await this.placement(panel, args);
                 signal.throwIfAborted();
                 if (tool === 'designer_placement_hint') {
-                    return panel.previewPlacement({ session: panel.session, token: args.expected_revision }, placement);
+                    const hint = await panel.previewPlacement({ session: panel.session, token: args.expected_revision }, placement);
+                    signal.throwIfAborted();
+                    return hint;
                 }
                 await panel.agentEdit(args.expected_revision, { type: 'place', frame: args.expected_revision, placement }, signal);
                 break;

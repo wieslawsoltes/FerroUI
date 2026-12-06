@@ -652,8 +652,8 @@ export class DesignerWorkbench implements vscode.Disposable {
                     origin: message.origin,
                     target: { type: 'outline', node: message.anchor, position: message.position },
                 });
-                case 'beginDrag': case 'endDrag': case 'drop':
-                    if (this.active) await this.drag.receive(this.active, message);
+                case 'beginDrag': case 'endDrag': case 'drop': case 'previewDrop':
+                    if (this.active) await this.drag.receive(this.active, message, result => this.outline.post(result));
                     break;
             }
         } catch (error) {

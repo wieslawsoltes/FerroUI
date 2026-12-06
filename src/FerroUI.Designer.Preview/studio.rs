@@ -155,7 +155,8 @@ pub(crate) fn query(stage: &Stage, query: &Query) -> Result<Value, String> {
     let needs_selection = match query.name.as_str() {
         "designer_style_catalog" => query.arguments.get("target").is_none(),
         "designer_style_definition" | "designer_style_source" | "designer_style_resources" | "designer_palette"
-        | "designer_item_templates" | "designer_marquee" | GRID_CELL | RSX_STYLES | RSX_COMMANDS | LIBRARY_SCOPES => false,
+        | "designer_item_templates" | "designer_marquee" | "designer_layer_navigation" | GRID_CELL
+        | RSX_STYLES | RSX_COMMANDS | LIBRARY_SCOPES => false,
         _ => true,
     };
     // Independent queries can run while another view holds a selection-based

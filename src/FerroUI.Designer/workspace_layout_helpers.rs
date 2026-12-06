@@ -2,6 +2,7 @@
 //! Providers describe panel-local geometry. The bridge owns native hit testing, affine
 //! conversion, source identity, content ownership and one-shot transaction validation.
 use crate::DesignerSession;
+use crate::placement_landing::PlacementContents;
 use crate::workspace_tools::{Measurement, is_custom_panel, measure, parent, snapshot_edits_first};
 use ferroui_base::{Point, Ref, Visual};
 use ferroui_designer_core::{Ast, Edit, NodeId, NodeKind};
@@ -123,6 +124,7 @@ enum PreviewIntent {
 #[derive(Clone, Debug)]
 pub struct LayoutEditPreview {
     pub helpers: LayoutHelperSnapshot,
+    pub(crate) contents: Option<PlacementContents>,
     guard: LayoutGuard,
     edits: Vec<Edit>,
     intent: PreviewIntent,
@@ -130,6 +132,11 @@ pub struct LayoutEditPreview {
     label: String,
 }
 impl LayoutEditPreview {
+    fn with_contents(mut self, contents: Option<PlacementContents>) -> Self {
+        self.contents = contents;
+        self
+    }
+
     pub fn is_accepted(&self) -> bool {
         self.rejection.is_none()
     }
@@ -284,7 +291,7 @@ impl DesignerSession {
                     intent,
                     previous.edits.clone(),
                     placement.description,
-                )));
+                ).with_contents(previous.contents.clone())));
             }
         }
         let plan = (|| {
@@ -323,9 +330,10 @@ impl DesignerSession {
             Ok(edits) => edits,
             Err(reason) => return Ok(Some(rejected(self, helpers, intent, reason))),
         };
-        if let Err(reason) = validate_edits(self, &helpers, &intent, &edits, previous) {
-            return Ok(Some(rejected(self, helpers, intent, reason)));
-        }
+        let contents = match validate_edits(self, &helpers, &intent, &edits, previous) {
+            Ok(contents) => contents,
+            Err(reason) => return Ok(Some(rejected(self, helpers, intent, reason))),
+        };
         // A cross-Canvas move displays the translated selection extent as the landing area.
         // Transform every corner: the local AABB is conservative for rotated/sheared
         // parents, while the surface's separate control ghost preserves the exact shape.
@@ -362,7 +370,7 @@ impl DesignerSession {
             .map_or(placement.description, |placement| {
                 placement.description.clone()
             });
-        Ok(Some(accepted(self, helpers, intent, edits, label)))
+        Ok(Some(accepted(self, helpers, intent, edits, label).with_contents(contents)))
     }
 
     pub fn preview_layout_insert(
@@ -434,7 +442,7 @@ impl DesignerSession {
                 intent,
                 previous.edits.clone(),
                 placement.description,
-            ));
+            ).with_contents(previous.contents.clone()));
         }
         let plan = (|| {
             let (embedded, declaration) =
@@ -472,17 +480,17 @@ impl DesignerSession {
                     source: embedded,
                 });
             }
-            validate_edits(self, &helpers, &intent, &edits, previous)?;
-            Ok::<_, String>(edits)
+            let contents = validate_edits(self, &helpers, &intent, &edits, previous)?;
+            Ok::<_, String>((edits, contents))
         })();
         match plan {
-            Ok(edits) => Ok(accepted(
+            Ok((edits, contents)) => Ok(accepted(
                 self,
                 helpers,
                 intent,
                 edits,
                 placement.description,
-            )),
+            ).with_contents(contents)),
             Err(reason) => Ok(rejected(self, helpers, intent, reason)),
         }
     }
@@ -857,6 +865,7 @@ fn accepted(
 ) -> LayoutEditPreview {
     LayoutEditPreview {
         helpers,
+        contents: None,
         guard: LayoutGuard::capture(session),
         edits,
         intent,
@@ -890,6 +899,7 @@ fn rejected(
         });
     LayoutEditPreview {
         helpers,
+        contents: None,
         guard: LayoutGuard::capture(session),
         edits: Vec::new(),
         intent,
@@ -903,21 +913,26 @@ fn validate_edits(
     intent: &PreviewIntent,
     edits: &[Edit],
     previous: Option<&LayoutEditPreview>,
-) -> Result<(), String> {
-    if previous.is_some_and(|previous| {
+) -> Result<Option<PlacementContents>, String> {
+    if let Some(previous) = previous.filter(|previous| {
         previous.is_current(session)
             && previous.is_accepted()
             && &previous.intent == intent
             && previous.edits == edits
             && previous.target() == helpers.scene.panel
     }) {
-        return Ok(());
+        return Ok(previous.contents.clone());
     }
-    let mut candidate = session.document().clone();
-    candidate
+    let mut candidate = session.document().snapshot_without_history();
+    let change = candidate
         .apply("Validate layout preview", edits.to_vec())
         .map_err(|error| error.to_string())?;
-    Ok(())
+    let contents = helpers.scene.placement.as_ref().and_then(|placement| match intent {
+        PreviewIntent::Move(nodes) => PlacementContents::from_draft(&candidate, placement.container, nodes, false),
+        PreviewIntent::Insert(_) => PlacementContents::from_draft(&candidate, placement.container, &change.inserted, true),
+        PreviewIntent::Handle(_) => None,
+    });
+    Ok(contents)
 }
 
 fn reusable_placement(

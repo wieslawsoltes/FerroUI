@@ -9,6 +9,7 @@ import { verifyCanvasMarquee } from './canvasMarqueeMcp';
 import { verifyCanvasGuides } from './canvasGuidesMcp';
 import { verifyCanvasSnapping } from './canvasSnappingMcp';
 import { verifyCanvasText } from './canvasTextMcp';
+import { verifyPlacementLanding } from './placementLandingMcp';
 import { verifySpacing } from './spacingMcp';
 import { verifyWrapping } from './wrapMcp';
 import { verifyProjectMcp } from './projectMcp';
@@ -156,6 +157,8 @@ export async function verifyMcp(document: vscode.TextDocument): Promise<void> {
             input: { kind: 'focus' } })).content[0]?.text ?? '', /allowWrites/);
         assert.match((await invoke('designer_canvas_marquee', { session: 1, expected_revision: 1,
             start: { x: 0, y: 0 }, end: { x: 10, y: 10 } })).content[0]?.text ?? '', /allowWrites/);
+        assert.match((await invoke('designer_select_related', { session: 1, expected_revision: 1, direction: 'parent' }))
+            .content[0]?.text ?? '', /allowWrites/);
         assert.match((await invoke('designer_canvas_text_edit', { session: 1, expected_revision: 1,
             node: 1, property: 'Text', text: 'Draft' })).content[0]?.text ?? '', /allowWrites/);
         const guideWrite = { session: 1, expected_revision: 0, expected_epoch: 0, edit: { action: 'clear' } };
@@ -366,6 +369,7 @@ export async function verifyMcp(document: vscode.TextDocument): Promise<void> {
         await verifyCanvasSnapping({ invoke, content });
         await verifyCanvasMarquee({ invoke, content });
         await verifyCanvasText({ invoke, content });
+        await verifyPlacementLanding({ invoke, content });
         await verifySpacing({ invoke, content });
         await verifyWrapping({ invoke, content });
         await verifyBindingMcp({ invoke, content });

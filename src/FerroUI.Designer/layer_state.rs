@@ -45,6 +45,7 @@ pub enum LayerCommand {
     SelectChildren,
     SelectNextSibling,
     SelectPreviousSibling,
+    SelectPeers,
 }
 
 #[derive(Clone, Default)]
@@ -496,6 +497,16 @@ impl DesignerSession {
     }
 
     fn navigate_layers(&mut self, nodes: &[NodeId], command: LayerCommand) -> Result<(), String> {
+        let target = self.plan_layer_navigation(nodes, command)?;
+        self.select(target);
+        Ok(())
+    }
+
+    pub(crate) fn plan_layer_navigation(
+        &self,
+        nodes: &[NodeId],
+        command: LayerCommand,
+    ) -> Result<Vec<NodeId>, String> {
         let first = nodes
             .first()
             .copied()
@@ -507,11 +518,19 @@ impl DesignerSession {
                 .iter()
                 .flat_map(|node| self.canvas_children(*node))
                 .collect(),
-            LayerCommand::SelectNextSibling | LayerCommand::SelectPreviousSibling => {
+            LayerCommand::SelectNextSibling
+            | LayerCommand::SelectPreviousSibling
+            | LayerCommand::SelectPeers => {
                 let parent = self
                     .canvas_parent(first)
                     .ok_or("This layer has no selectable parent")?;
                 let siblings = self.canvas_children(parent);
+                if command == LayerCommand::SelectPeers {
+                    if siblings.contains(&first) {
+                        return Ok(siblings);
+                    }
+                    return Err("The selected layer is not available in the canvas".into());
+                }
                 let index = siblings
                     .iter()
                     .position(|node| *node == first)
@@ -528,8 +547,7 @@ impl DesignerSession {
         if target.is_empty() {
             return Err("There is no selectable layer in that direction".into());
         }
-        self.select(target);
-        Ok(())
+        Ok(target)
     }
 }
 

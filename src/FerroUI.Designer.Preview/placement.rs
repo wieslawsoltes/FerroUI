@@ -84,6 +84,7 @@ impl Stage {
             DropHint {
                 bounds: plan.bounds,
                 description: plan.description,
+                landing: plan.landing,
             },
         ))
     }

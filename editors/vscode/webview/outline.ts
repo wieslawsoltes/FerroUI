@@ -2,6 +2,8 @@ import { filterOutline } from '../src/outlineFilter';
 import type { DragGesture, FromOutline, OutlineMode, OutlinePosition, OutlineRow, OutlineState, ToOutline } from '../src/protocol';
 import { create, element } from './dom';
 import { cancelDragOnEscape, cancelDragOnPointerEnd, dragGrip, DragSource, finishDrop, matchDrag, matchesPointer } from './drag';
+import { DropFeedback } from './dropFeedback';
+import { DropPreview } from './dropPreview';
 
 interface OutlineSettings { mode?: OutlineMode; filter?: string }
 declare function acquireVsCodeApi(): {
@@ -18,6 +20,8 @@ const mode = element<HTMLSelectElement>('outline-mode');
 const layout = element<HTMLButtonElement>('outline-layout');
 const moveSelection = element<HTMLButtonElement>('outline-move');
 const search = element<HTMLInputElement>('outline-search');
+const dropFeedback = new DropFeedback('outline-drop-feedback');
+const dropPreview = new DropPreview(vscode.postMessage);
 search.value = settings?.filter ?? '';
 let state: OutlineState = { nodes: [] };
 let rows = new Map<string, OutlineRow>();
@@ -81,6 +85,14 @@ window.addEventListener('message', ({ data }: MessageEvent<ToOutline>) => {
         if (drag?.id === data.id) {
             drag = undefined;
             clearDrop();
+        }
+        return;
+    }
+    if (data.type === 'placement') {
+        if (matchDrag(state.frame, drag) && dropPreview.accept(data) && marker) {
+            const state = data.error ? 'error' : 'valid';
+            marker.dataset.dropState = state;
+            dropFeedback.show(data.error ?? data.hint?.description ?? '', state, data.hint?.landing);
         }
         return;
     }
@@ -400,11 +412,17 @@ function scrollAtEdge(now: number, previous = now - 16): void {
 function updateDropMarker(): void {
     if (!dropPoint) return;
     const target = dropTarget(dropPoint);
-    if (!target) { clearMarker(); return; }
+    if (!target) { clearMarker(); clearLanding(); return; }
     if (marker === target.item && marker.dataset.drop === target.position) return;
     clearMarker();
     marker = target.item;
     marker.dataset.drop = target.position;
+    marker.dataset.dropState = 'pending';
+    dropFeedback.show('Checking destination…', 'pending');
+    if (matchDrag(state.frame, drag)) {
+        const { node, position } = target;
+        dropPreview.request(drag.id, state.frame!, { type: 'outline', node, position }, `${node}:${position}`);
+    }
     if (target.position === 'inside' && collapsedRows().has(target.id)) {
         expansion = setTimeout(() => {
             collapsedRows().delete(target.id);
@@ -419,10 +437,19 @@ function clearDrop(): void {
     if (hoverScroll !== undefined) cancelAnimationFrame(hoverScroll);
     hoverScroll = undefined;
     clearMarker();
+    clearLanding();
 }
 
 function clearMarker(): void {
-    if (marker) delete marker.dataset.drop;
+    if (marker) {
+        delete marker.dataset.drop;
+        delete marker.dataset.dropState;
+    }
     marker = undefined;
     clearTimeout(expansion);
+}
+
+function clearLanding(): void {
+    dropPreview.clear();
+    dropFeedback.clear();
 }

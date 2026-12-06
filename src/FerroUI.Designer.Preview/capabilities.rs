@@ -32,6 +32,7 @@ pub(crate) fn initialize() -> Value {
         "canvasKeyboard",
         "canvasHighContrast",
         "canvasFocusOrder",
+        "layerNavigation",
         "spacingHelpers",
         "gridCellAuthoring",
         "gridTrackSourcePlans",

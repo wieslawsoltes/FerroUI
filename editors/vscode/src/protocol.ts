@@ -1,6 +1,8 @@
 import type { LayerChange, LayerViewState, LayerViewsState } from './layerViews';
 import type { CanvasGuidesState, CanvasSnapInput, GuideEdit, SnapLine } from './canvasGuidesProtocol';
 import type { CanvasTextRequest, CanvasTextResponse } from './canvasTextProtocol';
+import type { DropLanding } from './dropLandingProtocol';
+import type { SelectionNavigationRequest } from './selectionNavigationProtocol';
 import type { SpacingRequest, SpacingResponse } from './spacingProtocol';
 import type { GridCellRequest, GridCellResponse } from './gridCellsProtocol';
 import type { GridTracksRequest, GridTracksResponse } from './gridTracksProtocol';
@@ -286,12 +288,13 @@ export type DragOrigin = { type: 'asset'; control: string } | { type: 'node'; no
 export type OutlinePosition = 'before' | 'inside' | 'after';
 export type DropTarget = { type: 'canvas'; snap?: CanvasSnapInput } & Point | { type: 'outline'; node: number; position: OutlinePosition };
 export interface Placement { origin: DragOrigin; target: DropTarget }
-export interface DropHint { bounds: Bounds | null; description: string; snapLines?: SnapLine[] }
+export interface DropHint { bounds: Bounds | null; description: string; snapLines?: SnapLine[]; landing?: DropLanding }
 export interface DragPointer { pointerId: number; pointerType: string }
 export interface DragGesture extends DragPointer { id: string; frame: FrameTarget; origin: DragOrigin }
 export type DragStartGesture = Omit<DragGesture, 'origin'> & { origin: Exclude<DragOrigin, { type: 'nodes' }> };
 export type DragMessage = { type: 'beginDrag'; gesture: DragStartGesture } | { type: 'endDrag'; id: string; reason: 'release' | 'cancel' }
-    | { type: 'drop'; id: string; frame: FrameTarget; target: DropTarget };
+    | { type: 'drop'; id: string; frame: FrameTarget; target: DropTarget }
+    | { type: 'previewDrop'; id: string; frame: FrameTarget; target: DropTarget; sequence: number };
 export type DragUpdate = { type: 'drag'; gesture: DragGesture } | { type: 'dragEnded'; id: string };
 export type PlacementResult = { type: 'placement'; id: string; sequence: number; hint?: DropHint; error?: string };
 
@@ -317,7 +320,7 @@ export type FromOutline = { type: 'ready' } | DragMessage
     | { type: 'moveSelection'; frame: FrameTarget; selection: number[] }
     | { type: 'select'; frame: FrameTarget; id: string; openSource: boolean; extend?: boolean }
     | { type: 'reorder'; frame: FrameTarget; origin: Extract<DragOrigin, { type: 'node' | 'nodes' }>; anchor: number; position: 'before' | 'after' };
-export type ToOutline = { type: 'state'; state: OutlineState } | DragUpdate | { type: 'edit'; error?: string };
+export type ToOutline = { type: 'state'; state: OutlineState } | DragUpdate | PlacementResult | { type: 'edit'; error?: string };
 export type FromToolbox = { type: 'ready' } | DragMessage
     | { type: 'insert'; frame: FrameTarget; control: string; choosePlacement?: true | 'destination' };
 export type ToToolbox = DragUpdate | { type: 'state'; state: ToolboxState } | { type: 'edit'; error?: string };
@@ -351,7 +354,7 @@ export type DefinitionNavigation = NonNullable<CanvasPresentation['openDefinitio
 export type StudioPresentation = Omit<CanvasPresentation, 'image' | 'nodes' | 'notices' | 'selection' | 'layerView'>;
 export type CanvasSnapshot = Omit<Snapshot, 'nodes'> & { nodes: CanvasNode[]; interactive?: boolean;
     keyboardScope?: number; focusOrderAvailable?: boolean; spacingAvailable?: boolean; gridCellsAvailable?: boolean;
-    wrapAvailable?: boolean; highContrastTheme?: boolean };
+    wrapAvailable?: boolean; highContrastTheme?: boolean; layerNavigationAvailable?: boolean };
 export interface CanvasFocusOrder {
     badges: { node: number; group: number; rank: number; label: string; bounds: Bounds; groupEntry: boolean }[];
     links: [number, number][];
@@ -393,10 +396,10 @@ export interface CanvasState {
 }
 export type CanvasKeyboardRequest = import('./previewKeyboardProtocol').PreviewKeyboardRequest & { token: number };
 
-export type FromDesigner = DragMessage | SpacingRequest | GridTracksRequest | GridCellRequest | MarqueeRequest | CanvasTextRequest | CanvasKeyboardRequest
+export type FromDesigner = DragMessage | SpacingRequest | GridTracksRequest | GridCellRequest | MarqueeRequest | CanvasTextRequest
+    | SelectionNavigationRequest | CanvasKeyboardRequest
     | { type: 'ready' | 'refresh' }
     | { type: 'dock'; view: Exclude<DesignerView, 'canvas'> }
-    | { type: 'previewDrop'; id: string; frame: FrameTarget; target: DropTarget; sequence: number }
     | { type: 'viewport'; viewport: Viewport }
     | { type: 'canvasResult'; request: number; state?: CanvasState; error?: string }
     | { type: 'focusOrder'; token: number }

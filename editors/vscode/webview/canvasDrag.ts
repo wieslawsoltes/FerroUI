@@ -1,23 +1,21 @@
-import type { DragGesture, DropTarget, FrameTarget, FromDesigner, PlacementResult } from '../src/protocol';
+import type { DragGesture, FrameTarget, FromDesigner, PlacementResult } from '../src/protocol';
 import { Artboard } from './artboard';
-import { element } from './dom';
 import { cancelDragOnEscape, cancelDragOnPointerEnd, DragSource, finishDrop, matchDrag, matchesPointer } from './drag';
+import { DropFeedback } from './dropFeedback';
+import { DropPreview } from './dropPreview';
 import { sameSnap, snapInput, type SnapCapture } from './snapFeedback';
 
 export class CanvasDrag {
-    private readonly label = element('drop-hint');
+    private readonly label = new DropFeedback('drop-hint');
+    private readonly preview: DropPreview;
     private frame?: FrameTarget;
     private gesture?: DragGesture;
     private readonly source: DragSource;
-    private queued?: { id: string; frame: FrameTarget; target: DropTarget; sequence: number };
-    private sequence = 0;
-    private requested?: string;
-    private inFlight?: number;
-    private timer?: ReturnType<typeof setTimeout>;
     private snapBasis?: SnapCapture;
 
     constructor(private readonly artboard: Artboard, canDrag: () => boolean, private readonly send: (message: FromDesigner) => void,
         private readonly captureSnap: () => SnapCapture | undefined) {
+        this.preview = new DropPreview(send);
         const board = artboard.element;
         this.source = new DragSource(board, event => {
             const grab = pointerPosition(artboard, event);
@@ -41,19 +39,16 @@ export class CanvasDrag {
             if (!canDrag() || !this.frame || !matchDrag(this.frame, gesture)) return;
             if (!this.validateSnap()) return;
             if (!point) {
+                if (!this.label.element.hidden && this.label.element.dataset.state === 'outside') return;
                 this.clearHint();
-                this.feedback('Move onto the artboard to drop', 'outside');
+                this.label.show('Move onto the artboard to drop', 'outside');
                 return;
             }
             board.classList.add('placing');
-            if (this.label.hidden || this.label.dataset.state === 'outside') this.feedback('Finding drop target…', 'pending');
+            if (this.label.element.hidden || this.label.element.dataset.state === 'outside') this.label.show('Finding drop target…', 'pending');
             const key = `${Math.round(point.x)}:${Math.round(point.y)}:${event.altKey}`;
-            if (key !== this.requested) {
-                this.requested = key;
-                const snap = snapInput(this.snapBasis, event.altKey);
-                this.queued = { id: gesture.id, frame: this.frame, target: { type: 'canvas', ...point, snap }, sequence: ++this.sequence };
-                this.timer ??= setTimeout(() => this.flush(), 55);
-            }
+            const snap = snapInput(this.snapBasis, event.altKey);
+            this.preview.request(gesture.id, this.frame, { type: 'canvas', ...point, snap }, key);
         });
         artboard.surface.addEventListener('pointerleave', event => {
             if (matchesPointer(this.gesture, event)) this.clearHint();
@@ -91,15 +86,11 @@ export class CanvasDrag {
     }
 
     show(result: PlacementResult): void {
-        if (result.id !== this.gesture?.id || result.sequence !== this.inFlight) return;
-        if (!this.validateSnap()) return;
-        this.inFlight = undefined;
-        if (this.queued) this.timer ??= setTimeout(() => this.flush(), 55);
-        if (result.sequence !== this.sequence) return;
+        if (result.id !== this.gesture?.id || !this.validateSnap() || !this.preview.accept(result)) return;
         const state = result.error ? 'error' : 'valid';
-        this.feedback(result.error ?? result.hint?.description ?? '', state);
+        this.label.show(result.error ?? result.hint?.description ?? '', state, result.hint?.landing);
         this.artboard.element.classList.toggle('invalid-placement', state === 'error');
-        this.artboard.showDrop(result.hint?.bounds, result.hint?.snapLines);
+        this.artboard.showDrop(result.hint?.bounds, result.hint?.snapLines, result.hint?.landing);
     }
 
     private validateSnap(): boolean {
@@ -116,27 +107,11 @@ export class CanvasDrag {
         return true;
     }
 
-    private flush(): void {
-        this.timer = undefined;
-        if (this.inFlight !== undefined || !this.queued) return;
-        this.inFlight = this.queued.sequence;
-        this.send({ type: 'previewDrop', ...this.queued });
-        this.queued = undefined;
-    }
-
     private clearHint(): void {
-        clearTimeout(this.timer);
-        this.timer = this.queued = this.requested = this.inFlight = undefined;
-        this.sequence++;
+        this.preview.clear();
         this.artboard.showDrop();
         this.artboard.element.classList.remove('placing', 'invalid-placement');
-        this.label.hidden = true;
-    }
-
-    private feedback(text: string, state: 'pending' | 'outside' | 'valid' | 'error'): void {
-        this.label.dataset.state = state;
-        this.label.textContent = text;
-        this.label.hidden = !text;
+        this.label.clear();
     }
 }
 

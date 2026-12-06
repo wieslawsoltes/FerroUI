@@ -1,5 +1,6 @@
 import * as vscode from 'vscode';
 import type { DesignerPanel } from './designerPanel';
+import type { DropLanding, PlacementParticipant } from './dropLandingProtocol';
 import type { DragOrigin, FrameTarget, OutlineNode, OutlinePosition, Placement } from './protocol';
 
 const positions: readonly OutlinePosition[] = ['before', 'inside', 'after'];
@@ -21,14 +22,23 @@ export async function choosePlacement(panel: DesignerPanel, frame: FrameTarget, 
         const placement: Placement = { origin, target: { type: 'outline', node: anchor.id, position } };
         const hint = await panel.previewPlacement(frame, placement);
         const prefix = position[0].toUpperCase() + position.slice(1);
-        return { label: `${prefix} ${label}`, description: hint.description, placement };
+        return { label: `${prefix} ${label}`, description: hint.description, detail: landingDetail(hint.landing), placement };
     }));
     checkTarget();
     const options = results.flatMap(result => result.status === 'fulfilled' ? [result.value] : []);
     if (!options.length) throw new Error(`Choose a control that accepts placement near ${label}.`);
-    const item = await vscode.window.showQuickPick(options, { title: `Place ${title}`, matchOnDescription: true });
+    const item = await vscode.window.showQuickPick(options, { title: `Place ${title}`, matchOnDescription: true, matchOnDetail: true });
     if (item) checkTarget();
     return item?.placement;
+}
+
+function landingDetail(landing?: DropLanding): string | undefined {
+    if (!landing) return;
+    const label = (item: PlacementParticipant) => item.name ?? item.type;
+    const path = landing.path.map(label).join(' › ');
+    const boundary = landing.after ? `Before ${label(landing.after)}`
+        : landing.before ? `After ${label(landing.before)}` : undefined;
+    return [path, boundary].filter(Boolean).join(' · ');
 }
 
 async function chooseDestination(nodes: readonly OutlineNode[], origin: DragOrigin, title: string): Promise<OutlineNode | undefined> {

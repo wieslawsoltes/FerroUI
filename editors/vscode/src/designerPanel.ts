@@ -16,6 +16,7 @@ import { previewSourceUri } from './includedSource';
 import { LayerViews } from './layerViews';
 import type { LayerTransfer } from './layerHistory';
 import { marqueeModes, type MarqueeArea } from './marqueeProtocol';
+import { selectionDirections, type SelectionDirection } from './selectionNavigationProtocol';
 import { NativePreview } from './nativePreview';
 import type { KeyboardInput } from './previewKeyboardProtocol';
 import { RustTemplateScopes } from './rustTemplateScopes';
@@ -131,7 +132,7 @@ export class DesignerPanel implements vscode.Disposable {
         readonly language: Language,
         caret: vscode.Position,
         onClose: () => void,
-        private readonly onDrag: (message: DragMessage | Extract<FromDesigner, { type: 'previewDrop' }>) => void,
+        private readonly onDrag: (message: DragMessage) => void,
         private readonly onDefinitionNavigation: (token: number, target: DefinitionNavigation,
             signal: AbortSignal) => Promise<number | undefined>,
         restored?: DesignerCanvasState,
@@ -626,6 +627,7 @@ export class DesignerPanel implements vscode.Disposable {
         if (!this.canUse(target)) throw new Error('The design changed during the drag.');
         if (snap) this.snapping.validate(target, snap);
         const hint = await client.placement(target.token, adjustment ? snappedPlacement(placement, adjustment.delta) : placement, recording);
+        if (!this.canUse(target)) throw new Error('The design changed during the drag.');
         if (snap) this.snapping.validate(target, snap);
         return { ...hint, bounds: adjustment?.bounds ?? hint.bounds, snapLines: adjustment?.guides };
     }
@@ -1056,6 +1058,28 @@ export class DesignerPanel implements vscode.Disposable {
         return { nodes };
     }
 
+    async navigateSelection(frame: FrameTarget, direction: SelectionDirection, initial = this.selection,
+        signal = AbortSignal.timeout(15_000)): Promise<{ nodes: number[] }> {
+        const accepted = this.selection;
+        if (!selectionDirections.includes(direction) || !accepted.length || initial.length !== accepted.length
+            || initial.some((id, index) => id !== accepted[index])) {
+            throw new Error('Choose a direction for the current authored selection.');
+        }
+        const validate = () => {
+            signal.throwIfAborted();
+            if (!this.canUse(frame) || !this.frame?.canvas.layerNavigationAvailable || this.runtime || this.selection !== accepted) {
+                throw new Error('Open the current authored canvas with layer navigation before selecting related controls.');
+            }
+        };
+        validate();
+        const client = await this.getClient();
+        validate();
+        const { nodes } = await client.studioQuery(frame.token, 'designer_layer_navigation', { nodes: accepted, direction }) as { nodes: number[] };
+        validate();
+        await this.selectNodes(frame, nodes);
+        return { nodes };
+    }
+
     async canvasText(frame: FrameTarget, node: number, operation: CanvasTextOperation,
         signal = AbortSignal.timeout(15_000)): Promise<Pick<CanvasTextResponse, 'field' | 'committed'>> {
         const sourceFrame = this.frame;
@@ -1242,6 +1266,7 @@ export class DesignerPanel implements vscode.Disposable {
                 canvas: { ...snapshot, nodes, highContrastTheme, interactive: Boolean(client.capabilities.canvasInteraction && snapshot.image),
                     keyboardScope: client.capabilities.canvasKeyboard && snapshot.image ? token : undefined,
                     focusOrderAvailable: Boolean(client.capabilities.canvasFocusOrder && snapshot.image),
+                    layerNavigationAvailable: Boolean(client.capabilities.layerNavigation && snapshot.image),
                     spacingAvailable: Boolean(client.capabilities.spacingHelpers && snapshot.image),
                     gridCellsAvailable: Boolean(client.capabilities.gridCellAuthoring && snapshot.image),
                     wrapAvailable: Boolean(client.capabilities.selectionWrapping && snapshot.image) } };
@@ -1330,6 +1355,14 @@ export class DesignerPanel implements vscode.Disposable {
         if (message.type === 'marquee') {
             try {
                 await this.selectMarquee(message.frame, message, message.initial);
+            } catch (error) {
+                this.post({ type: 'edit', error: errorMessage(error) });
+            }
+            return;
+        }
+        if (message.type === 'navigateSelection') {
+            try {
+                await this.navigateSelection(message.frame, message.direction, message.selection);
             } catch (error) {
                 this.post({ type: 'edit', error: errorMessage(error) });
             }

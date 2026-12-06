@@ -56,7 +56,7 @@ export function designerHtml(webview: vscode.Webview, root: vscode.Uri, language
 <div class="designer-content">
 <div id="status" class="status" role="status" hidden></div>
 <main id="preview" aria-label="Design" aria-busy="true">
-    <div id="canvas" class="canvas preview-surface" tabindex="0" role="region" aria-label="Preview canvas" aria-keyshortcuts="0 1 + - Space Enter ArrowUp ArrowDown Shift+R Shift+G F2">
+    <div id="canvas" class="canvas preview-surface" tabindex="0" role="region" aria-label="Preview canvas" aria-keyshortcuts="0 1 + - Space Enter ArrowUp ArrowDown Shift+R Shift+G F2 Alt+ArrowUp Alt+ArrowDown Alt+ArrowLeft Alt+ArrowRight">
         <div id="stage" class="stage">
             <div id="placeholder" class="placeholder">${icon('preview')}<span id="empty-state">Rendering preview…</span></div>
             <div id="artboard" class="artboard" hidden>
@@ -65,6 +65,9 @@ export function designerHtml(webview: vscode.Webview, root: vscode.Uri, language
                 <div id="hover-box" class="control-outline hover-outline" hidden></div>
                 <div id="selection-box" class="control-outline" hidden><div id="resize-handles" role="group" aria-label="Resize handles" hidden></div></div>
                 <div id="selection-group" aria-hidden="true"></div>
+                <div id="drop-owner" class="control-outline drop-owner" aria-hidden="true" hidden></div>
+                <div id="drop-before" class="control-outline drop-neighbor" aria-hidden="true" hidden></div>
+                <div id="drop-after" class="control-outline drop-neighbor" aria-hidden="true" hidden></div>
                 <div id="drop-box" class="control-outline drop-outline" hidden></div>
                 <div id="marquee-outline" aria-hidden="true" hidden></div>
                 <div id="canvas-snap-lines" aria-hidden="true"></div>
@@ -94,7 +97,17 @@ export function designerHtml(webview: vscode.Webview, root: vscode.Uri, language
         <div id="guide-lines" class="guide-lines" role="group" aria-label="Canvas guides"></div>
         <div id="guide-ghost" class="guide-line guide-ghost" aria-hidden="true" hidden><span></span></div>
     </div>
-    <button id="selection-label" class="selection-label" title="Reveal selection in source" hidden>${icon('go-to-file')}<span id="selected-control" aria-live="polite"></span></button>
+    <div id="selection-actions" class="selection-actions" role="group" aria-label="Selected controls" hidden>
+        <button id="selection-label" class="selection-label" title="Reveal selection in source">${icon('go-to-file')}<span id="selected-control" aria-live="polite"></span></button>
+        ${tool('selection-navigation', 'list-selection', 'Navigate selection', 'popovertarget="selection-navigation-menu" hidden')}
+    </div>
+    <div id="selection-navigation-menu" class="popover selection-navigation-menu" popover aria-label="Related controls">
+        <button type="button" id="selection-parent" aria-keyshortcuts="Alt+ArrowUp">${icon('arrow-up')} Select parent</button>
+        <button type="button" id="selection-children" aria-keyshortcuts="Alt+ArrowDown">${icon('arrow-down')} Select children</button>
+        <button type="button" id="selection-previous" aria-keyshortcuts="Alt+ArrowLeft">${icon('arrow-left')} Select previous sibling</button>
+        <button type="button" id="selection-next" aria-keyshortcuts="Alt+ArrowRight">${icon('arrow-right')} Select next sibling</button>
+        <button type="button" id="selection-peers">${icon('list-selection')} Select siblings</button>
+    </div>
     <div id="grid-track-actions" role="group" aria-label="Grid track selection" hidden>
         ${tool('grid-track-select', 'selection', 'Select Grid tracks', 'aria-pressed="false"')}
         <output id="grid-track-selection-count" aria-live="polite" hidden></output>
@@ -102,7 +115,7 @@ export function designerHtml(webview: vscode.Webview, root: vscode.Uri, language
         ${tool('grid-track-move-selection', 'move', 'Move selected Grid tracks', 'hidden')}
         ${tool('grid-track-clear-selection', 'close', 'Clear track selection (Escape)', 'hidden')}
     </div>
-    <output id="drop-hint" class="drop-hint" aria-live="polite" hidden></output>
+    <output id="drop-hint" class="drop-hint drop-feedback" aria-live="polite" aria-atomic="true" hidden></output>
     <form id="canvas-text-editor" aria-label="Edit control text" hidden>
         <label id="canvas-text-label" for="canvas-text-value"></label>
         <textarea id="canvas-text-value" rows="2" spellcheck="false"></textarea>
@@ -212,7 +225,7 @@ export function designerHtml(webview: vscode.Webview, root: vscode.Uri, language
     <button type="button" id="menu-wrap-selection" hidden>Wrap Selection…</button>
     <button type="button" id="menu-focus-order" aria-pressed="false" disabled>Focus Order Overlay</button>
     <button type="button" class="compact-action" id="menu-refresh">Refresh preview</button>
-</div>`, ['canvas-guides', 'canvas-snapping', 'canvas-spacing', 'canvas-grid-tracks', 'canvas-grid-cells', 'preview-keyboard']);
+</div>`, ['canvas-guides', 'canvas-snapping', 'canvas-spacing', 'canvas-grid-tracks', 'canvas-grid-cells', 'preview-keyboard', 'drop-feedback']);
 }
 
 export function outlineHtml(webview: vscode.Webview, root: vscode.Uri): string {
@@ -233,7 +246,8 @@ export function outlineHtml(webview: vscode.Webview, root: vscode.Uri): string {
     </header>
     <p class="dock-message" id="outline-message" role="status"></p>
     <ul id="outline-tree" role="tree" aria-label="Control hierarchy"></ul>
-</main>`);
+    <output id="outline-drop-feedback" class="drop-feedback" aria-live="polite" aria-atomic="true" hidden></output>
+</main>`, ['drop-feedback']);
 }
 
 export function toolboxHtml(webview: vscode.Webview, root: vscode.Uri): string {

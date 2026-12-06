@@ -66,6 +66,7 @@ impl DesignerSession {
                 bounds.height,
             )),
             description: "Record move at playhead".into(),
+            landing: None,
         })
     }
 

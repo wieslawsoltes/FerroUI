@@ -16,6 +16,7 @@ import { runtimeMcpCatalog } from './runtimeMcpCatalog';
 import { projectSetupCatalog } from './projectSetupCatalog';
 import { collaborationCatalog } from './collaborationAgents';
 import { marqueeModes } from './marqueeProtocol';
+import { selectionDirections } from './selectionNavigationProtocol';
 import { runtimeArgument } from './runtimeTargets';
 
 const node = integer(1);
@@ -323,7 +324,9 @@ export const agentCatalog = {
     designer_select: tool('Select one source node, ordered source nodes, or one runtime object in the canvas, Outline and Properties.',
         { ...frame, node, selection: { type: 'array', items: node, maxItems: 128 }, inspector_id: node, reveal_source: truth },
         ['session', 'expected_revision'], true, false),
-    designer_placement_hint: tool('Validate a proposed drop and return its native landing bounds. Pass snap with the current guide epoch and zoom for a snapped Canvas placement.',
+    designer_select_related: tool('Select the parent, children, previous or next sibling, or all siblings of the current selection within the accepted preview scope. Returns the ordered selected nodes and preserves the source caret.',
+        { ...frame, direction: choice(...selectionDirections) }, ['session', 'expected_revision', 'direction'], true, false),
+    designer_placement_hint: tool('Validate a proposed canvas or Outline drop. Returns the native landing bounds and, when available, the destination path, final content index, and neighboring authored controls. Pass snap with the current guide epoch and zoom for a snapped Canvas placement.',
         placement, ['session', 'expected_revision']),
     designer_place: tool('Insert a Toolbox control, place a project image, or move authored controls. With Timeline recording armed, a supported canvas move writes geometry keyframes. Use an outline anchor and position or canvas coordinates.',
         placement,

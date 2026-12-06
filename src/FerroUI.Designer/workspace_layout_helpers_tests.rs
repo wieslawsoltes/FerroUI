@@ -450,6 +450,16 @@ fn native_asset_preview_targets_transparent_nested_content_and_selects_inserted_
         .unwrap();
     assert!(preview.is_accepted(), "{:?}", preview.rejection());
     assert_eq!(preview.target(), fixture.id("Inner"));
+    let landing = preview.contents.clone().unwrap().measure(&fixture.session, preview.target()).unwrap();
+    assert_eq!(landing.owner, fixture.id("Inner"));
+    assert_eq!(landing.container, landing.owner);
+    assert_eq!(landing.index, Some(0));
+    assert_eq!(landing.path.iter().map(|node| node.control_type.as_str()).collect::<Vec<_>>(), ["Canvas", "Border", "Grid"]);
+    assert_eq!(landing.items.len(), 1);
+    assert_eq!(landing.items[0].node, None);
+    assert_eq!(landing.items[0].name.as_deref(), Some("Inserted"));
+    assert!(landing.before.is_none() && landing.after.is_none());
+    assert!(landing.owner_bounds.is_some());
     assert_eq!(fixture.session.document().source(), NESTED);
     fixture.session.commit_layout_preview(&preview).unwrap();
     let inserted = fixture.id("Inserted");
@@ -466,6 +476,49 @@ fn native_asset_preview_targets_transparent_nested_content_and_selects_inserted_
     assert_eq!(fixture.session.selection(), &[inserted]);
     fixture.session.undo().unwrap();
     assert_eq!(fixture.session.document().source(), NESTED);
+}
+
+#[test]
+fn outline_landing_reports_final_group_order_and_neighbors_in_a_nested_source_slot() {
+    let _app = UnitTestApplication::start(TestServices::styled_window());
+    let source = r#"<Grid xmlns="https://github.com/ferroui" Name="Root" Width="560" Height="260" ColumnDefinitions="*,*">
+  <StackPanel><Button Name="First" Content="First"/><Button Name="Second" Content="Second"/></StackPanel>
+  <ScrollViewer Grid.Column="1" Name="Scroll">
+    <StackPanel Name="Flow">
+      <StackPanel.Children>
+        <Button Name="Before" Content="Before" />
+        <!-- Keep the authored collection. -->
+        <Button Name="After" Content="After" />
+      </StackPanel.Children>
+    </StackPanel>
+  </ScrollViewer>
+</Grid>"#;
+    let mut fixture = Fixture::new(source);
+    let [first, second, before, after, flow] = ["First", "Second", "Before", "After", "Flow"].map(|name| fixture.id(name));
+    let current = fixture.session.document();
+    let container = current.ast().node(after).unwrap().parent.unwrap();
+    let revision = current.revision();
+    let plan = fixture.session.plan_placement(
+        crate::PlacementOrigin::Nodes { nodes: &[second, first], anchor: second, grab: None },
+        crate::PlacementTarget::Outline { node: after, position: crate::OutlinePlacement::Before },
+    ).unwrap();
+    let landing = plan.landing.unwrap();
+    assert_eq!(landing.owner, flow);
+    assert_eq!(landing.container, container);
+    assert_ne!(landing.container, landing.owner);
+    assert_eq!(landing.index, Some(1));
+    assert_eq!(landing.path.iter().map(|node| node.name.as_deref().unwrap()).collect::<Vec<_>>(), ["Root", "Scroll", "Flow"]);
+    assert_eq!(landing.items.iter().filter_map(|node| node.node).collect::<Vec<_>>(), [first, second]);
+    assert_eq!(landing.before.as_ref().and_then(|node| node.node), Some(before));
+    assert_eq!(landing.after.as_ref().and_then(|node| node.node), Some(after));
+    assert!(landing.before.unwrap().bounds.is_some() && landing.after.unwrap().bounds.is_some());
+    assert_eq!(fixture.session.document().source(), source);
+    assert_eq!(fixture.session.document().revision(), revision);
+    assert!(plan.bounds.is_none());
+    fixture.session.apply_visual(&plan.description, plan.edits).unwrap();
+    assert_eq!(fixture.session.document().ast().element_children(container), [before, first, second, after]);
+    fixture.session.undo().unwrap();
+    assert_eq!(fixture.session.document().source(), source);
 }
 
 #[test]

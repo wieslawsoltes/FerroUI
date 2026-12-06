@@ -1,5 +1,6 @@
 import type { Bounds, CanvasNode, CanvasSnapshot, Point, Viewport } from '../src/protocol';
 import type { SnapLine } from '../src/canvasGuidesProtocol';
+import type { DropLanding } from '../src/dropLandingProtocol';
 import { CanvasViewport } from './canvasViewport';
 import { element } from './dom';
 import { PreviewBitmap } from './previewBitmap';
@@ -13,6 +14,9 @@ export class Artboard {
     private readonly selectionGroup = element('selection-group');
     private readonly hover = element('hover-box');
     private readonly dropBox = element('drop-box');
+    private readonly dropOwner = element('drop-owner');
+    private readonly dropBefore = element('drop-before');
+    private readonly dropAfter = element('drop-after');
     private readonly snapping = new SnapFeedback();
     private snapshot?: CanvasSnapshot;
     private current = false;
@@ -135,7 +139,10 @@ export class Artboard {
         return x >= bounds.x && y >= bounds.y && x < bounds.x + bounds.width && y < bounds.y + bounds.height;
     }
 
-    showDrop(bounds?: Bounds | null, lines: readonly SnapLine[] = []): void {
+    showDrop(bounds?: Bounds | null, lines: readonly SnapLine[] = [], landing?: DropLanding): void {
+        this.draw(this.dropOwner, landing?.ownerBounds);
+        this.draw(this.dropBefore, landing?.before?.bounds);
+        this.draw(this.dropAfter, landing?.after?.bounds);
         this.draw(this.dropBox, bounds, true);
         const image = this.snapshot?.image;
         this.snapping.showLines(this.current && image ? lines : [], image?.width ?? 1, image?.height ?? 1);

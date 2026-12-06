@@ -457,6 +457,14 @@ impl DesignerSession {
         ContentHost::of_owner(self, owner).map(|host| host.container)
     }
 
+    pub(crate) fn outline_drop_slot(&self, target: NodeId, position: OutlinePlacement) -> Result<(NodeId, NodeId), String> {
+        let host = match position {
+            OutlinePlacement::Inside => ContentHost::of_target(self, target)?,
+            OutlinePlacement::Before | OutlinePlacement::After => ContentHost::of_child(self, target)?,
+        };
+        Ok((host.owner, host.container))
+    }
+
     pub(crate) fn validate_content_insertion(&self, owner: NodeId) -> Result<(), String> {
         self.ensure_layer_manipulable(owner)?;
         let host = ContentHost::of_owner(self, owner)?;

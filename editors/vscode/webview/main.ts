@@ -18,6 +18,7 @@ import { GridTracksOverlay } from './gridTracksOverlay';
 import { SpacingOverlay } from './spacingOverlay';
 import { PreviewInteraction } from './previewInteraction';
 import { QueuedPreviewKeyboard } from './queuedPreviewKeyboard';
+import { SelectionNavigation } from './selectionNavigation';
 import { ViewportMenu } from './viewportMenu';
 
 declare function acquireVsCodeApi(): { postMessage(message: FromDesigner): void; setState(state: DesignerViewState): void };
@@ -34,6 +35,7 @@ const zoomButton = element<HTMLButtonElement>('zoom-button');
 const zoomValue = element('zoom-value');
 const fitSelection = element<HTMLButtonElement>('fit-selection');
 const selectionLabel = element<HTMLButtonElement>('selection-label');
+const selectionActions = element('selection-actions');
 const actionsMenu = element('actions-menu');
 const wrapSelection = element<HTMLButtonElement>('menu-wrap-selection');
 const returnDocument = element<HTMLButtonElement>('return-document');
@@ -69,6 +71,7 @@ const viewport = new CanvasViewport((fit, scale, hasImage) => {
 const input = new CanvasInput(viewport, reveal, stepSelection);
 const artboard: Artboard = new Artboard(viewport, () => !input.panning && interaction.mode === 'select', select);
 const marquee = new CanvasMarquee(artboard, () => input.panning, vscode.postMessage);
+const selectionNavigation = new SelectionNavigation(viewport.element, vscode.postMessage);
 const canvasText = new CanvasText(artboard, () => input.panning, vscode.postMessage, error => {
     editError = error;
     showCurrentStatus();
@@ -273,6 +276,8 @@ function updateSelection(): void {
     gridCells.toggle.hidden = !snapshot?.gridCellsAvailable;
     gridCells.update(Boolean(snapshot?.gridCellsAvailable && selecting && tab === 'preview'), layoutContext);
     marquee.update(selecting && tab === 'preview' ? layoutContext : undefined);
+    selectionNavigation.update(selecting && tab === 'preview' && snapshot?.layerNavigationAvailable
+        && node?.bounds ? layoutContext : undefined);
     const textBounds = node?.bounds;
     canvasText.update(selecting && tab === 'preview' && layoutContext && selection.length === 1
         && node && node.selectable !== false && textBounds && textBounds.width > 0 && textBounds.height > 0
@@ -290,7 +295,7 @@ function updateSelection(): void {
         if (!selecting) artboard.select(undefined);
         else if (runtime) artboard.inspect(runtime.bounds);
         else artboard.select(node, snapshot?.nodes.filter(item => item.id !== selected && selection.includes(item.id)));
-        selectionLabel.hidden = !selecting || !node?.bounds || Boolean(runtime);
+        selectionActions.hidden = !selecting || !node?.bounds || Boolean(runtime);
         if (node) selectedControl.textContent = selection.length > 1 ? `${selection.length} controls selected`
             : node.name ? `${node.label} · ${node.name}` : node.label;
     }

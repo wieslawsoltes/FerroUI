@@ -191,36 +191,34 @@ body {
     border-width: 2px;
     background: color-mix(in srgb, var(--focus) 12%, transparent);
 }
+.drop-owner { border-style: dashed; box-shadow: none; }
+.drop-neighbor { border-style: dotted; box-shadow: none; opacity: .7; }
 .drop-hint {
     position: absolute;
     inset-block-end: 12px;
     inset-inline-end: 12px;
     max-inline-size: calc(100% - 24px);
-    border: 1px solid var(--focus);
-    border-radius: 4px;
-    padding: 4px 8px;
-    background: var(--vscode-editorWidget-background, var(--vscode-editor-background));
-    pointer-events: none;
 }
-.drop-hint[data-state=error] { color: var(--vscode-errorForeground); border-color: currentColor; }
-.drop-hint[data-state=pending], .drop-hint[data-state=outside] { color: var(--muted); border-color: var(--line); }
-main:has(.drop-hint:not([hidden])) .selection-label { visibility: hidden; }
-.selection-label {
+main:has(.drop-hint:not([hidden])) :is(.selection-actions, #grid-track-actions) { visibility: hidden; }
+.selection-actions {
     display: inline-flex;
     position: absolute;
     align-items: center;
-    gap: 6px;
+    gap: 1px;
     inset-block-end: 12px;
     inset-inline-start: 12px;
     max-inline-size: calc(100% - 24px);
     background: var(--vscode-editorWidget-background, var(--vscode-editor-background));
-    border-color: var(--line);
-    padding-inline: 7px 9px;
+    border: 1px solid var(--line);
+    border-radius: 4px;
     box-shadow: 0 2px 8px #0002;
 }
+.selection-label { display: inline-flex; align-items: center; gap: 6px; min-inline-size: 0; padding-inline: 7px 9px; border-color: transparent; }
 .selection-label:hover:not(:disabled) { background: var(--vscode-list-hoverBackground, var(--vscode-editorWidget-background)); }
 .selection-label:disabled { opacity: 1; }
-#selected-control { overflow: hidden; text-overflow: ellipsis; }
+#selected-control { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.selection-navigation-menu { --popover-width: 204px; }
+.selection-navigation-menu button { display: flex; align-items: center; gap: 7px; inline-size: 100%; text-align: start; }
 
 .viewport-menu form { display: grid; gap: 7px; }
 .viewport-menu .field { font-weight: 600; }

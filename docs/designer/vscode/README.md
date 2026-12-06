@@ -31,7 +31,8 @@ Build and run Cargo targets from the connected window. Install your Rust debug a
 | --- | --- |
 | Create a runnable XAML or RSX app and check the active Rust toolchain | [Start a FerroUI project](authoring.md#start-a-ferroui-project) |
 | Find a project view, edit source and layout, configure columns and behaviors, or work with bindings and resources | [Author views and components](authoring.md) |
-| Select several controls with a pointer or keyboard | [Select controls with a marquee](authoring.md#select-controls-with-a-marquee) |
+| Select several controls or move through their hierarchy | [Select controls with a marquee](authoring.md#select-controls-with-a-marquee) · [Navigate related controls](authoring.md#navigate-the-related-controls) |
+| See where a drag or keyboard placement will land | [Review the drop destination](authoring.md#review-the-drop-destination) |
 | Change an authored label without leaving the canvas | [Edit text directly on the canvas](authoring.md#edit-text-directly-on-the-canvas) |
 | Resize or reorder Grid tracks, set several lengths, or move a child across cells | [Edit Grid tracks](authoring.md#edit-grid-tracks-on-the-canvas) · [Set several track lengths](authoring.md#set-several-grid-track-lengths-together) · [Reorder Grid tracks](authoring.md#reorder-grid-tracks) · [Edit a Grid cell range](authoring.md#move-or-resize-a-grid-cell-range) |
 | Map external components, exchange assets, and convert design tokens | [Review design handoff](authoring.md#review-design-handoff) |

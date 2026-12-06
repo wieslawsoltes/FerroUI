@@ -31,7 +31,7 @@ pub(super) fn tools() -> Vec<Value> {
         s::tool("designer_set_image_source", "Assign a Cargo-published image from the Assets view to an authored image property.",
             s::object(json!({"expected_revision":s::revision(),"node":s::id(),"project_asset":s::string(),"property":s::string()}),
                 &["expected_revision", "node", "project_asset"]), true),
-        s::tool("designer_placement_hint", "Read the native landing bounds and snap lines for a proposed placement.", placement, false),
+        s::tool("designer_placement_hint", "Read native landing context, child order, bounds, and snap lines for a proposed placement.", placement, false),
         s::tool("designer_resize", "Commit a native resize at an optional snap adjustment. Handles run clockwise from the top left.", resize.clone(), true),
         s::tool("designer_resize_hint", "Read the effective native resize displacement and snap lines.", resize, false),
         s::actions("designer_record_geometry", "Record a measured move or resize as animation keys at the scrubbed playhead. Canvas coordinates and deltas use logical artboard units. Resize handles run clockwise from zero at the top left.", vec![
@@ -146,7 +146,11 @@ pub(super) fn call(
     };
     let plan = session.plan_placement(origin, target)?;
     if name == "designer_placement_hint" {
-        return Ok(json!({"bounds":adjustment.bounds.or(plan.bounds),"description":plan.description,"snapLines":adjustment.guides}));
+        let mut hint = json!({"bounds":adjustment.bounds.or(plan.bounds),"description":plan.description,"snapLines":adjustment.guides});
+        if let Some(landing) = plan.landing {
+            hint["landing"] = json!(landing);
+        }
+        return Ok(hint);
     }
     if session.uses_rust_source() && ferroui_designer_rsx::is_child_list_edit(&plan.edits) {
         session.apply_rust_placement(revision, &plan.description, plan.edits, after, &moving)?;

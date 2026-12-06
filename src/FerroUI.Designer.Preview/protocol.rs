@@ -131,6 +131,8 @@ pub(crate) enum DropPosition { Inside, Before, After }
 pub(crate) struct DropHint {
     pub(crate) bounds: Option<ferroui_designer_tools::Rect>,
     pub(crate) description: String,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub(crate) landing: Option<ferroui_designer::PlacementLanding>,
 }
 
 #[derive(Default, Serialize)]

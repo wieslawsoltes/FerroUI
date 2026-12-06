@@ -139,6 +139,12 @@ Switch Outline to **Visual**, **Logical**, or **Combined** to inspect constructe
 
 Use the size button to change logical width, height, preset, or theme. With the canvas focused, press `0` to fit, `1` for actual size, `+` or `−` to zoom, and hold Space while dragging to pan. The zoom menu includes **Fit selection**.
 
+### Review the drop destination
+
+While dragging, read the destination path and position in the canvas landing hint. Hover over the hint to see the full path if it is shortened. The outline around the destination container and the neighboring control bounds help identify the exact target in a nested layout. A drop in a scrolling view can land in an authored panel inside its scroll region. Source Outline shows the resolved destination alongside its before, inside, or after indicator. Release when the path and position match the intended source edit.
+
+To place controls with the keyboard, open the destination picker and choose a control. The placement options show the native destination path and its nearest authored neighbor when available. Choose an option to place the controls or press Escape to cancel. A group lands in source order. One Undo restores the previous placement. [Keyboard placement](#place-or-move-controls-without-dragging) · [MCP workflow](reference.md#inspect-a-nested-drop-with-mcp)
+
 ### Select controls with a marquee
 
 In **Select** mode, turn on **Marquee Select** in the canvas toolbar and drag a rectangle. Drag left to right to select controls fully inside the rectangle. Drag right to left to also select controls that intersect it. By default, the rectangle replaces the selection. Hold Shift when you start to add controls, Ctrl or Command to toggle them, or both modifiers to subtract them.
@@ -146,6 +152,12 @@ In **Select** mode, turn on **Marquee Select** in the canvas toolbar and drag a 
 With the canvas focused, press Enter to start a keyboard rectangle. Use the arrow keys to move its end and Alt+arrow keys to move its start. Hold Shift with an arrow key to move 10 logical pixels at a time. Hold the selection modifiers on the first Enter to set how the rectangle combines with the current selection. Press Enter again to apply or Escape to cancel.
 
 The marquee uses the same measured bounds and layer rules as Designer Studio. It selects authored XAML or mapped RSX controls in the current scope and skips hidden or locked layers. Canvas, Outline, and Properties share the resulting selection. The rectangle is discarded if the accepted frame or selection changes before you finish, and selecting controls leaves the source untouched. [MCP workflow](reference.md#select-controls-with-mcp-marquee)
+
+### Navigate the related controls
+
+In **Select** mode, select an authored control and open **Navigate selection** beside the source reveal button. Choose **Select parent**, **Select children**, **Select previous sibling**, **Select next sibling**, or **Select siblings**. With the canvas focused, use Alt+Up, Down, Left, or Right for the first four actions. Use Option on macOS.
+
+Sibling navigation wraps through the eligible controls in source order. **Select siblings** includes the current control. Navigation follows the active document, definition, or RSX view and skips unavailable, hidden, and locked layers. Design, Outline, and Properties follow the new selection while the source caret and current native frame stay in place. [MCP workflow](reference.md#navigate-related-controls-with-mcp)
 
 ### Edit text directly on the canvas
 

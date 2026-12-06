@@ -1,7 +1,5 @@
-import { errorMessage, type DragGesture, type DragMessage, type DragOrigin, type DragUpdate, type FromDesigner } from './protocol';
+import { errorMessage, type DragGesture, type DragMessage, type DragOrigin, type DragUpdate, type PlacementResult } from './protocol';
 import type { DesignerPanel } from './designerPanel';
-
-export type DragRequest = DragMessage | Extract<FromDesigner, { type: 'previewDrop' }>;
 
 export class DesignerDrag {
     private active?: DragGesture;
@@ -14,7 +12,8 @@ export class DesignerDrag {
         private readonly authorizeImage: (panel: DesignerPanel, origin: Extract<DragOrigin, { type: 'image' }>) => Promise<void>,
     ) {}
 
-    async receive(panel: DesignerPanel, message: DragRequest): Promise<void> {
+    async receive(panel: DesignerPanel, message: DragMessage,
+        respond: (result: PlacementResult) => void = result => panel.post(result)): Promise<void> {
         if (message.type === 'beginDrag') {
             const gesture = message.gesture;
             if (!gesture || !/^[a-f0-9-]{36}$/.test(gesture.id) || !panel.canUse(gesture.frame)) return;
@@ -55,13 +54,14 @@ export class DesignerDrag {
             if (!valid) throw new Error('The design changed during the drag. Use the current view to retry.');
             if (gesture.origin.type === 'image') await this.authorizeImage(panel, gesture.origin);
             await panel.place(message.frame, placement);
-        } else if (valid) {
+        } else {
             const response = { type: 'placement', id: gesture.id, sequence: message.sequence } as const;
             try {
+                if (!valid) throw new Error('The design changed during the drag. Use the current view to retry.');
                 const hint = await panel.previewPlacement(message.frame, placement);
-                if (this.active === gesture) panel.post({ ...response, hint });
+                if (this.active === gesture) respond({ ...response, hint });
             } catch (error) {
-                if (this.active === gesture) panel.post({ ...response, error: errorMessage(error) });
+                if (this.active === gesture) respond({ ...response, error: errorMessage(error) });
             }
         }
     }

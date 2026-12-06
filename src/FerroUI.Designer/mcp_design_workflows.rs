@@ -1,7 +1,7 @@
 //! Automation uses the same accepted models, semantic commands and local view state as UI.
 use super::schema as s;
 use super::{integer, node_id, state, text};
-use crate::{DesignTimeEdit, DesignerSession, FocusOrderCatalog, FocusOrderEdit, LayerCommand};
+use crate::{DesignTimeEdit, DesignerSession, FocusOrderCatalog, FocusOrderEdit, LayerCommand, PreviewStatus};
 use ferroui_base::input::KeyboardNavigationMode;
 use serde_json::{Value, json};
 use std::hash::{Hash, Hasher};
@@ -15,6 +15,7 @@ pub(super) fn handles(name: &str) -> bool {
             | "designer_focus_order"
             | "designer_focus_edit"
             | "designer_layers"
+            | "designer_layer_navigation"
             | "designer_layer"
     )
 }
@@ -36,7 +37,15 @@ pub(super) fn tools() -> Vec<Value> {
         required.push("expected_scope_epoch");
         s::action(name, properties, &required, true)
     };
+    let mut navigation_nodes = s::array(s::id(), 128);
+    navigation_nodes["minItems"] = json!(1);
     vec![
+        s::tool(
+            "designer_layer_navigation",
+            "Plan ordered parent, child, sibling or peer selection in the accepted layout and definition scope. The source and current selection stay in place.",
+            s::object(json!({"nodes":navigation_nodes,"direction":{"enum":["parent","children","previous","next","peers"]}}), &["nodes", "direction"]),
+            false,
+        ),
         s::tool(
             "designer_design_fixtures",
             "Read the view root's named typed design fixtures, authored default, and current preview override.",
@@ -152,6 +161,7 @@ pub(super) fn tools() -> Vec<Value> {
                 layer_action("select_children", json!({}), &[]),
                 layer_action("select_next", json!({}), &[]),
                 layer_action("select_previous", json!({}), &[]),
+                layer_action("select_peers", json!({}), &[]),
                 layer_action("select_matching_type", json!({}), &[]),
             ],
             true,
@@ -201,6 +211,31 @@ pub(super) fn call(
     args: &Value,
 ) -> Result<Value, String> {
     match name {
+        "designer_layer_navigation" => {
+            if !session.authored_is_valid()
+                || !matches!(session.preview_status(), PreviewStatus::Ready { revision }
+                    if *revision == session.document().revision())
+            {
+                return Err("Wait for the current design preview before navigating layers".into());
+            }
+            let nodes = ids(args);
+            if nodes.iter().copied().collect::<std::collections::BTreeSet<_>>().len() != nodes.len() {
+                return Err("Select distinct authored controls to navigate layers".into());
+            }
+            let command = match args["direction"].as_str() {
+                Some("parent") => LayerCommand::SelectParent,
+                Some("children") => LayerCommand::SelectChildren,
+                Some("previous") => LayerCommand::SelectPreviousSibling,
+                Some("next") => LayerCommand::SelectNextSibling,
+                Some("peers") => LayerCommand::SelectPeers,
+                _ => return Err("Choose a supported layer navigation direction".into()),
+            };
+            let target = session.plan_layer_navigation(&nodes, command)?;
+            if target.len() > 128 {
+                return Err("The related selection exceeds 128 authored controls".into());
+            }
+            Ok(json!({ "nodes": target }))
+        }
         "designer_design_fixtures" => Ok(json!({
             "node": session.document().ast().root(),
             "manifest": ferroui_designer_core::design_fixtures::DesignFixtures::from_document(session.document())?,
@@ -332,6 +367,7 @@ pub(super) fn call(
                 "select_previous" => {
                     session.apply_layer_command(LayerCommand::SelectPreviousSibling)?
                 }
+                "select_peers" => session.apply_layer_command(LayerCommand::SelectPeers)?,
                 "select_matching_type" => session.select_matching_native_type()?,
                 _ => return Err("Unknown layer action".into()),
             }

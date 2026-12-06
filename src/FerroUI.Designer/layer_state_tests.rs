@@ -40,6 +40,40 @@ impl Fixture {
 }
 
 #[test]
+fn navigation_plans_related_layers_without_changing_the_selection_or_history() {
+    let _app = UnitTestApplication::start(TestServices::styled_window());
+    let mut fixture = Fixture::new();
+    let group = fixture.id("Group");
+    let first = fixture.id("First");
+    let second = fixture.id("Second");
+    let session = &mut fixture.session;
+    session.select([first]);
+    let generation = session.generation();
+    for (initial, command, expected) in [
+        (first, LayerCommand::SelectParent, vec![group]),
+        (group, LayerCommand::SelectChildren, vec![first, second]),
+        (first, LayerCommand::SelectNextSibling, vec![second]),
+        (first, LayerCommand::SelectPreviousSibling, vec![second]),
+        (second, LayerCommand::SelectPeers, vec![first, second]),
+    ] {
+        assert_eq!(
+            session.plan_layer_navigation(&[initial], command).unwrap(),
+            expected
+        );
+    }
+    assert_eq!(session.selection(), &[first]);
+    assert_eq!(session.generation(), generation);
+
+    session.set_layers_locked(&[second], true).unwrap();
+    session.apply_layer_command(LayerCommand::SelectPeers).unwrap();
+    assert_eq!(session.selection(), &[first]);
+    session.isolate_layers(&[group]).unwrap();
+    assert!(session.plan_layer_navigation(&[group], LayerCommand::SelectParent).is_err());
+    assert_eq!(session.document().source(), SOURCE);
+    assert!(!session.can_undo());
+}
+
+#[test]
 fn layer_visibility_is_counted_render_state_and_preserves_layout_properties_and_history() {
     let _app = UnitTestApplication::start(TestServices::styled_window());
     let mut fixture = Fixture::new();
