@@ -345,29 +345,7 @@ jobs:
           elif [ "$?" -ne 2 ]; then
             exit 1
           fi
-          REVISION="$revision" python3 - <<'PY'
-          import hashlib
-          import json
-          import os
-          from pathlib import Path
-
-          version = os.environ["VERSION"]
-          revision = os.environ["REVISION"]
-          directory = Path("release-vsix")
-          targets = ("darwin-arm64", "linux-x64", "linux-arm64", "win32-x64")
-          files = {f"ferroui-designer-{version}-{target}.vsix": target for target in targets}
-          expected = {name + suffix for name in files for suffix in ("", ".sha256", ".json")}
-          if {file.name for file in directory.iterdir()} != expected:
-              raise SystemExit("Expected one package, checksum and source record for every VS Code release target")
-          for name, target in files.items():
-              with (directory / name).open("rb") as package:
-                  digest = hashlib.file_digest(package, "sha256").hexdigest()
-              provenance = json.loads((directory / f"{name}.json").read_text())
-              if provenance != {"revision": revision, "version": version, "target": target, "sha256": digest}:
-                  raise SystemExit(f"{name} does not match the tested release package and source revision")
-              if (directory / f"{name}.sha256").read_text() != f"{digest}  {name}\n":
-                  raise SystemExit(f"{name} has a different release checksum")
-          PY
+          python3 scripts/release/vsix.py verify release-vsix "$VERSION" "$revision"
       # In dependency order, a version that is on crates.io already skipped, so a run that stopped
       # is run again. Not built again here: `verify` built every crate from the same packages.
       - name: Publish

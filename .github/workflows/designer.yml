@@ -329,27 +329,12 @@ jobs:
         env:
           RELEASE_VERSION: ${{ inputs.release-vsix-version }}
         run: |
-          node --input-type=module <<'JS'
-          import { strict as assert } from 'node:assert';
-          import { execFileSync } from 'node:child_process';
-          import { createHash } from 'node:crypto';
-          import { createReadStream } from 'node:fs';
-          import { mkdir, rename, writeFile } from 'node:fs/promises';
-          const git = (...args) => execFileSync('git', args, { encoding: 'utf8' }).trim();
-          const revision = git('rev-parse', 'HEAD');
-          assert.equal(revision, git('rev-parse', `${process.env.GITHUB_SHA}^{commit}`));
-          const version = process.env.RELEASE_VERSION;
-          assert.match(version, /^\d+\.\d+\.\d+(?:[-+][\w.-]+)*$/);
-          const target = `${process.platform}-${process.arch}`;
-          const name = `ferroui-designer-${version}-${target}.vsix`;
-          await mkdir('release-vsix');
-          await rename('ferroui-designer.vsix', `release-vsix/${name}`);
-          const hash = createHash('sha256');
-          for await (const chunk of createReadStream(`release-vsix/${name}`)) hash.update(chunk);
-          const sha256 = hash.digest('hex');
-          await writeFile(`release-vsix/${name}.sha256`, `${sha256}  ${name}\n`);
-          await writeFile(`release-vsix/${name}.json`, JSON.stringify({ revision, version, target, sha256 }));
-          JS
+          revision=$(git rev-parse HEAD)
+          test "$revision" = "$(git rev-parse "$GITHUB_SHA^{commit}")"
+          target=$(node -p 'process.platform + "-" + process.arch')
+          python_bin=python3
+          if [ "$RUNNER_OS" = Windows ]; then python_bin=python; fi
+          "$python_bin" ../../scripts/release/vsix.py record ferroui-designer.vsix "$target" release-vsix "$RELEASE_VERSION" "$revision"
       - name: Upload the tested release package
         if: inputs.release-vsix-version
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4

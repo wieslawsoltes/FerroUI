@@ -345,13 +345,15 @@ The job `packaging` of `ci.yml` runs `publish.sh --dry-run --no-verify` on Linux
 
 **`vscode-packages`** runs after `verify` for both a dry run and a real release. It calls the installed-package job in Visual designer at the release commit.
 
+FerroUI Designer has its own version in `editors/vscode/package.json` and `package-lock.json`. Bump those together when publishing an extension update. VS Code uses the extension’s version for upgrades. The toolkit version still identifies the tag and release asset filenames.
+
 1. Builds the workspace-host helpers and packages a VSIX on macOS ARM64, Linux x64 and ARM64, and Windows x64.
 2. Installs and smoke-tests each VSIX in the minimum supported and current stable versions of VS Code. Find the results in the corresponding host job.
-3. Keeps each passed package, checksum, and source revision record as a workflow artifact. The package is named `ferroui-designer-<version>-<target>.vsix`, where `<version>` is the FerroUI release version and `<target>` identifies the VS Code workspace host.
+3. Keeps each passed package, checksum, and source record as a workflow artifact. The record includes the toolkit version, extension version, target, commit, and checksum. The package is named `ferroui-designer-<version>-<target>.vsix`, where `<version>` is the FerroUI release version and `<target>` identifies the VS Code workspace host.
 
 **`publish`** runs on Linux in the `crates-io` environment after the checks for a real release pass.
 
-1. Verifies that all four tested VSIXs and their checksums match the release commit. An existing tag for the requested version must identify that same commit.
+1. Verifies that all four tested VSIXs and their checksums match the release commit. Checks the extension identity and version in both archive manifests against the checkout and verifies the tested workspace target. An existing tag for the requested version must identify that same commit.
 2. Runs `publish.sh --publish --no-verify` with `CARGO_REGISTRY_TOKEN` taken from the repository secret into the environment of that one step. The token is never printed or passed on a command line. The `verify` job has already built every crate from its package.
 3. Creates the GitHub release `v<version>` with generated notes if it does not exist. A preview is marked as a pre-release.
 4. Attaches the patched Skia binding, tested C ABI archives, and the four tested VSIXs with their `.sha256` files.
