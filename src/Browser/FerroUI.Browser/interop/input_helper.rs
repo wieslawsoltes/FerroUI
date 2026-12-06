@@ -520,6 +520,16 @@ pub fn on_pointer_down(
     }
 }
 
+/// A touch that the page reports as primary is about to go down: the touch
+/// points whose end was lost are cancelled first (not in the original; see
+/// `BrowserInputHandler::on_touch_sequence_start`).
+#[wasm_bindgen(js_name = InputHelper_OnTouchSequenceStart)]
+pub fn on_touch_sequence_start(top_level_id: i32, pointer_id: f64) {
+    if let Some(top_level) = BrowserTopLevelImpl::try_get_top_level(top_level_id) {
+        top_level.input_handler().on_touch_sequence_start(pointer_id as i64);
+    }
+}
+
 /// A pointer went up. `buttons` is the button of the event that changed its
 /// state.
 #[wasm_bindgen(js_name = InputHelper_OnPointerUp)]
