@@ -61,10 +61,7 @@ mod tests {
     fn native_type_converter_metadata_uses_original_members_and_nullable_values() {
         crate::register_types();
         for metadata in [
-            crate::SplitViewDisplayModeMetadata::MARKUP,
-            crate::SplitViewPanePlacementMetadata::MARKUP,
-            crate::OrientationMetadata::MARKUP,
-            crate::GridResizeDirectionMetadata::MARKUP,
+            crate::DockGridResizeDirectionMetadata::MARKUP,
             crate::DockModeMetadata::MARKUP,
             crate::DocumentTabLayoutMetadata::MARKUP,
             crate::AlignmentMetadata::MARKUP,
@@ -110,12 +107,12 @@ mod tests {
         assert_eq!(
             ValueTypes::try_convert(
                 Some(&input),
-                ValueType::of::<ferrodock_model::core::GridResizeDirection>()
+                ValueType::of::<ferrodock_model::core::DockGridResizeDirection>()
             )
             .unwrap()
             .unwrap()
-            .downcast_ref::<ferrodock_model::core::GridResizeDirection>(),
-            Some(&ferrodock_model::core::GridResizeDirection::Rows)
+            .downcast_ref::<ferrodock_model::core::DockGridResizeDirection>(),
+            Some(&ferrodock_model::core::DockGridResizeDirection::Rows)
         );
     }
 }

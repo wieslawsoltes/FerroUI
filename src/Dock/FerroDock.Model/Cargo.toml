@@ -1,6 +1,6 @@
 [package]
 name = "ferrodock-model"
-description = "The framework-independent docking model and engine of FerroDock"
+description = "The docking model and engine of FerroDock"
 version.workspace = true
 edition.workspace = true
 rust-version.workspace = true
@@ -16,6 +16,11 @@ ryu.workspace = true
 ferroui-system.workspace = true
 ferroui-reactiveui.workspace = true
 ferrodock-controls-recycling-model.workspace = true
+# The framework's Orientation, SplitViewDisplayMode and SplitViewPanePlacement, which the model
+# uses instead of copies of its own, so markup has one type for each name (decision 5 of
+# docs/porting/default-xml-namespace.md).
+ferroui-base.workspace = true
+ferroui-controls.workspace = true
 
 [lints.rust]
 unsafe_code = "forbid"
