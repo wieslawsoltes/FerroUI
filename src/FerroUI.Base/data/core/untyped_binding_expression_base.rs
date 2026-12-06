@@ -102,7 +102,8 @@ impl UntypedBindingExpressionBase {
         result
     }
 
-    fn current_value(&self) -> Option<BoxedValue> {
+    /// The value of the expression, without the check that it runs.
+    pub(crate) fn current_value(&self) -> Option<BoxedValue> {
         self.value.get()
     }
 

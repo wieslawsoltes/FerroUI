@@ -524,7 +524,7 @@ impl BindingExpression {
         if !self.base.is_running() {
             return false;
         }
-        let value = self.base.get_value();
+        let value = self.base.current_value();
         is_unset(&value)
             || self.target_value().is_some_and(|current| ValueTypes::identity_equals(current.as_ref(), value.as_ref()))
     }
