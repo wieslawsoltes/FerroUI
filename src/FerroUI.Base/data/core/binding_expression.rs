@@ -526,10 +526,15 @@ impl BindingExpression {
         }
         let value = self.base.get_value();
         is_unset(&value)
-            || self.base.try_get_target().zip(self.base.target_property()).is_some_and(|(target, property)| {
-                let current = ValueTypes::normalize(target.get_value_untyped(property));
-                ValueTypes::identity_equals(current.as_ref(), value.as_ref())
-            })
+            || self.target_value().is_some_and(|current| ValueTypes::identity_equals(current.as_ref(), value.as_ref()))
+    }
+
+    /// The value of the target property, as the source is written with it; `None` without a
+    /// target.
+    #[inline(never)]
+    fn target_value(&self) -> Option<Option<BoxedValue>> {
+        let (target, property) = self.base.try_get_target().zip(self.base.target_property())?;
+        Some(ValueTypes::normalize(target.get_value_untyped(property)))
     }
 
     fn write_target_value_to_source(&self) {
@@ -542,8 +547,7 @@ impl BindingExpression {
 
         debug_assert!(matches!(self.mode, BindingMode::TwoWay | BindingMode::OneWayToSource));
         self.stop_delay_timer();
-        if let (Some(target), Some(property)) = (self.base.try_get_target(), self.base.target_property()) {
-            let value = ValueTypes::normalize(target.get_value_untyped(property));
+        if let Some(value) = self.target_value() {
             self.write_value_to_source(value);
         }
     }
