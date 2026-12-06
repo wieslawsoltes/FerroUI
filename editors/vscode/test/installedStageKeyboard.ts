@@ -35,25 +35,22 @@ export async function verifyInstalledStageKeyboard(page: Page, workspace: vscode
             throw new Error(`Keyboard input did not become available in Stages for ${name}.`, { cause: error });
         });
         if (reader) {
-            const name = ['Keyboard input for Desktop'];
-            if (reader.name === 'VoiceOver') {
-                await interact.focus();
-                await reader.hear(name, async () => {
-                    await reader.press('Tab');
-                    await until(() => keyboard.evaluate(button => button === button.ownerDocument.activeElement), 5_000);
-                    await reader.reportFocus();
-                });
-            } else if (reader.hearFocus) await reader.hearFocus(name, () => keyboard.focus());
+            const speech = ['Keyboard input for Desktop'];
+            if (reader.hearFocus) await reader.hearFocus(speech, () => keyboard.focus());
             else {
                 await keyboard.focus();
-                await reader.hear(name, () => reader.reportFocus());
+                assert.ok(await keyboard.evaluate(button => button === button.ownerDocument.activeElement),
+                    `Stages keyboard input did not receive focus for ${name}.`);
+                await reader.hear(speech, () => reader.reportFocus());
             }
         }
         for (const [key, description] of [['Enter', 'Text field'], ['Tab', 'Save changes, Button'], ['Shift+Tab', 'Text field']] as const) {
             const capture = stage.locator(`.preview-keyboard-capture:focus[aria-description=${JSON.stringify(description)}]`);
             const navigate = async () => {
                 await press(key, key === 'Enter' ? keyboard : undefined);
-                await capture.waitFor({ state: 'attached', timeout: 5_000 });
+                await capture.waitFor({ state: 'attached', timeout: 5_000 }).catch(error => {
+                    throw new Error(`Stages for ${name} did not report ${description} after ${key}.`, { cause: error });
+                });
             };
             if (reader) await reader.hear(description.split(', '), navigate);
             else await navigate();

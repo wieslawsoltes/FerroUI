@@ -46,7 +46,9 @@ end tell`;
         const speech = spokenPhrase.toLowerCase().replace(/\s+/g, ' ').replace(/\b(stepper|incrementor)\b/g, 'spin button');
         if (!terms.every(term => speech.includes(term.toLowerCase()))) {
             const lastPhrase = await voiceOverCommand('return content of last phrase').catch(error => String(error));
-            assert.fail(`VoiceOver expected ${terms.join(', ')}. Spoken phrase: ${spokenPhrase}. Cursor: ${itemText}. Last phrase: ${lastPhrase}`);
+            const keyboardCursor = await voiceOverCommand('return text under cursor of keyboard cursor').catch(error => String(error));
+            assert.fail(`VoiceOver expected ${terms.join(', ')}. Spoken phrase: ${spokenPhrase}. `
+                + `VoiceOver cursor: ${itemText}. Keyboard cursor: ${keyboardCursor}. Last phrase: ${lastPhrase}`);
         }
         console.log(`Installed VoiceOver heard ${terms.join(', ')}.`);
     }
