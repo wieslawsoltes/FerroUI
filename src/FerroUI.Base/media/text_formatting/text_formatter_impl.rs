@@ -1211,10 +1211,11 @@ impl TextFormatterImpl {
     /// follows it and the line break rules allow a break between the two.
     #[inline(never)]
     fn is_break_after(text_runs: &[Rc<dyn TextRun>], index: usize) -> bool {
-        text_runs.get(index + 1).is_some_and(|next| {
-            next.is::<ShapedTextRun>()
-                && !next.text_span().is_empty()
-                && Self::is_break_between(text_runs[index].text_span(), next.text_span())
+        let Some([run, next]) = text_runs.get(index..index + 2) else { return false };
+        // The text of the shaped run is read through its type, not through the trait.
+        next.downcast_ref::<ShapedTextRun>().is_some_and(|next| {
+            let after = next.text_span();
+            !after.is_empty() && Self::is_break_between(run.text_span(), after)
         })
     }
 
