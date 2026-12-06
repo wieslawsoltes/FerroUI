@@ -104,15 +104,17 @@ fn state_outcome(
     if let Some(state) = &group.current {
         settings.push(format!("Effective state {state}"));
     }
-    settings.extend(group.setters.iter().map(|setter| {
-        let target = setter
-            .target
-            .map(|id| crate::flow_layout_review::geometry::label(document, id));
-        match target {
-            Some(target) => format!("{target} · {} = {}", setter.property, setter.value),
-            None => format!("{} = {}", setter.property, setter.value),
-        }
-    }));
+    if resolved {
+        settings.extend(group.setters.iter().map(|setter| {
+            let target = setter
+                .target
+                .map(|id| crate::flow_layout_review::geometry::label(document, id));
+            match target {
+                Some(target) => format!("{target} · {} = {}", setter.property, setter.value),
+                None => format!("{} = {}", setter.property, setter.value),
+            }
+        }));
+    }
     BreakpointOutcome {
         status,
         measured: Some(native.viewport),

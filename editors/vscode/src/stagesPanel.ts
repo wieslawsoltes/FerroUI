@@ -217,7 +217,7 @@ class StageSession {
             const version = document.version;
             signal.throwIfAborted();
             this.currentInputStage(model, request);
-            const revision = createHash('sha256').update(document.getText(), 'utf8').digest('hex');
+            const revision = createHash('sha256').update(document.getText(), 'utf8').digest('base64');
             if (!languageOf(document) || revision !== plan.sourceRevision) {
                 throw new Error('The breakpoint source changed. Open the rule on the current stage to retry.');
             }

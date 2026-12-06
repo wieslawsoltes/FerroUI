@@ -148,6 +148,23 @@ fn stage_breakpoints_use_each_virtual_window_and_the_actual_class_bounds() {
         .find(|rule| rule.id == expanded.to_string())
         .unwrap();
     assert!(matches!(rule.status, crate::BreakpointStatus::Winning));
+    assert!(rule
+        .settings
+        .iter()
+        .any(|line| line.ends_with("Opacity = 1")));
+    let narrow_review = board
+        .review_breakpoints(narrow, &document, SOURCE, None)
+        .unwrap();
+    let inactive = narrow_review
+        .rules
+        .iter()
+        .find(|row| row.id == rule.id)
+        .unwrap();
+    assert!(matches!(inactive.status, crate::BreakpointStatus::Inactive));
+    assert!(inactive
+        .settings
+        .iter()
+        .all(|line| !line.contains("Opacity")));
     assert_eq!(
         rule.fields[0]
             .probes

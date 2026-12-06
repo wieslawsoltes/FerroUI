@@ -3,6 +3,7 @@ use super::{StageTarget, Stages};
 use crate::{
     document::DesignDocument, edits::editor_edits, projects::Projects, stages_sources::StageSource,
 };
+use base64::{engine::general_purpose::STANDARD, Engine as _};
 use ferroui_designer::{BreakpointChange, BreakpointReview, PreviewStageId};
 use ferroui_designer_language::TextEdit;
 use serde::{Deserialize, Serialize};
@@ -74,7 +75,7 @@ impl Stages {
         };
         Ok(Plan {
             uri: source.authored.uri.clone(),
-            source_revision: format!("{:x}", Sha256::digest(design.source.as_bytes())),
+            source_revision: STANDARD.encode(Sha256::digest(design.source.as_bytes())),
             edits: editor_edits(&design, patches)?.edits,
         })
     }

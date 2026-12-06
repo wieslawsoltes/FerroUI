@@ -193,7 +193,7 @@ pub(crate) fn review(
                                 .measured
                                 .map(|size| Size::new(size.width, size.height));
                             match crate::preview_breakpoint_probes::sizes(
-                                stage, &field.key, limit, measured,
+                                stage, field.key, limit, measured,
                             ) {
                                 Ok(sizes) => probes = sizes,
                                 Err(reason) => probe_reason = Some(reason),
