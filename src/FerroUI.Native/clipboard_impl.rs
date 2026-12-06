@@ -46,11 +46,15 @@ impl ClipboardImpl {
         }
     }
 
-    /// The change count of the pasteboard: the one native call behind both the owner check and
-    /// the change poll of `ContentChanged`, kept out of line so the two share it.
+    /// The change count of the pasteboard: the one native call behind the owner check, the
+    /// change poll of `ContentChanged` and a read, kept out of line so they share it. It calls
+    /// through the borrowed pointer, without a reference of its own.
     #[inline(never)]
     fn native_change_count(&self) -> Result<i64, HResult> {
-        self.native().get_change_count()
+        match &*self.native.borrow() {
+            Some(native) => native.get_change_count(),
+            None => panic!("Cannot access a disposed object: ClipboardImpl"),
+        }
     }
 
     fn clear_core(&self) -> Result<(), ClipboardError> {
@@ -59,8 +63,8 @@ impl ClipboardImpl {
     }
 
     fn try_get_data(&self) -> Result<Option<Rc<dyn IAsyncDataTransfer>>, ClipboardError> {
+        let change_count = self.native_change_count().clipboard_check()?;
         let native = self.native();
-        let change_count = native.get_change_count().clipboard_check()?;
         let data_transfer =
             ClipboardDataTransfer::for_clipboard(ClipboardReadSession::new(native, change_count));
 
