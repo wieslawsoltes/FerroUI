@@ -394,6 +394,11 @@ export class DesignerPanel implements vscode.Disposable {
         return this.supportsLayoutUnwrap && Boolean(this.frame?.canvas.keepCanvasUnwrapAvailable);
     }
     get supportsPanelConversion(): boolean { return Boolean(this.frame?.canvas.panelConversionAvailable); }
+    get supportsAuthoredLayerEdits(): boolean { return Boolean(this.frame?.canvas.authoredLayerEditsAvailable); }
+    get authoredLayerSelectionAvailable(): boolean {
+        return this.currentToken !== undefined && !this.runtime && this.supportsAuthoredLayerEdits && this.selectedIds.length > 0;
+    }
+
     get panelConversionSelectionAvailable(): boolean {
         return this.currentToken !== undefined && this.supportsPanelConversion && this.selectedIds.length === 1
             && isPanelConversionCandidate(this.selectedNode);
@@ -775,6 +780,7 @@ export class DesignerPanel implements vscode.Disposable {
             const { name } = tool as { name: string };
             if (name === 'designer_unwrap_selection_edit') return Boolean(client.capabilities.layoutUnwrap);
             if (name === 'designer_panel_conversion_edit') return Boolean(client.capabilities.panelConversion);
+            if (name === 'designer_layer_authoring_edit') return Boolean(client.capabilities.authoredLayerEdits);
             return true;
         });
         const edits = this.language === 'xaml' ? filteredEdits : [
@@ -795,6 +801,7 @@ export class DesignerPanel implements vscode.Disposable {
             const { name } = tool as { name: string };
             if (name === 'designer_unwrap_selection') return Boolean(client.capabilities.layoutUnwrap);
             if (name === 'designer_panel_conversion') return Boolean(client.capabilities.panelConversion);
+            if (name === 'designer_layer_authoring') return Boolean(client.capabilities.authoredLayerEdits);
             if (name === 'designer_flow_layout_review') return Boolean(client.capabilities.flowLayoutReview);
             if (name === 'designer_rsx_styles') return this.language === 'rust' && this.supportsRustStyles;
             if (name === 'designer_rsx_commands') return this.language === 'rust';
@@ -812,7 +819,8 @@ export class DesignerPanel implements vscode.Disposable {
             || (name === 'designer_flow_layout_edit' && this.supportsFlowLayout)
             || (name === 'designer_arrangement_edit' && this.supportsSmartArrangement)
             || (name === 'designer_unwrap_selection_edit' && this.supportsLayoutUnwrap)
-            || (name === 'designer_panel_conversion_edit' && this.supportsPanelConversion);
+            || (name === 'designer_panel_conversion_edit' && this.supportsPanelConversion)
+            || (name === 'designer_layer_authoring_edit' && this.supportsAuthoredLayerEdits);
     }
 
     async studioQuery(name: string, args: object, selection: number[] | undefined, signal: AbortSignal): Promise<unknown> {
@@ -855,6 +863,7 @@ export class DesignerPanel implements vscode.Disposable {
         const preservesFrame = gridSourcePlan || name === 'designer_grid_cell_edit' || name === 'designer_spacing_edit'
             || name === 'designer_wrap_selection_edit' || (name === 'designer_unwrap_selection_edit' && this.supportsLayoutUnwrap)
             || (name === 'designer_panel_conversion_edit' && this.supportsPanelConversion)
+            || (name === 'designer_layer_authoring_edit' && this.supportsAuthoredLayerEdits)
             || (name === 'designer_sizing_edit' && this.supportsResponsiveSizing)
             || (name === 'designer_flow_layout_edit' && this.supportsFlowLayout)
             || (name === 'designer_arrangement_edit' && this.supportsSmartArrangement);
@@ -1441,6 +1450,7 @@ export class DesignerPanel implements vscode.Disposable {
                     keyboardScope: client.capabilities.canvasKeyboard && snapshot.image ? token : undefined,
                     focusOrderAvailable: Boolean(client.capabilities.canvasFocusOrder && snapshot.image),
                     layerNavigationAvailable: Boolean(client.capabilities.layerNavigation && snapshot.image),
+                    authoredLayerEditsAvailable: Boolean(client.capabilities.authoredLayerEdits && snapshot.image),
                     sizingAvailable: Boolean(client.capabilities.responsiveSizing && snapshot.image),
                     flowLayoutAvailable: Boolean(client.capabilities.flowLayout && snapshot.image),
                     flowLayoutReviewAvailable: Boolean(client.capabilities.flowLayoutReview && snapshot.image),
@@ -1667,6 +1677,9 @@ export class DesignerPanel implements vscode.Disposable {
                 await vscode.commands.executeCommand('ferroui.studio.unwrapSelection', this.session, frame.token);
             } else if (message.type === 'convertPanel') {
                 await vscode.commands.executeCommand('ferroui.studio.convertPanel', this.session, frame.token);
+            } else if (message.type === 'authoredLayers') {
+                if (!Array.isArray(message.selection)) return;
+                await vscode.commands.executeCommand('ferroui.studio.authoredLayers', this.session, frame.token, message.selection);
             } else if (message.type === 'focusOrder') {
                 if (!frame.canvas.focusOrderAvailable) return;
                 const client = await this.getClient();

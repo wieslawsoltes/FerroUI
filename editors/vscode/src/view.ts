@@ -106,6 +106,7 @@ export function designerHtml(webview: vscode.Webview, root: vscode.Uri, language
         ${tool('canvas-flow-layout', 'layout', 'Panel Flow', 'popovertarget="canvas-flow-layout-editor" aria-haspopup="dialog" hidden disabled')}
         ${tool('canvas-scroll-layout', 'map-horizontal', 'Scroll Layout', 'popovertarget="canvas-scroll-layout-editor" aria-haspopup="dialog" hidden disabled')}
         ${tool('canvas-arrangement', 'split-horizontal', 'Smart Arrangement', 'popovertarget="canvas-arrangement-editor" aria-haspopup="dialog" hidden disabled')}
+        ${tool('canvas-authored-layers', 'layers', 'Authored Layers', 'aria-haspopup="dialog" hidden disabled')}
     </div>
     <div id="selection-navigation-menu" class="popover selection-navigation-menu" popover aria-label="Related controls">
         <button type="button" id="selection-parent" aria-keyshortcuts="Alt+ArrowUp">${icon('arrow-up')} Select parent</button>
@@ -281,6 +282,7 @@ export function outlineHtml(webview: vscode.Webview, root: vscode.Uri): string {
                 <option value="visual">Visual</option><option value="logical">Logical</option>
             </select>
             ${tool('outline-layout', 'layout', 'Arrange selection…', 'disabled')}
+            ${tool('outline-authored-layers', 'layers', 'Authored Layers', 'aria-haspopup="dialog" hidden disabled')}
             ${tool('outline-move', 'move', 'Move selection to a destination…', 'disabled')}
         </div>
         <div class="outline-search">

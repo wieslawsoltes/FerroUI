@@ -35,6 +35,7 @@ Build and run Cargo targets from the connected window. Install your Rust debug a
 | Create a runnable XAML or RSX app and check the active Rust toolchain | [Start a FerroUI project](authoring.md#start-a-ferroui-project) |
 | Find a project view, edit source and layout, configure columns and behaviors, or work with bindings and resources | [Author views and components](authoring.md) |
 | Select several controls or move through their hierarchy | [Select controls with a marquee](authoring.md#select-controls-with-a-marquee) · [Navigate related controls](authoring.md#navigate-the-related-controls) |
+| Set application visibility or change sibling drawing order | [Author layer visibility and stacking](authoring.md#author-layer-visibility-and-stacking) |
 | See where a drag or keyboard placement will land | [Review the drop destination](authoring.md#review-the-drop-destination) |
 | Group consecutive controls inside a new container | [Wrap selected controls](authoring.md#wrap-selected-controls) |
 | Review a direction change, switch panel type, or remove a wrapper while preserving measured Canvas positions | [Review flow direction](authoring.md#review-flow-direction) · [Convert a panel type](authoring.md#convert-a-panel-type) · [Unwrap a container](authoring.md#unwrap-a-container) |

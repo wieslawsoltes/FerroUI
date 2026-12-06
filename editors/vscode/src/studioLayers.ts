@@ -1,4 +1,5 @@
 import { action, choose, type StudioContext, type StudioItem } from './studioContext';
+import { chooseAuthoredLayers } from './studioLayerAuthoring';
 
 interface Layer { node: number; locked: boolean; hidden: boolean; outside_isolation: boolean }
 
@@ -14,6 +15,9 @@ export async function layerItems(context: StudioContext): Promise<StudioItem[]> 
     const group = model.layers.filter(layer => nodes.includes(layer.node));
     const hidden = group.every(layer => layer.hidden);
     const locked = group.every(layer => layer.locked);
+    if (context.panel.authoredLayerSelectionAvailable) {
+        rows.unshift(action('layers:authored', 'Edit authored layers…', () => chooseAuthoredLayers(context), 'layers'));
+    }
     rows.unshift(action('layers:visibility', hidden ? 'Show selection' : 'Hide selection', () => compose('set_hidden', { nodes, hidden: !hidden }), 'eye'),
         action('layers:lock', locked ? 'Unlock selection' : 'Lock selection', () => compose('set_locked', { nodes, locked: !locked }), 'lock'),
         action('layers:isolate', 'Isolate selection', () => compose('isolate', { nodes }), 'screen-normal'),

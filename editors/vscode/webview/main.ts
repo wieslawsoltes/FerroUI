@@ -43,6 +43,7 @@ const zoomValue = element('zoom-value');
 const fitSelection = element<HTMLButtonElement>('fit-selection');
 const selectionLabel = element<HTMLButtonElement>('selection-label');
 const selectionActions = element('selection-actions');
+const authoredLayers = element<HTMLButtonElement>('canvas-authored-layers');
 const actionsMenu = element('actions-menu');
 const wrapSelection = element<HTMLButtonElement>('menu-wrap-selection');
 const unwrapSelection = element<HTMLButtonElement>('menu-unwrap-selection');
@@ -152,6 +153,7 @@ convertPanel.addEventListener('click', () => {
     actionsMenu.hidePopover();
     vscode.postMessage({ type: 'convertPanel', token });
 });
+authoredLayers.addEventListener('click', () => vscode.postMessage({ type: 'authoredLayers', token, selection }));
 returnDocument.addEventListener('click', () => {
     if (current && (snapshot?.definitionScope !== undefined || snapshot?.rustTemplate)) vscode.postMessage({ type: 'leaveDefinition', token });
 });
@@ -319,6 +321,10 @@ function updateSelection(): void {
         ? arrangementTarget(snapshot.nodes, selection, snapshot.arrangementStackAvailable) : undefined;
     arrangementEditor.update(Boolean(arrangement), arrangement ? layoutContext : undefined,
         arrangement?.layout === 'canvas' && Boolean(snapshot?.arrangementOperationsAvailable));
+    const authoredLayersAvailable = Boolean(selecting && tab === 'preview' && snapshot?.authoredLayerEditsAvailable
+        && node && selection.length && !runtime);
+    authoredLayers.hidden = !authoredLayersAvailable;
+    authoredLayers.disabled = !layoutContext;
     const textBounds = node?.bounds;
     canvasText.update(selecting && tab === 'preview' && layoutContext && selection.length === 1
         && node && node.selectable !== false && textBounds && textBounds.width > 0 && textBounds.height > 0
@@ -336,7 +342,7 @@ function updateSelection(): void {
         if (!selecting) artboard.select(undefined);
         else if (runtime) artboard.inspect(runtime.bounds);
         else artboard.select(node, snapshot?.nodes.filter(item => item.id !== selected && selection.includes(item.id)));
-        selectionActions.hidden = !selecting || !(node?.bounds || scrollAvailable) || Boolean(runtime);
+        selectionActions.hidden = !selecting || !(node?.bounds || scrollAvailable || authoredLayersAvailable) || Boolean(runtime);
         if (node) selectedControl.textContent = selection.length > 1 ? `${selection.length} controls selected`
             : node.name ? `${node.label} · ${node.name}` : node.label;
     }

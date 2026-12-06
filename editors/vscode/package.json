@@ -834,6 +834,12 @@
         "icon": "$(replace)"
       },
       {
+        "command": "ferroui.studio.authoredLayers",
+        "title": "Edit Authored Layers",
+        "category": "FerroUI",
+        "icon": "$(layers)"
+      },
+      {
         "command": "ferroui.studio.gridTracks",
         "title": "Edit Grid Tracks",
         "category": "FerroUI"

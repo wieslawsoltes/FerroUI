@@ -18,6 +18,7 @@ const header = element('outline-header');
 const status = element('outline-message');
 const mode = element<HTMLSelectElement>('outline-mode');
 const layout = element<HTMLButtonElement>('outline-layout');
+const authoredLayers = element<HTMLButtonElement>('outline-authored-layers');
 const moveSelection = element<HTMLButtonElement>('outline-move');
 const search = element<HTMLInputElement>('outline-search');
 const dropFeedback = new DropFeedback('outline-drop-feedback');
@@ -50,6 +51,13 @@ const dragSource = new DragSource(tree, event => {
 
 layout.addEventListener('click', () => {
     if (state.frame) vscode.postMessage({ type: 'layout', frame: state.frame });
+});
+authoredLayers.addEventListener('click', () => {
+    const selection = (state.selectedRows ?? []).flatMap(key => {
+        const source = rows.get(key)?.source;
+        return source === undefined ? [] : [source];
+    });
+    if (state.frame && selection.length) vscode.postMessage({ type: 'authoredLayers', frame: state.frame, selection });
 });
 moveSelection.addEventListener('click', () => {
     const selection = selectedMoveIds();
@@ -108,6 +116,8 @@ window.addEventListener('message', ({ data }: MessageEvent<ToOutline>) => {
         search.disabled = state.session === undefined;
         tree.setAttribute('aria-multiselectable', String(state.mode === 'source'));
         layout.disabled = !state.frame || !state.selectedRows?.length;
+        authoredLayers.hidden = !state.authoredLayerEditsAvailable;
+        authoredLayers.disabled = !state.frame || !state.selectedRows?.length;
         const next = JSON.stringify(state.nodes);
         if (next !== key) {
             key = next;

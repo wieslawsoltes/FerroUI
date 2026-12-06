@@ -34,6 +34,7 @@ import { editBinding } from './studioBinding';
 import { StudioContext } from './studioContext';
 import type { StateTransitionControl } from './stateTransitionProtocol';
 import { chooseLayout } from './studioLayout';
+import { editAuthoredLayers } from './studioLayerAuthoring';
 import { chooseWrapper } from './studioWrap';
 import { reviewUnwrap } from './studioUnwrap';
 import { reviewPanelConversion } from './studioPanelConversion';
@@ -277,6 +278,13 @@ export class DesignerWorkbench implements vscode.Disposable {
                     const panel = session !== undefined && token !== undefined ? this.panelFor({ session, token }) : this.active;
                     if (!panel) throw new Error('Open a FerroUI designer to convert a panel.');
                     await reviewPanelConversion(panel, () => this.active === panel);
+                } catch (error) { void vscode.window.showErrorMessage(errorMessage(error)); }
+            }),
+            vscode.commands.registerCommand('ferroui.studio.authoredLayers', async (session?: number, token?: number, selection?: number[]) => {
+                try {
+                    const panel = session !== undefined && token !== undefined ? this.panelFor({ session, token }) : this.active;
+                    if (!panel) throw new Error('Open a FerroUI designer to edit authored layers.');
+                    await editAuthoredLayers(panel, () => this.active === panel, selection);
                 } catch (error) { void vscode.window.showErrorMessage(errorMessage(error)); }
             }),
             vscode.commands.registerCommand('ferroui.revealDesignerSource', () => {
@@ -662,6 +670,11 @@ export class DesignerWorkbench implements vscode.Disposable {
             switch (message.type) {
                 case 'mode': return this.outline.switch(message.mode, this.active);
                 case 'layout': return await this.layout(this.panelFor(message.frame));
+                case 'authoredLayers': {
+                    if (!Array.isArray(message.selection)) return;
+                    const panel = this.panelFor(message.frame);
+                    return await editAuthoredLayers(panel, () => this.active === panel, message.selection);
+                }
                 case 'moveSelection': return await this.moveSelection(message.frame, message.selection);
                 case 'select': return await this.outline.select(this.panelFor(message.frame), message.frame, message.id, message.openSource, message.extend);
                 case 'reorder': return await this.panelFor(message.frame).place(message.frame, {

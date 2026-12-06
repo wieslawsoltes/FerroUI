@@ -66,7 +66,8 @@ export class OutlineView extends DockView<OutlineState, FromOutline, ToOutline> 
             ? this.rows.find(row => row.runtime?.inspector_id === runtime.inspector_id)
             : this.rows.find(row => row.source !== undefined && row.source === selected);
         const selectedRows = mode === 'source' ? panel?.selectedIds.map(sourceKey) : undefined;
-        this.show({ frame, session: panel?.session, mode, nodes: this.rows, selected: row?.id, selectedRows, message }, file);
+        const authoredLayerEditsAvailable = mode === 'source' && Boolean(panel?.authoredLayerSelectionAvailable);
+        this.show({ frame, session: panel?.session, mode, nodes: this.rows, selected: row?.id, selectedRows, authoredLayerEditsAvailable, message }, file);
     }
 }
 

@@ -235,6 +235,15 @@ When you move, wrap, or remove controls through the designer, surviving controls
 
 Undo restores a removed control's hidden or locked state while its layer history is available in the open view. **Reset layers** clears those flags and isolation for the current view, including flags saved for removed controls. When text above an `rsx!` invocation moves it, Reset layers still applies to that invocation. Layer actions use local view state and leave source values intact. [Studio Layers](../native-controls.md#hierarchy-and-artboard) · [MCP actions](reference.md#drive-an-editor-workflow)
 
+### Author layer visibility and stacking
+
+1. Select one or more authored controls in Design or Source Outline. Use **Authored Layers** beside the canvas selection or in the Outline toolbar. You can also run **FerroUI: Edit Authored Layers**, choose **Authored Layers…** from **FerroUI: Arrange Selection**, or use **Studio → Layers → Edit authored layers…**.
+2. Under **Source visibility**, choose **Show in Application** or **Hide in Application**. These write `IsVisible` in XAML or its mapped Rust value. The parent can reflow when a control is hidden. **Selected layers** reports the effective application visibility, authored value when available, and preview-only flags. It can also report clipping or an overlapping branch at a control’s center.
+3. For stacking, select direct siblings under the same native panel. Use **Bring Forward** or **Send Backward** to move one step in their drawing order, or **Bring to Front** or **Send to Back** to move to an edge. When siblings share a `ZIndex`, an exact one-step move can require changing a neighboring layer’s value. The review lists those edits as well.
+4. Review the proposed property changes and choose **Apply to Source**. Each accepted action takes one Undo step.
+
+The picker shows why an action is unavailable. Use Source Outline to select a control that is hidden in the application. Stop timeline and interaction previews before stacking, and use Properties for an exact mapped `ZIndex` value. [Studio workflow](../native-controls.md#author-layer-visibility-and-stacking) · [MCP workflow](reference.md#author-layers-with-mcp)
+
 ### Move and insert controls in a partial RSX preview
 
 Choose an RSX invocation in **Design** and switch Outline to **Source**. Move one mapped control or a selection in the canvas or Outline, or insert a compatible Toolbox item. The move preserves source order and keeps the moved controls selected. Their Rust blocks retain handler expressions, comments, and computed values. A placement can update the mapped layout literals needed by the new parent.

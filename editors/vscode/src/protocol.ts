@@ -316,12 +316,14 @@ export interface OutlineState {
     nodes: OutlineRow[];
     selected?: string;
     selectedRows?: string[];
+    authoredLayerEditsAvailable?: boolean;
     message?: string;
 }
 export interface ToolboxState { frame?: FrameTarget; assets: Asset[]; canInsert: boolean; message?: string }
 export type FromOutline = { type: 'ready' } | DragMessage
     | { type: 'mode'; mode: OutlineMode }
     | { type: 'layout'; frame: FrameTarget }
+    | { type: 'authoredLayers'; frame: FrameTarget; selection: number[] }
     | { type: 'moveSelection'; frame: FrameTarget; selection: number[] }
     | { type: 'select'; frame: FrameTarget; id: string; openSource: boolean; extend?: boolean }
     | { type: 'reorder'; frame: FrameTarget; origin: Extract<DragOrigin, { type: 'node' | 'nodes' }>; anchor: number; position: 'before' | 'after' };
@@ -362,7 +364,7 @@ export type StudioPresentation = Omit<CanvasPresentation, 'image' | 'nodes' | 'n
 export type CanvasSnapshot = Omit<Snapshot, 'nodes'> & { nodes: CanvasNode[]; interactive?: boolean;
     keyboardScope?: number; focusOrderAvailable?: boolean; spacingAvailable?: boolean; gridCellsAvailable?: boolean;
     wrapAvailable?: boolean; unwrapAvailable?: boolean; keepCanvasUnwrapAvailable?: boolean; panelConversionAvailable?: boolean;
-    highContrastTheme?: boolean; layerNavigationAvailable?: boolean; sizingAvailable?: boolean;
+    highContrastTheme?: boolean; layerNavigationAvailable?: boolean; authoredLayerEditsAvailable?: boolean; sizingAvailable?: boolean;
     flowLayoutAvailable?: boolean; flowLayoutReviewAvailable?: boolean; scrollLayoutAvailable?: boolean; arrangementAvailable?: boolean;
     arrangementOperationsAvailable?: boolean; arrangementStackAvailable?: boolean };
 export interface CanvasFocusOrder {
@@ -416,6 +418,7 @@ export type FromDesigner = DragMessage | SpacingRequest | GridTracksRequest | Gr
     | { type: 'wrapSelection'; token: number }
     | { type: 'unwrapSelection'; token: number }
     | { type: 'convertPanel'; token: number }
+    | { type: 'authoredLayers'; token: number; selection: number[] }
     | { type: 'leaveDefinition'; token: number }
     | { type: 'guideEdit'; frame: FrameTarget; epoch: number; edit: GuideEdit; request: number }
     | { type: 'block'; token: number; index: number }

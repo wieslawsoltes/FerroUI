@@ -30,6 +30,7 @@ import { verifyTimelineResource } from './studioTimelineResourceMcp';
 import { verifyStateTransition } from './studioStateTransitionMcp';
 import { verifyDesignData } from './designDataMcp';
 import { verifyLayerViews } from './layerViewsMcp';
+import { verifyAuthoredLayers } from './authoredLayersMcp';
 import { verifyLayerIdentity } from './layerIdentityMcp';
 import { verifyBindingMcp } from './studioBindingMcp';
 import { verifyGridBatchMcp } from './studioGridBatchMcp';
@@ -374,6 +375,7 @@ export async function verifyMcp(document: vscode.TextDocument): Promise<void> {
         await verifyStateTransition({ invoke, content }, session, document);
         await verifyDesignData({ invoke, content }, session, document);
         await verifyLayerViews({ invoke, content }, session, document);
+        await verifyAuthoredLayers({ invoke, content });
         await verifyLayerIdentity({ invoke, content });
         await verifyCanvasGuides({ invoke, content });
         await verifyCanvasSnapping({ invoke, content });

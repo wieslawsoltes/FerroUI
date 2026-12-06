@@ -7,6 +7,7 @@ import { chooseSizing } from './studioSizing';
 import { chooseWrapper } from './studioWrap';
 import { reviewUnwrap } from './studioUnwrap';
 import { reviewPanelConversion } from './studioPanelConversion';
+import { editAuthoredLayers } from './studioLayerAuthoring';
 
 const commands = [
     ['align_left', 'Align left edges', 2], ['align_horizontal_center', 'Align horizontal centers', 2],
@@ -29,6 +30,7 @@ export async function chooseLayout(panel: DesignerPanel, stillActive: () => bool
     if (panel.supportsSelectionWrapping) options.push({ label: 'Wrap Selection…', operation: 'wrap' });
     if (panel.unwrapSelectionAvailable) options.push({ label: 'Unwrap Container…', operation: 'unwrap' });
     if (panel.panelConversionSelectionAvailable) options.push({ label: 'Convert Panel Type…', operation: 'convert' });
+    if (panel.authoredLayerSelectionAvailable) options.push({ label: '$(layers) Authored Layers…', operation: 'layers' });
     if (panel.supportsResponsiveSizing && selection.length === 1) options.unshift({ label: 'Responsive Sizing…', operation: 'sizing' });
     if (panel.flowLayoutSelectionAvailable) options.unshift({ label: 'Panel Flow…', operation: 'flow' });
     if (panel.arrangementSelectionAvailable) options.unshift({ label: 'Smart Arrangement…', operation: 'arrangement' });
@@ -43,6 +45,7 @@ export async function chooseLayout(panel: DesignerPanel, stillActive: () => bool
     if (choice.operation === 'wrap') return chooseWrapper(panel, current);
     if (choice.operation === 'unwrap') return reviewUnwrap(panel, current);
     if (choice.operation === 'convert') return reviewPanelConversion(panel, current);
+    if (choice.operation === 'layers') return editAuthoredLayers(panel, current);
     if (choice.operation === 'sizing') return chooseSizing(new StudioContext(panel, token, current), selection[0]);
     if (choice.operation === 'flow') {
         return chooseFlowLayout(new StudioContext(panel, token, () => current() && panel.selectedIds === accepted), selection[0]);

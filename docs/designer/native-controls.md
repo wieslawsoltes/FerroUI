@@ -415,6 +415,12 @@ distribution. `OutlineCommand`, `DesignerWorkspace::edit_outline` and the corres
 session methods provide the same operations for embedding hosts. Multi-object structural
 commands are atomic; an incompatible member prevents a partial move.
 
+### Author layer visibility and stacking
+
+Select one or more authored controls in Layers or on the canvas. Open **Layer actions** beside the Layers mode buttons. With the button focused, press Enter or Space and use the arrow keys to navigate. The menu shows application visibility. Its status tooltip also reports the authored `IsVisible` and effective `ZIndex` for one selected control, along with any preview flags, clipping, or coverage at the center.
+
+In **Application visibility**, choose **Show in Application** or **Hide in Application** to author `IsVisible`. For direct siblings under a native panel, use **Stacking (ZIndex)** to move one step or to either edge of their drawing order. The action tooltip lists its exact property changes or explains why it is unavailable. Each accepted action writes XAML or mapped Rust in one Undo step. [VS Code workflow](vscode/authoring.md#author-layer-visibility-and-stacking) · [MCP workflow](vscode/reference.md#author-layers-with-mcp)
+
 ## Project assets
 
 `DesignerWorkspace::register_asset` adds a project control to the searchable toolbox, or

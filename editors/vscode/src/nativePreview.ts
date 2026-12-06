@@ -53,7 +53,7 @@ export class NativePreview implements vscode.Disposable {
         stages?: boolean; stageKeyboard?: boolean; stagePointerInput?: boolean; prototypeEditing?: boolean; prototypeNativePlayer?: boolean; prototypeTransitions?: boolean; stageIncludes?: boolean; stageSourceMoves?: boolean; projectCatalog?: boolean; publishedAssets?: boolean;
         stageComparisons?: boolean; stageArrangement?: boolean; stageSourceComparison?: boolean;
         canvasInteraction?: boolean; canvasKeyboard?: boolean; canvasFocusOrder?: boolean; canvasHighContrast?: boolean;
-        layerNavigation?: boolean; responsiveSizing?: boolean; flowLayout?: boolean; flowLayoutReview?: boolean;
+        layerNavigation?: boolean; authoredLayerEdits?: boolean; responsiveSizing?: boolean; flowLayout?: boolean; flowLayoutReview?: boolean;
         scrollLayout?: boolean; smartArrangement?: boolean;
         smartArrangementOperations?: boolean; smartArrangementStack?: boolean;
         spacingHelpers?: boolean; gridCellAuthoring?: boolean; gridTrackSourcePlans?: boolean;
@@ -360,6 +360,9 @@ export class NativePreview implements vscode.Disposable {
     studioTools(): Promise<{ tools: object[]; xamlEdits: object[]; rsxEdits?: object[]; presentations?: object[] }> { return this.send('studioTools'); }
 
     studioQuery(frame: number, name: string, args: object, selection?: number[]): Promise<unknown> {
+        if (name === 'designer_layer_authoring' && !this.capabilities.authoredLayerEdits) {
+            throw new Error('Update the FerroUI preview helper to inspect authored layers.');
+        }
         if (name === 'designer_panel_conversion' && !this.capabilities.panelConversion) {
             throw new Error('Update the FerroUI preview helper to review panel conversions.');
         }
@@ -373,6 +376,9 @@ export class NativePreview implements vscode.Disposable {
     }
 
     studioEdit(source: Source, frame: number, name: string, args: object, selection: number[]): Promise<EditResult> {
+        if (name === 'designer_layer_authoring_edit' && !this.capabilities.authoredLayerEdits) {
+            throw new Error('Update the FerroUI preview helper to edit authored layers.');
+        }
         if (name === 'designer_panel_conversion_edit' && !this.capabilities.panelConversion) {
             throw new Error('Update the FerroUI preview helper to convert panel types.');
         }
