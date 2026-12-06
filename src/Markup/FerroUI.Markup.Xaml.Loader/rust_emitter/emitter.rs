@@ -43,7 +43,7 @@ use crate::compiler_extensions::transformers::{
 use crate::compiler_extensions::transformers::x_bind::{XBindEventKind, XBindEventSetter};
 use crate::compiler_extensions::{
     BindingSetter, BindingWithPrioritySetter, SetValueWithPrioritySetter, UnsetValueSetter, XBindEventHandlerPathElementNode,
-    XBindFunctionArgument, XBindFunctionPathElementNode, XBindLiteral, XamlIlBindingPathElementNode, XamlIlBindingPathNode,
+    XBindFunctionArgument, XBindFunctionPathElementNode, XBindLiteral, XamlIlBindingPathElementNode, XamlIlBindingPathNode, XamlIlClrPropertyPathElementNode,
     XamlIlClrIndexerPathElementNode, XamlIlClrMethodAsCommandPathElementNode, XamlIlFerroClassProperty, XamlIlFerroPropertyFieldNode,
     XamlIlFerroPropertyHelper, XamlIlFerroPropertyNode, XamlIlProvideValueTargetProperty,
 };
@@ -768,6 +768,26 @@ pub fn set_compile_time_declared_properties(enabled: bool) -> bool {
 
 fn compile_time_declared_properties() -> bool {
     COMPILE_TIME_DECLARED_PROPERTIES.with(std::cell::Cell::get)
+}
+
+ferroui_base::ferro_thread_local! {
+    /// Whether the emitter writes the plain properties of compiled binding paths through the typed
+    /// functions of their declarations ([`set_typed_path_properties`]).
+    static TYPED_PATH_PROPERTIES: std::cell::Cell<bool> = const { std::cell::Cell::new(true) };
+}
+
+/// Turns off (or on) the plain properties of compiled binding paths written through the typed
+/// functions of their declarations on this thread (#1492), and returns what it was. On, the
+/// default, the emitter writes `rt::typed_path_property` wherever the declaration of the property
+/// has typed accessor functions, and the by-name forms (`rt::path_property`, or
+/// `rt::declared_path_property` with [`set_compile_time_declared_properties`]) only for the other
+/// properties. Off, every plain property of a path is written by name, as before #1492.
+pub fn set_typed_path_properties(enabled: bool) -> bool {
+    TYPED_PATH_PROPERTIES.with(|cell| cell.replace(enabled))
+}
+
+fn typed_path_properties() -> bool {
+    TYPED_PATH_PROPERTIES.with(std::cell::Cell::get)
 }
 
 /// The arguments of `rt::clr_property_info` for `Setter.Value`, which
@@ -4076,6 +4096,92 @@ impl<'a> Emitter<'a> {
 
 
 
+    /// The element of a binding path for a plain instance property through the typed functions
+    /// its declaration generated (#1492): `rt::typed_path_property` over `__markup_get_<Name>`
+    /// (and `__markup_set_<Name>`), which names neither the metadata of the declaring type nor
+    /// the property for a search at run time. A path that is this single property (`typed`)
+    /// takes the typed element first, as `rt::path_property` does: the generated code selects it
+    /// with the probe of the declaration's own hook (`metadata::typed_path`). `None` (the
+    /// element by name) for a static property and a getter or setter without a typed function or
+    /// with one that can fail.
+    fn typed_path_property(
+        &self,
+        node: &Rc<dyn IXamlAstNode>,
+        element: &XamlIlClrPropertyPathElementNode,
+    ) -> EmitResult<Option<String>> {
+        if !typed_path_properties() {
+            return Ok(None);
+        }
+        let property = &element.property;
+        let name = property.name();
+        let Some(getter) = property.getter() else { return Ok(None) };
+        let Some(runtime) = self.types.method(getter.as_ref()) else { return Ok(None) };
+        if runtime.is_static {
+            return Ok(None);
+        }
+        let typed_function = |method: &MethodInfo<'_>, kind: DeclaredKind| {
+            method
+                .declared()
+                .filter(|declared| declared.kind == kind)
+                .and_then(|declared| declared.emit())
+                .filter(|emit| !emit.fallible)
+                .map(|emit| emit.function.clone())
+        };
+        let Some(get) = typed_function(&runtime, DeclaredKind::Getter) else { return Ok(None) };
+        let set = match property.setter() {
+            None => None,
+            Some(setter) => {
+                let setter = self.types.method(setter.as_ref());
+                match setter.as_ref().and_then(|setter| typed_function(setter, DeclaredKind::Setter)) {
+                    Some(set) => Some(set),
+                    None => return Ok(None),
+                }
+            }
+        };
+        // A path that is this single property selects its typed element with the probe of
+        // `metadata::typed_path`, as the hook the declaration macro generates does: the probe
+        // makes the same choice from the instance and property types (a typed element for a
+        // shared `Rc<S>` instance, none for a value type, a contract or a class of the object
+        // model), and a setter that can fail, which has no hook, is not written here.
+        let typed = element.emit_typed.get();
+        let Ok(owner) = self.owner_path(node, &runtime) else { return Ok(None) };
+        // The type `rt::path_property` is given; `None` where it is the Rust type the
+        // declaration states for the getter, which the run-time library takes from the function.
+        let property_type = property.property_type();
+        let property_type = match self.types.handle_of(&*property_type) {
+            Some(handle) if !handle.is_object() => match self.handle_expr(node, &property_type) {
+                Ok(expr) => format!("::core::option::Option::Some({expr})"),
+                Err(error) => {
+                    let declared = runtime.declared().and_then(|declared| declared.returns);
+                    if declared != Some(handle.id()) {
+                        return Err(error);
+                    }
+                    "::core::option::Option::None".to_string()
+                }
+            },
+            _ => "::core::option::Option::Some(::ferroui_base::data::core::ValueType::object())".to_string(),
+        };
+        let cached_boxed_boolean = getter.return_type().is("System", "Boolean");
+        let get = format!("{owner}::{get}");
+        let set = match set {
+            Some(set) => format!("::core::option::Option::Some({owner}::{set})"),
+            None => "::core::option::Option::None".to_string(),
+        };
+        let name = rust_string_literal(&name);
+        let accepts_null = element.accepts_null;
+        let untyped =
+            format!("rt::typed_path_property(&builder, {name}, {property_type}, {cached_boxed_boolean}, {accepts_null}, {get}, {set})");
+        if !typed {
+            return Ok(Some(untyped));
+        }
+        Ok(Some(format!(
+            "{{ #[allow(unused_imports)] use ::ferroui_base::metadata::typed_path::{{TypedPathFallback as _, TypedPathNotifying as _, TypedPathShared as _}}; \
+             let (probe, get, set) = rt::typed_path_parts({get}, {set}); \
+             match (&&probe).typed_path_element(&builder, {accepts_null}, {name}, get, set) {{ \
+             ::core::option::Option::Some(builder) => builder, ::core::option::Option::None => {untyped} }} }}"
+        )))
+    }
+
     /// The builder call of one element of a binding path (`builder` is the
     /// builder so far).
     fn path_element(&mut self, node: &Rc<dyn IXamlAstNode>, element: &XamlIlBindingPathElementNode) -> EmitResult<String> {
@@ -4120,16 +4226,19 @@ impl<'a> Emitter<'a> {
                     false => format!("builder.ferro_property(rt::property({definition}))"),
                 }
             }
-            XamlIlBindingPathElementNode::ClrProperty(e) => match self.property_info_parts(node, &e.property)? {
-                // The declared property resolved at compile time (#603), with the option on.
-                (markup, rest, Some(index)) => format!(
-                    "rt::declared_path_property(&builder, {markup}, {index}, {rest}, {}, {})",
-                    e.accepts_null,
-                    e.emit_typed.get()
-                ),
-                (markup, rest, None) => {
-                    format!("rt::path_property(&builder, {markup}, {rest}, {}, {})", e.accepts_null, e.emit_typed.get())
-                }
+            XamlIlBindingPathElementNode::ClrProperty(e) => match self.typed_path_property(node, e)? {
+                Some(typed) => typed,
+                None => match self.property_info_parts(node, &e.property)? {
+                    // The declared property resolved at compile time (#603), with the option on.
+                    (markup, rest, Some(index)) => format!(
+                        "rt::declared_path_property(&builder, {markup}, {index}, {rest}, {}, {})",
+                        e.accepts_null,
+                        e.emit_typed.get()
+                    ),
+                    (markup, rest, None) => {
+                        format!("rt::path_property(&builder, {markup}, {rest}, {}, {})", e.accepts_null, e.emit_typed.get())
+                    }
+                },
             },
             XamlIlBindingPathElementNode::ArrayIndexer(e) => {
                 let indices: Vec<String> = e.values.iter().map(|value| format!("{value}_i32")).collect();

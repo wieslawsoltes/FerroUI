@@ -674,18 +674,18 @@ Two run-time helpers of compiled markup find a declared (plain) property by its 
   themes no longer call it (see below).
 - `rt::path_property`: a plain property in a compiled binding path, such as
   `ProgressBar.TemplateSettings`, `CommandBar.VisiblePrimaryCommands` or the view models of the
-  managed file chooser.
+  managed file chooser. The checked-in themes no longer call it either (#1492, see below).
 
 `python3 scripts/themes/by_name_lookups.py` counts the calls in the checked-in compiled themes;
-`--by-property` breaks them down by owner and property. The counts now are:
+`--by-property` breaks them down by owner and property. The counts before and after #1492:
 
-| Theme | `rt::clr_property_info` | `rt::path_property` |
-|---|---:|---:|
-| WinUI | 0 | 59 |
-| Fluent | 0 | 53 |
-| Simple | 0 | 43 |
-| macOS | 0 | 43 |
-| All four | 0 | 198 |
+| Theme | `rt::clr_property_info` | `rt::path_property` before #1492 | `rt::path_property` now |
+|---|---:|---:|---:|
+| WinUI | 0 | 67 | 0 |
+| Fluent | 0 | 53 | 0 |
+| Simple | 0 | 43 | 0 |
+| macOS | 0 | 49 | 0 |
+| All four | 0 | 212 | 0 |
 
 **The targets of nested markup extensions.** The five members the themes describe this way have
 a `MarkupProperty` of their own, as `Setter.Value` has, and generated code calls one helper per
@@ -700,6 +700,34 @@ member. It names neither the declaration of the binding nor that of the type of 
 | `ReflectionBinding.RelativeSource` | `rt::reflection_binding_relative_source_property()` |
 
 A nested extension on any other plain property is still written with `rt::clr_property_info`.
+
+**Path properties through their typed functions (#1492).** A plain instance property in a compiled
+binding path is written with `rt::typed_path_property` when its declaration generated typed
+functions for its accessors (`__markup_get_<Name>`, and `__markup_set_<Name>` when it has a
+setter; the `markup-functions` feature of `ferroui-base`, which `ferroui-markup-xaml` turns on):
+
+```rust
+let builder = rt::typed_path_property(&builder, "OverflowItems", None, false, false,
+    ::ferroui_controls::CommandBar::__markup_get_OverflowItems, None);
+```
+
+It names neither the metadata of the declaring type nor the property for a search at run time,
+and the element it builds reads and writes through the two functions. The description is cached
+once per function, instance type and name on each thread, as the by-name forms are. The type of
+the property is passed as the by-name form passes it, or `None` where it is the Rust type of the
+getter.
+
+A path that is this single property takes its typed element first, as `rt::path_property` does.
+The generated code selects it with the probe of the declaration's own hook
+(`metadata::typed_path`: `rt::typed_path_parts` and `typed_path_element` on the probe), which
+makes the same choice the hook makes: a typed element for a shared `Rc<S>` instance, none for a
+value type, a contract or a class of the object model, whose element is then the
+`rt::typed_path_property` one.
+
+The by-name forms remain for a static property and for an accessor without a typed function or
+with one that can fail (`try_get:`, `try_set:`). In the checked-in tests that is one static
+property (`XBindHelpers.Prefix`). `rust_emitter::set_typed_path_properties(false)` turns the typed
+form off around a compilation, for a host that compares with the by-name output.
 
 **Resolving the property at compile time.** The emitter can resolve the declared property at compile
 time wherever the type system knows the declaring type. It then writes
@@ -718,9 +746,8 @@ on:
 
 Turning it on for the themes means regenerating their checked-in `compiled_xaml.rs` (with the
 regeneration of each theme's `compiled_xaml_tests`) and the emitter corpus
-(`tests/FerroUI.Markup.Xaml.UnitTests/emitter/generated.rs`). The typed accessors that would also
-drop the untyped accessors of the declaration are a further step (the next row of the table in
-section 9).
+(`tests/FerroUI.Markup.Xaml.UnitTests/emitter/generated.rs`). With the typed path properties
+(#1492) the option only applies to the path properties that keep the by-name form.
 
 ## 6. Porting a theme from upstream
 
@@ -789,7 +816,7 @@ section 9).
 | Relative-source paths of the themes resolved at compile time (no `ReflectionBinding.RelativeSource` targets) | #603 | In review |
 | `rt::clr_property_info` and `rt::path_property` counted (`scripts/themes/by_name_lookups.py`); declared properties resolved at compile time behind `Build::compile_time_declared_properties` (off by default) | #603 follow-up | In review |
 | The targets of markup extensions nested in bindings described from the member alone (no `rt::clr_property_info` in the checked-in themes) | #603 follow-up | In review |
-| `rt::path_property` of plain path elements resolved to typed accessors | #603 follow-up | Planned |
+| `rt::path_property` of plain path elements resolved to typed accessors: `rt::typed_path_property` over the typed functions of the declaration; none left in the checked-in themes (212 before) | #1492 | In review |
 | Path data converted at compile time instead of at load | #603 | In review |
 | `panic = "abort"` in `dist` | #595 | On `main` |
 | `panic = "abort"` in `release`, `release-unwind` | #567 | Planned |

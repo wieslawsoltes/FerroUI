@@ -3560,7 +3560,7 @@ pub fn build_compiled_binding_plain_property_xaml(
     // compiled_binding_plain_property.xaml(1,300) Text
     let path_0 = {
         let builder = ::ferroui_base::data::CompiledBindingPathBuilder::new();
-        let builder = rt::path_property(&builder, rt::class_markup(<::ferroui_base::controls::ResourceDictionary as ::ferroui_base::StaticType>::TYPE), "Count", false, ::ferroui_base::data::core::ValueType::of::<i32>(), false, false, true);
+        let builder = { #[allow(unused_imports)] use ::ferroui_base::metadata::typed_path::{TypedPathFallback as _, TypedPathNotifying as _, TypedPathShared as _}; let (probe, get, set) = rt::typed_path_parts(::ferroui_base::controls::ResourceDictionary::__markup_get_Count, ::core::option::Option::None); match (&&probe).typed_path_element(&builder, false, "Count", get, set) { ::core::option::Option::Some(builder) => builder, ::core::option::Option::None => rt::typed_path_property(&builder, "Count", ::core::option::Option::Some(::ferroui_base::data::core::ValueType::of::<i32>()), false, false, ::ferroui_base::controls::ResourceDictionary::__markup_get_Count, ::core::option::Option::None) } };
         builder.build()
     };
     rt::bind_compiled_binding(&context, text_block_0.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_controls::TextBlock::text_property(), path_0.clone(), 1, 300)?;
@@ -3575,7 +3575,7 @@ pub fn build_compiled_binding_plain_property_xaml(
     // compiled_binding_plain_property.xaml(1,375) Tag (setter chosen at run time)
     let path_1 = {
         let builder = ::ferroui_base::data::CompiledBindingPathBuilder::new();
-        let builder = rt::path_property(&builder, rt::class_markup(<::ferroui_base::controls::ResourceDictionary as ::ferroui_base::StaticType>::TYPE), "Count", false, ::ferroui_base::data::core::ValueType::of::<i32>(), false, false, true);
+        let builder = { #[allow(unused_imports)] use ::ferroui_base::metadata::typed_path::{TypedPathFallback as _, TypedPathNotifying as _, TypedPathShared as _}; let (probe, get, set) = rt::typed_path_parts(::ferroui_base::controls::ResourceDictionary::__markup_get_Count, ::core::option::Option::None); match (&&probe).typed_path_element(&builder, false, "Count", get, set) { ::core::option::Option::Some(builder) => builder, ::core::option::Option::None => rt::typed_path_property(&builder, "Count", ::core::option::Option::Some(::ferroui_base::data::core::ValueType::of::<i32>()), false, false, ::ferroui_base::controls::ResourceDictionary::__markup_get_Count, ::core::option::Option::None) } };
         builder.build()
     };
     let compiled_binding_extension_1 = ::ferroui_markup_xaml::markup_extensions::CompiledBindingExtension::__markup_new_1(path_1.clone());
@@ -4740,7 +4740,7 @@ pub fn build_items_source_typed_list_xaml(
     // items_source_typed_list.xaml(3,36) ItemsSource
     let path_0 = {
         let builder = ::ferroui_base::data::CompiledBindingPathBuilder::new();
-        let builder = rt::path_property(&builder, <::ferroui_markup_xaml_tests::support::emitter::Table as ::ferroui_base::metadata::MarkupTyped>::MARKUP, "Rows", false, rt::markup_handle(<::ferroui_markup_xaml_tests::support::emitter::RowList as ::ferroui_base::metadata::MarkupTyped>::MARKUP), false, false, true);
+        let builder = { #[allow(unused_imports)] use ::ferroui_base::metadata::typed_path::{TypedPathFallback as _, TypedPathNotifying as _, TypedPathShared as _}; let (probe, get, set) = rt::typed_path_parts(::ferroui_markup_xaml_tests::support::emitter::Table::__markup_get_Rows, ::core::option::Option::None); match (&&probe).typed_path_element(&builder, false, "Rows", get, set) { ::core::option::Option::Some(builder) => builder, ::core::option::Option::None => rt::typed_path_property(&builder, "Rows", ::core::option::Option::Some(rt::markup_handle(<::ferroui_markup_xaml_tests::support::emitter::RowList as ::ferroui_base::metadata::MarkupTyped>::MARKUP)), false, false, ::ferroui_markup_xaml_tests::support::emitter::Table::__markup_get_Rows, ::core::option::Option::None) } };
         builder.build()
     };
     rt::bind_compiled_binding(&context, items_control_0.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_controls::ItemsControl::items_source_property(), path_0.clone(), 3, 36)?;
@@ -4770,7 +4770,7 @@ fn build_items_source_typed_list_xaml_deferred_0(
     // items_source_typed_list.xaml(6,18) Text
     let path_0 = {
         let builder = ::ferroui_base::data::CompiledBindingPathBuilder::new();
-        let builder = rt::path_property(&builder, <::ferroui_markup_xaml_tests::support::emitter::Row as ::ferroui_base::metadata::MarkupTyped>::MARKUP, "Name", false, ::ferroui_base::data::core::ValueType::of::<::std::string::String>(), false, false, true);
+        let builder = { #[allow(unused_imports)] use ::ferroui_base::metadata::typed_path::{TypedPathFallback as _, TypedPathNotifying as _, TypedPathShared as _}; let (probe, get, set) = rt::typed_path_parts(::ferroui_markup_xaml_tests::support::emitter::Row::__markup_get_Name, ::core::option::Option::None); match (&&probe).typed_path_element(&builder, false, "Name", get, set) { ::core::option::Option::Some(builder) => builder, ::core::option::Option::None => rt::typed_path_property(&builder, "Name", ::core::option::Option::Some(::ferroui_base::data::core::ValueType::of::<::std::string::String>()), false, false, ::ferroui_markup_xaml_tests::support::emitter::Row::__markup_get_Name, ::core::option::Option::None) } };
         builder.build()
     };
     rt::bind_compiled_binding(&context, text_block_0.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_controls::TextBlock::text_property(), path_0.clone(), 6, 18)?;
@@ -5133,7 +5133,7 @@ pub fn build_compiled_binding_unnamed_types_xaml(
     // compiled_binding_unnamed_types.xaml(4,11) Tag (setter chosen at run time)
     let path_0 = {
         let builder = ::ferroui_base::data::CompiledBindingPathBuilder::new();
-        let builder = rt::path_property(&builder, <::ferroui_markup_xaml_tests::support::emitter::Row as ::ferroui_base::metadata::MarkupTyped>::MARKUP, "Stamp", false, rt::declared_property_type(<::ferroui_markup_xaml_tests::support::emitter::Row as ::ferroui_base::metadata::MarkupTyped>::MARKUP, "Stamp", false), false, false, true);
+        let builder = { #[allow(unused_imports)] use ::ferroui_base::metadata::typed_path::{TypedPathFallback as _, TypedPathNotifying as _, TypedPathShared as _}; let (probe, get, set) = rt::typed_path_parts(::ferroui_markup_xaml_tests::support::emitter::Row::__markup_get_Stamp, ::core::option::Option::None); match (&&probe).typed_path_element(&builder, false, "Stamp", get, set) { ::core::option::Option::Some(builder) => builder, ::core::option::Option::None => rt::typed_path_property(&builder, "Stamp", ::core::option::Option::None, false, false, ::ferroui_markup_xaml_tests::support::emitter::Row::__markup_get_Stamp, ::core::option::Option::None) } };
         builder.build()
     };
     let compiled_binding_extension_0 = ::ferroui_markup_xaml::markup_extensions::CompiledBindingExtension::__markup_new_1(path_0.clone());
@@ -5157,7 +5157,7 @@ pub fn build_compiled_binding_unnamed_types_xaml(
     // compiled_binding_unnamed_types.xaml(5,11) Tag (setter chosen at run time)
     let path_1 = {
         let builder = ::ferroui_base::data::CompiledBindingPathBuilder::new();
-        let builder = rt::path_property(&builder, <::ferroui_markup_xaml_tests::support::emitter::Row as ::ferroui_base::metadata::MarkupTyped>::MARKUP, "Length", false, rt::declared_property_type(<::ferroui_markup_xaml_tests::support::emitter::Row as ::ferroui_base::metadata::MarkupTyped>::MARKUP, "Length", false), false, false, true);
+        let builder = { #[allow(unused_imports)] use ::ferroui_base::metadata::typed_path::{TypedPathFallback as _, TypedPathNotifying as _, TypedPathShared as _}; let (probe, get, set) = rt::typed_path_parts(::ferroui_markup_xaml_tests::support::emitter::Row::__markup_get_Length, ::core::option::Option::None); match (&&probe).typed_path_element(&builder, false, "Length", get, set) { ::core::option::Option::Some(builder) => builder, ::core::option::Option::None => rt::typed_path_property(&builder, "Length", ::core::option::Option::None, false, false, ::ferroui_markup_xaml_tests::support::emitter::Row::__markup_get_Length, ::core::option::Option::None) } };
         builder.build()
     };
     let compiled_binding_extension_1 = ::ferroui_markup_xaml::markup_extensions::CompiledBindingExtension::__markup_new_1(path_1.clone());
@@ -5181,7 +5181,7 @@ pub fn build_compiled_binding_unnamed_types_xaml(
     // compiled_binding_unnamed_types.xaml(6,14) Text
     let path_2 = {
         let builder = ::ferroui_base::data::CompiledBindingPathBuilder::new();
-        let builder = rt::path_property(&builder, <::ferroui_markup_xaml_tests::support::emitter::Row as ::ferroui_base::metadata::MarkupTyped>::MARKUP, "Name", false, ::ferroui_base::data::core::ValueType::of::<::std::string::String>(), false, false, true);
+        let builder = { #[allow(unused_imports)] use ::ferroui_base::metadata::typed_path::{TypedPathFallback as _, TypedPathNotifying as _, TypedPathShared as _}; let (probe, get, set) = rt::typed_path_parts(::ferroui_markup_xaml_tests::support::emitter::Row::__markup_get_Name, ::core::option::Option::None); match (&&probe).typed_path_element(&builder, false, "Name", get, set) { ::core::option::Option::Some(builder) => builder, ::core::option::Option::None => rt::typed_path_property(&builder, "Name", ::core::option::Option::Some(::ferroui_base::data::core::ValueType::of::<::std::string::String>()), false, false, ::ferroui_markup_xaml_tests::support::emitter::Row::__markup_get_Name, ::core::option::Option::None) } };
         builder.build()
     };
     rt::bind_compiled_binding(&context, text_block_0.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_controls::TextBlock::text_property(), path_2.clone(), 6, 14)?;
@@ -5900,7 +5900,7 @@ pub fn build_items_source_indexer_xaml(
     // items_source_indexer.xaml(4,14) Text
     let path_0 = {
         let builder = ::ferroui_base::data::CompiledBindingPathBuilder::new();
-        let builder = rt::path_property(&builder, <::ferroui_markup_xaml_tests::support::emitter::Note as ::ferroui_base::metadata::MarkupTyped>::MARKUP, "Words", false, rt::markup_handle(<::ferroui_controls::ItemsSource as ::ferroui_base::metadata::MarkupTyped>::MARKUP), false, false, false);
+        let builder = rt::typed_path_property(&builder, "Words", ::core::option::Option::Some(rt::markup_handle(<::ferroui_controls::ItemsSource as ::ferroui_base::metadata::MarkupTyped>::MARKUP)), false, false, ::ferroui_markup_xaml_tests::support::emitter::Note::__markup_get_Words, ::core::option::Option::None);
         let builder = rt::path_indexer(&builder, <::ferroui_controls::ItemsSource as ::ferroui_base::metadata::MarkupTyped>::MARKUP, 1_i32, false);
         builder.build()
     };
@@ -5916,7 +5916,7 @@ pub fn build_items_source_indexer_xaml(
     // items_source_indexer.xaml(5,11) Tag (setter chosen at run time)
     let path_1 = {
         let builder = ::ferroui_base::data::CompiledBindingPathBuilder::new();
-        let builder = rt::path_property(&builder, <::ferroui_markup_xaml_tests::support::emitter::Note as ::ferroui_base::metadata::MarkupTyped>::MARKUP, "Words", false, rt::markup_handle(<::ferroui_controls::ItemsSource as ::ferroui_base::metadata::MarkupTyped>::MARKUP), false, false, false);
+        let builder = rt::typed_path_property(&builder, "Words", ::core::option::Option::Some(rt::markup_handle(<::ferroui_controls::ItemsSource as ::ferroui_base::metadata::MarkupTyped>::MARKUP)), false, false, ::ferroui_markup_xaml_tests::support::emitter::Note::__markup_get_Words, ::core::option::Option::None);
         let builder = rt::path_indexer(&builder, <::ferroui_controls::ItemsSource as ::ferroui_base::metadata::MarkupTyped>::MARKUP, 0_i32, false);
         builder.build()
     };
