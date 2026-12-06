@@ -108,10 +108,9 @@ fn conversions() {
     // A size is never negative: the magnitudes of the components.
     let size = Size3D::from(vector);
     assert_eq!((size.x(), size.y(), size.z()), (1.0, 2.0, 3.0));
-    // The base library's composition vector.
-    let base = ferroui_base::Vector3D::from(vector);
-    assert_eq!((base.x, base.y, base.z), (-1.0, 2.0, -3.0));
-    assert_eq!(Vector3D::from(base), vector);
+    // The composition API and the 3D scene model share the base library's vector.
+    let composition: ferroui_base::Vector3D = vector;
+    assert_eq!(composition, vector);
 }
 
 #[test]
@@ -129,6 +128,6 @@ fn parse_and_format_round_trip() {
 
     for text in ["", "1,2", "1,2,3,4", "1,,2,3", "1,2,3,", "a,b,c", "Identity"] {
         let error = Vector3D::parse(text).unwrap_err();
-        assert_eq!(error.message(), "Invalid Vector3D.", "{text:?}");
+        assert_eq!(error.message(), "Invalid Vector.", "{text:?}");
     }
 }

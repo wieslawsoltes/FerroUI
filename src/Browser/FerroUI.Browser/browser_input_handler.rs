@@ -107,6 +107,9 @@ pub struct BrowserInputHandler {
     /// events of the page do not go back.
     last_pointer_timestamp: Cell<u64>,
     touch_device: Rc<TouchDevice>,
+    /// The touch points the page reported down and not yet up or cancelled (not in the
+    /// original), in the order of the events: what `on_touch_sequence_start` retires.
+    active_touches: RefCell<Vec<i64>>,
     pen_device: Rc<PenDevice>,
     wheel_mouse_device: Rc<MouseDevice>,
     mouse_devices: RefCell<Vec<BrowserMouseDevice>>,
@@ -156,6 +159,7 @@ impl BrowserInputHandler {
             sw: Instant::now(),
             last_pointer_timestamp: Cell::new(0),
             touch_device: TouchDevice::new(),
+            active_touches: RefCell::new(Vec::new()),
             pen_device: PenDevice::new(false),
             wheel_mouse_device: MouseDevice::new(),
             mouse_devices: RefCell::new(Vec::new()),
@@ -504,6 +508,12 @@ impl BrowserInputHandler {
         event_age: f64,
     ) -> bool {
         let type_ = Self::pointer_down_type(pointer_type, buttons);
+        if pointer_type == "touch" {
+            let mut active = self.active_touches.borrow_mut();
+            if !active.contains(&pointer_id) {
+                active.push(pointer_id);
+            }
+        }
 
         let point = Self::create_raw_pointer_with_contact(
             offset_x,
@@ -516,6 +526,20 @@ impl BrowserInputHandler {
             contact_height,
         );
         self.raw_pointer_event(type_, pointer_type, point, Self::to_raw_input_modifiers(modifier), pointer_id, None, event_age)
+    }
+
+    /// A touch that the page reports as primary went down: a new touch sequence starts, and no
+    /// other touch can be down (Pointer Events, `isPrimary`). Every other touch point still
+    /// tracked lost its end on the way (the page was hidden or deactivated, the browser dropped
+    /// the events) and is cancelled first, so that it does not keep its capture, its gesture or
+    /// the place of the primary touch.
+    ///
+    /// Not in the original. Called by the page before the `pointerdown` of the touch.
+    pub fn on_touch_sequence_start(&self, pointer_id: i64) {
+        let stale: Vec<i64> = self.active_touches.borrow().iter().copied().filter(|id| *id != pointer_id).collect();
+        for id in stale {
+            self.on_pointer_cancel("touch", id, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0, 0.0);
+        }
     }
 
     #[allow(clippy::too_many_arguments)]
@@ -568,6 +592,9 @@ impl BrowserInputHandler {
         event_age: f64,
     ) -> bool {
         let type_ = Self::pointer_up_type(pointer_type, buttons);
+        if pointer_type == "touch" {
+            self.active_touches.borrow_mut().retain(|id| *id != pointer_id);
+        }
 
         let point = Self::create_raw_pointer_with_contact(
             offset_x,
@@ -629,6 +656,7 @@ impl BrowserInputHandler {
         event_age: f64,
     ) -> bool {
         if pointer_type == "touch" {
+            self.active_touches.borrow_mut().retain(|id| *id != pointer_id);
             let point = Self::create_raw_pointer_with_contact(
                 offset_x,
                 offset_y,
@@ -1181,6 +1209,7 @@ mod tests {
         fn clear_text_input_element(&self, _revision: u32) {}
         fn set_text_input_state(&self, _text: &str, _anchor: i32, _active: i32, _revision: u32) {}
         fn set_input_options(&self, _: &crate::browser_text_input_options::BrowserTextInputOptions) {}
+        fn set_input_element_options(&self, _: &crate::browser_text_input_options::BrowserTextInputOptions) {}
         fn set_bounds(&self, _x: i32, _y: i32, _width: i32, _height: i32, _caret: i32) {}
 
         fn selection_start(&self) -> i32 {
@@ -1540,6 +1569,45 @@ mod tests {
         let cancel = fixture.event(3);
         assert_eq!(12, cancel.downcast_ref::<RawPointerEventArgs>().expect("a pointer event").raw_pointer_id());
         assert!(fixture.handler.mouse_devices.borrow().is_empty());
+    }
+
+    #[test]
+    fn a_primary_touch_cancels_the_touches_whose_end_was_lost() {
+        let _scope = Dispatcher::unit_test_scope();
+        let fixture = Fixture::new();
+        let touch = |index: usize| {
+            let event = fixture.event(index);
+            let touch = event.downcast_ref::<RawTouchEventArgs>().expect("a touch event");
+            (touch.type_(), touch.raw_pointer_id())
+        };
+
+        // Two touches go down; the page is hidden and their ends never arrive.
+        fixture.handler.on_pointer_down("touch", 1, 0, 1.0, 2.0, 0.5, 0.0, 0.0, 0.0, 0, 0.0);
+        fixture.handler.on_pointer_down("touch", 2, 0, 3.0, 4.0, 0.5, 0.0, 0.0, 0.0, 0, 0.0);
+        // A third one went down and up.
+        fixture.handler.on_pointer_down("touch", 3, 0, 3.0, 4.0, 0.5, 0.0, 0.0, 0.0, 0, 0.0);
+        fixture.handler.on_pointer_up("touch", 3, 0, 3.0, 4.0, 0.5, 0.0, 0.0, 0.0, 0, 0.0);
+        assert_eq!(4, fixture.event_count());
+
+        // The next primary touch starts a new sequence: the two lost touches are cancelled
+        // before it goes down, the ended one is not.
+        fixture.handler.on_touch_sequence_start(4);
+        fixture.handler.on_pointer_down("touch", 4, 0, 5.0, 6.0, 0.5, 0.0, 0.0, 0.0, 0, 0.0);
+        assert_eq!(7, fixture.event_count());
+        assert_eq!((RawPointerEventType::TouchCancel, 1), touch(4));
+        assert_eq!((RawPointerEventType::TouchCancel, 2), touch(5));
+        assert_eq!((RawPointerEventType::TouchBegin, 4), touch(6));
+
+        // Nothing is left to cancel; a primary touch of a clean sequence cancels nothing.
+        fixture.handler.on_pointer_up("touch", 4, 0, 5.0, 6.0, 0.5, 0.0, 0.0, 0.0, 0, 0.0);
+        fixture.handler.on_touch_sequence_start(5);
+        assert_eq!(8, fixture.event_count());
+
+        // A touch that was cancelled by the page is not cancelled again.
+        fixture.handler.on_pointer_down("touch", 6, 0, 5.0, 6.0, 0.5, 0.0, 0.0, 0.0, 0, 0.0);
+        fixture.handler.on_pointer_cancel("touch", 6, 5.0, 6.0, 0.5, 0.0, 0.0, 0.0, 0, 0.0);
+        fixture.handler.on_touch_sequence_start(7);
+        assert_eq!(10, fixture.event_count());
     }
 
     #[test]
