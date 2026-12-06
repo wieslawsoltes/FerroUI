@@ -381,9 +381,6 @@ impl LayoutManager {
             Some(parent) => Self::ancestor_viewport(&parent, ancestors),
             None => Rect::from_size(control.bounds().size()),
         };
-        if control.clip_to_bounds() {
-            viewport = control.bounds().intersect(viewport);
-        }
         viewport = viewport.translate((-control.bounds().position()).into());
         if control.has_render_transform() {
             if let Some(transform) = control.render_transform() {
@@ -396,6 +393,14 @@ impl LayoutManager {
                     None => viewport = Rect::default(),
                 }
             }
+        }
+        // ClipToBounds is expressed in the control's local coordinates and
+        // moves with its render transform. Invert that transform before
+        // intersecting: a rotated layout root can have untransformed bounds
+        // entirely outside the parent's viewport while its rendered content
+        // fills the viewport.
+        if control.clip_to_bounds() {
+            viewport = Rect::from_size(control.bounds().size()).intersect(viewport);
         }
         ancestors.insert(key, viewport);
         viewport

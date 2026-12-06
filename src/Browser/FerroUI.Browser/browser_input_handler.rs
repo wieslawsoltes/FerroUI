@@ -74,7 +74,7 @@ const DOM_DELTA_PAGE: i32 = 2;
 
 /// The oldest a pointer event of the page can be when it is handled; an
 /// older one has a time stamp of another origin.
-const MAX_EVENT_AGE_MILLISECONDS: f64 = 5000.0;
+const MAX_EVENT_AGE_MILLISECONDS: f64 = 60_000.0;
 
 /// The pixels the wheel delta of the framework stands for: the scroll
 /// content presenter scrolls 50 units per delta of 1, and the reference
